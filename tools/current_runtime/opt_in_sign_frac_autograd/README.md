@@ -172,3 +172,21 @@ archive readback verification. A failed run keeps its actual stdout/stderr,
 partial transport streams, stage receipts, and a separately labelled
 `failure-evidence.tar.xz`. Upload the entire output directory with the
 workflow's unconditional artifact step so failures remain reviewable.
+
+### Explicit Int64 square continuation
+
+The opt-in recovery image now implements out-of-place `torch.square` for the
+owned Int64 CPU profile on wire operation `3/16`. The existing F32 route is
+unchanged. The native word loop multiplies modulo 2^64, so overflow matches the
+Int64 CPU reference without floating conversion. The source splice reverses
+byte-for-byte to the exact Int64 abs predecessor; the compiler, linker and
+default dispatch are unchanged.
+
+The qualification checks 85 rank 0–4 layouts, including scalar, empty, singleton,
+nonzero offset, dense permutations, holes and overlaps. It compares both
+physical and logical bytes and output strides with pinned PyTorch, checks a
+separate integer modulo oracle, releases both input handles before observing the
+independent output, and checks exact parent refusal without an owner change.
+A real memory-limit refusal must roll back the owner byte-for-byte and let the
+same request complete after the limit is restored. This does not qualify other
+dtypes, out/in-place variants, devices, or a complete PyTorch declaration.

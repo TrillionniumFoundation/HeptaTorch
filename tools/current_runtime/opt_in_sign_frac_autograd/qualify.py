@@ -87,7 +87,7 @@ def cases(round_ad):
             yield (), struct.pack("<I", x), [struct.pack("<I", g)] * 3
 
 
-def i64_abs_output(prod, w, decoder, session, token, expected, parents):
+def i64_unary_output(prod, w, decoder, session, token, expected, parents):
     meta = prod.meta(w, session, token)
     physical, node = prod.physical(session, decoder, token, meta)
     logical = session.run([(98, token, 0, expected.numel())])[0]
@@ -512,7 +512,6 @@ def qualify(a, common, prod, life, count, old, round_ad, project):
                 old.output(prod, w, Memory, peer, y, expected, 2, [m])
                 peer.run([(41, data), (41, y)])
             controls.append({"operation":"i64_sign","rows":i64_rows,"inherited_i64_product":True})
-            i64_abs_rows = []
             rng = random.Random(640120604)
             absolute_cases = list(i64_cases)
             for i in range(64):
@@ -520,32 +519,52 @@ def qualify(a, common, prod, life, count, old, round_ad, project):
                 layout = tuple(rng.randrange(1, 5) for _ in range(rank))
                 steps = tuple(rng.randrange(0, 16) for _ in range(rank))
                 absolute_cases.append((layout, steps, rng.randrange(0, 8)))
-            for shape, strides, offset in absolute_cases:
-                span = offset + 1 + sum(max(0, extent - 1) * step for extent, step in zip(shape, strides))
-                raw_words = (i64_words * (span // len(i64_words) + 1))[:span]
-                blob = struct.pack("<" + "q" * span, *raw_words)
-                x = torch.frombuffer(bytearray(blob), dtype=torch.int64).as_strided(shape, strides, offset)
-                expected = torch.abs(x)
-                assert expected.dtype == torch.int64
-                root = prod.create(w, s, 2, (span,), blob)
-                view = prod.view_token(w, s, root, (shape, strides, offset))
-                inputs = [prod.meta(w, s, token) for token in (root, view)]
-                y = s.run([(3, 26, view)])[0]["value"]
-                assert inputs == [prod.meta(w, s, token) for token in (root, view)]
-                assert prod.physical(s, Memory, root, inputs[0])[0] == blob
-                s.run([(41, root), (41, view)])
-                storage, logical = i64_abs_output(prod, w, Memory, s, y, expected, inputs)
-                s.run([(41, y)])
-                old_root = prod.create(w, parent, 2, (span,), blob)
-                old_view = prod.view_token(w, parent, old_root, (shape, strides, offset))
-                parent.error([(3, 26, old_view)], 7)
-                parent.run([(41, old_view), (41, old_root)])
-                i64_abs_rows.append({"shape": shape, "input_strides": strides, "input_offset": offset,
-                                     "output_strides": expected.stride(), "words": expected.numel(),
-                                     "physical_sha256": sha(storage), "logical_sha256": sha(logical)})
+            square_samples = (*i64_words, -3037000500, -3037000499, 3037000499, 3037000500,
+                              2**32 - 1, 2**32 + 1, -(2**32 + 1), 0x5555555555555555)
+            square_cases = absolute_cases + [
+                ((len(square_samples),), (1,), 0),
+                ((3, 0, 2), (0, 24, 8), 4), ((2, 4, 3), (12, 1, 4), 2),
+                ((1, 2, 3, 4), (24, 1, 8, 2), 3),
+                ((7, 3), (1, 1), 2), ((3, 3), (0, 0), 4),
+            ]
+            for operation, opcode, function, layouts, samples in (
+                    ("i64_abs", 26, torch.abs, absolute_cases, i64_words),
+                    ("i64_square", 16, torch.square, square_cases, square_samples)):
+                integer_rows = []
+                for shape, strides, offset in layouts:
+                    span = offset + 1 + sum(max(0, extent - 1) * step for extent, step in zip(shape, strides))
+                    raw_words = (samples * (span // len(samples) + 1))[:span]
+                    blob = struct.pack("<" + "q" * span, *raw_words)
+                    x = torch.frombuffer(bytearray(blob), dtype=torch.int64).as_strided(shape, strides, offset)
+                    expected = function(x)
+                    assert expected.dtype == torch.int64
+                    if operation == "i64_square":
+                        exact = [(word * word) & ((1 << 64) - 1) for word in x.flatten().tolist()]
+                        assert bytes(expected.contiguous().untyped_storage()) == struct.pack(
+                            "<" + "Q" * len(exact), *exact)
+                    root = prod.create(w, s, 2, (span,), blob)
+                    view = prod.view_token(w, s, root, (shape, strides, offset))
+                    inputs = [prod.meta(w, s, token) for token in (root, view)]
+                    y = s.run([(3, opcode, view)])[0]["value"]
+                    assert inputs == [prod.meta(w, s, token) for token in (root, view)]
+                    assert prod.physical(s, Memory, root, inputs[0])[0] == blob
+                    s.run([(41, root), (41, view)])
+                    storage, logical = i64_unary_output(prod, w, Memory, s, y, expected, inputs)
+                    s.run([(41, y)])
+                    old_root = prod.create(w, parent, 2, (span,), blob)
+                    old_view = prod.view_token(w, parent, old_root, (shape, strides, offset))
+                    before = parent.owner()
+                    parent.error([(3, opcode, old_view)], 7)
+                    assert before == parent.owner()
+                    parent.run([(41, old_view), (41, old_root)])
+                    integer_rows.append({"shape": shape, "input_strides": strides, "input_offset": offset,
+                                         "output_strides": expected.stride(), "words": expected.numel(),
+                                         "physical_sha256": sha(storage), "logical_sha256": sha(logical)})
+                controls.append({"operation": operation, "rows": integer_rows, "parent_refusals": len(integer_rows),
+                                 "minimum_signed_wrap": True,
+                                 "independent_integer_modulo_crosscheck": operation == "i64_square"})
             assert torch.abs(torch.tensor(-2**63, dtype=torch.int64)).item() == -2**63
-            controls.append({"operation": "i64_abs", "rows": i64_abs_rows, "parent_refusals": len(i64_abs_rows),
-                             "minimum_signed_wrap": True})
+            assert torch.square(torch.tensor(-2**63, dtype=torch.int64)).item() == 0
             boolean_control = {"torch_success": True, "rows": boolean_rows,
                                "offset_rows": offset_rows, "vector_rows": vector_rows, "dense_rows": dense_rows, "gapped_rows": gapped_rows,
                                "full_owner_rollback": True}
@@ -666,52 +685,54 @@ def qualify(a, common, prod, life, count, old, round_ad, project):
                       "full_owner_rollback": True, "result_bytes": len(result),
                       "output_sha256": sha(result), "terminal_counts": old.finish(s, life, Memory)})
 
-    s = session("i64-abs-resource")
-    span = 260
-    words = (-2**63, -2**63 + 1, -2**53 - 1, -1, 0, 1, 2**53 + 1, 2**63 - 1) * 33
-    raw = struct.pack("<260q", *words[:span])
-    shape, strides, offset = (64, 128), (0, 2), 3
-    x = torch.frombuffer(bytearray(raw), dtype=torch.int64).as_strided(shape, strides, offset)
-    expected = torch.abs(x)
-    root = prod.create(w, s, 2, (span,), raw)
-    view = prod.view_token(w, s, root, (shape, strides, offset))
-    inputs = [prod.meta(w, s, token) for token in (root, view)]
-    request = w.packet([(3, 26, view)])
-    prior = resource.prlimit(s.pid, resource.RLIMIT_AS)
-    vm = int(next(line.split()[1] for line in Path(f"/proc/{s.pid}/status").read_text().splitlines()
-                  if line.startswith("VmSize:"))) * 1024
-    limit = vm + 1024 * 1024
-    assert prior[1] == resource.RLIM_INFINITY or limit <= prior[1]
-    live, refusal = [], None
-    try:
-        resource.prlimit(s.pid, resource.RLIMIT_AS, (limit, prior[1]))
-        for attempt in range(128):
-            before = s.owner()
-            status, records = w.parse(s.exchange(request))
-            if status:
-                assert status == 3 and not records and before == s.owner()
-                refusal = attempt
-                break
-            assert len(records) == 1
-            live.append(records[0]["value"])
-        assert refusal is not None, "no real Int64 abs allocation refusal"
-    finally:
-        if s.poll() is None:
-            resource.prlimit(s.pid, resource.RLIMIT_AS, prior)
-            assert resource.prlimit(s.pid, resource.RLIMIT_AS) == prior
-    status, records = w.parse(s.exchange(request))
-    assert status == 0 and len(records) == 1
-    out = records[0]["value"]
-    assert inputs == [prod.meta(w, s, token) for token in (root, view)]
-    assert prod.physical(s, Memory, root, inputs[0])[0] == raw
-    s.run([(41, root), (41, view)])
-    result, _ = i64_abs_output(prod, w, Memory, s, out, expected, inputs)
-    assert len(result) == 65536
-    s.run([(41, token) for token in live + [out]])
-    resources.append({"operation": "i64_abs", "attempt": refusal, "applied_limit": limit,
-                      "same_request_recovered": True, "full_owner_rollback": True,
-                      "result_bytes": len(result), "output_sha256": sha(result),
-                      "terminal_counts": old.finish(s, life, Memory)})
+    for operation, opcode, function in (("i64_abs", 26, torch.abs),
+                                         ("i64_square", 16, torch.square)):
+        s = session(operation.replace("_", "-") + "-resource")
+        span = 260
+        words = (-2**63, -2**63 + 1, -2**53 - 1, -1, 0, 1, 2**53 + 1, 2**63 - 1) * 33
+        raw = struct.pack("<260q", *words[:span])
+        shape, strides, offset = (64, 128), (0, 2), 3
+        x = torch.frombuffer(bytearray(raw), dtype=torch.int64).as_strided(shape, strides, offset)
+        expected = function(x)
+        root = prod.create(w, s, 2, (span,), raw)
+        view = prod.view_token(w, s, root, (shape, strides, offset))
+        inputs = [prod.meta(w, s, token) for token in (root, view)]
+        request = w.packet([(3, opcode, view)])
+        prior = resource.prlimit(s.pid, resource.RLIMIT_AS)
+        vm = int(next(line.split()[1] for line in Path(f"/proc/{s.pid}/status").read_text().splitlines()
+                      if line.startswith("VmSize:"))) * 1024
+        limit = vm + 1024 * 1024
+        assert prior[1] == resource.RLIM_INFINITY or limit <= prior[1]
+        live, refusal = [], None
+        try:
+            resource.prlimit(s.pid, resource.RLIMIT_AS, (limit, prior[1]))
+            for attempt in range(128):
+                before = s.owner()
+                status, records = w.parse(s.exchange(request))
+                if status:
+                    assert status == 3 and not records and before == s.owner()
+                    refusal = attempt
+                    break
+                assert len(records) == 1
+                live.append(records[0]["value"])
+            assert refusal is not None, "no real allocation refusal for " + operation
+        finally:
+            if s.poll() is None:
+                resource.prlimit(s.pid, resource.RLIMIT_AS, prior)
+                assert resource.prlimit(s.pid, resource.RLIMIT_AS) == prior
+        status, records = w.parse(s.exchange(request))
+        assert status == 0 and len(records) == 1
+        out = records[0]["value"]
+        assert inputs == [prod.meta(w, s, token) for token in (root, view)]
+        assert prod.physical(s, Memory, root, inputs[0])[0] == raw
+        s.run([(41, root), (41, view)])
+        result, _ = i64_unary_output(prod, w, Memory, s, out, expected, inputs)
+        assert len(result) == 65536
+        s.run([(41, token) for token in live + [out]])
+        resources.append({"operation": operation, "attempt": refusal, "applied_limit": limit,
+                          "same_request_recovered": True, "full_owner_rollback": True,
+                          "result_bytes": len(result), "output_sha256": sha(result),
+                          "terminal_counts": old.finish(s, life, Memory)})
 
     assert common.admit_build(a.repository, a.build)[0] == native_build
     assert common.admit_build(a.repository, a.parent_build)[0] == parent_build

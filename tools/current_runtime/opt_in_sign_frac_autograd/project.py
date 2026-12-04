@@ -277,7 +277,16 @@ def project(parent):
     extended = replace(candidate, old_route, abs_blocks)
     if replace(extended, abs_blocks, old_route) != candidate:
         raise ValueError("Int64 abs source inverse failed")
-    return extended
+    if sha(extended) != "b903aa20b3f484d1f30cec101b103c0ec14d34d42f12dda9c7f341e36b7711f1":
+        raise ValueError("the exact Int64 abs predecessor is required")
+    square_edge = b'  branch i64p_integral unified_integral(i64p_s,i64p_o,i64p_x,i64p_dtype) unified_float(i64p_s,i64p_o,i64p_x,i64p_dtype)\n'
+    square_blocks = (HERE / "i64_square_unary.hepta").read_bytes()
+    if sha(square_blocks) != "9839e3043778e9d7b001117ab6998149eac45394af1996956efb65dc2281c3e4":
+        raise ValueError("unchecked Int64 square blocks")
+    squared = replace(extended, square_edge, square_blocks)
+    if replace(squared, square_blocks, square_edge) != extended:
+        raise ValueError("Int64 square source inverse failed")
+    return squared
 
 
 def verify(parent, candidate):
@@ -287,9 +296,10 @@ def verify(parent, candidate):
             "status": "SOURCE_CHECKED_NATIVE_NOT_RUN", "native_executed": False,
             "parent_sha256": sha(parent), "source_sha256": sha(candidate),
             "functions": len(re.findall(rb"(?m)^fn ", candidate)),
-            "graph_operations": {"frac": 55, "sign": 56}, "wire_operations": {"frac": 22, "sign": 18, "i64_abs": 26},
+            "graph_operations": {"frac": 55, "sign": 56}, "wire_operations": {"frac": 22, "sign": 18, "i64_abs": 26, "i64_square": 16},
             "changed_functions": sorted(CHANGED), "added_functions": sorted(ADDED),
             "exact_inverse_verified": True, "dtype": "F32", "derivative_order": 1,
+            "i64_square_forward": "integer_multiplication_modulo_2^64",
             "i64_abs_forward": "signed_integer_magnitude_modulo_2^64",
             "bool_sign_forward": "canonical_contiguous_or_rank_one_and_match_iterator_strides",
             "frac_seed_copied_without_arithmetic": True, "sign_seed_value_not_read": True,

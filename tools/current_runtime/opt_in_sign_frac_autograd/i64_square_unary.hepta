@@ -1,0 +1,50 @@
+  iqs_i64:u64 = const() {"value":2}
+  iqs_square:u64 = const() {"value":16}
+  iqs_dtype:bool = compare.eq(i64p_dtype,iqs_i64)
+  iqs_op:bool = compare.eq(i64p_o,iqs_square)
+  iqs_selected:bool = bool.and(iqs_dtype,iqs_op)
+  branch iqs_selected i64_square_allocate(i64p_s,i64p_x) i64_square_previous(i64p_s,i64p_o,i64p_x,i64p_dtype,i64p_integral)
+block i64_square_previous(iqsp_s:mutbuf,iqsp_o:u64,iqsp_x:u64,iqsp_dtype:u64,iqsp_integral:bool)
+  branch iqsp_integral unified_integral(iqsp_s,iqsp_o,iqsp_x,iqsp_dtype) unified_float(iqsp_s,iqsp_o,iqsp_x,iqsp_dtype)
+block i64_square_allocate(iqa_s:mutbuf,iqa_x:u64)
+  iqa_p:u64 = call(iqa_s,iqa_x) {"function":"dptr"}
+  iqa_rank:u64 = call(iqa_s,iqa_p) {"function":"getw"}
+  iqa_shape_at:u64 = const() {"value":96}
+  iqa_shape:u64 = int.add.wrap(iqa_p,iqa_shape_at)
+  iqa_eight:u64 = const() {"value":8}
+  iqa_numel_at:u64 = int.add.wrap(iqa_p,iqa_eight)
+  iqa_n:u64 = call(iqa_s,iqa_numel_at) {"function":"getw"}
+  iqa_zero:u64 = const() {"value":0}
+  iqa_one:u64 = const() {"value":1}
+  iqa_dtype:u64 = const() {"value":2}
+  iqa_y:u64 = call(iqa_s,iqa_rank,iqa_shape,iqa_zero,iqa_one,iqa_dtype) {"function":"typed_descriptor"}
+  iqa_failed:bool = compare.eq(iqa_y,iqa_zero)
+  branch iqa_failed i64_square_done(iqa_zero) i64_square_layout(iqa_s,iqa_x,iqa_y,iqa_n,iqa_rank)
+block i64_square_layout(iql_s:mutbuf,iql_x:u64,iql_y:u64,iql_n:u64,iql_rank:u64)
+  iql_dense:u64 = call(iql_s,iql_x) {"function":"is_contiguous"}
+  iql_one:u64 = const() {"value":1}
+  iql_zero:u64 = const() {"value":0}
+  iql_contig:bool = compare.eq(iql_dense,iql_one)
+  iql_vector:bool = compare.le(iql_rank,iql_one)
+  iql_canonical:bool = bool.or(iql_contig,iql_vector)
+  branch iql_canonical i64_square_loop(iql_s,iql_x,iql_y,iql_n,iql_zero) i64_square_permute(iql_s,iql_x,iql_y,iql_n)
+block i64_square_permute(iqp_s:mutbuf,iqp_x:u64,iqp_y:u64,iqp_n:u64)
+  iqpm_one:u64 = const() {"value":1}
+  iqpm_zero:u64 = const() {"value":0}
+  iqpm_layout:u64 = call(iqp_s,iqp_y,iqp_x,iqpm_one) {"function":"dist_dense_layout"}
+  iqpm_failed:bool = compare.eq(iqpm_layout,iqpm_zero)
+  branch iqpm_failed i64_square_done(iqpm_zero) i64_square_loop(iqp_s,iqp_x,iqp_y,iqp_n,iqpm_zero)
+block i64_square_loop(iqi_s:mutbuf,iqi_x:u64,iqi_y:u64,iqi_n:u64,iqi_i:u64)
+  iqi_more:bool = compare.lt(iqi_i,iqi_n)
+  branch iqi_more i64_square_value(iqi_s,iqi_x,iqi_y,iqi_n,iqi_i) i64_square_done(iqi_y)
+block i64_square_value(iqv_s:mutbuf,iqv_x:u64,iqv_y:u64,iqv_n:u64,iqv_i:u64)
+  iqv_v:u64 = call(iqv_s,iqv_x,iqv_i) {"function":"tget"}
+  iqv_one:u64 = const() {"value":1}
+  iqv_eight:u64 = const() {"value":8}
+  iqv_word:u64 = int.mul.wrap(iqv_v,iqv_v)
+  iqv_address:u64 = call(iqv_s,iqv_y,iqv_i) {"function":"taddr"}
+  iqv_store:u64 = call(iqv_s,iqv_address,iqv_eight,iqv_word) {"function":"typed_store"}
+  iqv_next:u64 = int.add.wrap(iqv_i,iqv_one)
+  jump i64_square_loop(iqv_s,iqv_x,iqv_y,iqv_n,iqv_next)
+block i64_square_done(iqd_y:u64)
+  ret(iqd_y)
