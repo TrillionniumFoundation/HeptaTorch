@@ -13,12 +13,17 @@ operands before invoking the selected copysign kernel. All arithmetic,
 allocation, layout, ownership and command execution remain native HIA.
 Python builds the application and transports independent reference tests.
 
-The projection fixes one reproduced native error: the locked CPU Torch
-wheel quiets F64 signaling NaNs in trunc, preserving sign and payload.
-The original F64 rounding component had returned the signaling encoding.
-Only the new projection changes this behavior; the old component and its
-historical observations remain intact. The failing candidate and report
-are retained with the new evidence.
+The original qualification host's locked CPU Torch wheel quieted F64
+signaling NaNs in trunc, preserving sign and payload. The default `quiet`
+projection retains that verified behavior. Fresh execution of the same
+wheel on the recovery hosts instead uses an MKL path that preserves the
+signaling encoding. The explicit `--f64-trunc-snan preserve` profile retains
+the original generic HIA trunc branch for that behavior; floor and ceil
+still quiet signaling NaNs. Both profiles preserve the old component bytes.
+Profile selection is explicit and recorded, and is not automatic native
+MKL/CPU dispatch. Every selected profile must pass the unchanged live
+reference matrix on its actual host. The original failure is retained in
+`validation/recovery-core-native-841-20261204`.
 
 ## Reproduce the pointwise and integral image
 
@@ -38,7 +43,8 @@ python3 -I -S -B tools/current_runtime/build.py \
   --source-root "$WORK/forward/source" \
   --compiler "$COMPILER" --linker "$LINKER" --output "$WORK/build"
 "$HEPTA_TORCH_PYTHON" -I -B tools/current_runtime/unified_cpu/qualify.py \
-  --repository "$PWD" --build "$WORK/build" --output "$WORK/qualification"
+  --repository "$PWD" --build "$WORK/build" \
+  --install-report "$PWD/build/pytorch-install.json" --output "$WORK/qualification"
 ```
 
 For a second cold build with every object and executable hash required,
@@ -99,7 +105,20 @@ and existing six-dtype any/all qualification. Source-only execution is
 recorded in `validation/recovery-core-841`; that source receipt is not a
 native numerical qualification. The `extended` profile additionally
 requires the separately restored132/136/138 and abs implementations and
-their qualification files. Missing required stages fail explicitly.
+their qualification files. It produces 848 functions in 16 native units
+and requires thirteen numerical/resource suites on one executable. The
+count qualifier reconstructs its exact pre-F64 projection, then requires
+the fixed F64 projector to produce the complete final source byte for byte.
+Both source stages and the complete actual build are checked again after
+execution. Missing required stages fail explicitly.
+
+Use `--profile extended --f64-trunc-snan preserve` for the explicitly
+qualified preserving profile. The default remains `quiet`, including the
+required combined CI job; a host choosing a different MKL path must fail
+its strict comparison rather than silently change the expected result.
+The workflow-dispatch input can explicitly select either recorded policy.
+Both policies leave all non-trunc semantics and all oracle assertions
+unchanged. Cross-host automatic dispatch remains unfinished.
 
 Use `--source-only` to perform no native compilation or numerical execution,
 or `--build-only` for a cold build without qualification. A second fresh

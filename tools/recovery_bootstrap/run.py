@@ -161,13 +161,14 @@ class Phase:
              processes=self.rows, finished_unix_ns=time.time_ns(), error=str(error)))
 
 def prepare_sources(p):
+    source_home = getattr(p, "source_home", p.output)
     for name, url, commit, paths in [
         ("hepta", "https://github.com/TrillionniumFoundation/Hepta.git", HEPTA,
          ["hepta", "tools", "examples/hia_bootstrap", "docs"]),
         ("heptatorch-legacy", "https://github.com/TrillionniumFoundation/HeptaTorch.git", LEGACY,
          ["src"]),
     ]:
-        target = p.output / name
+        target = source_home / name
         require(not target.exists(), "source destination already exists; inspect original phase")
         p.run(name+"-clone", ["git", "clone", "--filter=blob:none", "--no-checkout",
                              "--depth", "1", url, target], timeout=1800)
@@ -179,10 +180,11 @@ def prepare_sources(p):
     return {"hepta": HEPTA, "legacy": LEGACY}
 
 def compiler(p):
+    source_home = getattr(p, "source_home", p.output)
     raw = (p.repo / ".github/workflows/current-runtime.yml").read_bytes()
     require(blob(raw) == WORKFLOW_BLOB, "workflow bytes changed; review before bootstrap")
     for name, expected in [("hepta", HEPTA), ("heptatorch-legacy", LEGACY)]:
-        head = p.run(name+"-head", ["git", "-C", p.output/name, "rev-parse", "HEAD"]).decode().strip()
+        head = p.run("compiler-"+name+"-head", ["git", "-C", source_home/name, "rev-parse", "HEAD"]).decode().strip()
         require(head == expected, "wrong source head")
     shim = p.directory / "bin"
     shim.mkdir()
@@ -202,8 +204,8 @@ def compiler(p):
         original = "\n".join(line[10:] if line else "" for line in lines) + "\n"
         script = "set -euo pipefail\n" + original
         for suffix in ("hepta", "heptatorch-legacy"):
-            script = script.replace("Path('.toolchain/"+suffix+"')", "Path("+repr(str(p.output/suffix))+")")
-            script = script.replace('"$GITHUB_WORKSPACE/.toolchain/'+suffix+'"', shlex.quote(str(p.output/suffix)))
+            script = script.replace("Path('.toolchain/"+suffix+"')", "Path("+repr(str(source_home/suffix))+")")
+            script = script.replace('"$GITHUB_WORKSPACE/.toolchain/'+suffix+'"', shlex.quote(str(source_home/suffix)))
         require(".toolchain/" not in script, "unbound source path")
         stem = str(i).zfill(2)
         (p.directory/(stem+".original.sh")).write_text(original)
@@ -218,6 +220,25 @@ def compiler(p):
         require(row["sha256"] == expected, "native tool identity: " + name)
         tools[name] = row
     return {"workflow_git_blob": WORKFLOW_BLOB, "steps": extracted, "tools": tools}
+
+def independent_compiler(p):
+    """Build tools with private fixed inputs, separate from the unknown source job."""
+    p.source_home = p.directory/"inputs"
+    p.source_home.mkdir(mode=0o700)
+    p.base["independent_compiler_inputs"] = str(p.source_home)
+    p.base["prior_source_preparation"] = {
+        "host": "rog", "job_id": "1a23f1bea89-e37d-7631",
+        "idempotency_key": "heptatorch-20261204-toolchain-sources-v1",
+        "status": "OUTCOME_UNKNOWN",
+        "original_output_root": str(p.output),
+        "original_output_paths_reused_or_modified": False,
+        "terminal_state_inferred": False,
+    }
+    inputs = prepare_sources(p)
+    result = compiler(p)
+    result["fixed_source_commits"] = inputs
+    result["prior_source_preparation_closed"] = False
+    return result
 
 def oracle(p):
     lock_path = p.repo/"compatibility/pytorch-oracle-lock.json"
@@ -317,13 +338,13 @@ def main():
     parser.add_argument("--repository", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--python", type=Path, default=Path("/usr/bin/python3.12"))
-    parser.add_argument("--phase", choices=("sources", "compiler", "oracle", "oracle-retry"), required=True)
+    parser.add_argument("--phase", choices=("sources", "compiler", "oracle", "oracle-retry", "compiler-independent"), required=True)
     args = parser.parse_args()
     require(__debug__, "assertions must remain enabled")
     p = Phase(args.repository.absolute(), args.output.absolute(), args.phase, args.python.absolute())
     try:
         result = {"sources": prepare_sources, "compiler": compiler, "oracle": oracle,
-                  "oracle-retry": retry_oracle}[args.phase](p)
+                  "oracle-retry": retry_oracle, "compiler-independent": independent_compiler}[args.phase](p)
         p.finish(result)
     except BaseException as error:
         p.fail(error)

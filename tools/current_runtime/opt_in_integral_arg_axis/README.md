@@ -21,3 +21,9 @@ The shared kernel remains responsible for product(mode0), amin(mode1), amax(mode
 ## Validation status
 
 SOURCE_CONSTRUCTED_NATIVE_NOT_RERUN at initial source publication. Fresh source, compiler and Torch test receipts must identify this new source. Earlier command132 counts, native hashes and PASS reports do not apply to it.
+
+## Fresh native validation
+
+The newly constructed source was cold-built on ROG using the unchanged compiler/linker pins and executed against the locked Torch wheel. The complete matrix passes: 1384 cases. Actual owner counts, all input descriptor words, fresh detached output storage/version, input-release survival and result reclamation are checked. Both commands also pass real memory-exhaustion rollback and identical-request recovery controls.
+
+The same new shared kernel passes the original product130 and extrema131 qualifiers. Complete reports, native request/response frames, owner snapshots, source units and the tested executable are archived under validation/recovered-integral-axis-20261204; summary.json records the exact scope and hashes. These are fresh results, with no historical PASS credit.

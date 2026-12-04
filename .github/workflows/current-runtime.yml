@@ -19,6 +19,14 @@ on:
         type: boolean
         required: false
         default: false
+      combined_f64_trunc_snan:
+        description: Explicit combined native F64 trunc signaling-NaN policy; strict host comparisons remain required
+        type: choice
+        required: false
+        default: quiet
+        options:
+          - quiet
+          - preserve
 
 permissions:
   contents: read
@@ -945,6 +953,45 @@ jobs:
                   stream.write('\n- ' + failure + '\n')
           sys.exit(1 if failures else 0)
           SUMMARY
+
+      - name: Check out the frozen base for the combined CPU implementation
+        if: ${{ !cancelled() && steps.oracle.outcome == 'success' && steps.entropy_tool.outcome == 'success' }}
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: e9444902df9878060ab389a70ee957c1b7f4a887
+          path: .toolchain/heptatorch-unified-base
+          persist-credentials: false
+          fetch-depth: 1
+          sparse-checkout: tools/current_runtime/source
+
+      - name: Cold-reproduce and qualify the complete combined CPU candidate
+        id: unified_cpu
+        if: ${{ !cancelled() && steps.oracle.outcome == 'success' && steps.entropy_tool.outcome == 'success' }}
+        env:
+          ATEN_CPU_CAPABILITY: avx2
+          OMP_NUM_THREADS: '1'
+          MKL_NUM_THREADS: '1'
+          OPENBLAS_NUM_THREADS: '1'
+          F64_TRUNC_SNAN_POLICY: ${{ inputs.combined_f64_trunc_snan || 'quiet' }}
+        run: |
+          set -euo pipefail
+          oracle_python=$(python3 -c 'import sys; print(sys.executable)')
+          base_source="$GITHUB_WORKSPACE/.toolchain/heptatorch-unified-base/tools/current_runtime/source/runtime.hepta"
+          python3 -I -S -B tools/current_runtime/unified_cpu/run.py \
+            --repository "$GITHUB_WORKSPACE" --base-source "$base_source" \
+            --profile extended --f64-trunc-snan "$F64_TRUNC_SNAN_POLICY" \
+            --compiler "$RUNNER_TEMP/hepta-stack-budget/native/stack-module-compiler" \
+            --linker "$RUNNER_TEMP/hepta-current-entropy/generator-session-linker" \
+            --build-only --output "$CURRENT_OUTPUT/unified-cpu-first"
+          python3 -I -S -B tools/current_runtime/unified_cpu/run.py \
+            --repository "$GITHUB_WORKSPACE" --base-source "$base_source" \
+            --profile extended --f64-trunc-snan "$F64_TRUNC_SNAN_POLICY" \
+            --compiler "$RUNNER_TEMP/hepta-stack-budget/native/stack-module-compiler" \
+            --linker "$RUNNER_TEMP/hepta-current-entropy/generator-session-linker" \
+            --expected-build "$CURRENT_OUTPUT/unified-cpu-first/native/build.json" \
+            --torch-python "$oracle_python" \
+            --install-report "$GITHUB_WORKSPACE/build/pytorch-install.json" \
+            --output "$CURRENT_OUTPUT/unified-cpu"
 
       - name: Check out the fixed Conv2d replay runtime inputs
         if: ${{ github.event_name == 'workflow_dispatch' && inputs.opt_in_conv2d_replay }}

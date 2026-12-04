@@ -45,7 +45,9 @@ def load_partition(runtime_tools):
     return module
 
 
-def compose(base, components_root):
+def compose(base, components_root, f64_trunc_snan="quiet"):
+    if f64_trunc_snan not in {"quiet", "preserve"}:
+        raise ValueError("F64 trunc signaling-NaN policy must be quiet or preserve")
     if sha(base) != BASE_SHA256:
         raise ValueError("expected the fixed 775-function base source from e9444902")
     pins = json.loads((HERE / "component-pins.json").read_bytes())
@@ -61,10 +63,11 @@ def compose(base, components_root):
             kind = "f32" if "f32/" in relative else "f64"
             raw = replace_once(raw, ('"function":"opt_in_round_' + kind + '_word"').encode(),
                                ('"function":"opt_in_round_or_frac_' + kind + '_word"').encode())
-            if kind == "f64":
-                # The current locked CPU wheel quiets binary64 signaling NaNs
-                # for trunc as well as floor/ceil. Keep the original component
-                # immutable; record this new native correction in the projection.
+            if kind == "f64" and f64_trunc_snan == "quiet":
+                # Keep the previously qualified quiet profile as the default.
+                # The locked wheel's MKL EXHAynn path instead preserves sNaNs
+                # for trunc; its explicit preserve profile retains the original
+                # generic component branch. Floor/ceil still quiet in both.
                 raw = replace_once(raw, b'''  trunc_op:u64 = const() {"value":19}
   preserve:bool = compare.eq(oq,trunc_op)
   nan_result:u64 = select(preserve,wq,q)
@@ -95,8 +98,9 @@ def main():
     p.add_argument("--runtime-tools", type=Path, default=HERE.parent)
     p.add_argument("--output", type=Path, required=True)
     p.add_argument("--expected-build", type=Path)
+    p.add_argument("--f64-trunc-snan", choices=("quiet", "preserve"), default="quiet")
     a = p.parse_args()
-    raw, inputs = compose(a.base_source.read_bytes(), a.components_root)
+    raw, inputs = compose(a.base_source.read_bytes(), a.components_root, a.f64_trunc_snan)
     partition = load_partition(a.runtime_tools.resolve())
     parsed = partition.build.parse_source(raw)
     a.output.mkdir(parents=True, exist_ok=False)
@@ -111,7 +115,9 @@ def main():
     report = {"schema": "heptatorch.unified-cpu-projection.v1",
               "status": "SOURCE_CHECKED_NATIVE_NOT_RUN", "base_source_sha256": BASE_SHA256,
               "source_sha256": sha(raw), "functions": parsed["functions"], "inputs": inputs,
-              "native_corrections": ["F64 trunc quiets signaling NaNs, preserving sign and payload"],
+              "f64_trunc_snan": a.f64_trunc_snan,
+              "native_corrections": (["F64 trunc quiets signaling NaNs, preserving sign and payload"]
+                                     if a.f64_trunc_snan == "quiet" else []),
               "dispatch": {"unary_22": {"F32_F64": "frac", "Bool_I64": "prod"},
                            "binary_16": "rank-aware F32/F64 copysign"},
               "canonical_credit": False}

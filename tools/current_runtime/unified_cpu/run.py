@@ -42,6 +42,8 @@ def main():
     p.add_argument("--torch-python", type=Path)
     p.add_argument("--install-report", type=Path)
     p.add_argument("--expected-build", type=Path)
+    p.add_argument("--f64-trunc-snan", choices=("quiet", "preserve"), default="quiet",
+                   help="Explicit native MKL-compatibility policy; no automatic CPU dispatch is claimed")
     p.add_argument("--profile", choices=("core", "extended"), default="extended",
                    help="core: published CPU/axis130/131 plus current800; extended also requires abs/132/136/138")
     action = p.add_mutually_exclusive_group()
@@ -66,12 +68,25 @@ def main():
     (out / "stages").mkdir()
     inputs = {}
     report = dict(schema="heptatorch.unified-cpu-run.v2", status="RUNNING",
-                  profile=a.profile, steps=[], source_stages=[], suites=[],
+                  profile=a.profile, f64_trunc_snan=a.f64_trunc_snan,
+                  steps=[], source_stages=[], suites=[],
                   canonical_credit=False, full_pytorch_rewrite_complete=False,
                   historical_qualification_transferred=False,
                   compiler_executed=False, runtime_executed=False, pytorch_executed=False,
                   host=dict(platform=platform.platform(), machine=platform.machine(),
-                            coordinator_python=sys.version, coordinator_executable=sys.executable))
+                            libc=list(platform.libc_ver()), coordinator_python=sys.version,
+                            coordinator_executable=sys.executable),
+                  environment={name: os.environ.get(name) for name in (
+                      "ATEN_CPU_CAPABILITY", "OMP_NUM_THREADS", "MKL_NUM_THREADS",
+                      "OPENBLAS_NUM_THREADS", "MKL_CBWR", "MKL_ENABLE_INSTRUCTIONS",
+                      "MKL_DEBUG_CPU_TYPE")})
+    cpuinfo = Path("/proc/cpuinfo")
+    if cpuinfo.is_file():
+        fields = dict(line.split(":", 1) for line in cpuinfo.read_text().split("\n\n", 1)[0].splitlines()
+                      if ":" in line)
+        fields = {key.strip(): value.strip() for key, value in fields.items()}
+        report["host"]["cpu"] = {key: fields.get(key) for key in (
+            "vendor_id", "cpu family", "model", "model name", "stepping", "flags")}
 
     def save():
         temp = out / "run.json.tmp"
@@ -165,7 +180,7 @@ def main():
         run("rebuild-spatial-inputs", [*py, runtime / "unified_cpu/rebuild_spatial_inputs.py",
             "--base-source", base, "--runtime-tools", runtime, "--output", out / "spatial-inputs"])
         spatial = (out / "spatial-inputs/combined.hepta").read_bytes()
-        pointwise, detail = load("unified_cpu/prepare.py").compose(raw_base, runtime)
+        pointwise, detail = load("unified_cpu/prepare.py").compose(raw_base, runtime, a.f64_trunc_snan)
         stage("pointwise", pointwise, detail)
         combined, detail = load("unified_cpu/compose_spatial.py").compose(
             raw_base, spatial, pointwise, sha(pointwise))
@@ -180,7 +195,7 @@ def main():
             raw_base, raw_current, combined, sha(combined))
         combined = stage("current800", combined, detail)
         if a.profile == "extended":
-            combined = stage("count-nonzero", load("opt_in_count_nonzero/project.py").project(combined))
+            combined = stage("count-nonzero", load("opt_in_count_nonzero/project_recovered.py").project(combined))
         parent_f64 = out / "stages/before-f64.hepta"
         parent_f64.write_bytes(combined)
         combined = stage("f64-unary", load("opt_in_f64_unary/project.py").project(combined))
@@ -222,13 +237,13 @@ def main():
                 ]
                 if a.profile == "extended":
                     specs += [
-                        ("axis-arg", "opt_in_integral_arg_axis/qualify.py", "qualification.json", "candidate"),
-                        ("axis-arg-resources", "opt_in_integral_arg_axis/resources.py", "resources.json", "candidate"),
-                        ("axis-scan", "opt_in_integral_scan_axis/qualify.py", "qualification.json", "candidate"),
-                        ("axis-scan-resources", "opt_in_integral_scan_axis/resources.py", "resources.json", "candidate"),
+                        ("axis-arg", "opt_in_integral_arg_axis/qualify.py", "qualification.json", "logical"),
+                        ("axis-arg-resources", "resources_integral_axis_recovery.py", "resources.json", "arg-resources"),
+                        ("axis-scan", "opt_in_integral_scan_axis/qualify.py", "qualification.json", "logical"),
+                        ("axis-scan-resources", "resources_integral_axis_recovery.py", "resources.json", "scan-resources"),
                         ("floating-abs", "opt_in_abs/qualify_common.py", "qualification.json", "build"),
-                        ("count-nonzero", "opt_in_count_nonzero/qualify.py", "qualification.json", "logical"),
-                        ("count-nonzero-resources", "opt_in_count_nonzero/resources.py", "resources.json", "logical"),
+                        ("count-nonzero", "opt_in_count_nonzero/qualify_recovered.py", "qualification.json", "count"),
+                        ("count-nonzero-resources", "opt_in_count_nonzero/resources.py", "resources.json", "candidate"),
                     ]
                 report["selected_suites"] = [row[0] for row in specs]
                 save()
@@ -241,9 +256,13 @@ def main():
                         command += ["--build", out / "native"]
                     else:
                         command += ["--candidate", image]
-                    if interface in {"logical"}:
+                    if interface in {"logical", "arg-resources", "scan-resources", "count"}:
                         command += ["--runtime-source", out / "native/runtime.hepta",
                                     "--build-report", out / "native/build.json"]
+                    if interface in {"arg-resources", "scan-resources"}:
+                        command += ["--kind", interface.split("-")[0]]
+                    if interface == "count":
+                        command += ["--parent-source", out / "stages/current800.hepta", "--f64-after-count"]
                     if interface == "common":
                         command += ["--square-autograd"]
                     if interface == "f64":
@@ -260,6 +279,7 @@ def main():
                     report["suites"].append(dict(name=name, report=str((target / filename).relative_to(out)),
                         report_sha256=sha((target / filename).read_bytes()), cases=receipt.get("cases"),
                         frames=receipt.get("frames"), status=receipt["status"]))
+                    report.update(runtime_executed=True, pytorch_executed=True)
                     unchanged()
                     save()
                 report.update(status="SCOPED_PASS", runtime_executed=True, pytorch_executed=True)
