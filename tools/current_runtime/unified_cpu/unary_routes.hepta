@@ -1,0 +1,78 @@
+  branch failed failure() unified_dtype(s,operation,input)
+block unified_dtype(uc_su:mutbuf,uc_ou:u64,uc_xu:u64)
+  uc_du:u64 = call(uc_su,uc_xu) {"function":"tensor_dtype"}
+  uc_oneu:u64 = const() {"value":1}
+  uc_twou:u64 = const() {"value":2}
+  uc_boolu:bool = compare.eq(uc_du,uc_oneu)
+  uc_intu:bool = compare.eq(uc_du,uc_twou)
+  uc_integralu:bool = bool.or(uc_boolu,uc_intu)
+  branch uc_integralu unified_integral(uc_su,uc_ou,uc_xu,uc_du) unified_float(uc_su,uc_ou,uc_xu,uc_du)
+block unified_integral(uc_si:mutbuf,uc_oi:u64,uc_xi:u64,uc_di:u64)
+  uc_prodop:u64 = const() {"value":22}
+  uc_isprod:bool = compare.eq(uc_oi,uc_prodop)
+  branch uc_isprod unified_prod(uc_si,uc_xi) unified_extrema(uc_si,uc_oi,uc_xi,uc_di)
+block unified_prod(uc_sp:mutbuf,uc_xp:u64)
+  uc_yp:u64 = call(uc_sp,uc_xp) {"function":"opt_in_integral_prod"}
+  ret(uc_yp)
+block unified_extrema(uc_se:mutbuf,uc_oe:u64,uc_xe:u64,uc_de:u64)
+  uc_minop:u64 = const() {"value":23}
+  uc_maxop:u64 = const() {"value":24}
+  uc_ismin:bool = compare.eq(uc_oe,uc_minop)
+  uc_ismax:bool = compare.eq(uc_oe,uc_maxop)
+  uc_extrema:bool = bool.or(uc_ismin,uc_ismax)
+  branch uc_extrema unified_extrema_native(uc_se,uc_oe,uc_xe,uc_de) unified_last(uc_se,uc_oe,uc_xe)
+block unified_extrema_native(uc_sen:mutbuf,uc_oen:u64,uc_xen:u64,uc_den:u64)
+  uc_yen:u64 = call(uc_sen,uc_xen,uc_den,uc_oen) {"function":"opt_in_integral_extremum"}
+  ret(uc_yen)
+block unified_last(uc_sl:mutbuf,uc_ol:u64,uc_xl:u64)
+  uc_lastop:u64 = const() {"value":25}
+  uc_islast:bool = compare.eq(uc_ol,uc_lastop)
+  branch uc_islast unified_last_native(uc_sl,uc_xl) route(uc_sl,uc_ol,uc_xl)
+block unified_last_native(uc_sln:mutbuf,uc_xln:u64)
+  uc_yln:u64 = call(uc_sln,uc_xln) {"function":"opt_in_integral_prod_last"}
+  ret(uc_yln)
+block unified_float(uc_sf:mutbuf,uc_of:u64,uc_xf:u64,uc_df:u64)
+  uc_zerof:u64 = const() {"value":0}
+  uc_fourf:u64 = const() {"value":4}
+  uc_f32f:bool = compare.eq(uc_df,uc_zerof)
+  uc_f64f:bool = compare.eq(uc_df,uc_fourf)
+  uc_floatf:bool = bool.or(uc_f32f,uc_f64f)
+  branch uc_floatf unified_round(uc_sf,uc_of,uc_xf,uc_f32f) route(uc_sf,uc_of,uc_xf)
+block unified_round(uc_sr:mutbuf,uc_orr:u64,uc_xr:u64,uc_is32r:bool)
+  uc_lowr:u64 = const() {"value":19}
+  uc_highr:u64 = const() {"value":22}
+  uc_ge_r:bool = compare.ge(uc_orr,uc_lowr)
+  uc_le_r:bool = compare.le(uc_orr,uc_highr)
+  uc_rounds:bool = bool.and(uc_ge_r,uc_le_r)
+  branch uc_rounds unified_round_dtype(uc_sr,uc_orr,uc_xr,uc_is32r) unified_f32_only(uc_sr,uc_orr,uc_xr,uc_is32r)
+block unified_round_dtype(uc_srd:mutbuf,uc_ord:u64,uc_xrd:u64,uc_is32d:bool)
+  branch uc_is32d unified_round32(uc_srd,uc_ord,uc_xrd) unified_round64(uc_srd,uc_ord,uc_xrd)
+block unified_round32(uc_sr32:mutbuf,uc_or32:u64,uc_xr32:u64)
+  uc_yr32:u64 = call(uc_sr32,uc_xr32,uc_or32) {"function":"opt_in_round_f32"}
+  ret(uc_yr32)
+block unified_round64(uc_sr64:mutbuf,uc_or64:u64,uc_xr64:u64)
+  uc_yr64:u64 = call(uc_sr64,uc_xr64,uc_or64) {"function":"opt_in_round_f64"}
+  ret(uc_yr64)
+block unified_f32_only(uc_so:mutbuf,uc_oo:u64,uc_xo:u64,uc_is32o:bool)
+  branch uc_is32o unified_square(uc_so,uc_oo,uc_xo) route(uc_so,uc_oo,uc_xo)
+block unified_square(uc_ss:mutbuf,uc_os:u64,uc_xs:u64)
+  uc_squareop:u64 = const() {"value":16}
+  uc_issquare:bool = compare.eq(uc_os,uc_squareop)
+  branch uc_issquare unified_square_native(uc_ss,uc_xs) unified_reciprocal(uc_ss,uc_os,uc_xs)
+block unified_square_native(uc_ssn:mutbuf,uc_xsn:u64)
+  uc_ysn:u64 = call(uc_ssn,uc_xsn) {"function":"opt_in_square_f32"}
+  ret(uc_ysn)
+block unified_reciprocal(uc_sc:mutbuf,uc_oc:u64,uc_xc:u64)
+  uc_reciprocalop:u64 = const() {"value":17}
+  uc_isreciprocal:bool = compare.eq(uc_oc,uc_reciprocalop)
+  branch uc_isreciprocal unified_reciprocal_native(uc_sc,uc_xc) unified_sign(uc_sc,uc_oc,uc_xc)
+block unified_reciprocal_native(uc_scn:mutbuf,uc_xcn:u64)
+  uc_ycn:u64 = call(uc_scn,uc_xcn) {"function":"opt_in_reciprocal_f32"}
+  ret(uc_ycn)
+block unified_sign(uc_sg:mutbuf,uc_og:u64,uc_xg:u64)
+  uc_signop:u64 = const() {"value":18}
+  uc_issign:bool = compare.eq(uc_og,uc_signop)
+  branch uc_issign unified_sign_native(uc_sg,uc_xg) route(uc_sg,uc_og,uc_xg)
+block unified_sign_native(uc_sgn:mutbuf,uc_xgn:u64)
+  uc_ygn:u64 = call(uc_sgn,uc_xgn) {"function":"opt_in_sign_f32"}
+  ret(uc_ygn)
