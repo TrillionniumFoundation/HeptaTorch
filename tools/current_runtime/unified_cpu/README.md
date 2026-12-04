@@ -76,3 +76,39 @@ pointwise operators, higher-order AD, full dtype coverage, accelerators and
 the complete frontend/system contracts remain separate implementation work.
 This common candidate has not replaced the current800 default runtime or
 claimed complete PyTorch declaration/subsystem qualification.
+
+## One explicit composition and qualification command
+
+`run.py` preserves each source stage, cold-builds a new native image, and
+requires every selected suite to execute that same ELF with the original
+eleven locked-Torch provenance checks. It records original stdout/stderr
+and failing steps instead of transferring an earlier image's status.
+
+```sh
+python3 -I -S -B tools/current_runtime/unified_cpu/run.py \
+  --repository "$PWD" --base-source "$WORK/base775.hepta" \
+  --profile core --compiler "$COMPILER" --linker "$LINKER" \
+  --torch-python "$HEPTA_TORCH_PYTHON" \
+  --install-report "$PWD/build/pytorch-install.json" \
+  --output "$WORK/combined-core"
+```
+
+The `core` profile includes pointwise/spatial AD, arbitrary-axis Bool/I64
+product and extrema, current800 repairs and F64 views, F64 unary operators,
+and existing six-dtype any/all qualification. Source-only execution is
+recorded in `validation/recovery-core-841`; that source receipt is not a
+native numerical qualification. The `extended` profile additionally
+requires the separately restored132/136/138 and abs implementations and
+their qualification files. Missing required stages fail explicitly.
+
+Use `--source-only` to perform no native compilation or numerical execution,
+or `--build-only` for a cold build without qualification. A second fresh
+run may pass `--expected-build /absolute/first/native/build.json`; every
+object and final ELF must then match. The output directory must be new and
+outside the source checkout. Preserve the venv Python entry path: resolving
+its symlink to the system interpreter loses the installed oracle.
+
+The common qualifier accepts `--install-report`. It copies that actual
+report and the unchanged source locks into a separate reference working
+directory, then invokes the original oracle. No oracle assertion or
+numerical comparison is weakened by this path support.

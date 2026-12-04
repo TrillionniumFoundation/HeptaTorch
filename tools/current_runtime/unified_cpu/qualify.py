@@ -122,16 +122,29 @@ def admit_build(repo, directory):
     return built, inputs
 
 
-def oracle(repo, output):
-    os.chdir(repo)
+def oracle(repo, output, install_report):
+    lock_path = repo / "compatibility/pytorch-oracle-lock.json"
+    lock = json.loads(lock_path.read_bytes())
+    relative = Path(lock["oracle"]["install_report"])
+    assert not relative.is_absolute() and ".." not in relative.parts
+    cwd = output / "oracle-inputs"
+    (cwd / "compatibility").mkdir(parents=True, exist_ok=False)
+    (cwd / "compatibility/upstream-lock.json").write_bytes(
+        (repo / "compatibility/upstream-lock.json").read_bytes())
+    (cwd / "compatibility/pytorch-oracle-lock.json").write_bytes(lock_path.read_bytes())
+    destination = cwd / relative
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    destination.write_bytes(install_report.read_bytes())
     os.environ["ATEN_CPU_CAPABILITY"] = "avx2"
-    saved = sys.argv
+    saved, saved_cwd = sys.argv, Path.cwd()
     try:
+        os.chdir(cwd)
         sys.argv = [str(repo / "tests/pytorch_oracle.py"), str(output / "NO_NATIVE"),
-                    str(output / "oracle-error.json"), str(repo / "compatibility/pytorch-oracle-lock.json")]
+                    str(output / "oracle-error.json"), str(lock_path)]
         ctx = runpy.run_path(sys.argv[0], run_name="unified_independent_reference")
     finally:
         sys.argv = saved
+        os.chdir(saved_cwd)
     assert ctx["PROVENANCE"]["status"] == "PASS"
     torch = ctx["torch"]
     assert torch.backends.cpu.get_cpu_capability() == "AVX2" and torch.get_num_threads() == 1
@@ -336,7 +349,9 @@ def main():
         p.add_argument("--" + name, type=lambda value: Path(value).resolve(), required=True)
     p.add_argument("--square-autograd", action="store_true",
                    help="Require the explicitly composed spatial square adjoint to execute.")
+    p.add_argument("--install-report", type=Path)
     a = p.parse_args()
+    install = (a.install_report or a.repository / "build/pytorch-install.json").resolve(strict=True)
     assert not sys.flags.optimize
     a.output.mkdir(parents=True, exist_ok=False)
     built, bound = admit_build(a.repository, a.build)
@@ -345,9 +360,9 @@ def main():
                  a.repository / "tests/integer_tensor_review/wire/owner_client.py",
                  a.repository / "tests/half_logical/native.py",
                  a.repository / "compatibility/pytorch-oracle-lock.json",
-                 a.repository / "build/pytorch-install.json"):
+                 a.repository / "compatibility/upstream-lock.json", install):
         bound[path] = path.read_bytes()
-    torch, provenance = oracle(a.repository, a.output)
+    torch, provenance = oracle(a.repository, a.output, install)
     wire = load("unified_cpu_wire", a.repository / "tests/integer_tensor_review/wire/protocol.py")
     sys.path.insert(0, str(a.repository / "tests"))
     from half_logical.native import Memory
