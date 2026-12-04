@@ -122,13 +122,19 @@ constructor/ownership functions, retains the original numerical observer,
 views against Torch and their complete native ownership lifetimes. This is
 an explicit constructor contract extension, not an altered numerical oracle.
 
-Use `--profile extended --f64-trunc-snan preserve` for the explicitly
-qualified preserving profile. The default remains `quiet`, including the
-required combined CI job; a host choosing a different MKL path must fail
-its strict comparison rather than silently change the expected result.
-The workflow-dispatch input can explicitly select either recorded policy.
-Both policies leave all non-trunc semantics and all oracle assertions
-unchanged. Cross-host automatic dispatch remains unfinished.
+The standalone coordinator still takes an explicit build profile and defaults
+to `quiet`. Use `--profile extended --f64-trunc-snan preserve` for a reference
+environment with the preserving profile. Combined hosted CI defaults to
+`match-oracle`: before either native build it probes the locked Torch in the
+same isolated interpreter, checking signed signaling NaNs with disjoint
+payloads, quiet NaNs, signed zero and finite truncation over scalar and vector
+shapes. It archives the exact observed profile and provenance under
+`unified-oracle/trunc-profile/report.json`. A mixed/unknown result or a
+contradictory explicit workflow-dispatch override fails before either build.
+The two native cold builds must still agree; all original differential and
+physical assertions, including exact NaN words, remain mandatory on one ELF.
+This is a build-time qualification choice, not runtime CPU dispatch or
+canonical promotion.
 
 Use `--source-only` to perform no native compilation or numerical execution,
 or `--build-only` for a cold build without qualification. A second fresh
