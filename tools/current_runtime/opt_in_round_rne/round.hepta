@@ -1,0 +1,209 @@
+fn opt_in_round_rne(s:mutbuf,x:u64) -> (u64) effects(read,write,trap) entry(dtype)
+block dtype(s:mutbuf,x:u64)
+  d:u64 = call(s,x) {"function":"tensor_dtype"}
+  zero:u64 = const() {"value":0}
+  two:u64 = const() {"value":2}
+  four:u64 = const() {"value":4}
+  five:u64 = const() {"value":5}
+  six:u64 = const() {"value":6}
+  f32:bool = compare.eq(d,zero)
+  i64:bool = compare.eq(d,two)
+  f64:bool = compare.eq(d,four)
+  f16:bool = compare.eq(d,five)
+  bf16:bool = compare.eq(d,six)
+  pair1:bool = bool.or(f32,i64)
+  pair2:bool = bool.or(f64,f16)
+  floats:bool = bool.or(pair2,bf16)
+  admitted:bool = bool.or(pair1,floats)
+  branch admitted descriptor(s,x,d) unsupported(s)
+block descriptor(sd:mutbuf,xd:u64,dd:u64)
+  p:u64 = call(sd,xd) {"function":"dptr"}
+  grad_at:u64 = const() {"value":32}
+  grad_ptr:u64 = int.add.wrap(p,grad_at)
+  grad:u64 = call(sd,grad_ptr) {"function":"getw"}
+  zerod:u64 = const() {"value":0}
+  grad_ok:bool = compare.eq(grad,zerod)
+  branch grad_ok geometry(sd,xd,p,dd) no_ad(sd)
+block no_ad(sg:mutbuf)
+  codeg:u64 = const() {"value":5}
+  errg:u64 = call(sg,codeg) {"function":"terror"}
+  ret(errg)
+block geometry(st:mutbuf,xt:u64,pt:u64,dt:u64)
+  rank:u64 = call(st,pt) {"function":"getw"}
+  one:u64 = const() {"value":1}
+  jump dimensions(st,xt,pt,dt,rank,one)
+block dimensions(sm:mutbuf,xm:u64,pm:u64,dm:u64,im:u64,expected:u64)
+  zerom:u64 = const() {"value":0}
+  more:bool = compare.gt(im,zerom)
+  branch more dimension(sm,xm,pm,dm,im,expected) allocate(sm,xm,pm,dm)
+block dimension(sn:mutbuf,xn:u64,pn:u64,dn:u64,inext:u64,en:u64)
+  onen:u64 = const() {"value":1}
+  eight:u64 = const() {"value":8}
+  last:u64 = int.sub.wrap(inext,onen)
+  displacement:u64 = int.mul.wrap(last,eight)
+  shape_base:u64 = const() {"value":96}
+  strides_base:u64 = const() {"value":128}
+  shape_at:u64 = int.add.wrap(pn,shape_base)
+  shape_word:u64 = int.add.wrap(shape_at,displacement)
+  stride_at:u64 = int.add.wrap(pn,strides_base)
+  stride_word:u64 = int.add.wrap(stride_at,displacement)
+  extent:u64 = call(sn,shape_word) {"function":"getw"}
+  stride:u64 = call(sn,stride_word) {"function":"getw"}
+  canonical:bool = compare.eq(stride,en)
+  branch canonical dimension_next(sn,xn,pn,dn,last,en,extent) unsupported(sn)
+block dimension_next(sk:mutbuf,xk:u64,pk:u64,dk:u64,ik:u64,ek:u64,nk:u64)
+  onek:u64 = const() {"value":1}
+  large:bool = compare.gt(nk,onek)
+  multiplier:u64 = select(large,nk,onek)
+  next_stride:u64 = int.mul.wrap(ek,multiplier)
+  jump dimensions(sk,xk,pk,dk,ik,next_stride)
+block unsupported(su:mutbuf)
+  codeu:u64 = const() {"value":7}
+  erru:u64 = call(su,codeu) {"function":"terror"}
+  ret(erru)
+block allocate(sa:mutbuf,xa:u64,pa:u64,da:u64)
+  ranka:u64 = call(sa,pa) {"function":"getw"}
+  shape_offset:u64 = const() {"value":96}
+  shape:u64 = int.add.wrap(pa,shape_offset)
+  zeroa:u64 = const() {"value":0}
+  leaf:u64 = const() {"value":1}
+  y:u64 = call(sa,ranka,shape,zeroa,leaf,da) {"function":"typed_descriptor"}
+  failed:bool = compare.eq(y,zeroa)
+  branch failed failure() start(sa,xa,pa,y,da)
+block failure()
+  zerof:u64 = const() {"value":0}
+  ret(zerof)
+block start(ss:mutbuf,xs:u64,ps:u64,ys:u64,ds:u64)
+  count_at:u64 = const() {"value":8}
+  count_ptr:u64 = int.add.wrap(ps,count_at)
+  count:u64 = call(ss,count_ptr) {"function":"getw"}
+  width:u64 = call(ds) {"function":"dtype_width"}
+  zeros:u64 = const() {"value":0}
+  jump loop(ss,xs,ys,ds,width,count,zeros)
+block loop(sl:mutbuf,xl:u64,yl:u64,dl:u64,wl:u64,nl:u64,il:u64)
+  morel:bool = compare.lt(il,nl)
+  branch morel element(sl,xl,yl,dl,wl,nl,il) done(yl)
+block element(se:mutbuf,xe:u64,ye:u64,de:u64,we:u64,ne:u64,ie:u64)
+  word:u64 = call(se,xe,ie) {"function":"tget"}
+  value:u64 = call(word,de) {"function":"opt_in_round_rne_word"}
+  address:u64 = call(se,ye,ie) {"function":"taddr"}
+  stored:u64 = call(se,address,we,value) {"function":"typed_store"}
+  onee:u64 = const() {"value":1}
+  next:u64 = int.add.wrap(ie,onee)
+  jump loop(se,xe,ye,de,we,ne,next)
+block done(yd:u64)
+  ret(yd)
+end
+fn opt_in_round_rne_word(word:u64,dtype:u64) -> (u64) effects(read,write,trap) entry(integer)
+block integer(word:u64,dtype:u64)
+  two:u64 = const() {"value":2}
+  is_integer:bool = compare.eq(dtype,two)
+  branch is_integer unchanged(word) float32(word,dtype)
+block unchanged(wu:u64)
+  ret(wu)
+block float32(w3:u64,d3:u64)
+  zero3:u64 = const() {"value":0}
+  selected3:bool = compare.eq(d3,zero3)
+  branch selected3 format32(w3) float64(w3,d3)
+block format32(w32:u64)
+  f32:u64 = const() {"value":23}
+  b32:u64 = const() {"value":127}
+  e32:u64 = const() {"value":255}
+  s32:u64 = const() {"value":2147483648}
+  n32:u64 = const() {"value":0}
+  r32:u64 = call(w32,f32,b32,e32,s32,n32) {"function":"opt_in_round_rne_binary"}
+  ret(r32)
+block float64(w6:u64,d6:u64)
+  four6:u64 = const() {"value":4}
+  selected6:bool = compare.eq(d6,four6)
+  branch selected6 format64(w6) float16(w6,d6)
+block format64(w64:u64)
+  f64:u64 = const() {"value":52}
+  b64:u64 = const() {"value":1023}
+  e64:u64 = const() {"value":2047}
+  s64:u64 = const() {"value":9223372036854775808}
+  n64:u64 = const() {"value":0}
+  r64:u64 = call(w64,f64,b64,e64,s64,n64) {"function":"opt_in_round_rne_binary"}
+  ret(r64)
+block float16(w1:u64,d1:u64)
+  five1:u64 = const() {"value":5}
+  selected1:bool = compare.eq(d1,five1)
+  branch selected1 format16(w1) bfloat16(w1)
+block format16(w16:u64)
+  f16:u64 = const() {"value":10}
+  b16:u64 = const() {"value":15}
+  e16:u64 = const() {"value":31}
+  s16:u64 = const() {"value":32768}
+  n16:u64 = const() {"value":0}
+  r16:u64 = call(w16,f16,b16,e16,s16,n16) {"function":"opt_in_round_rne_binary"}
+  ret(r16)
+block bfloat16(wb:u64)
+  fb:u64 = const() {"value":7}
+  bb:u64 = const() {"value":127}
+  eb:u64 = const() {"value":255}
+  sb:u64 = const() {"value":32768}
+  nb:u64 = const() {"value":65535}
+  rb:u64 = call(wb,fb,bb,eb,sb,nb) {"function":"opt_in_round_rne_binary"}
+  ret(rb)
+end
+fn opt_in_round_rne_binary(word:u64,fraction:u64,bias:u64,exponent_all:u64,signmask:u64,nan_encoding:u64) -> (u64) effects(read,write,trap) entry(inspect)
+block inspect(word:u64,fraction:u64,bias:u64,exponent_all:u64,signmask:u64,nan_encoding:u64)
+  one:u64 = const() {"value":1}
+  magnitude_mask:u64 = int.sub.wrap(signmask,one)
+  magnitude:u64 = bit.and(word,magnitude_mask)
+  infinity:u64 = int.shl.checked(exponent_all,fraction)
+  nan:bool = compare.gt(magnitude,infinity)
+  branch nan quiet(word,fraction,nan_encoding) finite(word,fraction,bias,signmask,magnitude)
+block quiet(wq:u64,fq:u64,nq:u64)
+  oneq:u64 = const() {"value":1}
+  zeroq:u64 = const() {"value":0}
+  quiet_at:u64 = int.sub.wrap(fq,oneq)
+  quiet_mask:u64 = int.shl.checked(oneq,quiet_at)
+  payload_preserved:u64 = bit.or(wq,quiet_mask)
+  canonical:bool = compare.ne(nq,zeroq)
+  quieted:u64 = select(canonical,nq,payload_preserved)
+  ret(quieted)
+block finite(wf:u64,ff:u64,bf:u64,sf:u64,mf:u64)
+  integral_exp:u64 = int.add.wrap(bf,ff)
+  integral_at:u64 = int.shl.checked(integral_exp,ff)
+  integral:bool = compare.ge(mf,integral_at)
+  branch integral unchanged(wf) small(wf,ff,bf,sf,mf)
+block unchanged(wu:u64)
+  ret(wu)
+block small(ws:u64,fs:u64,bs:u64,ss:u64,ms:u64)
+  ones:u64 = const() {"value":1}
+  half_exp:u64 = int.sub.wrap(bs,ones)
+  half:u64 = int.shl.checked(half_exp,fs)
+  at_most_half:bool = compare.le(ms,half)
+  sign:u64 = bit.and(ws,ss)
+  branch at_most_half signed_zero(sign) below_one(ws,fs,bs,ms,sign)
+block signed_zero(zero_word:u64)
+  ret(zero_word)
+block below_one(wb:u64,fb:u64,bb:u64,mb:u64,sb:u64)
+  one_word:u64 = int.shl.checked(bb,fb)
+  under:bool = compare.lt(mb,one_word)
+  signed_one:u64 = bit.or(sb,one_word)
+  branch under unchanged(signed_one) fraction_bits(wb,fb,bb,mb)
+block fraction_bits(wm:u64,fm:u64,bm:u64,mm:u64)
+  exponent:u64 = int.shr.checked(mm,fm)
+  boundary:u64 = int.add.wrap(bm,fm)
+  discarded_bits:u64 = int.sub.wrap(boundary,exponent)
+  onem:u64 = const() {"value":1}
+  unit:u64 = int.shl.checked(onem,discarded_bits)
+  discarded_mask:u64 = int.sub.wrap(unit,onem)
+  all_ones:u64 = const() {"value":18446744073709551615}
+  keep:u64 = bit.xor(discarded_mask,all_ones)
+  chopped:u64 = bit.and(wm,keep)
+  remainder:u64 = bit.and(mm,discarded_mask)
+  halfway:u64 = int.shr.checked(unit,onem)
+  greater:bool = compare.gt(remainder,halfway)
+  tie:bool = compare.eq(remainder,halfway)
+  integer:u64 = int.shr.checked(mm,discarded_bits)
+  parity:u64 = bit.and(integer,onem)
+  odd:bool = compare.eq(parity,onem)
+  round_tie:bool = bool.and(tie,odd)
+  advance:bool = bool.or(greater,round_tie)
+  rounded_up:u64 = int.add.wrap(chopped,unit)
+  rounded:u64 = select(advance,rounded_up,chopped)
+  ret(rounded)
+end
