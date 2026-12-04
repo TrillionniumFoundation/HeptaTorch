@@ -325,13 +325,45 @@ def qualify(a, common, prod, life, count, old, round_ad, project):
                                     "words": expected.numel(), "output_sha256": sha(result),
                                     "parent_full_owner_rollback": True,
                                     "independent_output_after_base_and_view_release": True})
-            for shape, strides, offset in (((2, 3), (1, 2), 4), ((7,), (2,), 3)):
+            vector_rows = []
+            vector_raw = bytes(int((i * i + 7 * i + 3) % 23 < 11) for i in range(223))
+            # Non-contiguous vectors: interleaved storage and broadcast stride zero.
+            for n, step, offset in ((2, 2, 0), (3, 2, 1), (7, 2, 3), (8, 3, 2),
+                                    (9, 5, 4), (15, 2, 8), (16, 4, 7), (17, 3, 8),
+                                    (31, 2, 3), (32, 3, 0), (33, 3, 5), (63, 2, 1),
+                                    (64, 2, 0), (65, 2, 3), (2, 0, 0), (7, 0, 1),
+                                    (32, 0, 2), (65, 0, 15)):
+                oracle_input = torch.frombuffer(bytearray(vector_raw), dtype=torch.bool).as_strided((n,), (step,), offset)
+                assert not oracle_input.is_contiguous() and oracle_input.stride() == (step,)
+                expected = torch.sign(oracle_input)
+                assert expected.stride() == (1,) and expected.storage_offset() == 0
+                root = prod.create(w, s, 1, (len(vector_raw),), vector_raw)
+                root_meta = prod.meta(w, s, root)
+                view = prod.view_token(w, s, root, ((n,), (step,), offset))
+                view_meta = prod.meta(w, s, view)
+                assert view_meta["storage_offset"] == offset and view_meta["strides"][0] == step
+                output = s.run([(3, op, view)])[0]["value"]
+                _, result = old.output(prod, w, Memory, s, output, expected, 1, [root_meta, view_meta])
+                assert prod.meta(w, s, view) == view_meta and prod.meta(w, s, root) == root_meta
+                assert prod.physical(s, Memory, root, root_meta)[0] == vector_raw
+                s.run([(41, root), (41, view)])
+                old.output(prod, w, Memory, s, output, expected, 1, [root_meta, view_meta])
+                s.run([(41, output)])
+                prior_root = prod.create(w, parent, 1, (len(vector_raw),), vector_raw)
+                prior_view = prod.view_token(w, parent, prior_root, ((n,), (step,), offset))
+                parent.error([(3, op, prior_view)], 7)
+                parent.run([(41, prior_view), (41, prior_root)])
+                vector_rows.append({"shape": [n], "input_stride": step, "input_storage_offset": offset,
+                                    "output_stride": 1, "words": n, "output_sha256": sha(result),
+                                    "parent_full_owner_rollback": True,
+                                    "independent_output_after_base_and_view_release": True})
+            for shape, strides, offset in (((2, 3), (1, 2), 4), ((2, 4), (13, 2), 3)):
                 root = prod.create(w, s, 1, (len(raw),), raw)
                 view = prod.view_token(w, s, root, (shape, strides, offset))
                 s.error([(3, op, view)], 7)
                 s.run([(41, view), (41, root)])
             boolean_control = {"torch_success": True, "rows": boolean_rows,
-                               "offset_rows": offset_rows, "out_of_scope_layout_refusals": 2,
+                               "offset_rows": offset_rows, "vector_rows": vector_rows, "out_of_scope_layout_refusals": 2,
                                "full_owner_rollback": True}
         else:
             try:
@@ -407,6 +439,48 @@ def qualify(a, common, prod, life, count, old, round_ad, project):
                           "applied_limit": limit, "original_limit": prior,
                           "same_request_recovered": True, "full_owner_rollback": True,
                           "backward_gradient_sha256": got, "terminal_counts": old.finish(s, life, Memory)})
+
+    s = session("bool-sign-vector-resource")
+    n = 8192
+    raw = bytes(int((i * i + 3 * i + 6) % 17 < 8) for i in range(2 * n + 11))
+    root = prod.create(w, s, 1, (len(raw),), raw)
+    view = prod.view_token(w, s, root, ((n,), (2,), 3))
+    root_meta, view_meta = prod.meta(w, s, root), prod.meta(w, s, view)
+    expected = torch.sign(torch.frombuffer(bytearray(raw), dtype=torch.bool).as_strided((n,), (2,), 3))
+    request = w.packet([(3, 18, view)])
+    prior = resource.prlimit(s.pid, resource.RLIMIT_AS)
+    vm = int(next(line.split()[1] for line in Path(f"/proc/{s.pid}/status").read_text().splitlines()
+                  if line.startswith("VmSize:"))) * 1024
+    limit = vm + 1024 * 1024
+    assert prior[1] == resource.RLIM_INFINITY or limit <= prior[1]
+    live, refusal = [], None
+    try:
+        resource.prlimit(s.pid, resource.RLIMIT_AS, (limit, prior[1]))
+        for attempt in range(192):
+            before = s.owner()
+            status, records = w.parse(s.exchange(request))
+            if status:
+                assert status == 3 and not records and before == s.owner()
+                refusal = attempt
+                break
+            assert len(records) == 1
+            live.append(records[0]["value"])
+        assert refusal is not None, "no actual Bool sign allocation refusal"
+    finally:
+        if s.poll() is None:
+            resource.prlimit(s.pid, resource.RLIMIT_AS, prior)
+            assert resource.prlimit(s.pid, resource.RLIMIT_AS) == prior
+    status, records = w.parse(s.exchange(request))
+    assert status == 0 and len(records) == 1
+    y = records[0]["value"]
+    assert prod.physical(s, Memory, root, root_meta)[0] == raw and prod.meta(w, s, view) == view_meta
+    s.run([(41, root), (41, view)])
+    _, result = old.output(prod, w, Memory, s, y, expected, 1, [root_meta, view_meta])
+    s.run([(41, token) for token in live + [y]])
+    resources.append({"operation": "bool_sign_rank_one", "attempt": refusal,
+                      "applied_limit": limit, "same_request_recovered": True,
+                      "full_owner_rollback": True, "result_bytes": len(result),
+                      "output_sha256": sha(result), "terminal_counts": old.finish(s, life, Memory)})
 
     assert common.admit_build(a.repository, a.build)[0] == native_build
     assert common.admit_build(a.repository, a.parent_build)[0] == parent_build

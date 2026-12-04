@@ -41,7 +41,11 @@ def main():
     assert report["autograd_cases"] == 518 and report["no_grad_cases"] == 154
     assert report["seeded_backward_rounds"] == 2072 and len(report["graph_compositions"]) == 50
     assert report["autograd_native_sessions"] == 2 and report["maximum_autograd_cases_per_session"] == 259
-    assert len(report["actual_resource_controls"]) == 2 and retained["cases"] == 4
+    resources = report["actual_resource_controls"]
+    assert len(resources) == 3 and retained["cases"] == 4
+    assert [x["operation"] for x in resources] == ["sign", "frac", "bool_sign_rank_one"]
+    assert resources[2]["result_bytes"] == 8192
+    assert resources[2]["same_request_recovered"] and resources[2]["full_owner_rollback"]
     assert retained["seeded_backward_rounds"] == 12
     assert mixed["ordered_operation_pairs"] == 24 and mixed["mixed_cases"] == 912
     assert mixed["chain_cases"] == mixed["fanout_cases"] == 456
@@ -128,7 +132,7 @@ def main():
         "parent_source_sha256": report["source_admission"]["parent_sha256"],
         "native_units": len(first["units"]), "two_cold_build_objects_match": True,
         "autograd_cases": 518, "no_grad_cases": 154, "seeded_backward_rounds": 2072,
-        "graph_compositions": 50, "resource_controls": 2,
+        "graph_compositions": 50, "resource_controls": len(resources),
         "retained_cases": 4, "retained_backward_rounds": 12,
         "mixed_ordered_operation_pairs": 24, "mixed_cases": 912,
         "mixed_chain_cases": 456, "mixed_fanout_cases": 456,
