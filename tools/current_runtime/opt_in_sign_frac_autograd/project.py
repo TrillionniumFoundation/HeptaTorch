@@ -73,8 +73,30 @@ def project(parent):
         b"  bsrk_vector:bool = compare.eq(bsrk_rank,bsrk_one)\n"
         b"  branch bsrk_vector bool_sign_copy(bsrk_s,bsrk_x) bool_sign_refuse(bsrk_s)\n"
         b"block bool_sign_copy(bsc_s:mutbuf,bsc_x:u64)\n"
-        b'  bsc_y:u64 = call(bsc_s,bsc_x) {"function":"typed_clone"}\n'
-        b"  ret(bsc_y)\n"
+        b'  bsc_p:u64 = call(bsc_s,bsc_x) {"function":"dptr"}\n'
+        b'  bsc_rank:u64 = call(bsc_s,bsc_p) {"function":"getw"}\n'
+        b'  bsc_shape_at:u64 = const() {"value":96}\n'
+        b"  bsc_shape:u64 = int.add.wrap(bsc_p,bsc_shape_at)\n"
+        b'  bsc_numel_at:u64 = const() {"value":8}\n'
+        b"  bsc_numel_addr:u64 = int.add.wrap(bsc_p,bsc_numel_at)\n"
+        b'  bsc_numel:u64 = call(bsc_s,bsc_numel_addr) {"function":"getw"}\n'
+        b'  bsc_zero:u64 = const() {"value":0}\n'
+        b'  bsc_one:u64 = const() {"value":1}\n'
+        b'  bsc_y:u64 = call(bsc_s,bsc_rank,bsc_shape,bsc_zero,bsc_one,bsc_one) {"function":"typed_descriptor"}\n'
+        b"  bsc_failed:bool = compare.eq(bsc_y,bsc_zero)\n"
+        b"  branch bsc_failed bool_sign_copy_done(bsc_zero) bool_sign_copy_loop(bsc_s,bsc_x,bsc_y,bsc_numel,bsc_zero)\n"
+        b"block bool_sign_copy_loop(bcl_s:mutbuf,bcl_x:u64,bcl_y:u64,bcl_n:u64,bcl_i:u64)\n"
+        b"  bcl_more:bool = compare.lt(bcl_i,bcl_n)\n"
+        b"  branch bcl_more bool_sign_copy_value(bcl_s,bcl_x,bcl_y,bcl_n,bcl_i) bool_sign_copy_done(bcl_y)\n"
+        b"block bool_sign_copy_value(bcv_s:mutbuf,bcv_x:u64,bcv_y:u64,bcv_n:u64,bcv_i:u64)\n"
+        b'  bcv_v:u64 = call(bcv_s,bcv_x,bcv_i) {"function":"tget"}\n'
+        b'  bcv_addr:u64 = call(bcv_s,bcv_y,bcv_i) {"function":"taddr"}\n'
+        b'  bcv_one:u64 = const() {"value":1}\n'
+        b'  bcv_stored:u64 = call(bcv_s,bcv_addr,bcv_one,bcv_v) {"function":"typed_store"}\n'
+        b"  bcv_next:u64 = int.add.wrap(bcv_i,bcv_one)\n"
+        b"  jump bool_sign_copy_loop(bcv_s,bcv_x,bcv_y,bcv_n,bcv_next)\n"
+        b"block bool_sign_copy_done(bcd_y:u64)\n"
+        b"  ret(bcd_y)\n"
         b"block bool_sign_refuse(bsr_s:mutbuf)\n"
         b'  bsr_code:u64 = const() {"value":7}\n'
         b'  bsr_result:u64 = call(bsr_s,bsr_code) {"function":"terror"}\n'
@@ -196,7 +218,7 @@ def verify(parent, candidate):
             "graph_operations": {"frac": 55, "sign": 56}, "wire_operations": {"frac": 22, "sign": 18},
             "changed_functions": sorted(CHANGED), "added_functions": sorted(ADDED),
             "exact_inverse_verified": True, "dtype": "F32", "derivative_order": 1,
-            "bool_sign_forward": "contiguous_or_rank_one_checked_view_independent_copy",
+            "bool_sign_forward": "contiguous_or_rank_one_checked_view_canonical_output",
             "frac_seed_copied_without_arithmetic": True, "sign_seed_value_not_read": True,
             "input_value_not_saved": True, "output_value_not_saved": True,
             "direct_owned_contributions": True,

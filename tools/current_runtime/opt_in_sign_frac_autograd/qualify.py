@@ -301,6 +301,12 @@ def qualify(a, common, prod, life, count, old, round_ad, project):
             offset_cases += [((2, 3), (3, 1), 4), ((3, 4), (4, 1), 7),
                       ((2, 3, 4), (12, 4, 1), 11), ((1, 1, 2, 3), (6, 6, 3, 1), 20),
                       ((0,), (1,), 3), ((2, 0, 3), (3, 3, 1), 4), ((), (), 6)]
+            # Contiguous inputs can carry arbitrary strides on singleton or empty axes.
+            # torch.sign returns a freshly allocated tensor with canonical output strides.
+            offset_cases += [((1, 4), (73, 1), 3), ((4, 1), (1, 73), 3),
+                             ((1, 4, 1), (0, 1, 77), 3), ((1, 1, 1), (8, 5, 0), 3),
+                             ((1,), (99,), 3), ((0, 4), (55, 3), 3), ((4, 0), (5, 6), 3),
+                             ((1, 0, 4), (33, 13, 7), 3), ((0,), (19,), 3)]
             offset_rows = []
             for shape, strides, offset in offset_cases:
                 root = prod.create(w, s, 1, (len(raw),), raw)
