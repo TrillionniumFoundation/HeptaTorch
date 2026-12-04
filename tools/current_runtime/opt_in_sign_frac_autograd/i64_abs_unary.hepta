@@ -1,0 +1,51 @@
+  branch absc_is64 abs_common_f64(absc_sc,absc_oc,absc_xc) i64_abs_select(absc_sc,absc_xc,absc_dc)
+block i64_abs_select(ias_s:mutbuf,ias_x:u64,ias_dtype:u64)
+  ias_code:u64 = const() {"value":2}
+  ias_i64:bool = compare.eq(ias_dtype,ias_code)
+  branch ias_i64 i64_abs_allocate(ias_s,ias_x) abs_common_refuse(ias_s)
+block i64_abs_allocate(iaa_s:mutbuf,iaa_x:u64)
+  iaa_p:u64 = call(iaa_s,iaa_x) {"function":"dptr"}
+  iaa_rank:u64 = call(iaa_s,iaa_p) {"function":"getw"}
+  iaa_shape_at:u64 = const() {"value":96}
+  iaa_shape:u64 = int.add.wrap(iaa_p,iaa_shape_at)
+  iaa_eight:u64 = const() {"value":8}
+  iaa_numel_at:u64 = int.add.wrap(iaa_p,iaa_eight)
+  iaa_n:u64 = call(iaa_s,iaa_numel_at) {"function":"getw"}
+  iaa_zero:u64 = const() {"value":0}
+  iaa_one:u64 = const() {"value":1}
+  iaa_dtype:u64 = const() {"value":2}
+  iaa_y:u64 = call(iaa_s,iaa_rank,iaa_shape,iaa_zero,iaa_one,iaa_dtype) {"function":"typed_descriptor"}
+  iaa_failed:bool = compare.eq(iaa_y,iaa_zero)
+  branch iaa_failed i64_abs_done(iaa_zero) i64_abs_layout(iaa_s,iaa_x,iaa_y,iaa_n,iaa_rank)
+block i64_abs_layout(ial_s:mutbuf,ial_x:u64,ial_y:u64,ial_n:u64,ial_rank:u64)
+  ial_dense:u64 = call(ial_s,ial_x) {"function":"is_contiguous"}
+  ial_one:u64 = const() {"value":1}
+  ial_zero:u64 = const() {"value":0}
+  ial_contig:bool = compare.eq(ial_dense,ial_one)
+  ial_vector:bool = compare.le(ial_rank,ial_one)
+  ial_canonical:bool = bool.or(ial_contig,ial_vector)
+  branch ial_canonical i64_abs_loop(ial_s,ial_x,ial_y,ial_n,ial_zero) i64_abs_permute(ial_s,ial_x,ial_y,ial_n)
+block i64_abs_permute(iap_s:mutbuf,iap_x:u64,iap_y:u64,iap_n:u64)
+  iapm_one:u64 = const() {"value":1}
+  iapm_zero:u64 = const() {"value":0}
+  iapm_layout:u64 = call(iap_s,iap_y,iap_x,iapm_one) {"function":"dist_dense_layout"}
+  iapm_failed:bool = compare.eq(iapm_layout,iapm_zero)
+  branch iapm_failed i64_abs_done(iapm_zero) i64_abs_loop(iap_s,iap_x,iap_y,iap_n,iapm_zero)
+block i64_abs_loop(iai_s:mutbuf,iai_x:u64,iai_y:u64,iai_n:u64,iai_i:u64)
+  iai_more:bool = compare.lt(iai_i,iai_n)
+  branch iai_more i64_abs_value(iai_s,iai_x,iai_y,iai_n,iai_i) i64_abs_done(iai_y)
+block i64_abs_value(iav_s:mutbuf,iav_x:u64,iav_y:u64,iav_n:u64,iav_i:u64)
+  iav_v:u64 = call(iav_s,iav_x,iav_i) {"function":"tget"}
+  iav_hi:u64 = const() {"value":9223372036854775808}
+  iav_zero:u64 = const() {"value":0}
+  iav_one:u64 = const() {"value":1}
+  iav_eight:u64 = const() {"value":8}
+  iav_neg:bool = compare.ge(iav_v,iav_hi)
+  iav_negated:u64 = int.sub.wrap(iav_zero,iav_v)
+  iav_word:u64 = select(iav_neg,iav_negated,iav_v)
+  iav_address:u64 = call(iav_s,iav_y,iav_i) {"function":"taddr"}
+  iav_store:u64 = call(iav_s,iav_address,iav_eight,iav_word) {"function":"typed_store"}
+  iav_next:u64 = int.add.wrap(iav_i,iav_one)
+  jump i64_abs_loop(iav_s,iav_x,iav_y,iav_n,iav_next)
+block i64_abs_done(iad_y:u64)
+  ret(iad_y)
