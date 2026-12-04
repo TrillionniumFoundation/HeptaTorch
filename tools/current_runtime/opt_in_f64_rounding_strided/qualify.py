@@ -218,6 +218,7 @@ def main():
     for name in ("repository", "build", "parent-build", "parent-source", "install-report", "output"):
         parser.add_argument("--" + name, type=lambda value: Path(value).absolute(), required=True)
     parser.add_argument("--composed-parent", action="store_true")
+    parser.add_argument("--numeric-profile", default="preserve", choices=("preserve", "quiet"))
     a = parser.parse_args()
     assert not sys.flags.optimize
     a.output.mkdir(parents=True, exist_ok=False)
@@ -236,7 +237,8 @@ def main():
         build, bound = m["common"].admit_build(a.repository, a.build)
         parent_build, parent_bound = m["common"].admit_build(a.repository, a.parent_build)
         assert (a.parent_build / "runtime.hepta").read_bytes() == a.parent_source.read_bytes()
-        source = project.source_report(a.parent_source.read_bytes(), (a.build / "runtime.hepta").read_bytes(), a.composed_parent)
+        source = project.profiled_source_report(
+            a.parent_source.read_bytes(), (a.build / "runtime.hepta").read_bytes(), a.composed_parent, a.numeric_profile)
         watched = {str(runtime / path): pin for path, pin in PINS.items()}
         watched.update({str(runtime / path): pin for path, pin in strided.PINS.values()})
         for path in (Path(__file__), HERE / "project.py", HERE / "rounding.hepta", HERE / "source-contract.json",
@@ -265,7 +267,8 @@ def main():
         assert m["common"].admit_build(a.repository, a.parent_build)[0] == parent_build
         assert all(path.read_bytes() == raw for path, raw in {**bound, **parent_bound}.items())
         assert all(sha(Path(path).read_bytes()) == digest for path, digest in watched.items())
-        assert project.source_report(a.parent_source.read_bytes(), (a.build / "runtime.hepta").read_bytes(), a.composed_parent) == source
+        assert project.profiled_source_report(
+            a.parent_source.read_bytes(), (a.build / "runtime.hepta").read_bytes(), a.composed_parent, a.numeric_profile) == source
         transports = []
         for path in sorted(a.output.rglob("transport.json")):
             actual = json.loads(path.read_bytes())

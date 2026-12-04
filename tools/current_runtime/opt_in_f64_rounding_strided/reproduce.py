@@ -22,8 +22,8 @@ FEATURES = {
         "directory": "opt_in_f64_rounding_strided",
         "prefix": "f64roundstrided",
         "pins": {
-            "project.py": "3446e6824d160efcb5dc8cfc0c66cf3322ab485d4520c85c0d3856def6158cad",
-            "qualify.py": "4ff25b4be3490c583505b3515366347ce4d82152d848b8620d352271fb304940",
+            "project.py": "c69c99044e01bb3c242b652c98fe443845e656583263e293d4a788dfa81f9358",
+            "qualify.py": "57d50173ea3187ef8098f053612f6c479daf535c88fde53f01e20299a8cd6c8c",
             "rounding.hepta": "cbbbbf8119b96683be1c5a23296437359fd6b6dbc6ea00197573ccfd7ceb780b",
             "source-contract.json": "66bb37ccb42624b74a6cb2d80b1b2fec3e3bed25527f9ac20d457bcce31d35e9",
         },
