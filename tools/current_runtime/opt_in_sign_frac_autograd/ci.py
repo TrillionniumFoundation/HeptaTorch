@@ -16,22 +16,24 @@ HERE = Path(__file__).resolve().parent
 REPOSITORY = HERE.parents[2]
 PARENT = "6df4945741e60f7d750b9884b47e2a67fd95d681cbd49fe76e3e94ce4df43ebd"
 PARENT_NATIVE = "efa3e7164d6ad6a78f99d8632548585c43fe127713a3d4b967b2f5b340b894d4"
-SOURCE = "56a7f55165746dc0a6ff4e1dcbb17ed7901386b4c7bf8f83fac414a0517458ac"
-NATIVE = "70a28c40ac071ecb63b67a2fcb6d805342d8caaa140d57e5b4a9817f9fbd0d7c"
+SOURCE = "7cf02074a543bcab91fb190f79397b4a17393b9fffd8a67f9e9aa449b38be02d"
+NATIVE = "c65994c95d4455ecb0515270f10a3f0e97638cf9e7bb58717e3af13044d021d0"
 COMPILER = "b1c851a0896fa6071f800e1146c3c27d0c6cf85059e9a6281b46d42908a3f59f"
 LINKER = "761a941fd7a2d53eb9b45869fcfc20e970640e9dd11d60f7c61a89812b61d74e"
 PINS = {
+    "review_bool_sign_gapped.py": "7e55a6ce5c30cb810f463807ae7777dc6ed1c2bd5c0b4d3c8cff0739a1780717",
+    "bool-sign-gapped-source-review.json": "3f75fded9bf8b31828b8a5ea615ba3bcc66d3216655f28594ebe931edc4cff27",
     "review_bool_sign_dense.py": "d69de08bbb17e92eb7c582fbeafa6d8e445c29ab45b76074567e07a539dd830f",
     "bool-sign-dense-source-review.json": "ed4aa62f351b6e098fa57e0b46f18c1a7f947174e55a29b100a60c0c01241aa5",
     "review_bool_sign_canonical.py": "23c7be501bb3a2f6acce188aa32a8138b77bc4d3de7d47147ffcc2e37cf18f88",
     "bool-sign-canonical-source-review.json": "d5b57c04294b974fbf680a6823802137d81fea5b8097de76b0f5746bbd4588c4",
     "review_bool_sign_vector.py": "b548be3d883655a380f110b82dd71ef40b073ac1318c46f35618eacc3e385642",
     "bool-sign-vector-source-review.json": "af927454242ee9efb6e2f8a625576c075fe67cf4575f143467e9c719a061cb80",
-    "project.py": "065c1db5aab11e626890dc6cf9e7d3f1131d6c6f8579a149dddbc7d10d5e8a73",
+    "project.py": "36aba8abec4df6798d8aaa0fc1b4ef8ad8fb81328500d1d1fe6a74ecd488aa5a",
     "sign_backward.hepta": "487b7baf5090471fa60fb028f2419a08141019622aee173424d5f1cdc509180a",
     "frac_backward.hepta": "65b0f23e397ff5e88205567c2af4c71b171e43133c5554eecdc7ffefa6745ad4",
     "source-contract.json": "aebf2565a609f9c66a1ff6ec938885f92b1e7f00316b884621d19c4348fa3d14",
-    "qualify.py": "cd67b40028e12036bf87ccdeb8e022a22c28ff66456de29087ceff5950e2c8a0",
+    "qualify.py": "2838f5f4a6e6f8d0b3b1a6b7c6a160e4d11edee7edcfb0b1e2bbf990c09b4e3f",
     "retain.py": "7d501cbafe1a7a66b869117df42dd9f09e44031f8ffd96ebc7daba4424846045",
     "mixed.py": "89dbdd668df0fb6b8644beb01c583ff37db19f0549aa9d33c0dc157f09507935",
     "seed_layouts.py": "fa60d818e393c27108a2188fd1c5c904544e62e247493ef0aa4c5c4c7443a1ae",
@@ -165,13 +167,13 @@ def run(a):
     parent_report = json.loads((parent / "native/build.json").read_bytes())
     assert parent_report["status"] == "PASS_NATIVE_BUILD_ONLY"
     assert parent_report["source_sha256"] == PARENT and parent_report["native_sha256"] == PARENT_NATIVE
-    review = json.loads((HERE / "bool-sign-dense-source-review.json").read_bytes())
+    review = json.loads((HERE / "bool-sign-gapped-source-review.json").read_bytes())
     assert review["status"] == "PASS_SOURCE_REVIEW" and review["source_sha256"] == SOURCE
     assert review["parent_source_sha256"] == PARENT and not review["native_execution_performed_here"]
-    assert review["schema"] == "heptatorch.bool-sign-dense-source-review.v1"
+    assert review["schema"] == "heptatorch.bool-sign-gapped-source-review.v1"
     assert review["project_sha256"] == PINS["project.py"] and review["qualifier_sha256"] == PINS["qualify.py"]
     assert review["expected_native_sha256"] == NATIVE
-    assert review["predecessor_review_sha256"] == PINS["bool-sign-canonical-source-review.json"]
+    assert review["predecessor_review_sha256"] == PINS["bool-sign-dense-source-review.json"]
     assert review["predecessor_byte_inverse_verified"] is True and review["function_count"] == 860
     assert a.oracle_python.is_file() and a.install_report.is_file()
     watched_paths = [path for path in HERE.iterdir() if path.is_file()]
@@ -229,7 +231,7 @@ def run(a):
     recovery = a.output / "recovery"
     recovery.mkdir()
     shutil.copytree(a.output / "driver", recovery / "driver")
-    for name in ("recovery-status.json", "independent-source-review.json", "bool-sign-source-review.json", "bool-sign-offset-source-review.json", "bool-sign-vector-source-review.json", "bool-sign-canonical-source-review.json", "bool-sign-dense-source-review.json"):
+    for name in ("recovery-status.json", "independent-source-review.json", "bool-sign-source-review.json", "bool-sign-offset-source-review.json", "bool-sign-vector-source-review.json", "bool-sign-canonical-source-review.json", "bool-sign-dense-source-review.json", "bool-sign-gapped-source-review.json"):
         shutil.copy2(HERE / name, recovery / name)
     shutil.copy2(a.output / "double-cold-builds.json", recovery / "double-cold-builds.json")
     stage(a.output, "archive", [
@@ -237,7 +239,7 @@ def run(a):
         "--parent", parent, "--build", first, "--second-build", second,
         "--qualification", a.output / "main", "--retained", a.output / "retained",
         "--mixed", a.output / "mixed", "--seed-layouts", a.output / "seed-layouts",
-        "--recovery", recovery, "--independent-review", HERE / "bool-sign-dense-source-review.json",
+        "--recovery", recovery, "--independent-review", HERE / "bool-sign-gapped-source-review.json",
         "--output", a.output / "archive"])
     assert all(sha(Path(path)) == digest for path, digest in watched.items()), "archive inputs changed"
     summary = json.loads((a.output / "archive/summary.json").read_bytes())
