@@ -126,7 +126,8 @@ def run(a):
                     pg = torch.as_strided(pbase, shape, strides, offset)
                     gm = prod.meta(w, s, g)
                     assert tuple(gm["shape"][:gm["rank"]]) == shape
-                    assert tuple(gm["strides"][:gm["rank"]]) == strides and gm["storage_offset"] == offset
+                    assert tuple(gm["strides"][:gm["rank"]]) == strides
+                    assert gm["storage_offset"] == pg.storage_offset() * pg.element_size() == offset * 4
                     logical = s.run([(39, g, 0, n)])[0]
                     packed = bytes(pg.contiguous().clone().untyped_storage())
                     assert logical["value"] == n and logical["payload"] == packed
