@@ -13,3 +13,7 @@ At initial source creation this component is **SOURCE_CONSTRUCTED_NATIVE_NOT_RUN
 ## First actual execution
 
 The850 native image completed the2400-case locked-Torch matrix and10 real allocation-shortage controls. See validation/floating-arg-axis139-20261204/summary.json and its complete raw archive. The initial source-state statement above describes creation time; these separate receipts establish actual execution. Broader legacy regressions are not credited until their own reports complete.
+
+## Legacy regression closure
+
+The same 850-function image also passed 8,708 legacy matrix cases, 15 additional actual OOM controls, and 18 unknown-command differential cases against its 848-function parent. See validation/floating-arg-axis139-regressions-20261204. Across both evidence commits the scope contains 11,108 matrix cases and 25 real OOM controls. The two outer-runner argparse failures are preserved; the corrected invocations run the original qualifiers unchanged.
