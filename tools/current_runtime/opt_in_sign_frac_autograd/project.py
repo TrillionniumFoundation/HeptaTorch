@@ -267,7 +267,17 @@ def project(parent):
         inverse = replace(inverse, new, body(parent, name))
     if inverse != parent or set(changes) != CHANGED:
         raise ValueError("sign/frac source inverse failed")
-    return candidate
+    # Add only the new wire 3/26 I64 route. Retain every other predecessor byte.
+    if sha(candidate) != "ee4dbbab2ff3c4008ad61e52516fb47235cfbe3bb4907c7bad6d7304001fb08c":
+        raise ValueError("the exact Int64 sign predecessor is required")
+    old_route = b'  branch absc_is64 abs_common_f64(absc_sc,absc_oc,absc_xc) abs_common_refuse(absc_sc)\n'
+    abs_blocks = (HERE / "i64_abs_unary.hepta").read_bytes()
+    if sha(abs_blocks) != "9d21900323e44994ccd32a7430c9cd256d04f6317a8a71755dcd2d5adbe8db81":
+        raise ValueError("unchecked Int64 abs blocks")
+    extended = replace(candidate, old_route, abs_blocks)
+    if replace(extended, abs_blocks, old_route) != candidate:
+        raise ValueError("Int64 abs source inverse failed")
+    return extended
 
 
 def verify(parent, candidate):
@@ -277,9 +287,10 @@ def verify(parent, candidate):
             "status": "SOURCE_CHECKED_NATIVE_NOT_RUN", "native_executed": False,
             "parent_sha256": sha(parent), "source_sha256": sha(candidate),
             "functions": len(re.findall(rb"(?m)^fn ", candidate)),
-            "graph_operations": {"frac": 55, "sign": 56}, "wire_operations": {"frac": 22, "sign": 18},
+            "graph_operations": {"frac": 55, "sign": 56}, "wire_operations": {"frac": 22, "sign": 18, "i64_abs": 26},
             "changed_functions": sorted(CHANGED), "added_functions": sorted(ADDED),
             "exact_inverse_verified": True, "dtype": "F32", "derivative_order": 1,
+            "i64_abs_forward": "signed_integer_magnitude_modulo_2^64",
             "bool_sign_forward": "canonical_contiguous_or_rank_one_and_match_iterator_strides",
             "frac_seed_copied_without_arithmetic": True, "sign_seed_value_not_read": True,
             "input_value_not_saved": True, "output_value_not_saved": True,
