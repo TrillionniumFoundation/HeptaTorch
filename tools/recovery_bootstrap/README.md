@@ -60,3 +60,9 @@ before choosing any explicitly authorized subsequent action.
 PASS_PHASE_ONLY means only the specified environment or tool bootstrap
 succeeded. It never means that canonical775, current800, unified845, F64
 sqrt strict parity, or the full PyTorch rewrite passed.
+
+## Completed first oracle attempt and explicit retry
+
+The first ROG oracle attempt completed with exit code 1: CPython 3.12.3 and venv creation succeeded, but pip reported `OSError: [Errno 122] Disk quota exceeded` while downloading the locked Torch wheel. The host's default `/tmp` is a tmpfs mounted with `usrquota`; this failure does not establish a Torch or HIA numerical result. Its original `phase-oracle` report and raw child streams remain unchanged.
+
+The `oracle-retry` phase accepts only that completed failure with its exact driver and stderr identities, verifies the prior raw stdout/stderr bindings, records the existing venv state, and uses a new receipt directory. All driver children now use a private temporary directory inside their own phase. No filesystem quota or system policy is changed. The retry must actually complete installation, the original eleven oracle checks, and locked wheel retention before it can report `PASS_PHASE_ONLY`. This source change by itself does not claim those results.

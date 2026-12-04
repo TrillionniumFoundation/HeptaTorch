@@ -107,6 +107,8 @@ class Phase:
         self.directory = output / ("phase-" + name)
         self.directory.mkdir(exist_ok=False)
         self.rows = []
+        self.temporary = self.directory / "tmp"
+        self.temporary.mkdir(mode=0o700)
         self.base = {"schema": "heptatorch.recovery-bootstrap-phase.v1",
                      "phase": name, "repository": str(repo), "output": str(output),
                      "driver": identity(Path(__file__).absolute()),
@@ -118,6 +120,8 @@ class Phase:
 
     def run(self, name, argv, cwd=None, env=None, timeout=900):
         cwd = cwd or self.repo
+        env = dict({"TMPDIR": str(self.temporary), "TMP": str(self.temporary),
+                    "TEMP": str(self.temporary)}, **(env or {}))
         request = {"name": name, "argv": [str(x) for x in argv], "cwd": str(cwd),
                    "environment_overrides": env or {}, "timeout_seconds": timeout,
                    "started_unix_ns": time.time_ns()}
@@ -230,8 +234,12 @@ def oracle(p):
             and version["platform"] == "linux" and version["machine"] == "x86_64",
             "reference requires CPython 3.12/Linux/x86_64")
     venv = p.output/"torch-env"
-    require(not venv.exists(), "reference venv already exists; inspect prior install")
-    p.run("venv", [p.python, "-m", "venv", venv])
+    if not getattr(p, "reuse_failed_oracle_venv", False):
+        require(not venv.exists(), "reference venv already exists; inspect prior install")
+        p.run("venv", [p.python, "-m", "venv", venv])
+    else:
+        require((venv/"pyvenv.cfg").is_file(), "previously created venv missing")
+        p.run("pip-state-before-retry", [venv/"bin/python", "-m", "pip", "list", "--format=json"])
     python = (venv/"bin/python").absolute()  # Preserve the venv entry; never resolve().
     install = p.output/"pytorch-install.json"
     require(not install.exists(), "pip receipt already exists")
@@ -273,17 +281,49 @@ def oracle(p):
             "oracle_checks": environment["checks"], "installed_snapshot_created": False,
             "native_cases_executed": 0}
 
+def retry_oracle(p):
+    """Retry the observed completed quota failure in a new receipt directory."""
+    old_path = p.output/"phase-oracle/phase.json"
+    old_id = identity(old_path)
+    old = json.loads(old_path.read_bytes())
+    require(old["status"] == "FAIL" and old["error"] == "actual child failed: pip-install",
+            "only a completed pip-install failure can be continued")
+    require(old["output"] == str(p.output) and old["repository"] == str(p.repo),
+            "prior failure belongs to another task")
+    require(old["driver"]["sha256"] == "6a8e4cd1cc85c97dc9077da36a572d088405d993b40ff6c98165030015b425ee",
+            "unreviewed prior driver")
+    rows = old["processes"]
+    require([row["name"] for row in rows] == ["python-version", "venv", "pip-install"]
+            and [row["exit_code"] for row in rows] == [0, 0, 1]
+            and not any(row["timed_out"] for row in rows), "prior process sequence")
+    require(rows[0]["argv"][0] == str(p.python), "prior interpreter changed")
+    for row in rows:
+        for name in ("stdout", "stderr"):
+            require(identity(Path(row[name]["path"])) == row[name], "prior raw output changed")
+    require(rows[-1]["stderr"]["sha256"] ==
+            "edb58c97ef4763aaec10d7f1872989da20bc4667b35045b052ad43087017dadf",
+            "retry is specific to the observed disk-quota failure")
+    p.base["prior_completed_failure"] = old_id
+    p.base["prior_failure_reexecuted"] = False
+    p.base["temporary_files_in_own_task_directory"] = str(p.temporary)
+    p.reuse_failed_oracle_venv = True
+    result = oracle(p)
+    require(identity(old_path) == old_id, "prior failure report changed")
+    result["prior_completed_failure_preserved"] = old_id
+    return result
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--repository", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--python", type=Path, default=Path("/usr/bin/python3.12"))
-    parser.add_argument("--phase", choices=("sources", "compiler", "oracle"), required=True)
+    parser.add_argument("--phase", choices=("sources", "compiler", "oracle", "oracle-retry"), required=True)
     args = parser.parse_args()
     require(__debug__, "assertions must remain enabled")
     p = Phase(args.repository.absolute(), args.output.absolute(), args.phase, args.python.absolute())
     try:
-        result = {"sources": prepare_sources, "compiler": compiler, "oracle": oracle}[args.phase](p)
+        result = {"sources": prepare_sources, "compiler": compiler, "oracle": oracle,
+                  "oracle-retry": retry_oracle}[args.phase](p)
         p.finish(result)
     except BaseException as error:
         p.fail(error)
