@@ -275,7 +275,7 @@ def main():
                 guards = m["axes"].controls(a, prod, wire, decoder, torch)
             elif a.suite == "extrema":
                 rows = extrema.run_cases(a, prod, m["axes"], wire, decoder, torch)
-                guards = extrema.controls(a, prod, m["axes"], wire, decoder, torch)
+                guards = extrema.controls(a, prod, wire, decoder, torch)
             elif a.suite == "common":
                 session = wire.Session(a.candidate, directory=a.output / "common")
                 common.exercise_unary(torch, wire, session, decoder, rows)

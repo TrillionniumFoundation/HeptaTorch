@@ -20,6 +20,7 @@ ARCHIVER = "9e90e1615636c4b642b859b4895c839ca8904da11a0364cc885770d5ad11c538"
 FEATURES = {
     "rounding": {
         "directory": "opt_in_f64_rounding_strided",
+        "prefix": "f64roundstrided",
         "pins": {
             "project.py": "3446e6824d160efcb5dc8cfc0c66cf3322ab485d4520c85c0d3856def6158cad",
             "qualify.py": "e34922b10ad783b3d860300f59fdd128b704f5c217c1d9ba8347ecf7e7e1f770",
@@ -31,6 +32,7 @@ FEATURES = {
     },
     "abs": {
         "directory": "opt_in_f64_abs_strided",
+        "prefix": "f64absstrided",
         "pins": {
             "project.py": "1b20a1034d7c7f6d5bd548bddbe6c418fd1fafed900717191689da05fb555256",
             "qualify.py": "7ff29667b777ec73c9913af6c1a3888d8b73d7a09c1ea9da8c2387ddce0d4b15",
@@ -123,7 +125,7 @@ def single_scope(a):
             commands = (
                 ("partition", [sys.executable, "-I", "-S", "-B", str(runtime / "partition.py"),
                  "--runtime", str(work / "aggregate.hepta"), "--name", "native-f64-" + a.feature + "-strided",
-                 "--prefix", "f64" + a.feature + "strided", "--output", str(work / "source")]),
+                 "--prefix", feature["prefix"], "--output", str(work / "source")]),
                 ("build", [sys.executable, "-I", "-S", "-B", str(runtime / "build.py"),
                  "--manifest", str(work / "source/manifest.json"), "--source-root", str(work / "source"),
                  "--compiler", str(a.compiler), "--linker", str(a.linker), "--output", str(work / "native")]),
