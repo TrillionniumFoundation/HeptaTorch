@@ -60,7 +60,62 @@ def project(parent):
         b"  bool_sign_selected:bool = bool.and(uc_boolu,bool_sign_op)\n"
         b"  branch bool_sign_selected bool_sign_layout(uc_su,uc_xu) bool_sign_previous(uc_su,uc_ou,uc_xu,uc_du,uc_integralu)\n"
         b"block bool_sign_previous(bsp_s:mutbuf,bsp_o:u64,bsp_x:u64,bsp_dtype:u64,bsp_integral:bool)\n"
-        b"  branch bsp_integral unified_integral(bsp_s,bsp_o,bsp_x,bsp_dtype) unified_float(bsp_s,bsp_o,bsp_x,bsp_dtype)\n"
+        b'  isp_i64:u64 = const() {"value":2}\n'
+        b'  isp_sign:u64 = const() {"value":18}\n'
+        b"  isp_op:bool = compare.eq(bsp_o,isp_sign)\n"
+        b"  isp_type:bool = compare.eq(bsp_dtype,isp_i64)\n"
+        b"  isp_selected:bool = bool.and(isp_op,isp_type)\n"
+        b"  branch isp_selected i64_sign_allocate(bsp_s,bsp_x) i64_sign_previous(bsp_s,bsp_o,bsp_x,bsp_dtype,bsp_integral)\n"
+        b"block i64_sign_previous(i64p_s:mutbuf,i64p_o:u64,i64p_x:u64,i64p_dtype:u64,i64p_integral:bool)\n"
+        b"  branch i64p_integral unified_integral(i64p_s,i64p_o,i64p_x,i64p_dtype) unified_float(i64p_s,i64p_o,i64p_x,i64p_dtype)\n"
+        b"block i64_sign_allocate(isa_s:mutbuf,isa_x:u64)\n"
+        b'  isa_p:u64 = call(isa_s,isa_x) {"function":"dptr"}\n'
+        b'  isa_rank:u64 = call(isa_s,isa_p) {"function":"getw"}\n'
+        b'  isa_shape_at:u64 = const() {"value":96}\n'
+        b"  isa_shape:u64 = int.add.wrap(isa_p,isa_shape_at)\n"
+        b'  isa_eight:u64 = const() {"value":8}\n'
+        b"  isa_numel_at:u64 = int.add.wrap(isa_p,isa_eight)\n"
+        b'  isa_n:u64 = call(isa_s,isa_numel_at) {"function":"getw"}\n'
+        b'  isa_zero:u64 = const() {"value":0}\n'
+        b'  isa_one:u64 = const() {"value":1}\n'
+        b'  isa_dtype:u64 = const() {"value":2}\n'
+        b'  isa_y:u64 = call(isa_s,isa_rank,isa_shape,isa_zero,isa_one,isa_dtype) {"function":"typed_descriptor"}\n'
+        b"  isa_failed:bool = compare.eq(isa_y,isa_zero)\n"
+        b"  branch isa_failed i64_sign_done(isa_zero) i64_sign_layout(isa_s,isa_x,isa_y,isa_n,isa_rank)\n"
+        b"block i64_sign_layout(isl_s:mutbuf,isl_x:u64,isl_y:u64,isl_n:u64,isl_rank:u64)\n"
+        b'  isl_dense:u64 = call(isl_s,isl_x) {"function":"is_contiguous"}\n'
+        b'  isl_one:u64 = const() {"value":1}\n'
+        b'  isl_zero:u64 = const() {"value":0}\n'
+        b"  isl_contig:bool = compare.eq(isl_dense,isl_one)\n"
+        b"  isl_vector:bool = compare.le(isl_rank,isl_one)\n"
+        b"  isl_canonical:bool = bool.or(isl_contig,isl_vector)\n"
+        b"  branch isl_canonical i64_sign_loop(isl_s,isl_x,isl_y,isl_n,isl_zero) i64_sign_permute(isl_s,isl_x,isl_y,isl_n)\n"
+        b"block i64_sign_permute(isp_s:mutbuf,isp_x:u64,isp_y:u64,isp_n:u64)\n"
+        b'  ispm_one:u64 = const() {"value":1}\n'
+        b'  ispm_zero:u64 = const() {"value":0}\n'
+        b'  ispm_layout:u64 = call(isp_s,isp_y,isp_x,ispm_one) {"function":"dist_dense_layout"}\n'
+        b"  ispm_failed:bool = compare.eq(ispm_layout,ispm_zero)\n"
+        b"  branch ispm_failed i64_sign_done(ispm_zero) i64_sign_loop(isp_s,isp_x,isp_y,isp_n,ispm_zero)\n"
+        b"block i64_sign_loop(isi_s:mutbuf,isi_x:u64,isi_y:u64,isi_n:u64,isi_i:u64)\n"
+        b"  isi_more:bool = compare.lt(isi_i,isi_n)\n"
+        b"  branch isi_more i64_sign_value(isi_s,isi_x,isi_y,isi_n,isi_i) i64_sign_done(isi_y)\n"
+        b"block i64_sign_value(isv_s:mutbuf,isv_x:u64,isv_y:u64,isv_n:u64,isv_i:u64)\n"
+        b'  isv_v:u64 = call(isv_s,isv_x,isv_i) {"function":"tget"}\n'
+        b'  isv_hi:u64 = const() {"value":9223372036854775808}\n'
+        b'  isv_minus:u64 = const() {"value":18446744073709551615}\n'
+        b'  isv_zero:u64 = const() {"value":0}\n'
+        b'  isv_one:u64 = const() {"value":1}\n'
+        b'  isv_eight:u64 = const() {"value":8}\n'
+        b"  isv_neg:bool = compare.ge(isv_v,isv_hi)\n"
+        b"  isv_eq0:bool = compare.eq(isv_v,isv_zero)\n"
+        b"  isv_nonzero:u64 = select(isv_neg,isv_minus,isv_one)\n"
+        b"  isv_word:u64 = select(isv_eq0,isv_zero,isv_nonzero)\n"
+        b'  isv_address:u64 = call(isv_s,isv_y,isv_i) {"function":"taddr"}\n'
+        b'  isv_store:u64 = call(isv_s,isv_address,isv_eight,isv_word) {"function":"typed_store"}\n'
+        b"  isv_next:u64 = int.add.wrap(isv_i,isv_one)\n"
+        b"  jump i64_sign_loop(isv_s,isv_x,isv_y,isv_n,isv_next)\n"
+        b"block i64_sign_done(isd_y:u64)\n"
+        b"  ret(isd_y)\n"
         b"block bool_sign_layout(bsl_s:mutbuf,bsl_x:u64)\n"
         b'  bsl_dense:u64 = call(bsl_s,bsl_x) {"function":"is_contiguous"}\n'
         b'  bsl_one:u64 = const() {"value":1}\n'
