@@ -1,0 +1,28 @@
+fn opt_in_sign_f32_backward(s:mutbuf,y:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,y:u64)
+  descriptor:u64 = call(s,y) {"function":"dptr"}
+  count_offset:u64 = const() {"value":8}
+  count_address:u64 = int.add.wrap(descriptor,count_offset)
+  count:u64 = call(s,count_address) {"function":"getw"}
+  parent_offset:u64 = const() {"value":48}
+  parent_address:u64 = int.add.wrap(descriptor,parent_offset)
+  parent:u64 = call(s,parent_address) {"function":"getw"}
+  zero:u64 = const() {"value":0}
+  jump loop(s,parent,count,zero)
+block loop(sl:mutbuf,xl:u64,nl:u64,il:u64)
+  more:bool = compare.lt(il,nl)
+  branch more element(sl,xl,nl,il) finish(sl)
+block element(se:mutbuf,xe:u64,ne:u64,ie:u64)
+  positive_zero:u64 = const() {"value":0}
+  contribution:u64 = call(se,xe,ie,positive_zero) {"function":"gadd"}
+  one:u64 = const() {"value":1}
+  next:u64 = int.add.wrap(ie,one)
+  jump loop(se,xe,ne,next)
+block finish(sf:mutbuf)
+  zero_f:u64 = const() {"value":0}
+  error:u64 = call(sf,zero_f) {"function":"getw"}
+  ok:bool = compare.eq(error,zero_f)
+  one_f:u64 = const() {"value":1}
+  result:u64 = select(ok,one_f,zero_f)
+  ret(result)
+end
