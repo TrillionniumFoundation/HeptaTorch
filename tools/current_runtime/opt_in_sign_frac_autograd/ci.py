@@ -29,7 +29,7 @@ PINS = {
     "retain.py": "7d501cbafe1a7a66b869117df42dd9f09e44031f8ffd96ebc7daba4424846045",
     "mixed.py": "89dbdd668df0fb6b8644beb01c583ff37db19f0549aa9d33c0dc157f09507935",
     "seed_layouts.py": "fa60d818e393c27108a2188fd1c5c904544e62e247493ef0aa4c5c4c7443a1ae",
-    "archive_evidence.py": "00db5e881404f9257a7bba9105290353c155932d5001ec2ecc15b8aeb6c66644",
+    "archive_evidence.py": "bc5261e7e198a56a35c2f742bff6896690982d2abe30344874a52d44d031b619",
     "bool-sign-source-review.json": "70192198c5f83da9a8fd02adcf2adafc79550067ccd69a11f7e936d72e107b3d",
     "review_bool_sign.py": "2bdde25cabd80a6ebaab5b0f1f8a9b72865ed78316f1bec58d2a76d170e88684",
     "independent-source-review.json": "a5c4df6272d69b4dd23dc31abf8fa1f5ea124a46013094e9365b5a3d1d7041b2",
@@ -114,8 +114,10 @@ def failed_archive(output, prepared):
             files["toolchain/" + name] = path
     archive = output / "failure-evidence.tar.xz"
     members = []
-    with tarfile.open(archive, "w:xz", preset=4) as target:
+    with tarfile.open(archive, "w:xz", preset=4, dereference=True) as target:
         for name, path in sorted(files.items()):
+            if path.is_symlink() or not path.is_file():
+                raise ValueError("expected regular failure-archive input: " + str(path))
             info = target.gettarinfo(str(path), name)
             info.uid = info.gid = info.mtime = 0
             info.uname = info.gname = ""
