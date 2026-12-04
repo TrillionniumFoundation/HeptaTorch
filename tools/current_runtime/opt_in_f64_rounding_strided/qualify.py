@@ -4,6 +4,7 @@ import argparse
 import hashlib
 import importlib.util
 import json
+import os
 from pathlib import Path
 import struct
 import sys
@@ -43,6 +44,61 @@ def operations(function):
         raise ValueError("generic traversal unexpectedly has a closure")
     namespace = dict(function.__globals__, OPERATIONS=OPERATIONS)
     return types.FunctionType(function.__code__, namespace, function.__name__, function.__defaults__)
+
+
+def oracle_environment(torch):
+    # No hostnames, IDs, paths or unrestricted environment dumps.
+    keys = {"vendor_id", "cpu family", "model", "model name", "stepping", "flags"}
+    cpu = {}
+    cpuinfo = Path("/proc/cpuinfo")
+    if cpuinfo.is_file():
+        first = cpuinfo.read_text().strip().split("\n\n", 1)[0]
+        for line in first.splitlines():
+            key, _, value = line.partition(":")
+            if key.strip() in keys:
+                cpu[key.strip()] = value.strip()
+    return {
+        "schema": "heptatorch.f64-strided-oracle-environment.v1",
+        "torch_version": torch.__version__,
+        "torch_git_version": torch.version.git_version,
+        "cpu_capability": torch.backends.cpu.get_cpu_capability(),
+        "torch_parallel_info": torch.__config__.parallel_info(),
+        "first_logical_cpu": cpu,
+        "environment": {key: os.environ.get(key) for key in (
+            "ATEN_CPU_CAPABILITY", "MKL_CBWR", "MKL_NUM_THREADS",
+            "OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "VECLIB_MAXIMUM_THREADS",
+        )},
+    }
+
+
+def capture_layout_oracle(torch, directory):
+    """Snapshot oracle bytes before the native frame and strict equality gate."""
+    def wrapped(name):
+        original = getattr(torch.ops.aten, name).default
+
+        def observe(tensor):
+            result = original(tensor)
+            fixture = json.loads((directory / "current-fixture.json").read_bytes())
+            index = fixture["index"]
+            (directory / "oracle-current-input.bin").write_bytes(bytes(tensor.untyped_storage()))
+            save(directory / "oracle-current-operation.json", {
+                **fixture, "operation": name,
+                "output_shape": list(result.shape), "output_strides": list(result.stride()),
+            })
+            stem = directory / "oracle-words" / f"{index:03d}-{name}"
+            stem.with_suffix(".physical.bin").write_bytes(bytes(result.untyped_storage()))
+            stem.with_suffix(".logical.bin").write_bytes(bytes(result.contiguous().untyped_storage()))
+            return result
+
+        return types.SimpleNamespace(default=observe)
+
+    # The pinned layout helper needs only these tensor factories and aten ops.
+    return types.SimpleNamespace(
+        frombuffer=torch.frombuffer, float64=torch.float64, as_strided=torch.as_strided,
+        ops=types.SimpleNamespace(aten=types.SimpleNamespace(
+            **{name: wrapped(name) for name in OPERATIONS.values()}
+        )),
+    )
 
 
 def controls(a, strided, rounding, helper, m, w, decoder, torch):
@@ -192,7 +248,9 @@ def main():
         m["prod"].bind(a.repository / "tests/half_logical/native.py", m["prod"].OWNER)
         sys.path.insert(0, str(a.repository / "tests"))
         from half_logical.native import Memory
-        rows, terminal, parent_terminal = operations(helper.layouts)(a, strided, rounding, m, w, Memory, torch)
+        save(a.output / "oracle-environment.json", oracle_environment(torch))
+        captured = capture_layout_oracle(torch, a.output)
+        rows, terminal, parent_terminal = operations(helper.layouts)(a, strided, rounding, m, w, Memory, captured)
         assert len(rows) == 640
         save(a.output / "strided-cases.json", {"cases": len(rows), "rows": rows,
                                                "terminal_counts": terminal, "parent_terminal_counts": parent_terminal})
