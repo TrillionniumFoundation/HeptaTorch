@@ -65,7 +65,13 @@ def project(parent):
         b'  bsl_dense:u64 = call(bsl_s,bsl_x) {"function":"is_contiguous"}\n'
         b'  bsl_one:u64 = const() {"value":1}\n'
         b"  bsl_contiguous:bool = compare.eq(bsl_dense,bsl_one)\n"
-        b"  branch bsl_contiguous bool_sign_copy(bsl_s,bsl_x) bool_sign_refuse(bsl_s)\n"
+        b"  branch bsl_contiguous bool_sign_copy(bsl_s,bsl_x) bool_sign_rank(bsl_s,bsl_x)\n"
+        b"block bool_sign_rank(bsrk_s:mutbuf,bsrk_x:u64)\n"
+        b'  bsrk_p:u64 = call(bsrk_s,bsrk_x) {"function":"dptr"}\n'
+        b'  bsrk_rank:u64 = call(bsrk_s,bsrk_p) {"function":"getw"}\n'
+        b'  bsrk_one:u64 = const() {"value":1}\n'
+        b"  bsrk_vector:bool = compare.eq(bsrk_rank,bsrk_one)\n"
+        b"  branch bsrk_vector bool_sign_copy(bsrk_s,bsrk_x) bool_sign_refuse(bsrk_s)\n"
         b"block bool_sign_copy(bsc_s:mutbuf,bsc_x:u64)\n"
         b'  bsc_y:u64 = call(bsc_s,bsc_x) {"function":"typed_clone"}\n'
         b"  ret(bsc_y)\n"
@@ -190,7 +196,7 @@ def verify(parent, candidate):
             "graph_operations": {"frac": 55, "sign": 56}, "wire_operations": {"frac": 22, "sign": 18},
             "changed_functions": sorted(CHANGED), "added_functions": sorted(ADDED),
             "exact_inverse_verified": True, "dtype": "F32", "derivative_order": 1,
-            "bool_sign_forward": "contiguous_checked_storage_offset_independent_copy",
+            "bool_sign_forward": "contiguous_or_rank_one_checked_view_independent_copy",
             "frac_seed_copied_without_arithmetic": True, "sign_seed_value_not_read": True,
             "input_value_not_saved": True, "output_value_not_saved": True,
             "direct_owned_contributions": True,
