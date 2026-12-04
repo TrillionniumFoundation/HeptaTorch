@@ -1,0 +1,78 @@
+# A common native CPU implementation
+
+This directory composes the previously separate pointwise and integral
+implementations into one HIA application. The initial 790-function image
+contains F32 square, reciprocal and sign; F32/F64 trunc, floor, ceil and
+frac; same-width and mixed F32/F64 copysign with broadcasting and rank-zero
+promotion; and Bool/I64 whole-tensor product/min/max and last-axis product.
+
+The unary dispatcher resolves operation22 explicitly: floating inputs call
+frac, while Bool/I64 inputs call product. Existing operations retain their
+original dispatch bodies. The binary dispatcher validates both public
+operands before invoking the selected copysign kernel. All arithmetic,
+allocation, layout, ownership and command execution remain native HIA.
+Python builds the application and transports independent reference tests.
+
+The projection fixes one reproduced native error: the locked CPU Torch
+wheel quiets F64 signaling NaNs in trunc, preserving sign and payload.
+The original F64 rounding component had returned the signaling encoding.
+Only the new projection changes this behavior; the old component and its
+historical observations remain intact. The failing candidate and report
+are retained with the new evidence.
+
+## Reproduce the pointwise and integral image
+
+Use the compiler, entropy linker and exact CPU reference environment from
+[the current build guide](../../../docs/current-runtime.md). Extract the
+fixed base source from its existing Git object; every component is included
+in the consolidated repository and is SHA-256 checked by the projector.
+
+```sh
+WORK=/absolute/path/to/new-unified-work
+mkdir -p "$WORK"
+git show e9444902df9878060ab389a70ee957c1b7f4a887:tools/current_runtime/source/runtime.hepta > "$WORK/base775.hepta"
+python3 -I -S -B tools/current_runtime/unified_cpu/prepare.py \
+  --base-source "$WORK/base775.hepta" --output "$WORK/forward"
+python3 -I -S -B tools/current_runtime/build.py \
+  --manifest "$WORK/forward/source/manifest.json" \
+  --source-root "$WORK/forward/source" \
+  --compiler "$COMPILER" --linker "$LINKER" --output "$WORK/build"
+"$HEPTA_TORCH_PYTHON" -I -B tools/current_runtime/unified_cpu/qualify.py \
+  --repository "$PWD" --build "$WORK/build" --output "$WORK/qualification"
+```
+
+For a second cold build with every object and executable hash required,
+repeat preparation with `--expected-build "$WORK/build/build.json"` and a
+fresh output directory, then build its generated manifest. No previous
+application objects are reused.
+
+The initial corrected image was cold-built twice: all15 object hashes and
+the executable hash match. Its first live differential executed1093 cases,
+95351 input elements and11591 protocol frames, including chained copysign
+and rounding, physical Storage/Version decoding, input immutability,
+output survival after input release, gradient/layout refusals and stale
+handles. The current verifier also checks mixed unsupported copysign dtype
+refusals. Original failure and execution records are under
+[`validation/unified-cpu-forward`](../../../validation/unified-cpu-forward/).
+
+## Compose spatial operations and first-order AD
+
+`compose_spatial.py` combines the explicitly bound pointwise source with
+the exact existing PR117 spatial source. It retains the AD-capable square
+implementation, all of its graph/adjoint functions, convolution FMA routes,
+average pooling and unsqueeze. Its optional axis projection adds command130
+for arbitrary-axis integral product with keepdim. Only explicitly listed
+functions may change, and the original predicate dispatcher is retained
+verbatim under its new name.
+
+The 811-function spatial/pointwise composition becomes813 functions with
+axis product. Every new image requires its own numerical and ownership
+execution. Pass `--square-autograd` to the common verifier only for the
+composition that includes the spatial adjoint; it then requires real seeded
+backward execution and exact Torch gradients instead of expecting refusal.
+
+These are bounded CPU implementations. General layouts for floating
+pointwise operators, higher-order AD, full dtype coverage, accelerators and
+the complete frontend/system contracts remain separate implementation work.
+This common candidate has not replaced the current800 default runtime or
+claimed complete PyTorch declaration/subsystem qualification.
