@@ -1,0 +1,72 @@
+fn opt_in_round_rne(s:mutbuf,x:u64) -> (u64) effects(read,write,trap) entry(dtype)
+block dtype(s:mutbuf,x:u64)
+  d:u64 = call(s,x) {"function":"tensor_dtype"}
+  zero:u64 = const() {"value":0}
+  two:u64 = const() {"value":2}
+  four:u64 = const() {"value":4}
+  five:u64 = const() {"value":5}
+  six:u64 = const() {"value":6}
+  f32:bool = compare.eq(d,zero)
+  i64:bool = compare.eq(d,two)
+  f64:bool = compare.eq(d,four)
+  f16:bool = compare.eq(d,five)
+  bf16:bool = compare.eq(d,six)
+  pair1:bool = bool.or(f32,i64)
+  pair2:bool = bool.or(f64,f16)
+  floats:bool = bool.or(pair2,bf16)
+  admitted:bool = bool.or(pair1,floats)
+  branch admitted descriptor(s,x,d) unsupported(s)
+block descriptor(sd:mutbuf,xd:u64,dd:u64)
+  p:u64 = call(sd,xd) {"function":"dptr"}
+  grad_at:u64 = const() {"value":32}
+  grad_ptr:u64 = int.add.wrap(p,grad_at)
+  grad:u64 = call(sd,grad_ptr) {"function":"getw"}
+  zerod:u64 = const() {"value":0}
+  grad_ok:bool = compare.eq(grad,zerod)
+  branch grad_ok allocate(sd,xd,p,dd) no_ad(sd)
+block no_ad(sg:mutbuf)
+  codeg:u64 = const() {"value":5}
+  errg:u64 = call(sg,codeg) {"function":"terror"}
+  ret(errg)
+block unsupported(su:mutbuf)
+  codeu:u64 = const() {"value":7}
+  erru:u64 = call(su,codeu) {"function":"terror"}
+  ret(erru)
+block allocate(sa:mutbuf,xa:u64,pa:u64,da:u64)
+  ranka:u64 = call(sa,pa) {"function":"getw"}
+  shape_offset:u64 = const() {"value":96}
+  shape:u64 = int.add.wrap(pa,shape_offset)
+  zeroa:u64 = const() {"value":0}
+  leaf:u64 = const() {"value":1}
+  y:u64 = call(sa,ranka,shape,zeroa,leaf,da) {"function":"typed_descriptor"}
+  failed:bool = compare.eq(y,zeroa)
+  branch failed failure() layout(sa,xa,pa,y,da)
+block failure()
+  zerof:u64 = const() {"value":0}
+  ret(zerof)
+block layout(sq:mutbuf,xq:u64,pq:u64,yq:u64,dq:u64)
+  readyq:u64 = call(sq,yq,xq,xq) {"function":"integer_pointwise_layout"}
+  zeroq:u64 = const() {"value":0}
+  failedq:bool = compare.eq(readyq,zeroq)
+  branch failedq failure() start(sq,xq,pq,yq,dq)
+block start(ss:mutbuf,xs:u64,ps:u64,ys:u64,ds:u64)
+  count_at:u64 = const() {"value":8}
+  count_ptr:u64 = int.add.wrap(ps,count_at)
+  count:u64 = call(ss,count_ptr) {"function":"getw"}
+  width:u64 = call(ds) {"function":"dtype_width"}
+  zeros:u64 = const() {"value":0}
+  jump loop(ss,xs,ys,ds,width,count,zeros)
+block loop(sl:mutbuf,xl:u64,yl:u64,dl:u64,wl:u64,nl:u64,il:u64)
+  morel:bool = compare.lt(il,nl)
+  branch morel element(sl,xl,yl,dl,wl,nl,il) done(yl)
+block element(se:mutbuf,xe:u64,ye:u64,de:u64,we:u64,ne:u64,ie:u64)
+  word:u64 = call(se,xe,ie) {"function":"tget"}
+  value:u64 = call(word,de) {"function":"opt_in_round_rne_word"}
+  address:u64 = call(se,ye,ie) {"function":"taddr"}
+  stored:u64 = call(se,address,we,value) {"function":"typed_store"}
+  onee:u64 = const() {"value":1}
+  next:u64 = int.add.wrap(ie,onee)
+  jump loop(se,xe,ye,de,we,ne,next)
+block done(yd:u64)
+  ret(yd)
+end

@@ -1,0 +1,15 @@
+# Abs after the current800 view-constructor extension
+
+The independent `qualify_current800_views.py` entry uses the same four required CLI arguments as `qualify_common.py`: `--repository --build --install-report --output`. It requires the frozen original common qualifier SHA 1a4e48beba1a99585deb61255428b8c8ce1ddd639c4da2184e00b125604bceee and verifies that its numerical inputs, actual Torch observer, exact comparator, positive matrix, output/owner checks and resource-exhaustion function have identical Python ASTs.
+
+The original common qualifier remains unchanged. Its actual failure on common 848 is retained in commit 07c720446c15890d6d320e98389487118d4659b8: the first F64 transposed view constructor succeeded where the older 822 component contract required status 7. This successor explicitly requires the six fixed current800 F64 constructors to succeed. It does not infer success from an unexpected error code.
+
+Twelve complete current800 view and ownership function bodies are pinned and checked for reachability from the real step entry through the frozen builder's module-scoped definitions and resolved imports. All source partitions, objects, actual compilation/link processes, native ELF, tool snapshots and build inputs are readmitted before and after execution.
+
+The original 988 positive cases remain. For each of the six old geometries in both widths, the successor compares real Torch shape, strides, offset and version; shared native Storage/Version identities; full physical backing bytes; and logical lane bytes. Four noncontiguous or offset cases per width must still reject abs with status 7. Two contiguous aliases per width must execute abs into fresh Storage/Version. The original invalid, stale, dtype, prefix-rollback, local-reference and grad refusals remain.
+
+A separate twelve-case lifetime matrix uses signed zeros and signaling/quiet NaN payloads. It releases the source before reading the view, confirms stale source handles, checks abs's independent layout guard, releases the view, then verifies successful abs outputs still exist. Complete raw owner snapshots and all 84 descriptor words plus Storage/Version rows are retained. Both original real RLIMIT_AS tests must fail with status 3 and full owner rollback, restore the exact prior limit, and make the identical request succeed.
+
+Actual first successful execution on the common 848 preserve image completed 988 cases, 68,838 elements, 7,918 native frames and both OOM controls. Source: 7c694aa22f70e7d9ed4f044fce73ad0e56d730b37fd8a38b3c5a3cd4a8165157. ELF: 621e7d9288dbe2254425f104821bd9eafd9329aa84955bfbd4d09e344e250458. Qualifier: 9113f0ec19ad397acf21fe46af93767b4f49101bd4492b7d8e9f0456a996c9db. The original eleven locked Torch checks passed. The complete actual execution archive follows separately.
+
+This qualifies the stated abs scope and the specifically bound constructor successor. It does not close arbitrary strided abs, complete dtype support, autograd, automatic CPU dispatch, or the full PyTorch replacement target.

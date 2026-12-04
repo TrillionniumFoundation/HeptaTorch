@@ -1,0 +1,3 @@
+# Actual recovered 841-function native execution
+
+Two fresh 16-unit builds reproduce every object and the executable. Axis product (648), extrema (1,296), and two actual allocation-exhaustion controls pass on the exact executable. The full common suite fails its unchanged F64 trunc signaling-NaN comparison on this host. Later suites were not executed by the fail-fast coordinator. All raw logs, generated source, objects, executable files, protocol journals, and every original bound input are retained and individually verified in the archive. This is an actual failure record and grants no whole-PyTorch or canonical schema credit.
