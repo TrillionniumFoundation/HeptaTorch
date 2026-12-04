@@ -1,0 +1,54 @@
+{
+  "schema": "heptatorch.recovered-shared-axis-transition.v1",
+  "status": "NEW_IMPLEMENTATION_NOT_EXECUTED",
+  "functions": [
+    "opt_in_integral_reduce_axis",
+    "opt_in_integral_axis_extrema_word"
+  ],
+  "old_sha256": "0a04e489aaaaee4c97068b1a8992efdd45b6e0f670be5861af72034e8862c53e",
+  "new_sha256": "a7423511da1e146edf4860c4f1ccbe6ff5509bec85e795c686f873b59f2b15c5",
+  "replacements": [
+    {
+      "purpose": "admit only modes0..4 and require I64 for argmin/argmax",
+      "before": "  supported:bool = bool.or(boolean,integer)\n  keep_valid:bool = compare.le(kd,one_d)\n  admitted:bool = bool.and(supported,keep_valid)\n",
+      "after": "  four_d:u64 = const() {\"value\":4}\n  value_mode_d:bool = compare.le(mode_dtype,two_d)\n  mode_valid_d:bool = compare.le(mode_dtype,four_d)\n  boolean_supported_d:bool = bool.and(boolean,value_mode_d)\n  supported:bool = bool.or(boolean_supported_d,integer)\n  keep_valid:bool = compare.le(kd,one_d)\n  options_valid_d:bool = bool.and(mode_valid_d,keep_valid)\n  admitted:bool = bool.and(supported,options_valid_d)\n"
+    },
+    {
+      "purpose": "initialize first extremum index",
+      "before": "  jump product_loop(sb,xb,yb,wb,nb,cb,ib,base,zero_b,identity,mode_row_start)\n",
+      "after": "  jump product_loop(sb,xb,yb,wb,nb,cb,ib,base,zero_b,identity,mode_row_start,zero_b)\n"
+    },
+    {
+      "purpose": "carry index through logical reduction loop",
+      "before": "block product_loop(sp:mutbuf,xp:u64,yp:u64,wp:u64,np:u64,cp:u64,ip:u64,bp:u64,jp:u64,ap:u64,mode_product_loop:u64)\n  more_p:bool = compare.lt(jp,wp)\n  branch more_p product_read(sp,xp,yp,wp,np,cp,ip,bp,jp,ap,mode_product_loop) output_store(sp,xp,yp,wp,np,cp,ip,ap,mode_product_loop)\n",
+      "after": "block product_loop(sp:mutbuf,xp:u64,yp:u64,wp:u64,np:u64,cp:u64,ip:u64,bp:u64,jp:u64,ap:u64,mode_product_loop:u64,best_loop:u64)\n  more_p:bool = compare.lt(jp,wp)\n  branch more_p product_read(sp,xp,yp,wp,np,cp,ip,bp,jp,ap,mode_product_loop,best_loop) output_store(sp,xp,yp,wp,np,cp,ip,ap,mode_product_loop,best_loop)\n"
+    },
+    {
+      "purpose": "carry index through strided logical read",
+      "before": "block product_read(se:mutbuf,xe:u64,ye:u64,we:u64,ne:u64,ce:u64,ie:u64,be:u64,je:u64,ae:u64,mode_product_read:u64)\n",
+      "after": "block product_read(se:mutbuf,xe:u64,ye:u64,we:u64,ne:u64,ce:u64,ie:u64,be:u64,je:u64,ae:u64,mode_product_read:u64,best_read:u64)\n"
+    },
+    {
+      "purpose": "readback forwards the current best index",
+      "before": "  branch good_e product_step(se,xe,ye,we,ne,ce,ie,be,je,ae,word,mode_product_read) failure()\n",
+      "after": "  branch good_e product_step(se,xe,ye,we,ne,ce,ie,be,je,ae,word,mode_product_read,best_read) failure()\n"
+    },
+    {
+      "purpose": "compare signed extrema strictly and retain first equal index",
+      "before": "block product_step(sm:mutbuf,xm:u64,ym:u64,wm:u64,nm:u64,cm:u64,im:u64,bm:u64,jm:u64,am:u64,vm:u64,mode_product_step:u64)\n  zero_m:u64 = const() {\"value\":0}\n  product_m:bool = compare.eq(mode_product_step,zero_m)\n  multiplied_m:u64 = int.mul.wrap(am,vm)\n  extrema_m:u64 = call(am,vm,jm,mode_product_step) {\"function\":\"opt_in_integral_axis_extrema_word\"}\n  value_m:u64 = select(product_m,multiplied_m,extrema_m)\n  one_m:u64 = const() {\"value\":1}\n  next_m:u64 = int.add.wrap(jm,one_m)\n  jump product_loop(sm,xm,ym,wm,nm,cm,im,bm,next_m,value_m,mode_product_step)\n",
+      "after": "block product_step(sm:mutbuf,xm:u64,ym:u64,wm:u64,nm:u64,cm:u64,im:u64,bm:u64,jm:u64,am:u64,vm:u64,mode_product_step:u64,best_step:u64)\n  zero_m:u64 = const() {\"value\":0}\n  two_m:u64 = const() {\"value\":2}\n  three_m:u64 = const() {\"value\":3}\n  four_m:u64 = const() {\"value\":4}\n  is_argmin_m:bool = compare.eq(mode_product_step,three_m)\n  is_argmax_m:bool = compare.eq(mode_product_step,four_m)\n  is_arg_m:bool = bool.or(is_argmin_m,is_argmax_m)\n  mapped_arg_mode_m:u64 = int.sub.wrap(mode_product_step,two_m)\n  compare_mode_m:u64 = select(is_arg_m,mapped_arg_mode_m,mode_product_step)\n  product_m:bool = compare.eq(mode_product_step,zero_m)\n  multiplied_m:u64 = int.mul.wrap(am,vm)\n  extrema_m:u64 = call(am,vm,jm,compare_mode_m) {\"function\":\"opt_in_integral_axis_extrema_word\"}\n  value_m:u64 = select(product_m,multiplied_m,extrema_m)\n  first_m:bool = compare.eq(jm,zero_m)\n  changed_m:bool = compare.ne(extrema_m,am)\n  replace_index_m:bool = bool.or(first_m,changed_m)\n  next_best_m:u64 = select(replace_index_m,jm,best_step)\n  one_m:u64 = const() {\"value\":1}\n  next_m:u64 = int.add.wrap(jm,one_m)\n  jump product_loop(sm,xm,ym,wm,nm,cm,im,bm,next_m,value_m,mode_product_step,next_best_m)\n"
+    },
+    {
+      "purpose": "select arg index only for explicit argmin/argmax modes",
+      "before": "block output_store(st:mutbuf,xt:u64,yt:u64,wt:u64,nt:u64,ct:u64,it:u64,at:u64,mode_output_store:u64)\n  address_t:u64 = call(st,yt,it) {\"function\":\"taddr\"}\n",
+      "after": "block output_store(st:mutbuf,xt:u64,yt:u64,wt:u64,nt:u64,ct:u64,it:u64,at:u64,mode_output_store:u64,best_output:u64)\n  three_t:u64 = const() {\"value\":3}\n  four_t:u64 = const() {\"value\":4}\n  is_argmin_t:bool = compare.eq(mode_output_store,three_t)\n  is_argmax_t:bool = compare.eq(mode_output_store,four_t)\n  is_arg_t:bool = bool.or(is_argmin_t,is_argmax_t)\n  output_word_t:u64 = select(is_arg_t,best_output,at)\n  address_t:u64 = call(st,yt,it) {\"function\":\"taddr\"}\n"
+    },
+    {
+      "purpose": "store chosen value or first extremum index",
+      "before": "  ok_t:u64 = call(st,address_t,width_t,at) {\"function\":\"typed_store\"}\n",
+      "after": "  ok_t:u64 = call(st,address_t,width_t,output_word_t) {\"function\":\"typed_store\"}\n"
+    }
+  ],
+  "historical_unavailable_kernel_sha256": "7abe2a05edd85c450d8de8c83b542b5eb0a4175fbd1bba5986d4294f311aaeaf",
+  "reconstruction": "Reimplemented from exact published command131 kernel; original command132 source bytes are unavailable. No historical native PASS is credited to this source."
+}
