@@ -99,8 +99,12 @@ def main():
             files["inputs/external/" + digest(path) + "/" + path.name] = path
     members = []
     archive = a.output / "evidence.tar.xz"
-    with tarfile.open(archive, "w:xz", preset=6) as target:
+    # A source can appear under both parent858/ and inputs/external/.
+    # Write a regular member at each name so every member has its own readback.
+    with tarfile.open(archive, "w:xz", preset=6, dereference=True) as target:
         for name, path in sorted(files.items()):
+            if path.is_symlink() or not path.is_file():
+                raise ValueError("expected regular archive input: " + str(path))
             info = target.gettarinfo(str(path), name)
             info.uid = info.gid = info.mtime = 0
             info.uname = info.gname = ""

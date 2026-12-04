@@ -10,7 +10,7 @@ import sys
 
 HERE = Path(__file__).resolve().parent
 PARENT = "6df4945741e60f7d750b9884b47e2a67fd95d681cbd49fe76e3e94ce4df43ebd"
-CHANGED = {"opt_in_sign_f32", "opt_in_round_f32", "partial_apply_node",
+CHANGED = {"unary", "opt_in_sign_f32", "opt_in_round_f32", "partial_apply_node",
            "gradient_direct", "to_original_incoming_describe"}
 ADDED = {"opt_in_sign_f32_backward", "opt_in_frac_f32_backward"}
 
@@ -50,6 +50,36 @@ def project(parent):
         raise ValueError("the exact common858 source is required")
     contract()
     changes = {}
+    old = body(parent, "unary")
+    # Only Bool sign owns this route. Wire 3/22 still means whole product
+    # on Bool/I64, and all floating-point dispatch remains unchanged.
+    changes["unary"] = replace(old,
+        b"  branch uc_integralu unified_integral(uc_su,uc_ou,uc_xu,uc_du) unified_float(uc_su,uc_ou,uc_xu,uc_du)\n",
+        b'  bool_sign_code:u64 = const() {"value":18}\n'
+        b"  bool_sign_op:bool = compare.eq(uc_ou,bool_sign_code)\n"
+        b"  bool_sign_selected:bool = bool.and(uc_boolu,bool_sign_op)\n"
+        b"  branch bool_sign_selected bool_sign_layout(uc_su,uc_xu) bool_sign_previous(uc_su,uc_ou,uc_xu,uc_du,uc_integralu)\n"
+        b"block bool_sign_previous(bsp_s:mutbuf,bsp_o:u64,bsp_x:u64,bsp_dtype:u64,bsp_integral:bool)\n"
+        b"  branch bsp_integral unified_integral(bsp_s,bsp_o,bsp_x,bsp_dtype) unified_float(bsp_s,bsp_o,bsp_x,bsp_dtype)\n"
+        b"block bool_sign_layout(bsl_s:mutbuf,bsl_x:u64)\n"
+        b'  bsl_desc:u64 = call(bsl_s,bsl_x) {"function":"dptr"}\n'
+        b'  bsl_offset_at:u64 = const() {"value":232}\n'
+        b"  bsl_offset_ptr:u64 = int.add.wrap(bsl_desc,bsl_offset_at)\n"
+        b'  bsl_offset:u64 = call(bsl_s,bsl_offset_ptr) {"function":"getw"}\n'
+        b'  bsl_dense:u64 = call(bsl_s,bsl_x) {"function":"is_contiguous"}\n'
+        b'  bsl_zero:u64 = const() {"value":0}\n'
+        b'  bsl_one:u64 = const() {"value":1}\n'
+        b"  bsl_zero_offset:bool = compare.eq(bsl_offset,bsl_zero)\n"
+        b"  bsl_contiguous:bool = compare.eq(bsl_dense,bsl_one)\n"
+        b"  bsl_admitted:bool = bool.and(bsl_zero_offset,bsl_contiguous)\n"
+        b"  branch bsl_admitted bool_sign_copy(bsl_s,bsl_x) bool_sign_refuse(bsl_s)\n"
+        b"block bool_sign_copy(bsc_s:mutbuf,bsc_x:u64)\n"
+        b'  bsc_y:u64 = call(bsc_s,bsc_x) {"function":"typed_clone"}\n'
+        b"  ret(bsc_y)\n"
+        b"block bool_sign_refuse(bsr_s:mutbuf)\n"
+        b'  bsr_code:u64 = const() {"value":7}\n'
+        b'  bsr_result:u64 = call(bsr_s,bsr_code) {"function":"terror"}\n'
+        b"  ret(bsr_result)\n")
     old = body(parent, "opt_in_sign_f32")
     new = replace(old,
         b'  grad_at:u64 = const() {"value":32}\n'
@@ -167,6 +197,7 @@ def verify(parent, candidate):
             "graph_operations": {"frac": 55, "sign": 56}, "wire_operations": {"frac": 22, "sign": 18},
             "changed_functions": sorted(CHANGED), "added_functions": sorted(ADDED),
             "exact_inverse_verified": True, "dtype": "F32", "derivative_order": 1,
+            "bool_sign_forward": "contiguous_zero_offset_independent_copy",
             "frac_seed_copied_without_arithmetic": True, "sign_seed_value_not_read": True,
             "input_value_not_saved": True, "output_value_not_saved": True,
             "direct_owned_contributions": True,
