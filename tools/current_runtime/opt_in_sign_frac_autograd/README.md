@@ -1,0 +1,174 @@
+# Native F32 sign and frac differentiation
+
+This opt-in successor adds first-order reverse differentiation for contiguous
+F32 `sign` (wire operation 18, graph operation 56) and `frac` (wire operation 22,
+graph operation 55). The complete candidate is projected from one exact
+858-function parent and contains 860 functions.
+
+## Recovery state
+
+The source and qualification programs were recovered after the execution
+environment reset and its workspace mount changed. They are backed up on a
+persistent host and published on the recovery branch. The earlier transient
+raw execution artifacts are unavailable. Their reported outcomes are not
+counted as qualification of the recovered checkout. See
+`recovery-status.json`; fresh cold builds and full runtime qualification are
+required.
+
+## Native derivative and ownership behavior
+
+`sign_backward.hepta` contributes explicit positive zero for every element
+without reading the incoming seed value. Infinity and NaN seeds therefore do
+not turn its contribution into NaN. `frac_backward.hepta` reads the incoming
+F32 word with `get4` and passes it directly to `gadd`. No multiplication by
+one or floating-point conversion occurs. The existing owned-contribution
+path preserves the first seed's negative-zero and signaling-NaN bits; later
+accumulation uses the existing gradient addition machinery.
+
+Neither derivative saves numerical input or output values. Both use the
+existing graph ownership and direct-contribution paths, including empty
+outputs, repeated backwards, public-parent release, and retained intermediate
+gradients. The existing forward numerical helpers remain unchanged.
+
+The exact parent source is
+`6df4945741e60f7d750b9884b47e2a67fd95d681cbd49fe76e3e94ce4df43ebd`.
+Its existing F32 addition fixes at `scalar_binary` and
+`incoming_merge_edge` are preserved byte for byte. The projection changes
+exactly `opt_in_sign_f32`, `opt_in_round_f32`, `partial_apply_node`,
+`gradient_direct`, and `to_original_incoming_describe`, and adds only the
+two derivative helpers. `project.verify` checks the complete candidate and
+an exact inverse back to the full parent.
+
+## Complete qualification corpus
+
+`qualify.py` checks 518 AD fixtures and 2,072 seeded backwards, including
+every selected 14 by 14 scalar input/seed combination. The corpus includes
+signed zero, subnormal values, infinities, quiet NaNs, and signaling NaNs.
+Each fixture exercises first contribution, accumulation, clearing, and
+rematerialization. The same program checks 154 independent no-grad fixtures,
+50 graph compositions, input/output mutation, invalid-prefix rollback,
+stale tokens, the original parent AD refusals, reciprocal's separate AD
+boundary, and two real allocation shortages with recovery of the same
+request. Bool sign success is compared against both the native parent and
+Torch, while Bool frac refusal is checked in all three.
+
+Each operation's full 259-fixture AD corpus stays in one native process.
+The program records Python/native RSS and high-water RSS, owner extent,
+allocator slots and pool size, descriptor high water, descriptor pages,
+and live-object counts throughout those long sessions. This retains the
+original long-session behavior for direct observation.
+
+`retain.py` adds four empty/nonempty retained-gradient cases with three
+backwards each, including a backward after the only public input handle
+has been released.
+
+`mixed.py` checks all 24 ordered pairs involving sign or frac among sign,
+trunc, floor, ceil, frac, abs, and round. Its 19 fixtures produce 456 chains
+and 456 fanouts. The matrix fixtures include every selected 18 by 18
+special-value input/seed combination. Another 48 retained-intermediate
+cases each execute three backwards. Forward and gradient comparisons use
+exact storage bytes, including NaN signs and payloads. Complete transport
+streams, physical-owner observations, current-case failure context, and
+the executed observer are retained.
+
+## Reproduce
+
+Use the compiler and linker hashes pinned by
+`tools/current_runtime/build.py` and the locked installed Torch selected
+by the installation report. Output directories must be new.
+
+```sh
+python3 -I -S -B tools/current_runtime/opt_in_sign_frac_autograd/project.py \
+  --parent-source /path/to/fixed858/aggregate.hepta \
+  --output /path/to/sign-frac-build1
+
+python3 -I -S -B tools/current_runtime/build.py \
+  --manifest /path/to/sign-frac-build1/source/manifest.json \
+  --source-root /path/to/sign-frac-build1/source \
+  --compiler /path/to/stack-module-compiler \
+  --linker /path/to/generator-session-linker \
+  --output /path/to/sign-frac-build1/native
+
+python3 -I -S -B tools/current_runtime/opt_in_sign_frac_autograd/project.py \
+  --parent-source /path/to/fixed858/aggregate.hepta \
+  --output /path/to/sign-frac-build2 \
+  --expected-build /path/to/sign-frac-build1/native/build.json
+```
+
+Cold-build the second manifest in the same manner. The second manifest
+pins every source partition, object, and the final ELF. Run the three
+observers with `ATEN_CPU_CAPABILITY=avx2`, `OMP_NUM_THREADS=1`,
+`MKL_NUM_THREADS=1`, and `OPENBLAS_NUM_THREADS=1`:
+
+```sh
+/path/to/torch-env/bin/python -I -B \
+  tools/current_runtime/opt_in_sign_frac_autograd/qualify.py \
+  --repository /path/to/repository \
+  --build /path/to/sign-frac-build1/native \
+  --parent-build /path/to/fixed858/native \
+  --parent-source /path/to/fixed858/aggregate.hepta \
+  --install-report /path/to/pytorch-install.json \
+  --output /path/to/sign-frac-main
+
+/path/to/torch-env/bin/python -I -B \
+  tools/current_runtime/opt_in_sign_frac_autograd/retain.py \
+  --repository /path/to/repository \
+  --build /path/to/sign-frac-build1/native \
+  --parent-source /path/to/fixed858/aggregate.hepta \
+  --install-report /path/to/pytorch-install.json \
+  --output /path/to/sign-frac-retained
+
+/path/to/torch-env/bin/python -I -B \
+  tools/current_runtime/opt_in_sign_frac_autograd/mixed.py \
+  --repository /path/to/repository \
+  --build /path/to/sign-frac-build1/native \
+  --parent-source /path/to/fixed858/aggregate.hepta \
+  --install-report /path/to/pytorch-install.json \
+  --output /path/to/sign-frac-mixed
+```
+
+This scope covers the new contiguous F32 first-order paths. Other dtype
+derivatives, general noncontiguous inputs, higher-order differentiation,
+canonical rewrite credit, and full PyTorch compatibility remain outside
+this qualification. Reports retain `full_pytorch_rewrite_complete: false`.
+
+## CI entrypoint
+
+After the fixed858 profile of the common preparation entrypoint has completed,
+the following command runs both cold builds and all four observers, then
+archives the actual evidence:
+
+```sh
+python3 -I -S -B tools/current_runtime/opt_in_sign_frac_autograd/ci.py \
+  --prepared-runtime /path/to/prepared-fixed858 \
+  --oracle-python /path/to/torch-env/bin/python \
+  --install-report /path/to/pytorch-install.json \
+  --output /path/to/new-sign-frac-ci
+```
+
+The repository is inferred from the entrypoint. The prepared runtime must
+contain the exact fixed858 candidate and the pinned compiler/linker under
+`candidate/` and `inputs/`. The supplied Oracle interpreter path is preserved,
+including its virtual-environment symlink. Each numerical observer runs in
+its own Python process; the main observer's two full 259-case native sessions
+remain intact.
+
+`seed_layouts.py` adds 32 seed-layout cases and 96 seeded backwards. It checks
+transposes, repeated rows, gapped strides, zero-stride broadcasts, an offset
+scalar, empty shapes, degenerate dimensions, and a rank-four repeated layout.
+Torch computes each logical seed's bytes through its actual contiguous copy.
+The observer checks leaf and retained-output gradient bytes, storage
+independence, seed-base release, and final owner cleanup.
+
+`independent-source-review.json` is the separately executed, post-reset source
+review of the exact parent and candidate bytes. It explicitly records that
+it is not native execution evidence. The CI entrypoint pins that report and
+all four unchanged observers before starting.
+
+On success, `archive/evidence.tar.xz` and `archive/summary.json` contain the
+complete execution, all builds and source inputs, ownership observations,
+special-value comparisons, long-session memory measurements, and full
+archive readback verification. A failed run keeps its actual stdout/stderr,
+partial transport streams, stage receipts, and a separately labelled
+`failure-evidence.tar.xz`. Upload the entire output directory with the
+workflow's unconditional artifact step so failures remain reviewable.
