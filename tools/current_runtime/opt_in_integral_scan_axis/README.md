@@ -15,3 +15,9 @@ The shared kernel admits only modes0 through6. Modes3 and4 alone select argmin/a
 project.py retains the standard project(parent_bytes) and source_pin_report(parent_bytes, projected_bytes) interfaces. The SHA-pinned common driver checks the exact parent132 wrapper, the exact shared kernel predecessor, every literal transition anchor, the inverse reconstruction, the final kernel hash and unchanged unrelated functions. The entry route adds only exact opcode136; reserved134/135/137 are unaffected.
 
 Initial source status: SOURCE_CONSTRUCTED_NATIVE_NOT_RERUN. Any native PASS must come from new execution against this source and the unchanged locked oracle.
+
+## Fresh native validation
+
+The newly constructed source was cold-built on ROG using the unchanged compiler/linker pins and executed against the locked Torch wheel. The complete matrix passes: 668 cases. Actual owner counts, all input descriptor words, fresh detached output storage/version, input-release survival and result reclamation are checked. Both commands also pass real memory-exhaustion rollback and identical-request recovery controls.
+
+The same new shared kernel passes the original product130 and extrema131 qualifiers. Complete reports, native request/response frames, owner snapshots, source units and the tested executable are archived under validation/recovered-integral-axis-20261204; summary.json records the exact scope and hashes. These are fresh results, with no historical PASS credit.
