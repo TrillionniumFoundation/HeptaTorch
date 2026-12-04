@@ -1,0 +1,61 @@
+fn opt_in_count_nonzero(s:mutbuf,node:u64,axis_count:u64,axes:u64,work:u64) -> (u64) effects(read,write,trap) entry(validate)
+block validate(s:mutbuf,node:u64,axis_count:u64,axes:u64,work:u64)
+  desc:u64 = call(s,node) {"function":"dptr"}
+  rank:u64 = call(s,desc) {"function":"getw"}
+  mask:u64 = call(s,rank,axis_count,axes) {"function":"sd_axis_mask"}
+  zero:u64 = const() {"value":0}
+  error:u64 = call(s,zero) {"function":"getw"}
+  failed:bool = compare.ne(error,zero)
+  branch failed fail(zero) truth(s,node,axis_count,axes,work)
+block fail(fail_result:u64)
+  ret(fail_result)
+block truth(st:mutbuf,nt:u64,ct:u64,at:u64,wt:u64)
+  byte8:u64 = const() {"value":8}
+  byte16:u64 = const() {"value":16}
+  byte24:u64 = const() {"value":24}
+  axis1ptr:u64 = int.add.wrap(at,byte8)
+  axis2ptr:u64 = int.add.wrap(at,byte16)
+  axis3ptr:u64 = int.add.wrap(at,byte24)
+  axis0:u64 = call(st,at) {"function":"getw"}
+  axis1:u64 = call(st,axis1ptr) {"function":"getw"}
+  axis2:u64 = call(st,axis2ptr) {"function":"getw"}
+  axis3:u64 = call(st,axis3ptr) {"function":"getw"}
+  truth_zero:u64 = const() {"value":0}
+  truth_node:u64 = call(st,nt,truth_zero,truth_zero,truth_zero,truth_zero,wt) {"function":"logical_reduce"}
+  truth_failed:bool = compare.eq(truth_node,truth_zero)
+  branch truth_failed fail(truth_zero) sum(st,truth_node,ct,wt,axis0,axis1,axis2,axis3)
+block sum(ss:mutbuf,truth_input:u64,cs:u64,ws:u64,a0:u64,a1:u64,a2:u64,a3:u64)
+  sum_byte8:u64 = const() {"value":8}
+  sum_byte16:u64 = const() {"value":16}
+  sum_byte24:u64 = const() {"value":24}
+  sum_axis1ptr:u64 = int.add.wrap(ws,sum_byte8)
+  sum_axis2ptr:u64 = int.add.wrap(ws,sum_byte16)
+  sum_axis3ptr:u64 = int.add.wrap(ws,sum_byte24)
+  restore0:u64 = call(ss,ws,a0) {"function":"putw"}
+  restore1:u64 = call(ss,sum_axis1ptr,a1) {"function":"putw"}
+  restore2:u64 = call(ss,sum_axis2ptr,a2) {"function":"putw"}
+  restore3:u64 = call(ss,sum_axis3ptr,a3) {"function":"putw"}
+  sum_zero:u64 = const() {"value":0}
+  sum_i64:u64 = const() {"value":2}
+  result:u64 = call(ss,truth_input,cs,ws,sum_zero,sum_i64,ws) {"function":"si_sum_integral"}
+  ret(result)
+end
+fn opt_in_count_nonzero_dispatch(s:mutbuf,token:u64,axis_count:u64,axes:u64,keep:u64,dtype:u64,work:u64,opcode:u64) -> (u64) effects(read,write,trap) entry(route)
+block route(s:mutbuf,token:u64,axis_count:u64,axes:u64,keep:u64,dtype:u64,work:u64,opcode:u64)
+  code:u64 = const() {"value":138}
+  selected:bool = compare.eq(opcode,code)
+  branch selected count(s,token,axis_count,axes,work) previous(s,token,axis_count,axes,keep,dtype,work,opcode)
+block previous(sp:mutbuf,tp:u64,cp:u64,ap:u64,kp:u64,dp:u64,wp:u64,op:u64)
+  prior_result:u64 = call(sp,tp,cp,ap,kp,dp,wp,op) {"function":"logical_dispatch"}
+  ret(prior_result)
+block count(sc:mutbuf,tc:u64,cc:u64,ac:u64,wc:u64)
+  source:u64 = call(sc,tc) {"function":"public_node"}
+  count_zero:u64 = const() {"value":0}
+  missing:bool = compare.eq(source,count_zero)
+  branch missing invalid(count_zero) execute(sc,source,cc,ac,wc)
+block invalid(invalid_result:u64)
+  ret(invalid_result)
+block execute(se:mutbuf,ne:u64,ce:u64,ae:u64,we:u64)
+  count_result:u64 = call(se,ne,ce,ae,we) {"function":"opt_in_count_nonzero"}
+  ret(count_result)
+end
