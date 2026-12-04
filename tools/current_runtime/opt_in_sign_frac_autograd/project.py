@@ -286,7 +286,23 @@ def project(parent):
     squared = replace(extended, square_edge, square_blocks)
     if replace(squared, square_blocks, square_edge) != extended:
         raise ValueError("Int64 square source inverse failed")
-    return squared
+    if sha(squared) != "4e48c14247dbac3dbee90866479a45656a81f9a12073beef7f498f9aed20bb2c":
+        raise ValueError("the exact Int64 square predecessor is required")
+    square_i64_gate = b'  iqs_selected:bool = bool.and(iqs_dtype,iqs_op)\n'
+    bool_gate = (HERE / "bool_square_gate.hepta").read_bytes()
+    if sha(bool_gate) != "eb81445e468928d28f3aba6a15fa20684d7f8bca4d05ad246dd433ee93784ed6":
+        raise ValueError("unchecked Bool promotion gate")
+    promoted = replace(squared, square_i64_gate, bool_gate)
+    if replace(promoted, bool_gate, square_i64_gate) != squared:
+        raise ValueError("Bool square source inverse failed")
+    original_layout = b'  branch iql_canonical i64_square_loop(iql_s,iql_x,iql_y,iql_n,iql_zero) i64_square_permute(iql_s,iql_x,iql_y,iql_n)\n'
+    promotion_layout = (HERE / "bool_square_layout.hepta").read_bytes()
+    if sha(promotion_layout) != "5d5ece54535fa6b11551964d1fc87c89e4618fb6a30f7411e0d180128fce4631":
+        raise ValueError("unchecked Bool promotion layout")
+    output = replace(promoted, original_layout, promotion_layout)
+    if replace(output, promotion_layout, original_layout) != promoted:
+        raise ValueError("Bool square layout inverse failed")
+    return output
 
 
 def verify(parent, candidate):
@@ -296,9 +312,10 @@ def verify(parent, candidate):
             "status": "SOURCE_CHECKED_NATIVE_NOT_RUN", "native_executed": False,
             "parent_sha256": sha(parent), "source_sha256": sha(candidate),
             "functions": len(re.findall(rb"(?m)^fn ", candidate)),
-            "graph_operations": {"frac": 55, "sign": 56}, "wire_operations": {"frac": 22, "sign": 18, "i64_abs": 26, "i64_square": 16},
+            "graph_operations": {"frac": 55, "sign": 56}, "wire_operations": {"frac": 22, "sign": 18, "i64_abs": 26, "i64_square": 16, "bool_square": 16},
             "changed_functions": sorted(CHANGED), "added_functions": sorted(ADDED),
             "exact_inverse_verified": True, "dtype": "F32", "derivative_order": 1,
+            "bool_square_forward": "promote_Bool_to_Int64_before_square",
             "i64_square_forward": "integer_multiplication_modulo_2^64",
             "i64_abs_forward": "signed_integer_magnitude_modulo_2^64",
             "bool_sign_forward": "canonical_contiguous_or_rank_one_and_match_iterator_strides",

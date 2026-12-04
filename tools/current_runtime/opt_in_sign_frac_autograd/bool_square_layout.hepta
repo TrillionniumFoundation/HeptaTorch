@@ -1,0 +1,37 @@
+  branch iql_canonical i64_square_loop(iql_s,iql_x,iql_y,iql_n,iql_zero) bool_square_promoted_layout(iql_s,iql_x,iql_y,iql_n)
+block bool_square_promoted_layout(bq_s:mutbuf,bq_x:u64,bq_y:u64,bq_n:u64)
+  bq_dtype:u64 = call(bq_s,bq_x) {"function":"tensor_dtype"}
+  bq_one:u64 = const() {"value":1}
+  bq_bool:bool = compare.eq(bq_dtype,bq_one)
+  branch bq_bool bool_square_as_int64(bq_s,bq_x,bq_y,bq_n) i64_square_permute(bq_s,bq_x,bq_y,bq_n)
+block bool_square_as_int64(bqi_s:mutbuf,bqi_x:u64,bqi_y:u64,bqi_n:u64)
+  bqi_one:u64 = const() {"value":1}
+  bqi_zero:u64 = const() {"value":0}
+  bqi_layout:u64 = call(bqi_s,bqi_y,bqi_x,bqi_one) {"function":"dist_dense_layout"}
+  bqi_failed:bool = compare.eq(bqi_layout,bqi_zero)
+  branch bqi_failed i64_square_done(bqi_zero) bool_square_finish_layout(bqi_s,bqi_x,bqi_y,bqi_n)
+block bool_square_finish_layout(bqf_s:mutbuf,bqf_x:u64,bqf_y:u64,bqf_n:u64)
+  bqf_zero:u64 = const() {"value":0}
+  bqf_ready:u64 = call(bqf_s,bqf_y) {"function":"is_contiguous"}
+  bqf_canonical:bool = compare.ne(bqf_ready,bqf_zero)
+  branch bqf_canonical bool_square_canonical(bqf_s,bqf_x,bqf_y,bqf_n) bool_square_check_channels_last(bqf_s,bqf_x,bqf_y,bqf_n)
+block bool_square_canonical(bqc_s:mutbuf,bqc_x:u64,bqc_y:u64,bqc_n:u64)
+  bqc_zero:u64 = const() {"value":0}
+  bqc_strides_at:u64 = const() {"value":128}
+  bqc_desc:u64 = call(bqc_s,bqc_y) {"function":"dptr"}
+  bqc_strides:u64 = int.add.wrap(bqc_desc,bqc_strides_at)
+  bqc_status:u64 = call(bqc_s,bqc_y,bqc_strides) {"function":"incoming_contiguous_layout"}
+  bqc_failed:bool = compare.eq(bqc_status,bqc_zero)
+  branch bqc_failed i64_square_done(bqc_zero) i64_square_loop(bqc_s,bqc_x,bqc_y,bqc_n,bqc_zero)
+block bool_square_check_channels_last(bqch_s:mutbuf,bqch_x:u64,bqch_y:u64,bqch_n:u64)
+  bqch_zero:u64 = const() {"value":0}
+  bqch_check:u64 = call(bqch_s,bqch_y) {"function":"pointwise_channels_last"}
+  bqch_is:bool = compare.ne(bqch_check,bqch_zero)
+  branch bqch_is bool_square_channels_last(bqch_s,bqch_x,bqch_y,bqch_n) i64_square_loop(bqch_s,bqch_x,bqch_y,bqch_n,bqch_zero)
+block bool_square_channels_last(bqcl_s:mutbuf,bqcl_x:u64,bqcl_y:u64,bqcl_n:u64)
+  bqcl_zero:u64 = const() {"value":0}
+  bqcl_order:u64 = const() {"value":131841}
+  bqcl_desc:u64 = call(bqcl_s,bqcl_y) {"function":"dptr"}
+  bqcl_status:u64 = call(bqcl_s,bqcl_desc,bqcl_order,bqcl_zero) {"function":"pointwise_write_order"}
+  bqcl_failed:bool = compare.eq(bqcl_status,bqcl_zero)
+  branch bqcl_failed i64_square_done(bqcl_zero) i64_square_loop(bqcl_s,bqcl_x,bqcl_y,bqcl_n,bqcl_zero)
