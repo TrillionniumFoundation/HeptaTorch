@@ -62,3 +62,24 @@ Once all four outcomes exist, compare their archived outputs:
 python validation/recovery-f64-quiet-profile-dot-20261204/compare_profiles.py \
   PRESERVE_PASS QUIET_EXPLICIT_PASS QUIET_UNSET_PASS QUIET_WRONG_PROFILE_FAIL
 ```
+
+## Separate hosted jobs
+
+The original [#136 failure](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/47423062607/job/145356361677)
+used the preserve image on an Intel runner with `MKL_CBWR` unset. Its
+retained fixture-4 expectation proves the two exact sNaNs quieted; the
+binary did not vary. That job did not attempt the quiet image.
+
+- `f64-strided` uses explicitly named `MKL_CBWR=COMPATIBLE` and keeps
+  the strict preserve rounding and abs suites unchanged.
+- `f64-quiet` builds the quiet images independently. Two isolated oracle
+  processes record raw fixture-4 bits, one with `COMPATIBLE` and one
+  with `AVX2`. A strict native negative control must reject the former
+  at the exact expected data-word mismatch. The latter must actually
+  observe the quiet bits before the full positive suite can be attempted.
+  A preserving host is reported as **not qualified** for quiet. Unknown
+  bits fail. No mode is selected by vendor or environment text alone.
+
+The upload retains both effective-oracle probes, both cold image pairs,
+the strict refusal, and all raw qualification outputs for the positive
+when attempted. Neither result claims cross-host default parity.

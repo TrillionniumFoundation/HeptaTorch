@@ -23,7 +23,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        scope: [f32-bits, f64-strided, sign-frac]
+        scope: [f32-bits, f64-strided, f64-quiet, sign-frac]
     env:
       ATEN_CPU_CAPABILITY: avx2
       OMP_NUM_THREADS: "1"
@@ -65,7 +65,7 @@ jobs:
           "$oracle_python" -I -B -W error -c \
             'import site, sys, torch, numpy; from pathlib import Path; assert sys.flags.isolated and not site.ENABLE_USER_SITE; assert sys.prefix != sys.base_prefix; assert Path(torch.__file__).resolve().is_relative_to(Path(sys.prefix).resolve()); assert torch.__version__ == "2.15.0+cpu"; print(torch.__version__, torch.version.git_version, numpy.__version__)'
 
-      - name: Execute the original complete recovery matrices
+      - name: Execute the pinned recovery scope and retain profile outcomes
         shell: bash
         env:
           RECOVERY_SCOPE: ${{ matrix.scope }}
@@ -82,9 +82,26 @@ jobs:
                 --install-report "$report" --output "$output"
               ;;
             f64-strided)
-              python3.12 -I -S -B tools/current_runtime/opt_in_f64_rounding_strided/reproduce.py \
+              # This scope qualifies the named preserve profile only.
+              MKL_CBWR=COMPATIBLE python3.12 -I -S -B tools/current_runtime/opt_in_f64_rounding_strided/reproduce.py \
                 --prepared-runtime "$prepared" --oracle-python "$oracle_python" \
                 --install-report "$report" --output "$output" --include-abs
+              ;;
+            f64-quiet)
+              python3.12 -I -S -B tools/current_runtime/opt_in_f64_rounding_strided/reproduce_profiles.py \
+                --prepared-runtime "$prepared" --oracle-python "$oracle_python" \
+                --install-report "$report" --output "$output"
+              python3.12 -I -S -B - "$output/profile-recovery.json" <<'PY_PROFILE' >> "$GITHUB_STEP_SUMMARY"
+          import json
+          import sys
+          from pathlib import Path
+          result = json.loads(Path(sys.argv[1]).read_bytes())
+          if result["quiet_positive_qualified"]:
+              print("### Quiet F64: strict positive and wrong-profile control passed")
+          else:
+              print("### Quiet F64: not qualified on this host")
+              print("The pinned AVX2 oracle preserved signaling bits. Only the wrong-profile control ran.")
+          PY_PROFILE
               ;;
             sign-frac)
               python3.12 -I -S -B tools/current_runtime/opt_in_sign_frac_autograd/ci.py \
