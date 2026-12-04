@@ -131,3 +131,44 @@ This scope covers the new contiguous F32 first-order paths. Other dtype
 derivatives, general noncontiguous inputs, higher-order differentiation,
 canonical rewrite credit, and full PyTorch compatibility remain outside
 this qualification. Reports retain `full_pytorch_rewrite_complete: false`.
+
+## CI entrypoint
+
+After the fixed858 profile of the common preparation entrypoint has completed,
+the following command runs both cold builds and all four observers, then
+archives the actual evidence:
+
+```sh
+python3 -I -S -B tools/current_runtime/opt_in_sign_frac_autograd/ci.py \
+  --prepared-runtime /path/to/prepared-fixed858 \
+  --oracle-python /path/to/torch-env/bin/python \
+  --install-report /path/to/pytorch-install.json \
+  --output /path/to/new-sign-frac-ci
+```
+
+The repository is inferred from the entrypoint. The prepared runtime must
+contain the exact fixed858 candidate and the pinned compiler/linker under
+`candidate/` and `inputs/`. The supplied Oracle interpreter path is preserved,
+including its virtual-environment symlink. Each numerical observer runs in
+its own Python process; the main observer's two full 259-case native sessions
+remain intact.
+
+`seed_layouts.py` adds 32 seed-layout cases and 96 seeded backwards. It checks
+transposes, repeated rows, gapped strides, zero-stride broadcasts, an offset
+scalar, empty shapes, degenerate dimensions, and a rank-four repeated layout.
+Torch computes each logical seed's bytes through its actual contiguous copy.
+The observer checks leaf and retained-output gradient bytes, storage
+independence, seed-base release, and final owner cleanup.
+
+`independent-source-review.json` is the separately executed, post-reset source
+review of the exact parent and candidate bytes. It explicitly records that
+it is not native execution evidence. The CI entrypoint pins that report and
+all four unchanged observers before starting.
+
+On success, `archive/evidence.tar.xz` and `archive/summary.json` contain the
+complete execution, all builds and source inputs, ownership observations,
+special-value comparisons, long-session memory measurements, and full
+archive readback verification. A failed run keeps its actual stdout/stderr,
+partial transport streams, stage receipts, and a separately labelled
+`failure-evidence.tar.xz`. Upload the entire output directory with the
+workflow's unconditional artifact step so failures remain reviewable.
