@@ -363,13 +363,54 @@ def qualify(a, common, prod, life, count, old, round_ad, project):
                                     "output_stride": 1, "words": n, "output_sha256": sha(result),
                                     "parent_full_owner_rollback": True,
                                     "independent_output_after_base_and_view_release": True})
-            for shape, strides, offset in (((2, 3), (1, 2), 4), ((2, 4), (13, 2), 3)):
+            dense_rows = []
+            dense_raw = bytes(int((i * i + 5 * i + 2) % 19 < 9) for i in range(397))
+            for shape, strides, offset in (
+                ((2, 3), (1, 2), 3), ((2, 1, 3), (1, 77, 2), 3),
+                ((2, 3, 4), (12, 1, 3), 2), ((2, 3, 4), (1, 2, 6), 5),
+                ((1, 2, 3, 4), (24, 1, 8, 2), 0), ((2, 3, 4, 5), (60, 1, 15, 3), 3),
+                ((3, 5), (1, 3), 4), ((3, 4, 6), (1, 18, 3), 5),
+                ((2, 2, 5, 7), (1, 2, 28, 4), 3), ((4, 1, 3, 2), (1, 999, 8, 4), 8),
+            ):
+                torch_input = torch.frombuffer(bytearray(dense_raw), dtype=torch.bool).as_strided(shape, strides, offset)
+                expected = torch.sign(torch_input)
+                assert not torch_input.is_contiguous() and tuple(expected.stride()) == strides
+                root = prod.create(w, s, 1, (len(dense_raw),), dense_raw)
+                root_meta = prod.meta(w, s, root)
+                source = prod.view_token(w, s, root, (shape, strides, offset))
+                source_meta = prod.meta(w, s, source)
+                assert source_meta["storage_offset"] == offset and tuple(source_meta["strides"][:len(shape)]) == strides
+                token = s.run([(3, op, source)])[0]["value"]
+                assert prod.meta(w, s, root) == root_meta and prod.meta(w, s, source) == source_meta
+                assert prod.physical(s, Memory, root, root_meta)[0] == dense_raw
+                s.run([(41, root), (41, source)])
+                meta = prod.meta(w, s, token)
+                got, node = prod.physical(s, Memory, token, meta)
+                public = s.run([(98, token, 0, expected.numel())])[0]
+                assert public["value"] == expected.numel() and public["payload"] == bytes(expected.contiguous().untyped_storage())
+                assert got == bytes(expected.untyped_storage()) and len(got) == expected.numel()
+                assert tuple(meta["shape"][:meta["rank"]]) == shape and tuple(meta["strides"][:meta["rank"]]) == strides
+                assert meta["numel"] == expected.numel() and meta["storage_bytes"] == len(got)
+                assert meta["storage_offset"] == meta["requires_grad"] == meta["version"] == 0
+                assert node[72] == 1 and node[51] == node[5] == 0
+                assert all(meta["storage_id"] != x["storage_id"] and meta["version_id"] != x["version_id"]
+                           for x in (root_meta, source_meta))
+                s.run([(41, token)])
+                prior = prod.create(w, parent, 1, (len(dense_raw),), dense_raw)
+                prior_view = prod.view_token(w, parent, prior, (shape, strides, offset))
+                parent.error([(3, op, prior_view)], 7)
+                parent.run([(41, prior_view), (41, prior)])
+                dense_rows.append({"shape":shape, "strides":strides, "offset":offset, "words":len(got),
+                                   "physical_sha256":sha(got), "logical_sha256":sha(public["payload"]),
+                                   "retained_after_both_source_handles_released":True})
+            for shape, strides, offset in (((2, 4), (13, 2), 3), ((2, 3), (0, 1), 3),
+                                           ((2, 3), (1, 0), 3), ((3, 4), (2, 1), 3)):
                 root = prod.create(w, s, 1, (len(raw),), raw)
                 view = prod.view_token(w, s, root, (shape, strides, offset))
                 s.error([(3, op, view)], 7)
                 s.run([(41, view), (41, root)])
             boolean_control = {"torch_success": True, "rows": boolean_rows,
-                               "offset_rows": offset_rows, "vector_rows": vector_rows, "out_of_scope_layout_refusals": 2,
+                               "offset_rows": offset_rows, "vector_rows": vector_rows, "dense_rows": dense_rows, "out_of_scope_layout_refusals": 4,
                                "full_owner_rollback": True}
         else:
             try:
