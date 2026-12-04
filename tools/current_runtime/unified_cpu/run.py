@@ -139,6 +139,15 @@ def main():
                     record[label2 + "_bytes"] = len(raw)
                     record[label2 + "_sha256"] = sha(raw)
             save()
+            if record.get("timed_out") or record.get("exit_code", 0) != 0:
+                diagnostic = stderr_path.read_bytes() if stderr_path.is_file() else b""
+                print(json.dumps(dict(status="FAILED_NATIVE_STEP", step=label,
+                    exit_code=record.get("exit_code"), timed_out=record.get("timed_out", False),
+                    stderr_bytes=len(diagnostic), stderr_sha256=sha(diagnostic),
+                    stderr_tail=diagnostic[-16384:].decode("utf-8", "replace"),
+                    stderr_tail_truncated=len(diagnostic) > 16384,
+                    complete_stderr_retained=str(stderr_path)), sort_keys=True),
+                    file=sys.stderr, flush=True)
         require(result.returncode == 0, label + " failed; retained logs: " + str(stderr_path))
 
     builder = None

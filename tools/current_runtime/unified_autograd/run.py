@@ -117,6 +117,15 @@ def main():
                   "timed_out": timed_out, "elapsed_seconds": time.monotonic() - started,
                   "stdout_EOF": True, "stderr_EOF": True,
                   "stdout_sha256": sha(stdout_path), "stderr_sha256": sha(stderr_path)}
+        if process.returncode != 0 or timed_out:
+            diagnostic = stderr_path.read_bytes()
+            print(json.dumps({"status": "FAILED_SUITE_PROCESS", "suite": suite,
+                "exit_code": process.returncode, "timed_out": timed_out,
+                "stderr_bytes": len(diagnostic), "stderr_sha256": sha(stderr_path),
+                "stderr_tail": diagnostic[-16384:].decode("utf-8", "replace"),
+                "stderr_tail_truncated": len(diagnostic) > 16384,
+                "complete_stderr_retained": str(stderr_path)}, sort_keys=True),
+                file=sys.stderr, flush=True)
         receipt = destination / "qualification.json"
         if receipt.is_file():
             result = json.loads(receipt.read_text())
