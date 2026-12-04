@@ -12,7 +12,7 @@ import traceback
 import types
 
 HERE = Path(__file__).resolve().parent
-SUITES = ("round-ad", "round-layout", "round-cross", "floating-arg", "floating-resources",
+SUITES = ("round-ad", "round-layout", "round-cross", "rounding-ad", "rounding-retained", "abs-ad", "floating-arg", "floating-resources",
           "arg", "scan", "count", "logical", "product", "extrema", "common", "mixed",
           "arg-resources", "scan-resources")
 
@@ -32,6 +32,31 @@ def load(path, name, pin=None):
 
 def save(path, value):
     path.write_text(json.dumps(value, indent=2, sort_keys=True, allow_nan=False) + "\n")
+
+
+def abs_observer(runtime):
+    """Inject complete source admission into the unchanged numerical observer."""
+    path = runtime / "opt_in_abs_f32_autograd/qualify.py"
+    expected = "5d859f4a4503e9a37879c405db2be9ca279d1d2feb195dc6d5fbd80e7fbf05c4"
+    if sha(path) != expected:
+        raise ValueError("the executed abs observer changed")
+    original = path.read_bytes()
+    signature = b"def qualify(a):\n"
+    assignment = b'    project = load(HERE / "project.py", "abs_project")\n'
+    if original.count(signature) != 1 or original.count(assignment) != 1:
+        raise ValueError("ambiguous abs admission adapter")
+    changed = original.replace(signature, b"def qualify(a, project):\n", 1)
+    changed = changed.replace(assignment, b"    # Complete composition admission is supplied by the caller.\n", 1)
+    restored = changed.replace(b"def qualify(a, project):\n", signature, 1).replace(
+        b"    # Complete composition admission is supplied by the caller.\n", assignment, 1)
+    if restored != original:
+        raise ValueError("abs observer adapter did not invert exactly")
+    namespace = {"__name__": "composed_abs_numerical_observer", "__file__": str(path)}
+    exec(compile(changed, str(path), "exec"), namespace)
+    return namespace["qualify"], {"original_observer_sha256": expected,
+                                  "only_source_admission_argument_changed": True,
+                                  "numerical_owner_resource_assertions_unchanged": True,
+                                  "exact_observer_inverse_verified": True}
 
 
 def cross(a, modules, wire, decoder, torch):
@@ -93,6 +118,8 @@ def main():
     for name in ("repository", "build", "parent-build", "parent-source", "round-parent-build", "install-report", "output"):
         parser.add_argument("--" + name, type=lambda value: Path(value).absolute(), required=True)
     parser.add_argument("--suite", choices=SUITES, required=True)
+    parser.add_argument("--profile", choices=("base", "expanded", "fixed"), default="base")
+    parser.add_argument("--base-build", type=lambda value: Path(value).absolute())
     args = parser.parse_args()
     if sys.flags.optimize:
         raise ValueError("assertions must remain enabled")
@@ -103,7 +130,8 @@ def main():
               "status": "RUNNING", "canonical_credit": False, "full_pytorch_rewrite_complete": False}
     try:
         runtime = a.repository / "tools/current_runtime"
-        project = load(HERE / "compose.py", "unified_ad_project")
+        reviewer = HERE / ({"base": "compose.py", "expanded": "expanded.py", "fixed": "fixed.py"}[a.profile])
+        project = load(reviewer, "unified_ad_project")
         previous = load(runtime / "unified_round_arg/qualify.py", "unified_ad_previous")
         common = load(runtime / "unified_cpu/qualify.py", "unified_ad_common", previous.COMMON_QUALIFIER)
         source = project.source_report(a.parent_source.read_bytes(), a.runtime_source.read_bytes())
@@ -115,15 +143,67 @@ def main():
         assert built["source_sha256"] == source["source_sha256"]
         bound.update(parent_bound)
         bound.update(round_bound)
-        watched = {str(p): sha(p) for p in (Path(__file__), HERE / "compose.py", a.parent_source, a.install_report)}
+        watched = {str(p): sha(p) for p in (Path(__file__), reviewer, a.parent_source, a.install_report)}
         watched.update({str(runtime / p): pin for p, pin in project.PINS.items()})
+        controls_parent_sha = rounded["native_sha256"]
+        if a.profile != "base":
+            if a.base_build is None:
+                raise ValueError("composed qualification requires the exact base854 cold build")
+            base, base_bound = common.admit_build(a.repository, a.base_build)
+            assert base["source_sha256"] == source["base_source_sha256"]
+            bound.update(base_bound)
+        elif a.suite in ("rounding-ad", "rounding-retained", "abs-ad"):
+            raise ValueError("the selected derivative requires a composed profile")
         q = load(runtime / "opt_in_floating_arg_axis/qualify.py", "unified_ad_arg", previous.ARG_QUALIFIER)
         m = q.dependencies(a)
         wire, decoder = q.runtime(a, m)
         watched.update({str(runtime / path): digest for path, digest in q.PINS.values()})
         prod, count, life, extrema = (m[name] for name in ("product", "count", "life", "extrema"))
         rows, resources, guards, extra = [], [], {}, {}
-        if a.suite == "round-ad":
+        if a.suite in ("rounding-ad", "rounding-retained", "abs-ad"):
+            local = copy.copy(a)
+            local.parent_build = a.base_build
+            local.parent_source = a.base_build / "runtime.hepta"
+            controls_parent_sha = base["native_sha256"]
+            full_admission = types.SimpleNamespace(PARENT=source["base_source_sha256"], verify=project.verify)
+            if a.suite == "abs-ad":
+                observer, adapter = abs_observer(runtime)
+                watched[str(runtime / "opt_in_abs_f32_autograd/qualify.py")] = adapter["original_observer_sha256"]
+                detail = observer(local, full_admission)
+                save(a.output / "original-abs-ad-report.json", detail)
+                rows = json.loads((a.output / "autograd-cases.json").read_text())["rows"]
+                resources = detail["actual_resource_controls"]
+                guards = detail["saved_version_and_retention_controls"]
+                extra = {"observer_admission_adapter": adapter,
+                         "original_report_sha256": sha(a.output / "original-abs-ad-report.json"),
+                         "seeded_backward_rounds": detail["seeded_backward_rounds"],
+                         "round_regression_cases": detail["round_regression_cases"]}
+                assert len(rows) == 390
+            else:
+                rounding_path = runtime / "opt_in_rounding_autograd/qualify.py"
+                rounding_pin = "172e57c22a40e2d1290862db9f3ac585bfd89a1d08ec1435acdd59c4d465806c"
+                rounding = load(rounding_path, "composed_rounding_observer", rounding_pin)
+                watched[str(rounding_path)] = rounding_pin
+                watched.update({str(runtime / path): pin for path, pin in rounding.PINS.items()})
+                if a.suite == "rounding-ad":
+                    deps = [rounding.load(runtime / path, "composed_rounding_" + str(i), pin)
+                            for i, (path, pin) in enumerate(rounding.PINS.items())]
+                    detail = rounding.qualify(local, *deps, full_admission)
+                    rows, resources, guards = detail["autograd_rows"], detail["actual_resource_controls"], detail["controls"]
+                    assert len(rows) == 189
+                else:
+                    retain_path = runtime / "opt_in_rounding_autograd/retain.py"
+                    retain_pin = "89b25ca1dff712c417b216b122f751225ac53b45ab4534352c5524eaf84ccf4c"
+                    retain = load(retain_path, "composed_rounding_retain", retain_pin)
+                    watched[str(retain_path)] = retain_pin
+                    detail = retain.run(local, rounding, full_admission)
+                    rows, guards = detail["rows"], {"terminal_counts": detail["terminal_counts"]}
+                    assert len(rows) == 6
+                save(a.output / "original-rounding-report.json", detail)
+                extra = {"original_report_sha256": sha(a.output / "original-rounding-report.json"),
+                         "seeded_backward_rounds": detail["seeded_backward_rounds"]}
+            provenance = detail["oracle_checks"]
+        elif a.suite == "round-ad":
             ad = load(runtime / "opt_in_round_autograd/qualify.py", "unified_ad_round")
             ad_args = copy.copy(a)
             ad_args.parent_build = a.round_parent_build
@@ -201,7 +281,13 @@ def main():
                 common.exercise_unary(torch, wire, session, decoder, rows)
                 common.exercise_copysign(torch, wire, session, decoder, rows)
                 common.exercise_integral(torch, wire, session, decoder, rows)
-                guards = common.controls(wire, session, torch, True)
+                if a.profile == "base":
+                    guards = common.controls(wire, session, torch, True)
+                else:
+                    controls_path = HERE / "common_controls.py"
+                    watched[str(controls_path)] = sha(controls_path)
+                    controls = load(controls_path, "composed_common_controls")
+                    guards = controls.controls(wire, session, torch, True)
                 session.finish()
             else:
                 old = load(runtime / "opt_in_round_rne/qualify.py", "unified_ad_mixed_round", previous.ROUND_QUALIFIER)
@@ -215,7 +301,7 @@ def main():
         transports = []
         for path in sorted(a.output.rglob("transport.json")):
             receipt = json.loads(path.read_text())
-            expected = rounded["native_sha256"] if path.parent.name in ("parent-controls", "parent-strided") else built["native_sha256"]
+            expected = controls_parent_sha if path.parent.name in ("parent-controls", "parent-strided") else built["native_sha256"]
             assert receipt["exit_code"] == 0 and receipt["responses_before_stdin_eof"]
             assert receipt["executable_sha256"] == expected
             transports.append({"directory": str(path.parent.relative_to(a.output)), "frames": receipt["frames"],
