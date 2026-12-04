@@ -445,6 +445,55 @@ def qualify(a, common, prod, life, count, old, round_ad, project):
                 gapped_rows.append({"shape":shape, "strides":strides, "offset":offset, "words":len(physical),
                                     "output_strides":y.stride(), "physical_sha256":sha(physical),
                                     "logical_sha256":sha(logical["payload"])})
+            i64_rows = []
+            i64_words = (-2**63, -2**63 + 1, -2**53 - 1, -2**32, -2, -1, 0, 1, 2, 2**32, 2**53 + 1, 2**63 - 1)
+            i64_raw = struct.pack("<144q", *(i64_words * 12))
+            i64_cases = [
+                ((), (), 0), ((), (), 6), ((), (), 11), ((0,), (11,), 3),
+                ((1,), (71,), 11), ((12,), (1,), 0), ((12,), (2,), 3), ((12,), (0,), 3),
+                ((2, 3), (1, 2), 3), ((2, 3), (1, 5), 3), ((2, 3), (0, 1), 3),
+                ((2, 3, 4), (12, 1, 3), 3), ((2, 3, 4), (1, 0, 2), 3),
+                ((2, 2, 2, 2), (4, 1, 8, 2), 3), ((4, 1, 3, 2), (1, 99, 4, 12), 3),
+            ]
+            for shape, strides, offset in i64_cases:
+                x = torch.frombuffer(bytearray(i64_raw), dtype=torch.int64).as_strided(shape, strides, offset)
+                expected = torch.sign(x)
+                assert expected.dtype == torch.int64
+                root = prod.create(w, s, 2, (144,), i64_raw)
+                view = prod.view_token(w, s, root, (shape, strides, offset))
+                root_meta, view_meta = prod.meta(w, s, root), prod.meta(w, s, view)
+                y = s.run([(3, op, view)])[0]["value"]
+                assert prod.meta(w, s, root) == root_meta and prod.meta(w, s, view) == view_meta
+                assert prod.physical(s, Memory, root, root_meta)[0] == i64_raw
+                s.run([(41, root), (41, view)])
+                m = prod.meta(w, s, y)
+                physical, node = prod.physical(s, Memory, y, m)
+                logical = s.run([(98, y, 0, expected.numel())])[0]
+                assert logical["value"] == expected.numel() and logical["payload"] == bytes(expected.contiguous().untyped_storage())
+                assert physical == bytes(expected.untyped_storage()) and len(physical) == expected.numel() * 8
+                assert tuple(m["shape"][:m["rank"]]) == shape and tuple(m["strides"][:m["rank"]]) == tuple(expected.stride())
+                assert m["numel"] == expected.numel() and m["storage_bytes"] == len(physical)
+                assert m["storage_offset"] == m["requires_grad"] == m["version"] == 0
+                assert node[72] == 2 and node[51] == node[5] == 0
+                assert all(m["storage_id"] != item["storage_id"] and m["version_id"] != item["version_id"]
+                           for item in (root_meta, view_meta))
+                s.run([(41, y)])
+                parent_root = prod.create(w, parent, 2, (144,), i64_raw)
+                pview = prod.view_token(w, parent, parent_root, (shape, strides, offset))
+                parent.error([(3, op, pview)], 7)
+                parent.run([(41, pview), (41, parent_root)])
+                i64_rows.append({"shape":shape, "input_strides":strides, "input_offset":offset,
+                                 "output_strides":expected.stride(), "words":expected.numel(),
+                                 "physical_sha256":sha(physical), "logical_sha256":sha(logical["payload"])})
+            for peer in (s, parent):
+                words = struct.pack("<3q", 2, -3, 4)
+                data = prod.create(w, peer, 2, (3,), words)
+                m = prod.meta(w, peer, data)
+                y = peer.run([(3, 22, data)])[0]["value"]
+                expected = torch.prod(torch.tensor([2, -3, 4], dtype=torch.int64))
+                old.output(prod, w, Memory, peer, y, expected, 2, [m])
+                peer.run([(41, data), (41, y)])
+            controls.append({"operation":"i64_sign","rows":i64_rows,"inherited_i64_product":True})
             boolean_control = {"torch_success": True, "rows": boolean_rows,
                                "offset_rows": offset_rows, "vector_rows": vector_rows, "dense_rows": dense_rows, "gapped_rows": gapped_rows,
                                "full_owner_rollback": True}
