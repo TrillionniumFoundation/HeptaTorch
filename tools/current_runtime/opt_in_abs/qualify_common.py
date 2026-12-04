@@ -284,7 +284,7 @@ def controls(a, prod, wire, decoder, torch, helpers):
         report["local_reference_chains"] += 1
         report["local_reference_edges"] += 2
     for dtype, raw in ((1, b"\x00\x01"), (2, struct.pack("<2q", -1, 2)),
-                       (3, struct.pack("<2H", 0x3C00, 0xBC00)), (5, struct.pack("<2H", 0x3F80, 0xBF80))):
+                       (5, struct.pack("<2H", 0x3C00, 0xBC00)), (6, struct.pack("<2H", 0x3F80, 0xBF80))):
         token = prod.create(wire, session, dtype, (2,), raw)
         session.error([(3, OP, token)], 7)
         session.run([(41, token)])
