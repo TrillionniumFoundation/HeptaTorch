@@ -1,0 +1,36 @@
+{
+  "schema": "heptatorch.floating-arg-shared-axis-transition.v1",
+  "functions": [
+    "opt_in_integral_reduce_axis",
+    "opt_in_integral_axis_extrema_word"
+  ],
+  "old_sha256": "175d765d3151d15fce8f6eb964cc2f2591fe0040ba388a70fecc74d007d95f8e",
+  "new_sha256": "4890ba358d57f720b0fd0e35436c931b38cb2db7eb485a2be5d1740ab372710c",
+  "replacements": [
+    {
+      "purpose": "admit floating inputs only for explicit modes7/8 and keep all legacy dtype boundaries",
+      "before": "  mode_valid_d:bool = compare.le(mode_dtype,six_d)\n  boolean_supported_d:bool = bool.and(boolean,boolean_mode_d)\n  supported:bool = bool.or(boolean_supported_d,integer)\n",
+      "after": "  seven_d:u64 = const() {\"value\":7}\n  eight_d:u64 = const() {\"value\":8}\n  four_d:u64 = const() {\"value\":4}\n  zero_d:u64 = const() {\"value\":0}\n  float_min_mode_d:bool = compare.eq(mode_dtype,seven_d)\n  float_max_mode_d:bool = compare.eq(mode_dtype,eight_d)\n  float_arg_mode_d:bool = bool.or(float_min_mode_d,float_max_mode_d)\n  f32_d:bool = compare.eq(ty,zero_d)\n  f64_d:bool = compare.eq(ty,four_d)\n  f16_d:bool = compare.eq(ty,five_d)\n  bf16_d:bool = compare.eq(ty,six_d)\n  wide_float_d:bool = bool.or(f32_d,f64_d)\n  narrow_float_d:bool = bool.or(f16_d,bf16_d)\n  floating_d:bool = bool.or(wide_float_d,narrow_float_d)\n  floating_supported_d:bool = bool.and(floating_d,float_arg_mode_d)\n  legacy_mode_d:bool = compare.le(mode_dtype,six_d)\n  integer_supported_d:bool = bool.and(integer,legacy_mode_d)\n  mode_valid_d:bool = compare.le(mode_dtype,eight_d)\n  boolean_supported_d:bool = bool.and(boolean,boolean_mode_d)\n  legacy_supported_d:bool = bool.or(boolean_supported_d,integer_supported_d)\n  supported:bool = bool.or(legacy_supported_d,floating_supported_d)\n"
+    },
+    {
+      "purpose": "floating arg operations reject empty reduced axes before allocation",
+      "before": "  value_or_arg_ac:bool = compare.le(mode_allocate,four_ac)\n  extrema_ac:bool = bool.and(nonproduct_ac,value_or_arg_ac)\n",
+      "after": "  seven_ac:u64 = const() {\"value\":7}\n  eight_ac:u64 = const() {\"value\":8}\n  float_min_ac:bool = compare.eq(mode_allocate,seven_ac)\n  float_max_ac:bool = compare.eq(mode_allocate,eight_ac)\n  float_arg_ac:bool = bool.or(float_min_ac,float_max_ac)\n  legacy_extrema_ac:bool = compare.le(mode_allocate,four_ac)\n  value_or_arg_ac:bool = bool.or(legacy_extrema_ac,float_arg_ac)\n  extrema_ac:bool = bool.and(nonproduct_ac,value_or_arg_ac)\n"
+    },
+    {
+      "purpose": "floating arg outputs are detached I64 through the checked allocator",
+      "before": "  force_i64_c:bool = bool.or(product_mode,scan_c)\n  output_dtype:u64 = select(force_i64_c,i64_c,input_dtype)\n",
+      "after": "  seven_c:u64 = const() {\"value\":7}\n  eight_c:u64 = const() {\"value\":8}\n  float_min_c:bool = compare.eq(mode_valid,seven_c)\n  float_max_c:bool = compare.eq(mode_valid,eight_c)\n  float_arg_c:bool = bool.or(float_min_c,float_max_c)\n  legacy_i64_c:bool = bool.or(product_mode,scan_c)\n  force_i64_c:bool = bool.or(legacy_i64_c,float_arg_c)\n  output_dtype:u64 = select(force_i64_c,i64_c,input_dtype)\n"
+    },
+    {
+      "purpose": "separate explicit float modes7/8 from the unchanged legacy arithmetic step",
+      "before": "block product_step(sm:mutbuf,xm:u64,ym:u64,wm:u64,nm:u64,cm:u64,im:u64,bm:u64,jm:u64,am:u64,vm:u64,mode_product_step:u64,best_step:u64)\n",
+      "after": "block product_step(float_guard_s:mutbuf,float_guard_x:u64,float_guard_y:u64,float_guard_w:u64,float_guard_n:u64,float_guard_c:u64,float_guard_i:u64,float_guard_b:u64,float_guard_j:u64,float_guard_a:u64,float_guard_v:u64,float_guard_mode:u64,float_guard_best:u64)\n  float_guard_seven:u64 = const() {\"value\":7}\n  float_guard_eight:u64 = const() {\"value\":8}\n  float_guard_min:bool = compare.eq(float_guard_mode,float_guard_seven)\n  float_guard_max:bool = compare.eq(float_guard_mode,float_guard_eight)\n  float_guard_selected:bool = bool.or(float_guard_min,float_guard_max)\n  branch float_guard_selected floating_arg_step(float_guard_s,float_guard_x,float_guard_y,float_guard_w,float_guard_n,float_guard_c,float_guard_i,float_guard_b,float_guard_j,float_guard_a,float_guard_v,float_guard_mode,float_guard_best) integral_step(float_guard_s,float_guard_x,float_guard_y,float_guard_w,float_guard_n,float_guard_c,float_guard_i,float_guard_b,float_guard_j,float_guard_a,float_guard_v,float_guard_mode,float_guard_best)\nblock floating_arg_step(float_s:mutbuf,float_x:u64,float_y:u64,float_w:u64,float_n:u64,float_c:u64,float_i:u64,float_b:u64,float_j:u64,float_a:u64,float_v:u64,float_mode:u64,float_best:u64)\n  float_dtype:u64 = call(float_s,float_x) {\"function\":\"tensor_dtype\"}\n  float_chosen:u64 = call(float_a,float_v,float_j,float_mode,float_dtype) {\"function\":\"opt_in_floating_arg_extrema_word\"}\n  float_zero:u64 = const() {\"value\":0}\n  float_one:u64 = const() {\"value\":1}\n  float_first:bool = compare.eq(float_j,float_zero)\n  float_changed:bool = compare.ne(float_chosen,float_a)\n  float_replace:bool = bool.or(float_first,float_changed)\n  float_next_best:u64 = select(float_replace,float_j,float_best)\n  float_next_j:u64 = int.add.wrap(float_j,float_one)\n  jump product_loop(float_s,float_x,float_y,float_w,float_n,float_c,float_i,float_b,float_next_j,float_chosen,float_mode,float_next_best)\nblock integral_step(sm:mutbuf,xm:u64,ym:u64,wm:u64,nm:u64,cm:u64,im:u64,bm:u64,jm:u64,am:u64,vm:u64,mode_product_step:u64,best_step:u64)\n"
+    },
+    {
+      "purpose": "select first extremum index for explicit floating arg modes only",
+      "before": "  is_arg_t:bool = bool.or(is_argmin_t,is_argmax_t)\n  output_word_t:u64 = select(is_arg_t,best_output,at)\n",
+      "after": "  seven_t:u64 = const() {\"value\":7}\n  eight_t:u64 = const() {\"value\":8}\n  float_min_t:bool = compare.eq(mode_output_store,seven_t)\n  float_max_t:bool = compare.eq(mode_output_store,eight_t)\n  float_arg_t:bool = bool.or(float_min_t,float_max_t)\n  integral_arg_t:bool = bool.or(is_argmin_t,is_argmax_t)\n  is_arg_t:bool = bool.or(integral_arg_t,float_arg_t)\n  output_word_t:u64 = select(is_arg_t,best_output,at)\n"
+    }
+  ]
+}
