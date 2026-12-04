@@ -112,6 +112,16 @@ the fixed F64 projector to produce the complete final source byte for byte.
 Both source stages and the complete actual build are checked again after
 execution. Missing required stages fail explicitly.
 
+The extended abs suite uses the independently bound
+`opt_in_abs/qualify_current800_views.py` successor. The original common
+qualifier and its actual first 848 failure remain unchanged and archived:
+current800 intentionally accepts six F64 view constructors that the older
+component expected to refuse. The successor pins the twelve complete
+constructor/ownership functions, retains the original numerical observer,
+988-case matrix and real OOM controls, and additionally checks the accepted
+views against Torch and their complete native ownership lifetimes. This is
+an explicit constructor contract extension, not an altered numerical oracle.
+
 Use `--profile extended --f64-trunc-snan preserve` for the explicitly
 qualified preserving profile. The default remains `quiet`, including the
 required combined CI job; a host choosing a different MKL path must fail

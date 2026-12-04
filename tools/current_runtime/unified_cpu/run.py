@@ -241,7 +241,7 @@ def main():
                         ("axis-arg-resources", "resources_integral_axis_recovery.py", "resources.json", "arg-resources"),
                         ("axis-scan", "opt_in_integral_scan_axis/qualify.py", "qualification.json", "logical"),
                         ("axis-scan-resources", "resources_integral_axis_recovery.py", "resources.json", "scan-resources"),
-                        ("floating-abs", "opt_in_abs/qualify_common.py", "qualification.json", "build"),
+                        ("floating-abs", "opt_in_abs/qualify_current800_views.py", "qualification.json", "build"),
                         ("count-nonzero", "opt_in_count_nonzero/qualify_recovered.py", "qualification.json", "count"),
                         ("count-nonzero-resources", "opt_in_count_nonzero/resources.py", "resources.json", "candidate"),
                     ]
