@@ -75,13 +75,7 @@ def command(directory, name, argv, repository, environment):
     return record
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--feature", choices=tuple(FEATURES), required=True)
-    for name in ("repository", "parent-source", "parent-build", "compiler", "linker",
-                 "oracle-python", "install-report", "output"):
-        parser.add_argument("--" + name, type=lambda value: Path(value).absolute(), required=True)
-    a = parser.parse_args()
+def single_scope(a):
     if sys.flags.optimize:
         raise ValueError("assertions must remain enabled")
     a.output.mkdir(parents=True, exist_ok=False)
@@ -204,6 +198,89 @@ def main():
                           "archive_bytes": sum(row["bytes"] for row in rows)}, sort_keys=True), flush=True)
     if error is not None:
         raise error
+
+
+def prepared_scope(a):
+    a.output.mkdir(parents=True, exist_ok=False)
+    control = a.output / "control"
+    control.mkdir()
+    prepared = a.prepared_runtime
+    tools = {}
+    for kind, names in (("compiler", ("stack-module-compiler", "compiler")),
+                        ("linker", ("generator-session-linker", "linker"))):
+        paths = [prepared / "inputs" / name for name in names]
+        matches = [path for path in paths if path.is_file() and sha(path.read_bytes()) == TOOLCHAIN[kind]]
+        if not matches:
+            raise ValueError("prepared runtime has no pinned " + kind)
+        tools[kind] = matches[0]
+    parent_source, parent_build = prepared / "candidate/aggregate.hepta", prepared / "candidate/native"
+    environment = dict(os.environ, ATEN_CPU_CAPABILITY="avx2", OMP_NUM_THREADS="1",
+                       MKL_NUM_THREADS="1", OPENBLAS_NUM_THREADS="1")
+    result = {"schema": "heptatorch.f64-layout-prepared-reproduction.v1", "status": "RUNNING",
+              "canonical_credit": False, "scopes": {}}
+    error = None
+    (control / "reproduce.py").write_bytes(Path(__file__).read_bytes())
+    save(control / "request.json", {"argv": sys.argv, "prepared_runtime": str(prepared),
+                                   "include_abs": a.include_abs})
+    try:
+        for feature in (("rounding", "abs") if a.include_abs else ("rounding",)):
+            destination = a.output / feature
+            argv = [sys.executable, "-I", "-B", str(Path(__file__).absolute()),
+                    "--feature", feature, "--repository", str(a.repository),
+                    "--parent-source", str(parent_source), "--parent-build", str(parent_build),
+                    "--compiler", str(tools["compiler"]), "--linker", str(tools["linker"]),
+                    "--oracle-python", str(a.oracle_python), "--install-report", str(a.install_report),
+                    "--output", str(destination)]
+            command(control, feature, argv, a.repository, environment)
+            actual = json.loads((destination / "control/reproduction.json").read_bytes())
+            assert actual["status"] == "SCOPED_PASS"
+            result["scopes"][feature] = actual
+            parent_source, parent_build = destination / "cold-a/aggregate.hepta", destination / "cold-a/native"
+        result["status"] = "SCOPED_PASS"
+    except BaseException as exc:
+        error = exc
+        result.update(status="FAIL", error=str(exc), traceback=traceback.format_exc())
+    finally:
+        save(control / "reproduction.json", result)
+        archiver_path = a.repository / "tools/current_runtime/opt_in_f64_rounding_strided/archive_evidence.py"
+        if sha(archiver_path.read_bytes()) != ARCHIVER:
+            raise ValueError("archiver changed")
+        archive = module(archiver_path, "f64_prepared_archiver")
+        retained = a.output / "archives"
+        retained.mkdir()
+        row = archive.archive(control, retained / "control.tar.xz")
+        save(retained / "archive.json", {"status": "PASS_COMPLETE_READBACK", "qualification_status": result["status"],
+                                       "archiver_sha256": ARCHIVER, "archives": [row],
+                                       "scope_archives": {name: name + "/archives/archive.json" for name in result["scopes"]}})
+        print(json.dumps({"status": result["status"], "scopes": list(result["scopes"]),
+                          "output": str(a.output)}, sort_keys=True), flush=True)
+    if error is not None:
+        raise error
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    path = lambda value: Path(value).absolute()
+    parser.add_argument("--repository", type=path, default=Path(__file__).resolve().parents[3])
+    parser.add_argument("--prepared-runtime", type=path)
+    parser.add_argument("--include-abs", action="store_true")
+    parser.add_argument("--feature", choices=tuple(FEATURES))
+    for name in ("parent-source", "parent-build", "compiler", "linker"):
+        parser.add_argument("--" + name, type=path)
+    for name in ("oracle-python", "install-report", "output"):
+        parser.add_argument("--" + name, type=path, required=True)
+    a = parser.parse_args()
+    if sys.flags.optimize:
+        parser.error("assertions must remain enabled")
+    separate = ("feature", "parent_source", "parent_build", "compiler", "linker")
+    if a.prepared_runtime:
+        if any(getattr(a, name) is not None for name in separate):
+            parser.error("--prepared-runtime already supplies the parent, compiler and linker")
+        prepared_scope(a)
+    else:
+        if a.include_abs or any(getattr(a, name) is None for name in separate):
+            parser.error("use --prepared-runtime [--include-abs] or all single-feature arguments")
+        single_scope(a)
 
 
 if __name__ == "__main__":
