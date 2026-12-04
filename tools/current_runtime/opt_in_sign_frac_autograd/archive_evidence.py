@@ -42,14 +42,19 @@ def main():
     assert report["seeded_backward_rounds"] == 2072 and len(report["graph_compositions"]) == 50
     assert report["autograd_native_sessions"] == 2 and report["maximum_autograd_cases_per_session"] == 259
     resources = report["actual_resource_controls"]
-    assert len(resources) == 4 and retained["cases"] == 4
-    assert [x["operation"] for x in resources] == ["sign", "frac", "bool_sign_rank_one", "i64_abs"]
+    assert len(resources) == 5 and retained["cases"] == 4
+    assert [x["operation"] for x in resources] == ["sign", "frac", "bool_sign_rank_one", "i64_abs", "i64_square"]
     assert resources[2]["result_bytes"] == 8192
     assert resources[2]["same_request_recovered"] and resources[2]["full_owner_rollback"]
     assert resources[3]["result_bytes"] == 65536
     assert resources[3]["same_request_recovered"] and resources[3]["full_owner_rollback"]
     abs_rows, = [row for row in report["controls"] if row["operation"] == "i64_abs"]
     assert len(abs_rows["rows"]) == abs_rows["parent_refusals"] == 79 and abs_rows["minimum_signed_wrap"]
+    assert resources[4]["result_bytes"] == 65536
+    assert resources[4]["same_request_recovered"] and resources[4]["full_owner_rollback"]
+    square_rows, = [row for row in report["controls"] if row["operation"] == "i64_square"]
+    assert len(square_rows["rows"]) == square_rows["parent_refusals"] == 85
+    assert square_rows["independent_integer_modulo_crosscheck"]
     assert retained["seeded_backward_rounds"] == 12
     assert mixed["ordered_operation_pairs"] == 24 and mixed["mixed_cases"] == 912
     assert mixed["chain_cases"] == mixed["fanout_cases"] == 456
@@ -137,6 +142,8 @@ def main():
         "native_units": len(first["units"]), "two_cold_build_objects_match": True,
         "autograd_cases": 518, "no_grad_cases": 154, "seeded_backward_rounds": 2072,
         "graph_compositions": 50, "resource_controls": len(resources),
+        "i64_square_cases": len(square_rows["rows"]),
+        "i64_square_words": sum(row["words"] for row in square_rows["rows"]),
         "retained_cases": 4, "retained_backward_rounds": 12,
         "mixed_ordered_operation_pairs": 24, "mixed_cases": 912,
         "mixed_chain_cases": 456, "mixed_fanout_cases": 456,
