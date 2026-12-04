@@ -273,21 +273,35 @@ def qualify(a, common, prod, life, count, old, round_ad, project):
         boolean_rows = []
         boolean_input = torch.tensor([False, True], dtype=torch.bool)
         if op == 18:
-            expected_bool = torch.sign(boolean_input)
-            assert expected_bool.dtype == torch.bool
-            for label, peer in (("candidate", s), ("parent", parent)):
-                boolean = prod.create(w, peer, 1, (2,), b"\0\1")
-                before_bool = prod.meta(w, peer, boolean)
-                bool_output = peer.run([(3, op, boolean)])[0]["value"]
-                _, bool_raw = old.output(prod, w, Memory, peer, bool_output, expected_bool, 1, [before_bool])
-                assert prod.meta(w, peer, boolean) == before_bool
-                assert prod.physical(peer, Memory, boolean, before_bool)[0] == b"\0\1"
-                peer.run([(41, boolean)])
-                old.output(prod, w, Memory, peer, bool_output, expected_bool, 1, [before_bool])
-                peer.run([(41, bool_output)])
-                boolean_rows.append({"runtime": label, "status": 0, "output_sha256": sha(bool_raw),
+            for px in (torch.tensor(False), torch.tensor(True), boolean_input,
+                       torch.tensor([[True, False, True], [False, True, False]])):
+                shape = tuple(px.shape)
+                raw_bool = bytes(px.untyped_storage())
+                expected_bool = torch.sign(px)
+                assert expected_bool.dtype == torch.bool
+                baseline = prod.create(w, parent, 1, shape, raw_bool)
+                parent.error([(3, op, baseline)], 7)   # Frozen exact common858 lacks Bool sign.
+                parent.run([(41, baseline)])
+                boolean = prod.create(w, s, 1, shape, raw_bool)
+                before_bool = prod.meta(w, s, boolean)
+                bool_output = s.run([(3, op, boolean)])[0]["value"]
+                _, bool_raw = old.output(prod, w, Memory, s, bool_output, expected_bool, 1, [before_bool])
+                assert prod.meta(w, s, boolean) == before_bool
+                assert prod.physical(s, Memory, boolean, before_bool)[0] == raw_bool
+                s.run([(41, boolean)])
+                old.output(prod, w, Memory, s, bool_output, expected_bool, 1, [before_bool])
+                s.run([(41, bool_output)])
+                boolean_rows.append({"shape": shape, "candidate_status": 0, "parent_status": 7,
+                                     "parent_full_owner_rollback": True, "output_sha256": sha(bool_raw),
                                      "independent_output_after_source_release": True})
-            boolean_control = {"torch_success": True, "rows": boolean_rows}
+            root = prod.create(w, s, 1, (2, 2), bytes((0, 1, 1, 0)))
+            transposed = prod.view_token(w, s, root, ((2, 2), (1, 2), 0))
+            offset = prod.view_token(w, s, root, ((2,), (1,), 1))
+            for unsupported in (transposed, offset):
+                s.error([(3, op, unsupported)], 7)
+            s.run([(41, offset), (41, transposed), (41, root)])
+            boolean_control = {"torch_success": True, "rows": boolean_rows,
+                               "out_of_scope_layout_refusals": 2, "full_owner_rollback": True}
         else:
             try:
                 torch.frac(boolean_input)
@@ -295,11 +309,22 @@ def qualify(a, common, prod, life, count, old, round_ad, project):
                 boolean_control = {"torch_success": False, "torch_exception": str(error)}
             else:
                 raise AssertionError("expected Torch Bool frac refusal")
+            # 3/22 is dtype-multiplexed. On Bool it means integral whole
+            # product, not frac. Require the inherited route on both peers.
+            expected_product = torch.prod(boolean_input)
+            assert expected_product.dtype == torch.int64
             for label, peer in (("candidate", s), ("parent", parent)):
                 boolean = prod.create(w, peer, 1, (2,), b"\0\1")
-                peer.error([(3, op, boolean)], 7)
+                before_bool = prod.meta(w, peer, boolean)
+                result = peer.run([(3, op, boolean)])[0]["value"]
+                _, product_raw = old.output(prod, w, Memory, peer, result, expected_product, 2, [before_bool])
+                assert prod.meta(w, peer, boolean) == before_bool
+                assert prod.physical(peer, Memory, boolean, before_bool)[0] == b"\0\1"
                 peer.run([(41, boolean)])
-                boolean_rows.append({"runtime": label, "status": 7, "full_owner_rollback": True})
+                old.output(prod, w, Memory, peer, result, expected_product, 2, [before_bool])
+                peer.run([(41, result)])
+                boolean_rows.append({"runtime": label, "wire_operation": "integral_whole_product",
+                                     "status": 0, "output_sha256": sha(product_raw)})
             boolean_control["rows"] = boolean_rows
         controls.append({"operation": name, "parent_grad_refusal": 5, "reciprocal_grad_refusal": 5,
                          "invalid_prefix_full_owner_rollback": True, "stale_refusal": 1,
