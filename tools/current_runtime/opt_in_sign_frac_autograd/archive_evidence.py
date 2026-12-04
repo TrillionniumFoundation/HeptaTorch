@@ -21,6 +21,7 @@ def main():
                  "retained", "mixed", "recovery", "independent-review", "output"):
         p.add_argument("--" + name, type=Path, required=True)
     p.add_argument("--failure", type=Path, action="append", default=[])
+    p.add_argument("--seed-layouts", type=Path, required=True)
     a = p.parse_args()
     a.output.mkdir(parents=True, exist_ok=False)
     first = json.loads((a.build / "native/build.json").read_bytes())
@@ -28,10 +29,11 @@ def main():
     report = json.loads((a.qualification / "qualification.json").read_bytes())
     retained = json.loads((a.retained / "qualification.json").read_bytes())
     mixed = json.loads((a.mixed / "qualification.json").read_bytes())
+    seed_layouts = json.loads((a.seed_layouts / "qualification.json").read_bytes())
     independent = json.loads(a.independent_review.read_bytes())
     assert first["status"] == second["status"] == "PASS_NATIVE_BUILD_ONLY"
-    assert report["status"] == retained["status"] == mixed["status"] == "SCOPED_PASS"
-    assert all(all(item["oracle_checks"].values()) for item in (report, retained, mixed))
+    assert report["status"] == retained["status"] == mixed["status"] == seed_layouts["status"] == "SCOPED_PASS"
+    assert all(all(item["oracle_checks"].values()) for item in (report, retained, mixed, seed_layouts))
     assert first["source_sha256"] == second["source_sha256"] == report["source_sha256"] == retained["source"]["source_sha256"] == mixed["source_sha256"]
     assert first["native_sha256"] == second["native_sha256"] == report["native_sha256"] == retained["native_sha256"] == mixed["native_sha256"]
     assert [u["object_sha256"] for u in first["units"]] == [u["object_sha256"] for u in second["units"]]
@@ -44,6 +46,8 @@ def main():
     assert mixed["ordered_operation_pairs"] == 24 and mixed["mixed_cases"] == 912
     assert mixed["chain_cases"] == mixed["fanout_cases"] == 456
     assert mixed["retained_cases"] == 48 and mixed["retained_backward_rounds"] == 144
+    assert seed_layouts["cases"] == 32 and seed_layouts["seeded_backward_rounds"] == 96
+    assert seed_layouts["source_sha256"] == first["source_sha256"] and seed_layouts["native_sha256"] == first["native_sha256"]
     assert independent["status"] == "PASS_SOURCE_REVIEW" and independent["source_sha256"] == first["source_sha256"]
     memory_path = a.qualification / "memory-observations.jsonl"
     assert digest(memory_path) == report["memory_observations_sha256"]
@@ -63,7 +67,7 @@ def main():
     files = {"independent-source-review.json": a.independent_review}
     roots = {"parent858": a.parent, "build1": a.build, "build2": a.second_build,
              "qualification": a.qualification, "retained": a.retained, "mixed": a.mixed,
-             "recovery": a.recovery}
+             "recovery": a.recovery, "seed-layouts": a.seed_layouts}
     failures = []
     for number, root in enumerate(a.failure):
         failure = json.loads((root / "failure.json").read_bytes())
@@ -77,7 +81,7 @@ def main():
             if path.is_file():
                 files[prefix + "/" + path.relative_to(root).as_posix()] = path
     paths = set()
-    for item in (report, retained, mixed):
+    for item in (report, retained, mixed, seed_layouts):
         for value, pin in item["input_pins"].items():
             assert digest(Path(value)) == pin, "executed observer changed: " + value
             paths.add(value)
@@ -125,7 +129,8 @@ def main():
         "mixed_ordered_operation_pairs": 24, "mixed_cases": 912,
         "mixed_chain_cases": 456, "mixed_fanout_cases": 456,
         "mixed_retained_cases": 48, "mixed_retained_backward_rounds": 144,
-        "frames": sum(item["frames"] for item in (report, retained, mixed)),
+        "seed_layout_cases": 32, "seed_layout_backward_rounds": 96,
+        "frames": sum(item["frames"] for item in (report, retained, mixed, seed_layouts)),
         "memory": memory_summary, "recovered_execution_failures_preserved": failures,
         "prior_transient_raw_artifacts_available": False,
         "prior_transient_results_counted_as_current_qualification": False,
