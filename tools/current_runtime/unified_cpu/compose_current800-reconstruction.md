@@ -1,8 +1,10 @@
 # Current800 composer recovery
 
-Status: **SOURCE_RECONSTRUCTED_NOT_EXECUTED**.
+Initial recovery status: **SOURCE_RECONSTRUCTED_NOT_EXECUTED**.
 
-This change reconstructs `compose_current800.py` after the original execution host became unavailable. The recovered Python file is newly authored. Its digest is `b49678d52b98782fe783af97e802bfd8cd406c30dbe88470c7022086368a3d08`. It has not been asserted to match the lost composer file. This commit has not executed this Python projector, compiled an aggregate, or run a native or PyTorch qualification.
+Current follow-up status: **SOURCE_CHECKED_NATIVE_NOT_RUN**. The recovered Python projector and all ten pinned spatial source projectors have now executed successfully; the 836-function aggregate passes the HIA source parser. No native build or runtime qualification has executed for this candidate.
+
+This change reconstructs `compose_current800.py` after the original execution host became unavailable. The recovered Python file is newly authored. Its digest is `b49678d52b98782fe783af97e802bfd8cd406c30dbe88470c7022086368a3d08`. It has not been asserted to match the lost composer file. The initial recovery commit had not executed this Python projector, compiled an aggregate, or run a native or PyTorch qualification.
 
 The recovery starts from commit `da17cd0a8e28b4286039cfd3f150326326cdd5b9` and tree `81d753f9965fc5570b35749cb491907dff67b95e`. It adds an opt-in projector and this note. The canonical source, manifest, frozen assertions, and historical receipts are unchanged.
 
@@ -64,3 +66,11 @@ The complete 775 and 800 GitHub source bytes were independently SHA-256 checked 
 The same read-only analysis verified 775/800 function inventories, the 20/25 differences, the exact canonical entry and predicate signbit insertions, and the unique spatial entry/predicate anchors in the published overlay. Forward and inverse string checks restored both original spatial dispatchers and preserved the 129 branch. Published bias-first projector source contains the two distinct 126 selectors; the frozen 775 command contains neither 126 selector.
 
 These are source and string checks. They are not Python syntax execution, an aggregate reconstruction, a native build, a numerical oracle comparison, an owner/AD qualification, the 800 complete 35 gate, or full PyTorch qualification. Actual execution remains required and must retain any original failed gates and packet-domain conflicts.
+
+## Actual source-execution follow-up
+
+The new worktree executed commit `8584416f67d1e1c624b78da335a9eafac1ef6976` and the new composer under Python. The ten pinned PR117 source projects all matched their complete expected aggregate digests. The common pointwise source reproduced `6a32b698510d3af04859dc30f796eeea9953151fa3806f8da8b1dad1ed9e9953`.
+
+The bound 813-function candidate was `ae87d68f5696a718032bdbca28e040bd27fea155f2d14db68ccdbb1bfdd50eb5`. Composition produced an actual 836-function source with SHA-256 `3b47ae08b57be9819b8d65373152dcbaa9dbaa7122b60884ea0f5fa4431a257a`. The inner dispatcher was integral_axis_previous_command, and the whole-source inverse passed.
+
+This source does **not** equal the previous-host836 source. It is a new candidate requiring a new native build and all applicable qualification. The exact source-only execution report is retained at validation/recovered-current800-20261204/source-reconstruction.json, SHA-256 `03d59791f710daa4af879cb8d25b34ca1383c9ff44b3991f16971542c30ba7ff`. Its bytes were read with an immutable file version, checked by the host and independently checked after transfer.
