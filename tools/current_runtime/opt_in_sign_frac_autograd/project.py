@@ -71,7 +71,15 @@ def project(parent):
         b'  bsrk_rank:u64 = call(bsrk_s,bsrk_p) {"function":"getw"}\n'
         b'  bsrk_one:u64 = const() {"value":1}\n'
         b"  bsrk_vector:bool = compare.eq(bsrk_rank,bsrk_one)\n"
-        b"  branch bsrk_vector bool_sign_copy(bsrk_s,bsrk_x) bool_sign_refuse(bsrk_s)\n"
+        b"  branch bsrk_vector bool_sign_copy(bsrk_s,bsrk_x) bool_sign_dense(bsrk_s,bsrk_x)\n"
+        b"block bool_sign_dense(bsd_s:mutbuf,bsd_x:u64)\n"
+        b'  bsd_dense:u64 = call(bsd_s,bsd_x) {"function":"is_dense"}\n'
+        b'  bsd_one:u64 = const() {"value":1}\n'
+        b"  bsd_supported:bool = compare.eq(bsd_dense,bsd_one)\n"
+        b"  branch bsd_supported bool_sign_copy_dense(bsd_s,bsd_x) bool_sign_refuse(bsd_s)\n"
+        b"block bool_sign_copy_dense(bsd_copy_s:mutbuf,bsd_copy_x:u64)\n"
+        b'  bsd_y:u64 = call(bsd_copy_s,bsd_copy_x) {"function":"typed_clone"}\n'
+        b"  ret(bsd_y)\n"
         b"block bool_sign_copy(bsc_s:mutbuf,bsc_x:u64)\n"
         b'  bsc_p:u64 = call(bsc_s,bsc_x) {"function":"dptr"}\n'
         b'  bsc_rank:u64 = call(bsc_s,bsc_p) {"function":"getw"}\n'
@@ -218,7 +226,7 @@ def verify(parent, candidate):
             "graph_operations": {"frac": 55, "sign": 56}, "wire_operations": {"frac": 22, "sign": 18},
             "changed_functions": sorted(CHANGED), "added_functions": sorted(ADDED),
             "exact_inverse_verified": True, "dtype": "F32", "derivative_order": 1,
-            "bool_sign_forward": "contiguous_or_rank_one_checked_view_canonical_output",
+            "bool_sign_forward": "canonical_contiguous_or_rank_one_and_preserve_dense_permutation",
             "frac_seed_copied_without_arithmetic": True, "sign_seed_value_not_read": True,
             "input_value_not_saved": True, "output_value_not_saved": True,
             "direct_owned_contributions": True,
