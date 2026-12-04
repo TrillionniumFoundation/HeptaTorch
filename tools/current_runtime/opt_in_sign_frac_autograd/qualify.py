@@ -403,14 +403,50 @@ def qualify(a, common, prod, life, count, old, round_ad, project):
                 dense_rows.append({"shape":shape, "strides":strides, "offset":offset, "words":len(got),
                                    "physical_sha256":sha(got), "logical_sha256":sha(public["payload"]),
                                    "retained_after_both_source_handles_released":True})
-            for shape, strides, offset in (((2, 4), (13, 2), 3), ((2, 3), (0, 1), 3),
-                                           ((2, 3), (1, 0), 3), ((3, 4), (2, 1), 3)):
-                root = prod.create(w, s, 1, (len(raw),), raw)
+            gapped_rows = []
+            # The output is dense, but TensorIterator may reorder it even for a
+            # gapped input. Compare public logical order and owner storage separately.
+            for shape, strides, offset in (
+                ((2, 4), (13, 2), 3), ((2, 3), (0, 1), 3), ((2, 3), (1, 0), 3),
+                ((3, 4), (2, 1), 3), ((2, 3), (1, 4), 6), ((3, 4), (2, 2), 5),
+                ((3, 4, 2), (0, 5, 2), 7), ((3, 4, 2), (1, 0, 1), 0),
+                ((2, 3, 4, 5), (1, 34, 0, 2), 8), ((1, 3, 2, 4), (99, 0, 2, 4), 3),
+                ((2, 3, 3), (0, 0, 0), 3), ((2, 3, 3), (2, 2, 2), 2),
+            ):
+                e = torch.frombuffer(bytearray(dense_raw), dtype=torch.bool).as_strided(shape, strides, offset)
+                y = torch.sign(e)
+                assert not e.is_contiguous()
+                assert y.numel() == e.numel()
+                root = prod.create(w, s, 1, (len(dense_raw),), dense_raw)
+                root_meta = prod.meta(w, s, root)
                 view = prod.view_token(w, s, root, (shape, strides, offset))
-                s.error([(3, op, view)], 7)
+                view_meta = prod.meta(w, s, view)
+                token = s.run([(3, op, view)])[0]["value"]
+                assert prod.meta(w, s, root) == root_meta and prod.meta(w, s, view) == view_meta
+                assert prod.physical(s, Memory, root, root_meta)[0] == dense_raw
                 s.run([(41, view), (41, root)])
+                m = prod.meta(w, s, token)
+                physical, node = prod.physical(s, Memory, token, m)
+                logical = s.run([(98, token, 0, y.numel())])[0]
+                assert logical["value"] == y.numel() and logical["payload"] == bytes(y.contiguous().untyped_storage())
+                assert physical == bytes(y.untyped_storage()) and len(physical) == y.numel()
+                assert tuple(m["shape"][:m["rank"]]) == shape
+                assert tuple(m["strides"][:m["rank"]]) == tuple(y.stride())
+                assert m["numel"] == y.numel() and m["storage_bytes"] == len(physical)
+                assert m["storage_offset"] == m["requires_grad"] == m["version"] == 0
+                assert node[72] == 1 and node[51] == node[5] == 0
+                assert all(m["storage_id"] != x["storage_id"] and m["version_id"] != x["version_id"]
+                           for x in (root_meta, view_meta))
+                s.run([(41, token)])
+                other = prod.create(w, parent, 1, (len(dense_raw),), dense_raw)
+                other_view = prod.view_token(w, parent, other, (shape, strides, offset))
+                parent.error([(3, op, other_view)], 7)
+                parent.run([(41, other_view), (41, other)])
+                gapped_rows.append({"shape":shape, "strides":strides, "offset":offset, "words":len(physical),
+                                    "output_strides":y.stride(), "physical_sha256":sha(physical),
+                                    "logical_sha256":sha(logical["payload"])})
             boolean_control = {"torch_success": True, "rows": boolean_rows,
-                               "offset_rows": offset_rows, "vector_rows": vector_rows, "dense_rows": dense_rows, "out_of_scope_layout_refusals": 4,
+                               "offset_rows": offset_rows, "vector_rows": vector_rows, "dense_rows": dense_rows, "gapped_rows": gapped_rows,
                                "full_owner_rollback": True}
         else:
             try:
