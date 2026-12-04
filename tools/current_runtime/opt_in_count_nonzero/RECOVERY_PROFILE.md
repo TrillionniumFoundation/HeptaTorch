@@ -19,3 +19,11 @@ The unchanged resources.py passes seven real memory-exhaustion controls across a
 The new dispatch_recovered.py binds both cold-build reports and the exact count source transition. It compares18 unknown-command packets before and after138:134/135/137 return byte-identical status4 responses and preserve both complete owners. The historical dispatch.py pin is unchanged.
 
 All raw reports, request/response streams, owner snapshots, compiled objects, source units and both tested executables are archived in validation/recovered-count-common-20261204. The summary distinguishes this independent recovery candidate from the later final abs/F64-last candidate. These observations do not overwrite or recreate unavailable historical reports.
+
+## Final F64 stage admission
+
+Pass --f64-after-count to qualify_recovered.py when the final source applies F64 square/reciprocal/sign after count. --parent-source must name the source immediately before count, such as the coordinator's current800.hepta stage.
+
+The qualifier reconstructs count with the unchanged pinned recovery projector and runs its original source_pin_report against that component. It then loads the exact opt_in_f64_unary/project.py and unary.hepta named in f64-after-count-contract.json, applies the F64 projection, and requires byte identity with --runtime-source. Projector, kernel and contract SHA256 values are verified before and after projection and recorded in downstream_identity. Without the flag, the exact count component itself must equal the final source.
+
+The actual build admission, locked oracle, original 1,064-case matrix, lifecycle measurements and control assertions are unchanged. New source-only admission tests cover the direct and F64-last chains and reject altered final bytes, a missing flag, a double F64 stage, a changed projector, a changed kernel and a changed contract. Fresh final-image execution is required separately.
