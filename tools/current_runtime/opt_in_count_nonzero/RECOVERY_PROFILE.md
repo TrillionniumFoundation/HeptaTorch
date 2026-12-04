@@ -9,3 +9,13 @@ qualify_recovered.py verifies the exact original qualify.py hash and imports its
 The six-function verify_existing_logical/source-contract.json is newly constructed from retained function hashes. The unavailable old contract's full-file hash is recorded as historical metadata only. New native execution is required. No old1064 or3648 PASS is credited to these new files.
 
 Initial status: SOURCE_CONSTRUCTED_NATIVE_NOT_RERUN.
+
+## Fresh native validation on the recovered common candidate
+
+The explicit recovery profile has now been cold-built and executed on a fresh846-function candidate. The original matrix functions pass1064 count cases, including152 F32 requires-grad inputs, with actual descriptor, Storage, Version and all-kind owner counts measured immediately after every operation. Temporary Bool results are reclaimed; final I64 outputs are detached, independent, survive input release and are reclaimed after release.
+
+The unchanged resources.py passes seven real memory-exhaustion controls across all six ordinary dtypes plus F32 requires-grad. Every failed request restores the complete physical owner; the same request succeeds after restoring the memory limit. Existing all/any pass3648 cases on the same image, and product, extrema, arg and scan matrices also pass.
+
+The new dispatch_recovered.py binds both cold-build reports and the exact count source transition. It compares18 unknown-command packets before and after138:134/135/137 return byte-identical status4 responses and preserve both complete owners. The historical dispatch.py pin is unchanged.
+
+All raw reports, request/response streams, owner snapshots, compiled objects, source units and both tested executables are archived in validation/recovered-count-common-20261204. The summary distinguishes this independent recovery candidate from the later final abs/F64-last candidate. These observations do not overwrite or recreate unavailable historical reports.
