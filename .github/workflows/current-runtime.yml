@@ -20,11 +20,12 @@ on:
         required: false
         default: false
       combined_f64_trunc_snan:
-        description: Explicit combined native F64 trunc signaling-NaN policy; strict host comparisons remain required
+        description: Combined native F64 trunc profile; match-oracle probes the locked Torch before both cold builds
         type: choice
         required: false
-        default: quiet
+        default: match-oracle
         options:
+          - match-oracle
           - quiet
           - preserve
 
@@ -972,10 +973,29 @@ jobs:
           OMP_NUM_THREADS: '1'
           MKL_NUM_THREADS: '1'
           OPENBLAS_NUM_THREADS: '1'
-          F64_TRUNC_SNAN_POLICY: ${{ inputs.combined_f64_trunc_snan || 'quiet' }}
+          F64_TRUNC_SNAN_REQUEST: ${{ inputs.combined_f64_trunc_snan || 'match-oracle' }}
         run: |
           set -euo pipefail
-          oracle_python=$(python3 -c 'import sys; print(sys.executable)')
+          # The legacy oracle can use the runner's user site. The combined
+          # qualifier uses -I, which excludes it. Install the locked wheel into
+          # an explicit venv and use its lexical entry path and matching report.
+          oracle_dir="$RUNNER_TEMP/heptatorch-combined-oracle"
+          python3 -m venv "$oracle_dir"
+          oracle_python="$oracle_dir/bin/python"
+          oracle_report="$CURRENT_OUTPUT/unified-oracle/pytorch-install.json"
+          mkdir -p "$(dirname "$oracle_report")"
+          oracle_wheel=$(python3 -I -B -c 'import json; from pathlib import Path; a=json.loads(Path("compatibility/pytorch-oracle-lock.json").read_text())["oracle"]["wheel"]; print(a["url"] + "#sha256=" + a["sha256"])')
+          "$oracle_python" -I -B -m pip install --disable-pip-version-check \
+            --index-url https://download.pytorch.org/whl/cpu \
+            --report "$oracle_report" -r compatibility/pytorch-reference-requirements.txt "$oracle_wheel"
+          "$oracle_python" -I -B -W error -c             'import site, sys; from pathlib import Path; import numpy, torch; assert sys.flags.isolated and not site.ENABLE_USER_SITE; assert sys.prefix != sys.base_prefix and Path(torch.__file__).resolve().is_relative_to(Path(sys.prefix).resolve()); assert torch.__version__ == "2.15.0+cpu"'
+          # Choose only between the two already implemented native profiles.
+          # Both cold builds then use that exact profile, and all numerical,
+          # physical ownership and provenance checks remain unchanged.
+          F64_TRUNC_SNAN_POLICY=$("$oracle_python" -I -B tools/current_runtime/unified_cpu/select_trunc_snan.py \
+            --repository "$GITHUB_WORKSPACE" --install-report "$oracle_report" \
+            --requested "$F64_TRUNC_SNAN_REQUEST" --output "$CURRENT_OUTPUT/unified-oracle/trunc-profile")
+          case "$F64_TRUNC_SNAN_POLICY" in quiet|preserve) ;; *) exit 1 ;; esac
           base_source="$GITHUB_WORKSPACE/.toolchain/heptatorch-unified-base/tools/current_runtime/source/runtime.hepta"
           python3 -I -S -B tools/current_runtime/unified_cpu/run.py \
             --repository "$GITHUB_WORKSPACE" --base-source "$base_source" \
@@ -990,7 +1010,7 @@ jobs:
             --linker "$RUNNER_TEMP/hepta-current-entropy/generator-session-linker" \
             --expected-build "$CURRENT_OUTPUT/unified-cpu-first/native/build.json" \
             --torch-python "$oracle_python" \
-            --install-report "$GITHUB_WORKSPACE/build/pytorch-install.json" \
+            --install-report "$oracle_report" \
             --output "$CURRENT_OUTPUT/unified-cpu"
 
       - name: Check out the fixed Conv2d replay runtime inputs
