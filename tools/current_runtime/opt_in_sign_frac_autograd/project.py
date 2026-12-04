@@ -62,17 +62,10 @@ def project(parent):
         b"block bool_sign_previous(bsp_s:mutbuf,bsp_o:u64,bsp_x:u64,bsp_dtype:u64,bsp_integral:bool)\n"
         b"  branch bsp_integral unified_integral(bsp_s,bsp_o,bsp_x,bsp_dtype) unified_float(bsp_s,bsp_o,bsp_x,bsp_dtype)\n"
         b"block bool_sign_layout(bsl_s:mutbuf,bsl_x:u64)\n"
-        b'  bsl_desc:u64 = call(bsl_s,bsl_x) {"function":"dptr"}\n'
-        b'  bsl_offset_at:u64 = const() {"value":232}\n'
-        b"  bsl_offset_ptr:u64 = int.add.wrap(bsl_desc,bsl_offset_at)\n"
-        b'  bsl_offset:u64 = call(bsl_s,bsl_offset_ptr) {"function":"getw"}\n'
         b'  bsl_dense:u64 = call(bsl_s,bsl_x) {"function":"is_contiguous"}\n'
-        b'  bsl_zero:u64 = const() {"value":0}\n'
         b'  bsl_one:u64 = const() {"value":1}\n'
-        b"  bsl_zero_offset:bool = compare.eq(bsl_offset,bsl_zero)\n"
         b"  bsl_contiguous:bool = compare.eq(bsl_dense,bsl_one)\n"
-        b"  bsl_admitted:bool = bool.and(bsl_zero_offset,bsl_contiguous)\n"
-        b"  branch bsl_admitted bool_sign_copy(bsl_s,bsl_x) bool_sign_refuse(bsl_s)\n"
+        b"  branch bsl_contiguous bool_sign_copy(bsl_s,bsl_x) bool_sign_refuse(bsl_s)\n"
         b"block bool_sign_copy(bsc_s:mutbuf,bsc_x:u64)\n"
         b'  bsc_y:u64 = call(bsc_s,bsc_x) {"function":"typed_clone"}\n'
         b"  ret(bsc_y)\n"
@@ -197,7 +190,7 @@ def verify(parent, candidate):
             "graph_operations": {"frac": 55, "sign": 56}, "wire_operations": {"frac": 22, "sign": 18},
             "changed_functions": sorted(CHANGED), "added_functions": sorted(ADDED),
             "exact_inverse_verified": True, "dtype": "F32", "derivative_order": 1,
-            "bool_sign_forward": "contiguous_zero_offset_independent_copy",
+            "bool_sign_forward": "contiguous_checked_storage_offset_independent_copy",
             "frac_seed_copied_without_arithmetic": True, "sign_seed_value_not_read": True,
             "input_value_not_saved": True, "output_value_not_saved": True,
             "direct_owned_contributions": True,

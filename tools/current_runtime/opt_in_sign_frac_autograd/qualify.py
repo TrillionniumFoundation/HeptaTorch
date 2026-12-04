@@ -294,14 +294,45 @@ def qualify(a, common, prod, life, count, old, round_ad, project):
                 boolean_rows.append({"shape": shape, "candidate_status": 0, "parent_status": 7,
                                      "parent_full_owner_rollback": True, "output_sha256": sha(bool_raw),
                                      "independent_output_after_source_release": True})
-            root = prod.create(w, s, 1, (2, 2), bytes((0, 1, 1, 0)))
-            transposed = prod.view_token(w, s, root, ((2, 2), (1, 2), 0))
-            offset = prod.view_token(w, s, root, ((2,), (1,), 1))
-            for unsupported in (transposed, offset):
-                s.error([(3, op, unsupported)], 7)
-            s.run([(41, offset), (41, transposed), (41, root)])
+            raw = bytes(int((i*i+3*i+4) % 11 < 5) for i in range(80))
+            offset_cases = [((n,), (1,), offset) for n, offset in (
+                (1, 1), (2, 3), (3, 4), (7, 6), (8, 11), (9, 19), (16, 15),
+                (31, 33), (32, 25), (33, 22), (64, 7))]
+            offset_cases += [((2, 3), (3, 1), 4), ((3, 4), (4, 1), 7),
+                      ((2, 3, 4), (12, 4, 1), 11), ((1, 1, 2, 3), (6, 6, 3, 1), 20),
+                      ((0,), (1,), 3), ((2, 0, 3), (3, 3, 1), 4), ((), (), 6)]
+            offset_rows = []
+            for shape, strides, offset in offset_cases:
+                root = prod.create(w, s, 1, (len(raw),), raw)
+                source = prod.view_token(w, s, root, (shape, strides, offset))
+                before = prod.meta(w, s, source)
+                assert before["storage_offset"] == offset
+                expected_input = torch.frombuffer(bytearray(raw), dtype=torch.bool).as_strided(shape, strides, offset)
+                assert expected_input.is_contiguous() and expected_input.storage_offset() == offset
+                expected = torch.sign(expected_input)
+                output = s.run([(3, op, source)])[0]["value"]
+                _, result = old.output(prod, w, Memory, s, output, expected, 1, [before])
+                assert prod.meta(w, s, source) == before
+                assert prod.physical(s, Memory, root, prod.meta(w, s, root))[0] == raw
+                s.run([(41, source), (41, root)])
+                old.output(prod, w, Memory, s, output, expected, 1, [before])
+                s.run([(41, output)])
+                base_root = prod.create(w, parent, 1, (len(raw),), raw)
+                base_view = prod.view_token(w, parent, base_root, (shape, strides, offset))
+                parent.error([(3, op, base_view)], 7)
+                parent.run([(41, base_view), (41, base_root)])
+                offset_rows.append({"shape": shape, "input_strides": strides, "input_storage_offset": offset,
+                                    "words": expected.numel(), "output_sha256": sha(result),
+                                    "parent_full_owner_rollback": True,
+                                    "independent_output_after_base_and_view_release": True})
+            for shape, strides, offset in (((2, 3), (1, 2), 4), ((7,), (2,), 3)):
+                root = prod.create(w, s, 1, (len(raw),), raw)
+                view = prod.view_token(w, s, root, (shape, strides, offset))
+                s.error([(3, op, view)], 7)
+                s.run([(41, view), (41, root)])
             boolean_control = {"torch_success": True, "rows": boolean_rows,
-                               "out_of_scope_layout_refusals": 2, "full_owner_rollback": True}
+                               "offset_rows": offset_rows, "out_of_scope_layout_refusals": 2,
+                               "full_owner_rollback": True}
         else:
             try:
                 torch.frac(boolean_input)
