@@ -190,3 +190,23 @@ independent output, and checks exact parent refusal without an owner change.
 A real memory-limit refusal must roll back the owner byte-for-byte and let the
 same request complete after the limit is restored. This does not qualify other
 dtypes, out/in-place variants, devices, or a complete PyTorch declaration.
+
+### Bool square with Int64 promotion
+
+The same wire operation admits owned Bool CPU input and returns a separately
+owned Int64 result. Directly reusing the same-dtype iterator preserved the
+values but produced incorrect singleton-axis strides on gapped inputs.
+For Bool, the HIA route instead computes the Int64 promotion layout first,
+then applies the unary iterator's contiguous, channels-last, or other dense
+layout selection before performing one value pass. The temporary is metadata
+on the new output, not another tensor or storage allocation. The existing
+Int64 route is unchanged.
+
+The 94 registered Bool cases compare with `torch.square(x)` and
+`torch.square(x.to(torch.int64))`, reading both physical and logical bytes,
+promoted dtype, strides and released-input liveness. Gapped and overlapping
+views and singleton-heavy channels-last layouts are included. The pinned
+reference uses [scalar pow promotion](https://github.com/pytorch/pytorch/blob/d0f2af8b66b20da4baa50644c0cd3f887a2eae2e/aten/src/ATen/native/Pow.cpp#L26-L34),
+[preserve-format copy](https://github.com/pytorch/pytorch/blob/d0f2af8b66b20da4baa50644c0cd3f887a2eae2e/aten/src/ATen/native/TensorConversions.cpp#L346-L372),
+and [fast layout selection](https://github.com/pytorch/pytorch/blob/d0f2af8b66b20da4baa50644c0cd3f887a2eae2e/aten/src/ATen/TensorIterator.cpp#L1322-L1370).
+This does not change the default image or qualify a full declaration.

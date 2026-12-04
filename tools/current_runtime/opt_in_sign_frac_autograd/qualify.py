@@ -527,22 +527,43 @@ def qualify(a, common, prod, life, count, old, round_ad, project):
                 ((1, 2, 3, 4), (24, 1, 8, 2), 3),
                 ((7, 3), (1, 1), 2), ((3, 3), (0, 0), 4),
             ]
-            for operation, opcode, function, layouts, samples in (
-                    ("i64_abs", 26, torch.abs, absolute_cases, i64_words),
-                    ("i64_square", 16, torch.square, square_cases, square_samples)):
+            bool_square_cases = square_cases + [
+                ((4, 1, 4, 1), (9, 14, 5, 11), 4),
+                ((1, 3, 1, 3), (2, 7, 13, 0), 1),
+                ((2, 4), (3, 10), 2),
+                ((4, 4, 2, 1), (7, 1, 4, 7), 6),
+                ((3, 2, 1, 3), (6, 4, 7, 4), 6),
+                ((1, 4, 3, 1), (1, 1, 6, 7), 2),
+                ((1, 3, 1, 4), (6, 2, 1, 8), 1),
+                ((3, 4, 1, 4), (5, 1, 4, 4), 1),
+                ((1, 2, 4, 3), (3, 3, 8, 3), 4),
+            ]
+            for operation, opcode, function, layouts, samples, dtype_id in (
+                    ("i64_abs", 26, torch.abs, absolute_cases, i64_words, 2),
+                    ("i64_square", 16, torch.square, square_cases, square_samples, 2),
+                    ("bool_square", 16, torch.square, bool_square_cases, (0, 1, 1, 0, 1, 0, 0), 1)):
                 integer_rows = []
                 for shape, strides, offset in layouts:
                     span = offset + 1 + sum(max(0, extent - 1) * step for extent, step in zip(shape, strides))
                     raw_words = (samples * (span // len(samples) + 1))[:span]
-                    blob = struct.pack("<" + "q" * span, *raw_words)
-                    x = torch.frombuffer(bytearray(blob), dtype=torch.int64).as_strided(shape, strides, offset)
+                    if dtype_id == 1:
+                        blob = bytes(raw_words)
+                        input_dtype = torch.bool
+                    else:
+                        blob = struct.pack("<" + "q" * span, *raw_words)
+                        input_dtype = torch.int64
+                    x = torch.frombuffer(bytearray(blob), dtype=input_dtype).as_strided(shape, strides, offset)
                     expected = function(x)
                     assert expected.dtype == torch.int64
-                    if operation == "i64_square":
+                    if dtype_id == 1:
+                        promoted = torch.square(x.to(torch.int64))
+                        assert expected.stride() == promoted.stride()
+                        assert bytes(expected.untyped_storage()) == bytes(promoted.untyped_storage())
+                    if operation.endswith("square"):
                         exact = [(word * word) & ((1 << 64) - 1) for word in x.flatten().tolist()]
                         assert bytes(expected.contiguous().untyped_storage()) == struct.pack(
                             "<" + "Q" * len(exact), *exact)
-                    root = prod.create(w, s, 2, (span,), blob)
+                    root = prod.create(w, s, dtype_id, (span,), blob)
                     view = prod.view_token(w, s, root, (shape, strides, offset))
                     inputs = [prod.meta(w, s, token) for token in (root, view)]
                     y = s.run([(3, opcode, view)])[0]["value"]
@@ -551,7 +572,7 @@ def qualify(a, common, prod, life, count, old, round_ad, project):
                     s.run([(41, root), (41, view)])
                     storage, logical = i64_unary_output(prod, w, Memory, s, y, expected, inputs)
                     s.run([(41, y)])
-                    old_root = prod.create(w, parent, 2, (span,), blob)
+                    old_root = prod.create(w, parent, dtype_id, (span,), blob)
                     old_view = prod.view_token(w, parent, old_root, (shape, strides, offset))
                     before = parent.owner()
                     parent.error([(3, opcode, old_view)], 7)
@@ -561,8 +582,9 @@ def qualify(a, common, prod, life, count, old, round_ad, project):
                                          "output_strides": expected.stride(), "words": expected.numel(),
                                          "physical_sha256": sha(storage), "logical_sha256": sha(logical)})
                 controls.append({"operation": operation, "rows": integer_rows, "parent_refusals": len(integer_rows),
-                                 "minimum_signed_wrap": True,
-                                 "independent_integer_modulo_crosscheck": operation == "i64_square"})
+                                 "minimum_signed_wrap": dtype_id == 2,
+                                 "independent_integer_modulo_crosscheck": operation.endswith("square"),
+                                 "bool_promoted_to_int64": dtype_id == 1})
             assert torch.abs(torch.tensor(-2**63, dtype=torch.int64)).item() == -2**63
             assert torch.square(torch.tensor(-2**63, dtype=torch.int64)).item() == 0
             boolean_control = {"torch_success": True, "rows": boolean_rows,
@@ -685,16 +707,22 @@ def qualify(a, common, prod, life, count, old, round_ad, project):
                       "full_owner_rollback": True, "result_bytes": len(result),
                       "output_sha256": sha(result), "terminal_counts": old.finish(s, life, Memory)})
 
-    for operation, opcode, function in (("i64_abs", 26, torch.abs),
-                                         ("i64_square", 16, torch.square)):
+    for operation, opcode, function, dtype_id in (("i64_abs", 26, torch.abs, 2),
+                                                   ("i64_square", 16, torch.square, 2),
+                                                   ("bool_square", 16, torch.square, 1)):
         s = session(operation.replace("_", "-") + "-resource")
         span = 260
         words = (-2**63, -2**63 + 1, -2**53 - 1, -1, 0, 1, 2**53 + 1, 2**63 - 1) * 33
-        raw = struct.pack("<260q", *words[:span])
+        if dtype_id == 1:
+            raw = bytes((w & 1) ^ (j // 3 & 1) for j, w in enumerate(words[:span]))
+            input_dtype = torch.bool
+        else:
+            raw = struct.pack("<260q", *words[:span])
+            input_dtype = torch.int64
         shape, strides, offset = (64, 128), (0, 2), 3
-        x = torch.frombuffer(bytearray(raw), dtype=torch.int64).as_strided(shape, strides, offset)
+        x = torch.frombuffer(bytearray(raw), dtype=input_dtype).as_strided(shape, strides, offset)
         expected = function(x)
-        root = prod.create(w, s, 2, (span,), raw)
+        root = prod.create(w, s, dtype_id, (span,), raw)
         view = prod.view_token(w, s, root, (shape, strides, offset))
         inputs = [prod.meta(w, s, token) for token in (root, view)]
         request = w.packet([(3, opcode, view)])
