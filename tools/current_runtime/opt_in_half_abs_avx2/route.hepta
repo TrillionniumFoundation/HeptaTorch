@@ -1,0 +1,71 @@
+  branch ias_i64 i64_abs_allocate(ias_s,ias_x) half_abs_types(ias_s,ias_x,ias_dtype)
+block half_abs_types(hat_s:mutbuf,hat_x:u64,hat_dtype:u64)
+  hat_first:u64 = const() {"value":5}
+  hat_last:u64 = const() {"value":6}
+  hat_lo:bool = compare.ge(hat_dtype,hat_first)
+  hat_hi:bool = compare.le(hat_dtype,hat_last)
+  hat_ok:bool = bool.and(hat_lo,hat_hi)
+  branch hat_ok half_abs_domain(hat_s,hat_x,hat_dtype) abs_common_refuse(hat_s)
+block half_abs_domain(had_s:mutbuf,had_x:u64,had_dtype:u64)
+  had_p:u64 = call(had_s,had_x) {"function":"dptr"}
+  had_rank:u64 = call(had_s,had_p) {"function":"getw"}
+  had_one:u64 = const() {"value":1}
+  had_eight:u64 = const() {"value":8}
+  had_grad_at:u64 = const() {"value":32}
+  had_cap:u64 = const() {"value":32768}
+  had_zero:u64 = const() {"value":0}
+  had_n_ptr:u64 = int.add.wrap(had_p,had_eight)
+  had_n:u64 = call(had_s,had_n_ptr) {"function":"getw"}
+  had_grad_ptr:u64 = int.add.wrap(had_p,had_grad_at)
+  had_grad:u64 = call(had_s,had_grad_ptr) {"function":"getw"}
+  had_rank_ok:bool = compare.le(had_rank,had_one)
+  had_size_ok:bool = compare.le(had_n,had_cap)
+  had_grad_ok:bool = compare.eq(had_grad,had_zero)
+  had_stride_at:u64 = const() {"value":128}
+  had_stride_ptr:u64 = int.add.wrap(had_p,had_stride_at)
+  had_stride:u64 = call(had_s,had_stride_ptr) {"function":"getw"}
+  had_unit:bool = compare.eq(had_stride,had_one)
+  had_scalar:bool = compare.eq(had_rank,had_zero)
+  had_dense:bool = bool.or(had_unit,had_scalar)
+  had_bounds:bool = bool.and(had_rank_ok,had_size_ok)
+  had_shape_ok:bool = bool.and(had_bounds,had_dense)
+  had_ok:bool = bool.and(had_shape_ok,had_grad_ok)
+  branch had_ok half_abs_allocate(had_s,had_x,had_dtype,had_p,had_rank,had_n) abs_common_refuse(had_s)
+block half_abs_allocate(haa_s:mutbuf,haa_x:u64,haa_dtype:u64,haa_p:u64,haa_rank:u64,haa_n:u64)
+  haa_shape_at:u64 = const() {"value":96}
+  haa_shape:u64 = int.add.wrap(haa_p,haa_shape_at)
+  haa_zero:u64 = const() {"value":0}
+  haa_one:u64 = const() {"value":1}
+  haa_mask:u64 = const() {"value":18446744073709551584}
+  haa_vector:u64 = bit.and(haa_n,haa_mask)
+  haa_y:u64 = call(haa_s,haa_rank,haa_shape,haa_zero,haa_one,haa_dtype) {"function":"typed_descriptor"}
+  haa_failed:bool = compare.eq(haa_y,haa_zero)
+  branch haa_failed half_abs_done(haa_zero) half_abs_loop(haa_s,haa_x,haa_y,haa_dtype,haa_n,haa_vector,haa_zero)
+block half_abs_loop(hal_s:mutbuf,hal_x:u64,hal_y:u64,hal_dtype:u64,hal_n:u64,hal_vector:u64,hal_i:u64)
+  hal_more:bool = compare.lt(hal_i,hal_n)
+  branch hal_more half_abs_value(hal_s,hal_x,hal_y,hal_dtype,hal_n,hal_vector,hal_i) half_abs_done(hal_y)
+block half_abs_value(hav_s:mutbuf,hav_x:u64,hav_y:u64,hav_dtype:u64,hav_n:u64,hav_vector:u64,hav_i:u64)
+  hav_word:u64 = call(hav_s,hav_x,hav_i) {"function":"tget"}
+  hav_magnitude:u64 = const() {"value":32767}
+  hav_abs:u64 = bit.and(hav_word,hav_magnitude)
+  hav_f16:u64 = const() {"value":5}
+  hav_f16_inf:u64 = const() {"value":31744}
+  hav_bf16_inf:u64 = const() {"value":32640}
+  hav_f16_qbit:u64 = const() {"value":512}
+  hav_bf16_qnan:u64 = const() {"value":32704}
+  hav_half:bool = compare.eq(hav_dtype,hav_f16)
+  hav_inf:u64 = select(hav_half,hav_f16_inf,hav_bf16_inf)
+  hav_nan:bool = compare.gt(hav_abs,hav_inf)
+  hav_tail:bool = compare.ge(hav_i,hav_vector)
+  hav_fix:bool = bool.and(hav_nan,hav_tail)
+  hav_half_qnan:u64 = bit.or(hav_abs,hav_f16_qbit)
+  hav_qnan:u64 = select(hav_half,hav_half_qnan,hav_bf16_qnan)
+  hav_result:u64 = select(hav_fix,hav_qnan,hav_abs)
+  hav_addr:u64 = call(hav_s,hav_y,hav_i) {"function":"taddr"}
+  hav_two:u64 = const() {"value":2}
+  hav_stored:u64 = call(hav_s,hav_addr,hav_two,hav_result) {"function":"typed_store"}
+  hav_one:u64 = const() {"value":1}
+  hav_next:u64 = int.add.wrap(hav_i,hav_one)
+  jump half_abs_loop(hav_s,hav_x,hav_y,hav_dtype,hav_n,hav_vector,hav_next)
+block half_abs_done(hae_y:u64)
+  ret(hae_y)
