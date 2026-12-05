@@ -13,7 +13,7 @@ PARENT = "7c694aa22f70e7d9ed4f044fce73ad0e56d730b37fd8a38b3c5a3cd4a8165157"
 BASE854 = "87e459f0db0b18aa3e1f3b0fb752dc16c51e97b1a606f9a7fcba45bcbcc580e7"
 FIXED = "6df4945741e60f7d750b9884b47e2a67fd95d681cbd49fe76e3e94ce4df43ebd"
 PINS = {
-    "unified_autograd/expanded.py": "2ab75faafb3ca9fbda2bea68ec79fef05867c77cb4b4f95063c48fc8efc81a8a",
+    "unified_autograd/expanded.py": "8a166b2908cb56c4472c97dcbe18298cf2d54303cd5928a37730771aab21ee40",
     "opt_in_f32_add_bits/project.py": "3e6ba69e523595d88bc5ee8dd9c95551af9b91a439738a62aa73219e6741be09",
     "opt_in_f32_incoming_bits/project.py": "297c3d7c3d2dddfe63d893a951d03771bee0ece9e8816223847d1cd0bcaeac00",
 }

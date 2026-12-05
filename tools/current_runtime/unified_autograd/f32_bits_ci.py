@@ -29,7 +29,7 @@ PINS = {
     "opt_in_f32_incoming_bits/project.py": "297c3d7c3d2dddfe63d893a951d03771bee0ece9e8816223847d1cd0bcaeac00",
     "unified_autograd/mixed_evidence.py": "33459bdb230e67ab38ba2cf8626b7dc909564322d6ed0e90453409437b078cc0",
     "unified_autograd/RECOVERY_20261204.md": "16c0cd177c63217190bb5e8b0d73b2b081bf245cb18d4f0e75c7e68c920607d6",
-    "unified_autograd/expanded.py": "2ab75faafb3ca9fbda2bea68ec79fef05867c77cb4b4f95063c48fc8efc81a8a",
+    "unified_autograd/expanded.py": "8a166b2908cb56c4472c97dcbe18298cf2d54303cd5928a37730771aab21ee40",
     "partition.py": "72dfb4337b84d810e28d5fa664198200001783d860a230e027906890e20685d4",
     "build.py": "9c93f8ff3fcfda8358e51a4c12efb3b0e0962abed9b5a750ca32d5a5568ac14d",
 }

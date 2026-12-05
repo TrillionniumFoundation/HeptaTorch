@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Extend the pinned F64 unary traversal to valid strided Tensor inputs."""
 import argparse
+from functools import lru_cache
 import hashlib
 import json
 from pathlib import Path
@@ -15,11 +16,20 @@ def sha(raw):
     return hashlib.sha256(raw).hexdigest()
 
 
+@lru_cache(maxsize=4)
+def function_offsets(source):
+    """Index starts once per immutable source; keep duplicates for rejection."""
+    starts = {}
+    for match in re.finditer(rb"^fn ([A-Za-z_][A-Za-z_0-9]*)\(", source, re.M):
+        starts.setdefault(match.group(1).decode(), []).append(match.start())
+    return {name: tuple(offsets) for name, offsets in starts.items()}
+
+
 def body(source, name):
-    matches = list(re.finditer(rb"^fn " + name.encode() + rb"\(", source, re.M))
-    if len(matches) != 1:
+    starts = function_offsets(source).get(name, ())
+    if len(starts) != 1:
         raise ValueError("expected one native function: " + name)
-    start = matches[0].start()
+    start = starts[0]
     return source[start:source.index(b"\nend\n", start) + 5]
 
 

@@ -21,7 +21,7 @@ PINS = {
     "opt_in_abs_f32_autograd/project.py": "c86afa161c7d22df15fdbceb080d23aae156f293b699098307c4b4a6eb2e8746",
     "opt_in_abs_f32_autograd/abs.hepta": "5c7b80a39aeccc0d755afb4c645f24f2f64d55ca032e23fe0d3541e4404e20ea",
     "opt_in_abs_f32_autograd/backward.hepta": "868b7d8eb28a08ac5ab43e11acb540694644ceec6464852f62ccab8fdc49b696",
-    "opt_in_f64_unary_strided/project.py": "14d07008e7c5ee0cc1dad106450545628eef617c7e988216f1086f276cec20c4",
+    "opt_in_f64_unary_strided/project.py": "7d2386a4a4accc0b514826196f38c00fc9f72b655d6511aaf3b7e566ea1c6bde",
     "opt_in_f64_unary_strided/source-contract.json": "7e22f7c67f623b7563eff4c6a89b34df096278d9e15e2a493eb0d634061148bc",
     "opt_in_f64_unary_strided/unary.hepta": "2a34d8418ef7be30db58efb9351f7b0681c1394ea1416c50d8eb76a99e5d5c08",
 }

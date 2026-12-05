@@ -65,3 +65,15 @@ objects were the verified descriptor pages. Complete raw transcripts,
 physical owner captures, eager-reference provenance, source/build pins,
 and the actual outer process receipt are retained under
 [`validation/common858-control-successors-20261204`](../../../validation/common858-control-successors-20261204).
+
+## Current reviewer lookup optimization, 2026-12-05
+
+The current expanded reviewer has SHA-256
+`8a166b2908cb56c4472c97dcbe18298cf2d54303cd5928a37730771aab21ee40`.
+It pins the indexed F64 function lookup while retaining every dependency,
+function-byte, and complete-source inverse check. This is a new tool identity;
+the historical execution above retains its original frozen reviewer identity.
+The new fixed858 and pre-F64 projections were executed separately and produced
+the same complete source bytes. The original 1,712 function lookups, malformed
+input comparisons, and new projection receipts are retained in
+[`validation/function-index-20261205`](../../../validation/function-index-20261205).
