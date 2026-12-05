@@ -541,7 +541,10 @@ def qualify(a, common, prod, life, count, old, round_ad, project):
             for operation, opcode, function, layouts, samples, dtype_id in (
                     ("i64_abs", 26, torch.abs, absolute_cases, i64_words, 2),
                     ("i64_square", 16, torch.square, square_cases, square_samples, 2),
-                    ("bool_square", 16, torch.square, bool_square_cases, (0, 1, 1, 0, 1, 0, 0), 1)):
+                    ("bool_square", 16, torch.square, bool_square_cases, (0, 1, 1, 0, 1, 0, 0), 1),
+                    ("i64_trunc", 19, torch.trunc, bool_square_cases, i64_words, 2),
+                    ("i64_floor", 20, torch.floor, bool_square_cases, i64_words, 2),
+                    ("i64_ceil", 21, torch.ceil, bool_square_cases, i64_words, 2)):
                 integer_rows = []
                 for shape, strides, offset in layouts:
                     span = offset + 1 + sum(max(0, extent - 1) * step for extent, step in zip(shape, strides))
@@ -559,6 +562,8 @@ def qualify(a, common, prod, life, count, old, round_ad, project):
                         promoted = torch.square(x.to(torch.int64))
                         assert expected.stride() == promoted.stride()
                         assert bytes(expected.untyped_storage()) == bytes(promoted.untyped_storage())
+                    if operation in ("i64_trunc", "i64_floor", "i64_ceil"):
+                        assert torch.equal(expected, x)
                     if operation.endswith("square"):
                         exact = [(word * word) & ((1 << 64) - 1) for word in x.flatten().tolist()]
                         assert bytes(expected.contiguous().untyped_storage()) == struct.pack(
@@ -582,7 +587,8 @@ def qualify(a, common, prod, life, count, old, round_ad, project):
                                          "output_strides": expected.stride(), "words": expected.numel(),
                                          "physical_sha256": sha(storage), "logical_sha256": sha(logical)})
                 controls.append({"operation": operation, "rows": integer_rows, "parent_refusals": len(integer_rows),
-                                 "minimum_signed_wrap": dtype_id == 2,
+                                 "minimum_signed_wrap": operation in ("i64_abs", "i64_square"),
+                                 "integer_identity": operation in ("i64_trunc", "i64_floor", "i64_ceil"),
                                  "independent_integer_modulo_crosscheck": operation.endswith("square"),
                                  "bool_promoted_to_int64": dtype_id == 1})
             assert torch.abs(torch.tensor(-2**63, dtype=torch.int64)).item() == -2**63
@@ -709,7 +715,10 @@ def qualify(a, common, prod, life, count, old, round_ad, project):
 
     for operation, opcode, function, dtype_id in (("i64_abs", 26, torch.abs, 2),
                                                    ("i64_square", 16, torch.square, 2),
-                                                   ("bool_square", 16, torch.square, 1)):
+                                                   ("bool_square", 16, torch.square, 1),
+                                                   ("i64_trunc", 19, torch.trunc, 2),
+                                                   ("i64_floor", 20, torch.floor, 2),
+                                                   ("i64_ceil", 21, torch.ceil, 2)):
         s = session(operation.replace("_", "-") + "-resource")
         span = 260
         words = (-2**63, -2**63 + 1, -2**53 - 1, -1, 0, 1, 2**53 + 1, 2**63 - 1) * 33

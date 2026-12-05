@@ -302,7 +302,16 @@ def project(parent):
     output = replace(promoted, original_layout, promotion_layout)
     if replace(output, promotion_layout, original_layout) != promoted:
         raise ValueError("Bool square layout inverse failed")
-    return output
+    if sha(output) != "1982e0bb372744940a0a5ea8475a628c9f96d811ee0a484b2818f63e371f9fb7":
+        raise ValueError("the exact Bool square predecessor is required")
+    integer_rounding_edge = b'  branch uc_isprod unified_prod(uc_si,uc_xi) unified_extrema(uc_si,uc_oi,uc_xi,uc_di)\n'
+    integer_rounding = (HERE / "i64_round_family.hepta").read_bytes()
+    if sha(integer_rounding) != "a6f0a792e38426cc81e1f180957a3fd0cacfcdb09370aed7ae222aae664889fe":
+        raise ValueError("unchecked Int64 rounding route")
+    result = replace(output, integer_rounding_edge, integer_rounding)
+    if replace(result, integer_rounding, integer_rounding_edge) != output:
+        raise ValueError("Int64 rounding source inverse failed")
+    return result
 
 
 def verify(parent, candidate):
@@ -315,6 +324,7 @@ def verify(parent, candidate):
             "graph_operations": {"frac": 55, "sign": 56}, "wire_operations": {"frac": 22, "sign": 18, "i64_abs": 26, "i64_square": 16, "bool_square": 16},
             "changed_functions": sorted(CHANGED), "added_functions": sorted(ADDED),
             "exact_inverse_verified": True, "dtype": "F32", "derivative_order": 1,
+            "i64_rounding_identity_ops": {"trunc": 19, "floor": 20, "ceil": 21},
             "bool_square_forward": "promote_Bool_to_Int64_before_square",
             "i64_square_forward": "integer_multiplication_modulo_2^64",
             "i64_abs_forward": "signed_integer_magnitude_modulo_2^64",

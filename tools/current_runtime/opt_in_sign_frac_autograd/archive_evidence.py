@@ -42,8 +42,9 @@ def main():
     assert report["seeded_backward_rounds"] == 2072 and len(report["graph_compositions"]) == 50
     assert report["autograd_native_sessions"] == 2 and report["maximum_autograd_cases_per_session"] == 259
     resources = report["actual_resource_controls"]
-    assert len(resources) == 6 and retained["cases"] == 4
-    assert [x["operation"] for x in resources] == ["sign", "frac", "bool_sign_rank_one", "i64_abs", "i64_square", "bool_square"]
+    assert len(resources) == 9 and retained["cases"] == 4
+    assert [x["operation"] for x in resources] == ["sign", "frac", "bool_sign_rank_one", "i64_abs", "i64_square", "bool_square",
+                                                   "i64_trunc", "i64_floor", "i64_ceil"]
     assert resources[2]["result_bytes"] == 8192
     assert resources[2]["same_request_recovered"] and resources[2]["full_owner_rollback"]
     assert resources[3]["result_bytes"] == 65536
@@ -60,6 +61,13 @@ def main():
     bool_square, = [row for row in report["controls"] if row["operation"] == "bool_square"]
     assert len(bool_square["rows"]) == bool_square["parent_refusals"] == 94
     assert bool_square["bool_promoted_to_int64"] and bool_square["independent_integer_modulo_crosscheck"]
+    round_names = {"i64_trunc", "i64_floor", "i64_ceil"}
+    round_controls = {row["operation"]: row for row in report["controls"] if row["operation"] in round_names}
+    assert set(round_controls) == round_names
+    for name, control in round_controls.items():
+        assert len(control["rows"]) == control["parent_refusals"] == 94 and control["integer_identity"]
+    for row in resources[6:]:
+        assert row["result_bytes"] == 65536 and row["same_request_recovered"] and row["full_owner_rollback"]
     assert retained["seeded_backward_rounds"] == 12
     assert mixed["ordered_operation_pairs"] == 24 and mixed["mixed_cases"] == 912
     assert mixed["chain_cases"] == mixed["fanout_cases"] == 456
@@ -151,6 +159,8 @@ def main():
         "i64_square_words": sum(row["words"] for row in square_rows["rows"]),
         "bool_square_cases": len(bool_square["rows"]),
         "bool_square_words": sum(row["words"] for row in bool_square["rows"]),
+        "i64_new_rounding_cases": sum(len(control["rows"]) for control in round_controls.values()),
+        "i64_new_rounding_words": sum(row["words"] for control in round_controls.values() for row in control["rows"]),
         "retained_cases": 4, "retained_backward_rounds": 12,
         "mixed_ordered_operation_pairs": 24, "mixed_cases": 912,
         "mixed_chain_cases": 456, "mixed_fanout_cases": 456,
