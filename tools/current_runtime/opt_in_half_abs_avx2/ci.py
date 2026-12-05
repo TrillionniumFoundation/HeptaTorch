@@ -101,6 +101,7 @@ def run(a):
         futures = [pool.submit(half)] + [pool.submit(inherited,name) for name in shapes]
         for f in futures:
             f.result()
+    stage("focused-readback", [*core,HERE / "readback.py",a.output])
     rec = json.loads((a.output/"half-abs/result.json").read_bytes())
     assert rec["status"]=="SCOPED_PASS" and rec["native_sha256"]==CANDIDATE
     assert rec["case_count"]==4422 and rec["words"]==395260 and len(rec["resource_controls"])==2

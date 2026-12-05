@@ -62,3 +62,18 @@ The inherited observers reuse their original assertions and only substitute the
 strictly invertible source admission for this exact variant.
 
 [parent-zip]: https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/47457178550/artifacts/15906285752
+
+The focused producer now runs a second, standard-library-only decoder on
+the captured wire bytes. To independently check the retained original ZIP
+or a half-abs output directory:
+
+```sh
+python3 -I -S -B tools/current_runtime/opt_in_half_abs_avx2/readback.py ACTIONS_ZIP_OR_SCOPE_OUTPUT
+```
+
+This checks the two candidate ELFs and predecessor identity, matches all
+4,422 predecessor refusals to their admitted successor input bytes,
+recomputes the 395,260 focused result words, and ties the two recorded
+resource refusals and exact retry requests to their output bytes. It does
+not perform a new Torch run or replace the producer's physical owner
+rollback and inherited matrix checks.
