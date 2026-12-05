@@ -123,12 +123,19 @@ views against Torch and their complete native ownership lifetimes. This is
 an explicit constructor contract extension, not an altered numerical oracle.
 
 Use `--profile extended --f64-trunc-snan preserve` for the explicitly
-qualified preserving profile. The default remains `quiet`, including the
-required combined CI job; a host choosing a different MKL path must fail
-its strict comparison rather than silently change the expected result.
-The workflow-dispatch input can explicitly select either recorded policy.
-Both policies leave all non-trunc semantics and all oracle assertions
-unchanged. Cross-host automatic dispatch remains unfinished.
+qualified preserving profile. The standalone builder defaults to `quiet`.
+The required combined CI job first runs `select_trunc_snan.py` under the
+locked, isolated Torch interpreter. This reference-only probe checks positive
+and negative signaling NaNs, quiet NaN payloads, finite values and signed
+zeros across scalar and vector shapes before native compilation. It selects
+one of the two existing native profiles, then supplies that same choice to
+both independent cold builds. Mixed or unsupported oracle behavior fails
+before compilation; an explicit workflow-dispatch policy that disagrees
+with the reference also fails. The selected profile and all eleven original
+oracle provenance checks are retained in `unified-oracle/trunc-profile`.
+Every original numerical, ownership and reference assertion remains in the
+full combined qualification. This build-time target selection does not
+implement automatic native MKL/CPU dispatch.
 
 Use `--source-only` to perform no native compilation or numerical execution,
 or `--build-only` for a cold build without qualification. A second fresh
