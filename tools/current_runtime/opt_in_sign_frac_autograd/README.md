@@ -210,3 +210,19 @@ reference uses [scalar pow promotion](https://github.com/pytorch/pytorch/blob/d0
 [preserve-format copy](https://github.com/pytorch/pytorch/blob/d0f2af8b66b20da4baa50644c0cd3f887a2eae2e/aten/src/ATen/native/TensorConversions.cpp#L346-L372),
 and [fast layout selection](https://github.com/pytorch/pytorch/blob/d0f2af8b66b20da4baa50644c0cd3f887a2eae2e/aten/src/ATen/TensorIterator.cpp#L1322-L1370).
 This does not change the default image or qualify a full declaration.
+
+### Int64 truncation, floor and ceiling
+
+The recovery image admits out-of-place CPU Int64 `trunc`, `floor` and
+`ceil` on wire `3/19`, `3/20` and `3/21`. They are integer identity
+operations with newly owned output, not an alias or a float conversion.
+All three use the existing exact Int64 round copy and layout path. This
+keeps the native kernel and existing round, floating and integral product
+dispatch unchanged; `3/22` is still whole product on Int64.
+
+Each operation compares 94 layouts with pinned PyTorch, checking values,
+physical and logical words, dtype, strides, input immutability, storage
+and version independence, and result liveness after releasing both inputs.
+All three independently force a real memory refusal and require exact
+rollback and replay. These tests do not qualify any default/runtime
+activation, mutation variants, or full operator declarations.
