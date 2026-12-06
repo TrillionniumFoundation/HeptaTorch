@@ -1,0 +1,36 @@
+fn native_gradient_compact_stride(s:mutbuf,p:u64,axis:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,p:u64,axis:u64)
+  rank:u64 = call(s,p) {"function":"getw"}
+  offset:u64 = const() {"value":496}
+  base:u64 = int.add.wrap(p,offset)
+  order:u64 = call(s,p,base,base) {"function":"native_gradient_mul_axis_order"}
+  zero:u64 = const() {"value":0}
+  one:u64 = const() {"value":1}
+  jump loop(s,p,axis,rank,order,zero,one)
+block loop(sl:mutbuf,pl:u64,al:u64,rl:u64,ol:u64,jl:u64,nl:u64)
+  more:bool = compare.lt(jl,rl)
+  branch more inspect(sl,pl,al,rl,ol,jl,nl) done(nl)
+block inspect(si:mutbuf,pi:u64,ai:u64,ri:u64,oi:u64,ji:u64,ni:u64)
+  eight:u64 = const() {"value":8}
+  shift:u64 = int.mul.wrap(ji,eight)
+  packed:u64 = int.shr.checked(oi,shift)
+  mask:u64 = const() {"value":255}
+  current:u64 = bit.and(packed,mask)
+  found:bool = compare.eq(current,ai)
+  branch found done(ni) next(si,pi,ai,ri,oi,ji,ni,current)
+block next(sn:mutbuf,pn:u64,an:u64,rn:u64,on:u64,jn:u64,nn:u64,cn:u64)
+  eightn:u64 = const() {"value":8}
+  fieldn:u64 = int.mul.wrap(cn,eightn)
+  sizesn:u64 = const() {"value":96}
+  shapen:u64 = int.add.wrap(pn,sizesn)
+  addressn:u64 = int.add.wrap(shapen,fieldn)
+  sizen:u64 = call(sn,addressn) {"function":"getw"}
+  onen:u64 = const() {"value":1}
+  positive:bool = compare.gt(sizen,onen)
+  extent:u64 = select(positive,sizen,onen)
+  product:u64 = int.mul.wrap(nn,extent)
+  next_j:u64 = int.add.wrap(jn,onen)
+  jump loop(sn,pn,an,rn,on,next_j,product)
+block done(nd:u64)
+  ret(nd)
+end
