@@ -13,8 +13,8 @@ spec.loader.exec_module(integration)
 
 
 def adapt(name):
-    if name == "half-sign":
-        relative = "opt_in_half_sign/qualify.py"
+    if name in ("half-sign", "half-square"):
+        relative = "opt_in_" + name.replace("-", "_") + "/qualify.py"
         old = b"        report = run(a)\n"
         new = b"        report = run(a, source_admission=integration_source_admission)\n"
     elif name == "half-rounding":

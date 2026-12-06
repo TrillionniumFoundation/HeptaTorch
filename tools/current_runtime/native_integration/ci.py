@@ -34,7 +34,7 @@ HALF_PARENTS = {
                    "717f2c07c983435b4cb92bbaeb52c52014a72b379d10517e3e46dd6d12d7fd33"),
     "half-transpose": ("half-rank2", "native-half-abs-rank2", "halfabsrank2", RANK2_IMAGE),
 }
-HALF_OPERATIONS = ("half-rounding", "half-sign")
+HALF_OPERATIONS = ("half-rounding", "half-sign", "half-square")
 SOURCE_ADMISSION_SUITES = (*HALF_OPERATIONS, "empty-f32-view")
 SUITES = ("unary", *HALF_PARENTS, *INHERITED, "square", "square-seed-layouts",
           "reciprocal-autograd", "reciprocal-strided", "reciprocal-seed-layouts", *SOURCE_ADMISSION_SUITES)
@@ -219,7 +219,7 @@ def run(a):
         argv = [*oracle, HERE / replay, *([] if name == "qualify" else [name]), "--build", first / "native",
                 "--install-report", a.install_report, "--output", a.observer_output / name]
         if name in HALF_OPERATIONS:
-            half_parent = parent if name == "half-sign" else half_operations_parent
+            half_parent = half_operations_parent if name == "half-rounding" else parent
             argv += ["--parent", half_parent / "native/heptatorch",
                      "--parent-source", parent / "aggregate.hepta", "--second-build", second / "native"]
         elif name in HALF_PARENTS:
@@ -235,7 +235,7 @@ def run(a):
                 argv += ["--parent-build", square_parent / "native"]
         process = stage("observe-" + name, argv, oracle_stage=True)
         pass_suites = ("unary", "square", "reciprocal-strided")
-        filename = "report.json" if name in (*pass_suites, "half-rounding", "empty-f32-view") else "result.json" if name in (*HALF_PARENTS, "half-sign") else "qualification.json"
+        filename = "report.json" if name in (*pass_suites, "half-rounding", "empty-f32-view") else "result.json" if name in (*HALF_PARENTS, "half-sign", "half-square") else "qualification.json"
         path = a.observer_output / name / filename
         result = json.loads(path.read_bytes())
         expected_status = "PASS" if name in pass_suites else "SCOPED_PASS"
@@ -292,6 +292,37 @@ def run(a):
                  all(row["status"] == 3 and row["owner_unchanged"] and row["identical_request_recovered"]
                      for row in result["resource_controls"]),
                  "both Half sign resource recoveries and original Half regressions are required")
+        elif name == "half-square":
+            need((result["case_count"], result["owner_case_count"], result["scalar_tail_case_count"],
+                  result["elements"], result["exact_integer_square_elements"]) ==
+                 (4604, 374, 4230, 806422, 609734),
+                 "the complete Half square ownership, scalar-tail and exact-integer matrix is required")
+            cases, tails = result["cases"], result["scalar_tail_cases"]
+            need(len(cases) == 374 and len(tails) == 4230 and
+                 sum(row["elements"] for row in cases + tails) == 806422 and
+                 sum(row["exact_integer_square_elements"] for row in cases + tails) == 609734,
+                 "Half square case ledger differs from its observed full corpus")
+            need(result["complete_bit_patterns_per_dtype"] == 65536 and
+                 result["complete_scalar_tail_bit_patterns_per_dtype"] == 65536 and
+                 all(sum(row["elements"] for row in cases if row["dtype"] == dtype and
+                         row["case"] == "exhaustive-bit-patterns") == 65536 and
+                     sum(row["elements"] for row in tails if row["dtype"] == dtype) == 65536
+                     for dtype in (5, 6)),
+                 "all Half square encodings must execute both vector and scalar paths")
+            need(all(row["parent_status"] == 7 and all(row[key] is True for key in
+                     ("fresh_storage_version", "input_unchanged", "output_survives_input_release",
+                      "transaction_rollback")) for row in cases) and
+                 all(row["fresh_storage_version"] and row["input_unchanged"] for row in tails),
+                 "all Half square original refusals, ownership, lifetime and rollback controls are required")
+            need(len(result["resource_controls"]) == 2 and
+                 {row["dtype"] for row in result["resource_controls"]} == {5, 6} and
+                 all(row["status"] == 3 and row["owner_unchanged"] and
+                     row["identical_request_recovered"] for row in result["resource_controls"]),
+                 "both actual Half square allocation failures and identical-request recoveries are required")
+            need(len(result["retained_regressions"]) == 8 and len(result["controls"]) == 2 and
+                 all(row["same_frame_chain"] and row["chain_changes_finite_values"] and row["stale_token"]
+                     for row in result["controls"]),
+                 "all Half square retained routes and same-frame compositions are required")
         elif name == "half-rounding":
             need(result["cases"] == 1524 and result["words"] == 836896 and
                  result["exhaustive_words_per_dtype_per_operation"] == 65536,
@@ -428,6 +459,9 @@ def run(a):
                   reciprocal_seed_layout_cases=16, reciprocal_seed_layout_backward_rounds=48,
                   half_sign_cases=302, half_sign_elements=668094,
                   half_rounding_cases=1524, half_rounding_words=836896,
+                  half_square_cases=4604, half_square_elements=806422,
+                  half_square_owner_cases=374, half_square_scalar_tail_cases=4230,
+                  half_square_exact_integer_elements=609734,
                   empty_f32_view_cases=2130, empty_f32_view_backward_cases=791,
                   empty_view_prior_refusal_successors=846,
                   exact_refusal_successors=4)
