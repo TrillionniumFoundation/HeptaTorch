@@ -1,0 +1,158 @@
+name: Native Recovery Matrices
+
+on:
+  pull_request:
+    paths:
+      - tools/current_runtime/**
+      - compatibility/**
+      - tests/**
+      - .github/workflows/native-recovery.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: native-recovery-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  recovered-cpu:
+    name: recovery-${{ matrix.scope }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        scope: [f32-bits, f64-strided, f64-quiet, sign-frac, half-abs, half-abs-rank2, half-abs-transpose, unary-strided, square-strided, integration]
+    env:
+      ATEN_CPU_CAPABILITY: avx2
+      OMP_NUM_THREADS: "1"
+      MKL_NUM_THREADS: "1"
+      OPENBLAS_NUM_THREADS: "1"
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/validation/
+            /validation/unified-round-arg-20261204/
+            /validation/hosted.json
+
+      - name: Cold-reproduce the exact fixed parent and tools
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3.12 -I -S -B tools/current_runtime/unified_autograd/prepare.py \
+            --repository "$GITHUB_WORKSPACE" --profile fixed \
+            --output "$RUNNER_TEMP/heptatorch-fixed858"
+
+      - name: Install and inspect the exact independent CPU oracle
+        shell: bash
+        run: |
+          set -euo pipefail
+          export TMPDIR="$RUNNER_TEMP/heptatorch-oracle-tmp"
+          export PIP_CACHE_DIR="$RUNNER_TEMP/heptatorch-oracle-cache"
+          mkdir -p "$TMPDIR" "$PIP_CACHE_DIR"
+          python3.12 -m venv "$RUNNER_TEMP/heptatorch-oracle"
+          oracle_python="$RUNNER_TEMP/heptatorch-oracle/bin/python"
+          wheel=$(python3.12 -I -S -B -c 'import json; from pathlib import Path; w=json.loads(Path("compatibility/pytorch-oracle-lock.json").read_text())["oracle"]["wheel"]; print(w["url"] + "#sha256=" + w["sha256"])')
+          "$oracle_python" -I -B -m pip install --disable-pip-version-check \
+            --timeout 120 --retries 8 --index-url https://download.pytorch.org/whl/cpu \
+            --report "$RUNNER_TEMP/heptatorch-pytorch-install.json" \
+            -r compatibility/pytorch-reference-requirements.txt "$wheel"
+          "$oracle_python" -I -B -W error -c \
+            'import site, sys, torch, numpy; from pathlib import Path; assert sys.flags.isolated and not site.ENABLE_USER_SITE; assert sys.prefix != sys.base_prefix; assert Path(torch.__file__).resolve().is_relative_to(Path(sys.prefix).resolve()); assert torch.__version__ == "2.15.0+cpu"; print(torch.__version__, torch.version.git_version, numpy.__version__)'
+
+      - name: Execute the pinned recovery scope and retain profile outcomes
+        shell: bash
+        env:
+          RECOVERY_SCOPE: ${{ matrix.scope }}
+        run: |
+          set -euo pipefail
+          prepared="$RUNNER_TEMP/heptatorch-fixed858"
+          oracle_python="$RUNNER_TEMP/heptatorch-oracle/bin/python"
+          report="$RUNNER_TEMP/heptatorch-pytorch-install.json"
+          output="$RUNNER_TEMP/heptatorch-recovery-$RECOVERY_SCOPE"
+          case "$RECOVERY_SCOPE" in
+            f32-bits)
+              python3.12 -I -S -B tools/current_runtime/unified_autograd/f32_bits_ci.py \
+                --prepared-runtime "$prepared" --oracle-python "$oracle_python" \
+                --install-report "$report" --output "$output"
+              ;;
+            f64-strided)
+              # This scope qualifies the named preserve profile only.
+              MKL_CBWR=COMPATIBLE python3.12 -I -S -B tools/current_runtime/opt_in_f64_rounding_strided/reproduce.py \
+                --prepared-runtime "$prepared" --oracle-python "$oracle_python" \
+                --install-report "$report" --output "$output" --include-abs
+              ;;
+            f64-quiet)
+              python3.12 -I -S -B tools/current_runtime/opt_in_f64_rounding_strided/reproduce_profiles.py \
+                --prepared-runtime "$prepared" --oracle-python "$oracle_python" \
+                --install-report "$report" --output "$output"
+              python3.12 -I -S -B - "$output/profile-recovery.json" <<'PY_PROFILE' >> "$GITHUB_STEP_SUMMARY"
+          import json
+          import sys
+          from pathlib import Path
+          result = json.loads(Path(sys.argv[1]).read_bytes())
+          if result["quiet_positive_qualified"]:
+              print("### Quiet F64: strict positive and wrong-profile control passed")
+          else:
+              print("### Quiet F64: not qualified on this host")
+              print("The pinned AVX2 oracle preserved signaling bits. Only the wrong-profile control ran.")
+          PY_PROFILE
+              ;;
+            sign-frac)
+              python3.12 -I -S -B tools/current_runtime/opt_in_sign_frac_autograd/ci.py \
+                --prepared-runtime "$prepared" --oracle-python "$oracle_python" \
+                --install-report "$report" --output "$output"
+              ;;
+            half-abs)
+              python3.12 -I -S -B tools/current_runtime/opt_in_half_abs_avx2/ci.py \
+                --prepared-runtime "$prepared" --oracle-python "$oracle_python" \
+                --install-report "$report" --output "$output"
+              ;;
+            half-abs-rank2)
+              python3.12 -I -S -B tools/current_runtime/opt_in_half_abs_rank2/ci.py \
+                --prepared-runtime "$prepared" --oracle-python "$oracle_python" \
+                --install-report "$report" --output "$output"
+              ;;
+            half-abs-transpose)
+              python3.12 -I -S -B tools/current_runtime/opt_in_half_abs_transpose/ci.py \
+                --prepared-runtime "$prepared" --oracle-python "$oracle_python" \
+                --install-report "$report" --output "$output"
+              ;;
+            unary-strided)
+              python3.12 -I -S -B tools/current_runtime/opt_in_unary_strided/ci.py \
+                --prepared-runtime "$prepared" --oracle-python "$oracle_python" \
+                --install-report "$report" --output "$output"
+              ;;
+            square-strided)
+              python3.12 -I -S -B tools/current_runtime/opt_in_square_strided/ci.py \
+                --prepared-runtime "$prepared" --oracle-python "$oracle_python" \
+                --install-report "$report" --output "$output"
+              ;;
+            integration)
+              python3.12 -I -S -B tools/current_runtime/native_integration/ci.py \
+                --prepared-runtime "$prepared" --oracle-python "$oracle_python" \
+                --install-report "$report" --output "$output"
+              ;;
+            *)
+              printf 'Unknown recovery scope: %s\n' "$RECOVERY_SCOPE" >&2
+              exit 2
+              ;;
+          esac
+
+      - name: Retain exact native inputs, executed streams, and every failure
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: native-recovery-${{ matrix.scope }}-${{ github.sha }}
+          path: |
+            ${{ runner.temp }}/heptatorch-fixed858
+            ${{ runner.temp }}/heptatorch-recovery-${{ matrix.scope }}
+            ${{ runner.temp }}/heptatorch-pytorch-install.json
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14

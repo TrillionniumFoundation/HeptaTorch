@@ -1,0 +1,70 @@
+fn opt_in_abs_f32_gradient_word(g:u64,x:u64) -> (u64) effects(read,write,trap) entry(classify)
+block classify(g:u64,x:u64)
+  mask:u64 = const() {"value":2147483647}
+  inf:u64 = const() {"value":2139095040}
+  mg:u64 = bit.and(g,mask)
+  gx_nan:bool = compare.gt(mg,inf)
+  branch gx_nan quiet(g) input(g,x,mg,mask,inf)
+block quiet(gq:u64)
+  quiet_bit:u64 = const() {"value":4194304}
+  value:u64 = bit.or(gq,quiet_bit)
+  ret(value)
+block input(gi:u64,xi:u64,mgi:u64,maski:u64,infi:u64)
+  mx:u64 = bit.and(xi,maski)
+  zero:u64 = const() {"value":0}
+  x_zero:bool = compare.eq(mx,zero)
+  x_nan:bool = compare.gt(mx,infi)
+  zero_sign:bool = bool.or(x_zero,x_nan)
+  branch zero_sign zero_product(gi,mgi,infi) signed_product(gi,xi)
+block zero_product(gz:u64,mgz:u64,infz:u64)
+  infinity:bool = compare.eq(mgz,infz)
+  branch infinity indefinite() signed_zero(gz)
+block indefinite()
+  indefinite_word:u64 = const() {"value":4290772992}
+  ret(indefinite_word)
+block signed_zero(gs:u64)
+  zero_sign_mask:u64 = const() {"value":2147483648}
+  signed_zero_word:u64 = bit.and(gs,zero_sign_mask)
+  ret(signed_zero_word)
+block signed_product(gp:u64,xp:u64)
+  product_sign_mask:u64 = const() {"value":2147483648}
+  product_sign:u64 = bit.and(xp,product_sign_mask)
+  product_word:u64 = bit.xor(gp,product_sign)
+  ret(product_word)
+end
+fn opt_in_abs_f32_backward(s:mutbuf,y:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,y:u64)
+  d:u64 = call(s,y) {"function":"dptr"}
+  countoff:u64 = const() {"value":8}
+  countp:u64 = int.add.wrap(d,countoff)
+  count:u64 = call(s,countp) {"function":"getw"}
+  parentoff:u64 = const() {"value":48}
+  parentp:u64 = int.add.wrap(d,parentoff)
+  parent:u64 = call(s,parentp) {"function":"getw"}
+  slot:u64 = const() {"value":160}
+  slotp:u64 = int.add.wrap(d,slot)
+  grads:u64 = call(s,slotp) {"function":"getw"}
+  zero:u64 = const() {"value":0}
+  jump loop(s,parent,grads,count,zero)
+block loop(sl:mutbuf,xl:u64,gl:u64,nl:u64,il:u64)
+  more:bool = compare.lt(il,nl)
+  branch more element(sl,xl,gl,nl,il) finish(sl)
+block element(se:mutbuf,xe:u64,ge:u64,ne:u64,ie:u64)
+  four:u64 = const() {"value":4}
+  offset:u64 = int.mul.wrap(ie,four)
+  addr:u64 = int.add.wrap(ge,offset)
+  g:u64 = call(se,addr) {"function":"get4"}
+  x:u64 = call(se,xe,ie) {"function":"tget"}
+  contribution:u64 = call(g,x) {"function":"opt_in_abs_f32_gradient_word"}
+  updated:u64 = call(se,xe,ie,contribution) {"function":"gadd"}
+  one:u64 = const() {"value":1}
+  next:u64 = int.add.wrap(ie,one)
+  jump loop(se,xe,ge,ne,next)
+block finish(sf:mutbuf)
+  zf:u64 = const() {"value":0}
+  err:u64 = call(sf,zf) {"function":"getw"}
+  ok:bool = compare.eq(err,zf)
+  of:u64 = const() {"value":1}
+  result:u64 = select(ok,of,zf)
+  ret(result)
+end

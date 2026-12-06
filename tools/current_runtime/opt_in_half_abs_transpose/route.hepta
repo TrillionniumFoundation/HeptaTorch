@@ -1,0 +1,61 @@
+  branch hmd_dense half_abs_allocate(hmd_s,hmd_x,hmd_dtype,hmd_p,hmd_rank,hmd_n) half_abs_transposed(hmd_s,hmd_x,hmd_p,hmd_shape1,hmd_stride0,hmd_stride1)
+block half_abs_transposed(hmt_s:mutbuf,hmt_x:u64,hmt_p:u64,hmt_cols:u64,hmt_stride0:u64,hmt_stride1:u64)
+  hmt_at:u64 = const() {"value":96}
+  hmt_rp:u64 = int.add.wrap(hmt_p,hmt_at)
+  hmt_rows:u64 = call(hmt_s,hmt_rp) {"function":"getw"}
+  hmt_one:u64 = const() {"value":1}
+  hmt_morerows:bool = compare.gt(hmt_rows,hmt_one)
+  hmt_morecols:bool = compare.gt(hmt_cols,hmt_one)
+  hmt_r:bool = compare.eq(hmt_stride0,hmt_one)
+  hmt_c:bool = compare.eq(hmt_stride1,hmt_rows)
+  hmt_size:bool = bool.and(hmt_morerows,hmt_morecols)
+  hmt_dense:bool = bool.and(hmt_r,hmt_c)
+  hmt_ok:bool = bool.and(hmt_size,hmt_dense)
+  branch hmt_ok hmt_neg_allocate(hmt_s,hmt_x,hmt_p) abs_common_refuse(hmt_s)
+block hmt_neg_allocate(hmtv_s4:mutbuf,hmtv_x4:u64,hmtv_p4:u64)
+  hmtv_rank4:u64 = call(hmtv_s4,hmtv_p4) {"function":"getw"}
+  shape_offset4:u64 = const() {"value":96}
+  hmtv_shape4:u64 = int.add.wrap(hmtv_p4,shape_offset4)
+  hmtv_zero4:u64 = const() {"value":0}
+  hmtv_one4:u64 = const() {"value":1}
+  hmtv_dtype4:u64 = call(hmtv_s4,hmtv_x4) {"function":"tensor_dtype"}
+  hmtv_result4:u64 = call(hmtv_s4,hmtv_rank4,hmtv_shape4,hmtv_zero4,hmtv_one4,hmtv_dtype4) {"function":"typed_descriptor"}
+  hmtv_failed4:bool = compare.eq(hmtv_result4,hmtv_zero4)
+  branch hmtv_failed4 hmt_neg_failure() hmt_neg_layout(hmtv_s4,hmtv_x4,hmtv_p4,hmtv_dtype4,hmtv_result4)
+block hmt_neg_failure()
+  hmtv_zero5:u64 = const() {"value":0}
+  ret(hmtv_zero5)
+block hmt_neg_layout(hmtv_s6:mutbuf,hmtv_x6:u64,hmtv_p6:u64,hmtv_d6:u64,hmtv_y6:u64)
+  hmtv_ready6:u64 = call(hmtv_s6,hmtv_y6,hmtv_x6,hmtv_x6) {"function":"integer_pointwise_layout"}
+  hmtv_zero6:u64 = const() {"value":0}
+  hmtv_failed6:bool = compare.eq(hmtv_ready6,hmtv_zero6)
+  branch hmtv_failed6 hmt_neg_failure() hmt_neg_prepare(hmtv_s6,hmtv_x6,hmtv_p6,hmtv_d6,hmtv_y6)
+block hmt_neg_prepare(hmtv_s7:mutbuf,hmtv_x7:u64,hmtv_p7:u64,hmtv_d7:u64,hmtv_y7:u64)
+  hmtv_eight7:u64 = const() {"value":8}
+  hmtv_countp7:u64 = int.add.wrap(hmtv_p7,hmtv_eight7)
+  hmtv_count7:u64 = call(hmtv_s7,hmtv_countp7) {"function":"getw"}
+  hmtv_zero7:u64 = const() {"value":0}
+  hmtv_inner7:u64 = call(hmtv_s7,hmtv_y7,hmtv_x7,hmtv_x7,hmtv_zero7) {"function":"half_mul_inner_extent"}
+  hmtv_yp7:u64 = call(hmtv_s7,hmtv_y7) {"function":"dptr"}
+  base_offset7:u64 = const() {"value":16}
+  hmtv_basep7:u64 = int.add.wrap(hmtv_yp7,base_offset7)
+  hmtv_base7:u64 = call(hmtv_s7,hmtv_basep7) {"function":"getw"}
+  jump hmt_neg_loop(hmtv_s7,hmtv_x7,hmtv_d7,hmtv_y7,hmtv_count7,hmtv_inner7,hmtv_base7,hmtv_zero7)
+block hmt_neg_loop(hmtv_s8:mutbuf,hmtv_x8:u64,hmtv_d8:u64,hmtv_y8:u64,hmtv_count8:u64,hmtv_inner8:u64,hmtv_base8:u64,hmtv_index8:u64)
+  hmtv_more8:bool = compare.lt(hmtv_index8,hmtv_count8)
+  branch hmtv_more8 hmt_neg_element(hmtv_s8,hmtv_x8,hmtv_d8,hmtv_y8,hmtv_count8,hmtv_inner8,hmtv_base8,hmtv_index8) hmt_neg_done(hmtv_y8)
+block hmt_neg_element(hmtv_s9:mutbuf,hmtv_x9:u64,hmtv_d9:u64,hmtv_y9:u64,hmtv_count9:u64,hmtv_inner9:u64,hmtv_base9:u64,hmtv_index9:u64)
+  hmtv_word9:u64 = call(hmtv_s9,hmtv_x9,hmtv_index9) {"function":"tget"}
+  hmtv_address9:u64 = call(hmtv_s9,hmtv_y9,hmtv_index9) {"function":"taddr"}
+  hmtv_offset9:u64 = int.sub.wrap(hmtv_address9,hmtv_base9)
+  hmtv_two9:u64 = const() {"value":2}
+  hmtv_physical9:u64 = int.div.checked(hmtv_offset9,hmtv_two9)
+  hmtv_value9:u64 = call(hmtv_word9,hmtv_d9,hmtv_physical9,hmtv_inner9) {"function":"half_neg_value"}
+  hmtv_magnitude9:u64 = const() {"value":32767}
+  hmtv_abs9:u64 = bit.and(hmtv_value9,hmtv_magnitude9)
+  hmtv_stored9:u64 = call(hmtv_s9,hmtv_address9,hmtv_two9,hmtv_abs9) {"function":"typed_store"}
+  hmtv_one9:u64 = const() {"value":1}
+  hmtv_next9:u64 = int.add.wrap(hmtv_index9,hmtv_one9)
+  jump hmt_neg_loop(hmtv_s9,hmtv_x9,hmtv_d9,hmtv_y9,hmtv_count9,hmtv_inner9,hmtv_base9,hmtv_next9)
+block hmt_neg_done(hmtv_y10:u64)
+  ret(hmtv_y10)

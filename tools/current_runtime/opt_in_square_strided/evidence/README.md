@@ -1,0 +1,9 @@
+# Recorded strided square observations
+
+The 869-function source and native image were built twice with all sixteen object identities equal. The complete 194-case geometry observer passed, including 97 view-backward cases, 176 exact predecessor refusals, 18 preserved predecessor successes, and its ownership/version controls. The guarded seed observer separately passed 28 layouts with 84 backward rounds on the same ELF. Both retained all eleven locked-oracle provenance checks.
+
+The full CI invocation has not passed. CI 1 completed the geometry observer but its seed stage exited 120 while the workspace was exhausted; its empty original failure file and process/log receipts remain unchanged. CI 2's qualification process exited by signal 9 with empty stderr. The earlier numerical-trial failure is also retained as history. These failures are not converted into successful CI invocations.
+
+The original successful seed run used an assert-based entry guard. Its complete raw directory and executed source snapshot remain in the archive as history. The final seed report uses the explicit ValueError guard; real -O and -OO controls both exited 1 before creating an output directory.
+
+raw-observations.tar.gz retains every file from the complete successful geometry run, the final guarded seed run, and the historical seed run. It also retains the actual candidate ELF/HIA source, all 32 objects from the two cold builds, and the current square source files. archive-members.json binds every original member byte and path. verify_archive.py streams and hashes every retained member, checks both cold object lists and actual object bytes, and checks the image/source identities without running native code or Torch. Run it with python3 -I -S -B tools/current_runtime/opt_in_square_strided/evidence/verify_archive.py.

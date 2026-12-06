@@ -1,0 +1,65 @@
+fn predicate_command(input:readbuf,reply:mutbuf,s:mutbuf,at:u64,out:u64,extent:u64) -> (u64) effects(read,write,trap) entry(route)
+block route(input:readbuf,reply:mutbuf,s:mutbuf,at:u64,out:u64,extent:u64)
+  opcode:u64 = call(input,at) {"function":"getr"}
+  axis_command:u64 = const() {"value":132}
+  selected:bool = compare.eq(opcode,axis_command)
+  branch selected axis_start(input,reply,s,at,out,opcode) previous(input,reply,s,at,out,extent)
+block previous(ip:readbuf,rp:mutbuf,sp:mutbuf,ap:u64,op:u64,ep:u64)
+  previous_result:u64 = call(ip,rp,sp,ap,op,ep) {"function":"integral_arg_axis_previous_command"}
+  ret(previous_result)
+block axis_start(ia:readbuf,ra:mutbuf,sa:mutbuf,aa:u64,oa:u64,codea:u64)
+  eight_a:u64 = const() {"value":8}
+  checkpoint:u64 = call(sa,eight_a) {"function":"getw"}
+  zero_a:u64 = const() {"value":0}
+  first_reserved:u64 = const() {"value":40}
+  jump reserved(ia,ra,sa,aa,oa,codea,checkpoint,first_reserved,zero_a)
+block reserved(ir:readbuf,rr:mutbuf,sr:mutbuf,ar:u64,orr:u64,coder:u64,cr:u64,offset:u64,bits:u64)
+  end_r:u64 = const() {"value":64}
+  more_r:bool = compare.lt(offset,end_r)
+  branch more_r reserved_read(ir,rr,sr,ar,orr,coder,cr,offset,bits) checked(ir,rr,sr,ar,orr,coder,cr,bits)
+block reserved_read(ii:readbuf,ri:mutbuf,si:mutbuf,ai:u64,oi:u64,codei:u64,ci:u64,ofi:u64,bi:u64)
+  address_i:u64 = int.add.wrap(ai,ofi)
+  word_i:u64 = call(ii,address_i) {"function":"getr"}
+  bits_i:u64 = bit.or(bi,word_i)
+  eight_i:u64 = const() {"value":8}
+  next_i:u64 = int.add.wrap(ofi,eight_i)
+  jump reserved(ii,ri,si,ai,oi,codei,ci,next_i,bits_i)
+block checked(ic:readbuf,rc:mutbuf,sc:mutbuf,ac:u64,oc:u64,codec:u64,cc:u64,bc:u64)
+  zero_c:u64 = const() {"value":0}
+  clean:bool = compare.eq(bc,zero_c)
+  branch clean read_args(ic,rc,sc,ac,oc,codec,cc) invalid(rc,sc,oc,codec,cc)
+block invalid(rv:mutbuf,sv:mutbuf,ov:u64,codev:u64,cv:u64)
+  error_code:u64 = const() {"value":7}
+  set_error:u64 = call(sv,error_code) {"function":"terror"}
+  zero_v:u64 = const() {"value":0}
+  jump finish(rv,sv,ov,codev,cv,zero_v)
+block read_args(id:readbuf,rd:mutbuf,sd:mutbuf,ad:u64,od:u64,coded:u64,cd:u64)
+  eight_d:u64 = const() {"value":8}
+  sixteen_d:u64 = const() {"value":16}
+  twentyfour_d:u64 = const() {"value":24}
+  token_at:u64 = int.add.wrap(ad,eight_d)
+  dim_at:u64 = int.add.wrap(ad,sixteen_d)
+  keep_at:u64 = int.add.wrap(ad,twentyfour_d)
+  mode_offset:u64 = const() {"value":32}
+  mode_at:u64 = int.add.wrap(ad,mode_offset)
+  token:u64 = call(id,token_at) {"function":"getr"}
+  dim:u64 = call(id,dim_at) {"function":"getr"}
+  keep:u64 = call(id,keep_at) {"function":"getr"}
+  mode:u64 = call(id,mode_at) {"function":"getr"}
+  node:u64 = call(sd,token) {"function":"public_node"}
+  zero_d:u64 = const() {"value":0}
+  good:bool = compare.ne(node,zero_d)
+  branch good compute(rd,sd,od,coded,cd,node,dim,keep,mode) finish(rd,sd,od,coded,cd,zero_d)
+block compute(re:mutbuf,se:mutbuf,oe:u64,codee:u64,ce:u64,xe:u64,de:u64,ke:u64,me:u64)
+  one_e:u64 = const() {"value":1}
+  mode_valid:bool = compare.le(me,one_e)
+  arg_mode_base:u64 = const() {"value":3}
+  internal_mode:u64 = int.add.wrap(me,arg_mode_base)
+  branch mode_valid reduce(re,se,oe,codee,ce,xe,de,ke,internal_mode) invalid(re,se,oe,codee,ce)
+block reduce(rz:mutbuf,sz:mutbuf,oz:u64,codez:u64,cz:u64,xz:u64,dz:u64,kz:u64,mz:u64)
+  result:u64 = call(sz,xz,dz,kz,mz) {"function":"opt_in_integral_reduce_axis"}
+  jump finish(rz,sz,oz,codez,cz,result)
+block finish(rf:mutbuf,sf:mutbuf,of:u64,codef:u64,cf:u64,yf:u64)
+  next_reply:u64 = call(sf,rf,of,codef,cf,yf) {"function":"shape_command_finish"}
+  ret(next_reply)
+end

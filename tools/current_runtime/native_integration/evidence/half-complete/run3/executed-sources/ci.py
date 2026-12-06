@@ -1,0 +1,262 @@
+#!/usr/bin/env python3
+"""Cold-build one HIA composition twice and require all component observers on it."""
+import argparse
+from concurrent.futures import ThreadPoolExecutor, as_completed
+import hashlib
+import json
+import math
+import os
+from pathlib import Path
+import signal
+import subprocess
+import sys
+import time
+import traceback
+
+HERE = Path(__file__).resolve().parent
+RUNTIME = HERE.parent
+REPOSITORY = HERE.parents[2]
+PARENT_SOURCE = "6df4945741e60f7d750b9884b47e2a67fd95d681cbd49fe76e3e94ce4df43ebd"
+PARENT_IMAGE = "efa3e7164d6ad6a78f99d8632548585c43fe127713a3d4b967b2f5b340b894d4"
+RANK2_IMAGE = "2561f21a761ae9b19ccb83b1e2c646c6be4407aa2a937e7ec32a75c8867b53f2"
+COMPILER = "b1c851a0896fa6071f800e1146c3c27d0c6cf85059e9a6281b46d42908a3f59f"
+LINKER = "761a941fd7a2d53eb9b45869fcfc20e970640e9dd11d60f7c61a89812b61d74e"
+INHERITED = ("qualify", "mixed", "retain", "seed_layouts")
+HALF_PARENTS = {
+    "half-scalar": ("sign-frac", "native-sign-frac-f32-autograd", "signfracad",
+                    "7ab7286bb557f281e7cd9bf4c81039e5e6abc3f3f6f6143a4917dc4ec89dba30"),
+    "half-rank2": ("half-scalar", "native-half-abs-avx2", "halfabsavx2",
+                   "717f2c07c983435b4cb92bbaeb52c52014a72b379d10517e3e46dd6d12d7fd33"),
+    "half-transpose": ("half-rank2", "native-half-abs-rank2", "halfabsrank2", RANK2_IMAGE),
+}
+SUITES = ("unary", *HALF_PARENTS, *INHERITED)
+
+
+def sha(path):
+    return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+
+
+def save(path, value):
+    path.write_text(json.dumps(value, indent=2, sort_keys=True, allow_nan=False) + "\n")
+
+
+def need(condition, message):
+    if not condition:
+        raise ValueError(message)
+
+
+def run(a):
+    parent = a.prepared_runtime / "candidate"
+    compiler = a.prepared_runtime / "inputs/stack-module-compiler"
+    linker = a.prepared_runtime / "inputs/generator-session-linker"
+    watched = {str(path): sha(path) for path in HERE.iterdir() if path.is_file()}
+    for path, digest in ((parent / "aggregate.hepta", PARENT_SOURCE),
+                         (parent / "native/runtime.hepta", PARENT_SOURCE),
+                         (parent / "native/heptatorch", PARENT_IMAGE),
+                         (compiler, COMPILER), (linker, LINKER)):
+        need(sha(path) == digest, "fixed preparation input differs: " + str(path))
+        watched[str(path)] = digest
+    environment = dict(os.environ, ATEN_CPU_CAPABILITY="avx2", OMP_NUM_THREADS="1",
+                       MKL_NUM_THREADS="1", OPENBLAS_NUM_THREADS="1")
+    core = [sys.executable, "-I", "-S", "-B"]
+    oracle = [str(a.oracle_python), "-I", "-B"]
+    report = {"schema": "heptatorch.native-integration-run.v2", "status": "RUNNING", "jobs": a.jobs,
+              "required_suites": list(SUITES), "stages": [], "suites": [],
+              "canonical_credit": False, "full_pytorch_rewrite_complete": False}
+    save(a.output / "run.json", report)
+
+    def stage(name, command, timeout=1800):
+        argv = [str(x) for x in command]
+        stdout = a.output / "logs" / (name + ".stdout")
+        stderr = a.output / "logs" / (name + ".stderr")
+        started = time.monotonic()
+        timed_out = False
+        print(json.dumps({"stage": name, "status": "RUNNING"}), flush=True)
+        with stdout.open("xb") as out, stderr.open("xb") as err:
+            process = subprocess.Popen(argv, cwd=REPOSITORY, env=environment,
+                                       stdout=out, stderr=err, start_new_session=True)
+            try:
+                process.wait(timeout=timeout)
+            except subprocess.TimeoutExpired:
+                timed_out = True
+                os.killpg(process.pid, signal.SIGTERM)
+                try:
+                    process.wait(timeout=5)
+                except subprocess.TimeoutExpired:
+                    os.killpg(process.pid, signal.SIGKILL)
+                    process.wait()
+        row = {"name": name, "argv": argv, "exit_code": process.returncode,
+               "seconds": time.monotonic() - started, "timed_out": timed_out,
+               "stdout_EOF": True, "stderr_EOF": True,
+               "stdout_sha256": sha(stdout), "stderr_sha256": sha(stderr)}
+        save(a.output / "logs" / (name + ".process.json"), row)
+        if process.returncode or timed_out:
+            diagnostic = stderr.read_bytes()
+            print(json.dumps({"stage": name, "status": "FAIL", "exit_code": process.returncode,
+                              "stderr_sha256": row["stderr_sha256"],
+                              "stderr_tail": diagnostic[-12000:].decode("utf-8", "replace")}),
+                  file=sys.stderr, flush=True)
+            raise RuntimeError("integration stage failed: " + name)
+        return row
+
+    def build(name, source, output):
+        row = stage(name, [*core, RUNTIME / "build.py", "--manifest", source / "manifest.json",
+                    "--source-root", source, "--compiler", compiler, "--linker", linker,
+                    "--output", output])
+        report["stages"].append(row)
+        save(a.output / "run.json", report)
+
+    first, second = a.output / "first", a.output / "second"
+    for name, output in (("first", first), ("second", second)):
+        argv = [*core, HERE / "project.py", "--parent-source", parent / "aggregate.hepta",
+                "--output", output]
+        if name == "second":
+            argv += ["--expected-build", first / "native/build.json"]
+        report["stages"].append(stage(name + "-projection", argv))
+        build(name + "-build", output / "source", output / "native")
+    predecessors = {}
+    for suite, (source_name, name, prefix, digest) in HALF_PARENTS.items():
+        before = a.output / (source_name + "-parent")
+        before.mkdir()
+        report["stages"].append(stage(source_name + "-partition", [*core, RUNTIME / "partition.py",
+            "--runtime", first / "stages" / (source_name + ".hepta"), "--name", name,
+            "--prefix", prefix, "--output", before / "source"]))
+        build(source_name + "-build", before / "source", before / "native")
+        need(sha(before / "native/heptatorch") == digest,
+             "original Half predecessor ELF differs: " + source_name)
+        predecessors[suite] = before
+    built1 = json.loads((first / "native/build.json").read_bytes())
+    built2 = json.loads((second / "native/build.json").read_bytes())
+    need(built1["source_sha256"] == built2["source_sha256"], "cold source identities differ")
+    need(built1["native_sha256"] == built2["native_sha256"], "cold ELF identities differ")
+    need(built1["units"] == built2["units"] and len(built1["units"]) == 16,
+         "all sixteen cold object identities must match")
+    report.update(source_sha256=built1["source_sha256"], native_sha256=built1["native_sha256"],
+                  functions=built1["functions"], units=len(built1["units"]),
+                  two_cold_builds_identical=True)
+    save(a.output / "run.json", report)
+
+    def execute(name):
+        replay = "half_replay.py" if name in ("half-scalar", "half-rank2") else "replay.py"
+        argv = [*oracle, HERE / replay, name, "--build", first / "native",
+                "--install-report", a.install_report, "--output", a.output / name]
+        if name in HALF_PARENTS:
+            source_name = HALF_PARENTS[name][0]
+            argv += ["--parent", predecessors[name] / "native/heptatorch",
+                     "--parent-source", first / "stages" / (source_name + ".hepta"),
+                     "--second-build", second / "native"]
+        else:
+            argv += ["--repository", REPOSITORY, "--parent-source", parent / "aggregate.hepta"]
+            if name == "qualify":
+                argv += ["--parent-build", parent / "native"]
+        process = stage("observe-" + name, argv)
+        filename = "report.json" if name == "unary" else "result.json" if name in HALF_PARENTS else "qualification.json"
+        path = a.output / name / filename
+        result = json.loads(path.read_bytes())
+        expected_status = "PASS" if name == "unary" else "SCOPED_PASS"
+        need(result["status"] == expected_status, "component observer failed: " + name)
+        # The original retained-gradient report binds source identity inside
+        # its complete source-admission object; the other observers expose it
+        # at the top level. Require the actual original field in each format.
+        observed_source = result["source"]["source_sha256"] if name == "retain" else result["source_sha256"]
+        need(result["native_sha256"] == built1["native_sha256"] and
+             observed_source == built1["source_sha256"], "observer used another native candidate: " + name)
+        if name == "unary":
+            need((result["cases"], result["view_backward_cases"], result["geometry_count"]) == (970, 485, 97),
+                 "the complete unary matrix is required")
+        elif name == "half-transpose":
+            need(result["case_count"] == len(result["cases"]) == 36 and result["words"] == 67952,
+                 "the complete transpose matrix is required")
+            need(result["retained"] == [[5, 128, 257], [6, 128, 257]], "transpose bounds changed")
+        elif name == "half-scalar":
+            need(result["case_count"] == len(result["cases"]) == 4422 and result["words"] == 395260,
+                 "the complete scalar Half matrix is required")
+            controls = result["resource_controls"]
+            need(len(controls) == 2 and {row["dtype"] for row in controls} == {5, 6} and
+                 all(0 <= row["refusal_at"] < 128 and row["replay_bytes"] == 65536 for row in controls),
+                 "both original physical allocation refusal/recovery controls are required")
+        elif name == "half-rank2":
+            need(len(result["cases"]) == 394 and sum(math.prod(row[1]) for row in result["cases"]) == 412138,
+                 "the complete rank-two Half matrix is required")
+            need(len(result["retained"]) == 10 and len(result["refusals"]) == 10,
+                 "rank-two retained cases and remaining refusal controls are required")
+            need([row for row in result["refusals"] if row[1] == "direct-half-transpose"] ==
+                 [[5, "direct-half-transpose", [3, 2]], [6, "direct-half-transpose", [3, 2]]],
+                 "direct Half transpose construction must remain refused")
+        if name in ("half-scalar", "half-rank2"):
+            successors = result["refusal_successors"]
+            shape = [1, 1] if name == "half-scalar" else [3, 2]
+            need(len(successors) == 2 and {row["dtype"] for row in successors} == {5, 6} and
+                 all(row["shape"] == shape and row["request"] == [3, 26] and
+                     row["prior_status"] == 7 and row["candidate_status"] == 0 for row in successors),
+                 "both exact prior-refusal/new-success observations are required")
+            adapter = json.loads((a.output / name / "observer-adapter.json").read_bytes())
+            need(adapter["replacement_sites"] == 4 and
+                 all(adapter[key] is True for key in ("whole_observer_inverse_verified",
+                     "original_numeric_matrix_unchanged", "original_predecessor_refusals_retained")),
+                 "strict Half observer adaptation is required")
+        if name not in HALF_PARENTS:
+            need(len(result["oracle_checks"]) == 11 and
+                 all(value is True for value in result["oracle_checks"].values()), "oracle provenance differs")
+        return {"suite": name, "status": expected_status, "report_sha256": sha(path),
+                "native_sha256": result["native_sha256"], "source_sha256": observed_source,
+                "frames": result.get("frames"), "process": process,
+                "cases": result.get("cases") if name == "unary" else
+                         len(result["cases"]) if name == "half-rank2" else result.get("case_count"),
+                "refusal_successors": len(result.get("refusal_successors", [])),
+                "actual_resource_controls": len(result.get("actual_resource_controls", result.get("resource_controls", [])))}
+
+    errors = []
+    with ThreadPoolExecutor(max_workers=a.jobs) as pool:
+        pending = {pool.submit(execute, name): name for name in SUITES}
+        for future in as_completed(pending):
+            try:
+                report["suites"].append(future.result())
+            except BaseException as error:
+                errors.append({"suite": pending[future], "error": str(error)})
+            report["failures"] = errors
+            save(a.output / "run.json", report)
+    need(not errors and {item["suite"] for item in report["suites"]} == set(SUITES),
+         "one or more mandatory integration observers failed")
+    inherited = [row for row in report["suites"] if row["suite"] in INHERITED]
+    need(sum(row["frames"] for row in inherited) == 59810, "inherited frame denominator changed")
+    for path, digest in watched.items():
+        need(sha(path) == digest, "integration input changed during execution: " + path)
+    report.update(status="SCOPED_PASS", all_suites_same_image=True, inputs_unchanged=True,
+                  source_inputs=watched, original_inherited_frames=59810,
+                  unary_cases=970, half_scalar_cases=4422, half_rank2_cases=394,
+                  half_transpose_cases=36, exact_refusal_successors=4)
+    save(a.output / "run.json", report)
+    return report
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    for name in ("prepared-runtime", "oracle-python", "install-report", "output"):
+        parser.add_argument("--" + name, type=lambda value: Path(value).absolute(), required=True)
+    parser.add_argument("--jobs", choices=(1, 2), type=int, default=1,
+                        help="Maximum simultaneous oracle processes; one preserves headroom for full inherited matrices")
+    a = parser.parse_args()
+    need(not sys.flags.optimize, "assertions must remain enabled")
+    need(REPOSITORY not in a.output.parents and a.output != REPOSITORY,
+         "execution output must be outside the checkout")
+    a.output.mkdir(parents=True, exist_ok=False)
+    (a.output / "logs").mkdir()
+    try:
+        result = run(a)
+        print(json.dumps({key: result[key] for key in
+              ("status", "native_sha256", "source_sha256", "functions", "unary_cases", "half_transpose_cases")}), flush=True)
+    except BaseException:
+        failure = {"status": "FAIL", "traceback": traceback.format_exc(), "runtime_qualified": False}
+        save(a.output / "failure.json", failure)
+        summary = a.output / "run.json"
+        if summary.is_file():
+            original = json.loads(summary.read_bytes())
+            original.update(status="FAIL", runtime_qualified=False,
+                            failure_sha256=sha(a.output / "failure.json"))
+            save(summary, original)
+        raise
+
+
+if __name__ == "__main__":
+    main()

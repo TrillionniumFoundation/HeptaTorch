@@ -1,0 +1,103 @@
+name: Native Common Autograd
+
+on:
+  pull_request:
+    paths:
+      - tools/current_runtime/**
+      - compatibility/**
+      - tests/**
+      - .github/workflows/native-autograd.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: native-common-autograd-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  common858:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    env:
+      ATEN_CPU_CAPABILITY: avx2
+      OMP_NUM_THREADS: "1"
+      MKL_NUM_THREADS: "1"
+      OPENBLAS_NUM_THREADS: "1"
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/validation/
+            /validation/unified-round-arg-20261204/
+            /validation/hosted.json
+
+      - name: Rebuild all native parents and two complete candidates
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3.12 -I -S -B tools/current_runtime/unified_autograd/prepare.py \
+            --repository "$GITHUB_WORKSPACE" --profile fixed \
+            --output "$RUNNER_TEMP/heptatorch-fixed858"
+
+      - name: Install and inspect the exact independent CPU oracle
+        id: oracle
+        shell: bash
+        run: |
+          set -euo pipefail
+          export TMPDIR="$RUNNER_TEMP/heptatorch-oracle-tmp"
+          export PIP_CACHE_DIR="$RUNNER_TEMP/heptatorch-oracle-cache"
+          mkdir -p "$TMPDIR" "$PIP_CACHE_DIR"
+          python3.12 -m venv "$RUNNER_TEMP/heptatorch-oracle"
+          oracle_python="$RUNNER_TEMP/heptatorch-oracle/bin/python"
+          wheel=$(python3.12 -I -S -B -c 'import json; from pathlib import Path; w=json.loads(Path("compatibility/pytorch-oracle-lock.json").read_text())["oracle"]["wheel"]; print(w["url"] + "#sha256=" + w["sha256"])')
+          "$oracle_python" -I -B -m pip install --disable-pip-version-check \
+            --timeout 120 --retries 8 --index-url https://download.pytorch.org/whl/cpu \
+            --report "$RUNNER_TEMP/heptatorch-pytorch-install.json" \
+            -r compatibility/pytorch-reference-requirements.txt "$wheel"
+          "$oracle_python" -I -B -W error -c \
+            'import site, sys, torch, numpy; from pathlib import Path; assert sys.flags.isolated and not site.ENABLE_USER_SITE; assert sys.prefix != sys.base_prefix; assert Path(torch.__file__).resolve().is_relative_to(Path(sys.prefix).resolve()); assert torch.__version__ == "2.15.0+cpu"; print(torch.__version__, torch.version.git_version, numpy.__version__)'
+
+      - name: Retain the verified public oracle download cache
+        if: steps.oracle.outcome == 'success'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: native-pinned-cpu-oracle-cache-${{ github.sha }}
+          path: ${{ runner.temp }}/heptatorch-oracle-cache
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
+
+      - name: Execute all nineteen suites against the same complete ELF
+        shell: bash
+        run: |
+          set -euo pipefail
+          prepared="$RUNNER_TEMP/heptatorch-fixed858"
+          python3.12 -I -S -B tools/current_runtime/unified_autograd/run.py \
+            --repository "$GITHUB_WORKSPACE" --profile fixed --jobs 2 \
+            --build "$prepared/candidate/native" \
+            --second-build "$prepared/second/native" \
+            --parent-build "$prepared/parent848/native" \
+            --parent-source "$prepared/inputs/parent848.hepta" \
+            --base-build "$prepared/parent854/native" \
+            --round-parent-build "$prepared/parent851/native" \
+            --pre-f64-build "$prepared/pre-f64/native" \
+            --torch-python "$RUNNER_TEMP/heptatorch-oracle/bin/python" \
+            --install-report "$RUNNER_TEMP/heptatorch-pytorch-install.json" \
+            --output "$RUNNER_TEMP/heptatorch-fixed858-execution"
+
+      - name: Retain native builds, actual streams, and every failure
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: native-common-autograd-${{ github.sha }}
+          path: |
+            ${{ runner.temp }}/heptatorch-fixed858
+            ${{ runner.temp }}/heptatorch-fixed858-execution
+            ${{ runner.temp }}/heptatorch-pytorch-install.json
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14

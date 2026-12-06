@@ -1,0 +1,22 @@
+fn opt_in_square_strided_gradient_word(s:mutbuf,y:u64,index:u64,g:u64,x:u64) -> (u64) effects(read,write,trap) entry(inspect)
+block inspect(s:mutbuf,y:u64,index:u64,g:u64,x:u64)
+  mask:u64 = const() {"value":2147483647}
+  inf:u64 = const() {"value":2139095040}
+  mx:u64 = bit.and(x,mask)
+  mg:u64 = bit.and(g,mask)
+  xn:bool = compare.gt(mx,inf)
+  gn:bool = compare.gt(mg,inf)
+  both:bool = bool.and(xn,gn)
+  branch both priority(s,y,index,g,x) ordinary(g,x)
+block priority(sp:mutbuf,yp:u64,ip:u64,gp:u64,xp:u64)
+  selected:u64 = call(sp,yp,ip) {"function":"native_gradient_mul_priority"}
+  zero:u64 = const() {"value":0}
+  right:bool = compare.ne(selected,zero)
+  word:u64 = select(right,xp,gp)
+  quiet:u64 = const() {"value":4194304}
+  result:u64 = bit.or(word,quiet)
+  ret(result)
+block ordinary(go:u64,xo:u64)
+  resulto:u64 = call(go,xo) {"function":"opt_in_square_f32_gradient_word"}
+  ret(resulto)
+end

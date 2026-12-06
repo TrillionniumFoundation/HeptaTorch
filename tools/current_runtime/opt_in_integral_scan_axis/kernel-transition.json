@@ -1,0 +1,54 @@
+{
+  "schema": "heptatorch.recovered-shared-axis-transition.v1",
+  "status": "NEW_IMPLEMENTATION_NOT_EXECUTED",
+  "functions": [
+    "opt_in_integral_reduce_axis",
+    "opt_in_integral_axis_extrema_word"
+  ],
+  "old_sha256": "a7423511da1e146edf4860c4f1ccbe6ff5509bec85e795c686f873b59f2b15c5",
+  "new_sha256": "175d765d3151d15fce8f6eb964cc2f2591fe0040ba388a70fecc74d007d95f8e",
+  "replacements": [
+    {
+      "purpose": "classify exact cumsum/cumprod modes5/6 and preserve I64-only arg modes",
+      "before": "  four_d:u64 = const() {\"value\":4}\n  value_mode_d:bool = compare.le(mode_dtype,two_d)\n  mode_valid_d:bool = compare.le(mode_dtype,four_d)\n  boolean_supported_d:bool = bool.and(boolean,value_mode_d)\n",
+      "after": "  five_d:u64 = const() {\"value\":5}\n  six_d:u64 = const() {\"value\":6}\n  value_mode_d:bool = compare.le(mode_dtype,two_d)\n  cumsum_mode_d:bool = compare.eq(mode_dtype,five_d)\n  cumprod_mode_d:bool = compare.eq(mode_dtype,six_d)\n  scan_mode_d:bool = bool.or(cumsum_mode_d,cumprod_mode_d)\n  boolean_mode_d:bool = bool.or(value_mode_d,scan_mode_d)\n  mode_valid_d:bool = compare.le(mode_dtype,six_d)\n  boolean_supported_d:bool = bool.and(boolean,boolean_mode_d)\n"
+    },
+    {
+      "purpose": "scans preserve the original axis length and shape",
+      "before": "block shape_axis(sa:mutbuf,xa:u64,da:u64,ra:u64,aa:u64,ka:u64,ia:u64,ja:u64,wa:u64,na:u64,mode_shape_axis:u64)\n  zero_a:u64 = const() {\"value\":0}\n  retain:bool = compare.ne(ka,zero_a)\n  one_a:u64 = const() {\"value\":1}\n  branch retain shape_write(sa,xa,da,ra,aa,ka,ia,ja,wa,na,one_a,mode_shape_axis) shape_next(sa,xa,da,ra,aa,ka,ia,ja,wa,na,mode_shape_axis)\n",
+      "after": "block shape_axis(sa:mutbuf,xa:u64,da:u64,ra:u64,aa:u64,ka:u64,ia:u64,ja:u64,wa:u64,na:u64,mode_shape_axis:u64)\n  zero_a:u64 = const() {\"value\":0}\n  one_a:u64 = const() {\"value\":1}\n  five_a:u64 = const() {\"value\":5}\n  six_a:u64 = const() {\"value\":6}\n  cumsum_a:bool = compare.eq(mode_shape_axis,five_a)\n  cumprod_a:bool = compare.eq(mode_shape_axis,six_a)\n  scan_a:bool = bool.or(cumsum_a,cumprod_a)\n  keep_requested_a:bool = compare.ne(ka,zero_a)\n  retain:bool = bool.or(keep_requested_a,scan_a)\n  retained_length_a:u64 = select(scan_a,wa,one_a)\n  branch retain shape_write(sa,xa,da,ra,aa,ka,ia,ja,wa,na,retained_length_a,mode_shape_axis) shape_next(sa,xa,da,ra,aa,ka,ia,ja,wa,na,mode_shape_axis)\n"
+    },
+    {
+      "purpose": "only value extrema and arg extrema reject an empty selected axis",
+      "before": "  extrema_ac:bool = compare.ne(mode_allocate,zero_ac)\n",
+      "after": "  four_ac:u64 = const() {\"value\":4}\n  nonproduct_ac:bool = compare.ne(mode_allocate,zero_ac)\n  value_or_arg_ac:bool = compare.le(mode_allocate,four_ac)\n  extrema_ac:bool = bool.and(nonproduct_ac,value_or_arg_ac)\n"
+    },
+    {
+      "purpose": "scan result dtype is always I64 including Bool input",
+      "before": "  product_mode:bool = compare.eq(mode_valid,zero_c)\n  output_dtype:u64 = select(product_mode,i64_c,input_dtype)\n",
+      "after": "  product_mode:bool = compare.eq(mode_valid,zero_c)\n  five_c:u64 = const() {\"value\":5}\n  six_c:u64 = const() {\"value\":6}\n  cumsum_c:bool = compare.eq(mode_valid,five_c)\n  cumprod_c:bool = compare.eq(mode_valid,six_c)\n  scan_c:bool = bool.or(cumsum_c,cumprod_c)\n  force_i64_c:bool = bool.or(product_mode,scan_c)\n  output_dtype:u64 = select(force_i64_c,i64_c,input_dtype)\n"
+    },
+    {
+      "purpose": "scan row count uses original numel divided by nonzero axis width",
+      "before": "  zero_i:u64 = const() {\"value\":0}\n  jump output_loop(si,xi,yi,wi,ni,count,zero_i,mode_output_start)\n",
+      "after": "  zero_i:u64 = const() {\"value\":0}\n  one_i:u64 = const() {\"value\":1}\n  five_i:u64 = const() {\"value\":5}\n  six_i:u64 = const() {\"value\":6}\n  cumsum_i:bool = compare.eq(mode_output_start,five_i)\n  cumprod_i:bool = compare.eq(mode_output_start,six_i)\n  scan_i:bool = bool.or(cumsum_i,cumprod_i)\n  zero_width_i:bool = compare.eq(wi,zero_i)\n  safe_width_i:u64 = select(zero_width_i,one_i,wi)\n  scan_rows_i:u64 = int.div.checked(count,safe_width_i)\n  groups_i:u64 = select(scan_i,scan_rows_i,count)\n  jump output_loop(si,xi,yi,wi,ni,groups_i,zero_i,mode_output_start)\n"
+    },
+    {
+      "purpose": "initialize sum to zero and product to one",
+      "before": "  identity:u64 = const() {\"value\":1}\n",
+      "after": "  product_identity_b:u64 = const() {\"value\":1}\n  five_b:u64 = const() {\"value\":5}\n  cumsum_b:bool = compare.eq(mode_row_start,five_b)\n  identity:u64 = select(cumsum_b,zero_b,product_identity_b)\n"
+    },
+    {
+      "purpose": "use wrapping addition or multiplication for explicit scan modes",
+      "before": "  product_m:bool = compare.eq(mode_product_step,zero_m)\n  multiplied_m:u64 = int.mul.wrap(am,vm)\n  extrema_m:u64 = call(am,vm,jm,compare_mode_m) {\"function\":\"opt_in_integral_axis_extrema_word\"}\n  value_m:u64 = select(product_m,multiplied_m,extrema_m)\n",
+      "after": "  five_m:u64 = const() {\"value\":5}\n  six_m:u64 = const() {\"value\":6}\n  cumsum_m:bool = compare.eq(mode_product_step,five_m)\n  cumprod_m:bool = compare.eq(mode_product_step,six_m)\n  scan_m:bool = bool.or(cumsum_m,cumprod_m)\n  reduction_product_m:bool = compare.eq(mode_product_step,zero_m)\n  product_m:bool = bool.or(reduction_product_m,cumprod_m)\n  multiplied_m:u64 = int.mul.wrap(am,vm)\n  summed_m:u64 = int.add.wrap(am,vm)\n  extrema_m:u64 = call(am,vm,jm,compare_mode_m) {\"function\":\"opt_in_integral_axis_extrema_word\"}\n  folded_m:u64 = select(product_m,multiplied_m,extrema_m)\n  value_m:u64 = select(cumsum_m,summed_m,folded_m)\n"
+    },
+    {
+      "purpose": "write each scan prefix at its original logical position",
+      "before": "  jump product_loop(sm,xm,ym,wm,nm,cm,im,bm,next_m,value_m,mode_product_step,next_best_m)\nblock output_store(st:mutbuf,xt:u64,yt:u64,wt:u64,nt:u64,ct:u64,it:u64,at:u64,mode_output_store:u64,best_output:u64)\n",
+      "after": "  branch scan_m scan_store(sm,xm,ym,wm,nm,cm,im,bm,next_m,value_m,mode_product_step,next_best_m) product_loop(sm,xm,ym,wm,nm,cm,im,bm,next_m,value_m,mode_product_step,next_best_m)\nblock scan_store(sx:mutbuf,xx:u64,yx:u64,wx:u64,nx:u64,cx:u64,ix:u64,bx:u64,jx:u64,ax:u64,mode_scan_store:u64,best_scan_store:u64)\n  scan_one_x:u64 = const() {\"value\":1}\n  scan_eight_x:u64 = const() {\"value\":8}\n  scan_zero_x:u64 = const() {\"value\":0}\n  scan_previous_j_x:u64 = int.sub.wrap(jx,scan_one_x)\n  scan_step_x:u64 = int.mul.wrap(scan_previous_j_x,nx)\n  scan_index_x:u64 = int.add.wrap(bx,scan_step_x)\n  scan_address_x:u64 = call(sx,yx,scan_index_x) {\"function\":\"taddr\"}\n  scan_written_x:u64 = call(sx,scan_address_x,scan_eight_x,ax) {\"function\":\"typed_store\"}\n  scan_ok_x:bool = compare.ne(scan_written_x,scan_zero_x)\n  branch scan_ok_x product_loop(sx,xx,yx,wx,nx,cx,ix,bx,jx,ax,mode_scan_store,best_scan_store) failure()\nblock output_store(srow:mutbuf,xrow:u64,yrow:u64,wrow:u64,nrow:u64,crow:u64,irow:u64,arow:u64,mode_row_store:u64,best_row_store:u64)\n  row_five:u64 = const() {\"value\":5}\n  row_six:u64 = const() {\"value\":6}\n  row_one:u64 = const() {\"value\":1}\n  row_cumsum:bool = compare.eq(mode_row_store,row_five)\n  row_cumprod:bool = compare.eq(mode_row_store,row_six)\n  row_scan:bool = bool.or(row_cumsum,row_cumprod)\n  row_next:u64 = int.add.wrap(irow,row_one)\n  branch row_scan output_loop(srow,xrow,yrow,wrow,nrow,crow,row_next,mode_row_store) reduced_store(srow,xrow,yrow,wrow,nrow,crow,irow,arow,mode_row_store,best_row_store)\nblock reduced_store(st:mutbuf,xt:u64,yt:u64,wt:u64,nt:u64,ct:u64,it:u64,at:u64,mode_output_store:u64,best_output:u64)\n"
+    }
+  ],
+  "historical_unavailable_kernel_sha256": "900679003181d55bbcdbee93783d2577497aa4911e24a3b2dc3ac5b8cc40ba4d",
+  "reconstruction": "Reimplemented from exact published command131 kernel; original command136 source bytes are unavailable. No historical native PASS is credited to this source."
+}

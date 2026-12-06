@@ -1,0 +1,323 @@
+#!/usr/bin/env python3
+"""Execute native F32 trunc/floor/ceil differentiation against locked Torch."""
+import argparse
+import hashlib
+import importlib.util
+import json
+import math
+from pathlib import Path
+import resource
+import struct
+import sys
+import traceback
+
+HERE = Path(__file__).resolve().parent
+OPS = {19: "trunc", 20: "floor", 21: "ceil"}
+PINS = {
+    "unified_cpu/qualify.py": "4e39fabfcdf2975b40f024420163e1af02926e98b17f9de1b95c68353ed95b8b",
+    "opt_in_integral_prod/qualify.py": "63cccdb9af6dcd5d848850e0ba25c1160c3440d0c004bb0283edbd86c8e396b5",
+    "opt_in_count_nonzero/lifecycle.py": "651a647df22f60576993488ffa4269f2b6beac23d92f5a19b7403516c3897ab8",
+    "opt_in_count_nonzero/qualify.py": "06429cf85a2f813657443ed785e728fa99379b9125058282c62576980663c3d2",
+    "opt_in_round_rne/qualify.py": "e517317bdfbbe668e0278530837fa0e36aaad083d8b9723b781e7f9fa1a5ea24",
+    "opt_in_round_autograd/qualify.py": "a26d27137f8ae16bb323c6efc72c403547157dded9a8153ece0a49d87de59f8c",
+}
+
+
+def sha(raw):
+    return hashlib.sha256(raw).hexdigest()
+
+
+def save(path, value):
+    path.write_text(json.dumps(value, indent=2, sort_keys=True) + "\n")
+
+
+def load(path, name, expected=None):
+    if expected and sha(path.read_bytes()) != expected:
+        raise ValueError("verification dependency changed: " + str(path))
+    spec = importlib.util.spec_from_file_location(name, path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def qualify(a, common, prod, life, count, old, round_ad, project):
+    native_build, native_inputs = common.admit_build(a.repository, a.build)
+    parent_build, parent_inputs = common.admit_build(a.repository, a.parent_build)
+    parent_source = a.parent_source.read_bytes()
+    assert (a.parent_build / "runtime.hepta").read_bytes() == parent_source
+    source_report = project.verify(parent_source, (a.build / "runtime.hepta").read_bytes())
+    oracle_dir = a.output / "oracle"
+    oracle_dir.mkdir()
+    _, oracle_checks = prod.observe(a.repository, oracle_dir, a.install_report, [])
+    import torch
+    w = prod.load(a.repository / "tests/integer_tensor_review/wire/protocol.py", "rounding_ad_wire", prod.WIRE)
+    prod.bind(a.repository / "tests/half_logical/native.py", prod.OWNER)
+    sys.path.insert(0, str(a.repository / "tests"))
+    from half_logical.native import Memory
+
+    def eager(raw, shape, grad=False):
+        return old.tensor(torch, 0, shape, raw).requires_grad_(grad)
+
+    def create(s, raw, shape, grad=False):
+        return prod.create(w, s, 0, shape, raw, int(grad))
+
+    def session(name, build=None):
+        s = w.Session((build or a.build) / "heptatorch", directory=a.output / name)
+        count.initialize(prod, w, s, Memory, life)
+        return s
+
+    def read(s, token, n):
+        row = s.run([(39, token, 0, n)])[0]
+        assert row["value"] == n
+        return row["payload"]
+
+    def gradient(s, token, expected):
+        assert s.run([(59, token)])[0]["value"] == 1
+        row = s.run([(11, token)])[0]
+        assert expected is not None
+        raw = bytes(expected.untyped_storage())
+        assert row["value"] == expected.numel() and row["payload"] == raw, (
+            "gradient differs", row["payload"][:64].hex(), raw[:64].hex())
+        return sha(raw)
+
+    def forward(s, x, raw, shape, px, op, grad):
+        before = prod.meta(w, s, x)
+        y = s.run([(3, op, x)])[0]["value"]
+        py = getattr(torch, OPS[op])(px)
+        meta = prod.meta(w, s, y)
+        physical, node = prod.physical(s, Memory, y, meta)
+        parent_ordinal = Memory(s.owner()["bytes"]).row(1, x)[6]
+        assert meta["requires_grad"] == int(grad)
+        assert node[5] == (53 if grad else 0)
+        if grad:
+            assert node[6] == parent_ordinal
+        assert node[35] == node[36] == node[37] == 0, "rounding must not save numerical values"
+        assert meta["storage_id"] != before["storage_id"] and meta["version_id"] != before["version_id"]
+        assert tuple(meta["shape"][:meta["rank"]]) == tuple(py.shape)
+        assert tuple(meta["strides"][:meta["rank"]]) == tuple(py.stride())
+        assert physical == bytes(py.untyped_storage()) == read(s, y, py.numel())
+        assert prod.meta(w, s, x) == before
+        assert prod.physical(s, Memory, x, before)[0] == raw
+        return y, py
+
+    rows, terminals = [], {}
+    for op, name in OPS.items():
+        s = session(name + "-autograd")
+        for number, (shape, raw, seeds) in enumerate(round_ad.cases()):
+            x = create(s, raw, shape, True)
+            px = eager(raw, shape, True)
+            before = prod.meta(w, s, x)
+            assert s.run([(59, x)])[0]["value"] == 0
+            rounds = []
+            for seed in seeds:
+                y, py = forward(s, x, raw, shape, px, op, True)
+                g = create(s, seed, shape)
+                py.backward(eager(seed, shape))
+                assert s.run([(29, y, g)])[0]["value"] == 1
+                got = gradient(s, x, px.grad)
+                assert prod.meta(w, s, x) == before
+                s.run([(41, g), (41, y)])
+                rounds.append({"seed_sha256": sha(seed), "gradient_sha256": got})
+            s.run([(70, x)])
+            px.grad = None
+            assert s.run([(59, x)])[0]["value"] == 0
+            y, py = forward(s, x, raw, shape, px, op, True)
+            g = create(s, seeds[0], shape)
+            py.backward(eager(seeds[0], shape))
+            assert s.run([(29, y, g)])[0]["value"] == 1
+            rematerialized = gradient(s, x, px.grad)
+            s.run([(41, g), (41, y), (41, x)])
+            # The same operation also retains its original no-grad metadata,
+            # values, independent output ownership and source-release behavior.
+            nx = create(s, raw, shape)
+            ny, npy = forward(s, nx, raw, shape, eager(raw, shape), op, False)
+            s.run([(41, nx)])
+            assert read(s, ny, npy.numel()) == bytes(npy.untyped_storage())
+            s.run([(41, ny)])
+            rows.append({"case": number, "operation": name, "shape": shape,
+                         "elements": math.prod(shape), "input_sha256": sha(raw),
+                         "rounds": rounds, "rematerialized_gradient_sha256": rematerialized})
+        terminals[name] = old.finish(s, life, Memory)
+    save(a.output / "autograd-cases.json", {"rows": rows, "terminal_counts": terminals})
+
+    graph_rows = []
+    s = session("graph-composition")
+    finite = [-3.5, -2.5, -1.5, -.5, 0., .5, 1.5, 2.5, 3.5, 4.25, -0.]
+    for op, name in OPS.items():
+        f = getattr(torch, name)
+        for shape in ((), (11,), (2, 3), (2, 1, 3, 2), (0,)):
+            n = math.prod(shape)
+            raw = struct.pack("<" + "f" * n, *[finite[i % len(finite)] for i in range(n)])
+            seed = struct.pack("<" + "f" * n, *[(-1. if i % 2 else 1.) for i in range(n)])
+            for mode in ("rounding_square", "square_rounding", "rounding_round", "fanout_left", "fanout_right"):
+                x = create(s, raw, shape, True)
+                px = eager(raw, shape, True)
+                if mode == "rounding_square":
+                    first = s.run([(3, op, x)])[0]["value"]
+                    y = s.run([(3, 16, first)])[0]["value"]
+                    py, held = torch.square(f(px)), [first]
+                elif mode == "square_rounding":
+                    first = s.run([(3, 16, x)])[0]["value"]
+                    y = s.run([(3, op, first)])[0]["value"]
+                    py, held = f(torch.square(px)), [first]
+                elif mode == "rounding_round":
+                    first = s.run([(3, 27, x)])[0]["value"]
+                    y = s.run([(3, op, first)])[0]["value"]
+                    py, held = f(torch.round(px)), [first]
+                else:
+                    r = s.run([(3, op, x)])[0]["value"]
+                    q = s.run([(3, 16, x)])[0]["value"]
+                    left, right = (r, q) if mode == "fanout_left" else (q, r)
+                    y = s.run([(2, 1, left, right)])[0]["value"]
+                    py = f(px) + torch.square(px) if mode == "fanout_left" else torch.square(px) + f(px)
+                    held = [r, q]
+                assert read(s, y, n) == bytes(py.untyped_storage())
+                s.run([(41, token) for token in held])
+                g = create(s, seed, shape)
+                py.backward(eager(seed, shape))
+                assert s.run([(29, y, g)])[0]["value"] == 1
+                got = gradient(s, x, px.grad)
+                s.run([(41, g), (41, y), (41, x)])
+                graph_rows.append({"operation": name, "mode": mode, "shape": shape,
+                                   "gradient_sha256": got, "intermediates_released_before_backward": True})
+    graph_terminal = old.finish(s, life, Memory)
+
+    s = session("mutation-and-controls")
+    parent = session("parent-controls", a.parent_build)
+    controls = []
+    for op, name in OPS.items():
+        for target in ("input", "output", "both"):
+            raw = struct.pack("<4f", .5, -1.5, 2.5, 3.5)
+            seed = round_ad.raw_words([0x7fc00001, 0x7f800000, 0xff800000, 0x80000000])
+            x = create(s, raw, (4,), True)
+            px = eager(raw, (4,), True)
+            y, py = forward(s, x, raw, (4,), px, op, True)
+            with torch.no_grad():
+                if target in ("input", "both"):
+                    s.run([(95, x, w.bits(1.))]); px.add_(1.)
+                if target in ("output", "both"):
+                    s.run([(95, y, w.bits(1.))]); py.add_(1.)
+            g = create(s, seed, (4,))
+            py.backward(eager(seed, (4,)))
+            assert s.run([(29, y, g)])[0]["value"] == 1
+            got = gradient(s, x, px.grad)
+            s.run([(41, g), (41, y), (41, x)])
+            controls.append({"operation": name, "mutation": target, "gradient_sha256": got})
+        x = create(s, struct.pack("<2f", .5, -1.5), (2,), True)
+        xp = create(parent, struct.pack("<2f", .5, -1.5), (2,), True)
+        parent.error([(3, op, xp)], 5)
+        s.error([(3, op, x), (3, op, 0)], 1)
+        s.error([(3, 22, x)], 5)  # frac's derivative is not the zero derivative.
+        s.run([(41, x)])
+        parent.run([(41, xp)])
+        s.error([(3, op, x)], 1)
+        boolean = prod.create(w, s, 1, (2,), b"\0\1")
+        s.error([(3, op, boolean)], 7)
+        s.run([(41, boolean)])
+        controls.append({"operation": name, "parent_grad_refusal": 5, "frac_grad_refusal": 5,
+                         "invalid_prefix_full_owner_rollback": True, "stale_refusal": 1, "Bool_refusal": 7})
+    control_terminal = old.finish(s, life, Memory)
+    parent_terminal = old.finish(parent, life, Memory)
+
+    resources = []
+    for op, name in OPS.items():
+        s = session(name + "-resource")
+        n = 8192
+        raw = struct.pack("<f", 1.5) * n
+        x = create(s, raw, (n,), True)
+        request = w.packet([(3, op, x)])
+        prior = resource.prlimit(s.pid, resource.RLIMIT_AS)
+        vm = int(next(line.split()[1] for line in Path(f"/proc/{s.pid}/status").read_text().splitlines()
+                      if line.startswith("VmSize:"))) * 1024
+        limit = vm + 1024 * 1024
+        assert prior[1] == resource.RLIM_INFINITY or limit <= prior[1]
+        live, refusal = [], None
+        try:
+            resource.prlimit(s.pid, resource.RLIMIT_AS, (limit, prior[1]))
+            for attempt in range(128):
+                before = s.owner()
+                status, result = w.parse(s.exchange(request))
+                if status:
+                    assert status == 3 and before == s.owner(), ("allocation refusal", status)
+                    refusal = attempt
+                    break
+                live.append(result[0]["value"])
+            assert refusal is not None, "the resource test did not reach a real shortage"
+        finally:
+            if s.poll() is None:
+                resource.prlimit(s.pid, resource.RLIMIT_AS, prior)
+                assert resource.prlimit(s.pid, resource.RLIMIT_AS) == prior
+        status, result = w.parse(s.exchange(request))
+        assert status == 0 and len(result) == 1
+        live.append(result[0]["value"])
+        g = create(s, struct.pack("<f", float("nan")) * n, (n,))
+        px = eager(raw, (n,), True)
+        py = getattr(torch, name)(px)
+        py.backward(torch.full((n,), float("nan")))
+        assert s.run([(29, live[-1], g)])[0]["value"] == 1
+        got = gradient(s, x, px.grad)
+        for y in live:
+            assert read(s, y, n) == bytes(py.untyped_storage())
+        s.run([(41, g)] + [(41, y) for y in live] + [(41, x)])
+        resources.append({"operation": name, "attempt": refusal, "outputs": len(live),
+                          "applied_limit": limit, "original_limit": prior,
+                          "same_request_recovered": True, "full_owner_rollback": True,
+                          "backward_gradient_sha256": got, "terminal_counts": old.finish(s, life, Memory)})
+
+    assert common.admit_build(a.repository, a.build)[0] == native_build
+    assert common.admit_build(a.repository, a.parent_build)[0] == parent_build
+    assert all(path.read_bytes() == raw for path, raw in {**native_inputs, **parent_inputs}.items())
+    assert project.verify(parent_source, (a.build / "runtime.hepta").read_bytes()) == source_report
+    transports = []
+    for directory in a.output.iterdir():
+        path = directory / "transport.json"
+        if not path.is_file():
+            continue
+        data = json.loads(path.read_bytes())
+        expected = parent_build["native_sha256"] if directory.name == "parent-controls" else native_build["native_sha256"]
+        assert data["exit_code"] == 0 and data["executable_sha256"] == expected and data["responses_before_stdin_eof"]
+        transports.append({"name": directory.name, "frames": data["frames"],
+                           "executable_sha256": expected, "receipt_sha256": sha(path.read_bytes())})
+    return {"schema": "heptatorch.rounding-f32-autograd-qualification.v1", "status": "SCOPED_PASS",
+            "native_executed": True, "pytorch_executed": True, "oracle_checks": oracle_checks,
+            "native_sha256": native_build["native_sha256"], "source_sha256": native_build["source_sha256"],
+            "parent_native_sha256": parent_build["native_sha256"], "source_admission": source_report,
+            "operations": OPS, "autograd_cases": len(rows), "no_grad_cases": len(rows),
+            "seeded_backward_rounds": 4 * len(rows), "autograd_rows": rows,
+            "graph_compositions": graph_rows, "controls": controls, "actual_resource_controls": resources,
+            "autograd_terminal_counts": terminals, "graph_terminal_counts": graph_terminal,
+            "control_terminal_counts": control_terminal, "parent_terminal_counts": parent_terminal,
+            "transports": transports, "frames": sum(row["frames"] for row in transports),
+            "canonical_credit": False, "full_rounding_derivative_contract_complete": False,
+            "full_pytorch_rewrite_complete": False}
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__)
+    for name in ("repository", "build", "parent-build", "parent-source", "install-report", "output"):
+        p.add_argument("--" + name, type=lambda value: Path(value).absolute(), required=True)
+    a = p.parse_args()
+    if sys.flags.optimize:
+        raise ValueError("assertions must remain enabled")
+    a.output.mkdir(parents=True, exist_ok=False)
+    try:
+        paths = a.repository / "tools/current_runtime"
+        watched = {str(paths / name): pin for name, pin in PINS.items()}
+        for path in (Path(__file__), HERE / "project.py", HERE / "backward.hepta", HERE / "source-contract.json", a.install_report):
+            watched[str(path)] = sha(path.read_bytes())
+        modules = [load(paths / name, "rounding_ad_dep" + str(i), watched[str(paths / name)])
+                   for i, name in enumerate(PINS)]
+        project = load(HERE / "project.py", "rounding_ad_projection")
+        report = qualify(a, *modules, project)
+        assert all(sha(Path(path).read_bytes()) == pin for path, pin in watched.items())
+        report["input_pins"] = watched
+        save(a.output / "qualification.json", report)
+        print(json.dumps({key: report[key] for key in ("status", "autograd_cases", "no_grad_cases",
+              "seeded_backward_rounds", "frames", "native_sha256")}, sort_keys=True))
+    except BaseException as error:
+        save(a.output / "failure.json", {"status": "FAIL", "error": str(error), "traceback": traceback.format_exc()})
+        raise
+
+
+if __name__ == "__main__":
+    main()

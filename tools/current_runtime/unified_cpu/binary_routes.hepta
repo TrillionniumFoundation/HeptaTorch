@@ -1,0 +1,29 @@
+  branch failed2 failure() unified_copysign(s2,o2,l2,r2)
+block unified_copysign(uc_sc:mutbuf,uc_oc:u64,uc_lc:u64,uc_rc:u64)
+  uc_copysignop:u64 = const() {"value":16}
+  uc_iscopy:bool = compare.eq(uc_oc,uc_copysignop)
+  branch uc_iscopy unified_copysign_dtype(uc_sc,uc_lc,uc_rc) route(uc_sc,uc_oc,uc_lc,uc_rc)
+block unified_copysign_dtype(uc_sd:mutbuf,uc_ld:u64,uc_rd:u64)
+  uc_dtype_l:u64 = call(uc_sd,uc_ld) {"function":"tensor_dtype"}
+  uc_dtype_r:u64 = call(uc_sd,uc_rd) {"function":"tensor_dtype"}
+  uc_f32:u64 = const() {"value":0}
+  uc_f64:u64 = const() {"value":4}
+  uc_l32:bool = compare.eq(uc_dtype_l,uc_f32)
+  uc_r32:bool = compare.eq(uc_dtype_r,uc_f32)
+  uc_l64:bool = compare.eq(uc_dtype_l,uc_f64)
+  uc_r64:bool = compare.eq(uc_dtype_r,uc_f64)
+  uc_mixed_a:bool = bool.and(uc_l32,uc_r64)
+  uc_mixed_b:bool = bool.and(uc_l64,uc_r32)
+  uc_mixed:bool = bool.or(uc_mixed_a,uc_mixed_b)
+  branch uc_mixed unified_copysign_mixed(uc_sd,uc_ld,uc_rd) unified_copysign_same(uc_sd,uc_ld,uc_rd,uc_l64)
+block unified_copysign_mixed(uc_sm:mutbuf,uc_lm:u64,uc_rm:u64)
+  uc_ym:u64 = call(uc_sm,uc_lm,uc_rm) {"function":"opt_in_copysign_mixed"}
+  ret(uc_ym)
+block unified_copysign_same(uc_ss:mutbuf,uc_ls:u64,uc_rs:u64,uc_is64:bool)
+  branch uc_is64 unified_copysign64(uc_ss,uc_ls,uc_rs) unified_copysign32(uc_ss,uc_ls,uc_rs)
+block unified_copysign32(uc_s32:mutbuf,uc_l32n:u64,uc_r32n:u64)
+  uc_y32:u64 = call(uc_s32,uc_l32n,uc_r32n) {"function":"opt_in_copysign_f32"}
+  ret(uc_y32)
+block unified_copysign64(uc_s64:mutbuf,uc_l64n:u64,uc_r64n:u64)
+  uc_y64:u64 = call(uc_s64,uc_l64n,uc_r64n) {"function":"opt_in_copysign_f64"}
+  ret(uc_y64)
