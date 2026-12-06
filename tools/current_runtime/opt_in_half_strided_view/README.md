@@ -25,14 +25,27 @@ still matches.
 
 ## Execution status
 
-Source projection and native compilation/linking have executed successfully.
+The complete standalone coordinator has executed successfully with
+**SCOPED_PASS: 1,843 cases, 38,443 wire frames, 34 controls and two actual
+allocation refusal/recovery pairs**. Its two cold builds reproduce all 16
+objects and the same ELF. All eleven independent Torch provenance checks
+pass, and all 81 retained F32 backward cases pass.
+
 The candidate source SHA-256 is
 `d17f519bbaea8a6da2a54b73d0aacb22b7bcfdea565a4e153a20d3736e3f343e`;
-its initial ELF SHA-256 is
+its ELF SHA-256 is
 `2160cc76f6bf04146c54958a648337fe07dc7a108658c6de3fc205f2b5e61dca`.
-The separate actual PyTorch 2.15 geometry preflight accepted all 1,843
-fixtures. Complete native numerical/ownership qualification is still
-required; the compile-only result does not establish runtime correctness.
+The [evidence index](evidence/index.json), [complete coordinator receipt](evidence/ci.json)
+and [independent qualification](evidence/report.json) retain the actual result.
+The complete [raw archive parts](evidence/index.json) contains 319 files,
+93,649,986 expanded bytes and 18,692,859 compressed bytes, including actual
+native/oracle streams, exact Torch expected bytes, both cold builds, parent
+source/image, native tools and the executed module. Every member was read
+back and checked for length, mode and SHA-256. Run
+`python3 -I -S -B tools/current_runtime/opt_in_half_strided_view/evidence/verify_archive.py`
+to repeat that physical readback. The executed-module README in the archive
+is the original pre-qualification status text; the execution receipts record
+the completed result.
 
 ## Independent qualification
 
