@@ -22,7 +22,7 @@ import time
 
 HEPTA = "f33d8da316de8fdf27b504371f1a5310997ff548"
 LEGACY = "31d5b1483714b32254730ba56787884c5c76e2fb"
-WORKFLOW_BLOB = "8f8e2f15beb28ae2e94fe0f5094f1de888e65c1e"
+BOOTSTRAP_CONTRACT_SHA256 = "93ded9b8b8c9dbd7fa515759e5d818fd2343ecbd53a7898ffc9dd72e5f81af86"
 ORACLE_LOCK = "ca2e54ce65083bbe0ab3d47b6878971271765ab35a9dd70725fa345fceed3944"
 REQUIREMENTS_BLOB = "ca2a75b08583618df47b76febea18e00bf104e80"
 PROBE_BLOB = "f14690e00072f6dc8f130195acac37f3b8293889"
@@ -73,6 +73,66 @@ def identity(path):
             "artifact changed while read: " + str(path))
     return {"path": str(path.absolute()), "bytes": len(raw), "sha256": sha(raw),
             "mode": stat.S_IMODE(b.st_mode)}
+
+def admit_bootstrap_workflow(path):
+    """Admit the eight original step records, in their original relative order.
+
+    This deliberately recognizes only the workflow's fixed, literal step
+    spelling. It does not interpret YAML or execute any surrounding workflow
+    step. Every name, metadata line and indented shell byte belongs to the
+    frozen record; unindented empty separator lines do not.
+    """
+    contract_path = Path(__file__).absolute().parent / "bootstrap-steps.json"
+    contract_id = identity(contract_path)
+    require(contract_id["sha256"] == BOOTSTRAP_CONTRACT_SHA256,
+            "bootstrap step contract changed; review before bootstrap")
+    contract_raw = contract_path.read_bytes()
+    require(sha(contract_raw) == contract_id["sha256"], "bootstrap contract changed while read")
+    contract = json.loads(contract_raw)
+    require(contract["schema"] == "heptatorch.recovery-bootstrap-steps.v1"
+            and [row["name"] for row in contract["steps"]] == STEP_NAMES,
+            "bootstrap step contract schema or order differs")
+    workflow_id = identity(path)
+    raw = path.read_bytes()
+    require(sha(raw) == workflow_id["sha256"], "workflow changed while read")
+    lines = raw.splitlines(keepends=True)
+    positions, admitted = [], []
+    for expected in contract["steps"]:
+        name = expected["name"]
+        marker = ("      - name: " + name + "\n").encode()
+        found = [i for i, line in enumerate(lines) if line == marker]
+        require(len(found) == 1, "bootstrap step missing or duplicated: " + name)
+        start = found[0]
+        end = start + 1
+        while end < len(lines) and (not lines[end].strip() or lines[end].startswith(b"        ")):
+            end += 1
+        # Empty, unindented lines separate YAML steps. Whitespace inside an
+        # indented shell line remains part of the exact recorded block.
+        while lines[end - 1] in (b"\n", b"\r\n"):
+            end -= 1
+        block = b"".join(lines[start:end])
+        require(len(block) == expected["step_bytes"] and sha(block) == expected["step_sha256"],
+                "bootstrap step bytes differ: " + name)
+        require(block.count(b"        run: |\n") == 1, "literal bootstrap run block required: " + name)
+        body = block.split(b"        run: |\n", 1)[1].splitlines(keepends=True)
+        require(all(line == b"\n" or line.startswith(b"          ") for line in body),
+                "unexpected bootstrap run indentation: " + name)
+        script = b"".join(line if line == b"\n" else line[10:] for line in body)
+        require(len(script) == expected["script_bytes"] and sha(script) == expected["script_sha256"],
+                "bootstrap shell bytes differ: " + name)
+        positions.append(start)
+        admitted.append(dict(expected, start_line=start + 1, script=script.decode()))
+    require(positions == sorted(positions), "bootstrap step order differs")
+    binding = {"contract": contract_id, "workflow": workflow_id,
+               "workflow_git_blob": blob(raw), "source_workflow": contract["source_workflow"],
+               "all_eight_step_records_match": True,
+               "surrounding_workflow_steps_executed": False}
+    return admitted, binding
+
+def bootstrap_contract(p):
+    steps, binding = admit_bootstrap_workflow(p.repo / ".github/workflows/current-runtime.yml")
+    return dict(binding, steps=[{k: v for k, v in step.items() if k != "script"} for step in steps],
+                native_toolchain_built=False, native_cases_executed=0)
 
 def host_observation():
     cpu = {}
@@ -181,8 +241,7 @@ def prepare_sources(p):
 
 def compiler(p):
     source_home = getattr(p, "source_home", p.output)
-    raw = (p.repo / ".github/workflows/current-runtime.yml").read_bytes()
-    require(blob(raw) == WORKFLOW_BLOB, "workflow bytes changed; review before bootstrap")
+    steps, binding = admit_bootstrap_workflow(p.repo / ".github/workflows/current-runtime.yml")
     for name, expected in [("hepta", HEPTA), ("heptatorch-legacy", LEGACY)]:
         head = p.run("compiler-"+name+"-head", ["git", "-C", source_home/name, "rev-parse", "HEAD"]).decode().strip()
         require(head == expected, "wrong source head")
@@ -191,17 +250,9 @@ def compiler(p):
     (shim / "python3").symlink_to(p.python)
     env = {"RUNNER_TEMP": str(p.output), "GITHUB_WORKSPACE": str(p.repo),
            "PATH": str(shim) + os.pathsep + os.environ.get("PATH", "/usr/bin:/bin")}
-    text = raw.decode()
     extracted = []
-    for i, name in enumerate(STEP_NAMES):
-        mark = "      - name: " + name + "\n"
-        require(text.count(mark) == 1, "step identity: " + name)
-        body = text.split(mark, 1)[1].split("\n      - name:", 1)[0]
-        require(body.count("        run: |\n") == 1, "literal run block required")
-        body = body.split("        run: |\n", 1)[1]
-        lines = body.rstrip().splitlines()
-        require(all(not line or line.startswith("          ") for line in lines), "unexpected run indentation")
-        original = "\n".join(line[10:] if line else "" for line in lines) + "\n"
+    for i, step in enumerate(steps):
+        name, original = step["name"], step["script"]
         script = "set -euo pipefail\n" + original
         for suffix in ("hepta", "heptatorch-legacy"):
             script = script.replace("Path('.toolchain/"+suffix+"')", "Path("+repr(str(source_home/suffix))+")")
@@ -212,14 +263,16 @@ def compiler(p):
         path = p.directory/(stem+".sh")
         path.write_text(script)
         extracted.append({"name": name, "original": identity(p.directory/(stem+".original.sh")),
-                          "rendered": identity(path)})
+                          "rendered": identity(path), "workflow_step_sha256": step["step_sha256"],
+                          "workflow_step_bytes": step["step_bytes"]})
         p.run("step-"+stem, ["/bin/bash", path], env=env, timeout=1800)
     tools = {}
     for name, expected in TOOLS.items():
         row = identity(p.output/name)
         require(row["sha256"] == expected, "native tool identity: " + name)
         tools[name] = row
-    return {"workflow_git_blob": WORKFLOW_BLOB, "steps": extracted, "tools": tools}
+    return {"workflow_git_blob": binding["workflow_git_blob"], "bootstrap_admission": binding,
+            "steps": extracted, "tools": tools}
 
 def independent_compiler(p):
     """Build tools with private fixed inputs, separate from the unknown source job."""
@@ -338,13 +391,14 @@ def main():
     parser.add_argument("--repository", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--python", type=Path, default=Path("/usr/bin/python3.12"))
-    parser.add_argument("--phase", choices=("sources", "compiler", "oracle", "oracle-retry", "compiler-independent"), required=True)
+    parser.add_argument("--phase", choices=("sources", "compiler", "oracle", "oracle-retry", "compiler-independent", "bootstrap-contract"), required=True)
     args = parser.parse_args()
     require(__debug__, "assertions must remain enabled")
     p = Phase(args.repository.absolute(), args.output.absolute(), args.phase, args.python.absolute())
     try:
         result = {"sources": prepare_sources, "compiler": compiler, "oracle": oracle,
-                  "oracle-retry": retry_oracle, "compiler-independent": independent_compiler}[args.phase](p)
+                  "oracle-retry": retry_oracle, "compiler-independent": independent_compiler,
+                  "bootstrap-contract": bootstrap_contract}[args.phase](p)
         p.finish(result)
     except BaseException as error:
         p.fail(error)
