@@ -9,6 +9,7 @@ import json
 import math
 import os
 from pathlib import Path
+import runpy
 import signal
 import subprocess
 import sys
@@ -23,6 +24,8 @@ PARENT_IMAGE = "efa3e7164d6ad6a78f99d8632548585c43fe127713a3d4b967b2f5b340b894d4
 RANK2_IMAGE = "2561f21a761ae9b19ccb83b1e2c646c6be4407aa2a937e7ec32a75c8867b53f2"
 COMPILER = "b1c851a0896fa6071f800e1146c3c27d0c6cf85059e9a6281b46d42908a3f59f"
 LINKER = "761a941fd7a2d53eb9b45869fcfc20e970640e9dd11d60f7c61a89812b61d74e"
+BEFORE_HALF_SOURCE = "87bf0879e44c634e956284c341670b7b03817358d92b12a48eae84fe3ee539c6"
+BEFORE_HALF_IMAGE = "658de2a301f319d765c94087ac2b3dac21a0bddfd634a4b6f2e048f53e8b66b7"
 INHERITED = ("qualify", "mixed", "retain", "seed_layouts")
 HALF_PARENTS = {
     "half-scalar": ("sign-frac", "native-sign-frac-f32-autograd", "signfracad",
@@ -31,9 +34,13 @@ HALF_PARENTS = {
                    "717f2c07c983435b4cb92bbaeb52c52014a72b379d10517e3e46dd6d12d7fd33"),
     "half-transpose": ("half-rank2", "native-half-abs-rank2", "halfabsrank2", RANK2_IMAGE),
 }
-SUITES = ("unary", *HALF_PARENTS, *INHERITED)
+HALF_OPERATIONS = ("half-rounding", "half-sign")
+SOURCE_ADMISSION_SUITES = (*HALF_OPERATIONS, "empty-f32-view")
+SUITES = ("unary", *HALF_PARENTS, *INHERITED, "square", "square-seed-layouts",
+          "reciprocal-autograd", "reciprocal-strided", "reciprocal-seed-layouts", *SOURCE_ADMISSION_SUITES)
 FAILURE_RESERVE_BYTES = 1 << 20
 MINIMUM_FREE_BYTES = 512 << 20
+MINIMUM_SPLIT_NATIVE_FREE_BYTES = 256 << 20
 
 
 def sha(path):
@@ -94,9 +101,17 @@ def run(a):
                        MKL_NUM_THREADS="1", OPENBLAS_NUM_THREADS="1")
     core = [sys.executable, "-I", "-S", "-B"]
     oracle = [str(a.oracle_python), "-I", "-B"]
-    report = {"schema": "heptatorch.native-integration-run.v2", "status": "RUNNING", "jobs": a.jobs,
+    report = {"schema": "heptatorch.native-integration-run.v3", "status": "RUNNING", "jobs": a.jobs,
               "oracle_lock": str(a.oracle_lock) if a.oracle_lock else None,
               "minimum_free_bytes": MINIMUM_FREE_BYTES, "initial_free_bytes": a.initial_free_bytes,
+              "initial_observer_free_bytes": a.initial_observer_free_bytes,
+              "minimum_native_free_bytes": a.minimum_native_free_bytes,
+              "minimum_observer_free_bytes": MINIMUM_FREE_BYTES,
+              "separate_output_filesystems": a.separate_output_filesystems,
+              "native_filesystem_device": a.native_filesystem_device,
+              "observer_filesystem_device": a.observer_filesystem_device,
+              "storage_budget_basis": "First complete sixteen-suite build tree measured about 227 MiB; separate observer streams permit a 256 MiB native-space floor after reserving the terminal receipt. Same-filesystem output keeps the 512 MiB floor.",
+              "native_output": str(a.output), "observer_output": str(a.observer_output),
               "required_suites": list(SUITES), "stages": [], "suites": [],
               "canonical_credit": False, "full_pytorch_rewrite_complete": False}
     save(a.output / "run.json", report)
@@ -169,6 +184,22 @@ def run(a):
         need(sha(before / "native/heptatorch") == digest,
              "original Half predecessor ELF differs: " + source_name)
         predecessors[suite] = before
+    square_parent = a.output / "unary-parent"
+    square_parent.mkdir()
+    report["stages"].append(stage("unary-partition", [*core, RUNTIME / "partition.py",
+        "--runtime", first / "stages/unary.hepta", "--name", "native-f32-unary-strided",
+        "--prefix", "unarystrided", "--output", square_parent / "source"]))
+    build("unary-build", square_parent / "source", square_parent / "native")
+    half_operations_parent = a.output / "before-half-operations-parent"
+    half_operations_parent.mkdir()
+    need(sha(first / "stages/before-half-operations.hepta") == BEFORE_HALF_SOURCE,
+         "the exact common predecessor source before Half operations is required")
+    report["stages"].append(stage("before-half-operations-partition", [*core, RUNTIME / "partition.py",
+        "--runtime", first / "stages/before-half-operations.hepta", "--name", "integrated-unary-half-native",
+        "--prefix", "integrated", "--output", half_operations_parent / "source"]))
+    build("before-half-operations-build", half_operations_parent / "source", half_operations_parent / "native")
+    need(sha(half_operations_parent / "native/heptatorch") == BEFORE_HALF_IMAGE,
+         "the exact common predecessor ELF before Half operations is required")
     built1 = json.loads((first / "native/build.json").read_bytes())
     built2 = json.loads((second / "native/build.json").read_bytes())
     need(built1["source_sha256"] == built2["source_sha256"], "cold source identities differ")
@@ -181,23 +212,33 @@ def run(a):
     save(a.output / "run.json", report)
 
     def execute(name):
-        replay = "half_replay.py" if name in ("half-scalar", "half-rank2") else "replay.py"
-        argv = [*oracle, HERE / replay, name, "--build", first / "native",
-                "--install-report", a.install_report, "--output", a.output / name]
-        if name in HALF_PARENTS:
+        wire_census_sha256 = None
+        replay = "sign_frac_replay.py" if name == "qualify" else (
+                 "half_replay.py" if name in ("half-scalar", "half-rank2") else
+                 "source_replay.py" if name in SOURCE_ADMISSION_SUITES else "replay.py")
+        argv = [*oracle, HERE / replay, *([] if name == "qualify" else [name]), "--build", first / "native",
+                "--install-report", a.install_report, "--output", a.observer_output / name]
+        if name in HALF_OPERATIONS:
+            half_parent = parent if name == "half-sign" else half_operations_parent
+            argv += ["--parent", half_parent / "native/heptatorch",
+                     "--parent-source", parent / "aggregate.hepta", "--second-build", second / "native"]
+        elif name in HALF_PARENTS:
             source_name = HALF_PARENTS[name][0]
             argv += ["--parent", predecessors[name] / "native/heptatorch",
                      "--parent-source", first / "stages" / (source_name + ".hepta"),
                      "--second-build", second / "native"]
         else:
             argv += ["--repository", REPOSITORY, "--parent-source", parent / "aggregate.hepta"]
-            if name == "qualify":
+            if name in ("qualify", "reciprocal-autograd", "reciprocal-strided", "empty-f32-view"):
                 argv += ["--parent-build", parent / "native"]
+            elif name == "square":
+                argv += ["--parent-build", square_parent / "native"]
         process = stage("observe-" + name, argv, oracle_stage=True)
-        filename = "report.json" if name == "unary" else "result.json" if name in HALF_PARENTS else "qualification.json"
-        path = a.output / name / filename
+        pass_suites = ("unary", "square", "reciprocal-strided")
+        filename = "report.json" if name in (*pass_suites, "half-rounding", "empty-f32-view") else "result.json" if name in (*HALF_PARENTS, "half-sign") else "qualification.json"
+        path = a.observer_output / name / filename
         result = json.loads(path.read_bytes())
-        expected_status = "PASS" if name == "unary" else "SCOPED_PASS"
+        expected_status = "PASS" if name in pass_suites else "SCOPED_PASS"
         need(result["status"] == expected_status, "component observer failed: " + name)
         # The original retained-gradient report binds source identity inside
         # its complete source-admission object; the other observers expose it
@@ -208,6 +249,73 @@ def run(a):
         if name == "unary":
             need((result["cases"], result["view_backward_cases"], result["geometry_count"]) == (970, 485, 97),
                  "the complete unary matrix is required")
+        elif name == "square":
+            need((result["cases"], result["view_backward_cases"], result["geometry_count"]) == (194, 97, 97),
+                 "the complete strided square matrix is required")
+            need(result["parent_refusals"] == 176 and result["parent_successes_preserved"] == 18,
+                 "all original square predecessor refusals and successes are required")
+            need(len(result["controls"]) == 4,
+                 "square saved-input invalidation and retained-output controls are required")
+            need(result["parent_native_sha256"] == sha(square_parent / "native/heptatorch"),
+                 "square observer used another actual predecessor")
+        elif name == "square-seed-layouts":
+            need(result["cases"] == len(result["rows"]) == 28 and
+                 result["seeded_backward_rounds"] == 84 and
+                 sum(len(row["rounds"]) for row in result["rows"]) == 84,
+                 "the complete square incoming-gradient matrix is required")
+        elif name == "reciprocal-autograd":
+            need((result["autograd_cases"], result["seeded_backward_rounds"],
+                  result["special_scalar_pairs"], result["graph_compositions"]) == (390, 906, 324, 30),
+                 "the complete reciprocal differentiation corpus is required")
+            need(result["parent_native_sha256"] == PARENT_IMAGE and
+                 len(result["actual_resource_controls"]) == 1,
+                 "reciprocal predecessor and actual allocation recovery controls are required")
+        elif name == "reciprocal-strided":
+            need((result["cases"], result["view_backward_cases"], result["geometry_count"]) == (194, 97, 97),
+                 "the complete reciprocal geometry matrix is required")
+            need(result["parent_native_sha256"] == PARENT_IMAGE and
+                 result["parent_refusals"] == 185 and result["parent_retained_successes"] == 9,
+                 "all reciprocal actual predecessor refusals and retained successes are required")
+        elif name == "reciprocal-seed-layouts":
+            need(result["cases"] == len(result["rows"]) == 16 and
+                 result["seeded_backward_rounds"] == 48 and
+                 sum(len(row["rounds"]) for row in result["rows"]) == 48,
+                 "the complete reciprocal incoming-gradient matrix is required")
+        elif name == "half-sign":
+            need(result["case_count"] == len(result["cases"]) == 302 and result["elements"] == 668094,
+                 "the complete Half sign corpus is required")
+            need(result["complete_bit_patterns_per_dtype"] == 65536 and
+                 all(sum(row["elements"] for row in result["cases"] if
+                         row["dtype"] == dtype and row["case"] == "exhaustive-bit-patterns") == 65536
+                     for dtype in (5, 6)), "all 65536 words of both Half sign dtypes are required")
+            need(len(result["resource_controls"]) == 2 and len(result["retained_regressions"]) == 6 and
+                 all(row["status"] == 3 and row["owner_unchanged"] and row["identical_request_recovered"]
+                     for row in result["resource_controls"]),
+                 "both Half sign resource recoveries and original Half regressions are required")
+        elif name == "half-rounding":
+            need(result["cases"] == 1524 and result["words"] == 836896 and
+                 result["exhaustive_words_per_dtype_per_operation"] == 65536,
+                 "the complete Half rounding corpus is required")
+            need(result["parent_native_sha256"] == sha(half_operations_parent / "native/heptatorch"),
+                 "Half rounding must replay the actual common predecessor")
+            need(len(result["resource_controls"]) == 8 and len(result["unchanged_routes"]) == 48 and
+                 all(row["refusal_status"] == 3 and row["owner_unchanged"] for row in result["resource_controls"]),
+                 "all Half rounding resource recoveries and common predecessor routes are required")
+        elif name == "empty-f32-view":
+            need((result["cases"], result["required_cases"], result["empty_cases"],
+                  result["view_backward_cases"], result["newly_accepted_cases"]) ==
+                 (2130, 2130, 2106, 791, 846),
+                 "the complete empty F32 view and preserved F64 geometry matrix is required")
+            need(result["parent_native_sha256"] == PARENT_IMAGE and result["frames"] == 51113 and
+                 len(result["controls"]) == 16,
+                 "all original empty-view predecessor observations and protocol controls are required")
+            cases = json.loads((a.observer_output / name / "cases.json").read_bytes())
+            need(len(cases) == 2130 and all(row["input_unchanged"] and
+                 row["root_release_and_child_recreation"] and row["transaction_rollback"] for row in cases),
+                 "all empty-view alias lifetime, rollback and unchanged-input observations are required")
+            need(all(cases[i]["fixture"]["name"] == "beyond-ordinary-byte-offset" and
+                 cases[i]["fixture"]["offset"] == ((1 << 61), (1 << 61) + 1, (1 << 63) - 1)[i // 2]
+                 for i in range(6)), "all six actual tagged empty-view offset cases are required")
         elif name == "half-transpose":
             need(result["case_count"] == len(result["cases"]) == 36 and result["words"] == 67952,
                  "the complete transpose matrix is required")
@@ -234,7 +342,7 @@ def run(a):
                  all(row["shape"] == shape and row["request"] == [3, 26] and
                      row["prior_status"] == 7 and row["candidate_status"] == 0 for row in successors),
                  "both exact prior-refusal/new-success observations are required")
-            adapter = json.loads((a.output / name / "observer-adapter.json").read_bytes())
+            adapter = json.loads((a.observer_output / name / "observer-adapter.json").read_bytes())
             need(adapter["replacement_sites"] == 4 and
                  all(adapter[key] is True for key in ("whole_observer_inverse_verified",
                      "original_numeric_matrix_unchanged", "original_predecessor_refusals_retained")),
@@ -242,12 +350,52 @@ def run(a):
         if name not in HALF_PARENTS:
             need(len(result["oracle_checks"]) == 11 and
                  all(value is True for value in result["oracle_checks"].values()), "oracle provenance differs")
+        if name in SOURCE_ADMISSION_SUITES:
+            adapter = json.loads((a.observer_output / name / "observer-adapter.json").read_bytes())
+            need(adapter["replacement_sites"] == 1 and all(adapter[key] is True for key in
+                 ("whole_observer_inverse_verified", "original_numerical_matrix_unchanged",
+                  "original_ownership_and_resource_controls_unchanged", "only_source_admission_callback_added")),
+                 "strict complete independent observer admission is required")
+        reciprocal_successors = result.get("reciprocal_refusal_successors", [])
+        if name == "qualify":
+            need(len(reciprocal_successors) == 2 and
+                 {row["operation"] for row in reciprocal_successors} == {"sign", "frac"},
+                 "both original sign/frac reciprocal refusal successors are required")
+            for row in reciprocal_successors:
+                need(row["request"] == [3, 17] and row["shape"] == [2] and
+                     row["prior_status"] == 5 and row["candidate_status"] == 0 and
+                     row["original_control_frames"] == 2 and row["added_frames"] > 0 and
+                     row["observed_control_frames"] - row["original_control_frames"] == row["added_frames"] and
+                     all(row[key] is True for key in ("independent_output_ownership", "input_unchanged",
+                                                      "output_survives_input_release")),
+                     "invalid reciprocal successor observation")
+            adapter = json.loads((a.observer_output / name / "observer-adapter.json").read_bytes())
+            need(adapter["replacement_sites"] == 5 and adapter["original_reciprocal_request_instances"] == 2 and
+                 all(adapter[key] is True for key in ("whole_observer_inverse_verified",
+                     "original_sign_frac_numeric_matrix_unchanged", "original_predecessor_refusals_retained")),
+                 "strict original sign/frac observer adaptation is required")
+            census = runpy.run_path(str(HERE / "frame_census.py"), run_name="integrated_wire_census")
+            checked_census = census["verify"](a.observer_output / name, result)
+            need(checked_census["raw_sessions_verified"] == 14 and
+                 checked_census["successor_added_frames"] ==
+                 sum(row["added_frames"] for row in reciprocal_successors),
+                 "the complete actual wire census must explain every added reciprocal frame")
+            census_path = a.observer_output / name / "frame-census.json"
+            save(census_path, checked_census)
+            wire_census_sha256 = sha(census_path)
         return {"suite": name, "status": expected_status, "report_sha256": sha(path),
+                "report": str(path),
+                "physical_wire_census_sha256": wire_census_sha256,
                 "native_sha256": result["native_sha256"], "source_sha256": observed_source,
                 "frames": result.get("frames"), "process": process,
-                "cases": result.get("cases") if name == "unary" else
+                "cases": result.get("autograd_cases") if name == "reciprocal-autograd" else
+                         result.get("cases") if name in ("unary", "square", "square-seed-layouts",
+                                                         "reciprocal-strided", "reciprocal-seed-layouts",
+                                                         "half-rounding", "empty-f32-view") else
                          len(result["cases"]) if name == "half-rank2" else result.get("case_count"),
                 "refusal_successors": len(result.get("refusal_successors", [])),
+                "reciprocal_refusal_successors": len(reciprocal_successors),
+                "reciprocal_successor_added_frames": sum(row["added_frames"] for row in reciprocal_successors),
                 "actual_resource_controls": len(result.get("actual_resource_controls", result.get("resource_controls", [])))}
 
     errors = []
@@ -263,13 +411,26 @@ def run(a):
     need(not errors and {item["suite"] for item in report["suites"]} == set(SUITES),
          "one or more mandatory integration observers failed")
     inherited = [row for row in report["suites"] if row["suite"] in INHERITED]
-    need(sum(row["frames"] for row in inherited) == 59810, "inherited frame denominator changed")
+    successor_frames = sum(row["reciprocal_successor_added_frames"] for row in inherited)
+    need(sum(row["frames"] for row in inherited) - successor_frames == 59810,
+         "original inherited frame denominator changed beyond the explicit reciprocal successors")
     for path, digest in watched.items():
         need(sha(path) == digest, "integration input changed during execution: " + path)
     report.update(status="SCOPED_PASS", all_suites_same_image=True, inputs_unchanged=True,
                   source_inputs=watched, original_inherited_frames=59810,
+                  observed_inherited_frames=sum(row["frames"] for row in inherited),
+                  reciprocal_successor_added_frames=successor_frames,
                   unary_cases=970, half_scalar_cases=4422, half_rank2_cases=394,
-                  half_transpose_cases=36, exact_refusal_successors=4)
+                  half_transpose_cases=36, square_cases=194, square_view_backward_cases=97,
+                  square_seed_layout_cases=28, square_seeded_backward_rounds=84,
+                  reciprocal_autograd_cases=390, reciprocal_seeded_backward_rounds=906,
+                  reciprocal_strided_cases=194, reciprocal_view_backward_cases=97,
+                  reciprocal_seed_layout_cases=16, reciprocal_seed_layout_backward_rounds=48,
+                  half_sign_cases=302, half_sign_elements=668094,
+                  half_rounding_cases=1524, half_rounding_words=836896,
+                  empty_f32_view_cases=2130, empty_f32_view_backward_cases=791,
+                  empty_view_prior_refusal_successors=846,
+                  exact_refusal_successors=4)
     save(a.output / "run.json", report)
     return report
 
@@ -282,19 +443,38 @@ def main():
                         help="Maximum simultaneous oracle processes; one preserves headroom for full inherited matrices")
     parser.add_argument("--oracle-lock", type=lambda value: Path(value).absolute(),
                         help="Shared advisory lock held only while a Torch observer executes")
+    parser.add_argument("--observer-output", type=lambda value: Path(value).absolute(),
+                        help="Optional separate filesystem for full observer streams; native executables stay under output")
     a = parser.parse_args()
     need(not sys.flags.optimize, "assertions must remain enabled")
+    a.output = a.output.resolve()
+    if a.observer_output is not None:
+        a.observer_output = a.observer_output.resolve()
     need(REPOSITORY not in a.output.parents and a.output != REPOSITORY,
          "execution output must be outside the checkout")
     a.output.mkdir(parents=True, exist_ok=False)
+    if a.observer_output is None:
+        a.observer_output = a.output
+    need(REPOSITORY not in a.observer_output.parents and a.observer_output != REPOSITORY,
+         "observer output must be outside the checkout")
+    if a.observer_output != a.output:
+        a.observer_output.mkdir(parents=True, exist_ok=False)
     (a.output / "logs").mkdir()
     reserved = a.output / "failure-reserve.bin"
     reserve_failure(reserved)
     try:
         filesystem = os.statvfs(a.output)
         a.initial_free_bytes = filesystem.f_bavail * filesystem.f_frsize
-        need(a.initial_free_bytes >= MINIMUM_FREE_BYTES,
-             "at least 512 MiB of free execution space is required before native integration")
+        observer_filesystem = os.statvfs(a.observer_output)
+        a.initial_observer_free_bytes = observer_filesystem.f_bavail * observer_filesystem.f_frsize
+        a.native_filesystem_device = a.output.stat().st_dev
+        a.observer_filesystem_device = a.observer_output.stat().st_dev
+        a.separate_output_filesystems = a.native_filesystem_device != a.observer_filesystem_device
+        a.minimum_native_free_bytes = MINIMUM_SPLIT_NATIVE_FREE_BYTES if a.separate_output_filesystems else MINIMUM_FREE_BYTES
+        need(a.initial_free_bytes >= a.minimum_native_free_bytes,
+             "insufficient free native execution space for the actual filesystem layout")
+        need(a.initial_observer_free_bytes >= MINIMUM_FREE_BYTES,
+             "at least 512 MiB of free observer space is required before native integration")
         result = run(a)
         print(json.dumps({key: result[key] for key in
               ("status", "native_sha256", "source_sha256", "functions", "unary_cases", "half_transpose_cases")}), flush=True)

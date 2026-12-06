@@ -12,6 +12,8 @@ spec.loader.exec_module(integration)
 RUNTIME = HERE.parent
 SIGN = RUNTIME / "opt_in_sign_frac_autograd"
 UNARY = RUNTIME / "opt_in_unary_strided"
+SQUARE = RUNTIME / "opt_in_square_strided"
+RECIPROCAL = RUNTIME / "opt_in_reciprocal_autograd"
 
 
 class Admission:
@@ -21,12 +23,27 @@ class Admission:
 
 
 def original_observer(name):
-    directory = "opt_in_unary_strided" if name == "unary" else "opt_in_sign_frac_autograd"
-    filename = "qualify" if name == "unary" else name
+    if name.startswith("reciprocal-"):
+        directory = "opt_in_reciprocal_autograd"
+        filename = {"reciprocal-autograd": "qualify", "reciprocal-strided": "strided",
+                    "reciprocal-seed-layouts": "seed_layouts"}[name]
+    elif name in ("square", "square-seed-layouts"):
+        directory = "opt_in_square_strided"
+        filename = "qualify" if name == "square" else "seed_layouts"
+    else:
+        directory = "opt_in_unary_strided" if name == "unary" else "opt_in_sign_frac_autograd"
+        filename = "qualify" if name == "unary" else name
     observer = integration.load(directory + "/" + filename + ".py")
     original_load = observer.load
 
     def source_admission(path, *args, **kwargs):
+        if Path(path) in (SQUARE / "project.py", RECIPROCAL / "project.py"):
+            # Preserve the original parent projector used by the square
+            # observer's actual predecessor-success/refusal comparison.
+            projection = original_load(path, *args, **kwargs)
+            integration.pinned(str(Path(path).relative_to(RUNTIME)))
+            projection.verify = integration.verify
+            return projection
         if Path(path) in (SIGN / "project.py", UNARY / "project.py"):
             integration.pinned(str(Path(path).relative_to(RUNTIME)))
             return Admission()
@@ -57,7 +74,9 @@ def main():
     name = sys.argv.pop(1)
     if name == "half-transpose":
         half_transpose()
-    elif name in ("unary", "qualify", "mixed", "retain", "seed_layouts"):
+    elif name in ("unary", "qualify", "mixed", "retain", "seed_layouts",
+                  "square", "square-seed-layouts", "reciprocal-autograd",
+                  "reciprocal-strided", "reciprocal-seed-layouts"):
         original_observer(name)
     else:
         raise ValueError("unknown integration observer: " + name)
