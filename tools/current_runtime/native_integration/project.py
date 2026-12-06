@@ -13,6 +13,7 @@ RUNTIME = HERE.parent
 PARENT = "6df4945741e60f7d750b9884b47e2a67fd95d681cbd49fe76e3e94ce4df43ebd"
 HALF_TRANSPOSE = "ebd6c04de46c99d73817102416341bb5af40acfff7296c9aed542ebec3f979d5"
 UNARY_FUNCTIONS = {"opt_in_round_f32", "opt_in_sign_f32"}
+SQUARE_FUNCTIONS = {"opt_in_square_f32", "opt_in_square_f32_backward"}
 
 
 def sha(raw):
@@ -45,8 +46,8 @@ def load(relative):
     return module
 
 
-def extend_half(half_source):
-    """Apply the two reviewed F32 replacements to the complete half candidate."""
+def extend_half(half_source, include_half_operations=True):
+    """Apply each exact extension to the complete transposed-Half predecessor."""
     need(sha(half_source) == HALF_TRANSPOSE, "the exact transposed-half source is required")
     unary = load("opt_in_unary_strided/project.py")
     result = unary.apply_extension(half_source)
@@ -59,7 +60,16 @@ def extend_half(half_source):
         need(inverse.count(after[name]) == 1, "ambiguous integrated source inverse")
         inverse = inverse.replace(after[name], before[name], 1)
     need(inverse == half_source, "complete integrated source inverse differs")
-    return result
+    # The square projector verifies every predecessor and dependency body,
+    # proves its full-source inverse, then adds the exact native gradient
+    # iteration helpers.  Its arithmetic and observers remain independent.
+    square = load("opt_in_square_strided/project.py").apply_extension(result)
+    reciprocal = load("opt_in_reciprocal_autograd/project.py").apply_extension(square)
+    if not include_half_operations:
+        return reciprocal
+    rounded = load("opt_in_half_rounding/project.py").apply_extension(reciprocal)
+    signed = load("opt_in_half_sign/project.py").apply_extension(rounded)
+    return load("opt_in_empty_f32_view/project.py").apply_extension(signed)
 
 
 def from_half_rank2(rank2_source):
@@ -89,7 +99,9 @@ def compose(parent):
     transpose = load("opt_in_half_abs_transpose/project.py").project(rank2)
     candidate = extend_half(transpose)
     return candidate, {"sign-frac": sign, "half-scalar": scalar,
-                       "half-rank2": rank2, "half-transpose": transpose}
+                       "half-rank2": rank2, "half-transpose": transpose,
+                       "unary": load("opt_in_unary_strided/project.py").project(parent),
+                       "before-half-operations": extend_half(transpose, include_half_operations=False)}
 
 
 def project(parent):
@@ -101,13 +113,22 @@ def verify(parent, candidate):
     need(candidate == expected, "candidate differs from the complete native composition")
     unary = load("opt_in_unary_strided/project.py")
     before, after = unary.bodies(stages["half-transpose"]), unary.bodies(candidate)
+    need(before.keys() <= after.keys(), "integration removed a predecessor function")
+    changed = {name for name in before if before[name] != after[name]}
+    reciprocal = load("opt_in_reciprocal_autograd/project.py")
+    empty = load("opt_in_empty_f32_view/project.py")
+    need(changed == UNARY_FUNCTIONS | SQUARE_FUNCTIONS | reciprocal.CHANGED | {"unary"} | empty.FUNCTIONS,
+         "unexpected complete integrated function changes")
     return {"schema": "heptatorch.native-integration-source.v1",
             "status": "SOURCE_CHECKED_NATIVE_NOT_RUN", "parent_sha256": sha(parent),
             "source_sha256": sha(candidate), "functions": len(after),
             "stage_sha256": {name: sha(raw) for name, raw in stages.items()},
             "components": ["sign-frac-and-integral", "half-abs-avx2",
-                           "half-abs-rank2", "half-abs-transpose", "f32-unary-strided"],
-            "changed_half_candidate_functions": sorted(UNARY_FUNCTIONS),
+                           "half-abs-rank2", "half-abs-transpose", "f32-unary-strided",
+                           "f32-square-strided", "native-gradient-layout", "f32-reciprocal-autograd",
+                           "half-rounding", "half-sign", "empty-f32-view"],
+            "changed_half_candidate_functions": sorted(changed),
+            "added_functions": sorted(after.keys() - before.keys()),
             "unchanged_half_candidate_functions": sum(before[name] == after[name] for name in before),
             "whole_source_inverse_verified": True, "input_pins": pins(),
             "native_executed": False, "canonical_credit": False,

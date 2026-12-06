@@ -1,0 +1,66 @@
+fn opt_in_half_round(s:mutbuf,x:u64,op:u64) -> (u64) effects(read,write,trap) entry(admit)
+block admit(s:mutbuf,x:u64,op:u64)
+  p:u64 = call(s,x) {"function":"dptr"}
+  grad_at:u64 = const() {"value":32}
+  grad_ptr:u64 = int.add.wrap(p,grad_at)
+  grad:u64 = call(s,grad_ptr) {"function":"getw"}
+  zero:u64 = const() {"value":0}
+  no_grad:bool = compare.eq(grad,zero)
+  branch no_grad allocate(s,x,p,op) no_ad(s)
+block no_ad(sg:mutbuf)
+  codeg:u64 = const() {"value":5}
+  errg:u64 = call(sg,codeg) {"function":"terror"}
+  ret(errg)
+block allocate(sa:mutbuf,xa:u64,pa:u64,oa:u64)
+  rank:u64 = call(sa,pa) {"function":"getw"}
+  shape_at:u64 = const() {"value":96}
+  shape:u64 = int.add.wrap(pa,shape_at)
+  zeroa:u64 = const() {"value":0}
+  onea:u64 = const() {"value":1}
+  dtypea:u64 = call(sa,xa) {"function":"tensor_dtype"}
+  y:u64 = call(sa,rank,shape,zeroa,onea,dtypea) {"function":"typed_descriptor"}
+  failed:bool = compare.eq(y,zeroa)
+  branch failed failure() layout(sa,xa,pa,oa,dtypea,y)
+block failure()
+  zerof:u64 = const() {"value":0}
+  ret(zerof)
+block layout(sl:mutbuf,xl:u64,pl:u64,ol:u64,dl:u64,yl:u64)
+  ready:u64 = call(sl,yl,xl,xl) {"function":"integer_pointwise_layout"}
+  zerol:u64 = const() {"value":0}
+  failedl:bool = compare.eq(ready,zerol)
+  branch failedl failure() prepare(sl,xl,pl,ol,dl,yl)
+block prepare(ss:mutbuf,xs:u64,ps:u64,os:u64,ds:u64,ys:u64)
+  count_at:u64 = const() {"value":8}
+  count_ptr:u64 = int.add.wrap(ps,count_at)
+  count:u64 = call(ss,count_ptr) {"function":"getw"}
+  zeros:u64 = const() {"value":0}
+  inner:u64 = call(ss,ys,xs,xs,zeros) {"function":"half_mul_inner_extent"}
+  jump loop(ss,xs,os,ds,ys,count,inner,zeros)
+block loop(sm:mutbuf,xm:u64,om:u64,dm:u64,ym:u64,nm:u64,im:u64,km:u64)
+  more:bool = compare.lt(km,nm)
+  branch more element(sm,xm,om,dm,ym,nm,im,km) done(ym)
+block element(se:mutbuf,xe:u64,oe:u64,de:u64,ye:u64,ne:u64,ie:u64,ke:u64)
+  raw:u64 = call(se,xe,ke) {"function":"tget"}
+  wide:u64 = call(raw,de) {"function":"half_mul_to_f32"}
+  rounded:u64 = call(wide,oe) {"function":"opt_in_round_or_frac_f32_word"}
+  frac_code:u64 = const() {"value":22}
+  is_frac:bool = compare.eq(oe,frac_code)
+  branch is_frac fractional_nan(se,xe,oe,de,ye,ne,ie,ke,rounded) rounded_nan(se,xe,oe,de,ye,ne,ie,ke,rounded)
+block fractional_nan(sf:mutbuf,xf:u64,of:u64,df:u64,yf:u64,nf:u64,ifn:u64,kf:u64,wf:u64)
+  nanf:u64 = call(sf,yf,kf,ifn) {"function":"half_mul_nan_word"}
+  jump store(sf,xf,of,df,yf,nf,ifn,kf,wf,nanf)
+block rounded_nan(sr:mutbuf,xr:u64,orr:u64,dr:u64,yr:u64,nr:u64,ir:u64,kr:u64,wr:u64)
+  nanr:u64 = const() {"value":65535}
+  jump store(sr,xr,orr,dr,yr,nr,ir,kr,wr,nanr)
+block store(st:mutbuf,xt:u64,ot:u64,dt:u64,yt:u64,nt:u64,it:u64,kt:u64,wt:u64,nant:u64)
+  f32:u64 = const() {"value":0}
+  value:u64 = call(wt,f32,dt,nant) {"function":"half_mul_cast"}
+  address:u64 = call(st,yt,kt) {"function":"taddr"}
+  width:u64 = const() {"value":2}
+  stored:u64 = call(st,address,width,value) {"function":"typed_store"}
+  onet:u64 = const() {"value":1}
+  next:u64 = int.add.wrap(kt,onet)
+  jump loop(st,xt,ot,dt,yt,nt,it,next)
+block done(yd:u64)
+  ret(yd)
+end

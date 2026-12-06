@@ -1,0 +1,77 @@
+fn opt_in_reciprocal_f32_gradient_word(g:u64,y:u64,priority:u64) -> (u64) effects(read,write,trap) entry(classify)
+block classify(g:u64,y:u64,priority:u64)
+  sign:u64 = const() {"value":2147483648}
+  neg_grad:u64 = bit.xor(g,sign)
+  mask:u64 = const() {"value":2147483647}
+  inf:u64 = const() {"value":2139095040}
+  quiet_bit:u64 = const() {"value":4194304}
+  mg:u64 = bit.and(g,mask)
+  my:u64 = bit.and(y,mask)
+  gn:bool = compare.gt(mg,inf)
+  yn:bool = compare.gt(my,inf)
+  any_nan:bool = bool.or(gn,yn)
+  branch any_nan propagate(neg_grad,y,gn,yn,quiet_bit,priority) square(neg_grad,y,mg,mask,inf)
+block propagate(ng:u64,ny:u64,gnan:bool,ynan:bool,q:u64,prior:u64)
+  onep:u64 = const() {"value":1}
+  rightp:bool = compare.eq(prior,onep)
+  chosen_left:u64 = select(gnan,ng,ny)
+  use_y:bool = bool.and(ynan,rightp)
+  chosen:u64 = select(use_y,ny,chosen_left)
+  result:u64 = bit.or(chosen,q)
+  ret(result)
+block square(gs:u64,ys:u64,mgs:u64,masks:u64,infs:u64)
+  y_squared:u64 = call(ys,ys) {"function":"mulf"}
+  ms:u64 = bit.and(y_squared,masks)
+  zero:u64 = const() {"value":0}
+  gz:bool = compare.eq(mgs,zero)
+  sz:bool = compare.eq(ms,zero)
+  gi:bool = compare.eq(mgs,infs)
+  si:bool = compare.eq(ms,infs)
+  invalid_a:bool = bool.and(gz,si)
+  invalid_b:bool = bool.and(gi,sz)
+  invalid:bool = bool.or(invalid_a,invalid_b)
+  branch invalid indefinite() multiply(gs,y_squared)
+block indefinite()
+  indefinite_word:u64 = const() {"value":4290772992}
+  ret(indefinite_word)
+block multiply(gm:u64,ym:u64)
+  value:u64 = call(gm,ym) {"function":"mulf"}
+  ret(value)
+end
+fn opt_in_reciprocal_f32_backward(s:mutbuf,y:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,y:u64)
+  d:u64 = call(s,y) {"function":"dptr"}
+  countoff:u64 = const() {"value":8}
+  countp:u64 = int.add.wrap(d,countoff)
+  count:u64 = call(s,countp) {"function":"getw"}
+  parentoff:u64 = const() {"value":48}
+  parentp:u64 = int.add.wrap(d,parentoff)
+  parent:u64 = call(s,parentp) {"function":"getw"}
+  slot:u64 = const() {"value":160}
+  slotp:u64 = int.add.wrap(d,slot)
+  grads:u64 = call(s,slotp) {"function":"getw"}
+  zero:u64 = const() {"value":0}
+  jump loop(s,parent,grads,count,zero,y)
+block loop(sl:mutbuf,xl:u64,gl:u64,nl:u64,il:u64,yl:u64)
+  more:bool = compare.lt(il,nl)
+  branch more element(sl,xl,gl,nl,il,yl) finish(sl)
+block element(se:mutbuf,xe:u64,ge:u64,ne:u64,ie:u64,ye:u64)
+  four:u64 = const() {"value":4}
+  offset:u64 = int.mul.wrap(ie,four)
+  addr:u64 = int.add.wrap(ge,offset)
+  g:u64 = call(se,addr) {"function":"get4"}
+  x:u64 = call(se,ye,ie) {"function":"tget"}
+  priority:u64 = call(se,ye,ie) {"function":"native_gradient_unary_mul_priority"}
+  contribution:u64 = call(g,x,priority) {"function":"opt_in_reciprocal_f32_gradient_word"}
+  updated:u64 = call(se,xe,ie,contribution) {"function":"gadd"}
+  one:u64 = const() {"value":1}
+  next:u64 = int.add.wrap(ie,one)
+  jump loop(se,xe,ge,ne,next,ye)
+block finish(sf:mutbuf)
+  zf:u64 = const() {"value":0}
+  err:u64 = call(sf,zf) {"function":"getw"}
+  ok:bool = compare.eq(err,zf)
+  of:u64 = const() {"value":1}
+  result:u64 = select(ok,of,zf)
+  ret(result)
+end
