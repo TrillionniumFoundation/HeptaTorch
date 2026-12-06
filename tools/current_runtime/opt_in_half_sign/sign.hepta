@@ -1,0 +1,82 @@
+fn native_half_sign(s:mutbuf,x:u64) -> (u64) effects(read,write,trap) entry(admit)
+block admit(s:mutbuf,x:u64)
+  dtype:u64 = call(s,x) {"function":"tensor_dtype"}
+  f16:u64 = const() {"value":5}
+  bf16:u64 = const() {"value":6}
+  is_f16:bool = compare.eq(dtype,f16)
+  is_bf16:bool = compare.eq(dtype,bf16)
+  half:bool = bool.or(is_f16,is_bf16)
+  branch half inspect(s,x,dtype) unsupported(s)
+block unsupported(su:mutbuf)
+  code:u64 = const() {"value":7}
+  error:u64 = call(su,code) {"function":"terror"}
+  ret(error)
+block inspect(si:mutbuf,xi:u64,di:u64)
+  p:u64 = call(si,xi) {"function":"dptr"}
+  grad_at:u64 = const() {"value":32}
+  grad_ptr:u64 = int.add.wrap(p,grad_at)
+  grad:u64 = call(si,grad_ptr) {"function":"getw"}
+  zero:u64 = const() {"value":0}
+  no_grad:bool = compare.eq(grad,zero)
+  branch no_grad allocate(si,xi,di,p) no_ad(si)
+block no_ad(sg:mutbuf)
+  grad_code:u64 = const() {"value":5}
+  grad_error:u64 = call(sg,grad_code) {"function":"terror"}
+  ret(grad_error)
+block allocate(sa:mutbuf,xa:u64,da:u64,pa:u64)
+  rank:u64 = call(sa,pa) {"function":"getw"}
+  shape_at:u64 = const() {"value":96}
+  shape:u64 = int.add.wrap(pa,shape_at)
+  count_at:u64 = const() {"value":8}
+  count_ptr:u64 = int.add.wrap(pa,count_at)
+  count:u64 = call(sa,count_ptr) {"function":"getw"}
+  zeroa:u64 = const() {"value":0}
+  leaf:u64 = const() {"value":1}
+  y:u64 = call(sa,rank,shape,zeroa,leaf,da) {"function":"typed_descriptor"}
+  failed:bool = compare.eq(y,zeroa)
+  branch failed failure() layout(sa,xa,y,da,count)
+block failure()
+  failed_result:u64 = const() {"value":0}
+  ret(failed_result)
+block layout(sq:mutbuf,xq:u64,yq:u64,dq:u64,nq:u64)
+  ready:u64 = call(sq,yq,xq,xq) {"function":"integer_pointwise_layout"}
+  zeroq:u64 = const() {"value":0}
+  failedq:bool = compare.eq(ready,zeroq)
+  branch failedq failure() loop(sq,xq,yq,dq,nq,zeroq)
+block loop(sl:mutbuf,xl:u64,yl:u64,dl:u64,nl:u64,il:u64)
+  more:bool = compare.lt(il,nl)
+  branch more element(sl,xl,yl,dl,nl,il) done(yl)
+block element(se:mutbuf,xe:u64,ye:u64,de:u64,ne:u64,ie:u64)
+  word:u64 = call(se,xe,ie) {"function":"tget"}
+  value:u64 = call(word,de) {"function":"native_half_sign_word"}
+  address:u64 = call(se,ye,ie) {"function":"taddr"}
+  size:u64 = const() {"value":2}
+  stored:u64 = call(se,address,size,value) {"function":"typed_store"}
+  one:u64 = const() {"value":1}
+  next:u64 = int.add.wrap(ie,one)
+  jump loop(se,xe,ye,de,ne,next)
+block done(yd:u64)
+  ret(yd)
+end
+fn native_half_sign_word(word:u64,dtype:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(word:u64,dtype:u64)
+  magnitude_mask:u64 = const() {"value":32767}
+  magnitude:u64 = bit.and(word,magnitude_mask)
+  f16:u64 = const() {"value":5}
+  is_f16:bool = compare.eq(dtype,f16)
+  f16_inf:u64 = const() {"value":31744}
+  bf16_inf:u64 = const() {"value":32640}
+  infinity:u64 = select(is_f16,f16_inf,bf16_inf)
+  is_nan:bool = compare.gt(magnitude,infinity)
+  zero:u64 = const() {"value":0}
+  is_zero:bool = compare.eq(magnitude,zero)
+  zero_result:bool = bool.or(is_nan,is_zero)
+  sign_mask:u64 = const() {"value":32768}
+  sign:u64 = bit.and(word,sign_mask)
+  f16_one:u64 = const() {"value":15360}
+  bf16_one:u64 = const() {"value":16256}
+  one:u64 = select(is_f16,f16_one,bf16_one)
+  signed_one:u64 = bit.or(sign,one)
+  result:u64 = select(zero_result,zero,signed_one)
+  ret(result)
+end
