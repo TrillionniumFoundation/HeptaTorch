@@ -67,6 +67,18 @@ def from_half_rank2(rank2_source):
     return extend_half(load("opt_in_half_abs_transpose/project.py").project(rank2_source))
 
 
+def from_half_scalar(scalar_source):
+    """Require the original scalar source before applying the two later Half steps."""
+    rank2 = load("opt_in_half_abs_rank2/project.py").project(scalar_source)
+    return from_half_rank2(rank2)
+
+
+def from_sign_frac(sign_source):
+    """Require the original sign/frac source before applying all Half steps."""
+    scalar = load("opt_in_half_abs_avx2/project.py").project(sign_source)
+    return from_half_scalar(scalar)
+
+
 def compose(parent):
     need(sha(parent) == PARENT, "the complete fixed858 parent is required")
     for relative in pins():

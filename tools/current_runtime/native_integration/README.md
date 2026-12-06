@@ -13,6 +13,26 @@ The original half source digest is required, all function names and
 unrelated bodies must remain identical, and reversing the two replacements
 must recover the entire original half candidate byte for byte.
 
+## Current validation status
+
+The original six-suite invocation completed successfully on the combined
+image. The complete scalar-Half and row-major-Half observers have now also
+passed on that same source and ELF, including all four explicit refusal
+successors. Their [component evidence index](evidence/half-complete/index.json)
+records 4,816 additional numeric cases and 807,398 words, the scalar
+observer's two real allocation refusal/recovery controls, and the
+row-major observer's ten retained cases and ten remaining refusal records.
+
+**One complete eight-suite invocation has not yet passed.** The index
+maps each verified suite to its actual execution; it does not convert a
+failed invocation into a pass. Run 3 retained seven successful observer
+reports but failed when the mixed-gradient process received signal 9.
+Run 4 exhausted filesystem space and produced no complete observer
+reports. Run 5 recorded three signal-9 failures and was cancelled with
+tool exit status 130. Their original records, including zero-byte files
+and incomplete status snapshots, are preserved. Separate external
+termination receipts describe the incomplete runs without rewriting them.
+
 ## Execute the combined candidate
 
 Prepare the fixed parent and the locked Torch interpreter as documented by
@@ -29,14 +49,16 @@ python3 -I -S -B tools/current_runtime/native_integration/ci.py \
 The output must be new and outside the source checkout. The coordinator
 cold-builds the complete candidate twice and verifies identical source,
 all sixteen application objects, and the final ELF. It separately
-cold-builds the original rank-two Half predecessor for the transpose
-observer's original refusal controls.
+cold-builds the three original Half predecessors for the observers'
+original refusal controls.
 
-All six required observers run the same new candidate ELF:
+All eight required observers run the same new candidate ELF:
 
 | Observer | Required scope |
 | --- | --- |
 | Strided F32 unary | All 970 cases, 97 geometries, 485 view-backward cases |
+| Scalar and vector F16/BF16 abs | All 4,422 cases, 395,260 words and two physical resource refusal/recovery controls |
+| Row-major F16/BF16 abs | All 394 cases, 412,138 words and the original ten retained cases |
 | Transposed F16/BF16 abs | All 36 cases, 67,952 words and the original over-cap refusals |
 | Original sign/frac qualification | Original forward, backward, integer and actual allocation-recovery controls |
 | Original mixed gradients | Original chain, fanout and retained-gradient cases |
@@ -52,6 +74,21 @@ requests, geometry, ownership checks, original predecessor and refusal
 controls are unchanged. Original observers remain available in their
 original directories.
 
+The scalar and row-major observers each need one exact refusal successor
+because later Half extensions support requests that their predecessors
+refused. The scalar observer keeps the original `(1, 1)` input; the
+row-major observer keeps the original F32-view/preserve-cast `(3, 2)`
+input with strides `(1, 3)`. The old ELF still rejects each request for
+both dtypes. The combined ELF must return the exact Torch bytes, shape,
+strides and fresh ownership, leave its input unchanged, and keep its
+result valid after releasing the input chain. The direct Half-view
+constructor and all original over-cap, empty-rank-two and rank-three
+refusals remain required. `half_replay.py` binds each complete original
+observer, changes exactly four named source sites, and requires reversing
+those changes to recover every original byte. The original numeric case
+matrices remain unchanged; four explicit successor observations are
+reported separately.
+
 Every subprocess retains its original stdout, stderr, exit code and
 timeout outcome. All observers must finish successfully, bind to the same
 source and ELF, and retain all eleven existing locked-oracle provenance
@@ -59,6 +96,18 @@ checks. A failed suite makes the whole composition fail while the other
 submitted suites finish and preserve their evidence.
 The default is one oracle process at a time to retain memory headroom for
 the complete inherited matrices; `--jobs 2` explicitly enables concurrency.
+When several native tasks share a machine, pass the same absolute
+`--oracle-lock` path to each task. Only the observer subprocess holds this
+lock; cold native compilation can continue while another task observes
+Torch. The run and process receipts record the actual lock path and wait
+time. The coordinator requires 512 MiB free before starting, reserves one
+MiB for a terminal failure receipt, and replaces JSON records atomically
+so an exhausted filesystem does not truncate a prior valid record.
+On a machine where compilation and Torch together exceed available
+memory, wrap the entire invocation with `flock /absolute/shared/lock` and
+omit `--oracle-lock`; acquiring the same lock again inside the coordinator
+would block its own observer. The retained local failures show that
+serializing only observers can be insufficient on a shared machine.
 
 `native-recovery.yml` includes this composition as its own required matrix
 job. The individual recovery jobs remain independent regression evidence.
@@ -67,7 +116,7 @@ PyTorch declaration, derivative, platform or subsystem qualification.
 New extensions require an explicit composition and their own unchanged
 or successor observers before they can receive combined qualification.
 
-## Recorded execution
+## Recorded six-suite execution
 
 The [local execution index](evidence/index.json) binds the actual successful
 six-suite run and its two complete cold-build reports. The 860-function,
@@ -82,8 +131,9 @@ The recorded run includes 970 unary cases, 36 transposed-Half cases,
 cases, nine actual resource failure/recovery controls, 912 mixed-gradient
 cases, 48 mixed retained cases, four dedicated retained cases and 32
 seed-layout cases. The dedicated scalar-Half and row-major-Half complete
-matrices are not part of these six observers; their source projections
-are preserved and their independent recovery jobs remain in CI.
+matrices are not part of this earlier six-suite record. The current
+eight-suite driver requires both in addition to these six; their
+independent recovery jobs also remain in CI.
 
 The earlier attempt remains failed: its original qualification process
 received signal 9, and its summary reader incorrectly expected the
