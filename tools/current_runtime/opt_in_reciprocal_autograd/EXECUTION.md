@@ -92,10 +92,19 @@ used by the numerical execution. For each of the five files,
 `post-execution-guard-controls.json` records both hashes and a complete inverse
 comparison proving that the only code change is the explicit CLI guard (and
 the required `sys` import for two files). No native kernel, source projection
-or numerical fixture logic changed. The current eight executable CLI entry
+or numerical fixture logic changed. The eight executable CLI entry
 points were each actually invoked under `-O` and `-OO`: all sixteen controls
 refused before accessing the deliberately missing inputs or creating output.
 The documentation was then updated to describe these completed results.
+
+The later continuation added multipart transport support to `archive.py`
+and `verify_evidence.py`; that change is separate from the guard-only inverse
+record above. The unchanged compressed stream was split into two ordered
+parts, and the updated reader successfully verified all 1,249 members and
+15,081 frames again. Reordered parts and an incorrect part hash were each
+actually rejected. Both changed entry points also rejected `-O` and `-OO`
+before opening deliberately missing inputs. The native kernels, projectors
+and numerical observers were unchanged by this transport update.
 
 ## Readback and reproduction
 
