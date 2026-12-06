@@ -69,7 +69,8 @@ def extend_half(half_source, include_half_operations=True):
         return reciprocal
     rounded = load("opt_in_half_rounding/project.py").apply_extension(reciprocal)
     signed = load("opt_in_half_sign/project.py").apply_extension(rounded)
-    return load("opt_in_empty_f32_view/project.py").apply_extension(signed)
+    empty = load("opt_in_empty_f32_view/project.py").apply_extension(signed)
+    return load("opt_in_half_square/project.py").apply_extension(empty)
 
 
 def from_half_rank2(rank2_source):
@@ -126,7 +127,7 @@ def verify(parent, candidate):
             "components": ["sign-frac-and-integral", "half-abs-avx2",
                            "half-abs-rank2", "half-abs-transpose", "f32-unary-strided",
                            "f32-square-strided", "native-gradient-layout", "f32-reciprocal-autograd",
-                           "half-rounding", "half-sign", "empty-f32-view"],
+                           "half-rounding", "half-sign", "empty-f32-view", "half-square"],
             "changed_half_candidate_functions": sorted(changed),
             "added_functions": sorted(after.keys() - before.keys()),
             "unchanged_half_candidate_functions": sum(before[name] == after[name] for name in before),

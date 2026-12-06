@@ -1,22 +1,33 @@
-# One HIA image, sixteen complete independent observers
+# One HIA image, seventeen complete independent observers
 
 This composition runs the existing F32 strided unary, square and reciprocal
 implementations, F32 reverse-mode graphs, integral extensions, F16/BF16 abs,
-sign and rounding, and empty F32 view support in one native runtime. Tensor
+sign, rounding and square, and empty F32 view support in one native runtime. Tensor
 arithmetic, iteration, graph recording, allocation and ownership remain HIA.
 Python composes exact source components and observes the resulting native
 executable against the locked independent PyTorch CPU oracle.
 
 ## Current qualification
 
-All sixteen independent observers have completed successfully in one invocation on the source and ELF below. That first complete invocation remains **FAIL**: its coordinator miscounted two out-of-band Owner memory reads as wire frames in each of two original controls. The original refusals plus releases contain two wire frames, and each new successor contains thirteen. Physical readback of all fourteen original sign/frac sessions verifies a net addition of 22 frames and exactly recovers the original 59,810-frame census. The corrected coordinator requires this complete physical census. A new full invocation is still required; the original failure is retained in [the first-run index](evidence/first16-20261206/index.json).
+The current composition adds the existing native Half-square implementation
+and its entire independent observer as a seventeenth required suite. This
+candidate must complete two new cold builds and every suite before it can
+receive an integrated pass. Its full execution is pending; the standalone
+Half-square result does not establish the combined result.
+
+All sixteen predecessor observers completed successfully in one invocation on the source and ELF below. That first complete invocation remains **FAIL**: its coordinator miscounted two out-of-band Owner memory reads as wire frames in each of two original controls. The original refusals plus releases contain two wire frames, and each new successor contains thirteen. Physical readback of all fourteen original sign/frac sessions verifies a net addition of 22 frames and exactly recovers the original 59,810-frame census. The corrected coordinator requires this complete physical census. A new full invocation is still required; the original failure is retained in [the first-run index](evidence/first16-20261206/index.json).
 
 | Identity | Value |
 | --- | --- |
 | Parent source | `6df4945741e60f7d750b9884b47e2a67fd95d681cbd49fe76e3e94ce4df43ebd` |
-| Integrated source | `58dbbb83ff72a178ac6486a02bcc874f7bf024b48abc9c6bf59b842833b565bc` |
-| Integrated ELF | `87e59a9b2b9be75a64d8a46e5c10b5c01624dfc03072b12cb8487ac8af9ee121` |
-| Native functions / translation units | 876 / 16 |
+| Previous sixteen-suite source | `58dbbb83ff72a178ac6486a02bcc874f7bf024b48abc9c6bf59b842833b565bc` |
+| Previous sixteen-suite ELF | `87e59a9b2b9be75a64d8a46e5c10b5c01624dfc03072b12cb8487ac8af9ee121` |
+| Previous native functions / translation units | 876 / 16 |
+
+The Half-square composition adds three functions to that predecessor. The
+current projection and cold build must independently verify the resulting
+879 functions, all sixteen object files, and the new complete source/ELF
+identities.
 
 The required observers are:
 
@@ -37,6 +48,7 @@ The required observers are:
 | Reciprocal incoming gradients | 16 cases and 48 seeded-backward rounds |
 | F16/BF16 rounding | 1,524 cases, 836,896 words, all 65,536 words of each dtype for each of four operations, eight actual allocation recoveries, 48 unchanged prior routes |
 | F16/BF16 sign | 302 cases, 668,094 elements, all 65,536 words of both dtypes, two allocation recoveries, six original Half regressions |
+| F16/BF16 square | 4,604 cases, 806,422 elements; all 65,536 words of each dtype on both vector and scalar paths, 374 full ownership/lifetime cases, 4,230 scalar-tail batches, 609,734 exact integer-square checks, two allocation recoveries and eight retained routes |
 | Empty F32 views and F64 regressions | 2,130 cases, 791 view-backward cases, 846 original-refusal successors, 16 protocol controls; tagged empty offsets through signed 64-bit maximum |
 
 All suites must bind the exact same integrated source and ELF. Original
@@ -51,7 +63,7 @@ PyTorch rewrite or promote this candidate to the canonical runtime.
 `project.py` reconstructs the fixed858 parent through sign/frac and integral
 extensions and the three original Half abs projections. It then applies
 strided unary, strided square, reciprocal autograd, Half rounding, Half sign,
-and empty-view extensions in that order. `input-pins.json` binds their original
+empty-view, and Half-square extensions in that order. `input-pins.json` binds their original
 source components, contracts, fixtures and observers. Component projectors
 check exact predecessor and dependency bodies, reject collisions, and prove
 complete source inverses. The integrated admission reconstructs the entire
@@ -69,8 +81,8 @@ Other original predecessor refusals still execute their original fixed ELF.
 
 Original observers remain unchanged in their own directories. Most observers
 receive only the exact integrated-source admission callback. `source_replay.py`
-adds that callback at one bound entry site for Half sign, Half rounding and
-empty views, and reverses the complete adapted source back to every original
+adds that callback at one bound entry site for Half sign, Half rounding,
+Half square and empty views, and reverses the complete adapted source back to every original
 byte before execution. The transpose observer similarly has one reversible
 source-admission assignment. Numerical and ownership code is unchanged.
 
@@ -146,7 +158,7 @@ lock. Earlier signal-9 and storage failures show why the complete invocation
 may require serialization on shared machines.
 
 `native-recovery.yml` requires this integration job and each standalone scope,
-including reciprocal autograd, Half sign, Half rounding and empty F32 views.
+including reciprocal autograd, Half sign, Half rounding, Half square and empty F32 views.
 These jobs must be observed independently before claiming a hosted CI result.
 
 ## Evidence and prior failures

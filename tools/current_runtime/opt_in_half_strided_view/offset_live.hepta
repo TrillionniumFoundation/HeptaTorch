@@ -1,0 +1,133 @@
+fn native_half_empty_byte_offset_live(s:mutbuf,row:u64,storage:u64,offset:u64,span:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,row:u64,storage:u64,offset:u64,span:u64)
+  zero:u64 = const() {"value":0}
+  bad_span:bool = compare.ne(span,zero)
+  index_field:u64 = const() {"value":48}
+  index_at:u64 = int.add.wrap(row,index_field)
+  index:u64 = call(s,index_at) {"function":"so_uget"}
+  total_field:u64 = const() {"value":8}
+  total:u64 = call(s,total_field) {"function":"getw"}
+  missing:bool = compare.eq(index,zero)
+  outside:bool = compare.ge(index,total)
+  bad_index:bool = bool.or(missing,outside)
+  bad:bool = bool.or(bad_span,bad_index)
+  branch bad invalid() descriptor(s,row,storage,offset,index)
+block descriptor(sd:mutbuf,rd:u64,std:u64,od:u64,id:u64)
+  p:u64 = call(sd,id) {"function":"dptr"}
+  zero_d:u64 = const() {"value":0}
+  one_d:u64 = const() {"value":1}
+  rank:u64 = call(sd,p) {"function":"getw"}
+  max_rank:u64 = const() {"value":4}
+  scalar:bool = compare.eq(rank,zero_d)
+  too_many:bool = compare.gt(rank,max_rank)
+  bad_rank:bool = bool.or(scalar,too_many)
+  dtype_field:u64 = const() {"value":576}
+  dtype_at:u64 = int.add.wrap(p,dtype_field)
+  dtype:u64 = call(sd,dtype_at) {"function":"getw"}
+  f16:u64 = const() {"value":5}
+  bf16:u64 = const() {"value":6}
+  not_f16:bool = compare.ne(dtype,f16)
+  not_bf16:bool = compare.ne(dtype,bf16)
+  bad_dtype:bool = bool.and(not_f16,not_bf16)
+  count_field:u64 = const() {"value":8}
+  count_at:u64 = int.add.wrap(p,count_field)
+  count:u64 = call(sd,count_at) {"function":"getw"}
+  nonempty:bool = compare.ne(count,zero_d)
+  live_field:u64 = const() {"value":304}
+  live_at:u64 = int.add.wrap(p,live_field)
+  live:u64 = call(sd,live_at) {"function":"getw"}
+  dead:bool = compare.ne(live,one_d)
+  bound_field:u64 = const() {"value":240}
+  bound_at:u64 = int.add.wrap(p,bound_field)
+  bound:u64 = call(sd,bound_at) {"function":"getw"}
+  unbound:bool = compare.ne(bound,one_d)
+  offset_field:u64 = const() {"value":232}
+  offset_at:u64 = int.add.wrap(p,offset_field)
+  actual_offset:u64 = call(sd,offset_at) {"function":"getw"}
+  wrong_offset:bool = compare.ne(actual_offset,od)
+  alignment_mask:u64 = const() {"value":1}
+  alignment:u64 = bit.and(od,alignment_mask)
+  unaligned:bool = compare.ne(alignment,zero_d)
+  high:u64 = const() {"value":9223372036854775808}
+  encoded:bool = compare.ge(od,high)
+  element_mask:u64 = const() {"value":9223372036854775807}
+  element_offset:u64 = bit.and(od,element_mask)
+  ordinary_limit:u64 = const() {"value":4611686018427387903}
+  small_tagged:bool = compare.le(element_offset,ordinary_limit)
+  invalid_representation:bool = select(encoded,small_tagged,unaligned)
+  storage_data_field:u64 = const() {"value":16}
+  storage_data_at:u64 = int.add.wrap(std,storage_data_field)
+  storage_data:u64 = call(sd,storage_data_at) {"function":"so_uget"}
+  native_base:u64 = int.add.wrap(high,storage_data)
+  ordinary_data:u64 = int.add.wrap(native_base,od)
+  wanted_data:u64 = select(encoded,native_base,ordinary_data)
+  data_at:u64 = int.add.wrap(p,storage_data_field)
+  data:u64 = call(sd,data_at) {"function":"getw"}
+  wrong_data:bool = compare.ne(data,wanted_data)
+  reserved_field:u64 = const() {"value":56}
+  reserved_at:u64 = int.add.wrap(rd,reserved_field)
+  reserved:u64 = call(sd,reserved_at) {"function":"so_uget"}
+  bad_reserved:bool = compare.ne(reserved,zero_d)
+  storage_handle_field:u64 = const() {"value":216}
+  storage_handle_at:u64 = int.add.wrap(p,storage_handle_field)
+  storage_handle:u64 = call(sd,storage_handle_at) {"function":"getw"}
+  row_storage_at:u64 = int.add.wrap(rd,storage_data_field)
+  row_storage:u64 = call(sd,row_storage_at) {"function":"so_uget"}
+  wrong_storage:bool = compare.ne(storage_handle,row_storage)
+  version_handle_field:u64 = const() {"value":224}
+  version_handle_at:u64 = int.add.wrap(p,version_handle_field)
+  version_handle:u64 = call(sd,version_handle_at) {"function":"getw"}
+  row_version_field:u64 = const() {"value":24}
+  row_version_at:u64 = int.add.wrap(rd,row_version_field)
+  row_version:u64 = call(sd,row_version_at) {"function":"so_uget"}
+  wrong_version:bool = compare.ne(version_handle,row_version)
+  handle_field:u64 = const() {"value":192}
+  handle_at:u64 = int.add.wrap(p,handle_field)
+  handle:u64 = call(sd,handle_at) {"function":"getw"}
+  handle_row:u64 = call(sd,one_d,handle) {"function":"so_slot_lookup"}
+  wrong_handle:bool = compare.ne(handle_row,rd)
+  bad_a:bool = bool.or(bad_rank,bad_dtype)
+  bad_b:bool = bool.or(bad_a,nonempty)
+  bad_c:bool = bool.or(bad_b,dead)
+  bad_d:bool = bool.or(bad_c,unbound)
+  bad_e:bool = bool.or(bad_d,wrong_offset)
+  bad_f:bool = bool.or(bad_e,invalid_representation)
+  bad_g:bool = bool.or(bad_f,wrong_data)
+  bad_h:bool = bool.or(bad_g,bad_reserved)
+  bad_i:bool = bool.or(bad_h,wrong_storage)
+  bad_j:bool = bool.or(bad_i,wrong_version)
+  bad_k:bool = bool.or(bad_j,wrong_handle)
+  branch bad_k invalid() scan(sd,rd,p,rank,zero_d)
+block scan(ss:mutbuf,rs:u64,ps:u64,ns:u64,axis:u64)
+  more:bool = compare.lt(axis,ns)
+  branch more dimension(ss,rs,ps,ns,axis) invalid()
+block dimension(se:mutbuf,re:u64,pe:u64,ne:u64,ae:u64)
+  eight:u64 = const() {"value":8}
+  displacement:u64 = int.mul.wrap(ae,eight)
+  shape_field:u64 = const() {"value":96}
+  shapes:u64 = int.add.wrap(pe,shape_field)
+  shape_at:u64 = int.add.wrap(shapes,displacement)
+  size:u64 = call(se,shape_at) {"function":"getw"}
+  zero_e:u64 = const() {"value":0}
+  empty:bool = compare.eq(size,zero_e)
+  one_e:u64 = const() {"value":1}
+  next_axis:u64 = int.add.wrap(ae,one_e)
+  branch empty valid(re) scan(se,re,pe,ne,next_axis)
+block valid(rv:u64)
+  ret(rv)
+block invalid()
+  no:u64 = const() {"value":0}
+  ret(no)
+end
+fn native_float_empty_byte_offset_live(s:mutbuf,row:u64,storage:u64,offset:u64,span:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,row:u64,storage:u64,offset:u64,span:u64)
+  f32:u64 = call(s,row,storage,offset,span) {"function":"native_f32_empty_byte_offset_live"}
+  zero:u64 = const() {"value":0}
+  rejected:bool = compare.eq(f32,zero)
+  branch rejected half(s,row,storage,offset,span) valid(f32)
+block half(hs:mutbuf,hr:u64,hstorage:u64,hoffset:u64,hspan:u64)
+  result:u64 = call(hs,hr,hstorage,hoffset,hspan) {"function":"native_half_empty_byte_offset_live"}
+  ret(result)
+block valid(vrow:u64)
+  ret(vrow)
+end
