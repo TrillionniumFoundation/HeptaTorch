@@ -14,6 +14,8 @@ def sha(raw):
 
 
 def main():
+    if sys.flags.optimize:
+        raise ValueError("assertions must remain enabled")
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--repository', type=Path, default=Path(__file__).resolve().parents[2])
     parser.add_argument('--output', type=Path, required=True)
