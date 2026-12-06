@@ -82,7 +82,7 @@ def run(a):
             result["complete_scalar_tail_bit_patterns_per_dtype"] != 65536 or
             result["case_count"] != 4604 or result["owner_case_count"] != 374 or
             result["scalar_tail_case_count"] != 4230 or result["elements"] != 806422 or
-            len(result["resource_controls"]) != 2 or len(result["retained_regressions"]) != 8):
+            len(result["resource_controls"]) != 2 or len(result["retained_regressions"]) != 10):
         raise ValueError("incomplete Half reciprocal matrix")
     for path, expected in inputs.items():
         if sha(Path(path)) != expected:

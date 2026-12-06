@@ -64,7 +64,7 @@ request. A successful prefix followed by an invalid suffix must roll back
 all owner/allocator changes. Each dtype independently reaches a real OS
 allocation failure under `RLIMIT_AS`, then succeeds with the identical
 request after restoring the limit. Same-frame reciprocal chains, stale
-tokens, complete owner cleanup and eight original-operation regressions
+tokens, complete owner cleanup and ten original-operation regressions
 remain mandatory.
 
 ## Source composition
@@ -84,10 +84,43 @@ coordinator must separately bind the candidate's entire composed source.
 
 ## Recorded status
 
-The pure integer reference and Python syntax checks have executed. Native
-cold-build and locked-Torch qualification results are recorded separately
-after actual execution; the presence of a kernel or CI entry point is not a
-native PASS. This component supports the current bounded Linux x86-64 CPU
-forward interface. Half differentiation, mutation/out variants, other
-backends, and the complete PyTorch declaration and subsystem contracts remain
-part of the overall rewrite. Canonical completion credit is unchanged.
+The complete standalone driver passed on 2026-12-06 with the locked live
+Torch 2.15.0+cpu reference. Both cold builds produced the same 861 functions,
+sixteen object files and ELF. The [execution index](evidence/index.json)
+records 4,604 cases, 806,422 elements, 609,734 independent exact-rational
+non-NaN comparisons, ten retained-operation regressions, and both actual
+allocation failures followed by recovery of the identical request.
+
+The source SHA-256 is
+`5974774dd0e8d80c55a42210c589540898ecaf37523d86c69a8b2df8b5f5daa7`;
+the ELF SHA-256 is
+`4309fed2fda5a71784b822c960b1cd0ddaaa46eb6ec4c4f0090805b214f92428`.
+The six completed transport receipts contain 16,628 actual wire frames:
+16,464 recorded matrix frames, 160 resource-control frames and four final
+session-check frames. The independent Fraction/binary-search reference review
+also passed 257,544 comparisons over both rounding paths for every non-NaN
+input encoding.
+
+The complete archive retains 232 original files and 95,902,555 bytes,
+including raw native/oracle streams, both builds, the original parent and
+tools, the exact executed module, and the independent reference review.
+Nine parts contain 17,872,338 compressed bytes with SHA-256
+`b9af0e2785d3ae0d45ec9de0b580077378828c8473d5aa21a1fd9fa85dff9895`.
+Every original file's size, mode and digest was checked by actual readback.
+To repeat that integrity check from the repository root:
+
+```sh
+python3 -I -S -B tools/current_runtime/opt_in_half_reciprocal/evidence/verify_archive.py \
+  --verify tools/current_runtime/opt_in_half_reciprocal/evidence
+```
+
+This standalone corpus covers the preserved-cast geometry routes described
+above. Direct Half aliases are a separate composition: the
+`half_view_arithmetic` extension corrects broadcast vector/tail selection and
+requires actual direct-view numerical, ownership and allocation controls.
+Its qualification must bind the composed source and ELF separately.
+
+The component supports the current bounded Linux x86-64 CPU forward
+interface. Half differentiation, mutation/out variants, other backends, and
+the complete PyTorch declaration and subsystem contracts remain part of the
+overall rewrite. Canonical completion credit is unchanged.

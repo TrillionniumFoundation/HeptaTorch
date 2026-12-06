@@ -314,17 +314,18 @@ def run(a, source_admission=None):
                 for retained_code, retained_dtype in ((0, torch.float32), (4, torch.float64)):
                     retained_input = torch.tensor(retained_values, dtype=retained_dtype)
                     retained_raw = bytes(retained_input.untyped_storage())
-                    expected = torch.square(retained_input)
-                    digests = []
-                    for sess in (s, p):
-                        retained = prod.create(wire, sess, retained_code, (len(retained_values),), retained_raw)
-                        retained_meta = prod.meta(wire, sess, retained)
-                        answer = sess.run([(3, 16, retained)])[0]["value"]
-                        _, raw_answer, _ = result(sess, answer, expected, retained_code, [retained_meta])
-                        digests.append(sha(raw_answer))
-                        sess.run([(41, retained), (41, answer)])
-                    assert digests[0] == digests[1]
-                    regressions.append({"dtype": retained_code, "operation": "square", "output_sha256": digests[0]})
+                    for retained_operation, retained_name in ((16, "square"), (17, "reciprocal")):
+                        expected = getattr(torch, retained_name)(retained_input)
+                        digests = []
+                        for sess in (s, p):
+                            retained = prod.create(wire, sess, retained_code, (len(retained_values),), retained_raw)
+                            retained_meta = prod.meta(wire, sess, retained)
+                            answer = sess.run([(3, retained_operation, retained)])[0]["value"]
+                            _, raw_answer, _ = result(sess, answer, expected, retained_code, [retained_meta])
+                            digests.append(sha(raw_answer))
+                            sess.run([(41, retained), (41, answer)])
+                        assert digests[0] == digests[1]
+                        regressions.append({"dtype": retained_code, "operation": retained_name, "output_sha256": digests[0]})
             frames[str(code)] = {"native": s.frames, "parent": p.frames}
             previous.finish(s, life, Memory); previous.finish(p, life, Memory)
 
@@ -392,7 +393,7 @@ def run(a, source_admission=None):
         # Recheck immutable source/image after all actual native execution.
         assert sha((a.build / "runtime.hepta").read_bytes()) == source_digest
         assert sha((a.build / "heptatorch").read_bytes()) == image_digest
-        assert len(resources) == 2 and len(controls) == 2 and len(regressions) == 8
+        assert len(resources) == 2 and len(controls) == 2 and len(regressions) == 10
         return report
     finally:
         oracle_inputs.close(); oracle_outputs.close()
