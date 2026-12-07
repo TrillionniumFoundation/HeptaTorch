@@ -1,6 +1,15 @@
 name: Native Recovery Matrices
 
 on:
+  push:
+    branches:
+      - codex/hia-native-20261207-completion
+    paths:
+      - tools/current_runtime/**
+      - compatibility/**
+      - tests/**
+      - .github/workflows/native-recovery.yml
+  workflow_dispatch:
   pull_request:
     paths:
       - tools/current_runtime/**
@@ -23,7 +32,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        scope: [f32-bits, f64-strided, f64-quiet, sign-frac, half-abs, half-abs-rank2, half-abs-transpose, half-sign, half-rounding, half-square, half-reciprocal, half-sqrt, half-strided-view, unary-strided, square-strided, reciprocal-autograd, empty-f32-view, integration]
+        scope: [f32-bits, f64-strided, f64-quiet, sign-frac, half-abs, half-abs-rank2, half-abs-transpose, half-sign, half-rounding, half-square, half-reciprocal, half-sqrt, half-strided-view, half-view-arithmetic, half-view-unary, half-view-sqrt, half-view-abs, half-sigmoid, half-tanh, unary-strided, square-strided, reciprocal-autograd, empty-f32-view, integration]
     env:
       ATEN_CPU_CAPABILITY: avx2
       OMP_NUM_THREADS: "1"
@@ -153,6 +162,12 @@ jobs:
                 --parent-source "$prepared/candidate/aggregate.hepta" \
                 --output "$prepared/half-sqrt-source-controls.json"
               python3.12 -I -S -B tools/current_runtime/half_sqrt/ci.py \
+                --prepared-runtime "$prepared" --oracle-python "$oracle_python" \
+                --install-report "$report" --output "$output"
+              ;;
+            half-view-arithmetic|half-view-unary|half-view-sqrt|half-view-abs|half-sigmoid|half-tanh)
+              component="${RECOVERY_SCOPE//-/_}"
+              python3.12 -I -S -B "tools/current_runtime/$component/ci.py" \
                 --prepared-runtime "$prepared" --oracle-python "$oracle_python" \
                 --install-report "$report" --output "$output"
               ;;

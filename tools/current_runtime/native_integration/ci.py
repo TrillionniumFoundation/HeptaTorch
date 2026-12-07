@@ -34,7 +34,7 @@ HALF_PARENTS = {
                    "717f2c07c983435b4cb92bbaeb52c52014a72b379d10517e3e46dd6d12d7fd33"),
     "half-transpose": ("half-rank2", "native-half-abs-rank2", "halfabsrank2", RANK2_IMAGE),
 }
-HALF_OPERATIONS = ("half-rounding", "half-sign", "half-square")
+HALF_OPERATIONS = ("half-rounding", "half-sign", "half-square", "half-reciprocal", "half-sqrt")
 SOURCE_ADMISSION_SUITES = (*HALF_OPERATIONS, "empty-f32-view")
 SUITES = ("unary", *HALF_PARENTS, *INHERITED, "square", "square-seed-layouts",
           "reciprocal-autograd", "reciprocal-strided", "reciprocal-seed-layouts", *SOURCE_ADMISSION_SUITES)
@@ -101,7 +101,7 @@ def run(a):
                        MKL_NUM_THREADS="1", OPENBLAS_NUM_THREADS="1")
     core = [sys.executable, "-I", "-S", "-B"]
     oracle = [str(a.oracle_python), "-I", "-B"]
-    report = {"schema": "heptatorch.native-integration-run.v3", "status": "RUNNING", "jobs": a.jobs,
+    report = {"schema": "heptatorch.native-integration-run.v4", "status": "RUNNING", "jobs": a.jobs,
               "oracle_lock": str(a.oracle_lock) if a.oracle_lock else None,
               "minimum_free_bytes": MINIMUM_FREE_BYTES, "initial_free_bytes": a.initial_free_bytes,
               "initial_observer_free_bytes": a.initial_observer_free_bytes,
@@ -206,6 +206,8 @@ def run(a):
     need(built1["native_sha256"] == built2["native_sha256"], "cold ELF identities differ")
     need(built1["units"] == built2["units"] and len(built1["units"]) == 16,
          "all sixteen cold object identities must match")
+    need(built1["functions"] == built2["functions"] == 885,
+         "the complete 885-function integrated native inventory is required")
     report.update(source_sha256=built1["source_sha256"], native_sha256=built1["native_sha256"],
                   functions=built1["functions"], units=len(built1["units"]),
                   two_cold_builds_identical=True)
@@ -235,7 +237,7 @@ def run(a):
                 argv += ["--parent-build", square_parent / "native"]
         process = stage("observe-" + name, argv, oracle_stage=True)
         pass_suites = ("unary", "square", "reciprocal-strided")
-        filename = "report.json" if name in (*pass_suites, "half-rounding", "empty-f32-view") else "result.json" if name in (*HALF_PARENTS, "half-sign", "half-square") else "qualification.json"
+        filename = "report.json" if name in (*pass_suites, "half-rounding", "empty-f32-view") else "result.json" if name in (*HALF_PARENTS, "half-sign", "half-square", "half-reciprocal", "half-sqrt") else "qualification.json"
         path = a.observer_output / name / filename
         result = json.loads(path.read_bytes())
         expected_status = "PASS" if name in pass_suites else "SCOPED_PASS"
@@ -323,6 +325,41 @@ def run(a):
                  all(row["same_frame_chain"] and row["chain_changes_finite_values"] and row["stale_token"]
                      for row in result["controls"]),
                  "all Half square retained routes and same-frame compositions are required")
+        elif name in ("half-reciprocal", "half-sqrt"):
+            mathematical_field = ("exact_rational_reciprocal_elements" if name == "half-reciprocal"
+                                  else "exact_integer_sqrt_elements")
+            mathematical_elements = 609734 if name == "half-reciprocal" else 352924
+            retained_count = 10 if name == "half-reciprocal" else 8
+            need((result["case_count"], result["owner_case_count"], result["scalar_tail_case_count"],
+                  result["elements"], result[mathematical_field]) ==
+                 (4604, 374, 4230, 806422, mathematical_elements),
+                 "the complete independent Half arithmetic matrix is required: " + name)
+            cases, tails = result["cases"], result["scalar_tail_cases"]
+            need(len(cases) == 374 and len(tails) == 4230 and
+                 sum(row["elements"] for row in cases + tails) == 806422 and
+                 sum(row[mathematical_field] for row in cases + tails) == mathematical_elements,
+                 "Half arithmetic case ledger differs from its full observed corpus: " + name)
+            need(result["complete_bit_patterns_per_dtype"] == 65536 and
+                 result["complete_scalar_tail_bit_patterns_per_dtype"] == 65536 and
+                 all(sum(row["elements"] for row in cases if row["dtype"] == dtype and
+                         row["case"] == "exhaustive-bit-patterns") == 65536 and
+                     sum(row["elements"] for row in tails if row["dtype"] == dtype) == 65536
+                     for dtype in (5, 6)),
+                 "all Half arithmetic encodings must execute vector and scalar paths: " + name)
+            need(all(row["parent_status"] == 7 and all(row[key] is True for key in
+                     ("fresh_storage_version", "input_unchanged", "output_survives_input_release",
+                      "transaction_rollback")) for row in cases) and
+                 all(row["fresh_storage_version"] and row["input_unchanged"] for row in tails),
+                 "all original Half arithmetic refusals and ownership controls are required: " + name)
+            need(len(result["resource_controls"]) == 2 and
+                 {row["dtype"] for row in result["resource_controls"]} == {5, 6} and
+                 all(row["status"] == 3 and row["owner_unchanged"] and row["identical_request_recovered"]
+                     for row in result["resource_controls"]),
+                 "both actual Half arithmetic allocation failures and recoveries are required: " + name)
+            need(len(result["retained_regressions"]) == retained_count and len(result["controls"]) == 2 and
+                 all(row["same_frame_chain"] and row["chain_changes_finite_values"] and row["stale_token"]
+                     for row in result["controls"]),
+                 "all Half arithmetic retained routes and same-frame compositions are required: " + name)
         elif name == "half-rounding":
             need(result["cases"] == 1524 and result["words"] == 836896 and
                  result["exhaustive_words_per_dtype_per_operation"] == 65536,
@@ -462,6 +499,10 @@ def run(a):
                   half_square_cases=4604, half_square_elements=806422,
                   half_square_owner_cases=374, half_square_scalar_tail_cases=4230,
                   half_square_exact_integer_elements=609734,
+                  half_reciprocal_cases=4604, half_reciprocal_elements=806422,
+                  half_reciprocal_exact_rational_elements=609734,
+                  half_sqrt_cases=4604, half_sqrt_elements=806422,
+                  half_sqrt_exact_integer_elements=352924,
                   empty_f32_view_cases=2130, empty_f32_view_backward_cases=791,
                   empty_view_prior_refusal_successors=846,
                   exact_refusal_successors=4)
