@@ -98,6 +98,13 @@ def load_inherited_ci():
     return module
 
 
+def load_storage():
+    spec = importlib.util.spec_from_file_location("native_view_storage", HERE / "storage.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
 def validate_report(name, report, source, image):
     need(report["status"] == "SCOPED_PASS", "complete additional observer failed: " + name)
     need(report["source_sha256"] == source and report["native_sha256"] == image,
@@ -188,6 +195,9 @@ def run(args):
               "native_output": str(args.output), "observer_output": str(args.observer_output),
               "jobs": args.jobs, "initial_free_bytes": args.initial_free_bytes,
               "initial_observer_free_bytes": args.initial_observer_free_bytes,
+              "storage_preflight_sha256": sha(args.output / "storage-preflight.json"),
+              "minimum_native_free_bytes": args.minimum_native_free_bytes,
+              "minimum_observer_free_bytes": args.minimum_observer_free_bytes,
               "separate_output_filesystems": args.separate_output_filesystems,
               "oracle_lock": str(args.oracle_lock) if args.oracle_lock else None,
               "canonical_credit": False, "full_pytorch_rewrite_complete": False}
@@ -197,6 +207,8 @@ def run(args):
     core = [sys.executable, "-I", "-S", "-B"]
 
     def stage(name, command, oracle=False, json_output=None):
+        save(args.output / "logs" / (name + ".storage.json"),
+             load_storage().check(args.output, args.observer_output, stage=name))
         argv = [str(value) for value in command]
         stdout, stderr = [args.output / "logs" / (name + suffix) for suffix in (".stdout", ".stderr")]
         print(json.dumps({"stage": name, "status": "RUNNING"}), flush=True)
@@ -238,6 +250,8 @@ def run(args):
                      "--linker", linker, "--output", directory / "native"])
 
     preflight_path = args.output / "oracle-preflight.json"
+    stage("storage-controls", [*core, HERE / "storage_controls.py", "--output",
+                               args.output / "storage-controls.json"])
     stage("oracle-preflight", [args.oracle_python, "-I", "-B", "-c", ORACLE_PREFLIGHT,
                               args.oracle_python, ORACLE_VERSION], oracle=True, json_output=preflight_path)
     preflight = json.loads(preflight_path.read_bytes())
@@ -369,10 +383,10 @@ def main():
         args.native_filesystem_device = args.output.stat().st_dev
         args.observer_filesystem_device = args.observer_output.stat().st_dev
         args.separate_output_filesystems = args.native_filesystem_device != args.observer_filesystem_device
-        args.minimum_native_free_bytes = 512 << 20
-        need(args.initial_free_bytes >= args.minimum_native_free_bytes and
-             args.initial_observer_free_bytes >= 512 << 20,
-             "at least 512 MiB free on each execution filesystem is required")
+        storage = load_storage().check(args.output, args.observer_output, stage="entry", entry=True)
+        args.minimum_native_free_bytes = storage["native_required_bytes"]
+        args.minimum_observer_free_bytes = storage["observer_required_bytes"]
+        save(args.output / "storage-preflight.json", storage)
         report = run(args)
         reserved.unlink()
         print(json.dumps({key: report[key] for key in

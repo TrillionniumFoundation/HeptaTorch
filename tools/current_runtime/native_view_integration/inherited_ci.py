@@ -26,6 +26,15 @@ def adapt():
     replacement('"run.json"', '"inherited19.json"', 6)
     replacement('"schema": "heptatorch.native-integration-run.v4"',
                 '"schema": "heptatorch.native-view-inherited19-run.v1", "original19_qualification_pending": True')
+    replacement('"minimum_observer_free_bytes": MINIMUM_FREE_BYTES',
+                '"minimum_observer_free_bytes": a.minimum_observer_free_bytes')
+    replacement('''    def stage(name, command, timeout=1800, oracle_stage=False):
+        argv = [str(x) for x in command]
+''', '''    def stage(name, command, timeout=1800, oracle_stage=False):
+        save(a.output / "logs" / (name + ".storage.json"),
+             shared_storage.check(a.output, a.observer_output, stage=name))
+        argv = [str(x) for x in command]
+''')
     replacement('len(built1["units"]) == 16', 'len(built1["units"]) == 17')
     replacement('all sixteen cold object identities must match', 'all seventeen cold object identities must match')
     replacement('built1["functions"] == built2["functions"] == 885',
@@ -108,6 +117,7 @@ def adapt():
               "all_original_nineteen_suites_required": True,
               "all_original_numerical_ownership_resource_and_frame_assertions_preserved": True,
               "original_refusal_controls_requiring_actual_successors": 10}
+    report["storage_headroom_checks_added"] = True
     return adapted, report
 
 
@@ -116,6 +126,9 @@ def run(args):
     module = types.ModuleType("shared_inherited_coordinator")
     module.__file__ = str(HERE / "inherited_ci.py")
     exec(compile(raw, str(HERE / "inherited_ci.py"), "exec"), module.__dict__)
+    spec = importlib.util.spec_from_file_location("inherited_storage", HERE / "storage.py")
+    module.shared_storage = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module.shared_storage)
     (args.output / "executed-inherited-coordinator.py").write_bytes(raw)
     (args.output / "inherited-coordinator-adapter.json").write_text(json.dumps(report, sort_keys=True, indent=2) + "\n")
     try:
