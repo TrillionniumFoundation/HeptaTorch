@@ -1,0 +1,53 @@
+fn exha_amd_rare_seed(fraction:u64,parity:u64) -> (u64) effects(read,write,trap) entry(entry)
+block entry(fraction:u64,parity:u64)
+  base:u64 = const() {"value":256}
+  numerator:u64 = int.add.wrap(base,fraction)
+  denominator:u64 = int.shl.checked(numerator,parity)
+  low:u64 = const() {"value":1024}
+  high:u64 = const() {"value":2049}
+  jump search(low,high,denominator)
+block search(lo:u64,hi:u64,den:u64)
+  gap:u64 = int.sub.wrap(hi,lo)
+  one:u64 = const() {"value":1}
+  finished:bool = compare.le(gap,one)
+  branch finished rounding(lo,den) split(lo,hi,den)
+block split(left:u64,right:u64,divisor:u64)
+  total:u64 = int.add.wrap(left,right)
+  two:u64 = const() {"value":2}
+  middle:u64 = int.div.checked(total,two)
+  square:u64 = int.mul.wrap(middle,middle)
+  scaled:u64 = int.mul.wrap(square,divisor)
+  limit:u64 = const() {"value":1073741824}
+  lower:bool = compare.le(scaled,limit)
+  branch lower search(middle,right,divisor) search(left,middle,divisor)
+block rounding(floor:u64,denominator_final:u64)
+  double_constant:u64 = const() {"value":2}
+  twice:u64 = int.mul.wrap(floor,double_constant)
+  unit:u64 = const() {"value":1}
+  midpoint:u64 = int.add.wrap(twice,unit)
+  midpoint_square:u64 = int.mul.wrap(midpoint,midpoint)
+  boundary:u64 = int.mul.wrap(midpoint_square,denominator_final)
+  exact:u64 = const() {"value":4294967296}
+  above:bool = compare.lt(boundary,exact)
+  branch above increment(floor) tie(floor,boundary,exact)
+block tie(tie_floor:u64,tie_boundary:u64,tie_exact:u64)
+  equal:bool = compare.eq(tie_boundary,tie_exact)
+  branch equal parity_check(tie_floor) encode(tie_floor)
+block parity_check(even_floor:u64)
+  parity_unit:u64 = const() {"value":1}
+  parity_bit:u64 = bit.and(even_floor,parity_unit)
+  odd:bool = compare.eq(parity_bit,parity_unit)
+  branch odd increment(even_floor) encode(even_floor)
+block increment(old_floor:u64)
+  increment_unit:u64 = const() {"value":1}
+  rounded:u64 = int.add.wrap(old_floor,increment_unit)
+  jump encode(rounded)
+block encode(significand:u64)
+  hidden:u64 = const() {"value":1024}
+  fraction_bits:u64 = int.sub.wrap(significand,hidden)
+  shift:u64 = const() {"value":42}
+  fraction_word:u64 = int.shl.checked(fraction_bits,shift)
+  exponent:u64 = const() {"value":4602678819172646912}
+  answer:u64 = int.add.wrap(exponent,fraction_word)
+  ret(answer)
+end

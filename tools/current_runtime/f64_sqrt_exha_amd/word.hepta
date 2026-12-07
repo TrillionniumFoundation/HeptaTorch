@@ -1,0 +1,154 @@
+fn exha_amd_f64_sqrt_word(word:u64) -> (u64) effects(read,write,trap) entry(entry)
+block entry(word:u64)
+  sign_mask:u64 = const() {"value":9223372036854775807}
+  magnitude:u64 = bit.and(word,sign_mask)
+  inf:u64 = const() {"value":9218868437227405312}
+  nonfinite:bool = compare.ge(magnitude,inf)
+  branch nonfinite special(word) zero_check(word,magnitude)
+block zero_check(zword:u64,zmag:u64)
+  zero:u64 = const() {"value":0}
+  is_zero:bool = compare.eq(zmag,zero)
+  branch is_zero special(zword) negative_check(zword,zmag)
+block negative_check(nword:u64,nmag:u64)
+  negative:bool = compare.ne(nword,nmag)
+  branch negative special(nword) small_check(nword)
+block small_check(sword:u64)
+  smallest:u64 = const() {"value":4503599627370496}
+  tiny:bool = compare.lt(sword,smallest)
+  branch tiny rare(sword) large_check(sword)
+block large_check(lword:u64)
+  largest_fast:u64 = const() {"value":9209861237972664320}
+  huge:bool = compare.ge(lword,largest_fast)
+  branch huge rare(lword) ordinary(lword)
+block special(special_word:u64)
+  special_answer:u64 = call(special_word) {"function":"native_f64_sqrt_word"}
+  ret(special_answer)
+block rare(rare_word:u64)
+  rare_answer:u64 = call(rare_word) {"function":"exha_amd_rare"}
+  ret(rare_answer)
+block ordinary(input_word:u64)
+  complement_mask:u64 = const() {"value":18446744073709551615}
+  complemented:u64 = bit.xor(input_word,complement_mask)
+  parity_mask:u64 = const() {"value":4503599627370496}
+  exponent_parity:u64 = bit.and(complemented,parity_mask)
+  seed_exponent:u64 = const() {"value":571957152676052992}
+  normalized_exponent:u64 = int.add.wrap(exponent_parity,seed_exponent)
+  seed_mask:u64 = const() {"value":9007198717870080}
+  seed_fraction:u64 = bit.and(input_word,seed_mask)
+  reduced64:u64 = bit.or(normalized_exponent,seed_fraction)
+  reduce_shift:u64 = const() {"value":29}
+  reduced:u64 = int.shr.checked(reduced64,reduce_shift)
+  seed32:u64 = call(reduced) {"function":"exha_amd_seed"}
+  seed64:u64 = call(seed32) {"function":"widen32"}
+  exponent_mask:u64 = const() {"value":9218868437227405312}
+  input_exponent:u64 = bit.and(input_word,exponent_mask)
+  inverse_exponent:u64 = int.sub.wrap(exponent_parity,input_exponent)
+  scale_bias:u64 = const() {"value":13821547256400052224}
+  scale_twice:u64 = int.add.wrap(inverse_exponent,scale_bias)
+  half_shift:u64 = const() {"value":1}
+  scale:u64 = int.shr.checked(scale_twice,half_shift)
+  reciprocal:u64 = call(scale,seed64) {"function":"mul64"}
+  reciprocal_square:u64 = call(reciprocal,reciprocal) {"function":"mul64"}
+  split_mask:u64 = const() {"value":18446744073575333888}
+  input_high:u64 = bit.and(input_word,split_mask)
+  input_low:u64 = call(input_word,input_high) {"function":"sub64"}
+  high_square:u64 = call(reciprocal_square,input_high) {"function":"mul64"}
+  low_square:u64 = call(reciprocal_square,input_low) {"function":"mul64"}
+  one_float:u64 = const() {"value":4607182418800017408}
+  high_error:u64 = call(one_float,high_square) {"function":"sub64"}
+  residual:u64 = call(high_error,low_square) {"function":"sub64"}
+  coefficient3:u64 = const() {"value":4598597432852581563}
+  coefficient2:u64 = const() {"value":4599301122424832473}
+  coefficient1:u64 = const() {"value":4600427019358961910}
+  coefficient0:u64 = const() {"value":4602678819172646513}
+  polynomial0:u64 = call(coefficient3,residual) {"function":"mul64"}
+  polynomial1:u64 = call(polynomial0,coefficient2) {"function":"add64"}
+  polynomial2:u64 = call(polynomial1,residual) {"function":"mul64"}
+  polynomial3:u64 = call(polynomial2,coefficient1) {"function":"add64"}
+  polynomial4:u64 = call(polynomial3,residual) {"function":"mul64"}
+  polynomial5:u64 = call(polynomial4,coefficient0) {"function":"add64"}
+  polynomial6:u64 = call(polynomial5,residual) {"function":"mul64"}
+  polynomial7:u64 = call(polynomial6,reciprocal) {"function":"mul64"}
+  correction:u64 = call(polynomial7,input_word) {"function":"mul64"}
+  lower_root:u64 = call(input_low,reciprocal) {"function":"mul64"}
+  corrected_low:u64 = call(lower_root,correction) {"function":"add64"}
+  upper_root:u64 = call(input_high,reciprocal) {"function":"mul64"}
+  ordinary_answer:u64 = call(upper_root,corrected_low) {"function":"add64"}
+  ret(ordinary_answer)
+end
+fn exha_amd_rare(original:u64) -> (u64) effects(read,write,trap) entry(entry)
+block entry(original:u64)
+  minimum:u64 = const() {"value":4503599627370496}
+  subnormal:bool = compare.lt(original,minimum)
+  branch subnormal normalize(original) unscaled(original)
+block normalize(denormal:u64)
+  normalization:u64 = const() {"value":5507902344274116608}
+  normalized:u64 = call(denormal,normalization) {"function":"mul64"}
+  denormal_bias:u64 = const() {"value":100}
+  jump numerical(normalized,denormal_bias)
+block unscaled(normal:u64)
+  normal_bias:u64 = const() {"value":0}
+  jump numerical(normal,normal_bias)
+block numerical(input:u64,bias:u64)
+  exponent_shift:u64 = const() {"value":52}
+  exponent:u64 = int.shr.checked(input,exponent_shift)
+  base_exponent:u64 = const() {"value":1023}
+  unbiased:u64 = int.sub.wrap(exponent,base_exponent)
+  one:u64 = const() {"value":1}
+  parity:u64 = bit.and(unbiased,one)
+  half_exponent:u64 = int.shr.checked(unbiased,one)
+  biased_exponent:u64 = int.add.wrap(half_exponent,base_exponent)
+  adjusted_exponent:u64 = int.sub.wrap(biased_exponent,bias)
+  exponent_mask:u64 = const() {"value":2047}
+  output_exponent:u64 = bit.and(adjusted_exponent,exponent_mask)
+  scale:u64 = int.shl.checked(output_exponent,exponent_shift)
+  fraction_mask:u64 = const() {"value":4503599627370495}
+  mantissa:u64 = bit.and(input,fraction_mask)
+  unit:u64 = const() {"value":4607182418800017408}
+  unit_mantissa:u64 = bit.or(mantissa,unit)
+  parity_exponent:u64 = int.shl.checked(parity,exponent_shift)
+  multiplier:u64 = int.add.wrap(unit,parity_exponent)
+  reduced:u64 = call(unit_mantissa,multiplier) {"function":"mul64"}
+  seed_shift:u64 = const() {"value":44}
+  fraction_head:u64 = int.shr.checked(input,seed_shift)
+  seed_mask:u64 = const() {"value":255}
+  seed_index:u64 = bit.and(fraction_head,seed_mask)
+  seed:u64 = call(seed_index,parity) {"function":"exha_amd_rare_seed"}
+  half:u64 = const() {"value":4602678819172646912}
+  h0:u64 = call(seed,half) {"function":"mul64"}
+  g0:u64 = call(seed,reduced) {"function":"mul64"}
+  gh0:u64 = call(g0,h0) {"function":"mul64"}
+  e0:u64 = call(half,gh0) {"function":"sub64"}
+  eh0:u64 = call(e0,h0) {"function":"mul64"}
+  h1:u64 = call(eh0,h0) {"function":"add64"}
+  eg0:u64 = call(e0,g0) {"function":"mul64"}
+  g1:u64 = call(eg0,g0) {"function":"add64"}
+  gh1:u64 = call(g1,h1) {"function":"mul64"}
+  e1:u64 = call(half,gh1) {"function":"sub64"}
+  eh1:u64 = call(e1,h1) {"function":"mul64"}
+  h2:u64 = call(eh1,h1) {"function":"add64"}
+  eg1:u64 = call(e1,g1) {"function":"mul64"}
+  g2:u64 = call(eg1,g1) {"function":"add64"}
+  gh2:u64 = call(g2,h2) {"function":"mul64"}
+  e2:u64 = call(half,gh2) {"function":"sub64"}
+  eh2:u64 = call(e2,h2) {"function":"mul64"}
+  h3:u64 = call(eh2,h2) {"function":"add64"}
+  eg2:u64 = call(e2,g2) {"function":"mul64"}
+  g3:u64 = call(eg2,g2) {"function":"add64"}
+  split_constant:u64 = const() {"value":4728779608772575232}
+  split:u64 = call(split_constant,g3) {"function":"mul64"}
+  intermediate:u64 = call(split,g3) {"function":"sub64"}
+  high:u64 = call(split,intermediate) {"function":"sub64"}
+  low:u64 = call(g3,high) {"function":"sub64"}
+  high_square:u64 = call(high,high) {"function":"mul64"}
+  error_high:u64 = call(reduced,high_square) {"function":"sub64"}
+  mixed:u64 = call(high,low) {"function":"mul64"}
+  mixed_twice:u64 = call(mixed,mixed) {"function":"add64"}
+  error_mixed:u64 = call(error_high,mixed_twice) {"function":"sub64"}
+  low_square:u64 = call(low,low) {"function":"mul64"}
+  error_low:u64 = call(error_mixed,low_square) {"function":"sub64"}
+  correction:u64 = call(error_low,h3) {"function":"mul64"}
+  corrected:u64 = call(correction,g3) {"function":"add64"}
+  answer:u64 = call(corrected,scale) {"function":"mul64"}
+  ret(answer)
+end
