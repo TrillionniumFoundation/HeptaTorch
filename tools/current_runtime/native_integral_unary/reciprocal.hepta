@@ -1,0 +1,94 @@
+fn native_integral_reciprocal(s:mutbuf,input:u64) -> (u64) effects(read,write,trap) entry(inspect)
+block inspect(s:mutbuf,input:u64)
+  p:u64 = call(s,input) {"function":"dptr"}
+  grad_at:u64 = const() {"value":32}
+  grad_ptr:u64 = int.add.wrap(p,grad_at)
+  grad:u64 = call(s,grad_ptr) {"function":"getw"}
+  zero:u64 = const() {"value":0}
+  no_grad:bool = compare.eq(grad,zero)
+  branch no_grad allocate(s,input,p) no_ad(s)
+block no_ad(sg:mutbuf)
+  code:u64 = const() {"value":5}
+  error:u64 = call(sg,code) {"function":"terror"}
+  ret(error)
+block allocate(sa:mutbuf,xa:u64,pa:u64)
+  rank:u64 = call(sa,pa) {"function":"getw"}
+  shape_at:u64 = const() {"value":96}
+  shape:u64 = int.add.wrap(pa,shape_at)
+  count_at:u64 = const() {"value":8}
+  count_ptr:u64 = int.add.wrap(pa,count_at)
+  count:u64 = call(sa,count_ptr) {"function":"getw"}
+  zeroa:u64 = const() {"value":0}
+  leaf:u64 = const() {"value":1}
+  dtype:u64 = call(sa,xa) {"function":"tensor_dtype"}
+  y:u64 = call(sa,rank,shape,zeroa,leaf,zeroa) {"function":"typed_descriptor"}
+  failed:bool = compare.eq(y,zeroa)
+  branch failed failure() converted_layout(sa,xa,y,dtype,count)
+block failure()
+  failed_result:u64 = const() {"value":0}
+  ret(failed_result)
+block converted_layout(sc:mutbuf,xc:u64,yc:u64,dc:u64,nc:u64)
+  preserve:u64 = const() {"value":1}
+  ready:u64 = call(sc,yc,xc,preserve) {"function":"dist_dense_layout"}
+  zeroc:u64 = const() {"value":0}
+  failedc:bool = compare.eq(ready,zeroc)
+  branch failedc failure() canonical(sc,xc,yc,dc,nc)
+block canonical(sk:mutbuf,xk:u64,yk:u64,dk:u64,nk:u64)
+  zero_k:u64 = const() {"value":0}
+  contiguous:u64 = call(sk,yk) {"function":"is_contiguous"}
+  is_contiguous_k:bool = compare.ne(contiguous,zero_k)
+  branch is_contiguous_k canonical_layout(sk,xk,yk,dk,nk) channels_last(sk,xk,yk,dk,nk)
+block canonical_layout(sl:mutbuf,xl:u64,yl:u64,dl:u64,nl:u64)
+  p_l:u64 = call(sl,yl) {"function":"dptr"}
+  strides_at:u64 = const() {"value":128}
+  strides:u64 = int.add.wrap(p_l,strides_at)
+  canonical_ready:u64 = call(sl,yl,strides) {"function":"incoming_contiguous_layout"}
+  zero_l:u64 = const() {"value":0}
+  canonical_failed:bool = compare.eq(canonical_ready,zero_l)
+  branch canonical_failed failure() loop(sl,xl,yl,dl,nl,zero_l)
+block channels_last(sh:mutbuf,xh:u64,yh:u64,dh:u64,nh:u64)
+  channels:u64 = call(sh,yh) {"function":"pointwise_channels_last"}
+  zero_h:u64 = const() {"value":0}
+  is_channels:bool = compare.ne(channels,zero_h)
+  branch is_channels channels_layout(sh,xh,yh,dh,nh) loop(sh,xh,yh,dh,nh,zero_h)
+block channels_layout(sp:mutbuf,xp:u64,yp:u64,dp:u64,np:u64)
+  desc:u64 = call(sp,yp) {"function":"dptr"}
+  order:u64 = const() {"value":131841}
+  zero_p:u64 = const() {"value":0}
+  ready_p:u64 = call(sp,desc,order,zero_p) {"function":"pointwise_write_order"}
+  failed_p:bool = compare.eq(ready_p,zero_p)
+  branch failed_p failure() loop(sp,xp,yp,dp,np,zero_p)
+block loop(sn:mutbuf,xn:u64,yn:u64,dn:u64,nn:u64,index:u64)
+  more:bool = compare.lt(index,nn)
+  branch more element(sn,xn,yn,dn,nn,index) done(yn)
+block element(se:mutbuf,xe:u64,ye:u64,de:u64,ne:u64,ie:u64)
+  word:u64 = call(se,xe,ie) {"function":"tget"}
+  result:u64 = call(word,de) {"function":"native_integral_reciprocal_word"}
+  address:u64 = call(se,ye,ie) {"function":"taddr"}
+  width:u64 = const() {"value":4}
+  stored:u64 = call(se,address,width,result) {"function":"typed_store"}
+  one:u64 = const() {"value":1}
+  next:u64 = int.add.wrap(ie,one)
+  jump loop(se,xe,ye,de,ne,next)
+block done(yd:u64)
+  ret(yd)
+end
+fn native_integral_reciprocal_word(word:u64,dtype:u64) -> (u64) effects(read,write,trap) entry(inspect)
+block inspect(word:u64,dtype:u64)
+  bool_dtype:u64 = const() {"value":1}
+  is_bool:bool = compare.eq(dtype,bool_dtype)
+  branch is_bool boolean(word) integer(word)
+block boolean(wb:u64)
+  zero:u64 = const() {"value":0}
+  one:u64 = const() {"value":1065353216}
+  truth:bool = compare.ne(wb,zero)
+  promoted:u64 = select(truth,one,zero)
+  jump reciprocal(promoted)
+block integer(wi:u64)
+  promoted_i:u64 = call(wi) {"function":"integer_i64_to_f32"}
+  jump reciprocal(promoted_i)
+block reciprocal(value:u64)
+  numerator:u64 = const() {"value":1065353216}
+  result:u64 = call(numerator,value) {"function":"divf"}
+  ret(result)
+end
