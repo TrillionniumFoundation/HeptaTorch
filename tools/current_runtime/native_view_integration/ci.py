@@ -21,6 +21,37 @@ PARENT_SOURCE = "6df4945741e60f7d750b9884b47e2a67fd95d681cbd49fe76e3e94ce4df43eb
 PARENT_IMAGE = "efa3e7164d6ad6a78f99d8632548585c43fe127713a3d4b967b2f5b340b894d4"
 COMPILER = "b1c851a0896fa6071f800e1146c3c27d0c6cf85059e9a6281b46d42908a3f59f"
 LINKER = "761a941fd7a2d53eb9b45869fcfc20e970640e9dd11d60f7c61a89812b61d74e"
+ORACLE_VERSION = "2.15.0+cpu"
+ORACLE_PREFLIGHT = r'''
+import json
+from pathlib import Path
+import sys
+
+entry = Path(sys.argv[1]).absolute()
+prefix, base = Path(sys.prefix).resolve(), Path(sys.base_prefix).resolve()
+checks = {"virtual_environment": prefix != base,
+          "requested_environment": prefix == entry.parent.parent.resolve()}
+result = {"schema": "heptatorch.native-oracle-environment.v1",
+          "requested_entry": str(entry), "executable": sys.executable,
+          "prefix": str(prefix), "base_prefix": str(base),
+          "expected_torch_version": sys.argv[2], "checks": checks,
+          "full_oracle_provenance_checks_pending": True, "runtime_qualified": False}
+try:
+    import torch
+    torch_file = Path(torch.__file__).resolve()
+    result.update(torch_file=str(torch_file), torch_version=str(torch.__version__))
+    checks.update(torch_belongs_to_environment=torch_file.is_relative_to(prefix),
+                  locked_torch_version=str(torch.__version__) == sys.argv[2])
+except Exception as error:
+    result["import_error"] = type(error).__name__ + ": " + str(error)
+    checks.update(torch_belongs_to_environment=False, locked_torch_version=False)
+passed = all(checks.values())
+result["status"] = "PASS_ORACLE_ENVIRONMENT_ONLY" if passed else "FAIL"
+print(json.dumps(result, sort_keys=True), flush=True)
+if not passed:
+    print("oracle environment preflight failed: " + json.dumps(result, sort_keys=True), file=sys.stderr)
+sys.exit(0 if passed else 2)
+'''
 SUITES = ("direct-half-view", "half-view-arithmetic", "half-view-unary", "half-view-sqrt",
           "half-view-abs", "half-sigmoid", "half-tanh", "half-exp")
 ORIGINAL19 = ("unary", "half-scalar", "half-rank2", "half-transpose", "qualify", "mixed",
@@ -150,7 +181,7 @@ def run(args):
         projection.pinned(relative)
         watched[str(RUNTIME / relative)] = digest
     report = {"schema": "heptatorch.native-view-integration-run.v1", "status": "RUNNING",
-              "required_suites": list(ORIGINAL19 + SUITES), "phase": "source-controls",
+              "required_suites": list(ORIGINAL19 + SUITES), "phase": "oracle-preflight",
               "required_additional_suites": list(SUITES), "original19_required_suites": list(ORIGINAL19),
               "original19_qualification_pending": True, "full_candidate_qualified": False,
               "source_inputs": watched, "processes": [], "suites": [],
@@ -165,7 +196,7 @@ def run(args):
                MKL_NUM_THREADS="1", OPENBLAS_NUM_THREADS="1")
     core = [sys.executable, "-I", "-S", "-B"]
 
-    def stage(name, command, oracle=False):
+    def stage(name, command, oracle=False, json_output=None):
         argv = [str(value) for value in command]
         stdout, stderr = [args.output / "logs" / (name + suffix) for suffix in (".stdout", ".stderr")]
         print(json.dumps({"stage": name, "status": "RUNNING"}), flush=True)
@@ -194,6 +225,10 @@ def run(args):
         save(args.output / "logs" / (name + ".process.json"), row)
         report["processes"].append(row)
         save(args.output / "run.json", report)
+        if json_output is not None:
+            # Keep the environment diagnosis even when the child exits with a
+            # refusal status; the process receipt has already been persisted.
+            save(json_output, json.loads(stdout.read_bytes()))
         need(child.returncode == 0 and not timed_out,
              "native view integration stage failed: " + name + "\n" + stderr.read_text()[-8000:])
 
@@ -202,6 +237,16 @@ def run(args):
                      "--source-root", directory / "source", "--compiler", compiler,
                      "--linker", linker, "--output", directory / "native"])
 
+    preflight_path = args.output / "oracle-preflight.json"
+    stage("oracle-preflight", [args.oracle_python, "-I", "-B", "-c", ORACLE_PREFLIGHT,
+                              args.oracle_python, ORACLE_VERSION], oracle=True, json_output=preflight_path)
+    preflight = json.loads(preflight_path.read_bytes())
+    need(preflight["status"] == "PASS_ORACLE_ENVIRONMENT_ONLY" and
+         preflight["torch_version"] == ORACLE_VERSION and len(preflight["checks"]) == 4 and
+         all(value is True for value in preflight["checks"].values()),
+         "the requested virtual environment and its locked Torch installation are required")
+    report.update(oracle_preflight_sha256=sha(preflight_path), phase="source-controls")
+    save(args.output / "run.json", report)
     stage("source-controls", [*core, HERE / "source_controls.py", "--parent-source", parent / "aggregate.hepta",
                               "--output", args.output / "source-controls.json"])
     report["phase"] = "inherited19"
@@ -289,8 +334,11 @@ def run(args):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    for name in ("prepared-runtime", "oracle-python", "install-report", "output"):
+    for name in ("prepared-runtime", "install-report", "output"):
         parser.add_argument("--" + name, type=lambda x: Path(x).resolve(), required=True)
+    # Resolving bin/python follows the virtualenv symlink to the system binary
+    # and discards its environment selection. Preserve the requested entry.
+    parser.add_argument("--oracle-python", type=lambda x: Path(x).absolute(), required=True)
     parser.add_argument("--jobs", choices=(1, 2), type=int, default=1,
                         help="Maximum simultaneous inherited Torch observers")
     parser.add_argument("--oracle-lock", type=lambda x: Path(x).absolute())

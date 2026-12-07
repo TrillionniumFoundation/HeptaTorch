@@ -172,6 +172,15 @@ receipt before building. Two candidates are built from fresh source partitions;
 their complete source, all seventeen objects, and linked executable must match.
 Inputs and final native artifacts are rehashed after all observers finish.
 
+The oracle Python argument preserves its absolute virtual-environment entry
+path; it does not resolve the `bin/python` symlink to the system interpreter.
+Before source controls or cold builds, an actual subprocess checks that
+`sys.prefix` differs from `sys.base_prefix`, identifies the requested environment,
+and imports Torch from that environment at version `2.15.0+cpu`. Its JSON and
+process receipt are retained on both success and refusal. This early environment
+check does not replace the eleven independent provenance checks in each complete
+observer.
+
 `run.json` is the aggregate 27-suite ledger. `inherited19.json` retains the full
 nineteen-suite ledger and process receipts. Successful original19 qualification
 is not copied from an earlier 885 execution. An interrupted or failed run remains
@@ -188,6 +197,13 @@ and the complete inherited coordinator inverse have passed. The independent
 legacy probe has exercised all twelve
 original guarded requests on actual old and new executables, including the ten
 successors and two retained refusals.
+
+The first full 27-suite attempt completed both matching native cold builds but
+failed qualification because the coordinator resolved the requested virtual
+environment's Python symlink to the system interpreter. Its failed ledger and
+original source snapshot remain preserved. The corrected coordinator retains
+the virtual-environment entry and performs the early environment check described
+above; a new complete run is required.
 
 **The complete shared-image 27-suite execution is pending.** These build and
 probe results are preparation evidence only. Earlier independent component

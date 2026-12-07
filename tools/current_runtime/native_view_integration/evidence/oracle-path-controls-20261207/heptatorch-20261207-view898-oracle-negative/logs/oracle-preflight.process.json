@@ -1,0 +1,19 @@
+{
+  "argv": [
+    "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3.12",
+    "-I",
+    "-B",
+    "-c",
+    "\nimport json\nfrom pathlib import Path\nimport sys\n\nentry = Path(sys.argv[1]).absolute()\nprefix, base = Path(sys.prefix).resolve(), Path(sys.base_prefix).resolve()\nchecks = {\"virtual_environment\": prefix != base,\n          \"requested_environment\": prefix == entry.parent.parent.resolve()}\nresult = {\"schema\": \"heptatorch.native-oracle-environment.v1\",\n          \"requested_entry\": str(entry), \"executable\": sys.executable,\n          \"prefix\": str(prefix), \"base_prefix\": str(base),\n          \"expected_torch_version\": sys.argv[2], \"checks\": checks,\n          \"full_oracle_provenance_checks_pending\": True, \"runtime_qualified\": False}\ntry:\n    import torch\n    torch_file = Path(torch.__file__).resolve()\n    result.update(torch_file=str(torch_file), torch_version=str(torch.__version__))\n    checks.update(torch_belongs_to_environment=torch_file.is_relative_to(prefix),\n                  locked_torch_version=str(torch.__version__) == sys.argv[2])\nexcept Exception as error:\n    result[\"import_error\"] = type(error).__name__ + \": \" + str(error)\n    checks.update(torch_belongs_to_environment=False, locked_torch_version=False)\npassed = all(checks.values())\nresult[\"status\"] = \"PASS_ORACLE_ENVIRONMENT_ONLY\" if passed else \"FAIL\"\nprint(json.dumps(result, sort_keys=True), flush=True)\nif not passed:\n    print(\"oracle environment preflight failed: \" + json.dumps(result, sort_keys=True), file=sys.stderr)\nsys.exit(0 if passed else 2)\n",
+    "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3.12",
+    "2.15.0+cpu"
+  ],
+  "exit_code": 2,
+  "name": "oracle-preflight",
+  "seconds": 0.03241384399916569,
+  "stderr_EOF": true,
+  "stderr_sha256": "863ff26d82f1b9252c357bc65baccb1318db701661bed06fbdd104cd0fb9238e",
+  "stdout_EOF": true,
+  "stdout_sha256": "e702b106cfc8a62cab1ebdb4d7de288b571cdb8ec42c8e2fbf643b580230d996",
+  "timed_out": false
+}
