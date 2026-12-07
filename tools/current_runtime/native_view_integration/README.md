@@ -166,9 +166,14 @@ python3 -I -S -B tools/current_runtime/native_view_integration/ci.py \
 
 `--observer-output` can place complete observer streams in a separate fresh
 directory. `--oracle-lock` accepts a shared advisory lock when other qualification
-jobs use the same Torch resource budget. Each execution filesystem must have at
-least 512 MiB free at entry, and the coordinator reserves a terminal failure
-receipt before building. Two candidates are built from fresh source partitions;
+jobs use the same Torch resource budget. Separate output filesystems require
+512 MiB native and 2 GiB observer headroom at entry; a shared filesystem requires
+their combined 2.5 GiB. Before every child starts, a fresh capacity observation
+requires 64 MiB native and 128 MiB observer headroom (or 192 MiB combined). These
+observations are retained in `storage-preflight.json` and per-stage
+`*.storage.json` receipts. They do not reserve space against unrelated concurrent
+writers. The coordinator also reserves a terminal failure receipt before
+building. Two candidates are built from fresh source partitions;
 their complete source, all seventeen objects, and linked executable must match.
 Inputs and final native artifacts are rehashed after all observers finish.
 
@@ -186,26 +191,69 @@ nineteen-suite ledger and process receipts. Successful original19 qualification
 is not copied from an earlier 885 execution. An interrupted or failed run remains
 failed; a corrected run requires a fresh output directory.
 
-## Current local evidence
+## Complete shared-image qualification
 
-One actual 898-function cold build has completed with source SHA256
+The complete 27-observer run passed on two fresh 898-function cold builds,
+each containing all seventeen native objects. Its source SHA256 is
 `bfee021ec49bd3032845f04cf5d89176160e9c7b38904bb9520b1b2fbaedbc23`
-and ELF SHA256
+and its ELF SHA256 is
 `5edafda30043f1b9277d7eb5e6e9d3084a08ae8ce170c2d646a1d50df063ea8b`.
-All seventeen source rejection controls, all 27 observer adapter inverses,
-and the complete inherited coordinator inverse have passed. The independent
-legacy probe has exercised all twelve
-original guarded requests on actual old and new executables, including the ten
-successors and two retained refusals.
+All nineteen inherited observers and all eight additional observers ran against
+that same new image. All seventeen source rejection controls, all 27 observer
+adapter inverses, and the complete inherited coordinator inverse passed. The
+original 59,810 inherited-frame denominator is unchanged; the observed 59,832
+frames include only the already specified 22-frame reciprocal-successor delta.
+The eight additional complete matrices contain 8,536 cases, including each
+activation's six complete encoding censuses and independent mathematical checks.
+Actual old executables still execute their required predecessor controls.
 
-The first full 27-suite attempt completed both matching native cold builds but
-failed qualification because the coordinator resolved the requested virtual
-environment's Python symlink to the system interpreter. Its failed ledger and
-original source snapshot remain preserved. The corrected coordinator retains
-the virtual-environment entry and performs the early environment check described
-above; a new complete run is required.
+The [execution receipt](execution.json) records `SCOPED_PASS`,
+`original19_qualification_pending=false` and `full_candidate_qualified=true`.
+This qualification covers exactly the 27 declared finite matrices. It retains
+`canonical_credit=false` and `full_pytorch_rewrite_complete=false`; it does not
+close the complete PyTorch declarations or system contracts.
 
-**The complete shared-image 27-suite execution is pending.** These build and
-probe results are preparation evidence only. Earlier independent component
-passes, the 885 build, and any earlier failed integration run remain separate
-records and do not establish a 898 qualification.
+The [complete archive](evidence/qualified-20261207-4686/manifest.json) contains
+all 3,251 files of the execution, totaling 684,142,096 uncompressed bytes: both
+cold builds, every actual predecessor, full observer streams and receipts,
+fixed inputs, and executed source snapshots. Five XZ parts total 34,105,796
+bytes with SHA256
+`864ca45d3c85ec7a6d388440a6231261dc11e372e4f6aa6f37863255bc427d88`.
+Every member's bytes, length and mode were read back by the archive verifier.
+Repeat that integrity check without extracting or executing contents:
+
+```sh
+python3 -I -S -B tools/current_runtime/native_integration/archive.py --verify \
+  tools/current_runtime/native_view_integration/evidence/qualified-20261207-4686
+```
+
+### Earlier failed executions remain failed
+
+The first full attempt failed because its coordinator resolved the requested
+virtual environment's Python entry to the system interpreter. A second attempt
+passed fifteen inherited observers but ran out of space while executing Half
+square, reciprocal, sqrt and empty-F32-view. Its four local failure writers also
+ran out of space, leaving zero-length JSON files. The original stderr, raw
+partial streams and outer durable failure are preserved in the
+[complete failed-attempt archive](evidence/enospc-20261207-4686/manifest.json).
+Its archive readback pass does not change its execution status of `FAIL`.
+
+The successful new run retains the virtual-environment entry, checks the
+environment before building, applies the storage headroom checks above, and
+uses a separate observer filesystem. It reruns all 27 suites from two fresh
+cold builds; no earlier component pass or partial attempt supplies qualification
+credit to this result.
+
+### Raw request review for subsequent unary integration
+
+A separate read-only review of all 142 candidate-image sessions parsed 359,276
+actual request/response frames. All 8,439 queried unary calls had either a
+proved type or an explicit invalid-zero-handle refusal; there were no parse
+errors, type conflicts or unresolved valid types. It found two actual Bool/I64
+reciprocal refusals in `half-rounding/regression-native`, at frames 39 and 65.
+The corresponding predecessor requests and status-7 responses are retained.
+Any later integral-reciprocal integration must give those original requests
+explicit successful successors while preserving the other regressions and
+their handle-generation history. The old matrices contain no operation-13
+request. The review script and full report are retained as additional receipts
+inside the complete archive; this review is separate from numerical execution.

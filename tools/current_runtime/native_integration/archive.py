@@ -181,8 +181,9 @@ def archive(args):
         files.append({'path': name, 'bytes': st.st_size, 'mode': stat.S_IMODE(st.st_mode),
                       'sha256': digest(path), 'original_path': str(path)})
     parts = Parts(args.output, args.compression)
+    dictionary_bytes = getattr(args, 'xz_dictionary_mib', 4) << 20
     try:
-        compressed_stream = gzip.GzipFile(fileobj=parts, mode='wb', filename='', mtime=0, compresslevel=6) if args.compression == 'gzip' else lzma.LZMAFile(parts, mode='wb', format=lzma.FORMAT_XZ, preset=3)
+        compressed_stream = gzip.GzipFile(fileobj=parts, mode='wb', filename='', mtime=0, compresslevel=6) if args.compression == 'gzip' else lzma.LZMAFile(parts, mode='wb', format=lzma.FORMAT_XZ, filters=[{'id': lzma.FILTER_LZMA2, 'preset': 3, 'dict_size': dictionary_bytes}])
         with compressed_stream as compressed:
             with tarfile.open(fileobj=compressed, mode='w|', format=tarfile.PAX_FORMAT) as tar:
                 for row in files:
@@ -202,6 +203,8 @@ def archive(args):
                 'source_sha256': run.get('source_sha256'), 'required_suites': run['required_suites'],
                 'native_run_json_sha256': digest(args.native_run / 'run.json'),
                 'compression': args.compression, 'archive_bytes': parts.bytes, 'archive_sha256': parts.sha.hexdigest(),
+                'compression_settings': {'lzma2_preset': 3, 'dictionary_bytes': dictionary_bytes}
+                    if args.compression == 'xz' else {'gzip_level': 6},
                 'part_maximum_bytes': PART_BYTES,
                 'parts': [{'path': path.name, 'bytes': path.stat().st_size, 'sha256': digest(path)}
                           for path in parts.paths],
@@ -218,6 +221,8 @@ def main():
         raise ValueError('archive assertions must remain enabled')
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('--compression', choices=('xz', 'gzip'), default='xz')
+    p.add_argument('--xz-dictionary-mib', type=int, choices=(4, 8, 16, 32, 64), default=4,
+                   help='XZ dictionary for repeated native builds; larger values use more memory. Default: 4 MiB')
     p.add_argument('--verify', type=lambda value: Path(value).absolute(),
                    help='Verify an existing multipart evidence directory without native execution')
     for name in ('native-run', 'observers', 'repository', 'output'):
