@@ -35,10 +35,31 @@ publish a numeric `cases` field; retain that fact instead of inventing a total.
 The parameterized F32 Hardtanh successor is implemented and passed3,160 cases,
 1,784 successful backwards,288 forward refusals,44 backward refusals,74 runtime
 controls and83 source controls on two identical927-function/17-object cold builds.
-It was published in `cb98ed762195655a7f6ce48691b442f5bb22fc41`; its complete31-matrix
-shared-image replay is now running. The native source retains both raw binary64
-bounds and their original validation order. See the
-[component qualification](../tools/current_runtime/parameterized_hardtanh_f32/README.md).
+It was published in `cb98ed762195655a7f6ce48691b442f5bb22fc41`. Its complete31-matrix
+shared-image execution and independent second readback both finished successfully
+on the same927 source and ELF; [the exact run and readback](../tools/current_runtime/parameterized_hardtanh_integration/evidence/native-execution-20261208/README.md)
+were published in `047196dc8f959c956bc19fc6fd67f24bc0398970`. The native source
+retains both raw binary64 bounds and their original validation order. The
+[complete eight-directory component archive](../tools/current_runtime/parameterized_hardtanh_f32/evidence/native-execution-20261208/README.md),
+including9,539 original files and the actually exercised offline verifier, was
+published in `4526402a690e94e6bba12e8bbdb7751afc390028`. Full31 archive publication
+remains separate and is not represented by these smaller reports.
+
+The exact919 hosted [run48146296405](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/48146296405)
+completed all30 native matrices and artifact finalization. Full independent
+readback of that hosted artifact remains outstanding; the separate ai395919
+archive has its own complete original-byte audit.
+
+The first strict canonical927 F64 migration passed all1,124 tensor cases but
+failed its original packet control session. Four old request roles require
+explicit successors: two Half/BF16 operations are now supported and opcode125
+is now a registered convolution entry. The stricter live-view successors then
+exposed a real Half owner-audit defect, preserved as a separate failed run.
+An isolated one-function HIA repair has cold-built on the933-function binary64
+LeakyReLU successor. Qualify its full live-view and corruption behavior, then
+run all32 extension matrices and the original canonical35/F64 gates on the same
+final admitted source. Preserve both original failures and every numerical,
+owner, reference-custody, transaction and EOF assertion.
 
 Canonical800's complete hosted artifact has now been independently read back:
 35 groups/16,365 cases and the additional1,124-case/1,175-session F64 view gate

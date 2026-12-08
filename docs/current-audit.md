@@ -21,7 +21,13 @@ F64 view 严格运行包含 852 个接受案例、272 个预期错误、55,530 �
 
 ## 后继集成与仍开放的工作
 
-独立扩展映像 919 函数／17 对象已经在同一映像上通过全 30 组。新增参数化 F32 Hardtanh 的 927 函数映像通过独立双冷构建和 3,160 例组件资格；其完整 31 组共享映像回归正在运行。见[已发布参数化组件](../tools/current_runtime/parameterized_hardtanh_f32/README.md)。这些扩展结果不转移为 canonical 35 组或 F64 view 的资格；后继仍需真实重跑所有相关矩阵。
+独立扩展映像 919 函数／17 对象已经在同一映像上通过全 30 组；GitHub [运行 48146296405](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/48146296405) 也完成实际原生执行及证据上传检查。完整 hosted 原件尚未做独立全量读回，不与 ai395 的已完成原件审核混同。
+
+参数化 F32 Hardtanh 的 927 函数映像已通过独立双冷构建、3,160 例组件资格，以及**完整 31 组共享映像回归**。原生运行 job `1a25761c837-e37d-1e1a3` 和独立第二次读回 job `1a25779267d-e37d-1e327` 均权威退出 0；完整 run.json 的 SHA-256 为 `9efed8f296af950616b0671b278d9c7e58a8b423af77f0655d3c8e5106e3a5e9`。第二次读回核对 314 个外层输入、291 个参数化组件输入、282 个固定 clamp 输入、58 对子进程双流及同一组 17 对象。见[全 31 组原始结果](../tools/current_runtime/parameterized_hardtanh_integration/evidence/native-execution-20261208/README.md)。
+
+参数化组件的八个完整原始执行目录、9,539 个文件、独立附加见证和实际通过的离线验证器已在 `4526402a690e94e6bba12e8bbdb7751afc390028` 发布，见[完整组件证据](../tools/current_runtime/parameterized_hardtanh_f32/evidence/native-execution-20261208/README.md)。全 31 组大型归档已完成封存和严格离线读回，分片发布尚在进行；小型结果文件不冒充完整归档。
+
+927 的原始严格 F64 view 迁移已实际通过全部 1,124 个张量案例，但总体仍为失败：旧 Half/BF16 拒绝请求现在成功，旧未知 opcode 125 现在注册为卷积。为四项建立显式继任检查后，活 Half 视图的完整 Owner 审计又发现真实原生缺陷：旧 half_dtype_audit 错误要求合法视图字段为零。原始失败及完整现场保留；一函数独立修复已冷编译，正在接受严格合法视图与字段破坏检查。新的 binary64 LeakyReLU 和修复后的 933 函数共享候选仍待完整数值资格，不接替已验收的 800 canonical。上述扩展结果不转移为 canonical 35 组或 F64 view 的资格；后继仍需真实执行这些矩阵。
 
 独立 F64 packet 消费者的原严格 sqrt 比较仍为 **4／55 失败，1,984 处位差**。精确有理数审核显示这 1,984 个 native 结果落在正确 RNE 区间，Torch 参考不在该区间；这解释了差异，没有改变原 bitwise 失败。该独立函数不是公开 Tensor F64 sqrt，通用兼容性和消费者迁移仍未完成。
 
