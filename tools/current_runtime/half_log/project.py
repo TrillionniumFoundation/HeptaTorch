@@ -4,16 +4,24 @@ import argparse
 import hashlib
 import importlib.util
 import json
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 import re
 import subprocess
 import sys
 
 HERE = Path(__file__).resolve().parent
 RUNTIME = HERE.parent
+REPOSITORY = HERE.parents[2]
 PARENT = "6df4945741e60f7d750b9884b47e2a67fd95d681cbd49fe76e3e94ce4df43ebd"
 BASE898 = "bfee021ec49bd3032845f04cf5d89176160e9c7b38904bb9520b1b2fbaedbc23"
 NEW_NAMES = {"half_log_previous_unary", "native_half_log", "native_half_log_word"}
+REPOSITORY_INPUTS = {
+    "compatibility/pytorch-oracle-lock.json", "compatibility/upstream-lock.json",
+    "tests/half_logical/__init__.py", "tests/half_logical/native.py",
+    "tests/half_logical/reference.py", "tests/integer_tensor_review/wire/protocol.py",
+    "tests/integer_tensor_review/wire/owner_client.py", "tests/pytorch_oracle.py",
+    "tools/stack_budget/inspect_stack.py",
+}
 
 
 def sha(raw):
@@ -39,27 +47,58 @@ def contract():
     need(value["parent_sha256"] == PARENT and value["predecessor_sha256"] == BASE898,
          "fixed parent identity changed")
     need(set(value["kernel_files"]) == {"log.hepta", "unary.hepta"}, "kernel inventory changed")
+    need(set(value.get("repository_inputs", {})) == REPOSITORY_INPUTS,
+         "complete Half log repository loading closure required")
     return value
 
 
+def pinned_file(root, relative, digest):
+    need(isinstance(relative, str) and relative and "\\" not in relative,
+         "canonical relative input required")
+    name = PurePosixPath(relative)
+    need(not name.is_absolute() and name.parts and not ({".", ".."} & set(name.parts))
+         and str(name) == relative, "canonical relative input required: " + relative)
+    need(root.is_absolute() and root.is_dir() and not root.is_symlink()
+         and root == root.resolve(), "canonical Half log input root required")
+    path = root
+    for part in name.parts:
+        path = path / part
+        need(not path.is_symlink(), "Half log input symlink refused: " + relative)
+    need(path.is_file() and path.resolve().is_relative_to(root),
+         "regular Half log input inside its root required: " + relative)
+    raw = path.read_bytes()
+    need(sha(raw) == digest, "Half log executed input changed: " + relative)
+    return path, raw
+
+
+def verify_inputs(repository=None):
+    need(not sys.flags.optimize, "assertions must remain enabled")
+    repository = REPOSITORY if repository is None else repository
+    locked = contract()
+    need(set(locked.get("repository_inputs", {})) == REPOSITORY_INPUTS,
+         "complete Half log repository loading closure required")
+    result = {}
+    for root, group in ((RUNTIME, "inputs"), (repository, "repository_inputs")):
+        for relative, digest in locked[group].items():
+            path, raw = pinned_file(root, relative, digest)
+            need(path not in result, "duplicate Half log input namespaces")
+            result[path] = raw
+    return result
+
+
 def load(relative):
-    path = RUNTIME / relative
     expected = contract()["inputs"][relative]
-    need(path.is_file() and not path.is_symlink() and sha(path.read_bytes()) == expected,
-         "composition input differs: " + relative)
+    path, raw = pinned_file(RUNTIME, relative, expected)
     spec = importlib.util.spec_from_file_location("half_log_" + relative.replace("/", "_"), path)
     module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
+    exec(compile(raw, str(path), "exec"), module.__dict__)
     return module
 
 
 def predecessor(parent):
     """Reconstruct all 898 functions; no earlier component image substitutes."""
     need(not sys.flags.optimize and sha(parent) == PARENT, "unoptimized Python and fixed858 required")
-    for name, digest in contract()["inputs"].items():
-        path = RUNTIME / name
-        need(path.is_file() and not path.is_symlink() and sha(path.read_bytes()) == digest,
-             "composition input differs: " + name)
+    verify_inputs()
     source = load("native_view_integration/project.py").project(parent)
     need(sha(source) == BASE898 and len(bodies(source)) == 898, "complete pinned898 predecessor required")
     return source

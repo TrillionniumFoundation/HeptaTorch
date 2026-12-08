@@ -6,16 +6,28 @@ on:
       - codex/hia-native-20261208-extensions
       - codex/hia-native-20261207-completion
     paths:
-      - tools/current_runtime/half_log/**
-      - tools/current_runtime/leaky_relu_f32/**
-      - tests/test_native_evidence_gate.py
+      - tools/current_runtime/**
+      - '!tools/current_runtime/**/evidence/**'
+      - '!tools/current_runtime/**/README.md'
+      - tools/current_runtime/native_integration/evidence/qualify/qualification.json
+      - tools/stack_budget/inspect_stack.py
+      - tests/**
+      - compatibility/**
+      - validation/unified-round-arg-20261204/archive.json
+      - validation/unified-round-arg-20261204/evidence.tar.xz.part*
       - .github/workflows/native-recovery.yml
       - .github/workflows/native-extensions.yml
   pull_request:
     paths:
-      - tools/current_runtime/half_log/**
-      - tools/current_runtime/leaky_relu_f32/**
-      - tests/test_native_evidence_gate.py
+      - tools/current_runtime/**
+      - '!tools/current_runtime/**/evidence/**'
+      - '!tools/current_runtime/**/README.md'
+      - tools/current_runtime/native_integration/evidence/qualify/qualification.json
+      - tools/stack_budget/inspect_stack.py
+      - tests/**
+      - compatibility/**
+      - validation/unified-round-arg-20261204/archive.json
+      - validation/unified-round-arg-20261204/evidence.tar.xz.part*
       - .github/workflows/native-recovery.yml
       - .github/workflows/native-extensions.yml
   workflow_dispatch:
@@ -25,7 +37,7 @@ permissions:
 
 concurrency:
   group: native-extensions-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   evidence-gate:
@@ -45,3 +57,110 @@ jobs:
         run: |
           set -euo pipefail
           python3.12 -I -B tests/test_native_evidence_gate.py
+
+  native-integration:
+    name: Native log and LeakyReLU complete shared image
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    needs: evidence-gate
+    env:
+      ATEN_CPU_CAPABILITY: avx2
+      OMP_NUM_THREADS: "1"
+      MKL_NUM_THREADS: "1"
+      OPENBLAS_NUM_THREADS: "1"
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/validation/
+            /validation/unified-round-arg-20261204/
+            /validation/hosted.json
+      - name: Rebuild the fixed parent and recover its exact native tools
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3.12 -I -S -B tools/current_runtime/unified_autograd/prepare.py \
+            --repository "$GITHUB_WORKSPACE" --profile fixed \
+            --output "$RUNNER_TEMP/heptatorch-fixed858"
+      - name: Install and verify the independent pinned CPU oracle
+        shell: bash
+        run: |
+          set -euo pipefail
+          export TMPDIR="$RUNNER_TEMP/heptatorch-oracle-tmp"
+          export PIP_CACHE_DIR="$RUNNER_TEMP/heptatorch-oracle-cache"
+          mkdir -p "$TMPDIR" "$PIP_CACHE_DIR"
+          python3.12 -m venv "$RUNNER_TEMP/heptatorch-oracle"
+          oracle_python="$RUNNER_TEMP/heptatorch-oracle/bin/python"
+          wheel=$(python3.12 -I -S -B -c 'import json; from pathlib import Path; w=json.loads(Path("compatibility/pytorch-oracle-lock.json").read_text())["oracle"]["wheel"]; print(w["url"] + "#sha256=" + w["sha256"])')
+          "$oracle_python" -I -B -m pip install --disable-pip-version-check \
+            --timeout 120 --retries 8 --index-url https://download.pytorch.org/whl/cpu \
+            --report "$RUNNER_TEMP/heptatorch-pytorch-install.json" \
+            -r compatibility/pytorch-reference-requirements.txt "$wheel"
+          "$oracle_python" -I -B -W error -c \
+            'import site, sys, torch, numpy; from pathlib import Path; assert sys.flags.isolated and not site.ENABLE_USER_SITE; assert sys.prefix != sys.base_prefix; assert Path(torch.__file__).resolve().is_relative_to(Path(sys.prefix).resolve()); assert torch.__version__ == "2.15.0+cpu"; print(torch.__version__, torch.version.git_version, numpy.__version__)'
+      - name: Require all original 27 and both new native operator matrices
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3.12 -I -S -B tools/current_runtime/native_extension_integration/ci.py \
+            --prepared-runtime "$RUNNER_TEMP/heptatorch-fixed858" \
+            --oracle-python "$RUNNER_TEMP/heptatorch-oracle/bin/python" \
+            --install-report "$RUNNER_TEMP/heptatorch-pytorch-install.json" \
+            --output "$RUNNER_TEMP/heptatorch-native-extensions" --jobs 2
+      - name: Retain complete native execution and failures
+        id: native-evidence
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: native-extensions-${{ github.sha }}
+          path: |
+            ${{ runner.temp }}/heptatorch-fixed858
+            ${{ runner.temp }}/heptatorch-native-extensions
+            ${{ runner.temp }}/heptatorch-pytorch-install.json
+          if-no-files-found: error
+          compression-level: 6
+          retention-days: 14
+      - name: Retry a failed evidence upload once
+        id: native-evidence-retry
+        if: ${{ always() && steps.native-evidence.outcome == 'failure' }}
+        continue-on-error: true
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: native-extensions-${{ github.sha }}-retry-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/heptatorch-fixed858
+            ${{ runner.temp }}/heptatorch-native-extensions
+            ${{ runner.temp }}/heptatorch-pytorch-install.json
+          if-no-files-found: error
+          compression-level: 6
+          retention-days: 14
+      - name: Require the finalized execution artifact
+        if: always()
+        shell: bash
+        env:
+          PRIMARY_OUTCOME: ${{ steps.native-evidence.outcome }}
+          PRIMARY_ARTIFACT_ID: ${{ steps.native-evidence.outputs.artifact-id }}
+          PRIMARY_ARTIFACT_DIGEST: ${{ steps.native-evidence.outputs.artifact-digest }}
+          RETRY_OUTCOME: ${{ steps.native-evidence-retry.outcome }}
+          RETRY_ARTIFACT_ID: ${{ steps.native-evidence-retry.outputs.artifact-id }}
+          RETRY_ARTIFACT_DIGEST: ${{ steps.native-evidence-retry.outputs.artifact-digest }}
+        run: |
+          set -euo pipefail
+          if [[ "$PRIMARY_OUTCOME" == success && "$PRIMARY_ARTIFACT_ID" =~ ^[1-9][0-9]*$ && "$PRIMARY_ARTIFACT_DIGEST" =~ ^[0-9a-f]{64}$ ]]; then
+            artifact_id="$PRIMARY_ARTIFACT_ID"
+            artifact_digest="$PRIMARY_ARTIFACT_DIGEST"
+            upload_attempt=primary
+          elif [[ "$RETRY_OUTCOME" == success && "$RETRY_ARTIFACT_ID" =~ ^[1-9][0-9]*$ && "$RETRY_ARTIFACT_DIGEST" =~ ^[0-9a-f]{64}$ ]]; then
+            artifact_id="$RETRY_ARTIFACT_ID"
+            artifact_digest="$RETRY_ARTIFACT_DIGEST"
+            upload_attempt=retry
+          else
+            printf 'Native execution evidence has no finalized artifact ID and digest.\n' >&2
+            exit 1
+          fi
+          printf 'Native execution retained by %s upload: artifact %s, SHA-256 %s.\n' \
+            "$upload_attempt" "$artifact_id" "$artifact_digest" >> "$GITHUB_STEP_SUMMARY"

@@ -47,6 +47,7 @@ def run(a, source_admission=None):
     if sys.flags.optimize or not sys.flags.isolated or os.environ.get("ATEN_CPU_CAPABILITY") != "avx2":
         raise ValueError("isolated, unoptimized Python and AVX2 are required")
     project = load(HERE / "project.py", "half_log_projection")
+    executed_inputs = project.verify_inputs(REPOSITORY)
     fixtures = load(HERE / "cases.py", "half_log_fixtures")
     common = load(RUNTIME / "unified_cpu/qualify.py", "half_log_build")
     prod = load(RUNTIME / "opt_in_integral_prod/qualify.py", "half_log_prod")
@@ -84,6 +85,7 @@ def run(a, source_admission=None):
     torch.set_num_threads(1)
     assert torch.backends.cpu.get_cpu_capability() == "AVX2" and torch.get_num_threads() == 1
     watched = {p: sha(p.read_bytes()) for p in HERE.iterdir() if p.is_file()}
+    watched.update({path: sha(raw) for path, raw in executed_inputs.items()})
     sessions, transports, rows, inputs = [], [], [], []
     mutation_rows, resource_rows, fallback_rows = [], [], []
     legacy_rows, budget_rows = [], []

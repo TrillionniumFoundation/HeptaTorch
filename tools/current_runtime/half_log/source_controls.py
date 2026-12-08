@@ -5,6 +5,7 @@ import copy
 import importlib.util
 import json
 from pathlib import Path
+import tempfile
 
 HERE = Path(__file__).resolve().parent
 
@@ -48,8 +49,75 @@ def run(parent):
         rejects("wrong-kernel-pin-" + filename, lambda: p.apply_extension(baseline))
     p.contract = original_contract
     assert p.verify(parent, baseline, old=True)["functions"] == 898
+    assert len(rows) == 81
+    repository_inputs = original_contract()["repository_inputs"]
+    repository = p.REPOSITORY
+    with tempfile.TemporaryDirectory(prefix="half-log-input-controls-") as tmp:
+        copied = Path(tmp).resolve() / "repository"
+        copied.mkdir()
+        files = {}
+        for relative, digest in repository_inputs.items():
+            raw = (repository / relative).read_bytes()
+            target = copied / relative
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(raw)
+            files[relative] = raw
+        admitted = p.verify_inputs(copied)
+        assert all(admitted[copied / relative] == raw for relative, raw in files.items())
+        for relative, raw in files.items():
+            target = copied / relative
+            target.write_bytes(raw + b"\n# actual changed input\n")
+            rejects("modified-repository-input-" + relative, lambda: p.verify_inputs(copied))
+            target.write_bytes(raw)
+            target.unlink()
+            rejects("missing-repository-input-" + relative, lambda: p.verify_inputs(copied))
+            target.write_bytes(raw)
+        for relative in ("../escape.py", "/tmp/escape.py", "./tests/half_logical/reference.py",
+                         "tests//half_logical/reference.py", "tests\\half_logical\\reference.py"):
+            rejects("unsafe-repository-path-" + relative,
+                    lambda value=relative: p.pinned_file(copied, value, "0" * 64))
+
+        relative = "tests/half_logical/reference.py"
+        target = copied / relative
+        target.unlink()
+        target.symlink_to(repository / relative)
+        rejects("symlink-repository-leaf", lambda: p.verify_inputs(copied))
+        target.unlink()
+        target.write_bytes(files[relative])
+        package = copied / "tests/half_logical"
+        ordinary = package.with_name("half_logical-ordinary")
+        package.rename(ordinary)
+        package.symlink_to(ordinary.name, target_is_directory=True)
+        rejects("symlink-repository-parent-inside-root", lambda: p.verify_inputs(copied))
+        package.unlink()
+        ordinary.rename(package)
+        target.unlink()
+        target.mkdir()
+        rejects("repository-file-replaced-by-directory", lambda: p.verify_inputs(copied))
+        target.rmdir()
+        target.write_bytes(files[relative])
+        link = Path(tmp) / "repository-link"
+        link.symlink_to(copied, target_is_directory=True)
+        rejects("symlink-repository-root", lambda: p.verify_inputs(link))
+        assert all(p.verify_inputs(copied)[copied / name] == raw for name, raw in files.items())
+
+    for label, entries in (
+        ("missing-required-repository-checker", {k: v for k, v in repository_inputs.items()
+                                                if k != "tests/half_logical/reference.py"}),
+        ("extra-unregistered-repository-checker", {**repository_inputs,
+                                                  "tests/unregistered.py": "0" * 64}),
+    ):
+        altered = copy.deepcopy(original_contract())
+        altered["repository_inputs"] = entries
+        p.contract = lambda value=altered: value
+        try:
+            rejects(label, p.verify_inputs)
+        finally:
+            p.contract = original_contract
+    p.verify_inputs()
     return {"schema": "heptatorch.half-log-source-controls.v1", "status": "PASS_SOURCE_CONTROLS_ONLY",
             "negative_controls": rows, "controls": len(rows), "source": source,
+            "original_controls_retained": 81, "repository_inputs_verified": len(repository_inputs),
             "full898_predecessor_required": True, "native_execution_performed": False}
 
 
