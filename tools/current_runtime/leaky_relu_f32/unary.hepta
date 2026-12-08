@@ -1,0 +1,34 @@
+fn unary(s:mutbuf,operation:u64,input:u64) -> (u64) effects(read,write,trap) entry(route)
+block route(s:mutbuf,operation:u64,input:u64)
+  low_mask:u64 = const() {"value":4294967295}
+  selector:u64 = bit.and(operation,low_mask)
+  code:u64 = const() {"value":65537}
+  selected:bool = compare.eq(selector,code)
+  branch selected admit(s,operation,input) previous(s,operation,input)
+block previous(sp:mutbuf,op:u64,xp:u64)
+  old:u64 = call(sp,op,xp) {"function":"leaky_relu_previous_unary"}
+  ret(old)
+block admit(sa:mutbuf,oa:u64,xa:u64)
+  valid:u64 = call(sa,xa) {"function":"valid_f32"}
+  zero:u64 = const() {"value":0}
+  failed:bool = compare.eq(valid,zero)
+  branch failed failure() slope(sa,oa,xa)
+block failure()
+  result:u64 = const() {"value":0}
+  ret(result)
+block slope(ss:mutbuf,os:u64,xs:u64)
+  shift:u64 = const() {"value":32}
+  alpha:u64 = int.shr.checked(os,shift)
+  magnitude_mask:u64 = const() {"value":2147483647}
+  magnitude:u64 = bit.and(alpha,magnitude_mask)
+  infinity:u64 = const() {"value":2139095040}
+  finite:bool = compare.lt(magnitude,infinity)
+  branch finite execute(ss,xs,alpha) unsupported(ss)
+block unsupported(su:mutbuf)
+  error_code:u64 = const() {"value":7}
+  error:u64 = call(su,error_code) {"function":"terror"}
+  ret(error)
+block execute(se:mutbuf,xe:u64,ae:u64)
+  output:u64 = call(se,xe,ae) {"function":"native_f32_leaky_relu"}
+  ret(output)
+end

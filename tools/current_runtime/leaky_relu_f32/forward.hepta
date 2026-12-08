@@ -1,0 +1,88 @@
+fn native_f32_leaky_relu(s:mutbuf,x:u64,alpha:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,x:u64,alpha:u64)
+  p:u64 = call(s,x) {"function":"dptr"}
+  rank:u64 = call(s,p) {"function":"getw"}
+  shape_offset:u64 = const() {"value":96}
+  shape:u64 = int.add.wrap(p,shape_offset)
+  grad_offset:u64 = const() {"value":32}
+  grad_address:u64 = int.add.wrap(p,grad_offset)
+  requires:u64 = call(s,grad_address) {"function":"getw"}
+  count_offset:u64 = const() {"value":8}
+  count_address:u64 = int.add.wrap(p,count_offset)
+  count:u64 = call(s,count_address) {"function":"getw"}
+  y:u64 = call(s,rank,shape,requires) {"function":"tnew"}
+  zero:u64 = const() {"value":0}
+  failed:bool = compare.eq(y,zero)
+  branch failed failure() layout(s,x,alpha,y,requires,count)
+block failure()
+  failure_value:u64 = const() {"value":0}
+  ret(failure_value)
+block layout(sl:mutbuf,xl:u64,al:u64,yl:u64,gl:u64,nl:u64)
+  ready:u64 = call(sl,yl,xl,xl) {"function":"integer_pointwise_layout"}
+  zero_l:u64 = const() {"value":0}
+  layout_failed:bool = compare.eq(ready,zero_l)
+  branch layout_failed failure() loop(sl,xl,al,yl,gl,nl,zero_l)
+block loop(si:mutbuf,xi:u64,ai:u64,yi:u64,gi:u64,ni:u64,ii:u64)
+  more:bool = compare.lt(ii,ni)
+  branch more element(si,xi,ai,yi,gi,ni,ii) complete(si,xi,ai,yi,gi)
+block element(se:mutbuf,xe:u64,ae:u64,ye:u64,ge:u64,ne:u64,ie:u64)
+  word:u64 = call(se,xe,ie) {"function":"tget"}
+  scalar_path:u64 = const() {"value":0}
+  value:u64 = call(word,word,ae,scalar_path) {"function":"native_f32_leaky_relu_word"}
+  address:u64 = call(se,ye,ie) {"function":"taddr"}
+  stored:u64 = call(se,address,value) {"function":"put4"}
+  one:u64 = const() {"value":1}
+  next:u64 = int.add.wrap(ie,one)
+  jump loop(se,xe,ae,ye,ge,ne,next)
+block complete(sc:mutbuf,xc:u64,ac:u64,yc:u64,gc:u64)
+  zero_c:u64 = const() {"value":0}
+  no_grad:bool = compare.eq(gc,zero_c)
+  branch no_grad result(yc) record_node(sc,xc,ac,yc,zero_c)
+block result(yr:u64)
+  ret(yr)
+block record_node(sr:mutbuf,xr:u64,ar:u64,yr2:u64,zr:u64)
+  output_desc:u64 = call(sr,yr2) {"function":"dptr"}
+  alpha_offset:u64 = const() {"value":176}
+  alpha_address:u64 = int.add.wrap(output_desc,alpha_offset)
+  alpha_saved:u64 = call(sr,alpha_address,ar) {"function":"putw"}
+  graph_operation:u64 = const() {"value":58}
+  recorded:u64 = call(sr,yr2,graph_operation,xr,zr) {"function":"record"}
+  ret(recorded)
+end
+fn native_f32_leaky_relu_word(input:u64,value:u64,alpha:u64,vector:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(input:u64,value:u64,alpha:u64,vector:u64)
+  zero:u64 = const() {"value":0}
+  positive:u64 = call(zero,input) {"function":"ltf"}
+  use_identity:bool = compare.ne(positive,zero)
+  branch use_identity identity(value,vector) scale(value,alpha)
+block identity(vi:u64,vecti:u64)
+  zero_i:u64 = const() {"value":0}
+  vector_i:bool = compare.ne(vecti,zero_i)
+  one_i:u64 = const() {"value":1065353216}
+  branch vector_i scale(vi,one_i) unchanged(vi)
+block unchanged(vu:u64)
+  ret(vu)
+block scale(vs:u64,alpha_s:u64)
+  magnitude_mask:u64 = const() {"value":2147483647}
+  magnitude:u64 = bit.and(vs,magnitude_mask)
+  infinity:u64 = const() {"value":2139095040}
+  nan:bool = compare.gt(magnitude,infinity)
+  branch nan quiet(vs) check_invalid(vs,alpha_s,magnitude,magnitude_mask,infinity)
+block quiet(vq:u64)
+  quiet_bit:u64 = const() {"value":4194304}
+  quieted:u64 = bit.or(vq,quiet_bit)
+  ret(quieted)
+block check_invalid(vc:u64,ac:u64,mc:u64,mask_c:u64,inf_c:u64)
+  alpha_magnitude:u64 = bit.and(ac,mask_c)
+  zero_c:u64 = const() {"value":0}
+  alpha_zero:bool = compare.eq(alpha_magnitude,zero_c)
+  value_inf:bool = compare.eq(mc,inf_c)
+  invalid:bool = bool.and(alpha_zero,value_inf)
+  branch invalid indefinite() multiply(vc,ac)
+block indefinite()
+  indefinite_nan:u64 = const() {"value":4290772992}
+  ret(indefinite_nan)
+block multiply(vm:u64,am:u64)
+  scaled:u64 = call(vm,am) {"function":"mulf"}
+  ret(scaled)
+end

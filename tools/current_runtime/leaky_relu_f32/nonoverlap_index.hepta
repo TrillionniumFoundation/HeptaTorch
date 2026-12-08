@@ -1,0 +1,102 @@
+fn native_nonoverlap_view_index(s:mutbuf,p:u64,physical:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,p:u64,physical:u64)
+  zero:u64 = const() {"value":0}
+  count_offset:u64 = const() {"value":8}
+  count_at:u64 = int.add.wrap(p,count_offset)
+  count:u64 = call(s,count_at) {"function":"getw"}
+  empty:bool = compare.eq(count,zero)
+  branch empty missing() offset(s,p,physical)
+block offset(so:mutbuf,po:u64,physicalo:u64)
+  offset_field:u64 = const() {"value":232}
+  offset_at:u64 = int.add.wrap(po,offset_field)
+  byte_offset:u64 = call(so,offset_at) {"function":"getw"}
+  two:u64 = const() {"value":2}
+  base_offset:u64 = int.shr.checked(byte_offset,two)
+  below:bool = compare.lt(physicalo,base_offset)
+  branch below missing() begin(so,po,physicalo,base_offset)
+block begin(sb:mutbuf,pb:u64,physicalb:u64,baseb:u64)
+  rank:u64 = call(sb,pb) {"function":"getw"}
+  remaining:u64 = int.sub.wrap(physicalb,baseb)
+  initial:u64 = const() {"value":0}
+  jump choose(sb,pb,rank,initial,remaining,initial)
+block choose(sc:mutbuf,pc:u64,rc:u64,maskc:u64,restc:u64,indexc:u64)
+  axis_zero:u64 = const() {"value":0}
+  no_axis:u64 = const() {"value":4}
+  jump scan(sc,pc,rc,maskc,restc,indexc,axis_zero,no_axis,axis_zero)
+block scan(ss:mutbuf,ps:u64,rs:u64,masks:u64,rests:u64,indexs:u64,axis:u64,best_axis:u64,best_stride:u64)
+  more:bool = compare.lt(axis,rs)
+  branch more inspect(ss,ps,rs,masks,rests,indexs,axis,best_axis,best_stride) selected(ss,ps,rs,masks,rests,indexs,best_axis,best_stride)
+block inspect(si:mutbuf,pi:u64,ri:u64,maski:u64,resti:u64,indexi:u64,axisi:u64,besti:u64,stridei:u64)
+  eight:u64 = const() {"value":8}
+  field:u64 = int.mul.wrap(axisi,eight)
+  shape_field:u64 = const() {"value":96}
+  shape_base:u64 = int.add.wrap(pi,shape_field)
+  shape_at:u64 = int.add.wrap(shape_base,field)
+  size:u64 = call(si,shape_at) {"function":"getw"}
+  one:u64 = const() {"value":1}
+  flag:u64 = int.shl.checked(one,axisi)
+  used:u64 = bit.and(maski,flag)
+  zero_i:u64 = const() {"value":0}
+  unused:bool = compare.eq(used,zero_i)
+  nonsingleton:bool = compare.gt(size,one)
+  eligible:bool = bool.and(unused,nonsingleton)
+  next_axis:u64 = int.add.wrap(axisi,one)
+  branch eligible stride(si,pi,ri,maski,resti,indexi,axisi,besti,stridei,field,next_axis) scan(si,pi,ri,maski,resti,indexi,next_axis,besti,stridei)
+block stride(st:mutbuf,pt:u64,rt:u64,maskt:u64,restt:u64,indext:u64,axist:u64,bestt:u64,stridet:u64,fieldt:u64,nextt:u64)
+  strides_field:u64 = const() {"value":128}
+  strides_base:u64 = int.add.wrap(pt,strides_field)
+  stride_at:u64 = int.add.wrap(strides_base,fieldt)
+  candidate_stride:u64 = call(st,stride_at) {"function":"getw"}
+  larger:bool = compare.gt(candidate_stride,stridet)
+  selected_axis:u64 = select(larger,axist,bestt)
+  selected_stride:u64 = select(larger,candidate_stride,stridet)
+  jump scan(st,pt,rt,maskt,restt,indext,nextt,selected_axis,selected_stride)
+block selected(sd:mutbuf,pd:u64,rd:u64,maskd:u64,restd:u64,indexd:u64,axisd:u64,strided:u64)
+  absent:u64 = const() {"value":4}
+  finished:bool = compare.eq(axisd,absent)
+  branch finished finish(restd,indexd) coordinate(sd,pd,rd,maskd,restd,indexd,axisd,strided)
+block coordinate(sq:mutbuf,pq:u64,rq:u64,maskq:u64,restq:u64,indexq:u64,axisq:u64,strideq:u64)
+  coordinate_q:u64 = int.div.checked(restq,strideq)
+  eight_q:u64 = const() {"value":8}
+  field_q:u64 = int.mul.wrap(axisq,eight_q)
+  shape_field_q:u64 = const() {"value":96}
+  shape_base_q:u64 = int.add.wrap(pq,shape_field_q)
+  shape_at_q:u64 = int.add.wrap(shape_base_q,field_q)
+  size_q:u64 = call(sq,shape_at_q) {"function":"getw"}
+  inside_q:bool = compare.lt(coordinate_q,size_q)
+  consumed_q:u64 = int.mul.wrap(coordinate_q,strideq)
+  next_rest_q:u64 = int.sub.wrap(restq,consumed_q)
+  one_q:u64 = const() {"value":1}
+  following_q:u64 = int.add.wrap(axisq,one_q)
+  flag_q:u64 = int.shl.checked(one_q,axisq)
+  next_mask_q:u64 = bit.or(maskq,flag_q)
+  branch inside_q weight(sq,pq,rq,next_mask_q,next_rest_q,indexq,coordinate_q,following_q,one_q) missing()
+block weight(sw:mutbuf,pw:u64,rw:u64,maskw:u64,restw:u64,indexw:u64,cw:u64,axisw:u64,multiplierw:u64)
+  has_axis_w:bool = compare.lt(axisw,rw)
+  branch has_axis_w multiply(sw,pw,rw,maskw,restw,indexw,cw,axisw,multiplierw) accumulate(sw,pw,rw,maskw,restw,indexw,cw,multiplierw)
+block multiply(sm:mutbuf,pm:u64,rm:u64,maskm:u64,restm:u64,indexm:u64,cm:u64,axism:u64,multiplierm:u64)
+  eight_m:u64 = const() {"value":8}
+  field_m:u64 = int.mul.wrap(axism,eight_m)
+  shape_field_m:u64 = const() {"value":96}
+  shape_base_m:u64 = int.add.wrap(pm,shape_field_m)
+  shape_at_m:u64 = int.add.wrap(shape_base_m,field_m)
+  size_m:u64 = call(sm,shape_at_m) {"function":"getw"}
+  next_multiplier_m:u64 = int.mul.wrap(multiplierm,size_m)
+  one_m:u64 = const() {"value":1}
+  next_axis_m:u64 = int.add.wrap(axism,one_m)
+  jump weight(sm,pm,rm,maskm,restm,indexm,cm,next_axis_m,next_multiplier_m)
+block accumulate(sa:mutbuf,pa:u64,ra:u64,maska:u64,resta:u64,indexa:u64,ca:u64,multipliera:u64)
+  contribution:u64 = int.mul.wrap(ca,multipliera)
+  next_index:u64 = int.add.wrap(indexa,contribution)
+  jump choose(sa,pa,ra,maska,resta,next_index)
+block finish(restf:u64,indexf:u64)
+  zero_f:u64 = const() {"value":0}
+  one_f:u64 = const() {"value":1}
+  exact:bool = compare.eq(restf,zero_f)
+  encoded:u64 = int.add.wrap(indexf,one_f)
+  answer:u64 = select(exact,encoded,zero_f)
+  ret(answer)
+block missing()
+  none:u64 = const() {"value":0}
+  ret(none)
+end
