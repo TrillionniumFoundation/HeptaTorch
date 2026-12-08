@@ -1,0 +1,82 @@
+# Original canonical gates on the actual 933-function image
+
+This directory prepares a new physical checkout of the original canonical
+qualification inputs and binds it to the actual cold 933-function, 17-object
+native build. It retains the original 35 groups and 16,365 cases, together with
+the mandatory 1,124-case, 1,175-session public F64 view gate.
+
+## Source admission
+
+original-inputs.json pins every byte of the 205 original observer inputs at
+commit d7130c5ac6125795066b4fd254a46753043026fa. isolate.py creates an independent
+original checkout and candidate, copies the complete declared helpers and actual
+fixed-wheel reference materials, and constructs an explicit run configuration.
+
+The source plan changes 50 original files at 210 unique sites. Every stage has a
+complete byte inverse back to those physical original files. The actual current
+source, manifest, all 17 compiler objects, link request, executable and process
+streams have their own cold-build admission. Historical source proofs explicitly
+name the restored historical subject.
+
+The command-route proof checks the actual registered dispatch and complete
+predicate domains. The FE owner-path proof binds 97 byte-identical aggregate
+functions and both rounding leaves in the complete original 18-function rng03
+support unit, including that unit's actual compiled object in the final link.
+
+## Explicit control successors
+
+The independently pinned semantic package retains all original numerical
+matrices and adds the declared successful outcomes for newly supported commands.
+Its 18-file, 50-site derivation uses a separate strict 16-case Torch reference.
+The Half47 scoped preflight runs all 239 original entry requests; the Half
+negation control preflight retains both original control bodies and all 46 slots.
+
+The original F64 packet recipe retains all 19 positions and their original
+factory and request bytes. Its current outcomes comprise 15 original refusals,
+two registered-convolution dtype refusals, and two successful Half/BF16 direct
+views. The two successes use a separate strict Torch reference with mutation,
+shared version, public-root release and final view release observations.
+The complete original owner model is retained through an explicit class inverse,
+with only dtype, element width and unrelated live-Tensor support changed.
+Every existing Tensor descriptor and Storage payload, including Generator state,
+is checked throughout the added lifetime sequence. The original full F64 Replay
+consumes the same control helper and strict reference.
+
+The new packet scope is predeclared as 94 frames, 81 complete owner captures and
+four mapping captures. Each successful Half slot requires 28 frames and 22 owner
+captures. These are required denominators, not a claim that execution passed.
+
+## Actual completed source checks
+
+Preparation v3 and all 26 actual source-admission gates completed successfully.
+The source SHA-256 is
+54809adc2c64a2738d87da5aea8b1c25deceec8b8e5656641a28673a6c8e6b10;
+the ELF SHA-256 is
+955800948b326b5457cc9b2e2b30cbeaa5d136799a4bb669c6c0675462a02284.
+The explicitly bound cold-build receipt has SHA-256
+f66caa7e62d22c01b0e5cfeaf1dbbf36401ab939310b76b44fe3f84020c22df5.
+
+This publication contains all preparation and semantic helper sources, the
+complete top-level 26-stage source report, selected exact source controls and
+the preceding failure summaries. It does not contain the full stage-payload or
+raw numerical archives. The publication manifest records that limited scope.
+
+## Numerical work in progress
+
+The preceding F64 run retained all 1,175 sessions: 1,174 passed, and packet-controls
+failed at the obsolete Half direct-view refusal. Its original failure and the
+preceding Half source-admission failures remain recorded.
+
+The v3 Half-negation scoped gate has now passed both original control bodies,
+all 46 slots and the complete physical Replay, with 346 captured frames. This
+qualifies those controls, not all 371 native Half-negation cases. The v3 Half47
+preflight still fails before its native child because a terminal-owner donor
+check directly pins a historical file instead of admitting its complete current
+source inverse. Its failure remains published and the repair is pending.
+
+The strict two-case F64 control reference completed successfully. The complete
+F64 native run and physical readback remain in progress.
+
+The complete original 35-group numerical qualification remains pending. Source
+admission grants no numerical, schema, subsystem or whole-PyTorch completion
+credit. The whole-project gate remains HOLD.
