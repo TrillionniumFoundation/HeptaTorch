@@ -1,0 +1,47 @@
+name: Native HIA Extension Checks
+
+on:
+  push:
+    branches:
+      - codex/hia-native-20261208-extensions
+      - codex/hia-native-20261207-completion
+    paths:
+      - tools/current_runtime/half_log/**
+      - tools/current_runtime/leaky_relu_f32/**
+      - tests/test_native_evidence_gate.py
+      - .github/workflows/native-recovery.yml
+      - .github/workflows/native-extensions.yml
+  pull_request:
+    paths:
+      - tools/current_runtime/half_log/**
+      - tools/current_runtime/leaky_relu_f32/**
+      - tests/test_native_evidence_gate.py
+      - .github/workflows/native-recovery.yml
+      - .github/workflows/native-extensions.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: native-extensions-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  evidence-gate:
+    name: Native evidence transport controls
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /.github/workflows/
+            /tests/test_native_evidence_gate.py
+      - name: Execute the actual Bash admission gate and structural controls
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3.12 -I -B tests/test_native_evidence_gate.py

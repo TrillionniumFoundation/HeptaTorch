@@ -208,7 +208,9 @@ jobs:
           esac
 
       - name: Retain exact native inputs, executed streams, and every failure
+        id: native-evidence
         if: always()
+        continue-on-error: true
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: native-recovery-${{ matrix.scope }}-${{ github.sha }}
@@ -219,3 +221,47 @@ jobs:
           if-no-files-found: error
           compression-level: 0
           retention-days: 14
+
+      # A finalize timeout can leave the primary artifact's server state unknown.
+      # Retry once under a distinct name without deleting any original evidence.
+      - name: Retry native evidence upload once after a transport failure
+        id: native-evidence-retry
+        if: ${{ always() && steps.native-evidence.outcome == 'failure' }}
+        continue-on-error: true
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: native-recovery-${{ matrix.scope }}-${{ github.sha }}-retry-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/heptatorch-fixed858
+            ${{ runner.temp }}/heptatorch-recovery-${{ matrix.scope }}
+            ${{ runner.temp }}/heptatorch-pytorch-install.json
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
+
+      - name: Require a finalized native evidence artifact
+        if: always()
+        shell: bash
+        env:
+          PRIMARY_OUTCOME: ${{ steps.native-evidence.outcome }}
+          PRIMARY_ARTIFACT_ID: ${{ steps.native-evidence.outputs.artifact-id }}
+          PRIMARY_ARTIFACT_DIGEST: ${{ steps.native-evidence.outputs.artifact-digest }}
+          RETRY_OUTCOME: ${{ steps.native-evidence-retry.outcome }}
+          RETRY_ARTIFACT_ID: ${{ steps.native-evidence-retry.outputs.artifact-id }}
+          RETRY_ARTIFACT_DIGEST: ${{ steps.native-evidence-retry.outputs.artifact-digest }}
+        run: |
+          set -euo pipefail
+          if [[ "$PRIMARY_OUTCOME" == success && "$PRIMARY_ARTIFACT_ID" =~ ^[1-9][0-9]*$ && "$PRIMARY_ARTIFACT_DIGEST" =~ ^[0-9a-f]{64}$ ]]; then
+            artifact_id="$PRIMARY_ARTIFACT_ID"
+            artifact_digest="$PRIMARY_ARTIFACT_DIGEST"
+            upload_attempt=primary
+          elif [[ "$RETRY_OUTCOME" == success && "$RETRY_ARTIFACT_ID" =~ ^[1-9][0-9]*$ && "$RETRY_ARTIFACT_DIGEST" =~ ^[0-9a-f]{64}$ ]]; then
+            artifact_id="$RETRY_ARTIFACT_ID"
+            artifact_digest="$RETRY_ARTIFACT_DIGEST"
+            upload_attempt=retry
+          else
+            printf 'Native evidence upload did not produce a finalized artifact with an ID and SHA-256 digest.\n' >&2
+            exit 1
+          fi
+          printf 'Native evidence finalized by %s upload: artifact %s, SHA-256 %s.\n' \
+            "$upload_attempt" "$artifact_id" "$artifact_digest" >> "$GITHUB_STEP_SUMMARY"
