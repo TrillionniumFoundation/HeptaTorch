@@ -5,6 +5,16 @@ Half-log/LeakyReLU image. The candidate has 919 HIA functions and 17 native
 compilation units. Its arithmetic, strided reads, storage allocation, saved-input
 version checks and first reverse derivatives execute in the native HIA image.
 
+The complete 30-matrix execution passed on 2026-12-08. Both cold builds produced
+source `04fbb49dc6502aa1ff217c8e91d48fdefb293b7b5330e1975045f1ca1058a9bb`
+and ELF `d7ef73c6150ede03d70831d449b1cc63a38f87bd7ce437166d891c8ec376fd9b`,
+with identical identities for all 17 objects. The durable coordinator exited
+zero with complete output; a separate read-only audit checked all 30 original
+reports, their inherited 29/27/19 report chain, 291 top-level source inputs,
+282 new-matrix inputs and 55 pairs of child-process logs. The original reports
+and archive-publication status are recorded under
+[`evidence/native-execution-20261208`](evidence/native-execution-20261208/).
+
 The two new unary operations are 65538 for default Hardtanh `[-1, 1]` and 65539 for
 ReLU6 `[0, 6]`. Their graph operations are 59 and 60. The complete 64-bit operation
 word must match; the original round operation 27, parameterized LeakyReLU 65537
@@ -79,5 +89,5 @@ outside this component's qualification.
 
 This projection does not replace canonical 800 or its separate 35-group and F64
 view qualification. `canonical_credit` and `full_pytorch_rewrite_complete` remain
-false. The full target is still 2, 590 native declarations, 688 derivative
+false. The full target is still 2,590 native declarations, 688 derivative
 declarations and 17 complete system contracts.

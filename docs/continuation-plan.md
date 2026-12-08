@@ -10,6 +10,37 @@ The canonical application is `tools/current_runtime/source/`; its manifest is au
 
 ## Complete active integration
 
+### Native extension execution on 2026-12-08
+
+The separate extension projection now has a complete **919-function /17-object**
+native execution. All **30 declared matrices** passed on the same two cold-built
+images, with source `04fbb49dc6502aa1ff217c8e91d48fdefb293b7b5330e1975045f1ca1058a9bb`
+and ELF `d7ef73c6150ede03d70831d449b1cc63a38f87bd7ce437166d891c8ec376fd9b`.
+The original 29 matrices retain their expectations and actual old predecessors.
+The additional F32 default Hardtanh/ReLU6 matrix has852 cases,622 first backwards,
+38 runtime controls and all11 executable-oracle checks. Its standalone execution
+and a separate176-case audit, including96 retained-view-gradient checks, also
+passed. Two real output-layout defects were repaired in HIA; original numerical,
+compiler and audit-harness failures are preserved with their complete outputs.
+
+The implementation and shared gate were published in commits
+`c023e330cf0eafda9bd5a2cebe9ae27dc835c76e` and
+`e674253ba0ae1c37f5063f8ae44ca7c76563acd1`. Follow the
+[shared gate and its evidence](../tools/current_runtime/clamp_activation_integration/README.md)
+and [component record](../tools/current_runtime/clamp_activations_f32/README.md).
+The independently executed909 predecessor also passed all29 matrices; its result
+does not substitute for the new919 execution. Four inherited matrices do not
+publish a numeric `cases` field; retain that fact instead of inventing a total.
+
+This extension qualification does not replace canonical800's35-group and F64
+view admission, add production full-contract verifiers, or close any of the17
+whole-system gates. Canonical800's existing hosted artifacts are undergoing
+separate full readback. Arbitrary Hardtanh parameters remain a concrete native
+implementation gap after the fixed-bound component; preserve the full declared
+target while implementing and qualifying that successor.
+
+### Canonical application admission and retained history
+
 The exact `e9444902df9878060ab389a70ee957c1b7f4a887` main775 run passed all 29 focused groups / 13,851 cases. Its [original source-bound review](../validation/current-runtime775/EXACT-MAIN-REVIEW.md) and qualification plan are retained as historical records; the active current800 candidate requires its own complete run.
 
 1. PR48 is merged at `6a031f2d1a25e5c4ccbc1efc3dc13bd71175544e`. Its actual765 image passed24 groups/3,845 cases, all ten head checks and complete independent original artifact readback. The merged tree exactly matches the tested tree; see [the fixed review](../validation/current-runtime765/ci-review.json).
