@@ -32,14 +32,34 @@ The independently executed909 predecessor also passed all29 matrices; its result
 does not substitute for the new919 execution. Four inherited matrices do not
 publish a numeric `cases` field; retain that fact instead of inventing a total.
 
-This extension qualification does not replace canonical800's35-group and F64
-view admission, add production full-contract verifiers, or close any of the17
-whole-system gates. Canonical800's existing hosted artifacts are undergoing
-separate full readback. Arbitrary Hardtanh parameters remain a concrete native
-implementation gap after the fixed-bound component; preserve the full declared
-target while implementing and qualifying that successor.
+The parameterized F32 Hardtanh successor is implemented and passed3,160 cases,
+1,784 successful backwards,288 forward refusals,44 backward refusals,74 runtime
+controls and83 source controls on two identical927-function/17-object cold builds.
+It was published in `cb98ed762195655a7f6ce48691b442f5bb22fc41`; its complete31-matrix
+shared-image replay is now running. The native source retains both raw binary64
+bounds and their original validation order. See the
+[component qualification](../tools/current_runtime/parameterized_hardtanh_f32/README.md).
+
+Canonical800's complete hosted artifact has now been independently read back:
+35 groups/16,365 cases and the additional1,124-case/1,175-session F64 view gate
+passed on the original800 image. The [published audit](../validation/current-runtime800/native-execution-20261208/README.md)
+retains exact source/ELF/build/checkout identities, all original predicates and the
+four separate strict sqrt failures. Its541 input mapping was checked before the
+two current state ledgers were annotated; executed ledger snapshots are retained.
+No successor receives this historical numerical qualification. A927 successor
+must actually execute the original35 groups and F64 view gate, in addition to all31
+extension matrices, before it replaces the canonical application.
+
+These finite qualifications add no production full-contract verifier and close
+none of the17 whole-system gates. Preserve the complete declared target while
+implementing and qualifying the remaining native behavior.
 
 ### Canonical application admission and retained history
+
+The numbered chronology below retains the original admission requirements and
+prior observations. Its old pending800 execution statements are superseded by
+the complete independently reviewed run recorded above. Those requirements
+remain mandatory for any new successor; none is waived or reduced.
 
 The exact `e9444902df9878060ab389a70ee957c1b7f4a887` main775 run passed all 29 focused groups / 13,851 cases. Its [original source-bound review](../validation/current-runtime775/EXACT-MAIN-REVIEW.md) and qualification plan are retained as historical records; the active current800 candidate requires its own complete run.
 

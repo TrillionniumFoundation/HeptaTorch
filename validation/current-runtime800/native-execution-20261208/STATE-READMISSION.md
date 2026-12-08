@@ -1,0 +1,11 @@
+# Current state annotation and unchanged source admission
+
+The two status ledgers now record the independently reviewed original canonical800 execution. The original35 groups/16,365 cases and separate1,124-case F64 view gate passed on the original800 image; no numerical qualification is transferred to a successor.
+
+The original executed ledger and qualification-plan snapshots remain in `independent-review.tar.xz`. `state-annotation.json` records the later ledger/document changes. The predeclared qualification plan, all complete subsystem requirements, all numerical denominators and all full-contract closure counts remain unchanged.
+
+After updating the state, the unchanged `tests/check_current_runtime_admission.py` passed all22 checks against a new cold build with the same800 source/ELF and15 objects. The complete result, input bindings and preparation logs are preserved in `post-state-source-admission.tar.xz`; its SHA-256 is `fd52defbda846d0ae552c8a2e02c11c19106a3b68ff8aa5f9847d92c0325ba8e`. The external manifest and `state-readmission.json` provide the exact member and process identities. This small bundle contains admission/preparation records and the cold-build report; it does not duplicate the complete native binaries or the official209,530,490-byte wheel.
+
+Two original preparation failures are preserved. The shared checkout had0600 dependency modes, which the original metadata10 reader rejected. An isolated Git-source copy restored0644/0755 modes, then correctly failed because its complete official-wheel custody was absent. A new isolated locked Torch/NumPy environment was actually installed under umask022, with two original pip reports, the complete official wheel and all12,567 immutable installed members verified. The third source-only admission passed. No original predicate was relaxed, no shared checkout mode was changed, and the original running extension oracle was left untouched.
+
+`accounting.json` and `require-complete.json` preserve the original accounting checker output. Ordinary accounting exits0; `--require-complete` exits2. Both report accounting PASS and whole-project HOLD:2,590 native declarations,688 derivative declarations,17 open complete system gates and zero registered full-contract verifiers. Source admission and state annotation add no numerical cases or full-contract closure.

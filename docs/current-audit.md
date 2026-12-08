@@ -1,5 +1,36 @@
 # 当前 HIA 重写审计
 
+审计更新：2026-12-08。完整目标仍由 [full-acceptance.json](../compatibility/full-acceptance.json) 固定；当前 canonical 源码仍是 800 函数／15 单元。
+
+## 已完成的 canonical 800 原生资格与独立读回
+
+原 GitHub [运行 47665805461](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/47665805461) 实际执行并通过了完整 **35 组／16,365 例**，以及独立必需的 **F64 view 1,124 例／1,175 会话**。实际 checkout 为 `4f5cbea88450a680cdca568356ad85b97abd7c19`；workflow head 为 `844ac490983468e0d6e3c436cd877f5ad1552af0`。这两个身份分别保留。
+
+完整原始 artifact 为 1,380,868,840 字节，SHA-256 `6b80560cbf98155b051d1f595927540e8c711eee5d8a7e214a9c364d14d85c12`。独立审核逐项核对内层归档的 346,786 个成员、字节哈希及模式、701,358 项输入声明、单一 XZ 流与 TAR EOF，以及所有原始生产进程退出状态、原判定、数值和资源分母。详见[独立审计及完整原件身份](../validation/current-runtime800/native-execution-20261208/README.md)。发布的小包保存审计脚本、结果、输入映射与原账本快照；它不冒充 1.38 GB 的完整原件。
+
+| 已实际验收的 canonical 身份 | SHA-256 |
+| --- | --- |
+| 800 函数 HIA 源码 | `aab2e736ff0ef4a282ff73fb1a69a95d2ceeea5260bbdada0af5b30cc16dcd3c` |
+| 15 单元主 ELF | `083a92ad78977396f6d2cacff7b7f559cec4871dfcfb67624db48b6f8d64c3d5` |
+| 原完整 35 组报告 | `8902034222a31bd71cddc1c4af37f13747db85a2af57efacc4ae8e094f0917ef` |
+| 原严格 F64 view 报告 | `c5135d0c98f5941f22a01f03f207fa310589bfe708f210e5b75ccc2d38977c3f` |
+
+F64 view 严格运行包含 852 个接受案例、272 个预期错误、55,530 帧、391,786 项检查，以及三个真实分配失败和同请求恢复。原 35 组的所有分母、来源检查、单独链接的 Generator 探针及显式旧请求后继全部保留；额外 view 案例没有加进 16,365 的分母。
+
+独立读回时，541 个原跟踪输入与活动提交的字节一致：479 个直接读取工作区，62 个读取实际 Git blob。当前两个状态账本随后按已发生的原生执行更新；原执行时的账本及资格计划完整保存在审计包中。因此这里不声称更新后的全部 541 个文件仍逐字相同，也不把状态更新算作新的数值执行。数值源码、观察器、原比较器、固定工具和 oracle 身份没有因状态更新改变；原资格计划保留其预声明字节。
+
+## 后继集成与仍开放的工作
+
+独立扩展映像 919 函数／17 对象已经在同一映像上通过全 30 组。新增参数化 F32 Hardtanh 的 927 函数映像通过独立双冷构建和 3,160 例组件资格；其完整 31 组共享映像回归正在运行。见[已发布参数化组件](../tools/current_runtime/parameterized_hardtanh_f32/README.md)。这些扩展结果不转移为 canonical 35 组或 F64 view 的资格；后继仍需真实重跑所有相关矩阵。
+
+独立 F64 packet 消费者的原严格 sqrt 比较仍为 **4／55 失败，1,984 处位差**。精确有理数审核显示这 1,984 个 native 结果落在正确 RNE 区间，Torch 参考不在该区间；这解释了差异，没有改变原 bitwise 失败。该独立函数不是公开 Tensor F64 sqrt，通用兼容性和消费者迁移仍未完成。
+
+全目标仍包含 **2,590 条原生声明、688 条导数声明和 17 项完整系统合同**。生产完整合同验证器注册表为空，完整声明／导数／系统闭合数仍为 **0／0／0**，整体 **HOLD**。当前完成的是有明确源码与映像身份的有限 CPU 资格。
+
+## 2026-11-21 原始过程记录
+
+以下保留当时的构建、探索、失败与待验条件。关于 canonical 800 尚待严格运行的旧时态，由上方 2026-12-08 原件审核结果更新；历史探索报告本身没有改标。
+
 审计日期：2026-11-21。当前源码与映像由 [manifest](../tools/current_runtime/source/manifest.json) 固定，完整目标由 [full-acceptance.json](../compatibility/full-acceptance.json) 固定。
 
 ## 当前状态
