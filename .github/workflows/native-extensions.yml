@@ -59,9 +59,9 @@ jobs:
           python3.12 -I -B tests/test_native_evidence_gate.py
 
   native-integration:
-    name: Native extensions complete 31-matrix shared image
+    name: Native extensions complete 32-matrix shared image
     runs-on: ubuntu-24.04
-    timeout-minutes: 180
+    timeout-minutes: 240
     needs: evidence-gate
     env:
       ATEN_CPU_CAPABILITY: avx2
@@ -89,25 +89,38 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          umask 022
           export TMPDIR="$RUNNER_TEMP/heptatorch-oracle-tmp"
           export PIP_CACHE_DIR="$RUNNER_TEMP/heptatorch-oracle-cache"
-          mkdir -p "$TMPDIR" "$PIP_CACHE_DIR"
+          mkdir -p "$TMPDIR" "$PIP_CACHE_DIR" "$GITHUB_WORKSPACE/build" "$RUNNER_TEMP/heptatorch-oracle-wheel"
           python3.12 -m venv "$RUNNER_TEMP/heptatorch-oracle"
           oracle_python="$RUNNER_TEMP/heptatorch-oracle/bin/python"
           wheel=$(python3.12 -I -S -B -c 'import json; from pathlib import Path; w=json.loads(Path("compatibility/pytorch-oracle-lock.json").read_text())["oracle"]["wheel"]; print(w["url"] + "#sha256=" + w["sha256"])')
           "$oracle_python" -I -B -m pip install --disable-pip-version-check \
             --timeout 120 --retries 8 --index-url https://download.pytorch.org/whl/cpu \
-            --report "$RUNNER_TEMP/heptatorch-pytorch-install.json" \
-            -r compatibility/pytorch-reference-requirements.txt "$wheel"
+            --report "$GITHUB_WORKSPACE/build/pytorch-reference-support-install.json" \
+            -r compatibility/pytorch-reference-requirements.txt
+          "$oracle_python" -I -B -m pip install --disable-pip-version-check \
+            --timeout 120 --retries 8 --index-url https://download.pytorch.org/whl/cpu \
+            --report "$GITHUB_WORKSPACE/build/pytorch-install.json" "$wheel"
+          cp "$GITHUB_WORKSPACE/build/pytorch-install.json" "$RUNNER_TEMP/heptatorch-pytorch-install.json"
+          "$oracle_python" -I -B -m pip download --disable-pip-version-check --no-deps \
+            --timeout 120 --retries 8 --dest "$RUNNER_TEMP/heptatorch-oracle-wheel" "$wheel"
+          wheel_archive=$(python3.12 -I -S -B -c 'import sys; from pathlib import Path; files=list(Path(sys.argv[1]).glob("*.whl")); assert len(files)==1; print(files[0])' "$RUNNER_TEMP/heptatorch-oracle-wheel")
+          "$oracle_python" -I -B tests/pinned_reference_custody.py --prepare-installed \
+            --repository "$GITHUB_WORKSPACE" --wheel "$wheel_archive" \
+            > "$RUNNER_TEMP/heptatorch-oracle-preparation.json"
           "$oracle_python" -I -B -W error -c \
             'import site, sys, torch, numpy; from pathlib import Path; assert sys.flags.isolated and not site.ENABLE_USER_SITE; assert sys.prefix != sys.base_prefix; assert Path(torch.__file__).resolve().is_relative_to(Path(sys.prefix).resolve()); assert torch.__version__ == "2.15.0+cpu"; print(torch.__version__, torch.version.git_version, numpy.__version__)'
-      - name: Require all original 30 and parameterized Hardtanh
+      - name: Require all original 31 and complete LeakyReLU with three witnesses
         shell: bash
         run: |
           set -euo pipefail
-          python3.12 -I -S -B tools/current_runtime/parameterized_hardtanh_integration/ci.py \
+          python3.12 -I -S -B tools/current_runtime/parameterized_leaky_relu_integration/ci.py \
             --prepared-runtime "$RUNNER_TEMP/heptatorch-fixed858" \
             --oracle-python "$RUNNER_TEMP/heptatorch-oracle/bin/python" \
+            --strict-oracle-python "$RUNNER_TEMP/heptatorch-oracle/bin/python" \
+            --oracle-lock "$RUNNER_TEMP/heptatorch-oracle.lock" \
             --install-report "$RUNNER_TEMP/heptatorch-pytorch-install.json" \
             --output "$RUNNER_TEMP/heptatorch-native-extensions" --jobs 1
       - name: Retain complete native execution and failures
@@ -121,6 +134,11 @@ jobs:
             ${{ runner.temp }}/heptatorch-fixed858
             ${{ runner.temp }}/heptatorch-native-extensions
             ${{ runner.temp }}/heptatorch-pytorch-install.json
+            ${{ runner.temp }}/heptatorch-oracle-preparation.json
+            ${{ github.workspace }}/build/pytorch-install.json
+            ${{ github.workspace }}/build/pytorch-reference-support-install.json
+            ${{ github.workspace }}/build/pytorch-reference-wheel.whl
+            ${{ github.workspace }}/build/pytorch-reference-installed
           if-no-files-found: error
           compression-level: 6
           retention-days: 14
@@ -135,6 +153,11 @@ jobs:
             ${{ runner.temp }}/heptatorch-fixed858
             ${{ runner.temp }}/heptatorch-native-extensions
             ${{ runner.temp }}/heptatorch-pytorch-install.json
+            ${{ runner.temp }}/heptatorch-oracle-preparation.json
+            ${{ github.workspace }}/build/pytorch-install.json
+            ${{ github.workspace }}/build/pytorch-reference-support-install.json
+            ${{ github.workspace }}/build/pytorch-reference-wheel.whl
+            ${{ github.workspace }}/build/pytorch-reference-installed
           if-no-files-found: error
           compression-level: 6
           retention-days: 14
