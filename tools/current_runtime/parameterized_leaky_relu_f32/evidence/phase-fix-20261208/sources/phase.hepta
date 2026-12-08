@@ -1,0 +1,69 @@
+fn native_parameterized_leaky_phase(s:mutbuf,p:u64,index:u64,left:u64,right:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,p:u64,index:u64,left:u64,right:u64)
+  rank:u64 = call(s,p) {"function":"getw"}
+  order:u64 = call(s,p,left,right) {"function":"native_gradient_mul_axis_order"}
+  zero:u64 = const() {"value":0}
+  one_start:u64 = const() {"value":1}
+  jump loop(s,p,index,rank,left,right,order,zero,one_start,zero,zero,zero)
+block loop(sl:mutbuf,pl:u64,il:u64,rl:u64,lb:u64,rb:u64,ol:u64,jl:u64,nl:u64,ls:u64,rs:u64,pos:u64)
+  more:bool = compare.lt(jl,rl)
+  branch more inspect(sl,pl,il,rl,lb,rb,ol,jl,nl,ls,rs,pos) finish(nl,ls,rs,pos)
+block inspect(si:mutbuf,pi:u64,ii:u64,ri:u64,lbi:u64,rbi:u64,oi:u64,ji:u64,ni:u64,lsi:u64,rsi:u64,posi:u64)
+  eight:u64 = const() {"value":8}
+  shift:u64 = int.mul.wrap(ji,eight)
+  packed:u64 = int.shr.checked(oi,shift)
+  mask:u64 = const() {"value":255}
+  axis:u64 = bit.and(packed,mask)
+  field:u64 = int.mul.wrap(axis,eight)
+  shape_offset:u64 = const() {"value":96}
+  shape:u64 = int.add.wrap(pi,shape_offset)
+  shape_at:u64 = int.add.wrap(shape,field)
+  size:u64 = call(si,shape_at) {"function":"getw"}
+  one_inspect:u64 = const() {"value":1}
+  next_j:u64 = int.add.wrap(ji,one_inspect)
+  singleton:bool = compare.eq(size,one_inspect)
+  branch singleton loop(si,pi,ii,ri,lbi,rbi,oi,next_j,ni,lsi,rsi,posi) strides(si,pi,ii,ri,lbi,rbi,oi,next_j,ni,lsi,rsi,posi,axis,field,size)
+block strides(ss:mutbuf,ps:u64,is_:u64,ranks:u64,lbs:u64,rbs:u64,os:u64,js:u64,ns:u64,lss:u64,rss:u64,positions:u64,axs:u64,fields:u64,sizes:u64)
+  left_at:u64 = int.add.wrap(lbs,fields)
+  right_at:u64 = int.add.wrap(rbs,fields)
+  left_stride:u64 = call(ss,left_at) {"function":"getw"}
+  right_stride:u64 = call(ss,right_at) {"function":"getw"}
+  coordinate:u64 = call(ss,ps,is_,axs) {"function":"native_gradient_axis_coordinate"}
+  one_strides:u64 = const() {"value":1}
+  first:bool = compare.eq(ns,one_strides)
+  branch first loop(ss,ps,is_,ranks,lbs,rbs,os,js,sizes,left_stride,right_stride,coordinate) coalesce(ss,ps,is_,ranks,lbs,rbs,os,js,ns,lss,rss,positions,sizes,left_stride,right_stride,coordinate)
+block coalesce(sc:mutbuf,pc:u64,ic:u64,rc:u64,lbc:u64,rbc:u64,oc:u64,jc:u64,nc:u64,lsc:u64,rsc:u64,posc:u64,szc:u64,lc:u64,rrc:u64,cc:u64)
+  expected_left:u64 = int.mul.wrap(nc,lsc)
+  expected_right:u64 = int.mul.wrap(nc,rsc)
+  left_ok:bool = compare.eq(lc,expected_left)
+  right_ok:bool = compare.eq(rrc,expected_right)
+  together:bool = bool.and(left_ok,right_ok)
+  increment:u64 = int.mul.wrap(nc,cc)
+  new_pos:u64 = int.add.wrap(posc,increment)
+  new_extent:u64 = int.mul.wrap(nc,szc)
+  branch together loop(sc,pc,ic,rc,lbc,rbc,oc,jc,new_extent,lsc,rsc,new_pos) finish(nc,lsc,rsc,posc)
+block finish(nf:u64,lf:u64,rf:u64,pf:u64)
+  zero_f:u64 = const() {"value":0}
+  one_f:u64 = const() {"value":1}
+  left_bad:bool = compare.gt(lf,one_f)
+  right_bad:bool = compare.gt(rf,one_f)
+  bad:bool = bool.or(left_bad,right_bad)
+  stride_sum:u64 = int.add.wrap(lf,rf)
+  both_scalar:bool = compare.eq(stride_sum,zero_f)
+  scalar_only:bool = bool.or(bad,both_scalar)
+  sixteen:u64 = const() {"value":16}
+  groups:u64 = int.div.checked(nf,sixteen)
+  prefix:u64 = int.mul.wrap(groups,sixteen)
+  inside:bool = compare.lt(pf,prefix)
+  phase_mask:u64 = const() {"value":15}
+  phase_index:u64 = bit.and(pf,phase_mask)
+  half_width:u64 = const() {"value":8}
+  first_half_f:bool = compare.lt(phase_index,half_width)
+  two_f:u64 = const() {"value":2}
+  vector_phase:u64 = select(first_half_f,one_f,two_f)
+  right_broadcast:bool = compare.eq(rf,zero_f)
+  vector_nan_phase:u64 = select(right_broadcast,two_f,vector_phase)
+  prefix_value:u64 = select(inside,vector_nan_phase,zero_f)
+  selected:u64 = select(scalar_only,zero_f,prefix_value)
+  ret(selected)
+end

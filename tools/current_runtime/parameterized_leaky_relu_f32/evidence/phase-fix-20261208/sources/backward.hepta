@@ -1,0 +1,51 @@
+fn native_parameterized_leaky_backward(s:mutbuf,y:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,y:u64)
+  p:u64 = call(s,y) {"function":"dptr"}
+  count_offset:u64 = const() {"value":8}
+  count_address:u64 = int.add.wrap(p,count_offset)
+  count:u64 = call(s,count_address) {"function":"getw"}
+  input_offset:u64 = const() {"value":48}
+  input_address:u64 = int.add.wrap(p,input_offset)
+  input:u64 = call(s,input_address) {"function":"getw"}
+  input_desc:u64 = call(s,input) {"function":"dptr"}
+  input_stride_offset:u64 = const() {"value":128}
+  incoming_stride_offset:u64 = const() {"value":496}
+  input_strides:u64 = int.add.wrap(input_desc,input_stride_offset)
+  incoming_strides:u64 = int.add.wrap(p,incoming_stride_offset)
+  gradient_offset:u64 = const() {"value":160}
+  gradient_address:u64 = int.add.wrap(p,gradient_offset)
+  gradient:u64 = call(s,gradient_address) {"function":"getw"}
+  slope_offset:u64 = const() {"value":176}
+  slope_address:u64 = int.add.wrap(p,slope_offset)
+  slope_raw:u64 = call(s,slope_address) {"function":"getw"}
+  slope:u64 = call(s,slope_raw) {"function":"native_hardtanh_bound_convert"}
+  zero:u64 = const() {"value":0}
+  error:u64 = call(s,zero) {"function":"getw"}
+  failed:bool = compare.ne(error,zero)
+  branch failed failure() loop(s,p,input,gradient,count,input_strides,incoming_strides,slope,zero)
+block failure()
+  failure_value:u64 = const() {"value":0}
+  ret(failure_value)
+block loop(sl:mutbuf,pl:u64,xl:u64,gl:u64,nl:u64,ilstr:u64,glstr:u64,al:u64,il:u64)
+  more:bool = compare.lt(il,nl)
+  branch more element(sl,pl,xl,gl,nl,ilstr,glstr,al,il) finish(sl)
+block element(se:mutbuf,pe:u64,xe:u64,ge:u64,ne:u64,istr:u64,gstr:u64,ae:u64,ie:u64)
+  width:u64 = const() {"value":4}
+  offset:u64 = int.mul.wrap(ie,width)
+  address:u64 = int.add.wrap(ge,offset)
+  incoming:u64 = call(se,address) {"function":"get4"}
+  input_word:u64 = call(se,xe,ie) {"function":"tget"}
+  phase:u64 = call(se,pe,ie,istr,gstr) {"function":"native_parameterized_leaky_phase"}
+  contribution:u64 = call(input_word,incoming,ae,phase) {"function":"native_parameterized_leaky_word"}
+  updated:u64 = call(se,xe,ie,contribution) {"function":"gadd"}
+  one:u64 = const() {"value":1}
+  next:u64 = int.add.wrap(ie,one)
+  jump loop(se,pe,xe,ge,ne,istr,gstr,ae,next)
+block finish(sf:mutbuf)
+  zero_f:u64 = const() {"value":0}
+  error_f:u64 = call(sf,zero_f) {"function":"getw"}
+  success:bool = compare.eq(error_f,zero_f)
+  one_f:u64 = const() {"value":1}
+  value_f:u64 = select(success,one_f,zero_f)
+  ret(value_f)
+end
