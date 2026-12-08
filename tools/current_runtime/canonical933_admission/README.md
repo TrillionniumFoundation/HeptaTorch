@@ -74,8 +74,14 @@ preflight still fails before its native child because a terminal-owner donor
 check directly pins a historical file instead of admitting its complete current
 source inverse. Its failure remains published and the repair is pending.
 
-The strict two-case F64 control reference completed successfully. The complete
-F64 native run and physical readback remain in progress.
+The strict two-case F64 control reference, complete F64 native run and independent
+physical Replay have now passed on the same actual build. All 1,124 cases and
+1,175 sessions completed: 55,580 frames, 392,279 checks, 30,220 complete owner
+captures and ten mapping captures. The 19 packet positions include the exact
+94-frame, 81-owner, four-mapping successor scope. The original physical reader
+reapplied the complete numerical, geometry, lifetime and EOF predicates without
+starting native or Torch processes. Selected reports are in evidence/f64-view-v2;
+the complete raw numerical archive remains unpublished.
 
 The complete original 35-group numerical qualification remains pending. Source
 admission grants no numerical, schema, subsystem or whole-PyTorch completion
