@@ -1,0 +1,43 @@
+fn unary(s:mutbuf,operation:u64,input:u64) -> (u64) effects(read,write,trap) entry(route)
+block route(s:mutbuf,operation:u64,input:u64)
+  hard_code:u64 = const() {"value":65538}
+  relu_code:u64 = const() {"value":65539}
+  hard:bool = compare.eq(operation,hard_code)
+  relu:bool = compare.eq(operation,relu_code)
+  selected:bool = bool.or(hard,relu)
+  branch selected admit(s,operation,input,hard_code) previous(s,operation,input)
+block previous(sp:mutbuf,op:u64,xp:u64)
+  old:u64 = call(sp,op,xp) {"function":"clamp_activation_previous_unary"}
+  ret(old)
+block admit(sa:mutbuf,oa:u64,xa:u64,ha:u64)
+  valid:u64 = call(sa,xa) {"function":"valid_f32"}
+  zero:u64 = const() {"value":0}
+  failed:bool = compare.eq(valid,zero)
+  kind:u64 = int.sub.wrap(oa,ha)
+  branch failed failure() execute(sa,xa,kind)
+block failure()
+  result:u64 = const() {"value":0}
+  ret(result)
+block execute(se:mutbuf,xe:u64,ke:u64)
+  output:u64 = call(se,xe,ke) {"function":"native_f32_clamp_activation"}
+  ret(output)
+end
+fn partial_apply_node(s:mutbuf,y:u64) -> (u64) effects(read,write,trap) entry(route)
+block route(s:mutbuf,y:u64)
+  descriptor:u64 = call(s,y) {"function":"dptr"}
+  operation_offset:u64 = const() {"value":40}
+  operation_address:u64 = int.add.wrap(descriptor,operation_offset)
+  operation:u64 = call(s,operation_address) {"function":"getw"}
+  hard_code:u64 = const() {"value":59}
+  relu_code:u64 = const() {"value":60}
+  hard:bool = compare.eq(operation,hard_code)
+  relu:bool = compare.eq(operation,relu_code)
+  selected:bool = bool.or(hard,relu)
+  branch selected execute(s,y) previous(s,y)
+block execute(se:mutbuf,ye:u64)
+  result:u64 = call(se,ye) {"function":"native_f32_clamp_activation_backward"}
+  ret(result)
+block previous(sp:mutbuf,yp:u64)
+  old:u64 = call(sp,yp) {"function":"clamp_activation_previous_apply_node"}
+  ret(old)
+end

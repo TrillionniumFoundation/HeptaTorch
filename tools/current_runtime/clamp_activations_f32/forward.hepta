@@ -1,0 +1,67 @@
+fn native_f32_clamp_activation(s:mutbuf,x:u64,kind:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,x:u64,kind:u64)
+  p:u64 = call(s,x) {"function":"dptr"}
+  rank:u64 = call(s,p) {"function":"getw"}
+  shape_offset:u64 = const() {"value":96}
+  shape:u64 = int.add.wrap(p,shape_offset)
+  grad_offset:u64 = const() {"value":32}
+  grad_address:u64 = int.add.wrap(p,grad_offset)
+  requires:u64 = call(s,grad_address) {"function":"getw"}
+  count_offset:u64 = const() {"value":8}
+  count_address:u64 = int.add.wrap(p,count_offset)
+  count:u64 = call(s,count_address) {"function":"getw"}
+  y:u64 = call(s,rank,shape,requires) {"function":"tnew"}
+  zero:u64 = const() {"value":0}
+  failed:bool = compare.eq(y,zero)
+  branch failed failure() layout(s,x,kind,y,requires,count)
+block failure()
+  failure_value:u64 = const() {"value":0}
+  ret(failure_value)
+block layout(sl:mutbuf,xl:u64,al:u64,yl:u64,gl:u64,nl:u64)
+  ready:u64 = call(sl,yl,xl) {"function":"native_clamp_empty_layout"}
+  zero_l:u64 = const() {"value":0}
+  layout_failed:bool = compare.eq(ready,zero_l)
+  branch layout_failed failure() loop(sl,xl,al,yl,gl,nl,zero_l)
+block loop(si:mutbuf,xi:u64,ai:u64,yi:u64,gi:u64,ni:u64,ii:u64)
+  more:bool = compare.lt(ii,ni)
+  branch more element(si,xi,ai,yi,gi,ni,ii) complete(si,xi,ai,yi,gi)
+block element(se:mutbuf,xe:u64,ae:u64,ye:u64,ge:u64,ne:u64,ie:u64)
+  word:u64 = call(se,xe,ie) {"function":"tget"}
+  value:u64 = call(word,ae) {"function":"native_f32_clamp_activation_word"}
+  address:u64 = call(se,ye,ie) {"function":"taddr"}
+  stored:u64 = call(se,address,value) {"function":"put4"}
+  one:u64 = const() {"value":1}
+  next:u64 = int.add.wrap(ie,one)
+  jump loop(se,xe,ae,ye,ge,ne,next)
+block complete(sc:mutbuf,xc:u64,ac:u64,yc:u64,gc:u64)
+  zero_c:u64 = const() {"value":0}
+  no_grad:bool = compare.eq(gc,zero_c)
+  branch no_grad result(yc) record_node(sc,xc,ac,yc,zero_c)
+block result(yr:u64)
+  ret(yr)
+block record_node(sr:mutbuf,xr:u64,ar:u64,yr2:u64,zr:u64)
+  hard_kind:u64 = const() {"value":0}
+  is_hard:bool = compare.eq(ar,hard_kind)
+  hard_graph:u64 = const() {"value":59}
+  relu_graph:u64 = const() {"value":60}
+  graph_operation:u64 = select(is_hard,hard_graph,relu_graph)
+  recorded:u64 = call(sr,yr2,graph_operation,xr,zr) {"function":"record"}
+  ret(recorded)
+end
+fn native_f32_clamp_activation_word(input:u64,kind:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(input:u64,kind:u64)
+  zero:u64 = const() {"value":0}
+  hard:bool = compare.eq(kind,zero)
+  minus_one:u64 = const() {"value":3212836864}
+  one:u64 = const() {"value":1065353216}
+  six:u64 = const() {"value":1086324736}
+  low:u64 = select(hard,minus_one,zero)
+  high:u64 = select(hard,one,six)
+  below:u64 = call(input,low) {"function":"ltf"}
+  low_selected:bool = compare.ne(below,zero)
+  above:u64 = call(high,input) {"function":"ltf"}
+  high_selected:bool = compare.ne(above,zero)
+  lower:u64 = select(low_selected,low,input)
+  result:u64 = select(high_selected,high,lower)
+  ret(result)
+end

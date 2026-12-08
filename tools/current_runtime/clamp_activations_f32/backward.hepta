@@ -1,0 +1,70 @@
+fn native_f32_clamp_activation_backward(s:mutbuf,y:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,y:u64)
+  p:u64 = call(s,y) {"function":"dptr"}
+  count_offset:u64 = const() {"value":8}
+  count_address:u64 = int.add.wrap(p,count_offset)
+  count:u64 = call(s,count_address) {"function":"getw"}
+  input_offset:u64 = const() {"value":48}
+  input_address:u64 = int.add.wrap(p,input_offset)
+  input:u64 = call(s,input_address) {"function":"getw"}
+  gradient_offset:u64 = const() {"value":160}
+  gradient_address:u64 = int.add.wrap(p,gradient_offset)
+  gradient:u64 = call(s,gradient_address) {"function":"getw"}
+  operation_offset:u64 = const() {"value":40}
+  operation_address:u64 = int.add.wrap(p,operation_offset)
+  operation:u64 = call(s,operation_address) {"function":"getw"}
+  hard_graph:u64 = const() {"value":59}
+  alpha:u64 = int.sub.wrap(operation,hard_graph)
+  zero:u64 = const() {"value":0}
+  jump loop(s,input,gradient,alpha,count,zero,y)
+block loop(sl:mutbuf,xl:u64,gl:u64,al:u64,nl:u64,il:u64,yl:u64)
+  more:bool = compare.lt(il,nl)
+  branch more element(sl,xl,gl,al,nl,il,yl) finish(sl)
+block element(se:mutbuf,xe:u64,ge:u64,ae:u64,ne:u64,ie:u64,ye:u64)
+  width:u64 = const() {"value":4}
+  offset:u64 = int.mul.wrap(ie,width)
+  address:u64 = int.add.wrap(ge,offset)
+  incoming:u64 = call(se,address) {"function":"get4"}
+  input_word:u64 = call(se,xe,ie) {"function":"tget"}
+  vector_lane:u64 = call(se,ye,ie) {"function":"native_clamp_activation_vector_lane"}
+  contribution:u64 = call(input_word,incoming,ae,vector_lane) {"function":"native_f32_clamp_activation_backward_word"}
+  updated:u64 = call(se,xe,ie,contribution) {"function":"gadd"}
+  one:u64 = const() {"value":1}
+  next:u64 = int.add.wrap(ie,one)
+  jump loop(se,xe,ge,ae,ne,next,ye)
+block finish(sf:mutbuf)
+  zero_f:u64 = const() {"value":0}
+  error:u64 = call(sf,zero_f) {"function":"getw"}
+  success:bool = compare.eq(error,zero_f)
+  one_f:u64 = const() {"value":1}
+  value:u64 = select(success,one_f,zero_f)
+  ret(value)
+end
+fn native_f32_clamp_activation_backward_word(input:u64,incoming:u64,kind:u64,vector:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(input:u64,incoming:u64,kind:u64,vector:u64)
+  magnitude_mask:u64 = const() {"value":2147483647}
+  magnitude:u64 = bit.and(input,magnitude_mask)
+  infinity:u64 = const() {"value":2139095040}
+  nan:bool = compare.gt(magnitude,infinity)
+  branch nan nan_input(incoming,vector) ordered(input,incoming,kind)
+block nan_input(gn:u64,vn:u64)
+  zero_n:u64 = const() {"value":0}
+  vector_n:bool = compare.ne(vn,zero_n)
+  result_n:u64 = select(vector_n,zero_n,gn)
+  ret(result_n)
+block ordered(xo:u64,go:u64,ko:u64)
+  zero_o:u64 = const() {"value":0}
+  hard:bool = compare.eq(ko,zero_o)
+  minus_one:u64 = const() {"value":3212836864}
+  one:u64 = const() {"value":1065353216}
+  six:u64 = const() {"value":1086324736}
+  low:u64 = select(hard,minus_one,zero_o)
+  high:u64 = select(hard,one,six)
+  above_low:u64 = call(low,xo) {"function":"ltf"}
+  below_high:u64 = call(xo,high) {"function":"ltf"}
+  above_low_b:bool = compare.ne(above_low,zero_o)
+  below_high_b:bool = compare.ne(below_high,zero_o)
+  inside:bool = bool.and(above_low_b,below_high_b)
+  result_o:u64 = select(inside,go,zero_o)
+  ret(result_o)
+end
