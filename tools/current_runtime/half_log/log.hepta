@@ -1,0 +1,91 @@
+fn native_half_log(s:mutbuf,input:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,input:u64)
+  jump admit(s,input)
+block admit(s2:mutbuf,x2:u64)
+  p2:u64 = call(s2,x2) {"function":"dptr"}
+  grad_offset2:u64 = const() {"value":32}
+  gradp2:u64 = int.add.wrap(p2,grad_offset2)
+  grad2:u64 = call(s2,gradp2) {"function":"getw"}
+  zero2:u64 = const() {"value":0}
+  requires_grad2:bool = compare.ne(grad2,zero2)
+  branch requires_grad2 no_ad(s2) allocate(s2,x2,p2)
+block no_ad(s3:mutbuf)
+  code3:u64 = const() {"value":5}
+  error3:u64 = call(s3,code3) {"function":"terror"}
+  ret(error3)
+block allocate(s4:mutbuf,x4:u64,p4:u64)
+  rank4:u64 = call(s4,p4) {"function":"getw"}
+  shape_offset4:u64 = const() {"value":96}
+  shape4:u64 = int.add.wrap(p4,shape_offset4)
+  zero4:u64 = const() {"value":0}
+  one4:u64 = const() {"value":1}
+  dtype4:u64 = call(s4,x4) {"function":"tensor_dtype"}
+  result4:u64 = call(s4,rank4,shape4,zero4,one4,dtype4) {"function":"typed_descriptor"}
+  failed4:bool = compare.eq(result4,zero4)
+  branch failed4 failure() layout(s4,x4,p4,dtype4,result4)
+block failure()
+  zero5:u64 = const() {"value":0}
+  ret(zero5)
+block layout(s6:mutbuf,x6:u64,p6:u64,d6:u64,y6:u64)
+  ready6:u64 = call(s6,y6,x6,x6) {"function":"integer_pointwise_layout"}
+  zero6:u64 = const() {"value":0}
+  failed6:bool = compare.eq(ready6,zero6)
+  branch failed6 failure() prepare(s6,x6,p6,d6,y6)
+block prepare(s7:mutbuf,x7:u64,p7:u64,d7:u64,y7:u64)
+  eight7:u64 = const() {"value":8}
+  countp7:u64 = int.add.wrap(p7,eight7)
+  count7:u64 = call(s7,countp7) {"function":"getw"}
+  zero7:u64 = const() {"value":0}
+  jump loop(s7,x7,d7,y7,count7,zero7)
+block loop(s8:mutbuf,x8:u64,d8:u64,y8:u64,count8:u64,index8:u64)
+  more8:bool = compare.lt(index8,count8)
+  branch more8 element(s8,x8,d8,y8,count8,index8) done(y8)
+block element(s9:mutbuf,x9:u64,d9:u64,y9:u64,count9:u64,index9:u64)
+  word9:u64 = call(s9,x9,index9) {"function":"tget"}
+  address9:u64 = call(s9,y9,index9) {"function":"taddr"}
+  two9:u64 = const() {"value":2}
+  value9:u64 = call(word9,d9) {"function":"native_half_log_word"}
+  stored9:u64 = call(s9,address9,two9,value9) {"function":"typed_store"}
+  one9:u64 = const() {"value":1}
+  next9:u64 = int.add.wrap(index9,one9)
+  jump loop(s9,x9,d9,y9,count9,next9)
+block done(y10:u64)
+  ret(y10)
+end
+fn native_half_log_word(word:u64,dtype:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(word:u64,dtype:u64)
+  magnitude_mask:u64 = const() {"value":32767}
+  magnitude:u64 = bit.and(word,magnitude_mask)
+  f16:u64 = const() {"value":5}
+  is_f16:bool = compare.eq(dtype,f16)
+  f16_inf:u64 = const() {"value":31744}
+  bf16_inf:u64 = const() {"value":32640}
+  infinity:u64 = select(is_f16,f16_inf,bf16_inf)
+  is_nan:bool = compare.gt(magnitude,infinity)
+  branch is_nan nan(word,is_f16) inspect(word,dtype,magnitude,is_f16)
+block nan(wn:u64,half:bool)
+  quiet_half:u64 = const() {"value":32256}
+  canonical_bf16:u64 = const() {"value":65535}
+  result_nan:u64 = select(half,quiet_half,canonical_bf16)
+  ret(result_nan)
+block inspect(wi:u64,di:u64,mi:u64,hi:bool)
+  zero:u64 = const() {"value":0}
+  nonzero:bool = compare.ne(mi,zero)
+  sign_mask:u64 = const() {"value":32768}
+  sign:u64 = bit.and(wi,sign_mask)
+  negative:bool = compare.ne(sign,zero)
+  invalid:bool = bool.and(negative,nonzero)
+  branch invalid domain(hi) finite(wi,di)
+block domain(hd:bool)
+  positive_half_nan:u64 = const() {"value":32256}
+  canonical_bfloat_nan:u64 = const() {"value":65535}
+  result_domain:u64 = select(hd,positive_half_nan,canonical_bfloat_nan)
+  ret(result_domain)
+block finite(wf:u64,df:u64)
+  wide:u64 = call(wf,df) {"function":"half_mul_to_f32"}
+  logarithm:u64 = call(wide) {"function":"logf"}
+  f32:u64 = const() {"value":0}
+  nan_word:u64 = const() {"value":65535}
+  narrowed:u64 = call(logarithm,f32,df,nan_word) {"function":"half_mul_cast"}
+  ret(narrowed)
+end

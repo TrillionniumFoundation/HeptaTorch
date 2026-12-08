@@ -1,0 +1,27 @@
+fn unary(s:mutbuf,operation:u64,input:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,operation:u64,input:u64)
+  admitted:u64 = call(s,input) {"function":"valid"}
+  zero:u64 = const() {"value":0}
+  failed:bool = compare.eq(admitted,zero)
+  branch failed failure() inspect(s,operation,input)
+block failure()
+  result:u64 = const() {"value":0}
+  ret(result)
+block inspect(si:mutbuf,oi:u64,xi:u64)
+  dtype:u64 = call(si,xi) {"function":"tensor_dtype"}
+  f16:u64 = const() {"value":5}
+  bf16:u64 = const() {"value":6}
+  log:u64 = const() {"value":13}
+  is_f16:bool = compare.eq(dtype,f16)
+  is_bf16:bool = compare.eq(dtype,bf16)
+  half:bool = bool.or(is_f16,is_bf16)
+  operation_ok:bool = compare.eq(oi,log)
+  selected:bool = bool.and(half,operation_ok)
+  branch selected execute(si,xi) previous(si,oi,xi)
+block execute(se:mutbuf,xe:u64)
+  y:u64 = call(se,xe) {"function":"native_half_log"}
+  ret(y)
+block previous(sp:mutbuf,op:u64,xp:u64)
+  yp:u64 = call(sp,op,xp) {"function":"half_log_previous_unary"}
+  ret(yp)
+end
