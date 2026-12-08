@@ -1,0 +1,58 @@
+fn native_hardtanh_greater64(left:u64,right:u64) -> (u64) effects(read,write,trap) entry(classify)
+block classify(left:u64,right:u64)
+  magnitude_mask:u64 = const() {"value":9223372036854775807}
+  left_magnitude:u64 = bit.and(left,magnitude_mask)
+  right_magnitude:u64 = bit.and(right,magnitude_mask)
+  infinity:u64 = const() {"value":9218868437227405312}
+  left_nan:bool = compare.gt(left_magnitude,infinity)
+  right_nan:bool = compare.gt(right_magnitude,infinity)
+  unordered:bool = bool.or(left_nan,right_nan)
+  combined_magnitude:u64 = bit.or(left_magnitude,right_magnitude)
+  zero:u64 = const() {"value":0}
+  both_zero:bool = compare.eq(combined_magnitude,zero)
+  excluded:bool = bool.or(unordered,both_zero)
+  branch excluded not_greater() compare_sign(left,right,left_magnitude,right_magnitude)
+block not_greater()
+  false_value:u64 = const() {"value":0}
+  ret(false_value)
+block compare_sign(ls:u64,rs:u64,lm:u64,rm:u64)
+  sign_mask:u64 = const() {"value":9223372036854775808}
+  left_sign:u64 = bit.and(ls,sign_mask)
+  right_sign:u64 = bit.and(rs,sign_mask)
+  different:bool = compare.ne(left_sign,right_sign)
+  branch different opposite(left_sign) equal_sign(left_sign,lm,rm)
+block opposite(sign_o:u64)
+  zero_o:u64 = const() {"value":0}
+  one_o:u64 = const() {"value":1}
+  positive_o:bool = compare.eq(sign_o,zero_o)
+  result_o:u64 = select(positive_o,one_o,zero_o)
+  ret(result_o)
+block equal_sign(sign_e:u64,left_e:u64,right_e:u64)
+  zero_e:u64 = const() {"value":0}
+  one_e:u64 = const() {"value":1}
+  positive_e:bool = compare.eq(sign_e,zero_e)
+  positive_greater:bool = compare.gt(left_e,right_e)
+  negative_greater:bool = compare.lt(left_e,right_e)
+  positive_result:u64 = select(positive_greater,one_e,zero_e)
+  negative_result:u64 = select(negative_greater,one_e,zero_e)
+  result_e:u64 = select(positive_e,positive_result,negative_result)
+  ret(result_e)
+end
+fn native_hardtanh_bound_convert(s:mutbuf,word:u64) -> (u64) effects(read,write,trap) entry(classify)
+block classify(s:mutbuf,word:u64)
+  magnitude_mask:u64 = const() {"value":9223372036854775807}
+  magnitude:u64 = bit.and(word,magnitude_mask)
+  f32_max_as_f64:u64 = const() {"value":5183643170566569984}
+  infinity:u64 = const() {"value":9218868437227405312}
+  outside:bool = compare.gt(magnitude,f32_max_as_f64)
+  finite:bool = compare.lt(magnitude,infinity)
+  overflow:bool = bool.and(outside,finite)
+  branch overflow reject(s) convert(word)
+block reject(sr:mutbuf)
+  invalid_parameter:u64 = const() {"value":1}
+  failure:u64 = call(sr,invalid_parameter) {"function":"terror"}
+  ret(failure)
+block convert(wc:u64)
+  converted:u64 = call(wc) {"function":"wrapped_f64_to_f32"}
+  ret(converted)
+end

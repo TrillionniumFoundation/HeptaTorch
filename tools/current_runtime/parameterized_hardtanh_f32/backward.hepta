@@ -1,0 +1,93 @@
+fn native_parameterized_hardtanh_backward(s:mutbuf,y:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,y:u64)
+  p:u64 = call(s,y) {"function":"dptr"}
+  count_offset:u64 = const() {"value":8}
+  count_address:u64 = int.add.wrap(p,count_offset)
+  count:u64 = call(s,count_address) {"function":"getw"}
+  input_offset:u64 = const() {"value":48}
+  input_address:u64 = int.add.wrap(p,input_offset)
+  input:u64 = call(s,input_address) {"function":"getw"}
+  gradient_offset:u64 = const() {"value":160}
+  gradient_address:u64 = int.add.wrap(p,gradient_offset)
+  gradient:u64 = call(s,gradient_address) {"function":"getw"}
+  lower_slot:u64 = const() {"value":176}
+  upper_slot:u64 = const() {"value":184}
+  lower_address:u64 = int.add.wrap(p,lower_slot)
+  upper_address:u64 = int.add.wrap(p,upper_slot)
+  lower_raw:u64 = call(s,lower_address) {"function":"getw"}
+  upper_raw:u64 = call(s,upper_address) {"function":"getw"}
+  lower:u64 = call(s,lower_raw) {"function":"native_hardtanh_bound_convert"}
+  zero:u64 = const() {"value":0}
+  error:u64 = call(s,zero) {"function":"getw"}
+  lower_failed:bool = compare.ne(error,zero)
+  branch lower_failed failure() convert_upper(s,y,input,gradient,count,lower,upper_raw)
+block failure()
+  failure_value:u64 = const() {"value":0}
+  ret(failure_value)
+block convert_upper(sc:mutbuf,yc:u64,xc:u64,gc:u64,nc:u64,lc:u64,hr:u64)
+  upper:u64 = call(sc,hr) {"function":"native_hardtanh_bound_convert"}
+  zero_c:u64 = const() {"value":0}
+  error_c:u64 = call(sc,zero_c) {"function":"getw"}
+  upper_failed:bool = compare.ne(error_c,zero_c)
+  branch upper_failed failure() loop(sc,yc,xc,gc,nc,lc,upper,zero_c)
+block loop(sl:mutbuf,yl:u64,xl:u64,gl:u64,nl:u64,ll:u64,hl:u64,il:u64)
+  more:bool = compare.lt(il,nl)
+  branch more element(sl,yl,xl,gl,nl,ll,hl,il) finish(sl)
+block element(se:mutbuf,ye:u64,xe:u64,ge:u64,ne:u64,le:u64,he:u64,ie:u64)
+  width:u64 = const() {"value":4}
+  offset:u64 = int.mul.wrap(ie,width)
+  address:u64 = int.add.wrap(ge,offset)
+  incoming:u64 = call(se,address) {"function":"get4"}
+  input_word:u64 = call(se,xe,ie) {"function":"tget"}
+  vector_lane:u64 = call(se,ye,ie) {"function":"native_clamp_activation_vector_lane"}
+  contribution:u64 = call(input_word,incoming,le,he,vector_lane) {"function":"native_parameterized_hardtanh_backward_word"}
+  updated:u64 = call(se,xe,ie,contribution) {"function":"gadd"}
+  one:u64 = const() {"value":1}
+  next:u64 = int.add.wrap(ie,one)
+  jump loop(se,ye,xe,ge,ne,le,he,next)
+block finish(sf:mutbuf)
+  zero_f:u64 = const() {"value":0}
+  error_f:u64 = call(sf,zero_f) {"function":"getw"}
+  success:bool = compare.eq(error_f,zero_f)
+  one_f:u64 = const() {"value":1}
+  value:u64 = select(success,one_f,zero_f)
+  ret(value)
+end
+fn native_parameterized_hardtanh_backward_word(input:u64,incoming:u64,lower:u64,upper:u64,vector:u64) -> (u64) effects(read,write,trap) entry(route)
+block route(input:u64,incoming:u64,lower:u64,upper:u64,vector:u64)
+  zero:u64 = const() {"value":0}
+  is_vector:bool = compare.ne(vector,zero)
+  branch is_vector vector_path(input,incoming,lower,upper) scalar_path(input,incoming,lower,upper)
+block vector_path(xv:u64,gv:u64,lv:u64,hv:u64)
+  above_low:u64 = call(lv,xv) {"function":"ltf"}
+  below_high:u64 = call(xv,hv) {"function":"ltf"}
+  zero_v:u64 = const() {"value":0}
+  above_low_b:bool = compare.ne(above_low,zero_v)
+  below_high_b:bool = compare.ne(below_high,zero_v)
+  inside:bool = bool.and(above_low_b,below_high_b)
+  result_v:u64 = select(inside,gv,zero_v)
+  ret(result_v)
+block scalar_path(xs:u64,gs:u64,ls:u64,hs:u64)
+  magnitude_mask:u64 = const() {"value":2147483647}
+  input_magnitude:u64 = bit.and(xs,magnitude_mask)
+  infinity:u64 = const() {"value":2139095040}
+  input_nan:bool = compare.gt(input_magnitude,infinity)
+  branch input_nan unchanged(gs) scalar_ordered(xs,gs,ls,hs,magnitude_mask,infinity)
+block unchanged(gu:u64)
+  ret(gu)
+block scalar_ordered(xo:u64,go:u64,lo:u64,ho:u64,mask_o:u64,inf_o:u64)
+  lower_magnitude:u64 = bit.and(lo,mask_o)
+  upper_magnitude:u64 = bit.and(ho,mask_o)
+  lower_ordered:bool = compare.le(lower_magnitude,inf_o)
+  upper_ordered:bool = compare.le(upper_magnitude,inf_o)
+  above:u64 = call(lo,xo) {"function":"ltf"}
+  below:u64 = call(xo,ho) {"function":"ltf"}
+  zero_o:u64 = const() {"value":0}
+  not_above:bool = compare.eq(above,zero_o)
+  not_below:bool = compare.eq(below,zero_o)
+  excluded_low:bool = bool.and(lower_ordered,not_above)
+  excluded_high:bool = bool.and(upper_ordered,not_below)
+  excluded:bool = bool.or(excluded_low,excluded_high)
+  result_o:u64 = select(excluded,zero_o,go)
+  ret(result_o)
+end
