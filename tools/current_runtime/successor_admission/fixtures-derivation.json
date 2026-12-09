@@ -1,0 +1,56 @@
+{
+  "derived_sha256": "51d71578e7189958b815dc85c88b2cda35df01564b6bda2df0abe20f54379bbb",
+  "numerical_qualification_transferred": false,
+  "original_path": "tools/current_runtime/successor_admission/prepare_complete.py",
+  "original_sha256": "a01fd13a3f71d4d8a50804db045f0169e45ce1eb316ae524ad933450db83fec2",
+  "proof": {
+    "changed_definitions": [
+      "main",
+      "prepare"
+    ],
+    "derived_sha256": "51d71578e7189958b815dc85c88b2cda35df01564b6bda2df0abe20f54379bbb",
+    "native_execution_performed": false,
+    "original_case_or_expected_values_modified": false,
+    "original_sha256": "a01fd13a3f71d4d8a50804db045f0169e45ce1eb316ae524ad933450db83fec2",
+    "replacements": [
+      {
+        "after": "def prepare(admission_path, expected_admission_sha256, output, validation_source):",
+        "before": "def prepare(admission_path, expected_admission_sha256, output):",
+        "count": 1,
+        "label": "explicit immutable fixture source argument"
+      },
+      {
+        "after": "    mode_contract = json.loads(inputs.bind(ROOT / \"tests/current_runtime_metadata10/source.json\",\n        \"e1019b0629106cbd7b439967536f0a7b5768ed921ce3503d722371793a92eb18\"))\n    stride_contract = json.loads(inputs.bind(ROOT / \"tests/current_runtime_asstrided/sources.json\",\n        \"28ebdd8182315916c6caa58220f3225fae30050038b2419f674d28ddcad9639b\"))\n    need(len(mode_contract[\"dependencies\"]) == 7 and len(stride_contract[\"repository_files\"]) == 23\n         and len(stride_contract[\"reference_files\"]) == 11,\n         \"all original metadata10 and asstrided16 source/reference mode contracts\")\n    mode_pins = dict(mode_contract[\"dependencies\"])\n    for relative, pin in stride_contract[\"repository_files\"].items():\n        need(relative not in mode_pins or mode_pins[relative] == pin, \"consistent fixed source mode contracts\")\n        mode_pins[relative] = pin\n    reference_pins = {\"validation/tensor-to-original16-recovery/\" + relative:pin\n                      for relative,pin in stride_contract[\"reference_files\"].items()}\n    wanted_modes = {relative:pin[\"mode\"] for relative,pin in dict(mode_pins, **reference_pins).items()}\n    validation_path = HERE / \"validation_inputs.py\"\n    validation = module(validation_path, inputs.bind(validation_path, \"24ce4627ea27fbf4d299d71676a7e3253e5571ad9a77c301b55fe63c3b091c8a\"),\n                        \"successor_complete_immutable_validation_inputs\")\n    fixture_proof = validation.materialize(validation_source, output / \"candidate\", inputs.bind, wanted_modes)\n    write(output / \"fixture-inputs.json\", encoded(fixture_proof))\n    for relative, pin in mode_pins.items():\n        fixed = inputs.bind(ROOT / relative, pin[\"sha256\"])\n        need(len(fixed) == pin[\"bytes\"] and pin[\"mode\"] == 0o644,\n             \"entire declared original dependency and exact mode\")\n        destination = output / \"candidate\" / relative\n        expected = derived.get(relative, fixed)\n        need(destination.read_bytes() == expected, \"complete isolated candidate before exact mode\")\n        os.chmod(destination, pin[\"mode\"])\n        inputs.bind(destination, sha(expected))\n        if relative in originals:\n            original_destination = output / \"original\" / relative\n            need(original_destination.read_bytes() == originals[relative],\n                 \"complete registered isolated original before exact mode\")\n            os.chmod(original_destination, pin[\"mode\"])\n            inputs.bind(original_destination, sha(originals[relative]))\n    for relative, pin in reference_pins.items():\n        destination = output / \"candidate\" / relative\n        raw = inputs.bind(destination, pin[\"sha256\"])\n        need(len(raw) == pin[\"bytes\"] and (destination.stat().st_mode & 0o777) == pin[\"mode\"],\n             \"all unchanged original asstrided reference files and exact modes\")\n",
+        "before": "    mode_contract = json.loads(inputs.bind(ROOT / \"tests/current_runtime_metadata10/source.json\",\n        \"e1019b0629106cbd7b439967536f0a7b5768ed921ce3503d722371793a92eb18\"))\n    need(len(mode_contract[\"dependencies\"]) == 7, \"all seven original metadata10 mode contracts\")\n    for relative, pin in mode_contract[\"dependencies\"].items():\n        fixed = inputs.bind(ROOT / relative, pin[\"sha256\"])\n        need(len(fixed) == pin[\"bytes\"] and pin[\"mode\"] == 0o644,\n             \"entire declared original dependency and exact mode\")\n        destination = output / \"candidate\" / relative\n        expected = derived.get(relative, fixed)\n        need(destination.read_bytes() == expected, \"complete isolated candidate before exact mode\")\n        os.chmod(destination, pin[\"mode\"])\n        inputs.bind(destination, sha(expected))\n        if relative in originals:\n            original_destination = output / \"original\" / relative\n            need(original_destination.read_bytes() == originals[relative],\n                 \"complete registered isolated original before exact mode\")\n            os.chmod(original_destination, pin[\"mode\"])\n            inputs.bind(original_destination, sha(originals[relative]))\n",
+        "count": 1,
+        "label": "complete immutable Git fixtures and all original source modes"
+      },
+      {
+        "after": "    parser.add_argument(\"--output\", type=Path, required=True)\n    parser.add_argument(\"--validation-source\", type=Path, required=True)\n    args = parser.parse_args()\n    result = prepare(args.admission, args.expected_admission_sha256, args.output, args.validation_source)\n",
+        "before": "    parser.add_argument(\"--output\", type=Path, required=True)\n    args = parser.parse_args()\n    result = prepare(args.admission, args.expected_admission_sha256, args.output)\n",
+        "count": 1,
+        "label": "explicit immutable fixture CLI source"
+      },
+      {
+        "after": "    report[\"fixed_validation_tree_sha1\"] = fixture_proof[\"validation_tree_sha1\"]\n    report[\"fixed_validation_files\"] = fixture_proof[\"expected_files\"]\n    report[\"fixed_validation_bytes\"] = fixture_proof[\"expected_bytes\"]\n    report[\"fixture_preparation_sha256\"] = sha(encoded(fixture_proof))\n    report[\"original_source_mode_contracts\"] = len(mode_pins)\n    report[\"original_reference_mode_contracts\"] = len(reference_pins)\n    write(output / \"preparation.json\", encoded(report))\n",
+        "before": "    write(output / \"preparation.json\", encoded(report))\n",
+        "count": 1,
+        "label": "explicit fixture-only proof in preparation report"
+      }
+    ],
+    "schema": "heptatorch.canonical-current-source-derivation.v1",
+    "unchanged_definition_sha256": {
+      "changed_definitions": "aea0f06a175308b6a0c41d72fbd97389bd77fc859ccf3ce4810314f378f5538b",
+      "edits": "c11ad7c7cb27a83c0ccce3617076e77d34265f468b5a15a3f9ee44827bfe1c84",
+      "encoded": "f6c091a7eb0fd223f38ea922d7c8837a968665055c2c856c0f4a194a0b8af94d",
+      "module": "8d2173e4bff035e9f2002d0c1cd0f0153f918128900c8a9259b58445c5ca9d54",
+      "need": "7cebb44c90dbd642c0990d8d3ac559ba69779868c6b914475782bc26941bfcd2",
+      "sha": "2f1541faf4c4ebe2f74c17d4b666982327a0f1e144708a531c92f08669705d57",
+      "source_transition": "d37a105e03ff4bd21684485497c87b23f500dcf0fb4917792906b2af618e5c59",
+      "write": "d15676cf3e16ee7e9e014ed90cdca6a03b58e9b0914b22ebf60cdbfa6f798214"
+    },
+    "whole_file_inverse_exact": true
+  },
+  "schema": "heptatorch.successor.complete-fixed-fixture-preparation-derivation.v1",
+  "validation_helper_sha256": "24ce4627ea27fbf4d299d71676a7e3253e5571ad9a77c301b55fe63c3b091c8a"
+}
