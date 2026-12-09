@@ -1,0 +1,7 @@
+# Actual C8 Threshold tail physical readback
+
+This isolated reader runs after the complete canonical972 33-suite producer has succeeded. It retains the entire frozen independent Threshold tail reader, including every wire byte, owner extent, page prefix, rollback, reference-frame, and EOF predicate. Its two explicit source edits replace only the old standalone supervisor metadata role and add the required coordinator CLI inputs. The actual C8 stage receipt, full outer source snapshots, interpreter identity, child streams, source and ELF are checked directly; old standalone process fields are never synthesized.
+
+The outer metadata directory must contain the actual final durable job's terminal-status.json and complete stdout/stderr bytes. Required CLI arguments are --directory (the actual Threshold observer directory), --metadata, --build-directory (the C8 first cold build), --integration-directory, --expected-job-id, --expected-report-sha256 (successor-report.json), --expected-integration-report-sha256 (C8 run.json), --expected-ci-sha256, --expected-source-contract-sha256, and --output (new directory).
+
+Source derivation is not physical readback. The final integration-tail-reader.json is produced only after the actual complete run and all original tail predicates pass. It does not claim independent numerical replay of every other suite or the full 9,680-case numerical algorithm.
