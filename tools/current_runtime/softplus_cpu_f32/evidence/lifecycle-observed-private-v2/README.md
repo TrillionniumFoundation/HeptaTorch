@@ -1,0 +1,9 @@
+# Actual observed lifecycle/forward OOM and complete independent replay
+
+The observer adds only six actual Torch reference records to the unchanged lifecycle/forward resource computation. The original source is recovered exactly, with all 26 original native calls and 15 need assertions unchanged. Actual live supervisor `1a25b480b66-e37d-235cb` and pure reader `1a25b4c36c0-e37d-235f6` both exited 0 with complete durable stdout/stderr.
+
+The complete original lifecycle and forward_resource definitions are replayed through source-bound adapters that replace only live Torch observations and live process-limit effects with the producer's sealed bytes. The complete original definitions are recovered by `source-inverses.json`. No Torch object is emulated and no process limit is changed during replay.
+
+All nine lifecycle scenarios, five unsupported dtype refusals, and one actual forward-memory refusal/recovery passed: 2 native sessions, 175 frames, 121 Owner files and 84931456 decoded Owner bytes. The actual pressure refused on attempt 1 with zero successful pressure allocations; the reader replays that complete dynamic sequence without hardcoding an allocation count. All 16384 numerical words match exactly. The three actual saved-version reference refusals, restored original limits, all eleven provenance checks, 12567 wheel members, full source/build/evidence custody and second census are verified.
+
+Exact source: `241bdef757c0a1c7785c841ec648190a4d8f779bbb18f13231c55051b71234dc`; ELF: `9d688285bd8f60b52870f136253be18bdc5b034ba9c5dc1a35de02c5348f26a2`. Original resource-v1 captures remain unchanged. This directory contains the complete pure report, full source inverses, exact spec/seal and actual receipts. Complete raw archive publication and backward-resource pure replay remain separate scopes. No full-PyTorch completion is claimed.

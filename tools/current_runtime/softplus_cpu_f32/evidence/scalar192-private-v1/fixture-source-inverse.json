@@ -1,0 +1,31 @@
+{
+  "complete_original_fixture_definition": "def fixture(torch, state, native):\n    strict, ctx = state[\"strict\"], state[\"ctx\"]\n    wire, prod, memory, old = (ctx[key] for key in (\"wire\", \"prod\", \"Memory\", \"old\"))\n    raw = struct.pack(\"<f\", 0.0) * 2\n    seed_raw = struct.pack(\"<f\", 1.0) * 2\n    tr = strict.tensor(torch, raw).requires_grad_()\n    tv = torch.as_strided(tr, (2,), (1,), 0)\n    tv.retain_grad()\n    ty = torch.nn.functional.softplus(tv, beta=VALID_BETA, threshold=VALID_THRESHOLD)\n    ts = strict.tensor(torch, seed_raw)\n    ty.backward(ts)\n    root = prod.create(wire, native, 0, (2,), raw, 1)\n    view = native.run([old.view_packet(wire, root, (2,), (1,), 0)])[0][\"value\"]\n    strict.need(native.run([(93, view)])[0][\"value\"] == 1, \"retain preexisting fixture gradient\")\n    target = native.run([command(view)])[0][\"value\"]\n    seed = prod.create(wire, native, 0, (2,), seed_raw, 0)\n    strict.need(native.run([(29, target, seed)])[0][\"value\"] == 1,\n                \"actual first backward establishes preexisting root and retained gradients\")\n    root_payload = native.run([(11, root)])[0]\n    strict.need(root_payload[\"value\"] == 2 and root_payload[\"payload\"] == strict.logical_raw(tr.grad),\n                \"preexisting full root gradient equals actual Torch\")\n    root_token = native.run([(91, root)])[0][\"value\"]\n    retained_token = native.run([(91, view)])[0][\"value\"]\n    strict.need(root_token != 0 and retained_token != 0,\n                \"both preexisting gradient bindings have actual public Tensor tokens\")\n    root_reference, retained_reference = strict.snapshot(tr.grad), strict.snapshot(tv.grad)\n    root_gradient_meta = strict.check_tensor(ctx, native, root_token, root_reference)\n    retained_meta = strict.check_tensor(ctx, native, retained_token, retained_reference)\n    return dict(root=root, view=view, target=target, seed=seed,\n                root_token=root_token, retained_token=retained_token,\n                root_payload=root_payload, root_reference=root_reference,\n                retained_reference=retained_reference,\n                root_gradient_meta=root_gradient_meta, retained_meta=retained_meta)",
+  "complete_original_fixture_inverse_verified": true,
+  "complete_saved_fixture_definition": "def saved_fixture(torch, state, native):\n    strict, ctx = state[\"strict\"], state[\"ctx\"]\n    wire, prod, memory, old = (ctx[key] for key in (\"wire\", \"prod\", \"Memory\", \"old\"))\n    raw = struct.pack(\"<f\", 0.0) * 2\n    seed_raw = struct.pack(\"<f\", 1.0) * 2\n    reference = state[\"saved_fixture_reference\"]\n    root = prod.create(wire, native, 0, (2,), raw, 1)\n    view = native.run([old.view_packet(wire, root, (2,), (1,), 0)])[0][\"value\"]\n    strict.need(native.run([(93, view)])[0][\"value\"] == 1, \"retain preexisting fixture gradient\")\n    target = native.run([command(view)])[0][\"value\"]\n    seed = prod.create(wire, native, 0, (2,), seed_raw, 0)\n    strict.need(native.run([(29, target, seed)])[0][\"value\"] == 1,\n                \"actual first backward establishes preexisting root and retained gradients\")\n    root_payload = native.run([(11, root)])[0]\n    strict.need(root_payload[\"value\"] == 2 and root_payload[\"payload\"] == bytes.fromhex(reference[\"root\"][\"logical_hex\"]),\n                \"preexisting full root gradient equals actual Torch\")\n    root_token = native.run([(91, root)])[0][\"value\"]\n    retained_token = native.run([(91, view)])[0][\"value\"]\n    strict.need(root_token != 0 and retained_token != 0,\n                \"both preexisting gradient bindings have actual public Tensor tokens\")\n    root_reference, retained_reference = reference[\"root\"], reference[\"retained\"]\n    root_gradient_meta = strict.check_tensor(ctx, native, root_token, root_reference)\n    retained_meta = strict.check_tensor(ctx, native, retained_token, retained_reference)\n    return dict(root=root, view=view, target=target, seed=seed,\n                root_token=root_token, retained_token=retained_token,\n                root_payload=root_payload, root_reference=root_reference,\n                retained_reference=retained_reference,\n                root_gradient_meta=root_gradient_meta, retained_meta=retained_meta)",
+  "every_original_native_statement_and_predicate_preserved": true,
+  "exact_replacements": [
+    [
+      "def fixture(torch, state, native):",
+      "def saved_fixture(torch, state, native):"
+    ],
+    [
+      "    tr = strict.tensor(torch, raw).requires_grad_()\n    tv = torch.as_strided(tr, (2,), (1,), 0)\n    tv.retain_grad()\n    ty = torch.nn.functional.softplus(tv, beta=VALID_BETA, threshold=VALID_THRESHOLD)\n    ts = strict.tensor(torch, seed_raw)\n    ty.backward(ts)\n",
+      "    reference = state[\"saved_fixture_reference\"]\n"
+    ],
+    [
+      "strict.logical_raw(tr.grad)",
+      "bytes.fromhex(reference[\"root\"][\"logical_hex\"])"
+    ],
+    [
+      "strict.snapshot(tr.grad), strict.snapshot(tv.grad)",
+      "reference[\"root\"], reference[\"retained\"]"
+    ]
+  ],
+  "fresh_oracle_execution_claimed": false,
+  "no_Torch_object_emulated": true,
+  "only_live_Torch_observation_statements_replaced": true,
+  "original_fixture_sha256": "3489cd677bd8a0081d65cd4ac37dad0e87f9ccbd136f0052736042ce179be2da",
+  "original_qualifier_sha256": "318346a580baf29c92cfab88c7c85872c43ac5f25c1ca2bfca1e15e5a59274c7",
+  "saved_fixture_sha256": "4af9e75a41b7539996025d92439a59851b0ab222c26966907e849b70de5b541b",
+  "schema": "heptatorch.softplus-scalar.saved-fixture-adapter.v1"
+}

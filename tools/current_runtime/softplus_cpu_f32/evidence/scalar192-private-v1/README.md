@@ -1,0 +1,7 @@
+# Actual scalar192 and complete independent replay
+
+Original live worker `1a25b31c0c1-e37d-23507` and pure reader `1a25b480353-e37d-235ca` both actually exited 0 with complete durable streams. The entire original 192-case execute function is unchanged. Only its fixture's Torch observations are replaced by the actual sealed root/retained snapshots, with the full original fixture definition recovered by the published inverse.
+
+The complete pure report preserves all original numerical and metadata predicates, all prior root/retained tokens, 192 actual reference refusals, 96 atomic Owner rollbacks, 96 recovery backwards, 12 physical native sessions, 10500 frames and 259 Owner files. All 1152 comparison words match exactly. Complete eleven-predicate reference custody, 12567 wheel members, actual PID/interpreter/script, source/two-cold identities, every physical byte and a second complete census are verified. The reader imports no Torch and executes no native binary or Torch emulation.
+
+The original producer spec, seal and streams are in `../resources-private-v1/scalar-refusal/`. Status JSON files preserve the exact original tool body bytes, including the absence of a trailing newline required by the frozen terminal SHA. Complete original producer reports and full raw capture archives are separate pending publications; this is a complete pure-report and receipt checkpoint, not a claim that those archives are already uploaded. No broader PyTorch contract inherits this result.

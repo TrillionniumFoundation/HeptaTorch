@@ -1,0 +1,135 @@
+{
+  "forward_resource": {
+    "all_original_native_statements_and_predicates_preserved": true,
+    "complete_original_definition": "def forward_resource(state, torch, native, ctx, output, counters):\n    wire, prod, life, memory, old = (ctx[key] for key in (\"wire\", \"prod\", \"life\", \"Memory\", \"old\"))\n    baseline = life.counts(native.owner(), memory)\n    native.phase = \"forward-resource-create\"\n    shape, strides, extent = (64, 128), (256, 1), 16256\n    source = struct.pack(\"<f\", 0.0) * extent\n    tr = tensor(torch, source).requires_grad_()\n    tv = torch.as_strided(tr, shape, strides, 0)\n    ty = torch.nn.functional.softplus(tv,beta=2.0,threshold=20.0)\n    dump(output / \"forward-recovery-reference.json\", snapshot(ty))\n    root = prod.create(wire, native, 0, (extent,), source, 1)\n    view = native.run([old.view_packet(wire, root, shape, strides, 0)])[0][\"value\"]\n    command = (3, SOFTPLUS, view, 0x4000000000000000,0x4034000000000000)\n    packet = wire.packet([command])\n    before_limits = Path(\"/proc/%d/limits\" % native.pid).read_bytes()\n    before_status = Path(\"/proc/%d/status\" % native.pid).read_bytes()\n    (output / \"resource-limits-before.txt\").write_bytes(before_limits)\n    (output / \"resource-status-before.txt\").write_bytes(before_status)\n    original_limit = resource.prlimit(native.pid, resource.RLIMIT_AS)\n    restricted = vm_size(native.pid) + 65536\n    held = []\n    refusal = None\n    try:\n        resource.prlimit(native.pid, resource.RLIMIT_AS, (restricted, original_limit[1]))\n        (output / \"resource-limits-restricted.txt\").write_bytes(Path(\"/proc/%d/limits\" % native.pid).read_bytes())\n        native.phase = \"forward-resource-pressure\"\n        for attempt in range(1, 129):\n            before = native.owner()\n            status, records = wire.parse(native.exchange(packet))\n            if status:\n                need(status == 3 and records == [] and native.owner() == before,\n                     \"real memory refusal returns status 3 and rolls back the entire owner\")\n                refusal = dict(attempt=attempt, frame=native.frames, status=status)\n                break\n            need(len(records) == 1 and records[0][\"opcode\"] == 3, \"actual pressure allocation\")\n            held.append(records[0][\"value\"])\n        need(refusal is not None, \"bounded pressure reaches a real native allocation refusal\")\n    finally:\n        resource.prlimit(native.pid, resource.RLIMIT_AS, original_limit)\n    after_limits = Path(\"/proc/%d/limits\" % native.pid).read_bytes()\n    (output / \"resource-limits-after.txt\").write_bytes(after_limits)\n    need(after_limits == before_limits, \"native address-space limit restored exactly\")\n    native.phase = \"forward-resource-recovery\"\n    target = native.run([command])[0][\"value\"]\n    main_gate.check_result(state,native,target,snapshot(ty),\"resource-recovery-forward\",counters)\n    seed_raw = struct.pack(\"<f\", 1.0) * math.prod(shape)\n    ts = tensor(torch, seed_raw).reshape(shape)\n    seed = prod.create(wire, native, 0, shape, seed_raw, 0)\n    ty.backward(ts)\n    (output / \"forward-root-gradient-reference.bin\").write_bytes(logical_raw(tr.grad))\n    dump(output / \"forward-root-gradient-reference.json\", snapshot(tr.grad))\n    need(native.run([(29, target, seed)])[0][\"value\"] == 1, \"backward after allocation-refusal recovery\")\n    actual = native.run([(11, root)])[0]\n    need(actual[\"value\"] == extent and actual[\"payload\"] == logical_raw(tr.grad),\n         \"exact complete root cotangent after resource recovery\")\n    native.phase = \"forward-resource-release\"\n    release(native, *held, target, seed, view, root)\n    terminal = life.counts(native.owner(), memory)\n    life.assert_results(baseline, terminal, 0)\n    result = dict(**refusal, request_sha256=sha(packet), native_limit_bytes=restricted,\n                  successful_pressure_allocations=len(held), recovery_forward_succeeded=True,\n                  recovery_backward_succeeded=True, terminal_counts=terminal)\n    dump(output / \"resource.json\", result)\n    return result",
+    "complete_saved_definition": "def saved_forward_resource(state, torch, native, ctx, output, counters):\n    wire, prod, life, memory, old = (ctx[key] for key in (\"wire\", \"prod\", \"life\", \"Memory\", \"old\"))\n    baseline = life.counts(native.owner(), memory)\n    native.phase = \"forward-resource-create\"\n    shape, strides, extent = (64, 128), (256, 1), 16256\n    source = struct.pack(\"<f\", 0.0) * extent\n    saved_forward_observation = SAVED_FORWARD\n    dump(output / \"forward-recovery-reference.json\", SAVED_FORWARD[\"output\"])\n    root = prod.create(wire, native, 0, (extent,), source, 1)\n    view = native.run([old.view_packet(wire, root, shape, strides, 0)])[0][\"value\"]\n    command = (3, SOFTPLUS, view, 0x4000000000000000,0x4034000000000000)\n    packet = wire.packet([command])\n    before_limits = SAVED_LIMITS[\"before_bytes\"]\n    before_status = SAVED_LIMITS[\"status_before_bytes\"]\n    (output / \"resource-limits-before.txt\").write_bytes(before_limits)\n    (output / \"resource-status-before.txt\").write_bytes(before_status)\n    original_limit = SAVED_LIMITS[\"before\"]\n    restricted = SAVED_LIMITS[\"vm_size_bytes\"] + 65536\n    held = []\n    refusal = None\n    try:\n        need(SAVED_LIMITS[\"restricted\"] == (restricted, original_limit[1]), \"complete actual restricted limits\")\n        (output / \"resource-limits-restricted.txt\").write_bytes(SAVED_LIMITS[\"restricted_bytes\"])\n        native.phase = \"forward-resource-pressure\"\n        for attempt in range(1, 129):\n            before = native.owner()\n            status, records = wire.parse(native.exchange(packet))\n            if status:\n                need(status == 3 and records == [] and native.owner() == before,\n                     \"real memory refusal returns status 3 and rolls back the entire owner\")\n                refusal = dict(attempt=attempt, frame=native.frames, status=status)\n                break\n            need(len(records) == 1 and records[0][\"opcode\"] == 3, \"actual pressure allocation\")\n            held.append(records[0][\"value\"])\n        need(refusal is not None, \"bounded pressure reaches a real native allocation refusal\")\n    finally:\n        need(SAVED_LIMITS[\"after\"] == original_limit, \"complete actual restored limits\")\n    after_limits = SAVED_LIMITS[\"after_bytes\"]\n    (output / \"resource-limits-after.txt\").write_bytes(after_limits)\n    need(after_limits == before_limits, \"native address-space limit restored exactly\")\n    native.phase = \"forward-resource-recovery\"\n    target = native.run([command])[0][\"value\"]\n    main_gate.check_result(state,native,target,SAVED_FORWARD[\"output\"],\"resource-recovery-forward\",counters)\n    seed_raw = struct.pack(\"<f\", 1.0) * math.prod(shape)\n    saved_seed_observation = None\n    seed = prod.create(wire, native, 0, shape, seed_raw, 0)\n    need(SAVED_FORWARD[\"backward_reference_captured\"], \"actual saved backward reference is complete\")\n    (output / \"forward-root-gradient-reference.bin\").write_bytes(SAVED_FORWARD[\"root_raw\"])\n    dump(output / \"forward-root-gradient-reference.json\", SAVED_FORWARD[\"root_snapshot\"])\n    need(native.run([(29, target, seed)])[0][\"value\"] == 1, \"backward after allocation-refusal recovery\")\n    actual = native.run([(11, root)])[0]\n    need(actual[\"value\"] == extent and actual[\"payload\"] == SAVED_FORWARD[\"root_raw\"],\n         \"exact complete root cotangent after resource recovery\")\n    native.phase = \"forward-resource-release\"\n    release(native, *held, target, seed, view, root)\n    terminal = life.counts(native.owner(), memory)\n    life.assert_results(baseline, terminal, 0)\n    result = dict(**refusal, request_sha256=sha(packet), native_limit_bytes=restricted,\n                  successful_pressure_allocations=len(held), recovery_forward_succeeded=True,\n                  recovery_backward_succeeded=True, terminal_counts=terminal)\n    dump(output / \"resource.json\", result)\n    return result",
+    "derived_sha256": "50909de3bedc8126a1cec36c05e487276f74f2c4c549c0d490c8fd6557d4a055",
+    "exact_replacements": [
+      [
+        "def forward_resource(state, torch, native, ctx, output, counters):",
+        "def saved_forward_resource(state, torch, native, ctx, output, counters):",
+        1
+      ],
+      [
+        "    tr = tensor(torch, source).requires_grad_()\n    tv = torch.as_strided(tr, shape, strides, 0)\n    ty = torch.nn.functional.softplus(tv,beta=2.0,threshold=20.0)\n",
+        "    saved_forward_observation = SAVED_FORWARD\n",
+        1
+      ],
+      [
+        "snapshot(ty)",
+        "SAVED_FORWARD[\"output\"]",
+        2
+      ],
+      [
+        "    before_limits = Path(\"/proc/%d/limits\" % native.pid).read_bytes()",
+        "    before_limits = SAVED_LIMITS[\"before_bytes\"]",
+        1
+      ],
+      [
+        "Path(\"/proc/%d/status\" % native.pid).read_bytes()",
+        "SAVED_LIMITS[\"status_before_bytes\"]",
+        1
+      ],
+      [
+        "original_limit = resource.prlimit(native.pid, resource.RLIMIT_AS)",
+        "original_limit = SAVED_LIMITS[\"before\"]",
+        1
+      ],
+      [
+        "restricted = vm_size(native.pid) + 65536",
+        "restricted = SAVED_LIMITS[\"vm_size_bytes\"] + 65536",
+        1
+      ],
+      [
+        "        resource.prlimit(native.pid, resource.RLIMIT_AS, (restricted, original_limit[1]))",
+        "        need(SAVED_LIMITS[\"restricted\"] == (restricted, original_limit[1]), \"complete actual restricted limits\")",
+        1
+      ],
+      [
+        "(output / \"resource-limits-restricted.txt\").write_bytes(Path(\"/proc/%d/limits\" % native.pid).read_bytes())",
+        "(output / \"resource-limits-restricted.txt\").write_bytes(SAVED_LIMITS[\"restricted_bytes\"])",
+        1
+      ],
+      [
+        "        resource.prlimit(native.pid, resource.RLIMIT_AS, original_limit)",
+        "        need(SAVED_LIMITS[\"after\"] == original_limit, \"complete actual restored limits\")",
+        1
+      ],
+      [
+        "after_limits = Path(\"/proc/%d/limits\" % native.pid).read_bytes()",
+        "after_limits = SAVED_LIMITS[\"after_bytes\"]",
+        1
+      ],
+      [
+        "    ts = tensor(torch, seed_raw).reshape(shape)",
+        "    saved_seed_observation = None",
+        1
+      ],
+      [
+        "    ty.backward(ts)",
+        "    need(SAVED_FORWARD[\"backward_reference_captured\"], \"actual saved backward reference is complete\")",
+        1
+      ],
+      [
+        "logical_raw(tr.grad)",
+        "SAVED_FORWARD[\"root_raw\"]",
+        2
+      ],
+      [
+        "snapshot(tr.grad)",
+        "SAVED_FORWARD[\"root_snapshot\"]",
+        1
+      ]
+    ],
+    "function": "forward_resource",
+    "no_Torch_object_emulated": true,
+    "no_process_limit_mutation": true,
+    "only_Torch_or_process_observations_and_limit_effects_replaced": true,
+    "original_sha256": "2d5ff8eca17497022f3367efea6d9ee619f352b8f2cb564d632b337334935621",
+    "whole_original_definition_inverse_verified": true
+  },
+  "lifecycle": {
+    "all_original_native_statements_and_predicates_preserved": true,
+    "complete_original_definition": "def lifecycle(torch, native, ctx, output):\n    wire, prod, life, memory, old = (ctx[key] for key in (\"wire\", \"prod\", \"life\", \"Memory\", \"old\"))\n    results = []\n    geometries = (\n        (\"overlap\", (33, 3), (0, 1), (1, 33), 3),\n        (\"dense-singleton\", (2, 1, 3), (1, 100, 2), (1, 100, 2), 6),\n        (\"empty\", (2, 0), (1, 2), (1, 2), 4),\n    )\n    for label, shape, input_strides, seed_strides, extent in geometries:\n        for mode in (\"repeat\", \"release-root-first\", \"saved-version\"):\n            native.phase = \"lifecycle-\" + label + \"-\" + mode\n            first = native.frames + 1\n            baseline = life.counts(native.owner(), memory)\n            source = struct.pack(\"<f\", 0.0) * extent\n            seed_extent = 4 if math.prod(shape) == 0 else 1 + sum((n - 1) * s for n, s in zip(shape, seed_strides))\n            seed_raw = struct.pack(\"<f\", 2.0) * seed_extent\n            tr = tensor(torch, source).requires_grad_()\n            tv = torch.as_strided(tr, shape, input_strides, 0)\n            tv.retain_grad()\n            tsr = tensor(torch, seed_raw)\n            ts = torch.as_strided(tsr, shape, seed_strides, 0)\n            ty = torch.nn.functional.softplus(tv,beta=2.0,threshold=20.0)\n            root = prod.create(wire, native, 0, (extent,), source, 1)\n            view = native.run([old.view_packet(wire, root, shape, input_strides, 0)])[0][\"value\"]\n            need(native.run([(93, view)])[0][\"value\"] == 1, \"lifecycle retain_grad\")\n            target = native.run([(3, SOFTPLUS, view, 0x4000000000000000,0x4034000000000000)])[0][\"value\"]\n            seed_root = prod.create(wire, native, 0, (seed_extent,), seed_raw, 0)\n            seed = native.run([old.view_packet(wire, seed_root, shape, seed_strides, 0)])[0][\"value\"]\n            rounds = []\n            root_live = True\n            if mode == \"release-root-first\":\n                release(native, root)\n                root_live = False\n                native.error([(13, root)], 1)\n            if mode == \"saved-version\":\n                need(native.run([(95, root, 0x3f800000)])[0][\"value\"] == root,\n                     \"public in-place source mutation\")\n                with torch.no_grad():\n                    tr.add_(1)\n                refused = False\n                try:\n                    ty.backward(ts, retain_graph=True)\n                except RuntimeError:\n                    refused = True\n                need(refused, \"actual Torch saved-version refusal\")\n                dump(output / (\"saved-version-reference-%s.json\" % label),\n                     dict(label=label, mode=mode, actual_Torch_saved_version_refusal=refused))\n                native.error([(29, target, seed)], 6)\n                need(prod.meta(wire, native, root)[\"version\"] == 1,\n                     \"shared source Version increments exactly once\")\n            else:\n                for number in range(2 if mode == \"repeat\" else 1):\n                    ty.backward(ts, retain_graph=True)\n                    need(native.run([(29, target, seed)])[0][\"value\"] == 1,\n                         \"lifecycle actual backward\")\n                    root_hex = logical_raw(tr.grad).hex()\n                    if root_live:\n                        row = native.run([(11, root)])[0]\n                        need(row[\"value\"] == extent and row[\"payload\"].hex() == root_hex,\n                             \"exact accumulated root gradient\")\n                    retained = native.run([(91, view)])[0][\"value\"]\n                    expected = snapshot(tv.grad)\n                    check_tensor(ctx, native, retained, expected)\n                    release(native, retained)\n                    rounds.append(dict(round=number + 1, root_gradient_hex=root_hex,\n                                       retained_gradient=expected))\n            release(native, target, seed, seed_root, view)\n            if root_live:\n                release(native, root)\n            native.error([(3, SOFTPLUS, view, 0x4000000000000000,0x4034000000000000)], 1)\n            terminal = life.counts(native.owner(), memory)\n            life.assert_results(baseline, terminal, 0)\n            results.append(dict(name=label, mode=mode, rounds=rounds,\n                                first_frame=first, last_frame=native.frames,\n                                terminal_counts=terminal))\n    for dtype, width in ((1, 1), (2, 8), (4, 8), (5, 2), (6, 2)):\n        native.phase = \"lifecycle-dtype-%d\" % dtype\n        first = native.frames + 1\n        baseline = life.counts(native.owner(), memory)\n        handle = prod.create(wire, native, dtype, (2,), bytes(2 * width), 0)\n        native.error([(3, SOFTPLUS, handle, 0x4000000000000000,0x4034000000000000)], 7)\n        release(native, handle)\n        terminal = life.counts(native.owner(), memory)\n        life.assert_results(baseline, terminal, 0)\n        results.append(dict(dtype=dtype, expected_status=7, first_frame=first,\n                            last_frame=native.frames, terminal_counts=terminal))\n    need(len(results) == 14, \"all nine lifecycle and five dtype cases\")\n    dump(output / \"lifecycle.json\", results)\n    return results",
+    "complete_saved_definition": "def saved_lifecycle(torch, native, ctx, output):\n    wire, prod, life, memory, old = (ctx[key] for key in (\"wire\", \"prod\", \"life\", \"Memory\", \"old\"))\n    results = []\n    geometries = (\n        (\"overlap\", (33, 3), (0, 1), (1, 33), 3),\n        (\"dense-singleton\", (2, 1, 3), (1, 100, 2), (1, 100, 2), 6),\n        (\"empty\", (2, 0), (1, 2), (1, 2), 4),\n    )\n    for label, shape, input_strides, seed_strides, extent in geometries:\n        for mode in (\"repeat\", \"release-root-first\", \"saved-version\"):\n            native.phase = \"lifecycle-\" + label + \"-\" + mode\n            first = native.frames + 1\n            baseline = life.counts(native.owner(), memory)\n            source = struct.pack(\"<f\", 0.0) * extent\n            seed_extent = 4 if math.prod(shape) == 0 else 1 + sum((n - 1) * s for n, s in zip(shape, seed_strides))\n            seed_raw = struct.pack(\"<f\", 2.0) * seed_extent\n            saved_case = SAVED_LIFECYCLE[(label, mode)]\n            root = prod.create(wire, native, 0, (extent,), source, 1)\n            view = native.run([old.view_packet(wire, root, shape, input_strides, 0)])[0][\"value\"]\n            need(native.run([(93, view)])[0][\"value\"] == 1, \"lifecycle retain_grad\")\n            target = native.run([(3, SOFTPLUS, view, 0x4000000000000000,0x4034000000000000)])[0][\"value\"]\n            seed_root = prod.create(wire, native, 0, (seed_extent,), seed_raw, 0)\n            seed = native.run([old.view_packet(wire, seed_root, shape, seed_strides, 0)])[0][\"value\"]\n            rounds = []\n            root_live = True\n            if mode == \"release-root-first\":\n                release(native, root)\n                root_live = False\n                native.error([(13, root)], 1)\n            if mode == \"saved-version\":\n                need(native.run([(95, root, 0x3f800000)])[0][\"value\"] == root,\n                     \"public in-place source mutation\")\n                refused = SAVED_VERSION_REFUSALS[label][\"actual_Torch_saved_version_refusal\"]\n                need(refused, \"actual Torch saved-version refusal\")\n                dump(output / (\"saved-version-reference-%s.json\" % label),\n                     dict(label=label, mode=mode, actual_Torch_saved_version_refusal=refused))\n                native.error([(29, target, seed)], 6)\n                need(prod.meta(wire, native, root)[\"version\"] == 1,\n                     \"shared source Version increments exactly once\")\n            else:\n                for number in range(2 if mode == \"repeat\" else 1):\n                    saved_round = saved_case[\"rounds\"][number]\n                    need(native.run([(29, target, seed)])[0][\"value\"] == 1,\n                         \"lifecycle actual backward\")\n                    root_hex = saved_round[\"root_gradient_hex\"]\n                    if root_live:\n                        row = native.run([(11, root)])[0]\n                        need(row[\"value\"] == extent and row[\"payload\"].hex() == root_hex,\n                             \"exact accumulated root gradient\")\n                    retained = native.run([(91, view)])[0][\"value\"]\n                    expected = saved_round[\"retained_gradient\"]\n                    check_tensor(ctx, native, retained, expected)\n                    release(native, retained)\n                    rounds.append(dict(round=number + 1, root_gradient_hex=root_hex,\n                                       retained_gradient=expected))\n            release(native, target, seed, seed_root, view)\n            if root_live:\n                release(native, root)\n            native.error([(3, SOFTPLUS, view, 0x4000000000000000,0x4034000000000000)], 1)\n            terminal = life.counts(native.owner(), memory)\n            life.assert_results(baseline, terminal, 0)\n            results.append(dict(name=label, mode=mode, rounds=rounds,\n                                first_frame=first, last_frame=native.frames,\n                                terminal_counts=terminal))\n    for dtype, width in ((1, 1), (2, 8), (4, 8), (5, 2), (6, 2)):\n        native.phase = \"lifecycle-dtype-%d\" % dtype\n        first = native.frames + 1\n        baseline = life.counts(native.owner(), memory)\n        handle = prod.create(wire, native, dtype, (2,), bytes(2 * width), 0)\n        native.error([(3, SOFTPLUS, handle, 0x4000000000000000,0x4034000000000000)], 7)\n        release(native, handle)\n        terminal = life.counts(native.owner(), memory)\n        life.assert_results(baseline, terminal, 0)\n        results.append(dict(dtype=dtype, expected_status=7, first_frame=first,\n                            last_frame=native.frames, terminal_counts=terminal))\n    need(len(results) == 14, \"all nine lifecycle and five dtype cases\")\n    dump(output / \"lifecycle.json\", results)\n    return results",
+    "derived_sha256": "12b8ad06745a8df89ab16a675ab33d6194c6ccc0f6b636d65c836a9af0c092e9",
+    "exact_replacements": [
+      [
+        "def lifecycle(torch, native, ctx, output):",
+        "def saved_lifecycle(torch, native, ctx, output):",
+        1
+      ],
+      [
+        "            tr = tensor(torch, source).requires_grad_()\n            tv = torch.as_strided(tr, shape, input_strides, 0)\n            tv.retain_grad()\n            tsr = tensor(torch, seed_raw)\n            ts = torch.as_strided(tsr, shape, seed_strides, 0)\n            ty = torch.nn.functional.softplus(tv,beta=2.0,threshold=20.0)\n",
+        "            saved_case = SAVED_LIFECYCLE[(label, mode)]\n",
+        1
+      ],
+      [
+        "                with torch.no_grad():\n                    tr.add_(1)\n                refused = False\n                try:\n                    ty.backward(ts, retain_graph=True)\n                except RuntimeError:\n                    refused = True\n",
+        "                refused = SAVED_VERSION_REFUSALS[label][\"actual_Torch_saved_version_refusal\"]\n",
+        1
+      ],
+      [
+        "                    ty.backward(ts, retain_graph=True)",
+        "                    saved_round = saved_case[\"rounds\"][number]",
+        1
+      ],
+      [
+        "logical_raw(tr.grad).hex()",
+        "saved_round[\"root_gradient_hex\"]",
+        1
+      ],
+      [
+        "snapshot(tv.grad)",
+        "saved_round[\"retained_gradient\"]",
+        1
+      ]
+    ],
+    "function": "lifecycle",
+    "no_Torch_object_emulated": true,
+    "no_process_limit_mutation": true,
+    "only_Torch_or_process_observations_and_limit_effects_replaced": true,
+    "original_sha256": "7d08f12cf87f8bbab5d9cbee4c9c96e704a703685e9269b95c24785abad63e7c",
+    "whole_original_definition_inverse_verified": true
+  }
+}
