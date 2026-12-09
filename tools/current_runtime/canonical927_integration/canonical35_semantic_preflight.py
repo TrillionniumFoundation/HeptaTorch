@@ -351,12 +351,12 @@ def main():
         import qualify_current_runtime as coordinator
         inputs=coordinator.Inputs();inputs.bind(Path(__file__).resolve());inputs.bind(Path(sys.executable).resolve())
         api=json.loads(inputs.bind(HERE/'semantic-api.json',
-            '8785be7ebe656bde8e64ce66696dd0b2c34d10fd8fd9d4b617d5ea386f72e877'))
+            '3e9b7d43b322669641e1a2d2de3882b270a1985771f236e5873771c8b758cc5d'))
         for row in api['source_files']:
             require(len(inputs.bind(HERE/row['name'],row['sha256']))==row['bytes'],
                 'all seventeen frozen semantic helper input identities')
         plan=json.loads(inputs.bind(HERE/'semantic-wire-plan.json',
-            '5c95338ae97954f24b170880207a5967fb86de78610bc79115d9d05b63b786b6'))
+            '2a50188a1665bdf20d37cd6d2fd7c7c59e3cd9686c95798eaeae3947ce4a82ed'))
         for name,pin in plan['source_helper_sha256'].items():inputs.bind(HERE/name,pin)
         qualification=load(ROOT/'tools/current_runtime/qualification.py','semantic_preflight_current_build',inputs)
         built=qualification.admit_build(args.build_directory,inputs.bind,args.expected_build_sha256)

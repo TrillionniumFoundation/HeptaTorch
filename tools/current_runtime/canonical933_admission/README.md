@@ -48,7 +48,10 @@ captures. These are required denominators, not a claim that execution passed.
 
 ## Actual completed source checks
 
-Preparation v3 and all 26 actual source-admission gates completed successfully.
+Preparation v4 and all 27 actual source-admission gates completed successfully.
+The added gate checks the complete terminal-owner donor binding before any Torch
+reference matrix executes. All 21 whole-file pins across the 17 semantic helpers
+were classified and checked against the actual original205 and derived sources.
 The source SHA-256 is
 54809adc2c64a2738d87da5aea8b1c25deceec8b8e5656641a28673a6c8e6b10;
 the ELF SHA-256 is
@@ -56,10 +59,11 @@ the ELF SHA-256 is
 The explicitly bound cold-build receipt has SHA-256
 f66caa7e62d22c01b0e5cfeaf1dbbf36401ab939310b76b44fe3f84020c22df5.
 
-This publication contains all preparation and semantic helper sources, the
-complete top-level 26-stage source report, selected exact source controls and
-the preceding failure summaries. It does not contain the full stage-payload or
-raw numerical archives. The publication manifest records that limited scope.
+Source-admission v3 retains the complete 26-stage report and its preceding
+failure summaries. Source-admission v4 adds the complete 27-stage report, the
+complete donor-pin audit, its replayable source-review script and exact revision
+metadata. These source publications do not contain the full stage-payload or raw
+numerical archives; their manifests record that scope.
 
 ## Numerical work in progress
 
@@ -67,12 +71,14 @@ The preceding F64 run retained all 1,175 sessions: 1,174 passed, and packet-cont
 failed at the obsolete Half direct-view refusal. Its original failure and the
 preceding Half source-admission failures remain recorded.
 
-The v3 Half-negation scoped gate has now passed both original control bodies,
-all 46 slots and the complete physical Replay, with 346 captured frames. This
-qualifies those controls, not all 371 native Half-negation cases. The v3 Half47
-preflight still fails before its native child because a terminal-owner donor
-check directly pins a historical file instead of admitting its complete current
-source inverse. Its failure remains published and the repair is pending.
+The v3 Half-negation scoped gate passed both original control bodies, all 46
+slots and the complete physical Replay, with 346 captured frames. This qualifies
+those controls, not all 371 native Half-negation cases. The v3 Half47 preflight
+retains its failure at a historical terminal-owner donor pin before native
+execution. Helper revision3 now binds the actual donor, restores every original
+file byte and verifies that the copied nested function body remains identical.
+The numerical terminal function is unchanged. The fresh v4 scoped execution and
+complete original35 qualification remain pending actual completion.
 
 The strict two-case F64 control reference, complete F64 native run and independent
 physical Replay have now passed on the same actual build. All 1,124 cases and

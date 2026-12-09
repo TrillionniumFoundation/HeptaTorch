@@ -100,6 +100,14 @@ def main():
         return runtime.actual_fe_owner_paths(names, inputs.bind)
 
     stage('actual-FE-owner-paths-and-linked-rounding-unit', fe_owner_paths)
+
+    def terminal_donor():
+        path = ROOT / 'tools/current_runtime/canonical927_integration/semantic_half47_terminal.py'
+        inputs.bind(path)
+        terminal = load(path, 'canonical_current_preflight_terminal_donor')
+        return terminal.verify(ROOT, inputs)
+
+    stage('semantic-terminal-complete-original-donor', terminal_donor)
     coordinator = load(ROOT / 'tests/qualify_current_runtime.py', 'canonical_current_preflight_coordinator')
     stage('coordinator-actual-build', lambda: coordinator.build_binding(build, inputs))
     stage('coordinator-cat-source', lambda: coordinator.cat_source_binding(build, inputs))

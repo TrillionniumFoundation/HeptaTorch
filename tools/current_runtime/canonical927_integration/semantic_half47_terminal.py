@@ -1,6 +1,7 @@
 """Explicit94/145 terminal partition with a full inverse to the original88/151 checks."""
 import ast
 import hashlib
+import importlib.util
 import json
 from pathlib import Path
 import textwrap
@@ -14,11 +15,32 @@ def require(value,message):
 def verify(root,inputs):
     this=inputs.bind(Path(__file__).resolve())
     proof=json.loads(inputs.bind(HERE/'half47-terminal-derivation.json'))
-    raw=inputs.bind(Path(root)/proof['donor_path'],proof['donor_file_sha256'])
+    root=Path(root).resolve(strict=True)
+    actual=inputs.bind(root/proof['donor_path'])
+    if sha(actual)==proof['donor_file_sha256']:
+        raw=actual
+        donor_inverse=dict(schema='heptatorch.canonical933.unchanged-terminal-donor.v1',
+            actual_source_sha256=sha(actual),original_sha256=sha(raw),
+            whole_file_inverse_exact=True,native_execution_performed=False,
+            historical_PASS_transferred=False,stages=0)
+    else:
+        path=root/'tools/current_runtime/canonical933_admission/runtime.py';inputs.bind(path)
+        spec=importlib.util.spec_from_file_location('half47_terminal_original_donor_admission',path)
+        admission=importlib.util.module_from_spec(spec);spec.loader.exec_module(admission)
+        raw,donor_inverse=admission.restore_observer(proof['donor_path'],actual,inputs.bind)
+        require(donor_inverse['whole_file_inverse_exact'] is True
+            and donor_inverse['native_execution_performed'] is False,
+            'complete actual donor metadata inverse with no inherited numeric qualification')
+    require(sha(raw)==proof['donor_file_sha256'],'complete original terminal donor after explicit metadata restoration')
     cls=next(n for n in ast.parse(raw).body if isinstance(n,ast.ClassDef) and n.name=='Successor')
     outer=next(n for n in cls.body if isinstance(n,ast.FunctionDef) and n.name=='wrap_entry')
     node=next(n for n in outer.body if isinstance(n,ast.FunctionDef) and n.name=='execute')
     original=b''.join(raw.splitlines(keepends=True)[node.lineno-1:node.end_lineno])
+    actual_cls=next(n for n in ast.parse(actual).body if isinstance(n,ast.ClassDef) and n.name=='Successor')
+    actual_outer=next(n for n in actual_cls.body if isinstance(n,ast.FunctionDef) and n.name=='wrap_entry')
+    actual_node=next(n for n in actual_outer.body if isinstance(n,ast.FunctionDef) and n.name=='execute')
+    actual_terminal=b''.join(actual.splitlines(keepends=True)[actual_node.lineno-1:actual_node.end_lineno])
+    require(actual_terminal==original,'actual current predecessor terminal predicates remain byte-identical')
     node=next(n for n in ast.parse(this).body if isinstance(n,ast.FunctionDef) and n.name=='terminal')
     current=b''.join(this.splitlines(keepends=True)[node.lineno-1:node.end_lineno])
     require(sha(original)==proof['donor_nested_function_sha256']
@@ -31,7 +53,7 @@ def verify(root,inputs):
     require(sha(restored)==proof['dedented_template_sha256']
         and textwrap.indent(restored.decode(),'        ').encode()==original,
         'every original terminal predicate restored, including original Bool and private3 failures')
-    return proof
+    return dict(proof,actual_donor_source_inverse=donor_inverse,actual_donor_file_sha256=sha(actual))
 
 def terminal(driver,cloned,previous,semantic,accepted_mul,accepted_neg,accepted_addsub,accepted_fe,accepted_div,accepted_semantic):
     require(not driver.operations and not any((accepted_mul,accepted_neg,accepted_addsub,accepted_fe,accepted_div,accepted_semantic)),

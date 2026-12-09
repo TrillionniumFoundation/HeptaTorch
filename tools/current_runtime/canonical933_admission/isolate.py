@@ -12,10 +12,10 @@ import sys
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
-SEMANTIC_API = '8785be7ebe656bde8e64ce66696dd0b2c34d10fd8fd9d4b617d5ea386f72e877'
+SEMANTIC_API = '3e9b7d43b322669641e1a2d2de3882b270a1985771f236e5873771c8b758cc5d'
 SEMANTIC_PREFLIGHT_FILES = {
-    'canonical35_semantic_preflight.py': '78ea97358d9a288bdb2f995c0245d0c69eb630982240cb6f7d05f022586ccf8a',
-    'semantic-wire-plan.json': '5c95338ae97954f24b170880207a5967fb86de78610bc79115d9d05b63b786b6',
+    'canonical35_semantic_preflight.py': 'd1c0c784a914145a9deeacd880dd97610b008375f5f6fe2332b1d26ad7ae9988',
+    'semantic-wire-plan.json': '2a50188a1665bdf20d37cd6d2fd7c7c59e3cd9686c95798eaeae3947ce4a82ed',
 }
 MATERIALS = ('pytorch-reference-wheel.whl', 'pytorch-reference-installed',
              'pytorch-install.json', 'pytorch-reference-support-install.json')
