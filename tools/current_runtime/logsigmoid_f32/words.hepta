@@ -1,0 +1,35 @@
+fn native_logsigmoid_buffer_word(input:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(input:u64)
+  sign_bit:u64 = const() {"value":2147483648}
+  negative_absolute:u64 = bit.or(input,sign_bit)
+  vector_phase:u64 = const() {"value":1}
+  buffer:u64 = call(negative_absolute,vector_phase) {"function":"native_softplus_phase_exp"}
+  ret(buffer)
+end
+fn native_logsigmoid_output_word(input:u64,buffer:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(input:u64,buffer:u64)
+  zero:u64 = const() {"value":0}
+  less:u64 = call(input,zero) {"function":"ltf"}
+  negative:bool = compare.ne(less,zero)
+  minimum:u64 = select(negative,input,zero)
+  vector_phase:u64 = const() {"value":1}
+  logarithm:u64 = call(buffer,vector_phase) {"function":"native_softplus_phase_log1p"}
+  output:u64 = call(minimum,logarithm) {"function":"subf"}
+  ret(output)
+end
+fn native_logsigmoid_backward_word(input:u64,buffer:u64,incoming:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(input:u64,buffer:u64,incoming:u64)
+  zero:u64 = const() {"value":0}
+  one:u64 = const() {"value":1065353216}
+  minus_one:u64 = const() {"value":3212836864}
+  less:u64 = call(input,zero) {"function":"ltf"}
+  negative:bool = compare.ne(less,zero)
+  max_derivative:u64 = select(negative,one,zero)
+  sign:u64 = select(negative,one,minus_one)
+  denominator:u64 = call(one,buffer) {"function":"addf"}
+  quotient:u64 = call(buffer,denominator) {"function":"divf"}
+  signed_quotient:u64 = call(sign,quotient) {"function":"mulf"}
+  derivative:u64 = call(max_derivative,signed_quotient) {"function":"subf"}
+  contribution:u64 = call(derivative,incoming) {"function":"mulf"}
+  ret(contribution)
+end
