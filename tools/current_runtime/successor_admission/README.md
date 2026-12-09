@@ -1,6 +1,6 @@
 # Actual successor admission and original35/F64 source adapters
 
-This directory admits a real successor source and two independent physical cold builds. It does not grant numerical qualification or claim a complete PyTorch rewrite.
+The admission entries verify a real successor source and two independent physical cold builds. Admission and preparation grant no numerical credit. The separate execution entries require fresh complete numerical matrices and original physical readbacks. None of these finite gates claims a complete PyTorch rewrite.
 
 ## Physical admission
 
@@ -25,7 +25,7 @@ The recorded source partition manifest distinguishes the producer's original par
 
 The complete required numerical domain remains 35 groups and 16,365 cases, plus F64 view's 1,124 cases and 1,175 native sessions. Source preparation has no numerical credit.
 
-`prepare.py` is a recovered checkpoint. `prepare-complete-derivation.json` describes the five complete inverse-checked edits producing the complete entry. The new compatibility entry is explicitly a different module at the historical helper import location inside the isolated candidate. Its full original module is retained separately. No historical runtime functions or native identities are claimed unchanged by that replacement.
+`prepare.py` is a recovered checkpoint. `prepare-complete-derivation.json` describes the seven complete inverse-checked edits producing the complete entry. The new compatibility entry is explicitly a different module at the historical helper import location inside the isolated candidate. Its full original module is retained separately. No historical runtime functions or native identities are claimed unchanged by that replacement.
 
 `constructor.py` checks the complete recovered canonical800 source through a source-only derivative of the frozen constructor reader. It preserves the original 27 body predicates and requires the original 35 journals, 6,344 frames and 48 linear commands to be observed later.
 
@@ -45,3 +45,17 @@ The controls exercise complete original source composition and actual production
 The recorded source-control run in `qualification/source-controls-v2/` rejected all 30 mutations and preserved all 205 original observer inputs. The separate frozen-input check bound all 113 entries from the two manifests. These are source-only checks.
 
 The earlier transient execution environment was lost. Its unpushed raw reports and numerical evidence are unavailable and are not reconstructed here. New native builds, numerical comparisons and readbacks must produce new physical evidence. Recovered helpers with a new identity are tested under that new identity. The constructor adapter is a reconstruction, not a claim of byte-identical recovery of its former unpublished version.
+
+## Current physical checkpoint (2026-12-09)
+
+The fresh actual1009 pair has source SHA256 `5bdff662d4e4b77d360f67c8e634d1c09430b42748c1a18924e31a21bb3acec7` and ELF SHA256 `5e8d7b44f4d7599c2c25ef60edde94ea4aec1042580a392be5e0c2ba132added`. Preparation on this pair passed all 33 original source gates, all seven light preflight stages, and all 32 current source corruption controls. The historical 30-control run remains unchanged.
+
+The preparation fixes explicitly materialize all 90 frozen observer dependencies and the required Half audit template, including files missing from an older local Git index. The seven metadata10 dependencies retain their frozen 0644 mode only in newly created isolated original/candidate copies. The shared repository source files remain unchanged. No numerical matrix, expectation, source inverse or denominator is removed.
+
+`prepare_reference.py` invokes the unchanged strict installed-reference preparation under the shared oracle lock. It binds the original pip reports and official wheel and materializes all 12,567 installed files / 751,277,549 bytes from the verified pool. This step imports no Torch and grants no numerical credit.
+
+`run_f64.py` then runs the original two-control strict reference, the entire F64 producer, and the unchanged physical qualifier. On this fresh1009 image all 1,124 cases and 1,175 sessions passed: 55,580 frames and 392,279 checks. The original physical reader independently consumed the complete raw evidence and recomputed the original eleven provenance checks. The producer process and reader each exited zero with both streams complete and no stderr. See `qualification/f64-1009-v1/` for the original physical proof and durable terminal receipt. The execution report SHA256 is `74e6f030ad5f41de9a0afacdfce502605807ea1eee809744d5fb2c4c318003fd`.
+
+`run_original35.py` requires that fresh F64 execution and physical proof, runs all three strict companion reference producers, and executes the unchanged original 35-group coordinator with its original per-group deadlines. It checks every group's individual case denominator and complete clean native process receipt before admitting a 35-group result. The 35-group matrix was started separately; no all35 numerical PASS is transferred from the completed F64 gate.
+
+The complete raw records and source preflight reports remain in the durable task directories named in the checkpoint evidence. Archive publication is separate from the finite numerical/physical verdicts; a small receipt is not represented as a replacement for those raw records.

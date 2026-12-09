@@ -291,8 +291,38 @@ def prepare(admission_path, expected_admission_sha256, output):
     for relative, raw in extra_files.items():
         need(relative not in originals, "additional helper source cannot replace a registered original observer")
         write(output / "candidate" / relative, raw)
+    mode_contract = json.loads(inputs.bind(ROOT / "tests/current_runtime_metadata10/source.json",
+        "e1019b0629106cbd7b439967536f0a7b5768ed921ce3503d722371793a92eb18"))
+    need(len(mode_contract["dependencies"]) == 7, "all seven original metadata10 mode contracts")
+    for relative, pin in mode_contract["dependencies"].items():
+        fixed = inputs.bind(ROOT / relative, pin["sha256"])
+        need(len(fixed) == pin["bytes"] and pin["mode"] == 0o644,
+             "entire declared original dependency and exact mode")
+        destination = output / "candidate" / relative
+        expected = derived.get(relative, fixed)
+        need(destination.read_bytes() == expected, "complete isolated candidate before exact mode")
+        os.chmod(destination, pin["mode"])
+        inputs.bind(destination, sha(expected))
+        if relative in originals:
+            original_destination = output / "original" / relative
+            need(original_destination.read_bytes() == originals[relative],
+                 "complete registered isolated original before exact mode")
+            os.chmod(original_destination, pin["mode"])
+            inputs.bind(original_destination, sha(originals[relative]))
     helper_inputs = {str(Path("tools/current_runtime/successor_admission") / name):sha(raw)
                      for name,raw in generated_runtime.items() if name not in ("actual-profile.json", "derivations.json", "source-transition.json", "delta.hepta")}
+    # Every frozen helper is a declared source input, including files that
+    # were physically recovered before the local Git index was refreshed.
+    for relative, expected in observer_pins.items():
+        if relative in extra_files:
+            continue
+        destination = output / "candidate" / relative
+        fixed = inputs.bind(ROOT / relative, expected)
+        if destination.exists():
+            need(inputs.bind(destination, expected) == fixed,
+                 "existing complete frozen helper bytes")
+        else:
+            write(destination, fixed)
     helper_inputs.update(observer_pins)
     helper_inputs.update({relative:sha(raw) for relative,raw in extra_files.items()})
     for relative, expected in helper_inputs.items():

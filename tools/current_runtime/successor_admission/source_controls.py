@@ -81,7 +81,7 @@ def run(output):
     derived, records, extras, proof = controls.apply(
         dict(originals), dict(files={}), preparer, rewrite, ROOT, inputs, observer, recipe_parameters)
     preparer.verify_derivations(originals, derived, records)
-    need(len(records["files"]) == 20 and len(extras) == 9, "complete source successor composition inventory")
+    need(len(records["files"]) == 20 and len(extras) == 10, "complete source successor composition inventory")
     for relative in sorted(records["files"]):
         changed = dict(derived)
         changed[relative] = changed[relative] + b"\n"
@@ -128,7 +128,7 @@ def run(output):
     inputs.recheck()
     result = dict(schema="heptatorch.successor.original35-source-controls.v1",
         status="PASS_SOURCE_RECIPE_AND_INVERSE_CONTROLS_ONLY",
-        original_observer_inputs=205, derived_control_files=20, extra_source_files=9,
+        original_observer_inputs=205, derived_control_files=20, extra_source_files=10,
         original_group_count=35, original_case_count=16365,
         mandatory_f64_cases=1124, mandatory_f64_sessions=1175,
         controls=len(rows), rejected=sum(row["rejected"] for row in rows), rows=rows,

@@ -96,6 +96,9 @@ def apply(derived, records, preparer, rewrite, repository, inputs, observer_pins
                    strict_F64_sqrt_reference_rows_required=2, f64_sqrt_source_proofs=sqrt_proofs)
 
     extras = {}
+    audit_relative = "tools/current_runtime/half_view_owner_audit/geometry_v2/audit.hepta"
+    extras[audit_relative] = inputs.bind(repository / audit_relative,
+        "3e1e9874407af28920fce076660aa1159f0702fd66959d72e0fa717a3e0f070f")
     original_half = inputs.bind(repository / "tests/f64_half_controls/native.py",
                                 observer_pins["tests/f64_half_controls/native.py"])
     half_native, half_policy_proof = derive(rewrite, original_half, [
