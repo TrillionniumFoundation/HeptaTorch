@@ -71,3 +71,39 @@ This checkpoint establishes source and two-cold-build status. Strict numerical
 execution, an independent physical reader, lifecycle/error/resource coverage
 and full cross-operator integration remain qualification gates. The production
 full-PyTorch contract registry is not incremented by this bounded candidate.
+
+## Actual numerical blocker retained
+
+The first execution omitted the fixed backend and thread environment and was
+rejected by the unchanged reference-admission gate before any native cases.
+Its complete exit-one receipt and streams are in
+`evidence/reference-admission-v1/`.
+
+The next execution used the declared AVX2, one-thread environment and completed
+1473 input rows before failing at case1473: a contiguous 16-element input,
+default beta1 and threshold20, forward physical word11. Native returned
+`0x00000001` while the actual pinned reference returned `0x00000000`.
+The exact-zero rule is unchanged. The worker preserved its failure, finalized
+the original eleven provenance checks and both complete12567-member wheel
+captures, and closed the native process normally with both EOF observations.
+The actual outer process exited one. This partial run is not qualified.
+
+`evidence/strict-main-v2/` contains the exact failed input, reference snapshots,
+failure, complete outer stdout/stderr, exit receipt and launch request. Full
+framed/Owner records remain a separate publication item. The vector versus
+scalar transcendental behavior is the next native repair; the failing1017
+source is retained for reproduction.
+
+## Additional frozen gates
+
+`qualify_lifecycle.py` contains nine lifecycle and five dtype cases plus a
+real forward allocation-refusal/recovery gate. `qualify_backward_resource.py`
+contains the whole mutation-plus-backward OOM transaction, exact Owner rollback,
+prior root and retained-gradient preservation, repeated borrowed-token checks
+and recovery of the same transaction. These gates use x=0 and beta2 for an
+exact one-half derivative. Their source publication does not assert execution
+success or independent physical replay.
+
+`execution-environment.json` records the fixed reference environment. All
+future executable gates must also use a fresh output directory, the exact
+source/build identities and the declared reference environment.
