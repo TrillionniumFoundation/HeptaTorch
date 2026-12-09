@@ -70,9 +70,26 @@ The actual final cold build has source SHA-256
 54809adc2c64a2738d87da5aea8b1c25deceec8b8e5656641a28673a6c8e6b10
 and native ELF SHA-256
 955800948b326b5457cc9b2e2b30cbeaa5d136799a4bb669c6c0675462a02284.
-The two complete cold builds agree. The full shared-image run is in progress;
-publishing this runner and its source controls does not declare that run passed.
-The separately published targeted repairs retain their original limited scope.
+The two complete cold builds agree. The full shared-image run completed with
+SCOPED_PASS and a durable zero exit, including all 32 matrices and the mandatory
+216 / 582 / 140 supplemental cases. Its complete run report has SHA-256
+6581fda1f8cdcbb913f2534befcb6efcf31183807800ec15d710430ef2ec27ca.
+
+The independent execution-directory reader also completed with a durable zero
+exit. It verified 64 coordinator processes and both EOF streams, 398 captured
+native sessions and 654,103 frames, plus 51,275 raw files totaling 1,310,409,199
+bytes. It repeated the saved 9,672 / 216 / 582 reference-byte predicates and the
+complete original 140-session physical owner replay. Its complete report has
+SHA-256 7acec7bb9c1fd0d53922457d713e257a1ef9d7de1c2853ae576409d7d806ab36.
+
+[Published execution readback](evidence/native-execution-20261208/README.md)
+contains the full original run, complete readback artifacts, all four frozen
+reader versions and the three preserved reader-format failures in a lossless,
+byte-verifiable evidence package. The original 1.31 GB native execution tree is
+retained at its recorded location; this publication does not include that tree.
+The original report keeps complete_archive_verified=false. Original old31
+numeric predicates and the unsaved live /proc predicates of the new LeakyReLU
+and generic captures are explicitly outside the independent replay scope.
 
 The original canonical 35-suite and F64 gates keep their own complete reports and
 denominators. This extension gate grants no canonical or full-PyTorch completion
