@@ -450,12 +450,35 @@ def admit(args, output, source_admission=None):
         gc.collect()
         progress(output, "cold-build-admitted", build=index + 1, functions=built["functions"])
     if source_admission is None:
-        expected, proof = project.construct(original)
-        need(source == expected, "actual native image uses exact recovered ELU source")
-        del expected
+        proof = project.admit(original, source)
     else:
         proof = source_admission(original, source)
         need(isinstance(proof, dict), "explicit composed-source admission receipt")
+        need(isinstance(proof.get("schema"), str) and bool(proof["schema"])
+             and proof.get("source_sha256") == sha(source)
+             and proof.get("functions") == builds[0]["functions"]
+             and proof.get("whole_source_inverse_verified") is True
+             and proof.get("numerical_qualification_transferred") is False,
+             "composed callback binds the actual complete source, function census and inverse without numeric transfer")
+        closure = proof.get("source_inputs")
+        need(isinstance(closure, dict) and bool(closure),
+             "composed callback supplies its explicit source dependency closure")
+        for spelling, identity in closure.items():
+            path = Path(spelling)
+            need(path.is_absolute() and path.resolve() == path,
+                 "normalized absolute callback dependency path")
+            if isinstance(identity, bytes):
+                need(read(path) == identity, "callback source bytes match the actual dependency")
+                bind_raw(path, identity)
+            else:
+                expected_sha = identity if isinstance(identity, str) else identity.get("sha256")
+                need(isinstance(expected_sha, str) and len(expected_sha) == 64,
+                     "callback dependency has an explicit SHA-256")
+                bind_raw(path, read(path, expected_sha))
+        proof = dict(proof, source_inputs={str(Path(path)): sources[str(Path(path))]["sha256"] for path in closure})
+        del closure, identity
+        for path, raw in q.witness.source_inventory([*list(sys.modules.values())]).items():
+            bind_raw(path, raw)
     dump(output / "source-admission.json", proof)
     dump(output / "source-input-manifest.json", sources)
     del original, source

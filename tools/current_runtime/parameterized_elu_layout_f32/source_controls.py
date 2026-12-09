@@ -44,6 +44,7 @@ def run(original_source, output):
     watched = project.verify_inputs()
     original = project.read(original_source, project.PARENT)
     candidate, proof = project.construct(original)
+    need(project.admit(original, candidate) == proof, "valid candidate uses the production admission entry")
     bodies = project.original().bodies(candidate)
     old = project.original().bodies(original)
     helper = project.read(HERE / "incoming_layout.hepta", project.contract()["incoming_layout_sha256"])
@@ -72,7 +73,7 @@ def run(original_source, output):
         mutant = alter()
         refused = False
         try:
-            project.need(mutant == candidate, "exact complete ELU successor bytes")
+            project.admit(original, mutant)
         except ValueError:
             refused = True
         need(refused, "negative source must be rejected: " + name)

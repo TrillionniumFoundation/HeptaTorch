@@ -142,6 +142,13 @@ def construct(parent):
     return candidate, proof
 
 
+def admit(parent, candidate):
+    """The same complete-source admission used by execution and negative controls."""
+    expected, proof = construct(parent)
+    need(candidate == expected, "complete ELU layout candidate")
+    return proof
+
+
 def apply_extension(parent):
     watched = verify_inputs()
     candidate, _ = construct(parent)

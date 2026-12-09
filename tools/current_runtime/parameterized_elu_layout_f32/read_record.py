@@ -52,6 +52,7 @@ def run(args):
     need("torch" not in sys.modules, "reader starts without Torch")
     directory = args.directory.absolute()
     output = args.output.absolute()
+    need(output != directory and directory not in output.parents, "pure reader output stays outside original evidence")
     output.mkdir(parents=True, exist_ok=False)
     sys.pycache_prefix = str(output / "NO_BYTECODE_CACHE")
     library_path = REPOSITORY / "tools/current_runtime/empty_saved_view_lifetime/validation/replay.py"
@@ -201,6 +202,10 @@ def run(args):
 
         def custody_bind(path, expected=None):
             path = Path(path).absolute()
+            shared = (path == REPOSITORY / custody.WHEEL_ARCHIVE_PATH
+                      or path.is_relative_to(REPOSITORY / custody.INSTALLED_PATH))
+            if not shared:
+                return lib.read(path, expected)
             raw, record = custody.stable_bytes(path)
             need(expected is None or sha(raw) == expected, "strict custody byte identity")
             row = {key: record[key] for key in ("bytes", "sha256", "mode")}
@@ -230,6 +235,20 @@ def run(args):
         need(not any(name == "torch" or name.startswith("torch.") for name in sys.modules),
              "pure reader never imported Torch")
         need(not Path(sys.pycache_prefix).exists(), "pure reader neither read nor wrote a bytecode cache")
+        for spelling, row in list(lib.FILES.items()):
+            raw = custody_bind(Path(spelling), row["sha256"])
+            need(len(raw) == row["bytes"]
+                 and stat.S_IMODE(Path(spelling).stat().st_mode) == row["mode"],
+                 "every source, evidence and permitted shared wheel entity remains unchanged through replay")
+        final_files = set()
+        for path in directory.rglob("*"):
+            need(not path.is_symlink(), "execution-directory symlink refused after replay")
+            if path.is_file():
+                final_files.add(str(path.relative_to(directory)))
+            else:
+                need(path.is_dir(), "execution-directory special file refused after replay")
+        need(final_files == actual_files == set(report["evidence_files"]) | {"report.json"},
+             "complete execution-directory census unchanged after all replay predicates")
         need(lib.read(Path(__file__).resolve()) == this, "reader source unchanged")
         dump(output / "read-files.json", lib.FILES)
         result = dict(schema="heptatorch.parameterized-elu-layout-f32.readback.v1",
