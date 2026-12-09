@@ -1,0 +1,9 @@
+# Native SiLU fused-factor correction
+
+This separate successor preserves every byte of the preceding 1015-function layout source except the body of `native_f32_silu_backward_word`. It replaces two separately rounded instructions, `mulf(input, complement)` followed by `addf(1, product)`, with the existing native `fmaf(input, complement, 1)`. Sigmoid calculation, incoming-gradient multiplication, the final multiplication, output layout and both graph-69 layout/reservation hooks are unchanged.
+
+The saved official-wheel reference for case 739, x bits `bfa3a4ba`, exposed a stationary-point cancellation: the split factor returned zero while the reference root gradient was `b13ef43e`. Exact F32 intermediate analysis with one fused rounding produces that reference word. Saved contiguous cases of sizes 16 through 257 show the same fused result in vector regions; a scalar-only correction is therefore insufficient. The preceding failure and its complete native captures are preserved.
+
+The new implementation uses the already present HIA `fmaf` body. It introduces no host math call, Python execution or lookup table into the native runtime. The source projector requires the entire preceding source SHA256, keeps all 1015 names and order, and reconstructs the complete predecessor byte for byte before verifying the full original800 ancestry. Sixteen independent corruptions exercise that inverse.
+
+The pre-existing finite tolerance (rtol 2e-6, atol 2e-7), exact zero classification/sign, infinity classification and NaN classification remain unchanged. All original 820 input rows and 772 backward cases remain required. The saved-reference diagnostic is not a new strict oracle qualification. Source sealing, builds and source controls alone do not qualify numerical behavior, and no original failure is reclassified.
