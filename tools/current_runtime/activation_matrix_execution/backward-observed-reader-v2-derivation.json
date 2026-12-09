@@ -1,0 +1,35 @@
+{
+  "schema": "heptatorch.activation-resource.code-identity-reader-derivation.v1",
+  "status": "SOURCE_ONLY_PENDING_ACTUAL_314_DIAGNOSTIC_AND_PURE",
+  "original_reader_sha256": "3f574c7ef20bb3bd1f9320f2e5ed5ecaafc0d59f600079a56219aadc05d01f5c",
+  "new_reader_sha256": "85314682030ca4dab4d11dfad8744d63fd99b1f5b5df14922334eb2c55f53596",
+  "whole_original_reader_byte_inverse": true,
+  "exact_edits": [
+    {
+      "before": "from types import SimpleNamespace\n",
+      "after": "from types import CodeType, SimpleNamespace\n"
+    },
+    {
+      "before": "def replay_original(record,library,physical,pins,proof):\n",
+      "after": "def stable_code_bytes(code):\n    \"\"\"Canonical complete immutable code semantics, independent of refcounts.\"\"\"\n    def constant(value):\n        if value is None:return [\"none\"]\n        if value is Ellipsis:return [\"ellipsis\"]\n        if type(value) is bool:return [\"bool\",value]\n        if type(value) is int:return [\"int\",str(value)]\n        if type(value) is str:return [\"str\",value]\n        if type(value) is bytes:return [\"bytes\",value.hex()]\n        if type(value) is float:return [\"float64-bits\",struct.pack(\">d\",value).hex()]\n        if type(value) is complex:\n            return [\"complex128-bits\",struct.pack(\">dd\",value.real,value.imag).hex()]\n        if type(value) is tuple:return [\"tuple\",[constant(item) for item in value]]\n        if type(value) is frozenset:\n            members=[constant(item) for item in value]\n            members.sort(key=lambda item:json.dumps(item,sort_keys=True,separators=(\",\",\":\")))\n            return [\"frozenset\",members]\n        if isinstance(value,CodeType):return [\"code\",fields(value)]\n        raise ValueError(\"unsupported complete code constant type: \"+type(value).__name__)\n    def fields(value):\n        need(isinstance(value,CodeType),\"immutable original Python code object\")\n        result={name:getattr(value,name) for name in\n            (\"co_argcount\",\"co_posonlyargcount\",\"co_kwonlyargcount\",\"co_nlocals\",\"co_stacksize\",\n             \"co_flags\",\"co_name\",\"co_qualname\",\"co_filename\",\"co_firstlineno\")}\n        for name in (\"co_names\",\"co_varnames\",\"co_freevars\",\"co_cellvars\"):\n            result[name]=list(getattr(value,name))\n        for name in (\"co_code\",\"co_exceptiontable\",\"co_linetable\"):\n            result[name]=getattr(value,name).hex()\n        result[\"co_consts\"]=[constant(item) for item in value.co_consts]\n        result[\"co_lines\"]=list(value.co_lines())\n        result[\"co_positions\"]=list(value.co_positions())\n        return result\n    return json.dumps(fields(code),sort_keys=True,separators=(\",\",\":\"),ensure_ascii=True,\n                      allow_nan=False).encode()\n\n\ndef replay_original(record,library,physical,pins,proof):\n"
+    },
+    {
+      "before": "    code_before=marshal.dumps(qualifier.backward_resource.__code__)\n",
+      "after": "    original_function=qualifier.backward_resource\n    original_code=original_function.__code__\n    code_before=stable_code_bytes(original_code)\n"
+    },
+    {
+      "before": "    need(marshal.dumps(qualifier.backward_resource.__code__)==code_before,\n         \"entire original observed backward function code object is unchanged\")\n",
+      "after": "    need(qualifier.backward_resource is original_function\n         and original_function.__code__ is original_code\n         and stable_code_bytes(original_code)==code_before,\n         \"same original function/code identities and every immutable semantic code field unchanged\")\n"
+    },
+    {
+      "before": "    physical_proof[\"unchanged_original_function_code_sha256\"]=sha(code_before)\n",
+      "after": "    physical_proof[\"unchanged_original_function_code_sha256\"]=sha(code_before)\n    physical_proof[\"code_identity_encoding\"]=\"complete-tagged-immutable-fields-and-positions-v1\"\n    physical_proof[\"original_function_object_identity_preserved\"]=True\n    physical_proof[\"original_code_object_identity_preserved\"]=True\n"
+    }
+  ],
+  "changed_numeric_or_native_predicates": false,
+  "preserved_reference_and_OS_observation_events": 31,
+  "preserved_original_backward_need_predicates": 14,
+  "original_failed_run_not_reclassified": true,
+  "native_executed": false,
+  "Torch_executed": false
+}
