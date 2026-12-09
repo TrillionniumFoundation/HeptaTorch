@@ -9,6 +9,10 @@ import types
 
 HERE = Path(__file__).resolve().parent
 ORIGINAL_INPUTS_SHA256 = "a9fe2901e18c335016ed9095776c5a8e8400b3a21ca95e9df609d79602ce2c78"
+ADDITIONAL_ORIGINAL_INPUTS = {
+    "tests/current_runtime_original35/observer.py":
+    "b45d14f848daf65fce29c662bd5d26bda75d1c9ef1af2eade877c73d88508509",
+}
 
 
 def sha(raw):
@@ -52,7 +56,17 @@ def configuration(bind=None):
          and original["additional_f64_view_cases"] == 1124
          and original["additional_f64_view_sessions"] == 1175,
          "the original complete qualification denominators remain required")
+    need(len(original['original_files']) == 205
+         and config['additional_original_inputs'] == ADDITIONAL_ORIGINAL_INPUTS
+         and not set(original['original_files']).intersection(ADDITIONAL_ORIGINAL_INPUTS),
+         'the unchanged historical205 source domain plus exactly one fixed constructor observer')
     return config, original
+
+
+def original_source_pins(config, inventory):
+    need(config['additional_original_inputs'] == ADDITIONAL_ORIGINAL_INPUTS,
+         'only the exact additional constructor source is registered')
+    return {**inventory['original_files'], **ADDITIONAL_ORIGINAL_INPUTS}
 
 
 def profile(bind=None):
@@ -123,7 +137,8 @@ def restore_observer(relative, actual, bind):
     """Restore every original observer byte through the recorded exact edits."""
     config, inventory = configuration(bind)
     derivations = json.loads(read(HERE / "derivations.json", config["derivations_sha256"], bind))
-    need(relative in derivations["files"] and relative in inventory["original_files"],
+    registered = original_source_pins(config, inventory)
+    need(relative in derivations["files"] and relative in registered,
          "one registered original and explicit derived observer")
     row = derivations["files"][relative]
     need(sha(actual) == row["derived_sha256"], "complete derived observer identity")
@@ -136,7 +151,7 @@ def restore_observer(relative, actual, bind):
                  "one complete observer inverse anchor")
             restored = restored.replace(after, before, 1)
         need(sha(restored) == stage["original_sha256"], "complete derivation stage inverse")
-    original = read(original_path(relative, bind), inventory["original_files"][relative], bind)
+    original = read(original_path(relative, bind), registered[relative], bind)
     need(restored == original and sha(original) == row["original_sha256"],
          "every original observer byte and order restored")
     return original, {
@@ -157,6 +172,7 @@ def historical_bind(bind):
     """
     config, inventory = configuration(bind)
     repository = HERE.parents[2]
+    registered = original_source_pins(config, inventory)
 
     def source_only(path, expected=None):
         path = Path(path).absolute()
@@ -164,9 +180,9 @@ def historical_bind(bind):
             relative = path.relative_to(repository).as_posix()
         except ValueError:
             return bind(path, expected)
-        if relative in inventory['original_files'] and path.suffix == '.py':
+        if relative in registered and path.suffix == '.py':
             actual = bind(path)
-            if sha(actual) != inventory['original_files'][relative]:
+            if sha(actual) != registered[relative]:
                 original, _ = restore_observer(relative, actual, bind)
                 need(expected is None or sha(original) == expected,
                      'the historical source proof requires its complete original Python bytes')
@@ -178,9 +194,10 @@ def historical_bind(bind):
 
 def original_path(relative, bind=None):
     config, inventory = configuration(bind)
-    need(relative in inventory["original_files"], "unregistered original source input: " + relative)
+    registered = original_source_pins(config, inventory)
+    need(relative in registered, "unregistered original source input: " + relative)
     path = Path(config["original_repository"]) / relative
-    read(path, inventory["original_files"][relative], bind)
+    read(path, registered[relative], bind)
     return path
 
 

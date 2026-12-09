@@ -74,7 +74,9 @@ def main():
         config, inventory = runtime.configuration(inputs.bind)
         proofs = json.loads(inputs.bind(HERE / 'derivations.json', config['derivations_sha256']))
         checked = {}
-        for relative, expected in inventory['original_files'].items():
+        registered = runtime.original_source_pins(config, inventory)
+        assert len(inventory['original_files']) == 205 and len(registered) == 206
+        for relative, expected in registered.items():
             actual = inputs.bind(ROOT / relative)
             if relative in proofs['files']:
                 restored, proof = runtime.restore_observer(relative, actual, inputs.bind)
@@ -82,10 +84,47 @@ def main():
                 checked[relative] = proof
             else:
                 assert hashlib.sha256(actual).hexdigest() == expected
-        return dict(original_files=len(inventory['original_files']), derived_files=len(checked),
+        return dict(original_files=len(inventory['original_files']), additional_original_files=1,
+                    total_original_files_verified=len(registered), derived_files=len(checked),
                     complete_inverse_proofs=checked)
 
-    stage('all205-original-observer-identities', all_observer_inverses)
+    stage('all205-plus-constructor-original-observer-identities', all_observer_inverses)
+
+    def original35_constructor():
+        here = ROOT / 'tests/current_runtime_original35'
+        saved_path = list(sys.path)
+        try:
+            sys.path.insert(0, str(here))
+            binding = load(here / 'binding.py', 'binding')
+            transition = load(here / 'constructor_transition.py', 'constructor_transition')
+            observer = load(here / 'observer.py', 'canonical_preflight_actual_original35_observer')
+            actual_build, actual_bodies = binding.bind_build(build, digest, inputs)
+            owner, adaptation = observer.configure(actual_build, actual_bodies, build, inputs)
+            proof = adaptation['owner800_constructor_transition']
+            assert proof['actual_source_sha256'] == profile['source_sha256']
+            assert proof['actual_native_sha256'] == profile['native_sha256']
+            assert proof['actual_build_sha256'] == digest and proof['actual_functions'] == 933
+            assert proof['actual_units'] == 17 and proof['selected_whole_bodies'] == 27
+            assert proof['source_admission_only'] is True
+            assert proof['native_execution_performed'] is False
+            assert proof['numerical_qualification_transferred'] is False
+            assert proof['physical_observation_still_required'] == dict(
+                journals=35, frames=6344, linear_commands=48, layernorm_commands=0,
+                batchnorm_eval_commands=0, normalization_allocation_qualified=False)
+            assert adaptation['reference_or_numeric_assertions_changed'] is False
+            assert adaptation['general_snapshot_and_transition_predicates_unchanged'] is True
+            assert adaptation['full_84_word_snapshots'] is True
+            actual_observer = inputs.bind(here / 'observer.py')
+            original_observer, original_inverse = runtime.restore_observer(
+                'tests/current_runtime_original35/observer.py', actual_observer, inputs.bind)
+            assert hashlib.sha256(original_observer).hexdigest() == 'b45d14f848daf65fce29c662bd5d26bda75d1c9ef1af2eade877c73d88508509'
+            return dict(actual_observer_configure_executed=True, adaptation=adaptation,
+                        complete_original_observer_inverse=original_inverse,
+                        numerical_execution_performed=False, native_executable_executed=False)
+        finally:
+            sys.path[:] = saved_path
+
+    stage('actual-original35-constructor-observer-configure', original35_constructor)
     for group in ('asstrided16', 'resource7'):
         stage('actual-command-route-' + group,
               lambda group=group: runtime.original_command_route(inputs.bind, group))
@@ -108,9 +147,59 @@ def main():
         return terminal.verify(ROOT, inputs)
 
     stage('semantic-terminal-complete-original-donor', terminal_donor)
+
+    def typed_unary_controls():
+        implementation = load(HERE / 'recipes_typed_controls.py', 'canonical_preflight_typed_control_projection')
+        relative = 'tests/typed_relu/run.py'
+        actual = inputs.bind(ROOT / relative)
+        predecessor, proof = implementation.restore(relative, actual)
+        derived, again = implementation.apply(relative, predecessor)
+        assert derived == actual and proof == again and proof['whole_file_inverse_exact']
+        assert proof['original_numeric_cases'] == 776 and proof['original_protocol_control_positions'] == 90
+        assert proof['explicit_successors'] == 10 and len(proof['unique_replacement_sites']) == 6
+        original, whole_inverse = runtime.restore_observer(relative, actual, inputs.bind)
+        contract_raw, contract = implementation.contract()
+        for name, pin in contract['runtime_inputs'].items():
+            raw = inputs.bind(ROOT / 'tests/typed_relu_controls' / name, pin['sha256'])
+            assert len(raw) == pin['bytes']
+        return dict(actual_observer_sha256=hashlib.sha256(actual).hexdigest(),
+                    predecessor_sha256=hashlib.sha256(predecessor).hexdigest(),
+                    complete_original_observer_inverse=whole_inverse,
+                    explicit_successor_source_proof=proof,
+                    native_execution_performed=False, strict_reference_still_required=True)
+
+    stage('typed-unary-ten-explicit-control-source-successors', typed_unary_controls)
     coordinator = load(ROOT / 'tests/qualify_current_runtime.py', 'canonical_current_preflight_coordinator')
     stage('coordinator-actual-build', lambda: coordinator.build_binding(build, inputs))
     stage('coordinator-cat-source', lambda: coordinator.cat_source_binding(build, inputs))
+
+    def outer_resource_paths():
+        helper_path = ROOT / 'tools/current_runtime/fusion_resource_transition.py'
+        inputs.bind(helper_path, coordinator.FUSION_RESOURCE_SHA)
+        helper = load(helper_path, 'canonical_preflight_outer_resource_paths')
+        canonical, inverse = runtime.canonical_source(inputs.bind)
+        historical_paths = helper.prove(canonical, inputs.bind)
+        actual_paths = runtime.resource_original_domain(inputs.bind)
+        assert actual_paths['canonical800_source_paths'] == historical_paths
+        assert inverse['source_sha256'] == profile['source_sha256']
+        return dict(actual_paths=actual_paths, actual_current_source_inverse=inverse,
+                    historical_source_proof_subject='recovered canonical800 source only',
+                    original_seven_resource_cases_not_reexecuted=True)
+
+    def public192_launch_pins():
+        wrapper = coordinator.public_f64_logical192
+        historical = runtime.historical_bind(inputs.bind)
+        rows = {}
+        for filename, expected in {**wrapper.READER_FILES, **wrapper.WRAPPER_FILES}.items():
+            path = ROOT / 'tests/public_f64_logical' / filename
+            actual = inputs.bind(path)
+            original = historical(path, expected)
+            rows[filename] = dict(actual_sha256=hashlib.sha256(actual).hexdigest(),
+                                  historical_sha256=hashlib.sha256(original).hexdigest())
+        return dict(complete_source_pins=rows, numeric_execution_performed=False)
+
+    stage('coordinator-resource7-actual-and-historical-source-paths', outer_resource_paths)
+    stage('coordinator-public192-complete-launch-source-pins', public192_launch_pins)
     for name in ('public_f64_arithmetic_observer_binding', 'same_f64_arithmetic_observer_binding',
                  'half_mul_observer_binding', 'typed_relu_observer_binding', 'half_addsub_observer_binding'):
         stage('coordinator-' + name, lambda name=name: getattr(coordinator, name)(inputs))
@@ -142,7 +231,12 @@ def main():
     stage('metadata10-source', metadata)
     stage('public192-complete-reader-source', public192)
     stage('generator-current-source', generator)
-    stage('all-bound-inputs-unchanged', inputs.recheck)
+    def all_bound_inputs_unchanged():
+        changes = inputs.recheck()
+        assert changes is None, changes
+        return dict(all_inputs_unchanged=True, bound_input_count=len(inputs.records))
+
+    stage('all-bound-inputs-unchanged', all_bound_inputs_unchanged)
     result.update(status='FAIL_SOURCE_PREFLIGHT' if result['failures'] else 'PASS_SOURCE_ADMISSION_ONLY',
                   inputs=inputs.records, original_case_count=16365,
                   original_group_count=35, mandatory_f64_cases=1124, mandatory_f64_sessions=1175)

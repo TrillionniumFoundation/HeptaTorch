@@ -40,7 +40,21 @@ def recipes(originals, profile):
         result[path] = dict(replacements=rows, changed_definitions=changed)
 
     add('tests/qualify_current_runtime.py', ['cat_source_binding', 'same_f64_arithmetic_observer_binding',
-        'half_mul_observer_binding', 'typed_relu_observer_binding', 'half_addsub_observer_binding'], [
+        'half_mul_observer_binding', 'typed_relu_observer_binding', 'half_addsub_observer_binding',
+        'qualify_resource7', 'runner_command'], [
+        edit('actual resource path proof precedes the unchanged outer physical replay',
+             "    expected_source_paths = helper.prove(inputs.bind(ROOT / 'tools/current_runtime/source/runtime.hepta', SOURCE), inputs.bind)\n",
+             "    canonical, actual_current_inverse = current_admission.canonical_source(inputs.bind)\n"
+             "    historical_source_paths = helper.prove(canonical, inputs.bind)\n"
+             "    expected_source_paths = current_admission.resource_original_domain(inputs.bind)\n"
+             "    require(expected_source_paths['canonical800_source_paths'] == historical_source_paths\n"
+             "            and actual_current_inverse == report['actual_current_source_inverse'],\n"
+             "            'actual933 resource paths and complete canonical800 inverse agree with the executed report')\n"),
+        edit('public192 launch pins retain the complete original source subject',
+             "        for filename, expected in {**public_f64_logical192.READER_FILES, **public_f64_logical192.WRAPPER_FILES}.items():\n"
+             "            inputs.bind(script.parent / filename, expected)\n",
+             "        for filename, expected in {**public_f64_logical192.READER_FILES, **public_f64_logical192.WRAPPER_FILES}.items():\n"
+             "            current_admission.historical_bind(inputs.bind)(script.parent / filename, expected)\n"),
         edit('actual source inverse before original cat source chain',
              "    historical700, outer_proof = outer.restore_source(inputs.bind(directory / 'runtime.hepta', SOURCE), inputs.bind)\n",
              "    canonical, actual_current_inverse = current_admission.restore_canonical(inputs.bind(directory / 'runtime.hepta', SOURCE), inputs.bind)\n"

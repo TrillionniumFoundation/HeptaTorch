@@ -163,6 +163,7 @@ def recipes(originals, profile):
     audit = function_edit(originals[path], 'audit_generator_reports', [
         ("'heptatorch.generator800-current-native-qualification.v1'", f"'heptatorch.generator{n}-current-native-qualification.v1'", 1),
         ("'PASS_CURRENT800_GENERATOR131'", f"'PASS_CURRENT{n}_GENERATOR131'", 1),
+        ("actual_current15_probe_sha256", f"actual_current{u}_probe_sha256", 2),
         ("actual_current15_reordered_image_sha256", f"actual_current{u}_reordered_image_sha256", 1),
     ])
     links_before = definition(originals[path], 'verify_current_object_links')

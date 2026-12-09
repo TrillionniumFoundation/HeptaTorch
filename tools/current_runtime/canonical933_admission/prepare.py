@@ -212,9 +212,104 @@ def f64_control_plan(derived, records, implementation):
     return derived, records
 
 
+
+
+
+def typed_control_plan(derived, records, implementation):
+    """Retain original776 and all90 protocol positions with ten named successes."""
+    relative = 'tests/typed_relu/run.py'
+    before = derived[relative]
+    after, proof = implementation.apply(relative, before)
+    restored, inverse = implementation.restore(relative, after)
+    need(restored == before and inverse == proof and proof['whole_file_inverse_exact']
+         and proof['applied'] and proof['input_sha256'] == sha(before)
+         and proof['derived_sha256'] == sha(after),
+         'complete typed unary control observer and exact inverse')
+    current, edits = before, []
+    for index, site in enumerate(proof['unique_replacement_sites']):
+        old, new = site['before'].encode(), site['after'].encode()
+        need(site['expected_count'] == 1 and current.count(old) == 1 and new not in current,
+             'one independently declared typed control anchor')
+        current = current.replace(old, new, 1)
+        edits.append(dict(label='typed-unary-control-successor:' + str(index),
+                          before=site['before'], after=site['after'], count=1))
+    need(len(edits) == 6 and current == after, 'all six exact typed observer derivation sites')
+    compile(after, relative, 'exec', dont_inherit=True, optimize=0)
+    entry = records['files'].setdefault(relative, dict(original_sha256=sha(before), stages=[]))
+    entry['stages'].append(dict(schema='heptatorch.canonical-current-typed-control-stage.v1',
+        original_sha256=sha(before), derived_sha256=sha(after), replacements=edits,
+        whole_file_inverse_exact=True, original_successor_proof=proof,
+        native_execution_performed=False))
+    entry['derived_sha256'] = sha(after)
+    derived[relative] = after
+    records.update(typed_control_files=1, typed_control_replacements=6,
+        typed_control_source_proofs={relative: proof}, strict_typed_unary_reference_rows_required=10,
+        original_typed_protocol_control_positions=90, original_typed_numeric_cases=776)
+    return derived, records
+
+def constructor_originals(original, repository, implementation):
+    """Register one additional physical original; the historical205 manifest is unchanged."""
+    relative = implementation.TARGET
+    need(len(original) == 205 and relative not in original,
+         'one explicit constructor observer extends, rather than rewrites, the original205 domain')
+    path = repository / relative
+    need(path.is_file() and not path.is_symlink() and path.resolve(strict=True) == path,
+         'ordinary additional original constructor observer')
+    raw = path.read_bytes()
+    need(sha(raw) == implementation.OBSERVER_SHA, 'the exact separately pinned original observer')
+    derived, proof = implementation.apply(raw)
+    need(implementation.restore(derived, proof) == raw, 'the additional original has a whole-file inverse')
+    return {**original, relative: raw}
+
+def constructor_plan(derived, records, implementation):
+    """Add one exact constructor source-admission call, retaining the entire observer."""
+    relative = implementation.TARGET
+    need(records['original_files'] == 205 and len(derived) == 206 and relative in derived,
+         'the explicit constructor original is additional to the unchanged205 inventory')
+    before = derived[relative]
+    after, proof = implementation.apply(before)
+    need(implementation.restore(after, proof) == before
+         and proof['input_sha256'] == proof['original_sha256'] == sha(before)
+         and proof['derived_sha256'] == sha(after)
+         and proof['whole_file_inverse_exact'] is True
+         and proof['affected_functions'] == ['configure']
+         and len(proof['unique_replacement_sites']) == 1,
+         'the complete constructor observer has one explicit source-only call derivation')
+    current, edits = before, []
+    for site in proof['unique_replacement_sites']:
+        old, new = site['before'].encode(), site['after'].encode()
+        need(site['expected_count'] == site['count'] == 1 and current.count(old) == 1
+             and new not in current, 'one declared original35 constructor admission anchor')
+        current = current.replace(old, new, 1)
+        edits.append(dict(label=site['label'], before=site['before'], after=site['after'], count=1))
+    need(current == after, 'the complete constructor stage equals the independently verified projector')
+    compile(after, relative, 'exec', dont_inherit=True, optimize=0)
+    entry = records['files'].setdefault(relative, dict(original_sha256=sha(before), stages=[]))
+    entry['stages'].append(dict(
+        schema='heptatorch.canonical-current-constructor-source-admission-stage.v1',
+        original_sha256=sha(before), derived_sha256=sha(after), replacements=edits,
+        whole_file_inverse_exact=True, original_constructor_proof=proof,
+        native_execution_performed=False, numerical_qualification_transferred=False))
+    entry['derived_sha256'] = sha(after)
+    derived[relative] = after
+    records.update(additional_original_inputs={relative: sha(before)},
+                   total_original_files_verified=206,
+                   constructor_admission_files=1, constructor_admission_replacements=1,
+                   constructor_admission_proof=proof,
+                   original_constructor_domain_observation_still_required=True)
+    return derived, records
+
 def verify_derivations(original, derived, records):
     """Independently reverse every recorded stage to the physical original205."""
-    need(set(original) == set(derived) and len(original) == 205, 'the complete original205 set')
+    additional = records.get('additional_original_inputs', {})
+    need(not additional or additional == {
+        'tests/current_runtime_original35/observer.py':
+        'b45d14f848daf65fce29c662bd5d26bda75d1c9ef1af2eade877c73d88508509'},
+        'only the separately declared exact constructor original may extend the historical205 domain')
+    need(set(original) == set(derived) and len(original) == 205 + len(additional),
+         'the complete historical205 plus every explicitly registered additional original')
+    need(all(sha(original[path]) == digest for path, digest in additional.items()),
+         'the complete independently pinned additional original bytes')
     for relative, raw in derived.items():
         if relative not in records['files']:
             need(raw == original[relative], 'an unrecorded original input changed')

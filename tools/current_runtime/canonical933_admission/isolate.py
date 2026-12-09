@@ -17,10 +17,15 @@ SEMANTIC_PREFLIGHT_FILES = {
     'canonical35_semantic_preflight.py': 'd1c0c784a914145a9deeacd880dd97610b008375f5f6fe2332b1d26ad7ae9988',
     'semantic-wire-plan.json': '2a50188a1665bdf20d37cd6d2fd7c7c59e3cd9686c95798eaeae3947ce4a82ed',
 }
+CONSTRUCTOR_API = '7e8cfccddc5f95b5ed2beba84a4ebf1a8e693dc3c8c517616c92e2f8b15cdd63'
+CONSTRUCTOR_DIRECTORY = 'tools/current_runtime/canonical933_constructor_admission'
 MATERIALS = ('pytorch-reference-wheel.whl', 'pytorch-reference-installed',
              'pytorch-install.json', 'pytorch-reference-support-install.json')
 F64_CONTROL_HELPERS = ('__init__.py', 'cases.py', 'reference.py', 'reader.py', 'native.py',
                        'owner.py', 'owner-derivation.json', 'run.py', 'source-contract.json')
+
+TYPED_CONTROL_HELPERS = ('__init__.py', 'cases.py', 'reference.py', 'reader.py', 'native.py', 'run.py', 'source-contract.json')
+TYPED_CONTROL_CONTRACT = '67e6309cc472bdd60228d5c877f6e33a3622d0eecef60c0afec102e2b1b5c95d'
 
 
 def need(value, message):
@@ -133,6 +138,40 @@ def prepare(args):
         pin = copy_file(source / relative, candidate / relative)
         helpers[relative.as_posix()] = pin['sha256']
 
+
+    typed_source = source / 'tests/typed_relu_controls'
+    need({path.name for path in typed_source.iterdir() if path.suffix in ('.py', '.json')}
+         == set(TYPED_CONTROL_HELPERS), 'the complete independent typed-unary control helper set')
+    typed_contract_raw = ordinary(typed_source / 'source-contract.json')
+    need(sha(typed_contract_raw) == TYPED_CONTROL_CONTRACT, 'the frozen ten-successor control contract')
+    typed_contract = json.loads(typed_contract_raw)
+    need(set(typed_contract['runtime_inputs']) == set(TYPED_CONTROL_HELPERS) - {'source-contract.json'},
+         'every executable companion source is independently pinned')
+    for name in TYPED_CONTROL_HELPERS:
+        relative = Path('tests/typed_relu_controls') / name
+        expected = TYPED_CONTROL_CONTRACT if name == 'source-contract.json' else typed_contract['runtime_inputs'][name]['sha256']
+        pin = copy_file(source / relative, candidate / relative, expected)
+        if name != 'source-contract.json':
+            need(pin['bytes'] == typed_contract['runtime_inputs'][name]['bytes'], 'complete typed helper size')
+        helpers[relative.as_posix()] = pin['sha256']
+
+    constructor_source = source / CONSTRUCTOR_DIRECTORY
+    constructor_api_raw = ordinary(constructor_source / 'api.json')
+    need(sha(constructor_api_raw) == CONSTRUCTOR_API, 'the frozen explicit933 constructor API')
+    constructor_api = json.loads(constructor_api_raw)
+    need(constructor_api['schema'] == 'heptatorch.canonical933-constructor-adapter-api.v1'
+         and constructor_api['one_unique_site'] is True
+         and constructor_api['affected_functions'] == ['configure']
+         and set(constructor_api['files']) == {'project.py', 'source-contract.json', 'source_controls.py', 'README.md'},
+         'the complete source-only constructor helper inventory')
+    constructor_rows = dict(constructor_api['files'])
+    constructor_rows['api.json'] = dict(bytes=len(constructor_api_raw), sha256=CONSTRUCTOR_API)
+    for name, row in sorted(constructor_rows.items()):
+        relative = Path(CONSTRUCTOR_DIRECTORY) / name
+        pin = copy_file(source / relative, candidate / relative, row['sha256'])
+        need(pin['bytes'] == row['bytes'], 'complete frozen constructor admission source size')
+        helpers[relative.as_posix()] = pin['sha256']
+
     build = args.build_directory.resolve(strict=True)
     profile = prepare_module.profile_from_build(build, args.expected_build_sha256)
     need(profile['functions'] == 933, 'the complete composed933 native source')
@@ -158,12 +197,18 @@ def prepare(args):
     contract, delta, source_inverse = transition.create(
         ordinary(original / 'tools/current_runtime/source/runtime.hepta'), actual, profile, component_admission)
 
+    constructors = module(candidate / CONSTRUCTOR_DIRECTORY / 'project.py',
+                          'canonical_current_explicit_constructor_source_admission')
+    old = prepare_module.constructor_originals(old, original, constructors)
     derived, proofs, profile = prepare_module.plan(old, inventory, profile, structural=True)
     semantic = module(candidate / 'tools/current_runtime/canonical927_integration/semantic_adapter.py',
                       'canonical_current_frozen_semantic_controls')
     derived, proofs = prepare_module.semantic_plan(derived, proofs, semantic, semantic_manifest)
     f64_controls = module(HERE / 'recipes_f64_controls.py', 'canonical_current_explicit_f64_controls')
     derived, proofs = prepare_module.f64_control_plan(derived, proofs, f64_controls)
+    typed_controls = module(HERE / 'recipes_typed_controls.py', 'canonical_current_explicit_typed_controls')
+    derived, proofs = prepare_module.typed_control_plan(derived, proofs, typed_controls)
+    derived, proofs = prepare_module.constructor_plan(derived, proofs, constructors)
     prepare_module.verify_derivations(old, derived, proofs)
     for relative, raw in derived.items():
         if raw != old[relative]:
@@ -191,6 +236,7 @@ def prepare(args):
         transition_implementation_sha256=sha(ordinary(actual_here / 'transition.py')),
         derived_qualification_sha256=profile['derived_qualification_sha256'],
         helper_inputs=helpers, component_admission_inputs=component_inputs,
+        additional_original_inputs=proofs['additional_original_inputs'],
         native_execution_performed_by_preparation=False, whole_pytorch_rewrite_complete=False)
     (actual_here / 'run-config.json').write_bytes(encoded(config))
     materials = copy_reference_materials(args.reference_materials.resolve(strict=True), candidate / 'build')
@@ -205,10 +251,17 @@ def prepare(args):
         status='PREPARED_EXACT_SOURCES_NATIVE_NOT_RUN', original_repository=str(original),
         candidate_repository=str(candidate), build_directory=str(build),
         source_sha256=profile['source_sha256'], native_sha256=profile['native_sha256'],
-        original_files=205, derived_files=len(proofs['files']), original_groups=35,
+        original_files=205, additional_original_files=len(proofs['additional_original_inputs']),
+        total_original_files_verified=proofs['total_original_files_verified'],
+        derived_files=len(proofs['files']), original_groups=35,
         original_cases=16365, additional_f64_cases=1124, additional_f64_sessions=1175,
         semantic_files=18, semantic_sites=50, strict_semantic_reference_rows_required=16,
         f64_control_files=2, f64_control_sites=proofs['f64_control_replacements'],
+        typed_control_files=proofs['typed_control_files'], typed_control_sites=proofs['typed_control_replacements'],
+        strict_typed_unary_reference_rows_required=10, original_typed_protocol_control_positions=90,
+        constructor_admission_files=proofs['constructor_admission_files'],
+        constructor_admission_sites=proofs['constructor_admission_replacements'],
+        original_constructor_physical_domain_still_required=True,
         strict_f64_Half_reference_rows_required=2, original_f64_protocol_control_positions=19,
         complete_original_source_inverses_verified=True, actual_native_component_chain_verified=True,
         reference_materials_copied_without_modifying_records=True, reference_installed_files=12567,

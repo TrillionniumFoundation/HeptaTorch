@@ -5,6 +5,36 @@ qualification inputs and binds it to the actual cold 933-function, 17-object
 native build. It retains the original 35 groups and 16,365 cases, together with
 the mandatory 1,124-case, 1,175-session public F64 view gate.
 
+## Completed source and typed ReLU successor scopes
+
+The frozen C6 preparation passed all 31 source-admission gates. The original
+205-input inventory is unchanged; one separately pinned original constructor
+observer extends that source domain to 206 complete original inputs.
+
+The same actual933 image then passed all 776 original typed ReLU cases and
+all 90 original protocol positions: 21,953 frames, 75,520 assertions, 5,702
+complete owner captures, eight mapping reads and four actual allocation
+refusals with recovery. Ten original Half/BF16 unary requests now have explicit
+successful successors, each bound to a separately executed strict Torch
+reference. The remaining fourteen Half/BF16 unary refusals stay required.
+The child and outer original physical readers both completed successfully.
+
+The Generator131 successor reader also completed on the original captured
+94-plus-37-case execution. It checked the complete original raw execution;
+that readback did not start a new native or Torch process. Its two metadata
+field substitutions have a complete source inverse.
+
+The original complete35 execution finished with 29 passing groups and six
+failed groups. That terminal FAIL remains unchanged. These scoped successors
+do not relabel the old run as a whole35 pass.
+
+The complete nine-report capsule, fourteen executed source files, all declared
+source inverses and actual terminal receipts are in
+[evidence/typed-successors-v2](evidence/typed-successors-v2/publication.json).
+The capsule includes the old failed typed and source-preflight reports exactly.
+It preserves complete reports, not the entire raw native/reference directories.
+The whole-project gate remains HOLD.
+
 ## Source admission
 
 original-inputs.json pins every byte of the 205 original observer inputs at
@@ -12,8 +42,9 @@ commit d7130c5ac6125795066b4fd254a46753043026fa. isolate.py creates an independe
 original checkout and candidate, copies the complete declared helpers and actual
 fixed-wheel reference materials, and constructs an explicit run configuration.
 
-The source plan changes 50 original files at 210 unique sites. Every stage has a
-complete byte inverse back to those physical original files. The actual current
+The source plan records every changed file and unique replacement site. Every
+stage has a complete byte inverse back to its physical original files, including
+the separately admitted constructor observer and six explicit typed-control sites. The actual current
 source, manifest, all 17 compiler objects, link request, executable and process
 streams have their own cold-build admission. Historical source proofs explicitly
 name the restored historical subject.
@@ -65,7 +96,7 @@ complete donor-pin audit, its replayable source-review script and exact revision
 metadata. These source publications do not contain the full stage-payload or raw
 numerical archives; their manifests record that scope.
 
-## Numerical work in progress
+## Earlier numerical scopes and preserved failures
 
 The preceding F64 run retained all 1,175 sessions: 1,174 passed, and packet-controls
 failed at the obsolete Half direct-view refusal. Its original failure and the
@@ -78,7 +109,7 @@ retains its failure at a historical terminal-owner donor pin before native
 execution. Helper revision3 now binds the actual donor, restores every original
 file byte and verifies that the copied nested function body remains identical.
 The numerical terminal function is unchanged. The fresh v4 scoped execution subsequently passed, as recorded below. The
-complete original35 qualification remains pending actual completion.
+complete original35 qualification later finished with the unchanged 29/35 failed scope.
 
 The strict two-case F64 control reference, complete F64 native run and independent
 physical Replay have now passed on the same actual build. All 1,124 cases and
@@ -89,9 +120,10 @@ reapplied the complete numerical, geometry, lifetime and EOF predicates without
 starting native or Torch processes. Selected reports are in evidence/f64-view-v2;
 the complete raw numerical archive remains unpublished.
 
-The complete original 35-group numerical qualification remains pending. Source
-admission grants no numerical, schema, subsystem or whole-PyTorch completion
-credit. The whole-project gate remains HOLD.
+The complete original 35-group run is now preserved as FAIL with 29 passing
+groups. Source admission grants no numerical, schema, subsystem or whole-PyTorch
+completion credit. Later scoped results remain separate. The whole-project gate
+remains HOLD.
 
 ## Executed v4 F64 and the isolated Half47 fixture-path repair
 
