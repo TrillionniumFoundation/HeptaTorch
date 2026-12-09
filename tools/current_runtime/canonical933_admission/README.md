@@ -77,8 +77,8 @@ those controls, not all 371 native Half-negation cases. The v3 Half47 preflight
 retains its failure at a historical terminal-owner donor pin before native
 execution. Helper revision3 now binds the actual donor, restores every original
 file byte and verifies that the copied nested function body remains identical.
-The numerical terminal function is unchanged. The fresh v4 scoped execution and
-complete original35 qualification remain pending actual completion.
+The numerical terminal function is unchanged. The fresh v4 scoped execution subsequently passed, as recorded below. The
+complete original35 qualification remains pending actual completion.
 
 The strict two-case F64 control reference, complete F64 native run and independent
 physical Replay have now passed on the same actual build. All 1,124 cases and
@@ -114,5 +114,39 @@ restores the frozen launcher. All original numerical functions except the
 single Half47 path expression remain byte identical; the original 239-case
 comparison has not received PASS credit from this source repair.
 
-This publication records the corrected scoped job as pending. It does not
-establish a complete35 pass and does not include the full raw numerical archive.
+At that earlier publication, the corrected scoped job was pending. That source
+repair did not establish a complete35 pass or include the full raw numerical
+archive. Its subsequent scoped execution is recorded below.
+
+## Completed v4 scoped execution and the complete35 launch
+
+The metadata-fix2 scoped job completed with exit zero and complete durable
+stdout/stderr. The 239 original Half47 entry requests passed with 1,883 frames
+and 10,559 assertions. Both original Half-negation control bodies passed all
+46 slots, with 346 frames and 1,466 assertions. The complete original physical
+Replay passed for both scopes. Six native children reached their required EOFs;
+all bound inputs remained unchanged.
+
+The explicitly declared 16 successors used the separate strict 16-case reference
+and contributed 264 native frames. The original request positions, wire bytes,
+numerical expectations outside those declared successors, and physical reader
+were retained. This scoped result does not alone qualify all 47 Half47 cases,
+all 371 Half-negation cases, or the complete35 run.
+
+The first fixture repair had completed its native 239 requests but failed its
+outer reader comparison because tuples and Paths had not crossed the original
+JSON normalization boundary. The metadata-fix2 successor normalizes those
+metadata values and requires equality with the actual child JSON. Its exact
+whole-file inverse and the preceding failure remain recorded; no original
+numerical predicate was removed and the failed report was not reclassified.
+
+[evidence/v4-scoped-metadata-fix2](evidence/v4-scoped-metadata-fix2/publication.json)
+contains the exact external launcher and driver, source inverses, terminal
+receipts, selected result summaries and the actual complete35 launch observation.
+The complete35 driver retained all 35 groups, all 16,365 declared cases and every
+original per-group timeout. Waiting for the shared oracle lock does not consume
+its execution deadline. The launch snapshot is not a terminal qualification:
+its initial status field is FAIL by construction, and only a later terminal
+result can establish execution completion. This publication does not include
+the full scoped numerical report or raw directories. The whole-project gate
+remains HOLD.
