@@ -1,0 +1,11 @@
+# Actual 1009 ELU reports
+
+This checkpoint contains the complete original main report (13,417,844 bytes before gzip), the complete independent readback report, and the actual process receipts and logs. Gzip uses an empty filename and mtime 0; producer-manifest.json records raw SHA-256, compressed SHA-256, raw byte length and Git blob SHA-1 for every artifact. The report bodies are preserved without editing or replacing them with counters.
+
+The actual main process 1a25a676404-e37d-22719 completed with exit 0 and both streams at EOF. It checked all 720 layout cases, all unchanged original 1,536 ELU cases (1,440 forward/backward successes and 96 alpha refusals), 14 lifecycle/dtype checks and a forward allocation-refusal/recovery control. There were 73 native processes and 42,916 frames, with the original 11 reference checks and all 12,567 installed-wheel members checked before and after.
+
+The separate actual reader process 1a25a70c28a-e37d-22803 completed with exit 0 and both streams at EOF. Its report records complete physical replay of 42,916 frames and all 20,519 owner archives, and reexecution of the unchanged 720 + 1,536 numerical/geometry assertions from captured bytes. It did not run Torch or the native executable. Lifecycle/resource numerical assertions were not reexecuted by this reader; the original report explicitly preserves that limit.
+
+The first backward-resource probe failure is also retained. Its later correction and successful rerun are independent records; the failed report is not overwritten. The first reader launch had an unknown historical execution outcome and was explicitly fenced against future execution; its management receipt is retained without inventing an exit status.
+
+publication-checkpoint.json lists the exact transport boundary of this commit. The large complete read-files census and the full original raw-capture archives are being transferred in separate batches. This checkpoint therefore does not claim that a remote checkout already contains the complete physical replay closure. The original reports, raw files and existing gzip archives remain preserved on the execution host. No prior numerical PASS is transferred, and no full PyTorch rewrite completion is claimed.
