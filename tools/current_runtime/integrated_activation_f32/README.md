@@ -1,0 +1,9 @@
+# Integrated native activation candidate
+
+This source combines the exact complete Softplus CPU 1020 parent with SiLU FMA 1015 and LeakyReLU layout 1010 components over the same immutable 1009 ancestor. It retains all component math bodies and every other Softplus body byte-for-byte. Six shared routing/ownership functions change and seven functions are appended, producing 1027 functions.
+
+The SiLU outer unary wrapper precedes the unchanged original outer unary, which still reaches the Softplus parameterized dispatcher. Backward application chains graph69 to the complete original Softplus graph70 wrapper and then the unchanged 1009 implementation. ELU66, Softplus70 and SiLU69 share the existing incoming-gradient-first contribution geometry; Leaky62 retains its separate input-first helper. The original epoch, live, nonempty and parent guards stay intact. Only the graph-selection predicates and explicitly reviewed routing branch are composed.
+
+The source projector checks whole-function bodies, exact original order, full external call domain, all component source/contract pins, a byte-exact full1020 inverse and independent reconstruction. Each component independently recovers the same full original800 source. Twenty production-inverse rejection controls cover changed component math, lost Softplus wrapper, swapped Leaky operands, missing graph hooks and incomplete source census.
+
+This checkpoint is source implementation. Source sealing, two independent cold builds, all complete numerical/physical matrices and mixed-operator graph composition must run on the new image. Existing component PASS results do not transfer to this candidate. LogSigmoid1029 remains a separately qualified successor until it is independently integrated. No production-wide PyTorch contract is marked complete.
