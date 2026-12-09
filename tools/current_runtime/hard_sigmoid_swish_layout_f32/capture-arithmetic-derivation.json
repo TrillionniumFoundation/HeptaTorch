@@ -1,0 +1,115 @@
+{
+  "files": {
+    "capture.py": {
+      "bytes": 25919,
+      "edits": [
+        {
+          "after": "    def add_(self,tensor,value):\n        need(type(value) is float and value==1.0 and not self.real_torch.is_grad_enabled(),\n             'the original four no-grad add_(1.0) calls')\n        before=self.tensor(tensor)\n        result=tensor.add_(value)\n        after=self.tensor(tensor)\n        need(result is tensor,'actual in-place operation returns the same real Tensor')\n        self.call(dict(kind='add_inplace',operation='Tensor.add_',current_case=self.current_case(),\n            value_binary64_word=0x3ff0000000000000,grad_enabled=False,input=before,input_after=after,\n            returned_same_tensor=True))\n        return result\n\n    def add(self,left,right):\n        left_before,right_before=self.tensor(left),self.tensor(right)\n        result=left+right\n        left_after,right_after=self.tensor(left),self.tensor(right)\n        need(left_before==left_after and right_before==right_after,'actual original fanout inputs unchanged')\n        self.call(dict(kind='add',operation='Tensor.__add__',current_case=self.current_case(),\n            left=left_before,right=right_before,left_after=left_after,right_after=right_after,\n            grad_enabled=bool(self.real_torch.is_grad_enabled()),output=self.tensor(result)))\n        return result\n\n    def session(self,wire,image,*,directory):",
+          "before": "    def session(self,wire,image,*,directory):"
+        },
+        {
+          "after": "    def finish_failure(self,error,original_traceback):\n        \"\"\"Persist only the actual prefix; never conceal or convert the exception.\"\"\"\n        errors=[]\n        def attempt(role,function):\n            try:\n                return function()\n            except BaseException as failure:\n                errors.append(dict(role=role,type=type(failure).__name__,message=str(failure),\n                    traceback=__import__('traceback').format_exc()))\n                return None\n        def finish_import():\n            if not self.import_finished:\n                self.custody.finish_torch_capture(self.import_capture)\n                self.import_finished=True\n        attempt('torch-import-stream-finalization',finish_import)\n        wheel_after=False\n        if self.wheel is not None:\n            before_after=self.pytorch/'installed-after.json'\n            if not before_after.exists():\n                attempt('actual-post-failure-wheel-read',lambda:self.custody.finish_wheel_entities(\n                    self.wheel,self.custody.actual_process(self.actual_script)))\n            wheel_after=before_after.is_file() and not any(row['role']=='actual-post-failure-wheel-read' for row in errors)\n        attempt('already-observed-source-inputs-unchanged',self.inputs.finish)\n        attempt('torch-prefix',lambda:save_new(self.capture/'torch-calls-prefix.json',\n            dict(status='FAILED_CAPTURE_PREFIX',calls=self.calls,complete_matrix=False)))\n        attempt('native-prefix',lambda:save_new(self.capture/'sessions-prefix.json',\n            dict(status='FAILED_CAPTURE_PREFIX',sessions=[self.session_rows[s.name] for s in self.sessions],\n                 events=self.events,complete_six_sessions=False)))\n        attempt('source-prefix',lambda:save_new(self.capture/'source-inputs-prefix.json',self.inputs.files))\n        files=[]\n        def census():\n            for path in sorted(self.output.rglob('*')):\n                need(not path.is_symlink() and (path.is_file() or path.is_dir()),'regular actual failed-output prefix')\n                if path.is_file():\n                    raw,record=regular(path)\n                    files.append(dict(path=str(path.relative_to(self.output)),bytes=len(raw),sha256=sha(raw),mode=record['mode']))\n        attempt('complete-prefix-file-census',census)\n        forward=sum(row['kind']=='forward' for row in self.calls)\n        backward=sum(row['kind']=='backward' for row in self.calls)\n        arithmetic=sum(row['kind'] in ('add_inplace','add') for row in self.calls)\n        missing=[]\n        if self.context is None: missing.append('complete-original-eleven-provenance-and-reference-context')\n        if self.wheel is None: missing.append('complete-installed-wheel-before')\n        if not wheel_after: missing.append('complete-installed-wheel-after')\n        if len(self.sessions)!=6 or not all(s.finished for s in self.sessions): missing.append('complete-six-normal-session-finishes')\n        if forward!=1064 or backward!=831 or arithmetic!=5: missing.append('complete-original-reference-call-matrix')\n        missing.extend(['complete-1044-case-report','complete-2935-expected-index','full-67-predicate-replay'])\n        manifest=dict(schema='heptatorch.hard-activation.failed-capture-prefix.v1',status='FAILED_CAPTURE_PREFIX',\n            recorded_output=str(self.output),error=dict(type=type(error).__name__,module=type(error).__module__,\n                message=str(error),traceback=original_traceback),current_case=self.current_case(),\n            initial_process=self.initial,actual_process=None if self.context is None else self.context['actual_process'],\n            source_inputs=self.inputs.files,files=files,actual_forward_calls=forward,actual_backward_calls=backward,\n            actual_arithmetic_calls=arithmetic,actual_native_sessions=len(self.sessions),resource_events=len(self.events),\n            full_installed_wheel_read_after_failure=wheel_after,missing_complete_roles=missing,finalizer_errors=errors,\n            successful_capture_completed_before_later_failure=bool(self.finished),\n            original_exception_rethrown=True,runtime_qualified=False,complete_matrix=False,full_predicate_replay_performed=False,\n            preexisting_failed_capture_repaired=False)\n        return attempt('failure-prefix-manifest',lambda:save_new(self.capture/'failure-prefix.json',manifest))\n\n    def finish(self):\n        need(not self.finished and self.context is not None,",
+          "before": "    def finish(self):\n        need(not self.finished and self.context is not None,"
+        },
+        {
+          "after": "        self.finished=False\n        self.import_finished=False\n        self.wheel=None\n        save_new(self.capture/'begin.json'",
+          "before": "        self.finished=False\n        save_new(self.capture/'begin.json'"
+        },
+        {
+          "after": "        self.custody.finish_torch_capture(self.import_capture)\n        self.import_finished=True\n        actual=",
+          "before": "        self.custody.finish_torch_capture(self.import_capture)\n        actual="
+        },
+        {
+          "after": "        backwards=[]\n        arithmetic={'add_inplace':0,'add':0}\n        for row in self.calls:\n            if row['kind']=='forward': forward[row['operation']]+=1\n            elif row['kind']=='backward': backwards.append(row)\n            else:\n                need(row['kind'] in arithmetic,'only five declared original arithmetic calls')\n                arithmetic[row['kind']]+=1\n        need(arithmetic=={'add_inplace':4,'add':1},'all five original arithmetic calls recorded')\n",
+          "before": "        backwards=[]\n        for row in self.calls:\n            if row['kind']=='forward': forward[row['operation']]+=1\n            else: backwards.append(row)\n"
+        },
+        {
+          "after": "            standalone_factory_view_add_and_mutation_calls_intercepted=False,\n            standalone_factory_and_view_calls_intercepted=False,\n            all_original_arithmetic_calls_intercepted=True,arithmetic_counts=arithmetic,\n            coverage='Every original functional activation/round and Tensor.backward call, actual leaf gradients, all four add_(1.0) mutations and the one fanout addition. Factory/view construction is reconstructed from original bytes and integer layout during replay; it is not counted as intercepted Torch calls.'))",
+          "before": "            standalone_factory_view_add_and_mutation_calls_intercepted=False,\n            coverage='Every functional hardsigmoid/hardswish/leaky_relu/round call; every Tensor.backward call and its actual observed leaf gradient. Tensor factory/view/add/mutation calls retain original execution and are not individually intercepted.'))"
+        },
+        {
+          "after": "            actual_backward_successes=829,actual_backward_exceptions=2,\n            actual_arithmetic_calls=5,arithmetic_counts=arithmetic,\n            all_original_owner_reads_saved=True,",
+          "before": "            actual_backward_successes=829,actual_backward_exceptions=2,\n            all_original_owner_reads_saved=True,"
+        },
+        {
+          "after": "def begin(args,qualifier):\n    state=State(args,qualifier)\n    args._hard_actual_capture_state=state\n    return state\n",
+          "before": "def begin(args,qualifier):\n    return State(args,qualifier)\n"
+        }
+      ],
+      "parent_bytes": 19547,
+      "parent_path": "/tmp/heptatorch-hard-activations-qualifier-draft/capture-v1/capture.py",
+      "parent_sha256": "4912f5b1e8439017bf7e88bc4664d0ef71fb58202107b3d2a6c19425fa07fb95",
+      "sha256": "2fc8a0a832a04aa44f39f9cc980eb691eb3db715fd713b38bca43f3c588a59df",
+      "whole_file_inverse": true
+    },
+    "qualify.py": {
+      "bytes": 41870,
+      "edits": [
+        {
+          "after": "                observation_state.add_(px, 1.0)",
+          "before": "                px.add_(1.0)"
+        },
+        {
+          "after": "                observation_state.add_(py, 1.0)",
+          "before": "                py.add_(1.0)"
+        },
+        {
+          "after": "        py = observation_state.add(activation(torch, px, 0), activation(torch, px, 1))",
+          "before": "        py = activation(torch, px, 0) + activation(torch, px, 1)"
+        },
+        {
+          "after": "    except BaseException as error:\n        original_traceback = traceback.format_exc()\n        save(args.output / \"failure.json\", {\"status\": \"FAIL\", \"traceback\": original_traceback,\n                                           \"runtime_qualified\": False})\n        state = getattr(args, \"_hard_actual_capture_state\", None)\n        if state is not None:\n            try:\n                state.finish_failure(error, original_traceback)\n            except BaseException:\n                try:\n                    save(args.output / \"failure-finalizer-error.json\", {\"status\": \"FAILED_CAPTURE_FINALIZER\",\n                         \"traceback\": traceback.format_exc(), \"original_failure_preserved\": True})\n                except BaseException:\n                    pass\n        raise\n",
+          "before": "    except BaseException:\n        save(args.output / \"failure.json\", {\"status\": \"FAIL\", \"traceback\": traceback.format_exc(),\n                                           \"runtime_qualified\": False})\n        raise\n"
+        }
+      ],
+      "parent_bytes": 41249,
+      "parent_path": "/tmp/heptatorch-hard-activations-qualifier-draft/capture-v1/qualify.py",
+      "parent_sha256": "95cb190e27c9e74e77e2dce9589cc41f302a4dc9536666bd41c70276d2f20ad2",
+      "sha256": "11e51f75b546b6c9a39090fe7eb260f360db8ab869bdd01012caacea959bc007",
+      "whole_file_inverse": true
+    },
+    "read_record.py": {
+      "bytes": 25254,
+      "edits": [
+        {
+          "after": "QUALIFIER='11e51f75b546b6c9a39090fe7eb260f360db8ab869bdd01012caacea959bc007'",
+          "before": "QUALIFIER='95cb190e27c9e74e77e2dce9589cc41f302a4dc9536666bd41c70276d2f20ad2'"
+        },
+        {
+          "after": "    forwards=[];backwards=[];arithmetic=[];counts={key:0 for key in FORWARD_COUNTS}",
+          "before": "    forwards=[];backwards=[];counts={key:0 for key in FORWARD_COUNTS}"
+        },
+        {
+          "after": "        elif row['kind']=='add_inplace':\n            before=tensor(row['input'],blobs);after=tensor(row['input_after'],blobs)\n            need(row['operation']=='Tensor.add_' and row['value_binary64_word']==0x3ff0000000000000\n                 and row['grad_enabled'] is False and row['returned_same_tensor'] is True,\n                 'exact original actual no-grad add_(1.0) call')\n            need(all(before[key]==after[key] for key in before if key not in ('version','physical','logical'))\n                 and after['version']==before['version']+1,'actual same-tensor mutation and single version increment')\n            arithmetic.append(row)\n        elif row['kind']=='add':\n            for key in ('left','right','left_after','right_after','output'): tensor(row[key],blobs)\n            need(row['operation']=='Tensor.__add__' and row['grad_enabled'] is True\n                 and row['left']==row['left_after'] and row['right']==row['right_after'],\n                 'actual original fanout addition and unchanged operands')\n            arithmetic.append(row)\n        else:\n            need(row['kind']=='backward' and row['kwargs']",
+          "before": "        else:\n            need(row['kind']=='backward' and row['kwargs']"
+        },
+        {
+          "after": "    need({kind:sum(row['kind']==kind for row in arithmetic) for kind in ('add_inplace','add')}=={'add_inplace':4,'add':1}\n         and calls['arithmetic_counts']=={'add_inplace':4,'add':1}\n         and calls['all_original_arithmetic_calls_intercepted'] is True\n         and calls['standalone_factory_and_view_calls_intercepted'] is False\n         and manifest['actual_arithmetic_calls']==5,'complete five actual arithmetic calls and explicit factory/view scope')\n    cases=parse(inputs.bind(recorded/'cases.json'))",
+          "before": "    cases=parse(inputs.bind(recorded/'cases.json'))"
+        },
+        {
+          "after": "        actual_backward_successes=829,actual_backward_exceptions=2,actual_arithmetic_calls=5,frozen_inputs=frozen_count,",
+          "before": "        actual_backward_successes=829,actual_backward_exceptions=2,frozen_inputs=frozen_count,"
+        }
+      ],
+      "parent_bytes": 23687,
+      "parent_path": "/tmp/heptatorch-hard-activations-qualifier-draft/capture-v1/read_record.py",
+      "parent_sha256": "adb296803d659686a20af00c3912bcc352a3fe5401f033f2aa7a2ecb64e6b91a",
+      "sha256": "72f11d706446246819cfce011a0615862c3e033e2d2149da6c2bd11c1d94b9e9",
+      "whole_file_inverse": true
+    }
+  },
+  "new_actual_arithmetic_records": 5,
+  "numeric_or_native_or_Torch_executed": false,
+  "original_actual_session_roles": 6,
+  "original_assert_ASTs_unchanged": 67,
+  "original_backward_call_sites_unchanged": 10,
+  "original_case_count": 1044,
+  "original_controls": 38,
+  "original_expected_entities": 2935,
+  "original_full_matrix_not_executed_by_this_derivation": true,
+  "original_session_call_sites_unchanged": 3,
+  "parent_execution_status": "FAILED_AT_LAYOUT22_STRIDES",
+  "schema": "heptatorch.hard-activation.capture-successor-source-inverse.v1",
+  "status": "SOURCE_DRAFT_ONLY"
+}

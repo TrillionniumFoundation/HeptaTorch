@@ -1,0 +1,68 @@
+fn native_hard_activation_output_layout(s:mutbuf,y:u64,x:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,y:u64,x:u64)
+  yp:u64 = call(s,y) {"function":"dptr"}
+  xp:u64 = call(s,x) {"function":"dptr"}
+  contiguous:u64 = call(s,x) {"function":"is_contiguous"}
+  zero:u64 = const() {"value":0}
+  is_contiguous_output:bool = compare.ne(contiguous,zero)
+  branch is_contiguous_output contiguous_output(s,y,yp) rank_check(s,y,x,yp,xp)
+block contiguous_output(sb:mutbuf,yb:u64,pb:u64)
+  stride_offset_b:u64 = const() {"value":128}
+  output_strides_b:u64 = int.add.wrap(pb,stride_offset_b)
+  contiguous_written:u64 = call(sb,yb,output_strides_b) {"function":"incoming_contiguous_layout"}
+  ret(contiguous_written)
+block rank_check(sr:mutbuf,yr:u64,xr:u64,pr:u64,qr:u64)
+  rank_r:u64 = call(sr,qr) {"function":"getw"}
+  four_r:u64 = const() {"value":4}
+  rank_four:bool = compare.eq(rank_r,four_r)
+  zero_r:u64 = const() {"value":0}
+  one_r:u64 = const() {"value":1}
+  branch rank_four channel_loop(sr,yr,xr,pr,qr,zero_r,one_r) dense_check(sr,yr,xr,pr,qr)
+block channel_loop(sc:mutbuf,yc:u64,xc:u64,pc:u64,qc:u64,ic:u64,ec:u64)
+  four_c:u64 = const() {"value":4}
+  channel_more:bool = compare.lt(ic,four_c)
+  branch channel_more channel_axis(sc,yc,xc,pc,qc,ic,ec) channel_output(sc,pc)
+block channel_axis(sa:mutbuf,ya:u64,xa:u64,pa:u64,qa:u64,ia:u64,ea:u64)
+  order_a:u64 = const() {"value":131841}
+  eight_a:u64 = const() {"value":8}
+  shift_a:u64 = int.mul.wrap(ia,eight_a)
+  packed_a:u64 = int.shr.checked(order_a,shift_a)
+  mask_a:u64 = const() {"value":255}
+  axis_a:u64 = bit.and(packed_a,mask_a)
+  field_a:u64 = int.mul.wrap(axis_a,eight_a)
+  shape_offset_a:u64 = const() {"value":96}
+  shape_base_a:u64 = int.add.wrap(qa,shape_offset_a)
+  shape_at_a:u64 = int.add.wrap(shape_base_a,field_a)
+  size_a:u64 = call(sa,shape_at_a) {"function":"getw"}
+  stride_offset_a:u64 = const() {"value":128}
+  stride_base_a:u64 = int.add.wrap(qa,stride_offset_a)
+  stride_at_a:u64 = int.add.wrap(stride_base_a,field_a)
+  stride_a:u64 = call(sa,stride_at_a) {"function":"getw"}
+  one_a:u64 = const() {"value":1}
+  singleton_a:bool = compare.eq(size_a,one_a)
+  stride_valid_a:bool = compare.eq(stride_a,ea)
+  channel_valid_a:bool = bool.or(singleton_a,stride_valid_a)
+  next_expected_a:u64 = int.mul.wrap(ea,size_a)
+  next_index_a:u64 = int.add.wrap(ia,one_a)
+  branch channel_valid_a channel_loop(sa,ya,xa,pa,qa,next_index_a,next_expected_a) dense_check(sa,ya,xa,pa,qa)
+block channel_output(so:mutbuf,po:u64)
+  order_o:u64 = const() {"value":131841}
+  zero_o:u64 = const() {"value":0}
+  channels_written:u64 = call(so,po,order_o,zero_o) {"function":"pointwise_write_order"}
+  ret(channels_written)
+block dense_check(sd:mutbuf,yd:u64,xd:u64,pd:u64,qd:u64)
+  dense_d:u64 = call(sd,xd) {"function":"is_dense"}
+  zero_d:u64 = const() {"value":0}
+  preserve_d:bool = compare.ne(dense_d,zero_d)
+  branch preserve_d preserve(sd,yd,xd) infer(sd,pd,qd)
+block preserve(sp:mutbuf,yv:u64,xv:u64)
+  preserved:u64 = call(sp,yv,xv) {"function":"native_clamp_empty_layout"}
+  ret(preserved)
+block infer(si:mutbuf,pi:u64,qi:u64)
+  stride_offset_i:u64 = const() {"value":128}
+  input_strides_i:u64 = int.add.wrap(qi,stride_offset_i)
+  order_i:u64 = call(si,qi,input_strides_i,input_strides_i) {"function":"native_gradient_mul_axis_order"}
+  zero_i:u64 = const() {"value":0}
+  inferred_written:u64 = call(si,pi,order_i,zero_i) {"function":"pointwise_write_order"}
+  ret(inferred_written)
+end

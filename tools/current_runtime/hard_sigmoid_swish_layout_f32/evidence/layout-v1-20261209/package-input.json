@@ -1,0 +1,344 @@
+{
+  "reader": "#!/usr/bin/env python3\n\"\"\"Verify and restore exact source/report bytes; no native or Torch execution.\"\"\"\nimport argparse,base64,hashlib,json,lzma,re\nfrom pathlib import Path\n\ndef need(value,message):\n    if not value:raise ValueError(message)\nsha=lambda raw:hashlib.sha256(raw).hexdigest()\ndef original_status(value):\n    return value.get('status') if isinstance(value,dict) else None\ndef read(directory,expected,output=None):\n    raw=(directory/'artifact-capsule.json').read_bytes()\n    need(sha(raw)==expected,'explicit trusted report-manifest SHA256')\n    manifest=json.loads(raw)\n    need(manifest['schema']=='heptatorch.lossless-build-source-capsule.v1'\n        and manifest['qualification_performed_by_capsule_reader'] is False\n        and manifest['full_native_raw_included'] is False,'report-only capsule scope')\n    if output is not None:\n        output.mkdir(parents=True,exist_ok=False)\n    checked=[]\n    for row in manifest['reports']:\n        name=row['name'];need(re.fullmatch(r'[a-z0-9-]+\\.(?:json|hepta)',name) is not None,'ordinary report name')\n        chunks=[]\n        need(1<=len(row['parts'])<=256 and 0<row['raw_bytes']<=64<<20,'bounded complete report')\n        for number,part in enumerate(row['parts']):\n            need(part['path']=='payloads/'+name+'.part-%03d.b64'%number,'canonical sequential part name')\n            encoded=(directory/part['path']).read_bytes()\n            need(len(encoded)==part['bytes'] and sha(encoded)==part['sha256'],'complete encoded part')\n            chunks.append(encoded)\n        encoded=b''.join(chunks)\n        need(len(encoded)==row['base64_bytes'] and sha(encoded)==row['base64_sha256'],'complete encoded stream')\n        compressed=base64.b64decode(encoded,validate=True)\n        need(base64.b64encode(compressed)==encoded and len(compressed)==row['xz_bytes']\n            and sha(compressed)==row['xz_sha256'],'canonical complete compression bytes')\n        decoder=lzma.LZMADecompressor(format=lzma.FORMAT_XZ,memlimit=64<<20)\n        restored=decoder.decompress(compressed,max_length=row['raw_bytes']+1)\n        need(decoder.eof and not decoder.unused_data and len(restored)==row['raw_bytes']\n            and sha(restored)==row['raw_sha256'],'single complete XZ EOF and exact original report bytes')\n        need(row['media_type'] in ('application/json','text/x-hepta-hia'),'declared artifact media type')\n        value=json.loads(restored) if row['media_type']=='application/json' else {}\n        need(original_status(value)==row['original_status'],'original PASS/FAIL status is preserved')\n        if output is not None:\n            with (output/name).open('xb') as stream:stream.write(restored)\n        checked.append(dict(name=name,bytes=len(restored),sha256=sha(restored),original_status=original_status(value)))\n    return dict(status='PASS_EXACT_BUILD_SOURCE_BYTES_ONLY',reports=checked,native_execution_performed=False,\n        Torch_execution_performed=False,numerical_qualification_granted=False,full_native_raw_included=False)\ndef main():\n    parser=argparse.ArgumentParser(description=__doc__)\n    parser.add_argument('--directory',type=Path,required=True)\n    parser.add_argument('--expected-manifest-sha256',required=True)\n    parser.add_argument('--output',type=Path)\n    args=parser.parse_args()\n    print(json.dumps(read(args.directory.resolve(strict=True),args.expected_manifest_sha256,args.output),sort_keys=True))\nif __name__=='__main__':main()\n",
+  "source_files": [
+    {
+      "bytes": 2876,
+      "path": "backward.hepta",
+      "sha256": "5a99f508091c1c464ad1858be68c98bba025a76e21db5bfc8be8476912a7e90b"
+    },
+    {
+      "bytes": 3701,
+      "path": "capture_common.py",
+      "sha256": "05c1fe6b1dfe7ca3f6b201c93fcd1411c1ec958805a640906f4c3ec4e0b41477"
+    },
+    {
+      "bytes": 2541,
+      "path": "capture-979-identity-derivation.json",
+      "sha256": "f06c6051e415bf761c0f6b11399f2bb593e5fc7df871098a150edbaacefa5e83"
+    },
+    {
+      "bytes": 15009,
+      "path": "capture-arithmetic-derivation.json",
+      "sha256": "df89539a855bd94cdbdb2970216377c3c8ab4998a45a71571af2bcb02f969133"
+    },
+    {
+      "bytes": 5067,
+      "path": "capture-derivation.json",
+      "sha256": "5603c69e3524065e61277c93f3fd58a0fa77a71576828cc8aa36f7134a2f6f37"
+    },
+    {
+      "bytes": 1286,
+      "path": "capture-implementation.json",
+      "sha256": "453ab3541957c3fd4cc0d08dc06299ff4563e48e0b2955c5d83c9857b0bfc74f"
+    },
+    {
+      "bytes": 25919,
+      "path": "capture.py",
+      "sha256": "2fc8a0a832a04aa44f39f9cc980eb691eb3db715fd713b38bca43f3c588a59df"
+    },
+    {
+      "bytes": 15718,
+      "path": "ci.py",
+      "sha256": "9eeff6f548164df7604a8e9e9420a12e75ff8d0ad6064217f8bd6bd916e700a4"
+    },
+    {
+      "bytes": 2746,
+      "path": "forward.hepta",
+      "sha256": "f90f1c09a66cbb6e7f35fc150b00e9775e144f3fcf0ab439f6ccfcbc037dc325"
+    },
+    {
+      "bytes": 2866,
+      "path": "gate.py",
+      "sha256": "0c9971ed92527f6a6d2637313833911a1f694e1bda045f93b36b9e4260529ec3"
+    },
+    {
+      "bytes": 2876,
+      "path": "history/original-hard978-layout-failure-v1/backward.hepta",
+      "sha256": "5a99f508091c1c464ad1858be68c98bba025a76e21db5bfc8be8476912a7e90b"
+    },
+    {
+      "bytes": 3701,
+      "path": "history/original-hard978-layout-failure-v1/capture_common.py",
+      "sha256": "05c1fe6b1dfe7ca3f6b201c93fcd1411c1ec958805a640906f4c3ec4e0b41477"
+    },
+    {
+      "bytes": 1272,
+      "path": "history/original-hard978-layout-failure-v1/capture-ci-parent-source-derivation.json",
+      "sha256": "b7294fabf1a7aae9dc101afd21face1a35c4df4361d53bcb51c93eb5ded10ec0"
+    },
+    {
+      "bytes": 3196,
+      "path": "history/original-hard978-layout-failure-v1/capture-derivation.json",
+      "sha256": "cc97194452140c0373f9f90a7521d3fc05ec265b2eb5e1b3ce8c49e34195c3ec"
+    },
+    {
+      "bytes": 1199,
+      "path": "history/original-hard978-layout-failure-v1/capture-implementation.json",
+      "sha256": "ee0760a68e49105fafd9785cf18f886afda021642b1a162439650aea9e10c0d7"
+    },
+    {
+      "bytes": 19547,
+      "path": "history/original-hard978-layout-failure-v1/capture.py",
+      "sha256": "4912f5b1e8439017bf7e88bc4664d0ef71fb58202107b3d2a6c19425fa07fb95"
+    },
+    {
+      "bytes": 15718,
+      "path": "history/original-hard978-layout-failure-v1/ci.py",
+      "sha256": "cf75dd2bd4bf3c41e0e0255a460b94c95975eb5c41ea42bfe2b39d63cac2b19a"
+    },
+    {
+      "bytes": 652,
+      "path": "history/original-hard978-layout-failure-v1/failure-interpretation.json",
+      "sha256": "e1dd12ff710ff20088ac1964aff6d8983ee86a7d7b48cf24a24c4333db864f6d"
+    },
+    {
+      "bytes": 2735,
+      "path": "history/original-hard978-layout-failure-v1/forward.hepta",
+      "sha256": "150144f5f34cbba362f27f92f68895e3b38763fbc51c6d63f7474e82bfc798f4"
+    },
+    {
+      "bytes": 2866,
+      "path": "history/original-hard978-layout-failure-v1/gate.py",
+      "sha256": "a08a6dad6fadc52b93834db69a0389788731a1e7e8a824ac34c0f2dc4535f58b"
+    },
+    {
+      "bytes": 237,
+      "path": "history/original-hard978-layout-failure-v1/oracle-lock.acquired.json",
+      "sha256": "6345a3a814abcfc5171f9b27c3f1b8d6b3e1c42f30c479f7dfba78499a35cd0b"
+    },
+    {
+      "bytes": 5284,
+      "path": "history/original-hard978-layout-failure-v1/process.json",
+      "sha256": "955bf608f9888e0ae366db7db7450dbfabc0c59cd96cceda8ada0a6f931e0298"
+    },
+    {
+      "bytes": 11683,
+      "path": "history/original-hard978-layout-failure-v1/project.py",
+      "sha256": "3dc0499457522d93d7187d4652f04d26f031a3ff54ed68a33ec506e6d246212b"
+    },
+    {
+      "bytes": 7311,
+      "path": "history/original-hard978-layout-failure-v1/qualifier-derivation.json",
+      "sha256": "9798fa0c326e10050ec354b95142fcecde323cb7d6d558de923f684ba649f8a6"
+    },
+    {
+      "bytes": 41249,
+      "path": "history/original-hard978-layout-failure-v1/qualify.py",
+      "sha256": "95cb190e27c9e74e77e2dce9589cc41f302a4dc9536666bd41c70276d2f20ad2"
+    },
+    {
+      "bytes": 23687,
+      "path": "history/original-hard978-layout-failure-v1/read_record.py",
+      "sha256": "adb296803d659686a20af00c3912bcc352a3fe5401f033f2aa7a2ecb64e6b91a"
+    },
+    {
+      "bytes": 1328,
+      "path": "history/original-hard978-layout-failure-v1/runner.stderr",
+      "sha256": "ffbb7e6545e23383ce99d403ffd530103cd165f7da5542351279c7cc01464164"
+    },
+    {
+      "bytes": 56601,
+      "path": "history/original-hard978-layout-failure-v1/source-contract.json",
+      "sha256": "58bfcd4be8f3321f48861f6469e97d038d78a7e0b993e4f80e1d3f318675f7c4"
+    },
+    {
+      "bytes": 1072,
+      "path": "history/original-hard978-layout-failure-v1/unary.hepta",
+      "sha256": "414c014a53fc6dc41fa33eeb002a0de6306729efd5ffb8428b0c40843bfe8c96"
+    },
+    {
+      "bytes": 223892,
+      "path": "history/original-hard978-layout-failure-v1/validation/matrix-plan.json",
+      "sha256": "eb54cb20263fb6cc650be1c51c40e8a0276c5224bbcc5226cb17475fa4cb6345"
+    },
+    {
+      "bytes": 405,
+      "path": "history/original-hard978-layout-failure-v1/validation/source-build-terminal-v4.json",
+      "sha256": "e54c83fe0a9be8d6e4e50426affa082f10c31f1680ccac8663cea7f1946cbc25"
+    },
+    {
+      "bytes": 9416,
+      "path": "history/original-hard978-layout-failure-v1/validation/verify_two_cold.py",
+      "sha256": "516a94e458b22cba8b4e3fc309abe4118688e54e490d6c5ed256efa9b580f0cc"
+    },
+    {
+      "bytes": 4809,
+      "path": "history/original-hard978-layout-failure-v1/words.hepta",
+      "sha256": "440094a531941bb1a5737e5946bba3e4b7aad5e86f2cc994571017312ed85144"
+    },
+    {
+      "bytes": 3480,
+      "path": "layout.hepta",
+      "sha256": "353e4a0d691e968d8831eee9434be0f675b350cd7c23b357350df1b7c5727565"
+    },
+    {
+      "bytes": 1116,
+      "path": "local-projection.json",
+      "sha256": "793c16e72b5de13526e68b72cf7171ee5b9bc54e28d2c711a209a9f697a724d2"
+    },
+    {
+      "bytes": 1776,
+      "path": "project-derivation.json",
+      "sha256": "e7ea6a88603cc6b5a1ba4dc30a2b542ccdb6267cd8632a02a3d8f474b3ed06a0"
+    },
+    {
+      "bytes": 11764,
+      "path": "project.py",
+      "sha256": "745d12fffafc6231fa9f0907831dbb5f1faa00c14a1c26aeddcaa03126528a8a"
+    },
+    {
+      "bytes": 7311,
+      "path": "qualifier-derivation.json",
+      "sha256": "9798fa0c326e10050ec354b95142fcecde323cb7d6d558de923f684ba649f8a6"
+    },
+    {
+      "bytes": 41870,
+      "path": "qualify.py",
+      "sha256": "11e51f75b546b6c9a39090fe7eb260f360db8ab869bdd01012caacea959bc007"
+    },
+    {
+      "bytes": 25254,
+      "path": "read_record.py",
+      "sha256": "72f11d706446246819cfce011a0615862c3e033e2d2149da6c2bd11c1d94b9e9"
+    },
+    {
+      "bytes": 57922,
+      "path": "source-contract.json",
+      "sha256": "e88de9aa89c19a08e2e98ba6947f970f79623c743fe5bc9c9fe93d2f467605a7"
+    },
+    {
+      "bytes": 1072,
+      "path": "unary.hepta",
+      "sha256": "414c014a53fc6dc41fa33eeb002a0de6306729efd5ffb8428b0c40843bfe8c96"
+    },
+    {
+      "bytes": 29406,
+      "path": "upstream/Activation-meta.cpp",
+      "sha256": "31420664a58682c659a4fac25a716f9a18f25b122980063c75fe6973fe0e7886"
+    },
+    {
+      "bytes": 55918,
+      "path": "upstream/Activation.cpp",
+      "sha256": "66cca1278103413ab9c566585004f58213a5f870a4daa07c0bc75bd2f30b19b1"
+    },
+    {
+      "bytes": 3464,
+      "path": "upstream/LICENSE",
+      "sha256": "bd018feef8825e88181c84eb7e3aa4eafb8f08a20d9fd6ef948569610c4a3e43"
+    },
+    {
+      "bytes": 15148,
+      "path": "upstream/Loops.h",
+      "sha256": "5d9a5f97ec7aec013103bc44036dcf70fe8d69b81851f608061c5e86e080e433"
+    },
+    {
+      "bytes": 64558,
+      "path": "upstream/TensorIterator.cpp",
+      "sha256": "a71a7ec9ba0532bf1380aa8ebc92975e4acb31414cd4b8eeeba650afe9e4490c"
+    },
+    {
+      "bytes": 29839,
+      "path": "upstream/vec256_float.h",
+      "sha256": "cbb3e06a833ad6cbd6a63b2c8358b9a7b59bc4866278596a9956e65c02634131"
+    },
+    {
+      "bytes": 223892,
+      "path": "validation/matrix-plan.json",
+      "sha256": "eb54cb20263fb6cc650be1c51c40e8a0276c5224bbcc5226cb17475fa4cb6345"
+    },
+    {
+      "bytes": 679,
+      "path": "validation/source-build-terminal-v1.json",
+      "sha256": "f3272aafe1ce934dd943a226d80e0b10d9061142ba8f18cf1e963b6ad28035ef"
+    },
+    {
+      "bytes": 2162,
+      "path": "validation/two-cold-reader-derivation.json",
+      "sha256": "9548bcff1156ee26ba2650c5d64232e6e7cc0599aa9fdd88eb9314ca9a354df4"
+    },
+    {
+      "bytes": 9423,
+      "path": "validation/verify_two_cold.py",
+      "sha256": "fb45d95090decd7dc959279303fc82800c9a90affa2e3fabe40664174c7986ac"
+    },
+    {
+      "bytes": 4809,
+      "path": "words.hepta",
+      "sha256": "440094a531941bb1a5737e5946bba3e4b7aad5e86f2cc994571017312ed85144"
+    }
+  ],
+  "statuses": [
+    {
+      "at_unix_ms": 1796798013668,
+      "audit_recorded": true,
+      "automatic_retry": false,
+      "cancelled": false,
+      "exit_code": 0,
+      "job_id": "1a25981b7e0-e37d-211ee",
+      "log_bytes": {
+        "stderr": {
+          "seen": 0,
+          "stored": 0
+        },
+        "stdout": {
+          "seen": 5366,
+          "stored": 5366
+        }
+      },
+      "log_errors": {
+        "stderr": null,
+        "stdout": null
+      },
+      "log_synced": {
+        "stderr": true,
+        "stdout": true
+      },
+      "log_truncated": {
+        "stderr": false,
+        "stdout": false
+      },
+      "output_complete": true,
+      "output_durable": true,
+      "state": "succeeded",
+      "terminal_publication_confirmed": true,
+      "terminal_publication_protocol": 1,
+      "timed_out": false
+    },
+    {
+      "at_unix_ms": 1796798136176,
+      "audit_recorded": true,
+      "automatic_retry": false,
+      "cancelled": false,
+      "exit_code": 0,
+      "job_id": "1a259832782-e37d-21210",
+      "log_bytes": {
+        "stderr": {
+          "seen": 0,
+          "stored": 0
+        },
+        "stdout": {
+          "seen": 1591,
+          "stored": 1591
+        }
+      },
+      "log_errors": {
+        "stderr": null,
+        "stdout": null
+      },
+      "log_synced": {
+        "stderr": true,
+        "stdout": true
+      },
+      "log_truncated": {
+        "stderr": false,
+        "stdout": false
+      },
+      "output_complete": true,
+      "output_durable": true,
+      "state": "succeeded",
+      "terminal_publication_confirmed": true,
+      "terminal_publication_protocol": 1,
+      "timed_out": false
+    }
+  ]
+}
