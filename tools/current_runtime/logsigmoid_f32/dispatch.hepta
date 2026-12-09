@@ -1,0 +1,36 @@
+fn native_parameterized_elu_unary(request:readbuf,s:mutbuf,record_offset:u64,operation:u64,input:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(request:readbuf,s:mutbuf,record_offset:u64,operation:u64,input:u64)
+  logsigmoid_operation:u64 = const() {"value":65550}
+  selected:bool = compare.eq(operation,logsigmoid_operation)
+  branch selected logsigmoid(s,input) previous(request,s,record_offset,operation,input)
+block previous(pr:readbuf,ps:mutbuf,po:u64,pop:u64,px:u64)
+  previous_result:u64 = call(pr,ps,po,pop,px) {"function":"logsigmoid_previous_parameterized_unary"}
+  ret(previous_result)
+block logsigmoid(ls:mutbuf,lx:u64)
+  valid:u64 = call(ls,lx) {"function":"valid_f32"}
+  zero:u64 = const() {"value":0}
+  invalid:bool = compare.eq(valid,zero)
+  branch invalid failure() evaluate(ls,lx)
+block failure()
+  failure_value:u64 = const() {"value":0}
+  ret(failure_value)
+block evaluate(es:mutbuf,ex:u64)
+  output:u64 = call(es,ex) {"function":"native_f32_logsigmoid"}
+  ret(output)
+end
+fn partial_apply_node(s:mutbuf,y:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,y:u64)
+  p:u64 = call(s,y) {"function":"dptr"}
+  operation_offset:u64 = const() {"value":40}
+  operation_address:u64 = int.add.wrap(p,operation_offset)
+  operation:u64 = call(s,operation_address) {"function":"getw"}
+  logsigmoid_operation:u64 = const() {"value":71}
+  selected:bool = compare.eq(operation,logsigmoid_operation)
+  branch selected logsigmoid(s,y) previous(s,y)
+block logsigmoid(ls:mutbuf,ly:u64)
+  contribution:u64 = call(ls,ly) {"function":"native_f32_logsigmoid_backward"}
+  ret(contribution)
+block previous(ps:mutbuf,py:u64)
+  previous_result:u64 = call(ps,py) {"function":"logsigmoid_previous_apply_node"}
+  ret(previous_result)
+end

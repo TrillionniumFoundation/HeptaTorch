@@ -1,0 +1,40 @@
+fn native_f32_logsigmoid_backward(s:mutbuf,y:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,y:u64)
+  p:u64 = call(s,y) {"function":"dptr"}
+  count_offset:u64 = const() {"value":8}
+  count_address:u64 = int.add.wrap(p,count_offset)
+  count:u64 = call(s,count_address) {"function":"getw"}
+  input_offset:u64 = const() {"value":48}
+  input_address:u64 = int.add.wrap(p,input_offset)
+  input:u64 = call(s,input_address) {"function":"getw"}
+  buffer_offset:u64 = const() {"value":56}
+  buffer_address:u64 = int.add.wrap(p,buffer_offset)
+  buffer:u64 = call(s,buffer_address) {"function":"getw"}
+  gradient_offset:u64 = const() {"value":160}
+  gradient_address:u64 = int.add.wrap(p,gradient_offset)
+  gradient:u64 = call(s,gradient_address) {"function":"getw"}
+  zero:u64 = const() {"value":0}
+  jump loop(s,input,buffer,gradient,count,zero)
+block loop(ls:mutbuf,lx:u64,lb:u64,lg:u64,ln:u64,li:u64)
+  more:bool = compare.lt(li,ln)
+  branch more element(ls,lx,lb,lg,ln,li) finish(ls)
+block element(es:mutbuf,ex:u64,eb:u64,eg:u64,en:u64,ei:u64)
+  width:u64 = const() {"value":4}
+  offset:u64 = int.mul.wrap(ei,width)
+  address:u64 = int.add.wrap(eg,offset)
+  input_word:u64 = call(es,ex,ei) {"function":"tget"}
+  buffer_word:u64 = call(es,eb,ei) {"function":"tget"}
+  incoming:u64 = call(es,address) {"function":"get4"}
+  contribution:u64 = call(input_word,buffer_word,incoming) {"function":"native_logsigmoid_backward_word"}
+  updated:u64 = call(es,ex,ei,contribution) {"function":"gadd"}
+  one:u64 = const() {"value":1}
+  next:u64 = int.add.wrap(ei,one)
+  jump loop(es,ex,eb,eg,en,next)
+block finish(fs:mutbuf)
+  final_zero:u64 = const() {"value":0}
+  error:u64 = call(fs,final_zero) {"function":"getw"}
+  success:bool = compare.eq(error,final_zero)
+  final_one:u64 = const() {"value":1}
+  result:u64 = select(success,final_one,final_zero)
+  ret(result)
+end
