@@ -92,3 +92,27 @@ the complete raw numerical archive remains unpublished.
 The complete original 35-group numerical qualification remains pending. Source
 admission grants no numerical, schema, subsystem or whole-PyTorch completion
 credit. The whole-project gate remains HOLD.
+
+## Executed v4 F64 and the isolated Half47 fixture-path repair
+
+The frozen v4 candidate has now executed the complete original F64 view matrix:
+1,124 cases, 1,175 native sessions, 55,580 frames, 392,279 checks, 30,220 owner
+reads and 10 mapping reads. The full original physical Replay also passed on
+the same repaired933 source and executable. Its fresh strict two-case reference,
+physical report, actual process receipts and selected summaries are retained in
+[evidence/v4-f64-and-fixture-fix](evidence/v4-f64-and-fixture-fix/publication.json).
+The 19 original control positions retain 15 original refusals, two registered
+convolution dtype refusals and two explicitly qualified Half/BF16 successes.
+
+The first v4 scoped Half47 launcher failed before its numerical child because it
+converted the dictionary returned by Fixtures.half47() into a path. Its actual
+failure and the separately completed original 46-slot Half-negative execution
+remain recorded. The external fixture-fix1 launcher changes only three exact
+source sites, including extraction of the dictionary's root path, its physical
+HERE binding and the binding of its own source proof. Its whole-file inverse
+restores the frozen launcher. All original numerical functions except the
+single Half47 path expression remain byte identical; the original 239-case
+comparison has not received PASS credit from this source repair.
+
+This publication records the corrected scoped job as pending. It does not
+establish a complete35 pass and does not include the full raw numerical archive.
