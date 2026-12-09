@@ -1,0 +1,65 @@
+fn native_f32_softplus(s:mutbuf,x:u64,beta_raw:u64,threshold_raw:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,x:u64,beta_raw:u64,threshold_raw:u64)
+  p:u64 = call(s,x) {"function":"dptr"}
+  rank:u64 = call(s,p) {"function":"getw"}
+  shape_offset:u64 = const() {"value":96}
+  shape:u64 = int.add.wrap(p,shape_offset)
+  grad_offset:u64 = const() {"value":32}
+  grad_address:u64 = int.add.wrap(p,grad_offset)
+  requires:u64 = call(s,grad_address) {"function":"getw"}
+  count_offset:u64 = const() {"value":8}
+  count_address:u64 = int.add.wrap(p,count_offset)
+  count:u64 = call(s,count_address) {"function":"getw"}
+  y:u64 = call(s,rank,shape,requires) {"function":"tnew"}
+  zero:u64 = const() {"value":0}
+  failed:bool = compare.eq(y,zero)
+  branch failed failure() layout(s,x,beta_raw,threshold_raw,y,requires,count)
+block failure()
+  failure_value:u64 = const() {"value":0}
+  ret(failure_value)
+block layout(s_l:mutbuf,x_l:u64,rb_l:u64,rt_l:u64,y_l:u64,requires_l:u64,n_l:u64)
+  ready:u64 = call(s_l,y_l,x_l) {"function":"native_hard_activation_output_layout"}
+  zero_l:u64 = const() {"value":0}
+  layout_failed:bool = compare.eq(ready,zero_l)
+  branch layout_failed failure() beta(s_l,x_l,rb_l,rt_l,y_l,requires_l,n_l)
+block beta(s_b:mutbuf,x_b:u64,rb_b:u64,rt_b:u64,y_b:u64,requires_b:u64,n_b:u64)
+  beta_b:u64 = call(s_b,rb_b) {"function":"native_hardtanh_bound_convert"}
+  zero_b:u64 = const() {"value":0}
+  error_b:u64 = call(s_b,zero_b) {"function":"getw"}
+  failed_b:bool = compare.ne(error_b,zero_b)
+  branch failed_b failure() threshold(s_b,x_b,rb_b,rt_b,y_b,requires_b,n_b,beta_b)
+block threshold(s_t:mutbuf,x_t:u64,rb_t:u64,rt_t:u64,y_t:u64,requires_t:u64,n_t:u64,beta_t:u64)
+  threshold_t:u64 = call(s_t,rt_t) {"function":"native_hardtanh_bound_convert"}
+  zero_t:u64 = const() {"value":0}
+  error_t:u64 = call(s_t,zero_t) {"function":"getw"}
+  failed_t:bool = compare.ne(error_t,zero_t)
+  branch failed_t failure() loop(s_t,x_t,rb_t,rt_t,y_t,requires_t,n_t,beta_t,threshold_t,zero_t)
+block loop(s_i:mutbuf,x_i:u64,rb_i:u64,rt_i:u64,y_i:u64,requires_i:u64,n_i:u64,beta_i:u64,threshold_i:u64,index_i:u64)
+  more:bool = compare.lt(index_i,n_i)
+  branch more element(s_i,x_i,rb_i,rt_i,y_i,requires_i,n_i,beta_i,threshold_i,index_i) complete(s_i,x_i,rb_i,rt_i,y_i,requires_i)
+block element(s_e:mutbuf,x_e:u64,rb_e:u64,rt_e:u64,y_e:u64,requires_e:u64,n_e:u64,beta_e:u64,threshold_e:u64,index_e:u64)
+  input_word:u64 = call(s_e,x_e,index_e) {"function":"tget"}
+  output_word:u64 = call(input_word,beta_e,threshold_e) {"function":"native_f32_softplus_word"}
+  output_address:u64 = call(s_e,y_e,index_e) {"function":"taddr"}
+  stored:u64 = call(s_e,output_address,output_word) {"function":"put4"}
+  one_e:u64 = const() {"value":1}
+  next_e:u64 = int.add.wrap(index_e,one_e)
+  jump loop(s_e,x_e,rb_e,rt_e,y_e,requires_e,n_e,beta_e,threshold_e,next_e)
+block complete(s_c:mutbuf,x_c:u64,rb_c:u64,rt_c:u64,y_c:u64,requires_c:u64)
+  zero_c:u64 = const() {"value":0}
+  no_grad:bool = compare.eq(requires_c,zero_c)
+  branch no_grad result(y_c) record_node(s_c,x_c,rb_c,rt_c,y_c,zero_c)
+block result(y_r:u64)
+  ret(y_r)
+block record_node(s_r:mutbuf,x_r:u64,rb_r:u64,rt_r:u64,y_node:u64,zero_r:u64)
+  output_desc:u64 = call(s_r,y_node) {"function":"dptr"}
+  beta_slot:u64 = const() {"value":176}
+  threshold_slot:u64 = const() {"value":184}
+  beta_address:u64 = int.add.wrap(output_desc,beta_slot)
+  threshold_address:u64 = int.add.wrap(output_desc,threshold_slot)
+  beta_saved:u64 = call(s_r,beta_address,rb_r) {"function":"putw"}
+  threshold_saved:u64 = call(s_r,threshold_address,rt_r) {"function":"putw"}
+  graph_operation:u64 = const() {"value":70}
+  recorded:u64 = call(s_r,y_node,graph_operation,x_r,zero_r) {"function":"record"}
+  ret(recorded)
+end

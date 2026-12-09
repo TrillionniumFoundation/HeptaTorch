@@ -1,0 +1,42 @@
+fn native_parameterized_elu_unary(request:readbuf,s:mutbuf,record_offset:u64,operation:u64,input:u64) -> (u64) effects(read,write,trap) entry(route)
+block route(request:readbuf,s:mutbuf,record_offset:u64,operation:u64,input:u64)
+  code:u64 = const() {"value":65549}
+  selected:bool = compare.eq(operation,code)
+  branch selected admit(request,s,record_offset,input) previous(request,s,record_offset,operation,input)
+block previous(r_p:readbuf,s_p:mutbuf,a_p:u64,op_p:u64,x_p:u64)
+  old:u64 = call(r_p,s_p,a_p,op_p,x_p) {"function":"softplus_previous_parameterized_unary"}
+  ret(old)
+block admit(r_a:readbuf,s_a:mutbuf,a_a:u64,x_a:u64)
+  valid:u64 = call(s_a,x_a) {"function":"valid_f32"}
+  zero:u64 = const() {"value":0}
+  failed:bool = compare.eq(valid,zero)
+  branch failed failure() parameters(r_a,s_a,a_a,x_a)
+block failure()
+  result:u64 = const() {"value":0}
+  ret(result)
+block parameters(r_b:readbuf,s_b:mutbuf,a_b:u64,x_b:u64)
+  beta_offset:u64 = const() {"value":24}
+  threshold_offset:u64 = const() {"value":32}
+  beta_address:u64 = int.add.wrap(a_b,beta_offset)
+  threshold_address:u64 = int.add.wrap(a_b,threshold_offset)
+  beta_raw:u64 = call(r_b,beta_address) {"function":"getr"}
+  threshold_raw:u64 = call(r_b,threshold_address) {"function":"getr"}
+  output:u64 = call(s_b,x_b,beta_raw,threshold_raw) {"function":"native_f32_softplus"}
+  ret(output)
+end
+fn partial_apply_node(s:mutbuf,y:u64) -> (u64) effects(read,write,trap) entry(route)
+block route(s:mutbuf,y:u64)
+  descriptor:u64 = call(s,y) {"function":"dptr"}
+  operation_offset:u64 = const() {"value":40}
+  operation_address:u64 = int.add.wrap(descriptor,operation_offset)
+  operation:u64 = call(s,operation_address) {"function":"getw"}
+  graph_code:u64 = const() {"value":70}
+  selected:bool = compare.eq(operation,graph_code)
+  branch selected execute(s,y) previous(s,y)
+block execute(s_e:mutbuf,y_e:u64)
+  result:u64 = call(s_e,y_e) {"function":"native_f32_softplus_backward"}
+  ret(result)
+block previous(s_p:mutbuf,y_p:u64)
+  old:u64 = call(s_p,y_p) {"function":"softplus_previous_apply_node"}
+  ret(old)
+end

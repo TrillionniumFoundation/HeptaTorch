@@ -1,0 +1,32 @@
+fn native_f32_softplus_word(input:u64,beta:u64,threshold:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(input:u64,beta:u64,threshold:u64)
+  scaled:u64 = call(input,beta) {"function":"mulf"}
+  ordered:u64 = call(threshold,scaled) {"function":"ltf"}
+  zero:u64 = const() {"value":0}
+  linear:bool = compare.ne(ordered,zero)
+  branch linear identity(input) nonlinear(scaled,beta)
+block identity(original:u64)
+  ret(original)
+block nonlinear(x_n:u64,beta_n:u64)
+  exponential:u64 = call(x_n) {"function":"expf"}
+  logarithm:u64 = call(exponential) {"function":"native_softplus_log1p_nonnegative"}
+  value:u64 = call(logarithm,beta_n) {"function":"divf"}
+  ret(value)
+end
+fn native_f32_softplus_backward_word(input:u64,incoming:u64,beta:u64,threshold:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(input:u64,incoming:u64,beta:u64,threshold:u64)
+  scaled:u64 = call(input,beta) {"function":"mulf"}
+  ordered:u64 = call(threshold,scaled) {"function":"ltf"}
+  zero:u64 = const() {"value":0}
+  linear:bool = compare.ne(ordered,zero)
+  branch linear identity(incoming) nonlinear(incoming,scaled)
+block identity(original:u64)
+  ret(original)
+block nonlinear(gradient_n:u64,x_n:u64)
+  exponential:u64 = call(x_n) {"function":"expf"}
+  product:u64 = call(gradient_n,exponential) {"function":"mulf"}
+  one:u64 = const() {"value":1065353216}
+  denominator:u64 = call(exponential,one) {"function":"addf"}
+  value:u64 = call(product,denominator) {"function":"divf"}
+  ret(value)
+end

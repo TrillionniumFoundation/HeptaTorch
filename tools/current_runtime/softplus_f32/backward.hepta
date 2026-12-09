@@ -1,0 +1,54 @@
+fn native_f32_softplus_backward(s:mutbuf,y:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,y:u64)
+  p:u64 = call(s,y) {"function":"dptr"}
+  count_offset:u64 = const() {"value":8}
+  count_address:u64 = int.add.wrap(p,count_offset)
+  count:u64 = call(s,count_address) {"function":"getw"}
+  input_offset:u64 = const() {"value":48}
+  input_address:u64 = int.add.wrap(p,input_offset)
+  input:u64 = call(s,input_address) {"function":"getw"}
+  gradient_offset:u64 = const() {"value":160}
+  gradient_address:u64 = int.add.wrap(p,gradient_offset)
+  gradient:u64 = call(s,gradient_address) {"function":"getw"}
+  beta_offset:u64 = const() {"value":176}
+  threshold_offset:u64 = const() {"value":184}
+  beta_address:u64 = int.add.wrap(p,beta_offset)
+  threshold_address:u64 = int.add.wrap(p,threshold_offset)
+  beta_raw:u64 = call(s,beta_address) {"function":"getw"}
+  threshold_raw:u64 = call(s,threshold_address) {"function":"getw"}
+  beta:u64 = call(s,beta_raw) {"function":"native_hardtanh_bound_convert"}
+  zero:u64 = const() {"value":0}
+  error:u64 = call(s,zero) {"function":"getw"}
+  failed:bool = compare.ne(error,zero)
+  branch failed failure() threshold(s,input,gradient,count,beta,threshold_raw)
+block failure()
+  failure_value:u64 = const() {"value":0}
+  ret(failure_value)
+block threshold(s_t:mutbuf,x_t:u64,g_t:u64,n_t:u64,b_t:u64,raw_t:u64)
+  t_t:u64 = call(s_t,raw_t) {"function":"native_hardtanh_bound_convert"}
+  zero_t:u64 = const() {"value":0}
+  error_t:u64 = call(s_t,zero_t) {"function":"getw"}
+  failed_t:bool = compare.ne(error_t,zero_t)
+  branch failed_t failure() loop(s_t,x_t,g_t,n_t,b_t,t_t,zero_t)
+block loop(s_i:mutbuf,x_i:u64,g_i:u64,n_i:u64,b_i:u64,t_i:u64,index_i:u64)
+  more:bool = compare.lt(index_i,n_i)
+  branch more element(s_i,x_i,g_i,n_i,b_i,t_i,index_i) finish(s_i)
+block element(s_e:mutbuf,x_e:u64,g_e:u64,n_e:u64,b_e:u64,t_e:u64,index_e:u64)
+  width:u64 = const() {"value":4}
+  offset:u64 = int.mul.wrap(index_e,width)
+  address:u64 = int.add.wrap(g_e,offset)
+  incoming:u64 = call(s_e,address) {"function":"get4"}
+  input_word:u64 = call(s_e,x_e,index_e) {"function":"tget"}
+  contribution:u64 = call(input_word,incoming,b_e,t_e) {"function":"native_f32_softplus_backward_word"}
+  updated:u64 = call(s_e,x_e,index_e,contribution) {"function":"gadd"}
+  one:u64 = const() {"value":1}
+  next:u64 = int.add.wrap(index_e,one)
+  jump loop(s_e,x_e,g_e,n_e,b_e,t_e,next)
+block finish(s_f:mutbuf)
+  zero_f:u64 = const() {"value":0}
+  error_f:u64 = call(s_f,zero_f) {"function":"getw"}
+  success_f:bool = compare.eq(error_f,zero_f)
+  one_f:u64 = const() {"value":1}
+  result_f:u64 = select(success_f,one_f,zero_f)
+  ret(result_f)
+end

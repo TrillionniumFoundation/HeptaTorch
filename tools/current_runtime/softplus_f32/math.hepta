@@ -1,0 +1,123 @@
+fn native_softplus_log1p_nonnegative(x:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(x:u64)
+  magnitude_mask:u64 = const() {"value":2147483647}
+  magnitude:u64 = bit.and(x,magnitude_mask)
+  infinity:u64 = const() {"value":2139095040}
+  is_nan:bool = compare.gt(magnitude,infinity)
+  branch is_nan nan(x) classify(x,magnitude)
+block nan(x_nan:u64)
+  quiet:u64 = const() {"value":4194304}
+  quiet_nan:u64 = bit.or(x_nan,quiet)
+  ret(quiet_nan)
+block classify(x_class:u64,m_class:u64)
+  zero_class:u64 = const() {"value":0}
+  is_zero:bool = compare.eq(m_class,zero_class)
+  branch is_zero zero(x_class) sign(x_class,m_class)
+block zero(x_zero:u64)
+  ret(x_zero)
+block sign(x_sign:u64,m_sign:u64)
+  sign_mask:u64 = const() {"value":2147483648}
+  sign_bit:u64 = bit.and(x_sign,sign_mask)
+  zero_sign:u64 = const() {"value":0}
+  negative:bool = compare.ne(sign_bit,zero_sign)
+  branch negative domain_error() positive(x_sign,m_sign)
+block domain_error()
+  domain_nan:u64 = const() {"value":2143289344}
+  ret(domain_nan)
+block positive(x_positive:u64,m_positive:u64)
+  inf_positive:u64 = const() {"value":2139095040}
+  is_inf:bool = compare.eq(m_positive,inf_positive)
+  branch is_inf infinite(inf_positive) finite(x_positive)
+block infinite(x_inf:u64)
+  ret(x_inf)
+block finite(x_finite:u64)
+  half:u64 = const() {"value":1056964608}
+  small_value:bool = compare.lt(x_finite,half)
+  branch small_value small(x_finite) reduced(x_finite)
+block small(x_small:u64)
+  wide_small:u64 = call(x_small) {"function":"widen32"}
+  two_small:u64 = const() {"value":4611686018427387904}
+  denominator_small:u64 = call(two_small,wide_small) {"function":"add64"}
+  ratio_small:u64 = call(wide_small,denominator_small) {"function":"div64"}
+  logarithm_small:u64 = call(ratio_small) {"function":"native_softplus_atanh_log"}
+  result_small:u64 = call(logarithm_small) {"function":"narrow64"}
+  ret(result_small)
+block reduced(x_reduced:u64)
+  wide_reduced:u64 = call(x_reduced) {"function":"widen32"}
+  one_reduced:u64 = const() {"value":4607182418800017408}
+  shifted_value:u64 = call(one_reduced,wide_reduced) {"function":"add64"}
+  exponent_shift:u64 = const() {"value":52}
+  exponent_field:u64 = int.shr.checked(shifted_value,exponent_shift)
+  exponent_mask:u64 = const() {"value":2047}
+  exponent_biased:u64 = bit.and(exponent_field,exponent_mask)
+  exponent_bias:u64 = const() {"value":1023}
+  exponent:u64 = int.sub.wrap(exponent_biased,exponent_bias)
+  fraction_mask:u64 = const() {"value":4503599627370495}
+  fraction:u64 = bit.and(shifted_value,fraction_mask)
+  mantissa:u64 = bit.or(fraction,one_reduced)
+  numerator:u64 = call(mantissa,one_reduced) {"function":"sub64"}
+  denominator:u64 = call(mantissa,one_reduced) {"function":"add64"}
+  ratio:u64 = call(numerator,denominator) {"function":"div64"}
+  mantissa_log:u64 = call(ratio) {"function":"native_softplus_atanh_log"}
+  exponent_f32:u64 = call(exponent) {"function":"fromu"}
+  exponent_f64:u64 = call(exponent_f32) {"function":"widen32"}
+  ln_two:u64 = const() {"value":4604418534313441775}
+  exponent_log:u64 = call(exponent_f64,ln_two) {"function":"mul64"}
+  combined:u64 = call(exponent_log,mantissa_log) {"function":"add64"}
+  result_reduced:u64 = call(combined) {"function":"narrow64"}
+  ret(result_reduced)
+end
+fn native_softplus_atanh_log(t:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(t:u64)
+  squared:u64 = call(t,t) {"function":"mul64"}
+  c31:u64 = const() {"value":4584809698070499460}
+  c29:u64 = const() {"value":4585130310279789462}
+  product29:u64 = call(squared,c31) {"function":"mul64"}
+  sum29:u64 = call(c29,product29) {"function":"add64"}
+  c27:u64 = const() {"value":4585498420594159464}
+  product27:u64 = call(squared,sum29) {"function":"mul64"}
+  sum27:u64 = call(c27,product27) {"function":"add64"}
+  c25:u64 = const() {"value":4585925428558828667}
+  product25:u64 = call(squared,sum27) {"function":"mul64"}
+  sum25:u64 = call(c25,product25) {"function":"add64"}
+  c23:u64 = const() {"value":4586426698778222948}
+  product23:u64 = call(squared,sum25) {"function":"mul64"}
+  sum23:u64 = call(c23,product23) {"function":"add64"}
+  c21:u64 = const() {"value":4587023449039406616}
+  product21:u64 = call(squared,sum23) {"function":"mul64"}
+  sum21:u64 = call(c21,product21) {"function":"add64"}
+  c19:u64 = const() {"value":4587745830934523688}
+  product19:u64 = call(squared,sum21) {"function":"mul64"}
+  sum19:u64 = call(c19,product19) {"function":"add64"}
+  c17:u64 = const() {"value":4588638185040256542}
+  product17:u64 = call(squared,sum19) {"function":"mul64"}
+  sum17:u64 = call(c17,product17) {"function":"add64"}
+  c15:u64 = const() {"value":4589468260265693457}
+  product15:u64 = call(squared,sum17) {"function":"mul64"}
+  sum15:u64 = call(c15,product15) {"function":"add64"}
+  c13:u64 = const() {"value":4590207312512236308}
+  product13:u64 = call(squared,sum15) {"function":"mul64"}
+  sum13:u64 = call(c13,product13) {"function":"add64"}
+  c11:u64 = const() {"value":4591215111030249286}
+  product11:u64 = call(squared,sum13) {"function":"mul64"}
+  sum11:u64 = call(c11,product11) {"function":"add64"}
+  c9:u64 = const() {"value":4592670820000712476}
+  product9:u64 = call(squared,sum11) {"function":"mul64"}
+  sum9:u64 = call(c9,product9) {"function":"add64"}
+  c7:u64 = const() {"value":4594314991293244562}
+  product7:u64 = call(squared,sum9) {"function":"mul64"}
+  sum7:u64 = call(c7,product7) {"function":"add64"}
+  c5:u64 = const() {"value":4596373779694328218}
+  product5:u64 = call(squared,sum7) {"function":"mul64"}
+  sum5:u64 = call(c5,product5) {"function":"add64"}
+  c3:u64 = const() {"value":4599676419421066581}
+  product3:u64 = call(squared,sum5) {"function":"mul64"}
+  sum3:u64 = call(c3,product3) {"function":"add64"}
+  c1:u64 = const() {"value":4607182418800017408}
+  product1:u64 = call(squared,sum3) {"function":"mul64"}
+  sum1:u64 = call(c1,product1) {"function":"add64"}
+  two:u64 = const() {"value":4611686018427387904}
+  twice_t:u64 = call(two,t) {"function":"mul64"}
+  result:u64 = call(twice_t,sum1) {"function":"mul64"}
+  ret(result)
+end
