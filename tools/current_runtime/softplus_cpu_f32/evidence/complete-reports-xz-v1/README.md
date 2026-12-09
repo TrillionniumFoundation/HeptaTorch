@@ -1,0 +1,7 @@
+# Complete Softplus CPU F32 reports
+
+This directory publishes 17 complete original JSON reports and manifests as lossless XZ, totaling 6,631,868 compressed bytes. The actual packer independently reopened each complete original file, compared its full bytes, decompressed each XZ back to the original bytes, and pinned both SHA-256 and Git blob identity. Job `1a25b4cf1a1-e37d-23602` exited 0 with durable complete stdout/stderr; its original launch request, terminal status and complete streams are included.
+
+`publication.json` contains the complete original-file byte counts, SHA-256 values, modes, XZ identities and all 150 transfer-part identities. Each `<name>.json.xz` decompresses to the full original report; no report is shortened or sampled. The 2,984-case native report, complete terminal capture census, source-input manifest, full independent replay read-file census and reports for scalar refusal, lifecycle and backward resource execution are included. Full observed lifecycle and backward numerical replay receipts are published in their corresponding sibling evidence directories.
+
+This publication contains report and manifest bytes. The capture files enumerated by those manifests are not bundled here. It does not turn manifest availability into independent capture availability, does not rerun the native implementation, and does not claim complete PyTorch coverage. The exact earlier failures and all original qualification gates remain unchanged.
