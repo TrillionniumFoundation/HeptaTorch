@@ -1,0 +1,154 @@
+"""Admit actual successor constructor bodies without a historical build object.
+
+All27 original constructor/helper/ViewInfo bodies remain byte-identical to the
+physically recovered canonical800 source. The original three reverse edits are
+executed by an explicitly derived, physically bound source-only entry.
+"""
+import ast
+import hashlib
+import json
+from pathlib import Path
+import sys
+import types
+
+HERE = Path(__file__).resolve().parent
+ORIGINAL_PROJECT = "e26d967ee0b7ee1c1c5d9fec9147b44c9e5d13ab88d66301aada5760b54ab99d"
+TRANSITION = "08ce9c057886ff43329e227a08c948d202661f38379ead700713c0e86e7733e3"
+CANONICAL = "aab2e736ff0ef4a282ff73fb1a69a95d2ceeea5260bbdada0af5b30cc16dcd3c"
+REPLACEMENTS = (
+    ("def checked_transition(build, bodies, published_pins, constructor_names):",
+     "def checked_transition(canonical_source, bodies, published_pins, constructor_names):"),
+    ('    reviewed_image = (build["source_sha256"], build["native_sha256"]) == OWNER800\n',
+     '    require(sha(canonical_source) == OWNER800[0], "complete recovered canonical800 source")\n'
+     '    reviewed_image = sha(canonical_source) == OWNER800[0]\n'),
+)
+
+
+def sha(raw):
+    return hashlib.sha256(raw).hexdigest()
+
+
+def need(value, message):
+    if not value:
+        raise ValueError("successor original35 constructor: " + message)
+
+
+def load(path, raw, role):
+    result = types.ModuleType(role)
+    result.__file__ = str(path)
+    sys.modules[role] = result
+    exec(compile(raw, str(path), "exec", dont_inherit=True, optimize=0), result.__dict__)
+    return result
+
+
+def source_reader(original):
+    need(sha(original) == TRANSITION, "the complete unchanged original constructor transition")
+    current = original
+    for before, after in REPLACEMENTS:
+        old, new = before.encode(), after.encode()
+        need(current.count(old) == 1 and new not in current, "one exact source-only admission anchor")
+        current = current.replace(old, new, 1)
+    restored = current
+    for before, after in reversed(REPLACEMENTS):
+        old, new = before.encode(), after.encode()
+        need(restored.count(new) == 1, "one exact source-only inverse anchor")
+        restored = restored.replace(new, old, 1)
+    need(restored == original, "all original transition bytes recovered")
+    def definitions(raw):
+        text = raw.decode()
+        return {n.name:ast.get_source_segment(text, n)
+                for n in ast.parse(text).body if isinstance(n, (ast.FunctionDef, ast.ClassDef))}
+    old, new = definitions(original), definitions(current)
+    need(old.keys() == new.keys()
+         and [name for name in old if old[name] != new[name]] == ["checked_transition"],
+         "all numeric-independent journal, owner and reverse-edit predicates stay exact")
+    compile(current, "successor-source-only-constructor-reader", "exec", dont_inherit=True, optimize=0)
+    return current, dict(original_sha256=sha(original), derived_sha256=sha(current),
+        replacements=[dict(before=a, after=b, count=1) for a,b in REPLACEMENTS],
+        changed_definitions=["checked_transition"], whole_file_inverse_exact=True,
+        historical_build_object_supplied=False, native_execution_performed=False)
+
+
+def checked_transition(build, bodies, published_pins, constructor_names,
+                       repository, directory, inputs, original_checked_transition):
+    need(not sys.flags.optimize and __debug__, "all original assertions enabled")
+    repository, directory = Path(repository).resolve(strict=True), Path(directory).resolve(strict=True)
+    need(HERE == repository / "tools/current_runtime/successor_admission",
+         "physical actual successor helper location")
+    inputs.bind(Path(__file__).resolve())
+    original_path = repository / "tools/current_runtime/canonical933_constructor_admission/project.py"
+    helper = load(original_path, inputs.bind(original_path, ORIGINAL_PROJECT),
+                  "successor_frozen_constructor_domain")
+    data = helper.contract(inputs.bind)
+    runtime_path = HERE / "runtime.py"
+    runtime = load(runtime_path, inputs.bind(runtime_path), "successor_constructor_actual_runtime")
+    profile = runtime.profile(inputs.bind)
+    need(directory == Path(profile["build_directory"]), "the exact admitted actual cold build directory")
+    need(json.loads(inputs.bind(directory / "build.json", profile["build_sha256"])) == build,
+         "the passed build is the complete actual physical receipt")
+    actual_build, canonical, inverse = runtime.bind_actual_build(directory, inputs)
+    need(actual_build == build and sha(canonical) == CANONICAL
+         and inverse["source_sha256"] == profile["source_sha256"]
+         and inverse["canonical_source_sha256"] == CANONICAL
+         and inverse["functions"] == profile["functions"]
+         and inverse["canonical_functions"] == 800
+         and inverse["whole_round_trip_exact"] is True
+         and inverse["whole_source_inverse_exact"] is True
+         and inverse["all_definitions_and_order_accounted_for"] is True
+         and inverse["source_lineage_only"] is True
+         and inverse["native_execution_performed"] is False
+         and inverse["numerical_qualification_transferred"] is False,
+         "the complete actual-to-original800 source inverse, without native PASS transfer")
+    actual_source = inputs.bind(directory / "runtime.hepta", profile["source_sha256"])
+    inputs.bind(directory / "heptatorch", profile["native_sha256"])
+    actual = helper.parse_functions(actual_source, profile["functions"])
+    need(actual == bodies, "every passed body equals the entire actual physical source")
+    historical = helper.parse_functions(canonical, 800)
+    published_path = repository / data["profile"]["relative"]
+    published_raw = inputs.bind(published_path, helper.PROFILE_SHA)
+    need(len(published_raw) == data["profile"]["bytes"], "all original published profile bytes")
+    published = json.loads(published_raw)
+    selected = helper.semantic_domain(actual, historical, published_pins,
+                                      constructor_names, published, data)
+    original_transition_path = repository / data["transition"]["relative"]
+    transition_raw = inputs.bind(original_transition_path, TRANSITION)
+    need(len(transition_raw) == data["transition"]["bytes"], "complete original transition source")
+    original = load(original_transition_path, transition_raw, "successor_original_constructor_transition")
+    need(original.OWNER800 == (CANONICAL, helper.HISTORICAL_IMAGE)
+         and original.HELPERS == data["expected_helpers"]
+         and set(original.EDITS) == set(data["required_reverse_edits"]),
+         "all original helper pins and all three original reverse-edit domains")
+    need(original_checked_transition.__code__ == original.checked_transition.__code__
+         and original_checked_transition.__globals__["EDITS"] == original.EDITS
+         and original_checked_transition.__globals__["HELPERS"] == original.HELPERS
+         and original_checked_transition.__globals__["OWNER800"] == original.OWNER800,
+         "the caller still supplies the entire unchanged original source transition")
+    source_raw, derivation = source_reader(transition_raw)
+    path = HERE / "constructor_source_reader.py"
+    need(inputs.bind(path, sha(source_raw)) == source_raw,
+         "the entire derived source-only reader exists at its true physical path")
+    source_only = load(path, source_raw, "successor_physical_constructor_source_reader")
+    pins, old_proof = source_only.checked_transition(
+        canonical, historical, published["function_pins"], tuple(constructor_names))
+    need(old_proof is not None
+         and old_proof["constructor_reverse_edits"] == data["required_reverse_edits"]
+         and old_proof["observed_helper_pins"] == data["expected_helpers"]
+         and old_proof["previously_qualified_runtime_result_transferred"] is False
+         and pins == {name:sha(actual[name]) for name in constructor_names},
+         "all three complete source inverses yield the actual successor constructor pins")
+    proof = dict(old_proof)
+    proof.update(schema="heptatorch.successor.original35-constructor-source-proof.v1",
+        actual_build_sha256=profile["build_sha256"], actual_source_sha256=profile["source_sha256"],
+        actual_native_sha256=profile["native_sha256"], actual_functions=profile["functions"],
+        actual_units=profile["units"], actual_build_directory=str(directory),
+        historical_subject="recovered canonical800 source only; no historical build object supplied",
+        historical_source_sha256=CANONICAL, historical_build_object_supplied=False,
+        complete_actual_source_inverse=inverse, unchanged_actual_and_recovered_body_sha256=selected,
+        selected_whole_bodies=27, original_transition_helper_sha256=TRANSITION,
+        original_profile_sha256=helper.PROFILE_SHA, source_only_reader_derivation=derivation,
+        source_only_reader_path=str(path), source_only_reader_sha256=sha(source_raw),
+        physical_observation_still_required=data["physical_domain"],
+        original_observe_frozen_domain_unchanged=True, source_admission_only=True,
+        native_execution_performed=False, numerical_qualification_transferred=False,
+        full_pytorch_rewrite_complete=False)
+    return pins, proof
