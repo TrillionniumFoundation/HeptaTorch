@@ -1,0 +1,46 @@
+fn native_parameterized_threshold_backward(s:mutbuf,y:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,y:u64)
+  descriptor:u64 = call(s,y) {"function":"dptr"}
+  count_offset:u64 = const() {"value":8}
+  count_address:u64 = int.add.wrap(descriptor,count_offset)
+  count:u64 = call(s,count_address) {"function":"getw"}
+  input_offset:u64 = const() {"value":48}
+  input_address:u64 = int.add.wrap(descriptor,input_offset)
+  input:u64 = call(s,input_address) {"function":"getw"}
+  gradient_offset:u64 = const() {"value":160}
+  gradient_address:u64 = int.add.wrap(descriptor,gradient_offset)
+  gradient:u64 = call(s,gradient_address) {"function":"getw"}
+  threshold_offset:u64 = const() {"value":176}
+  threshold_address:u64 = int.add.wrap(descriptor,threshold_offset)
+  threshold_raw:u64 = call(s,threshold_address) {"function":"getw"}
+  threshold:u64 = call(s,threshold_raw) {"function":"native_hardtanh_bound_convert"}
+  zero:u64 = const() {"value":0}
+  error:u64 = call(s,zero) {"function":"getw"}
+  failed:bool = compare.ne(error,zero)
+  branch failed failure() loop(s,input,gradient,count,threshold,zero)
+block failure()
+  failed_value:u64 = const() {"value":0}
+  ret(failed_value)
+block loop(sl:mutbuf,xl:u64,gl:u64,nl:u64,tl:u64,il:u64)
+  more:bool = compare.lt(il,nl)
+  branch more element(sl,xl,gl,nl,tl,il) finish(sl)
+block element(se:mutbuf,xe:u64,ge:u64,ne:u64,te:u64,ie:u64)
+  width:u64 = const() {"value":4}
+  offset:u64 = int.mul.wrap(ie,width)
+  address:u64 = int.add.wrap(ge,offset)
+  incoming:u64 = call(se,address) {"function":"get4"}
+  input_word:u64 = call(se,xe,ie) {"function":"tget"}
+  replacement:u64 = const() {"value":0}
+  contribution:u64 = call(input_word,incoming,te,replacement) {"function":"native_parameterized_threshold_word"}
+  updated:u64 = call(se,xe,ie,contribution) {"function":"gadd"}
+  one:u64 = const() {"value":1}
+  next:u64 = int.add.wrap(ie,one)
+  jump loop(se,xe,ge,ne,te,next)
+block finish(sf:mutbuf)
+  finish_zero:u64 = const() {"value":0}
+  finish_error:u64 = call(sf,finish_zero) {"function":"getw"}
+  success:bool = compare.eq(finish_error,finish_zero)
+  finish_one:u64 = const() {"value":1}
+  result:u64 = select(success,finish_one,finish_zero)
+  ret(result)
+end
