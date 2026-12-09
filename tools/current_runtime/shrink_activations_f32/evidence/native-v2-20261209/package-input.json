@@ -1,0 +1,172 @@
+{
+  "reader": "#!/usr/bin/env python3\n\"\"\"Verify and restore exact source/report bytes; no native or Torch execution.\"\"\"\nimport argparse,base64,hashlib,json,lzma,re\nfrom pathlib import Path\n\ndef need(value,message):\n    if not value:raise ValueError(message)\nsha=lambda raw:hashlib.sha256(raw).hexdigest()\ndef original_status(value):\n    return value.get('status') if isinstance(value,dict) else None\ndef read(directory,expected,output=None):\n    raw=(directory/'artifact-capsule.json').read_bytes()\n    need(sha(raw)==expected,'explicit trusted report-manifest SHA256')\n    manifest=json.loads(raw)\n    need(manifest['schema']=='heptatorch.lossless-build-source-capsule.v1'\n        and manifest['qualification_performed_by_capsule_reader'] is False\n        and manifest['full_native_raw_included'] is False,'report-only capsule scope')\n    if output is not None:\n        output.mkdir(parents=True,exist_ok=False)\n    checked=[]\n    for row in manifest['reports']:\n        name=row['name'];need(re.fullmatch(r'[a-z0-9-]+\\.(?:json|hepta)',name) is not None,'ordinary report name')\n        chunks=[]\n        need(1<=len(row['parts'])<=256 and 0<row['raw_bytes']<=64<<20,'bounded complete report')\n        for number,part in enumerate(row['parts']):\n            need(part['path']=='payloads/'+name+'.part-%03d.b64'%number,'canonical sequential part name')\n            encoded=(directory/part['path']).read_bytes()\n            need(len(encoded)==part['bytes'] and sha(encoded)==part['sha256'],'complete encoded part')\n            chunks.append(encoded)\n        encoded=b''.join(chunks)\n        need(len(encoded)==row['base64_bytes'] and sha(encoded)==row['base64_sha256'],'complete encoded stream')\n        compressed=base64.b64decode(encoded,validate=True)\n        need(base64.b64encode(compressed)==encoded and len(compressed)==row['xz_bytes']\n            and sha(compressed)==row['xz_sha256'],'canonical complete compression bytes')\n        decoder=lzma.LZMADecompressor(format=lzma.FORMAT_XZ,memlimit=64<<20)\n        restored=decoder.decompress(compressed,max_length=row['raw_bytes']+1)\n        need(decoder.eof and not decoder.unused_data and len(restored)==row['raw_bytes']\n            and sha(restored)==row['raw_sha256'],'single complete XZ EOF and exact original report bytes')\n        need(row['media_type'] in ('application/json','text/x-hepta-hia'),'declared artifact media type')\n        value=json.loads(restored) if row['media_type']=='application/json' else {}\n        need(original_status(value)==row['original_status'],'original PASS/FAIL status is preserved')\n        if output is not None:\n            with (output/name).open('xb') as stream:stream.write(restored)\n        checked.append(dict(name=name,bytes=len(restored),sha256=sha(restored),original_status=original_status(value)))\n    return dict(status='PASS_EXACT_BUILD_SOURCE_BYTES_ONLY',reports=checked,native_execution_performed=False,\n        Torch_execution_performed=False,numerical_qualification_granted=False,full_native_raw_included=False)\ndef main():\n    parser=argparse.ArgumentParser(description=__doc__)\n    parser.add_argument('--directory',type=Path,required=True)\n    parser.add_argument('--expected-manifest-sha256',required=True)\n    parser.add_argument('--output',type=Path)\n    args=parser.parse_args()\n    print(json.dumps(read(args.directory.resolve(strict=True),args.expected_manifest_sha256,args.output),sort_keys=True))\nif __name__=='__main__':main()\n",
+  "source_files": [
+    {
+      "bytes": 3007,
+      "path": "backward.hepta",
+      "sha256": "fb664afc80ea10bf5ade649fa7d81f0f5039ea83d45fd0b8fd9448dcd4bdaa50"
+    },
+    {
+      "bytes": 3327,
+      "path": "forward.hepta",
+      "sha256": "db9e9b68ffa879d22cb2e67d696f1196759bc32f71217461ae9c7f9670290384"
+    },
+    {
+      "bytes": 1002,
+      "path": "history/initial-syntax-v1/local-projection.json",
+      "sha256": "9fc57044fd80df63db1a3aabeef69d81916566b3eced06cd7db8152bde6e21da"
+    },
+    {
+      "bytes": 1469,
+      "path": "history/initial-syntax-v1/revision.json",
+      "sha256": "3dfc48a30326dd2e2ea319c1ef74a5e1524c1ab07ef3bcd2b7f6f71de4f4e44f"
+    },
+    {
+      "bytes": 57167,
+      "path": "history/initial-syntax-v1/source-contract.json",
+      "sha256": "8f2e8e46aea7564f0149732a98452641c6b1a3c72e650d397eaa8837b473e855"
+    },
+    {
+      "bytes": 3929,
+      "path": "history/initial-syntax-v1/words.hepta",
+      "sha256": "adcba65ebe0981b69aeaa8d6fec7a89ec979667dcc29d60bf3ae86d66979fcbb"
+    },
+    {
+      "bytes": 11683,
+      "path": "history/project-hard-activations-v4.py",
+      "sha256": "3dc0499457522d93d7187d4652f04d26f031a3ff54ed68a33ec506e6d246212b"
+    },
+    {
+      "bytes": 2286,
+      "path": "project-derivation.json",
+      "sha256": "6e2d58a9b03150eec5be717eec053383bfafa8a275ccc105ba137798b60c075f"
+    },
+    {
+      "bytes": 11762,
+      "path": "project.py",
+      "sha256": "36d38c101eac8598ac2573849a77dd5248c3e0721d02c04d0478df2566ee28c6"
+    },
+    {
+      "bytes": 57640,
+      "path": "source-contract.json",
+      "sha256": "9cde30500493760d59d4a852f787187bf73ceeb140bf441c7e77279ee7dfa499"
+    },
+    {
+      "bytes": 2305,
+      "path": "unary.hepta",
+      "sha256": "d0b3000bdfd2bf744be093559e5af5b7e23c1cb177f8ce96f788504cbe832f63"
+    },
+    {
+      "bytes": 29406,
+      "path": "upstream/Activation-meta.cpp",
+      "sha256": "31420664a58682c659a4fac25a716f9a18f25b122980063c75fe6973fe0e7886"
+    },
+    {
+      "bytes": 55918,
+      "path": "upstream/Activation.cpp",
+      "sha256": "66cca1278103413ab9c566585004f58213a5f870a4daa07c0bc75bd2f30b19b1"
+    },
+    {
+      "bytes": 3464,
+      "path": "upstream/LICENSE",
+      "sha256": "bd018feef8825e88181c84eb7e3aa4eafb8f08a20d9fd6ef948569610c4a3e43"
+    },
+    {
+      "bytes": 15148,
+      "path": "upstream/Loops.h",
+      "sha256": "5d9a5f97ec7aec013103bc44036dcf70fe8d69b81851f608061c5e86e080e433"
+    },
+    {
+      "bytes": 587,
+      "path": "upstream/source-identities.json",
+      "sha256": "fc166b088e9683b1e525e0738367d9947e8b94a570bd0ae66fbff0ee6826edb5"
+    },
+    {
+      "bytes": 29839,
+      "path": "upstream/vec256_float.h",
+      "sha256": "cbb3e06a833ad6cbd6a63b2c8358b9a7b59bc4866278596a9956e65c02634131"
+    },
+    {
+      "bytes": 4159,
+      "path": "words.hepta",
+      "sha256": "a5a0853e8095a6ac94c793bc64ac3ca880dc974c7acef12948db350578910007"
+    },
+    {
+      "bytes": 301,
+      "path": "validation/source-build-terminal-v2.json",
+      "sha256": "251a1ff439eb629421c8b70d97e11f3a5f67f3278053f595229d97154eb416c5"
+    },
+    {
+      "bytes": 5314,
+      "path": "validation/source-build-v2.stdout",
+      "sha256": "ef63c3e0476968328f942b5d217ae8cf5e8801711d5c556e6903eda9e0c88ac1"
+    },
+    {
+      "bytes": 2374,
+      "path": "validation/two-cold-reader-derivation.json",
+      "sha256": "f7e667289ee6ad8b8f4abed731fbf07fbe48b6c9227184e231d8d0965e4cdf36"
+    },
+    {
+      "bytes": 9426,
+      "path": "validation/verify_two_cold.py",
+      "sha256": "19c04fa65987e178824f53751a65946c34d40af95bc4d571f4c105fa6543afc0"
+    },
+    {
+      "bytes": 9416,
+      "path": "validation/verify_two_cold_original_hard_v1.py",
+      "sha256": "516a94e458b22cba8b4e3fc309abe4118688e54e490d6c5ed256efa9b580f0cc"
+    }
+  ],
+  "statuses": {
+    "physical_two_cold_reader": {
+      "cancelled": false,
+      "exit_code": 0,
+      "job_id": "1a259633afb-e37d-20ed7",
+      "log_bytes": {
+        "stderr": {
+          "seen": 0,
+          "stored": 0
+        },
+        "stdout": {
+          "seen": 1464,
+          "stored": 1464
+        }
+      },
+      "log_errors": {
+        "stderr": null,
+        "stdout": null
+      },
+      "log_synced": {
+        "stderr": true,
+        "stdout": true
+      },
+      "log_truncated": {
+        "stderr": false,
+        "stdout": false
+      },
+      "output_complete": true,
+      "output_durable": true,
+      "state": "succeeded",
+      "terminal_publication_confirmed": true,
+      "timed_out": false
+    },
+    "two_cold_builds": {
+      "exit_code": 0,
+      "job_id": "1a259619aab-e37d-20eb4",
+      "log_bytes": {
+        "stderr": {
+          "seen": 0,
+          "stored": 0
+        },
+        "stdout": {
+          "seen": 5314,
+          "stored": 5314
+        }
+      },
+      "output_complete": true,
+      "output_durable": true,
+      "state": "succeeded",
+      "timed_out": false
+    }
+  }
+}

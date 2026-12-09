@@ -1,0 +1,65 @@
+fn partial_apply_node(s:mutbuf,y:u64) -> (u64) effects(read,write,trap) entry(route)
+block route(s:mutbuf,y:u64)
+  descriptor:u64 = call(s,y) {"function":"dptr"}
+  operation_offset:u64 = const() {"value":40}
+  operation_address:u64 = int.add.wrap(descriptor,operation_offset)
+  operation:u64 = call(s,operation_address) {"function":"getw"}
+  hard_code:u64 = const() {"value":67}
+  soft_code:u64 = const() {"value":68}
+  hard:bool = compare.eq(operation,hard_code)
+  soft:bool = compare.eq(operation,soft_code)
+  selected:bool = bool.or(hard,soft)
+  branch selected execute(s,y) previous(s,y)
+block execute(se:mutbuf,ye:u64)
+  result:u64 = call(se,ye) {"function":"native_f32_shrink_backward"}
+  ret(result)
+block previous(sp:mutbuf,yp:u64)
+  old:u64 = call(sp,yp) {"function":"shrink_previous_apply_node"}
+  ret(old)
+end
+fn native_f32_shrink_backward(s:mutbuf,y:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,y:u64)
+  p:u64 = call(s,y) {"function":"dptr"}
+  count_offset:u64 = const() {"value":8}
+  count_address:u64 = int.add.wrap(p,count_offset)
+  count:u64 = call(s,count_address) {"function":"getw"}
+  input_offset:u64 = const() {"value":48}
+  input_address:u64 = int.add.wrap(p,input_offset)
+  input:u64 = call(s,input_address) {"function":"getw"}
+  gradient_offset:u64 = const() {"value":160}
+  gradient_address:u64 = int.add.wrap(p,gradient_offset)
+  gradient:u64 = call(s,gradient_address) {"function":"getw"}
+  lambda_offset:u64 = const() {"value":176}
+  lambda_address:u64 = int.add.wrap(p,lambda_offset)
+  lambda_raw:u64 = call(s,lambda_address) {"function":"getw"}
+  lambda_value:u64 = call(s,lambda_raw) {"function":"native_hardtanh_bound_convert"}
+  zero:u64 = const() {"value":0}
+  error:u64 = call(s,zero) {"function":"getw"}
+  failed:bool = compare.ne(error,zero)
+  branch failed failure() loop(s,input,gradient,lambda_value,count,zero,y)
+block failure()
+  failed_value:u64 = const() {"value":0}
+  ret(failed_value)
+block loop(sl:mutbuf,xl:u64,gl:u64,ll:u64,nl:u64,il:u64,yl:u64)
+  more:bool = compare.lt(il,nl)
+  branch more element(sl,xl,gl,ll,nl,il,yl) finish(sl)
+block element(se:mutbuf,xe:u64,ge:u64,le:u64,ne:u64,ie:u64,ye:u64)
+  width:u64 = const() {"value":4}
+  offset:u64 = int.mul.wrap(ie,width)
+  address:u64 = int.add.wrap(ge,offset)
+  incoming:u64 = call(se,address) {"function":"get4"}
+  input_word:u64 = call(se,xe,ie) {"function":"tget"}
+  vector_lane:u64 = call(se,ye,ie) {"function":"native_clamp_activation_vector_lane"}
+  contribution:u64 = call(input_word,incoming,le,vector_lane) {"function":"native_f32_shrink_backward_word"}
+  updated:u64 = call(se,xe,ie,contribution) {"function":"gadd"}
+  one:u64 = const() {"value":1}
+  next:u64 = int.add.wrap(ie,one)
+  jump loop(se,xe,ge,le,ne,next,ye)
+block finish(sf:mutbuf)
+  zero_f:u64 = const() {"value":0}
+  error_f:u64 = call(sf,zero_f) {"function":"getw"}
+  success:bool = compare.eq(error_f,zero_f)
+  one_f:u64 = const() {"value":1}
+  value:u64 = select(success,one_f,zero_f)
+  ret(value)
+end

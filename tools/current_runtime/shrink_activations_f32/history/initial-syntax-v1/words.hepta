@@ -1,0 +1,87 @@
+fn native_f32_shrink_word(input:u64,kind:u64,lambda:u64,phase:u64) -> (u64) effects(read,write,trap) entry(route)
+block route(input:u64,kind:u64,lambda:u64,phase:u64)
+  zero:u64 = const() {"value":0}
+  is_hard:bool = compare.eq(kind,zero)
+  branch is_hard hard(input,lambda) soft(input,lambda,phase)
+block hard(xh:u64,lh:u64)
+  mask_h:u64 = const() {"value":2147483647}
+  infinity_h:u64 = const() {"value":2139095040}
+  sign_h:u64 = const() {"value":2147483648}
+  zero_h:u64 = const() {"value":0}
+  xmag_h:u64 = bit.and(xh,mask_h)
+  lmag_h:u64 = bit.and(lh,mask_h)
+  xordered_h:bool = compare.le(xmag_h,infinity_h)
+  lordered_h:bool = compare.le(lmag_h,infinity_h)
+  ordered_h:bool = bool.and(xordered_h,lordered_h)
+  negative_lambda_h:u64 = bit.xor(lh,sign_h)
+  below_h:u64 = call(xh,negative_lambda_h) {"function":"ltf"}
+  above_h:u64 = call(lh,xh) {"function":"ltf"}
+  below_bool_h:bool = compare.ne(below_h,zero_h)
+  above_bool_h:bool = compare.ne(above_h,zero_h)
+  outside_h:bool = bool.or(below_bool_h,above_bool_h)
+  not_outside_h:bool = bool.not(outside_h)
+  inside_h:bool = bool.and(ordered_h,not_outside_h)
+  result_h:u64 = select(inside_h,zero_h,xh)
+  ret(result_h)
+block soft(xs:u64,ls:u64,ps:u64)
+  mask_s:u64 = const() {"value":2147483647}
+  infinity_s:u64 = const() {"value":2139095040}
+  magnitude_s:u64 = bit.and(xs,mask_s)
+  nan_s:bool = compare.gt(magnitude_s,infinity_s)
+  branch nan_s soft_nan(xs) soft_ordered(xs,ls,ps)
+block soft_nan(xn:u64)
+  quiet_bit:u64 = const() {"value":4194304}
+  quiet_nan:u64 = bit.or(xn,quiet_bit)
+  ret(quiet_nan)
+block soft_ordered(xo:u64,lo:u64,po:u64)
+  zero_o:u64 = const() {"value":0}
+  positive_o:u64 = call(lo,xo) {"function":"ltf"}
+  above_o:bool = compare.ne(positive_o,zero_o)
+  branch above_o soft_positive(xo,lo) soft_negative_test(xo,lo,po)
+block soft_positive(xp:u64,lp:u64)
+  positive_value:u64 = call(xp,lp) {"function":"subf"}
+  ret(positive_value)
+block soft_negative_test(xt:u64,lt:u64,pt:u64)
+  sign_t:u64 = const() {"value":2147483648}
+  zero_t:u64 = const() {"value":0}
+  negative_lambda_t:u64 = bit.xor(lt,sign_t)
+  negative_t:u64 = call(xt,negative_lambda_t) {"function":"ltf"}
+  below_t:bool = compare.ne(negative_t,zero_t)
+  branch below_t soft_negative(xt,lt) soft_inside(xt,pt)
+block soft_negative(xg:u64,lg:u64)
+  negative_value:u64 = call(xg,lg) {"function":"addf"}
+  ret(negative_value)
+block soft_inside(xi:u64,pi:u64)
+  sign_i:u64 = const() {"value":2147483648}
+  zero_i:u64 = const() {"value":0}
+  negative_zero:u64 = bit.and(xi,sign_i)
+  vector_i:bool = compare.ne(pi,zero_i)
+  inside_value:u64 = select(vector_i,zero_i,negative_zero)
+  ret(inside_value)
+end
+fn native_f32_shrink_backward_word(input:u64,incoming:u64,lambda:u64,vector:u64) -> (u64) effects(read,write,trap) entry(select_word)
+block select_word(input:u64,incoming:u64,lambda:u64,vector:u64)
+  magnitude_mask:u64 = const() {"value":2147483647}
+  infinity:u64 = const() {"value":2139095040}
+  sign:u64 = const() {"value":2147483648}
+  zero:u64 = const() {"value":0}
+  input_magnitude:u64 = bit.and(input,magnitude_mask)
+  lambda_magnitude:u64 = bit.and(lambda,magnitude_mask)
+  input_ordered:bool = compare.le(input_magnitude,infinity)
+  lambda_ordered:bool = compare.le(lambda_magnitude,infinity)
+  ordered:bool = bool.and(input_ordered,lambda_ordered)
+  negative_lambda:u64 = bit.xor(lambda,sign)
+  below:u64 = call(input,negative_lambda) {"function":"ltf"}
+  above:u64 = call(lambda,input) {"function":"ltf"}
+  below_bool:bool = compare.ne(below,zero)
+  above_bool:bool = compare.ne(above,zero)
+  outside:bool = bool.or(below_bool,above_bool)
+  not_outside:bool = bool.not(outside)
+  inside:bool = bool.and(ordered,not_outside)
+  scalar_pass:bool = bool.not(inside)
+  vector_pass:bool = bool.and(ordered,outside)
+  is_vector:bool = compare.ne(vector,zero)
+  passed:bool = select(is_vector,vector_pass,scalar_pass)
+  result:u64 = select(passed,incoming,zero)
+  ret(result)
+end
