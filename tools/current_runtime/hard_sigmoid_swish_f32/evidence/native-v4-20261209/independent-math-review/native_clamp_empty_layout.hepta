@@ -1,0 +1,36 @@
+fn native_clamp_empty_layout(s:mutbuf,y:u64,x:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,y:u64,x:u64)
+  yp:u64 = call(s,y) {"function":"dptr"}
+  xp:u64 = call(s,x) {"function":"dptr"}
+  rank:u64 = call(s,xp) {"function":"getw"}
+  dense:u64 = call(s,x) {"function":"is_dense"}
+  zero:u64 = const() {"value":0}
+  preserve:bool = compare.ne(dense,zero)
+  branch preserve copy_loop(s,yp,xp,rank,zero) infer(s,yp,xp)
+block copy_loop(sl:mutbuf,yl:u64,xl:u64,rl:u64,il:u64)
+  more:bool = compare.lt(il,rl)
+  branch more copy_axis(sl,yl,xl,rl,il) success()
+block copy_axis(sc:mutbuf,yc:u64,xc:u64,rc:u64,ic:u64)
+  eight:u64 = const() {"value":8}
+  field:u64 = int.mul.wrap(ic,eight)
+  stride_offset:u64 = const() {"value":128}
+  xb:u64 = int.add.wrap(xc,stride_offset)
+  yb:u64 = int.add.wrap(yc,stride_offset)
+  xa:u64 = int.add.wrap(xb,field)
+  ya:u64 = int.add.wrap(yb,field)
+  stride:u64 = call(sc,xa) {"function":"getw"}
+  copied:u64 = call(sc,ya,stride) {"function":"putw"}
+  one:u64 = const() {"value":1}
+  next:u64 = int.add.wrap(ic,one)
+  jump copy_loop(sc,yc,xc,rc,next)
+block success()
+  result:u64 = const() {"value":1}
+  ret(result)
+block infer(si:mutbuf,yi:u64,xi:u64)
+  inferred_stride_offset:u64 = const() {"value":128}
+  strides:u64 = int.add.wrap(xi,inferred_stride_offset)
+  order:u64 = call(si,xi,strides,strides) {"function":"native_clamp_empty_axis_order"}
+  zero_i:u64 = const() {"value":0}
+  written:u64 = call(si,yi,order,zero_i) {"function":"pointwise_write_order"}
+  ret(written)
+end

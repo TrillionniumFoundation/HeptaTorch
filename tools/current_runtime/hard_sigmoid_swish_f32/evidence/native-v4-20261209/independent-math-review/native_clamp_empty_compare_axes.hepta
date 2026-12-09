@@ -1,0 +1,42 @@
+fn native_clamp_empty_compare_axes(s:mutbuf,p:u64,left:u64,right:u64,a:u64,b:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,p:u64,left:u64,right:u64,a:u64,b:u64)
+  eight:u64 = const() {"value":8}
+  af:u64 = int.mul.wrap(a,eight)
+  bf:u64 = int.mul.wrap(b,eight)
+  aa:u64 = int.add.wrap(left,af)
+  ba:u64 = int.add.wrap(left,bf)
+  av:u64 = call(s,aa) {"function":"getw"}
+  bv:u64 = call(s,ba) {"function":"getw"}
+  zero:u64 = const() {"value":0}
+  az:bool = compare.eq(av,zero)
+  bz:bool = compare.eq(bv,zero)
+  ambiguous:bool = bool.or(az,bz)
+  branch ambiguous tie() ordered(s,p,af,bf,av,bv)
+block tie()
+  tie_value:u64 = const() {"value":0}
+  ret(tie_value)
+block ordered(so:mutbuf,po:u64,ao:u64,bo:u64,va:u64,vb:u64)
+  sign:u64 = const() {"value":9223372036854775808}
+  sa:u64 = bit.xor(va,sign)
+  sb:u64 = bit.xor(vb,sign)
+  less:bool = compare.lt(sa,sb)
+  branch less earlier() upper(so,po,ao,bo,sa,sb)
+block earlier()
+  earlier_value:u64 = const() {"value":1}
+  ret(earlier_value)
+block upper(su:mutbuf,pu:u64,au:u64,bu:u64,vu:u64,wu:u64)
+  greater:bool = compare.gt(vu,wu)
+  branch greater later() sizes(su,pu,au,bu)
+block later()
+  later_value:u64 = const() {"value":2}
+  ret(later_value)
+block sizes(ss:mutbuf,ps:u64,as_:u64,bs:u64)
+  shape_offset:u64 = const() {"value":96}
+  shape:u64 = int.add.wrap(ps,shape_offset)
+  ax:u64 = int.add.wrap(shape,as_)
+  bx:u64 = int.add.wrap(shape,bs)
+  an:u64 = call(ss,ax) {"function":"getw"}
+  bn:u64 = call(ss,bx) {"function":"getw"}
+  larger:bool = compare.gt(an,bn)
+  branch larger later() tie()
+end

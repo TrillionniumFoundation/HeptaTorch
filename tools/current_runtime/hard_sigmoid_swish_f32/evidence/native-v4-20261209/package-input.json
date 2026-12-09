@@ -1,0 +1,133 @@
+{
+  "reader": "#!/usr/bin/env python3\n\"\"\"Verify and restore exact source/report bytes; no native or Torch execution.\"\"\"\nimport argparse,base64,hashlib,json,lzma,re\nfrom pathlib import Path\n\ndef need(value,message):\n    if not value:raise ValueError(message)\nsha=lambda raw:hashlib.sha256(raw).hexdigest()\ndef original_status(value):\n    return value.get('status') if isinstance(value,dict) else None\ndef read(directory,expected,output=None):\n    raw=(directory/'artifact-capsule.json').read_bytes()\n    need(sha(raw)==expected,'explicit trusted report-manifest SHA256')\n    manifest=json.loads(raw)\n    need(manifest['schema']=='heptatorch.lossless-build-source-capsule.v1'\n        and manifest['qualification_performed_by_capsule_reader'] is False\n        and manifest['full_native_raw_included'] is False,'report-only capsule scope')\n    if output is not None:\n        output.mkdir(parents=True,exist_ok=False)\n    checked=[]\n    for row in manifest['reports']:\n        name=row['name'];need(re.fullmatch(r'[a-z0-9-]+\\.(?:json|hepta)',name) is not None,'ordinary report name')\n        chunks=[]\n        need(1<=len(row['parts'])<=256 and 0<row['raw_bytes']<=64<<20,'bounded complete report')\n        for number,part in enumerate(row['parts']):\n            need(part['path']=='payloads/'+name+'.part-%03d.b64'%number,'canonical sequential part name')\n            encoded=(directory/part['path']).read_bytes()\n            need(len(encoded)==part['bytes'] and sha(encoded)==part['sha256'],'complete encoded part')\n            chunks.append(encoded)\n        encoded=b''.join(chunks)\n        need(len(encoded)==row['base64_bytes'] and sha(encoded)==row['base64_sha256'],'complete encoded stream')\n        compressed=base64.b64decode(encoded,validate=True)\n        need(base64.b64encode(compressed)==encoded and len(compressed)==row['xz_bytes']\n            and sha(compressed)==row['xz_sha256'],'canonical complete compression bytes')\n        decoder=lzma.LZMADecompressor(format=lzma.FORMAT_XZ,memlimit=64<<20)\n        restored=decoder.decompress(compressed,max_length=row['raw_bytes']+1)\n        need(decoder.eof and not decoder.unused_data and len(restored)==row['raw_bytes']\n            and sha(restored)==row['raw_sha256'],'single complete XZ EOF and exact original report bytes')\n        need(row['media_type'] in ('application/json','text/x-hepta-hia'),'declared artifact media type')\n        value=json.loads(restored) if row['media_type']=='application/json' else {}\n        need(original_status(value)==row['original_status'],'original PASS/FAIL status is preserved')\n        if output is not None:\n            with (output/name).open('xb') as stream:stream.write(restored)\n        checked.append(dict(name=name,bytes=len(restored),sha256=sha(restored),original_status=original_status(value)))\n    return dict(status='PASS_EXACT_BUILD_SOURCE_BYTES_ONLY',reports=checked,native_execution_performed=False,\n        Torch_execution_performed=False,numerical_qualification_granted=False,full_native_raw_included=False)\ndef main():\n    parser=argparse.ArgumentParser(description=__doc__)\n    parser.add_argument('--directory',type=Path,required=True)\n    parser.add_argument('--expected-manifest-sha256',required=True)\n    parser.add_argument('--output',type=Path)\n    args=parser.parse_args()\n    print(json.dumps(read(args.directory.resolve(strict=True),args.expected_manifest_sha256,args.output),sort_keys=True))\nif __name__=='__main__':main()\n",
+  "statuses": {
+    "initial_cold_build": {
+      "cancelled": false,
+      "exit_code": 0,
+      "job_id": "1a25929488f-e37d-206d4",
+      "log_bytes": {
+        "stderr": {
+          "seen": 0,
+          "stored": 0
+        },
+        "stdout": {
+          "seen": 3207,
+          "stored": 3207
+        }
+      },
+      "log_errors": {
+        "stderr": null,
+        "stdout": null
+      },
+      "log_synced": {
+        "stderr": true,
+        "stdout": true
+      },
+      "log_truncated": {
+        "stderr": false,
+        "stdout": false
+      },
+      "output_complete": true,
+      "output_durable": true,
+      "state": "succeeded",
+      "terminal_publication_confirmed": true,
+      "timed_out": false
+    },
+    "ssa_compiler_failure": {
+      "cancelled": false,
+      "exit_code": 1,
+      "job_id": "1a25938100b-e37d-20970",
+      "log_bytes": {
+        "stderr": {
+          "seen": 0,
+          "stored": 0
+        },
+        "stdout": {
+          "seen": 2691,
+          "stored": 2691
+        }
+      },
+      "log_errors": {
+        "stderr": null,
+        "stdout": null
+      },
+      "log_synced": {
+        "stderr": true,
+        "stdout": true
+      },
+      "log_truncated": {
+        "stderr": false,
+        "stdout": false
+      },
+      "output_complete": true,
+      "output_durable": true,
+      "state": "failed",
+      "terminal_publication_confirmed": true,
+      "timed_out": false
+    },
+    "two_cold_builds": {
+      "cancelled": false,
+      "exit_code": 0,
+      "job_id": "1a259396e58-e37d-209a6",
+      "log_bytes": {
+        "stderr": {
+          "seen": 0,
+          "stored": 0
+        },
+        "stdout": {
+          "seen": 5172,
+          "stored": 5172
+        }
+      },
+      "log_errors": {
+        "stderr": null,
+        "stdout": null
+      },
+      "log_synced": {
+        "stderr": true,
+        "stdout": true
+      },
+      "log_truncated": {
+        "stderr": false,
+        "stdout": false
+      },
+      "output_complete": true,
+      "output_durable": true,
+      "state": "succeeded",
+      "terminal_publication_confirmed": true,
+      "timed_out": false
+    },
+    "two_cold_physical_readback": {
+      "cancelled": false,
+      "exit_code": 0,
+      "job_id": "1a25940e222-e37d-20ae2",
+      "log_bytes": {
+        "stderr": {
+          "seen": 0,
+          "stored": 0
+        },
+        "stdout": {
+          "seen": 1448,
+          "stored": 1448
+        }
+      },
+      "log_errors": {
+        "stderr": null,
+        "stdout": null
+      },
+      "log_synced": {
+        "stderr": true,
+        "stdout": true
+      },
+      "log_truncated": {
+        "stderr": false,
+        "stdout": false
+      },
+      "output_complete": true,
+      "output_durable": true,
+      "state": "succeeded",
+      "terminal_publication_confirmed": true,
+      "timed_out": false
+    }
+  }
+}
