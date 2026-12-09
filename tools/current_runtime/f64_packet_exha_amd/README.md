@@ -15,7 +15,10 @@ units plus one packet adapter.
 | Ryzen scalar RSQRT measurement | PASS for all 16,777,216 inputs; all 32,768 table bytes equal the original profile |
 | Ryzen packed RSQRTPS measurement | PASS for all 16,777,216 inputs against that same table |
 | First strict55 attempt with the original EPYC guard | FAIL before numerical comparison: this host's CPU model did not match |
-| New strict55 attempt with the explicit Ryzen guard | Submitted and waiting for the shared oracle lock at this publication checkpoint |
+| New strict55 worker with the explicit Ryzen guard | PASS; all 55 original cases, 74 native child processes and 58 reference batches |
+| Original strict55 CI reader | FAIL retained; it requested an unproduced metadata path after the worker passed |
+| Explicit custody-layout successor reader | PASS; all original comparisons and 13,062 complete input bindings replayed |
+| Separate mathematical RNE observations | FAIL retained; all 4,008 observed positive-finite deviations are included |
 | Full PyTorch rewrite | Not complete; no full declaration, derivative or subsystem credit is assigned |
 
 The original failed strict55 consumer report remains unchanged. Its four sqrt
@@ -88,11 +91,11 @@ The C programs measure the independent hardware primitive and call no Torch
 square root. They provide qualification data; the HIA numerical application
 does not invoke C, hardware floating-point square root, Torch, Python or MKL.
 
-Primitive agreement alone is not a strict55 qualification. The queued worker
-will again check the actual pinned Torch/MKL library, CPU detector result,
-selected EXHA dispatch entry, environment and both exhaustive primitive probes
-before comparing the packet results. A different model or dispatch still
-requires a separately measured profile.
+The actual strict55 worker checked the pinned Torch/MKL library, CPU detector
+result, selected EXHA dispatch entry, environment and both exhaustive primitive
+probes before comparing all original packet cases. It recorded 1,968,156 exact
+non-NaN comparisons and 66,910 original NaN-classification checks. A different
+model or dispatch still requires a separately measured profile.
 
 ## Original strict comparisons and separate RNE observations
 
@@ -114,12 +117,20 @@ positive-finite mathematical RNE deviation to
 produce an RNE observation status of FAIL. That status stays visible and does
 not alter either strict55 or historical RNE outcomes.
 
-`readback.py` runs no native image, compiler, Torch import or hardware probe.
-It replays the complete original55 comparison body over the actual saved
-request, response and reference bytes. It reconstructs every batch order,
-child process identity, complete stream, original exception outcome and
-separate RNE JSONL. It also reads the recorded hardware-profile evidence and
-the original reference custody.
+The original `readback.py` requested `reference-provenance.json`, which the
+successful original support module does not emit under the worker\'s custom
+run name. That CI result remains FAIL. The actual complete provenance was
+already captured in `reference-custody/reference-inputs.json`.
+
+`validation/readback_custody_layout_v1.py` changes exactly two source locations:
+its own directory binding and the provenance file role. Its complete text inverse
+recovers the frozen original reader. All comparison and custody predicates are
+retained. The actual fresh reader passed the complete original55 comparisons,
+all 74 native request/response/EOF records, 58 reference batches, all 12,567
+installed-wheel members, both primitive probes and the separately reconstructed
+4,008-line RNE deviation record. It runs no native image, compiler, Torch import
+or hardware probe. The complete 3,549,109-byte physical report and its 13,062
+input bindings are preserved in the new evidence capsule.
 
 The CI freezes all nine component implementation files plus the original
 custody helper. Waiting for the shared oracle lock is excluded from the
@@ -155,6 +166,19 @@ object, SHA256
 `264e9c5c4e8ea1834724cc0d8d859952016daffe4af330a8daa7745e7a5e5233`.
 The fixed original observer and all numerical donors are checked by full
 file and function-body identities.
+
+The retained CI invokes the original reader and therefore still reports its
+recorded metadata-layout failure. After an actual worker completes, run the
+explicit successor against that same unchanged directory:
+
+```sh
+python3 -I -S -B tools/current_runtime/f64_packet_exha_amd/validation/readback_custody_layout_v1.py \
+  --directory /absolute/path/to/strict55 \
+  --output /new/absolute/path/to/strict55-physical-readback.json
+```
+
+See `evidence/strict55-20261209/README.md` for the actual completed results,
+lossless complete reports, source inverse, original failure and terminal receipts.
 
 ## Preserved development failures and evidence scope
 
