@@ -3,6 +3,7 @@ name: Native HIA Extension Checks
 on:
   push:
     branches:
+      - codex/hia-native-20261209-integration
       - codex/hia-native-20261208-extensions
       - codex/hia-native-20261207-completion
     paths:
@@ -11,6 +12,7 @@ on:
       - '!tools/current_runtime/**/README.md'
       - tools/current_runtime/native_integration/evidence/qualify/qualification.json
       - tools/stack_budget/inspect_stack.py
+      - tools/archive_evidence.py
       - tests/**
       - compatibility/**
       - validation/unified-round-arg-20261204/archive.json
@@ -24,6 +26,7 @@ on:
       - '!tools/current_runtime/**/README.md'
       - tools/current_runtime/native_integration/evidence/qualify/qualification.json
       - tools/stack_budget/inspect_stack.py
+      - tools/archive_evidence.py
       - tests/**
       - compatibility/**
       - validation/unified-round-arg-20261204/archive.json
@@ -52,11 +55,14 @@ jobs:
           sparse-checkout: |
             /.github/workflows/
             /tests/test_native_evidence_gate.py
+            /tests/artifact_archive/
+            /tools/archive_evidence.py
       - name: Execute the actual Bash admission gate and structural controls
         shell: bash
         run: |
           set -euo pipefail
           python3.12 -I -B tests/test_native_evidence_gate.py
+          python3.12 -I -S -B tests/artifact_archive/test_archive_evidence.py
 
   native-integration:
     name: Native extensions complete 32-matrix shared image
@@ -123,6 +129,22 @@ jobs:
             --oracle-lock "$RUNNER_TEMP/heptatorch-oracle.lock" \
             --install-report "$RUNNER_TEMP/heptatorch-pytorch-install.json" \
             --output "$RUNNER_TEMP/heptatorch-native-extensions" --jobs 1
+      - name: Archive complete native evidence with original POSIX names
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3.12 -I -S -B tools/archive_evidence.py \
+            --output "$RUNNER_TEMP/heptatorch-evidence-upload" \
+            --root "runner-temp=$RUNNER_TEMP" --root "workspace=$GITHUB_WORKSPACE" \
+            --include runner-temp/heptatorch-fixed858 \
+            --include runner-temp/heptatorch-native-extensions \
+            --include runner-temp/heptatorch-pytorch-install.json \
+            --include runner-temp/heptatorch-oracle-preparation.json \
+            --include workspace/build/pytorch-install.json \
+            --include workspace/build/pytorch-reference-support-install.json \
+            --include workspace/build/pytorch-reference-wheel.whl \
+            --include workspace/build/pytorch-reference-installed
       - name: Retain complete native execution and failures
         id: native-evidence
         if: always()
@@ -131,14 +153,9 @@ jobs:
         with:
           name: native-extensions-${{ github.sha }}
           path: |
-            ${{ runner.temp }}/heptatorch-fixed858
-            ${{ runner.temp }}/heptatorch-native-extensions
-            ${{ runner.temp }}/heptatorch-pytorch-install.json
-            ${{ runner.temp }}/heptatorch-oracle-preparation.json
-            ${{ github.workspace }}/build/pytorch-install.json
-            ${{ github.workspace }}/build/pytorch-reference-support-install.json
-            ${{ github.workspace }}/build/pytorch-reference-wheel.whl
-            ${{ github.workspace }}/build/pytorch-reference-installed
+            ${{ runner.temp }}/heptatorch-evidence-upload/native-evidence.tar
+            ${{ runner.temp }}/heptatorch-evidence-upload/manifest.json
+            ${{ runner.temp }}/heptatorch-evidence-upload/SHA256SUMS
           if-no-files-found: error
           compression-level: 6
           retention-days: 14
@@ -150,14 +167,9 @@ jobs:
         with:
           name: native-extensions-${{ github.sha }}-retry-${{ github.run_attempt }}
           path: |
-            ${{ runner.temp }}/heptatorch-fixed858
-            ${{ runner.temp }}/heptatorch-native-extensions
-            ${{ runner.temp }}/heptatorch-pytorch-install.json
-            ${{ runner.temp }}/heptatorch-oracle-preparation.json
-            ${{ github.workspace }}/build/pytorch-install.json
-            ${{ github.workspace }}/build/pytorch-reference-support-install.json
-            ${{ github.workspace }}/build/pytorch-reference-wheel.whl
-            ${{ github.workspace }}/build/pytorch-reference-installed
+            ${{ runner.temp }}/heptatorch-evidence-upload/native-evidence.tar
+            ${{ runner.temp }}/heptatorch-evidence-upload/manifest.json
+            ${{ runner.temp }}/heptatorch-evidence-upload/SHA256SUMS
           if-no-files-found: error
           compression-level: 6
           retention-days: 14
