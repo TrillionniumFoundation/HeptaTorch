@@ -1,0 +1,60 @@
+hia-asm.v1 hepta.hia.program.v8 isolate2
+exports(native_f32_logsigmoid)
+fn dptr(v0:mutbuf,v1:u64) -> (u64) effects(read,write,trap) external()
+fn getw(v0:mutbuf,v1:u64) -> (u64) effects(read,write,trap) external()
+fn native_logsigmoid_buffer_word(input:u64) -> (u64) effects(read,write,trap) external()
+fn native_logsigmoid_output_word(input:u64,buffer:u64) -> (u64) effects(read,write,trap) external()
+fn put4(v0:mutbuf,v1:u64,v2:u64) -> (u64) effects(read,write,trap) external()
+fn record(v0:mutbuf,v1:u64,v2:u64,v3:u64,v4:u64) -> (u64) effects(read,write,trap) external()
+fn taddr(v0:mutbuf,v1:u64,v2:u64) -> (u64) effects(read,write,trap) external()
+fn tget(v0:mutbuf,v1:u64,v2:u64) -> (u64) effects(read,write,trap) external()
+fn tnew(v0:mutbuf,v1:u64,v2:u64,v3:u64) -> (u64) effects(read,write,trap) external()
+fn native_f32_logsigmoid(s:mutbuf,x:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,x:u64)
+  p:u64 = call(s,x) {"function":"dptr"}
+  rank:u64 = call(s,p) {"function":"getw"}
+  shape_offset:u64 = const() {"value":96}
+  shape:u64 = int.add.wrap(p,shape_offset)
+  requires_offset:u64 = const() {"value":32}
+  requires_address:u64 = int.add.wrap(p,requires_offset)
+  requires:u64 = call(s,requires_address) {"function":"getw"}
+  count_offset:u64 = const() {"value":8}
+  count_address:u64 = int.add.wrap(p,count_offset)
+  count:u64 = call(s,count_address) {"function":"getw"}
+  result:u64 = call(s,rank,shape,requires) {"function":"tnew"}
+  zero:u64 = const() {"value":0}
+  failed:bool = compare.eq(result,zero)
+  branch failed failure() buffer_allocate(s,x,rank,shape,requires,count,result)
+block failure()
+  failed_value:u64 = const() {"value":0}
+  ret(failed_value)
+block buffer_allocate(bs:mutbuf,bx:u64,br:u64,bshape:u64,breq:u64,bn:u64,by:u64)
+  no_gradient:u64 = const() {"value":0}
+  buffer:u64 = call(bs,br,bshape,no_gradient) {"function":"tnew"}
+  buffer_failed:bool = compare.eq(buffer,no_gradient)
+  branch buffer_failed failure() loop(bs,bx,breq,bn,by,buffer,no_gradient)
+block loop(ls:mutbuf,lx:u64,lreq:u64,ln:u64,ly:u64,lb:u64,li:u64)
+  more:bool = compare.lt(li,ln)
+  branch more element(ls,lx,lreq,ln,ly,lb,li) complete(ls,lx,lreq,ly,lb)
+block element(es:mutbuf,ex:u64,ereq:u64,en:u64,ey:u64,eb:u64,ei:u64)
+  input_word:u64 = call(es,ex,ei) {"function":"tget"}
+  buffer_word:u64 = call(input_word) {"function":"native_logsigmoid_buffer_word"}
+  output_word:u64 = call(input_word,buffer_word) {"function":"native_logsigmoid_output_word"}
+  output_address:u64 = call(es,ey,ei) {"function":"taddr"}
+  buffer_address:u64 = call(es,eb,ei) {"function":"taddr"}
+  output_stored:u64 = call(es,output_address,output_word) {"function":"put4"}
+  buffer_stored:u64 = call(es,buffer_address,buffer_word) {"function":"put4"}
+  one:u64 = const() {"value":1}
+  next:u64 = int.add.wrap(ei,one)
+  jump loop(es,ex,ereq,en,ey,eb,next)
+block complete(cs:mutbuf,cx:u64,creq:u64,cy:u64,cb:u64)
+  complete_zero:u64 = const() {"value":0}
+  without_gradient:bool = compare.eq(creq,complete_zero)
+  branch without_gradient result(cy) record_node(cs,cx,cy,cb)
+block result(ry:u64)
+  ret(ry)
+block record_node(rs:mutbuf,rx:u64,ry:u64,rb:u64)
+  graph_operation:u64 = const() {"value":71}
+  recorded:u64 = call(rs,ry,graph_operation,rx,rb) {"function":"record"}
+  ret(recorded)
+end
