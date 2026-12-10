@@ -1,0 +1,179 @@
+name: Native HIA Activation Matrices
+
+on:
+  push:
+    branches:
+      - codex/hia-native-20261209-integration
+      - codex/hia-native-20261208-extensions
+      - codex/hia-native-20261207-completion
+    paths:
+      - tools/current_runtime/**
+      - '!tools/current_runtime/**/evidence/**'
+      - '!tools/current_runtime/**/README.md'
+      - tools/current_runtime/native_integration/evidence/qualify/qualification.json
+      - tools/stack_budget/inspect_stack.py
+      - tools/archive_evidence.py
+      - tests/**
+      - compatibility/**
+      - validation/unified-round-arg-20261204/archive.json
+      - validation/unified-round-arg-20261204/evidence.tar.xz.part*
+      - .github/workflows/activation-native.yml
+  pull_request:
+    paths:
+      - tools/current_runtime/**
+      - '!tools/current_runtime/**/evidence/**'
+      - '!tools/current_runtime/**/README.md'
+      - tools/current_runtime/native_integration/evidence/qualify/qualification.json
+      - tools/stack_budget/inspect_stack.py
+      - tools/archive_evidence.py
+      - tests/**
+      - compatibility/**
+      - validation/unified-round-arg-20261204/archive.json
+      - validation/unified-round-arg-20261204/evidence.tar.xz.part*
+      - .github/workflows/activation-native.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: activation-native-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  activation-matrix:
+    name: ${{ matrix.suite }} full strict execution and replay
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
+    strategy:
+      fail-fast: false
+      matrix:
+        suite:
+          - integrated-softplus
+          - integrated-silu
+          - integrated-composition
+          - logsigmoid-main
+          - logsigmoid-lifecycle
+          - logsigmoid-backward-resource
+    env:
+      ATEN_CPU_CAPABILITY: avx2
+      OMP_NUM_THREADS: "1"
+      MKL_NUM_THREADS: "1"
+      OPENBLAS_NUM_THREADS: "1"
+      ACTIVATION_SUITE: ${{ matrix.suite }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Rebuild the fixed parent with its original native tools
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3.12 -I -S -B tools/current_runtime/unified_autograd/prepare.py \
+            --repository "$GITHUB_WORKSPACE" --profile fixed \
+            --output "$RUNNER_TEMP/heptatorch-activation-fixed858"
+      - name: Install and capture the exact independent CPU reference
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 022
+          export TMPDIR="$RUNNER_TEMP/heptatorch-activation-oracle-tmp"
+          export PIP_CACHE_DIR="$RUNNER_TEMP/heptatorch-activation-oracle-cache"
+          mkdir -p "$TMPDIR" "$PIP_CACHE_DIR" "$GITHUB_WORKSPACE/build" "$RUNNER_TEMP/heptatorch-activation-oracle-wheel"
+          python3.12 -m venv "$RUNNER_TEMP/heptatorch-activation-oracle"
+          oracle_python="$RUNNER_TEMP/heptatorch-activation-oracle/bin/python"
+          wheel=$(python3.12 -I -S -B -c 'import json; from pathlib import Path; w=json.loads(Path("compatibility/pytorch-oracle-lock.json").read_text())["oracle"]["wheel"]; print(w["url"] + "#sha256=" + w["sha256"])')
+          "$oracle_python" -I -B -m pip install --disable-pip-version-check \
+            --timeout 120 --retries 8 --index-url https://download.pytorch.org/whl/cpu \
+            --report "$GITHUB_WORKSPACE/build/pytorch-reference-support-install.json" \
+            -r compatibility/pytorch-reference-requirements.txt
+          "$oracle_python" -I -B -m pip install --disable-pip-version-check \
+            --timeout 120 --retries 8 --index-url https://download.pytorch.org/whl/cpu \
+            --report "$GITHUB_WORKSPACE/build/pytorch-install.json" "$wheel"
+          "$oracle_python" -I -B -m pip download --disable-pip-version-check --no-deps \
+            --timeout 120 --retries 8 --dest "$RUNNER_TEMP/heptatorch-activation-oracle-wheel" "$wheel"
+          wheel_archive=$(python3.12 -I -S -B -c 'import sys; from pathlib import Path; files=list(Path(sys.argv[1]).glob("*.whl")); assert len(files)==1; print(files[0])' "$RUNNER_TEMP/heptatorch-activation-oracle-wheel")
+          "$oracle_python" -I -B tests/pinned_reference_custody.py --prepare-installed \
+            --repository "$GITHUB_WORKSPACE" --wheel "$wheel_archive" \
+            > "$RUNNER_TEMP/heptatorch-activation-oracle-preparation.json"
+          "$oracle_python" -I -B -W error -c \
+            'import site, sys, torch, numpy; from pathlib import Path; assert sys.flags.isolated and not site.ENABLE_USER_SITE; assert sys.prefix != sys.base_prefix; assert Path(torch.__file__).resolve().is_relative_to(Path(sys.prefix).resolve()); assert torch.__version__ == "2.15.0+cpu"; print(torch.__version__, torch.version.git_version, numpy.__version__)'
+      - name: Require fresh two-cold builds, the whole original matrix, and independent replay
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3.12 -I -S -B tools/current_runtime/activation_native_ci/ci.py \
+            --repository "$GITHUB_WORKSPACE" --suite "$ACTIVATION_SUITE" \
+            --prepared-runtime "$RUNNER_TEMP/heptatorch-activation-fixed858" \
+            --oracle-python "$RUNNER_TEMP/heptatorch-activation-oracle/bin/python" \
+            --oracle-lock "$RUNNER_TEMP/heptatorch-activation-oracle.lock" \
+            --output "$RUNNER_TEMP/heptatorch-activation-execution"
+      - name: Archive all actual execution, custody, and failure evidence
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3.12 -I -S -B tools/archive_evidence.py \
+            --output "$RUNNER_TEMP/heptatorch-activation-upload" \
+            --root "runner-temp=$RUNNER_TEMP" --root "workspace=$GITHUB_WORKSPACE" \
+            --include runner-temp/heptatorch-activation-fixed858 \
+            --include runner-temp/heptatorch-activation-execution \
+            --include runner-temp/heptatorch-activation-oracle-preparation.json \
+            --include workspace/build/pytorch-install.json \
+            --include workspace/build/pytorch-reference-support-install.json \
+            --include workspace/build/pytorch-reference-wheel.whl \
+            --include workspace/build/pytorch-reference-installed
+      - name: Retain complete native execution and failures
+        id: native-evidence
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: activation-${{ matrix.suite }}-${{ github.sha }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/heptatorch-activation-upload/native-evidence.tar
+            ${{ runner.temp }}/heptatorch-activation-upload/manifest.json
+            ${{ runner.temp }}/heptatorch-activation-upload/SHA256SUMS
+          if-no-files-found: error
+          compression-level: 6
+          retention-days: 14
+      - name: Retry a failed evidence upload once
+        id: native-evidence-retry
+        if: ${{ always() && steps.native-evidence.outcome == 'failure' }}
+        continue-on-error: true
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: activation-${{ matrix.suite }}-${{ github.sha }}-${{ github.run_attempt }}-retry
+          path: |
+            ${{ runner.temp }}/heptatorch-activation-upload/native-evidence.tar
+            ${{ runner.temp }}/heptatorch-activation-upload/manifest.json
+            ${{ runner.temp }}/heptatorch-activation-upload/SHA256SUMS
+          if-no-files-found: error
+          compression-level: 6
+          retention-days: 14
+      - name: Require the finalized execution artifact
+        if: always()
+        shell: bash
+        env:
+          PRIMARY_OUTCOME: ${{ steps.native-evidence.outcome }}
+          PRIMARY_ARTIFACT_ID: ${{ steps.native-evidence.outputs.artifact-id }}
+          PRIMARY_ARTIFACT_DIGEST: ${{ steps.native-evidence.outputs.artifact-digest }}
+          RETRY_OUTCOME: ${{ steps.native-evidence-retry.outcome }}
+          RETRY_ARTIFACT_ID: ${{ steps.native-evidence-retry.outputs.artifact-id }}
+          RETRY_ARTIFACT_DIGEST: ${{ steps.native-evidence-retry.outputs.artifact-digest }}
+        run: |
+          set -euo pipefail
+          if [[ "$PRIMARY_OUTCOME" == success && "$PRIMARY_ARTIFACT_ID" =~ ^[1-9][0-9]*$ && "$PRIMARY_ARTIFACT_DIGEST" =~ ^[0-9a-f]{64}$ ]]; then
+            artifact_id="$PRIMARY_ARTIFACT_ID"
+            artifact_digest="$PRIMARY_ARTIFACT_DIGEST"
+            upload_attempt=primary
+          elif [[ "$RETRY_OUTCOME" == success && "$RETRY_ARTIFACT_ID" =~ ^[1-9][0-9]*$ && "$RETRY_ARTIFACT_DIGEST" =~ ^[0-9a-f]{64}$ ]]; then
+            artifact_id="$RETRY_ARTIFACT_ID"
+            artifact_digest="$RETRY_ARTIFACT_DIGEST"
+            upload_attempt=retry
+          else
+            printf 'Activation execution evidence has no finalized artifact ID and digest.\n' >&2
+            exit 1
+          fi
+          printf '%s execution retained by %s upload: artifact %s, SHA-256 %s.\n' \
+            "$ACTIVATION_SUITE" "$upload_attempt" "$artifact_id" "$artifact_digest" >> "$GITHUB_STEP_SUMMARY"
