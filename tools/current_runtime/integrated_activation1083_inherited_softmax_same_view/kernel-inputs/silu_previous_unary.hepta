@@ -1,0 +1,26 @@
+fn silu_previous_unary(s:mutbuf,operation:u64,input:u64) -> (u64) effects(read,write,trap) entry(route)
+block route(s:mutbuf,operation:u64,input:u64)
+  sigmoid_code:u64 = const() {"value":65543}
+  swish_code:u64 = const() {"value":65544}
+  sigmoid:bool = compare.eq(operation,sigmoid_code)
+  swish:bool = compare.eq(operation,swish_code)
+  selected:bool = bool.or(sigmoid,swish)
+  branch selected admit(s,input,sigmoid) previous(s,operation,input)
+block previous(sp:mutbuf,op:u64,xp:u64)
+  old:u64 = call(sp,op,xp) {"function":"hard_sigmoid_swish_previous_unary"}
+  ret(old)
+block admit(sa:mutbuf,xa:u64,ha:bool)
+  valid:u64 = call(sa,xa) {"function":"valid_f32"}
+  zero:u64 = const() {"value":0}
+  failed:bool = compare.eq(valid,zero)
+  branch failed failure() execute(sa,xa,ha)
+block failure()
+  result:u64 = const() {"value":0}
+  ret(result)
+block execute(se:mutbuf,xe:u64,he:bool)
+  zero_e:u64 = const() {"value":0}
+  one_e:u64 = const() {"value":1}
+  kind:u64 = select(he,zero_e,one_e)
+  output:u64 = call(se,xe,kind) {"function":"native_f32_hard_sigmoid_swish"}
+  ret(output)
+end

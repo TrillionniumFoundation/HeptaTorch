@@ -1,0 +1,35 @@
+fn native_parameterized_hardtanh_unary(request:readbuf,s:mutbuf,record_offset:u64,operation:u64,input:u64) -> (u64) effects(read,write,trap) entry(route)
+block route(request:readbuf,s:mutbuf,record_offset:u64,operation:u64,input:u64)
+  code:u64 = const() {"value":65540}
+  selected:bool = compare.eq(operation,code)
+  branch selected admit(request,s,record_offset,input) previous(s,operation,input)
+block previous(sp:mutbuf,op:u64,xp:u64)
+  old:u64 = call(sp,op,xp) {"function":"unary"}
+  ret(old)
+block admit(ra:readbuf,sa:mutbuf,aa:u64,xa:u64)
+  valid:u64 = call(sa,xa) {"function":"valid_f32"}
+  zero:u64 = const() {"value":0}
+  failed:bool = compare.eq(valid,zero)
+  branch failed failure() parameters(ra,sa,aa,xa)
+block failure()
+  result:u64 = const() {"value":0}
+  ret(result)
+block parameters(rp:readbuf,sp2:mutbuf,ap:u64,xp2:u64)
+  lower_offset:u64 = const() {"value":24}
+  upper_offset:u64 = const() {"value":32}
+  lower_address:u64 = int.add.wrap(ap,lower_offset)
+  upper_address:u64 = int.add.wrap(ap,upper_offset)
+  lower:u64 = call(rp,lower_address) {"function":"getr"}
+  upper:u64 = call(rp,upper_address) {"function":"getr"}
+  reversed:u64 = call(lower,upper) {"function":"native_hardtanh_greater64"}
+  zero_p:u64 = const() {"value":0}
+  invalid:bool = compare.ne(reversed,zero_p)
+  branch invalid reject(sp2) execute(sp2,xp2,lower,upper)
+block reject(sr:mutbuf)
+  invalid_parameter:u64 = const() {"value":1}
+  rejected:u64 = call(sr,invalid_parameter) {"function":"terror"}
+  ret(rejected)
+block execute(se:mutbuf,xe:u64,le:u64,he:u64)
+  output:u64 = call(se,xe,le,he) {"function":"native_parameterized_hardtanh"}
+  ret(output)
+end
