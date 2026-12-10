@@ -38,10 +38,25 @@ and full archive inventories are retained in
 [`evidence/strict-main-v2-20261210`](evidence/strict-main-v2-20261210).
 The original moved-path and interrupted attempts remain historical failures.
 
-Lifecycle execution has exposed observer/protocol mismatches after the main pass.
-The original failures are retained; precise corrections require new complete
-execution. Lifecycle and real forward-allocation failure, real backward-allocation
-failure, and their independent physical readers remain required before complete
-bounded LogSigmoid qualification. Integration with other new activations requires
-its own single-image execution. Canonical runtime admission and whole-PyTorch
-declarations remain separate and incomplete.
+The corrected lifecycle observer has now passed all29 original scenarios, three
+additional transactional saved-free controls, three exact partial saved-free
+controls and one actual forward allocation refusal/recovery. Its pure physical
+reader passed361 frames and259 complete Owner files. The two original observer
+failures, exact corrections, full old/new source and final successful evidence
+are retained in [`evidence/lifecycle-20261210`](evidence/lifecycle-20261210).
+
+The unchanged backward-resource observer also passed a real allocation refusal,
+complete Owner transaction rollback and identical-transaction recovery. Its pure
+reader consumed35 frames and16 complete Owner files, replaying all14 original
+backward predicates and31 saved reference events. The final successful archive
+and preceding externalSIGKILL failure remain separately retained in
+[`evidence/backward-resource-20261210`](evidence/backward-resource-20261210).
+
+All declared bounded1029 LogSigmoid gates and all three independent readers are
+complete on the same source and native image. Every successful producer verified
+the12,567 installed reference members before and after execution. The complete
+scope, identities and archive inventory are in
+[`evidence/strict1029-completion-summary.json`](evidence/strict1029-completion-summary.json).
+Integration with other activations requires its own single-image execution.
+Canonical runtime admission and whole-PyTorch declarations remain separate and
+incomplete; no1029 numerical qualification is transferred to1036.
