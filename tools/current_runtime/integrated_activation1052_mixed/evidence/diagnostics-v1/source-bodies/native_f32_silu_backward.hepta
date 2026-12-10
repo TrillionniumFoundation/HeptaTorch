@@ -1,0 +1,36 @@
+fn native_f32_silu_backward(s:mutbuf,y:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,y:u64)
+  p:u64 = call(s,y) {"function":"dptr"}
+  count_offset:u64 = const() {"value":8}
+  count_address:u64 = int.add.wrap(p,count_offset)
+  count:u64 = call(s,count_address) {"function":"getw"}
+  input_offset:u64 = const() {"value":48}
+  input_address:u64 = int.add.wrap(p,input_offset)
+  input:u64 = call(s,input_address) {"function":"getw"}
+  gradient_offset:u64 = const() {"value":160}
+  gradient_address:u64 = int.add.wrap(p,gradient_offset)
+  gradient:u64 = call(s,gradient_address) {"function":"getw"}
+  zero:u64 = const() {"value":0}
+  jump loop(s,input,gradient,count,zero)
+block loop(sl:mutbuf,xl:u64,gl:u64,nl:u64,il:u64)
+  more:bool = compare.lt(il,nl)
+  branch more element(sl,xl,gl,nl,il) finish(sl)
+block element(se:mutbuf,xe:u64,ge:u64,ne:u64,ie:u64)
+  width:u64 = const() {"value":4}
+  offset:u64 = int.mul.wrap(ie,width)
+  address:u64 = int.add.wrap(ge,offset)
+  incoming:u64 = call(se,address) {"function":"get4"}
+  input_word:u64 = call(se,xe,ie) {"function":"tget"}
+  contribution:u64 = call(input_word,incoming) {"function":"native_f32_silu_backward_word"}
+  updated:u64 = call(se,xe,ie,contribution) {"function":"gadd"}
+  one:u64 = const() {"value":1}
+  next:u64 = int.add.wrap(ie,one)
+  jump loop(se,xe,ge,ne,next)
+block finish(sf:mutbuf)
+  zero_f:u64 = const() {"value":0}
+  error:u64 = call(sf,zero_f) {"function":"getw"}
+  success:bool = compare.eq(error,zero_f)
+  one_f:u64 = const() {"value":1}
+  value:u64 = select(success,one_f,zero_f)
+  ret(value)
+end
