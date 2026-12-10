@@ -1,0 +1,71 @@
+fn native_f32_tanhshrink(s:mutbuf,x:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,x:u64)
+  p:u64 = call(s,x) {"function":"dptr"}
+  rank:u64 = call(s,p) {"function":"getw"}
+  shape_offset:u64 = const() {"value":96}
+  shape:u64 = int.add.wrap(p,shape_offset)
+  grad_offset:u64 = const() {"value":32}
+  grad_address:u64 = int.add.wrap(p,grad_offset)
+  requires:u64 = call(s,grad_address) {"function":"getw"}
+  count_offset:u64 = const() {"value":8}
+  count_address:u64 = int.add.wrap(p,count_offset)
+  count:u64 = call(s,count_address) {"function":"getw"}
+  zero:u64 = const() {"value":0}
+  temporary:u64 = call(s,rank,shape,zero) {"function":"tnew"}
+  failed:bool = compare.eq(temporary,zero)
+  branch failed failure() allocate_output(s,x,rank,shape,requires,count,temporary)
+block failure()
+  failure_value:u64 = const() {"value":0}
+  ret(failure_value)
+block allocate_output(sa:mutbuf,xa:u64,ra:u64,sha:u64,ga:u64,na:u64,ta:u64)
+  y:u64 = call(sa,ra,sha,ga) {"function":"tnew"}
+  zero_a:u64 = const() {"value":0}
+  output_failed:bool = compare.eq(y,zero_a)
+  branch output_failed failure() tanh_layout(sa,xa,y,ga,na,ta)
+block tanh_layout(sl:mutbuf,xl:u64,yl:u64,gl:u64,nl:u64,tl:u64)
+  ready:u64 = call(sl,tl,xl) {"function":"native_hard_activation_output_layout"}
+  zero_l:u64 = const() {"value":0}
+  layout_failed:bool = compare.eq(ready,zero_l)
+  branch layout_failed failure() output_layout(sl,xl,yl,gl,nl,tl)
+block output_layout(so:mutbuf,xo:u64,yo:u64,go:u64,no:u64,to:u64)
+  output_ready:u64 = call(so,yo,xo,to) {"function":"pointwise_layout"}
+  zero_o:u64 = const() {"value":0}
+  output_layout_failed:bool = compare.eq(output_ready,zero_o)
+  branch output_layout_failed failure() loop(so,xo,yo,go,no,to,zero_o)
+block loop(si:mutbuf,xi:u64,yi:u64,gi:u64,ni:u64,ti:u64,ii:u64)
+  more:bool = compare.lt(ii,ni)
+  branch more element(si,xi,yi,gi,ni,ti,ii) complete(si,xi,yi,gi,ti)
+block element(se:mutbuf,xe:u64,ye:u64,ge:u64,ne:u64,te:u64,ie:u64)
+  word:u64 = call(se,xe,ie) {"function":"tget"}
+  tanh_value:u64 = call(word) {"function":"native_f32_tanhshrink_tanh_word"}
+  value:u64 = call(word,tanh_value) {"function":"subf"}
+  address:u64 = call(se,ye,ie) {"function":"taddr"}
+  stored:u64 = call(se,address,value) {"function":"put4"}
+  tanh_address:u64 = call(se,te,ie) {"function":"taddr"}
+  tanh_stored:u64 = call(se,tanh_address,tanh_value) {"function":"put4"}
+  one:u64 = const() {"value":1}
+  next:u64 = int.add.wrap(ie,one)
+  jump loop(se,xe,ye,ge,ne,te,next)
+block complete(sc:mutbuf,xc:u64,yc:u64,gc:u64,tc:u64)
+  zero_c:u64 = const() {"value":0}
+  no_grad:bool = compare.eq(gc,zero_c)
+  branch no_grad result(yc) record_node(sc,xc,yc,tc,zero_c)
+block record_node(sr:mutbuf,xr:u64,yr:u64,tr:u64,zr:u64)
+  graph_operation:u64 = const() {"value":73}
+  recorded:u64 = call(sr,yr,graph_operation,xr,xr) {"function":"record"}
+  record_failed:bool = compare.eq(recorded,zr)
+  branch record_failed failure() save_tanh(sr,xr,yr,tr)
+block save_tanh(ss:mutbuf,xs:u64,ys:u64,ts:u64)
+  saved:u64 = call(ss,ts) {"function":"save_public"}
+  zero_s:u64 = const() {"value":0}
+  save_failed:bool = compare.eq(saved,zero_s)
+  branch save_failed failure() bind_saved(ss,ys,ts,saved)
+block bind_saved(sb:mutbuf,yb:u64,tb:u64,sb_handle:u64)
+  output_desc:u64 = call(sb,yb) {"function":"dptr"}
+  saved_offset:u64 = const() {"value":280}
+  saved_address:u64 = int.add.wrap(output_desc,saved_offset)
+  bound:u64 = call(sb,saved_address,sb_handle) {"function":"putw"}
+  jump result(yb)
+block result(yr2:u64)
+  ret(yr2)
+end
