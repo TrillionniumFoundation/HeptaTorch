@@ -1,0 +1,20 @@
+fn unary(s:mutbuf,operation:u64,input:u64) -> (u64) effects(read,write,trap) entry(route)
+block route(s:mutbuf,operation:u64,input:u64)
+  mish_code:u64 = const() {"value":65553}
+  selected:bool = compare.eq(operation,mish_code)
+  branch selected admit(s,input) previous(s,operation,input)
+block previous(sp:mutbuf,op:u64,xp:u64)
+  old:u64 = call(sp,op,xp) {"function":"mish_previous_unary"}
+  ret(old)
+block admit(sa:mutbuf,xa:u64)
+  valid:u64 = call(sa,xa) {"function":"valid_f32"}
+  zero:u64 = const() {"value":0}
+  failed:bool = compare.eq(valid,zero)
+  branch failed failure() execute(sa,xa)
+block failure()
+  result:u64 = const() {"value":0}
+  ret(result)
+block execute(se:mutbuf,xe:u64)
+  output:u64 = call(se,xe) {"function":"native_f32_mish"}
+  ret(output)
+end
