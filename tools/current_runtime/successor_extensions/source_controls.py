@@ -140,6 +140,15 @@ def run(parent):
         original9680_matrix_preserved=True, original158_control_positions_preserved=True,
         source_admission_only=True)
     derived, threshold = successor.derive(successor.read(successor.ORIGINAL), contract)
+    receipt_binding = load(HERE / "threshold_build_receipt_controls.py",
+        "successor_extensions_threshold_receipt_controls").run()
+    need(receipt_binding["status"] == "PASS_RECEIPT_BINDING_SOURCE_CONTROLS_ONLY"
+         and len(receipt_binding["invalid_sources_rejected"]) == 6
+         and receipt_binding["old_shadow_failure_reproduced"]["rejected"] is True
+         and receipt_binding["repaired_binding"]["rejected"] is False
+         and receipt_binding["changed_receipt_rejected"]["rejected"] is True
+         and receipt_binding["executed_observer_sha256"] == sha(derived),
+         "the actual second cold-build receipt survives both composition selectors and rejects changed metadata")
     admission = successor.native_admission(parent, candidate, p.verify)
     need(threshold["whole_file_inverse_exact"] and threshold["original_matrix_cases"] == 9680
          and threshold["original_controls"] == 158 and threshold["original_control_slots_replaced"] == 2
@@ -204,6 +213,7 @@ def run(parent):
         observer_wrapper_derivations=metadata["older_wrapper_lineage"],
         deleted_metadata_sites_rejected=metadata["rejected_removed_sites"],
         invalid_source_controls_rejected=wrong, threshold_explicit_tail_derivation=threshold,
+        threshold_second_build_receipt_controls=receipt_binding,
         threshold_source_alias_derivation=alias_proof, threshold_alias_corruptions_rejected=alias_rejections,
         threshold_actual1009_source_admission=admission, threshold_page_cleanup_source_successor=cleanup,
         complete_input_inventory=before, all_inputs_unchanged=True,
