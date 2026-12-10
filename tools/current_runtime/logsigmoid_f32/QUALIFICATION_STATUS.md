@@ -23,16 +23,25 @@ backward cases. Its recorded318536 compared words included27265 exact zero
 comparisons. It explicitly does not carry strict reference-custody qualification.
 Neither those numbers nor the historical cold builds establish a strict pass.
 
-The strict producers and independent readers are now tracked. A continuation
-attempt on2026-12-10 failed before numerical execution because the historical
-build receipts referred to a physical checkout that had moved. A fresh cold-build
-attempt was then interrupted during an executor outage. Fresh source controls
-after environment recovery succeeded without changing the native source or
-weakening any assertion; complete current-path cold builds and strict execution
-must finish before bounded qualification can be claimed.
+After the interrupted continuation, fresh current-path source controls and two
+independent cold builds completed successfully. The complete strict2376-case
+matrix then passed with1192 first backwards and928 direct-leaf cases. Its
+independent physical reader also passed:39951 frames,149 native processes and
+13739 complete Owner files. All318536 numerical comparisons passed, including
+27265 exact zero-sign checks; observed finite absolute and relative error was0.
+Both the strict producer and pure physical reader used the original complete
+matrices and assertions. The pinned CPU reference custody was verified before
+and after the actual producer execution.
 
-The required remaining gates are the full2376-case numerical matrix, lifecycle
-and real forward-allocation failure, real backward-allocation failure, and all
-independent physical readers against the same actual cold pair. Integration with
-other new activations requires its own single-image execution. Canonical runtime
-admission and whole-PyTorch declarations remain separate and incomplete.
+The exact actual cold pair, complete supervised execution, independent replay
+and full archive inventories are retained in
+[`evidence/strict-main-v2-20261210`](evidence/strict-main-v2-20261210).
+The original moved-path and interrupted attempts remain historical failures.
+
+Lifecycle execution has exposed observer/protocol mismatches after the main pass.
+The original failures are retained; precise corrections require new complete
+execution. Lifecycle and real forward-allocation failure, real backward-allocation
+failure, and their independent physical readers remain required before complete
+bounded LogSigmoid qualification. Integration with other new activations requires
+its own single-image execution. Canonical runtime admission and whole-PyTorch
+declarations remain separate and incomplete.
