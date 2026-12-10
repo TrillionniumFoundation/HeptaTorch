@@ -1,0 +1,229 @@
+{
+  "binding_pin_revision": {
+    "changed_field": "local_inputs.source_controls.py",
+    "derived_sha256": "a41b25d9fc974d1a6441509043e7f42dde783842426cac447fcde8d0391318d7",
+    "edits": [
+      {
+        "after": "    \"source_controls.py\": \"27a41967f8b3c0cc81a4ca01d1d1eb01ae6c4311efd8e3401305b4569f5b9c12\"\n",
+        "after_byte_offset": 961,
+        "before": "    \"source_controls.py\": \"7a16a8de3f96f0cf5aab515a939e60a934777d95b8c8a67d1c426119f594675c\"\n"
+      }
+    ],
+    "failed_before_native_execution": true,
+    "original_path": "tools/current_runtime/prelu_f32_qualification_fixture_v2/input-contract.json",
+    "original_sha256": "8a8b7a8e4a7b1e6dd4edbab10ffa965532180b0cf176b92327ab5886282a37fa"
+  },
+  "canonical_sources": {
+    "canonical-f64-view.py": {
+      "original_path": "tests/f64_view/native.py",
+      "sha256": "8c2c49b9c12369e4cddfce12feb7ec9a0525208c9a9421174e0be831572ee0cb"
+    },
+    "canonical-numeric-predicates.py": {
+      "original_path": "tests/numeric_predicates/native.py",
+      "sha256": "c0e9d1ba6f0dac5499f091333611a5bea0fb6f4a25e74faa39f35486fd404d2d"
+    }
+  },
+  "corrected_input_contract_sha256": "a41b25d9fc974d1a6441509043e7f42dde783842426cac447fcde8d0391318d7",
+  "files": {
+    "README.md": {
+      "derived_sha256": "d2540b5db84487a344ff7762ea4c668d5f1da172387b1de9f1998455b547a405",
+      "edits": [
+        {
+          "after": "\n## Explicit private scalar fixture correction, version 2\n\nThis package preserves its sealed predecessor and the cancelled dependency waiter, which never started native execution.\nThe predecessor attempted to construct private dtype3 through typed factory97.\nThe fixed ABI exposes public F64 as dtype4 and permits private dtype3 only as\na rank-zero wrapped scalar reached through F32 parent ->114 ->107. Its direct\nview operation is also refused. The corrected fixture therefore changes only\nthe private3 input geometry to rank zero and its raw storage to one 64-bit word.\nAll non-private inputs, all expected rejection statuses, all positive numerical\ncases, and every lifecycle and resource predicate remain unchanged. All original\n55 GLU or57 PReLU rejection roles remain, including separate dtype3 and dtype4.\nThe constructor checks the actual descriptor, dtype, complete physical bytes,\nshape and Version before submitting the operator, and releases all three\nfactory dependency handles afterwards. It never writes native memory.\n\n`refusal-fixture-derivation.json` contains the exact full-file inverse for every\nchanged source and the complete old/new refusal rows. Source controls execute\nthose inverses and tamper refusals. The copied complete canonical ABI sources\nare individually pinned. Existing producer, pure reader, positive gate functions,\nand all lifecycle/resource source files remain byte-identical. A new contract\nand a new full native execution are mandatory; no old partial run is qualified.\n\n### Source binding revision3\n\nThe executed revision2 source sealer correctly rejected a stale source_controls.py hash in input-contract.json before native execution. Revision3 updates that one metadata field to the complete existing source-control driver digest. The revision2 sources and failure remain immutable. All gate.py and cases.py bytes are identical between revisions2 and3, including the corrected scalar fixtures. The full original contract inverse and the exact revision2 input-contract inverse are both verified.\n",
+          "after_byte_offset": 3587,
+          "before": ""
+        }
+      ],
+      "original_sha256": "6c3acee4c13366cfa686075222134fd0e9662ab7412fb2a9d82fab8b58cbe99f"
+    },
+    "cases.py": {
+      "derived_sha256": "20cf82f8765d156e18ddcef0a8782093e7d36f3fd50cd1a73cb456fa8f984ba0",
+      "edits": [
+        {
+          "after": "        if xdtype == 3:\n            shape = ()\n        if wdtype == 3:\n            wshape = ()\n",
+          "after_byte_offset": 10043,
+          "before": ""
+        }
+      ],
+      "original_sha256": "5377a2d883c4393f332ff0e6e6ea16c065bbc24902b837f3950413fefd3c1893"
+    },
+    "gate.py": {
+      "derived_sha256": "c5df988b1b7f7ef03818b60090a3141eb9842cb1479dcc7c3b778b13c63fcd3e",
+      "edits": [
+        {
+          "after": "        x, x_releases = create_refusal_input(state, native, spec['input_dtype'], spec['shape'], bytes.fromhex(spec['input_hex']))\n        w, w_releases = create_refusal_input(state, native, spec['weight_dtype'], spec['weight_shape'], bytes.fromhex(spec['weight_hex']))\n",
+          "after_byte_offset": 13134,
+          "before": "        x = prod.create(wire, native, spec['input_dtype'], spec['shape'], bytes.fromhex(spec['input_hex']), 0)\n        w = prod.create(wire, native, spec['weight_dtype'], spec['weight_shape'], bytes.fromhex(spec['weight_hex']), 0)\n"
+        },
+        {
+          "after": "        strict.release(native, *dict.fromkeys([*x_releases, *w_releases]))\n",
+          "after_byte_offset": 13864,
+          "before": "        strict.release(native, x, w)\n"
+        },
+        {
+          "after": "\n\ndef create_refusal_input(state, native, dtype, shape, raw):\n    \"\"\"Use the actual public factory or the canonical private scalar114/107 path.\"\"\"\n    ctx, need = state['ctx'], state['project'].need\n    wire, prod, memory = (ctx[key] for key in ('wire', 'prod', 'Memory'))\n    if dtype == 3:\n        need(shape == [] and len(raw) == 8, 'private scalar3 has one rank-zero F64 word')\n        parent = prod.create(wire, native, 0, [1], struct.pack('<I', 0x3f800000), 1)\n        product = native.run([(114, parent, struct.unpack('<Q', raw)[0])])[0]['value']\n        value = native.run([(107, product, 1)])[0]['value']\n        releases = [value, product, parent]\n    else:\n        value = prod.create(wire, native, dtype, shape, raw, 0)\n        releases = [value]\n    meta = prod.meta(wire, native, value)\n    physical, node = prod.physical(native, memory, value, meta)\n    need(node[72] == dtype and meta['rank'] == len(shape)\n         and meta['shape'][:len(shape)] == list(shape)\n         and meta['numel'] == math.prod(shape) and meta['storage_bytes'] == len(raw)\n         and meta['storage_offset'] == meta['version'] == meta['requires_grad'] == 0\n         and physical == raw, 'constructed refusal input has exact dtype, shape, bytes and Version')\n    return value, releases\n",
+          "after_byte_offset": 17492,
+          "before": ""
+        }
+      ],
+      "original_sha256": "2c5171057025b2f827c3eeabaa86a64abdb24ac3ee9295889117ec8edb9aab23"
+    },
+    "input-contract.json": {
+      "derived_sha256": "a41b25d9fc974d1a6441509043e7f42dde783842426cac447fcde8d0391318d7",
+      "edits": [
+        {
+          "after": "    \"cases.py\": \"20cf82f8765d156e18ddcef0a8782093e7d36f3fd50cd1a73cb456fa8f984ba0\",\n",
+          "after_byte_offset": 239,
+          "before": "    \"cases.py\": \"5377a2d883c4393f332ff0e6e6ea16c065bbc24902b837f3950413fefd3c1893\",\n"
+        },
+        {
+          "after": "    \"gate.py\": \"c5df988b1b7f7ef03818b60090a3141eb9842cb1479dcc7c3b778b13c63fcd3e\",\n",
+          "after_byte_offset": 495,
+          "before": "    \"gate.py\": \"2c5171057025b2f827c3eeabaa86a64abdb24ac3ee9295889117ec8edb9aab23\",\n"
+        },
+        {
+          "after": "    \"source_controls.py\": \"27a41967f8b3c0cc81a4ca01d1d1eb01ae6c4311efd8e3401305b4569f5b9c12\"\n",
+          "after_byte_offset": 961,
+          "before": "    \"source_controls.py\": \"7a16a8de3f96f0cf5aab515a939e60a934777d95b8c8a67d1c426119f594675c\"\n"
+        },
+        {
+          "after": "  \"rejections_sha256\": \"788cfdc545fc24494d1d98373ef9d21d76dacc2607e0f72764d2b604102167a1\",\n",
+          "after_byte_offset": 1883,
+          "before": "  \"rejections_sha256\": \"289da091d8e1397949be2703ef88ec417c28947ae1fa34fcf19bc4366e765f2d\",\n"
+        }
+      ],
+      "original_sha256": "132ea243dd22c4fa3464a8d7586eb5724f2b5052f5352a23853ff9023daaa5cd"
+    },
+    "seal_candidate.py": {
+      "derived_sha256": "52c4375e797416285ebd5fbc70345ec356f30a19c587bbbf8b830b0903143f89",
+      "edits": [
+        {
+          "after": "        required = set(required) | {'refusal-fixture-derivation.json', 'refusal_fixture_controls.py',\n                    'canonical-f64-view.py', 'canonical-numeric-predicates.py'}\n",
+          "after_byte_offset": 3841,
+          "before": ""
+        },
+        {
+          "after": "        fixture_path = HERE / 'refusal_fixture_controls.py'\n        fixture_spec = importlib.util.spec_from_file_location('sealed_private_scalar_fixture_controls', fixture_path)\n        fixture = importlib.util.module_from_spec(fixture_spec)\n        exec(compile(fixture_path.read_bytes(), str(fixture_path), 'exec', dont_inherit=True, optimize=0), fixture.__dict__)\n        fixture_report = fixture.verify(HERE)\n",
+          "after_byte_offset": 4547,
+          "before": ""
+        },
+        {
+          "after": "            private_scalar_fixture_version=2, original_rejection_fixture_bytes_unchanged=False,\n            all_positive_matrix_case_bytes_unchanged=True,\n            corrected_private_scalar_refusal_inputs=2,\n            original_source_contract_sha256='df02359c108bbe03faa9213e619afbce43b034e980aa51495fedd4175f03bcd5',\n            refusal_fixture_derivation_sha256=local_inputs['refusal-fixture-derivation.json'],\n",
+          "after_byte_offset": 5044,
+          "before": ""
+        }
+      ],
+      "original_sha256": "951a6e8f967c19ad75de88af192b4c9e921217c7147c31bba5ed799698b84fae"
+    },
+    "source_controls.py": {
+      "derived_sha256": "27a41967f8b3c0cc81a4ca01d1d1eb01ae6c4311efd8e3401305b4569f5b9c12",
+      "edits": [
+        {
+          "after": "    fixture_report = load('refusal_fixture_controls').verify(HERE)\n",
+          "after_byte_offset": 5320,
+          "before": ""
+        },
+        {
+          "after": "        private_scalar_fixture_derivation=fixture_report,\n",
+          "after_byte_offset": 5490,
+          "before": ""
+        }
+      ],
+      "original_sha256": "7a16a8de3f96f0cf5aab515a939e60a934777d95b8c8a67d1c426119f594675c"
+    }
+  },
+  "fixture_constructor_function_sha256": "d1b4a9c635c6c323270ebc597fc3d2a5b1a7563a0eb97b0303f034aa803dcba6",
+  "native_executed_during_derivation": false,
+  "old_failed_run_qualified": false,
+  "operator": "prelu",
+  "original_directory": "tools/current_runtime/prelu_f32_qualification",
+  "original_input_contract_sha256": "132ea243dd22c4fa3464a8d7586eb5724f2b5052f5352a23853ff9023daaa5cd",
+  "original_source_contract_sha256": "df02359c108bbe03faa9213e619afbce43b034e980aa51495fedd4175f03bcd5",
+  "rejection_fixture_changes": [
+    {
+      "corrected": {
+        "expected_status": 7,
+        "family": "explicit-input-F32-boundary",
+        "index": 49,
+        "input_dtype": 3,
+        "input_hex": "0000000000000000",
+        "reference_parity_claimed": false,
+        "shape": [],
+        "weight_dtype": 0,
+        "weight_hex": "000000000000000000000000",
+        "weight_shape": [
+          3
+        ]
+      },
+      "index": 49,
+      "original": {
+        "expected_status": 7,
+        "family": "explicit-input-F32-boundary",
+        "index": 49,
+        "input_dtype": 3,
+        "input_hex": "000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+        "reference_parity_claimed": false,
+        "shape": [
+          2,
+          3
+        ],
+        "weight_dtype": 0,
+        "weight_hex": "000000000000000000000000",
+        "weight_shape": [
+          3
+        ]
+      }
+    },
+    {
+      "corrected": {
+        "expected_status": 7,
+        "family": "explicit-weight-F32-boundary",
+        "index": 50,
+        "input_dtype": 0,
+        "input_hex": "000000000000000000000000000000000000000000000000",
+        "reference_parity_claimed": false,
+        "shape": [
+          2,
+          3
+        ],
+        "weight_dtype": 3,
+        "weight_hex": "0000000000000000",
+        "weight_shape": []
+      },
+      "index": 50,
+      "original": {
+        "expected_status": 7,
+        "family": "explicit-weight-F32-boundary",
+        "index": 50,
+        "input_dtype": 0,
+        "input_hex": "000000000000000000000000000000000000000000000000",
+        "reference_parity_claimed": false,
+        "shape": [
+          2,
+          3
+        ],
+        "weight_dtype": 3,
+        "weight_hex": "000000000000000000000000000000000000000000000000",
+        "weight_shape": [
+          3
+        ]
+      }
+    }
+  ],
+  "schema": "heptatorch.private-scalar-refusal-fixture-derivation.v2",
+  "unchanged_files": {
+    "common.py": "f8be10bb8413258c31044d5debf1a58709a2f21463d7246aabf0086038520f5d",
+    "controls.py": "a5a9eb5fc58171809b9e9b2e99f7846d5c1730d44e9c024c718f7b7679f6b7bb",
+    "driver-derivation.json": "d336e5bdabfd8138d059ea3d7ebb6271d01b082136cf2cdae8bcf1d883975a16",
+    "oracle-contract.json": "f84dea2531eaab06403e533129f4246dce067eb452f38cb9c2953bf53b39d63a",
+    "original-helper-functions.json": "03629c6daf5a106696a915d35d0bf99f5b40316a48e4222689b55fb43136875c",
+    "project.py": "1fa9b9b1710b757fed5aa97e7f2ce3a477f3106d993788becd950af4eed0c5b1",
+    "qualify.py": "ce9e8423e4bf8d472e4160c7f50e475662eefe00b390fb9d1a94a805ad324e05",
+    "read_record.py": "63f6df8fde81ddb07e9c19f6374a301194ac08af0dcf94fb6607689e59bcf154",
+    "reference_only.py": "fdf20dbf150e0a8b1c49c092ce180d65a4957cc9a67805b3e4b63003a58719e1",
+    "resources.py": "39d5b9a1867bbd523bc9e50b046f775e6a22017e826a59ca6c9b6a41b789088d",
+    "run.py": "e0062469e9282c1c0616d7bbb5769c2ddd2003f5abca055d3daefefc080cd4d5",
+    "source_controls_driver.py": "203d7c0cce13367745e42f4df04f619fe52f7d6d4dadba76406e98ee2109921a",
+    "source_protocol.py": "439b443e063b09914a054f33c696bf7c5be45e5edfd37d5ce53ea07ef4791e9c"
+  }
+}
