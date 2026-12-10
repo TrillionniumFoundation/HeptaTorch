@@ -6,7 +6,7 @@ The sequence remained strict reference custody, all original source admission ga
 
 | Identity | SHA256 |
 | --- | --- |
-| Canonical 1,009-function source | `5bdff662d4e4b77d360f67c8e634d1c09430b42748c1a18924e31a21bb3acec7` |
+| Qualified 1,009-function candidate | `5bdff662d4e4b77d360f67c8e634d1c09430b42748c1a18924e31a21bb3acec7` |
 | Native ELF | `5e8d7b44f4d7599c2c25ef60edde94ea4aec1042580a392be5e0c2ba132added` |
 | Unified execution report | `754acffa1b2a6a995c55502b8bc52769a2b9a1ed35b764821df9616eb4242c63` |
 | Original35 coordinator report | `b7577a108f47e21fe2b3c713ebf2730046e4dfe08dd44be38384a6fa8768615e` |
@@ -17,6 +17,8 @@ The sequence remained strict reference custody, all original source admission ga
 The three version 3 blockers—resource7 source admission, F64 explicit successor observations and Half47 single-link reference custody—passed within this new unified run. Historical refusal records remain in the qualification report with their original statuses and explicit successor derivations. A current group PASS does not relabel those historical records.
 
 `evidence/original35-v4/groups.json` gives every current group result. The report/log bundle includes the complete 87 MB qualification report, both coordinator reports, the mandatory F64 report, source gates, reference custody and exact process logs. It contains 35 original files and 94,009,091 payload bytes; all compressed members were read back byte-for-byte. The 9,581,756-byte archive has SHA256 `cb2f489af03b51858d9173dff263244c6e963457dd4e20599481be19a35d000d`.
+
+All ten ordered report-bundle parts are now published under `evidence/original35-v4/parts/`. `report-bundle-publication.json` records every original part size, SHA256 and independently checked Git blob SHA1, plus the byte-identical concatenated archive SHA256. The `transport_completed: false` value in the original `parts.json` records the earlier packaging stage; that original record is retained unchanged. The publication receipt establishes the subsequent complete report-part upload. This does not claim that the separate full physical Owner archive has been transported.
 
 The complete physical execution archive is separate. Its census includes 337,660 files and 5,451,049,837 payload bytes, including all 326,138 files under the finished execution directory. The complete fixed wheel archive and its 12,567 installed members remain explicit external immutable inputs; their full identities and custody inventories are retained. A part manifest is not evidence that transport has completed.
 
