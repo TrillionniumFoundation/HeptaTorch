@@ -1,0 +1,112 @@
+fn native_f32_prelu(s:mutbuf,input:u64,weight:u64) -> (u64) effects(read,write,trap) entry(admit_input)
+block admit_input(s:mutbuf,input:u64,weight:u64)
+  input_valid:u64 = call(s,input) {"function":"valid_f32"}
+  zero_i:u64 = const() {"value":0}
+  bad_input:bool = compare.eq(input_valid,zero_i)
+  branch bad_input failure() admit_weight(s,input,weight)
+block admit_weight(ws:mutbuf,wx:u64,ww:u64)
+  weight_valid:u64 = call(ws,ww) {"function":"valid_f32"}
+  zero_w:u64 = const() {"value":0}
+  bad_weight:bool = compare.eq(weight_valid,zero_w)
+  branch bad_weight failure() shape(ws,wx,ww)
+block shape(ss:mutbuf,sx:u64,sw:u64)
+  xp:u64 = call(ss,sx) {"function":"dptr"}
+  wp:u64 = call(ss,sw) {"function":"dptr"}
+  rank:u64 = call(ss,xp) {"function":"getw"}
+  count_offset:u64 = const() {"value":8}
+  count_at:u64 = int.add.wrap(wp,count_offset)
+  weight_count:u64 = call(ss,count_at) {"function":"getw"}
+  one_s:u64 = const() {"value":1}
+  shared:bool = compare.eq(weight_count,one_s)
+  branch shared weight_rank(ss,sx,sw,wp) channels(ss,sx,sw,xp,wp,rank,weight_count)
+block channels(cs:mutbuf,cx:u64,cw:u64,cp:u64,cwp:u64,cr:u64,cn:u64)
+  zero_c:u64 = const() {"value":0}
+  scalar:bool = compare.eq(cr,zero_c)
+  branch scalar shape_failure(cs) channel_count(cs,cx,cw,cp,cwp,cr,cn)
+block channel_count(ks:mutbuf,kx:u64,kw:u64,kp:u64,kwp:u64,kr:u64,kn:u64)
+  one_k:u64 = const() {"value":1}
+  has_axis:bool = compare.gt(kr,one_k)
+  branch has_axis axis_count(ks,kx,kw,kp,kwp,kn) compare_channels(ks,kx,kw,kwp,kn,one_k)
+block axis_count(as_:mutbuf,ax:u64,aw:u64,ap:u64,awp:u64,an:u64)
+  axis_offset:u64 = const() {"value":104}
+  axis_at:u64 = int.add.wrap(ap,axis_offset)
+  channels:u64 = call(as_,axis_at) {"function":"getw"}
+  jump compare_channels(as_,ax,aw,awp,an,channels)
+block compare_channels(ms:mutbuf,mx:u64,mw:u64,mwp:u64,mn:u64,mc:u64)
+  matches:bool = compare.eq(mn,mc)
+  branch matches weight_rank(ms,mx,mw,mwp) shape_failure(ms)
+block weight_rank(rs:mutbuf,rx:u64,rw:u64,rwp:u64)
+  wrank:u64 = call(rs,rwp) {"function":"getw"}
+  one_r:u64 = const() {"value":1}
+  valid_rank:bool = compare.le(wrank,one_r)
+  branch valid_rank refresh_input(rs,rx,rw) shape_failure(rs)
+block shape_failure(fs:mutbuf)
+  shape_error:u64 = const() {"value":2}
+  result:u64 = call(fs,shape_error) {"function":"terror"}
+  ret(result)
+block failure()
+  result:u64 = const() {"value":0}
+  ret(result)
+block refresh_input(vs:mutbuf,vx:u64,vw:u64)
+  refreshed_input:u64 = call(vs,vx) {"function":"to_view_refresh"}
+  zero_v:u64 = const() {"value":0}
+  input_failed:bool = compare.eq(refreshed_input,zero_v)
+  branch input_failed failure() refresh_weight(vs,vx,vw)
+block refresh_weight(ts:mutbuf,tx:u64,tw:u64)
+  refreshed_weight:u64 = call(ts,tw) {"function":"to_view_refresh"}
+  zero_t:u64 = const() {"value":0}
+  weight_failed:bool = compare.eq(refreshed_weight,zero_t)
+  branch weight_failed failure() allocate(ts,tx,tw)
+block allocate(ns:mutbuf,nx:u64,nw:u64)
+  input_descriptor:u64 = call(ns,nx) {"function":"dptr"}
+  weight_descriptor:u64 = call(ns,nw) {"function":"dptr"}
+  input_rank:u64 = call(ns,input_descriptor) {"function":"getw"}
+  shape_offset:u64 = const() {"value":96}
+  shape_address:u64 = int.add.wrap(input_descriptor,shape_offset)
+  requires_offset:u64 = const() {"value":32}
+  input_requires_at:u64 = int.add.wrap(input_descriptor,requires_offset)
+  weight_requires_at:u64 = int.add.wrap(weight_descriptor,requires_offset)
+  input_requires:u64 = call(ns,input_requires_at) {"function":"getw"}
+  weight_requires:u64 = call(ns,weight_requires_at) {"function":"getw"}
+  requires:u64 = bit.or(input_requires,weight_requires)
+  output:u64 = call(ns,input_rank,shape_address,requires) {"function":"tnew"}
+  zero_n:u64 = const() {"value":0}
+  allocation_failed:bool = compare.eq(output,zero_n)
+  branch allocation_failed failure() layout(ns,nx,nw,output,requires)
+block layout(ls:mutbuf,lx:u64,lw:u64,ly:u64,lr:u64)
+  ready:u64 = call(ls,ly,lx) {"function":"native_clamp_empty_layout"}
+  zero_l:u64 = const() {"value":0}
+  layout_failed:bool = compare.eq(ready,zero_l)
+  branch layout_failed failure() prepare(ls,lx,lw,ly,lr,zero_l)
+block prepare(ps:mutbuf,px:u64,pw:u64,py:u64,pr:u64,pzero:u64)
+  ydesc:u64 = call(ps,py) {"function":"dptr"}
+  xdesc:u64 = call(ps,px) {"function":"dptr"}
+  numel_offset:u64 = const() {"value":8}
+  numel_at:u64 = int.add.wrap(ydesc,numel_offset)
+  numel:u64 = call(ps,numel_at) {"function":"getw"}
+  jump loop(ps,px,pw,py,pr,ydesc,xdesc,numel,pzero)
+block loop(es:mutbuf,ex:u64,ew:u64,ey:u64,er:u64,eyp:u64,exp:u64,en:u64,ei:u64)
+  more:bool = compare.lt(ei,en)
+  branch more element(es,ex,ew,ey,er,eyp,exp,en,ei) complete(es,ex,ew,ey,er)
+block element(ds:mutbuf,dx:u64,dw:u64,dy:u64,dr:u64,dyp:u64,dxp:u64,dn:u64,di:u64)
+  wi:u64 = call(ds,dxp,dw,di) {"function":"native_prelu_weight_index"}
+  xword:u64 = call(ds,dx,di) {"function":"tget"}
+  wword:u64 = call(ds,dw,wi) {"function":"tget"}
+  phase:u64 = call(ds,dyp,dxp,dw,di) {"function":"native_prelu_forward_phase"}
+  value:u64 = call(xword,wword,phase) {"function":"native_f32_prelu_word"}
+  address:u64 = call(ds,dy,di) {"function":"taddr"}
+  written:u64 = call(ds,address,value) {"function":"put4"}
+  one_d:u64 = const() {"value":1}
+  next_index:u64 = int.add.wrap(di,one_d)
+  jump loop(ds,dx,dw,dy,dr,dyp,dxp,dn,next_index)
+block complete(cs_:mutbuf,cx_:u64,cw_:u64,cy_:u64,cr_:u64)
+  zero_done:u64 = const() {"value":0}
+  no_gradient:bool = compare.eq(cr_,zero_done)
+  branch no_gradient result(cy_) record_node(cs_,cx_,cw_,cy_)
+block result(value:u64)
+  ret(value)
+block record_node(gs:mutbuf,gx:u64,gw:u64,gy:u64)
+  operation:u64 = const() {"value":77}
+  recorded:u64 = call(gs,gy,operation,gx,gw) {"function":"record"}
+  ret(recorded)
+end

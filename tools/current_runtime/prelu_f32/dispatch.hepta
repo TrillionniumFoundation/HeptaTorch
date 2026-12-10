@@ -1,0 +1,32 @@
+fn native_parameterized_elu_unary(request:readbuf,s:mutbuf,record_offset:u64,operation:u64,input:u64) -> (u64) effects(read,write,trap) entry(route)
+block route(request:readbuf,s:mutbuf,record_offset:u64,operation:u64,input:u64)
+  code:u64 = const() {"value":65556}
+  selected:bool = compare.eq(operation,code)
+  branch selected parameter(request,s,record_offset,input) previous(request,s,record_offset,operation,input)
+block previous(rp:readbuf,sp:mutbuf,ap:u64,op:u64,xp:u64)
+  old:u64 = call(rp,sp,ap,op,xp) {"function":"prelu_previous_parameterized_unary"}
+  ret(old)
+block parameter(rd:readbuf,sd:mutbuf,ad:u64,xd:u64)
+  weight_offset:u64 = const() {"value":24}
+  weight_at:u64 = int.add.wrap(ad,weight_offset)
+  raw_weight:u64 = call(rd,weight_at) {"function":"getr"}
+  weight:u64 = call(sd,raw_weight) {"function":"resolve_handle"}
+  result:u64 = call(sd,xd,weight) {"function":"native_f32_prelu"}
+  ret(result)
+end
+fn partial_apply_node(s:mutbuf,y:u64) -> (u64) effects(read,write,trap) entry(route)
+block route(s:mutbuf,y:u64)
+  p:u64 = call(s,y) {"function":"dptr"}
+  operation_offset:u64 = const() {"value":40}
+  operation_at:u64 = int.add.wrap(p,operation_offset)
+  operation:u64 = call(s,operation_at) {"function":"getw"}
+  code:u64 = const() {"value":77}
+  selected:bool = compare.eq(operation,code)
+  branch selected execute(s,y) previous(s,y)
+block execute(se:mutbuf,ye:u64)
+  result:u64 = call(se,ye) {"function":"native_f32_prelu_backward"}
+  ret(result)
+block previous(sp:mutbuf,yp:u64)
+  old:u64 = call(sp,yp) {"function":"prelu_previous_apply_node"}
+  ret(old)
+end

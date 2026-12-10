@@ -1,0 +1,44 @@
+fn native_f32_prelu_word(input:u64,weight:u64,phase:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(input:u64,weight:u64,phase:u64)
+  zero:u64 = const() {"value":0}
+  positive_word:u64 = call(zero,input) {"function":"ltf"}
+  positive:bool = compare.ne(positive_word,zero)
+  branch positive identity(input) multiply(input,weight,phase)
+block identity(value:u64)
+  ret(value)
+block multiply(x:u64,w:u64,p:u64)
+  broadcast_vector_phase:u64 = const() {"value":2}
+  weight_first:bool = compare.eq(p,broadcast_vector_phase)
+  right_first:u64 = const() {"value":1}
+  left_first:u64 = const() {"value":0}
+  preference:u64 = select(weight_first,left_first,right_first)
+  value:u64 = call(w,x,preference) {"function":"half_mul_f32"}
+  ret(value)
+end
+fn native_f32_prelu_input_gradient_word(input:u64,weight:u64,incoming:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(input:u64,weight:u64,incoming:u64)
+  zero:u64 = const() {"value":0}
+  positive_word:u64 = call(zero,input) {"function":"ltf"}
+  positive:bool = compare.ne(positive_word,zero)
+  branch positive identity(incoming) multiply(weight,incoming)
+block identity(value:u64)
+  ret(value)
+block multiply(w:u64,g:u64)
+  weight_first:u64 = const() {"value":0}
+  value:u64 = call(w,g,weight_first) {"function":"half_mul_f32"}
+  ret(value)
+end
+fn native_f32_prelu_weight_gradient_word(input:u64,incoming:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(input:u64,incoming:u64)
+  zero:u64 = const() {"value":0}
+  positive_word:u64 = call(zero,input) {"function":"ltf"}
+  positive:bool = compare.ne(positive_word,zero)
+  branch positive positive_zero() multiply(input,incoming)
+block positive_zero()
+  value:u64 = const() {"value":0}
+  ret(value)
+block multiply(x:u64,g:u64)
+  input_first:u64 = const() {"value":0}
+  value:u64 = call(x,g,input_first) {"function":"half_mul_f32"}
+  ret(value)
+end

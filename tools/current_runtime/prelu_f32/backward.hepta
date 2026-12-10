@@ -1,0 +1,155 @@
+fn native_prelu_weight_gradient(s:mutbuf,y:u64,channel:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,y:u64,channel:u64)
+  p:u64 = call(s,y) {"function":"dptr"}
+  count_offset:u64 = const() {"value":8}
+  count_at:u64 = int.add.wrap(p,count_offset)
+  count:u64 = call(s,count_at) {"function":"getw"}
+  zero:u64 = const() {"value":0}
+  empty:bool = compare.eq(count,zero)
+  branch empty done(zero) parameters(s,y,p,channel,count)
+block parameters(ps:mutbuf,py:u64,pp:u64,pc:u64,pn:u64)
+  weight_offset:u64 = const() {"value":56}
+  weight_at:u64 = int.add.wrap(pp,weight_offset)
+  weight:u64 = call(ps,weight_at) {"function":"getw"}
+  wp:u64 = call(ps,weight) {"function":"dptr"}
+  width:u64 = const() {"value":8}
+  weight_count_at:u64 = int.add.wrap(wp,width)
+  weight_count:u64 = call(ps,weight_count_at) {"function":"getw"}
+  reduction_count:u64 = int.div.checked(pn,weight_count)
+  order:u64 = call(ps,py) {"function":"native_prelu_backward_order"}
+  one:u64 = const() {"value":1}
+  identity:bool = compare.eq(reduction_count,one)
+  branch identity direct(ps,py,pc,order) choose(ps,py,pp,pc,weight_count,reduction_count,order)
+block direct(ds:mutbuf,dy:u64,dc:u64,do_:u64)
+  zero_d:u64 = const() {"value":0}
+  result:u64 = call(ds,dy,zero_d,dc,do_) {"function":"native_prelu_reduction_element"}
+  ret(result)
+block choose(cs:mutbuf,cy:u64,cp:u64,cc:u64,cn:u64,cr:u64,co:u64)
+  one_c:u64 = const() {"value":1}
+  shared:bool = compare.eq(cn,one_c)
+  zero_c:u64 = const() {"value":0}
+  branch shared shared_weight(cs,cy,cc,cr,co,zero_c) inner_loop(cs,cy,cp,cc,cn,cr,co,zero_c,one_c)
+block shared_weight(ss:mutbuf,sy:u64,sc:u64,sr:u64,so:u64,sz:u64)
+  value:u64 = call(ss,sy,sz,sr,sc,so) {"function":"native_prelu_reduce_inner"}
+  stored:u64 = call(sz,value) {"function":"to_sum_first_add"}
+  ret(stored)
+block inner_loop(ls:mutbuf,ly:u64,lp:u64,lc:u64,ln:u64,lr:u64,lo:u64,lj:u64,linner:u64)
+  width_l:u64 = const() {"value":8}
+  shift:u64 = int.mul.wrap(lj,width_l)
+  packed:u64 = int.shr.checked(lo,shift)
+  mask:u64 = const() {"value":255}
+  axis:u64 = bit.and(packed,mask)
+  one_l:u64 = const() {"value":1}
+  channel_axis:bool = compare.eq(axis,one_l)
+  branch channel_axis geometry(ls,ly,lc,ln,lr,lo,linner) extent(ls,ly,lp,lc,ln,lr,lo,lj,linner,axis)
+block extent(es:mutbuf,ey:u64,ep:u64,ec:u64,en:u64,er:u64,eo:u64,ej:u64,einner:u64,eaxis:u64)
+  width_e:u64 = const() {"value":8}
+  field:u64 = int.mul.wrap(eaxis,width_e)
+  shape_offset:u64 = const() {"value":96}
+  shape:u64 = int.add.wrap(ep,shape_offset)
+  at:u64 = int.add.wrap(shape,field)
+  size:u64 = call(es,at) {"function":"getw"}
+  product:u64 = int.mul.wrap(einner,size)
+  one_e:u64 = const() {"value":1}
+  next:u64 = int.add.wrap(ej,one_e)
+  jump inner_loop(es,ey,ep,ec,en,er,eo,next,product)
+block geometry(gs:mutbuf,gy:u64,gc:u64,gn:u64,gr:u64,go:u64,ginner:u64)
+  one_g:u64 = const() {"value":1}
+  channel_innermost:bool = compare.eq(ginner,one_g)
+  zero_g:u64 = const() {"value":0}
+  branch channel_innermost outer_mode(gs,gy,gc,gn,gr,go) outer_loop(gs,gy,gc,gr,go,ginner,zero_g,zero_g)
+block outer_mode(ms:mutbuf,my:u64,mc:u64,mn:u64,mr:u64,mo:u64)
+  vector_width:u64 = const() {"value":8}
+  vector:bool = compare.ge(mn,vector_width)
+  vector_batch:u64 = const() {"value":32}
+  scalar_batch:u64 = const() {"value":4}
+  batch:u64 = select(vector,vector_batch,scalar_batch)
+  groups:u64 = int.div.checked(mn,batch)
+  prefix:u64 = int.mul.wrap(groups,batch)
+  full_batch:bool = compare.lt(mc,prefix)
+  zero_m:u64 = const() {"value":0}
+  one_m:u64 = const() {"value":1}
+  branch full_batch cascade(ms,my,mc,mr,mo,zero_m,one_m) row(ms,my,mc,mr,mo,zero_m,one_m)
+block cascade(as_:mutbuf,ay:u64,ac:u64,ar:u64,ao:u64,az:u64,astep:u64)
+  accumulated:u64 = call(as_,ay,az,ar,astep,ac,ao) {"function":"native_prelu_reduce_cascade"}
+  value_a:u64 = call(az,accumulated) {"function":"to_sum_first_add"}
+  ret(value_a)
+block row(rs:mutbuf,ry:u64,rc:u64,rr:u64,ro:u64,rz:u64,rstep:u64)
+  accumulated_r:u64 = call(rs,ry,rz,rr,rstep,rc,ro) {"function":"native_prelu_reduce_row"}
+  value_r:u64 = call(rz,accumulated_r) {"function":"to_sum_first_add"}
+  ret(value_r)
+block outer_loop(os:mutbuf,oy:u64,oc:u64,or_:u64,oo:u64,oinner:u64,oi:u64,osum:u64)
+  more:bool = compare.lt(oi,or_)
+  branch more outer_element(os,oy,oc,or_,oo,oinner,oi,osum) done(osum)
+block outer_element(fs:mutbuf,fy:u64,fc:u64,fr:u64,fo:u64,finner:u64,fi:u64,fsum:u64)
+  partial:u64 = call(fs,fy,fi,finner,fc,fo) {"function":"native_prelu_reduce_inner"}
+  sum:u64 = call(fsum,partial) {"function":"to_sum_first_add"}
+  next_f:u64 = int.add.wrap(fi,finner)
+  jump outer_loop(fs,fy,fc,fr,fo,finner,next_f,sum)
+block done(result:u64)
+  ret(result)
+end
+fn native_f32_prelu_backward(s:mutbuf,y:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,y:u64)
+  p:u64 = call(s,y) {"function":"dptr"}
+  input_offset:u64 = const() {"value":48}
+  weight_offset:u64 = const() {"value":56}
+  input_at:u64 = int.add.wrap(p,input_offset)
+  weight_at:u64 = int.add.wrap(p,weight_offset)
+  input:u64 = call(s,input_at) {"function":"getw"}
+  weight:u64 = call(s,weight_at) {"function":"getw"}
+  xp:u64 = call(s,input) {"function":"dptr"}
+  wp:u64 = call(s,weight) {"function":"dptr"}
+  requires_offset:u64 = const() {"value":32}
+  x_requires_at:u64 = int.add.wrap(xp,requires_offset)
+  w_requires_at:u64 = int.add.wrap(wp,requires_offset)
+  x_requires:u64 = call(s,x_requires_at) {"function":"getw"}
+  w_requires:u64 = call(s,w_requires_at) {"function":"getw"}
+  count_offset:u64 = const() {"value":8}
+  count_at:u64 = int.add.wrap(p,count_offset)
+  wcount_at:u64 = int.add.wrap(wp,count_offset)
+  count:u64 = call(s,count_at) {"function":"getw"}
+  wcount:u64 = call(s,wcount_at) {"function":"getw"}
+  gradient_offset:u64 = const() {"value":160}
+  gradient_at:u64 = int.add.wrap(p,gradient_offset)
+  gradient:u64 = call(s,gradient_at) {"function":"getw"}
+  zero:u64 = const() {"value":0}
+  needs_input:bool = compare.ne(x_requires,zero)
+  branch needs_input input_loop(s,y,input,weight,xp,count,wcount,w_requires,gradient,zero) weight_begin(s,y,weight,wcount,w_requires)
+block input_loop(ls:mutbuf,ly:u64,lx:u64,lw:u64,lxp:u64,ln:u64,lwn:u64,lwr:u64,lg:u64,li:u64)
+  more:bool = compare.lt(li,ln)
+  branch more input_element(ls,ly,lx,lw,lxp,ln,lwn,lwr,lg,li) weight_begin(ls,ly,lw,lwn,lwr)
+block input_element(es:mutbuf,ey:u64,ex:u64,ew:u64,exp:u64,en:u64,ewn:u64,ewr:u64,eg:u64,ei:u64)
+  wi:u64 = call(es,exp,ew,ei) {"function":"native_prelu_weight_index"}
+  input_word:u64 = call(es,ex,ei) {"function":"tget"}
+  weight_word:u64 = call(es,ew,wi) {"function":"tget"}
+  width:u64 = const() {"value":4}
+  offset:u64 = int.mul.wrap(ei,width)
+  address:u64 = int.add.wrap(eg,offset)
+  incoming:u64 = call(es,address) {"function":"get4"}
+  value:u64 = call(input_word,weight_word,incoming) {"function":"native_f32_prelu_input_gradient_word"}
+  contribution:u64 = call(es,ex,ei,value) {"function":"incoming_gadd_first"}
+  one:u64 = const() {"value":1}
+  next:u64 = int.add.wrap(ei,one)
+  jump input_loop(es,ey,ex,ew,exp,en,ewn,ewr,eg,next)
+block weight_begin(ws:mutbuf,wy:u64,ww:u64,wn:u64,wr:u64)
+  zero_w:u64 = const() {"value":0}
+  needs_weight:bool = compare.ne(wr,zero_w)
+  branch needs_weight weight_loop(ws,wy,ww,wn,zero_w) finish(ws)
+block weight_loop(vs:mutbuf,vy:u64,vw:u64,vn:u64,vi:u64)
+  more_w:bool = compare.lt(vi,vn)
+  branch more_w weight_element(vs,vy,vw,vn,vi) finish(vs)
+block weight_element(cs:mutbuf,cy:u64,cw:u64,cn:u64,ci:u64)
+  weight_gradient:u64 = call(cs,cy,ci) {"function":"native_prelu_weight_gradient"}
+  contribution_w:u64 = call(cs,cw,ci,weight_gradient) {"function":"incoming_gadd_second"}
+  one_c:u64 = const() {"value":1}
+  next_w:u64 = int.add.wrap(ci,one_c)
+  jump weight_loop(cs,cy,cw,cn,next_w)
+block finish(fs:mutbuf)
+  zero_f:u64 = const() {"value":0}
+  error:u64 = call(fs,zero_f) {"function":"getw"}
+  succeeded:bool = compare.eq(error,zero_f)
+  one_f:u64 = const() {"value":1}
+  result:u64 = select(succeeded,one_f,zero_f)
+  ret(result)
+end
