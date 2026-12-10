@@ -1,0 +1,70 @@
+fn native_f32_mish_word(input:u64,phase:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(input:u64,phase:u64)
+  exponential:u64 = call(input,phase) {"function":"native_softplus_phase_exp"}
+  softplus:u64 = call(exponential,phase) {"function":"native_softplus_phase_log1p"}
+  tanh_softplus:u64 = call(softplus) {"function":"native_f32_mish_tanh_word"}
+  value:u64 = call(input,tanh_softplus) {"function":"mulf"}
+  ret(value)
+end
+fn native_f32_mish_backward_word(input:u64,incoming:u64,phase:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(input:u64,incoming:u64,phase:u64)
+  negative:u64 = call(input) {"function":"negf"}
+  negative_exp:u64 = call(negative,phase) {"function":"native_softplus_phase_exp"}
+  one:u64 = const() {"value":1065353216}
+  denominator:u64 = call(one,negative_exp) {"function":"addf"}
+  sigmoid:u64 = call(one,denominator) {"function":"divf"}
+  exponential:u64 = call(input,phase) {"function":"native_softplus_phase_exp"}
+  softplus:u64 = call(exponential,phase) {"function":"native_softplus_phase_log1p"}
+  tanh_softplus:u64 = call(softplus) {"function":"native_f32_mish_tanh_word"}
+  negative_tanh:u64 = call(tanh_softplus) {"function":"negf"}
+  complement:u64 = call(negative_tanh,tanh_softplus,one) {"function":"fmaf"}
+  weighted:u64 = call(input,sigmoid) {"function":"mulf"}
+  derivative:u64 = call(weighted,complement,tanh_softplus) {"function":"fmaf"}
+  value:u64 = call(incoming,derivative) {"function":"mulf"}
+  ret(value)
+end
+fn native_f32_mish_tanh_word(input:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(input:u64)
+  magnitude:u64 = call(input) {"function":"absf"}
+  zero:u64 = const() {"value":0}
+  is_zero:bool = compare.eq(magnitude,zero)
+  branch is_zero zero_value(input) select_path(input,magnitude)
+block zero_value(xz:u64)
+  ret(xz)
+block select_path(xp:u64,mp:u64)
+  small_limit:u64 = const() {"value":1040187392}
+  small:bool = compare.le(mp,small_limit)
+  branch small series(xp) legacy(xp)
+block legacy(xl:u64)
+  value:u64 = call(xl) {"function":"tanhf"}
+  ret(value)
+block series(xs:u64)
+  wide:u64 = call(xs) {"function":"widen32"}
+  square:u64 = call(wide,wide) {"function":"mul64"}
+  c0:u64 = const() {"value":13787728710841628131}
+  zero64:u64 = const() {"value":0}
+  p0:u64 = call(c0,zero64) {"function":"add64"}
+  c1:u64 = const() {"value":4570429305847643616}
+  m1:u64 = call(p0,square) {"function":"mul64"}
+  p1:u64 = call(m1,c1) {"function":"add64"}
+  c2:u64 = const() {"value":13799634966057239101}
+  m2:u64 = call(p1,square) {"function":"mul64"}
+  p2:u64 = call(m2,c2) {"function":"add64"}
+  c3:u64 = const() {"value":4581960672315445498}
+  m3:u64 = call(p2,square) {"function":"mul64"}
+  p3:u64 = call(m3,c3) {"function":"add64"}
+  c4:u64 = const() {"value":13811310502961330716}
+  m4:u64 = call(p3,square) {"function":"mul64"}
+  p4:u64 = call(m4,c4) {"function":"add64"}
+  c5:u64 = const() {"value":4593971859893063953}
+  m5:u64 = call(p4,square) {"function":"mul64"}
+  p5:u64 = call(m5,c5) {"function":"add64"}
+  c6:u64 = const() {"value":13823048456275842389}
+  m6:u64 = call(p5,square) {"function":"mul64"}
+  p6:u64 = call(m6,c6) {"function":"add64"}
+  cube:u64 = call(wide,square) {"function":"mul64"}
+  correction:u64 = call(cube,p6) {"function":"mul64"}
+  corrected:u64 = call(wide,correction) {"function":"add64"}
+  result:u64 = call(corrected) {"function":"narrow64"}
+  ret(result)
+end
