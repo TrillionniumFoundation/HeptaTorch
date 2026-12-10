@@ -144,3 +144,40 @@ A successful source preparation or input-control report is not a successful
 original35 execution. Even a complete original35 and F64 pass covers only these
 finite CPU matrices. It does not establish complete PyTorch schema, backend,
 distributed, compiler or system-contract compatibility.
+
+## Independent reference interpreters for parallel execution
+
+`prepare_oracle_replica.py` removes a concrete execution bottleneck when several
+long numerical matrices otherwise wait on one reference environment's lock.
+It copies the complete fixed CPython base and installed site packages to fresh
+physical files, creates a private virtual environment with `--copies`, and
+gives that environment its own lock. Each numerical producer must use both the
+new interpreter and its matching lock; assigning a second lock to the original
+interpreter does not create an independent environment.
+
+Run the preparer with the fixed CPython 3.12 interpreter and a new output path:
+
+```sh
+/absolute/fixed-python-base/bin/python3.12 -I -S -B \
+  tools/current_runtime/successor_admission/prepare_oracle_replica.py \
+  --python-base /absolute/fixed-python-base \
+  --oracle /absolute/fixed-oracle \
+  --output /absolute/new-reference-replica
+```
+
+The preparer reuses the unchanged, pinned physical-copy implementation. It
+checks complete source and destination bytes and modes, verifies that every
+private regular file has one link and an independent inode, and confirms the
+new interpreter's actual prefix and module search paths. A separate real child
+process checks all 12,567 installed Torch members, totaling 751,277,549 bytes,
+against the original official-wheel custody predicates without importing Torch.
+Existing repository wheel snapshots remain read-only. Complete physical
+inventories and original process receipts are retained under the output path.
+
+The two actual preparations recorded in
+`evidence/oracle-replicas-20261210/manifest.json` each contain 26,687 private
+regular files. The accompanying archive contains the complete copy and
+admission records; it does not duplicate the installed runtime payloads or
+claim a numerical result. Later producers still execute all original live
+reference checks, before/after installed-member capture, source and two-cold
+build admission, numerical comparisons and physical replay on their own runs.
