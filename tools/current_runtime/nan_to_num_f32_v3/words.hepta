@@ -1,0 +1,43 @@
+fn native_f32_nan_to_num_word(input:u64,nan_value:u64,pos_value:u64,neg_value:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(input:u64,nan_value:u64,pos_value:u64,neg_value:u64)
+  magnitude_mask:u64 = const() {"value":2147483647}
+  magnitude:u64 = bit.and(input,magnitude_mask)
+  infinity:u64 = const() {"value":2139095040}
+  is_nan:bool = compare.gt(magnitude,infinity)
+  branch is_nan done(nan_value) classify(input,pos_value,neg_value,magnitude,infinity)
+block classify(x:u64,p:u64,n:u64,m:u64,inf:u64)
+  is_inf:bool = compare.eq(m,inf)
+  sign_mask:u64 = const() {"value":2147483648}
+  sign:u64 = bit.and(x,sign_mask)
+  zero:u64 = const() {"value":0}
+  negative:bool = compare.ne(sign,zero)
+  replacement:u64 = select(negative,n,p)
+  result:u64 = select(is_inf,replacement,x)
+  ret(result)
+block done(value:u64)
+  ret(value)
+end
+fn native_f32_nan_to_num_gradient_word(input:u64,incoming:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(input:u64,incoming:u64)
+  magnitude_mask:u64 = const() {"value":2147483647}
+  magnitude:u64 = bit.and(input,magnitude_mask)
+  infinity:u64 = const() {"value":2139095040}
+  finite:bool = compare.lt(magnitude,infinity)
+  one:u64 = const() {"value":1065353216}
+  zero:u64 = const() {"value":0}
+  factor:u64 = select(finite,one,zero)
+  value:u64 = call(incoming,factor,zero) {"function":"half_mul_f32"}
+  ret(value)
+end
+fn native_nan_to_num_parameter(raw:u64,present:u64,flag:u64,fallback:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(raw:u64,present:u64,flag:u64,fallback:u64)
+  selected:u64 = bit.and(present,flag)
+  zero:u64 = const() {"value":0}
+  supplied:bool = compare.ne(selected,zero)
+  branch supplied convert(raw) absent(fallback)
+block convert(value:u64)
+  result:u64 = call(value) {"function":"wrapped_f64_to_f32"}
+  ret(result)
+block absent(default_value:u64)
+  ret(default_value)
+end

@@ -1,0 +1,59 @@
+fn native_f32_nan_to_num(s:mutbuf,input:u64,nan_value:u64,pos_value:u64,neg_value:u64) -> (u64) effects(read,write,trap) entry(admit)
+block admit(s:mutbuf,input:u64,nan_value:u64,pos_value:u64,neg_value:u64)
+  valid:u64 = call(s,input) {"function":"valid_f32"}
+  zero:u64 = const() {"value":0}
+  invalid:bool = compare.eq(valid,zero)
+  branch invalid failure() refresh(s,input,nan_value,pos_value,neg_value)
+block failure()
+  result:u64 = const() {"value":0}
+  ret(result)
+block refresh(rs:mutbuf,rx:u64,rnan:u64,rpos:u64,rneg:u64)
+  refreshed:u64 = call(rs,rx) {"function":"to_view_refresh"}
+  zero_r:u64 = const() {"value":0}
+  failed:bool = compare.eq(refreshed,zero_r)
+  branch failed failure() allocate(rs,rx,rnan,rpos,rneg)
+block allocate(as_:mutbuf,ax:u64,anan:u64,apos:u64,aneg:u64)
+  xp:u64 = call(as_,ax) {"function":"dptr"}
+  rank:u64 = call(as_,xp) {"function":"getw"}
+  shape_offset:u64 = const() {"value":96}
+  shape:u64 = int.add.wrap(xp,shape_offset)
+  requires_offset:u64 = const() {"value":32}
+  requires_at:u64 = int.add.wrap(xp,requires_offset)
+  requires:u64 = call(as_,requires_at) {"function":"getw"}
+  output:u64 = call(as_,rank,shape,requires) {"function":"tnew"}
+  zero_a:u64 = const() {"value":0}
+  failed_allocation:bool = compare.eq(output,zero_a)
+  branch failed_allocation failure() layout(as_,ax,output,requires,anan,apos,aneg)
+block layout(ls:mutbuf,lx:u64,ly:u64,lr:u64,lnan:u64,lpos:u64,lneg:u64)
+  ready:u64 = call(ls,ly,lx) {"function":"native_clamp_empty_layout"}
+  zero_l:u64 = const() {"value":0}
+  failed_layout:bool = compare.eq(ready,zero_l)
+  branch failed_layout failure() prepare(ls,lx,ly,lr,lnan,lpos,lneg,zero_l)
+block prepare(ps:mutbuf,px:u64,py:u64,pr:u64,pnan:u64,ppos:u64,pneg:u64,pzero:u64)
+  yp:u64 = call(ps,py) {"function":"dptr"}
+  count_offset:u64 = const() {"value":8}
+  count_at:u64 = int.add.wrap(yp,count_offset)
+  count:u64 = call(ps,count_at) {"function":"getw"}
+  jump loop(ps,px,py,pr,pnan,ppos,pneg,count,pzero)
+block loop(es:mutbuf,ex:u64,ey:u64,er:u64,enan:u64,epos:u64,eneg:u64,en:u64,ei:u64)
+  more:bool = compare.lt(ei,en)
+  branch more element(es,ex,ey,er,enan,epos,eneg,en,ei) complete(es,ex,ey,er)
+block element(vs:mutbuf,vx:u64,vy:u64,vr:u64,vnan:u64,vpos:u64,vneg:u64,vn:u64,vi:u64)
+  word:u64 = call(vs,vx,vi) {"function":"tget"}
+  value:u64 = call(word,vnan,vpos,vneg) {"function":"native_f32_nan_to_num_word"}
+  address:u64 = call(vs,vy,vi) {"function":"taddr"}
+  written:u64 = call(vs,address,value) {"function":"put4"}
+  one:u64 = const() {"value":1}
+  next:u64 = int.add.wrap(vi,one)
+  jump loop(vs,vx,vy,vr,vnan,vpos,vneg,vn,next)
+block complete(cs:mutbuf,cx:u64,cy:u64,cr:u64)
+  zero_c:u64 = const() {"value":0}
+  no_gradient:bool = compare.eq(cr,zero_c)
+  branch no_gradient result(cy) record_node(cs,cx,cy,zero_c)
+block result(value:u64)
+  ret(value)
+block record_node(gs:mutbuf,gx:u64,gy:u64,gzero:u64)
+  operation:u64 = const() {"value":78}
+  recorded:u64 = call(gs,gy,operation,gx,gzero) {"function":"record"}
+  ret(recorded)
+end

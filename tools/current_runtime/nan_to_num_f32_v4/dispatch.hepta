@@ -1,0 +1,63 @@
+fn native_parameterized_elu_unary(request:readbuf,s:mutbuf,record_offset:u64,operation:u64,input:u64) -> (u64) effects(read,write,trap) entry(route)
+block route(request:readbuf,s:mutbuf,record_offset:u64,operation:u64,input:u64)
+  code:u64 = const() {"value":65557}
+  selected:bool = compare.eq(operation,code)
+  branch selected parameters(request,s,record_offset,input) previous(request,s,record_offset,operation,input)
+block previous(rp:readbuf,sp:mutbuf,ap:u64,op:u64,xp:u64)
+  old:u64 = call(rp,sp,ap,op,xp) {"function":"nan_to_num_previous_parameterized_unary"}
+  ret(old)
+block parameters(rd:readbuf,sd:mutbuf,ad:u64,xd:u64)
+  present_offset:u64 = const() {"value":48}
+  reserved_offset:u64 = const() {"value":56}
+  present_at:u64 = int.add.wrap(ad,present_offset)
+  reserved_at:u64 = int.add.wrap(ad,reserved_offset)
+  present:u64 = call(rd,present_at) {"function":"getr"}
+  reserved:u64 = call(rd,reserved_at) {"function":"getr"}
+  maximum:u64 = const() {"value":7}
+  zero:u64 = const() {"value":0}
+  valid_mask:bool = compare.le(present,maximum)
+  valid_reserved:bool = compare.eq(reserved,zero)
+  valid:bool = bool.and(valid_mask,valid_reserved)
+  branch valid values(rd,sd,ad,xd,present) failure(sd)
+block failure(fs:mutbuf)
+  error:u64 = const() {"value":7}
+  result:u64 = call(fs,error) {"function":"terror"}
+  ret(result)
+block values(vr:readbuf,vs:mutbuf,va:u64,vx:u64,vpresent:u64)
+  nan_offset:u64 = const() {"value":24}
+  pos_offset:u64 = const() {"value":32}
+  neg_offset:u64 = const() {"value":40}
+  nan_at:u64 = int.add.wrap(va,nan_offset)
+  pos_at:u64 = int.add.wrap(va,pos_offset)
+  neg_at:u64 = int.add.wrap(va,neg_offset)
+  raw_nan:u64 = call(vr,nan_at) {"function":"getr"}
+  raw_pos:u64 = call(vr,pos_at) {"function":"getr"}
+  raw_neg:u64 = call(vr,neg_at) {"function":"getr"}
+  nan_flag:u64 = const() {"value":1}
+  pos_flag:u64 = const() {"value":2}
+  neg_flag:u64 = const() {"value":4}
+  nan_default:u64 = const() {"value":0}
+  pos_default:u64 = const() {"value":2139095039}
+  neg_default:u64 = const() {"value":4286578687}
+  nan_value:u64 = call(raw_nan,vpresent,nan_flag,nan_default) {"function":"native_nan_to_num_parameter"}
+  pos_value:u64 = call(raw_pos,vpresent,pos_flag,pos_default) {"function":"native_nan_to_num_parameter"}
+  neg_value:u64 = call(raw_neg,vpresent,neg_flag,neg_default) {"function":"native_nan_to_num_parameter"}
+  result:u64 = call(vs,vx,nan_value,pos_value,neg_value) {"function":"native_f32_nan_to_num"}
+  ret(result)
+end
+fn partial_apply_node(s:mutbuf,y:u64) -> (u64) effects(read,write,trap) entry(route)
+block route(s:mutbuf,y:u64)
+  p:u64 = call(s,y) {"function":"dptr"}
+  operation_offset:u64 = const() {"value":40}
+  operation_at:u64 = int.add.wrap(p,operation_offset)
+  operation:u64 = call(s,operation_at) {"function":"getw"}
+  code:u64 = const() {"value":78}
+  selected:bool = compare.eq(operation,code)
+  branch selected execute(s,y) previous(s,y)
+block execute(se:mutbuf,ye:u64)
+  result:u64 = call(se,ye) {"function":"native_f32_nan_to_num_backward"}
+  ret(result)
+block previous(sp:mutbuf,yp:u64)
+  old:u64 = call(sp,yp) {"function":"nan_to_num_previous_apply_node"}
+  ret(old)
+end

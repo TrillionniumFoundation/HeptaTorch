@@ -1,0 +1,230 @@
+fn native_nan_to_num_c_order(rank:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(rank:u64)
+  zero:u64 = const() {"value":0}
+  jump loop(rank,zero,zero)
+block loop(r:u64,i:u64,order:u64)
+  more:bool = compare.lt(i,r)
+  branch more axis(r,i,order) done(order)
+block axis(ar:u64,ai:u64,ao:u64)
+  one:u64 = const() {"value":1}
+  remaining:u64 = int.sub.wrap(ar,ai)
+  axis_number:u64 = int.sub.wrap(remaining,one)
+  width:u64 = const() {"value":8}
+  shift:u64 = int.mul.wrap(ai,width)
+  field:u64 = int.shl.checked(axis_number,shift)
+  packed:u64 = bit.or(ao,field)
+  next:u64 = int.add.wrap(ai,one)
+  jump loop(ar,next,packed)
+block done(result:u64)
+  ret(result)
+end
+fn native_nan_to_num_order_stride(s:mutbuf,p:u64,axis:u64,order:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,p:u64,axis:u64,order:u64)
+  rank:u64 = call(s,p) {"function":"getw"}
+  zero:u64 = const() {"value":0}
+  one:u64 = const() {"value":1}
+  jump loop(s,p,axis,order,rank,zero,one)
+block loop(ls:mutbuf,lp:u64,la:u64,lo:u64,lr:u64,li:u64,lstride:u64)
+  more:bool = compare.lt(li,lr)
+  branch more inspect(ls,lp,la,lo,lr,li,lstride) done(lstride)
+block inspect(is_:mutbuf,ip:u64,ia:u64,io:u64,ir:u64,ii:u64,istride:u64)
+  width:u64 = const() {"value":8}
+  shift:u64 = int.mul.wrap(ii,width)
+  shifted:u64 = int.shr.checked(io,shift)
+  mask:u64 = const() {"value":255}
+  current:u64 = bit.and(shifted,mask)
+  found:bool = compare.eq(current,ia)
+  branch found done(istride) advance(is_,ip,ia,io,ir,ii,istride,current)
+block advance(as_:mutbuf,ap:u64,aa:u64,ao:u64,ar:u64,ai:u64,astride:u64,ac:u64)
+  width_a:u64 = const() {"value":8}
+  field:u64 = int.mul.wrap(ac,width_a)
+  shape_offset:u64 = const() {"value":96}
+  shape:u64 = int.add.wrap(ap,shape_offset)
+  address:u64 = int.add.wrap(shape,field)
+  size:u64 = call(as_,address) {"function":"getw"}
+  one_a:u64 = const() {"value":1}
+  larger:bool = compare.gt(size,one_a)
+  extent:u64 = select(larger,size,one_a)
+  product:u64 = int.mul.wrap(astride,extent)
+  next:u64 = int.add.wrap(ai,one_a)
+  jump loop(as_,ap,aa,ao,ar,next,product)
+block done(value:u64)
+  ret(value)
+end
+fn native_nan_to_num_mask_initial_stride(s:mutbuf,input:u64,axis:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,input:u64,axis:u64)
+  p:u64 = call(s,input) {"function":"dptr"}
+  rank:u64 = call(s,p) {"function":"getw"}
+  contiguous:u64 = call(s,input) {"function":"is_contiguous"}
+  zero:u64 = const() {"value":0}
+  c_ordered:bool = compare.ne(contiguous,zero)
+  branch c_ordered c_layout(s,p,axis,rank) channels(s,input,p,axis)
+block c_layout(cs:mutbuf,cp:u64,ca:u64,cr:u64)
+  order_c:u64 = call(cr) {"function":"native_nan_to_num_c_order"}
+  result_c:u64 = call(cs,cp,ca,order_c) {"function":"native_nan_to_num_order_stride"}
+  ret(result_c)
+block channels(cls:mutbuf,clx:u64,clp:u64,cla:u64)
+  cl:u64 = call(cls,clx) {"function":"pointwise_channels_last"}
+  zero_cl:u64 = const() {"value":0}
+  channels_last:bool = compare.ne(cl,zero_cl)
+  branch channels_last cl_layout(cls,clp,cla) dense(cls,clx,clp,cla)
+block cl_layout(ls:mutbuf,lp:u64,la:u64)
+  order_cl:u64 = const() {"value":131841}
+  result_cl:u64 = call(ls,lp,la,order_cl) {"function":"native_nan_to_num_order_stride"}
+  ret(result_cl)
+block dense(ds:mutbuf,dx:u64,dp:u64,da:u64)
+  dense_value:u64 = call(ds,dx) {"function":"is_dense"}
+  zero_d:u64 = const() {"value":0}
+  dense_input:bool = compare.ne(dense_value,zero_d)
+  strides_offset:u64 = const() {"value":128}
+  strides:u64 = int.add.wrap(dp,strides_offset)
+  branch dense_input original(ds,strides,da) infer(ds,dp,strides,da)
+block original(os:mutbuf,ostr:u64,oa:u64)
+  width_o:u64 = const() {"value":8}
+  field_o:u64 = int.mul.wrap(oa,width_o)
+  at_o:u64 = int.add.wrap(ostr,field_o)
+  stride_o:u64 = call(os,at_o) {"function":"getw"}
+  ret(stride_o)
+block infer(fs:mutbuf,fp:u64,fstr:u64,fa:u64)
+  order_f:u64 = call(fs,fp,fstr,fstr) {"function":"native_gradient_mul_axis_order"}
+  result_f:u64 = call(fs,fp,fa,order_f) {"function":"native_nan_to_num_order_stride"}
+  ret(result_f)
+end
+fn native_nan_to_num_intermediate_contiguous(s:mutbuf,input:u64,channels:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,input:u64,channels:u64)
+  p:u64 = call(s,input) {"function":"dptr"}
+  rank:u64 = call(s,p) {"function":"getw"}
+  zero:u64 = const() {"value":0}
+  cl:bool = compare.ne(channels,zero)
+  four:u64 = const() {"value":4}
+  wrong_rank:bool = compare.ne(rank,four)
+  invalid:bool = bool.and(cl,wrong_rank)
+  branch invalid no() prepare(s,input,p,rank,cl)
+block prepare(ps:mutbuf,px:u64,pp:u64,pr:u64,pcl:bool)
+  order_c:u64 = call(pr) {"function":"native_nan_to_num_c_order"}
+  order_cl:u64 = const() {"value":131841}
+  order:u64 = select(pcl,order_cl,order_c)
+  zero_p:u64 = const() {"value":0}
+  one_p:u64 = const() {"value":1}
+  jump loop(ps,px,pp,pr,order,zero_p,one_p)
+block loop(ls:mutbuf,lx:u64,lp:u64,lr:u64,lo:u64,li:u64,lstride:u64)
+  more:bool = compare.lt(li,lr)
+  branch more inspect(ls,lx,lp,lr,lo,li,lstride) yes()
+block inspect(is_:mutbuf,ix:u64,ip:u64,ir:u64,io:u64,ii:u64,istride:u64)
+  width:u64 = const() {"value":8}
+  shift:u64 = int.mul.wrap(ii,width)
+  packed:u64 = int.shr.checked(io,shift)
+  mask:u64 = const() {"value":255}
+  axis:u64 = bit.and(packed,mask)
+  field:u64 = int.mul.wrap(axis,width)
+  shape_offset:u64 = const() {"value":96}
+  shape:u64 = int.add.wrap(ip,shape_offset)
+  at:u64 = int.add.wrap(shape,field)
+  size:u64 = call(is_,at) {"function":"getw"}
+  actual:u64 = call(is_,ix,axis) {"function":"native_nan_to_num_mask_initial_stride"}
+  one:u64 = const() {"value":1}
+  significant:bool = compare.gt(size,one)
+  unequal:bool = compare.ne(actual,istride)
+  mismatch:bool = bool.and(significant,unequal)
+  extent:u64 = select(significant,size,one)
+  product:u64 = int.mul.wrap(istride,extent)
+  next:u64 = int.add.wrap(ii,one)
+  branch mismatch no() loop(is_,ix,ip,ir,io,next,product)
+block no()
+  result_no:u64 = const() {"value":0}
+  ret(result_no)
+block yes()
+  result_yes:u64 = const() {"value":1}
+  ret(result_yes)
+end
+fn native_nan_to_num_mask_stride(s:mutbuf,input:u64,axis:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,input:u64,axis:u64)
+  p:u64 = call(s,input) {"function":"dptr"}
+  rank:u64 = call(s,p) {"function":"getw"}
+  zero:u64 = const() {"value":0}
+  contiguous:u64 = call(s,input,zero) {"function":"native_nan_to_num_intermediate_contiguous"}
+  c_ordered:bool = compare.ne(contiguous,zero)
+  branch c_ordered c_layout(s,p,axis,rank) channels(s,input,p,axis)
+block c_layout(cs:mutbuf,cp:u64,ca:u64,cr:u64)
+  order_c:u64 = call(cr) {"function":"native_nan_to_num_c_order"}
+  result_c:u64 = call(cs,cp,ca,order_c) {"function":"native_nan_to_num_order_stride"}
+  ret(result_c)
+block channels(cls:mutbuf,clx:u64,clp:u64,cla:u64)
+  one_cl:u64 = const() {"value":1}
+  cl:u64 = call(cls,clx,one_cl) {"function":"native_nan_to_num_intermediate_contiguous"}
+  zero_cl:u64 = const() {"value":0}
+  channels_last:bool = compare.ne(cl,zero_cl)
+  branch channels_last cl_layout(cls,clp,cla) dense(cls,clx,cla)
+block cl_layout(ls:mutbuf,lp:u64,la:u64)
+  order_cl:u64 = const() {"value":131841}
+  result_cl:u64 = call(ls,lp,la,order_cl) {"function":"native_nan_to_num_order_stride"}
+  ret(result_cl)
+block dense(ds:mutbuf,dx:u64,da:u64)
+  original:u64 = call(ds,dx,da) {"function":"native_nan_to_num_mask_initial_stride"}
+  ret(original)
+end
+fn native_nan_to_num_mask_contiguous(s:mutbuf,input:u64,channels:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,input:u64,channels:u64)
+  p:u64 = call(s,input) {"function":"dptr"}
+  rank:u64 = call(s,p) {"function":"getw"}
+  zero:u64 = const() {"value":0}
+  cl:bool = compare.ne(channels,zero)
+  four:u64 = const() {"value":4}
+  wrong_rank:bool = compare.ne(rank,four)
+  invalid:bool = bool.and(cl,wrong_rank)
+  branch invalid no() prepare(s,input,p,rank,cl)
+block prepare(ps:mutbuf,px:u64,pp:u64,pr:u64,pcl:bool)
+  order_c:u64 = call(pr) {"function":"native_nan_to_num_c_order"}
+  order_cl:u64 = const() {"value":131841}
+  order:u64 = select(pcl,order_cl,order_c)
+  zero_p:u64 = const() {"value":0}
+  one_p:u64 = const() {"value":1}
+  jump loop(ps,px,pp,pr,order,zero_p,one_p)
+block loop(ls:mutbuf,lx:u64,lp:u64,lr:u64,lo:u64,li:u64,lstride:u64)
+  more:bool = compare.lt(li,lr)
+  branch more inspect(ls,lx,lp,lr,lo,li,lstride) yes()
+block inspect(is_:mutbuf,ix:u64,ip:u64,ir:u64,io:u64,ii:u64,istride:u64)
+  width:u64 = const() {"value":8}
+  shift:u64 = int.mul.wrap(ii,width)
+  packed:u64 = int.shr.checked(io,shift)
+  mask:u64 = const() {"value":255}
+  axis:u64 = bit.and(packed,mask)
+  field:u64 = int.mul.wrap(axis,width)
+  shape_offset:u64 = const() {"value":96}
+  shape:u64 = int.add.wrap(ip,shape_offset)
+  at:u64 = int.add.wrap(shape,field)
+  size:u64 = call(is_,at) {"function":"getw"}
+  actual:u64 = call(is_,ix,axis) {"function":"native_nan_to_num_mask_stride"}
+  one:u64 = const() {"value":1}
+  significant:bool = compare.gt(size,one)
+  unequal:bool = compare.ne(actual,istride)
+  mismatch:bool = bool.and(significant,unequal)
+  extent:u64 = select(significant,size,one)
+  product:u64 = int.mul.wrap(istride,extent)
+  next:u64 = int.add.wrap(ii,one)
+  branch mismatch no() loop(is_,ix,ip,ir,io,next,product)
+block no()
+  result_no:u64 = const() {"value":0}
+  ret(result_no)
+block yes()
+  result_yes:u64 = const() {"value":1}
+  ret(result_yes)
+end
+fn native_nan_to_num_operand_stride(s:mutbuf,p:u64,strides:u64,axis:u64,operand:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,p:u64,strides:u64,axis:u64,operand:u64)
+  zero:u64 = const() {"value":0}
+  incoming:bool = compare.eq(operand,zero)
+  branch incoming gradient(s,strides,axis) finite_mask(s,p,axis)
+block gradient(gs:mutbuf,gstr:u64,ga:u64)
+  width:u64 = const() {"value":8}
+  field:u64 = int.mul.wrap(ga,width)
+  address:u64 = int.add.wrap(gstr,field)
+  value:u64 = call(gs,address) {"function":"getw"}
+  ret(value)
+block finite_mask(fs:mutbuf,fp:u64,fa:u64)
+  saved_offset:u64 = const() {"value":48}
+  saved_at:u64 = int.add.wrap(fp,saved_offset)
+  saved:u64 = call(fs,saved_at) {"function":"getw"}
+  result:u64 = call(fs,saved,fa) {"function":"native_nan_to_num_mask_stride"}
+  ret(result)
+end
