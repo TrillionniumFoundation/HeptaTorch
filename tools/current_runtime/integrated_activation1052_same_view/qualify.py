@@ -1,0 +1,194 @@
+#!/usr/bin/env python3
+"""Source-bound actual same-view diagnostics on separately admitted native candidates."""
+import argparse
+import fcntl
+import hashlib
+import importlib.util
+import json
+from pathlib import Path
+import sys
+import traceback
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[2]
+COMPARATOR = "2ab928a2d86725875e046728fb0c6b9313854cae3c8c74d147ce1733dffab892"
+COMPARATOR_CONTRACT = "fa9b743b4eaafdc8e42cec4d67008644c3b305c5819132c99913820f62f7ca67"
+
+def need(value, message):
+    if not value:
+        raise AssertionError(message)
+def sha(raw):
+    return hashlib.sha256(raw).hexdigest()
+def dump(path, value):
+    Path(path).write_text(json.dumps(value, sort_keys=True, indent=2, allow_nan=False) + "\n")
+def load(path, name, expected):
+    raw = Path(path).read_bytes()
+    need(sha(raw) == expected, "complete predeclared input: " + str(path))
+    spec = importlib.util.spec_from_file_location(name, path)
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[name] = module
+    exec(compile(raw, str(path), "exec", dont_inherit=True, optimize=0), module.__dict__)
+    return module
+def new_counters():
+    return dict(words=0, finite=0, NaN_classification=0, infinity=0, zero_sign=0,
+                max_absolute_error=0.0, max_relative_error=0.0)
+
+def admit(args):
+    need(sys.implementation.name == "cpython" and sys.version_info[:2] == (3, 12)
+         and sys.flags.isolated and sys.flags.dont_write_bytecode and not sys.flags.optimize
+         and Path.cwd().resolve() == ROOT and "torch" not in sys.modules,
+         "fresh isolated unoptimized actual CPython3.12")
+    raw = (HERE / "source-contract.json").read_bytes()
+    need(sha(raw) == args.expected_source_contract_sha256, "external same-view source contract pin")
+    own = json.loads(raw)
+    for name, digest in own["inputs"].items():
+        need(sha((HERE / name).read_bytes()) == digest, "every complete premeasurement same-view input")
+    registry = json.loads((HERE / "registry.json").read_bytes())
+    need(args.operator in registry["candidates"], "one explicitly declared candidate and operator")
+    entry = registry["candidates"][args.operator]
+    candidate = ROOT / entry["directory"]
+    need(sha((candidate / "source-contract.json").read_bytes()) == entry["contract_sha256"]
+         and sha((candidate / "project.py").read_bytes()) == entry["project_sha256"],
+         "exact predeclared independent component contract and source projector")
+    main_gate = load(candidate / "qualify_main.py", "same_view_actual_component_admission", entry["qualifier_sha256"])
+    gate = load(HERE / "gate.py", "same_view_frozen_observer_and_native_predicates", own["inputs"]["gate.py"])
+    comparator_root = ROOT / "tools/current_runtime/tanhshrink_f32"
+    need(sha((comparator_root / "source-contract.json").read_bytes()) == COMPARATOR_CONTRACT,
+         "unmodified original complete comparator source contract")
+    comparator = load(comparator_root / "qualify_main.py", "same_view_original_numeric_comparator", COMPARATOR)
+    args.build = Path(entry["build"])
+    args.second_build = Path(entry["second_build"])
+    args.expected_first_build_sha256 = entry["first_build_sha256"]
+    args.expected_second_build_sha256 = entry["second_build_sha256"]
+    args.expected_qualifier_sha256 = entry["qualifier_sha256"]
+    state = main_gate.admit(args)
+    need(state["profile"]["source_sha256"] == entry["source_sha256"]
+         and state["profile"]["native_sha256"] == entry["native_sha256"]
+         and state["profile"]["functions"] == entry["functions"],
+         "actual complete two-cold pair belongs to the declared independent native candidate")
+    def bind(path, expected=None):
+        path = Path(path).resolve(strict=True)
+        raw = state["strict"].read(path, expected)
+        digest = sha(raw)
+        row = dict(bytes=len(raw), sha256=digest, mode=path.stat().st_mode & 0o777,
+                   snapshot="source-inputs/" + digest + ".bin")
+        need(str(path) not in state["sources"] or state["sources"][str(path)] == row,
+             "no replacement of an already admitted source identity")
+        target = args.output / row["snapshot"]
+        if target.exists():
+            need(target.read_bytes() == raw, "complete duplicate source snapshot")
+        else:
+            with target.open("xb") as stream:
+                stream.write(raw)
+            target.chmod(0o400)
+        state["sources"][str(path)] = row
+        return raw
+    bind(HERE / "source-contract.json", args.expected_source_contract_sha256)
+    for name, digest in own["inputs"].items():
+        bind(HERE / name, digest)
+    bind(comparator_root / "source-contract.json", COMPARATOR_CONTRACT)
+    bind(comparator_root / "qualify_main.py", COMPARATOR)
+    rows = gate.cases(args.operator)
+    cases_raw = gate.data(rows)
+    need(sha(cases_raw) == own["generated_cases_sha256"][args.operator] and len(rows) == 6,
+         "all fixed same-view layouts and immediate/refusal-first orders")
+    (args.output / "same-view-cases.json").write_bytes(cases_raw)
+    dump(args.output / "source-input-manifest.json", state["sources"])
+    state.update(own=own, candidate_entry=entry, component_main=main_gate, gate=gate,
+                 probe_cases=rows, compare=comparator.compare, check_result=comparator.check_result,
+                 own_contract_sha256=args.expected_source_contract_sha256)
+    state["strict"].progress(args.output, "same-view-source-and-two-cold-admission-complete", operator=args.operator, cases=6)
+    return state
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--operator", required=True)
+    parser.add_argument("--output", type=lambda x: Path(x).resolve(), required=True)
+    parser.add_argument("--oracle-lock", type=lambda x: Path(x).resolve(), required=True)
+    parser.add_argument("--expected-source-contract-sha256", required=True)
+    args = parser.parse_args()
+    state = native = None
+    processes = []
+    completed = []
+    oracle_finished = False
+    index = None
+    try:
+        state = admit(args)
+        strict, q, ctx = state["strict"], state["q"], state["ctx"]
+        counters = new_counters()
+        with args.oracle_lock.open("a+b") as lock:
+            fcntl.flock(lock.fileno(), fcntl.LOCK_EX)
+            torch = strict.start_oracle(state, args.output)
+            owners = q.Owners(args.output)
+            Capture = q.capture_session_class(ctx["wire"])
+            with (args.output / "reference.jsonl").open("x") as reference_stream, \
+                 (args.output / "outcomes.jsonl").open("x") as actual_stream:
+                for index, spec in enumerate(state["probe_cases"]):
+                    expected = state["gate"].observe(torch, state, spec)
+                    reference_stream.write(json.dumps(dict(spec=spec, expected=expected), sort_keys=True, allow_nan=False) + "\n")
+                    reference_stream.flush()
+                    native = Capture(args.build / "heptatorch", args.output / ("native-%02d" % index), owners)
+                    ctx["count"].initialize(ctx["prod"], ctx["wire"], native, ctx["Memory"], ctx["life"])
+                    result = None
+                    error = error_trace = None
+                    try:
+                        result = state["gate"].execute(state, native, spec, expected, counters)
+                    except BaseException as exc:
+                        error = type(exc).__name__ + ": " + str(exc)
+                        error_trace = traceback.format_exc()
+                    failure_phase = native.phase
+                    strict.finish_session(native, ctx, args.output, processes,
+                        "same-view-" + args.operator, index, int(error is None))
+                    native = None
+                    row = dict(index=index, operator=args.operator, geometry=spec["geometry"], order=spec["order"],
+                        passed=error is None, error=error, traceback=error_trace, phase_at_result=failure_phase,
+                        result=result, process=processes[-1],
+                        reference_backward_refusals=[dict(role=x["role"], refused=x["refused"]) for x in expected["attempts"]])
+                    actual_stream.write(json.dumps(row, sort_keys=True, allow_nan=False) + "\n")
+                    actual_stream.flush()
+                    completed.append(row)
+                    strict.progress(args.output, "actual-same-view-diagnostic-case-complete", operator=args.operator,
+                        completed=index + 1, passed=error is None, geometry=spec["geometry"], order=spec["order"], error=error)
+            custody = strict.finish_oracle(state, args.output)
+            oracle_finished = True
+            need(len(completed) == len(processes) == 6, "complete actual six-case operator diagnosis")
+            entry = state["candidate_entry"]
+            passed = sum(row["passed"] for row in completed)
+            report = dict(schema="heptatorch.same-view-mutation-reforward.actual-diagnostic.v1",
+                status="DIAGNOSTIC_COMPLETED" if passed == 6 else "DIAGNOSTIC_COMPLETED_WITH_NATIVE_GATE_FAILURES",
+                operator=args.operator, source_sha256=entry["source_sha256"], native_sha256=entry["native_sha256"],
+                functions=entry["functions"], cases=6, passed=passed, failed=6-passed,
+                numerical_checks=counters, native_processes=processes, reference_custody=custody,
+                owner_files=owners.records, source_contract_sha256=state["own_contract_sha256"],
+                source_input_manifest_sha256=sha((args.output / "source-input-manifest.json").read_bytes()),
+                cases_sha256=sha((args.output / "same-view-cases.json").read_bytes()),
+                reference_rows_sha256=sha((args.output / "reference.jsonl").read_bytes()),
+                outcomes_sha256=sha((args.output / "outcomes.jsonl").read_bytes()),
+                native_processes_sha256=sha((args.output / "native-processes.json").read_bytes()),
+                native_executed=True, Torch_executed=True, both_complete_cold_builds_and_source_inverse_checked=True,
+                full_native_qualification_claimed=False, independent_readback_completed=False,
+                prior_qualification_extended=False, full_pytorch_rewrite_complete=False)
+            dump(args.output / "report.json", report)
+            print(json.dumps({key:report[key] for key in ("status", "operator", "source_sha256", "native_sha256",
+                "cases", "passed", "failed")}, sort_keys=True), flush=True)
+    except BaseException:
+        original = traceback.format_exc()
+        cleanup = []
+        if state is not None and native is not None:
+            try:
+                state["strict"].finish_session(native, state["ctx"], args.output, processes,
+                    "failed-same-view-" + args.operator, index or 0, 0)
+            except BaseException:
+                cleanup.append(traceback.format_exc())
+        if state is not None and "wheel" in state and not oracle_finished:
+            try:
+                state["strict"].finish_oracle(state, args.output)
+            except BaseException:
+                cleanup.append(traceback.format_exc())
+        if args.output.is_dir():
+            dump(args.output / "failure.json", dict(status="FAIL", traceback=original, cleanup_errors=cleanup,
+                completed_cases=len(completed), native_processes=processes, qualification_transferred=False))
+        raise
+
+if __name__ == "__main__":
+    main()

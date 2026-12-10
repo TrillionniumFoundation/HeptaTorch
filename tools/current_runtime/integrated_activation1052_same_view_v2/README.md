@@ -1,0 +1,3 @@
+# Same-view mutation diagnostics, explicit observer v2
+
+This separately frozen derivative preserves v1 sources and all original failed evidence. The gate change hashes Owner bytes instead of the Owner descriptor dictionary; complete Owner equality remains unchanged. The driver saves the first gate result before the terminal audit, records a failed opcode53 audit as a native failure, and still closes the captured transport to verify real process exit and both EOFs. All 24 fixtures, reference observations, numerical and metadata comparisons, and original independently qualified native images remain unchanged. Full source inversion is checked before sealing. Diagnostic completion, including exit 0, does not establish native qualification.
