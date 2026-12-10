@@ -1,0 +1,138 @@
+fn native_logsigmoid_incoming_axis_order(s:mutbuf,p:u64,strides:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,p:u64,strides:u64)
+  rank:u64 = call(s,p) {"function":"getw"}
+  zero:u64 = const() {"value":0}
+  jump initialize(s,p,strides,rank,zero,zero)
+block initialize(is:mutbuf,ip:u64,ig:u64,ir:u64,ii:u64,io:u64)
+  initialize_more:bool = compare.lt(ii,ir)
+  branch initialize_more initialize_axis(is,ip,ig,ir,ii,io) initialize_done(is,ip,ig,ir,io)
+block initialize_axis(as:mutbuf,ap:u64,ag:u64,ar:u64,ai:u64,ao:u64)
+  one:u64 = const() {"value":1}
+  remaining:u64 = int.sub.wrap(ar,ai)
+  reversed_axis:u64 = int.sub.wrap(remaining,one)
+  eight:u64 = const() {"value":8}
+  shift:u64 = int.mul.wrap(ai,eight)
+  packed_axis:u64 = int.shl.checked(reversed_axis,shift)
+  next_order:u64 = bit.or(ao,packed_axis)
+  next_index:u64 = int.add.wrap(ai,one)
+  jump initialize(as,ap,ag,ar,next_index,next_order)
+block initialize_done(ds:mutbuf,dp:u64,dg:u64,dr:u64,do:u64)
+  first:u64 = const() {"value":1}
+  jump outer(ds,dp,dg,dr,do,first)
+block outer(os:mutbuf,op:u64,og:u64,orr:u64,oo:u64,oi:u64)
+  outer_more:bool = compare.lt(oi,orr)
+  branch outer_more outer_begin(os,op,og,orr,oo,oi) done(oo)
+block outer_begin(bs:mutbuf,bp:u64,bg:u64,br:u64,bo:u64,bi:u64)
+  first_back:u64 = const() {"value":1}
+  jump inner(bs,bp,bg,br,bo,bi,bi,first_back)
+block inner(ns:mutbuf,np:u64,ng:u64,nr:u64,no:u64,ni:u64,current:u64,back:u64)
+  inner_more:bool = compare.le(back,ni)
+  branch inner_more compare_axes(ns,np,ng,nr,no,ni,current,back) next_outer(ns,np,ng,nr,no,ni)
+block compare_axes(cs:mutbuf,cp:u64,cg:u64,cr:u64,co:u64,ci:u64,cc:u64,cb:u64)
+  earlier:u64 = int.sub.wrap(ci,cb)
+  width:u64 = const() {"value":8}
+  earlier_shift:u64 = int.mul.wrap(earlier,width)
+  current_shift:u64 = int.mul.wrap(cc,width)
+  earlier_bits:u64 = int.shr.checked(co,earlier_shift)
+  current_bits:u64 = int.shr.checked(co,current_shift)
+  mask:u64 = const() {"value":255}
+  earlier_axis:u64 = bit.and(earlier_bits,mask)
+  current_axis:u64 = bit.and(current_bits,mask)
+  earlier_bytes:u64 = int.mul.wrap(earlier_axis,width)
+  current_bytes:u64 = int.mul.wrap(current_axis,width)
+  earlier_at:u64 = int.add.wrap(cg,earlier_bytes)
+  current_at:u64 = int.add.wrap(cg,current_bytes)
+  earlier_stride:u64 = call(cs,earlier_at) {"function":"getw"}
+  current_stride:u64 = call(cs,current_at) {"function":"getw"}
+  zero_stride:u64 = const() {"value":0}
+  earlier_zero:bool = compare.eq(earlier_stride,zero_stride)
+  current_zero:bool = compare.eq(current_stride,zero_stride)
+  ambiguous:bool = bool.or(earlier_zero,current_zero)
+  branch ambiguous advance(cs,cp,cg,cr,co,ci,cc,cb) compare_nonzero(cs,cp,cg,cr,co,ci,cc,cb,earlier,earlier_shift,current_shift,earlier_axis,current_axis,earlier_bytes,current_bytes,earlier_stride,current_stride)
+block compare_nonzero(zs:mutbuf,zp:u64,zg:u64,zr:u64,zo:u64,zi:u64,zc:u64,zb:u64,ze:u64,zes:u64,zcs:u64,zea:u64,zca:u64,zeb:u64,zcb:u64,zet:u64,zct:u64)
+  ordered:bool = compare.lt(zet,zct)
+  branch ordered next_outer(zs,zp,zg,zr,zo,zi) compare_greater(zs,zp,zg,zr,zo,zi,zc,zb,ze,zes,zcs,zea,zca,zeb,zcb,zet,zct)
+block compare_greater(gs:mutbuf,gp:u64,gg:u64,gr:u64,go:u64,gi:u64,gc:u64,gb:u64,ge:u64,ges:u64,gcs:u64,gea:u64,gca:u64,geb:u64,gcb:u64,get:u64,gct:u64)
+  greater:bool = compare.gt(get,gct)
+  branch greater swap(gs,gp,gg,gr,go,gi,gb,ge,ges,gcs,gea,gca) compare_sizes(gs,gp,gg,gr,go,gi,gc,gb,ge,ges,gcs,gea,gca,geb,gcb)
+block compare_sizes(ss:mutbuf,sp:u64,sg:u64,sr:u64,so:u64,si:u64,sc:u64,sb:u64,se:u64,ses:u64,scs:u64,sea:u64,sca:u64,seb:u64,scb:u64)
+  shape_offset:u64 = const() {"value":96}
+  shape:u64 = int.add.wrap(sp,shape_offset)
+  earlier_size_at:u64 = int.add.wrap(shape,seb)
+  current_size_at:u64 = int.add.wrap(shape,scb)
+  earlier_size:u64 = call(ss,earlier_size_at) {"function":"getw"}
+  current_size:u64 = call(ss,current_size_at) {"function":"getw"}
+  larger_size:bool = compare.gt(earlier_size,current_size)
+  branch larger_size swap(ss,sp,sg,sr,so,si,sb,se,ses,scs,sea,sca) advance(ss,sp,sg,sr,so,si,sc,sb)
+block swap(ws:mutbuf,wp:u64,wg:u64,wr:u64,wo:u64,wi:u64,wb:u64,we:u64,wes:u64,wcs:u64,wea:u64,wca:u64)
+  different:u64 = bit.xor(wea,wca)
+  earlier_toggle:u64 = int.shl.checked(different,wes)
+  current_toggle:u64 = int.shl.checked(different,wcs)
+  both_toggles:u64 = bit.or(earlier_toggle,current_toggle)
+  swapped_order:u64 = bit.xor(wo,both_toggles)
+  jump advance(ws,wp,wg,wr,swapped_order,wi,we,wb)
+block advance(vs:mutbuf,vp:u64,vg:u64,vr:u64,vo:u64,vi:u64,vc:u64,vb:u64)
+  advance_one:u64 = const() {"value":1}
+  next_back:u64 = int.add.wrap(vb,advance_one)
+  jump inner(vs,vp,vg,vr,vo,vi,vc,next_back)
+block next_outer(xs:mutbuf,xp:u64,xg:u64,xr:u64,xo:u64,xi:u64)
+  outer_one:u64 = const() {"value":1}
+  next_i:u64 = int.add.wrap(xi,outer_one)
+  jump outer(xs,xp,xg,xr,xo,next_i)
+block done(order:u64)
+  ret(order)
+end
+fn native_logsigmoid_incoming_layout(s:mutbuf,parent:u64,destination:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,parent:u64,destination:u64)
+  p:u64 = call(s,parent) {"function":"dptr"}
+  rank:u64 = call(s,p) {"function":"getw"}
+  incoming_offset:u64 = const() {"value":496}
+  incoming_strides:u64 = int.add.wrap(p,incoming_offset)
+  dense:u64 = call(s,parent,incoming_strides) {"function":"incoming_dense"}
+  zero:u64 = const() {"value":0}
+  preserve:bool = compare.ne(dense,zero)
+  branch preserve copy(s,destination,rank,incoming_strides,zero) infer(s,p,destination,rank,incoming_strides)
+block copy(cs:mutbuf,cd:u64,cr:u64,cg:u64,ci:u64)
+  copy_more:bool = compare.lt(ci,cr)
+  branch copy_more copy_axis(cs,cd,cr,cg,ci) done()
+block copy_axis(as:mutbuf,ad:u64,ar:u64,ag:u64,ai:u64)
+  width:u64 = const() {"value":8}
+  field:u64 = int.mul.wrap(ai,width)
+  source:u64 = int.add.wrap(ag,field)
+  target:u64 = int.add.wrap(ad,field)
+  stride:u64 = call(as,source) {"function":"getw"}
+  copied:u64 = call(as,target,stride) {"function":"putw"}
+  one:u64 = const() {"value":1}
+  next:u64 = int.add.wrap(ai,one)
+  jump copy(as,ad,ar,ag,next)
+block infer(fs:mutbuf,fp:u64,fd:u64,fr:u64,fg:u64)
+  order:u64 = call(fs,fp,fg) {"function":"native_logsigmoid_incoming_axis_order"}
+  infer_zero:u64 = const() {"value":0}
+  infer_one:u64 = const() {"value":1}
+  jump output(fs,fp,fd,fr,order,infer_zero,infer_one)
+block output(os:mutbuf,op:u64,od:u64,orr:u64,oo:u64,oi:u64,ostr:u64)
+  output_more:bool = compare.lt(oi,orr)
+  branch output_more output_axis(os,op,od,orr,oo,oi,ostr) done()
+block output_axis(ps:mutbuf,pp:u64,pd:u64,pr:u64,po:u64,pi:u64,pstr:u64)
+  eight:u64 = const() {"value":8}
+  shift:u64 = int.mul.wrap(pi,eight)
+  shifted:u64 = int.shr.checked(po,shift)
+  byte_mask:u64 = const() {"value":255}
+  axis:u64 = bit.and(shifted,byte_mask)
+  offset:u64 = int.mul.wrap(axis,eight)
+  address:u64 = int.add.wrap(pd,offset)
+  written:u64 = call(ps,address,pstr) {"function":"putw"}
+  shape_offset:u64 = const() {"value":96}
+  shape:u64 = int.add.wrap(pp,shape_offset)
+  size_address:u64 = int.add.wrap(shape,offset)
+  size:u64 = call(ps,size_address) {"function":"getw"}
+  minimum_extent:u64 = const() {"value":1}
+  expands:bool = compare.gt(size,minimum_extent)
+  extent:u64 = select(expands,size,minimum_extent)
+  next_stride:u64 = int.mul.wrap(pstr,extent)
+  next_axis:u64 = int.add.wrap(pi,minimum_extent)
+  jump output(ps,pp,pd,pr,po,next_axis,next_stride)
+block done()
+  success:u64 = const() {"value":1}
+  ret(success)
+end
