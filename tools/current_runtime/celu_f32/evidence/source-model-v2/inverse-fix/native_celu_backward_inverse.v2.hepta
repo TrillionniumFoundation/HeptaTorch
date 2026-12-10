@@ -1,0 +1,20 @@
+fn native_celu_backward_inverse(s:mutbuf,alpha_f32:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,alpha_f32:u64)
+  alpha_wide:u64 = call(alpha_f32) {"function":"widen32"}
+  magnitude_mask:u64 = const() {"value":9223372036854775807}
+  magnitude:u64 = bit.and(alpha_wide,magnitude_mask)
+  infinity:u64 = const() {"value":9218868437227405312}
+  is_nan:bool = compare.gt(magnitude,infinity)
+  branch is_nan nan(s,alpha_wide) numeric(s,alpha_wide)
+block nan(sn:mutbuf,an:u64)
+  quiet_bit:u64 = const() {"value":2251799813685248}
+  quiet_nan:u64 = bit.or(an,quiet_bit)
+  jump convert(sn,quiet_nan)
+block numeric(sd:mutbuf,ad:u64)
+  one:u64 = const() {"value":4607182418800017408}
+  inverse_raw:u64 = call(one,ad) {"function":"div64"}
+  jump convert(sd,inverse_raw)
+block convert(sc:mutbuf,raw:u64)
+  inverse:u64 = call(sc,raw) {"function":"native_hardtanh_bound_convert"}
+  ret(inverse)
+end

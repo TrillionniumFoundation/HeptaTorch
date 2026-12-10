@@ -1,0 +1,39 @@
+fn native_parameterized_elu_unary(request:readbuf,s:mutbuf,record_offset:u64,operation:u64,input:u64) -> (u64) effects(read,write,trap) entry(route)
+block route(request:readbuf,s:mutbuf,record_offset:u64,operation:u64,input:u64)
+  code:u64 = const() {"value":65558}
+  selected:bool = compare.eq(operation,code)
+  branch selected admit(request,s,record_offset,input) previous(request,s,record_offset,operation,input)
+block previous(rp:readbuf,sp:mutbuf,ap:u64,op:u64,xp:u64)
+  old:u64 = call(rp,sp,ap,op,xp) {"function":"celu_previous_parameterized_unary"}
+  ret(old)
+block admit(ra:readbuf,sa:mutbuf,aa:u64,xa:u64)
+  valid:u64 = call(sa,xa) {"function":"valid_f32"}
+  zero:u64 = const() {"value":0}
+  failed:bool = compare.eq(valid,zero)
+  branch failed failure() parameter(ra,sa,aa,xa)
+block failure()
+  failure_value:u64 = const() {"value":0}
+  ret(failure_value)
+block parameter(rd:readbuf,sd:mutbuf,ad:u64,xd:u64)
+  alpha_offset:u64 = const() {"value":24}
+  alpha_at:u64 = int.add.wrap(ad,alpha_offset)
+  alpha:u64 = call(rd,alpha_at) {"function":"getr"}
+  result:u64 = call(sd,xd,alpha) {"function":"native_f32_celu"}
+  ret(result)
+end
+fn partial_apply_node(s:mutbuf,y:u64) -> (u64) effects(read,write,trap) entry(route)
+block route(s:mutbuf,y:u64)
+  descriptor:u64 = call(s,y) {"function":"dptr"}
+  operation_offset:u64 = const() {"value":40}
+  operation_address:u64 = int.add.wrap(descriptor,operation_offset)
+  operation:u64 = call(s,operation_address) {"function":"getw"}
+  celu_code:u64 = const() {"value":79}
+  selected:bool = compare.eq(operation,celu_code)
+  branch selected execute(s,y) previous(s,y)
+block execute(se:mutbuf,ye:u64)
+  result:u64 = call(se,ye) {"function":"native_f32_celu_backward"}
+  ret(result)
+block previous(sp:mutbuf,yp:u64)
+  old:u64 = call(sp,yp) {"function":"celu_previous_apply_node"}
+  ret(old)
+end
