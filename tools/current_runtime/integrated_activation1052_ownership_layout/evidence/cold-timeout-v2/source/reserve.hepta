@@ -1,0 +1,176 @@
+fn incoming_mark_preserve_targets(s:mutbuf,max_id:u64,epoch:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,max_id:u64,epoch:u64)
+  previous:u64 = call(s,max_id,epoch) {"function":"layout_previous_incoming_mark_preserve_targets"}
+  zero:u64 = const() {"value":0}
+  failed:bool = compare.eq(previous,zero)
+  branch failed previous_failed(s) count_edges(s,max_id,epoch)
+block previous_failed(previous_s:mutbuf)
+  failure:u64 = const() {"value":0}
+  ret(failure)
+block count_edges(count_s:mutbuf,count_max:u64,count_epoch:u64)
+  result:u64 = call(count_s,count_max,count_epoch) {"function":"native_incoming_mark_merge_preserve_targets"}
+  ret(result)
+end
+
+fn native_incoming_mark_merge_preserve_targets(s:mutbuf,max_id:u64,epoch:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,max_id:u64,epoch:u64)
+  zero_start:u64 = const() {"value":0}
+  initial_errno:u64 = call(s,zero_start) {"function":"getw"}
+  initial_error:bool = compare.ne(initial_errno,zero_start)
+  branch initial_error finalize(s,max_id,epoch,zero_start) begin(s,max_id,epoch)
+block begin(begin_s:mutbuf,begin_max:u64,begin_epoch:u64)
+  first_node:u64 = const() {"value":1}
+  jump nodes(begin_s,begin_max,begin_epoch,first_node)
+block nodes(nodes_s:mutbuf,nodes_max:u64,nodes_epoch:u64,node:u64)
+  more_nodes:bool = compare.le(node,nodes_max)
+  branch more_nodes node_live(nodes_s,nodes_max,nodes_epoch,node) success(nodes_s,nodes_max,nodes_epoch)
+block node_live(live_s:mutbuf,live_max:u64,live_epoch:u64,live_node:u64)
+  node_pointer:u64 = call(live_s,live_node) {"function":"dptr"}
+  live_offset:u64 = const() {"value":304}
+  live_at:u64 = int.add.wrap(node_pointer,live_offset)
+  live_word:u64 = call(live_s,live_at) {"function":"getw"}
+  zero_live:u64 = const() {"value":0}
+  node_is_live:bool = compare.ne(live_word,zero_live)
+  branch node_is_live node_epoch(live_s,live_max,live_epoch,live_node,node_pointer) next_node(live_s,live_max,live_epoch,live_node)
+block node_epoch(epoch_s:mutbuf,epoch_max:u64,wanted_epoch:u64,epoch_node:u64,epoch_pointer:u64)
+  epoch_offset:u64 = const() {"value":168}
+  epoch_at:u64 = int.add.wrap(epoch_pointer,epoch_offset)
+  actual_epoch:u64 = call(epoch_s,epoch_at) {"function":"getw"}
+  node_is_active:bool = compare.eq(actual_epoch,wanted_epoch)
+  branch node_is_active parent_count(epoch_s,epoch_max,wanted_epoch,epoch_node) next_node(epoch_s,epoch_max,wanted_epoch,epoch_node)
+block parent_count(count_s:mutbuf,count_max:u64,count_epoch:u64,count_node:u64)
+  parent_total:u64 = call(count_s,count_node) {"function":"gradient_parent_count"}
+  first_edge:u64 = const() {"value":0}
+  count_errno:u64 = call(count_s,first_edge) {"function":"getw"}
+  count_failed:bool = compare.ne(count_errno,first_edge)
+  branch count_failed finalize(count_s,count_max,count_epoch,first_edge) edges(count_s,count_max,count_epoch,count_node,parent_total,first_edge)
+block edges(edges_s:mutbuf,edges_max:u64,edges_epoch:u64,edges_node:u64,total:u64,edge:u64)
+  more_edges:bool = compare.lt(edge,total)
+  branch more_edges parent(edges_s,edges_max,edges_epoch,edges_node,total,edge) next_node(edges_s,edges_max,edges_epoch,edges_node)
+block parent(parent_s:mutbuf,parent_max:u64,parent_epoch:u64,parent_node:u64,parent_total_count:u64,parent_edge:u64)
+  target:u64 = call(parent_s,parent_node,parent_edge) {"function":"gradient_parent_at"}
+  zero_parent:u64 = const() {"value":0}
+  parent_errno:u64 = call(parent_s,zero_parent) {"function":"getw"}
+  parent_failed:bool = compare.ne(parent_errno,zero_parent)
+  branch parent_failed finalize(parent_s,parent_max,parent_epoch,zero_parent) parent_enabled(parent_s,parent_max,parent_epoch,parent_node,parent_total_count,parent_edge,target)
+block parent_enabled(enabled_s:mutbuf,enabled_max:u64,enabled_epoch:u64,enabled_node:u64,enabled_total:u64,enabled_edge:u64,enabled_target:u64)
+  disabled_zero:u64 = const() {"value":0}
+  disabled:bool = compare.eq(enabled_target,disabled_zero)
+  branch disabled next_edge(enabled_s,enabled_max,enabled_epoch,enabled_node,enabled_total,enabled_edge) target_range(enabled_s,enabled_max,enabled_epoch,enabled_node,enabled_total,enabled_edge,enabled_target)
+block target_range(range_s:mutbuf,range_max:u64,range_epoch:u64,range_node:u64,range_total:u64,range_edge:u64,range_target:u64)
+  target_in_range:bool = compare.le(range_target,range_max)
+  branch target_in_range target_live(range_s,range_max,range_epoch,range_node,range_total,range_edge,range_target) fail(range_s,range_max,range_epoch)
+block target_live(target_s:mutbuf,target_max:u64,target_epoch_value:u64,target_node:u64,target_total:u64,target_edge:u64,target_id:u64)
+  target_pointer:u64 = call(target_s,target_id) {"function":"dptr"}
+  target_live_offset:u64 = const() {"value":304}
+  target_live_at:u64 = int.add.wrap(target_pointer,target_live_offset)
+  target_live_word:u64 = call(target_s,target_live_at) {"function":"getw"}
+  zero_target_live:u64 = const() {"value":0}
+  target_is_live:bool = compare.ne(target_live_word,zero_target_live)
+  branch target_is_live target_epoch(target_s,target_max,target_epoch_value,target_node,target_total,target_edge,target_id,target_pointer) fail(target_s,target_max,target_epoch_value)
+block target_epoch(te_s:mutbuf,te_max:u64,te_epoch:u64,te_node:u64,te_total:u64,te_edge:u64,te_target:u64,te_pointer:u64)
+  target_epoch_offset:u64 = const() {"value":168}
+  target_epoch_at:u64 = int.add.wrap(te_pointer,target_epoch_offset)
+  target_actual_epoch:u64 = call(te_s,target_epoch_at) {"function":"getw"}
+  target_is_active:bool = compare.eq(target_actual_epoch,te_epoch)
+  branch target_is_active target_nonempty(te_s,te_max,te_epoch,te_node,te_total,te_edge,te_target,te_pointer) fail(te_s,te_max,te_epoch)
+block target_nonempty(ne_s:mutbuf,ne_max:u64,ne_epoch:u64,ne_node:u64,ne_total:u64,ne_edge:u64,ne_target:u64,ne_pointer:u64)
+  numel_offset:u64 = const() {"value":8}
+  numel_at:u64 = int.add.wrap(ne_pointer,numel_offset)
+  target_numel:u64 = call(ne_s,numel_at) {"function":"getw"}
+  zero_numel:u64 = const() {"value":0}
+  empty_target:bool = compare.eq(target_numel,zero_numel)
+  branch empty_target next_edge(ne_s,ne_max,ne_epoch,ne_node,ne_total,ne_edge) mark_state(ne_s,ne_max,ne_epoch,ne_node,ne_total,ne_edge,ne_target,ne_pointer)
+block mark_state(mark_s:mutbuf,mark_max:u64,mark_epoch:u64,mark_node:u64,mark_total:u64,mark_edge:u64,mark_target:u64,mark_pointer:u64)
+  mark_offset:u64 = const() {"value":544}
+  mark_at:u64 = int.add.wrap(mark_pointer,mark_offset)
+  old_mark:u64 = call(mark_s,mark_at) {"function":"getw"}
+  maximum_mark:u64 = const() {"value":2}
+  known_mark:bool = compare.le(old_mark,maximum_mark)
+  branch known_mark classify(mark_s,mark_max,mark_epoch,mark_node,mark_total,mark_edge,mark_target,mark_at,old_mark) fail(mark_s,mark_max,mark_epoch)
+block classify(class_s:mutbuf,class_max:u64,class_epoch:u64,class_node:u64,class_total:u64,class_edge:u64,class_target:u64,class_mark_at:u64,class_old_mark:u64)
+  other_operand:u64 = call(class_s,class_node,class_target,class_edge) {"function":"native_f32_mul_same_shape_operand"}
+  errno_at:u64 = const() {"value":0}
+  helper_errno:u64 = call(class_s,errno_at) {"function":"getw"}
+  helper_failed:bool = compare.ne(helper_errno,errno_at)
+  branch helper_failed finalize(class_s,class_max,class_epoch,errno_at) select_mark(class_s,class_max,class_epoch,class_node,class_total,class_edge,class_mark_at,class_old_mark,other_operand)
+block select_mark(select_s:mutbuf,select_max:u64,select_epoch:u64,select_node:u64,select_total:u64,select_edge:u64,select_at:u64,select_old:u64,select_other:u64)
+  zero_select:u64 = const() {"value":0}
+  mul_preserve:bool = compare.ne(select_other,zero_select)
+  branch mul_preserve preserve(select_s,select_max,select_epoch,select_node,select_total,select_edge,select_at) ordinary(select_s,select_max,select_epoch,select_node,select_total,select_edge,select_at,select_old)
+block ordinary(ordinary_s:mutbuf,ordinary_max:u64,ordinary_epoch:u64,ordinary_node:u64,ordinary_total:u64,ordinary_edge:u64,ordinary_at:u64,ordinary_old:u64)
+  one_ordinary:u64 = const() {"value":1}
+  already_preserved:bool = compare.eq(ordinary_old,one_ordinary)
+  branch already_preserved next_edge(ordinary_s,ordinary_max,ordinary_epoch,ordinary_node,ordinary_total,ordinary_edge) visit(ordinary_s,ordinary_max,ordinary_epoch,ordinary_node,ordinary_total,ordinary_edge,ordinary_at,ordinary_old)
+block visit(visit_s:mutbuf,visit_max:u64,visit_epoch:u64,visit_node:u64,visit_total:u64,visit_edge:u64,visit_at:u64,visit_old:u64)
+  zero_visit:u64 = const() {"value":0}
+  first_visit:bool = compare.eq(visit_old,zero_visit)
+  branch first_visit first(visit_s,visit_max,visit_epoch,visit_node,visit_total,visit_edge,visit_at) preserve(visit_s,visit_max,visit_epoch,visit_node,visit_total,visit_edge,visit_at)
+block first(first_s:mutbuf,first_max:u64,first_epoch:u64,first_node_id:u64,first_total:u64,first_edge_id:u64,first_at:u64)
+  temporary_mark:u64 = const() {"value":2}
+  first_write:u64 = call(first_s,first_at,temporary_mark) {"function":"putw"}
+  jump next_edge(first_s,first_max,first_epoch,first_node_id,first_total,first_edge_id)
+block preserve(preserve_s:mutbuf,preserve_max:u64,preserve_epoch:u64,preserve_node:u64,preserve_total:u64,preserve_edge:u64,preserve_at:u64)
+  permanent_mark:u64 = const() {"value":1}
+  preserve_write:u64 = call(preserve_s,preserve_at,permanent_mark) {"function":"putw"}
+  jump next_edge(preserve_s,preserve_max,preserve_epoch,preserve_node,preserve_total,preserve_edge)
+block next_edge(next_s:mutbuf,next_max:u64,next_epoch:u64,next_node_id:u64,next_total:u64,previous_edge:u64)
+  edge_step:u64 = const() {"value":1}
+  advanced_edge:u64 = int.add.wrap(previous_edge,edge_step)
+  jump edges(next_s,next_max,next_epoch,next_node_id,next_total,advanced_edge)
+block next_node(advance_s:mutbuf,advance_max:u64,advance_epoch:u64,previous_node:u64)
+  node_step:u64 = const() {"value":1}
+  advanced_node:u64 = int.add.wrap(previous_node,node_step)
+  jump nodes(advance_s,advance_max,advance_epoch,advanced_node)
+block fail(fail_s:mutbuf,fail_max:u64,fail_epoch:u64)
+  failure_code:u64 = const() {"value":9}
+  failed_result:u64 = call(fail_s,failure_code) {"function":"terror"}
+  jump finalize(fail_s,fail_max,fail_epoch,failed_result)
+block success(success_s:mutbuf,success_max:u64,success_epoch:u64)
+  success_zero:u64 = const() {"value":0}
+  success_errno:u64 = call(success_s,success_zero) {"function":"getw"}
+  success_has_error:bool = compare.ne(success_errno,success_zero)
+  successful_result:u64 = const() {"value":1}
+  branch success_has_error finalize(success_s,success_max,success_epoch,success_zero) finalize(success_s,success_max,success_epoch,successful_result)
+block finalize(final_s:mutbuf,final_max:u64,final_epoch:u64,outcome:u64)
+  error_offset:u64 = const() {"value":0}
+  saved_errno:u64 = call(final_s,error_offset) {"function":"getw"}
+  first_cleanup:u64 = const() {"value":1}
+  jump cleanup_nodes(final_s,final_max,final_epoch,outcome,saved_errno,first_cleanup)
+block cleanup_nodes(clean_s:mutbuf,clean_max:u64,clean_epoch:u64,clean_outcome:u64,clean_errno:u64,clean_node:u64)
+  more_cleanup:bool = compare.le(clean_node,clean_max)
+  branch more_cleanup cleanup_live(clean_s,clean_max,clean_epoch,clean_outcome,clean_errno,clean_node) done(clean_s,clean_outcome,clean_errno)
+block cleanup_live(cl_s:mutbuf,cl_max:u64,cl_epoch:u64,cl_outcome:u64,cl_errno:u64,cl_node:u64)
+  cleanup_pointer:u64 = call(cl_s,cl_node) {"function":"dptr"}
+  cleanup_live_offset:u64 = const() {"value":304}
+  cleanup_live_at:u64 = int.add.wrap(cleanup_pointer,cleanup_live_offset)
+  cleanup_live_word:u64 = call(cl_s,cleanup_live_at) {"function":"getw"}
+  zero_cleanup_live:u64 = const() {"value":0}
+  cleanup_is_live:bool = compare.ne(cleanup_live_word,zero_cleanup_live)
+  branch cleanup_is_live cleanup_epoch(cl_s,cl_max,cl_epoch,cl_outcome,cl_errno,cl_node,cleanup_pointer) cleanup_next(cl_s,cl_max,cl_epoch,cl_outcome,cl_errno,cl_node)
+block cleanup_epoch(ce_s:mutbuf,ce_max:u64,ce_epoch:u64,ce_outcome:u64,ce_errno:u64,ce_node:u64,ce_pointer:u64)
+  cleanup_epoch_offset:u64 = const() {"value":168}
+  cleanup_epoch_at:u64 = int.add.wrap(ce_pointer,cleanup_epoch_offset)
+  cleanup_actual_epoch:u64 = call(ce_s,cleanup_epoch_at) {"function":"getw"}
+  cleanup_is_active:bool = compare.eq(cleanup_actual_epoch,ce_epoch)
+  branch cleanup_is_active cleanup_mark(ce_s,ce_max,ce_epoch,ce_outcome,ce_errno,ce_node,ce_pointer) cleanup_next(ce_s,ce_max,ce_epoch,ce_outcome,ce_errno,ce_node)
+block cleanup_mark(cm_s:mutbuf,cm_max:u64,cm_epoch:u64,cm_outcome:u64,cm_errno:u64,cm_node:u64,cm_pointer:u64)
+  cleanup_mark_offset:u64 = const() {"value":544}
+  cleanup_mark_at:u64 = int.add.wrap(cm_pointer,cleanup_mark_offset)
+  cleanup_mark_word:u64 = call(cm_s,cleanup_mark_at) {"function":"getw"}
+  two_cleanup:u64 = const() {"value":2}
+  cleanup_temporary:bool = compare.eq(cleanup_mark_word,two_cleanup)
+  branch cleanup_temporary cleanup_zero(cm_s,cm_max,cm_epoch,cm_outcome,cm_errno,cm_node,cleanup_mark_at) cleanup_next(cm_s,cm_max,cm_epoch,cm_outcome,cm_errno,cm_node)
+block cleanup_zero(cz_s:mutbuf,cz_max:u64,cz_epoch:u64,cz_outcome:u64,cz_errno:u64,cz_node:u64,cz_at:u64)
+  zero_cleanup:u64 = const() {"value":0}
+  cleanup_write:u64 = call(cz_s,cz_at,zero_cleanup) {"function":"putw"}
+  jump cleanup_next(cz_s,cz_max,cz_epoch,cz_outcome,cz_errno,cz_node)
+block cleanup_next(cn_s:mutbuf,cn_max:u64,cn_epoch:u64,cn_outcome:u64,cn_errno:u64,cn_node:u64)
+  cleanup_step:u64 = const() {"value":1}
+  next_cleanup:u64 = int.add.wrap(cn_node,cleanup_step)
+  jump cleanup_nodes(cn_s,cn_max,cn_epoch,cn_outcome,cn_errno,next_cleanup)
+block done(done_s:mutbuf,done_outcome:u64,done_errno:u64)
+  final_error_offset:u64 = const() {"value":0}
+  restored_errno:u64 = call(done_s,final_error_offset,done_errno) {"function":"putw"}
+  ret(done_outcome)
+end

@@ -32,6 +32,8 @@ BUILD_REPLACEMENTS = (
     ("integrated_ownership1052_original_build_admission", "integrated_ownership_layout1056_original_build_admission"),
     ("heptatorch.integrated-activation1052-ownership.two-cold.v1",
      "heptatorch.integrated-activation1052-ownership-layout.two-cold.v1"),
+    ("\"--output\",args.output/\"source-controls.json\"],1800)",
+     "\"--output\",args.output/\"source-controls.json\"],7200)"),
 )
 _MODULE = None
 
@@ -222,7 +224,7 @@ def verify_build_driver(watched):
     need(expected == derived and record["original_sha256"] == sha(original)
          and record["derived_sha256"] == sha(derived)
          and record["replacements"] == [dict(before=x, after=y) for x, y in BUILD_REPLACEMENTS],
-         "entire original two-cold driver preserved except three identity labels")
+         "entire original two-cold driver preserved except three identity labels and the source-control time budget")
     for before, after in reversed(BUILD_REPLACEMENTS):
         derived = once(derived, after.encode(), before.encode())
     need(derived == original, "entire original two-cold driver inverse")

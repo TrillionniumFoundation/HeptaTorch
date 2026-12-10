@@ -40,7 +40,7 @@ def main():
     started = time.monotonic()
     with (inherited / "stdout").open("xb") as out, (inherited / "stderr").open("xb") as err:
         child = subprocess.run(argv, cwd=p.ROOT, stdin=subprocess.DEVNULL, stdout=out, stderr=err,
-                               timeout=1800, check=False)
+                               timeout=7200, check=False)
     process = dict(argv=argv, cwd=str(p.ROOT), exit_code=child.returncode,
                    seconds=time.monotonic()-started, stdout_EOF=True, stderr_EOF=True,
                    stdout_sha256=p.sha((inherited / "stdout").read_bytes()),

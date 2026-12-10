@@ -73,7 +73,7 @@ def main():
             need(result.returncode==0,"actual cold-build stage failed: "+name)
         core=[sys.executable,"-I","-S","-B"]
         stage("source-controls",[*core,HERE/"source_controls.py","--parent-source",args.parent_source,
-            "--fixed858-source",args.fixed858_source,"--output",args.output/"source-controls.json"],1800)
+            "--fixed858-source",args.fixed858_source,"--output",args.output/"source-controls.json"],7200)
         stage("complete-source-projection",[*core,HERE/"project.py","--parent-source",args.parent_source,
             "--fixed858-source",args.fixed858_source,"--output",args.output/"candidate"],1800)
         projection=json.loads((args.output/"candidate/projection.json").read_bytes())
