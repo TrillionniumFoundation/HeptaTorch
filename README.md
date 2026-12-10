@@ -11,17 +11,19 @@ HeptaTorch 使用 **HIA 原生源码**实现张量数值、对象分配、梯度
 | 已发布证据 | 本次实际范围 |
 | --- | --- |
 | [1083 冷构建与 Mish](tools/current_runtime/integrated_activation1083/evidence/cold-mish-pass-v1/README.md) | 两次实际冷构建及同一映像上的 Mish 专项与完整物理回读 |
+| [GLU](evidence/glu1083-private-scalar-fixtures-20261210/README.md) | 6,346 个主例、3,389 个反向、55 项拒绝、35 项生命周期及前后向真实内存不足／恢复；完整机器码执行与回读通过 |
 | [继承的同视图案例](tools/current_runtime/integrated_activation1083_inherited_same_view/RESULTS_V1.md) | 72 项实际执行及独立回读，含 60 项激活函数与 12 项 Softmax／LogSoftmax |
 | [元数据](tools/current_runtime/integrated_activation1083_metadata_v2/RESULTS_V3.md) | 804 项实际执行及独立回读，保留原失败及明确的观察器修正 |
 | [原始混合图](tools/current_runtime/integrated_activation1052_mixed_ownership1083/evidence/executed-v3/RESULTS.md) | 1,092 项：732 项图矩阵、264 项修改、72 项释放及 24 项错误；实际执行和完整物理回读均通过 |
 | [补充混合图](tools/current_runtime/integrated_activation1083_additional_mixed/RESULTS_V2.md) | 844 项 Mish／SELU 混合图及独立回读；不包含 GLU 混合图或修改案例 |
+| [混合图反向的内存不足与恢复](tools/current_runtime/integrated_activation1083_mixed_resource_v4/evidence/executed-v4/RESULTS.md) | 2 例、4 次成功反向、6 次真实资源拒绝；375 帧、115 份完整 Owner 和 11,010,048 次数值比较经完整回读 |
 | [SELU 与 24 项同视图检查](tools/current_runtime/evidence/selu1083-same-view24-qualification-20261210/README.md) | SELU 2,680 项主例、1,344 项反向、26 项生命周期和真实前向内存不足恢复，以及另行记录的 24 项同视图回读 |
 
 这些运行证据仅绑定 1083 的源码 SHA256 `c17b578ffcb56e2895efc4e54c88226499d9a4ce3c2fdc5a525b8240696ff214` 和 ELF SHA256 `672d7d3bfafa29f4a470e81a9babef62951c59635219ef1f545376c6470d5289`，不会自动转移到后续组合。报告归档与原始逐帧、Owner 字节的保存范围由各证据说明明确列出。
 
 [F32 nan_to_num v4](tools/current_runtime/nan_to_num_f32_v4/README.md) 已新增原生前向、一阶反向与布局逻辑，完成完整 800 来源逆向验证、62 项源码破坏控制、冻结工具链解析与分区。实际 HIA 解释器通过 20,160 次数值字比较及 7,505 项布局输入的 22,515 次布局比较；这是源码模型证据，尚未赋予机器码运行资格。早期两次布局失败与源码封存入口失败均随证据保存。
 
-PReLU 和 nan_to_num 的后续组合仍须完成新的冷构建、严格参考、机器码执行和完整回读。资源压力补充组、完整继承组、通用前端与 dispatcher、完整 dtype／布局、加速器、分布式和其他系统合同继续按实际缺口推进。
+PReLU 和 nan_to_num 的后续组合仍须完成新的冷构建、严格参考、机器码执行和完整回读。后续组合的资源压力验收、完整继承组、通用前端与 dispatcher、完整 dtype／布局、加速器、分布式和其他系统合同继续按实际缺口推进。
 
 ## 本分支新增的原生实现（2026-12-08）
 
