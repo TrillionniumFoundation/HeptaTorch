@@ -22,9 +22,10 @@ GRAPH=71
 KERNELS=("forward.hepta","backward.hepta","words.hepta","incoming_layout.hepta","dispatch.hepta")
 ALIASES=(("native_parameterized_elu_unary","logsigmoid_previous_parameterized_unary"),("partial_apply_node","logsigmoid_previous_apply_node"))
 ADDED=("logsigmoid_previous_parameterized_unary","logsigmoid_previous_apply_node","native_f32_logsigmoid","native_f32_logsigmoid_backward","native_logsigmoid_buffer_word","native_logsigmoid_output_word","native_logsigmoid_backward_word","native_logsigmoid_incoming_axis_order","native_logsigmoid_incoming_layout")
-CHANGED={"native_parameterized_elu_unary","partial_apply_node","record_body","to_original_incoming_describe","scalar_previous_incoming_mark_preserve_targets"}
+CHANGED={"native_parameterized_elu_unary","partial_apply_node","record_body","to_original_incoming_describe","scalar_previous_incoming_mark_preserve_targets","gradient_direct"}
 LOCAL=("project.py","source_controls.py","build_pair.py","seal.py","README.md","oracle-contract.json","cases.py","primary-source-pins.json","ownership-contract.json","build-driver-derivation.json","upstream/TensorFactories.cpp","upstream/ExpandUtils.cpp","upstream/Contiguity.h","upstream/TensorImpl.h")
 HOOKS={
+"gradient_direct":((b'  direct_edge:bool = bool.or(v11,softplus_or_previous)\n',b'  logsigmoid_direct_graph:u64 = const() {"value":71}\n  logsigmoid_direct_selected:bool = compare.eq(v6,logsigmoid_direct_graph)\n  logsigmoid_direct_or_previous:bool = bool.or(softplus_or_previous,logsigmoid_direct_selected)\n  direct_edge:bool = bool.or(v11,logsigmoid_direct_or_previous)\n'),),
 "record_body":((b"  v378:u64 = select(softplus_or_previous,v377,v363)\n",b"  logsigmoid_graph:u64 = const() {\"value\":71}\n  logsigmoid_selected:bool = compare.eq(v357,logsigmoid_graph)\n  logsigmoid_or_previous:bool = bool.or(softplus_or_previous,logsigmoid_selected)\n  v378:u64 = select(logsigmoid_or_previous,v377,v363)\n"),(b"  v381:u64 = select(v380,v362,v364)\n",b"  logsigmoid_previous_save_b:u64 = select(v380,v362,v364)\n  v381:u64 = select(logsigmoid_selected,v377,logsigmoid_previous_save_b)\n"),),
 "to_original_incoming_describe":((b"  elu_graph_operation:u64 = const() {\"value\":66}\n  softplus_elu_graph_match:bool = compare.eq(v11,elu_graph_operation)\n  softplus_layout_graph:u64 = const() {\"value\":70}\n  softplus_layout_selected:bool = compare.eq(v11,softplus_layout_graph)\n  elu_graph_match:bool = bool.or(softplus_elu_graph_match,softplus_layout_selected)\n  branch elu_graph_match elu_layout(v0,v1) elu_passthrough(v0,v1,v2,v3,v8,v11,v33)\n",b"  logsigmoid_graph_operation:u64 = const() {\"value\":71}\n  logsigmoid_graph_match:bool = compare.eq(v11,logsigmoid_graph_operation)\n  branch logsigmoid_graph_match logsigmoid_layout(v0,v1) logsigmoid_prior_route(v0,v1,v2,v3,v8,v11,v33)\nblock logsigmoid_layout(logsigmoid_s:mutbuf,logsigmoid_parent:u64)\n  logsigmoid_destination:u64 = const() {\"value\":3856}\n  logsigmoid_result:u64 = call(logsigmoid_s,logsigmoid_parent,logsigmoid_destination) {\"function\":\"native_logsigmoid_incoming_layout\"}\n  ret(logsigmoid_result)\nblock logsigmoid_prior_route(lgs:mutbuf,lgp:u64,lgt:u64,lgi:u64,lgd:u64,lgo:u64,lgr:bool)\n  elu_graph_operation:u64 = const() {\"value\":66}\n  softplus_elu_graph_match:bool = compare.eq(lgo,elu_graph_operation)\n  softplus_layout_graph:u64 = const() {\"value\":70}\n  softplus_layout_selected:bool = compare.eq(lgo,softplus_layout_graph)\n  elu_graph_match:bool = bool.or(softplus_elu_graph_match,softplus_layout_selected)\n  branch elu_graph_match elu_layout(lgs,lgp) elu_passthrough(lgs,lgp,lgt,lgi,lgd,lgo,lgr)\n"),),
 "scalar_previous_incoming_mark_preserve_targets":((b"  v63:bool = bool.or(elu_preserve_previous,softplus_preserve_or_elu)\n",b"  logsigmoid_preserve_previous:bool = bool.or(elu_preserve_previous,softplus_preserve_or_elu)\n  logsigmoid_preserve_graph:u64 = const() {\"value\":71}\n  logsigmoid_preserve_selected:bool = compare.eq(v61,logsigmoid_preserve_graph)\n  v63:bool = bool.or(logsigmoid_preserve_previous,logsigmoid_preserve_selected)\n"),)
@@ -194,7 +195,7 @@ def construct(parent,kernels):
     actual=old_project.bodies(source)
     need(list(actual)==list(old)+list(ADDED) and len(actual)==FUNCTIONS
          and {name for name in old if actual[name]!=old[name]}==CHANGED,
-         "five changed bodies, nine appended roles, all1015 other bodies unchanged")
+         "six changed bodies, nine appended roles, all1014 other bodies unchanged")
     need(calls(source)-actual.keys()==calls(parent)-old.keys()
          and all(calls(actual[name])<=actual.keys() for name in CHANGED|set(ADDED)),
          "same original external call domain and complete internal native resolution")
@@ -240,7 +241,7 @@ def admit(parent,candidate):
     old,actual=bodies(parent),bodies(candidate)
     return dict(schema="heptatorch.logsigmoid-f32.source-proof.v1",status="PASS_SOURCE_ONLY",
         parent_source_sha256=PARENT,source_sha256=sha(candidate),functions=FUNCTIONS,
-        changed_functions=sorted(CHANGED),added_functions=list(ADDED),original_functions_unchanged=1015,
+        changed_functions=sorted(CHANGED),added_functions=list(ADDED),original_functions_unchanged=1014,
         changed_original_function_sha256={name:sha(old[name]) for name in sorted(CHANGED)},
         complete_parent_byte_inverse=True,complete_original_function_order_preserved=True,
         lifecycle_functions_sha256=dict(LIFECYCLE),new_private_ownership_fields=False,

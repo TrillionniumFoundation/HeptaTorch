@@ -9,6 +9,7 @@ import sys
 HERE=Path(__file__).resolve().parent
 
 BODY_MUTATIONS=(
+    ("direct-gradient-disabled","gradient_direct",b"logsigmoid_direct_graph:u64 = const() {\"value\":71}",b"logsigmoid_direct_graph:u64 = const() {\"value\":70}"),
     ("wire-selector","native_parameterized_elu_unary",b"{\"value\":65550}",b"{\"value\":65551}"),
     ("graph-dispatch","partial_apply_node",b"{\"value\":71}",b"{\"value\":72}"),
     ("graph-record","native_f32_logsigmoid",b"{\"value\":71}",b"{\"value\":70}"),
@@ -81,18 +82,18 @@ def main():
         outcomes.append(dict(name="different-complete-parent",rejected=True,
             exception_type=type(error).__name__,reason=str(error),parent_sha256=p.sha(bytes(wrong))))
     else:raise AssertionError("production admission accepted different whole parent")
-    p.need(len(mutations)==26 and len(outcomes)==27 and all(row["rejected"] for row in outcomes),
-           "all27 source corruptions and all53 production refusals")
+    p.need(len(mutations)==27 and len(outcomes)==28 and all(row["rejected"] for row in outcomes),
+           "all28 source corruptions and all55 production refusals")
     p.need(all(p.read(path)==raw for path,raw in watched.items()),"all source files unchanged")
     report=dict(schema="heptatorch.logsigmoid-f32.source-controls.v1",
         status="PASS_SOURCE_CONTROLS_ONLY",functions=p.FUNCTIONS,source_sha256=p.sha(candidate),
-        positive=positive,rejected=outcomes,source_corruptions=27,production_refusals=53,
+        positive=positive,rejected=outcomes,source_corruptions=28,production_refusals=55,
         same_production_admission_and_inverse=True,native_runtime_executed=False,Torch_executed=False,
         numerical_qualification_transferred=False,full_pytorch_rewrite_complete=False)
     args.output.parent.mkdir(parents=True,exist_ok=True)
     with args.output.open("x") as f:json.dump(report,f,sort_keys=True,indent=2);f.write("\n")
     print(json.dumps(dict(status=report["status"],functions=p.FUNCTIONS,rejected=len(outcomes),
-                         production_refusals=53)),flush=True)
+                         production_refusals=55)),flush=True)
 
 
 if __name__=="__main__":main()
