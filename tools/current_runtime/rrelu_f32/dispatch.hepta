@@ -1,0 +1,51 @@
+fn native_parameterized_elu_unary(request:readbuf,s:mutbuf,record_offset:u64,operation:u64,input:u64) -> (u64) effects(read,write,trap) entry(route)
+block route(request:readbuf,s:mutbuf,record_offset:u64,operation:u64,input:u64)
+  code:u64 = const() {"value":65560}
+  selected:bool = compare.eq(operation,code)
+  branch selected parameters(request,s,record_offset,input) previous(request,s,record_offset,operation,input)
+block previous(rp:readbuf,sp:mutbuf,ap:u64,op:u64,xp:u64)
+  old:u64 = call(rp,sp,ap,op,xp) {"function":"rrelu_previous_parameterized_unary"}
+  ret(old)
+block parameters(rd:readbuf,sd:mutbuf,ad:u64,xd:u64)
+  reserved_offset:u64 = const() {"value":56}
+  reserved_at:u64 = int.add.wrap(ad,reserved_offset)
+  reserved:u64 = call(rd,reserved_at) {"function":"getr"}
+  zero:u64 = const() {"value":0}
+  reserved_valid:bool = compare.eq(reserved,zero)
+  branch reserved_valid values(rd,sd,ad,xd) failure(sd)
+block failure(fs:mutbuf)
+  error:u64 = const() {"value":7}
+  rejected:u64 = call(fs,error) {"function":"terror"}
+  ret(rejected)
+block values(vr:readbuf,vs:mutbuf,va:u64,vx:u64)
+  lower_offset:u64 = const() {"value":24}
+  upper_offset:u64 = const() {"value":32}
+  training_offset:u64 = const() {"value":40}
+  generator_offset:u64 = const() {"value":48}
+  lower_at:u64 = int.add.wrap(va,lower_offset)
+  upper_at:u64 = int.add.wrap(va,upper_offset)
+  training_at:u64 = int.add.wrap(va,training_offset)
+  generator_at:u64 = int.add.wrap(va,generator_offset)
+  lower:u64 = call(vr,lower_at) {"function":"getr"}
+  upper:u64 = call(vr,upper_at) {"function":"getr"}
+  training:u64 = call(vr,training_at) {"function":"getr"}
+  generator:u64 = call(vr,generator_at) {"function":"getr"}
+  result:u64 = call(vs,vx,lower,upper,training,generator) {"function":"native_f32_rrelu"}
+  ret(result)
+end
+fn partial_apply_node(s:mutbuf,y:u64) -> (u64) effects(read,write,trap) entry(route)
+block route(s:mutbuf,y:u64)
+  p:u64 = call(s,y) {"function":"dptr"}
+  operation_offset:u64 = const() {"value":40}
+  operation_at:u64 = int.add.wrap(p,operation_offset)
+  operation:u64 = call(s,operation_at) {"function":"getw"}
+  code:u64 = const() {"value":81}
+  selected:bool = compare.eq(operation,code)
+  branch selected execute(s,y) previous(s,y)
+block execute(se:mutbuf,ye:u64)
+  result:u64 = call(se,ye) {"function":"native_f32_rrelu_backward"}
+  ret(result)
+block previous(sp:mutbuf,yp:u64)
+  old:u64 = call(sp,yp) {"function":"rrelu_previous_apply_node"}
+  ret(old)
+end

@@ -1,0 +1,52 @@
+fn native_f32_rrelu_backward(s:mutbuf,y:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,y:u64)
+  descriptor:u64 = call(s,y) {"function":"dptr"}
+  count_offset:u64 = const() {"value":8}
+  count_at:u64 = int.add.wrap(descriptor,count_offset)
+  count:u64 = call(s,count_at) {"function":"getw"}
+  input_offset:u64 = const() {"value":48}
+  input_at:u64 = int.add.wrap(descriptor,input_offset)
+  input:u64 = call(s,input_at) {"function":"getw"}
+  noise_offset:u64 = const() {"value":56}
+  noise_at:u64 = int.add.wrap(descriptor,noise_offset)
+  noise:u64 = call(s,noise_at) {"function":"getw"}
+  input_descriptor:u64 = call(s,input) {"function":"dptr"}
+  input_stride_offset:u64 = const() {"value":128}
+  incoming_stride_offset:u64 = const() {"value":496}
+  input_strides:u64 = int.add.wrap(input_descriptor,input_stride_offset)
+  incoming_strides:u64 = int.add.wrap(descriptor,incoming_stride_offset)
+  gradient_offset:u64 = const() {"value":160}
+  gradient_at:u64 = int.add.wrap(descriptor,gradient_offset)
+  gradient:u64 = call(s,gradient_at) {"function":"getw"}
+  parameters_offset:u64 = const() {"value":176}
+  parameters_at:u64 = int.add.wrap(descriptor,parameters_offset)
+  parameters:u64 = call(s,parameters_at) {"function":"getw"}
+  training_offset:u64 = const() {"value":184}
+  training_at:u64 = int.add.wrap(descriptor,training_offset)
+  training:u64 = call(s,training_at) {"function":"getw"}
+  start_zero:u64 = const() {"value":0}
+  jump loop(s,descriptor,input,noise,gradient,count,input_strides,incoming_strides,parameters,training,start_zero)
+block loop(ls:mutbuf,ld:u64,lx:u64,lb:u64,lg:u64,ln:u64,li_s:u64,lg_s:u64,lp:u64,lm:u64,li:u64)
+  more:bool = compare.lt(li,ln)
+  branch more element(ls,ld,lx,lb,lg,ln,li_s,lg_s,lp,lm,li) finish(ls)
+block element(es:mutbuf,ed:u64,ex:u64,eb:u64,eg:u64,en:u64,ei_s:u64,eg_s:u64,ep:u64,em:u64,ei:u64)
+  width:u64 = const() {"value":4}
+  offset:u64 = int.mul.wrap(ei,width)
+  gradient_address:u64 = int.add.wrap(eg,offset)
+  incoming:u64 = call(es,gradient_address) {"function":"get4"}
+  input_word:u64 = call(es,ex,ei) {"function":"tget"}
+  noise_word:u64 = call(es,eb,ei) {"function":"tget"}
+  phase:u64 = call(es,ed,ei,eg_s,ei_s) {"function":"native_parameterized_leaky_phase"}
+  contribution:u64 = call(input_word,noise_word,incoming,ep,em,phase) {"function":"native_rrelu_backward_word"}
+  updated:u64 = call(es,ex,ei,contribution) {"function":"gadd"}
+  element_one:u64 = const() {"value":1}
+  next_index:u64 = int.add.wrap(ei,element_one)
+  jump loop(es,ed,ex,eb,eg,en,ei_s,eg_s,ep,em,next_index)
+block finish(fs:mutbuf)
+  finish_zero:u64 = const() {"value":0}
+  finish_error:u64 = call(fs,finish_zero) {"function":"getw"}
+  success:bool = compare.eq(finish_error,finish_zero)
+  finish_one:u64 = const() {"value":1}
+  result:u64 = select(success,finish_one,finish_zero)
+  ret(result)
+end
