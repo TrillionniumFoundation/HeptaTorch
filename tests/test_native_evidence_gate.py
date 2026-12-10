@@ -253,7 +253,7 @@ class NativeExtensionEvidenceGateTest(NativeEvidenceGateTest):
     primary = "Retain complete native execution and failures"
     retry = "Retry a failed evidence upload once"
     gate = "Require the finalized execution artifact"
-    producer = "Require all original 31 and complete LeakyReLU with three witnesses"
+    producer = "Build and require complete 1009 full33 with three witnesses"
     compression = "6"
     artifact_name = "native-extensions-${{ github.sha }}"
     failure_message = "has no finalized artifact ID and digest"
@@ -261,7 +261,7 @@ class NativeExtensionEvidenceGateTest(NativeEvidenceGateTest):
 
     def test_complete_numeric_scope_is_retained(self):
         script = literal(self.named[self.producer], "run")
-        self.assertIn("python3.12 -I -S -B tools/current_runtime/parameterized_leaky_relu_integration/ci.py", script)
+        self.assertIn("python3.12 -I -S -B tools/current_runtime/successor_extensions/hosted.py run", script)
         self.assertIn('--prepared-runtime "$RUNNER_TEMP/heptatorch-fixed858"', script)
         self.assertIn('--oracle-python "$RUNNER_TEMP/heptatorch-oracle/bin/python"', script)
         self.assertIn('--strict-oracle-python "$RUNNER_TEMP/heptatorch-oracle/bin/python"', script)
@@ -280,11 +280,11 @@ class NativeExtensionEvidenceGateTest(NativeEvidenceGateTest):
             self.assertEqual(block.count(excluded), 1)
             self.assertEqual(block.count(baseline), 1)
             self.assertLess(block.index(excluded), block.index(baseline),
-                            "the actual original-frame baseline must still trigger all32")
+                            "the actual original-frame baseline must still trigger all33")
             for dependency in ("validation/unified-round-arg-20261204/archive.json",
                                "validation/unified-round-arg-20261204/evidence.tar.xz.part*"):
                 self.assertEqual(block.count("      - " + dependency + "\n"), 1,
-                                 "fixed native tool and parent recovery inputs must trigger all32")
+                                 "fixed native tool and parent recovery inputs must trigger all33")
 
 
 if __name__ == "__main__":

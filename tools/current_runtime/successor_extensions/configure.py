@@ -19,6 +19,8 @@ PROFILE_READER = "tools/current_runtime/successor_admission/profile.py"
 PROFILE_INPUTS = "tools/current_runtime/successor_admission/frozen-inputs.json"
 TAIL_READER = "tools/current_runtime/empty_saved_view_lifetime/validation/threshold_tail_readback_v2.py"
 TAIL_READER_SHA256 = "27ed2235939e27eb4d85a39a89f4c4c00ea6342e8599b633b8c073a67ac9f23d"
+TAIL_REPLAY = "tools/current_runtime/empty_saved_view_lifetime/validation/replay.py"
+TAIL_REPLAY_SHA256 = "fc6aee39bbeefcfb0ae427f6b49b28bfa3e7ebdd68c62acb2dfb2732fb664dea"
 PROFILE_SHA256 = "6f29b2e1b1764748808d56d115bdda10782aff5040343f006468ae23f8d1cc55"
 PROFILE_INPUTS_SHA256 = "352ed86b0ce08eb9c7cd3cd433d8222ac382c292397c59a72c35e89e892c15bd"
 
@@ -100,8 +102,7 @@ def run(args):
         PROFILE_READER: PROFILE_SHA256,
         PROFILE_INPUTS: PROFILE_INPUTS_SHA256,
         TAIL_READER: TAIL_READER_SHA256,
-        "tools/current_runtime/validation/replay.py":
-            sha(inputs.bind(ROOT / "tools/current_runtime/validation/replay.py")),
+        TAIL_REPLAY: TAIL_REPLAY_SHA256,
     }
     for relative, digest in repository.items():
         inputs.bind(ROOT / relative, digest)

@@ -5,6 +5,41 @@ This package requires every original33 finite CPU matrix and all216 broadcast,
 image. The matrix denominators and original numerical predicates are retained.
 It grants no claim that the full PyTorch rewrite is complete.
 
+## Hosted fresh execution
+
+The native-extensions workflow now enters through hosted.py run. It requires
+CPython3.12 for the coordinator and both oracle interpreters, restores the
+unchanged21 wrappers, projects the complete1007 parent from the fixed858 source,
+builds two fresh1009 configuration images, configures their physical target,
+and executes source_controls.py before starting ci.py. The latter builds two
+more fresh images and requires all33 original numerical matrices, including
+the complete9680/158 Threshold matrix and all216/582/140 supplementary cases.
+No old configuration directory, archived build or historical numerical result
+is accepted as a substitute for these executions.
+
+Run from a fresh checkout without target.json, using an already prepared
+fixed858 runtime and independently installed pinned oracle:
+
+```sh
+python3.12 -I -S -B tools/current_runtime/successor_extensions/hosted.py run \
+  --prepared-runtime /absolute/fixed858 \
+  --oracle-python /absolute/oracle/bin/python \
+  --strict-oracle-python /absolute/oracle/bin/python \
+  --oracle-lock /absolute/oracle.lock \
+  --install-report /absolute/pytorch-install.json \
+  --output /absolute/new-full33-run --jobs 1
+```
+
+The output must be new and outside the checkout. report.json records each
+actual subprocess receipt and only marks actual_complete33_qualified after
+the complete numerical coordinator exits cleanly and its full result is
+checked. Failure exits nonzero and retains failure.json, original child
+stdout/stderr and process receipts. The workflow archives the entire output
+on success or failure and retains its existing finalized-artifact gate.
+test_hosted.py executes real success, failure, stderr and timeout subprocesses
+and tests rejection of incomplete report shapes; these controls grant no
+native numerical qualification.
+
 ## Recovery and evidence
 
 The previous cloud execution environment was lost. Missing raw captures,
