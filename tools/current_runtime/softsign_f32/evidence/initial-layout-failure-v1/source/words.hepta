@@ -1,0 +1,31 @@
+fn native_f32_softsign_word(input:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(input:u64)
+  absolute:u64 = call(input) {"function":"absf"}
+  one:u64 = const() {"value":1065353216}
+  denominator:u64 = call(absolute,one) {"function":"addf"}
+  result:u64 = call(input,denominator) {"function":"divf"}
+  ret(result)
+end
+fn native_f32_softsign_backward_word(input:u64,incoming:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(input:u64,incoming:u64)
+  absolute:u64 = call(input) {"function":"absf"}
+  one:u64 = const() {"value":1065353216}
+  zero:u64 = const() {"value":0}
+  denominator:u64 = call(absolute,one) {"function":"addf"}
+  direct:u64 = call(incoming,denominator) {"function":"divf"}
+  quotient:u64 = call(input,denominator) {"function":"divf"}
+  quotient_twice:u64 = call(quotient,denominator) {"function":"divf"}
+  negative_incoming:u64 = call(incoming) {"function":"negf"}
+  denominator_gradient:u64 = call(negative_incoming,quotient_twice) {"function":"mulf"}
+  sign_mask:u64 = const() {"value":2147483648}
+  sign_bit:u64 = bit.and(input,sign_mask)
+  nonzero_sign:u64 = bit.or(one,sign_bit)
+  infinity:u64 = const() {"value":2139095040}
+  not_nan:bool = compare.le(absolute,infinity)
+  not_zero:bool = compare.ne(absolute,zero)
+  signed_nonzero:bool = bool.and(not_nan,not_zero)
+  sign:u64 = select(signed_nonzero,nonzero_sign,zero)
+  through_absolute:u64 = call(denominator_gradient,sign) {"function":"mulf"}
+  result:u64 = call(direct,through_absolute) {"function":"addf"}
+  ret(result)
+end
