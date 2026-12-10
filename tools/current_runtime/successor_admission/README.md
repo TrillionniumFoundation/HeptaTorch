@@ -59,3 +59,88 @@ The preparation fixes explicitly materialize all 90 frozen observer dependencies
 `run_original35.py` requires that fresh F64 execution and physical proof, runs all three strict companion reference producers, and executes the unchanged original 35-group coordinator with its original per-group deadlines. It checks every group's individual case denominator and complete clean native process receipt before admitting a 35-group result. The 35-group matrix was started separately; no all35 numerical PASS is transferred from the completed F64 gate.
 
 The complete raw records and source preflight reports remain in the durable task directories named in the checkpoint evidence. Archive publication is separate from the finite numerical/physical verdicts; a small receipt is not represented as a replacement for those raw records.
+
+For current original35 execution, use `prepare_execution.py` and `run_original35_python312.py` under CPython 3.12, following the execution order below. The earlier checkpoint sections retain their historical scope.
+
+## Fixed execution preparation (2026-12-10)
+
+This package adapts the complete original 35 groups (16,365 cases) and the
+mandatory F64 view gate (1,124 cases and 1,175 native sessions) to one explicitly
+admitted successor image. Source preparation and source controls grant no
+numerical qualification.
+
+### Fixed execution inputs
+
+`prepare_execution.py` is a complete reversible derivative of
+`prepare_portable_census_v3.py`. `execution-preparation-derivation.json` records
+every source edit and its complete parent inverse. The new preparation:
+
+- Requires CPython 3.12 before preparing any observer. Frozen AST digests and the
+  Half full-encoding input corpus are version-sensitive.
+- Restores the original bytes and modes for all 221 fixed reader dependencies,
+  resource dependencies, cat fixtures, Generator inputs and historical intents.
+- Adds only the two previously omitted historical intent files; it never changes
+  the original numerical expectations or the prepared observer bytes.
+- Changes permissions only on independent candidate copies whose required mode
+  differs. Files already bound by an earlier preparation stage retain their
+  physical identity, including timestamps.
+- Runs after the older preparation stages finish setting their fixed modes, so
+  no later permission operation invalidates a recorded physical input.
+
+`execution_input_controls.py` exercises the actual fixed files, an already
+bound candidate file, both full source inverses and seven rejection cases.
+The shared source checkout and all frozen original observer files stay intact.
+`run_original35_python312.py` adds the same interpreter requirement to the
+unchanged complete original35 execution coordinator.
+
+### Execution order
+
+Use a new directory outside the repository. The admission must already contain
+two physically distinct, complete, independently executed cold builds and the
+complete source inverse. Supply its actual report digest explicitly.
+
+```sh
+python3.12 -I -S -B tools/current_runtime/successor_admission/prepare_execution.py \
+  --admission /absolute/admission.json \
+  --expected-admission-sha256 ACTUAL_ADMISSION_SHA256 \
+  --validation-source /absolute/immutable-validation-tree \
+  --output /absolute/new-prepared
+```
+
+Prepare the fixed reference custody **before** running the complete source
+gates. This step must use the pinned oracle Python with site packages available
+(`-I -B`, without `-S`), because the original custodian reads the installed
+PyTorch distribution metadata. It does not import or execute Torch.
+
+```sh
+/absolute/oracle/bin/python -I -B \
+  tools/current_runtime/successor_admission/prepare_reference.py \
+  --source-repository /absolute/fixed-reference-repository \
+  --candidate /absolute/new-prepared/candidate \
+  --oracle-lock /absolute/strict-oracle.lock \
+  --output /absolute/reference-custody.json
+
+python3.12 -I -S -B \
+  /absolute/new-prepared/candidate/tools/current_runtime/successor_admission/preflight_original.py \
+  --output /absolute/new-source-gates
+```
+
+Require `PASS_SOURCE_ADMISSION_ONLY`, all 33 source gates and no failures. Next
+run `run_f64.py` with the actual source-gate report and digest, the same prepared
+candidate, pinned oracle and shared lock. Require the complete native F64
+producer and independent physical reader to pass on the exact same source,
+ELF and build receipt.
+
+Finally run `run_original35_python312.py` with the fresh F64 report and digest,
+the source-gate report and digest, the actual tool and stack builds, and a new
+output directory. Its command-line help lists the complete required inputs.
+The coordinator requires all 35 distinct groups, every original per-group case
+denominator, clean process receipts and unchanged bound inputs. Failed attempts
+remain failures; no old numerical result is transferred to the new candidate.
+
+### Scope
+
+A successful source preparation or input-control report is not a successful
+original35 execution. Even a complete original35 and F64 pass covers only these
+finite CPU matrices. It does not establish complete PyTorch schema, backend,
+distributed, compiler or system-contract compatibility.
