@@ -48,6 +48,8 @@ def main():
         ("wrong-small-tanh-limit",changed("native_f32_mish_tanh_word",
             b'  small_limit:u64 = const() {"value":1040187392}',
             b'  small_limit:u64 = const() {"value":0}')),
+        ("missing-early-view-refresh",changed("native_f32_mish",
+            b'call(s0,x0) {"function":"to_view_refresh"}',b'const() {"value":1}')),
         ("missing-input-parent",changed("native_f32_mish",
             b'call(sr,yr2,graph_operation,xr,zr) {"function":"record"}',
             b'call(sr,yr2,graph_operation,zr,zr) {"function":"record"}')),
@@ -76,11 +78,11 @@ def main():
             else:
                 raise AssertionError("corrupted source admitted: " + name)
         results.append(dict(name=name, rejected_by_production_readers=rejected, sha256=p.sha(damaged)))
-    p.need(len(results) == 24 and all(row["rejected_by_production_readers"] == 2 for row in results),
-           "all24 corruptions and48 actual production refusals")
+    p.need(len(results) == 25 and all(row["rejected_by_production_readers"] == 2 for row in results),
+           "all25 corruptions and50 actual production refusals")
     p.need(all(p.read(path) == raw for path, raw in watched.items()), "all source inputs unchanged")
     report = dict(schema="heptatorch.mish-f32.source-controls.v1", status="PASS_SOURCE_CONTROLS_ONLY",
-        functions=p.FUNCTIONS, source_proof=proof, corrupted_candidates=24, production_refusals=48,
+        functions=p.FUNCTIONS, source_proof=proof, corrupted_candidates=25, production_refusals=50,
         controls=results, all_inputs_unchanged=True, native_runtime_executed=False,
         numerical_qualification_transferred=False, full_pytorch_rewrite_complete=False)
     args.output.parent.mkdir(parents=True, exist_ok=True)

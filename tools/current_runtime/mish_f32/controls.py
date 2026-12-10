@@ -72,8 +72,14 @@ def observe_lifecycle(torch, strict):
             except RuntimeError as exc:refusal=str(exc)
             assert refusal is not None and root.grad is None and view.grad is None
             result["saved_version_error"]=refusal
+            old_target=target
             target=torch.nn.functional.mish(view)
             result["recovery_output"]=strict.snapshot(target)
+            refusal_after_refresh=None
+            try:old_target.backward(seed,retain_graph=True)
+            except RuntimeError as exc:refusal_after_refresh=str(exc)
+            assert refusal_after_refresh is not None and root.grad is None and view.grad is None
+            result["old_saved_version_error_after_refresh"]=refusal_after_refresh
         elif spec["mode"]=="output-version":
             with torch.no_grad():target.add_(1)
             result["mutated_output"]=strict.snapshot(target)
@@ -148,6 +154,12 @@ def execute_lifecycle(state,native,expected,counters):
                  "saved-version refusal rolls back all gradient, cache and ownership bytes")
             target=native.run([(3,65553,view)])[0]["value"];outputs.append(target)
             check(state,native,target,row["recovery_output"],"saved-refusal-recovery-forward",counters)
+            need(bool(row["old_saved_version_error_after_refresh"]),
+                 "actual Torch old SavedTensor still rejects after same-view new forward")
+            before=native.owner()
+            native.error([(29,outputs[0],seed)],6)
+            need(native.owner()==before,
+                 "refreshed parent history preserves old SavedTensor refusal and complete Owner rollback")
         elif mode=="output-version":
             need(native.run([(95,target,0x3f800000)])[0]["value"]==target,
                  "actual output mutation allowed because Mish saves only the input")
