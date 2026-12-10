@@ -1,0 +1,73 @@
+{
+  "derivations": [
+    {
+      "bytes": 3835,
+      "changes": [
+        {
+          "after": "fn native_f32_gelu(early_s:mutbuf,early_x:u64,early_mode:u64)",
+          "before": "fn native_parameterized_elu(early_s:mutbuf,early_x:u64,early_slope_raw:u64)"
+        },
+        {
+          "after": "entry(gelu_parameter_entry)\n",
+          "before": "entry(early_parameter_check)\n"
+        },
+        {
+          "after": "block gelu_parameter_entry(early_s:mutbuf,early_x:u64,early_mode:u64)\n  gelu_last_mode:u64 = const() {\"value\":1}\n  gelu_invalid_mode:bool = compare.gt(early_mode,gelu_last_mode)\n  branch gelu_invalid_mode reject_mode(early_s) early_refresh(early_s,early_x,early_mode)\nblock reject_mode(reject_s:mutbuf)\n  invalid_parameter:u64 = const() {\"value\":1}\n  rejected:u64 = call(reject_s,invalid_parameter) {\"function\":\"terror\"}\n  ret(rejected)\n",
+          "before": "block early_parameter_check(early_s:mutbuf,early_x:u64,early_slope_raw:u64)\n  early_magnitude_mask:u64 = const() {\"value\":9223372036854775807}\n  early_f32_max_f64:u64 = const() {\"value\":5183643170566569984}\n  early_f64_infinity:u64 = const() {\"value\":9218868437227405312}\n  early_slope_raw_magnitude:u64 = bit.and(early_slope_raw,early_magnitude_mask)\n  early_slope_raw_too_large:bool = compare.gt(early_slope_raw_magnitude,early_f32_max_f64)\n  early_slope_raw_finite:bool = compare.lt(early_slope_raw_magnitude,early_f64_infinity)\n  early_slope_raw_overflow:bool = bool.and(early_slope_raw_too_large,early_slope_raw_finite)\n  branch early_slope_raw_overflow start(early_s,early_x,early_slope_raw) early_refresh(early_s,early_x,early_slope_raw)\n"
+        },
+        {
+          "after": "  gelu_mode_zero:u64 = const() {\"value\":0}\n  converted:u64 = bit.or(ac,gelu_mode_zero)\n",
+          "before": "  converted:u64 = call(sc,ac) {\"function\":\"native_hardtanh_bound_convert\"}\n"
+        },
+        {
+          "after": "call(word,ae,phase) {\"function\":\"native_gelu_forward_word\"}",
+          "before": "call(word,word,ae,phase) {\"function\":\"native_parameterized_elu_forward_word\"}"
+        },
+        {
+          "after": "  graph_operation:u64 = const() {\"value\":80}\n",
+          "before": "  graph_operation:u64 = const() {\"value\":66}\n"
+        }
+      ],
+      "complete_parent_inverse": true,
+      "parent_function": "native_parameterized_elu",
+      "parent_sha256": "b085d3fd34b30d943ed8cfd555d7bcb02178797544506884afbbb9e7f90b5dfd",
+      "path": "forward.hepta",
+      "sha256": "a0f0c6bf33f623a4c8a9be645f023d45226c4591e2d16d67b2b1a9f0b03a8de3"
+    },
+    {
+      "bytes": 2550,
+      "changes": [
+        {
+          "after": "fn native_f32_gelu_backward(",
+          "before": "fn native_parameterized_elu_backward("
+        },
+        {
+          "after": "  gelu_mode_zero:u64 = const() {\"value\":0}\n  slope:u64 = bit.or(slope_raw,gelu_mode_zero)\n",
+          "before": "  slope:u64 = call(s,slope_raw) {\"function\":\"native_hardtanh_bound_convert\"}\n"
+        },
+        {
+          "after": "call(input_word,incoming,ae,phase) {\"function\":\"native_gelu_backward_word\"}",
+          "before": "call(input_word,incoming,ae,phase) {\"function\":\"native_parameterized_elu_backward_word\"}"
+        }
+      ],
+      "complete_parent_inverse": true,
+      "parent_function": "native_parameterized_elu_backward",
+      "parent_sha256": "9cfac4e1c95d0dcaf28a2cd481b2c2272bc54d74c7b2e57ece973b7188a17b6a",
+      "path": "backward.hepta",
+      "sha256": "cee738013a253f3d63a08779c69a8ff89f82a1923be58eb6d1abf2c425e0691a"
+    }
+  ],
+  "empty_tensor_parameter_validation": true,
+  "graph": 80,
+  "invalid_mode_rejected_before_refresh_and_allocation": true,
+  "native_executed": false,
+  "original_incoming_gradient_layout_and_gadd_retained": true,
+  "original_input_layout_and_history_refresh_retained": true,
+  "parameter_enum": {
+    "none": 0,
+    "tanh": 1
+  },
+  "parameter_slot": 176,
+  "parent_source_sha256": "c17b578ffcb56e2895efc4e54c88226499d9a4ce3c2fdc5a525b8240696ff214",
+  "schema": "heptatorch.gelu.tensor-path-derivation.v1"
+}

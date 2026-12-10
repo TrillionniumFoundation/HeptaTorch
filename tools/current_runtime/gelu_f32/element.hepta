@@ -1,0 +1,200 @@
+fn native_gelu_phase_erf(x:u64,phase:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(x:u64,phase:u64)
+  g1:u64 = const() {"value":0}
+  g2:bool = compare.eq(phase,g1)
+  branch g2 scalar(x) vector(x)
+block scalar(g3:u64)
+  g4:u64 = call(g3) {"function":"native_gelu_scalar_erf"}
+  ret(g4)
+block vector(g5:u64)
+  g6:u64 = call(g5) {"function":"native_gelu_vector_erf"}
+  ret(g6)
+end
+fn native_gelu_phase_tanh(x:u64,phase:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(x:u64,phase:u64)
+  g1:u64 = const() {"value":0}
+  g2:bool = compare.eq(phase,g1)
+  branch g2 scalar(x) vector(x)
+block scalar(g3:u64)
+  g4:u64 = call(g3) {"function":"native_gelu_scalar_tanh"}
+  ret(g4)
+block vector(g5:u64)
+  g6:u64 = call(g5) {"function":"native_gelu_vector_tanh"}
+  ret(g6)
+end
+fn native_gelu_phase_exp_negative(x:u64,phase:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(x:u64,phase:u64)
+  g1:u64 = const() {"value":0}
+  g2:bool = compare.eq(phase,g1)
+  branch g2 scalar(x) vector(x)
+block scalar(g3:u64)
+  g4:u64 = call(g3) {"function":"native_gelu_scalar_exp_negative"}
+  ret(g4)
+block vector(g5:u64)
+  g6:u64 = call(g5) {"function":"native_elu_vector_exp_negative"}
+  ret(g6)
+end
+fn native_gelu_gradient_product(derivative:u64,dy:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(derivative:u64,dy:u64)
+  g1:u64 = const() {"value":2147483647}
+  g2:u64 = bit.and(derivative,g1)
+  g3:u64 = const() {"value":2139095040}
+  g4:bool = compare.gt(g2,g3)
+  branch g4 invalid() seed(derivative,dy)
+block invalid()
+  g5:u64 = const() {"value":4290772992}
+  ret(g5)
+block seed(g6:u64,g7:u64)
+  g8:u64 = const() {"value":2147483647}
+  g9:u64 = bit.and(g7,g8)
+  g10:u64 = const() {"value":2139095040}
+  g11:bool = compare.gt(g9,g10)
+  branch g11 seed_nan(g7) multiply(g6,g7)
+block seed_nan(g12:u64)
+  g13:u64 = const() {"value":4194304}
+  g14:u64 = bit.or(g12,g13)
+  ret(g14)
+block multiply(g15:u64,g16:u64)
+  g17:u64 = call(g15,g16) {"function":"mulf"}
+  g18:u64 = const() {"value":2147483647}
+  g19:u64 = bit.and(g17,g18)
+  g20:u64 = const() {"value":2139095040}
+  g21:bool = compare.gt(g19,g20)
+  g22:u64 = const() {"value":4290772992}
+  g23:u64 = select(g21,g22,g17)
+  ret(g23)
+end
+fn native_gelu_forward_word(x:u64,approximate:u64,phase:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(x:u64,approximate:u64,phase:u64)
+  g1:u64 = const() {"value":2147483647}
+  g2:u64 = bit.and(x,g1)
+  g3:u64 = const() {"value":2139095040}
+  g4:bool = compare.gt(g2,g3)
+  branch g4 nan(x) not_nan(x,approximate,phase)
+block nan(g5:u64)
+  g6:u64 = const() {"value":4194304}
+  g7:u64 = bit.or(g5,g6)
+  ret(g7)
+block not_nan(g8:u64,g9:u64,g10:u64)
+  g11:u64 = const() {"value":4286578688}
+  g12:bool = compare.eq(g8,g11)
+  branch g12 negative_infinity() mode(g8,g9,g10)
+block negative_infinity()
+  g13:u64 = const() {"value":4290772992}
+  ret(g13)
+block mode(g14:u64,g15:u64,g16:u64)
+  g17:u64 = const() {"value":0}
+  g18:bool = compare.eq(g15,g17)
+  branch g18 erf(g14,g16) tanh(g14,g16)
+block erf(g19:u64,g20:u64)
+  g21:u64 = const() {"value":1060439283}
+  g22:u64 = call(g19,g21) {"function":"mulf"}
+  g23:u64 = call(g22,g20) {"function":"native_gelu_phase_erf"}
+  g24:u64 = const() {"value":1056964608}
+  g25:u64 = call(g19,g24) {"function":"mulf"}
+  g26:u64 = const() {"value":1065353216}
+  g27:u64 = call(g26,g23) {"function":"addf"}
+  g28:u64 = call(g25,g27) {"function":"mulf"}
+  ret(g28)
+block tanh(g29:u64,g30:u64)
+  g31:u64 = call(g29,g29) {"function":"mulf"}
+  g32:u64 = call(g31,g29) {"function":"mulf"}
+  g33:u64 = const() {"value":1061962282}
+  g34:u64 = const() {"value":1027024659}
+  g35:u64 = call(g34,g32,g29) {"function":"fmaf"}
+  g36:u64 = call(g33,g35) {"function":"mulf"}
+  g37:u64 = call(g36,g30) {"function":"native_gelu_phase_tanh"}
+  g38:u64 = const() {"value":1056964608}
+  g39:u64 = call(g38,g29) {"function":"mulf"}
+  g40:u64 = const() {"value":1065353216}
+  g41:u64 = call(g40,g37) {"function":"addf"}
+  g42:u64 = call(g39,g41) {"function":"mulf"}
+  ret(g42)
+end
+fn native_gelu_backward_word(x:u64,dy:u64,approximate:u64,phase:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(x:u64,dy:u64,approximate:u64,phase:u64)
+  g1:u64 = const() {"value":2147483647}
+  g2:u64 = bit.and(x,g1)
+  g3:u64 = const() {"value":2139095040}
+  g4:bool = compare.gt(g2,g3)
+  branch g4 nan(x,approximate,phase) not_nan(x,dy,approximate,phase,g2)
+block nan(g5:u64,g6:u64,g7:u64)
+  g8:u64 = const() {"value":0}
+  g9:bool = compare.ne(g7,g8)
+  g10:u64 = const() {"value":1}
+  g11:u64 = const() {"value":0}
+  g12:u64 = select(g9,g10,g11)
+  g13:u64 = bit.and(g6,g12)
+  g14:u64 = const() {"value":0}
+  g15:bool = compare.ne(g13,g14)
+  g16:u64 = const() {"value":4294967295}
+  g17:u64 = const() {"value":4194304}
+  g18:u64 = bit.or(g5,g17)
+  g19:u64 = select(g15,g16,g18)
+  ret(g19)
+block not_nan(g20:u64,g21:u64,g22:u64,g23:u64,g24:u64)
+  g25:u64 = const() {"value":2139095040}
+  g26:bool = compare.eq(g24,g25)
+  branch g26 infinity() mode(g20,g21,g22,g23)
+block infinity()
+  g27:u64 = const() {"value":4290772992}
+  ret(g27)
+block mode(g28:u64,g29:u64,g30:u64,g31:u64)
+  g32:u64 = const() {"value":0}
+  g33:bool = compare.eq(g30,g32)
+  branch g33 erf(g28,g29,g31) tanh(g28,g29,g31)
+block erf(g34:u64,g35:u64,g36:u64)
+  g37:u64 = const() {"value":1060439283}
+  g38:u64 = call(g34,g37) {"function":"mulf"}
+  g39:u64 = call(g38,g36) {"function":"native_gelu_phase_erf"}
+  g40:u64 = const() {"value":1065353216}
+  g41:u64 = call(g40,g39) {"function":"addf"}
+  g42:u64 = call(g34,g34) {"function":"mulf"}
+  g43:u64 = const() {"value":3204448256}
+  g44:u64 = call(g42,g43) {"function":"mulf"}
+  g45:u64 = const() {"value":1053573674}
+  g46:u64 = call(g44,g36) {"function":"native_gelu_phase_exp_negative"}
+  g47:u64 = call(g45,g46) {"function":"mulf"}
+  g48:u64 = const() {"value":0}
+  g49:bool = compare.eq(g36,g48)
+  branch g49 erf_scalar_sum(g34,g35,g41,g47) erf_vector_sum(g34,g35,g41,g47)
+block erf_scalar_sum(g50:u64,g51:u64,g52:u64,g53:u64)
+  g54:u64 = const() {"value":1056964608}
+  g55:u64 = call(g50,g53) {"function":"mulf"}
+  g56:u64 = call(g54,g52,g55) {"function":"fmaf"}
+  g57:u64 = call(g56,g51) {"function":"native_gelu_gradient_product"}
+  ret(g57)
+block erf_vector_sum(g58:u64,g59:u64,g60:u64,g61:u64)
+  g62:u64 = const() {"value":1056964608}
+  g63:u64 = call(g62,g60) {"function":"mulf"}
+  g64:u64 = call(g58,g61,g63) {"function":"fmaf"}
+  g65:u64 = call(g64,g59) {"function":"native_gelu_gradient_product"}
+  ret(g65)
+block tanh(g66:u64,g67:u64,g68:u64)
+  g69:u64 = call(g66,g66) {"function":"mulf"}
+  g70:u64 = call(g69,g66) {"function":"mulf"}
+  g71:u64 = const() {"value":1061962282}
+  g72:u64 = const() {"value":1027024659}
+  g73:u64 = call(g72,g70,g66) {"function":"fmaf"}
+  g74:u64 = call(g71,g73) {"function":"mulf"}
+  g75:u64 = call(g74,g68) {"function":"native_gelu_phase_tanh"}
+  g76:u64 = const() {"value":1056964608}
+  g77:u64 = call(g76,g66) {"function":"mulf"}
+  g78:u64 = const() {"value":1065353216}
+  g79:u64 = call(g78,g75) {"function":"addf"}
+  g80:u64 = const() {"value":2147483648}
+  g81:u64 = bit.xor(g75,g80)
+  g82:u64 = const() {"value":1065353216}
+  g83:u64 = call(g81,g75,g82) {"function":"fmaf"}
+  g84:u64 = const() {"value":1040801102}
+  g85:u64 = const() {"value":1061962282}
+  g86:u64 = const() {"value":1065353216}
+  g87:u64 = call(g84,g69,g86) {"function":"fmaf"}
+  g88:u64 = call(g85,g87) {"function":"mulf"}
+  g89:u64 = call(g77,g83) {"function":"mulf"}
+  g90:u64 = call(g89,g88) {"function":"mulf"}
+  g91:u64 = const() {"value":1056964608}
+  g92:u64 = call(g91,g79,g90) {"function":"fmaf"}
+  g93:u64 = call(g92,g67) {"function":"native_gelu_gradient_product"}
+  ret(g93)
+end

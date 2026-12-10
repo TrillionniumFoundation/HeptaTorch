@@ -1,0 +1,73 @@
+fn native_f32_gelu(early_s:mutbuf,early_x:u64,early_mode:u64) -> (u64) effects(read,write,trap) entry(gelu_parameter_entry)
+block gelu_parameter_entry(early_s:mutbuf,early_x:u64,early_mode:u64)
+  gelu_last_mode:u64 = const() {"value":1}
+  gelu_invalid_mode:bool = compare.gt(early_mode,gelu_last_mode)
+  branch gelu_invalid_mode reject_mode(early_s) early_refresh(early_s,early_x,early_mode)
+block reject_mode(reject_s:mutbuf)
+  invalid_parameter:u64 = const() {"value":1}
+  rejected:u64 = call(reject_s,invalid_parameter) {"function":"terror"}
+  ret(rejected)
+block early_refresh(refresh_s:mutbuf,refresh_x:u64,refresh_slope_raw:u64)
+  early_refresh_result:u64 = call(refresh_s,refresh_x) {"function":"to_view_refresh"}
+  early_refresh_zero:u64 = const() {"value":0}
+  early_refresh_failed:bool = compare.eq(early_refresh_result,early_refresh_zero)
+  branch early_refresh_failed failure() start(refresh_s,refresh_x,refresh_slope_raw)
+block start(s:mutbuf,x:u64,slope_raw:u64)
+  p:u64 = call(s,x) {"function":"dptr"}
+  rank:u64 = call(s,p) {"function":"getw"}
+  shape_offset:u64 = const() {"value":96}
+  shape:u64 = int.add.wrap(p,shape_offset)
+  grad_offset:u64 = const() {"value":32}
+  grad_address:u64 = int.add.wrap(p,grad_offset)
+  requires:u64 = call(s,grad_address) {"function":"getw"}
+  count_offset:u64 = const() {"value":8}
+  count_address:u64 = int.add.wrap(p,count_offset)
+  count:u64 = call(s,count_address) {"function":"getw"}
+  y:u64 = call(s,rank,shape,requires) {"function":"tnew"}
+  zero:u64 = const() {"value":0}
+  failed:bool = compare.eq(y,zero)
+  branch failed failure() layout(s,x,slope_raw,y,requires,count,p)
+block failure()
+  failure_value:u64 = const() {"value":0}
+  ret(failure_value)
+block layout(sl:mutbuf,xl:u64,al:u64,yl:u64,gl:u64,nl:u64,pl:u64)
+  ready:u64 = call(sl,yl,xl,xl) {"function":"integer_pointwise_layout"}
+  zero_l:u64 = const() {"value":0}
+  layout_failed:bool = compare.eq(ready,zero_l)
+  branch layout_failed failure() convert(sl,xl,al,yl,gl,nl,pl)
+block convert(sc:mutbuf,xc:u64,ac:u64,yc:u64,gc:u64,nc:u64,pc:u64)
+  gelu_mode_zero:u64 = const() {"value":0}
+  converted:u64 = bit.or(ac,gelu_mode_zero)
+  zero_c:u64 = const() {"value":0}
+  error_c:u64 = call(sc,zero_c) {"function":"getw"}
+  conversion_failed:bool = compare.ne(error_c,zero_c)
+  stride_offset:u64 = const() {"value":128}
+  strides:u64 = int.add.wrap(pc,stride_offset)
+  branch conversion_failed failure() loop(sc,xc,ac,yc,gc,nc,pc,strides,converted,zero_c)
+block loop(si:mutbuf,xi:u64,ari:u64,yi:u64,gi:u64,ni:u64,pi:u64,sti:u64,ai:u64,ii:u64)
+  more:bool = compare.lt(ii,ni)
+  branch more element(si,xi,ari,yi,gi,ni,pi,sti,ai,ii) complete(si,xi,ari,yi,gi)
+block element(se:mutbuf,xe:u64,are:u64,ye:u64,ge:u64,ne:u64,pe:u64,ste:u64,ae:u64,ie:u64)
+  word:u64 = call(se,xe,ie) {"function":"tget"}
+  phase:u64 = call(se,pe,ie,ste,ste) {"function":"native_parameterized_leaky_phase"}
+  value:u64 = call(word,ae,phase) {"function":"native_gelu_forward_word"}
+  address:u64 = call(se,ye,ie) {"function":"taddr"}
+  stored:u64 = call(se,address,value) {"function":"put4"}
+  one_e:u64 = const() {"value":1}
+  next:u64 = int.add.wrap(ie,one_e)
+  jump loop(se,xe,are,ye,ge,ne,pe,ste,ae,next)
+block complete(sf:mutbuf,xf:u64,af:u64,yf:u64,gf:u64)
+  zero_f:u64 = const() {"value":0}
+  no_grad:bool = compare.eq(gf,zero_f)
+  branch no_grad result(yf) record_node(sf,xf,af,yf,zero_f)
+block result(yr:u64)
+  ret(yr)
+block record_node(sr:mutbuf,xr:u64,ar:u64,yr2:u64,zr:u64)
+  output_desc:u64 = call(sr,yr2) {"function":"dptr"}
+  slope_slot:u64 = const() {"value":176}
+  slope_address_r:u64 = int.add.wrap(output_desc,slope_slot)
+  slope_saved:u64 = call(sr,slope_address_r,ar) {"function":"putw"}
+  graph_operation:u64 = const() {"value":80}
+  recorded:u64 = call(sr,yr2,graph_operation,xr,zr) {"function":"record"}
+  ret(recorded)
+end
