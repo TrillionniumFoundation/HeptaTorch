@@ -20,6 +20,21 @@ PARENT1020 = "241bdef757c0a1c7785c841ec648190a4d8f779bbb18f13231c55051b71234dc"
 COMPILER = "b1c851a0896fa6071f800e1146c3c27d0c6cf85059e9a6281b46d42908a3f59f"
 LINKER = "761a941fd7a2d53eb9b45869fcfc20e970640e9dd11d60f7c61a89812b61d74e"
 PINS = {
+    'tools/current_runtime/integrated_logsigmoid_f32/project.py': 'a377d2eaf48f0955835f3e0af5d1dda5f59f2d6c3d659c791285a515450d4e69',
+    'tools/current_runtime/integrated_logsigmoid_f32/build_pair.py': '075ae148418b3f37e59c668a097e06a612a7fa3dff0aeda89d328f2f35d28053',
+    'tools/current_runtime/integrated_logsigmoid_f32/make_specs.py': 'b4c28ac53dcb5cd65f6fc84fd08e3993d97fe2aeda5fb6fbcbdef6cb3d4768ce',
+    'tools/current_runtime/integrated_logsigmoid_f32/run_matrices.py': 'c5cc2691bda54c95bc00a419851d542e647b9275a6b344119b60f5a0f71dedea',
+    'tools/current_runtime/integrated_logsigmoid_f32/derive_main.py': '1f1ba3bd290abbfd4eea604b0e3b8b0f0da0c17572b65a2a012312aed0a56ab9',
+    'tools/current_runtime/integrated_logsigmoid_f32/derive_composition.py': '1a2810c94c651a4ca4fa8b2badea72a5f709ebf15e6ba872c6ea0622ea0b7b36',
+    'tools/current_runtime/integrated_logsigmoid_f32/derive_resources.py': '92cb60001de93940a6ef50c458d0ab2f286af1a4dcbb83931cffcd3ef673083b',
+    'tools/current_runtime/integrated_logsigmoid_f32/qualify_softplus.py': '9c68627d0405b6a5c0add97816eecb9a143a0b3803303c79523b96018420d64f',
+    'tools/current_runtime/integrated_logsigmoid_f32/qualify_silu.py': '8c931d0369a469f6423f9871908011ab18e64e3228717c2c45e5424e23c85e0a',
+    'tools/current_runtime/integrated_logsigmoid_f32/qualify_logsigmoid.py': '2dabb311f528311e194ed9b87142c69b8230e169eec56f5bc97ce23877b0a858',
+    'tools/current_runtime/integrated_logsigmoid_f32/qualify_composition.py': 'c0248818ce95cd77a301d8cee8a9185d5399b1e1400aa368f27f41b367f8a160',
+    'tools/current_runtime/integrated_logsigmoid_f32/qualify_lifecycle.py': '95d5090258ff9edebb1d594216af83f51e3b9ccdd48d94c04fd2c6899d692ced',
+    'tools/current_runtime/integrated_logsigmoid_f32/qualify_backward_resource.py': '0bd0dcb806b194e0c47d851151b6a2d9af12ca6132cde6153c6ecd6ca4b876f7',
+    'tools/current_runtime/integrated_logsigmoid_f32/read_lifecycle.py': '2ef8a357967b818b9fc7b00d53f99474e9078ce8897bb462dd6d1b1e7a15aa11',
+    'tools/current_runtime/integrated_logsigmoid_f32/read_backward_resource.py': '37bc98ea80c6a8319d8530f36a33a4f86007f86202cf67c653541045f887bc83',
     "tools/current_runtime/unified_autograd/prepare.py": "2a52dd633d3ab4b8b46952330120cb20e3676ebf8d81e641d69d6d7e37d91904",
     "tools/current_runtime/unified_cpu/qualify.py": "4e39fabfcdf2975b40f024420163e1af02926e98b17f9de1b95c68353ed95b8b",
     "tools/current_runtime/build.py": "9c93f8ff3fcfda8358e51a4c12efb3b0e0962abed9b5a750ca32d5a5568ac14d",
@@ -33,11 +48,11 @@ PINS = {
     "tools/current_runtime/integrated_activation_f32/qualify_composition.py": "0e204b89d09bbf3f6f3b2a3355dd15107a998f10026d02f26f06a37800a1c4c7",
     "tools/current_runtime/logsigmoid_f32/project.py": "09b799588944625382d0559aeca705d316bd15ae82f032dbbf85a7dbadddb25a",
     "tools/current_runtime/logsigmoid_f32/build_pair.py": "c68fa56fcbff6ef3faaf2ce5c3ef90b073baf0a1666efbb3ca930486e03733cb",
-    "tools/current_runtime/logsigmoid_f32/make_spec.py": "d9f1e03237f3b8688b8714cb49935c7f2afc3c584b945a288f711aae15afd032",
-    "tools/current_runtime/logsigmoid_f32/read_lifecycle.py": "126069d3c798ea0127010b1080854070343665e9da857728a241ef91e1632334",
+    "tools/current_runtime/logsigmoid_f32/make_spec.py": "3ff1d282e04d2622b96a11b35d7ccc78544d69b9c9c87883c2d234007d3f64d0",
+    "tools/current_runtime/logsigmoid_f32/read_lifecycle.py": "e3fde9f1b9b9a138e6d61a7c3431152d5892df01b3cd56998b83c6ea3fb06d69",
     "tools/current_runtime/logsigmoid_f32/read_backward_resource.py": "43293ab78cb05d81f5d334e89b336646409954eb66042e610bab25cd422c95ff",
     "tools/current_runtime/logsigmoid_f32/qualify_main.py": "c8c7fd8d1e1dcc4085d387999a69d674ac0880f4c4cea86c87a586e4061f5c60",
-    "tools/current_runtime/logsigmoid_f32/qualify_lifecycle.py": "010c01be2454a975d5ec694485975c64bdefb691936be7e43e6d7494ebca6002",
+    "tools/current_runtime/logsigmoid_f32/qualify_lifecycle.py": "a02fc244988c66ec40c82be9d91691be1432665f6217085124b5916f70ee57f4",
     "tools/current_runtime/logsigmoid_f32/qualify_backward_resource.py": "f3b02eb488601fc929dbbf1a78e72cab5d081ed96b0ac9eab67f1127c06551db",
     "tools/current_runtime/activation_matrix_execution/run.py": "4ec9151f1ee53648ef4216a8696bea1563a187b7a7536e4ee2312b4d81978b65",
     "tools/current_runtime/activation_matrix_execution/run_local.py": "bb4676f10376cd086a3e7342d520bbb8813da68ec9aa35f598a48066078cd394",
@@ -56,6 +71,9 @@ CANDIDATES = {
     "logsigmoid1029": dict(package="logsigmoid_f32", functions=1029,
         source="f57a127a2dea80fbb9877dde2a5d7db9d04e7482c5bb33572ed63ca050091864",
         image="c3cf04c1670c1de8babe8e0a6b0bf2be2a16ce56fdd635987d4a6591d1af3527"),
+    "integrated1036": dict(package="integrated_logsigmoid_f32", functions=1036,
+        source="97fb2d9369920ee6f44755f1f1c5b819e1d8bd71a1c7531e39a60d07028f7105",
+        image="f466f87ecf57820ea63a4573bfe0eb1a97b70e69454d79cdff88ac8501cc0e56"),
 }
 SUITES = {
     "integrated-softplus": dict(candidate="integrated1027", component="softplus", kind="main",
@@ -69,8 +87,25 @@ SUITES = {
                       direct_leaf_cases=928)),
     "logsigmoid-lifecycle": dict(candidate="logsigmoid1029", component="lifecycle", kind="lifecycle",
         expected=dict(status="PASS_LIFECYCLE_DTYPE_AND_FORWARD_RESOURCE_ONLY",
-                      lifecycle_cases=29, real_forward_resource_cases=1)),
+                      lifecycle_cases=29, real_forward_resource_cases=1,
+                      additional_transactional_saved_free_controls=3, partial_saved_free_controls=3)),
     "logsigmoid-backward-resource": dict(candidate="logsigmoid1029", component="backward-resource",
+        kind="backward-resource", expected=dict(status="PASS_ACTUAL_TRANSACTIONAL_BACKWARD_OOM")),
+    "unified-softplus": dict(candidate="integrated1036", component="softplus", kind="main",
+        expected=dict(status="PASS_STRICT_MAIN_MATRIX_ONLY", cases=2984, first_backwards=2216)),
+    "unified-silu": dict(candidate="integrated1036", component="silu", kind="main",
+        expected=dict(status="PASS_STRICT_MAIN_MATRIX_ONLY", cases=820, first_backwards=772)),
+    "unified-logsigmoid": dict(candidate="integrated1036", component="logsigmoid", kind="main",
+        expected=dict(status="PASS_STRICT_MAIN_MATRIX_ONLY", cases=2376, first_backwards=1192,
+                      direct_leaf_cases=928)),
+    "unified-composition": dict(candidate="integrated1036", component="composition", kind="main",
+        expected=dict(status="PASS_STRICT_MAIN_MATRIX_ONLY", cases=804, first_backwards=804,
+                      original_exact_compositions=180, preserved_previous_cases=450, logsigmoid_cases=354)),
+    "unified-lifecycle": dict(candidate="integrated1036", component="lifecycle", kind="lifecycle",
+        expected=dict(status="PASS_LIFECYCLE_DTYPE_AND_FORWARD_RESOURCE_ONLY", lifecycle_cases=29,
+                      additional_transactional_saved_free_controls=3, partial_saved_free_controls=3,
+                      real_forward_resource_cases=1)),
+    "unified-backward-resource": dict(candidate="integrated1036", component="backward-resource",
         kind="backward-resource", expected=dict(status="PASS_ACTUAL_TRANSACTIONAL_BACKWARD_OOM")),
 }
 
@@ -186,7 +221,7 @@ def stage(repository, output, processes, label, command, timeout):
                           seconds=row["seconds"])), flush=True)
 
 
-def prepared_parent(repository, prepared, output, watched):
+def prepared_parent(repository, prepared, output, watched, candidate_name):
     """Use the actual fixed858 paths produced by the pinned preparation driver."""
     report_path = prepared / "preparation.json"
     report_raw = complete_read(report_path)
@@ -220,13 +255,18 @@ def prepared_parent(repository, prepared, output, watched):
     need(complete_read(first) == complete_read(second), "entire two fixed858 native images equal")
     need((first.stat().st_dev, first.stat().st_ino) != (second.stat().st_dev, second.stat().st_ino),
          "two independent fixed858 output files")
-    parent_path = repository / "tools/current_runtime/softplus_cpu_f32/project.py"
-    parent = module(parent_path, "activation_ci_exact1020_projection", watched[parent_path])
+    unified = candidate_name == "integrated1036"
+    parent_package = "integrated_activation_f32" if unified else "softplus_cpu_f32"
+    parent_source = CANDIDATES["integrated1027"]["source"] if unified else PARENT1020
+    parent_functions = 1027 if unified else 1020
+    parent_path = repository / "tools/current_runtime" / parent_package / "project.py"
+    parent = module(parent_path, "activation_ci_exact_parent_projection", watched[parent_path])
     source = parent.project(fixed)
-    need(sha(source) == PARENT1020, "entire exact1020 parent source")
+    need(sha(source) == parent_source, "entire exact declared parent source")
     proof = parent.verify_complete(fixed, source)
-    need(proof["complete_source_inverse_chain_verified"] is True, "whole fixed858-to1020 inverse")
-    directory = output / "parent1020"
+    need(proof["complete_source_inverse_chain_verified"] is True
+         and proof["functions"] == parent_functions, "whole fixed858-to-exact-parent inverse")
+    directory = output / ("parent" + str(parent_functions))
     directory.mkdir()
     (directory / "aggregate.hepta").write_bytes(source)
     save(directory / "source-proof.json", proof)
@@ -239,7 +279,8 @@ def reader_path(repository, suite):
         return runtime / "integrated_activation_f32/read_composition.py"
     if suite["kind"] == "main":
         return runtime / "activation_matrix_execution/read_main_local.py"
-    return runtime / "logsigmoid_f32" / ("read_" + suite["kind"].replace("-", "_") + ".py")
+    package = "integrated_logsigmoid_f32" if suite["candidate"] == "integrated1036" else "logsigmoid_f32"
+    return runtime / package / ("read_" + suite["kind"].replace("-", "_") + ".py")
 
 
 def execute(args, watched, processes):
@@ -250,7 +291,8 @@ def execute(args, watched, processes):
     candidate = CANDIDATES[suite["candidate"]]
     package = runtime / candidate["package"]
     core = [sys.executable, "-I", "-S", "-B"]
-    parent, fixed, compiler, linker = prepared_parent(repository, args.prepared_runtime, output, watched)
+    parent, fixed, compiler, linker = prepared_parent(repository, args.prepared_runtime, output, watched,
+                                                     suite["candidate"])
     manifest = freeze(output, watched)
     stage(repository, output, processes, "local-reader-source-inverse",
           [*core, execution / "verify_local_derivation.py"], 180)
@@ -269,7 +311,7 @@ def execute(args, watched, processes):
          and cold["objects_reused"] is False and cold["native_runtime_executed"] is False,
          "new actual cold pair has the exact declared source and ELF")
     matrices = output / "matrices"
-    if suite["candidate"] == "integrated1027":
+    if suite["candidate"] in ("integrated1027", "integrated1036"):
         stage(repository, output, processes, "freeze-execution-spec",
               [*core, package / "make_specs.py", "--build-pair", pair,
                "--oracle-python", args.oracle_python, "--oracle-lock", args.oracle_lock,

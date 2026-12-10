@@ -159,7 +159,7 @@ def extra_lifetime(state, torch, native, ctx, output, counters):
                     reference["mutated_output"],"mutated-output",counters)
             if mode=="atomic-prefix-rollback":
                 before=native.owner()
-                native.error([(3,LOGSIGMOID,view),(3,65551,view)],7)
+                native.error([(3,LOGSIGMOID,view),(3,65551,view)],4)
                 need(native.owner()==before,"valid forward and private buffer allocation roll back on suffix error")
                 result["prefix_owner_rollback"]=True
             if mode!="release-without-backward":
@@ -180,11 +180,26 @@ def extra_lifetime(state, torch, native, ctx, output, counters):
                     except RuntimeError:refused=True
                     need(refused,"actual Torch rejects a second default backward after saved-buffer release")
                     before=native.owner()
-                    need(native.run([(58,target,seed,0)])[0]["value"]==6,
-                         "native second default backward reports saved-free status")
-                    need(native.owner()==before,"saved-free refusal preserves prior gradients and entire Owner")
+                    native.error([(29,target,seed)],10)
+                    need(native.owner()==before,
+                         "transactional saved-free refusal restores the complete Owner")
+                    before_counts=life.counts(before,memory)
+                    refusal=native.run([(58,target,seed,0)])[0]
+                    need(refusal==dict(opcode=58,value=10,payload=struct.pack("<4Q",10,0,0,71)),
+                         "partial saved-free refusal reports exact status, command, completed count and LogSigmoid graph")
+                    need(native.run([(11,root)])[0]==gradient,
+                         "partial saved-free refusal preserves the complete prior root gradient")
+                    need(life.counts(native.owner(),memory)==before_counts,
+                         "partial saved-free refusal drains all reservations and preserves live counts and descriptors")
+                    need(native.run([(53,)])[0]["value"]==1,
+                         "partial saved-free refusal preserves the complete public Owner audit")
                     reference["default_saved_free_refusal"]=True
                     result["default_saved_free_refusal"]=True
+                    result["transactional_saved_free_owner_rollback"]=True
+                    result["partial_saved_free_payload_words"]=[10,0,0,71]
+                    result["partial_saved_free_root_gradient_preserved"]=True
+                    result["partial_saved_free_counts"]=before_counts
+                    result["partial_saved_free_owner_audit"]=True
             release(native,target,seed,seed_root)
             if view_live:release(native,view)
             release(native,root)
@@ -328,6 +343,10 @@ def main():
                 status="PASS_LIFECYCLE_DTYPE_AND_FORWARD_RESOURCE_ONLY",
                 source_sha256=main_gate.SOURCE,native_sha256=main_gate.IMAGE,functions=1029,two_cold_builds_checked=True,
                 lifecycle_cases=len(rows),real_forward_resource_cases=1,
+                additional_transactional_saved_free_controls=sum(
+                    row.get("transactional_saved_free_owner_rollback") is True for row in rows),
+                partial_saved_free_controls=sum(
+                    row.get("partial_saved_free_payload_words")==[10,0,0,71] for row in rows),
                 lifecycle=rows,resource=recovery,numerical_checks=counters,
                 reference_custody=custody,native_processes=processes,owner_files=owners.records,
                 source_input_manifest_sha256=sha((args.output/"source-input-manifest.json").read_bytes()),

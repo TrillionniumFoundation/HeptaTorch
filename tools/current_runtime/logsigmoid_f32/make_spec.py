@@ -93,7 +93,8 @@ def main():
                      zero_classification_and_sign_exact=True, direct_leaf_cases=928),
         "lifecycle": dict(schema="heptatorch.logsigmoid-cpu-f32.lifecycle-resource.v1",
                           status="PASS_LIFECYCLE_DTYPE_AND_FORWARD_RESOURCE_ONLY",
-                          functions=1029, lifecycle_cases=29, real_forward_resource_cases=1),
+                          functions=1029, lifecycle_cases=29, real_forward_resource_cases=1,
+                          additional_transactional_saved_free_controls=3, partial_saved_free_controls=3),
         "backward-resource": dict(schema="heptatorch.logsigmoid-cpu-f32.backward-resource.v1",
                                   status="PASS_ACTUAL_TRANSACTIONAL_BACKWARD_OOM", functions=1029)}
     runner_path = HERE.parent / "activation_matrix_execution/run.py"

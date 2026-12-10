@@ -10,7 +10,7 @@ import sys
 HERE=Path(__file__).resolve().parent
 ROOT=HERE.parents[2]
 LIBRARY="c24828eb3451787b880a7fc5ecc9808b0b42e718cc7e0e6fed0556f26cd90433"
-QUALIFIER="010c01be2454a975d5ec694485975c64bdefb691936be7e43e6d7494ebca6002"
+QUALIFIER="a02fc244988c66ec40c82be9d91691be1432665f6217085124b5916f70ee57f4"
 MAIN_ROLE=dict(path="tools/current_runtime/logsigmoid_f32/qualify_main.py",
                sha256="c8c7fd8d1e1dcc4085d387999a69d674ac0880f4c4cea86c87a586e4061f5c60")
 
@@ -178,8 +178,10 @@ def replay_lifecycle(record,library):
          "one exact original observed lifecycle producer and image")
     need(report["schema"]=="heptatorch.logsigmoid-cpu-f32.lifecycle-resource.v1"
          and report["status"]=="PASS_LIFECYCLE_DTYPE_AND_FORWARD_RESOURCE_ONLY"
-         and report["lifecycle_cases"]==29 and report["real_forward_resource_cases"]==1,
-         "all29 lifecycle/dtype cases and one actual forward refusal")
+         and report["lifecycle_cases"]==29 and report["real_forward_resource_cases"]==1
+         and report["additional_transactional_saved_free_controls"]==3
+         and report["partial_saved_free_controls"]==3,
+         "all29 lifecycle/dtype cases, three additional transactional saved-free controls and one actual forward refusal")
     need(len(record["processes"])==2 and
          [(p["path"],p["family"],p["first_case"],p["cases"]) for p in record["processes"]]==
          [("native-lifecycle","logsigmoid-lifecycle",0,29),
@@ -195,6 +197,13 @@ def replay_lifecycle(record,library):
     need(len(set(private_keys))==15 and set(private_keys)==
          {(label,mode) for label in ("dense","overlap","empty") for mode in modes},
          "all15 fixed private-buffer scenarios")
+    saved_free_rows=[row for row in private_rows if row["mode"]=="default-saved-free"]
+    need(len(saved_free_rows)==3 and all(
+         row["transactional_saved_free_owner_rollback"] is True
+         and row["partial_saved_free_payload_words"]==[10,0,0,71]
+         and row["partial_saved_free_root_gradient_preserved"] is True
+         and row["partial_saved_free_owner_audit"] is True for row in saved_free_rows),
+         "three exact partial saved-free refusals and separate complete transactional Owner rollbacks")
     saved_private={}
     for label,mode in private_keys:
         row=lib.jsonfile(target/("private-buffer-reference-"+label+"-"+mode+".json"))
@@ -267,7 +276,8 @@ def replay_lifecycle(record,library):
     need(actual_rows==rows,"every original lifecycle/refusal/gradient/metadata/release predicate")
     actual_private=private(record["state"],None,replay,record["ctx"],derived_output,counters)
     need(actual_private==private_rows,"every private-buffer lifetime/alias/transaction/gradient predicate")
-    library.close_session(record,replay,details=dict(cases=29,all_original_predicates_replayed=True))
+    library.close_session(record,replay,details=dict(cases=29,all_original_predicates_replayed=True,
+        additional_transactional_saved_free_controls=3,partial_saved_free_controls=3))
     replay=library.session(record,1)
     recovery=forward(record["state"],None,replay,record["ctx"],derived_output,counters)
     need(recovery==lib.jsonfile(target/"resource.json")==report["resource"]
@@ -276,6 +286,7 @@ def replay_lifecycle(record,library):
         successful_pressure_allocations=recovery["successful_pressure_allocations"]))
     scope=dict(saved_reference_only=True,all_original_numerical_predicates_replayed=True,
         cases=30,lifecycle_cases=29,private_buffer_cases=15,real_forward_resource_cases=1,
+        additional_transactional_saved_free_controls=3,partial_saved_free_controls=3,
         all_original_lifecycle_and_forward_resource_definitions_recovered=True,
         complete_private_buffer_definition_recovered=True,
         original_source_inverse_sha256=sha((record["output"]/"source-inverses.json").read_bytes()),

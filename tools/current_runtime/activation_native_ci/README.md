@@ -1,9 +1,9 @@
 # Fresh native activation execution on CI
 
-`activation-native.yml` adds six mandatory, independent jobs while retaining
+`activation-native.yml` runs twelve mandatory, independent jobs while retaining
 the existing `native-extensions.yml` 933-function workflow unchanged. Each job
 starts from the checked-out commit, recovers the pinned HIA compiler/linker,
-cold-builds the fixed858 preparation, regenerates the exact1020 parent, and
+cold-builds the fixed858 preparation, regenerates the exact1020 or1027 parent, and
 runs the existing successor source controls and two-cold build driver. There
 is no downloaded candidate ELF or reused application object.
 
@@ -15,8 +15,20 @@ The jobs execute these complete existing suites, without slicing their cases:
 | `integrated-silu` | 1027 | 820 cases, 772 first backwards | Complete main numerical and physical replay |
 | `integrated-composition` | 1027 | 450 compositions, 450 first backwards | Original composition numerical and physical replay |
 | `logsigmoid-main` | 1029 v4 | 2,376 cases, 1,192 first backwards, including 928 direct-leaf cases | Complete main numerical and physical replay |
-| `logsigmoid-lifecycle` | 1029 v4 | 29 lifecycle/dtype cases and one actual forward-resource case | Saved numerical and complete resource physical replay |
+| `logsigmoid-lifecycle` | 1029 v4 | 29 lifecycle/dtype cases, three additional transactional saved-free controls, three exact partial saved-free controls, and one actual forward-resource case | Saved numerical and complete resource physical replay |
 | `logsigmoid-backward-resource` | 1029 v4 | Actual transactional backward OOM and recovery | Saved numerical and complete backward-resource physical replay |
+| `unified-softplus` | 1036 | 2,984 cases, 2,216 first backwards | Complete main numerical and physical replay |
+| `unified-silu` | 1036 | 820 cases, 772 first backwards | Complete main numerical and physical replay |
+| `unified-logsigmoid` | 1036 | 2,376 cases, 1,192 first backwards, including 928 direct-leaf cases | Complete main numerical and physical replay |
+| `unified-composition` | 1036 | 804 compositions; all original 450 preserved plus 354 LogSigmoid compositions | Original composition numerical and physical replay |
+| `unified-lifecycle` | 1036 | 29 lifecycle/dtype cases, three transactional and three partial saved-free controls, one actual forward-resource case | Saved numerical and complete resource physical replay |
+| `unified-backward-resource` | 1036 | Actual transactional backward OOM and recovery | Saved numerical and complete backward-resource physical replay |
+
+The six `unified-*` jobs bind the same1036 source
+`97fb2d9369920ee6f44755f1f1c5b819e1d8bd71a1c7531e39a60d07028f7105`
+and ELF `f466f87ecf57820ea63a4573bfe0eb1a97b70e69454d79cdff88ac8501cc0e56`.
+Their workers are whole-file reversible derivations of the existing complete
+observers. All original numerical, lifetime and resource functions are retained.
 
 Each runner has its own pinned CPU PyTorch virtual environment, original wheel
 archive and installed-member custody snapshot. The original strict worker
@@ -24,7 +36,7 @@ owns the supplied oracle lock. The unchanged `run_local.py` captures the actual
 supervisor process, stdout/stderr and termination before the independent reader
 accepts the final live seal, every original native frame, every Owner capture,
 all saved references and the full source/evidence census. The readers execute
-no native child and import no Torch. All six jobs must succeed; a failing job
+no native child and import no Torch. All twelve jobs must succeed; a failing job
 does not cancel the others.
 
 ## Run one job locally
@@ -58,7 +70,7 @@ original POSIX names and modes, uploads failures as well as successful runs,
 and requires a finalized artifact ID and digest.
 
 These are bounded successor-image activation gates. Their successful execution
-does not qualify every original canonical-runtime suite on either successor,
-transfer a pass to another image or establish full PyTorch replacement. The
-two image identities are intentionally separate; a same-image composition with
-additional operators needs its own source/build/execution evidence.
+does not qualify every original canonical-runtime suite, transfer a pass to
+another image or establish full PyTorch replacement. All three image identities
+have separate source/build/execution evidence. The1036 jobs explicitly require
+fresh execution of both the component matrices and the mixed-operator graphs.
