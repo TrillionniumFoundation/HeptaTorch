@@ -1,0 +1,129 @@
+fn native_rrelu_bounds_valid(lower:u64,upper:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(lower:u64,upper:u64)
+  rr1:u64 = const() {"value":9223372036854775807}
+  rr2:u64 = bit.and(lower,rr1)
+  rr3:u64 = bit.and(upper,rr1)
+  rr4:u64 = const() {"value":9218868437227405312}
+  rr5:bool = compare.lt(rr2,rr4)
+  rr6:bool = compare.lt(rr3,rr4)
+  rr7:bool = bool.and(rr5,rr6)
+  rr8:u64 = const() {"value":9223372036854775808}
+  rr9:u64 = bit.and(lower,rr8)
+  rr10:u64 = bit.and(upper,rr8)
+  rr11:u64 = const() {"value":0}
+  rr12:u64 = const() {"value":1}
+  rr13:bool = compare.eq(rr9,rr10)
+  rr14:bool = compare.ne(rr9,rr11)
+  rr15:bool = compare.ge(rr2,rr3)
+  rr16:bool = compare.le(rr2,rr3)
+  rr17:bool = select(rr14,rr15,rr16)
+  rr18:bool = compare.eq(rr2,rr11)
+  rr19:bool = compare.eq(rr3,rr11)
+  rr20:bool = bool.and(rr18,rr19)
+  rr21:bool = bool.or(rr14,rr20)
+  rr22:bool = select(rr13,rr17,rr21)
+  rr23:bool = bool.and(rr7,rr22)
+  rr24:u64 = select(rr23,rr12,rr11)
+  ret(rr24)
+end
+fn native_rrelu_parameters(s:mutbuf,lower:u64,upper:u64,training:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,lower:u64,upper:u64,training:u64)
+  rr1:u64 = call(lower,upper) {"function":"native_rrelu_bounds_valid"}
+  rr2:u64 = const() {"value":0}
+  rr3:bool = compare.eq(rr1,rr2)
+  rr4:u64 = const() {"value":1}
+  rr5:bool = compare.gt(training,rr4)
+  rr6:bool = bool.or(rr3,rr5)
+  branch rr6 reject(s) choose(s,lower,upper,training)
+block reject(rr7:mutbuf)
+  rr8:u64 = const() {"value":1}
+  rr9:u64 = call(rr7,rr8) {"function":"terror"}
+  ret(rr9)
+block choose(rr10:mutbuf,rr11:u64,rr12:u64,rr13:u64)
+  rr14:u64 = const() {"value":0}
+  rr15:bool = compare.ne(rr13,rr14)
+  branch rr15 train(rr10,rr11,rr12) evaluate(rr10,rr11,rr12)
+block train(rr16:mutbuf,rr17:u64,rr18:u64)
+  rr19:u64 = call(rr16,rr17) {"function":"native_hardtanh_bound_convert"}
+  rr20:u64 = call(rr16,rr18) {"function":"native_hardtanh_bound_convert"}
+  rr21:u64 = const() {"value":32}
+  rr22:u64 = int.shl.checked(rr20,rr21)
+  rr23:u64 = bit.or(rr19,rr22)
+  ret(rr23)
+block evaluate(rr24:mutbuf,rr25:u64,rr26:u64)
+  rr27:u64 = call(rr25,rr26) {"function":"add64"}
+  rr28:u64 = const() {"value":4602678819172646912}
+  rr29:u64 = call(rr27,rr28) {"function":"mul64"}
+  rr30:u64 = call(rr24,rr29) {"function":"native_hardtanh_bound_convert"}
+  ret(rr30)
+end
+fn native_rrelu_draw_required(word:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(word:u64)
+  rr1:u64 = const() {"value":0}
+  rr2:u64 = call(word,rr1) {"function":"ltf"}
+  rr3:u64 = const() {"value":2147483647}
+  rr4:u64 = bit.and(word,rr3)
+  rr5:bool = compare.ne(rr2,rr1)
+  rr6:bool = compare.eq(rr4,rr1)
+  rr7:bool = bool.or(rr5,rr6)
+  rr8:u64 = const() {"value":1}
+  rr9:u64 = select(rr7,rr8,rr1)
+  ret(rr9)
+end
+fn native_rrelu_draw_slope(s:mutbuf,base:u64,parameters:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,base:u64,parameters:u64)
+  rr1:u64 = const() {"value":4294967295}
+  rr2:u64 = bit.and(parameters,rr1)
+  rr3:u64 = const() {"value":32}
+  rr4:u64 = int.shr.checked(parameters,rr3)
+  rr5:u64 = call(rr2) {"function":"widen32"}
+  rr6:u64 = call(rr4) {"function":"widen32"}
+  rr7:u64 = call(s,base) {"function":"native_rrelu_rng_next64"}
+  rr8:u64 = call(rr7) {"function":"rng_unit64"}
+  rr9:u64 = call(rr6,rr5) {"function":"sub64"}
+  rr10:u64 = call(rr8,rr9) {"function":"mul64"}
+  rr11:u64 = call(rr10,rr5) {"function":"add64"}
+  rr12:u64 = call(rr11) {"function":"narrow64"}
+  ret(rr12)
+end
+fn native_rrelu_forward_pair(s:mutbuf,base:u64,word:u64,parameters:u64,training:u64,phase:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,base:u64,word:u64,parameters:u64,training:u64,phase:u64)
+  rr1:u64 = const() {"value":0}
+  rr2:bool = compare.eq(training,rr1)
+  branch rr2 evaluate(word,parameters,phase) training(s,base,word,parameters)
+block evaluate(rr3:u64,rr4:u64,rr5:u64)
+  rr6:u64 = call(rr3,rr3,rr4,rr5) {"function":"native_parameterized_leaky_word"}
+  rr7:u64 = const() {"value":4575657221408423936}
+  rr8:u64 = bit.or(rr7,rr6)
+  ret(rr8)
+block training(rr9:mutbuf,rr10:u64,rr11:u64,rr12:u64)
+  rr13:u64 = call(rr11) {"function":"native_rrelu_draw_required"}
+  rr14:u64 = const() {"value":0}
+  rr15:bool = compare.ne(rr13,rr14)
+  branch rr15 draw(rr9,rr10,rr11,rr12) unchanged(rr11)
+block unchanged(rr16:u64)
+  rr17:u64 = const() {"value":4575657221408423936}
+  rr18:u64 = bit.or(rr17,rr16)
+  ret(rr18)
+block draw(rr19:mutbuf,rr20:u64,rr21:u64,rr22:u64)
+  rr23:u64 = call(rr19,rr20,rr22) {"function":"native_rrelu_draw_slope"}
+  rr24:u64 = const() {"value":0}
+  rr25:u64 = call(rr21,rr21,rr23,rr24) {"function":"native_parameterized_leaky_word"}
+  rr26:u64 = const() {"value":32}
+  rr27:u64 = int.shl.checked(rr23,rr26)
+  rr28:u64 = bit.or(rr27,rr25)
+  ret(rr28)
+end
+fn native_rrelu_backward_word(word:u64,noise:u64,gradient:u64,parameters:u64,training:u64,phase:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(word:u64,noise:u64,gradient:u64,parameters:u64,training:u64,phase:u64)
+  rr1:u64 = const() {"value":0}
+  rr2:bool = compare.eq(training,rr1)
+  branch rr2 evaluate(word,gradient,parameters,phase) train(noise,gradient)
+block evaluate(rr3:u64,rr4:u64,rr5:u64,rr6:u64)
+  rr7:u64 = call(rr3,rr4,rr5,rr6) {"function":"native_parameterized_leaky_word"}
+  ret(rr7)
+block train(rr8:u64,rr9:u64)
+  rr10:u64 = const() {"value":0}
+  rr11:u64 = call(rr10,rr9,rr8,rr10) {"function":"native_parameterized_leaky_word"}
+  ret(rr11)
+end
