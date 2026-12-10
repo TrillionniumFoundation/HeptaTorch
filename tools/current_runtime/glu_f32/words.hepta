@@ -1,0 +1,29 @@
+fn native_f32_glu_sigmoid_word(input:u64,phase:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(input:u64,phase:u64)
+  negative:u64 = call(input) {"function":"negf"}
+  exponential:u64 = call(negative,phase) {"function":"native_softplus_phase_exp"}
+  one:u64 = const() {"value":1065353216}
+  denominator:u64 = call(one,exponential) {"function":"addf"}
+  sigmoid:u64 = call(one,denominator) {"function":"divf"}
+  ret(sigmoid)
+end
+fn native_f32_glu_word(left:u64,right:u64,phase:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(left:u64,right:u64,phase:u64)
+  sigmoid:u64 = call(right,phase) {"function":"native_f32_glu_sigmoid_word"}
+  value:u64 = call(left,sigmoid) {"function":"mulf"}
+  ret(value)
+end
+fn native_f32_glu_backward_left_word(sigmoid:u64,incoming:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(sigmoid:u64,incoming:u64)
+  contribution:u64 = call(sigmoid,incoming) {"function":"mulf"}
+  ret(contribution)
+end
+fn native_f32_glu_backward_right_word(left:u64,sigmoid:u64,incoming:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(left:u64,sigmoid:u64,incoming:u64)
+  one:u64 = const() {"value":1065353216}
+  complement:u64 = call(one,sigmoid) {"function":"subf"}
+  slope:u64 = call(complement,sigmoid) {"function":"mulf"}
+  scaled:u64 = call(slope,left) {"function":"mulf"}
+  contribution:u64 = call(scaled,incoming) {"function":"mulf"}
+  ret(contribution)
+end

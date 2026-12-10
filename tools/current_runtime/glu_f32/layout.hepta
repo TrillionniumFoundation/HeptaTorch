@@ -1,0 +1,122 @@
+fn native_f32_glu_half_channels_last(s:mutbuf,p:u64,strides:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,p:u64,strides:u64)
+  rank:u64 = call(s,p) {"function":"getw"}
+  four:u64 = const() {"value":4}
+  rank_four:bool = compare.eq(rank,four)
+  zero:u64 = const() {"value":0}
+  one:u64 = const() {"value":1}
+  branch rank_four loop(s,p,strides,zero,one) no()
+block loop(sl:mutbuf,pl:u64,stl:u64,il:u64,expected:u64)
+  four_l:u64 = const() {"value":4}
+  more:bool = compare.lt(il,four_l)
+  branch more axis(sl,pl,stl,il,expected) yes()
+block axis(sa:mutbuf,pa:u64,sta:u64,ia:u64,ea:u64)
+  order:u64 = const() {"value":131841}
+  eight:u64 = const() {"value":8}
+  shift:u64 = int.mul.wrap(ia,eight)
+  packed:u64 = int.shr.checked(order,shift)
+  mask:u64 = const() {"value":255}
+  ax:u64 = bit.and(packed,mask)
+  field:u64 = int.mul.wrap(ax,eight)
+  shape_offset:u64 = const() {"value":96}
+  shapes:u64 = int.add.wrap(pa,shape_offset)
+  shape_at:u64 = int.add.wrap(shapes,field)
+  size:u64 = call(sa,shape_at) {"function":"getw"}
+  stride_at:u64 = int.add.wrap(sta,field)
+  actual:u64 = call(sa,stride_at) {"function":"getw"}
+  one_a:u64 = const() {"value":1}
+  singleton:bool = compare.eq(size,one_a)
+  same:bool = compare.eq(actual,ea)
+  acceptable:bool = bool.or(singleton,same)
+  next_expected:u64 = int.mul.wrap(ea,size)
+  next_index:u64 = int.add.wrap(ia,one_a)
+  branch acceptable loop(sa,pa,sta,next_index,next_expected) no()
+block no()
+  rejected:u64 = const() {"value":0}
+  ret(rejected)
+block yes()
+  accepted:u64 = const() {"value":1}
+  ret(accepted)
+end
+fn native_f32_glu_output_layout(s:mutbuf,y:u64,x:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,y:u64,x:u64)
+  p:u64 = call(s,y) {"function":"dptr"}
+  input:u64 = call(s,x) {"function":"dptr"}
+  stride_offset:u64 = const() {"value":128}
+  strides:u64 = int.add.wrap(input,stride_offset)
+  contiguous:u64 = call(s,y,strides) {"function":"incoming_contiguous"}
+  zero:u64 = const() {"value":0}
+  is_contiguous:bool = compare.ne(contiguous,zero)
+  branch is_contiguous done() channels(s,y,p,strides)
+block channels(sc:mutbuf,yc:u64,pc:u64,stc:u64)
+  channel_layout:u64 = call(sc,pc,stc) {"function":"native_f32_glu_half_channels_last"}
+  zero_c:u64 = const() {"value":0}
+  is_channel:bool = compare.ne(channel_layout,zero_c)
+  branch is_channel write_channels(sc,pc) dense(sc,yc,pc,stc)
+block write_channels(swc:mutbuf,pwc:u64)
+  channel_order:u64 = const() {"value":131841}
+  zero_wc:u64 = const() {"value":0}
+  written_channels:u64 = call(swc,pwc,channel_order,zero_wc) {"function":"pointwise_write_order"}
+  ret(written_channels)
+block dense(sd:mutbuf,yd:u64,pd:u64,std:u64)
+  dense_half:u64 = call(sd,yd,std) {"function":"incoming_dense"}
+  zero_d:u64 = const() {"value":0}
+  is_dense:bool = compare.ne(dense_half,zero_d)
+  branch is_dense copy_loop(sd,pd,std,zero_d) infer(sd,pd,std)
+block copy_loop(sl:mutbuf,pl:u64,stl:u64,il:u64)
+  rank:u64 = call(sl,pl) {"function":"getw"}
+  more:bool = compare.lt(il,rank)
+  branch more copy_one(sl,pl,stl,il) done()
+block copy_one(so:mutbuf,po:u64,sto:u64,io:u64)
+  eight:u64 = const() {"value":8}
+  field:u64 = int.mul.wrap(io,eight)
+  from:u64 = int.add.wrap(sto,field)
+  value:u64 = call(so,from) {"function":"getw"}
+  offset:u64 = const() {"value":128}
+  to_base:u64 = int.add.wrap(po,offset)
+  to:u64 = int.add.wrap(to_base,field)
+  copied:u64 = call(so,to,value) {"function":"putw"}
+  one:u64 = const() {"value":1}
+  next:u64 = int.add.wrap(io,one)
+  jump copy_loop(so,po,sto,next)
+block infer(si:mutbuf,pi:u64,sti:u64)
+  order:u64 = call(si,pi,sti,sti) {"function":"native_gradient_mul_axis_order"}
+  one_i:u64 = const() {"value":1}
+  written:u64 = call(si,pi,order,one_i) {"function":"pointwise_write_order"}
+  ret(written)
+block done()
+  success:u64 = const() {"value":1}
+  ret(success)
+end
+fn native_f32_glu_half_block(s:mutbuf,p:u64,axis:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,p:u64,axis:u64)
+  rank:u64 = call(s,p) {"function":"getw"}
+  one:u64 = const() {"value":1}
+  jump loop(s,p,axis,rank,one)
+block loop(sl:mutbuf,pl:u64,al:u64,rl:u64,product:u64)
+  more:bool = compare.lt(al,rl)
+  branch more dimension(sl,pl,al,rl,product) complete(product)
+block dimension(sd:mutbuf,pd:u64,ad:u64,rd:u64,prod:u64)
+  eight:u64 = const() {"value":8}
+  field:u64 = int.mul.wrap(ad,eight)
+  shapes_offset:u64 = const() {"value":96}
+  shapes:u64 = int.add.wrap(pd,shapes_offset)
+  at:u64 = int.add.wrap(shapes,field)
+  extent:u64 = call(sd,at) {"function":"getw"}
+  next_product:u64 = int.mul.wrap(prod,extent)
+  one_d:u64 = const() {"value":1}
+  next_axis:u64 = int.add.wrap(ad,one_d)
+  jump loop(sd,pd,next_axis,rd,next_product)
+block complete(result:u64)
+  ret(result)
+end
+fn native_f32_glu_left_index(index:u64,half_block:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(index:u64,half_block:u64)
+  outer:u64 = int.div.checked(index,half_block)
+  within:u64 = int.rem.checked(index,half_block)
+  two:u64 = const() {"value":2}
+  full_block:u64 = int.mul.wrap(half_block,two)
+  outer_offset:u64 = int.mul.wrap(outer,full_block)
+  result:u64 = int.add.wrap(outer_offset,within)
+  ret(result)
+end
