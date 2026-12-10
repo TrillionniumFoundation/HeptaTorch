@@ -1,0 +1,30 @@
+{
+  "changes": [
+    {
+      "after": "def _observe_unclassified(",
+      "before": "def _observe_primary(",
+      "count": 1
+    },
+    {
+      "after": "            need(spec[\"family\"] == \"mutation\",\n                 \"the reference-only classifier accepts SavedTensor errors only in mutation fixtures\")",
+      "before": "            need(spec[\"family\"] == \"mutation\" and spec[\"expected_backward_refusal\"],\n                 \"only a declared saved-version refusal may fail the actual reference\")",
+      "count": 1
+    },
+    {
+      "after": "        need(\"expected_backward_refusal\" not in spec,\n             \"reference-only policy observation precedes the frozen native decision\")",
+      "before": "        need(not spec.get(\"expected_backward_refusal\", False),\n             \"every declared saved-version mismatch refuses in the actual reference\")",
+      "count": 1
+    },
+    {
+      "after": "    need(spec[\"family\"] == \"mutation\" and \"expected_backward_refusal\" not in spec,\n         \"this classifier observes only the fixed pre-native mutation corpus\")",
+      "before": "    if spec[\"family\"] == \"mutation\":\n        need(result[\"backward_refused\"] == spec[\"expected_backward_refusal\"],\n             \"complete frozen mutation allow/refuse decision\")",
+      "count": 1
+    }
+  ],
+  "derived_sha256": "7aa7fedf4aac9add5d34f7fbe67e18e1a90d46d559ad512bc79fa54f91ee7628",
+  "native_execution_permitted": false,
+  "only_classification_before_frozen_policy": true,
+  "original_gate_sha256": "f7c3215b776b20abacc6a12238da31cb6e6ed15c5f7b80201b52968c1ee59d46",
+  "original_utf8": "def _observe_primary(torch, state, spec):\n    strict, need = state[\"strict\"], state[\"project\"].need\n    nodes = _torch_build(torch, state, spec)\n    all_labels = labels(spec)\n    result = dict(index=spec[\"index\"], family=spec[\"family\"],\n        initial=_snapshots(strict, nodes, all_labels + [\"seed_root\", \"seed\"]),\n        rounds=[], backward_refused=False, initial_aliases=_torch_aliases(nodes, spec))\n    output_name = spec[\"graph\"][\"output\"]\n    hidden = None\n    if spec[\"family\"] == \"mutation\":\n        target = spec[\"mutation_target\"]\n        if target == \"hidden-tanh\":\n            need(spec[\"graph\"][\"steps\"][0][\"operation\"] == \"tanhshrink\",\n                 \"hidden mutation targets the declared actual tanh result\")\n            hidden = nodes[\"n0\"].grad_fn.next_functions[1][0]._saved_result\n            destination = hidden\n            result[\"hidden_before\"] = strict.snapshot(hidden.detach())\n        else:\n            name = _mutation_label(spec, target)\n            destination = nodes[name]\n        with torch.no_grad():\n            destination.add_(1.0)\n        if hidden is not None:\n            result[\"hidden_after\"] = strict.snapshot(hidden.detach())\n    result[\"post_action\"] = _snapshots(strict, nodes, all_labels + [\"seed_root\", \"seed\"])\n    dropped = _release_labels(spec)\n    result[\"released_labels\"] = dropped\n    for name in dropped:\n        nodes.pop(name)\n    watch = [name for name in all_labels if name not in dropped]\n    first_aliases = {}\n    number = spec.get(\"backward_rounds\", 1)\n    for ordinal in range(number):\n        try:\n            nodes[output_name].backward(nodes[\"seed\"], retain_graph=True)\n        except RuntimeError as exc:\n            need(spec[\"family\"] == \"mutation\" and spec[\"expected_backward_refusal\"],\n                 \"only a declared saved-version refusal may fail the actual reference\")\n            need(\"modified by an inplace operation\" in str(exc),\n                 \"the actual reference error is a saved-version mismatch\")\n            result.update(backward_refused=True, error=str(exc))\n            break\n        need(not spec.get(\"expected_backward_refusal\", False),\n             \"every declared saved-version mismatch refuses in the actual reference\")\n        gradients = {}\n        aliases = {}\n        for name in watch:\n            gradient = nodes[name].grad\n            need(gradient is not None, \"every actual retained gradient is materialized: \" + name)\n            gradients[name] = strict.snapshot(gradient)\n            if name not in first_aliases:\n                first_aliases[name] = gradient\n            first = first_aliases[name]\n            aliases[name] = dict(snapshot=strict.snapshot(first),\n                first_object_is_current=first is gradient,\n                shares_storage=int(first.untyped_storage()._cdata) ==\n                               int(gradient.untyped_storage()._cdata))\n        result[\"rounds\"].append(dict(round=ordinal + 1, gradients=gradients, first_aliases=aliases))\n    if spec[\"family\"] == \"mutation\":\n        need(result[\"backward_refused\"] == spec[\"expected_backward_refusal\"],\n             \"complete frozen mutation allow/refuse decision\")\n    result[\"final_forward\"] = _snapshots(strict, nodes, watch + [\"seed_root\", \"seed\"])\n    for name in watch + [\"seed_root\", \"seed\"]:\n        need(result[\"final_forward\"][name] == result[\"post_action\"][name],\n             \"actual reference backward leaves each live forward tensor unchanged\")\n    return result\n\n\n",
+  "schema": "heptatorch.cross1119-mixed.reference-only-observer-derivation.v1"
+}

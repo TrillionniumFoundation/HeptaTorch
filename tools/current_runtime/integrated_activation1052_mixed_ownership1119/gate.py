@@ -1,0 +1,355 @@
+#!/usr/bin/env python3
+"""Actual mixed graphs and their replayable native predicates; no runtime math substitute."""
+import gc
+import math
+import struct
+
+
+def labels(spec):
+    return ["root", "input"] + [step["name"] for step in spec["graph"]["steps"]]
+
+
+def native_command(ops, operation, inputs):
+    if operation in ("add", "mul"):
+        return (2, 1 if operation == "add" else 3, *inputs)
+    row = ops[operation]
+    return (3, row["wire"], inputs[0], *row["arguments"])
+
+
+def torch_operation(torch, operation, inputs):
+    if operation == "add":
+        return inputs[0] + inputs[1]
+    if operation == "mul":
+        return inputs[0] * inputs[1]
+    value = inputs[0]
+    if operation == "leaky_relu":
+        return torch.nn.functional.leaky_relu(value, negative_slope=0.125, inplace=False)
+    if operation == "softplus":
+        return torch.nn.functional.softplus(value, beta=0.5, threshold=1.0)
+    return getattr(torch.nn.functional, operation)(value)
+
+
+def _release_labels(spec):
+    if spec["family"] != "release":
+        return []
+    result = []
+    if spec["release_mode"] in ("intermediates", "root-and-intermediates"):
+        result.extend(step["name"] for step in spec["graph"]["steps"]
+                      if step["name"] != spec["graph"]["output"])
+    if spec["release_mode"] in ("root", "root-and-intermediates"):
+        result.append("root")
+    return result
+
+
+def _torch_build(torch, state, spec):
+    strict, geom = state["strict"], spec["geometry"]
+    root = strict.tensor(torch, bytes.fromhex(geom["root_hex"])).reshape(geom["root_shape"]).clone()
+    root.requires_grad_(True)
+    view = root if geom["direct_leaf"] else torch.as_strided(
+        root, geom["shape"], geom["input_strides"], geom["input_offset"])
+    seed_root = strict.tensor(torch, bytes.fromhex(geom["seed_root_hex"]))
+    seed = torch.as_strided(seed_root, geom["shape"], geom["seed_strides"], geom["seed_offset"])
+    nodes = dict(root=root, input=view, seed_root=seed_root, seed=seed)
+    for step in spec["graph"]["steps"]:
+        nodes[step["name"]] = torch_operation(
+            torch, step["operation"], [nodes[name] for name in step["inputs"]])
+    for name in labels(spec):
+        nodes[name].retain_grad()
+        state["project"].need(nodes[name].grad is None, "fresh actual reference gradient slot")
+    state["project"].need(root.is_leaf and (not geom["direct_leaf"] or root is view),
+                          "direct leaves and view roots retain their declared identity")
+    return nodes
+
+
+def _snapshots(strict, nodes, names):
+    return {name: strict.snapshot(nodes[name]) for name in names}
+
+
+def _observe_primary(torch, state, spec):
+    strict, need = state["strict"], state["project"].need
+    nodes = _torch_build(torch, state, spec)
+    all_labels = labels(spec)
+    result = dict(index=spec["index"], family=spec["family"],
+        initial=_snapshots(strict, nodes, all_labels + ["seed_root", "seed"]),
+        rounds=[], backward_refused=False)
+    output_name = spec["graph"]["output"]
+    hidden = None
+    if spec["family"] == "mutation":
+        target = spec["mutation_target"]
+        if target == "hidden-tanh":
+            need(spec["graph"]["steps"][0]["operation"] == "tanhshrink",
+                 "hidden mutation targets the declared actual tanh result")
+            hidden = nodes["n0"].grad_fn.next_functions[1][0]._saved_result
+            destination = hidden
+            result["hidden_before"] = strict.snapshot(hidden.detach())
+        else:
+            name = {"root": "root", "middle": spec["graph"]["middle"],
+                    "output": output_name}[target]
+            destination = nodes[name]
+        with torch.no_grad():
+            destination.add_(1.0)
+        if hidden is not None:
+            result["hidden_after"] = strict.snapshot(hidden.detach())
+    result["post_action"] = _snapshots(strict, nodes, all_labels + ["seed_root", "seed"])
+    dropped = _release_labels(spec)
+    result["released_labels"] = dropped
+    for name in dropped:
+        nodes.pop(name)
+    watch = [name for name in all_labels if name not in dropped]
+    first_aliases = {}
+    number = spec.get("backward_rounds", 1)
+    for ordinal in range(number):
+        try:
+            nodes[output_name].backward(nodes["seed"], retain_graph=True)
+        except RuntimeError as exc:
+            need(spec["family"] == "mutation" and spec["expected_backward_refusal"],
+                 "only a declared saved-version refusal may fail the actual reference")
+            need("modified by an inplace operation" in str(exc),
+                 "the actual reference error is a saved-version mismatch")
+            result.update(backward_refused=True, error=str(exc))
+            break
+        need(not spec.get("expected_backward_refusal", False),
+             "every declared saved-version mismatch refuses in the actual reference")
+        gradients = {}
+        aliases = {}
+        for name in watch:
+            gradient = nodes[name].grad
+            need(gradient is not None, "every actual retained gradient is materialized: " + name)
+            gradients[name] = strict.snapshot(gradient)
+            if name not in first_aliases:
+                first_aliases[name] = gradient
+            first = first_aliases[name]
+            aliases[name] = dict(snapshot=strict.snapshot(first),
+                first_object_is_current=first is gradient,
+                shares_storage=int(first.untyped_storage()._cdata) ==
+                               int(gradient.untyped_storage()._cdata))
+        result["rounds"].append(dict(round=ordinal + 1, gradients=gradients, first_aliases=aliases))
+    if spec["family"] == "mutation":
+        need(result["backward_refused"] == spec["expected_backward_refusal"],
+             "complete frozen mutation allow/refuse decision")
+    result["final_forward"] = _snapshots(strict, nodes, watch + ["seed_root", "seed"])
+    for name in watch + ["seed_root", "seed"]:
+        need(result["final_forward"][name] == result["post_action"][name],
+             "actual reference backward leaves each live forward tensor unchanged")
+    return result
+
+
+def observe(torch, state, spec):
+    result = _observe_primary(torch, state, spec)
+    if result["backward_refused"]:
+        gc.collect()
+        recovery = dict(spec, family="recovery", backward_rounds=1)
+        recovery.pop("expected_backward_refusal", None)
+        result["recovery"] = _observe_primary(torch, state, recovery)
+        state["project"].need(not result["recovery"]["backward_refused"],
+                               "actual reference admits a fresh graph after refusal")
+    return result
+
+
+def _error(state, native, commands, status, label):
+    before = native.owner()
+    native.error(commands, status)
+    state["project"].need(native.owner() == before, "complete physical Owner rollback: " + label)
+
+
+def _check(state, native, handle, expected, name, counters, fresh_from=()):
+    return state["check_result"](state, native, handle, expected, name, counters, fresh_from)
+
+
+def _native_build(state, native, spec, expected, counters):
+    ctx, strict, need = state["ctx"], state["strict"], state["project"].need
+    wire, prod, memory, old = (ctx[key] for key in ("wire", "prod", "Memory", "old"))
+    geom = spec["geometry"]
+    source = bytes.fromhex(geom["root_hex"])
+    root = prod.create(wire, native, 0, geom["root_shape"], source, 1)
+    view = root if geom["direct_leaf"] else native.run([old.view_packet(
+        wire, root, geom["shape"], geom["input_strides"], geom["input_offset"])])[0]["value"]
+    seed_raw = bytes.fromhex(geom["seed_root_hex"])
+    seed_root = prod.create(wire, native, 0, (len(seed_raw)//4,), seed_raw, 0)
+    seed = native.run([old.view_packet(wire, seed_root, geom["shape"],
+            geom["seed_strides"], geom["seed_offset"])])[0]["value"]
+    nodes = dict(root=root, input=view, seed_root=seed_root, seed=seed)
+    actual = {}
+    for name in ("root", "input", "seed_root", "seed"):
+        actual[name] = _check(state, native, nodes[name], expected["initial"][name],
+                              "initial-" + name, counters)
+    need(prod.physical(native, memory, root, actual["root"]["metadata"])[0] == source
+         and prod.physical(native, memory, seed_root, actual["seed_root"]["metadata"])[0] == seed_raw,
+         "complete original root/seed storage bits including all gaps")
+    for step in spec["graph"]["steps"]:
+        inputs = [nodes[name] for name in step["inputs"]]
+        handle = native.run([native_command(state["cases_module"].OPS,
+                                             step["operation"], inputs)])[0]["value"]
+        nodes[step["name"]] = handle
+        fresh = tuple(prod.meta(wire, native, value) for value in inputs)
+        row = _check(state, native, handle, expected["initial"][step["name"]],
+                     "forward-" + step["name"], counters, fresh)
+        operation = step["operation"]
+        if operation in state["cases_module"].OPS:
+            need(row["graph_operation"] == state["cases_module"].OPS[operation]["graph"],
+                 "actual mixed activation graph selector: " + operation)
+        else:
+            need(row["graph_operation"] != 0, "actual differentiable binary merge node")
+        actual[step["name"]] = row
+    for name in labels(spec):
+        need(native.run([(93, nodes[name])])[0]["value"] == 1, "retain each actual mixed graph node")
+        need(native.run([(59, nodes[name])])[0]["value"] == 0, "fresh native retained-gradient slot")
+    return nodes, actual
+
+
+def _execute_primary(state, native, spec, expected, counters):
+    ctx, strict, need = state["ctx"], state["strict"], state["project"].need
+    wire, prod, life, memory = (ctx[key] for key in ("wire", "prod", "life", "Memory"))
+    label = "mixed-%04d-%s" % (spec["index"], spec["family"])
+    native.phase = label + "-create"
+    baseline = life.counts(native.owner(), memory)
+    first_frame = native.frames + 1
+    nodes, initial = _native_build(state, native, spec, expected, counters)
+    alive = set(nodes.values())
+    gradient_handles = []
+    all_labels = labels(spec)
+    output_name = spec["graph"]["output"]
+    actual = dict(index=spec["index"], family=spec["family"], initial=initial,
+                  rounds=[], backward_refused=False)
+    hidden_handle = None
+    if spec["family"] == "mutation":
+        native.phase = label + "-declared-mutation"
+        target = spec["mutation_target"]
+        if target == "hidden-tanh":
+            meta = prod.meta(wire, native, nodes["n0"])
+            _, descriptor = prod.physical(native, memory, nodes["n0"], meta)
+            need(descriptor[5] == 73 and descriptor[35] != 0
+                 and descriptor[36] == descriptor[37] == 0,
+                 "exact hidden tanh SavedTensor role in the mixed graph")
+            hidden_handle = native.run([(56, descriptor[35])])[0]["value"]
+            alive.add(hidden_handle)
+            _check(state, native, hidden_handle, expected["hidden_before"], "hidden-tanh-before", counters)
+            hidden_meta = prod.meta(wire, native, hidden_handle)
+            for name in ("root", "input", "n0"):
+                public = prod.meta(wire, native, nodes[name])
+                need(hidden_meta["storage_id"] != public["storage_id"]
+                     and hidden_meta["version_id"] != public["version_id"],
+                     "hidden tanh retains independent Storage and Version")
+            destination = hidden_handle
+        else:
+            name = {"root": "root", "middle": spec["graph"]["middle"],
+                    "output": output_name}[target]
+            destination = nodes[name]
+        need(native.run([(95, destination, 0x3f800000)])[0]["value"] == destination,
+             "declared public in-place mutation")
+        if hidden_handle is not None:
+            _check(state, native, hidden_handle, expected["hidden_after"], "hidden-tanh-after", counters)
+    if spec["family"] == "rollback":
+        native.phase = label + "-stale-token"
+        stale = prod.create(wire, native, 0, (1,), struct.pack("<f", 1.0), 0)
+        strict.release(native, stale)
+        native.phase = label + "-packet-rollback"
+        if spec["rollback_mode"] == "allocations-then-error":
+            commands = [(3, 65551, nodes["input"]), (3, 65552, nodes["input"]),
+                        (3, 65550, stale)]
+        else:
+            commands = [(95, nodes["root"], 0x3f800000), (3, 65551, nodes["input"]),
+                        (3, 65552, stale)]
+        _error(state, native, commands, 1, spec["rollback_mode"])
+        actual["atomic_packet_refusal"] = dict(status=1, complete_Owner_rollback=True,
+                                               mode=spec["rollback_mode"])
+    actual["post_action"] = {}
+    for name in all_labels + ["seed_root", "seed"]:
+        actual["post_action"][name] = _check(
+            state, native, nodes[name], expected["post_action"][name], "post-action-" + name, counters)
+    dropped = _release_labels(spec)
+    need(dropped == expected["released_labels"], "exact frozen public release plan")
+    native.phase = label + "-release-before-backward"
+    for name in dropped:
+        handle = nodes[name]
+        need(handle in alive, "a pre-backward release owns one live public handle")
+        strict.release(native, handle)
+        alive.remove(handle)
+        _error(state, native, [(13, handle)], 1, "released-" + name)
+    watch = [name for name in all_labels if name not in dropped]
+    first_aliases = {}
+    for ordinal in range(spec.get("backward_rounds", 1)):
+        native.phase = label + "-backward-%d" % (ordinal + 1)
+        if expected["backward_refused"]:
+            need(spec["family"] == "mutation" and spec["expected_backward_refusal"],
+                 "native refusal only for the actual declared saved mismatch")
+            _error(state, native, [(29, nodes[output_name], nodes["seed"])], 6, "saved-version")
+            actual["backward_refused"] = True
+            break
+        need(native.run([(29, nodes[output_name], nodes["seed"])])[0]["value"] == 1,
+             "actual mixed seeded backward")
+        expected_round = expected["rounds"][ordinal]
+        round_result = dict(round=ordinal + 1, gradients={}, first_aliases={})
+        for name in watch:
+            handle = native.run([(91, nodes[name])])[0]["value"]
+            need(handle != 0, "retained mixed gradient exists: " + name)
+            need(native.run([(91, nodes[name])])[0]["value"] == handle,
+                 "current live public gradient lookup remains idempotent")
+            if handle not in alive:
+                alive.add(handle)
+                gradient_handles.append(handle)
+            row = _check(state, native, handle, expected_round["gradients"][name],
+                         "gradient-" + name, counters)
+            if name not in first_aliases:
+                first_aliases[name] = (handle, row["metadata"])
+            old_handle, first_meta = first_aliases[name]
+            alias_expected = expected_round["first_aliases"][name]
+            alias_actual = _check(state, native, old_handle, alias_expected["snapshot"],
+                                 "first-gradient-alias-" + name, counters)
+            need((old_handle == handle) == alias_expected["first_object_is_current"],
+                 "same or replaced public gradient Tensor identity: " + name)
+            need((alias_actual["metadata"]["storage_id"] == row["metadata"]["storage_id"])
+                 == alias_expected["shares_storage"],
+                 "actual first/current gradient Storage alias relation: " + name)
+            if alias_expected["first_object_is_current"]:
+                need(row["metadata"]["storage_id"] == first_meta["storage_id"]
+                     and row["metadata"]["version_id"] == first_meta["version_id"],
+                     "in-place gradient accumulation preserves the actual Storage and Version handles")
+            round_result["gradients"][name] = row
+            round_result["first_aliases"][name] = alias_actual
+        if "root" in watch:
+            root_gradient = native.run([(11, nodes["root"])])[0]
+            expected_root = expected_round["gradients"]["root"]
+            need(root_gradient["value"] == expected_root["numel"], "all physical root cotangents including gaps")
+            state["compare"](root_gradient["payload"], bytes.fromhex(expected_root["logical_hex"]),
+                             "mixed-root-gradient", counters)
+            round_result["root_gradient_hex"] = root_gradient["payload"].hex()
+        actual["rounds"].append(round_result)
+    need(actual["backward_refused"] == expected["backward_refused"],
+         "actual native allow/refuse decision matches the frozen real reference")
+    native.phase = label + "-forward-inputs-unchanged"
+    for name in watch + ["seed_root", "seed"]:
+        final_forward = _check(state, native, nodes[name], expected["final_forward"][name],
+                               "unchanged-forward-" + name, counters)
+        need(final_forward == actual["post_action"][name],
+             "complete native forward Storage, Version and bits stay unchanged across backward")
+    native.phase = label + "-release-all"
+    release_order = list(reversed(gradient_handles))
+    if hidden_handle is not None:
+        release_order.append(hidden_handle)
+    release_order.extend(nodes[step["name"]] for step in reversed(spec["graph"]["steps"]))
+    release_order += [nodes["seed"], nodes["seed_root"], nodes["input"], nodes["root"]]
+    stale_probe = gradient_handles[0] if gradient_handles else nodes[output_name]
+    for handle in release_order:
+        if handle in alive:
+            strict.release(native, handle)
+            alive.remove(handle)
+    need(not alive, "all owned public handles released exactly once")
+    _error(state, native, [(41, stale_probe)], 1, "duplicate-public-release")
+    terminal = life.counts(native.owner(), memory)
+    life.assert_results(baseline, terminal, 0)
+    actual.update(first_frame=first_frame, last_frame=native.frames, terminal_counts=terminal,
+                  duplicate_release_refused=True, released_before_backward=dropped)
+    return actual
+
+
+def execute(state, native, spec, expected, counters):
+    actual = _execute_primary(state, native, spec, expected, counters)
+    if expected["backward_refused"]:
+        recovery = dict(spec, family="recovery", backward_rounds=1)
+        recovery.pop("expected_backward_refusal", None)
+        native.phase = "mixed-%04d-fresh-graph-after-refusal" % spec["index"]
+        actual["recovery"] = _execute_primary(state, native, recovery, expected["recovery"], counters)
+        state["project"].need(not actual["recovery"]["backward_refused"],
+                               "same native process successfully executes a fresh graph after refusal")
+    return actual
