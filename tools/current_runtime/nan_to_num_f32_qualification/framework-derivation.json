@@ -1,0 +1,872 @@
+{
+  "entire_original_files_recovered": true,
+  "files": {
+    "cases.py": {
+      "derived_bytes": 10502,
+      "derived_sha256": "5e14ffe908ed5cc9290650dfc7e818b728a3a03b84a8a9d1561d671bb0797c6e",
+      "edits": [
+        {
+          "after": "\"\"\"Complete deterministic NanToNum F32 inputs, before any native observation.\"\"\"\n",
+          "after_byte_offset": 23,
+          "before": "\"\"\"Deterministic GLU F32 inputs; generation performs no native/oracle execution.\"\"\"\n"
+        },
+        {
+          "after": "",
+          "after_byte_offset": 414,
+          "before": "MAGNITUDES = (2.0**-24, 2.0**-12, .125, .5, 1., 2., 4., 8., 16., 20.,\n              32., 64., 2.0**12, 2.0**16, 2.0**23, 2.0**24, 2.0**25,\n              2.0**48, 2.0**64, 2.0**96, 2.0**126, 1e-20, 1e-30, 1e-40, 128.)\nBOUNDARIES = (0x3efffff0, 0x3f7ffff0, 0x3f800010, 0x4b800010,\n              0x3f98a196, 0x410aa123, 0x42aeac50, 0x42b17218, 0x42cff1b4)\n"
+        },
+        {
+          "after": "SHAPES = ((), (0,), (1,), (2,), (7,), (8,), (15,), (16,), (17,), (31,), (32,), (33,),\n          (2, 3), (1, 5), (5, 1), (0, 3), (3, 0), (2, 1, 3), (2, 3, 1),\n          (1, 3, 2), (3, 1, 1), (2, 0, 3), (0, 2, 3), (2, 3, 0),\n          (2, 3, 4, 5), (2, 1, 3, 2), (1, 3, 2, 2), (2, 3, 1, 2),\n          (2, 3, 2, 1), (1, 1, 1, 1), (2, 0, 3, 4), (0, 2, 3, 4),\n          (2, 3, 0, 4), (2, 3, 4, 0))\n",
+          "after_byte_offset": 567,
+          "before": "SHAPES = ((0,), (2,), (6,), (16,), (32,), (34,), (66,),\n          (2, 6), (6, 4), (4, 8), (2, 0), (0, 4), (0, 0), (2, 2), (2, 34), (34, 2),\n          (2, 1, 6), (4, 2, 3), (2, 3, 4), (2, 4, 6), (2, 0, 4), (0, 2, 4),\n          (2, 4, 0), (2, 2, 2), (2, 4, 3, 2), (2, 2, 4, 6), (1, 2, 2, 6),\n          (2, 4, 0, 2), (0, 2, 4, 6), (2, 0, 4, 6), (2, 4, 6, 0))\n"
+        },
+        {
+          "after": "def word64(value):\n    return struct.unpack('<Q', struct.pack('<d', value))[0]\n\n\n",
+          "after_byte_offset": 1041,
+          "before": ""
+        },
+        {
+          "after": "",
+          "after_byte_offset": 1199,
+          "before": "\n\ndef contiguous(shape):\n    return ordered(shape, tuple(reversed(range(len(shape)))))\n"
+        },
+        {
+          "after": "def contiguous(shape):\n    return ordered(shape, reversed(range(len(shape))))\n\n\n",
+          "after_byte_offset": 1382,
+          "before": ""
+        },
+        {
+          "after": "def layouts(shape):\n    if not shape:\n        return [('scalar', [])]\n    c = contiguous(shape)\n    result = [('contiguous', c), ('reversed-order', ordered(shape, range(len(shape)))),\n              ('strided-gaps', [2 * value for value in c]),\n              ('broadcast-first', [0] + c[1:]), ('broadcast-last', c[:-1] + [0]),\n              ('all-broadcast', [0] * len(shape)), ('overlap-all', [1] * len(shape))]\n    if len(shape) == 4:\n        result.append(('channels-last', ordered(shape, (1, 3, 2, 0))))\n    if 1 in shape:\n        result.append(('singleton-100', [100 if n == 1 else s for n, s in\n                                       zip(shape, ordered(shape, range(len(shape))))]))\n",
+          "after_byte_offset": 1635,
+          "before": "def half_shape(shape, axis):\n    result = list(shape)\n    assert 0 <= axis < len(shape) and result[axis] % 2 == 0\n    result[axis] //= 2\n"
+        },
+        {
+          "after": "def argument_words():\n    # Raw64 serialization keeps every bit and avoids JSON NaN/infinity numbers.\n    values = [0, 1 << 63, 1, (1 << 63) | 1,\n              0x7ff0000000000000, 0xfff0000000000000,\n              0x7ff0000000000001, 0xfff0000000000001,\n              0x7ff8000000000042, 0xfff80000000000ef,\n              0x7fefffffffffffff, 0xffefffffffffffff]\n    for number in (1., -1., .5, -.5, 2.0**-149, -(2.0**-149),\n                   2.0**-150, -(2.0**-150), 2.0**-126, -(2.0**-126),\n                   float.fromhex('0x1.fffffep127'), -float.fromhex('0x1.fffffep127'),\n                   2.0**128, -(2.0**128), 1. + 2.0**-24, 1. - 2.0**-25):\n        values.append(word64(number))\n    for center in (word64(2.0**-150), word64(float.fromhex('0x1.fffffep127')),\n                   word64(1. + 2.0**-24)):\n        values.extend((center - 1, center + 1))\n    assert len(values) == len(set(values))\n    return values\n",
+          "after_byte_offset": 2343,
+          "before": "def layouts(shape):\n    c = contiguous(shape)\n    candidates = [('contiguous', c), ('reversed-order', ordered(shape, range(len(shape)))),\n                  ('strided-gaps', [2 * x for x in c]),\n                  ('broadcast-first', [0] + c[1:])]\n    if len(shape) > 1:\n        candidates += [('overlap-all', [1] * len(shape)),\n                       ('broadcast-last', c[:-1] + [0])]\n    if len(shape) == 4:\n        candidates.append(('channels-last', ordered(shape, (1, 3, 2, 0))))\n    if 1 in shape:\n        candidates.append(('singleton-100', [100 if n == 1 else s for n, s in\n                                            zip(shape, ordered(shape, range(len(shape))))]))\n    # Named roles remain distinct even where a degenerate shape makes strides equal.\n    return candidates\n"
+        },
+        {
+          "after": "def parameters(present=0, phase=0):\n    values = argument_words()\n    return dict(present=present, reserved=0, nan_u64=values[phase % len(values)],\n                posinf_u64=values[(phase + 11) % len(values)],\n                neginf_u64=values[(phase + 23) % len(values)])\n",
+          "after_byte_offset": 3266,
+          "before": "def values():\n    words = list(SPECIAL)\n    words.extend(word(sign * x) for x in MAGNITUDES for sign in (1., -1.))\n    words.extend((center + delta) ^ sign for center in BOUNDARIES\n                 for delta in (-1, 0, 1) for sign in (0, 0x80000000))\n    assert len(words) == len(set(words)) == 120\n    return words\n"
+        },
+        {
+          "after": "    inputs = [word(x) for x in (-2., -1., -.5, .125, .5, 1., 2.)] + list(SPECIAL)\n",
+          "after_byte_offset": 3569,
+          "before": "    finite = [word(x) for x in (-2., -1., -.5, -.125, .125, .5, 1., 2., 4.)]\n"
+        },
+        {
+          "after": "    def append(family, shape, strides, offset, seed_strides, seed_offset,\n               root_words, seed_words, leaf_mode, params, **metadata):\n        assert len(strides) == len(seed_strides) == len(shape)\n        assert not math.prod(shape) or len(root_words) >= extent(shape, strides, offset)\n        assert not math.prod(shape) or len(seed_words) >= extent(shape, seed_strides, seed_offset)\n",
+          "after_byte_offset": 3724,
+          "before": "    def append(family, shape, strides, offset, axis, dim, seed_strides,\n               root_words, seed_words, leaf_mode, **metadata):\n        out = half_shape(shape, axis)\n        assert -(len(shape)) <= dim < len(shape) and dim % len(shape) == axis\n        assert len(root_words) >= extent(shape, strides, offset) or math.prod(shape) == 0\n"
+        },
+        {
+          "after": "            rows.append(dict(index=len(rows), family=family, shape=list(shape), output_shape=list(shape),\n                input_strides=list(strides), input_offset=offset,\n                root_hex=raw(root_words), root_shape=list(shape) if leaf_mode == 'root' else [len(root_words)],\n                seed_root_hex=raw(seed_words), seed_strides=list(seed_strides), seed_offset=seed_offset,\n                leaf_mode=leaf_mode, direct_leaf=leaf_mode != 'tracked-view', requires_grad=requires,\n                **params, **metadata))\n",
+          "after_byte_offset": 4152,
+          "before": "            rows.append(dict(index=len(rows), family=family, shape=list(shape),\n                input_strides=list(strides), input_offset=offset, axis=axis, dim=dim,\n                dim_u64=dim & MASK, output_shape=out, root_hex=raw(root_words),\n                root_shape=list(shape) if leaf_mode == 'root' else [len(root_words)],\n                seed_root_hex=raw(seed_words), seed_strides=list(seed_strides), seed_offset=0,\n                leaf_mode=leaf_mode, direct_leaf=leaf_mode != 'tracked-view',\n                requires_grad=requires, **metadata))\n"
+        },
+        {
+          "after": "        for layout_index, (label, istr) in enumerate(layouts(shape)):\n            root_words = [inputs[(i + shape_index + layout_index) % len(inputs)]\n                          for i in range(extent(shape, istr, 3) + 2)]\n            seeds = [('contiguous', contiguous(shape), 0),\n                     ('reversed-order', ordered(shape, range(len(shape))), 1),\n                     ('strided-offset', [3 * x for x in ordered(shape, range(len(shape)))], 3),\n                     ('all-broadcast', [0] * len(shape), 2)]\n            for seed_index, (seed_label, gstr, goffset) in enumerate(seeds):\n                seed_words = [finite_seeds[(i + shape_index) % len(finite_seeds)]\n                              for i in range(extent(shape, gstr, goffset) + 2)]\n                for mode in ('tracked-view', 'view'):\n                    append('rank-layout-mask-and-seed', shape, istr, 3, gstr, goffset,\n                           root_words, seed_words, mode,\n                           parameters((shape_index + layout_index + seed_index) % 8,\n                                      shape_index + 3 * layout_index + seed_index),\n                           layout=label, seed_layout=seed_label, shape_index=shape_index)\n",
+          "after_byte_offset": 4732,
+          "before": "        for axis, size in enumerate(shape):\n            if size % 2:\n                continue\n            out = half_shape(shape, axis)\n            for layout_index, (label, istr) in enumerate(layouts(shape)):\n                offset = 3\n                size = extent(shape, istr, offset) + 2\n                root_words = [finite[(i + shape_index + layout_index) % len(finite)] for i in range(size)]\n                for seed_label, gstr in [('contiguous', contiguous(out)),\n                                         ('reversed-order', ordered(out, range(len(out))))]:\n                    seed_words = [finite_seeds[(i + axis) % len(finite_seeds)]\n                                  for i in range(extent(out, gstr))]\n                    for dim in (axis, axis - len(shape)):\n                        append('rank-axis-layout', shape, istr, offset, axis, dim, gstr,\n                               root_words, seed_words, 'tracked-view', layout=label,\n                               seed_layout=seed_label, shape_index=shape_index)\n                # No-grad base -> public as_strided -> requires_grad_ is an actual strided leaf.\n                gstr = contiguous(out)\n                seed_words = [finite_seeds[(i + axis) % len(finite_seeds)]\n                              for i in range(extent(out, gstr))]\n                append('strided-direct-leaf', shape, istr, offset, axis, axis - len(shape),\n                       gstr, root_words, seed_words, 'view', layout=label,\n                       seed_layout='contiguous', shape_index=shape_index)\n"
+        },
+        {
+          "after": "    for shape in ((2, 3), (2, 1, 3), (1, 3, 2), (2, 3, 4),\n                  (2, 1, 3, 2), (2, 3, 2, 1), (1, 3, 2, 2), (2, 3, 4, 2)):\n        for order_index, order in enumerate(itertools.permutations(range(len(shape)))):\n            istr = ordered(shape, order)\n            root_words = [inputs[(i + order_index) % len(inputs)]\n                          for i in range(extent(shape, istr, 1) + 2)]\n            for seed_order in (order, tuple(reversed(order))):\n                gstr = ordered(shape, seed_order)\n                seed_words = [finite_seeds[(i + order_index) % len(finite_seeds)]\n                              for i in range(extent(shape, gstr, 2) + 2)]\n                for mode in ('tracked-view', 'view'):\n                    append('all-dense-axis-orders', shape, istr, 1, gstr, 2, root_words,\n                           seed_words, mode, parameters(order_index % 8, order_index),\n                           input_order=list(order), seed_order=list(seed_order))\n\n    for present in range(8):\n        for input_index, value in enumerate(SPECIAL):\n            for seed_index, seed in enumerate(SEEDS):\n                append('special-input-seed-presence-cross-product', (), (), 0, (), 0,\n                       [value], [seed], 'root', parameters(present, input_index + seed_index),\n                       input_word=value, seed_word=seed)\n\n    values = argument_words()\n    for parameter_index, parameter in enumerate(('nan_u64', 'posinf_u64', 'neginf_u64')):\n        for raw_index, raw64 in enumerate(values):\n            for present in range(8):\n                params = parameters(present, raw_index)\n                params[parameter] = raw64\n                append('all-F64-replacement-boundaries', (16,), (1,), 0, (1,), 0,\n                       list(SPECIAL), [SEEDS[(i + raw_index) % len(SEEDS)] for i in range(16)],\n                       'root', params, replacement_parameter=parameter, replacement_word=raw64)\n\n    for length in (0, 1, 7, 8, 15, 16, 17, 31, 32, 33, 65):\n        for present in range(8):\n            append('mixed-vector-tail', (length,), (1,), 0, (1,), 0,\n                   [inputs[(i + present) % len(inputs)] for i in range(length)],\n                   [SEEDS[(i + present) % len(SEEDS)] for i in range(length)],\n                   'root', parameters(present, length + present), length=length)\n    assert [row['index'] for row in rows] == list(range(len(rows)))\n",
+          "after_byte_offset": 5945,
+          "before": "    for left_index, left in enumerate(SPECIAL):\n        for right_index, right in enumerate(SPECIAL):\n            dim = -1 if (left_index + right_index) % 2 else 0\n            append('both-half-special-cross-product', (2,), (1,), 0, 0, dim, (1,),\n                   [left, right], [word(-.5 if left_index % 2 else 2.)], 'root',\n                   left_word=left, right_word=right)\n    words = values()\n    for word_index, value in enumerate(words):\n        for half in (8, 17, 33):\n            shape = (half * 2,)\n            inputs = [value] * half + [words[(word_index + 37) % len(words)]] * half\n            seeds = [SEEDS[(i + word_index) % len(SEEDS)] for i in range(half)]\n            append('special-vector-tail', shape, (1,), 0, 0, -1 if word_index % 2 else 0,\n                   (1,), inputs, seeds, 'root', half_length=half, word_index=word_index)\n    for half in (0, 1, 7, 8, 15, 16, 17, 31, 32, 33, 37, 65):\n        for phase in range(8):\n            inputs = [words[(i + 11 * phase + half) % len(words)] for i in range(half * 2)]\n            seeds = [SEEDS[(i + phase) % len(SEEDS)] for i in range(half)]\n            append('mixed-vector-and-tail', (half * 2,), (1,), 0, 0, -1 if phase % 2 else 0,\n                   (1,), inputs, seeds, 'root', half_length=half, lane_phase=phase)\n    assert [r['index'] for r in rows] == list(range(len(rows)))\n"
+        },
+        {
+          "after": "    def append(family, dtype, shape, raw_hex, **overrides):\n        params = parameters(0)\n        params.update(overrides)\n        rows.append(dict(index=len(rows), family=family, dtype=dtype, shape=list(shape),\n                         root_hex=raw_hex, expected_status=7,\n                         reference_parity_claimed=False, **params))\n",
+          "after_byte_offset": 8408,
+          "before": "    def append(shape, dim, reason):\n        rows.append(dict(index=len(rows), family=reason, shape=list(shape), dim=dim,\n                         dim_u64=dim & MASK, expected_status=2, dtype=0,\n                         root_hex=raw([word(.5)] * math.prod(shape))))\n    for dim in (0, -1, 1, -(1 << 63), (1 << 63) - 1):\n        append((), dim, 'rank-zero')\n    for rank in range(1, 5):\n        shape = [2] * rank\n        for dim in (rank, rank + 1, -rank - 1, -rank - 2, -(1 << 63), (1 << 63) - 1):\n            append(shape, dim, 'signed-dim-out-of-range')\n        for axis in range(rank):\n            odd = list(shape)\n            odd[axis] = 3\n            for dim in (axis, axis - rank):\n                append(odd, dim, 'odd-split-extent')\n"
+        },
+        {
+          "after": "        for shape in ([()] if dtype == 3 else [(2,), (0,)]):\n            append('explicit-non-F32-boundary', dtype, shape, bytes(width * math.prod(shape)).hex())\n    for bit in range(3, 64):\n        shape = (0,) if bit % 2 else (2,)\n        append('every-illegal-presence-bit', 0, shape, raw([word(.5)] * math.prod(shape)), present=1 << bit)\n    for mask in (9, 15, 255, MASK):\n        append('combined-illegal-presence-mask', 0, (2,), raw([word(.5)] * 2), present=mask)\n    for bit in range(64):\n        for present in (0, 7):\n            shape = (0,) if (bit + present) % 2 else (2,)\n            append('every-reserved-word-bit', 0, shape, raw([word(.5)] * math.prod(shape)),\n                   present=present, reserved=1 << bit)\n    assert len(rows) == 204\n",
+          "after_byte_offset": 8825,
+          "before": "        rows.append(dict(index=len(rows), family='explicit-non-F32-boundary', shape=[] if dtype == 3 else [2],\n                         dim=-1, dim_u64=MASK, expected_status=7, dtype=dtype,\n                         root_hex=bytes(width if dtype == 3 else 2 * width).hex(), reference_parity_claimed=False))\n    assert len(rows) == 55\n"
+        },
+        {
+          "after": "",
+          "after_byte_offset": 9673,
+          "before": "    families = {family: sum(r['family'] == family for r in rows)\n                for family in sorted({r['family'] for r in rows})}\n"
+        },
+        {
+          "after": "                ranks=sorted({len(r['shape']) for r in rows}),\n                presence_masks=sorted({r['present'] for r in rows}),\n                replacement_raw64_boundaries=len(argument_words()),\n                families={name: sum(r['family'] == name for r in rows)\n                          for name in sorted({r['family'] for r in rows})},\n",
+          "after_byte_offset": 9919,
+          "before": "                positive_axes=sum(r['dim'] >= 0 for r in rows), negative_axes=sum(r['dim'] < 0 for r in rows),\n                ranks=sorted({len(r['shape']) for r in rows}), families=families,\n"
+        }
+      ],
+      "original_bytes": 9296,
+      "original_path": "tools/current_runtime/glu_f32_qualification_fixture_v2/cases.py",
+      "original_sha256": "757650cfb1e96724595dfd12afeece544f12784969d6eec90c252406cc1bb618"
+    },
+    "common.py": {
+      "derived_bytes": 3392,
+      "derived_sha256": "5ede70f5fc6c7afa92d096b701c5cea2da498e3105035a3f178667ed144da0da",
+      "edits": [
+        {
+          "after": "\"\"\"Shared byte and source utilities for the bounded NanToNum qualification.\"\"\"\n",
+          "after_byte_offset": 23,
+          "before": "\"\"\"Shared byte and source utilities for the bounded GLU qualification.\"\"\"\n"
+        },
+        {
+          "after": "    need(result['schema'] == 'heptatorch.nan-to-num-f32.premeasurement-inputs.v1', 'one NanToNum input contract')\n",
+          "after_byte_offset": 1654,
+          "before": "    need(result['schema'] == 'heptatorch.glu-f32.premeasurement-inputs.v1', 'one GLU input contract')\n"
+        }
+      ],
+      "original_bytes": 3375,
+      "original_path": "tools/current_runtime/glu_f32_qualification_fixture_v2/common.py",
+      "original_sha256": "6b5c9a96a40addf59c7b9b0037e96181f099635070b46d00975d6a3d181e7e54"
+    },
+    "controls.py": {
+      "derived_bytes": 21834,
+      "derived_sha256": "04a2fe511bd63a47251eba5bc089b3dad9a4e50372af883a3c97ae8e7d62ec9a",
+      "edits": [
+        {
+          "after": "\"\"\"NanToNum saved-input, mask layouts and gradients, aliases, release and OOM gates.\"\"\"\n",
+          "after_byte_offset": 23,
+          "before": "\"\"\"GLU saved-input, shape-changing gradients, aliases, release and OOM gates.\"\"\"\n"
+        },
+        {
+          "after": "SELECTOR = 65557\nGRAPH = 78\n",
+          "after_byte_offset": 179,
+          "before": "SELECTOR = 65554\nGRAPH = 75\n"
+        },
+        {
+          "after": "    for label, shape, istr, gstr, extent in (\n        ('overlap', (33, 6), (0, 1), (1, 33), 6),\n        ('dense-singleton', (2, 1, 3), (1, 100, 2), (1, 100, 2), 6),\n        ('empty', (2, 0), (1, 2), (1, 2), 4),\n        ('transposed', (3, 4), (1, 3), (1, 3), 12),\n        ('scalar-view', (), (), (), 4)):\n",
+          "after_byte_offset": 598,
+          "before": "    for label, shape, istr, gstr, extent, dim in (\n        ('overlap', (33, 6), (0, 1), (1, 33), 6, 1),\n        ('dense-singleton', (2, 1, 6), (1, 100, 2), (1, 100, 2), 12, -1),\n        ('empty', (2, 0), (1, 2), (1, 2), 4, -1),\n        ('transposed', (6, 4), (1, 6), (1, 3), 24, 0)):\n"
+        },
+        {
+          "after": "            rows.append(dict(index=len(rows), name=label, shape=list(shape), output_shape=list(shape),\n",
+          "after_byte_offset": 1098,
+          "before": "            out = list(shape)\n            out[dim] //= 2\n            rows.append(dict(index=len(rows), name=label, shape=list(shape), output_shape=out,\n"
+        },
+        {
+          "after": "                mode=mode, direct=False))\n    for label, shape in (('tail33', (33,)), ('empty', (0,)), ('scalar', ())):\n        rows.append(dict(index=len(rows), name='direct-' + label, shape=list(shape), output_shape=list(shape),\n            input_strides=cstrides(shape), seed_strides=cstrides(shape), extent=math.prod(shape),\n            mode='repeat', direct=True))\n    assert len(rows) == 43\n",
+          "after_byte_offset": 1283,
+          "before": "                dim=dim, dim_u64=dim & MASK, mode=mode, direct=False))\n    for label, shape, dim in (('tail34', (34,), -1), ('empty', (0,), 0), ('axis0', (6, 4), 0)):\n        out = list(shape)\n        out[dim] //= 2\n        rows.append(dict(index=len(rows), name='direct-' + label, shape=list(shape), output_shape=out,\n            input_strides=cstrides(shape), seed_strides=cstrides(out), extent=math.prod(shape),\n            dim=dim, dim_u64=dim & MASK, mode='repeat', direct=True))\n    assert len(rows) == 35\n"
+        },
+        {
+          "after": "        target = torch.nan_to_num(view)\n",
+          "after_byte_offset": 2551,
+          "before": "        target = torch.nn.functional.glu(view, dim=spec['dim'])\n"
+        },
+        {
+          "after": "            target = torch.nan_to_num(view)\n",
+          "after_byte_offset": 3502,
+          "before": "            target = torch.nn.functional.glu(view, dim=spec['dim'])\n"
+        },
+        {
+          "after": "    need([r['spec'] for r in expected] == specifications(), 'all43 fixed NanToNum lifetime roles')\n",
+          "after_byte_offset": 5977,
+          "before": "    need([r['spec'] for r in expected] == specifications(), 'all35 fixed GLU lifetime roles')\n"
+        },
+        {
+          "after": "        native.phase = 'nan_to_num-control-%02d-%s-create' % (spec['index'], mode)\n",
+          "after_byte_offset": 6207,
+          "before": "        native.phase = 'glu-control-%02d-%s-create' % (spec['index'], mode)\n"
+        },
+        {
+          "after": "        need(native.run([(93, view)])[0]['value'] == 1, 'retain complete NanToNum input cotangent')\n        target = native.run([state['gate'].command(view)])[0]['value']\n",
+          "after_byte_offset": 6806,
+          "before": "        need(native.run([(93, view)])[0]['value'] == 1, 'retain complete GLU input cotangent')\n        target = native.run([(3, SELECTOR, view, spec['dim_u64'])])[0]['value']\n"
+        },
+        {
+          "after": "             and actual_output['graph_parents'][1] == 0, 'one NanToNum saved-input parent')\n",
+          "after_byte_offset": 7193,
+          "before": "             and actual_output['graph_parents'][1] == 0, 'one GLU saved-input parent')\n"
+        },
+        {
+          "after": "            target = native.run([state['gate'].command(view)])[0]['value']\n",
+          "after_byte_offset": 8521,
+          "before": "            target = native.run([(3, SELECTOR, view, spec['dim_u64'])])[0]['value']\n"
+        },
+        {
+          "after": "            need(native.run([(95, target, 0x3f800000)])[0]['value'] == target, 'mutate unsaved NanToNum output')\n",
+          "after_byte_offset": 9083,
+          "before": "            need(native.run([(95, target, 0x3f800000)])[0]['value'] == target, 'mutate unsaved GLU output')\n"
+        },
+        {
+          "after": "            for packet, code in (([state['gate'].command(view), (13, 0)], 1),\n",
+          "after_byte_offset": 9323,
+          "before": "            for packet, code in (([(3, SELECTOR, view, spec['dim_u64']), (13, 0)], 1),\n"
+        },
+        {
+          "after": "                                 ([state['gate'].command(view), (3, MASK, view)], 4)):\n",
+          "after_byte_offset": 9470,
+          "before": "                                 ([(3, SELECTOR, view, spec['dim_u64']), (3, MASK, view)], 4)):\n"
+        },
+        {
+          "after": "            need(native.run([command])[0]['value'] == (0 if default else 1), 'actual lifecycle NanToNum backward')\n",
+          "after_byte_offset": 10004,
+          "before": "            need(native.run([command])[0]['value'] == (0 if default else 1), 'actual lifecycle GLU backward')\n"
+        },
+        {
+          "after": "                 'fresh NanToNum input gradient and real repeated leaf accumulation Versions')\n",
+          "after_byte_offset": 14234,
+          "before": "                 'fresh full-C GLU gradient and real repeated leaf accumulation Versions')\n"
+        },
+        {
+          "after": "        native.error([state['gate'].command(view)], 1)\n",
+          "after_byte_offset": 14977,
+          "before": "        native.error([(3, SELECTOR, view, spec['dim_u64'])], 1)\n"
+        },
+        {
+          "after": "    need(len(results) == 43, 'all43 actual NanToNum lifetime cases')\n",
+          "after_byte_offset": 15399,
+          "before": "    need(len(results) == 35, 'all35 actual GLU lifetime cases')\n"
+        },
+        {
+          "after": "    target=torch.nan_to_num(view)\n    output_shape=shape\n",
+          "after_byte_offset": 16040,
+          "before": "    target=torch.nn.functional.glu(view, dim=1)\n    output_shape=(shape[0],shape[1]//2)\n"
+        },
+        {
+          "after": "    native.phase=\"nan_to_num-forward-resource-create\"\n",
+          "after_byte_offset": 16740,
+          "before": "    native.phase=\"glu-forward-resource-create\"\n"
+        },
+        {
+          "after": "    held=[];refusal=None;native.phase=\"nan_to_num-forward-resource-pressure\"\n",
+          "after_byte_offset": 17148,
+          "before": "    held=[];refusal=None;native.phase=\"glu-forward-resource-pressure\"\n"
+        },
+        {
+          "after": "    native.phase=\"nan_to_num-forward-resource-recovery\"\n    target=native.run([state[\"gate\"].command(view)])[0][\"value\"]\n",
+          "after_byte_offset": 18186,
+          "before": "    native.phase=\"glu-forward-resource-recovery\"\n    target=native.run([(3,65554,view,1)])[0][\"value\"]\n"
+        },
+        {
+          "after": "    native.phase=\"nan_to_num-forward-resource-release\"\n",
+          "after_byte_offset": 19160,
+          "before": "    native.phase=\"glu-forward-resource-release\"\n"
+        },
+        {
+          "after": "    packet=ctx[\"wire\"].packet([state[\"gate\"].command(view)])\n",
+          "after_byte_offset": 19662,
+          "before": "    packet=ctx[\"wire\"].packet([(3,65554,view,1)])\n"
+        },
+        {
+          "after": "    packet=state[\"ctx\"][\"wire\"].packet([state[\"gate\"].command(view)])\n",
+          "after_byte_offset": 21189,
+          "before": "    packet=state[\"ctx\"][\"wire\"].packet([(3,65554,view,1)])\n"
+        }
+      ],
+      "original_bytes": 21993,
+      "original_path": "tools/current_runtime/glu_f32_qualification_fixture_v2/controls.py",
+      "original_sha256": "945f04486cf1e7356c00d07e480bef34fb8658818e7e9ecd1a267d8003b89201"
+    },
+    "gate.py": {
+      "derived_bytes": 14731,
+      "derived_sha256": "329a137b07ad7be08b6c35cc8201ea6bbd60f42e7ac0485a61f01cc7620453d7",
+      "edits": [
+        {
+          "after": "\"\"\"NanToNum observations and native predicates, separable for complete pure replay.\"\"\"\n",
+          "after_byte_offset": 23,
+          "before": "\"\"\"GLU observations and native predicates, separable for complete pure replay.\"\"\"\n"
+        },
+        {
+          "after": "SELECTOR = 65557\nGRAPH = 78\n",
+          "after_byte_offset": 137,
+          "before": "SELECTOR = 65554\nGRAPH = 75\n"
+        },
+        {
+          "after": "def command(handle, spec=None):\n    spec = {} if spec is None else spec\n    return (3, SELECTOR, handle, spec.get('nan_u64', 0), spec.get('posinf_u64', 0),\n            spec.get('neginf_u64', 0), spec.get('present', 0), spec.get('reserved', 0))\n\n\ndef reference(torch, value, spec=None):\n    spec = {} if spec is None else spec\n    kwargs = {}\n    for bit, name in enumerate(('nan', 'posinf', 'neginf')):\n        if spec.get('present', 0) & (1 << bit):\n            kwargs[name] = struct.unpack('<d', struct.pack('<Q', spec[name + '_u64']))[0]\n    return torch.nan_to_num(value, **kwargs)\n\n\n",
+          "after_byte_offset": 542,
+          "before": ""
+        },
+        {
+          "after": "    output = reference(torch, view, spec)\n",
+          "after_byte_offset": 1766,
+          "before": "    output = torch.nn.functional.glu(view, dim=spec['dim'])\n"
+        },
+        {
+          "after": "    native.phase = 'nan_to_num-%04d-create' % spec['index']\n",
+          "after_byte_offset": 3498,
+          "before": "    native.phase = 'glu-%04d-create' % spec['index']\n"
+        },
+        {
+          "after": "        project.need(native.run([(93, view)])[0]['value'] == 1, 'retain actual NanToNum input gradient')\n",
+          "after_byte_offset": 4308,
+          "before": "        project.need(native.run([(93, view)])[0]['value'] == 1, 'retain actual GLU input gradient')\n"
+        },
+        {
+          "after": "    native.phase = 'nan_to_num-%04d-forward' % spec['index']\n    output = native.run([command(view, spec)])[0]['value']\n",
+          "after_byte_offset": 4469,
+          "before": "    native.phase = 'glu-%04d-forward' % spec['index']\n    output = native.run([(3, SELECTOR, view, spec['dim_u64'])])[0]['value']\n"
+        },
+        {
+          "after": "                                      'forward-preserved-shape', counters, (root_meta, view_meta)))\n",
+          "after_byte_offset": 4748,
+          "before": "                                      'forward-half-shape', counters, (root_meta, view_meta)))\n"
+        },
+        {
+          "after": "                 'real NanToNum graph operation and no-grad boundary')\n",
+          "after_byte_offset": 4945,
+          "before": "                 'real GLU graph operation and no-grad boundary')\n"
+        },
+        {
+          "after": "                     'one actual saved-input NanToNum parent, its complete saved input')\n",
+          "after_byte_offset": 5156,
+          "before": "                     'one actual saved-input GLU parent, two halves of its full cotangent')\n"
+        },
+        {
+          "after": "        native.phase = 'nan_to_num-%04d-backward' % spec['index']\n        project.need(native.run([(29, output, seed)])[0]['value'] == 1, 'actual NanToNum seeded backward')\n        audit(state, native, 'masked cotangent after backward')\n",
+          "after_byte_offset": 5828,
+          "before": "        native.phase = 'glu-%04d-backward' % spec['index']\n        project.need(native.run([(29, output, seed)])[0]['value'] == 1, 'actual GLU seeded backward')\n        audit(state, native, 'both input halves after backward')\n"
+        },
+        {
+          "after": "            expected['retained_gradient'], 'retained-isfinite-mask-gradient', counters, (view_meta, seed_meta))\n",
+          "after_byte_offset": 7143,
+          "before": "            expected['retained_gradient'], 'retained-both-half-gradient', counters, (view_meta, seed_meta))\n"
+        },
+        {
+          "after": "                'independent-autograd-grad-isfinite-mask-values', counters)\n",
+          "after_byte_offset": 7402,
+          "before": "                'independent-autograd-grad-both-half-values', counters)\n"
+        },
+        {
+          "after": "    native.phase = 'nan_to_num-%04d-release' % spec['index']\n",
+          "after_byte_offset": 8044,
+          "before": "    native.phase = 'glu-%04d-release' % spec['index']\n"
+        },
+        {
+          "after": "        else:\n            value = strict.tensor(torch, bytes.fromhex(spec['root_hex'])).reshape(spec['shape'])\n            rows.append(dict(spec=spec, wire_contract_refusal=True, input=strict.snapshot(value)))\n",
+          "after_byte_offset": 8616,
+          "before": "            continue\n        value = strict.tensor(torch, bytes.fromhex(spec['root_hex'])).reshape(spec['shape'])\n        before = strict.snapshot(value)\n        error = None\n        try:\n            torch.nn.functional.glu(value, dim=spec['dim'])\n        except (RuntimeError, IndexError) as exc:\n            error = dict(type=type(exc).__name__, message=str(exc))\n        if error is None or strict.snapshot(value) != before:\n            raise AssertionError(('GLU shape/dim rejection and immutable source', spec))\n        rows.append(dict(spec=spec, oracle_error=error, input=before))\n"
+        },
+        {
+          "after": "        native.phase = 'nan_to_num-rejection-%02d' % spec['index']\n",
+          "after_byte_offset": 9323,
+          "before": "        native.phase = 'glu-rejection-%02d' % spec['index']\n"
+        },
+        {
+          "after": "        native.error([command(value, spec)], spec['expected_status'])\n",
+          "after_byte_offset": 9547,
+          "before": "        native.error([(3, SELECTOR, value, spec['dim_u64'])], spec['expected_status'])\n"
+        }
+      ],
+      "original_bytes": 14509,
+      "original_path": "tools/current_runtime/glu_f32_qualification_fixture_v2/gate.py",
+      "original_sha256": "d55f9a4107c793f1f2c13c4cfa09f0d00b2e1ff3bc68b5c0511e9ed41805f648"
+    },
+    "project.py": {
+      "derived_bytes": 4549,
+      "derived_sha256": "c4b9cce9dc8d9504356baafca477438f4c12dc40b4e695e304cda537fe6f0d44",
+      "edits": [
+        {
+          "after": "    need(value['schema'] == 'heptatorch.nan-to-num-f32.final-candidate-admission.v1',\n         'explicit sealed NanToNum qualification candidate')\n",
+          "after_byte_offset": 487,
+          "before": "    need(value['schema'] == 'heptatorch.glu-f32.final-candidate-admission.v1',\n         'explicit sealed GLU qualification candidate')\n"
+        },
+        {
+          "after": "    spec = importlib.util.spec_from_file_location('nan_to_num_qualification_actual_final_project', path)\n",
+          "after_byte_offset": 1392,
+          "before": "    spec = importlib.util.spec_from_file_location('glu_qualification_actual_final_project', path)\n"
+        },
+        {
+          "after": "        need(sha(raw) == digest, 'complete NanToNum qualification source input: ' + relative)\n",
+          "after_byte_offset": 1974,
+          "before": "        need(sha(raw) == digest, 'complete GLU qualification source input: ' + relative)\n"
+        },
+        {
+          "after": "        rows[path] = raw\n    framework_path = HERE / 'framework_controls.py'\n    framework_raw = framework_path.read_bytes()\n    need(sha(framework_raw) == record['local_inputs']['framework_controls.py'], 'whole framework verifier')\n    spec = importlib.util.spec_from_file_location('nan_to_num_complete_framework_inverse', framework_path)\n    framework = importlib.util.module_from_spec(spec)\n    exec(compile(framework_raw, str(framework_path), 'exec', dont_inherit=True, optimize=0), framework.__dict__)\n    original, inverse = framework.verify(HERE, ROOT)\n    for path, raw in original.items():\n        need(path not in rows or rows[path] == raw, 'one actual complete framework source identity')\n        rows[path] = raw\n    canonical = json.loads((HERE / 'canonical-input-sources.json').read_bytes())\n    for relative, digest in canonical['files'].items():\n        path = ROOT / relative\n        raw = path.read_bytes()\n        need(sha(raw) == digest and (path not in rows or rows[path] == raw), 'whole canonical typed-input source')\n",
+          "after_byte_offset": 2398,
+          "before": ""
+        }
+      ],
+      "original_bytes": 3485,
+      "original_path": "tools/current_runtime/glu_f32_qualification_fixture_v2/project.py",
+      "original_sha256": "d082929f37fda45444f1b86381e5901a11c8e133efbd094aa6aeae570a6032d8"
+    },
+    "qualify.py": {
+      "derived_bytes": 14200,
+      "derived_sha256": "5465f82fe393ff3089101413a1c86c58f74a40ed723d1def472c8d3a0b89f99f",
+      "edits": [
+        {
+          "after": "\"\"\"All9,872 NanToNum rows,204 refusals,43 lifetimes and both actual OOM paths.\"\"\"\n",
+          "after_byte_offset": 23,
+          "before": "\"\"\"Original5914 plus432 seed-layout GLU rows,55 refusals,35 lifetimes and both OOM paths.\"\"\"\n"
+        },
+        {
+          "after": "spec = importlib.util.spec_from_file_location('nan_to_num_qualification_common', HERE / 'common.py')\n",
+          "after_byte_offset": 317,
+          "before": "spec = importlib.util.spec_from_file_location('glu_qualification_common', HERE / 'common.py')\n"
+        },
+        {
+          "after": "                'entire NanToNum producer externally pinned')\n",
+          "after_byte_offset": 739,
+          "before": "                'entire GLU producer externally pinned')\n"
+        },
+        {
+          "after": "    project = common.load(HERE / 'project.py', 'nan_to_num_final_source_bridge', contract['local_inputs']['project.py'])\n",
+          "after_byte_offset": 1459,
+          "before": "    project = common.load(HERE / 'project.py', 'glu_final_source_bridge', contract['local_inputs']['project.py'])\n"
+        },
+        {
+          "after": "                         'nan_to_num_original_strict_reference_custody', common.STRICT)\n",
+          "after_byte_offset": 1677,
+          "before": "                         'glu_original_strict_reference_custody', common.STRICT)\n"
+        },
+        {
+          "after": "                    'nan_to_num_original_capture_and_owners', common.HELPERS)\n",
+          "after_byte_offset": 1854,
+          "before": "                    'glu_original_capture_and_owners', common.HELPERS)\n"
+        },
+        {
+          "after": "    custody = common.load(ROOT / 'tests/pinned_reference_custody.py', 'nan_to_num_original_wheel_custody', common.CUSTODY)\n    cases = common.load(HERE / 'cases.py', 'nan_to_num_fixed9872_inputs', contract['local_inputs']['cases.py'])\n    gate = common.load(HERE / 'gate.py', 'nan_to_num_native_and_reference_predicates', contract['local_inputs']['gate.py'])\n    controls = common.load(HERE / 'controls.py', 'nan_to_num_frozen_lifetime_resource', contract['local_inputs']['controls.py'])\n",
+          "after_byte_offset": 1954,
+          "before": "    custody = common.load(ROOT / 'tests/pinned_reference_custody.py', 'glu_original_wheel_custody', common.CUSTODY)\n    cases = common.load(HERE / 'cases.py', 'glu_fixed5914_inputs', contract['local_inputs']['cases.py'])\n    gate = common.load(HERE / 'gate.py', 'glu_native_and_reference_predicates', contract['local_inputs']['gate.py'])\n    controls = common.load(HERE / 'controls.py', 'glu_frozen_lifetime_resource', contract['local_inputs']['controls.py'])\n"
+        },
+        {
+          "after": "    extra = common.load(HERE / 'resources.py', 'nan_to_num_frozen_backward_resource',\n                        contract['local_inputs']['resources.py'])\n",
+          "after_byte_offset": 2467,
+          "before": "    original_rows = rows\n    extra = common.load(HERE / 'extra_gates.py', 'glu_additional_seed_and_backward_resource',\n                        contract['local_inputs']['extra_gates.py'])\n    supplement = json.loads((HERE / 'supplement-contract.json').read_bytes())\n"
+        },
+        {
+          "after": "",
+          "after_byte_offset": 3026,
+          "before": "    additional = extra.seed_cases(cases)\n    rows = original_rows + additional\n    project.need(supplement['original_main_cases'] == 5914 and supplement['additional_seed_cases'] == len(additional) == 432\n                 and cases.digest(additional) == supplement['additional_cases_sha256']\n                 and cases.digest(rows) == supplement['combined_cases_sha256']\n                 and cases.summary(rows) == supplement['combined_matrix'],\n                 'unchanged original5914 and every additional432 frozen seed-layout case')\n"
+        },
+        {
+          "after": "                                  'nan_to_num_actual_complete_cold_pair', common.PROFILE)\n",
+          "after_byte_offset": 3343,
+          "before": "                                  'glu_actual_complete_cold_pair', common.PROFILE)\n"
+        },
+        {
+          "after": "        contract=contract, input_contract=frozen, extra=extra)\n",
+          "after_byte_offset": 5703,
+          "before": "        contract=contract, input_contract=frozen, extra=extra, supplement=supplement)\n"
+        },
+        {
+          "after": "                        strict.finish_session(native, ctx, args.output, processes, 'nan_to_num-main', first, position - first + 1)\n",
+          "after_byte_offset": 7640,
+          "before": "                        strict.finish_session(native, ctx, args.output, processes, 'glu-main', first, position - first + 1)\n"
+        },
+        {
+          "after": "            state['project'].need(completed == list(range(len(state['cases']))), 'all9872 complete frozen NanToNum rows')\n",
+          "after_byte_offset": 7978,
+          "before": "            state['project'].need(completed == list(range(len(state['cases']))), 'all6346 frozen rows including the unchanged5914 prefix')\n"
+        },
+        {
+          "after": "            strict.finish_session(native, ctx, args.output, processes, 'nan_to_num-rejections', 0, len(rejection_results))\n",
+          "after_byte_offset": 8754,
+          "before": "            strict.finish_session(native, ctx, args.output, processes, 'glu-rejections', 0, len(rejection_results))\n"
+        },
+        {
+          "after": "            strict.finish_session(native, ctx, args.output, processes, 'nan_to_num-lifecycle', 0, len(lifecycle_results))\n",
+          "after_byte_offset": 9183,
+          "before": "            strict.finish_session(native, ctx, args.output, processes, 'glu-lifecycle', 0, len(lifecycle_results))\n"
+        },
+        {
+          "after": "            strict.finish_session(native, ctx, args.output, processes, 'nan_to_num-resource', 0, 1)\n",
+          "after_byte_offset": 9708,
+          "before": "            strict.finish_session(native, ctx, args.output, processes, 'glu-resource', 0, 1)\n"
+        },
+        {
+          "after": "            strict.finish_session(native, ctx, args.output, processes, 'nan_to_num-backward-resource', 0, 1)\n",
+          "after_byte_offset": 10155,
+          "before": "            strict.finish_session(native, ctx, args.output, processes, 'glu-backward-resource', 0, 1)\n"
+        },
+        {
+          "after": "            count = state['input_contract']['matrix']\n",
+          "after_byte_offset": 10353,
+          "before": "            count = state['supplement']['combined_matrix']\n"
+        },
+        {
+          "after": "            report = dict(schema='heptatorch.nan-to-num-f32.strict-qualification.v1',\n",
+          "after_byte_offset": 10602,
+          "before": "            report = dict(schema='heptatorch.glu-f32.strict-qualification.v1',\n"
+        },
+        {
+          "after": "",
+          "after_byte_offset": 11188,
+          "before": "                original_main_cases=5914, original_first_backwards=2957, additional_seed_cases=432,\n                supplement_contract_sha256=common.sha((HERE / 'supplement-contract.json').read_bytes()),\n"
+        }
+      ],
+      "original_bytes": 15000,
+      "original_path": "tools/current_runtime/glu_f32_qualification_fixture_v2/qualify.py",
+      "original_sha256": "7e4504a28f68d0fccb2b31df6dda8e708c226bc64d8f983ae8eedac88ffef139"
+    },
+    "read_record.py": {
+      "derived_bytes": 22152,
+      "derived_sha256": "e8892107848cb09537d7bf0c054f92694975f92b270a997e3589e0e230d0fd39",
+      "edits": [
+        {
+          "after": "\"\"\"Pure replay of every NanToNum request, response, Owner and original numeric predicate.\"\"\"\n",
+          "after_byte_offset": 23,
+          "before": "\"\"\"Pure replay of every GLU request, response, Owner and original numeric predicate.\"\"\"\n"
+        },
+        {
+          "after": "FROZEN_CASES = '2244e44c81b3a72719d36b194e9d162a1a882b91f291e7a7394d231a5e0bcd7b'\n",
+          "after_byte_offset": 532,
+          "before": "FROZEN_CASES = '36e3685e1969dbd005e3dfc283f3637e7e00bd8fd14c77537506d89fb8d97575'\n"
+        },
+        {
+          "after": "        raise RuntimeError('pure NanToNum reader refuses live execution or limit changes')\n",
+          "after_byte_offset": 1814,
+          "before": "        raise RuntimeError('pure GLU reader refuses live execution or limit changes')\n"
+        },
+        {
+          "after": "        raise RuntimeError('pure NanToNum reader refuses Torch import')\n",
+          "after_byte_offset": 2012,
+          "before": "        raise RuntimeError('pure GLU reader refuses Torch import')\n"
+        },
+        {
+          "after": "            raise RuntimeError('pure NanToNum reader refuses live process observations')\n",
+          "after_byte_offset": 2324,
+          "before": "            raise RuntimeError('pure GLU reader refuses live process observations')\n"
+        },
+        {
+          "after": "    lib = load(library_path, 'nan_to_num_frozen_physical_replay', FROZEN_REPLAY)\n",
+          "after_byte_offset": 4661,
+          "before": "    lib = load(library_path, 'glu_frozen_physical_replay', FROZEN_REPLAY)\n"
+        },
+        {
+          "after": "        need(report['schema'] == 'heptatorch.nan-to-num-f32.strict-qualification.v1'\n",
+          "after_byte_offset": 4962,
+          "before": "        need(report['schema'] == 'heptatorch.glu-f32.strict-qualification.v1'\n"
+        },
+        {
+          "after": "             and report['cases'] == 9872 and report['first_backwards'] == 4936\n             and report['lifecycle_cases'] == 43 and report['rejection_cases'] == 204\n",
+          "after_byte_offset": 5139,
+          "before": "             and report['cases'] == 6346 and report['first_backwards'] == 3389\n             and report['original_main_cases'] == 5914 and report['original_first_backwards'] == 2957\n             and report['additional_seed_cases'] == 432\n             and report['lifecycle_cases'] == 35 and report['rejection_cases'] == 55\n"
+        },
+        {
+          "after": "             'complete actual NanToNum numeric/native/provenance report')\n",
+          "after_byte_offset": 6028,
+          "before": "             'complete actual GLU numeric/native/provenance report')\n"
+        },
+        {
+          "after": "",
+          "after_byte_offset": 7095,
+          "before": "        supplement = lib.jsonfile(HERE / 'supplement-contract.json', report['supplement_contract_sha256'])\n"
+        },
+        {
+          "after": "        producer = load(producer_path, 'nan_to_num_replayed_original_producer', sources[str(producer_path)]['sha256'])\n",
+          "after_byte_offset": 7139,
+          "before": "        producer = load(producer_path, 'glu_replayed_original_producer', sources[str(producer_path)]['sha256'])\n"
+        },
+        {
+          "after": "        gate = load(HERE / 'gate.py', 'nan_to_num_replayed_original_gate', contract['local_inputs']['gate.py'])\n",
+          "after_byte_offset": 7291,
+          "before": "        gate = load(HERE / 'gate.py', 'glu_replayed_original_gate', contract['local_inputs']['gate.py'])\n"
+        },
+        {
+          "after": "                      'nan_to_num_replayed_dependencies', common.HELPERS)\n",
+          "after_byte_offset": 7494,
+          "before": "                      'glu_replayed_dependencies', common.HELPERS)\n"
+        },
+        {
+          "after": "        project = load(HERE / 'project.py', 'nan_to_num_replayed_final_source', contract['local_inputs']['project.py'])\n",
+          "after_byte_offset": 7599,
+          "before": "        project = load(HERE / 'project.py', 'glu_replayed_final_source', contract['local_inputs']['project.py'])\n"
+        },
+        {
+          "after": "                      'nan_to_num_replayed_strict_reference', common.STRICT)\n        cases_module = load(HERE / 'cases.py', 'nan_to_num_replayed_frozen_inputs', contract['local_inputs']['cases.py'])\n        controls = load(HERE / 'controls.py', 'nan_to_num_replayed_original_controls', contract['local_inputs']['controls.py'])\n        extra = load(HERE / 'resources.py', 'nan_to_num_replayed_backward_resource', contract['local_inputs']['resources.py'])\n",
+          "after_byte_offset": 7813,
+          "before": "                      'glu_replayed_strict_reference', common.STRICT)\n        cases_module = load(HERE / 'cases.py', 'glu_replayed_frozen_inputs', contract['local_inputs']['cases.py'])\n        controls = load(HERE / 'controls.py', 'glu_replayed_original_controls', contract['local_inputs']['controls.py'])\n        extra = load(HERE / 'extra_gates.py', 'glu_replayed_additional_seed_resource', contract['local_inputs']['extra_gates.py'])\n"
+        },
+        {
+          "after": "                              'nan_to_num_replayed_complete_source_cold_admission', common.PROFILE)\n",
+          "after_byte_offset": 8836,
+          "before": "                              'glu_replayed_complete_source_cold_admission', common.PROFILE)\n"
+        },
+        {
+          "after": "        need(cases == cases_module.cases() and len(cases) == 9872\n             and cases_module.summary(cases) == frozen['matrix'] == report['matrix']\n             and cases_module.digest(cases) == frozen['cases_sha256'] == FROZEN_CASES\n             and rejections == cases_module.rejection_cases() and len(rejections) == 204\n",
+          "after_byte_offset": 9511,
+          "before": "        original_cases = cases_module.cases()\n        additional = extra.seed_cases(cases_module)\n        need(cases == original_cases + additional and len(cases) == 6346 and len(additional) == 432\n             and cases_module.summary(original_cases) == frozen['matrix']\n             and cases_module.summary(cases) == supplement['combined_matrix'] == report['matrix']\n             and cases_module.digest(original_cases) == frozen['cases_sha256'] == FROZEN_CASES\n             and cases_module.digest(additional) == supplement['additional_cases_sha256']\n             and cases_module.digest(cases) == supplement['combined_cases_sha256']\n             and rejections == cases_module.rejection_cases() and len(rejections) == 55\n"
+        },
+        {
+          "after": "             'all complete premeasurement input, wire refusal and lifecycle bytes in original order')\n",
+          "after_byte_offset": 10027,
+          "before": "             'all fixed input, rejection and lifetime bytes with original complete order')\n"
+        },
+        {
+          "after": "        need(len(actual_rows) == 9872, 'all frozen NanToNum actual matrix comparison results')\n",
+          "after_byte_offset": 10199,
+          "before": "        need(len(actual_rows) == 6346, 'all original and supplemental actual matrix comparison results')\n"
+        },
+        {
+          "after": "            if family == 'nan_to_num-main':\n",
+          "after_byte_offset": 12127,
+          "before": "            if family == 'glu-main':\n"
+        },
+        {
+          "after": "            elif family == 'nan_to_num-rejections':\n                need((ordinal, process['path'], count, first) == (main_processes, 'rejection-native', 204, 0),\n",
+          "after_byte_offset": 12884,
+          "before": "            elif family == 'glu-rejections':\n                need((ordinal, process['path'], count, first) == (main_processes, 'rejection-native', 55, 0),\n"
+        },
+        {
+          "after": "                need(actual == lib.jsonfile(directory / 'rejection.json'), 'all204 original complete Owner rollback predicates')\n            elif family == 'nan_to_num-lifecycle':\n                need((ordinal, process['path'], count, first) == (main_processes + 1, 'lifecycle-native', 43, 0),\n",
+          "after_byte_offset": 13274,
+          "before": "                need(actual == lib.jsonfile(directory / 'rejection.json'), 'all55 original complete Owner rollback predicates')\n            elif family == 'glu-lifecycle':\n                need((ordinal, process['path'], count, first) == (main_processes + 1, 'lifecycle-native', 35, 0),\n"
+        },
+        {
+          "after": "                need(actual == lib.jsonfile(directory / 'lifecycle.json'), 'all43 numeric, alias, Version and release predicates')\n            elif family == 'nan_to_num-resource':\n",
+          "after_byte_offset": 13796,
+          "before": "                need(actual == lib.jsonfile(directory / 'lifecycle.json'), 'all35 numeric, alias, Version and release predicates')\n            elif family == 'glu-resource':\n"
+        },
+        {
+          "after": "                     (main_processes + 2, 'nan_to_num-resource', 'resource-native', 1, 0), 'one actual resource process')\n",
+          "after_byte_offset": 14050,
+          "before": "                     (main_processes + 2, 'glu-resource', 'resource-native', 1, 0), 'one actual resource process')\n"
+        },
+        {
+          "after": "                     (main_processes + 3, 'nan_to_num-backward-resource', 'backward-resource-native', 1, 0),\n",
+          "after_byte_offset": 15011,
+          "before": "                     (main_processes + 3, 'glu-backward-resource', 'backward-resource-native', 1, 0),\n"
+        },
+        {
+          "after": "                print(json.dumps(dict(stage='pure-nan_to_num-physical-replay', sessions=ordinal + 1, total=len(processes))), flush=True)\n        need(seen == 9872 and owners.observed == set(owners.rows), 'all matrix predicates and all physical Owner files consumed')\n",
+          "after_byte_offset": 16547,
+          "before": "                print(json.dumps(dict(stage='pure-glu-physical-replay', sessions=ordinal + 1, total=len(processes))), flush=True)\n        need(seen == 6346 and owners.observed == set(owners.rows), 'all matrix predicates and all physical Owner files consumed')\n"
+        },
+        {
+          "after": "        custody = load(ROOT / 'tests/pinned_reference_custody.py', 'nan_to_num_replayed_official_custody', common.CUSTODY)\n",
+          "after_byte_offset": 16933,
+          "before": "        custody = load(ROOT / 'tests/pinned_reference_custody.py', 'glu_replayed_official_custody', common.CUSTODY)\n"
+        },
+        {
+          "after": "        result = dict(schema='heptatorch.nan-to-num-f32.complete-pure-readback.v1',\n",
+          "after_byte_offset": 19704,
+          "before": "        result = dict(schema='heptatorch.glu-f32.complete-pure-readback.v1',\n"
+        },
+        {
+          "after": "            only_replay_constant_adapted='NATIVE', cases=9872, first_backwards=4936,\n            lifecycle_cases=43, rejection_cases=204, native_processes=len(processes),\n",
+          "after_byte_offset": 20117,
+          "before": "            only_replay_constant_adapted='NATIVE', cases=6346, first_backwards=3389,\n            original_main_cases=5914, original_first_backwards=2957, additional_seed_cases=432,\n            lifecycle_cases=35, rejection_cases=55, native_processes=len(processes),\n"
+        }
+      ],
+      "original_bytes": 22754,
+      "original_path": "tools/current_runtime/glu_f32_qualification_fixture_v2/read_record.py",
+      "original_sha256": "2ff832a69ef0312b458eac6d66538d11612d11d99e0c64b54fe23dc5c07d82b6"
+    },
+    "reference_only.py": {
+      "derived_bytes": 5931,
+      "derived_sha256": "7b096d714734f02850c7a62a8a876416cdb84b3cfa97fa7649e7e808bd8e2254",
+      "edits": [
+        {
+          "after": "\"\"\"Observe the frozen NanToNum corpus on the fixed oracle; grants no native qualification.\"\"\"\n",
+          "after_byte_offset": 23,
+          "before": "\"\"\"Observe the frozen GLU corpus on the fixed oracle; grants no native qualification.\"\"\"\n"
+        },
+        {
+          "after": "spec = importlib.util.spec_from_file_location('nan_to_num_reference_common', HERE / 'common.py')\n",
+          "after_byte_offset": 273,
+          "before": "spec = importlib.util.spec_from_file_location('glu_reference_common', HERE / 'common.py')\n"
+        },
+        {
+          "after": "                         'nan_to_num_reference_strict', common.STRICT)\n    custody = common.load(common.ROOT / 'tests/pinned_reference_custody.py', 'nan_to_num_reference_custody', common.CUSTODY)\n",
+          "after_byte_offset": 1331,
+          "before": "                         'glu_reference_strict', common.STRICT)\n    custody = common.load(common.ROOT / 'tests/pinned_reference_custody.py', 'glu_reference_custody', common.CUSTODY)\n"
+        },
+        {
+          "after": "                    'nan_to_num_reference_helper_inventory', common.HELPERS)\n    modules = {name: common.load(HERE / (name + '.py'), 'nan_to_num_reference_' + name,\n                                contract['local_inputs'][name + '.py']) for name in ('cases', 'gate', 'controls', 'resources')}\n",
+          "after_byte_offset": 1623,
+          "before": "                    'glu_reference_helper_inventory', common.HELPERS)\n    modules = {name: common.load(HERE / (name + '.py'), 'glu_reference_' + name,\n                                contract['local_inputs'][name + '.py']) for name in ('cases', 'gate', 'controls')}\n"
+        },
+        {
+          "after": "            backward_resource = modules['resources'].backward_resource_reference(torch, strict)\n",
+          "after_byte_offset": 3759,
+          "before": ""
+        },
+        {
+          "after": "            common.dump(args.output / 'backward-resource-reference.json', backward_resource)\n",
+          "after_byte_offset": 4085,
+          "before": ""
+        },
+        {
+          "after": "        report = dict(schema='heptatorch.nan-to-num-f32.reference-only.v1',\n",
+          "after_byte_offset": 4241,
+          "before": "        report = dict(schema='heptatorch.glu-f32.reference-only.v1',\n"
+        }
+      ],
+      "original_bytes": 5682,
+      "original_path": "tools/current_runtime/glu_f32_qualification_fixture_v2/reference_only.py",
+      "original_sha256": "ab13f3da16545a1297fcd0c45695e254ddd513bdfb9225669b3a45cf7af6e1c2"
+    },
+    "resources.py": {
+      "derived_bytes": 6272,
+      "derived_sha256": "bc46839428c29711e2782dbd53f200841af5c0853b38dfcc486c69a8dabe50d0",
+      "edits": [
+        {
+          "after": "",
+          "after_byte_offset": 177,
+          "before": "def seed_cases(original):\n    base = original.cases()\n    selected = [row for row in base if row['requires_grad'] and row.get('layout') == 'reversed-order'\n                and ((row['family'] == 'rank-axis-layout' and row['seed_layout'] == 'contiguous' and row['dim'] < 0)\n                     or row['family'] == 'strided-direct-leaf')]\n    rows = []\n    values = [original.word(x) for x in (1., -.5, 2., -2., .125)]\n    for source in selected:\n        out = source['output_shape']\n        modes = [('zero-stride-seed', [0] * len(out), 2),\n                 ('noncontiguous-offset-seed', [2 * s for s in original.ordered(out, range(len(out)))], 3),\n                 ('last-axis-broadcast-seed', original.contiguous(out)[:-1] + [0], 1)]\n        for name, strides, offset in modes:\n            row = dict(source)\n            size = original.extent(out, strides, offset) + 2\n            words = [values[(i + len(rows)) % len(values)] for i in range(size)]\n            row.update(index=len(base) + len(rows), family='additional-seed-layout',\n                       seed_layout=name, seed_strides=strides, seed_offset=offset,\n                       seed_root_hex=original.raw(words), original_case_index=source['index'])\n            rows.append(row)\n    return rows\n\n\n"
+        },
+        {
+          "after": "    target = torch.nan_to_num(view)\n",
+          "after_byte_offset": 488,
+          "before": "    target = torch.nn.functional.glu(view, dim=1)\n"
+        },
+        {
+          "after": "    native.phase = 'nan_to_num-backward-resource-create'\n",
+          "after_byte_offset": 1228,
+          "before": "    native.phase = 'glu-backward-resource-create'\n"
+        },
+        {
+          "after": "    target = native.run([state['gate'].command(view)])[0]['value']\n",
+          "after_byte_offset": 1498,
+          "before": "    target = native.run([(3, 65554, view, 1)])[0]['value']\n"
+        },
+        {
+          "after": "    native.phase = 'nan_to_num-backward-resource-pressure'\n",
+          "after_byte_offset": 1855,
+          "before": "    native.phase = 'glu-backward-resource-pressure'\n"
+        },
+        {
+          "after": "    native.phase = 'nan_to_num-backward-resource-recovery'\n",
+          "after_byte_offset": 2610,
+          "before": "    native.phase = 'glu-backward-resource-recovery'\n"
+        },
+        {
+          "after": "    native.phase = 'nan_to_num-backward-resource-release'\n",
+          "after_byte_offset": 3629,
+          "before": "    native.phase = 'glu-backward-resource-release'\n"
+        }
+      ],
+      "original_bytes": 7513,
+      "original_path": "tools/current_runtime/glu_f32_qualification_fixture_v2/extra_gates.py",
+      "original_sha256": "2083a5c5b8bbd65153a19d2f5a171be2bdf26a4f8c7213e019f8087ae9d37420"
+    },
+    "run.py": {
+      "derived_bytes": 9151,
+      "derived_sha256": "756a8e8b734d9fad8f06a94a41260de7dea8e526cce73c3f1cabdc329106d501",
+      "edits": [
+        {
+          "after": "\"\"\"Execute every NanToNum gate and pure replay on exactly one final two-cold image.\"\"\"\n",
+          "after_byte_offset": 23,
+          "before": "\"\"\"Execute every GLU gate and pure replay on exactly one final two-cold image.\"\"\"\n"
+        },
+        {
+          "after": "    need(code == 0 and not timed_out, 'actual required NanToNum stage failed: ' + name)\n",
+          "after_byte_offset": 2713,
+          "before": "    need(code == 0 and not timed_out, 'actual required GLU stage failed: ' + name)\n"
+        },
+        {
+          "after": "        stage(args.output, 'source-controls', core+[HERE/'source_controls.py', '--output', args.output/'source-controls.json',\n            '--expected-input-contract-sha256', contract['local_inputs']['input-contract.json']], 180, processes)\n",
+          "after_byte_offset": 5396,
+          "before": "        stage(args.output, 'source-controls', core+[HERE/'source_controls.py', '--output', args.output/'source-controls.json'], 180, processes)\n        stage(args.output, 'additional-source-controls', core+[HERE/'source_controls_extra.py', '--output', args.output/'additional-source-controls.json'], 180, processes)\n"
+        },
+        {
+          "after": "             and native_report['cases'] == 9872 and native_report['first_backwards'] == 4936,\n             'all actual required NanToNum rows completed on the exact final image')\n",
+          "after_byte_offset": 6507,
+          "before": "             and native_report['cases'] == 6346 and native_report['first_backwards'] == 3389,\n             'all actual required GLU rows completed on the exact final image')\n"
+        },
+        {
+          "after": "             and replay_report['cases'] == 9872 and replay_report['first_backwards'] == 4936,\n",
+          "after_byte_offset": 7365,
+          "before": "             and replay_report['cases'] == 6346 and replay_report['first_backwards'] == 3389,\n"
+        },
+        {
+          "after": "        dump(args.output/'report.json', dict(status='PASS_BOUNDED_NAN_TO_NUM_NATIVE_AND_PURE_REPLAY',\n",
+          "after_byte_offset": 7714,
+          "before": "        dump(args.output/'report.json', dict(status='PASS_BOUNDED_GLU_NATIVE_AND_PURE_REPLAY',\n"
+        },
+        {
+          "after": "            functions=native_report['functions'], cases=9872, first_backwards=4936,\n            lifecycle_cases=43, rejection_cases=204,\n",
+          "after_byte_offset": 7917,
+          "before": "            functions=native_report['functions'], cases=6346, first_backwards=3389,\n            original_main_cases=5914, additional_seed_cases=432, lifecycle_cases=35, rejection_cases=55,\n"
+        }
+      ],
+      "original_bytes": 9256,
+      "original_path": "tools/current_runtime/glu_f32_qualification_fixture_v2/run.py",
+      "original_sha256": "b2bebc7cf9f342d2c7d45d4cd696a9134a807c77977fb5988bb13a91df3cbfb3"
+    },
+    "seal_candidate.py": {
+      "derived_bytes": 7612,
+      "derived_sha256": "f8efaa05e3d7f73022d07feb70126149c03f11a6b6b8198463d09b0e1000e5c1",
+      "edits": [
+        {
+          "after": "\"\"\"Bind all fixed NanToNum gates to one actual final combined source, without numeric credit.\"\"\"\n",
+          "after_byte_offset": 23,
+          "before": "\"\"\"Bind the frozen complete GLU gates to one final source; never transfer qualification.\"\"\"\n"
+        },
+        {
+          "after": "REQUIRED = {'cases.py', 'gate.py', 'controls.py', 'resources.py', 'common.py', 'project.py',\n            'qualify.py', 'read_record.py', 'run.py', 'seal_candidate.py', 'source_controls.py',\n            'framework_controls.py', 'framework-derivation.json', 'input-contract.json',\n            'oracle-contract.json', 'original-helper-functions.json', 'canonical-input-sources.json',\n            'reference_only.py', 'README.md', 'source_protocol.py'}\n",
+          "after_byte_offset": 311,
+          "before": ""
+        },
+        {
+          "after": "def load(path, name, expected):\n    raw = path.read_bytes()\n    need(sha(raw) == expected, 'whole externally pinned module: ' + str(path))\n    spec = importlib.util.spec_from_file_location(name, path)\n    module = importlib.util.module_from_spec(spec)\n    sys.modules[name] = module\n    exec(compile(raw, str(path), 'exec', dont_inherit=True, optimize=0), module.__dict__)\n    return module\n\n\n",
+          "after_byte_offset": 905,
+          "before": ""
+        },
+        {
+          "after": "        need(not (HERE / 'source-contract.json').exists(), 'never replace a sealed candidate')\n        frozen_raw = (HERE / 'input-contract.json').read_bytes()\n        need(sha(frozen_raw) == args.expected_input_contract_sha256, 'whole premeasurement input contract pin')\n        frozen = json.loads(frozen_raw)\n        local_inputs = {}\n        for name in sorted(REQUIRED):\n            path = HERE / name\n            need(path.is_file() and not path.is_symlink(), 'every complete mandatory qualifier input')\n            local_inputs[name] = sha(path.read_bytes())\n        need(all(local_inputs[name] == digest for name, digest in frozen['local_inputs'].items()),\n             'all complete premeasurement sources checked before expensive native-source admission')\n        frame = load(HERE / 'framework_controls.py', 'nan_to_num_seal_framework', local_inputs['framework_controls.py'])\n        previous, framework_report = frame.verify(HERE, ROOT, negative_controls=True)\n",
+          "after_byte_offset": 1621,
+          "before": ""
+        },
+        {
+          "after": "        need(directory.is_relative_to(ROOT / 'tools/current_runtime'), 'one repository-local final source candidate')\n",
+          "after_byte_offset": 2660,
+          "before": "        need(directory.is_relative_to(ROOT / 'tools/current_runtime'), 'repository-local final source candidate')\n        need(not (HERE / 'source-contract.json').exists(), 'never overwrite a sealed candidate or old qualification')\n        raw = (directory / 'project.py').read_bytes()\n        need(sha(raw) == args.expected_project_sha256, 'whole externally pinned final source project')\n"
+        },
+        {
+          "after": "             'whole externally pinned native source contract')\n        project = load(directory / 'project.py', 'nan_to_num_actual_final_source', args.expected_project_sha256)\n",
+          "after_byte_offset": 2880,
+          "before": "             'whole externally pinned final source contract')\n        spec = importlib.util.spec_from_file_location('glu_final_candidate_sealing_project', directory / 'project.py')\n        project = importlib.util.module_from_spec(spec)\n        sys.modules[spec.name] = project\n        exec(compile(raw, str(directory / 'project.py'), 'exec', dont_inherit=True, optimize=0), project.__dict__)\n"
+        },
+        {
+          "after": "        need(sha(source) == args.expected_source_sha256\n             and len(re.findall(rb'(?m)^fn [A-Za-z_]', source)) == args.expected_functions,\n             'whole actual HIA source and actual function count')\n",
+          "after_byte_offset": 3098,
+          "before": "        need(sha(source) == args.expected_source_sha256, 'whole actual final HIA source')\n        need(len(re.findall(rb'(?m)^fn [A-Za-z_]', source)) == args.expected_functions,\n             'actual full aggregate function count')\n"
+        },
+        {
+          "after": "            raw = path.read_bytes()\n            need(expected is None or sha(raw) == expected, 'complete recursive source input')\n            row = dict(bytes=len(raw), sha256=sha(raw), mode=path.stat().st_mode & 0o777)\n            need(str(path) not in captured or captured[str(path)] == row, 'one stable actual source identity')\n            captured[str(path)] = row\n            return raw\n        for path, raw in previous.items():\n            need(bind(path, sha(raw)) == raw, 'all complete prior framework source bytes')\n",
+          "after_byte_offset": 3424,
+          "before": "            value = path.read_bytes()\n            need(expected is None or sha(value) == expected, 'complete recursive source input')\n            record = dict(bytes=len(value), sha256=sha(value), mode=path.stat().st_mode & 0o777)\n            need(str(path) not in captured or captured[str(path)] == record, 'one stable source identity')\n            captured[str(path)] = record\n            return value\n"
+        },
+        {
+          "after": "        protocol = load(HERE / 'source_protocol.py', 'nan_to_num_seal_source_protocol',\n                        '439b443e063b09914a054f33c696bf7c5be45e5edfd37d5ce53ea07ef4791e9c')\n",
+          "after_byte_offset": 4008,
+          "before": "        protocol_path = HERE / 'source_protocol.py'\n        protocol_raw = protocol_path.read_bytes()\n        need(sha(protocol_raw) == '439b443e063b09914a054f33c696bf7c5be45e5edfd37d5ce53ea07ef4791e9c',\n             'whole frozen source tuple protocol')\n        protocol_spec = importlib.util.spec_from_file_location('glu_source_tuple_protocol', protocol_path)\n        protocol = importlib.util.module_from_spec(protocol_spec)\n        exec(compile(protocol_raw, str(protocol_path), 'exec', dont_inherit=True, optimize=0), protocol.__dict__)\n"
+        },
+        {
+          "after": "        need(proof['whole_actual_to_original800_source_chain_verified'], 'complete native-to-original800 inverse')\n        basis = frozen['native_component_basis']\n        for name, field in (('project.py', 'project_sha256'), ('source-contract.json', 'contract_sha256')):\n            path = ROOT / basis['directory'] / name\n            need(str(path) in captured and captured[str(path)]['sha256'] == basis[field],\n                 'actual combined source includes the complete frozen corrected NanToNum component')\n        contract = dict(schema='heptatorch.nan-to-num-f32.final-candidate-admission.v1',\n",
+          "after_byte_offset": 4411,
+          "before": "        need(proof['whole_actual_to_original800_source_chain_verified'], 'full actual candidate to original800 inverse')\n        required = {'cases.py', 'gate.py', 'controls.py', 'extra_gates.py', 'common.py', 'project.py',\n                    'qualify.py', 'read_record.py', 'run.py', 'seal_candidate.py', 'source_controls.py',\n                    'source_controls_extra.py', 'input-contract.json', 'supplement-contract.json',\n                    'oracle-contract.json', 'original-helper-functions.json', 'resource-template-inverse.json',\n                    'supplement-driver-inverse.json', 'reference_only.py', 'reference_extra_only.py', 'README.md',\n                    'source_protocol.py', 'source-protocol-derivation.json'}\n        required = set(required) | {'refusal-fixture-derivation.json', 'refusal_fixture_controls.py',\n                    'canonical-f64-view.py', 'canonical-numeric-predicates.py'}\n        need(all((HERE / name).is_file() and not (HERE / name).is_symlink() for name in required),\n             'every complete mandatory qualifier, reader, fixture and source control exists')\n        local_inputs = {name: sha((HERE / name).read_bytes()) for name in sorted(required)}\n        frozen = json.loads((HERE / 'input-contract.json').read_bytes())\n        supplement = json.loads((HERE / 'supplement-contract.json').read_bytes())\n        need(all(local_inputs[name] == digest for name, digest in frozen['local_inputs'].items())\n             and all(local_inputs[name] == digest for name, digest in supplement['local_inputs'].items()),\n             'all original and supplemental premeasurement sources remain unchanged')\n        fixture_path = HERE / 'refusal_fixture_controls.py'\n        fixture_spec = importlib.util.spec_from_file_location('sealed_private_scalar_fixture_controls', fixture_path)\n        fixture = importlib.util.module_from_spec(fixture_spec)\n        exec(compile(fixture_path.read_bytes(), str(fixture_path), 'exec', dont_inherit=True, optimize=0), fixture.__dict__)\n        fixture_report = fixture.verify(HERE)\n        contract = dict(schema='heptatorch.glu-f32.final-candidate-admission.v1',\n            private_scalar_fixture_version=2, original_rejection_fixture_bytes_unchanged=False,\n            all_positive_matrix_case_bytes_unchanged=True,\n            corrected_private_scalar_refusal_inputs=1,\n            original_source_contract_sha256='2b5558e4984e9acc66263c4cc2f7a636c27586f8549179b4382ef32034874b03',\n            refusal_fixture_derivation_sha256=local_inputs['refusal-fixture-derivation.json'],\n"
+        },
+        {
+          "after": "            candidate_functions=args.expected_functions, local_inputs=local_inputs, native_component_basis=basis,\n            input_contract_sha256=sha(frozen_raw), cases=9872, first_backwards=4936,\n            lifecycle_cases=43, rejection_cases=204, real_forward_resource_cases=1, real_backward_resource_cases=1,\n",
+          "after_byte_offset": 5258,
+          "before": "            candidate_functions=args.expected_functions, local_inputs=local_inputs,\n            input_contract_sha256=local_inputs['input-contract.json'],\n            supplement_contract_sha256=local_inputs['supplement-contract.json'],\n            original_main_cases=5914, additional_seed_cases=432, cases=6346, first_backwards=3389,\n            lifecycle_cases=35, rejection_cases=55, real_forward_resource_cases=1, real_backward_resource_cases=1,\n"
+        },
+        {
+          "after": "                            ('source-protocol-controls.json', protocol_controls), ('framework-inverse.json', framework_report),\n",
+          "after_byte_offset": 6129,
+          "before": "                            ('source-protocol-controls.json', protocol_controls),\n"
+        },
+        {
+          "after": "            traceback=traceback.format_exc(), native_executed=False, numerical_qualification=False), sort_keys=True, indent=2) + '\\n')\n",
+          "after_byte_offset": 6957,
+          "before": "            traceback=traceback.format_exc(), native_executed=False, numeric_qualification=False), sort_keys=True, indent=2) + '\\n')\n"
+        },
+        {
+          "after": "    for name in ('expected-project-sha256', 'expected-contract-sha256', 'expected-source-sha256', 'expected-input-contract-sha256'):\n",
+          "after_byte_offset": 7321,
+          "before": "    for name in ('expected-project-sha256', 'expected-contract-sha256', 'expected-source-sha256'):\n"
+        }
+      ],
+      "original_bytes": 8543,
+      "original_path": "tools/current_runtime/glu_f32_qualification_fixture_v2/seal_candidate.py",
+      "original_sha256": "db4f40065565646ad9a62d90cccd983db636073817f1bff0c1fbf8d69579ded0"
+    },
+    "source_protocol.py": {
+      "derived_bytes": 3028,
+      "derived_sha256": "439b443e063b09914a054f33c696bf7c5be45e5edfd37d5ce53ea07ef4791e9c",
+      "edits": [],
+      "original_bytes": 3028,
+      "original_path": "tools/current_runtime/glu_f32_qualification_fixture_v2/source_protocol.py",
+      "original_sha256": "439b443e063b09914a054f33c696bf7c5be45e5edfd37d5ce53ea07ef4791e9c"
+    }
+  },
+  "native_executed": false,
+  "native_qualification_transferred": false,
+  "numerical_predicates_common_functions_byte_identical": true,
+  "operator_observers_and_case_corpus_explicitly_new": true,
+  "schema": "heptatorch.nan-to-num-qualification.framework-inverse.v1"
+}
