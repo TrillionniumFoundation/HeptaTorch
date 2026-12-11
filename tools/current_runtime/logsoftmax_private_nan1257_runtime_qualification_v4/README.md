@@ -1,0 +1,11 @@
+# Explicit unknown-suffix fixture migration for the original 462 runtime gate
+
+The frozen 7b29179f HIA remains unchanged. In the actual v3 run (job 1a266fdb19e-10ced-abe0), 459 of 462 cases passed and cases 456, 458, and 460 failed before their old unknown-suffix controls could finish. Their opcode 125 is a registered convolution request; with absent weight/bias it returns status 1. All original failed requests, responses, complete Owners, and the failed report remain unchanged.
+
+This independent v4 changes precisely two opcode literals in a whole-file derivative of tests/forward_nograd/native.py: 125 to 65535. The current entry and complete command path were interpreted from the actual 1257-function HIA. Both ordinary valid handles and actual FE24 references reach the original unsupported status 4 and empty record. Registered 125, 140, and 141 remain in their actual separate paths. The first route-only model used a high-word token mislabeled as FE; it is preserved, and the corrected model explicitly checks the real FE24 table read. Neither route model executes a native tensor or grants numerical qualification.
+
+Every other native observer byte is recovered by the complete two-edit inverse. All 462 fixed inputs, 243 actual backward cases, 37 protocol controls, three genuine allocation failures/recoveries, 465 sessions, numerical tolerances, tensor metadata, full Owner/mapping rollback, and raw-frame replay predicates remain unchanged. The independent producer and pure reader both load the explicit new recipe namespace; no frozen module object is patched. The fixed Torch reference bytes and all 11 provenance checks / 12,567 wheel members remain mandatory.
+
+Two separate complete800 source reconstructions stay inside the original 1,800-second runtime budget; the original 300-second reference budget and paired oracle lock remain. The complete v3 source/contract and all earlier inverses are captured transitively. The v4 reference supervisor identity is declared separately and uses the same complete original custody reader with its existing two explicit role expressions.
+
+Scope: source-only fixture migration and actual route evidence. Runtime qualification is pending on the same fixed 7b image. No new compiler, cold build, or changed HIA is introduced.
