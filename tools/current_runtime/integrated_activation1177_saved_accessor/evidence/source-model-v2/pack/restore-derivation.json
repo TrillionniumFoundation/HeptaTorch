@@ -1,0 +1,71 @@
+{
+  "schema": "heptatorch.saved1177.dependent-restorer-complete-byte-inverse.v2",
+  "original": "tools/current_runtime/integrated_activation1177_saved_accessor/evidence/source-model-v1/restore.py",
+  "original_sha256": "a15ace945bc454746393e13dab4981f58b028d3148e2960d9dc35b49fd1ec530",
+  "derived_sha256": "b9b29f5a38ee4571b5b7e910d73ab050f977aaa38266c88cc9e804c4753c8539",
+  "edits": [
+    {
+      "before": "\"\"\"Verify all archive parts, complete CAS objects, and restore every original byte and physical mode.\"\"\"",
+      "after": "\"\"\"Verify fixed published parent CAS plus all delta parts, then restore every original byte and mode.\"\"\"",
+      "count": 1
+    },
+    {
+      "before": "def restore(here,out):\n",
+      "after": "PARENT_COMMIT=\"2add84554b9c4c953db88e7aedbd99dd45211b6a\"\nPARENT_INDEX=\"bd74a6c7b791c632ac124f6dcf219c52f79ac9a5417bf1a2233d71808e54de80\"\nPARENT_MANIFEST=\"82d55a3770d0a6c98ca376cdb87095f02d02e3b9eb4c5ffa4eaff714459008c1\"\nPARENT_ARCHIVE=\"74e4ea516df9ff23eb32036989ed0c117f060e986cf88e234b149c5c2d2b253f\"\nPARENT_EVIDENCE=\"tools/current_runtime/integrated_activation1177_owned_view/evidence/source-model-v1\"\ndef whole_file(path):\n path=Path(path);a=path.lstat()\n assert path.resolve(strict=True)==path and stat.S_ISREG(a.st_mode) and a.st_nlink==1\n raw=path.read_bytes();b=path.lstat()\n stamp=lambda s:(s.st_dev,s.st_ino,s.st_mode,s.st_size,s.st_mtime_ns,s.st_ctime_ns)\n assert stamp(a)==stamp(b);return raw\ndef parent_cas(here,idx,tmp,needed):\n here=Path(here).resolve(strict=True)\n declaration=dict(repository=\"TrillionniumFoundation/HeptaTorch\",commit=PARENT_COMMIT,\n  evidence_path=PARENT_EVIDENCE,archive_index_sha256=PARENT_INDEX,\n  manifest_sha256=PARENT_MANIFEST,archive_sha256=PARENT_ARCHIVE)\n assert idx[\"parent\"]==declaration\n iraw=whole_file(here/\"archive-index.json\");assert sha(iraw)==PARENT_INDEX;pi=json.loads(iraw)\n mraw=whole_file(here/\"pack/complete-members.json\");assert sha(mraw)==PARENT_MANIFEST\n m=json.loads(mraw)\n assert m[\"files_count\"]==len(m[\"files\"])==1406 and m[\"raw_bytes\"]==sum(r[\"bytes\"] for r in m[\"files\"].values())==138732501\n expected={r[\"sha256\"] for r in m[\"files\"].values()};assert len(expected)==m[\"unique_objects\"]==1170\n archive=tmp/\"parent.tar.xz\";hh=hashlib.sha256();total=0\n with archive.open(\"xb\") as out:\n  for row in pi[\"parts\"]:\n   rel=PurePosixPath(row[\"path\"]);assert not rel.is_absolute() and \"..\" not in rel.parts and row[\"offset\"]==total\n   raw=whole_file(here/row[\"path\"]);assert len(raw)==row[\"bytes\"] and sha(raw)==row[\"sha256\"]\n   assert hashlib.sha1(b\"blob \"+str(len(raw)).encode()+b\"\\0\"+raw).hexdigest()==row[\"git_blob_sha1\"]\n   out.write(raw);hh.update(raw);total+=len(raw)\n assert len(pi[\"parts\"])==3 and total==pi[\"archive_bytes\"]==23986372 and hh.hexdigest()==pi[\"archive_sha256\"]==PARENT_ARCHIVE\n raw=whole_file(archive)\n assert hashlib.sha1(b\"blob \"+str(len(raw)).encode()+b\"\\0\"+raw).hexdigest()==pi[\"archive_git_blob_sha1\"]\n seen=set()\n with tarfile.open(archive,\"r:xz\") as tf:\n  for info in tf:\n   assert info.isfile() and info.name not in seen and info.mode==0o444;seen.add(info.name)\n   content=tf.extractfile(info).read();assert len(content)==info.size\n   if info.name==\"manifest.json\":assert content==mraw\n   else:\n    assert info.name.startswith(\"cas/\");h=info.name[4:];assert h in expected and sha(content)==h\n    if h in needed:\n     with (tmp/h).open(\"xb\") as f:f.write(content)\n assert seen=={\"manifest.json\"}|{\"cas/\"+h for h in expected}\n assert len(expected&needed)==idx[\"reused_parent_objects\"]==953\n return expected\ndef restore(here,out,parent_evidence):\n",
+      "count": 1
+    },
+    {
+      "before": " here=Path(here);out=Path(out)",
+      "after": " here=Path(here).resolve(strict=True);out=Path(out).absolute()",
+      "count": 1
+    },
+    {
+      "before": " assert sha(mraw)==idx[\"manifest_sha256\"];m=json.loads(mraw)",
+      "after": " assert sha(mraw)==idx[\"manifest_sha256\"]==\"8364bcfb2d204e5bd350929825152a184a0b2a24bed7ba5084864a87e5df7d88\";m=json.loads(mraw)",
+      "count": 1
+    },
+    {
+      "before": " assert m[\"files_count\"]==len(m[\"files\"]) and m[\"raw_bytes\"]==sum(r[\"bytes\"] for r in m[\"files\"].values())",
+      "after": " assert m[\"files_count\"]==len(m[\"files\"])==2541 and m[\"raw_bytes\"]==sum(r[\"bytes\"] for r in m[\"files\"].values())==334615663",
+      "count": 1
+    },
+    {
+      "before": "  tmp=Path(tmp);archive=tmp/\"complete.tar.xz\";hh=hashlib.sha256();total=0",
+      "after": "  tmp=Path(tmp);parent_expected=parent_cas(parent_evidence,idx,tmp,expected)\n  added=expected-parent_expected;assert len(added)==idx[\"delta_objects\"]==505\n  archive=tmp/\"complete.tar.xz\";hh=hashlib.sha256();total=0",
+      "count": 1
+    },
+    {
+      "before": "    rel=PurePosixPath(row[\"path\"]);assert not rel.is_absolute() and \"..\" not in rel.parts\n    raw=(here/row[\"path\"]).read_bytes();assert len(raw)==row[\"bytes\"] and sha(raw)==row[\"sha256\"]",
+      "after": "    rel=PurePosixPath(row[\"path\"]);assert not rel.is_absolute() and \"..\" not in rel.parts and row[\"offset\"]==total\n    raw=whole_file(here/row[\"path\"]);assert len(raw)==row[\"bytes\"] and sha(raw)==row[\"sha256\"]",
+      "count": 1
+    },
+    {
+      "before": "  assert total==idx[\"archive_bytes\"] and hh.hexdigest()==idx[\"archive_sha256\"]",
+      "after": "  assert len(idx[\"parts\"])==2 and total==idx[\"archive_bytes\"] and hh.hexdigest()==idx[\"archive_sha256\"]\n  raw=whole_file(archive)\n  assert hashlib.sha1(b\"blob \"+str(len(raw)).encode()+b\"\\0\"+raw).hexdigest()==idx[\"archive_git_blob_sha1\"]",
+      "count": 1
+    },
+    {
+      "before": "     assert info.name.startswith(\"cas/\");h=info.name[4:];assert h in expected and sha(content)==h",
+      "after": "     assert info.name.startswith(\"cas/\");h=info.name[4:];assert h in added and sha(content)==h",
+      "count": 1
+    },
+    {
+      "before": "  assert seen=={\"manifest.json\"}|{\"cas/\"+h for h in expected}\n  out.mkdir()",
+      "after": "  assert seen=={\"manifest.json\"}|{\"cas/\"+h for h in added}\n  assert all((tmp/h).is_file() for h in expected)\n  out.mkdir()",
+      "count": 1
+    },
+    {
+      "before": " return dict(status=\"PASS_COMPLETE_ORIGINAL_BYTES_MODES_AND_ALL_PARTS_RESTORATION\",files=m[\"files_count\"],bytes=m[\"raw_bytes\"],objects=m[\"unique_objects\"],tar_members=len(expected)+1,qualification_transferred=False)",
+      "after": " return dict(status=\"PASS_COMPLETE_ORIGINAL_BYTES_MODES_PARENT_AND_ALL_DELTA_PARTS_RESTORATION\",files=m[\"files_count\"],bytes=m[\"raw_bytes\"],objects=m[\"unique_objects\"],tar_members=len(added)+1,parent_tar_members=len(parent_expected)+1,reused_objects=len(expected&parent_expected),delta_objects=len(added),parent_commit=PARENT_COMMIT,qualification_transferred=False)",
+      "count": 1
+    },
+    {
+      "before": " a=argparse.ArgumentParser();a.add_argument(\"--output\",type=Path,required=True);args=a.parse_args()\n print(json.dumps(restore(Path(__file__).resolve().parent,args.output),sort_keys=True))",
+      "after": " a=argparse.ArgumentParser();a.add_argument(\"--output\",type=Path,required=True);a.add_argument(\"--parent-evidence\",type=Path,required=True);args=a.parse_args()\n print(json.dumps(restore(Path(__file__).resolve().parent,args.output,args.parent_evidence),sort_keys=True))",
+      "count": 1
+    }
+  ],
+  "all_original_file_restore_and_physical_mode_predicates_preserved": true,
+  "all_original_part_sha256_and_Git_sha1_predicates_preserved": true,
+  "parent_commit": "2add84554b9c4c953db88e7aedbd99dd45211b6a"
+}
