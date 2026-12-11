@@ -1,0 +1,17 @@
+fn native_softmax_exp_nan(x:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(x:u64)
+  mask:u64 = const() {"value":4294967295}
+  word:u64 = bit.and(x,mask)
+  absolute:u64 = const() {"value":2147483647}
+  magnitude:u64 = bit.and(word,absolute)
+  infinity:u64 = const() {"value":2139095040}
+  nan:bool = compare.gt(magnitude,infinity)
+  branch nan quiet(word) finite(word)
+block quiet(q:u64)
+  quiet_bit:u64 = const() {"value":4194304}
+  quieted:u64 = bit.or(q,quiet_bit)
+  ret(quieted)
+block finite(value:u64)
+  exponent:u64 = call(value) {"function":"expf"}
+  ret(exponent)
+end

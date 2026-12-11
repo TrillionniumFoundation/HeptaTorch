@@ -1,0 +1,23 @@
+fn native_softmax_max_nan(s:mutbuf,desc:u64,axis:u64,op:u64,a:u64,b:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,desc:u64,axis:u64,op:u64,a:u64,b:u64)
+  less:u64 = call(a,b) {"function":"ltf"}
+  zero:u64 = const() {"value":0}
+  replace:bool = compare.ne(less,zero)
+  ordinary:u64 = select(replace,b,a)
+  profile:u64 = call(s,desc,axis,op) {"function":"native_softmax_last_profile"}
+  active:bool = compare.ne(profile,zero)
+  branch active classify(a,b,ordinary) finish(ordinary)
+block classify(ca:u64,cb:u64,co:u64)
+  absolute:u64 = const() {"value":2147483647}
+  am:u64 = bit.and(ca,absolute)
+  bm:u64 = bit.and(cb,absolute)
+  inf:u64 = const() {"value":2139095040}
+  an:bool = compare.gt(am,inf)
+  bn:bool = compare.gt(bm,inf)
+  unordered:bool = bool.or(an,bn)
+  mask:u64 = const() {"value":4294967295}
+  masked:u64 = select(unordered,mask,co)
+  ret(masked)
+block finish(result:u64)
+  ret(result)
+end

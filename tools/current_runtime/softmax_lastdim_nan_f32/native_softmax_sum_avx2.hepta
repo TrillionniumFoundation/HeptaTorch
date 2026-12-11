@@ -1,0 +1,43 @@
+fn native_softmax_sum_avx2(s:mutbuf,base:u64,count:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,base:u64,count:u64)
+  zero:u64 = const() {"value":0}
+  empty:bool = compare.eq(count,zero)
+  branch empty nothing(zero) classify(s,base,count)
+block nothing(nothing_value:u64)
+  ret(nothing_value)
+block classify(cs:mutbuf,cb:u64,cn:u64)
+  width:u64 = const() {"value":8}
+  small:bool = compare.lt(cn,width)
+  branch small scalar(cs,cb,cn) vector(cs,cb,cn,width)
+block scalar(ss:mutbuf,sb:u64,sn:u64)
+  first:u64 = const() {"value":0}
+  one:u64 = const() {"value":1}
+  sum:u64 = call(ss,sb,sn,first,one) {"function":"native_softmax_sum_lane"}
+  ret(sum)
+block vector(vs:mutbuf,vb:u64,vn:u64,vwidth:u64)
+  lane0:u64 = const() {"value":0}
+  sum0:u64 = call(vs,vb,vn,lane0,vwidth) {"function":"native_softmax_sum_lane"}
+  lane1:u64 = const() {"value":1}
+  sum1:u64 = call(vs,vb,vn,lane1,vwidth) {"function":"native_softmax_sum_lane"}
+  lane2:u64 = const() {"value":2}
+  sum2:u64 = call(vs,vb,vn,lane2,vwidth) {"function":"native_softmax_sum_lane"}
+  lane3:u64 = const() {"value":3}
+  sum3:u64 = call(vs,vb,vn,lane3,vwidth) {"function":"native_softmax_sum_lane"}
+  lane4:u64 = const() {"value":4}
+  sum4:u64 = call(vs,vb,vn,lane4,vwidth) {"function":"native_softmax_sum_lane"}
+  lane5:u64 = const() {"value":5}
+  sum5:u64 = call(vs,vb,vn,lane5,vwidth) {"function":"native_softmax_sum_lane"}
+  lane6:u64 = const() {"value":6}
+  sum6:u64 = call(vs,vb,vn,lane6,vwidth) {"function":"native_softmax_sum_lane"}
+  lane7:u64 = const() {"value":7}
+  sum7:u64 = call(vs,vb,vn,lane7,vwidth) {"function":"native_softmax_sum_lane"}
+  addition:u64 = const() {"value":0}
+  pair04:u64 = call(sum4,sum0,addition) {"function":"native_softmax_binary_f32"}
+  pair15:u64 = call(sum5,sum1,addition) {"function":"native_softmax_binary_f32"}
+  pair26:u64 = call(sum6,sum2,addition) {"function":"native_softmax_binary_f32"}
+  pair37:u64 = call(sum7,sum3,addition) {"function":"native_softmax_binary_f32"}
+  even:u64 = call(pair26,pair04,addition) {"function":"native_softmax_binary_f32"}
+  odd:u64 = call(pair37,pair15,addition) {"function":"native_softmax_binary_f32"}
+  reduced:u64 = call(odd,even,addition) {"function":"native_softmax_binary_f32"}
+  ret(reduced)
+end

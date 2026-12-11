@@ -1,0 +1,76 @@
+fn native_softmax_binary_f32(a:u64,b:u64,op:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(a:u64,b:u64,op:u64)
+  mask:u64 = const() {"value":4294967295}
+  aa:u64 = bit.and(a,mask)
+  bb:u64 = bit.and(b,mask)
+  abs_mask:u64 = const() {"value":2147483647}
+  am:u64 = bit.and(aa,abs_mask)
+  bm:u64 = bit.and(bb,abs_mask)
+  inf:u64 = const() {"value":2139095040}
+  a_nan:bool = compare.gt(am,inf)
+  branch a_nan quiet(aa) second(aa,bb,op,am,bm)
+block quiet(q:u64)
+  qbit:u64 = const() {"value":4194304}
+  quieted:u64 = bit.or(q,qbit)
+  ret(quieted)
+block second(a1:u64,b1:u64,op1:u64,am1:u64,bm1:u64)
+  inf1:u64 = const() {"value":2139095040}
+  b_nan:bool = compare.gt(bm1,inf1)
+  branch b_nan quiet(b1) classify(a1,b1,op1,am1,bm1)
+block classify(a2:u64,b2:u64,op2:u64,am2:u64,bm2:u64)
+  z:u64 = const() {"value":0}
+  one:u64 = const() {"value":1}
+  two:u64 = const() {"value":2}
+  three:u64 = const() {"value":3}
+  inf2:u64 = const() {"value":2139095040}
+  sign:u64 = const() {"value":2147483648}
+  ai:bool = compare.eq(am2,inf2)
+  bi:bool = compare.eq(bm2,inf2)
+  az:bool = compare.eq(am2,z)
+  bz:bool = compare.eq(bm2,z)
+  both_inf:bool = bool.and(ai,bi)
+  both_zero:bool = bool.and(az,bz)
+  azi:bool = bool.and(az,bi)
+  bzi:bool = bool.and(bz,ai)
+  zero_inf:bool = bool.or(azi,bzi)
+  div_invalid:bool = bool.or(both_zero,both_inf)
+  sx:u64 = bit.xor(a2,b2)
+  sd:u64 = bit.and(sx,sign)
+  unlike:bool = compare.ne(sd,z)
+  alike:bool = compare.eq(sd,z)
+  add_invalid:bool = bool.and(both_inf,unlike)
+  sub_invalid:bool = bool.and(both_inf,alike)
+  op_add:bool = compare.eq(op2,z)
+  op_sub:bool = compare.eq(op2,one)
+  op_mul:bool = compare.eq(op2,two)
+  op_div:bool = compare.eq(op2,three)
+  bad_add:bool = bool.and(op_add,add_invalid)
+  bad_sub:bool = bool.and(op_sub,sub_invalid)
+  bad_mul:bool = bool.and(op_mul,zero_inf)
+  bad_div:bool = bool.and(op_div,div_invalid)
+  bad_pair0:bool = bool.or(bad_add,bad_sub)
+  bad_pair1:bool = bool.or(bad_mul,bad_div)
+  bad:bool = bool.or(bad_pair0,bad_pair1)
+  branch bad invalid() choose(a2,b2,op_add,op_sub,op_mul)
+block choose(a3:u64,b3:u64,adding:bool,subtracting:bool,multiplying:bool)
+  branch adding add(a3,b3) remaining(a3,b3,subtracting,multiplying)
+block remaining(a4:u64,b4:u64,sub4:bool,mul4:bool)
+  branch sub4 subtract(a4,b4) product(a4,b4,mul4)
+block product(a5:u64,b5:u64,mul5:bool)
+  branch mul5 multiply(a5,b5) divide(a5,b5)
+block add(adda:u64,addb:u64)
+  added:u64 = call(adda,addb) {"function":"addf"}
+  ret(added)
+block subtract(suba:u64,subb:u64)
+  subtracted:u64 = call(suba,subb) {"function":"subf"}
+  ret(subtracted)
+block multiply(mula:u64,mulb:u64)
+  multiplied:u64 = call(mula,mulb) {"function":"mulf"}
+  ret(multiplied)
+block divide(diva:u64,divb:u64)
+  divided:u64 = call(diva,divb) {"function":"divf"}
+  ret(divided)
+block invalid()
+  invalid_nan:u64 = const() {"value":4290772992}
+  ret(invalid_nan)
+end

@@ -1,0 +1,31 @@
+fn native_softmax_sum_lane(s:mutbuf,base:u64,count:u64,lane:u64,stride:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,base:u64,count:u64,lane:u64,stride:u64)
+  four:u64 = const() {"value":4}
+  offset:u64 = int.mul.wrap(lane,four)
+  address:u64 = int.add.wrap(base,offset)
+  value:u64 = call(s,address) {"function":"get4"}
+  next:u64 = int.add.wrap(lane,stride)
+  jump loop(s,base,count,next,stride,value)
+block loop(ls:mutbuf,lb:u64,ln:u64,li:u64,ld:u64,lv:u64)
+  more:bool = compare.lt(li,ln)
+  branch more element(ls,lb,ln,li,ld,lv) finish(lv)
+block element(es:mutbuf,eb:u64,en:u64,ei:u64,ed:u64,ev:u64)
+  efour:u64 = const() {"value":4}
+  eoffset:u64 = int.mul.wrap(ei,efour)
+  eat:u64 = int.add.wrap(eb,eoffset)
+  ew:u64 = call(es,eat) {"function":"get4"}
+  ewidth:u64 = const() {"value":8}
+  etail:u64 = int.rem.checked(en,ewidth)
+  ewhole:u64 = int.sub.wrap(en,etail)
+  evector:bool = compare.eq(ed,ewidth)
+  epartial:bool = compare.ge(ei,ewhole)
+  ereverse:bool = bool.and(evector,epartial)
+  esource1:u64 = select(ereverse,ew,ev)
+  esource2:u64 = select(ereverse,ev,ew)
+  eaddition:u64 = const() {"value":0}
+  summed:u64 = call(esource1,esource2,eaddition) {"function":"native_softmax_binary_f32"}
+  advanced:u64 = int.add.wrap(ei,ed)
+  jump loop(es,eb,en,advanced,ed,summed)
+block finish(result:u64)
+  ret(result)
+end

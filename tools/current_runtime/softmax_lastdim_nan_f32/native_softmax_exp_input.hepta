@@ -1,0 +1,16 @@
+fn native_softmax_exp_input(s:mutbuf,desc:u64,axis:u64,op:u64,x:u64,maximum:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,desc:u64,axis:u64,op:u64,x:u64,maximum:u64)
+  profile:u64 = call(s,desc,axis,op) {"function":"native_softmax_last_profile"}
+  zero:u64 = const() {"value":0}
+  active:bool = compare.ne(profile,zero)
+  branch active precise(x,maximum) legacy(x,maximum)
+block precise(px:u64,pm:u64)
+  subtraction:u64 = const() {"value":1}
+  difference:u64 = call(px,pm,subtraction) {"function":"native_softmax_binary_f32"}
+  exponent:u64 = call(difference) {"function":"native_softmax_exp_nan"}
+  ret(exponent)
+block legacy(lx:u64,lm:u64)
+  old_difference:u64 = call(lx,lm) {"function":"subf"}
+  old_exponent:u64 = call(old_difference) {"function":"expf"}
+  ret(old_exponent)
+end
