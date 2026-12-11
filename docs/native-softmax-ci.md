@@ -23,3 +23,9 @@ The local execution in `evidence/frozen-softmax-container-20261211/` actually re
 Nineteen actual refusal checks cover changed isolation settings, a changed complete numerical tail, and optimized Python. Historical failures are retained, including an initial preparation path error and a configuration parser that initially rejected Docker's explicit `no-new-privileges=true` spelling. The corrected parser accepts only true spellings; both the daemon configuration and the kernel process status must confirm the property.
 
 Docker's primary documentation describes [network none](https://docs.docker.com/engine/network/drivers/none/), the [container restrictions](https://docs.docker.com/reference/cli/docker/container/run/), and [local root-filesystem import](https://docs.docker.com/reference/cli/docker/image/import/).
+
+## Actual hosted execution
+
+[GitHub run 48819346729](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/48819346729), commit `8c41313cbbb2c7b43e83b40d9354d333daba5766`, completed successfully on December 11, 2026. Its complete log confirms all 146 input bindings, restoration, actual compilation/linking/execution, 690 exact official candidate cases, 12 controls and all 1,404 frames. The rebuilt candidate ELF remains `0789823e17d70c0a2551adbb91399f6551f99403a71a0e2fbd28329477f610db`.
+
+The complete hosted log and API run/job/artifact receipts are committed under `evidence/frozen-softmax-container-20261211/cloud-48819346729.*`. The uploaded full mode-preserving execution artifact is identified there by artifact ID 16538509531 and SHA256 `0d0d5cfc3159b188955ca9a8f64698bdd8f14f5ce2346b3e42243a217665a34b`; the artifact has GitHub's recorded expiration, while the committed log and receipts remain available with the repository. This closes the hosted isolation-startup blocker for this frozen forward profile only.
