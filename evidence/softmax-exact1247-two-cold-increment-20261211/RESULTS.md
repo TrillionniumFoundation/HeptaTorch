@@ -1,0 +1,7 @@
+# Exact1247 actual two-cold product and report increment
+
+The original succeeded job1a265c12fe6-10ced-9992 built frozen241f/1247 twice with25 units each. This increment includes both complete native build directories, all50 compiler objects, both f5a14acf ELF files, all52 full file-comparison pairs, both build/stack/limit records, every actual closed JSON report and identity manifest, original logs and raw H authority, full controller sources and their byte inverses. Each included original was physically restored and compared byte-for-byte and mode-for-mode.
+
+All1548 fresh-source and1549 pair-source identities are complete. This small increment does not contain all their transitive physical source bytes and is NOT a fully offline source-reproduction package. The unchanged164,003,516-byte complete archive e212c05e... and its19 fixed parts remain the explicit dependency; dependency.json and the complete member catalog identify all omitted originals precisely. The complete source packet remains preserved and will be published separately.
+
+This is source/cold-build evidence only, not numerical runtime, Softmin, Expm1, full-autograd or whole-PyTorch qualification. Old9428 unknown/cancel_unknown outcome is unchanged. No compiler, cold build, reference or numerical gate was executed by this packager. Binary objects are staged until their actual Git receipts are supplied; root alone owns tree/commit/ref.

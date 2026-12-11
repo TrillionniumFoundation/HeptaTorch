@@ -10,6 +10,7 @@ HeptaTorch 使用 **HIA 原生源码**实现张量数值、对象分配、梯度
 
 | 实现或候选 | 已完成的实际工作 | 剩余验收 |
 | --- | --- | --- |
+| Exact1247 actual two-cold products / source reports | Two independent 25-unit builds; 52 tool processes and complete file comparisons; all 50 objects and 2 ELF files archived | Actual source/cold passed; no Tensor/autograd runtime qualification; 5,046 transitive originals explicitly outside this bounded packet |
 | Retained intermediate gradients bb89 / 1,271 functions | 25 production files; fixed 250 cases / 1,000 rounds; own native 13,084 full frames, 221 rollbacks and 24 semantic commits | Fixed domain passed; new retainTrue baseline has 29 differing cases / 60; one cold only, no full800/two-cold transfer |
 | LogSoftmax1257 runtime source / exact1247 original35 binding | 7 production files; actual full800 source admission, 47 refusal controls, 1,758 input identities; genuine cold9992 binding | Source admission passed; runtime ancestry cost exceeds unchanged 1,800s budget; original35 numerical outcome pending |
 | 中间目标传播与 Saved 错误状态修复 | [75 份实现文件及实际原生记录](evidence/targeted-grad-saved-exception1270-code-native-20261211/ROOT_REVIEW.md)：`caff4abb…` 原四条失败已修复；250 案例／1,000 轮有界模型与 12,854 帧真实 native 回放通过，406 次完整回滚及 4 次语义错误提交均匹配 | 包含完整 HIA 与 664 份选定原件；200 轮 retained-intermediate 仍明确不支持；全量逐帧归档、完整 800／两冷及 API 合同另行验收 |
