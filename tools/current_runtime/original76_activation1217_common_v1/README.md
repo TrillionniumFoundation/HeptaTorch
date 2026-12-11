@@ -1,0 +1,3 @@
+Common1217 original76 source preparation only
+
+Every original 26/32/14/4 case, expectation, predicate and order remains unchanged. The original explicit grad_fn observer adapter is reused by its full frozen SHA. This preparer requires the future unique common cold job, authoritative terminal, chain, both build identities and actual ELF as external exact arguments, and independently replays the full original physical profile. Its source callback returns the same canonical800 bytes with one explicit legacy proof alias; no previous cold or numerical qualification transfers. The old75/76 failure remains a failure. No native or reference execution occurs during source preparation.

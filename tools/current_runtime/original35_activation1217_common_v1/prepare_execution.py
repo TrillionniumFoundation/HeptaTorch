@@ -1,0 +1,460 @@
+#!/usr/bin/env python3
+"""Derive all original35/F64 observer source around one actual successor.
+
+Every original file is physically bound and recovered byte-for-byte through
+the recorded stages. Preparation never grants native or reference PASS.
+"""
+import argparse
+import ast
+import hashlib
+import importlib.util
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import types
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[2]
+HERE = ROOT / "tools/current_runtime/successor_admission"
+METADATA = ROOT / "tools/current_runtime/canonical972_admission/metadata"
+ORIGINALS_SHA = "a9fe2901e18c335016ed9095776c5a8e8400b3a21ca95e9df609d79602ce2c78"
+CONSTRUCTOR_OBSERVER = "tests/current_runtime_original35/observer.py"
+CONSTRUCTOR_SHA = "b45d14f848daf65fce29c662bd5d26bda75d1c9ef1af2eade877c73d88508509"
+OBSERVER_INPUTS_SHA = "362dcee9af9f509f04074107a9c297aa235a2ea365ac497912f5387faf9067d2"
+
+
+def sha(raw):
+    return hashlib.sha256(raw).hexdigest()
+
+
+def need(value, message):
+    if not value:
+        raise ValueError("successor observer preparation: " + message)
+
+
+def encoded(value):
+    return (json.dumps(value, indent=2, sort_keys=True, allow_nan=False) + "\n").encode()
+
+
+def module(path, raw, role):
+    result = types.ModuleType(role)
+    result.__file__ = str(path)
+    sys.modules[role] = result
+    exec(compile(raw, str(path), "exec", dont_inherit=True, optimize=0), result.__dict__)
+    return result
+
+
+def write(path, raw):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("xb") as stream:
+        stream.write(raw)
+
+
+def changed_definitions(rewrite, before, after):
+    old, new = rewrite.definitions(before), rewrite.definitions(after)
+    need(old.keys() == new.keys(), "only the registered definitions may be adapted")
+    return sorted(name for name in old if old[name] != new[name])
+
+
+def edits(rewrite, raw, rows):
+    rows = [dict(label=label, before=before, after=after, count=1)
+            for label, before, after in rows if before != after]
+    proposed = raw
+    for row in rows:
+        before, after = row["before"].encode(), row["after"].encode()
+        need(before and proposed.count(before) == 1 and after not in proposed,
+             "one complete explicit source adapter anchor: " + row["label"])
+        proposed = proposed.replace(before, after, 1)
+    return rewrite.derive(raw, rows, changed_definitions(rewrite, raw, proposed))
+
+
+def source_transition(canonical, candidate, profile, original_reader):
+    old = original_reader.bodies(canonical, 800)
+    new = original_reader.bodies(candidate, profile["functions"])
+    need(set(old) <= set(new), "every original800 definition remains in the successor")
+    changed = {name for name in old if old[name] != new[name]}
+    added = set(new) - set(old)
+    shared = set(old) - changed
+    delta = original_reader.HEADER + b"".join(new[name] for name in new if name in changed | added)
+    contract = dict(schema="heptatorch.canonical-current-complete-source-transition.v1",
+        canonical_source_sha256=sha(canonical), source_sha256=sha(candidate), canonical_functions=800,
+        functions=profile["functions"], units=profile["units"], canonical_bytes=len(canonical), source_bytes=len(candidate),
+        canonical_order=list(old), candidate_order=list(new), unchanged_functions=len(shared),
+        shared_body_sha256={name:sha(old[name]) for name in sorted(shared)},
+        changed={name:dict(before_sha256=sha(old[name]), before_bytes=len(old[name]),
+                           after_sha256=sha(new[name]), after_bytes=len(new[name])) for name in sorted(changed)},
+        added={name:dict(sha256=sha(new[name]), bytes=len(new[name])) for name in sorted(added)},
+        delta_sha256=sha(delta), delta_functions=len(changed | added),
+        actual_profile_source_partition_sha256=profile["source_partition_proof_sha256"],
+        source_contract_origin="new complete source-only description after actual successor inverse admission",
+        source_lineage_only=True, numerical_qualification_transferred=False, native_execution_performed=False,
+        full_pytorch_rewrite_complete=False)
+    restored, proof = original_reader.restore(candidate, canonical, delta, contract)
+    need(restored == canonical and proof["whole_round_trip_exact"], "whole actual-source forward and inverse")
+    return contract, delta, proof
+
+
+def prepare(admission_path, expected_admission_sha256, output, validation_source):
+    need(not sys.flags.optimize and __debug__, "all source checks enabled")
+    need(sys.implementation.name == "cpython" and sys.version_info[:2] == (3, 12),
+         "CPython 3.12 is required for the frozen AST identities and Half input corpus")
+    profile_module = module(HERE / "profile.py", (HERE / "profile.py").read_bytes(), "successor_prepare_profile")
+    inputs = profile_module.Inputs()
+    inputs.bind(Path(__file__).resolve())
+    locked = profile_module.pins(inputs)
+    observer_pins = json.loads(inputs.bind(HERE / "frozen-observer-inputs.json", OBSERVER_INPUTS_SHA))
+    receipt = json.loads(inputs.bind(admission_path.resolve(strict=True), expected_admission_sha256))
+    need(receipt["status"] == "PASS_TWO_COLD_BUILD_AND_SOURCE_ADMISSION_ONLY"
+         and receipt["numerical_qualification_transferred"] is False,
+         "one explicitly bound real two-cold admission")
+    callback_row = receipt["source_inverse_implementation"]
+    callback_path = Path(callback_row["path"])
+    callback = profile_module.load(callback_path, "successor_prepare_inverse", inputs, callback_row["sha256"])
+    prior_profile = receipt["profile"]
+    profile, replay = profile_module.admit_pair(prior_profile["build_directory"], prior_profile["second_build_directory"],
+        callback.verify, expected_build_sha256=(prior_profile["build_sha256"], prior_profile["second_build_sha256"]),
+        bind=inputs.bind)
+    need(profile == prior_profile and replay["profile_sha256"] == receipt["profile_sha256"],
+         "complete physical build/source admission replays before source adaptation")
+    physical_build = json.loads(inputs.bind(Path(profile["build_directory"]) / "build.json", profile["build_sha256"]))
+    manifest_paths = [Path(path) for path,row in physical_build["inputs"].items()
+                      if Path(path).name == "manifest.json" and row["sha256"] == profile["manifest_sha256"]]
+    need(len(manifest_paths) == 1, "one actual original source-partition manifest in the producer receipt")
+    original_manifest = manifest_paths[0]
+    original_manifest_raw = inputs.bind(original_manifest, profile["manifest_sha256"])
+    need(original_manifest_raw == inputs.bind(Path(profile["source_manifest"]), profile["manifest_sha256"]),
+         "original partition input and cold manifest copy have the same entire bytes")
+    for unit in json.loads(original_manifest_raw)["units"]:
+        need(inputs.bind(original_manifest.parent / unit["path"], unit["sha256"])
+             == inputs.bind(Path(profile["build_directory"]) / (unit["name"] + ".hepta"), unit["sha256"]),
+             "every original partition input is the actual compiled source")
+    metadata_profile = dict(profile, source_manifest=str(original_manifest),
+                            cold_build_manifest=profile["source_manifest"],
+                            source_manifest_role="actual original source-partition input from the cold producer receipt")
+    original_raw = inputs.bind(METADATA / "original-inputs.json", ORIGINALS_SHA)
+    inventory = json.loads(original_raw)
+    need((inventory["original_group_count"], inventory["original_case_count"],
+          inventory["additional_f64_view_cases"], inventory["additional_f64_view_sessions"])
+         == (35, 16365, 1124, 1175) and len(inventory["original_files"]) == 205,
+         "all original complete observer and F64 denominators remain mandatory")
+    originals = {relative:inputs.bind(ROOT / relative, digest) for relative,digest in inventory["original_files"].items()}
+    originals[CONSTRUCTOR_OBSERVER] = inputs.bind(ROOT / CONSTRUCTOR_OBSERVER, CONSTRUCTOR_SHA)
+    rewrite_raw = inputs.bind(METADATA / "rewrite.py", locked[(METADATA / "rewrite.py").relative_to(ROOT).as_posix()])
+    rewrite = module(METADATA / "rewrite.py", rewrite_raw, "successor_original_rewrite")
+    output = output.absolute()
+    need(output.resolve() == output and not output.exists() and not output.is_relative_to(ROOT),
+         "new physically separate source preparation directory")
+    output.mkdir(parents=True)
+    metadata_dir = output / "metadata"
+    recipe_derivations = {}
+    n, u = profile["functions"], profile["units"]
+    replacements = {
+        "recipes_core.py": [
+            ("exact actual source-partition unit count", "assert profile['units'] == len(profile['object_sha256']) == 21",
+             f"assert profile['units'] == len(profile['object_sha256']) == {u}"),
+            ("exact actual recipe unit count", "assert u == 21", f"assert u == {u}"),
+            ("actual resource source description", "actual972 resource paths", "actual successor resource paths")],
+        "recipes_numeric.py": [
+            ("exact actual numerical-admission unit count", "assert units == 21", f"assert units == {u}"),
+            ("actual linked-rounding description", "the actual21-object build links", f"the actual{u}-object build links")],
+        "recipes_structural.py": [
+            ("exact complete source proof and partition denominators", "assert type(n) is int and n == 972 and u == 21",
+             f"assert type(n) is int and n == {n} and u == {u}")],
+        "recipes_dependencies.py": [
+            ("actual outer reader physical-input description", "all actual21-object build inputs", f"all actual{u}-object build inputs")],
+        "rewrite.py": [
+            ("explicit successor admission loader", "tools/current_runtime/canonical933_admission/runtime.py",
+             "tools/current_runtime/successor_admission/runtime.py")],
+    }
+    for name in ("prepare.py", "rewrite.py", "recipes_core.py", "recipes_numeric.py", "recipes_dependencies.py", "recipes_structural.py"):
+        path = METADATA / name
+        raw = inputs.bind(path, locked[path.relative_to(ROOT).as_posix()])
+        changed, proof = edits(rewrite, raw, replacements.get(name, []))
+        write(metadata_dir / name, changed)
+        recipe_derivations[name] = proof
+    write(metadata_dir / "original-inputs.json", original_raw)
+    preparer = module(metadata_dir / "prepare.py", (metadata_dir / "prepare.py").read_bytes(), "successor_complete_metadata_preparer")
+    derived, records, adapted_profile = preparer.plan(originals, inventory, metadata_profile, structural=True)
+    records["additional_original_inputs"] = {CONSTRUCTOR_OBSERVER:CONSTRUCTOR_SHA}
+    records["total_original_files_verified"] = 206
+    constructor_before = ('    constructor_pins, constructor_transition = checked_transition(\n'
+                          '        build, bodies, config["function_pins"], CONSTRUCTORS)\n')
+    constructor_after = ('    current_constructor_admission = load(\n'
+                         '        ROOT / "tools/current_runtime/successor_admission/constructor.py",\n'
+                         '        "successor_original35_constructor_admission")\n'
+                         '    constructor_pins, constructor_transition = current_constructor_admission.checked_transition(\n'
+                         '        build, bodies, config["function_pins"], CONSTRUCTORS,\n'
+                         '        ROOT, directory, inputs, checked_transition)\n')
+    before = derived[CONSTRUCTOR_OBSERVER]
+    after, proof = edits(rewrite, before, [("actual successor constructor source admission", constructor_before, constructor_after)])
+    derived[CONSTRUCTOR_OBSERVER] = after
+    records["files"][CONSTRUCTOR_OBSERVER] = dict(original_sha256=sha(before), derived_sha256=sha(after), stages=[proof])
+    controls_path = HERE / "control_sources.py"
+    controls = module(controls_path, inputs.bind(controls_path), "successor_complete_control_sources")
+    derived, records, extra_files, control_proof = controls.apply(
+        derived, records, preparer, rewrite, ROOT, inputs, observer_pins, profile)
+    coordinator_path = HERE / "coordinator_sources_v3.py"
+    coordinator = module(coordinator_path, inputs.bind(coordinator_path, "c83acc6a1d84673e67a89bd514fcaec342668e68c96baf76e7da4bcd4df1b452"), "successor_scoped_complete_census")
+    derived, records, extra_files, coordinator_proof = coordinator.apply(
+        derived, records, extra_files, rewrite, inputs, adapted_profile)
+    need(profile["source_sha256"] == "00c1e41e006c12cd4807a5513a0a2e50f0e5030bcf22a095f4ca736c2c11b084" and n == 1217 and u == 24, "exact final source population")
+    legacy_relative = "tests/current_runtime_legacy/run.py"
+    legacy_before = derived[legacy_relative]
+    need(sha(legacy_before) == "e4f3c6118ce66bcec7489533a876652075674bca86ecb05cb4183b0a1780cb42", "entire previously admitted original76 driver")
+    explicit_adapter_relative = "tools/current_runtime/integrated_activation1177_gradfn_mode/observer_adapter.py"
+    extra_files[explicit_adapter_relative] = inputs.bind(ROOT / explicit_adapter_relative, "de17ccab84ee8367f9e0936b874c87da3ac02a9e3140d5bf0c066aa462331432")
+    legacy_after, explicit_proof = edits(rewrite, legacy_before, [("explicit actual grad_fn observation transport", '        configuration, frozen, dependencies, observer = frozen_sources(out, bind)\n', '        configuration, frozen, dependencies, observer = frozen_sources(out, bind)\n        _explicit_adapter_path = ROOT / "tools/current_runtime/integrated_activation1177_gradfn_mode/observer_adapter.py"\n        _explicit_adapter_raw = bind(_explicit_adapter_path, "de17ccab84ee8367f9e0936b874c87da3ac02a9e3140d5bf0c066aa462331432")\n        _explicit_spec = importlib.util.spec_from_file_location(\'original76_explicit_gradfn_observer_adapter\', _explicit_adapter_path)\n        _explicit_adapter = importlib.util.module_from_spec(_explicit_spec)\n        exec(compile(_explicit_adapter_raw, str(_explicit_adapter_path), \'exec\', dont_inherit=True, optimize=0), _explicit_adapter.__dict__)\n        configuration, frozen, dependencies, observer = _explicit_adapter.apply(configuration, frozen, dependencies, observer, out, bind)\n')])
+    need(explicit_proof["changed_definitions"] == ["main"], "only actual observer input transport")
+    derived[legacy_relative] = legacy_after
+    if legacy_relative not in records["files"]:
+        need(legacy_before == originals[legacy_relative],
+             "an unrecorded observer predecessor must be the complete original")
+        records["files"][legacy_relative] = dict(
+            original_sha256=sha(originals[legacy_relative]), stages=[])
+    else:
+        need(records["files"][legacy_relative]["original_sha256"] == sha(originals[legacy_relative])
+             and records["files"][legacy_relative]["derived_sha256"] == sha(legacy_before),
+             "the complete previous recorded observer must match its source stage")
+    records["files"][legacy_relative]["stages"].append(explicit_proof)
+    records["files"][legacy_relative]["derived_sha256"] = sha(legacy_after)
+    write(output / "original76-getter-source-derivation.json", encoded(explicit_proof))
+    preparer.verify_derivations(originals, derived, records)
+    for relative, raw in originals.items():
+        write(output / "original" / relative, raw)
+        write(output / "candidate" / relative, derived[relative])
+    canonical = inputs.bind(ROOT / "tools/current_runtime/source/runtime.hepta", profile_module.CANONICAL)
+    source = inputs.bind(Path(profile["build_directory"]) / "runtime.hepta", profile["source_sha256"])
+    transition_path = ROOT / "tools/current_runtime/canonical933_admission/transition.py"
+    transition_raw = inputs.bind(transition_path, locked[transition_path.relative_to(ROOT).as_posix()])
+    transition_reader = module(transition_path, transition_raw, "successor_complete_transition")
+    contract, delta, inverse = source_transition(canonical, source, profile, transition_reader)
+    # Supply the real frozen repository dependencies alongside the isolated
+    # observer files. Existing derived files are never overwritten. Reference
+    # installations and external native builds are never copied or rewritten.
+    copied = {}
+    tracked = set(subprocess.check_output(["git", "ls-files", "-z", "--", "tools", "tests", "compatibility", "validation"],
+                                         cwd=ROOT).decode().split("\0"))
+    for directory in ("tools", "tests", "compatibility", "validation"):
+        for origin in sorted((ROOT / directory).rglob("*")):
+            if not origin.is_file() or "__pycache__" in origin.parts:
+                continue
+            relative = origin.relative_to(ROOT)
+            if relative.as_posix() not in tracked:
+                continue
+            if (relative.parts[:3] == ("tools", "current_runtime", "successor_admission")
+                    or relative.as_posix() in extra_files
+                    or relative.as_posix() in (
+                        "tools/current_runtime/successor_resource_allocation/marker_proof.py",
+                        "tools/current_runtime/successor_dtype_observers/f64_sqrt_successor.py",
+                        "tools/current_runtime/successor_dtype_observers/f64-overlay-contract.json")):
+                continue
+            destination = output / "candidate" / relative
+            if destination.exists():
+                continue
+            raw = inputs.bind(origin, observer_pins.get(relative.as_posix()))
+            write(destination, raw)
+            os.chmod(destination, origin.stat().st_mode & 0o777)
+            copied[relative.as_posix()] = sha(raw)
+    write(output / "original/tools/current_runtime/source/runtime.hepta", canonical)
+    candidate_here = output / "candidate/tools/current_runtime/successor_admission"
+    generated_runtime = {}
+    runtime_path = ROOT / "tools/current_runtime/canonical933_admission/runtime.py"
+    runtime_raw = inputs.bind(runtime_path, locked[runtime_path.relative_to(ROOT).as_posix()])
+    runtime_rows = [
+        ("exact source-derived runtime unit count",
+         'and profile["functions"] == contract["functions"] and profile["units"] == contract["units"] == 17,',
+         f'and profile["functions"] == contract["functions"] and profile["units"] == contract["units"] == {u},'),
+        ("exact current complete cold reader unit count",
+         '(profile["source_sha256"], profile["native_sha256"], profile["functions"], 17),',
+         f'(profile["source_sha256"], profile["native_sha256"], profile["functions"], {u}),'),
+        ("actual runtime physical-unit description", 'all17 objects', f'all{u} objects'),
+        ("actual profile physical-unit description", 'functions/17-object profile', f'functions/{u}-object profile'),
+    ]
+    runtime, runtime_proof = edits(rewrite, runtime_raw, runtime_rows)
+    generated_runtime["runtime.py"] = runtime
+    generated_runtime["transition.py"] = transition_raw
+    command_path = ROOT / "tools/current_runtime/canonical933_admission/command_routes.py"
+    command_raw = inputs.bind(command_path, observer_pins[command_path.relative_to(ROOT).as_posix()])
+    tree = ast.parse(command_raw)
+    guard = next(node for node in tree.body if isinstance(node, ast.FunctionDef) and node.name == "command_guard")
+    command_guard = ast.get_source_segment(command_raw.decode(), guard)
+    current_bodies = transition_reader.bodies(source, n)
+    import re
+    hooks = re.findall(rb'v494:u64 = call\(v467,v469,v470,v474,v475\) \{"function":"([A-Za-z_][A-Za-z_0-9]*)"\}', current_bodies["command"])
+    need(len(hooks) == 1 and hooks[0].decode() in current_bodies, "one actual command unary delegation hook")
+    target = hooks[0].decode()
+    need(command_guard.count("native_parameterized_leaky_unary") == 3, "all three original command hook guards")
+    command, command_proof = edits(rewrite, command_raw, [("actual unary hook outside unchanged original request domains",
+        command_guard, command_guard.replace("native_parameterized_leaky_unary", target))])
+    generated_runtime["command_routes.py"] = command
+    fe_path = ROOT / "tools/current_runtime/canonical933_admission/fe_routes.py"
+    fe_raw = inputs.bind(fe_path, observer_pins[fe_path.relative_to(ROOT).as_posix()])
+    fe, fe_proof = edits(rewrite, fe_raw, [
+        ("all actual source-derived FE objects", "and profile['units'] == len(built['units']) == 17", f"and profile['units'] == len(built['units']) == {u}"),
+        ("actual FE source-unit description", "complete17-object build", f"complete{u}-object build"),
+        ("explicit actual FE support binding scope", "functions=18, complete17_object_build_and_link_admitted=True)",
+         f"functions=18, complete_current_build_and_link_admitted=True, actual_object_count={u})"),
+    ])
+    generated_runtime["fe_routes.py"] = fe
+    generated_runtime["constructor.py"] = inputs.bind(HERE / "constructor.py")
+    ctor_contract_path = ROOT / "tools/current_runtime/canonical933_constructor_admission/source-contract.json"
+    ctor_contract = json.loads(inputs.bind(ctor_contract_path, observer_pins[ctor_contract_path.relative_to(ROOT).as_posix()]))
+    ctor_reader_path = ROOT / ctor_contract["transition"]["relative"]
+    ctor_reader_raw = inputs.bind(ctor_reader_path, ctor_contract["transition"]["sha256"])
+    ctor_source_reader, ctor_source_proof = edits(rewrite, ctor_reader_raw, [
+        ("explicit historical source-only argument",
+         "def checked_transition(build, bodies, published_pins, constructor_names):",
+         "def checked_transition(canonical_source, bodies, published_pins, constructor_names):"),
+        ("complete recovered source replaces historical image selector",
+         '    reviewed_image = (build["source_sha256"], build["native_sha256"]) == OWNER800\n',
+         '    require(sha(canonical_source) == OWNER800[0], "complete recovered canonical800 source")\n    reviewed_image = sha(canonical_source) == OWNER800[0]\n'),
+    ])
+    generated_runtime["constructor_source_reader.py"] = ctor_source_reader
+    generated_runtime["original-inputs.json"] = original_raw
+    generated_runtime["actual-profile.json"] = encoded(adapted_profile)
+    generated_runtime["derivations.json"] = encoded(records)
+    generated_runtime["source-transition.json"] = encoded(contract)
+    generated_runtime["delta.hepta"] = delta
+    for name, raw in generated_runtime.items():
+        write(candidate_here / name, raw)
+    for relative, raw in extra_files.items():
+        need(relative not in originals, "additional helper source cannot replace a registered original observer")
+        write(output / "candidate" / relative, raw)
+    mode_contract = json.loads(inputs.bind(ROOT / "tests/current_runtime_metadata10/source.json",
+        "e1019b0629106cbd7b439967536f0a7b5768ed921ce3503d722371793a92eb18"))
+    stride_contract = json.loads(inputs.bind(ROOT / "tests/current_runtime_asstrided/sources.json",
+        "28ebdd8182315916c6caa58220f3225fae30050038b2419f674d28ddcad9639b"))
+    need(len(mode_contract["dependencies"]) == 7 and len(stride_contract["repository_files"]) == 23
+         and len(stride_contract["reference_files"]) == 11,
+         "all original metadata10 and asstrided16 source/reference mode contracts")
+    mode_pins = dict(mode_contract["dependencies"])
+    for relative, pin in stride_contract["repository_files"].items():
+        need(relative not in mode_pins or mode_pins[relative] == pin, "consistent fixed source mode contracts")
+        mode_pins[relative] = pin
+    reference_pins = {"validation/tensor-to-original16-recovery/" + relative:pin
+                      for relative,pin in stride_contract["reference_files"].items()}
+    wanted_modes = {relative:pin["mode"] for relative,pin in dict(mode_pins, **reference_pins).items()}
+    validation_path = HERE / "validation_inputs.py"
+    validation = module(validation_path, inputs.bind(validation_path, "24ce4627ea27fbf4d299d71676a7e3253e5571ad9a77c301b55fe63c3b091c8a"),
+                        "successor_complete_immutable_validation_inputs")
+    fixture_proof = validation.materialize(validation_source, output / "candidate", inputs.bind, wanted_modes)
+    write(output / "fixture-inputs.json", encoded(fixture_proof))
+    for relative, pin in mode_pins.items():
+        fixed = inputs.bind(ROOT / relative, pin["sha256"])
+        need(len(fixed) == pin["bytes"] and pin["mode"] == 0o644,
+             "entire declared original dependency and exact mode")
+        destination = output / "candidate" / relative
+        expected = derived.get(relative, fixed)
+        need(destination.read_bytes() == expected, "complete isolated candidate before exact mode")
+        os.chmod(destination, pin["mode"])
+        inputs.bind(destination, sha(expected))
+        if relative in originals:
+            original_destination = output / "original" / relative
+            need(original_destination.read_bytes() == originals[relative],
+                 "complete registered isolated original before exact mode")
+            os.chmod(original_destination, pin["mode"])
+            inputs.bind(original_destination, sha(originals[relative]))
+    for relative, pin in reference_pins.items():
+        destination = output / "candidate" / relative
+        raw = inputs.bind(destination, pin["sha256"])
+        need(len(raw) == pin["bytes"] and (destination.stat().st_mode & 0o777) == pin["mode"],
+             "all unchanged original asstrided reference files and exact modes")
+    execution_input_path = HERE / "execution_inputs.py"
+    execution_input_module = module(execution_input_path,
+        inputs.bind(execution_input_path, "45b530679f92f8943e3802cecc5cc1aac3ea80884b0a3936db05d4ed803e0c30"),
+        "successor_complete_original35_execution_inputs")
+    execution_input_proof = execution_input_module.materialize(ROOT, output, originals, derived, inputs)
+    write(output / "execution-inputs.json", encoded(execution_input_proof))
+    helper_inputs = {str(Path("tools/current_runtime/successor_admission") / name):sha(raw)
+                     for name,raw in generated_runtime.items() if name not in ("actual-profile.json", "derivations.json", "source-transition.json", "delta.hepta")}
+    # Every frozen helper is a declared source input, including files that
+    # were physically recovered before the local Git index was refreshed.
+    for relative, expected in observer_pins.items():
+        if relative in extra_files:
+            continue
+        destination = output / "candidate" / relative
+        fixed = inputs.bind(ROOT / relative, expected)
+        if destination.exists():
+            need(inputs.bind(destination, expected) == fixed,
+                 "existing complete frozen helper bytes")
+        else:
+            write(destination, fixed)
+    helper_inputs.update(observer_pins)
+    helper_inputs.update({relative:sha(raw) for relative,raw in extra_files.items()})
+    for relative, expected in helper_inputs.items():
+        need(sha(inputs.bind(output / "candidate" / relative)) == expected,
+             "every actual helper source matches its complete configured bytes")
+    write(output / "control-source-derivations.json", encoded(control_proof))
+    write(output / "coordinator-source-derivations.json", encoded(coordinator_proof))
+    config = dict(schema="heptatorch.canonical-current-isolated-admission.v1", original_repository=str(output / "original"),
+        actual_profile_sha256=sha(encoded(adapted_profile)), derivations_sha256=sha(encoded(records)),
+        source_transition_sha256=sha(encoded(contract)), delta_sha256=sha(delta),
+        runtime_implementation_sha256=sha(runtime), transition_implementation_sha256=sha(transition_raw),
+        derived_qualification_sha256=adapted_profile["derived_qualification_sha256"], helper_inputs=helper_inputs,
+        component_admission_inputs={path:row["sha256"] for path,row in replay["inputs"].items()},
+        additional_original_inputs={CONSTRUCTOR_OBSERVER:CONSTRUCTOR_SHA},
+        actual_complete_source_admission_sha256=expected_admission_sha256,
+        actual_source_partition_sha256=profile["source_partition_proof_sha256"],
+        native_execution_performed_by_preparation=False, whole_pytorch_rewrite_complete=False)
+    config["component_admission_inputs"][str(callback_path)] = callback_row["sha256"]
+    write(candidate_here / "run-config.json", encoded(config))
+    write(output / "runtime-derivations.json", encoded(dict(runtime=runtime_proof, command_routes=command_proof,
+                                                           fe_routes=fe_proof, constructor_source_reader=ctor_source_proof)))
+    write(output / "source-transition.json", encoded(contract))
+    write(output / "delta.hepta", delta)
+    write(output / "source-inverse.json", encoded(inverse))
+    write(output / "profile.json", encoded(adapted_profile))
+    write(output / "derivations.json", encoded(records))
+    write(output / "recipe-derivations.json", encoded(recipe_derivations))
+    inputs.recheck()
+    report = dict(schema="heptatorch.successor.original35-observer-preparation.v1",
+        status="PREPARED_ALL206_SOURCE_INVERSES_ONLY", source_sha256=profile["source_sha256"],
+        native_sha256=profile["native_sha256"], functions=n, units=u,
+        original_groups=35, original_cases=16365, additional_f64_cases=1124, additional_f64_sessions=1175,
+        original_files=206, derived_files=len(records["files"]), whole_file_inverse_files=206,
+        source_admission_sha256=expected_admission_sha256, physical_profile_replayed=True,
+        original_files_sha256={relative:sha(raw) for relative,raw in originals.items()},
+        derived_files_sha256={relative:sha(raw) for relative,raw in derived.items()},
+        profile_sha256=sha(encoded(adapted_profile)), derivations_sha256=sha(encoded(records)),
+        manifest_role_binding=dict(original_partition_input=str(original_manifest),
+            cold_manifest_copy=profile["source_manifest"], sha256=profile["manifest_sha256"],
+            complete_bytes_equal=True, all_unit_sources_bound=True),
+        recipe_derivations_sha256=sha(encoded(recipe_derivations)),
+        native_execution_performed=False, reference_execution_performed=False,
+        numerical_qualification_transferred=False, original35_numerically_qualified=False,
+        f64_view_numerically_qualified=False, full_pytorch_rewrite_complete=False,
+        copied_dependency_files=len(copied), actual_unary_delegation=target,
+        original_control_successor_sources_prepared=True,
+        control_source_derivations_sha256=sha(encoded(control_proof)),
+        remaining_execution_gates=["execute all33 original source-admission gates",
+            "complete pinned reference custody", "actual all35 and F64 native executions"],
+        inputs=inputs.records)
+    report["coordinator_source_derivations_sha256"] = sha(encoded(coordinator_proof))
+    report["resource_attempt_count_fixed"] = False
+    report["oracle_lock_scope"] = "each original reference/native producer, released before outer pure readback"
+    report["fixed_validation_tree_sha1"] = fixture_proof["validation_tree_sha1"]
+    report["fixed_validation_files"] = fixture_proof["expected_files"]
+    report["fixed_validation_bytes"] = fixture_proof["expected_bytes"]
+    report["fixture_preparation_sha256"] = sha(encoded(fixture_proof))
+    report["original_source_mode_contracts"] = len(mode_pins)
+    report["original_reference_mode_contracts"] = len(reference_pins)
+    write(output / "preparation.json", encoded(report))
+    return report
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--admission", type=Path, required=True)
+    parser.add_argument("--expected-admission-sha256", required=True)
+    parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--validation-source", type=Path, required=True)
+    args = parser.parse_args()
+    result = prepare(args.admission, args.expected_admission_sha256, args.output, args.validation_source)
+    print(json.dumps({key:result[key] for key in ("status", "functions", "units", "original_files", "derived_files")}, sort_keys=True))
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,3 @@
+Common1217 source-bound original35 preparation
+
+This directory preserves the complete registration-v2 preparer by one exact candidate population replacement. Every original206 source inverse, original76 explicit-getter transport, original35/16365 case count, mandatory F64 1124/1175, and original12570 reference requirement remains in its original full source. The source callback adds one declared proof alias for the unchanged profile protocol; actual native=False remains present and the original proof is not modified. No native/cold/reference execution or numerical qualification is performed by this source preparation. The only permitted future image is a newly and externally pinned common candidate cold pair.
