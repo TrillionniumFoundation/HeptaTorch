@@ -1,0 +1,63 @@
+fn native_prelu_tensor_iterator_fast_contiguous(s:mutbuf,p:u64,xp:u64,wp:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,p:u64,xp:u64,wp:u64)
+  rank:u64 = call(s,p) {"function":"getw"}
+  count_offset:u64 = const() {"value":8}
+  count_at:u64 = int.add.wrap(p,count_offset)
+  weight_count_at:u64 = int.add.wrap(wp,count_offset)
+  count:u64 = call(s,count_at) {"function":"getw"}
+  weight_count:u64 = call(s,weight_count_at) {"function":"getw"}
+  zero:u64 = const() {"value":0}
+  one:u64 = const() {"value":1}
+  empty:bool = compare.eq(count,zero)
+  empty_word:u64 = select(empty,one,zero)
+  jump loop(s,p,xp,wp,rank,rank,one,weight_count,empty_word)
+block loop(ls:mutbuf,lp:u64,lxp:u64,lwp:u64,lr:u64,lj:u64,le:u64,lwn:u64,lz:u64)
+  zero_l:u64 = const() {"value":0}
+  more:bool = compare.gt(lj,zero_l)
+  branch more axis(ls,lp,lxp,lwp,lr,lj,le,lwn,lz) yes()
+block axis(as_:mutbuf,ap:u64,axp:u64,awp:u64,ar:u64,aj:u64,ae:u64,awn:u64,az:u64)
+  one_a:u64 = const() {"value":1}
+  dimension:u64 = int.sub.wrap(aj,one_a)
+  eight_a:u64 = const() {"value":8}
+  field:u64 = int.mul.wrap(dimension,eight_a)
+  shape_offset:u64 = const() {"value":96}
+  shape:u64 = int.add.wrap(ap,shape_offset)
+  at:u64 = int.add.wrap(shape,field)
+  size:u64 = call(as_,at) {"function":"getw"}
+  has_channel:bool = compare.gt(ar,one_a)
+  channel_axis:bool = compare.eq(dimension,one_a)
+  channel:bool = bool.and(has_channel,channel_axis)
+  weight_size:u64 = select(channel,awn,one_a)
+  same_shape:bool = compare.eq(size,weight_size)
+  branch same_shape singleton(as_,ap,axp,awp,ar,dimension,ae,awn,az,size,field) no()
+block singleton(ss:mutbuf,sp:u64,sxp:u64,swp:u64,sr:u64,sj:u64,se:u64,swn:u64,sz:u64,ssize:u64,sfield:u64)
+  one_s:u64 = const() {"value":1}
+  zero_s:u64 = const() {"value":0}
+  is_one:bool = compare.eq(ssize,one_s)
+  is_empty:bool = compare.ne(sz,zero_s)
+  skip:bool = bool.or(is_one,is_empty)
+  branch skip loop(ss,sp,sxp,swp,sr,sj,se,swn,sz) strides(ss,sp,sxp,swp,sr,sj,se,swn,sz,ssize,sfield)
+block strides(ts:mutbuf,tp:u64,txp:u64,twp:u64,tr:u64,tj:u64,te:u64,twn:u64,tz:u64,tsize:u64,tfield:u64)
+  input_offset:u64 = const() {"value":128}
+  input_strides:u64 = int.add.wrap(txp,input_offset)
+  input_at:u64 = int.add.wrap(input_strides,tfield)
+  input_stride:u64 = call(ts,input_at) {"function":"getw"}
+  seed_offset:u64 = const() {"value":496}
+  seed_strides:u64 = int.add.wrap(tp,seed_offset)
+  seed_at:u64 = int.add.wrap(seed_strides,tfield)
+  seed_stride:u64 = call(ts,seed_at) {"function":"getw"}
+  weight_stride:u64 = call(ts,tp,twp,tj) {"function":"native_prelu_tensor_iterator_weight_stride"}
+  input_ok:bool = compare.eq(input_stride,te)
+  seed_ok:bool = compare.eq(seed_stride,te)
+  weight_ok:bool = compare.eq(weight_stride,te)
+  pair_ok:bool = bool.and(input_ok,seed_ok)
+  all_ok:bool = bool.and(pair_ok,weight_ok)
+  next_extent:u64 = int.mul.wrap(te,tsize)
+  branch all_ok loop(ts,tp,txp,twp,tr,tj,next_extent,twn,tz) no()
+block yes()
+  yes_result:u64 = const() {"value":1}
+  ret(yes_result)
+block no()
+  no_result:u64 = const() {"value":0}
+  ret(no_result)
+end

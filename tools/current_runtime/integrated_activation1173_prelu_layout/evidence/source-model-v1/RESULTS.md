@@ -1,0 +1,11 @@
+# PReLU1177 source and frozen-reference models
+
+This publication preserves the exact 18 production files for source 52bfc273abc353858d3296c434ce4add065803f777e01c656e65b14ca654c1a5 and source contract a254b819fff9744a85b4be807c0c90f6210672104221747326cf70ebcf3f8c15. It changes native_prelu_backward_order and adds four helpers. The candidate contains 1,177 HIA functions.
+
+The source checks, whole original800 inverse, all compiler units, fixed input-gradient layout census, reduction stress models, and all three full backward-word model attempts are preserved. The first model attempt failed because its interpreter lacked half_add_f32; the second hit its 10,000-step interpreter budget. Those failures and the explicit subsequent derivations remain intact. The third model completed against the frozen reference. These are source/model results; this package contains no native qualification for this candidate and transfers no qualification from another image.
+
+The complete archive in this publication contains all 372 originals (143,720,957 uncompressed bytes), with 230 content-addressed objects and the original full manifest. That includes the production files, original auxiliary sidecars, source/compiler evidence, the complete layout and reduction studies, all failed and successful model versions, their executed scripts, and original process evidence. pack/complete-members.json lists every original byte size, SHA256, physical mode, and source path. The archive is 8,137,848 bytes with SHA256 a0544923513d6b83dc3feb1a218c98b0507f2746c17d3ccfc288c27b8aa6a96a and Git blob identity 56254e6c75181822f80c8bddb4e8db75843f98ef.
+
+Run python3 restore.py --output /new/empty/path from this evidence directory to verify the entire archive and restore every original byte and physical mode. The standalone pack report and original small reports are also included for direct review. The upload-time fields in the original pack manifest are preserved as originally recorded; the later Git publication receipt is separate.
+
+The next native candidate includes a separate owned-view/Version correction. Its source, cold build, and actual mixed-graph qualification are separate records. Full PyTorch rewrite completion is not claimed.

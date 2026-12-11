@@ -1,0 +1,89 @@
+fn native_prelu_tensor_iterator_compare_axes(v0:mutbuf,v1:u64,v2:u64,v3:u64,v4:u64,v5:u64) -> (u64) effects(read,write,trap) entry(b0)
+block b0(v0:mutbuf,v1:u64,v2:u64,v3:u64,v4:u64,v5:u64)
+  v6:u64 = const() {"value":0}
+  jump b1(v0,v1,v2,v3,v4,v5,v6)
+block b1(v7:mutbuf,v8:u64,v9:u64,v10:u64,v11:u64,v12:u64,v13:u64)
+  v14:u64 = const() {"value":3}
+  v15:bool = compare.lt(v13,v14)
+  branch v15 b2(v7,v8,v9,v10,v11,v12,v13) b3(v7)
+block b2(v16:mutbuf,v17:u64,v18:u64,v19:u64,v20:u64,v21:u64,v22:u64)
+  zero_operand:u64 = const() {"value":0}
+  input_operand:bool = compare.eq(v22,zero_operand)
+  branch input_operand prelu_input(v16,v17,v18,v19,v20,v21,v22) prelu_weight_or_seed(v16,v17,v18,v19,v20,v21,v22)
+block prelu_input(xs:mutbuf,xp:u64,xx:u64,xw:u64,xa:u64,xb:u64,xi:u64)
+  input_stride_offset:u64 = const() {"value":128}
+  input_stride_base:u64 = int.add.wrap(xx,input_stride_offset)
+  input_axis_width:u64 = const() {"value":8}
+  input_left_field:u64 = int.mul.wrap(xa,input_axis_width)
+  input_right_field:u64 = int.mul.wrap(xb,input_axis_width)
+  input_left_at:u64 = int.add.wrap(input_stride_base,input_left_field)
+  input_right_at:u64 = int.add.wrap(input_stride_base,input_right_field)
+  input_left:u64 = call(xs,input_left_at) {"function":"getw"}
+  input_right:u64 = call(xs,input_right_at) {"function":"getw"}
+  jump prelu_compare(xs,xp,xx,xw,xa,xb,xi,input_left,input_right)
+block prelu_weight_or_seed(ks:mutbuf,kp:u64,kx:u64,kw:u64,ka:u64,kb:u64,ki:u64)
+  weight_operand_index:u64 = const() {"value":1}
+  weight_operand:bool = compare.eq(ki,weight_operand_index)
+  branch weight_operand prelu_weight(ks,kp,kx,kw,ka,kb,ki) prelu_seed(ks,kp,kx,kw,ka,kb,ki)
+block prelu_weight(ws:mutbuf,wp:u64,wx:u64,ww:u64,wa:u64,wb:u64,wi:u64)
+  weight_left:u64 = call(ws,wp,ww,wa) {"function":"native_prelu_tensor_iterator_weight_stride"}
+  weight_right:u64 = call(ws,wp,ww,wb) {"function":"native_prelu_tensor_iterator_weight_stride"}
+  jump prelu_compare(ws,wp,wx,ww,wa,wb,wi,weight_left,weight_right)
+block prelu_seed(gs:mutbuf,gp:u64,gx:u64,gw:u64,ga:u64,gb:u64,gi:u64)
+  seed_stride_offset:u64 = const() {"value":496}
+  seed_stride_base:u64 = int.add.wrap(gp,seed_stride_offset)
+  seed_axis_width:u64 = const() {"value":8}
+  seed_left_field:u64 = int.mul.wrap(ga,seed_axis_width)
+  seed_right_field:u64 = int.mul.wrap(gb,seed_axis_width)
+  seed_left_at:u64 = int.add.wrap(seed_stride_base,seed_left_field)
+  seed_right_at:u64 = int.add.wrap(seed_stride_base,seed_right_field)
+  seed_left:u64 = call(gs,seed_left_at) {"function":"getw"}
+  seed_right:u64 = call(gs,seed_right_at) {"function":"getw"}
+  jump prelu_compare(gs,gp,gx,gw,ga,gb,gi,seed_left,seed_right)
+block prelu_compare(cs:mutbuf,cp:u64,cx:u64,cw:u64,ca:u64,cb:u64,ci:u64,cl:u64,cr:u64)
+  item_width:u64 = const() {"value":4}
+  left_bytes:u64 = int.mul.wrap(cl,item_width)
+  right_bytes:u64 = int.mul.wrap(cr,item_width)
+  zero_compare:u64 = const() {"value":0}
+  left_nonzero:bool = compare.ne(left_bytes,zero_compare)
+  right_nonzero:bool = compare.ne(right_bytes,zero_compare)
+  both_nonzero:bool = bool.and(left_nonzero,right_nonzero)
+  branch both_nonzero b4(cs,cp,cx,cw,ca,cb,ci,left_bytes,right_bytes) b12(cs,cp,cx,cw,ca,cb,ci)
+block b3(v23:mutbuf)
+  v176:u64 = const() {"value":0}
+  ret(v176)
+block b4(v45:mutbuf,v46:u64,v47:u64,v48:u64,v49:u64,v50:u64,v51:u64,v54:u64,v55:u64)
+  v67:u64 = const() {"value":9223372036854775808}
+  v68:u64 = bit.xor(v54,v67)
+  v69:u64 = bit.xor(v55,v67)
+  v70:bool = compare.lt(v68,v69)
+  branch v70 b6(v45) b7(v45,v46,v47,v48,v49,v50,v51,v68,v69)
+block b6(v71:mutbuf)
+  v97:u64 = const() {"value":1}
+  ret(v97)
+block b7(v84:mutbuf,v85:u64,v86:u64,v87:u64,v88:u64,v89:u64,v90:u64,v95:u64,v96:u64)
+  v98:bool = compare.gt(v95,v96)
+  branch v98 b8(v84) b9(v84,v85,v86,v87,v88,v89,v90)
+block b8(v99:mutbuf)
+  v125:u64 = const() {"value":2}
+  ret(v125)
+block b9(v112:mutbuf,v113:u64,v114:u64,v115:u64,v116:u64,v117:u64,v118:u64)
+  v126:u64 = const() {"value":96}
+  v127:u64 = int.add.wrap(v113,v126)
+  v128:u64 = const() {"value":8}
+  v129:u64 = int.mul.wrap(v116,v128)
+  v130:u64 = int.add.wrap(v127,v129)
+  v131:u64 = call(v112,v130) {"function":"getw"}
+  v132:u64 = int.mul.wrap(v117,v128)
+  v133:u64 = int.add.wrap(v127,v132)
+  v134:u64 = call(v112,v133) {"function":"getw"}
+  v135:bool = compare.gt(v131,v134)
+  branch v135 b10(v112) b12(v112,v113,v114,v115,v116,v117,v118)
+block b10(v136:mutbuf)
+  v162:u64 = const() {"value":2}
+  ret(v162)
+block b12(v163:mutbuf,v164:u64,v165:u64,v166:u64,v167:u64,v168:u64,v169:u64)
+  v174:u64 = const() {"value":1}
+  v175:u64 = int.add.wrap(v169,v174)
+  jump b1(v163,v164,v165,v166,v167,v168,v175)
+end

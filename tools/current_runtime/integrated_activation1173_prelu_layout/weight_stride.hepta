@@ -1,0 +1,50 @@
+fn native_prelu_tensor_iterator_weight_stride(s:mutbuf,p:u64,wp:u64,axis:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,p:u64,wp:u64,axis:u64)
+  rank:u64 = call(s,p) {"function":"getw"}
+  wrank:u64 = call(s,wp) {"function":"getw"}
+  width:u64 = const() {"value":8}
+  count_at:u64 = int.add.wrap(wp,width)
+  count:u64 = call(s,count_at) {"function":"getw"}
+  shape_offset:u64 = const() {"value":96}
+  shape:u64 = int.add.wrap(p,shape_offset)
+  field:u64 = int.mul.wrap(axis,width)
+  size_at:u64 = int.add.wrap(shape,field)
+  size:u64 = call(s,size_at) {"function":"getw"}
+  one:u64 = const() {"value":1}
+  has_channel:bool = compare.gt(rank,one)
+  channel_axis:bool = compare.eq(axis,one)
+  channel:bool = bool.and(has_channel,channel_axis)
+  weight_size:u64 = select(channel,count,one)
+  singleton:bool = compare.eq(weight_size,one)
+  expanded:bool = compare.ne(size,one)
+  broadcast:bool = bool.and(singleton,expanded)
+  branch broadcast zero() kind(s,wp,rank,wrank,count,axis)
+block zero()
+  zero_result:u64 = const() {"value":0}
+  ret(zero_result)
+block kind(ks:mutbuf,kwp:u64,kr:u64,kwr:u64,kn:u64,ka:u64)
+  zero_kind:u64 = const() {"value":0}
+  scalar:bool = compare.eq(kwr,zero_kind)
+  branch scalar scalar_result() vector(ks,kwp,kr,kwr,kn,ka)
+block scalar_result()
+  scalar_stride:u64 = const() {"value":1}
+  ret(scalar_stride)
+block vector(vs:mutbuf,vwp:u64,vr:u64,vwr:u64,vn:u64,va:u64)
+  stride_offset:u64 = const() {"value":128}
+  stride_at:u64 = int.add.wrap(vwp,stride_offset)
+  original_stride:u64 = call(vs,stride_at) {"function":"getw"}
+  zero_vector:u64 = const() {"value":0}
+  one_vector:u64 = const() {"value":1}
+  reshaped:bool = compare.ne(vr,vwr)
+  empty:bool = compare.eq(vn,zero_vector)
+  empty_reshape:bool = bool.and(reshaped,empty)
+  base_stride:u64 = select(empty_reshape,one_vector,original_stride)
+  outer_axis:bool = compare.eq(va,zero_vector)
+  multi_rank:bool = compare.gt(vr,one_vector)
+  outer:bool = bool.and(outer_axis,multi_rank)
+  at_least_one:bool = compare.gt(vn,one_vector)
+  channel_extent:u64 = select(at_least_one,vn,one_vector)
+  outer_stride:u64 = int.mul.wrap(base_stride,channel_extent)
+  result:u64 = select(outer,outer_stride,base_stride)
+  ret(result)
+end
