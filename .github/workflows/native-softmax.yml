@@ -30,8 +30,6 @@ jobs:
     name: Rebuild and execute 690 official forward cases plus 12 controls
     runs-on: ubuntu-24.04
     timeout-minutes: 25
-    env:
-      FORWARD_ROOT: ${{ runner.temp }}/heptatorch-frozen-forward
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
@@ -52,6 +50,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          FORWARD_ROOT="$RUNNER_TEMP/heptatorch-frozen-forward"
           mkdir -p "$FORWARD_ROOT"
           python3.12 -I -S -B tests/check_frozen_softmax_inputs.py \
             --repository "$GITHUB_WORKSPACE" --output "$FORWARD_ROOT/input-check.json"
@@ -59,6 +58,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          FORWARD_ROOT="$RUNNER_TEMP/heptatorch-frozen-forward"
           if ! command -v bwrap >/dev/null; then
             sudo apt-get update
             sudo apt-get install --no-install-recommends -y bubblewrap
@@ -67,6 +67,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          FORWARD_ROOT="$RUNNER_TEMP/heptatorch-frozen-forward"
           recovery="$GITHUB_WORKSPACE/tools/current_runtime/logsoftmax_lastdim_nan_f32/recovery"
           python3.12 -I -S -B "$recovery/restore.py" \
             --output "$FORWARD_ROOT/restored" > "$FORWARD_ROOT/restore.stdout"
@@ -74,6 +75,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          FORWARD_ROOT="$RUNNER_TEMP/heptatorch-frozen-forward"
           recovery="$GITHUB_WORKSPACE/tools/current_runtime/logsoftmax_lastdim_nan_f32/recovery"
           python3.12 -I -S -B "$recovery/run_isolated.py" \
             --workspace "$FORWARD_ROOT/restored/workspace" \
@@ -83,6 +85,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          FORWARD_ROOT="$RUNNER_TEMP/heptatorch-frozen-forward"
           mkdir -p "$FORWARD_ROOT"
           tar --format=posix \
             --exclude=heptatorch-frozen-forward/restored \
