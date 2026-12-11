@@ -1,0 +1,24 @@
+fn native_softmax_backward_lane_f32(s:mutbuf,y:u64,axis:u64,group:u64,count:u64,lane:u64,stride:u64,op:u64) -> (u64) effects(read,write,trap) entry(entry)
+block entry(s:mutbuf,y:u64,axis:u64,group:u64,count:u64,lane:u64,stride:u64,op:u64)
+  first:u64 = call(s,y,axis,group,lane,op) {"function":"native_softmax_backward_map_f32"}
+  next:u64 = int.add.wrap(lane,stride)
+  eight:u64 = const() {"value":8}
+  tail:u64 = int.rem.checked(count,eight)
+  complete:u64 = int.sub.wrap(count,tail)
+  vector:bool = compare.eq(stride,eight)
+  jump loop(s,y,axis,group,count,stride,op,complete,vector,next,first)
+block loop(ls:mutbuf,ly:u64,la:u64,lg:u64,ln:u64,ld:u64,lo:u64,lf:u64,lv:bool,li:u64,lacc:u64)
+  more:bool = compare.lt(li,ln)
+  branch more update(ls,ly,la,lg,ln,ld,lo,lf,lv,li,lacc) done(lacc)
+block update(us:mutbuf,uy:u64,ua:u64,ug:u64,un:u64,ud:u64,uo:u64,uf:u64,uv:bool,ui:u64,uacc:u64)
+  value:u64 = call(us,uy,ua,ug,ui,uo) {"function":"native_softmax_backward_map_f32"}
+  partial_index:bool = compare.ge(ui,uf)
+  partial:bool = bool.and(uv,partial_index)
+  left:u64 = select(partial,value,uacc)
+  right:u64 = select(partial,uacc,value)
+  summed:u64 = call(left,right) {"function":"addf"}
+  following:u64 = int.add.wrap(ui,ud)
+  jump loop(us,uy,ua,ug,un,ud,uo,uf,uv,following,summed)
+block done(result:u64)
+  ret(result)
+end

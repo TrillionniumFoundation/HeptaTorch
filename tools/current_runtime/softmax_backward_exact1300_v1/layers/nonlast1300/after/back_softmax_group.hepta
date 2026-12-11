@@ -1,0 +1,87 @@
+fn back_softmax_group(v0:mutbuf,v1:u64,v2:u64) -> (u64) effects(read,write,trap) entry(b0)
+block b0(v0:mutbuf,v1:u64,v2:u64)
+  v3:u64 = call(v0,v1) {"function":"dptr"}
+  v4:u64 = const() {"value":48}
+  v5:u64 = int.add.wrap(v3,v4)
+  v6:u64 = call(v0,v5) {"function":"backward_getw"}
+  v7:u64 = const() {"value":176}
+  v8:u64 = int.add.wrap(v3,v7)
+  v9:u64 = call(v0,v8) {"function":"backward_getw"}
+  v10:u64 = const() {"value":96}
+  v11:u64 = int.add.wrap(v3,v10)
+  v12:u64 = const() {"value":8}
+  v13:u64 = int.mul.wrap(v9,v12)
+  v14:u64 = int.add.wrap(v11,v13)
+  v15:u64 = call(v0,v14) {"function":"backward_getw"}
+  v16:u64 = const() {"value":40}
+  v17:u64 = int.add.wrap(v3,v16)
+  v18:u64 = call(v0,v17) {"function":"backward_getw"}
+  v19:u64 = const() {"value":0}
+  backward_native_eligible:u64 = call(v0,v1) {"function":"native_softmax_backward_eligible_f32"}
+  backward_native_use:bool = compare.ne(backward_native_eligible,v19)
+  branch backward_native_use backward_native_sum(v0,v1,v2,v3,v6,v9,v15,v18,v19) b1(v0,v1,v2,v3,v6,v9,v15,v18,v19,v19)
+block backward_native_sum(bns:mutbuf,bny:u64,bng:u64,bnd:u64,bnp:u64,bna:u64,bnn:u64,bno:u64,bnz:u64)
+  backward_native_total:u64 = call(bns,bny,bna,bng,bnn,bno) {"function":"native_softmax_backward_sum_f32"}
+  jump b7(bns,bny,bng,bnd,bnp,bna,bnn,bno,bnz,backward_native_total)
+block b1(v20:mutbuf,v21:u64,v22:u64,v23:u64,v24:u64,v25:u64,v26:u64,v27:u64,v28:u64,v29:u64)
+  v30:bool = compare.lt(v28,v26)
+  branch v30 b2(v20,v21,v22,v23,v24,v25,v26,v27,v28,v29) b3(v20,v21,v22,v23,v24,v25,v26,v27,v29)
+block b2(v31:mutbuf,v32:u64,v33:u64,v34:u64,v35:u64,v36:u64,v37:u64,v38:u64,v39:u64,v40:u64)
+  v51:u64 = call(v31,v32,v36,v33,v39) {"function":"soft_index"}
+  v52:u64 = const() {"value":160}
+  v53:u64 = int.add.wrap(v34,v52)
+  v54:u64 = call(v31,v53) {"function":"backward_getw"}
+  v55:u64 = const() {"value":4}
+  v56:u64 = int.mul.wrap(v51,v55)
+  v57:u64 = int.add.wrap(v54,v56)
+  v58:u64 = call(v31,v57) {"function":"get4"}
+  v59:u64 = const() {"value":20}
+  v60:bool = compare.eq(v38,v59)
+  branch v60 b4(v31,v32,v33,v34,v35,v36,v37,v38,v39,v40,v51,v58) b6(v31,v32,v33,v34,v35,v36,v37,v38,v39,v40,v58)
+block b3(v41:mutbuf,v42:u64,v43:u64,v44:u64,v45:u64,v46:u64,v47:u64,v48:u64,v50:u64)
+  v102:u64 = const() {"value":0}
+  jump b7(v41,v42,v43,v44,v45,v46,v47,v48,v102,v50)
+block b4(v61:mutbuf,v62:u64,v63:u64,v64:u64,v65:u64,v66:u64,v67:u64,v68:u64,v69:u64,v70:u64,v71:u64,v72:u64)
+  v85:u64 = call(v61,v62,v71) {"function":"tget"}
+  nonlast_total:u64 = call(v61,v62,v66,v63,v72,v85,v70) {"function":"native_softmax_backward_nonlast_fma_f32"}
+  nonlast_step:u64 = const() {"value":1}
+  nonlast_next:u64 = int.add.wrap(v69,nonlast_step)
+  jump b1(v61,v62,v63,v64,v65,v66,v67,v68,nonlast_next,nonlast_total)
+block b6(v87:mutbuf,v88:u64,v89:u64,v90:u64,v91:u64,v92:u64,v93:u64,v94:u64,v95:u64,v96:u64,v98:u64)
+  v99:u64 = call(v96,v98,v94) {"function":"native_softmax_backward_add_f32"}
+  v100:u64 = const() {"value":1}
+  v101:u64 = int.add.wrap(v95,v100)
+  jump b1(v87,v88,v89,v90,v91,v92,v93,v94,v101,v99)
+block b7(v103:mutbuf,v104:u64,v105:u64,v106:u64,v107:u64,v108:u64,v109:u64,v110:u64,v111:u64,v112:u64)
+  v113:bool = compare.lt(v111,v109)
+  branch v113 b8(v103,v104,v105,v106,v107,v108,v109,v110,v111,v112) b9(v103)
+block b8(v114:mutbuf,v115:u64,v116:u64,v117:u64,v118:u64,v119:u64,v120:u64,v121:u64,v122:u64,v123:u64)
+  v134:u64 = call(v114,v115,v119,v116,v122) {"function":"soft_index"}
+  v135:u64 = const() {"value":160}
+  v136:u64 = int.add.wrap(v117,v135)
+  v137:u64 = call(v114,v136) {"function":"backward_getw"}
+  v138:u64 = const() {"value":4}
+  v139:u64 = int.mul.wrap(v134,v138)
+  v140:u64 = int.add.wrap(v137,v139)
+  v141:u64 = call(v114,v140) {"function":"get4"}
+  v142:u64 = call(v114,v115,v134) {"function":"tget"}
+  v143:u64 = const() {"value":20}
+  v144:bool = compare.eq(v121,v143)
+  branch v144 b10(v114,v115,v116,v117,v118,v119,v120,v121,v122,v123,v134,v141,v142) b11(v114,v115,v116,v117,v118,v119,v120,v121,v122,v123,v134,v141,v142)
+block b9(v124:mutbuf)
+  v192:u64 = const() {"value":1}
+  ret(v192)
+block b10(v145:mutbuf,v146:u64,v147:u64,v148:u64,v149:u64,v150:u64,v151:u64,v152:u64,v153:u64,v154:u64,v155:u64,v156:u64,v157:u64)
+  v171:u64 = call(v156,v154) {"function":"native_softmax_exact_sub"}
+  v172:u64 = call(v171,v157) {"function":"native_softmax_exact_mul"}
+  jump b12(v145,v146,v147,v148,v149,v150,v151,v152,v153,v154,v155,v172)
+block b11(v158:mutbuf,v159:u64,v160:u64,v161:u64,v162:u64,v163:u64,v164:u64,v165:u64,v166:u64,v167:u64,v168:u64,v169:u64,v170:u64)
+  v173:u64 = call(v170) {"function":"expf"}
+  v175:u64 = call(v158,v159,v173,v169,v167) {"function":"native_softmax_backward_log_value_f32"}
+  jump b12(v158,v159,v160,v161,v162,v163,v164,v165,v166,v167,v168,v175)
+block b12(v176:mutbuf,v177:u64,v178:u64,v179:u64,v180:u64,v181:u64,v182:u64,v183:u64,v184:u64,v185:u64,v186:u64,v187:u64)
+  v189:u64 = call(v176,v180,v186,v187) {"function":"gadd"}
+  v190:u64 = const() {"value":1}
+  v191:u64 = int.add.wrap(v184,v190)
+  jump b7(v176,v177,v178,v179,v180,v181,v182,v183,v191,v185)
+end

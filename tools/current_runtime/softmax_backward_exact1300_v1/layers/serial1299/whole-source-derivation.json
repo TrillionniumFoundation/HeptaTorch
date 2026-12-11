@@ -1,0 +1,897 @@
+{
+  "added_helpers": {
+    "native_softmax_backward_first_f32": {
+      "body": "fn native_softmax_backward_first_f32(s:mutbuf,y:u64,axis:u64,group:u64,index:u64,op:u64,vector:bool) -> (u64) effects(read,write,trap) entry(entry)\nblock entry(s:mutbuf,y:u64,axis:u64,group:u64,index:u64,op:u64,vector:bool)\n  d:u64 = call(s,y) {\"function\":\"dptr\"}\n  gradient_offset:u64 = const() {\"value\":160}\n  gradient_at:u64 = int.add.wrap(d,gradient_offset)\n  gradient:u64 = call(s,gradient_at) {\"function\":\"backward_getw\"}\n  linear:u64 = call(s,y,axis,group,index) {\"function\":\"soft_index\"}\n  width:u64 = const() {\"value\":4}\n  byte_offset:u64 = int.mul.wrap(linear,width)\n  at:u64 = int.add.wrap(gradient,byte_offset)\n  grad_word:u64 = call(s,at) {\"function\":\"get4\"}\n  softmax:u64 = const() {\"value\":20}\n  is_softmax:bool = compare.eq(op,softmax)\n  branch is_softmax product(s,y,linear,grad_word,vector) identity(grad_word)\nblock product(ps:mutbuf,py:u64,pi:u64,pg:u64,pv:bool)\n  saved:u64 = call(ps,py,pi) {\"function\":\"tget\"}\n  first_left:u64 = select(pv,saved,pg)\n  first_right:u64 = select(pv,pg,saved)\n  mapped:u64 = call(first_left,first_right) {\"function\":\"native_softmax_exact_mul\"}\n  ret(mapped)\nblock identity(ig:u64)\n  ret(ig)\nend\n",
+      "sha256": "820a4d6896a0ffbcbb2649a3b2445aa2e8f4508ec93119333a12d339e3905807"
+    },
+    "native_softmax_backward_tail_f32": {
+      "body": "fn native_softmax_backward_tail_f32(s:mutbuf,y:u64,axis:u64,group:u64,index:u64,acc:u64) -> (u64) effects(read,write,trap) entry(entry)\nblock entry(s:mutbuf,y:u64,axis:u64,group:u64,index:u64,acc:u64)\n  d:u64 = call(s,y) {\"function\":\"dptr\"}\n  gradient_offset:u64 = const() {\"value\":160}\n  gradient_at:u64 = int.add.wrap(d,gradient_offset)\n  gradient:u64 = call(s,gradient_at) {\"function\":\"backward_getw\"}\n  linear:u64 = call(s,y,axis,group,index) {\"function\":\"soft_index\"}\n  width:u64 = const() {\"value\":4}\n  byte_offset:u64 = int.mul.wrap(linear,width)\n  at:u64 = int.add.wrap(gradient,byte_offset)\n  grad_word:u64 = call(s,at) {\"function\":\"get4\"}\n  saved:u64 = call(s,y,linear) {\"function\":\"tget\"}\n  result:u64 = call(saved,grad_word,acc) {\"function\":\"native_softmax_exact_fma132\"}\n  ret(result)\nend\n",
+      "sha256": "85f9b893564f4e2583d6c3e26a71e89f5ca2d3a061b9815556f5b57f7d56c1a6"
+    },
+    "native_softmax_exact_fma132": {
+      "body": "fn native_softmax_exact_fma132(a:u64,b:u64,c:u64) -> (u64) effects(read,write,trap) entry(entry)\nblock entry(a:u64,b:u64,c:u64)\n  magnitude_mask:u64 = const() {\"value\":2147483647}\n  infinity:u64 = const() {\"value\":2139095040}\n  ma:u64 = bit.and(a,magnitude_mask)\n  a_nan:bool = compare.gt(ma,infinity)\n  branch a_nan quiet(a) second(a,b,c)\nblock second(sa:u64,sb:u64,sc:u64)\n  sm:u64 = const() {\"value\":2147483647}\n  si:u64 = const() {\"value\":2139095040}\n  mb:u64 = bit.and(sb,sm)\n  b_nan:bool = compare.gt(mb,si)\n  branch b_nan quiet(sb) third(sa,sb,sc)\nblock third(ta:u64,tb:u64,tc:u64)\n  tm:u64 = const() {\"value\":2147483647}\n  ti:u64 = const() {\"value\":2139095040}\n  mc:u64 = bit.and(tc,tm)\n  c_nan:bool = compare.gt(mc,ti)\n  branch c_nan quiet(tc) ordinary(ta,tb,tc)\nblock quiet(q:u64)\n  quiet_bit:u64 = const() {\"value\":4194304}\n  quieted:u64 = bit.or(q,quiet_bit)\n  ret(quieted)\nblock ordinary(oa:u64,ob:u64,oc:u64)\n  computed:u64 = call(oa,ob,oc) {\"function\":\"fmaf\"}\n  result_mask:u64 = const() {\"value\":2147483647}\n  result_infinity:u64 = const() {\"value\":2139095040}\n  result_magnitude:u64 = bit.and(computed,result_mask)\n  generated_invalid:bool = compare.gt(result_magnitude,result_infinity)\n  negative_indefinite:u64 = const() {\"value\":4290772992}\n  result:u64 = select(generated_invalid,negative_indefinite,computed)\n  ret(result)\nend\n",
+      "sha256": "5cb618c107512e28d1ea58232ac47a360b8431702b86435e0dc262ec9a78ba6e"
+    }
+  },
+  "all1294_other_bodies_unchanged": true,
+  "all_existing_ABI_effects_unchanged": true,
+  "complete_changes": {
+    "native_softmax_backward_lane_f32": {
+      "after": "fn native_softmax_backward_lane_f32(s:mutbuf,y:u64,axis:u64,group:u64,count:u64,lane:u64,stride:u64,op:u64) -> (u64) effects(read,write,trap) entry(entry)\nblock entry(s:mutbuf,y:u64,axis:u64,group:u64,count:u64,lane:u64,stride:u64,op:u64)\n  next:u64 = int.add.wrap(lane,stride)\n  eight:u64 = const() {\"value\":8}\n  tail:u64 = int.rem.checked(count,eight)\n  complete:u64 = int.sub.wrap(count,tail)\n  vector:bool = compare.eq(stride,eight)\n  first:u64 = call(s,y,axis,group,lane,op,vector) {\"function\":\"native_softmax_backward_first_f32\"}\n  jump loop(s,y,axis,group,count,stride,op,complete,vector,next,first)\nblock loop(ls:mutbuf,ly:u64,la:u64,lg:u64,ln:u64,ld:u64,lo:u64,lf:u64,lv:bool,li:u64,lacc:u64)\n  more:bool = compare.lt(li,ln)\n  branch more update(ls,ly,la,lg,ln,ld,lo,lf,lv,li,lacc) done(lacc)\nblock update(us:mutbuf,uy:u64,ua:u64,ug:u64,un:u64,ud:u64,uo:u64,uf:u64,uv:bool,ui:u64,uacc:u64)\n  partial_index:bool = compare.ge(ui,uf)\n  partial:bool = bool.and(uv,partial_index)\n  softmax_op:u64 = const() {\"value\":20}\n  softmax:bool = compare.eq(uo,softmax_op)\n  fused_tail:bool = bool.and(partial,softmax)\n  branch fused_tail fused(us,uy,ua,ug,un,ud,uo,uf,uv,ui,uacc) ordinary(us,uy,ua,ug,un,ud,uo,uf,uv,ui,uacc,partial)\nblock fused(fs:mutbuf,fy:u64,fa:u64,fg:u64,fn:u64,fd:u64,fo:u64,ff:u64,fv:bool,fi:u64,facc:u64)\n  fused_sum:u64 = call(fs,fy,fa,fg,fi,facc) {\"function\":\"native_softmax_backward_tail_f32\"}\n  fused_next:u64 = int.add.wrap(fi,fd)\n  jump loop(fs,fy,fa,fg,fn,fd,fo,ff,fv,fused_next,fused_sum)\nblock ordinary(os:mutbuf,oy:u64,oa:u64,og:u64,on:u64,od:u64,oo:u64,of:u64,ov:bool,oi:u64,oacc:u64,opartial:bool)\n  value:u64 = call(os,oy,oa,og,oi,oo) {\"function\":\"native_softmax_backward_map_f32\"}\n  left:u64 = select(opartial,value,oacc)\n  right:u64 = select(opartial,oacc,value)\n  summed:u64 = call(left,right,oo) {\"function\":\"native_softmax_backward_add_f32\"}\n  following:u64 = int.add.wrap(oi,od)\n  jump loop(os,oy,oa,og,on,od,oo,of,ov,following,summed)\nblock done(result:u64)\n  ret(result)\nend\n",
+      "after_sha256": "a5d36ac3962ec6d86cf19159c37831865b00a914b2e1984edb4b00456b18209d",
+      "before": "fn native_softmax_backward_lane_f32(s:mutbuf,y:u64,axis:u64,group:u64,count:u64,lane:u64,stride:u64,op:u64) -> (u64) effects(read,write,trap) entry(entry)\nblock entry(s:mutbuf,y:u64,axis:u64,group:u64,count:u64,lane:u64,stride:u64,op:u64)\n  first:u64 = call(s,y,axis,group,lane,op) {\"function\":\"native_softmax_backward_map_f32\"}\n  next:u64 = int.add.wrap(lane,stride)\n  eight:u64 = const() {\"value\":8}\n  tail:u64 = int.rem.checked(count,eight)\n  complete:u64 = int.sub.wrap(count,tail)\n  vector:bool = compare.eq(stride,eight)\n  jump loop(s,y,axis,group,count,stride,op,complete,vector,next,first)\nblock loop(ls:mutbuf,ly:u64,la:u64,lg:u64,ln:u64,ld:u64,lo:u64,lf:u64,lv:bool,li:u64,lacc:u64)\n  more:bool = compare.lt(li,ln)\n  branch more update(ls,ly,la,lg,ln,ld,lo,lf,lv,li,lacc) done(lacc)\nblock update(us:mutbuf,uy:u64,ua:u64,ug:u64,un:u64,ud:u64,uo:u64,uf:u64,uv:bool,ui:u64,uacc:u64)\n  value:u64 = call(us,uy,ua,ug,ui,uo) {\"function\":\"native_softmax_backward_map_f32\"}\n  partial_index:bool = compare.ge(ui,uf)\n  partial:bool = bool.and(uv,partial_index)\n  left:u64 = select(partial,value,uacc)\n  right:u64 = select(partial,uacc,value)\n  summed:u64 = call(left,right,uo) {\"function\":\"native_softmax_backward_add_f32\"}\n  following:u64 = int.add.wrap(ui,ud)\n  jump loop(us,uy,ua,ug,un,ud,uo,uf,uv,following,summed)\nblock done(result:u64)\n  ret(result)\nend\n",
+      "before_sha256": "3f022589173e316b187ea47d35622c94f3a1da559732d5e42eeb15b1d717721b",
+      "operations": [
+        {
+          "after_hex": "666e206e61746976655f736f66746d61785f6261636b776172645f6c616e655f66333228733a6d75746275662c793a7536342c617869733a7536342c67726f75703a7536342c636f756e743a7536342c6c616e653a7536342c7374726964653a7536342c6f703a75363429202d3e202875363429206566666563747328726561642c77726974652c747261702920656e74727928656e747279290a626c6f636b20656e74727928733a6d75746275662c793a7536342c617869733a7536342c67726f75703a7536342c636f756e743a7536342c6c616e653a7536342c7374726964653a7536342c6f703a753634290a2020",
+          "before_hex": "666e206e61746976655f736f66746d61785f6261636b776172645f6c616e655f66333228733a6d75746275662c793a7536342c617869733a7536342c67726f75703a7536342c636f756e743a7536342c6c616e653a7536342c7374726964653a7536342c6f703a75363429202d3e202875363429206566666563747328726561642c77726974652c747261702920656e74727928656e747279290a626c6f636b20656e74727928733a6d75746275662c793a7536342c617869733a7536342c67726f75703a7536342c636f756e743a7536342c6c616e653a7536342c7374726964653a7536342c6f703a753634290a2020",
+          "new_end": 241,
+          "new_start": 0,
+          "old_end": 241,
+          "old_start": 0,
+          "tag": "equal"
+        },
+        {
+          "after_hex": "",
+          "before_hex": "66697273743a753634203d2063616c6c28732c792c617869732c67726f75702c6c616e652c6f7029207b2266756e6374696f6e223a226e61746976655f736f66746d61785f6261636b776172645f6d61705f663332227d0a2020",
+          "new_end": 241,
+          "new_start": 241,
+          "old_end": 331,
+          "old_start": 241,
+          "tag": "delete"
+        },
+        {
+          "after_hex": "6e6578743a753634203d20696e742e6164642e77726170286c616e652c737472696465290a202065696768743a753634203d20636f6e73742829207b2276616c7565223a387d0a20207461696c3a753634203d20696e742e72656d2e636865636b656428636f756e742c6569676874290a2020636f6d706c6574653a753634203d20696e742e7375622e7772617028636f756e742c7461696c290a2020766563746f723a626f6f6c203d20636f6d706172652e6571287374726964652c656967687429",
+          "before_hex": "6e6578743a753634203d20696e742e6164642e77726170286c616e652c737472696465290a202065696768743a753634203d20636f6e73742829207b2276616c7565223a387d0a20207461696c3a753634203d20696e742e72656d2e636865636b656428636f756e742c6569676874290a2020636f6d706c6574653a753634203d20696e742e7375622e7772617028636f756e742c7461696c290a2020766563746f723a626f6f6c203d20636f6d706172652e6571287374726964652c656967687429",
+          "new_end": 436,
+          "new_start": 241,
+          "old_end": 526,
+          "old_start": 331,
+          "tag": "equal"
+        },
+        {
+          "after_hex": "0a202066697273743a753634203d2063616c6c28732c792c617869732c67726f75702c6c616e652c6f702c766563746f7229207b2266756e6374696f6e223a226e61746976655f736f66746d61785f6261636b776172645f66697273745f663332227d",
+          "before_hex": "",
+          "new_end": 535,
+          "new_start": 436,
+          "old_end": 526,
+          "old_start": 526,
+          "tag": "insert"
+        },
+        {
+          "after_hex": "0a20206a756d70206c6f6f7028732c792c617869732c67726f75702c636f756e742c7374726964652c6f702c636f6d706c6574652c766563746f722c6e6578742c6669727374290a626c6f636b206c6f6f70286c733a6d75746275662c6c793a7536342c6c613a7536342c6c673a7536342c6c6e3a7536342c6c643a7536342c6c6f3a7536342c6c663a7536342c6c763a626f6f6c2c6c693a7536342c6c6163633a753634290a20206d6f72653a626f6f6c203d20636f6d706172652e6c74286c692c6c6e290a20206272616e6368206d6f726520757064617465286c732c6c792c6c612c6c672c6c6e2c6c642c6c6f2c6c662c6c762c6c692c6c6163632920646f6e65286c616363290a626c6f636b207570646174652875733a6d75746275662c75793a7536342c75613a7536342c75673a7536342c756e3a7536342c75643a7536342c756f3a7536342c75663a7536342c75763a626f6f6c2c75693a7536342c756163633a753634290a2020",
+          "before_hex": "0a20206a756d70206c6f6f7028732c792c617869732c67726f75702c636f756e742c7374726964652c6f702c636f6d706c6574652c766563746f722c6e6578742c6669727374290a626c6f636b206c6f6f70286c733a6d75746275662c6c793a7536342c6c613a7536342c6c673a7536342c6c6e3a7536342c6c643a7536342c6c6f3a7536342c6c663a7536342c6c763a626f6f6c2c6c693a7536342c6c6163633a753634290a20206d6f72653a626f6f6c203d20636f6d706172652e6c74286c692c6c6e290a20206272616e6368206d6f726520757064617465286c732c6c792c6c612c6c672c6c6e2c6c642c6c6f2c6c662c6c762c6c692c6c6163632920646f6e65286c616363290a626c6f636b207570646174652875733a6d75746275662c75793a7536342c75613a7536342c75673a7536342c756e3a7536342c75643a7536342c756f3a7536342c75663a7536342c75763a626f6f6c2c75693a7536342c756163633a753634290a2020",
+          "new_end": 901,
+          "new_start": 535,
+          "old_end": 892,
+          "old_start": 526,
+          "tag": "equal"
+        },
+        {
+          "after_hex": "",
+          "before_hex": "76616c75653a753634203d2063616c6c2875732c75792c75612c75672c75692c756f29207b2266756e6374696f6e223a226e61746976655f736f66746d61785f6261636b776172645f6d61705f663332227d0a2020",
+          "new_end": 901,
+          "new_start": 901,
+          "old_end": 977,
+          "old_start": 892,
+          "tag": "delete"
+        },
+        {
+          "after_hex": "7061727469616c5f696e6465783a626f6f6c203d20636f6d706172652e67652875692c7566290a20207061727469616c3a626f6f6c203d20626f6f6c2e616e642875762c7061727469616c5f696e646578290a2020",
+          "before_hex": "7061727469616c5f696e6465783a626f6f6c203d20636f6d706172652e67652875692c7566290a20207061727469616c3a626f6f6c203d20626f6f6c2e616e642875762c7061727469616c5f696e646578290a2020",
+          "new_end": 986,
+          "new_start": 901,
+          "old_end": 1062,
+          "old_start": 977,
+          "tag": "equal"
+        },
+        {
+          "after_hex": "736f66746d61785f6f703a753634203d20636f6e73742829207b2276616c7565223a32307d0a2020736f66746d61783a626f6f6c203d20636f6d706172652e657128756f2c736f66746d61785f6f70290a202066757365645f7461696c3a626f6f6c203d20626f6f6c2e616e64287061727469616c2c736f66746d6178290a20206272616e63682066757365645f7461696c2066757365642875732c75792c75612c75672c756e2c75642c756f2c75662c75762c75692c7561636329206f7264696e6172792875732c75792c75612c75672c756e2c75642c756f2c75662c75762c75692c756163632c7061727469616c290a626c6f636b2066757365642866733a6d75746275662c66793a7536342c66613a7536342c66673a7536342c666e3a7536342c66643a7536342c666f3a7536342c66663a7536342c66763a626f6f6c2c66693a7536342c666163633a753634290a202066757365645f73756d3a753634203d2063616c6c2866732c66792c66612c66672c66692c6661636329207b2266756e6374696f6e223a226e61746976655f736f66746d61785f6261636b776172645f7461696c5f663332227d0a202066757365645f6e6578743a753634203d20696e742e6164642e777261702866692c6664290a20206a756d70206c6f6f702866732c66792c66612c66672c666e2c66642c666f2c66662c66762c66757365645f6e6578742c66757365645f73756d290a626c6f636b206f7264696e617279286f733a6d75746275662c6f793a7536342c6f613a7536342c6f673a7536342c6f6e3a7536342c6f643a7536342c6f6f3a7536342c6f663a7536342c6f763a626f6f6c2c6f693a7536342c6f6163633a7536342c6f7061727469616c3a626f6f6c290a202076616c75653a753634203d2063616c6c286f732c6f792c6f612c6f672c6f692c6f6f29207b2266756e6374696f6e223a226e61746976655f736f66746d61785f6261636b776172645f6d61705f663332227d0a2020",
+          "before_hex": "",
+          "new_end": 1716,
+          "new_start": 986,
+          "old_end": 1062,
+          "old_start": 1062,
+          "tag": "insert"
+        },
+        {
+          "after_hex": "6c6566743a753634203d2073656c65637428",
+          "before_hex": "6c6566743a753634203d2073656c65637428",
+          "new_end": 1734,
+          "new_start": 1716,
+          "old_end": 1080,
+          "old_start": 1062,
+          "tag": "equal"
+        },
+        {
+          "after_hex": "6f",
+          "before_hex": "",
+          "new_end": 1735,
+          "new_start": 1734,
+          "old_end": 1080,
+          "old_start": 1080,
+          "tag": "insert"
+        },
+        {
+          "after_hex": "7061727469616c2c76616c75652c",
+          "before_hex": "7061727469616c2c76616c75652c",
+          "new_end": 1749,
+          "new_start": 1735,
+          "old_end": 1094,
+          "old_start": 1080,
+          "tag": "equal"
+        },
+        {
+          "after_hex": "6f",
+          "before_hex": "75",
+          "new_end": 1750,
+          "new_start": 1749,
+          "old_end": 1095,
+          "old_start": 1094,
+          "tag": "replace"
+        },
+        {
+          "after_hex": "616363290a202072696768743a753634203d2073656c65637428",
+          "before_hex": "616363290a202072696768743a753634203d2073656c65637428",
+          "new_end": 1776,
+          "new_start": 1750,
+          "old_end": 1121,
+          "old_start": 1095,
+          "tag": "equal"
+        },
+        {
+          "after_hex": "6f",
+          "before_hex": "",
+          "new_end": 1777,
+          "new_start": 1776,
+          "old_end": 1121,
+          "old_start": 1121,
+          "tag": "insert"
+        },
+        {
+          "after_hex": "7061727469616c2c",
+          "before_hex": "7061727469616c2c",
+          "new_end": 1785,
+          "new_start": 1777,
+          "old_end": 1129,
+          "old_start": 1121,
+          "tag": "equal"
+        },
+        {
+          "after_hex": "6f",
+          "before_hex": "75",
+          "new_end": 1786,
+          "new_start": 1785,
+          "old_end": 1130,
+          "old_start": 1129,
+          "tag": "replace"
+        },
+        {
+          "after_hex": "6163632c76616c7565290a202073756d6d65643a753634203d2063616c6c286c6566742c72696768742c",
+          "before_hex": "6163632c76616c7565290a202073756d6d65643a753634203d2063616c6c286c6566742c72696768742c",
+          "new_end": 1828,
+          "new_start": 1786,
+          "old_end": 1172,
+          "old_start": 1130,
+          "tag": "equal"
+        },
+        {
+          "after_hex": "6f",
+          "before_hex": "75",
+          "new_end": 1829,
+          "new_start": 1828,
+          "old_end": 1173,
+          "old_start": 1172,
+          "tag": "replace"
+        },
+        {
+          "after_hex": "6f29207b2266756e6374696f6e223a226e61746976655f736f66746d61785f6261636b776172645f6164645f663332227d0a2020666f6c6c6f77696e673a753634203d20696e742e6164642e7772617028",
+          "before_hex": "6f29207b2266756e6374696f6e223a226e61746976655f736f66746d61785f6261636b776172645f6164645f663332227d0a2020666f6c6c6f77696e673a753634203d20696e742e6164642e7772617028",
+          "new_end": 1910,
+          "new_start": 1829,
+          "old_end": 1254,
+          "old_start": 1173,
+          "tag": "equal"
+        },
+        {
+          "after_hex": "6f",
+          "before_hex": "75",
+          "new_end": 1911,
+          "new_start": 1910,
+          "old_end": 1255,
+          "old_start": 1254,
+          "tag": "replace"
+        },
+        {
+          "after_hex": "692c",
+          "before_hex": "692c",
+          "new_end": 1913,
+          "new_start": 1911,
+          "old_end": 1257,
+          "old_start": 1255,
+          "tag": "equal"
+        },
+        {
+          "after_hex": "6f",
+          "before_hex": "75",
+          "new_end": 1914,
+          "new_start": 1913,
+          "old_end": 1258,
+          "old_start": 1257,
+          "tag": "replace"
+        },
+        {
+          "after_hex": "64290a20206a756d70206c6f6f7028",
+          "before_hex": "64290a20206a756d70206c6f6f7028",
+          "new_end": 1929,
+          "new_start": 1914,
+          "old_end": 1273,
+          "old_start": 1258,
+          "tag": "equal"
+        },
+        {
+          "after_hex": "6f",
+          "before_hex": "75",
+          "new_end": 1930,
+          "new_start": 1929,
+          "old_end": 1274,
+          "old_start": 1273,
+          "tag": "replace"
+        },
+        {
+          "after_hex": "732c",
+          "before_hex": "732c",
+          "new_end": 1932,
+          "new_start": 1930,
+          "old_end": 1276,
+          "old_start": 1274,
+          "tag": "equal"
+        },
+        {
+          "after_hex": "6f",
+          "before_hex": "75",
+          "new_end": 1933,
+          "new_start": 1932,
+          "old_end": 1277,
+          "old_start": 1276,
+          "tag": "replace"
+        },
+        {
+          "after_hex": "792c",
+          "before_hex": "792c",
+          "new_end": 1935,
+          "new_start": 1933,
+          "old_end": 1279,
+          "old_start": 1277,
+          "tag": "equal"
+        },
+        {
+          "after_hex": "6f",
+          "before_hex": "75",
+          "new_end": 1936,
+          "new_start": 1935,
+          "old_end": 1280,
+          "old_start": 1279,
+          "tag": "replace"
+        },
+        {
+          "after_hex": "612c",
+          "before_hex": "612c",
+          "new_end": 1938,
+          "new_start": 1936,
+          "old_end": 1282,
+          "old_start": 1280,
+          "tag": "equal"
+        },
+        {
+          "after_hex": "6f",
+          "before_hex": "75",
+          "new_end": 1939,
+          "new_start": 1938,
+          "old_end": 1283,
+          "old_start": 1282,
+          "tag": "replace"
+        },
+        {
+          "after_hex": "672c",
+          "before_hex": "672c",
+          "new_end": 1941,
+          "new_start": 1939,
+          "old_end": 1285,
+          "old_start": 1283,
+          "tag": "equal"
+        },
+        {
+          "after_hex": "6f",
+          "before_hex": "75",
+          "new_end": 1942,
+          "new_start": 1941,
+          "old_end": 1286,
+          "old_start": 1285,
+          "tag": "replace"
+        },
+        {
+          "after_hex": "6e2c",
+          "before_hex": "6e2c",
+          "new_end": 1944,
+          "new_start": 1942,
+          "old_end": 1288,
+          "old_start": 1286,
+          "tag": "equal"
+        },
+        {
+          "after_hex": "6f",
+          "before_hex": "75",
+          "new_end": 1945,
+          "new_start": 1944,
+          "old_end": 1289,
+          "old_start": 1288,
+          "tag": "replace"
+        },
+        {
+          "after_hex": "642c",
+          "before_hex": "642c",
+          "new_end": 1947,
+          "new_start": 1945,
+          "old_end": 1291,
+          "old_start": 1289,
+          "tag": "equal"
+        },
+        {
+          "after_hex": "6f",
+          "before_hex": "75",
+          "new_end": 1948,
+          "new_start": 1947,
+          "old_end": 1292,
+          "old_start": 1291,
+          "tag": "replace"
+        },
+        {
+          "after_hex": "6f2c",
+          "before_hex": "6f2c",
+          "new_end": 1950,
+          "new_start": 1948,
+          "old_end": 1294,
+          "old_start": 1292,
+          "tag": "equal"
+        },
+        {
+          "after_hex": "6f",
+          "before_hex": "75",
+          "new_end": 1951,
+          "new_start": 1950,
+          "old_end": 1295,
+          "old_start": 1294,
+          "tag": "replace"
+        },
+        {
+          "after_hex": "662c",
+          "before_hex": "662c",
+          "new_end": 1953,
+          "new_start": 1951,
+          "old_end": 1297,
+          "old_start": 1295,
+          "tag": "equal"
+        },
+        {
+          "after_hex": "6f",
+          "before_hex": "75",
+          "new_end": 1954,
+          "new_start": 1953,
+          "old_end": 1298,
+          "old_start": 1297,
+          "tag": "replace"
+        },
+        {
+          "after_hex": "762c666f6c6c6f77696e672c73756d6d6564290a626c6f636b20646f6e6528726573756c743a753634290a202072657428726573756c74290a656e640a",
+          "before_hex": "762c666f6c6c6f77696e672c73756d6d6564290a626c6f636b20646f6e6528726573756c743a753634290a202072657428726573756c74290a656e640a",
+          "new_end": 2015,
+          "new_start": 1954,
+          "old_end": 1359,
+          "old_start": 1298,
+          "tag": "equal"
+        }
+      ]
+    },
+    "native_softmax_backward_sum_f32": {
+      "after": "fn native_softmax_backward_sum_f32(s:mutbuf,y:u64,axis:u64,group:u64,count:u64,op:u64) -> (u64) effects(read,write,trap) entry(entry)\nblock entry(s:mutbuf,y:u64,axis:u64,group:u64,count:u64,op:u64)\n  zero:u64 = const() {\"value\":0}\n  empty:bool = compare.eq(count,zero)\n  branch empty empty_result() nonempty(s,y,axis,group,count,op)\nblock empty_result()\n  result_zero:u64 = const() {\"value\":0}\n  ret(result_zero)\nblock nonempty(ns:mutbuf,ny:u64,na:u64,ng:u64,nn:u64,no:u64)\n  width:u64 = const() {\"value\":8}\n  short:bool = compare.lt(nn,width)\n  branch short sequential(ns,ny,na,ng,nn,no) vector(ns,ny,na,ng,nn,no)\nblock sequential(ss:mutbuf,sy:u64,sa:u64,sg:u64,sn:u64,so:u64)\n  first_lane:u64 = const() {\"value\":0}\n  step:u64 = const() {\"value\":1}\n  serial_sum:u64 = call(ss,sy,sa,sg,sn,first_lane,step,so) {\"function\":\"native_softmax_backward_lane_f32\"}\n  ret(serial_sum)\nblock vector(vs:mutbuf,vy:u64,va:u64,vg:u64,vn:u64,vo:u64)\n  stride:u64 = const() {\"value\":8}\n  lane0:u64 = const() {\"value\":0}\n  lane1:u64 = const() {\"value\":1}\n  lane2:u64 = const() {\"value\":2}\n  lane3:u64 = const() {\"value\":3}\n  lane4:u64 = const() {\"value\":4}\n  lane5:u64 = const() {\"value\":5}\n  lane6:u64 = const() {\"value\":6}\n  lane7:u64 = const() {\"value\":7}\n  sum0:u64 = call(vs,vy,va,vg,vn,lane0,stride,vo) {\"function\":\"native_softmax_backward_lane_f32\"}\n  sum1:u64 = call(vs,vy,va,vg,vn,lane1,stride,vo) {\"function\":\"native_softmax_backward_lane_f32\"}\n  sum2:u64 = call(vs,vy,va,vg,vn,lane2,stride,vo) {\"function\":\"native_softmax_backward_lane_f32\"}\n  sum3:u64 = call(vs,vy,va,vg,vn,lane3,stride,vo) {\"function\":\"native_softmax_backward_lane_f32\"}\n  sum4:u64 = call(vs,vy,va,vg,vn,lane4,stride,vo) {\"function\":\"native_softmax_backward_lane_f32\"}\n  sum5:u64 = call(vs,vy,va,vg,vn,lane5,stride,vo) {\"function\":\"native_softmax_backward_lane_f32\"}\n  sum6:u64 = call(vs,vy,va,vg,vn,lane6,stride,vo) {\"function\":\"native_softmax_backward_lane_f32\"}\n  sum7:u64 = call(vs,vy,va,vg,vn,lane7,stride,vo) {\"function\":\"native_softmax_backward_lane_f32\"}\n  softmax_op:u64 = const() {\"value\":20}\n  serial_softmax:bool = compare.eq(vo,softmax_op)\n  pair04_left:u64 = select(serial_softmax,sum4,sum0)\n  pair04_right:u64 = select(serial_softmax,sum0,sum4)\n  pair04:u64 = call(pair04_left,pair04_right,vo) {\"function\":\"native_softmax_backward_add_f32\"}\n  pair15_left:u64 = select(serial_softmax,sum5,sum1)\n  pair15_right:u64 = select(serial_softmax,sum1,sum5)\n  pair15:u64 = call(pair15_left,pair15_right,vo) {\"function\":\"native_softmax_backward_add_f32\"}\n  pair26_left:u64 = select(serial_softmax,sum6,sum2)\n  pair26_right:u64 = select(serial_softmax,sum2,sum6)\n  pair26:u64 = call(pair26_left,pair26_right,vo) {\"function\":\"native_softmax_backward_add_f32\"}\n  pair37_left:u64 = select(serial_softmax,sum7,sum3)\n  pair37_right:u64 = select(serial_softmax,sum3,sum7)\n  pair37:u64 = call(pair37_left,pair37_right,vo) {\"function\":\"native_softmax_backward_add_f32\"}\n  even:u64 = call(pair26,pair04,vo) {\"function\":\"native_softmax_backward_add_f32\"}\n  odd:u64 = call(pair37,pair15,vo) {\"function\":\"native_softmax_backward_add_f32\"}\n  reduced:u64 = call(odd,even,vo) {\"function\":\"native_softmax_backward_add_f32\"}\n  ret(reduced)\nend\n",
+      "after_sha256": "d764004c41ffcf602ad5382a468577c3544a1f4a4df75f312c8143ee189a86bd",
+      "before": "fn native_softmax_backward_sum_f32(s:mutbuf,y:u64,axis:u64,group:u64,count:u64,op:u64) -> (u64) effects(read,write,trap) entry(entry)\nblock entry(s:mutbuf,y:u64,axis:u64,group:u64,count:u64,op:u64)\n  zero:u64 = const() {\"value\":0}\n  empty:bool = compare.eq(count,zero)\n  branch empty empty_result() nonempty(s,y,axis,group,count,op)\nblock empty_result()\n  result_zero:u64 = const() {\"value\":0}\n  ret(result_zero)\nblock nonempty(ns:mutbuf,ny:u64,na:u64,ng:u64,nn:u64,no:u64)\n  width:u64 = const() {\"value\":8}\n  short:bool = compare.lt(nn,width)\n  branch short sequential(ns,ny,na,ng,nn,no) vector(ns,ny,na,ng,nn,no)\nblock sequential(ss:mutbuf,sy:u64,sa:u64,sg:u64,sn:u64,so:u64)\n  first_lane:u64 = const() {\"value\":0}\n  step:u64 = const() {\"value\":1}\n  serial_sum:u64 = call(ss,sy,sa,sg,sn,first_lane,step,so) {\"function\":\"native_softmax_backward_lane_f32\"}\n  ret(serial_sum)\nblock vector(vs:mutbuf,vy:u64,va:u64,vg:u64,vn:u64,vo:u64)\n  stride:u64 = const() {\"value\":8}\n  lane0:u64 = const() {\"value\":0}\n  lane1:u64 = const() {\"value\":1}\n  lane2:u64 = const() {\"value\":2}\n  lane3:u64 = const() {\"value\":3}\n  lane4:u64 = const() {\"value\":4}\n  lane5:u64 = const() {\"value\":5}\n  lane6:u64 = const() {\"value\":6}\n  lane7:u64 = const() {\"value\":7}\n  sum0:u64 = call(vs,vy,va,vg,vn,lane0,stride,vo) {\"function\":\"native_softmax_backward_lane_f32\"}\n  sum1:u64 = call(vs,vy,va,vg,vn,lane1,stride,vo) {\"function\":\"native_softmax_backward_lane_f32\"}\n  sum2:u64 = call(vs,vy,va,vg,vn,lane2,stride,vo) {\"function\":\"native_softmax_backward_lane_f32\"}\n  sum3:u64 = call(vs,vy,va,vg,vn,lane3,stride,vo) {\"function\":\"native_softmax_backward_lane_f32\"}\n  sum4:u64 = call(vs,vy,va,vg,vn,lane4,stride,vo) {\"function\":\"native_softmax_backward_lane_f32\"}\n  sum5:u64 = call(vs,vy,va,vg,vn,lane5,stride,vo) {\"function\":\"native_softmax_backward_lane_f32\"}\n  sum6:u64 = call(vs,vy,va,vg,vn,lane6,stride,vo) {\"function\":\"native_softmax_backward_lane_f32\"}\n  sum7:u64 = call(vs,vy,va,vg,vn,lane7,stride,vo) {\"function\":\"native_softmax_backward_lane_f32\"}\n  pair04:u64 = call(sum0,sum4,vo) {\"function\":\"native_softmax_backward_add_f32\"}\n  pair15:u64 = call(sum1,sum5,vo) {\"function\":\"native_softmax_backward_add_f32\"}\n  pair26:u64 = call(sum2,sum6,vo) {\"function\":\"native_softmax_backward_add_f32\"}\n  pair37:u64 = call(sum3,sum7,vo) {\"function\":\"native_softmax_backward_add_f32\"}\n  even:u64 = call(pair26,pair04,vo) {\"function\":\"native_softmax_backward_add_f32\"}\n  odd:u64 = call(pair37,pair15,vo) {\"function\":\"native_softmax_backward_add_f32\"}\n  reduced:u64 = call(odd,even,vo) {\"function\":\"native_softmax_backward_add_f32\"}\n  ret(reduced)\nend\n",
+      "before_sha256": "46603aa661458a1e5348c71434171981ac7af5a1b69db1b13d8f920f0a3a3bfb",
+      "operations": [
+        {
+          "after_hex": "666e206e61746976655f736f66746d61785f6261636b776172645f73756d5f66333228733a6d75746275662c793a7536342c617869733a7536342c67726f75703a7536342c636f756e743a7536342c6f703a75363429202d3e202875363429206566666563747328726561642c77726974652c747261702920656e74727928656e747279290a626c6f636b20656e74727928733a6d75746275662c793a7536342c617869733a7536342c67726f75703a7536342c636f756e743a7536342c6f703a753634290a20207a65726f3a753634203d20636f6e73742829207b2276616c7565223a307d0a2020656d7074793a626f6f6c203d20636f6d706172652e657128636f756e742c7a65726f290a20206272616e636820656d70747920656d7074795f726573756c742829206e6f6e656d70747928732c792c617869732c67726f75702c636f756e742c6f70290a626c6f636b20656d7074795f726573756c7428290a2020726573756c745f7a65726f3a753634203d20636f6e73742829207b2276616c7565223a307d0a202072657428726573756c745f7a65726f290a626c6f636b206e6f6e656d707479286e733a6d75746275662c6e793a7536342c6e613a7536342c6e673a7536342c6e6e3a7536342c6e6f3a753634290a202077696474683a753634203d20636f6e73742829207b2276616c7565223a387d0a202073686f72743a626f6f6c203d20636f6d706172652e6c74286e6e2c7769647468290a20206272616e63682073686f72742073657175656e7469616c286e732c6e792c6e612c6e672c6e6e2c6e6f2920766563746f72286e732c6e792c6e612c6e672c6e6e2c6e6f290a626c6f636b2073657175656e7469616c2873733a6d75746275662c73793a7536342c73613a7536342c73673a7536342c736e3a7536342c736f3a753634290a202066697273745f6c616e653a753634203d20636f6e73742829207b2276616c7565223a307d0a2020737465703a753634203d20636f6e73742829207b2276616c7565223a317d0a202073657269616c5f73756d3a753634203d2063616c6c2873732c73792c73612c73672c736e2c66697273745f6c616e652c737465702c736f29207b2266756e6374696f6e223a226e61746976655f736f66746d61785f6261636b776172645f6c616e655f663332227d0a20207265742873657269616c5f73756d290a626c6f636b20766563746f722876733a6d75746275662c76793a7536342c76613a7536342c76673a7536342c766e3a7536342c766f3a753634290a20207374726964653a753634203d20636f6e73742829207b2276616c7565223a387d0a20206c616e65303a753634203d20636f6e73742829207b2276616c7565223a307d0a20206c616e65313a753634203d20636f6e73742829207b2276616c7565223a317d0a20206c616e65323a753634203d20636f6e73742829207b2276616c7565223a327d0a20206c616e65333a753634203d20636f6e73742829207b2276616c7565223a337d0a20206c616e65343a753634203d20636f6e73742829207b2276616c7565223a347d0a20206c616e65353a753634203d20636f6e73742829207b2276616c7565223a357d0a20206c616e65363a753634203d20636f6e73742829207b2276616c7565223a367d0a20206c616e65373a753634203d20636f6e73742829207b2276616c7565223a377d0a202073756d303a753634203d2063616c6c2876732c76792c76612c76672c766e2c6c616e65302c7374726964652c766f29207b2266756e6374696f6e223a226e61746976655f736f66746d61785f6261636b776172645f6c616e655f663332227d0a202073756d313a753634203d2063616c6c2876732c76792c76612c76672c766e2c6c616e65312c7374726964652c766f29207b2266756e6374696f6e223a226e61746976655f736f66746d61785f6261636b776172645f6c616e655f663332227d0a202073756d323a753634203d2063616c6c2876732c76792c76612c76672c766e2c6c616e65322c7374726964652c766f29207b2266756e6374696f6e223a226e61746976655f736f66746d61785f6261636b776172645f6c616e655f663332227d0a202073756d333a753634203d2063616c6c2876732c76792c76612c76672c766e2c6c616e65332c7374726964652c766f29207b2266756e6374696f6e223a226e61746976655f736f66746d61785f6261636b776172645f6c616e655f663332227d0a202073756d343a753634203d2063616c6c2876732c76792c76612c76672c766e2c6c616e65342c7374726964652c766f29207b2266756e6374696f6e223a226e61746976655f736f66746d61785f6261636b776172645f6c616e655f663332227d0a202073756d353a753634203d2063616c6c2876732c76792c76612c76672c766e2c6c616e65352c7374726964652c766f29207b2266756e6374696f6e223a226e61746976655f736f66746d61785f6261636b776172645f6c616e655f663332227d0a202073756d363a753634203d2063616c6c2876732c76792c76612c76672c766e2c6c616e65362c7374726964652c766f29207b2266756e6374696f6e223a226e61746976655f736f66746d61785f6261636b776172645f6c616e655f663332227d0a202073756d373a753634203d2063616c6c2876732c76792c76612c76672c766e2c6c616e65372c7374726964652c766f29207b2266756e6374696f6e223a226e61746976655f736f66746d61785f6261636b776172645f6c616e655f663332227d0a2020",
+          "before_hex": "666e206e61746976655f736f66746d61785f6261636b776172645f73756d5f66333228733a6d75746275662c793a7536342c617869733a7536342c67726f75703a7536342c636f756e743a7536342c6f703a75363429202d3e202875363429206566666563747328726561642c77726974652c747261702920656e74727928656e747279290a626c6f636b20656e74727928733a6d75746275662c793a7536342c617869733a7536342c67726f75703a7536342c636f756e743a7536342c6f703a753634290a20207a65726f3a753634203d20636f6e73742829207b2276616c7565223a307d0a2020656d7074793a626f6f6c203d20636f6d706172652e657128636f756e742c7a65726f290a20206272616e636820656d70747920656d7074795f726573756c742829206e6f6e656d70747928732c792c617869732c67726f75702c636f756e742c6f70290a626c6f636b20656d7074795f726573756c7428290a2020726573756c745f7a65726f3a753634203d20636f6e73742829207b2276616c7565223a307d0a202072657428726573756c745f7a65726f290a626c6f636b206e6f6e656d707479286e733a6d75746275662c6e793a7536342c6e613a7536342c6e673a7536342c6e6e3a7536342c6e6f3a753634290a202077696474683a753634203d20636f6e73742829207b2276616c7565223a387d0a202073686f72743a626f6f6c203d20636f6d706172652e6c74286e6e2c7769647468290a20206272616e63682073686f72742073657175656e7469616c286e732c6e792c6e612c6e672c6e6e2c6e6f2920766563746f72286e732c6e792c6e612c6e672c6e6e2c6e6f290a626c6f636b2073657175656e7469616c2873733a6d75746275662c73793a7536342c73613a7536342c73673a7536342c736e3a7536342c736f3a753634290a202066697273745f6c616e653a753634203d20636f6e73742829207b2276616c7565223a307d0a2020737465703a753634203d20636f6e73742829207b2276616c7565223a317d0a202073657269616c5f73756d3a753634203d2063616c6c2873732c73792c73612c73672c736e2c66697273745f6c616e652c737465702c736f29207b2266756e6374696f6e223a226e61746976655f736f66746d61785f6261636b776172645f6c616e655f663332227d0a20207265742873657269616c5f73756d290a626c6f636b20766563746f722876733a6d75746275662c76793a7536342c76613a7536342c76673a7536342c766e3a7536342c766f3a753634290a20207374726964653a753634203d20636f6e73742829207b2276616c7565223a387d0a20206c616e65303a753634203d20636f6e73742829207b2276616c7565223a307d0a20206c616e65313a753634203d20636f6e73742829207b2276616c7565223a317d0a20206c616e65323a753634203d20636f6e73742829207b2276616c7565223a327d0a20206c616e65333a753634203d20636f6e73742829207b2276616c7565223a337d0a20206c616e65343a753634203d20636f6e73742829207b2276616c7565223a347d0a20206c616e65353a753634203d20636f6e73742829207b2276616c7565223a357d0a20206c616e65363a753634203d20636f6e73742829207b2276616c7565223a367d0a20206c616e65373a753634203d20636f6e73742829207b2276616c7565223a377d0a202073756d303a753634203d2063616c6c2876732c76792c76612c76672c766e2c6c616e65302c7374726964652c766f29207b2266756e6374696f6e223a226e61746976655f736f66746d61785f6261636b776172645f6c616e655f663332227d0a202073756d313a753634203d2063616c6c2876732c76792c76612c76672c766e2c6c616e65312c7374726964652c766f29207b2266756e6374696f6e223a226e61746976655f736f66746d61785f6261636b776172645f6c616e655f663332227d0a202073756d323a753634203d2063616c6c2876732c76792c76612c76672c766e2c6c616e65322c7374726964652c766f29207b2266756e6374696f6e223a226e61746976655f736f66746d61785f6261636b776172645f6c616e655f663332227d0a202073756d333a753634203d2063616c6c2876732c76792c76612c76672c766e2c6c616e65332c7374726964652c766f29207b2266756e6374696f6e223a226e61746976655f736f66746d61785f6261636b776172645f6c616e655f663332227d0a202073756d343a753634203d2063616c6c2876732c76792c76612c76672c766e2c6c616e65342c7374726964652c766f29207b2266756e6374696f6e223a226e61746976655f736f66746d61785f6261636b776172645f6c616e655f663332227d0a202073756d353a753634203d2063616c6c2876732c76792c76612c76672c766e2c6c616e65352c7374726964652c766f29207b2266756e6374696f6e223a226e61746976655f736f66746d61785f6261636b776172645f6c616e655f663332227d0a202073756d363a753634203d2063616c6c2876732c76792c76612c76672c766e2c6c616e65362c7374726964652c766f29207b2266756e6374696f6e223a226e61746976655f736f66746d61785f6261636b776172645f6c616e655f663332227d0a202073756d373a753634203d2063616c6c2876732c76792c76612c76672c766e2c6c616e65372c7374726964652c766f29207b2266756e6374696f6e223a226e61746976655f736f66746d61785f6261636b776172645f6c616e655f663332227d0a2020",
+          "new_end": 2027,
+          "new_start": 0,
+          "old_end": 2027,
+          "old_start": 0,
+          "tag": "equal"
+        },
+        {
+          "after_hex": "736f66746d61785f6f703a753634203d20636f6e73742829207b2276616c7565223a32307d0a202073657269616c5f736f66746d61783a626f6f6c203d20636f6d706172652e657128766f2c736f66746d61785f6f70290a20207061697230345f6c6566743a753634203d2073656c6563742873657269616c5f736f66746d61782c73756d342c73756d30290a20207061697230345f72696768743a753634203d2073656c6563742873657269616c5f736f66746d61782c73756d302c73756d34290a2020",
+          "before_hex": "",
+          "new_end": 2224,
+          "new_start": 2027,
+          "old_end": 2027,
+          "old_start": 2027,
+          "tag": "insert"
+        },
+        {
+          "after_hex": "7061697230343a753634203d2063616c6c28",
+          "before_hex": "7061697230343a753634203d2063616c6c28",
+          "new_end": 2242,
+          "new_start": 2224,
+          "old_end": 2045,
+          "old_start": 2027,
+          "tag": "equal"
+        },
+        {
+          "after_hex": "70616972",
+          "before_hex": "73756d",
+          "new_end": 2246,
+          "new_start": 2242,
+          "old_end": 2048,
+          "old_start": 2045,
+          "tag": "replace"
+        },
+        {
+          "after_hex": "30",
+          "before_hex": "30",
+          "new_end": 2247,
+          "new_start": 2246,
+          "old_end": 2049,
+          "old_start": 2048,
+          "tag": "equal"
+        },
+        {
+          "after_hex": "345f6c656674",
+          "before_hex": "",
+          "new_end": 2253,
+          "new_start": 2247,
+          "old_end": 2049,
+          "old_start": 2049,
+          "tag": "insert"
+        },
+        {
+          "after_hex": "2c",
+          "before_hex": "2c",
+          "new_end": 2254,
+          "new_start": 2253,
+          "old_end": 2050,
+          "old_start": 2049,
+          "tag": "equal"
+        },
+        {
+          "after_hex": "7061697230",
+          "before_hex": "73756d",
+          "new_end": 2259,
+          "new_start": 2254,
+          "old_end": 2053,
+          "old_start": 2050,
+          "tag": "replace"
+        },
+        {
+          "after_hex": "34",
+          "before_hex": "34",
+          "new_end": 2260,
+          "new_start": 2259,
+          "old_end": 2054,
+          "old_start": 2053,
+          "tag": "equal"
+        },
+        {
+          "after_hex": "5f7269676874",
+          "before_hex": "",
+          "new_end": 2266,
+          "new_start": 2260,
+          "old_end": 2054,
+          "old_start": 2054,
+          "tag": "insert"
+        },
+        {
+          "after_hex": "2c766f29207b2266756e6374696f6e223a226e61746976655f736f66746d61785f6261636b776172645f6164645f663332227d0a2020706169723135",
+          "before_hex": "2c766f29207b2266756e6374696f6e223a226e61746976655f736f66746d61785f6261636b776172645f6164645f663332227d0a2020706169723135",
+          "new_end": 2326,
+          "new_start": 2266,
+          "old_end": 2114,
+          "old_start": 2054,
+          "tag": "equal"
+        },
+        {
+          "after_hex": "5f6c6566743a753634203d2073656c6563742873657269616c5f736f66746d61782c73756d352c73756d31290a20207061697231355f72696768743a753634203d2073656c6563742873657269616c5f736f66746d61782c73756d312c73756d35290a2020706169723135",
+          "before_hex": "",
+          "new_end": 2433,
+          "new_start": 2326,
+          "old_end": 2114,
+          "old_start": 2114,
+          "tag": "insert"
+        },
+        {
+          "after_hex": "3a753634203d2063616c6c28",
+          "before_hex": "3a753634203d2063616c6c28",
+          "new_end": 2445,
+          "new_start": 2433,
+          "old_end": 2126,
+          "old_start": 2114,
+          "tag": "equal"
+        },
+        {
+          "after_hex": "70616972",
+          "before_hex": "73756d",
+          "new_end": 2449,
+          "new_start": 2445,
+          "old_end": 2129,
+          "old_start": 2126,
+          "tag": "replace"
+        },
+        {
+          "after_hex": "31",
+          "before_hex": "31",
+          "new_end": 2450,
+          "new_start": 2449,
+          "old_end": 2130,
+          "old_start": 2129,
+          "tag": "equal"
+        },
+        {
+          "after_hex": "355f6c656674",
+          "before_hex": "",
+          "new_end": 2456,
+          "new_start": 2450,
+          "old_end": 2130,
+          "old_start": 2130,
+          "tag": "insert"
+        },
+        {
+          "after_hex": "2c",
+          "before_hex": "2c",
+          "new_end": 2457,
+          "new_start": 2456,
+          "old_end": 2131,
+          "old_start": 2130,
+          "tag": "equal"
+        },
+        {
+          "after_hex": "7061697231",
+          "before_hex": "73756d",
+          "new_end": 2462,
+          "new_start": 2457,
+          "old_end": 2134,
+          "old_start": 2131,
+          "tag": "replace"
+        },
+        {
+          "after_hex": "35",
+          "before_hex": "35",
+          "new_end": 2463,
+          "new_start": 2462,
+          "old_end": 2135,
+          "old_start": 2134,
+          "tag": "equal"
+        },
+        {
+          "after_hex": "5f7269676874",
+          "before_hex": "",
+          "new_end": 2469,
+          "new_start": 2463,
+          "old_end": 2135,
+          "old_start": 2135,
+          "tag": "insert"
+        },
+        {
+          "after_hex": "2c766f29207b2266756e6374696f6e223a226e61746976655f736f66746d61785f6261636b776172645f6164645f663332227d0a2020706169723236",
+          "before_hex": "2c766f29207b2266756e6374696f6e223a226e61746976655f736f66746d61785f6261636b776172645f6164645f663332227d0a2020706169723236",
+          "new_end": 2529,
+          "new_start": 2469,
+          "old_end": 2195,
+          "old_start": 2135,
+          "tag": "equal"
+        },
+        {
+          "after_hex": "5f6c6566743a753634203d2073656c6563742873657269616c5f736f66746d61782c73756d362c73756d32290a20207061697232365f72696768743a753634203d2073656c6563742873657269616c5f736f66746d61782c73756d322c73756d36290a2020706169723236",
+          "before_hex": "",
+          "new_end": 2636,
+          "new_start": 2529,
+          "old_end": 2195,
+          "old_start": 2195,
+          "tag": "insert"
+        },
+        {
+          "after_hex": "3a753634203d2063616c6c28",
+          "before_hex": "3a753634203d2063616c6c28",
+          "new_end": 2648,
+          "new_start": 2636,
+          "old_end": 2207,
+          "old_start": 2195,
+          "tag": "equal"
+        },
+        {
+          "after_hex": "70616972",
+          "before_hex": "73756d",
+          "new_end": 2652,
+          "new_start": 2648,
+          "old_end": 2210,
+          "old_start": 2207,
+          "tag": "replace"
+        },
+        {
+          "after_hex": "32",
+          "before_hex": "32",
+          "new_end": 2653,
+          "new_start": 2652,
+          "old_end": 2211,
+          "old_start": 2210,
+          "tag": "equal"
+        },
+        {
+          "after_hex": "365f6c656674",
+          "before_hex": "",
+          "new_end": 2659,
+          "new_start": 2653,
+          "old_end": 2211,
+          "old_start": 2211,
+          "tag": "insert"
+        },
+        {
+          "after_hex": "2c",
+          "before_hex": "2c",
+          "new_end": 2660,
+          "new_start": 2659,
+          "old_end": 2212,
+          "old_start": 2211,
+          "tag": "equal"
+        },
+        {
+          "after_hex": "7061697232",
+          "before_hex": "73756d",
+          "new_end": 2665,
+          "new_start": 2660,
+          "old_end": 2215,
+          "old_start": 2212,
+          "tag": "replace"
+        },
+        {
+          "after_hex": "36",
+          "before_hex": "36",
+          "new_end": 2666,
+          "new_start": 2665,
+          "old_end": 2216,
+          "old_start": 2215,
+          "tag": "equal"
+        },
+        {
+          "after_hex": "5f7269676874",
+          "before_hex": "",
+          "new_end": 2672,
+          "new_start": 2666,
+          "old_end": 2216,
+          "old_start": 2216,
+          "tag": "insert"
+        },
+        {
+          "after_hex": "2c766f29207b2266756e6374696f6e223a226e61746976655f736f66746d61785f6261636b776172645f6164645f663332227d0a2020706169723337",
+          "before_hex": "2c766f29207b2266756e6374696f6e223a226e61746976655f736f66746d61785f6261636b776172645f6164645f663332227d0a2020706169723337",
+          "new_end": 2732,
+          "new_start": 2672,
+          "old_end": 2276,
+          "old_start": 2216,
+          "tag": "equal"
+        },
+        {
+          "after_hex": "5f6c6566743a753634203d2073656c6563742873657269616c5f736f66746d61782c73756d372c73756d33290a20207061697233375f72696768743a753634203d2073656c6563742873657269616c5f736f66746d61782c73756d332c73756d37290a2020706169723337",
+          "before_hex": "",
+          "new_end": 2839,
+          "new_start": 2732,
+          "old_end": 2276,
+          "old_start": 2276,
+          "tag": "insert"
+        },
+        {
+          "after_hex": "3a753634203d2063616c6c28",
+          "before_hex": "3a753634203d2063616c6c28",
+          "new_end": 2851,
+          "new_start": 2839,
+          "old_end": 2288,
+          "old_start": 2276,
+          "tag": "equal"
+        },
+        {
+          "after_hex": "70616972",
+          "before_hex": "73756d",
+          "new_end": 2855,
+          "new_start": 2851,
+          "old_end": 2291,
+          "old_start": 2288,
+          "tag": "replace"
+        },
+        {
+          "after_hex": "33",
+          "before_hex": "33",
+          "new_end": 2856,
+          "new_start": 2855,
+          "old_end": 2292,
+          "old_start": 2291,
+          "tag": "equal"
+        },
+        {
+          "after_hex": "375f6c656674",
+          "before_hex": "",
+          "new_end": 2862,
+          "new_start": 2856,
+          "old_end": 2292,
+          "old_start": 2292,
+          "tag": "insert"
+        },
+        {
+          "after_hex": "2c",
+          "before_hex": "2c",
+          "new_end": 2863,
+          "new_start": 2862,
+          "old_end": 2293,
+          "old_start": 2292,
+          "tag": "equal"
+        },
+        {
+          "after_hex": "7061697233",
+          "before_hex": "73756d",
+          "new_end": 2868,
+          "new_start": 2863,
+          "old_end": 2296,
+          "old_start": 2293,
+          "tag": "replace"
+        },
+        {
+          "after_hex": "37",
+          "before_hex": "37",
+          "new_end": 2869,
+          "new_start": 2868,
+          "old_end": 2297,
+          "old_start": 2296,
+          "tag": "equal"
+        },
+        {
+          "after_hex": "5f7269676874",
+          "before_hex": "",
+          "new_end": 2875,
+          "new_start": 2869,
+          "old_end": 2297,
+          "old_start": 2297,
+          "tag": "insert"
+        },
+        {
+          "after_hex": "2c766f29207b2266756e6374696f6e223a226e61746976655f736f66746d61785f6261636b776172645f6164645f663332227d0a20206576656e3a753634203d2063616c6c287061697232362c7061697230342c766f29207b2266756e6374696f6e223a226e61746976655f736f66746d61785f6261636b776172645f6164645f663332227d0a20206f64643a753634203d2063616c6c287061697233372c7061697231352c766f29207b2266756e6374696f6e223a226e61746976655f736f66746d61785f6261636b776172645f6164645f663332227d0a2020726564756365643a753634203d2063616c6c286f64642c6576656e2c766f29207b2266756e6374696f6e223a226e61746976655f736f66746d61785f6261636b776172645f6164645f663332227d0a20207265742872656475636564290a656e640a",
+          "before_hex": "2c766f29207b2266756e6374696f6e223a226e61746976655f736f66746d61785f6261636b776172645f6164645f663332227d0a20206576656e3a753634203d2063616c6c287061697232362c7061697230342c766f29207b2266756e6374696f6e223a226e61746976655f736f66746d61785f6261636b776172645f6164645f663332227d0a20206f64643a753634203d2063616c6c287061697233372c7061697231352c766f29207b2266756e6374696f6e223a226e61746976655f736f66746d61785f6261636b776172645f6164645f663332227d0a2020726564756365643a753634203d2063616c6c286f64642c6576656e2c766f29207b2266756e6374696f6e223a226e61746976655f736f66746d61785f6261636b776172645f6164645f663332227d0a20207265742872656475636564290a656e640a",
+          "new_end": 3192,
+          "new_start": 2875,
+          "old_end": 2614,
+          "old_start": 2297,
+          "tag": "equal"
+        }
+      ]
+    }
+  },
+  "composed_proof_path": "/home/qq/heptatorch-work/20261210-96be4b2d/integrated-math-targeted1295-draft-v1/source-v1/whole-parent-inverses.json",
+  "composed_proof_sha256": "48c9eafca02e1f09d0cc4a4964f5581c35f940163fd68a8f493d798ee9b72bce",
+  "composed_source_sha256": "aae68ceb86d3c542beef9804411bf251e5eebbbfd4461c7fca096797bc097a78",
+  "existing_private_helpers": {
+    "native_softmax_backward_add_f32": "8956fbfe0b1d177baefaf8908f6884fe915b8854a96d0e830dccc1af0199bcff",
+    "native_softmax_exact_mul": "82b00bda5f5f8b905ebbcb775551abc3788c241414e4ce7c2a526faaaa7d6d31",
+    "native_softmax_exact_sub": "3b17dc953d91425378409b9bd5a969eb3686cdebaf40db3384e0880caf4400b8"
+  },
+  "finite_tail_uses_existing_full_fmaf_sha256": "b831013b4f0efb0e617dcb31820d90cf50547a1b5e080fca2735c0880ad77807",
+  "first_vector_map_operands": [
+    "Saved",
+    "grad"
+  ],
+  "fixed_machine_isa_observation": {
+    "all_nan_priorities": [
+      [
+        0,
+        1,
+        2
+      ]
+    ],
+    "generated_invalid_words": [
+      4290772992
+    ],
+    "sample_all_nan": [
+      [
+        2143289635,
+        2143289635,
+        2143289635,
+        2143289635
+      ],
+      [
+        2143289635,
+        2143289635,
+        4290774102,
+        2143289635
+      ],
+      [
+        2143289635,
+        2143289635,
+        2139095313,
+        2143289635
+      ],
+      [
+        2143289635,
+        2143289635,
+        4286579234,
+        2143289635
+      ]
+    ],
+    "triples": 2744,
+    "uniform_lanes": 8
+  },
+  "fixed_serial_library_sha256": "afe839bc112b41f97b82776675a0fc44425f7d755c58db700fe75efee0a36170",
+  "fixed_serial_machine_instructions": {
+    "725703f": "vmulps ymm1,ymm4,YMMWORD PTR [r12]",
+    "725706e": "vmulps ymm0,ymm4,YMMWORD PTR [r14+rax*4]",
+    "7257078": "vaddps ymm1,ymm1,ymm0",
+    "72570c4": "vfmadd132ps ymm0,ymm1,ymm4",
+    "7257110": "vaddps ymm1,ymm0,ymm1",
+    "725711e": "vaddps ymm0,ymm0,ymm1",
+    "7257128": "vaddps ymm1,ymm1,ymm0",
+    "7257142": "vmulps ymm0,ymm0,YMMWORD PTR [r14+rax*4]",
+    "725927d": "cmp    eax,0x1",
+    "7259280": "jle    7256e68"
+  },
+  "functions": 1299,
+  "global_arithmetic_unchanged": true,
+  "horizontal_pair4_operands": [
+    "upper",
+    "lower"
+  ],
+  "logsoftmax_original_mapping_and_arithmetic_preserved": true,
+  "no_native_qualification_transfer": true,
+  "parent_proof_path": "/home/qq/heptatorch-work/20261210-96be4b2d/softmax-vector-order1296-draft-v1/source-v1/whole-source-derivation.json",
+  "parent_proof_sha256": "7a07bce750253efc736f036ff673a432c31dfa90ac057d2c845d359718dfc86c",
+  "parent_source_sha256": "7f035b53ca572ca8e10ca0ce824759bd79fcb3c4b84527500526fbaca647f1d1",
+  "partial_tail_fused_operands": [
+    "Saved",
+    "grad",
+    "accumulator"
+  ],
+  "scalar_proof_path": "/home/qq/heptatorch-work/20261210-96be4b2d/softmax-scalar-nan1295-draft-v1/source-v1/whole-source-derivation.json",
+  "scalar_proof_sha256": "533f7ba81747964d39646a51fe6676ed75f6fdb80212e87082b0cd0d555aff9b",
+  "scalar_softmax_unchanged": true,
+  "scalar_source_sha256": "1d8829c66f5945a55f1bb0067f8406b42a9b29490da28898f144bc84d30db0a0",
+  "schema": "heptatorch.serial-avx2-softmax1299.complete-source-inverse.v1",
+  "short_vector_mapping_and_addition_preserved": true,
+  "source_sha256": "bc06ba3f54873be59d2158de0b899fa2854197db5597a798a9b7ef02d0cd3c1c",
+  "subsequent_full_vector_operands": [
+    "grad",
+    "Saved"
+  ],
+  "vector_proof_path": "/home/qq/heptatorch-work/20261210-96be4b2d/softmax-vector-nan1296-draft-v1/source-v1/whole-source-derivation.json",
+  "vector_proof_sha256": "2bcf778dc68ba299321a0ef89ae2c0eefd2ada4e36052b445274b06facdae151",
+  "vector_source_sha256": "2423d17421c15f0cd44e41b7c013705369a1ca4169e510cee40cba8bfdb6fa2d",
+  "whole_composed_parent_inverse": true,
+  "whole_parent_byte_inverse": true,
+  "whole_scalar_parent_inverse": true,
+  "whole_three_composed_parent_inverses": [
+    {
+      "bytes": 4128860,
+      "name": "canonical1233",
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/softmin-protocol-canonical-source-v1/sealed/aggregate.hepta",
+      "sha256": "7c743e8df6d17fcf199548970967e9d0af1bf9a88d0cf5960efb170a9af923d9",
+      "whole_bytes_equal": true
+    },
+    {
+      "bytes": 4172009,
+      "name": "logsoftmax1257",
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/logsoftmax-private-nan1257-native-v2/full-native-build/runtime.hepta",
+      "sha256": "7b29179f6f56c95f7cc05a2090e3574ba12f927507cb4f1f9a9afc07871ff51e",
+      "whole_bytes_equal": true
+    },
+    {
+      "bytes": 4235810,
+      "name": "retained1271",
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/targeted-grad-retained-intermediate-draft-v1/source-v1/aggregate.hepta",
+      "sha256": "bb89b53f8ab6352a616a95e233c4c634f4368143cde8c56c736f314e4ba3069c",
+      "whole_bytes_equal": true
+    }
+  ],
+  "whole_vector_parent_inverse": true
+}

@@ -10,6 +10,7 @@ HeptaTorch 使用 **HIA 原生源码**实现张量数值、对象分配、梯度
 
 | 实现或候选 | 已完成的实际工作 | 剩余验收 |
 | --- | --- | --- |
+| Exact Softmax/Softmin backward1300 | [Complete HIA source and original1576 main](evidence/softmax-backward1300-code-native-main-20261211/README.md) | Own image passes all 1,576 original main cases / 2,592 backward calls; historical171/428 failures preserved. Full raw archive external; pure/full800/two-cold and later composition remain separate. |
 | Exact1247 fixed36 axis native and pure | 36 original Softmax/Softmin forwards; 603 frames; 308 complete Owners; independent physical archive restoration. Main backward/alias/lifecycle and full contracts remain separate. | [Code](tools/current_runtime/softmax_axis36_qualification_exact1247_v1) · [Actual evidence](evidence/softmax-axis36-exact1247-native-and-pure-20261211/README.md) |
 | Scoped input verification for unchanged 1257 HIA functions | Two complete source profiles passed in 837.095s; 117 refusals + 3 positives; original budgets retained | SOURCE only; later 462-case native run has 459 pass / 3 rollback-control failures, fully disclosed |
 | retain=True Saved-error correction (1271 internal functions) | Own 25-unit cold build; original250 and new60 models/native passed, 15820 native frames | Bounded retained-gradient effects; complete baseline and twelve-field new60 comparisons preserved |

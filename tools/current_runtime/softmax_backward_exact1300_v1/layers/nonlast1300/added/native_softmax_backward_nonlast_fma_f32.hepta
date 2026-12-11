@@ -1,0 +1,44 @@
+fn native_softmax_backward_nonlast_fma_f32(s:mutbuf,y:u64,axis:u64,group:u64,grad:u64,saved:u64,acc:u64) -> (u64) effects(read,write,trap) entry(entry)
+block entry(s:mutbuf,y:u64,axis:u64,group:u64,grad:u64,saved:u64,acc:u64)
+  d:u64 = call(s,y) {"function":"dptr"}
+  rank:u64 = call(s,d) {"function":"getw"}
+  one:u64 = const() {"value":1}
+  following:u64 = int.add.wrap(axis,one)
+  jump inner_loop(s,d,rank,group,grad,saved,acc,following,one)
+block inner_loop(ls:mutbuf,ld:u64,lr:u64,lg:u64,lgrad:u64,lsaved:u64,lacc:u64,li:u64,linner:u64)
+  more:bool = compare.lt(li,lr)
+  branch more extent(ls,ld,lr,lg,lgrad,lsaved,lacc,li,linner) choose(lg,lgrad,lsaved,lacc,linner)
+block extent(es:mutbuf,ed:u64,er:u64,eg:u64,egrad:u64,esaved:u64,eacc:u64,ei:u64,einner:u64)
+  shape_offset:u64 = const() {"value":96}
+  width:u64 = const() {"value":8}
+  shape:u64 = int.add.wrap(ed,shape_offset)
+  axis_bytes:u64 = int.mul.wrap(ei,width)
+  at:u64 = int.add.wrap(shape,axis_bytes)
+  size:u64 = call(es,at) {"function":"getw"}
+  product:u64 = int.mul.wrap(einner,size)
+  step:u64 = const() {"value":1}
+  next_axis:u64 = int.add.wrap(ei,step)
+  jump inner_loop(es,ed,er,eg,egrad,esaved,eacc,next_axis,product)
+block choose(cgroup:u64,cgrad:u64,csaved:u64,cacc:u64,cinner:u64)
+  vec_width:u64 = const() {"value":8}
+  four:u64 = const() {"value":4}
+  two:u64 = const() {"value":2}
+  zero:u64 = const() {"value":0}
+  position:u64 = int.rem.checked(cgroup,cinner)
+  tail:u64 = int.rem.checked(cinner,vec_width)
+  complete:u64 = int.sub.wrap(cinner,tail)
+  in_tail:bool = compare.ge(position,complete)
+  tail_position:u64 = int.sub.wrap(position,complete)
+  has_four:bool = compare.ge(tail,four)
+  within_four:bool = compare.lt(tail_position,four)
+  vector_four:bool = bool.and(has_four,within_four)
+  scalar_start:u64 = select(has_four,four,zero)
+  scalar_position:u64 = int.sub.wrap(tail_position,scalar_start)
+  third_scalar:bool = compare.eq(scalar_position,two)
+  saved_tail:bool = bool.or(vector_four,third_scalar)
+  saved_first:bool = bool.and(in_tail,saved_tail)
+  first:u64 = select(saved_first,csaved,cgrad)
+  second:u64 = select(saved_first,cgrad,csaved)
+  result:u64 = call(first,second,cacc) {"function":"native_softmax_exact_fma132"}
+  ret(result)
+end

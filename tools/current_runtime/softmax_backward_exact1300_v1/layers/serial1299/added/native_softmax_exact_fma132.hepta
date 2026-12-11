@@ -1,0 +1,33 @@
+fn native_softmax_exact_fma132(a:u64,b:u64,c:u64) -> (u64) effects(read,write,trap) entry(entry)
+block entry(a:u64,b:u64,c:u64)
+  magnitude_mask:u64 = const() {"value":2147483647}
+  infinity:u64 = const() {"value":2139095040}
+  ma:u64 = bit.and(a,magnitude_mask)
+  a_nan:bool = compare.gt(ma,infinity)
+  branch a_nan quiet(a) second(a,b,c)
+block second(sa:u64,sb:u64,sc:u64)
+  sm:u64 = const() {"value":2147483647}
+  si:u64 = const() {"value":2139095040}
+  mb:u64 = bit.and(sb,sm)
+  b_nan:bool = compare.gt(mb,si)
+  branch b_nan quiet(sb) third(sa,sb,sc)
+block third(ta:u64,tb:u64,tc:u64)
+  tm:u64 = const() {"value":2147483647}
+  ti:u64 = const() {"value":2139095040}
+  mc:u64 = bit.and(tc,tm)
+  c_nan:bool = compare.gt(mc,ti)
+  branch c_nan quiet(tc) ordinary(ta,tb,tc)
+block quiet(q:u64)
+  quiet_bit:u64 = const() {"value":4194304}
+  quieted:u64 = bit.or(q,quiet_bit)
+  ret(quieted)
+block ordinary(oa:u64,ob:u64,oc:u64)
+  computed:u64 = call(oa,ob,oc) {"function":"fmaf"}
+  result_mask:u64 = const() {"value":2147483647}
+  result_infinity:u64 = const() {"value":2139095040}
+  result_magnitude:u64 = bit.and(computed,result_mask)
+  generated_invalid:bool = compare.gt(result_magnitude,result_infinity)
+  negative_indefinite:u64 = const() {"value":4290772992}
+  result:u64 = select(generated_invalid,negative_indefinite,computed)
+  ret(result)
+end

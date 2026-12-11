@@ -1,0 +1,33 @@
+fn native_softmax_backward_lane_f32(s:mutbuf,y:u64,axis:u64,group:u64,count:u64,lane:u64,stride:u64,op:u64) -> (u64) effects(read,write,trap) entry(entry)
+block entry(s:mutbuf,y:u64,axis:u64,group:u64,count:u64,lane:u64,stride:u64,op:u64)
+  next:u64 = int.add.wrap(lane,stride)
+  eight:u64 = const() {"value":8}
+  tail:u64 = int.rem.checked(count,eight)
+  complete:u64 = int.sub.wrap(count,tail)
+  vector:bool = compare.eq(stride,eight)
+  first:u64 = call(s,y,axis,group,lane,op,vector) {"function":"native_softmax_backward_first_f32"}
+  jump loop(s,y,axis,group,count,stride,op,complete,vector,next,first)
+block loop(ls:mutbuf,ly:u64,la:u64,lg:u64,ln:u64,ld:u64,lo:u64,lf:u64,lv:bool,li:u64,lacc:u64)
+  more:bool = compare.lt(li,ln)
+  branch more update(ls,ly,la,lg,ln,ld,lo,lf,lv,li,lacc) done(lacc)
+block update(us:mutbuf,uy:u64,ua:u64,ug:u64,un:u64,ud:u64,uo:u64,uf:u64,uv:bool,ui:u64,uacc:u64)
+  partial_index:bool = compare.ge(ui,uf)
+  partial:bool = bool.and(uv,partial_index)
+  softmax_op:u64 = const() {"value":20}
+  softmax:bool = compare.eq(uo,softmax_op)
+  fused_tail:bool = bool.and(partial,softmax)
+  branch fused_tail fused(us,uy,ua,ug,un,ud,uo,uf,uv,ui,uacc) ordinary(us,uy,ua,ug,un,ud,uo,uf,uv,ui,uacc,partial)
+block fused(fs:mutbuf,fy:u64,fa:u64,fg:u64,fn:u64,fd:u64,fo:u64,ff:u64,fv:bool,fi:u64,facc:u64)
+  fused_sum:u64 = call(fs,fy,fa,fg,fi,facc) {"function":"native_softmax_backward_tail_f32"}
+  fused_next:u64 = int.add.wrap(fi,fd)
+  jump loop(fs,fy,fa,fg,fn,fd,fo,ff,fv,fused_next,fused_sum)
+block ordinary(os:mutbuf,oy:u64,oa:u64,og:u64,on:u64,od:u64,oo:u64,of:u64,ov:bool,oi:u64,oacc:u64,opartial:bool)
+  value:u64 = call(os,oy,oa,og,oi,oo) {"function":"native_softmax_backward_map_f32"}
+  left:u64 = select(opartial,value,oacc)
+  right:u64 = select(opartial,oacc,value)
+  summed:u64 = call(left,right,oo) {"function":"native_softmax_backward_add_f32"}
+  following:u64 = int.add.wrap(oi,od)
+  jump loop(os,oy,oa,og,on,od,oo,of,ov,following,summed)
+block done(result:u64)
+  ret(result)
+end

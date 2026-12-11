@@ -1,0 +1,46 @@
+{
+  "schema": "heptatorch.fixed-fma132-instruction-probe-whole-inverse.v1",
+  "original_path": "/home/qq/heptatorch-work/20261210-96be4b2d/continuation-inputs/probe-fixed-avx2-nan-operand-order-v2.py",
+  "original_sha256": "c989534a30d6b2053ba0b4854acd7f5b2dd80e1e775d1d40df1034ced3a84841",
+  "original_full_source": "#!/usr/bin/env python3\n\"\"\"Independent hardware ISA diagnostic only; no HeptaTorch/Torch/reference qualification.\"\"\"\nimport hashlib,json,os,shutil,subprocess,sys\nfrom pathlib import Path\nO=Path(\"/home/qq/heptatorch-work/20261210-96be4b2d/softmax-fixed-avx2-nan-operand-order-v2\")\nCSOURCE=\"#include <stdint.h>\\n#include <stdio.h>\\nextern void probe_add(const uint32_t*,const uint32_t*,uint32_t*);\\nextern void probe_mul(const uint32_t*,const uint32_t*,uint32_t*);\\nextern void probe_sub(const uint32_t*,const uint32_t*,uint32_t*);\\nint main(void) {\\n uint32_t a[8]={0xffffffff,0xffc00123,0x7fc00456,0xffffffff,0x7fc00123,0x3f800000,0xff800000,0x7f800001};\\n uint32_t b[8]={0xffc00123,0xffffffff,0xffffffff,0x7fc00456,0xffc00456,0xffc00123,0x7f800000,0x7fc00456},o[8];\\n void(*p[3])(const uint32_t*,const uint32_t*,uint32_t*)={probe_add,probe_mul,probe_sub};\\n const char*n[3]={\\\"vaddps\\\",\\\"vmulps\\\",\\\"vsubps\\\"};\\n for(int r=0;r<2;r++)for(int k=0;k<3;k++){\\n  p[k](r?b:a,r?a:b,o);printf(\\\"%s %d\\\",n[k],r);\\n  for(int j=0;j<8;j++)printf(\\\" %08x\\\",o[j]);puts(\\\"\\\");\\n }\\n return 0;\\n}\\n\"\nASM=\".intel_syntax noprefix\\n.text\\n.globl probe_add\\n.type probe_add,@function\\nprobe_add:\\n vmovups ymm1,[rdi]\\n vmovups ymm2,[rsi]\\n vaddps ymm3,ymm1,ymm2\\n vmovups [rdx],ymm3\\n vzeroupper\\n ret\\n.size probe_add,.-probe_add\\n.globl probe_mul\\n.type probe_mul,@function\\nprobe_mul:\\n vmovups ymm1,[rdi]\\n vmovups ymm2,[rsi]\\n vmulps ymm3,ymm1,ymm2\\n vmovups [rdx],ymm3\\n vzeroupper\\n ret\\n.size probe_mul,.-probe_mul\\n.globl probe_sub\\n.type probe_sub,@function\\nprobe_sub:\\n vmovups ymm1,[rdi]\\n vmovups ymm2,[rsi]\\n vsubps ymm3,ymm1,ymm2\\n vmovups [rdx],ymm3\\n vzeroupper\\n ret\\n.size probe_sub,.-probe_sub\\n.section .note.GNU-stack,\\\"\\\",@progbits\\n\"\ndef sha(x):return hashlib.sha256(x).hexdigest()\ndef write(p,b):\n with p.open(\"xb\")as f:f.write(b)\n return dict(path=str(p),bytes=len(b),sha256=sha(b))\ndef save(p,x):return write(p,(json.dumps(x,sort_keys=True,indent=2)+\"\\n\").encode())\ndef main():\n assert sys.flags.isolated and sys.flags.no_site and sys.flags.dont_write_bytecode and \"torch\"not in sys.modules\n temporary=Path(\"/home/qq/heptatorch-work/20261210-96be4b2d/vector-nan-instruction-probe-tmp-v1\");temporary.mkdir(exist_ok=False)\n O.mkdir(exist_ok=False);write(O/\"probe.c\",CSOURCE.encode());write(O/\"probe.S\",ASM.encode())\n compiler=Path(shutil.which(\"cc\")).resolve(strict=True);objdump=Path(shutil.which(\"objdump\")).resolve(strict=True)\n tools={str(p):dict(bytes=p.stat().st_size,sha256=sha(p.read_bytes()))for p in(compiler,objdump)}\n commands=[]\n for label,cmd in[(\"compile\",[str(compiler),\"-O0\",\"-mavx2\",\"-fno-fast-math\",\"-ffp-contract=off\",str(O/\"probe.c\"),str(O/\"probe.S\"),\"-o\",str(O/\"probe\")]),(\"disassembly\",[str(objdump),\"-d\",\"-M\",\"intel\",str(O/\"probe\")]),(\"instruction-only-execution\",[str(O/\"probe\")])]:\n  r=subprocess.run(cmd,stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=60,check=False,env={**os.environ,\"TMPDIR\":str(temporary)});a=write(O/(label+\".stdout\"),r.stdout);b=write(O/(label+\".stderr\"),r.stderr)\n  commands.append(dict(role=label,command=cmd,exit_code=r.returncode,stdout=a,stderr=b));assert r.returncode==0\n if \" avx2 \"not in(\" \"+Path(\"/proc/cpuinfo\").read_text().replace(\"\\n\",\" \")+\" \"):raise AssertionError(\"AVX2 physical CPU\")\n result={\"status\":\"PASS_FIXED_AVX2_INSTRUCTION_OPERAND_OBSERVATION_ONLY\",\"tools\":tools,\"commands\":commands,\"instruction_results\":(O/\"instruction-only-execution.stdout\").read_text(),\"HeptaTorch_candidate_executed\":False,\"Torch_executed\":False,\"original_reference_modified\":False,\"new_reference_qualification\":False}\n save(O/\"report.json\",result);print(json.dumps(result,sort_keys=True),flush=True)\nif __name__==\"__main__\":main()\n",
+  "derived_path": "/home/qq/heptatorch-work/20261210-96be4b2d/continuation-inputs/probe-fixed-avx2-fma132-nan-order-v1.py",
+  "derived_sha256": "8109bf8d8665ef83a95d11d56145a0094d2c19362e6db4dff84ab383d674e9e4",
+  "edits": [
+    {
+      "before": "softmax-fixed-avx2-nan-operand-order-v2",
+      "after": "softmax-fixed-avx2-fma132-nan-order-v1",
+      "count": 1
+    },
+    {
+      "before": "vector-nan-instruction-probe-tmp-v1",
+      "after": "vector-fma-instruction-probe-tmp-v1",
+      "count": 1
+    },
+    {
+      "before": "CSOURCE=\"#include <stdint.h>\\n#include <stdio.h>\\nextern void probe_add(const uint32_t*,const uint32_t*,uint32_t*);\\nextern void probe_mul(const uint32_t*,const uint32_t*,uint32_t*);\\nextern void probe_sub(const uint32_t*,const uint32_t*,uint32_t*);\\nint main(void) {\\n uint32_t a[8]={0xffffffff,0xffc00123,0x7fc00456,0xffffffff,0x7fc00123,0x3f800000,0xff800000,0x7f800001};\\n uint32_t b[8]={0xffc00123,0xffffffff,0xffffffff,0x7fc00456,0xffc00456,0xffc00123,0x7f800000,0x7fc00456},o[8];\\n void(*p[3])(const uint32_t*,const uint32_t*,uint32_t*)={probe_add,probe_mul,probe_sub};\\n const char*n[3]={\\\"vaddps\\\",\\\"vmulps\\\",\\\"vsubps\\\"};\\n for(int r=0;r<2;r++)for(int k=0;k<3;k++){\\n  p[k](r?b:a,r?a:b,o);printf(\\\"%s %d\\\",n[k],r);\\n  for(int j=0;j<8;j++)printf(\\\" %08x\\\",o[j]);puts(\\\"\\\");\\n }\\n return 0;\\n}\\n\"",
+      "after": "CSOURCE=\"#include <stdint.h>\\n#include <stdio.h>\\nextern void probe_fma132(const uint32_t*,const uint32_t*,const uint32_t*,uint32_t*);\\nint main(void) {\\n const uint32_t w[]={0,0x80000000,1,0x807fffff,0x00800000,0x3f800000,0xbf800000,0x7f800000,0xff800000,0x7fc00123,0xffc00456,0x7f800111,0xff800222,0xffffffff};\\n uint32_t a[8],b[8],c[8],o[8];\\n for(unsigned i=0;i<14;i++)for(unsigned j=0;j<14;j++)for(unsigned k=0;k<14;k++){\\n  for(int lane=0;lane<8;lane++){a[lane]=w[i];b[lane]=w[j];c[lane]=w[k];}\\n  probe_fma132(a,b,c,o);\\n  for(int lane=1;lane<8;lane++)if(o[lane]!=o[0])return 2;\\n  printf(\\\"%08x %08x %08x %08x\\\\n\\\",w[i],w[j],w[k],o[0]);\\n }\\n return 0;\\n}\\n\"",
+      "count": 1
+    },
+    {
+      "before": "ASM=\".intel_syntax noprefix\\n.text\\n.globl probe_add\\n.type probe_add,@function\\nprobe_add:\\n vmovups ymm1,[rdi]\\n vmovups ymm2,[rsi]\\n vaddps ymm3,ymm1,ymm2\\n vmovups [rdx],ymm3\\n vzeroupper\\n ret\\n.size probe_add,.-probe_add\\n.globl probe_mul\\n.type probe_mul,@function\\nprobe_mul:\\n vmovups ymm1,[rdi]\\n vmovups ymm2,[rsi]\\n vmulps ymm3,ymm1,ymm2\\n vmovups [rdx],ymm3\\n vzeroupper\\n ret\\n.size probe_mul,.-probe_mul\\n.globl probe_sub\\n.type probe_sub,@function\\nprobe_sub:\\n vmovups ymm1,[rdi]\\n vmovups ymm2,[rsi]\\n vsubps ymm3,ymm1,ymm2\\n vmovups [rdx],ymm3\\n vzeroupper\\n ret\\n.size probe_sub,.-probe_sub\\n.section .note.GNU-stack,\\\"\\\",@progbits\\n\"",
+      "after": "ASM=\".intel_syntax noprefix\\n.text\\n.globl probe_fma132\\n.type probe_fma132,@function\\nprobe_fma132:\\n vmovups ymm0,[rdi]\\n vmovups ymm2,[rsi]\\n vmovups ymm1,[rdx]\\n vfmadd132ps ymm0,ymm1,ymm2\\n vmovups [rcx],ymm0\\n vzeroupper\\n ret\\n.size probe_fma132,.-probe_fma132\\n.section .note.GNU-stack,\\\"\\\",@progbits\\n\"",
+      "count": 1
+    },
+    {
+      "before": "\"-mavx2\",\"-fno-fast-math\"",
+      "after": "\"-mavx2\",\"-mfma\",\"-fno-fast-math\"",
+      "count": 1
+    },
+    {
+      "before": " result={\"status\":",
+      "after": " observed=[tuple(int(w,16)for w in line.split())for line in(O/\"instruction-only-execution.stdout\").read_text().splitlines()]\n assert len(observed)==2744 and all(len(row)==4 for row in observed)\n def nan(w):return w&0x7fffffff>0x7f800000\n priorities=[]\n import itertools\n for order in itertools.permutations(range(3)):\n  if all(next((row[i]|0x00400000 for i in order if nan(row[i])),row[3])==row[3]for row in observed):priorities.append(order)\n invalid=[r for r in observed if not any(nan(x)for x in r[:3])and nan(r[3])]\n summary=dict(triples=len(observed),uniform_lanes=8,all_nan_priorities=priorities,generated_invalid_words=sorted(set(r[3]for r in invalid)),sample_all_nan=[list(r)for r in observed if all(nan(x)for x in r[:3])][:4])\n result={\"status\":",
+      "count": 1
+    },
+    {
+      "before": "\"instruction_results\":(O/\"instruction-only-execution.stdout\").read_text(),",
+      "after": "\"instruction_results\":summary,",
+      "count": 1
+    }
+  ],
+  "no_Torch_or_HeptaTorch_candidate_execution": true
+}
