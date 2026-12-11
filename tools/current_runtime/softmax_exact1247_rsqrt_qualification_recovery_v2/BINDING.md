@@ -1,0 +1,7 @@
+# Exact1247 candidate admission through the original Rsqrt gate
+
+Every original local source file remains byte-identical, including project.py, source_protocol.py, framework-derivation.json, producer, reader, references and source controls. Only five candidate identity fields change in the original contract; three separate documentation/origin files are added to its local input map. Removing these added files and restoring the five identity fields recovers the full original contract bytes.
+
+The candidate is the explicit exact1247 proof bridge, which binds the real unique SOURCE completion and full math contract. It preserves the canonical800 byte object and every actual math proof field, adds two declared false compatibility fields, and offers an exact inverse to the complete actual math proof. The old common1217 single-alias adapter is not applied. The complete proof returned to this gate is tested by the unchanged original eleven tuple refusals and original profile predicate; no previous adapter or native result is transferred.
+
+The original 77 main source controls, 99 resource source controls, 16 reference-metadata refusals, 13,276 main rows, 13,203 gradient cases, 42 lifecycle cases and four fixed resource cases retain their definitions and budgets. This binding run is source-only; actual numerical qualification still requires the new fixed candidate builds and all original native gates.

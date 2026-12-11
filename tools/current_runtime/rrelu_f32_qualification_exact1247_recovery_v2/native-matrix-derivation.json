@@ -1,0 +1,82 @@
+{
+  "all_original_numeric_and_metadata_predicates_retained": true,
+  "derived_function": "def execute(state, native, spec, expected, counters):\n    ctx, strict, project = state['ctx'], state['strict'], state['project']\n    rng = state['generator']\n    wire, prod, life, memory, old = (ctx[k] for k in ('wire', 'prod', 'life', 'Memory', 'old'))\n    need = project.need\n    baseline = life.counts(native.owner(), memory)\n    first_frame = native.frames + 1\n    native.phase = 'rrelu-%04d-generator' % spec['index']\n    generator = rng.create(state, native, expected['rng_before'], 'RReLU initial imported state')\n    native.phase = 'rrelu-%04d-create' % spec['index']\n    root_raw = bytes.fromhex(spec['root_hex'])\n    root = prod.create(wire, native, 0, spec['root_shape'], root_raw, 0)\n    value = native.run([old.view_packet(wire, root, spec['shape'], spec['input_strides'], spec['input_offset'])])[0]['value']\n    need(native.run([(90, value, 1)])[0]['value'] == value, 'real RReLU strided leaf requires_grad')\n    root_meta = strict.check_tensor(ctx, native, root, expected['root'])\n    input_meta = strict.check_tensor(ctx, native, value, expected['input'])\n    need(native.run([(93, value)])[0]['value'] == 1, 'retain real RReLU leaf gradient')\n    audit(state, native, 'RReLU input leaf and complete storage')\n    initial_rng = rng.check(state, native, generator, expected['rng_before'], 'RReLU state after tensor allocations')\n    native.phase = 'rrelu-%04d-forward' % spec['index']\n    target = native.run([command(value, spec, generator)])[0]['value']\n    actual = dict(index=spec['index'], original_index=spec['original_index'], rng_before=initial_rng,\n                  output=check_result(state, native, target, expected['output'],\n                                      'RReLU-forward', counters, (root_meta, input_meta)))\n    need(actual['output']['graph_operation'] == GRAPH and\n         actual['output']['graph_parents'][0] != 0 and actual['output']['graph_parents'][1] != 0,\n         'two actual RReLU saved input and noise graph parents')\n    actual['rng_after_forward'] = rng.check(state, native, generator, expected['rng_after_forward'], 'RReLU full forward state')\n    noise = native.run([(107, target, 1)])[0]['value']\n    actual['saved_noise'] = check_noise(state, native, noise, expected, spec['training'], counters)\n    audit(state, native, 'RReLU forward and both saved tensors')\n    seed_root_raw = bytes.fromhex(spec['seed_root_hex'])\n    seed_root = prod.create(wire, native, 0, [spec['seed_extent']], seed_root_raw, 0)\n    seed = native.run([old.view_packet(wire, seed_root, spec['output_shape'], spec['seed_strides'], spec['seed_offset'])])[0]['value']\n    seed_meta = strict.check_tensor(ctx, native, seed, expected['seed'])\n    strict.check_tensor(ctx, native, seed_root, expected['seed_root'])\n    native.phase = 'rrelu-%04d-first-backward' % spec['index']\n    need(native.run([(29, target, seed)])[0]['value'] == 1, 'first actual RReLU seeded backward')\n    audit(state, native, 'RReLU first backward')\n    actual['rng_after_first_backward'] = rng.check(state, native, generator, expected['rng_after_all_backwards'], 'RReLU first backward preserves all state and caches')\n    need(native.run([(91, root)])[0]['value'] == 0, 'detached strided leaf does not accumulate on physical base')\n    gradient = native.run([(91, value)])[0]['value']\n    actual['leaf_first'] = check_result(state, native, gradient, expected['leaf_first'],\n                                        'RReLU-first-leaf-gradient', counters, (input_meta, seed_meta))\n    compare(bytes.fromhex(actual['leaf_first']['logical_hex']), bytes.fromhex(expected['contribution']['logical_hex']),\n            'RReLU-independent-direct-gradient-words', counters)\n    first_meta = actual['leaf_first']['metadata']\n    first_raw = native.run([(11, value)])[0]\n    need(first_raw['value'] == expected['leaf_first']['numel'], 'complete first leaf gradient length')\n    compare(first_raw['payload'], bytes.fromhex(expected['leaf_first']['logical_hex']), 'RReLU-public-first-gradient', counters)\n    native.phase = 'rrelu-%04d-repeat-backward' % spec['index']\n    need(native.run([(29, target, seed)])[0]['value'] == 1, 'second actual RReLU seeded backward')\n    audit(state, native, 'RReLU repeated backward and retained publication')\n    actual['rng_after_all_backwards'] = rng.check(state, native, generator, expected['rng_after_all_backwards'], 'RReLU repeat backward preserves all state and caches')\n    second_handle = native.run([(91, value)])[0]['value']\n    actual['leaf_second'] = check_result(state, native, second_handle, expected['leaf_second'],\n                                         'RReLU-second-leaf-gradient', counters, (input_meta, seed_meta))\n    need(expected['same_leaf_gradient_object'] and second_handle == gradient and\n         all(actual['leaf_second']['metadata'][key] == first_meta[key] for key in ('storage_id', 'version_id')),\n         'repeated RReLU backward updates the same leaf gradient Storage and Version')\n    actual['first_gradient_after_repeat'] = check_result(state, native, gradient,\n        expected['first_gradient_after_repeat'], 'RReLU-first-gradient-alias-after-repeat', counters)\n    second_raw = native.run([(11, value)])[0]\n    need(second_raw['value'] == expected['leaf_second']['numel'], 'complete repeated leaf gradient length')\n    compare(second_raw['payload'], bytes.fromhex(expected['leaf_second']['logical_hex']), 'RReLU-public-repeated-gradient', counters)\n    need(native.run([(91, root)])[0]['value'] == 0, 'repeat backward keeps detached physical base without gradient')\n    for handle, snapshot in ((root, expected['root']), (value, expected['input']),\n                             (seed_root, expected['seed_root']), (seed, expected['seed'])):\n        strict.check_tensor(ctx, native, handle, snapshot)\n    need(prod.meta(wire, native, root) == root_meta and prod.physical(native, memory, root, root_meta)[0] == root_raw,\n         'all source storage bytes, gaps and metadata unchanged')\n    audit(state, native, 'RReLU complete publications and unchanged inputs')\n    native.phase = 'rrelu-%04d-release' % spec['index']\n    strict.release(native, *dict.fromkeys([gradient, second_handle, noise, target, seed, seed_root, value, root]))\n    rng.release(state, native, generator)\n    terminal = life.counts(native.owner(), memory)\n    life.assert_results(baseline, terminal, 0)\n    audit(state, native, 'RReLU complete matrix case release')\n    actual.update(first_frame=first_frame, last_frame=native.frames, terminal_counts=terminal)\n    return actual",
+  "edits": [
+    {
+      "after": "RReLU",
+      "before": "GELU",
+      "count": 19
+    },
+    {
+      "after": "rrelu",
+      "before": "gelu",
+      "count": 5
+    },
+    {
+      "after": "    ctx, strict, project = state['ctx'], state['strict'], state['project']\n    rng = state['generator']",
+      "before": "    ctx, strict, project = state['ctx'], state['strict'], state['project']",
+      "count": 1
+    },
+    {
+      "after": "    first_frame = native.frames + 1\n    native.phase = 'rrelu-%04d-generator' % spec['index']\n    generator = rng.create(state, native, expected['rng_before'], 'RReLU initial imported state')",
+      "before": "    first_frame = native.frames + 1",
+      "count": 1
+    },
+    {
+      "after": "    audit(state, native, 'RReLU input leaf and complete storage')\n    initial_rng = rng.check(state, native, generator, expected['rng_before'], 'RReLU state after tensor allocations')",
+      "before": "    audit(state, native, 'RReLU input leaf and complete storage')",
+      "count": 1
+    },
+    {
+      "after": "command(value, spec, generator)",
+      "before": "command(value, spec)",
+      "count": 1
+    },
+    {
+      "after": "    actual = dict(index=spec['index'], original_index=spec['original_index'], rng_before=initial_rng,",
+      "before": "    actual = dict(index=spec['index'], original_index=spec['original_index'],",
+      "count": 1
+    },
+    {
+      "after": "actual['output']['graph_parents'][1] != 0",
+      "before": "actual['output']['graph_parents'][1] == 0",
+      "count": 1
+    },
+    {
+      "after": "two actual RReLU saved input and noise graph parents",
+      "before": "one actual RReLU saved-input graph parent",
+      "count": 1
+    },
+    {
+      "after": "    actual['rng_after_forward'] = rng.check(state, native, generator, expected['rng_after_forward'], 'RReLU full forward state')\n    noise = native.run([(107, target, 1)])[0]['value']\n    actual['saved_noise'] = check_noise(state, native, noise, expected, spec['training'], counters)\n    audit(state, native, 'RReLU forward and both saved tensors')",
+      "before": "    audit(state, native, 'RReLU forward and saved input')",
+      "count": 1
+    },
+    {
+      "after": "    audit(state, native, 'RReLU first backward')\n    actual['rng_after_first_backward'] = rng.check(state, native, generator, expected['rng_after_all_backwards'], 'RReLU first backward preserves all state and caches')",
+      "before": "    audit(state, native, 'RReLU first backward')",
+      "count": 1
+    },
+    {
+      "after": "    audit(state, native, 'RReLU repeated backward and retained publication')\n    actual['rng_after_all_backwards'] = rng.check(state, native, generator, expected['rng_after_all_backwards'], 'RReLU repeat backward preserves all state and caches')",
+      "before": "    audit(state, native, 'RReLU repeated backward and retained publication')",
+      "count": 1
+    },
+    {
+      "after": "[gradient, second_handle, noise, target, seed, seed_root, value, root]",
+      "before": "[gradient, second_handle, target, seed, seed_root, value, root]",
+      "count": 1
+    },
+    {
+      "after": "    rng.release(state, native, generator)\n    terminal = life.counts(native.owner(), memory)",
+      "before": "    terminal = life.counts(native.owner(), memory)",
+      "count": 1
+    }
+  ],
+  "native_executed": false,
+  "new_actual_generator_and_saved_noise_checks": true,
+  "original_function": "def execute(state, native, spec, expected, counters):\n    ctx, strict, project = state['ctx'], state['strict'], state['project']\n    wire, prod, life, memory, old = (ctx[k] for k in ('wire', 'prod', 'life', 'Memory', 'old'))\n    need = project.need\n    baseline = life.counts(native.owner(), memory)\n    first_frame = native.frames + 1\n    native.phase = 'gelu-%04d-create' % spec['index']\n    root_raw = bytes.fromhex(spec['root_hex'])\n    root = prod.create(wire, native, 0, spec['root_shape'], root_raw, 0)\n    value = native.run([old.view_packet(wire, root, spec['shape'], spec['input_strides'], spec['input_offset'])])[0]['value']\n    need(native.run([(90, value, 1)])[0]['value'] == value, 'real GELU strided leaf requires_grad')\n    root_meta = strict.check_tensor(ctx, native, root, expected['root'])\n    input_meta = strict.check_tensor(ctx, native, value, expected['input'])\n    need(native.run([(93, value)])[0]['value'] == 1, 'retain real GELU leaf gradient')\n    audit(state, native, 'GELU input leaf and complete storage')\n    native.phase = 'gelu-%04d-forward' % spec['index']\n    target = native.run([command(value, spec)])[0]['value']\n    actual = dict(index=spec['index'], original_index=spec['original_index'],\n                  output=check_result(state, native, target, expected['output'],\n                                      'GELU-forward', counters, (root_meta, input_meta)))\n    need(actual['output']['graph_operation'] == GRAPH and\n         actual['output']['graph_parents'][0] != 0 and actual['output']['graph_parents'][1] == 0,\n         'one actual GELU saved-input graph parent')\n    audit(state, native, 'GELU forward and saved input')\n    seed_root_raw = bytes.fromhex(spec['seed_root_hex'])\n    seed_root = prod.create(wire, native, 0, [spec['seed_extent']], seed_root_raw, 0)\n    seed = native.run([old.view_packet(wire, seed_root, spec['output_shape'], spec['seed_strides'], spec['seed_offset'])])[0]['value']\n    seed_meta = strict.check_tensor(ctx, native, seed, expected['seed'])\n    strict.check_tensor(ctx, native, seed_root, expected['seed_root'])\n    native.phase = 'gelu-%04d-first-backward' % spec['index']\n    need(native.run([(29, target, seed)])[0]['value'] == 1, 'first actual GELU seeded backward')\n    audit(state, native, 'GELU first backward')\n    need(native.run([(91, root)])[0]['value'] == 0, 'detached strided leaf does not accumulate on physical base')\n    gradient = native.run([(91, value)])[0]['value']\n    actual['leaf_first'] = check_result(state, native, gradient, expected['leaf_first'],\n                                        'GELU-first-leaf-gradient', counters, (input_meta, seed_meta))\n    compare(bytes.fromhex(actual['leaf_first']['logical_hex']), bytes.fromhex(expected['contribution']['logical_hex']),\n            'GELU-independent-direct-gradient-words', counters)\n    first_meta = actual['leaf_first']['metadata']\n    first_raw = native.run([(11, value)])[0]\n    need(first_raw['value'] == expected['leaf_first']['numel'], 'complete first leaf gradient length')\n    compare(first_raw['payload'], bytes.fromhex(expected['leaf_first']['logical_hex']), 'GELU-public-first-gradient', counters)\n    native.phase = 'gelu-%04d-repeat-backward' % spec['index']\n    need(native.run([(29, target, seed)])[0]['value'] == 1, 'second actual GELU seeded backward')\n    audit(state, native, 'GELU repeated backward and retained publication')\n    second_handle = native.run([(91, value)])[0]['value']\n    actual['leaf_second'] = check_result(state, native, second_handle, expected['leaf_second'],\n                                         'GELU-second-leaf-gradient', counters, (input_meta, seed_meta))\n    need(expected['same_leaf_gradient_object'] and second_handle == gradient and\n         all(actual['leaf_second']['metadata'][key] == first_meta[key] for key in ('storage_id', 'version_id')),\n         'repeated GELU backward updates the same leaf gradient Storage and Version')\n    actual['first_gradient_after_repeat'] = check_result(state, native, gradient,\n        expected['first_gradient_after_repeat'], 'GELU-first-gradient-alias-after-repeat', counters)\n    second_raw = native.run([(11, value)])[0]\n    need(second_raw['value'] == expected['leaf_second']['numel'], 'complete repeated leaf gradient length')\n    compare(second_raw['payload'], bytes.fromhex(expected['leaf_second']['logical_hex']), 'GELU-public-repeated-gradient', counters)\n    need(native.run([(91, root)])[0]['value'] == 0, 'repeat backward keeps detached physical base without gradient')\n    for handle, snapshot in ((root, expected['root']), (value, expected['input']),\n                             (seed_root, expected['seed_root']), (seed, expected['seed'])):\n        strict.check_tensor(ctx, native, handle, snapshot)\n    need(prod.meta(wire, native, root) == root_meta and prod.physical(native, memory, root, root_meta)[0] == root_raw,\n         'all source storage bytes, gaps and metadata unchanged')\n    audit(state, native, 'GELU complete publications and unchanged inputs')\n    native.phase = 'gelu-%04d-release' % spec['index']\n    strict.release(native, *dict.fromkeys([gradient, second_handle, target, seed, seed_root, value, root]))\n    terminal = life.counts(native.owner(), memory)\n    life.assert_results(baseline, terminal, 0)\n    audit(state, native, 'GELU complete matrix case release')\n    actual.update(first_frame=first_frame, last_frame=native.frames, terminal_counts=terminal)\n    return actual",
+  "schema": "heptatorch.rrelu-native-matrix-derivation.v1",
+  "source_sha256": "a6aae10728a46b7a2eb97392ddb533166b8b7643b33dfe4fedd7e137b55cd9a3",
+  "whole_function_inverse_exact": true
+}

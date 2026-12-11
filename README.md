@@ -10,6 +10,7 @@ HeptaTorch 使用 **HIA 原生源码**实现张量数值、对象分配、梯度
 
 | 实现或候选 | 已完成的实际工作 | 剩余验收 |
 | --- | --- | --- |
+| RReLU／Rsqrt 来源准入 | [89 份生产文件与原控制](evidence/exact1247-rrelu-rsqrt-source-completions-v1/ROOT_REVIEW.md)：`241f48b0…` 原 99d9／99da SOURCE 和完整 800 来源恢复通过 | 143 份声明原件已恢复；传递输入未全部入包；同源数值、RNG 和资源门仍待执行 |
 | Neg／Softmax 四组模型的完整原件 | [可恢复归档与实际报告](evidence/negative-softmax1251-four-models-20261211/README.md)：`c5e448bb…` 原 1,576 主案例、40 别名＋110 生命周期、205 几何帧及 36 轴案例；136,826 份原件逐份恢复核验 | 完整逻辑数据约 47 GB，实际逐份恢复而非同时展开；模型未授原生或 OS 回滚资格，140 条无独立原始前后态的调用保留边界 |
 | Neg／Softmax 的目标梯度入口后继 | [完整 14 个新增 HIA 函数与实际原 290 例](tools/current_runtime/negative_softmax1265_targeted_entry_v1/README.md)：`5706715a…` 的来源、25 单元编译和 290 案例／870 轮模型全部通过 | 独立候选；原生、OS 事务及完整 800 仍待验证；本增量包含完整代码与实际报告，较大原始帧集未包含在本包 |
 | 目标梯度的单 Owner ABI 修复 | [6 个实际 HIA 函数与原始证据](tools/current_runtime/targeted_grad_single_owner_1251_v1/README.md)：`5bc91c0c…` 原 25 单元编译、一次独立冷构建和完整 250 案例／1,000 轮原生回放通过；12,713 帧响应及完整 Owner 逐字节一致，503 次错误回滚通过 | 原模型 507 数值对照、153 异常匹配、340 明确不支持保留；原生错误帧观察器失败及完整修正逆像保留；中间目标、完整 800 来源封存、两冷构建资格及完整 API 验收仍待闭合 |

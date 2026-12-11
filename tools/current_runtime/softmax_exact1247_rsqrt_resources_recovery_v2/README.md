@@ -1,0 +1,7 @@
+# Rsqrt four fixed resource cases
+
+This independent supplement retains the complete forward and backward C/F resource predicates and the source- and ELF-verified capacity calculation. It changes the declared arithmetic operation to Rsqrt, binds the frozen 1197-function Rsqrt candidate and main 13,276-case / 42-lifecycle source contract, and measures new fixed recovery references. Every complete original resource and framework file is recoverable through recorded inverses; inherited original failure evidence remains unchanged.
+
+The four references were measured with the same fixed CPython3.12 Oracle and paired strict lock, AVX2, one CPU thread, MKLDNN disabled, all eleven provenance checks and all 12,567 installed members before and after. Reference success grants no native resource qualification.
+
+Actual acceptance requires two independent cold builds of the exact declared new source, a mandatory externally pinned ELF, all four real Linux RLIMIT_AS refusals and same-process recovery, complete raw Owner equality on refused requests, all original pressure bounds, exact data/metadata checks, release and final audits, then the complete pure physical replay with no Torch, process execution, live /proc access or resource-limit changes. No Rsqrt cold, compiler or native execution has been performed by this source preparation. The separate main matrix and lifecycles are not rerun or credited here.
