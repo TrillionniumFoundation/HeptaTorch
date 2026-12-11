@@ -1,0 +1,76 @@
+fn native_rsqrt_word(input:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(input:u64)
+  word_mask:u64 = const() {"value":4294967295}
+  word:u64 = bit.and(input,word_mask)
+  magnitude_mask:u64 = const() {"value":2147483647}
+  magnitude:u64 = bit.and(word,magnitude_mask)
+  infinity:u64 = const() {"value":2139095040}
+  is_nan:bool = compare.gt(magnitude,infinity)
+  branch is_nan quiet(word) classify(word,magnitude)
+block quiet(qword:u64)
+  quiet_bit:u64 = const() {"value":4194304}
+  quieted:u64 = bit.or(qword,quiet_bit)
+  ret(quieted)
+block classify(cword:u64,cmagnitude:u64)
+  sign_mask:u64 = const() {"value":2147483648}
+  sign:u64 = bit.and(cword,sign_mask)
+  zero:u64 = const() {"value":0}
+  negative:bool = compare.ne(sign,zero)
+  nonzero:bool = compare.ne(cmagnitude,zero)
+  invalid:bool = bool.and(negative,nonzero)
+  branch invalid indefinite() finite(cword)
+block indefinite()
+  negative_nan:u64 = const() {"value":4290772992}
+  ret(negative_nan)
+block finite(fword:u64)
+  root:u64 = call(fword) {"function":"sqrtf"}
+  one:u64 = const() {"value":1065353216}
+  result:u64 = call(one,root) {"function":"divf"}
+  ret(result)
+end
+fn native_rsqrt_multiply_words(left:u64,right:u64,priority:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(left:u64,right:u64,priority:u64)
+  magnitude_mask:u64 = const() {"value":2147483647}
+  infinity:u64 = const() {"value":2139095040}
+  left_magnitude:u64 = bit.and(left,magnitude_mask)
+  right_magnitude:u64 = bit.and(right,magnitude_mask)
+  left_nan:bool = compare.gt(left_magnitude,infinity)
+  right_nan:bool = compare.gt(right_magnitude,infinity)
+  any_nan:bool = bool.or(left_nan,right_nan)
+  branch any_nan propagate(left,right,priority,left_nan,right_nan) classify(left,right,left_magnitude,right_magnitude,infinity)
+block propagate(pl:u64,pr:u64,pp:u64,pln:bool,prn:bool)
+  right_priority:u64 = const() {"value":1}
+  prefer_right:bool = compare.eq(pp,right_priority)
+  choose_right:bool = bool.and(prefer_right,prn)
+  left_first:u64 = select(pln,pl,pr)
+  chosen:u64 = select(choose_right,pr,left_first)
+  quiet_bit:u64 = const() {"value":4194304}
+  quiet_nan:u64 = bit.or(chosen,quiet_bit)
+  ret(quiet_nan)
+block classify(cl:u64,cr:u64,clm:u64,crm:u64,ci:u64)
+  zero:u64 = const() {"value":0}
+  left_zero:bool = compare.eq(clm,zero)
+  right_zero:bool = compare.eq(crm,zero)
+  left_inf:bool = compare.eq(clm,ci)
+  right_inf:bool = compare.eq(crm,ci)
+  invalid_left:bool = bool.and(left_zero,right_inf)
+  invalid_right:bool = bool.and(left_inf,right_zero)
+  invalid:bool = bool.or(invalid_left,invalid_right)
+  branch invalid indefinite() multiply(cl,cr)
+block indefinite()
+  negative_nan:u64 = const() {"value":4290772992}
+  ret(negative_nan)
+block multiply(ml:u64,mr:u64)
+  result:u64 = call(ml,mr) {"function":"mulf"}
+  ret(result)
+end
+fn native_rsqrt_gradient_word(seed:u64,saved_result:u64,priority:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(seed:u64,saved_result:u64,priority:u64)
+  negative_half:u64 = const() {"value":3204448256}
+  left_priority:u64 = const() {"value":0}
+  scaled_seed:u64 = call(seed,negative_half,left_priority) {"function":"native_rsqrt_multiply_words"}
+  square:u64 = call(saved_result,saved_result,left_priority) {"function":"native_rsqrt_multiply_words"}
+  cube:u64 = call(square,saved_result,left_priority) {"function":"native_rsqrt_multiply_words"}
+  result:u64 = call(scaled_seed,cube,priority) {"function":"native_rsqrt_multiply_words"}
+  ret(result)
+end
