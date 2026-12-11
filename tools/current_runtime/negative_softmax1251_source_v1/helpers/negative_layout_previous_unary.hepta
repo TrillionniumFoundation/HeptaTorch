@@ -1,0 +1,20 @@
+fn negative_layout_previous_unary(s:mutbuf,operation:u64,input:u64) -> (u64) effects(read,write,trap) entry(route)
+block route(s:mutbuf,operation:u64,input:u64)
+  code:u64 = const() {"value":65562}
+  selected:bool = compare.eq(operation,code)
+  branch selected admit(s,input) previous(s,operation,input)
+block previous(sp:mutbuf,op:u64,xp:u64)
+  old:u64 = call(sp,op,xp) {"function":"rsqrt_previous_unary"}
+  ret(old)
+block admit(sa:mutbuf,xa:u64)
+  valid:u64 = call(sa,xa) {"function":"valid_f32"}
+  zero:u64 = const() {"value":0}
+  failed:bool = compare.eq(valid,zero)
+  branch failed failure() execute(sa,xa)
+block failure()
+  failure_value:u64 = const() {"value":0}
+  ret(failure_value)
+block execute(se:mutbuf,xe:u64)
+  output:u64 = call(se,xe) {"function":"native_f32_rsqrt"}
+  ret(output)
+end

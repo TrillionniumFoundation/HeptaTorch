@@ -1,0 +1,11 @@
+# F32 Neg preserve-format composed with exact Softmax
+
+This source increment is candidate c5e448bb4ad371ba6290ce73069bf9fa4a4faa65445f0446f705dc612777f0ca with 1,251 HIA functions. The frozen parent is 241f48b003ea97309cb8e7747b834c42099999ad2f6fd95500868a9b13e036e6 (1,247 functions). It installs the same three changed and four added complete Neg bodies; the other 1,244 parent bodies remain byte-for-byte equal. The complete aggregate and parent, all before/after bodies, inverse, and 37 directly bound composition inputs are preserved in the evidence archive.
+
+Actual source-composition job 1a2659a22e6-10ced-97fd passed the original parser, global SSA, call ABI and 16-parameter block limit, exact full-parent inverse, and 18 complete source mutants with 36 rejections. This is not a whole-800 source seal, compiler run, cold build, or native numerical qualification for the composed candidate.
+
+The model-adapter sources preserve the four original Softmax observers, comparisons, references, and budgets: 1,576 forward cases (1,440 successes and 136 dimension refusals), 40+110 lifecycle/alias cases, 205 geometry frames, and 36 additional axis cases with their original semantic negative. Actual model results are recorded separately. Adapter v1's 9894 historical unknown and exact-identity fence remain preserved; it was not replayed. Adapter v2's broad number inverse failed during preparation. Independent v3 uses the four exact original axis count sites and passed all complete runner inverses plus 18 source-admission refusals. No original reference or comparator was changed.
+
+The separate Neg 290-case/870-round observer calls wire 142. This candidate deliberately contains no wire 142; the same-source Neg entry validation is therefore pending an explicit observer derivation. Its old ea34 result is not transferred here. The archived targeted 250/1,000 classification is documentary evidence for a separate prototype: 457 numerical equivalences, 143 matching Saved exceptions, and 400 explicit unsupported requests. Unsupported requests are not numerical successes.
+
+F32 scope is bounded. The graph-6 preserve marker is not a proof of every non-F32 route. The original parent, standalone Neg, failures, and model inputs remain unchanged. No API declaration or full-contract denominator is reduced by this increment.
