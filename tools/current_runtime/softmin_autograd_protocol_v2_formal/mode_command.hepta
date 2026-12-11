@@ -1,0 +1,60 @@
+fn native_softmin_protocol_mode_command(request:readbuf,reply:mutbuf,s:mutbuf,record_offset:u64,reply_offset:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(request:readbuf,reply:mutbuf,s:mutbuf,record_offset:u64,reply_offset:u64)
+  mode_index:u64 = const() {"value":3}
+  mode_word:u64 = call(request,record_offset,mode_index) {"function":"native_softmin_protocol_word"}
+  one:u64 = const() {"value":1}
+  mode_valid:bool = compare.le(mode_word,one)
+  branch mode_valid reserved_start(request,reply,s,record_offset,reply_offset,mode_word) bad_flags(reply,s,reply_offset)
+block bad_flags(rf:mutbuf,sf:mutbuf,of:u64)
+  flags_error:u64 = const() {"value":7}
+  flag_refusal:u64 = call(sf,flags_error) {"function":"terror"}
+  jump failed(rf,sf,of)
+block reserved_start(rs:readbuf,os:mutbuf,ss:mutbuf,as:u64,ps:u64,ms:u64)
+  first:u64 = const() {"value":4}
+  jump reserved(rs,os,ss,as,ps,ms,first)
+block reserved(rr:readbuf,ro:mutbuf,sr:mutbuf,ar:u64,pr:u64,mr:u64,ir:u64)
+  end:u64 = const() {"value":8}
+  more:bool = compare.lt(ir,end)
+  branch more reserved_word(rr,ro,sr,ar,pr,mr,ir) input(rr,ro,sr,ar,pr,mr)
+block reserved_word(rw:readbuf,ow:mutbuf,sw:mutbuf,aw:u64,pw:u64,mw:u64,iw:u64)
+  reserved_value:u64 = call(rw,aw,iw) {"function":"native_softmin_protocol_word"}
+  zero_reserved:u64 = const() {"value":0}
+  reserved_valid:bool = compare.eq(reserved_value,zero_reserved)
+  branch reserved_valid reserved_next(rw,ow,sw,aw,pw,mw,iw) bad_flags(ow,sw,pw)
+block reserved_next(rn:readbuf,on:mutbuf,sn:mutbuf,an:u64,pn:u64,mn:u64,in:u64)
+  one_next:u64 = const() {"value":1}
+  next_index:u64 = int.add.wrap(in,one_next)
+  jump reserved(rn,on,sn,an,pn,mn,next_index)
+block input(ri:readbuf,oi:mutbuf,si:mutbuf,ai:u64,pi:u64,mi:u64)
+  input_index:u64 = const() {"value":1}
+  input_handle:u64 = call(ri,ai,input_index) {"function":"native_softmin_protocol_word"}
+  input_node:u64 = call(si,input_handle) {"function":"public_node"}
+  zero_input:u64 = const() {"value":0}
+  input_failed:bool = compare.eq(input_node,zero_input)
+  branch input_failed failed(oi,si,pi) execute(ri,oi,si,ai,pi,mi,input_node)
+block execute(re:readbuf,oe:mutbuf,se:mutbuf,ae:u64,pe:u64,me:u64,xe:u64)
+  descriptor_count_at:u64 = const() {"value":8}
+  before:u64 = call(se,descriptor_count_at) {"function":"getw"}
+  dim_index:u64 = const() {"value":2}
+  raw_dimension:u64 = call(re,ae,dim_index) {"function":"native_softmin_protocol_word"}
+  output:u64 = call(se,xe,raw_dimension,me) {"function":"native_softmin_protocol_mode"}
+  zero_output:u64 = const() {"value":0}
+  output_failed:bool = compare.eq(output,zero_output)
+  branch output_failed failed(oe,se,pe) publish(oe,se,pe,before,output)
+block publish(op:mutbuf,sp:mutbuf,pp:u64,bp:u64,yp:u64)
+  handle:u64 = call(sp,yp) {"function":"publish_tensor"}
+  zero_public:u64 = const() {"value":0}
+  public_failed:bool = compare.eq(handle,zero_public)
+  branch public_failed failed(op,sp,pp) finish(op,sp,pp,bp,handle)
+block finish(ofi:mutbuf,sfi:mutbuf,pfi:u64,bfi:u64,hfi:u64)
+  finished:u64 = call(sfi,bfi) {"function":"finish_command"}
+  mode_opcode:u64 = const() {"value":140}
+  no_payload:u64 = const() {"value":0}
+  end_reply:u64 = call(sfi,ofi,pfi,mode_opcode,hfi,no_payload) {"function":"native_softmin_protocol_reply"}
+  ret(end_reply)
+block failed(failed_reply:mutbuf,failed_state:mutbuf,failed_at:u64)
+  mode_error_opcode:u64 = const() {"value":140}
+  failed_value:u64 = const() {"value":0}
+  error_reply:u64 = call(failed_state,failed_reply,failed_at,mode_error_opcode,failed_value,failed_value) {"function":"native_softmin_protocol_reply"}
+  ret(error_reply)
+end
