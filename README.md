@@ -10,6 +10,7 @@ HeptaTorch 使用 **HIA 原生源码**实现张量数值、对象分配、梯度
 
 | 实现或候选 | 已完成的实际工作 | 剩余验收 |
 | --- | --- | --- |
+| retain=True Saved-error correction (1271 internal functions) | Own 25-unit cold build; original250 and new60 models/native passed, 15820 native frames | Bounded retained-gradient effects; complete baseline and twelve-field new60 comparisons preserved |
 | Scalar Softmax NaN correction (1295 internal functions) | One independent 26-unit cold build; all 24 original scalar native cases, 946 frames | Full-main attempt fails vector case 99; complete scalar bytes and failure disclosed |
 | Integrated math + targeted gradients (1295 internal functions) | SOURCE and all 26 compiler units; original 250-case / 1000-round model passed | Three whole-parent inverses; no linked/native qualification or API completion credit |
 | Exact1247 actual two-cold products / source reports | Two independent 25-unit builds; 52 tool processes and complete file comparisons; all 50 objects and 2 ELF files archived | Actual source/cold passed; no Tensor/autograd runtime qualification; 5,046 transitive originals explicitly outside this bounded packet |
