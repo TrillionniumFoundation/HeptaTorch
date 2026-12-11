@@ -1,0 +1,21 @@
+fn native_softmax_backward_map_f32(s:mutbuf,y:u64,axis:u64,group:u64,index:u64,op:u64) -> (u64) effects(read,write,trap) entry(entry)
+block entry(s:mutbuf,y:u64,axis:u64,group:u64,index:u64,op:u64)
+  d:u64 = call(s,y) {"function":"dptr"}
+  gradient_offset:u64 = const() {"value":160}
+  gradient_at:u64 = int.add.wrap(d,gradient_offset)
+  gradient:u64 = call(s,gradient_at) {"function":"backward_getw"}
+  linear:u64 = call(s,y,axis,group,index) {"function":"soft_index"}
+  width:u64 = const() {"value":4}
+  byte_offset:u64 = int.mul.wrap(linear,width)
+  at:u64 = int.add.wrap(gradient,byte_offset)
+  grad_word:u64 = call(s,at) {"function":"get4"}
+  softmax:u64 = const() {"value":20}
+  is_softmax:bool = compare.eq(op,softmax)
+  branch is_softmax product(s,y,linear,grad_word) identity(grad_word)
+block product(ps:mutbuf,py:u64,pi:u64,pg:u64)
+  saved:u64 = call(ps,py,pi) {"function":"tget"}
+  mapped:u64 = call(pg,saved) {"function":"mulf"}
+  ret(mapped)
+block identity(ig:u64)
+  ret(ig)
+end

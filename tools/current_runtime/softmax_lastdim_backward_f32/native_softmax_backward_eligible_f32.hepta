@@ -1,0 +1,30 @@
+fn native_softmax_backward_eligible_f32(s:mutbuf,y:u64) -> (u64) effects(read,write,trap) entry(entry)
+block entry(s:mutbuf,y:u64)
+  d:u64 = call(s,y) {"function":"dptr"}
+  rank:u64 = call(s,d) {"function":"getw"}
+  axis_offset:u64 = const() {"value":176}
+  axis_at:u64 = int.add.wrap(d,axis_offset)
+  axis:u64 = call(s,axis_at) {"function":"getw"}
+  dtype_offset:u64 = const() {"value":576}
+  dtype_at:u64 = int.add.wrap(d,dtype_offset)
+  dtype:u64 = call(s,dtype_at) {"function":"getw"}
+  op_offset:u64 = const() {"value":40}
+  op_at:u64 = int.add.wrap(d,op_offset)
+  op:u64 = call(s,op_at) {"function":"getw"}
+  zero:u64 = const() {"value":0}
+  one:u64 = const() {"value":1}
+  softmax:u64 = const() {"value":20}
+  logsoftmax:u64 = const() {"value":21}
+  next_axis:u64 = int.add.wrap(axis,one)
+  non_scalar:bool = compare.gt(rank,zero)
+  last_axis:bool = compare.eq(next_axis,rank)
+  f32:bool = compare.eq(dtype,zero)
+  is_softmax:bool = compare.eq(op,softmax)
+  is_logsoftmax:bool = compare.eq(op,logsoftmax)
+  supported_op:bool = bool.or(is_softmax,is_logsoftmax)
+  rank_axis:bool = bool.and(non_scalar,last_axis)
+  rank_dtype:bool = bool.and(rank_axis,f32)
+  eligible:bool = bool.and(rank_dtype,supported_op)
+  result:u64 = select(eligible,one,zero)
+  ret(result)
+end

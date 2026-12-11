@@ -1,0 +1,56 @@
+fn step(s:readbuf,o:mutbuf,st:buffer,e:readbuf) -> (buffer,u32) effects(alloc,read,write,trap) entry(start)
+block start(s:readbuf,o:mutbuf,st:buffer,e:readbuf)
+  zero:u64 = const() {"value":0}
+  size_at:u64 = const() {"value":20}
+  case_id:u64 = call(s,zero) {"function":"read4"}
+  size:u64 = call(s,size_at) {"function":"read4"}
+  jump copy(s,o,st,case_id,size,zero)
+block copy(cs:readbuf,co:mutbuf,cst:buffer,cid:u64,cn:u64,ci:u64)
+  more:bool = compare.lt(ci,cn)
+  branch more element(cs,co,cst,cid,cn,ci) invoke(co,cst,cid,cn)
+block element(es:readbuf,eo:mutbuf,est:buffer,eid:u64,en:u64,ei:u64)
+  header:u64 = const() {"value":32}
+  source:u64 = int.add.wrap(ei,header)
+  word:u64 = call(es,source) {"function":"read4"}
+  copied:u64 = call(eo,ei,word) {"function":"put4"}
+  width:u64 = const() {"value":4}
+  next:u64 = int.add.wrap(ei,width)
+  jump copy(es,eo,est,eid,en,next)
+block invoke(io:mutbuf,ist:buffer,iid:u64,in:u64)
+  y:u64 = const() {"value":2}
+  group:u64 = const() {"value":1}
+  result:u64 = call(io,y,group) {"function":"back_softmax_group"}
+  error_at:u64 = const() {"value":0}
+  error:u64 = call(io,error_at) {"function":"getw"}
+  jump reply(io,ist,iid,in,result,error,in)
+block reply(ro:mutbuf,rst:buffer,rid:u64,rn:u64,rr:u64,re:u64,ri:u64)
+  reply_zero:u64 = const() {"value":0}
+  remaining:bool = compare.gt(ri,reply_zero)
+  branch remaining result_word(ro,rst,rid,rn,rr,re,ri) finish(ro,rst,rid,rn,rr,re)
+block result_word(wo:mutbuf,wst:buffer,wid:u64,wn:u64,wr:u64,we:u64,wi:u64)
+  word_width:u64 = const() {"value":4}
+  reply_header:u64 = const() {"value":32}
+  previous:u64 = int.sub.wrap(wi,word_width)
+  original:u64 = call(wo,previous) {"function":"get4"}
+  target:u64 = int.add.wrap(previous,reply_header)
+  saved:u64 = call(wo,target,original) {"function":"put4"}
+  jump reply(wo,wst,wid,wn,wr,we,previous)
+block finish(fo:mutbuf,fst:buffer,fid:u64,fn:u64,fr:u64,fe:u64)
+  field0:u64 = const() {"value":0}
+  field8:u64 = const() {"value":8}
+  field16:u64 = const() {"value":16}
+  field24:u64 = const() {"value":24}
+  field32:u64 = const() {"value":32}
+  saved_error:u64 = call(fo,field0,fe) {"function":"putw"}
+  saved_return:u64 = call(fo,field8,fr) {"function":"putw"}
+  saved_size:u64 = call(fo,field16,fn) {"function":"putw"}
+  saved_id:u64 = call(fo,field24,fid) {"function":"putw"}
+  reply_bytes:u64 = int.add.wrap(fn,field32)
+  output_size:u32 = int.cast(reply_bytes) {"mode":"wrap"}
+  ret(fst,output_size)
+end
+fn close(state:buffer) -> () effects(alloc,trap) entry(entry)
+block entry(state:buffer)
+  _ = owner.drop(state)
+  ret()
+end
