@@ -1,0 +1,9 @@
+# Root review: Expm1 SOURCE completion on exact1247
+
+All 58 production files bind the original Expm1 gates to source 241f48b003ea97309cb8e7747b834c42099999ad2f6fd95500868a9b13e036e6. The original 99 resource, 38 target, 40 proof-adapter and 11 tuple controls and fresh complete inverse to original800 passed in job 1a265c3e08a-10ced-99b4: exit zero, all 4665 stdout bytes, empty stderr. All 1704 source identities are retained.
+
+The 90 declared payload files include every production body, complete inverses, preserved packaging failure, restore programs and one actual archive blob. All 86 selected originals (17586133 bytes) were restored and compared with live bytes and modes. The 345444-byte archive is unchanged; completion supplies the actual preparation report as a separate complete original. Job 1a2660e7eab-10ced-9cd5 completed with exit zero and all 1426 stdout bytes.
+
+Root verified all 89 inline payloads byte-for-byte against their full SHA256 and Git identities, the actual archive creation receipt, both original terminal/output records and the complete manifest. Five additional publication files supply this review, the manifest, actual archive/package receipts and the top-level status update. Production preparation READMEs retain their historical pre-execution wording so frozen identities and inverses remain exact; actual SOURCE completion is recorded here.
+
+The original 6394 main cases, 42 lifecycle cases, batch4080–4095 and four C/F resource scenarios preserve every comparison and budget. This publication is SOURCE admission only. Numerical/native qualification and cold builds remain pending for these gates. The archive holds all 86 catalogued originals, not physical copies of all 1704 source inputs. Full PyTorch closure remains 0/2590 declarations, 0/688 derivatives and 0/17 system contracts.

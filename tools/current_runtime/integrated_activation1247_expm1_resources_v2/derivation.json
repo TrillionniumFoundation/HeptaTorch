@@ -1,0 +1,184 @@
+{
+  "budget_algorithm_changed": false,
+  "files": [
+    {
+      "actual_new_ELF_binding_pending": true,
+      "derived": "capacity.py",
+      "derived_sha256": "95aa07551bd905d88a66f6cf8f34615d716fd63c051967c12d208dfb1f0c2263",
+      "edits": [
+        {
+          "after": "\"\"\"Exact Expm preserve-image binding of the frozen capacity arithmetic and rollback fixture.\"\"\"",
+          "before": "\"\"\"A separately declared capacity-aware resource fixture, never a change to native semantics.\"\"\"",
+          "count": 1
+        },
+        {
+          "after": "SOURCE = \"649ecc98f4077218d774096e7860e5e7669db6ade4c4a55d2478d9b01177ffdb\"\nNATIVE = None",
+          "before": "SOURCE = \"ec7e4d09a7ad2a04e7615122721ef02bcafab1bb6b669d328aa6c00db3cc2a62\"\nNATIVE = \"934fd5e51bf6adae90fe6d5c4275b3cebcfd0aa8c9e59cd799d740f91dbabe71\"",
+          "count": 1
+        },
+        {
+          "after": "ALLOCATOR_OFFSET = None\nFREE_OFFSET = None",
+          "before": "ALLOCATOR_OFFSET = 0x501e86\nFREE_OFFSET = 0x501f1b",
+          "count": 1
+        },
+        {
+          "after": "def locate_native(native):\n    need(type(native) is bytes and len(native) >= 64 and native[:7] == b\"\\x7fELF\\x02\\x01\\x01\"\n         and struct.unpack_from(\"<H\", native, 18)[0] == 62\n         and struct.unpack_from(\"<H\", native, 52)[0] == 64,\n         \"complete ELF64 x86_64 executable header\")\n    phoff = struct.unpack_from(\"<Q\", native, 32)[0]\n    phsize, phnum = struct.unpack_from(\"<HH\", native, 54)\n    need(phoff >= 64 and phsize == 56 and 0 < phnum < 65535\n         and phoff + phsize * phnum <= len(native), \"whole original program-header table\")\n    body = ALLOCATOR_CODE + FREE_CODE\n    allocator_offset = native.find(body)\n    need(allocator_offset >= 0 and native.find(body, allocator_offset + 1) == -1\n         and native.count(ALLOCATOR_CODE) == native.count(FREE_CODE) == 1,\n         \"one unique complete149-byte allocator and47-byte adjacent free body\")\n    free_offset = allocator_offset + len(ALLOCATOR_CODE)\n    segments = []\n    for index in range(phnum):\n        kind, flags, offset, va, pa, filesz, memsz, align = struct.unpack_from(\n            \"<IIQQQQQQ\", native, phoff + index * phsize)\n        if kind == 1:\n            need(filesz <= memsz and offset <= len(native) and filesz <= len(native) - offset,\n                 \"complete file-backed load segment\")\n            if flags & 1 and offset <= allocator_offset and allocator_offset + len(body) <= offset + filesz:\n                segments.append(index)\n    need(len(segments) == 1, \"both complete adjacent helpers lie in one exact executable PT_LOAD file range\")\n    return allocator_offset, free_offset\n\n\ndef authority(profile, expected_native_sha256, bind=read):\n    global NATIVE, ALLOCATOR_OFFSET, FREE_OFFSET\n    need(type(expected_native_sha256) is str and len(expected_native_sha256) == 64\n         and all(c in \"0123456789abcdef\" for c in expected_native_sha256),\n         \"mandatory externally pinned complete actual native SHA256\")\n    need(profile[\"source_sha256\"] == SOURCE and profile[\"native_sha256\"] == expected_native_sha256\n         and profile[\"functions\"] == 1104, \"only the exact preserve-repaired1104 source and externally pinned image\")\n    observed = []\n    for directory, pin in ((profile[\"build_directory\"], profile[\"build_sha256\"]),\n                           (profile[\"second_build_directory\"], profile[\"second_build_sha256\"])):\n        path = Path(directory) / \"build.json\"\n        receipt_raw = bind(path, pin)\n        receipt = json.loads(receipt_raw)\n        need(receipt[\"source_sha256\"] == SOURCE and receipt[\"native_sha256\"] == expected_native_sha256\n             and receipt[\"functions\"] == 1104 and receipt[\"status\"] == \"PASS_NATIVE_BUILD_ONLY\",\n             \"the source accounting belongs to each exact admitted cold build\")\n        source_rows = [(Path(p), r) for p, r in receipt[\"inputs\"].items()\n                       if Path(p).name == \"runtime.hepta\"]\n        owner_rows = [(Path(p), r) for p, r in receipt[\"inputs\"].items()\n                      if Path(p).name == \"owners.hepta\"]\n        need(len(source_rows) == len(owner_rows) == 1, \"one complete source and one executed owners module\")\n        native = bind(Path(directory) / \"heptatorch\", expected_native_sha256)\n        need(native[:5] == b\"\\x7fELF\\x02\" and native[5] == 1\n             and struct.unpack_from(\"<H\", native, 18)[0] == 62,\n             \"exact admitted Linux x86_64 little-endian ELF\")\n        allocator_offset, free_offset = locate_native(native)\n        need(native[allocator_offset:allocator_offset + len(ALLOCATOR_CODE)] == ALLOCATOR_CODE\n             and native[free_offset:free_offset + len(FREE_CODE)] == FREE_CODE,\n             \"both entire unique emitted mmap payload+16 and munmap bodies in executable PT_LOAD\")\n        table = {}\n        for rows, digest, expected in ((source_rows, SOURCE, CORE_PINS),\n                                       (owner_rows, OWNERS, OWNER_PINS)):\n            source_path, source_row = rows[0]\n            need(source_row[\"sha256\"] == digest, \"exact source body owner\")\n            raw = bind(source_path, digest)\n            need(len(raw) == source_row[\"bytes\"], \"complete source body length\")\n            bodies = functions(raw)\n            for name, wanted in expected.items():\n                need(name in bodies and sha(bodies[name]) == wanted,\n                     \"the entire actual allocation/accounting function: \" + name)\n                table[name] = wanted\n        observed.append(dict(build=str(path), build_sha256=pin, source_function_sha256=table,\n            allocator_offset=allocator_offset, allocator_bytes=len(ALLOCATOR_CODE),\n            allocator_sha256=sha(ALLOCATOR_CODE), free_offset=free_offset,\n            free_bytes=len(FREE_CODE), free_sha256=sha(FREE_CODE), buffer_header_bytes=BUFFER_HEADER_BYTES))\n    need(observed[0][\"source_function_sha256\"] == observed[1][\"source_function_sha256\"],\n         \"both cold builds use identical complete allocation/accounting bodies\")\n    need(observed[0][\"allocator_offset\"] == observed[1][\"allocator_offset\"]\n         and observed[0][\"free_offset\"] == observed[1][\"free_offset\"],\n         \"both exact native images have the same complete allocator placement\")\n    placement = (expected_native_sha256, observed[0][\"allocator_offset\"], observed[0][\"free_offset\"])\n    need((NATIVE, ALLOCATOR_OFFSET, FREE_OFFSET) in ((None, None, None), placement),\n         \"no silent image or allocator rebinding\")\n    NATIVE, ALLOCATOR_OFFSET, FREE_OFFSET = placement\n    return dict(source_sha256=SOURCE, native_sha256=expected_native_sha256, owners_module_sha256=OWNERS,\n                functions=1104, cold_builds=observed, arithmetic_scope=POLICY,\n                allocation_syscalls_in_failure_observed=False)\n",
+          "before": "def authority(profile, bind=read):\n    need(profile[\"source_sha256\"] == SOURCE and profile[\"native_sha256\"] == NATIVE\n         and profile[\"functions\"] == 1173, \"only the exact already-built1173 source and native image\")\n    observed = []\n    for directory, pin in ((profile[\"build_directory\"], profile[\"build_sha256\"]),\n                           (profile[\"second_build_directory\"], profile[\"second_build_sha256\"])):\n        path = Path(directory) / \"build.json\"\n        receipt_raw = bind(path, pin)\n        receipt = json.loads(receipt_raw)\n        need(receipt[\"source_sha256\"] == SOURCE and receipt[\"native_sha256\"] == NATIVE\n             and receipt[\"functions\"] == 1173 and receipt[\"status\"] == \"PASS_NATIVE_BUILD_ONLY\",\n             \"the source accounting belongs to each exact admitted cold build\")\n        source_rows = [(Path(p), r) for p, r in receipt[\"inputs\"].items()\n                       if Path(p).name == \"runtime.hepta\"]\n        owner_rows = [(Path(p), r) for p, r in receipt[\"inputs\"].items()\n                      if Path(p).name == \"owners.hepta\"]\n        need(len(source_rows) == len(owner_rows) == 1, \"one complete source and one executed owners module\")\n        native = bind(Path(directory) / \"heptatorch\", NATIVE)\n        need(native[:5] == b\"\\x7fELF\\x02\" and native[5] == 1\n             and struct.unpack_from(\"<H\", native, 18)[0] == 62,\n             \"exact admitted Linux x86_64 little-endian ELF\")\n        need(native[ALLOCATOR_OFFSET:ALLOCATOR_OFFSET + len(ALLOCATOR_CODE)] == ALLOCATOR_CODE\n             and native[FREE_OFFSET:FREE_OFFSET + len(FREE_CODE)] == FREE_CODE,\n             \"both exact complete emitted mmap payload+16 and munmap helper bodies\")\n        table = {}\n        for rows, digest, expected in ((source_rows, SOURCE, CORE_PINS),\n                                       (owner_rows, OWNERS, OWNER_PINS)):\n            source_path, source_row = rows[0]\n            need(source_row[\"sha256\"] == digest, \"exact source body owner\")\n            raw = bind(source_path, digest)\n            need(len(raw) == source_row[\"bytes\"], \"complete source body length\")\n            bodies = functions(raw)\n            for name, wanted in expected.items():\n                need(name in bodies and sha(bodies[name]) == wanted,\n                     \"the entire actual allocation/accounting function: \" + name)\n                table[name] = wanted\n        observed.append(dict(build=str(path), build_sha256=pin, source_function_sha256=table,\n            allocator_offset=ALLOCATOR_OFFSET, allocator_bytes=len(ALLOCATOR_CODE),\n            allocator_sha256=sha(ALLOCATOR_CODE), free_offset=FREE_OFFSET,\n            free_bytes=len(FREE_CODE), free_sha256=sha(FREE_CODE), buffer_header_bytes=BUFFER_HEADER_BYTES))\n    need(observed[0][\"source_function_sha256\"] == observed[1][\"source_function_sha256\"],\n         \"both cold builds use identical complete allocation/accounting bodies\")\n    return dict(source_sha256=SOURCE, native_sha256=NATIVE, owners_module_sha256=OWNERS,\n                functions=1173, cold_builds=observed, arithmetic_scope=POLICY,\n                allocation_syscalls_in_failure_observed=False)\n",
+          "count": 1
+        },
+        {
+          "after": "def derive(owner, status, auxv, pid, before_limits):\n    need(type(NATIVE) is str and len(NATIVE) == 64 and type(ALLOCATOR_OFFSET) is int\n         and type(FREE_OFFSET) is int and FREE_OFFSET == ALLOCATOR_OFFSET + len(ALLOCATOR_CODE),\n         \"complete actual image authority bound before any capacity arithmetic\")\n    observed = owner_capacity(owner)",
+          "before": "def derive(owner, status, auxv, pid, before_limits):\n    observed = owner_capacity(owner)",
+          "count": 1
+        },
+        {
+          "after": "241f48b003ea97309cb8e7747b834c42099999ad2f6fd95500868a9b13e036e6",
+          "before": "649ecc98f4077218d774096e7860e5e7669db6ade4c4a55d2478d9b01177ffdb",
+          "count": 1
+        },
+        {
+          "after": "1247",
+          "before": "1104",
+          "count": 4
+        }
+      ],
+      "old_budget_arithmetic_preserved": true,
+      "original_path": "/home/qq/heptatorch-work/20261210-96be4b2d/HeptaTorch/tools/current_runtime/activation1173_resource_capacity_v2/capacity.py",
+      "original_sha256": "511f8c60064329a16d8fb48fee9c61809dd7cc26a954d16a8b447cbdc07d7549",
+      "unique_whole_allocator_and_free_bodies_required": true
+    },
+    {
+      "complete_original_file_inverse": true,
+      "derived": "forward_resources.py",
+      "derived_sha256": "59300a77c33b69a8331c9f68d0a11d342d1552353955561bb63034c827a3a8a1",
+      "edits": [
+        {
+          "after": "#!/usr/bin/env python3\n\"\"\"Expm1 forward pressure with two fixed recovery seed layouts; original lifecycle routines are outside this supplement.\"\"\"\nimport math\nfrom pathlib import Path\nimport resource\nimport struct\n\n_state = None\n_counters = None\n\n\ndef configure(state, counters):\n    global _state, _counters\n    _state, _counters = state, counters\n\n\n",
+          "before": "#!/usr/bin/env python3\n\"\"\"GELU saved-input, mask layouts and gradients, aliases, release and OOM gates.\"\"\"\nimport math\nfrom pathlib import Path\nimport resource\nimport struct\n\nSELECTOR = 65559\nGRAPH = 80\nMASK = (1 << 64) - 1\n_state = None\n_counters = None\n\n\ndef configure(state, counters):\n    global _state, _counters\n    _state, _counters = state, counters\n\n\ndef cstrides(shape):\n    strides = [0] * len(shape)\n    step = 1\n    for axis in range(len(shape) - 1, -1, -1):\n        strides[axis] = step\n        step *= max(1, shape[axis])\n    return strides\n\n\ndef specifications():\n    rows = []\n    for label, shape, istr, gstr, extent in (\n        ('overlap', (33, 6), (0, 1), (1, 33), 6),\n        ('dense-singleton', (2, 1, 3), (1, 100, 2), (1, 100, 2), 6),\n        ('empty', (2, 0), (1, 2), (1, 2), 4),\n        ('transposed', (3, 4), (1, 3), (1, 3), 12),\n        ('scalar-view', (), (), (), 4)):\n        for mode in ('repeat', 'release-root-first', 'release-view-first', 'saved-version',\n                     'output-version', 'late-error', 'default-saved-free', 'release-without-backward'):\n            rows.append(dict(index=len(rows), name=label, shape=list(shape), output_shape=list(shape),\n                input_strides=list(istr), seed_strides=list(gstr), extent=extent,\n                mode=mode, direct=False))\n    for label, shape in (('tail33', (33,)), ('empty', (0,)), ('scalar', ())):\n        rows.append(dict(index=len(rows), name='direct-' + label, shape=list(shape), output_shape=list(shape),\n            input_strides=cstrides(shape), seed_strides=cstrides(shape), extent=math.prod(shape),\n            mode='repeat', direct=True))\n    assert len(rows) == 43\n    original = rows\n    rows = []\n    for approximate in ('none', 'tanh'):\n        for source in original:\n            rows.append(dict(source, index=len(rows), original_role=source['index'], approximate=approximate))\n    assert len(rows) == 86\n    return rows\n\n\ndef observe_lifecycle(torch, strict):\n    rows = []\n    for spec in specifications():\n        shape, out = spec['shape'], spec['output_shape']\n        raw = struct.pack('<f', .5) * spec['extent']\n        root = strict.tensor(torch, raw)\n        if spec['direct']:\n            root = root.reshape(shape)\n        root.requires_grad_()\n        view = root if spec['direct'] else torch.as_strided(root, shape, spec['input_strides'], 0)\n        view.retain_grad()\n        seed_extent = math.prod(out) if spec['direct'] else (\n            4 if math.prod(out) == 0 else 1 + sum((n - 1) * s for n, s in zip(out, spec['seed_strides'])))\n        seed_raw = struct.pack('<f', 2.) * seed_extent\n        seed_root = strict.tensor(torch, seed_raw)\n        seed = seed_root.reshape(out) if spec['direct'] else torch.as_strided(seed_root, out, spec['seed_strides'], 0)\n        target = torch.nn.functional.gelu(view, approximate=spec['approximate'])\n        saved = target.grad_fn._saved_self\n        assert saved.untyped_storage()._cdata == view.untyped_storage()._cdata\n        result = dict(spec=spec, source_hex=raw.hex(), seed_root_hex=seed_raw.hex(),\n            input_before=strict.snapshot(view), root_before=strict.snapshot(root), seed=strict.snapshot(seed),\n            output_before=strict.snapshot(target), saved_input=strict.snapshot(saved),\n            saved_input_shares_storage=True, rounds=[])\n        if spec['mode'] == 'saved-version':\n            with torch.no_grad():\n                root.add_(1)\n            refusal = None\n            try:\n                target.backward(seed, retain_graph=True)\n            except RuntimeError as exc:\n                refusal = str(exc)\n            assert refusal is not None and root.grad is None and view.grad is None\n            result['saved_version_error'] = refusal\n            old_target = target\n            target = torch.nn.functional.gelu(view, approximate=spec['approximate'])\n            result['recovery_output'] = strict.snapshot(target)\n            refusal = None\n            try:\n                old_target.backward(seed, retain_graph=True)\n            except RuntimeError as exc:\n                refusal = str(exc)\n            assert refusal is not None and root.grad is None and view.grad is None\n            result['old_saved_version_error_after_refresh'] = refusal\n        elif spec['mode'] == 'output-version':\n            with torch.no_grad():\n                target.add_(1)\n            result['mutated_output'] = strict.snapshot(target)\n        first_root = first_retained = None\n        rounds = 0 if spec['mode'] == 'release-without-backward' else (2 if spec['mode'] == 'repeat' else 1)\n        for number in range(rounds):\n            target.backward(seed, retain_graph=spec['mode'] != 'default-saved-free')\n            result['rounds'].append(dict(round=number + 1,\n                root_gradient=strict.snapshot(root.grad), retained_gradient=strict.snapshot(view.grad),\n                same_root_object=first_root is root.grad, same_retained_object=first_retained is view.grad,\n                first_root_after=None if first_root is None else strict.snapshot(first_root),\n                first_retained_after=None if first_retained is None else strict.snapshot(first_retained)))\n            if first_root is None:\n                first_root = root.grad\n            if first_retained is None:\n                first_retained = view.grad\n        if spec['mode'] == 'default-saved-free':\n            before = (strict.snapshot(root.grad), strict.snapshot(view.grad))\n            refusal = None\n            try:\n                target.backward(seed)\n            except RuntimeError as exc:\n                refusal = str(exc)\n            assert refusal is not None and before == (strict.snapshot(root.grad), strict.snapshot(view.grad))\n            result['default_saved_free_refusal'] = refusal\n        result.update(input_after=strict.snapshot(view), root_after=strict.snapshot(root),\n                      seed_after=strict.snapshot(seed))\n        rows.append(result)\n    return rows\n\n\ndef execute_lifecycle(state, native, expected, counters):\n    ctx, strict, project = state['ctx'], state['strict'], state['project']\n    wire, prod, life, memory, old = (ctx[k] for k in ('wire', 'prod', 'life', 'Memory', 'old'))\n    need, check, audit = project.need, state['check_result'], state['gate'].audit\n    need([r['spec'] for r in expected] == specifications(), 'all86 fixed GELU lifetime roles')\n    results = []\n    for row in expected:\n        spec = row['spec']\n        mode = spec['mode']\n        first = native.frames + 1\n        native.phase = 'gelu-control-%02d-%s-create' % (spec['index'], mode)\n        baseline = life.counts(native.owner(), memory)\n        shape, out = spec['shape'], spec['output_shape']\n        root = prod.create(wire, native, 0, shape if spec['direct'] else (spec['extent'],),\n                           bytes.fromhex(row['source_hex']), 1)\n        root_meta = prod.meta(wire, native, root)\n        view = root if spec['direct'] else native.run([old.view_packet(wire, root, shape, spec['input_strides'], 0)])[0]['value']\n        strict.check_tensor(ctx, native, view, row['input_before'])\n        need(native.run([(93, view)])[0]['value'] == 1, 'retain complete GELU input cotangent')\n        target = native.run([state['gate'].command(view, spec)])[0]['value']\n        actual_output = check(state, native, target, row['output_before'], 'control-forward', counters, (root_meta,))\n        need(actual_output['graph_operation'] == GRAPH and actual_output['graph_parents'][0] != 0\n             and actual_output['graph_parents'][1] == 0, 'one GELU saved-input parent')\n        seed_raw = bytes.fromhex(row['seed_root_hex'])\n        seed_root = prod.create(wire, native, 0, out if spec['direct'] else (len(seed_raw) // 4,), seed_raw, 0)\n        seed = seed_root if spec['direct'] else native.run([old.view_packet(wire, seed_root, out, spec['seed_strides'], 0)])[0]['value']\n        seed_meta = strict.check_tensor(ctx, native, seed, row['seed'])\n        audit(state, native, 'lifecycle forward and saved descriptors')\n        root_live = view_live = True\n        outputs, publications, rounds = [target], [], []\n        if mode == 'release-root-first':\n            strict.release(native, root)\n            root_live = False\n            native.error([(13, root)], 1)\n        elif mode == 'release-view-first':\n            strict.release(native, view)\n            view_live = False\n            native.error([(13, view)], 1)\n        elif mode == 'saved-version':\n            need(native.run([(95, root, 0x3f800000)])[0]['value'] == root, 'saved input mutation')\n            before = native.owner()\n            native.error([(29, target, seed)], 6)\n            need(native.owner() == before and prod.meta(wire, native, root)['version'] == 1,\n                 'saved-version rejection restores complete Owner')\n            target = native.run([state['gate'].command(view, spec)])[0]['value']\n            outputs.append(target)\n            check(state, native, target, row['recovery_output'], 'same-view-new-forward-recovery', counters)\n            need(bool(row['old_saved_version_error_after_refresh']), 'old reference saved input remains invalid')\n            before = native.owner()\n            native.error([(29, outputs[0], seed)], 6)\n            need(native.owner() == before, 'same-view refresh preserves old saved-version refusal')\n        elif mode == 'output-version':\n            need(native.run([(95, target, 0x3f800000)])[0]['value'] == target, 'mutate unsaved GELU output')\n            check(state, native, target, row['mutated_output'], 'mutated-output', counters)\n        elif mode == 'late-error':\n            for packet, code in (([state['gate'].command(view, spec), (13, 0)], 1),\n                                 ([(29, target, seed), (13, 0)], 1),\n                                 ([state['gate'].command(view, spec), (3, MASK, view)], 4)):\n                before = native.owner()\n                native.error(packet, code)\n                need(native.owner() == before, 'valid forward/backward prefix restores every Owner byte')\n        first_root_handle = first_retained_handle = None\n        first_root_meta = None\n        for reference in row['rounds']:\n            default = mode == 'default-saved-free'\n            command = (58, target, seed, 0) if default else (29, target, seed)\n            need(native.run([command])[0]['value'] == (0 if default else 1), 'actual lifecycle GELU backward')\n            audit(state, native, 'lifecycle backward and full cotangent descriptors')\n            actual = dict(round=reference['round'])\n            if root_live:\n                handle = native.run([(91, root)])[0]['value']\n                publications.append(handle)\n                result = check(state, native, handle, reference['root_gradient'], 'control-root', counters, (root_meta, seed_meta))\n                actual['root_gradient'] = result\n                if first_root_handle is None:\n                    first_root_handle, first_root_meta = handle, result['metadata']\n                else:\n                    need(reference['same_root_object'] and handle == first_root_handle\n                         and all(result['metadata'][k] == first_root_meta[k] for k in ('storage_id', 'version_id')),\n                         'repeated backward mutates the same leaf gradient Storage and Version')\n                    check(state, native, first_root_handle, reference['first_root_after'], 'first-root-alias', counters)\n            if view_live:\n                handle = native.run([(91, view)])[0]['value']\n                publications.append(handle)\n                result = check(state, native, handle, reference['retained_gradient'], 'control-retained', counters, (root_meta, seed_meta))\n                actual['retained_gradient'] = result\n                if first_retained_handle is None:\n                    first_retained_handle = handle\n                else:\n                    need((handle == first_retained_handle) == reference['same_retained_object'],\n                         'retained gradient handle follows actual reference object lifetime')\n                    check(state, native, first_retained_handle, reference['first_retained_after'], 'first-retained-alias', counters)\n            rounds.append(actual)\n        if mode == 'default-saved-free':\n            need(bool(row['default_saved_free_refusal']), 'actual Torch second default backward rejection')\n            source_meta, target_meta = prod.meta(wire, native, root), prod.meta(wire, native, target)\n            source_raw = prod.physical(native, memory, root, source_meta)[0]\n            seed_before = prod.meta(wire, native, seed)\n            seed_bytes = prod.physical(native, memory, seed, seed_before)[0]\n            before = native.owner()\n            native.error([(29, target, seed)], 10)\n            need(native.owner() == before, 'atomic saved-free refusal restores complete Owner')\n            engine = native.run([(58, target, seed, 0)])[0]\n            need(engine['value'] == 10 and engine['payload'] == struct.pack('<4Q', 10, 0, 0, GRAPH),\n                 'engine protocol preserves precise saved-free status and graph operation')\n            check(state, native, first_root_handle, row['rounds'][-1]['root_gradient'], 'saved-free-root-unchanged', counters)\n            check(state, native, first_retained_handle, row['rounds'][-1]['retained_gradient'], 'saved-free-retained-unchanged', counters)\n            need(prod.meta(wire, native, root) == source_meta and prod.meta(wire, native, target) == target_meta\n                 and prod.meta(wire, native, seed) == seed_before\n                 and prod.physical(native, memory, root, source_meta)[0] == source_raw\n                 and prod.physical(native, memory, seed, seed_before)[0] == seed_bytes,\n                 'engine diagnostic progress preserves all public metadata, gradients and source/seed bytes')\n            audit(state, native, 'saved-free error and successful diagnostic protocol')\n        if root_live:\n            strict.check_tensor(ctx, native, root, row['root_after'])\n        if view_live:\n            strict.check_tensor(ctx, native, view, row['input_after'])\n        strict.check_tensor(ctx, native, seed, row['seed_after'])\n        need(row['saved_input_shares_storage'] and row['saved_input'] == row['input_before'],\n             'actual SavedTensor retains complete original input layout and Version')\n        if spec['direct']:\n            need(len(row['rounds']) == 2 and [r['root_gradient']['version'] for r in row['rounds']] == [0, 1],\n                 'fresh GELU input gradient and real repeated leaf accumulation Versions')\n            before = native.owner()\n            native.error([(41, first_root_handle), (41, first_root_handle)], 1)\n            need(native.owner() == before, 'duplicate publication release is an atomic rejection')\n            check(state, native, first_root_handle, row['rounds'][-1]['root_gradient'], 'publication-after-refusal', counters)\n        releases = publications + outputs + [seed]\n        if seed_root != seed:\n            releases.append(seed_root)\n        if view_live and view != root:\n            releases.append(view)\n        if root_live:\n            releases.append(root)\n        strict.release(native, *dict.fromkeys(releases))\n        native.error([state['gate'].command(view, spec)], 1)\n        terminal = life.counts(native.owner(), memory)\n        life.assert_results(baseline, terminal, 0)\n        audit(state, native, 'lifecycle complete release and stale handle rejection')\n        results.append(dict(index=spec['index'], mode=mode, first_frame=first,\n                            last_frame=native.frames, rounds=rounds, terminal_counts=terminal))\n    need(len(results) == 86, 'all86 actual GELU lifetime cases')\n    return results\n\n\ndef lifecycle(torch, native, ctx, output):\n    expected = observe_lifecycle(torch, _state['strict'])\n    _state['strict'].dump(output / 'lifecycle-reference.json', expected)\n    actual = execute_lifecycle(_state, native, expected, _counters)\n    _state['strict'].dump(output / 'lifecycle.json', actual)\n    return actual\n\n\n",
+          "count": 1
+        },
+        {
+          "after": "target=torch.expm1(view)",
+          "before": "target=torch.nn.functional.gelu(view,approximate=approximate)",
+          "count": 1
+        },
+        {
+          "after": "seed_layout",
+          "before": "approximate",
+          "count": 7
+        },
+        {
+          "after": "    assert seed_layout in (\"C\",\"F\"),\"two fixed Expm seed layouts\"\n    seed_strides=(shape[1],1) if seed_layout==\"C\" else (1,shape[0])\n    seed=torch.as_strided(strict.tensor(torch,seed_raw),output_shape,seed_strides,0)",
+          "before": "    seed=strict.tensor(torch,seed_raw).reshape(output_shape)",
+          "count": 1
+        },
+        {
+          "after": "forward=strict.snapshot(target),seed_raw_hex=seed_raw.hex(),seed_strides=list(seed_strides),seed=strict.snapshot(seed),",
+          "before": "forward=strict.snapshot(target),seed_raw_hex=seed_raw.hex(),seed=strict.snapshot(seed),",
+          "count": 1
+        },
+        {
+          "after": "state[\"gate\"].command(view)",
+          "before": "state[\"gate\"].command(view,expected)",
+          "count": 3
+        },
+        {
+          "after": "    seed_root=prod.create(wire,native,0,[math.prod(expected[\"output_shape\"])],bytes.fromhex(expected[\"seed_raw_hex\"]),0)\n    seed=native.run([ctx[\"old\"].view_packet(wire,seed_root,expected[\"output_shape\"],expected[\"seed_strides\"],0)])[0][\"value\"]",
+          "before": "    seed=prod.create(wire,native,0,expected[\"output_shape\"],bytes.fromhex(expected[\"seed_raw_hex\"]),0)",
+          "count": 1
+        },
+        {
+          "after": "strict.release(native,*held,grad,target,seed,seed_root,view,root)",
+          "before": "strict.release(native,*held,grad,target,seed,view,root)",
+          "count": 1
+        },
+        {
+          "after": "expm1-preserve-",
+          "before": "gelu-",
+          "count": 4
+        }
+      ],
+      "original_path": "/home/qq/heptatorch-work/20261210-96be4b2d/HeptaTorch/tools/current_runtime/activation1173_resource_capacity_v2/gelu_controls.py",
+      "original_sha256": "2dae3232a1963d0039c4a972e3a534166f5fb938291042b4a1709a7cfc7d5477"
+    },
+    {
+      "complete_original_file_inverse": true,
+      "derived": "backward_resources.py",
+      "derived_sha256": "100e45c65b5215003551dce4cb85ff69a77d67e584c77e71ea8f1bca01ffd627",
+      "edits": [
+        {
+          "after": "\"\"\"C/F-seed Expm1 backward allocation refusal and recovery with the frozen capacity algorithm.\"\"\"",
+          "before": "\"\"\"Additional fixed seed layouts and actual backward allocation refusal/recovery.\"\"\"",
+          "count": 1
+        },
+        {
+          "after": "target = torch.expm1(view)",
+          "before": "target = torch.nn.functional.gelu(view, approximate=approximate)",
+          "count": 1
+        },
+        {
+          "after": "seed_layout",
+          "before": "approximate",
+          "count": 7
+        },
+        {
+          "after": "    assert seed_layout in ('C', 'F'), 'two fixed Expm seed layouts'\n    seed_strides = (shape[1], 1) if seed_layout == 'C' else (1, shape[0])\n    seed = torch.as_strided(strict.tensor(torch, seed_raw), shape, seed_strides, 0)",
+          "before": "    seed = strict.tensor(torch, seed_raw).reshape(target.shape)",
+          "count": 1
+        },
+        {
+          "after": "                source_hex=source.hex(), seed_raw_hex=seed_raw.hex(), seed_strides=list(seed_strides), seed=strict.snapshot(seed),",
+          "before": "                source_hex=source.hex(), seed_raw_hex=seed_raw.hex(), seed=strict.snapshot(seed),",
+          "count": 1
+        },
+        {
+          "after": "state['gate'].command(view)",
+          "before": "state['gate'].command(view, expected)",
+          "count": 1
+        },
+        {
+          "after": "    seed_root = prod.create(wire, native, 0, [math.prod(expected['output_shape'])], bytes.fromhex(expected['seed_raw_hex']), 0)\n    seed = native.run([old.view_packet(wire, seed_root, expected['output_shape'], expected['seed_strides'], 0)])[0]['value']",
+          "before": "    seed = prod.create(wire, native, 0, expected['output_shape'], bytes.fromhex(expected['seed_raw_hex']), 0)",
+          "count": 1
+        },
+        {
+          "after": "    return root, view, target, seed, seed_root, baseline",
+          "before": "    return root, view, target, seed, baseline",
+          "count": 1
+        },
+        {
+          "after": "def backward_resource_recover(state, native, expected, root, view, target, seed, seed_root, baseline, counters):",
+          "before": "def backward_resource_recover(state, native, expected, root, view, target, seed, baseline, counters):",
+          "count": 1
+        },
+        {
+          "after": "    strict.release(native, gradient, target, seed, seed_root, view, root)",
+          "before": "    strict.release(native, gradient, target, seed, view, root)",
+          "count": 1
+        },
+        {
+          "after": "root, view, target, seed, seed_root, baseline = backward_resource_create(state, native, expected)",
+          "before": "root, view, target, seed, baseline = backward_resource_create(state, native, expected)",
+          "count": 2
+        },
+        {
+          "after": "terminal = backward_resource_recover(state, native, expected, root, view, target, seed, seed_root, baseline, counters)",
+          "before": "terminal = backward_resource_recover(state, native, expected, root, view, target, seed, baseline, counters)",
+          "count": 2
+        },
+        {
+          "after": "expm1-preserve-",
+          "before": "gelu-",
+          "count": 4
+        }
+      ],
+      "original_path": "/home/qq/heptatorch-work/20261210-96be4b2d/HeptaTorch/tools/current_runtime/activation1173_resource_capacity_v2/gelu_resources.py",
+      "original_sha256": "aa2a91927831ee40dfda33472f22a888b547f5ab391e53d7852c751e9982ae9d"
+    }
+  ],
+  "new_fixture_scope": "four independently declared Expm forward/backward C/F seed resource cases",
+  "original_Owner_rollback_comparison_unchanged": true,
+  "original_pressure_limit": 128,
+  "original_successful_pressure_required": true,
+  "schema": "heptatorch.expm1-preserve.capacity-resource-whole-file-derivation.v1"
+}
