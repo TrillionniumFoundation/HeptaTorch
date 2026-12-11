@@ -10,6 +10,75 @@ The canonical application is `tools/current_runtime/source/`; its manifest is au
 
 ## Complete active integration
 
+### Active successors and actual results (2026-12-10, America/New_York)
+
+The fixed target remains 2,590 native declarations / 688 derivative declarations /
+17 full subsystem contracts, with full closure **0 / 0 / 0**. Internal HIA
+function counts do not change those denominators. Keep the canonical 800 entry
+until a successor actually completes its complete admission gates.
+
+* Canonical 800 has complete independently read-back hosted evidence for the
+  original 35 groups / 16,365 cases and the additional 1,124-case /
+  1,175-session public F64 view gate. Historical pending-800 statements below
+  remain chronology only.
+* Owned source `3d93d169de26d3727d8b6477ecb98c516437d0df5d2c59fa26d7f4f24f244861`
+  and ELF `b2c6364923a1cce4b92e5415243fcbc1831f80c8454f50939d939e2ae21bb68b`
+  passed the exact original eight cases 64–71, 16 successful backwards,
+  1,404 frames and complete 328-Owner readback. Its complete publication
+  preserves 4,163 logical records / 378,167,253 bytes. Fixed official dependency
+  bytes are explicitly external and were reverified separately. This does not
+  qualify all original 4,014 cases or any later candidate.
+* The grad_fn/mode and final view/Saved layers have all 43 production files and
+  35 complete evidence files published. Final source
+  `9e65a4c25fd460a340ff76867eb41c07ae8d00bc1a04f8c4c5bd77ad73d6fe36`
+  passed 24 physical compilation units, 54 local complete-source mutants /
+  108 refusals and the complete 1,124-input inverse back to the original 800.
+  Its one existing two-cold-build job remains authoritative; do not start
+  duplicate builds or substitute an older ELF. Original76/mode, mixed1092,
+  RReLU, Mish, PReLU and nan_to_num qualify only this new actual image.
+* PReLU and nan_to_num final-source admission passed with all original
+  23 / 20 qualification files unchanged apart from explicit candidate
+  identity contracts. Execute the original 11,152 / 9,872 main cases,
+  57 / 204 refusals, 103 / 43 lifecycle cases and two resource cases per
+  component, then the complete independent physical readers. Their unique
+  existing controllers wait for the same final cold-build result.
+* Expm1 preserve source
+  `649ecc98f4077218d774096e7860e5e7669db6ade4c4a55d2478d9b01177ffdb`
+  repairs graph 82 admission to the previous-incoming preserve path;
+  all other 1,103 function bodies are byte-identical. Its source admission
+  passed 24,832 complete marker models, 271 mutants / 542 refusals and
+  23 compilation units. The published 43-file source/qualification/small
+  evidence set explicitly does not contain its full raw execution archive.
+  After its existing unique cold build, execute unchanged original cases
+  4,080–4,095, then all 6,394 main cases and 42 lifecycle cases with complete
+  pure readback. Retain the original case-4,082 failure. The separate C/F
+  forward/backward resource supplement keeps the original allocation formula,
+  margin, pressure bound, complete-Owner and same-graph recovery conditions.
+* Historical strict sqrt mismatches already have measured EXHA packet and
+  tensor successors: original strict55 numerical checks passed on the packet successor;
+  its original CI reader failure is retained and a separate corrected reader
+  passed without reclassifying that failure. 279 cases / 620,524 elements plus complete independent readback passed
+  on the tensor successor. All 31 contracted EXHA bodies are byte-identical
+  in final 9e65 source and its native_f64_sqrt routes to EXHA. Preserve the
+  original RNE failures and exact CPU profile constraints. Source inheritance
+  is not a transfer of old ELF qualification to the final candidate.
+* Fixed1009 hosted run
+  [48644810491](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/48644810491)
+  completed successfully on commit
+  `138401f2702333247e2cf610e37011d8838fcf6d`; its full independent original
+  artifact readback remains outstanding.
+
+Continue substantive native implementation while these independent gates run.
+The final 1,177-function dispatch has no F32 rsqrt; a separate rsqrt source layer
+is now implementing native forward, Saved result and first backward against
+the fixed upstream arithmetic order and reference. Do not mutate frozen 9e65
+inputs or credit this new layer with numerical qualification before execution.
+
+For complete published scope and stable evidence links, use the
+[current README status](../README.md).
+Retain every old failure, unchanged numerical predicate, runtime refusal,
+source inverse, physical Owner and EOF requirement.
+
 ### Native extension execution on 2026-12-08
 
 The separate extension projection now has a complete **919-function /17-object**
