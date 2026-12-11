@@ -1,0 +1,98 @@
+{
+  "schema": "heptatorch.sleef-log.source-excerpts.v1",
+  "pytorch_commit": "d0f2af8b66b20da4baa50644c0cd3f887a2eae2e",
+  "sleef_submodule_commit": "5a1d179df9cf652951b59010a2d2075372d67f68",
+  "source_repository": "https://github.com/shibatch/sleef",
+  "copyright_notice": "Copyright Naoki Shibata and contributors 2010 - 2024. Distributed under the Boost Software License, Version 1.0. See LICENSE-SLEEF.txt.",
+  "excerpts_are_not_complete_original_files": true,
+  "fma_branch": "First ENABLE_FMA_SP definitions; positive normal xlogf_u1 path only.",
+  "sources": [
+    {
+      "path": "src/libm/sleefsimdsp.c",
+      "git_blob_sha1": "27a33f98950f7e9fabce956e3ef86e1b5ea530f1",
+      "excerpts": [
+        {
+          "byte_start": 88014,
+          "text": "EXPORT CONST VECTOR_CC vfloat xlogf_u1(vfloat d) {\n  vfloat2 x;\n  vfloat t, m, x2;\n\n#if !defined(ENABLE_AVX512F) && !defined(ENABLE_AVX512FNOFMA)\n  vopmask o = vlt_vo_vf_vf(d, vcast_vf_f(SLEEF_FLT_MIN));\n  d = vsel_vf_vo_vf_vf(o, vmul_vf_vf_vf(d, vcast_vf_f((float)(INT64_C(1) << 32) * (float)(INT64_C(1) << 32))), d);\n  vint2 e = vilogb2k_vi2_vf(vmul_vf_vf_vf(d, vcast_vf_f(1.0f/0.75f)));\n  m = vldexp3_vf_vf_vi2(d, vneg_vi2_vi2(e));\n  e = vsel_vi2_vo_vi2_vi2(o, vsub_vi2_vi2_vi2(e, vcast_vi2_i(64)), e);\n  vfloat2 s = dfmul_vf2_vf2_vf(vcast_vf2_f_f(0.69314718246459960938f, -1.904654323148236017e-09f), vcast_vf_vi2(e));\n#else\n  vfloat e = vgetexp_vf_vf(vmul_vf_vf_vf(d, vcast_vf_f(1.0f/0.75f)));\n  e = vsel_vf_vo_vf_vf(vispinf_vo_vf(e), vcast_vf_f(128.0f), e);\n  m = vgetmant_vf_vf(d);\n  vfloat2 s = dfmul_vf2_vf2_vf(vcast_vf2_f_f(0.69314718246459960938f, -1.904654323148236017e-09f), e);\n#endif\n\n  x = dfdiv_vf2_vf2_vf2(dfadd2_vf2_vf_vf(vcast_vf_f(-1), m), dfadd2_vf2_vf_vf(vcast_vf_f(1), m));\n  x2 = vmul_vf_vf_vf(vf2getx_vf_vf2(x), vf2getx_vf_vf2(x));\n\n  t = vcast_vf_f(+0.3027294874e+0f);\n  t = vmla_vf_vf_vf_vf(t, x2, vcast_vf_f(+0.3996108174e+0f));\n  t = vmla_vf_vf_vf_vf(t, x2, vcast_vf_f(+0.6666694880e+0f));\n  \n  s = dfadd_vf2_vf2_vf2(s, dfscale_vf2_vf2_vf(x, vcast_vf_f(2)));\n  s = dfadd_vf2_vf2_vf(s, vmul_vf_vf_vf(vmul_vf_vf_vf(x2, vf2getx_vf_vf2(x)), t));\n\n  vfloat r = vadd_vf_vf_vf(vf2getx_vf_vf2(s), vf2gety_vf_vf2(s));\n\n#if !defined(ENABLE_AVX512F) && !defined(ENABLE_AVX512FNOFMA)\n  r = vsel_vf_vo_vf_vf(vispinf_vo_vf(d), vcast_vf_f(SLEEF_INFINITYf), r);\n  r = vsel_vf_vo_vf_vf(vor_vo_vo_vo(vlt_vo_vf_vf(d, vcast_vf_f(0)), visnan_vo_vf(d)), vcast_vf_f(SLEEF_NANf), r);\n  r = vsel_vf_vo_vf_vf(veq_vo_vf_vf(d, vcast_vf_f(0)), vcast_vf_f(-SLEEF_INFINITYf), r);\n#else\n  r = vfixup_vf_vf_vf_vi2_i(r, d, vcast_vi2_i((4 << (2*4)) | (3 << (4*4)) | (5 << (5*4)) | (2 << (6*4))), 0);\n#endif\n  \n  return r;\n}\n"
+        }
+      ]
+    },
+    {
+      "path": "src/common/df.h",
+      "git_blob_sha1": "d1ab7a77d0dbc2af26c6923228a1f84b9a6b9144",
+      "excerpts": [
+        {
+          "name": "dfscale_vf2_vf2_vf",
+          "byte_start": 4925,
+          "text": "static INLINE CONST VECTOR_CC vfloat2 dfscale_vf2_vf2_vf(vfloat2 d, vfloat s) {\n  return vf2setxy_vf2_vf_vf(vmul_vf_vf_vf(vf2getx_vf_vf2(d), s), vmul_vf_vf_vf(vf2gety_vf_vf2(d), s));\n}\n"
+        },
+        {
+          "name": "dfadd2_vf2_vf_vf",
+          "byte_start": 5295,
+          "text": "static INLINE CONST VECTOR_CC vfloat2 dfadd2_vf2_vf_vf(vfloat x, vfloat y) {\n  vfloat s = vadd_vf_vf_vf(x, y);\n  vfloat v = vsub_vf_vf_vf(s, x);\n  return vf2setxy_vf2_vf_vf(s, vadd_vf_vf_vf(vsub_vf_vf_vf(x, vsub_vf_vf_vf(s, v)), vsub_vf_vf_vf(y, v)));\n}\n"
+        },
+        {
+          "name": "dfadd_vf2_vf2_vf",
+          "byte_start": 5874,
+          "text": "static INLINE CONST VECTOR_CC vfloat2 dfadd_vf2_vf2_vf(vfloat2 x, vfloat y) {\n  vfloat s = vadd_vf_vf_vf(vf2getx_vf_vf2(x), y);\n  return vf2setxy_vf2_vf_vf(s, vadd_vf_3vf(vsub_vf_vf_vf(vf2getx_vf_vf2(x), s), y, vf2gety_vf_vf2(x)));\n}\n"
+        },
+        {
+          "name": "dfadd_vf2_vf2_vf2",
+          "byte_start": 6951,
+          "text": "static INLINE CONST VECTOR_CC vfloat2 dfadd_vf2_vf2_vf2(vfloat2 x, vfloat2 y) {\n  // |x| >= |y|\n\n  vfloat s = vadd_vf_vf_vf(vf2getx_vf_vf2(x), vf2getx_vf_vf2(y));\n  return vf2setxy_vf2_vf_vf(s, vadd_vf_4vf(vsub_vf_vf_vf(vf2getx_vf_vf2(x), s), vf2getx_vf_vf2(y), vf2gety_vf_vf2(x), vf2gety_vf_vf2(y)));\n}\n"
+        },
+        {
+          "name": "dfdiv_vf2_vf2_vf2",
+          "byte_start": 8272,
+          "text": "static INLINE CONST VECTOR_CC vfloat2 dfdiv_vf2_vf2_vf2(vfloat2 n, vfloat2 d) {\n  vfloat t = vrec_vf_vf(vf2getx_vf_vf2(d));\n  vfloat s = vmul_vf_vf_vf(vf2getx_vf_vf2(n), t);\n  vfloat u = vfmapn_vf_vf_vf_vf(t, vf2getx_vf_vf2(n), s);\n  vfloat v = vfmanp_vf_vf_vf_vf(vf2gety_vf_vf2(d), t, vfmanp_vf_vf_vf_vf(vf2getx_vf_vf2(d), t, vcast_vf_f(1)));\n  return vf2setxy_vf2_vf_vf(s, vfma_vf_vf_vf_vf(s, v, vfma_vf_vf_vf_vf(vf2gety_vf_vf2(n), t, u)));\n}\n"
+        },
+        {
+          "name": "dfmul_vf2_vf2_vf",
+          "byte_start": 10070,
+          "text": "static INLINE CONST VECTOR_CC vfloat2 dfmul_vf2_vf2_vf(vfloat2 x, vfloat y) {\n  vfloat s = vmul_vf_vf_vf(vf2getx_vf_vf2(x), y);\n  return vf2setxy_vf2_vf_vf(s, vfma_vf_vf_vf_vf(vf2gety_vf_vf2(x), y, vfmapn_vf_vf_vf_vf(vf2getx_vf_vf2(x), y, s)));\n}\n"
+        },
+        {
+          "name": "vadd_vf_3vf",
+          "byte_start": 2939,
+          "text": "static INLINE CONST VECTOR_CC vfloat vadd_vf_3vf(vfloat v0, vfloat v1, vfloat v2) {\n  return vadd_vf_vf_vf(vadd_vf_vf_vf(v0, v1), v2);\n}\n"
+        },
+        {
+          "name": "vadd_vf_4vf",
+          "byte_start": 3077,
+          "text": "static INLINE CONST VECTOR_CC vfloat vadd_vf_4vf(vfloat v0, vfloat v1, vfloat v2, vfloat v3) {\n  return vadd_vf_3vf(vadd_vf_vf_vf(v0, v1), v2, v3);\n}\n"
+        }
+      ]
+    },
+    {
+      "path": "src/arch/helperavx2.h",
+      "git_blob_sha1": "38c21b4bb9371fbbdd735e6a88c10c360c111163",
+      "excerpts": [
+        {
+          "name": "vrec_vf_vf",
+          "byte_start": 15074,
+          "text": "static INLINE vfloat vrec_vf_vf(vfloat x) { return vdiv_vf_vf_vf(vcast_vf_f(1.0f), x); }\n"
+        },
+        {
+          "name": "vmla_vf_vf_vf_vf",
+          "byte_start": 15539,
+          "text": "static INLINE vfloat vmla_vf_vf_vf_vf(vfloat x, vfloat y, vfloat z) { return _mm256_fmadd_ps(x, y, z); }\n"
+        },
+        {
+          "name": "vfma_vf_vf_vf_vf",
+          "byte_start": 16034,
+          "text": "static INLINE vfloat vfma_vf_vf_vf_vf(vfloat x, vfloat y, vfloat z) { return _mm256_fmadd_ps(x, y, z); }\n"
+        },
+        {
+          "name": "vfmapn_vf_vf_vf_vf",
+          "byte_start": 16246,
+          "text": "static INLINE vfloat vfmapn_vf_vf_vf_vf(vfloat x, vfloat y, vfloat z) { return _mm256_fmsub_ps(x, y, z); }\n"
+        },
+        {
+          "name": "vfmanp_vf_vf_vf_vf",
+          "byte_start": 16353,
+          "text": "static INLINE vfloat vfmanp_vf_vf_vf_vf(vfloat x, vfloat y, vfloat z) { return _mm256_fnmadd_ps(x, y, z); }\n"
+        }
+      ]
+    }
+  ]
+}
