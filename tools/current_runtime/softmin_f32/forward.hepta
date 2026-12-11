@@ -1,0 +1,25 @@
+fn native_f32_softmin(s:mutbuf,input:u64,dimension:u64) -> (u64) effects(read,write,trap) entry(admit)
+block admit(s:mutbuf,input:u64,dimension:u64)
+  valid:u64 = call(s,input) {"function":"valid_f32"}
+  zero:u64 = const() {"value":0}
+  invalid:bool = compare.eq(valid,zero)
+  branch invalid failure() refresh(s,input,dimension)
+block failure()
+  failed:u64 = const() {"value":0}
+  ret(failed)
+block refresh(sr:mutbuf,xr:u64,dr:u64)
+  refreshed:u64 = call(sr,xr) {"function":"to_view_refresh"}
+  zero_r:u64 = const() {"value":0}
+  refresh_failed:bool = compare.eq(refreshed,zero_r)
+  branch refresh_failed failure() negate(sr,xr,dr)
+block negate(sn:mutbuf,xn:u64,dn:u64)
+  neg_operation:u64 = const() {"value":6}
+  negative:u64 = call(sn,neg_operation,xn) {"function":"unary"}
+  zero_n:u64 = const() {"value":0}
+  negative_failed:bool = compare.eq(negative,zero_n)
+  branch negative_failed failure() normalize(sn,negative,dn)
+block normalize(ss:mutbuf,negative_s:u64,dimension_s:u64)
+  softmax_operation:u64 = const() {"value":20}
+  result:u64 = call(ss,softmax_operation,negative_s,dimension_s) {"function":"softmax"}
+  ret(result)
+end
