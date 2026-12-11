@@ -1,0 +1,45 @@
+fn step(s0:readbuf,o0:mutbuf,st0:buffer,e0:readbuf) -> (buffer,u32) effects(alloc,read,write,trap) entry(start)
+block start(s0:readbuf,o0:mutbuf,st0:buffer,e0:readbuf)
+  zero:u64 = const() {"value":0}
+  count:u64 = call(s0,zero) {"function":"read4"}
+  jump copy(s0,o0,st0,count,zero)
+block copy(input:readbuf,output:mutbuf,owner:buffer,total:u64,index:u64)
+  more:bool = compare.lt(index,total)
+  branch more element(input,output,owner,total,index) reduce(output,owner,total)
+block element(einput:readbuf,eoutput:mutbuf,eowner:buffer,etotal:u64,eindex:u64)
+  four:u64 = const() {"value":4}
+  eight:u64 = const() {"value":8}
+  offset:u64 = int.mul.wrap(eindex,four)
+  input_at:u64 = int.add.wrap(offset,four)
+  output_at:u64 = int.add.wrap(offset,eight)
+  value:u64 = call(einput,input_at) {"function":"read4"}
+  stored:u64 = call(eoutput,output_at,value) {"function":"put4"}
+  one:u64 = const() {"value":1}
+  advanced:u64 = int.add.wrap(eindex,one)
+  jump copy(einput,eoutput,eowner,etotal,advanced)
+block reduce(routput:mutbuf,rowner:buffer,rtotal:u64)
+  base:u64 = const() {"value":8}
+  result:u64 = call(routput,base,rtotal) {"function":"native_softmax_sum_avx2"}
+  padding_start:u64 = const() {"value":4}
+  jump reply_padding(routput,rowner,result,padding_start)
+block reply_padding(poutput:mutbuf,powner:buffer,presult:u64,pindex:u64)
+  padding_end:u64 = const() {"value":32}
+  padding_more:bool = compare.lt(pindex,padding_end)
+  branch padding_more clear(poutput,powner,presult,pindex) finish(poutput,powner,presult)
+block clear(coutput:mutbuf,cowner:buffer,cresult:u64,cindex:u64)
+  padding_zero:u64 = const() {"value":0}
+  padding_stored:u64 = call(coutput,cindex,padding_zero) {"function":"put4"}
+  padding_four:u64 = const() {"value":4}
+  padding_next:u64 = int.add.wrap(cindex,padding_four)
+  jump reply_padding(coutput,cowner,cresult,padding_next)
+block finish(foutput:mutbuf,fowner:buffer,fresult:u64)
+  result_at:u64 = const() {"value":0}
+  returned:u64 = call(foutput,result_at,fresult) {"function":"put4"}
+  output_size:u32 = const() {"value":32}
+  ret(fowner,output_size)
+end
+fn close(state:buffer) -> () effects(alloc,trap) entry(b0)
+block b0(state:buffer)
+  _ = owner.drop(state)
+  ret()
+end
