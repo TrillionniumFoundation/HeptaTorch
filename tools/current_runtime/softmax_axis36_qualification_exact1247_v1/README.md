@@ -1,0 +1,7 @@
+# Exact1247: original36 axis supplement
+
+This independent gate executes all36 fixed Softmax/Softmin forward observations from actual reference job 1a264f5d2ec-10ced-8db8 on the exact241f/1247 candidate and the original9992 cold pair. It retains raw F32 equality, all public metadata, the complete SoftmaxBackward/NegBackward/AccumulateGrad graph, input Storage/Version fingerprints, release and full native Owner audits. There are18 cases per entry route, and18 with requires_grad enabled. The original1576/40/110 qualifier remains unchanged.
+
+The producer delegates its complete source/full800/two-cold admission to the frozen original17-file qualifier. It uses three bounded native children of16/16/4 cases. The fresh strict reference process performs the original11 checks and captures all12567 installed members before and after; it does not recompute or modify the36 numerical references. The pure reader re-executes the same physical/numerical gate against every recorded request, response and complete Owner byte stream, verifies every source and evidence file, and independently reads both the new and original reference custody.
+
+This is forward, layout and graph qualification only. No backward, cross-edge gradient, allocation-pressure, or whole-library qualification is claimed. Original model evidence does not stand in for native execution. Source controls and a published source contract do not assert native PASS.

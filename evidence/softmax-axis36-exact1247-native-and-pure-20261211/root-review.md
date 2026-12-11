@@ -1,0 +1,13 @@
+# Independent review of the exact1247 fixed36 axis result
+
+The completed source supplement a75e and native/pure job a7f6 bind source `241f48b003ea97309cb8e7747b834c42099999ad2f6fd95500868a9b13e036e6` to native image `f5a14acf6c0176af2a61c0bfa818e9d9664994180095facf8edb85c77eb8714b`. Root independently read the authoritative successful terminal and all 7,876 stdout bytes, with empty stderr, durable complete logs and both EOFs. Both original child processes succeeded within their unchanged 10,800/7,200-second budgets.
+
+The fixed36 result comprises 18 Softmax and 18 Softmin forwards, 18 differentiable and 18 no-grad cases, 36 graph checks, 456 exact F32 words, 108 captures, 603 complete native frames and 308 complete unique Owner states. The original pure reader replayed all original numerical and physical predicates without executing HIA or Torch. Both original reference contexts retain all 11 custody checks, all 12 mapped Torch libraries and 12,567 installed members.
+
+Root's separate read-only packager ad49 passed after rehashing all 16,444 actual pure inputs, checking every frame/event/Owner chain, decoding all 214,600,368 Owner bytes, and physically restoring all 3,903 archived originals (502,397,351 logical bytes). Its 1,927 unique CAS objects are contained in the 20,990,880-byte archive `93c57aba63dbe24490d307711be86e2459f15487e25f6e2ed4a51ae0661af19a`. The three parts, whole member census, original modes, full qualifier/controller sources and actual H authority are retained. This operation reran no numerical, reference, compiler or linker gate.
+
+All 1,946 immediate native input originals, all 58 fixed axis reference originals, and the complete execution and pure output directories are included. The 12,567 shared installed-wheel members and one official wheel archive remain explicit external physical dependencies. Their complete identities and original custody snapshots are present; offline reconstruction of the official wheel is not claimed.
+
+This qualification applies only to the original1247 fixed36 forward/graph axis domain. The original 1,576 main backward cases, 40 Saved-alias cases, 110 lifecycle cases and resource matrices are separate gates. Results on later1300 sources are independent and not transferred. Canonical800 remains unchanged; whole-PyTorch targets remain 2,590 native declarations, 688 derivatives and 17 subsystem contracts with 0/0/0 full-contract closures.
+
+Actual immutable Git upload receipts, the external-pinned publication plan and the subsequent full ordinary-Git readback are the publication authority; expected hashes alone are not upload evidence.

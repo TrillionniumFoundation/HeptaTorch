@@ -1,0 +1,11 @@
+# Fixed36 Softmax/Softmin axis native execution and complete pure readback
+
+Original job1a266ac8e2a-10ced-a7f6 completed both required children with exit0, complete stdout/stderr EOF and unchanged10800/7200-second budgets. The source241f48b003ea97309cb8e7747b834c42099999ad2f6fd95500868a9b13e036e6 and imagef5a14acf6c0176af2a61c0bfa818e9d9664994180095facf8edb85c77eb8714b identify the original1247 candidate and cold pair, distinct from later candidates.
+
+All36 original axis forwards passed:18Softmax/18Softmin,18differentiable/18no-grad,36graph checks,456 exactF32 words and108 captures. Three native children emitted603 complete frames and308 unique physical Owner states totaling214600368 decoded bytes. The original pure reader consumed every request, response and Owner, verified all11 original custody predicates and12567 installed members, and executed neither HIA nor Torch. Original numeric predicates were reused; independent reimplementation is not claimed.
+
+Included are the complete native/pure execution directories, all1946 immediate native inputs, all58 fixed reference originals, actual source controls,17 qualifier files and complete original controllers. All16444 pure input files were rehashed. Exactly12567 shared installed-wheel members plus the official wheel archive remain external physical dependencies with full identities in the catalog. Original custody, before/after snapshots and code mappings are included; full offline wheel reconstruction is not claimed. Two-cold evidence was published at5ee9704c96ae5668915da1f0ea34c44e5b6d3cff.
+
+Every included original was physically restored and compared in full with modes. Packaging checked all603 frame/event chains and decoded every308 Owner. It executed no compiler, linker, model, HIA, Torch, numerical gate or process observer. Actual Git upload/publication receipts follow separately.
+
+Scope is fixed36 forward/graph axis behavior only. Original1576 backward,40 Saved-alias,110 lifecycle, resource tests, arbitrary dtype/device/layout domains, later sources and full PyTorch contracts are not qualified here. Canonical800 and full-contract counts remain unchanged. Restore with restore.py --index archive-index.json --output NEW_DIRECTORY.
