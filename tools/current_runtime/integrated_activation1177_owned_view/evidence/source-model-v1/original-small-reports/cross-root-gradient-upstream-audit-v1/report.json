@@ -1,0 +1,78 @@
+{
+  "schema": "heptatorch.cross-root-gradient-upstream-static-audit.v1",
+  "status": "SOURCE_ONLY",
+  "oracle_commit": "d0f2af8b66b20da4baa50644c0cd3f887a2eae2e",
+  "sources": [
+    {
+      "upstream_path": "torch/csrc/autograd/input_buffer.cpp",
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/cross-root-gradient-upstream-audit-v1/input_buffer.cpp",
+      "bytes": 21912,
+      "sha256": "77c9f05ce0551ed7376225fc31cef4f2841a5aade34bb8f4b4703994f3898932",
+      "git_blob_sha1": "0b619370852c0546fcb89532cb6bb33d183f002c",
+      "commit": "d0f2af8b66b20da4baa50644c0cd3f887a2eae2e"
+    },
+    {
+      "upstream_path": "torch/csrc/autograd/functions/accumulate_grad.h",
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/cross-root-gradient-upstream-audit-v1/accumulate_grad.h",
+      "bytes": 15368,
+      "sha256": "c749e10b36369768964f53d67d09fb0438f5bbfb7f92b377d8c95491b0f71716",
+      "git_blob_sha1": "6343aec7c27b0e133eb94a6aed4ba36e4106734b",
+      "commit": "d0f2af8b66b20da4baa50644c0cd3f887a2eae2e"
+    },
+    {
+      "upstream_path": "torch/csrc/autograd/functions/accumulate_grad.cpp",
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/cross-root-gradient-upstream-audit-v1/accumulate_grad.cpp",
+      "bytes": 6149,
+      "sha256": "cea165cce1ff31b40232d73f74ef3cb7e776ea7fe5562d8ed249508b7e6a3b02",
+      "git_blob_sha1": "4bd1557713f4e104e657d019a51b415d3257da4e",
+      "commit": "d0f2af8b66b20da4baa50644c0cd3f887a2eae2e"
+    },
+    {
+      "upstream_path": "torch/csrc/autograd/utils/grad_layout_contract.h",
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/cross-root-gradient-upstream-audit-v1/grad_layout_contract.h",
+      "bytes": 2914,
+      "sha256": "39342526f844c5d2954ec85d122b65725f1aa94fc673d705d661091d72349ce9",
+      "git_blob_sha1": "00bdb91c36867b3b245623c268baf8963ccfc464",
+      "commit": "d0f2af8b66b20da4baa50644c0cd3f887a2eae2e"
+    },
+    {
+      "upstream_path": "torch/csrc/autograd/variable.h",
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/cross-root-gradient-upstream-audit-v1/variable.h",
+      "bytes": 42963,
+      "sha256": "94dbc890e0fac8dcde6dc3556bcafbdfffa5f8bce09d83e0169fed3ddbfbe5cd",
+      "git_blob_sha1": "c83c3428700611d2a288020aa45defbf8a50a593",
+      "commit": "d0f2af8b66b20da4baa50644c0cd3f887a2eae2e"
+    }
+  ],
+  "observations": [
+    {
+      "stage": "InputBuffer first contribution",
+      "behavior": "Move into undefined buffer; no addition."
+    },
+    {
+      "stage": "InputBuffer dense accumulation",
+      "behavior": "No GradMode; old tensor must be vanilla, non-overlapping dense, TensorImpl stealable with 1+cached refs and unique Storage. Then old.add_(new); else old+new."
+    },
+    {
+      "stage": "AccumulateGrad undefined public grad",
+      "behavior": "No GradMode; dense new grad must be TensorImpl stealable with expected refs (1+post-hooks plus cached), and obey layout contract. Steal via detach. No Storage use_count uniqueness gate here. Otherwise clone according to layout contract."
+    },
+    {
+      "stage": "AccumulateGrad existing public grad",
+      "behavior": "Normal dense compatible no-GradMode path grad += new_grad in place. Preserves established public aliases/layout; distinct from temporary InputBuffer ownership."
+    },
+    {
+      "stage": "TensorImpl stealability",
+      "behavior": "new_grad.use_count <= expected; if not, a unique Python wrapper can account for one additional ref."
+    },
+    {
+      "stage": "Layout",
+      "behavior": "For non-overlapping dense leaf compare non-singleton strides; singleton grad stride must only be nonzero. Other dense leaf requires row-major contiguous. Clone uses new_empty_strided.copy_ for NOD leaf else clone(contiguous)."
+    }
+  ],
+  "limits": [
+    "Static source semantics do not establish case71 transient TensorImpl or Storage counts.",
+    "Fetched complete header hashes differ from separately reported installed-wheel headers; no whole-file equivalence claimed.",
+    "No reference, native or numerical test run. No Version counter edits."
+  ]
+}
