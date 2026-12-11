@@ -10,6 +10,7 @@ HeptaTorch 使用 **HIA 原生源码**实现张量数值、对象分配、梯度
 
 | 实现或候选 | 已完成的实际工作 | 剩余验收 |
 | --- | --- | --- |
+| LogSoftmax1257 runtime source / exact1247 original35 binding | 7 production files; actual full800 source admission, 47 refusal controls, 1,758 input identities; genuine cold9992 binding | Source admission passed; runtime ancestry cost exceeds unchanged 1,800s budget; original35 numerical outcome pending |
 | 中间目标传播与 Saved 错误状态修复 | [75 份实现文件及实际原生记录](evidence/targeted-grad-saved-exception1270-code-native-20261211/ROOT_REVIEW.md)：`caff4abb…` 原四条失败已修复；250 案例／1,000 轮有界模型与 12,854 帧真实 native 回放通过，406 次完整回滚及 4 次语义错误提交均匹配 | 包含完整 HIA 与 664 份选定原件；200 轮 retained-intermediate 仍明确不支持；全量逐帧归档、完整 800／两冷及 API 合同另行验收 |
 | LogSoftmax 的 NaN 字节修复 | [完整 HIA 层及实际机器码证据](evidence/logsoftmax-private-nan1257-complete-v1/ROOT_REVIEW.md)：`7b29179f…` 原 345 例逐位一致，45 有限值回归保留；25 单元重新编译和链接通过 | 本次执行实际 70 函数算术闭包；完整 runtime 只完成构建，Tensor／Owner／自动求导及完整 800 来源仍需同源验证 |
 | 原 35 组的完整 SOURCE 恢复 | [87 份生产文件与实际 9bb8 原件](evidence/exact1247-original35-source-completion-v1/ROOT_REVIEW.md)：完整 56 文件逆像、800 来源及原 dtype／资源／执行控制均通过；497 份声明原件恢复核验 | 原 35 组／16,365 例、76 控制、F64 视图和资源矩阵保持原要求；SOURCE 通过不等于这些原生数值门通过 |
