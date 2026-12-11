@@ -1,0 +1,9 @@
+# Correct original35 first source-stage registration
+
+The complete v1 preparation failed with KeyError for tests/current_runtime_legacy/run.py. The metadata planner records only changed files; this driver was still the exact original before the explicit grad_fn transport adapter. The independent v2 registers that complete original before appending the unchanged adapter proof and validates a previously existing record.
+
+Job 1a264144c22-10ced-7df2 actually completed with exit 0, 237 stdout bytes, no stderr and complete durable output. It reproduced the original KeyError using the original production AST, executed the corrected AST against all 206 real original sources, recovered every complete original, preserved the other 205 derived files and every earlier recorded stage, and rejected all 14 source corruptions. The observer produced by the repaired plan is byte-identical to the observer already produced before the v1 bookkeeping exception. Only prepare source-plan bookkeeping changes.
+
+The package preserves all 354 complete original files (12804558 bytes), including the five new production files, full original206 source identities and source inputs, all actual control results, original failed preparation/admission records, old/new drivers and complete derivations. The archive restores independent regular single-link files with exact complete bytes, SHA256 and modes; no linked or omitted originals are used.
+
+The mandatory 35 groups / 16,365 cases, F64 1,124 cases / 1,175 sessions, all 206 inverses and 12,570 fixed validation files remain unchanged. The separately running job 1a26419f819-10ced-7e6c prepares new directories from the same admitted final1177 source; its success is not claimed by this source package. No new cold build, numerical execution, reference execution, native PASS or original76 failure reclassification is included.

@@ -1,0 +1,5 @@
+# Original35 first observer stage registration repair
+
+This independent v2 preserves the failed original35_activation1177_v1 preparer and its real KeyError. The metadata planner records only modified files. The original76 driver was unchanged before its explicit grad_fn adapter, so its first real derivation needed an original-source record. The repair registers the complete pinned original when no record exists and verifies any existing predecessor before appending the unchanged source proof.
+
+All original 206 source files, 35 groups / 16,365 cases, F64 1,124 cases / 1,175 sessions, 12,570 required validation files, budgets and numerical predicates remain mandatory. Only source-plan bookkeeping in prepare changes. Source controls reproduce the actual old KeyError, execute the corrected production AST against the real 206-source plan, replay every complete original inverse, and reject fourteen corruptions. They do not execute Torch, native code, cold builds or the complete validation-tree materialization. A subsequent fresh full preparation must still pass before any numerical suite can run.
