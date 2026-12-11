@@ -8,6 +8,7 @@ on:
       - tools/current_runtime/build.py
       - tests/pinned_reference_custody.py
       - tests/check_frozen_softmax_inputs.py
+      - tests/run_frozen_softmax_container.py
       - .github/workflows/native-softmax.yml
   pull_request:
     paths:
@@ -15,6 +16,7 @@ on:
       - tools/current_runtime/build.py
       - tests/pinned_reference_custody.py
       - tests/check_frozen_softmax_inputs.py
+      - tests/run_frozen_softmax_container.py
       - .github/workflows/native-softmax.yml
   workflow_dispatch:
 
@@ -38,6 +40,7 @@ jobs:
           sparse-checkout: |
             /.github/workflows/native-softmax.yml
             /tests/check_frozen_softmax_inputs.py
+            /tests/run_frozen_softmax_container.py
             /tests/pinned_reference_custody.py
             /tools/current_runtime/build.py
             /tools/current_runtime/softmax_lastdim_reduction_f32/
@@ -54,15 +57,11 @@ jobs:
           mkdir -p "$FORWARD_ROOT"
           python3.12 -I -S -B tests/check_frozen_softmax_inputs.py \
             --repository "$GITHUB_WORKSPACE" --output "$FORWARD_ROOT/input-check.json"
-      - name: Ensure the isolated execution dependency is installed
+      - name: Verify the local container engine
         shell: bash
         run: |
           set -euo pipefail
-          FORWARD_ROOT="$RUNNER_TEMP/heptatorch-frozen-forward"
-          if ! command -v bwrap >/dev/null; then
-            sudo apt-get update
-            sudo apt-get install --no-install-recommends -y bubblewrap
-          fi
+          docker -H unix:///var/run/docker.sock version
       - name: Restore every pinned source and reference byte
         shell: bash
         run: |
@@ -77,7 +76,7 @@ jobs:
           set -euo pipefail
           FORWARD_ROOT="$RUNNER_TEMP/heptatorch-frozen-forward"
           recovery="$GITHUB_WORKSPACE/tools/current_runtime/logsoftmax_lastdim_nan_f32/recovery"
-          python3.12 -I -S -B "$recovery/run_isolated.py" \
+          python3.12 -I -S -B tests/run_frozen_softmax_container.py \
             --workspace "$FORWARD_ROOT/restored/workspace" \
             --output "$FORWARD_ROOT/execution" --python /usr/bin/python3.12
       - name: Retain complete execution streams and POSIX file modes
