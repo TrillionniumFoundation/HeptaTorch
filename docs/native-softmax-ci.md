@@ -1,0 +1,13 @@
+# Frozen native Softmax forward CI
+
+The `Frozen Softmax Native Forward` workflow rebuilds and executes the frozen Float32 last-axis Softmax/LogSoftmax production profile. Its candidate source is `d2ec127b50b937c41c3f42617d68d1964d0dc80c18ba69ec0cdc936da72c2c85`. It executes 690 official forward cases and 12 inherited non-last-axis controls on each of the parent and candidate images: 1,404 actual frames in total. The candidate must match all 690 official cases; the parent must retain its recorded 480 matches, documenting the 210 repaired NaN frames. Both images must preserve the 12 inherited controls.
+
+The job first checks all 146 repository inputs captured in the immutable recovery manifest against the current Git checkout. A missing file, changed source byte, changed manifest, or changed recovery entry point fails admission. This prevents a changed checkout from passing by executing an older archived source snapshot. Archive restoration separately verifies complete bytes and original POSIX modes; Git's normalized checkout modes are not compared to historical 0600/0500 modes.
+
+After restoration, the pinned HIA compiler and linker build both images again. Bubblewrap mounts the recovered workspace read-only, leaves the original home directory absent, and disables network access. The gate runs the real descriptor/storage forward paths and checks exact expected words, outer rows, complete frame streams, and the independently recorded ELF identities. It does not import Torch or download a new numerical reference. The capsule retains the actual pinned Torch reference observations and provenance.
+
+The workflow has its own concurrency group and does not share the long-running native1009/full33 workflow's lock. Execution output, compiler/linker streams, reports, and failures are uploaded in a tar archive preserving POSIX modes. The restored input copy is excluded from this upload because its exact complete capsule is already committed.
+
+This is a regression gate for the named frozen forward profile. It does not qualify the current default runtime, the subsequent 1248-function integrated source, full autograd, cold self-hosting, or complete PyTorch compatibility. Those sources require their own original admission, build, and numerical execution.
+
+The checkout-binding checker was tested with the full prospective checkout, including verification of every input's Git blob identity, followed by an actual changed production-source refusal and missing production-source refusal. Numerical execution of the unchanged isolation entry point is recorded by the profile's recovery evidence; a GitHub run is a separate execution.

@@ -1,0 +1,99 @@
+name: Frozen Softmax Native Forward
+
+on:
+  push:
+    branches: [main, codex/hia-native-20261210-closure]
+    paths:
+      - tools/current_runtime/*softmax*/**
+      - tools/current_runtime/build.py
+      - tests/pinned_reference_custody.py
+      - tests/check_frozen_softmax_inputs.py
+      - .github/workflows/native-softmax.yml
+  pull_request:
+    paths:
+      - tools/current_runtime/*softmax*/**
+      - tools/current_runtime/build.py
+      - tests/pinned_reference_custody.py
+      - tests/check_frozen_softmax_inputs.py
+      - .github/workflows/native-softmax.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: frozen-softmax-forward-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  native-forward:
+    name: Rebuild and execute 690 official forward cases plus 12 controls
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      FORWARD_ROOT: ${{ runner.temp }}/heptatorch-frozen-forward
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /.github/workflows/native-softmax.yml
+            /tests/check_frozen_softmax_inputs.py
+            /tests/pinned_reference_custody.py
+            /tools/current_runtime/build.py
+            /tools/current_runtime/softmax_lastdim_reduction_f32/
+            /tools/current_runtime/logsoftmax_lastdim_reduction_f32/
+            /tools/current_runtime/softmax_lastdim_nan_f32/
+            /tools/current_runtime/logsoftmax_lastdim_sleef_log_f32/
+            /tools/current_runtime/softmax_logsoftmax_forward_union_f32/
+            /tools/current_runtime/logsoftmax_lastdim_nan_f32/
+      - name: Bind every archived repository input to this checkout
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$FORWARD_ROOT"
+          python3.12 -I -S -B tests/check_frozen_softmax_inputs.py \
+            --repository "$GITHUB_WORKSPACE" --output "$FORWARD_ROOT/input-check.json"
+      - name: Ensure the isolated execution dependency is installed
+        shell: bash
+        run: |
+          set -euo pipefail
+          if ! command -v bwrap >/dev/null; then
+            sudo apt-get update
+            sudo apt-get install --no-install-recommends -y bubblewrap
+          fi
+      - name: Restore every pinned source and reference byte
+        shell: bash
+        run: |
+          set -euo pipefail
+          recovery="$GITHUB_WORKSPACE/tools/current_runtime/logsoftmax_lastdim_nan_f32/recovery"
+          python3.12 -I -S -B "$recovery/restore.py" \
+            --output "$FORWARD_ROOT/restored" > "$FORWARD_ROOT/restore.stdout"
+      - name: Actually compile, link and execute with no original home or network
+        shell: bash
+        run: |
+          set -euo pipefail
+          recovery="$GITHUB_WORKSPACE/tools/current_runtime/logsoftmax_lastdim_nan_f32/recovery"
+          python3.12 -I -S -B "$recovery/run_isolated.py" \
+            --workspace "$FORWARD_ROOT/restored/workspace" \
+            --output "$FORWARD_ROOT/execution" --python /usr/bin/python3.12
+      - name: Retain complete execution streams and POSIX file modes
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$FORWARD_ROOT"
+          tar --format=posix \
+            --exclude=heptatorch-frozen-forward/restored \
+            -cf "$RUNNER_TEMP/heptatorch-frozen-forward-evidence.tar" \
+            -C "$RUNNER_TEMP" heptatorch-frozen-forward
+      - name: Upload scoped execution evidence including failures
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: frozen-softmax-forward-${{ github.sha }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/heptatorch-frozen-forward-evidence.tar
+          if-no-files-found: error
+          compression-level: 6
+          retention-days: 14
