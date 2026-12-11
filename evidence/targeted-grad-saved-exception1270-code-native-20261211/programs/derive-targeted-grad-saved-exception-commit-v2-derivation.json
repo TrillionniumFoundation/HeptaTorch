@@ -1,0 +1,76 @@
+{
+  "schema": "heptatorch.targeted-saved-error.source-generator.v2.whole-v1-inverse",
+  "original_path": "/home/qq/heptatorch-work/20261210-96be4b2d/continuation-inputs/derive-targeted-grad-saved-exception-commit-v1.py",
+  "original_sha256": "bbf967d2b06fcce6bf288dd0a951669db535ef86150db3d479b0a0248378780c",
+  "derived_sha256": "a64ff51db08c0e7c477892ceb718241c9803c3f00840e9423ae7c5e4eace5b3c",
+  "edits": [
+    {
+      "before": "O=B/\"targeted-grad-execution-errors-draft-v1/source-v1\"",
+      "after": "O=B/\"targeted-grad-execution-errors-draft-v1/source-v2\"",
+      "count": 1
+    },
+    {
+      "before": "(\"error_single_request\",\"error_eligible\",\"error_dispose\",\"commit_error\")",
+      "after": "(\"error_single_request\",\"error_eligible\",\"error_dispose\",\"error_clear_reply\",\"commit_error\")",
+      "count": 1
+    },
+    {
+      "before": "def commit_error():\n",
+      "after": "def clear_reply():\n f=F(PREFIX+\"error_clear_reply\",[\"mutbuf\"]);o,=f.args\n n=f.op(\"buffer.len\",(o,),t=\"usize\");minimum=f.op(\"const\",attrs={\"value\":64},t=\"usize\")\n f.br(f.ge(n,minimum),\"clear\",[o],\"done\",[])\n o,=f.block(\"clear\",[\"mutbuf\"])\n for at in (32,40,48,56):f.put(o,f.c(at),0,f.c(0))\n f.j(\"done\");success(f);return f.finish()\ndef commit_error():\n",
+      "count": 1
+    },
+    {
+      "before": "add=declaration+'fn native_targeted_grad_commit_error(q:readbuf,o:mutbuf,n:u64) -> (u64) effects(read,write,trap) external()\\n'",
+      "after": "add=declaration+'fn native_targeted_grad_commit_error(q:readbuf,o:mutbuf,n:u64) -> (u64) effects(read,write,trap) external()\\nfn native_targeted_grad_error_clear_reply(o:mutbuf) -> (u64) effects(read,write,trap) external()\\n'",
+      "count": 1
+    },
+    {
+      "before": " edits=[(declaration,add,1),(old,new,1)]",
+      "after": " entry_call='  returned8:u32 = call(s8,o8,m8,rw_execute) {\"function\":\"entry\"}\\n'\n cleared='  semantic_clear:u64 = call(o8) {\"function\":\"native_targeted_grad_error_clear_reply\"}\\n'+entry_call\n edits=[(declaration,add,1),(entry_call,cleared,1),(old,new,1)]",
+      "count": 1
+    },
+    {
+      "before": "PREFIX+\"error_dispose\":dispose_error_results(),PREFIX+\"commit_error\":commit_error()",
+      "after": "PREFIX+\"error_dispose\":dispose_error_results(),PREFIX+\"error_clear_reply\":clear_reply(),PREFIX+\"commit_error\":commit_error()",
+      "count": 1
+    },
+    {
+      "before": "\"four changed/four added complete functions\"",
+      "after": "\"four changed/five added complete functions\"",
+      "count": 1
+    },
+    {
+      "before": "1269",
+      "after": "1270",
+      "count": 8
+    },
+    {
+      "before": "set(op[\"imports\"])|{PREFIX+\"commit_error\"},\"exact one new owners import\"",
+      "after": "set(op[\"imports\"])|{PREFIX+\"commit_error\",PREFIX+\"error_clear_reply\"},\"exact two new owners imports\"",
+      "count": 1
+    },
+    {
+      "before": "def full_inverse(raw,derivation):\n",
+      "after": "def audit_owner_functions(parsed):\n \"\"\"Complete per-function SSA, scope, edge, multi-result and call-ABI validation.\"\"\"\n signatures={n:tuple(tuple(x.decode()for x in part)for part in sig)for n,sig in parsed[\"signatures\"].items()}\n records=[]\n for name,raw in parsed[\"definitions\"].items():\n  lines=raw.decode().splitlines();blocks={};entries=[];active=None\n  for line in lines[1:-1]:\n   b=re.fullmatch(r\"block (\\w+)\\(([^)]*)\\)\",line)\n   if b:\n    label,args=b.groups();need(label not in blocks,\"unique owner block\")\n    params=[]if not args else[tuple(x.split(\":\"))for x in args.split(\",\")]\n    need(all(len(x)==2 for x in params)and len(params)<=16,\"complete owner block parameters\")\n    blocks[label]=params;entries.append((label,params,[]));active=entries[-1][2]\n   else:need(active is not None,\"no orphan owners instruction\");active.append(line)\n  header=re.fullmatch(r\"fn (\\w+)\\(([^)]*)\\) -> \\(([^)]*)\\) effects\\(([^)]*)\\) entry\\((\\w+)\\)\",lines[0])\n  need(header is not None and header[1]==name and header[5]in blocks,\"complete owner header\")\n  need(tuple(t for _,t in blocks[header[5]])==signatures[name][0],\"entry parameter types\")\n  globals_seen=set();instructions=0;calls=0;edges=0\n  for label,params,body in entries:\n   local={}\n   for v,t in params:\n    need(v not in globals_seen,\"global owner SSA parameter unique\");globals_seen.add(v);local[v]=t\n   terminal=False\n   def values(text):\n    xs=[]if not text else text.split(\",\")\n    need(all(re.fullmatch(r\"\\w+\",x)and x in local for x in xs),\"owner value in actual block scope\")\n    return xs,[local[x]for x in xs]\n   def edge(target,args):\n    nonlocal edges\n    need(target in blocks,\"defined owner branch target\");xs,types=values(args)\n    need(types==[t for _,t in blocks[target]],\"owner branch exact argument types\");edges+=1\n   for line in body:\n    need(not terminal,\"no instruction after terminal\")\n    m=re.fullmatch(r\"  (.+) = ([\\w.]+)\\(([^)]*)\\)(?: (\\{.*\\}))?\",line)\n    if m:\n     destination,op,args,attr=m.groups();xs,types=values(args);attrs=json.loads(attr)if attr else{}\n     dest=[]if destination==\"_\"else[tuple(x.split(\":\"))for x in destination.split(\",\")]\n     need(all(len(x)==2 and re.fullmatch(r\"\\w+\",x[0])for x in dest),\"complete owners result binding\")\n     declared=[x[1]for x in dest]\n     if op==\"call\":\n      need(set(attrs)=={\"function\"}and attrs[\"function\"]in signatures,\"exact owner call target\")\n      ins,outs,_=signatures[attrs[\"function\"]];need(types==list(ins),\"complete owner call argument types\")\n      mutable=[v for v,t in zip(xs,types)if t in(\"mutbuf\",\"buffer\")];need(len(set(mutable))==len(mutable),\"no repeated mutable owner call operand\")\n      expected=list(outs);calls+=1\n     elif op==\"const\":\n      need(not xs and set(attrs)=={\"value\"}and len(declared)==1 and declared[0]in(\"u64\",\"u32\",\"usize\",\"bool\"),\"owner constant\")\n      need(type(attrs[\"value\"])is int and 0<=attrs[\"value\"]<(1<<(32 if declared[0]==\"u32\"else 64)),\"bounded owner integer constant\");expected=declared\n     elif op==\"int.cast\":\n      need(len(types)==1 and types[0]in(\"u32\",\"u64\",\"usize\")and len(declared)==1 and declared[0]in(\"u32\",\"u64\",\"usize\")and attrs=={\"mode\":\"wrap\"},\"owner exact cast\");expected=declared\n     elif op==\"buffer.len\":need(len(types)==1 and types[0]in(\"buffer\",\"readbuf\",\"mutbuf\")and not attrs,\"owner buffer length\");expected=[\"usize\"]\n     elif op==\"buffer.try_new\":need(types==[\"usize\"]and not attrs,\"owner allocator operands\");expected=[\"buffer\",\"bool\"]\n     elif op in(\"borrow.read\",\"borrow.mut\"):need(types==[\"buffer\"]and not attrs,\"owner borrow operand\");expected=[\"readbuf\"if op==\"borrow.read\"else\"mutbuf\"]\n     elif op==\"loan.end\":need(len(types)==1 and types[0]in(\"readbuf\",\"mutbuf\")and not attrs,\"owner loan end\");expected=[]\n     elif op==\"owner.drop\":need(types==[\"buffer\"]and not attrs,\"owner drop\");expected=[]\n     elif op in(\"compare.eq\",\"compare.ne\",\"compare.lt\",\"compare.le\",\"compare.gt\",\"compare.ge\"):\n      need(len(types)==2 and types[0]==types[1]and types[0]in(\"u64\",\"u32\",\"usize\",\"bool\")and not attrs,\"owner comparison\");expected=[\"bool\"]\n     elif op in(\"bool.and\",\"bool.or\"):need(types==[\"bool\",\"bool\"]and not attrs,\"owner boolean\");expected=[\"bool\"]\n     elif op==\"select\":need(len(types)==3 and types[0]==\"bool\"and types[1]==types[2]and not attrs,\"owner select\");expected=[types[1]]\n     else:raise ValueError(\"unlisted complete owner opcode \"+op)\n     need(declared==expected,\"complete owner multi-result types\")\n     for v,t in dest:\n      need(v not in globals_seen,\"global owner SSA result unique\");globals_seen.add(v);local[v]=t\n     instructions+=1;continue\n    branch=re.fullmatch(r\"  branch (\\w+) (\\w+)\\(([^)]*)\\) (\\w+)\\(([^)]*)\\)\",line)\n    jump=re.fullmatch(r\"  jump (\\w+)\\(([^)]*)\\)\",line)\n    ret=re.fullmatch(r\"  ret\\(([^)]*)\\)\",line)\n    if branch:\n     condition,yes,ya,no,na=branch.groups();need(local.get(condition)==\"bool\",\"owner branch boolean\");edge(yes,ya);edge(no,na)\n    elif jump:edge(jump[1],jump[2])\n    elif ret:\n     _,types=values(ret[1]);need(types==list(signatures[name][1]),\"owner complete return types\")\n    else:raise ValueError(\"unparsed complete owner line \"+line)\n    terminal=True\n   need(terminal,\"complete owners block terminal\")\n  records.append(dict(name=name,bytes=len(raw),sha256=sha(raw),blocks=len(entries),instructions=instructions,calls=calls,edges=edges,SSA_values=len(globals_seen)))\n return records\ndef full_inverse(raw,derivation):\n",
+      "count": 1
+    },
+    {
+      "before": " owners_sigs=alpha.signature_table({**newdefs,**np_owners[\"definitions\"]})\n alpha.audit(np_owners[\"definitions\"][\"step_impl\"],owners_sigs,True)\n",
+      "after": " original_owner_audits=audit_owner_functions(op);new_owner_audits=audit_owner_functions(np_owners)\n need(len(original_owner_audits)==len(new_owner_audits)==len(op[\"definitions\"]),\"all original and new complete owners functions separately audited\")\n",
+      "count": 1
+    },
+    {
+      "before": "actual_owners_step_audited=True",
+      "after": "actual_owners_complete_multivalue_SSA_and_ABI=new_owner_audits,original_owners_complete_multivalue_SSA_and_ABI=original_owner_audits",
+      "count": 1
+    },
+    {
+      "before": "private_reply=dict(returned_bytes=64",
+      "after": "private_reply=dict(marker_cleared_before_every_entry_attempt_including_retry=True,clear_requires_output_capacity_at_least=64,cleared_record_offsets=[32,40,48,56],returned_bytes=64",
+      "count": 1
+    }
+  ],
+  "original_failure_job": "1a2663bfd99-10ced-a0b9",
+  "reason": "Original core alpha parser never supports the original owners multi-result call. Preserve it for aggregate; independently validate complete original/new owners multi-result SSA and call ABI, then exact fixed compiler. Explicitly clear private reply record before each entry attempt, including allocation retries.",
+  "native_executed": false
+}
