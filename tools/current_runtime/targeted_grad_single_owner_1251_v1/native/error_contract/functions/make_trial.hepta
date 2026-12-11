@@ -1,0 +1,28 @@
+fn make_trial(state:buffer,slots:u64,pool:u64) -> (buffer,buffer,u64) effects(alloc,read,write,trap) entry(b0)
+block b0(state:buffer,slots:u64,pool:u64)
+  capacity:u64 = call(slots,pool) {"function":"object_size"}
+  amount:usize = int.cast(capacity) {"mode":"wrap"}
+  trial:buffer,ok:bool = buffer.try_new(amount)
+  branch ok allocated(state,trial,slots,pool) no_allocation(state,trial)
+block no_allocation(s0:buffer,t0:buffer)
+  failed:u64 = const() {"value":3}
+  ret(s0,t0,failed)
+block allocated(s1:buffer,t1:buffer,slots1:u64,pool1:u64)
+  size:usize = buffer.len(s1)
+  zero:usize = const() {"value":0}
+  empty:bool = compare.eq(size,zero)
+  branch empty initialize(s1,t1,slots1,pool1) clone(s1,t1,slots1,pool1)
+block initialize(s2:buffer,t2:buffer,slots2:u64,pool2:u64)
+  m2:mutbuf = borrow.mut(t2)
+  initialized:u64 = call(m2,slots2,pool2) {"function":"init_state"}
+  _ = loan.end(m2)
+  good2:u64 = const() {"value":0}
+  ret(s2,t2,good2)
+block clone(s3:buffer,t3:buffer,slots3:u64,pool3:u64)
+  source3:readbuf = borrow.read(s3)
+  target3:mutbuf = borrow.mut(t3)
+  good3:u64 = call(source3,target3,slots3,pool3) {"function":"clone_state"}
+  _ = loan.end(target3)
+  _ = loan.end(source3)
+  ret(s3,t3,good3)
+end

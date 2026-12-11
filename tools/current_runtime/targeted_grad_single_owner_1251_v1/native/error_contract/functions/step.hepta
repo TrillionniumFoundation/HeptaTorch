@@ -1,0 +1,59 @@
+fn step(s0:readbuf,o0:mutbuf,st0:buffer,e0:readbuf) -> (buffer,u32) effects(alloc,read,write,trap) entry(b0)
+block b0(s0:readbuf,o0:mutbuf,st0:buffer,e0:readbuf)
+  size0:usize = buffer.len(st0)
+  zero0:usize = const() {"value":0}
+  empty0:bool = compare.eq(size0,zero0)
+  branch empty0 empty_owner(s0,o0,st0,e0) nonempty_owner(s0,o0,st0,e0,size0)
+block empty_owner(s1:readbuf,o1:mutbuf,st1:buffer,e1:readbuf)
+  kind1:u64 = call(s1) {"function":"mux_request_kind"}
+  one1:u64 = const() {"value":1}
+  generator1:bool = compare.eq(kind1,one1)
+  branch generator1 generator(s1,o1,st1,e1) tensor(s1,o1,st1,e1)
+block nonempty_owner(s2:readbuf,o2:mutbuf,st2:buffer,e2:readbuf,size2:usize)
+  word2:usize = const() {"value":8}
+  readable2:bool = compare.ge(size2,word2)
+  branch readable2 state_magic(s2,o2,st2,e2) invalid_owner(s2,o2,st2,e2)
+block state_magic(s3:readbuf,o3:mutbuf,st3:buffer,e3:readbuf)
+  state_read3:readbuf = borrow.read(st3)
+  zero3:u64 = const() {"value":0}
+  magic3:u64 = call(state_read3,zero3) {"function":"getr"}
+  _ = loan.end(state_read3)
+  expected3:u64 = const() {"value":3544425623395193928}
+  generator3:bool = compare.eq(magic3,expected3)
+  branch generator3 generator(s3,o3,st3,e3) tensor_capacity(s3,o3,st3,e3)
+block tensor_capacity(s4:readbuf,o4:mutbuf,st4:buffer,e4:readbuf)
+  size4:usize = buffer.len(st4)
+  minimum4:usize = const() {"value":139272}
+  readable4:bool = compare.ge(size4,minimum4)
+  branch readable4 tensor_magic(s4,o4,st4,e4) invalid_owner(s4,o4,st4,e4)
+block tensor_magic(s5:readbuf,o5:mutbuf,st5:buffer,e5:readbuf)
+  state_read5:readbuf = borrow.read(st5)
+  core_offset5:u64 = const() {"value":64}
+  backing_offset5:u64 = const() {"value":139264}
+  core_magic5:u64 = call(state_read5,core_offset5) {"function":"getr"}
+  backing_magic5:u64 = call(state_read5,backing_offset5) {"function":"getr"}
+  _ = loan.end(state_read5)
+  expected_core5:u64 = const() {"value":3616483195992888392}
+  expected_backing5:u64 = const() {"value":3616476577615795272}
+  core_matches5:bool = compare.eq(core_magic5,expected_core5)
+  backing_matches5:bool = compare.eq(backing_magic5,expected_backing5)
+  tensor5:bool = bool.and(core_matches5,backing_matches5)
+  branch tensor5 tensor(s5,o5,st5,e5) invalid_owner(s5,o5,st5,e5)
+block invalid_owner(s6:readbuf,o6:mutbuf,st6:buffer,e6:readbuf)
+  kind6:u64 = call(s6) {"function":"mux_request_kind"}
+  one6:u64 = const() {"value":1}
+  generator6:bool = compare.eq(kind6,one6)
+  branch generator6 refuse_generator(s6,o6,st6,e6) refuse_tensor(s6,o6,st6,e6)
+block refuse_generator(s7:readbuf,o7:mutbuf,st7:buffer,e7:readbuf)
+  retained7:buffer,size7:u32 = call(s7,o7,st7,e7) {"function":"mux_refuse_generator"}
+  ret(retained7,size7)
+block refuse_tensor(s8:readbuf,o8:mutbuf,st8:buffer,e8:readbuf)
+  retained8:buffer,size8:u32 = call(s8,o8,st8) {"function":"mux_refuse_tensor"}
+  ret(retained8,size8)
+block generator(s9:readbuf,o9:mutbuf,st9:buffer,e9:readbuf)
+  result9:buffer,size9:u32 = call(s9,o9,st9,e9) {"function":"generator_step"}
+  ret(result9,size9)
+block tensor(s10:readbuf,o10:mutbuf,st10:buffer,e10:readbuf)
+  result10:buffer,size10:u32 = call(s10,o10,st10) {"function":"tensor_step"}
+  ret(result10,size10)
+end

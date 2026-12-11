@@ -1,0 +1,22 @@
+fn mux_refuse_tensor(s0:readbuf,o0:mutbuf,st0:buffer) -> (buffer,u32) effects(alloc,read,write,trap) entry(b0)
+block b0(s0:readbuf,o0:mutbuf,st0:buffer)
+  capacity0:usize = buffer.len(o0)
+  minimum0:usize = const() {"value":32}
+  short0:bool = compare.lt(capacity0,minimum0)
+  branch short0 no_output(st0) validate(s0,o0,st0)
+block no_output(st1:buffer)
+  zero1:u32 = const() {"value":0}
+  ret(st1,zero1)
+block validate(s2:readbuf,o2:mutbuf,st2:buffer)
+  status2:u64 = call(s2) {"function":"frame_valid"}
+  zero2:u64 = const() {"value":0}
+  valid_frame2:bool = compare.eq(status2,zero2)
+  branch valid_frame2 invalid_owner(o2,st2) refuse(o2,st2,status2)
+block invalid_owner(o3:mutbuf,st3:buffer)
+  invalid3:u64 = const() {"value":7}
+  jump refuse(o3,st3,invalid3)
+block refuse(o4:mutbuf,st4:buffer,status4:u64)
+  length4:u64 = call(o4,status4) {"function":"reply_error"}
+  size4:u32 = int.cast(length4) {"mode":"wrap"}
+  ret(st4,size4)
+end

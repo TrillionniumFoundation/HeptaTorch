@@ -1,0 +1,134 @@
+#!/usr/bin/env python3
+"""Replay the fixed 250-case single-Owner model through real native public sessions."""
+import hashlib,importlib.util,json,lzma,os,signal,stat,struct,sys,time,traceback
+from pathlib import Path
+B=Path("/home/qq/heptatorch-work/20261210-96be4b2d")
+R=B/"HeptaTorch"
+M=B/"targeted-grad-subset-leaves-draft-v1/model-v8-single-owner"
+BUILD=B/"targeted-grad-subset-leaves-draft-v1/native-build-single-owner-v1"
+N=B/"integrated-view-saved1177/rrelu-qualification-v1/execution/native"
+O=B/"targeted-grad-subset-leaves-draft-v1/native-model-replay-single-owner-v1"
+SOURCE="5bc91c0cf280169c5207b4012ee1cc6bc24f0b6b891b9f76d978e8c4e4a2a05b"
+IMAGE="81d9aad7ac5508a360548b0d36437f56b8c2bc4313293c8cc2bd0313b32a1bac"
+WATCH={};OWNERS={};NATIVE=None;EVENTS=None;CURRENT="admission";DONE=[]
+def sha(raw):return hashlib.sha256(raw).hexdigest()
+def need(ok,message):
+ if not ok:raise AssertionError(message)
+def read(path,pin=None):
+ path=Path(path);a=path.lstat();raw=path.read_bytes();z=path.lstat()
+ sig=lambda x:(x.st_dev,x.st_ino,x.st_mode,x.st_nlink,x.st_size,x.st_mtime_ns,x.st_ctime_ns)
+ need(path.is_absolute() and path.resolve(strict=True)==path and stat.S_ISREG(a.st_mode) and a.st_nlink==1 and sig(a)==sig(z) and len(raw)==a.st_size,"complete stable regular input "+str(path))
+ digest=sha(raw);need(pin is None or digest==pin,"complete input SHA "+str(path))
+ row=dict(bytes=len(raw),sha256=digest);need(str(path)not in WATCH or WATCH[str(path)]==row,"one complete input identity")
+ WATCH[str(path)]=row;return raw
+def write(path,raw):
+ with path.open("xb")as f:f.write(raw)
+def save(path,value):write(path,(json.dumps(value,sort_keys=True,indent=2,allow_nan=False)+"\n").encode())
+def module(path,pin,name):
+ raw=read(path,pin);spec=importlib.util.spec_from_file_location(name,path);mod=importlib.util.module_from_spec(spec);sys.modules[name]=mod
+ exec(compile(raw,str(path),"exec",dont_inherit=True,optimize=0),mod.__dict__);return mod
+def relative(root,name):
+ need(isinstance(name,str)and name and not Path(name).is_absolute()and ".."not in Path(name).parts and str(Path(name))==name,"normalized original relative path")
+ return root/name
+def packed_owner(path,digest):
+ packed=read(path);raw=lzma.decompress(packed);need(sha(raw)==digest and len(raw)<=64*(1<<20),"complete expected decoded Owner");return raw
+def original_owner(row,phase):
+ info=row[phase];packed=read(relative(N,info["path"]),info["compressed_sha256"]);raw=lzma.decompress(packed)
+ need(len(packed)==info["compressed_bytes"]and len(raw)==info["bytes"]and sha(raw)==info["sha256"],"complete original public-prelude Owner");return raw
+def retain_owner(observation):
+ raw=observation["bytes"];digest=sha(raw)
+ if digest not in OWNERS:
+  packed=lzma.compress(raw,preset=1);need(lzma.decompress(packed)==raw,"whole actual Owner archive roundtrip")
+  path=O/"owners"/(digest+".xz");write(path,packed)
+  OWNERS[digest]=dict(path=str(path.relative_to(O)),bytes=len(raw),sha256=digest,compressed_bytes=len(packed),compressed_sha256=sha(packed))
+ return dict(OWNERS[digest],pointer=observation["pointer"],length=observation["length"],live=observation["live"])
+def exchange(label,request,expected_response,expected_before,expected_after,expected_status):
+ global CURRENT
+ CURRENT=label;before=NATIVE.owner();before_record=retain_owner(before)
+ response=NATIVE.exchange(request);after=NATIVE.owner();after_record=retain_owner(after)
+ actual_status=struct.unpack_from("<Q",response,24)[0]if len(response)>=32 else None
+ checks=dict(before_Owner_equal=before["bytes"]==expected_before,response_equal=response==expected_response,committed_Owner_equal=after["bytes"]==expected_after,status_equal=actual_status==expected_status)
+ event=dict(label=label,frame=NATIVE.frames,pid=NATIVE.pid,request_bytes=len(request),request_sha256=sha(request),response_bytes=len(response),response_sha256=sha(response),expected_response_sha256=sha(expected_response),before=before_record,after=after_record,expected_before_sha256=sha(expected_before),expected_after_sha256=sha(expected_after),actual_status=actual_status,expected_status=expected_status,checks=checks)
+ EVENTS.write(json.dumps(event,sort_keys=True,allow_nan=False)+"\n");EVENTS.flush()
+ if not all(checks.values()):
+  save(NATIVE.directory/"first-difference.json",event);write(NATIVE.directory/"expected-response.bin",expected_response)
+  for name,raw in (("expected-before",expected_before),("expected-after",expected_after)):write(NATIVE.directory/(name+".owner.xz"),lzma.compress(raw,preset=1))
+ need(all(checks.values()),"whole actual native response and committed Owner match: "+label)
+ return event
+def main():
+ global NATIVE,EVENTS,CURRENT
+ need(sys.flags.isolated and sys.flags.no_site and sys.flags.dont_write_bytecode and not sys.flags.optimize and sys.version_info[:2]==(3,12)and "torch"not in sys.modules,"pure isolated native replay coordinator")
+ O.mkdir(parents=True,exist_ok=False);(O/"owners").mkdir();started=time.monotonic();read(Path(__file__).resolve())
+ build=json.loads(read(BUILD/"report.json","deea519119bc775e7a7592653195c2e6675e09630a13e42985f8dd5d688d1697"))
+ read(BUILD/"root-actual-terminal-and-output-v1.json","431c3401570ace8415ce0aed2041b146a3fec5d61b5906fc7a3963db5930123b")
+ need(build["source_sha256"]==SOURCE and build["native_sha256"]==IMAGE and build["all25_complete_cold_objects_match_prior"]and build["runtime_executed"]is False,"actual same-source original cold build")
+ read(BUILD/"cold/heptatorch",IMAGE);read(BUILD/"cold/build.json",build["actual_build_report_sha256"])
+ model=json.loads(read(M/"report.json","7222a2eb9d9f06d0d33a7ca05290f51f2dc1bd29b7cea1eae02ec6da05819e1e"))
+ read(M/"root-actual-terminal-and-output-v1.json","f98d633841cbb19d15f31465463765a761b0c8f2aff65d5da66cf948ebd16950")
+ read(B/"continuation-inputs/model-targeted-grad-subset-single-owner-v8.py","1e192051369b609c6a77e02782babbd39be804fc61d878eb00bfc5aaa2e92df5")
+ need(model["source_sha256"]==SOURCE and len(model["cases"])==250 and not model["failures"]and model["round_classification"]["actual_recorded_rounds"]==1000,"complete exact-source original model")
+ for path,entry in model["complete_inputs"].items():need(len(read(Path(path),entry["sha256"]))==entry["bytes"],"every full original model source input")
+ reference=[json.loads(line)for line in read(B/"targeted-grad-native-draft-v1/reference-study-v1/observations.jsonl","820100aa122ec93e56b44a5b03b5b8dbe80b4357bedddf3e83e48754b18609da").splitlines()]
+ need(len(reference)==250,"entire unchanged original reference")
+ wire=module(R/"tests/integer_tensor_review/wire/protocol.py","7a30d7bca140e3a4cc9d63a3e6930b92d2ffd60ad4503895419d8a63e67c8bd9","single_owner_original_wire")
+ read(R/"tests/integer_tensor_review/wire/owner_client.py","dee3e4cb25ee1e5e06513e2f33478fbe274d9510ce2aaab9525815c72312946b")
+ need(wire.Session.read_exact.__defaults__==(120,),"original complete session read deadline")
+ engine=module(B/"continuation-inputs/model-rrelu-saved-order-entry-v4.py","9d28371731ef4310ef5c43fe2e86d7da043abbc2ffa19e18555f37bb61a80894","fixed_model_original_public_prelude")
+ transcript=engine.transcript();need(len(transcript)==25,"complete original prelude provenance")
+ for path,entry in engine.watched.items():need(len(read(Path(path),entry["sha256"]))==entry["bytes"],"all original transcript inputs")
+ prelude=[]
+ for index,(row,request,response)in enumerate(transcript[:17]):
+  before=original_owner(row,"before");after=original_owner(row,"after")
+  prelude.append((index,request,response,before,after,struct.unpack_from("<Q",response,24)[0]))
+ initial=original_owner(transcript[17][0],"before")
+ need(sha(initial)=="68db141a96221458a51bbcb9e5297fd358d0d6652f2077d63e119d2baeb2b10f"and len(initial)==699024 and prelude[-1][4]==initial,"public first17 frames construct the exact modeled initial Owner")
+ case_plan=[];expected_frames=0;expected_rounds=0
+ for index,summary in enumerate(model["cases"]):
+  name="case-%04d"%index;need(summary["case"]==name,"all250 original case ordering")
+  directory=M/name;case=json.loads(read(directory/"report.json",summary["report_sha256"]))
+  need(case["status"]=="PASS_PURE_BOUNDED_CASE_ONLY"and len(case["frames"])==summary["frames"]and case["frames"][0]["before_owner_sha256"]==sha(initial),"complete per-case fixed frame catalog")
+  need(json.loads(read(directory/"complete-original-reference.json"))==reference[index],"whole original case reference unchanged")
+  expected_frames+=len(case["frames"]);expected_rounds+=sum(row["label"].startswith("targeted-round-")for row in case["frames"]);case_plan.append((index,name,directory,case))
+ need(expected_frames==8463 and expected_rounds==1000,"complete recorded public frame and targeted-round denominators")
+ save(O/"admission.json",dict(source_sha256=SOURCE,native_sha256=IMAGE,model_report_sha256="7222a2eb9d9f06d0d33a7ca05290f51f2dc1bd29b7cea1eae02ec6da05819e1e",cases=250,targeted_rounds=1000,model_frames=8463,public_prelude_frames_per_case=17,initial_owner_sha256=sha(initial),initial_owner_bytes=len(initial),only_public_requests_create_state=True,process_memory_writes=False,original_wire_and_owner_client_unchanged=True,original_model_predicates_unchanged=True,complete_two_cold_and800_source_qualification=False))
+ completed_frames=0;completed_rounds=0;refusal_rollbacks=0
+ for index,name,directory,case in case_plan:
+  CURRENT=name+"/start";native_dir=O/name;NATIVE=wire.Session(BUILD/"cold/heptatorch",directory=native_dir)
+  EVENTS=(native_dir/"owner-events.jsonl").open("x")
+  for number,request,response,before,after,status in prelude:exchange(name+"/public-prelude-%02d"%number,request,response,before,after,status)
+  need(NATIVE.owner()["bytes"]==initial,"real public initialization equals fixed model input")
+  for frame,row in enumerate(case["frames"]):
+   stem="%04d-%s"%(frame,row["label"])
+   request=read(directory/(stem+".request.bin"),row["request_sha256"]);expected=read(directory/(stem+".response.bin"),row["response_sha256"])
+   before=packed_owner(directory/(stem+".before-owner.bin.xz"),row["before_owner_sha256"])
+   trial=packed_owner(directory/(stem+".trial-owner.bin.xz"),row["trial_owner_sha256"])
+   expected_status=struct.unpack_from("<Q",expected,24)[0];need(expected_status==row["status"],"entire recorded response status")
+   committed=before if expected_status else trial
+   need(sha(committed)==row["committed_model_owner_sha256"],"unchanged explicit original modeled commit rule")
+   exchange(name+"/"+row["label"],request,expected,before,committed,expected_status)
+   completed_frames+=1;completed_rounds+=row["label"].startswith("targeted-round-");refusal_rollbacks+=bool(expected_status)
+  EVENTS.close();EVENTS=None;NATIVE.finish()
+  need(NATIVE.exit_code==0 and NATIVE.input is None and NATIVE.output is None and NATIVE.stderr is None,"real native process terminal and complete original EOF checks")
+  summary=dict(case=name,pid=NATIVE.pid,exit_code=NATIVE.exit_code,native_frames=NATIVE.frames,model_frames=len(case["frames"]),public_prelude_frames=17,all_responses_equal=True,all_complete_owners_equal=True,transport_sha256=sha((native_dir/"transport.json").read_bytes()),owner_events_sha256=sha((native_dir/"owner-events.jsonl").read_bytes()))
+  save(native_dir/"report.json",summary);DONE.append(summary);NATIVE=None
+  if len(DONE)%10==0:print(json.dumps(dict(stage="actual-native-all250-fixed-model-replay",completed_cases=len(DONE),model_frames=completed_frames,targeted_rounds=completed_rounds,refusal_rollbacks=refusal_rollbacks)),flush=True)
+ need(len(DONE)==250 and completed_frames==8463 and completed_rounds==1000,"entire original replay completed")
+ for path,entry in list(WATCH.items()):need(len(read(Path(path),entry["sha256"]))==entry["bytes"],"all complete inputs unchanged through real native replay")
+ save(O/"owners.json",OWNERS);save(O/"complete-inputs.json",WATCH)
+ report=dict(status="PASS_EXACT_SINGLE_OWNER1251_REAL_NATIVE_FROZEN_MODEL_PUBLIC_REPLAY_ONLY",source_sha256=SOURCE,native_sha256=IMAGE,functions=1251,cases=250,targeted_rounds=1000,model_frames=completed_frames,public_prelude_frames=4250,total_native_frames=sum(row["native_frames"]for row in DONE),refusal_rollbacks=refusal_rollbacks,model_classification_preserved=model["round_classification"],case_results=DONE,all_actual_response_bytes_equal=True,all_actual_before_and_committed_Owner_bytes_equal=True,all_processes_exited_zero=True,all_inputs_unchanged=True,inputs=len(WATCH),owners=len(OWNERS),only_public_requests_created_state=True,process_memory_writes=False,interpreter_executed=False,Torch_executed=False,original_unsupported_domain_unchanged=True,native_internal_pre_rollback_trial_not_observed=True,original_reference_fields_not_observed=model["not_all_original_reference_fields_observed"],complete_two_cold_and800_source_qualification=False,full_pytorch_rewrite_complete=False,seconds=time.monotonic()-started)
+ save(O/"report.json",report);print(json.dumps({k:report[k]for k in ("status","source_sha256","native_sha256","cases","targeted_rounds","model_frames","total_native_frames","refusal_rollbacks","seconds")}),flush=True)
+if __name__=="__main__":
+ try:main()
+ except BaseException:
+  failure=dict(status="FAIL_ACTUAL_NATIVE_REPLAY",stage=CURRENT,completed_cases=DONE,traceback=traceback.format_exc(),partial_run_qualified=False,process_memory_writes=False)
+  if EVENTS is not None:EVENTS.close()
+  if NATIVE is not None:
+   try:NATIVE.finish();failure["failed_case_process_exit"]=NATIVE.exit_code
+   except BaseException:
+    failure["cleanup_traceback"]=traceback.format_exc()
+    if NATIVE.poll()is None:os.kill(NATIVE.pid,signal.SIGKILL);os.waitpid(NATIVE.pid,0)
+  if O.exists():
+   if not (O/"failure.json").exists():save(O/"failure.json",failure)
+   if not (O/"owners.json").exists():save(O/"owners.json",OWNERS)
+   if not (O/"complete-inputs.json").exists():save(O/"complete-inputs.json",WATCH)
+  raise
