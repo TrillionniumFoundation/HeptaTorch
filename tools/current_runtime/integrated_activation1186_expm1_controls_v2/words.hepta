@@ -1,0 +1,44 @@
+fn native_expm1_word(input:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(input:u64)
+  vector_phase:u64 = const() {"value":1}
+  result:u64 = call(input,vector_phase) {"function":"native_celu_phase_expm1"}
+  ret(result)
+end
+fn native_expm1_gradient_word(seed:u64,saved_result:u64,priority:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(seed:u64,saved_result:u64,priority:u64)
+  one:u64 = const() {"value":1065353216}
+  coefficient:u64 = call(saved_result,one) {"function":"scalar_add_preserving_bits"}
+  magnitude_mask:u64 = const() {"value":2147483647}
+  infinity:u64 = const() {"value":2139095040}
+  seed_magnitude:u64 = bit.and(seed,magnitude_mask)
+  coefficient_magnitude:u64 = bit.and(coefficient,magnitude_mask)
+  seed_nan:bool = compare.gt(seed_magnitude,infinity)
+  coefficient_nan:bool = compare.gt(coefficient_magnitude,infinity)
+  any_nan:bool = bool.or(seed_nan,coefficient_nan)
+  branch any_nan propagate(seed,coefficient,priority,seed_nan,coefficient_nan) classify(seed,coefficient,seed_magnitude,coefficient_magnitude,infinity)
+block propagate(ps:u64,pc:u64,pp:u64,psn:bool,pcn:bool)
+  right_priority:u64 = const() {"value":1}
+  prefer_right:bool = compare.eq(pp,right_priority)
+  choose_right:bool = bool.and(prefer_right,pcn)
+  left_first:u64 = select(psn,ps,pc)
+  chosen:u64 = select(choose_right,pc,left_first)
+  quiet:u64 = const() {"value":4194304}
+  quiet_nan:u64 = bit.or(chosen,quiet)
+  ret(quiet_nan)
+block classify(cs:u64,cc:u64,csm:u64,ccm:u64,ci:u64)
+  zero_c:u64 = const() {"value":0}
+  seed_zero:bool = compare.eq(csm,zero_c)
+  coefficient_zero:bool = compare.eq(ccm,zero_c)
+  seed_infinity:bool = compare.eq(csm,ci)
+  coefficient_infinity:bool = compare.eq(ccm,ci)
+  invalid_left:bool = bool.and(seed_zero,coefficient_infinity)
+  invalid_right:bool = bool.and(seed_infinity,coefficient_zero)
+  invalid:bool = bool.or(invalid_left,invalid_right)
+  branch invalid indefinite() multiply(cs,cc)
+block indefinite()
+  indefinite_nan:u64 = const() {"value":4290772992}
+  ret(indefinite_nan)
+block multiply(ms:u64,mc:u64)
+  product:u64 = call(ms,mc) {"function":"mulf"}
+  ret(product)
+end

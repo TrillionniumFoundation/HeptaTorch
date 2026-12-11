@@ -1,0 +1,86 @@
+fn unary(s:mutbuf,operation:u64,input:u64) -> (u64) effects(read,write,trap) entry(route)
+block route(s:mutbuf,operation:u64,input:u64)
+  code:u64 = const() {"value":65561}
+  selected:bool = compare.eq(operation,code)
+  branch selected admit(s,input) previous(s,operation,input)
+block previous(sp:mutbuf,op:u64,xp:u64)
+  old:u64 = call(sp,op,xp) {"function":"expm1_previous_unary"}
+  ret(old)
+block admit(sa:mutbuf,xa:u64)
+  valid:u64 = call(sa,xa) {"function":"valid_f32"}
+  zero:u64 = const() {"value":0}
+  failed:bool = compare.eq(valid,zero)
+  branch failed failure() execute(sa,xa)
+block failure()
+  failure_value:u64 = const() {"value":0}
+  ret(failure_value)
+block execute(se:mutbuf,xe:u64)
+  output:u64 = call(se,xe) {"function":"native_f32_expm1"}
+  ret(output)
+end
+fn partial_apply_node(s:mutbuf,y:u64) -> (u64) effects(read,write,trap) entry(route)
+block route(s:mutbuf,y:u64)
+  descriptor:u64 = call(s,y) {"function":"dptr"}
+  operation_offset:u64 = const() {"value":40}
+  operation_address:u64 = int.add.wrap(descriptor,operation_offset)
+  operation:u64 = call(s,operation_address) {"function":"getw"}
+  code:u64 = const() {"value":82}
+  selected:bool = compare.eq(operation,code)
+  branch selected execute(s,y) previous(s,y)
+block execute(se:mutbuf,ye:u64)
+  result:u64 = call(se,ye) {"function":"native_f32_expm1_backward"}
+  ret(result)
+block previous(sp:mutbuf,yp:u64)
+  old:u64 = call(sp,yp) {"function":"expm1_previous_apply_node"}
+  ret(old)
+end
+fn to_original_incoming_describe(s:mutbuf,parent:u64,target:u64,edge:u64) -> (u64) effects(read,write,trap) entry(route)
+block route(s:mutbuf,parent:u64,target:u64,edge:u64)
+  descriptor:u64 = call(s,parent) {"function":"dptr"}
+  operation_offset:u64 = const() {"value":40}
+  operation_address:u64 = int.add.wrap(descriptor,operation_offset)
+  operation:u64 = call(s,operation_address) {"function":"getw"}
+  code:u64 = const() {"value":82}
+  selected:bool = compare.eq(operation,code)
+  branch selected validate(s,parent,target,edge,descriptor) previous(s,parent,target,edge)
+block previous(ps:mutbuf,pp:u64,pt:u64,pe:u64)
+  prior:u64 = call(ps,pp,pt,pe) {"function":"expm1_previous_incoming_describe"}
+  ret(prior)
+block validate(vs:mutbuf,vp:u64,vt:u64,ve:u64,vd:u64)
+  zero_v:u64 = const() {"value":0}
+  wrong_edge:bool = compare.ne(ve,zero_v)
+  input_offset:u64 = const() {"value":48}
+  input_at:u64 = int.add.wrap(vd,input_offset)
+  input_id:u64 = call(vs,input_at) {"function":"getw"}
+  wrong_target:bool = compare.ne(vt,input_id)
+  invalid:bool = bool.or(wrong_edge,wrong_target)
+  branch invalid reject(vs) same_shape(vs,vp,vt)
+block reject(rs:mutbuf)
+  state_error:u64 = const() {"value":9}
+  rejected:u64 = call(rs,state_error) {"function":"terror"}
+  ret(rejected)
+block same_shape(ss:mutbuf,sp:u64,st:u64)
+  same:u64 = call(ss,sp,st) {"function":"incoming_same_shape"}
+  zero_s:u64 = const() {"value":0}
+  different:bool = compare.eq(same,zero_s)
+  branch different reject(ss) initialize(ss,sp,st,zero_s)
+block initialize(is:mutbuf,ip:u64,it:u64,iz:u64)
+  work:u64 = const() {"value":3808}
+  work_bytes:u64 = const() {"value":88}
+  cleared:u64 = call(is,work,work_bytes,iz) {"function":"memory_fill"}
+  target_slot:u64 = const() {"value":3840}
+  target_written:u64 = call(is,target_slot,it) {"function":"putw"}
+  kind_slot:u64 = const() {"value":3848}
+  owned:u64 = const() {"value":2}
+  kind_written:u64 = call(is,kind_slot,owned) {"function":"putw"}
+  destination:u64 = const() {"value":3856}
+  contiguous:u64 = call(is,it,destination) {"function":"incoming_contiguous_layout"}
+  layout_result:u64 = call(is,ip,destination) {"function":"native_expm1_incoming_layout"}
+  errno:u64 = call(is,iz) {"function":"getw"}
+  no_error:bool = compare.eq(errno,iz)
+  layout_good:bool = compare.ne(layout_result,iz)
+  success:bool = bool.and(no_error,layout_good)
+  one_i:u64 = const() {"value":1}
+  answer:u64 = select(success,one_i,iz)
+  ret(answer)
+end
