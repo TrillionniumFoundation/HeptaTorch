@@ -1,0 +1,3 @@
+# Original resource7 physical readback on common1217
+
+This source-only binding keeps the entire original reader and all full Owner, request-root, transport, XZ and original seven-case predicates. Three exact replacements bind HIA00c1e41e006c12cd4807a5513a0a2e50f0e5030bcf22a095f4ca736c2c11b084 and its 1217 functions/24 partition units. Every reader stage reverses to the complete original source. The source controls bind the actual common marker, whose original nonleaf3/44 root domain and full original history-root inverse remain checked. All32 inherited and64 local refusal controls are retained. This directory grants no native, OOM, complete35 or F64 qualification; a newly admitted common image and complete original resource7 result are required.
