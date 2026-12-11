@@ -1,0 +1,17 @@
+fn native_logsoftmax_output_nan(s:mutbuf,desc:u64,axis:u64,x:u64,maximum:u64,logsum:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,desc:u64,axis:u64,x:u64,maximum:u64,logsum:u64)
+  log_code:u64 = const() {"value":21}
+  active:u64 = call(s,desc,axis,log_code) {"function":"native_softmax_last_profile"}
+  zero:u64 = const() {"value":0}
+  enabled:bool = compare.ne(active,zero)
+  branch enabled native(x,maximum,logsum) inherited(x,maximum,logsum)
+block native(nx:u64,nmaximum:u64,nlogsum:u64)
+  subtract:u64 = const() {"value":1}
+  centered:u64 = call(nx,nmaximum,subtract) {"function":"native_softmax_binary_f32"}
+  result:u64 = call(centered,nlogsum,subtract) {"function":"native_softmax_binary_f32"}
+  ret(result)
+block inherited(ix:u64,imaximum:u64,ilogsum:u64)
+  old_centered:u64 = call(ix,imaximum) {"function":"subf"}
+  old_result:u64 = call(old_centered,ilogsum) {"function":"subf"}
+  ret(old_result)
+end
