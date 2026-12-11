@@ -1,0 +1,22 @@
+fn native_softmin_protocol_reply(s:mutbuf,reply:mutbuf,at:u64,opcode:u64,value:u64,payload_bytes:u64) -> (u64) effects(read,write,trap) entry(write)
+block write(s:mutbuf,reply:mutbuf,at:u64,opcode:u64,value:u64,payload_bytes:u64)
+  zero:u64 = const() {"value":0}
+  status:u64 = call(s,zero) {"function":"getw"}
+  failed:bool = compare.ne(status,zero)
+  actual_value:u64 = select(failed,zero,value)
+  actual_bytes:u64 = select(failed,zero,payload_bytes)
+  eight:u64 = const() {"value":8}
+  sixteen:u64 = const() {"value":16}
+  twenty_four:u64 = const() {"value":24}
+  thirty_two:u64 = const() {"value":32}
+  status_at:u64 = int.add.wrap(at,eight)
+  value_at:u64 = int.add.wrap(at,sixteen)
+  bytes_at:u64 = int.add.wrap(at,twenty_four)
+  write_opcode:u64 = call(reply,at,opcode) {"function":"putw"}
+  write_status:u64 = call(reply,status_at,status) {"function":"putw"}
+  write_value:u64 = call(reply,value_at,actual_value) {"function":"putw"}
+  write_bytes:u64 = call(reply,bytes_at,actual_bytes) {"function":"putw"}
+  after_header:u64 = int.add.wrap(at,thirty_two)
+  after_payload:u64 = int.add.wrap(after_header,actual_bytes)
+  ret(after_payload)
+end

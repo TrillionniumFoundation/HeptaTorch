@@ -1,0 +1,92 @@
+{
+  "schema": "heptatorch.softmax.fixed-avx2-nan-operand-review.v1",
+  "status": "PASS_READONLY_OPERAND_ORDER_IDENTIFIED",
+  "library": {
+    "bytes": 440280512,
+    "device": 66306,
+    "inode": 90608882,
+    "mode": 493,
+    "path": "/home/qq/heptatorch-work/20261210-96be4b2d/oracle-replicas/parallel-v2/oracle/lib/python3.12/site-packages/torch/lib/libtorch_cpu.so",
+    "sha256": "afe839bc112b41f97b82776675a0fc44425f7d755c58db700fe75efee0a36170"
+  },
+  "raw_extraction_report": {
+    "path": "/home/qq/heptatorch-work/20261210-96be4b2d/softmax-fixed-avx2-lastdim-disassembly-v1/report.json",
+    "sha256": "c3c63c008f06b32fdeccac79d741047fb07c7317c6df22cf8d10f89548bb962f"
+  },
+  "full_function": {
+    "path": "/home/qq/heptatorch-work/20261210-96be4b2d/softmax-fixed-avx2-lastdim-disassembly-v1/function-27.asm",
+    "bytes": 37067,
+    "sha256": "f222db62058083ffd0b1153bbc4f82c1590b34a64439283bec07251061acd10d",
+    "address": "0x7249b70",
+    "size_bytes": 1972,
+    "interpretation": "Only F32 lastdim hot function among the complete symbol census with 256-bit YMM operations/Sleef_expf8_u10 calls and no ZMM operations; DEFAULT and 512-bit functions were captured separately."
+  },
+  "exact_instruction_checks": [
+    {
+      "label": "reciprocal",
+      "address": "7249f55:",
+      "instruction": "vdivss xmm0,xmm2,xmm0",
+      "complete_line": "     7249f55:\tc5 ea 5e c0          \tvdivss xmm0,xmm2,xmm0"
+    },
+    {
+      "label": "broadcast",
+      "address": "7249f5d:",
+      "instruction": "vbroadcastss ymm0,xmm0",
+      "complete_line": "     7249f5d:\tc4 e2 7d 18 c0       \tvbroadcastss ymm0,xmm0"
+    },
+    {
+      "label": "full-loop",
+      "address": "7249f78:",
+      "instruction": "vmulps ymm1,ymm0,YMMWORD PTR [rax]",
+      "complete_line": "     7249f78:\tc5 fc 59 08          \tvmulps ymm1,ymm0,YMMWORD PTR [rax]"
+    },
+    {
+      "label": "tail-branch",
+      "address": "724a162:",
+      "instruction": "jmp    7249cd0",
+      "complete_line": "     724a162:\te9 69 fb ff ff       \tjmp    7249cd0 <_ZZN2at6native12_GLOBAL__N_120_vec_softmax_lastdimIfEENSt9enable_ifIX9is_same_vIT_NS_10OpMathTypeIS4_E4typeEEEvE4typeEPKS4_PS4_llENKUlllE_clEll+0x160>"
+    },
+    {
+      "label": "tail-load",
+      "address": "7249cd4:",
+      "instruction": "vmaskmovps ymm1,ymm2,YMMWORD PTR [r15]",
+      "complete_line": "     7249cd4:\tc4 c2 6d 2c 0f       \tvmaskmovps ymm1,ymm2,YMMWORD PTR [r15]"
+    },
+    {
+      "label": "tail-multiply",
+      "address": "7249cd9:",
+      "instruction": "vmulps ymm0,ymm1,ymm0",
+      "complete_line": "     7249cd9:\tc5 f4 59 c0          \tvmulps ymm0,ymm1,ymm0"
+    }
+  ],
+  "source_operands": {
+    "full_eight_lane_loop": {
+      "source1": "broadcast reciprocal of sum",
+      "source2": "exponential value loaded from output buffer",
+      "destination": "ymm1"
+    },
+    "masked_partial_tail": {
+      "source1": "exponential value from masked load into ymm1",
+      "source2": "broadcast reciprocal of sum in ymm0",
+      "destination": "ymm0"
+    }
+  },
+  "control_flow": "For an active partial tail, 0x724a150 forms the lane mask and jumps to 0x7249cd0. That path performs the masked load followed by vmulps at 0x7249cd9. Full chunks execute the loop at 0x7249f78. Dimension below eight uses the same masked multiply path.",
+  "source_comparison": {
+    "fixed_kernel": {
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/HeptaTorch/tools/current_runtime/softmax_normalization_f32/official/SoftMaxKernel.cpp",
+      "bytes": 44938,
+      "sha256": "8a49d0f097857b201af82c01c0d3da5edbc12fec9eb3bd8c496638069f67dcef",
+      "git_blob_sha1": "5423bef3211d806cd99be23866708afae7fcdd5e"
+    },
+    "interpretation": "The fixed C++ map uses the same x * Vec(tmp_sum) lambda for full and partial loads. The two distinct machine-code operand orders are verified above, not deduced solely from the C++ operator or from case indexes."
+  },
+  "limits": [
+    "This review does not execute arithmetic, Torch, or a native candidate.",
+    "The exact machine-code source operand ordering is established; the runtime agent separately owns the full fixed-reference arithmetic comparisons and any production mathematical changes.",
+    "No shared HIA helper, numerical predicate, source contract, or original corpus was modified."
+  ],
+  "new_Torch_execution": false,
+  "new_native_execution": false,
+  "new_cold_started": false
+}

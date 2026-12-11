@@ -1,0 +1,3 @@
+# Strict serialization of Softmin protocol v2
+
+This independent module removes exactly 16 inter-function LF delimiter bytes from the frozen ca97 source. Every complete function body remains byte identical. The original source, failed framework and complete source-contract remain retained. The original fixed parser and global SSA auditor run unchanged. Wire140, wire141, Saved geometry and public-reference semantics remain the original declared bounded protocol. The inherited Softmax numerical differences are not qualified by this source-only module. The later normalization and numerical layers require their own complete fixed-model reports and actual authority. No native result or parent scalar-only model is transferred.
