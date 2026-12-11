@@ -10,6 +10,7 @@ HeptaTorch 使用 **HIA 原生源码**实现张量数值、对象分配、梯度
 
 | 实现或候选 | 已完成的实际工作 | 剩余验收 |
 | --- | --- | --- |
+| 原 35 组的完整 SOURCE 恢复 | [87 份生产文件与实际 9bb8 原件](evidence/exact1247-original35-source-completion-v1/ROOT_REVIEW.md)：完整 56 文件逆像、800 来源及原 dtype／资源／执行控制均通过；497 份声明原件恢复核验 | 原 35 组／16,365 例、76 控制、F64 视图和资源矩阵保持原要求；SOURCE 通过不等于这些原生数值门通过 |
 | RReLU／Rsqrt 来源准入 | [89 份生产文件与原控制](evidence/exact1247-rrelu-rsqrt-source-completions-v1/ROOT_REVIEW.md)：`241f48b0…` 原 99d9／99da SOURCE 和完整 800 来源恢复通过 | 143 份声明原件已恢复；传递输入未全部入包；同源数值、RNG 和资源门仍待执行 |
 | Neg／Softmax 四组模型的完整原件 | [可恢复归档与实际报告](evidence/negative-softmax1251-four-models-20261211/README.md)：`c5e448bb…` 原 1,576 主案例、40 别名＋110 生命周期、205 几何帧及 36 轴案例；136,826 份原件逐份恢复核验 | 完整逻辑数据约 47 GB，实际逐份恢复而非同时展开；模型未授原生或 OS 回滚资格，140 条无独立原始前后态的调用保留边界 |
 | Neg／Softmax 的目标梯度入口后继 | [完整 14 个新增 HIA 函数与实际原 290 例](tools/current_runtime/negative_softmax1265_targeted_entry_v1/README.md)：`5706715a…` 的来源、25 单元编译和 290 案例／870 轮模型全部通过 | 独立候选；原生、OS 事务及完整 800 仍待验证；本增量包含完整代码与实际报告，较大原始帧集未包含在本包 |
