@@ -10,6 +10,7 @@ HeptaTorch 使用 **HIA 原生源码**实现张量数值、对象分配、梯度
 
 | 实现或候选 | 已完成的实际工作 | 剩余验收 |
 | --- | --- | --- |
+| 目标梯度的单 Owner ABI 修复 | [6 个实际 HIA 函数与原始证据](tools/current_runtime/targeted_grad_single_owner_1251_v1/README.md)：`5bc91c0c…` 完整解析／SSA 和原 25 个物理编译单元全部通过；原重复可变缓冲区编译失败已修复 | 同源原 250 案例／1,000 轮模型独立运行中；中间目标、链接、冷构建与原生执行尚未闭合；旧模型通过结果不迁移 |
 | 冻结 1247 数学候选的完整 SOURCE 恢复 | [实际 9794 完成证据与全部原件](tools/current_runtime/softmax_exact1247_source_protocol_bridge_v2/evidence/actual9794-v1/ROOT_REVIEW.md)：46 项局部控制、25 个物理编译单元、1,548 份来源到原始 800 的完整逆向通过；桥的 26／14／11 项原拒绝全部通过，20 份完成记录及共 183 份原件已恢复核对 | 来源仍为 `241f48b0…`；同源冷构建和原始数值／资源门分别验收，历史 9428 未知终态继续保留；归档列明全部 1,548 来源身份，但只收录明确声明的完整文档与编译目录 |
 | 冻结 F32 Softmax／LogSoftmax 的云端原生门 | [GitHub 运行 48819346729](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/48819346729)在 `8c41313c…` 实际通过 146 份输入绑定、隔离重编译／链接及两映像 1,404 帧；690 官方前向例＋12 继承控制全部通过，[完整日志与收据](docs/native-softmax-ci.md)已发布 | 只绑定 `d2ec127b…` 冻结前向来源；后继整镜像、反向、完整原始组及系统合同须各自实际验收 |
 | Neg 与反向修复的 1257 来源合流 | [完整可逆生产组件](tools/current_runtime/integrated_softmax_negative1257/README.md)及恢复包已发布：3 个原函数替换、4 个原 Neg 辅助函数，1,250 个选定函数体不变；完整父源双逆向、原解析器、SSA 和损坏拒绝通过 | `d624a5b5…` 为源码资格；后续标量／非末轴合流及完整 800 来源链、冷构建和原生数值验收分别绑定 |
