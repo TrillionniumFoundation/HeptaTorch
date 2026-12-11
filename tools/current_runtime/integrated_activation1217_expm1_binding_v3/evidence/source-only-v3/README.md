@@ -1,0 +1,11 @@
+# Expm1 common1217 inputs-v2 source binding
+
+This increment publishes all 44 production files for the three Expm1 qualification adapters and their binding generator. It binds source 00c1e41e006c12cd4807a5513a0a2e50f0e5030bcf22a095f4ca736c2c11b084, project 7867c67d06d1d57e087254cdfaca59b6f85b72eeb3e1e720dfb4ec4d6c09b219, and contract abd85099b8e8a64f6b65a91c7a90de70f5ec0c1f21687d0ada6b5f34efc43ce9.
+
+Actual source admission job 1a264bae0dc-10ced-88b6 succeeded with exit 0, complete 4667-byte stdout and empty stderr. It verified 1,474 source inputs through the complete original800 inverse, 99 original resource controls, 38 original batch controls, 11 tuple controls, and 14 explicit source-proof compatibility controls. The original control budgets remain unchanged.
+
+The three adapters preserve the original 6,394 main cases and 42 lifecycle cases, the exact native255 batch 4080-4095, and all four C/F forward/backward resource cases. The packager rechecks all 38 original whole-file inverses and the three binder input/validator inverses against their actual complete original files. The compatibility adapter copies the common proof and adds the legacy false qualification key; it does not change original800 bytes or numerical predicates.
+
+This is SOURCE_ONLY. There is no native ELF binding, no common native execution, and no transferred numerical qualification in this increment. The old 866b source-binding job has its own original identity and is not reclassified by the 88b6 result.
+
+The compact archive includes the complete declared production files, the complete original files needed by the explicit inverses, every non-lock top-level/source-control admission report and original log, both full source proof JSON files, the full 1,474-input manifest, and the installation derivation. Its manifest names each included original file and mode. The 1,293 physical source-input capture files are inventoried by their original hashes but are not duplicated in this small increment; operator lock metadata is also excluded. This archive is not the separate full original1104 runtime archive. That runtime archive and all of its 51 transport objects retain their original identities and publication status.
