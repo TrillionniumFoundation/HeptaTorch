@@ -1,0 +1,392 @@
+hia-asm.v1 hepta.hia.program.v8 tensor_generator_owners01
+exports(step,close)
+fn cg_apply(p0:readbuf,p1:readbuf,p2:mutbuf,p3:mutbuf,p4:mutbuf,p5:readbuf) -> (u64) effects(read,write,trap) external()
+fn cg_mutates(p0:readbuf) -> (u64) effects(read,write,trap) external()
+fn cg_payload(p0:readbuf) -> (u64) effects(read,write,trap) external()
+fn cg_read(p0:readbuf,p1:readbuf,p2:mutbuf) -> (u64) effects(read,write,trap) external()
+fn cg_reply(p0:mutbuf,p1:readbuf,p2:u64,p3:u64) -> (u64) effects(read,write,trap) external()
+fn cg_size(p0:readbuf,p1:readbuf) -> (u64) effects(read,write,trap) external()
+fn cg_validate(p0:readbuf,p1:readbuf,p2:readbuf,p3:u64) -> (u64) effects(read,write,trap) external()
+fn getr(p0:readbuf,p1:u64) -> (u64) effects(read,write,trap) external()
+fn init_state(w:mutbuf,slots:u64,pool:u64) -> (u64) effects(read,write,trap) external()
+fn clone_state(s:readbuf,w:mutbuf,slots:u64,pool:u64) -> (u64) effects(read,write,trap) external()
+fn object_size(slots:u64,pool:u64) -> (u64) effects(read,write,trap) external()
+fn state_header(w:mutbuf) -> (u64) effects(read,write,trap) external()
+fn getw(w:mutbuf,at:u64) -> (u64) effects(read,write,trap) external()
+fn so_uget(w:mutbuf,at:u64) -> (u64) effects(read,write,trap) external()
+fn entry(s:readbuf,o:mutbuf,w:mutbuf,r:mutbuf) -> (u32) effects(read,write,trap) external()
+fn native_targeted_grad_commit_error(q:readbuf,o:mutbuf,n:u64) -> (u64) effects(read,write,trap) external()
+fn native_targeted_grad_error_clear_reply(o:mutbuf) -> (u64) effects(read,write,trap) external()
+fn frame_valid(s:readbuf) -> (u64) effects(read,write,trap) external()
+fn reply_error(o:mutbuf,status:u64) -> (u64) effects(read,write,trap) external()
+fn make_trial(state:buffer,slots:u64,pool:u64) -> (buffer,buffer,u64) effects(alloc,read,write,trap) entry(b0)
+block b0(state:buffer,slots:u64,pool:u64)
+  capacity:u64 = call(slots,pool) {"function":"object_size"}
+  amount:usize = int.cast(capacity) {"mode":"wrap"}
+  trial:buffer,ok:bool = buffer.try_new(amount)
+  branch ok allocated(state,trial,slots,pool) no_allocation(state,trial)
+block no_allocation(s0:buffer,t0:buffer)
+  failed:u64 = const() {"value":3}
+  ret(s0,t0,failed)
+block allocated(s1:buffer,t1:buffer,slots1:u64,pool1:u64)
+  size:usize = buffer.len(s1)
+  zero:usize = const() {"value":0}
+  empty:bool = compare.eq(size,zero)
+  branch empty initialize(s1,t1,slots1,pool1) clone(s1,t1,slots1,pool1)
+block initialize(s2:buffer,t2:buffer,slots2:u64,pool2:u64)
+  m2:mutbuf = borrow.mut(t2)
+  initialized:u64 = call(m2,slots2,pool2) {"function":"init_state"}
+  _ = loan.end(m2)
+  good2:u64 = const() {"value":0}
+  ret(s2,t2,good2)
+block clone(s3:buffer,t3:buffer,slots3:u64,pool3:u64)
+  source3:readbuf = borrow.read(s3)
+  target3:mutbuf = borrow.mut(t3)
+  good3:u64 = call(source3,target3,slots3,pool3) {"function":"clone_state"}
+  _ = loan.end(target3)
+  _ = loan.end(source3)
+  ret(s3,t3,good3)
+end
+fn step_impl(s:readbuf,o:mutbuf,state:buffer,rw_b0:mutbuf) -> (buffer,u32) effects(alloc,read,write,trap) entry(b0)
+block b0(s:readbuf,o:mutbuf,state:buffer,rw_b0:mutbuf)
+  output_size:usize = buffer.len(o)
+  minimum:usize = const() {"value":32}
+  short:bool = compare.lt(output_size,minimum)
+  branch short no_output(state,rw_b0) envelope(s,o,state,rw_b0)
+block no_output(st0:buffer,rw_no_output:mutbuf)
+  zero0:u32 = const() {"value":0}
+  ret(st0,zero0)
+block envelope(s1:readbuf,o1:mutbuf,st1:buffer,rw_envelope:mutbuf)
+  status1:u64 = call(s1) {"function":"frame_valid"}
+  zero1:u64 = const() {"value":0}
+  valid1:bool = compare.eq(status1,zero1)
+  branch valid1 start(s1,o1,st1,rw_envelope) invalid(o1,st1,status1,rw_envelope)
+block invalid(o2:mutbuf,st2:buffer,error2:u64,rw_invalid:mutbuf)
+  size2:u64 = call(o2,error2) {"function":"reply_error"}
+  result2:u32 = int.cast(size2) {"mode":"wrap"}
+  ret(st2,result2)
+block start(s3:readbuf,o3:mutbuf,st3:buffer,rw_start:mutbuf)
+  loan3:mutbuf = borrow.mut(st3)
+  admitted3:u64 = call(loan3) {"function":"state_header"}
+  _ = loan.end(loan3)
+  normal3:u64 = const() {"value":0}
+  valid3:bool = compare.eq(admitted3,normal3)
+  branch valid3 state_capacity(s3,o3,st3,rw_start) invalid(o3,st3,admitted3,rw_start)
+block state_capacity(s4:readbuf,o4:mutbuf,st4:buffer,rw_state_capacity:mutbuf)
+  size4:usize = buffer.len(st4)
+  zero4:usize = const() {"value":0}
+  empty4:bool = compare.eq(size4,zero4)
+  branch empty4 initial(s4,o4,st4,rw_state_capacity) existing(s4,o4,st4,rw_state_capacity)
+block initial(s5:readbuf,o5:mutbuf,st5:buffer,rw_initial:mutbuf)
+  slots5:u64 = const() {"value":64}
+  pool5:u64 = const() {"value":131072}
+  jump attempt(s5,o5,st5,slots5,pool5,rw_initial)
+block existing(s6:readbuf,o6:mutbuf,st6:buffer,rw_existing:mutbuf)
+  m6:mutbuf = borrow.mut(st6)
+  slots_at6:u64 = const() {"value":16}
+  pool_at6:u64 = const() {"value":24}
+  slots6:u64 = call(m6,slots_at6) {"function":"so_uget"}
+  pool6:u64 = call(m6,pool_at6) {"function":"so_uget"}
+  _ = loan.end(m6)
+  jump attempt(s6,o6,st6,slots6,pool6,rw_existing)
+block attempt(s7:readbuf,o7:mutbuf,st7:buffer,slots7:u64,pool7:u64,rw_attempt:mutbuf)
+  original7:buffer,trial7:buffer,status7:u64 = call(st7,slots7,pool7) {"function":"make_trial"}
+  zero7:u64 = const() {"value":0}
+  allocated7:bool = compare.eq(status7,zero7)
+  branch allocated7 execute(s7,o7,original7,trial7,slots7,pool7,rw_attempt) failed(o7,original7,trial7,status7,rw_attempt)
+block execute(s8:readbuf,o8:mutbuf,original8:buffer,trial8:buffer,slots8:u64,pool8:u64,rw_execute:mutbuf)
+  m8:mutbuf = borrow.mut(trial8)
+  semantic_clear:u64 = call(o8) {"function":"native_targeted_grad_error_clear_reply"}
+  returned8:u32 = call(s8,o8,m8,rw_execute) {"function":"entry"}
+  slots_at8:u64 = const() {"value":48}
+  pool_at8:u64 = const() {"value":56}
+  hint_slots8:u64 = call(m8,slots_at8) {"function":"getw"}
+  hint_pool8:u64 = call(m8,pool_at8) {"function":"getw"}
+  _ = loan.end(m8)
+  status_at8:u64 = const() {"value":24}
+  status8:u64 = call(o8,status_at8) {"function":"getw"}
+  zero8:u64 = const() {"value":0}
+  success8:bool = compare.eq(status8,zero8)
+  semantic_size:u64 = int.cast(returned8) {"mode":"wrap"}
+  semantic_status:u64 = call(s8,o8,semantic_size) {"function":"native_targeted_grad_commit_error"}
+  semantic_zero:u64 = const() {"value":0}
+  semantic_selected:bool = compare.ne(semantic_status,semantic_zero)
+  branch semantic_selected semantic_header(o8,original8,trial8,semantic_status,rw_execute) ordinary_status(s8,o8,original8,trial8,slots8,pool8,hint_slots8,hint_pool8,status8,returned8,success8,rw_execute)
+block ordinary_status(os:readbuf,oo:mutbuf,old:buffer,next:buffer,sl:u64,po:u64,hs:u64,hp:u64,er:u64,n:u32,ok:bool,rw_ordinary:mutbuf)
+  branch ok commit(old,next,n,rw_ordinary) refusal(os,oo,old,next,sl,po,hs,hp,er,rw_ordinary)
+block semantic_header(so:mutbuf,sold:buffer,snext:buffer,se:u64,rw_semantic:mutbuf)
+  semantic_loan:mutbuf = borrow.mut(snext)
+  semantic_header_status:u64 = call(semantic_loan) {"function":"state_header"}
+  _ = loan.end(semantic_loan)
+  semantic_header_zero:u64 = const() {"value":0}
+  semantic_clean:bool = compare.eq(semantic_header_status,semantic_header_zero)
+  branch semantic_clean semantic_commit(so,sold,snext,se,rw_semantic) failed(so,sold,snext,semantic_header_status,rw_semantic)
+block semantic_commit(co:mutbuf,cold:buffer,cnext:buffer,ce:u64,rw_semantic_commit:mutbuf)
+  semantic_error_size:u64 = call(co,ce) {"function":"reply_error"}
+  semantic_error_result:u32 = int.cast(semantic_error_size) {"mode":"wrap"}
+  _ = owner.drop(cold)
+  ret(cnext,semantic_error_result)
+block commit(original9:buffer,trial9:buffer,returned9:u32,rw_commit:mutbuf)
+  _ = owner.drop(original9)
+  ret(trial9,returned9)
+block refusal(s10:readbuf,o10:mutbuf,original10:buffer,trial10:buffer,slots10:u64,pool10:u64,hs10:u64,hp10:u64,status10:u64,rw_refusal:mutbuf)
+  space10:u64 = const() {"value":3}
+  allocation10:bool = compare.eq(status10,space10)
+  more_slots10:bool = compare.gt(hs10,slots10)
+  more_pool10:bool = compare.gt(hp10,pool10)
+  more10:bool = bool.or(more_slots10,more_pool10)
+  retry10:bool = bool.and(allocation10,more10)
+  branch retry10 retry(s10,o10,original10,trial10,slots10,pool10,hs10,hp10,rw_refusal) failed(o10,original10,trial10,status10,rw_refusal)
+block retry(s11:readbuf,o11:mutbuf,original11:buffer,trial11:buffer,slots11:u64,pool11:u64,hs11:u64,hp11:u64,rw_retry:mutbuf)
+  _ = owner.drop(trial11)
+  more_slots11:bool = compare.gt(hs11,slots11)
+  more_pool11:bool = compare.gt(hp11,pool11)
+  ns11:u64 = select(more_slots11,hs11,slots11)
+  np11:u64 = select(more_pool11,hp11,pool11)
+  jump attempt(s11,o11,original11,ns11,np11,rw_retry)
+block failed(of:mutbuf,originalf:buffer,trialf:buffer,statusf:u64,rw_failed:mutbuf)
+  _ = owner.drop(trialf)
+  sizef:u64 = call(of,statusf) {"function":"reply_error"}
+  resultf:u32 = int.cast(sizef) {"mode":"wrap"}
+  ret(originalf,resultf)
+end
+fn close(state:buffer) -> () effects(alloc,trap) entry(b0)
+block b0(state:buffer)
+  _ = owner.drop(state)
+  ret()
+end
+fn tensor_step(s:readbuf,o:mutbuf,state:buffer) -> (buffer,u32) effects(alloc,read,write,trap) entry(b0)
+block b0(s:readbuf,o:mutbuf,state:buffer)
+  cap:usize = buffer.len(o)
+  minimum:usize = const() {"value":32}
+  short:bool = compare.lt(cap,minimum)
+  branch short no_output(state) allocate(s,o,state)
+block no_output(st0:buffer)
+  zero0:u32 = const() {"value":0}
+  ret(st0,zero0)
+block allocate(s1:readbuf,o1:mutbuf,st1:buffer)
+  amount1:usize = const() {"value":5056}
+  scratch1:buffer,ok1:bool = buffer.try_new(amount1)
+  branch ok1 execute(s1,o1,st1,scratch1) failure(o1,st1,scratch1)
+block failure(o2:mutbuf,st2:buffer,scratch2:buffer)
+  _ = owner.drop(scratch2)
+  error2:u64 = const() {"value":3}
+  n2:u64 = call(o2,error2) {"function":"reply_error"}
+  size2:u32 = int.cast(n2) {"mode":"wrap"}
+  ret(st2,size2)
+block execute(s3:readbuf,o3:mutbuf,st3:buffer,scratch3:buffer)
+  work3:mutbuf = borrow.mut(scratch3)
+  returned3:buffer,n3:u32 = call(s3,o3,st3,work3) {"function":"step_impl"}
+  _ = loan.end(work3)
+  _ = owner.drop(scratch3)
+  ret(returned3,n3)
+end
+fn cg_error(state:buffer,o:mutbuf,status:u64) -> (buffer,u32) effects(alloc,read,write,trap) entry(b0)
+block b0(state:buffer,o:mutbuf,status:u64)
+  r:readbuf = borrow.read(state)
+  zero:u64 = const() {"value":0}
+  n:u64 = call(o,r,status,zero) {"function":"cg_reply"}
+  _ = loan.end(r)
+  count:u32 = int.cast(n) {"mode":"wrap"}
+  ret(state,count)
+end
+fn generator_step(s:readbuf,o:mutbuf,state:buffer,e:readbuf) -> (buffer,u32) effects(alloc,read,write,trap) entry(b0)
+block b0(s:readbuf,o:mutbuf,state:buffer,e:readbuf)
+  cap:usize = buffer.len(o)
+  minimum:usize = const() {"value":64}
+  short:bool = compare.lt(cap,minimum)
+  branch short no_output(state) envelope(s,o,state,e,cap)
+block no_output(state1:buffer)
+  n1:u32 = const() {"value":0}
+  ret(state1,n1)
+block envelope(s2:readbuf,o2:mutbuf,state2:buffer,e2:readbuf,cap2:usize)
+  source2:readbuf = borrow.read(state2)
+  capacity2:u64 = int.cast(cap2) {"mode":"wrap"}
+  status2:u64 = call(s2,source2,e2,capacity2) {"function":"cg_validate"}
+  _ = loan.end(source2)
+  z2:u64 = const() {"value":0}
+  good2:bool = compare.eq(status2,z2)
+  branch good2 select(s2,o2,state2,e2) failure(o2,state2,status2)
+block failure(of:mutbuf,stf:buffer,statusf:u64)
+  retainedf:buffer,countf:u32 = call(stf,of,statusf) {"function":"cg_error"}
+  ret(retainedf,countf)
+block select(s3:readbuf,o3:mutbuf,state3:buffer,e3:readbuf)
+  change3:u64 = call(s3) {"function":"cg_mutates"}
+  z3:u64 = const() {"value":0}
+  mut3:bool = compare.ne(change3,z3)
+  branch mut3 allocate(s3,o3,state3,e3) readonly(s3,o3,state3)
+block readonly(s4:readbuf,o4:mutbuf,state4:buffer)
+  source4:readbuf = borrow.read(state4)
+  n4:u64 = call(s4,source4,o4) {"function":"cg_read"}
+  _ = loan.end(source4)
+  count4:u32 = int.cast(n4) {"mode":"wrap"}
+  ret(state4,count4)
+block allocate(s5:readbuf,o5:mutbuf,state5:buffer,e5:readbuf)
+  source5:readbuf = borrow.read(state5)
+  n5:u64 = call(s5,source5) {"function":"cg_size"}
+  _ = loan.end(source5)
+  amount5:usize = int.cast(n5) {"mode":"wrap"}
+  trial5:buffer,ok5:bool = buffer.try_new(amount5)
+  branch ok5 scratch(s5,o5,state5,e5,trial5) trial_failed(o5,state5,trial5)
+block trial_failed(o6:mutbuf,state6:buffer,trial6:buffer)
+  _ = owner.drop(trial6)
+  status6:u64 = const() {"value":3}
+  jump failure(o6,state6,status6)
+block scratch(s7:readbuf,o7:mutbuf,state7:buffer,e7:readbuf,trial7:buffer)
+  amount7:usize = const() {"value":5056}
+  scratch7:buffer,ok7:bool = buffer.try_new(amount7)
+  branch ok7 execute(s7,o7,state7,e7,trial7,scratch7) scratch_failed(o7,state7,trial7,scratch7)
+block scratch_failed(o8:mutbuf,state8:buffer,trial8:buffer,scratch8:buffer)
+  _ = owner.drop(scratch8)
+  _ = owner.drop(trial8)
+  status8:u64 = const() {"value":3}
+  jump failure(o8,state8,status8)
+block execute(s9:readbuf,o9:mutbuf,state9:buffer,e9:readbuf,trial9:buffer,scratch9:buffer)
+  source9:readbuf = borrow.read(state9)
+  target9:mutbuf = borrow.mut(trial9)
+  work9:mutbuf = borrow.mut(scratch9)
+  status9:u64 = call(s9,source9,target9,work9,o9,e9) {"function":"cg_apply"}
+  _ = loan.end(work9)
+  _ = loan.end(target9)
+  _ = loan.end(source9)
+  _ = owner.drop(scratch9)
+  zero9:u64 = const() {"value":0}
+  good9:bool = compare.eq(status9,zero9)
+  branch good9 commit(s9,o9,state9,trial9) abort(o9,state9,trial9,status9)
+block abort(o10:mutbuf,state10:buffer,trial10:buffer,status10:u64)
+  _ = owner.drop(trial10)
+  jump failure(o10,state10,status10)
+block commit(s11:readbuf,o11:mutbuf,state11:buffer,trial11:buffer)
+  _ = owner.drop(state11)
+  r11:readbuf = borrow.read(trial11)
+  p11:u64 = call(s11) {"function":"cg_payload"}
+  zero11:u64 = const() {"value":0}
+  n11:u64 = call(o11,r11,zero11,p11) {"function":"cg_reply"}
+  _ = loan.end(r11)
+  count11:u32 = int.cast(n11) {"mode":"wrap"}
+  ret(trial11,count11)
+end
+fn mux_request_kind(s0:readbuf) -> (u64) effects(read,write,trap) entry(b0)
+block b0(s0:readbuf)
+  size0:usize = buffer.len(s0)
+  word0:usize = const() {"value":8}
+  readable0:bool = compare.ge(size0,word0)
+  branch readable0 inspect(s0) tensor()
+block inspect(s1:readbuf)
+  zero1:u64 = const() {"value":0}
+  magic1:u64 = call(s1,zero1) {"function":"getr"}
+  expected1:u64 = const() {"value":3544418966195885128}
+  generator1:bool = compare.eq(magic1,expected1)
+  branch generator1 generator() tensor()
+block generator()
+  one2:u64 = const() {"value":1}
+  ret(one2)
+block tensor()
+  zero3:u64 = const() {"value":0}
+  ret(zero3)
+end
+fn mux_refuse_generator(s0:readbuf,o0:mutbuf,st0:buffer,e0:readbuf) -> (buffer,u32) effects(alloc,read,write,trap) entry(b0)
+block b0(s0:readbuf,o0:mutbuf,st0:buffer,e0:readbuf)
+  capacity0:usize = buffer.len(o0)
+  minimum0:usize = const() {"value":64}
+  short0:bool = compare.lt(capacity0,minimum0)
+  branch short0 no_output(st0) validate(s0,o0,st0,e0,capacity0)
+block no_output(st1:buffer)
+  zero1:u32 = const() {"value":0}
+  ret(st1,zero1)
+block validate(s2:readbuf,o2:mutbuf,st2:buffer,e2:readbuf,capacity2:usize)
+  source2:readbuf = borrow.read(st2)
+  cap2:u64 = int.cast(capacity2) {"mode":"wrap"}
+  status2:u64 = call(s2,source2,e2,cap2) {"function":"cg_validate"}
+  _ = loan.end(source2)
+  zero2:u64 = const() {"value":0}
+  unexpected2:bool = compare.eq(status2,zero2)
+  branch unexpected2 refuse_default(o2,st2) refuse(o2,st2,status2)
+block refuse_default(o3:mutbuf,st3:buffer)
+  invalid3:u64 = const() {"value":10}
+  jump refuse(o3,st3,invalid3)
+block refuse(o4:mutbuf,st4:buffer,status4:u64)
+  retained4:buffer,size4:u32 = call(st4,o4,status4) {"function":"cg_error"}
+  ret(retained4,size4)
+end
+fn mux_refuse_tensor(s0:readbuf,o0:mutbuf,st0:buffer) -> (buffer,u32) effects(alloc,read,write,trap) entry(b0)
+block b0(s0:readbuf,o0:mutbuf,st0:buffer)
+  capacity0:usize = buffer.len(o0)
+  minimum0:usize = const() {"value":32}
+  short0:bool = compare.lt(capacity0,minimum0)
+  branch short0 no_output(st0) validate(s0,o0,st0)
+block no_output(st1:buffer)
+  zero1:u32 = const() {"value":0}
+  ret(st1,zero1)
+block validate(s2:readbuf,o2:mutbuf,st2:buffer)
+  status2:u64 = call(s2) {"function":"frame_valid"}
+  zero2:u64 = const() {"value":0}
+  valid_frame2:bool = compare.eq(status2,zero2)
+  branch valid_frame2 invalid_owner(o2,st2) refuse(o2,st2,status2)
+block invalid_owner(o3:mutbuf,st3:buffer)
+  invalid3:u64 = const() {"value":7}
+  jump refuse(o3,st3,invalid3)
+block refuse(o4:mutbuf,st4:buffer,status4:u64)
+  length4:u64 = call(o4,status4) {"function":"reply_error"}
+  size4:u32 = int.cast(length4) {"mode":"wrap"}
+  ret(st4,size4)
+end
+fn step(s0:readbuf,o0:mutbuf,st0:buffer,e0:readbuf) -> (buffer,u32) effects(alloc,read,write,trap) entry(b0)
+block b0(s0:readbuf,o0:mutbuf,st0:buffer,e0:readbuf)
+  size0:usize = buffer.len(st0)
+  zero0:usize = const() {"value":0}
+  empty0:bool = compare.eq(size0,zero0)
+  branch empty0 empty_owner(s0,o0,st0,e0) nonempty_owner(s0,o0,st0,e0,size0)
+block empty_owner(s1:readbuf,o1:mutbuf,st1:buffer,e1:readbuf)
+  kind1:u64 = call(s1) {"function":"mux_request_kind"}
+  one1:u64 = const() {"value":1}
+  generator1:bool = compare.eq(kind1,one1)
+  branch generator1 generator(s1,o1,st1,e1) tensor(s1,o1,st1,e1)
+block nonempty_owner(s2:readbuf,o2:mutbuf,st2:buffer,e2:readbuf,size2:usize)
+  word2:usize = const() {"value":8}
+  readable2:bool = compare.ge(size2,word2)
+  branch readable2 state_magic(s2,o2,st2,e2) invalid_owner(s2,o2,st2,e2)
+block state_magic(s3:readbuf,o3:mutbuf,st3:buffer,e3:readbuf)
+  state_read3:readbuf = borrow.read(st3)
+  zero3:u64 = const() {"value":0}
+  magic3:u64 = call(state_read3,zero3) {"function":"getr"}
+  _ = loan.end(state_read3)
+  expected3:u64 = const() {"value":3544425623395193928}
+  generator3:bool = compare.eq(magic3,expected3)
+  branch generator3 generator(s3,o3,st3,e3) tensor_capacity(s3,o3,st3,e3)
+block tensor_capacity(s4:readbuf,o4:mutbuf,st4:buffer,e4:readbuf)
+  size4:usize = buffer.len(st4)
+  minimum4:usize = const() {"value":139272}
+  readable4:bool = compare.ge(size4,minimum4)
+  branch readable4 tensor_magic(s4,o4,st4,e4) invalid_owner(s4,o4,st4,e4)
+block tensor_magic(s5:readbuf,o5:mutbuf,st5:buffer,e5:readbuf)
+  state_read5:readbuf = borrow.read(st5)
+  core_offset5:u64 = const() {"value":64}
+  backing_offset5:u64 = const() {"value":139264}
+  core_magic5:u64 = call(state_read5,core_offset5) {"function":"getr"}
+  backing_magic5:u64 = call(state_read5,backing_offset5) {"function":"getr"}
+  _ = loan.end(state_read5)
+  expected_core5:u64 = const() {"value":3616483195992888392}
+  expected_backing5:u64 = const() {"value":3616476577615795272}
+  core_matches5:bool = compare.eq(core_magic5,expected_core5)
+  backing_matches5:bool = compare.eq(backing_magic5,expected_backing5)
+  tensor5:bool = bool.and(core_matches5,backing_matches5)
+  branch tensor5 tensor(s5,o5,st5,e5) invalid_owner(s5,o5,st5,e5)
+block invalid_owner(s6:readbuf,o6:mutbuf,st6:buffer,e6:readbuf)
+  kind6:u64 = call(s6) {"function":"mux_request_kind"}
+  one6:u64 = const() {"value":1}
+  generator6:bool = compare.eq(kind6,one6)
+  branch generator6 refuse_generator(s6,o6,st6,e6) refuse_tensor(s6,o6,st6,e6)
+block refuse_generator(s7:readbuf,o7:mutbuf,st7:buffer,e7:readbuf)
+  retained7:buffer,size7:u32 = call(s7,o7,st7,e7) {"function":"mux_refuse_generator"}
+  ret(retained7,size7)
+block refuse_tensor(s8:readbuf,o8:mutbuf,st8:buffer,e8:readbuf)
+  retained8:buffer,size8:u32 = call(s8,o8,st8) {"function":"mux_refuse_tensor"}
+  ret(retained8,size8)
+block generator(s9:readbuf,o9:mutbuf,st9:buffer,e9:readbuf)
+  result9:buffer,size9:u32 = call(s9,o9,st9,e9) {"function":"generator_step"}
+  ret(result9,size9)
+block tensor(s10:readbuf,o10:mutbuf,st10:buffer,e10:readbuf)
+  result10:buffer,size10:u32 = call(s10,o10,st10) {"function":"tensor_step"}
+  ret(result10,size10)
+end

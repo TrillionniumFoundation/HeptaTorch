@@ -1,0 +1,16 @@
+fn native_softmax_backward_log_value_f32(s:mutbuf,y:u64,exponential:u64,gradient:u64,sum:u64) -> (u64) effects(read,write,trap) entry(entry)
+block entry(s:mutbuf,y:u64,exponential:u64,gradient:u64,sum:u64)
+  eligible:u64 = call(s,y) {"function":"native_softmax_backward_eligible_f32"}
+  zero:u64 = const() {"value":0}
+  use_fused:bool = compare.ne(eligible,zero)
+  branch use_fused fused(exponential,gradient,sum) legacy(exponential,gradient,sum)
+block fused(fe:u64,fg:u64,fs:u64)
+  sign:u64 = const() {"value":2147483648}
+  negative_exp:u64 = bit.xor(fe,sign)
+  fused_result:u64 = call(negative_exp,fs,fg) {"function":"fmaf"}
+  ret(fused_result)
+block legacy(le:u64,lg:u64,ls:u64)
+  product:u64 = call(le,ls) {"function":"mulf"}
+  difference:u64 = call(lg,product) {"function":"subf"}
+  ret(difference)
+end
