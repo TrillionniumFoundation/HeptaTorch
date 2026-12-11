@@ -1,0 +1,9 @@
+# Exact owned1177 diagnostic for original cross batch 64–71
+
+This package imports the complete unchanged cross4014 generator, gate and comparison predicates. It executes only the original native008 batch, indices 64 through 71 in their original one-process order, to preserve the seven preceding cases before the recorded case71 root-gradient Version failure. It grants no whole4014 or other-family qualification.
+
+The base admission is the full old1173 producer with exactly five candidate-identity replacements. All original1092 fixture/gate/helper bytes remain unchanged; the old full-matrix main is retained only as the byte-inverse source, and the operational entry is run_case71.py. The native entry requires the unique owned1177 cold job1a262bab16d-10ced-5f2e to succeed with complete source/build evidence and an explicit exact ELF hash. There is no fallback to old images, no second cold build and no automatic native retry.
+
+The target references are the complete original rows64–71 from the preserved failed1173 run. Fresh strict Torch observations must equal every frozen reference field. The complete original gate checks the first and second backwards, all root/input/weight/retained gradients, metadata, aliases, release and wholeOwner rollback. Source contract records all original4014 generated case bytes and this exact batch separately.
+
+read_case71.py replays the same complete gate, entire result dictionaries and numerical counters, every native frame and Owner, both physical cold builds and the full original800 inverse, all11 reference provenance checks and12567 installed wheel members. Its audit hook denies Torch execution, process launch, live /proc and limit changes. Source-only controls and the preserved old failed run do not grant native qualification. The reference pool is the existing parallel-v2 Python with its matching lock.
