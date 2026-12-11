@@ -1,0 +1,16 @@
+fn partial_apply_node(s:mutbuf,y:u64) -> (u64) effects(read,write,trap) entry(route)
+block route(s:mutbuf,y:u64)
+  p:u64 = call(s,y) {"function":"dptr"}
+  operation_offset:u64 = const() {"value":40}
+  operation_at:u64 = int.add.wrap(p,operation_offset)
+  operation:u64 = call(s,operation_at) {"function":"getw"}
+  code:u64 = const() {"value":81}
+  selected:bool = compare.eq(operation,code)
+  branch selected execute(s,y) previous(s,y)
+block execute(se:mutbuf,ye:u64)
+  result:u64 = call(se,ye) {"function":"native_f32_rrelu_backward"}
+  ret(result)
+block previous(sp:mutbuf,yp:u64)
+  old:u64 = call(sp,yp) {"function":"rrelu_previous_apply_node"}
+  ret(old)
+end

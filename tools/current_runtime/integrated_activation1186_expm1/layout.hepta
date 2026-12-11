@@ -1,0 +1,93 @@
+fn native_expm1_incoming_layout(s:mutbuf,parent:u64,destination:u64) -> (u64) effects(read,write,trap) entry(entry)
+block entry(s:mutbuf,parent:u64,destination:u64)
+  p:u64 = call(s,parent) {"function":"dptr"}
+  rank:u64 = call(s,p) {"function":"getw"}
+  identity_zero:u64 = const() {"value":0}
+  saved:u64 = int.add.wrap(parent,identity_zero)
+  input:u64 = int.add.wrap(p,identity_zero)
+  incoming_offset:u64 = const() {"value":496}
+  gstr:u64 = int.add.wrap(p,incoming_offset)
+  strides_offset:u64 = const() {"value":128}
+  istr:u64 = int.add.wrap(input,strides_offset)
+  zero:u64 = const() {"value":0}
+  count_offset:u64 = const() {"value":8}
+  count_at:u64 = int.add.wrap(p,count_offset)
+  count:u64 = call(s,count_at) {"function":"getw"}
+  empty:bool = compare.eq(count,zero)
+  incoming_c:u64 = call(s,parent,gstr) {"function":"incoming_contiguous"}
+  input_c:u64 = call(s,saved) {"function":"is_contiguous"}
+  incoming_is_c:bool = compare.ne(incoming_c,zero)
+  input_is_c:bool = compare.ne(input_c,zero)
+  both_c:bool = bool.and(incoming_is_c,input_is_c)
+  keep_c:bool = bool.or(empty,both_c)
+  branch keep_c done(s) choose(s,parent,p,saved,destination,rank,gstr,istr)
+block choose(cs:mutbuf,cy:u64,cp:u64,cx:u64,cd:u64,cr:u64,cg:u64,ci:u64)
+  incoming_cl:u64 = call(cs,cy) {"function":"retained_incoming_channels_last"}
+  input_cl:u64 = call(cs,cx) {"function":"pointwise_channels_last"}
+  cl_zero:u64 = const() {"value":0}
+  incoming_is_cl:bool = compare.ne(incoming_cl,cl_zero)
+  input_is_cl:bool = compare.ne(input_cl,cl_zero)
+  both_cl:bool = bool.and(incoming_is_cl,input_is_cl)
+  branch both_cl channels_last(cs,cp,cd,cr) dense_check(cs,cy,cp,cx,cd,cr,cg,ci)
+block channels_last(cls:mutbuf,clp:u64,cld:u64,clr:u64)
+  channels_order:u64 = const() {"value":131841}
+  channels_zero:u64 = const() {"value":0}
+  channels_one:u64 = const() {"value":1}
+  jump loop(cls,clp,cld,clr,channels_order,channels_zero,channels_one)
+block dense_check(dcs:mutbuf,dcy:u64,dcp:u64,dcx:u64,dcd:u64,dcr:u64,dcg:u64,dci:u64)
+  incoming_dense:u64 = call(dcs,dcy,dcg) {"function":"incoming_dense"}
+  input_dense:u64 = call(dcs,dcx) {"function":"is_dense"}
+  dense_zero:u64 = const() {"value":0}
+  incoming_is_dense:bool = compare.ne(incoming_dense,dense_zero)
+  input_is_dense:bool = compare.ne(input_dense,dense_zero)
+  both_dense:bool = bool.and(incoming_is_dense,input_is_dense)
+  branch both_dense same_loop(dcs,dcp,dcd,dcr,dcg,dci,dense_zero) general(dcs,dcp,dcd,dcr,dcg,dci)
+block same_loop(sls:mutbuf,slp:u64,sld:u64,slr:u64,slg:u64,sli:u64,sla:u64)
+  same_more:bool = compare.lt(sla,slr)
+  branch same_more compare_stride(sls,slp,sld,slr,slg,sli,sla) done(sls)
+block compare_stride(sss:mutbuf,ssp:u64,ssd:u64,ssr:u64,ssg:u64,ssi:u64,ssa:u64)
+  same_width:u64 = const() {"value":8}
+  same_field:u64 = int.mul.wrap(ssa,same_width)
+  incoming_at:u64 = int.add.wrap(ssg,same_field)
+  input_at:u64 = int.add.wrap(ssi,same_field)
+  incoming_stride:u64 = call(sss,incoming_at) {"function":"getw"}
+  input_stride:u64 = call(sss,input_at) {"function":"getw"}
+  equal_stride:bool = compare.eq(incoming_stride,input_stride)
+  branch equal_stride copy_stride(sss,ssp,ssd,ssr,ssg,ssi,ssa,same_field,incoming_stride) general(sss,ssp,ssd,ssr,ssg,ssi)
+block copy_stride(cps:mutbuf,cpp:u64,cpd:u64,cpr:u64,cpg:u64,cpi:u64,cpa:u64,cpf:u64,cpstride:u64)
+  copy_at:u64 = int.add.wrap(cpd,cpf)
+  copy_put:u64 = call(cps,copy_at,cpstride) {"function":"putw"}
+  copy_one:u64 = const() {"value":1}
+  copy_next:u64 = int.add.wrap(cpa,copy_one)
+  jump same_loop(cps,cpp,cpd,cpr,cpg,cpi,copy_next)
+block general(gs:mutbuf,gp:u64,gd:u64,gr:u64,gg:u64,gi:u64)
+  order:u64 = call(gs,gp,gg,gi) {"function":"native_gradient_mul_axis_order"}
+  general_zero:u64 = const() {"value":0}
+  general_one:u64 = const() {"value":1}
+  jump loop(gs,gp,gd,gr,order,general_zero,general_one)
+block loop(ls:mutbuf,lp:u64,ld:u64,lr:u64,lo:u64,li:u64,stride:u64)
+  more:bool = compare.lt(li,lr)
+  branch more axis(ls,lp,ld,lr,lo,li,stride) done(ls)
+block axis(as:mutbuf,ap:u64,ad:u64,ar:u64,ao:u64,ai:u64,astride:u64)
+  eight:u64 = const() {"value":8}
+  shift:u64 = int.mul.wrap(ai,eight)
+  shifted:u64 = int.shr.checked(ao,shift)
+  mask:u64 = const() {"value":255}
+  ax:u64 = bit.and(shifted,mask)
+  axbytes:u64 = int.mul.wrap(ax,eight)
+  at:u64 = int.add.wrap(ad,axbytes)
+  put:u64 = call(as,at,astride) {"function":"putw"}
+  shape_offset:u64 = const() {"value":96}
+  shape_base:u64 = int.add.wrap(ap,shape_offset)
+  shape_at:u64 = int.add.wrap(shape_base,axbytes)
+  size:u64 = call(as,shape_at) {"function":"getw"}
+  min_size:u64 = const() {"value":1}
+  nonempty:bool = compare.gt(size,min_size)
+  extent:u64 = select(nonempty,size,min_size)
+  next_stride:u64 = int.mul.wrap(astride,extent)
+  next_index:u64 = int.add.wrap(ai,min_size)
+  jump loop(as,ap,ad,ar,ao,next_index,next_stride)
+block done(ds:mutbuf)
+  result:u64 = const() {"value":1}
+  ret(result)
+end

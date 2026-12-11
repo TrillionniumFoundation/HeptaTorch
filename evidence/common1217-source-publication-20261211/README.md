@@ -1,0 +1,13 @@
+# Common1217 complete repository source publication
+
+The recovery prepared 123 previously omitted files against commit `2e688c2cbf807bac81e70da67fd47c11ec0a0124`; thirteen other inputs were already present with identical bytes. Before publication, concurrent commit `25c41d52b6d3504dd47c7346fb895d6e21b378f4` independently published 92 of those files. Every one of those 92 Git blobs was compared and was identical. This commit adds the remaining 31 original Expm1186 dependency files and the complete recovery/readback record, preserving the concurrent work. It includes Softmin F32, Saved-result alias handling, the six-layer common1217 composition and its shared input graph, plus the original 31-file Expm1186 framework required by the published controls-v2 inverse.
+
+The complete source identity remains `00c1e41e006c12cd4807a5513a0a2e50f0e5030bcf22a095f4ca736c2c11b084`; this publication changes no HIA source body, contract, control predicate or qualification count. The canonical800 entry remains the active default.
+
+`manifest.json` records every restored file and the full source seal dependency mapping. The readback checked all 1,267 repository inputs and all 121 explicitly external inputs against the original frozen source-input manifest, including files omitted by the publication checkout sparse patterns. The 136-file publication inventory totals 1,052,989 bytes. No repository source dependency was missing or different after recovery. All copied Python source files were parsed without executing them.
+
+The external inputs are identified, not included as this package's payload. They include frozen aggregate sources and original model or runtime observations used by source ancestry checks. The original code retains its absolute input paths; a portable replay must supply these exact bytes and the pinned toolchain. This source publication alone is not a standalone portable build.
+
+`readback.json` reports this publication's byte-level verification. The separate successful common1217 source job `1a264a1811a-10ced-8790` compiled all 24 physical units and sealed the complete source800 inverse. Its original source-only report is preserved as `source-qualification-report.json`; it explicitly defers the inherited 861 controls to the combined cold build. This publication performed no native runtime qualification and transfers no old-ELF numerical result.
+
+Common1217 still needs its own complete cold builds and native gates. Later Softmin protocol and normalization successors are separate source identities. Whole-PyTorch native declarations, derivatives and complete subsystem contracts remain unclosed.
