@@ -1,0 +1,25 @@
+fn native_logsoftmax_lastdim_nan_maximum(lm_rank:u64,lm_dim:u64,lm_left:u64,lm_right:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(lm_rank:u64,lm_dim:u64,lm_left:u64,lm_right:u64)
+  lm_one:u64 = const() {"value":1}
+  lm_after:u64 = int.add.wrap(lm_dim,lm_one)
+  lm_last:bool = compare.eq(lm_after,lm_rank)
+  branch lm_last inspect(lm_left,lm_right) inherited(lm_left,lm_right)
+block inspect(lm_a:u64,lm_b:u64)
+  lm_abs:u64 = const() {"value":2147483647}
+  lm_inf:u64 = const() {"value":2139095040}
+  lm_aa:u64 = bit.and(lm_a,lm_abs)
+  lm_bb:u64 = bit.and(lm_b,lm_abs)
+  lm_an:bool = compare.gt(lm_aa,lm_inf)
+  lm_bn:bool = compare.gt(lm_bb,lm_inf)
+  lm_any:bool = bool.or(lm_an,lm_bn)
+  branch lm_any unordered() inherited(lm_a,lm_b)
+block unordered()
+  lm_nan:u64 = const() {"value":4294967295}
+  ret(lm_nan)
+block inherited(lm_x:u64,lm_y:u64)
+  lm_lt:u64 = call(lm_x,lm_y) {"function":"ltf"}
+  lm_zero:u64 = const() {"value":0}
+  lm_choose:bool = compare.ne(lm_lt,lm_zero)
+  lm_result:u64 = select(lm_choose,lm_y,lm_x)
+  ret(lm_result)
+end

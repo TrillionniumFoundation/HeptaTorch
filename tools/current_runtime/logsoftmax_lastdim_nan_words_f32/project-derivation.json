@@ -1,0 +1,52 @@
+{
+  "schema": "heptatorch.logsoftmax-private-nan.complete-project-inverse.v1",
+  "original_commit": "5cc5965a0d7eac9a9a690da59a33034c14555239",
+  "original_repository_path": "tools/current_runtime/logsoftmax_lastdim_sleef_log_f32/project.py",
+  "original_sha256": "14cfd0cd7357288ce70b5de2b58dead0fce82e8e4b543212047360fb68917b4e",
+  "derived_sha256": "bf0606427089e1771987aa2d59387ff02664efac450b699a349c1d664c177e06",
+  "whole_original_project": "#!/usr/bin/env python3\n\"\"\"Use the fixed AVX2 SLEEF positive logarithm in the last-axis LogSoftmax path.\"\"\"\nimport argparse\nimport hashlib\nimport json\nfrom pathlib import Path\nimport re\n\nHERE=Path(__file__).resolve().parent\nPARENT=\"5e83785215e51c75a44b20941acd4c4903513cca2bcbeaa2d61e5622df067ea2\"\nPARENT_FUNCTIONS=1235\nFUNCTIONS=1236\nCHANGED=(\"softmax_group\",\"softmax_forward_group\")\nADDED=(\"native_logsoftmax_log_positive\",)\nENVELOPE=b\"hia-asm.v1 hepta.hia.program.v8 heptatorch_runtime\\n\"\n\ndef sha(raw):\n    return hashlib.sha256(raw).hexdigest()\n\ndef need(value,message):\n    if not value:\n        raise ValueError(message)\n\ndef read(path,pin=None):\n    path=Path(path)\n    before=path.stat()\n    raw=path.read_bytes()\n    after=path.stat()\n    need(path.is_file() and not path.is_symlink() and before.st_nlink==1,\n         \"one regular complete source input\")\n    need((before.st_ino,before.st_size,before.st_mtime_ns,before.st_ctime_ns)==\n         (after.st_ino,after.st_size,after.st_mtime_ns,after.st_ctime_ns),\"source unchanged during read\")\n    need(pin is None or sha(raw)==pin,\"full input identity: \"+str(path))\n    return raw\n\ndef bodies(raw):\n    entries=list(re.finditer(rb\"(?ms)^fn ([A-Za-z_][A-Za-z_0-9]*)\\(.*?^end\\n\",raw))\n    need(entries and raw[:entries[0].start()]==ENVELOPE,\"complete source envelope\")\n    result={}\n    for i,m in enumerate(entries):\n        name=m[1].decode()\n        gap=raw[m.end():entries[i+1].start() if i+1<len(entries) else len(raw)]\n        need(name not in result and not gap.strip(b\"\\n\"),\"unique function with newline-only separation\")\n        result[name]=m[0]\n    need(len(entries)==len(re.findall(rb\"(?m)^fn \",raw)),\"every function parsed completely\")\n    return result\n\ndef contract():\n    value=json.loads(read(HERE/\"source-contract.json\"))\n    need(value[\"schema\"]==\"heptatorch.logsoftmax-last-axis-sleef-log.source.v1\"\n         and value[\"parent_source_sha256\"]==PARENT\n         and value[\"parent_functions\"]==PARENT_FUNCTIONS\n         and value[\"functions\"]==FUNCTIONS\n         and value[\"changed_functions\"]==list(CHANGED)\n         and value[\"added_functions\"]==list(ADDED),\"complete declared source domain\")\n    for role,pin in value[\"source_files\"].items():\n        need(\"..\" not in Path(role).parts and not Path(role).is_absolute(),\"relative source role\")\n        read(HERE/role,pin)\n    return value\n\ndef construct(parent):\n    c=contract()\n    need(sha(parent)==PARENT,\"complete frozen 1235 parent\")\n    old=bodies(parent)\n    need(len(old)==PARENT_FUNCTIONS and not (set(old)&set(ADDED)),\"fixed parent function domain\")\n    result=parent\n    for name in CHANGED:\n        before=read(HERE/\"origin\"/(name+\".hepta\"))\n        after=read(HERE/(name+\".hepta\"))\n        need(old[name]==before and result.count(before)==1,\"entire original function\")\n        result=result.replace(before,after,1)\n    result+=b\"\".join(read(HERE/(name+\".hepta\")) for name in ADDED)\n    actual=bodies(result)\n    need(len(actual)==FUNCTIONS and list(actual)==list(old)+list(ADDED),\"entire new function domain\")\n    need({n for n in old if old[n]!=actual[n]}==set(CHANGED),\"only two original bodies changed\")\n    all_calls=lambda b:set(x.decode() for x in re.findall(rb'\"function\":\"([^\"]+)\"',b))\n    need(all_calls(result)-actual.keys()==all_calls(parent)-old.keys(),\"unchanged support-call domain\")\n    need(sha(result)==c[\"source_sha256\"],\"complete declared candidate identity\")\n    return result\n\ndef recover_parent(candidate):\n    c=contract()\n    need(sha(candidate)==c[\"source_sha256\"],\"entire candidate identity\")\n    suffix=b\"\".join(read(HERE/(name+\".hepta\")) for name in ADDED)\n    need(candidate.endswith(suffix),\"entire declared helper suffix\")\n    original=candidate if not suffix else candidate[:-len(suffix)]\n    for name in reversed(CHANGED):\n        after=read(HERE/(name+\".hepta\"))\n        before=read(HERE/\"origin\"/(name+\".hepta\"))\n        need(original.count(after)==1,\"one complete changed body\")\n        original=original.replace(after,before,1)\n    need(sha(original)==PARENT and construct(original)==candidate,\"complete parent inverse and reconstruction\")\n    return original\n\ndef main():\n    p=argparse.ArgumentParser(description=__doc__)\n    p.add_argument(\"--parent-source\",type=Path,required=True)\n    p.add_argument(\"--output\",type=Path,required=True)\n    a=p.parse_args()\n    parent=read(a.parent_source,PARENT)\n    candidate=construct(parent)\n    need(recover_parent(candidate)==parent,\"every original source byte recovered\")\n    a.output.mkdir(parents=True,exist_ok=False)\n    (a.output/\"aggregate.hepta\").write_bytes(candidate)\n    report=dict(status=\"PASS_COMPLETE_SOURCE_INVERSE_ONLY\",parent_source_sha256=PARENT,\n                source_sha256=sha(candidate),functions=FUNCTIONS,original_functions_unchanged=1233,\n                native_executed=False,full_pytorch_rewrite_complete=False)\n    (a.output/\"report.json\").write_text(json.dumps(report,sort_keys=True,indent=2)+\"\\n\")\n    print(json.dumps(report,sort_keys=True),flush=True)\n\nif __name__==\"__main__\":\n    main()\n",
+  "edits": [
+    {
+      "before": "Use the fixed AVX2 SLEEF positive logarithm in the last-axis LogSoftmax path.",
+      "after": "Preserve fixed last-axis LogSoftmax NaN words using two private helpers.",
+      "count": 1
+    },
+    {
+      "before": "PARENT=\"5e83785215e51c75a44b20941acd4c4903513cca2bcbeaa2d61e5622df067ea2\"",
+      "after": "PARENT=\"ec1122ce3e4cc61ab7b28d09bba167f57b6f525a1e75af65c97e95b9c247fb00\"",
+      "count": 1
+    },
+    {
+      "before": "PARENT_FUNCTIONS=1235",
+      "after": "PARENT_FUNCTIONS=1255",
+      "count": 1
+    },
+    {
+      "before": "FUNCTIONS=1236",
+      "after": "FUNCTIONS=1257",
+      "count": 1
+    },
+    {
+      "before": "ADDED=(\"native_logsoftmax_log_positive\",)",
+      "after": "ADDED=(\"native_logsoftmax_lastdim_nan_maximum\",\"native_logsoftmax_lastdim_nan_sub\")",
+      "count": 1
+    },
+    {
+      "before": "\"heptatorch.logsoftmax-last-axis-sleef-log.source.v1\"",
+      "after": "\"heptatorch.logsoftmax-last-axis-private-nan.source.v1\"",
+      "count": 1
+    },
+    {
+      "before": "complete frozen 1235 parent",
+      "after": "complete frozen 1255 parent",
+      "count": 1
+    },
+    {
+      "before": "original_functions_unchanged=1233",
+      "after": "original_functions_unchanged=1253",
+      "count": 1
+    }
+  ],
+  "full_original_read_body_and_source_inverse_guards_unchanged": true,
+  "native_executed": false
+}

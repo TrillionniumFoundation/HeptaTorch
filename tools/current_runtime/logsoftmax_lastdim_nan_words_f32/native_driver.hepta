@@ -1,0 +1,77 @@
+fn step(s:readbuf,o:mutbuf,st:buffer,e:readbuf) -> (buffer,u32) effects(alloc,read,write,trap) entry(start)
+block start(s:readbuf,o:mutbuf,st:buffer,e:readbuf)
+  a0:u64 = const() {"value":0}
+  a20:u64 = const() {"value":20}
+  a24:u64 = const() {"value":24}
+  a28:u64 = const() {"value":28}
+  mode:u64 = call(s,a0) {"function":"read4"}
+  size:u64 = call(s,a20) {"function":"read4"}
+  base:u64 = call(s,a24) {"function":"read4"}
+  count:u64 = call(s,a28) {"function":"read4"}
+  jump copy(s,o,st,mode,size,base,count,a0)
+block copy(cs:readbuf,co:mutbuf,cst:buffer,cm:u64,cn:u64,cb:u64,cc:u64,ci:u64)
+  more:bool = compare.lt(ci,cn)
+  branch more element(cs,co,cst,cm,cn,cb,cc,ci) invoke(co,cst,cm,cb,cc)
+block element(es:readbuf,eo:mutbuf,est:buffer,em:u64,en:u64,eb:u64,ec:u64,ei:u64)
+  header:u64 = const() {"value":32}
+  from:u64 = int.add.wrap(ei,header)
+  ew:u64 = call(es,from) {"function":"read4"}
+  written:u64 = call(eo,ei,ew) {"function":"put4"}
+  four:u64 = const() {"value":4}
+  next:u64 = int.add.wrap(ei,four)
+  jump copy(es,eo,est,em,en,eb,ec,next)
+block invoke(io:mutbuf,ist:buffer,im:u64,ib:u64,ic:u64)
+  iz:u64 = const() {"value":0}
+  direct_mode:bool = compare.eq(im,iz)
+  branch direct_mode direct(io,ist,im,ib,ic) forward(io,ist,im,ib,ic)
+block direct(do:mutbuf,dst:buffer,dm:u64,db:u64,dc:u64)
+  dy:u64 = const() {"value":2}
+  dg:u64 = const() {"value":1}
+  dr:u64 = call(do,dy,dg) {"function":"softmax_group"}
+  jump completed(do,dst,dm,db,dc,dr)
+block forward(fo:mutbuf,fst:buffer,fm:u64,fb:u64,fc:u64)
+  fy:u64 = const() {"value":2}
+  fg:u64 = const() {"value":1}
+  fx:u64 = const() {"value":1}
+  fop:u64 = const() {"value":21}
+  fr:u64 = call(fo,fy,fg,fx,fop) {"function":"softmax_forward_group"}
+  jump completed(fo,fst,fm,fb,fc,fr)
+block completed(po:mutbuf,pst:buffer,pm:u64,pb:u64,pc:u64,pr:u64)
+  pz:u64 = const() {"value":0}
+  pe:u64 = call(po,pz) {"function":"getw"}
+  jump reply(po,pst,pm,pb,pc,pr,pe,pz)
+block reply(ro:mutbuf,rst:buffer,rm:u64,rb:u64,rc:u64,rr:u64,re:u64,ri:u64)
+  reply_more:bool = compare.lt(ri,rc)
+  branch reply_more result_word(ro,rst,rm,rb,rc,rr,re,ri) finish(ro,rst,rm,rc,rr,re)
+block result_word(wo:mutbuf,wst:buffer,wm:u64,wb:u64,wc:u64,wr:u64,we:u64,wi:u64)
+  wf:u64 = const() {"value":4}
+  wh:u64 = const() {"value":32}
+  offset:u64 = int.mul.wrap(wi,wf)
+  src:u64 = int.add.wrap(wb,offset)
+  target:u64 = int.add.wrap(wh,offset)
+  word:u64 = call(wo,src) {"function":"get4"}
+  saved:u64 = call(wo,target,word) {"function":"put4"}
+  one:u64 = const() {"value":1}
+  advanced:u64 = int.add.wrap(wi,one)
+  jump reply(wo,wst,wm,wb,wc,wr,we,advanced)
+block finish(zo:mutbuf,zst:buffer,zm:u64,zc:u64,zr:u64,ze:u64)
+  z0:u64 = const() {"value":0}
+  z8:u64 = const() {"value":8}
+  z16:u64 = const() {"value":16}
+  z24:u64 = const() {"value":24}
+  saved_error:u64 = call(zo,z0,ze) {"function":"putw"}
+  saved_result:u64 = call(zo,z8,zr) {"function":"putw"}
+  saved_count:u64 = call(zo,z16,zc) {"function":"putw"}
+  saved_mode:u64 = call(zo,z24,zm) {"function":"putw"}
+  z4:u64 = const() {"value":4}
+  z32:u64 = const() {"value":32}
+  data_size:u64 = int.mul.wrap(zc,z4)
+  full_size:u64 = int.add.wrap(data_size,z32)
+  output_size:u32 = int.cast(full_size) {"mode":"wrap"}
+  ret(zst,output_size)
+end
+fn close(state:buffer) -> () effects(alloc,trap) entry(b0)
+block b0(state:buffer)
+  _ = owner.drop(state)
+  ret()
+end
