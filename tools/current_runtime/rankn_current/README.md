@@ -5,6 +5,15 @@ every HIA function, compiles every object with the pinned native compiler and
 links a fresh Linux x86-64 executable. It uses the existing portable partitioner
 and builder; it never copies or reuses previously compiled objects.
 
+`make rankn-profiles` prints the registered profiles as JSON, including the
+current default, complete source and native image identities, function/object
+counts and last rank-N protocol opcode. It creates no build directory and does
+not execute native code. The equivalent command is:
+
+```sh
+python3.12 -I -S -B tools/current_runtime/rankn_current/build.py --list-profiles
+```
+
 ## Build
 
 Run from the repository root with CPython 3.12, assertions enabled, the two fixed
@@ -42,6 +51,25 @@ This reconstructs and checks the complete source and all partitions. Neither
 native tool is needed or invoked. The result is
 `SOURCE_CHECKED_NATIVE_NOT_RUN`; it creates no executable and is not a native
 build or numerical test.
+
+## Check every registered source profile
+
+```sh
+make test-rankn-source RANKN_SOURCE_TEST_OUTPUT=/absolute/path/to/new-source-tests
+```
+
+This runs the real source-only build command for every registered profile and
+checks complete source identities, function/object populations and absence of a
+native executable. The source check follows the outer HIA command/fallback
+chain, requiring every registered rank-N opcode to reach its intended handler
+and retaining the original legacy dispatcher. It also exercises refusal of an
+existing output directory, an unknown profile and an unrecognized native tool;
+the existing output must remain unchanged and the wrong tool must not run.
+
+The result is `PASS_SOURCE_PROFILES_ONLY`. Original child-process streams and
+exit records remain in the output directory. The command does not execute HIA
+instructions or qualify numerical, ownership or allocation behavior. Those
+runtime gates remain mandatory when a profile is integrated or promoted.
 
 ## Outputs
 

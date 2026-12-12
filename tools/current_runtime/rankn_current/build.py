@@ -20,6 +20,7 @@ PROFILES = {
         "native_sha256": "67dda91667b66ba72a978cd53efe4b65399eb941e884afbd602a5b17ce007867",
         "functions": 1421,
         "units": 27,
+        "last_rankn_opcode": 153,
         "name": "rankn-i64-compare1421-v1",
         "prefix": "rankn_i64_compare1421",
     },
@@ -30,6 +31,7 @@ PROFILES = {
         "native_sha256": "c686ea5a2f809145c913dbbacd25f2a2c96edd39c9ccd5ac666ddb6f7e3b42a5",
         "functions": 1409,
         "units": 27,
+        "last_rankn_opcode": 152,
         "name": "rankn-i64-integrated1409-v1",
         "prefix": "rankn_i64_integrated1409",
     },
@@ -70,8 +72,10 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--profile", choices=sorted(PROFILES), default=CURRENT_PROFILE,
                         help="Complete source profile (default: %(default)s).")
-    parser.add_argument("--output", type=Path, required=True,
+    parser.add_argument("--output", type=Path,
                         help="New directory; existing output directories are never reused.")
+    parser.add_argument("--list-profiles", action="store_true",
+                        help="Print the fixed source/build profiles without reading or creating build output.")
     parser.add_argument("--compiler", type=Path, help="Pinned stack-module-compiler executable.")
     parser.add_argument("--linker", type=Path, help="Pinned stack-linker-session executable.")
     parser.add_argument("--check-only", action="store_true",
@@ -79,6 +83,13 @@ def main(argv=None):
     parser.add_argument("--repo-root", type=Path, default=ROOT,
                         help="Repository root (normally inferred from this installed script).")
     args = parser.parse_args(argv)
+    if args.list_profiles:
+        print(json.dumps({"schema": "heptatorch.rankn-build-profiles.v1",
+                          "default_profile": CURRENT_PROFILE,
+                          "profiles": PROFILES, "native_executed": False}, sort_keys=True))
+        return 0
+    if args.output is None:
+        parser.error("--output is required unless --list-profiles is selected")
     output = None
     try:
         require(not sys.flags.optimize, "run Python without -O or -OO")
