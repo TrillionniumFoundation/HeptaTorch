@@ -1,0 +1,94 @@
+fn rankn_i64_dims_command(r:readbuf,o:mutbuf,s:mutbuf,rec:u64,at:u64,floor:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(r:readbuf,o:mutbuf,s:mutbuf,rec:u64,at:u64,floor:u64)
+  eight:u64 = const() {"value":8}
+  version_at:u64 = int.add.wrap(rec,eight)
+  version:u64 = call(r,version_at) {"function":"getr"}
+  action_field:u64 = const() {"value":16}
+  action_at:u64 = int.add.wrap(rec,action_field)
+  action:u64 = call(r,action_at) {"function":"getr"}
+  one:u64 = const() {"value":1}
+  three:u64 = const() {"value":3}
+  four:u64 = const() {"value":4}
+  version_valid:bool = compare.eq(version,one)
+  sum_selected:bool = compare.eq(action,one)
+  min_selected:bool = compare.eq(action,three)
+  max_selected:bool = compare.eq(action,four)
+  extreme_selected:bool = bool.or(min_selected,max_selected)
+  action_valid:bool = bool.or(sum_selected,extreme_selected)
+  basic_valid:bool = bool.and(version_valid,action_valid)
+  branch basic_valid fields(r,o,s,rec,at,floor,action) format(s,o,at)
+block fields(fi_r:readbuf,fi_o:mutbuf,fi_s:mutbuf,fi_rec:u64,fi_at:u64,fi_floor:u64,fi_action:u64)
+  field32:u64 = const() {"value":32}
+  at32:u64 = int.add.wrap(fi_rec,field32)
+  offset:u64 = call(fi_r,at32) {"function":"getr"}
+  field40:u64 = const() {"value":40}
+  at40:u64 = int.add.wrap(fi_rec,field40)
+  count:u64 = call(fi_r,at40) {"function":"getr"}
+  field48:u64 = const() {"value":48}
+  at48:u64 = int.add.wrap(fi_rec,field48)
+  keep:u64 = call(fi_r,at48) {"function":"getr"}
+  field56:u64 = const() {"value":56}
+  at56:u64 = int.add.wrap(fi_rec,field56)
+  reserved:u64 = call(fi_r,at56) {"function":"getr"}
+  fi_zero:u64 = const() {"value":0}
+  fi_one:u64 = const() {"value":1}
+  maximum:u64 = const() {"value":64}
+  reserved_valid:bool = compare.eq(reserved,fi_zero)
+  keep_valid:bool = compare.le(keep,fi_one)
+  count_valid:bool = compare.le(count,maximum)
+  first_fields:bool = bool.and(reserved_valid,keep_valid)
+  all_fields:bool = bool.and(first_fields,count_valid)
+  branch all_fields span(fi_r,fi_o,fi_s,fi_rec,fi_at,fi_floor,fi_action,offset,count,keep) format(fi_s,fi_o,fi_at)
+block span(sp_r:readbuf,sp_o:mutbuf,sp_s:mutbuf,sp_rec:u64,sp_at:u64,sp_floor:u64,sp_action:u64,sp_offset:u64,sp_count:u64,sp_keep:u64)
+  sp_zero:u64 = const() {"value":0}
+  all_dims:bool = compare.eq(sp_count,sp_zero)
+  branch all_dims no_payload(sp_r,sp_o,sp_s,sp_rec,sp_at,sp_action,sp_offset,sp_count,sp_keep) payload(sp_r,sp_o,sp_s,sp_rec,sp_at,sp_floor,sp_action,sp_offset,sp_count,sp_keep)
+block no_payload(np_r:readbuf,np_o:mutbuf,np_s:mutbuf,np_rec:u64,np_at:u64,np_action:u64,np_offset:u64,np_count:u64,np_keep:u64)
+  np_zero:u64 = const() {"value":0}
+  absent_offset:bool = compare.eq(np_offset,np_zero)
+  branch absent_offset lookup(np_r,np_o,np_s,np_rec,np_at,np_action,np_offset,np_count,np_keep) format(np_s,np_o,np_at)
+block payload(pa_r:readbuf,pa_o:mutbuf,pa_s:mutbuf,pa_rec:u64,pa_at:u64,pa_floor:u64,pa_action:u64,pa_offset:u64,pa_count:u64,pa_keep:u64)
+  width:u64 = const() {"value":8}
+  length:u64 = int.mul.wrap(pa_count,width)
+  range_result:u64 = call(pa_r,pa_offset,length,pa_floor) {"function":"rankn_wire_range"}
+  pa_one:u64 = const() {"value":1}
+  range_valid:bool = compare.eq(range_result,pa_one)
+  branch range_valid lookup(pa_r,pa_o,pa_s,pa_rec,pa_at,pa_action,pa_offset,pa_count,pa_keep) format(pa_s,pa_o,pa_at)
+block lookup(lu_r:readbuf,lu_o:mutbuf,lu_s:mutbuf,lu_rec:u64,lu_at:u64,lu_action:u64,lu_offset:u64,lu_count:u64,lu_keep:u64)
+  count_field:u64 = const() {"value":8}
+  startnode:u64 = call(lu_s,count_field) {"function":"getw"}
+  handle_field:u64 = const() {"value":24}
+  handle_at:u64 = int.add.wrap(lu_rec,handle_field)
+  handle:u64 = call(lu_r,handle_at) {"function":"getr"}
+  source:u64 = call(lu_s,handle) {"function":"rankn_lookup"}
+  lu_zero:u64 = const() {"value":0}
+  found:bool = compare.ne(source,lu_zero)
+  branch found admit(lu_r,lu_o,lu_s,lu_at,lu_action,lu_offset,lu_count,lu_keep,startnode,source) failed(lu_s,lu_o,lu_at)
+block admit(ad_r:readbuf,ad_o:mutbuf,ad_s:mutbuf,ad_at:u64,ad_action:u64,ad_offset:u64,ad_count:u64,ad_keep:u64,ad_startnode:u64,ad_source:u64)
+  admitted:u64 = call(ad_s,ad_source) {"function":"rankn_i64_binary_admit"}
+  ad_zero:u64 = const() {"value":0}
+  dtype_valid:bool = compare.ne(admitted,ad_zero)
+  branch dtype_valid mask(ad_r,ad_o,ad_s,ad_at,ad_action,ad_offset,ad_count,ad_keep,ad_startnode,ad_source) failed(ad_s,ad_o,ad_at)
+block mask(ma_r:readbuf,ma_o:mutbuf,ma_s:mutbuf,ma_at:u64,ma_action:u64,ma_offset:u64,ma_count:u64,ma_keep:u64,ma_startnode:u64,ma_source:u64)
+  p:u64 = call(ma_s,ma_source) {"function":"dptr"}
+  rank:u64 = call(ma_s,p) {"function":"getw"}
+  selected:u64 = call(ma_r,ma_s,rank,ma_offset,ma_count) {"function":"rankn_i64_dims_mask"}
+  ma_zero:u64 = const() {"value":0}
+  mask_error:u64 = call(ma_s,ma_zero) {"function":"getw"}
+  mask_valid:bool = compare.eq(mask_error,ma_zero)
+  branch mask_valid reduce(ma_o,ma_s,ma_at,ma_action,ma_keep,selected,ma_startnode,ma_source) failed(ma_s,ma_o,ma_at)
+block reduce(rd_o:mutbuf,rd_s:mutbuf,rd_at:u64,rd_action:u64,rd_keep:u64,rd_mask:u64,rd_startnode:u64,rd_source:u64)
+  result_node:u64 = call(rd_s,rd_source,rd_action,rd_mask,rd_keep) {"function":"rankn_i64_dims_tensor"}
+  result_handle:u64 = call(rd_s,result_node,rd_startnode) {"function":"rankn_created_result"}
+  rd_zero:u64 = const() {"value":0}
+  response_end:u64 = call(rd_s,rd_o,rd_at,result_handle,rd_zero) {"function":"rankn_i64_dims_emit_response"}
+  ret(response_end)
+block format(fo_s:mutbuf,fo_o:mutbuf,fo_at:u64)
+  format_error:u64 = const() {"value":7}
+  formatted:u64 = call(fo_s,format_error) {"function":"terror"}
+  jump failed(fo_s,fo_o,fo_at)
+block failed(fa_s:mutbuf,fa_o:mutbuf,fa_at:u64)
+  fa_zero:u64 = const() {"value":0}
+  failed_end:u64 = call(fa_s,fa_o,fa_at,fa_zero,fa_zero) {"function":"rankn_i64_dims_emit_response"}
+  ret(failed_end)
+end

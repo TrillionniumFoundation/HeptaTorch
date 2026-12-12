@@ -1,0 +1,7 @@
+# Singleton reduction copy integrated with cumulative extrema
+
+This 1445-function candidate preserves all 1442 unchanged complete functions of the frozen 1443 public core, including opcodes155 cumsum,156 cumprod and157 paired cummax/cummin. One existing public152 fill body is replaced by the exact independently frozen1433 wrapper, and the exact previous general fill and singleton-copy helper are appended. No new public opcode is introduced.
+
+The intended behavior change is the already defined fast path for nonempty I64 reductions whose selected dimensions all have size one. It produces the existing same result without repeated descriptor/geometry validation per word. Public admission, output allocation, release, Storage/Version ownership and whole-packet rollback remain the original core's code. The complete general fill remains the fallback.
+
+project.py verifies whole1443 and whole1433 inverses, not only function names. The original1433 twelve-file component and its earlier1411 source derivation are retained. The SOURCE gate keeps all twelve original identity-refusal constructions and adds eight inherited-core or component corruption cases; these are source checks, not numerical validation. All original native/reference/cold results remain bound to their original candidates. This new candidate requires its own build and native qualifications. Full PyTorch schema closure remains0/2590.

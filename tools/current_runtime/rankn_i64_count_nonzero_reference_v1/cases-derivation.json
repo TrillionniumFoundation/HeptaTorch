@@ -1,0 +1,64 @@
+{
+  "schema": "heptatorch.count-nonzero158.whole-file-derivation.v1",
+  "original_path": "/home/qq/heptatorch-work/20261210-96be4b2d/HeptaTorch/tools/current_runtime/rankn_i64_dims_reference_v1/cases.py",
+  "original_bytes": 5723,
+  "original_sha256": "f303b6ffb2a565e0c316358affa9b2f414ab40c3191727db1dbce298bbe48b85",
+  "derived_path": "/home/qq/heptatorch-work/20261210-96be4b2d/HeptaTorch/tools/current_runtime/rankn_i64_count_nonzero_reference_v1/cases.py",
+  "derived_bytes": 6725,
+  "derived_sha256": "1f397c0224e910c28084aba80ad5d486dabdf7a743232009e6b91661a856c36e",
+  "edits": [
+    {
+      "before": "\"\"\"Finite CPU I64 dimension-reduction inputs, fixed before any observations.\"\"\"",
+      "after": "\"\"\"Finite CPU I64 rank-N count_nonzero inputs, fixed before any observations.\"\"\"",
+      "count": 1
+    },
+    {
+      "before": "OPERATIONS=('sum','amin','amax')",
+      "after": "OPERATIONS=('count_nonzero',)",
+      "count": 1
+    },
+    {
+      "before": "LAYOUTS=('C','transpose','gap','offset','broadcast','overlap')",
+      "after": "LAYOUTS=('C','transpose','gap','offset','broadcast','overlap','all_zero_stride')",
+      "count": 1
+    },
+    {
+      "before": " 'negative_wrap':(MIN_I64,MIN_I64,-1,MIN_I64,-17)}",
+      "after": " 'negative_wrap':(MIN_I64,MIN_I64,-1,MIN_I64,-17),\n 'all_zero':(0,),\n 'alternating_zero':(0,MIN_I64,0,MAX_I64,0,-1,0,1),\n 'all_nonzero':(MIN_I64,MAX_I64,-1,1,7)}",
+      "count": 1
+    },
+    {
+      "before": "def dimensions(rank):\n values=[];seen=set()\n def add(kind,dims,label):\n  dims=tuple(dims);key=(kind,dims)\n  if key not in seen:seen.add(key);values.append(dict(kind=kind,axes=list(dims),category=label))\n if rank<=4:\n  for mask in range(1<<rank):\n   axes=tuple(i for i in range(rank) if mask&(1<<i))\n   add('tuple',axes,'complete_axis_subset')\n   if axes:add('tuple',(i-rank for i in axes),'negative_axis_subset')\n   if len(axes)>1:add('tuple',reversed(axes),'reordered_axis_subset')\n   if len(axes)>2:add('tuple',axes[1:]+axes[:1],'rotated_axis_subset')\n else:\n  mid=rank//2;last=rank-1\n  for axes in ((),tuple(range(rank)),(0,),(mid,),(last,),(0,last),(0,mid,last),(1,rank-2)):\n   add('tuple',axes,'representative_axis_subset')\n  for axes in ((-rank,),(-1,),(-rank,-1),tuple(reversed(range(rank))),(last,0,mid),(0,mid,-1)):\n   add('tuple',axes,'negative_or_reordered_axes')\n add('list',(),'empty_dim_list')\n if rank==0:\n  for axes in ((0,),(-1,),(1,),(-2,),(0,-1),(0,0),(-1,-1)):\n   add('tuple',axes,'scalar_axis_boundary')\n else:\n  for axes in ((0,0),(0,-rank),(rank,),(-rank-1,),(0,rank)):\n   add('tuple',axes,'duplicate_or_out_of_range')\n return values\n",
+      "after": "def dimensions(rank):\n values=[];seen=set()\n def add(kind,dims,label):\n  dims=tuple(dims);key=(kind,dims)\n  if key not in seen:seen.add(key);values.append(dict(kind=kind,axes=list(dims),category=label))\n add('none',(),'all_axes_none')\n if rank<=4:\n  for mask in range(1<<rank):\n   axes=tuple(i for i in range(rank) if mask&(1<<i))\n   for kind in ('tuple','list'):\n    add(kind,axes,'complete_axis_subset')\n    if axes:add(kind,(i-rank for i in axes),'negative_axis_subset')\n    if len(axes)>1:add(kind,reversed(axes),'reordered_axis_subset')\n    if len(axes)>2:add(kind,axes[1:]+axes[:1],'rotated_axis_subset')\n else:\n  mid=rank//2;last=rank-1\n  for kind in ('tuple','list'):\n   for axes in ((),tuple(range(rank)),(0,),(mid,),(last,),(0,last),(0,mid,last),(1,rank-2)):\n    add(kind,axes,'representative_axis_subset')\n   for axes in ((-rank,),(-1,),(-rank,-1),tuple(reversed(range(rank))),(last,0,mid),(0,mid,-1)):\n    add(kind,axes,'negative_or_reordered_axes')\n if rank==0:single=(0,-1,1,-2);invalid=((0,),(-1,),(0,-1),(0,0),(-1,-1),(1,),(-2,))\n elif rank<=4:single=tuple(range(-rank-1,rank+1));invalid=((0,0),(0,-rank),(rank,),(-rank-1,),(0,rank))\n else:\n  single=(0,rank//2,rank-1,-rank,-1,rank,-rank-1)\n  invalid=((0,0),(0,-rank),(rank,),(-rank-1,),(0,rank))\n for axis in single:add('int',(axis,),'single_integer_axis')\n for kind in ('tuple','list'):\n  for axes in invalid:add(kind,axes,'duplicate_or_out_of_range')\n for kind in ('int','tuple','list'):\n  for axis in (MIN_I64,MAX_I64):add(kind,(axis,),'signed_axis_extreme')\n return values\n",
+      "count": 1
+    },
+    {
+      "before": "    elif layout=='overlap':stride=[1]*rank",
+      "after": "    elif layout=='overlap':stride=[1]*rank\n    elif layout=='all_zero_stride':stride=[0]*rank;offset=1",
+      "count": 1
+    },
+    {
+      "before": "patterns=tuple(PATTERNS) if rank<=4 else ('mixed_extremes',('positive_wrap' if rank%2 else 'negative_wrap'))",
+      "after": "patterns=tuple(PATTERNS) if rank<=4 else ('mixed_extremes',('positive_wrap' if rank%2 else 'negative_wrap'),'all_zero','alternating_zero','all_nonzero')",
+      "count": 1
+    },
+    {
+      "before": "def rows():\n output=[]\n for geometry in geometries():\n  for dim in dimensions(geometry['rank']):\n   for operation in OPERATIONS:\n    for keepdim in (False,True):\n     output.append(dict(index=len(output),geometry=geometry,operation=operation,\n                       dim=dim,keepdim=keepdim))\n return output\n",
+      "after": "def rows():\n output=[]\n for geometry in geometries():\n  for dim in dimensions(geometry['rank']):\n   output.append(dict(index=len(output),geometry=geometry,operation='count_nonzero',dim=dim))\n return output\n",
+      "count": 1
+    },
+    {
+      "before": "def census(rows):\n geometries_by_id={row['geometry']['index']:row['geometry'] for row in rows}\n counts={}\n for row in rows:\n  rank=row['geometry']['rank'];counts[str(rank)]=counts.get(str(rank),0)+1\n assert set(counts)=={str(x) for x in RANKS}\n assert {row['operation'] for row in rows}==set(OPERATIONS)\n return dict(cases=len(rows),geometries=len(geometries_by_id),ranks=list(RANKS),rank_cases=counts,\n   operations={name:sum(row['operation']==name for row in rows) for name in OPERATIONS},\n   layouts={name:sum(row['geometry']['layout']==name for row in rows) for name in LAYOUTS},\n   empty_input_cases=sum(row['geometry']['numel']==0 for row in rows),\n   empty_dim_list_cases=sum(row['dim']['kind']=='list' for row in rows),\n   keepdim_false=sum(not row['keepdim'] for row in rows),keepdim_true=sum(row['keepdim'] for row in rows),\n   low_rank_complete_axis_subsets=True,high_rank_representative_subsets_only=True,\n   no_native_outputs_used_to_construct_inputs=True)\n",
+      "after": "def census(rows):\n geometries_by_id={row['geometry']['index']:row['geometry'] for row in rows}\n counts={}\n for row in rows:\n  rank=row['geometry']['rank'];counts[str(rank)]=counts.get(str(rank),0)+1\n assert set(counts)=={str(x) for x in RANKS}\n assert {row['operation'] for row in rows}==set(OPERATIONS)\n return dict(cases=len(rows),geometries=len(geometries_by_id),ranks=list(RANKS),rank_cases=counts,\n   operations={name:sum(row['operation']==name for row in rows) for name in OPERATIONS},\n   layouts={name:sum(row['geometry']['layout']==name for row in rows) for name in LAYOUTS},\n   dimension_representations={name:sum(row['dim']['kind']==name for row in rows) for name in ('none','int','tuple','list')},\n   patterns={name:sum(row['geometry']['pattern']==name for row in rows) for name in PATTERNS},\n   empty_input_cases=sum(row['geometry']['numel']==0 for row in rows),\n   empty_axis_tuple_cases=sum(row['dim']['kind']=='tuple' and not row['dim']['axes'] for row in rows),\n   empty_axis_list_cases=sum(row['dim']['kind']=='list' and not row['dim']['axes'] for row in rows),\n   explicit_none_cases=sum(row['dim']['kind']=='none' for row in rows),\n   signed_axis_extreme_cases=sum(row['dim']['category']=='signed_axis_extreme' for row in rows),\n   low_rank_complete_axis_subsets=True,high_rank_representative_subsets_only=True,\n   no_native_outputs_used_to_construct_inputs=True)\n",
+      "count": 1
+    },
+    {
+      "before": "    for pattern in patterns:\n",
+      "after": "    if layout=='all_zero_stride':patterns=('mixed_extremes','all_zero')\n    for pattern in patterns:\n",
+      "count": 1
+    }
+  ],
+  "whole_file_inverse": true,
+  "old_observations_unmodified": true,
+  "qualification_transferred": false
+}

@@ -1,0 +1,7 @@
+# Exact singleton-copy component on public core 1443
+
+This composition changes only rankn_i64_dims_fill and appends rankn_i64_dims_previous_fill and rankn_i64_dims_singleton_copy. All four HIA source atoms are exactly the frozen 1433 component; the unchanged original 1433 PRECONDITIONS.md and full 1411 contract remain under origins/component1433.
+
+The wrapper selects only the existing public CPU I64 no-gradient sum/amin/amax path with positive equal input/output element counts. The helper rechecks both descriptors and I64 admission, every selected input dimension, exact positive canonical-C output strides/count, independent output Storage and zero output offset, and available input/output extents before caching data addresses. Every nonconstant logical read retains the original checked-linear-offset function; constant zero-stride input is loaded once. No allocation occurs after cached addresses are taken. All other requests retain the complete original fill body under its previous name.
+
+The existing public152 shape/mask validation, result allocation, final validation, Owner transaction and rollback remain unchanged. The complete 1443 outer dispatcher and all 155/156/157 kernels remain byte-for-byte identical. The reverse proof reconstructs the whole 1443 parent, strips the complete 157 and156 extension layers while retaining the singleton component to recover the whole 1433 source, and retains the exact earlier 1411 projection. This is a source composition; none of the parent or component native results qualifies the new 1445 candidate.

@@ -1,0 +1,186 @@
+{
+  "HIA_changes": 0,
+  "changed": [
+    {
+      "after_bytes": 15719,
+      "after_sha256": "d45ff35793448ee0bccb9e94a9ce815761bc21d0f106ff908d5af74b2862bbad",
+      "before_bytes": 12764,
+      "before_path": "before-source-v2/source_controls.py",
+      "before_sha256": "4a939984146b1ee7d5724da9d9da59bf15cc462488bedc9349ef7d3db01fbb97",
+      "edits": [
+        {
+          "after": "import hashlib,json,struct\n",
+          "before": "import hashlib,json\n",
+          "count": 1
+        },
+        {
+          "after": "def diagnostic_encode(value):\n kind=type(value)\n if value is None:return [\"none\"]\n if kind is bool:return [\"bool\",value]\n if kind is int:return [\"int\",str(value)]\n if kind is float:return [\"float\",struct.pack(\">d\",value).hex()]\n if kind is str:return [\"str\",value]\n if kind is bytes:return [\"bytes\",value.hex()]\n if kind is bytearray:return [\"bytearray\",bytes(value).hex()]\n if kind in(list,tuple):return [\"list\"if kind is list else\"tuple\",[diagnostic_encode(x)for x in value]]\n if kind in(set,frozenset):\n  items=[diagnostic_encode(x)for x in value]\n  items.sort(key=lambda x:json.dumps(x,sort_keys=True,separators=(\",\",\":\"),allow_nan=False))\n  return [\"set\"if kind is set else\"frozenset\",items]\n if kind is dict:return [\"dict\",[[diagnostic_encode(k),diagnostic_encode(v)]for k,v in value.items()]]\n raise TypeError(\"unhandled actual parser diagnostic type \"+kind.__name__)\ndef diagnostic_decode(value):\n need(type(value)is list and value and type(value[0])is str,\"typed diagnostic record\")\n tag=value[0]\n if tag==\"none\":\n  need(len(value)==1,\"none shape\");return None\n need(len(value)==2,\"typed diagnostic pair\");data=value[1]\n if tag==\"bool\":need(type(data)is bool,\"bool type\");return data\n if tag==\"int\":\n  need(type(data)is str,\"int string\");number=int(data);need(str(number)==data,\"canonical integer\");return number\n if tag==\"float\":\n  need(type(data)is str and len(data)==16,\"float64 exact bits\");raw=bytes.fromhex(data);need(raw.hex()==data,\"float hex\");return struct.unpack(\">d\",raw)[0]\n if tag==\"str\":need(type(data)is str,\"string type\");return data\n if tag in(\"bytes\",\"bytearray\"):\n  need(type(data)is str,\"binary hex string\");raw=bytes.fromhex(data);need(raw.hex()==data,\"canonical binary hex\");return raw if tag==\"bytes\"else bytearray(raw)\n if tag in(\"list\",\"tuple\",\"set\",\"frozenset\"):\n  need(type(data)is list,\"container array\");items=[diagnostic_decode(x)for x in data]\n  if tag==\"list\":return items\n  if tag==\"tuple\":return tuple(items)\n  result=set(items)if tag==\"set\"else frozenset(items);need(len(result)==len(items),\"complete unique set items\");return result\n if tag==\"dict\":\n  need(type(data)is list,\"mapping pairs\");out={}\n  for pair in data:\n   need(type(pair)is list and len(pair)==2,\"mapping entry\")\n   key=diagnostic_decode(pair[0]);need(key not in out,\"no duplicate mapping key\");out[key]=diagnostic_decode(pair[1])\n  return out\n raise ValueError(\"unknown diagnostic tag\")\ndef complete_diagnostic_roundtrip(original):\n encoded=diagnostic_encode(original)\n transported=json.loads(json.dumps(encoded,sort_keys=True,allow_nan=False))\n restored=diagnostic_decode(transported)\n need(type(restored)is type(original)and restored==original,\"entire actual parser diagnostic equality\")\n need(diagnostic_encode(restored)==encoded,\"all nested types and complete values preserved\")\n return encoded\ndef run(project,inputs,parent_proof,candidate,out,builder,write,dump):",
+          "before": "def run(project,inputs,parent_proof,candidate,out,builder,write,dump):",
+          "count": 1
+        },
+        {
+          "after": "  parsed=builder.parse_source(altered);need(parsed[\"functions\"]==1451,\"actual fixed parser complete mutated source\")\n  encoded_parser=complete_diagnostic_roundtrip(parsed)",
+          "before": "  parsed=builder.parse_source(altered);need(parsed[\"functions\"]==1451,\"actual fixed parser complete mutated source\")",
+          "count": 1
+        },
+        {
+          "after": "whole_inverse=True,parser=encoded_parser,parser_encoding=\"typed-python-diagnostic.v1\",parser_whole_roundtrip=True,refusals=rejected",
+          "before": "whole_inverse=True,parser=parsed,refusals=rejected",
+          "count": 1
+        }
+      ],
+      "name": "source_controls.py",
+      "whole_inverse": true
+    }
+  ],
+  "failed_original_authority": {
+    "bytes": 11892,
+    "exit_code": 1,
+    "job_id": "1a26b26a5ea-10ced-f8d4",
+    "path": "/home/qq/heptatorch-work/20261210-96be4b2d/continuation-inputs/count-nonzero1451-source-v1-actual-failed-H.json",
+    "sha256": "cf2aa87cdfb8037a45152b8a828fc63566516b73be055d3d5d70b8165d7f6ffa",
+    "stderr_bytes": 2754,
+    "stdout_bytes": 0
+  },
+  "original_directory": "/home/qq/heptatorch-work/20261210-96be4b2d/HeptaTorch/tools/current_runtime/rankn_i64_count_nonzero_v1",
+  "original_files": [
+    {
+      "bytes": 765,
+      "mode": 420,
+      "name": "before/command.hepta",
+      "sha256": "edf6a2c77217382e41437ec7e6eac06ee9837d1f3a4dd7af4ad3e74cb0f2eba5"
+    },
+    {
+      "bytes": 771,
+      "mode": 420,
+      "name": "after/command.hepta",
+      "sha256": "86799170adf05d1b4ca8249aaec2d3cd90afd7c4b9311922216bcf879965cf8a"
+    },
+    {
+      "bytes": 5871,
+      "mode": 420,
+      "name": "added/rankn_i64_count_nonzero_command.hepta",
+      "sha256": "86f18c9958c1770e7df0e6bab3e74880a338928a553dc01d663219c41a052000"
+    },
+    {
+      "bytes": 892,
+      "mode": 420,
+      "name": "added/rankn_i64_count_nonzero_emit_response.hepta",
+      "sha256": "d2b6d9903c2bef0036ec3ad46575e31e43760b74391b640b4e81dc980384fdc7"
+    },
+    {
+      "bytes": 2603,
+      "mode": 420,
+      "name": "added/rankn_i64_count_nonzero_output_index.hepta",
+      "sha256": "26b086d669435d8a5a5901209d25ed18c07a2814f486a49228ae4a49be36d15d"
+    },
+    {
+      "bytes": 5174,
+      "mode": 420,
+      "name": "added/rankn_i64_count_nonzero_tensor.hepta",
+      "sha256": "1f47fce1289363d2aa7c289df4437997f46626a63d645e168e37c90f8ab5f74f"
+    },
+    {
+      "bytes": 12622,
+      "mode": 420,
+      "name": "added/rankn_i64_count_nonzero_fill.hepta",
+      "sha256": "05194ec85b78520e4984e565f2774d2da4e844f13f931b993548b26f64ae4f5e"
+    },
+    {
+      "bytes": 798,
+      "mode": 420,
+      "name": "added/rankn_i64_count_nonzero_previous_command.hepta",
+      "sha256": "cc565912d0eb2120d66c9a8021e243ee41978db644d1ff8f7f6e8a7ae408ecf3"
+    },
+    {
+      "bytes": 5889,
+      "mode": 420,
+      "name": "origins/rankn_i64_count_nonzero_command.hepta",
+      "sha256": "4e7dfbfba6a7aba17cb085b4713832305a43a639f931530bc32f64cbde936a59"
+    },
+    {
+      "bytes": 883,
+      "mode": 420,
+      "name": "origins/rankn_i64_count_nonzero_emit_response.hepta",
+      "sha256": "9dca52a28175e84c1d36289b0af800c4c46873a48388b13835d7d258b1de7c54"
+    },
+    {
+      "bytes": 2719,
+      "mode": 420,
+      "name": "origins/rankn_i64_count_nonzero_output_index.hepta",
+      "sha256": "4723e2ca7ab7d3f17bf69263e02c4e55ca85c34e0fc6f8accb49e29ef753ba3f"
+    },
+    {
+      "bytes": 4750,
+      "mode": 420,
+      "name": "origins/rankn_i64_count_nonzero_tensor.hepta",
+      "sha256": "b735af9f85f573a96d1b927924022ea495736de1a78e8d9c8c7420583ea6bee5"
+    },
+    {
+      "bytes": 19481,
+      "mode": 420,
+      "name": "whole-body-derivations.json",
+      "sha256": "b920b6f76570b1848f4e97b0a96c6136f1cceb3e1ef6ac357eafe9aa6e5a78ea"
+    },
+    {
+      "bytes": 3687,
+      "mode": "100644",
+      "name": "PROTOCOL.md",
+      "sha256": "fdf17a88ac9e3eea3b079d31027d5de06bd989b6730b6fb90c25fa0f3264e673"
+    },
+    {
+      "bytes": 12030,
+      "mode": "100644",
+      "name": "project.py",
+      "sha256": "e84d4eeccdb888b292da11a4fc2752a5936dd7d11e8735bf2c9b4b613f1111bd"
+    },
+    {
+      "bytes": 3259,
+      "mode": "100644",
+      "name": "reference-binding.json",
+      "sha256": "7fc503b47ab44b7ac3071c401194e7b756faf6723a0e4091c4708ecac83a4f43"
+    },
+    {
+      "bytes": 3265,
+      "mode": "100644",
+      "name": "origins/inactive-PROTOCOL.md",
+      "sha256": "be5251c93618d23f9242bade0804ed754ed764a9b74757b28c2d0453f0cf3677"
+    },
+    {
+      "bytes": 10276,
+      "mode": "100644",
+      "name": "origins/inactive-project.py",
+      "sha256": "f0bec90e2ede985854c96bbd28830b83defc0cf617448e12a6faed3fc8087123"
+    },
+    {
+      "bytes": 11356,
+      "mode": "100644",
+      "name": "project-derivation.json",
+      "sha256": "ea630fe834d7f790ad68d66dcd65f3889dd8734851ea0657b8cd82bc0365e4a0"
+    },
+    {
+      "bytes": 12764,
+      "mode": "100644",
+      "name": "source_controls.py",
+      "sha256": "4a939984146b1ee7d5724da9d9da59bf15cc462488bedc9349ef7d3db01fbb97"
+    },
+    {
+      "bytes": 2202,
+      "mode": "100644",
+      "name": "README.md",
+      "sha256": "b8704e0449be16f7186b750e576662de419b79a2cddeee1e146405b76ecdc0d2"
+    },
+    {
+      "bytes": 4092,
+      "mode": "100644",
+      "name": "reference-intent.json",
+      "sha256": "b7d0fd945d71f5e85ee81d20d0961941d1b68e679ecc872cb7078ab55cc4a000"
+    }
+  ],
+  "partition_units": 28,
+  "qualification_transferred": false,
+  "schema": "heptatorch.count1451.source-v2-diagnostic-whole-inverse.v1",
+  "source_controls": 20,
+  "source_refusals": 40,
+  "source_sha256": "fdc418d0e7954a421cbc15e4d47623148ad25affcfa93d91ec68bdb2ac962621"
+}
