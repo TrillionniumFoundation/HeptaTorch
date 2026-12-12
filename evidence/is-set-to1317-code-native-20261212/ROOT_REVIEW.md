@@ -1,0 +1,11 @@
+# Root review: actual is_set_to on the 1317 candidate
+
+The root independently read the actual terminal and complete durable stdout/stderr for native job 1a267f7a02b-10ced-b5f1, pure replay job 1a267fddb3f-10ced-b61f, and the fixed CPython 3.12 HIA predicate model job 1a267f847c7-10ced-b5fa. All three actually succeeded with exit code 0. Each published complete report equals the report in its original actual stdout. Native and replay agree on every child, full physical-file census and source/image/build/contract identity.
+
+The frozen 1317 HIA source f7a9153ac3b0be12eae8c1b540a4ec02581ed69cbba4e7b66ccca32fd6c39a79 and image f474be55dfeb1bb8921eda82958713f9a4b6c1c20d7bf8f37f555f609dfa6e71 were built and published independently in eca03bb1793b179ba6a046393b963137b6f5003e. This qualification uses that image: 4,717 reference cases, 18,868 original queries, seven additional queries and 34 bad packets; 20 child sessions, 115,406 frames and 259,168 complete Owner observations. Each Tensor contributes 15 snapshot fields; three pair identity relations are checked separately. Both fixed references, all 34 original source/authority negative controls and all 10 HIA semantic negative controls remain intact.
+
+The first native launch failed the fixed interpreter guard before creating a native Session. Its complete failure remains in this packet. The fixed-interpreter model produced the same complete 233,988,088 result bytes as the retained first model. The model evaluates the actual predicate functions; it does not qualify the native transaction boundary or replace the independently executed native gate.
+
+All 134 payload leaves were independently checked for complete UTF-8 bytes, size, SHA-256, Git blob identity and mode. The normalized publication manifest only projects the original entries array into the common verifier's files field; original rows are unchanged and the original manifest is included.
+
+This is bounded CPU rank 0–4 qualification for public dtype codes 0, 1, 2, 4, 5 and 6. It does not close the full upstream schema. The 39,738 larger originals totaling 1,630,917,884 bytes remain registered by complete hashes at their original host roots. This packet does not include or claim a GitHub archive of that entire raw corpus. Canonical 800 and the full 2,590 schema / 688 derivative / 17 system target remain unchanged.
