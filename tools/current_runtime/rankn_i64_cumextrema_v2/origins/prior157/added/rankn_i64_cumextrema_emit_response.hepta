@@ -1,0 +1,32 @@
+fn rankn_i64_cumextrema_emit_response(s:mutbuf,o:mutbuf,at:u64,values:u64,indices:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,o:mutbuf,at:u64,values:u64,indices:u64)
+  zero:u64 = const() {"value":0}
+  status:u64 = call(s,zero) {"function":"getw"}
+  is_error:bool = compare.ne(status,zero)
+  result:u64 = select(is_error,zero,values)
+  pair_bytes:u64 = const() {"value":16}
+  payload:u64 = select(is_error,zero,pair_bytes)
+  opcode:u64 = const() {"value":157}
+  opcode_written:u64 = call(o,at,opcode) {"function":"putw"}
+  eight:u64 = const() {"value":8}
+  status_at:u64 = int.add.wrap(at,eight)
+  status_written:u64 = call(o,status_at,status) {"function":"putw"}
+  result_at:u64 = int.add.wrap(at,pair_bytes)
+  result_written:u64 = call(o,result_at,result) {"function":"putw"}
+  payload_field:u64 = const() {"value":24}
+  payload_at:u64 = int.add.wrap(at,payload_field)
+  payload_written:u64 = call(o,payload_at,payload) {"function":"putw"}
+  header_bytes:u64 = const() {"value":32}
+  payload_start:u64 = int.add.wrap(at,header_bytes)
+  branch is_error done(payload_start) pair(o,payload_start,values,indices)
+block pair(pa_o:mutbuf,pa_at:u64,pa_values:u64,pa_indices:u64)
+  first_written:u64 = call(pa_o,pa_at,pa_values) {"function":"putw"}
+  pa_eight:u64 = const() {"value":8}
+  second_at:u64 = int.add.wrap(pa_at,pa_eight)
+  second_written:u64 = call(pa_o,second_at,pa_indices) {"function":"putw"}
+  pa_sixteen:u64 = const() {"value":16}
+  end_at:u64 = int.add.wrap(pa_at,pa_sixteen)
+  ret(end_at)
+block done(done_at:u64)
+  ret(done_at)
+end

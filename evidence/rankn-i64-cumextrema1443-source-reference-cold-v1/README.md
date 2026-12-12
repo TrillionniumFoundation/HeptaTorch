@@ -1,0 +1,13 @@
+# CPU I64 paired cumulative extrema: 1443 source, fixed reference and own cold build
+
+This packet contains all 46 product source files, all 41 fixed-reference source files, the complete generated 1443-function HIA source, original source reports and raw H receipts, all 20 reconstructed whole-source negative variants bound to the original 40 refusals, all 28 actual compiler partitions, and every original own-cold output. The complete CAS archive also includes the original 348,216,564-byte / 43,264-case fixed Torch observations and their complete provenance records.
+
+The actual source job efbd passed. The actual own-cold job f14d compiled 28 new objects and linked them in 29 successful tool processes. No Tensor operation or generated executable was run by this packet or by the cold build. Native and pure 157 qualification are separate work and receive no credit from these source/reference/build results. Full PyTorch schema closure remains 0/2590.
+
+The fixed reference observed 29,736 successful paired outputs and 13,528 IndexError rejections. Both output initial versions were observed as zero, and two independent version witnesses were recorded. Complete fixed-reference files preserve the original 11 checks and before/after 12,567 installed-member custody. The oracle installation itself, and transitive published-parent source objects, remain separately pinned external inputs; the archive is not a claim to contain the entire installation.
+
+Historical 157-on-1431 source-only evidence is preserved. The new candidate composes on published cumprod1437 and completely restores that parent and the historical 157 candidate. The frozen README's preliminary 27-partition prediction is preserved byte-for-byte; the separate actual-partition correction and reports fix the real count at 28. The inactive edc6 launch-unknown record is preserved and is not presented as a successful execution.
+
+The precise first versus second output Storage-allocation failure point has not yet been established by a legal Owner fixture. Whole-packet rollback requirements remain in force; source inspection or earlier single-output resource results do not prove those two internal boundaries.
+
+Restore all packaged originals with: python3 -I -S -B restore.py --restore --catalog archive/complete-members.json --split-manifest archive/split-manifest.json --volumes archive/volumes --output NEW_DIRECTORY. Every listed volume, original byte count, SHA256, Git blob SHA1, POSIX mode and exact member set is checked; missing, duplicate or additional volumes are rejected. No compiler, Torch process or product process is started by restoration.

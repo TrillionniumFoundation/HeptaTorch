@@ -1,0 +1,110 @@
+fn rankn_i64_cumextrema_fill(s:mutbuf,source:u64,values:u64,indices:u64,encoded_axis:u64,action:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,source:u64,values:u64,indices:u64,encoded_axis:u64,action:u64)
+  source_valid:u64 = call(s,source) {"function":"rankn_descriptor_valid"}
+  values_valid:u64 = call(s,values) {"function":"rankn_descriptor_valid"}
+  indices_valid:u64 = call(s,indices) {"function":"rankn_descriptor_valid"}
+  one:u64 = const() {"value":1}
+  source_ok:bool = compare.eq(source_valid,one)
+  values_ok:bool = compare.eq(values_valid,one)
+  indices_ok:bool = compare.eq(indices_valid,one)
+  outputs_ok:bool = bool.and(values_ok,indices_ok)
+  all_valid:bool = bool.and(source_ok,outputs_ok)
+  branch all_valid counts(s,source,values,indices,encoded_axis,action) corrupt(s)
+block counts(co_s:mutbuf,co_source:u64,co_values:u64,co_indices:u64,co_encoded:u64,co_action:u64)
+  source_p:u64 = call(co_s,co_source) {"function":"dptr"}
+  values_p:u64 = call(co_s,co_values) {"function":"dptr"}
+  indices_p:u64 = call(co_s,co_indices) {"function":"dptr"}
+  count_field:u64 = const() {"value":8}
+  source_count_at:u64 = int.add.wrap(source_p,count_field)
+  values_count_at:u64 = int.add.wrap(values_p,count_field)
+  indices_count_at:u64 = int.add.wrap(indices_p,count_field)
+  count:u64 = call(co_s,source_count_at) {"function":"getw"}
+  values_count:u64 = call(co_s,values_count_at) {"function":"getw"}
+  indices_count:u64 = call(co_s,indices_count_at) {"function":"getw"}
+  same_values_count:bool = compare.eq(count,values_count)
+  same_indices_count:bool = compare.eq(count,indices_count)
+  equal_counts:bool = bool.and(same_values_count,same_indices_count)
+  branch equal_counts empty(co_s,co_source,co_values,co_indices,co_encoded,co_action,count) corrupt(co_s)
+block empty(em_s:mutbuf,em_source:u64,em_values:u64,em_indices:u64,em_encoded:u64,em_action:u64,em_count:u64)
+  em_zero:u64 = const() {"value":0}
+  is_empty:bool = compare.eq(em_count,em_zero)
+  branch is_empty done() geometry(em_s,em_source,em_values,em_indices,em_encoded,em_action,em_count)
+block geometry(ge_s:mutbuf,ge_source:u64,ge_values:u64,ge_indices:u64,ge_encoded:u64,ge_action:u64,ge_count:u64)
+  ge_one:u64 = const() {"value":1}
+  axis:u64 = int.sub.wrap(ge_encoded,ge_one)
+  extent:u64 = call(ge_s,ge_source,axis) {"function":"rankn_i64_dim_extent"}
+  inner:u64 = call(ge_s,ge_source,axis) {"function":"rankn_i64_dim_inner"}
+  ge_zero:u64 = const() {"value":0}
+  extent_nonzero:bool = compare.ne(extent,ge_zero)
+  inner_nonzero:bool = compare.ne(inner,ge_zero)
+  nonzero:bool = bool.and(extent_nonzero,inner_nonzero)
+  state_error:u64 = call(ge_s,ge_zero) {"function":"getw"}
+  no_error:bool = compare.eq(state_error,ge_zero)
+  valid_geometry:bool = bool.and(nonzero,no_error)
+  branch valid_geometry bound(ge_s,ge_source,ge_values,ge_indices,ge_action,ge_count,extent,inner) corrupt(ge_s)
+block bound(bo_s:mutbuf,bo_source:u64,bo_values:u64,bo_indices:u64,bo_action:u64,bo_count:u64,bo_extent:u64,bo_inner:u64)
+  maximum_inner:u64 = int.div.checked(bo_count,bo_extent)
+  group_bounded:bool = compare.le(bo_inner,maximum_inner)
+  branch group_bounded divisible(bo_s,bo_source,bo_values,bo_indices,bo_action,bo_count,bo_extent,bo_inner) corrupt(bo_s)
+block divisible(di_s:mutbuf,di_source:u64,di_values:u64,di_indices:u64,di_action:u64,di_count:u64,di_extent:u64,di_inner:u64)
+  group:u64 = int.mul.wrap(di_extent,di_inner)
+  groups:u64 = int.div.checked(di_count,group)
+  accounted:u64 = int.mul.wrap(groups,group)
+  divides:bool = compare.eq(accounted,di_count)
+  branch divides available(di_s,di_source,di_values,di_indices,di_action,di_count,di_extent,di_inner) corrupt(di_s)
+block available(av_s:mutbuf,av_source:u64,av_values:u64,av_indices:u64,av_action:u64,av_count:u64,av_extent:u64,av_inner:u64)
+  source_available:u64 = call(av_s,av_source) {"function":"rankn_i64_binary_available"}
+  values_available:u64 = call(av_s,av_values) {"function":"rankn_i64_binary_available"}
+  indices_available:u64 = call(av_s,av_indices) {"function":"rankn_i64_binary_available"}
+  av_zero:u64 = const() {"value":0}
+  source_live:bool = compare.ne(source_available,av_zero)
+  values_exact:bool = compare.eq(values_available,av_count)
+  indices_exact:bool = compare.eq(indices_available,av_count)
+  outputs_exact:bool = bool.and(values_exact,indices_exact)
+  capacities_valid:bool = bool.and(source_live,outputs_exact)
+  branch capacities_valid cache(av_s,av_source,av_values,av_indices,av_action,av_count,av_extent,av_inner,source_available) corrupt(av_s)
+block cache(ca_s:mutbuf,ca_source:u64,ca_values:u64,ca_indices:u64,ca_action:u64,ca_count:u64,ca_extent:u64,ca_inner:u64,ca_available:u64)
+  ca_sp:u64 = call(ca_s,ca_source) {"function":"dptr"}
+  ca_vp:u64 = call(ca_s,ca_values) {"function":"dptr"}
+  ca_ip:u64 = call(ca_s,ca_indices) {"function":"dptr"}
+  rank:u64 = call(ca_s,ca_sp) {"function":"getw"}
+  shape:u64 = call(ca_s,ca_source) {"function":"rankn_shape_base"}
+  strides:u64 = call(ca_s,ca_source) {"function":"rankn_stride_base"}
+  data_field:u64 = const() {"value":16}
+  source_data_at:u64 = int.add.wrap(ca_sp,data_field)
+  values_data_at:u64 = int.add.wrap(ca_vp,data_field)
+  indices_data_at:u64 = int.add.wrap(ca_ip,data_field)
+  source_data:u64 = call(ca_s,source_data_at) {"function":"getw"}
+  values_data:u64 = call(ca_s,values_data_at) {"function":"getw"}
+  indices_data:u64 = call(ca_s,indices_data_at) {"function":"getw"}
+  lanes:u64 = int.div.checked(ca_count,ca_extent)
+  ca_zero:u64 = const() {"value":0}
+  jump loop(ca_s,rank,shape,strides,source_data,ca_available,values_data,indices_data,ca_extent,ca_inner,lanes,ca_zero,ca_action)
+block loop(lo_s:mutbuf,lo_rank:u64,lo_shape:u64,lo_strides:u64,lo_source:u64,lo_available:u64,lo_values:u64,lo_indices:u64,lo_extent:u64,lo_inner:u64,lo_lanes:u64,lo_lane:u64,lo_action:u64)
+  more:bool = compare.lt(lo_lane,lo_lanes)
+  branch more lane(lo_s,lo_rank,lo_shape,lo_strides,lo_source,lo_available,lo_values,lo_indices,lo_extent,lo_inner,lo_lanes,lo_lane,lo_action) done()
+block lane(la_s:mutbuf,la_rank:u64,la_shape:u64,la_strides:u64,la_source:u64,la_available:u64,la_values:u64,la_indices:u64,la_extent:u64,la_inner:u64,la_lanes:u64,la_lane:u64,la_action:u64)
+  outer:u64 = int.div.checked(la_lane,la_inner)
+  complete_inner:u64 = int.mul.wrap(outer,la_inner)
+  inner_index:u64 = int.sub.wrap(la_lane,complete_inner)
+  group_start:u64 = int.mul.wrap(complete_inner,la_extent)
+  first:u64 = int.add.wrap(group_start,inner_index)
+  filled:u64 = call(la_s,la_rank,la_shape,la_strides,la_source,la_available,la_values,la_indices,first,la_extent,la_inner,la_action) {"function":"rankn_i64_cumextrema_lane"}
+  la_zero:u64 = const() {"value":0}
+  complete:bool = compare.ne(filled,la_zero)
+  branch complete advance(la_s,la_rank,la_shape,la_strides,la_source,la_available,la_values,la_indices,la_extent,la_inner,la_lanes,la_lane,la_action) failed()
+block advance(ad_s:mutbuf,ad_rank:u64,ad_shape:u64,ad_strides:u64,ad_source:u64,ad_available:u64,ad_values:u64,ad_indices:u64,ad_extent:u64,ad_inner:u64,ad_lanes:u64,ad_lane:u64,ad_action:u64)
+  ad_one:u64 = const() {"value":1}
+  next_lane:u64 = int.add.wrap(ad_lane,ad_one)
+  jump loop(ad_s,ad_rank,ad_shape,ad_strides,ad_source,ad_available,ad_values,ad_indices,ad_extent,ad_inner,ad_lanes,next_lane,ad_action)
+block done()
+  success:u64 = const() {"value":1}
+  ret(success)
+block corrupt(cr_s:mutbuf)
+  error:u64 = const() {"value":9}
+  refused:u64 = call(cr_s,error) {"function":"terror"}
+  ret(refused)
+block failed()
+  failure:u64 = const() {"value":0}
+  ret(failure)
+end

@@ -1,0 +1,53 @@
+fn rankn_i64_cumextrema_lane(s:mutbuf,rank:u64,shape:u64,strides:u64,source_data:u64,available:u64,values_data:u64,indices_data:u64,first:u64,extent:u64,inner:u64,action:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,rank:u64,shape:u64,strides:u64,source_data:u64,available:u64,values_data:u64,indices_data:u64,first:u64,extent:u64,inner:u64,action:u64)
+  zero:u64 = const() {"value":0}
+  jump loop(s,rank,shape,strides,source_data,available,values_data,indices_data,first,extent,inner,action,zero,zero,zero)
+block loop(lo_s:mutbuf,lo_rank:u64,lo_shape:u64,lo_strides:u64,lo_source:u64,lo_available:u64,lo_values:u64,lo_indices:u64,lo_linear:u64,lo_remaining:u64,lo_inner:u64,lo_action:u64,lo_best:u64,lo_best_index:u64,lo_position:u64)
+  lo_zero:u64 = const() {"value":0}
+  more:bool = compare.ne(lo_remaining,lo_zero)
+  branch more offset(lo_s,lo_rank,lo_shape,lo_strides,lo_source,lo_available,lo_values,lo_indices,lo_linear,lo_remaining,lo_inner,lo_action,lo_best,lo_best_index,lo_position) done()
+block offset(of_s:mutbuf,of_rank:u64,of_shape:u64,of_strides:u64,of_source:u64,of_available:u64,of_values:u64,of_indices:u64,of_linear:u64,of_remaining:u64,of_inner:u64,of_action:u64,of_best:u64,of_best_index:u64,of_position:u64)
+  encoded:u64 = call(of_s,of_rank,of_shape,of_strides,of_linear,of_available) {"function":"rankn_checked_linear_offset"}
+  of_zero:u64 = const() {"value":0}
+  valid_offset:bool = compare.ne(encoded,of_zero)
+  branch valid_offset accumulate(of_s,of_rank,of_shape,of_strides,of_source,of_available,of_values,of_indices,of_linear,of_remaining,of_inner,of_action,of_best,of_best_index,of_position,encoded) corrupt(of_s)
+block accumulate(ac_s:mutbuf,ac_rank:u64,ac_shape:u64,ac_strides:u64,ac_source:u64,ac_available:u64,ac_values:u64,ac_indices:u64,ac_linear:u64,ac_remaining:u64,ac_inner:u64,ac_action:u64,ac_best:u64,ac_best_index:u64,ac_position:u64,ac_encoded:u64)
+  one:u64 = const() {"value":1}
+  relative:u64 = int.sub.wrap(ac_encoded,one)
+  width:u64 = const() {"value":8}
+  source_delta:u64 = int.mul.wrap(relative,width)
+  source_at:u64 = int.add.wrap(ac_source,source_delta)
+  word:u64 = call(ac_s,source_at) {"function":"getw"}
+  sign:u64 = const() {"value":9223372036854775808}
+  current_order:u64 = bit.xor(word,sign)
+  best_order:u64 = bit.xor(ac_best,sign)
+  greater_or_equal:bool = compare.ge(current_order,best_order)
+  less_or_equal:bool = compare.le(current_order,best_order)
+  is_max:bool = compare.eq(ac_action,one)
+  two:u64 = const() {"value":2}
+  is_min:bool = compare.eq(ac_action,two)
+  chosen_max:bool = bool.and(is_max,greater_or_equal)
+  chosen_min:bool = bool.and(is_min,less_or_equal)
+  later_extreme:bool = bool.or(chosen_max,chosen_min)
+  ac_zero:u64 = const() {"value":0}
+  first_word:bool = compare.eq(ac_position,ac_zero)
+  chosen:bool = bool.or(first_word,later_extreme)
+  next_best:u64 = select(chosen,word,ac_best)
+  next_best_index:u64 = select(chosen,ac_position,ac_best_index)
+  output_delta:u64 = int.mul.wrap(ac_linear,width)
+  values_at:u64 = int.add.wrap(ac_values,output_delta)
+  indices_at:u64 = int.add.wrap(ac_indices,output_delta)
+  values_stored:u64 = call(ac_s,values_at,next_best) {"function":"putw"}
+  indices_stored:u64 = call(ac_s,indices_at,next_best_index) {"function":"putw"}
+  next_linear:u64 = int.add.wrap(ac_linear,ac_inner)
+  remaining:u64 = int.sub.wrap(ac_remaining,one)
+  next_position:u64 = int.add.wrap(ac_position,one)
+  jump loop(ac_s,ac_rank,ac_shape,ac_strides,ac_source,ac_available,ac_values,ac_indices,next_linear,remaining,ac_inner,ac_action,next_best,next_best_index,next_position)
+block done()
+  success:u64 = const() {"value":1}
+  ret(success)
+block corrupt(cr_s:mutbuf)
+  error:u64 = const() {"value":9}
+  refused:u64 = call(cr_s,error) {"function":"terror"}
+  ret(refused)
+end
