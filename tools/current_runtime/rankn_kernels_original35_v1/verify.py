@@ -9,7 +9,7 @@ import types
 
 HERE = Path(__file__).resolve().parent
 SNAPSHOT = "a82ddc7468afd888518d16ea8efea3164bb3f592341a284b60afabb068cc343f"
-DERIVATIONS = "5efa576f31df34525022cfb0462a583f1691870452ca7bc33a878905551da41e"
+DERIVATIONS = "8e064b0d41be7fc819fa51b835e2878cc3aa9b889642461c6f58c51d1c95fe76"
 SOURCE = "d764c800fd50f693ae33e65999eb9603399e2245952535eda51eaca0240ed180"
 IMAGE = "aecf086a4ea89c4fc0f256f60639f2b5bd610dc9bf37122f7fb0e6ecd58096c0"
 SCRIPTS = {"prepare.py", "run.py", "scope.py", "check_local.py", "stage_predecessor.py", "build_binding.py"}

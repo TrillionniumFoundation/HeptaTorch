@@ -443,6 +443,10 @@ def prepare(args):
         "tests/qualify_current_runtime.py": [
             ('unchanged historical legacy identity validator consumes complete recovered Python source only', '            self.cache["legacy_proof"] = fixed_fixtures.verify_legacy_sources(ROOT, self.baseline(), self.inputs)\n', '            import types\n            historical_inputs = types.SimpleNamespace(bind=current_admission.historical_bind(self.inputs.bind))\n            original_proof = fixed_fixtures.verify_legacy_sources(ROOT, self.baseline(), historical_inputs)\n            actual_inverses = {}\n            for relative, row in original_proof["files"].items():\n                actual = self.inputs.bind(ROOT / relative)\n                if sha(actual) == row["derived_sha256"]:\n                    historical = actual\n                    inverse = dict(original_sha256=sha(actual), derived_sha256=sha(actual),\n                        whole_file_inverse_exact=True, stages=0,\n                        explicit_subject="unchanged complete canonical800 Python source",\n                        native_execution_performed=False, historical_PASS_transferred=False)\n                else:\n                    historical, inverse = current_admission.restore_observer(relative, actual, self.inputs.bind)\n                require(sha(historical) == row["derived_sha256"] and inverse["whole_file_inverse_exact"] is True,\n                        "every current legacy observer recovers the exact original identity-proof subject")\n                actual_inverses[relative] = inverse\n            self.cache["legacy_proof"] = dict(original_proof,\n                explicit_subject="unchanged historical canonical800 legacy source identity proof",\n                actual_derived_observer_inverses=actual_inverses,\n                historical_native_or_numerical_results_transferred=False)\n'),
         ],
+        "tests/current_runtime_legacy/sum32.py": [
+            ("bind actual legacy runner and preserve complete historical identity by whole-source inverse", "        inputs.bind(helper_path, LEGACY_RUNNER_SHA)\n", "        actual_helper = inputs.bind(helper_path, \"@ACTUAL_LEGACY_RUNNER_SHA@\")\n        admission_path = ROOT / \"tools/current_runtime/successor_admission/runtime.py\"\n        inputs.bind(admission_path, \"8c8ae58674b3c9a3218f29b0de5fa41dcf4f3b32645953c66bdd388a6e68f435\")\n        admission_reader = load(admission_path, \"current_sum32_complete_observer_admission\")\n        historical_helper, complete_helper_inverse = admission_reader.restore_observer(\n            \"tests/current_runtime_legacy/run.py\", actual_helper, inputs.bind)\n        require(sha(historical_helper) == LEGACY_RUNNER_SHA\n                and complete_helper_inverse[\"whole_file_inverse_exact\"] is True,\n                \"complete actual legacy runner inverse recovers the exact historical source\")\n".replace("@ACTUAL_LEGACY_RUNNER_SHA@", sha(derived["tests/current_runtime_legacy/run.py"]))),
+            ("label actual and historical complete build-admission source identities separately", "                      build_admission_code_sha256=LEGACY_RUNNER_SHA)\n", "                      build_admission_code_sha256=sha(actual_helper),\n                      historical_build_admission_code_sha256=LEGACY_RUNNER_SHA,\n                      complete_build_admission_source_inverse=complete_helper_inverse)\n"),
+        ],
         CONSTRUCTOR: [
             ("actual reset wrapper satisfies the separately proved original ViewInfo closure",
              '        expected = config["function_pins"][name]\n        require(name in bodies and sha(bodies[name]) == expected, "ViewInfo root contract changed: " + name)\n',
@@ -486,7 +490,7 @@ def prepare(args):
         derived[relative] = after
         current_observer_proofs[relative] = proof
     typed_preparation_path = HERE / "typed_detach_preparation.py"
-    typed_preparation = load(typed_preparation_path, inputs.bind(typed_preparation_path, "12cfd6745fe36d4df19c970d7477ffc93acf55cebb59fc707934f2afef58262c"),
+    typed_preparation = load(typed_preparation_path, inputs.bind(typed_preparation_path, "99f0520a453321c9606ec47fadb7c58bbcc7ff011984ba16e72532c30342cb24"),
         "rankn_original35_typed_detach_preparation")
     typed_pins, typed_source_proof = typed_preparation.prepare(
         candidate_repo, candidate, output, inputs, derived, records, helper_edit)
@@ -625,6 +629,13 @@ def prepare(args):
     actual_runtime = load(actual_runtime_path, inputs.bind(actual_runtime_path), "rankn_actual_runtime_configuration_admission")
     need(actual_runtime.profile(inputs.bind) == profile,
          "unchanged runtime reader admits every actual helper and component inventory input")
+    read_relocation_path = HERE / "typed_detach_read_relocation_admission.py"
+    read_relocation = load(read_relocation_path, inputs.bind(read_relocation_path, "e86423812eaf730de0ea66a2ed32b9ca6f5d53c4d36930bbb19015297c0e82f6"),
+        "rankn_original35_typed_detach_successful_read_admission")
+    read_relocation_proof = read_relocation.prove(candidate_repo, first, second, source_manifest, profile, inputs)
+    read_relocation_proof_path = output / "rankn-typed-detach-read-relocation-source-admission.json"
+    write(read_relocation_proof_path, encoded(read_relocation_proof))
+    inputs.bind(read_relocation_proof_path)
     typed_reference_admission = typed_preparation.bind_preflight(
         candidate, first, profile["build_sha256"], inputs, output)
     coordinator_path = candidate / "tests/qualify_current_runtime.py"
@@ -640,6 +651,54 @@ def prepare(args):
     legacy_proof_path = output / "rankn-legacy-source-preflight.json"
     write(legacy_proof_path, encoded(legacy_proof))
     inputs.bind(legacy_proof_path, sha(encoded(legacy_proof)))
+    sum32_source = legacy_fixture.shared()
+    sum32_supervisor_path = candidate / "tests/current_runtime_process.py"
+    sum32_supervisor = load(sum32_supervisor_path,
+        inputs.bind(sum32_supervisor_path, "36e3432deac48085ba0586c85547cee8432d1533c5915238db2439b43dbca523"),
+        "rankn_sum32_source_preflight_supervisor")
+    sum32_output = output / "rankn-sum32-source-preflight"
+    sum32_execution = output / "rankn-sum32-source-preflight-execution"
+    sum32_execution.mkdir()
+    sum32_command = [sys.executable, "-I", "-S", "-B",
+        str(candidate / "tests/current_runtime_legacy/sum32.py"),
+        "--build-directory", str(first), "--expected-build-sha256", profile["build_sha256"],
+        "--original-source", str(sum32_source / "original32-source"),
+        "--parent-source", str(sum32_source / "parent-native32-source"),
+        "--reference-source", str(sum32_source / "reference32-source"),
+        "--reference", str(sum32_source / "reference32/actual.json"),
+        "--output", str(sum32_output), "--prepare-only"]
+    sum32_receipt = sum32_supervisor.execute(sum32_command, sum32_execution, 3600,
+                                            cwd=candidate, mirror_stderr=True)
+    write(sum32_execution / "process.json", encoded(sum32_receipt))
+    need(sum32_receipt["started"] is True and sum32_receipt["exit_code"] == 0
+         and sum32_receipt["stdout_EOF"] is True and sum32_receipt["stderr_EOF"] is True
+         and sum32_receipt["stderr_bytes"] == 0 and not sum32_receipt.get("timed_out")
+         and not sum32_receipt.get("forced_cleanup") and not sum32_receipt.get("cleanup_errors")
+         and not sum32_receipt.get("running_descendants_after_cleanup"),
+         "the actual Sum32 source entry completes under unchanged process supervision")
+    sum32_report = json.loads(inputs.bind(sum32_output / "report.json"))
+    need(sum32_report["status"] == "PREPARED_NOT_RUN"
+         and sum32_report["case_count"] == 32 and sum32_report["event_count"] == 626
+         and sum32_report["cases"] == []
+         and sum32_report["all32_execution_index"] == [
+             dict(index=index, status="NOT_RUN") for index in range(32)]
+         and sum32_report["native_executed"] is False
+         and sum32_report["Torch_executed"] is False and sum32_report["compiler_executed"] is False
+         and sum32_report["all_inputs_unchanged"] is True
+         and sum32_report["input_recheck_errors"] == []
+         and sum32_report["old_PASS_transferred"] is False,
+         "all original Sum32 build/source/reference admission passes without executing numerical cases")
+    need(sum32_report["complete_build_admission_source_inverse"]["whole_file_inverse_exact"] is True
+         and sum32_report["historical_build_admission_code_sha256"]
+             == "e4f3c6118ce66bcec7489533a876652075674bca86ecb05cb4183b0a1780cb42"
+         and sum32_report["build_admission_code_sha256"]
+             == sha(inputs.bind(candidate / "tests/current_runtime_legacy/run.py")),
+         "the real Sum32 entry binds both full actual and recovered historical runner identities")
+    for spelling, row in sum32_report["checked_inputs"].items():
+        path = Path(spelling)
+        need(len(inputs.bind(path, row["sha256"])) == row["bytes"]
+             and path.stat().st_mode & 0o777 == row["mode"],
+             "every actual Sum32 source-preparation input remains exact")
     live32_path = candidate / "tests/current_runtime_live32.py"
     live32 = load(live32_path, inputs.bind(live32_path), "rankn_actual_live32_source_preflight")
     live32_output = output / "rankn-live32-source-preflight"
@@ -711,6 +770,7 @@ def prepare(args):
         resource_groups=7, original76_cases=76, all206_whole_file_inverses_verified=True,
         typed_detach_extra_reference_files=19, typed_detach_source_proof_sha256=sha(encoded(typed_source_proof)),
         typed_detach_reference_admission=typed_reference_admission,
+        typed_detach_successful_read_source_admission=read_relocation_proof,
         rank_public_hold_source_proof_sha256=sha(encoded(rank_guard_source_proof)),
         fixed_reference_unique_files=12570, fixed_reference_bytes=reference_bytes, original_extension_stages_preserved=len(preserved_tail),
         actual_two_cold_original_build_predicates_replayed=True, complete_cold_file_comparisons=comparisons,

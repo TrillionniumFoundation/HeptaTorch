@@ -262,7 +262,7 @@ class Successor:
         _, before, before_raw = driver.n.capture(label + "/read-before")
         got = driver.n.tensor(token)
         _, after, after_raw = driver.n.capture(label + "/read-after")
-        need(before_raw == after_raw and before["pointer"] == after["pointer"],
+        need(before_raw == after_raw,
              "actual public metadata/raw reads leave every Owner byte unchanged")
         mapping = {"dtype": "dtype", "shape": "shape", "strides": "strides", "numel": "numel",
                    "element_size": "width", "storage_bytes": "storage_bytes", "version": "version",
