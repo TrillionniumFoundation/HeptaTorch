@@ -1,0 +1,1232 @@
+{
+  "ABI": {
+    "rank_byte": 0,
+    "shape_base_byte": 8,
+    "storage_offset_byte": 72,
+    "stride_base_byte": 40,
+    "unused_axes_zero": true
+  },
+  "corrected_80_byte_payload": [
+    1,
+    1,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0
+  ],
+  "files": {
+    "framework-derivation.json": {
+      "after_sha256": "2b5a15a1f7b2f96b5b898e3748fd1ef5715f874d148804fb1a1654fdaaca922e",
+      "before_sha256": "2b5a15a1f7b2f96b5b898e3748fd1ef5715f874d148804fb1a1654fdaaca922e",
+      "edits": []
+    },
+    "gate.py": {
+      "after_sha256": "b592bfbe8556d5a44790404c648c01e7d977a3ae84f238009e990ae7d9ebd118",
+      "before_sha256": "994b0f50159d38a7cd2822e2d42c53c2c3aafab6787e4dc220f68a0e00ead7b1",
+      "edits": [
+        {
+          "after": "\"\"\"Seventeen frozen legacy families: valid inline controls, extended-handle refusal, exact Owner rollback.\"\"\"\nfrom pathlib import Path\nimport hashlib,importlib.util,struct,sys\nP=Path(__file__).with_name(\"original_gate.py\");raw=P.read_bytes()\nassert hashlib.sha256(raw).hexdigest()==\"48cdc63d1b646719dc73261b875fe124d7c4a46dc0a4d2850c4d4f5d903d2a40\"\nsp=importlib.util.spec_from_file_location(\"rankn_legacy_original_physical_gate\",P)\noriginal=importlib.util.module_from_spec(sp);sys.modules[sp.name]=original\nexec(compile(raw,str(P),\"exec\",dont_inherit=True,optimize=0),original.__dict__)\nneed=original.need\nU64=(1<<64)-1\ndef legal_response(w,reply,opcode):\n status,records=w.parse(reply)\n need(status==0 and len(records)==1 and set(records[0])=={\"opcode\",\"value\",\"payload\"} and records[0][\"opcode\"]==opcode,\n      \"complete legal inline outer status, record error and exact decoded record fields\")\n return records\ndef observer_controls(w):\n response=lambda opcode,error,value,payload=b\"\":struct.pack(\"<4Q\",opcode,error,value,len(payload))+payload\n envelope=lambda count,status,body=b\"\":b\"HTORSP03\"+struct.pack(\"<3Q\",3,count,status)+body\n good=envelope(1,0,response(13,0,1,bytes(128)))\n need(legal_response(w,good,13)==[dict(opcode=13,value=1,payload=bytes(128))],\"frozen wire emits no per-record status key\")\n variants=[\n (\"outer-error\",envelope(0,1)),\n (\"record-error\",envelope(1,0,response(13,1,1,bytes(128)))),\n (\"wrong-opcode\",envelope(1,0,response(12,0,1,bytes(128)))),\n (\"missing-record\",envelope(0,0)),\n (\"extra-record\",envelope(2,0,response(13,0,1)+response(13,0,1))),\n (\"bad-magic\",b\"BADMAGIC\"+good[8:]),\n (\"bad-version\",good[:8]+struct.pack(\"<Q\",2)+good[16:]),\n (\"truncated-header\",good[:31]),\n (\"truncated-record\",good[:63]),\n (\"truncated-payload\",good[:-1]),\n (\"trailing-byte\",good+b\"\\0\"),\n (\"oversized-payload\",envelope(1,0,struct.pack(\"<4Q\",13,0,1,129)+bytes(128)))]\n rejected=[]\n for name,raw in variants:\n  try:legal_response(w,raw,13)\n  except(AssertionError,KeyError,ValueError,struct.error):rejected.append(name)\n  else:raise AssertionError(\"accepted actual response schema corruption \"+name)\n need(len(rejected)==12,\"all complete response schema controls\")\n return dict(valid_original_record=True,synthetic_response_refusals=rejected,native_executed=False)\ndef expected_legacy_status(family,label):\n need(type(family)is int and 0<=family<17 and type(label)is str,\"explicit old entry family and operation label\")\n return 1 if family==16 and label in(\"geometry-public-read\",\"geometry-public-release\")else 7\ndef legacy_refusal(w,reply,family,label):\n status,records=w.parse(reply)\n need(status==expected_legacy_status(family,label)and records==[],(\"exact declared incompatible-owned-format or private-hold refusal\",family,label,status,records))\n return status,records\ndef legacy_status_controls(w):\n bad=[];response=lambda status:b\"HTORSP03\"+struct.pack(\"<3Q\",3,0,status)\n for family,label,wanted in((0,\"metadata-mode0\",7),(16,\"geometry-public-read\",1),(16,\"geometry-public-release\",1)):\n  need(legacy_refusal(w,response(wanted),family,label)==(wanted,[]),\"independent public error-class declaration\")\n  for observed in(0,1,7,9):\n   if observed==wanted:continue\n   try:legacy_refusal(w,response(observed),family,label)\n   except(AssertionError,ValueError,struct.error):bad.append([family,label,observed])\n   else:raise AssertionError(\"accepted wrong exact legacy refusal code\")\n need(len(bad)==9,\"all wrong status classes, including canonical success, refused\")\n return dict(status_refusals=bad,public_error_classes=dict(incompatible_owned_format=7,private_handle=1),native_executed=False)\ndef record_result(record):\n need(set(record)=={\"opcode\",\"value\",\"payload\"}and type(record[\"opcode\"])is int and type(record[\"value\"])is int and type(record[\"payload\"])is bytes,\"complete recorded public result schema\")\n return dict(opcode=record[\"opcode\"],value=record[\"value\"],payload_hex=record[\"payload\"].hex())\ndef fixture_result(ref,positive,failures,before,extra_before):\n need(type(ref[\"spec\"][\"index\"])is int and 0<=ref[\"spec\"][\"index\"]<1998,\"actual frozen reference index belongs to its spec\")\n return dict(reference_index=ref[\"spec\"][\"index\"],positive_controls=positive,negative_controls=failures,original_input=before,other_extended=extra_before)\ndef family_result(family,row,results,first,last,terminal_counts):\n return dict(index=family,family=row[\"family\"],fixtures=results,first_frame=first,last_frame=last,terminal_counts=terminal_counts)\ndef counters():\n return dict(cases=0,extended_fixtures=0,expected_legacy_refusals=0,positive_controls=0,Owner_audits=0,snapshots=0,stale_refusals=0,released_extended=0)\ndef audit(state,native,count,label):\n original.audit(native);count[\"Owner_audits\"]+=1\ndef observe(state,native,handle,expected,label,count):\n result=original.observe(state,native,handle,expected,label);count[\"snapshots\"]+=1;return result\ndef commands(w,f,h,n):\n x,a,b,y,seed,g,other=(h[k]for k in(\"x\",\"a\",\"b\",\"y\",\"seed\",\"geometry\",\"other\"))\n shape=w.Payload(struct.pack(\"<5Q\",1,n,0,0,0))\n sliced=w.Payload(struct.pack(\"<10Q\",1,1,0,0,0,1,0,0,0,0))\n cat=lambda left,right:w.Payload(struct.pack(\"<3Q\",2,left,right))\n if f==0:return [(\"metadata-mode0\",(13,x,0)),(\"gradfn-mode1\",(13,x,1))]\n if f==1:return [(\"typed-detach\",(19,x))]\n if f==2:return [(\"requires-false\",(90,x,0)),(\"requires-true\",(90,x,1))]\n if f==3:return [(\"retain-grad\",(93,x))]\n if f==4:return [(\"typed-fill-nograd\",(100,x,0x3f800000,1))]\n if f in(5,6,7):\n  op=(143,144,145)[f-5]\n  return [(\"format-%d\"%fmt,(op,x,fmt))for fmt in range(5)]\n if f==8:return [(\"self\",(146,x,x)),(\"left-extended\",(146,x,a)),(\"right-extended\",(146,a,x)),(\"two-extended-left\",(146,x,other)),(\"two-extended-right\",(146,other,x))]\n if f in(9,10):\n  op=57 if f==9 else 58\n  return [(role+\"-retain-%d\"%retain,(op,x,seed,retain)if role==\"output\"else(op,y,x,retain))for retain in(0,1)for role in(\"output\",\"seed\")]\n if f==11:return [(\"mode-%d\"%mode,(140,x,0,mode))for mode in(0,1)]\n if f in(12,13):\n  op=141 if f==12 else 142;t=y if op==141 else a\n  return [(\"output\",(op,x,seed,t,0,1,1,0)),(\"seed\",(op,y,x,t,0,1,1,0)),(\"target-first\",(op,y,seed,x,0,1,1,0)),(\"target-second\",(op,y,seed,t,x,2,1,0))]\n if f==14:return [(\"sum\",(4,7,x)),(\"axis-sum\",(20,18,x,0,0)),(\"count-nonzero\",(138,x,U64,0,0,2)),(\"transpose\",(6,x,0,0)),\n  (\"view\",(17,x,1,n,0,0,0)),(\"reshape\",(112,x,shape,40)),(\"strided-slice\",(111,x,sliced,80)),\n  (\"concat-first\",(34,0,cat(x,a))),(\"concat-second\",(34,0,cat(a,x)))]\n if f==15:return [(\"wrapped-scalar\",(114,x,0x3ff0000000000000)),(\"to-copy\",(108,x,0,1,0)),(\"explicit-copy\",(109,x,0,0))]\n if f==16:return [(\"geometry-public-read\",(50,g,0,1)),(\"geometry-public-release\",(45,g)),(\"legacy-release\",(41,x)),\n  (\"weak-source\",(42,x)),(\"public-saved-source\",(46,x)),(\"data-alias\",(55,x)),\n  (\"saved-input\",(107,x,0)),(\"saved-noise\",(107,x,1)),(\"saved-result\",(107,x,2))]\n raise AssertionError(\"unlisted legacy family\")\ndef execute(state,native,row,count):\n ctx=state[\"ctx\"];w=ctx[\"wire\"];family=row[\"index\"];initial=ctx[\"life\"].counts(native.owner(),ctx[\"Memory\"])\n first=native.frames+1;results=[]\n for ordinal,ref in enumerate(row[\"baselines\"]):\n  native.phase=\"legacy-%02d-fixture-%02d-setup\"%(family,ordinal)\n  x=original.create(w,native,ref[\"spec\"]);a=original.create(w,native,row[\"inline\"][\"spec\"]);owned=[a];other=0\n  def run(record,role=\"value\"):\n   rs=legal_response(w,native.exchange(w.packet([record])),record[0])\n   r=rs[0]\n   if role==\"tensor\":need(r[\"value\"]>0,\"real public Tensor result\");owned.append(r[\"value\"])\n   if role==\"partial\":need(len(r[\"payload\"])==32 and struct.unpack(\"<4Q\",r[\"payload\"])[0]==0,\"partial success includes its actual payload status\")\n   count[\"positive_controls\"]+=1\n   return record_result(r)\n  b=a;seed=a;y=a\n  if family in(8,14):\n   b=original.create(w,native,row[\"inline\"][\"spec\"]);owned.append(b)\n  if family in(3,9,10,12,13,16):\n   native.run([(90,a,1)])\n  if family in(9,10,12,13,16):\n   seed=original.create(w,native,row[\"inline\"][\"spec\"]);owned.append(seed)\n   y=native.run([(21,20,a,0)])[0][\"value\"];owned.append(y)\n  if family==8:other=original.create(w,native,ref[\"spec\"])\n  audit(state,native,count,\"setup\")\n  before=observe(state,native,x,ref[\"before\"],\"frozen original extended input\",count)\n  extra_before=observe(state,native,other,ref[\"before\"],\"second extended input\",count)if other else None\n  h=dict(x=x,a=a,b=b,y=y,seed=seed,geometry=before[\"geometry_hold\"],other=other)\n  n=row[\"inline\"][\"before\"][\"numel\"];positive=[]\n  native.phase=\"legacy-%02d-fixture-%02d-inline-positive\"%(family,ordinal)\n  if family==0:positive=[run((13,a,0)),run((13,a,1))]\n  elif family==1:positive=[run((19,a),\"tensor\")]\n  elif family==2:positive=[run((90,a,1)),run((90,a,0))]\n  elif family==3:positive=[run((93,a))]\n  elif family==4:positive=[run((100,a,0x3f800000,1))]\n  elif family==5:positive=[run((143,a,0),\"tensor\")]\n  elif family==6:\n   positive=[run((144,a,0))];need(positive[0][\"value\"]==1,\"fixed inline C-positive\")\n  elif family==7:positive=[run((145,a,0),\"tensor\")]\n  elif family==8:\n   positive=[run((146,a,a))];need(positive[0][\"value\"]==1,\"real inline self set-to-positive\")\n  elif family==9:positive=[run((57,y,seed,1))]\n  elif family==10:positive=[run((58,y,seed,1),\"partial\")]\n  elif family==11:positive=[run((140,a,0,1),\"tensor\")]\n  elif family==12:\n   r=run((141,y,seed,y,0,1,1,0));need(bytes.fromhex(r[\"payload_hex\"])==struct.pack(\"<Q\",seed)and r[\"value\"]==seed,\"same-edge returns real extra public seed reference\")\n   owned.append(seed);positive=[r]\n  elif family==13:\n   r=run((142,y,seed,a,0,1,1,0));payload=bytes.fromhex(r[\"payload_hex\"])\n   need(len(payload)==8 and struct.unpack(\"<Q\",payload)[0]==r[\"value\"]and r[\"value\"]>0,\"general-targeted real Tensor response\")\n   owned.append(r[\"value\"]);positive=[r]\n  elif family==14:\n   ph=dict(h,x=a,other=b)\n   for label,record in commands(w,family,ph,n):positive.append(dict(label=label,**run(record,\"tensor\")))\n  elif family==15:\n   ph=dict(h,x=a)\n   for label,record in commands(w,family,ph,n):positive.append(dict(label=label,**run(record,\"tensor\")))\n  elif family==16:\n   weak=run((42,a))[\"value\"];hold=run((43,weak))[\"value\"]\n   positive.extend([run((50,hold,0,1)),run((45,hold)),run((44,weak))])\n   saved=run((46,a))[\"value\"];positive.extend([run((47,saved)),run((49,saved,0,1)),run((56,saved),\"tensor\"),run((48,saved)),run((55,a),\"tensor\"),run((107,y,2),\"tensor\")])\n  audit(state,native,count,\"positive controls\")\n  need(observe(state,native,x,ref[\"before\"],\"extended input unaffected by independent legal operations\",count)==before,\"positive controls preserve original extended object\")\n  failures=[]\n  for label,record in commands(w,family,h,n):\n   native.phase=\"legacy-%02d-fixture-%02d-%s\"%(family,ordinal,label)\n   packet=w.packet([record]);prior=native.owner();reply=native.exchange(packet);status,records=w.parse(reply);after=native.owner()\n   need((status,records)==legacy_refusal(w,reply,family,label),\"exact declared public status class before any legacy geometry/AD body\")\n   need(prior==after,\"exact entire Owner pointer,length,live,bytes rollback\")\n   count[\"expected_legacy_refusals\"]+=1;audit(state,native,count,\"after legacy refusal\")\n   need(observe(state,native,x,ref[\"before\"],\"all original data,geometry,Storage,Version unchanged\",count)==before,\"extended input identity and value unchanged\")\n   if other:need(observe(state,native,other,ref[\"before\"],\"second extended unchanged\",count)==extra_before,\"other extended identity unchanged\")\n   failures.append(dict(label=label,status=status,request_sha256=original.sha(packet),response_sha256=original.sha(reply),Owner_sha256=original.sha(prior[\"bytes\"])))\n  native.phase=\"legacy-%02d-fixture-%02d-release\"%(family,ordinal)\n  for handle in reversed(owned):native.run([(41,handle)])\n  for handle in ([other]if other else [])+[x]:\n   native.run([(147,1,5,handle)]);native.error([(147,1,2,handle)],1);count[\"stale_refusals\"]+=1;count[\"released_extended\"]+=1\n  audit(state,native,count,\"complete releases\")\n  ctx[\"life\"].assert_results(initial,ctx[\"life\"].counts(native.owner(),ctx[\"Memory\"]),0)\n  count[\"extended_fixtures\"]+=1\n  results.append(fixture_result(ref,positive,failures,before,extra_before))\n count[\"cases\"]+=1\n return family_result(family,row,results,first,native.frames,ctx[\"life\"].counts(native.owner(),ctx[\"Memory\"]))\ndef expected_refusals(rows,w):\n h=dict(x=4311744513,a=4311744514,b=4311744515,y=4311744516,seed=4311744517,geometry=4395630593,other=4311744518)\n return sum(len(row[\"baselines\"])*len(commands(w,row[\"index\"],h,row[\"inline\"][\"before\"][\"numel\"]))for row in rows)\ndef final_check(rows,count,w):\n fixtures=sum(len(row[\"baselines\"])for row in rows);extra=sum(len(row[\"baselines\"])for row in rows if row[\"index\"]==8)\n need(len(rows)==count[\"cases\"]==17 and count[\"extended_fixtures\"]==fixtures and count[\"expected_legacy_refusals\"]==expected_refusals(rows,w)\n  and count[\"stale_refusals\"]==count[\"released_extended\"]==fixtures+extra and count[\"positive_controls\"]>=fixtures,\"every frozen family, fixture, refusal, legitimate control and release\")\n",
+          "before": "\"\"\"Seventeen frozen legacy families: valid inline controls, extended-handle refusal, exact Owner rollback.\"\"\"\nfrom pathlib import Path\nimport hashlib,importlib.util,struct,sys\nP=Path(__file__).with_name(\"original_gate.py\");raw=P.read_bytes()\nassert hashlib.sha256(raw).hexdigest()==\"48cdc63d1b646719dc73261b875fe124d7c4a46dc0a4d2850c4d4f5d903d2a40\"\nsp=importlib.util.spec_from_file_location(\"rankn_legacy_original_physical_gate\",P)\noriginal=importlib.util.module_from_spec(sp);sys.modules[sp.name]=original\nexec(compile(raw,str(P),\"exec\",dont_inherit=True,optimize=0),original.__dict__)\nneed=original.need\nU64=(1<<64)-1\ndef legal_response(w,reply,opcode):\n status,records=w.parse(reply)\n need(status==0 and len(records)==1 and set(records[0])=={\"opcode\",\"value\",\"payload\"} and records[0][\"opcode\"]==opcode,\n      \"complete legal inline outer status, record error and exact decoded record fields\")\n return records\ndef observer_controls(w):\n response=lambda opcode,error,value,payload=b\"\":struct.pack(\"<4Q\",opcode,error,value,len(payload))+payload\n envelope=lambda count,status,body=b\"\":b\"HTORSP03\"+struct.pack(\"<3Q\",3,count,status)+body\n good=envelope(1,0,response(13,0,1,bytes(128)))\n need(legal_response(w,good,13)==[dict(opcode=13,value=1,payload=bytes(128))],\"frozen wire emits no per-record status key\")\n variants=[\n (\"outer-error\",envelope(0,1)),\n (\"record-error\",envelope(1,0,response(13,1,1,bytes(128)))),\n (\"wrong-opcode\",envelope(1,0,response(12,0,1,bytes(128)))),\n (\"missing-record\",envelope(0,0)),\n (\"extra-record\",envelope(2,0,response(13,0,1)+response(13,0,1))),\n (\"bad-magic\",b\"BADMAGIC\"+good[8:]),\n (\"bad-version\",good[:8]+struct.pack(\"<Q\",2)+good[16:]),\n (\"truncated-header\",good[:31]),\n (\"truncated-record\",good[:63]),\n (\"truncated-payload\",good[:-1]),\n (\"trailing-byte\",good+b\"\\0\"),\n (\"oversized-payload\",envelope(1,0,struct.pack(\"<4Q\",13,0,1,129)+bytes(128)))]\n rejected=[]\n for name,raw in variants:\n  try:legal_response(w,raw,13)\n  except(AssertionError,KeyError,ValueError,struct.error):rejected.append(name)\n  else:raise AssertionError(\"accepted actual response schema corruption \"+name)\n need(len(rejected)==12,\"all complete response schema controls\")\n return dict(valid_original_record=True,synthetic_response_refusals=rejected,native_executed=False)\ndef expected_legacy_status(family,label):\n need(type(family)is int and 0<=family<17 and type(label)is str,\"explicit old entry family and operation label\")\n return 1 if family==16 and label in(\"geometry-public-read\",\"geometry-public-release\")else 7\ndef legacy_refusal(w,reply,family,label):\n status,records=w.parse(reply)\n need(status==expected_legacy_status(family,label)and records==[],(\"exact declared incompatible-owned-format or private-hold refusal\",family,label,status,records))\n return status,records\ndef legacy_status_controls(w):\n bad=[];response=lambda status:b\"HTORSP03\"+struct.pack(\"<3Q\",3,0,status)\n for family,label,wanted in((0,\"metadata-mode0\",7),(16,\"geometry-public-read\",1),(16,\"geometry-public-release\",1)):\n  need(legacy_refusal(w,response(wanted),family,label)==(wanted,[]),\"independent public error-class declaration\")\n  for observed in(0,1,7,9):\n   if observed==wanted:continue\n   try:legacy_refusal(w,response(observed),family,label)\n   except(AssertionError,ValueError,struct.error):bad.append([family,label,observed])\n   else:raise AssertionError(\"accepted wrong exact legacy refusal code\")\n need(len(bad)==9,\"all wrong status classes, including canonical success, refused\")\n return dict(status_refusals=bad,public_error_classes=dict(incompatible_owned_format=7,private_handle=1),native_executed=False)\ndef record_result(record):\n need(set(record)=={\"opcode\",\"value\",\"payload\"}and type(record[\"opcode\"])is int and type(record[\"value\"])is int and type(record[\"payload\"])is bytes,\"complete recorded public result schema\")\n return dict(opcode=record[\"opcode\"],value=record[\"value\"],payload_hex=record[\"payload\"].hex())\ndef fixture_result(ref,positive,failures,before,extra_before):\n need(type(ref[\"spec\"][\"index\"])is int and 0<=ref[\"spec\"][\"index\"]<1998,\"actual frozen reference index belongs to its spec\")\n return dict(reference_index=ref[\"spec\"][\"index\"],positive_controls=positive,negative_controls=failures,original_input=before,other_extended=extra_before)\ndef family_result(family,row,results,first,last,terminal_counts):\n return dict(index=family,family=row[\"family\"],fixtures=results,first_frame=first,last_frame=last,terminal_counts=terminal_counts)\ndef counters():\n return dict(cases=0,extended_fixtures=0,expected_legacy_refusals=0,positive_controls=0,Owner_audits=0,snapshots=0,stale_refusals=0,released_extended=0)\ndef audit(state,native,count,label):\n original.audit(native);count[\"Owner_audits\"]+=1\ndef observe(state,native,handle,expected,label,count):\n result=original.observe(state,native,handle,expected,label);count[\"snapshots\"]+=1;return result\ndef commands(w,f,h,n):\n x,a,b,y,seed,g,other=(h[k]for k in(\"x\",\"a\",\"b\",\"y\",\"seed\",\"geometry\",\"other\"))\n shape=w.Payload(struct.pack(\"<5Q\",1,n,0,0,0))\n sliced=w.Payload(struct.pack(\"<10Q\",1,0,1,0,0,0,1,0,0,0))\n cat=lambda left,right:w.Payload(struct.pack(\"<3Q\",2,left,right))\n if f==0:return [(\"metadata-mode0\",(13,x,0)),(\"gradfn-mode1\",(13,x,1))]\n if f==1:return [(\"typed-detach\",(19,x))]\n if f==2:return [(\"requires-false\",(90,x,0)),(\"requires-true\",(90,x,1))]\n if f==3:return [(\"retain-grad\",(93,x))]\n if f==4:return [(\"typed-fill-nograd\",(100,x,0x3f800000,1))]\n if f in(5,6,7):\n  op=(143,144,145)[f-5]\n  return [(\"format-%d\"%fmt,(op,x,fmt))for fmt in range(5)]\n if f==8:return [(\"self\",(146,x,x)),(\"left-extended\",(146,x,a)),(\"right-extended\",(146,a,x)),(\"two-extended-left\",(146,x,other)),(\"two-extended-right\",(146,other,x))]\n if f in(9,10):\n  op=57 if f==9 else 58\n  return [(role+\"-retain-%d\"%retain,(op,x,seed,retain)if role==\"output\"else(op,y,x,retain))for retain in(0,1)for role in(\"output\",\"seed\")]\n if f==11:return [(\"mode-%d\"%mode,(140,x,0,mode))for mode in(0,1)]\n if f in(12,13):\n  op=141 if f==12 else 142;t=y if op==141 else a\n  return [(\"output\",(op,x,seed,t,0,1,1,0)),(\"seed\",(op,y,x,t,0,1,1,0)),(\"target-first\",(op,y,seed,x,0,1,1,0)),(\"target-second\",(op,y,seed,t,x,2,1,0))]\n if f==14:return [(\"sum\",(4,7,x)),(\"axis-sum\",(20,18,x,0,0)),(\"count-nonzero\",(138,x,U64,0,0,2)),(\"transpose\",(6,x,0,0)),\n  (\"view\",(17,x,1,n,0,0,0)),(\"reshape\",(112,x,shape,40)),(\"strided-slice\",(111,x,sliced,80)),\n  (\"concat-first\",(34,0,cat(x,a))),(\"concat-second\",(34,0,cat(a,x)))]\n if f==15:return [(\"wrapped-scalar\",(114,x,0x3ff0000000000000)),(\"to-copy\",(108,x,0,1,0)),(\"explicit-copy\",(109,x,0,0))]\n if f==16:return [(\"geometry-public-read\",(50,g,0,1)),(\"geometry-public-release\",(45,g)),(\"legacy-release\",(41,x)),\n  (\"weak-source\",(42,x)),(\"public-saved-source\",(46,x)),(\"data-alias\",(55,x)),\n  (\"saved-input\",(107,x,0)),(\"saved-noise\",(107,x,1)),(\"saved-result\",(107,x,2))]\n raise AssertionError(\"unlisted legacy family\")\ndef execute(state,native,row,count):\n ctx=state[\"ctx\"];w=ctx[\"wire\"];family=row[\"index\"];initial=ctx[\"life\"].counts(native.owner(),ctx[\"Memory\"])\n first=native.frames+1;results=[]\n for ordinal,ref in enumerate(row[\"baselines\"]):\n  native.phase=\"legacy-%02d-fixture-%02d-setup\"%(family,ordinal)\n  x=original.create(w,native,ref[\"spec\"]);a=original.create(w,native,row[\"inline\"][\"spec\"]);owned=[a];other=0\n  def run(record,role=\"value\"):\n   rs=legal_response(w,native.exchange(w.packet([record])),record[0])\n   r=rs[0]\n   if role==\"tensor\":need(r[\"value\"]>0,\"real public Tensor result\");owned.append(r[\"value\"])\n   if role==\"partial\":need(len(r[\"payload\"])==32 and struct.unpack(\"<4Q\",r[\"payload\"])[0]==0,\"partial success includes its actual payload status\")\n   count[\"positive_controls\"]+=1\n   return record_result(r)\n  b=a;seed=a;y=a\n  if family in(8,14):\n   b=original.create(w,native,row[\"inline\"][\"spec\"]);owned.append(b)\n  if family in(3,9,10,12,13,16):\n   native.run([(90,a,1)])\n  if family in(9,10,12,13,16):\n   seed=original.create(w,native,row[\"inline\"][\"spec\"]);owned.append(seed)\n   y=native.run([(21,20,a,0)])[0][\"value\"];owned.append(y)\n  if family==8:other=original.create(w,native,ref[\"spec\"])\n  audit(state,native,count,\"setup\")\n  before=observe(state,native,x,ref[\"before\"],\"frozen original extended input\",count)\n  extra_before=observe(state,native,other,ref[\"before\"],\"second extended input\",count)if other else None\n  h=dict(x=x,a=a,b=b,y=y,seed=seed,geometry=before[\"geometry_hold\"],other=other)\n  n=row[\"inline\"][\"before\"][\"numel\"];positive=[]\n  native.phase=\"legacy-%02d-fixture-%02d-inline-positive\"%(family,ordinal)\n  if family==0:positive=[run((13,a,0)),run((13,a,1))]\n  elif family==1:positive=[run((19,a),\"tensor\")]\n  elif family==2:positive=[run((90,a,1)),run((90,a,0))]\n  elif family==3:positive=[run((93,a))]\n  elif family==4:positive=[run((100,a,0x3f800000,1))]\n  elif family==5:positive=[run((143,a,0),\"tensor\")]\n  elif family==6:\n   positive=[run((144,a,0))];need(positive[0][\"value\"]==1,\"fixed inline C-positive\")\n  elif family==7:positive=[run((145,a,0),\"tensor\")]\n  elif family==8:\n   positive=[run((146,a,a))];need(positive[0][\"value\"]==1,\"real inline self set-to-positive\")\n  elif family==9:positive=[run((57,y,seed,1))]\n  elif family==10:positive=[run((58,y,seed,1),\"partial\")]\n  elif family==11:positive=[run((140,a,0,1),\"tensor\")]\n  elif family==12:\n   r=run((141,y,seed,y,0,1,1,0));need(bytes.fromhex(r[\"payload_hex\"])==struct.pack(\"<Q\",seed)and r[\"value\"]==seed,\"same-edge returns real extra public seed reference\")\n   owned.append(seed);positive=[r]\n  elif family==13:\n   r=run((142,y,seed,a,0,1,1,0));payload=bytes.fromhex(r[\"payload_hex\"])\n   need(len(payload)==8 and struct.unpack(\"<Q\",payload)[0]==r[\"value\"]and r[\"value\"]>0,\"general-targeted real Tensor response\")\n   owned.append(r[\"value\"]);positive=[r]\n  elif family==14:\n   ph=dict(h,x=a,other=b)\n   for label,record in commands(w,family,ph,n):positive.append(dict(label=label,**run(record,\"tensor\")))\n  elif family==15:\n   ph=dict(h,x=a)\n   for label,record in commands(w,family,ph,n):positive.append(dict(label=label,**run(record,\"tensor\")))\n  elif family==16:\n   weak=run((42,a))[\"value\"];hold=run((43,weak))[\"value\"]\n   positive.extend([run((50,hold,0,1)),run((45,hold)),run((44,weak))])\n   saved=run((46,a))[\"value\"];positive.extend([run((47,saved)),run((49,saved,0,1)),run((56,saved),\"tensor\"),run((48,saved)),run((55,a),\"tensor\"),run((107,y,2),\"tensor\")])\n  audit(state,native,count,\"positive controls\")\n  need(observe(state,native,x,ref[\"before\"],\"extended input unaffected by independent legal operations\",count)==before,\"positive controls preserve original extended object\")\n  failures=[]\n  for label,record in commands(w,family,h,n):\n   native.phase=\"legacy-%02d-fixture-%02d-%s\"%(family,ordinal,label)\n   packet=w.packet([record]);prior=native.owner();reply=native.exchange(packet);status,records=w.parse(reply);after=native.owner()\n   need((status,records)==legacy_refusal(w,reply,family,label),\"exact declared public status class before any legacy geometry/AD body\")\n   need(prior==after,\"exact entire Owner pointer,length,live,bytes rollback\")\n   count[\"expected_legacy_refusals\"]+=1;audit(state,native,count,\"after legacy refusal\")\n   need(observe(state,native,x,ref[\"before\"],\"all original data,geometry,Storage,Version unchanged\",count)==before,\"extended input identity and value unchanged\")\n   if other:need(observe(state,native,other,ref[\"before\"],\"second extended unchanged\",count)==extra_before,\"other extended identity unchanged\")\n   failures.append(dict(label=label,status=status,request_sha256=original.sha(packet),response_sha256=original.sha(reply),Owner_sha256=original.sha(prior[\"bytes\"])))\n  native.phase=\"legacy-%02d-fixture-%02d-release\"%(family,ordinal)\n  for handle in reversed(owned):native.run([(41,handle)])\n  for handle in ([other]if other else [])+[x]:\n   native.run([(147,1,5,handle)]);native.error([(147,1,2,handle)],1);count[\"stale_refusals\"]+=1;count[\"released_extended\"]+=1\n  audit(state,native,count,\"complete releases\")\n  ctx[\"life\"].assert_results(initial,ctx[\"life\"].counts(native.owner(),ctx[\"Memory\"]),0)\n  count[\"extended_fixtures\"]+=1\n  results.append(fixture_result(ref,positive,failures,before,extra_before))\n count[\"cases\"]+=1\n return family_result(family,row,results,first,native.frames,ctx[\"life\"].counts(native.owner(),ctx[\"Memory\"]))\ndef expected_refusals(rows,w):\n h=dict(x=4311744513,a=4311744514,b=4311744515,y=4311744516,seed=4311744517,geometry=4395630593,other=4311744518)\n return sum(len(row[\"baselines\"])*len(commands(w,row[\"index\"],h,row[\"inline\"][\"before\"][\"numel\"]))for row in rows)\ndef final_check(rows,count,w):\n fixtures=sum(len(row[\"baselines\"])for row in rows);extra=sum(len(row[\"baselines\"])for row in rows if row[\"index\"]==8)\n need(len(rows)==count[\"cases\"]==17 and count[\"extended_fixtures\"]==fixtures and count[\"expected_legacy_refusals\"]==expected_refusals(rows,w)\n  and count[\"stale_refusals\"]==count[\"released_extended\"]==fixtures+extra and count[\"positive_controls\"]>=fixtures,\"every frozen family, fixture, refusal, legitimate control and release\")\n",
+          "count": 1
+        }
+      ]
+    },
+    "observer-correction.json": {
+      "after_sha256": "107c6268a126808ceca1062c94b1f27ed60416f5f4aff5f02dd8312724e9aaec",
+      "before_sha256": "107c6268a126808ceca1062c94b1f27ed60416f5f4aff5f02dd8312724e9aaec",
+      "edits": []
+    },
+    "original_gate.py": {
+      "after_sha256": "48cdc63d1b646719dc73261b875fe124d7c4a46dc0a4d2850c4d4f5d903d2a40",
+      "before_sha256": "48cdc63d1b646719dc73261b875fe124d7c4a46dc0a4d2850c4d4f5d903d2a40",
+      "edits": []
+    },
+    "physical_replay.py": {
+      "after_sha256": "5dce4c9dc977e34333bd257f09a0f34dbb72bc2aea0ca764691b4654d995392c",
+      "before_sha256": "5dce4c9dc977e34333bd257f09a0f34dbb72bc2aea0ca764691b4654d995392c",
+      "edits": []
+    },
+    "qualify.py": {
+      "after_sha256": "01d9acb21df9224a538597f8d752f2b8492023be170763ca492ac3472d670204",
+      "before_sha256": "01d9acb21df9224a538597f8d752f2b8492023be170763ca492ac3472d670204",
+      "edits": []
+    },
+    "read_record.py": {
+      "after_sha256": "8b89fbc89bd0b33396e87d1e535dd14428330e146ec06ebc362599fe288fb3f7",
+      "before_sha256": "8b89fbc89bd0b33396e87d1e535dd14428330e146ec06ebc362599fe288fb3f7",
+      "edits": []
+    },
+    "report-correction.json": {
+      "after_sha256": "6c99183e57fa06ae61d085ce815d1bd2b7f912c9031e39f4c9b66c33aebf621a",
+      "before_sha256": "6c99183e57fa06ae61d085ce815d1bd2b7f912c9031e39f4c9b66c33aebf621a",
+      "edits": []
+    },
+    "report_schema.py": {
+      "after_sha256": "731d2e0c5ee88db49a0dbc73fb0686a37348c45490d0afccc30b874ed8a7d55f",
+      "before_sha256": "731d2e0c5ee88db49a0dbc73fb0686a37348c45490d0afccc30b874ed8a7d55f",
+      "edits": []
+    },
+    "source_controls.py": {
+      "after_sha256": "762fded0e69de3f72a78329b30f5a09fdfeddc949c0490778ceaadad774f46c6",
+      "before_sha256": "8bf49a6bba4d1262e7ac1d0510866b294919b2468cfd1e5e9530dbd5c55c76d9",
+      "edits": [
+        {
+          "after": "\"\"\"Full identity refusals, inherited39 complete-HIA corruptions, and all17 legal packet families.\"\"\"\nfrom pathlib import Path\nimport copy,json\ndef check(s,c,gate):\n path=Path(s.__file__).with_name(\"source-contract.json\");s.need(s.contract(s.sha(s.read(path)))==c,\"whole actual legacy contract\")\n s.verify_framework(c);bad=[]\n for key,value in((\"source_sha256\",\"0\"*64),(\"native_sha256\",\"0\"*64),(\"build_sha256\",\"0\"*64),\n  (\"reference_sha256\",\"0\"*64),(\"negative_plan_sha256\",\"0\"*64),(\"original_core_contract_sha256\",\"0\"*64),\n  (\"original_core_support_sha256\",\"0\"*64),(\"legacy_abi_source_manifest_sha256\",\"0\"*64),(\"functions\",1346),(\"cases\",16),\n  (\"native_launch_enabled\",False),(\"qualification_transferred\",True),(\"schema\",\"unbound\"),\n  (\"observer_record_shape\",\"per-record-status\"),(\"preserved_failed_job\",\"missing\"),\n  (\"rankn_legacy_refusal_status\",1),(\"private_geometry_public_refusal_status\",7),(\"preserved_status_failure_job\",\"missing\"),\n  (\"reference_index_path\",[\"index\"]),(\"preserved_report_failure_job\",\"missing\"),\n  (\"positive_geometry_wire\",\"offset-before-shape\"),(\"preserved_packet_failure_job\",\"missing\"),(\"preserved_source_model_failure_job\",\"missing\")):\n  x=copy.deepcopy(c);x[key]=value;b=(json.dumps(x,sort_keys=True,indent=2)+\"\\n\").encode()\n  def bind(p,pin=None):\n   if Path(p)==path:s.need(pin is None or pin==s.sha(b),\"whole corrupted contract\");return b\n   return s.read(p,pin)\n  try:s.contract(s.sha(b),bind)\n  except(AssertionError,KeyError,ValueError):bad.append(key)\n  else:raise AssertionError(\"accepted legacy contract corruption \"+key)\n old=s.CORE.contract(s.CORE_CONTRACT_SHA)\n oldgate=s.load(s.CORE_DIR/\"gate.py\",\"rankn_legacy_original_core_gate\",old[\"local_inputs\"][\"gate.py\"])\n oldcontrols=s.load(s.CORE_DIR/\"source_controls.py\",\"rankn_legacy_original_core_controls\",old[\"local_inputs\"][\"source_controls.py\"])\n inherited=oldcontrols.check(s.CORE,old,oldgate)\n _,rows,_=s.admit(s.sha(s.read(path)));state=s.helpers();w=state[\"ctx\"][\"wire\"]\n handles=dict(x=4311744513,a=4311744514,b=4311744515,y=4311744516,seed=4311744517,geometry=4395630593,other=4311744518)\n constructed=[]\n for row in rows:\n  packets=gate.commands(w,row[\"index\"],handles,row[\"inline\"][\"before\"][\"numel\"])\n  s.need(len({label for label,_ in packets})==len(packets)>0,\"every independent operation label\")\n  for label,record in packets:\n   body=w.packet([record]);s.need(len(body)>=96 and len(body)<=w.MIB,\"bounded complete legacy wire packet\")\n   constructed.append(dict(family=row[\"index\"],label=label,request_sha256=s.sha(body),bytes=len(body),expected_status=gate.expected_legacy_status(row[\"index\"],label)))\n s.need(len(bad)==23 and len(rows)==17 and sum(len(r[\"baselines\"])for r in rows)==40,\"entire local source control and typed fixture census\")\n schema=s.load(Path(s.__file__).with_name(\"report_schema.py\"),\"rankn_legacy_complete_report_schema\",c[\"local_inputs\"][\"report_schema.py\"])\n reporting=schema.check(s,c,gate,rows,w)\n packet=s.load(Path(s.__file__).with_name(\"packet_schema.py\"),\"rankn_legacy_complete_wire_schema\",c[\"local_inputs\"][\"packet_schema.py\"])\n packet_result=packet.check(s,c,gate,rows,w)\n return dict(status=\"PASS_LEGACY17_SOURCE_IDENTITIES_AND_COMPLETE_PACKET_CONSTRUCTIONS_ONLY\",contract_refusals=bad,\n  inherited_original_core_controls=inherited,constructed_packets=constructed,extended_fixtures=40,\n  expected_legacy_refusals=gate.expected_refusals(rows,w),observer_response_controls=gate.observer_controls(w),legacy_status_controls=gate.legacy_status_controls(w),complete_reporting_schema=reporting,complete_packet_schema=packet_result,native_executed=False,semantic_rejection_executed=False)\n",
+          "before": "\"\"\"Full identity refusals, inherited39 complete-HIA corruptions, and all17 legal packet families.\"\"\"\nfrom pathlib import Path\nimport copy,json\ndef check(s,c,gate):\n path=Path(s.__file__).with_name(\"source-contract.json\");s.need(s.contract(s.sha(s.read(path)))==c,\"whole actual legacy contract\")\n s.verify_framework(c);bad=[]\n for key,value in((\"source_sha256\",\"0\"*64),(\"native_sha256\",\"0\"*64),(\"build_sha256\",\"0\"*64),\n  (\"reference_sha256\",\"0\"*64),(\"negative_plan_sha256\",\"0\"*64),(\"original_core_contract_sha256\",\"0\"*64),\n  (\"original_core_support_sha256\",\"0\"*64),(\"legacy_abi_source_manifest_sha256\",\"0\"*64),(\"functions\",1346),(\"cases\",16),\n  (\"native_launch_enabled\",False),(\"qualification_transferred\",True),(\"schema\",\"unbound\"),\n  (\"observer_record_shape\",\"per-record-status\"),(\"preserved_failed_job\",\"missing\"),\n  (\"rankn_legacy_refusal_status\",1),(\"private_geometry_public_refusal_status\",7),(\"preserved_status_failure_job\",\"missing\"),\n  (\"reference_index_path\",[\"index\"]),(\"preserved_report_failure_job\",\"missing\")):\n  x=copy.deepcopy(c);x[key]=value;b=(json.dumps(x,sort_keys=True,indent=2)+\"\\n\").encode()\n  def bind(p,pin=None):\n   if Path(p)==path:s.need(pin is None or pin==s.sha(b),\"whole corrupted contract\");return b\n   return s.read(p,pin)\n  try:s.contract(s.sha(b),bind)\n  except(AssertionError,KeyError,ValueError):bad.append(key)\n  else:raise AssertionError(\"accepted legacy contract corruption \"+key)\n old=s.CORE.contract(s.CORE_CONTRACT_SHA)\n oldgate=s.load(s.CORE_DIR/\"gate.py\",\"rankn_legacy_original_core_gate\",old[\"local_inputs\"][\"gate.py\"])\n oldcontrols=s.load(s.CORE_DIR/\"source_controls.py\",\"rankn_legacy_original_core_controls\",old[\"local_inputs\"][\"source_controls.py\"])\n inherited=oldcontrols.check(s.CORE,old,oldgate)\n _,rows,_=s.admit(s.sha(s.read(path)));state=s.helpers();w=state[\"ctx\"][\"wire\"]\n handles=dict(x=4311744513,a=4311744514,b=4311744515,y=4311744516,seed=4311744517,geometry=4395630593,other=4311744518)\n constructed=[]\n for row in rows:\n  packets=gate.commands(w,row[\"index\"],handles,row[\"inline\"][\"before\"][\"numel\"])\n  s.need(len({label for label,_ in packets})==len(packets)>0,\"every independent operation label\")\n  for label,record in packets:\n   body=w.packet([record]);s.need(len(body)>=96 and len(body)<=w.MIB,\"bounded complete legacy wire packet\")\n   constructed.append(dict(family=row[\"index\"],label=label,request_sha256=s.sha(body),bytes=len(body),expected_status=gate.expected_legacy_status(row[\"index\"],label)))\n s.need(len(bad)==20 and len(rows)==17 and sum(len(r[\"baselines\"])for r in rows)==40,\"entire local source control and typed fixture census\")\n schema=s.load(Path(s.__file__).with_name(\"report_schema.py\"),\"rankn_legacy_complete_report_schema\",c[\"local_inputs\"][\"report_schema.py\"])\n reporting=schema.check(s,c,gate,rows,w)\n return dict(status=\"PASS_LEGACY17_SOURCE_IDENTITIES_AND_COMPLETE_PACKET_CONSTRUCTIONS_ONLY\",contract_refusals=bad,\n  inherited_original_core_controls=inherited,constructed_packets=constructed,extended_fixtures=40,\n  expected_legacy_refusals=gate.expected_refusals(rows,w),observer_response_controls=gate.observer_controls(w),legacy_status_controls=gate.legacy_status_controls(w),complete_reporting_schema=reporting,native_executed=False,semantic_rejection_executed=False)\n",
+          "count": 1
+        }
+      ]
+    },
+    "status-correction.json": {
+      "after_sha256": "658425f3ab7f5a1180f896366f4922e96ec637dc4c29e5d07397dead21ab958f",
+      "before_sha256": "658425f3ab7f5a1180f896366f4922e96ec637dc4c29e5d07397dead21ab958f",
+      "edits": []
+    },
+    "support.py": {
+      "after_sha256": "719187bfe688e935d36888e89b920f96c4629453313621ca52e3a905c3cdacd2",
+      "before_sha256": "0111c95bbe4690e8882c6940424e08d39466098746bdf973b47a8725316769c7",
+      "edits": [
+        {
+          "after": "#!/usr/bin/env python3\n\"\"\"Explicit actual-source admission for all17 old public-entry isolation families.\"\"\"\nfrom pathlib import Path\nimport hashlib,importlib.util,json,sys\nHERE=Path(__file__).resolve().parent\nROOT=HERE.parents[2];B=ROOT.parent;T=ROOT/\"tools/current_runtime\"\nCORE_DIR=T/\"tensor_rankn_geometry_core_qualification_v1\"\nFRAMEWORK_DIR=T/\"tensor_rankn_geometry_protocol_qualification_v1\"\nCORE_PROJECT_SHA=\"904b04f45279493284d139ab60d116fbe18beb49d1b60f25838b4ad3e8889d9d\"\nCORE_CONTRACT_SHA=\"e50da27a7b692b8007d07b9ac69d9f1d5f03f40033025a78bb6b00f4e99c19de\"\nPLAN=B/\"scope-rankn-negative-controls-v1/manifest.json\"\nPLAN_SHA=\"438055ba89392a703c835a4ffe62e306b0178f74e8399a319c167cfcc07e13ff\"\nABI=B/\"rankn1347-legacy-public-entry-source-v1/report.json\"\nABI_SHA=\"25c37803ece3f6b30612d535d5b2ffdd42ce517308ca3fb14778e9f4c4aa510b\"\nPUBLIC_PROTOCOL=ROOT/\"tools/tensor_objects/PROTOCOL.md\"\nPUBLIC_PROTOCOL_SHA=\"b4ca3270047c404a3ec01193093f60a025eb83ebcbebba2d05bbe52b70a4e757\"\nHISTORICAL_PROTOCOL=ROOT/\"docs/protocol.md\"\nHISTORICAL_PROTOCOL_SHA=\"7cddc75b9a44845ccddbee27f785e0d52621a4abaa8513286d1045c336016898\"\ndef sha(b):return hashlib.sha256(b).hexdigest()\ndef need(v,m):\n if not v:raise AssertionError(m)\nraw=(CORE_DIR/\"support.py\").read_bytes();need(sha(raw)==CORE_PROJECT_SHA,\"entire actual core support\")\nsp=importlib.util.spec_from_file_location(\"rankn_legacy_original_core_support\",CORE_DIR/\"support.py\")\nCORE=importlib.util.module_from_spec(sp);sys.modules[sp.name]=CORE\nexec(compile(raw,str(CORE_DIR/\"support.py\"),\"exec\",dont_inherit=True,optimize=0),CORE.__dict__)\nread=CORE.read;dump=CORE.dump;load=CORE.load;unpack_tool=CORE.unpack_tool\nS=CORE.S;D=CORE.D;SOURCE_SHA=CORE.SOURCE_SHA;PROJECT_SHA=CORE.PROJECT_SHA;CONTRACT_SHA=CORE.CONTRACT_SHA\nNATIVE_SHA=CORE.NATIVE_SHA;BUILD_SHA=CORE.BUILD_SHA;REFERENCE=CORE.REFERENCE\nREFERENCE_SHA=CORE.REFERENCE_SHA;CASES_SHA=PLAN_SHA;COMMON_PATH=CORE.COMMON_PATH;COMMON_SHA=CORE.COMMON_SHA\ndef helpers(bind=read):return CORE.helpers(bind)\ndef replay_custody(directory,custody,bind):return CORE.replay_custody(directory,custody,bind)\ndef contract(expected,bind=read):\n c=json.loads(bind(HERE/\"source-contract.json\",expected))\n need(c[\"schema\"]==\"heptatorch.rankn.legacy17.qualification-source.v6\" and c[\"source_sha256\"]==SOURCE_SHA and c[\"functions\"]==1347\n  and c[\"native_sha256\"]==NATIVE_SHA and c[\"build_sha256\"]==BUILD_SHA\n  and c[\"reference_sha256\"]==REFERENCE_SHA and c[\"negative_plan_sha256\"]==PLAN_SHA and c[\"cases\"]==17\n  and c[\"native_launch_enabled\"] is True and c[\"qualification_transferred\"] is False,\"entire explicit legacy17-only contract\")\n need(c[\"original_core_contract_sha256\"]==CORE_CONTRACT_SHA and c[\"original_core_support_sha256\"]==CORE_PROJECT_SHA\n  and c[\"legacy_abi_source_manifest_sha256\"]==ABI_SHA,\"actual complete old framework and complete public-entry bodies\")\n need(c[\"observer_record_shape\"]==\"outer-status-and-record-error-not-a-decoded-status-field\" and c[\"preserved_failed_job\"]==\"1a268a95a20-10ced-c689\",\"explicit corrected wire-observer boundary\")\n need(c[\"rankn_legacy_refusal_status\"]==7 and c[\"private_geometry_public_refusal_status\"]==1 and c[\"preserved_status_failure_job\"]==\"1a268b4cf56-10ced-c79b\",\"explicit independently documented refusal-class correction\")\n need(c[\"reference_index_path\"]==[\"spec\",\"index\"]and c[\"preserved_report_failure_job\"]==\"1a268bb758d-10ced-c845\",\"explicit original reference record shape\")\n need(c[\"positive_geometry_wire\"]==\"rank-shape4-stride4-storage_offset\"and c[\"preserved_packet_failure_job\"]==\"1a268edcaf4-10ced-cc8a\",\"explicit independently decoded positive payload correction\")\n need(c[\"preserved_source_model_failure_job\"]==\"1a26901e68a-10ced-ce2b\",\"explicit source-only bootstrap boundary failure preserved\")\n for name,pin in c[\"local_inputs\"].items():bind(HERE/name,pin)\n return c\ndef verify_framework(c,bind=read):\n d=json.loads(bind(HERE/\"framework-derivation.json\",c[\"local_inputs\"][\"framework-derivation.json\"]))\n for name,item in d[\"mechanical_derivations\"].items():\n  before=item[\"before\"].encode();after=bind(HERE/name,c[\"local_inputs\"][name])\n  need(sha(before)==item[\"before_sha256\"] and bind(FRAMEWORK_DIR/name,item[\"before_sha256\"])==before,\"whole original framework source\")\n  work=before\n  for edit in item[\"edits\"]:\n   a=edit[\"before\"].encode();b=edit[\"after\"].encode()\n   need(work.count(a)==edit[\"count\"],\"exact full-module substitution count\");work=work.replace(a,b)\n  need(work==after and sha(after)==item[\"after_sha256\"],\"entire new framework source\")\n  for edit in reversed(item[\"edits\"]):\n   a=edit[\"before\"].encode();b=edit[\"after\"].encode()\n   need(work.count(b)==edit[\"count\"],\"exact inverse substitution count\");work=work.replace(b,a)\n  need(work==before,\"complete original module recovered\")\n for name,pin in d[\"unchanged_original_files\"].items():need(bind(HERE/name,pin)==bind(FRAMEWORK_DIR/name,pin),\"whole unchanged physical decoder\")\n return d\ndef verify_observer_inverse(c,bind=read):\n olddir=T/\"tensor_rankn_geometry_legacy_qualification_v2\"\n oldraw=bind(olddir/\"source-contract.json\",\"0678bb030e9d1aae1ed3a78ab880dbe3eb24bbeffbea9b987851c192ba4ac165\");old=json.loads(oldraw)\n module=load(olddir/\"support.py\",\"rankn_legacy_original_observer_v2\",old[\"local_inputs\"][\"support.py\"],bind)\n return module.verify_observer_inverse(old,bind)\ndef verify_status_inverse(c,bind=read):\n olddir=T/\"tensor_rankn_geometry_legacy_qualification_v3\"\n oldraw=bind(olddir/\"source-contract.json\",\"774ff384d1e5bedbbd858fdcbdeb031910a8780103314d839f8f2912ed8e3c21\");old=json.loads(oldraw)\n module=load(olddir/\"support.py\",\"rankn_legacy_original_status_v3\",old[\"local_inputs\"][\"support.py\"],bind)\n return module.verify_status_inverse(old,bind)\ndef verify_report_inverse(c,bind=read):\n olddir=T/\"tensor_rankn_geometry_legacy_qualification_v4\"\n oldraw=bind(olddir/\"source-contract.json\",\"b9c1d118146dad13dd27f44f46c2bed3a2dd1e3ee2badcb80d6ab4b66b5079aa\");old=json.loads(oldraw)\n module=load(olddir/\"support.py\",\"rankn_legacy_original_report_v4\",old[\"local_inputs\"][\"support.py\"],bind)\n return module.verify_report_inverse(old,bind)\ndef verify_packet_inverse(c,bind=read):\n d=json.loads(bind(HERE/\"packet-correction.json\",c[\"local_inputs\"][\"packet-correction.json\"]))\n olddir=Path(d[\"parent_directory\"]);oldraw=bind(olddir/\"source-contract.json\",d[\"parent_contract_sha256\"]);old=json.loads(oldraw)\n need(d[\"parent_contract_sha256\"]==\"b9c1d118146dad13dd27f44f46c2bed3a2dd1e3ee2badcb80d6ab4b66b5079aa\"and set(d[\"files\"])==set(old[\"local_inputs\"]),\"whole failed-v4 module domain\")\n for name,row in d[\"files\"].items():\n  before=bind(olddir/name,row[\"before_sha256\"]);after=bind(HERE/name,c[\"local_inputs\"][name]);work=after\n  need(sha(before)==old[\"local_inputs\"][name]and sha(after)==row[\"after_sha256\"],\"complete failed and successor modules\")\n  for e in reversed(row[\"edits\"]):\n   a=e[\"after\"].encode();b=e[\"before\"].encode()\n   need(work.count(a)==e[\"count\"],\"unique complete packet correction inverse\");work=work.replace(a,b,e[\"count\"])\n  need(work==before,\"entire failed-v4 module recovered\")\n restored=dict(c);restored[\"schema\"]=old[\"schema\"];restored[\"local_inputs\"]=old[\"local_inputs\"]\n for key in(\"positive_geometry_wire\",\"preserved_packet_failure_job\",\"preserved_source_model_failure_job\"):del restored[key]\n need(restored==old,\"all original17/40/112 cases, budgets and physical predicates preserved\")\n for item in d[\"physical_failure_inputs\"]:need(len(bind(Path(item[\"path\"]),item[\"sha256\"]))==item[\"bytes\"],\"complete failed-v4 evidence and independently pinned decoder\")\n return d\ndef verify_model_boundary_inverse(c,bind=read):\n d=json.loads(bind(HERE/\"model-boundary-correction.json\",c[\"local_inputs\"][\"model-boundary-correction.json\"]))\n before=bind(Path(d[\"before_directory\"])/d[\"file\"],d[\"before_sha256\"]);after=bind(HERE/d[\"file\"],d[\"after_sha256\"])\n need(before==d[\"before_text\"].encode()and d[\"preserved_failure_job\"]==c[\"preserved_source_model_failure_job\"],\"complete actual original source-only boundary failure\")\n work=after\n for edit in reversed(d[\"edits\"]):\n  a=edit[\"after\"].encode();b=edit[\"before\"].encode();need(work.count(a)==edit[\"count\"],\"full source model inverse anchor\");work=work.replace(a,b,edit[\"count\"])\n need(work==before,\"entire previous entry model recovered; original gate and HIA unmodified\")\n row=d[\"failure_authority\"];need(len(bind(Path(row[\"path\"]),row[\"sha256\"]))==row[\"bytes\"],\"whole original failed model terminal and output\")\n return d\ndef admit(expected,bind=read):\n c=contract(expected,bind);verify_framework(c,bind);verify_observer_inverse(c,bind);verify_status_inverse(c,bind);verify_report_inverse(c,bind);verify_packet_inverse(c,bind);verify_model_boundary_inverse(c,bind)\n _,original,proof=CORE.admit(CORE_CONTRACT_SHA,bind)\n public=bind(PUBLIC_PROTOCOL,PUBLIC_PROTOCOL_SHA);bind(HISTORICAL_PROTOCOL,HISTORICAL_PROTOCOL_SHA)\n need(b\"| 1 | Invalid, revoked, private or wrong-kind handle/reference |\"in public and b\"| 7 | Invalid argument or incompatible owned-state format |\"in public,\"independent public private-handle and incompatible-owned-format refusal classes\")\n abi=json.loads(bind(ABI,ABI_SHA));need(abi[\"source_sha256\"]==SOURCE_SHA and abi[\"functions\"]==1347 and len(abi[\"bodies\"])==76,\"complete actual frozen dispatcher and helper bodies\")\n for row in abi[\"bodies\"]:need(len(bind(Path(row[\"path\"]),row[\"sha256\"]))==row[\"bytes\"],\"every full public body physically captured\")\n manifest=json.loads(bind(PLAN,PLAN_SHA));families=manifest[\"legacy_entry_families\"];need(len(families)==17,\"all original independent legacy families\")\n baseline=next(x for x in original if x[\"spec\"][\"dtype\"]==0 and x[\"spec\"][\"rank\"]==5 and x[\"before\"][\"numel\"]>0 and x[\"before\"][\"storage_bytes\"]>=8)\n inline=next(x for x in original if x[\"spec\"][\"dtype\"]==0 and x[\"spec\"][\"rank\"]==1 and 2<=x[\"before\"][\"numel\"]<=256 and x[\"spec\"][\"strides\"]==[1])\n expanded=[]\n for dtype in(0,1,2,4,5,6):\n  for rank in(5,64):\n   for empty in(False,True):\n    found=next(x for x in original if x[\"spec\"][\"dtype\"]==dtype and x[\"spec\"][\"rank\"]==rank and (x[\"before\"][\"numel\"]==0)==empty)\n    need(found[\"before\"][\"requires_grad\"]==0 and found[\"before\"][\"is_leaf\"] is True,\"fixed noAD fixture from the independent original reference\")\n    expanded.append(found)\n need(len(expanded)==24,\"six dtypes/rank5 and64/empty and nonempty\")\n rows=[dict(index=i,family=f,baselines=expanded if i==0 else[baseline],inline=inline)for i,f in enumerate(families)]\n return c,rows,proof\n",
+          "before": "#!/usr/bin/env python3\n\"\"\"Explicit actual-source admission for all17 old public-entry isolation families.\"\"\"\nfrom pathlib import Path\nimport hashlib,importlib.util,json,sys\nHERE=Path(__file__).resolve().parent\nROOT=HERE.parents[2];B=ROOT.parent;T=ROOT/\"tools/current_runtime\"\nCORE_DIR=T/\"tensor_rankn_geometry_core_qualification_v1\"\nFRAMEWORK_DIR=T/\"tensor_rankn_geometry_protocol_qualification_v1\"\nCORE_PROJECT_SHA=\"904b04f45279493284d139ab60d116fbe18beb49d1b60f25838b4ad3e8889d9d\"\nCORE_CONTRACT_SHA=\"e50da27a7b692b8007d07b9ac69d9f1d5f03f40033025a78bb6b00f4e99c19de\"\nPLAN=B/\"scope-rankn-negative-controls-v1/manifest.json\"\nPLAN_SHA=\"438055ba89392a703c835a4ffe62e306b0178f74e8399a319c167cfcc07e13ff\"\nABI=B/\"rankn1347-legacy-public-entry-source-v1/report.json\"\nABI_SHA=\"25c37803ece3f6b30612d535d5b2ffdd42ce517308ca3fb14778e9f4c4aa510b\"\nPUBLIC_PROTOCOL=ROOT/\"tools/tensor_objects/PROTOCOL.md\"\nPUBLIC_PROTOCOL_SHA=\"b4ca3270047c404a3ec01193093f60a025eb83ebcbebba2d05bbe52b70a4e757\"\nHISTORICAL_PROTOCOL=ROOT/\"docs/protocol.md\"\nHISTORICAL_PROTOCOL_SHA=\"7cddc75b9a44845ccddbee27f785e0d52621a4abaa8513286d1045c336016898\"\ndef sha(b):return hashlib.sha256(b).hexdigest()\ndef need(v,m):\n if not v:raise AssertionError(m)\nraw=(CORE_DIR/\"support.py\").read_bytes();need(sha(raw)==CORE_PROJECT_SHA,\"entire actual core support\")\nsp=importlib.util.spec_from_file_location(\"rankn_legacy_original_core_support\",CORE_DIR/\"support.py\")\nCORE=importlib.util.module_from_spec(sp);sys.modules[sp.name]=CORE\nexec(compile(raw,str(CORE_DIR/\"support.py\"),\"exec\",dont_inherit=True,optimize=0),CORE.__dict__)\nread=CORE.read;dump=CORE.dump;load=CORE.load;unpack_tool=CORE.unpack_tool\nS=CORE.S;D=CORE.D;SOURCE_SHA=CORE.SOURCE_SHA;PROJECT_SHA=CORE.PROJECT_SHA;CONTRACT_SHA=CORE.CONTRACT_SHA\nNATIVE_SHA=CORE.NATIVE_SHA;BUILD_SHA=CORE.BUILD_SHA;REFERENCE=CORE.REFERENCE\nREFERENCE_SHA=CORE.REFERENCE_SHA;CASES_SHA=PLAN_SHA;COMMON_PATH=CORE.COMMON_PATH;COMMON_SHA=CORE.COMMON_SHA\ndef helpers(bind=read):return CORE.helpers(bind)\ndef replay_custody(directory,custody,bind):return CORE.replay_custody(directory,custody,bind)\ndef contract(expected,bind=read):\n c=json.loads(bind(HERE/\"source-contract.json\",expected))\n need(c[\"schema\"]==\"heptatorch.rankn.legacy17.qualification-source.v4\" and c[\"source_sha256\"]==SOURCE_SHA and c[\"functions\"]==1347\n  and c[\"native_sha256\"]==NATIVE_SHA and c[\"build_sha256\"]==BUILD_SHA\n  and c[\"reference_sha256\"]==REFERENCE_SHA and c[\"negative_plan_sha256\"]==PLAN_SHA and c[\"cases\"]==17\n  and c[\"native_launch_enabled\"] is True and c[\"qualification_transferred\"] is False,\"entire explicit legacy17-only contract\")\n need(c[\"original_core_contract_sha256\"]==CORE_CONTRACT_SHA and c[\"original_core_support_sha256\"]==CORE_PROJECT_SHA\n  and c[\"legacy_abi_source_manifest_sha256\"]==ABI_SHA,\"actual complete old framework and complete public-entry bodies\")\n need(c[\"observer_record_shape\"]==\"outer-status-and-record-error-not-a-decoded-status-field\" and c[\"preserved_failed_job\"]==\"1a268a95a20-10ced-c689\",\"explicit corrected wire-observer boundary\")\n need(c[\"rankn_legacy_refusal_status\"]==7 and c[\"private_geometry_public_refusal_status\"]==1 and c[\"preserved_status_failure_job\"]==\"1a268b4cf56-10ced-c79b\",\"explicit independently documented refusal-class correction\")\n need(c[\"reference_index_path\"]==[\"spec\",\"index\"]and c[\"preserved_report_failure_job\"]==\"1a268bb758d-10ced-c845\",\"explicit original reference record shape\")\n for name,pin in c[\"local_inputs\"].items():bind(HERE/name,pin)\n return c\ndef verify_framework(c,bind=read):\n d=json.loads(bind(HERE/\"framework-derivation.json\",c[\"local_inputs\"][\"framework-derivation.json\"]))\n for name,item in d[\"mechanical_derivations\"].items():\n  before=item[\"before\"].encode();after=bind(HERE/name,c[\"local_inputs\"][name])\n  need(sha(before)==item[\"before_sha256\"] and bind(FRAMEWORK_DIR/name,item[\"before_sha256\"])==before,\"whole original framework source\")\n  work=before\n  for edit in item[\"edits\"]:\n   a=edit[\"before\"].encode();b=edit[\"after\"].encode()\n   need(work.count(a)==edit[\"count\"],\"exact full-module substitution count\");work=work.replace(a,b)\n  need(work==after and sha(after)==item[\"after_sha256\"],\"entire new framework source\")\n  for edit in reversed(item[\"edits\"]):\n   a=edit[\"before\"].encode();b=edit[\"after\"].encode()\n   need(work.count(b)==edit[\"count\"],\"exact inverse substitution count\");work=work.replace(b,a)\n  need(work==before,\"complete original module recovered\")\n for name,pin in d[\"unchanged_original_files\"].items():need(bind(HERE/name,pin)==bind(FRAMEWORK_DIR/name,pin),\"whole unchanged physical decoder\")\n return d\ndef verify_observer_inverse(c,bind=read):\n olddir=T/\"tensor_rankn_geometry_legacy_qualification_v2\"\n oldraw=bind(olddir/\"source-contract.json\",\"0678bb030e9d1aae1ed3a78ab880dbe3eb24bbeffbea9b987851c192ba4ac165\");old=json.loads(oldraw)\n module=load(olddir/\"support.py\",\"rankn_legacy_original_observer_v2\",old[\"local_inputs\"][\"support.py\"],bind)\n return module.verify_observer_inverse(old,bind)\ndef verify_status_inverse(c,bind=read):\n olddir=T/\"tensor_rankn_geometry_legacy_qualification_v3\"\n oldraw=bind(olddir/\"source-contract.json\",\"774ff384d1e5bedbbd858fdcbdeb031910a8780103314d839f8f2912ed8e3c21\");old=json.loads(oldraw)\n module=load(olddir/\"support.py\",\"rankn_legacy_original_status_v3\",old[\"local_inputs\"][\"support.py\"],bind)\n return module.verify_status_inverse(old,bind)\ndef verify_report_inverse(c,bind=read):\n d=json.loads(bind(HERE/\"report-correction.json\",c[\"local_inputs\"][\"report-correction.json\"]))\n olddir=Path(d[\"parent_directory\"]);oldraw=bind(olddir/\"source-contract.json\",d[\"parent_contract_sha256\"]);old=json.loads(oldraw)\n need(d[\"parent_contract_sha256\"]==\"774ff384d1e5bedbbd858fdcbdeb031910a8780103314d839f8f2912ed8e3c21\"and set(d[\"files\"])==set(old[\"local_inputs\"]),\"whole failed-v3 module domain\")\n for name,row in d[\"files\"].items():\n  before=bind(olddir/name,row[\"before_sha256\"]);after=bind(HERE/name,c[\"local_inputs\"][name]);work=after\n  need(sha(before)==old[\"local_inputs\"][name]and sha(after)==row[\"after_sha256\"],\"complete failed and successor modules\")\n  for e in reversed(row[\"edits\"]):\n   a=e[\"after\"].encode();b=e[\"before\"].encode()\n   need(work.count(a)==e[\"count\"],\"unique complete reporting inverse\");work=work.replace(a,b,e[\"count\"])\n  need(work==before,\"entire failed-v3 module recovered\")\n restored=dict(c);restored[\"schema\"]=old[\"schema\"];restored[\"local_inputs\"]=old[\"local_inputs\"]\n for key in(\"reference_index_path\",\"preserved_report_failure_job\"):del restored[key]\n need(restored==old,\"all old17/40/112 cases, budgets and physical predicates preserved\")\n for item in d[\"physical_failure_inputs\"]:need(len(bind(Path(item[\"path\"]),item[\"sha256\"]))==item[\"bytes\"],\"whole failed-v3 execution and independent reference schema\")\n return d\ndef admit(expected,bind=read):\n c=contract(expected,bind);verify_framework(c,bind);verify_observer_inverse(c,bind);verify_status_inverse(c,bind);verify_report_inverse(c,bind)\n _,original,proof=CORE.admit(CORE_CONTRACT_SHA,bind)\n public=bind(PUBLIC_PROTOCOL,PUBLIC_PROTOCOL_SHA);bind(HISTORICAL_PROTOCOL,HISTORICAL_PROTOCOL_SHA)\n need(b\"| 1 | Invalid, revoked, private or wrong-kind handle/reference |\"in public and b\"| 7 | Invalid argument or incompatible owned-state format |\"in public,\"independent public private-handle and incompatible-owned-format refusal classes\")\n abi=json.loads(bind(ABI,ABI_SHA));need(abi[\"source_sha256\"]==SOURCE_SHA and abi[\"functions\"]==1347 and len(abi[\"bodies\"])==76,\"complete actual frozen dispatcher and helper bodies\")\n for row in abi[\"bodies\"]:need(len(bind(Path(row[\"path\"]),row[\"sha256\"]))==row[\"bytes\"],\"every full public body physically captured\")\n manifest=json.loads(bind(PLAN,PLAN_SHA));families=manifest[\"legacy_entry_families\"];need(len(families)==17,\"all original independent legacy families\")\n baseline=next(x for x in original if x[\"spec\"][\"dtype\"]==0 and x[\"spec\"][\"rank\"]==5 and x[\"before\"][\"numel\"]>0 and x[\"before\"][\"storage_bytes\"]>=8)\n inline=next(x for x in original if x[\"spec\"][\"dtype\"]==0 and x[\"spec\"][\"rank\"]==1 and 2<=x[\"before\"][\"numel\"]<=256 and x[\"spec\"][\"strides\"]==[1])\n expanded=[]\n for dtype in(0,1,2,4,5,6):\n  for rank in(5,64):\n   for empty in(False,True):\n    found=next(x for x in original if x[\"spec\"][\"dtype\"]==dtype and x[\"spec\"][\"rank\"]==rank and (x[\"before\"][\"numel\"]==0)==empty)\n    need(found[\"before\"][\"requires_grad\"]==0 and found[\"before\"][\"is_leaf\"] is True,\"fixed noAD fixture from the independent original reference\")\n    expanded.append(found)\n need(len(expanded)==24,\"six dtypes/rank5 and64/empty and nonempty\")\n rows=[dict(index=i,family=f,baselines=expanded if i==0 else[baseline],inline=inline)for i,f in enumerate(families)]\n return c,rows,proof\n",
+          "count": 1
+        }
+      ]
+    }
+  },
+  "native_rerun_by_source_gate": false,
+  "old_80_byte_payload": [
+    1,
+    0,
+    1,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0
+  ],
+  "old_native_remains_failed": true,
+  "parent_contract_sha256": "b9c1d118146dad13dd27f44f46c2bed3a2dd1e3ee2badcb80d6ab4b66b5079aa",
+  "parent_directory": "/home/qq/heptatorch-work/20261210-96be4b2d/HeptaTorch/tools/current_runtime/tensor_rankn_geometry_legacy_qualification_v4",
+  "physical_failure_inputs": [
+    {
+      "bytes": 23261,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/current-case.json",
+      "sha256": "ddf3d31ef58e621eeb7beb8c7efd397374fc7b653421ea7344a55e5bd0ae2feb"
+    },
+    {
+      "bytes": 83823,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/failure.json",
+      "sha256": "0a298c030d448c617597bd85b206c70170dc1657f82d116c21d11b72adc44a11"
+    },
+    {
+      "bytes": 492,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/native-000/native-terminal.json",
+      "sha256": "dd135e47dad51e24657f7c7f4a8204f6150f6b7f9d412d76be38121df395472b"
+    },
+    {
+      "bytes": 957586,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/native-000/owner-events.jsonl",
+      "sha256": "f761c9a7acabc071043111a565fdb189025cdf222133b7b92e4cb66e2390a7e2"
+    },
+    {
+      "bytes": 127743,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/native-000/requests.frames.bin",
+      "sha256": "3a5a0c4ec330ec52a678e849ccffb33c444fd34e9d6db7ff79c6c48e4e54c03e"
+    },
+    {
+      "bytes": 166784,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/native-000/responses.frames.bin",
+      "sha256": "c7db8c0732076652f087e6d0186e9260602c402710e3312e7b6788cc5d8b98ff"
+    },
+    {
+      "bytes": 99879,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/native-000/transport.json",
+      "sha256": "88ee75e507d5d2bf008ad356085d46e967af2dfd8a5a52c8c69e66382850c4e6"
+    },
+    {
+      "bytes": 664,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/owners/0033fc03652717ce4b81ead8f19e01e917cca9bbf76ec444212d8d7eeca1773d.owner.xz",
+      "sha256": "56c176596b9cb41f7f519a001d1de11c159ad746710ad561e6997b6dd1d04516"
+    },
+    {
+      "bytes": 1276,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/owners/0107de1ba6a5a5fec738c07b09b4a9810597039db4d6e89cb152ec05b592ac4c.owner.xz",
+      "sha256": "9b634b1a0b9f5e6d7e2737f39652974800f750de57e873ff6f7e2347f5382398"
+    },
+    {
+      "bytes": 1736,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/owners/02062d12f5e3a61e5b57a059cb6dd0cbf6892f0ec48e988ce037a6d8ff1029b0.owner.xz",
+      "sha256": "ab5be3955b0da8232f1cc286d402e44c4fc5569422dda840c00e27d719171115"
+    },
+    {
+      "bytes": 1776,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/owners/027aff917bd826a424593c92d6670d3ab59b3ee209dc2b934cf4ffdee9415352.owner.xz",
+      "sha256": "475674bd420437046168a51ee7228db768ced6dcd212d5b02f1b2a87e93f8361"
+    },
+    {
+      "bytes": 1632,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/owners/029fe8e29a9b2d300a4b58d1fe0c5e6f6aa8814b11ea69c583adc7c6af1000ce.owner.xz",
+      "sha256": "43b26f39453f5d99647804dad1cee020344c052e6e757ee9d9bfc8e4f3b55025"
+    },
+    {
+      "bytes": 1428,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/owners/030c03d131e800f5d93f8435c9fd164fac336c58dd523f700a70f6fe48e28d68.owner.xz",
+      "sha256": "fdc374f07735c437f80b5b8e2d84b699b3a1ab4748e81660e3b1de044df71409"
+    },
+    {
+      "bytes": 768,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/owners/032f0b607c281b31dfb705367abb58f6b72f874c7d7cdc5176513479d4c84893.owner.xz",
+      "sha256": "8b69889007fcfdf472a17a9d6c554cfe403a7f5a08acb15d8521fbe3cd21a001"
+    },
+    {
+      "bytes": 1192,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/owners/0401e26a5effd7190773b56916b96aaf828ac641bbe335232df7e46e1d5bd866.owner.xz",
+      "sha256": "3ca0db6f89ef64f9769db71b4f29d01b3241b04d636445e4c3be8cd3de57bad6"
+    },
+    {
+      "bytes": 784,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/owners/058b09fcfd57c461b05c0135cf50f2823721378a93f2e58baae7dd5b4ee166af.owner.xz",
+      "sha256": "73cf636bfcd2383a064bd4b44d56c1e12f2531b8fb0d502d9f8213b1d145b376"
+    },
+    {
+      "bytes": 908,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/owners/08197eaae759910817cf9f2537664534f5d7e265b2347c261fb9b511e28bc408.owner.xz",
+      "sha256": "31fea2c1e6d5b6bd28a745ece6448922fe89748b59d17a0a2df1864fd32970e7"
+    },
+    {
+      "bytes": 712,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/owners/09d74de9174eef74b0807462c8e326e8d2cb17d6276f952ad30ac6bb962d7ffb.owner.xz",
+      "sha256": "76b8ea6675d4adb512bea3a58245b1754023806e0f49bd0b94141749b6992929"
+    },
+    {
+      "bytes": 1348,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/owners/0fb4920fc315f6319172071f2e2b5526321d1a055edbd5fd34085e88bec7a57b.owner.xz",
+      "sha256": "6f84d218c5b75b9c233af7044904b68a27df2d6f97b3e26f93a1be2ae22077f3"
+    },
+    {
+      "bytes": 840,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/owners/1067b9298b0933340d798376867c1e5e82862695a1821992544af6d76501b181.owner.xz",
+      "sha256": "1a6837d85a567f35fef09dd569add9109f5b8aa6756697941ec26e2477eda933"
+    },
+    {
+      "bytes": 680,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/owners/1158df59f520568486f408254218e7060ed1279502965dfae1258b1b44623038.owner.xz",
+      "sha256": "e88fb9cc02e5cf23f67118023befb0d59ecc7e32079e60f8dc1228a0efdceb21"
+    },
+    {
+      "bytes": 1032,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/owners/1303fc73e4183e97e42c3637415f6cf2632b39a930177be7d83a80689caecebc.owner.xz",
+      "sha256": "d17cf9bdb74d8cf97f4494f96813d578aab135c08c7aa709e327f0a89dfee896"
+    },
+    {
+      "bytes": 820,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/owners/13395350470ccdf774b3c2f69deed6c5ea675656c873f2e4e62e9fb316553bd9.owner.xz",
+      "sha256": "adf733bd2003ffb2a8abdf2734c00428af6fe4370e98adf07a9e1b66947f76c9"
+    },
+    {
+      "bytes": 1304,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/owners/138a2ad09c0a6bb03c8a9dbd3483cc49edcdb3f4ddb00b2d315bb0e75a97625a.owner.xz",
+      "sha256": "5dca40e4713273fb5aa6ee234fbfe49dbc65ea4e672c3d74a7b610d0718a9b0b"
+    },
+    {
+      "bytes": 1284,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/owners/138acb2b6740d5952464925cb61f7da2bd815828a6b094067231c437caf5579e.owner.xz",
+      "sha256": "9b739c475022c92ae6bb7e0ee64275f099a0388e266bd778b85d67ae8ee1c95f"
+    },
+    {
+      "bytes": 1108,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/owners/160490b1b7627c9d78d2bc6ee10d920b05c7872b6729a3bb18b231f053108285.owner.xz",
+      "sha256": "30e1eb369f35faea85d9f3aa15667318ccdf51160b89500ef6adda1cd15846f4"
+    },
+    {
+      "bytes": 812,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/owners/1654be70219ebb03b0f634f6174c39f333941759d868afd0e67ca11ca39d3045.owner.xz",
+      "sha256": "b6b4509f6b750ceba62ba63343d8809c7a4edbbb8dbe80612433734ec2b480c2"
+    },
+    {
+      "bytes": 1356,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/owners/1e3cbd0ac9a642140b2620ad4fe06a4973f06b1651b6ecc7368e9ded5475ad14.owner.xz",
+      "sha256": "30673645ab375abca6ab7a066c0b13be0070dc01a5f725ddfb889907eb5ff254"
+    },
+    {
+      "bytes": 1256,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/owners/1e9ef2a10a52dfc602eead33ded92a21bce133c38362c17466c4d20357b8ba49.owner.xz",
+      "sha256": "2bef743ca6e5ff60648d421a72905d8096d43254886dec42d94c450b9cb317dd"
+    },
+    {
+      "bytes": 1020,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/owners/24ba784df1a9ee47451613cfd365688f75d864afd84ec2b2e0ebeb39c0e60c2b.owner.xz",
+      "sha256": "07850c6f96095dc47d4807042d6a063f310b9228d2a16065d897cce5c6571391"
+    },
+    {
+      "bytes": 1196,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/owners/25623e02ea04c664cfb25eb97a910e4d30419b4469ece1270605cbfa78b31b9c.owner.xz",
+      "sha256": "04ce68b331e1e5f44ef332796b58c5137d1e6b63ba0d765f1e9eee62948cbf42"
+    },
+    {
+      "bytes": 1668,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/owners/257ce222a31459d917a8850d852d945eedcc966dae2e51c14a00063017b30efa.owner.xz",
+      "sha256": "d5e79436d8ff76e866437e9c7b52dbe6eb892831e619edcbebcbc9ad9171da8d"
+    },
+    {
+      "bytes": 612,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/owners/278aab57d47ea1629bf9badd169bc787c987269090299c922f91795b51dc6e0f.owner.xz",
+      "sha256": "1213c62a382f152432b62b9b23b9728c30e16a912869fefce1c1ddcddffbbdd2"
+    },
+    {
+      "bytes": 1580,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/owners/28c9fea58df5d9a883e0ed483e7a0080a670137b8ca6eaf04af7a30b3da65338.owner.xz",
+      "sha256": "206b6c2c7c2777d7af33ecfb2bfa8ce74ac90b094ba1b7cc6bee91ab04ab7d3b"
+    },
+    {
+      "bytes": 904,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/owners/28dfca1f212a7b975ac78701d5e1441c59053c7d195b9b8de0b85272d32ab91e.owner.xz",
+      "sha256": "9848c0a0efbff51f59be5a81f0292aab0ae3fb512cafd46dcaf5a2851a9040c9"
+    },
+    {
+      "bytes": 1192,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/owners/293d706c8b186771a86d46f6c9f4fc9e717b87107880b76ef443878dbbb49b29.owner.xz",
+      "sha256": "21ff22b316563a2124b8b03dd09fd86d6e12990b6477580f988d790f8f0b79a6"
+    },
+    {
+      "bytes": 1112,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/owners/2a4fa9c533d63eb18ccb6c08ecaea2c65f071b16522c2a4624fde4e8e74438e0.owner.xz",
+      "sha256": "7ada39ef8a88b63e9aa4b511b62bcf5390577c543fda5939f64e25c6f1f4ed5d"
+    },
+    {
+      "bytes": 1020,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/owners/2c23e3844d6695af46b2fbc18a1a31964ffa74f359dd043b12a56001400cd958.owner.xz",
+      "sha256": "5f76b2256d0495f853f6384bb08f35b101dc85ef71a4371c7dc237ed3feeb9e8"
+    },
+    {
+      "bytes": 1376,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/owners/2c61ad5763380f8fc92dc532b89dbc34cb0d02416cadfeb9ca539cd13b95dd7b.owner.xz",
+      "sha256": "68b18146b3c39d4830bd1f9adddc9d8f8a9f20416cdc1edd804e624ec63c879a"
+    },
+    {
+      "bytes": 1060,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/owners/2d9f1bdd8de88a6b847db6eb574eeab0e466ac663de5301400ec910b0c601140.owner.xz",
+      "sha256": "cfa24a73c15865711d622bced2d2168c92793557e2e5fd7390afcf40cd5c56fa"
+    },
+    {
+      "bytes": 528,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/owners/2f648038ac0b825e55f97affbd2caf82630827a3c7d5b33fe01365ebc659602b.owner.xz",
+      "sha256": "7da5cddec020be448fe43708c39d3a6fb3598dc4db4ca2b1cfdc7f4f0fe28b8e"
+    },
+    {
+      "bytes": 928,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/owners/3032ed651adcf2afde026117c1122f13cb02007628a6bfdece0978f365a0c41c.owner.xz",
+      "sha256": "9443ae4c3184660026aad21ce9511170f97c9178acf2023535de3831e6d4cfe7"
+    },
+    {
+      "bytes": 1084,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/owners/3442600e92f66b13482368d6352a552be2ea933bcdfe7ce81e254afddc272d49.owner.xz",
+      "sha256": "33784713c57b9b6bb5251650347cae7d6710cb64eed213b1cd4a0ad990aec0b2"
+    },
+    {
+      "bytes": 1128,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/owners/34921eaa5773c34969441381d09222240adf0ed8c7fe2eb57baea3b5ceec6b82.owner.xz",
+      "sha256": "c843f597bd99ff9d009bef6f3503e7e4b0432baaa3cb58c3ef3e9a882e102a18"
+    },
+    {
+      "bytes": 804,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/owners/3508df37567e52c361599bd94081b613ea0cc2e5bcd5c5e79075af464107b4c3.owner.xz",
+      "sha256": "efece3604b8e2706e311c1e3eeb99b1030169caf772200a5a096ebf6cfffb42b"
+    },
+    {
+      "bytes": 1028,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/owners/368df19e5bbc42b161a552095329469f16f66950cb3d097e60d260d0ca80514c.owner.xz",
+      "sha256": "faaf81a454dd5b70932c4dfb7796040b71faa5c9982c31b527e36f22ebe4ef9c"
+    },
+    {
+      "bytes": 1176,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/owners/38eb75bade23fff07413cca525d327c94c00d56d9eb60a936ddcaf10dcf18bfe.owner.xz",
+      "sha256": "a01fcff2b97ee81a51230cbdece311c5fbde6996c391b9cccdcd31dcec68e5cc"
+    },
+    {
+      "bytes": 996,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/owners/3a282132035ddae2d425cfe7ccd6d9294333d8c4586e568cd1b6cf559050682e.owner.xz",
+      "sha256": "efa028e5da7b1c53ffc21a5a4169c98cec96c93623cf29d0fb7b50b722074a6d"
+    },
+    {
+      "bytes": 1508,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/owners/3d3255cdf2c3d5a52921afd9821c71ecca54327d79ca88172137552046e210bc.owner.xz",
+      "sha256": "62f9857bd5925a64e1c5a679d6a07b5bc85d837709093580191361e0500f1926"
+    },
+    {
+      "bytes": 1172,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/owners/4069f1ab496c2fd6bb96fb6189c39e12b313086b78e8a5ffe19f6847a8e9f458.owner.xz",
+      "sha256": "fa8e16a150a5346b6f98cfad3a3346854562cc525849f2f01f1054247683b6b8"
+    },
+    {
+      "bytes": 1940,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/owners/4108e2e6380f8a49745041fe16a72b77f2416cbae114ceb864804f3d5054b15b.owner.xz",
+      "sha256": "d47e99a1af914154c1b49d972c4cd104d92220a37842fb589dac68244146704c"
+    },
+    {
+      "bytes": 1148,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/owners/41281ab83c3dd20617406b7c0534f8a6982580b0ed0fd254cbd9fbf347a10946.owner.xz",
+      "sha256": "dced01d1c21fde1c68addac12d687c673830b8f24a06e3f25a774c35a31b6ba8"
+    },
+    {
+      "bytes": 796,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/owners/41739e6448ee1499c9b4470f87dc19f4faa9fcabf2b8d05a0ab476c8aa57f8a6.owner.xz",
+      "sha256": "0875f3351f325c1eeb2cda521c2b970af9dcfe3e646f7e78069d171f99007811"
+    },
+    {
+      "bytes": 1592,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/owners/433c73f12c32616fd5e6f3c8f06df00f46c5d90ed4dd896cecc3cecc7886bc97.owner.xz",
+      "sha256": "e20592e63bcf41f2987092df2d3d5b636caefb484878680b0ecfe237704d046a"
+    },
+    {
+      "bytes": 1976,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/owners/43805edc6e3ae6c463afd90e81733f32a9683b0aa6735f388309f5559905559b.owner.xz",
+      "sha256": "0064862d15903f0a999023fec59fe205f7bd650d196b987936f056a054406e7f"
+    },
+    {
+      "bytes": 920,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/owners/44379c12e582c6eb9b67f0980e44cf9e2110d746e662df62c8aabdf3caf75234.owner.xz",
+      "sha256": "9c18d938c201d8b339af7e095c8223de0540bf6a1f3aece4f37e7573216ec680"
+    },
+    {
+      "bytes": 872,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/owners/4525a80dfbd884de31f1f14053a55dd95f2b43064e1161270b5a58d641924a06.owner.xz",
+      "sha256": "2659765b66841ccd8e8994186b45be98d894073cb3c40c01034820ed3dacf914"
+    },
+    {
+      "bytes": 1300,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/owners/46c55b1e1b3a247b90464f4ff8e00e084527c779e7ff39d3fac7bff3752ba3ef.owner.xz",
+      "sha256": "1e232c6db86b5595b97544012a8a4ed6de423c94ed4487e45484c12fbfc45adf"
+    },
+    {
+      "bytes": 880,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/owners/4701379c97ea7185e2f80ac9c0b75ebb8b16b5a776363ce9c245a91e6b3d2117.owner.xz",
+      "sha256": "c170e657900709c9decf25612f397c9c6b751cc397487979c29b50c060bf00d2"
+    },
+    {
+      "bytes": 596,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/owners/478a5b229053342f55b49c5b4a385e48a825bf84779ed230ed69f864ec0e9b91.owner.xz",
+      "sha256": "2e583a9be7f2981c954da50e6b2ecfb94419c4de3698d4e3fd0cbabe07d654c0"
+    },
+    {
+      "bytes": 1220,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/owners/48165232da208676ee00be5d8fe80802e5c718a2d6f080d82c61935248181669.owner.xz",
+      "sha256": "6b47de86d8069eaa21a331bfdae722bb5e5438e92d3593084cf5af8bded396c2"
+    },
+    {
+      "bytes": 1636,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/owners/4821ca27a8b5ca667a411476ab498a855606e8a79342903ea636e7af10603112.owner.xz",
+      "sha256": "a948c6733200af0816d71f87a5be0b9eebae85a50289478c6adfced0a8b62759"
+    },
+    {
+      "bytes": 408,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/owners/48e01cde89913f5d5f8a3fb79dc13ce0c92a63e4bd834c5dd9f95dd185825307.owner.xz",
+      "sha256": "202c7b7a89a76437e7090a6db41c04f93c4db2bb400c5dfe572decfba66fad07"
+    },
+    {
+      "bytes": 1100,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/owners/4b272638ab3bbbecd074dbdc7f890a876edf1d95b3cf19c7b731116ed487e3e8.owner.xz",
+      "sha256": "af0521797a67fb4999c6eaad01ea19867933039a9195785abd62048c890b0d51"
+    },
+    {
+      "bytes": 1184,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/owners/4beb3600c08492d67cab986a1e9539fbad3469b45bca176f8163e8ea79caafac.owner.xz",
+      "sha256": "b2c48e6ef858210039c7b64f0fef3f9908355cdb5c3ebba488989a812f6d18df"
+    },
+    {
+      "bytes": 1276,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/owners/4cdfd21cd4bb23a551f9a8b92cde98fa5c4d81156ca21fccccc7b540c7e5109e.owner.xz",
+      "sha256": "5b2f191508fbd4021da5b76f3b10bf48786080901ac04f2208e385fd16db2d90"
+    },
+    {
+      "bytes": 900,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/owners/4e62535bdaf927a4afd8ee2c9b1afe6b48ff939c1bbfd84e7fecb70a6f5f5596.owner.xz",
+      "sha256": "3cb7f6d77bb391396f6068b07fb5ad1ef395d9c1a5d8a816e088d40721d545d5"
+    },
+    {
+      "bytes": 1716,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/owners/4ef19ea67129b4edf947e62a7da795449484b5346c06fec8bb78e81fc96a892c.owner.xz",
+      "sha256": "0cfda29ba5dfcb44407783c4174ce59b6e2720a7434db7f1f18e8063be4f32ae"
+    },
+    {
+      "bytes": 1216,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/owners/501db0f2ec31edb6d44fca3f16214144fc5539217ead5ae3c5857e5b9515a797.owner.xz",
+      "sha256": "f86e9944581422bbadf3dbcbdffe1618c5049298b5123a0f2995bf1dbe8e18be"
+    },
+    {
+      "bytes": 904,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/owners/51016a85c7dc4722a4a5d749a76b9fedb4c4e2138424cd405795742ece40c17c.owner.xz",
+      "sha256": "8c0e8a0f24c9fd0d8a96ae700b6e1fc980d94804a69e7fa8ae002dffee72cb44"
+    },
+    {
+      "bytes": 992,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/owners/5287dd48738e00c2340f2fdf522e62a424fc19d06f521678340a988c24e37c51.owner.xz",
+      "sha256": "0c87b7dd28e3a85089c7220085c01924ec03ae920df0c5f99ec98f76f97ee4cf"
+    },
+    {
+      "bytes": 1572,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/owners/52a59c937b8590040b2550c8815abb66545ae63eb01f5a3592206c17b671b4c6.owner.xz",
+      "sha256": "4e49264baef4d0da34c48654ff82e733f4a796fef9718b71e030290190f14fb7"
+    },
+    {
+      "bytes": 852,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/owners/531015206d9ca76ee8378f0452ff879d56f8fbfe26befebf779b84b1f12b3917.owner.xz",
+      "sha256": "3225cb321d7136f9a8c13b9ecf153516098febc4cf412a462ab2d5c9d6fb3e79"
+    },
+    {
+      "bytes": 1356,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/owners/55f2d7a1beeb0352e17b94827e032fb81615368556c522ebb335b87df0443f46.owner.xz",
+      "sha256": "a1fc3d4583cb1ace69cf978052750c009b10daef9f50774aa2794e04f5ac21c6"
+    },
+    {
+      "bytes": 1012,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/owners/56bd3d35ad9e0fdddd8dbc8f9c38fe6ae5eb501dff4128f1cd292b03424f812f.owner.xz",
+      "sha256": "cbaa76d94a198726c36b1e2b865fa6902c7c8f8cb027e98f63dc5797a4211981"
+    },
+    {
+      "bytes": 932,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/owners/56c139ea35f4ccb41d0e7a53bc4c4bf972621922c609af066bcd55f6539beef1.owner.xz",
+      "sha256": "3f70ec7b9d7a8194620e32148c8b9e5bbed8e91c3f28d4c1886115934fc3b5f6"
+    },
+    {
+      "bytes": 1284,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/owners/5d3cc6dc86b722e013230d32a82477ef956386fc602ba8b919c1ed67e441665c.owner.xz",
+      "sha256": "db7d9c32144774b778b0366d59b74b2864c5dd0cba1e56503b4c303dcd917e7e"
+    },
+    {
+      "bytes": 1488,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/owners/5eedabf494c4b44e5b0624e58a15a3016c942b86ccc23064ad2f45fea5024b1e.owner.xz",
+      "sha256": "f59605d9a97fd9a6d671e00fc1cef54c3bf9812d3c204fb706db5fe748629ca5"
+    },
+    {
+      "bytes": 1288,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/owners/61068205a595117c6a523a559fccddda1fe6e3fb1122211eab6d75bd7eb21c00.owner.xz",
+      "sha256": "f80e53b6e0de773b3a7616e3ae129833539f5e65aa8c2ff87c3fcf1cc8d54373"
+    },
+    {
+      "bytes": 1624,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/owners/61bae7f7bcd518ed2fdf428f7d856388ffdd77470e57ee389025fca44c8fd73d.owner.xz",
+      "sha256": "3875a5a70e70432a8b8bbc2a4f50c80b63adbe87187cded1ca264b7ffae21bff"
+    },
+    {
+      "bytes": 872,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/owners/634f606dd162f56adbfce1e942236fe525021666418b8421052ed59f2a21b6ea.owner.xz",
+      "sha256": "5e7c9c43236a7f26095ba93ae4e476e6ea34f02d2ad62fa86e5f97d3fcc6194b"
+    },
+    {
+      "bytes": 1504,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/owners/654c775470de8ddfa26c9747c65606b5987a81641aaa64ed87b21e639ebd5bc3.owner.xz",
+      "sha256": "90f88e381530a4d5e9f76f7695910d704f64fa9baf2ec7888bd479727fe4454d"
+    },
+    {
+      "bytes": 1044,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/owners/67fa171a8e1ed6797a988308ef8abc21d062545a1662499315661604311581ee.owner.xz",
+      "sha256": "2847b0f3a5f9368a4c8c3be62bc2e420b19a88820e637b1c5950aa39464f316c"
+    },
+    {
+      "bytes": 1264,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/owners/68a63a0cc81d9a17dd6d150f517ec63958165d9165e732753a177b150fc80c6a.owner.xz",
+      "sha256": "40766b6f88513b19984de1a8f8cda2d091e7f8ccca08b5c4c39c88bbc9038022"
+    },
+    {
+      "bytes": 816,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/owners/69b1c8519924f5ec2002f062d679e27901f25d963c2d7578bb09013b39e54156.owner.xz",
+      "sha256": "cefe0692289052029ef73e32ce79b041c0652bf308e95a979ee85638464e0528"
+    },
+    {
+      "bytes": 1392,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/owners/6a4e86b2b44afaab697a214d5a934f52c5cd47a67e803297adaf857eed193a08.owner.xz",
+      "sha256": "f47f849d6993a16734fdaae48d243a17eeb0ce92a0a1f65f9ad147be8eb142e4"
+    },
+    {
+      "bytes": 680,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/owners/6ae8f956e1de3c36f543a1a9051bf66252ffeaa88a42a85da7778dbc3ee4c2d8.owner.xz",
+      "sha256": "49d67dbc3bca092ad0b52bd381b067c7cfa7ccbc34630bdad75db4d1cff5b731"
+    },
+    {
+      "bytes": 552,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/owners/6b12af6afba901c224cf86ad1dab0e1f894e97d212a5c204b7584a35663f995f.owner.xz",
+      "sha256": "be657d0e0c4586efb6ed32e9c0af08e83811927592de9ddaed1610c819dfc85d"
+    },
+    {
+      "bytes": 1672,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/owners/6b367012fa0b2f60f382988b1abe856bd3220172292ad395ddbefe7122994aa3.owner.xz",
+      "sha256": "deca518e0acdce8c014313b3fdf62dc84aba84686190e64ce4a5ec7092891627"
+    },
+    {
+      "bytes": 1360,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/owners/6c28b9b6f27adbd1886c3d486cda4e5adf8d4d145f076404ff7326ad63b64846.owner.xz",
+      "sha256": "98718bba55eaa41560e583ea0dc23b114e7af0ab947000093159e2a7d60cbac9"
+    },
+    {
+      "bytes": 2000,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/owners/6c90b116266bda904471fafbcbd33b46d75b116bba69ab86ee05ebf4c9e5249c.owner.xz",
+      "sha256": "e38c9d4c2f594a849c1b482dd454aa61310a64c8142493821b4a79903fef7f13"
+    },
+    {
+      "bytes": 1252,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/owners/6c9f148dffa8524f1931a2124bd3b4124417353098c4fa51f2812becaf1dfa3f.owner.xz",
+      "sha256": "fd6b46847f332057898a66af92afc652ffa499678f5bf8b8fdd45f4400fc379e"
+    },
+    {
+      "bytes": 964,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/owners/6cc3699c000f6445ebbe389dc60ea21392fbbb35ee41a7ed71cf03bd67784fff.owner.xz",
+      "sha256": "e30771d2be5dcfbf1538e5316a658ec632bbb24f2bbd44992c1307297bb4a5ad"
+    },
+    {
+      "bytes": 1552,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/owners/6d2fadf5315a4ceb7d35462db102553d05daf1de082816b4c07c7faeb61774f6.owner.xz",
+      "sha256": "cec3049ca53305039a35a5ea24953f42fc0936653a17cbb906328517047d54bc"
+    },
+    {
+      "bytes": 1868,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/owners/6db64a51f6060f4347034b10db36b0d47f5634b5bef510b0e64f0c2bf0cdbaa1.owner.xz",
+      "sha256": "be9b682f59f86f0486a83e0ddc9303f60e4b0173fe15b2447d06db789bf9395b"
+    },
+    {
+      "bytes": 1164,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/owners/6e28122320dc799c51d3ced8f045153305d525f525792b357ce8027d95d5037f.owner.xz",
+      "sha256": "5e4db00ef52812cbc4b1c0381b44b60952465eb652076c707a5b8b31bbf5dfef"
+    },
+    {
+      "bytes": 628,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/owners/6ee32541b21e7f5936b000c28f3b09c75cb95311a26496c488e6c79b89548898.owner.xz",
+      "sha256": "5926f174e1cae8b4443f85424f1a1a3008fa77c70f7089ce76b31b7faef581c8"
+    },
+    {
+      "bytes": 1092,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/owners/6fc42506b9533e1c16202580519386c1181ea5fee22cf79059f3cc33ae20e74d.owner.xz",
+      "sha256": "5ab1f866848a53e01a9838a5f7147bae91d6fbc65857ad12abc4a7b3b7ed3321"
+    },
+    {
+      "bytes": 796,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/owners/71624f6ace216a44163a7c3a7876b1791c48721b251017d172267b1fb04aa3cd.owner.xz",
+      "sha256": "d52876f2e951619ea08a16fc7249d8333d66607aa356b087f5116e649e32d4ea"
+    },
+    {
+      "bytes": 1648,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/owners/71e61ef2752c49ec468ccebb94da8d35a5caecf2c5f1af728d82f74b0ae14e0d.owner.xz",
+      "sha256": "23415a948683f4ed505312308a474b4dbc6653b60ea91f1505c435cdac5b9c7e"
+    },
+    {
+      "bytes": 1120,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/owners/7294e7311ddb934b876287c0bfa704099002ff9b6699ed7e0d225c7b11cc04d6.owner.xz",
+      "sha256": "999dd388142b4a23fabb5681daa8f22412dbd329575cee1efaa0431cf4a5ad9e"
+    },
+    {
+      "bytes": 1592,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/owners/7594b6a4442b32f5bb0302518a94fb722fa1b9fab6495ce0d9a35aeb43e828af.owner.xz",
+      "sha256": "451c5852a8bf4f3a23665bce426230f0912cc856474e2af0b1e600daceef9c9a"
+    },
+    {
+      "bytes": 1084,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/owners/75c816e2fa5cb1331ed55f94ee3594ac1ffdc593972b99811bb5f74b6fe3fe0c.owner.xz",
+      "sha256": "03e44ea38f60ad6a33b220aea6a06e7ca76dd379ce67de0ed6332c4a38b2e4ad"
+    },
+    {
+      "bytes": 1772,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/owners/761433e93092e6e61153684ba6ebef5b766efe3f4f015ad117fe756438f9a902.owner.xz",
+      "sha256": "da1df89c4bb086cc903a3852003f99073357303a2ccd39124601c471e43f5348"
+    },
+    {
+      "bytes": 1744,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/owners/7662cf1202387b1836962000ccb09c7a84539be48696aa8793905ca544852389.owner.xz",
+      "sha256": "8241ba3b067ac5fe2936f2993e3386065a46a046d75c7731ed881bf94c70c1d7"
+    },
+    {
+      "bytes": 844,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/owners/798722f292cc51b0e82fb4c6c0528b37c231e3511179327cd8e4efa0ae4f3a3f.owner.xz",
+      "sha256": "4f8b16a9ee2721b6b95f06025a5911660a8d95995f02167d6f77f9d005e8f695"
+    },
+    {
+      "bytes": 1548,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/owners/7ac36385bf2a5d8d26e0d335b731f6dba380e0340a9346601a5d5b3092abf546.owner.xz",
+      "sha256": "9b17a369032a6ecc6b96cbf0b4a9522b399579bb0ca61215a5c5bc693c6fa529"
+    },
+    {
+      "bytes": 1260,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/owners/7bff773e5b424bf305109cfb490b51bd7c417df43aa71215970566f7db00eec7.owner.xz",
+      "sha256": "827dc88e66cca093035e2beefadd0ed6e2043e002cdd3ade2b8fec0c3078d157"
+    },
+    {
+      "bytes": 1024,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/owners/7d76580651ad9028b3b470db8b0b221144f4a414d66d34cb1d4abb3cdc34a178.owner.xz",
+      "sha256": "c76a232723903e5172de8e792d88d2deaf36d57884b0570e82d4836bacb92027"
+    },
+    {
+      "bytes": 928,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/owners/80709a53ccaa87efcd849666dd27101c0db6f6f43a2abef834a3270313444018.owner.xz",
+      "sha256": "31227696cd826446d7f7b4f44e43a24c800dbde4b3eacecc5cd99792063332ae"
+    },
+    {
+      "bytes": 1800,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/owners/8071f092cd5678634da62083543e434a4ff9498840595218668d8a0b675d1e3b.owner.xz",
+      "sha256": "4cdcf1e02572d4d03a602a465e8d4f2d2686f324a89182f8ce84a06f3c4575bc"
+    },
+    {
+      "bytes": 1016,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/owners/8185425c647be3028612b8bb6bb2f4bacee8ac996251e74d29b1833f8be8d46c.owner.xz",
+      "sha256": "8c419e5ca16680de87d5e8d3818bc1d92affaf566dd6ab3ee44d4601ada8d0dc"
+    },
+    {
+      "bytes": 1824,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/owners/820da116f302aa3ad8bd3db2b56e1565d38889a4c3a935b1c5e164e2c6606825.owner.xz",
+      "sha256": "b97b02785dd162eedbbbfa9be4a4ca2c2d33e549cd240221003414028f28f828"
+    },
+    {
+      "bytes": 1596,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/owners/82220ab37b47135c2265c851ddf33b0d59ebd6992a5af8831172d8cedf30e0dc.owner.xz",
+      "sha256": "b803c960fea185631ef51a3cf023880f10ead32650b19b71951f4f9cd48458af"
+    },
+    {
+      "bytes": 1096,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/owners/82f75626bb017959760c22e8764ab8711f97186540aa21e98409cd5f37798956.owner.xz",
+      "sha256": "018e6eeaea59f967d140c138de4eca75eeff28e2d3101ad4abcd2d0e9d52adc7"
+    },
+    {
+      "bytes": 1572,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/owners/865c816f6ee60b4927a54d50c4bcec392f74a0157ae55139397cfebd75e3b07c.owner.xz",
+      "sha256": "50b6290ab18f026c2683b11e63d8aa93a0f15644afa9d912bb1d324aa7551496"
+    },
+    {
+      "bytes": 704,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/owners/8734af8cb5688b5e69d246835c87d7a1255d8c997783efad2d69dca20a184a83.owner.xz",
+      "sha256": "462c17f24a0bce11f11aa81402148877f81b3f5670e34d601c9c55b9be7b3b72"
+    },
+    {
+      "bytes": 936,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/owners/89694106fdef5bb9b713d0d9c3242595666ef4d49e815262b012c4c3f2ee8746.owner.xz",
+      "sha256": "b08b591fac928f948e2c5cb31bab6ef389d9088379196c62c277b76248363274"
+    },
+    {
+      "bytes": 1228,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/owners/8a2d65c3944ae1e96cd17c10f697944dbb1ebd9f7f45806f3d006a654442f484.owner.xz",
+      "sha256": "f7b98e63a6a8f19dd3d180c571adb9ddf228f7fe57716dc4d3f9f7777ed249c6"
+    },
+    {
+      "bytes": 1680,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/owners/8be0c4116838ba32b3a367953ae5a0dc23b372aa51622b44d7cc24c203b46a97.owner.xz",
+      "sha256": "734573f1cb6e19a6360477479f7bbcc1b7fbed0ab5ba57e5a36f4197eb47d91d"
+    },
+    {
+      "bytes": 732,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/owners/8c3ec438f97db0aca03f8691d533a07660211f5ec9344c3ca74bfe9c92a0ac91.owner.xz",
+      "sha256": "9963d3fad5fef78b2217cd15ec45f876e9c8712238c07f68b4c1fa11ab8b15be"
+    },
+    {
+      "bytes": 1844,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/owners/8c70aa679a63816004034efe4ae1f8f0f1a723d64a0a0eeaaa7840ff422de98b.owner.xz",
+      "sha256": "354640c4f30e1e0de204d507ee8b79599dc94bb541c85f158194dcd6378788b5"
+    },
+    {
+      "bytes": 1984,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/owners/8da0b5f4fa28dcdc06639a7a4de8ab45884a27970d1a9aa14091a81307af5d4a.owner.xz",
+      "sha256": "030ed49f76632d4b16dbb4450dc40f44f6e95ca9e30b28beefb6227c1e30f9b4"
+    },
+    {
+      "bytes": 1196,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/owners/9031eca5533f17f904d90ac272cd327edae36cc417e28f5238ae5f2f7bb76c73.owner.xz",
+      "sha256": "565c8f23f8ec9f4af79d622751309db566827624037b2bf9ccc92f79e2b016b6"
+    },
+    {
+      "bytes": 1004,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/owners/967b931058dc9118c8852f9273032b1c7de3df4e9401301bb4fb7e25b083b293.owner.xz",
+      "sha256": "fb7ab905ba2e5714ca375471552c989c205b8be502dc1aae1e51d24a74be7133"
+    },
+    {
+      "bytes": 1372,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/owners/97c32cba41e6aac42f3f35721784db7e3ae5eb91a190a712ab85caf3829470e9.owner.xz",
+      "sha256": "09928d80319fbe3db58f4e431dd2f273a14a65f31233958be7571240b24651a7"
+    },
+    {
+      "bytes": 1556,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/owners/97f7cebf8c67807b71688f48c1e12f5295978439a32caafd33a0dbffd2c2f0e8.owner.xz",
+      "sha256": "92353b6e16102472a52f1ab2b481c028d1f9ec2781b848770d448bb5d4eea20e"
+    },
+    {
+      "bytes": 624,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/owners/9a3e6f4f57340de163cdeb0e0e111cbca9aec8d9ff08bf53ca017d71aa7d2e08.owner.xz",
+      "sha256": "363d99cb4001c005641cc8ea6177b9696fc1292c714713b37372120a66e000c4"
+    },
+    {
+      "bytes": 1304,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/owners/9a76436665606bfee41561f0ba97a42df97df05a47e010d5dfdfdda08716fcb6.owner.xz",
+      "sha256": "c380e9047dbc5c142a7d4abe19df2a5fd0f300dda45a746aa9c3ecb3fbe21319"
+    },
+    {
+      "bytes": 1688,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/owners/9cce871a08240053a5bb13d464661531dcb7c2d27e6be2fb30817108fc633e06.owner.xz",
+      "sha256": "5418b2eba0c5210515fbb7eb01aac7b8f932475ac198fe55e5d81d3d574137a7"
+    },
+    {
+      "bytes": 664,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/owners/9ce318da2c16bbfa3971788d1e6605493dcf4ddc2c9cf03877f439a5ac482759.owner.xz",
+      "sha256": "8fb3514ba24742ba3854c31034f9b8c2c2ebbb1c11ea892cad8976b6354e857a"
+    },
+    {
+      "bytes": 1172,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/owners/9f15d8b7721df62f2a870931539d1d040a6bf39fbfd7ed9076765a54376811b0.owner.xz",
+      "sha256": "814d8422d3c6c77fac03ca2a03fea9a7fed792e1a6af0f85c76f6603e546c236"
+    },
+    {
+      "bytes": 1488,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/owners/9f4cb5af48ba205f376d00f4c91182031accee4b0130ff487af95da8b06cc84d.owner.xz",
+      "sha256": "d3203989193af703602adc829b825c48f1bd3ae9bc1fcf6ca4981d9ebbf3a62c"
+    },
+    {
+      "bytes": 1492,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/owners/9f9dacbcd55dc55fbb2fb2407516671ad8bb3e99fc923a29b431aaf435f8da51.owner.xz",
+      "sha256": "f9212b0c18a959e846643b011e78f66453b1621272026f868b418021ea352325"
+    },
+    {
+      "bytes": 1636,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/owners/a3bba60c9eece517be77cc0c3460e8811093e21d9cc6b9c24e32f423d6028e6b.owner.xz",
+      "sha256": "c00175e81d6d0ef64e5d7e6c4bb0cb4ca00b274c66ad93d23e693d950f98725d"
+    },
+    {
+      "bytes": 372,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/owners/a42544b0893e9eb0af82f4bb69d7d6fecf0f30f785fda642f831176d1fbf21ce.owner.xz",
+      "sha256": "4330a1d601167296538a197a0d9d549a6bc42af72b18c314164c650368aca898"
+    },
+    {
+      "bytes": 1780,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/owners/a4499846c5066ff966f515948d08f9c8cf10ae3c846950332b3177fc4137dcc1.owner.xz",
+      "sha256": "649e06861911a64775511ca39eb192eee899f7ae95af5a8bca60b9a4892e77ee"
+    },
+    {
+      "bytes": 628,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/owners/a8d8c6577a68786f3deac1c61bf4de66c17414ad977bae086cca2138b8998a19.owner.xz",
+      "sha256": "3888590ad6ff4c60205d8f714a203ecdf2d1dec55d212343ce1e04b3abfe3f02"
+    },
+    {
+      "bytes": 1432,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/owners/a9e8a85ca1b7699bbeb3173a4017aa392b8453c4d9c025e9291481f7d33d1327.owner.xz",
+      "sha256": "2d442631190f9cf498f2b25c234c728512cbfcd4a3b05f40439240078a878c82"
+    },
+    {
+      "bytes": 1112,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/owners/acb8aa95f7df08e12e9694ce8c13a428ea89907eec9b7aa5907212aa9ac27400.owner.xz",
+      "sha256": "de6741eb0cb5ee35114490dfa36b6b720378cc890339714ae04335ef41db3210"
+    },
+    {
+      "bytes": 1008,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/owners/acc6ff5ab2fb3ec42d28754e708e87e16cc011b6a14033b1a717cd47698473c1.owner.xz",
+      "sha256": "da8c388957653555770c50e1ec9c2066a9ab69faf1115397af6784e45877b01e"
+    },
+    {
+      "bytes": 1528,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/owners/af57dd11855f09d8bf0d4664e7707010d9799073be57f9dd9eb061c1e8b0a5a6.owner.xz",
+      "sha256": "89269ab219caf01f86b9a4fdb5f8b6ee25c4b508e5fe4717ba791fe341c741e7"
+    },
+    {
+      "bytes": 1620,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/owners/af775359888689b554ceb608874893369ac1bb2feb9ae0c3f6148a91a0a36323.owner.xz",
+      "sha256": "32164609b2216bdcc2a0a7cbe5ed1f664b8265ae665616fba9449f50b60cc984"
+    },
+    {
+      "bytes": 1656,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/owners/af8878b8a9ddb942b0bd45603f1b3f24806238ee98fcdd6fe641580321f5702a.owner.xz",
+      "sha256": "940fdf616a775016f4b78ac646063532cdb175c35e4346a82163508427fc647c"
+    },
+    {
+      "bytes": 1260,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/owners/b172e2eac0344078c7d6f1eca5c58839a88666a7f9f2bbc87c2976fe104a6f68.owner.xz",
+      "sha256": "4d379689af70398276b417284fcd4c7e26a7fc365ed4d509cdb0dfd9cd8dbe6c"
+    },
+    {
+      "bytes": 1196,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/owners/b35e0d1c9db754b1c75c61c05dab941d5e8cc2b607e992fa0252a0c027a8071d.owner.xz",
+      "sha256": "fc543966a9f9e67aaa5b56cfce43493dd21185aa9f1381e2c591bc00234bc7f7"
+    },
+    {
+      "bytes": 788,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/owners/b457cd9fdc11c4775246d7057987de0f0857f56bc8b86f7ed39ff484305510c1.owner.xz",
+      "sha256": "1738acc180270576d7f0ea5501d01da51d1039a6a8232e4db256f48a99330be7"
+    },
+    {
+      "bytes": 1440,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/owners/b538a679b9f9270f283f1310bc74bccb0b08d77c4875288df9a2a7d5f52c11b5.owner.xz",
+      "sha256": "b60f74ed200150fb75def4537933d357b9151ba787e1e4838a22bd23ca158a01"
+    },
+    {
+      "bytes": 1640,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/owners/b543815ddd5f6fedac4a9e18d8ab7b65e33ce1cd88359f1dace03def39123b7b.owner.xz",
+      "sha256": "4c56a2ce3a72fe0f5d1266b12d04541d56dfe5b0e06ea4ea772f350cc8d38c32"
+    },
+    {
+      "bytes": 1336,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/owners/b6e59b713b76dc62f77f6f09e8129c3366f84d7cf6a073cac2736cb3852041c7.owner.xz",
+      "sha256": "4919c3c8ff3f8af05d4befa386376f68ab0e8169b681fe64552a7291c90e8265"
+    },
+    {
+      "bytes": 824,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/owners/b7ae005955359d4e4fb9da6f210b18d71c396db71495aeb0f8c6e8c4e05b87b7.owner.xz",
+      "sha256": "a180868bc022b3ad550c07357bd4bf34e4c66e5792ab1bac4ba3aadccbcb1ef0"
+    },
+    {
+      "bytes": 1736,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/owners/b7be2dcb6f9cfd6a730115fa56366063d54dd6b5555b27b67f4ee3114791d3fb.owner.xz",
+      "sha256": "c7888002e90082a3b6cd5530117994735a268649764c49e0e9dc429a5cdedcf4"
+    },
+    {
+      "bytes": 1316,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/owners/bbe180c16b65b9188c728f768088709b376e3341c020b04bdcc59ca9614992bc.owner.xz",
+      "sha256": "c76f1258b8830d6c08e97634ca4dc7d7cd0c74b3119267b4043d7180ab8b53b3"
+    },
+    {
+      "bytes": 1148,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/owners/bc39438a5b48ec9dd17be9e1bf987667a91747e45bd231c4fdd74adfef79b05c.owner.xz",
+      "sha256": "8525801b69885e19897296af307183fbe2d3c97c3bfd45376cc1778121f0518d"
+    },
+    {
+      "bytes": 1696,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/owners/bdbc7aa42abc0d6a5535d4a8ef89723a6a50e002c7fb7cf3cb628c0ef083e898.owner.xz",
+      "sha256": "58561b2ce19a64893aeb27b7dd12513c3e08cccce26980081abc9e870c725ef1"
+    },
+    {
+      "bytes": 1372,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/owners/bf197adb8782747adb857926437a8a8ada9e41459702f3059a7fab975d583ab2.owner.xz",
+      "sha256": "14bd5e68462815223fff4c1d07de4d842cc21eaf9f773b2b8bdabf301ee32fe6"
+    },
+    {
+      "bytes": 976,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/owners/c032de2f04c9649ba62931100e86a3c888be9ff56509241c798f97a41771d291.owner.xz",
+      "sha256": "ccc74e54b53e8d342d3c642b745e28f9972a9a6c5ce603e63a3b2443fa3028ca"
+    },
+    {
+      "bytes": 1244,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/owners/c566a77ca1266746858ac332239958f3465c0c96c5550df6088205630f36e11f.owner.xz",
+      "sha256": "7e5a5c9555c3c98c1748472da13bf1d42b0ec8821e0e325dacf7845b0fe814ea"
+    },
+    {
+      "bytes": 1552,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/owners/c5997880cd2f225eb1b346a723ebd5e1712819b48aa366ce47bf3a06281c4928.owner.xz",
+      "sha256": "6682221e7025dc4d9286a4b5ff8574bc8d750dc11a09b5548d3d35989c3a865e"
+    },
+    {
+      "bytes": 936,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/owners/c6a4ee043faa0f4b260d541185698da5acd24abb852a6bcb5fef1a7c21d45cdd.owner.xz",
+      "sha256": "26e12fc942f86967fc6b9e0e5c84c41212bfa2289dbcec9da160bbb030d5df5f"
+    },
+    {
+      "bytes": 1696,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/owners/c6ea11c85ba499988939a912515498f4bb6810c497ac5341977882fdbdbb5f85.owner.xz",
+      "sha256": "45071681705f040748b47fd39511b3eb5ba258a0e469089a14d3fcd87265dbd0"
+    },
+    {
+      "bytes": 1748,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/owners/c78df2374c480b4e112fd0e195e1606f6f04cf346ebf3713ef3c647faf44c61c.owner.xz",
+      "sha256": "58d325a862b981b2f808895037cc66b3239110e817cedf4f0cc0150c8d8c1105"
+    },
+    {
+      "bytes": 1012,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/owners/c85a088ef127885c5608cb4374d0daf0f635e214c23edd6c9fc344c08831e5a5.owner.xz",
+      "sha256": "ee571ab0edfe5cf1ce89f131d2a034f15c9f8cec1996e14767baed2212e197f5"
+    },
+    {
+      "bytes": 1836,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/owners/c8916f0c5dc2aad6df7f3ee5e6507fcaf1e70314b4accba0fc6aa4ce7d25b56c.owner.xz",
+      "sha256": "3e9c6a536ce794a6c5d683b3a9fc71e00f4dfbe7ea77536dc21eab33047ca0da"
+    },
+    {
+      "bytes": 712,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/owners/c98a0c85c955fcf7e1e106b80cb0ad1e556dd5e584668af6b2a56b8671379e6d.owner.xz",
+      "sha256": "6e3ebaa3a0d3ee75108686a88161ebb098a56ac3e5e7758fe7d19a927e09ac43"
+    },
+    {
+      "bytes": 1116,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/owners/c9ca57a0b7a0a80e1062a838fc271b34c8f08edda36272606781ec9bf15c0c62.owner.xz",
+      "sha256": "3a94826a32de1077acea5c69f5768b7c0279b5a2670ad51e341bcbc7d1a3be82"
+    },
+    {
+      "bytes": 1152,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/owners/cb7807540ac8bec76537653500a61db04c077b6fa4f370ff9ad517a594d33537.owner.xz",
+      "sha256": "d430d23334aba8e1b251673a192f05725a715d7e38163c76c6d1d370c0755da0"
+    },
+    {
+      "bytes": 704,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/owners/cb8dcf4b7699a9452132d9f753a0194a124d32c5e2e655d91bd40920770672f2.owner.xz",
+      "sha256": "3ae098bcca7475bad9a9eb01f43df33ca2ee9a8e3d68a5bd71fa7c9ba2dc5b63"
+    },
+    {
+      "bytes": 1460,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/owners/cc1d80c6993ff9789568145245445af091c9c91efdc62e6e0e588fbec75b8460.owner.xz",
+      "sha256": "4e96435f4608db7362c9f1d4af31cc908db97bfafb990a6f12c88c8932f13b4c"
+    },
+    {
+      "bytes": 1644,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/owners/cc97626463a4256120673374664066039849b0abc8d989382898a3cd12c615fd.owner.xz",
+      "sha256": "133bee677b2a7e58bf491ae0e7200255ac95ab36124a15654f27d39e4a8e2958"
+    },
+    {
+      "bytes": 1236,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/owners/cd4d1c9ad4b65d375b4c3974443476961797931f2f7ed28503d139a053994371.owner.xz",
+      "sha256": "9cec80e1b74cf89072fa9dd5d8f8c6cdc1bc1726759df8f9d4b79bb17f24ceb9"
+    },
+    {
+      "bytes": 1660,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/owners/d0921b66a2bcdc240b33e87f665b788ed0c4bb4e4e4ba61a79f8e1cf9a13599f.owner.xz",
+      "sha256": "5f776ae7075e353e36e272fc6dcd288a7939d350d1386bcefd9f2a791ccc8a89"
+    },
+    {
+      "bytes": 1204,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/owners/d184704d1f0237243c3872d9cc52d1726bad1ba2c0f6f147ff68f5ce2367bf1b.owner.xz",
+      "sha256": "7e8939ab7ebb5bf3b71d2431baa6c449a0019412e332772d5db5f6f93eaf23a6"
+    },
+    {
+      "bytes": 1324,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/owners/d2c6d2d76295c83c734b9202882dfbd325d9de086e61d3ba44aa5536cf5ef130.owner.xz",
+      "sha256": "0d676c26a3d652eb89802f85e38d8702757809122171429660d28a06b1e35e8b"
+    },
+    {
+      "bytes": 1092,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/owners/d35bf8735e24c8113aa75b3a217a33f48cace93a68b50aaa1ef144f0d04b0607.owner.xz",
+      "sha256": "8b99144654f98ac1007d13579494824544766358041193f8dba745e220a7e186"
+    },
+    {
+      "bytes": 1076,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/owners/d3920082396d7b378d5d69d165e878b41b400694d8700cc1b2d4a08d092ea30b.owner.xz",
+      "sha256": "a0fa6a92b9603378354c074e2c635e5b3ba9914496830c53c48631e9a3c27ec6"
+    },
+    {
+      "bytes": 1556,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/owners/d532dab0ab8a9c9f99b43fce365ba9a0d0354a39633c7bd548ae360a4c50236f.owner.xz",
+      "sha256": "bb6c0790b83b2ff7b4384927513b1a76d88d29142c68f36260423aac7540c7ac"
+    },
+    {
+      "bytes": 1628,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/owners/d577b730c7b4dce1fa5a51cbbc8c258dd1e0e93d0eb638078a5b0d8039b758c4.owner.xz",
+      "sha256": "039e5ffd723e5c12e00a42a6099eb84f6d0c54c2b8a6eb640f226c46b3ad9426"
+    },
+    {
+      "bytes": 1676,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/owners/da134e8302f5d38d72f2232647b9252f3b01c5eb464da83b999b7508b64b5a85.owner.xz",
+      "sha256": "a6983e69bf46c9ee3c379bf01c9c4fc416e50617245e8a75e4b54b64c75de86f"
+    },
+    {
+      "bytes": 756,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/owners/df11d85e3219d45395cf462bd00a3149479ee32c9074dc3f6b0474a5fe0ef661.owner.xz",
+      "sha256": "9f2b04f83d600f509d6bb0d0024f29b06a09fe3b4f95539b0debfb633b91a9dd"
+    },
+    {
+      "bytes": 1364,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/owners/df892757ecf0518cfb3ed3fb3db3783c56cf07ff5efacdc82aaf7d560e3e236a.owner.xz",
+      "sha256": "be4c55bf8654e1e35290e6ec5e6d0b9004d9cb34a92606fac0b3a8ac1f983475"
+    },
+    {
+      "bytes": 1788,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/owners/e1bfa9278ee0b4f374c9ef02bf4ecfda2a34ad39b8ff85a80e71b313ee2b5261.owner.xz",
+      "sha256": "08c1e193818eda47d27f023647db288c32caca273b256cec16f6721ca28a2546"
+    },
+    {
+      "bytes": 792,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/owners/e295aa55cde8a42ae0446fe8dd21fb61bdb5811208d707ee620cff49637841e4.owner.xz",
+      "sha256": "8a6c8a5b3d17edc3374eaa5220d61d9b90c172046294a221beaf7793a6d3cea8"
+    },
+    {
+      "bytes": 1248,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/owners/e2c96f93299b8440ba413138f959ebf5dc6405748b01497d932315fee393ea2c.owner.xz",
+      "sha256": "ccbae4174d8deb91b201b3331088a907ff28adcaa50e4968fa5b43e23a423385"
+    },
+    {
+      "bytes": 736,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/owners/e3aa37657327f55fa71cc3ee147a3cfab9b71b7dabc8bbfe0e8555da5a23e4cf.owner.xz",
+      "sha256": "24a26e54292dbb96e741181a1457934647ff91d164cd45da5904713ba11ac608"
+    },
+    {
+      "bytes": 32,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/owners/e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855.owner.xz",
+      "sha256": "0040f94d11d0039505328a90b2ff48968db873e9e7967307631bf40ef5679275"
+    },
+    {
+      "bytes": 1180,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/owners/e5aa5b30e83d035d143675cb5dd21c7cd3de70eda067167675c40cc0cda76274.owner.xz",
+      "sha256": "a969244bec80d046cf8dd8ba8ee237119f7da6d7ad9e5efaa3e7e50ddc2e00d4"
+    },
+    {
+      "bytes": 1344,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/owners/e7f126845b8cd612cbb2190bedd79ac35e1c79c311fa66b2b668c6a65fc47ea9.owner.xz",
+      "sha256": "3662bebea3743fed66998bf7a8a34695472cc7449a3b9ecb0f4b0dad4aa1973a"
+    },
+    {
+      "bytes": 820,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/owners/e933cb2bd9e68a1d97a4f3f7fbf2dd1752ba7c8e46bee1381ec2a6cd0b8a26e8.owner.xz",
+      "sha256": "61c7ea2a3b263abdaf0c8af9cf37bd3d7adafa0104779924ef1ae4ee3fcad4f3"
+    },
+    {
+      "bytes": 600,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/owners/e93f21cdf1ee1c50dbe089bcfa2b3354f065a7b35de2a857db1067112a5e686d.owner.xz",
+      "sha256": "1c9f12ab41b6a1e5cd5dea292a30a569377e9a3831f9ae126c3546bd7ea56c13"
+    },
+    {
+      "bytes": 1436,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/owners/ea380d5fb2f5959b5e02987b465291bcf0279826c8d11b65818606c57c37050d.owner.xz",
+      "sha256": "3124a100884c99d30bb7942fe6b100f735964d6631d2f30e030f13c55ec0df8c"
+    },
+    {
+      "bytes": 916,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/owners/eaddaf8aa4bbd11d52cb7b4aac9ee4237ee02f1f4eec4818664b22084d80a4bd.owner.xz",
+      "sha256": "7de97fb969fef729c3db1f10ab47203e91571ec363d1dd7230363530119bd7fb"
+    },
+    {
+      "bytes": 1660,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/owners/eb8e0b3a16f3dcf6acd4ed62eb1620c4a862c2228dcac1dbed96fc96c7004299.owner.xz",
+      "sha256": "d5e21703900f3500e593f36e0821b940c7990f362a7e52b66d2e9b7308e8fcc3"
+    },
+    {
+      "bytes": 696,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/owners/eee14b05e7ee94fbd97e92a953c7784d6ad6d4f846a8140fb7cb5a60cc5cdf3d.owner.xz",
+      "sha256": "a2a5af72bff7aecde91aebdbc83326a9e4bfdc4f17abce8938a01c3feab44ffa"
+    },
+    {
+      "bytes": 1176,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/owners/f0b336482ee6e9e32960de13a6fd47289ea7201b391da82835550e4f08dbb6e1.owner.xz",
+      "sha256": "c2de524d14298aca1cb74f73b19ea4ac2b411e457f0d01720d979e2f31a35e40"
+    },
+    {
+      "bytes": 1360,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/owners/f1fedc0a201f010ad9ae7957fd15ddc3e750abe10da66fc9f46f8876a7dcd4a1.owner.xz",
+      "sha256": "ec7dfb9198ac5592fb0351cc91a87ea88b95eea73b5c6009dc7fea820fc93bc1"
+    },
+    {
+      "bytes": 1508,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/owners/f25bd510331e2dda9419130374855f009b0b8a037152ee7ab5380a63488b0795.owner.xz",
+      "sha256": "e404ba3d79e0c0751eb7340017ae38bafc28963bbd907395fe75de9cf3e1094f"
+    },
+    {
+      "bytes": 1336,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/owners/f4b2a5451ced47fafb5d9c1a7055d637bda95c8f64c6bebc293ab4875b3e476a.owner.xz",
+      "sha256": "9c35072dc4f6f63371ea8e111313e192e4f041951dc24951b53edf477984660e"
+    },
+    {
+      "bytes": 1272,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/owners/f4bd67a67f945c058f3dd1d76ec6b0577443ef31faba17f6f838ba91e5a142dd.owner.xz",
+      "sha256": "1469ab03872259bed9ff1f0278f0c782e668f8d6d8e8715c3348be304c3452c8"
+    },
+    {
+      "bytes": 740,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/owners/f5c9d98a6dbaf646e734f6ea0163fb765cd2141821ae343350ddf1c7abfa8b11.owner.xz",
+      "sha256": "0bf04b1bd630970997ea51e2b0736cda1cc8c7a9e17b63f66bad75be11907d83"
+    },
+    {
+      "bytes": 1052,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/owners/f5cab92f19a9c51085b18bb1eb9da5da55b6fbebf08d6aa4062196a12f4c2d41.owner.xz",
+      "sha256": "8b4191b0a4c856889c6b640faa57edf44aa44837e63f5676c3ac9c9f030cfe17"
+    },
+    {
+      "bytes": 556,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/owners/f725217e7ef855e11c9807bd3fa4f5ba00d1635dde2d7363685cf4ee30bb899d.owner.xz",
+      "sha256": "6bc2d5a7227508f1ec1b34ec071a1001c3117f7e61ea485f0c10cbc4927c8839"
+    },
+    {
+      "bytes": 1252,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/owners/f8115fda4414a75ade8beccc79b7f51df3c63dc7baae30b69b406dc781a43451.owner.xz",
+      "sha256": "aa5aebec128f4ddae44b7d6eae569d9684f637582a5956504c8d827f8c5f8e91"
+    },
+    {
+      "bytes": 1460,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/owners/fa6de61cadf5302d8c036f50cc10e0c0b2ab70c3a99b58db267b0fbdac7866bb.owner.xz",
+      "sha256": "e04b68648331386404e9ce4a6b155333a89665d68cda46abf2b4b0c06cbc0a76"
+    },
+    {
+      "bytes": 1092,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/owners/fde8ad3b971df879281055834da5a7c7495280b951ab9a657705e4430b8436fa.owner.xz",
+      "sha256": "012e8f93786162e798a121be465889c1399359c1cc56bdd0e74cd871d4df9202"
+    },
+    {
+      "bytes": 988,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/owners/fefcbc387acd51858611114c2ef63b582f61ba6532384d576bb3190866f1056b.owner.xz",
+      "sha256": "7c80579fdded5f7f0cc7979544bd6d945a264ace3278f61eeb02ec09882c5811"
+    },
+    {
+      "bytes": 254,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-v4-first-positive-diagnosis-v1/abi-bodies/cat.hepta",
+      "sha256": "29015cbd531ea48e49c5b43e1d15c1f11bc5879c2ae2b9048dfbccf69e421ef2"
+    },
+    {
+      "bytes": 981,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-v4-first-positive-diagnosis-v1/abi-bodies/data_alias.hepta",
+      "sha256": "e5df04cee4583a2d9d5344a83e472123efabfffd9c4d201351da22e26683bd0a"
+    },
+    {
+      "bytes": 24936,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-v4-first-positive-diagnosis-v1/abi-bodies/public_f64_empty_strided_view.hepta",
+      "sha256": "e8d279a8e009e8910fbfd22f781a16a4364416ce92807b246b1662f91cf9bb5f"
+    },
+    {
+      "bytes": 1153,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-v4-first-positive-diagnosis-v1/abi-bodies/public_hold.hepta",
+      "sha256": "7de4d90972b199516b86d4e7c88f31257018058715e959456f10d42a472e9698"
+    },
+    {
+      "bytes": 1188,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-v4-first-positive-diagnosis-v1/abi-bodies/rng_strided_view.hepta",
+      "sha256": "f27d65b391f8d0ca431a32d48e329fcf037c7e7aba01ea0f4c4677eee9798b67"
+    },
+    {
+      "bytes": 3193,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-v4-first-positive-diagnosis-v1/abi-bodies/saved_create.hepta",
+      "sha256": "e8e4894dc542979155e18bbf002015c9c11f5d2baf47a5f7f93ebf086161a3c0"
+    },
+    {
+      "bytes": 15152,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-v4-first-positive-diagnosis-v1/abi-bodies/scalar_previous_rng_strided_view.hepta",
+      "sha256": "58686bd8e77b9435e74ff5d70ebcf7a2cd09511952c638b4a62c345cb0f9f23d"
+    },
+    {
+      "bytes": 256,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-v4-first-positive-diagnosis-v1/abi-bodies/stack.hepta",
+      "sha256": "9368a1d096a3fe6a98809b7f0ae0143e19cee33961922dc2564cf43ad8137ed1"
+    },
+    {
+      "bytes": 1074,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-v4-first-positive-diagnosis-v1/abi-bodies/to_copy_tensor.hepta",
+      "sha256": "a166742480bcc252c24ed901e823103dcb8a81b00ed29a0f3ba33bb53f174016"
+    },
+    {
+      "bytes": 5625,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-v4-first-positive-diagnosis-v1/abi-bodies/to_strided_view.hepta",
+      "sha256": "ce989d0b4575f91682bc3c896e9ccc99bb5b943794e53d33fee9198da5b63450"
+    },
+    {
+      "bytes": 2366,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-v4-first-positive-diagnosis-v1/abi-bodies/to_tensor.hepta",
+      "sha256": "2a94ba54559cbcc9d834899f7d3fd149d586a36372c47429069ebd8ba72c887b"
+    },
+    {
+      "bytes": 621,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-v4-first-positive-diagnosis-v1/abi-bodies/weak_create.hepta",
+      "sha256": "89b8e9b7e4610a19f5e57634c1d7216aae7fb2f4f0c64540867b6a4bf0cdfe03"
+    },
+    {
+      "bytes": 770,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-v4-first-positive-diagnosis-v1/abi-bodies/weak_lock.hepta",
+      "sha256": "a928908f7cd4de1dca25c53c036ccd2028d9e6a3a250396ef48072580007d6b2"
+    },
+    {
+      "bytes": 2731,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-v4-first-positive-diagnosis-v1/report.json",
+      "sha256": "4c98c4ca6f3430f2abf777c64da54cf2d5d480f94313dea5087ce6a3259094c5"
+    },
+    {
+      "bytes": 58482,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-v4-first-positive-diagnosis-v1/input-manifest.json",
+      "sha256": "5e2fe3823dddd76076c9caff74fc52c39369eb4f97ee2348182ab4f140b1a6be"
+    },
+    {
+      "bytes": 15161,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-geometry-draft-v1/legacy17-native-v4/actual-authority-raw-v1.json",
+      "sha256": "3476e069a467b43651f65265f740d4f2b0e938b22fb892698ff9fe5e164cfaa2"
+    }
+  ],
+  "preserved_failed_job": "1a268edcaf4-10ced-cc8a",
+  "schema": "heptatorch.rankn.legacy17.packet-correction.v1",
+  "source_and_native_unchanged": true
+}
