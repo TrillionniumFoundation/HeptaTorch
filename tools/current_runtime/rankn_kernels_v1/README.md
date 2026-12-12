@@ -64,3 +64,9 @@ Join and mixed-family replacement runs have distinct controllers and records.
 The original35/F64 adapter remains a separate gate. Default integrated1409 and
 canonical-runtime qualification are unchanged. Finite CPU/no-gradient cases
 do not close the full 2,590 native declarations, 688 derivatives or 17 systems.
+
+
+The regenerated join matrix, 12 lifetimes/OOMs/recoveries and 56 Bool cases
+pass independent replay from the retained split archive. All 72 mixed-family
+cases also pass complete replay. Current component gates cover 22,989 frames.
+Original35/F64 and full upstream acceptance remain separate and incomplete.
