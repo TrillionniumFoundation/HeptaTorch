@@ -10,6 +10,7 @@ HeptaTorch 使用 **HIA 原生源码**实现张量数值、对象分配、梯度
 
 | 实现或候选 | 已完成的实际工作 | 剩余验收 |
 | --- | --- | --- |
+| HIA `Tensor.is_set_to` / 1317 | Complete source admission and own 26-object cold build passed; relocated objects and full image match; runtime qualification separate | [`evidence/is-set-to1317-source-cold-portable-20261212`](evidence/is-set-to1317-source-cold-portable-20261212) |
 | Original 35-group preparation / v2 | Original declaration gate preserved; 24 declarations; 47 contract and 43 source refusals passed; numerical tail separate | [`evidence/original35-declaration-domain-source-20261212`](evidence/original35-declaration-domain-source-20261212) |
 | `contiguous(memory_format)` / combined 1313 | 1,428 cases passed model, native and pure; 214 backward observations; 36,630 native frames | [`evidence/contiguous145-composed1313-code-native-20261212`](evidence/contiguous145-composed1313-code-native-20261212) |
 | `clone(memory_format)` / combined 1313 | 1,190 original cases retained; 10 protocol controls and complete 26,101-frame replay passed; original failure preserved | [`evidence/clone143-combined1313-native-pure-20261212`](evidence/clone143-combined1313-native-pure-20261212) |

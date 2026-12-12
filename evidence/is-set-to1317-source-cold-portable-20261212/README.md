@@ -1,0 +1,13 @@
+# HIA Tensor.is_set_to candidate: 1,317 complete functions
+
+Opcode 146 compares Storage identity, logical element offset, rank, every dimension size and every stride. It intentionally does not compare data values, dtype identity, Version identity, grad_fn or base Tensor identity. The scoped public validation domain is CPU rank 0 through 4 and public dtype codes 0, 1, 2, 4, 5 and 6. Additional existing private dtype behavior is not qualified by this increment.
+
+The fixed upstream reference is PyTorch commit 31a77fc9c0a7c6fff15a1ff58c743f53b1a9d457, aten/src/ATen/native/TensorProperties.cpp, Git blob 146cd7342b191fc6de6333c2504cff3bd99f4dee. The complete relevant source and its identity are preserved in evidence. API documentation: https://docs.pytorch.org/docs/2.15/generated/torch.Tensor.is_set_to.html
+
+Request: eight u64 words [146, left_public_handle, right_public_handle, 0, 0, 0, 0, 0]. The left and right public handles are validated before the five reserved words. A successful 32-byte reply is [146, 0, boolean, 0]; errors are [146, status, 0, 0]. Successful comparison only reads Owner state. The existing transaction wrapper handles error rollback. The F64 empty-Tensor tagged logical offset is decoded before comparison; ordinary stored byte offsets are converted with dtype width.
+
+The complete source is f7a9153ac3b0be12eae8c1b540a4ec02581ed69cbba4e7b66ccca32fd6c39a79 (4,320,841 bytes). Relative to the frozen 1,313-function source, 1,312 complete function bodies are unchanged; command is replaced and four named functions are added. project.py proves the whole immediate parent inverse and the previous original/typed parent inverses. project.py and compose.py are ancestry-audit tools bound to the captured input paths. The portable partition/build entry points use the delivered complete aggregate and support sources.
+
+Actual source construction b52b, cold build b554 and relocated build b56d passed. Both builds used 26 fresh native objects and the unchanged compiler, linker, complete stack checks and resource limits. Every relocated object and the entire image equal the first build. Image SHA256 is f474be55dfeb1bb8921eda82958713f9a4b6c1c20d7bf8f37f555f609dfa6e71 (5,668,864 bytes). Two Python audit controls rejected access to the original source path; native OS file syscalls were not traced.
+
+This increment publishes source and build evidence only. Separate reference/model/native/pure qualification is in progress and is not credited here. The canonical 800 entry point remains unchanged. The full PyTorch target remains 2,590 native schemas, 688 derivative entries and 17 system contracts; these build results do not close any full upstream contract.

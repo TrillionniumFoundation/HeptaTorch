@@ -1,0 +1,7 @@
+# Root review of the is_set_to source and actual builds
+
+Root authored and fully reconstructed the new HIA source over the frozen 1,313-function source. Actual source job b52b passed complete whole-parent byte inverses and unchanged bodies. Actual own cold b554 compiled all 26 native objects and linked the new image. Actual relocated job b56d independently reproduced every object and the entire image through the portable command-line entry points while Python audit refused the original source path.
+
+Root read the complete build reports and actual H process terminal/output records, independently hashed all 91 selected package payload leaves and verified the full aggregate against the constructed source. The 4,320,841-byte aggregate was actually uploaded as Git blob 9b34087c679d8a21b9c0d2a0b37fbcc7f4f7d782. Package b5ae read all 85 selected originals and preserved their complete bytes. All original compiler/linker/stack and resource predicates remain active.
+
+The additional independent static review covers the query call graph, F64 tagged empty offset normalization, every size and stride comparison, validation order and successful query Owner reads. No static review finding blocks the declared six public dtype codes and rank 0 through 4. This is build-stage evidence. Separate actual reference/model/native/pure reports are not included or credited in this commit. Canonical 800 and the full upstream closure counts remain unchanged.
