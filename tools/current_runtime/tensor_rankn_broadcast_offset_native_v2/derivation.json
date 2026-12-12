@@ -1,0 +1,339 @@
+{
+  "schema": "heptatorch.broadcast-offset-native-complete-controller-derivation.v2",
+  "original_commit": "716e3cd4e5617e4b338bc0c69c85f19813b6d669",
+  "source_helper_unchanged": true,
+  "original_109076_cases_unchanged": true,
+  "original_compiler_linker_child_timeout_seconds": 120,
+  "original_object_bytes": 1048576,
+  "original_image_bytes": 8388608,
+  "original_stack_path_bytes": 8384512,
+  "files": [
+    {
+      "name": "harness.hepta",
+      "original_name": "original/harness.hepta",
+      "original_sha256": "d7b676ad8ccd8669c0e216dc2ceeca1e3f78b73dd83dc2d5a1076c4a42934a98",
+      "current_sha256": "aa32d7fac8f555d1521e217aa85d4550653f4a33866bb17b28d4b9e147bcc20b",
+      "operations": [
+        {
+          "before": "fn step(input:readbuf,output:mutbuf,state:buffer,entropy:readbuf) -> (buffer,u32) effects(alloc,read,write,trap) entry(start)\nblock start(input:readbuf,output:mutbuf,state:buffer,entropy:readbuf)\n  out_len:usize = buffer.len(output)\n  minimum:usize = const() {\"value\":32}\n  writable:bool = compare.ge(out_len,minimum)\n  branch writable input_size(input,output,state) no_output(state)\nblock no_output(ns:buffer)\n  none:u32 = const() {\"value\":0}\n  ret(ns,none)\nblock input_size(si:readbuf,so:mutbuf,ss:buffer)\n  input_len:usize = buffer.len(si)\n  bytes:u64 = int.cast(input_len) {\"mode\":\"wrap\"}\n  header:u64 = const() {\"value\":64}\n  maximum:u64 = const() {\"value\":4096}\n  enough:bool = compare.ge(bytes,header)\n  bounded:bool = compare.le(bytes,maximum)\n  eight:u64 = const() {\"value\":8}\n  remainder:u64 = int.rem.checked(bytes,eight)\n  zero:u64 = const() {\"value\":0}\n  aligned:bool = compare.eq(remainder,zero)\n  range:bool = bool.and(enough,bounded)\n  valid:bool = bool.and(range,aligned)\n  branch valid input_header(si,so,ss,bytes) bad_packet(so,ss,bytes)\nblock input_header(hi:readbuf,ho:mutbuf,hs:buffer,hbytes:u64)\n  zero_h:u64 = const() {\"value\":0}\n  eight_h:u64 = const() {\"value\":8}\n  declared_at:u64 = const() {\"value\":56}\n  magic:u64 = call(hi,zero_h) {\"function\":\"getr\"}\n  version:u64 = call(hi,eight_h) {\"function\":\"getr\"}\n  declared:u64 = call(hi,declared_at) {\"function\":\"getr\"}\n  expected_magic:u64 = const() {\"value\":3544415706216025672}\n  expected_version:u64 = const() {\"value\":1}\n  magic_ok:bool = compare.eq(magic,expected_magic)\n  version_ok:bool = compare.eq(version,expected_version)\n  size_ok:bool = compare.eq(declared,hbytes)\n  format_ok:bool = bool.and(magic_ok,version_ok)\n  header_ok:bool = bool.and(format_ok,size_ok)\n  branch header_ok output_size(hi,ho,hs,hbytes) bad_packet(ho,hs,hbytes)\nblock output_size(oi:readbuf,oo:mutbuf,os:buffer,obytes:u64)\n  prefix:u64 = const() {\"value\":32}\n  required:u64 = int.add.wrap(obytes,prefix)\n  out_size:usize = buffer.len(oo)\n  out_bytes:u64 = int.cast(out_size) {\"mode\":\"wrap\"}\n  capacity_ok:bool = compare.ge(out_bytes,required)\n  branch capacity_ok geometry_header(oi,oo,os,obytes) bad_packet(oo,os,obytes)\nblock geometry_header(gi:readbuf,go:mutbuf,gs:buffer,gbytes:u64)\n  rank_at:u64 = const() {\"value\":16}\n  shape_at:u64 = const() {\"value\":40}\n  stride_at:u64 = const() {\"value\":48}\n  rank:u64 = call(gi,rank_at) {\"function\":\"getr\"}\n  shape:u64 = call(gi,shape_at) {\"function\":\"getr\"}\n  strides:u64 = call(gi,stride_at) {\"function\":\"getr\"}\n  max_rank:u64 = const() {\"value\":64}\n  outside_rank:bool = compare.gt(rank,max_rank)\n  branch outside_rank copy_begin(gi,go,gs,gbytes,rank,shape,strides) geometry_bounds(gi,go,gs,gbytes,rank,shape,strides)\nblock geometry_bounds(bi:readbuf,bo:mutbuf,bs:buffer,bbytes:u64,brank:u64,bshape:u64,bstrides:u64)\n  header_b:u64 = const() {\"value\":64}\n  shape_after_header:bool = compare.ge(bshape,header_b)\n  stride_after_header:bool = compare.ge(bstrides,header_b)\n  shape_in_frame:bool = compare.le(bshape,bbytes)\n  stride_in_frame:bool = compare.le(bstrides,bbytes)\n  lower_ok:bool = bool.and(shape_after_header,stride_after_header)\n  upper_ok:bool = bool.and(shape_in_frame,stride_in_frame)\n  offsets_ok:bool = bool.and(lower_ok,upper_ok)\n  branch offsets_ok geometry_lengths(bi,bo,bs,bbytes,brank,bshape,bstrides) bad_geometry(bo,bs,bbytes)\nblock geometry_lengths(li:readbuf,lo:mutbuf,ls:buffer,lbytes:u64,lrank:u64,lshape:u64,lstrides:u64)\n  eight_l:u64 = const() {\"value\":8}\n  required_l:u64 = int.mul.wrap(lrank,eight_l)\n  shape_remaining:u64 = int.sub.wrap(lbytes,lshape)\n  stride_remaining:u64 = int.sub.wrap(lbytes,lstrides)\n  complete_shape:bool = compare.le(required_l,shape_remaining)\n  complete_strides:bool = compare.le(required_l,stride_remaining)\n  shape_alignment:u64 = int.rem.checked(lshape,eight_l)\n  stride_alignment:u64 = int.rem.checked(lstrides,eight_l)\n  zero_l:u64 = const() {\"value\":0}\n  aligned_shape:bool = compare.eq(shape_alignment,zero_l)\n  aligned_strides:bool = compare.eq(stride_alignment,zero_l)\n  lengths_ok:bool = bool.and(complete_shape,complete_strides)\n  alignment_ok:bool = bool.and(aligned_shape,aligned_strides)\n  geometry_ok:bool = bool.and(lengths_ok,alignment_ok)\n  branch geometry_ok copy_begin(li,lo,ls,lbytes,lrank,lshape,lstrides) bad_geometry(lo,ls,lbytes)\nblock copy_begin(ci:readbuf,co:mutbuf,cs:buffer,cbytes:u64,crank:u64,cshape:u64,cstrides:u64)\n  zero_c:u64 = const() {\"value\":0}\n  jump copy_loop(ci,co,cs,cbytes,crank,cshape,cstrides,zero_c)\nblock copy_loop(pi:readbuf,po:mutbuf,ps:buffer,pbytes:u64,prank:u64,pshape:u64,pstrides:u64,pos:u64)\n  more:bool = compare.lt(pos,pbytes)\n  branch more copy_byte(pi,po,ps,pbytes,prank,pshape,pstrides,pos) invoke(pi,po,ps,pbytes,prank,pshape,pstrides)\nblock copy_byte(xi:readbuf,xo:mutbuf,xs:buffer,xbytes:u64,xrank:u64,xshape:u64,xstrides:u64,xpos:u64)\n  source_at:usize = int.cast(xpos) {\"mode\":\"wrap\"}\n  byte:u8 = buffer.load(xi,source_at)\n  prefix_x:u64 = const() {\"value\":32}\n  target_offset:u64 = int.add.wrap(xpos,prefix_x)\n  target_at:usize = int.cast(target_offset) {\"mode\":\"wrap\"}\n  _ = buffer.store(xo,target_at,byte)\n  one_x:u64 = const() {\"value\":1}\n  next:u64 = int.add.wrap(xpos,one_x)\n  jump copy_loop(xi,xo,xs,xbytes,xrank,xshape,xstrides,next)\nblock invoke(ii:readbuf,io:mutbuf,is:buffer,ibytes:u64,irank:u64,ishape:u64,istrides:u64)\n  index_at:u64 = const() {\"value\":24}\n  available_at:u64 = const() {\"value\":32}\n  index:u64 = call(ii,index_at) {\"function\":\"getr\"}\n  available:u64 = call(ii,available_at) {\"function\":\"getr\"}\n  prefix_i:u64 = const() {\"value\":32}\n  copied_shape:u64 = int.add.wrap(ishape,prefix_i)\n  copied_strides:u64 = int.add.wrap(istrides,prefix_i)\n  actual:u64 = call(io,irank,copied_shape,copied_strides,index,available) {\"function\":\"rankn_checked_linear_offset\"}\n  result_bytes:u64 = int.add.wrap(ibytes,prefix_i)\n  success:u64 = const() {\"value\":0}\n  jump reply(io,is,success,actual,ibytes,result_bytes)\nblock bad_packet(eo:mutbuf,es:buffer,ebytes:u64)\n  packet_error:u64 = const() {\"value\":1}\n  zero_e:u64 = const() {\"value\":0}\n  error_bytes:u64 = const() {\"value\":32}\n  jump reply(eo,es,packet_error,zero_e,ebytes,error_bytes)\nblock bad_geometry(fo:mutbuf,fs:buffer,fbytes:u64)\n  geometry_error:u64 = const() {\"value\":2}\n  zero_f:u64 = const() {\"value\":0}\n  failure_bytes:u64 = const() {\"value\":32}\n  jump reply(fo,fs,geometry_error,zero_f,fbytes,failure_bytes)\nblock reply(ro:mutbuf,rs:buffer,status:u64,encoded:u64,request_bytes:u64,response_bytes:u64)\n  response_magic:u64 = const() {\"value\":3544424463939554888}\n  at0:u64 = const() {\"value\":0}\n  at8:u64 = const() {\"value\":8}\n  at16:u64 = const() {\"value\":16}\n  at24:u64 = const() {\"value\":24}\n  stored0:u64 = call(ro,at0,response_magic) {\"function\":\"putw\"}\n  stored1:u64 = call(ro,at8,status) {\"function\":\"putw\"}\n  stored2:u64 = call(ro,at16,encoded) {\"function\":\"putw\"}\n  stored3:u64 = call(ro,at24,request_bytes) {\"function\":\"putw\"}\n  written:u32 = int.cast(response_bytes) {\"mode\":\"wrap\"}\n  ret(rs,written)\nend\n",
+          "after": "fn step(input:readbuf,output:mutbuf,state:buffer,entropy:readbuf) -> (buffer,u32) effects(alloc,read,write,trap) entry(start)\nblock start(input:readbuf,output:mutbuf,state:buffer,entropy:readbuf)\n  out_len:usize = buffer.len(output)\n  minimum:usize = const() {\"value\":32}\n  writable:bool = compare.ge(out_len,minimum)\n  branch writable input_size(input,output,state) no_output(state)\nblock no_output(ns:buffer)\n  none:u32 = const() {\"value\":0}\n  ret(ns,none)\nblock input_size(si:readbuf,so:mutbuf,ss:buffer)\n  input_len:usize = buffer.len(si)\n  bytes:u64 = int.cast(input_len) {\"mode\":\"wrap\"}\n  header:u64 = const() {\"value\":96}\n  maximum:u64 = const() {\"value\":4096}\n  enough:bool = compare.ge(bytes,header)\n  bounded:bool = compare.le(bytes,maximum)\n  eight:u64 = const() {\"value\":8}\n  remainder:u64 = int.rem.checked(bytes,eight)\n  zero:u64 = const() {\"value\":0}\n  aligned:bool = compare.eq(remainder,zero)\n  range:bool = bool.and(enough,bounded)\n  valid:bool = bool.and(range,aligned)\n  branch valid input_header(si,so,ss,bytes) bad_packet(so,ss,bytes)\nblock input_header(hi:readbuf,ho:mutbuf,hs:buffer,hbytes:u64)\n  zero_h:u64 = const() {\"value\":0}\n  eight_h:u64 = const() {\"value\":8}\n  opcode_at:u64 = const() {\"value\":16}\n  declared_at:u64 = const() {\"value\":80}\n  reserved_at:u64 = const() {\"value\":88}\n  magic:u64 = call(hi,zero_h) {\"function\":\"getr\"}\n  version:u64 = call(hi,eight_h) {\"function\":\"getr\"}\n  opcode:u64 = call(hi,opcode_at) {\"function\":\"getr\"}\n  declared:u64 = call(hi,declared_at) {\"function\":\"getr\"}\n  reserved:u64 = call(hi,reserved_at) {\"function\":\"getr\"}\n  expected_magic:u64 = const() {\"value\":3554557554510155336}\n  expected_version:u64 = const() {\"value\":1}\n  magic_ok:bool = compare.eq(magic,expected_magic)\n  version_ok:bool = compare.eq(version,expected_version)\n  opcode_ok:bool = compare.eq(opcode,expected_version)\n  size_ok:bool = compare.eq(declared,hbytes)\n  reserved_ok:bool = compare.eq(reserved,zero_h)\n  format_ok:bool = bool.and(magic_ok,version_ok)\n  command_ok:bool = bool.and(opcode_ok,reserved_ok)\n  combined_ok:bool = bool.and(format_ok,command_ok)\n  header_ok:bool = bool.and(combined_ok,size_ok)\n  branch header_ok output_size(hi,ho,hs,hbytes) bad_packet(ho,hs,hbytes)\nblock output_size(oi:readbuf,oo:mutbuf,os:buffer,obytes:u64)\n  prefix:u64 = const() {\"value\":32}\n  required:u64 = int.add.wrap(obytes,prefix)\n  out_size:usize = buffer.len(oo)\n  out_bytes:u64 = int.cast(out_size) {\"mode\":\"wrap\"}\n  capacity_ok:bool = compare.ge(out_bytes,required)\n  branch capacity_ok geometry_header(oi,oo,os,obytes) bad_packet(oo,os,obytes)\nblock geometry_header(gi:readbuf,go:mutbuf,gs:buffer,gbytes:u64)\n  orank_at:u64 = const() {\"value\":24}\n  irank_at:u64 = const() {\"value\":32}\n  available_at:u64 = const() {\"value\":48}\n  oshape_at:u64 = const() {\"value\":56}\n  ishape_at:u64 = const() {\"value\":64}\n  istrides_at:u64 = const() {\"value\":72}\n  orank:u64 = call(gi,orank_at) {\"function\":\"getr\"}\n  irank:u64 = call(gi,irank_at) {\"function\":\"getr\"}\n  available:u64 = call(gi,available_at) {\"function\":\"getr\"}\n  oshape:u64 = call(gi,oshape_at) {\"function\":\"getr\"}\n  ishape:u64 = call(gi,ishape_at) {\"function\":\"getr\"}\n  istrides:u64 = call(gi,istrides_at) {\"function\":\"getr\"}\n  max_rank:u64 = const() {\"value\":64}\n  zero_g:u64 = const() {\"value\":0}\n  outside_rank:bool = compare.gt(orank,max_rank)\n  bad_alignment:bool = compare.gt(irank,orank)\n  no_capacity:bool = compare.eq(available,zero_g)\n  bad_rank:bool = bool.or(outside_rank,bad_alignment)\n  early_refusal:bool = bool.or(bad_rank,no_capacity)\n  branch early_refusal copy_begin(gi,go,gs,gbytes,orank,irank,oshape,ishape,istrides) geometry_bounds(gi,go,gs,gbytes,orank,irank,oshape,ishape,istrides)\nblock geometry_bounds(bi:readbuf,bo:mutbuf,bs:buffer,bbytes:u64,borank:u64,birank:u64,boshape:u64,bishape:u64,bistrides:u64)\n  header_b:u64 = const() {\"value\":96}\n  os_lower:bool = compare.ge(boshape,header_b)\n  is_lower:bool = compare.ge(bishape,header_b)\n  st_lower:bool = compare.ge(bistrides,header_b)\n  os_upper:bool = compare.le(boshape,bbytes)\n  is_upper:bool = compare.le(bishape,bbytes)\n  st_upper:bool = compare.le(bistrides,bbytes)\n  lower_shapes:bool = bool.and(os_lower,is_lower)\n  lower_ok:bool = bool.and(lower_shapes,st_lower)\n  upper_shapes:bool = bool.and(os_upper,is_upper)\n  upper_ok:bool = bool.and(upper_shapes,st_upper)\n  offsets_ok:bool = bool.and(lower_ok,upper_ok)\n  branch offsets_ok geometry_lengths(bi,bo,bs,bbytes,borank,birank,boshape,bishape,bistrides) bad_geometry(bo,bs,bbytes)\nblock geometry_lengths(li:readbuf,lo:mutbuf,ls:buffer,lbytes:u64,lorank:u64,lirank:u64,loshape:u64,lishape:u64,listrides:u64)\n  eight_l:u64 = const() {\"value\":8}\n  output_required:u64 = int.mul.wrap(lorank,eight_l)\n  input_required:u64 = int.mul.wrap(lirank,eight_l)\n  os_remaining:u64 = int.sub.wrap(lbytes,loshape)\n  is_remaining:u64 = int.sub.wrap(lbytes,lishape)\n  st_remaining:u64 = int.sub.wrap(lbytes,listrides)\n  complete_os:bool = compare.le(output_required,os_remaining)\n  complete_is:bool = compare.le(input_required,is_remaining)\n  complete_st:bool = compare.le(input_required,st_remaining)\n  os_alignment:u64 = int.rem.checked(loshape,eight_l)\n  is_alignment:u64 = int.rem.checked(lishape,eight_l)\n  st_alignment:u64 = int.rem.checked(listrides,eight_l)\n  zero_l:u64 = const() {\"value\":0}\n  aligned_os:bool = compare.eq(os_alignment,zero_l)\n  aligned_is:bool = compare.eq(is_alignment,zero_l)\n  aligned_st:bool = compare.eq(st_alignment,zero_l)\n  shape_lengths_ok:bool = bool.and(complete_os,complete_is)\n  lengths_ok:bool = bool.and(shape_lengths_ok,complete_st)\n  shape_alignment_ok:bool = bool.and(aligned_os,aligned_is)\n  alignment_ok:bool = bool.and(shape_alignment_ok,aligned_st)\n  geometry_ok:bool = bool.and(lengths_ok,alignment_ok)\n  branch geometry_ok copy_begin(li,lo,ls,lbytes,lorank,lirank,loshape,lishape,listrides) bad_geometry(lo,ls,lbytes)\nblock copy_begin(ci:readbuf,co:mutbuf,cs:buffer,cbytes:u64,corank:u64,cirank:u64,coshape:u64,cishape:u64,cistrides:u64)\n  zero_c:u64 = const() {\"value\":0}\n  jump copy_loop(ci,co,cs,cbytes,corank,cirank,coshape,cishape,cistrides,zero_c)\nblock copy_loop(pi:readbuf,po:mutbuf,ps:buffer,pbytes:u64,porank:u64,pirank:u64,poshape:u64,pishape:u64,pistrides:u64,pos:u64)\n  more:bool = compare.lt(pos,pbytes)\n  branch more copy_byte(pi,po,ps,pbytes,porank,pirank,poshape,pishape,pistrides,pos) invoke(pi,po,ps,pbytes,porank,pirank,poshape,pishape,pistrides)\nblock copy_byte(xi:readbuf,xo:mutbuf,xs:buffer,xbytes:u64,xorank:u64,xirank:u64,xoshape:u64,xishape:u64,xistrides:u64,xpos:u64)\n  source_at:usize = int.cast(xpos) {\"mode\":\"wrap\"}\n  byte:u8 = buffer.load(xi,source_at)\n  prefix_x:u64 = const() {\"value\":32}\n  target_offset:u64 = int.add.wrap(xpos,prefix_x)\n  target_at:usize = int.cast(target_offset) {\"mode\":\"wrap\"}\n  _ = buffer.store(xo,target_at,byte)\n  one_x:u64 = const() {\"value\":1}\n  next:u64 = int.add.wrap(xpos,one_x)\n  jump copy_loop(xi,xo,xs,xbytes,xorank,xirank,xoshape,xishape,xistrides,next)\nblock invoke(ii:readbuf,io:mutbuf,is:buffer,ibytes:u64,iorank:u64,iirank:u64,ioshape:u64,iishape:u64,iistrides:u64)\n  index_at:u64 = const() {\"value\":40}\n  available_at:u64 = const() {\"value\":48}\n  index:u64 = call(ii,index_at) {\"function\":\"getr\"}\n  available:u64 = call(ii,available_at) {\"function\":\"getr\"}\n  prefix_i:u64 = const() {\"value\":32}\n  copied_oshape:u64 = int.add.wrap(ioshape,prefix_i)\n  copied_ishape:u64 = int.add.wrap(iishape,prefix_i)\n  copied_istrides:u64 = int.add.wrap(iistrides,prefix_i)\n  actual:u64 = call(io,iorank,copied_oshape,iirank,copied_ishape,copied_istrides,index,available) {\"function\":\"rankn_checked_broadcast_offset\"}\n  result_bytes:u64 = int.add.wrap(ibytes,prefix_i)\n  success:u64 = const() {\"value\":0}\n  jump reply(io,is,success,actual,ibytes,result_bytes)\nblock bad_packet(eo:mutbuf,es:buffer,ebytes:u64)\n  packet_error:u64 = const() {\"value\":1}\n  zero_e:u64 = const() {\"value\":0}\n  error_bytes:u64 = const() {\"value\":32}\n  jump reply(eo,es,packet_error,zero_e,ebytes,error_bytes)\nblock bad_geometry(fo:mutbuf,fs:buffer,fbytes:u64)\n  geometry_error:u64 = const() {\"value\":2}\n  zero_f:u64 = const() {\"value\":0}\n  failure_bytes:u64 = const() {\"value\":32}\n  jump reply(fo,fs,geometry_error,zero_f,fbytes,failure_bytes)\nblock reply(ro:mutbuf,rs:buffer,status:u64,encoded:u64,request_bytes:u64,response_bytes:u64)\n  response_magic:u64 = const() {\"value\":3544424519773081160}\n  at0:u64 = const() {\"value\":0}\n  at8:u64 = const() {\"value\":8}\n  at16:u64 = const() {\"value\":16}\n  at24:u64 = const() {\"value\":24}\n  stored0:u64 = call(ro,at0,response_magic) {\"function\":\"putw\"}\n  stored1:u64 = call(ro,at8,status) {\"function\":\"putw\"}\n  stored2:u64 = call(ro,at16,encoded) {\"function\":\"putw\"}\n  stored3:u64 = call(ro,at24,request_bytes) {\"function\":\"putw\"}\n  written:u32 = int.cast(response_bytes) {\"mode\":\"wrap\"}\n  ret(rs,written)\nend\n",
+          "count": 1,
+          "next_positions": [
+            0
+          ]
+        },
+        {
+          "before": "block invoke(ii:readbuf,io:mutbuf,is:buffer,ibytes:u64,iorank:u64,iirank:u64,ioshape:u64,iishape:u64,iistrides:u64)\n  index_at:u64 = const() {\"value\":40}\n  available_at:u64 = const() {\"value\":48}\n  index:u64 = call(ii,index_at) {\"function\":\"getr\"}\n  available:u64 = call(ii,available_at) {\"function\":\"getr\"}\n  prefix_i:u64 = const() {\"value\":32}\n  copied_oshape:u64 = int.add.wrap(ioshape,prefix_i)\n  copied_ishape:u64 = int.add.wrap(iishape,prefix_i)\n  copied_istrides:u64 = int.add.wrap(iistrides,prefix_i)\n  actual:u64 = call(io,iorank,copied_oshape,iirank,copied_ishape,copied_istrides,index,available) {\"function\":\"rankn_checked_broadcast_offset\"}\n  result_bytes:u64 = int.add.wrap(ibytes,prefix_i)\n  success:u64 = const() {\"value\":0}\n  jump reply(io,is,success,actual,ibytes,result_bytes)\n",
+          "after": "block invoke(ii:readbuf,io:mutbuf,is:buffer,ibytes:u64,iorank:u64,iirank:u64,ioshape:u64,iishape:u64,iistrides:u64)\n  index_at:u64 = const() {\"value\":40}\n  invoke_available_at:u64 = const() {\"value\":48}\n  index:u64 = call(ii,index_at) {\"function\":\"getr\"}\n  invoke_available:u64 = call(ii,invoke_available_at) {\"function\":\"getr\"}\n  prefix_i:u64 = const() {\"value\":32}\n  copied_oshape:u64 = int.add.wrap(ioshape,prefix_i)\n  copied_ishape:u64 = int.add.wrap(iishape,prefix_i)\n  copied_istrides:u64 = int.add.wrap(iistrides,prefix_i)\n  actual:u64 = call(io,iorank,copied_oshape,iirank,copied_ishape,copied_istrides,index,invoke_available) {\"function\":\"rankn_checked_broadcast_offset\"}\n  result_bytes:u64 = int.add.wrap(ibytes,prefix_i)\n  success:u64 = const() {\"value\":0}\n  jump reply(io,is,success,actual,ibytes,result_bytes)\n",
+          "count": 1,
+          "next_positions": [
+            6979
+          ]
+        }
+      ],
+      "whole_original_inverse": true
+    },
+    {
+      "name": "build.py",
+      "original_name": "original/build.py",
+      "original_sha256": "49cdbf7b6cc1650cda86c6711c57a30cf83add0a681f75e7d7776bb18d699fa1",
+      "current_sha256": "58989c36de02268921d1a598ceaee1ca21854241ac3c9883e48ffcaa2ee6b399",
+      "operations": [
+        {
+          "before": "ROOT = HERE.parents[3]\nPARENT = ROOT / \"tools/current_runtime/integrated_is_set_to1317_v1/aggregate.hepta\"",
+          "after": "ROOT = HERE.parents[2]\nPARENT = Path(\"/home/qq/heptatorch-work/20261210-96be4b2d/is-set-to1317-draft-v1/source-v1/aggregate.hepta\")",
+          "count": 1,
+          "next_positions": [
+            301
+          ]
+        },
+        {
+          "before": "ITERATOR_SHA = \"b51b53abef01c1f80aef472701e9ffa222b2eae40ca387a73cbaadca3bad5302\"",
+          "after": "ITERATOR_SHA = \"04047061b832daac0ba0f048d0204bc2e14b5da23ed850de8acef011926b2aaa\"\nHARNESS_SHA = \"f1b9c7f58b7c4453e45ee89d3a321e0714220dec03460103b3aef74c9c25db32\"",
+          "count": 1,
+          "next_positions": [
+            513
+          ]
+        },
+        {
+          "before": "need(stat.S_ISREG(before.st_mode), \"regular input required: \" + str(path))",
+          "after": "need(stat.S_ISREG(before.st_mode) and before.st_nlink == 1, \"regular single-link input required: \" + str(path))",
+          "count": 1,
+          "next_positions": [
+            1219
+          ]
+        },
+        {
+          "before": "(\"st_dev\", \"st_ino\", \"st_size\", \"st_mtime_ns\", \"st_ctime_ns\", \"st_mode\")",
+          "after": "(\"st_dev\", \"st_ino\", \"st_size\", \"st_mtime_ns\", \"st_ctime_ns\", \"st_mode\", \"st_nlink\")",
+          "count": 1,
+          "next_positions": [
+            1397
+          ]
+        },
+        {
+          "before": "rankn_checked_linear_offset",
+          "after": "rankn_checked_broadcast_offset",
+          "count": 1,
+          "next_positions": [
+            2300
+          ]
+        },
+        {
+          "before": "rankn_iterator_native",
+          "after": "rankn_broadcast_offset_native",
+          "count": 1,
+          "next_positions": [
+            3122
+          ]
+        },
+        {
+          "before": "heptatorch.rankn-iterator-native-build.v1",
+          "after": "heptatorch.rankn-broadcast-offset-native-build.v1",
+          "count": 1,
+          "next_positions": [
+            4151
+          ]
+        },
+        {
+          "before": "HERE.parent / \"iterator.hepta\"",
+          "after": "HERE / \"iterator.hepta\"",
+          "count": 1,
+          "next_positions": [
+            6371
+          ]
+        },
+        {
+          "before": "harness = bind(HERE / \"harness.hepta\")",
+          "after": "harness = bind(HERE / \"harness.hepta\", HARNESS_SHA)",
+          "count": 1,
+          "next_positions": [
+            6418
+          ]
+        },
+        {
+          "before": "out / \"rankn-iterator\"",
+          "after": "out / \"rankn-broadcast-offset\"",
+          "count": 1,
+          "next_positions": [
+            8533
+          ]
+        },
+        {
+          "before": "f1b9c7f58b7c4453e45ee89d3a321e0714220dec03460103b3aef74c9c25db32",
+          "after": "aa32d7fac8f555d1521e217aa85d4550653f4a33866bb17b28d4b9e147bcc20b",
+          "count": 1,
+          "next_positions": [
+            610
+          ]
+        },
+        {
+          "before": "        calls = {value.decode() for value in re.findall(rb'\\{\"function\":\"(\\w+)\"\\}', body)}",
+          "after": "        declarations = []\n        for match in re.finditer(rb\"^block \\w+\\((.*?)\\)\", body, re.M):\n            declarations.extend(part.split(b\":\", 1)[0] for part in match[1].split(b\",\") if part)\n        declarations.extend(re.findall(rb\"^  (\\w+):\\w+ = \", body, re.M))\n        need(len(declarations) == len(set(declarations)),\n             \"duplicate function-wide SSA declaration: \" + name)\n        calls = {value.decode() for value in re.findall(rb'\\{\"function\":\"(\\w+)\"\\}', body)}",
+          "count": 1,
+          "next_positions": [
+            2904
+          ]
+        }
+      ],
+      "whole_original_inverse": true
+    },
+    {
+      "name": "qualify.py",
+      "original_name": "original/qualify.py",
+      "original_sha256": "980044c482f7c334109ad131b2cb0a50856a7c5b45e90e8deecc889984c79e8e",
+      "current_sha256": "14e1deb1e6d0af95fdf1c68f27cd8446aa631b926520b3425624ae049802aa76",
+      "operations": [
+        {
+          "before": "def packet(row):\n    shape, strides, index, available, rank = row\n    geometry = struct.pack(\"<\" + \"Q\" * (len(shape) + len(strides)), *shape, *strides)\n    return (struct.pack(\"<8s7Q\", b\"HNRANK01\", 1, rank, index, available,\n                        64, 64 + len(shape) * 8, 64 + len(geometry)) + geometry)\n\n\ndef controls():\n    base = packet(((2, 3), (3, 1), 5, 6, 2))\n\n    def change(word, value, payload=base):\n        raw = bytearray(payload)\n        struct.pack_into(\"<Q\", raw, word * 8, value)\n        return bytes(raw)\n\n    rows = [(\"short-header-\" + str(size), base[:size], 1, 0) for size in (32, 40, 48, 56)]\n    rows += [(\"bad-magic\", change(0, 0), 1, 0), (\"bad-version\", change(1, 2), 1, 0),\n             (\"false-short-length\", change(7, len(base) - 8), 1, 0),\n             (\"false-long-length\", change(7, len(base) + 8), 1, 0),\n             (\"unaligned-size\", base + b\"x\", 1, 0)]\n    for word, kind in ((5, \"shape\"), (6, \"strides\")):\n        for value in (0, 56, 65, len(base) - 8, len(base), len(base) + 8, 1 << 63, MASK):\n            rows.append((kind + \"-invalid-\" + str(value), change(word, value), 2, 0))\n    oversized = bytearray(base + bytes(4104 - len(base)))\n    struct.pack_into(\"<Q\", oversized, 56, len(oversized))\n    rows.append((\"excess-packet-capacity\", bytes(oversized), 1, 0))\n    # Both arrays may name the same readable memory. [2,3] strides -> 2+6.\n    rows.append((\"geometry-array-alias\", change(6, 64, change(4, 9)), 0, 9))\n    for rank in (65, MASK):\n        raw = change(2, rank, change(5, MASK, change(6, MASK)))\n        rows.append((\"rank-refused-before-array-read-\" + str(rank), raw, 0, 0))\n    return rows\n\n\n",
+          "after": "def packet(row):\n    oshape, ishape, strides, index, available, orank, irank = row\n    geometry = struct.pack(\"<\" + \"Q\" * (len(oshape) + len(ishape) + len(strides)),\n                           *oshape, *ishape, *strides)\n    return (struct.pack(\"<8s11Q\", b\"HNBRCST1\", 1, 1, orank, irank, index, available,\n                        96, 96 + len(oshape) * 8,\n                        96 + (len(oshape) + len(ishape)) * 8,\n                        96 + len(geometry), 0) + geometry)\n\n\ndef controls():\n    base = packet(((2, 3), (1, 3), (100, 1), 4, 3, 2, 2))\n\n    def change(word, value, payload=base):\n        raw = bytearray(payload)\n        struct.pack_into(\"<Q\", raw, word * 8, value)\n        return bytes(raw)\n\n    rows = [(\"short-header-\" + str(size), base[:size], 1, 0)\n            for size in (*range(32, 96, 8), 95)]\n    rows += [(\"bad-magic\", change(0, 0), 1, 0),\n             (\"bad-version\", change(1, 2), 1, 0),\n             (\"bad-opcode\", change(2, 2), 1, 0),\n             (\"reserved-not-zero\", change(11, 1), 1, 0),\n             (\"false-short-length\", change(10, len(base) - 8), 1, 0),\n             (\"false-long-length\", change(10, len(base) + 8), 1, 0),\n             (\"unaligned-size\", base + b\"x\", 1, 0)]\n    for word, kind in ((7, \"output-shape\"), (8, \"input-shape\"), (9, \"input-strides\")):\n        for value in (0, 88, 97, len(base) - 8, len(base), len(base) + 8, 1 << 63, MASK):\n            rows.append((kind + \"-invalid-\" + str(value), change(word, value), 2, 0))\n    oversized = bytearray(base + bytes(4104 - len(base)))\n    struct.pack_into(\"<Q\", oversized, 80, len(oversized))\n    rows.append((\"excess-packet-capacity\", bytes(oversized), 1, 0))\n    rows.append((\"output-input-shape-alias\", change(8, 96, change(6, 102)), 0, 102))\n    rows.append((\"input-shape-stride-alias\", change(9, 112, change(6, 4)), 0, 4))\n    rows.append((\"all-three-arrays-alias\", change(9, 96, change(8, 96,\n                 change(5, 5, change(6, 9)))), 0, 9))\n    for word, value, label in ((3, 65, \"output-rank65\"), (3, MASK, \"output-rank-max\"),\n                              (4, 3, \"input-rank-excess\"), (4, MASK, \"input-rank-max\"),\n                              (6, 0, \"zero-capacity\")):\n        raw = change(word, value, change(7, MASK, change(8, MASK, change(9, MASK))))\n        rows.append((label + \"-refused-before-array-read\", raw, 0, 0))\n    need(len(rows) == 49 and len({row[0] for row in rows}) == 49,\n         \"retain all49 distinct packet controls\")\n    return rows\n\n\n",
+          "count": 1,
+          "next_positions": [
+            1112
+          ]
+        },
+        {
+          "before": "ROOT = Path(__file__).resolve().parents[2]\nNATIVE = ROOT / \"tools/current_runtime/tensor_rankn_iterator_v1/native\"\nMODEL = NATIVE.parent / \"model.py\"",
+          "after": "NATIVE = Path(__file__).resolve().parent\nROOT = NATIVE.parents[2]\nMODEL = NATIVE / \"model.py\"",
+          "count": 1,
+          "next_positions": [
+            250
+          ]
+        },
+        {
+          "before": "21b832d59ba2ec90e13851c74263fcbb021370bada3243608b0e57892752d949",
+          "after": "b082aa924c08deb8da03ce00b835f30eb627850f16a95198400c4e49e9fc0934",
+          "count": 1,
+          "next_positions": [
+            357
+          ]
+        },
+        {
+          "before": "heptatorch.rankn-iterator-native-qualification.v1",
+          "after": "heptatorch.rankn-broadcast-offset-native-qualification.v1",
+          "count": 1,
+          "next_positions": [
+            4639
+          ]
+        },
+        {
+          "before": "native_rankn_builder",
+          "after": "native_broadcast_offset_builder",
+          "count": 1,
+          "next_positions": [
+            5113
+          ]
+        },
+        {
+          "before": "original_rankn_arithmetic_cases",
+          "after": "original_broadcast_offset_arithmetic_cases",
+          "count": 1,
+          "next_positions": [
+            5189
+          ]
+        },
+        {
+          "before": "NATIVE.parent / \"iterator.hepta\"",
+          "after": "NATIVE / \"iterator.hepta\"",
+          "count": 2,
+          "next_positions": [
+            5535,
+            11429
+          ]
+        },
+        {
+          "before": "harness = builder.read(NATIVE / \"harness.hepta\")",
+          "after": "harness = builder.read(NATIVE / \"harness.hepta\", builder.HARNESS_SHA)",
+          "count": 1,
+          "next_positions": [
+            5592
+          ]
+        },
+        {
+          "before": "42218",
+          "after": "109076",
+          "count": 2,
+          "next_positions": [
+            6385,
+            11705
+          ]
+        },
+        {
+          "before": "b\"HNRRES01\"",
+          "after": "b\"HNBRRS01\"",
+          "count": 1,
+          "next_positions": [
+            9795
+          ]
+        },
+        {
+          "before": "shape, strides, index, available, rank = original\n                        record.update(shape=shape, strides=strides, rank=rank,",
+          "after": "oshape, ishape, strides, index, available, orank, irank = original\n                        record.update(output_shape=oshape, input_shape=ishape, strides=strides,\n                                      output_rank=orank, input_rank=irank,",
+          "count": 1,
+          "next_positions": [
+            10449
+          ]
+        },
+        {
+          "before": "PASS_EXACT_HIA_RANKN_CHECKED_ITERATOR_NATIVE",
+          "after": "PASS_EXACT_HIA_RANKN_CHECKED_BROADCAST_ITERATOR_NATIVE",
+          "count": 1,
+          "next_positions": [
+            11970
+          ]
+        },
+        {
+          "before": "    started = time.monotonic()\n    report = dict",
+          "after": "    started = time.monotonic()\n    qualifier_raw = Path(__file__).read_bytes()\n    report = dict",
+          "count": 1,
+          "next_positions": [
+            4582
+          ]
+        },
+        {
+          "before": "harness_sha256=sha(harness), build_report_sha256=sha(build_raw),",
+          "after": "harness_sha256=sha(harness), qualifier_sha256=sha(qualifier_raw),\n                      build_report_sha256=sha(build_raw),",
+          "count": 1,
+          "next_positions": [
+            7039
+          ]
+        },
+        {
+          "before": "and builder.read(NATIVE / \"harness.hepta\") == harness and MODEL.read_bytes() == model_raw,",
+          "after": "and builder.read(NATIVE / \"harness.hepta\") == harness and MODEL.read_bytes() == model_raw\n             and builder.read(NATIVE / \"build.py\") == builder_raw\n             and Path(__file__).read_bytes() == qualifier_raw,",
+          "count": 1,
+          "next_positions": [
+            11719
+          ]
+        }
+      ],
+      "whole_original_inverse": true
+    },
+    {
+      "name": "replay.py",
+      "original_name": "original/replay.py",
+      "original_sha256": "91930f6bc7c9f4cd7a0e48ffd16f4da2d39089133cec9c334f900f86e2879266",
+      "current_sha256": "77cefae20761df2375e4044799c77fb887dda4c84b675a992489dff8d3a473ea",
+      "operations": [
+        {
+          "before": "def expected(body):\n    if not 64 <= len(body) <= 4096 or len(body) % 8:\n        return 1, 0\n    magic, version, rank, index, available, shape_at, stride_at, length = struct.unpack_from(\"<8s7Q\", body)\n    if magic != b\"HNRANK01\" or version != 1 or length != len(body):\n        return 1, 0\n    if rank > 64:\n        return 0, 0\n    if any(offset < 64 or offset > len(body) or offset % 8 or rank * 8 > len(body) - offset\n           for offset in (shape_at, stride_at)):\n        return 2, 0\n    shape = struct.unpack_from(\"<\" + \"Q\" * rank, body, shape_at)\n    strides = struct.unpack_from(\"<\" + \"Q\" * rank, body, stride_at)\n    if available == 0 or index >= math.prod(shape):\n        return 0, 0\n    # Unbounded suffix products differ from HIA's quotient/overflow-bound loop.\n    offset = sum(((index // math.prod(shape[axis + 1:])) % shape[axis]) * strides[axis]\n                 for axis in range(rank))\n    return 0, offset + 1 if offset < available else 0\n\n\n",
+          "after": "def expected(body):\n    if not 96 <= len(body) <= 4096 or len(body) % 8:\n        return 1, 0\n    (magic, version, opcode, orank, irank, index, available,\n     oshape_at, ishape_at, stride_at, length, reserved) = struct.unpack_from(\"<8s11Q\", body)\n    if (magic != b\"HNBRCST1\" or version != 1 or opcode != 1\n            or length != len(body) or reserved != 0):\n        return 1, 0\n    if orank > 64 or irank > orank or available == 0:\n        return 0, 0\n    if any(offset < 96 or offset > len(body) or offset % 8 or rank * 8 > len(body) - offset\n           for offset, rank in ((oshape_at, orank), (ishape_at, irank), (stride_at, irank))):\n        return 2, 0\n    output_shape = struct.unpack_from(\"<\" + \"Q\" * orank, body, oshape_at)\n    input_shape = struct.unpack_from(\"<\" + \"Q\" * irank, body, ishape_at)\n    strides = struct.unpack_from(\"<\" + \"Q\" * irank, body, stride_at)\n    if index >= math.prod(output_shape):\n        return 0, 0\n    shift = orank - irank\n    if any(size != 1 and size != output_shape[shift + axis]\n           for axis, size in enumerate(input_shape)):\n        return 0, 0\n    # Arbitrary precision suffix products; no HIA quotient/bound-loop implementation.\n    offset = sum((0 if size == 1 else\n                  (index // math.prod(output_shape[shift + axis + 1:])) % size)\n                 * strides[axis] for axis, size in enumerate(input_shape))\n    return 0, offset + 1 if offset < available else 0\n\n\n",
+          "count": 1,
+          "next_positions": [
+            726
+          ]
+        },
+        {
+          "before": "PASS_EXACT_HIA_RANKN_CHECKED_ITERATOR_NATIVE",
+          "after": "PASS_EXACT_HIA_RANKN_CHECKED_BROADCAST_ITERATOR_NATIVE",
+          "count": 1,
+          "next_positions": [
+            2548
+          ]
+        },
+        {
+          "before": "b\"HNRRES01\"",
+          "after": "b\"HNBRRS01\"",
+          "count": 1,
+          "next_positions": [
+            4425
+          ]
+        },
+        {
+          "before": "42247",
+          "after": "109125",
+          "count": 1,
+          "next_positions": [
+            4918
+          ]
+        },
+        {
+          "before": "all42218 cases and29 controls required",
+          "after": "all109076 cases and49 controls required",
+          "count": 1,
+          "next_positions": [
+            4927
+          ]
+        },
+        {
+          "before": "PASS_INDEPENDENT_RANKN_NATIVE_FRAME_REPLAY",
+          "after": "PASS_INDEPENDENT_BROADCAST_OFFSET_NATIVE_FRAME_REPLAY",
+          "count": 1,
+          "next_positions": [
+            4995
+          ]
+        }
+      ],
+      "whole_original_inverse": true
+    }
+  ],
+  "previous_actual_compile_failure_preserved": {
+    "job_id": "1a26867ef2e-10ced-bfd5",
+    "report_path": "/home/qq/heptatorch-work/20261210-96be4b2d/broadcast-offset-native-v1/native-build-v1/build.json",
+    "report_sha256": "f7c98a8e5a53e750101ba60da2dadbdc5783dfd54ef9ed95cea7c98c17bd1770",
+    "actual_authority_path": "/home/qq/heptatorch-work/20261210-96be4b2d/broadcast-offset-native-v1/native-build-v1/actual-authority-raw-v1.json",
+    "actual_authority_sha256": "61604afbebcea4a6a876d0bba54bdc8b3a550b31544c863c07565be7284ca89f",
+    "cause": "function-wide duplicate available_at and available declarations in step",
+    "isolated_actual_job": "1a26869eb2b-10ced-c01c"
+  }
+}
