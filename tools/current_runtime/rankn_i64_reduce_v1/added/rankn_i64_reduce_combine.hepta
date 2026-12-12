@@ -1,0 +1,27 @@
+fn rankn_i64_reduce_combine(action:u64,acc:u64,value:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(action:u64,acc:u64,value:u64)
+  sum_action:u64 = const() {"value":1}
+  is_sum:bool = compare.eq(action,sum_action)
+  branch is_sum sum(acc,value) product_gate(action,acc,value)
+block sum(sum_acc:u64,sum_value:u64)
+  summed:u64 = int.add.wrap(sum_acc,sum_value)
+  ret(summed)
+block product_gate(product_action:u64,product_acc:u64,product_value:u64)
+  product_code:u64 = const() {"value":2}
+  is_product:bool = compare.eq(product_action,product_code)
+  branch is_product product(product_acc,product_value) extrema(product_action,product_acc,product_value)
+block product(mul_acc:u64,mul_value:u64)
+  multiplied:u64 = int.mul.wrap(mul_acc,mul_value)
+  ret(multiplied)
+block extrema(ext_action:u64,ext_acc:u64,ext_value:u64)
+  sign_bit:u64 = const() {"value":9223372036854775808}
+  acc_key:u64 = bit.xor(ext_acc,sign_bit)
+  value_key:u64 = bit.xor(ext_value,sign_bit)
+  value_smaller:bool = compare.lt(value_key,acc_key)
+  minimum:u64 = select(value_smaller,ext_value,ext_acc)
+  maximum:u64 = select(value_smaller,ext_acc,ext_value)
+  min_code:u64 = const() {"value":3}
+  is_min:bool = compare.eq(ext_action,min_code)
+  extremum:u64 = select(is_min,minimum,maximum)
+  ret(extremum)
+end
