@@ -1,0 +1,40 @@
+fn rankn_i64_binary_strides(s:mutbuf,rank:u64,shape:u64,strides:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,rank:u64,shape:u64,strides:u64)
+  one:u64 = const() {"value":1}
+  jump axis(s,shape,strides,rank,one)
+block axis(ax_s:mutbuf,ax_shape:u64,ax_strides:u64,ax_remaining:u64,ax_step:u64)
+  ax_zero:u64 = const() {"value":0}
+  more:bool = compare.ne(ax_remaining,ax_zero)
+  branch more write_stride(ax_s,ax_shape,ax_strides,ax_remaining,ax_step) done()
+block write_stride(wr_s:mutbuf,wr_shape:u64,wr_strides:u64,wr_remaining:u64,wr_step:u64)
+  wr_one:u64 = const() {"value":1}
+  current:u64 = int.sub.wrap(wr_remaining,wr_one)
+  width:u64 = const() {"value":8}
+  delta:u64 = int.mul.wrap(current,width)
+  stride_at:u64 = int.add.wrap(wr_strides,delta)
+  stored:u64 = call(wr_s,stride_at,wr_step) {"function":"putw"}
+  wr_zero:u64 = const() {"value":0}
+  another_axis:bool = compare.ne(current,wr_zero)
+  branch another_axis size(wr_s,wr_shape,wr_strides,current,wr_step,delta) done()
+block size(sz_s:mutbuf,sz_shape:u64,sz_strides:u64,sz_current:u64,sz_step:u64,sz_delta:u64)
+  size_at:u64 = int.add.wrap(sz_shape,sz_delta)
+  dimension:u64 = call(sz_s,size_at) {"function":"getw"}
+  sz_zero:u64 = const() {"value":0}
+  sz_one:u64 = const() {"value":1}
+  empty_dimension:bool = compare.eq(dimension,sz_zero)
+  factor:u64 = select(empty_dimension,sz_one,dimension)
+  signed_max:u64 = const() {"value":9223372036854775807}
+  limit:u64 = int.div.checked(signed_max,factor)
+  representable:bool = compare.le(sz_step,limit)
+  branch representable multiply(sz_s,sz_shape,sz_strides,sz_current,sz_step,factor) shape_error(sz_s)
+block multiply(mu_s:mutbuf,mu_shape:u64,mu_strides:u64,mu_current:u64,mu_step:u64,mu_factor:u64)
+  next_step:u64 = int.mul.wrap(mu_step,mu_factor)
+  jump axis(mu_s,mu_shape,mu_strides,mu_current,next_step)
+block done()
+  success:u64 = const() {"value":1}
+  ret(success)
+block shape_error(er_s:mutbuf)
+  error:u64 = const() {"value":2}
+  refused:u64 = call(er_s,error) {"function":"terror"}
+  ret(refused)
+end

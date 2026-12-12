@@ -4,6 +4,7 @@ import argparse
 import importlib.util
 import json
 from pathlib import Path
+import resource
 import sys
 import time
 import traceback
@@ -17,6 +18,18 @@ spec.loader.exec_module(q)
 
 def create_until_full(test, sample, phase):
     source = test.one(test.create_command(sample["input"]), label=phase+"-source")["value"]
+    if phase == "initial":
+        # The first reply proves the forked child has applied its limits and
+        # executed the native image. Sampling immediately after fork can race
+        # with the child's setrlimit and capture the parent's inherited limit.
+        limits = resource.prlimit(test.session.pid, resource.RLIMIT_AS)
+        q.need(limits == (56 << 20, 56 << 20), "native child has the actual fixed address-space limit")
+        (test.directory.parent/"child-limits.txt").write_bytes(
+            Path(f"/proc/{test.session.pid}/limits").read_bytes())
+        (test.directory.parent/"limit-observation.json").write_text(json.dumps(dict(
+            observed_after_native_response=True, frame=test.session.frames,
+            address_limit_soft=limits[0], address_limit_hard=limits[1]),
+            indent=2, sort_keys=True)+"\n")
     alias_input = q.inputs.alias_recipe(sample["input"])
     alias = test.one(test.alias_command(source, alias_input), label=phase+"-alias")["value"]
     fillers = []
@@ -98,7 +111,6 @@ def main():
                                   Session=lambda binary, directory: wire.Session(binary, directory=directory,
                                                                                 address_limit=56 << 20))
     test = q.Test(limited_wire, args.binary.resolve(), args.output/"transactions")
-    (args.output/"child-limits.txt").write_bytes(Path(f"/proc/{test.session.pid}/limits").read_bytes())
     identity = dict(build=build, reference_sha256=q.sha(raw),
                     sources={name:q.sha((HERE/name).read_bytes()) for name in
                              ("resources.py", "qualify.py", "observer.py", "cases.py")})

@@ -44,6 +44,12 @@ The resource gate reaches 65 live rank-64 Tensors and a 16 MiB arena in each
 phase. OOM preserves the Owner and live aliases. Non-LIFO release recovers the
 same capacity without arena growth; slot generations never resurrect handles.
 
+The current controller samples and verifies the child's actual address-space
+limit after its first native response, eliminating the fork/pre-exec observation
+window. The [separate repeated resource gate](../../evidence/rankn-resource-limit-observation-20261212/README.md)
+passed the same 408 frames and 417 Owner observations. The original archived
+limit receipt already showed the correct 56 MiB value and remains preserved.
+
 Source: `085c515adebe208413a331fff5a2324ecfaed8253391acdfa0228a8f0ea6d16e`.
 Executed ELF: `5817ac86683f533180ee74daccb62ed74a3cd3e5ff51adae099ef57db4a50260`.
 Raw Torch records: `f52af437d26950c8a533681b5bd07e3c29d378106bfa018c3585c16431947004`.
