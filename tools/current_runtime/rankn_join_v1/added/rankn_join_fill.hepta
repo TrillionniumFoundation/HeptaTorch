@@ -1,0 +1,33 @@
+fn rankn_join_fill(r:readbuf,s:mutbuf,list:u64,count:u64,output:u64,axis:u64,action:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(r:readbuf,s:mutbuf,list:u64,count:u64,output:u64,axis:u64,action:u64)
+  p:u64 = call(s,output) {"function":"dptr"}
+  field:u64 = const() {"value":8}
+  count_at:u64 = int.add.wrap(p,field)
+  elements:u64 = call(s,count_at) {"function":"getw"}
+  zero:u64 = const() {"value":0}
+  empty:bool = compare.eq(elements,zero)
+  branch empty done() mode(r,s,list,count,output,axis,action)
+block mode(mo_r:readbuf,mo_s:mutbuf,mo_list:u64,mo_count:u64,mo_output:u64,mo_axis:u64,mo_action:u64)
+  mode:u64 = call(mo_r,mo_s,mo_list,mo_count,mo_output,mo_axis) {"function":"rankn_join_bool_mode"}
+  mo_zero:u64 = const() {"value":0}
+  jump loop(mo_r,mo_s,mo_list,mo_count,mo_output,mo_axis,mo_action,mode,mo_zero,mo_zero)
+block loop(lo_r:readbuf,lo_s:mutbuf,lo_list:u64,lo_count:u64,lo_output:u64,lo_axis:u64,lo_action:u64,lo_mode:u64,lo_index:u64,lo_base:u64)
+  more:bool = compare.lt(lo_index,lo_count)
+  branch more source(lo_r,lo_s,lo_list,lo_count,lo_output,lo_axis,lo_action,lo_mode,lo_index,lo_base) done()
+block source(so_r:readbuf,so_s:mutbuf,so_list:u64,so_count:u64,so_output:u64,so_axis:u64,so_action:u64,so_mode:u64,so_index:u64,so_base:u64)
+  node:u64 = call(so_r,so_s,so_list,so_index) {"function":"rankn_join_get"}
+  copied:u64 = call(so_s,node,so_output,so_axis,so_action,so_base,so_mode) {"function":"rankn_join_append"}
+  so_zero:u64 = const() {"value":0}
+  success:bool = compare.ne(copied,so_zero)
+  so_one:u64 = const() {"value":1}
+  source_extent:u64 = int.sub.wrap(copied,so_one)
+  next_base:u64 = int.add.wrap(so_base,source_extent)
+  next:u64 = int.add.wrap(so_index,so_one)
+  branch success loop(so_r,so_s,so_list,so_count,so_output,so_axis,so_action,so_mode,next,next_base) failed()
+block done()
+  complete:u64 = const() {"value":1}
+  ret(complete)
+block failed()
+  failure:u64 = const() {"value":0}
+  ret(failure)
+end

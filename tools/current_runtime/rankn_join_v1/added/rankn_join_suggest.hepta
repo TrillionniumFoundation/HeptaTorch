@@ -1,0 +1,56 @@
+fn rankn_join_suggest(s:mutbuf,node:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,node:u64)
+  p:u64 = call(s,node) {"function":"dptr"}
+  rank:u64 = call(s,p) {"function":"getw"}
+  four:u64 = const() {"value":4}
+  five:u64 = const() {"value":5}
+  rank4:bool = compare.eq(rank,four)
+  rank5:bool = compare.eq(rank,five)
+  admitted:bool = bool.or(rank4,rank5)
+  branch admitted geometry(s,node,rank) no()
+block geometry(ge_s:mutbuf,ge_node:u64,ge_rank:u64)
+  shape:u64 = call(ge_s,ge_node) {"function":"rankn_shape_base"}
+  strides:u64 = call(ge_s,ge_node) {"function":"rankn_stride_base"}
+  eight:u64 = const() {"value":8}
+  channel_at:u64 = int.add.wrap(strides,eight)
+  channel_stride:u64 = call(ge_s,channel_at) {"function":"getw"}
+  zero:u64 = const() {"value":0}
+  nonzero:bool = compare.ne(channel_stride,zero)
+  branch nonzero loop(ge_s,ge_rank,shape,strides,channel_stride,zero,zero) no()
+block loop(lo_s:mutbuf,lo_rank:u64,lo_shape:u64,lo_strides:u64,lo_channel:u64,lo_index:u64,lo_minimum:u64)
+  more:bool = compare.lt(lo_index,lo_rank)
+  branch more dimension(lo_s,lo_rank,lo_shape,lo_strides,lo_channel,lo_index,lo_minimum) yes()
+block dimension(di_s:mutbuf,di_rank:u64,di_shape:u64,di_strides:u64,di_channel:u64,di_index:u64,di_minimum:u64)
+  di_zero:u64 = const() {"value":0}
+  di_one:u64 = const() {"value":1}
+  last:u64 = int.sub.wrap(di_rank,di_one)
+  spatial:u64 = int.sub.wrap(di_rank,di_index)
+  at_first:bool = compare.eq(di_index,di_zero)
+  at_last:bool = compare.eq(di_index,last)
+  ordinary:u64 = select(at_last,di_zero,spatial)
+  axis:u64 = select(at_first,di_one,ordinary)
+  width:u64 = const() {"value":8}
+  delta:u64 = int.mul.wrap(axis,width)
+  shape_at:u64 = int.add.wrap(di_shape,delta)
+  stride_at:u64 = int.add.wrap(di_strides,delta)
+  size:u64 = call(di_s,shape_at) {"function":"getw"}
+  stride:u64 = call(di_s,stride_at) {"function":"getw"}
+  not_empty:bool = compare.ne(size,di_zero)
+  ordered:bool = compare.ge(stride,di_minimum)
+  valid_pair:bool = bool.and(not_empty,ordered)
+  channel_only:bool = compare.eq(di_minimum,di_channel)
+  ambiguous:bool = bool.and(at_last,channel_only)
+  unambiguous:bool = bool.not(ambiguous)
+  accepted:bool = bool.and(valid_pair,unambiguous)
+  multiply:bool = compare.gt(size,di_one)
+  expanded:u64 = int.mul.wrap(stride,size)
+  minimum:u64 = select(multiply,expanded,stride)
+  next:u64 = int.add.wrap(di_index,di_one)
+  branch accepted loop(di_s,di_rank,di_shape,di_strides,di_channel,next,minimum) no()
+block yes()
+  positive:u64 = const() {"value":1}
+  ret(positive)
+block no()
+  negative:u64 = const() {"value":0}
+  ret(negative)
+end

@@ -1,0 +1,23 @@
+fn rankn_join_copy(s:mutbuf,source:u64,output:u64,source_index:u64,output_index:u64,normalize:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,source:u64,output:u64,source_index:u64,output_index:u64,normalize:u64)
+  p:u64 = call(s,output) {"function":"dptr"}
+  rank:u64 = call(s,p) {"function":"getw"}
+  shape:u64 = call(s,output) {"function":"rankn_shape_base"}
+  strides:u64 = call(s,output) {"function":"rankn_stride_base"}
+  field:u64 = const() {"value":8}
+  count_at:u64 = int.add.wrap(p,field)
+  count:u64 = call(s,count_at) {"function":"getw"}
+  encoded:u64 = call(s,rank,shape,strides,output_index,count) {"function":"rankn_checked_linear_offset"}
+  zero:u64 = const() {"value":0}
+  valid:bool = compare.ne(encoded,zero)
+  branch valid copy(s,source,output,source_index,encoded,normalize) corrupt(s)
+block copy(co_s:mutbuf,co_source:u64,co_output:u64,co_source_index:u64,co_encoded:u64,co_normalize:u64)
+  one:u64 = const() {"value":1}
+  physical_index:u64 = int.sub.wrap(co_encoded,one)
+  copied:u64 = call(co_s,co_source,co_output,co_source_index,physical_index,co_normalize) {"function":"rankn_index_select_copy"}
+  ret(copied)
+block corrupt(cr_s:mutbuf)
+  code:u64 = const() {"value":9}
+  refused:u64 = call(cr_s,code) {"function":"terror"}
+  ret(refused)
+end

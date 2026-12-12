@@ -13,6 +13,52 @@ import sys
 ROOT = Path(__file__).resolve().parents[3]
 CURRENT_PROFILE = "integrated1409"
 PROFILES = {
+    "join1454": {
+        "composer": "tools/current_runtime/rankn_join_v1/compose.py",
+        "source_sha256": "e130107549cedb69aae89c352593c15426c8c621bf42cc8506f219abcb28b933",
+        "native_sha256": "900ec089c4d1c1e847a24fcfde753c7ed19e209722c08b1f657289ea213f20d8",
+        "functions": 1454,
+        "units": 28,
+        "last_rankn_opcode": 156,
+        "rankn_opcodes": [
+            147,
+            148,
+            149,
+            150,
+            151,
+            152,
+            153,
+            154,
+            156
+        ],
+        "name": "rankn-join1454-v1",
+        "prefix": "rankn_join1454",
+        "composer_sha256": "a8087a83c33dcf4764abd0f66e5454b37ea5852ca28da4fa3706114c121fac85"
+    },
+    "kernels1466": {
+        "composer": "tools/current_runtime/rankn_kernels_v1/compose.py",
+        "source_sha256": "d764c800fd50f693ae33e65999eb9603399e2245952535eda51eaca0240ed180",
+        "native_sha256": "aecf086a4ea89c4fc0f256f60639f2b5bd610dc9bf37122f7fb0e6ecd58096c0",
+        "functions": 1466,
+        "units": 28,
+        "last_rankn_opcode": 158,
+        "rankn_opcodes": [
+            147,
+            148,
+            149,
+            150,
+            151,
+            152,
+            153,
+            154,
+            156,
+            157,
+            158
+        ],
+        "name": "rankn-kernels1466-v1",
+        "prefix": "rankn_kernels1466",
+        "composer_sha256": "b9c5f07d669a08a235337ec1b7b2db3910fcff35658058a11c5f12ea844d7221"
+    },
     "i64_unary1440": {
         "composer": "tools/current_runtime/rankn_i64_unary_v1/compose.py",
         "source_sha256": "4cd967037e59c427952d9fd0120644d0fc3e19a3e2f33126b997a9570a871c25",

@@ -1,0 +1,47 @@
+fn rankn_join_channel_strides(s:mutbuf,rank:u64,axis:u64,action:u64,shape:u64,strides:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,rank:u64,axis:u64,action:u64,shape:u64,strides:u64)
+  zero:u64 = const() {"value":0}
+  one:u64 = const() {"value":1}
+  jump loop(s,rank,axis,action,shape,strides,zero,one)
+block loop(lo_s:mutbuf,lo_rank:u64,lo_axis:u64,lo_action:u64,lo_shape:u64,lo_strides:u64,lo_index:u64,lo_step:u64)
+  more:bool = compare.lt(lo_index,lo_rank)
+  branch more dimension(lo_s,lo_rank,lo_axis,lo_action,lo_shape,lo_strides,lo_index,lo_step) done()
+block dimension(di_s:mutbuf,di_rank:u64,di_axis:u64,di_action:u64,di_shape:u64,di_strides:u64,di_index:u64,di_step:u64)
+  di_zero:u64 = const() {"value":0}
+  di_one:u64 = const() {"value":1}
+  last:u64 = int.sub.wrap(di_rank,di_one)
+  spatial:u64 = int.sub.wrap(di_rank,di_index)
+  first:bool = compare.eq(di_index,di_zero)
+  final:bool = compare.eq(di_index,last)
+  ordinary:u64 = select(final,di_zero,spatial)
+  source_axis:u64 = select(first,di_one,ordinary)
+  two:u64 = const() {"value":2}
+  stacking:bool = compare.eq(di_action,two)
+  behind:bool = compare.ge(source_axis,di_axis)
+  shift:bool = bool.and(stacking,behind)
+  shifted_axis:u64 = int.add.wrap(source_axis,di_one)
+  output_axis:u64 = select(shift,shifted_axis,source_axis)
+  width:u64 = const() {"value":8}
+  delta:u64 = int.mul.wrap(output_axis,width)
+  size_at:u64 = int.add.wrap(di_shape,delta)
+  stride_at:u64 = int.add.wrap(di_strides,delta)
+  size:u64 = call(di_s,size_at) {"function":"getw"}
+  stored:u64 = call(di_s,stride_at,di_step) {"function":"putw"}
+  next_step:u64 = int.mul.wrap(di_step,size)
+  selected:bool = compare.eq(source_axis,di_axis)
+  split:bool = bool.and(stacking,selected)
+  next:u64 = int.add.wrap(di_index,di_one)
+  branch split inserted(di_s,di_rank,di_axis,di_action,di_shape,di_strides,next,next_step) loop(di_s,di_rank,di_axis,di_action,di_shape,di_strides,next,next_step)
+block inserted(in_s:mutbuf,in_rank:u64,in_axis:u64,in_action:u64,in_shape:u64,in_strides:u64,in_index:u64,in_step:u64)
+  in_width:u64 = const() {"value":8}
+  inserted_delta:u64 = int.mul.wrap(in_axis,in_width)
+  inserted_shape_at:u64 = int.add.wrap(in_shape,inserted_delta)
+  inserted_stride_at:u64 = int.add.wrap(in_strides,inserted_delta)
+  inserted_size:u64 = call(in_s,inserted_shape_at) {"function":"getw"}
+  inserted_stored:u64 = call(in_s,inserted_stride_at,in_step) {"function":"putw"}
+  expanded_step:u64 = int.mul.wrap(in_step,inserted_size)
+  jump loop(in_s,in_rank,in_axis,in_action,in_shape,in_strides,in_index,expanded_step)
+block done()
+  success:u64 = const() {"value":1}
+  ret(success)
+end

@@ -1,0 +1,22 @@
+fn rankn_join_layout(r:readbuf,s:mutbuf,list:u64,count:u64,rank:u64,axis:u64,action:u64,shape:u64,strides:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(r:readbuf,s:mutbuf,list:u64,count:u64,rank:u64,axis:u64,action:u64,shape:u64,strides:u64)
+  two:u64 = const() {"value":2}
+  one:u64 = const() {"value":1}
+  stack:bool = compare.eq(action,two)
+  prior_rank:u64 = int.sub.wrap(rank,one)
+  source_rank:u64 = select(stack,prior_rank,rank)
+  trailing:bool = compare.eq(axis,source_rank)
+  last_stack:bool = bool.and(stack,trailing)
+  branch last_stack contiguous(s,rank,shape,strides) suggest(r,s,list,count,rank,source_rank,axis,action,shape,strides)
+block suggest(su_r:readbuf,su_s:mutbuf,su_list:u64,su_count:u64,su_rank:u64,su_source_rank:u64,su_axis:u64,su_action:u64,su_shape:u64,su_strides:u64)
+  all_channels:u64 = call(su_r,su_s,su_list,su_count) {"function":"rankn_join_all_channels"}
+  zero:u64 = const() {"value":0}
+  channel_format:bool = compare.ne(all_channels,zero)
+  branch channel_format channels(su_s,su_source_rank,su_axis,su_action,su_shape,su_strides) contiguous(su_s,su_rank,su_shape,su_strides)
+block channels(ch_s:mutbuf,ch_rank:u64,ch_axis:u64,ch_action:u64,ch_shape:u64,ch_strides:u64)
+  result:u64 = call(ch_s,ch_rank,ch_axis,ch_action,ch_shape,ch_strides) {"function":"rankn_join_channel_strides"}
+  ret(result)
+block contiguous(co_s:mutbuf,co_rank:u64,co_shape:u64,co_strides:u64)
+  contiguous_result:u64 = call(co_s,co_rank,co_shape,co_strides) {"function":"rankn_i64_binary_strides"}
+  ret(contiguous_result)
+end

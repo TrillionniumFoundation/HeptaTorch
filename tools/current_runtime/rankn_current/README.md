@@ -88,6 +88,16 @@ build-report path and executable path.
 
 ## Profiles and scope
 
+The explicit `join1454` profile adds rank-N cat/stack. `kernels1466` combines
+join, I64 unary and bitwise operations with the complete index_select1434
+parent: 1,466 HIA functions and 28 fresh objects. All seven profiles pass the
+complete source-only route and negative-control gate. See the
+[combined profile](../rankn_kernels_v1/README.md) and
+[retained actual evidence](../../../evidence/rankn-kernels1466-native-20261212/README.md).
+The default remains integrated1409; source-only checks confer no numerical
+qualification.
+
+
 The `i64_unary1440` profile adds opcode 157 for I64 `neg`, `abs`, `sign`
 and `bitwise_not`. The separate `i64_bitwise1440` profile adds opcode 158 for
 I64 `bitwise_and`, `bitwise_or` and `bitwise_xor` with rank-N broadcasting.

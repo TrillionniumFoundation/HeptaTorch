@@ -27,6 +27,7 @@ HANDLERS = {
     152: "rankn_i64_multi_command",
     153: "rankn_i64_compare_command",
     154: "rankn_index_select_command",
+    156: "rankn_join_command",
     157: "rankn_i64_unary_command",
     158: "rankn_i64_bitwise_command",
 }

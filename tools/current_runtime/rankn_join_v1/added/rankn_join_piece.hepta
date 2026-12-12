@@ -1,0 +1,42 @@
+fn rankn_join_piece(s:mutbuf,source:u64,output:u64,inner:u64,source_extent:u64,output_extent:u64,base_extent:u64,mode:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,source:u64,output:u64,inner:u64,source_extent:u64,output_extent:u64,base_extent:u64,mode:u64)
+  p:u64 = call(s,source) {"function":"dptr"}
+  field:u64 = const() {"value":8}
+  count_at:u64 = int.add.wrap(p,field)
+  count:u64 = call(s,count_at) {"function":"getw"}
+  zero:u64 = const() {"value":0}
+  empty:bool = compare.eq(count,zero)
+  branch empty done() geometry(s,source,output,inner,source_extent,output_extent,base_extent,count,mode)
+block geometry(ge_s:mutbuf,ge_source:u64,ge_output:u64,ge_inner:u64,ge_source_extent:u64,ge_output_extent:u64,ge_base_extent:u64,ge_count:u64,ge_mode:u64)
+  source_group:u64 = int.mul.wrap(ge_inner,ge_source_extent)
+  output_group:u64 = int.mul.wrap(ge_inner,ge_output_extent)
+  base_offset:u64 = int.mul.wrap(ge_inner,ge_base_extent)
+  ge_zero:u64 = const() {"value":0}
+  valid:bool = compare.ne(source_group,ge_zero)
+  branch valid loop(ge_s,ge_source,ge_output,ge_count,source_group,output_group,base_offset,ge_zero,ge_mode) corrupt(ge_s)
+block loop(lo_s:mutbuf,lo_source:u64,lo_output:u64,lo_count:u64,lo_source_group:u64,lo_output_group:u64,lo_base_offset:u64,lo_index:u64,lo_mode:u64)
+  more:bool = compare.lt(lo_index,lo_count)
+  branch more coordinate(lo_s,lo_source,lo_output,lo_count,lo_source_group,lo_output_group,lo_base_offset,lo_index,lo_mode) done()
+block coordinate(co_s:mutbuf,co_source:u64,co_output:u64,co_count:u64,co_source_group:u64,co_output_group:u64,co_base_offset:u64,co_index:u64,co_mode:u64)
+  outer:u64 = int.div.checked(co_index,co_source_group)
+  within:u64 = int.rem.checked(co_index,co_source_group)
+  outer_start:u64 = int.mul.wrap(outer,co_output_group)
+  selected_start:u64 = int.add.wrap(outer_start,co_base_offset)
+  output_index:u64 = int.add.wrap(selected_start,within)
+  copied:u64 = call(co_s,co_source,co_output,co_index,output_index,co_mode) {"function":"rankn_join_copy"}
+  co_zero:u64 = const() {"value":0}
+  co_one:u64 = const() {"value":1}
+  success:bool = compare.ne(copied,co_zero)
+  next:u64 = int.add.wrap(co_index,co_one)
+  branch success loop(co_s,co_source,co_output,co_count,co_source_group,co_output_group,co_base_offset,next,co_mode) failed()
+block done()
+  complete:u64 = const() {"value":1}
+  ret(complete)
+block corrupt(cr_s:mutbuf)
+  error:u64 = const() {"value":9}
+  refusal:u64 = call(cr_s,error) {"function":"terror"}
+  ret(refusal)
+block failed()
+  failure:u64 = const() {"value":0}
+  ret(failure)
+end

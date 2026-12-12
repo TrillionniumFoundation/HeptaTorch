@@ -1,0 +1,63 @@
+fn rankn_join_base(r:readbuf,s:mutbuf,list:u64,count:u64,action:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(r:readbuf,s:mutbuf,list:u64,count:u64,action:u64)
+  zero:u64 = const() {"value":0}
+  first:u64 = call(r,s,list,zero) {"function":"rankn_join_get"}
+  found:bool = compare.ne(first,zero)
+  branch found begin(r,s,list,count,action,first) failed()
+block begin(be_r:readbuf,be_s:mutbuf,be_list:u64,be_count:u64,be_action:u64,be_first:u64)
+  dtype:u64 = call(be_s,be_first) {"function":"tensor_dtype"}
+  be_zero:u64 = const() {"value":0}
+  jump loop(be_r,be_s,be_list,be_count,be_action,be_first,dtype,be_zero)
+block loop(lo_r:readbuf,lo_s:mutbuf,lo_list:u64,lo_count:u64,lo_action:u64,lo_base:u64,lo_dtype:u64,lo_index:u64)
+  more:bool = compare.lt(lo_index,lo_count)
+  branch more lookup(lo_r,lo_s,lo_list,lo_count,lo_action,lo_base,lo_dtype,lo_index) done(lo_base)
+block lookup(lu_r:readbuf,lu_s:mutbuf,lu_list:u64,lu_count:u64,lu_action:u64,lu_base:u64,lu_dtype:u64,lu_index:u64)
+  node:u64 = call(lu_r,lu_s,lu_list,lu_index) {"function":"rankn_join_get"}
+  lu_zero:u64 = const() {"value":0}
+  live:bool = compare.ne(node,lu_zero)
+  branch live admit(lu_r,lu_s,lu_list,lu_count,lu_action,lu_base,lu_dtype,lu_index,node) failed()
+block admit(ad_r:readbuf,ad_s:mutbuf,ad_list:u64,ad_count:u64,ad_action:u64,ad_base:u64,ad_dtype:u64,ad_index:u64,ad_node:u64)
+  admitted:u64 = call(ad_s,ad_node) {"function":"rankn_index_select_admit"}
+  ad_zero:u64 = const() {"value":0}
+  accepted:bool = compare.ne(admitted,ad_zero)
+  branch accepted type(ad_r,ad_s,ad_list,ad_count,ad_action,ad_base,ad_dtype,ad_index,ad_node) failed()
+block type(ty_r:readbuf,ty_s:mutbuf,ty_list:u64,ty_count:u64,ty_action:u64,ty_base:u64,ty_dtype:u64,ty_index:u64,ty_node:u64)
+  current_dtype:u64 = call(ty_s,ty_node) {"function":"tensor_dtype"}
+  same_type:bool = compare.eq(current_dtype,ty_dtype)
+  branch same_type rank(ty_r,ty_s,ty_list,ty_count,ty_action,ty_base,ty_dtype,ty_index,ty_node) format(ty_s)
+block rank(ra_r:readbuf,ra_s:mutbuf,ra_list:u64,ra_count:u64,ra_action:u64,ra_base:u64,ra_dtype:u64,ra_index:u64,ra_node:u64)
+  p:u64 = call(ra_s,ra_node) {"function":"dptr"}
+  rank:u64 = call(ra_s,p) {"function":"getw"}
+  ra_one:u64 = const() {"value":1}
+  cat:bool = compare.eq(ra_action,ra_one)
+  ra_zero:u64 = const() {"value":0}
+  scalar:bool = compare.eq(rank,ra_zero)
+  invalid_cat:bool = bool.and(cat,scalar)
+  branch invalid_cat domain(ra_s) choose(ra_r,ra_s,ra_list,ra_count,ra_action,ra_base,ra_dtype,ra_index,ra_node)
+block choose(ch_r:readbuf,ch_s:mutbuf,ch_list:u64,ch_count:u64,ch_action:u64,ch_base:u64,ch_dtype:u64,ch_index:u64,ch_node:u64)
+  old_skip:u64 = call(ch_s,ch_base) {"function":"rankn_join_skipped"}
+  node_skip:u64 = call(ch_s,ch_node) {"function":"rankn_join_skipped"}
+  ch_zero:u64 = const() {"value":0}
+  ch_one:u64 = const() {"value":1}
+  old_empty:bool = compare.ne(old_skip,ch_zero)
+  current_normal:bool = compare.eq(node_skip,ch_zero)
+  is_cat:bool = compare.eq(ch_action,ch_one)
+  replace_empty:bool = bool.and(old_empty,current_normal)
+  replace_base:bool = bool.and(is_cat,replace_empty)
+  base:u64 = select(replace_base,ch_node,ch_base)
+  next:u64 = int.add.wrap(ch_index,ch_one)
+  jump loop(ch_r,ch_s,ch_list,ch_count,ch_action,base,ch_dtype,next)
+block done(do_base:u64)
+  ret(do_base)
+block format(fo_s:mutbuf)
+  format_code:u64 = const() {"value":7}
+  format_result:u64 = call(fo_s,format_code) {"function":"terror"}
+  ret(format_result)
+block domain(de_s:mutbuf)
+  domain_code:u64 = const() {"value":2}
+  domain_result:u64 = call(de_s,domain_code) {"function":"terror"}
+  ret(domain_result)
+block failed()
+  result_zero:u64 = const() {"value":0}
+  ret(result_zero)
+end

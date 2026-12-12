@@ -1,5 +1,12 @@
 # HeptaTorch
 
+## Rank-N 共同 HIA 运行时（2026-12-12）
+
+新增显式 `kernels1466`：完整合并六 dtype 的 `cat/stack`、I64 单目运算与广播位运算，包含 1,466 个 HIA 函数、28 个全新编译对象，原 1,433 个非分发函数逐字保留。
+
+恢复后已在共同映像重新通过单目运算 5,180 次参考调用、位运算 7,677 次参考调用及完整原始记录回放。全部七个 profile 的源码、分发链及三项拒绝检查也通过。[完整构建、整数执行原件及恢复校验](evidence/rankn-kernels1466-native-20261212/README.md)已保留。拼接、组合事务及原 35 组／F64 门单独验收；未把丢失的旧临时记录作为已发布证据。默认构建和全量 PyTorch 验收口径不变。
+
+
 HeptaTorch 使用 **HIA 原生源码**实现张量数值、对象分配、梯度传播、随机数和参数更新，直接生成 Linux x86-64 静态可执行文件。唯一默认应用源码位于 [`tools/current_runtime/source/`](tools/current_runtime/source/)；[manifest](tools/current_runtime/source/manifest.json)给出完整源码、编译分区和映像身份。
 
 **整个 PyTorch 的全量重写尚未完成。** 固定目标为 PyTorch **2.15.0**：**2,590 条原生声明、688 条导数声明、17 项完整系统验收要求**。完整声明和整项系统验收的闭合数均为 0。有限案例的实际结果及剩余实现见[当前审计](docs/current-audit.md)。

@@ -1,0 +1,40 @@
+fn rankn_join_contiguous(s:mutbuf,node:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,node:u64)
+  p:u64 = call(s,node) {"function":"dptr"}
+  eight:u64 = const() {"value":8}
+  count_at:u64 = int.add.wrap(p,eight)
+  count:u64 = call(s,count_at) {"function":"getw"}
+  zero:u64 = const() {"value":0}
+  empty:bool = compare.eq(count,zero)
+  branch empty yes() geometry(s,node,p)
+block geometry(ge_s:mutbuf,ge_node:u64,ge_p:u64)
+  rank:u64 = call(ge_s,ge_p) {"function":"getw"}
+  shape:u64 = call(ge_s,ge_node) {"function":"rankn_shape_base"}
+  strides:u64 = call(ge_s,ge_node) {"function":"rankn_stride_base"}
+  one:u64 = const() {"value":1}
+  jump loop(ge_s,shape,strides,rank,one)
+block loop(lo_s:mutbuf,lo_shape:u64,lo_strides:u64,lo_axis:u64,lo_step:u64)
+  lo_zero:u64 = const() {"value":0}
+  more:bool = compare.ne(lo_axis,lo_zero)
+  branch more dimension(lo_s,lo_shape,lo_strides,lo_axis,lo_step) yes()
+block dimension(di_s:mutbuf,di_shape:u64,di_strides:u64,di_axis:u64,di_step:u64)
+  di_one:u64 = const() {"value":1}
+  prior:u64 = int.sub.wrap(di_axis,di_one)
+  width:u64 = const() {"value":8}
+  delta:u64 = int.mul.wrap(prior,width)
+  size_at:u64 = int.add.wrap(di_shape,delta)
+  stride_at:u64 = int.add.wrap(di_strides,delta)
+  size:u64 = call(di_s,size_at) {"function":"getw"}
+  stride:u64 = call(di_s,stride_at) {"function":"getw"}
+  singleton:bool = compare.eq(size,di_one)
+  matching:bool = compare.eq(stride,di_step)
+  accepted:bool = bool.or(singleton,matching)
+  next_step:u64 = int.mul.wrap(di_step,size)
+  branch accepted loop(di_s,di_shape,di_strides,prior,next_step) no()
+block yes()
+  positive:u64 = const() {"value":1}
+  ret(positive)
+block no()
+  negative:u64 = const() {"value":0}
+  ret(negative)
+end
