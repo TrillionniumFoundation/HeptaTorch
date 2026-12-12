@@ -10,6 +10,7 @@ HeptaTorch 使用 **HIA 原生源码**实现张量数值、对象分配、梯度
 
 | 实现或候选 | 已完成的实际工作 | 剩余验收 |
 | --- | --- | --- |
+| CPU I64 cumprod156 independent replay | All 20 reader sources; 21,422 fixed cases independently reconstructed; 18,360 record identities and all nine replay outputs preserved | [Complete independent replay results](evidence/rankn-i64-cumprod1437-independent-pure-20261212/README.md); 219 new source controls, finite CPU I64 scope |
 | CPU I64 cumprod156 own1437 native matrix | All 147 producer sources; 21,422 fixed cases; 1,667 processes; full snapshots and Owner records; independent protocol controls passed | [Complete producer and native results](evidence/rankn-i64-cumprod1437-producer-native-20261212/README.md); finite scope, raw-record archive boundary explicit |
 | Singleton-copy1433 complete source and own cold build | 12 source files; 27 fresh objects plus link; complete 489-file byte/mode restore; original unknown and failed attempts retained | [Source and cold evidence](evidence/rankn152-singleton1433-source-cold-20261212/README.md); behavior qualification pending; canonical800 unchanged |
 | I64 cumprod: rank 0..64 HIA implementation | Complete 1437-function source, 31 fixed-reference source files, 21,422 reference cases and own 27-object cold build PASS | Required signed axis, CPU I64 only; dtype/out/AD and full API remain open |

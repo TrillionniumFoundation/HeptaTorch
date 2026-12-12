@@ -1,0 +1,13 @@
+# Independent pure replay for CPU I64 cumprod156 on own1437
+
+This reader binds the completed native job 1a26a449585-10ced-edcc, its exact full report and external original-H-authority.v1 file, and the entire native request approved in /home/qq/heptatorch-work/20261210-96be4b2d/continuation-inputs/root-reviewed-cumprod1437-full21422-native-v1.json. It reconstructs every original fixed21422 case and all17 snapshot fields without executing the native image, Torch, an HIA interpreter, subprocesses, sockets or process memory.
+
+The fixed numerical scope is1666 geometries and1667 child processes,14758 successful outputs and6664 IndexError observations mapped to status2. All1666 success batches,140 protocol refusals and8 late-failure transactions retain the original complete input witnesses, response bytes, Owner transitions, release/audit predicates and EOF requirements. The record census is exactly18360 sealed files plus the existing records.json and report.json. Authority remains strictly outside that directory; unknown sidecars are rejected.
+
+All four existing evidence/replay/boundary/transport modules are byte-identical. The new20-file pure source directory has full literal and semantic inverses for lineage.py/read_record.py/source_controls.py and preserves the complete immutable20-file cumsum predecessor, then the16-file prod and original80-file argextrema source chain. The147 producer sources are captured by full bytes, size and physical POSIX mode. New explicit checks bind the actual12-field cumprod root-review schema, its whole original request and source/cold identity; the prior root-review file is not reinterpreted as this candidate.
+
+The earlier302 source controls remain historical records, not new execution. Current SOURCE controls independently exercise this contract, source inverses, exact request and actual authority, frozen reference batch plan, precise native census and installed execution prohibition. Current SOURCE rejection counts are reported only after actual execution.
+
+Own1437 source8a70a54369e2e41e2b74ca2ee1965032b0a2eeb89534f17e4114ec65792a20c9 and native7346e758ec26695ebe6f2f25a7b6da536398aa088bad4cef4a0b627067df9d49 are explicit. Parent qualification is not transferred. This is a finite CPU no-gradient I64 required-axis rank0..64 cumprod extension; the pre-existing rank<=4 wire136 remains unchanged. No complete-upstream, OOM or other dtype/autograd qualification is asserted.
+
+The original7200-second timeout,CPU100 and8GiB memory budget are preserved for the pure run. The original failed and historical predecessor evidence remains immutable. Native record verification does not create sidecars in that sealed record directory.
