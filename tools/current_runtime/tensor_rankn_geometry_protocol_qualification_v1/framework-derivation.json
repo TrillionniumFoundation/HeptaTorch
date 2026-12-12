@@ -1,0 +1,135 @@
+{
+  "schema": "heptatorch.rankn.protocol115.whole-framework-inverse.v1",
+  "mechanical_derivations": {
+    "qualify.py": {
+      "before": "#!/usr/bin/env python3\n\"\"\"Actual one-image rankn_geometry_core qualification against all1998 frozen observations.\"\"\"\nfrom pathlib import Path\nimport argparse,fcntl,gc,hashlib,importlib.util,json,sys,time,traceback\nHERE=Path(__file__).resolve().parent\ndef boot(expected):\n raw=(HERE/\"source-contract.json\").read_bytes();assert hashlib.sha256(raw).hexdigest()==expected\n c=json.loads(raw);p=HERE/\"support.py\";b=p.read_bytes();assert hashlib.sha256(b).hexdigest()==c[\"local_inputs\"][\"support.py\"]\n spec=importlib.util.spec_from_file_location(\"rankn_geometry_core_support\",p);m=importlib.util.module_from_spec(spec);sys.modules[spec.name]=m\n exec(compile(b,str(p),\"exec\",dont_inherit=True,optimize=0),m.__dict__);return m\ndef main(a):\n s=boot(a.expected_contract_sha256);s.need(s.sha(s.read(Path(__file__)))==a.expected_producer_sha256,\"whole actual producer externally pinned\")\n s.need(sys.version_info[:2]==(3,12) and sys.flags.isolated and sys.flags.dont_write_bytecode and not sys.flags.optimize and __debug__ and \"torch\"not in sys.modules and Path.cwd()==s.ROOT,\"fresh isolated CPython312 before Torch\")\n a.output.mkdir(parents=True,exist_ok=False);started=time.monotonic();stage=\"admission\";native=None;owners=None;state=None;custody_finished=False;processes=[];completed=0\n try:\n  common=s.load(s.COMMON_PATH,\"rankn_geometry_core_capture_common\",s.COMMON_SHA)\n  bind,sources=common.source_capture(a.output);c,rows,proof=s.admit(a.expected_contract_sha256,bind);s.need(c[\"native_launch_enabled\"] is True,\"explicit native qualification authorization\")\n  state=s.helpers(bind);q,ctx,strict,custody=(state[x]for x in(\"q\",\"ctx\",\"strict\",\"custody\"))\n  gate=s.load(HERE/\"gate.py\",\"rankn_geometry_core_exact_gate\",c[\"local_inputs\"][\"gate.py\"],bind)\n  controls=s.load(HERE/\"source_controls.py\",\"rankn_geometry_core_controls\",c[\"local_inputs\"][\"source_controls.py\"],bind)\n  control_result=controls.check(s,c,gate);s.dump(a.output/\"source-controls.json\",control_result)\n  s.dump(a.output/\"source-proof.json\",proof)\n  for path,raw in q.witness.source_inventory([s,common,q,strict,custody,gate,controls,*ctx[\"modules\"],*list(sys.modules.values())]).items():\n   s.need(bind(path,s.sha(raw))==raw,\"entire actual imported source captured\")\n  bind(s.ROOT/\"tests/pytorch_oracle.py\",strict.ORACLE);bind(s.ROOT/\"compatibility/pytorch-oracle-lock.json\",strict.LOCK)\n  s.dump(a.output/\"source-input-manifest.json\",sources)\n  cache=a.output/\"NO_BYTECODE_CACHE\";sys.pycache_prefix=str(cache);state.update(sources=sources,cache=cache)\n  stage=\"fixed-original-reference-custody\"\n  s.dump(a.output/\"original-reference-custody.json\",dict(original=s.replay_custody(s.REFERENCE,custody,bind)))\n  # Custody reads add complete reference documents to the same captured input inventory.\n  (a.output/\"source-input-manifest.json\").write_text(json.dumps(sources,sort_keys=True,indent=2)+\"\\n\")\n  totals=gate.counters();owners=q.Owners(a.output);Capture=q.capture_session_class(ctx[\"wire\"])\n  def finish(family,first,count):\n   nonlocal native\n   native.phase=\"terminal-owner-audit\";gate.audit(state,native,totals,\"terminal\")\n   native.finish();terminal=json.loads(s.read(native.directory/\"native-terminal.json\"))\n   row=dict(path=str(native.directory.relative_to(a.output)),family=family,first_case=first,cases=count,pid=native.pid,frames=native.frames,exit_code=native.exit_code,\n    stdout_EOF=terminal[\"stdout_EOF_observed_by_frozen_finish\"],stderr_EOF=terminal[\"stderr_EOF_observed_by_frozen_finish\"])\n   for label,name in((\"requests\",\"requests.frames.bin\"),(\"responses\",\"responses.frames.bin\"),(\"owner_events\",\"owner-events.jsonl\"),(\"transport\",\"transport.json\"),(\"terminal\",\"native-terminal.json\")):row[label+\"_sha256\"]=s.sha(s.read(native.directory/name))\n   processes.append(row);native.events.clear();native.rows.clear();native=None;gc.collect()\n   (a.output/\"native-processes.json\").write_text(json.dumps(processes,sort_keys=True,indent=2)+\"\\n\")\n  with a.oracle_lock.open(\"a+b\")as lock:\n   fcntl.flock(lock,fcntl.LOCK_EX);stage=\"actual-strict-oracle\";strict.start_oracle(state,a.output)\n   stage=\"actual-original1998\"\n   with(a.output/\"actual.jsonl\").open(\"x\")as stream:\n    for group,first in enumerate(range(0,len(rows),16)):\n     native=Capture(s.D/\"cold/heptatorch\",a.output/(\"native-%03d\"%group),owners)\n     ctx[\"count\"].initialize(ctx[\"prod\"],ctx[\"wire\"],native,ctx[\"Memory\"],ctx[\"life\"])\n     end=min(first+16,len(rows))\n     for i in range(first,end):\n      stage=\"original-case-%04d\"%i\n      (a.output/\"current-case.json\").write_text(json.dumps(rows[i],sort_keys=True,indent=2)+\"\\n\")\n      result=gate.execute(state,native,rows[i],totals);stream.write(json.dumps(result,sort_keys=True,allow_nan=False)+\"\\n\");stream.flush();completed+=1\n     finish(\"original1998\",first,end-first)\n     print(json.dumps(dict(stage=\"actual-rankn_geometry_core\",completed=completed,cases=len(rows))),flush=True)\n   stage=\"final-custody\";custody_result=strict.finish_oracle(state,a.output);custody_finished=True\n  s.need(all(totals[k]==v for k,v in dict(cases=1998,success=1998,reference_queries=5994,reference_copies=3996,snapshots=19980,Owner_audits=12113,stale_refusals=5994,released_tensors=5994).items()),\"entire original1998 geometry/query/copy/release matrix\")\n  for path,row in list(sources.items()):s.need(len(s.read(Path(path),row[\"sha256\"]))==row[\"bytes\"],\"every original input unchanged at completion\")\n  s.dump(a.output/\"owner-manifest.json\",dict(files=owners.records,raw_bytes=sum(x[\"bytes\"]for x in owners.records.values()),compressed_bytes=sum(x[\"compressed_bytes\"]for x in owners.records.values())))\n  report=dict(schema=\"heptatorch.rankn_geometry_core.complete-native-qualification.v1\",status=\"PASS_ORIGINAL1998_CORE_NATIVE_ONLY\",\n   source_sha256=s.SOURCE_SHA,functions=1347,native_sha256=s.NATIVE_SHA,build_sha256=s.BUILD_SHA,\n   source_contract_sha256=a.expected_contract_sha256,producer_sha256=a.expected_producer_sha256,reference_sha256=s.REFERENCE_SHA,cases_sha256=s.CASES_SHA,\n   cases=1998,counts=totals,native_processes=len(processes),frames=sum(x[\"frames\"]for x in processes),\n   native_processes_sha256=s.sha(s.read(a.output/\"native-processes.json\")),actual_sha256=s.sha(s.read(a.output/\"actual.jsonl\")),\n   owner_manifest_sha256=s.sha(s.read(a.output/\"owner-manifest.json\")),source_input_manifest_sha256=s.sha(s.read(a.output/\"source-input-manifest.json\")),\n   reference_custody=custody_result,all_inputs_unchanged=True,native_executed=True,Torch_executed=True,\n   original_reference_regenerated=False,single_fresh_build=True,two_cold_build_claimed=False,other_candidate_qualification_transferred=False,\n   full_upstream_contract_qualified=False,rankn_alias2268_qualified=False,rankn_OOM_qualified=False,rankn_autograd_qualified=False,seconds=time.monotonic()-started)\n  s.dump(a.output/\"report.json\",report);print(json.dumps(dict(status=report[\"status\"],counts=totals,frames=report[\"frames\"],native_processes=len(processes),report_sha256=s.sha(s.read(a.output/\"report.json\")))),flush=True)\n except BaseException:\n  error=traceback.format_exc();cleanup=[]\n  if native is not None:\n   try:native.finish()\n   except BaseException:cleanup.append(traceback.format_exc())\n  if state is not None and\"wheel\"in state and not custody_finished:\n   try:strict.finish_oracle(state,a.output)\n   except BaseException:cleanup.append(traceback.format_exc())\n  s.dump(a.output/\"failure.json\",dict(status=\"FAIL\",stage=stage,completed_cases=completed,traceback=error,cleanup_errors=cleanup,processes=processes,owner_files={}if owners is None else owners.records))\n  raise\nif __name__==\"__main__\":\n p=argparse.ArgumentParser();p.add_argument(\"--output\",type=lambda x:Path(x).absolute(),required=True);p.add_argument(\"--oracle-lock\",type=Path,required=True)\n p.add_argument(\"--expected-contract-sha256\",required=True);p.add_argument(\"--expected-producer-sha256\",required=True);main(p.parse_args())\n",
+      "before_sha256": "b24ed917c6ee436923b86c29736e4422993147197ab18df750cbe7888a83baab",
+      "after_sha256": "c3faee14663bf6be8f4e69cdd713e2eb8d6b04a2854e54931466ee84d476b18f",
+      "edits": [
+        {
+          "before": "rankn_geometry_core",
+          "after": "rankn_geometry_protocol",
+          "count": 7
+        },
+        {
+          "before": "original1998",
+          "after": "protocol115",
+          "count": 3
+        },
+        {
+          "before": "ORIGINAL1998_CORE",
+          "after": "PROTOCOL115_REFUSALS",
+          "count": 1
+        },
+        {
+          "before": "cases=1998",
+          "after": "cases=115",
+          "count": 2
+        },
+        {
+          "before": "Actual one-image rankn_geometry_protocol qualification against all1998 frozen observations.",
+          "after": "Actual one-image rankn_geometry_protocol qualification of all115 independent malformed packets.",
+          "count": 1
+        },
+        {
+          "before": "dict(cases=115,success=1998,reference_queries=5994,reference_copies=3996,snapshots=19980,Owner_audits=12113,stale_refusals=5994,released_tensors=5994)",
+          "after": "dict(cases=115,expected_protocol_refusals=115,Owner_audits=353,snapshots=230,stale_refusals=115,released_tensors=120,temporary_stale_fixtures=5)",
+          "count": 1
+        }
+      ]
+    },
+    "read_record.py": {
+      "before": "#!/usr/bin/env python3\n\"\"\"Pure replay of every rankn_geometry_core original frame and complete Owner with the exact native gate.\"\"\"\nfrom pathlib import Path\nfrom collections import OrderedDict\nimport argparse,hashlib,importlib.util,json,stat,sys,traceback\nHERE=Path(__file__).resolve().parent\ndef boot(expected):\n raw=(HERE/\"source-contract.json\").read_bytes();assert hashlib.sha256(raw).hexdigest()==expected\n c=json.loads(raw);p=HERE/\"support.py\";b=p.read_bytes();assert hashlib.sha256(b).hexdigest()==c[\"local_inputs\"][\"support.py\"]\n spec=importlib.util.spec_from_file_location(\"rankn_geometry_core_pure_support\",p);m=importlib.util.module_from_spec(spec);sys.modules[spec.name]=m\n exec(compile(b,str(p),\"exec\",dont_inherit=True,optimize=0),m.__dict__);return m\ndef deny(event,args):\n if event in(\"subprocess.Popen\",\"os.system\",\"os.posix_spawn\",\"os.posix_spawnp\",\"os.fork\",\"os.forkpty\",\"resource.prlimit\",\"resource.setrlimit\"):raise RuntimeError(\"pure reader refuses live execution\")\n if event==\"import\"and args and(args[0]==\"torch\"or args[0].startswith(\"torch.\")):raise RuntimeError(\"pure reader refuses Torch\")\n if event==\"open\"and args and isinstance(args[0],(str,bytes)):\n  n=args[0].decode()if isinstance(args[0],bytes)else args[0]\n  if n==\"/proc\"or n.startswith(\"/proc/\"):raise RuntimeError(\"pure reader refuses live process read\")\ndef census(root):\n result=set()\n for p in root.rglob(\"*\"):\n  if p.is_symlink():raise AssertionError(\"no symlink evidence\")\n  if p.is_file():result.add(str(p.relative_to(root)))\n  elif not p.is_dir():raise AssertionError(\"no special evidence\")\n return result\ndef main(a):\n s=boot(a.expected_contract_sha256)\n s.need(sys.version_info[:2]==(3,12)and sys.flags.isolated and sys.flags.no_site and sys.flags.dont_write_bytecode and not sys.flags.optimize and __debug__ and\"torch\"not in sys.modules,\"pure isolated CPython312\")\n s.need(s.sha(s.read(Path(__file__)))==a.expected_reader_sha256,\"entire pure reader externally pinned\")\n sys.addaudithook(deny);a.directory=a.directory.resolve(strict=True);a.output=a.output.absolute()\n s.need(a.directory not in a.output.parents and a.directory!=a.output,\"fresh replay outside immutable actual execution\")\n a.output.mkdir(parents=True,exist_ok=False);sys.pycache_prefix=str(a.output/\"NO_BYTECODE_CACHE\")\n try:\n  contract=s.contract(a.expected_contract_sha256);s.need(contract[\"native_launch_enabled\"] is True,\"explicit native gate contract\")\n  lib=s.load(HERE/\"physical_replay.py\",\"rankn_geometry_core_fixed_physical_reader\",contract[\"local_inputs\"][\"physical_replay.py\"])\n  original_census=census(a.directory);all_evidence={}\n  for relative in sorted(original_census):\n   raw=lib.read(lib.inside(a.directory,relative));all_evidence[relative]=dict(bytes=len(raw),sha256=s.sha(raw))\n  report=lib.jsonfile(a.directory/\"report.json\",a.expected_report_sha256)\n  s.need(report[\"schema\"]==\"heptatorch.rankn_geometry_core.complete-native-qualification.v1\"and report[\"status\"]==\"PASS_ORIGINAL1998_CORE_NATIVE_ONLY\"\n   and report[\"source_sha256\"]==s.SOURCE_SHA and report[\"native_sha256\"]==s.NATIVE_SHA and report[\"build_sha256\"]==s.BUILD_SHA\n   and report[\"functions\"]==1347 and report[\"source_contract_sha256\"]==a.expected_contract_sha256\n   and report[\"reference_sha256\"]==s.REFERENCE_SHA\n   and report[\"native_executed\"] is report[\"Torch_executed\"] is report[\"all_inputs_unchanged\"] is True\n   and report[\"single_fresh_build\"] is True and report[\"two_cold_build_claimed\"] is report[\"other_candidate_qualification_transferred\"] is False,\"entire successful actual scope\")\n  authority=lib.jsonfile(a.terminal,a.expected_terminal_sha256);t=s.unpack_tool(authority[\"terminal\"])\n  s.need(authority[\"job_id\"]==t[\"job_id\"]==a.expected_job_id and t[\"state\"]==\"succeeded\"and t[\"exit_code\"]==0\n   and t[\"output_complete\"] is t[\"output_durable\"] is t[\"terminal_publication_confirmed\"] is True and t[\"timed_out\"] is t[\"cancelled\"] is False,\"actual successful original H job\")\n  outputs=authority.get(\"output_pages\",[authority[\"output\"]]if\"output\"in authority else [])\n  positions={\"stdout\":0,\"stderr\":0};raws={\"stdout\":b\"\",\"stderr\":b\"\"}\n  for page in outputs:\n   o=s.unpack_tool(page);s.need(o[\"job_id\"]==a.expected_job_id,\"every original H output page\")\n   for ch in positions:\n    row=o[ch];raw=bytes.fromhex(row[\"bytes_hex\"]);s.need(row[\"offset\"]==positions[ch] and row[\"next_offset\"]==positions[ch]+len(raw) and row[\"size\"]==len(raw) and row[\"text\"]==raw.decode(),\"full original H stream pagination\")\n    positions[ch]=row[\"next_offset\"];raws[ch]+=raw\n  for ch in positions:\n   s.need(t[\"log_bytes\"][ch]==dict(seen=positions[ch],stored=positions[ch])and t[\"log_synced\"][ch] is True and t[\"log_truncated\"][ch] is False and t[\"log_errors\"][ch] is None and o[ch][\"eof\"] is True,\"full durable EOF of both original H streams\")\n  s.need(raws[\"stderr\"]==b\"\",\"complete successful native qualification stderr\")\n  emitted=json.loads(raws[\"stdout\"].decode().splitlines()[-1]);s.need(emitted[\"report_sha256\"]==a.expected_report_sha256 and emitted[\"counts\"]==report[\"counts\"] and emitted[\"status\"]==report[\"status\"],\"whole emitted actual completion\")\n  c,rows,proof=s.admit(a.expected_contract_sha256,lib.read)\n  s.need(proof==lib.jsonfile(a.directory/\"source-proof.json\"),\"full original1300 source inverse reconstructed\")\n  sources=lib.jsonfile(a.directory/\"source-input-manifest.json\",report[\"source_input_manifest_sha256\"])\n  for spelling,row in sources.items():\n   snapshot=lib.read(lib.inside(a.directory,row[\"snapshot\"]),row[\"sha256\"])\n   current=lib.read(Path(spelling),row[\"sha256\"])\n   s.need(current==snapshot and len(current)==row[\"bytes\"]and stat.S_IMODE(Path(spelling).stat().st_mode)==row[\"mode\"],\"complete actual input/snapshot/current byte identity\")\n  state=s.helpers(lib.read);gate=s.load(HERE/\"gate.py\",\"rankn_geometry_core_frozen_replayed_gate\",c[\"local_inputs\"][\"gate.py\"],lib.read)\n  controls=s.load(HERE/\"source_controls.py\",\"rankn_geometry_core_replayed_source_controls\",c[\"local_inputs\"][\"source_controls.py\"],lib.read)\n  s.need(controls.check(s,c,gate)==lib.jsonfile(a.directory/\"source-controls.json\"),\"all original concrete corruption controls\")\n  ctx=state[\"ctx\"];processes=lib.jsonfile(a.directory/\"native-processes.json\",report[\"native_processes_sha256\"])\n  actual=lib.jsonlines(a.directory/\"actual.jsonl\");s.need(len(actual)==1998 and s.sha(lib.read(a.directory/\"actual.jsonl\"))==report[\"actual_sha256\"],\"every original case result\")\n  manifest=lib.jsonfile(a.directory/\"owner-manifest.json\",report[\"owner_manifest_sha256\"])\n  class Owners(lib.OwnerReader):\n   def __init__(self,directory,manifest):\n    self.directory=directory;self.rows=manifest[\"files\"];self.cache=OrderedDict();self.observed=set()\n    s.need({str(p.relative_to(directory))for p in(directory/\"owners\").iterdir()}=={r[\"path\"]for r in self.rows.values()},\"every and only actual Owner archive\")\n    s.need(sum(r[\"bytes\"]for r in self.rows.values())==manifest[\"raw_bytes\"]and sum(r[\"compressed_bytes\"]for r in self.rows.values())==manifest[\"compressed_bytes\"],\"complete physical Owner totals\")\n  owners=Owners(a.directory,manifest);Replay=lib.replay_class(ctx[\"wire\"]);totals=gate.counters();seen=0;result_rows=[];refusals=0\n  s.need(len(processes)==report[\"native_processes\"]==125 and len({p[\"pid\"]for p in processes})==125,\"all125 original complete matrix batches\")\n  for ordinal,process in enumerate(processes):\n   replay=Replay(lib.inside(a.directory,process[\"path\"]),process,owners)\n   ctx[\"count\"].initialize(ctx[\"prod\"],ctx[\"wire\"],replay,ctx[\"Memory\"],ctx[\"life\"])\n   first=ordinal*16;count=min(16,1998-first)\n   s.need((process[\"path\"],process[\"family\"],process[\"first_case\"],process[\"cases\"])==(\"native-%03d\"%ordinal,\"original1998\",first,count),\"original complete ordered matrix partitions\")\n   for i in range(first,first+count):s.need(gate.execute(state,replay,rows[i],totals)==actual[i],\"same complete original predicates/result\");seen+=1\n   replay.phase=\"terminal-owner-audit\";gate.audit(state,replay,totals,\"terminal\");replay.finish()\n   s.need(replay.frames==process[\"frames\"],\"all recorded frames consumed\");refusals+=replay.refusals;owners.cache.clear()\n   result_rows.append(dict(path=process[\"path\"],pid=replay.pid,frames=replay.frames))\n   if (ordinal+1)%16==0:print(json.dumps(dict(stage=\"pure-rankn_geometry_core\",processes=ordinal+1,total=125)),flush=True)\n  s.need(seen==1998 and owners.observed==set(owners.rows)and totals==report[\"counts\"]and refusals==5994,\"complete1998,whole counters,all5994 stale-handle rollbacks,and every Owner\")\n  s.need(sum(r[\"frames\"]for r in result_rows)==report[\"frames\"],\"complete actual frame count\")\n  reference=dict(original=s.replay_custody(s.REFERENCE,state[\"custody\"],lib.read));s.need(reference==lib.jsonfile(a.directory/\"original-reference-custody.json\"),\"original fixed1998 reference custody remains fully reproducible\")\n  current_reference=s.replay_custody(a.directory,state[\"custody\"],lib.read)\n  s.need(report[\"reference_custody\"][\"installed_before_members\"]==report[\"reference_custody\"][\"installed_after_members\"]==12567 and len(report[\"reference_custody\"][\"original_eleven_checks\"])==11 and all(v is True for v in report[\"reference_custody\"][\"original_eleven_checks\"].values()),\"all original11 and12567 gates\")\n  for spelling,row in list(lib.FILES.items()):s.need(len(lib.read(Path(spelling),row[\"sha256\"]))==row[\"bytes\"],\"every read source/evidence byte unchanged\")\n  s.need(census(a.directory)==original_census and not Path(sys.pycache_prefix).exists()and not any(n==\"torch\"or n.startswith(\"torch.\")for n in sys.modules),\"immutable complete native evidence; no Torch/native/cache\")\n  s.dump(a.output/\"evidence-files.json\",all_evidence);s.dump(a.output/\"read-files.json\",lib.FILES)\n  result=dict(schema=\"heptatorch.rankn_geometry_core.complete-pure-replay.v1\",status=\"PASS_ORIGINAL1998_CORE_AND_COMPLETE_PHYSICAL_REPLAY\",\n   native_report_sha256=a.expected_report_sha256,native_job_id=a.expected_job_id,source_sha256=s.SOURCE_SHA,native_sha256=s.NATIVE_SHA,\n   cases=1998,counts=totals,processes=125,frames=report[\"frames\"],refusals=refusals,Owner_files=len(owners.rows),Owner_raw_bytes=manifest[\"raw_bytes\"],\n   complete_original_gate_reexecuted=True,complete_request_response_Owner_sequence=True,native_or_Torch_executed=False,\n   other_candidate_qualification_transferred=False,full_upstream_contract_qualified=False,rows=result_rows)\n  s.dump(a.output/\"report.json\",result);print(json.dumps(dict(status=result[\"status\"],cases=1998,frames=result[\"frames\"],Owner_files=result[\"Owner_files\"],report_sha256=s.sha(s.read(a.output/\"report.json\")))),flush=True)\n except BaseException:\n  s.dump(a.output/\"failure.json\",dict(status=\"FAIL\",traceback=traceback.format_exc(),native_or_Torch_executed=False));raise\nif __name__==\"__main__\":\n p=argparse.ArgumentParser()\n for n in(\"directory\",\"output\",\"terminal\"):p.add_argument(\"--\"+n,type=Path,required=True)\n for n in(\"expected-contract-sha256\",\"expected-reader-sha256\",\"expected-report-sha256\",\"expected-terminal-sha256\",\"expected-job-id\"):p.add_argument(\"--\"+n,required=True)\n main(p.parse_args())\n",
+      "before_sha256": "5e590099e48cb4636cf262e8b3bf811b96a6e4b9ca5cc970524974b9cbbfd9e7",
+      "after_sha256": "90608d0214d6c3827e985bc7bbba1dddbd8cfbc8b57ba0a4d79eda1818ccce28",
+      "edits": [
+        {
+          "before": "rankn_geometry_core",
+          "after": "rankn_geometry_protocol",
+          "count": 8
+        },
+        {
+          "before": "ORIGINAL1998_CORE",
+          "after": "PROTOCOL115_REFUSALS",
+          "count": 2
+        },
+        {
+          "before": "original1998",
+          "after": "protocol115",
+          "count": 1
+        },
+        {
+          "before": "len(actual)==1998",
+          "after": "len(actual)==115",
+          "count": 1
+        },
+        {
+          "before": "len(processes)==report[\"native_processes\"]==125 and len({p[\"pid\"]for p in processes})==125",
+          "after": "len(processes)==report[\"native_processes\"]==8 and len({p[\"pid\"]for p in processes})==8",
+          "count": 1
+        },
+        {
+          "before": "all125 original complete matrix batches",
+          "after": "all8 original complete protocol batches",
+          "count": 1
+        },
+        {
+          "before": "min(16,1998-first)",
+          "after": "min(16,115-first)",
+          "count": 1
+        },
+        {
+          "before": "seen==1998",
+          "after": "seen==115",
+          "count": 1
+        },
+        {
+          "before": "refusals==5994",
+          "after": "refusals==230",
+          "count": 1
+        },
+        {
+          "before": "complete1998,whole counters,all5994 stale-handle rollbacks,and every Owner",
+          "after": "complete115,whole counters,all230 protocol/stale rollbacks,and every Owner",
+          "count": 1
+        },
+        {
+          "before": "cases=1998",
+          "after": "cases=115",
+          "count": 2
+        },
+        {
+          "before": "processes=125",
+          "after": "processes=8",
+          "count": 1
+        },
+        {
+          "before": "and report[\"reference_sha256\"]==s.REFERENCE_SHA",
+          "after": "and report[\"reference_sha256\"]==s.REFERENCE_SHA and report[\"cases_sha256\"]==s.PLAN_SHA and report[\"cases\"]==115",
+          "count": 1
+        },
+        {
+          "before": "total=125",
+          "after": "total=8",
+          "count": 1
+        }
+      ]
+    }
+  },
+  "unchanged_original_files": {
+    "physical_replay.py": "5dce4c9dc977e34333bd257f09a0f34dbb72bc2aea0ca764691b4654d995392c",
+    "original_gate.py": "48cdc63d1b646719dc73261b875fe124d7c4a46dc0a4d2850c4d4f5d903d2a40"
+  },
+  "new_gate_scope": {
+    "cases": 115,
+    "exact_error_classes": [
+      1,
+      2,
+      7
+    ],
+    "original_core_reference_unchanged": true,
+    "whole_Owner_rollback": true,
+    "full_replay": true,
+    "native_executed": false
+  }
+}

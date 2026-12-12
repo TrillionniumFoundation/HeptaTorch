@@ -10,6 +10,7 @@ HeptaTorch 使用 **HIA 原生源码**实现张量数值、对象分配、梯度
 
 | 实现或候选 | 已完成的实际工作 | 剩余验收 |
 | --- | --- | --- |
+| [Rank-N Tensor first execution](evidence/scope-rankn1347-first-execution-code-results-20261212/README.md) | Native core, alias and protocol gates plus independent complete replay | Exact b89a/5817 candidate: 1,998 core + 2,268 alias + 115 protocol cases, 276,312 native frames; 38 complete source files and results. Owner33 is HIA-model-only; full raw archive publication, legacy/resource and full PyTorch qualification remain open. |
 | [HIA broadcast offset native gate](evidence/broadcast-offset-native-and-pure-20261212/README.md) | Direct machine-code execution and strict fixed-case readback | 109,076 frozen cases + 49 controls; all 109,125 frames independently read back; all 837 originals restored. Standalone helper only; Tensor and full PyTorch qualification remain open. |
 | [Rank-N broadcast shape reference](evidence/scope-broadcast-shapes-reference119182-20261212/README.md) | Complete fixed PyTorch shape comparison | 119,182 original cases; 119,178 comparable cases agree, four rank ABI boundaries retained; all 191 originals restored. Shape arithmetic only; Tensor and full PyTorch qualification remain open. |
 | HIA rank-N I64 default output layout / 1383 actual native | 2,559 对真实 PyTorch 输入、7,677 次请求；7,485 个成功输出的默认 shape／stride／物理字节一致；8,109 帧独立回放及完整归档恢复通过；新映像通过原 Tensor 与旧功能共存回归 | [完整实现、原件和回归](evidence/rankn-i64-default-native-20261212/README.md)；超大空张量仍有 6 次操作接受域差异及 1 项输入构造差异，完整保留并继续闭合 |
