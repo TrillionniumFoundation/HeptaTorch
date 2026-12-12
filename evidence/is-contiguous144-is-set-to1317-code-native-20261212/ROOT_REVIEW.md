@@ -1,0 +1,9 @@
+# Root review: is_contiguous on the independent 1317 image
+
+Root independently read complete, durable actual terminals and stdout/stderr from native b67e, pure b6a3, source b675, package b6f4 and light-tree b722. All succeeded with exit code 0. Native, pure and source reports equal the reports emitted in their actual output. All eight child results and the entire physical census agree between native and replay.
+
+The actual candidate is frozen source f7a9153ac3b0be12eae8c1b540a4ec02581ed69cbba4e7b66ccca32fd6c39a79 and independently built image f474be55dfeb1bb8921eda82958713f9a4b6c1c20d7bf8f37f555f609dfa6e71. All 2,730 original cases and 5,460 query calls passed, including 2,275 reference successes and 455 reference refusals, plus 20 extra queries and 32 malformed packets. The complete execution and physical replay contain 44,183 frames and 96,577 Owner observations. Every original case, all 15 reference fields, full Owner snapshots, fixtures, comparison predicates and execution budgets remain unchanged.
+
+Source admission retains the whole original qualifier inverse, all 42 inherited source refusals and 14 added previous-candidate identity refusals. This is a new actual execution on the 1317 image; prior 1313 qualifications are not transferred. No new reference or model execution is claimed.
+
+All 50 payload leaves were independently checked against the original manifest, including Git mode and full byte identities. The two large UTF-8 leaves have actual uploaded Git identities 9bc53c1d3b5349b23313cbf0b19c60217b9359bd and 9e2f195682fa51768ccb1a8bbf1320a72eec3ea6. The selected archive restores all 120 originals, 160,338,002 logical bytes and 91 unique CAS objects with original modes. A complete external inventory identifies 14,241 larger raw files; their raw bytes remain outside this selected archive. Canonical 800 and all full upstream closure denominators remain unchanged.

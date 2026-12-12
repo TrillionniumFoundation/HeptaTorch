@@ -10,6 +10,7 @@ HeptaTorch 使用 **HIA 原生源码**实现张量数值、对象分配、梯度
 
 | 实现或候选 | 已完成的实际工作 | 剩余验收 |
 | --- | --- | --- |
+| HIA `is_contiguous(memory_format)` / 1317 actual native | All 2,730 cases / 5,460 queries plus 20 extra queries and 32 packet refusals passed native and complete replay; 44,183 frames / 96,577 Owner observations | [`evidence/is-contiguous144-is-set-to1317-code-native-20261212`](evidence/is-contiguous144-is-set-to1317-code-native-20261212) |
 | HIA `contiguous(memory_format)` / 1317 actual native | All 1,428 cases / 214 backward cases passed native, full replay and HIA model; 36,630 frames / 87,725 Owner observations; selected archive restored | [`evidence/contiguous145-is-set-to1317-code-native-20261212`](evidence/contiguous145-is-set-to1317-code-native-20261212) |
 | HIA checked rank-N strided iterator | New source; 42,218 independent arithmetic model cases and 12 semantic mutation controls passed; complete original model records archived; native Tensor integration pending | [`evidence/rankn-checked-iterator-model-20261212`](evidence/rankn-checked-iterator-model-20261212) |
 | HIA `clone(memory_format)` / 1317 actual native | Original 1,190 cases + 10 protocol controls; 240 backward calls; all 26,097 frames / 8,382 Owner records passed complete replay | [`evidence/clone143-is-set-to1317-native-pure-20261212`](evidence/clone143-is-set-to1317-native-pure-20261212) |
