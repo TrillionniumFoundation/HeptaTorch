@@ -1,0 +1,48 @@
+fn rankn_i64_compare_combine(action:u64,left:u64,right:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(action:u64,left:u64,right:u64)
+  one:u64 = const() {"value":1}
+  eq_action:bool = compare.eq(action,one)
+  branch eq_action equal(left,right) ne_gate(action,left,right)
+block equal(eq_left:u64,eq_right:u64)
+  equality:bool = compare.eq(eq_left,eq_right)
+  jump encode(equality)
+block ne_gate(ng_action:u64,ng_left:u64,ng_right:u64)
+  two:u64 = const() {"value":2}
+  ne_action:bool = compare.eq(ng_action,two)
+  branch ne_action different(ng_left,ng_right) signed_order(ng_action,ng_left,ng_right)
+block different(ne_left:u64,ne_right:u64)
+  difference:bool = compare.ne(ne_left,ne_right)
+  jump encode(difference)
+block signed_order(si_action:u64,si_left:u64,si_right:u64)
+  sign:u64 = const() {"value":9223372036854775808}
+  left_key:u64 = bit.xor(si_left,sign)
+  right_key:u64 = bit.xor(si_right,sign)
+  three:u64 = const() {"value":3}
+  lt_action:bool = compare.eq(si_action,three)
+  branch lt_action less(left_key,right_key) le_gate(si_action,left_key,right_key)
+block less(lt_left:u64,lt_right:u64)
+  lesser:bool = compare.lt(lt_left,lt_right)
+  jump encode(lesser)
+block le_gate(lg_action:u64,lg_left:u64,lg_right:u64)
+  four:u64 = const() {"value":4}
+  le_action:bool = compare.eq(lg_action,four)
+  branch le_action less_equal(lg_left,lg_right) gt_gate(lg_action,lg_left,lg_right)
+block less_equal(le_left:u64,le_right:u64)
+  lesser_equal:bool = compare.le(le_left,le_right)
+  jump encode(lesser_equal)
+block gt_gate(gg_action:u64,gg_left:u64,gg_right:u64)
+  five:u64 = const() {"value":5}
+  gt_action:bool = compare.eq(gg_action,five)
+  branch gt_action greater(gg_left,gg_right) greater_equal(gg_left,gg_right)
+block greater(gt_left:u64,gt_right:u64)
+  greater_result:bool = compare.gt(gt_left,gt_right)
+  jump encode(greater_result)
+block greater_equal(ge_left:u64,ge_right:u64)
+  greater_equal_result:bool = compare.ge(ge_left,ge_right)
+  jump encode(greater_equal_result)
+block encode(result:bool)
+  true_word:u64 = const() {"value":1}
+  false_word:u64 = const() {"value":0}
+  output:u64 = select(result,true_word,false_word)
+  ret(output)
+end

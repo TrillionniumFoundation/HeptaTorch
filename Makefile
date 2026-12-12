@@ -14,6 +14,10 @@ HEPTA_CURRENT_COMPILER ?= $(HEPTA_STACK_BUILD)/native/stack-module-compiler
 HEPTA_ENTROPY_BUILD ?= build/current-runtime-entropy
 HEPTA_CURRENT_LINKER ?= $(HEPTA_ENTROPY_BUILD)/generator-session-linker
 HEPTA_TORCH_PYTHON ?= $(shell python3 -c 'import sys; print(sys.executable)')
+RANKN_PROFILE ?= integrated1409
+RANKN_OUTPUT ?= build/rankn-current
+RANKN_COMPILER ?= $(HEPTA_CURRENT_COMPILER)
+RANKN_LINKER ?= $(HEPTA_STACK_BUILD)/native/stack-linker-session
 COMPILER_SHA256 := c5a9c2b95a3061e080a21298f5b26000936ed9dac519690d845b0699a15744c6
 MODULE_COMPILER_SHA256 := e250d93bc0b2a5ff878d2188c95780abf7e7ebaf186e4531b136fa2735b2af59
 MODULE_LINKER_SHA256 := 1ba40ffe025abfcc2edd8d69f1ad689817598571138c11806af7aa60047fc7b8
@@ -30,6 +34,16 @@ CURRENT_RUNTIME_INPUTS := tools/current_runtime/build.py tools/stack_budget/insp
 .PHONY: all current-runtime current-entropy-linker legacy monolithic session session-monolithic storage-objects owned-tensors test test-legacy test-monolithic test-session test-session-monolithic test-storage-objects test-owned-tensors check-compiler check-module-tools check-session-tools check-session-packer check-storage-tools acceptance-status full-acceptance clean
 
 all: current-runtime
+
+.PHONY: rankn-runtime rankn-source
+rankn-runtime:
+	python3 -I -S -B tools/current_runtime/rankn_current/build.py \
+	  --profile "$(RANKN_PROFILE)" --output "$(RANKN_OUTPUT)" \
+	  --compiler "$(RANKN_COMPILER)" --linker "$(RANKN_LINKER)"
+
+rankn-source:
+	python3 -I -S -B tools/current_runtime/rankn_current/build.py \
+	  --profile "$(RANKN_PROFILE)" --output "$(RANKN_OUTPUT)" --check-only
 
 current-runtime: current-entropy-linker build/current-runtime/build.json build/current-runtime/heptatorch
 

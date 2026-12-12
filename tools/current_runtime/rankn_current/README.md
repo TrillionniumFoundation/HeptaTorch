@@ -1,0 +1,93 @@
+# One-command rank-N HIA build
+
+`build.py` constructs a complete runtime from a selected source profile, partitions
+every HIA function, compiles every object with the pinned native compiler and
+links a fresh Linux x86-64 executable. It uses the existing portable partitioner
+and builder; it never copies or reuses previously compiled objects.
+
+## Build
+
+Run from the repository root with CPython 3.12, assertions enabled, the two fixed
+native tools, and an output directory that does not yet exist:
+
+```sh
+python3.12 -I -S -B tools/current_runtime/rankn_current/build.py \
+  --profile integrated1409 \
+  --compiler /absolute/path/to/stack-module-compiler \
+  --linker /absolute/path/to/stack-linker-session \
+  --output /absolute/path/to/new-rankn-build
+```
+
+| Native tool | Required SHA-256 |
+| --- | --- |
+| `stack-module-compiler` | `b1c851a0896fa6071f800e1146c3c27d0c6cf85059e9a6281b46d42908a3f59f` |
+| `stack-linker-session` | `761a941fd7a2d53eb9b45869fcfc20e970640e9dd11d60f7c61a89812b61d74e` |
+
+The command preserves the portable builder's existing source, object, linker,
+stack and 120-second per-tool limits. A missing dependency, incorrect input
+hash, compiler refusal, timeout, link failure or unexpected image returns a
+nonzero exit status. Failed output is retained for diagnosis; a retry must use a
+new output directory.
+
+## Check source without compiling
+
+```sh
+python3.12 -I -S -B tools/current_runtime/rankn_current/build.py \
+  --profile integrated1409 \
+  --check-only \
+  --output /absolute/path/to/new-rankn-source-check
+```
+
+This reconstructs and checks the complete source and all partitions. Neither
+native tool is needed or invoked. The result is
+`SOURCE_CHECKED_NATIVE_NOT_RUN`; it creates no executable and is not a native
+build or numerical test.
+
+## Outputs
+
+| Path under the selected output directory | Contents |
+| --- | --- |
+| `composed/aggregate.hepta` | Complete HIA source reconstructed by the selected composer |
+| `composed/source-admission.json` | Original complete-source and parent-inverse checks |
+| `source/manifest.json`, `source/units/` | Complete ordered source partitions |
+| `native/build.json` | Actual source checks, fresh compile/link results and final image identity |
+| `native/heptatorch` | Fresh executable, present only after a successful cold build |
+
+Compiler inputs, objects, tool snapshots and process records remain under
+`native/` as provided by the existing builder. No additional evidence archive is
+created. The final JSON line prints the selected profile, source/image hashes,
+build-report path and executable path.
+
+## Profiles and scope
+
+The `compare1421` profile adds the six I64-to-Bool comparisons to the complete
+1409 runtime. Select it with `--profile compare1421` or
+`make rankn-runtime RANKN_PROFILE=compare1421`. Its exact source, native image,
+numerical matrix and allocation/recovery results are documented in
+[the comparison profile](../rankn_i64_compare_v1/README.md).
+
+The current default profile is `integrated1409`. It combines the complete
+rank-N I64 dimension-list reductions with the huge-empty default-layout repair:
+
+| Field | Fixed value |
+| --- | --- |
+| HIA functions | 1,409 |
+| Fresh native objects | 27 |
+| Complete source SHA-256 | `5a38f4489382a3209965118c7865874550d5bd1e85ad07ab07a28a2345f8277c` |
+| Expected native SHA-256 | `c686ea5a2f809145c913dbbacd25f2a2c96edd39c9ccd5ac666ddb6f7e3b42a5` |
+
+The `PROFILES` table in `build.py` binds each profile to its exact composer,
+complete source, partition names, function/object counts and native image. A
+future combined comparison/index-select profile should receive its own entry
+after its composer and cold-build identities are known. Set `CURRENT_PROFILE`
+to that reviewed profile when promoting it; preserve explicit older profile
+names for reproducibility. The command never infers a profile from whichever
+directory happens to be newest.
+
+`--repo-root` can select a repository explicitly when testing this entry point
+before installation; normal in-repository use infers the root from the script.
+
+Build success is `PASS_NATIVE_BUILD_ONLY`. The command does not execute the
+resulting runtime, produce a PyTorch reference or transfer predecessor runtime
+qualification. The existing numerical, protocol, ownership, resource and full
+upstream acceptance gates remain separate.

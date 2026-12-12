@@ -8,8 +8,12 @@ HeptaTorch 使用 **HIA 原生源码**实现张量数值、对象分配、梯度
 
 下面按实际候选身份记录最新结果；文件名中的日期保留各证据原有的 UTC 命名。内部 HIA 函数数只描述源码规模，不计入完整声明闭合数。
 
+新增 [rank-N 统一构建入口](tools/current_runtime/rankn_current/README.md)：`make rankn-runtime` 一次完成完整源码组合、分区、全新对象编译和链接；`make rankn-source` 只做源码检查。默认 800 的原 35 组资格与扩展候选仍各自绑定实际映像。
+
 | 实现或候选 | 已完成的实际工作 | 剩余验收 |
 | --- | --- | --- |
+| HIA rank-N I64 comparisons / 1421 | 六种 I64 比较输出独立 Bool Tensor；2,566 对输入、15,396 次固定 Torch 调用，8,491 帧独立回读；新增真实内存拒绝门覆盖六动作及同进程小操作恢复 | [HIA、完整原件及复现](evidence/rankn-i64-compare-recovered-20261212/README.md)；旧矩阵为恢复并独立复核，新资源门为本轮实际执行；完整 dtype、设备及系统契约继续推进 |
+| HIA rank-N integrated reductions / 1409 | 完整组合多轴归约与空输出步长修复；本轮 27 对象冷构建复现固定映像，66 帧控制和 423 帧有限旧功能回归及独立回读通过 | [完整源码、统一构建与新原件](tools/current_runtime/rankn_i64_integrated1409_v1/README.md)；有限旧功能回归不等于原 35 组全部通过 |
 | HIA rank-N I64 dimension-list reductions / 1407 | 新增 `sum/amin/amax` 多轴归约；489 个固定 Torch 输入、47,694 次归约选择、45,342 个精确输出及 3,012 个预期拒绝通过；16,247 帧独立回读，另含真实 OOM 后小操作恢复 | [HIA 实现](tools/current_runtime/rankn_i64_multi_reduce_v1/README.md)与[完整验证和可恢复原件](tests/rankn_i64_multi_reduce/README.md)；限定 CPU I64、rank 0–64、无梯度，完整声明与系统合同仍未闭合 |
 | [HIA broadcast shape source and cold build](evidence/broadcast-shape-native-source-cold-20261212/README.md) | Complete HIA module, native ELF and strict-reader source admission | 119,182 original cases + 61 controls; all 119,243 result schemas and 25 damaged-reader controls verified in source-only checks. Original native launch is retired_unobserved; native numerical qualification and Tensor integration remain open. |
 | [Rank-N candidate original 143–146 regressions](evidence/rankn1347-original143-146-code-native-20261212/README.md) | Four original native gates and complete independent replay on exact b89a/5817 | 1,190 clone; 2,730 is_contiguous; 1,428 contiguous; 4,717 is_set_to cases. All 170 validation sources and selected reference/index archive published; large native/Owner payloads remain external dependencies. |
