@@ -1,0 +1,11 @@
+# Cumsum155 independent full21422 pure replay
+
+All 20 frozen reader source files are present, including complete before/after and literal inverse derivations. The complete published 16-file prod154 reader predecessor and its recursively verified original80 remain exact external source dependencies; their numerical qualification is not transferred.
+
+The e5dc source-only run executed 188 new format, lineage, request, authority and execution-boundary controls. Its full report and both original H output pages are included. The original 302 controls remain explicitly historical and were not reexecuted. The four decoder/replay/boundary/transport modules retain their complete parent bytes.
+
+The unique e6e5 pure run succeeded on the recorded e59a cumsum1431 execution. It consumed every one of 18,360 native record members and reconstructed the complete report: 21,422 cases (14,758 successes and 6,664 IndexError refusals), 1,667 processes, 13,489 frames, 51,969 Owner observations, 8,350 Owner objects, 140 protocol refusals and 8 late-failure transactions. All 17 snapshot fields, complete request/response/Owner bytes, release ordering, reference order, full counters, exact reviewed native request, and byte/mode input stability remained enforced. No native product, Torch, subprocess or HIA interpreter executed during pure replay.
+
+This packet includes complete reader code, SOURCE188 and preparation records, exact approved pure intent/review, the full actual result and original H launch/terminal/output text. No current failed artifact is omitted: any failure/stderr file in the three current attempt roots is copied under retained-current-attempts and indexed. Earlier-layer failures remain unchanged in their original published/external ancestry.
+
+The large native Owner/frame capture and four large pure proof/census files remain external, with whole size, mode and SHA entries in external-evidence-and-parent-boundary.json. This is a code/results increment, not a claim of standalone offline reconstruction. It does not add OOM, AD, dtype/out overload or full upstream schema qualification. Packaging only reads frozen inputs and verifies complete payload/metadata roundtrips; no numerical or source gate is rerun. Root alone publishes Git trees and refs.
