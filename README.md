@@ -10,6 +10,7 @@ HeptaTorch 使用 **HIA 原生源码**实现张量数值、对象分配、梯度
 
 | 实现或候选 | 已完成的实际工作 | 剩余验收 |
 | --- | --- | --- |
+| HIA rank-N I64 single-axis reductions / 1394 | 新增 CPU I64 `sum/prod/amin/amax` 按轴归约；支持 rank 0–64、负轴、keepdim、空轴与非连续输入；两次完整 27-object 冷构建逐字节一致 | [完整 HIA 与协议](tools/current_runtime/rankn_i64_dim_reduce_v1/README.md)；1,334 个固定 Torch 输入的完整原生对照正在执行，构建通过不计为数值或完整 API 闭合 |
 | [Rank-N Tensor first execution](evidence/scope-rankn1347-first-execution-code-results-20261212/README.md) | Native core, alias and protocol gates plus independent complete replay | Exact b89a/5817 candidate: 1,998 core + 2,268 alias + 115 protocol cases, 276,312 native frames; 38 complete source files and results. Owner33 is HIA-model-only; full raw archive publication, legacy/resource and full PyTorch qualification remain open. |
 | [HIA broadcast offset native gate](evidence/broadcast-offset-native-and-pure-20261212/README.md) | Direct machine-code execution and strict fixed-case readback | 109,076 frozen cases + 49 controls; all 109,125 frames independently read back; all 837 originals restored. Standalone helper only; Tensor and full PyTorch qualification remain open. |
 | [Rank-N broadcast shape reference](evidence/scope-broadcast-shapes-reference119182-20261212/README.md) | Complete fixed PyTorch shape comparison | 119,182 original cases; 119,178 comparable cases agree, four rank ABI boundaries retained; all 191 originals restored. Shape arithmetic only; Tensor and full PyTorch qualification remain open. |

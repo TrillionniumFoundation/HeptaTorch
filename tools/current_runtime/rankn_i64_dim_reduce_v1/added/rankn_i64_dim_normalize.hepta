@@ -1,0 +1,21 @@
+fn rankn_i64_dim_normalize(s:mutbuf,rank:u64,dim:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,rank:u64,dim:u64)
+  zero:u64 = const() {"value":0}
+  one:u64 = const() {"value":1}
+  scalar:bool = compare.eq(rank,zero)
+  limit:u64 = select(scalar,one,rank)
+  sign:u64 = const() {"value":9223372036854775808}
+  negative:bool = compare.ge(dim,sign)
+  wrapped:u64 = int.add.wrap(dim,limit)
+  normalized:u64 = select(negative,wrapped,dim)
+  in_range:bool = compare.lt(normalized,limit)
+  branch in_range encode(normalized) invalid(s)
+block encode(en_dim:u64)
+  en_one:u64 = const() {"value":1}
+  encoded:u64 = int.add.wrap(en_dim,en_one)
+  ret(encoded)
+block invalid(in_s:mutbuf)
+  error:u64 = const() {"value":2}
+  refused:u64 = call(in_s,error) {"function":"terror"}
+  ret(refused)
+end
