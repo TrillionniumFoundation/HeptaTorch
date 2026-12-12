@@ -12,6 +12,7 @@ HeptaTorch 使用 **HIA 原生源码**实现张量数值、对象分配、梯度
 
 | 实现或候选 | 已完成的实际工作 | 剩余验收 |
 | --- | --- | --- |
+| HIA rank-N `index_select` / 1434 | 两次完整 27 对象冷构建一致；4,294 个固定 Torch 案例、156 帧控制与真实内存拒绝／恢复、15,396 次继承比较和 423 帧旧功能共存均通过原生执行及独立回读 | [完整 HIA、测试和实际报告](evidence/rankn-index-select-native-20261212/README.md)；限定六 dtype／CPU／rank 0–64／I64 索引／无梯度；完整原 35 组与 F64 门仍须在本映像执行，完整声明和系统合同仍开放 |
 | HIA rank-N I64 comparisons / 1421 | 六种 I64 比较输出独立 Bool Tensor；2,566 对输入、15,396 次固定 Torch 调用，8,491 帧独立回读；新增真实内存拒绝门覆盖六动作及同进程小操作恢复 | [HIA、完整原件及复现](evidence/rankn-i64-compare-recovered-20261212/README.md)；旧矩阵为恢复并独立复核，新资源门为本轮实际执行；完整 dtype、设备及系统契约继续推进 |
 | HIA rank-N integrated reductions / 1409 | 完整组合多轴归约与空输出步长修复；本轮 27 对象冷构建复现固定映像，66 帧控制和 423 帧有限旧功能回归及独立回读通过 | [完整源码、统一构建与新原件](tools/current_runtime/rankn_i64_integrated1409_v1/README.md)；有限旧功能回归不等于原 35 组全部通过 |
 | HIA rank-N I64 dimension-list reductions / 1407 | 新增 `sum/amin/amax` 多轴归约；489 个固定 Torch 输入、47,694 次归约选择、45,342 个精确输出及 3,012 个预期拒绝通过；16,247 帧独立回读，另含真实 OOM 后小操作恢复 | [HIA 实现](tools/current_runtime/rankn_i64_multi_reduce_v1/README.md)与[完整验证和可恢复原件](tests/rankn_i64_multi_reduce/README.md)；限定 CPU I64、rank 0–64、无梯度，完整声明与系统合同仍未闭合 |

@@ -1,0 +1,60 @@
+fn rankn_index_select_copy(s:mutbuf,source:u64,output:u64,source_index:u64,output_index:u64,normalize:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,source:u64,output:u64,source_index:u64,output_index:u64,normalize:u64)
+  p:u64 = call(s,source) {"function":"dptr"}
+  dtype_field:u64 = const() {"value":576}
+  dtype_at:u64 = int.add.wrap(p,dtype_field)
+  dtype:u64 = call(s,dtype_at) {"function":"getw"}
+  width:u64 = call(dtype) {"function":"dtype_width"}
+  available:u64 = call(s,source,width) {"function":"rankn_index_select_available"}
+  zero:u64 = const() {"value":0}
+  live:bool = compare.ne(available,zero)
+  branch live offset(s,source,output,source_index,output_index,p,width,available,normalize) corrupt(s)
+block offset(of_s:mutbuf,of_source:u64,of_output:u64,of_source_index:u64,of_output_index:u64,of_p:u64,of_width:u64,of_available:u64,of_normalize:u64)
+  rank:u64 = call(of_s,of_p) {"function":"getw"}
+  shape:u64 = call(of_s,of_source) {"function":"rankn_shape_base"}
+  strides:u64 = call(of_s,of_source) {"function":"rankn_stride_base"}
+  encoded:u64 = call(of_s,rank,shape,strides,of_source_index,of_available) {"function":"rankn_checked_linear_offset"}
+  of_zero:u64 = const() {"value":0}
+  bounded:bool = compare.ne(encoded,of_zero)
+  branch bounded destination(of_s,of_output,of_output_index,of_p,of_width,encoded,of_normalize) corrupt(of_s)
+block destination(de_s:mutbuf,de_output:u64,de_index:u64,de_source_p:u64,de_width:u64,de_encoded:u64,de_normalize:u64)
+  output_p:u64 = call(de_s,de_output) {"function":"dptr"}
+  count_field:u64 = const() {"value":8}
+  count_at:u64 = int.add.wrap(output_p,count_field)
+  count:u64 = call(de_s,count_at) {"function":"getw"}
+  inside:bool = compare.lt(de_index,count)
+  branch inside copy(de_s,de_index,de_source_p,output_p,de_width,de_encoded,de_normalize) corrupt(de_s)
+block copy(co_s:mutbuf,co_index:u64,co_source_p:u64,co_output_p:u64,co_width:u64,co_encoded:u64,co_normalize:u64)
+  one:u64 = const() {"value":1}
+  relative:u64 = int.sub.wrap(co_encoded,one)
+  input_delta:u64 = int.mul.wrap(relative,co_width)
+  output_delta:u64 = int.mul.wrap(co_index,co_width)
+  data_field:u64 = const() {"value":16}
+  input_data_at:u64 = int.add.wrap(co_source_p,data_field)
+  output_data_at:u64 = int.add.wrap(co_output_p,data_field)
+  input_data:u64 = call(co_s,input_data_at) {"function":"getw"}
+  output_data:u64 = call(co_s,output_data_at) {"function":"getw"}
+  input_address:u64 = int.add.wrap(input_data,input_delta)
+  output_address:u64 = int.add.wrap(output_data,output_delta)
+  co_zero:u64 = const() {"value":0}
+  normalize_bool:bool = compare.ne(co_normalize,co_zero)
+  branch normalize_bool canonical(co_s,input_address,output_address) raw(co_s,input_address,output_address,co_width)
+block raw(ra_s:mutbuf,ra_input:u64,ra_output:u64,ra_width:u64)
+  copied:u64 = call(ra_s,ra_input,ra_output,ra_width) {"function":"rankn_copy_same_buffer_bytes"}
+  ret(copied)
+block canonical(ca_s:mutbuf,ca_input:u64,ca_output:u64)
+  address:u64 = call(ca_s,ca_input) {"function":"object_address"}
+  load_at:usize = int.cast(address) {"mode":"wrap"}
+  byte:u8 = buffer.load(ca_s,load_at)
+  word:u64 = int.cast(byte) {"mode":"wrap"}
+  ca_zero:u64 = const() {"value":0}
+  ca_one:u64 = const() {"value":1}
+  truth:bool = compare.ne(word,ca_zero)
+  canonical_word:u64 = select(truth,ca_one,ca_zero)
+  stored:u64 = call(ca_s,ca_output,ca_one,canonical_word) {"function":"typed_store"}
+  ret(stored)
+block corrupt(cr_s:mutbuf)
+  code:u64 = const() {"value":9}
+  refused:u64 = call(cr_s,code) {"function":"terror"}
+  ret(refused)
+end

@@ -13,6 +13,17 @@ import sys
 ROOT = Path(__file__).resolve().parents[3]
 CURRENT_PROFILE = "integrated1409"
 PROFILES = {
+    "index_select1434": {
+        "composer": "tools/current_runtime/rankn_index_select_v1/compose.py",
+        "composer_sha256": "c0c4d0e5c437a8e673665073e0a9c42cba67b5467013b24baf13b70e6fc8b89f",
+        "source_sha256": "277323709c31f9ae4c863d290da9820541b7dcd7f604baae357dc8c2dcc5b8b7",
+        "native_sha256": "69c5f7e735139a2eaef0c27834c37f565bd31b8e555b4bc095b5ad757cdafad7",
+        "functions": 1434,
+        "units": 27,
+        "last_rankn_opcode": 154,
+        "name": "rankn-index-select1434-v1",
+        "prefix": "rankn_index_select1434",
+    },
     "compare1421": {
         "composer": "tools/current_runtime/rankn_i64_compare_v1/compose.py",
         "composer_sha256": "07815931315a400e27f29db611b8163870e741a3a32a17580fcb15247fb2c541",

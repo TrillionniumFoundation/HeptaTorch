@@ -88,6 +88,16 @@ build-report path and executable path.
 
 ## Profiles and scope
 
+The `index_select1434` profile adds opcode 154 `index_select` to the complete
+comparison profile, retaining all rank-N opcodes 147 through 153. It selects
+from the supported no-gradient CPU tensor dtypes using rank-zero or rank-one
+I64 indices, with a fresh contiguous result. Select it explicitly with
+`--profile index_select1434` or
+`make rankn-runtime RANKN_PROFILE=index_select1434`. The source contains 1,434
+HIA functions and produces 27 fresh native objects. See
+[the operation protocol](../rankn_index_select_v1/PROTOCOL.md) for the exact
+supported dtypes, rank and allocation bounds, and validation evidence.
+
 The `compare1421` profile adds the six I64-to-Bool comparisons to the complete
 1409 runtime. Select it with `--profile compare1421` or
 `make rankn-runtime RANKN_PROFILE=compare1421`. Its exact source, native image,
@@ -106,9 +116,10 @@ rank-N I64 dimension-list reductions with the huge-empty default-layout repair:
 
 The `PROFILES` table in `build.py` binds each profile to its exact composer,
 complete source, partition names, function/object counts and native image. A
-future combined comparison/index-select profile should receive its own entry
-after its composer and cold-build identities are known. Set `CURRENT_PROFILE`
-to that reviewed profile when promoting it; preserve explicit older profile
+new complete profile receives its own entry after its composer and cold-build
+identities are known. Set `CURRENT_PROFILE` to the reviewed profile when
+promoting it, and update the Makefile's `RANKN_PROFILE` default at the same time;
+preserve explicit older profile
 names for reproducibility. The command never infers a profile from whichever
 directory happens to be newest.
 

@@ -1,6 +1,29 @@
 # 当前 HIA 重写审计
 
-审计更新：2026-12-08。完整目标仍由 [full-acceptance.json](../compatibility/full-acceptance.json) 固定；当前 canonical 源码仍是 800 函数／15 单元。
+审计更新：2026-12-12（America/New_York）。完整目标仍由 [full-acceptance.json](../compatibility/full-acceptance.json) 固定；当前 canonical 源码仍是 800 函数／15 单元。
+
+## 最新后继：原生 rank-N index_select1434
+
+最新已执行后继为 **1,434 个 HIA 函数／27 个全新对象**，源码
+`277323709c31f9ae4c863d290da9820541b7dcd7f604baae357dc8c2dcc5b8b7`，
+ELF `69c5f7e735139a2eaef0c27834c37f565bd31b8e555b4bc095b5ad757cdafad7`。
+两次独立冷构建逐字节一致。新增 opcode 154 实现六种存储 dtype、rank 0–64、
+I64 标量／向量索引和独立连续输出；原比较层的 1,420 个非 dispatcher 函数体保持逐字节不变。
+
+实际通过 4,294 个固定 Torch 案例（3,010 个成功结果、1,284 个预期拒绝），
+12 项生命周期、六 dtype 的真实 OOM 与同进程恢复，并完成独立帧与物理 Owner 回读。
+同一新映像另行通过完整 2,566 对输入／15,396 次继承 I64 比较、六比较动作的资源恢复，
+以及 423 帧／1,494 项检查的有限旧功能共存。原 Bool 字节失败保留；修复还覆盖
+维度乘积在后续零维之前发生溢出的拒绝行为。实际报告、范围和复现见
+[index_select1434 证据](../evidence/rankn-index-select-native-20261212/README.md)。
+
+该后继尚未完成自己的 **35 组／16,365 例**和 **F64 view 1,124 例／1,175 会话**。
+参考进程的三个核心安装文件已匹配官方 wheel 成员锚；完整安装与 pip/PEP610 来源门仍独立待验。
+完整目标维持 **2,590／688／17**，完整合同闭合数仍为 **0／0／0**，整体 **HOLD**。
+旧源码和历史证据尚有活动消费者，不能仅根据新算子的有限案例通过就退休。
+
+下方 canonical 和早期候选记录保留各自历史源码、映像与实际验收范围；最新后继结果以本节及
+[README 当前状态](../README.md)为准。
 
 ## 已完成的 canonical 800 原生资格与独立读回
 

@@ -1,0 +1,27 @@
+fn rankn_index_select_shape(s:mutbuf,source:u64,axis:u64,length:u64,output:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,source:u64,axis:u64,length:u64,output:u64)
+  p:u64 = call(s,source) {"function":"dptr"}
+  rank:u64 = call(s,p) {"function":"getw"}
+  shape:u64 = call(s,source) {"function":"rankn_shape_base"}
+  zero:u64 = const() {"value":0}
+  jump loop(s,rank,shape,axis,length,output,zero)
+block loop(lo_s:mutbuf,lo_rank:u64,lo_shape:u64,lo_axis:u64,lo_length:u64,lo_output:u64,lo_current:u64)
+  more:bool = compare.lt(lo_current,lo_rank)
+  branch more dimension(lo_s,lo_rank,lo_shape,lo_axis,lo_length,lo_output,lo_current) done(lo_rank)
+block dimension(di_s:mutbuf,di_rank:u64,di_shape:u64,di_axis:u64,di_length:u64,di_output:u64,di_current:u64)
+  width:u64 = const() {"value":8}
+  delta:u64 = int.mul.wrap(di_current,width)
+  input_at:u64 = int.add.wrap(di_shape,delta)
+  input_size:u64 = call(di_s,input_at) {"function":"getw"}
+  selected:bool = compare.eq(di_current,di_axis)
+  output_size:u64 = select(selected,di_length,input_size)
+  output_at:u64 = int.add.wrap(di_output,delta)
+  stored:u64 = call(di_s,output_at,output_size) {"function":"putw"}
+  one:u64 = const() {"value":1}
+  next:u64 = int.add.wrap(di_current,one)
+  jump loop(di_s,di_rank,di_shape,di_axis,di_length,di_output,next)
+block done(done_rank:u64)
+  done_one:u64 = const() {"value":1}
+  encoded_rank:u64 = int.add.wrap(done_rank,done_one)
+  ret(encoded_rank)
+end

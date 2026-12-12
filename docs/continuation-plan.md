@@ -10,6 +10,31 @@ The canonical application is `tools/current_runtime/source/`; its manifest is au
 
 ## Complete active integration
 
+### Current implementation and next blockers (2026-12-12, America/New_York)
+
+The complete `index_select1434` successor now has two identical 27-object cold
+builds and actual qualification of all 4,294 fixed Torch selection cases,
+protocol/lifetime/resource controls, the complete inherited I64 comparison
+matrix and finite legacy coexistence. The exact source, native image and
+original reports are in [the execution record](../evidence/rankn-index-select-native-20261212/README.md).
+The new source-profile gate also checks all three registered profiles and three
+concrete build refusal paths. Internal function counts do not change the full
+declaration or system denominators.
+
+Continue native rank-N indexing with `gather` from this exact frozen parent,
+including its independently measured empty-index, scalar, Bool and Half/BF16
+rules. In parallel, prepare exact successor admission for the unchanged original
+35 groups / 16,365 cases and separate F64 1,124 cases / 1,175 sessions, then
+execute those gates on the actual new image with complete reference custody.
+The earlier 1347 controller's live status is unconfirmed after a failed remote
+read; its old "running" description is not current execution evidence.
+
+Full frontend/dispatcher integration, complete dtype/device domains, out and
+in-place variants, AD/transforms, distributed/runtime/compiler systems and the
+remaining declaration contracts stay open. Promote the canonical entry only
+after its replacement has actually met the required gates. Historical sections
+below describe their recorded candidates and are not the current task queue.
+
 ### Active successors and actual results (2026-12-10, America/New_York)
 
 The fixed target remains 2,590 native declarations / 688 derivative declarations /

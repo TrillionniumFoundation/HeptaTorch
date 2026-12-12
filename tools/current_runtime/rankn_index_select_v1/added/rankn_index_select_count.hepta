@@ -1,0 +1,42 @@
+fn rankn_index_select_count(s:mutbuf,rank:u64,shape:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,rank:u64,shape:u64)
+  zero:u64 = const() {"value":0}
+  one:u64 = const() {"value":1}
+  jump loop(s,rank,shape,zero,one)
+block loop(lo_s:mutbuf,lo_rank:u64,lo_shape:u64,lo_axis:u64,lo_product:u64)
+  more:bool = compare.lt(lo_axis,lo_rank)
+  branch more dimension(lo_s,lo_rank,lo_shape,lo_axis,lo_product) limit(lo_s,lo_product)
+block dimension(di_s:mutbuf,di_rank:u64,di_shape:u64,di_axis:u64,di_product:u64)
+  width:u64 = const() {"value":8}
+  delta:u64 = int.mul.wrap(di_axis,width)
+  at:u64 = int.add.wrap(di_shape,delta)
+  size:u64 = call(di_s,at) {"function":"getw"}
+  di_zero:u64 = const() {"value":0}
+  empty_dimension:bool = compare.eq(size,di_zero)
+  branch empty_dimension empty() checked(di_s,di_rank,di_shape,di_axis,di_product,size)
+block checked(ch_s:mutbuf,ch_rank:u64,ch_shape:u64,ch_axis:u64,ch_product:u64,ch_size:u64)
+  maximum:u64 = const() {"value":18446744073709551615}
+  available:u64 = int.div.checked(maximum,ch_product)
+  fits:bool = compare.le(ch_size,available)
+  branch fits multiply(ch_s,ch_rank,ch_shape,ch_axis,ch_product,ch_size) domain_error(ch_s)
+block multiply(mu_s:mutbuf,mu_rank:u64,mu_shape:u64,mu_axis:u64,mu_product:u64,mu_size:u64)
+  product:u64 = int.mul.wrap(mu_product,mu_size)
+  mu_one:u64 = const() {"value":1}
+  next:u64 = int.add.wrap(mu_axis,mu_one)
+  jump loop(mu_s,mu_rank,mu_shape,next,product)
+block limit(li_s:mutbuf,li_product:u64)
+  maximum_count:u64 = const() {"value":16777216}
+  admitted:bool = compare.le(li_product,maximum_count)
+  branch admitted complete(li_product) domain_error(li_s)
+block complete(co_count:u64)
+  co_one:u64 = const() {"value":1}
+  encoded:u64 = int.add.wrap(co_count,co_one)
+  ret(encoded)
+block empty()
+  encoded_empty:u64 = const() {"value":1}
+  ret(encoded_empty)
+block domain_error(do_s:mutbuf)
+  code:u64 = const() {"value":2}
+  refused:u64 = call(do_s,code) {"function":"terror"}
+  ret(refused)
+end
