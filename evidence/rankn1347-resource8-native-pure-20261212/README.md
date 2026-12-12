@@ -1,0 +1,11 @@
+# Own 1347: resource8 native and full replay results
+
+This code/results increment publishes the complete 15-file resource v2 qualification, its frozen 15-file failed predecessor, the five fixed resource-reference source files, complete necessary predecessor modules and all whole-file inverse records. Candidate source is b89a3cc39b88e5575c55b318c643ed599760b25d875026b6c1406918b0e8bc94; executable is 5817ac86683f533180ee74daccb62ed74a3cd3e5ff51adae099ef57db4a50260.
+
+The actual native execution passed all eight resource/recovery cases: six operating-system OOM refusals, two response-capacity refusals and one final-command transaction refusal. It retained the fixed 128-attempt pressure bound, 65,536-byte margin, original limits restoration, 1 MiB wire limit and 1,800-second native and reader budgets. All eight same-process recoveries passed. The original maximum 64 MiB copy was repeated with the exact failed request after restoring the original limit and its complete data was compared to the independently frozen Torch reference.
+
+The actual pure reader consumed 2,094 complete frames and 794 whole Owner snapshots (1,334,661,648 raw bytes), replayed the original gate and all six OS evidence windows, and verified all rollback, identity, release and stale-handle predicates. No internal allocator failure site is claimed. Reply-capacity and transaction errors are separately counted and are not OS OOM.
+
+Source v1 remains an actual failed preparation: its selector asked for a fixed-reference geometry absent from the frozen corpus. V2 selects an already recorded reference. All original cases, expected numerical words, resource formulas and runtime HIA bytes remain unchanged. Whole before/after modules and exact inverses accompany the successful actual source report.
+
+This small publication includes complete source, selected complete reports, identity manifests, and original H authority/log text. It does not include the complete raw frame/Owner/captured-input/reference-storage archive, which will be delivered separately. See external-evidence-boundary.json for exact frozen roots and selected-originals.json for complete included-original hashes and modes. It transfers no qualification to 1409, opcode 152, another rank-N implementation or the default runtime.
