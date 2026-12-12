@@ -10,6 +10,7 @@ HeptaTorch 使用 **HIA 原生源码**实现张量数值、对象分配、梯度
 
 | 实现或候选 | 已完成的实际工作 | 剩余验收 |
 | --- | --- | --- |
+| Singleton-axis copy optimization over 1409 | [Complete HIA source, model and own cold build](evidence/rankn152-singleton-copy1411-source-model-cold-v1/README.md) | 96 prior positives independently re-read, 3 new fixed-reference positives and 8 semantic controls passed; 27 fresh objects linked. Original 128 MiB native resource qualification remains open. |
 | Product154 CPU Int64 native qualification | [Complete producer and actual native result](evidence/rankn-i64-prod1425-qualification-source-v2/NATIVE-RESULTS.md) | 43,100 frozen cases: 29,672 successes and 13,428 expected refusals; 154 protocol controls and 8 late-failure rollbacks passed. Pure replay and complete upstream schema remain open. |
 | Exact1247 historical three-group continuation | [Complete code and original results](evidence/original35-selected1247-three-groups-v1/README.md) | Original76 + Sum32 + resource7 passed: 112 new cases and three prior resource readbacks. 16,365 cases are a composite history, not one fresh 35-group run; no qualification transfers to 1425. |
 | CPU I64 `argmin` / `argmax`: independent pure replay | [Complete reader and actual results](evidence/rankn-i64-argextrema153-independent-pure-v2/README.md) | 80 complete source files; 302 format/source controls; 85,072 cases and all 37,711 frames independently replayed. Original failed reader preserved; OOM/full upstream remain open. |
