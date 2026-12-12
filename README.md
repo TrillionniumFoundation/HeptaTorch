@@ -10,6 +10,7 @@ HeptaTorch 使用 **HIA 原生源码**实现张量数值、对象分配、梯度
 
 | 实现或候选 | 已完成的实际工作 | 剩余验收 |
 | --- | --- | --- |
+| `contiguous(memory_format)` / combined 1313 | 1,428 cases passed model, native and pure; 214 backward observations; 36,630 native frames | [`evidence/contiguous145-composed1313-code-native-20261212`](evidence/contiguous145-composed1313-code-native-20261212) |
 | `clone(memory_format)` / combined 1313 | 1,190 original cases retained; 10 protocol controls and complete 26,101-frame replay passed; original failure preserved | [`evidence/clone143-combined1313-native-pure-20261212`](evidence/clone143-combined1313-native-pure-20261212) |
 | [Typed detach and is_contiguous native/pure](evidence/typed-detach-is-contiguous-20261212/ROOT_REVIEW.md) | Typed21 +21 lifecycle on506b; query2730 /5460 original queries on95b; all actual records replayed | 30 production/reference/reader files and small results included; three large archive volumes and external raw index remain pending. |
 | [Combined HIA memory formats: 1,313 functions](tools/current_runtime/integrated_memory_formats1313_v1/README.md) | Complete source plus own and relocated native builds | 143/144/145 kernels and typed detach; 26 full objects and executable reproduce exactly; numerical qualifications remain separate. |

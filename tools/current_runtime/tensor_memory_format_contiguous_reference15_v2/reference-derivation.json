@@ -1,0 +1,52 @@
+{
+  "schema": "heptatorch.contiguous.complete-reference-source-inverse.v1",
+  "cases": {
+    "origin": "/home/qq/heptatorch-work/20261210-96be4b2d/HeptaTorch/tools/current_runtime/tensor_memory_format_clone/cases.py",
+    "original_sha256": "46a93322c8d0f72e4d8b0bdabf60e7b988cce34e87690876a2cc6699ddfe2631",
+    "derived_sha256": "5cabdd7c9532b9f004b009d62f18a5e162a1183d3b26aa9ba471b0a08ee053a1",
+    "edits": [
+      {
+        "before": "\"\"\"Premeasurement cases for explicit clone memory formats; no candidate imports.\"\"\"",
+        "after": "\"\"\"Premeasurement contiguous memory-format cases; no candidate-derived expectations.\"\"\"",
+        "count": 1
+      },
+      {
+        "before": "for fmt in (\"none\",0,1,2,3):",
+        "after": "for fmt in (\"omitted\",0,1,2,3,\"none\"):",
+        "count": 1
+      },
+      {
+        "before": "wire_format=1 if fmt==\"none\" else fmt",
+        "after": "wire_format=0 if fmt==\"omitted\" else 4 if fmt==\"none\" else fmt",
+        "count": 1
+      }
+    ]
+  },
+  "reference": {
+    "origin": "/home/qq/heptatorch-work/20261210-96be4b2d/HeptaTorch/tools/current_runtime/tensor_memory_format_clone/reference.py",
+    "original_sha256": "944d656be831888b8039d2a600a7c605af654f0890002f9a9781c8081e6a2050",
+    "derived_sha256": "58330a96bba737f4c046335e4874f847842de1d8f44023816ce245855b0a3876",
+    "edits": [
+      {
+        "before": "\"\"\"Independent fixed-wheel clone observations; no HIA execution or candidate-derived expectations.\"\"\"",
+        "after": "\"\"\"Independent fixed-wheel contiguous observations; no HIA execution or candidate-derived expectations.\"\"\"",
+        "count": 1
+      },
+      {
+        "before": "def observe(torch,spec):\n raw=bytearray.fromhex(spec[\"physical_hex\"]);dt=getattr(torch,spec[\"dtype_name\"]);root=torch.frombuffer(raw,dtype=dt)\n x=torch.as_strided(root,spec[\"shape\"],spec[\"strides\"],spec[\"offset\"]).detach().requires_grad_(spec[\"requires_grad\"])\n before=snapshot(x);fmt=spec[\"memory_format\"];formats=[torch.contiguous_format,torch.preserve_format,torch.channels_last,torch.channels_last_3d]\n row=dict(spec=spec,before=before)\n try:y=x.clone() if fmt==\"none\" else x.clone(memory_format=formats[fmt])\n except RuntimeError as e:\n  row.update(status=\"REJECTED\",error_type=type(e).__name__,message=str(e));need(snapshot(x)==before,\"rejected clone leaves input unchanged\");return row\n row.update(status=\"SUCCESS\",output=snapshot(y),same_tensor=y is x,same_storage=y.untyped_storage()._cdata==x.untyped_storage()._cdata)\n need(not row[\"same_tensor\"] and not row[\"same_storage\"],\"clone has distinct Tensor and Storage\")\n if spec[\"requires_grad\"]:\n  count=max(1,x.numel());seed_raw=b\"\".join(v.to_bytes(4,\"little\") for v in ([0x3f800000,0xc0000000,0,0x80000000,0x3f000000]*((count+4)//5))[:count])\n  gr=torch.frombuffer(bytearray(seed_raw),dtype=torch.float32);g=gr[:x.numel()].reshape(spec[\"shape\"])\n  row[\"seed\"]=snapshot(g);y.backward(g,retain_graph=True);first=x.grad;row[\"gradient_first\"]=snapshot(first)\n  y.backward(g);row[\"gradient_second\"]=snapshot(x.grad);row[\"same_gradient_tensor\"]=x.grad is first\n need(snapshot(x)==before,\"copy and backward leave input physical value/metadata unchanged\")\n row[\"input_after\"]=snapshot(x)\n with torch.no_grad():y.fill_(2)\n row[\"output_after_mutation\"]=snapshot(y);row[\"input_after_output_mutation\"]=snapshot(x)\n need(snapshot(x)==before,\"output mutation independent Storage and Version\")\n return row\n",
+        "after": "def observe(torch,spec):\n raw=bytearray.fromhex(spec[\"physical_hex\"]);dt=getattr(torch,spec[\"dtype_name\"]);root=torch.frombuffer(raw,dtype=dt)\n x=torch.as_strided(root,spec[\"shape\"],spec[\"strides\"],spec[\"offset\"]).detach().requires_grad_(spec[\"requires_grad\"])\n before=snapshot(x);fmt=spec[\"memory_format\"];formats=[torch.contiguous_format,torch.preserve_format,torch.channels_last,torch.channels_last_3d]\n row=dict(spec=spec,before=before)\n try:\n  if fmt==\"omitted\":y=x.contiguous()\n  elif fmt==\"none\":y=x.contiguous(memory_format=None)\n  else:y=x.contiguous(memory_format=formats[fmt])\n except (RuntimeError,TypeError) as e:\n  row.update(status=\"REJECTED\",error_type=type(e).__name__,message=str(e))\n  need(snapshot(x)==before,\"rejected contiguous leaves every input field unchanged\");return row\n row.update(status=\"SUCCESS\",output=snapshot(y),same_tensor=y is x,same_storage=y.untyped_storage()._cdata==x.untyped_storage()._cdata)\n need(row[\"same_tensor\"]==row[\"same_storage\"],\"contiguous identity or independently owned copy\")\n if row[\"same_tensor\"]:need(row[\"output\"]==before,\"identity path preserves complete Tensor/Storage/Version/offset metadata\")\n if spec[\"requires_grad\"]:\n  count=max(1,x.numel());seed_raw=b\"\".join(v.to_bytes(4,\"little\") for v in ([0x3f800000,0xc0000000,0,0x80000000,0x3f000000]*((count+4)//5))[:count])\n  gr=torch.frombuffer(bytearray(seed_raw),dtype=torch.float32);g=gr[:x.numel()].reshape(spec[\"shape\"])\n  row[\"seed\"]=snapshot(g);y.backward(g,retain_graph=True);first=x.grad;row[\"gradient_first\"]=snapshot(first)\n  y.backward(g);row[\"gradient_second\"]=snapshot(x.grad);row[\"same_gradient_tensor\"]=x.grad is first\n need(snapshot(x)==before,\"contiguous and backward leave input physical value/metadata unchanged\")\n row[\"input_after\"]=snapshot(x)\n with torch.no_grad():y.fill_(2)\n row[\"output_after_mutation\"]=snapshot(y);row[\"input_after_output_mutation\"]=snapshot(x)\n if row[\"same_tensor\"]:need(row[\"output_after_mutation\"]==row[\"input_after_output_mutation\"],\"identity output has identical mutated Tensor state\")\n else:need(snapshot(x)==before,\"copy output mutation leaves input Storage and Version unchanged\")\n return row\n",
+        "count": 1
+      },
+      {
+        "before": "heptatorch.tensor-clone-memory-format.reference.v1",
+        "after": "heptatorch.tensor-contiguous-memory-format.reference.v1",
+        "count": 1
+      }
+    ]
+  },
+  "geometry_count": 34,
+  "cases_count": 1428,
+  "independent_reference_required": true,
+  "no_clone_results_transferred": true,
+  "source_or_native_not_executed": true
+}
