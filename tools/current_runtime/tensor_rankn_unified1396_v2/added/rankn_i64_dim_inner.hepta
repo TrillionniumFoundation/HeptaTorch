@@ -1,0 +1,36 @@
+fn rankn_i64_dim_inner(s:mutbuf,node:u64,axis:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,node:u64,axis:u64)
+  p:u64 = call(s,node) {"function":"dptr"}
+  rank:u64 = call(s,p) {"function":"getw"}
+  shape:u64 = call(s,node) {"function":"rankn_shape_base"}
+  one:u64 = const() {"value":1}
+  first:u64 = int.add.wrap(axis,one)
+  jump loop(s,rank,shape,first,one)
+block loop(lo_s:mutbuf,lo_rank:u64,lo_shape:u64,lo_axis:u64,lo_product:u64)
+  more:bool = compare.lt(lo_axis,lo_rank)
+  branch more dimension(lo_s,lo_rank,lo_shape,lo_axis,lo_product) done(lo_product)
+block dimension(di_s:mutbuf,di_rank:u64,di_shape:u64,di_axis:u64,di_product:u64)
+  width:u64 = const() {"value":8}
+  delta:u64 = int.mul.wrap(di_axis,width)
+  at:u64 = int.add.wrap(di_shape,delta)
+  extent:u64 = call(di_s,at) {"function":"getw"}
+  zero:u64 = const() {"value":0}
+  nonempty:bool = compare.ne(extent,zero)
+  branch nonempty bound(di_s,di_rank,di_shape,di_axis,di_product,extent) corrupt(di_s)
+block bound(bo_s:mutbuf,bo_rank:u64,bo_shape:u64,bo_axis:u64,bo_product:u64,bo_extent:u64)
+  limit:u64 = const() {"value":16777216}
+  maximum_factor:u64 = int.div.checked(limit,bo_product)
+  bounded:bool = compare.le(bo_extent,maximum_factor)
+  branch bounded multiply(bo_s,bo_rank,bo_shape,bo_axis,bo_product,bo_extent) corrupt(bo_s)
+block multiply(mu_s:mutbuf,mu_rank:u64,mu_shape:u64,mu_axis:u64,mu_product:u64,mu_extent:u64)
+  next_product:u64 = int.mul.wrap(mu_product,mu_extent)
+  mu_one:u64 = const() {"value":1}
+  next_axis:u64 = int.add.wrap(mu_axis,mu_one)
+  jump loop(mu_s,mu_rank,mu_shape,next_axis,next_product)
+block done(done_product:u64)
+  ret(done_product)
+block corrupt(cr_s:mutbuf)
+  error:u64 = const() {"value":9}
+  refused:u64 = call(cr_s,error) {"function":"terror"}
+  ret(refused)
+end

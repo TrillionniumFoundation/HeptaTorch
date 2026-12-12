@@ -1,0 +1,71 @@
+fn rankn_i64_default_permuted_strides(s:mutbuf,rank:u64,shape:u64,strides:u64,perm:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,rank:u64,shape:u64,strides:u64,perm:u64)
+  encoded_count:u64 = call(s,rank,shape) {"function":"rankn_i64_binary_count"}
+  count_one:u64 = const() {"value":1}
+  is_empty:bool = compare.eq(encoded_count,count_one)
+  branch is_empty empty(s,rank,shape,strides,perm) nonempty_start(s,rank,shape,strides,perm)
+block empty(em_s:mutbuf,em_rank:u64,em_shape:u64,em_strides:u64,em_perm:u64)
+  empty_result:u64 = call(em_s,em_rank,em_shape,em_strides,em_perm) {"function":"rankn_i64_empty_permuted_strides"}
+  ret(empty_result)
+block nonempty_start(ns_s:mutbuf,ns_rank:u64,ns_shape:u64,ns_strides:u64,ns_perm:u64)
+  zero:u64 = const() {"value":0}
+  jump reversed_scan(ns_s,ns_rank,ns_shape,ns_strides,ns_perm,zero)
+block reversed_scan(rs_s:mutbuf,rs_rank:u64,rs_shape:u64,rs_strides:u64,rs_perm:u64,rs_position:u64)
+  more:bool = compare.lt(rs_position,rs_rank)
+  branch more reversed_axis(rs_s,rs_rank,rs_shape,rs_strides,rs_perm,rs_position) contiguous(rs_s,rs_rank,rs_shape,rs_strides)
+block reversed_axis(ra_s:mutbuf,ra_rank:u64,ra_shape:u64,ra_strides:u64,ra_perm:u64,ra_position:u64)
+  one:u64 = const() {"value":1}
+  last:u64 = int.sub.wrap(ra_rank,one)
+  expected:u64 = int.sub.wrap(last,ra_position)
+  width:u64 = const() {"value":8}
+  delta:u64 = int.mul.wrap(ra_position,width)
+  at:u64 = int.add.wrap(ra_perm,delta)
+  axis:u64 = call(ra_s,at) {"function":"getw"}
+  exact:bool = compare.eq(axis,expected)
+  next:u64 = int.add.wrap(ra_position,one)
+  branch exact reversed_scan(ra_s,ra_rank,ra_shape,ra_strides,ra_perm,next) begin_write(ra_s,ra_rank,ra_shape,ra_strides,ra_perm)
+block contiguous(co_s:mutbuf,co_rank:u64,co_shape:u64,co_strides:u64)
+  written:u64 = call(co_s,co_rank,co_shape,co_strides) {"function":"rankn_i64_binary_strides"}
+  ret(written)
+block begin_write(be_s:mutbuf,be_rank:u64,be_shape:u64,be_strides:u64,be_perm:u64)
+  be_zero:u64 = const() {"value":0}
+  byte_step:u64 = const() {"value":8}
+  jump position(be_s,be_rank,be_shape,be_strides,be_perm,be_zero,byte_step)
+block position(po_s:mutbuf,po_rank:u64,po_shape:u64,po_strides:u64,po_perm:u64,po_position:u64,po_bytes:u64)
+  pending:bool = compare.lt(po_position,po_rank)
+  branch pending write_stride(po_s,po_rank,po_shape,po_strides,po_perm,po_position,po_bytes) done()
+block write_stride(wr_s:mutbuf,wr_rank:u64,wr_shape:u64,wr_strides:u64,wr_perm:u64,wr_position:u64,wr_bytes:u64)
+  wr_eight:u64 = const() {"value":8}
+  perm_delta:u64 = int.mul.wrap(wr_position,wr_eight)
+  perm_at:u64 = int.add.wrap(wr_perm,perm_delta)
+  current_axis:u64 = call(wr_s,perm_at) {"function":"getw"}
+  axis_delta:u64 = int.mul.wrap(current_axis,wr_eight)
+  stride_at:u64 = int.add.wrap(wr_strides,axis_delta)
+  elements:u64 = int.div.checked(wr_bytes,wr_eight)
+  stored:u64 = call(wr_s,stride_at,elements) {"function":"putw"}
+  wr_one:u64 = const() {"value":1}
+  next_position:u64 = int.add.wrap(wr_position,wr_one)
+  another:bool = compare.lt(next_position,wr_rank)
+  branch another factor(wr_s,wr_rank,wr_shape,wr_strides,wr_perm,next_position,wr_bytes,axis_delta) done()
+block factor(fa_s:mutbuf,fa_rank:u64,fa_shape:u64,fa_strides:u64,fa_perm:u64,fa_position:u64,fa_bytes:u64,fa_delta:u64)
+  size_at:u64 = int.add.wrap(fa_shape,fa_delta)
+  extent:u64 = call(fa_s,size_at) {"function":"getw"}
+  fa_zero:u64 = const() {"value":0}
+  empty_axis:bool = compare.eq(extent,fa_zero)
+  branch empty_axis position(fa_s,fa_rank,fa_shape,fa_strides,fa_perm,fa_position,fa_zero) capacity(fa_s,fa_rank,fa_shape,fa_strides,fa_perm,fa_position,fa_bytes,extent)
+block capacity(ca_s:mutbuf,ca_rank:u64,ca_shape:u64,ca_strides:u64,ca_perm:u64,ca_position:u64,ca_bytes:u64,ca_extent:u64)
+  signed_max:u64 = const() {"value":9223372036854775807}
+  maximum:u64 = int.div.checked(signed_max,ca_extent)
+  bounded:bool = compare.le(ca_bytes,maximum)
+  branch bounded multiply(ca_s,ca_rank,ca_shape,ca_strides,ca_perm,ca_position,ca_bytes,ca_extent) shape_error(ca_s)
+block multiply(mu_s:mutbuf,mu_rank:u64,mu_shape:u64,mu_strides:u64,mu_perm:u64,mu_position:u64,mu_bytes:u64,mu_extent:u64)
+  next_bytes:u64 = int.mul.wrap(mu_bytes,mu_extent)
+  jump position(mu_s,mu_rank,mu_shape,mu_strides,mu_perm,mu_position,next_bytes)
+block done()
+  success:u64 = const() {"value":1}
+  ret(success)
+block shape_error(er_s:mutbuf)
+  error:u64 = const() {"value":2}
+  refused:u64 = call(er_s,error) {"function":"terror"}
+  ret(refused)
+end

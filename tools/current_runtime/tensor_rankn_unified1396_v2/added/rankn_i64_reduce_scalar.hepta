@@ -1,0 +1,47 @@
+fn rankn_i64_reduce_scalar(s:mutbuf,word:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,word:u64)
+  geometry_bytes:u64 = const() {"value":64}
+  geometry:u64 = call(s,geometry_bytes) {"function":"alloc"}
+  zero:u64 = const() {"value":0}
+  error:u64 = call(s,zero) {"function":"getw"}
+  allocated:bool = compare.eq(error,zero)
+  branch allocated shell(s,word,geometry) failed(s)
+block shell(sh_s:mutbuf,sh_word:u64,sh_geometry:u64)
+  hold_field:u64 = const() {"value":80}
+  hold:u64 = call(sh_s,hold_field) {"function":"getw"}
+  dtype:u64 = const() {"value":2}
+  sh_zero:u64 = const() {"value":0}
+  sh_one:u64 = const() {"value":1}
+  node:u64 = call(sh_s,dtype,sh_zero,sh_one,sh_one,sh_zero,sh_geometry,hold,sh_zero) {"function":"rankn_make_descriptor"}
+  made:bool = compare.ne(node,sh_zero)
+  branch made write(sh_s,node,sh_word) failed(sh_s)
+block write(wr_s:mutbuf,wr_node:u64,wr_word:u64)
+  descriptor:u64 = call(wr_s,wr_node) {"function":"dptr"}
+  data_field:u64 = const() {"value":16}
+  data_at:u64 = int.add.wrap(descriptor,data_field)
+  data:u64 = call(wr_s,data_at) {"function":"getw"}
+  width:u64 = const() {"value":8}
+  stored:u64 = call(wr_s,data,width,wr_word) {"function":"typed_store"}
+  wr_zero:u64 = const() {"value":0}
+  wrote:bool = compare.ne(stored,wr_zero)
+  branch wrote validate(wr_s,wr_node) failed(wr_s)
+block validate(va_s:mutbuf,va_node:u64)
+  valid:u64 = call(va_s,va_node) {"function":"rankn_descriptor_valid"}
+  va_one:u64 = const() {"value":1}
+  complete:bool = compare.eq(valid,va_one)
+  branch complete done(va_node) bad(va_s)
+block done(done_node:u64)
+  ret(done_node)
+block failed(fa_s:mutbuf)
+  fa_zero:u64 = const() {"value":0}
+  fa_error:u64 = call(fa_s,fa_zero) {"function":"getw"}
+  unreported:bool = compare.eq(fa_error,fa_zero)
+  branch unreported bad(fa_s) zero_result()
+block bad(ba_s:mutbuf)
+  corrupt:u64 = const() {"value":9}
+  reported:u64 = call(ba_s,corrupt) {"function":"terror"}
+  ret(reported)
+block zero_result()
+  result_zero:u64 = const() {"value":0}
+  ret(result_zero)
+end

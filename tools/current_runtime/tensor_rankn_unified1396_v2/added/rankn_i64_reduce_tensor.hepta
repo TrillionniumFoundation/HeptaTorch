@@ -1,0 +1,104 @@
+fn rankn_i64_reduce_tensor(s:mutbuf,source:u64,action:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,source:u64,action:u64)
+  p:u64 = call(s,source) {"function":"dptr"}
+  dtype_field:u64 = const() {"value":576}
+  dtype_at:u64 = int.add.wrap(p,dtype_field)
+  dtype:u64 = call(s,dtype_at) {"function":"getw"}
+  i64_dtype:u64 = const() {"value":2}
+  correct_dtype:bool = compare.eq(dtype,i64_dtype)
+  gradient_field:u64 = const() {"value":24}
+  gradient_at:u64 = int.add.wrap(p,gradient_field)
+  gradient:u64 = call(s,gradient_at) {"function":"getw"}
+  requires_field:u64 = const() {"value":32}
+  requires_at:u64 = int.add.wrap(p,requires_field)
+  requires:u64 = call(s,requires_at) {"function":"getw"}
+  gradient_state:u64 = bit.or(gradient,requires)
+  zero:u64 = const() {"value":0}
+  no_gradient:bool = compare.eq(gradient_state,zero)
+  admitted:bool = bool.and(correct_dtype,no_gradient)
+  branch admitted metadata(s,source,action,p) format(s)
+block metadata(me_s:mutbuf,me_source:u64,me_action:u64,me_p:u64)
+  count_field:u64 = const() {"value":8}
+  count_at:u64 = int.add.wrap(me_p,count_field)
+  count:u64 = call(me_s,count_at) {"function":"getw"}
+  rank:u64 = call(me_s,me_p) {"function":"getw"}
+  me_zero:u64 = const() {"value":0}
+  me_one:u64 = const() {"value":1}
+  me_two:u64 = const() {"value":2}
+  me_three:u64 = const() {"value":3}
+  int_max:u64 = const() {"value":9223372036854775807}
+  int_min:u64 = const() {"value":9223372036854775808}
+  is_sum:bool = compare.eq(me_action,me_one)
+  is_product:bool = compare.eq(me_action,me_two)
+  is_minimum:bool = compare.eq(me_action,me_three)
+  extreme_seed:u64 = select(is_minimum,int_max,int_min)
+  product_or_extreme:u64 = select(is_product,me_one,extreme_seed)
+  initial:u64 = select(is_sum,me_zero,product_or_extreme)
+  empty:bool = compare.eq(count,me_zero)
+  branch empty empty_gate(me_s,me_action,initial) storage(me_s,me_source,me_action,me_p,rank,count,initial)
+block empty_gate(em_s:mutbuf,em_action:u64,em_initial:u64)
+  em_two:u64 = const() {"value":2}
+  has_identity:bool = compare.le(em_action,em_two)
+  branch has_identity finish(em_s,em_initial) empty_extremum(em_s)
+block storage(st_s:mutbuf,st_source:u64,st_action:u64,st_p:u64,st_rank:u64,st_count:u64,st_initial:u64)
+  storage_field:u64 = const() {"value":216}
+  storage_at:u64 = int.add.wrap(st_p,storage_field)
+  storage_handle:u64 = call(st_s,storage_at) {"function":"getw"}
+  storage_row:u64 = call(st_s,storage_handle) {"function":"so_storage_live"}
+  st_zero:u64 = const() {"value":0}
+  storage_live:bool = compare.ne(storage_row,st_zero)
+  branch storage_live span(st_s,st_source,st_action,st_p,st_rank,st_count,st_initial,storage_row) corrupt(st_s)
+block span(sp_s:mutbuf,sp_source:u64,sp_action:u64,sp_p:u64,sp_rank:u64,sp_count:u64,sp_initial:u64,sp_storage:u64)
+  length_field:u64 = const() {"value":24}
+  length_at:u64 = int.add.wrap(sp_storage,length_field)
+  length:u64 = call(sp_s,length_at) {"function":"so_uget"}
+  offset_field:u64 = const() {"value":232}
+  offset_at:u64 = int.add.wrap(sp_p,offset_field)
+  byte_offset:u64 = call(sp_s,offset_at) {"function":"getw"}
+  bounded_offset:bool = compare.le(byte_offset,length)
+  branch bounded_offset prepare(sp_s,sp_source,sp_action,sp_p,sp_rank,sp_count,sp_initial,length,byte_offset) corrupt(sp_s)
+block prepare(pr_s:mutbuf,pr_source:u64,pr_action:u64,pr_p:u64,pr_rank:u64,pr_count:u64,pr_initial:u64,pr_length:u64,pr_offset:u64)
+  remaining:u64 = int.sub.wrap(pr_length,pr_offset)
+  width:u64 = const() {"value":8}
+  available:u64 = int.div.checked(remaining,width)
+  shape:u64 = call(pr_s,pr_source) {"function":"rankn_shape_base"}
+  strides:u64 = call(pr_s,pr_source) {"function":"rankn_stride_base"}
+  data_field:u64 = const() {"value":16}
+  data_at:u64 = int.add.wrap(pr_p,data_field)
+  data:u64 = call(pr_s,data_at) {"function":"getw"}
+  pr_zero:u64 = const() {"value":0}
+  jump loop(pr_s,pr_action,pr_rank,pr_count,available,shape,strides,data,pr_zero,pr_initial)
+block loop(lo_s:mutbuf,lo_action:u64,lo_rank:u64,lo_count:u64,lo_available:u64,lo_shape:u64,lo_strides:u64,lo_data:u64,lo_index:u64,lo_acc:u64)
+  more:bool = compare.lt(lo_index,lo_count)
+  branch more element(lo_s,lo_action,lo_rank,lo_count,lo_available,lo_shape,lo_strides,lo_data,lo_index,lo_acc) finish(lo_s,lo_acc)
+block element(el_s:mutbuf,el_action:u64,el_rank:u64,el_count:u64,el_available:u64,el_shape:u64,el_strides:u64,el_data:u64,el_index:u64,el_acc:u64)
+  encoded:u64 = call(el_s,el_rank,el_shape,el_strides,el_index,el_available) {"function":"rankn_checked_linear_offset"}
+  el_zero:u64 = const() {"value":0}
+  offset_valid:bool = compare.ne(encoded,el_zero)
+  branch offset_valid read(el_s,el_action,el_rank,el_count,el_available,el_shape,el_strides,el_data,el_index,el_acc,encoded) corrupt(el_s)
+block read(rd_s:mutbuf,rd_action:u64,rd_rank:u64,rd_count:u64,rd_available:u64,rd_shape:u64,rd_strides:u64,rd_data:u64,rd_index:u64,rd_acc:u64,rd_encoded:u64)
+  rd_one:u64 = const() {"value":1}
+  relative:u64 = int.sub.wrap(rd_encoded,rd_one)
+  rd_width:u64 = const() {"value":8}
+  byte_relative:u64 = int.mul.wrap(relative,rd_width)
+  address:u64 = int.add.wrap(rd_data,byte_relative)
+  word:u64 = call(rd_s,address) {"function":"getw"}
+  combined:u64 = call(rd_action,rd_acc,word) {"function":"rankn_i64_reduce_combine"}
+  next_index:u64 = int.add.wrap(rd_index,rd_one)
+  jump loop(rd_s,rd_action,rd_rank,rd_count,rd_available,rd_shape,rd_strides,rd_data,next_index,combined)
+block finish(fi_s:mutbuf,fi_word:u64)
+  scalar:u64 = call(fi_s,fi_word) {"function":"rankn_i64_reduce_scalar"}
+  ret(scalar)
+block format(fo_s:mutbuf)
+  format_error:u64 = const() {"value":7}
+  format_result:u64 = call(fo_s,format_error) {"function":"terror"}
+  ret(format_result)
+block empty_extremum(ee_s:mutbuf)
+  shape_error:u64 = const() {"value":2}
+  shape_result:u64 = call(ee_s,shape_error) {"function":"terror"}
+  ret(shape_result)
+block corrupt(co_s:mutbuf)
+  internal_error:u64 = const() {"value":9}
+  internal_result:u64 = call(co_s,internal_error) {"function":"terror"}
+  ret(internal_result)
+end

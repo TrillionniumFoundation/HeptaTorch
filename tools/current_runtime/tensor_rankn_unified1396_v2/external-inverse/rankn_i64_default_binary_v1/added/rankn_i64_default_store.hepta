@@ -1,0 +1,31 @@
+fn rankn_i64_default_store(s:mutbuf,node:u64,index:u64,word:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,node:u64,index:u64,word:u64)
+  available:u64 = call(s,node) {"function":"rankn_i64_binary_available"}
+  zero:u64 = const() {"value":0}
+  live:bool = compare.ne(available,zero)
+  branch live offset(s,node,index,word,available) corrupt(s)
+block offset(of_s:mutbuf,of_node:u64,of_index:u64,of_word:u64,of_available:u64)
+  p:u64 = call(of_s,of_node) {"function":"dptr"}
+  rank:u64 = call(of_s,p) {"function":"getw"}
+  shape:u64 = call(of_s,of_node) {"function":"rankn_shape_base"}
+  strides:u64 = call(of_s,of_node) {"function":"rankn_stride_base"}
+  encoded:u64 = call(of_s,rank,shape,strides,of_index,of_available) {"function":"rankn_checked_linear_offset"}
+  of_zero:u64 = const() {"value":0}
+  bounded:bool = compare.ne(encoded,of_zero)
+  branch bounded write(of_s,p,of_word,encoded) corrupt(of_s)
+block write(wr_s:mutbuf,wr_p:u64,wr_word:u64,wr_encoded:u64)
+  one:u64 = const() {"value":1}
+  relative:u64 = int.sub.wrap(wr_encoded,one)
+  width:u64 = const() {"value":8}
+  delta:u64 = int.mul.wrap(relative,width)
+  field:u64 = const() {"value":16}
+  data_at:u64 = int.add.wrap(wr_p,field)
+  data:u64 = call(wr_s,data_at) {"function":"getw"}
+  at:u64 = int.add.wrap(data,delta)
+  stored:u64 = call(wr_s,at,width,wr_word) {"function":"typed_store"}
+  ret(stored)
+block corrupt(co_s:mutbuf)
+  error:u64 = const() {"value":9}
+  refused:u64 = call(co_s,error) {"function":"terror"}
+  ret(refused)
+end

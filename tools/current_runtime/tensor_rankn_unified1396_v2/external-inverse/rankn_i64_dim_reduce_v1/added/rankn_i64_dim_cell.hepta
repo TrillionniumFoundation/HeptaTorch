@@ -1,0 +1,52 @@
+fn rankn_i64_dim_cell(s:mutbuf,source:u64,action:u64,inner:u64,extent:u64,index:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,source:u64,action:u64,inner:u64,extent:u64,index:u64)
+  initial:u64 = call(action) {"function":"rankn_i64_dim_seed"}
+  zero:u64 = const() {"value":0}
+  empty:bool = compare.eq(extent,zero)
+  branch empty done(initial) capacity(s,source,action,inner,extent,index,initial)
+block capacity(ca_s:mutbuf,ca_source:u64,ca_action:u64,ca_inner:u64,ca_extent:u64,ca_index:u64,ca_initial:u64)
+  available:u64 = call(ca_s,ca_source) {"function":"rankn_i64_binary_available"}
+  ca_zero:u64 = const() {"value":0}
+  live:bool = compare.ne(available,ca_zero)
+  branch live prepare(ca_s,ca_source,ca_action,ca_inner,ca_extent,ca_index,ca_initial,available) corrupt(ca_s)
+block prepare(pr_s:mutbuf,pr_source:u64,pr_action:u64,pr_inner:u64,pr_extent:u64,pr_index:u64,pr_initial:u64,pr_available:u64)
+  p:u64 = call(pr_s,pr_source) {"function":"dptr"}
+  rank:u64 = call(pr_s,p) {"function":"getw"}
+  shape:u64 = call(pr_s,pr_source) {"function":"rankn_shape_base"}
+  strides:u64 = call(pr_s,pr_source) {"function":"rankn_stride_base"}
+  data_field:u64 = const() {"value":16}
+  data_at:u64 = int.add.wrap(p,data_field)
+  data:u64 = call(pr_s,data_at) {"function":"getw"}
+  outer:u64 = int.div.checked(pr_index,pr_inner)
+  within:u64 = int.rem.checked(pr_index,pr_inner)
+  outer_extent:u64 = int.mul.wrap(outer,pr_extent)
+  row_start:u64 = int.mul.wrap(outer_extent,pr_inner)
+  first:u64 = int.add.wrap(row_start,within)
+  jump loop(pr_s,rank,shape,strides,data,pr_available,pr_extent,first,pr_inner,pr_action,pr_initial)
+block loop(lo_s:mutbuf,lo_rank:u64,lo_shape:u64,lo_strides:u64,lo_data:u64,lo_available:u64,lo_remaining:u64,lo_linear:u64,lo_inner:u64,lo_action:u64,lo_acc:u64)
+  lo_zero:u64 = const() {"value":0}
+  more:bool = compare.ne(lo_remaining,lo_zero)
+  branch more offset(lo_s,lo_rank,lo_shape,lo_strides,lo_data,lo_available,lo_remaining,lo_linear,lo_inner,lo_action,lo_acc) done(lo_acc)
+block offset(of_s:mutbuf,of_rank:u64,of_shape:u64,of_strides:u64,of_data:u64,of_available:u64,of_remaining:u64,of_linear:u64,of_inner:u64,of_action:u64,of_acc:u64)
+  encoded:u64 = call(of_s,of_rank,of_shape,of_strides,of_linear,of_available) {"function":"rankn_checked_linear_offset"}
+  of_zero:u64 = const() {"value":0}
+  bounded:bool = compare.ne(encoded,of_zero)
+  branch bounded read(of_s,of_rank,of_shape,of_strides,of_data,of_available,of_remaining,of_linear,of_inner,of_action,of_acc,encoded) corrupt(of_s)
+block read(re_s:mutbuf,re_rank:u64,re_shape:u64,re_strides:u64,re_data:u64,re_available:u64,re_remaining:u64,re_linear:u64,re_inner:u64,re_action:u64,re_acc:u64,re_encoded:u64)
+  one:u64 = const() {"value":1}
+  relative:u64 = int.sub.wrap(re_encoded,one)
+  width:u64 = const() {"value":8}
+  delta:u64 = int.mul.wrap(relative,width)
+  at:u64 = int.add.wrap(re_data,delta)
+  value:u64 = call(re_s,at) {"function":"getw"}
+  combined:u64 = call(re_action,re_acc,value) {"function":"rankn_i64_reduce_combine"}
+  remaining:u64 = int.sub.wrap(re_remaining,one)
+  next_linear:u64 = int.add.wrap(re_linear,re_inner)
+  jump loop(re_s,re_rank,re_shape,re_strides,re_data,re_available,remaining,next_linear,re_inner,re_action,combined)
+block done(done_word:u64)
+  ret(done_word)
+block corrupt(cr_s:mutbuf)
+  error:u64 = const() {"value":9}
+  refused:u64 = call(cr_s,error) {"function":"terror"}
+  ret(refused)
+end

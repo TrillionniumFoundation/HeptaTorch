@@ -10,6 +10,7 @@ HeptaTorch 使用 **HIA 原生源码**实现张量数值、对象分配、梯度
 
 | 实现或候选 | 已完成的实际工作 | 剩余验收 |
 | --- | --- | --- |
+| [Unified HIA rank-N core source](evidence/rankn-unified1396-source-20261212/README.md) | Reconciled both complete runtime parents; 1,396 functions | Complete source inverses, SSA/ABI validation, 26 source refusals and 27 partition units passed. Full source evidence and the original unresolved-callee failure are preserved. This source increment alone has no native numerical qualification. |
 | [HIA broadcast shape source and cold build](evidence/broadcast-shape-native-source-cold-20261212/README.md) | Complete HIA module, native ELF and strict-reader source admission | 119,182 original cases + 61 controls; all 119,243 result schemas and 25 damaged-reader controls verified in source-only checks. Original native launch is retired_unobserved; native numerical qualification and Tensor integration remain open. |
 | [Rank-N candidate original 143–146 regressions](evidence/rankn1347-original143-146-code-native-20261212/README.md) | Four original native gates and complete independent replay on exact b89a/5817 | 1,190 clone; 2,730 is_contiguous; 1,428 contiguous; 4,717 is_set_to cases. All 170 validation sources and selected reference/index archive published; large native/Owner payloads remain external dependencies. |
 | HIA huge-empty output layout / 1396 | 修复超大空张量的 6 次默认输出布局差异；固定 Torch 对照、完整 2,559 对布局／1,334 个单轴输入／1,656 个 Tensor 及旧功能回归通过；实际 OOM／恢复和独立回放通过 | [完整 HIA 修复与原始记录](tools/current_runtime/rankn_i64_empty_layout_v1/README.md)；保留 1 项已明确的输入构造边界差异；全量 PyTorch 合同继续推进 |

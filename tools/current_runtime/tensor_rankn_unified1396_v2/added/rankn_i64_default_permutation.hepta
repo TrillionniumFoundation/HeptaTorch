@@ -1,0 +1,56 @@
+fn rankn_i64_default_permutation(s:mutbuf,left:u64,right:u64,rank:u64,shape:u64,perm:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,left:u64,right:u64,rank:u64,shape:u64,perm:u64)
+  zero:u64 = const() {"value":0}
+  jump initialize(s,left,right,rank,shape,perm,zero)
+block initialize(in_s:mutbuf,in_left:u64,in_right:u64,in_rank:u64,in_shape:u64,in_perm:u64,in_position:u64)
+  more:bool = compare.lt(in_position,in_rank)
+  branch more reversed(in_s,in_left,in_right,in_rank,in_shape,in_perm,in_position) begin_sort(in_s,in_left,in_right,in_rank,in_shape,in_perm)
+block reversed(re_s:mutbuf,re_left:u64,re_right:u64,re_rank:u64,re_shape:u64,re_perm:u64,re_position:u64)
+  one:u64 = const() {"value":1}
+  last:u64 = int.sub.wrap(re_rank,one)
+  axis:u64 = int.sub.wrap(last,re_position)
+  width:u64 = const() {"value":8}
+  delta:u64 = int.mul.wrap(re_position,width)
+  at:u64 = int.add.wrap(re_perm,delta)
+  stored:u64 = call(re_s,at,axis) {"function":"putw"}
+  next:u64 = int.add.wrap(re_position,one)
+  jump initialize(re_s,re_left,re_right,re_rank,re_shape,re_perm,next)
+block begin_sort(be_s:mutbuf,be_left:u64,be_right:u64,be_rank:u64,be_shape:u64,be_perm:u64)
+  be_one:u64 = const() {"value":1}
+  jump position(be_s,be_left,be_right,be_rank,be_shape,be_perm,be_one)
+block position(po_s:mutbuf,po_left:u64,po_right:u64,po_rank:u64,po_shape:u64,po_perm:u64,po_position:u64)
+  pending:bool = compare.lt(po_position,po_rank)
+  branch pending prior(po_s,po_left,po_right,po_rank,po_shape,po_perm,po_position,po_position,po_position) done()
+block prior(pr_s:mutbuf,pr_left:u64,pr_right:u64,pr_rank:u64,pr_shape:u64,pr_perm:u64,pr_position:u64,pr_cursor:u64,pr_remaining:u64)
+  pr_zero:u64 = const() {"value":0}
+  more_prior:bool = compare.ne(pr_remaining,pr_zero)
+  branch more_prior compare_pair(pr_s,pr_left,pr_right,pr_rank,pr_shape,pr_perm,pr_position,pr_cursor,pr_remaining) advance(pr_s,pr_left,pr_right,pr_rank,pr_shape,pr_perm,pr_position)
+block compare_pair(cp_s:mutbuf,cp_left:u64,cp_right:u64,cp_rank:u64,cp_shape:u64,cp_perm:u64,cp_position:u64,cp_cursor:u64,cp_remaining:u64)
+  cp_one:u64 = const() {"value":1}
+  previous:u64 = int.sub.wrap(cp_remaining,cp_one)
+  cp_width:u64 = const() {"value":8}
+  first_delta:u64 = int.mul.wrap(previous,cp_width)
+  second_delta:u64 = int.mul.wrap(cp_cursor,cp_width)
+  first_at:u64 = int.add.wrap(cp_perm,first_delta)
+  second_at:u64 = int.add.wrap(cp_perm,second_delta)
+  first_axis:u64 = call(cp_s,first_at) {"function":"getw"}
+  second_axis:u64 = call(cp_s,second_at) {"function":"getw"}
+  decision:u64 = call(cp_s,cp_left,cp_right,cp_rank,cp_shape,first_axis,second_axis) {"function":"rankn_i64_default_compare"}
+  swap:bool = compare.eq(decision,cp_one)
+  branch swap exchange(cp_s,cp_left,cp_right,cp_rank,cp_shape,cp_perm,cp_position,previous,first_at,second_at,first_axis,second_axis) break_gate(cp_s,cp_left,cp_right,cp_rank,cp_shape,cp_perm,cp_position,cp_cursor,previous,decision)
+block exchange(ex_s:mutbuf,ex_left:u64,ex_right:u64,ex_rank:u64,ex_shape:u64,ex_perm:u64,ex_position:u64,ex_previous:u64,ex_first_at:u64,ex_second_at:u64,ex_first:u64,ex_second:u64)
+  first_written:u64 = call(ex_s,ex_first_at,ex_second) {"function":"putw"}
+  second_written:u64 = call(ex_s,ex_second_at,ex_first) {"function":"putw"}
+  jump prior(ex_s,ex_left,ex_right,ex_rank,ex_shape,ex_perm,ex_position,ex_previous,ex_previous)
+block break_gate(bg_s:mutbuf,bg_left:u64,bg_right:u64,bg_rank:u64,bg_shape:u64,bg_perm:u64,bg_position:u64,bg_cursor:u64,bg_previous:u64,bg_decision:u64)
+  before_code:u64 = const() {"value":2}
+  stop:bool = compare.eq(bg_decision,before_code)
+  branch stop advance(bg_s,bg_left,bg_right,bg_rank,bg_shape,bg_perm,bg_position) prior(bg_s,bg_left,bg_right,bg_rank,bg_shape,bg_perm,bg_position,bg_cursor,bg_previous)
+block advance(ad_s:mutbuf,ad_left:u64,ad_right:u64,ad_rank:u64,ad_shape:u64,ad_perm:u64,ad_position:u64)
+  ad_one:u64 = const() {"value":1}
+  next_position:u64 = int.add.wrap(ad_position,ad_one)
+  jump position(ad_s,ad_left,ad_right,ad_rank,ad_shape,ad_perm,next_position)
+block done()
+  success:u64 = const() {"value":1}
+  ret(success)
+end

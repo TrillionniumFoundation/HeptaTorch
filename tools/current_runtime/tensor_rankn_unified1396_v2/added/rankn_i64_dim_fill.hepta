@@ -1,0 +1,51 @@
+fn rankn_i64_dim_fill(s:mutbuf,source:u64,output:u64,axis:u64,extent:u64,action:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,source:u64,output:u64,axis:u64,extent:u64,action:u64)
+  p:u64 = call(s,output) {"function":"dptr"}
+  count_field:u64 = const() {"value":8}
+  count_at:u64 = int.add.wrap(p,count_field)
+  count:u64 = call(s,count_at) {"function":"getw"}
+  zero:u64 = const() {"value":0}
+  empty_output:bool = compare.eq(count,zero)
+  branch empty_output done() extent_gate(s,source,output,axis,extent,action,count)
+block extent_gate(eg_s:mutbuf,eg_source:u64,eg_output:u64,eg_axis:u64,eg_extent:u64,eg_action:u64,eg_count:u64)
+  eg_zero:u64 = const() {"value":0}
+  eg_one:u64 = const() {"value":1}
+  empty_axis:bool = compare.eq(eg_extent,eg_zero)
+  branch empty_axis loop(eg_s,eg_source,eg_output,eg_extent,eg_action,eg_one,eg_count,eg_zero) inner(eg_s,eg_source,eg_output,eg_axis,eg_extent,eg_action,eg_count)
+block inner(in_s:mutbuf,in_source:u64,in_output:u64,in_axis:u64,in_extent:u64,in_action:u64,in_count:u64)
+  inner_count:u64 = call(in_s,in_source,in_axis) {"function":"rankn_i64_dim_inner"}
+  in_zero:u64 = const() {"value":0}
+  valid:bool = compare.ne(inner_count,in_zero)
+  branch valid loop(in_s,in_source,in_output,in_extent,in_action,inner_count,in_count,in_zero) failed(in_s)
+block loop(lo_s:mutbuf,lo_source:u64,lo_output:u64,lo_extent:u64,lo_action:u64,lo_inner:u64,lo_count:u64,lo_index:u64)
+  more:bool = compare.lt(lo_index,lo_count)
+  branch more cell(lo_s,lo_source,lo_output,lo_extent,lo_action,lo_inner,lo_count,lo_index) done()
+block cell(ce_s:mutbuf,ce_source:u64,ce_output:u64,ce_extent:u64,ce_action:u64,ce_inner:u64,ce_count:u64,ce_index:u64)
+  word:u64 = call(ce_s,ce_source,ce_action,ce_inner,ce_extent,ce_index) {"function":"rankn_i64_dim_cell"}
+  ce_zero:u64 = const() {"value":0}
+  error:u64 = call(ce_s,ce_zero) {"function":"getw"}
+  computed:bool = compare.eq(error,ce_zero)
+  branch computed store(ce_s,ce_source,ce_output,ce_extent,ce_action,ce_inner,ce_count,ce_index,word) failed(ce_s)
+block store(st_s:mutbuf,st_source:u64,st_output:u64,st_extent:u64,st_action:u64,st_inner:u64,st_count:u64,st_index:u64,st_word:u64)
+  stored:u64 = call(st_s,st_output,st_index,st_word) {"function":"rankn_i64_default_store"}
+  st_zero:u64 = const() {"value":0}
+  written:bool = compare.ne(stored,st_zero)
+  one:u64 = const() {"value":1}
+  next:u64 = int.add.wrap(st_index,one)
+  branch written loop(st_s,st_source,st_output,st_extent,st_action,st_inner,st_count,next) failed(st_s)
+block done()
+  success:u64 = const() {"value":1}
+  ret(success)
+block failed(fa_s:mutbuf)
+  fa_zero:u64 = const() {"value":0}
+  existing:u64 = call(fa_s,fa_zero) {"function":"getw"}
+  unreported:bool = compare.eq(existing,fa_zero)
+  branch unreported corrupt(fa_s) zero_result()
+block corrupt(cr_s:mutbuf)
+  corrupt_code:u64 = const() {"value":9}
+  refused:u64 = call(cr_s,corrupt_code) {"function":"terror"}
+  ret(refused)
+block zero_result()
+  absent:u64 = const() {"value":0}
+  ret(absent)
+end

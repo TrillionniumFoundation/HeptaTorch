@@ -1,0 +1,47 @@
+fn rankn_i64_default_dense(s:mutbuf,node:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,node:u64)
+  p:u64 = call(s,node) {"function":"dptr"}
+  count_field:u64 = const() {"value":8}
+  count_at:u64 = int.add.wrap(p,count_field)
+  count:u64 = call(s,count_at) {"function":"getw"}
+  one:u64 = const() {"value":1}
+  trivial:bool = compare.le(count,one)
+  branch trivial yes() prepare(s,node,p,count)
+block prepare(pr_s:mutbuf,pr_node:u64,pr_p:u64,pr_count:u64)
+  rank:u64 = call(pr_s,pr_p) {"function":"getw"}
+  shape:u64 = call(pr_s,pr_node) {"function":"rankn_shape_base"}
+  strides:u64 = call(pr_s,pr_node) {"function":"rankn_stride_base"}
+  step:u64 = const() {"value":1}
+  jump expected(pr_s,rank,shape,strides,pr_count,step)
+block expected(ex_s:mutbuf,ex_rank:u64,ex_shape:u64,ex_strides:u64,ex_count:u64,ex_step:u64)
+  complete:bool = compare.eq(ex_step,ex_count)
+  ex_zero:u64 = const() {"value":0}
+  branch complete yes() scan(ex_s,ex_rank,ex_shape,ex_strides,ex_count,ex_step,ex_zero)
+block scan(sc_s:mutbuf,sc_rank:u64,sc_shape:u64,sc_strides:u64,sc_count:u64,sc_step:u64,sc_axis:u64)
+  more:bool = compare.lt(sc_axis,sc_rank)
+  branch more size(sc_s,sc_rank,sc_shape,sc_strides,sc_count,sc_step,sc_axis) no()
+block size(sz_s:mutbuf,sz_rank:u64,sz_shape:u64,sz_strides:u64,sz_count:u64,sz_step:u64,sz_axis:u64)
+  width:u64 = const() {"value":8}
+  delta:u64 = int.mul.wrap(sz_axis,width)
+  shape_at:u64 = int.add.wrap(sz_shape,delta)
+  extent:u64 = call(sz_s,shape_at) {"function":"getw"}
+  sz_one:u64 = const() {"value":1}
+  nontrivial:bool = compare.gt(extent,sz_one)
+  next_axis:u64 = int.add.wrap(sz_axis,sz_one)
+  branch nontrivial stride(sz_s,sz_rank,sz_shape,sz_strides,sz_count,sz_step,next_axis,delta,extent) scan(sz_s,sz_rank,sz_shape,sz_strides,sz_count,sz_step,next_axis)
+block stride(st_s:mutbuf,st_rank:u64,st_shape:u64,st_strides:u64,st_count:u64,st_step:u64,st_next:u64,st_delta:u64,st_extent:u64)
+  stride_at:u64 = int.add.wrap(st_strides,st_delta)
+  value:u64 = call(st_s,stride_at) {"function":"getw"}
+  exact:bool = compare.eq(value,st_step)
+  branch exact multiply(st_s,st_rank,st_shape,st_strides,st_count,st_step,st_extent) scan(st_s,st_rank,st_shape,st_strides,st_count,st_step,st_next)
+block multiply(mu_s:mutbuf,mu_rank:u64,mu_shape:u64,mu_strides:u64,mu_count:u64,mu_step:u64,mu_extent:u64)
+  next_step:u64 = int.mul.wrap(mu_step,mu_extent)
+  bounded:bool = compare.le(next_step,mu_count)
+  branch bounded expected(mu_s,mu_rank,mu_shape,mu_strides,mu_count,next_step) no()
+block yes()
+  positive:u64 = const() {"value":1}
+  ret(positive)
+block no()
+  negative:u64 = const() {"value":0}
+  ret(negative)
+end

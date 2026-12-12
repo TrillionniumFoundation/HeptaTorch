@@ -1,0 +1,41 @@
+fn rankn_i64_default_contiguous(s:mutbuf,node:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,node:u64)
+  p:u64 = call(s,node) {"function":"dptr"}
+  count_field:u64 = const() {"value":8}
+  count_at:u64 = int.add.wrap(p,count_field)
+  count:u64 = call(s,count_at) {"function":"getw"}
+  one:u64 = const() {"value":1}
+  trivial:bool = compare.le(count,one)
+  branch trivial yes() prepare(s,node,p)
+block prepare(pr_s:mutbuf,pr_node:u64,pr_p:u64)
+  rank:u64 = call(pr_s,pr_p) {"function":"getw"}
+  shape:u64 = call(pr_s,pr_node) {"function":"rankn_shape_base"}
+  strides:u64 = call(pr_s,pr_node) {"function":"rankn_stride_base"}
+  step:u64 = const() {"value":1}
+  jump axis(pr_s,shape,strides,rank,step)
+block axis(ax_s:mutbuf,ax_shape:u64,ax_strides:u64,ax_remaining:u64,ax_step:u64)
+  zero:u64 = const() {"value":0}
+  more:bool = compare.ne(ax_remaining,zero)
+  branch more size(ax_s,ax_shape,ax_strides,ax_remaining,ax_step) yes()
+block size(sz_s:mutbuf,sz_shape:u64,sz_strides:u64,sz_remaining:u64,sz_step:u64)
+  sz_one:u64 = const() {"value":1}
+  index:u64 = int.sub.wrap(sz_remaining,sz_one)
+  width:u64 = const() {"value":8}
+  delta:u64 = int.mul.wrap(index,width)
+  at:u64 = int.add.wrap(sz_shape,delta)
+  extent:u64 = call(sz_s,at) {"function":"getw"}
+  singleton:bool = compare.eq(extent,sz_one)
+  branch singleton axis(sz_s,sz_shape,sz_strides,index,sz_step) stride(sz_s,sz_shape,sz_strides,index,sz_step,delta,extent)
+block stride(st_s:mutbuf,st_shape:u64,st_strides:u64,st_index:u64,st_step:u64,st_delta:u64,st_extent:u64)
+  stride_at:u64 = int.add.wrap(st_strides,st_delta)
+  value:u64 = call(st_s,stride_at) {"function":"getw"}
+  exact:bool = compare.eq(value,st_step)
+  next_step:u64 = int.mul.wrap(st_step,st_extent)
+  branch exact axis(st_s,st_shape,st_strides,st_index,next_step) no()
+block yes()
+  positive:u64 = const() {"value":1}
+  ret(positive)
+block no()
+  negative:u64 = const() {"value":0}
+  ret(negative)
+end
