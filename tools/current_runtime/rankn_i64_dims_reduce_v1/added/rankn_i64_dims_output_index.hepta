@@ -1,0 +1,49 @@
+fn rankn_i64_dims_output_index(s:mutbuf,node:u64,mask:u64,index:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,node:u64,mask:u64,index:u64)
+  p:u64 = call(s,node) {"function":"dptr"}
+  rank:u64 = call(s,p) {"function":"getw"}
+  shape:u64 = call(s,node) {"function":"rankn_shape_base"}
+  zero:u64 = const() {"value":0}
+  scalar:bool = compare.eq(rank,zero)
+  branch scalar done(zero) prepare(s,rank,shape,mask,index)
+block prepare(pr_s:mutbuf,pr_rank:u64,pr_shape:u64,pr_mask:u64,pr_index:u64)
+  one:u64 = const() {"value":1}
+  last:u64 = int.sub.wrap(pr_rank,one)
+  bit:u64 = call(last) {"function":"rankn_i64_dims_axis_bit"}
+  pr_zero:u64 = const() {"value":0}
+  jump loop(pr_s,pr_rank,pr_shape,pr_mask,pr_index,bit,one,pr_zero)
+block loop(lo_s:mutbuf,lo_remaining:u64,lo_shape:u64,lo_mask:u64,lo_linear:u64,lo_bit:u64,lo_multiplier:u64,lo_output:u64)
+  lo_zero:u64 = const() {"value":0}
+  more:bool = compare.ne(lo_remaining,lo_zero)
+  branch more dimension(lo_s,lo_remaining,lo_shape,lo_mask,lo_linear,lo_bit,lo_multiplier,lo_output) done(lo_output)
+block dimension(di_s:mutbuf,di_remaining:u64,di_shape:u64,di_mask:u64,di_linear:u64,di_bit:u64,di_multiplier:u64,di_output:u64)
+  di_one:u64 = const() {"value":1}
+  axis:u64 = int.sub.wrap(di_remaining,di_one)
+  width:u64 = const() {"value":8}
+  delta:u64 = int.mul.wrap(axis,width)
+  at:u64 = int.add.wrap(di_shape,delta)
+  extent:u64 = call(di_s,at) {"function":"getw"}
+  di_zero:u64 = const() {"value":0}
+  nonempty:bool = compare.ne(extent,di_zero)
+  branch nonempty coordinate(di_s,axis,di_shape,di_mask,di_linear,di_bit,di_multiplier,di_output,extent) corrupt(di_s)
+block coordinate(co_s:mutbuf,co_axis:u64,co_shape:u64,co_mask:u64,co_linear:u64,co_bit:u64,co_multiplier:u64,co_output:u64,co_extent:u64)
+  coordinate_value:u64 = int.rem.checked(co_linear,co_extent)
+  next_linear:u64 = int.div.checked(co_linear,co_extent)
+  selected_bit:u64 = bit.and(co_mask,co_bit)
+  co_zero:u64 = const() {"value":0}
+  reduced:bool = compare.ne(selected_bit,co_zero)
+  output_delta:u64 = int.mul.wrap(coordinate_value,co_multiplier)
+  output_candidate:u64 = int.add.wrap(co_output,output_delta)
+  multiplier_candidate:u64 = int.mul.wrap(co_multiplier,co_extent)
+  output_next:u64 = select(reduced,co_output,output_candidate)
+  multiplier_next:u64 = select(reduced,co_multiplier,multiplier_candidate)
+  two:u64 = const() {"value":2}
+  bit_next:u64 = int.div.checked(co_bit,two)
+  jump loop(co_s,co_axis,co_shape,co_mask,next_linear,bit_next,multiplier_next,output_next)
+block done(do_output:u64)
+  ret(do_output)
+block corrupt(cr_s:mutbuf)
+  error:u64 = const() {"value":9}
+  refused:u64 = call(cr_s,error) {"function":"terror"}
+  ret(refused)
+end

@@ -1,0 +1,80 @@
+fn rankn_i64_dims_tensor(s:mutbuf,source:u64,action:u64,mask:u64,keep:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,source:u64,action:u64,mask:u64,keep:u64)
+  admitted:u64 = call(s,source) {"function":"rankn_i64_binary_admit"}
+  zero:u64 = const() {"value":0}
+  admission_valid:bool = compare.ne(admitted,zero)
+  branch admission_valid extents(s,source,action,mask,keep) failed(s)
+block extents(ex_s:mutbuf,ex_source:u64,ex_action:u64,ex_mask:u64,ex_keep:u64)
+  extents_valid:u64 = call(ex_s,ex_source,ex_mask,ex_action) {"function":"rankn_i64_dims_extents"}
+  ex_zero:u64 = const() {"value":0}
+  extents_admitted:bool = compare.ne(extents_valid,ex_zero)
+  branch extents_admitted geometry(ex_s,ex_source,ex_action,ex_mask,ex_keep) failed(ex_s)
+block geometry(ge_s:mutbuf,ge_source:u64,ge_action:u64,ge_mask:u64,ge_keep:u64)
+  p:u64 = call(ge_s,ge_source) {"function":"dptr"}
+  rank:u64 = call(ge_s,p) {"function":"getw"}
+  output_rank:u64 = call(rank,ge_mask,ge_keep) {"function":"rankn_i64_dims_rank"}
+  header_bytes:u64 = const() {"value":64}
+  axis_bytes:u64 = const() {"value":16}
+  array_bytes:u64 = int.mul.wrap(output_rank,axis_bytes)
+  geometry_bytes:u64 = int.add.wrap(header_bytes,array_bytes)
+  geo:u64 = call(ge_s,geometry_bytes) {"function":"alloc"}
+  ge_zero:u64 = const() {"value":0}
+  allocation_error:u64 = call(ge_s,ge_zero) {"function":"getw"}
+  allocated:bool = compare.eq(allocation_error,ge_zero)
+  branch allocated shape(ge_s,ge_source,ge_action,ge_mask,ge_keep,output_rank,geo) failed(ge_s)
+block shape(sh_s:mutbuf,sh_source:u64,sh_action:u64,sh_mask:u64,sh_keep:u64,sh_rank:u64,sh_geo:u64)
+  hold_field:u64 = const() {"value":80}
+  hold:u64 = call(sh_s,hold_field) {"function":"getw"}
+  header:u64 = const() {"value":64}
+  output_shape:u64 = int.add.wrap(sh_geo,header)
+  encoded_rank:u64 = call(sh_s,sh_source,sh_mask,sh_keep,output_shape) {"function":"rankn_i64_dims_shape"}
+  sh_one:u64 = const() {"value":1}
+  expected_rank:u64 = int.add.wrap(sh_rank,sh_one)
+  shape_valid:bool = compare.eq(encoded_rank,expected_rank)
+  branch shape_valid count(sh_s,sh_source,sh_action,sh_mask,sh_rank,sh_geo,hold,output_shape) corrupt(sh_s)
+block count(co_s:mutbuf,co_source:u64,co_action:u64,co_mask:u64,co_rank:u64,co_geo:u64,co_hold:u64,co_shape:u64)
+  encoded_count:u64 = call(co_s,co_rank,co_shape) {"function":"rankn_i64_binary_count"}
+  co_zero:u64 = const() {"value":0}
+  count_valid:bool = compare.ne(encoded_count,co_zero)
+  branch count_valid strides(co_s,co_source,co_action,co_mask,co_rank,co_geo,co_hold,co_shape,encoded_count) failed(co_s)
+block strides(st_s:mutbuf,st_source:u64,st_action:u64,st_mask:u64,st_rank:u64,st_geo:u64,st_hold:u64,st_shape:u64,st_encoded_count:u64)
+  st_one:u64 = const() {"value":1}
+  elements:u64 = int.sub.wrap(st_encoded_count,st_one)
+  width:u64 = const() {"value":8}
+  shape_bytes:u64 = int.mul.wrap(st_rank,width)
+  output_strides:u64 = int.add.wrap(st_shape,shape_bytes)
+  strides_written:u64 = call(st_s,st_rank,st_shape,output_strides) {"function":"rankn_i64_binary_strides"}
+  st_zero:u64 = const() {"value":0}
+  strides_valid:bool = compare.ne(strides_written,st_zero)
+  branch strides_valid descriptor(st_s,st_source,st_action,st_mask,st_rank,st_geo,st_hold,elements) failed(st_s)
+block descriptor(de_s:mutbuf,de_source:u64,de_action:u64,de_mask:u64,de_rank:u64,de_geo:u64,de_hold:u64,de_count:u64)
+  dtype:u64 = const() {"value":2}
+  de_zero:u64 = const() {"value":0}
+  node:u64 = call(de_s,dtype,de_rank,de_count,de_count,de_zero,de_geo,de_hold,de_zero) {"function":"rankn_make_descriptor"}
+  made:bool = compare.ne(node,de_zero)
+  branch made fill(de_s,de_source,de_action,de_mask,node) failed(de_s)
+block fill(fi_s:mutbuf,fi_source:u64,fi_action:u64,fi_mask:u64,fi_node:u64)
+  filled:u64 = call(fi_s,fi_source,fi_node,fi_mask,fi_action) {"function":"rankn_i64_dims_fill"}
+  fi_zero:u64 = const() {"value":0}
+  complete:bool = compare.ne(filled,fi_zero)
+  branch complete validate(fi_s,fi_node) failed(fi_s)
+block validate(va_s:mutbuf,va_node:u64)
+  valid:u64 = call(va_s,va_node) {"function":"rankn_descriptor_valid"}
+  va_one:u64 = const() {"value":1}
+  checked:bool = compare.eq(valid,va_one)
+  branch checked done(va_node) corrupt(va_s)
+block done(done_node:u64)
+  ret(done_node)
+block failed(fa_s:mutbuf)
+  fa_zero:u64 = const() {"value":0}
+  failure:u64 = call(fa_s,fa_zero) {"function":"getw"}
+  missing_error:bool = compare.eq(failure,fa_zero)
+  branch missing_error corrupt(fa_s) zero_result()
+block corrupt(cr_s:mutbuf)
+  corrupt_status:u64 = const() {"value":9}
+  corrupt_result:u64 = call(cr_s,corrupt_status) {"function":"terror"}
+  ret(corrupt_result)
+block zero_result()
+  result_zero:u64 = const() {"value":0}
+  ret(result_zero)
+end

@@ -1,0 +1,68 @@
+{
+  "schema": "heptatorch.rankn-i64-dimensions.complete-observer-inverse.v1",
+  "original_path": "/home/qq/heptatorch-work/20261210-96be4b2d/HeptaTorch/tools/current_runtime/tensor_memory_format_clone/reference.py",
+  "original_sha256": "944d656be831888b8039d2a600a7c605af654f0890002f9a9781c8081e6a2050",
+  "original_bytes": 6603,
+  "derived_path": "/home/qq/heptatorch-work/20261210-96be4b2d/HeptaTorch/tools/current_runtime/rankn_i64_dims_reference_v1/reference.py",
+  "derived_sha256": "312886d9443b8a1fb9b9661cef42c83182b50ebc10dbdf650d5c4bac7929af7e",
+  "derived_bytes": 7515,
+  "edits": [
+    {
+      "before": "\"\"\"Independent fixed-wheel clone observations; no HIA execution or candidate-derived expectations.\"\"\"",
+      "after": "\"\"\"Independent fixed-wheel CPU I64 tuple-dimension reductions; no HIA or native expectations.\"\"\"",
+      "count": 1
+    },
+    {
+      "before": "def snapshot(x):\n raw=bytes(x.untyped_storage());w=x.element_size();shape=list(x.shape);strides=list(x.stride());offset=x.storage_offset()\n logical=b\"\".join(raw[(offset+sum(i*s for i,s in zip(ix,strides)))*w:(offset+sum(i*s for i,s in zip(ix,strides)))*w+w] for ix in itertools.product(*(range(n) for n in shape)))\n return dict(shape=shape,strides=strides,numel=x.numel(),storage_offset=offset*w,storage_bytes=len(raw),version=x._version,\n  requires_grad=int(x.requires_grad),is_leaf=x.is_leaf,grad_fn=None if x.grad_fn is None else type(x.grad_fn).__name__,\n  physical_hex=raw.hex(),logical_hex=logical.hex(),contiguous=x.is_contiguous(),channels_last=x.is_contiguous(memory_format=__import__(\"torch\").channels_last))\n",
+      "after": "def snapshot(x):\n raw=bytes(x.untyped_storage());w=x.element_size();shape=list(x.shape);strides=list(x.stride());offset=x.storage_offset()\n logical=b\"\".join(raw[(offset+sum(i*s for i,s in zip(ix,strides)))*w:(offset+sum(i*s for i,s in zip(ix,strides)))*w+w] for ix in itertools.product(*(range(n) for n in shape)))\n return dict(shape=shape,strides=strides,numel=x.numel(),storage_offset=offset*w,storage_bytes=len(raw),version=x._version,\n  requires_grad=int(x.requires_grad),is_leaf=x.is_leaf,grad_fn=None if x.grad_fn is None else type(x.grad_fn).__name__,\n  physical_hex=raw.hex(),logical_hex=logical.hex(),contiguous=x.is_contiguous(),channels_last=x.is_contiguous(memory_format=__import__(\"torch\").channels_last),\n  dtype=str(x.dtype),element_width=w,is_view=x._is_view(),base_is_none=x._base is None)\n",
+      "count": 1
+    },
+    {
+      "before": "def observe(torch,spec):\n raw=bytearray.fromhex(spec[\"physical_hex\"]);dt=getattr(torch,spec[\"dtype_name\"]);root=torch.frombuffer(raw,dtype=dt)\n x=torch.as_strided(root,spec[\"shape\"],spec[\"strides\"],spec[\"offset\"]).detach().requires_grad_(spec[\"requires_grad\"])\n before=snapshot(x);fmt=spec[\"memory_format\"];formats=[torch.contiguous_format,torch.preserve_format,torch.channels_last,torch.channels_last_3d]\n row=dict(spec=spec,before=before)\n try:y=x.clone() if fmt==\"none\" else x.clone(memory_format=formats[fmt])\n except RuntimeError as e:\n  row.update(status=\"REJECTED\",error_type=type(e).__name__,message=str(e));need(snapshot(x)==before,\"rejected clone leaves input unchanged\");return row\n row.update(status=\"SUCCESS\",output=snapshot(y),same_tensor=y is x,same_storage=y.untyped_storage()._cdata==x.untyped_storage()._cdata)\n need(not row[\"same_tensor\"] and not row[\"same_storage\"],\"clone has distinct Tensor and Storage\")\n if spec[\"requires_grad\"]:\n  count=max(1,x.numel());seed_raw=b\"\".join(v.to_bytes(4,\"little\") for v in ([0x3f800000,0xc0000000,0,0x80000000,0x3f000000]*((count+4)//5))[:count])\n  gr=torch.frombuffer(bytearray(seed_raw),dtype=torch.float32);g=gr[:x.numel()].reshape(spec[\"shape\"])\n  row[\"seed\"]=snapshot(g);y.backward(g,retain_graph=True);first=x.grad;row[\"gradient_first\"]=snapshot(first)\n  y.backward(g);row[\"gradient_second\"]=snapshot(x.grad);row[\"same_gradient_tensor\"]=x.grad is first\n need(snapshot(x)==before,\"copy and backward leave input physical value/metadata unchanged\")\n row[\"input_after\"]=snapshot(x)\n with torch.no_grad():y.fill_(2)\n row[\"output_after_mutation\"]=snapshot(y);row[\"input_after_output_mutation\"]=snapshot(x)\n need(snapshot(x)==before,\"output mutation independent Storage and Version\")\n return row\n",
+      "after": "def observe(torch,spec):\n geometry=spec[\"geometry\"]\n raw=bytearray.fromhex(geometry[\"physical_hex\"])\n root=torch.frombuffer(raw,dtype=torch.int64)\n x=torch.as_strided(root,geometry[\"shape\"],geometry[\"strides\"],geometry[\"offset\"]).detach()\n before=snapshot(x);dimension=spec[\"dim\"]\n dims=tuple(dimension[\"axes\"]) if dimension[\"kind\"]==\"tuple\" else list(dimension[\"axes\"])\n need(dimension[\"kind\"] in (\"tuple\",\"list\") and (dimension[\"kind\"]!=\"list\" or not dims),\"frozen dimension representations\")\n need(spec[\"operation\"] in (\"sum\",\"amin\",\"amax\") and type(spec[\"keepdim\"]) is bool,\"frozen operation and flag\")\n row=dict(spec=spec,before=before)\n try:y=getattr(torch,spec[\"operation\"])(x,dim=dims,keepdim=spec[\"keepdim\"])\n except (RuntimeError,IndexError) as error:\n  after=snapshot(x);need(after==before,\"actual reduction rejection leaves the full input unchanged\")\n  row.update(status=\"REJECTED\",error_type=type(error).__name__,message=str(error),input_after=after)\n  return row\n after=snapshot(x);need(after==before,\"actual reduction leaves the full input unchanged\")\n row.update(status=\"SUCCESS\",output=snapshot(y),input_after=after,\n  same_tensor=y is x,same_storage=y.untyped_storage()._cdata==x.untyped_storage()._cdata)\n return row\n",
+      "count": 1
+    },
+    {
+      "before": " bind(HERE/\"reference-contract.json\",a.expected_contract_sha256);bind(COMMON,COMMON_SHA)\n",
+      "after": " bind(HERE/\"reference-contract.json\",a.expected_contract_sha256);bind(COMMON,COMMON_SHA)\n derivation=json.loads(bind(HERE/\"observer-derivation.json\",c[\"observer_derivation_sha256\"]))\n original=bind(Path(c[\"template\"][\"path\"]),c[\"template\"][\"sha256\"]);restored=Path(__file__).read_bytes()\n for edit in reversed(derivation[\"edits\"]):\n  before=edit[\"before\"].encode();after=edit[\"after\"].encode()\n  need(edit[\"count\"]==1 and restored.count(after)==1,\"complete observer inverse occurrence\")\n  restored=restored.replace(after,before,1)\n need(restored==original and len(original)==c[\"template\"][\"bytes\"],\"complete original custody wrapper inverse\")\n need(c[\"target_upstream_commit\"]==\"31a77fc9c0a7c6fff15a1ff58c743f53b1a9d457\",\"fixed inventory target\")\n need(sha(bind(ROOT/\"compatibility/pytorch-oracle-lock.json\",c[\"oracle_lock_sha256\"]))==c[\"oracle_lock_sha256\"],\"full fixed wheel/inventory lock\")\n need(cases.census(rows)==c[\"matrix\"],\"all premeasurement finite matrix denominators\")\n",
+      "count": 1
+    },
+    {
+      "before": "state=dict(strict=strict,custody=custody,sources=sources,cache=cache);counts=dict(success=0,rejected=0,backward=0)",
+      "after": "state=dict(strict=strict,custody=custody,sources=sources,cache=cache);counts=dict(success=0,rejected=0,observed=0,by_operation={name:dict(success=0,rejected=0) for name in cases.OPERATIONS})",
+      "count": 1
+    },
+    {
+      "before": "     counts[\"backward\"]+=2*int(\"gradient_second\" in row)\n",
+      "after": "     counts[\"observed\"]+=1\n     counts[\"by_operation\"][spec[\"operation\"]][\"success\" if row[\"status\"]==\"SUCCESS\" else \"rejected\"]+=1\n     if counts[\"observed\"]%2048==0:print(json.dumps(dict(observed=counts[\"observed\"],total=len(rows),success=counts[\"success\"],rejected=counts[\"rejected\"])),flush=True)\n",
+      "count": 1
+    },
+    {
+      "before": "  obs=(a.output/\"observations.jsonl\").read_bytes()\n",
+      "after": "  need(counts[\"observed\"]==counts[\"success\"]+counts[\"rejected\"]==len(rows),\"whole frozen input matrix observed\")\n  obs=(a.output/\"observations.jsonl\").read_bytes()\n",
+      "count": 1
+    },
+    {
+      "before": "schema=\"heptatorch.tensor-clone-memory-format.reference.v1\"",
+      "after": "schema=\"heptatorch.rankn-i64-dimensions.fixed-reference.v1\"",
+      "count": 1
+    },
+    {
+      "before": "source_contract_sha256=a.expected_contract_sha256,cases_sha256=c[\"cases_sha256\"],observations=",
+      "after": "source_contract_sha256=a.expected_contract_sha256,cases_sha256=c[\"cases_sha256\"],matrix=c[\"matrix\"],observations=",
+      "count": 1
+    }
+  ],
+  "whole_file_inverse": true,
+  "preserved_functions": [
+    "sha",
+    "need",
+    "dump",
+    "load"
+  ],
+  "original_custody_start_finish_source_inventory_lock_flow_preserved": true,
+  "task_is_new_independent_reference": true,
+  "old_clone_cases_or_qualification_transferred": false,
+  "new_HIA_executed": false,
+  "native_expected_values_used": false
+}

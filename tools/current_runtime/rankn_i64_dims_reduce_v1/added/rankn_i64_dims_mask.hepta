@@ -1,0 +1,57 @@
+fn rankn_i64_dims_mask(r:readbuf,s:mutbuf,rank:u64,offset:u64,count:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(r:readbuf,s:mutbuf,rank:u64,offset:u64,count:u64)
+  zero:u64 = const() {"value":0}
+  one:u64 = const() {"value":1}
+  all_axes:bool = compare.eq(count,zero)
+  branch all_axes all_loop(rank,one,zero) loop(r,s,rank,offset,count,zero,zero)
+block all_loop(al_remaining:u64,al_bit:u64,al_mask:u64)
+  al_zero:u64 = const() {"value":0}
+  al_more:bool = compare.ne(al_remaining,al_zero)
+  branch al_more all_next(al_remaining,al_bit,al_mask) done(al_mask)
+block all_next(an_remaining:u64,an_bit:u64,an_mask:u64)
+  an_one:u64 = const() {"value":1}
+  an_two:u64 = const() {"value":2}
+  an_remaining_next:u64 = int.sub.wrap(an_remaining,an_one)
+  an_bit_next:u64 = int.mul.wrap(an_bit,an_two)
+  an_mask_next:u64 = bit.or(an_mask,an_bit)
+  jump all_loop(an_remaining_next,an_bit_next,an_mask_next)
+block loop(lo_r:readbuf,lo_s:mutbuf,lo_rank:u64,lo_offset:u64,lo_count:u64,lo_index:u64,lo_mask:u64)
+  more:bool = compare.lt(lo_index,lo_count)
+  branch more read(lo_r,lo_s,lo_rank,lo_offset,lo_count,lo_index,lo_mask) finish(lo_rank,lo_mask)
+block read(re_r:readbuf,re_s:mutbuf,re_rank:u64,re_offset:u64,re_count:u64,re_index:u64,re_mask:u64)
+  width:u64 = const() {"value":8}
+  delta:u64 = int.mul.wrap(re_index,width)
+  at:u64 = int.add.wrap(re_offset,delta)
+  dim:u64 = call(re_r,at) {"function":"getr"}
+  encoded:u64 = call(re_s,re_rank,dim) {"function":"rankn_i64_dim_normalize"}
+  re_zero:u64 = const() {"value":0}
+  valid:bool = compare.ne(encoded,re_zero)
+  branch valid bit(re_r,re_s,re_rank,re_offset,re_count,re_index,re_mask,encoded) failed()
+block bit(bi_r:readbuf,bi_s:mutbuf,bi_rank:u64,bi_offset:u64,bi_count:u64,bi_index:u64,bi_mask:u64,bi_encoded:u64)
+  bi_one:u64 = const() {"value":1}
+  axis:u64 = int.sub.wrap(bi_encoded,bi_one)
+  selected_bit:u64 = call(axis) {"function":"rankn_i64_dims_axis_bit"}
+  prior:u64 = bit.and(bi_mask,selected_bit)
+  bi_zero:u64 = const() {"value":0}
+  duplicate:bool = compare.ne(prior,bi_zero)
+  branch duplicate invalid(bi_s) append(bi_r,bi_s,bi_rank,bi_offset,bi_count,bi_index,bi_mask,selected_bit)
+block append(ap_r:readbuf,ap_s:mutbuf,ap_rank:u64,ap_offset:u64,ap_count:u64,ap_index:u64,ap_mask:u64,ap_bit:u64)
+  ap_one:u64 = const() {"value":1}
+  next_index:u64 = int.add.wrap(ap_index,ap_one)
+  next_mask:u64 = bit.or(ap_mask,ap_bit)
+  jump loop(ap_r,ap_s,ap_rank,ap_offset,ap_count,next_index,next_mask)
+block finish(fi_rank:u64,fi_mask:u64)
+  fi_zero:u64 = const() {"value":0}
+  scalar:bool = compare.eq(fi_rank,fi_zero)
+  final_mask:u64 = select(scalar,fi_zero,fi_mask)
+  ret(final_mask)
+block done(do_mask:u64)
+  ret(do_mask)
+block invalid(in_s:mutbuf)
+  domain_error:u64 = const() {"value":2}
+  refused:u64 = call(in_s,domain_error) {"function":"terror"}
+  ret(refused)
+block failed()
+  absent:u64 = const() {"value":0}
+  ret(absent)
+end

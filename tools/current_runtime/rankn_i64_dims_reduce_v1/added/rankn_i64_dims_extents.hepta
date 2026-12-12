@@ -1,0 +1,40 @@
+fn rankn_i64_dims_extents(s:mutbuf,node:u64,mask:u64,action:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,node:u64,mask:u64,action:u64)
+  one:u64 = const() {"value":1}
+  is_sum:bool = compare.eq(action,one)
+  branch is_sum done() prepare(s,node,mask)
+block prepare(pr_s:mutbuf,pr_node:u64,pr_mask:u64)
+  p:u64 = call(pr_s,pr_node) {"function":"dptr"}
+  rank:u64 = call(pr_s,p) {"function":"getw"}
+  shape:u64 = call(pr_s,pr_node) {"function":"rankn_shape_base"}
+  zero:u64 = const() {"value":0}
+  jump loop(pr_s,rank,shape,pr_mask,zero)
+block loop(lo_s:mutbuf,lo_rank:u64,lo_shape:u64,lo_mask:u64,lo_index:u64)
+  more:bool = compare.lt(lo_index,lo_rank)
+  branch more check(lo_s,lo_rank,lo_shape,lo_mask,lo_index) done()
+block check(ch_s:mutbuf,ch_rank:u64,ch_shape:u64,ch_mask:u64,ch_index:u64)
+  width:u64 = const() {"value":8}
+  delta:u64 = int.mul.wrap(ch_index,width)
+  at:u64 = int.add.wrap(ch_shape,delta)
+  size:u64 = call(ch_s,at) {"function":"getw"}
+  ch_one:u64 = const() {"value":1}
+  ch_zero:u64 = const() {"value":0}
+  selected_bit:u64 = bit.and(ch_mask,ch_one)
+  selected:bool = compare.ne(selected_bit,ch_zero)
+  empty:bool = compare.eq(size,ch_zero)
+  undefined:bool = bool.and(selected,empty)
+  branch undefined invalid(ch_s) next(ch_s,ch_rank,ch_shape,ch_mask,ch_index)
+block next(ne_s:mutbuf,ne_rank:u64,ne_shape:u64,ne_mask:u64,ne_index:u64)
+  ne_one:u64 = const() {"value":1}
+  two:u64 = const() {"value":2}
+  next_index:u64 = int.add.wrap(ne_index,ne_one)
+  next_mask:u64 = int.div.checked(ne_mask,two)
+  jump loop(ne_s,ne_rank,ne_shape,next_mask,next_index)
+block done()
+  success:u64 = const() {"value":1}
+  ret(success)
+block invalid(in_s:mutbuf)
+  error:u64 = const() {"value":2}
+  refused:u64 = call(in_s,error) {"function":"terror"}
+  ret(refused)
+end
