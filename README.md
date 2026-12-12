@@ -10,6 +10,7 @@ HeptaTorch 使用 **HIA 原生源码**实现张量数值、对象分配、梯度
 
 | 实现或候选 | 已完成的实际工作 | 剩余验收 |
 | --- | --- | --- |
+| HIA checked rank-N iterator / native | 原 42,218 个算术案例及 29 个协议控制全部通过机器码执行；完整 42,247 帧独立回放通过 | [可重建源码与完整原件](evidence/rankn-native-iterator-20261212/README.md)；此项为独立迭代器验证，Tensor ABI 另行验收 |
 | HIA checked rank-N broadcast iterator | New source; 109,076 independent arithmetic cases and 15 semantic mutation controls passed; all original model records archived; native Tensor integration pending | [`evidence/rankn-checked-broadcast-iterator-model-20261212`](evidence/rankn-checked-broadcast-iterator-model-20261212) |
 | HIA `is_contiguous(memory_format)` / 1317 actual native | All 2,730 cases / 5,460 queries plus 20 extra queries and 32 packet refusals passed native and complete replay; 44,183 frames / 96,577 Owner observations | [`evidence/is-contiguous144-is-set-to1317-code-native-20261212`](evidence/is-contiguous144-is-set-to1317-code-native-20261212) |
 | HIA `contiguous(memory_format)` / 1317 actual native | All 1,428 cases / 214 backward cases passed native, full replay and HIA model; 36,630 frames / 87,725 Owner observations; selected archive restored | [`evidence/contiguous145-is-set-to1317-code-native-20261212`](evidence/contiguous145-is-set-to1317-code-native-20261212) |

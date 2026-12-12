@@ -1,0 +1,137 @@
+fn step(input:readbuf,output:mutbuf,state:buffer,entropy:readbuf) -> (buffer,u32) effects(alloc,read,write,trap) entry(start)
+block start(input:readbuf,output:mutbuf,state:buffer,entropy:readbuf)
+  out_len:usize = buffer.len(output)
+  minimum:usize = const() {"value":32}
+  writable:bool = compare.ge(out_len,minimum)
+  branch writable input_size(input,output,state) no_output(state)
+block no_output(ns:buffer)
+  none:u32 = const() {"value":0}
+  ret(ns,none)
+block input_size(si:readbuf,so:mutbuf,ss:buffer)
+  input_len:usize = buffer.len(si)
+  bytes:u64 = int.cast(input_len) {"mode":"wrap"}
+  header:u64 = const() {"value":64}
+  maximum:u64 = const() {"value":4096}
+  enough:bool = compare.ge(bytes,header)
+  bounded:bool = compare.le(bytes,maximum)
+  eight:u64 = const() {"value":8}
+  remainder:u64 = int.rem.checked(bytes,eight)
+  zero:u64 = const() {"value":0}
+  aligned:bool = compare.eq(remainder,zero)
+  range:bool = bool.and(enough,bounded)
+  valid:bool = bool.and(range,aligned)
+  branch valid input_header(si,so,ss,bytes) bad_packet(so,ss,bytes)
+block input_header(hi:readbuf,ho:mutbuf,hs:buffer,hbytes:u64)
+  zero_h:u64 = const() {"value":0}
+  eight_h:u64 = const() {"value":8}
+  declared_at:u64 = const() {"value":56}
+  magic:u64 = call(hi,zero_h) {"function":"getr"}
+  version:u64 = call(hi,eight_h) {"function":"getr"}
+  declared:u64 = call(hi,declared_at) {"function":"getr"}
+  expected_magic:u64 = const() {"value":3544415706216025672}
+  expected_version:u64 = const() {"value":1}
+  magic_ok:bool = compare.eq(magic,expected_magic)
+  version_ok:bool = compare.eq(version,expected_version)
+  size_ok:bool = compare.eq(declared,hbytes)
+  format_ok:bool = bool.and(magic_ok,version_ok)
+  header_ok:bool = bool.and(format_ok,size_ok)
+  branch header_ok output_size(hi,ho,hs,hbytes) bad_packet(ho,hs,hbytes)
+block output_size(oi:readbuf,oo:mutbuf,os:buffer,obytes:u64)
+  prefix:u64 = const() {"value":32}
+  required:u64 = int.add.wrap(obytes,prefix)
+  out_size:usize = buffer.len(oo)
+  out_bytes:u64 = int.cast(out_size) {"mode":"wrap"}
+  capacity_ok:bool = compare.ge(out_bytes,required)
+  branch capacity_ok geometry_header(oi,oo,os,obytes) bad_packet(oo,os,obytes)
+block geometry_header(gi:readbuf,go:mutbuf,gs:buffer,gbytes:u64)
+  rank_at:u64 = const() {"value":16}
+  shape_at:u64 = const() {"value":40}
+  stride_at:u64 = const() {"value":48}
+  rank:u64 = call(gi,rank_at) {"function":"getr"}
+  shape:u64 = call(gi,shape_at) {"function":"getr"}
+  strides:u64 = call(gi,stride_at) {"function":"getr"}
+  max_rank:u64 = const() {"value":64}
+  outside_rank:bool = compare.gt(rank,max_rank)
+  branch outside_rank copy_begin(gi,go,gs,gbytes,rank,shape,strides) geometry_bounds(gi,go,gs,gbytes,rank,shape,strides)
+block geometry_bounds(bi:readbuf,bo:mutbuf,bs:buffer,bbytes:u64,brank:u64,bshape:u64,bstrides:u64)
+  header_b:u64 = const() {"value":64}
+  shape_after_header:bool = compare.ge(bshape,header_b)
+  stride_after_header:bool = compare.ge(bstrides,header_b)
+  shape_in_frame:bool = compare.le(bshape,bbytes)
+  stride_in_frame:bool = compare.le(bstrides,bbytes)
+  lower_ok:bool = bool.and(shape_after_header,stride_after_header)
+  upper_ok:bool = bool.and(shape_in_frame,stride_in_frame)
+  offsets_ok:bool = bool.and(lower_ok,upper_ok)
+  branch offsets_ok geometry_lengths(bi,bo,bs,bbytes,brank,bshape,bstrides) bad_geometry(bo,bs,bbytes)
+block geometry_lengths(li:readbuf,lo:mutbuf,ls:buffer,lbytes:u64,lrank:u64,lshape:u64,lstrides:u64)
+  eight_l:u64 = const() {"value":8}
+  required_l:u64 = int.mul.wrap(lrank,eight_l)
+  shape_remaining:u64 = int.sub.wrap(lbytes,lshape)
+  stride_remaining:u64 = int.sub.wrap(lbytes,lstrides)
+  complete_shape:bool = compare.le(required_l,shape_remaining)
+  complete_strides:bool = compare.le(required_l,stride_remaining)
+  shape_alignment:u64 = int.rem.checked(lshape,eight_l)
+  stride_alignment:u64 = int.rem.checked(lstrides,eight_l)
+  zero_l:u64 = const() {"value":0}
+  aligned_shape:bool = compare.eq(shape_alignment,zero_l)
+  aligned_strides:bool = compare.eq(stride_alignment,zero_l)
+  lengths_ok:bool = bool.and(complete_shape,complete_strides)
+  alignment_ok:bool = bool.and(aligned_shape,aligned_strides)
+  geometry_ok:bool = bool.and(lengths_ok,alignment_ok)
+  branch geometry_ok copy_begin(li,lo,ls,lbytes,lrank,lshape,lstrides) bad_geometry(lo,ls,lbytes)
+block copy_begin(ci:readbuf,co:mutbuf,cs:buffer,cbytes:u64,crank:u64,cshape:u64,cstrides:u64)
+  zero_c:u64 = const() {"value":0}
+  jump copy_loop(ci,co,cs,cbytes,crank,cshape,cstrides,zero_c)
+block copy_loop(pi:readbuf,po:mutbuf,ps:buffer,pbytes:u64,prank:u64,pshape:u64,pstrides:u64,pos:u64)
+  more:bool = compare.lt(pos,pbytes)
+  branch more copy_byte(pi,po,ps,pbytes,prank,pshape,pstrides,pos) invoke(pi,po,ps,pbytes,prank,pshape,pstrides)
+block copy_byte(xi:readbuf,xo:mutbuf,xs:buffer,xbytes:u64,xrank:u64,xshape:u64,xstrides:u64,xpos:u64)
+  source_at:usize = int.cast(xpos) {"mode":"wrap"}
+  byte:u8 = buffer.load(xi,source_at)
+  prefix_x:u64 = const() {"value":32}
+  target_offset:u64 = int.add.wrap(xpos,prefix_x)
+  target_at:usize = int.cast(target_offset) {"mode":"wrap"}
+  _ = buffer.store(xo,target_at,byte)
+  one_x:u64 = const() {"value":1}
+  next:u64 = int.add.wrap(xpos,one_x)
+  jump copy_loop(xi,xo,xs,xbytes,xrank,xshape,xstrides,next)
+block invoke(ii:readbuf,io:mutbuf,is:buffer,ibytes:u64,irank:u64,ishape:u64,istrides:u64)
+  index_at:u64 = const() {"value":24}
+  available_at:u64 = const() {"value":32}
+  index:u64 = call(ii,index_at) {"function":"getr"}
+  available:u64 = call(ii,available_at) {"function":"getr"}
+  prefix_i:u64 = const() {"value":32}
+  copied_shape:u64 = int.add.wrap(ishape,prefix_i)
+  copied_strides:u64 = int.add.wrap(istrides,prefix_i)
+  actual:u64 = call(io,irank,copied_shape,copied_strides,index,available) {"function":"rankn_checked_linear_offset"}
+  result_bytes:u64 = int.add.wrap(ibytes,prefix_i)
+  success:u64 = const() {"value":0}
+  jump reply(io,is,success,actual,ibytes,result_bytes)
+block bad_packet(eo:mutbuf,es:buffer,ebytes:u64)
+  packet_error:u64 = const() {"value":1}
+  zero_e:u64 = const() {"value":0}
+  error_bytes:u64 = const() {"value":32}
+  jump reply(eo,es,packet_error,zero_e,ebytes,error_bytes)
+block bad_geometry(fo:mutbuf,fs:buffer,fbytes:u64)
+  geometry_error:u64 = const() {"value":2}
+  zero_f:u64 = const() {"value":0}
+  failure_bytes:u64 = const() {"value":32}
+  jump reply(fo,fs,geometry_error,zero_f,fbytes,failure_bytes)
+block reply(ro:mutbuf,rs:buffer,status:u64,encoded:u64,request_bytes:u64,response_bytes:u64)
+  response_magic:u64 = const() {"value":3544424463939554888}
+  at0:u64 = const() {"value":0}
+  at8:u64 = const() {"value":8}
+  at16:u64 = const() {"value":16}
+  at24:u64 = const() {"value":24}
+  stored0:u64 = call(ro,at0,response_magic) {"function":"putw"}
+  stored1:u64 = call(ro,at8,status) {"function":"putw"}
+  stored2:u64 = call(ro,at16,encoded) {"function":"putw"}
+  stored3:u64 = call(ro,at24,request_bytes) {"function":"putw"}
+  written:u32 = int.cast(response_bytes) {"mode":"wrap"}
+  ret(rs,written)
+end
+fn close(state:buffer) -> () effects(alloc,trap) entry(start)
+block start(state:buffer)
+  _ = owner.drop(state)
+  ret()
+end
