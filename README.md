@@ -10,6 +10,7 @@ HeptaTorch 使用 **HIA 原生源码**实现张量数值、对象分配、梯度
 
 | 实现或候选 | 已完成的实际工作 | 剩余验收 |
 | --- | --- | --- |
+| [Rank-N broadcast shape reference](evidence/scope-broadcast-shapes-reference119182-20261212/README.md) | Complete fixed PyTorch shape comparison | 119,182 original cases; 119,178 comparable cases agree, four rank ABI boundaries retained; all 191 originals restored. Shape arithmetic only; Tensor and full PyTorch qualification remain open. |
 | HIA rank-N I64 default output layout / 1383 actual native | 2,559 对真实 PyTorch 输入、7,677 次请求；7,485 个成功输出的默认 shape／stride／物理字节一致；8,109 帧独立回放及完整归档恢复通过；新映像通过原 Tensor 与旧功能共存回归 | [完整实现、原件和回归](evidence/rankn-i64-default-native-20261212/README.md)；超大空张量仍有 6 次操作接受域差异及 1 项输入构造差异，完整保留并继续闭合 |
 | [Rank-N geometry 1347 source](tools/current_runtime/tensor_rankn_geometry_v1/PROTOCOL.md) | Complete source and one independent cold build | Wire 147 v1, CPU dtype 0/1/2/4/5/6, rank 0..64; 53 production files, 26 compiled units and one link; 933 originals fully restored. Runtime and full PyTorch qualification remain separate. |
 | HIA rank-N I64 broadcast add/sub/mul / 1365 actual native | 2,401 对真实 PyTorch 输入、7,203 次请求及实际 OOM／恢复通过；新映像另行通过原 1,656 个 Tensor 案例和旧功能共存 | [完整实现、独立回放和回归](evidence/rankn-i64-binary-native-20261212/README.md)；149 明确输出 C-contiguous，4,602 项默认 Torch stride 差异完整保留；默认布局由 150 后继独立验证 |
