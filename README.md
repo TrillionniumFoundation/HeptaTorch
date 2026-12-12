@@ -10,6 +10,7 @@ HeptaTorch 使用 **HIA 原生源码**实现张量数值、对象分配、梯度
 
 | 实现或候选 | 已完成的实际工作 | 剩余验收 |
 | --- | --- | --- |
+| HIA checked rank-N broadcast iterator / native | 原 109,076 个算术案例和 43 个协议控制全部机器码通过；109,119 帧、54,247,105 原始传输字节独立回放通过 | [可重建源码、完整原件及恢复回放](evidence/rankn-broadcast-native-20261212/README.md)；广播 Tensor 算子另行接入 |
 | HIA checked rank-N broadcast shape planning | New source; 119,182 guarded arithmetic cases and 20 semantic mutation controls passed; refusals preserve all memory; complete original results archived; native integration pending | [`evidence/rankn-checked-broadcast-shape-model-20261212`](evidence/rankn-checked-broadcast-shape-model-20261212) |
 | HIA rank-N Tensor / 1347 actual native | 修复真实编译失败；两次完整 26-object 冷构建逐字节一致；1,656 个 PyTorch 对照案例、实际 OOM／释放恢复、旧算子共存和完整回滚通过 | [完整实现与实际证据](evidence/rankn-native-tensor-20261212/README.md)；覆盖 rank 0–64 的六 dtype 存储／几何／生命周期，高维通用算子、AD 和完整原 35 组仍独立验收 |
 | HIA checked rank-N iterator / native | 原 42,218 个算术案例及 29 个协议控制全部通过机器码执行；完整 42,247 帧独立回放通过 | [可重建源码与完整原件](evidence/rankn-native-iterator-20261212/README.md)；此项为独立迭代器验证，Tensor ABI 另行验收 |

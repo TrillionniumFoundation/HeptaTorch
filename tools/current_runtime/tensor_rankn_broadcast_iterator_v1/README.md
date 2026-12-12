@@ -1,5 +1,10 @@
 # Checked rank-N broadcast HIA iterator
 
+The unchanged helper has now also passed [actual native execution and complete
+independent replay](native/README.md): all 109,076 original arithmetic cases,
+43 packet controls and 109,119 retained frames. The model result below remains
+its original separate record; Tensor/operator integration is still a distinct gate.
+
 `rankn_checked_broadcast_offset(ctx, output_rank, output_shape_base, input_rank, input_shape_base, input_stride_base, output_linear_index, available_elements)` returns a relative input element offset plus one, or zero for refusal. It aligns input axes with output axes from the right. An input axis of size one contributes zero; every other input axis must match its corresponding output extent. Missing leading input axes also contribute zero. Scalar input and output ranks are supported.
 
 The helper accepts ranks 0 through 64 and nonnegative u64 words. It rejects incompatible shapes, an input rank above the output rank, zero capacity, empty output iteration, an out-of-range output logical index, and a relative offset outside the supplied capacity. Division before multiplication bounds each contribution and the total offset. It never computes a potentially overflowing logical-size product.
