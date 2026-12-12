@@ -1,0 +1,72 @@
+fn rankn_views_metadata_valid(s:mutbuf,node:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,node:u64)
+  pointer:u64 = call(s,node) {"function":"dptr"}
+  scratch_field:u64 = const() {"value":616}
+  scratch_at:u64 = int.add.wrap(pointer,scratch_field)
+  scratch:u64 = call(s,scratch_at) {"function":"getw"}
+  zero:u64 = const() {"value":0}
+  clean:bool = compare.eq(scratch,zero)
+  branch clean counts(s,node,pointer) bad()
+block counts(co_s:mutbuf,co_node:u64,co_pointer:u64)
+  incoming_field:u64 = const() {"value":208}
+  incoming_at:u64 = int.add.wrap(co_pointer,incoming_field)
+  incoming:u64 = call(co_s,incoming_at) {"function":"getw"}
+  retained_field:u64 = const() {"value":600}
+  retained_at:u64 = int.add.wrap(co_pointer,retained_field)
+  retained:u64 = call(co_s,retained_at) {"function":"getw"}
+  exact_retains:bool = compare.eq(incoming,retained)
+  branch exact_retains fields(co_s,co_node,co_pointer) bad()
+block fields(fi_s:mutbuf,fi_node:u64,fi_pointer:u64)
+  view_field:u64 = const() {"value":408}
+  view_at:u64 = int.add.wrap(fi_pointer,view_field)
+  view:u64 = call(fi_s,view_at) {"function":"getw"}
+  base_field:u64 = const() {"value":640}
+  base_at:u64 = int.add.wrap(fi_pointer,base_field)
+  base:u64 = call(fi_s,base_at) {"function":"getw"}
+  incarnation_field:u64 = const() {"value":648}
+  incarnation_at:u64 = int.add.wrap(fi_pointer,incarnation_field)
+  base_incarnation:u64 = call(fi_s,incarnation_at) {"function":"getw"}
+  snapshot_field:u64 = const() {"value":656}
+  snapshot_at:u64 = int.add.wrap(fi_pointer,snapshot_field)
+  snapshot:u64 = call(fi_s,snapshot_at) {"function":"getw"}
+  flags_field:u64 = const() {"value":664}
+  flags_at:u64 = int.add.wrap(fi_pointer,flags_field)
+  flags:u64 = call(fi_s,flags_at) {"function":"getw"}
+  fi_zero:u64 = const() {"value":0}
+  ordinary:bool = compare.eq(flags,fi_zero)
+  branch ordinary nonview(view,base,base_incarnation,snapshot) view_state(fi_s,fi_node,fi_pointer,view,flags,snapshot)
+block nonview(nv_view:u64,nv_base:u64,nv_inc:u64,nv_snapshot:u64)
+  pair:u64 = bit.or(nv_view,nv_base)
+  triple:u64 = bit.or(pair,nv_inc)
+  forbidden:u64 = bit.or(triple,nv_snapshot)
+  nv_zero:u64 = const() {"value":0}
+  root:bool = compare.eq(forbidden,nv_zero)
+  branch root good() bad()
+block view_state(vs_s:mutbuf,vs_node:u64,vs_pointer:u64,vs_view:u64,vs_flags:u64,vs_snapshot:u64)
+  one:u64 = const() {"value":1}
+  view_bit:bool = compare.eq(vs_view,one)
+  held_bit:bool = compare.eq(vs_flags,one)
+  held_field:u64 = const() {"value":600}
+  held_at:u64 = int.add.wrap(vs_pointer,held_field)
+  children:u64 = call(vs_s,held_at) {"function":"getw"}
+  vs_zero:u64 = const() {"value":0}
+  flattened:bool = compare.eq(children,vs_zero)
+  bits:bool = bool.and(view_bit,held_bit)
+  legal:bool = bool.and(bits,flattened)
+  branch legal root_check(vs_s,vs_node,vs_snapshot) bad()
+block root_check(rc_s:mutbuf,rc_node:u64,rc_snapshot:u64)
+  root_node:u64 = call(rc_s,rc_node) {"function":"to_view_base_node"}
+  rc_zero:u64 = const() {"value":0}
+  root_valid:bool = compare.ne(root_node,rc_zero)
+  branch root_valid version(rc_s,rc_node,rc_snapshot) bad()
+block version(ve_s:mutbuf,ve_node:u64,ve_snapshot:u64)
+  current:u64 = call(ve_s,ve_node) {"function":"tversion"}
+  not_future:bool = compare.le(ve_snapshot,current)
+  branch not_future good() bad()
+block good()
+  success:u64 = const() {"value":1}
+  ret(success)
+block bad()
+  failure:u64 = const() {"value":0}
+  ret(failure)
+end
