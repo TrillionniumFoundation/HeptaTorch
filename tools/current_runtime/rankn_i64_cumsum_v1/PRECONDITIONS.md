@@ -1,0 +1,9 @@
+# Internal cumsum helper boundaries
+
+Public command validation occurs before any allocation. rankn_lookup performs complete live descriptor, geometry hold, Storage, Version and extent validation. rankn_i64_binary_admit restricts the input to I64 without a live gradient edge or requires_grad. rankn_i64_dim_normalize validates the signed dimension before even the temporary geometry allocation.
+
+rankn_i64_cumsum_tensor copies the source shape into a new owned geometry allocation, recomputes the complete zero-aware count and canonical strides using unchanged parent helpers, requires count equality with the original descriptor, and constructs exactly one fresh descriptor/data Storage/Version via rankn_make_descriptor. The existing global packet transaction owns cleanup on any failure.
+
+rankn_i64_cumsum_fill revalidates both complete descriptors after allocation and requires equal counts. Empty counts return before requesting a nonzero Storage span. For nonempty inputs it validates positive selected extent and inner size, bounds extent*inner without overflow, checks divisibility of total count, and verifies the target has exactly count I64 words. All geometry/data addresses are read after these allocations. Neither fill nor lane allocates or changes geometry/Storage/Version. The exact output shape and C layout are established by the private constructor, and fill is called only by that constructor.
+
+A lane's first logical index is (lane//inner)*(extent*inner)+(lane%inner). Each step requires logical index<count, calls the original rankn_checked_linear_offset on the complete validated source geometry/capacity, then reads one I64 word, adds it with wrapping, and writes the corresponding C output word. Maximum count is 16777216 and input rank is at most 64. The lane has one mutbuf capability and each function/block has at most sixteen parameters. Private functions are not new public arbitrary-buffer interfaces.
