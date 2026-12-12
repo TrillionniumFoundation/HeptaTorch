@@ -46,10 +46,14 @@ semantic checker with the native controller. It is not a second independent
 numerical oracle. Its accumulated 2,427,011,328 Owner bytes are stored without
 loss in 2,976 unique Owners and 8,028 compressed blocks.
 
-The separate pinned PyTorch producer completed all 496 recipes and 1,488 actual
-calls with exit zero and complete streams. Its full independent reference reader
-and native/reference layout comparison remain separate gates; until their
-actual reports are admitted, this document does not claim those gates passed.
+The fresh pinned PyTorch producer and full independent integer IEEE reader now
+passed all 496 recipes / 1,488 actual calls / 8,742 output words. The native/Torch
+comparison matched all eleven snapshot fields, including complete physical
+bytes and strides, with the original lifetime predicates preserved. The complete
+new cold/native archive and seven-file reference are published in
+[the independently restored execution record](../../../evidence/rankn-f32-binary1525-independent-20261212/README.md).
+The original Torch producer verifies input invariance after each call but retains
+only initial input snapshots; this boundary remains explicit in the new reader.
 
 The initial local source-preparation process exited 137 before compilation. A
 new captured preparation completed the entire source inverse, then the actual
