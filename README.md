@@ -10,6 +10,7 @@ HeptaTorch 使用 **HIA 原生源码**实现张量数值、对象分配、梯度
 
 | 实现或候选 | 已完成的实际工作 | 剩余验收 |
 | --- | --- | --- |
+| CPU I64 cumextrema157 independent replay | All 20 reader sources; 43,264 fixed cases and 137,290 record files independently reconstructed; 258,051 frames and 679,548 complete Owner observations | [Complete source, original H and reports](evidence/rankn-i64-cumextrema157-independent-pure-v1/README.md); raw numerical artifacts remain external; full schema and both allocation-failure points remain open |
 | CPU I64 cummin/cummax source1443 | Complete 1443-function HIA source, 43,264-case fixed reference and own 28-unit cold build PASS | [Source, reference and cold build](evidence/rankn-i64-cumextrema1443-source-reference-cold-v1/README.md); native and independent replay qualification remain separate; no full schema credit |
 | Singleton-copy1433 original96 plus independent3 | Own1433 native and independent replay PASS for 99 fixed cases; all 534 frames, 515 complete Owners and 13 source files | [Complete native and replay results](evidence/rankn152-singleton1433-finite99-native-pure-20261212/README.md); 117 protocol refusals include eight late failures; full135318 and other resource roles remain open |
 | Singleton-copy1433 original resource role 7 | Own1433 native 128 MiB pressure rollback/recovery and independent replay PASS; 28 current source files, all 25 frames and nine complete Owners | [Complete source and results](evidence/rankn152-singleton1433-role7-native-pure-20261212/README.md); other resource roles and full135318 remain open; canonical800 unchanged |
