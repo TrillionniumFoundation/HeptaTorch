@@ -1,0 +1,59 @@
+fn rankn_i64_multi_fill(s:mutbuf,source:u64,output:u64,mask:u64,action:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,source:u64,output:u64,mask:u64,action:u64)
+  initialized:u64 = call(s,output,action) {"function":"rankn_i64_multi_initialize"}
+  zero:u64 = const() {"value":0}
+  ready:bool = compare.ne(initialized,zero)
+  branch ready count(s,source,output,mask,action) failed(s)
+block count(co_s:mutbuf,co_source:u64,co_output:u64,co_mask:u64,co_action:u64)
+  p:u64 = call(co_s,co_source) {"function":"dptr"}
+  count_field:u64 = const() {"value":8}
+  count_at:u64 = int.add.wrap(p,count_field)
+  input_count:u64 = call(co_s,count_at) {"function":"getw"}
+  co_zero:u64 = const() {"value":0}
+  jump loop(co_s,co_source,co_output,co_mask,co_action,input_count,co_zero)
+block loop(lo_s:mutbuf,lo_source:u64,lo_output:u64,lo_mask:u64,lo_action:u64,lo_count:u64,lo_index:u64)
+  more:bool = compare.lt(lo_index,lo_count)
+  branch more map(lo_s,lo_source,lo_output,lo_mask,lo_action,lo_count,lo_index) done()
+block map(ma_s:mutbuf,ma_source:u64,ma_output:u64,ma_mask:u64,ma_action:u64,ma_count:u64,ma_index:u64)
+  encoded:u64 = call(ma_s,ma_source,ma_mask,ma_index) {"function":"rankn_i64_multi_output_index"}
+  ma_zero:u64 = const() {"value":0}
+  mapped:bool = compare.ne(encoded,ma_zero)
+  branch mapped input(ma_s,ma_source,ma_output,ma_mask,ma_action,ma_count,ma_index,encoded) failed(ma_s)
+block input(in_s:mutbuf,in_source:u64,in_output:u64,in_mask:u64,in_action:u64,in_count:u64,in_index:u64,in_encoded:u64)
+  one:u64 = const() {"value":1}
+  target:u64 = int.sub.wrap(in_encoded,one)
+  word:u64 = call(in_s,in_source,in_index) {"function":"rankn_i64_multi_load"}
+  in_zero:u64 = const() {"value":0}
+  error:u64 = call(in_s,in_zero) {"function":"getw"}
+  loaded:bool = compare.eq(error,in_zero)
+  branch loaded output(in_s,in_source,in_output,in_mask,in_action,in_count,in_index,target,word) failed(in_s)
+block output(ou_s:mutbuf,ou_source:u64,ou_output:u64,ou_mask:u64,ou_action:u64,ou_count:u64,ou_index:u64,ou_target:u64,ou_word:u64)
+  previous:u64 = call(ou_s,ou_output,ou_target) {"function":"rankn_i64_multi_load"}
+  ou_zero:u64 = const() {"value":0}
+  output_error:u64 = call(ou_s,ou_zero) {"function":"getw"}
+  observed:bool = compare.eq(output_error,ou_zero)
+  branch observed combine(ou_s,ou_source,ou_output,ou_mask,ou_action,ou_count,ou_index,ou_target,ou_word,previous) failed(ou_s)
+block combine(cm_s:mutbuf,cm_source:u64,cm_output:u64,cm_mask:u64,cm_action:u64,cm_count:u64,cm_index:u64,cm_target:u64,cm_word:u64,cm_previous:u64)
+  combined:u64 = call(cm_action,cm_previous,cm_word) {"function":"rankn_i64_reduce_combine"}
+  stored:u64 = call(cm_s,cm_output,cm_target,combined) {"function":"rankn_i64_default_store"}
+  cm_zero:u64 = const() {"value":0}
+  written:bool = compare.ne(stored,cm_zero)
+  cm_one:u64 = const() {"value":1}
+  next:u64 = int.add.wrap(cm_index,cm_one)
+  branch written loop(cm_s,cm_source,cm_output,cm_mask,cm_action,cm_count,next) failed(cm_s)
+block done()
+  success:u64 = const() {"value":1}
+  ret(success)
+block failed(fa_s:mutbuf)
+  fa_zero:u64 = const() {"value":0}
+  existing:u64 = call(fa_s,fa_zero) {"function":"getw"}
+  absent:bool = compare.eq(existing,fa_zero)
+  branch absent corrupt(fa_s) zero_result()
+block corrupt(cr_s:mutbuf)
+  code:u64 = const() {"value":9}
+  refused:u64 = call(cr_s,code) {"function":"terror"}
+  ret(refused)
+block zero_result()
+  failure:u64 = const() {"value":0}
+  ret(failure)
+end

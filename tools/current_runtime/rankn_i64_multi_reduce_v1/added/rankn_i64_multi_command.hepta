@@ -1,0 +1,39 @@
+fn rankn_i64_multi_command(r:readbuf,o:mutbuf,s:mutbuf,rec:u64,at:u64,floor:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(r:readbuf,o:mutbuf,s:mutbuf,rec:u64,at:u64,floor:u64)
+  admitted:u64 = call(r,s,rec,floor) {"function":"rankn_i64_multi_header"}
+  zero:u64 = const() {"value":0}
+  valid:bool = compare.ne(admitted,zero)
+  branch valid lookup(r,o,s,rec,at) failed(s,o,at)
+block lookup(lu_r:readbuf,lu_o:mutbuf,lu_s:mutbuf,lu_rec:u64,lu_at:u64)
+  count_field:u64 = const() {"value":8}
+  startnode:u64 = call(lu_s,count_field) {"function":"getw"}
+  handle_field:u64 = const() {"value":24}
+  handle_at:u64 = int.add.wrap(lu_rec,handle_field)
+  handle:u64 = call(lu_r,handle_at) {"function":"getr"}
+  source:u64 = call(lu_s,handle) {"function":"rankn_lookup"}
+  lu_zero:u64 = const() {"value":0}
+  found:bool = compare.ne(source,lu_zero)
+  branch found reduce(lu_r,lu_o,lu_s,lu_rec,lu_at,startnode,source) failed(lu_s,lu_o,lu_at)
+block reduce(rd_r:readbuf,rd_o:mutbuf,rd_s:mutbuf,rd_rec:u64,rd_at:u64,rd_startnode:u64,rd_source:u64)
+  field16:u64 = const() {"value":16}
+  at16:u64 = int.add.wrap(rd_rec,field16)
+  action:u64 = call(rd_r,at16) {"function":"getr"}
+  field32:u64 = const() {"value":32}
+  at32:u64 = int.add.wrap(rd_rec,field32)
+  count:u64 = call(rd_r,at32) {"function":"getr"}
+  field40:u64 = const() {"value":40}
+  at40:u64 = int.add.wrap(rd_rec,field40)
+  offset:u64 = call(rd_r,at40) {"function":"getr"}
+  field48:u64 = const() {"value":48}
+  at48:u64 = int.add.wrap(rd_rec,field48)
+  keep:u64 = call(rd_r,at48) {"function":"getr"}
+  result_node:u64 = call(rd_r,rd_s,rd_source,action,offset,count,keep) {"function":"rankn_i64_multi_tensor"}
+  result_handle:u64 = call(rd_s,result_node,rd_startnode) {"function":"rankn_created_result"}
+  rd_zero:u64 = const() {"value":0}
+  response_end:u64 = call(rd_s,rd_o,rd_at,result_handle,rd_zero) {"function":"rankn_i64_multi_emit_response"}
+  ret(response_end)
+block failed(fa_s:mutbuf,fa_o:mutbuf,fa_at:u64)
+  fa_zero:u64 = const() {"value":0}
+  failed_end:u64 = call(fa_s,fa_o,fa_at,fa_zero,fa_zero) {"function":"rankn_i64_multi_emit_response"}
+  ret(failed_end)
+end

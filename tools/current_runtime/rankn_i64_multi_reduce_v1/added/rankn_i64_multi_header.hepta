@@ -1,0 +1,71 @@
+fn rankn_i64_multi_header(r:readbuf,s:mutbuf,rec:u64,floor:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(r:readbuf,s:mutbuf,rec:u64,floor:u64)
+  eight:u64 = const() {"value":8}
+  version_at:u64 = int.add.wrap(rec,eight)
+  version:u64 = call(r,version_at) {"function":"getr"}
+  one:u64 = const() {"value":1}
+  version_valid:bool = compare.eq(version,one)
+  branch version_valid action(r,s,rec,floor) format(s)
+block action(ac_r:readbuf,ac_s:mutbuf,ac_rec:u64,ac_floor:u64)
+  action_field:u64 = const() {"value":16}
+  action_at:u64 = int.add.wrap(ac_rec,action_field)
+  operation:u64 = call(ac_r,action_at) {"function":"getr"}
+  ac_one:u64 = const() {"value":1}
+  ac_three:u64 = const() {"value":3}
+  ac_four:u64 = const() {"value":4}
+  is_sum:bool = compare.eq(operation,ac_one)
+  is_min:bool = compare.eq(operation,ac_three)
+  is_max:bool = compare.eq(operation,ac_four)
+  extrema:bool = bool.or(is_min,is_max)
+  action_valid:bool = bool.or(is_sum,extrema)
+  branch action_valid reserved(ac_r,ac_s,ac_rec,ac_floor) format(ac_s)
+block reserved(re_r:readbuf,re_s:mutbuf,re_rec:u64,re_floor:u64)
+  field48:u64 = const() {"value":48}
+  at48:u64 = int.add.wrap(re_rec,field48)
+  keep:u64 = call(re_r,at48) {"function":"getr"}
+  field56:u64 = const() {"value":56}
+  at56:u64 = int.add.wrap(re_rec,field56)
+  reserved_word:u64 = call(re_r,at56) {"function":"getr"}
+  re_zero:u64 = const() {"value":0}
+  re_one:u64 = const() {"value":1}
+  reserved_valid:bool = compare.eq(reserved_word,re_zero)
+  keep_valid:bool = compare.le(keep,re_one)
+  header_valid:bool = bool.and(reserved_valid,keep_valid)
+  branch header_valid count(re_r,re_s,re_rec,re_floor) format(re_s)
+block count(co_r:readbuf,co_s:mutbuf,co_rec:u64,co_floor:u64)
+  field32:u64 = const() {"value":32}
+  count_at:u64 = int.add.wrap(co_rec,field32)
+  dimension_count:u64 = call(co_r,count_at) {"function":"getr"}
+  limit:u64 = const() {"value":64}
+  bounded:bool = compare.le(dimension_count,limit)
+  branch bounded payload(co_r,co_s,co_rec,co_floor,dimension_count) domain(co_s)
+block payload(pa_r:readbuf,pa_s:mutbuf,pa_rec:u64,pa_floor:u64,pa_count:u64)
+  field40:u64 = const() {"value":40}
+  payload_at:u64 = int.add.wrap(pa_rec,field40)
+  offset:u64 = call(pa_r,payload_at) {"function":"getr"}
+  pa_zero:u64 = const() {"value":0}
+  empty:bool = compare.eq(pa_count,pa_zero)
+  branch empty no_payload(pa_s,offset) span(pa_r,pa_s,pa_floor,pa_count,offset)
+block no_payload(no_s:mutbuf,no_offset:u64)
+  no_zero:u64 = const() {"value":0}
+  absent:bool = compare.eq(no_offset,no_zero)
+  branch absent success() format(no_s)
+block span(sp_r:readbuf,sp_s:mutbuf,sp_floor:u64,sp_count:u64,sp_offset:u64)
+  width:u64 = const() {"value":8}
+  length:u64 = int.mul.wrap(sp_count,width)
+  in_packet:u64 = call(sp_r,sp_offset,length,sp_floor) {"function":"rankn_wire_range"}
+  sp_zero:u64 = const() {"value":0}
+  available:bool = compare.ne(in_packet,sp_zero)
+  branch available success() format(sp_s)
+block format(fo_s:mutbuf)
+  format_code:u64 = const() {"value":7}
+  format_result:u64 = call(fo_s,format_code) {"function":"terror"}
+  ret(format_result)
+block domain(do_s:mutbuf)
+  domain_code:u64 = const() {"value":2}
+  domain_result:u64 = call(do_s,domain_code) {"function":"terror"}
+  ret(domain_result)
+block success()
+  accepted:u64 = const() {"value":1}
+  ret(accepted)
+end

@@ -1,0 +1,54 @@
+fn rankn_i64_multi_output_index(s:mutbuf,node:u64,mask:u64,index:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,node:u64,mask:u64,index:u64)
+  p:u64 = call(s,node) {"function":"dptr"}
+  rank:u64 = call(s,p) {"function":"getw"}
+  shape:u64 = call(s,node) {"function":"rankn_shape_base"}
+  zero:u64 = const() {"value":0}
+  one:u64 = const() {"value":1}
+  jump loop(s,shape,mask,rank,index,one,zero)
+block loop(lo_s:mutbuf,lo_shape:u64,lo_mask:u64,lo_left:u64,lo_remaining:u64,lo_stride:u64,lo_output:u64)
+  lo_zero:u64 = const() {"value":0}
+  more:bool = compare.ne(lo_left,lo_zero)
+  branch more dimension(lo_s,lo_shape,lo_mask,lo_left,lo_remaining,lo_stride,lo_output) done(lo_s,lo_remaining,lo_output)
+block dimension(di_s:mutbuf,di_shape:u64,di_mask:u64,di_left:u64,di_remaining:u64,di_stride:u64,di_output:u64)
+  di_one:u64 = const() {"value":1}
+  axis:u64 = int.sub.wrap(di_left,di_one)
+  width:u64 = const() {"value":8}
+  delta:u64 = int.mul.wrap(axis,width)
+  at:u64 = int.add.wrap(di_shape,delta)
+  extent:u64 = call(di_s,at) {"function":"getw"}
+  di_zero:u64 = const() {"value":0}
+  positive:bool = compare.ne(extent,di_zero)
+  branch positive coordinate(di_s,di_shape,di_mask,axis,di_remaining,di_stride,di_output,extent) corrupt(di_s)
+block coordinate(co_s:mutbuf,co_shape:u64,co_mask:u64,co_axis:u64,co_remaining:u64,co_stride:u64,co_output:u64,co_extent:u64)
+  coordinate:u64 = int.rem.checked(co_remaining,co_extent)
+  next_remaining:u64 = int.div.checked(co_remaining,co_extent)
+  co_one:u64 = const() {"value":1}
+  bit:u64 = int.shl.checked(co_one,co_axis)
+  selected:u64 = bit.and(co_mask,bit)
+  co_zero:u64 = const() {"value":0}
+  reduced:bool = compare.ne(selected,co_zero)
+  branch reduced loop(co_s,co_shape,co_mask,co_axis,next_remaining,co_stride,co_output) kept(co_s,co_shape,co_mask,co_axis,next_remaining,co_stride,co_output,co_extent,coordinate)
+block kept(ke_s:mutbuf,ke_shape:u64,ke_mask:u64,ke_axis:u64,ke_remaining:u64,ke_stride:u64,ke_output:u64,ke_extent:u64,ke_coordinate:u64)
+  limit:u64 = const() {"value":16777216}
+  maximum:u64 = int.div.checked(limit,ke_stride)
+  bounded:bool = compare.le(ke_extent,maximum)
+  branch bounded accumulate(ke_s,ke_shape,ke_mask,ke_axis,ke_remaining,ke_stride,ke_output,ke_extent,ke_coordinate) corrupt(ke_s)
+block accumulate(ac_s:mutbuf,ac_shape:u64,ac_mask:u64,ac_axis:u64,ac_remaining:u64,ac_stride:u64,ac_output:u64,ac_extent:u64,ac_coordinate:u64)
+  contribution:u64 = int.mul.wrap(ac_coordinate,ac_stride)
+  output:u64 = int.add.wrap(ac_output,contribution)
+  stride:u64 = int.mul.wrap(ac_stride,ac_extent)
+  jump loop(ac_s,ac_shape,ac_mask,ac_axis,ac_remaining,stride,output)
+block done(do_s:mutbuf,do_remaining:u64,do_output:u64)
+  do_zero:u64 = const() {"value":0}
+  exhausted:bool = compare.eq(do_remaining,do_zero)
+  branch exhausted encode(do_output) corrupt(do_s)
+block encode(en_output:u64)
+  en_one:u64 = const() {"value":1}
+  encoded:u64 = int.add.wrap(en_output,en_one)
+  ret(encoded)
+block corrupt(cr_s:mutbuf)
+  code:u64 = const() {"value":9}
+  refused:u64 = call(cr_s,code) {"function":"terror"}
+  ret(refused)
+end

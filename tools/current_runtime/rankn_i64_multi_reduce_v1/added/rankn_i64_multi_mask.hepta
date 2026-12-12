@@ -1,0 +1,40 @@
+fn rankn_i64_multi_mask(r:readbuf,s:mutbuf,rank:u64,offset:u64,count:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(r:readbuf,s:mutbuf,rank:u64,offset:u64,count:u64)
+  zero:u64 = const() {"value":0}
+  empty:bool = compare.eq(count,zero)
+  branch empty all() loop(r,s,rank,offset,count,zero,zero)
+block all()
+  all_bits:u64 = const() {"value":18446744073709551615}
+  ret(all_bits)
+block loop(lo_r:readbuf,lo_s:mutbuf,lo_rank:u64,lo_offset:u64,lo_count:u64,lo_index:u64,lo_mask:u64)
+  more:bool = compare.lt(lo_index,lo_count)
+  branch more read(lo_r,lo_s,lo_rank,lo_offset,lo_count,lo_index,lo_mask) done(lo_mask)
+block read(re_r:readbuf,re_s:mutbuf,re_rank:u64,re_offset:u64,re_count:u64,re_index:u64,re_mask:u64)
+  width:u64 = const() {"value":8}
+  delta:u64 = int.mul.wrap(re_index,width)
+  at:u64 = int.add.wrap(re_offset,delta)
+  raw:u64 = call(re_r,at) {"function":"getr"}
+  encoded:u64 = call(re_s,re_rank,raw) {"function":"rankn_i64_dim_normalize"}
+  re_zero:u64 = const() {"value":0}
+  valid:bool = compare.ne(encoded,re_zero)
+  branch valid add(re_r,re_s,re_rank,re_offset,re_count,re_index,re_mask,encoded) failed()
+block add(ad_r:readbuf,ad_s:mutbuf,ad_rank:u64,ad_offset:u64,ad_count:u64,ad_index:u64,ad_mask:u64,ad_encoded:u64)
+  one:u64 = const() {"value":1}
+  axis:u64 = int.sub.wrap(ad_encoded,one)
+  bit:u64 = int.shl.checked(one,axis)
+  previous:u64 = bit.and(ad_mask,bit)
+  ad_zero:u64 = const() {"value":0}
+  unseen:bool = compare.eq(previous,ad_zero)
+  next_mask:u64 = bit.or(ad_mask,bit)
+  next_index:u64 = int.add.wrap(ad_index,one)
+  branch unseen loop(ad_r,ad_s,ad_rank,ad_offset,ad_count,next_index,next_mask) duplicate(ad_s)
+block duplicate(du_s:mutbuf)
+  code:u64 = const() {"value":2}
+  refused:u64 = call(du_s,code) {"function":"terror"}
+  ret(refused)
+block failed()
+  failure:u64 = const() {"value":0}
+  ret(failure)
+block done(done_mask:u64)
+  ret(done_mask)
+end
