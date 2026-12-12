@@ -1,0 +1,9 @@
+# Count158: complete independent pure source and actual results
+
+This increment includes all20 frozen pure-reader source files and complete parent-file inverses, the complete preparation inputs, actual242 SOURCE rejection controls, and the full original H receipts and reports for the unique82274-case pure replay. It follows the published148-file count158 native producer. Packaging executes no numerical, source-control, native or Torch job.
+
+Preparation fed1 and SOURCE ff03 retain their complete original requests and output. SOURCE actually exercised242 new controls; the original188 and302 are historical ancestry and were not reexecuted. Every source byte and physical mode is preserved. Git uses the explicit ordinary100644 projection.
+
+Unique pure ff4d exited0 with11711 stdout bytes and0 stderr bytes. Its full emitted report equals the physical report:82274 cases (55382 successes,20898 IndexError and5994 RuntimeError refusals),1495 children,49858 complete frames,181090 Owner observations,21007 Owner objects and29985 native record files. All17 fields,8596 empty results,actual Version mutations and both alias/output releases remain checked. The151 protocol refusals include8 late transactions. Entire native report and exact reviewed request are reconstructed without omitted fields.
+
+The original large Owner/frames/reference records and large pure/source/preparation metadata outputs remain in explicitly indexed external directories. This small increment does not claim their complete offline restoration. Known transport failures are preserved. No Tensor process, Torch, HIA interpreter or subprocess ran during pure replay. OOM, AD, other dtypes, full PyTorch schema coverage and default-runtime promotion remain outside this qualification; no parent or other-candidate qualification is transferred.
