@@ -10,6 +10,7 @@ HeptaTorch 使用 **HIA 原生源码**实现张量数值、对象分配、梯度
 
 | 实现或候选 | 已完成的实际工作 | 剩余验收 |
 | --- | --- | --- |
+| [Rank-N geometry 1347 source](tools/current_runtime/tensor_rankn_geometry_v1/PROTOCOL.md) | Complete source and one independent cold build | Wire 147 v1, CPU dtype 0/1/2/4/5/6, rank 0..64; 53 production files, 26 compiled units and one link; 933 originals fully restored. Runtime and full PyTorch qualification remain separate. |
 | HIA rank-N I64 broadcast add/sub/mul / 1365 actual native | 2,401 对真实 PyTorch 输入、7,203 次请求及实际 OOM／恢复通过；新映像另行通过原 1,656 个 Tensor 案例和旧功能共存 | [完整实现、独立回放和回归](evidence/rankn-i64-binary-native-20261212/README.md)；149 明确输出 C-contiguous，4,602 项默认 Torch stride 差异完整保留并由下一候选处理 |
 | HIA rank-N I64 sum/prod/amin/amax / 1353 actual native | 新增四个 rank 0–64 全轴归约；1,263 个真实 PyTorch 输入、5,052 次请求通过；新映像另行通过原 1,656 个 Tensor 案例与旧功能共存回归 | [实现、独立回放及新映像回归](evidence/rankn-i64-reduce-native-20261212/README.md)；限定 I64／CPU／无梯度，全 API 和按轴归约仍另行实现 |
 | HIA checked rank-N broadcast iterator / native | 原 109,076 个算术案例和 43 个协议控制全部机器码通过；109,119 帧、54,247,105 原始传输字节独立回放通过 | [可重建源码、完整原件及恢复回放](evidence/rankn-broadcast-native-20261212/README.md)；广播 Tensor 算子另行接入 |
