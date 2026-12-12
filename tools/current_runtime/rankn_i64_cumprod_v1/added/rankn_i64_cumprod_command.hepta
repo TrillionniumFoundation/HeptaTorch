@@ -1,0 +1,56 @@
+fn rankn_i64_cumprod_command(r:readbuf,o:mutbuf,s:mutbuf,rec:u64,at:u64,floor:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(r:readbuf,o:mutbuf,s:mutbuf,rec:u64,at:u64,floor:u64)
+  eight:u64 = const() {"value":8}
+  version_at:u64 = int.add.wrap(rec,eight)
+  version:u64 = call(r,version_at) {"function":"getr"}
+  action_field:u64 = const() {"value":16}
+  action_at:u64 = int.add.wrap(rec,action_field)
+  action:u64 = call(r,action_at) {"function":"getr"}
+  one:u64 = const() {"value":1}
+  version_valid:bool = compare.eq(version,one)
+  action_valid:bool = compare.eq(action,one)
+  valid:bool = bool.and(version_valid,action_valid)
+  branch valid fields(r,o,s,rec,at) format(s,o,at)
+block fields(fi_r:readbuf,fi_o:mutbuf,fi_s:mutbuf,fi_rec:u64,fi_at:u64)
+  field32:u64 = const() {"value":32}
+  at32:u64 = int.add.wrap(fi_rec,field32)
+  dim:u64 = call(fi_r,at32) {"function":"getr"}
+  field40:u64 = const() {"value":40}
+  at40:u64 = int.add.wrap(fi_rec,field40)
+  reserved40:u64 = call(fi_r,at40) {"function":"getr"}
+  field48:u64 = const() {"value":48}
+  at48:u64 = int.add.wrap(fi_rec,field48)
+  reserved48:u64 = call(fi_r,at48) {"function":"getr"}
+  field56:u64 = const() {"value":56}
+  at56:u64 = int.add.wrap(fi_rec,field56)
+  reserved56:u64 = call(fi_r,at56) {"function":"getr"}
+  fi_zero:u64 = const() {"value":0}
+  reserved_pair:u64 = bit.or(reserved40,reserved48)
+  all_reserved:u64 = bit.or(reserved_pair,reserved56)
+  fields_valid:bool = compare.eq(all_reserved,fi_zero)
+  branch fields_valid lookup(fi_r,fi_o,fi_s,fi_rec,fi_at,dim) format(fi_s,fi_o,fi_at)
+block lookup(lu_r:readbuf,lu_o:mutbuf,lu_s:mutbuf,lu_rec:u64,lu_at:u64,lu_dim:u64)
+  count_field:u64 = const() {"value":8}
+  startnode:u64 = call(lu_s,count_field) {"function":"getw"}
+  handle_field:u64 = const() {"value":24}
+  handle_at:u64 = int.add.wrap(lu_rec,handle_field)
+  handle:u64 = call(lu_r,handle_at) {"function":"getr"}
+  source:u64 = call(lu_s,handle) {"function":"rankn_lookup"}
+  lu_zero:u64 = const() {"value":0}
+  found:bool = compare.ne(source,lu_zero)
+  branch found compute(lu_o,lu_s,lu_at,lu_dim,startnode,source) failed(lu_s,lu_o,lu_at)
+block compute(co_o:mutbuf,co_s:mutbuf,co_at:u64,co_dim:u64,co_startnode:u64,co_source:u64)
+  result_node:u64 = call(co_s,co_source,co_dim) {"function":"rankn_i64_cumprod_tensor"}
+  result_handle:u64 = call(co_s,result_node,co_startnode) {"function":"rankn_created_result"}
+  co_zero:u64 = const() {"value":0}
+  response_end:u64 = call(co_s,co_o,co_at,result_handle,co_zero) {"function":"rankn_i64_cumprod_emit_response"}
+  ret(response_end)
+block format(fo_s:mutbuf,fo_o:mutbuf,fo_at:u64)
+  format_error:u64 = const() {"value":7}
+  formatted:u64 = call(fo_s,format_error) {"function":"terror"}
+  jump failed(fo_s,fo_o,fo_at)
+block failed(fa_s:mutbuf,fa_o:mutbuf,fa_at:u64)
+  fa_zero:u64 = const() {"value":0}
+  failed_end:u64 = call(fa_s,fa_o,fa_at,fa_zero,fa_zero) {"function":"rankn_i64_cumprod_emit_response"}
+  ret(failed_end)
+end

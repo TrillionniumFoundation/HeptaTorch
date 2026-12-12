@@ -1,0 +1,7 @@
+# Independent fixed CPU I64 cumprod reference
+
+This directory freezes all 21,422 required-axis cases on 1,666 geometries before any candidate numerical execution. The complete cumsum input generator is recovered byte for byte by the recorded inverse; only the operation name changes. All ranks 0 through 64, original C/transpose/gap/offset/broadcast/overlap layouts, all fixed signed-axis cases, empty and scalar inputs, and all existing long-prefix and multi-lane inputs remain. Prefix product expectations are obtained independently by torch.cumprod on the pinned actual CPU wheel, never copied from cumsum or calculated by the candidate.
+
+Every successful output and every original input has all 17 snapshot fields, with complete physical and logical bytes, input immutability, version, Storage and Tensor relationships. All exceptions are recorded from actual Torch. The whole original observer/custody wrapper is preserved by a complete textual inverse. The original 11 and 12,567 custody checks, official package before/after manifests, fixed oracle lock, environment and budget are retained. Actual wheel d0f2af8 and target inventory31a77 remain distinct explicit identities.
+
+All 23 complete original reference-source files are included under origins/cumsum-inputs, including the full primary CPU cumulative kernel and accumulate-type sources. The method uses a required signed dimension; dtype conversion, out=, floating point, autograd and full upstream API coverage remain outside this finite domain. No existing runtime/native qualification transfers to opcode156.

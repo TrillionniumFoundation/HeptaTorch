@@ -10,6 +10,7 @@ HeptaTorch 使用 **HIA 原生源码**实现张量数值、对象分配、梯度
 
 | 实现或候选 | 已完成的实际工作 | 剩余验收 |
 | --- | --- | --- |
+| I64 cumprod: rank 0..64 HIA implementation | Complete 1437-function source, 31 fixed-reference source files, 21,422 reference cases and own 27-object cold build PASS | Required signed axis, CPU I64 only; dtype/out/AD and full API remain open |
 | I64 singleton copy: original resource role 7 | Native 128 MiB pressure rollback/recovery and independent replay PASS; complete 25 frames, 9 Owners and 22+27 source files | Original limits preserved; other roles, full135318 matrix and candidate1433 remain open |
 | Cumsum155 CPU Int64 independent pure replay | [Complete reader and actual replay](evidence/rankn-i64-cumsum1431-pure-20261212/README.md) | All 21,422 frozen cases and 18,360 physical records independently reconstructed, including 13,489 frames and 51,969 complete Owner observations. Complete 20-file reader and 188 new SOURCE controls; no Torch, native, or interpreter execution by the reader. Full schema and OOM remain open. |
 | Cumsum155 CPU Int64 native results | [Complete producer and actual native evidence](evidence/rankn-i64-cumsum1431-native-20261212/README.md) | 133 complete producer files; all 21,422 frozen cases (14,758 successful outputs and 6,664 expected refusals), 1,667 children, 13,489 frames and 51,969 complete Owner observations. 73/45/39 SOURCE refusals plus 3 growth positives. Raw records remain external; full schema and OOM stay open. |
