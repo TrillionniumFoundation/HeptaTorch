@@ -1,0 +1,29 @@
+fn rankn_i64_arg_mask(rank:u64,encoded_axis:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(rank:u64,encoded_axis:u64)
+  zero:u64 = const() {"value":0}
+  scalar:bool = compare.eq(rank,zero)
+  branch scalar done(zero) selection(rank,encoded_axis)
+block selection(se_rank:u64,se_axis:u64)
+  se_zero:u64 = const() {"value":0}
+  one:u64 = const() {"value":1}
+  flatten:bool = compare.eq(se_axis,se_zero)
+  branch flatten loop(se_rank,one,se_zero) single(se_axis)
+block single(si_axis:u64)
+  si_one:u64 = const() {"value":1}
+  axis:u64 = int.sub.wrap(si_axis,si_one)
+  bit:u64 = call(axis) {"function":"rankn_i64_dims_axis_bit"}
+  ret(bit)
+block loop(lo_remaining:u64,lo_bit:u64,lo_mask:u64)
+  lo_zero:u64 = const() {"value":0}
+  more:bool = compare.ne(lo_remaining,lo_zero)
+  branch more next(lo_remaining,lo_bit,lo_mask) done(lo_mask)
+block next(ne_remaining:u64,ne_bit:u64,ne_mask:u64)
+  ne_one:u64 = const() {"value":1}
+  two:u64 = const() {"value":2}
+  remaining:u64 = int.sub.wrap(ne_remaining,ne_one)
+  bit_next:u64 = int.mul.wrap(ne_bit,two)
+  mask_next:u64 = bit.or(ne_mask,ne_bit)
+  jump loop(remaining,bit_next,mask_next)
+block done(do_mask:u64)
+  ret(do_mask)
+end

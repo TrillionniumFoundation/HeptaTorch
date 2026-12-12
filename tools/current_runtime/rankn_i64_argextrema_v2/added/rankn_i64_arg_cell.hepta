@@ -1,0 +1,61 @@
+fn rankn_i64_arg_cell(s:mutbuf,source:u64,action:u64,inner:u64,extent:u64,index:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,source:u64,action:u64,inner:u64,extent:u64,index:u64)
+  zero:u64 = const() {"value":0}
+  has_inner:bool = compare.ne(inner,zero)
+  has_extent:bool = compare.ne(extent,zero)
+  nonempty:bool = bool.and(has_inner,has_extent)
+  branch nonempty prepare(s,source,action,inner,extent,index) corrupt(s)
+block prepare(pr_s:mutbuf,pr_source:u64,pr_action:u64,pr_inner:u64,pr_extent:u64,pr_index:u64)
+  outer:u64 = int.div.checked(pr_index,pr_inner)
+  within:u64 = int.rem.checked(pr_index,pr_inner)
+  outer_extent:u64 = int.mul.wrap(outer,pr_extent)
+  row_start:u64 = int.mul.wrap(outer_extent,pr_inner)
+  first:u64 = int.add.wrap(row_start,within)
+  initial:u64 = call(pr_s,pr_source,first) {"function":"rankn_i64_dims_load"}
+  pr_zero:u64 = const() {"value":0}
+  error:u64 = call(pr_s,pr_zero) {"function":"getw"}
+  read_ok:bool = compare.eq(error,pr_zero)
+  one:u64 = const() {"value":1}
+  branch read_ok loop(pr_s,pr_source,pr_action,pr_inner,pr_extent,first,one,initial,pr_zero) failed(pr_s)
+block loop(lo_s:mutbuf,lo_source:u64,lo_action:u64,lo_inner:u64,lo_extent:u64,lo_first:u64,lo_position:u64,lo_best:u64,lo_arg:u64)
+  more:bool = compare.lt(lo_position,lo_extent)
+  branch more read(lo_s,lo_source,lo_action,lo_inner,lo_extent,lo_first,lo_position,lo_best,lo_arg) done(lo_arg)
+block read(re_s:mutbuf,re_source:u64,re_action:u64,re_inner:u64,re_extent:u64,re_first:u64,re_position:u64,re_best:u64,re_arg:u64)
+  delta:u64 = int.mul.wrap(re_position,re_inner)
+  linear:u64 = int.add.wrap(re_first,delta)
+  word:u64 = call(re_s,re_source,linear) {"function":"rankn_i64_dims_load"}
+  re_zero:u64 = const() {"value":0}
+  current_error:u64 = call(re_s,re_zero) {"function":"getw"}
+  loaded:bool = compare.eq(current_error,re_zero)
+  branch loaded compare(re_s,re_source,re_action,re_inner,re_extent,re_first,re_position,re_best,re_arg,word) failed(re_s)
+block compare(co_s:mutbuf,co_source:u64,co_action:u64,co_inner:u64,co_extent:u64,co_first:u64,co_position:u64,co_best:u64,co_arg:u64,co_word:u64)
+  sign:u64 = const() {"value":9223372036854775808}
+  candidate_order:u64 = bit.xor(co_word,sign)
+  best_order:u64 = bit.xor(co_best,sign)
+  lower:bool = compare.lt(candidate_order,best_order)
+  higher:bool = compare.gt(candidate_order,best_order)
+  co_one:u64 = const() {"value":1}
+  is_min:bool = compare.eq(co_action,co_one)
+  is_max:bool = compare.ne(co_action,co_one)
+  better_min:bool = bool.and(is_min,lower)
+  better_max:bool = bool.and(is_max,higher)
+  better:bool = bool.or(better_min,better_max)
+  next_best:u64 = select(better,co_word,co_best)
+  next_arg:u64 = select(better,co_position,co_arg)
+  next_position:u64 = int.add.wrap(co_position,co_one)
+  jump loop(co_s,co_source,co_action,co_inner,co_extent,co_first,next_position,next_best,next_arg)
+block done(do_arg:u64)
+  ret(do_arg)
+block failed(fa_s:mutbuf)
+  fa_zero:u64 = const() {"value":0}
+  failure:u64 = call(fa_s,fa_zero) {"function":"getw"}
+  unreported:bool = compare.eq(failure,fa_zero)
+  branch unreported corrupt(fa_s) zero_result()
+block corrupt(cr_s:mutbuf)
+  error_code:u64 = const() {"value":9}
+  refused:u64 = call(cr_s,error_code) {"function":"terror"}
+  ret(refused)
+block zero_result()
+  absent:u64 = const() {"value":0}
+  ret(absent)
+end

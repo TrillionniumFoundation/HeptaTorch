@@ -1,0 +1,23 @@
+{
+  "schema": "heptatorch.argextrema.original-custody-wrapper-derivation.v1",
+  "before_sha256": "312886d9443b8a1fb9b9661cef42c83182b50ebc10dbdf650d5c4bac7929af7e",
+  "after_sha256": "22c91a704fd824e9996af4ee4c9c60850df31dd61331c7c49b3a387299815597",
+  "edits": [
+    {
+      "before": "\"\"\"Independent fixed-wheel CPU I64 tuple-dimension reductions; no HIA or native expectations.\"\"\"",
+      "after": "\"\"\"Independent fixed-wheel CPU I64 argmin/argmax; no HIA or native expectations.\"\"\"",
+      "count": 1
+    },
+    {
+      "before": "def observe(torch,spec):\n geometry=spec[\"geometry\"]\n raw=bytearray.fromhex(geometry[\"physical_hex\"])\n root=torch.frombuffer(raw,dtype=torch.int64)\n x=torch.as_strided(root,geometry[\"shape\"],geometry[\"strides\"],geometry[\"offset\"]).detach()\n before=snapshot(x);dimension=spec[\"dim\"]\n dims=tuple(dimension[\"axes\"]) if dimension[\"kind\"]==\"tuple\" else list(dimension[\"axes\"])\n need(dimension[\"kind\"] in (\"tuple\",\"list\") and (dimension[\"kind\"]!=\"list\" or not dims),\"frozen dimension representations\")\n need(spec[\"operation\"] in (\"sum\",\"amin\",\"amax\") and type(spec[\"keepdim\"]) is bool,\"frozen operation and flag\")\n row=dict(spec=spec,before=before)\n try:y=getattr(torch,spec[\"operation\"])(x,dim=dims,keepdim=spec[\"keepdim\"])\n except (RuntimeError,IndexError) as error:\n  after=snapshot(x);need(after==before,\"actual reduction rejection leaves the full input unchanged\")\n  row.update(status=\"REJECTED\",error_type=type(error).__name__,message=str(error),input_after=after)\n  return row\n after=snapshot(x);need(after==before,\"actual reduction leaves the full input unchanged\")\n row.update(status=\"SUCCESS\",output=snapshot(y),input_after=after,\n  same_tensor=y is x,same_storage=y.untyped_storage()._cdata==x.untyped_storage()._cdata)\n return row\n",
+      "after": "def observe(torch,spec):\n geometry=spec[\"geometry\"]\n raw=bytearray.fromhex(geometry[\"physical_hex\"])\n root=torch.frombuffer(raw,dtype=torch.int64)\n x=torch.as_strided(root,geometry[\"shape\"],geometry[\"strides\"],geometry[\"offset\"]).detach()\n before=snapshot(x);dimension=spec[\"dim\"]\n need(dimension[\"kind\"] in (\"none\",\"int\"),\"frozen optional dimension representation\")\n dim=dimension[\"value\"]\n need(dim is None if dimension[\"kind\"]==\"none\" else type(dim)is int and -(1<<63)<=dim<(1<<63),\"complete signedI64 axis domain\")\n need(spec[\"operation\"] in (\"argmin\",\"argmax\") and type(spec[\"keepdim\"])is bool,\"frozen arg-extrema operation and keepdim\")\n row=dict(spec=spec,before=before)\n try:y=getattr(torch,spec[\"operation\"])(x,dim=dim,keepdim=spec[\"keepdim\"])\n except (RuntimeError,IndexError)as error:\n  after=snapshot(x);need(after==before,\"actual index-reduction rejection leaves the full input unchanged\")\n  row.update(status=\"REJECTED\",error_type=type(error).__name__,message=str(error),input_after=after)\n  return row\n after=snapshot(x);need(after==before,\"actual index reduction leaves the full input unchanged\")\n row.update(status=\"SUCCESS\",output=snapshot(y),input_after=after,\n  same_tensor=y is x,same_storage=y.untyped_storage()._cdata==x.untyped_storage()._cdata)\n return row\n",
+      "count": 1
+    },
+    {
+      "before": "schema=\"heptatorch.rankn-i64-dimensions.fixed-reference.v1\"",
+      "after": "schema=\"heptatorch.rankn-i64-argextrema.fixed-reference.v1\"",
+      "count": 1
+    }
+  ],
+  "original_eleven_and12567_custody_checks_unchanged": true
+}

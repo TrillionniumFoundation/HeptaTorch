@@ -1,0 +1,39 @@
+{
+  "schema": "heptatorch.argextrema.fixed-case-derivation.v1",
+  "before_sha256": "f303b6ffb2a565e0c316358affa9b2f414ab40c3191727db1dbce298bbe48b85",
+  "after_sha256": "95521d7ef674c05043289c7fff839cab2e76e2b91010a6c2ca59d5d274e7ba01",
+  "edits": [
+    {
+      "before": "\"\"\"Finite CPU I64 dimension-reduction inputs, fixed before any observations.\"\"\"",
+      "after": "\"\"\"Finite CPU I64 argmin/argmax inputs, fixed before any observations.\"\"\"",
+      "count": 1
+    },
+    {
+      "before": "OPERATIONS=('sum','amin','amax')",
+      "after": "OPERATIONS=('argmin','argmax')",
+      "count": 1
+    },
+    {
+      "before": "def dimensions(rank):\n values=[];seen=set()\n def add(kind,dims,label):\n  dims=tuple(dims);key=(kind,dims)\n  if key not in seen:seen.add(key);values.append(dict(kind=kind,axes=list(dims),category=label))\n if rank<=4:\n  for mask in range(1<<rank):\n   axes=tuple(i for i in range(rank) if mask&(1<<i))\n   add('tuple',axes,'complete_axis_subset')\n   if axes:add('tuple',(i-rank for i in axes),'negative_axis_subset')\n   if len(axes)>1:add('tuple',reversed(axes),'reordered_axis_subset')\n   if len(axes)>2:add('tuple',axes[1:]+axes[:1],'rotated_axis_subset')\n else:\n  mid=rank//2;last=rank-1\n  for axes in ((),tuple(range(rank)),(0,),(mid,),(last,),(0,last),(0,mid,last),(1,rank-2)):\n   add('tuple',axes,'representative_axis_subset')\n  for axes in ((-rank,),(-1,),(-rank,-1),tuple(reversed(range(rank))),(last,0,mid),(0,mid,-1)):\n   add('tuple',axes,'negative_or_reordered_axes')\n add('list',(),'empty_dim_list')\n if rank==0:\n  for axes in ((0,),(-1,),(1,),(-2,),(0,-1),(0,0),(-1,-1)):\n   add('tuple',axes,'scalar_axis_boundary')\n else:\n  for axes in ((0,0),(0,-rank),(rank,),(-rank-1,),(0,rank)):\n   add('tuple',axes,'duplicate_or_out_of_range')\n return values\n",
+      "after": "def dimensions(rank):\n values=[];seen=set()\n def add(kind,value,category):\n  key=(kind,value)\n  if key not in seen:seen.add(key);values.append(dict(kind=kind,value=value,category=category))\n add('none',None,'flatten_all_axes')\n extent=max(rank,1)\n axes=range(extent) if rank<=8 else sorted({0,1,rank//2,rank-2,rank-1})\n for axis in axes:\n  add('int',axis,'valid_nonnegative_axis')\n  add('int',axis-extent,'valid_negative_axis')\n for axis in (extent,-extent-1,MIN_I64,MAX_I64):add('int',axis,'invalid_axis_boundary')\n return values\n",
+      "count": 1
+    },
+    {
+      "before": "def geometries():\n",
+      "after": "def base_geometries():\n",
+      "count": 1
+    },
+    {
+      "before": "def rows():\n",
+      "after": "def geometries():\n original=base_geometries();result=[]\n for item in original:\n  result.append(dict(item,index=len(result),origin_geometry_index=item['index'],case_extension='original'))\n seen=set()\n for item in original:\n  if item['numel']<=1:continue\n  key=(tuple(item['shape']),tuple(item['strides']),item['offset'],item['storage_elements'])\n  if key in seen:continue\n  seen.add(key)\n  raw=(-7).to_bytes(8,'little',signed=True)*item['storage_elements']\n  result.append(dict(item,index=len(result),origin_geometry_index=item['index'],case_extension='all_equal_ties',\n                     pattern='all_equal_ties',physical_hex=raw.hex()))\n return result\ndef rows():\n",
+      "count": 1
+    },
+    {
+      "before": "def census(rows):\n geometries_by_id={row['geometry']['index']:row['geometry'] for row in rows}\n counts={}\n for row in rows:\n  rank=row['geometry']['rank'];counts[str(rank)]=counts.get(str(rank),0)+1\n assert set(counts)=={str(x) for x in RANKS}\n assert {row['operation'] for row in rows}==set(OPERATIONS)\n return dict(cases=len(rows),geometries=len(geometries_by_id),ranks=list(RANKS),rank_cases=counts,\n   operations={name:sum(row['operation']==name for row in rows) for name in OPERATIONS},\n   layouts={name:sum(row['geometry']['layout']==name for row in rows) for name in LAYOUTS},\n   empty_input_cases=sum(row['geometry']['numel']==0 for row in rows),\n   empty_dim_list_cases=sum(row['dim']['kind']=='list' for row in rows),\n   keepdim_false=sum(not row['keepdim'] for row in rows),keepdim_true=sum(row['keepdim'] for row in rows),\n   low_rank_complete_axis_subsets=True,high_rank_representative_subsets_only=True,\n   no_native_outputs_used_to_construct_inputs=True)\n",
+      "after": "def census(rows):\n geometries_by_id={row['geometry']['index']:row['geometry'] for row in rows}\n ranks={str(rank):sum(row['geometry']['rank']==rank for row in rows)for rank in RANKS}\n assert all(n>0 for n in ranks.values())\n assert {row['operation']for row in rows}==set(OPERATIONS)\n return dict(cases=len(rows),geometries=len(geometries_by_id),ranks=list(RANKS),rank_cases=ranks,\n  operations={name:sum(row['operation']==name for row in rows)for name in OPERATIONS},\n  layouts={name:sum(row['geometry']['layout']==name for row in rows)for name in LAYOUTS},\n  empty_input_cases=sum(row['geometry']['numel']==0 for row in rows),\n  none_dimension_cases=sum(row['dim']['kind']=='none'for row in rows),\n  explicit_dimension_cases=sum(row['dim']['kind']=='int'for row in rows),\n  equal_tie_cases=sum(row['geometry']['case_extension']=='all_equal_ties'for row in rows),\n  keepdim_false=sum(not row['keepdim']for row in rows),keepdim_true=sum(row['keepdim']for row in rows),\n  low_ranks_through8_all_axes_and_negative_equivalents=True,high_rank_representative_axes_only=True,\n  all_i64_axis_boundary_inputs_fixed=True,no_native_outputs_used_to_construct_inputs=True)\n",
+      "count": 1
+    }
+  ],
+  "original_geometry_functions_preserved": true,
+  "candidate_outputs_used": false
+}
