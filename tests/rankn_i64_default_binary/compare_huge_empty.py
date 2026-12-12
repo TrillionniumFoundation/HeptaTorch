@@ -1,0 +1,114 @@
+#!/usr/bin/env python3
+"""Compare original huge-empty Torch capture with recorded native protocol controls.
+
+This is a receipt comparison, not another execution or independent native-frame
+replay. Native control transport lives in the implementation evidence archive.
+"""
+import argparse
+import hashlib
+import json
+from pathlib import Path
+
+
+def need(value, message):
+    if not value:
+        raise AssertionError(message)
+
+
+def sha(value):
+    return hashlib.sha256(value).hexdigest()
+
+
+def key(value):
+    return (value["dtype"], tuple(value["shape"]), tuple(value["strides"]),
+            value["offset"], value["storage_elements"], value["physical_hex"])
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--reference", type=Path, required=True)
+    parser.add_argument("--native-control", type=Path, required=True)
+    parser.add_argument("--output", type=Path, required=True)
+    args = parser.parse_args()
+    root = args.reference
+    raw = (root / "observations.jsonl").read_bytes()
+    report = json.loads((root / "report.json").read_bytes())
+    process = json.loads((root / "process.json").read_bytes())
+    stdout, stderr = (root / "process.stdout").read_bytes(), (root / "process.stderr").read_bytes()
+    need(sha(raw) == report["observations_sha256"] ==
+         "e0c0dd3308384e244ba799e69bfe247ce59e767ea965ec45428d15e5482b395a", "original captured observations")
+    need(report["status"] == "PASS_RANKN_HUGE_EMPTY_ORIGINAL_TORCH_CAPTURE"
+         and report["torch_version"] == "2.15.0+cpu"
+         and report["torch_git"] == "d0f2af8b66b20da4baa50644c0cd3f887a2eae2e"
+         and report["layout_conversion_used"] is False, "fixed original-only Torch capture")
+    need(process["exit_code"] == 0 and process["command"][1:3] == ["-I", "-B"]
+         and process["stdout_bytes"] == len(stdout) and process["stderr_bytes"] == len(stderr) == 0
+         and json.loads(stdout) == report, "original successful process and exact output")
+    need(sha((root.parent / "huge_empty_reference.py").read_bytes()) ==
+         report["sources"]["huge_empty_reference.py"] ==
+         "cc7cfe69a68c34bae10bbe3caabee79112ccf0c87f88dec85d32ab950357dbc8", "actual original-only producer")
+    need(sha((root.parent / "collect_huge_empty_reference.py").read_bytes()) ==
+         process["collector_sha256"], "actual original collector")
+    control_raw = args.native_control.read_bytes()
+    need(sha(control_raw) == "6f9c06e399c83cc1aefb43f4ca659dbb1e63b9b99d84592c56c9d5a29f0c3f31",
+         "unchanged separately executed native geometry control")
+    control = json.loads(control_raw)
+    need(control["native_executed"] is True and control["torch_executed"] is False
+         and control["build"]["native_sha256"] ==
+         "1b6bc205e0db9a4c8c596d58c699c0b533d96856b3ed1f77d1104f0c0ade1ef3", "recorded 1383 native execution")
+    native = {key(case["left"]): case for case in control["cases"]}
+    rows = [json.loads(line) for line in raw.splitlines()]
+    compared, matched, rejected, narrower, construction = [], 0, 0, 0, 0
+    for row in rows:
+        actual = native[key(row["input"])]
+        need(actual["right"]["shape"] == [] and actual["right"]["physical_hex"] == "0300000000000000",
+             "same scalar right operand")
+        entry = dict(id=row["id"], native_case_id=actual["id"], input=row["input"], actions=[])
+        if row["construction_status"] == "error":
+            need(not row["results"] and all(a["actual_status"] == 0 for a in actual["actions"]),
+                 "Torch construction failure versus native zero-aware input domain")
+            entry.update(classification="input_construction_domain_difference",
+                         torch_exception_type=row["exception_type"], torch_message=row["message"],
+                         native_output_strides=[a["output"]["strides"] for a in actual["actions"]])
+            construction += 1
+        else:
+            need(len(row["results"]) == 3, "three actual Torch operations")
+            for expected, observed in zip(row["results"], actual["actions"]):
+                need(expected["action"] == observed["action"], "same action order")
+                action = dict(action=expected["action"], torch_status=expected["status"],
+                              native_status=observed["actual_status"])
+                if expected["status"] == "success":
+                    original = expected["original"]
+                    action["torch_original"] = original
+                    if observed["actual_status"] == 0:
+                        out = observed["output"]
+                        need(all(original[k] == out[k] for k in ("shape", "strides", "offset", "numel", "physical_hex")),
+                             "same actual native and original Torch empty result")
+                        action["classification"] = "matching_empty_result"
+                        matched += 1
+                    else:
+                        need(observed["actual_status"] == 2 and observed["complete_owner_rollback"],
+                             "narrower finite native byte-stride domain")
+                        action["classification"] = "native_domain_narrower_than_torch"
+                        narrower += 1
+                else:
+                    need(observed["actual_status"] == 2 and observed["complete_owner_rollback"], "both reject")
+                    action.update(classification="both_reject", torch_exception_type=expected["exception_type"],
+                                  torch_message=expected["message"])
+                    rejected += 1
+                entry["actions"].append(action)
+        compared.append(entry)
+    need((len(rows), matched, rejected, narrower, construction) == (6, 6, 3, 6, 1), "explicit full finite-domain comparison")
+    result = dict(status="PASS_HUGE_EMPTY_RECEIPT_COMPARISON_WITH_EXPLICIT_GAPS", cases=compared,
+                  matching_empty_operations=matched, both_reject_operations=rejected,
+                  native_narrower_domain_operations=narrower, torch_input_construction_failures=construction,
+                  default_layout_compatibility_universal=False, runtime_executed_here=False,
+                  native_control_frames_replayed_here=False, original_torch_process_verified=True,
+                  observations_sha256=sha(raw), native_control_report_sha256=sha(control_raw),
+                  comparator_sha256=sha(Path(__file__).read_bytes()))
+    args.output.write_text(json.dumps(result, indent=2, sort_keys=True)+"\n")
+    print(json.dumps({k:v for k,v in result.items() if k != "cases"}, sort_keys=True))
+
+
+if __name__ == "__main__":
+    main()

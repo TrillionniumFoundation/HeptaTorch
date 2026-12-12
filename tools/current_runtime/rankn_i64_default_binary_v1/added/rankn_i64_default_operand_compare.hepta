@@ -1,0 +1,38 @@
+fn rankn_i64_default_operand_compare(s:mutbuf,node:u64,rank:u64,shape:u64,first:u64,second:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,node:u64,rank:u64,shape:u64,first:u64,second:u64)
+  left:u64 = call(s,node,rank,shape,first) {"function":"rankn_i64_default_byte_stride"}
+  right:u64 = call(s,node,rank,shape,second) {"function":"rankn_i64_default_byte_stride"}
+  zero:u64 = const() {"value":0}
+  no_left:bool = compare.eq(left,zero)
+  no_right:bool = compare.eq(right,zero)
+  ambiguous:bool = bool.or(no_left,no_right)
+  branch ambiguous same() signed_order(s,shape,first,second,left,right)
+block signed_order(si_s:mutbuf,si_shape:u64,si_first:u64,si_second:u64,si_left:u64,si_right:u64)
+  sign:u64 = const() {"value":9223372036854775808}
+  left_key:u64 = bit.xor(si_left,sign)
+  right_key:u64 = bit.xor(si_right,sign)
+  smaller:bool = compare.lt(left_key,right_key)
+  branch smaller before() greater_gate(si_s,si_shape,si_first,si_second,left_key,right_key)
+block greater_gate(gr_s:mutbuf,gr_shape:u64,gr_first:u64,gr_second:u64,gr_left:u64,gr_right:u64)
+  greater:bool = compare.gt(gr_left,gr_right)
+  branch greater after() tie(gr_s,gr_shape,gr_first,gr_second)
+block tie(ti_s:mutbuf,ti_shape:u64,ti_first:u64,ti_second:u64)
+  width:u64 = const() {"value":8}
+  first_delta:u64 = int.mul.wrap(ti_first,width)
+  second_delta:u64 = int.mul.wrap(ti_second,width)
+  first_at:u64 = int.add.wrap(ti_shape,first_delta)
+  second_at:u64 = int.add.wrap(ti_shape,second_delta)
+  first_size:u64 = call(ti_s,first_at) {"function":"getw"}
+  second_size:u64 = call(ti_s,second_at) {"function":"getw"}
+  larger_size:bool = compare.gt(first_size,second_size)
+  branch larger_size after() same()
+block before()
+  less_code:u64 = const() {"value":2}
+  ret(less_code)
+block after()
+  greater_code:u64 = const() {"value":1}
+  ret(greater_code)
+block same()
+  ambiguous_code:u64 = const() {"value":0}
+  ret(ambiguous_code)
+end

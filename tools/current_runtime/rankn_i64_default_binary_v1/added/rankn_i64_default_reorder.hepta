@@ -1,0 +1,45 @@
+fn rankn_i64_default_reorder(s:mutbuf,left:u64,right:u64,rank:u64,shape:u64,strides:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,left:u64,right:u64,rank:u64,shape:u64,strides:u64)
+  width:u64 = const() {"value":8}
+  bytes:u64 = int.mul.wrap(rank,width)
+  permutation:u64 = call(s,bytes) {"function":"alloc"}
+  zero:u64 = const() {"value":0}
+  error:u64 = call(s,zero) {"function":"getw"}
+  allocated:bool = compare.eq(error,zero)
+  branch allocated sort(s,left,right,rank,shape,strides,permutation) failed(s)
+block sort(so_s:mutbuf,so_left:u64,so_right:u64,so_rank:u64,so_shape:u64,so_strides:u64,so_perm:u64)
+  hold_field:u64 = const() {"value":80}
+  hold:u64 = call(so_s,hold_field) {"function":"getw"}
+  sorted:u64 = call(so_s,so_left,so_right,so_rank,so_shape,so_perm) {"function":"rankn_i64_default_permutation"}
+  so_zero:u64 = const() {"value":0}
+  ready:bool = compare.ne(sorted,so_zero)
+  branch ready write(so_s,so_rank,so_shape,so_strides,so_perm,hold) failed(so_s)
+block write(wr_s:mutbuf,wr_rank:u64,wr_shape:u64,wr_strides:u64,wr_perm:u64,wr_hold:u64)
+  written:u64 = call(wr_s,wr_rank,wr_shape,wr_strides,wr_perm) {"function":"rankn_i64_default_permuted_strides"}
+  wr_zero:u64 = const() {"value":0}
+  complete:bool = compare.ne(written,wr_zero)
+  branch complete release(wr_s,wr_hold) failed(wr_s)
+block release(re_s:mutbuf,re_hold:u64)
+  released:u64 = call(re_s,re_hold) {"function":"hold_release"}
+  re_zero:u64 = const() {"value":0}
+  no_error:u64 = call(re_s,re_zero) {"function":"getw"}
+  dropped:bool = compare.ne(released,re_zero)
+  clean:bool = compare.eq(no_error,re_zero)
+  success:bool = bool.and(dropped,clean)
+  branch success done() failed(re_s)
+block done()
+  one:u64 = const() {"value":1}
+  ret(one)
+block failed(fa_s:mutbuf)
+  fa_zero:u64 = const() {"value":0}
+  existing:u64 = call(fa_s,fa_zero) {"function":"getw"}
+  unreported:bool = compare.eq(existing,fa_zero)
+  branch unreported corrupt(fa_s) zero_result()
+block corrupt(cr_s:mutbuf)
+  corrupt_code:u64 = const() {"value":9}
+  refused:u64 = call(cr_s,corrupt_code) {"function":"terror"}
+  ret(refused)
+block zero_result()
+  absent:u64 = const() {"value":0}
+  ret(absent)
+end

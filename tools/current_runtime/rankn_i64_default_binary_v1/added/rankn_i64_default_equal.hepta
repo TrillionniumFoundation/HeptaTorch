@@ -1,0 +1,43 @@
+fn rankn_i64_default_equal(s:mutbuf,left:u64,right:u64,kind:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,left:u64,right:u64,kind:u64)
+  lp:u64 = call(s,left) {"function":"dptr"}
+  rp:u64 = call(s,right) {"function":"dptr"}
+  lr:u64 = call(s,lp) {"function":"getw"}
+  rr:u64 = call(s,rp) {"function":"getw"}
+  same_rank:bool = compare.eq(lr,rr)
+  branch same_rank choose(s,left,right,kind,lr) unequal()
+block choose(ch_s:mutbuf,ch_left:u64,ch_right:u64,ch_kind:u64,ch_rank:u64)
+  zero:u64 = const() {"value":0}
+  shape_kind:bool = compare.eq(ch_kind,zero)
+  branch shape_kind shapes(ch_s,ch_left,ch_right,ch_rank) strides(ch_s,ch_left,ch_right,ch_rank)
+block shapes(sh_s:mutbuf,sh_left:u64,sh_right:u64,sh_rank:u64)
+  left_shape:u64 = call(sh_s,sh_left) {"function":"rankn_shape_base"}
+  right_shape:u64 = call(sh_s,sh_right) {"function":"rankn_shape_base"}
+  sh_zero:u64 = const() {"value":0}
+  jump axis(sh_s,sh_rank,left_shape,right_shape,sh_zero)
+block strides(st_s:mutbuf,st_left:u64,st_right:u64,st_rank:u64)
+  left_strides:u64 = call(st_s,st_left) {"function":"rankn_stride_base"}
+  right_strides:u64 = call(st_s,st_right) {"function":"rankn_stride_base"}
+  st_zero:u64 = const() {"value":0}
+  jump axis(st_s,st_rank,left_strides,right_strides,st_zero)
+block axis(ax_s:mutbuf,ax_rank:u64,ax_left:u64,ax_right:u64,ax_index:u64)
+  more:bool = compare.lt(ax_index,ax_rank)
+  branch more compare_axis(ax_s,ax_rank,ax_left,ax_right,ax_index) equal()
+block compare_axis(ca_s:mutbuf,ca_rank:u64,ca_left:u64,ca_right:u64,ca_index:u64)
+  width:u64 = const() {"value":8}
+  delta:u64 = int.mul.wrap(ca_index,width)
+  left_at:u64 = int.add.wrap(ca_left,delta)
+  right_at:u64 = int.add.wrap(ca_right,delta)
+  left_word:u64 = call(ca_s,left_at) {"function":"getw"}
+  right_word:u64 = call(ca_s,right_at) {"function":"getw"}
+  same:bool = compare.eq(left_word,right_word)
+  one:u64 = const() {"value":1}
+  next:u64 = int.add.wrap(ca_index,one)
+  branch same axis(ca_s,ca_rank,ca_left,ca_right,next) unequal()
+block equal()
+  yes:u64 = const() {"value":1}
+  ret(yes)
+block unequal()
+  no:u64 = const() {"value":0}
+  ret(no)
+end
