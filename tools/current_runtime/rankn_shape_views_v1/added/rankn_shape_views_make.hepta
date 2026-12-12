@@ -1,0 +1,38 @@
+fn rankn_shape_views_make(s:mutbuf,source:u64,rank:u64,action:u64,axis_mask:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,source:u64,rank:u64,action:u64,axis_mask:u64)
+  header:u64 = const() {"value":64}
+  sixteen:u64 = const() {"value":16}
+  arrays:u64 = int.mul.wrap(rank,sixteen)
+  bytes:u64 = int.add.wrap(header,arrays)
+  geometry:u64 = call(s,bytes) {"function":"alloc"}
+  hold_field:u64 = const() {"value":80}
+  hold:u64 = call(s,hold_field) {"function":"getw"}
+  zero:u64 = const() {"value":0}
+  error:u64 = call(s,zero) {"function":"getw"}
+  allocated:bool = compare.eq(error,zero)
+  branch allocated choose(s,source,rank,action,axis_mask,geometry,hold) failed()
+block choose(ch_s:mutbuf,ch_source:u64,ch_rank:u64,ch_action:u64,ch_axis_mask:u64,ch_geometry:u64,ch_hold:u64)
+  one:u64 = const() {"value":1}
+  insert:bool = compare.eq(ch_action,one)
+  branch insert unsqueeze(ch_s,ch_source,ch_rank,ch_axis_mask,ch_geometry,ch_hold) squeeze(ch_s,ch_source,ch_rank,ch_axis_mask,ch_geometry,ch_hold)
+block unsqueeze(un_s:mutbuf,un_source:u64,un_rank:u64,un_axis:u64,un_geometry:u64,un_hold:u64)
+  unsqueezed:u64 = call(un_s,un_source,un_rank,un_axis,un_geometry) {"function":"rankn_shape_views_unsqueeze_fill"}
+  jump complete(un_s,un_source,un_rank,un_geometry,un_hold,unsqueezed)
+block squeeze(sq_s:mutbuf,sq_source:u64,sq_rank:u64,sq_mask:u64,sq_geometry:u64,sq_hold:u64)
+  squeezed:u64 = call(sq_s,sq_source,sq_rank,sq_mask,sq_geometry) {"function":"rankn_shape_views_squeeze_fill"}
+  jump complete(sq_s,sq_source,sq_rank,sq_geometry,sq_hold,squeezed)
+block complete(co_s:mutbuf,co_source:u64,co_rank:u64,co_geometry:u64,co_hold:u64,co_result:u64)
+  co_one:u64 = const() {"value":1}
+  returned:bool = compare.eq(co_result,co_one)
+  co_zero:u64 = const() {"value":0}
+  fill_error:u64 = call(co_s,co_zero) {"function":"getw"}
+  clean:bool = compare.eq(fill_error,co_zero)
+  complete:bool = bool.and(returned,clean)
+  branch complete descriptor(co_s,co_source,co_rank,co_geometry,co_hold) failed()
+block descriptor(de_s:mutbuf,de_source:u64,de_rank:u64,de_geometry:u64,de_hold:u64)
+  output:u64 = call(de_s,de_source,de_rank,de_geometry,de_hold) {"function":"rankn_shape_views_descriptor"}
+  ret(output)
+block failed()
+  failure:u64 = const() {"value":0}
+  ret(failure)
+end
