@@ -1,0 +1,59 @@
+fn rankn_fill_visit(s:mutbuf,node:u64,width:u64,word:u64,write:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,node:u64,width:u64,word:u64,write:u64)
+  v1:u64 = call(s,node) {"function":"dptr"}
+  v2:u64 = const() {"value":8}
+  v3:u64 = int.add.wrap(v1,v2)
+  v4:u64 = call(s,v3) {"function":"getw"}
+  v5:u64 = const() {"value":0}
+  v6:bool = compare.eq(v4,v5)
+  branch v6 done() capacity(s,node,width,word,write,v1,v4)
+block capacity(s_capacity:mutbuf,node_capacity:u64,width_capacity:u64,word_capacity:u64,write_capacity:u64,descriptor_capacity:u64,count_capacity:u64)
+  v7:u64 = call(s_capacity,node_capacity,width_capacity) {"function":"rankn_index_select_available"}
+  v8:u64 = const() {"value":0}
+  v9:bool = compare.ne(v7,v8)
+  branch v9 metadata(s_capacity,node_capacity,width_capacity,word_capacity,write_capacity,descriptor_capacity,count_capacity,v7) failed()
+block metadata(s_metadata:mutbuf,node_metadata:u64,width_metadata:u64,word_metadata:u64,write_metadata:u64,descriptor_metadata:u64,count_metadata:u64,available_metadata:u64)
+  v10:u64 = call(s_metadata,descriptor_metadata) {"function":"getw"}
+  v11:u64 = call(s_metadata,node_metadata) {"function":"rankn_shape_base"}
+  v12:u64 = call(s_metadata,node_metadata) {"function":"rankn_stride_base"}
+  v13:u64 = const() {"value":16}
+  v14:u64 = int.add.wrap(descriptor_metadata,v13)
+  v15:u64 = call(s_metadata,v14) {"function":"getw"}
+  v16:u64 = const() {"value":0}
+  jump loop(s_metadata,width_metadata,word_metadata,write_metadata,count_metadata,available_metadata,v10,v11,v12,v15,v16)
+block loop(s_loop:mutbuf,width_loop:u64,word_loop:u64,write_loop:u64,count_loop:u64,available_loop:u64,rank_loop:u64,shape_loop:u64,strides_loop:u64,data_loop:u64,index_loop:u64)
+  v17:bool = compare.lt(index_loop,count_loop)
+  branch v17 offset(s_loop,width_loop,word_loop,write_loop,count_loop,available_loop,rank_loop,shape_loop,strides_loop,data_loop,index_loop) done()
+block offset(s_offset:mutbuf,width_offset:u64,word_offset:u64,write_offset:u64,count_offset:u64,available_offset:u64,rank_offset:u64,shape_offset:u64,strides_offset:u64,data_offset:u64,index_offset:u64)
+  v18:u64 = call(s_offset,rank_offset,shape_offset,strides_offset,index_offset,available_offset) {"function":"rankn_checked_linear_offset"}
+  v19:u64 = const() {"value":0}
+  v20:bool = compare.ne(v18,v19)
+  branch v20 action(s_offset,width_offset,word_offset,write_offset,count_offset,available_offset,rank_offset,shape_offset,strides_offset,data_offset,index_offset,v18) corrupt(s_offset)
+block action(s_action:mutbuf,width_action:u64,word_action:u64,write_action:u64,count_action:u64,available_action:u64,rank_action:u64,shape_action:u64,strides_action:u64,data_action:u64,index_action:u64,encoded_action:u64)
+  v21:u64 = const() {"value":0}
+  v22:bool = compare.ne(write_action,v21)
+  branch v22 element(s_action,width_action,word_action,write_action,count_action,available_action,rank_action,shape_action,strides_action,data_action,index_action,encoded_action) next(s_action,width_action,word_action,write_action,count_action,available_action,rank_action,shape_action,strides_action,data_action,index_action)
+block element(s_element:mutbuf,width_element:u64,word_element:u64,write_element:u64,count_element:u64,available_element:u64,rank_element:u64,shape_element:u64,strides_element:u64,data_element:u64,index_element:u64,encoded_element:u64)
+  v23:u64 = const() {"value":1}
+  v24:u64 = int.sub.wrap(encoded_element,v23)
+  v25:u64 = int.mul.wrap(v24,width_element)
+  v26:u64 = int.add.wrap(data_element,v25)
+  v27:u64 = call(s_element,v26,width_element,word_element) {"function":"typed_store"}
+  v28:u64 = const() {"value":0}
+  v29:bool = compare.ne(v27,v28)
+  branch v29 next(s_element,width_element,word_element,write_element,count_element,available_element,rank_element,shape_element,strides_element,data_element,index_element) corrupt(s_element)
+block next(s_next:mutbuf,width_next:u64,word_next:u64,write_next:u64,count_next:u64,available_next:u64,rank_next:u64,shape_next:u64,strides_next:u64,data_next:u64,index_next:u64)
+  v30:u64 = const() {"value":1}
+  v31:u64 = int.add.wrap(index_next,v30)
+  jump loop(s_next,width_next,word_next,write_next,count_next,available_next,rank_next,shape_next,strides_next,data_next,v31)
+block done()
+  v32:u64 = const() {"value":1}
+  ret(v32)
+block corrupt(s_corrupt:mutbuf)
+  v33:u64 = const() {"value":9}
+  v34:u64 = call(s_corrupt,v33) {"function":"terror"}
+  ret(v34)
+block failed()
+  v35:u64 = const() {"value":0}
+  ret(v35)
+end
