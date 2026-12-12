@@ -10,6 +10,7 @@ HeptaTorch 使用 **HIA 原生源码**实现张量数值、对象分配、梯度
 
 | 实现或候选 | 已完成的实际工作 | 剩余验收 |
 | --- | --- | --- |
+| Final 1300 mathematical gates: selected archive complete | All three actual Git volumes available; 2,380 originals / 165,352,458 bytes restored with original modes; large Owner corpus remains external | [`evidence/softmin-final1300-original-native-pure-20261211/archive`](evidence/softmin-final1300-original-native-pure-20261211/archive) |
 | HIA `Tensor.is_set_to` / 1317 actual native | 4,717 cases / 18,868 queries; native, full physical replay and HIA predicate model passed; 15 fields per Tensor, 259,168 Owner observations | [`evidence/is-set-to1317-code-native-20261212`](evidence/is-set-to1317-code-native-20261212) |
 | HIA `Tensor.is_set_to` / 1317 | Complete source admission and own 26-object cold build passed; relocated objects and full image match; runtime qualification separate | [`evidence/is-set-to1317-source-cold-portable-20261212`](evidence/is-set-to1317-source-cold-portable-20261212) |
 | Original 35-group preparation / v2 | Original declaration gate preserved; 24 declarations; 47 contract and 43 source refusals passed; numerical tail separate | [`evidence/original35-declaration-domain-source-20261212`](evidence/original35-declaration-domain-source-20261212) |
