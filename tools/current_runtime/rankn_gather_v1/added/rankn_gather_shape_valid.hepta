@@ -1,0 +1,54 @@
+fn rankn_gather_shape_valid(s:mutbuf,source:u64,indices:u64,axis:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,source:u64,indices:u64,axis:u64)
+  source_p:u64 = call(s,source) {"function":"dptr"}
+  source_rank:u64 = call(s,source_p) {"function":"getw"}
+  index_p:u64 = call(s,indices) {"function":"dptr"}
+  index_rank:u64 = call(s,index_p) {"function":"getw"}
+  count_field:u64 = const() {"value":8}
+  count_at:u64 = int.add.wrap(index_p,count_field)
+  index_count:u64 = call(s,count_at) {"function":"getw"}
+  zero:u64 = const() {"value":0}
+  empty:bool = compare.eq(index_count,zero)
+  branch empty done() ranks(s,source,indices,axis,source_rank,index_rank)
+block ranks(ra_s:mutbuf,ra_source:u64,ra_indices:u64,ra_axis:u64,ra_source_rank:u64,ra_index_rank:u64)
+  ra_zero:u64 = const() {"value":0}
+  ra_one:u64 = const() {"value":1}
+  source_scalar:bool = compare.eq(ra_source_rank,ra_zero)
+  index_scalar:bool = compare.eq(ra_index_rank,ra_zero)
+  source_dimensions:u64 = select(source_scalar,ra_one,ra_source_rank)
+  index_dimensions:u64 = select(index_scalar,ra_one,ra_index_rank)
+  matching_ranks:bool = compare.eq(source_dimensions,index_dimensions)
+  branch matching_ranks geometry(ra_s,ra_source,ra_indices,ra_axis,source_dimensions) format(ra_s)
+block geometry(ge_s:mutbuf,ge_source:u64,ge_indices:u64,ge_axis:u64,ge_rank:u64)
+  ge_one:u64 = const() {"value":1}
+  vector_or_scalar:bool = compare.eq(ge_rank,ge_one)
+  branch vector_or_scalar done() bases(ge_s,ge_source,ge_indices,ge_axis,ge_rank)
+block bases(ba_s:mutbuf,ba_source:u64,ba_indices:u64,ba_axis:u64,ba_rank:u64)
+  source_shape:u64 = call(ba_s,ba_source) {"function":"rankn_shape_base"}
+  index_shape:u64 = call(ba_s,ba_indices) {"function":"rankn_shape_base"}
+  ba_zero:u64 = const() {"value":0}
+  jump loop(ba_s,source_shape,index_shape,ba_axis,ba_rank,ba_zero)
+block loop(lo_s:mutbuf,lo_source_shape:u64,lo_index_shape:u64,lo_axis:u64,lo_rank:u64,lo_cursor:u64)
+  more:bool = compare.lt(lo_cursor,lo_rank)
+  branch more dimension(lo_s,lo_source_shape,lo_index_shape,lo_axis,lo_rank,lo_cursor) done()
+block dimension(di_s:mutbuf,di_source_shape:u64,di_index_shape:u64,di_axis:u64,di_rank:u64,di_cursor:u64)
+  width:u64 = const() {"value":8}
+  delta:u64 = int.mul.wrap(di_cursor,width)
+  source_at:u64 = int.add.wrap(di_source_shape,delta)
+  index_at:u64 = int.add.wrap(di_index_shape,delta)
+  source_extent:u64 = call(di_s,source_at) {"function":"getw"}
+  index_extent:u64 = call(di_s,index_at) {"function":"getw"}
+  selected_axis:bool = compare.eq(di_cursor,di_axis)
+  contained:bool = compare.le(index_extent,source_extent)
+  valid_dimension:bool = bool.or(selected_axis,contained)
+  di_one:u64 = const() {"value":1}
+  next:u64 = int.add.wrap(di_cursor,di_one)
+  branch valid_dimension loop(di_s,di_source_shape,di_index_shape,di_axis,di_rank,next) format(di_s)
+block done()
+  accepted:u64 = const() {"value":1}
+  ret(accepted)
+block format(fo_s:mutbuf)
+  format_status:u64 = const() {"value":7}
+  refused:u64 = call(fo_s,format_status) {"function":"terror"}
+  ret(refused)
+end

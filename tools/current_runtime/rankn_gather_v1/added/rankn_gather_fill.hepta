@@ -1,0 +1,52 @@
+fn rankn_gather_fill(s:mutbuf,source:u64,indices:u64,output:u64,axis:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,source:u64,indices:u64,output:u64,axis:u64)
+  output_p:u64 = call(s,output) {"function":"dptr"}
+  count_field:u64 = const() {"value":8}
+  count_at:u64 = int.add.wrap(output_p,count_field)
+  count:u64 = call(s,count_at) {"function":"getw"}
+  zero:u64 = const() {"value":0}
+  empty:bool = compare.eq(count,zero)
+  branch empty done() prepare(s,source,indices,output,axis,count)
+block prepare(pr_s:mutbuf,pr_source:u64,pr_indices:u64,pr_output:u64,pr_axis:u64,pr_count:u64)
+  extent:u64 = call(pr_s,pr_source,pr_axis) {"function":"rankn_i64_dim_extent"}
+  dtype:u64 = call(pr_s,pr_source) {"function":"tensor_dtype"}
+  pr_zero:u64 = const() {"value":0}
+  pr_one:u64 = const() {"value":1}
+  boolean:bool = compare.eq(dtype,pr_one)
+  normalize:u64 = select(boolean,pr_one,pr_zero)
+  jump loop(pr_s,pr_source,pr_indices,pr_output,pr_axis,pr_count,extent,normalize,pr_zero)
+block loop(lo_s:mutbuf,lo_source:u64,lo_indices:u64,lo_output:u64,lo_axis:u64,lo_count:u64,lo_extent:u64,lo_normalize:u64,lo_position:u64)
+  more:bool = compare.lt(lo_position,lo_count)
+  branch more index(lo_s,lo_source,lo_indices,lo_output,lo_axis,lo_count,lo_extent,lo_normalize,lo_position) done()
+block index(ix_s:mutbuf,ix_source:u64,ix_indices:u64,ix_output:u64,ix_axis:u64,ix_count:u64,ix_extent:u64,ix_normalize:u64,ix_position:u64)
+  selected:u64 = call(ix_s,ix_indices,ix_position) {"function":"rankn_i64_multi_load"}
+  ix_zero:u64 = const() {"value":0}
+  load_error:u64 = call(ix_s,ix_zero) {"function":"getw"}
+  loaded:bool = compare.eq(load_error,ix_zero)
+  inside:bool = compare.lt(selected,ix_extent)
+  valid:bool = bool.and(loaded,inside)
+  branch valid coordinate(ix_s,ix_source,ix_indices,ix_output,ix_axis,ix_count,ix_extent,ix_normalize,ix_position,selected) corrupt(ix_s)
+block coordinate(co_s:mutbuf,co_source:u64,co_indices:u64,co_output:u64,co_axis:u64,co_count:u64,co_extent:u64,co_normalize:u64,co_position:u64,co_selected:u64)
+  encoded:u64 = call(co_s,co_source,co_indices,co_axis,co_position,co_selected) {"function":"rankn_gather_source_index"}
+  co_zero:u64 = const() {"value":0}
+  indexed:bool = compare.ne(encoded,co_zero)
+  branch indexed copy(co_s,co_source,co_indices,co_output,co_axis,co_count,co_extent,co_normalize,co_position,encoded) failed()
+block copy(cp_s:mutbuf,cp_source:u64,cp_indices:u64,cp_output:u64,cp_axis:u64,cp_count:u64,cp_extent:u64,cp_normalize:u64,cp_position:u64,cp_encoded:u64)
+  cp_one:u64 = const() {"value":1}
+  source_index:u64 = int.sub.wrap(cp_encoded,cp_one)
+  copied:u64 = call(cp_s,cp_source,cp_output,source_index,cp_position,cp_normalize) {"function":"rankn_index_select_copy"}
+  cp_zero:u64 = const() {"value":0}
+  complete:bool = compare.ne(copied,cp_zero)
+  next:u64 = int.add.wrap(cp_position,cp_one)
+  branch complete loop(cp_s,cp_source,cp_indices,cp_output,cp_axis,cp_count,cp_extent,cp_normalize,next) failed()
+block done()
+  accepted:u64 = const() {"value":1}
+  ret(accepted)
+block corrupt(cr_s:mutbuf)
+  corrupt_status:u64 = const() {"value":9}
+  refused:u64 = call(cr_s,corrupt_status) {"function":"terror"}
+  ret(refused)
+block failed()
+  failure:u64 = const() {"value":0}
+  ret(failure)
+end
