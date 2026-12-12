@@ -1,0 +1,44 @@
+{
+  "schema": "rankn-broadcast-shape-standalone-harness-independent-source-review.v1",
+  "source": {
+    "path": "/home/qq/heptatorch-work/20261210-96be4b2d/HeptaTorch/tools/current_runtime/tensor_rankn_broadcast_shape_native_v1/harness.hepta",
+    "bytes": 11198,
+    "sha256": "b2a6d17afd1027d518103693d26f5de5e1a2a1f882d20a8a4dc22372b6b7c183"
+  },
+  "scope": "complete step and close source; no native/model execution",
+  "findings": [
+    {
+      "domain": "output before all replies",
+      "evidence": "buffer.len(output)>=32 before header reads or error writes; insufficient output returns zero bytes and original state"
+    },
+    {
+      "domain": "packet",
+      "evidence": "96<=bytes<=4096 and bytes%8==0 before getr; magic/version/opcode/declared bytes/reserved words6 and11 are exact"
+    },
+    {
+      "domain": "bounded arithmetic",
+      "evidence": "bytes+32<=4128; ranks<=64 before rank*8; offsets in96..bytes before subtraction; capacity<=remaining/8 before capacity*8; interval ends<=bytes"
+    },
+    {
+      "domain": "rank>64",
+      "evidence": "after complete packet and reply capacity checks, copies request bytes only; helper's rank gate must reject before any shape dereference; offset+32 wrapping is not dereferenced on this branch"
+    },
+    {
+      "domain": "overlap",
+      "evidence": "full declared output capacity interval must be disjoint from each nonempty input shape interval; exact empty intervals exempt; left/right input alias intentionally permitted"
+    },
+    {
+      "domain": "allocation and ownership",
+      "evidence": "step allocates no new Owner and returns original state on all branches; close drops that original state"
+    },
+    {
+      "domain": "mutable ABI",
+      "evidence": "rankn_checked_broadcast_shape receives output as its only mutbuf argument; getr reads immutable input; putw calls have one mutbuf; no duplicate mutable Owner argument"
+    }
+  ],
+  "limits": [
+    "The helper's early rank rejection is a bound prerequisite; helper itself is unchanged dfee16b7 and independently controlled by root.",
+    "No claim of native or full Tensor/Owner qualification is made by this read-only source review."
+  ],
+  "blocking_source_issue_found": false
+}
