@@ -1,0 +1,9 @@
+# Root review: contiguous on the independent 1317 image
+
+Root independently read the actual complete durable terminals and stdout/stderr of native b5c9, pure b5dc, HIA model b5cd, source b5c4, package b65e and light-tree b6c5. All succeeded with exit code 0. Native, pure and source reports equal their actual stdout; the complete model report matches the SHA-256 emitted by its actual job. All 34 native/pure child results, the complete physical census and all case counts agree.
+
+This independently executes frozen source f7a9153ac3b0be12eae8c1b540a4ec02581ed69cbba4e7b66ccca32fd6c39a79 and image f474be55dfeb1bb8921eda82958713f9a4b6c1c20d7bf8f37f555f609dfa6e71. The original 1,428 cases include 749 successes, 679 reference refusals, 214 backward cases, 490 identity returns and 259 copies. Native and full physical replay cover 36,630 frames and 87,725 complete Owner observations, all 15 actual reference fields, mutations, temporary views and public-reference release. The HIA model executes 33,814 direct-entry frames with zero differences; OS growth and the outer transaction wrapper remain outside that model's scope.
+
+The original qualification loops, gate and decoder remain unchanged. Whole-source inverse edits bind the new candidate and preserve the original authority rejection controls. Earlier decoder/allocator failures remain failures. No older 1313 candidate qualification is transferred.
+
+All 87 payload leaves were independently verified against the original manifest. The two larger UTF-8 leaves have actual uploaded Git identities 6e6d409fd9436f84a69af990d035309a6b65ff9c and c380d99f793dbcac133e7b061d0faeb75d0fdbd7. The selected archive restores 3,180 originals, 136,818,266 logical bytes and 3,071 CAS members with original modes. A complete external inventory identifies 16,701 larger raw files; those raw bytes are outside this selected archive. This does not close a full upstream schema or promote canonical 800.
