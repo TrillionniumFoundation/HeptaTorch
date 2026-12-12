@@ -1,0 +1,38 @@
+fn rankn_index_views_slice(s:mutbuf,source:u64,axis:u64,start:u64,end:u64,step:u64,size:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,source:u64,axis:u64,start:u64,end:u64,step:u64,size:u64)
+  v1:u64 = const() {"value":0}
+  v2:u64 = const() {"value":9223372036854775808}
+  v3:bool = compare.gt(step,v1)
+  v4:bool = compare.lt(step,v2)
+  v5:bool = bool.and(v3,v4)
+  branch v5 normalize(s,source,axis,start,end,step,size) invalid(s)
+block normalize(s_normalize:mutbuf,source_normalize:u64,axis_normalize:u64,start_normalize:u64,end_normalize:u64,step_normalize:u64,size_normalize:u64)
+  v6:u64 = call(s_normalize,size_normalize,start_normalize) {"function":"rankn_index_views_clamp"}
+  v7:u64 = call(s_normalize,size_normalize,end_normalize) {"function":"rankn_index_views_clamp"}
+  v8:bool = compare.lt(v7,v6)
+  v9:u64 = select(v8,v6,v7)
+  v10:u64 = int.sub.wrap(v9,v6)
+  v11:u64 = const() {"value":0}
+  v12:bool = compare.eq(v10,v11)
+  branch v12 make(s_normalize,source_normalize,axis_normalize,v6,v11,step_normalize) length(s_normalize,source_normalize,axis_normalize,v6,v10,step_normalize)
+block length(s_length:mutbuf,source_length:u64,axis_length:u64,start_length:u64,distance_length:u64,step_length:u64)
+  v13:u64 = const() {"value":1}
+  v14:u64 = int.sub.wrap(distance_length,v13)
+  v15:u64 = const() {"value":9223372036854775807}
+  v16:u64 = int.sub.wrap(v15,v14)
+  v17:bool = compare.le(step_length,v16)
+  branch v17 quotient(s_length,source_length,axis_length,start_length,step_length,v14) invalid(s_length)
+block quotient(s_quotient:mutbuf,source_quotient:u64,axis_quotient:u64,start_quotient:u64,step_quotient:u64,prior_quotient:u64)
+  v18:u64 = const() {"value":1}
+  v19:u64 = int.div.checked(prior_quotient,step_quotient)
+  v20:u64 = int.add.wrap(v19,v18)
+  jump make(s_quotient,source_quotient,axis_quotient,start_quotient,v20,step_quotient)
+block make(s_make:mutbuf,source_make:u64,axis_make:u64,start_make:u64,length_make:u64,step_make:u64)
+  v21:u64 = const() {"value":3}
+  v22:u64 = call(s_make,source_make,v21,axis_make,start_make,length_make,step_make) {"function":"rankn_index_views_make"}
+  ret(v22)
+block invalid(s_invalid:mutbuf)
+  v23:u64 = const() {"value":7}
+  v24:u64 = call(s_invalid,v23) {"function":"terror"}
+  ret(v24)
+end

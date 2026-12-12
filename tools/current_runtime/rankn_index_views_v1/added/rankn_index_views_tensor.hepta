@@ -1,0 +1,57 @@
+fn rankn_index_views_tensor(s:mutbuf,source:u64,action:u64,dim:u64,arg0:u64,arg1:u64,arg2:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,source:u64,action:u64,dim:u64,arg0:u64,arg1:u64,arg2:u64)
+  v1:u64 = call(s,source) {"function":"rankn_views_admit"}
+  v2:u64 = const() {"value":1}
+  v3:bool = compare.eq(v1,v2)
+  branch v3 rank(s,source,action,dim,arg0,arg1,arg2) failed()
+block rank(s_rank:mutbuf,source_rank:u64,action_rank:u64,dim_rank:u64,arg0_rank:u64,arg1_rank:u64,arg2_rank:u64)
+  v4:u64 = call(s_rank,source_rank) {"function":"dptr"}
+  v5:u64 = call(s_rank,v4) {"function":"getw"}
+  v6:u64 = const() {"value":0}
+  v7:bool = compare.eq(v5,v6)
+  branch v7 scalar(s_rank,action_rank) dimension(s_rank,source_rank,action_rank,dim_rank,arg0_rank,arg1_rank,arg2_rank,v5)
+block scalar(s_scalar:mutbuf,action_scalar:u64)
+  v8:u64 = const() {"value":2}
+  v9:bool = compare.eq(action_scalar,v8)
+  branch v9 invalid_scalar(s_scalar) invalid_dimension(s_scalar)
+block dimension(s_dimension:mutbuf,source_dimension:u64,action_dimension:u64,dim_dimension:u64,arg0_dimension:u64,arg1_dimension:u64,arg2_dimension:u64,rank_dimension:u64)
+  v10:u64 = call(s_dimension,rank_dimension,dim_dimension) {"function":"rankn_i64_dim_normalize"}
+  v11:u64 = const() {"value":0}
+  v12:bool = compare.ne(v10,v11)
+  branch v12 size(s_dimension,source_dimension,action_dimension,arg0_dimension,arg1_dimension,arg2_dimension,v10) failed()
+block size(s_size:mutbuf,source_size:u64,action_size:u64,arg0_size:u64,arg1_size:u64,arg2_size:u64,axis_plus_size:u64)
+  v13:u64 = const() {"value":1}
+  v14:u64 = int.sub.wrap(axis_plus_size,v13)
+  v15:u64 = call(s_size,source_size) {"function":"rankn_shape_base"}
+  v16:u64 = const() {"value":8}
+  v17:u64 = int.mul.wrap(v14,v16)
+  v18:u64 = int.add.wrap(v15,v17)
+  v19:u64 = call(s_size,v18) {"function":"getw"}
+  v20:u64 = const() {"value":1}
+  v21:bool = compare.eq(action_size,v20)
+  branch v21 select(s_size,source_size,v14,arg0_size,v19) remaining(s_size,source_size,action_size,v14,arg0_size,arg1_size,arg2_size,v19)
+block select(s_select:mutbuf,source_select:u64,axis_select:u64,index_select:u64,size_select:u64)
+  v22:u64 = call(s_select,source_select,axis_select,index_select,size_select) {"function":"rankn_index_views_select"}
+  ret(v22)
+block remaining(s_remaining:mutbuf,source_remaining:u64,action_remaining:u64,axis_remaining:u64,arg0_remaining:u64,arg1_remaining:u64,arg2_remaining:u64,size_remaining:u64)
+  v23:u64 = const() {"value":2}
+  v24:bool = compare.eq(action_remaining,v23)
+  branch v24 narrow(s_remaining,source_remaining,axis_remaining,arg0_remaining,arg1_remaining,size_remaining) slice(s_remaining,source_remaining,axis_remaining,arg0_remaining,arg1_remaining,arg2_remaining,size_remaining)
+block narrow(s_narrow:mutbuf,source_narrow:u64,axis_narrow:u64,start_narrow:u64,length_narrow:u64,size_narrow:u64)
+  v25:u64 = call(s_narrow,source_narrow,axis_narrow,start_narrow,length_narrow,size_narrow) {"function":"rankn_index_views_narrow"}
+  ret(v25)
+block slice(s_slice:mutbuf,source_slice:u64,axis_slice:u64,start_slice:u64,end_slice:u64,step_slice:u64,size_slice:u64)
+  v26:u64 = call(s_slice,source_slice,axis_slice,start_slice,end_slice,step_slice,size_slice) {"function":"rankn_index_views_slice"}
+  ret(v26)
+block invalid_dimension(s_invalid_dimension:mutbuf)
+  v27:u64 = const() {"value":2}
+  v28:u64 = call(s_invalid_dimension,v27) {"function":"terror"}
+  ret(v28)
+block invalid_scalar(s_invalid_scalar:mutbuf)
+  v29:u64 = const() {"value":7}
+  v30:u64 = call(s_invalid_scalar,v29) {"function":"terror"}
+  ret(v30)
+block failed()
+  v31:u64 = const() {"value":0}
+  ret(v31)
+end
