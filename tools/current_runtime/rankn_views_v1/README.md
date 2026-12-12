@@ -8,9 +8,12 @@ retained original root. Higher-rank results own private geometry. Chained views
 retain the original root directly; they do not retain intermediate views.
 
 This delivery contains the complete implementation, a reproducible standalone
-build entry point, a strict native build reader, and the frozen actual-PyTorch
-reference. It does **not** establish full PyTorch coverage or completed native
-matrix qualification. The existing kernels1466 profile and current default
+build entry point, a strict native build reader, the frozen actual-PyTorch
+reference, and a completed native qualification of that finite population.
+The [complete retained native records](../../../evidence/rankn-views1477-native-20261212/README.md)
+include the fresh cold build, full matrix, lifetime and transaction observations,
+resource controls, and interoperability with existing kernels. Full PyTorch
+coverage remains open. The existing kernels1466 profile and current default
 remain unchanged.
 
 ## Source and reference status
@@ -35,17 +38,27 @@ Storage/Version. The population includes scalar and empty inputs, same-axis
 transposes and identity permutations. It does not cover views of existing
 views; root-flattening needs a separate reference population.
 
-An execution-host reset removed the earlier unarchived native build objects,
-literal-run requests/responses and whole-Owner captures before publication.
-Those missing records are not used as retained qualification. Native cold
-build, complete matrix, lifetime and rollback evidence must be recollected and
-published. The source-only gate and actual-PyTorch reference are separate from
-that pending native execution.
+An execution-host reset removed an earlier unarchived native run. That missing
+run contributes no retained qualification. A new durable cold build reproduced
+the fixed source, all 28 objects, partition manifest and native ELF; the strict
+reader checked all 29 process records and their complete streams. The fresh
+native matrix then passed all 98,682 reference calls in 109 processes, with
+36,327 frames and 65,508 whole-Owner observations. Independent pure replay
+verified every original request and physical observation, including
+23,938,978,720 bytes of whole-Owner rollback evidence.
 
-`profile.json` therefore keeps `runtime_qualified: false` and
-`full_pytorch_rewrite_complete: false`. Its ELF identity is a reproducibility
-target enforced by a new cold build; it is not a substitute for retained
-execution records.
+The separate literal controls cover 36 view chains, 83 protocol refusals,
+12 actual restricted-address-space refusals and identical-request recoveries
+in the same processes. A separate literal interoperability population passes
+330 existing-kernel results using genuine views after the original root's
+public release. These two populations use independent literal expectations;
+their view-chain claims are separate from the detached-input PyTorch matrix.
+
+The exact source profile remains frozen, including its original
+`runtime_qualified: false` and `full_pytorch_rewrite_complete: false` fields.
+The new [finite qualification record](../../../evidence/rankn-views1477-native-20261212/qualification.json)
+binds the actual cold image and complete retained executions without changing
+the profile identity or broadening the implementation's supported scope.
 
 ## Reproduce the source gate or cold build
 
