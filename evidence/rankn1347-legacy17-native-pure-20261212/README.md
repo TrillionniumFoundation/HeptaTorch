@@ -1,0 +1,7 @@
+# Own 1347 legacy-entry isolation: complete native and pure evidence
+
+Candidate source b89a3cc39b88e5575c55b318c643ed599760b25d875026b6c1406918b0e8bc94 and executable 5817ac86683f533180ee74daccb62ed74a3cd3e5ff51adae099ef57db4a50260 passed all 17 legacy-entry families, 40 fixtures, 112 expected legacy refusals, 86 positive controls, and 41 stale-handle refusals. The complete pure replay consumed all 1,086 frames and 243 whole Owner snapshots (169,163,808 bytes).
+
+The final gate corrects one malformed positive-test 80-byte geometry packet using the frozen wire ABI. It does not change the runtime, status expectations, Owner rollback predicates, or any original negative fixture. Before the final native execution, the source gate executed every positive/negative fixture and result-construction branch through the actual HIA entry model. All earlier native and source-model failures remain failures and are preserved in this archive, together with all nine source versions and their complete inverse records.
+
+Run python3 restore.py --output /new/empty/path in this evidence directory. The compressed catalog names every complete original path, size, SHA256 and physical mode; the ordered archive volumes restore all bytes. The packager actually restored and re-compared all originals. This publication does not transfer qualification to the external rank-N candidate or 1409, does not qualify resource8, and does not claim full upstream or default-runtime acceptance.
