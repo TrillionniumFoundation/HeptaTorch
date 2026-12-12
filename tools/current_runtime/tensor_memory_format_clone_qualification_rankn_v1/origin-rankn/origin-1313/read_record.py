@@ -1,0 +1,113 @@
+#!/usr/bin/env python3
+"""Pure replay of every clone143 original frame and complete Owner with the exact native gate."""
+from pathlib import Path
+from collections import OrderedDict
+import argparse,hashlib,importlib.util,json,stat,sys,traceback
+HERE=Path(__file__).resolve().parent
+def boot(expected):
+ raw=(HERE/"source-contract.json").read_bytes();assert hashlib.sha256(raw).hexdigest()==expected
+ c=json.loads(raw);p=HERE/"support.py";b=p.read_bytes();assert hashlib.sha256(b).hexdigest()==c["local_inputs"]["support.py"]
+ spec=importlib.util.spec_from_file_location("clone143_pure_support",p);m=importlib.util.module_from_spec(spec);sys.modules[spec.name]=m
+ exec(compile(b,str(p),"exec",dont_inherit=True,optimize=0),m.__dict__);return m
+def deny(event,args):
+ if event in("subprocess.Popen","os.system","os.posix_spawn","os.posix_spawnp","os.fork","os.forkpty","resource.prlimit","resource.setrlimit"):raise RuntimeError("pure reader refuses live execution")
+ if event=="import"and args and(args[0]=="torch"or args[0].startswith("torch.")):raise RuntimeError("pure reader refuses Torch")
+ if event=="open"and args and isinstance(args[0],(str,bytes)):
+  n=args[0].decode()if isinstance(args[0],bytes)else args[0]
+  if n=="/proc"or n.startswith("/proc/"):raise RuntimeError("pure reader refuses live process read")
+def census(root):
+ result=set()
+ for p in root.rglob("*"):
+  if p.is_symlink():raise AssertionError("no symlink evidence")
+  if p.is_file():result.add(str(p.relative_to(root)))
+  elif not p.is_dir():raise AssertionError("no special evidence")
+ return result
+def main(a):
+ s=boot(a.expected_contract_sha256)
+ s.need(sys.version_info[:2]==(3,12)and sys.flags.isolated and sys.flags.no_site and sys.flags.dont_write_bytecode and not sys.flags.optimize and __debug__ and"torch"not in sys.modules,"pure isolated CPython312")
+ s.need(s.sha(s.read(Path(__file__)))==a.expected_reader_sha256,"entire pure reader externally pinned")
+ sys.addaudithook(deny);a.directory=a.directory.resolve(strict=True);a.output=a.output.absolute()
+ s.need(a.directory not in a.output.parents and a.directory!=a.output,"fresh replay outside immutable actual execution")
+ a.output.mkdir(parents=True,exist_ok=False);sys.pycache_prefix=str(a.output/"NO_BYTECODE_CACHE")
+ try:
+  contract=s.contract(a.expected_contract_sha256);s.require_native_launch(contract)
+  lib=s.load(HERE/"physical_replay.py","clone143_fixed_physical_reader",contract["local_inputs"]["physical_replay.py"])
+  original_census=census(a.directory);all_evidence={}
+  for relative in sorted(original_census):
+   raw=lib.read(lib.inside(a.directory,relative));all_evidence[relative]=dict(bytes=len(raw),sha256=s.sha(raw))
+  report=lib.jsonfile(a.directory/"report.json",a.expected_report_sha256)
+  s.need(report["schema"]=="heptatorch.clone143.complete-native-qualification.v1"and report["status"]=="PASS_ORIGINAL1190_AND_TEN_PROTOCOL_CONTROLS"
+   and report["source_sha256"]==s.SOURCE_SHA and report["native_sha256"]==s.NATIVE_SHA and report["build_sha256"]==s.BUILD_SHA
+   and report["functions"]==1313 and report["source_contract_sha256"]==a.expected_contract_sha256
+   and report["reference_sha256"]==s.REFERENCE_SHA and report["view_fields_reference_sha256"]==s.VIEW_REFERENCE_SHA
+   and report["native_executed"] is report["Torch_executed"] is report["all_inputs_unchanged"] is True
+   and report["single_fresh_build"] is True and report["two_cold_build_claimed"] is report["other_candidate_qualification_transferred"] is False,"entire successful actual scope")
+  authority=lib.jsonfile(a.terminal,a.expected_terminal_sha256);t=s.unpack_tool(authority["terminal"])
+  s.need(authority["job_id"]==t["job_id"]==a.expected_job_id and t["state"]=="succeeded"and t["exit_code"]==0
+   and t["output_complete"] is t["output_durable"] is t["terminal_publication_confirmed"] is True and t["timed_out"] is t["cancelled"] is False,"actual successful original H job")
+  outputs=authority.get("output_pages",[authority["output"]]if"output"in authority else [])
+  positions={"stdout":0,"stderr":0};raws={"stdout":b"","stderr":b""}
+  for page in outputs:
+   o=s.unpack_tool(page);s.need(o["job_id"]==a.expected_job_id,"every original H output page")
+   for ch in positions:
+    row=o[ch];raw=bytes.fromhex(row["bytes_hex"]);s.need(row["offset"]==positions[ch] and row["next_offset"]==positions[ch]+len(raw) and row["size"]==len(raw) and row["text"]==raw.decode(),"full original H stream pagination")
+    positions[ch]=row["next_offset"];raws[ch]+=raw
+  for ch in positions:
+   s.need(t["log_bytes"][ch]==dict(seen=positions[ch],stored=positions[ch])and t["log_synced"][ch] is True and t["log_truncated"][ch] is False and t["log_errors"][ch] is None and o[ch]["eof"] is True,"full durable EOF of both original H streams")
+  s.need(raws["stderr"]==b"","complete successful native qualification stderr")
+  emitted=json.loads(raws["stdout"].decode().splitlines()[-1]);s.need(emitted["report_sha256"]==a.expected_report_sha256 and emitted["counts"]==report["counts"] and emitted["status"]==report["status"],"whole emitted actual completion")
+  c,rows,proof=s.admit(a.expected_contract_sha256,lib.read)
+  s.need(proof==lib.jsonfile(a.directory/"source-proof.json"),"full original1300 source inverse reconstructed")
+  sources=lib.jsonfile(a.directory/"source-input-manifest.json",report["source_input_manifest_sha256"])
+  for spelling,row in sources.items():
+   snapshot=lib.read(lib.inside(a.directory,row["snapshot"]),row["sha256"])
+   current=lib.read(Path(spelling),row["sha256"])
+   s.need(current==snapshot and len(current)==row["bytes"]and stat.S_IMODE(Path(spelling).stat().st_mode)==row["mode"],"complete actual input/snapshot/current byte identity")
+  state=s.helpers(lib.read);gate=s.load(HERE/"gate.py","clone143_frozen_replayed_gate",c["local_inputs"]["gate.py"],lib.read)
+  controls=s.load(HERE/"source_controls.py","clone143_replayed_source_controls",c["local_inputs"]["source_controls.py"],lib.read)
+  s.need(controls.check(s,c,gate)==lib.jsonfile(a.directory/"source-controls.json"),"all original concrete corruption controls")
+  ctx=state["ctx"];processes=lib.jsonfile(a.directory/"native-processes.json",report["native_processes_sha256"])
+  actual=lib.jsonlines(a.directory/"actual.jsonl");s.need(len(actual)==1190 and s.sha(lib.read(a.directory/"actual.jsonl"))==report["actual_sha256"],"every original case result")
+  manifest=lib.jsonfile(a.directory/"owner-manifest.json",report["owner_manifest_sha256"])
+  class Owners(lib.OwnerReader):
+   def __init__(self,directory,manifest):
+    self.directory=directory;self.rows=manifest["files"];self.cache=OrderedDict();self.observed=set()
+    s.need({str(p.relative_to(directory))for p in(directory/"owners").iterdir()}=={r["path"]for r in self.rows.values()},"every and only actual Owner archive")
+    s.need(sum(r["bytes"]for r in self.rows.values())==manifest["raw_bytes"]and sum(r["compressed_bytes"]for r in self.rows.values())==manifest["compressed_bytes"],"complete physical Owner totals")
+  owners=Owners(a.directory,manifest);Replay=lib.replay_class(ctx["wire"]);totals=gate.counters();seen=0;result_rows=[];refusals=0
+  s.need(len(processes)==report["native_processes"]==76 and len({p["pid"]for p in processes})==76,"all75 original batches plus one protocol process")
+  for ordinal,process in enumerate(processes):
+   replay=Replay(lib.inside(a.directory,process["path"]),process,owners)
+   ctx["count"].initialize(ctx["prod"],ctx["wire"],replay,ctx["Memory"],ctx["life"])
+   if ordinal<75:
+    first=ordinal*16;count=min(16,1190-first)
+    s.need((process["path"],process["family"],process["first_case"],process["cases"])==("native-%03d"%ordinal,"original1190",first,count),"original complete ordered matrix partitions")
+    for i in range(first,first+count):s.need(gate.execute(state,replay,rows[i],totals)==actual[i],"same complete original predicates/result");seen+=1
+   else:
+    s.need((process["path"],process["family"],process["first_case"],process["cases"])==("protocol-native","protocol",0,10),"original extra protocol scope")
+    s.need(gate.protocol(state,replay,totals)==lib.jsonfile(a.directory/"protocol.json"),"whole protocol refusals and transaction rollback")
+   replay.phase="terminal-owner-audit";gate.audit(state,replay,totals,"terminal");replay.finish()
+   s.need(replay.frames==process["frames"],"all recorded frames consumed");refusals+=replay.refusals;owners.cache.clear()
+   result_rows.append(dict(path=process["path"],pid=replay.pid,frames=replay.frames))
+   if (ordinal+1)%16==0:print(json.dumps(dict(stage="pure-clone143",processes=ordinal+1,total=76)),flush=True)
+  s.need(seen==1190 and owners.observed==set(owners.rows)and totals==report["counts"]and refusals==360,"complete1190,whole counter equality,all350+10 rollback events,and every Owner")
+  s.need(sum(r["frames"]for r in result_rows)==report["frames"],"complete actual frame count")
+  reference=dict(original=s.replay_custody(s.REFERENCE,state["custody"],lib.read),appended_view_fields=s.replay_custody(s.VIEW_REFERENCE,state["custody"],lib.read));s.need(reference==lib.jsonfile(a.directory/"original-reference-custody.json"),"original fixed1190 reference custody remains fully reproducible")
+  current_reference=s.replay_custody(a.directory,state["custody"],lib.read)
+  s.need(report["reference_custody"]["installed_before_members"]==report["reference_custody"]["installed_after_members"]==12567 and len(report["reference_custody"]["original_eleven_checks"])==11 and all(v is True for v in report["reference_custody"]["original_eleven_checks"].values()),"all original11 and12567 gates")
+  for spelling,row in list(lib.FILES.items()):s.need(len(lib.read(Path(spelling),row["sha256"]))==row["bytes"],"every read source/evidence byte unchanged")
+  s.need(census(a.directory)==original_census and not Path(sys.pycache_prefix).exists()and not any(n=="torch"or n.startswith("torch.")for n in sys.modules),"immutable complete native evidence; no Torch/native/cache")
+  s.dump(a.output/"evidence-files.json",all_evidence);s.dump(a.output/"read-files.json",lib.FILES)
+  result=dict(schema="heptatorch.clone143.complete-pure-replay.v1",status="PASS_ORIGINAL1190_AND_COMPLETE_PHYSICAL_REPLAY",
+   native_report_sha256=a.expected_report_sha256,native_job_id=a.expected_job_id,source_sha256=s.SOURCE_SHA,native_sha256=s.NATIVE_SHA,
+   cases=1190,counts=totals,processes=76,frames=report["frames"],refusals=refusals,Owner_files=len(owners.rows),Owner_raw_bytes=manifest["raw_bytes"],
+   complete_original_gate_reexecuted=True,complete_request_response_Owner_sequence=True,native_or_Torch_executed=False,
+   other_candidate_qualification_transferred=False,full_upstream_contract_qualified=False,rows=result_rows)
+  s.dump(a.output/"report.json",result);print(json.dumps(dict(status=result["status"],cases=1190,frames=result["frames"],Owner_files=result["Owner_files"],report_sha256=s.sha(s.read(a.output/"report.json")))),flush=True)
+ except BaseException:
+  s.dump(a.output/"failure.json",dict(status="FAIL",traceback=traceback.format_exc(),native_or_Torch_executed=False));raise
+if __name__=="__main__":
+ p=argparse.ArgumentParser()
+ for n in("directory","output","terminal"):p.add_argument("--"+n,type=Path,required=True)
+ for n in("expected-contract-sha256","expected-reader-sha256","expected-report-sha256","expected-terminal-sha256","expected-job-id"):p.add_argument("--"+n,required=True)
+ main(p.parse_args())

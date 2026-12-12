@@ -1,0 +1,3 @@
+# Independent clone143 original1190 qualification on rankN1347
+
+This directory binds the complete unchanged 1190-case / 240-backward / 15-field clone gate and its ten protocol controls to source b89a3cc39b88e5575c55b318c643ed599760b25d875026b6c1406918b0e8bc94 and ELF 5817ac86683f533180ee74daccb62ed74a3cd3e5ff51adae099ef57db4a50260. All original source, custody, physical Owner, exact word, input/reference, budgets and pure replay predicates execute. The whole1317 module and contract inverse is explicit. The shared physical binder retains its historical contiguous145 schema name but is reused only for full source/cold admission. No previous native result is transferred; no147 rank-N numeric/autograd qualification, full800 or two-cold qualification is asserted.
