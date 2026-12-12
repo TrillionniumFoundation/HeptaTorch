@@ -8,9 +8,12 @@ Storage and Version. The exact finite interface is in [PROTOCOL.md](PROTOCOL.md)
 
 The complete **1,394-function** source has passed two independent cold native builds with
 **27 freshly compiled objects**, **28 clean compiler/linker processes** and a
-**5,922,816-byte Linux x86-64 executable**. Both builds reproduce all 27 objects and the executable byte for byte. Independent
-native qualification against the separately captured fixed-Torch reference is
-in progress; a build alone does not establish runtime compatibility.
+**5,922,816-byte Linux x86-64 executable**. Both builds reproduce all 27 objects and the executable byte for byte. The complete
+[native qualification](../../../tests/rankn_i64_dim_reduce/README.md) and its
+independent original-record replay have passed all 1,334 fixed-Torch inputs,
+108,368 valid-axis selections, 480 invalid-axis requests and the separate
+allocation-failure/recovery gate. This establishes the documented finite
+interface; it does not establish full upstream API compatibility.
 
 ## Complete source preservation
 
@@ -66,9 +69,11 @@ successful build or native execution.
 | Complete cold compile and link | PASS, [build receipt](evidence/cold-build.json) |
 | Independent second cold build | PASS, all 27 object files, module sources and ELF are byte-identical; [comparison](evidence/independent-cold-comparison.json) |
 | Required stack | 168,608 bytes including unchanged 4,096-byte reserve |
-| Fixed-Torch reference | Captured independently; native comparison remains a separate gate |
-| Independent native numeric/layout/ownership qualification | In progress |
-| Original-parent opcode absence and finite geometry controls | In progress |
+| Fixed-Torch reference | 1,334 actual fixtures; 108,368 valid-axis selections and 480 invalid-axis observations |
+| Independent native numeric/layout/ownership qualification | PASS, 107,776 matrix outputs; 592 expected empty-axis errors; 11,052 complete frames independently replayed |
+| Actual allocation failure and recovery | PASS, 16 native OOM refusals with complete Owner rollback; 64 recovery reductions and independent replay |
+| New-image inherited regressions | PASS, 1,656 Tensor cases / 25,019 frames and 423 finite legacy coexistence frames |
+| Additional original-parent opcode absence and wider geometry controls | Separate from the completed finite qualification above |
 
 ## Reproduce the complete build
 
