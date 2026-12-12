@@ -1,0 +1,9 @@
+# CPU I64 product over exact1419
+
+Opcode154 uses [154,1,1,handle,has_dim,dim,keepdim,0]. Whole-tensor product requires has_dim=0, dim=0 and keepdim=0. Explicit signed dimensions use has_dim=1 and keepdim=0 or1. Inputs are the existing CPU I64 no-gradient rank0..64 geometry domain. Other dtypes and gradients are rejected by the unchanged admission. Bad protocol fields return7, bad public handles1, invalid explicit axes2; allocation errors preserve3 and whole request rollback.
+
+The complete parent1419 source is recovered byte for byte. Only the outer command body changes; it delegates all older operations to a complete renamed parent dispatcher. Six functions are added. Four unchanged argextrema axis/mask/extent/inner helpers are reused. Product cells start at1, multiply with int.mul.wrap and check the error state after every logical load. A zero partial product never stops further checked loads. Empty selected extents produce1, empty outputs retain their exact shape and fresh Version0. The original geometry allocation, descriptor, storage, publication and cleanup paths remain unchanged templates.
+
+The fixed independent reference contains43100 cases on1492 geometries:29672 successes and13428 original exceptions. All successes have actual Version0, including the empty identities. Reference schema and all17 observable fields remain frozen. The physical reference target has inventory commit31a77fc9c0a7c6fff15a1ff58c743f53b1a9d457 and wheel build d0f2af8b66b20da4baa50644c0cd3f887a2eae2e; these are separately bound facts. This SOURCE layer does not claim compiler, native, pure replay or full upstream qualification.
+
+Constant154 already occurs once as a numeric seed lookup boundary in the complete parent. The whole16731-byte seed body has been independently read, contains no calls, and is pinned exactly. The new guard preserves that census and never treats the numeric boundary as an occupied public opcode.

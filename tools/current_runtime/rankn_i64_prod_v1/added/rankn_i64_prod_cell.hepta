@@ -1,0 +1,50 @@
+fn rankn_i64_prod_cell(s:mutbuf,source:u64,action:u64,inner:u64,extent:u64,index:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,source:u64,action:u64,inner:u64,extent:u64,index:u64)
+  zero:u64 = const() {"value":0}
+  one:u64 = const() {"value":1}
+  empty_extent:bool = compare.eq(extent,zero)
+  branch empty_extent done(one) inner_gate(s,source,inner,extent,index)
+block inner_gate(ig_s:mutbuf,ig_source:u64,ig_inner:u64,ig_extent:u64,ig_index:u64)
+  ig_zero:u64 = const() {"value":0}
+  has_inner:bool = compare.ne(ig_inner,ig_zero)
+  branch has_inner prepare(ig_s,ig_source,ig_inner,ig_extent,ig_index) corrupt(ig_s)
+block prepare(pr_s:mutbuf,pr_source:u64,pr_inner:u64,pr_extent:u64,pr_index:u64)
+  outer:u64 = int.div.checked(pr_index,pr_inner)
+  within:u64 = int.rem.checked(pr_index,pr_inner)
+  outer_extent:u64 = int.mul.wrap(outer,pr_extent)
+  row_start:u64 = int.mul.wrap(outer_extent,pr_inner)
+  first:u64 = int.add.wrap(row_start,within)
+  pr_zero:u64 = const() {"value":0}
+  pr_one:u64 = const() {"value":1}
+  jump loop(pr_s,pr_source,pr_inner,pr_extent,first,pr_zero,pr_one)
+block loop(lo_s:mutbuf,lo_source:u64,lo_inner:u64,lo_extent:u64,lo_first:u64,lo_position:u64,lo_product:u64)
+  more:bool = compare.lt(lo_position,lo_extent)
+  branch more read(lo_s,lo_source,lo_inner,lo_extent,lo_first,lo_position,lo_product) done(lo_product)
+block read(re_s:mutbuf,re_source:u64,re_inner:u64,re_extent:u64,re_first:u64,re_position:u64,re_product:u64)
+  delta:u64 = int.mul.wrap(re_position,re_inner)
+  linear:u64 = int.add.wrap(re_first,delta)
+  word:u64 = call(re_s,re_source,linear) {"function":"rankn_i64_dims_load"}
+  re_zero:u64 = const() {"value":0}
+  current_error:u64 = call(re_s,re_zero) {"function":"getw"}
+  loaded:bool = compare.eq(current_error,re_zero)
+  branch loaded multiply(re_s,re_source,re_inner,re_extent,re_first,re_position,re_product,word) failed(re_s)
+block multiply(mu_s:mutbuf,mu_source:u64,mu_inner:u64,mu_extent:u64,mu_first:u64,mu_position:u64,mu_product:u64,mu_word:u64)
+  next_product:u64 = int.mul.wrap(mu_product,mu_word)
+  mu_one:u64 = const() {"value":1}
+  next_position:u64 = int.add.wrap(mu_position,mu_one)
+  jump loop(mu_s,mu_source,mu_inner,mu_extent,mu_first,next_position,next_product)
+block done(do_product:u64)
+  ret(do_product)
+block failed(fa_s:mutbuf)
+  fa_zero:u64 = const() {"value":0}
+  failure:u64 = call(fa_s,fa_zero) {"function":"getw"}
+  unreported:bool = compare.eq(failure,fa_zero)
+  branch unreported corrupt(fa_s) zero_result()
+block corrupt(cr_s:mutbuf)
+  error_code:u64 = const() {"value":9}
+  refused:u64 = call(cr_s,error_code) {"function":"terror"}
+  ret(refused)
+block zero_result()
+  absent:u64 = const() {"value":0}
+  ret(absent)
+end
