@@ -10,6 +10,7 @@ HeptaTorch 使用 **HIA 原生源码**实现张量数值、对象分配、梯度
 
 | 实现或候选 | 已完成的实际工作 | 剩余验收 |
 | --- | --- | --- |
+| Exact1247 historical three-group continuation | [Complete code and original results](evidence/original35-selected1247-three-groups-v1/README.md) | Original76 + Sum32 + resource7 passed: 112 new cases and three prior resource readbacks. 16,365 cases are a composite history, not one fresh 35-group run; no qualification transfers to 1425. |
 | CPU I64 `argmin` / `argmax`: independent pure replay | [Complete reader and actual results](evidence/rankn-i64-argextrema153-independent-pure-v2/README.md) | 80 complete source files; 302 format/source controls; 85,072 cases and all 37,711 frames independently replayed. Original failed reader preserved; OOM/full upstream remain open. |
 | CPU I64 `prod`: HIA 1425 source and own cold build | [Complete source and actual build records](evidence/rankn-i64-prod1425-code-source-cold-20261212/README.md) | 22 production files; 1,418 parent bodies unchanged; 27 fresh objects and link passed. Fixed reference has 43,100 cases; native numerical qualification remains pending. |
 | [Earlier 1347-function runtime: full 17-group source/native/pure originals](evidence/rankn1347-legacy17-native-pure-20261212/README.md) | All 7,854 originals / 2,439,266,624 bytes restored exactly; 872 complete CAS objects; all original frames and Owner records archived in 3 volumes. | Completes delivery of the already measured 17-group qualification; no new candidate execution or full-upstream claim. |
