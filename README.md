@@ -10,6 +10,7 @@ HeptaTorch 使用 **HIA 原生源码**实现张量数值、对象分配、梯度
 
 | 实现或候选 | 已完成的实际工作 | 剩余验收 |
 | --- | --- | --- |
+| HIA `clone(memory_format)` / 1317 actual native | Original 1,190 cases + 10 protocol controls; 240 backward calls; all 26,097 frames / 8,382 Owner records passed complete replay | [`evidence/clone143-is-set-to1317-native-pure-20261212`](evidence/clone143-is-set-to1317-native-pure-20261212) |
 | Final 1300 mathematical gates: selected archive complete | All three actual Git volumes available; 2,380 originals / 165,352,458 bytes restored with original modes; large Owner corpus remains external | [`evidence/softmin-final1300-original-native-pure-20261211/archive`](evidence/softmin-final1300-original-native-pure-20261211/archive) |
 | HIA `Tensor.is_set_to` / 1317 actual native | 4,717 cases / 18,868 queries; native, full physical replay and HIA predicate model passed; 15 fields per Tensor, 259,168 Owner observations | [`evidence/is-set-to1317-code-native-20261212`](evidence/is-set-to1317-code-native-20261212) |
 | HIA `Tensor.is_set_to` / 1317 | Complete source admission and own 26-object cold build passed; relocated objects and full image match; runtime qualification separate | [`evidence/is-set-to1317-source-cold-portable-20261212`](evidence/is-set-to1317-source-cold-portable-20261212) |
