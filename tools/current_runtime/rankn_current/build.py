@@ -13,6 +13,50 @@ import sys
 ROOT = Path(__file__).resolve().parents[3]
 CURRENT_PROFILE = "integrated1409"
 PROFILES = {
+    "i64_unary1440": {
+        "composer": "tools/current_runtime/rankn_i64_unary_v1/compose.py",
+        "source_sha256": "4cd967037e59c427952d9fd0120644d0fc3e19a3e2f33126b997a9570a871c25",
+        "native_sha256": "71668280df69fe3bb0c9b1408be6db2bce821d514d406c447d5110220fbcf06d",
+        "functions": 1440,
+        "units": 28,
+        "last_rankn_opcode": 157,
+        "rankn_opcodes": [
+            147,
+            148,
+            149,
+            150,
+            151,
+            152,
+            153,
+            154,
+            157
+        ],
+        "name": "rankn-i64-unary1440-v1",
+        "prefix": "rankn_i64_unary1440",
+        "composer_sha256": "0a4599cc966f5701f47e226f15da1948d98b55cab8c1e48082c8a84817041a2c"
+    },
+    "i64_bitwise1440": {
+        "composer": "tools/current_runtime/rankn_i64_bitwise_v1/compose.py",
+        "source_sha256": "e286f33b179e16a626cc10be9b2267070e5006154423bf59ae510a8fd7c22b51",
+        "native_sha256": "c9e398936f24edadef2f5bbee9ea9e00ff1f06fac93efd0651eeb7b3d6861fa8",
+        "functions": 1440,
+        "units": 28,
+        "last_rankn_opcode": 158,
+        "rankn_opcodes": [
+            147,
+            148,
+            149,
+            150,
+            151,
+            152,
+            153,
+            154,
+            158
+        ],
+        "name": "rankn-i64-bitwise1440-v1",
+        "prefix": "rankn_i64_bitwise1440",
+        "composer_sha256": "3dfe69813b8a1299485802538666fd2e35f19ec7745534ee749efb701a6bc241"
+    },
     "index_select1434": {
         "composer": "tools/current_runtime/rankn_index_select_v1/compose.py",
         "composer_sha256": "c0c4d0e5c437a8e673665073e0a9c42cba67b5467013b24baf13b70e6fc8b89f",

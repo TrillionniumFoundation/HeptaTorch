@@ -88,6 +88,24 @@ build-report path and executable path.
 
 ## Profiles and scope
 
+The `i64_unary1440` profile adds opcode 157 for I64 `neg`, `abs`, `sign`
+and `bitwise_not`. The separate `i64_bitwise1440` profile adds opcode 158 for
+I64 `bitwise_and`, `bitwise_or` and `bitwise_xor` with rank-N broadcasting.
+Each extends the complete index-select1434 source, contains 1440 HIA
+functions and builds 28 fresh objects. Select either with `--profile` or
+`RANKN_PROFILE`. Their explicit `rankn_opcodes` lists preserve the intentional
+gaps between inherited opcode 154 and the new operation; the source checker
+follows those exact registered routes.
+
+Both profiles support CPU I64 tensors without gradients, checked rank-N
+geometry and fresh output ownership. Their exact protocols are documented in
+[unary](../rankn_i64_unary_v1/PROTOCOL.md) and
+[bitwise](../rankn_i64_bitwise_v1/PROTOCOL.md). Complete original cold-build,
+fixed Torch, native-frame, physical snapshot and independent-reader records
+are retained in the [integer qualification archive](../../../evidence/rankn-integer-kernels-20261212/README.md).
+Their two runtime qualifications remain separate; this registry does not
+transfer original35 or complete PyTorch acceptance to either image.
+
 The `index_select1434` profile adds opcode 154 `index_select` to the complete
 comparison profile, retaining all rank-N opcodes 147 through 153. It selects
 from the supported no-gradient CPU tensor dtypes using rank-zero or rank-one

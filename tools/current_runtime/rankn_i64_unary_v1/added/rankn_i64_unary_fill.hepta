@@ -1,0 +1,48 @@
+fn rankn_i64_unary_fill(s:mutbuf,source:u64,unused:u64,output:u64,action:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,source:u64,unused:u64,output:u64,action:u64)
+  available:u64 = call(s,source) {"function":"rankn_i64_binary_available"}
+  zero:u64 = const() {"value":0}
+  valid:bool = compare.ne(available,zero)
+  branch valid metadata(s,source,output,action,available) corrupt(s)
+block metadata(me_s:mutbuf,me_source:u64,me_output:u64,me_action:u64,me_available:u64)
+  descriptor:u64 = call(me_s,me_source) {"function":"dptr"}
+  rank:u64 = call(me_s,descriptor) {"function":"getw"}
+  shape:u64 = call(me_s,me_source) {"function":"rankn_shape_base"}
+  strides:u64 = call(me_s,me_source) {"function":"rankn_stride_base"}
+  data_field:u64 = const() {"value":16}
+  data_at:u64 = int.add.wrap(descriptor,data_field)
+  data:u64 = call(me_s,data_at) {"function":"getw"}
+  count_field:u64 = const() {"value":8}
+  count_at:u64 = int.add.wrap(descriptor,count_field)
+  count:u64 = call(me_s,count_at) {"function":"getw"}
+  first:u64 = const() {"value":0}
+  jump loop(me_s,me_output,me_action,me_available,rank,shape,strides,data,count,first)
+block loop(lo_s:mutbuf,lo_output:u64,lo_action:u64,lo_available:u64,lo_rank:u64,lo_shape:u64,lo_strides:u64,lo_data:u64,lo_count:u64,lo_index:u64)
+  more:bool = compare.lt(lo_index,lo_count)
+  branch more offset(lo_s,lo_output,lo_action,lo_available,lo_rank,lo_shape,lo_strides,lo_data,lo_count,lo_index) done()
+block offset(of_s:mutbuf,of_output:u64,of_action:u64,of_available:u64,of_rank:u64,of_shape:u64,of_strides:u64,of_data:u64,of_count:u64,of_index:u64)
+  encoded:u64 = call(of_s,of_rank,of_shape,of_strides,of_index,of_available) {"function":"rankn_checked_linear_offset"}
+  of_zero:u64 = const() {"value":0}
+  bounded:bool = compare.ne(encoded,of_zero)
+  branch bounded element(of_s,of_output,of_action,of_available,of_rank,of_shape,of_strides,of_data,of_count,of_index,encoded) corrupt(of_s)
+block element(el_s:mutbuf,el_output:u64,el_action:u64,el_available:u64,el_rank:u64,el_shape:u64,el_strides:u64,el_data:u64,el_count:u64,el_index:u64,el_encoded:u64)
+  one:u64 = const() {"value":1}
+  width:u64 = const() {"value":8}
+  relative:u64 = int.sub.wrap(el_encoded,one)
+  delta:u64 = int.mul.wrap(relative,width)
+  source_at:u64 = int.add.wrap(el_data,delta)
+  word:u64 = call(el_s,source_at) {"function":"getw"}
+  result:u64 = call(el_action,word) {"function":"rankn_i64_unary_value"}
+  stored:u64 = call(el_s,el_output,el_index,result) {"function":"rankn_i64_default_store"}
+  el_zero:u64 = const() {"value":0}
+  written:bool = compare.ne(stored,el_zero)
+  next:u64 = int.add.wrap(el_index,one)
+  branch written loop(el_s,el_output,el_action,el_available,el_rank,el_shape,el_strides,el_data,el_count,next) corrupt(el_s)
+block done()
+  success:u64 = const() {"value":1}
+  ret(success)
+block corrupt(co_s:mutbuf)
+  error:u64 = const() {"value":9}
+  refused:u64 = call(co_s,error) {"function":"terror"}
+  ret(refused)
+end

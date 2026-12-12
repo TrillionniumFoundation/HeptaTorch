@@ -27,6 +27,8 @@ HANDLERS = {
     152: "rankn_i64_multi_command",
     153: "rankn_i64_compare_command",
     154: "rankn_index_select_command",
+    157: "rankn_i64_unary_command",
+    158: "rankn_i64_bitwise_command",
 }
 
 
@@ -57,13 +59,17 @@ def call(output, name, arguments, expected_exit):
     return process
 
 
-def dispatch_chain(source, last_opcode):
+def dispatch_chain(source, opcodes):
+    need(isinstance(opcodes, list) and len(opcodes) > 0
+         and opcodes == sorted(set(opcodes))
+         and all(type(opcode) is int and opcode in HANDLERS for opcode in opcodes),
+         "one ordered registered opcode set")
     matches = list(FUNCTION.finditer(source))
     bodies = {m[1].decode(): m[0] for m in matches}
     need(len(bodies) == len(matches), "duplicate HIA function")
     name = "command"
     routes = []
-    for expected in range(last_opcode, 146, -1):
+    for expected in reversed(opcodes):
         need(name in bodies, "missing reachable dispatcher: " + name)
         body = bodies[name]
         blocks = re.split(rb"(?m)^block ", body)[1:]
@@ -126,7 +132,8 @@ def main():
              "source check must cover fresh unchanged inputs")
         results[name] = {"source_sha256": digest(source), "functions": report["functions"],
                          "units": report["units_planned"],
-                         "routes": dispatch_chain(source, profile["last_rankn_opcode"])}
+                         "routes": dispatch_chain(source, profile.get("rankn_opcodes",
+                             list(range(147, profile["last_rankn_opcode"] + 1))))}
 
     existing = output / "existing-output"
     existing.mkdir()
