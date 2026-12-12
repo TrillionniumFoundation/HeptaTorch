@@ -1,0 +1,9 @@
+# CPU I64 argmin/argmax153: code and actual native results
+
+The exact1419 source7d7526ee and ELF0ef1f145 completed all85072 fixed cases in job1a269807d58-10ced-da4a:56076 successful results and28996 expected index/empty-axis rejections. Separate150 protocol refusals and8 late-failure rollback transactions passed. The run used1463 child processes,37711 request/response frames, and149041 wholeOwner observations. The native execution performed no Torch execution and used no HIA interpreter.
+
+This increment contains all101 qualification source files, every complete parent-framework inverse, the preparation and SOURCE controls65+45+39 with3 growth positives, the independent HIA review, actual raw H launch/terminal/output, and complete small reports. The fixed reference sources and full original reference file index are included. The mathematical source/cold implementation is the separately published dependency cf7df50a2af0751c266b470aec3843fda662f542; it is not rebuilt here.
+
+The selected CAS archive can restore every selected original byte and POSIX mode. The packager actually restores and compares every selected file with its live frozen original. The included complete native records index binds all18812 original records. Large85072 result rows, all Owner objects, request/response frames and transports, and the252411564-byte fixed observations remain external at the recorded physical paths and hashes. This increment is therefore not a complete offline archive of all execution evidence.
+
+The independent pure reader is owned and executed separately. This packet does not claim its future result, OOM qualification, or complete upstream API coverage. Earlier152 arena/census failures and SOURCE correction inverses remain historical; they are not rewritten or transferred into this1419 native result.
