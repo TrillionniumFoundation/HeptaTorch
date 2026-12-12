@@ -1,0 +1,33 @@
+fn rankn_i64_nonzero_count(s:mutbuf,source:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,source:u64)
+  p:u64 = call(s,source) {"function":"dptr"}
+  count_field:u64 = const() {"value":8}
+  count_at:u64 = int.add.wrap(p,count_field)
+  count:u64 = call(s,count_at) {"function":"getw"}
+  start_zero:u64 = const() {"value":0}
+  jump loop(s,source,count,start_zero,start_zero)
+block loop(lo_s:mutbuf,lo_source:u64,lo_count:u64,lo_index:u64,lo_nnz:u64)
+  lo_more:bool = compare.lt(lo_index,lo_count)
+  branch lo_more read(lo_s,lo_source,lo_count,lo_index,lo_nnz) finish(lo_nnz)
+block read(re_s:mutbuf,re_source:u64,re_count:u64,re_index:u64,re_nnz:u64)
+  value:u64 = call(re_s,re_source,re_index) {"function":"rankn_i64_dims_load"}
+  re_zero:u64 = const() {"value":0}
+  read_error:u64 = call(re_s,re_zero) {"function":"getw"}
+  read_ok:bool = compare.eq(read_error,re_zero)
+  branch read_ok accumulate(re_s,re_source,re_count,re_index,re_nnz,value) failure()
+block accumulate(ac_s:mutbuf,ac_source:u64,ac_count:u64,ac_index:u64,ac_nnz:u64,ac_value:u64)
+  ac_zero:u64 = const() {"value":0}
+  ac_one:u64 = const() {"value":1}
+  nonzero:bool = compare.ne(ac_value,ac_zero)
+  increment:u64 = select(nonzero,ac_one,ac_zero)
+  next_nnz:u64 = int.add.wrap(ac_nnz,increment)
+  next_index:u64 = int.add.wrap(ac_index,ac_one)
+  jump loop(ac_s,ac_source,ac_count,next_index,next_nnz)
+block finish(fi_nnz:u64)
+  fi_one:u64 = const() {"value":1}
+  encoded:u64 = int.add.wrap(fi_nnz,fi_one)
+  ret(encoded)
+block failure()
+  failure_zero:u64 = const() {"value":0}
+  ret(failure_zero)
+end
