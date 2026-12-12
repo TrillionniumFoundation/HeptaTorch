@@ -1,0 +1,91 @@
+fn native_tensor_contiguous(v0:mutbuf,v1:u64,v2:u64) -> (u64) effects(read,write,trap) entry(b0)
+block b0(v0:mutbuf,v1:u64,v2:u64)
+  v3:u64 = call(v0,v1) {"function":"valid"}
+  v4:u64 = const() {"value":0}
+  v5:bool = compare.eq(v3,v4)
+  branch v5 failed(v0) format(v0,v1,v2)
+block format(v6:mutbuf,v7:u64,v8:u64)
+  v9:u64 = const() {"value":3}
+  v10:bool = compare.gt(v8,v9)
+  branch v10 bad_format(v6) dimensional(v6,v7,v8)
+block dimensional(v11:mutbuf,v12:u64,v13:u64)
+  v14:u64 = const() {"value":3}
+  v15:bool = compare.eq(v13,v14)
+  branch v15 bad_rank(v11) format_kind(v11,v12,v13)
+block format_kind(v16:mutbuf,v17:u64,v18:u64)
+  v19:u64 = const() {"value":2}
+  v20:bool = compare.eq(v18,v19)
+  branch v20 channels_test(v16,v17,v18) contiguous_test(v16,v17,v18)
+block channels_test(v21:mutbuf,v22:u64,v23:u64)
+  v24:u64 = call(v21,v22) {"function":"native_tensor_contiguous_is_channels_last"}
+  v25:u64 = const() {"value":1}
+  v26:bool = compare.eq(v24,v25)
+  branch v26 identity(v21,v22) rank_test(v21,v22,v23)
+block rank_test(v27:mutbuf,v28:u64,v29:u64)
+  v30:u64 = call(v27,v28) {"function":"dptr"}
+  v31:u64 = call(v27,v30) {"function":"getw"}
+  v32:u64 = const() {"value":4}
+  v33:bool = compare.eq(v31,v32)
+  branch v33 refresh_copy(v27,v28,v29) bad_rank(v27)
+block contiguous_test(v34:mutbuf,v35:u64,v36:u64)
+  v37:u64 = call(v34,v35) {"function":"is_contiguous"}
+  v38:u64 = const() {"value":1}
+  v39:bool = compare.eq(v37,v38)
+  branch v39 identity(v34,v35) preserve_test(v34,v35,v36)
+block preserve_test(v40:mutbuf,v41:u64,v42:u64)
+  v43:u64 = const() {"value":1}
+  v44:bool = compare.eq(v42,v43)
+  branch v44 bad_rank(v40) refresh_copy(v40,v41,v42)
+block identity(v45:mutbuf,v46:u64)
+  v47:u64 = const() {"value":1}
+  v48:u64 = call(v45,v46,v47) {"function":"native_softmin_protocol_public_acquire"}
+  v49:u64 = const() {"value":0}
+  v50:bool = compare.eq(v48,v49)
+  branch v50 failed(v45) identity_done(v46)
+block identity_done(v51:u64)
+  ret(v51)
+block refresh_copy(v52:mutbuf,v53:u64,v54:u64)
+  v55:u64 = call(v52,v53) {"function":"to_view_refresh"}
+  v56:u64 = const() {"value":0}
+  v57:bool = compare.eq(v55,v56)
+  branch v57 failed(v52) allocate(v52,v53,v54)
+block allocate(v58:mutbuf,v59:u64,v60:u64)
+  v61:u64 = call(v58,v59) {"function":"dptr"}
+  v62:u64 = call(v58,v61) {"function":"getw"}
+  v63:u64 = const() {"value":96}
+  v64:u64 = int.add.wrap(v61,v63)
+  v65:u64 = const() {"value":32}
+  v66:u64 = int.add.wrap(v61,v65)
+  v67:u64 = call(v58,v66) {"function":"getw"}
+  v68:u64 = const() {"value":576}
+  v69:u64 = int.add.wrap(v61,v68)
+  v70:u64 = call(v58,v69) {"function":"getw"}
+  v71:u64 = const() {"value":1}
+  v72:u64 = call(v58,v62,v64,v67,v71,v70) {"function":"typed_descriptor"}
+  v73:u64 = const() {"value":0}
+  v74:bool = compare.eq(v72,v73)
+  branch v74 failed(v58) layout(v58,v59,v60,v72)
+block layout(v75:mutbuf,v76:u64,v77:u64,v78:u64)
+  v79:u64 = const() {"value":2}
+  v80:bool = compare.eq(v77,v79)
+  branch v80 channels_layout(v75,v76,v78) copy(v75,v76,v78)
+block channels_layout(v81:mutbuf,v82:u64,v83:u64)
+  v84:u64 = call(v81,v82,v83) {"function":"native_tensor_contiguous_channels_last_layout"}
+  v85:u64 = const() {"value":0}
+  v86:bool = compare.eq(v84,v85)
+  branch v86 failed(v81) copy(v81,v82,v83)
+block copy(v87:mutbuf,v88:u64,v89:u64)
+  v90:u64 = call(v87,v88,v89) {"function":"native_tensor_contiguous_copy"}
+  ret(v90)
+block bad_format(v91:mutbuf)
+  v92:u64 = const() {"value":7}
+  v93:u64 = call(v91,v92) {"function":"terror"}
+  ret(v93)
+block bad_rank(v94:mutbuf)
+  v95:u64 = const() {"value":1}
+  v96:u64 = call(v94,v95) {"function":"terror"}
+  ret(v96)
+block failed(v97:mutbuf)
+  v98:u64 = const() {"value":0}
+  ret(v98)
+end
