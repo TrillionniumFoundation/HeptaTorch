@@ -1,0 +1,31 @@
+fn rankn_i64_dims_fill(s:mutbuf,source:u64,output:u64,mask:u64,action:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,source:u64,output:u64,mask:u64,action:u64)
+  one:u64 = const() {"value":1}
+  three:u64 = const() {"value":3}
+  four:u64 = const() {"value":4}
+  is_sum:bool = compare.eq(action,one)
+  is_min:bool = compare.eq(action,three)
+  is_max:bool = compare.eq(action,four)
+  is_extreme:bool = bool.or(is_min,is_max)
+  supported:bool = bool.or(is_sum,is_extreme)
+  branch supported counts(s,source,output,mask,action) general(s,source,output,mask,action)
+block counts(co_s:mutbuf,co_source:u64,co_output:u64,co_mask:u64,co_action:u64)
+  source_p:u64 = call(co_s,co_source) {"function":"dptr"}
+  output_p:u64 = call(co_s,co_output) {"function":"dptr"}
+  count_field:u64 = const() {"value":8}
+  source_at:u64 = int.add.wrap(source_p,count_field)
+  output_at:u64 = int.add.wrap(output_p,count_field)
+  source_count:u64 = call(co_s,source_at) {"function":"getw"}
+  output_count:u64 = call(co_s,output_at) {"function":"getw"}
+  zero:u64 = const() {"value":0}
+  positive:bool = compare.gt(source_count,zero)
+  same_count:bool = compare.eq(source_count,output_count)
+  singleton_reduction:bool = bool.and(positive,same_count)
+  branch singleton_reduction copy(co_s,co_source,co_output,co_mask,co_action) general(co_s,co_source,co_output,co_mask,co_action)
+block copy(cp_s:mutbuf,cp_source:u64,cp_output:u64,cp_mask:u64,cp_action:u64)
+  copied:u64 = call(cp_s,cp_source,cp_output,cp_mask,cp_action) {"function":"rankn_i64_dims_singleton_copy"}
+  ret(copied)
+block general(ge_s:mutbuf,ge_source:u64,ge_output:u64,ge_mask:u64,ge_action:u64)
+  original:u64 = call(ge_s,ge_source,ge_output,ge_mask,ge_action) {"function":"rankn_i64_dims_previous_fill"}
+  ret(original)
+end
