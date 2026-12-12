@@ -1,0 +1,7 @@
+# Complete source/cold/reference archive: split transport
+
+This independent package preserves the exact original 16,206,776-byte archive and 270,168-byte catalog. The original one-object upload failed at the MCP request-body limit; its complete failure receipt is retained. The two ordered volumes are 9,000,000 and 7,206,776 bytes. They reconstruct archive SHA-256 9ad1c795a373a570bc7b89a5057ad4099d51edf79d9ae35b7d151f4a9f4e5629 and Git blob 509481ff28f35d194c8934577565d8ff12f2b570.
+
+Run `python3 -I -S -B restore.py --output /new/absolute/directory` from this evidence directory. The wrapper validates the complete pinned manifest, exact volume order and directory census, each volume's bytes/SHA-256/Git SHA, the complete original catalog, and the entire unchanged original restorer. It materializes a separate joined archive and invokes the original restorer, which verifies all 297 CAS objects and restores all 529 files / 503,954,724 bytes with their original modes and exact file census. Missing, repeated, extra, reordered, changed, or truncated volumes are rejected.
+
+The complete original source/cold/reference scope is preserved. Splitting and restoring evidence does not add Tensor, native numerical, AD, OOM, or full-upstream qualification. Existing production sources, original archive/catalog, and all prior failures remain unchanged. The catalog Git object already exists and is reused without another create_blob call.
