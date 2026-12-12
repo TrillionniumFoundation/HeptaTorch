@@ -2,9 +2,10 @@
 
 This delivery qualifies the frozen 1,477-function HIA profile's CPU, no-autograd
 `transpose` and `permute` implementation against its complete finite reference
-population. It retains three separate original archives: the actual-PyTorch
+population. It retains four separate original archives: the actual-PyTorch
 matrix and cold build, literal protocol/resource controls, and literal
-interoperability with existing native kernels. Every archive has been restored
+interoperability with existing native kernels, plus a separately collected
+actual-PyTorch chained-view supplement. Every archive has been restored
 into a fresh directory and independently replayed. The gzip bytes are preserved
 exactly; parts are at most 8 MiB.
 
@@ -23,6 +24,7 @@ unchanged. This finite qualification does not close whole-PyTorch coverage.
 | Literal protocol, lifetime and resources | 13 | 426 | 678 | 574,871,904 | 116,737,008 |
 | Literal existing-kernel interoperability | 1 | 217 | 252 | 181,276,608 | 25,906,752 |
 | All three native executions | 123 | 36,970 | 66,438 | 54,431,874,400 | 24,081,622,480 |
+| Additional actual-PyTorch chain matrix | 13 | 4,589 | 6,240 | 4,361,909,760 | 1,163,175,936 |
 
 The byte totals count actual complete observations, including repeated bytes.
 The archives retain those observations losslessly through the recorded 64 KiB
@@ -106,6 +108,49 @@ frame in each group. Derived results survive release of all input views and
 indices; their final release reclaims all remaining owners. These are literal
 interoperability checks, with no PyTorch oracle claim.
 
+### Chains: actual PyTorch root flattening, mutation and release
+
+The separate actual PyTorch reference contains **208 inputs, 1,040 genuine view
+calls and 208 in-place fills**, spanning six dtypes and ranks 0, 1, 4, 5 and 64.
+It includes scalar and empty inputs, identity permutations, channels-last
+layouts, overlapping strides and noncanonical Bool storage bytes. Every output
+is retained as the actual returned view. Five views per input exercise
+transpose, permutation, identity, a descendant transpose and a new descendant
+after releasing Python references to the root and a parent view. The reference
+captures raw physical and logical bytes, geometry, shared Storage/Version and
+the Python-object-identical original `_base`; 208 complete weak-reference
+lifetimes produce 1,664 callbacks after all references are released.
+
+The full native chain matrix uses the same frozen 1,477-function image. It
+checks all 1,040 views against that reference, binds query identities to complete
+physical Owner memory, verifies 208 shared-Version mutations and reclaims all
+eight Owner tables. Releasing a public root or intermediate view leaves retained
+descendants readable. The original root remains the base throughout; its
+diagnostic handle does not grant public lookup. There are 416 direct permission
+refusals on internally retained roots and 1,664 total stale-handle refusals,
+each with complete transaction rollback. The pure reader independently
+reconstructs every request and verifies all 4,589 frames, 6,240 complete Owner
+observations, 5,200 logical reads, process identities, streams and EOF.
+
+For the fill step, native execution temporarily creates an existing opcode-147
+detached alias of rank at most four whose physical address set is independently
+proved equal to the original fixture, then invokes existing opcode-100 typed
+fill. The alias is released immediately. This establishes shared-Storage and
+shared-Version interoperability with that existing fill route; it does **not**
+qualify a direct rank-N `fill_` API. Both native and pure readers verify the
+address-set equality and the exact actual-PyTorch storage changes.
+
+The successful chain native execution ran on the separate local executor
+`26e4fc14ef0b`, using all 92 exact cold-build files restored from the already
+published `main` archive. Its original smoke run, full run and both independent
+pure replays exited zero with empty stderr. All are retained. The archive also
+preserves an earlier reader-entry rejection caused by a stale declared reader
+pin, two remote `launch_unknown` records, and the subsequent read-only evidence
+that their job directories, output directory and service units were absent.
+Those remote launch attempts are not credited as executions. The updated
+reader declares the actual, unchanged main-reader identity. The smoke's 18
+inputs are retained separately and are not added to the full 208-input census.
+
 ## Archive inventory and identities
 
 | Bundle | Original files | Original file bytes | Preserved gzip bytes | Parts |
@@ -113,6 +158,7 @@ interoperability checks, with no PyTorch oracle claim.
 | `main` | 27,903 | 276,478,212 | 40,647,312 | 5 |
 | `controls` | 1,186 | 15,630,313 | 1,044,259 | 1 |
 | `interop` | 817 | 2,192,347 | 857,607 | 1 |
+| `chains` | 8,952 | 16,589,836 | 5,957,609 | 1 |
 
 | Identity | SHA-256 |
 | --- | --- |
@@ -123,6 +169,8 @@ interoperability checks, with no PyTorch oracle claim.
 | Main original gzip | `572bce1242ddccdd7e4e7942a16d5a507ee0912d655880755560359c38187b23` |
 | Controls original gzip | `0091487d26baf088e5719c08e5ab9bbf4a93be566d6201c2cc320a5d4fbb78bb` |
 | Interoperability original gzip | `8d0541351e90aba885e2ca8b5e7208dc34da95623a653c01e361db80caa79040` |
+| Chains original gzip | `4c3fd61b62ce9c7f48a782130fbdbb48b8430695170bd60a33b86a054ab70763` |
+| Chains actual-PyTorch original gzip | `1c5d81cf78b35f43b60708f6107eefac1bacf86eaccee0cd4e5aa8a915772541` |
 
 Each `archive.json` binds the complete archive and file manifest. The main
 manifest is stored as `manifest.json.gz`: its exact 7,238,370 original JSON
@@ -132,7 +180,7 @@ manifests and original verifier. Every original member has a path, mode, byte
 count and SHA-256. No archive member is replaced by a summary or an external
 download link.
 
-Both supplementary archives also preserve the first packaging attempt's
+The literal controls and interoperability archives also preserve their first packaging attempt's
 script, durable job records and TypeError. That attempt produced its first
 archive and failed while printing a duplicate `kind` keyword, before restore.
 A new packaging script and new output directories completed all restoration
@@ -141,13 +189,14 @@ and pure replay steps. Executed native/controller bytes were unchanged.
 ## Verify, restore and independently replay
 
 From the repository root, verify every part, original gzip, manifest and
-original member without executing a native binary or importing PyTorch:
+original member of `main`, `controls` and `interop` without executing a native
+binary or importing PyTorch:
 
 ```sh
 python -I -S -B evidence/rankn-views1477-native-20261212/verify.py
 ```
 
-Restore all complete archives into a **new** directory:
+Restore those three complete archives into a **new** directory:
 
 ```sh
 python -I -S -B evidence/rankn-views1477-native-20261212/verify.py \
@@ -189,17 +238,40 @@ the same exact SHA-256 as its original pure report. Local transfer verification
 then checks all archive members again. The commands above replay recorded
 bytes; they do not claim a new native or Torch execution.
 
+Restore the complete chain supplement, its original 19-file actual-PyTorch
+reference and the shared cold-build files, then rerun both the archived smoke
+reader and the complete 208-input reader in a **new** directory:
+
+```sh
+python -I -S -B tests/rankn_views/verify_chain_archive.py \
+  --package evidence/rankn-views1477-native-20261212/chains \
+  --published-main evidence/rankn-views1477-native-20261212/main \
+  --output /tmp/views1477-chains-restored
+```
+
+This verifies each complete compressed stream and original file before replay,
+preserves all 8,952 chain records and all 92 shared cold-build files, and requires
+both newly produced pure reports to equal every field of their originals. The
+retained [chain recovery report](chains/recovery-report.json) records that full
+restore and replay, with its actual child streams and process records beside it.
+The original actual-PyTorch gzip is retained byte for byte inside the chain
+archive. No new native or Torch process is launched by this verification command.
+
 ## Qualification boundary
 
 The main Torch population starts from detached nonview fixtures. It establishes
 genuine base identity for that complete population. Existing-view-to-view root
-flattening is covered here by literal native controls; an actual-Torch chained
-view reference remains a separate qualification task. Autograd, other devices,
+flattening is additionally covered by literal native controls and the separate,
+complete 208-input actual-PyTorch chain supplement described above. Autograd, other devices,
 sparse/quantized/complex tensors, negative strides, encoded large-empty-offset
-ABI cases and whole-PyTorch feature coverage remain outside this profile.
+ABI cases, a direct rank-N fill API and whole-PyTorch feature coverage remain
+outside this profile.
 
 Earlier native records lost in a transient executor reset are not counted in
 this delivery. All counts and identities above refer to the new durable native
 run, its complete original bytes and the retained restoration/replay results.
-The frozen source profile remains byte-identical; this delivery's finite scope
-is recorded separately in [qualification.json](qualification.json).
+The frozen source profile remains byte-identical. The earlier three-population
+scope and its original boundary statements remain recorded unchanged in
+[qualification.json](qualification.json); the subsequent actual-Torch chain
+closure and its precise fill-route boundary are recorded separately in
+[chains/qualification.json](chains/qualification.json).
