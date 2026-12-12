@@ -27,7 +27,7 @@ the fixed runtime geometry limits. See [PROTOCOL.md](PROTOCOL.md).
 
 ## Actual results currently retained
 
-One complete cold build passed all 29 object compilations and the linker. The
+Two separate complete cold builds passed all 29 object compilations and the linker; every object and the complete ELF are byte-identical. The
 strict byte reader independently consumed the complete aggregate, every source
 partition, all 30 process records and streams, tool binaries, literal linker
 request and complete ELF. No compiled objects were reused.

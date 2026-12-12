@@ -12,28 +12,49 @@ The canonical application is `tools/current_runtime/source/`; its manifest is au
 
 ### Current implementation and next blockers (2026-12-12, America/New_York)
 
-The complete `index_select1434` successor now has two identical 27-object cold
-builds and actual qualification of all 4,294 fixed Torch selection cases,
-protocol/lifetime/resource controls, the complete inherited I64 comparison
-matrix and finite legacy coexistence. The exact source, native image and
-original reports are in [the execution record](../evidence/rankn-index-select-native-20261212/README.md).
-The new source-profile gate also checks all three registered profiles and three
-concrete build refusal paths. Internal function counts do not change the full
-declaration or system denominators.
+The current published native arithmetic successor is F32 binary1525: 29 objects,
+496 recipes, 1,488 add/sub/mul calls, 3,503 frames and 3,472 complete physical
+Owner observations. Its complete 11,613-file cold/native archive and successful
+retained-byte replay are published in
+[the original execution record](../evidence/rankn-f32-binary1525-native-20261212/README.md).
+The separate actual Torch producer completed the same population. Complete its
+independent rational/provenance reader and compare every original output
+snapshot, including strides, complete physical bytes, signed zero and lifetime.
+Preserve the difference between input invariance checked inside the successful
+reference producer and per-call after snapshots that it did not retain.
 
-Continue native rank-N indexing with `gather` from this exact frozen parent,
-including its independently measured empty-index, scalar, Bool and Half/BF16
-rules. In parallel, prepare exact successor admission for the unchanged original
-35 groups / 16,365 cases and separate F64 1,124 cases / 1,175 sessions, then
-execute those gates on the actual new image with complete reference custody.
-The earlier 1347 controller's live status is unconfirmed after a failed remote
-read; its old "running" description is not current execution evidence.
+Gather1505 has 4,710 actual Torch agreements. Fill1504 has 168 cases / 672 fills
+and complete independent reference admission. Combined indexing1511 has both
+complete parent source inverses and a real 29-object / 30-process cold build.
+Its own shape/gather/fill ordinary-success execution must qualify that same
+image. Do not inherit numerical qualification from standalone parents or count
+function bodies as complete upstream contracts. Extend frozen1525 with native
+rank-N F64 add/sub/mul using the existing binary64 scalar arithmetic; retain its
+complete parent inverse, exact 64-bit oracle and separate qualification.
+
+Original35 V9 on kernels1466 ended 32 PASS / 3 FAIL. V10 preparation, all six
+adapter inverses, focused Sum32 and three recorded successful-query byte checks
+are retained in [the frozen checkpoint](../evidence/kernels1466-original35-v10-source-focused-20261212/README.md).
+Observe the original V10 full-gate request under its existing idempotency key;
+retain all 33 source gates, mandatory F64 1,124 cases / 1,175 sessions and original
+35 groups / 16,365 cases. Do not combine focused successes into whole35 PASS.
+The1525 source-only admission must keep all original domain conditions,
+including actual changed ancestor functions, and two genuinely separate cold
+compilations. Restored objects and receipts are not a second compiler execution.
+
+Finish publication of already retained external raw archives independently.
+Shape1498, fill1504, gather1505 and index-views1488 checkpoints identify the large
+original payloads still outside Git. Transfer original bytes without replacing
+raw integer values through lossy JSON conversions, and preserve failed attempts.
+Continue substantive native source implementation while independent reads and
+executions proceed.
 
 Full frontend/dispatcher integration, complete dtype/device domains, out and
 in-place variants, AD/transforms, distributed/runtime/compiler systems and the
-remaining declaration contracts stay open. Promote the canonical entry only
-after its replacement has actually met the required gates. Historical sections
-below describe their recorded candidates and are not the current task queue.
+remaining declaration contracts stay open. Keep 2,590 native / 688 derivative /
+17 whole-system contracts, with closure 0 / 0 / 0. Promote canonical800 only after
+its replacement passes every unchanged required gate. Historical sections below
+retain their recorded candidates and are not the current task queue.
 
 ### Active successors and actual results (2026-12-10, America/New_York)
 

@@ -1,10 +1,10 @@
 # HeptaTorch
 
-## Rank-N 共同 HIA 运行时（2026-12-12）
+## 最新 rank-N HIA 实现（2026-12-12）
 
-新增显式 `kernels1466`：完整合并六 dtype 的 `cat/stack`、I64 单目运算与广播位运算，包含 1,466 个 HIA 函数、28 个全新编译对象，原 1,433 个非分发函数逐字保留。
+新增直接机器码 F32 `add/sub/mul`：完整 1,525 函数／29 对象映像已通过 496 组固定输入、1,488 次运算、3,503 帧与 3,472 份完整 Owner 回读。源码保留共同 1511 父映像的完整逆像；数值、广播、默认输出布局和独立输出所有权由 HIA 实现。[源码、范围及全部 11,613 个冷构建／执行原件](evidence/rankn-f32-binary1525-native-20261212/README.md)已发布。实际 PyTorch 参考采集完成，严格参考回读与最终布局联比另行记录。
 
-恢复后已在共同映像重新通过单目运算 5,180 次参考调用、位运算 7,677 次参考调用及完整原始记录回放。全部七个 profile 的源码、分发链及三项拒绝检查也通过。[完整构建、整数执行原件及恢复校验](evidence/rankn-kernels1466-native-20261212/README.md)已保留。拼接的 3,386 个案例、12 次实际内存拒绝／恢复、56 个 Bool 补充案例，以及 72 个跨算子组合案例，均已有新原生记录与完整回读。原 35 组／F64 门仍单独执行；未把丢失的旧临时记录作为已发布证据。默认构建和全量 PyTorch 验收口径不变。
+六 dtype 的 `gather1505` 已通过 4,710 个实际 PyTorch 对照输出；`fill1504` 已通过 168 组／672 次原地填充及完整独立参考回读；共同 `indexing1511` 已完成双父源码逆像与 29 对象冷构建，同一映像的组合数值验收仍独立进行。1466 的 V9 全 35 门实际为 32 PASS／3 FAIL；V10 的修正、针对性 Sum32 结果和三个查询的原始字节复核已发布，完整后继门不由这些局部结果替代。各映像的精确范围见下表和[当前审计](docs/current-audit.md)。
 
 
 HeptaTorch 使用 **HIA 原生源码**实现张量数值、对象分配、梯度传播、随机数和参数更新，直接生成 Linux x86-64 静态可执行文件。唯一默认应用源码位于 [`tools/current_runtime/source/`](tools/current_runtime/source/)；[manifest](tools/current_runtime/source/manifest.json)给出完整源码、编译分区和映像身份。
@@ -19,6 +19,12 @@ HeptaTorch 使用 **HIA 原生源码**实现张量数值、对象分配、梯度
 
 | 实现或候选 | 已完成的实际工作 | 剩余验收 |
 | --- | --- | --- |
+| HIA rank-N F32 binary / 1525 | 496 组／1,488 次 add/sub/mul，覆盖 rank 0–64；完整 29 对象冷构建、31 原生子进程、3,503 帧及全部物理 Owner 回读通过；11,613 个原文件完整归档 | [源码及全部原件](evidence/rankn-f32-binary1525-native-20261212/README.md)；实际 Torch 参考采集完成，严格参考回读、布局联比及本映像全 35 门分别验收；无 dtype promotion 或 AD 资格 |
+| HIA common indexing / 1511 | 合并 shape1498、gather1505 与 fill1504；完整双父源码逆像、29 对象／30 真实编译链接进程及固定 ELF 已验证 | [共同源码与冷构建](tools/current_runtime/rankn_indexing1511_v1/README.md)；组合数值执行进行中，未继承三个独立父映像的资格 |
+| HIA rank-N gather / 1505 | 4,710 个实际 Torch 输出逐字节一致；74 原生子进程、23,624 帧、28,260 份完整 Owner 和全部独立输出生命周期检查通过 | [源码、实际执行与独立联比](tools/current_runtime/rankn_gather_v1/README.md)；源码和小报告已发布，完整大体积原件仍为独立外部保存项 |
+| HIA rank-N fill / 1504 | 六 dtype，168 组／672 次填充；共享 Version、336 个视图、输出身份及最终释放检查通过；实际 Torch 的完整七原件和独立读回已发布 | [源码和实际结果](evidence/rankn-fill1504-native-20261212/README.md)；完整冷构建／原生大体积档案仍在独立保存位置；全原生声明和 AD 合同继续开放 |
+| HIA rank-N shape views / 1498 | 1,642 输入／159,598 请求，136,966 成功结果、103 子进程、30,945 帧与完整独立回读通过 | [源码及当前检查点](tools/current_runtime/rankn_shape_views_v1/README.md)；大体积原件另存，完整 API 及后继映像集成分别验收 |
+| Original35 on kernels1466 / V10 source and focused checks | 完整六 adapter 逆像与实际三阶段准备通过；Sum32 32 例／626 事件及原 qualifier 纯读通过；三个完整 Owner 查询字节验证修正后的地址条件 | [原始失败、源码和针对性证据](evidence/kernels1466-original35-v10-source-focused-20261212/README.md)；V9 全 35 门为 32 PASS／3 FAIL，V10 完整执行结果仍独立验收 |
 | HIA rank-N I64 unary / 1440 | `neg/abs/sign/bitwise_not`：1,295 个固定 Torch 输入、5,180 次调用，4,006 帧原生执行与独立回读；两次完整 28 对象冷构建一致，4 次真实分配失败与同进程恢复通过 | [完整源码、原始资格与恢复记录](evidence/rankn-integer-kernels-20261212/README.md)；限定 CPU I64、无梯度；完整原 35 组、F64 后继门和全量 PyTorch 合同仍开放 |
 | HIA rank-N I64 bitwise / 1440 | `and/or/xor` 与 rank-N 广播：2,559 对输入、7,677 次固定 Torch 调用，8,109 帧原生执行与独立回读；两次完整 28 对象冷构建一致，3 次真实分配失败与同进程恢复通过 | [独立映像、完整 1,946 份保留原件](evidence/rankn-integer-kernels-20261212/README.md)；与 unary 分别绑定各自映像；分片精确保留原 gzip 字节，不代表完整声明闭合 |
 | HIA rank-N `index_select` / 1434 | 两次完整 27 对象冷构建一致；4,294 个固定 Torch 案例、156 帧控制与真实内存拒绝／恢复、15,396 次继承比较和 423 帧旧功能共存均通过原生执行及独立回读 | [完整 HIA、测试和实际报告](evidence/rankn-index-select-native-20261212/README.md)；限定六 dtype／CPU／rank 0–64／I64 索引／无梯度；完整原 35 组与 F64 门仍须在本映像执行，完整声明和系统合同仍开放 |

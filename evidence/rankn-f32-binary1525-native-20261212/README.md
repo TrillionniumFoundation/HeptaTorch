@@ -69,6 +69,23 @@ Archive byte validation is distinct from a fresh numerical replay. The original
 successful replay is included; this checkpoint does not claim an additional
 replay executed from the restored archive.
 
+## Second independent cold build
+
+A subsequent complete source composition, partition and 29-object compilation
+finished successfully in a new directory. All 30 actual compiler/linker
+processes completed, with no object reuse. The complete ELF and every object
+match the first cold build byte for byte. The outer process exited zero with
+complete streams and empty stderr; the strict build reader passed separately.
+
+The `second-cold/` directory contains its original build and source-admission
+reports, captured outer process and streams, the complete member manifest and
+two archive parts. Concatenating those parts reproduces the original
+8,575,832-byte gzip, SHA-256
+`6edb1407b7494cbedb36ba7446bd5fb2fe8e84efd72f2050d26df2ce50e401c5`.
+All 133 original files / 47,920,417 bytes were checked against that manifest.
+This is a second actual compilation; it executes no tensor program or PyTorch
+and grants no additional numerical qualification.
+
 ## Reference and qualification boundary
 
 The separate pinned actual PyTorch producer completed all 496 recipes / 1,488
