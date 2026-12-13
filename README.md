@@ -1,5 +1,40 @@
 # HeptaTorch
 
+## Complete original integer regressions on runtime1660 (2026-12-13)
+
+Ten original integer populations now pass on the same standalone 1,660-function
+native image. All 30 native/control/reader stages completed successfully, with
+**18,760 recipe executions, 208,541 selected operations and 81,075 native
+frames**. This includes the previously unexecuted all-axis reduction gate.
+
+| Original population | Recipes | Selected operations |
+| --- | ---: | ---: |
+| All-axis I64 reduction | 1,263 | 5,052 |
+| I64 unary | 1,295 | 5,180 |
+| I64 bitwise | 2,559 | 7,677 |
+| Explicit-layout I64 binary | 2,401 | 7,203 |
+| Default-layout I64 binary | 2,559 | 7,677 |
+| I64 comparison | 2,566 | 15,396 |
+| Index select and its original supplement | 4,294 | 4,294 |
+| Single-axis I64 reduction | 1,334 | 108,368 |
+| Dimension-list I64 reduction | 489 | 47,694 |
+
+The programs retain another 1,140 invalid-axis selections. Their 80,816
+matrix frames and 259 separate control frames are replayed with the original
+independent readers. Physical coverage preserves each historical archive's
+scope; these suites do not retain a complete Owner for every numerical case.
+The all-axis gate alone verifies 250 rejected transactions, 15 read-only
+transactions and 174,756,000 rollback bytes.
+
+[Exact qualification, source inverses and reproduction](tests/rankn_integer_half_unary_v1/README.md)
+bind all 91 original Git source blobs, frozen admission/custody helpers, the
+complete 31-object build and all original reference collections. Full-controller
+inverse checks preserve numerical, resource, lifecycle and ownership predicates.
+These are fresh executions on runtime1660; earlier runtime1646 acceptance is
+not transferred. The historical1396 and separate runtime1646 focused empty
+gates retain their own image scope and verdicts. Whole-PyTorch closure remains
+HOLD.
+
 ## Fresh gather qualification on runtime1660 (2026-12-13)
 
 The new 1,660-function image independently passes all **4,710 original
