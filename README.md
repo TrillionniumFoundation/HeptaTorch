@@ -10,6 +10,7 @@ HeptaTorch 使用 **HIA 原生源码**实现张量数值、对象分配、梯度
 
 | 实现或候选 | 已完成的实际工作 | 剩余验收 |
 | --- | --- | --- |
+| Wide `.data` alias source | 1445 functions; only `data_alias` dtype guard changed; independent Version over shared Storage for dtypes 4/5/6 | Inactive source only; own reference, parser, build and native gates pending; default800 unchanged |
 | Selected Half/F64 detach native result | Actual Half14159 and F6414167 passed 239/87 original requests plus 2/1 independent dense lifecycles; all 33,873,999 original report bytes and 15,007 exact comparisons independently verified. | Selected scope only; old full47/full48 FAIL and default runtime unchanged. |
 | Rank-N fill163 inactive source | Six HIA functions extend encoded-word fill to the existing CPU noAD rank-N descriptor domain; full 1,493-function text and all 40 source files independently reconstructed. | Static source only; fixed-wheel observations, SOURCE, cold build and native parity remain open; default runtime unchanged. |
 | where 162 promoted 1487 SOURCE | Actual SOURCE13ff0 succeeded: 156 source files, 583 inputs, 28 units, 15 variants, 30 identity refusals and 16 complete diagnostics; whole source and lossless original H verified. | New own1487 cold and fixed48 numerical qualification remain pending; 164 parent diagnostics are historical only. |
