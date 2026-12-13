@@ -1,0 +1,159 @@
+{
+  "SOURCE_request_difference_still_only_key": true,
+  "after": {
+    "bytes": 18317,
+    "sha256": "bafac0686c9767723bcbf1fc01f3b0f387a129fed1f56e194d37c2eed028c70f"
+  },
+  "before": {
+    "bytes": 13723,
+    "sha256": "1f449d0c3ad62c0b5e2fbf8535aaf0f24bdb8768df1084d6481d1c789a99c6ce"
+  },
+  "config_after": {
+    "bytes": 47592,
+    "sha256": "46fe57a0eae00b4fc24700f167e02e70eb02ba005f83f4fc148feacf6aa844b4"
+  },
+  "config_before": {
+    "bytes": 40973,
+    "sha256": "3fa17d94a7f67ee22ace2bd19b51eae4c09bf988f87037f95a0a5bf84a8be76f"
+  },
+  "edits": [
+    {
+      "count": 1,
+      "label": "independent fixed configuration path",
+      "new": "runtime-masked161-SOURCE1321e-preservation-input-v2.json",
+      "old": "runtime-masked161-SOURCE1321e-preservation-input-v1.json"
+    },
+    {
+      "count": 1,
+      "label": "complete new configuration byte binding",
+      "new": "CONFIG_PIN = {\"bytes\": 47592, \"sha256\": \"46fe57a0eae00b4fc24700f167e02e70eb02ba005f83f4fc148feacf6aa844b4\", \"mode\": 384}",
+      "old": "CONFIG_PIN = {\"bytes\": 40973, \"sha256\": \"3fa17d94a7f67ee22ace2bd19b51eae4c09bf988f87037f95a0a5bf84a8be76f\", \"mode\": 384}"
+    },
+    {
+      "count": 1,
+      "label": "complete exact empty-directory census and metadata capture",
+      "new": "def census(root, expected, empty_dirs=(), directory_pins=None, allow_root_rename=False):\n before = root.lstat()\n need(stat.S_ISDIR(before.st_mode) and not stat.S_ISLNK(before.st_mode), 'real source root')\n actual = set(); directories = {'.'}; wanted_dirs = {'.'}\n need(isinstance(empty_dirs, (list, tuple)) and len(set(empty_dirs)) == len(empty_dirs), 'unique explicitly declared empty directories')\n for name in list(expected) + list(empty_dirs):\n  rel = PurePosixPath(name)\n  need(name and not rel.is_absolute() and '..' not in rel.parts and str(rel) == name and chr(92) not in name and name != '.', 'safe exact relative path')\n  wanted_dirs.update(map(str, rel.parents))\n wanted_dirs.update(empty_dirs)\n statuses = {'.': before}\n for parent, dirs, files in os.walk(root, followlinks=False):\n  for name in dirs:\n   path = Path(parent) / name; status = path.lstat()\n   need(stat.S_ISDIR(status.st_mode) and not stat.S_ISLNK(status.st_mode), 'no directory links')\n   relative = path.relative_to(root).as_posix()\n   directories.add(relative); statuses[relative] = status\n  for name in files:\n   path = Path(parent) / name; status = path.lstat()\n   need(stat.S_ISREG(status.st_mode) and status.st_nlink == 1, 'only regular single-link source files')\n   actual.add(path.relative_to(root).as_posix())\n need(actual == set(expected) and directories == wanted_dirs, 'exact whole directory and file census')\n for name in empty_dirs:\n  need(not any(item.startswith(name + '/') for item in directories | actual), 'declared directory remains exactly empty ' + name)\n if directory_pins is not None:\n  need(set(directory_pins) == directories, 'complete exact observed directory metadata population')\n  for name, pin in directory_pins.items():\n   status = statuses[name]\n   need(set(pin) == {'mode', 'raw_mode', 'uid', 'gid', 'nlink', 'version'}, 'exact directory pin fields')\n   need((stat.S_IMODE(status.st_mode), status.st_mode, status.st_uid, status.st_gid, status.st_nlink) == (pin['mode'], pin['raw_mode'], pin['uid'], pin['gid'], pin['nlink']), 'observed directory mode owner and links ' + name)\n   if allow_root_rename and name == '.':\n    need(version(status).split(':')[:-1] == pin['version'].split(':')[:-1], 'same renamed root dev inode size and mtime; ctime separately recorded')\n   else:\n    need(version(status) == pin['version'], 'exact observed directory physical version ' + name)\n rows = {name: read_hash(root / name, pin)[0] for name, pin in sorted(expected.items())}\n directory_rows = {}\n for name, status in sorted(statuses.items()):\n  current = (root if name == '.' else root / name).lstat()\n  need(signature(current) == signature(status) and (current.st_uid, current.st_gid) == (status.st_uid, status.st_gid), 'complete directory metadata stable during whole census ' + name)\n  directory_rows[name] = dict(path=str(root if name == '.' else root / name), signature=list(signature(status)), mode=stat.S_IMODE(status.st_mode), uid=status.st_uid, gid=status.st_gid, version=version(status))\n need(signature(root.lstat()) == signature(before), 'root unchanged during whole census')\n return dict(root=str(root), directory_signature=list(signature(before)), directories=directory_rows, files=rows)\n",
+      "old": "def census(root, expected):\n before = root.lstat()\n need(stat.S_ISDIR(before.st_mode) and not stat.S_ISLNK(before.st_mode), 'real source root')\n actual = set(); directories = {'.'}; wanted_dirs = {'.'}\n for name in expected:\n  rel = PurePosixPath(name)\n  need(name and not rel.is_absolute() and '..' not in rel.parts and str(rel) == name and chr(92) not in name, 'safe exact relative path')\n  wanted_dirs.update(map(str, rel.parents))\n for parent, dirs, files in os.walk(root, followlinks=False):\n  for name in dirs:\n   path = Path(parent) / name; status = path.lstat()\n   need(stat.S_ISDIR(status.st_mode) and not stat.S_ISLNK(status.st_mode), 'no directory links')\n   directories.add(path.relative_to(root).as_posix())\n  for name in files:\n   path = Path(parent) / name; status = path.lstat()\n   need(stat.S_ISREG(status.st_mode) and status.st_nlink == 1, 'only regular single-link source files')\n   actual.add(path.relative_to(root).as_posix())\n need(actual == set(expected) and directories == wanted_dirs, 'exact whole directory and file census')\n rows = {name: read_hash(root / name, pin)[0] for name, pin in sorted(expected.items())}\n need(signature(root.lstat()) == signature(before), 'root unchanged during whole census')\n return dict(root=str(root), directory_signature=list(signature(before)), files=rows)\n"
+    },
+    {
+      "count": 1,
+      "label": "new configuration schema",
+      "new": "heptatorch.masked161.failed1321e-preservation-input.v2",
+      "old": "heptatorch.masked161.failed1321e-preservation-input.v1"
+    },
+    {
+      "count": 1,
+      "label": "independent preserved directory",
+      "new": "masked-scatter1475-legal-proxy-qualification-source-failed1321e-v2",
+      "old": "masked-scatter1475-legal-proxy-qualification-source-failed1321e-v1"
+    },
+    {
+      "count": 1,
+      "label": "independent external receipts",
+      "new": "masked-scatter1475-source1321e-preservation-receipt-v2",
+      "old": "masked-scatter1475-source1321e-preservation-receipt-v1"
+    },
+    {
+      "count": 1,
+      "label": "bind original full readonly observation without integer roundtrip",
+      "new": " need(sum(x['bytes'] for x in CONFIG['failed_files'].values()) == 3993, 'all complete failure bytes')\n need(CONFIG['failed_empty_directories'] == ['main'] and set(CONFIG['failed_directory_pins']) == {'.', 'main'}, 'only the actual observed empty main directory')\n observation_raw = CONFIG['readonly_inspection']['full_stdout_report_text'].encode()\n need(len(observation_raw) == 5086 and hashlib.sha256(observation_raw).hexdigest() == CONFIG['readonly_inspection']['full_stdout_sha256'] == 'e3f6f1cc8a35eb30a1ef4117a5326a1e9bfcf43c7ea2f99caa7341ed27c69ef8', 'whole original readonly observation text')\n observation = json.loads(observation_raw)\n need(observation['before'] == observation['after'] and set(observation['before']) == {'.', 'main'} | set(CONFIG['failed_files']), 'actual stable two directories and three files')\n need(observation['root'] == str(SOURCE) and observation['regular_bytes'] == 3993 and not observation['filesystem_writes'] and not observation['renames'], 'original readonly inspection scope')\n for name, pin in CONFIG['failed_directory_pins'].items():\n  need(pin == {key: observation['before'][name][key] for key in pin}, 'exact directory fields from original lossless observation ' + name)\n  need(pin['version'] == ':'.join(str(observation['before'][name][key]) for key in ('dev', 'inode', 'bytes', 'mtime_ns', 'ctime_ns')), 'full version string equals lossless integer metadata ' + name)\n for name, pin in CONFIG['failed_files'].items():\n  need(pin['version'] == observation['before'][name]['version'] and {'bytes': pin['bytes'], 'sha256': pin['sha256']} == observation['files'][name], 'actual original failure file binding ' + name)\n",
+      "old": " need(sum(x['bytes'] for x in CONFIG['failed_files'].values()) == 3993, 'all complete failure bytes')\n"
+    },
+    {
+      "count": 2,
+      "label": "all failed-directory before captures use exact observed main",
+      "new": "census(SOURCE, CONFIG['failed_files'], CONFIG['failed_empty_directories'], CONFIG['failed_directory_pins'])",
+      "old": "census(SOURCE, CONFIG['failed_files'])"
+    },
+    {
+      "count": 1,
+      "label": "retained capture permits only root rename ctime",
+      "new": "census(RETAINED, CONFIG['failed_files'], CONFIG['failed_empty_directories'], CONFIG['failed_directory_pins'], allow_root_rename=True)",
+      "old": "census(RETAINED, CONFIG['failed_files'])"
+    },
+    {
+      "count": 1,
+      "label": "prove complete nested-directory identity and retain root ownership",
+      "new": "   need(list(signature(os.fstat(source_fd))) == after['directory_signature'], 'retained path still names held original directory')\n   need(set(before['directories']) == set(after['directories']) == {'.', 'main'}, 'exact two preserved directories')\n   need((before['directories']['.']['uid'], before['directories']['.']['gid']) == (after['directories']['.']['uid'], after['directories']['.']['gid']), 'renamed root owner unchanged')\n   left_directory = dict(before['directories']['main']); right_directory = dict(after['directories']['main'])\n   left_directory.pop('path'); right_directory.pop('path')\n   need(left_directory == right_directory, 'empty main same inode and all metadata including ctime and mtime')\n",
+      "old": "   need(list(signature(os.fstat(source_fd))) == after['directory_signature'], 'retained path still names held original directory')\n"
+    },
+    {
+      "count": 1,
+      "label": "new preservation-preflight schema",
+      "new": "heptatorch.masked161.failed1321e-preservation-preflight.v2",
+      "old": "heptatorch.masked161.failed1321e-preservation-preflight.v1"
+    },
+    {
+      "count": 1,
+      "label": "new preserved-manifest schema",
+      "new": "heptatorch.masked161.failed1321e-preserved-manifest.v2",
+      "old": "heptatorch.masked161.failed1321e-preserved-manifest.v1"
+    },
+    {
+      "count": 1,
+      "label": "new preservation-report schema",
+      "new": "heptatorch.masked161.failed1321e-preservation-report.v2",
+      "old": "heptatorch.masked161.failed1321e-preservation-report.v1"
+    },
+    {
+      "count": 1,
+      "label": "new preservation-failure schema",
+      "new": "heptatorch.masked161.failed1321e-preservation-failure.v2",
+      "old": "heptatorch.masked161.failed1321e-preservation-failure.v1"
+    },
+    {
+      "count": 1,
+      "label": "report explicit complete directory preservation",
+      "new": "files=3, bytes=3993, directories=2, empty_directories=['main'], all_nested_directory_metadata_preserved=True, root_ctime_before=before['directory_signature'][6], root_ctime_after=after['directory_signature'][6], old_preserver_failed_job_remains_failed=CONFIG['old_preserver_failure']['job_id'], readonly_inspection_job=CONFIG['readonly_inspection']['job_id'], all_file_bytes_and_metadata_preserved=True",
+      "old": "files=3, bytes=3993, all_file_bytes_and_metadata_preserved=True"
+    }
+  ],
+  "failed133ae_preserved": true,
+  "nested_main_all_metadata_unchanged_required": true,
+  "original_qualification195_unchanged": true,
+  "readonly13405_report": {
+    "bytes": 5086,
+    "sha256": "e3f6f1cc8a35eb30a1ef4117a5326a1e9bfcf43c7ea2f99caa7341ed27c69ef8"
+  },
+  "root_rename_ctime_only_exception": true,
+  "schema": "heptatorch.masked161.failed1321e-preserver-whole-derivation.v2",
+  "unchanged_helpers": {
+    "absent": {
+      "bytes": 82,
+      "sha256": "dbd7f232f5f0aa15cbacad149b502043d9426fb19f979a5efae458f54c491a16"
+    },
+    "encode": {
+      "bytes": 90,
+      "sha256": "eacefa7664b166ff9f93319a89b38871fed26ac4d16a5ec2b19e53e6f87072d6"
+    },
+    "need": {
+      "bytes": 45,
+      "sha256": "afb164a9e72d52a7b23daa3a1b2d823efaf0c949a71b81325f224abd00537e6b"
+    },
+    "put": {
+      "bytes": 422,
+      "sha256": "1ad3e5746667efb6ea39596e0aaf4400e6c350ec4d1ea6e8e293f4b4a3331d71"
+    },
+    "read_hash": {
+      "bytes": 1246,
+      "sha256": "b53dfdf240e78f032cc44f2f199c4f65e6f0fc63a548a6f554ba2d0d777f836b"
+    },
+    "safe_parent_chain": {
+      "bytes": 159,
+      "sha256": "dda8e845a224540848461772dce5798a072d05fcc860e62309284c4d8aade447"
+    },
+    "signature": {
+      "bytes": 102,
+      "sha256": "14a9ab0a8fdd341bec1270e72df8bb727b50430e2be9f7aa400a934c523f2d9e"
+    },
+    "sync_dir": {
+      "bytes": 99,
+      "sha256": "21db5dcd0d9a1b281376609d73f90c14aceefe591d11d45c47a12de555fe0adb"
+    },
+    "version": {
+      "bytes": 99,
+      "sha256": "3f3f65cad5f3d3d9f51ccf4fd0a2600d78176f6632814a542f311cf04f8fac56"
+    }
+  },
+  "whole_forward_and_inverse": true
+}
