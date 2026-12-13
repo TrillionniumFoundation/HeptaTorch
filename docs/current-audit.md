@@ -1,5 +1,10 @@
 # 当前 HIA 重写审计
 
+### Shared arithmetic1551 actual integration (2026-12-12, America/New_York)
+
+Both F32/F64 binary and true-division families now execute on one newly cold-built image. The four unchanged populations pass 2,168 cases / 4,184 calls / 36,656 words, actual fixed-Torch comparison of all eleven output fields, and complete 12,992-frame / 12,856-Owner replay. Both parent source inverses, two independent builds, mixed dispatch, original refusals/views/OOM recovery and reader corruption controls pass. [Complete source and retained records](../tools/current_runtime/rankn_float_arithmetic_v1/README.md). Canonical promotion, original35/F64 and full contracts remain open; closure stays 0/0/0. Float unary and comparison siblings require their own final integrated-image execution before any combined claim.
+
+
 审计更新：2026-12-12（America/New_York）。完整目标仍由 [full-acceptance.json](../compatibility/full-acceptance.json) 固定；当前 canonical 源码仍是 800 函数／15 单元。
 
 ## 最新后继：F32 binary1525 与共同 indexing1511

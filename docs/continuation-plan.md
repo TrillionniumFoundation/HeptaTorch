@@ -1,5 +1,10 @@
 # Whole-PyTorch HIA rewrite: execution and acceptance plan
 
+### Shared arithmetic1551 actual integration (2026-12-12, America/New_York)
+
+Both F32/F64 binary and true-division families now execute on one newly cold-built image. The four unchanged populations pass 2,168 cases / 4,184 calls / 36,656 words, actual fixed-Torch comparison of all eleven output fields, and complete 12,992-frame / 12,856-Owner replay. Both parent source inverses, two independent builds, mixed dispatch, original refusals/views/OOM recovery and reader corruption controls pass. [Complete source and retained records](../tools/current_runtime/rankn_float_arithmetic_v1/README.md). Canonical promotion, original35/F64 and full contracts remain open; closure stays 0/0/0. Float unary and comparison siblings require their own final integrated-image execution before any combined claim.
+
+
 ## Objective and source of truth
 
 Complete the entire pinned PyTorch v2.15.0 project in native HIA, preserve upstream behavior, then retire replaced implementations and redundant process versions. The upstream commit is `31a77fc9c0a7c6fff15a1ff58c743f53b1a9d457`. Keep **2,590 native declarations, 688 derivative declarations and 17 full subsystem contracts** in the target.
