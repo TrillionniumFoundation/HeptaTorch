@@ -1,0 +1,60 @@
+fn rankn_fill_command(r:readbuf,o:mutbuf,s:mutbuf,rec:u64,at:u64,floor:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(r:readbuf,o:mutbuf,s:mutbuf,rec:u64,at:u64,floor:u64)
+  off8:u64 = const() {"value":8}
+  version_at:u64 = int.add.wrap(rec,off8)
+  version:u64 = call(r,version_at) {"function":"getr"}
+  off16:u64 = const() {"value":16}
+  action_at:u64 = int.add.wrap(rec,off16)
+  action:u64 = call(r,action_at) {"function":"getr"}
+  one:u64 = const() {"value":1}
+  version_ok:bool = compare.eq(version,one)
+  action_ok:bool = compare.eq(action,one)
+  header_ok:bool = bool.and(version_ok,action_ok)
+  branch header_ok reserved(r,o,s,rec,at) format(s,o,at)
+block reserved(rr:readbuf,ro:mutbuf,rs:mutbuf,rrec:u64,rat:u64)
+  off48:u64 = const() {"value":48}
+  reserved6_at:u64 = int.add.wrap(rrec,off48)
+  reserved6:u64 = call(rr,reserved6_at) {"function":"getr"}
+  off56:u64 = const() {"value":56}
+  reserved7_at:u64 = int.add.wrap(rrec,off56)
+  reserved7:u64 = call(rr,reserved7_at) {"function":"getr"}
+  reserved_bits:u64 = bit.or(reserved6,reserved7)
+  zero_r:u64 = const() {"value":0}
+  reserved_ok:bool = compare.eq(reserved_bits,zero_r)
+  branch reserved_ok lookup(rr,ro,rs,rrec,rat) format(rs,ro,rat)
+block lookup(lr:readbuf,lo:mutbuf,ls:mutbuf,lrec:u64,lat:u64)
+  off8_l:u64 = const() {"value":8}
+  startnode:u64 = call(ls,off8_l) {"function":"getw"}
+  off24:u64 = const() {"value":24}
+  handle_at:u64 = int.add.wrap(lrec,off24)
+  handle:u64 = call(lr,handle_at) {"function":"getr"}
+  node:u64 = call(ls,handle) {"function":"rankn_lookup"}
+  zero_l:u64 = const() {"value":0}
+  live:bool = compare.ne(node,zero_l)
+  branch live arguments(lr,lo,ls,lrec,lat,startnode,node) failed(ls,lo,lat)
+block arguments(ar:readbuf,ao:mutbuf,as:mutbuf,arec:u64,aat:u64,astartnode:u64,anode:u64)
+  off32:u64 = const() {"value":32}
+  word_at:u64 = int.add.wrap(arec,off32)
+  word:u64 = call(ar,word_at) {"function":"getr"}
+  off40:u64 = const() {"value":40}
+  no_grad_at:u64 = int.add.wrap(arec,off40)
+  no_grad:u64 = call(ar,no_grad_at) {"function":"getr"}
+  result:u64 = call(as,anode,word,no_grad) {"function":"rankn_fill_tensor"}
+  zero_a:u64 = const() {"value":0}
+  error_a:u64 = call(as,zero_a) {"function":"getw"}
+  ok:bool = compare.eq(error_a,zero_a)
+  branch ok finish(as,ao,aat,astartnode,result) failed(as,ao,aat)
+block finish(fs:mutbuf,fo:mutbuf,fat:u64,fstartnode:u64,fresult:u64)
+  collected:u64 = call(fs,fstartnode) {"function":"finish_command"}
+  zero_f:u64 = const() {"value":0}
+  next_f:u64 = call(fs,fo,fat,fresult,zero_f) {"function":"rankn_fill_emit_response"}
+  ret(next_f)
+block format(xs:mutbuf,xo:mutbuf,xat:u64)
+  status7:u64 = const() {"value":7}
+  refused:u64 = call(xs,status7) {"function":"terror"}
+  jump failed(xs,xo,xat)
+block failed(es:mutbuf,eo:mutbuf,eat:u64)
+  zero_e:u64 = const() {"value":0}
+  next_e:u64 = call(es,eo,eat,zero_e,zero_e) {"function":"rankn_fill_emit_response"}
+  ret(next_e)
+end
