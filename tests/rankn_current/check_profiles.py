@@ -42,7 +42,34 @@ HANDLERS = {
     167: "rankn_f32_division_command",
     169: "rankn_f32_unary_command",
     170: "rankn_f64_unary_command",
+    171: "rankn_f32_compare_command",
+    172: "rankn_f64_compare_command",
+    173: "rankn_f32_classify_command",
+    174: "rankn_f64_classify_command",
 }
+
+
+PAIRED_DISPATCH = b'''fn @NAME@(r:readbuf,o:mutbuf,s:mutbuf,rec:u64,at:u64,floor:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(r:readbuf,o:mutbuf,s:mutbuf,rec:u64,at:u64,floor:u64)
+  opcode:u64 = call(r,rec) {"function":"getr"}
+  f32_opcode:u64 = const() {"value":@FIRST@}
+  f32_selected:bool = compare.eq(opcode,f32_opcode)
+  branch f32_selected f32(r,o,s,rec,at,floor) f64_gate(r,o,s,rec,at,floor,opcode)
+block f32(fr:readbuf,fo:mutbuf,fs:mutbuf,frec:u64,fat:u64,ffloor:u64)
+  f32_result:u64 = call(fr,fo,fs,frec,fat,ffloor) {"function":"@FIRST_HANDLER@"}
+  ret(f32_result)
+block f64_gate(gr:readbuf,go:mutbuf,gs:mutbuf,grec:u64,gat:u64,gfloor:u64,gopcode:u64)
+  f64_opcode:u64 = const() {"value":@SECOND@}
+  f64_selected:bool = compare.eq(gopcode,f64_opcode)
+  branch f64_selected f64(gr,go,gs,grec,gat,gfloor) previous(gr,go,gs,grec,gat,gfloor)
+block f64(dr:readbuf,do:mutbuf,ds:mutbuf,drec:u64,dat:u64,dfloor:u64)
+  f64_result:u64 = call(dr,do,ds,drec,dat,dfloor) {"function":"@SECOND_HANDLER@"}
+  ret(f64_result)
+block previous(pr:readbuf,po:mutbuf,ps:mutbuf,prec:u64,pat:u64,pfloor:u64)
+  prior:u64 = call(pr,po,ps,prec,pat,pfloor) {"function":"@PREVIOUS@"}
+  ret(prior)
+end
+'''
 
 
 def need(condition, message):
@@ -82,10 +109,33 @@ def dispatch_chain(source, opcodes):
     need(len(bodies) == len(matches), "duplicate HIA function")
     name = "command"
     routes = []
-    for expected in reversed(opcodes):
+    pending = list(reversed(opcodes))
+    while pending:
+        expected = pending.pop(0)
         need(name in bodies, "missing reachable dispatcher: " + name)
         body = bodies[name]
         blocks = re.split(rb"(?m)^block ", body)[1:]
+        if len(blocks) == 5:
+            need(expected in (172, 174) and pending and pending[0] == expected - 1,
+                 "one explicitly registered paired floating dispatcher")
+            first = pending.pop(0)
+            calls = re.findall(rb'\{"function":"(\w+)"\}', body)
+            need(len(calls) == 4 and calls[0] == b"getr"
+                 and calls[1] == HANDLERS[first].encode()
+                 and calls[2] == HANDLERS[expected].encode()
+                 and all(target.decode() in bodies for target in calls[1:]),
+                 "both complete paired handlers and one inherited dispatcher")
+            template = PAIRED_DISPATCH
+            substitutions = {b"@NAME@": name.encode(), b"@FIRST@": str(first).encode(),
+                             b"@SECOND@": str(expected).encode(), b"@PREVIOUS@": calls[-1],
+                             b"@FIRST_HANDLER@": calls[1], b"@SECOND_HANDLER@": calls[2]}
+            for marker, value in substitutions.items():
+                template = template.replace(marker, value)
+            need(body == template, "complete paired opcode/branch/argument/return semantics")
+            routes.extend({"opcode": opcode, "dispatcher": name, "handler": HANDLERS[opcode]}
+                          for opcode in (expected, first))
+            name = calls[-1].decode()
+            continue
         need(len(blocks) == 3, "expected one outer dispatch branch: " + name)
         start = blocks[0]
         read = re.search(rb'  (\w+):u64 = call\(r,rec\) \{"function":"getr"\}', start)
@@ -124,6 +174,13 @@ def refuse_route_mutations(source, opcodes):
     }
     previous = re.findall(rb'\{"function":"(\w+)"\}', outer)[-1]
     mutations["skipped-inherited-routes"] = outer.replace(previous, b"rankn_previous_command", 1)
+    if len(re.split(rb"(?m)^block ", outer)[1:]) == 5:
+        mutations["wrong-first-paired-handler"] = outer.replace(
+            HANDLERS[opcode - 1].encode(), b"rankn_command", 1)
+        mutations["wrong-forwarded-paired-opcode"] = outer.replace(
+            b"floor,opcode)", b"floor,at)", 1)
+        mutations["inverted-second-paired-predicate"] = outer.replace(
+            b"compare.eq(gopcode,f64_opcode)", b"compare.ne(gopcode,f64_opcode)", 1)
     for name, mutated in mutations.items():
         need(mutated != outer and source.count(outer) == 1, "effective route control: " + name)
         try:

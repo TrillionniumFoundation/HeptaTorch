@@ -104,6 +104,7 @@ The latest composed candidates are available through the same entry point:
 | `float_arithmetic1551` | 1,551 | 29 | F32 and F64 add/sub/mul/true division on one image (164–167) |
 | `float_unary1557` | 1,557 | 29 | F64 division1545 plus F32/F64 neg/abs/sign (169, 170) |
 | `float_core1563` | 1,563 | 30 | F32/F64 add/sub/mul/div and neg/abs/sign together, with both complete parent inverses |
+| `float_compare1577` | 1,577 | 30 | float-core1563 plus F32/F64 eq/ne/lt/le/gt/ge with independently owned Bool outputs |
 
 For example:
 
@@ -123,6 +124,12 @@ complete second-parent inverse. It rereads all inherited and direct composition 
 build. The profile source gate follows every inherited opcode from 147 onward,
 preserves the reserved 155 gap, and rejects altered profile bytes, shadowed
 outer opcodes, wrong handlers and skipped inherited routes.
+
+The comparison profile uses two branches in one outer dispatcher. Source
+admission checks its complete opcode tests, argument forwarding, handler calls,
+return values and inherited fallback against the explicit paired-dispatch
+template. Both dtype routes remain required; altered first handlers, corrupted
+forwarded opcodes and inverted second predicates are refused.
 
 The exact numerical and lifecycle scopes are documented with
 [shape views](../rankn_shape_views_v1/README.md),

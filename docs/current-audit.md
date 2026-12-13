@@ -1,5 +1,26 @@
 # 当前 HIA 重写审计
 
+## Native floating comparisons and empty geometry (2026-12-13)
+
+The comparison1577 successor implements F32/F64 eq/ne/lt/le/gt/ge with native
+IEEE bit comparisons and independent Bool outputs. Its own two 30-object cold
+builds, 916 input pairs, 5,496 calls and 43,368 results pass fixed actual Torch
+comparison of all output fields. Complete native replay covers 9,218 frames and
+9,160 Owner observations; 172 refusals, 60 retained-view comparisons and
+12 actual allocation failures with same-process recovery also pass.
+
+The separate two-function empty-geometry repair passes 150 boundary cases on
+its core1563 parent: 90 accepted constructions, 60 complete transaction
+refusals, 84 retained-root views and the original six large-empty inputs'
+18 unary operations. Its geometry scan preserves left-to-right unsigned64
+numel-prefix overflow behavior and the existing nonempty resource limits.
+18 other fixed-Torch/native resource-domain differences remain explicit.
+
+These are independently tested increments. Their final combined image and the
+full original35/F64 acceptance gates require their own actual executions.
+
+[Comparison source and actual results](../tools/current_runtime/rankn_float_compare_v1/README.md); [empty-geometry repair](../tools/current_runtime/rankn_empty_tensor_v1/README.md).
+
 ## Shared floating core1563 (2026-12-13, America/New_York)
 
 F32/F64 add, sub, mul, true division, neg, abs and sign now execute on the same
