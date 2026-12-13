@@ -1,5 +1,40 @@
 # 当前 HIA 重写审计
 
+## Indexing and shape operations on runtime1646 (2026-12-13)
+
+The same 1,646-function HIA image now passes all three original indexing
+populations with their unchanged numerical, ownership and replay predicates.
+
+| Original population | Inputs | Primary calls |
+| --- | ---: | ---: |
+| Six-dtype fill | 168 | 672 |
+| Six-dtype gather | 4,710 | 4,710 |
+| Shape and view operations | 1,642 | 159,598 |
+| Total | 6,520 | 164,980 |
+
+The shape population includes 136,966 successful calls and 22,632 original
+domain refusals; another 1,642 stale-handle refusals remain separate controls.
+Fill additionally performs 336 retained-view calls. Complete independent wire
+and physical replay consumes all 56,764 frames and 85,560 Owner observations
+from 188 native children. A separate direct join checks 1,680 fill snapshots,
+including all 18,480 literal output fields, against the original actual Torch
+records.
+
+[Exact source bindings, reports and reproduction](../tests/rankn_indexing_float_v1/README.md)
+preserve all eight successful execution stages and all 27 exact original
+reference/producer files. The original reference readers verify the fixed
+official wheel and their three loaded-member anchors; this does not claim a
+complete historical installed-dependency inventory. The complete source inverse
+recovers indexing1511 by removing 135 floating additions and restoring only the
+dispatcher and two repaired empty-geometry helpers. Its other 1,508 original
+function bodies are unchanged.
+
+This qualifies the stated finite CPU/no-AD populations on runtime1646. Gather's
+original population uses detached roots; genuine-view input interoperation is
+being tested separately. These original suites contain no separate OOM gate.
+Full original35/F64, canonical promotion and the complete PyTorch contracts
+continue to require their own acceptance.
+
 ## I64 unary and bitwise on runtime1646 (2026-12-13)
 
 Both original integer populations now pass fresh execution on the same
