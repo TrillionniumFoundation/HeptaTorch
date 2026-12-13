@@ -1,5 +1,27 @@
 # HeptaTorch
 
+## Native F16/BF16 comparisons1613 (2026-12-13)
+
+The complete 1,613-function HIA image now passes all six comparisons for both
+16-bit floating dtypes. The actual fixed-Torch matrix covers 1,894 input pairs,
+11,364 calls and 22,849,896 Bool values; all eleven output fields agree. Every
+16-bit encoding appears on both sides in the stated sweeps, including all NaN
+encodings. This does not claim the entire Cartesian pair product.
+
+Two independent 30-object cold builds emit the same ELF. All 19,059 frames
+and 18,940 complete Owner observations from 119 native children are replayed.
+Additional controls pass 172 atomic refusals, 60 retained-view calls and
+12 actual OOM failures with 12 smaller same-process recoveries; their 346
+frames and 474 Owner observations also pass complete replay.
+
+[HIA implementation](tools/current_runtime/rankn_half_compare_v1/README.md) and [exact finite qualification](tests/rankn_half_compare_v1/README.md)
+retain the complete source identities, original small reports and durable
+execution receipts. The 20 added functions preserve 1,592 other parent bodies
+and use the correct two-byte layout ordering. These results qualify the stated
+operations on image1613. Combined-image regressions and full original35/F64
+acceptance are separate gates; canonical800 and default integrated1409 remain
+unchanged.
+
 ## Native F16/BF16 classifications1616 (2026-12-13)
 
 The new 1,616-function HIA image passes all six classifications for both
