@@ -1,0 +1,56 @@
+fn rankn_where_conversion_strides(start_s:mutbuf,start_record:u64,start_out:u64,start_perm:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(start_s:mutbuf,start_record:u64,start_out:u64,start_perm:u64)
+  v0:u64 = call(start_s,start_record) {"function":"getw"}
+  v1:u64 = const() {"value":16}
+  v2:u64 = int.add.wrap(start_record,v1)
+  v3:u64 = call(start_s,v2) {"function":"getw"}
+  v4:u64 = const() {"value":8}
+  v5:u64 = int.add.wrap(start_record,v4)
+  v6:u64 = call(start_s,v5) {"function":"getw"}
+  v7:u64 = const() {"value":0}
+  v8:u64 = const() {"value":1}
+  jump position(start_s,start_out,start_perm,v0,v3,v6,v7,v8)
+block position(position_s:mutbuf,position_out:u64,position_perm:u64,position_rank:u64,position_shape:u64,position_count:u64,position_position:u64,position_step:u64)
+  v9:bool = compare.lt(position_position,position_rank)
+  branch v9 axis(position_s,position_out,position_perm,position_rank,position_shape,position_count,position_position,position_step) complete(position_s,position_step,position_count)
+block axis(axis_s:mutbuf,axis_out:u64,axis_perm:u64,axis_rank:u64,axis_shape:u64,axis_count:u64,axis_position:u64,axis_step:u64)
+  v10:u64 = const() {"value":8}
+  v11:u64 = int.mul.wrap(axis_position,v10)
+  v12:u64 = int.add.wrap(axis_perm,v11)
+  v13:u64 = call(axis_s,v12) {"function":"getw"}
+  v14:bool = compare.lt(v13,axis_rank)
+  branch v14 write(axis_s,axis_out,axis_perm,axis_rank,axis_shape,axis_count,axis_position,axis_step,v13) corrupt(axis_s)
+block write(write_s:mutbuf,write_out:u64,write_perm:u64,write_rank:u64,write_shape:u64,write_count:u64,write_position:u64,write_step:u64,write_index:u64)
+  v15:u64 = const() {"value":8}
+  v16:u64 = int.mul.wrap(write_index,v15)
+  v17:u64 = int.add.wrap(write_out,v16)
+  v18:u64 = call(write_s,v17,write_step) {"function":"putw"}
+  v19:u64 = int.add.wrap(write_shape,v16)
+  v20:u64 = call(write_s,v19) {"function":"getw"}
+  v21:u64 = const() {"value":1}
+  v22:bool = compare.gt(v20,v21)
+  v23:u64 = select(v22,v20,v21)
+  v24:u64 = const() {"value":9223372036854775807}
+  v25:u64 = int.div.checked(v24,v23)
+  v26:bool = compare.le(write_step,v25)
+  branch v26 multiply(write_s,write_out,write_perm,write_rank,write_shape,write_count,write_position,write_step,v23) shape_error(write_s)
+block multiply(multiply_s:mutbuf,multiply_out:u64,multiply_perm:u64,multiply_rank:u64,multiply_shape:u64,multiply_count:u64,multiply_position:u64,multiply_step:u64,multiply_factor:u64)
+  v27:u64 = int.mul.wrap(multiply_step,multiply_factor)
+  v28:u64 = const() {"value":1}
+  v29:u64 = int.add.wrap(multiply_position,v28)
+  jump position(multiply_s,multiply_out,multiply_perm,multiply_rank,multiply_shape,multiply_count,v29,v27)
+block complete(complete_s:mutbuf,complete_step:u64,complete_count:u64)
+  v30:bool = compare.eq(complete_step,complete_count)
+  branch v30 done() corrupt(complete_s)
+block done()
+  v31:u64 = const() {"value":1}
+  ret(v31)
+block shape_error(shape_error_s:mutbuf)
+  v32:u64 = const() {"value":2}
+  v33:u64 = call(shape_error_s,v32) {"function":"terror"}
+  ret(v33)
+block corrupt(corrupt_s:mutbuf)
+  v34:u64 = const() {"value":9}
+  v35:u64 = call(corrupt_s,v34) {"function":"terror"}
+  ret(v35)
+end
