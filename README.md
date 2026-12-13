@@ -10,6 +10,7 @@ HeptaTorch 使用 **HIA 原生源码**实现张量数值、对象分配、梯度
 
 | 实现或候选 | 已完成的实际工作 | 剩余验收 |
 | --- | --- | --- |
+| [where 1486 完整来源与独立冷构建](evidence/where1486-source-and-own-cold-v1/README.md) | 74件完整来源；SOURCE13330成功；独立28对象／29编译链接成功，ELF `0a1700ee4049` | 新ELF的where张量比较待执行；未增加完整PyTorch合同闭合数 |
 | Masked scatter195 SOURCE completed | Original135e5 PASS:700 controls,45 arena refusals,39 growth refusals; full fixed native comparison separately specified | [Actual SOURCE result](evidence/masked-scatter1475-qualification195-proxy-v2/SOURCE_RESULT.md) |
 | Masked scatter195 legal proxy sources | Complete195 files; preparation131eb PASS; original SOURCE1321e FAILED during admission; new SOURCE/native pending | [Source and complete evidence](evidence/masked-scatter1475-qualification195-proxy-v2/) |
 | [Half/F64 detach 后继组件](tools/current_runtime/default_runtime1445_dense_detach_v1/README.md) | 五个整组件、八张 Owner 表／84词描述符、双向修改及释放存活检查；整模块逆像与语法检查通过 | **INACTIVE**：完整入口、SOURCE 和选定原生入口验证待完成；原47／48整组失败保留 |
