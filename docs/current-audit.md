@@ -1,5 +1,26 @@
 # 当前 HIA 重写审计
 
+## Combined floating runtime1593 (2026-12-13)
+
+The native F32/F64 arithmetic, unary, comparison and classification kernels now
+compose with the empty-geometry repair in one complete 1,593-function source.
+Two fresh 30-object cold builds on ai395 independently emitted the same ELF;
+the complete build reader checked both runs and their raw build inputs.
+Source: 33b011029198fe8d4101315839be541b3e21343d5e3315472c4220249f5ce3cf.
+ELF: 80a620e5c8270e3d5577106617f619f1b82f5b62bce4c269c436e2833af5024c.
+
+Final-image numerical, lifetime, finite legacy and full original35/F64 gates
+remain separate required executions. The earlier temporary local environment
+reset before the final numerical runs yielded authoritative completion
+receipts; those runs are interrupted/unverified. The exact source identities
+were recovered, and fresh durable tests are running on ai395. No missing
+historical report was reconstructed from a summary.
+
+The current canonical source and default build selection remain unchanged.
+Full-contract closure is still 0 / 0 / 0 against the fixed 2,590 / 688 / 17 target.
+
+[Combined source and retained cold-build records](../tools/current_runtime/rankn_float_complete_v1/README.md).
+
 ## Native floating comparisons and empty geometry (2026-12-13)
 
 The comparison1577 successor implements F32/F64 eq/ne/lt/le/gt/ge with native

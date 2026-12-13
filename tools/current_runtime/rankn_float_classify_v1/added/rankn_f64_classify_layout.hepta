@@ -1,0 +1,21 @@
+fn rankn_f64_classify_layout(s:mutbuf,left:u64,right:u64,rank:u64,shape:u64,strides:u64,action:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,left:u64,right:u64,rank:u64,shape:u64,strides:u64,action:u64)
+  two:u64 = const() {"value":2}
+  isinf:bool = compare.eq(action,two)
+  branch isinf absolute(s,left,right,rank,shape,strides) ordinary(s,left,right,rank,shape,strides)
+block ordinary(or_s:mutbuf,or_left:u64,or_right:u64,or_rank:u64,or_shape:u64,or_strides:u64)
+  regular:u64 = call(or_s,or_left,or_right,or_rank,or_shape,or_strides) {"function":"rankn_f64_compare_layout"}
+  ret(regular)
+block absolute(ab_s:mutbuf,ab_left:u64,ab_right:u64,ab_rank:u64,ab_shape:u64,ab_strides:u64)
+  absolute_strides:u64 = call(ab_s,ab_left,ab_right,ab_rank,ab_shape,ab_strides) {"function":"rankn_f64_binary_layout"}
+  zero:u64 = const() {"value":0}
+  valid:bool = compare.ne(absolute_strides,zero)
+  branch valid scalar(ab_s,ab_rank,ab_shape,ab_strides) failed()
+block scalar(sc_s:mutbuf,sc_rank:u64,sc_shape:u64,sc_strides:u64)
+  element_width:u64 = const() {"value":8}
+  planned:u64 = call(sc_s,sc_rank,sc_shape,sc_strides,element_width) {"function":"rankn_float_classify_scalar_layout"}
+  ret(planned)
+block failed()
+  failure:u64 = const() {"value":0}
+  ret(failure)
+end
