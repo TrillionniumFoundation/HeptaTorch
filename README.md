@@ -10,6 +10,7 @@ HeptaTorch 使用 **HIA 原生源码**实现张量数值、对象分配、梯度
 
 | 实现或候选 | 已完成的实际工作 | 剩余验收 |
 | --- | --- | --- |
+| [masked_scatter 独立读取器与 SOURCE195](evidence/masked-scatter161-proxy195-independent-pure-v2/README.md) | 完整20份读取器来源；13bd7实际419项拒绝检查（含38项代理计数）；1603组与38472既有原生案例的来源已核 | 全部原始记录的独立数值复算待完成；默认800与完整合同计数不变 |
 | [dense detach 完整 53 文件与原 SOURCE 失败](tools/current_runtime/default_runtime1445_dense_detach_v1/README.md) | 完整接线源码已安装；90 项拒绝与 19 项正向源码控制通过；1381b 完整失败原件已保存 | 旧参考安装缺失，先恢复固定文件；239 Half、87 F64 与 3 个独立生命周期检查仍待实际通过；不计入全量闭合 |
 | [masked_scatter 1475 原生136c5](evidence/masked-scatter1475-native136c5-v2/README.md) | 38,472固定案例；1,382,024快照；85协议拒绝；原生任务成功且完整原H/物理报告已核 | 全部原始记录的独立读取器复核仍待完成；默认800与完整合同计数未变 |
 | [where 1486 完整来源与独立冷构建](evidence/where1486-source-and-own-cold-v1/README.md) | 74件完整来源；SOURCE13330成功；独立28对象／29编译链接成功，ELF `0a1700ee4049` | 新ELF的where张量比较待执行；未增加完整PyTorch合同闭合数 |

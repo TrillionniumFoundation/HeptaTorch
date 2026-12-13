@@ -1,0 +1,13 @@
+# Masked scatter1475: complete independent reader and actual SOURCE controls
+
+The complete 20-file independent reader is published under `tools/current_runtime/tensor_masked_scatter_pure_v2/`. Its contract is SHA256 `c6c4a87abc4281345478a639a1d615f017c89b2d7ca4ef508a6035667e65ff38`. The earlier preparation139c7 succeeded and its original source bodies and physical identities were independently verified.
+
+Original SOURCE job `1a26f9907cb-10ced-13bd7` actually succeeded with exit0, complete stdout68176 bytes and stderr0. The six complete artifact bodies are in `source/`. It executed419 new rejection controls, including38 mutation-proxy counter-format refusals. Historical302/188/283/370 controls and the producer's115 controls were not rerun or credited as new work. The complete195 producer-input identities occur in the1628-entry physical ledger; the reader checks its own20 pinned sources separately before and after this gate.
+
+The frozen reference plan preserves all1603 ordered groups and38472 cases:30464 successes and8008 refusals, with1507 successful batches. It binds native job `1a26f48866c-10ced-136c5`, its1604 original processes,38577 record files and1382024 native snapshot comparisons. The1114288 reference snapshots are a different count. SOURCE checks provenance, code inverses and record metadata; it does not perform the independent numerical replay.
+
+Five new SOURCE artifact bodies were completely transferred through their version-pinned original H reads. The456349-byte batch plan equals the previously reviewed complete frozen census and is additionally bound to its newly observed whole file SHA, size, mode and version; this publication does not claim another full H transfer for that body. The20 sources retain the previously recorded19 complete H transfers and one already-reviewed complete derivation body bound to actual whole-file metadata. All26 complete bytes are in Git; original read failures and the precise boundary remain explicit.
+
+The root independently rechecked all original H pages and six whole bodies and ran the9567-byte lossless evidence checker. Original64-bit physical metadata are compared without floating-point rounding. The exact subsequent pure-reader request is separately approved; its actual numerical result remains pending in this source-only publication. No native program, Torch reference, HIA interpreter or compiler was run by SOURCE13bd7.
+
+The canonical800 application is unchanged. Full PyTorch closure remains0/2590 native declarations,0/688 derivatives and0/17 systems. All earlier failed and unknown original jobs retain their original outcomes.
