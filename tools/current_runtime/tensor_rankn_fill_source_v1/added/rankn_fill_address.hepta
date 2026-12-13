@@ -1,0 +1,57 @@
+fn rankn_fill_address(s:mutbuf,node:u64,index:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,node:u64,index:u64)
+  p:u64 = call(s,node) {"function":"dptr"}
+  rank:u64 = call(s,p) {"function":"getw"}
+  off8:u64 = const() {"value":8}
+  count_at:u64 = int.add.wrap(p,off8)
+  count:u64 = call(s,count_at) {"function":"getw"}
+  in_count:bool = compare.lt(index,count)
+  branch in_count dtype(s,node,index,p,rank) corrupt(s)
+block dtype(ds:mutbuf,dnode:u64,di:u64,dp:u64,drank:u64)
+  off576:u64 = const() {"value":576}
+  dtype_at:u64 = int.add.wrap(dp,off576)
+  typecode:u64 = call(ds,dtype_at) {"function":"getw"}
+  width:u64 = call(typecode) {"function":"dtype_width"}
+  zero_d:u64 = const() {"value":0}
+  valid_width:bool = compare.ne(width,zero_d)
+  branch valid_width storage(ds,dnode,di,dp,drank,width) corrupt(ds)
+block storage(ss:mutbuf,snode:u64,si:u64,sp:u64,srank:u64,sw:u64)
+  off216:u64 = const() {"value":216}
+  storage_at:u64 = int.add.wrap(sp,off216)
+  storage_id:u64 = call(ss,storage_at) {"function":"getw"}
+  storage_row:u64 = call(ss,storage_id) {"function":"so_storage_live"}
+  zero_s:u64 = const() {"value":0}
+  storage_ok:bool = compare.ne(storage_row,zero_s)
+  branch storage_ok extent(ss,snode,si,sp,srank,sw,storage_row) corrupt(ss)
+block extent(es:mutbuf,enode:u64,ei:u64,ep:u64,erank:u64,ew:u64,erow:u64)
+  off24:u64 = const() {"value":24}
+  length_at:u64 = int.add.wrap(erow,off24)
+  length:u64 = call(es,length_at) {"function":"so_uget"}
+  off232:u64 = const() {"value":232}
+  offset_at:u64 = int.add.wrap(ep,off232)
+  offset:u64 = call(es,offset_at) {"function":"getw"}
+  offset_ok:bool = compare.le(offset,length)
+  branch offset_ok capacity(es,enode,ei,ep,erank,ew,length,offset) corrupt(es)
+block capacity(cs:mutbuf,cnode:u64,ci:u64,cp:u64,crank:u64,cw:u64,clength:u64,coffset:u64)
+  remaining:u64 = int.sub.wrap(clength,coffset)
+  available:u64 = int.div.checked(remaining,cw)
+  shape:u64 = call(cs,cnode) {"function":"rankn_shape_base"}
+  strides:u64 = call(cs,cnode) {"function":"rankn_stride_base"}
+  encoded:u64 = call(cs,crank,shape,strides,ci,available) {"function":"rankn_checked_linear_offset"}
+  zero_c:u64 = const() {"value":0}
+  offset_valid:bool = compare.ne(encoded,zero_c)
+  branch offset_valid address(cs,cp,cw,encoded) corrupt(cs)
+block address(as:mutbuf,ap:u64,aw:u64,aencoded:u64)
+  one_a:u64 = const() {"value":1}
+  logical_offset:u64 = int.sub.wrap(aencoded,one_a)
+  relative_bytes:u64 = int.mul.wrap(logical_offset,aw)
+  off16:u64 = const() {"value":16}
+  base_at:u64 = int.add.wrap(ap,off16)
+  base:u64 = call(as,base_at) {"function":"getw"}
+  actual_address:u64 = int.add.wrap(base,relative_bytes)
+  ret(actual_address)
+block corrupt(fs:mutbuf)
+  status9:u64 = const() {"value":9}
+  rejected:u64 = call(fs,status9) {"function":"terror"}
+  ret(rejected)
+end

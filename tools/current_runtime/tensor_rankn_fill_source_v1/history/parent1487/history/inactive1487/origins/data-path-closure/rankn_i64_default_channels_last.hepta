@@ -1,0 +1,44 @@
+fn rankn_i64_default_channels_last(s:mutbuf,node:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,node:u64)
+  p:u64 = call(s,node) {"function":"dptr"}
+  rank:u64 = call(s,p) {"function":"getw"}
+  four:u64 = const() {"value":4}
+  rank4:bool = compare.eq(rank,four)
+  branch rank4 prepare(s,node) no()
+block prepare(pr_s:mutbuf,pr_node:u64)
+  shape:u64 = call(pr_s,pr_node) {"function":"rankn_shape_base"}
+  strides:u64 = call(pr_s,pr_node) {"function":"rankn_stride_base"}
+  zero:u64 = const() {"value":0}
+  step:u64 = const() {"value":1}
+  jump axis(pr_s,shape,strides,zero,step)
+block axis(ax_s:mutbuf,ax_shape:u64,ax_strides:u64,ax_position:u64,ax_step:u64)
+  ax_four:u64 = const() {"value":4}
+  more:bool = compare.lt(ax_position,ax_four)
+  branch more size(ax_s,ax_shape,ax_strides,ax_position,ax_step) yes()
+block size(sz_s:mutbuf,sz_shape:u64,sz_strides:u64,sz_position:u64,sz_step:u64)
+  packed:u64 = const() {"value":131841}
+  eight:u64 = const() {"value":8}
+  shift:u64 = int.mul.wrap(sz_position,eight)
+  shifted:u64 = int.shr.checked(packed,shift)
+  byte_mask:u64 = const() {"value":255}
+  index:u64 = bit.and(shifted,byte_mask)
+  delta:u64 = int.mul.wrap(index,eight)
+  at:u64 = int.add.wrap(sz_shape,delta)
+  extent:u64 = call(sz_s,at) {"function":"getw"}
+  one:u64 = const() {"value":1}
+  next_position:u64 = int.add.wrap(sz_position,one)
+  singleton:bool = compare.eq(extent,one)
+  branch singleton axis(sz_s,sz_shape,sz_strides,next_position,sz_step) stride(sz_s,sz_shape,sz_strides,next_position,sz_step,delta,extent)
+block stride(st_s:mutbuf,st_shape:u64,st_strides:u64,st_position:u64,st_step:u64,st_delta:u64,st_extent:u64)
+  stride_at:u64 = int.add.wrap(st_strides,st_delta)
+  value:u64 = call(st_s,stride_at) {"function":"getw"}
+  exact:bool = compare.eq(value,st_step)
+  next_step:u64 = int.mul.wrap(st_step,st_extent)
+  branch exact axis(st_s,st_shape,st_strides,st_position,next_step) no()
+block yes()
+  positive:u64 = const() {"value":1}
+  ret(positive)
+block no()
+  negative:u64 = const() {"value":0}
+  ret(negative)
+end
