@@ -10,6 +10,7 @@ HeptaTorch 使用 **HIA 原生源码**实现张量数值、对象分配、梯度
 
 | 实现或候选 | 已完成的实际工作 | 剩余验收 |
 | --- | --- | --- |
+| [当前1445 cat4 身份修复](evidence/default1445-cat4-fixture-identity-v1/README.md) | **独立回读 PASS**：4原子进程、8份Owner观察、227全输入重核；一处fixture身份字面量修复，全部原断言保留 | 其他4组集成阻塞继续处理；原35组整体失败记录、默认800与完整声明闭合数不变 |
 | [masked_scatter161 完整180文件验证源码](evidence/masked-scatter161-qualification180-source-v1/README.md) | **SOURCE PASS**：585项拒绝检查、135个既有Owner观察、45项arena检查、39项增长拒绝与3个正例；原H及3个子进程完整核验 | 自有native数值验证与独立回放待完成；默认800及完整声明闭合数不变 |
 | where162 complete HIA source | INACTIVE SOURCE ONLY | 49 complete files; 11 added functions; 1486-function candidate; full parent inverses and 36 parser-valid variants; fixed48 reference pending; canonical default800 unchanged. |
 | masked_scatter1475 own cold v4 | **COLD BUILD PASS**: 28 new objects, 29 complete tool processes; exact SOURCE and ELF bound | [complete actual cold evidence](evidence/masked-scatter1475-complete-cold-v4/README.md); numerical qualification pending; default800 unchanged |
