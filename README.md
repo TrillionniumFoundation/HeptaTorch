@@ -10,6 +10,7 @@ HeptaTorch 使用 **HIA 原生源码**实现张量数值、对象分配、梯度
 
 | 实现或候选 | 已完成的实际工作 | 剩余验收 |
 | --- | --- | --- |
+| where162 complete HIA source | INACTIVE SOURCE ONLY | 49 complete files; 11 added functions; 1486-function candidate; full parent inverses and 36 parser-valid variants; fixed48 reference pending; canonical default800 unchanged. |
 | masked_scatter1475 own cold v4 | **COLD BUILD PASS**: 28 new objects, 29 complete tool processes; exact SOURCE and ELF bound | [complete actual cold evidence](evidence/masked-scatter1475-complete-cold-v4/README.md); numerical qualification pending; default800 unchanged |
 | masked_scatter1475 complete SOURCE v4 | **SOURCE PASS**: 80 frozen source files, 28 actual units, 127 full diagnostics; original limits unchanged | [actual source and complete evidence](evidence/masked-scatter1475-complete-source-v4/README.md); cold/native qualification separate; default800 unchanged |
 | masked_scatter fixed CPU reference + complete census | **REFERENCE ONLY**: 38,472 cases; 30,464 successes / 8,008 refusals; all 747,375,996 bytes and 1,114,288 snapshots checked | [complete actual evidence](evidence/masked-scatter161-fixed-reference-census-v1/README.md); native comparison pending; default800 unchanged |
