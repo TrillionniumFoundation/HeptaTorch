@@ -4,10 +4,13 @@ The default application source is the canonical 800-function, fifteen-unit HIA
 runtime. Start with [current-runtime.md](current-runtime.md) and its actual
 [qualification record](../validation/current-runtime800/native-execution-20261208/README.md)
 for that path. The separate [rank-N builder](../tools/current_runtime/rankn_current/README.md)
-supports explicit `integrated1409`, `compare1421` and `index_select1434` profiles.
+includes the current `shape_views1498`, `indexing1511` and
+`f32_binary1525` candidates alongside the seven earlier profiles.
 Use `make rankn-profiles` to inspect their exact source/image identities or
-`make rankn-runtime RANKN_PROFILE=index_select1434` to select the new indexing
-candidate. Building a profile does not transfer another image's numerical
+`make rankn-runtime RANKN_PROFILE=f32_binary1525` to build the composed
+F32 arithmetic candidate. The newer entries preserve the standalone profile
+JSON, complete partition manifest, source inverse and cold-image checks.
+The rank-N default remains `integrated1409`. Building a profile does not transfer another image's numerical
 qualification. This page preserves the original compiler bootstrap and historical
 application recipes used by the separate legacy regression workflow.
 The 143-function source and limits in the first sections describe that historical

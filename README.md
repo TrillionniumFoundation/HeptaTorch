@@ -19,6 +19,7 @@ HeptaTorch 使用 **HIA 原生源码**实现张量数值、对象分配、梯度
 
 | 实现或候选 | 已完成的实际工作 | 剩余验收 |
 | --- | --- | --- |
+| HIA rank-N F32 true division / 1531 | 572 组／7,538 个结果字，与固定 Torch 全 11 字段一致；双冷构建、33 项拒绝、5 次保留视图运算、真实 OOM 恢复和原 496 组加减乘回归全部通过 | [完整 HIA、原件与复现](tools/current_runtime/rankn_f32_division_v1/README.md)；限定 CPU 同 dtype、rank 0–64、无 AD；尚未与独立 F64 后继合为同一候选 |
 | HIA rank-N F64 binary / 1539 | 512 组／1,536 次 add/sub/mul，rank 0–64；双冷构建、原生执行、固定 Torch 全 11 字段联比、53 项拒绝、15 次保留视图运算与 3 次真实 OOM 恢复均通过；原 F32 496 组在同映像回归通过 | [完整源码与原件](tools/current_runtime/rankn_f64_binary_v1/README.md)；限定有限输入／CPU／alpha=1／无 AD；原 35 门与全 API 合同仍开放 |
 | HIA rank-N F32 binary / 1525 | 496 组／1,488 次 add/sub/mul，rank 0–64；双冷构建、固定 Torch 全 11 字段联比、3,503 帧及完整物理回读通过 | [本轮完整资格与可恢复原件](tools/current_runtime/rankn_runtime/README.md)；无 dtype promotion 或 AD 资格，本映像全 35 门分别验收 |
 | HIA common indexing / 1511 | 合并 shape1498、gather1505 与 fill1504；完整双父源码逆像、29 对象／30 真实编译链接进程及固定 ELF 已验证 | [共同源码与冷构建](tools/current_runtime/rankn_indexing1511_v1/README.md)；组合数值执行进行中，未继承三个独立父映像的资格 |

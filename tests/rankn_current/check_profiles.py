@@ -11,6 +11,7 @@ import json
 from pathlib import Path
 import re
 import shlex
+import shutil
 import subprocess
 import sys
 
@@ -30,6 +31,12 @@ HANDLERS = {
     156: "rankn_join_command",
     157: "rankn_i64_unary_command",
     158: "rankn_i64_bitwise_command",
+    159: "rankn_views_command",
+    160: "rankn_index_views_command",
+    161: "rankn_shape_views_command",
+    162: "rankn_gather_command",
+    163: "rankn_fill_command",
+    164: "rankn_f32_binary_command",
 }
 
 
@@ -99,6 +106,29 @@ def dispatch_chain(source, opcodes):
     return routes
 
 
+def refuse_route_mutations(source, opcodes):
+    """The real complete source must reject altered outer and inherited routes."""
+    bodies = {match[1].decode(): match[0] for match in FUNCTION.finditer(source)}
+    outer = bodies["command"]
+    opcode = opcodes[-1]
+    mutations = {
+        "shadowed-outer-opcode": outer.replace(
+            ('{"value":' + str(opcode) + '}').encode(), b'{"value":147}', 1),
+        "wrong-outer-handler": outer.replace(
+            HANDLERS[opcode].encode(), b"rankn_command", 1),
+    }
+    previous = re.findall(rb'\{"function":"(\w+)"\}', outer)[-1]
+    mutations["skipped-inherited-routes"] = outer.replace(previous, b"rankn_previous_command", 1)
+    for name, mutated in mutations.items():
+        need(mutated != outer and source.count(outer) == 1, "effective route control: " + name)
+        try:
+            dispatch_chain(source.replace(outer, mutated, 1), opcodes)
+        except ValueError:
+            continue
+        raise ValueError("altered complete dispatch chain accepted: " + name)
+    return list(mutations)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, required=True)
@@ -131,10 +161,44 @@ def main():
              "complete registered function and partition population")
         need(report["objects_reused"] is False and report["all_inputs_unchanged"] is True,
              "source check must cover fresh unchanged inputs")
+        opcodes = profile.get("rankn_opcodes", list(range(147, profile["last_rankn_opcode"] + 1)))
         results[name] = {"source_sha256": digest(source), "functions": report["functions"],
                          "units": report["units_planned"],
-                         "routes": dispatch_chain(source, profile.get("rankn_opcodes",
-                             list(range(147, profile["last_rankn_opcode"] + 1))))}
+                         "routes": dispatch_chain(source, opcodes)}
+        if "profile_file" in profile:
+            frozen_raw = (ROOT / profile["profile_file"]).read_bytes()
+            frozen = json.loads(frozen_raw)
+            manifest_raw = (destination / "source/manifest.json").read_bytes()
+            need(digest(frozen_raw) == profile["profile_sha256"]
+                 and digest(manifest_raw) == profile["manifest_sha256"] == frozen["manifest_sha256"]
+                 == report["manifest_sha256"] == terminal["manifest_sha256"],
+                 "standalone and unified builders must share the complete partition manifest")
+            admission = json.loads((destination / "composed/source-admission.json").read_text())
+            for field, expected in profile["admission_required_fields"].items():
+                need(type(admission.get(field)) is type(expected) and admission[field] == expected,
+                     "full parent admission retained: " + name + ":" + field)
+            results[name]["manifest_sha256"] = digest(manifest_raw)
+            results[name]["route_controls"] = refuse_route_mutations(source, opcodes)
+
+            altered_root = output / (name + "-altered-profile-root")
+            portable = "tools/current_runtime/integrated_is_set_to1317_v1/"
+            inputs = [portable + filename for filename in
+                      ("partition_portable.py", "build_portable.py", "rng03.hepta", "owners.hepta")]
+            inputs += [profile["composer"], profile["profile_file"]]
+            for relative in inputs:
+                target = altered_root / relative
+                target.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(ROOT / relative, target)
+            altered = altered_root / profile["profile_file"]
+            altered.write_bytes(frozen_raw + b"\n")
+            rejected_output = output / (name + "-altered-profile-output")
+            rejection = call(output, name + "-altered-profile-refused", [
+                "--profile", name, "--check-only", "--repo-root", altered_root,
+                "--output", rejected_output], 1)
+            need(b"SHA-256 mismatch:" in rejection.stderr
+                 and profile["profile_file"].encode() in rejection.stderr
+                 and not rejected_output.exists(), "altered frozen profile was not rejected before composition")
+            results[name]["altered_profile_refused"] = True
 
     existing = output / "existing-output"
     existing.mkdir()

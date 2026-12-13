@@ -65,6 +65,9 @@ chain, requiring every registered rank-N opcode to reach its intended handler
 and retaining the original legacy dispatcher. It also exercises refusal of an
 existing output directory, an unknown profile and an unrecognized native tool;
 the existing output must remain unchanged and the wrong tool must not run.
+The newer frozen profiles also bind their complete partition manifests and
+source admission fields; their profile mutation and dispatch mutation controls
+must be rejected.
 
 The result is `PASS_SOURCE_PROFILES_ONLY`. Original child-process streams and
 exit records remain in the output directory. The command does not execute HIA
@@ -88,9 +91,43 @@ build-report path and executable path.
 
 ## Profiles and scope
 
+The latest composed candidates are available through the same entry point:
+
+| Profile | Complete HIA functions | Fresh objects | Included additions |
+| --- | ---: | ---: | --- |
+| `shape_views1498` | 1,498 | 28 | rank-N permutation/index views and singleton-axis views through opcode 161 |
+| `indexing1511` | 1,511 | 29 | shape views, gather (162) and typed fill (163) in one image |
+| `f32_binary1525` | 1,525 | 29 | the indexing1511 image plus F32 broadcast add/sub/mul (164) |
+
+For example:
+
+```sh
+make rankn-runtime RANKN_PROFILE=f32_binary1525 \
+  RANKN_COMPILER=/absolute/path/to/stack-module-compiler \
+  RANKN_LINKER=/absolute/path/to/stack-linker-session \
+  RANKN_OUTPUT=/absolute/path/to/new-f32-binary-build
+```
+
+These entries bind the exact existing standalone profile JSON, composer,
+complete HIA source, partition manifest and native image. They use the original
+partition names and prefixes, so the complete manifest and ELF must reproduce
+the standalone builder's fixed identities. The unified command requires the
+same full parent inverse; indexing1511 also retains the complete second-parent
+inverse. It rereads all inherited and direct composition inputs after the
+build. The profile source gate follows every inherited opcode from 147 onward,
+preserves the reserved 155 gap, and rejects altered profile bytes, shadowed
+outer opcodes, wrong handlers and skipped inherited routes.
+
+The exact numerical and lifecycle scopes are documented with
+[shape views](../rankn_shape_views_v1/README.md),
+[combined indexing](../rankn_indexing1511_v1/README.md), and
+[F32 binary](../rankn_f32_binary_v1/README.md).
+Each selected image still requires its own runtime gates, including the
+original35 successor suite before canonical promotion.
+
 The explicit `join1454` profile adds rank-N cat/stack. `kernels1466` combines
 join, I64 unary and bitwise operations with the complete index_select1434
-parent: 1,466 HIA functions and 28 fresh objects. All seven profiles pass the
+parent: 1,466 HIA functions and 28 fresh objects. The original seven profiles retain their
 complete source-only route and negative-control gate. See the
 [combined profile](../rankn_kernels_v1/README.md) and
 [retained actual evidence](../../../evidence/rankn-kernels1466-native-20261212/README.md).
