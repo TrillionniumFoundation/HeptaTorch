@@ -1,0 +1,408 @@
+#!/usr/bin/env python3
+"""Read-only exact1457 source/build admission; unchanged complete original operation predicates."""
+import hashlib,importlib.util,itertools,json,os,stat,sys
+from pathlib import Path
+HERE=Path(__file__).resolve().parent
+B=Path("/home/qq/heptatorch-work/20261210-96be4b2d")
+Q=B/"HeptaTorch/tools/current_runtime/rankn_i64_zero_operations1457_v1"
+REF=B/"rankn-i64-count-nonzero-fixed-reference-v1"
+REFQ=B/"HeptaTorch/tools/current_runtime/rankn_i64_count_nonzero_reference_v1"
+D=B/"rankn-i64-zero-operations1457-draft-v1/native-build-v1"
+SOURCE="b4f2174954bd943ad3cbede39a5caa516a794eb810dea760a3681712bcfc64c5"
+NATIVE="d04effe8f59f6cb36a02b4a285751cf375ff5f267a5fedfb653a862a557b0837"
+BUILD="f1045d5380068f985fa8229a47e841608a68aa3d75e0e297da523e7d86d59486"
+SOURCE_CONTRACT="9c1198b77467f24695904fd4d6d301838148d5e9f3730501c2d9fb58eaf458e7"
+COMPOSE="27a28cf2207734877a3f118349d21c7dbd13113b27aee3168a98f22bd6ec1de4"
+AUTH=B/"continuation-inputs/zero1457-source-ffd2-original-H-authority-v1.json"
+AUTH_SHA="53e2c38ab335184c5f1905b064715d7b028565c4d97044e961798e17674869ce"
+COLD_AUTH=B/"continuation-inputs/zero1457-owncold-10151-original-H-authority-v1.json"
+COLD_AUTH_SHA="c3bf6a15b9b52e66cc57d917b4f00bc1f7520576e8c47857be30011a02b19ae7"
+SOURCE_REPORT=B/"rankn-i64-zero-operations1457-draft-v1/source-v1/report.json"
+SOURCE_REPORT_SHA="b4f0bc8def1e7f0360ea3d896f14b21250080528f022d344680d21a73132068a"
+COLD_JOB="1a26c87e53c-10ced-10151"
+COLD_STDOUT_BYTES=800
+COLD_CONTROLLER_REPORT_SHA="5736372fed5d18c0cfd03904c8d35f1d063063d3fa80f923f943ffd56fc5e07e"
+NATIVE_BYTES=6127616
+STACK_MAXIMUM_PATH_BYTES=171600
+STACK_REQUIRED_BYTES=175696
+PREVIOUS_CONTRACT="75d1eda82ae38a8e224660090ca3c6b739957acde0864eea3429da968922bd87"
+PREVIOUS_ROOT=B/"HeptaTorch/tools/current_runtime/rankn_i64_count_nonzero_qualification_v1"
+PREVIOUS_ADMIT="ccd935c6defdcda499b12fecc32b32c1be0740184d5b6a3691c094b7efaf6909"
+SOURCE_JOB="1a26c797a3e-10ced-ffd2"
+SOURCE_STDOUT_BYTES=3463
+COMBINED_COLD_JOB="1a26c87e53c-10ced-10151"
+COMBINED_COLD_STDOUT_BYTES=800
+COMBINED_COLD_REPORT="5736372fed5d18c0cfd03904c8d35f1d063063d3fa80f923f943ffd56fc5e07e"
+COMPONENT="158"
+SOURCE_REQUEST=json.loads("{\"args\":[\"-I\",\"-S\",\"-B\",\"/home/qq/heptatorch-work/20261210-96be4b2d/continuation-inputs/prepare-runtime-zero1457-complete-source-v1.py\"],\"cpu_quota_percent\":200,\"cwd\":\"/home/qq/heptatorch-work/20261210-96be4b2d/HeptaTorch\",\"env\":{\"PYTHONDONTWRITEBYTECODE\":\"1\",\"PYTHONHASHSEED\":\"0\"},\"executable\":\"/home/qq/heptatorch-work/20261210-96be4b2d/native-activation-oracle-v1/python-base/bin/python3.12\",\"host\":\"ai395\",\"idempotency_key\":\"runtime-validation-zero1457-complete-source-v1\",\"memory_max_bytes\":4294967296,\"timeout_seconds\":600}")
+COLD_REQUEST=json.loads("{\"args\":[\"-I\",\"-S\",\"-B\",\"/home/qq/heptatorch-work/20261210-96be4b2d/continuation-inputs/run-runtime-zero1457-own-cold-v1.py\"],\"cpu_quota_percent\":100,\"cwd\":\"/home/qq/heptatorch-work/20261210-96be4b2d/HeptaTorch\",\"env\":{},\"executable\":\"/home/qq/heptatorch-work/20261210-96be4b2d/native-activation-oracle-v1/python-base/bin/python3.12\",\"host\":\"ai395\",\"idempotency_key\":\"runtime-validation-zero1457-unique-own-cold-v1\",\"memory_max_bytes\":17179869184,\"timeout_seconds\":3600}")
+OBS_SHA="11639e15fb2ba9245a789fc067dea15b5ca153668f8dcf0cb6d68c79e2e3dc00"
+OBS_BYTES=336833231
+REF_REPORT="f35d748ec7590207dc0554134f3b132f4118f30156a5faf09194532d76e8c8c0"
+REF_AUTH="54f7c512585fe73d330a326e09851ce52f74595106b4a7ec51cbe447bbb31071"
+REF_CONTRACT="384f3ce2b467bff846a2f5bd2c3fa57889009e5a41c9da61cdc6a6e8f9222962"
+CASES_SHA="1f397c0224e910c28084aba80ad5d486dabdf7a743232009e6b91661a856c36e"
+CASE_DIGEST="6f09caf17e3b37db934ad96ac4e522ce7d557cbce838afda2d616bb5a2f55c8d"
+def need(ok,message):
+    if not ok:raise AssertionError(message)
+def sha(raw):return hashlib.sha256(raw).hexdigest()
+def digest(value):return sha(json.dumps(value,sort_keys=True,separators=(",",":"),allow_nan=False).encode())
+def metadata(s):return (s.st_dev,s.st_ino,s.st_size,s.st_mode,s.st_mtime_ns,s.st_ctime_ns,s.st_nlink)
+def read(path,pin=None,ledger=None):
+    path=Path(path);before=path.lstat();need(stat.S_ISREG(before.st_mode),"regular complete input "+str(path))
+    raw=path.read_bytes();after=path.lstat()
+    need(metadata(before)==metadata(after) and len(raw)==after.st_size,"stable complete file "+str(path))
+    value=sha(raw);need(pin is None or value==pin,"exact file SHA "+str(path))
+    item=dict(bytes=len(raw),sha256=value,mode=stat.S_IMODE(after.st_mode),physical_metadata=list(metadata(after)))
+    if ledger is not None:
+        need(str(path)not in ledger or ledger[str(path)]==item,"input identity not rebound")
+        ledger[str(path)]=item
+    return raw
+def file_digest(path,pin=None,expected_bytes=None):
+    path=Path(path);before=path.lstat();need(stat.S_ISREG(before.st_mode),"regular large input")
+    h=hashlib.sha256();size=0
+    with path.open("rb") as stream:
+        for raw in iter(lambda:stream.read(1<<20),b""):h.update(raw);size+=len(raw)
+    after=path.lstat();need(metadata(before)==metadata(after) and size==before.st_size,"whole stable large file")
+    need(pin is None or h.hexdigest()==pin,"whole large input SHA")
+    need(expected_bytes is None or size==expected_bytes,"whole large input length")
+    return dict(bytes=size,sha256=h.hexdigest(),mode=stat.S_IMODE(after.st_mode),physical_metadata=list(metadata(after)))
+def module(path,name,pin=None,ledger=None):
+    raw=read(path,pin,ledger);spec=importlib.util.spec_from_file_location(name,path)
+    result=importlib.util.module_from_spec(spec);sys.modules[name]=result
+    exec(compile(raw,str(path),"exec",dont_inherit=True,optimize=0),result.__dict__);return result
+def unwrap(value):
+    if isinstance(value,str):return json.loads(value)
+    need(isinstance(value,dict)and not value.get("isError"),"successful complete raw H response")
+    blocks=[x["text"]for x in value.get("content",[])if x.get("type")=="text"]
+    need(len(blocks)==1,"one complete raw H text");return json.loads(blocks[0])
+def authority(terminal,output,job,stdout_bytes):
+    t=unwrap(terminal);o=unwrap(output)
+    need(t["job_id"]==o["job_id"]==job and t["state"]=="succeeded" and t["exit_code"]==0,"exact actual successful job identity")
+    need(t["output_complete"]is True and t["output_durable"]is True and t["terminal_publication_confirmed"]is True
+         and t["timed_out"]is False and t["cancelled"]is False,"actual durable successful terminal")
+    for key,count in(("stdout",stdout_bytes),("stderr",0)):
+        q=o[key];raw=bytes.fromhex(q["bytes_hex"])
+        need(q["offset"]==0 and q["next_offset"]==q["size"]==len(raw)==count and q["eof"]is True
+             and raw==q["text"].encode(),"whole raw stream and EOF")
+        need(t["log_bytes"][key]==dict(seen=count,stored=count) and t["log_synced"][key]is True
+             and t["log_truncated"][key]is False and t["log_errors"][key]is None,"whole terminal stream receipt")
+    return json.loads(o["stdout"]["text"].splitlines()[-1])
+
+def merge_ledger(target,source):
+    for path,row in source.items():
+        need(path not in target or target[path]==row,"whole unchanged physical input identity")
+        target[path]=row
+
+def previous_module(ledger):
+    return module(PREVIOUS_ROOT/"admit.py","combined1457_previous_"+COMPONENT,PREVIOUS_ADMIT,ledger)
+
+def verify_previous_framework(c,ledger):
+    d=json.loads(read(HERE/"integrated1457-qualification-derivation.json",
+        c["local_inputs"]["integrated1457-qualification-derivation.json"]["sha256"],ledger))
+    need(d["schema"]=="heptatorch.zero1457.complete-operation-qualification-inverse.v1"
+         and d["previous_contract_sha256"]==PREVIOUS_CONTRACT and d["opcode"]==int(COMPONENT),
+         "entire actual preceding operation observer identity")
+    previous_raw=read(HERE/"before-1457/source-contract.json",PREVIOUS_CONTRACT,ledger)
+    need(previous_raw==read(PREVIOUS_ROOT/"source-contract.json",PREVIOUS_CONTRACT,ledger),
+         "whole actual previous contract bytes")
+    previous=json.loads(previous_raw)
+    need(set(d["files"])<=set(previous["local_inputs"]),"every changed file has a complete physical predecessor")
+    for name,row in d["files"].items():
+        text=read(HERE/name,row["derived_sha256"],ledger).decode()
+        original=read(HERE/row["origin"],row["original_sha256"],ledger)
+        restored=text
+        for edit in reversed(row["edits"]):
+            need(restored.count(edit["after"])==edit["count"],"whole inverse occurrence: "+name)
+            restored=restored.replace(edit["after"],edit["before"])
+        need(restored.encode()==original,"whole original operation module restored: "+name)
+        forward=original.decode()
+        for edit in row["edits"]:
+            need(forward.count(edit["before"])==edit["count"],"whole forward occurrence: "+name)
+            forward=forward.replace(edit["before"],edit["after"])
+        need(forward==text,"whole combined operation module reproduced: "+name)
+    for name,row in previous["local_inputs"].items():
+        chosen=d["files"][name]["origin"]if name in d["files"]else name
+        raw=read(HERE/chosen,row["sha256"],ledger)
+        need(raw==read(PREVIOUS_ROOT/name,row["sha256"],ledger)and len(raw)==row["bytes"]
+             and stat.S_IMODE((HERE/chosen).stat().st_mode)==d["previous_modes"][name]
+             and stat.S_IMODE((PREVIOUS_ROOT/name).stat().st_mode)==d["previous_modes"][name],
+             "every original operation source byte and physical mode: "+name)
+    need(len(previous["local_inputs"])+1==d["previous_complete_files"]==148,
+         "complete original operation source population")
+    original=previous_module(ledger)
+    prior_contract,prior_ledger=original.verify_local(PREVIOUS_CONTRACT)
+    whole=original.verify_previous_framework(prior_contract,prior_ledger)
+    merge_ledger(ledger,prior_ledger)
+    return whole
+
+def verify_local(expected_contract_sha256):
+    ledger={};raw=read(HERE/"source-contract.json",expected_contract_sha256,ledger);c=json.loads(raw)
+    need(c["schema"]=="heptatorch.rankn-i64-count-nonzero1457.native-qualification-contract.v1","qualification source schema")
+    actual={p.relative_to(HERE).as_posix()for p in HERE.rglob("*")if p.is_file()}
+    need(actual==set(c["local_inputs"])|{"source-contract.json"},"complete local source census")
+    for name,row in c["local_inputs"].items():
+        data=read(HERE/name,row["sha256"],ledger);need(len(data)==row["bytes"] and stat.S_IMODE((HERE/name).stat().st_mode)==row["mode"],"local source complete size and mode")
+    need(c["candidate"]==dict(source_sha256=SOURCE,source_contract_sha256=SOURCE_CONTRACT,functions=1457,
+         units=28,build_sha256=BUILD,native_sha256=NATIVE),"entire fixed candidate identity")
+    need(c["cases"]==82274 and c["geometries"]==1494 and c["successful_reference_cases"]==55382
+         and c["rejected_reference_cases"]==26892 and c["batch_success_outputs_max"]==24,"full frozen denominator")
+    need(c["reference_observations_sha256"]==OBS_SHA and c["native_qualification_transferred"]is False,
+         "independent fixed-reference contract")
+    need(c["reference_exception_to_abi"]=={"IndexError":{"cases":20898,"status":2,"domain":"first out-of-range signed axis before any earlier duplicate"},"RuntimeError":{"cases":5994,"status":2,"domain":"first repeated normalized axis before any earlier out-of-range axis"}}
+         and c["protocol_refusals"]==151 and c["late_failure_transactions"]==8
+         and c["session_timeout_seconds"]==120 and c["proposed_native_outer_timeout_seconds"]==7200,
+         "frozen exception/overload mapping and original deadlines")
+    need(c["output_mutation_observations"]==55382 and c["detached_mutation_aliases"]==55382
+         and c["all17_fields_including_empty_outputs"]is True and c["descriptor_slots_per_success"]==2,
+         "all original output/Version/alias/release observations and exact descriptor high-water semantics")
+    verify_previous_framework(c,ledger)
+    return c,ledger
+def admit(expected_contract_sha256):
+    c,ledger=verify_local(expected_contract_sha256)
+    # Execute every original read-only admission predicate on the exact recovered component.
+    # No old native execution or numerical result is used to qualify the new linked image.
+    previous=previous_module(ledger)
+    previous_profile,previous_ledger,previous_contract=previous.admit(PREVIOUS_CONTRACT)
+    merge_ledger(ledger,previous_ledger)
+    need(previous_profile["source_contract_sha256"]==previous.SOURCE_CONTRACT
+         and previous_profile["source_sha256"]==previous.SOURCE
+         and previous_profile["native_sha256"]==previous.NATIVE
+         and previous_profile["build_sha256"]==previous.BUILD
+         and previous_profile["functions"]==1451,"complete original read-only source/build admission")
+    source=json.loads(read(AUTH,AUTH_SHA,ledger));cold=json.loads(read(COLD_AUTH,COLD_AUTH_SHA,ledger))
+    for record,job,request in((source,SOURCE_JOB,SOURCE_REQUEST),(cold,COMBINED_COLD_JOB,COLD_REQUEST)):
+        need(set(record)=={"schema","job_id","request","launch_raw","terminal_raw","output_pages_raw"}
+             and record["schema"]=="heptatorch.original-H-authority.v1"
+             and record["job_id"]==job and record["request"]==request
+             and len(record["output_pages_raw"])==1,"whole actual source/cold request and raw authority")
+        launched=unwrap(record["launch_raw"])
+        need(launched["job"]["id"]==job and launched["job"]["launch_state"]=="launched"
+             and launched["job"]["host"]==request["host"]
+             and launched["job"]["executable"]==request["executable"]
+             and launched["job"]["args"]==request["args"]
+             and launched["job"]["cwd"]==request["cwd"]
+             and launched["job"]["idempotency_key"]==request["idempotency_key"]
+             and set(launched["job"]["env_keys"])==set(request["env"]),
+             "actual original launch identity and exact approved command")
+    source_print=authority(source["terminal_raw"],source["output_pages_raw"][0],SOURCE_JOB,SOURCE_STDOUT_BYTES)
+    cold_print=authority(cold["terminal_raw"],cold["output_pages_raw"][0],COMBINED_COLD_JOB,COMBINED_COLD_STDOUT_BYTES)
+    sr=json.loads(read(SOURCE_REPORT,SOURCE_REPORT_SHA,ledger))
+    br=json.loads(read(D/"build.json",BUILD,ledger))
+    need(source_print==sr,"complete actual source report equals every emitted field")
+    need(sr["status"]=="PASS_COMBINED158_159_COMPLETE_SOURCE_THREE_WHOLE_INVERSES_STRICT_PARSER_AND_PARTITION_ONLY"
+         and sr["functions"]==1457 and sr["source_sha256"]==SOURCE and sr["source_bytes"]==4751736
+         and sr["partition_units"]==28 and sr["source_variants"]==40 and sr["source_identity_refusals"]==80
+         and sr["inherited1445_variants"]==20 and sr["inherited1445_identity_refusals"]==40
+         and sr["inherited1445_original_refusal_constructions"]==12
+         and sr["inherited1445_combined_core_constructions"]==8
+         and sr["complete_parser_diagnostic_roundtrips"]==41 and sr["maximum_block_arguments"]==16
+         and sr["production_files"]==32 and sr["source_inputs"]==212
+         and sr["whole1445_inverse"]is True and sr["whole158_inverse"]is True and sr["whole159_inverse"]is True
+         and sr["unchanged_parent_functions"]==1444 and sr["all12_component_bodies_unchanged"]is True
+         and sr["public_entry_unchanged"]is True,"actual complete source/SSA/partition and every inherited refusal")
+    need(all(sr[key]is False for key in("compiler_executed","native_executed","Torch_executed","HIA_interpreted",
+         "reference_executed","native_qualification_transferred","combined_output_layout_or_version_qualified",
+         "combined_runtime_qualified")),"source-only scope remains explicit")
+    cold_summary=json.loads(read(D/"own-controller-report.json",COMBINED_COLD_REPORT,ledger))
+    need(cold_print==cold_summary and cold_summary["status"]=="PASS_OWN_ZERO1457_COLD_BUILD_ONLY"
+         and cold_summary["source_sha256"]==SOURCE and cold_summary["source_bytes"]==4751736
+         and cold_summary["build_sha256"]==BUILD and cold_summary["native_sha256"]==NATIVE
+         and cold_summary["native_bytes"]==br["native_bytes"]==6127616
+         and cold_summary["functions"]==1457 and cold_summary["units"]==28 and cold_summary["tool_processes"]==29
+         and cold_summary["Tensor_executed"]is False and cold_summary["Torch_executed"]is False
+         and cold_summary["full_upstream_contract_qualified"]is False and cold_summary["objects_reused"]is False,
+         "actual own complete cold result binds this new combined image")
+    build_print=json.loads(unwrap(cold["output_pages_raw"][0])["stdout"]["text"].splitlines()[0])
+    need(all(br[key]==value for key,value in build_print.items()if key!="runtime_qualified")
+         and build_print["runtime_qualified"]is False,"actual first builder line and complete build report")
+    sc=json.loads(read(Q/"source-contract.json",SOURCE_CONTRACT,ledger))
+    need(sc["schema"]=="heptatorch.rankn-i64-zero-operations1457.source-contract.v1"
+         and sc["source_sha256"]==SOURCE and sc["source_bytes"]==4751736 and sc["functions"]==1457
+         and sc["parent_source_sha256"]=="a888d4c66207dda86a25d742fce803eff28ac0c2c89932825113d881b76fab08"
+         and sc["parent_functions"]==1445 and sc["unchanged_parent_functions"]==1444
+         and sc["complete_parent_inverse_required"]is True and sc["complete_component158_inverse_required"]is True
+         and sc["complete_component159_inverse_required"]is True and sc["all12_component_bodies_unchanged"]is True
+         and sc["complete_public_entry_unchanged"]is True and sc["opcodes"]==[158,159]
+         and sc["native_qualification_transferred"]is False and sc["combined_runtime_qualified"]is False,
+         "exact complete integrated production contract")
+    need({p.relative_to(Q).as_posix()for p in Q.rglob("*")if p.is_file()}==set(sc["local_inputs"])|{"source-contract.json"}
+         and len(sc["local_inputs"])+1==32,"all32 actual production source files")
+    for name,pin in sc["local_inputs"].items():
+        read(Q/name,pin,ledger)
+        need(stat.S_IMODE((Q/name).stat().st_mode)==sc["local_modes"][name],"all complete production physical modes")
+    candidate=read(D/"runtime.hepta",SOURCE,ledger)
+    need(len(candidate)==sc["source_bytes"]==4751736,"complete integrated aggregate length")
+    composer=module(Q/"project.py","combined1457_exact_source_project_"+COMPONENT,COMPOSE,ledger)
+    proof=composer.verify_source(candidate,bind=lambda path,pin=None:read(path,pin,ledger))
+    need(proof["source_sha256"]==SOURCE and proof["source_bytes"]==4751736 and proof["functions"]==1457
+         and proof["complete_parent_inverse"]is True and proof["complete_component158_inverse"]is True
+         and proof["complete_component159_inverse"]is True and proof["all12_component_bodies_unchanged"]is True
+         and proof["complete_public_entry_unchanged"]is True and proof["both_previous_command_aliases_complete"]is True
+         and proof["parent_source_sha256"]==sc["parent_source_sha256"] and proof["parent_functions"]==1445
+         and proof["unchanged_parent_functions"]==1444 and proof["changed_parent_functions"]==["command"]
+         and proof["added_functions"]==sc["added_functions"]and len(proof["added_functions"])==12
+         and proof["native_qualification_transferred"]is False and proof["combined_runtime_qualified"]is False,
+         "fresh three whole source inverses and exact complete original bodies")
+    component=composer.recover_component(candidate,COMPONENT,bind=lambda path,pin=None:read(path,pin,ledger))
+    need(component==read(previous.D/"runtime.hepta",previous.SOURCE,ledger)
+         and sha(component)==sc["component_source_sha256"][COMPONENT]
+         and previous.SOURCE_CONTRACT==sc["component_contract_sha256"][COMPONENT],
+         "whole recovered operation candidate equals the actual original admitted candidate")
+    inherited=dict(previous_profile["source_proof"])
+    extra={"complete_descriptor_arena_closure_unchanged"}
+    need(set(inherited)==set(proof["component_proofs"][COMPONENT])|extra,
+         "all complete original component proof fields and explicit arena ancestry")
+    original_augmentations={key:inherited.pop(key)for key in extra}
+    need(inherited==proof["component_proofs"][COMPONENT],
+         "every complete original component proof value retained in the combined source")
+    arena_record=json.loads(read(HERE/"arena-source-manifest.json",
+        c["local_inputs"]["arena-source-manifest.json"]["sha256"],ledger))
+    original_arena_source=read(arena_record["source"]["path"],arena_record["source"]["sha256"],ledger)
+    actual_bodies=composer.functions(candidate);old_bodies=composer.functions(original_arena_source)
+    for name,row in arena_record["files"].items():
+        captured=read(HERE/row["file"],row["sha256"],ledger)
+        need(captured==old_bodies[name]==actual_bodies[name],"whole unchanged actual arena body "+name)
+    proof["complete_descriptor_arena_closure_unchanged"]=dict(functions=len(arena_record["files"]),
+        parent_source_sha256=arena_record["source"]["sha256"],actual_source_sha256=SOURCE)
+    proof["complete_original_operation_admission"]=dict(qualification_contract_sha256=PREVIOUS_CONTRACT,
+        original_admit_sha256=PREVIOUS_ADMIT,original_source_sha256=previous.SOURCE,
+        original_source_contract_sha256=previous.SOURCE_CONTRACT,
+        complete_original_component_proof_equal=True,all_original_readonly_admission_predicates_executed=True,
+        original_extra_source_proofs=original_augmentations,native_qualification_transferred=False)
+    for path,row in proof["inputs"].items():
+        data=read(path,row["sha256"],ledger);need(len(data)==row["bytes"],"all complete transitive source bytes")
+    binder=module(HERE/"build_binding.py","combined1457_complete_build_"+COMPONENT,
+        c["local_inputs"]["build_binding.py"]["sha256"],ledger)
+    binding=binder.bind_build(D/"build.json",D/"heptatorch")
+    need(binding["functions"]==1457 and binding["objects"]==28 and binding["native_sha256"]==NATIVE
+         and binding["source_sha256"]==SOURCE and binding["report_sha256"]==BUILD,
+         "full actual independent combined linked image")
+    need(read(D/"heptatorch",NATIVE,ledger).startswith(b"\x7fELF")and br["native_bytes"]==6127616,
+         "whole actual ELF bytes")
+    for path,row in br["inputs"].items():
+        data=read(path,row["sha256"],ledger);need(len(data)==row["bytes"],"all actual compiler inputs unchanged")
+    limits={"blocks":2560,"blocks_per_function":256,"functions":256,"instructions":8192,"link_bytes":8388608,
+      "object_bytes":1048576,"objects":64,"parameters":16,"results":3,"source_bytes":1048576,"stack_bytes":8388608,
+      "stack_path_bytes":8384512,"stack_reserve_bytes":4096}
+    need(br["limits"]==sc["unit_limits"]==sr["fixed_limits"]==limits
+         and br["stack"]["maximum_path_bytes"]==171600 and br["stack"]["required_stack_bytes"]==175696
+         and br["stack"]["reserved_helper_and_startup_bytes"]==4096,"all original compiler/linker/stack limits")
+    for unit in br["units"]:
+        name=unit["name"]
+        read(D/(name+".hepta"),unit["source_sha256"],ledger)
+        read(D/(name+".o"),unit["object_sha256"],ledger)
+        need(read(D/(name+".stderr"),ledger=ledger)==b"","complete empty compiler stderr")
+    read(D/"manifest.json",br["manifest_sha256"],ledger)
+    processes={p["name"]:p for p in br["processes"]}
+    read(D/"link.request.bin",processes["link"]["input_sha256"],ledger)
+    need(read(D/"link.stderr",ledger=ledger)==b"","complete empty link stderr")
+    for role,name in(("compiler","stack-module-compiler"),("linker","stack-linker-session")):
+        read(D/"toolchain"/name,br[role+"_sha256"],ledger)
+    profile=dict(source_sha256=SOURCE,functions=1457,native_sha256=NATIVE,source_contract_sha256=SOURCE_CONTRACT,
+      build_sha256=BUILD,independent_cold_builds=1,source_proof=proof,build=binding,source_authority_sha256=AUTH_SHA,
+      cold_authority_sha256=COLD_AUTH_SHA,complete_previous_qualification_contract_sha256=PREVIOUS_CONTRACT,
+      previous_native_qualification_transferred=False)
+    return profile,ledger,c
+
+def reference_binding(c,ledger):
+    rr=json.loads(read(REF/"report.json",REF_REPORT,ledger))
+    a=json.loads(read(REF/"actual-authority-raw-v1.json",REF_AUTH,ledger))
+    need(a["schema"]=="heptatorch.original-H-authority.v1"and a["job_id"]=="1a26af8257c-10ced-f6c5"
+         and len(a["output_pages_raw"])==1 and unwrap(a["launch_raw"])["job"]["id"]==a["job_id"],
+         "exact original external reference authority and launch")
+    emitted=authority(a["terminal_raw"],a["output_pages_raw"][0],"1a26af8257c-10ced-f6c5",6851)
+    need(emitted==rr and rr["status"]=="PASS_FIXED_REFERENCE_ONLY" and rr["cases"]==82274
+         and rr["cases_sha256"]==CASE_DIGEST and rr["source_contract_sha256"]==REF_CONTRACT,
+         "original actual successful reference report and complete output")
+    need(rr["counts"]["success"]==55382 and rr["counts"]["rejected"]==26892
+         and rr["counts"]["observed"]==82274,"complete real success/refusal populations")
+    need(rr["custody"]["installed_before_members"]==rr["custody"]["installed_after_members"]==12567
+         and len(rr["custody"]["original_eleven_checks"])==11
+         and all(v is True for v in rr["custody"]["original_eleven_checks"].values()),"original11+12567 reference custody")
+    rc=json.loads(read(REFQ/"reference-contract.json",REF_CONTRACT,ledger))
+    for name,pin in rc["local_inputs"].items():read(REFQ/name,pin,ledger)
+    need(read(HERE/"cases.py",CASES_SHA,ledger)==read(REFQ/"cases.py",CASES_SHA,ledger),"unchanged complete premeasurement recipes")
+    actual={p.relative_to(REF).as_posix()for p in REF.rglob("*")if p.is_file()}
+    need(actual==set(c["reference_files"]),"complete fixed-reference file census")
+    for name,row in c["reference_files"].items():
+        current=file_digest(REF/name,row["sha256"],row["bytes"])
+        need(current["mode"]==row["mode"],"reference physical file mode retained")
+        key=str(REF/name);need(key not in ledger or ledger[key]==current,"same reference file identity")
+        ledger[key]=current
+    need(c["reference_files"]["observations.jsonl"]["sha256"]==OBS_SHA
+         and c["reference_files"]["observations.jsonl"]["bytes"]==OBS_BYTES,"whole original reference stream")
+    source_inputs=json.loads(read(REF/"source-input-manifest.json",c["reference_files"]["source-input-manifest.json"]["sha256"],ledger))
+    for path,row in source_inputs.items():
+        captured=read(REF/row["snapshot"],row["sha256"],ledger)
+        need(len(captured)==row["bytes"] and captured==read(path,row["sha256"],ledger)
+             and stat.S_IMODE(Path(path).stat().st_mode)==row["mode"],"complete actual reference source custody")
+    capsule=json.loads(read(REF/"reference-capsule/reference-inputs.json",c["reference_files"]["reference-capsule/reference-inputs.json"]["sha256"],ledger))
+    need(capsule["observed"]["version"]=="2.15.0+cpu"
+         and capsule["observed"]["git_commit"]=="d0f2af8b66b20da4baa50644c0cd3f887a2eae2e"
+         and capsule["checks"]==rr["custody"]["original_eleven_checks"]
+         and capsule["full_installation_provenance_verified"]is True,"exact actual wheel and original11checks")
+    eq=capsule["original_provenance"]["release_source_equivalence"]
+    need(eq["inventory_commit"]=="31a77fc9c0a7c6fff15a1ff58c743f53b1a9d457"
+         and eq["wheel_build_commit"]=="d0f2af8b66b20da4baa50644c0cd3f887a2eae2e"
+         and eq["wheel_build_is_direct_parent_of_inventory_commit"]is True,"explicit wheel/inventory distinction")
+    for name,row in capsule["inputs"].items():
+        seen=file_digest(REF/"reference-capsule/reference-inputs"/name,row["sha256"],row["bytes"])
+        need(str(REF/"reference-capsule/reference-inputs"/name)in ledger,"all original captured official inputs counted")
+    recipes=module(HERE/"cases.py","count158_original_recipes",CASES_SHA,ledger)
+    fixed=recipes.rows()
+    need(len(fixed)==82274 and recipes.digest(fixed)==CASE_DIGEST and recipes.census(fixed)==rc["matrix"]==rr["matrix"],
+         "all original input order and complete finite matrix")
+    return dict(report_sha256=REF_REPORT,observations_sha256=OBS_SHA,observations_bytes=OBS_BYTES,
+      actual_authority_sha256=REF_AUTH,reference_contract_sha256=REF_CONTRACT,counts=rr["counts"],matrix=rr["matrix"],
+      custody=rr["custody"],reference_files=c["reference_files"]),recipes,fixed
+def reference_exception(row):
+    need(row["status"]=="REJECTED" and isinstance(row["message"],str),"whole actual reference exception")
+    spec=row["spec"];dimension=spec["dim"];axes=dimension["axes"];kind=dimension["kind"]
+    need(spec["operation"]=="count_nonzero" and "keepdim"not in spec and kind in("int","tuple","list")
+         and type(axes)is list and(kind!="int"or len(axes)==1),"actual explicit count reduction dimensions")
+    extent=max(spec["geometry"]["rank"],1);seen=set();reason=None
+    for axis in axes:
+        need(type(axis)is int and -(1<<63)<=axis<(1<<63),"exact signed dimension")
+        if axis < -extent or axis >= extent:reason="IndexError";break
+        normalized=axis+extent if axis<0 else axis
+        if normalized in seen:reason="RuntimeError";break
+        seen.add(normalized)
+    need(reason is not None and reason==row["error_type"],"actual first invalid axis or duplicate preserves its exact exception class")
+    return reason
+def reference_row(row):
+    need(row["status"]in("SUCCESS","REJECTED") and row["before"]==row["input_after"],"original reference status and complete immutable input")
+    common={"spec","status","before","input_after"}
+    if row["status"]=="REJECTED":
+        need(set(row)==common|{"error_type","message"},"exact rejected observation schema")
+        reference_exception(row);return
+    need(set(row)==common|{"output","same_tensor","same_storage","fill_returns_same_tensor","output_after_mutation",
+          "input_after_output_mutation","input_after_output_release"},"all original success/mutation/release observation fields")
+    need(row["same_tensor"]is False and row["same_storage"]is False and row["fill_returns_same_tensor"]is True,
+         "fresh result and actual same-object fill result")
+    before=row["output"];after=row["output_after_mutation"]
+    need(set(before)==set(after) and before["version"]==0 and after["version"]==before["version"]+1,
+         "actual one output Version increment including empty outputs")
+    for key in before:
+        if key not in("version","physical_hex","logical_hex"):need(after[key]==before[key],"mutation preserves exact output metadata "+key)
+    need(row["input_after_output_mutation"]==row["input_after_output_release"]==row["before"],
+         "complete input after independent output mutation and release")
+def reference_groups(expected):
+    path=REF/"observations.jsonl";before=path.lstat();h=hashlib.sha256();size=0;index=0;group=[];geometry=None
+    errors={"IndexError":0,"RuntimeError":0}
+    with path.open("rb") as stream:
+        for raw in stream:
+            h.update(raw);size+=len(raw);need(raw.endswith(b"\n"),"complete reference record terminator")
+            row=json.loads(raw);need(index<len(expected) and row["spec"]==expected[index],"original complete reference case in exact order")
+            reference_row(row)
+            if row["status"]=="REJECTED":errors[row["error_type"]]+=1
+            current=row["spec"]["geometry"]["index"]
+            if geometry is not None and current!=geometry:
+                need(current==geometry+1,"all1494 consecutive geometries");yield group;group=[]
+            geometry=current;group.append(row);index+=1
+    need(index==len(expected)==82274 and size==OBS_BYTES and h.hexdigest()==OBS_SHA
+         and metadata(before)==metadata(path.lstat()),"complete actual reference stream, count, full SHA and stable bytes")
+    need(errors=={"IndexError":20898,"RuntimeError":5994},"all original out-of-range and duplicate-axis refusal populations")
+    if group:yield group
+def finish_inputs(ledger):
+    for path,row in ledger.items():need(file_digest(path,row["sha256"],row["bytes"])==row,"all bound bytes and physical metadata unchanged")
