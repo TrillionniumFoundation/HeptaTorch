@@ -1,5 +1,22 @@
 # HeptaTorch
 
+## Native F16/BF16 classifications1616 (2026-12-13)
+
+The new 1,616-function HIA image passes all six classifications for both
+16-bit floating dtypes: 714 inputs / 4,284 calls / 819,048 Bool values, including
+every scalar bit pattern per dtype and rank 0–64 layouts. Actual fixed Torch
+matches all eleven output fields. Two fresh 31-object cold builds agree, and
+all 7,185 frames / 7,140 Owner observations from 45 native children are replayed.
+Controls pass 106 refusals, 60 retained-view calls and 12 real OOM failures with
+12 smaller same-process recoveries, including full control replay.
+
+[Complete HIA implementation](tools/current_runtime/rankn_half_classify_v1/README.md)
+and [exact finite qualification](tests/rankn_half_classify_v1/README.md)
+retain the source, build and execution evidence. The 23 added functions use
+native 16-bit classification and two-byte stride ordering; 1,592 other parent
+bodies are unchanged. This is acceptance of the stated operations on image1616.
+Combined-image, full original35/F64 and whole-PyTorch contracts remain separate.
+
 ## Native copysign1603: actual finite acceptance (2026-12-13)
 
 The complete floating/empty1593 HIA source now has a separately qualified
