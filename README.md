@@ -1,5 +1,31 @@
 # HeptaTorch
 
+## Combined floating and half runtime1646 (2026-12-13)
+
+The complete 1,646-function / 31-object HIA image now has two independent cold
+builds and fresh same-image qualification for F32/F64 copysign, F16/BF16
+comparisons and F16/BF16 classifications. The three families pass 3,638 inputs,
+16,678 calls, 13,336 floating results and 23,668,944 Bool values against every
+original fixed-Torch output field. Complete replay consumes 31,459 frames and
+31,230 Owner observations from 229 native children.
+
+All new-family controls also pass on this same ELF: 372 atomic refusals,
+160 retained-view calls and 30 real allocation failures with 30 smaller
+same-process recoveries. All 914 control frames and 1,144 Owner observations
+are replayed. The original empty150 gate separately passes 90 accepted
+constructions, 60 refusals, 84 retained views, 523 frames and 666 complete Owner
+observations. All 23 registered source profiles and their existing negative
+controls pass the source-only CLI gate.
+
+[Complete source and three-parent inverses](tools/current_runtime/rankn_float_half_complete_v1/README.md) and
+[actual same-image new-family qualification](tests/rankn_float_half_complete_v1/README.md) retain exact identities
+and execution records. [Source and empty regression records](validation/rankn-float-half-complete1646/processes.json)
+retain the additional original reports. Earlier floating/integer/indexing
+populations and full original35/F64 require their own actual same-image gates;
+the new-family results do not replace those gates. Canonical800 and the default
+integrated1409 profile remain unchanged. Full PyTorch contract completion remains
+0 / 0 / 0 against the fixed 2,590 / 688 / 17 target.
+
 ## Native F16/BF16 comparisons1613 (2026-12-13)
 
 The complete 1,613-function HIA image now passes all six comparisons for both

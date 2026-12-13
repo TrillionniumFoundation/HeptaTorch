@@ -46,6 +46,12 @@ HANDLERS = {
     172: "rankn_f64_compare_command",
     173: "rankn_f32_classify_command",
     174: "rankn_f64_classify_command",
+    175: "rankn_f32_copysign_command",
+    176: "rankn_f64_copysign_command",
+    177: "rankn_f16_compare_command",
+    178: "rankn_bf16_compare_command",
+    179: "rankn_f16_classify_command",
+    180: "rankn_bf16_classify_command",
 }
 
 
@@ -116,7 +122,7 @@ def dispatch_chain(source, opcodes):
         body = bodies[name]
         blocks = re.split(rb"(?m)^block ", body)[1:]
         if len(blocks) == 5:
-            need(expected in (172, 174) and pending and pending[0] == expected - 1,
+            need(expected in (172, 174, 176, 178, 180) and pending and pending[0] == expected - 1,
                  "one explicitly registered paired floating dispatcher")
             first = pending.pop(0)
             calls = re.findall(rb'\{"function":"(\w+)"\}', body)
