@@ -1,5 +1,24 @@
 # HeptaTorch
 
+## I64 unary and bitwise on runtime1646 (2026-12-13)
+
+Both original integer populations now pass fresh execution on the same
+1,646-function HIA image: 1,295 unary inputs / 5,180 requested operations and
+2,559 bitwise pairs / 7,677 requested operations. Expected-error cases remain
+in the original populations. The unchanged independent replayers consume all
+12,115 frames and 1,800 retained Owner observations from 125 native children,
+including 470 refused transactions and seven actual allocation failures with
+same-process recovery. Structural physical checks retain the original 80 unary
+and 172 bitwise matrix cases and 12 additional bitwise alias lifetimes.
+
+The unchanged Torch producers were recollected under one private lock, with
+all 12,567 immutable wheel members and 8,399 Python/support files verified
+before and after. [Exact bindings, original reports and reproduction](tests/rankn_integer_complete_v1/README.md)
+retain the full source identities and finite qualification. The unary gate
+delegates its build reader; the bitwise gate changes only two build-admission
+spans and proves the entire original controller byte inverse. HIA code,
+canonical800 and the default profile remain unchanged.
+
 ## Combined floating and half runtime1646: actual finite acceptance (2026-12-13)
 
 The same complete 1,646-function / 31-object HIA image now passes the seven
@@ -33,7 +52,7 @@ original negative controls also pass the source-only CLI gate.
 [original source/empty records](validation/rankn-float-half-complete1646/processes.json) retain the exact inputs and results.
 The old classification bridge changes only two registry-identity literals and
 has a complete four-file inverse. Original numerical and ownership predicates
-remain unchanged. Integer/indexing populations, full original35/F64, canonical
+remain unchanged. Remaining integer/indexing populations, full original35/F64, canonical
 promotion and the complete PyTorch contracts continue to require their own
 acceptance. Canonical800 and default integrated1409 remain unchanged.
 
