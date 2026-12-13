@@ -10,6 +10,7 @@ HeptaTorch 使用 **HIA 原生源码**实现张量数值、对象分配、梯度
 
 | 实现或候选 | 已完成的实际工作 | 剩余验收 |
 | --- | --- | --- |
+| Strict rank-N leaf / no_grad fill source | Inactive 1505-function candidate: 1484 parent bodies unchanged, 9 revised, 12 new; opcode 164 adds strict leaf enable/query/read/release and detached aliases. All complete source inverses and 21-function structural checks pass. | Original noAD lookup and fill/address/data_alias bodies unchanged; SOURCE, cold build, native behavior, AD views and backward remain unqualified. |
 | HIA where conversion-layout source increment | 1,512 functions: 19 added, 2 changed, 1,491 parent bodies unchanged; complete 102-function closure and static SSA checks | Published inactive source; new converted-layout reference and own native qualification pending |
 | Original parallel oracle restoration 1501f | 25,026 original archive members restored; 17,591,992-byte census and all 47 transport parts independently checked | Complete restoration evidence; separate fixed48 reference and native qualification remain required |
 | 1493 unified HIA .data integration | Restores the published public F64/F16/BF16 branch in the complete 1493 source; all other 1,492 functions unchanged. | [Complete source and composer](tools/current_runtime/tensor_data_alias1493_v1/README.md); own SOURCE, cold build and numerical execution pending. |
