@@ -10,6 +10,7 @@ HeptaTorch 使用 **HIA 原生源码**实现张量数值、对象分配、梯度
 
 | 实现或候选 | 已完成的实际工作 | 剩余验收 |
 | --- | --- | --- |
+| where1487 fixed48 SOURCE148b3 | Actual exit 0; 90 positive checks, 18 refusals; complete 2,193-input inventory and exact original streams verified | Native 45-case / 1,953-snapshot comparison pending; default800 and formal 0/2,590 + 0/688 + 0/17 unchanged |
 | Where promotion fixed48 qualification sources | **PREPARATION PASSED: 228 complete sources; 834 pinned inputs** | [Actual preparation and scope](evidence/where1487-fixed48-preparation14838/README.md). 45 numerical cases and 83 protocol transactions await their own executions; default and formal totals unchanged. |
 | Wide `.data` alias own native build | **BUILD ONLY: fresh 28 objects + link; all 29 processes passed** | [Original execution and root closure](evidence/wide-data-alias-own-cold146f1/README.md); 6078464-byte ELF, 174464-byte stack requirement. Three-dtype reference and native comparisons pending. |
 | Where promotion 1487 own cold build | **BUILD ONLY: 28 fresh objects + link; 29/29 tool processes passed** | [Complete actual and root closure](evidence/where1487-promotion-own-cold1456a/README.md); 178624-byte stack requirement. Tensor and numerical qualification remain pending. |
