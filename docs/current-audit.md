@@ -1,30 +1,41 @@
 # 当前 HIA 重写审计
 
-## Combined floating and half runtime1646 (2026-12-13)
+## Combined floating and half runtime1646: actual finite acceptance (2026-12-13)
 
-The complete 1,646-function / 31-object HIA image now has two independent cold
-builds and fresh same-image qualification for F32/F64 copysign, F16/BF16
-comparisons and F16/BF16 classifications. The three families pass 3,638 inputs,
-16,678 calls, 13,336 floating results and 23,668,944 Bool values against every
-original fixed-Torch output field. Complete replay consumes 31,459 frames and
-31,230 Owner observations from 229 native children.
+The same complete 1,646-function / 31-object HIA image now passes the seven
+original floating families and all three new copysign/half families. Two
+independent cold builds emit the exact same ELF.
 
-All new-family controls also pass on this same ELF: 372 atomic refusals,
-160 retained-view calls and 30 real allocation failures with 30 smaller
-same-process recoveries. All 914 control frames and 1,144 Owner observations
-are replayed. The original empty150 gate separately passes 90 accepted
-constructions, 60 refusals, 84 retained views, 523 frames and 666 complete Owner
-observations. All 23 registered source profiles and their existing negative
-controls pass the source-only CLI gate.
+| Same-image numerical population | Inputs | Established calls | Output values |
+| --- | ---: | ---: | ---: |
+| F32/F64 arithmetic, unary, comparison and classification | 4,212 | 14,756 | 128,948 |
+| F32/F64 copysign; F16/BF16 comparison and classification | 3,638 | 16,678 | 23,682,280 |
+| Total declared finite populations | 7,850 | 31,434 | 23,811,228 |
 
-[Complete source and three-parent inverses](../tools/current_runtime/rankn_float_half_complete_v1/README.md) and
-[actual same-image new-family qualification](../tests/rankn_float_half_complete_v1/README.md) retain exact identities
-and execution records. [Source and empty regression records](../validation/rankn-float-half-complete1646/processes.json)
-retain the additional original reports. Earlier floating/integer/indexing
-populations and full original35/F64 require their own actual same-image gates;
-the new-family results do not replace those gates. Canonical800 and the default
-integrated1409 profile remain unchanged. Full PyTorch contract completion remains
-0 / 0 / 0 against the fixed 2,590 / 688 / 17 target.
+All original fixed-Torch snapshot fields agree. Complete physical replay of
+the numerical matrices and six control groups consumes 65,342 frames and
+65,328 Owner observations from 522 native children. Controls retain 794 refused
+transactions including the two mixed-dtype rollbacks, 320 retained-view calls,
+and 62 real allocation failures with subsequent same-process recovery. The six
+previously excluded huge-empty constructors and their 18 unary calls pass as
+explicit additional controls; they are not silently added to the table.
+
+The original empty150 gate separately passes 90 accepted constructions, 60
+refusals, 84 retained views, 523 frames and 666 complete Owner observations.
+Finite legacy comparison across the fixed 1317 baseline and the two 1646
+contexts passes 423 frames, 1,494 original assertions and 85 independent whole
+Owner rollback observations. All 23 registered source profiles and their
+original negative controls also pass the source-only CLI gate.
+
+[Complete HIA source](../tools/current_runtime/rankn_float_half_complete_v1/README.md),
+[new-family qualification](../tests/rankn_float_half_complete_v1/README.md),
+[old-family and legacy qualification](../tests/rankn_float_half_regression_v1/README.md), and
+[original source/empty records](../validation/rankn-float-half-complete1646/processes.json) retain the exact inputs and results.
+The old classification bridge changes only two registry-identity literals and
+has a complete four-file inverse. Original numerical and ownership predicates
+remain unchanged. Integer/indexing populations, full original35/F64, canonical
+promotion and the complete PyTorch contracts continue to require their own
+acceptance. Canonical800 and default integrated1409 remain unchanged.
 
 ## Native F16/BF16 comparisons1613 (2026-12-13)
 
