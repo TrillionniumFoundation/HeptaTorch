@@ -1,13 +1,30 @@
-# Masked scatter1475: complete independent reader and actual SOURCE controls
+# Masked scatter161: complete proxy195 independent replay
 
-The complete 20-file independent reader is published under `tools/current_runtime/tensor_masked_scatter_pure_v2/`. Its contract is SHA256 `c6c4a87abc4281345478a639a1d615f017c89b2d7ca4ef508a6035667e65ff38`. The earlier preparation139c7 succeeded and its original source bodies and physical identities were independently verified.
+The unique independent replay job `1a26fb2a5cc-10ced-13d08` completed with exit 0. Its complete original stdout is 15,124 bytes and stderr is empty. All 102 progress records match the cumulative order and counts of the 1,603 frozen reference groups.
 
-Original SOURCE job `1a26f9907cb-10ced-13bd7` actually succeeded with exit0, complete stdout68176 bytes and stderr0. The six complete artifact bodies are in `source/`. It executed419 new rejection controls, including38 mutation-proxy counter-format refusals. Historical302/188/283/370 controls and the producer's115 controls were not rerun or credited as new work. The complete195 producer-input identities occur in the1628-entry physical ledger; the reader checks its own20 pinned sources separately before and after this gate.
+The replay covers all 38,472 fixed cases: 30,464 successes and 8,008 reference rejections. It reconstructs the complete native count dictionary and the shared result fields from the original captured requests, responses and physical Owner records, using the unchanged four decoder modules and the frozen 20-file reader. The complete 35-field native counts dictionary and 15 shared report fields match the successful native136c5 report.
 
-The frozen reference plan preserves all1603 ordered groups and38472 cases:30464 successes and8008 refusals, with1507 successful batches. It binds native job `1a26f48866c-10ced-136c5`, its1604 original processes,38577 record files and1382024 native snapshot comparisons. The1114288 reference snapshots are a different count. SOURCE checks provenance, code inverses and record metadata; it does not perform the independent numerical replay.
+| Evidence | Actual count |
+| --- | ---: |
+| Native child processes | 1,604 |
+| Native record files | 38,577 |
+| Request/response frames | 63,229 |
+| Owner observations | 192,967 |
+| Distinct Owner objects | 28,945 |
+| Complete snapshot comparisons | 1,382,024 |
+| Reference snapshots, a separate denominator | 1,114,288 |
+| Protocol refusals, including eight late failures | 85 |
+| Read-only bytes compared | 21,657,403,056 |
+| Rollback bytes compared | 6,087,637,584 |
 
-Five new SOURCE artifact bodies were completely transferred through their version-pinned original H reads. The456349-byte batch plan equals the previously reviewed complete frozen census and is additionally bound to its newly observed whole file SHA, size, mode and version; this publication does not claim another full H transfer for that body. The20 sources retain the previously recorded19 complete H transfers and one already-reviewed complete derivation body bound to actual whole-file metadata. All26 complete bytes are in Git; original read failures and the precise boundary remain explicit.
+The legal rank1 mutation proxy preserves the original rank-N output and detached-alias observations. Its eight counters are included in the complete native counts. The older native12bda failure and the subsequent preparation, environment-restoration and SOURCE failures remain historical failures; this result does not overwrite or reinterpret them.
 
-The root independently rechecked all original H pages and six whole bodies and ran the9567-byte lossless evidence checker. Original64-bit physical metadata are compared without floating-point rounding. The exact subsequent pure-reader request is separately approved; its actual numerical result remains pending in this source-only publication. No native program, Torch reference, HIA interpreter or compiler was run by SOURCE13bd7.
+This is the finite CPU, no-AD, six-public-dtype masked-scatter161 scope on the exact 1,475-function candidate. The source SHA256 is `a79cd671067a8dfcb6f8b5623e7a9c44eb58cd11ef03bd50e40d259cd7a27b1a`; the native ELF SHA256 is `b9c7bb426d132b72589b9b7367a2dbcf482aebc28c4d90576d61e6c20f65988c`. No native or Torch computation was rerun by the pure reader. OOM, AD, out overloads, full upstream acceptance and default800 qualification are not conferred by this result.
 
-The canonical800 application is unchanged. Full PyTorch closure remains0/2590 native declarations,0/688 derivatives and0/17 systems. All earlier failed and unknown original jobs retain their original outcomes.
+## Included results and transport boundaries
+
+Five new small outputs, including the full physical report, are retained here with the original H authority, three complete outputs identical to the already collected SOURCE13bd7 bodies, the exact intent and the complete original SDK capsule. Each reused body was bound to its new actual full file SHA256, size, mode and version; it is not described as a second H body transport.
+
+The 11,755,150-byte `complete-evidence-files.json` remains outside this publication, as do the original native record files. Its independent full-file SHA256, size, version, ordinary-file mode and original file_info receipt are in `pure/external-evidence-index-identity.json`. Its body is not claimed as transferred or published. The exact reader did verify all native records during the successful replay.
+
+The original native report, external native H authority, 419 SOURCE controls and the complete reader provenance remain bound by the frozen contracts. Historical controls were not rerun, and their previous counts are not added to the 419 new SOURCE controls.
