@@ -1,0 +1,15 @@
+# Independent nonzero159 record replay
+
+This reader is specific to the actual source 8043877cc15a6e3e9dfe47b2205370722f87e928f206fa658b3631120d2db04d and ELF 5fe7348be109c0f8c54cf5ae6449ec5b1a430211730cdfde4705e642f2dd148e. It reads the sealed output of native job 1a26c3b3cef-10ced-fdd7 and executes no native process, Torch code, or HIA interpreter.
+
+The complete frozen reference contains 6,756 CPU I64 input geometries and exactly one nonzero(as_tuple=False) request for each geometry. All 6,756 observed reference calls succeed. Any reference exception is unclassified and stops binding. Output metadata comes from the measured fixed reference: shape [nnz, rank], strides [1, nnz], byte offset zero, independent Storage and Version, and initial Version zero, including empty and scalar output shapes. The reader preserves all 17 snapshot fields and compares 20,268 complete snapshots, every input witness, every logical and physical output word, and all releases.
+
+The native capture contains 6,757 children: 6,756 geometry children and one protocol child. The 59 total protocol refusals include eight late failure transactions. Every request and response byte, complete Owner observation, gzip CAS object, child EOF and manifest is consumed. The entire native report is rebuilt, including all layout categories and Version counts. The actual H request must equal the complete reviewed native intent, including idempotency key, argv, environment and resource limits.
+
+The H authority is outside the sealed native record directory. The record census consists of exactly the 74,350 original members plus records.json and report.json. No extra file, provider metadata, missing member or transport exception is ignored. Original H output is read as unmodified strings with integer-preserving Python decoding; all three pages and both final EOFs are required.
+
+The four existing evidence/replay/boundary/transport modules are byte-identical to the published cumprod156 reader. Complete read_record.py, lineage.py and source_controls.py transformations restore all three original files. The entire 20-file parent remains an immutable external source dependency, including its prior 20-file cumsum, 16-file prod and 80-file argextrema ancestry. All 162 current producer source files and physical modes are verified. Prior numerical qualifications are not transferred.
+
+SOURCE controls validate the new contract, full source inverses, exact native request, external H authority, reference-only batch plan and execution prohibition. The original 302 controls remain historical evidence and are not reported as a new execution. Full native or pure success is claimed only from that job's actual durable terminal and complete physical report.
+
+The original limits remain 7,200 seconds, CPU quota 100 percent and 8 GiB for the independent pure run. Native sessions used their original 120-second limit. This finite qualification does not establish post-result mutation behavior, allocation-point OOM behavior, the full upstream API, or a combined 158+159 runtime.
