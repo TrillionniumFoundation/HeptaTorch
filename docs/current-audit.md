@@ -1,5 +1,21 @@
 # 当前 HIA 重写审计
 
+## Fresh gather qualification on runtime1660 (2026-12-13)
+
+The new 1,660-function image independently passes all **4,710 original
+six-dtype gather cases**, followed by complete physical replay of **23,624
+frames and 28,260 Owner observations across 74 native children**. The
+original numerical, ownership, storage and lifetime predicates are unchanged;
+the standalone complete build reader binds the exact source and all 31 objects.
+
+[Source bindings, actual receipts and reproduction](../tests/rankn_gather_half_unary_v1/README.md)
+retain the seven original actual Torch reference files byte-for-byte.
+Their original reader checks the official wheel and three loaded-member
+identities; no new Torch sampling or complete historical dependency-inventory
+claim is made. This matrix uses detached input roots. Genuine view inputs,
+additional OOM coverage and autograd remain separate contracts, and the
+runtime1646 qualification is not inherited by this run.
+
 ## Native F16/BF16 unary operations on runtime1660 (2026-12-13)
 
 A new complete native HIA image adds same-dtype CPU `neg`, `abs` and
