@@ -1,0 +1,15 @@
+# Fixed three-input CPU masked_scatter qualification
+
+This independent observer binds opcode161 to the exact1475 candidate. Its complete predecessor is the163-file masked_select160 qualifier. Every prior source and physical mode remains represented, including original failures and provenance. Whole-file inverses recover each changed predecessor; no parent runtime qualification transfers.
+
+The fixed wheel produced38,472 ordered cases in1,603 groups of24:30,464 successes and8,008 operator RuntimeErrors. All constructors succeeded. The immutable observations retain112 original message classes. Broadcast4,980, source-short2,664, source-dtype240, and canonical-stride-overflow4 map to public status2; non-Bool-mask120 maps to7. Unknown messages or constructor failures stop admission. Exception messages are never normalized.
+
+Each case has self, mask, and source. Their three pairwise Tensor/Storage/Version relations are frozen, including independent inputs, same Tensor identities, and detached sharing. Inputs from different cases must remain independent. Successful outputs and aliases retain all17 snapshot fields, independent output Storage/Version, initial Version0, alternating release orders, and survivor checks. Each input receives a zero-length alias Version witness. Snapshot storage_offset is BYTES; the native query conversion divides by the exact dtype element width.
+
+The reference contains1,114,288 snapshots:35 per success and6 per refusal. The native plan repeats captures and expects1,260,168 comparisons. These populations are separate; a planned count is not an execution result. All3,136 raw-Bool cases, including56 outer-gap/inner-contiguous65-wide cases, retain actual bytes. NaN payloads, signed zero, raw Bool, and all six dtype widths are compared exactly.
+
+The native plan has1,604 independent children, at most24 successful outputs per batch and1,507 expected successful batches. It has112,022 owned input public references,91,392 input Version aliases,30,464 output aliases, and264,342 committed descriptor creations, at most192 per group. Every actual descriptor-arena page still requires the complete Storage/hold bijection and all non-arena objects must be released. Original135 recorded Owners/45 arena refusals and39 synthetic growth refusals/3 positives remain mandatory.
+
+All85 protocol refusals include8 late transactions. Complete request/response bytes, child terminals, Owner captures, gzip identities, and directory census are retained. Actual H authority stays outside the sealed native record. Original Session120 and outer7200/CPU100/8GiB budgets remain fixed. No allocation-point OOM or complete upstream API coverage is claimed.
+
+Preparation constructs this observer only. Full SOURCE must separately validate actual source/cold/reference identity, whole ancestor inverses, all fixed rows, unchanged transport, exact request plans, three-input negative controls, and arena/growth controls. Native needs its exact approved request. Pure replay later reconstructs every record under the same predicates without executing the product or wheel.

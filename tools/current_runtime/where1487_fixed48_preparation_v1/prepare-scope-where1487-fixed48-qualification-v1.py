@@ -1,0 +1,175 @@
+#!/usr/bin/env python3
+"""Prepare45 fixed where comparisons with full213-source inverse and actual own1487 cold; execute no Tensor."""
+from pathlib import Path
+import ast,base64,hashlib,importlib.util,itertools,json,math,os,stat,sys,types,zlib
+B=Path("/home/qq/heptatorch-work/20261210-96be4b2d");C=B/"continuation-inputs";T=B/"HeptaTorch/tools/current_runtime"
+P=T/"tensor_where_fixed48_qualification_v1";Q=T/"tensor_where_promotion_fixed48_qualification_v1"
+REF=B/"where162-fixed48-reference-v1"
+O=B/"where1487-fixed48-qualification-preparation-v1"
+PAYLOAD=C/"scope-where1487-fixed48-qualification-inputs-zlib-v1.json"
+PREPARATION_BOUND=True
+PAYLOAD_SHA='069442dcf575a86c6221b95dac50eb153ea5be6e87092eca0e4de63207b6606a'
+PARENT="7693e9a53f04467731cec550c6f42eb75d55749a72107935287fbd92510379cc"
+CONTRACT='696523846d1d69a22d84b8fc429c80b95bb336925df2bf47cfc11b37dfbf529e'
+DECODED_BYTES=678052
+DECODED_SHA='84a4c90c01b92e5f00f80249229dfab41c4e8a16393cd0346f60f2818453c083'
+COMPRESSED_BYTES=131682
+COMPRESSED_SHA='f41bc6a60d4bbb40c71e7146f172be5846404b1e27036277298918761b898e94'
+BUILD_INPUT_COUNT=34
+WATCH={}
+def need(v,m):
+ if not v:raise AssertionError(m)
+def sha(b):return hashlib.sha256(b).hexdigest()
+def js(v):return(json.dumps(v,sort_keys=True,indent=2,allow_nan=False)+"\n").encode()
+def read(p,h=None):
+ p=Path(p);a=p.lstat();need(stat.S_ISREG(a.st_mode)and a.st_nlink==1,"regular single-link file "+str(p))
+ raw=p.read_bytes();b=p.lstat();fields=lambda x:(x.st_dev,x.st_ino,x.st_size,x.st_mtime_ns,x.st_ctime_ns,x.st_mode,x.st_nlink)
+ need(fields(a)==fields(b)and len(raw)==a.st_size and(h is None or sha(raw)==h),"whole stable pinned input "+str(p))
+ row=(raw,stat.S_IMODE(a.st_mode));need(str(p)not in WATCH or WATCH[str(p)]==row,"one immutable input");WATCH[str(p)]=row
+ return raw
+def write(p,raw,mode=0o644):
+ p.parent.mkdir(exist_ok=True,parents=True)
+ with p.open("xb")as f:f.write(raw)
+ p.chmod(mode);need(p.read_bytes()==raw,"entire source write")
+def module(p,name,pin=None):
+ raw=read(p,pin);spec=importlib.util.spec_from_file_location(name,p);m=importlib.util.module_from_spec(spec);sys.modules[name]=m;exec(compile(raw,str(p),"exec",dont_inherit=True,optimize=0),m.__dict__);return m
+def main():
+ need(PREPARATION_BOUND is True,"inactive own1487 cold/contract bindings are not frozen")
+ need(sys.flags.isolated and sys.flags.no_site and sys.dont_write_bytecode and not sys.flags.optimize,"original isolated unoptimized observer")
+ need(not Q.exists()and not O.exists(),"create-only independent finite where preparation")
+ packed=json.loads(read(PAYLOAD,PAYLOAD_SHA))
+ need(set(packed)=={"schema","codec","bytes","sha256","compressed_bytes","compressed_sha256","data_base64"}
+      and packed["schema"]=="heptatorch.where1487.complete-source-preparation-transport.v1"
+      and packed["codec"]=="zlib-base64"and packed["bytes"]==DECODED_BYTES
+      and packed["sha256"]==DECODED_SHA,"entire fixed decoded preparation input identity")
+ compressed=base64.b64decode(packed["data_base64"],validate=True)
+ need(len(compressed)==packed["compressed_bytes"]==COMPRESSED_BYTES
+      and sha(compressed)==packed["compressed_sha256"]==COMPRESSED_SHA,"whole compressed input")
+ decoder=zlib.decompressobj();data_raw=decoder.decompress(compressed,DECODED_BYTES+1)
+ need(decoder.eof and not decoder.unused_data and not decoder.unconsumed_tail
+      and len(data_raw)==packed["bytes"]and sha(data_raw)==packed["sha256"],
+      "one complete bounded zlib stream, exact decoded bytes and full SHA")
+ data=json.loads(data_raw);oldraw=read(P/"source-contract.json",PARENT);old=json.loads(oldraw)
+ need(data["schema"]=="heptatorch.where1487.complete213-source-preparation-input.v1"
+      and data["parent_root"]==str(P)and data["root"]==str(Q)and data["output"]==str(O)
+      and data["parent_contract_sha256"]==PARENT and data["previous_complete_files"]==213,
+      "exact entire213-source predecessor and independent finite where output")
+ need({p.relative_to(P).as_posix()for p in P.rglob("*")if p.is_file()}==set(old["local_inputs"])|{"source-contract.json"},
+      "complete preceding source census without extra or omitted source")
+ originals={};modes={}
+ for name,row in old["local_inputs"].items():
+  raw=read(P/name,row["sha256"]);mode=stat.S_IMODE((P/name).stat().st_mode)
+  need(len(raw)==row["bytes"]and mode==row["mode"],"whole original source size and physical mode")
+  originals[name]=raw;modes[name]=mode
+ need(len(originals)+1==213 and stat.S_IMODE((P/"source-contract.json").stat().st_mode)==420,
+      "complete preceding213 files and exact contract mode")
+ files=dict(originals);changes=data["changes"]
+ need(set(changes)==set(data["replacements"])=={"admit.py","gate.py","qualify.py","build_binding.py",
+      "cases.py","source_controls.py","README.md","record-schema.md",
+      "fixed48-scope-plan.json","fixed48-descriptor-request-plan.json"}
+      and set(changes)<=set(originals),"only ten declared whole-file changes")
+ for name,row in changes.items():
+  source=data["replacements"][name];after=source["text"].encode();before=originals[name]
+  need(len(after)==source["bytes"]==row["derived_bytes"]
+       and sha(after)==source["sha256"]==row["derived_sha256"]
+       and len(before)==row["original_bytes"]and sha(before)==row["original_sha256"]
+       and source["mode"]==modes[name],"complete before/after bytes and mode: "+name)
+  need(row["origin"]=="before-promotion48/"+name and row["origin"]not in files,
+       "separate complete unchanged predecessor body")
+  forward=before.decode()
+  for edit in row["edits"]:
+   need(forward.count(edit["before"])==edit["count"],"complete forward occurrence: "+name)
+   forward=forward.replace(edit["before"],edit["after"],edit["count"])
+  need(forward.encode()==after,"whole new file reproduced: "+name)
+  restored=after.decode()
+  for edit in reversed(row["edits"]):
+   need(restored.count(edit["after"])==edit["count"],"complete inverse occurrence: "+name)
+   restored=restored.replace(edit["after"],edit["before"],edit["count"])
+  need(restored.encode()==before,"whole preceding file restored: "+name)
+  files[name]=after;files[row["origin"]]=before;modes[row["origin"]]=modes[name]
+ need(sorted(set(originals)-set(changes))==data["unchanged_original_names"],
+      "all202 unchanged preceding local files explicitly preserved")
+ files["before-promotion48/source-contract.json"]=oldraw;modes["before-promotion48/source-contract.json"]=420
+ need(set(data["additional"])=={"promotion-successor-derivation.json",
+      "evidence/source13ff0-original-H.json","evidence/source13ff0-report.json",
+      "evidence/own1487-cold-original-H.json"},"exact four complete own source/cold/whole inverse files")
+ for name,row in data["additional"].items():
+  raw=row["text"].encode()
+  need(name not in files and len(raw)==row["bytes"]and sha(raw)==row["sha256"]and row["mode"]==384,
+       "complete new fixed source/history bytes")
+  files[name]=raw;modes[name]=row["mode"]
+ lineage=json.loads(files["promotion-successor-derivation.json"])
+ need(lineage["files"]==changes and lineage["previous_contract_sha256"]==PARENT
+      and lineage["previous_complete_files"]==213 and lineage["previous_root"]==str(P),
+      "whole predecessor inverse object")
+ source=data["contract"];contract_raw=source["text"].encode()
+ need(len(contract_raw)==source["bytes"]and sha(contract_raw)==source["sha256"]==CONTRACT
+      and source["mode"]==420,"whole presealed new finite228-file contract")
+ contract=json.loads(contract_raw)
+ need(len(files)==data["local_inputs"]==227 and len(files)+1==data["complete_source_files"]==228
+      and contract["local_inputs"]=={name:dict(bytes=len(raw),sha256=sha(raw),mode=modes[name])for name,raw in sorted(files.items())},
+      "all227 complete source byte/mode bindings and one contract")
+ for name in("native.py","observer.py","arena.py","arena_controls.py","wire/protocol.py","wire/owner_client.py"):
+  need(files[name]==originals[name],"whole transport/physical observer/arena support unchanged: "+name)
+ # Before creating Q/O, read every actual source-proof dependency and cold
+ # input completely. This does not execute any historical SOURCE controls.
+ pre=data["source_preflight"]
+ def pinned(row):
+  raw=read(row["path"],row["sha256"]);need(len(raw)==row["bytes"],"complete preflight bytes "+row["path"]);return raw
+ proof=json.loads(pinned(pre["source_proof"]));build=json.loads(pinned(pre["build_report"]))
+ need(proof["source_sha256"]==contract["candidate"]["source_sha256"]and proof["functions"]==1487
+      and len(proof["inputs"])==pre["source_input_count"]==583,"all583 actual where source inputs")
+ for path,row in proof["inputs"].items():
+  need(len(read(path,row["sha256"]))==row["bytes"],"complete frozen transitive source preflight")
+ need(build["status"]=="PASS_NATIVE_BUILD_ONLY"and build["functions"]==1487
+      and build["source_sha256"]==contract["candidate"]["source_sha256"]
+      and build["native_sha256"]==contract["candidate"]["native_sha256"]
+      and len(build["inputs"])==pre["build_input_count"]==BUILD_INPUT_COUNT,"all actual independent own1487 cold inputs")
+ for path,row in build["inputs"].items():
+  need(len(read(path,row["sha256"]))==row["bytes"],"complete frozen cold input preflight")
+ for role,name in(("source","source13ff0-original-H.json"),("cold","own1487-cold-original-H.json")):
+  authority=json.loads(files["evidence/"+name])
+  need(authority["schema"]=="heptatorch.original-H-authority.v1"
+       and authority["request"]==contract["actual_"+role+"_request"],"entire original actual source/cold request")
+ observed=pinned(pre["reference_observations"]);refreport=json.loads(pinned(pre["reference_report"]))
+ need(pre["reference_observations"]["path"]==str(REF/"observations.jsonl")
+      and pre["reference_report"]["path"]==str(REF/"report.json")
+      and refreport["counts"]=={"observed":48,"success":45,"rejected":3,
+       "by_operation":{"where.self":{"success":45,"rejected":3}},
+       "by_stage":{"construction:condition":1,"operator":47}},"original entire45 successes and three refusals stay unchanged")
+ Q.mkdir();O.mkdir()
+ for name,raw in files.items():write(Q/name,raw,modes[name])
+ write(Q/"source-contract.json",contract_raw,420)
+ for name,raw in files.items():
+  if name.endswith(".py"):compile(raw,str(Q/name),"exec",dont_inherit=True,optimize=0)
+ admit=module(Q/"admit.py","where48_prepare_local",sha(files["admit.py"]))
+ actual,ledger=admit.verify_local(CONTRACT);need(actual==contract,"complete new228 local source verifier")
+ recipes=admit.module(Q/"cases.py","where48_prepare_projection",sha(files["cases.py"]),ledger)
+ bound=recipes.bind(observed,verify_observation=False)
+ plan=json.loads(files["fixed48-scope-plan.json"])
+ need(bound["plan"]==plan["plan"]and bound["entries"]==plan["entries"],"all48 exact original/projection/scope bindings")
+ gate=admit.module(Q/"gate.py","where48_prepare_gate",sha(files["gate.py"]),ledger)
+ need(gate.ACTIONS=={"where.self":1}and gate.ROLES==("condition","self","other")and len(gate.SNAPSHOT_FIELDS)==17,
+      "finite where operation and every original complete observation field")
+ need(gate.ARENA_SOURCE["original_gate_full_inverse"]is True
+      and gate.ARENA_SOURCE["numerical_or_native_sources_changed"]is False,
+      "complete original descriptor arena source proof retained")
+ admit.finish_inputs(ledger)
+ for p,(raw,mode)in WATCH.items():
+  need(read(p,sha(raw))==raw and stat.S_IMODE(Path(p).stat().st_mode)==mode,"all original bytes/modes unchanged")
+ report=dict(status="PASS_COMPLETE_WHERE1487_FIXED48_SOURCE_PREPARATION_ONLY",source_contract_sha256=CONTRACT,
+  files=len(files)+1,previous_complete_files=213,whole_file_changes=sorted(changes),whole_inverse=True,
+  all_python_compile=True,original_native_capture_unchanged=True,unchanged_native_capture_sha256=sha(files["native.py"]),
+  original_arena_unchanged=True,whole_source_preflight_inputs=583,whole_build_preflight_inputs=BUILD_INPUT_COUNT,
+  scope_plan=bound["plan"],original_reference_cases=48,original_reference_success=45,
+  numerical_comparisons_planned=45,broadcast_refusals_planned=2,promotion_domain_refusals_planned=0,
+  reference_only_constructor_cases=1,all48_upstream_compatible=False,full_upstream_contract_qualified=False,
+  protocol_transactions_planned=83,protocol_refusals_planned=82,protocol_acceptances_planned=1,late_transactions_included=8,
+  changed_observer_source_positive_required=90,changed_observer_source_refusals_required=18,
+  original_parent_controls_rerun=False,original_reference_negative_controls_rerun=False,
+  source_controls_not_yet_executed=True,native_executed=False,Torch_executed=False,HIA_interpreted=False)
+ write(O/"report.json",js(report));write(O/"source-manifest.json",js(contract["local_inputs"]))
+ write(O/"input-inventory.json",js({p:dict(bytes=len(raw),sha256=sha(raw),mode=mode)for p,(raw,mode)in WATCH.items()}))
+ write(O/"prepare.py",read(Path(__file__)))
+ print(json.dumps(report,sort_keys=True),flush=True)
+if __name__=="__main__":main()
