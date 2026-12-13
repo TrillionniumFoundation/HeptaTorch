@@ -10,6 +10,7 @@ HeptaTorch 使用 **HIA 原生源码**实现张量数值、对象分配、梯度
 
 | 实现或候选 | 已完成的实际工作 | 剩余验收 |
 | --- | --- | --- |
+| Fill1493 original dependency restoration14c2d | Actual success:3 original reports restored; all883 dependency pins checked and880 existing identities unchanged | [Complete restoration evidence](evidence/fill1493-original-controls-restoration14c2d/README.md); original14a9e failure retained; no runtime qualification claimed |
 | Where1487 guard235 SOURCE14c73 | Actual success:235 sources,2200 input rows,90 positive and18 refusal controls; all6 physical outputs and original streams fully verified | [Complete SOURCE evidence](evidence/where1487-guard235-source14c73/README.md); native45-case/83-transaction qualification pending; formal0/2590,0/688,0/17 unchanged |
 | where235 v2 实际准备14ba4 | 235份源码与已推版本逐项一致；1062项完整输入、4份原输入写入和5份物理输出均已独立核验 | [完整原始执行与根复核](evidence/where1487-guard235-preparation14ba4/README.md)；SOURCE与原生结果分别验收，完整闭合计数不变 |
 | where1487 协议观察器 v2：235 个完整源码文件 | 修复两个 AD 保护对象的观察路径；18 个普通对象保留严格 noAD 检查，20 个完整 witness 与 17 项输出字段保持；原149be失败完整保留 | [源码、原始失败及独立复核](evidence/where1487-guard235-v2-reviewed/README.md)；静态已核，准备/SOURCE/原生结果另行验收，完整闭合仍为 0/2590、0/688、0/17 |
