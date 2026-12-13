@@ -10,6 +10,7 @@ HeptaTorch 使用 **HIA 原生源码**实现张量数值、对象分配、梯度
 
 | 实现或候选 | 已完成的实际工作 | 剩余验收 |
 | --- | --- | --- |
+| where 162 promoted 1487 SOURCE | Actual SOURCE13ff0 succeeded: 156 source files, 583 inputs, 28 units, 15 variants, 30 identity refusals and 16 complete diagnostics; whole source and lossless original H verified. | New own1487 cold and fixed48 numerical qualification remain pending; 164 parent diagnostics are historical only. |
 | masked_scatter 161 complete replay metadata | Complete 11,755,150-byte index, 38,580 rows and six full Git text parts independently verified; original read-only transport history retained. | Metadata transport closure only; prior 38,472-case replay unchanged. No new numerical, upstream, OOM or default-runtime qualification. |
 | Dense detach producer census v3 | Exact 13-path provenance replaces the incorrect 14-entry guard; actual SOURCE14057 passed all 90 refusals and 19 positives. | [Full source/H evidence](evidence/default-runtime1445-producer-census-v3/README.md); selected Half/F64 native validation remains pending. |
 | [masked_scatter 独立复算13d08完成](evidence/masked-scatter161-proxy195-independent-pure-v2/README.md) | 全部38472固定案例复算成功；35计数字段、15共享字段及102条顺序进度均与原始证据一致；1382024次快照比较 | 11.75MB完整证据索引的根侧正文复核继续；OOM、AD、out及整项上游验收未授予；默认800不变 |

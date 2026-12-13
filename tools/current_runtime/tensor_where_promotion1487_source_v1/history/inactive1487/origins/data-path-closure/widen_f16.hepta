@@ -1,0 +1,62 @@
+fn widen_f16(x:u64) -> (u64) effects(read,write,trap) entry(b0)
+block b0(x:u64)
+  sign_mask:u64 = const() {"value":32768}
+  sign16:u64 = bit.and(x,sign_mask)
+  shift16:u64 = const() {"value":16}
+  sign:u64 = int.shl.checked(sign16,shift16)
+  shift10:u64 = const() {"value":10}
+  exponent_bits:u64 = int.shr.checked(x,shift10)
+  exponent_mask:u64 = const() {"value":31}
+  exponent:u64 = bit.and(exponent_bits,exponent_mask)
+  fraction_mask:u64 = const() {"value":1023}
+  fraction:u64 = bit.and(x,fraction_mask)
+  zero:u64 = const() {"value":0}
+  sub:bool = compare.eq(exponent,zero)
+  branch sub denormal(sign,fraction) nonzero(sign,exponent,fraction)
+block denormal(s1:u64,f1:u64)
+  zero1:u64 = const() {"value":0}
+  empty1:bool = compare.eq(f1,zero1)
+  start1:u64 = const() {"value":113}
+  branch empty1 signed_zero(s1) normalize(s1,start1,f1)
+block signed_zero(s2:u64)
+  ret(s2)
+block normalize(s3:u64,e3:u64,f3:u64)
+  hidden3:u64 = const() {"value":1024}
+  normalized3:bool = compare.ge(f3,hidden3)
+  branch normalized3 assemble(s3,e3,f3) shift(s3,e3,f3)
+block shift(s4:u64,e4:u64,f4:u64)
+  one4:u64 = const() {"value":1}
+  exponent4:u64 = int.sub.wrap(e4,one4)
+  fraction4:u64 = int.shl.checked(f4,one4)
+  jump normalize(s4,exponent4,fraction4)
+block nonzero(s5:u64,e5:u64,f5:u64)
+  max5:u64 = const() {"value":31}
+  special5:bool = compare.eq(e5,max5)
+  branch special5 special(s5,f5) normal(s5,e5,f5)
+block special(s6:u64,f6:u64)
+  inf6:u64 = const() {"value":2139095040}
+  shift6:u64 = const() {"value":13}
+  payload6:u64 = int.shl.checked(f6,shift6)
+  zero6:u64 = const() {"value":0}
+  quiet6:u64 = const() {"value":4194304}
+  nan6:bool = compare.ne(f6,zero6)
+  quiet_bit6:u64 = select(nan6,quiet6,zero6)
+  base6:u64 = bit.or(inf6,payload6)
+  magnitude6:u64 = bit.or(base6,quiet_bit6)
+  result6:u64 = bit.or(s6,magnitude6)
+  ret(result6)
+block normal(s7:u64,e7:u64,f7:u64)
+  bias7:u64 = const() {"value":112}
+  exponent7:u64 = int.add.wrap(e7,bias7)
+  jump assemble(s7,exponent7,f7)
+block assemble(s8:u64,e8:u64,f8:u64)
+  mask8:u64 = const() {"value":1023}
+  fraction8:u64 = bit.and(f8,mask8)
+  shift_fraction8:u64 = const() {"value":13}
+  payload8:u64 = int.shl.checked(fraction8,shift_fraction8)
+  shift_exponent8:u64 = const() {"value":23}
+  exponent8:u64 = int.shl.checked(e8,shift_exponent8)
+  magnitude8:u64 = bit.or(exponent8,payload8)
+  result8:u64 = bit.or(s8,magnitude8)
+  ret(result8)
+end

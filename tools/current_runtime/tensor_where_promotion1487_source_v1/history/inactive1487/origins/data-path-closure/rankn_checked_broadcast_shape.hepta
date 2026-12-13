@@ -1,0 +1,80 @@
+fn rankn_checked_broadcast_shape(s:mutbuf,arank:u64,ashape:u64,brank:u64,bshape:u64,output:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,arank:u64,ashape:u64,brank:u64,bshape:u64,output:u64)
+  limit:u64 = const() {"value":64}
+  bad_left:bool = compare.gt(arank,limit)
+  bad_right:bool = compare.gt(brank,limit)
+  bad:bool = bool.or(bad_left,bad_right)
+  branch bad failure() begin(s,arank,ashape,brank,bshape,output)
+block begin(bs:mutbuf,bar:u64,bas:u64,bbr:u64,bbs:u64,bout:u64)
+  left_larger:bool = compare.ge(bar,bbr)
+  rank:u64 = select(left_larger,bar,bbr)
+  initial:u64 = const() {"value":0}
+  jump axis(bs,bar,bas,bbr,bbs,bout,rank,initial,initial)
+block axis(xs:mutbuf,xar:u64,xas:u64,xbr:u64,xbs:u64,xout:u64,xrank:u64,xaxis:u64,xpass:u64)
+  more:bool = compare.lt(xaxis,xrank)
+  branch more left_axis(xs,xar,xas,xbr,xbs,xout,xrank,xaxis,xpass) end_pass(xs,xar,xas,xbr,xbs,xout,xrank,xpass)
+block left_axis(ls:mutbuf,lar:u64,las:u64,lbr:u64,lbs:u64,lout:u64,lrank:u64,laxis:u64,lpass:u64)
+  has_left:bool = compare.lt(laxis,lar)
+  missing_left:u64 = const() {"value":1}
+  branch has_left load_left(ls,lar,las,lbr,lbs,lout,lrank,laxis,lpass) right_axis(ls,lar,las,lbr,lbs,lout,lrank,laxis,lpass,missing_left)
+block load_left(as:mutbuf,aar:u64,aas:u64,abr:u64,abs:u64,aout:u64,ar:u64,aa:u64,ap:u64)
+  one_a:u64 = const() {"value":1}
+  last_a:u64 = int.sub.wrap(aar,one_a)
+  index_a:u64 = int.sub.wrap(last_a,aa)
+  eight_a:u64 = const() {"value":8}
+  delta_a:u64 = int.mul.wrap(index_a,eight_a)
+  at_a:u64 = int.add.wrap(aas,delta_a)
+  size_a:u64 = call(as,at_a) {"function":"getw"}
+  jump right_axis(as,aar,aas,abr,abs,aout,ar,aa,ap,size_a)
+block right_axis(rs:mutbuf,rar:u64,ras:u64,rbr:u64,rbs:u64,rout:u64,rrank:u64,raxis:u64,rpass:u64,rleft:u64)
+  has_right:bool = compare.lt(raxis,rbr)
+  missing_right:u64 = const() {"value":1}
+  branch has_right load_right(rs,rar,ras,rbr,rbs,rout,rrank,raxis,rpass,rleft) compare_sizes(rs,rar,ras,rbr,rbs,rout,rrank,raxis,rpass,rleft,missing_right)
+block load_right(bs2:mutbuf,bar2:u64,bas2:u64,bbr2:u64,bbs2:u64,bout2:u64,br2:u64,ba2:u64,bp2:u64,bl2:u64)
+  one_b:u64 = const() {"value":1}
+  last_b:u64 = int.sub.wrap(bbr2,one_b)
+  index_b:u64 = int.sub.wrap(last_b,ba2)
+  eight_b:u64 = const() {"value":8}
+  delta_b:u64 = int.mul.wrap(index_b,eight_b)
+  at_b:u64 = int.add.wrap(bbs2,delta_b)
+  size_b:u64 = call(bs2,at_b) {"function":"getw"}
+  jump compare_sizes(bs2,bar2,bas2,bbr2,bbs2,bout2,br2,ba2,bp2,bl2,size_b)
+block compare_sizes(cs:mutbuf,car:u64,cas:u64,cbr:u64,cbs:u64,cout:u64,crank:u64,caxis:u64,cpass:u64,cleft:u64,cright:u64)
+  one_c:u64 = const() {"value":1}
+  left_one:bool = compare.eq(cleft,one_c)
+  right_one:bool = compare.eq(cright,one_c)
+  same_size:bool = compare.eq(cleft,cright)
+  either_one:bool = bool.or(left_one,right_one)
+  compatible:bool = bool.or(same_size,either_one)
+  merged:u64 = select(left_one,cright,cleft)
+  branch compatible accepted(cs,car,cas,cbr,cbs,cout,crank,caxis,cpass,merged) failure()
+block accepted(ms:mutbuf,mar:u64,mas:u64,mbr:u64,mbs:u64,mout:u64,mrank:u64,maxis:u64,mpass:u64,merged_size:u64)
+  write_phase:u64 = const() {"value":1}
+  may_write:bool = compare.eq(mpass,write_phase)
+  branch may_write write_size(ms,mar,mas,mbr,mbs,mout,mrank,maxis,mpass,merged_size) advance(ms,mar,mas,mbr,mbs,mout,mrank,maxis,mpass)
+block write_size(ws:mutbuf,war:u64,was:u64,wbr:u64,wbs:u64,wout:u64,wrank:u64,waxis:u64,wpass:u64,wsize:u64)
+  one_w:u64 = const() {"value":1}
+  last_w:u64 = int.sub.wrap(wrank,one_w)
+  index_w:u64 = int.sub.wrap(last_w,waxis)
+  eight_w:u64 = const() {"value":8}
+  delta_w:u64 = int.mul.wrap(index_w,eight_w)
+  at_w:u64 = int.add.wrap(wout,delta_w)
+  stored:u64 = call(ws,at_w,wsize) {"function":"putw"}
+  jump advance(ws,war,was,wbr,wbs,wout,wrank,waxis,wpass)
+block advance(ns:mutbuf,nar:u64,nas:u64,nbr:u64,nbs:u64,nout:u64,nrank:u64,naxis:u64,npass:u64)
+  one_n:u64 = const() {"value":1}
+  next_axis:u64 = int.add.wrap(naxis,one_n)
+  jump axis(ns,nar,nas,nbr,nbs,nout,nrank,next_axis,npass)
+block end_pass(es:mutbuf,ear:u64,eas:u64,ebr:u64,ebs:u64,eout:u64,erank:u64,epass:u64)
+  zero_e:u64 = const() {"value":0}
+  first_pass:bool = compare.eq(epass,zero_e)
+  next_pass:u64 = const() {"value":1}
+  branch first_pass axis(es,ear,eas,ebr,ebs,eout,erank,zero_e,next_pass) success(erank)
+block success(result_rank:u64)
+  one_s:u64 = const() {"value":1}
+  encoded:u64 = int.add.wrap(result_rank,one_s)
+  ret(encoded)
+block failure()
+  absent:u64 = const() {"value":0}
+  ret(absent)
+end

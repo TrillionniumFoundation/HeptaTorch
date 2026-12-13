@@ -1,0 +1,53 @@
+fn rankn_i64_binary_count(s:mutbuf,rank:u64,shape:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,rank:u64,shape:u64)
+  zero:u64 = const() {"value":0}
+  jump scan(s,rank,shape,zero,zero)
+block scan(sc_s:mutbuf,sc_rank:u64,sc_shape:u64,sc_axis:u64,sc_empty:u64)
+  more:bool = compare.lt(sc_axis,sc_rank)
+  branch more dimension(sc_s,sc_rank,sc_shape,sc_axis,sc_empty) empty_gate(sc_s,sc_rank,sc_shape,sc_empty)
+block dimension(di_s:mutbuf,di_rank:u64,di_shape:u64,di_axis:u64,di_empty:u64)
+  width:u64 = const() {"value":8}
+  delta:u64 = int.mul.wrap(di_axis,width)
+  at:u64 = int.add.wrap(di_shape,delta)
+  size:u64 = call(di_s,at) {"function":"getw"}
+  di_zero:u64 = const() {"value":0}
+  di_one:u64 = const() {"value":1}
+  empty:bool = compare.eq(size,di_zero)
+  empty_flag:u64 = select(empty,di_one,di_zero)
+  any_empty:u64 = bit.or(di_empty,empty_flag)
+  next_axis:u64 = int.add.wrap(di_axis,di_one)
+  jump scan(di_s,di_rank,di_shape,next_axis,any_empty)
+block empty_gate(eg_s:mutbuf,eg_rank:u64,eg_shape:u64,eg_empty:u64)
+  eg_zero:u64 = const() {"value":0}
+  eg_one:u64 = const() {"value":1}
+  has_empty:bool = compare.ne(eg_empty,eg_zero)
+  branch has_empty empty_result() product(eg_s,eg_rank,eg_shape,eg_zero,eg_one)
+block product(pr_s:mutbuf,pr_rank:u64,pr_shape:u64,pr_axis:u64,pr_count:u64)
+  remaining:bool = compare.lt(pr_axis,pr_rank)
+  branch remaining factor(pr_s,pr_rank,pr_shape,pr_axis,pr_count) encode(pr_count)
+block factor(fa_s:mutbuf,fa_rank:u64,fa_shape:u64,fa_axis:u64,fa_count:u64)
+  fa_width:u64 = const() {"value":8}
+  fa_delta:u64 = int.mul.wrap(fa_axis,fa_width)
+  fa_at:u64 = int.add.wrap(fa_shape,fa_delta)
+  fa_size:u64 = call(fa_s,fa_at) {"function":"getw"}
+  limit:u64 = const() {"value":16777216}
+  maximum_factor:u64 = int.div.checked(limit,fa_count)
+  bounded:bool = compare.le(fa_size,maximum_factor)
+  branch bounded multiply(fa_s,fa_rank,fa_shape,fa_axis,fa_count,fa_size) shape_error(fa_s)
+block multiply(mu_s:mutbuf,mu_rank:u64,mu_shape:u64,mu_axis:u64,mu_count:u64,mu_size:u64)
+  new_count:u64 = int.mul.wrap(mu_count,mu_size)
+  mu_one:u64 = const() {"value":1}
+  new_axis:u64 = int.add.wrap(mu_axis,mu_one)
+  jump product(mu_s,mu_rank,mu_shape,new_axis,new_count)
+block encode(en_count:u64)
+  en_one:u64 = const() {"value":1}
+  encoded:u64 = int.add.wrap(en_count,en_one)
+  ret(encoded)
+block empty_result()
+  empty_encoded:u64 = const() {"value":1}
+  ret(empty_encoded)
+block shape_error(er_s:mutbuf)
+  error:u64 = const() {"value":2}
+  refused:u64 = call(er_s,error) {"function":"terror"}
+  ret(refused)
+end
