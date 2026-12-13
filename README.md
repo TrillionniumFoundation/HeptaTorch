@@ -10,6 +10,7 @@ HeptaTorch 使用 **HIA 原生源码**实现张量数值、对象分配、梯度
 
 | 实现或候选 | 已完成的实际工作 | 剩余验收 |
 | --- | --- | --- |
+| Fill1493 own cold14d54 | Actual success:28 fresh objects+link,1493 core functions; ELF6258688B/144944237dbf…; stack179600B | [Complete cold-build evidence](evidence/fill1493-own-cold14d54/README.md); numerical validation remains pending; original14a9e failure retained |
 | Fill1493 original dependency restoration14c2d | Actual success:3 original reports restored; all883 dependency pins checked and880 existing identities unchanged | [Complete restoration evidence](evidence/fill1493-original-controls-restoration14c2d/README.md); original14a9e failure retained; no runtime qualification claimed |
 | Where1487 guard235 SOURCE14c73 | Actual success:235 sources,2200 input rows,90 positive and18 refusal controls; all6 physical outputs and original streams fully verified | [Complete SOURCE evidence](evidence/where1487-guard235-source14c73/README.md); native45-case/83-transaction qualification pending; formal0/2590,0/688,0/17 unchanged |
 | where235 v2 实际准备14ba4 | 235份源码与已推版本逐项一致；1062项完整输入、4份原输入写入和5份物理输出均已独立核验 | [完整原始执行与根复核](evidence/where1487-guard235-preparation14ba4/README.md)；SOURCE与原生结果分别验收，完整闭合计数不变 |
