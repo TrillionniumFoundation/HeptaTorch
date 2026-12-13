@@ -1,0 +1,101 @@
+{
+  "schema": "heptatorch.data-alias1493.fixed3-source-exact-intent.v1",
+  "status": "DRAFT_UNSUBMITTED_PENDING_ROOT_EXACT_REVIEW",
+  "request": {
+    "host": "ai395",
+    "executable": "/home/qq/heptatorch-work/20261210-96be4b2d/native-activation-oracle-v1/python-base/bin/python3.12",
+    "args": [
+      "-I",
+      "-S",
+      "-B",
+      "-c",
+      "#!/usr/bin/env python3\n\"\"\"Install one exact frozen finite3 source package and run its source-only gate.\"\"\"\nimport hashlib\nimport json\nimport os\nimport stat\nimport sys\nimport types\nfrom pathlib import Path\n\nB=Path('/home/qq/heptatorch-work/20261210-96be4b2d')\nQ=B/'HeptaTorch/tools/current_runtime/data_alias1493_fixed3_qualification_v1'\nO=B/'tensor-data-alias1493-fixed3-qualification-v1/source-v1'\nPAYLOAD=B/'continuation-inputs/data-alias1493-fixed3-qualification-source-payload-v1.json'\n\ndef need(ok,message):\n if not ok:raise AssertionError(message)\ndef sha(raw):return hashlib.sha256(raw).hexdigest()\ndef git(raw):return hashlib.sha1(b'blob '+str(len(raw)).encode()+b'\\0'+raw).hexdigest()\ndef unique(pairs):\n result={}\n for key,value in pairs:\n  need(key not in result,'duplicate JSON key');result[key]=value\n return result\ndef read(path,expected=None,size=None,mode=None):\n path=Path(path)\n for component in(path,*path.parents):need(not component.is_symlink(),'no symlinked fixed source path')\n a=path.lstat();need(stat.S_ISREG(a.st_mode)and a.st_nlink==1,'regular single-link whole source')\n raw=path.read_bytes();b=path.lstat()\n fields=lambda s:(s.st_dev,s.st_ino,s.st_size,s.st_mode,s.st_mtime_ns,s.st_ctime_ns)\n need(fields(a)==fields(b)and len(raw)==a.st_size,'stable complete physical source')\n need(expected is None or sha(raw)==expected,'whole physical source SHA')\n need(size is None or len(raw)==size,'whole physical source size')\n need(mode is None or stat.S_IMODE(a.st_mode)==mode,'whole physical source mode')\n return raw\ndef deny(event,args):\n if event in('subprocess.Popen','os.system','os.fork','os.forkpty','os.posix_spawn','os.posix_spawnp',\n              'resource.prlimit','resource.setrlimit'):\n  raise RuntimeError('source-only installer refuses process execution or resource changes')\n if event=='import'and args and(args[0]=='torch'or args[0].startswith('torch.')):\n  raise RuntimeError('source-only installer refuses Torch')\n\ndef main():\n need(sys.version_info[:2]==(3,12)and sys.flags.isolated and sys.flags.no_site\n      and sys.dont_write_bytecode and not sys.flags.optimize and __debug__,'fixed isolated Python3.12')\n os.umask(0o077);sys.addaudithook(deny)\n cfg_raw=sys.stdin.buffer.read(1048577)\n need(len(sys.argv)==2 and len(cfg_raw)<=1048576 and sha(cfg_raw)==sys.argv[1],'one exact whole bounded configuration')\n cfg=json.loads(cfg_raw,object_pairs_hook=unique)\n need(set(cfg)=={'schema','package','output','source_contract_sha256','source_manifest_sha256','payload'}\n      and cfg['schema']=='heptatorch.data-alias1493.fixed3-source-install-config.v1'\n      and cfg['package']==str(Q)and cfg['output']==str(O),'fixed source-only install namespace')\n pin=cfg['payload']\n need(set(pin)=={'path','bytes','sha256','mode'}and pin['path']==str(PAYLOAD)and pin['mode']==0o600\n      and type(pin['bytes'])is int and 0<pin['bytes']<=8*(1<<20),'exact one bounded complete payload')\n raw=read(PAYLOAD,pin['sha256'],pin['bytes'],pin['mode'])\n payload=json.loads(raw,object_pairs_hook=unique)\n need(set(payload)=={'schema','package','source_contract_sha256','files'}\n      and payload['schema']=='heptatorch.data-alias1493.fixed3-source-payload.v1'\n      and payload['package']==str(Q)and payload['source_contract_sha256']==cfg['source_contract_sha256'],\n      'complete immutable payload identity')\n files=payload['files']\n need(type(files)is dict and 'source-contract.json'in files and 'source-manifest.json'in files,\n      'complete frozen source and manifest')\n manifest=json.loads(files['source-manifest.json']['text'],object_pairs_hook=unique)\n contract=json.loads(files['source-contract.json']['text'],object_pairs_hook=unique)\n need(manifest['schema']=='heptatorch.data-alias1493.fixed3-package-manifest.v1'\n      and set(files)==set(manifest['files'])|{'source-manifest.json'}\n      and set(contract['local_inputs'])|{'source-contract.json'}==set(manifest['files'])\n      and sha(files['source-contract.json']['text'].encode())==cfg['source_contract_sha256']\n      and sha(files['source-manifest.json']['text'].encode())==cfg['source_manifest_sha256'],\n      'every complete frozen source contract and manifest row')\n for name,row in files.items():\n  relative=Path(name);body=row['text'].encode()\n  need(type(name)is str and name and str(relative)==name and not relative.is_absolute()\n       and '..'not in relative.parts and '\\\\'not in name,'normalized relative source filename')\n  need(set(row)=={'bytes','sha256','git_blob_sha1','mode','text'}\n       and row['bytes']==len(body)and row['sha256']==sha(body)and row['git_blob_sha1']==git(body)\n       and row['mode']==0o600,'whole frozen file identity '+name)\n  if name!='source-manifest.json':\n   need({k:row[k]for k in('bytes','sha256','git_blob_sha1','mode')}==manifest['files'][name],\n        'complete manifest file binding '+name)\n  if name not in('source-contract.json','source-manifest.json'):\n   need(manifest['files'][name]==contract['local_inputs'][name],'complete contract file binding '+name)\n  if name.endswith('.py'):compile(body,str(Q/name),'exec',dont_inherit=True,optimize=0)\n need(not Q.exists()and not O.exists(),'fresh source package and fresh SOURCE evidence output')\n for parent in(Q.parent,*Q.parent.parents):need(not parent.is_symlink(),'unchanged ordinary source parents')\n Q.mkdir(parents=True,exist_ok=False)\n for name,row in files.items():\n  path=Q/name;path.parent.mkdir(parents=True,exist_ok=True)\n  with path.open('xb')as stream:stream.write(row['text'].encode())\n  path.chmod(0o600)\n  need(read(path,row['sha256'],row['bytes'],row['mode'])==row['text'].encode(),\n       'whole create-only source readback '+name)\n need(read(PAYLOAD,pin['sha256'],pin['bytes'],pin['mode'])==raw,'whole input payload unchanged after installation')\n sys.path.insert(0,str(Q))\n code=read(Q/'source_controller.py',contract['local_inputs']['source_controller.py']['sha256'])\n module=types.ModuleType('fixed3_source_controller');module.__file__=str(Q/'source_controller.py')\n sys.modules[module.__name__]=module\n exec(compile(code,module.__file__,'exec',dont_inherit=True,optimize=0),module.__dict__)\n return module.main(cfg['source_contract_sha256'],O,pin)\n\nif __name__=='__main__':raise SystemExit(main())\n",
+      "ec3a3e157a3c12efb9141b58159dcd5558a6a1f35547f8b91ec7830e3cf9ad39"
+    ],
+    "cwd": "/home/qq/heptatorch-work/20261210-96be4b2d/HeptaTorch",
+    "env": {},
+    "stdin": "{\n  \"schema\": \"heptatorch.data-alias1493.fixed3-source-install-config.v1\",\n  \"package\": \"/home/qq/heptatorch-work/20261210-96be4b2d/HeptaTorch/tools/current_runtime/data_alias1493_fixed3_qualification_v1\",\n  \"output\": \"/home/qq/heptatorch-work/20261210-96be4b2d/tensor-data-alias1493-fixed3-qualification-v1/source-v1\",\n  \"source_contract_sha256\": \"1592d33ee44f33c961471efc69349aa3ceba622fd18794be43dd71f2987f0498\",\n  \"source_manifest_sha256\": \"0e936e5004a2d3fa081fa17a85c486dc88a0bcacbcf3609be3bb75ba282e2a3a\",\n  \"payload\": {\n    \"path\": \"/home/qq/heptatorch-work/20261210-96be4b2d/continuation-inputs/data-alias1493-fixed3-qualification-source-payload-v1.json\",\n    \"bytes\": 1853835,\n    \"sha256\": \"a01bdfd34929974ef4c0df8a2b2ed7498e7123245439253b411cddb792060a31\",\n    \"mode\": 384\n  }\n}\n",
+    "timeout_seconds": 600,
+    "cpu_quota_percent": 100,
+    "memory_max_bytes": 4294967296,
+    "idempotency_key": "nativeops-data-alias1493-fixed3-qualification-source-v1"
+  },
+  "request_canonical_sha256": "7a4663c94de2c5b5f0be6beeb4edbecfc4f0119f839e62ead2f5f26a3d20937d",
+  "session_timeout_seconds": 120,
+  "source_contract": {
+    "path": "/home/qq/heptatorch-work/20261210-96be4b2d/HeptaTorch/tools/current_runtime/data_alias1493_fixed3_qualification_v1/source-contract.json",
+    "bytes": 19724,
+    "sha256": "1592d33ee44f33c961471efc69349aa3ceba622fd18794be43dd71f2987f0498",
+    "git_blob_sha1": "87399fd331531bf7b70bbd27f00e81837895692e"
+  },
+  "source_manifest": {
+    "path": "/home/qq/heptatorch-work/20261210-96be4b2d/HeptaTorch/tools/current_runtime/data_alias1493_fixed3_qualification_v1/source-manifest.json",
+    "bytes": 16586,
+    "sha256": "0e936e5004a2d3fa081fa17a85c486dc88a0bcacbcf3609be3bb75ba282e2a3a",
+    "git_blob_sha1": "723231a44a9a728407fb3d581687779f70ec2c4f"
+  },
+  "complete_source_payload": {
+    "path": "/home/qq/heptatorch-work/20261210-96be4b2d/continuation-inputs/data-alias1493-fixed3-qualification-source-payload-v1.json",
+    "bytes": 1853835,
+    "sha256": "a01bdfd34929974ef4c0df8a2b2ed7498e7123245439253b411cddb792060a31",
+    "git_blob_sha1": "b56bf8323e3eda0275ab8beeea18044c082f227b",
+    "mode": 384,
+    "expected_version": "absent",
+    "single_link": true
+  },
+  "create_only_materialization": {
+    "path": "/home/qq/heptatorch-work/20261210-96be4b2d/continuation-inputs/data-alias1493-fixed3-qualification-source-payload-v1.json",
+    "bytes": 1853835,
+    "sha256": "a01bdfd34929974ef4c0df8a2b2ed7498e7123245439253b411cddb792060a31",
+    "mode": 384,
+    "expected_version": "absent",
+    "single_link": true,
+    "full_positive_chunk_and_commit_SDK_then_independent_complete_file_info_required": true
+  },
+  "code_files": 70,
+  "python_files": 30,
+  "own_SOURCE15233": {
+    "job_id": "1a2717f5f5d-10ced-15233",
+    "request_digest": "16e63652dcf2ea55855f09ba72d93f57605f1853f4021c1c0fe73372da607628",
+    "stdout_bytes": 3800,
+    "stderr_bytes": 0
+  },
+  "own_cold1530e": {
+    "job_id": "1a2718c1f20-10ced-1530e",
+    "request_digest": "997969472ed366ce162c502454eebb006782d8f1cc341995ee343072ffbeb785",
+    "stdout_bytes": 806,
+    "stderr_bytes": 0,
+    "root_closure": {
+      "git_blob_sha1": "cbd882c7698f36e6f78b162f8a85867294626993",
+      "bytes": 4805,
+      "sha256": "eb8832913c36a984fc771617a598c685cccc95022310b5585bee5c7e7a7f56e4",
+      "packaged": "evidence/cold1530e-root-closure.json",
+      "scope": "build only; no inherited numerical qualification"
+    }
+  },
+  "actual_reference14f32": {
+    "bytes": 3944,
+    "sha256": "ecac648cb45fb19e954636d58c25ab689b0cc896e994eb62da9dbd5bac060679",
+    "git_blob_sha1": "c47117d2baafc01ac18613f7038c13fa9afe47ec",
+    "packaged": "evidence/reference14f32-root-closure.json",
+    "scope": "fixed three actual Torch reference only; no candidate native qualification"
+  },
+  "new_native_executed": false,
+  "Torch_executed": false,
+  "compiler_executed": false,
+  "original_reference_or_cold_reexecuted": false,
+  "source_only_expected": {
+    "positives": 2,
+    "refusals": 12,
+    "fixed_reference_cases": 3,
+    "original_custody_checks": 11,
+    "installed_members": 12567,
+    "source_inputs": 61,
+    "prebuild_inputs": 67,
+    "postbuild_inputs": 69,
+    "builder_inputs": 34,
+    "complete_objects": 28,
+    "tool_receipts": 29
+  },
+  "local_runtime_validation": "Not executed: the local executor returned connection502 before process creation. Static source/inverse checks and the complete exact request are submitted for root review; the approved SOURCE will compile every frozen Python file before installation."
+}

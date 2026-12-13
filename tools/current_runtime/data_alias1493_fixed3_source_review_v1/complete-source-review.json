@@ -1,0 +1,746 @@
+{
+  "schema": "heptatorch.data-alias1493.fixed3-source-complete-review.v1",
+  "status": "FROZEN_SOURCE_ONLY_REQUEST_UNSUBMITTED_NATIVE_DRAFT_WAITS_ACTUAL_SOURCE",
+  "package": "/home/qq/heptatorch-work/20261210-96be4b2d/HeptaTorch/tools/current_runtime/data_alias1493_fixed3_qualification_v1",
+  "source_payload": {
+    "bytes": 1853835,
+    "sha256": "a01bdfd34929974ef4c0df8a2b2ed7498e7123245439253b411cddb792060a31",
+    "git_blob_sha1": "b56bf8323e3eda0275ab8beeea18044c082f227b",
+    "actual_Git_full_readback": true,
+    "format": "UTF-8 JSON; files[name].text contains every full original byte string",
+    "files": 70,
+    "python_files": 30
+  },
+  "source_exact_intent": {
+    "bytes": 11444,
+    "sha256": "e48c8bc24c4a67d50b3062492f4b28927469c217848f7e112f44ef75290ee12a",
+    "git_blob_sha1": "2bfd64935c1f2c43bd9a6e6f01b2af6b0bf39daa",
+    "actual_Git_full_readback": true,
+    "text": "{\n  \"schema\": \"heptatorch.data-alias1493.fixed3-source-exact-intent.v1\",\n  \"status\": \"DRAFT_UNSUBMITTED_PENDING_ROOT_EXACT_REVIEW\",\n  \"request\": {\n    \"host\": \"ai395\",\n    \"executable\": \"/home/qq/heptatorch-work/20261210-96be4b2d/native-activation-oracle-v1/python-base/bin/python3.12\",\n    \"args\": [\n      \"-I\",\n      \"-S\",\n      \"-B\",\n      \"-c\",\n      \"#!/usr/bin/env python3\\n\\\"\\\"\\\"Install one exact frozen finite3 source package and run its source-only gate.\\\"\\\"\\\"\\nimport hashlib\\nimport json\\nimport os\\nimport stat\\nimport sys\\nimport types\\nfrom pathlib import Path\\n\\nB=Path('/home/qq/heptatorch-work/20261210-96be4b2d')\\nQ=B/'HeptaTorch/tools/current_runtime/data_alias1493_fixed3_qualification_v1'\\nO=B/'tensor-data-alias1493-fixed3-qualification-v1/source-v1'\\nPAYLOAD=B/'continuation-inputs/data-alias1493-fixed3-qualification-source-payload-v1.json'\\n\\ndef need(ok,message):\\n if not ok:raise AssertionError(message)\\ndef sha(raw):return hashlib.sha256(raw).hexdigest()\\ndef git(raw):return hashlib.sha1(b'blob '+str(len(raw)).encode()+b'\\\\0'+raw).hexdigest()\\ndef unique(pairs):\\n result={}\\n for key,value in pairs:\\n  need(key not in result,'duplicate JSON key');result[key]=value\\n return result\\ndef read(path,expected=None,size=None,mode=None):\\n path=Path(path)\\n for component in(path,*path.parents):need(not component.is_symlink(),'no symlinked fixed source path')\\n a=path.lstat();need(stat.S_ISREG(a.st_mode)and a.st_nlink==1,'regular single-link whole source')\\n raw=path.read_bytes();b=path.lstat()\\n fields=lambda s:(s.st_dev,s.st_ino,s.st_size,s.st_mode,s.st_mtime_ns,s.st_ctime_ns)\\n need(fields(a)==fields(b)and len(raw)==a.st_size,'stable complete physical source')\\n need(expected is None or sha(raw)==expected,'whole physical source SHA')\\n need(size is None or len(raw)==size,'whole physical source size')\\n need(mode is None or stat.S_IMODE(a.st_mode)==mode,'whole physical source mode')\\n return raw\\ndef deny(event,args):\\n if event in('subprocess.Popen','os.system','os.fork','os.forkpty','os.posix_spawn','os.posix_spawnp',\\n              'resource.prlimit','resource.setrlimit'):\\n  raise RuntimeError('source-only installer refuses process execution or resource changes')\\n if event=='import'and args and(args[0]=='torch'or args[0].startswith('torch.')):\\n  raise RuntimeError('source-only installer refuses Torch')\\n\\ndef main():\\n need(sys.version_info[:2]==(3,12)and sys.flags.isolated and sys.flags.no_site\\n      and sys.dont_write_bytecode and not sys.flags.optimize and __debug__,'fixed isolated Python3.12')\\n os.umask(0o077);sys.addaudithook(deny)\\n cfg_raw=sys.stdin.buffer.read(1048577)\\n need(len(sys.argv)==2 and len(cfg_raw)<=1048576 and sha(cfg_raw)==sys.argv[1],'one exact whole bounded configuration')\\n cfg=json.loads(cfg_raw,object_pairs_hook=unique)\\n need(set(cfg)=={'schema','package','output','source_contract_sha256','source_manifest_sha256','payload'}\\n      and cfg['schema']=='heptatorch.data-alias1493.fixed3-source-install-config.v1'\\n      and cfg['package']==str(Q)and cfg['output']==str(O),'fixed source-only install namespace')\\n pin=cfg['payload']\\n need(set(pin)=={'path','bytes','sha256','mode'}and pin['path']==str(PAYLOAD)and pin['mode']==0o600\\n      and type(pin['bytes'])is int and 0<pin['bytes']<=8*(1<<20),'exact one bounded complete payload')\\n raw=read(PAYLOAD,pin['sha256'],pin['bytes'],pin['mode'])\\n payload=json.loads(raw,object_pairs_hook=unique)\\n need(set(payload)=={'schema','package','source_contract_sha256','files'}\\n      and payload['schema']=='heptatorch.data-alias1493.fixed3-source-payload.v1'\\n      and payload['package']==str(Q)and payload['source_contract_sha256']==cfg['source_contract_sha256'],\\n      'complete immutable payload identity')\\n files=payload['files']\\n need(type(files)is dict and 'source-contract.json'in files and 'source-manifest.json'in files,\\n      'complete frozen source and manifest')\\n manifest=json.loads(files['source-manifest.json']['text'],object_pairs_hook=unique)\\n contract=json.loads(files['source-contract.json']['text'],object_pairs_hook=unique)\\n need(manifest['schema']=='heptatorch.data-alias1493.fixed3-package-manifest.v1'\\n      and set(files)==set(manifest['files'])|{'source-manifest.json'}\\n      and set(contract['local_inputs'])|{'source-contract.json'}==set(manifest['files'])\\n      and sha(files['source-contract.json']['text'].encode())==cfg['source_contract_sha256']\\n      and sha(files['source-manifest.json']['text'].encode())==cfg['source_manifest_sha256'],\\n      'every complete frozen source contract and manifest row')\\n for name,row in files.items():\\n  relative=Path(name);body=row['text'].encode()\\n  need(type(name)is str and name and str(relative)==name and not relative.is_absolute()\\n       and '..'not in relative.parts and '\\\\\\\\'not in name,'normalized relative source filename')\\n  need(set(row)=={'bytes','sha256','git_blob_sha1','mode','text'}\\n       and row['bytes']==len(body)and row['sha256']==sha(body)and row['git_blob_sha1']==git(body)\\n       and row['mode']==0o600,'whole frozen file identity '+name)\\n  if name!='source-manifest.json':\\n   need({k:row[k]for k in('bytes','sha256','git_blob_sha1','mode')}==manifest['files'][name],\\n        'complete manifest file binding '+name)\\n  if name not in('source-contract.json','source-manifest.json'):\\n   need(manifest['files'][name]==contract['local_inputs'][name],'complete contract file binding '+name)\\n  if name.endswith('.py'):compile(body,str(Q/name),'exec',dont_inherit=True,optimize=0)\\n need(not Q.exists()and not O.exists(),'fresh source package and fresh SOURCE evidence output')\\n for parent in(Q.parent,*Q.parent.parents):need(not parent.is_symlink(),'unchanged ordinary source parents')\\n Q.mkdir(parents=True,exist_ok=False)\\n for name,row in files.items():\\n  path=Q/name;path.parent.mkdir(parents=True,exist_ok=True)\\n  with path.open('xb')as stream:stream.write(row['text'].encode())\\n  path.chmod(0o600)\\n  need(read(path,row['sha256'],row['bytes'],row['mode'])==row['text'].encode(),\\n       'whole create-only source readback '+name)\\n need(read(PAYLOAD,pin['sha256'],pin['bytes'],pin['mode'])==raw,'whole input payload unchanged after installation')\\n sys.path.insert(0,str(Q))\\n code=read(Q/'source_controller.py',contract['local_inputs']['source_controller.py']['sha256'])\\n module=types.ModuleType('fixed3_source_controller');module.__file__=str(Q/'source_controller.py')\\n sys.modules[module.__name__]=module\\n exec(compile(code,module.__file__,'exec',dont_inherit=True,optimize=0),module.__dict__)\\n return module.main(cfg['source_contract_sha256'],O,pin)\\n\\nif __name__=='__main__':raise SystemExit(main())\\n\",\n      \"ec3a3e157a3c12efb9141b58159dcd5558a6a1f35547f8b91ec7830e3cf9ad39\"\n    ],\n    \"cwd\": \"/home/qq/heptatorch-work/20261210-96be4b2d/HeptaTorch\",\n    \"env\": {},\n    \"stdin\": \"{\\n  \\\"schema\\\": \\\"heptatorch.data-alias1493.fixed3-source-install-config.v1\\\",\\n  \\\"package\\\": \\\"/home/qq/heptatorch-work/20261210-96be4b2d/HeptaTorch/tools/current_runtime/data_alias1493_fixed3_qualification_v1\\\",\\n  \\\"output\\\": \\\"/home/qq/heptatorch-work/20261210-96be4b2d/tensor-data-alias1493-fixed3-qualification-v1/source-v1\\\",\\n  \\\"source_contract_sha256\\\": \\\"1592d33ee44f33c961471efc69349aa3ceba622fd18794be43dd71f2987f0498\\\",\\n  \\\"source_manifest_sha256\\\": \\\"0e936e5004a2d3fa081fa17a85c486dc88a0bcacbcf3609be3bb75ba282e2a3a\\\",\\n  \\\"payload\\\": {\\n    \\\"path\\\": \\\"/home/qq/heptatorch-work/20261210-96be4b2d/continuation-inputs/data-alias1493-fixed3-qualification-source-payload-v1.json\\\",\\n    \\\"bytes\\\": 1853835,\\n    \\\"sha256\\\": \\\"a01bdfd34929974ef4c0df8a2b2ed7498e7123245439253b411cddb792060a31\\\",\\n    \\\"mode\\\": 384\\n  }\\n}\\n\",\n    \"timeout_seconds\": 600,\n    \"cpu_quota_percent\": 100,\n    \"memory_max_bytes\": 4294967296,\n    \"idempotency_key\": \"nativeops-data-alias1493-fixed3-qualification-source-v1\"\n  },\n  \"request_canonical_sha256\": \"7a4663c94de2c5b5f0be6beeb4edbecfc4f0119f839e62ead2f5f26a3d20937d\",\n  \"session_timeout_seconds\": 120,\n  \"source_contract\": {\n    \"path\": \"/home/qq/heptatorch-work/20261210-96be4b2d/HeptaTorch/tools/current_runtime/data_alias1493_fixed3_qualification_v1/source-contract.json\",\n    \"bytes\": 19724,\n    \"sha256\": \"1592d33ee44f33c961471efc69349aa3ceba622fd18794be43dd71f2987f0498\",\n    \"git_blob_sha1\": \"87399fd331531bf7b70bbd27f00e81837895692e\"\n  },\n  \"source_manifest\": {\n    \"path\": \"/home/qq/heptatorch-work/20261210-96be4b2d/HeptaTorch/tools/current_runtime/data_alias1493_fixed3_qualification_v1/source-manifest.json\",\n    \"bytes\": 16586,\n    \"sha256\": \"0e936e5004a2d3fa081fa17a85c486dc88a0bcacbcf3609be3bb75ba282e2a3a\",\n    \"git_blob_sha1\": \"723231a44a9a728407fb3d581687779f70ec2c4f\"\n  },\n  \"complete_source_payload\": {\n    \"path\": \"/home/qq/heptatorch-work/20261210-96be4b2d/continuation-inputs/data-alias1493-fixed3-qualification-source-payload-v1.json\",\n    \"bytes\": 1853835,\n    \"sha256\": \"a01bdfd34929974ef4c0df8a2b2ed7498e7123245439253b411cddb792060a31\",\n    \"git_blob_sha1\": \"b56bf8323e3eda0275ab8beeea18044c082f227b\",\n    \"mode\": 384,\n    \"expected_version\": \"absent\",\n    \"single_link\": true\n  },\n  \"create_only_materialization\": {\n    \"path\": \"/home/qq/heptatorch-work/20261210-96be4b2d/continuation-inputs/data-alias1493-fixed3-qualification-source-payload-v1.json\",\n    \"bytes\": 1853835,\n    \"sha256\": \"a01bdfd34929974ef4c0df8a2b2ed7498e7123245439253b411cddb792060a31\",\n    \"mode\": 384,\n    \"expected_version\": \"absent\",\n    \"single_link\": true,\n    \"full_positive_chunk_and_commit_SDK_then_independent_complete_file_info_required\": true\n  },\n  \"code_files\": 70,\n  \"python_files\": 30,\n  \"own_SOURCE15233\": {\n    \"job_id\": \"1a2717f5f5d-10ced-15233\",\n    \"request_digest\": \"16e63652dcf2ea55855f09ba72d93f57605f1853f4021c1c0fe73372da607628\",\n    \"stdout_bytes\": 3800,\n    \"stderr_bytes\": 0\n  },\n  \"own_cold1530e\": {\n    \"job_id\": \"1a2718c1f20-10ced-1530e\",\n    \"request_digest\": \"997969472ed366ce162c502454eebb006782d8f1cc341995ee343072ffbeb785\",\n    \"stdout_bytes\": 806,\n    \"stderr_bytes\": 0,\n    \"root_closure\": {\n      \"git_blob_sha1\": \"cbd882c7698f36e6f78b162f8a85867294626993\",\n      \"bytes\": 4805,\n      \"sha256\": \"eb8832913c36a984fc771617a598c685cccc95022310b5585bee5c7e7a7f56e4\",\n      \"packaged\": \"evidence/cold1530e-root-closure.json\",\n      \"scope\": \"build only; no inherited numerical qualification\"\n    }\n  },\n  \"actual_reference14f32\": {\n    \"bytes\": 3944,\n    \"sha256\": \"ecac648cb45fb19e954636d58c25ab689b0cc896e994eb62da9dbd5bac060679\",\n    \"git_blob_sha1\": \"c47117d2baafc01ac18613f7038c13fa9afe47ec\",\n    \"packaged\": \"evidence/reference14f32-root-closure.json\",\n    \"scope\": \"fixed three actual Torch reference only; no candidate native qualification\"\n  },\n  \"new_native_executed\": false,\n  \"Torch_executed\": false,\n  \"compiler_executed\": false,\n  \"original_reference_or_cold_reexecuted\": false,\n  \"source_only_expected\": {\n    \"positives\": 2,\n    \"refusals\": 12,\n    \"fixed_reference_cases\": 3,\n    \"original_custody_checks\": 11,\n    \"installed_members\": 12567,\n    \"source_inputs\": 61,\n    \"prebuild_inputs\": 67,\n    \"postbuild_inputs\": 69,\n    \"builder_inputs\": 34,\n    \"complete_objects\": 28,\n    \"tool_receipts\": 29\n  },\n  \"local_runtime_validation\": \"Not executed: the local executor returned connection502 before process creation. Static source/inverse checks and the complete exact request are submitted for root review; the approved SOURCE will compile every frozen Python file before installation.\"\n}\n"
+  },
+  "native_request_draft": {
+    "bytes": 2813,
+    "sha256": "71809f9d1519335b107af8363ccb521cb817b7255710dd3b7f73f0a3d520f293",
+    "git_blob_sha1": "e9862b28fb9fb55d50ed8cc1a1e5dd2089347b3c",
+    "actual_Git_full_readback": true,
+    "text": "{\n  \"schema\": \"heptatorch.data-alias1493.fixed3-native-draft.v1\",\n  \"status\": \"UNEXECUTABLE_PENDING_ACTUAL_OWN_SOURCE_AUTHORITY_AND_ROOT_REVIEW\",\n  \"request\": {\n    \"host\": \"ai395\",\n    \"executable\": \"/home/qq/heptatorch-work/20261210-96be4b2d/native-activation-oracle-v1/python-base/bin/python3.12\",\n    \"args\": [\n      \"-I\",\n      \"-S\",\n      \"-B\",\n      \"/home/qq/heptatorch-work/20261210-96be4b2d/HeptaTorch/tools/current_runtime/data_alias1493_fixed3_qualification_v1/qualify.py\",\n      \"--expected-contract-sha256\",\n      \"1592d33ee44f33c961471efc69349aa3ceba622fd18794be43dd71f2987f0498\",\n      \"--source-intent\",\n      \"/home/qq/heptatorch-work/20261210-96be4b2d/continuation-inputs/data-alias1493-fixed3-source-exact-intent-v1.json\",\n      \"--source-intent-sha256\",\n      \"e48c8bc24c4a67d50b3062492f4b28927469c217848f7e112f44ef75290ee12a\",\n      \"--source-authority\",\n      \"/home/qq/heptatorch-work/20261210-96be4b2d/continuation-inputs/data-alias1493-fixed3-source-actual-authority-v1.json\",\n      \"--source-authority-sha256\",\n      \"PENDING_ACTUAL_SOURCE_AUTHORITY_SHA256\",\n      \"--output\",\n      \"/home/qq/heptatorch-work/20261210-96be4b2d/tensor-data-alias1493-fixed3-qualification-v1/native-v1\"\n    ],\n    \"cwd\": \"/home/qq/heptatorch-work/20261210-96be4b2d/HeptaTorch\",\n    \"env\": {},\n    \"timeout_seconds\": 1800,\n    \"cpu_quota_percent\": 100,\n    \"memory_max_bytes\": 4294967296,\n    \"idempotency_key\": \"nativeops-data-alias1493-fixed3-own1530e-native-v1\"\n  },\n  \"session_timeout_seconds\": 120,\n  \"source_exact_intent\": {\n    \"path\": \"/home/qq/heptatorch-work/20261210-96be4b2d/continuation-inputs/data-alias1493-fixed3-source-exact-intent-v1.json\",\n    \"bytes\": 11444,\n    \"sha256\": \"e48c8bc24c4a67d50b3062492f4b28927469c217848f7e112f44ef75290ee12a\",\n    \"git_blob_sha1\": \"2bfd64935c1f2c43bd9a6e6f01b2af6b0bf39daa\",\n    \"mode\": 384,\n    \"expected_version\": \"absent\",\n    \"single_link\": true\n  },\n  \"source_authority\": {\n    \"path\": \"/home/qq/heptatorch-work/20261210-96be4b2d/continuation-inputs/data-alias1493-fixed3-source-actual-authority-v1.json\",\n    \"sha256\": null,\n    \"bytes\": null,\n    \"mode\": 384,\n    \"expected_version\": \"absent\",\n    \"single_link\": true\n  },\n  \"only_allowed_later_request_change\": \"args[13] must be the complete actual SOURCE authority SHA256. All other code, paths, resources, case inputs and request fields remain frozen.\",\n  \"counts\": {\n    \"cases\": 3,\n    \"children\": 3,\n    \"data_aliases\": 6,\n    \"fills\": 12,\n    \"releases\": 9,\n    \"snapshots\": 48,\n    \"fields\": 672\n  },\n  \"native_sha256\": \"382996fa18e77ab93ba939e2271102402f12ff13e4425575783ea8b5ec272662\",\n  \"source_sha256\": \"0433ad83c6a84c62a2b9d25fb5835d06af13c1757ada8fa972ce883a1d072ec9\",\n  \"Torch_or_compiler_or_historical_suites_executed\": false,\n  \"no_parent_native_qualification_transferred\": true\n}\n"
+  },
+  "assembly_verification": {
+    "bytes": 2194,
+    "sha256": "06960f8abe594416c98e27cb424072ab7b0eea6424dc796bd4ec93269c93c316",
+    "git_blob_sha1": "65736a45bf71c857335058a7204e1b1e112093ab",
+    "actual_Git_full_readback": true,
+    "result": {
+      "schema": "heptatorch.data-alias1493.fixed3-final-assembly-verification.v1",
+      "status": "PASS_V8_COMPLETE_BYTES_BINDINGS_AND_WHOLE_INVERSES_ONLY",
+      "files": 70,
+      "python_files": 30,
+      "contract_local_files": 68,
+      "manifest_files": 69,
+      "payload": {
+        "bytes": 1853835,
+        "sha256": "a01bdfd34929974ef4c0df8a2b2ed7498e7123245439253b411cddb792060a31",
+        "git_blob_sha1": "b56bf8323e3eda0275ab8beeea18044c082f227b"
+      },
+      "contract": {
+        "bytes": 19724,
+        "sha256": "1592d33ee44f33c961471efc69349aa3ceba622fd18794be43dd71f2987f0498",
+        "git_blob_sha1": "87399fd331531bf7b70bbd27f00e81837895692e"
+      },
+      "manifest": {
+        "bytes": 16586,
+        "sha256": "0e936e5004a2d3fa081fa17a85c486dc88a0bcacbcf3609be3bb75ba282e2a3a",
+        "git_blob_sha1": "723231a44a9a728407fb3d581687779f70ec2c4f"
+      },
+      "source_intent": {
+        "bytes": 11444,
+        "sha256": "e48c8bc24c4a67d50b3062492f4b28927469c217848f7e112f44ef75290ee12a",
+        "git_blob_sha1": "2bfd64935c1f2c43bd9a6e6f01b2af6b0bf39daa"
+      },
+      "source_request_canonical_sha256": "7a4663c94de2c5b5f0be6beeb4edbecfc4f0119f839e62ead2f5f26a3d20937d",
+      "native_draft": {
+        "bytes": 2813,
+        "sha256": "71809f9d1519335b107af8363ccb521cb817b7255710dd3b7f73f0a3d520f293",
+        "git_blob_sha1": "e9862b28fb9fb55d50ed8cc1a1e5dd2089347b3c"
+      },
+      "components": [
+        {
+          "path": "owner.py",
+          "edits": 3,
+          "whole_forward_and_inverse": true
+        },
+        {
+          "path": "common.py",
+          "edits": 4,
+          "whole_forward_and_inverse": true
+        },
+        {
+          "path": "native.py",
+          "edits": 1,
+          "whole_forward_and_inverse": true
+        },
+        {
+          "path": "data_alias_owner.py",
+          "edits": 3,
+          "whole_forward_and_inverse": true
+        },
+        {
+          "path": "data_alias_case.py",
+          "edits": 2,
+          "whole_forward_and_inverse": true
+        }
+      ],
+      "direct_inputs": 222,
+      "additional_installed_members": 12567,
+      "local_python_AST_executed": false,
+      "reason": "Local exec-server capability query returned HTTP 502 before process creation; source installer compiles all Python files before materialization.",
+      "H_executed": false,
+      "Torch_executed": false,
+      "compiler_executed": false,
+      "native_executed": false
+    }
+  },
+  "files": {
+    "owner.py": {
+      "bytes": 83866,
+      "sha256": "8246ee28c20405576cec38349a5b61cca16a2925d346ee6fe5e8f5cfa2879d3d",
+      "git_blob_sha1": "2102a1ad68bf12a5b56f93c9d3a44d5ae5515e4f",
+      "mode": 384
+    },
+    "origin/owner.py": {
+      "bytes": 83864,
+      "sha256": "998b16ee4db0d65230007bf21e375f6b336d1f93c5fb07480c19f0107f0d01ee",
+      "git_blob_sha1": "08c70a3fe5e1e778c61b1de0d4de9937a918bb3e",
+      "mode": 384
+    },
+    "common.py": {
+      "bytes": 11954,
+      "sha256": "9d14f56c4335e65c959e8941868c89898e65789e71bd2f2a8549e6a3e61f9082",
+      "git_blob_sha1": "024150b7c28b9e949d8830e55e8cc1c42d4dace1",
+      "mode": 384
+    },
+    "origin/common.py": {
+      "bytes": 11922,
+      "sha256": "25dc615d52402737603864dec69d9d49728e2061a17621db7afff0801dad60de",
+      "git_blob_sha1": "d1675d766f6bcaafa6b3651aed7cc4699665df6e",
+      "mode": 384
+    },
+    "native.py": {
+      "bytes": 19177,
+      "sha256": "6848de45252924f77e40bb914733d038a59b812f43e53538675a128f00744a15",
+      "git_blob_sha1": "e2f75bffac09a5cd00256108eb8c3c5f56947656",
+      "mode": 384
+    },
+    "origin/native.py": {
+      "bytes": 18912,
+      "sha256": "67804820e5c8d092e70f7d4eef4662117a488cb6c7d3a4311a4a5c1aaa26ed02",
+      "git_blob_sha1": "9b5259ffea997839ac70c5ce143186984ab7cf98",
+      "mode": 384
+    },
+    "data_alias_owner.py": {
+      "bytes": 11242,
+      "sha256": "249a99ec9ff3582e85a3dbd9e153e3bceacc96ad106618625c740c8becb2448c",
+      "git_blob_sha1": "b4587125790a73c68a1b5e6b01ed8b6df8ec79c0",
+      "mode": 384
+    },
+    "origin/data_alias_owner.py": {
+      "bytes": 10974,
+      "sha256": "20376902425e4fe5a7b29b6500ecb3c92d69028cef892410c1ce8a1944c94ea2",
+      "git_blob_sha1": "4221b24c25ed94a224a74f5ee101cac7074242f5",
+      "mode": 384
+    },
+    "data_alias_case.py": {
+      "bytes": 13417,
+      "sha256": "311d1b0d1f39a7baeae337376956f5e9222b95d808b95bc45bd5a71678aa20c6",
+      "git_blob_sha1": "151b8e08141588967deac24a7b8a28dbfd5f7971",
+      "mode": 384
+    },
+    "origin/data_alias_case.py": {
+      "bytes": 10667,
+      "sha256": "9e31c4d3c60fa198a047694f16bcb0752bc3f7918d08aeda82c91d0c561cc5e8",
+      "git_blob_sha1": "3ae09e45e54cae05a890d978568f21977c990bfd",
+      "mode": 384
+    },
+    "frozen/protocol.py": {
+      "bytes": 4215,
+      "sha256": "7a30d7bca140e3a4cc9d63a3e6930b92d2ffd60ad4503895419d8a63e67c8bd9",
+      "git_blob_sha1": "89bae4e52991554e40824eb4abdafe2f6f9a29b7",
+      "mode": 384
+    },
+    "frozen/owner_client.py": {
+      "bytes": 9780,
+      "sha256": "dee3e4cb25ee1e5e06513e2f33478fbe274d9510ce2aaab9525815c72312946b",
+      "git_blob_sha1": "be3c2f608bea3971be3e0bd72a1322f5f64f2106",
+      "mode": 384
+    },
+    "authority.py": {
+      "bytes": 4210,
+      "sha256": "6630407b3564db985f4b692f5a205bc3aae128c0bd058025cedb6af89745f5b8",
+      "git_blob_sha1": "66aff03690314bdfc9306c75ddbf6c1c8e3f5ff4",
+      "mode": 384
+    },
+    "origin/reference/cases.py": {
+      "bytes": 4853,
+      "sha256": "9dd3e859eac21a254eef74cf580a85ad1b910ff6a73a7f487097c4229ebbae74",
+      "git_blob_sha1": "7ba9d9fe4fed2f731bfb1392610af5d6d284fb59",
+      "mode": 384
+    },
+    "origin/reference/complete-source-derivation.json": {
+      "bytes": 39604,
+      "sha256": "d5e24c285f13a5f314c17f237a89900c1a7099077334559d980bb2e2eafd2cd8",
+      "git_blob_sha1": "9a9f83e4631fb7aad284b1903bb76812619d0c6a",
+      "mode": 384
+    },
+    "origin/reference/original-f6448-controls.py": {
+      "bytes": 14583,
+      "sha256": "16daead20d5bf9934371a8283b18a94dc03a45d3390b346d7ef5d7019d8820d8",
+      "git_blob_sha1": "36fdaeddb82d2fdcc04f04c679e31c9461e8db8b",
+      "mode": 384
+    },
+    "origin/reference/original-half47-controls.py": {
+      "bytes": 15168,
+      "sha256": "5ea842f9ffcde2bab021773d61e78ea33023b64ad37bbcd7a7a52b6f112bb25b",
+      "git_blob_sha1": "5dc5a979ea6320019a8b3b9fd0955509cdc680f9",
+      "mode": 384
+    },
+    "origin/reference/reference-contract.json": {
+      "bytes": 1215,
+      "sha256": "c02665ccd7e55b1122f39fe7f8193e82ae50efed4ea475ecab13f99c5adc5cff",
+      "git_blob_sha1": "bbe3f049cd005abe8c432ac25ace6d15b9599121",
+      "mode": 384
+    },
+    "origin/reference/reference.py": {
+      "bytes": 9696,
+      "sha256": "b1ba58f00565569515f65872416a19648e34a2f9540451cb5807f3a599a6a5ca",
+      "git_blob_sha1": "0fc5ada240cf68127ba2369bc376585e60816946",
+      "mode": 384
+    },
+    "origin/pinned_reference_custody.py": {
+      "bytes": 52536,
+      "sha256": "fa91a644b8743493ed6ed8f29da966494983cf5eed7300faa715ee4e08c7212e",
+      "git_blob_sha1": "bd8f02a22ebee134580e87781352fe9f00a06598",
+      "mode": 384
+    },
+    "evidence/source15233-authority.json": {
+      "bytes": 263400,
+      "sha256": "0e81fbecbf169f3fe80919eda5b726c77365a8b6358190a60247165fa1e7baec",
+      "git_blob_sha1": "702b39380c17ffa0fa545d9881edd9a5d81cba99",
+      "mode": 384
+    },
+    "evidence/cold1530e-authority.json": {
+      "bytes": 5844,
+      "sha256": "ac5aeccfe2ab2d74ec39369e07a1bb10cee303df46858ab338f93b4ec7232a64",
+      "git_blob_sha1": "ae41be39bb80a9e0f0a4824aac320a30d678b16e",
+      "mode": 384
+    },
+    "evidence/reference14f32-H.json": {
+      "bytes": 16144,
+      "sha256": "8c81965fc732d535fa66876ff7de3c42d8c17d7cd7c9526a833c19b4a11525e8",
+      "git_blob_sha1": "95752f4791c8c4517d9974ce0d0155331e85223d",
+      "mode": 384
+    },
+    "evidence/cold1530e/build.json": {
+      "bytes": 43558,
+      "sha256": "155474aebaf7c9d63de20da332a2c5b405c028ca919a1e6a400f1ebbe8632481",
+      "git_blob_sha1": "2ed5ed5b233edc7344e04c107262950ae335c7a0",
+      "mode": 384
+    },
+    "evidence/cold1530e/own-controller-report.json": {
+      "bytes": 559,
+      "sha256": "9858d9461973b95e2f4236dae0f4246a029382803a11dd06a5ef1fff95ffb9ac",
+      "git_blob_sha1": "52ffaf2de7966a09533a70e71555a5b32935a6bf",
+      "mode": 384
+    },
+    "evidence/cold1530e/controller-input-inventory.json": {
+      "bytes": 17126,
+      "sha256": "61b4d714717675981641f4a7e8dcdf3aa61a0c8e8d26d30aa34e35f198aa3ce1",
+      "git_blob_sha1": "465d83425139611a5e6c1229a55be68234d2e1b2",
+      "mode": 384
+    },
+    "evidence/cold1530e/own-cold-controller.py": {
+      "bytes": 14266,
+      "sha256": "a2c9969b58140921e0c583d187bb9319e84a3bb1a9b736c8f11b00775020f9fe",
+      "git_blob_sha1": "4393b18351fd2de1f7bcd3ad4537c6670c38523b",
+      "mode": 384
+    },
+    "evidence/cold1530e/manifest.json": {
+      "bytes": 5072,
+      "sha256": "91d6427d412f036801da848ed6e795148d467ec78ffe883a40608a3a4b841cda",
+      "git_blob_sha1": "e8b6a955dbd23260cc13a208186fdf30cced01bc",
+      "mode": 384
+    },
+    "evidence/cold1530e/cold-v1-admission.json": {
+      "bytes": 1107,
+      "sha256": "9d9cc39dbb4f6d054b60d938a7ddad4a4166c9cfdcae1096f24d4b097b357e9b",
+      "git_blob_sha1": "683566fada3d20e15e4a598e8e10d5884bec77a1",
+      "mode": 384
+    },
+    "evidence/source15233/report.json": {
+      "bytes": 4260,
+      "sha256": "87bfff12ab14ef18d70ef29a0b38afb234b03ca2ff37ce22074dcf745e3ecae6",
+      "git_blob_sha1": "5d01805945d02acc935e7886ea9d25157723bd6b",
+      "mode": 384
+    },
+    "evidence/source15233/source-controls.json": {
+      "bytes": 12149,
+      "sha256": "bebf951b2f27fe6ae75b1183f9e5cd24c872cfe803a3b410e17df537bdcf53b8",
+      "git_blob_sha1": "0e19fa0e6642fcb6dcebfa1fd6f0a7aae5b9c586",
+      "mode": 384
+    },
+    "evidence/source15233/source-proof.json": {
+      "bytes": 4806,
+      "sha256": "a9ec0069264838cb1f8a23e770e8bbe3ed75b8ccc883fb4ef24b172d03bdeaf6",
+      "git_blob_sha1": "439400bd5a03f9ca5e933995f4b95c833dd4ae10",
+      "mode": 384
+    },
+    "evidence/source15233/input-inventory.json": {
+      "bytes": 15307,
+      "sha256": "6b8bd3d63d1e57201d66496238e6dd0b874a27a85f96fd7914f16ce821bf848f",
+      "git_blob_sha1": "09e97070e0ec0f95da8e763e529ebe493cc6c138",
+      "mode": 384
+    },
+    "evidence/source15233/partition/manifest.json": {
+      "bytes": 5072,
+      "sha256": "91d6427d412f036801da848ed6e795148d467ec78ffe883a40608a3a4b841cda",
+      "git_blob_sha1": "e8b6a955dbd23260cc13a208186fdf30cced01bc",
+      "mode": 384
+    },
+    "evidence/source15233/partition/partition.json": {
+      "bytes": 8376,
+      "sha256": "7e6618049cc9f69045d1ea4286ac4922d05f7a47115d09f5ccb014cdf8d011a7",
+      "git_blob_sha1": "082c75b57c68fd13800deb68e6607263558b1aec",
+      "mode": 384
+    },
+    "evidence/source15233/source-build-contract.json": {
+      "bytes": 9615,
+      "sha256": "c5923730dff93e16d301a99e1e81796338bfcde95a40191675a1a3c9789f9009",
+      "git_blob_sha1": "d4744207a563aaab053b991a6a971d586802cafc",
+      "mode": 384
+    },
+    "evidence/source15233/package/source-contract.json": {
+      "bytes": 3141,
+      "sha256": "36ef2e3075faa57e9b9ea5104fbd8f7d64925ceb2b2320a7eaeaea622b0c4d24",
+      "git_blob_sha1": "4f8d57c2f701813754ea25ae146c2e8a3e6cc283",
+      "mode": 384
+    },
+    "evidence/source15233-exact-intent.json": {
+      "bytes": 233586,
+      "sha256": "9c11f26c8535a3ead27b247dbb7fa848e18acc28ee249843a9823bf0de998ffb",
+      "git_blob_sha1": "20b108b368a5309196e2a54396e6c3f2463d25d2",
+      "mode": 384
+    },
+    "evidence/cold1530e-exact-intent.json": {
+      "bytes": 3684,
+      "sha256": "64d6f14f38b0ae62598aa1775e9d9ea7d27e2a6c16755a3c71b76594a499ed3a",
+      "git_blob_sha1": "48f441e7a3b7f73f917ce28259e8ea0acf33a6b5",
+      "mode": 384
+    },
+    "evidence/cold1530e-prebuild67.json": {
+      "bytes": 16838,
+      "sha256": "7e2c365d9cce4c96c02e0642f1f7892f32fc690a279176d6fc4664a81b05ed0c",
+      "git_blob_sha1": "e461141be1bb89cfab615e6c8025497f810ae7cc",
+      "mode": 384
+    },
+    "evidence/reference14f32/report.json": {
+      "bytes": 1237,
+      "sha256": "5e103e4ef1d07bb97efdf11f01781b4620aeb97d1a659fec68b670091a915eac",
+      "git_blob_sha1": "54004df1223da8584a9fcc395bacaea60454243b",
+      "mode": 384
+    },
+    "evidence/reference14f32/observations.jsonl": {
+      "bytes": 18082,
+      "sha256": "670e67e563f771746f15d97ffe37ae0154a163ac0e4562c5de2c77df9272ceaf",
+      "git_blob_sha1": "f666e8c3bee376cf9612697d291496e02bd49aa0",
+      "mode": 384
+    },
+    "evidence/reference14f32/source-input-manifest.json": {
+      "bytes": 4845,
+      "sha256": "997d15bbe9da559536206ba795089b1b4a8e2465c5673250908411e4789392e2",
+      "git_blob_sha1": "46a12aef52a941f8955d76b815cd01b1aca07d9d",
+      "mode": 384
+    },
+    "evidence/reference14f32/oracle-provenance.json": {
+      "bytes": 5847,
+      "sha256": "e1ad638349ef3fe487fb92ff39fd674104b62dd54bff2314373af3aabd8e205b",
+      "git_blob_sha1": "3829a434a2fe459c6949e452b6e70495b8a5685c",
+      "mode": 384
+    },
+    "evidence/reference14f32/process-progress.jsonl": {
+      "bytes": 1049,
+      "sha256": "5d5235c35c0125fe58fe78052efa13a4cf03b59b0341f5296f024ce838c858f8",
+      "git_blob_sha1": "aa7ca2a5d1131aa72a2d0bbd313f4b75e5721f27",
+      "mode": 384
+    },
+    "evidence/reference14f32/reference-capsule/reference-inputs.json": {
+      "bytes": 16834,
+      "sha256": "81e5651834e3ee9cd137b0ef84e94e43ca9712254919610f60966776609c9b0a",
+      "git_blob_sha1": "fc353ea5f341864cfc1b4aa599a913c1bb3cdcc4",
+      "mode": 384
+    },
+    "evidence/reference14f32/reference-capsule/installed-before.maps": {
+      "bytes": 32328,
+      "sha256": "0af94e3881a356659a83b10ab9deddf1bedc2a47365d953fcd91c4da326399d7",
+      "git_blob_sha1": "55dd8a52286e85c4a4d905731aa4bccda002ef22",
+      "mode": 384
+    },
+    "evidence/reference14f32/reference-capsule/installed-after.maps": {
+      "bytes": 32426,
+      "sha256": "18cfaf3290ae8233868b00f7d3b1eedd28675d6474917dc88259319d367b9c4e",
+      "git_blob_sha1": "8a78391a0bb2eabc69ebac329c095916eb58f333",
+      "mode": 384
+    },
+    "evidence/reference14f32/reference-capsule/torch-import.stdout": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "git_blob_sha1": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "mode": 384
+    },
+    "evidence/reference14f32/reference-capsule/torch-import.stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "git_blob_sha1": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "mode": 384
+    },
+    "binding-inputs.json": {
+      "bytes": 14207,
+      "sha256": "c638742197196cb87b52a145a1a8bcdb09c42d3c1753fbbc0e321fbf6c3a14df",
+      "git_blob_sha1": "18ed1cbbce6a24c6b2dc6cf2e2b9ead18d9acdf4",
+      "mode": 384
+    },
+    "reference_binding.py": {
+      "bytes": 8555,
+      "sha256": "9682a12752a07ca689fe604082c901c4baabc2f02c1e37372f75e9a45870e657",
+      "git_blob_sha1": "6bcd1027957ec0025f4a7bbe1279f05b534766ba",
+      "mode": 384
+    },
+    "evidence/cold1530e-root-closure.json": {
+      "bytes": 4805,
+      "sha256": "eb8832913c36a984fc771617a598c685cccc95022310b5585bee5c7e7a7f56e4",
+      "git_blob_sha1": "cbd882c7698f36e6f78b162f8a85867294626993",
+      "mode": 384
+    },
+    "origin/build_portable.py": {
+      "bytes": 18770,
+      "sha256": "6515caba66bbe7fd7c69573f25a0161603ceb8bb4209c829118e07c85645fead",
+      "git_blob_sha1": "756e9c48354559a6409340f8c488c0372f64db6e",
+      "mode": 384
+    },
+    "origin/inspect_stack.py": {
+      "bytes": 4962,
+      "sha256": "71b72260014417db72ffcebd80c86543e257c80d76cdd6c878b41feaa117cf92",
+      "git_blob_sha1": "1212da145674c3dd3f2afcd319d02a38b5cf9bc6",
+      "mode": 384
+    },
+    "evidence/source15233/source-config.json": {
+      "bytes": 189947,
+      "sha256": "6ccf699d84349f92cc4a35ffe540d22014ea6c78229aaa30474c638c7d3e849d",
+      "git_blob_sha1": "298146bc3e031f8de1afe6da5422b4cf69693cb5",
+      "mode": 384
+    },
+    "build_binding.py": {
+      "bytes": 19853,
+      "sha256": "e8dfc873c5d16aa272782dd0b3f7dd7295c141e406d5b99e7a2ab3262970913a",
+      "git_blob_sha1": "3ff4a9410e4ff03721cc269e75e1c3ce7cda4243",
+      "mode": 384
+    },
+    "evidence/reference14f32-root-closure.json": {
+      "bytes": 3944,
+      "sha256": "ecac648cb45fb19e954636d58c25ab689b0cc896e994eb62da9dbd5bac060679",
+      "git_blob_sha1": "c47117d2baafc01ac18613f7038c13fa9afe47ec",
+      "mode": 384
+    },
+    "component-derivation.json": {
+      "bytes": 37098,
+      "sha256": "1b839fe4b8bb514226d15b4d4631ef7d656f26804314f6b7bdce37370f463957",
+      "git_blob_sha1": "6564735b9457342c803afae9abc294e87c194685",
+      "mode": 384
+    },
+    "package_guard.py": {
+      "bytes": 4536,
+      "sha256": "55f888490857dfa2c384da2b012267f04fdda123fbd0a768ec5be9fc5dcd4fd7",
+      "git_blob_sha1": "afa18b78340593f4384a1cdecec870749d407201",
+      "mode": 384
+    },
+    "driver.py": {
+      "bytes": 1747,
+      "sha256": "e81961eed7cd0c0a3dc675872a1e15b556e31cbe35aa7da1cea682f2d1e01e16",
+      "git_blob_sha1": "a0c6a701e034bec5b60991c38acea59cbbe50140",
+      "mode": 384
+    },
+    "source_controls.py": {
+      "bytes": 4057,
+      "sha256": "1204cfa1784bb75994d8874b52947b885ef88e635aeffe9dfa9eb0bdb2c8c227",
+      "git_blob_sha1": "132643f598d2c9f4ec45cb7ecc7a69aa1d98311a",
+      "mode": 384
+    },
+    "source_controller.py": {
+      "bytes": 4741,
+      "sha256": "0372bb8d82b42bc70cd08e31516a69b7e38e8da2c729238c18aa62e78a27f9f7",
+      "git_blob_sha1": "721859cf8d0a4889f4b381389acde3d80bed0086",
+      "mode": 384
+    },
+    "source_binding.py": {
+      "bytes": 7477,
+      "sha256": "809d804c806a3c8725e443471619cee14eeffe31ccc86f6270f2daf240a77df0",
+      "git_blob_sha1": "d7a7e07d0d325236e8100fde79a63cbe3a717ae9",
+      "mode": 384
+    },
+    "qualify.py": {
+      "bytes": 8234,
+      "sha256": "4fb2056a553cb041b8c6a0a8dab64e86ccc7316aceb0d35b27a2aa29faa2b50e",
+      "git_blob_sha1": "e978294ba8b89082c9cd69b6d43cba27c6cb1a5b",
+      "mode": 384
+    },
+    "install_source.py": {
+      "bytes": 6205,
+      "sha256": "205331a3087cc0551a72c22669de8b1fbb9e3ac5a9a4bea61056b88973080efc",
+      "git_blob_sha1": "ddcf528247ffd6f775003177ae5495b9c8dbd6ed",
+      "mode": 384
+    },
+    "physical-inputs.json": {
+      "bytes": 81006,
+      "sha256": "6203d663b304056d80479081f718856803bb8bdff0fb4c9ad06bafe1c8e1e1af",
+      "git_blob_sha1": "09caeaf5915aff7557c03503412504b1bb15f845",
+      "mode": 384
+    },
+    "README.md": {
+      "bytes": 2851,
+      "sha256": "0c6cd9be2a11374a4924c3b56b31310142766bb8abbba5ba6d6d76cccbaf7cc3",
+      "git_blob_sha1": "225e736f00e0175fcace230cb5c179692c4ba831",
+      "mode": 384
+    },
+    "source-contract.json": {
+      "bytes": 19724,
+      "sha256": "1592d33ee44f33c961471efc69349aa3ceba622fd18794be43dd71f2987f0498",
+      "git_blob_sha1": "87399fd331531bf7b70bbd27f00e81837895692e",
+      "mode": 384
+    },
+    "source-manifest.json": {
+      "bytes": 16586,
+      "sha256": "0e936e5004a2d3fa081fa17a85c486dc88a0bcacbcf3609be3bb75ba282e2a3a",
+      "git_blob_sha1": "723231a44a9a728407fb3d581687779f70ec2c4f",
+      "mode": 384
+    }
+  },
+  "reading_order": [
+    "install_source.py",
+    "source-contract.json",
+    "source-manifest.json",
+    "package_guard.py",
+    "binding-inputs.json",
+    "physical-inputs.json",
+    "authority.py",
+    "build_binding.py",
+    "reference_binding.py",
+    "source_controls.py",
+    "source_controller.py",
+    "source_binding.py",
+    "driver.py",
+    "qualify.py",
+    "data_alias_owner.py",
+    "data_alias_case.py",
+    "native.py",
+    "owner.py",
+    "common.py"
+  ],
+  "complete_inverses": {
+    "location": "payload.files['component-derivation.json'].text -> modules[name]; whole original text in payload.files['origin/'+name].text; whole successor text in payload.files[name].text",
+    "module_edits": {
+      "owner.py": {
+        "edits": 3,
+        "before": {
+          "bytes": 83864,
+          "sha256": "998b16ee4db0d65230007bf21e375f6b336d1f93c5fb07480c19f0107f0d01ee",
+          "git_blob_sha1": "08c70a3fe5e1e778c61b1de0d4de9937a918bb3e"
+        },
+        "after": {
+          "bytes": 83866,
+          "sha256": "8246ee28c20405576cec38349a5b61cca16a2925d346ee6fe5e8f5cfa2879d3d",
+          "git_blob_sha1": "2102a1ad68bf12a5b56f93c9d3a44d5ae5515e4f"
+        },
+        "whole_forward_and_inverse": true
+      },
+      "common.py": {
+        "edits": 4,
+        "before": {
+          "bytes": 11922,
+          "sha256": "25dc615d52402737603864dec69d9d49728e2061a17621db7afff0801dad60de",
+          "git_blob_sha1": "d1675d766f6bcaafa6b3651aed7cc4699665df6e"
+        },
+        "after": {
+          "bytes": 11954,
+          "sha256": "9d14f56c4335e65c959e8941868c89898e65789e71bd2f2a8549e6a3e61f9082",
+          "git_blob_sha1": "024150b7c28b9e949d8830e55e8cc1c42d4dace1"
+        },
+        "whole_forward_and_inverse": true
+      },
+      "native.py": {
+        "edits": 1,
+        "before": {
+          "bytes": 18912,
+          "sha256": "67804820e5c8d092e70f7d4eef4662117a488cb6c7d3a4311a4a5c1aaa26ed02",
+          "git_blob_sha1": "9b5259ffea997839ac70c5ce143186984ab7cf98"
+        },
+        "after": {
+          "bytes": 19177,
+          "sha256": "6848de45252924f77e40bb914733d038a59b812f43e53538675a128f00744a15",
+          "git_blob_sha1": "e2f75bffac09a5cd00256108eb8c3c5f56947656"
+        },
+        "whole_forward_and_inverse": true
+      },
+      "data_alias_owner.py": {
+        "edits": 3,
+        "before": {
+          "bytes": 10974,
+          "sha256": "20376902425e4fe5a7b29b6500ecb3c92d69028cef892410c1ce8a1944c94ea2",
+          "git_blob_sha1": "4221b24c25ed94a224a74f5ee101cac7074242f5"
+        },
+        "after": {
+          "bytes": 11242,
+          "sha256": "249a99ec9ff3582e85a3dbd9e153e3bceacc96ad106618625c740c8becb2448c",
+          "git_blob_sha1": "b4587125790a73c68a1b5e6b01ed8b6df8ec79c0"
+        },
+        "whole_forward_and_inverse": true
+      },
+      "data_alias_case.py": {
+        "edits": 2,
+        "before": {
+          "bytes": 10667,
+          "sha256": "9e31c4d3c60fa198a047694f16bcb0752bc3f7918d08aeda82c91d0c561cc5e8",
+          "git_blob_sha1": "3ae09e45e54cae05a890d978568f21977c990bfd"
+        },
+        "after": {
+          "bytes": 13417,
+          "sha256": "311d1b0d1f39a7baeae337376956f5e9222b95d808b95bc45bd5a71678aa20c6",
+          "git_blob_sha1": "151b8e08141588967deac24a7b8a28dbfd5f7971"
+        },
+        "whole_forward_and_inverse": true
+      }
+    },
+    "original_wire_and_owner_client": "payload.files['frozen/protocol.py'] and payload.files['frozen/owner_client.py'] retain all original bytes",
+    "original_custody": "payload.files['origin/pinned_reference_custody.py'] is whole unchanged 52536-byte actual original",
+    "original_build_sources": "payload.files['origin/build_portable.py'] and payload.files['origin/inspect_stack.py'] retain whole original bodies; no main/tool process called",
+    "HIA": "No HIA changed by this qualification package; full own project verifies 0433ad83 -> direct69caa8 and all four earlier source layers. The published981-byte data_alias remains exact."
+  },
+  "own_actual_antecedents": {
+    "SOURCE15233": {
+      "authority": "0e81fbecbf169f3fe80919eda5b726c77365a8b6358190a60247165fa1e7baec",
+      "job": "1a2717f5f5d-10ced-15233",
+      "request_digest": "16e63652dcf2ea55855f09ba72d93f57605f1853f4021c1c0fe73372da607628",
+      "stdout": 3800,
+      "stderr": 0,
+      "root_actual_git": "77ad28509d2360b07c812c24b262ae32de218156"
+    },
+    "cold1530e": {
+      "bytes": 4805,
+      "sha256": "eb8832913c36a984fc771617a598c685cccc95022310b5585bee5c7e7a7f56e4",
+      "git_blob_sha1": "cbd882c7698f36e6f78b162f8a85867294626993",
+      "job": "1a2718c1f20-10ced-1530e",
+      "request_digest": "997969472ed366ce162c502454eebb006782d8f1cc341995ee343072ffbeb785",
+      "stdout": 806,
+      "stderr": 0,
+      "role": "own build only, no inherited numerical qualification"
+    },
+    "reference14f32": {
+      "bytes": 3944,
+      "sha256": "ecac648cb45fb19e954636d58c25ab689b0cc896e994eb62da9dbd5bac060679",
+      "git_blob_sha1": "c47117d2baafc01ac18613f7038c13fa9afe47ec",
+      "job": "1a271422bd6-10ced-14f32",
+      "request_digest": "55959ca24f1194784395d94e0decf58f036b89642f6c327cf40bd026fd712ead",
+      "stdout": 2138,
+      "stderr": 0,
+      "role": "exact three original fixed Torch lifecycles; no candidate qualification"
+    }
+  },
+  "physical_inputs": {
+    "complete_table": "payload.files['physical-inputs.json'].text",
+    "pin": {
+      "bytes": 81006,
+      "sha256": "6203d663b304056d80479081f718856803bb8bdff0fb4c9ad06bafe1c8e1e1af",
+      "git_blob_sha1": "09caeaf5915aff7557c03503412504b1bb15f845"
+    },
+    "explicitly_fixed_paths": 222,
+    "additional_shared_installed_members": 12567,
+    "installed_payload_bytes": 751277549,
+    "every_project_ancestor_input": "Original whole13 project and224 embedded parent bodies; entire forward/inverse verification remains active",
+    "current_read_requirement": "Every direct path and every installed member fully read; final recheck retains current inode/size/mode/mtime/ctime identity within each new invocation",
+    "historical_identity_boundary": "Original recorded before/after inodes and process/maps are preserved as recorded. Current restored files are validated by whole bytes and mode without claiming recreated historical inode identity."
+  },
+  "expected_SOURCE_only": {
+    "positives": 2,
+    "refusals": 12,
+    "original_own_SOURCE_variants": 24,
+    "original_own_SOURCE_identity_refusals": 48,
+    "source_pre_post_counts": [
+      61,
+      67,
+      69
+    ],
+    "actual_builder_inputs": 34,
+    "complete_objects": 28,
+    "tool_receipts": 29,
+    "original_reference_checks": 11,
+    "reference_cases": 3,
+    "installed_members": 12567,
+    "outputs": [
+      "package-proof.json",
+      "build-binding.json",
+      "reference-binding.json",
+      "source-controls.json",
+      "complete-inputs.json",
+      "report.json"
+    ],
+    "native_Tensor_requests": 0,
+    "Torch_processes": 0,
+    "compiler_processes": 0,
+    "success_not_yet_observed": true
+  },
+  "later_native_only": {
+    "cases": 3,
+    "dtypes_in_order": [
+      5,
+      6,
+      4
+    ],
+    "shape": [
+      2
+    ],
+    "requires_grad": false,
+    "children": 3,
+    "data_aliases": 6,
+    "fills": 12,
+    "releases": 9,
+    "snapshots": 48,
+    "reference_fields": 672,
+    "own_source": "0433ad83c6a84c62a2b9d25fb5835d06af13c1757ada8fa972ce883a1d072ec9",
+    "own_native": "382996fa18e77ab93ba939e2271102402f12ff13e4425575783ea8b5ec272662",
+    "qualification": "Only three selected dense noAD data_alias lifecycles; not all Half47/F6448 and not newer1524 candidate.",
+    "pending_field": "native request.args[13] is PENDING_ACTUAL_SOURCE_AUTHORITY_SHA256; no native launch until real successful SOURCE authority and root exact review",
+    "evidence": "Raw native request/response frames, complete own child Owner blobs/all8tables/84worddescriptors, immediate comparisons/events, normal0/doubleEOF/empty stderr, all inputs final reread"
+  },
+  "materialization": {
+    "path": "/home/qq/heptatorch-work/20261210-96be4b2d/continuation-inputs/data-alias1493-fixed3-qualification-source-payload-v1.json",
+    "bytes": 1853835,
+    "sha256": "a01bdfd34929974ef4c0df8a2b2ed7498e7123245439253b411cddb792060a31",
+    "mode": 384,
+    "expected_version": "absent",
+    "single_link": true,
+    "full_positive_chunk_and_commit_SDK_then_independent_complete_file_info_required": true,
+    "tool": "h_binary_upload",
+    "upload_id": "nativeops-data-alias1493-fixed3-qualification-payload-v1",
+    "maximum_chunk_bytes": 262144,
+    "planned_chunks": 8,
+    "commit_and_independent_file_info_required": true
+  },
+  "validation_scope": {
+    "V8_whole_bytes_and_five_module_inverses_pass": true,
+    "Python_AST_executed_locally": false,
+    "local_exec_error": "HTTP502 exec-server capability query failed before process creation",
+    "SOURCE_installer_will_compile_all_30_Python_files_before_creating_package": true,
+    "new_H_dispatched": false,
+    "new_qualification_success_claimed": false
+  },
+  "no_old_failures_rewritten": true,
+  "root_owns_tree_commit_ref": true,
+  "source_reference_cold_replayed": false
+}
