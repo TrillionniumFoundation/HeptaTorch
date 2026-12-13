@@ -37,6 +37,11 @@ HANDLERS = {
     162: "rankn_gather_command",
     163: "rankn_fill_command",
     164: "rankn_f32_binary_command",
+    165: "rankn_f64_binary_command",
+    166: "rankn_f64_division_command",
+    167: "rankn_f32_division_command",
+    169: "rankn_f32_unary_command",
+    170: "rankn_f64_unary_command",
 }
 
 

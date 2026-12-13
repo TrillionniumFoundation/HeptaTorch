@@ -1,5 +1,23 @@
 # Whole-PyTorch HIA rewrite: execution and acceptance plan
 
+## Shared floating core1563 (2026-12-13, America/New_York)
+
+F32/F64 add, sub, mul, true division, neg, abs and sign now execute on the same
+complete 1,563-function / 30-object HIA image. Both full parent byte inverses and
+two independent cold builds pass. All five unchanged families pass 2,732 inputs,
+5,876 calls, 52,964 result words and the fixed actual Torch comparison of all
+eleven output fields; 16,976 native frames and 16,804 complete Owner observations
+were independently replayed. Mixed dispatch, protocol refusal, retained views
+and real allocation failure/recovery controls also pass.
+
+The unchanged finite legacy scenarios separately pass 423 frames / 1,494 checks
+and complete independent rollback replay against the fixed 1317 baseline. This
+finite regression does not replace original35 or the mandatory public-F64 gate.
+The six large-empty unary construction differences, general promotion, AD,
+out/in-place, accelerators and complete upstream contracts remain open.
+
+[Complete HIA implementation and actual qualification](../tools/current_runtime/rankn_float_core_v1/README.md).
+
 ### Shared arithmetic1551 actual integration (2026-12-12, America/New_York)
 
 Both F32/F64 binary and true-division families now execute on one newly cold-built image. The four unchanged populations pass 2,168 cases / 4,184 calls / 36,656 words, actual fixed-Torch comparison of all eleven output fields, and complete 12,992-frame / 12,856-Owner replay. Both parent source inverses, two independent builds, mixed dispatch, original refusals/views/OOM recovery and reader corruption controls pass. [Complete source and retained records](../tools/current_runtime/rankn_float_arithmetic_v1/README.md). Canonical promotion, original35/F64 and full contracts remain open; closure stays 0/0/0. Float unary and comparison siblings require their own final integrated-image execution before any combined claim.

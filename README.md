@@ -1,5 +1,23 @@
 # HeptaTorch
 
+## Shared floating core1563 (2026-12-13, America/New_York)
+
+F32/F64 add, sub, mul, true division, neg, abs and sign now execute on the same
+complete 1,563-function / 30-object HIA image. Both full parent byte inverses and
+two independent cold builds pass. All five unchanged families pass 2,732 inputs,
+5,876 calls, 52,964 result words and the fixed actual Torch comparison of all
+eleven output fields; 16,976 native frames and 16,804 complete Owner observations
+were independently replayed. Mixed dispatch, protocol refusal, retained views
+and real allocation failure/recovery controls also pass.
+
+The unchanged finite legacy scenarios separately pass 423 frames / 1,494 checks
+and complete independent rollback replay against the fixed 1317 baseline. This
+finite regression does not replace original35 or the mandatory public-F64 gate.
+The six large-empty unary construction differences, general promotion, AD,
+out/in-place, accelerators and complete upstream contracts remain open.
+
+[Complete HIA implementation and actual qualification](tools/current_runtime/rankn_float_core_v1/README.md).
+
 ## 同一映像的 F32/F64 算术（2026-12-12）
 
 新增完整 **1,551 函数／29 对象 HIA 算术候选**，F32/F64 `add/sub/mul/div` 已在同一 ELF 上实际执行。两次真实冷构建一致；原四组 **2,168 例／4,184 次调用／36,656 个结果字**与固定实际 Torch 的全部十一项输出字段相同，12,992 帧及 12,856 次完整 Owner 观察均完成回读。另通过两 dtype 的拒绝、保留根、真实分配失败恢复，以及单事务交错八种运算和跨 dtype 错误的完整回滚。[源码、双父逆像、完整原件和复现](tools/current_runtime/rankn_float_arithmetic_v1/README.md)。原 35 组、默认应用晋升、AD 和全量 PyTorch 契约继续独立验收。

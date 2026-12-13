@@ -98,22 +98,28 @@ The latest composed candidates are available through the same entry point:
 | `shape_views1498` | 1,498 | 28 | rank-N permutation/index views and singleton-axis views through opcode 161 |
 | `indexing1511` | 1,511 | 29 | shape views, gather (162) and typed fill (163) in one image |
 | `f32_binary1525` | 1,525 | 29 | the indexing1511 image plus F32 broadcast add/sub/mul (164) |
+| `f64_binary1539` | 1,539 | 29 | F32 and F64 broadcast add/sub/mul (164, 165) |
+| `f32_division1531` | 1,531 | 29 | F32 binary1525 plus native true division (167) |
+| `f64_division1545` | 1,545 | 29 | F64 binary1539 plus native true division (166) |
+| `float_arithmetic1551` | 1,551 | 29 | F32 and F64 add/sub/mul/true division on one image (164–167) |
+| `float_unary1557` | 1,557 | 29 | F64 division1545 plus F32/F64 neg/abs/sign (169, 170) |
+| `float_core1563` | 1,563 | 30 | F32/F64 add/sub/mul/div and neg/abs/sign together, with both complete parent inverses |
 
 For example:
 
 ```sh
-make rankn-runtime RANKN_PROFILE=f32_binary1525 \
+make rankn-runtime RANKN_PROFILE=float_core1563 \
   RANKN_COMPILER=/absolute/path/to/stack-module-compiler \
   RANKN_LINKER=/absolute/path/to/stack-linker-session \
-  RANKN_OUTPUT=/absolute/path/to/new-f32-binary-build
+  RANKN_OUTPUT=/absolute/path/to/new-float-core-build
 ```
 
 These entries bind the exact existing standalone profile JSON, composer,
 complete HIA source, partition manifest and native image. They use the original
 partition names and prefixes, so the complete manifest and ELF must reproduce
 the standalone builder's fixed identities. The unified command requires the
-same full parent inverse; indexing1511 also retains the complete second-parent
-inverse. It rereads all inherited and direct composition inputs after the
+same full parent inverse; indexing1511, float_arithmetic1551 and float_core1563 also retain the
+complete second-parent inverse. It rereads all inherited and direct composition inputs after the
 build. The profile source gate follows every inherited opcode from 147 onward,
 preserves the reserved 155 gap, and rejects altered profile bytes, shadowed
 outer opcodes, wrong handlers and skipped inherited routes.
@@ -121,7 +127,11 @@ outer opcodes, wrong handlers and skipped inherited routes.
 The exact numerical and lifecycle scopes are documented with
 [shape views](../rankn_shape_views_v1/README.md),
 [combined indexing](../rankn_indexing1511_v1/README.md), and
-[F32 binary](../rankn_f32_binary_v1/README.md).
+[F32 binary](../rankn_f32_binary_v1/README.md),
+[shared F32/F64 arithmetic](../rankn_float_arithmetic_v1/README.md), and
+[floating unary operations](../rankn_float_unary_v1/README.md). The
+[combined floating core](../rankn_float_core_v1/README.md) has separately executed
+all five original families on its own cold-built image.
 Each selected image still requires its own runtime gates, including the
 original35 successor suite before canonical promotion.
 
