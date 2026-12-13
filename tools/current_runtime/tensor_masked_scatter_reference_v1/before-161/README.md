@@ -1,0 +1,7 @@
+# Independent CPU masked_select reference
+
+This directory freezes new two-input reference observations on the existing official Torch wheel and original source/install/process custody. The complete count_nonzero observer and cases are preserved under before-160, including their older ancestors; the new observer restores each complete original observer before using the unchanged strict oracle wrapper. No old numerical qualification is transferred.
+
+The input matrix covers all six public CPU dtypes, a Bool mask, ranks 0 through 64, both broadcast directions, empty/scalar/strided/overlapping layouts, input-storage alias relationships, wrong mask dtype, and explicit raw Bool encodings. Every successful result records all original 17 Tensor fields, both input states, relational storage identity, actual initial Versions, an independently held result alias, mutation, and both release orders. Empty input aliases witness actual input Version sharing without changing physical data. Absolute addresses are never a cross-process predicate.
+
+The proposed HIA domain remains noAD, rank at most64, each size at most262144, broadcast numel at most16777216 and selected output length at most262144. The finite observations do not establish all values at those bounds, resource allocation-point coverage, autograd, out=, default runtime admission, or any full upstream schema. Noncanonical Bool observations are characterization; the actual result must be classified before any such encoding is included in a numerical qualification.

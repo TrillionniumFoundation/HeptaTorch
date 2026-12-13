@@ -1,0 +1,13 @@
+# Fixed CPU masked_scatter reference inputs
+
+This directory freezes 38,472 input fixtures before the full Oracle measurement. It retains all 20,640 original masked_select self/mask fixtures, adds an independent source, and adds source-length, three-input alias, raw Bool layout and copy-tail cases. The original 27-file reference closure is preserved through the explicit parent mapping; no historical result is transferred.
+
+The full matrix includes 3,136 raw Bool combinations: seven self layouts, seven source layouts, four mask patterns, and sixteen inner lengths from 0 through 129. The outer-gap case with inner length 65 uses shape [2,65] and strides [70,1]. Separate offset, transpose, overlap, actual expand, and gapped source constructions are retained. A construction tag is part of the fixture: actual Tensor metadata after expand is observed, not filled from the as_strided metadata template.
+
+All three inputs, output, output alias, mutation, survivor after each release order, and three independent zero-length Version witnesses use the unchanged 17-field snapshot helper. storage_offset is measured in bytes. Every actual input mutation check remains enforced. Constructor refusals and operator refusals are separate; the 38,472-fixture denominator does not assert that every fixture reaches the operator. Success/refusal counts, output strides, initial Version, and raw Bool bytes are measured by the fixed wheel.
+
+The independent 48-case diagnostic (job 1a26da76b16-10ced-1150a, root proof 60c50ba6c2c07a09717ad2b42e1ac3cc05241a88) observed 40 successful Version-0 outputs and eight operator RuntimeErrors. Its eight raw Bool cases were canonicalized. That finite result motivated additional input coverage; it is not a numeric oracle for this matrix, and the new outer-gap and tail cases remain unmeasured until this reference runs.
+
+The actual fixed wheel and inventory release remain the original locked pair. The complete original exclusive lock, eleven provenance checks, 12,567 installed inputs before/after, exception cleanup, and source-capture wrappers are preserved. Inputs may use deterministic arithmetic to select source lengths, but no candidate, HIA interpreter, native executable, expected output, or output-copy implementation runs in this generator or observer.
+
+A later native qualifier must bind its own complete source and image, reproduce the actual observed three-input metadata and alias relationships, preserve all fixture outcomes, and retain full packet/Owner capture. Protocol failures and resource-allocation-point evidence are separate. This source freeze does not establish native, OOM, autograd, full upstream API, or a complete offline wheel archive qualification.
