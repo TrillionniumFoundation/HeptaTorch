@@ -10,6 +10,7 @@ HeptaTorch 使用 **HIA 原生源码**实现张量数值、对象分配、梯度
 
 | 实现或候选 | 已完成的实际工作 | 剩余验收 |
 | --- | --- | --- |
+| Dense detach producer census v3 | Exact 13-path provenance replaces the incorrect 14-entry guard; actual SOURCE14057 passed all 90 refusals and 19 positives. | [Full source/H evidence](evidence/default-runtime1445-producer-census-v3/README.md); selected Half/F64 native validation remains pending. |
 | [masked_scatter 独立复算13d08完成](evidence/masked-scatter161-proxy195-independent-pure-v2/README.md) | 全部38472固定案例复算成功；35计数字段、15共享字段及102条顺序进度均与原始证据一致；1382024次快照比较 | 11.75MB完整证据索引的根侧正文复核继续；OOM、AD、out及整项上游验收未授予；默认800不变 |
 | [where 1487 两条类型提升路径](tools/current_runtime/tensor_where_promotion1487_v1/README.md) | 124份完整来源与根审记录；F32/F64、I64/F32 转换已实现；4873464字节候选的整源逆变换及93节点数据路径已复核 | 新候选的 SOURCE、独立构建与固定48例验证待执行；仍为未激活源码，不转授1486结果 |
 | [masked_scatter 独立读取器与 SOURCE195](evidence/masked-scatter161-proxy195-independent-pure-v2/README.md) | 完整20份读取器来源；13bd7实际419项拒绝检查（含38项代理计数）；1603组与38472既有原生案例的来源已核 | 全部原始记录的独立数值复算待完成；默认800与完整合同计数不变 |
