@@ -1,0 +1,94 @@
+{
+  "schema": "heptatorch.root.where-conversion-layout1512.complete-inactive-source-review.v1",
+  "status": "PASS_COMPLETE_INACTIVE_SOURCE_REVIEW_NO_RUNTIME_QUALIFICATION",
+  "complete_review": {
+    "git_blob_sha1": "2d62a251a95b60a122d1e4058e3f763384abea8c",
+    "bytes": 809113,
+    "sha256": "4cae720df07db03e0e43678aef393bbe4b08fd86709a4dff7490b9fed79eb547"
+  },
+  "actual_parent": {
+    "git_blob_sha1": "28854607c07c251218a7f051f70d98fcdc2a0891",
+    "bytes": 4886611,
+    "sha256": "0433ad83c6a84c62a2b9d25fb5835d06af13c1757ada8fa972ce883a1d072ec9"
+  },
+  "actual_candidate": {
+    "git_blob_sha1": "6859bed6e3bc4afa65cac688f26d13393344e1a0",
+    "bytes": 4929296,
+    "sha256": "07611a4841c80e6aa1a42c497ffec54ee734bef7dffe0fec5f1e0714afe9aaa5"
+  },
+  "whole_generator_read_bytes": 19844,
+  "original_fixed_parser_sha256": "6515caba66bbe7fd7c69573f25a0161603ceb8bb4209c829118e07c85645fead",
+  "root_static_checker": "from pathlib import Path\nimport ast,hashlib,json,re,stat\nP=Path(\"/dev/shm/scope_where_conversion_layout_v1\")\ndef sha(b):return hashlib.sha256(b).hexdigest()\ndef pin(b):return dict(bytes=len(b),sha256=sha(b),git_blob_sha1=hashlib.sha1(b\"blob \"+str(len(b)).encode()+b\"\\0\"+b).hexdigest())\nraw=(P/\"complete-inactive-review-v1.json\").read_bytes()\nassert len(raw)==809113 and sha(raw)==\"4cae720df07db03e0e43678aef393bbe4b08fd86709a4dff7490b9fed79eb547\"\nr=json.loads(raw);files={x[\"name\"]:x for x in r[\"files\"]};assert len(files)==125\nfor n,f in files.items():\n b=f[\"text\"].encode();assert all(pin(b)[k]==f[k]for k in pin(b))\nparent=(P/\"parent1493-data-alias-fixed.hepta\").read_bytes()\ncandidate=(P/\"inactive-v1/aggregate.hepta\").read_bytes()\nassert pin(parent)==r[\"explicit_parent\"] and pin(candidate)==r[\"candidate\"]\ninv=json.loads(files[\"inactive-v1/whole-source-inverse.json\"][\"text\"])\ndefs=lambda b:{n.decode():body for body,n in re.findall(rb\"^(fn ([A-Za-z_][A-Za-z_0-9]*)\\([^\\n]*\\n[\\s\\S]*?^end\\n)\",b,re.M)}\nold=defs(parent);new=defs(candidate)\nassert len(old)==1493 and len(new)==1512\nadded=inv[\"added_functions\"];changed=list(inv[\"modified_functions\"])\nassert len(added)==19 and len(changed)==2\nrebuild=parent\nfor name in changed:\n before=files[\"inactive-v1/before/\"+name+\".hepta\"][\"text\"].encode()\n after=files[\"inactive-v1/after/\"+name+\".hepta\"][\"text\"].encode()\n assert before==old[name] and after==new[name] and rebuild.count(before)==1\n rebuild=rebuild.replace(before,after,1)\nrebuild+=b\"\".join(files[\"inactive-v1/added/\"+n+\".hepta\"][\"text\"].encode()for n in added)\nassert rebuild==candidate and [n for n in old if n not in changed]==[n for n in new if n in old and n not in changed]\nassert all(new[n]==body for n,body in old.items()if n not in changed)\nback=candidate[:-sum(len(new[n])for n in added)]\nfor n in reversed(changed):assert back.count(new[n])==1;back=back.replace(new[n],old[n],1)\nassert back==parent\nfor n,d in inv[\"derived_new_helpers\"].items():\n x=old[d[\"original\"]];assert pin(x)==d[\"original_pin\"]\n for e in d[\"edits\"]:\n  before=e[\"before\"].encode();after=e[\"after\"].encode()\n  assert x.count(before)==e[\"count\"] and e[\"count\"]>0\n  x=x.replace(before,after)\n assert x==new[n]\n for e in reversed(d[\"edits\"]):x=x.replace(e[\"after\"].encode(),e[\"before\"].encode())\n assert x==old[d[\"original\"]]\nseen=set();external=set();todo=added+changed\nwhile todo:\n n=todo.pop()\n if n in seen:continue\n if n not in new:external.add(n);continue\n seen.add(n);todo.extend(x.decode()for x in re.findall(rb'\"function\"\\s*:\\s*\"([A-Za-z_0-9]+)\"',new[n]))\nassert len(seen)==102 and external=={\"round_f16\",\"round_bf16\"}\nassert len(seen-set(added)-set(changed))==81\nfor n in seen-set(added)-set(changed):assert files[\"unchanged-call-closure/\"+n+\".hepta\"][\"text\"].encode()==old[n]==new[n]\nfor rank in range(65):\n old_end=256+32*rank\n records=[(old_end+64*k,old_end+64*(k+1))for k in range(3)]\n arrays=[(old_end+192+8*rank*k,old_end+192+8*rank*(k+1))for k in range(3)]\n assert all(b<=448+56*rank for a,b in records+arrays)\n assert all(x[1]<=y[0]for x,y in zip(records+arrays,(records+arrays)[1:]))\nassert 448+56*64==4032\nscript=files[\"verify_static_types.py\"][\"text\"]\nassert sha(script.encode())==\"60e7a838fdf1339d609ff362423c811b3cde4519276689d96fb120d017365dbc\"\ns=\"out=P/'inactive-v1/local-static-type-report.json';assert not out.exists();out.write_text(json.dumps(report,sort_keys=True,indent=2)+'\\\\n');print(json.dumps(report,sort_keys=True))\"\nz=\"out=P/'inactive-v1/root-static-type-report.json';assert not out.exists();out.write_text(json.dumps(report,sort_keys=True,indent=2)+'\\\\n');print(json.dumps(report,sort_keys=True))\"\nassert script.count(s)==1\nexec(compile(script.replace(s,z,1),str(P/\"verify_static_types.py\")+\"::root-output-only\",\"exec\"),{\"__file__\":str(P/\"verify_static_types.py\")})\nprint(json.dumps({\"status\":\"PASS_ROOT_COMPLETE1512_INVERSE_CLOSURE_AND_PRIVATE_GEOMETRY_BOUNDS\",\"files\":125,\"parent_functions\":1493,\"functions\":1512,\"new\":19,\"changed\":2,\"unchanged\":1491,\"closure\":102,\"unchanged_closure\":81,\"ranks_checked\":65,\"max_context_bytes\":4032,\"reference_qualification\":False,\"H_called\":False},sort_keys=True))\n",
+  "root_original_static_SDK": {
+    "chunk_id": "502ff1",
+    "wall_time_seconds": 0.429027779,
+    "exit_code": 0,
+    "original_token_count": 184,
+    "output": "{\"HIA_interpreted\": false, \"Torch_executed\": false, \"candidate_bytes\": 4929296, \"candidate_sha256\": \"07611a4841c80e6aa1a42c497ffec54ee734bef7dffe0fec5f1e0714afe9aaa5\", \"checked\": {\"blocks\": 144, \"calls\": 204, \"edges\": 183, \"functions\": 21, \"instructions\": 695}, \"compiler_executed\": false, \"native_executed\": false, \"original_parser_unchanged\": true, \"status\": \"PASS_STATIC_SSA_CALL_BRANCH_TYPE_CHECKS_ONLY\"}\n{\"H_called\": false, \"changed\": 2, \"closure\": 102, \"files\": 125, \"functions\": 1512, \"max_context_bytes\": 4032, \"new\": 19, \"parent_functions\": 1493, \"ranks_checked\": 65, \"reference_qualification\": false, \"status\": \"PASS_ROOT_COMPLETE1512_INVERSE_CLOSURE_AND_PRIVATE_GEOMETRY_BOUNDS\", \"unchanged\": 1491, \"unchanged_closure\": 81}\n"
+  },
+  "all125_complete_file_pins": true,
+  "all15_complete_frozen_upstream_and_original_source_pins": true,
+  "complete_parent_forward_and_inverse": true,
+  "functions": 1512,
+  "parent_functions": 1493,
+  "added_functions": 19,
+  "changed_functions": 2,
+  "unchanged_parent_functions": 1491,
+  "complete_call_closure": {
+    "defined": 102,
+    "unchanged": 81,
+    "external": [
+      "round_bf16",
+      "round_f16"
+    ]
+  },
+  "context": {
+    "derived_header_bytes": 448,
+    "derived_rank_bytes": 56,
+    "maximum_rank64_bytes": 4032,
+    "original_header_bytes": 256,
+    "original_rank_bytes": 32,
+    "private_record_fields": [
+      "rank",
+      "numel",
+      "shape_pointer",
+      "stride_pointer",
+      "effective_dtype",
+      "original_node",
+      "conversion_flag",
+      "reserved"
+    ],
+    "private_record_offsets": [
+      224,
+      232,
+      240
+    ],
+    "public_Storage_added": 0,
+    "public_Tensors_added": 0,
+    "public_Version_added": 0
+  },
+  "reviewed_semantics": {
+    "private_records_only": true,
+    "original_operand_reads_and_single_value_cast_preserved": true,
+    "whole_derived_helpers_reversible": true,
+    "empty_input_gate": "Original rankn_i64_default_dense returns1 directly for count<=1. Empty converted inputs never reach new conversion_strides.",
+    "inference": "For two existing promotion pairs, private conversion geometry models pinned upstream infer_dense_strides and TensorIterator layout. Newly admitted inputs still require actual fixed reference and own native validation.",
+    "fixed_parent_247_qualification_not_transferred": true
+  },
+  "original_checker_signature_representation_failure_preserved": true,
+  "only_checker_correction": "Decode immutable parser signature token bytes to ascii strings; implementation unchanged.",
+  "boundaries": {
+    "cpu_no_AD_proposal": true,
+    "nondense_converted_element_bound": 262144,
+    "own_SOURCE_executed": false,
+    "own_compiler_executed": false,
+    "own_reference_executed": false,
+    "own_native_executed": false,
+    "direct_entry_cleanup_qualification": false,
+    "OOM_qualification": false,
+    "default_dispatch": 800,
+    "closed_declarations": 0,
+    "closed_derivatives": 0,
+    "closed_systems": 0
+  }
+}
