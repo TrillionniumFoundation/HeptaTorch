@@ -10,6 +10,7 @@ HeptaTorch 使用 **HIA 原生源码**实现张量数值、对象分配、梯度
 
 | 实现或候选 | 已完成的实际工作 | 剩余验收 |
 | --- | --- | --- |
+| 原 Half47／F64_48 detach 输入 | 新固定参考通过 2＋1 个原输入、36 快照／504 字段、双向 Version 与释放存活；两 SOURCE 各 12 拒绝控制 | [完整来源与观察](evidence/default1445-dense-detach-reference3-v1/README.md)；原生47／48后继待验收 |
 | 1445 原 live32／Generator native11 | 实际后继分别通过 32／11 例；2,132／1,715 帧及完整两门报告已核 | [完整数值记录](evidence/default1445-selected-native43-v1/README.md)；旧35失败、默认800及完整合同计数不变 |
 | default1445 selected-source repairs | live32 producer/owner identities and Generator private compiler TMPDIR | [Two actual SOURCE preparations; original numerical failures retained](evidence/default1445-selected-source-repairs-v1/README.md) |
 | [当前1445 cat4 身份修复](evidence/default1445-cat4-fixture-identity-v1/README.md) | **独立回读 PASS**：4原子进程、8份Owner观察、227全输入重核；一处fixture身份字面量修复，全部原断言保留 | 其他4组集成阻塞继续处理；原35组整体失败记录、默认800与完整声明闭合数不变 |
