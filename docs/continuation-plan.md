@@ -1,5 +1,55 @@
 # Whole-PyTorch HIA rewrite: execution and acceptance plan
 
+## Native F16/BF16 unary operations on runtime1660 (2026-12-13)
+
+A new complete native HIA image adds same-dtype CPU `neg`, `abs` and
+`sign` for F16 and BF16. Fourteen functions are appended; the outer
+dispatcher retains its entire predecessor as a fallback, and all other
+1,645 parent functions are byte-identical. The complete parent byte inverse
+and default reconstruction of the entire source ancestry pass.
+
+Actual fixed Torch and native execution agree on **1,136 recipes,
+3,408 calls and 958,440 half-width values**, including all 65,536 encodings
+of each dtype through both vector and scalar paths, ranks 0–64, non-contiguous
+layouts and extreme empty shapes. The eleven literal output snapshot fields
+match. The independent integer value oracle uses actual observed output
+strides for geometry; independent output-layout prediction is not claimed.
+
+The full matrix and separate controls pass **8,233 frames and 8,190 complete
+Owner observations from 75 native children**, including 76 refusals, 30
+retained-view calls and six real allocation failures with same-process
+recoveries. Every original frame and Owner block is replayed. The separate
+wire decoder shares the native semantic checker, so this is not represented
+as a second independent numerical oracle.
+
+Two standard cold builds compile all 31 objects independently and produce
+the identical 6,647,808-byte ELF. The unchanged cold-pair reader verifies
+100 identical files and 32 separate compiler/linker process records. An
+earlier cold1/cold2 pairing failed its original-source-directory check;
+that failure remains recorded, and cold2/cold3 provide the successful pair.
+
+[Implementation, exact scope and reproduction](../tools/current_runtime/rankn_half_unary_v1/README.md)
+and [test qualification](../tests/rankn_half_unary_v1/README.md) record all
+actual process receipts. The fixed AVX2, single-thread Torch collector verifies
+the complete wheel and copied Python/support installation before and after
+while holding its existing exclusive lock.
+
+This 1,660-function count is not a public-API completion count. Other operator
+qualifications on runtime1646 are not transferred to this new image.
+Canonical800, default integrated1409 and the existing 23-profile registry
+remain unchanged; runtime1660 currently has a standalone build entry point.
+Full PyTorch closure remains HOLD.
+
+### Separate runtime1646 constructor-domain closure
+
+The new [explicit constructor-domain gate](../tests/rankn_integer_extended_v1/focused_empty/domain_v2/README.md)
+passes 92 frames, all 153 archived Owners and 362 physical Tensor observations.
+Cases A–E preserve their original arithmetic and ownership predicates.
+Case F now explicitly requires the constructor rejection observed in fixed
+Torch, verifies all 699,024 committed Owner bytes remain unchanged and issues
+no arithmetic after the refusal. The historical1396 111-frame gate remains
+FAIL; its original 78-file package and verdict are unchanged.
+
 ## Extended integer populations on runtime1646 (2026-12-13)
 
 Seven more original numerical populations now pass on the same fixed
@@ -34,8 +84,8 @@ A separately attempted historical 1396 huge-empty gate remains **FAIL**:
 case F's constructor now returns status 2, matching the fixed Torch rejection,
 while that old gate requires the historical native acceptance. Its failed
 streams and observations are retained separately; its intended 111 frames and
-unexecuted replay add no PASS credit. A new explicit constructor-domain gate is
-being prepared without editing that historical predicate. The recovered
+unexecuted replay add no PASS credit. The separately named constructor-domain gate is now qualified as described
+above, without editing that historical predicate. The recovered
 all-reduce1353 reference alone is also not counted as a native execution.
 
 Canonical800, default integrated1409 and the 23-profile registry are unchanged.

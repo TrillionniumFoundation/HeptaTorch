@@ -1,0 +1,35 @@
+fn rankn_f16_unary_value(action:u64,word:u64,scalar:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(action:u64,word:u64,scalar:u64)
+  mask:u64 = const() {"value":32767}
+  magnitude:u64 = bit.and(word,mask)
+  infinity:u64 = const() {"value":31744}
+  is_nan:bool = compare.gt(magnitude,infinity)
+  sign_mask:u64 = const() {"value":32768}
+  sign_bit:u64 = bit.and(word,sign_mask)
+  three:u64 = const() {"value":3}
+  is_sign:bool = compare.eq(action,three)
+  branch is_sign signed_unit(magnitude,sign_bit,is_nan) arithmetic(action,word,scalar,magnitude,is_nan,sign_mask)
+block signed_unit(su_magnitude:u64,su_sign:u64,su_nan:bool)
+  zero:u64 = const() {"value":0}
+  one_bits:u64 = const() {"value":15360}
+  signed_one:u64 = bit.or(one_bits,su_sign)
+  is_zero:bool = compare.eq(su_magnitude,zero)
+  zero_result:bool = bool.or(is_zero,su_nan)
+  result:u64 = select(zero_result,zero,signed_one)
+  ret(result)
+block arithmetic(ar_action:u64,ar_word:u64,ar_scalar:u64,ar_magnitude:u64,ar_nan:bool,ar_sign_mask:u64)
+  one:u64 = const() {"value":1}
+  negate:bool = compare.eq(ar_action,one)
+  negated:u64 = bit.xor(ar_word,ar_sign_mask)
+  raw_result:u64 = select(negate,negated,ar_magnitude)
+  ar_zero:u64 = const() {"value":0}
+  scalar_path:bool = compare.ne(ar_scalar,ar_zero)
+  convert_nan:bool = bool.and(ar_nan,scalar_path)
+  branch convert_nan scalar_nan(raw_result) raw(raw_result)
+block scalar_nan(sn_raw:u64)
+  quiet:u64 = const() {"value":512}
+  converted:u64 = bit.or(sn_raw,quiet)
+  ret(converted)
+block raw(raw_word:u64)
+  ret(raw_word)
+end
