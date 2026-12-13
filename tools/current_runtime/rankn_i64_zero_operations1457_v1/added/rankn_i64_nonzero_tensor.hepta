@@ -1,0 +1,80 @@
+fn rankn_i64_nonzero_tensor(s:mutbuf,source:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,source:u64)
+  admitted:u64 = call(s,source) {"function":"rankn_i64_binary_admit"}
+  start_zero:u64 = const() {"value":0}
+  admission_valid:bool = compare.ne(admitted,start_zero)
+  branch admission_valid count(s,source) failed(s)
+block count(co_s:mutbuf,co_source:u64)
+  encoded_nnz:u64 = call(co_s,co_source) {"function":"rankn_i64_nonzero_count"}
+  co_zero:u64 = const() {"value":0}
+  counted:bool = compare.ne(encoded_nnz,co_zero)
+  branch counted geometry(co_s,co_source,encoded_nnz) failed(co_s)
+block geometry(ge_s:mutbuf,ge_source:u64,ge_encoded_nnz:u64)
+  ge_one:u64 = const() {"value":1}
+  nnz:u64 = int.sub.wrap(ge_encoded_nnz,ge_one)
+  source_p:u64 = call(ge_s,ge_source) {"function":"dptr"}
+  input_rank:u64 = call(ge_s,source_p) {"function":"getw"}
+  rank_limit:u64 = const() {"value":64}
+  valid_rank:bool = compare.le(input_rank,rank_limit)
+  branch valid_rank allocate(ge_s,ge_source,nnz,input_rank) corrupt(ge_s)
+block allocate(al_s:mutbuf,al_source:u64,al_nnz:u64,al_rank:u64)
+  geometry_bytes:u64 = const() {"value":96}
+  geo:u64 = call(al_s,geometry_bytes) {"function":"alloc"}
+  al_zero:u64 = const() {"value":0}
+  allocation_error:u64 = call(al_s,al_zero) {"function":"getw"}
+  allocated:bool = compare.eq(allocation_error,al_zero)
+  branch allocated shape(al_s,al_source,al_nnz,al_rank,geo) failed(al_s)
+block shape(sh_s:mutbuf,sh_source:u64,sh_nnz:u64,sh_rank:u64,sh_geo:u64)
+  hold_field:u64 = const() {"value":80}
+  hold:u64 = call(sh_s,hold_field) {"function":"getw"}
+  shape_field:u64 = const() {"value":64}
+  output_shape:u64 = int.add.wrap(sh_geo,shape_field)
+  row_size_written:u64 = call(sh_s,output_shape,sh_nnz) {"function":"putw"}
+  width:u64 = const() {"value":8}
+  second_shape:u64 = int.add.wrap(output_shape,width)
+  column_size_written:u64 = call(sh_s,second_shape,sh_rank) {"function":"putw"}
+  stride_field:u64 = const() {"value":80}
+  first_stride:u64 = int.add.wrap(sh_geo,stride_field)
+  sh_one:u64 = const() {"value":1}
+  row_stride_written:u64 = call(sh_s,first_stride,sh_one) {"function":"putw"}
+  second_stride:u64 = int.add.wrap(first_stride,width)
+  column_stride_written:u64 = call(sh_s,second_stride,sh_nnz) {"function":"putw"}
+  output_rank:u64 = const() {"value":2}
+  encoded_elements:u64 = call(sh_s,output_rank,output_shape) {"function":"rankn_i64_binary_count"}
+  sh_zero:u64 = const() {"value":0}
+  count_valid:bool = compare.ne(encoded_elements,sh_zero)
+  branch count_valid descriptor(sh_s,sh_source,sh_nnz,sh_geo,hold,encoded_elements) failed(sh_s)
+block descriptor(de_s:mutbuf,de_source:u64,de_nnz:u64,de_geo:u64,de_hold:u64,de_encoded_elements:u64)
+  de_one:u64 = const() {"value":1}
+  elements:u64 = int.sub.wrap(de_encoded_elements,de_one)
+  dtype:u64 = const() {"value":2}
+  de_rank:u64 = const() {"value":2}
+  de_zero:u64 = const() {"value":0}
+  node:u64 = call(de_s,dtype,de_rank,elements,elements,de_zero,de_geo,de_hold,de_zero) {"function":"rankn_make_descriptor"}
+  made:bool = compare.ne(node,de_zero)
+  branch made fill(de_s,de_source,de_nnz,node) failed(de_s)
+block fill(fi_s:mutbuf,fi_source:u64,fi_nnz:u64,fi_node:u64)
+  filled:u64 = call(fi_s,fi_source,fi_node,fi_nnz) {"function":"rankn_i64_nonzero_fill"}
+  fi_zero:u64 = const() {"value":0}
+  complete:bool = compare.ne(filled,fi_zero)
+  branch complete validate(fi_s,fi_node) failed(fi_s)
+block validate(va_s:mutbuf,va_node:u64)
+  valid:u64 = call(va_s,va_node) {"function":"rankn_descriptor_valid"}
+  va_one:u64 = const() {"value":1}
+  checked:bool = compare.eq(valid,va_one)
+  branch checked done(va_node) corrupt(va_s)
+block done(done_node:u64)
+  ret(done_node)
+block failed(fa_s:mutbuf)
+  fa_zero:u64 = const() {"value":0}
+  failure:u64 = call(fa_s,fa_zero) {"function":"getw"}
+  missing_error:bool = compare.eq(failure,fa_zero)
+  branch missing_error corrupt(fa_s) zero_result()
+block corrupt(cr_s:mutbuf)
+  corrupt_status:u64 = const() {"value":9}
+  corrupt_result:u64 = call(cr_s,corrupt_status) {"function":"terror"}
+  ret(corrupt_result)
+block zero_result()
+  result_zero:u64 = const() {"value":0}
+  ret(result_zero)
+end
