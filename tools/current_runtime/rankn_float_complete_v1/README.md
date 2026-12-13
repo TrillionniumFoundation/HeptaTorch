@@ -30,11 +30,11 @@ and performed its own link. The unchanged complete build reader checked both
 runs, their tool streams, stack budgets, object bytes and executable bytes.
 The retained report is [evidence/remote-cold-pair.json](evidence/remote-cold-pair.json).
 
-The production profile grants build identity only. Final-image numerical,
-lifetime, empty-boundary, legacy and original35/F64 qualifications are separate
-required executions. A parent source inverse does not transfer an older
-executable's numerical results. The canonical800 source and default
-integrated1409 build selection are unchanged.
+The production profile grants build identity only. Fresh final-image numerical,
+lifetime, empty-boundary and finite legacy executions have now passed the
+explicit populations below. Original35 and public F64 remain separate pending
+successor gates. A parent source inverse does not transfer an older executable's
+numerical results. Canonical800 and default integrated1409 remain unchanged.
 
 ## Reproduce a fresh native build
 
@@ -62,3 +62,50 @@ identities. The two ai395 builds and all subsequent tests have new durable
 process identities and fresh retained records. The original full target remains
 2,590 native declarations, 688 derivative declarations and 17 subsystem
 contracts; these finite kernels do not close those complete contracts.
+
+## Fresh final-image finite qualification
+
+The retained [qualification summary](evidence/qualification.json) links each
+original compact report by SHA-256 and identifies its authoritative process.
+All runs below bind the source and ELF above; no parent acceptance is inherited.
+
+| Population | Recipes | Calls or checks | Result |
+| --- | ---: | ---: | --- |
+| F32 add/sub/mul | 496 | 1,488 calls | PASS |
+| F64 add/sub/mul | 512 | 1,536 calls | PASS |
+| F32 division | 572 | 572 calls | PASS |
+| F64 division | 588 | 588 calls | PASS |
+| F32/F64 neg/abs/sign | 564 | 1,692 calls | PASS |
+| F32/F64 eq/ne/lt/le/gt/ge | 916 | 5,496 calls | PASS |
+| F32/F64 six classifications | 564 | 3,384 calls | PASS |
+| Empty construction boundaries | 150 | 90 successes / 60 refusals | PASS |
+| Finite legacy coexistence | 3 sessions | 1,494 checks / 423 frames | PASS |
+
+The seven floating populations contain 4,212 recipes, 14,756 calls and 128,948
+output words. Actual fixed Torch 2.15.0+cpu observations match all eleven output
+fields. Their matrices plus controls undergo full independent physical replay:
+32,969 frames, 32,954 complete Owner observations and 281 native children.
+See [arithmetic, unary and comparison adapters](../../../tests/rankn_float_complete_v1/README.md)
+and [classification adapters](../../../tests/rankn_float_complete_classify_v1/README.md).
+
+Controls preserve 420 original refusal transactions, two additional mixed-dtype
+rollbacks, 160 retained-view calls and 32 actual allocation failures with later
+smaller same-process recoveries. The six original huge-empty constructors now
+succeed explicitly and pass 18 original unary calls against the corresponding
+records in the full 570-input reference. Their old error codes, new successes
+and unchanged inputs remain in the reports; these calls are additional to the
+14,756 established calls.
+
+The separate [empty150 report](evidence/final-empty.json) includes all eleven
+Torch fields, 84 retained-root views and 523 native frames / 666 complete Owner
+observations. Its controller reads and checks the entire Owner data; an extra
+independent empty-replay program was not run. Eighteen other inherited
+nonempty/rank resource-domain differences remain explicit in its source suite.
+The [legacy report](evidence/final-legacy.json) includes full independent replay
+of 59,417,040 rollback bytes. These finite results do not replace original35.
+
+The [source-profile report](evidence/all19-source.json) separately validates all
+19 source profiles and negative CLI controls. It performs no native numerical
+execution. The required full successor gates remain 33 original source gates,
+1,124 public-F64 cases / 1,175 sessions, and 35 groups / 16,365 original cases.
+Their preparation is underway; none is promoted from the finite results above.

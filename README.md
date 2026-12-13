@@ -1,25 +1,41 @@
 # HeptaTorch
 
-## Combined floating runtime1593 (2026-12-13)
+## Combined floating runtime1593: actual finite acceptance (2026-12-13)
 
-The native F32/F64 arithmetic, unary, comparison and classification kernels now
-compose with the empty-geometry repair in one complete 1,593-function source.
-Two fresh 30-object cold builds on ai395 independently emitted the same ELF;
-the complete build reader checked both runs and their raw build inputs.
-Source: 33b011029198fe8d4101315839be541b3e21343d5e3315472c4220249f5ce3cf.
+F32/F64 arithmetic, unary, comparison and classification operations now pass
+fresh execution on the same 1,593-function / 30-object HIA image, including the
+two-function empty-geometry repair. Two independent cold builds emitted the
+same native executable. Source: 33b011029198fe8d4101315839be541b3e21343d5e3315472c4220249f5ce3cf.
 ELF: 80a620e5c8270e3d5577106617f619f1b82f5b62bce4c269c436e2833af5024c.
 
-Final-image numerical, lifetime, finite legacy and full original35/F64 gates
-remain separate required executions. The earlier temporary local environment
-reset before the final numerical runs yielded authoritative completion
-receipts; those runs are interrupted/unverified. The exact source identities
-were recovered, and fresh durable tests are running on ai395. No missing
-historical report was reconstructed from a summary.
+| Same-image population | Actual result |
+| --- | --- |
+| F32/F64 add/sub/mul/div and neg/abs/sign | 2,732 recipes / 5,876 calls; all eleven fixed-Torch output fields and complete physical replay PASS |
+| Six F32/F64 comparisons | 916 pairs / 5,496 calls / 43,368 Bool values; full comparison and replay PASS |
+| Six F32/F64 classifications | 564 inputs / 3,384 calls / 32,616 Bool values; full comparison and replay PASS |
+| Empty construction | 150 cases: 90 accepted, 60 transaction refusals, 84 retained-root views; the six original huge-empty differences and 18 unary calls PASS |
+| Finite legacy coexistence | 423 frames / 1,494 checks / 3 sessions and complete independent rollback replay PASS |
+| Registered source profiles | All 19 complete source profiles and existing-output, unknown-profile and wrong-tool controls PASS |
 
-The current canonical source and default build selection remain unchanged.
-Full-contract closure is still 0 / 0 / 0 against the fixed 2,590 / 688 / 17 target.
+The three floating rows total 14,756 established calls. Their ordinary matrices
+and additional controls consume 32,969 frames and 32,954 complete Owner
+observations across 281 native processes. Controls retain 420 original refusals,
+two additional mixed-dtype rollback transactions, 160 retained-view calls and
+32 actual allocation failures with later smaller same-process successes.
+The empty150 controller separately checks all complete Owner observations;
+no extra independent empty-replay program is claimed.
 
-[Combined source and retained cold-build records](tools/current_runtime/rankn_float_complete_v1/README.md).
+[Same-image adapters and reports](tests/rankn_float_complete_v1/README.md),
+[classification qualification](tests/rankn_float_complete_classify_v1/README.md),
+and [combined identity and remaining gates](tools/current_runtime/rankn_float_complete_v1/README.md)
+retain the exact populations, source pins, durable exits and replay records.
+Interrupted local attempts remain unverified; the results above are new ai395
+executions with retained evidence. Full original35 (35 groups / 16,365 cases)
+and separate public F64 (1,124 cases / 1,175 sessions) require their own actual
+successor acceptance. Preparations are in progress and are not counted as PASS.
+Canonical800 and default integrated1409 remain unchanged. The fixed complete
+PyTorch target remains 2,590 native declarations / 688 derivative declarations /
+17 subsystem contracts, with full-contract closure 0 / 0 / 0.
 
 ## Native floating comparisons and empty geometry (2026-12-13)
 
