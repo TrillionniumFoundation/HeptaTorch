@@ -1,5 +1,31 @@
 # 当前 HIA 重写审计
 
+## Native copysign1603: actual finite acceptance (2026-12-13)
+
+The complete floating/empty1593 HIA source now has a separately qualified
+F32/F64 tensor/tensor copysign successor. Commands 175/176 support same-dtype
+rank-N broadcasting and independent output ownership. The native leaf copies
+only the sign bit, preserving the left operand's complete exponent and payload.
+
+The complete source contains 1,603 functions: ten additions, a new outer
+dispatcher and 1,592 other parent functions unchanged. Two actual independent
+cold builds each compile 30 objects and emit the same ELF. The new image passes
+1,030 input pairs / 13,336 elements, including 18 huge-empty broadcasts, with
+all eleven fixed-Torch output fields and full 5,215-frame / 5,150-Owner replay.
+Additional controls pass 94 refused transactions, 40 retained-view calls and
+six actual allocation failures followed by six smaller same-process successes;
+all 280 control frames and 324 Owner observations are replayed.
+
+[Complete HIA implementation](../tools/current_runtime/rankn_float_copysign_v1/README.md)
+and [actual qualification and retained failures](../tests/rankn_float_copysign_v1/README.md)
+record the exact source, native image, fixed reference and durable execution
+identities. The reference uses an independent fixed-wheel installation whose
+complete immutable members, installed modes and Python/support files are
+verified before and after collection. These results apply to copysign1603;
+parent-image qualification is not transferred. Other operators on this image,
+full original35/F64, canonical promotion and the complete PyTorch contracts
+continue to require their own acceptance.
+
 ## Combined floating runtime1593: actual finite acceptance (2026-12-13)
 
 F32/F64 arithmetic, unary, comparison and classification operations now pass
