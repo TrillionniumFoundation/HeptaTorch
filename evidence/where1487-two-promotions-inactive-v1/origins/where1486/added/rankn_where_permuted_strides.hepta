@@ -1,0 +1,69 @@
+fn rankn_where_permuted_strides(start_s:mutbuf,start_ctx:u64,start_perm:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(start_s:mutbuf,start_ctx:u64,start_perm:u64)
+  v0:u64 = const() {"value":48}
+  v1:u64 = int.add.wrap(start_ctx,v0)
+  v2:u64 = call(start_s,v1) {"function":"getw"}
+  v3:u64 = const() {"value":256}
+  v4:u64 = int.add.wrap(start_ctx,v3)
+  v5:u64 = const() {"value":8}
+  v6:u64 = int.mul.wrap(v2,v5)
+  v7:u64 = int.add.wrap(v4,v6)
+  v8:u64 = const() {"value":0}
+  jump reversed_scan(start_s,start_ctx,start_perm,v2,v4,v7,v8)
+block reversed_scan(reversed_scan_s:mutbuf,reversed_scan_ctx:u64,reversed_scan_perm:u64,reversed_scan_rank:u64,reversed_scan_shape:u64,reversed_scan_strides:u64,reversed_scan_position:u64)
+  v9:bool = compare.lt(reversed_scan_position,reversed_scan_rank)
+  branch v9 reversed_axis(reversed_scan_s,reversed_scan_ctx,reversed_scan_perm,reversed_scan_rank,reversed_scan_shape,reversed_scan_strides,reversed_scan_position) contiguous(reversed_scan_s,reversed_scan_rank,reversed_scan_shape,reversed_scan_strides)
+block reversed_axis(reversed_axis_s:mutbuf,reversed_axis_ctx:u64,reversed_axis_perm:u64,reversed_axis_rank:u64,reversed_axis_shape:u64,reversed_axis_strides:u64,reversed_axis_position:u64)
+  v10:u64 = const() {"value":1}
+  v11:u64 = int.sub.wrap(reversed_axis_rank,v10)
+  v12:u64 = int.sub.wrap(v11,reversed_axis_position)
+  v13:u64 = const() {"value":8}
+  v14:u64 = int.mul.wrap(reversed_axis_position,v13)
+  v15:u64 = int.add.wrap(reversed_axis_perm,v14)
+  v16:u64 = call(reversed_axis_s,v15) {"function":"getw"}
+  v17:bool = compare.eq(v16,v12)
+  v18:u64 = const() {"value":1}
+  v19:u64 = int.add.wrap(reversed_axis_position,v18)
+  branch v17 reversed_scan(reversed_axis_s,reversed_axis_ctx,reversed_axis_perm,reversed_axis_rank,reversed_axis_shape,reversed_axis_strides,v19) begin_write(reversed_axis_s,reversed_axis_ctx,reversed_axis_perm,reversed_axis_rank,reversed_axis_shape,reversed_axis_strides)
+block contiguous(contiguous_s:mutbuf,contiguous_rank:u64,contiguous_shape:u64,contiguous_strides:u64)
+  v20:u64 = call(contiguous_s,contiguous_rank,contiguous_shape,contiguous_strides) {"function":"rankn_i64_binary_strides"}
+  ret(v20)
+block begin_write(begin_write_s:mutbuf,begin_write_ctx:u64,begin_write_perm:u64,begin_write_rank:u64,begin_write_shape:u64,begin_write_strides:u64)
+  v21:u64 = const() {"value":16}
+  v22:u64 = int.add.wrap(begin_write_ctx,v21)
+  v23:u64 = call(begin_write_s,v22) {"function":"getw"}
+  v24:u64 = const() {"value":0}
+  jump position(begin_write_s,begin_write_perm,begin_write_rank,begin_write_shape,begin_write_strides,v24,v23,v23)
+block position(position_s:mutbuf,position_perm:u64,position_rank:u64,position_shape:u64,position_strides:u64,position_position:u64,position_bytes:u64,position_width:u64)
+  v25:bool = compare.lt(position_position,position_rank)
+  branch v25 write_stride(position_s,position_perm,position_rank,position_shape,position_strides,position_position,position_bytes,position_width) normalize(position_s,position_rank,position_shape,position_strides)
+block write_stride(write_stride_s:mutbuf,write_stride_perm:u64,write_stride_rank:u64,write_stride_shape:u64,write_stride_strides:u64,write_stride_position:u64,write_stride_bytes:u64,write_stride_width:u64)
+  v26:u64 = const() {"value":8}
+  v27:u64 = int.mul.wrap(write_stride_position,v26)
+  v28:u64 = int.add.wrap(write_stride_perm,v27)
+  v29:u64 = call(write_stride_s,v28) {"function":"getw"}
+  v30:u64 = const() {"value":8}
+  v31:u64 = int.mul.wrap(v29,v30)
+  v32:u64 = const() {"value":1}
+  v33:u64 = const() {"value":63}
+  v34:u64 = int.shl.checked(v32,v33)
+  v35:bool = compare.ge(write_stride_bytes,v34)
+  v36:u64 = const() {"value":0}
+  v37:u64 = int.sub.wrap(v36,write_stride_bytes)
+  v38:u64 = select(v35,v37,write_stride_bytes)
+  v39:u64 = int.div.checked(v38,write_stride_width)
+  v40:u64 = const() {"value":0}
+  v41:u64 = int.sub.wrap(v40,v39)
+  v42:u64 = select(v35,v41,v39)
+  v43:u64 = int.add.wrap(write_stride_strides,v31)
+  v44:u64 = call(write_stride_s,v43,v42) {"function":"putw"}
+  v45:u64 = int.add.wrap(write_stride_shape,v31)
+  v46:u64 = call(write_stride_s,v45) {"function":"getw"}
+  v47:u64 = int.mul.wrap(write_stride_bytes,v46)
+  v48:u64 = const() {"value":1}
+  v49:u64 = int.add.wrap(write_stride_position,v48)
+  jump position(write_stride_s,write_stride_perm,write_stride_rank,write_stride_shape,write_stride_strides,v49,v47,write_stride_width)
+block normalize(normalize_s:mutbuf,normalize_rank:u64,normalize_shape:u64,normalize_strides:u64)
+  v50:u64 = call(normalize_s,normalize_rank,normalize_shape,normalize_strides) {"function":"rankn_i64_empty_normalize_strides"}
+  ret(v50)
+end

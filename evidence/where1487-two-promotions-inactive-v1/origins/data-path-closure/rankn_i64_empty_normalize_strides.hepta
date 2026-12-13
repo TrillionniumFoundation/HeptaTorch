@@ -1,0 +1,50 @@
+fn rankn_i64_empty_normalize_strides(s:mutbuf,rank:u64,shape:u64,strides:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,rank:u64,shape:u64,strides:u64)
+  jump axis(s,rank,shape,strides,rank)
+block axis(ax_s:mutbuf,ax_rank:u64,ax_shape:u64,ax_strides:u64,ax_remaining:u64)
+  ax_zero:u64 = const() {"value":0}
+  more:bool = compare.ne(ax_remaining,ax_zero)
+  branch more read_stride(ax_s,ax_rank,ax_shape,ax_strides,ax_remaining) done()
+block read_stride(rd_s:mutbuf,rd_rank:u64,rd_shape:u64,rd_strides:u64,rd_remaining:u64)
+  one:u64 = const() {"value":1}
+  current:u64 = int.sub.wrap(rd_remaining,one)
+  width:u64 = const() {"value":8}
+  delta:u64 = int.mul.wrap(current,width)
+  at:u64 = int.add.wrap(rd_strides,delta)
+  stride:u64 = call(rd_s,at) {"function":"getw"}
+  sign:u64 = const() {"value":9223372036854775808}
+  negative:bool = compare.ge(stride,sign)
+  branch negative repair(rd_s,rd_rank,rd_shape,rd_strides,rd_remaining,current,at) axis(rd_s,rd_rank,rd_shape,rd_strides,current)
+block repair(re_s:mutbuf,re_rank:u64,re_shape:u64,re_strides:u64,re_remaining:u64,re_current:u64,re_at:u64)
+  last:bool = compare.eq(re_remaining,re_rank)
+  re_one:u64 = const() {"value":1}
+  branch last write_stride(re_s,re_rank,re_shape,re_strides,re_current,re_at,re_one) next_axis(re_s,re_rank,re_shape,re_strides,re_remaining,re_current,re_at)
+block next_axis(nx_s:mutbuf,nx_rank:u64,nx_shape:u64,nx_strides:u64,nx_remaining:u64,nx_current:u64,nx_at:u64)
+  nx_width:u64 = const() {"value":8}
+  next_delta:u64 = int.mul.wrap(nx_remaining,nx_width)
+  next_stride_at:u64 = int.add.wrap(nx_strides,next_delta)
+  next_shape_at:u64 = int.add.wrap(nx_shape,next_delta)
+  next_stride:u64 = call(nx_s,next_stride_at) {"function":"getw"}
+  next_extent:u64 = call(nx_s,next_shape_at) {"function":"getw"}
+  nx_zero:u64 = const() {"value":0}
+  nx_one:u64 = const() {"value":1}
+  next_empty:bool = compare.eq(next_extent,nx_zero)
+  factor:u64 = select(next_empty,nx_one,next_extent)
+  signed_max:u64 = const() {"value":9223372036854775807}
+  limit:u64 = int.div.checked(signed_max,factor)
+  representable:bool = compare.le(next_stride,limit)
+  branch representable multiply(nx_s,nx_rank,nx_shape,nx_strides,nx_current,nx_at,next_stride,factor) shape_error(nx_s)
+block multiply(mu_s:mutbuf,mu_rank:u64,mu_shape:u64,mu_strides:u64,mu_current:u64,mu_at:u64,mu_stride:u64,mu_factor:u64)
+  repaired:u64 = int.mul.wrap(mu_stride,mu_factor)
+  jump write_stride(mu_s,mu_rank,mu_shape,mu_strides,mu_current,mu_at,repaired)
+block write_stride(wr_s:mutbuf,wr_rank:u64,wr_shape:u64,wr_strides:u64,wr_current:u64,wr_at:u64,wr_value:u64)
+  stored:u64 = call(wr_s,wr_at,wr_value) {"function":"putw"}
+  jump axis(wr_s,wr_rank,wr_shape,wr_strides,wr_current)
+block done()
+  success:u64 = const() {"value":1}
+  ret(success)
+block shape_error(er_s:mutbuf)
+  error:u64 = const() {"value":2}
+  refused:u64 = call(er_s,error) {"function":"terror"}
+  ret(refused)
+end

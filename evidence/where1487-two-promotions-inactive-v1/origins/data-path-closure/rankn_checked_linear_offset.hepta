@@ -1,0 +1,56 @@
+fn rankn_checked_linear_offset(s:mutbuf,rank:u64,shape:u64,strides:u64,index:u64,available:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,rank:u64,shape:u64,strides:u64,index:u64,available:u64)
+  zero:u64 = const() {"value":0}
+  limit:u64 = const() {"value":64}
+  bad_rank:bool = compare.gt(rank,limit)
+  no_storage:bool = compare.eq(available,zero)
+  invalid:bool = bool.or(bad_rank,no_storage)
+  branch invalid failure() begin(s,rank,shape,strides,index,available)
+block begin(bs:mutbuf,br:u64,bshape:u64,bstrides:u64,bi:u64,bavailable:u64)
+  one_b:u64 = const() {"value":1}
+  max_offset:u64 = int.sub.wrap(bavailable,one_b)
+  offset_zero:u64 = const() {"value":0}
+  jump axis(bs,bshape,bstrides,br,bi,offset_zero,max_offset)
+block axis(as:mutbuf,ashape:u64,astrides:u64,ar:u64,ai:u64,ao:u64,amax:u64)
+  zero_a:u64 = const() {"value":0}
+  more:bool = compare.gt(ar,zero_a)
+  branch more dimension(as,ashape,astrides,ar,ai,ao,amax) finish(ai,ao)
+block dimension(ds:mutbuf,dshape:u64,dstrides:u64,dr:u64,di:u64,doff:u64,dmax:u64)
+  one_d:u64 = const() {"value":1}
+  axis_d:u64 = int.sub.wrap(dr,one_d)
+  eight_d:u64 = const() {"value":8}
+  relative_d:u64 = int.mul.wrap(axis_d,eight_d)
+  shape_at:u64 = int.add.wrap(dshape,relative_d)
+  size:u64 = call(ds,shape_at) {"function":"getw"}
+  zero_d:u64 = const() {"value":0}
+  empty:bool = compare.eq(size,zero_d)
+  branch empty failure() coordinate(ds,dshape,dstrides,axis_d,di,doff,dmax,relative_d,size)
+block coordinate(cs:mutbuf,cshape:u64,cstrides:u64,cr:u64,ci:u64,co:u64,cmax:u64,crel:u64,csize:u64)
+  coord:u64 = int.rem.checked(ci,csize)
+  next_index:u64 = int.div.checked(ci,csize)
+  stride_at:u64 = int.add.wrap(cstrides,crel)
+  stride:u64 = call(cs,stride_at) {"function":"getw"}
+  zero_c:u64 = const() {"value":0}
+  no_contribution:bool = compare.eq(coord,zero_c)
+  branch no_contribution axis(cs,cshape,cstrides,cr,next_index,co,cmax) bound(cs,cshape,cstrides,cr,next_index,co,cmax,coord,stride)
+block bound(vs:mutbuf,vshape:u64,vstrides:u64,vr:u64,vi:u64,vo:u64,vmax:u64,vcoord:u64,vstride:u64)
+  remaining:u64 = int.sub.wrap(vmax,vo)
+  stride_limit:u64 = int.div.checked(remaining,vcoord)
+  outside:bool = compare.gt(vstride,stride_limit)
+  branch outside failure() accumulate(vs,vshape,vstrides,vr,vi,vo,vmax,vcoord,vstride)
+block accumulate(xs:mutbuf,xshape:u64,xstrides:u64,xr:u64,xi:u64,xo:u64,xmax:u64,xcoord:u64,xstride:u64)
+  contribution:u64 = int.mul.wrap(xcoord,xstride)
+  new_offset:u64 = int.add.wrap(xo,contribution)
+  jump axis(xs,xshape,xstrides,xr,xi,new_offset,xmax)
+block finish(fi:u64,fo:u64)
+  zero_f:u64 = const() {"value":0}
+  in_range:bool = compare.eq(fi,zero_f)
+  branch in_range success(fo) failure()
+block success(result_offset:u64)
+  one_s:u64 = const() {"value":1}
+  encoded:u64 = int.add.wrap(result_offset,one_s)
+  ret(encoded)
+block failure()
+  absent:u64 = const() {"value":0}
+  ret(absent)
+end
