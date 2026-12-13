@@ -10,6 +10,7 @@ HeptaTorch 使用 **HIA 原生源码**实现张量数值、对象分配、梯度
 
 | 实现或候选 | 已完成的实际工作 | 剩余验收 |
 | --- | --- | --- |
+| 1493 unified HIA .data integration | Restores the published public F64/F16/BF16 branch in the complete 1493 source; all other 1,492 functions unchanged. | [Complete source and composer](tools/current_runtime/tensor_data_alias1493_v1/README.md); own SOURCE, cold build and numerical execution pending. |
 | where1487 guard235 own native | Exact fixed48: 45 numerical successes, 2 original broadcast refusals, 1 reference-only constructor rejection; 83 protocol transactions; all 1,182 files received. | [Complete original execution and records](evidence/where1487-guard235-native14d96/README.md); no upstream/default-entry completion claim. |
 | Fixed-three original pool restoration | **Complete 14d17 read-only census and 14e69 restoration**: all 25,026 original members restored; full 37-part published census and 95-part prerequisite tables read back; original Python 3.12.16 metadata startup passed. | [Complete original sources, SDKs, tables and root verification](evidence/wide-data-fixed3-original-pool-restoration14e69/README.md). Original FAILED/127 preserved; numerical reference and candidate-specific native qualification remain separate. Default800 and full-target 0/0/0 unchanged. |
 | Fill1493 own cold14d54 | Actual success:28 fresh objects+link,1493 core functions; ELF6258688B/144944237dbf…; stack179600B | [Complete cold-build evidence](evidence/fill1493-own-cold14d54/README.md); numerical validation remains pending; original14a9e failure retained |
