@@ -1,0 +1,9 @@
+# Inactive masked_scatter161 HIA implementation
+
+This increment adds eight complete HIA functions over the exact 1,467-function masked_select parent, plus one dispatcher replacement. The reconstructed 1,475-function candidate is 4,825,816 bytes, SHA-256 caedcca614e7a8c9bb6cd2c84f0017dbb0524a9406405a866338b7349be7f8b1. All 1,466 other parent functions remain byte-identical, and the full inverse restores all 4,786,676 parent bytes.
+
+The implementation is in [tensor_masked_scatter_v1](../../tools/current_runtime/tensor_masked_scatter_v1/README.md). It admits three detached CPU input handles, broadcasts self and Bool mask, consumes source in its own logical C order, checks source length before result allocation, rebuilds input caches after allocation, and creates independent output Storage and Version identities. The public transaction retains the existing whole-Owner rollback boundary.
+
+All 22 source and metadata files are bound in [the complete root review](root-review.json). The four JavaScript generators reproduce the exact eight HIA bodies and dispatcher. The static text checks cover block variables, branch/call signatures and mutable-buffer argument uniqueness. The original ambiguous closure count is preserved with an explicit correction: the operation data path has 110 defined functions (7 new and 103 parent); complete delegation reaches 1,227 defined functions (8 new and 1,219 parent), plus three existing external functions.
+
+This is an inactive implementation, with no original HIA parser, compiler, Torch-reference, native, resource or independent replay result claimed. The raw Bool copy behavior and fresh output Version are explicitly provisional until the separate fixed-wheel diagnostic is complete. The complete PyTorch declarations, derivatives and system requirements remain open; this increment does not change canonical default800.

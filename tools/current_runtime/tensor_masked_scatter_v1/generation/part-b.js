@@ -1,0 +1,35 @@
+function(Fn) {
+ const M="mutbuf",U="u64",f=new Fn("rankn_masked_scatter_fill",[["s",M],["ctx",U]]);let a=f.a,z=f.c(0);f.jump("loop",[a.s,a.ctx,z,z]);
+ a=f.block("loop",[["s",M],["ctx",U],["index",U],["consumed",U]]);
+ f.branch(f.cmp("lt",a.index,f.get(a.s,a.ctx,40)),"mask",[a.s,a.ctx,a.index,a.consumed],"done",[a.s,a.ctx,a.consumed]);
+ a=f.block("mask",[["s",M],["ctx",U],["index",U],["consumed",U]]);
+ const mr=f.get(a.s,a.ctx,104),ms=f.get(a.s,a.ctx,112),mt=f.get(a.s,a.ctx,120),ma=f.get(a.s,a.ctx,136),mo=f.call("rankn_checked_broadcast_offset",[a.s,f.get(a.s,a.ctx,48),f.at(a.ctx,256),mr,ms,mt,a.index,ma]);
+ f.branch(f.cmp("ne",mo,f.c(0)),"predicate",[a.s,a.ctx,a.index,a.consumed,mo],"corrupt",[a.s]);
+ a=f.block("predicate",[["s",M],["ctx",U],["index",U],["consumed",U],["encoded",U]]);
+ const one=f.c(1),mask=f.call("typed_load",[a.s,f.add(f.get(a.s,a.ctx,128),f.sub(a.encoded,one)),one]);
+ f.branch(f.cmp("ne",mask,f.c(0)),"source",[a.s,a.ctx,a.index,a.consumed],"self",[a.s,a.ctx,a.index,a.consumed]);
+ a=f.block("source",[["s",M],["ctx",U],["index",U],["consumed",U]]);
+ const bound=f.and(f.cmp("lt",a.consumed,f.get(a.s,a.ctx,56)),f.cmp("lt",a.consumed,f.get(a.s,a.ctx,176)));
+ f.branch(bound,"source_offset",[a.s,a.ctx,a.index,a.consumed],"corrupt",[a.s]);
+ a=f.block("source_offset",[["s",M],["ctx",U],["index",U],["consumed",U]]);
+ const so=f.call("rankn_checked_linear_offset",[a.s,f.get(a.s,a.ctx,184),f.get(a.s,a.ctx,192),f.get(a.s,a.ctx,200),a.consumed,f.get(a.s,a.ctx,216)]);
+ f.branch(f.cmp("ne",so,f.c(0)),"source_word",[a.s,a.ctx,a.index,a.consumed,so],"corrupt",[a.s]);
+ a=f.block("source_word",[["s",M],["ctx",U],["index",U],["consumed",U],["encoded",U]]);
+ const w=f.get(a.s,a.ctx,16),at=f.add(f.get(a.s,a.ctx,208),f.mul(f.sub(a.encoded,f.c(1)),w)),raw=f.call("typed_load",[a.s,at,w]),isBool=f.cmp("eq",f.get(a.s,a.ctx,8),f.c(1)),norm=f.sel(f.cmp("ne",raw,f.c(0)),f.c(1),f.c(0)),word=f.sel(isBool,norm,raw);
+ f.jump("write",[a.s,a.ctx,a.index,f.add(a.consumed,f.c(1)),word]);
+ a=f.block("self",[["s",M],["ctx",U],["index",U],["consumed",U]]);
+ const xo=f.call("rankn_checked_broadcast_offset",[a.s,f.get(a.s,a.ctx,48),f.at(a.ctx,256),f.get(a.s,a.ctx,64),f.get(a.s,a.ctx,72),f.get(a.s,a.ctx,80),a.index,f.get(a.s,a.ctx,96)]);
+ f.branch(f.cmp("ne",xo,f.c(0)),"self_word",[a.s,a.ctx,a.index,a.consumed,xo],"corrupt",[a.s]);
+ a=f.block("self_word",[["s",M],["ctx",U],["index",U],["consumed",U],["encoded",U]]);
+ const sw=f.get(a.s,a.ctx,16),sat=f.add(f.get(a.s,a.ctx,88),f.mul(f.sub(a.encoded,f.c(1)),sw)),selfWord=f.call("typed_load",[a.s,sat,sw]);
+ f.jump("write",[a.s,a.ctx,a.index,a.consumed,selfWord]);
+ a=f.block("write",[["s",M],["ctx",U],["index",U],["consumed",U],["word",U]]);
+ const ow=f.get(a.s,a.ctx,16),delta=f.mul(a.index,ow),end=f.add(delta,ow);
+ f.branch(f.cmp("le",end,f.get(a.s,a.ctx,160)),"store",[a.s,a.ctx,a.index,a.consumed,a.word,ow,delta],"corrupt",[a.s]);
+ a=f.block("store",[["s",M],["ctx",U],["index",U],["consumed",U],["word",U],["width",U],["delta",U]]);
+ const stored=f.call("typed_store",[a.s,f.add(f.get(a.s,a.ctx,152),a.delta),a.width,a.word]);
+ f.branch(f.cmp("eq",stored,f.c(1)),"loop",[a.s,a.ctx,f.add(a.index,f.c(1)),a.consumed],"corrupt",[a.s]);
+ a=f.block("done",[["s",M],["ctx",U],["consumed",U]]);
+ f.branch(f.cmp("eq",a.consumed,f.get(a.s,a.ctx,56)),"success",[],"corrupt",[a.s]);
+ f.block("success");f.ret(f.c(1));f.err("corrupt",9);return {[f.name]:f.finish()};
+}
