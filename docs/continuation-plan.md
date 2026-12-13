@@ -1,5 +1,47 @@
 # Whole-PyTorch HIA rewrite: execution and acceptance plan
 
+## Extended integer populations on runtime1646 (2026-12-13)
+
+Seven more original numerical populations now pass on the same fixed
+1,646-function HIA image, together with their original independent replayers
+and separate resource, lifecycle, protocol and reader controls.
+
+| Original population | Recipe executions | Selected operations |
+| --- | ---: | ---: |
+| I64 C-layout binary | 2,401 | 7,203 |
+| I64 default-layout binary | 2,559 | 7,677 |
+| I64 comparisons | 2,566 | 15,396 |
+| Index select | 3,948 | 3,948 |
+| Index-select supplement | 346 | 346 |
+| Single-axis reductions | 1,334 | 108,368 |
+| Multi-axis reductions | 489 | 47,694 |
+| Total | 13,643 | 190,632 |
+
+All 24 original execution/reader stages pass. The matrices also retain 1,140
+additional invalid-axis selections. Their 64,515 native frames and 259 separate
+resource/protocol frames total 64,774 passed frames. Every original retained
+frame and archived Owner scope is replayed; these older suites do not archive
+a complete Owner for every matrix case, and no broader physical coverage is
+claimed. Full-controller inverse checks preserve the original numerical,
+resource and ownership predicates.
+
+[Exact qualification and reproduction](../tests/rankn_integer_extended_v1/README.md)
+retain original archived references and the freshly recollected 3,948 + 346
+index-select reference populations. The new collection verifies the complete
+private wheel/Python installation before and after under its sole lock.
+
+A separately attempted historical 1396 huge-empty gate remains **FAIL**:
+case F's constructor now returns status 2, matching the fixed Torch rejection,
+while that old gate requires the historical native acceptance. Its failed
+streams and observations are retained separately; its intended 111 frames and
+unexecuted replay add no PASS credit. A new explicit constructor-domain gate is
+being prepared without editing that historical predicate. The recovered
+all-reduce1353 reference alone is also not counted as a native execution.
+
+Canonical800, default integrated1409 and the 23-profile registry are unchanged.
+These results apply to the stated populations on runtime1646; full original35,
+public F64 and whole-PyTorch acceptance remain separate gates.
+
 ## Indexing and shape operations on runtime1646 (2026-12-13)
 
 The same 1,646-function HIA image now passes all three original indexing
