@@ -1,5 +1,35 @@
 # Whole-PyTorch HIA rewrite: execution and acceptance plan
 
+## All ten original float families reexecuted on runtime1660 (2026-12-13)
+
+All **37 original float native/reference/replay stages** now pass on the exact
+standalone 1,660-function image: **7,850 recipes**, **31,434 selected calls**,
+**65,342 total frames**, **65,328 Owner observations**, and **522 native children**.
+The ten matrices retain their full original numerical populations. Six control
+groups include **792 refusal transactions**, **two cross-dtype rollbacks**,
+**320 retained-view calls**, and **62 real allocation failures with recovery**.
+No predecessor native acceptance is transferred.
+
+Only strict build selection, source inventory and provenance functions are
+delegated. All original numerical, physical Owner, lifecycle and allocation
+predicates execute unchanged, with 174 fixed source files checked before and
+after. Exact original Torch collections and their original readers are reused;
+this run does not recollect Torch or broaden historical environment provenance.
+Independent wire/physical replay is qualified, without claiming a second
+independent numerical oracle where semantic checkers or literals are shared.
+
+See `tests/rankn_half_unary_regression_v1/README.md` and
+`tests/rankn_half_unary_regression_v1/reports/qualification.json`. The package
+retains complete original reports, process/provenance receipts, source pins and
+authoritative terminal logs; raw traffic, Owner CAS, reference and cold-build
+trees remain at the exact external paths recorded there.
+
+The 23-profile registry, canonical800/default1409 targets, and full public
+closure counters (**0/2,590 declarations, 0/688 derivative contracts, 0/17
+subsystems**) remain unchanged. Full PyTorch rewrite status remains **HOLD**.
+Genuine-view gather interoperability, remaining current-image regressions,
+the original35 gate, and new half arithmetic have separate acceptance work.
+
 ## Complete original integer regressions on runtime1660 (2026-12-13)
 
 Ten original integer populations now pass on the same standalone 1,660-function
