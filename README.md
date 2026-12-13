@@ -1,5 +1,35 @@
 # HeptaTorch
 
+## Genuine-view gather sharing and lifetime qualification (2026-12-13)
+
+The exact standalone1660 image now passes a new **1,312-case** genuine-view
+interoperability population, with freshly collected fixed Torch references:
+**5,248 gather calls**, **7,872 fill_ calls**, **3,520 real view creations** and
+**11,376 stale-public refusals with complete rollback**. The actual run covers
+**42,082 frames**, **53,376 Owner observations**, and **128,560 eleven-field
+Tensor snapshots** (**1,414,160 field comparisons**) in 82 native children.
+
+Source-only, index-only and both-input views retain their actual roots after
+public-parent releases. Later mutations must affect subsequent gathers while
+all four earlier outputs retain independent Storage and Version state. Sixteen
+I64 cases make source and indices share the same root. The fixed population
+includes 682 index-mutation-sensitive and 820 source-mutation-sensitive cases.
+All native traffic and whole Owner evidence are physically replayed.
+
+The unchanged environment verifier checks 12,567 official wheel members and
+8,399 Python/support files before and after actual Torch collection under the
+same private installation lock. All four stages passed with one unchanged
+source freeze; no production HIA change was required. The numerical oracle is
+the independently executed fixed Torch run. The physical replayer shares the
+event semantic checker and is not claimed as another numerical oracle.
+
+See `tests/rankn_gather_view_interop_v1/README.md` and
+`tests/rankn_gather_view_interop_v1/qualification.json`. This finite CPU/noAD
+scope does not qualify invalid index domains, OOM, autograd, accelerators,
+out variants, original35, or the full public API. The full rewrite remains
+**HOLD**; canonical800/default1409, registry23 and full closure counters remain
+unchanged.
+
 ## All ten original float families reexecuted on runtime1660 (2026-12-13)
 
 All **37 original float native/reference/replay stages** now pass on the exact
