@@ -1,0 +1,63 @@
+{
+  "schema": "heptatorch.root.masked161-pure13d08-index-exact-transport-approval.v1",
+  "status": "APPROVED_EXACT_UNIQUE_READ_ONLY_EVIDENCE_INDEX_TRANSPORT",
+  "review": {
+    "git_blob_sha1": "d73040851b4cc45bb0c587add37cdfe6bed980d8",
+    "bytes": 265543,
+    "sha256": "21b1d8f6e90f408bfee592ba0213869be8c77fe08dc7ec0d0e2762741f57b7e2"
+  },
+  "intent": {
+    "git_blob_sha1": "f40c12a3332dfcefd59ed7b854983365f66278de",
+    "bytes": 22343,
+    "sha256": "44dd1f3d8d5c15a8913b0c3e4ea8b2377a7e2e4182c383cd6be65dd6c4cbf215"
+  },
+  "request": {
+    "host": "ai395",
+    "executable": "/home/qq/heptatorch-work/20261210-96be4b2d/native-activation-oracle-v1/python-base/bin/python3.12",
+    "args": [
+      "-I",
+      "-S",
+      "-B",
+      "-c",
+      "#!/usr/bin/env python3\n\"\"\"Lossless read-only transport of the frozen pure13d08 evidence-file index.\"\"\"\nfrom pathlib import Path\nimport base64\nimport hashlib\nimport json\nimport os\nimport stat\nimport sys\nimport zlib\n\nBLOCK=1024*1024\nPART=45000\n\ndef need(value,message):\n    if not value:raise ValueError(message)\n\ndef encode(value):\n    return (json.dumps(value,sort_keys=True,indent=2,allow_nan=False)+'\\n').encode()\n\ndef identity(s):\n    return dict(device=s.st_dev,inode=s.st_ino,bytes=s.st_size,mode=stat.S_IMODE(s.st_mode),\n                type=stat.S_IFMT(s.st_mode),links=s.st_nlink,mtime_ns=s.st_mtime_ns,ctime_ns=s.st_ctime_ns)\n\ndef parents(path):\n    need(path.is_absolute() and '..'not in path.parts,'fixed absolute path')\n    for p in reversed(path.parents):\n        need(stat.S_ISDIR(p.lstat().st_mode),'ordinary directory ancestor '+str(p))\n\ndef fixed_open(row):\n    p=Path(row['path']);parents(p);a=p.lstat()\n    need(stat.S_ISREG(a.st_mode)and a.st_nlink==1 and a.st_size==row['bytes']\n         and stat.S_IMODE(a.st_mode)==row['mode'],'complete fixed original file metadata '+str(p))\n    fd=os.open(p,os.O_RDONLY|os.O_NOFOLLOW);stream=os.fdopen(fd,'rb')\n    need(identity(os.fstat(stream.fileno()))==identity(a),'same original file descriptor')\n    return p,a,stream\n\ndef check_end(path,before,stream):\n    need(identity(os.fstat(stream.fileno()))==identity(before)\n         and identity(path.lstat())==identity(before),'whole original file identity unchanged')\n\ndef put(path,raw):\n    fd=os.open(path,os.O_WRONLY|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW,0o600)\n    with os.fdopen(fd,'wb')as f:f.write(raw);f.flush();os.fsync(f.fileno())\n    s=path.lstat();need(stat.S_ISREG(s.st_mode)and s.st_nlink==1 and stat.S_IMODE(s.st_mode)==0o600\n                        and path.read_bytes()==raw,'whole create-only metadata output')\n    return dict(path=str(path),bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest(),mode=0o600)\n\ndef rehash(row):\n    p,a,f=fixed_open(row);digest=hashlib.sha256();total=0\n    with f:\n        while True:\n            block=f.read(BLOCK)\n            if not block:break\n            digest.update(block);total+=len(block)\n        check_end(p,a,f)\n    need(total==row['bytes']and digest.hexdigest()==row['sha256'],'full unchanged original bytes '+str(p))\n    return identity(a)\n\ndef main():\n    need(sys.flags.isolated and sys.flags.no_site and sys.dont_write_bytecode\n         and not sys.flags.optimize and sys.version_info[:2]==(3,12),'fixed isolated Python3.12')\n    raw_config=sys.stdin.buffer.read(32769);need(len(raw_config)<=32768,'bounded exact config')\n    need(hashlib.sha256(raw_config).hexdigest()=='2a7c8997ab6d698115ba601110bbcc84b73e9f08557f9a2112010bf86f05f0fa','exact reviewed config bytes')\n    config=json.loads(raw_config)\n    need(config['schema']=='heptatorch.masked161.pure13d08-complete-evidence-index-transport-config.v1','fixed transport schema')\n    source=Path(config['source_root']);out=Path(config['output']);parents(out)\n    need(source!=out and out.parent==source.parent and not out.exists(),'one independent fresh evidence transport')\n    rows=config['files'];names={'complete-evidence-files.json'}\n    need(len(rows)==1 and {Path(r['path']).name for r in rows}==names\n         and len({r['path']for r in rows})==1 and all(Path(r['path']).parent==source and r['mode']==384 for r in rows)\n         and sum(r['bytes']for r in rows)==11755150,'one exact pure evidence index and whole extent')\n    need(all(type(r['bytes'])is int and 0<=r['bytes']<=11755150 and len(r['sha256'])==64 for r in rows),'bounded original file extents')\n    out.mkdir(mode=0o700);records=[]\n    for number,row in enumerate(rows):\n        directory=out/('object-%04d'%number);directory.mkdir(mode=0o700)\n        packed_path=directory/'original.zlib';p,a,stream=fixed_open(row)\n        need(':'.join(str(x)for x in(a.st_dev,a.st_ino,a.st_size,a.st_mtime_ns,a.st_ctime_ns))==row['version'],\n             'exact independent file_info version before reading')\n        fd=os.open(packed_path,os.O_WRONLY|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW,0o600)\n        raw_hash=hashlib.sha256();packed_hash=hashlib.sha256();count=0;packed_count=0;compressor=zlib.compressobj(9)\n        with stream,os.fdopen(fd,'wb')as output:\n            while True:\n                block=stream.read(BLOCK)\n                if not block:break\n                count+=len(block);need(count<=row['bytes'],'original read cannot exceed fixed extent')\n                raw_hash.update(block);packed=compressor.compress(block)\n                output.write(packed);packed_hash.update(packed);packed_count+=len(packed)\n            packed=compressor.flush();output.write(packed);packed_hash.update(packed);packed_count+=len(packed)\n            output.flush();os.fsync(output.fileno());check_end(p,a,stream)\n        need(count==row['bytes']and raw_hash.hexdigest()==row['sha256'],'complete original file and hash')\n        # Independently decode the physical zlib file with a one-MiB output bound.\n        restored_hash=hashlib.sha256();restored_count=0;decoded=zlib.decompressobj();second_packed_hash=hashlib.sha256();second_packed_count=0\n        with packed_path.open('rb')as f:\n            while True:\n                packed=f.read(BLOCK)\n                if not packed:break\n                second_packed_hash.update(packed);second_packed_count+=len(packed)\n                pending=packed\n                while True:\n                    raw=decoded.decompress(pending,BLOCK);restored_hash.update(raw);restored_count+=len(raw)\n                    need(restored_count<=row['bytes'],'decoded bytes cannot exceed original extent')\n                    pending=decoded.unconsumed_tail\n                    need(not decoded.unused_data,'exact one zlib stream with no trailing input')\n                    if not pending and len(raw)<BLOCK:break\n            need(decoded.eof,'complete physical zlib EOF before flush')\n            need(decoded.flush()==b'','all decoded output already consumed through bounded reads')\n        need(decoded.eof and not decoded.unused_data and not decoded.unconsumed_tail\n             and restored_count==row['bytes']and restored_hash.hexdigest()==row['sha256']\n             and second_packed_count==packed_count and second_packed_hash.digest()==packed_hash.digest(),\n             'complete physical compressed and decoded roundtrip')\n        parts=[];offset=0;third_hash=hashlib.sha256()\n        with packed_path.open('rb')as f:\n            while True:\n                packed=f.read(PART)\n                if not packed:break\n                text=base64.b64encode(packed);need(base64.b64decode(text,validate=True)==packed,'exact base64 roundtrip')\n                receipt=put(directory/('part-%04d.b64'%len(parts)),text)\n                parts.append(dict(index=len(parts),offset=offset,raw_bytes=len(packed),raw_sha256=hashlib.sha256(packed).hexdigest(),**receipt))\n                third_hash.update(packed);offset+=len(packed)\n        need(offset==packed_count and third_hash.digest()==packed_hash.digest(),'all transport chunks cover original zlib exactly')\n        need(rehash(row)==identity(a),'input fully rehashed unchanged after transport')\n        records.append(dict(original=row,original_identity=identity(a),codec='zlib-base64',\n            compressed_path=str(packed_path),compressed_bytes=packed_count,compressed_sha256=packed_hash.hexdigest(),\n            full_stream_roundtrip=True,parts=parts))\n    for record in records:\n        need(rehash(record['original'])==record['original_identity'],'the original pure index rechecked after its complete transport')\n    index=dict(schema='heptatorch.masked161.pure13d08-lossless-evidence-index-transport.v1',original_pure_job=config['original_pure_job'],\n               original_files=1,original_bytes=11755150,raw_part_max_bytes=PART,base64_part_max_bytes=60000,files=records,\n               product_or_reference_reexecuted=False,pure_reexecuted=False,restoration_executed=False,original_files_unchanged=True)\n    index_pin=put(out/'index.json',encode(index));config_pin=put(out/'request-config.json',raw_config)\n    report=dict(status='PASS_READ_ONLY_PURE_EVIDENCE_INDEX_LOSSLESS_TRANSPORT',original_pure_job=config['original_pure_job'],\n                files=1,original_bytes=11755150,compressed_bytes=sum(r['compressed_bytes']for r in records),\n                parts=sum(len(r['parts'])for r in records),index=index_pin,config=config_pin,\n                full_original_and_compressed_SHA_verified=True,all_roundtrips_complete=True,\n                original_files_unchanged=True,restoration_executed=False,Torch_executed=False,native_executed=False,pure_executed=False)\n    report_pin=put(out/'report.json',encode(report));print(json.dumps(dict(report=report_pin,result=report),sort_keys=True),flush=True)\n\nif __name__=='__main__':main()\n"
+    ],
+    "cwd": "/home/qq/heptatorch-work/20261210-96be4b2d",
+    "env": {},
+    "stdin": "{\n  \"schema\": \"heptatorch.masked161.pure13d08-complete-evidence-index-transport-config.v1\",\n  \"original_pure_job\": \"1a26fb2a5cc-10ced-13d08\",\n  \"source_root\": \"/home/qq/heptatorch-work/20261210-96be4b2d/masked-scatter1475-proxy195-independent-pure-v2\",\n  \"output\": \"/home/qq/heptatorch-work/20261210-96be4b2d/masked-scatter1475-proxy195-pure-evidence-index-transport-v1\",\n  \"files\": [\n    {\n      \"bytes\": 11755150,\n      \"mode\": 384,\n      \"path\": \"/home/qq/heptatorch-work/20261210-96be4b2d/masked-scatter1475-proxy195-independent-pure-v2/complete-evidence-files.json\",\n      \"sha256\": \"1613361978f32d24844ca9ca25cd0ba3ba4ef8310b410cb3236f065d9a0bfb08\",\n      \"version\": \"66306:87341762:11755150:1797170668426314851:1797170668426314851\"\n    }\n  ]\n}\n",
+    "timeout_seconds": 600,
+    "cpu_quota_percent": 100,
+    "memory_max_bytes": 4294967296,
+    "idempotency_key": "runtime-validation-masked161-pure13d08-evidence-index-transport-v1"
+  },
+  "canonical_request_sha256": "cf2c6552fccc1eae68127d66add4770ee0544ebbb2ebe15b9ec564bd740a7917",
+  "session_timeout_seconds": 120,
+  "root_static": {
+    "schema": "heptatorch.root.masked161-pure13d08-index-readonly-full-static.v1",
+    "whole14_source_edits_forward_inverse": true,
+    "all8_helpers_complete_unchanged": true,
+    "whole_request_inverse_only_code_stdin_key": true,
+    "complete_original_parent_review_and_actual_root_result_bound": true,
+    "exact_input_file": {
+      "bytes": 11755150,
+      "mode": 384,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/masked-scatter1475-proxy195-independent-pure-v2/complete-evidence-files.json",
+      "sha256": "1613361978f32d24844ca9ca25cd0ba3ba4ef8310b410cb3236f065d9a0bfb08",
+      "version": "66306:87341762:11755150:1797170668426314851:1797170668426314851"
+    },
+    "source_sha256": "3ad19c8bc85644beb53a0adc810c09cd9a78a5e86fb1b32d2151eb024629d96b",
+    "config_sha256": "2a7c8997ab6d698115ba601110bbcc84b73e9f08557f9a2112010bf86f05f0fa",
+    "canonical_request_sha256": "cf2c6552fccc1eae68127d66add4770ee0544ebbb2ebe15b9ec564bd740a7917",
+    "original_metadata_64bit_version_kept_as_exact_string": true,
+    "full_file_read_only_and_final_rehashes": true,
+    "no_numerical_or_reference_reexecution": true
+  },
+  "root_AST_original_SDK": {
+    "chunk_id": "4b229a",
+    "wall_time_seconds": 0.00003969,
+    "exit_code": 0,
+    "original_token_count": 20,
+    "output": "{\"status\": \"PASS_FULL8811_AST_ONLY\", \"body_executed\": false, \"functions\": 9}\n"
+  },
+  "scope": "one frozen11755150-byte index read/hash; one create-only sibling output; no native/Torch/pure/SOURCE rerun; all history retained",
+  "required_evidence": "unique first reply plus original terminal/all streams; full exact config/index/report; all whole compressed transport part bodies; preserve unknown instead of retrying original"
+}
