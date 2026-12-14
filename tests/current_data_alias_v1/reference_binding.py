@@ -1,6 +1,7 @@
 """Read complete fresh fixed3 custody and all actual outer process streams."""
 from pathlib import Path
-from support import OBSERVATIONS_SHA, document, identity, need, read, sha
+from support import (OBSERVATIONS_SHA, document, frozen_inventory, identity, need,
+                     producer_inventory, read, sha)
 from collect import ENVIRONMENT, ENVIRONMENT_SHA, PROBE, SUPERVISOR, SUPERVISOR_SHA, clean_process
 
 
@@ -28,6 +29,8 @@ def verify(directory):
     need(report["external_sources"][ENVIRONMENT]["sha256"] == ENVIRONMENT_SHA
          and report["external_sources"][SUPERVISOR]["sha256"] == SUPERVISOR_SHA,
          "original complete custody reader and process supervisor")
+    need(report["source_files"] == producer_inventory(),
+         "complete actual reference producers equal the current admitted adapter")
     stage = directory / "producer"
     source_names = {str(p.relative_to(stage)) for p in stage.rglob("*") if p.is_file()}
     need(source_names == set(report["source_files"]), "complete staged producer population")
@@ -84,6 +87,9 @@ def verify(directory):
          and reference["threads"] == 1 and reference["pid"] == receipts[2]["receipt"]["pid"]
          and reference["python"] == str(prefix / "bin/python3.12"),
          "actual original reference interpreter and observer population")
+    need(reference["frozen_sources"] == frozen_inventory()
+         and reference["cases_sha256"] == "acc2de5c5ad0ea9e044847fad3e4ce81d001fdb7a0f22f1a8a3fe2f09ffe4abd",
+         "every original observer source and complete original case corpus")
     need(reference["counts"] == dict(data_aliases=6, fills=12, releases=9,
                                     reference_snapshots=48, reference_fields=672),
          "original fixed3 denominator")
