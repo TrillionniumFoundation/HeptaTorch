@@ -13,6 +13,8 @@ PARENT_COUNT = 1988
 COUNT = 1994
 MODULES = ("admit-tail.hepta", "proxy.hepta", "tensor.hepta")
 FALLBACK = "tvjp213_previous_command"
+RNG_EXTERNAL = frozenset(("round_f16", "round_bf16"))
+RNG_SHA = "7c32981c916bc277e16221cce1c3dd2381ce0018642e21b20836d861cf585865"
 FUNCTION = re.compile(rb"^fn ([A-Za-z_][A-Za-z0-9_]*)\([^\n]*\n[\s\S]*?^end\n", re.M)
 CALL = re.compile(rb'("function"\s*:\s*")([A-Za-z_][A-Za-z0-9_]*)(")')
 DISPATCH = b'''fn command(r:readbuf,o:mutbuf,s:mutbuf,rec:u64,at:u64,floor:u64) -> (u64) effects(read,write,trap) entry(start)
@@ -84,9 +86,10 @@ def closure(bodies, roots):
         name = todo.pop()
         if name in seen:
             continue
-        need(name in bodies, "every complete handler dependency: " + name)
+        need(name in bodies or name in RNG_EXTERNAL, "every declared handler dependency: " + name)
         seen.add(name)
-        todo.extend(m[2].decode() for m in CALL.finditer(bodies[name]))
+        if name in bodies:
+            todo.extend(m[2].decode() for m in CALL.finditer(bodies[name]))
     return seen
 
 def compose(parent):
@@ -140,9 +143,11 @@ def compose(parent):
     need([name for name in before if before[name] != current[name]] == ["command"],
          "all1987 non-dispatch parent bodies byte-identical")
     inverse = once(candidate[:-len(tail)], DISPATCH, before["command"])
-    need(inverse == raw and external(current) == external(before), "whole1988 inverse and no new externals")
+    need(inverse == raw, "whole1988 source inverse")
+    need(external(current) == external(before), ("no new external dependencies", external(before), external(current)))
     for name, body in {"command": DISPATCH, **added}.items():
         check_ssa(name, body)
+    need(RNG_EXTERNAL <= set(external(before)), "two inherited RNG-unit rounding symbols")
     operation = closure(current, ["tvjp213_command"])
     need({"u1555_rankn_lookup", "u1555_rankn_descriptor_valid", "u1555_rankn_geometry_count",
           "rankn_as_strided_vjp_overlap_tensor", "rankn_vjp_geometry_tensor", "rankn_drop_tensor",
@@ -167,7 +172,8 @@ def compose(parent):
         original_ad_fields_modified=False, shared_gc_unchanged=True,
         zero_stride_expansion_reductions_implemented=False,
         automatic_backward=False, full_pytorch_rewrite_complete=False,
-        native_executed=False, current_handler_functions=len(operation),
+        native_executed=False, current_handler_functions=len(operation & set(current)),
+        existing_rng_unit_sha256=RNG_SHA, existing_rng_external_calls=sorted(operation - set(current)),
         new_original24_supported_indices=[7, 8, 19, 20],
         runtime_qualified=False, input_files=inventory)
     return candidate, report
