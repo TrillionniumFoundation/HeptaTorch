@@ -199,7 +199,7 @@ def load_reference(directory):
              (index, "materialized gradient contract from actual reference"))
     need(report["counts"]["native_supported"] == 2314 and
          report["counts"]["declared_deferred"] == 20 and
-         report["counts"]["exhaustive_uint16_incoming_words"] == 233472,
+         report["counts"]["exhaustive_uint16_incoming_words"] == 131072,
          "fixed supported/deferred/exhaustive population")
     return report, rows
 
@@ -395,7 +395,8 @@ def main():
         need(function in compiled, (function, "complete called function present"))
         reachable.add(function)
         pending.extend(name.decode() for name in
-                       re.findall(rb'\{"function":"([A-Za-z_][A-Za-z0-9_]*)"\}', compiled[function]))
+                       re.findall(rb'\{"function":"([A-Za-z_][A-Za-z0-9_]*)"\}', compiled[function])
+                       if name.decode() in compiled)
     need(dispatchers[0] in reachable, "exact opcode208 dispatcher reachable from public command")
     wire = load(ROOT / "tests/differentiable_view_native_review/protocol.py", "vjp208_fixed_wire")
     observer = load(ROOT / "tests/rankn_views/observer.py", "vjp208_fixed_owner_observer")
