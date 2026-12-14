@@ -9,7 +9,7 @@ HeptaTorch 使用 HIA 实现张量、存储、视图、梯度、随机数和参�
 | 路径 | 已完成的实际工作 | 尚待完成 |
 | --- | --- | --- |
 | [2044 合并候选](tools/current_runtime/combined_transpose_autograd2044_v1/README.md) | 转置复制与 Half/BF16 自动梯度累加已合并；37 个新对象和一次链接成功。**同一新映像**重新通过转置 144 次生命周期及自动梯度 4 组原生检查。[完整原件](evidence/combined2044-native-v1/README.md)已封存并完整读回。 | 独立官方 Torch 对照、完整历史运行回归，以及更广泛的 AD、分配故障和算子合同。 |
-| [2026 转置候选](tools/current_runtime/transpose_copy168_common2019_v1/README.md) | 原独立冷构建和 144 次生命周期检查通过；原件保留自己的源码和映像身份。[独立 CI](.github/workflows/transpose2026-native.yml)新增官方参考采集和完整比较。 | 新 CI 的实际结果待回收；源码和静态审阅不代表参考已执行。 |
+| [2026 转置候选](tools/current_runtime/transpose_copy168_common2019_v1/README.md) | 原独立冷构建和 144 次生命周期检查通过；原件保留自己的源码和映像身份。[独立 CI](.github/workflows/transpose2026-native.yml)新增官方参考采集和完整比较。 | 首推未匹配继承的旧分支过滤；[单一过滤修复](evidence/transpose2026-ci-trigger-repair-v1/README.md)已接入本次新推送，实际运行仍待回收。 |
 | [正式 SOURCE／cold 的 EOF 修复](tools/ci/own1565_source_cold_v3_eof_v1/README.md) | [CI 49388401217](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/49388401217)实际成功。完整 42,451,920 字节 ZIP 已核验：1,049 个成员、261 源文件、30 个新对象、31 个工具过程和完整环境闭合；ROOT 独立复算结果逐字相同。 | 这是该固定 1565 候选的源码与冷构建结果；没有执行其产出 ELF，也不授予数值资格。 |
 | [默认应用](tools/current_runtime/source/manifest.json) | 保持原 800 函数／15 单元的默认源码和独立验收范围。 | 后继候选尚未替换默认应用；完整系统合同仍开放。 |
 
