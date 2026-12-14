@@ -93,3 +93,10 @@ handler. Its independent source review is separately retained in
 [common1988-source-review](../common_runtime_regressions_v1/common1988-source-review).
 It must obtain its own actual numerical, lifetime, failure and inherited
 regression qualification. Common1972 PASS is not transferred to that candidate.
+
+
+## Complete original desktop records in Git
+
+The [complete native and reference archives](../../evidence/current_common1972/desktop_complete_20261214/README.md) are now committed as original binary blobs. The native archive contains all 58,023 original files (218,791,246 uncompressed bytes); the reference archive contains 282 original files. Their compressed sizes are 50,142,085 and 11,403,816 bytes. The adjacent JSON receipts bind complete archive SHA-256 identities and member inventories. The separate `receipts/` directory retains the full 53-file coordinator/qualification receipt archive. No summary replaces these originals.
+
+The publication used an isolated Git index and preserved the actual build checkout and its index. The first write-tree attempt timed out before any push and remains recorded; the successful publication independently read back remote commit `de369d2fa3b378ce0faa762f5dab39f797fd5eed`. This evidence-only update does not alter the qualified HIA source, numerical gates, or CI checkpoint.

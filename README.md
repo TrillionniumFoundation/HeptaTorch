@@ -1,27 +1,34 @@
 # HeptaTorch
 
-## Active candidate: HIA 1988 typed live-view VJP (2026-12-14)
+## Qualified finite extension: HIA1993 empty-view and aliased-seed VJP (2026-12-14)
 
-This branch adds a separately qualified candidate on top of the completed
-Common1972 finite checkpoint below. The new native image contains 1,988 HIA
-functions. It preserves 1,971 complete parent function bodies and extends only
-the outer dispatcher, importing the original bounded typed live-view VJP
-handler with three private seed guards. The complete parent inverse and
-original-source reconstruction are checked independently.
+Opcode214 now executes the four original Half/BF16 empty-view and readonly
+aliased-seed recipes at indices9,10,21,22. The complete unchanged original24
+population passes with **16 numerical exports and 8 retained refusals**.
+The original212 path independently passes its complete24 cases on the same
+native image, retaining its original12/12 split.
 
-[Native implementation](tools/current_runtime/typed_view_vjp_common_v1/README.md)
-and the [unchanged original24 numerical gate](tests/typed_view_vjp_common_v1/README.md)
-are published. The independent source review is retained under
-[common1988-source-review](reports/common_runtime_regressions_v1/common1988-source-review).
-Actual numerical qualification, complete physical replay and inherited
-regression qualification are in progress. Earlier native PASS results do not
-qualify this new image.
+Both actual runs complete all numerical, normalized17-field, ownership,
+late-error rollback and release-order checks. The separate physical readers
+consume all371 and363 original files. Two cold builds contain114 byte-identical
+native artifacts with complete source and1988/1972 ancestry binding.
 
-This operator exports a bounded vector-Jacobian product from a live typed view.
-It does not establish automatic backward, graph traversal, multi-edge gradient
-accumulation, complete overlap semantics, or the full PyTorch rewrite.
+The [complete evidence archive and qualification](evidence/current_common1993/empty_alias214_20261214/README.md)
+retains all1,240 original files in a22,394,236-byte Git archive, including both
+builds, both full native runs/replays, the fresh reference and all process
+authorities. This checkpoint has1,993 HIA functions and36 native units.
+Source SHA-256:
+`c00b1e6aeb95f23463a9130e66ee00711cd5d1d408ab3e85ce80b07214fa6ecc`;
+ELF SHA-256:
+`f5fc639ad93021cbcfc3c54f4cfae660cdb8b4a55e8789f6a238bd2f30ffe1ee`.
 
-## Current qualified checkpoint: HIA 1972 (2026-12-14)
+The parent1988 separately completed its full declared inherited CI in
+[run49316921545](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/49316921545).
+Those parent numerical results are not transferred to this1993 image.
+Automatic typed backward, native allocator-exhaustion qualification,
+stale-Version derivatives and full PyTorch compatibility remain open.
+
+## Prior qualified checkpoint: HIA 1972 (2026-12-14)
 
 The **1,972-function, 36-unit native image** passed its full declared finite
 qualification in [independent CI run 49299799258](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/49299799258),
@@ -39,9 +46,9 @@ See the [current scope, limits and complete evidence index](reports/rankn_adview
 **The full PyTorch rewrite remains incomplete.** The fixed target is 2,590
 native declarations, 688 derivative contracts and 17 complete subsystems;
 complete-contract closure remains 0 / 0 / 0. HIA function count is not a count
-of completely implemented PyTorch operators. The new 1,988-function typed
-live-view VJP candidate is undergoing separate numerical and inherited
-regression qualification.
+of completely implemented PyTorch operators. The parent 1,988-function typed
+live-view VJP has since passed its separate numerical and full inherited CI;
+the 1,993-function extension's finite qualification is reported above.
 
 The sections below retain historical checkpoints. Their per-image holds and
 claims describe those earlier native images.

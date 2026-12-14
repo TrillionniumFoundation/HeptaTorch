@@ -35,6 +35,6 @@ It contains **1,240 fully reread members**, totaling **138,785,762 input bytes**
 
 `4720127bfcf1d1e6c98a3fd89f41384b2dfa5b313b48f2bdcf299f2da79fa710`
 
-The sibling JSON receipt and process-authority files are directly inspectable. Full raw archive publication is separate from these small receipt files. The archive also preserves the initial unavailable SSH launch and the negative durable-job/unit/output probes used before recovery; no test failure or rerun was hidden.
+The sibling JSON receipt and process-authority files are directly inspectable. The complete raw archive is now published beside these receipts as Git blob `eb200fcf35e9589c0a323725c0cecce7218c6ba4`. The successful original publication commit is `a71d85e194b1e295bd916ec46a4ad20d294ccafd`; [git-publication.json](git-publication.json) retains the remote readback and unchanged checkout/index assertions. The archive also preserves the initial unavailable SSH launch and the negative durable-job/unit/output probes used before recovery; no test failure or rerun was hidden.
 
 This closes the four declared refusals only for the explicit finite opcode214 scope. It does not qualify automatic backward, stale-Version behavior, native allocator exhaustion, arbitrary geometries, or complete PyTorch parity. The raw gradient remains reference evidence; the native interface returns its independently owned normalized gradient. Pure replay validates the saved execution and does not constitute a separate numerical oracle.
