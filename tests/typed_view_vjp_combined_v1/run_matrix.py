@@ -87,7 +87,7 @@ def main():
         pair_before = read(output / "cold-pair-before.json")
         pair = json.loads(pair_before)
         need(pair["status"] == "PASS_COMPLETE_COMBINED216_COLD_PAIR_AND_ALL_CHILD_ANCESTRY"
-             and pair["pair"]["compared_files"] == 114,
+             and pair["pair"]["compared_files"] == 117,
              "both actual builds, every artifact, three child images and all ancestors")
         source_sha, native_sha = (pair["second_binding"][name] for name in ("source_sha256","native_sha256"))
         functions = pair["second_binding"]["functions"]

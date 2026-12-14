@@ -16,6 +16,7 @@ FUNCTIONS = 2019
 COMPOSER_SHA = "b6c57bccd64540e227ee6c0d4cdc8ced3a1eec65a7bfdc31d17ab05401396d21"
 CHILDREN_SHA = "d09c0e45aa48ee666378c196ec77db047fbfe0232fec12e50a4c51637d61575a"
 PREFIX = "hiatvjp216"
+ARTIFACT_READER_SHA = "60c932253ddcb7e983f1fcdfd2afd8a6b251a1a43ab893723502526160981e38"
 PARENT_READER = ROOT / "tests/typed_view_vjp_common_v1/build_binding.py"
 PARENT_READER_SHA = "34cc4ec4e7174a19bad1eadeb16ccb7903347c057f43a091d6cba49ce3c66a3e"
 CHILD_READERS = {
@@ -78,6 +79,8 @@ def current_inventory(repository, child_readers):
     need(result[str(HERE / "compose.py")]["sha256"] == COMPOSER_SHA
          and result[str(HERE / "children.json")]["sha256"] == CHILDREN_SHA,
          "entire fixed combined composer and final child source manifest")
+    need(result[str(HERE / "artifacts37.py")]["sha256"] == ARTIFACT_READER_SHA,
+         "entire fixed37-unit artifact reader adapter")
     return result
 
 def bind_children(sources, readers, manifest):
@@ -156,23 +159,23 @@ def main():
         "--output", output / "native"])
     report = json.loads((output / "native/build.json").read_bytes())
     need(report["status"] == "PASS_NATIVE_BUILD_ONLY" and report["functions"] == FUNCTIONS
-         and report["units_planned"] == 36 and report["source_sha256"] == SOURCE_SHA
+         and report["units_planned"] == 37 and report["source_sha256"] == SOURCE_SHA
          and report["objects_reused"] is False and report["all_inputs_unchanged"] is True,
-         "fresh complete36-unit combined native build")
+         "fresh complete37-unit combined native build")
     need(current_inventory(repository, readers) == inventory, "all complete build source inputs unchanged")
     need(reader.bind_current(parent.parent / "build.json", parent.parent / "heptatorch") == parent_binding,
          "whole actual common1988 ancestry unchanged")
     need(bind_children(sources, readers, manifest) == child_bindings,
          "all three whole child builds and all their ancestors unchanged")
-    artifact_name = "tests/native_extensions_v3/cold_pair.py"
-    artifacts_reader = load(repository / artifact_name, PINNED[artifact_name], "unchanged_complete_artifact_reader")
-    artifacts = artifacts_reader.bind(output / "native", FUNCTIONS, PREFIX)
-    need(len(artifacts["artifacts"]) == 114, "every complete source, object, tool and compile/link stream")
+    artifacts_reader = load(HERE / "artifacts37.py", ARTIFACT_READER_SHA, "whole37_unit_artifact_reader")
+    artifacts = artifacts_reader.bind(output / "native", FUNCTIONS, PREFIX, repository)
+    need(len(artifacts["artifacts"]) == 117, "every complete source, object, tool and compile/link stream")
     result = dict(schema="heptatorch.common-typed-view-combined.cold-build.v1", status="PASS_NATIVE_BUILD_ONLY",
-        source_sha256=SOURCE_SHA, native_sha256=report["native_sha256"], functions=FUNCTIONS, units=36,
+        source_sha256=SOURCE_SHA, native_sha256=report["native_sha256"], functions=FUNCTIONS, units=37,
         repository=str(repository), source_files=inventory, source_admission=admission,
         parent_build_directory=str(parent.parent), parent_binding=parent_binding,
         child_builds=child_bindings, complete_native_artifacts=artifacts,
+        native_artifact_reader_full_inverse=artifacts_reader.proof(repository),
         parent_or_child_native_acceptance_inherited=False, runtime_qualified=False,
         automatic_backward=False, full_pytorch_rewrite_complete=False)
     (output / "candidate.json").write_text(json.dumps(result, sort_keys=True, indent=2) + "\n")

@@ -105,7 +105,7 @@ class Context:
   reader=load(path,"fixed_successor_complete_build_reader")
   result=reader.bind_current(report,binary)
   need(result["functions"]==p.FUNCTIONS and result["source_sha256"]==p.SOURCE_SHA and result["native_sha256"]==p.NATIVE_SHA,"exact current successor source and ELF")
-  need(all(result.get(k) is True for k in ("complete_build_custody_rechecked","all_external_build_inputs_rechecked","complete_parent_and_original_source_inverses_rechecked")),"all current and ancestor source, tools and114 artifacts")
+  need(all(result.get(k) is True for k in ("complete_build_custody_rechecked","all_external_build_inputs_rechecked","complete_parent_and_original_source_inverses_rechecked")),"all current and ancestor sources, tools and all declared artifacts")
   need(identity(path)==before,"entire current build reader unchanged")
   return result
  def new_projection(self,spec):
