@@ -1,5 +1,30 @@
 # HeptaTorch
 
+## Current qualified checkpoint: HIA 1972 (2026-12-14)
+
+The **1,972-function, 36-unit native image** passed its full declared finite
+qualification in [independent CI run 49299799258](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/49299799258),
+including pinned compiler/linker reconstruction, two cold builds, byte equality
+of all 114 build artifacts, fresh private Torch references, native execution,
+raw-record replay and the finalized evidence-upload gate.
+
+This checkpoint integrates the original typed AD-view lifecycle with the
+1,952-function parent. The original rank-N fill **48-case union (44 + 4)** now
+passes on one common image, along with the fixed three-case data-alias gate,
+the full scalar/flip/VJP matrices and decimal parser controls. The previously
+held four Half/BFloat16 AD-view fill cases are qualified in this checkpoint.
+See the [current scope, limits and complete evidence index](reports/rankn_adview_common_v1/qualification-1972.md).
+
+**The full PyTorch rewrite remains incomplete.** The fixed target is 2,590
+native declarations, 688 derivative contracts and 17 complete subsystems;
+complete-contract closure remains 0 / 0 / 0. HIA function count is not a count
+of completely implemented PyTorch operators. The new 1,988-function typed
+live-view VJP candidate is undergoing separate numerical and inherited
+regression qualification.
+
+The sections below retain historical checkpoints. Their per-image holds and
+claims describe those earlier native images.
+
 ## HIA 1907: native tagged scalar fill and rank-N flip (2026-12-14)
 
 The additive scalar204 and flip205 implementation is now compiled and executed
