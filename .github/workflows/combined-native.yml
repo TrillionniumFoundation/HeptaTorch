@@ -1,4 +1,4 @@
-name: Combined HIA 1877 native versus fixed Torch
+name: Common HIA 1877 and clone1888 versus fixed Torch
 
 on:
   push:
@@ -6,12 +6,15 @@ on:
     paths:
       - .github/workflows/combined-native.yml
       - tools/current_runtime/rankn_combined_v1/**
+      - tools/current_runtime/rankn_clone_common_v1/**
       - tools/current_runtime/rankn_unified_v1/**
       - tools/current_runtime/linker_input32_v1/**
       - tools/current_runtime/rankn_source_pipeline_v1/**
       - tools/strict_private_reference_v1/**
       - tests/rankn_combined_v1/**
       - tests/rankn_combined_float_v1/**
+      - tests/rankn_clone_common_v1/**
+      - tests/rankn_clone_parent_v1/**
       - tests/rankn_half_arithmetic_v1/**
       - tests/rankn_relu_v1/**
       - '!tests/**/reports/**'
@@ -19,8 +22,12 @@ on:
       - '!tests/**/*.md'
       - '!tests/**/qualification.json'
       - '!tests/rankn_half_arithmetic_v1/reference-manifest.json'
+      - '!tests/rankn_clone_common_v1/reference-manifest.json'
+      - '!tests/rankn_clone_common_v1/bool_probe_v1/reference-manifest.json'
       - '!tools/**/*.md'
       - '!tools/**/validation.json'
+      - '!tools/**/reports/**'
+      - '!tools/**/evidence/**'
   workflow_dispatch:
 
 permissions:
@@ -172,6 +179,77 @@ jobs:
             --build-report "$selected_report" --output "$RUNNER_TEMP/combined-ci/float-execution" \
             --reference-root "$RUNNER_TEMP/combined-ci/float-reference" \
             --wheel "$RUNNER_TEMP/combined-ci/private-reference/pytorch-reference-wheel.whl"
+      - name: Cold-build the corrected clone successor twice
+        run: |
+          for suffix in cold1 cold2; do
+            python3.12 -I -S -B tools/current_runtime/rankn_clone_common_v1/build.py \
+              --parent "$RUNNER_TEMP/combined-ci/combined-cold2/composed/aggregate.hepta" \
+              --compiler "$RUNNER_TEMP/combined-ci/toolchain/hepta-stack-budget/native/stack-module-compiler" \
+              --linker "$RUNNER_TEMP/combined-ci/linker32/generator-session-linker32" \
+              --output "$RUNNER_TEMP/combined-ci/clone-$suffix"
+          done
+          python3.12 -I -S -B tools/current_runtime/rankn_clone_common_v1/check_build.py \
+            --first "$RUNNER_TEMP/combined-ci/clone-cold1/native" \
+            --second "$RUNNER_TEMP/combined-ci/clone-cold2/native" \
+            --output "$RUNNER_TEMP/combined-ci/clone-cold-pair.json"
+      - name: Collect fresh main clone and separate Bool reference populations
+        run: |
+          private_prefix="$RUNNER_TEMP/combined-ci/private-reference"
+          private_python="$private_prefix/bin/python3.12"
+          for population in main bool; do
+            clone_suite=tests/rankn_clone_common_v1
+            if [ "$population" = bool ]; then clone_suite="$clone_suite/bool_probe_v1"; fi
+            "$private_python" -I -B "$clone_suite/reference.py" \
+              --prefix "$private_prefix" \
+              --wheel "$private_prefix/pytorch-reference-wheel.whl" \
+              --lock "$private_prefix/strict-oracle.lock" \
+              --copied-manifest "$RUNNER_TEMP/combined-ci/private-copy-manifest.json" \
+              --output "$RUNNER_TEMP/combined-ci/clone-reference-$population"
+            previous_manifest="$clone_suite/reference-manifest.json"
+            if [ -f "$previous_manifest" ]; then
+              preserved_manifest="$RUNNER_TEMP/combined-ci/checkout-clone-reference-$population-manifest.json"
+              test ! -e "$preserved_manifest"
+              mv "$previous_manifest" "$preserved_manifest"
+              sha256sum "$preserved_manifest"
+            fi
+            python3.12 -I -S -B "$clone_suite/pin_reference.py" \
+              --reference "$RUNNER_TEMP/combined-ci/clone-reference-$population"
+          done
+      - name: Execute and replay both clone populations and all clone controls
+        run: |
+          selected_build="$RUNNER_TEMP/combined-ci/clone-cold2/native"
+          for population in main bool; do
+            clone_suite=tests/rankn_clone_common_v1
+            if [ "$population" = bool ]; then clone_suite="$clone_suite/bool_probe_v1"; fi
+            python3.12 -I -S -B "$clone_suite/native.py" \
+              --binary "$selected_build/heptatorch" --build-report "$selected_build/build.json" \
+              --reference "$RUNNER_TEMP/combined-ci/clone-reference-$population" \
+              --output "$RUNNER_TEMP/combined-ci/clone-matrix-$population"
+            python3.12 -I -S -B "$clone_suite/replay.py" \
+              --execution "$RUNNER_TEMP/combined-ci/clone-matrix-$population" \
+              --build-report "$selected_build/build.json" \
+              --reference "$RUNNER_TEMP/combined-ci/clone-reference-$population" \
+              --output "$RUNNER_TEMP/combined-ci/clone-matrix-$population-replay.json"
+          done
+          python3.12 -I -S -B tests/rankn_clone_common_v1/controls.py \
+            --binary "$selected_build/heptatorch" --build-report "$selected_build/build.json" \
+            --reference "$RUNNER_TEMP/combined-ci/clone-reference-main" \
+            --output "$RUNNER_TEMP/combined-ci/clone-controls"
+          python3.12 -I -S -B tests/rankn_clone_common_v1/controls.py \
+            --replay "$RUNNER_TEMP/combined-ci/clone-controls" --build-report "$selected_build/build.json" \
+            --reference "$RUNNER_TEMP/combined-ci/clone-reference-main" \
+            --output "$RUNNER_TEMP/combined-ci/clone-controls-replay.json"
+      - name: Rerun and replay all 5082 inherited recipes on the clone successor
+        run: |
+          for phase in native verify; do
+            python3.12 -I -S -B tests/rankn_clone_parent_v1/matrix.py "$phase" \
+              --build-report "$RUNNER_TEMP/combined-ci/clone-cold2/native/build.json" \
+              --output "$RUNNER_TEMP/combined-ci/clone-parent" \
+              --relu-reference "$RUNNER_TEMP/combined-ci/reference-relu" \
+              --half-reference "$RUNNER_TEMP/combined-ci/reference-half_arithmetic" \
+              --float-reference-root "$RUNNER_TEMP/combined-ci/float-reference" \
+              --wheel "$RUNNER_TEMP/combined-ci/private-reference/pytorch-reference-wheel.whl"
+          done
       - name: Preserve complete original records on success or failure
         if: always()
         shell: bash
@@ -184,12 +262,15 @@ jobs:
             --include workspace/tools/strict_private_reference_v1 \
             --include workspace/tools/current_runtime/rankn_source_pipeline_v1 \
             --include workspace/tests/rankn_combined_float_v1 \
+            --include workspace/tools/current_runtime/rankn_clone_common_v1 \
+            --include workspace/tests/rankn_clone_common_v1 \
+            --include workspace/tests/rankn_clone_parent_v1 \
             --include workspace/tests/rankn_half_arithmetic_v1/reference-manifest.json
       - name: Upload complete raw evidence
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: combined1877-${{ github.run_id }}-${{ github.run_attempt }}
+          name: hia-common-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
             ${{ runner.temp }}/combined-evidence/native-evidence.tar
             ${{ runner.temp }}/combined-evidence/manifest.json
