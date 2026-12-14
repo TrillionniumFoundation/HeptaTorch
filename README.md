@@ -10,6 +10,7 @@ HeptaTorch 使用 **HIA 原生源码**实现张量数值、对象分配、梯度
 
 | 实现或候选 | 已完成的实际工作 | 剩余验收 |
 | --- | --- | --- |
+| wire167 参考 SOURCE1719f 与 AD view1542 纯重放入口 | [SOURCE 实际闭合](evidence/overlap-vjp167-reference-source1719f-v1/README.md)：53输入、5原件、9拒绝及完整2077/0双流；[纯重放13源](evidence/tensor-adview1542-pure4-source-v1/README.md)完成全字审阅。 | PyTorch参考及原生VJP比较待执行；pure实际结果待核，不增加完整声明资格。 |
 | AD view1542 原生16970 完整原件 | [74 件／1,530,479 字节原始证据](evidence/tensor-adview1542-native16970-complete74-v1/README.md)全部核对；4 子进程、72 交换、88 快照的原始双流及物理正文闭合。 | 独立纯重放待执行；未新增数值 backward 或完整 PyTorch 资格。 |
 | Wire167 fixed48 source | [39-file independent reference](tools/current_runtime/overlap_view_vjp167_reference_v1/README.md) and [11-file native core](tools/current_runtime/overlap_view_vjp167_native48_v1/README.md); exact recipes, whole-source inverses and pagination fix reviewed. | Source preparation only; 36 numerical and 12 implementation refusals are planned, all actual qualification remains pending. |
 | Fixed60 v2 native 16d87 | [Complete original failure](evidence/tensor-where1524-fixed60-native16d87-failure-v2/README.md): exit1 in admission, 0/1922 complete bytes, missing original SOURCE report before any Tensor child. | Preserve failure; verify archived input before a separately reviewed successor. No native credit. |

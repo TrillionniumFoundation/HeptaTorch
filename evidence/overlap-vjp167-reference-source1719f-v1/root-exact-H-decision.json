@@ -1,0 +1,116 @@
+{
+  "schema": "heptatorch.overlap167.reference-source.root-exact-H-decision.v2",
+  "status": "APPROVED_ONE_EXACT_SOURCE_H_AFTER_FULL_REVIEW_AND_FOUR_C",
+  "prior_complete_root_review": {
+    "git_blob_sha1": "4a5cab662079a2bb958b225567578c7dc929d261",
+    "bytes": 23458,
+    "sha256": "039a71ce645487c8d434842fa2572f9c637ca9d68910633a29b2626b31bf90ba"
+  },
+  "four_C_original_index": {
+    "git_blob_sha1": "f179da864bbaa88bcdfa1aa1a8acf21318f20cad",
+    "bytes": 27659,
+    "sha256": "e80633c34a9e2fca63bee17d56be12e516797db372c51f01f0935e1d80e1c047"
+  },
+  "four_C_full_original_verifier": "function(h,canon,ex,inputs,caps,index,intent,contract){\n const need=(ok,msg)=>{if(!ok)throw Error(msg);}, sdk=r=>JSON.parse(ex(r.result));\n const small=caps[0].ledger,first=caps[1].first_chunk,commit=caps[1].commit,info=caps[1].independent_info;\n const chunks=[first,...caps.slice(2,8).flatMap(c=>c.records)],reads=[...small.filter(r=>r.tool===\"binary_read\"),...caps.slice(8,14).flatMap(c=>c.records)],infos=[...small.filter(r=>r.tool===\"file_info\"),info];\n need(inputs.length===4&&chunks.length===29&&reads.length===32&&infos.length===4,\"exact four C operation set\");\n const results=[];\n for(const p of inputs){\n  const b=h.utf8(p.text);need(b.length===p.bytes&&h.sha256(b)===p.sha256&&h.gitBlob(p.text)===p.git_blob_sha1,\"whole approved text\");\n  const ir=infos.filter(r=>r.request.path===p.path);need(ir.length===1,\"unique independent info\");\n  const v=sdk(ir[0]);need(ir[0].request.host===\"ai395\"&&v.path===p.path&&v.size===p.bytes&&v.sha256===p.sha256&&v.mode===384&&v.metadata.link_count===1,\"complete independent info pin\");\n  const pages=reads.filter(r=>r.request.path===p.path),out=new Uint8Array(p.bytes);let off=0;\n  for(const r of pages){const z=sdk(r),a=h.base64(z.data_base64);need(r.request.host===\"ai395\"&&r.request.expected_version===v.version&&r.request.offset===off&&z.path===p.path&&z.version===v.version&&z.offset===off&&z.next_offset===off+a.length&&z.size===p.bytes&&h.sha256(a)===z.chunk_sha256&&z.eof===(z.next_offset===p.bytes),\"whole same version read page\");out.set(a,off);off=z.next_offset;}\n  need(off===p.bytes&&h.sha256(out)===p.sha256,\"all pages entire body\");\n  if(p.role!==\"payload\"){const writes=small.filter(r=>r.tool===\"binary_write\"&&r.request.path===p.path);need(writes.length===1,\"one small C\");const r=writes[0],w=sdk(r),a=h.base64(r.request.data_base64);need(r.request.host===\"ai395\"&&r.request.expected_version===\"absent\"&&a.length===p.bytes&&h.sha256(a)===p.sha256&&w.written===p.bytes&&w.size===p.bytes&&w.sha256===p.sha256&&w.mode===384&&w.version===v.version,\"small write exact original\");}\n  else{\n   let pos=0;const upload=first.request.upload_id,outgoing=new Uint8Array(p.bytes);\n   for(const r of chunks){const q=r.request,z=sdk(r),a=h.base64(q.data_base64);need(q.host===\"ai395\"&&q.path===p.path&&q.upload_id===upload&&q.expected_version===\"absent\"&&q.size===p.bytes&&q.sha256===p.sha256&&q.action===\"chunk\"&&q.offset===pos&&z.upload_id===upload&&z.next_offset===pos+a.length&&z.visible===false,\"same upload ordered chunk\");outgoing.set(a,pos);pos=z.next_offset;}\n   need(pos===p.bytes&&h.sha256(outgoing)===p.sha256,\"complete uploaded body\");const q=commit.request,z=sdk(commit);need(q.host===\"ai395\"&&q.path===p.path&&q.upload_id===upload&&q.expected_version===\"absent\"&&q.size===p.bytes&&q.sha256===p.sha256&&q.action===\"commit\"&&z.committed===true&&z.reused===false&&z.size===p.bytes&&z.sha256===p.sha256&&z.mode===384&&z.version===v.version,\"original committed exact C\");\n  }\n  const declared=index.four_C.find(r=>r.path===p.path);need(declared&&declared.bytes===v.size&&declared.sha256===v.sha256&&declared.version===v.version&&declared.mode===v.mode&&declared.nlink===1,\"index exact physical C\");\n  results.push({role:p.role,path:p.path,bytes:p.bytes,sha256:p.sha256,git_blob_sha1:p.git_blob_sha1,mode:v.mode,nlink:v.metadata.link_count,version:v.version,whole_read_pages:pages.length});\n }\n const pre=caps[14].records;need(pre.length===3,\"three preflights\");const py=pre.find(r=>r.role===\"source_python\"),pv=sdk(py);need(py.request.path===intent.request.executable&&pv.size===31062600&&pv.sha256===\"4a1fe4df3f608f79f79d2f18693ba4440eca4998cf9806b480e48c84a6fc5b6d\"&&pv.mode===493&&pv.metadata.link_count===1,\"fresh fixed interpreter\");\n for(const role of [\"package\",\"source_output\"]){const r=pre.find(r=>r.role===role);need(r&&r.result.isError===true&&r.result.content.length===1&&r.result.content[0].text.includes(\"FileNotFoundError: [Errno 2] No such file or directory\")&&!r.result.content[0].text.includes(\"255\"),\"actual absent only \"+role);}\n const ext=caps[15].records;need(ext.length===10,\"ten external original source pins\");\n for(const r of ext){const z=sdk(r),p=r.expected;need(r.request.host===\"ai395\"&&z.path===r.request.path&&z.size===p.bytes&&z.sha256===p.sha256&&z.mode===p.mode&&z.metadata.link_count===1,\"fresh original external \"+r.request.path);}\n need(h.sha256(h.utf8(canon(intent.request)))===intent.request_canonical_sha256&&intent.request_canonical_sha256===index.request_canonical_sha256,\"frozen request equality\");\n return{status:\"PASS_FOUR_EXACT_C_ORIGINAL_REQUESTS_POSITIVE_METADATA_AND_WHOLE_BODY_READBACK\",files:results,binary_write_calls:3,binary_upload_chunks:29,binary_upload_commits:1,independent_infos:4,whole_read_pages:32,source_python:pv,positive_Q_O_absence:true,external_original_sources:10,common_physical_mode:420,request_canonical_sha256:intent.request_canonical_sha256,original_SDK_capsules:16,reference_or_native_executed:false};\n}",
+  "proof": {
+    "status": "PASS_FOUR_EXACT_C_ORIGINAL_REQUESTS_POSITIVE_METADATA_AND_WHOLE_BODY_READBACK",
+    "files": [
+      {
+        "role": "installer",
+        "path": "/home/qq/heptatorch-work/20261210-96be4b2d/continuation-inputs/prepare-scope-overlap-view-vjp167-fixed-reference-v1.py",
+        "bytes": 7252,
+        "sha256": "ff0944f064e4142633e13386f2e5e1ab5eb252581f31601a436afd240f2079fb",
+        "git_blob_sha1": "126187d78d8d73302eac6f425065c54d9e83d18d",
+        "mode": 384,
+        "nlink": 1,
+        "version": "66306:91811757:7252:1797231157348240721:1797231157348780651",
+        "whole_read_pages": 1
+      },
+      {
+        "role": "payload",
+        "path": "/home/qq/heptatorch-work/20261210-96be4b2d/continuation-inputs/scope-overlap-view-vjp167-complete-reference-source-zlib-v1.json",
+        "bytes": 1886572,
+        "sha256": "37223f2a3e017ad489df214e2e6edb6f0aabeee0c26767b711cdb369540e25b2",
+        "git_blob_sha1": "a5d48d15aa8e84d46ce9702fc95faa6c8b7fa98c",
+        "mode": 384,
+        "nlink": 1,
+        "version": "66306:91811764:1886572:1797231684333723405:1797231697532943133",
+        "whole_read_pages": 29
+      },
+      {
+        "role": "derivation",
+        "path": "/home/qq/heptatorch-work/20261210-96be4b2d/continuation-inputs/prepare-scope-overlap-view-vjp167-fixed-reference-v1-derivation.json",
+        "bytes": 31986,
+        "sha256": "0d8d0112298244be7a3aca40dbfa33516284e2f3be0d670bbda430d31cede89d",
+        "git_blob_sha1": "79fb478b4d472d6a20e03252fdecb0c8c7dee624",
+        "mode": 384,
+        "nlink": 1,
+        "version": "66306:91811759:31986:1797231204365740700:1797231204366463668",
+        "whole_read_pages": 1
+      },
+      {
+        "role": "intent",
+        "path": "/home/qq/heptatorch-work/20261210-96be4b2d/continuation-inputs/scope-overlap-view-vjp167-reference-source-intent-v1.json",
+        "bytes": 3694,
+        "sha256": "7388589a0f8dec89e6059669fedee0baf1c52da95d590eea423553f66d9c512c",
+        "git_blob_sha1": "df814314396d17f59e9cfda05d98f08275cb608d",
+        "mode": 384,
+        "nlink": 1,
+        "version": "66306:91811761:3694:1797231215717879672:1797231215718824220",
+        "whole_read_pages": 1
+      }
+    ],
+    "binary_write_calls": 3,
+    "binary_upload_chunks": 29,
+    "binary_upload_commits": 1,
+    "independent_infos": 4,
+    "whole_read_pages": 32,
+    "source_python": {
+      "metadata": {
+        "acl_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "gid": 1000,
+        "link_count": 1,
+        "metadata_platform": "linux",
+        "mode": 493,
+        "uid": 1000,
+        "xattr_names": [],
+        "xattr_sha256": {}
+      },
+      "mode": 493,
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/native-activation-oracle-v1/python-base/bin/python3.12",
+      "sha256": "4a1fe4df3f608f79f79d2f18693ba4440eca4998cf9806b480e48c84a6fc5b6d",
+      "size": 31062600,
+      "version": "66306:90733196:31062600:1797155012382606228:1797155012383606183"
+    },
+    "positive_Q_O_absence": true,
+    "external_original_sources": 10,
+    "common_physical_mode": 420,
+    "request_canonical_sha256": "a501e3a7410f79a63e39902dab4f5222cefae69e8769755d561c711731e147e7",
+    "original_SDK_capsules": 16,
+    "reference_or_native_executed": false
+  },
+  "request": {
+    "host": "ai395",
+    "executable": "/home/qq/heptatorch-work/20261210-96be4b2d/native-activation-oracle-v1/python-base/bin/python3.12",
+    "args": [
+      "-I",
+      "-S",
+      "-B",
+      "/home/qq/heptatorch-work/20261210-96be4b2d/continuation-inputs/prepare-scope-overlap-view-vjp167-fixed-reference-v1.py"
+    ],
+    "cwd": "/home/qq/heptatorch-work/20261210-96be4b2d/HeptaTorch",
+    "env": {},
+    "idempotency_key": "scope-overlap-view-vjp167-fixed-reference-source-v1",
+    "timeout_seconds": 600,
+    "cpu_quota_percent": 100,
+    "memory_max_bytes": 4294967296
+  },
+  "request_canonical_sha256": "a501e3a7410f79a63e39902dab4f5222cefae69e8769755d561c711731e147e7",
+  "Session_timeout_seconds": 120,
+  "source_only": true,
+  "permission_for_following_oracle_or_cold_or_native": false,
+  "original_common_first_SSH255_preserved": true,
+  "source_H_launched": false,
+  "expected_result": "39 installed source members, 10 external originals, original stdout/report and complete physical source proof; no Torch/compiler/HIA/native",
+  "prior_H_slot": "16fe5 original H fully closed; no in-flight H"
+}
