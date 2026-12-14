@@ -1,0 +1,36 @@
+{
+  "audit_recorded": true,
+  "job": {
+    "args": [
+      "-I",
+      "-S",
+      "-B",
+      "-c",
+      "import hashlib,json,os,sys,types\nfrom pathlib import Path\nos.umask(0o077)\nroot=Path(\"/data/heptatorch-1b03-recovery-admission-v1\")\nroot.mkdir(parents=True,exist_ok=False)\npayload=json.loads(sys.stdin.read())\nfor name,source in payload.items():\n    path=root/name;path.parent.mkdir(parents=True,exist_ok=True)\n    compile(source,str(path),\"exec\",dont_inherit=True,optimize=0) if name.endswith(\".py\") else None\n    path.write_text(source)\ndef load(path,name):\n    m=types.ModuleType(name);m.__file__=str(path);sys.modules[name]=m\n    exec(compile(path.read_bytes(),str(path),\"exec\",dont_inherit=True,optimize=0),m.__dict__)\n    return m\nfirst=Path(\"/home/qian-qi/heptatorch-1b03-sum2-native215-evidence/first64\")\nproducer=first/\"producer\"\nB=load(producer/\"boundary/support.py\",\"boundary215_admission_probe_support\")\nW=load(root/\"driver/worker.py\",\"boundary215_admission_probe_parallel\")\nA=load(root/\"admission.py\",\"boundary215_new_recovery_admission\")\ninventory=B.document(B.read(first/\"producer-manifest.json\"))\nsource,pa=W.adapt(W.read(producer/\"boundary/live.py\"))\npa.update(driver_files=W.inventory(),frozen_boundary_files=W.verify_frozen(producer))\nc=B.context(producer/\"core\",producer/\"profile.py\",producer/\"inherited\")\nlines,reference,specs=B.bind_reference(\"/home/qian-qi/heptatorch-1b03-sum2-boundary/collection-v1\",producer/\"model.py\")\nplan=B.batches(specs)\nB.save(root/\"reference-binding.json\",reference)\nresults=[]\nfor index,record in [(0,first/\"record\"),(1,Path(\"/home/qian-qi/heptatorch-1b03-sum2-native215-parallel/worker-0/record\")),(249,Path(\"/home/qian-qi/heptatorch-1b03-sum2-native215-parallel/worker-0/record\"))]:\n    result=A.admit(record,plan[index],boundary=B,replay=c.raw_reader,\n        producer_files=inventory,parallel_admission=pa,reference_lines=lines)\n    B.save(root/(\"batch-\"+str(index).zfill(6)+\"-admission.json\"),result)\n    summary={key:result[key] for key in (\"kind\",\"batch\",\"reason\")}\n    summary[\"optional_checkpoint_seal\"]=result.get(\"optional_checkpoint_seal\")\n    results.append(summary)\n    print(json.dumps(summary,sort_keys=True),flush=True)\nreport=dict(schema=\"heptatorch.boundary215.recovery-admission-readonly-probe.v1\",\n    admission=B.identity(root/\"admission.py\"),results=results,native_executed=False,\n    pure_numerical_replay_executed=False,original_evidence_mutated=False,\n    source=B.identity(first/\"producer-manifest.json\"),complete_reference=reference,\n    status=\"COMPLETE_READ_ONLY_ORIGINAL_EVIDENCE_ADMISSION_PROBE\")\nB.save(root/\"probe-report.json\",report)\nprint(json.dumps({k:report[k] for k in (\"status\",\"admission\",\"native_executed\",\"pure_numerical_replay_executed\")},sort_keys=True),flush=True)\n"
+    ],
+    "created_unix_ms": 1797271386470,
+    "cwd": "/data",
+    "env_keys": [],
+    "executable": "/usr/bin/python3.12",
+    "execution_mode": "operator",
+    "host": "desktop",
+    "id": "1a275b8f966-10ced-1a865",
+    "idempotency_key": "heptatorch-1b03-boundary-recovery-admission-probe-01",
+    "launch_error": null,
+    "launch_state": "launched",
+    "remote_job_dir": "/home/qian-qi/.local/state/hepta-runtime-mac-worker/jobs/1a275b8f966-10ced-1a865",
+    "request_digest": "d5756b3e5dd428826e209f0770519069b29b587a8ef381ef14626dee249c141d",
+    "request_fingerprint": 15381318017960126000,
+    "ssh_target": "desktop-ts",
+    "system_jobctl": false,
+    "unit": "hepta-runtime-job-1a275b8f966-10ced-1a865"
+  },
+  "launch": {
+    "backend": "systemd",
+    "launcher_pid": null,
+    "ok": true,
+    "unit": "hepta-runtime-job-1a275b8f966-10ced-1a865"
+  },
+  "local_record_pending": false,
+  "reused": false
+}
