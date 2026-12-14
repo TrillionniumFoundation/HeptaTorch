@@ -23,9 +23,14 @@ one image. All corresponding semantic/physical replays and1,671 complete
 original evidence files are retained in the [inherited-gate archive](reports/common1988_runtime_regressions_v1/native1988/README.md).
 
 [Independent CI run 49316921545](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/49316921545)
-is executing the exact code checkpoint `49412a8cbdf0e9f54e391ec48cb85e2c09f6bd2d`,
-including all declared inherited matrices on this same image. Its final result
-is pending. The [scope analysis](tools/current_runtime/typed_view_vjp_common_v1/SCOPE.md)
+has completed successfully on exact code checkpoint `49412a8cbdf0e9f54e391ec48cb85e2c09f6bd2d`,
+including every declared inherited matrix on this same image, both complete
+cold-build bindings and the final artifact identity gate. The complete hosted
+artifact has ID16776295098, size1,167,017,007 bytes and SHA-256
+`f43f667e03b4cd6880c51acf5a24adb0531d27e37d44ec048b985c2df2a9b524`.
+The integrator has not independently downloaded and replayed the whole hosted
+ZIP. See the [qualified scope and complete evidence index](reports/typed_view_vjp_common_v1/qualification-1988.md).
+The [scope analysis](tools/current_runtime/typed_view_vjp_common_v1/SCOPE.md)
 separates actual AD-view ownership from already existing numerical VJP kernels.
 Automatic backward, leaf-gradient accumulation, multi-edge graphs and
 stale-Version derivative qualification remain open.
@@ -48,9 +53,8 @@ See the [current scope, limits and complete evidence index](reports/rankn_adview
 **The full PyTorch rewrite remains incomplete.** The fixed target is 2,590
 native declarations, 688 derivative contracts and 17 complete subsystems;
 complete-contract closure remains 0 / 0 / 0. HIA function count is not a count
-of completely implemented PyTorch operators. The new 1,988-function typed
-live-view VJP checkpoint and its separately pending complete inherited CI are
-reported above.
+of completely implemented PyTorch operators. The fully qualified finite 1,988-function typed
+live-view VJP checkpoint and its complete inherited CI are reported above.
 
 The sections below retain historical checkpoints. Their per-image holds and
 claims describe those earlier native images.
