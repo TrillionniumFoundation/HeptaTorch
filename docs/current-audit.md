@@ -2,6 +2,14 @@
 
 完整目标由 [full-acceptance.json](../compatibility/full-acceptance.json) 固定。默认应用仍是已独立验收的 800 函数／15 单元；后继函数数表示内部源码规模，不是已完成的 PyTorch 声明数。当前完整原生声明、导数和系统合同闭合数仍为 **0／2,590、0／688、0／17**。
 
+## 自身 SOURCE 与固定24参考的实际结果（提交批次171）
+
+[原SOURCE任务1a674](../evidence/overlap-view-vjp1565-source-v3/actual-1a674/README.md)已实际成功0，用时12.74s；全部15657字节stdout、0字节stderr、双EOF、落盘与终态发布均闭合。原261文件、1565函数、30分区、92／141／1312闭包及18／36／2／18／1门全部通过。55实际输出的独立实体核验与cold绑定继续进行，机器码尚未执行。
+
+[固定24参考任务1a6c9](../evidence/typed-view-vjp166-fixed24-reference-1a6c9-v1/README.md)也已实际成功0：全部24项均执行，22完成、2项在backward报错（11与23），合计458张量快照／7786字段。保留完整11919／0双流及6条原JSON记录。观察全文335475字节和全套custody／输入证据正在回收，真实HIA数值比较仍待完成；不能将参考采集成功记为HIA通过。
+
+[独立CI原运行49344264769](../evidence/own1565-ci-source-cold-v3-failure-diagnostics-v1/README.md)实际failure。原日志显示产物安装、源码差分物化和环境推导已成功，execution launcher失败的具体子错误尚待原artifact。本批仅启动对固定42,445,567字节ZIP的只读诊断，校验全ZIP哈希并输出完整目录及67个明确诊断路径中实际存在的全文；完整ZIP运输稿保留为inactive。该任务不重新执行SOURCE／cold或原witness，不增加任何完整资格。
+
 ## 转置复制完整 HIA 源码 v2（提交批次170）
 
 [transpose_copy.int / wire168 源码](../tools/current_runtime/tensor_rankn_transpose_copy168_source_v2/README.md)从原1565函数候选增加7个完整HIA函数并改接命令入口，限定CPU、rank5–64、六种公开dtype、无autograd，生成独立Storage／Version的密集副本。原始24文件包保留；v2只删除七个顶层分隔LF，1572个函数正文与顺序完全相同，原5,143,100字节候选逐字可逆恢复。

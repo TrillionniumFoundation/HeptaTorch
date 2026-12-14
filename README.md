@@ -10,6 +10,7 @@ HeptaTorch 使用 **HIA 原生源码**实现张量数值、对象分配、梯度
 
 | 实现或候选 | 已完成的实际工作 | 剩余验收 |
 | --- | --- | --- |
+| 1565自身SOURCE实际成功 / fixed24参考实际完成 | [SOURCE 1a674](evidence/overlap-view-vjp1565-source-v3/actual-1a674/README.md)成功0、12.74s，261文件／30分区及92／141／1312闭包通过；[参考1a6c9](evidence/typed-view-vjp166-fixed24-reference-1a6c9-v1/README.md)实测24项，22完成、2反向错误，458快照。 | 正在收全实际实体并绑定冷构建和原生数值比较；[独立CI原失败诊断](evidence/own1565-ci-source-cold-v3-failure-diagnostics-v1/README.md)仅取原ZIP，未重跑产品。完整资格仍0/2590、0/688、0/17。 |
 | transpose_copy.int / wire168 / 1572源码v2 | [完整HIA源码及复现入口](tools/current_runtime/tensor_rankn_transpose_copy168_source_v2/README.md)：7个函数实现；修正7个分隔LF，全部1572函数体及顺序不变，ROOT复现旧解析拒绝及修正版30分区。 | 当前仅源码与JavaScript模型通过；自身Python SOURCE、冷构建、参考与Owner生命周期待执行，完整资格仍0/2590、0/688、0/17。 |
 | 独立SOURCE／冷构建CI / 恢复实体闭合 | [新CI完整执行入口](tools/ci/own1565_source_cold_v3/README.md)43源与审阅文件已ROOT全量复算；[179恢复实体](evidence/installed-missing179-file-entry19f9f-v3/physical/README.md)12567文件／770目录及358逐项记录已独立闭合。 | 新CI实际SOURCE、30对象冷构建与后续原生数值结果待收取；完整资格仍0/2590、0/688、0/17。 |
 | SOURCE v3 双闭包修正 / producer 实体闭合 | [完整261源码＋9辅助](evidence/overlap-view-vjp1565-source-v3/README.md)已通过两次完整独立复算：tensor92、command141及delegation1312分别核验；[producer19d57实体](evidence/tensor-typed-vjp1555-producer-source19d57-v1/root-complete-physical-closure.json)375输入与14拒绝已闭合。 | 新SOURCE输入正在物化；自身SOURCE、冷构建与Torch／原生数值对照待实际完成。完整资格仍0/2590、0/688、0/17。 |
