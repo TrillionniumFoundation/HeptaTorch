@@ -1,9 +1,18 @@
 # Unified live typed-view VJP216 candidate
 
-Status: draft source only. The static admission inverse, HIA SSA uniqueness and
-Python syntax have actually passed. Final215 source identity is deliberately
-absent while its Half NaN payload behavior is repaired. The composer rejects
-this draft manifest. There is no native216 result or runtime qualification yet.
+Status: the complete actual source composition and all whole-source inverses have
+passed with corrected215 source `59eba191ed693a64bb306f6d5376d237dc72fe231419f2ce8462110eb662ffff`.
+The combined image has2019 functions,6327497 source bytes and SHA256
+`0fe1797f90f92ea68f64faf1b635b0972cf518cc8cb9cf1981cb370df2fb4eb6`.
+Every non-dispatch body from all three child images is unchanged; all1987
+non-dispatch common1988 bodies remain identical. The204-function handler closure
+has no new external symbols, and the14-function geometry-reader closure consists
+only of loads and scalar operations.
+
+Cold build and native216 qualification are pending. All three exact child source
+and full build-reader identities are now fixed. The runtime reader still rejects
+an absent final combined ELF identity. Source composition does not inherit the
+children's numerical qualifications.
 
 The new package consumes the exact common1988 source and three complete child
 sources213/214/215. It keeps every child non-dispatch function byte-identical,

@@ -11,10 +11,10 @@ import types
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
-SOURCE_SHA = "PENDING_FINAL_COMBINED_SOURCE"
-FUNCTIONS = 0
+SOURCE_SHA = "0fe1797f90f92ea68f64faf1b635b0972cf518cc8cb9cf1981cb370df2fb4eb6"
+FUNCTIONS = 2019
 COMPOSER_SHA = "b6c57bccd64540e227ee6c0d4cdc8ced3a1eec65a7bfdc31d17ab05401396d21"
-CHILDREN_SHA = "PENDING_FINAL_CHILDREN_MANIFEST"
+CHILDREN_SHA = "d09c0e45aa48ee666378c196ec77db047fbfe0232fec12e50a4c51637d61575a"
 PREFIX = "hiatvjp216"
 PARENT_READER = ROOT / "tests/typed_view_vjp_common_v1/build_binding.py"
 PARENT_READER_SHA = "34cc4ec4e7174a19bad1eadeb16ccb7903347c057f43a091d6cba49ce3c66a3e"
@@ -24,7 +24,7 @@ CHILD_READERS = {
     "214": ("tests/typed_view_vjp_empty_alias_v1/build_binding.py",
             "863d807ebe0267f91483de9eaaddf4bc42924183b81117731427002608831058"),
     "215": ("tests/typed_view_vjp_zero_stride_v1/build_binding.py",
-            "PENDING_FINAL_215_READER"),
+            "a2da3d82ca89e2fb05e7d7364570e12c97d1744204f1e510279b3d5aea2ac337"),
 }
 PINNED = {
     "tests/native_extensions_v3/cold_pair.py": "4c61a53e3a53efc3733301f20a7d5a6cdbbfb10eb53d7c62c9e3e21f2d737b58",
