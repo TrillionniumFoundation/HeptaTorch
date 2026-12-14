@@ -23,3 +23,13 @@ The automatic path still calls its original 212 admission and contribution kerne
 After the corrected upstream source is fixed, this candidate requires fresh independent cold builds and complete current/ancestor artifact binding. The numerical gate must execute the full original220 reference population and every retained original24 entry on the same ELF.
 
 Shared validators are material behavior changes even when the old VJP bodies remain unchanged. Additional same-image cases must cover 212–216 while leaf.grad is bound, gradient clearing with and without a public gradient handle, leaf/view/public-gradient release permutations, gradient survival after leaf release, accumulation Version changes, unchanged leaf and seed Versions, and stale-view rejection after base mutation. These are pending requirements, not passing results.
+
+## Complete cold-build interface
+
+The source-only partition was executed on the corrected aggregate and declares 2,043 functions and all 37 units. A fresh build uses the unchanged complete2019 reader and corrected complete2012 reader before and after compilation. The latter reader is pinned with its whole support module; its normal import is isolated from other packages' modules.
+
+`build.py --parent COMMON2019/native/runtime.hepta --backward CORRECTED2012/native/runtime.hepta --parent-reader READER2019 --backward-reader READER2012 --repository REPOSITORY --compiler COMPILER --linker LINKER --output NEW_DIRECTORY`
+
+`current_inventory(repository, readers)` requires the exact `parent2019` and `backward2012` reader mapping. The common1988 source is discovered from the complete bound2019 candidate, and the complete common source bytes from both input images must match. The build records every source input, both full image/ancestry bindings, both source inverses and every one of the 117 native artifacts.
+
+The 37-unit artifact adapter retains the complete original36-unit reader's predicates through a declared full inverse. Its new image function count and prefix are explicit. No numeric result follows from a cold-build-only receipt.
