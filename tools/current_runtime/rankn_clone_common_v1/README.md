@@ -45,10 +45,10 @@ independent execution suite must verify full Owner identity and lifetime,
 including result survival after the input is released, output mutation
 independence, and reclamation after the final release.
 
-## Exact layout and byte-copy design
+## Exact layout and element-copy design
 
-The source inventory retains the complete TensorFactories.cpp and
-ExpandUtils.cpp from fixed official PyTorch commit
+The source inventory retains the complete TensorFactories.cpp,
+ExpandUtils.cpp, CopyKernel.cpp and torch/headeronly/util/Load.h from fixed official PyTorch commit
 d0f2af8b66b20da4baa50644c0cd3f887a2eae2e, with their original project license.
 The production runtime does not execute these C++ files or Python.
 
@@ -63,10 +63,24 @@ contiguous ordering.
 
 The comparator reads element strides directly. It does not multiply large
 input strides by a fixed floating-point width. Allocation, validated linear
-offsets and raw loads/stores use the actual input dtype width. Copying does not
-perform arithmetic, cast dtypes, or intentionally canonicalize NaN payloads or
-Bool storage bytes. Literal fixed-Torch observations remain the qualification
-authority for those byte-level behaviors.
+offsets and raw loads/stores use the actual input dtype width. The five non-Bool
+dtypes retain their input element bits without arithmetic or dtype conversion.
+For Bool, the new clone store writes zero for a zero byte and one for every
+nonzero byte. This follows the fixed LoadImpl<bool> unsigned-byte load followed
+by conversion to bool, and the actual reference behavior. The existing parent
+typed_store and all other operators remain byte-identical.
+
+The initial candidate copied noncanonical Bool storage bytes unchanged. The
+original literal-byte gate rejected its 65-element bool-raw-vector00 case;
+all other observed fields agreed. The initial source, two cold builds and that
+failure are retained separately. An independent supplemental actual-Torch
+probe then checked 244 cases and 13,854 values, including scalar values,
+31/32/33 and 63/64/65 boundaries, stride zero and two, transposes, gaps,
+overlap and rank 64. Every output obeyed the same zero/nonzero normalization,
+including scalar and vector tails. Revision 2 changes only the new clone store
+for this rule. The original 2,817-case reference population and exact-byte
+comparison gates are unchanged; their full corrected-image execution and
+physical replay remain separate qualification artifacts.
 
 ## Cold construction and admission
 

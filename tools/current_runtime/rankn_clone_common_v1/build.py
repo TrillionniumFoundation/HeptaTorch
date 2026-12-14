@@ -10,7 +10,7 @@ import sys
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
-PROFILE_SHA256 = "e7718a87bf41d65565f355f76b34e757fa56a39e2d33f8c0cc94c568401c2a77"
+PROFILE_SHA256 = "8e04304152d22de48e81a7e1c39162e11be9743b9f89fd6ec8dfcd1fd30cd4a2"
 PARTITION = ROOT / "tools/current_runtime/integrated_is_set_to1317_v1"
 BUILDER = ROOT / "tools/current_runtime/linker_input32_v1/portable.py"
 PINS = {

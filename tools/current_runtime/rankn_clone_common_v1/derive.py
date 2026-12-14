@@ -169,6 +169,18 @@ def specialize(parent):
         b'  dtype_at:u64 = int.add.wrap(wr_p,dtype_field)\n'
         b'  dtype:u64 = call(wr_s,dtype_at) {"function":"getw"}\n'
         b'  width:u64 = call(dtype) {"function":"dtype_width"}')
+    # Fixed Torch LoadImpl<bool> first loads an unsigned byte and converts it
+    # to bool. Actual scalar, vector/tail and strided clone observations agree:
+    # every nonzero Bool input byte becomes 1. Other dtypes retain their bits.
+    store = once(store,
+        b'  stored:u64 = call(wr_s,at,width,wr_word) {"function":"typed_store"}',
+        b'  bool_dtype:u64 = const() {"value":1}\n'
+        b'  is_bool:bool = compare.eq(dtype,bool_dtype)\n'
+        b'  normalize_zero:u64 = const() {"value":0}\n'
+        b'  truth:bool = compare.ne(wr_word,normalize_zero)\n'
+        b'  normalized:u64 = select(truth,bool_dtype,normalize_zero)\n'
+        b'  stored_word:u64 = select(is_bool,normalized,wr_word)\n'
+        b'  stored:u64 = call(wr_s,at,width,stored_word) {"function":"typed_store"}')
     result[ADDED[5]] = store
     result[ADDED[6]] = available()
     result[ADDED[7]] = layout()

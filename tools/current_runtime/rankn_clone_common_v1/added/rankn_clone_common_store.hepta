@@ -25,7 +25,13 @@ block write(wr_s:mutbuf,wr_p:u64,wr_word:u64,wr_encoded:u64)
   data_at:u64 = int.add.wrap(wr_p,field)
   data:u64 = call(wr_s,data_at) {"function":"getw"}
   at:u64 = int.add.wrap(data,delta)
-  stored:u64 = call(wr_s,at,width,wr_word) {"function":"typed_store"}
+  bool_dtype:u64 = const() {"value":1}
+  is_bool:bool = compare.eq(dtype,bool_dtype)
+  normalize_zero:u64 = const() {"value":0}
+  truth:bool = compare.ne(wr_word,normalize_zero)
+  normalized:u64 = select(truth,bool_dtype,normalize_zero)
+  stored_word:u64 = select(is_bool,normalized,wr_word)
+  stored:u64 = call(wr_s,at,width,stored_word) {"function":"typed_store"}
   ret(stored)
 block corrupt(co_s:mutbuf)
   error:u64 = const() {"value":9}

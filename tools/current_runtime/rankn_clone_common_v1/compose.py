@@ -110,6 +110,8 @@ def compose(parent_path):
         gradients_supported=False, mixed_dtype_promotion=False, fresh_output_storage_and_version=True,
         preserve_dense_strides_including_empty_and_singleton=True,
         nondense_layout="fixed Torch infer_dense_strides stable raw-stride permutation",
+        implementation_revision=2, bool_storage_normalization="nonzero byte to 1; zero to 0",
+        non_bool_storage_bits_preserved=True,
         unpublished_1667_candidate_recovered=False, parent_native_acceptance_inherited=False,
         native_executed=False, runtime_qualified=False, full_pytorch_rewrite_complete=False,
         parent_mode="complete pinned common1877 aggregate", inputs=captured, parent_inputs={})

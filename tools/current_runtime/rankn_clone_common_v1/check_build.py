@@ -8,7 +8,7 @@ import types
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
-PROFILE_SHA256 = "e7718a87bf41d65565f355f76b34e757fa56a39e2d33f8c0cc94c568401c2a77"
+PROFILE_SHA256 = "8e04304152d22de48e81a7e1c39162e11be9743b9f89fd6ec8dfcd1fd30cd4a2"
 ORIGINAL = "tests/rankn_float_arithmetic_v1/check_build.py"
 ORIGINAL_SHA256 = "6fd20e73c2ee895e49ca4cb3bfab54c082be900582de039c159aa727352b4444"
 BUILDER = "tools/current_runtime/linker_input32_v1/portable.py"
@@ -50,6 +50,9 @@ def reader(repo_root=ROOT):
                       and value["complete_parent_inverse"] is True
                       and value["unchanged_parent_functions"] == 1876
                       and value["opcode"] == 185 and value["protocol_version"] == 1
+                      and value["implementation_revision"] == 2
+                      and value["bool_storage_normalization"] == "nonzero byte to 1; zero to 0"
+                      and value["non_bool_storage_bits_preserved"] is True
                       and value["input_dtypes"] == {"0":"F32","1":"Bool","2":"I64","4":"F64","5":"F16","6":"BF16"}
                       and value["gradients_supported"] is False
                       and value["parent_native_acceptance_inherited"] is False
