@@ -1,0 +1,390 @@
+name: Transpose2026 own cold builds, original72 native and private Torch reference
+
+on:
+  push:
+    branches: [codex/hia-native-20261214-combined-vjp]
+    paths:
+      - .github/workflows/transpose2026-native.yml
+      - tools/current_runtime/**
+      - tools/compiler-profile/**
+      - tools/modules/**
+      - tools/owned_modules/**
+      - tools/owned_sessions/**
+      - tools/stack_budget/**
+      - tools/strict_private_reference_v1/**
+      - tools/archive_evidence.py
+      - tests/**
+      - compatibility/**
+      - validation/native-modules.json
+      - validation/owned-module-package.sha256
+      - validation/owned-session-package.sha256
+      - validation/stack-budget-package.sha256
+      - '!tests/**/reports/**'
+      - '!tests/**/evidence/**'
+      - '!tests/**/*.md'
+      - '!tools/**/reports/**'
+      - '!tools/**/evidence/**'
+      - '!tools/**/*.md'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: transpose2026-${{ github.ref }}
+  cancel-in-progress: false
+
+# The original72 transpose recipes run in two lifetime orders on one new2026 image.
+# Complete common2019 build ancestry is rebuilt; earlier runtime results are not transferred.
+jobs:
+  actual-transpose-2026:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    defaults:
+      run:
+        shell: python3.12 -I -S -B tools/strict_private_reference_v1/capture.py {0}
+    env:
+      ATEN_CPU_CAPABILITY: avx2
+      OMP_NUM_THREADS: "1"
+      MKL_NUM_THREADS: "1"
+      OPENBLAS_NUM_THREADS: "1"
+    steps:
+      - name: Check out the exact candidate
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - name: Check captured runtime discovery and process isolation
+        run: |
+          python3.12 -I -S -B tests/check_stage_capture.py \
+            --output "$RUNNER_TEMP/transpose2026-ci/capture-controls"
+      - name: Check out the fixed HIA toolchain sources
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: f33d8da316de8fdf27b504371f1a5310997ff548
+          path: .toolchain/hepta
+          persist-credentials: false
+          fetch-depth: 1
+          sparse-checkout: |
+            hepta
+            tools
+            examples/hia_bootstrap
+            docs
+      - name: Rebuild the pinned native compiler and 32-MiB linker
+        run: |
+          python3.12 -I -S -B tools/current_runtime/rankn_toolchain/bootstrap.py \
+            --upstream "$GITHUB_WORKSPACE/.toolchain/hepta" \
+            --output "$RUNNER_TEMP/transpose2026-ci/toolchain"
+          python3.12 -I -S -B tools/current_runtime/linker_input32_v1/build.py \
+            --upstream "$GITHUB_WORKSPACE/.toolchain/hepta" \
+            --stack-build "$RUNNER_TEMP/transpose2026-ci/toolchain/hepta-stack-budget" \
+            --output "$RUNNER_TEMP/transpose2026-ci/linker32"
+      - name: Reconstruct complete fixed1907 source and cold-build integrated1923 twice
+        run: |
+          for suffix in cold1 cold2; do
+            parents="$RUNNER_TEMP/transpose2026-ci/parents-$suffix"
+            python3.12 -I -S -B tools/current_runtime/rankn_source_pipeline_v1/build.py \
+              --output "$parents/float1660"
+            python3.12 -I -S -B tools/current_runtime/rankn_combined_v1/compose.py \
+              --float-source "$parents/float1660/aggregate.hepta" \
+              --output "$parents/common1877"
+            python3.12 -I -S -B tools/current_runtime/rankn_clone_common_v1/compose.py \
+              --parent "$parents/common1877/aggregate.hepta" \
+              --output "$parents/clone1888"
+            python3.12 -I -S -B tools/current_runtime/scalar_i64_decimal_v1/compose.py \
+              --parent "$parents/clone1888/aggregate.hepta" \
+              --output "$parents/scalar1893"
+            python3.12 -I -S -B tools/current_runtime/rankn_flip_v1/compose.py \
+              --parent "$parents/scalar1893/aggregate.hepta" \
+              --output "$parents/flip1901"
+            python3.12 -I -S -B tools/current_runtime/scalar_float_fill_v1/compose.py \
+              --parent "$parents/flip1901/aggregate.hepta" \
+              --baseline "$parents/scalar1893/aggregate.hepta" \
+              --output "$parents/integrated1907"
+            python3.12 -I -S -B tools/current_runtime/native_extensions_v2/build.py \
+              --parent "$parents/integrated1907/aggregate.hepta" \
+              --compiler "$RUNNER_TEMP/transpose2026-ci/toolchain/hepta-stack-budget/native/stack-module-compiler" \
+              --linker "$RUNNER_TEMP/transpose2026-ci/linker32/generator-session-linker32" \
+              --output "$RUNNER_TEMP/transpose2026-ci/candidate-$suffix"
+          done
+      - name: Compare every actual cold-build native artifact byte for byte
+        run: |
+          python3.12 -I -S -B tests/native_extensions_v2/cold_pair.py --profile integrated1923 \
+            --first "$RUNNER_TEMP/transpose2026-ci/candidate-cold1/combined/native" \
+            --second "$RUNNER_TEMP/transpose2026-ci/candidate-cold2/combined/native" \
+            --output "$RUNNER_TEMP/transpose2026-ci/cold-pair.json"
+      - name: Cold-build all three VJP extensions twice and compare every native artifact
+        run: |
+          for suffix in cold1 cold2; do
+            python3.12 -I -S -B tools/current_runtime/native_extensions_v3/build.py \
+              --parent "$RUNNER_TEMP/transpose2026-ci/candidate-$suffix/combined/native/runtime.hepta" \
+              --compiler "$RUNNER_TEMP/transpose2026-ci/toolchain/hepta-stack-budget/native/stack-module-compiler" \
+              --linker "$RUNNER_TEMP/transpose2026-ci/linker32/generator-session-linker32" \
+              --output "$RUNNER_TEMP/transpose2026-ci/vjp-$suffix"
+          done
+          python3.12 -I -S -B tests/native_extensions_v3/cold_pair.py \
+            --first "$RUNNER_TEMP/transpose2026-ci/vjp-cold1/combined/native" \
+            --second "$RUNNER_TEMP/transpose2026-ci/vjp-cold2/combined/native" \
+            --output "$RUNNER_TEMP/transpose2026-ci/vjp-cold-pair.json"
+      - name: Cold-build the common typed AD-view image twice and bind complete source ancestry
+        run: |
+          for suffix in cold1 cold2; do
+            python3.12 -I -S -B tools/current_runtime/rankn_adview_common_v1/build.py \
+              --parent "$RUNNER_TEMP/transpose2026-ci/vjp-$suffix/combined/native/runtime.hepta" \
+              --compiler "$RUNNER_TEMP/transpose2026-ci/toolchain/hepta-stack-budget/native/stack-module-compiler" \
+              --linker "$RUNNER_TEMP/transpose2026-ci/linker32/generator-session-linker32" \
+              --output "$RUNNER_TEMP/transpose2026-ci/common-$suffix"
+          done
+          python3.12 -I -S -B tests/rankn_adview_common_v1/cold_pair.py \
+            --first "$RUNNER_TEMP/transpose2026-ci/common-cold1/native" \
+            --second "$RUNNER_TEMP/transpose2026-ci/common-cold2/native" \
+            --output "$RUNNER_TEMP/transpose2026-ci/common-cold-pair.json"
+          python3.12 -I -S -B tests/rankn_adview_common_v1/build_binding.py \
+            --binary "$RUNNER_TEMP/transpose2026-ci/common-cold2/native/heptatorch" \
+            --build-report "$RUNNER_TEMP/transpose2026-ci/common-cold2/native/build.json" \
+            --output "$RUNNER_TEMP/transpose2026-ci/common-admission-before.json"
+      - name: Cold-build the typed live-view VJP candidate twice and bind all native ancestry
+        run: |
+          for suffix in cold1 cold2; do
+            python3.12 -I -S -B tools/current_runtime/typed_view_vjp_common_v1/build.py \
+              --parent "$RUNNER_TEMP/transpose2026-ci/common-$suffix/native/runtime.hepta" \
+              --compiler "$RUNNER_TEMP/transpose2026-ci/toolchain/hepta-stack-budget/native/stack-module-compiler" \
+              --linker "$RUNNER_TEMP/transpose2026-ci/linker32/generator-session-linker32" \
+              --output "$RUNNER_TEMP/transpose2026-ci/typed-$suffix"
+          done
+          python3.12 -I -S -B tests/typed_view_vjp_common_v1/build_binding.py \
+            --first "$RUNNER_TEMP/transpose2026-ci/typed-cold1/native" \
+            --second "$RUNNER_TEMP/transpose2026-ci/typed-cold2/native" \
+            --output "$RUNNER_TEMP/transpose2026-ci/typed-admission-before.json"
+      - name: Verify all complete inherited gate source inverses
+        run: |
+          python3.12 -I -S -B tests/common2019_runtime_regressions_v1/verify_migration.py \
+            --repository "$GITHUB_WORKSPACE" \
+            --output "$RUNNER_TEMP/transpose2026-ci/original-gate-inverses-before.json"
+      - name: Cold-build every exact213,214,215 child twice and bind all child artifacts
+        run: |
+          for suffix in cold1 cold2; do
+            for family in geometry_common empty_alias zero_stride; do
+              python3.12 -I -S -B "tools/current_runtime/typed_view_vjp_${family}_v1/build.py" \
+                --repository "$GITHUB_WORKSPACE" \
+                --parent "$RUNNER_TEMP/transpose2026-ci/typed-$suffix/native/runtime.hepta" \
+                --compiler "$RUNNER_TEMP/transpose2026-ci/toolchain/hepta-stack-budget/native/stack-module-compiler" \
+                --linker "$RUNNER_TEMP/transpose2026-ci/linker32/generator-session-linker32" \
+                --output "$RUNNER_TEMP/transpose2026-ci/child-$family-$suffix"
+            done
+          done
+          for family in geometry_common empty_alias zero_stride; do
+            python3.12 -I -S -B "tests/typed_view_vjp_${family}_v1/build_binding.py" \
+              --first "$RUNNER_TEMP/transpose2026-ci/child-$family-cold1/native" \
+              --second "$RUNNER_TEMP/transpose2026-ci/child-$family-cold2/native" \
+              --output "$RUNNER_TEMP/transpose2026-ci/child-$family-cold-pair.json"
+          done
+      - name: Cold-build combined216 twice and bind all117 artifacts and complete ancestry
+        run: |
+          for suffix in cold1 cold2; do
+            python3.12 -I -S -B tools/current_runtime/typed_view_vjp_combined_v1/build.py \
+              --repository "$GITHUB_WORKSPACE" \
+              --parent "$RUNNER_TEMP/transpose2026-ci/typed-$suffix/native/runtime.hepta" \
+              --child213 "$RUNNER_TEMP/transpose2026-ci/child-geometry_common-$suffix/native/runtime.hepta" \
+              --child214 "$RUNNER_TEMP/transpose2026-ci/child-empty_alias-$suffix/native/runtime.hepta" \
+              --child215 "$RUNNER_TEMP/transpose2026-ci/child-zero_stride-$suffix/native/runtime.hepta" \
+              --compiler "$RUNNER_TEMP/transpose2026-ci/toolchain/hepta-stack-budget/native/stack-module-compiler" \
+              --linker "$RUNNER_TEMP/transpose2026-ci/linker32/generator-session-linker32" \
+              --output "$RUNNER_TEMP/transpose2026-ci/combined-$suffix"
+          done
+          python3.12 -I -S -B tests/typed_view_vjp_combined_v1/build_binding.py \
+            --first "$RUNNER_TEMP/transpose2026-ci/combined-cold1/native" \
+            --second "$RUNNER_TEMP/transpose2026-ci/combined-cold2/native" \
+            --output "$RUNNER_TEMP/transpose2026-ci/combined-admission-before.json"
+      - name: Compose and cold-build the exact2026 transpose candidate twice
+        run: |
+          for suffix in cold1 cold2; do
+            python3.12 -I -S -B tools/current_runtime/transpose_copy168_common2019_v1/build.py \
+              --repository "$GITHUB_WORKSPACE" \
+              --parent "$RUNNER_TEMP/transpose2026-ci/combined-$suffix/native/runtime.hepta" \
+              --compiler "$RUNNER_TEMP/transpose2026-ci/toolchain/hepta-stack-budget/native/stack-module-compiler" \
+              --linker "$RUNNER_TEMP/transpose2026-ci/linker32/generator-session-linker32" \
+              --output "$RUNNER_TEMP/transpose2026-ci/transpose-$suffix"
+          done
+          python3.12 -I -S -B tests/transpose_copy168_common2019_v1/cold_pair.py \
+            --repository "$GITHUB_WORKSPACE" \
+            --first "$RUNNER_TEMP/transpose2026-ci/transpose-cold1/native" \
+            --second "$RUNNER_TEMP/transpose2026-ci/transpose-cold2/native" \
+            --output "$RUNNER_TEMP/transpose2026-ci/transpose-cold-pair-before.json"
+      - name: Install fixed official Torch and copy a complete independent interpreter
+        run: |
+          python3.12 -m venv "$RUNNER_TEMP/transpose2026-ci/installed-reference"
+          oracle_python="$RUNNER_TEMP/transpose2026-ci/installed-reference/bin/python"
+          mkdir -p "$RUNNER_TEMP/transpose2026-ci/wheels"
+          "$oracle_python" -I -B -m pip install --disable-pip-version-check --no-cache-dir --no-compile \
+            --require-hashes --report "$RUNNER_TEMP/transpose2026-ci/support-install.json" \
+            -r compatibility/pytorch-reference-requirements.txt
+          oracle_wheel_url="$(python3.12 -I -S -B -c 'import json; from pathlib import Path; wheel=json.loads(Path("compatibility/pytorch-oracle-lock.json").read_bytes())["oracle"]["wheel"]; print(wheel["url"] + "#sha256=" + wheel["sha256"])')"
+          "$oracle_python" -I -B -m pip download --disable-pip-version-check --no-cache-dir \
+            --no-deps --require-hashes --dest "$RUNNER_TEMP/transpose2026-ci/wheels" "$oracle_wheel_url"
+          oracle_wheel="$RUNNER_TEMP/transpose2026-ci/wheels/torch-2.15.0+cpu-cp312-cp312-manylinux_2_28_x86_64.whl"
+          "$oracle_python" -I -B -m pip install --disable-pip-version-check --no-cache-dir --no-compile \
+            --report "$RUNNER_TEMP/transpose2026-ci/torch-install.json" "$oracle_wheel"
+          python3.12 -I -S -B tools/strict_private_reference_v1/prepare.py \
+            --installed-prefix "$RUNNER_TEMP/transpose2026-ci/installed-reference" \
+            --wheel "$oracle_wheel" --output "$RUNNER_TEMP/transpose2026-ci/private-reference" \
+            --manifest "$RUNNER_TEMP/transpose2026-ci/private-copy-manifest.json" \
+            --report "$RUNNER_TEMP/transpose2026-ci/private-preparation.json"
+      - name: Collect all72 independent Torch recipes and both lifetime orders
+        run: |
+          python3.12 -I -S -B tests/transpose_copy168_common2019_v1/collect.py \
+            --repository "$GITHUB_WORKSPACE" \
+            --prefix "$RUNNER_TEMP/transpose2026-ci/private-reference" \
+            --copied-manifest "$RUNNER_TEMP/transpose2026-ci/private-copy-manifest.json" \
+            --output "$RUNNER_TEMP/transpose2026-ci/transpose-reference"
+      - name: Execute the frozen144 native lifetimes and complete Owner controls
+        run: |
+          python3.12 -I -S -B tests/transpose_copy168_common2019_v1/qualify.py \
+            --build "$RUNNER_TEMP/transpose2026-ci/transpose-cold2/native" \
+            --binary "$RUNNER_TEMP/transpose2026-ci/transpose-cold2/native/heptatorch" \
+            --output "$RUNNER_TEMP/transpose2026-ci/transpose-native"
+      - name: Compare every actual17-field observation against the private reference
+        run: |
+          reference_root="$RUNNER_TEMP/transpose2026-ci/transpose-reference"
+          reference_report_sha="$(python3.12 -I -S -B -c 'import json,sys; from pathlib import Path; r=json.loads(Path(sys.argv[1]).read_bytes()); assert r["status"]=="PASS_COMPLETE_PRIVATE_REFERENCE_COLLECTION"; print(r["reference"]["observer_report"]["sha256"])' "$reference_root/report.json")"
+          observations_sha="$(python3.12 -I -S -B -c 'import json,sys; from pathlib import Path; r=json.loads(Path(sys.argv[1]).read_bytes()); assert r["status"]=="PASS_COMPLETE_PRIVATE_REFERENCE_COLLECTION"; print(r["reference"]["observations"]["sha256"])' "$reference_root/report.json")"
+          python3.12 -I -S -B tests/transpose_copy168_common2019_v1/compare-reference.py \
+            --native "$RUNNER_TEMP/transpose2026-ci/transpose-native" \
+            --reference "$reference_root/reference" \
+            --reference-report-sha256 "$reference_report_sha" \
+            --reference-observations-sha256 "$observations_sha" \
+            --output "$RUNNER_TEMP/transpose2026-ci/transpose-comparison.json"
+      - name: Rebind both complete2026 builds and complete2019 ancestry
+        if: always()
+        run: |
+          python3.12 -I -S -B tests/transpose_copy168_common2019_v1/cold_pair.py \
+            --repository "$GITHUB_WORKSPACE" \
+            --first "$RUNNER_TEMP/transpose2026-ci/transpose-cold1/native" \
+            --second "$RUNNER_TEMP/transpose2026-ci/transpose-cold2/native" \
+            --output "$RUNNER_TEMP/transpose2026-ci/transpose-cold-pair-after.json"
+          cmp "$RUNNER_TEMP/transpose2026-ci/transpose-cold-pair-before.json" \
+            "$RUNNER_TEMP/transpose2026-ci/transpose-cold-pair-after.json"
+          python3.12 -I -S -B tests/typed_view_vjp_combined_v1/build_binding.py \
+            --first "$RUNNER_TEMP/transpose2026-ci/combined-cold1/native" \
+            --second "$RUNNER_TEMP/transpose2026-ci/combined-cold2/native" \
+            --output "$RUNNER_TEMP/transpose2026-ci/combined-admission-after.json"
+          cmp "$RUNNER_TEMP/transpose2026-ci/combined-admission-before.json" \
+            "$RUNNER_TEMP/transpose2026-ci/combined-admission-after.json"
+      - name: Preserve all original execution and failure records
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3.12 -I -S -B tools/archive_evidence.py \
+            --output "$RUNNER_TEMP/transpose2026-evidence" \
+            --root "runner-temp=$RUNNER_TEMP" --root "workspace=$GITHUB_WORKSPACE" \
+            --include runner-temp/transpose2026-ci \
+            --include runner-temp/combined-ci/stage-processes \
+            --include workspace/.github/workflows/transpose2026-native.yml \
+            --include workspace/tools/strict_private_reference_v1 \
+            --include workspace/tools/current_runtime/native_extensions_v1 \
+            --include workspace/tools/current_runtime/native_extensions_v2 \
+            --include workspace/tools/current_runtime/rankn_flip_rawbool_v2 \
+            --include workspace/tools/current_runtime/rankn_as_strided_vjp_v1 \
+            --include workspace/tools/current_runtime/scalar_float_fill_v1 \
+            --include workspace/tools/current_runtime/rankn_flip_v1 \
+            --include workspace/tools/current_runtime/rankn_source_pipeline_v1 \
+            --include workspace/tests/native_extensions_v1 \
+            --include workspace/tests/native_extensions_v2 \
+            --include workspace/tests/rankn_flip_rawbool_v2 \
+            --include workspace/tests/rankn_as_strided_vjp_v1 \
+            --include workspace/tests/scalar_i64_decimal_v1 \
+            --include workspace/tests/rankn_clone_fill_v1 \
+            --include workspace/tests/scalar_float_fill_v1 \
+            --include workspace/tests/rankn_flip_v1 \
+            --include workspace/tests/check_stage_capture.py \
+            --include workspace/tests/current_runtime_process.py \
+            --include workspace/tests/pinned_reference_custody.py \
+            --include workspace/tests/rankn_float_copysign_v1/reference_environment.py \
+            --include workspace/tools/current_runtime/native_extensions_v3 \
+            --include workspace/tools/current_runtime/rankn_as_strided_vjp_overlap_v1 \
+            --include workspace/tools/current_runtime/rankn_as_strided_vjp_geometry_v1 \
+            --include workspace/tools/current_runtime/rankn_as_strided_vjp_base_overlap_v1 \
+            --include workspace/tests/native_extensions_v3 \
+            --include workspace/tests/rankn_as_strided_vjp_overlap_v1 \
+            --include workspace/tests/rankn_as_strided_vjp_geometry_v1 \
+            --include workspace/tests/rankn_as_strided_vjp_base_overlap_v1 \
+            --include workspace/tools/current_runtime/rankn_adview_common_v1 \
+            --include workspace/tools/current_runtime/tensor_unified_leaf_where1524_v1 \
+            --include workspace/tests/rankn_adview_common_v1 \
+            --include workspace/tests/current_data_alias_v1 \
+            --include workspace/tests/common_runtime_regressions_v1 \
+            --include workspace/tools/current_runtime/typed_view_vjp_common_v1 \
+            --include workspace/tests/typed_view_vjp_common_v1 \
+            --include workspace/tests/common2019_adview_regression_v1 \
+            --include workspace/tests/common2019_runtime_regressions_v1 \
+            --include workspace/tools/current_runtime/typed_view_vjp_geometry_common_v1 \
+            --include workspace/tools/current_runtime/typed_view_vjp_empty_alias_v1 \
+            --include workspace/tools/current_runtime/typed_view_vjp_zero_stride_v1 \
+            --include workspace/tools/current_runtime/typed_view_vjp_combined_v1 \
+            --include workspace/tests/typed_view_vjp_geometry_common_v1 \
+            --include workspace/tests/typed_view_vjp_empty_alias_v1 \
+            --include workspace/tests/typed_view_vjp_zero_stride_v1 \
+            --include workspace/tests/typed_view_vjp_combined_v1 \
+            --include workspace/tests/original24_successor_scope_v1 \
+            --include workspace/tests/original24_combined_scope_v1 \
+            --include workspace/tests/common1988_adview_regression_v1 \
+            --include workspace/tests/common1988_runtime_regressions_v1 \
+            --include workspace/tools/current_runtime/transpose_copy168_common2019_v1 \
+            --include workspace/tools/current_runtime/tensor_rankn_transpose_copy168_source_v2 \
+            --include workspace/tests/transpose_copy168_common2019_v1 \
+            --include workspace/compatibility
+      - name: Upload complete raw evidence
+        id: evidence
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: transpose2026-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/transpose2026-evidence/native-evidence.tar
+            ${{ runner.temp }}/transpose2026-evidence/manifest.json
+            ${{ runner.temp }}/transpose2026-evidence/SHA256SUMS
+          if-no-files-found: error
+          compression-level: 6
+          retention-days: 14
+      - name: Retry a failed evidence upload once
+        id: evidence-retry
+        if: ${{ always() && steps.evidence.outcome == 'failure' }}
+        continue-on-error: true
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: transpose2026-${{ github.run_id }}-${{ github.run_attempt }}-retry
+          path: |
+            ${{ runner.temp }}/transpose2026-evidence/native-evidence.tar
+            ${{ runner.temp }}/transpose2026-evidence/manifest.json
+            ${{ runner.temp }}/transpose2026-evidence/SHA256SUMS
+          if-no-files-found: error
+          compression-level: 6
+          retention-days: 14
+      - name: Require a finalized artifact ID and digest
+        if: always()
+        shell: bash
+        env:
+          PRIMARY_OUTCOME: ${{ steps.evidence.outcome }}
+          PRIMARY_ARTIFACT_ID: ${{ steps.evidence.outputs.artifact-id }}
+          PRIMARY_ARTIFACT_DIGEST: ${{ steps.evidence.outputs.artifact-digest }}
+          RETRY_OUTCOME: ${{ steps.evidence-retry.outcome }}
+          RETRY_ARTIFACT_ID: ${{ steps.evidence-retry.outputs.artifact-id }}
+          RETRY_ARTIFACT_DIGEST: ${{ steps.evidence-retry.outputs.artifact-digest }}
+        run: |
+          set -euo pipefail
+          if [[ "$PRIMARY_OUTCOME" == success && "$PRIMARY_ARTIFACT_ID" =~ ^[1-9][0-9]*$ && "$PRIMARY_ARTIFACT_DIGEST" =~ ^[0-9a-f]{64}$ ]]; then
+            artifact_id="$PRIMARY_ARTIFACT_ID"
+            artifact_digest="$PRIMARY_ARTIFACT_DIGEST"
+          elif [[ "$RETRY_OUTCOME" == success && "$RETRY_ARTIFACT_ID" =~ ^[1-9][0-9]*$ && "$RETRY_ARTIFACT_DIGEST" =~ ^[0-9a-f]{64}$ ]]; then
+            artifact_id="$RETRY_ARTIFACT_ID"
+            artifact_digest="$RETRY_ARTIFACT_DIGEST"
+          else
+            printf 'Execution evidence has no finalized artifact ID and digest.\n' >&2
+            exit 1
+          fi
+          printf 'Transpose2026 evidence: artifact %s, SHA-256 %s.\n' \
+            "$artifact_id" "$artifact_digest" >> "$GITHUB_STEP_SUMMARY"
+          printf 'Scope: fresh37-object builds and all117 native artifact pairs; original72 transpose recipes, two lifetime orders, all17 fields, input/output mutation independence, real releases,144 late transaction rollbacks and144 stale-handle refusals. Torch observations use a fresh official private CPython3.12 environment with complete12567-member checks before and after. Every upstream error and byte difference is retained and fails comparison. This workflow does not claim automatic differentiation, capacity-fault injection, complete PyTorch coverage or independent offline Owner replay.\n' >> "$GITHUB_STEP_SUMMARY"
