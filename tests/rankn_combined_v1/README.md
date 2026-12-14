@@ -149,5 +149,51 @@ smaller allocations in the same native children. Physical replay consumed all
 324 frames and 348 Owner observations across eight children. Compact reports
 are in `reports/`; their full raw execution is retained separately.
 
-The strict actual Torch matrix and the Half controls remain separate gates.
-No result for them is claimed by the local ReLU control run.
+## Actual Torch ReLU qualification
+
+The complete ReLU reference, native matrix and physical replay have now passed
+on `combined1877-cold2`, with no selected-case limit:
+
+| Gate | Cases / calls | Frames | Owner observations | Native children |
+| --- | ---: | ---: | ---: | ---: |
+| Actual Torch and native matrix | 1,706 / 1,706 | 8,637 | 8,530 | 107 |
+| Previously executed combined-image controls | Separate controls above | 324 | 348 | 8 |
+
+The matrix compares 324,916 values through all eleven literal Torch snapshot
+fields. Both half dtypes cover every 65,536-bit-pattern population through
+vector and scalar paths, alongside every rank from 0 to 64 and the fixed
+layout, NaN, signed-zero and vector-tail recipes. The independent integer
+oracle uses actual observed output strides for vector geometry; this does not
+claim independently predicted output layouts. Physical replay consumes every
+original frame and Owner CAS block through the separate wire decoder while
+reusing the original semantic checker.
+
+The reference is the fixed official Torch 2.15.0+cpu wheel, AVX2, one intra-op
+and one inter-op thread. Under the exclusive private-prefix lock, the original
+custodian verified all 12,567 immutable wheel members (751,277,549 bytes) and
+the complete independent installation before and after collection. This fresh
+installation contains 4,957 copied Python/support files and 17,525 total files;
+its complete copy manifest is retained with the reference. The actual private
+interpreter, prefix and loaded Torch package path are bound explicitly.
+
+The reference, native controller and replay each finished with exit 0, both
+stream EOFs, empty stderr and no forced cleanup under the original process
+supervisor. `reports/relu-qualification.json` identifies every original receipt
+and distinguishes the matrix's cold2 build from the controls' separate original
+build of the exact same ELF bytes.
+
+All 17,832 selected original execution files, totaling 38,661,692 on-disk bytes,
+were archived and completely read back against the original per-file SHA-256,
+size and mode manifest. The 11,400,668-byte tar.xz archive has SHA-256
+`8894451abc0e6991130a1c6ce16def947eed48305a8b2173d7d2d5546a6ac498`.
+It contains the actual reference stream, all matrix wire/case/Owner evidence,
+producer snapshots, replay and process receipts. Build and private-installation
+dependencies remain separately retained. The Owner CAS preserves the complete
+5,995,704,864 cumulative observed Owner bytes through deduplicated compression.
+
+The host connection dropped after all three stages succeeded. The original
+filesystem reconnected intact; every selected original file was verified during
+archival before the complete archive was copied into repository blob storage.
+No result was reconstructed from missing output or relabeled from another
+image. Half and inherited-operator qualifications are reported independently;
+full PyTorch closure remains a separate requirement.
