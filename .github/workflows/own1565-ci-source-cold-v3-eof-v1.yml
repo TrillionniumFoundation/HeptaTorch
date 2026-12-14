@@ -1,0 +1,148 @@
+name: Own1565 product v3 SOURCE and cold with complete proc EOF
+
+# New branch-push attempt only. No dispatch, rerun, SSH or original witness job.
+on:
+  push:
+    branches: ['**']
+    paths:
+      - '.github/workflows/own1565-ci-source-cold-v3-eof-v1.yml'
+      - 'tools/ci/own1565_source_cold_v3_eof_v1/**'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: own1565-ci-source-cold-v3-eof-v1-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  independent-source-cold:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    defaults:
+      run:
+        shell: bash
+    env:
+      PATH: /usr/bin:/bin
+      LC_ALL: C
+      LANG: C
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - name: Create fresh evidence for this independent attempt
+        run: |
+          set -euo pipefail
+          umask 077
+          evidence="$RUNNER_TEMP/heptatorch-own1565-ci-v3-eof-v1-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          test ! -e "$evidence"
+          test ! -L "$evidence"
+          mkdir -m 700 "$evidence"
+          printf 'CI_EVIDENCE=%s\n' "$evidence" >> "$GITHUB_ENV"
+          printf '%s\n' 'Independent product-v3 SOURCE and cold only; no ai395 H, original witness rerun, Torch, Tensor or produced-ELF execution.' > "$evidence/scope.txt"
+
+      - name: Check out exact original bootstrap source evidence
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TrillionniumFoundation/HeptaTorch
+          ref: 2da292ac2fd80706cd7cdf8889141cf3e19b7738
+          persist-credentials: false
+          fetch-depth: 1
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /.github/workflows/current-runtime.yml
+            /tools/compiler-profile/
+            /tools/modules/
+            /tools/owned_modules/
+            /tools/owned_sessions/
+            /tools/stack_budget/
+            /tools/current_runtime/entropy_linker/
+            /tools/unhex.hepta
+            /compatibility/hia-expanded-profile.json
+            /validation/compiler-profile.json
+            /validation/native-modules.json
+            /validation/owned-module-package.sha256
+            /validation/owned-session-package.sha256
+            /validation/stack-budget-package.sha256
+            /validation/native-owned-modules.json
+            /validation/native-owned-sessions.json
+            /validation/native-stack-budget.json
+
+      - name: Check out this exact independent adapter commit
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ github.sha }}
+          path: .ci-adapter
+          persist-credentials: false
+          fetch-depth: 1
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /.github/workflows/own1565-ci-witness.yml
+            /tools/ci/own1565_source_cold_v3_eof_v1/
+
+      - name: Check out fixed Hepta tool source evidence
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: f33d8da316de8fdf27b504371f1a5310997ff548
+          path: .toolchain/hepta
+          persist-credentials: false
+          fetch-depth: 1
+          sparse-checkout-cone-mode: true
+          sparse-checkout: |
+            hepta
+            tools
+            examples/hia_bootstrap
+            docs
+
+      - name: Check out fixed legacy tool source evidence
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TrillionniumFoundation/HeptaTorch
+          ref: 31d5b1483714b32254730ba56787884c5c76e2fb
+          path: .toolchain/heptatorch-legacy
+          persist-credentials: false
+          fetch-depth: 1
+          sparse-checkout-cone-mode: true
+          sparse-checkout: |
+            src
+
+      - name: Check out all published product-v2 input bodies for the explicit v3 inverse
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TrillionniumFoundation/HeptaTorch
+          ref: 7d8bff7ccf54bf56f21530cde862dc3ebe8f9457
+          path: .ci-product-v2
+          persist-credentials: false
+          fetch-depth: 1
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /tools/current_runtime/tensor_rankn_overlap_view_vjp1565_source_gate_v2/
+            /tools/current_runtime/tensor_rankn_overlap_view_vjp1565_source_gate_v2_support/
+
+      - name: Validate fixed artifact and product delta, then run independent SOURCE and cold
+        run: |
+          set -euo pipefail
+          adapter="$GITHUB_WORKSPACE/.ci-adapter/tools/ci/own1565_source_cold_v3_eof_v1"
+          status=0
+          /usr/bin/python3 -I -S -B "$adapter/ci_pipeline.py" \
+            --stage-lock "$adapter/stage-lock.json" \
+            --stage-lock-sha256 68f6f59b286550ab1e03637125142bac9a0c53d03ca17a47461dd3cd6d31020c \
+            --bootstrap "$GITHUB_WORKSPACE" --temporary "$RUNNER_TEMP" \
+            --base-package "$GITHUB_WORKSPACE/.ci-product-v2/tools/current_runtime/tensor_rankn_overlap_view_vjp1565_source_gate_v2" \
+            --base-auxiliary "$GITHUB_WORKSPACE/.ci-product-v2/tools/current_runtime/tensor_rankn_overlap_view_vjp1565_source_gate_v2_support" \
+            --output "$CI_EVIDENCE/pipeline" \
+            > "$CI_EVIDENCE/pipeline-launch.stdout" 2> "$CI_EVIDENCE/pipeline-launch.stderr" || status=$?
+          printf '{"exit_code":%s,"kind":"independent-CI-pipeline-launcher-only"}\n' "$status" > "$CI_EVIDENCE/pipeline-launch.json"
+          cat "$CI_EVIDENCE/pipeline-launch.stdout"
+          cat "$CI_EVIDENCE/pipeline-launch.stderr" >&2
+          exit "$status"
+
+      - name: Preserve the complete independent evidence including failures
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: own1565-ci-source-cold-v3-eof-v1-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ env.CI_EVIDENCE }}
+          if-no-files-found: warn
+          include-hidden-files: true
+          compression-level: 6
+          retention-days: 14
