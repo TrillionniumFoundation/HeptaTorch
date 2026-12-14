@@ -1,0 +1,41 @@
+name: Read original failed transpose2026 evidence
+
+on:
+  push:
+    branches: ['codex/hia-native-20261210-closure']
+    paths:
+      - '.github/workflows/transpose2026-original-diagnostics.yml'
+      - 'tools/ci/transpose2026_artifact_diagnostics_v1/**'
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: transpose2026-original-diagnostics-49397953010
+  cancel-in-progress: false
+
+jobs:
+  original-failure-diagnostics:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Check out only the reviewed read-only diagnostic sources
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+          sparse-checkout: |
+            tools/ci/transpose2026_artifact_diagnostics_v1
+          sparse-checkout-cone-mode: true
+      - name: Verify the complete original ZIP and TAR and emit exact selected bytes
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          /usr/bin/python3 -I -S -B tools/ci/transpose2026_artifact_diagnostics_v1/controller.py \
+            --config tools/ci/transpose2026_artifact_diagnostics_v1/config.json \
+            --config-sha256 5491afb640c9b57dedbe65729da0a897affbf91e47ced126c45c27a559fe94a7 \
+            --reader tools/ci/transpose2026_artifact_diagnostics_v1/bounded_zip_reader.py \
+            --output "$RUNNER_TEMP/transpose2026-original-diagnostics-v1"

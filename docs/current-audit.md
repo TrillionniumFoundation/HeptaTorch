@@ -2,6 +2,16 @@
 
 完整目标由 [full-acceptance.json](../compatibility/full-acceptance.json) 固定。默认应用仍是已独立验收的 800 函数／15 单元；后继函数数表示内部源码规模，不是已完成的 PyTorch 声明数。当前完整原生声明、导数和系统合同闭合数仍为 **0／2,590、0／688、0／17**。
 
+## 两次修复后冷构建成功与原转置差异回收（提交批次182）
+
+新修复源码的[实际冷构建49417399671](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/49417399671)在提交8f0abdc4b2b9c9606777442cc61c1aba1ddba7c9成功：15个完整输入和11个Python AST通过，两次各37新对象＋一次link，共76个工具过程；原完整读取器逐字比较117件产物并拒绝共享inode。新ELF为7860224字节，SHA256 `97fa28c104a41353418fc58435fcba5f630fc156853e0863568caf54889c1349`，源仍为6412437字节／`c068b18d6ac8c921d5b596874ce5d4e85b27cee13084cb6b2655931f76e6ba26`。[完整原日志、原pair与ROOT复核](../evidence/typed-autograd217-version-layout-cold49417399671-v1/README.md)保留实际边界；33,708,852字节ZIP正文尚未本轮回收，未把报告摘要写成物理产物独立回放。该CI没有执行候选或Torch，新映像原四例／独立十二例仍待执行。
+
+原2026运行49397953010和原2044运行49404769628均已completed/failure：各自在step18报告168912字段比较后的FAIL_OBSERVATION_DIFFERENCES。原2044的AD参考、native与比较19–21步全部skipped。两份原参考观察的SHA一致，原生报告与映像身份各异，仍需原具体差异才能定位。
+
+[新只读诊断工作流](../.github/workflows/transpose2026-original-diagnostics.yml)固定读取原2026 artifact16818827068（1220869773字节／58e0ca4d…），流式验证全ZIP、完整manifest、全部TAR成员及EOF，仅传输六个指定原报告／观察文件及四份来源记录。512MiB地址空间、900秒CPU、1200秒wall、64MiB完整日志payload上限均保留；只使用正常Actions GET，跨域下载不带凭据。五件48222字节源码已经ROOT全文审阅与完整静态正逆复算；该新诊断的实际CI与具体差异尚待取得。它不执行原产品，也不改写失败结果。见[诊断源码及原失败证据](../evidence/transpose2026-original-diagnostics-v1/README.md)。
+
+默认800／15与完整合同0／2590、0／688、0／17不变。
+
 ## 根据真实参考修复自动梯度Version与步长（提交批次181）
 
 [独立217运行49412348185](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/49412348185)实际success，原四例0错误／98检查点／466快照／7922字段；独立十二例0错误／168检查点／564快照／9588字段／36反向。ROOT完整读取530031字节日志与原API，逐字重核16行原JSON。空和非空视图的首次／重建梯度Version都是1；非空保留叶子原单例步长，空视图为规范连续布局。此前未执行草稿的empty Version0推断被实际结果否定。
