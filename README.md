@@ -10,6 +10,7 @@ HeptaTorch 使用 **HIA 原生源码**实现张量数值、对象分配、梯度
 
 | 实现或候选 | 已完成的实际工作 | 剩余验收 |
 | --- | --- | --- |
+| 独立SOURCE／冷构建CI / 恢复实体闭合 | [新CI完整执行入口](tools/ci/own1565_source_cold_v3/README.md)43源与审阅文件已ROOT全量复算；[179恢复实体](evidence/installed-missing179-file-entry19f9f-v3/physical/README.md)12567文件／770目录及358逐项记录已独立闭合。 | 新CI实际SOURCE、30对象冷构建与后续原生数值结果待收取；完整资格仍0/2590、0/688、0/17。 |
 | SOURCE v3 双闭包修正 / producer 实体闭合 | [完整261源码＋9辅助](evidence/overlap-view-vjp1565-source-v3/README.md)已通过两次完整独立复算：tensor92、command141及delegation1312分别核验；[producer19d57实体](evidence/tensor-typed-vjp1555-producer-source19d57-v1/root-complete-physical-closure.json)375输入与14拒绝已闭合。 | 新SOURCE输入正在物化；自身SOURCE、冷构建与Torch／原生数值对照待实际完成。完整资格仍0/2590、0/688、0/17。 |
 | 179缺项恢复 / 完整CI产物 | [19f9f成功0](evidence/installed-missing179-file-entry19f9f-v3/README.md)原H和7149/0双流已闭；[原CI完整ZIP](evidence/own1565-ci-complete-artifact-v1/README.md)23成员与两工具已ROOT全量复算。 | 恢复179项的实体与逐文件收据正在独立复核；双闭包SOURCE v3、cold、Torch/原生对照继续。完整资格仍0/2590、0/688、0/17。 |
 | CI原运行成功 / SOURCE实际结果 | [CI22步成功与六份全文](evidence/own1565-ci-environment49317312621-v1/README.md)、[producer SOURCE19d57成功0](evidence/tensor-typed-vjp1555-producer-source19d57-v1/README.md)原H已闭合；[1565 SOURCE19c10失败1](evidence/tensor-overlap-vjp1565-source19c10-failure-v1/README.md)已定位tensor92／command141混用。 | 完整artifact只读取回、1565双闭包修复、producer实体、179缺项恢复与后续原生对照继续推进；完整资格0/2590、0/688、0/17。 |
