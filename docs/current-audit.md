@@ -2,6 +2,14 @@
 
 完整目标由 [full-acceptance.json](../compatibility/full-acceptance.json) 固定。默认应用仍是已独立验收的 800 函数／15 单元；后继函数数表示内部源码规模，不是已完成的 PyTorch 声明数。当前完整原生声明、导数和系统合同闭合数仍为 **0／2,590、0／688、0／17**。
 
+## 根据真实参考修复自动梯度Version与步长（提交批次181）
+
+[独立217运行49412348185](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/49412348185)实际success，原四例0错误／98检查点／466快照／7922字段；独立十二例0错误／168检查点／564快照／9588字段／36反向。ROOT完整读取530031字节日志与原API，逐字重核16行原JSON。空和非空视图的首次／重建梯度Version都是1；非空保留叶子原单例步长，空视图为规范连续布局。此前未执行草稿的empty Version0推断被实际结果否定。
+
+[新完整HIA源码](../tools/current_runtime/typed_autograd217_version_layout_v1/README.md)只替换typed_autograd217_backward：按root.numel选择是否复制完整base strides，两路再各bump1后回到原accumulate。完整6412437字节、2044函数／22307块／87681赋值；其他2043体及全部非caller字节逐字不变，整父逆像通过。独立peer核查几何末尾有界写入和Owner／trial-drop，新增分配与引用边均为零；这仍是静态源码结论。
+
+[专用两次冷构建](../.github/workflows/caller2044-version-layout-cold.yml)先核15体与11个Python AST，再分别编译37新对象＋link，使用原完整读取器逐字比较117产物并拒绝共享inode。新ELF与原生／官方比较待实际执行；参考大ZIP实体也尚待回收。原2026和原2044的转置17字段差异失败保持，默认800／15与完整资格0／2590、0／688、0／17不变。
+
 ## 自动梯度的独立官方参考及原2026比较失败（提交批次180）
 
 [独立参考工作流](../.github/workflows/typed-autograd217-reference.yml)增加六件源码共64,519字节。原九件参考源码和原四例的98检查点／466快照／7,922字段计划分母保持原字节；新的十二例单独覆盖Half/BF16、规范／零／正单例步长和非空／空视图。真实Version、梯度步长、17字段、身份、异常和部分时间线全部保留，不写入预期结果或做归一化。
