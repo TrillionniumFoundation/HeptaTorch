@@ -1,5 +1,26 @@
 # HeptaTorch
 
+## Active candidate: HIA 1988 typed live-view VJP (2026-12-14)
+
+This branch adds a separately qualified candidate on top of the completed
+Common1972 finite checkpoint below. The new native image contains 1,988 HIA
+functions. It preserves 1,971 complete parent function bodies and extends only
+the outer dispatcher, importing the original bounded typed live-view VJP
+handler with three private seed guards. The complete parent inverse and
+original-source reconstruction are checked independently.
+
+[Native implementation](tools/current_runtime/typed_view_vjp_common_v1/README.md)
+and the [unchanged original24 numerical gate](tests/typed_view_vjp_common_v1/README.md)
+are published. The independent source review is retained under
+[common1988-source-review](reports/common_runtime_regressions_v1/common1988-source-review).
+Actual numerical qualification, complete physical replay and inherited
+regression qualification are in progress. Earlier native PASS results do not
+qualify this new image.
+
+This operator exports a bounded vector-Jacobian product from a live typed view.
+It does not establish automatic backward, graph traversal, multi-edge gradient
+accumulation, complete overlap semantics, or the full PyTorch rewrite.
+
 ## Current qualified checkpoint: HIA 1972 (2026-12-14)
 
 The **1,972-function, 36-unit native image** passed its full declared finite
