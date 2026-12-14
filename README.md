@@ -10,6 +10,7 @@ HeptaTorch 使用 **HIA 原生源码**实现张量数值、对象分配、梯度
 
 | 实现或候选 | 已完成的实际工作 | 剩余验收 |
 | --- | --- | --- |
+| 157：1555自身SOURCE与冷构建源码 | [SOURCE174c5完整闭合](evidence/tensor-typed-vjp1555-source174c5-v1/README.md)：216源／14完整元数据；[冷构建控制器](tools/current_runtime/tensor_typed_view_vjp1555_own_cold_v1/README.md)完整正反推、274输入已核。 | 3新C准备已授权；30对象冷编译、固定24参考与原生对照待实际执行，完整上游资格不变。 |
 | 156：原报告恢复与四例纯重放 | [恢复源码](tools/current_runtime/tensor_where_unified1524_report_recovery_v2/README.md)、[17385 全证据](evidence/tensor-where1524-report-restoration17385-v1/README.md)、[175b7 重放](evidence/tensor-adview1542-pure175b7-v1/README.md) | 3349 输入恢复闭合；74 原记录／9 重放输出闭合；[17813](evidence/tensor-where1524-native17813-v3/README.md)原 H 退出0，实体收取中；完整上游资格未扩大。 |
 | Pure17294 精确续跑与 Oracle 原归档检查 | [模式修复完整源码](evidence/tensor-adview1542-pure17294-resume-source-v1/README.md)；[只读检查1753a原H](evidence/overlap-vjp167-oracle-inspection1753a-v1/README.md) | 续跑175b7实体待核；归档检查退出0，环境尚未恢复 |
 | Wire167 native14 与 pure17294 | [完整14源及合同冻结器](evidence/overlap-vjp167-native14-source-v1/README.md)；[原纯重放安装失败](evidence/tensor-adview1542-pure17294-failure-v1/README.md) | 原生对照待实际执行；失败未计作纯重放通过 |
