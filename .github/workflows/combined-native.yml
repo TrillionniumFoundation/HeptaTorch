@@ -1,4 +1,4 @@
-name: Common HIA 1877 and clone1888 versus fixed Torch
+name: Common HIA 1877, clone1888 and scalar1893 versus fixed Torch
 
 on:
   push:
@@ -7,6 +7,7 @@ on:
       - .github/workflows/combined-native.yml
       - tools/current_runtime/rankn_combined_v1/**
       - tools/current_runtime/rankn_clone_common_v1/**
+      - tools/current_runtime/scalar_i64_decimal_v1/**
       - tools/current_runtime/rankn_unified_v1/**
       - tools/current_runtime/linker_input32_v1/**
       - tools/current_runtime/rankn_source_pipeline_v1/**
@@ -18,6 +19,7 @@ on:
       - tests/rankn_clone_float_extended_v1/**
       - tests/rankn_closure_common_v1/**
       - tests/rankn_clone_fill_v1/**
+      - tests/scalar_i64_decimal_v1/**
       - tests/rankn_half_arithmetic_v1/**
       - tests/rankn_relu_v1/**
       - '!tests/**/reports/**'
@@ -303,6 +305,23 @@ jobs:
             --binary "$selected_build/heptatorch" --build-report "$selected_build/build.json" \
             --reference "$RUNNER_TEMP/combined-ci/fill-reference" \
             --output "$RUNNER_TEMP/combined-ci/closure-fill"
+      - name: Cold-build and qualify the original decimal int64 scalar successor
+        run: |
+          parent_build="$RUNNER_TEMP/combined-ci/clone-cold2/native"
+          for suffix in cold1 cold2; do
+            python3.12 -I -S -B tools/current_runtime/scalar_i64_decimal_v1/build.py \
+              --parent "$parent_build/runtime.hepta" \
+              --compiler "$parent_build/toolchain/stack-module-compiler" \
+              --linker "$parent_build/toolchain/stack-linker-session" \
+              --output "$RUNNER_TEMP/combined-ci/scalar-$suffix"
+          done
+          cmp "$RUNNER_TEMP/combined-ci/scalar-cold1/native/heptatorch" \
+            "$RUNNER_TEMP/combined-ci/scalar-cold2/native/heptatorch"
+          selected_build="$RUNNER_TEMP/combined-ci/scalar-cold2/native"
+          python3.12 -I -S -B tests/scalar_i64_decimal_v1/matrix.py \
+            --binary "$selected_build/heptatorch" --build-report "$selected_build/build.json" \
+            --reference "$RUNNER_TEMP/combined-ci/fill-reference" \
+            --output "$RUNNER_TEMP/combined-ci/scalar-matrix"
       - name: Preserve complete original records on success or failure
         if: always()
         shell: bash
@@ -321,6 +340,8 @@ jobs:
             --include workspace/tests/rankn_clone_float_extended_v1 \
             --include workspace/tests/rankn_closure_common_v1 \
             --include workspace/tests/rankn_clone_fill_v1 \
+            --include workspace/tools/current_runtime/scalar_i64_decimal_v1 \
+            --include workspace/tests/scalar_i64_decimal_v1 \
             --include workspace/tests/rankn_half_arithmetic_v1/reference-manifest.json
       - name: Upload complete raw evidence
         if: always()

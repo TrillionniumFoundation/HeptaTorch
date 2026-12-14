@@ -1,0 +1,89 @@
+fn scalar_i64_decimal_command(r:readbuf,o:mutbuf,s:mutbuf,rec:u64,at:u64,floor:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(r:readbuf,o:mutbuf,s:mutbuf,rec:u64,at:u64,floor:u64)
+  field8:u64 = const() {"value":8}
+  version_at:u64 = int.add.wrap(rec,field8)
+  version:u64 = call(r,version_at) {"function":"getr"}
+  field16:u64 = const() {"value":16}
+  action_at:u64 = int.add.wrap(rec,field16)
+  operation:u64 = call(r,action_at) {"function":"getr"}
+  one:u64 = const() {"value":1}
+  two:u64 = const() {"value":2}
+  version_ok:bool = compare.eq(version,one)
+  parse_action:bool = compare.eq(operation,one)
+  fill_action:bool = compare.eq(operation,two)
+  action_ok:bool = bool.or(parse_action,fill_action)
+  header_ok:bool = bool.and(version_ok,action_ok)
+  branch header_ok reserved(r,o,s,rec,at,floor,operation) format(s,o,at)
+block reserved(re_r:readbuf,re_o:mutbuf,re_s:mutbuf,re_rec:u64,re_at:u64,re_floor:u64,re_action:u64)
+  field48:u64 = const() {"value":48}
+  reserved48_at:u64 = int.add.wrap(re_rec,field48)
+  reserved48:u64 = call(re_r,reserved48_at) {"function":"getr"}
+  field56:u64 = const() {"value":56}
+  reserved56_at:u64 = int.add.wrap(re_rec,field56)
+  reserved56:u64 = call(re_r,reserved56_at) {"function":"getr"}
+  bits:u64 = bit.or(reserved48,reserved56)
+  re_zero:u64 = const() {"value":0}
+  reserved_ok:bool = compare.eq(bits,re_zero)
+  branch reserved_ok arguments(re_r,re_o,re_s,re_rec,re_at,re_floor,re_action) format(re_s,re_o,re_at)
+block arguments(ar_r:readbuf,ar_o:mutbuf,ar_s:mutbuf,ar_rec:u64,ar_at:u64,ar_floor:u64,ar_action:u64)
+  field24:u64 = const() {"value":24}
+  handle_at:u64 = int.add.wrap(ar_rec,field24)
+  handle:u64 = call(ar_r,handle_at) {"function":"getr"}
+  field32:u64 = const() {"value":32}
+  payload_at:u64 = int.add.wrap(ar_rec,field32)
+  payload:u64 = call(ar_r,payload_at) {"function":"getr"}
+  field40:u64 = const() {"value":40}
+  length_at:u64 = int.add.wrap(ar_rec,field40)
+  length:u64 = call(ar_r,length_at) {"function":"getr"}
+  ar_zero:u64 = const() {"value":0}
+  ar_two:u64 = const() {"value":2}
+  fills:bool = compare.eq(ar_action,ar_two)
+  no_handle:bool = compare.eq(handle,ar_zero)
+  handle_ok:bool = bool.or(fills,no_handle)
+  beyond_records:bool = compare.ge(payload,ar_floor)
+  arguments_ok:bool = bool.and(handle_ok,beyond_records)
+  branch arguments_ok parse(ar_r,ar_o,ar_s,ar_at,ar_action,handle,payload,length) format(ar_s,ar_o,ar_at)
+block parse(pa_r:readbuf,pa_o:mutbuf,pa_s:mutbuf,pa_at:u64,pa_action:u64,pa_handle:u64,pa_payload:u64,pa_length:u64)
+  word:u64 = call(pa_r,pa_s,pa_payload,pa_length) {"function":"scalar_i64_decimal_parse"}
+  pa_zero:u64 = const() {"value":0}
+  parse_status:u64 = call(pa_s,pa_zero) {"function":"getw"}
+  parsed:bool = compare.eq(parse_status,pa_zero)
+  branch parsed action(pa_o,pa_s,pa_at,pa_action,pa_handle,word) failed(pa_s,pa_o,pa_at)
+block action(ac_o:mutbuf,ac_s:mutbuf,ac_at:u64,ac_action:u64,ac_handle:u64,ac_word:u64)
+  ac_one:u64 = const() {"value":1}
+  only_parse:bool = compare.eq(ac_action,ac_one)
+  branch only_parse emit(ac_s,ac_o,ac_at,ac_word) lookup(ac_s,ac_o,ac_at,ac_handle,ac_word)
+block lookup(lu_s:mutbuf,lu_o:mutbuf,lu_at:u64,lu_handle:u64,lu_word:u64)
+  count_field:u64 = const() {"value":8}
+  startnode:u64 = call(lu_s,count_field) {"function":"getw"}
+  node:u64 = call(lu_s,lu_handle) {"function":"u1524_rankn_fill_lookup"}
+  lu_zero:u64 = const() {"value":0}
+  live:bool = compare.ne(node,lu_zero)
+  branch live dtype(lu_s,lu_o,lu_at,node,lu_word,startnode) failed(lu_s,lu_o,lu_at)
+block dtype(dt_s:mutbuf,dt_o:mutbuf,dt_at:u64,dt_node:u64,dt_word:u64,dt_startnode:u64)
+  dtype_value:u64 = call(dt_s,dt_node) {"function":"tensor_dtype"}
+  int64:u64 = const() {"value":2}
+  integer_tensor:bool = compare.eq(dtype_value,int64)
+  branch integer_tensor fill(dt_s,dt_o,dt_at,dt_node,dt_word,dt_startnode) format(dt_s,dt_o,dt_at)
+block fill(fi_s:mutbuf,fi_o:mutbuf,fi_at:u64,fi_node:u64,fi_word:u64,fi_startnode:u64)
+  fi_zero:u64 = const() {"value":0}
+  acknowledgment:u64 = call(fi_s,fi_node,fi_word,fi_zero) {"function":"u1524_rankn_fill_tensor"}
+  fill_status:u64 = call(fi_s,fi_zero) {"function":"getw"}
+  filled:bool = compare.eq(fill_status,fi_zero)
+  branch filled finish(fi_s,fi_o,fi_at,fi_startnode,acknowledgment) failed(fi_s,fi_o,fi_at)
+block finish(fn_s:mutbuf,fn_o:mutbuf,fn_at:u64,fn_startnode:u64,fn_result:u64)
+  collected:u64 = call(fn_s,fn_startnode) {"function":"finish_command"}
+  jump emit(fn_s,fn_o,fn_at,fn_result)
+block emit(em_s:mutbuf,em_o:mutbuf,em_at:u64,em_result:u64)
+  em_zero:u64 = const() {"value":0}
+  response_end:u64 = call(em_s,em_o,em_at,em_result,em_zero) {"function":"scalar_i64_decimal_emit_response"}
+  ret(response_end)
+block format(fo_s:mutbuf,fo_o:mutbuf,fo_at:u64)
+  format_error:u64 = const() {"value":7}
+  refused:u64 = call(fo_s,format_error) {"function":"terror"}
+  jump failed(fo_s,fo_o,fo_at)
+block failed(fa_s:mutbuf,fa_o:mutbuf,fa_at:u64)
+  fa_zero:u64 = const() {"value":0}
+  failed_end:u64 = call(fa_s,fa_o,fa_at,fa_zero,fa_zero) {"function":"scalar_i64_decimal_emit_response"}
+  ret(failed_end)
+end

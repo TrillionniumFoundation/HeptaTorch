@@ -1,5 +1,59 @@
 # HeptaTorch
 
+## HIA scalar1893: original decimal int64 conversion and overflow-safe fill (2026-12-13)
+
+A separately qualified successor now parses original decimal scalar bytes in
+HIA before int64 `fill`. This closes the distinction between the valid value
+`-9223372036854775808` and the invalid positive value `9223372036854775808`,
+which cannot be recovered from an already encoded 64-bit destination word.
+The new opcode 203 handles conversion and mutation in the native HIA image.
+
+Two actual cold builds produce 112 byte-identical native products, including
+the 7,376,896-byte executable, SHA-256
+`36fa20d5b1f1a3bc883bfebee66c4b2b887c8804cfa03fcf81cc3b968e38ce43`.
+The complete source contains 1,893 functions in 35 units. Its full inverse
+recovers frozen clone1888 byte for byte; all 1,887 non-dispatch functions remain
+unchanged. The frozen image and its broader numerical qualifications remain
+separate.
+
+The actual scalar gate passes 13,206 valid decimal parses, 272 invalid or
+overflowing inputs, 12 malformed requests, late-error transaction rollback,
+stale-handle refusal and wrong-dtype refusal. It also passes **44 of the complete
+48 original fill cases**, with 108 original fill calls and 1,480 complete
+seventeen-field snapshots. Nineteen calls use the new decimal route, including
+the original positive-overflow refusal. All 1,516 wire frames and 2,302 complete
+Owner observations undergo physical replay. The four differentiable Half/BF16
+view cases remain HOLD.
+
+The complete raw archive retains 3,042 originals / 206,850,582 bytes, both cold
+builds, both successful full executions, and the available raw records from
+the initial failed smoke harness. That smoke failure was an incorrect outer
+Owner-pointer equality assertion; its child terminal receipt was not collected,
+and it is explicitly unqualified. No production HIA changed between that
+failure and the successful complete runs. The compressed archive is 8,682,932
+bytes, SHA-256
+`904452f69532e8be3f44ad12d58716590fd4bf273d07bf00ce68e6bec1c59689`.
+See [implementation and exact scope](tools/current_runtime/scalar_i64_decimal_v1/README.md),
+[complete original records](evidence/scalar1893-v1/README.md), and
+[actual qualification](tools/current_runtime/scalar_i64_decimal_v1/reports/qualification.json).
+
+GitHub-hosted [run 49204689946](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/49204689946)
+also completed every step of the earlier clone1888 workflow: fresh references,
+two native cold builds, complete clone and Bool populations, the 5,082 inherited
+recipes, and full raw artifact upload. The checked job log and artifact metadata
+are retained in [the hosted CI receipt](evidence/clone1888-hosted-ci-success-v1/report.json).
+This earlier run does not include the later extended-float, where, fill or
+scalar1893 additions. Its complete artifact ZIP has not been independently
+downloaded and replayed here. The new workflow adds two scalar1893 cold builds
+and the complete scalar matrix; no hosted result for that addition is claimed.
+
+Full PyTorch compatibility remains HOLD. These bounded native results do not
+complete any whole PyTorch declaration, derivative contract or subsystem. The
+audited broad denominator remains 2,590 declarations, 688 derivative contracts
+and 17 subsystems. The historical extended-float raw-upload loss and the new
+remote rerun are tracked separately in
+[the evidence availability notice](tests/rankn_clone_float_extended_v1/EVIDENCE_AVAILABILITY.md).
+
 ## Common HIA clone1888: preserve-format clone and complete selected parent regressions (2026-12-13)
 
 The current common-image successor adds native rank-N `clone(preserve_format)`
