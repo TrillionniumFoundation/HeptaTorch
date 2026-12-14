@@ -10,6 +10,7 @@ HeptaTorch 使用 **HIA 原生源码**实现张量数值、对象分配、梯度
 
 | 实现或候选 | 已完成的实际工作 | 剩余验收 |
 | --- | --- | --- |
+| Half/BFloat16/Float64 data-alias fixed3 native evidence | 3 own-ELF children, 240 frames, 1110 checks, 48 snapshots / 672 fields; all 69 evidence files restored and verified | Finite own1493 result only; no qualification transfer to1524/1542 or upstream completion |
 | Inactive HIA rank-N AD-view source | 1542 internal functions; 18 additions, 10 changes, 1514 unchanged; full parent inverse and 28-body type checks pass | Own SOURCE/cold/native lifetime/rollback remain open; default activation unchanged |
 | Original native15356 complete records | [旧1493候选完整原件](evidence/where1493-native15356-complete-records-v1/README.md)：原48子进程的1,182文件、1,516帧对、883完整Owner对象及4,309观测已根级实际核对；全部19批原SDK/76完整片和失败重读记录已保留。 | 该结果仅属于旧69caa/144944候选；1524及后续候选仍需独立执行，不转移原生资格。 |
 | Where reference153e9 complete twelve-case custody | [新增12案例完整依赖证据](evidence/where1512-reference153e9-complete-custody-v1/README.md)：根级实际解码34片，两份原表9,912,451字节；12,567成员全六字段前后相等，并匹配官方anchor，原11检查、进程和maps全部绑定。 | 60案例原生gate仍待当前1524的独立SOURCE/cold/native；这些是原参考数据及依赖核对，完整上游声明计数不增加。 |
