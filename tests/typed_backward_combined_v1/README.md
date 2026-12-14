@@ -1,4 +1,4 @@
-# Combined2043 qualification producer — draft awaiting actual native identity
+# Combined2043 qualification producer — fixed source/native identity; qualification pending
 
 This independent package binds the exact combined source
 `d2dcab4179fcd712bcffe687687920227e40cc482f738e9a5e70043dc639518b`.
@@ -12,9 +12,16 @@ receipts for A, B and the active2019 five-entry matrix. Their authoritative task
 unknown/finalizing, so none is reported as a completed2043 cold build. Existing directories
 and all available full streams remain retained. A new independent pair will be required.
 
-The actual2043 native hash is deliberately unresolved. The build reader rejects this draft
-before it can admit an executable. This package has passed Python syntax verification only.
-It is not a numerical, Owner, lifetime or runtime qualification.
+The new /data v2 images both physically hash to
+`0fb77e7ed6e2f275782da4ccffc0aa83522c798171a8069f72bc188527e0b6fd`.
+Both v2 computations returned exit0, but their H supervisor tasks failed because the separate
+stdout log storage ran out of space (1356 bytes seen, zero retained). The image artifacts and
+candidate receipts remain on /data. These tasks are not reported as qualified successful runs.
+
+The reader is now fixed to the actual complete source and native identities. The next independent
+verification will retain its entire stdout/stderr and receipt on /data and physically recheck all117
+artifacts, both full input images and every source inverse. Until that and the runtime gates complete,
+this remains unqualified. Python syntax and full producer source inverses have passed.
 
 ## Full build reader
 

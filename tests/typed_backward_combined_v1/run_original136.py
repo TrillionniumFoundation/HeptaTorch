@@ -72,7 +72,7 @@ ORIGINAL_FILES = {
         "git_blob_sha1": "7819cb36166f646b5b1223e0bd0fa7aa16efaee4"
     }
 }
-READER_SHA = "__ACTUAL_2043_READER_SHA__"
+READER_SHA = "e1a415409fe79cf39254e6e8ec4d66ff7933136d7487ebc94603be98f75cfe18"
 SUPERVISOR_SHA = "36e3432deac48085ba0586c85547cee8432d1533c5915238db2439b43dbca523"
 OLD_COUNT = b'report["build"]["functions"]==2012'
 NEW_COUNT = b'report["build"]["functions"]==2043'

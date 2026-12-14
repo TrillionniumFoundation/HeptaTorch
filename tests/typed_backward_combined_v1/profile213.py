@@ -6,9 +6,9 @@ NEW_INDICES = (7, 8, 19, 20)
 ADDED = frozenset(NEW_INDICES)
 FUNCTIONS = 2043
 SOURCE_SHA = "d2dcab4179fcd712bcffe687687920227e40cc482f738e9a5e70043dc639518b"
-NATIVE_SHA = "__ACTUAL_2043_NATIVE_SHA__"
+NATIVE_SHA = "0fb77e7ed6e2f275782da4ccffc0aa83522c798171a8069f72bc188527e0b6fd"
 BUILD_READER = "tests/typed_backward_combined_v1/build_binding.py"
-BUILD_READER_SHA = "__ACTUAL_2043_READER_SHA__"
+BUILD_READER_SHA = "e1a415409fe79cf39254e6e8ec4d66ff7933136d7487ebc94603be98f75cfe18"
 KINDS = {7: "view_equal_strides", 8: "base_noncontiguous",
          19: "view_equal_strides", 20: "base_noncontiguous"}
 def need(ok, message):

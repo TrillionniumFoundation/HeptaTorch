@@ -2,7 +2,7 @@
 
 This is an additional six-case integration gate. It does not replace the entire original136
 automatic-backward qualification or the five full original24 explicit-entry gates.
-At this draft checkpoint, Python syntax has passed; no2043 native result is claimed.
+The source/native/build-reader identities are fixed. Python syntax has passed; no2043 runtime qualification is claimed before actual execution and complete replay.
 
 Four cases use the complete frozen rank6/rank64 lifecycle traces for both Half and BF16
 (original136 indices1,59,61,119). They preserve every original backward, accumulation,
