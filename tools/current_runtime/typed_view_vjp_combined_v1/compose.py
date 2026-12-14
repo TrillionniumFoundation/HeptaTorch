@@ -230,6 +230,20 @@ def compose(parent, children):
     need(not re.search(rb"\b(?:store|fill|copy)\b", added["tvjp216_tensor"])
          and not re.search(rb"\b(?:store|fill|copy)\b", added["tvjp216_single_zero2"]),
          "chooser contains no direct mutation operation")
+    readonly_roots = ["u1555_rankn_typed_view_vjp_base_contiguous",
+                      "u1555_rankn_typed_view_vjp_nonoverlap", "tvjp216_single_zero2", "dptr", "getw"]
+    readonly_dependencies = closure(current, readonly_roots)
+    need(readonly_dependencies <= set(current), "every geometry reader has an actual complete body")
+    readonly_operations = {op.decode() for name in readonly_dependencies for op in
+        re.findall(rb"^  \w+:\w+ = ([A-Za-z_][A-Za-z0-9_.]*)\(", current[name], re.M)}
+    allowed_readonly_operations = {
+        "bit.and", "bit.or", "bool.and", "bool.or", "buffer.load", "call", "const", "select",
+        "compare.eq", "compare.ge", "compare.gt", "compare.le", "compare.lt", "compare.ne",
+        "int.add.wrap", "int.cast", "int.div.checked", "int.mul.wrap",
+        "int.shl.checked", "int.shr.checked", "int.sub.wrap",
+    }
+    need(readonly_operations <= allowed_readonly_operations,
+         "complete transitive geometry-reader closure contains only loads and scalar operations")
     for name in ("graph_collect", "rankn_adview_common_private_base", "rankn_make_descriptor", "bind_alias",
                  "u1555_rankn_typed_view_vjp_command", "u1555_rankn_typed_view_vjp_tensor"):
         need(current[name] == before[name], "unchanged common lifetime and original212 implementation")
@@ -248,6 +262,8 @@ def compose(parent, children):
         selection_order=["noncontiguous_base:213","empty_view:214","nonoverlapping_view:214",
                          "single_extent2_zero_stride_axis:215","other_overlap:213"],
         selection_before_child_admission=True, each_child_full_admission_preserved=True,
+        selector_readonly_closure=True, selector_dependencies=sorted(readonly_dependencies),
+        selector_operations=sorted(readonly_operations),
         failed_child_retry_or_status_reset=False, original_ad_fields_modified=False,
         shared_gc_unchanged=True, destination_dtypes=[5,6], rank_bounds=[5,64],
         original24_new_supported_indices=[6,7,8,9,10,18,19,20,21,22],
