@@ -83,6 +83,11 @@ def main():
     tree(Path(sysconfig.get_path("stdlib")), "lib/python3.12", ("site-packages", "dist-packages"))
     tree(installed / "lib/python3.12/site-packages", "lib/python3.12/site-packages")
     tree(installed / "bin", "bin")
+    # Debian's unmodified site.py searches dist-packages for a standalone
+    # interpreter. Register the same private wheel tree with a plain relative
+    # path, preserving every copied CPython and wheel member byte.
+    copy(Path(__file__).with_name("private-site-packages.pth"),
+         Path("lib/python3/dist-packages/private-site-packages.pth"))
     need((output / "bin/python3.12").is_file(), "complete actual interpreter copy")
     copy(wheel, Path("pytorch-reference-wheel.whl"))
     (output / "strict-oracle.lock").touch(exist_ok=False)
@@ -92,13 +97,17 @@ def main():
     source = ROOT / "tests/rankn_float_copysign_v1/reference_environment.py"
     need(digest(source) == ENVIRONMENT, "unchanged complete original environment custodian")
     code = '''
-import hashlib, importlib.util, json, sys
+import hashlib, importlib.util, json, site, sys
 from pathlib import Path
 prefix, source, manifest, report = map(Path, sys.argv[1:])
 assert sys.flags.isolated and sys.flags.dont_write_bytecode and not sys.flags.optimize
 assert Path(sys.executable).resolve() == prefix / "bin/python3.12"
 assert Path(sys.prefix).resolve() == prefix and Path(sys.base_prefix).resolve() == prefix
 assert all(not Path(p).exists() or Path(p).resolve().is_relative_to(prefix) for p in sys.path)
+torch_spec = importlib.util.find_spec("torch")
+assert torch_spec is not None, ("private Torch must be discoverable", sys.path, site.getsitepackages())
+assert Path(torch_spec.origin).resolve() == prefix / "lib/python3.12/site-packages/torch/__init__.py"
+assert all(Path(p).resolve().is_relative_to(prefix) for p in torch_spec.submodule_search_locations)
 raw = source.read_bytes()
 assert hashlib.sha256(raw).hexdigest() == "04e5f8c06065128f8900708a37ad68c7b027632e937e6ed9b3a1b83541c9d5c1"
 spec = importlib.util.spec_from_file_location("original_complete_private_custodian", source)
@@ -106,7 +115,9 @@ module = importlib.util.module_from_spec(spec)
 exec(compile(raw, str(source), "exec"), module.__dict__)
 result = module.verify(prefix, prefix / "pytorch-reference-wheel.whl", manifest)
 result.update(preparation_only=True, torch_executed=False, native_executed=False,
-              actual_python=sys.executable, actual_prefix=sys.prefix, actual_sys_path=sys.path)
+              actual_python=sys.executable, actual_prefix=sys.prefix, actual_sys_path=sys.path,
+              actual_site_packages=site.getsitepackages(), torch_discoverable=True,
+              torch_origin=torch_spec.origin)
 with report.open("x") as stream:
     stream.write(json.dumps(result, sort_keys=True, indent=2) + "\\n")
 print(json.dumps(result, sort_keys=True))
