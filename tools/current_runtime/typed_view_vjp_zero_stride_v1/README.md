@@ -2,8 +2,9 @@
 
 This is an additive HIA source candidate on the exact current1988 runtime.
 Its complete source composition and all twelve new/replaced SSA bodies have
-passed the fixed source checker. Two actual native cold builds have completed successfully. Complete pair binding
-and numerical qualification remain separate gates.
+passed the fixed source checker. Two actual native cold builds, the complete114-artifact pair, both full original24
+native scopes and their complete physical replays have now passed. See the
+[qualified finite scope and original evidence](../../../reports/typed_view_vjp_zero_stride_v1/qualification-1999.md).
 
 ## Native behavior under qualification
 

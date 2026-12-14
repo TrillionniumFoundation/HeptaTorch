@@ -1,6 +1,27 @@
 # HeptaTorch
 
-## Typed AD-view VJP: HIA 1988 (2026-12-14)
+## Qualified finite extension: HIA1999 length-two expanded-view VJP (2026-12-14)
+
+The corrected opcode215 now passes the complete original24 population with
+**14 numerical exports and10 retained implementation refusals**. Its separate
+same-image original212 regression retains the full12/12 split. Both complete
+native gates and independent raw replays passed; two cold builds have114
+byte-identical artifacts with complete source and ancestry binding.
+
+This adds actual Half/BF16 length-two zero-stride VJP, including the corrected
+first-NaN input choice and preserved Half payload. All original recipes and
+reference bytes remain unchanged. The [exact scope and qualification](reports/typed_view_vjp_zero_stride_v1/qualification-1999.md)
+records330 frames,1148 complete Owner observations,272 full Tensor17 snapshots
+and367 raw files for215, plus the entire separate original212 population.
+
+The complete47,226,159-byte original archive is committed, retaining the first
+failed preflight, all four old/new cold builds and both corrected native runs.
+The separate29,920-row reference/model study has zero word mismatches and
+[complete original evidence](reports/zero_stride_length2_reference_v1/actual-private-v1/README.md).
+Its full native boundary run remains a separate gate. Automatic typed backward
+and full PyTorch compatibility remain open.
+
+## Prior fully qualified finite checkpoint: HIA 1988 (2026-12-14)
 
 The 1,988-function native successor now passes the complete original 24-case
 explicit typed-view VJP gate on the actual desktop runtime: **12 numerical
@@ -15,10 +36,22 @@ raw files replayed. Two independent cold builds have all 114 native artifacts
 byte-identical. The full new [execution and cold-build archives](reports/typed_view_vjp_common_v1/desktop-actual-20261214/README.md)
 are committed, with every original member read back and verified.
 
+The same1988 image separately passes the fixed three-case data-alias gate,
+all13,206 valid decimal inputs and all272 invalid integer inputs plus control
+cases, and the unchanged original44-case fill gate. Together with the four
+AD-view cases above, this executes the complete original48-case fill union on
+one image. All corresponding semantic/physical replays and1,671 complete
+original evidence files are retained in the [inherited-gate archive](reports/common1988_runtime_regressions_v1/native1988/README.md).
+
 [Independent CI run 49316921545](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/49316921545)
-is executing the exact code checkpoint `49412a8cbdf0e9f54e391ec48cb85e2c09f6bd2d`,
-including all declared inherited matrices on this same image. Its final result
-is pending. The [scope analysis](tools/current_runtime/typed_view_vjp_common_v1/SCOPE.md)
+has completed successfully on exact code checkpoint `49412a8cbdf0e9f54e391ec48cb85e2c09f6bd2d`,
+including every declared inherited matrix on this same image, both complete
+cold-build bindings and the final artifact identity gate. The complete hosted
+artifact has ID16776295098, size1,167,017,007 bytes and SHA-256
+`f43f667e03b4cd6880c51acf5a24adb0531d27e37d44ec048b985c2df2a9b524`.
+The integrator has not independently downloaded and replayed the whole hosted
+ZIP. See the [qualified scope and complete evidence index](reports/typed_view_vjp_common_v1/qualification-1988.md).
+The [scope analysis](tools/current_runtime/typed_view_vjp_common_v1/SCOPE.md)
 separates actual AD-view ownership from already existing numerical VJP kernels.
 Automatic backward, leaf-gradient accumulation, multi-edge graphs and
 stale-Version derivative qualification remain open.
@@ -41,9 +74,8 @@ See the [current scope, limits and complete evidence index](reports/rankn_adview
 **The full PyTorch rewrite remains incomplete.** The fixed target is 2,590
 native declarations, 688 derivative contracts and 17 complete subsystems;
 complete-contract closure remains 0 / 0 / 0. HIA function count is not a count
-of completely implemented PyTorch operators. The new 1,988-function typed
-live-view VJP checkpoint and its separately pending complete inherited CI are
-reported above.
+of completely implemented PyTorch operators. The fully qualified finite 1,988-function typed
+live-view VJP checkpoint and its complete inherited CI are reported above.
 
 The sections below retain historical checkpoints. Their per-image holds and
 claims describe those earlier native images.
