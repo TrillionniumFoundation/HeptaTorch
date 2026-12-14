@@ -5,11 +5,49 @@ import json
 import os
 from pathlib import Path
 import re
+import shutil
 import sys
 import types
 
 ROOT = Path(__file__).resolve().parents[2]
 SUPERVISOR = "36e3432deac48085ba0586c85547cee8432d1533c5915238db2439b43dbca523"
+
+
+def file_sha256(path):
+    with path.open("rb") as stream:
+        return hashlib.file_digest(stream, "sha256").hexdigest()
+
+
+def prepare_runtime_path(directory):
+    """Expose required runner runtimes without inheriting the runner's PATH."""
+    path = [str(Path(sys.executable).resolve().parent), os.defpath]
+    bindings = []
+    node = shutil.which("node")
+    if node is not None:
+        target = Path(node).resolve(strict=True)
+        assert target.is_file() and os.access(target, os.X_OK)
+        runtime_bin = directory / "runtime-bin"
+        runtime_bin.mkdir()
+        alias = runtime_bin / "node"
+        alias.symlink_to(target)
+        bindings.append(dict(name="node", selected_path=str(Path(node).absolute()),
+                             target=str(target), alias=str(alias),
+                             sha256=file_sha256(target)))
+        path.insert(0, str(runtime_bin))
+    (directory / "runtime-tools.json").write_text(json.dumps({
+        "schema": "heptatorch.captured-runtime-tools.v1",
+        "inherited_path_forwarded": False,
+        "bindings": bindings,
+    }, indent=2, sort_keys=True) + "\n")
+    return os.pathsep.join(path), bindings
+
+
+def recheck_runtime_tools(bindings):
+    for binding in bindings:
+        target = Path(binding["target"])
+        alias = Path(binding["alias"])
+        assert alias.is_symlink() and alias.resolve(strict=True) == target
+        assert file_sha256(target) == binding["sha256"]
 
 
 def main():
@@ -33,10 +71,12 @@ def main():
     allowed = ("RUNNER_TEMP", "GITHUB_WORKSPACE", "ATEN_CPU_CAPABILITY", "OMP_NUM_THREADS",
                "MKL_NUM_THREADS", "OPENBLAS_NUM_THREADS")
     environment = [key + "=" + os.environ[key] for key in allowed if key in os.environ]
-    environment.append("PATH=" + str(Path(sys.executable).resolve().parent) + os.pathsep + os.defpath)
+    runtime_path, runtime_tools = prepare_runtime_path(directory)
+    environment.append("PATH=" + runtime_path)
     command = ["/usr/bin/env", *environment, "/bin/bash", "--noprofile", "--norc", "-e", "-o", "pipefail", str(script)]
     receipt = module.execute(command, directory, 7200, cwd=ROOT)
     assert script.read_bytes() == raw and Path(__file__).read_bytes() == own
+    recheck_runtime_tools(runtime_tools)
     assert receipt["started"] and receipt["stdout_EOF"] and receipt["stderr_EOF"]
     assert not receipt.get("timed_out") and not receipt.get("execution_error")
     assert not receipt["forced_cleanup"] and not receipt["cleanup_errors"]
