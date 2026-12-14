@@ -2,6 +2,14 @@
 
 完整目标由 [full-acceptance.json](../compatibility/full-acceptance.json) 固定。默认应用仍是已独立验收的 800 函数／15 单元；后继函数数表示内部源码规模，不是已完成的 PyTorch 声明数。当前完整原生声明、导数和系统合同闭合数仍为 **0／2,590、0／688、0／17**。
 
+## 原独立CI的真实失败位置与完整环境补采（提交批次172）
+
+[原诊断全文](../evidence/own1565-ci-diagnostics-actual49353090984-v1/README.md)已完整取回64体／2,335,130字节；ROOT逐体复核size、SHA256及Git身份，并在18,927ms内完整复放3,261,405字节日志、9个原API调用和64体，完整1508字节结果相同。原SOURCE和cold子进程均exit0且双EOF，cold实录30新对象／31工具过程，6,504,448字节ELF的SHA256为`0fb5947eedc611d11033a4d80831f1b5aa1e1176b4c7c0823eb8a74832c16e09`。原CI在两子进程之后的整个Python／stdlib／宿主工具环境一致性检查失败，整体failure不变；不能从两个子成功推导完整验收成功。
+
+[新只读环境补采](../evidence/own1565-ci-original-environment-diagnostics-v1/README.md)固定同一原ZIP，完整读取四份原环境的46成员／2,251,059字节及全目录，不重跑产品或witness。ROOT实际复算14文件、8个workflow整编辑、4个receiver整编辑和11个原函数不变性；Python AST未执行，具体变化字段仍待补采核验。
+
+[两张Oracle安装表运输](../evidence/typed-view-vjp166-reference1a6c9-installed-transport-v1/README.md)唯一实际任务1a8b9已成功0、1141／0双EOF，原9,912,187字节变为1,482,857压缩字节／34段。完整8,688字节controller、7编辑逆像、8原helper、新目录缺失、两输入原版本和原H均ROOT闭合；两表物理重建继续。该运输没有执行Torch、编译器或HIA数值代码。完整资格仍0／2590、0／688、0／17。
+
 ## 自身 SOURCE 与固定24参考的实际结果（提交批次171）
 
 [原SOURCE任务1a674](../evidence/overlap-view-vjp1565-source-v3/actual-1a674/README.md)已实际成功0，用时12.74s；全部15657字节stdout、0字节stderr、双EOF、落盘与终态发布均闭合。原261文件、1565函数、30分区、92／141／1312闭包及18／36／2／18／1门全部通过。55实际输出的独立实体核验与cold绑定继续进行，机器码尚未执行。
