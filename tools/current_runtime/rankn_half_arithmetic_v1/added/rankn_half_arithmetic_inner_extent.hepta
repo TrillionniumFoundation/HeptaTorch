@@ -1,0 +1,63 @@
+fn rankn_half_arithmetic_inner_extent(s:mutbuf,result:u64,left:u64,right:u64,scalar_right:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,result:u64,left:u64,right:u64,scalar_right:u64)
+  yp:u64 = call(s,result) {"function":"dptr"}
+  rank:u64 = call(s,yp) {"function":"getw"}
+  zero:u64 = const() {"value":0}
+  one:u64 = const() {"value":1}
+  jump search(s,result,left,right,rank,scalar_right,one,zero,zero,zero)
+block search(s1:mutbuf,y1:u64,l1:u64,r1:u64,rank1:u64,scalar1:u64,extent1:u64,ls1:u64,rs1:u64,axis1:u64)
+  more1:bool = compare.lt(axis1,rank1)
+  branch more1 inspect(s1,y1,l1,r1,rank1,scalar1,extent1,ls1,rs1,axis1) done(extent1)
+block inspect(s2:mutbuf,y2:u64,l2:u64,r2:u64,rank2:u64,scalar2:u64,extent2:u64,ls2:u64,rs2:u64,axis2:u64)
+  eight2:u64 = const() {"value":8}
+  at2:u64 = int.mul.wrap(axis2,eight2)
+  sp2:u64 = call(s2,y2) {"function":"rankn_shape_base"}
+  dp2:u64 = call(s2,y2) {"function":"rankn_stride_base"}
+  sa2:u64 = int.add.wrap(sp2,at2)
+  da2:u64 = int.add.wrap(dp2,at2)
+  size2:u64 = call(s2,sa2) {"function":"getw"}
+  stride2:u64 = call(s2,da2) {"function":"getw"}
+  one2:u64 = const() {"value":1}
+  nonunit2:bool = compare.gt(size2,one2)
+  next_stride2:bool = compare.eq(stride2,extent2)
+  next2:bool = bool.and(nonunit2,next_stride2)
+  axis_next2:u64 = int.add.wrap(axis2,one2)
+  branch next2 source_strides(s2,y2,l2,r2,rank2,scalar2,extent2,ls2,rs2,axis2,size2) search(s2,y2,l2,r2,rank2,scalar2,extent2,ls2,rs2,axis_next2)
+block source_strides(s3:mutbuf,y3:u64,l3:u64,r3:u64,rank3:u64,scalar3:u64,extent3:u64,ls3:u64,rs3:u64,axis3:u64,size3:u64)
+  left3:u64 = call(s3,y3,l3,axis3) {"function":"rankn_half_arithmetic_stride"}
+  right_actual3:u64 = call(s3,y3,r3,axis3) {"function":"rankn_half_arithmetic_stride"}
+  zero3:u64 = const() {"value":0}
+  scalar_bool3:bool = compare.ne(scalar3,zero3)
+  right3:u64 = select(scalar_bool3,extent3,right_actual3)
+  one3:u64 = const() {"value":1}
+  first3:bool = compare.eq(extent3,one3)
+  branch first3 first(s3,y3,l3,r3,rank3,scalar3,extent3,size3,left3,right3) following(s3,y3,l3,r3,rank3,scalar3,extent3,ls3,rs3,size3,left3,right3)
+block first(s4:mutbuf,y4:u64,l4:u64,r4:u64,rank4:u64,scalar4:u64,extent4:u64,size4:u64,left4:u64,right4:u64)
+  one4:u64 = const() {"value":1}
+  zero4:u64 = const() {"value":0}
+  left_ok4:bool = compare.le(left4,one4)
+  right_ok4:bool = compare.le(right4,one4)
+  both_ok4:bool = bool.and(left_ok4,right_ok4)
+  sum4:u64 = int.add.wrap(left4,right4)
+  nonbroadcast4:bool = compare.ne(sum4,zero4)
+  binary_ok4:bool = bool.and(both_ok4,nonbroadcast4)
+  unary4:bool = compare.ne(scalar4,zero4)
+  left_one4:bool = compare.eq(left4,one4)
+  unary_bad4:bool = compare.eq(left4,zero4)
+  bad4:bool = bool.and(unary4,unary_bad4)
+  bad_u4:u64 = select(bad4,one4,zero4)
+  no_bad4:bool = compare.eq(bad_u4,zero4)
+  valid4:bool = bool.and(binary_ok4,no_bad4)
+  branch valid4 search(s4,y4,l4,r4,rank4,scalar4,size4,left4,right4,zero4) done(one4)
+block following(s5:mutbuf,y5:u64,l5:u64,r5:u64,rank5:u64,scalar5:u64,extent5:u64,ls5:u64,rs5:u64,size5:u64,left5:u64,right5:u64)
+  expected_left5:u64 = int.mul.wrap(ls5,extent5)
+  expected_right5:u64 = int.mul.wrap(rs5,extent5)
+  left_ok5:bool = compare.eq(left5,expected_left5)
+  right_ok5:bool = compare.eq(right5,expected_right5)
+  together5:bool = bool.and(left_ok5,right_ok5)
+  next5:u64 = int.mul.wrap(extent5,size5)
+  zero5:u64 = const() {"value":0}
+  branch together5 search(s5,y5,l5,r5,rank5,scalar5,next5,ls5,rs5,zero5) done(extent5)
+block done(extent6:u64)
+  ret(extent6)
+end

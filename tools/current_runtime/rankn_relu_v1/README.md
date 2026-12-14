@@ -36,14 +36,24 @@ console output identified the source and ELF below. The original local build
 receipts and bytes became unavailable during that replacement. They therefore
 do **not** provide retained build qualification. The second build and numerical
 tests had no retained completed result at that point. Source and test code were
-recovered; fresh native compilation, actual Torch comparison, controls and
-complete physical replay remain required.
+recovered, and two fresh complete compilations have now passed the unchanged
+cold-pair reader. They independently compiled 32 objects each; the reader
+verified 103 byte-identical files and 33 separate compiler/linker process
+records. The native ELF below was reproduced exactly in both directories.
 
-| Expected artifact | SHA-256 |
+Native controls and their complete physical replay also passed: 120 refusal
+transactions, 20 retained-view calls, four actual allocation failures under
+24 MiB address-space limits and four successful smaller allocations in the
+same processes. Replay consumed all 324 frames and 348 Owner observations.
+Compact source, build, pair and control reports are in
+`tests/rankn_relu_v1/reports/`. The fixed 1,706-recipe actual Torch/native matrix
+is still pending; build/control acceptance alone is not numerical qualification.
+
+| Reproduced artifact | SHA-256 |
 | --- | --- |
 | Complete parent1660 source | `6734abfe57f487bcb6df5cdfdfea1df794d1a9c647fe0d4c20745c40c4d30904` |
 | Complete ReLU1681 source | `b1e01208a5f2146a23eb9d39bab259dee79a7f156ae44ca11f8ed61db25f5f27` |
-| Expected native ELF | `6ebc9fa6aa4b6131185633f4414dc7b21192ec9f814c0a7ffa9c8981de8be61e` |
+| Native ELF, 6,709,248 bytes | `6ebc9fa6aa4b6131185633f4414dc7b21192ec9f814c0a7ffa9c8981de8be61e` |
 
 `build.py` checks the profile, every explicit HIA file, the whole source,
 partition manifest and fixed compiler/linker before producing a new complete

@@ -1,0 +1,29 @@
+fn rankn_half_arithmetic_load(s:mutbuf,input:u64,output:u64,index:u64,available:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,input:u64,output:u64,index:u64,available:u64)
+  input_p:u64 = call(s,input) {"function":"dptr"}
+  output_p:u64 = call(s,output) {"function":"dptr"}
+  input_rank:u64 = call(s,input_p) {"function":"getw"}
+  output_rank:u64 = call(s,output_p) {"function":"getw"}
+  input_shape:u64 = call(s,input) {"function":"rankn_shape_base"}
+  output_shape:u64 = call(s,output) {"function":"rankn_shape_base"}
+  input_strides:u64 = call(s,input) {"function":"rankn_stride_base"}
+  encoded:u64 = call(s,output_rank,output_shape,input_rank,input_shape,input_strides,index,available) {"function":"rankn_checked_broadcast_offset"}
+  zero:u64 = const() {"value":0}
+  bounded:bool = compare.ne(encoded,zero)
+  branch bounded read(s,input_p,encoded) corrupt(s)
+block read(re_s:mutbuf,re_p:u64,re_encoded:u64)
+  one:u64 = const() {"value":1}
+  relative:u64 = int.sub.wrap(re_encoded,one)
+  width:u64 = const() {"value":2}
+  delta:u64 = int.mul.wrap(relative,width)
+  field:u64 = const() {"value":16}
+  data_at:u64 = int.add.wrap(re_p,field)
+  data:u64 = call(re_s,data_at) {"function":"getw"}
+  at:u64 = int.add.wrap(data,delta)
+  word:u64 = call(re_s,at,width) {"function":"typed_load"}
+  ret(word)
+block corrupt(co_s:mutbuf)
+  error:u64 = const() {"value":9}
+  refused:u64 = call(co_s,error) {"function":"terror"}
+  ret(refused)
+end

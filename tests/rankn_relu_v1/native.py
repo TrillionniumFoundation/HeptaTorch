@@ -55,6 +55,11 @@ def reference_rows(path):
                and all(report["package"][name][key] == value for key, value in (("bytes", size), ("sha256", digest))),
                "whole loaded reference member matches official pinned wheel")
     env = report["private_environment_before"]
+    s.need(report["private_interpreter_verified"] is True
+           and report["executable"] == env["python"]
+           and report["interpreter_prefix"] == env["prefix"]
+           and Path(report["torch_package_path"]).is_relative_to(Path(env["prefix"])),
+           "actual reference interpreter and loaded Torch belong to the verified private installation")
     s.need(report["private_environment_after_identical"] is True
            and report["exclusive_private_lock_during_full_verification_and_collection"] is True
            and env["status"] == "PASS_COMPLETE_PRIVATE_REFERENCE_INSTALLATION"

@@ -1,0 +1,25 @@
+fn rankn_half_arithmetic_value(action:u64,left:u64,right:u64,dtype:u64,nan_word:u64,priority:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(action:u64,left:u64,right:u64,dtype:u64,nan_word:u64,priority:u64)
+  left_float:u64 = call(left,dtype) {"function":"half_mul_to_f32"}
+  right_float:u64 = call(right,dtype) {"function":"half_mul_to_f32"}
+  two:u64 = const() {"value":2}
+  addsub:bool = compare.le(action,two)
+  branch addsub addsub_value(action,left_float,right_float,dtype,nan_word,priority) mul_div(action,left_float,right_float,dtype,nan_word,priority)
+block addsub_value(ad_action:u64,ad_left:u64,ad_right:u64,ad_dtype:u64,ad_nan:u64,ad_priority:u64)
+  sum:u64 = call(ad_left,ad_right,ad_action,ad_priority) {"function":"half_addsub_f32"}
+  jump cast(sum,ad_dtype,ad_nan)
+block mul_div(md_action:u64,md_left:u64,md_right:u64,md_dtype:u64,md_nan:u64,md_priority:u64)
+  three:u64 = const() {"value":3}
+  multiply:bool = compare.eq(md_action,three)
+  branch multiply multiply_value(md_left,md_right,md_dtype,md_nan,md_priority) divide_value(md_left,md_right,md_dtype,md_nan)
+block multiply_value(mu_left:u64,mu_right:u64,mu_dtype:u64,mu_nan:u64,mu_priority:u64)
+  product:u64 = call(mu_left,mu_right,mu_priority) {"function":"half_mul_f32"}
+  jump cast(product,mu_dtype,mu_nan)
+block divide_value(di_left:u64,di_right:u64,di_dtype:u64,di_nan:u64)
+  quotient:u64 = call(di_left,di_right) {"function":"half_div_f32"}
+  jump cast(quotient,di_dtype,di_nan)
+block cast(ca_word:u64,ca_dtype:u64,ca_nan:u64)
+  f32:u64 = const() {"value":0}
+  result:u64 = call(ca_word,f32,ca_dtype,ca_nan) {"function":"half_mul_cast"}
+  ret(result)
+end

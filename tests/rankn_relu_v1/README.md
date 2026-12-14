@@ -19,6 +19,9 @@ copy manifest. The copied-support file count belongs to that actual fresh
 installation; the suite does not borrow the previous installation's count.
 The unchanged verifier checks all 12,567 immutable Torch wheel members against
 the original independent wheel anchor.
+The collector additionally binds its actual Python executable, installation
+prefix and loaded Torch package path to that verified private installation;
+the native reader checks those bindings in the reference report.
 
 Each native result is compared with all eleven literal Torch snapshot fields.
 An independent exponent/sign integer oracle checks value bits using the actual
@@ -32,6 +35,25 @@ Separate controls require 120 refusal transactions, 20 retained-view calls,
 four real allocation failures under an observed 24 MiB address-space limit,
 and four smaller successful allocations in the same processes. Malformed
 actions include 2, 3 and 4: the new ReLU protocol accepts action 1 only.
+
+## Retained build and control results
+
+Two fresh complete native compilations passed the unchanged cold-pair reader:
+32 objects per build, 103 byte-identical files and 33 separate compiler/linker
+process records. Both produced the exact 6,709,248-byte ELF with SHA-256
+`6ebc9fa6aa4b6131185633f4414dc7b21192ec9f814c0a7ffa9c8981de8be61e`.
+
+All 120 refusal transactions, 20 retained-view calls, four actual allocation
+failures and four same-process recovery calls passed on the new image. The
+separate wire decoder consumed every retained control byte: 324 frames and
+348 complete Owner observations across eight native children.
+
+The compact results are in `reports/`, including
+`partial-qualification.json`. Full original build trees, wire streams and
+Owner CAS data are preserved separately; the compact reports do not contain
+those raw bytes. The actual Torch reference, full native matrix and its replay
+remain pending. These finite build and control results do not stand in for
+that comparison or for full PyTorch closure.
 
 ## Execution
 

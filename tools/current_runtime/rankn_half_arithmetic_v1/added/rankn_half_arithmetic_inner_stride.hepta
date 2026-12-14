@@ -1,0 +1,31 @@
+fn rankn_half_arithmetic_inner_stride(s:mutbuf,result:u64,input:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,result:u64,input:u64)
+  yp:u64 = call(s,result) {"function":"dptr"}
+  rank:u64 = call(s,yp) {"function":"getw"}
+  zero:u64 = const() {"value":0}
+  jump loop(s,result,input,rank,zero)
+block loop(s1:mutbuf,y1:u64,x1:u64,rank1:u64,axis1:u64)
+  more1:bool = compare.lt(axis1,rank1)
+  branch more1 inspect(s1,y1,x1,rank1,axis1) scalar()
+block inspect(s2:mutbuf,y2:u64,x2:u64,rank2:u64,axis2:u64)
+  eight2:u64 = const() {"value":8}
+  at2:u64 = int.mul.wrap(axis2,eight2)
+  sp2:u64 = call(s2,y2) {"function":"rankn_shape_base"}
+  dp2:u64 = call(s2,y2) {"function":"rankn_stride_base"}
+  sa2:u64 = int.add.wrap(sp2,at2)
+  da2:u64 = int.add.wrap(dp2,at2)
+  size2:u64 = call(s2,sa2) {"function":"getw"}
+  stride2:u64 = call(s2,da2) {"function":"getw"}
+  one2:u64 = const() {"value":1}
+  large2:bool = compare.gt(size2,one2)
+  inner2:bool = compare.eq(stride2,one2)
+  found2:bool = bool.and(large2,inner2)
+  next2:u64 = int.add.wrap(axis2,one2)
+  branch found2 found(s2,y2,x2,axis2) loop(s2,y2,x2,rank2,next2)
+block found(s3:mutbuf,y3:u64,x3:u64,axis3:u64)
+  result3:u64 = call(s3,y3,x3,axis3) {"function":"rankn_half_arithmetic_stride"}
+  ret(result3)
+block scalar()
+  one4:u64 = const() {"value":1}
+  ret(one4)
+end

@@ -53,6 +53,8 @@ def main():
     rows = fixtures.cases()
     a.output.mkdir(parents=True, exist_ok=False)
     prefix = a.wheel.resolve().parent
+    assert Path(sys.executable).resolve() == prefix / "bin/python3.12", "actual private Python interpreter"
+    assert Path(sys.prefix).resolve() == prefix, "actual private Python installation prefix"
     assert a.lock.resolve() == prefix / "strict-oracle.lock"
     lock_identity = a.lock.lstat()
     assert stat.S_ISREG(lock_identity.st_mode) and lock_identity.st_nlink == 1
@@ -77,6 +79,7 @@ def main():
             os.environ[key] = "1"
         os.environ["ATEN_CPU_CAPABILITY"] = "avx2"
         import torch
+        assert Path(torch.__file__).resolve().is_relative_to(prefix), "Torch loaded from the verified private installation"
         torch.set_num_threads(1)
         torch.set_num_interop_threads(1)
         package = pin.loaded_members(torch, wheel)
@@ -123,6 +126,8 @@ def main():
             wheel=wheel, package=package, torch_version=str(torch.__version__), torch_git=torch.version.git_version,
             cpu_capability=torch.backends.cpu.get_cpu_capability(), threads=torch.get_num_threads(),
             interop_threads=torch.get_num_interop_threads(), pid=os.getpid(), executable=sys.executable,
+            private_interpreter_verified=True, interpreter_prefix=str(Path(sys.prefix).resolve()),
+            torch_package_path=str(Path(torch.__file__).resolve()),
             oracle="independent exponent/sign integer arithmetic, CPU vector-tail geometry and Cartesian addresses; output layouts are literal Torch observations",
             private_environment_before=environment_before, private_environment_after_identical=True,
             copied_environment_manifest=pin.file_identity(a.output / "copied-environment-manifest.json"),
