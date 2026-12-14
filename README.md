@@ -10,6 +10,7 @@ HeptaTorch 使用 **HIA 原生源码**实现张量数值、对象分配、梯度
 
 | 实现或候选 | 已完成的实际工作 | 剩余验收 |
 | --- | --- | --- |
+| AD view1542 own cold16093 | **BUILD ONLY:** original H and all seven physical bodies/eight independent file infos verified; 30 fresh objects, 31 successful tool processes. Tensor qualification remains pending. | [Complete cold evidence](evidence/tensor-rankn-adview1542-own-cold16093-v1/README.md) |
 | typed view seeded VJP 1555 source | HIA wire166 adds bounded rank5–64 Half/BF16 seeded view gradients; new readonly lookup removes descriptor-cache mutation; complete 1555→1554→1542 inverses verified. | Original24 finite model records belong to1554; one real Version0→1 boundary comparison and eight whole Owners validate1555 lookup fix. No native/backward/reference qualification yet. |
 | own1542 SOURCE 15e7c / own cold prepared | Actual SOURCE exit 0; all 169 package files, 14 full outputs, 16 independent infos, 1542 whole function bodies, 28 variants / 56 identity refusals / 2 positives and 30 partitions verified. | Complete fresh30-object cold controller prepared; no result ELF or native/view qualification yet. |
 | own1524 fixed60 qualification source | Complete 265-file package, exact actual SOURCE1584f / cold15a68 and dual-reference bindings; 247 original files preserved; 35 preparer edits checked. | Prepared code only; SOURCE controls and own1524 native qualification pending; default800 unchanged. |

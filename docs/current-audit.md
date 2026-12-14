@@ -1,6 +1,19 @@
 # 当前 HIA 重写审计
 
-审计更新：2026-12-08。完整目标仍由 [full-acceptance.json](../compatibility/full-acceptance.json) 固定；当前 canonical 源码仍是 800 函数／15 单元。
+完整目标由 [full-acceptance.json](../compatibility/full-acceptance.json) 固定。默认应用仍是已独立验收的 800 函数／15 单元；后继函数数表示内部源码规模，不是已完成的 PyTorch 声明数。当前完整原生声明、导数和系统合同闭合数仍为 **0／2,590、0／688、0／17**。
+
+## 当前后继实现与执行边界
+
+| 后继 | 已发生的工作 | 尚未完成的验收 |
+| --- | --- | --- |
+| Unified1524 | 自身 SOURCE `1584f` 和 29 对象独立编译 `15a68` 已完成；候选合并严格叶对象与 where 转换布局代码。 | 新 60 案例包首次准备 `16030` 因缺少两份转换参考依赖失败；独立修正版同时修复参考观测计数绑定。自身完整 60 案例原生对照和严格叶对象四例仍待执行。 |
+| AD view1542 | [完整 SOURCE 及编译控制器](../evidence/tensor-rankn-adview1542-source15e7c-and-cold-prepared-v1/README.md)已发布；SOURCE `15e7c` 完成 169 份来源和 30 个分区。独立编译 `16093` 的原请求、成功终态、894 字节完整标准输出和[完整物理结果](../evidence/tensor-rankn-adview1542-own-cold16093-v1/README.md)已核对：30 个新编译对象、31 个成功工具进程、227→229 项完整输入清单及 7 份全文／8 次独立文件信息一致。 | 原四例视图生命周期原生门和固定参考对照继续推进；结果映像尚未用于 Tensor 验收。 |
+| Typed view VJP1555 | [HIA 源码](../tools/current_runtime/tensor_rankn_typed_view_vjp1555_source_v1/README.md)实现带种子的 rank5–64 Half/BF16 直接视图梯度；完整 1555→1554→1542 源码逆变换已核对。只读查找修复使 Version 变化后读取梯度不再写入输入描述符缓存。 | 24 条原局部模型记录属于 1554；1555 单独核对真实 Version0→1 边界和八份完整 Owner。1555 自身 SOURCE、编译、固定 24 参考和原生对照仍待完成；一般反向传播、重叠视图累加与高阶 AD 未完成。 |
+
+1555 的限制是显式实现边界：非空连续叶基底、有界直接非重叠视图、独立无梯度且同 dtype/shape 的 seed。非重叠判断是充分条件，会保守拒绝部分本来有效的布局。它没有实现完整 `as_strided` 导数合同，也不替代现有默认入口。
+
+以下保留已验收 canonical 800 和早期后继的原始记录。历史候选的局部成功只归属其原源码、映像与输入，后继需要自身的实际运行。
+
 
 ## 已完成的 canonical 800 原生资格与独立读回
 

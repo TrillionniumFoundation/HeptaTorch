@@ -10,7 +10,44 @@ The canonical application is `tools/current_runtime/source/`; its manifest is au
 
 ## Complete active integration
 
-### Active successors and actual results (2026-12-10, America/New_York)
+### Current integration work
+
+The latest published HIA source is the **1555-function typed view VJP** successor in
+[`tensor_rankn_typed_view_vjp1555_source_v1`](../tools/current_runtime/tensor_rankn_typed_view_vjp1555_source_v1/README.md).
+Keep its exact source, local model, reference and native qualifications separate.
+The complete 1555→1554→1542 inverse has been checked; the old 24 finite model
+records remain attached to 1554. The new readonly lookup has its own Version0→1
+comparison and eight complete Owner records. These do not constitute a general
+backward or full derivative implementation.
+
+Continue these concrete implementation and execution tracks in parallel:
+
+1. Finish the isolated **1524 fixed60** successor. Preserve the original `16030`
+   failed preparation, restore both omitted `reference/conversion12` dependencies,
+   and bind the original observation counts through the existing readonly
+   validation path. Keep all 57 numerical cases, two broadcast refusals, one
+   reference-only refusal and every original numerical/resource predicate.
+   Complete local full-input binding before the new preparation and own-image
+   native gate. Complete the separate original strict-leaf cases32–35.
+2. **1542 own cold16093** now has complete original process and physical
+   readback: 30 newly compiled objects, one link, seven whole physical files,
+   eight independent file infos and the exact 227→229 input census. Bind the original
+   cases36–39 qualifier to that exact SOURCE/cold result, then run its full
+   lifetime, mutation, rollback and release-order checks. The ELF has not yet
+   executed Tensor qualification.
+3. Complete **1555 fixed24 reference and native qualification** against the six
+   pinned upstream sources and unchanged frozen recipes. Prepare its own SOURCE
+   and cold build; neither 1524 nor 1542 native results transfer to 1555. Continue
+   missing AD implementations while independent qualification runs.
+
+The implementation scope is still a bounded CPU subset. Full Tensor/Storage and
+dtype/layout semantics, unrestricted views and mutation, general/higher-order AD,
+public frontends, NN/optimizer state, serialization, accelerators, distributed
+execution, compiler/export, data pipelines and platform packaging remain in the
+full target. The priority table below continues to apply. Do not replace these
+requirements with the number of internal HIA functions or finite passing cases.
+
+### Historical active-successor snapshot (2026-12-10, America/New_York)
 
 The fixed target remains 2,590 native declarations / 688 derivative declarations /
 17 full subsystem contracts, with full closure **0 / 0 / 0**. Internal HIA

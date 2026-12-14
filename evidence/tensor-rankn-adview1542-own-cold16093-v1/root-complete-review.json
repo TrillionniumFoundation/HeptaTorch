@@ -1,0 +1,173 @@
+{
+  "schema": "heptatorch.adview1542.own-cold16093.complete-root-review.v1",
+  "status": "PASS_COMPLETE_ORIGINAL_H_AND_PHYSICAL_BUILD_READBACK_ONLY",
+  "job_id": "1a272a4f408-10ced-16093",
+  "request_digest": "dfa05c94bbf8df24a49cf67cae2cd11f16b50d59c1c296faaef93b9834693252",
+  "original_H": {
+    "git_blob_sha1": "aed5514f99d8ba178b04a7832719ed8bd0592d17",
+    "bytes": 6154,
+    "sha256": "e043b3d2938edca82e5f8b48427be3c0361f8610b1844cca9b531843f2dbdfe2"
+  },
+  "original_H_root_closure": {
+    "git_blob_sha1": "fe84fd0b574e8edd4473ec67e5f93fa963263436",
+    "bytes": 933,
+    "sha256": "b4cf5c36d0125c89f742e99222180789cba3f83a890b0e5dfebfa7c3c5c6db70"
+  },
+  "complete_physical_capsule": {
+    "git_blob_sha1": "ee71c3c150342356b95a2f8726c006909dbd6d96",
+    "bytes": 466179,
+    "sha256": "b3c5e3d1169d69819c22b0767309d13bd360eb30dadb1f8c717d0efdece2c2ef"
+  },
+  "whole_validator_and_original_local_result": {
+    "git_blob_sha1": "2353e6c9896e7612139151b76962778971c45c6e",
+    "bytes": 29717,
+    "sha256": "f7b48b4340cb08b027070ea4b8ebf8c58f28b4728588b0a73f1bd636f09525c0"
+  },
+  "root_full_validator_code_read": {
+    "status": "fulfilled",
+    "value": {
+      "chunk_id": "e5464d",
+      "wall_time_seconds": 0.059589387,
+      "exit_code": 0,
+      "original_token_count": 2736,
+      "output": "#!/usr/bin/env python3\n\"\"\"Read original immutable cold evidence. Never execute HIA, compiler, or remote commands.\"\"\"\nfrom pathlib import Path\nimport base64, hashlib, json, sys\n\nROOT=Path(__file__).resolve().parent\nCAPSULE=ROOT/\"actual-originals.json\"\nEXPECTED=\"b3c5e3d1169d69819c22b0767309d13bd360eb30dadb1f8c717d0efdece2c2ef\"\ndef need(v,m):\n    if not v: raise AssertionError(m)\ndef sha(raw): return hashlib.sha256(raw).hexdigest()\ndef git(raw): return hashlib.sha1(b\"blob \"+str(len(raw)).encode()+b\"\\0\"+raw).hexdigest()\ndef canonical(value): return json.dumps(value,sort_keys=True,separators=(\",\",\":\"),ensure_ascii=False,allow_nan=False).encode()\ndef sdk(item):\n    need(not item.get(\"isError\"),\"positive SDK\")\n    texts=[v[\"text\"] for v in item[\"content\"] if v[\"type\"]==\"text\"]\n    need(len(texts)==1,\"one original SDK text\")\n    return json.loads(texts[0])\ndef pin(raw,row):\n    need(len(raw)==row[\"bytes\"] and sha(raw)==row[\"sha256\"],\"whole byte/SHA pin\")\n    if \"git_blob_sha1\" in row: need(git(raw)==row[\"git_blob_sha1\"],\"whole Git blob\")\ndef main():\n    raw=CAPSULE.read_bytes()\n    need(sha(raw)==EXPECTED,\"whole immutable capsule\")\n    c=json.loads(raw); arow=c[\"root_standard_authority\"]; ar=arow[\"text\"].encode(); pin(ar,arow)\n    need(git(ar)==arow[\"actual_git_blob\"],\"actual root standard authority object\")\n    a=json.loads(ar); intent=json.loads(c[\"exact_intent\"][\"text\"])\n    need(git(c[\"exact_intent\"][\"text\"].encode())==c[\"exact_intent\"][\"actual_git_blob\"],\"original exact intent\")\n    need(a[\"request\"]==intent[\"request\"],\"full exact request\")\n    need(sha(canonical(a[\"request\"]))==intent[\"request_canonical_sha256\"]==\"2ebc916bad61fd7567dcded4aacf6270b7d608e6a729710380ce9afc95097dc8\",\"canonical request\")\n    q=a[\"request\"]\n    need((q[\"timeout_seconds\"],q[\"cpu_quota_percent\"],q[\"memory_max_bytes\"],q[\"env\"],intent[\"session_timeout_seconds\"])==(3600,100,17179869184,{},120),\"unchanged resources\")\n    launch=json.loads(a[\"launch_raw\"]); term=json.loads(a[\"terminal_raw\"])\n    need(a[\"job_id\"]==c[\"job_id\"]==launch[\"job\"][\"id\"]==term[\"job_id\"]==\"1a272a4f408-10ced-16093\",\"same original job\")\n    need(launch[\"job\"][\"request_digest\"]==c[\"request_digest\"] and not launch[\"reused\"] and launch[\"job\"][\"launch_state\"]==\"launched\",\"original first launch\")\n    need(term[\"state\"]==\"succeeded\" and term[\"exit_code\"]==0 and term[\"output_complete\"] and term[\"output_durable\"] and not term[\"cancelled\"] and not term[\"timed_out\"],\"actual complete successful terminal\")\n    need(len(a[\"output_pages_raw\"])==1,\"one complete output page\")\n    page=json.loads(a[\"output_pages_raw\"][0]); need(page[\"job_id\"]==a[\"job_id\"],\"page same job\")\n    streams={}\n    for kind in (\"stdout\",\"stderr\"):\n        s=page[kind]; data=s[\"text\"].encode()\n        need(s[\"offset\"]==0 and s[\"next_offset\"]==s[\"size\"]==len(data)==term[\"log_bytes\"][kind][\"seen\"]==term[\"log_bytes\"][kind][\"stored\"] and s[\"eof\"],\"complete \"+kind)\n        need(data==bytes.fromhex(s[\"bytes_hex\"]) and term[\"log_synced\"][kind] and not term[\"log_truncated\"][kind] and term[\"log_errors\"][kind] is None,\"exact hex \"+kind)\n        streams[kind]=data\n    need(len(streams[\"stdout\"])==894 and streams[\"stderr\"]==b\"\",\"original streams\")\n    files={r[\"path\"]:r for r in c[\"complete_physical_files\"]}; need(len(files)==7,\"seven whole physical originals\")\n    infos={}\n    for entry in c[\"independent_file_info_SDK\"]:\n        f=sdk(entry[\"sdk\"]); path=entry[\"request\"][\"path\"]\n        need(f[\"path\"]==path and f[\"metadata\"][\"link_count\"]==1 and f[\"mode\"]==f[\"metadata\"][\"mode\"],\"independent single-link file info\")\n        infos[path]=f\n    need(len(infos)==8,\"eight independent infos\")\n    for path,row in files.items():\n        data=row[\"text\"].encode();pin(data,row);f=infos[path]\n        need(len(data)==f[\"size\"] and sha(data)==f[\"sha256\"] and row[\"version\"]==f[\"version\"],\"whole text exact independent version\")\n    small=sdk(c[\"original_read_SDK\"][0][\"sdk\"])\n    need(not small[\"truncated\"] and len(small[\"files\"])==6,\"six complete small original files\")\n    for row in small[\"files\"]:\n        f=files[row[\"path\"]]\n        need(row[\"eof\"] and row[\"text\"]==f[\"text\"] and row[\"version\"]==f[\"version\"] and row[\"size\"]==f[\"bytes\"] and row[\"sha256\"]==f[\"sha256\"],\"whole small SDK text equality\")\n    b=sdk(c[\"original_read_SDK\"][1][\"sdk\"]); data=base64.b64decode(b[\"data_base64\"],validate=True)\n    need(b[\"offset\"]==0 and b[\"next_offset\"]==b[\"size\"]==len(data)==64608 and b[\"eof\"] and b[\"chunk_sha256\"]==sha(data),\"whole inventory binary chunk\")\n    need(data==files[b[\"path\"]][\"text\"].encode() and b[\"version\"]==infos[b[\"path\"]][\"version\"]==c[\"original_read_SDK\"][1][\"request\"][\"expected_version\"],\"same pinned inventory version\")\n    out=q[\"args\"][3].split(\"/continuation-inputs/\")[0]+\"/tensor-rankn-adview1542-draft-v1\"\n    d=out+\"/native-build-v1\"; s=out+\"/source-v1/partition\"\n    build=json.loads(files[d+\"/build.json\"][\"text\"]); report=json.loads(files[d+\"/own-controller-report.json\"][\"text\"])\n    cfg=json.loads(files[d+\"/own-cold-config.json\"][\"text\"]); manifest=json.loads(files[s+\"/manifest.json\"][\"text\"])\n    admission=json.loads(files[out+\"/cold-v1-admission.json\"][\"text\"]); inv=json.loads(files[d+\"/controller-input-inventory.json\"][\"text\"])\n    expected_raw=c[\"expected_preflight\"][\"text\"].encode()\n    need(git(expected_raw)==c[\"expected_preflight\"][\"actual_git_blob\"],\"whole frozen expected census\")\n    expected=json.loads(expected_raw)\n    pre={row[\"path\"]:{k:row[k] for k in (\"bytes\",\"sha256\",\"mode\")} for row in expected[\"files\"]}\n    need(len(pre)==227 and len(inv)==229,\"227 preflight to 229 actual\")\n    need(set(inv)==set(pre)|{d+\"/build.json\",d+\"/heptatorch\"},\"exact post-build two additions\")\n    for path,p in pre.items(): need(inv[path]==p,\"unchanged complete preflight row \"+path)\n    for path,p in inv.items():\n        if path in infos:\n            f=infos[path];need(p==dict(bytes=f[\"size\"],sha256=f[\"sha256\"],mode=f[\"mode\"]),\"same independently read inventory row\")\n    need(build[\"source_sha256\"]==cfg[\"candidate\"][\"sha256\"]==manifest[\"runtime\"][\"sha256\"]==report[\"source_sha256\"]==\"329fe04842794bd90747d20506154481533aacf67e4947f9c5953b7591a6a6e1\",\"whole candidate identity\")\n    need(cfg[\"candidate\"][\"bytes\"]==report[\"source_bytes\"]==5062247 and build[\"functions\"]==manifest[\"runtime\"][\"functions\"]==report[\"functions\"]==1542,\"source counts\")\n    need(build[\"manifest_sha256\"]==files[s+\"/manifest.json\"][\"sha256\"] and report[\"build_sha256\"]==files[d+\"/build.json\"][\"sha256\"],\"whole build and manifest binding\")\n    need(report[\"configuration_sha256\"]==admission[\"configuration_sha256\"]==files[d+\"/own-cold-config.json\"][\"sha256\"],\"whole configuration binding\")\n    need(admission[\"controller_sha256\"]==files[d+\"/own-cold-controller.py\"][\"sha256\"],\"whole controller binding\")\n    need(admission[\"free_bytes\"]>=admission[\"minimum_free_bytes\"]==17179869184 and admission[\"no_Tensor_execution\"] and admission[\"no_native_qualification_transferred\"],\"original free-space and scope\")\n    need(admission[\"argv\"]==[\"--manifest\",s+\"/manifest.json\",\"--source-root\",s,\"--compiler\",\"/home/qq/heptatorch-cbbf7222-20261208/fixed858/inputs/stack-module-compiler\",\"--linker\",\"/home/qq/heptatorch-cbbf7222-20261208/fixed858/inputs/generator-session-linker\",\"--output\",d],\"exact original builder argv\")\n    need(len(build[\"units\"])==len(manifest[\"units\"])==build[\"units_planned\"]==report[\"units\"]==30,\"30 units\")\n    need(len(build[\"processes\"])==report[\"tool_processes\"]==31 and len(build[\"inputs\"])==36,\"31 processes and 36 builder inputs\")\n    need([v[\"name\"] for v in build[\"units\"]]==[v[\"name\"] for v in manifest[\"units\"]],\"complete unit order\")\n    need([v[\"name\"] for v in build[\"processes\"]]==[v[\"name\"] for v in build[\"units\"]]+[\"link\"],\"complete process order\")\n    for unit,m,process in zip(build[\"units\"],manifest[\"units\"],build[\"processes\"]):\n        need(unit[\"source_sha256\"]==m[\"sha256\"]==process[\"input_sha256\"] and build[\"inputs\"][s+\"/\"+m[\"path\"]][\"sha256\"]==m[\"sha256\"],\"all 30 complete source objects\")\n        need(unit[\"object_sha256\"]==process[\"stdout_sha256\"] and unit[\"object_bytes\"]==process[\"stdout_bytes\"],\"all 30 object identities\")\n        need(unit[\"compiler_exit\"]==unit[\"compiler_stderr_bytes\"]==0 and unit[\"object_bytes\"]<=build[\"limits\"][\"object_bytes\"],\"all unit success/size limits\")\n    for p in build[\"processes\"]:\n        need(p[\"started\"] and p[\"exit_code\"]==0 and p[\"stdout_EOF\"] and p[\"stderr_EOF\"] and p[\"stderr_bytes\"]==0 and p[\"stderr_sha256\"]==sha(b\"\"),\"all 31 actual success and full EOF\")\n    for path,p in build[\"inputs\"].items():\n        need(inv[path][\"bytes\"]==p[\"bytes\"] and inv[path][\"sha256\"]==p[\"sha256\"],\"all 36 builder inputs retained\")\n    elf=infos[d+\"/heptatorch\"]; link=build[\"processes\"][-1]\n    need(elf[\"size\"]==build[\"native_bytes\"]==link[\"stdout_bytes\"]==report[\"native_bytes\"]==6438912 and elf[\"mode\"]==320,\"exact whole ELF metadata\")\n    need(elf[\"sha256\"]==build[\"native_sha256\"]==link[\"stdout_sha256\"]==report[\"native_sha256\"]==\"f2652d95b47ea949fa69dfc963c5fa96a6096a217dc0c1c75669bce6e89ce7f8\",\"exact ELF SHA\")\n    stack=build[\"stack\"];need(stack[\"maximum_path_bytes\"]+stack[\"reserved_helper_and_startup_bytes\"]==stack[\"required_stack_bytes\"]==182112,\"complete stack bound\")\n    need(stack[\"required_stack_bytes\"]<=build[\"limits\"][\"stack_bytes\"],\"stack budget\")\n    need(build[\"all_inputs_unchanged\"] and build[\"complete_core_bodies_matched\"]==1542 and build[\"link_exit\"]==0 and build[\"status\"]==\"PASS_NATIVE_BUILD_ONLY\",\"original complete build predicates\")\n    for key in (\"objects_reused\",\"result_executable_executed\",\"torch_executed\",\"historical_runtime_executed\",\"runtime_qualified\",\"full_pytorch_rewrite_complete\"): need(build[key] is False,\"unchanged qualification boundary \"+key)\n    lines=[json.loads(v) for v in streams[\"stdout\"].splitlines()]\n    need(len(lines)==2 and lines[1]==report,\"two original stdout JSON lines and complete physical own report\")\n    for k,v in lines[0].items(): need(build[k]==v,\"original builder stdout equals full build\")\n    need(CAPSULE.read_bytes()==raw,\"final whole local original reread\")\n    result=dict(schema=\"heptatorch.adview1542.cold16093.local-byte-validation.v1\",status=\"PASS_BUILD_EVIDENCE_ONLY\",capsule=dict(bytes=len(raw),sha256=sha(raw),git_blob_sha1=git(raw)),job_id=a[\"job_id\"],whole_physical_files=7,independent_file_infos=8,preflight_inputs=227,final_inventory=229,builder_inputs=36,source_functions=1542,units=30,tool_processes=31,whole_ELF_file_info=dict(bytes=elf[\"size\"],sha256=elf[\"sha256\"],mode=elf[\"mode\"],version=elf[\"version\"]),native_payload_retransmitted=False,stack=stack,stdout_bytes=894,stderr_bytes=0,Tensor_executed=False,Torch_executed=False,native_qualification_transferred=False)\n    encoded=(json.dumps(result,sort_keys=True,indent=2)+\"\\n\").encode()\n    target=ROOT/\"local-validation-report.json\"\n    with target.open(\"xb\") as f: f.write(encoded)\n    print(encoded.decode(),end=\"\")\nif __name__==\"__main__\":main()\n"
+    }
+  },
+  "original_root_readonly_verification": {
+    "request": {
+      "cmd": "python -c 'import importlib.util; from pathlib import Path; p=Path(\"/dev/shm/nativeops_adview1542_cold16093_complete_v1/verify_cold.py\"); s=importlib.util.spec_from_file_location(\"cold\",p); m=importlib.util.module_from_spec(s); s.loader.exec_module(m); m.ROOT=Path(\"/dev/shm/heptatorch-root-cold16093-independent-v1\"); m.ROOT.mkdir(mode=448); m.main()'",
+      "workdir": "/",
+      "shell": "/bin/bash",
+      "login": false,
+      "max_output_tokens": 1200,
+      "yield_time_ms": 1000
+    },
+    "original_SDK": {
+      "chunk_id": "5c610f",
+      "wall_time_seconds": 0.00369322,
+      "exit_code": 0,
+      "original_token_count": 284,
+      "output": "{\n  \"Tensor_executed\": false,\n  \"Torch_executed\": false,\n  \"builder_inputs\": 36,\n  \"capsule\": {\n    \"bytes\": 466179,\n    \"git_blob_sha1\": \"ee71c3c150342356b95a2f8726c006909dbd6d96\",\n    \"sha256\": \"b3c5e3d1169d69819c22b0767309d13bd360eb30dadb1f8c717d0efdece2c2ef\"\n  },\n  \"final_inventory\": 229,\n  \"independent_file_infos\": 8,\n  \"job_id\": \"1a272a4f408-10ced-16093\",\n  \"native_payload_retransmitted\": false,\n  \"native_qualification_transferred\": false,\n  \"preflight_inputs\": 227,\n  \"schema\": \"heptatorch.adview1542.cold16093.local-byte-validation.v1\",\n  \"source_functions\": 1542,\n  \"stack\": {\n    \"maximum_path_bytes\": 178016,\n    \"required_stack_bytes\": 182112,\n    \"reserved_helper_and_startup_bytes\": 4096,\n    \"sum_all_frames_bytes\": 3365296\n  },\n  \"status\": \"PASS_BUILD_EVIDENCE_ONLY\",\n  \"stderr_bytes\": 0,\n  \"stdout_bytes\": 894,\n  \"tool_processes\": 31,\n  \"units\": 30,\n  \"whole_ELF_file_info\": {\n    \"bytes\": 6438912,\n    \"mode\": 320,\n    \"sha256\": \"f2652d95b47ea949fa69dfc963c5fa96a6096a217dc0c1c75669bce6e89ce7f8\",\n    \"version\": \"66306:95686863:6438912:1797219766845085272:1797219766879552613\"\n  },\n  \"whole_physical_files\": 7\n}\n"
+    }
+  },
+  "independent_root_result": {
+    "Tensor_executed": false,
+    "Torch_executed": false,
+    "builder_inputs": 36,
+    "capsule": {
+      "bytes": 466179,
+      "git_blob_sha1": "ee71c3c150342356b95a2f8726c006909dbd6d96",
+      "sha256": "b3c5e3d1169d69819c22b0767309d13bd360eb30dadb1f8c717d0efdece2c2ef"
+    },
+    "final_inventory": 229,
+    "independent_file_infos": 8,
+    "job_id": "1a272a4f408-10ced-16093",
+    "native_payload_retransmitted": false,
+    "native_qualification_transferred": false,
+    "preflight_inputs": 227,
+    "schema": "heptatorch.adview1542.cold16093.local-byte-validation.v1",
+    "source_functions": 1542,
+    "stack": {
+      "maximum_path_bytes": 178016,
+      "required_stack_bytes": 182112,
+      "reserved_helper_and_startup_bytes": 4096,
+      "sum_all_frames_bytes": 3365296
+    },
+    "status": "PASS_BUILD_EVIDENCE_ONLY",
+    "stderr_bytes": 0,
+    "stdout_bytes": 894,
+    "tool_processes": 31,
+    "units": 30,
+    "whole_ELF_file_info": {
+      "bytes": 6438912,
+      "mode": 320,
+      "sha256": "f2652d95b47ea949fa69dfc963c5fa96a6096a217dc0c1c75669bce6e89ce7f8",
+      "version": "66306:95686863:6438912:1797219766845085272:1797219766879552613"
+    },
+    "whole_physical_files": 7
+  },
+  "complete_physical_file_pins": [
+    {
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-adview1542-draft-v1/native-build-v1/build.json",
+      "bytes": 47237,
+      "sha256": "b8b05ef13b90bcfa4d5d77facccba888998d648c3b315cb3fce5b1e614dd09ec",
+      "git_blob_sha1": "677043bf1769f6b137251d72558b3f0202d28a1d",
+      "version": "66306:95686866:47237:1797219766880886319:1797219766880886319"
+    },
+    {
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-adview1542-draft-v1/native-build-v1/own-controller-report.json",
+      "bytes": 649,
+      "sha256": "729269eb72c52e0c9c46ea59571be4ee03b16776c899e64b7b67666a593a71af",
+      "git_blob_sha1": "d624f26e446101ee41abc3e0ae47671b12822e41",
+      "version": "66306:95686868:649:1797219766965674361:1797219766965674361"
+    },
+    {
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-adview1542-draft-v1/native-build-v1/own-cold-controller.py",
+      "bytes": 23538,
+      "sha256": "888a52707764201f1c5afeb4b4e573ad020281a67f738473612415f20a0506d3",
+      "git_blob_sha1": "5a0f0a636eec43e87247f5979743b3efa9f82b30",
+      "version": "66306:95686870:23538:1797219766989675210:1797219766989675210"
+    },
+    {
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-adview1542-draft-v1/native-build-v1/own-cold-config.json",
+      "bytes": 7025,
+      "sha256": "441132977ed9ba675a58b32c24808486392ccdf5485131ef8dc1730694881bc4",
+      "git_blob_sha1": "f5d98513e45e7d7eb64ca0841af580ae8be1a6eb",
+      "version": "66306:95686871:7025:1797219766989709870:1797219766989709870"
+    },
+    {
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-adview1542-draft-v1/cold-v1-admission.json",
+      "bytes": 1272,
+      "sha256": "54d38ec4cb418565f289913f7d575884f33bbf197c5363fd4b6a73f0ac8efa73",
+      "git_blob_sha1": "b08dcef77e7dbe82b72ed7bc39e458a81132f8ef",
+      "version": "66306:95686767:1272:1797219761329385026:1797219761329385026"
+    },
+    {
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-adview1542-draft-v1/source-v1/partition/manifest.json",
+      "bytes": 5530,
+      "sha256": "6542f8642b1ded78694c2742872b9718479e7b9883bd2d99508ae8a76da387d0",
+      "git_blob_sha1": "cecffbb42cf8045233470aadbaa8d1ad2cbb852b",
+      "version": "66306:95686757:5530:1797217300406245505:1797217300406245505"
+    },
+    {
+      "path": "/home/qq/heptatorch-work/20261210-96be4b2d/tensor-rankn-adview1542-draft-v1/native-build-v1/controller-input-inventory.json",
+      "bytes": 64608,
+      "sha256": "1aa4730a5513ebae81d5f19c56aba11e34798284f0a3fe4b2362504580cc8a1e",
+      "git_blob_sha1": "34f44c67e53bcfb5678c8dce6a4935680f299194",
+      "version": "66306:95686869:64608:1797219766989606431:1797219766989606431",
+      "mode": 384
+    }
+  ],
+  "root_verified": {
+    "whole_files": 7,
+    "independent_file_infos": 8,
+    "full_original_streams": {
+      "stdout": 894,
+      "stderr": 0
+    },
+    "frozen_preflight_inputs": 227,
+    "final_inventory": 229,
+    "builder_inputs": 36,
+    "fresh_compilation_units": 30,
+    "tool_processes": 31,
+    "all_inputs_byte_unchanged": true,
+    "zero_compile_or_link_failures": true,
+    "original_stdout_matches_complete_build_and_own_report": true,
+    "source_functions": 1542,
+    "stack_bytes": 182112,
+    "whole_ELF_file_info_verified": true,
+    "ELF_payload_retransmitted": false
+  },
+  "scope": {
+    "native_build_only": true,
+    "Tensor_executed": false,
+    "Torch_executed": false,
+    "view_runtime_qualification": false,
+    "transfer_to1555_or1556": false,
+    "default800_unchanged": true,
+    "qualified_upstream_native": 0,
+    "qualified_derivatives": 0,
+    "full_pytorch_rewrite": false
+  },
+  "next": "Complete own-image original four view lifetime entries and fixed-reference/native comparison; retain historical failures and direct-source boundaries."
+}
