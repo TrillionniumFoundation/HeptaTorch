@@ -48,7 +48,8 @@ def main():
 
     def observed_flock(fd, operation):
         q.need(operation == fcntl.LOCK_EX | fcntl.LOCK_NB, "original exclusive nonblocking lock acquisition")
-        before = os.fstat(fd)
+        descriptor = fd.fileno() if hasattr(fd, "fileno") else fd
+        before = os.fstat(descriptor)
         current = lockpath.lstat()
         q.need((before.st_dev, before.st_ino) == (current.st_dev, current.st_ino), "actual original private lock descriptor")
         q.need("torch" not in sys.modules, "actual exclusive lock acquired before Torch import")
