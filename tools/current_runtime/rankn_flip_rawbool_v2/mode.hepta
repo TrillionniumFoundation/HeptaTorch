@@ -1,0 +1,57 @@
+fn rankn_flip_rawbool_mode(s:mutbuf,source:u64,output:u64,mask:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,source:u64,output:u64,mask:u64)
+  dtype:u64 = call(s,source) {"function":"tensor_dtype"}
+  bool_dtype:u64 = const() {"value":1}
+  is_bool:bool = compare.eq(dtype,bool_dtype)
+  branch is_bool metadata(s,source,output,mask) canonical()
+block metadata(me_s:mutbuf,me_source:u64,me_output:u64,me_mask:u64)
+  descriptor:u64 = call(me_s,me_source) {"function":"dptr"}
+  rank:u64 = call(me_s,descriptor) {"function":"getw"}
+  shape:u64 = call(me_s,me_source) {"function":"rankn_shape_base"}
+  input_strides:u64 = call(me_s,me_source) {"function":"rankn_stride_base"}
+  output_strides:u64 = call(me_s,me_output) {"function":"rankn_stride_base"}
+  zero:u64 = const() {"value":0}
+  jump loop(me_s,me_mask,rank,shape,input_strides,output_strides,zero,zero,zero)
+block loop(lo_s:mutbuf,lo_mask:u64,lo_rank:u64,lo_shape:u64,lo_input:u64,lo_output:u64,lo_axis:u64,lo_effective:u64,lo_inner:u64)
+  more:bool = compare.lt(lo_axis,lo_rank)
+  branch more axis(lo_s,lo_mask,lo_rank,lo_shape,lo_input,lo_output,lo_axis,lo_effective,lo_inner) finish(lo_effective,lo_inner)
+block axis(ax_s:mutbuf,ax_mask:u64,ax_rank:u64,ax_shape:u64,ax_input:u64,ax_output:u64,ax_axis:u64,ax_effective:u64,ax_inner:u64)
+  eight:u64 = const() {"value":8}
+  displacement:u64 = int.mul.wrap(ax_axis,eight)
+  shape_at:u64 = int.add.wrap(ax_shape,displacement)
+  input_at:u64 = int.add.wrap(ax_input,displacement)
+  output_at:u64 = int.add.wrap(ax_output,displacement)
+  extent:u64 = call(ax_s,shape_at) {"function":"getw"}
+  input_stride:u64 = call(ax_s,input_at) {"function":"getw"}
+  output_stride:u64 = call(ax_s,output_at) {"function":"getw"}
+  bit:u64 = call(ax_axis) {"function":"u1524_rankn_i64_dims_axis_bit"}
+  selected_bits:u64 = bit.and(ax_mask,bit)
+  ax_zero:u64 = const() {"value":0}
+  ax_one:u64 = const() {"value":1}
+  selected:bool = compare.ne(selected_bits,ax_zero)
+  unselected:bool = compare.eq(selected_bits,ax_zero)
+  nontrivial:bool = compare.gt(extent,ax_one)
+  moving:bool = compare.ne(input_stride,ax_zero)
+  nontrivial_selected:bool = bool.and(nontrivial,selected)
+  actual_flip:bool = bool.and(nontrivial_selected,moving)
+  next_effective:u64 = select(actual_flip,ax_one,ax_effective)
+  input_contiguous:bool = compare.eq(input_stride,ax_one)
+  output_contiguous:bool = compare.eq(output_stride,ax_one)
+  contiguous:bool = bool.and(input_contiguous,output_contiguous)
+  copied_axis:bool = bool.and(contiguous,unselected)
+  nontrivial_copy:bool = bool.and(copied_axis,nontrivial)
+  next_inner:u64 = select(nontrivial_copy,ax_one,ax_inner)
+  next_axis:u64 = int.add.wrap(ax_axis,ax_one)
+  jump loop(ax_s,ax_mask,ax_rank,ax_shape,ax_input,ax_output,next_axis,next_effective,next_inner)
+block finish(fi_effective:u64,fi_inner:u64)
+  fi_zero:u64 = const() {"value":0}
+  fi_one:u64 = const() {"value":1}
+  has_flip:bool = compare.ne(fi_effective,fi_zero)
+  has_copy_axis:bool = compare.ne(fi_inner,fi_zero)
+  preserve:bool = bool.and(has_flip,has_copy_axis)
+  result:u64 = select(preserve,fi_one,fi_zero)
+  ret(result)
+block canonical()
+  normalized:u64 = const() {"value":0}
+  ret(normalized)
+end
