@@ -12,10 +12,19 @@ The canonical application is `tools/current_runtime/source/`; its manifest is au
 
 ### Current integration work
 
-The latest published HIA source is the **1555-function typed view VJP** successor in
+The latest published HIA source is the **1556-function floating view VJP** in
+[`tensor_rankn_floating_view_vjp1556_source_v1`](../tools/current_runtime/tensor_rankn_floating_view_vjp1556_source_v1/README.md).
+It adds F32/F64 width-correct storage bounds, offsets, zeroing and raw seed scatter.
+The whole1556→1555 inverse, original parser/30 units, eight SSA bodies, two wide
+cases, two real late rollbacks and two real Version0→1 readonly/release probes
+passed. The remaining46 model run lost its recoverable session after an executor
+change, so those incomplete results are not claimed. Its own SOURCE, cold,
+reference and native gates remain open. Preserve the fixed1555 qualification
+inputs while advancing this distinct successor.
+
+The frozen1555 candidate remains in
 [`tensor_rankn_typed_view_vjp1555_source_v1`](../tools/current_runtime/tensor_rankn_typed_view_vjp1555_source_v1/README.md).
-Keep its exact source, local model, reference and native qualifications separate.
-The complete 1555→1554→1542 inverse has been checked; the old 24 finite model
+Its complete 1555→1554→1542 inverse has been checked; the old 24 finite model
 records remain attached to 1554. The new readonly lookup has its own Version0→1
 comparison and eight complete Owner records. These do not constitute a general
 backward or full derivative implementation.
@@ -39,6 +48,10 @@ Continue these concrete implementation and execution tracks in parallel:
    pinned upstream sources and unchanged frozen recipes. Prepare its own SOURCE
    and cold build; neither 1524 nor 1542 native results transfer to 1555. Continue
    missing AD implementations while independent qualification runs.
+4. Complete the remaining46 **1556 floating VJP** local cases, retain full Owner
+   originals, and prepare its own source/reference/native qualification. Finish
+   overlapping-view accumulation and general backward scheduling as distinct
+   implementations with their own complete source and behavior checks.
 
 The implementation scope is still a bounded CPU subset. Full Tensor/Storage and
 dtype/layout semantics, unrestricted views and mutation, general/higher-order AD,
