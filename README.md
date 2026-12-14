@@ -10,6 +10,7 @@ HeptaTorch 使用 **HIA 原生源码**实现张量数值、对象分配、梯度
 
 | 实现或候选 | 已完成的实际工作 | 剩余验收 |
 | --- | --- | --- |
+| Fixed60 v2 native 16d87 | [Complete original failure](evidence/tensor-where1524-fixed60-native16d87-failure-v2/README.md): exit1 in admission, 0/1922 complete bytes, missing original SOURCE report before any Tensor child. | Preserve failure; verify archived input before a separately reviewed successor. No native credit. |
 | Overlap1565 / fixed60 SOURCE | [wire167 HIA 源码](tools/current_runtime/tensor_rankn_overlap_view_vjp1565_source_v1/README.md)：9 新函数、1555 个父体不变，完整逆变换和几何判据独立核对；[fixed60 SOURCE16a4e](evidence/tensor-where1524-fixed60-source16a4e-v2/README.md)：114 正向／18 拒绝、267 源、3349 输入、六完整物理输出闭合。 | 新 overlap 仍为未启用源码；fixed60 原生与完整 PyTorch 合同仍未闭合。 |
 | AD view1542 entry112 SOURCE166b0 | Original exit0;112 sources; six whole outputs;377 inputs and30 own objects | Native16970 first launch retained; native record/replay closure pending; full2590/688/17 unchanged |
 | Fixed60 v2 preparation163e2 | 267 complete sources; original exit0; five whole physical outputs and384-input ledger verified | SOURCE114/18 and native60 qualification remain pending; full2590/688/17 counts unchanged |
