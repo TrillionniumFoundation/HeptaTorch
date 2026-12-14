@@ -1,0 +1,82 @@
+fn tvjp213_tensor(s:mutbuf,view:u64,base:u64,seed:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,view:u64,base:u64,seed:u64)
+  route:u64 = call(s,view,base,seed) {"function":"tvjp213_admit"}
+  zero:u64 = const() {"value":0}
+  admitted:bool = compare.ne(route,zero)
+  branch admitted base_proxy(s,view,base,seed,route) failed()
+block base_proxy(bp_s:mutbuf,bp_view:u64,bp_base:u64,bp_seed:u64,bp_route:u64)
+  ordinary_base:u64 = call(bp_s,bp_base) {"function":"tvjp213_proxy"}
+  bp_zero:u64 = const() {"value":0}
+  base_error:u64 = call(bp_s,bp_zero) {"function":"getw"}
+  base_present:bool = compare.ne(ordinary_base,bp_zero)
+  base_healthy:bool = compare.eq(base_error,bp_zero)
+  base_ready:bool = bool.and(base_present,base_healthy)
+  branch base_ready view_proxy(bp_s,bp_view,bp_base,bp_seed,bp_route,ordinary_base) failed()
+block view_proxy(vp_s:mutbuf,vp_view:u64,vp_base:u64,vp_seed:u64,vp_route:u64,vp_base_proxy:u64)
+  ordinary_view:u64 = call(vp_s,vp_view) {"function":"tvjp213_proxy"}
+  vp_zero:u64 = const() {"value":0}
+  view_error:u64 = call(vp_s,vp_zero) {"function":"getw"}
+  view_present:bool = compare.ne(ordinary_view,vp_zero)
+  view_healthy:bool = compare.eq(view_error,vp_zero)
+  view_ready:bool = bool.and(view_present,view_healthy)
+  branch view_ready select_kernel(vp_s,vp_view,vp_base,vp_seed,vp_route,vp_base_proxy,ordinary_view) failed()
+block select_kernel(sk_s:mutbuf,sk_view:u64,sk_base:u64,sk_seed:u64,sk_route:u64,sk_base_proxy:u64,sk_view_proxy:u64)
+  overlap_route:u64 = const() {"value":2}
+  overlaps:bool = compare.eq(sk_route,overlap_route)
+  branch overlaps overlap(sk_s,sk_view,sk_base,sk_seed,sk_base_proxy,sk_view_proxy) geometry(sk_s,sk_view,sk_base,sk_seed,sk_base_proxy,sk_view_proxy)
+block overlap(ov_s:mutbuf,ov_view:u64,ov_base:u64,ov_seed:u64,ov_base_proxy:u64,ov_view_proxy:u64)
+  overlap_result:u64 = call(ov_s,ov_base_proxy,ov_view_proxy,ov_seed) {"function":"rankn_as_strided_vjp_overlap_tensor"}
+  jump result(ov_s,ov_view,ov_base,ov_base_proxy,ov_view_proxy,overlap_result)
+block geometry(ge_s:mutbuf,ge_view:u64,ge_base:u64,ge_seed:u64,ge_base_proxy:u64,ge_view_proxy:u64)
+  geometry_result:u64 = call(ge_s,ge_base_proxy,ge_view_proxy,ge_seed) {"function":"rankn_vjp_geometry_tensor"}
+  jump result(ge_s,ge_view,ge_base,ge_base_proxy,ge_view_proxy,geometry_result)
+block result(re_s:mutbuf,re_view:u64,re_base:u64,re_base_proxy:u64,re_view_proxy:u64,re_output:u64)
+  re_zero:u64 = const() {"value":0}
+  result_error:u64 = call(re_s,re_zero) {"function":"getw"}
+  result_present:bool = compare.ne(re_output,re_zero)
+  result_healthy:bool = compare.eq(result_error,re_zero)
+  result_ready:bool = bool.and(result_present,result_healthy)
+  branch result_ready release_view(re_s,re_view,re_base,re_base_proxy,re_view_proxy,re_output) failed()
+block release_view(rv_s:mutbuf,rv_view:u64,rv_base:u64,rv_base_proxy:u64,rv_view_proxy:u64,rv_output:u64)
+  view_pointer:u64 = call(rv_s,rv_view_proxy) {"function":"dptr"}
+  view_handle_field:u64 = const() {"value":192}
+  view_handle_at:u64 = int.add.wrap(view_pointer,view_handle_field)
+  view_handle:u64 = call(rv_s,view_handle_at) {"function":"getw"}
+  view_released:u64 = call(rv_s,view_handle) {"function":"rankn_drop_tensor"}
+  rv_one:u64 = const() {"value":1}
+  view_closed:bool = compare.eq(view_released,rv_one)
+  branch view_closed release_base(rv_s,rv_view,rv_base,rv_base_proxy,rv_output) bad(rv_s)
+block release_base(rb_s:mutbuf,rb_view:u64,rb_base:u64,rb_base_proxy:u64,rb_output:u64)
+  base_pointer:u64 = call(rb_s,rb_base_proxy) {"function":"dptr"}
+  base_handle_field:u64 = const() {"value":192}
+  base_handle_at:u64 = int.add.wrap(base_pointer,base_handle_field)
+  base_handle:u64 = call(rb_s,base_handle_at) {"function":"getw"}
+  base_released:u64 = call(rb_s,base_handle) {"function":"rankn_drop_tensor"}
+  rb_one:u64 = const() {"value":1}
+  base_closed:bool = compare.eq(base_released,rb_one)
+  branch base_closed validate(rb_s,rb_view,rb_base,rb_output) bad(rb_s)
+block validate(va_s:mutbuf,va_view:u64,va_base:u64,va_output:u64)
+  view_valid:u64 = call(va_s,va_view) {"function":"u1542_rankn_adview_public_state_valid"}
+  base_valid:u64 = call(va_s,va_base) {"function":"u1542_rankn_adview_public_state_valid"}
+  output_valid:u64 = call(va_s,va_output) {"function":"u1555_rankn_descriptor_valid"}
+  va_one:u64 = const() {"value":1}
+  view_intact:bool = compare.eq(view_valid,va_one)
+  base_intact:bool = compare.eq(base_valid,va_one)
+  output_intact:bool = compare.eq(output_valid,va_one)
+  inputs_intact:bool = bool.and(view_intact,base_intact)
+  descriptors_intact:bool = bool.and(inputs_intact,output_intact)
+  va_zero:u64 = const() {"value":0}
+  final_error:u64 = call(va_s,va_zero) {"function":"getw"}
+  healthy:bool = compare.eq(final_error,va_zero)
+  accepted:bool = bool.and(descriptors_intact,healthy)
+  branch accepted done(va_output) bad(va_s)
+block done(do_output:u64)
+  ret(do_output)
+block bad(ba_s:mutbuf)
+  corrupt:u64 = const() {"value":9}
+  refusal:u64 = call(ba_s,corrupt) {"function":"terror"}
+  ret(refusal)
+block failed()
+  failure:u64 = const() {"value":0}
+  ret(failure)
+end
