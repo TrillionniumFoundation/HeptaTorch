@@ -10,6 +10,7 @@ HeptaTorch 使用 **HIA 原生源码**实现张量数值、对象分配、梯度
 
 | 实现或候选 | 已完成的实际工作 | 剩余验收 |
 | --- | --- | --- |
+| Fixed60 v2 preparation163e2 | 267 complete sources; original exit0; five whole physical outputs and384-input ledger verified | SOURCE114/18 and native60 qualification remain pending; full2590/688/17 counts unchanged |
 | Floating view VJP1556 | **SOURCE / LOCAL MODEL:** F32/F64 width-aware direct-view VJP; full source inverse, parser/SSA, two wide cases, two late rollbacks and two real Version0→1 readonly probes pass. Full qualification remains open. | [HIA implementation and records](tools/current_runtime/tensor_rankn_floating_view_vjp1556_source_v1/README.md) |
 | AD view1542 own cold16093 | **BUILD ONLY:** original H and all seven physical bodies/eight independent file infos verified; 30 fresh objects, 31 successful tool processes. Tensor qualification remains pending. | [Complete cold evidence](evidence/tensor-rankn-adview1542-own-cold16093-v1/README.md) |
 | typed view seeded VJP 1555 source | HIA wire166 adds bounded rank5–64 Half/BF16 seeded view gradients; new readonly lookup removes descriptor-cache mutation; complete 1555→1554→1542 inverses verified. | Original24 finite model records belong to1554; one real Version0→1 boundary comparison and eight whole Owners validate1555 lookup fix. No native/backward/reference qualification yet. |

@@ -31,13 +31,13 @@ backward or full derivative implementation.
 
 Continue these concrete implementation and execution tracks in parallel:
 
-1. Finish the isolated **1524 fixed60** successor. Preserve the original `16030`
-   failed preparation, restore both omitted `reference/conversion12` dependencies,
-   and bind the original observation counts through the existing readonly
-   validation path. Keep all 57 numerical cases, two broadcast refusals, one
-   reference-only refusal and every original numerical/resource predicate.
-   Complete local full-input binding before the new preparation and own-image
-   native gate. Complete the separate original strict-leaf cases32–35.
+1. The isolated **1524 fixed60 v2 preparation163e2** succeeded with complete
+   original H and five whole physical outputs. Its267 frozen sources and384-input
+   ledger are independently bound; preserve original16030 failure evidence.
+   Execute the frozen114 positive/18 refusal SOURCE controls, then the own-image
+   native gate with all57 numerical cases, two broadcast refusals, one reference-only
+   refusal,2469 planned snapshots and the unchanged83 protocol transactions.
+   Complete the separate original strict-leaf cases32–35.
 2. **1542 own cold16093** now has complete original process and physical
    readback: 30 newly compiled objects, one link, seven whole physical files,
    eight independent file infos and the exact 227→229 input census. Bind the original

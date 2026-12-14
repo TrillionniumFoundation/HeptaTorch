@@ -1,0 +1,9 @@
+# Unified1493 where: unchanged fixed48 qualification draft
+
+This is a new inactive qualification layer for the already SOURCE-checked and cold-built1493 common HIA image. Its 235-file where predecessor is preserved in full, including the actual failed149be observer history and the explicit18-noAD/two-AD guard correction. The predecessor's complete source/build admission is invoked without changing any historical predicate; its numerical success is not transferred.
+
+The complete original48 reference remains unchanged:45 numerical successes (43 same dtype plus the original46/47 promotions), two actual upstream broadcast RuntimeErrors at44/45, and one reference-only constructor rejection at40. The same three-input17-field comparisons, input/output/proxy Version witnesses, both release orders, full raw request/response frames and complete Owner bytes are retained. The83 protocol transactions remain82 refusals plus one accepted promotion packet, including eight late-failure refusals. Planned snapshots remain1953 until this candidate is actually executed.
+
+The unchanged gate, native transport, observer, cases, arena and controls use the original rank1 mutation proxy and original fill interface. They do not use or qualify the new fill163 entry. Whole1493 source recovery must return the exact complete1487 parent; all1486 old non-dispatcher function bodies and the previous dispatcher alias must match. The new image binds its own actual148c7 SOURCE and14d54 cold report, all28 objects/29 processes/34 compiler inputs, full ELF and original stack limits.
+
+This draft does not execute SOURCE, HIA, Tensor, Torch, compiler, or native qualification. A preparation request and the resulting full source contract must be separately reviewed, followed by exact SOURCE and native requests. Original235 sources and failures remain unchanged. There is no default-entry or complete-upstream qualification claim.
