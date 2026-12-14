@@ -1,0 +1,11 @@
+# Unified1524 where: fixed48 plus fixed12 qualification source
+
+This independent source package binds the actual unified1524 SOURCE job1584f and its own cold build15a68: 29 newly compiled objects and one link, with no ELF execution during preparation. The full 247-file qualification predecessor is preserved byte for byte, including historical failures, original contracts, all earlier source predicates and the unchanged gate, native transport, three-input observer and arena.
+
+The two immutable reference corpora remain distinct. The original48 contains45 successful observations, two broadcast operator refusals and one constructor refusal at40. The separately measured12 contains12 successful observations. The planned native scope is57 numerical comparisons (43 same-dtype and14 promotions), two broadcast refusals and one reference-only constructor boundary. Both complete original corpora, original record indices, provenance, and the new12 whole installed-before/after tables are bound by the admission code. No new Torch run is proposed.
+
+The unchanged gate preserves every17-field snapshot, raw bytes, input/output/alias Version checks, complete Owner state, dense rank1 mutation proxies, request/response frames and release order. Planned repeated native snapshot comparisons are2469; the reference snapshots remain2007. The original83 protocol requests remain82 refusals plus the original accepted promotion packet, with eight late failures included. Their original inputs and control predicates are unchanged.
+
+Only final actual binding literals activate the already reviewed fixed60 admission and entry modules. The complete original247-source inverse, current96-file product SOURCE, three whole HIA branch inverses, actual29-object build and fixed compiler limits are all rechecked. Earlier1493 numerical results are historical evidence only. This package does not qualify fill163, leaf164, AD views, default entry behavior, or the complete upstream API.
+
+The preparation request installs and checks source bytes only. Exact SOURCE controls and native qualification require separate review after the actual preparation result. This generated package has not executed preparation, SOURCE controls, Torch, HIA, or its native candidate.
