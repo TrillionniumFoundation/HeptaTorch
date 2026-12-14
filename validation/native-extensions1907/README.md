@@ -60,6 +60,26 @@ when it executes.
 
 ## Reproduction and limits
 
+### Additional complete inherited fill execution
+
+A subsequent execution on this exact 1907 image now passes the unchanged
+original **44 of 48 fill cases**: 108 fills, 1,480 complete seventeen-field
+snapshots, 1,516 wire frames and 2,302 Owner observations. All 404 Owner
+manifests and 565 compressed blocks are consumed by the original complete
+physical replay. The original 38-file producer inventory is SHA-pinned. Its
+case loop, numerical checks, alias/Version/lifetime checks, original case 42
+adaptation and replay functions are unchanged; one explicit build-admission
+dependency is replaced with full 1907 artifact and two-stage source-inverse
+verification. See [the execution receipt](fill44/report.json) and
+[archive identity and exact commands](fill44/archive.json).
+
+The frozen `qualification.json` above describes the earlier operator execution
+and parser-only regression. This additional receipt closes the missing complete
+supported original fill population on the selected image without changing the
+earlier historical record. Cases 36–39 remain on hold. The historical complete
+48-case reference and installation inventories were reverified; this follow-up
+does not claim a new Torch sampling run.
+
 Use the [source build and reference commands](../../tools/current_runtime/native_extensions_v1/README.md),
 the [scalar gate](../../tests/scalar_float_fill_v1/README.md), and the
 [flip execution and physical replay](../../tests/rankn_flip_v1/README.md).
@@ -74,8 +94,8 @@ archives. Physical replay uses an independent wire encoder/parser, while its
 numerical predicates remain shared with the corresponding producer; it is not
 an additional numerical oracle.
 
-Original Half/BFloat16 differentiable-view cases 36–39 remain on hold. This
-record does not claim the original full 44-case fill gate on the new ELF, every
+Original Half/BFloat16 differentiable-view cases 36–39 remain on hold. Beyond
+the additional original fill execution above, this record does not claim every
 older numerical population, general autograd, an accelerator backend, a Python
 frontend, or whole PyTorch compatibility. Subsequent executions may add separate
 evidence without retroactively changing the scope of these records.
