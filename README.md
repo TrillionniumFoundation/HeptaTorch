@@ -10,6 +10,7 @@ HeptaTorch 使用 **HIA 原生源码**实现张量数值、对象分配、梯度
 
 | 实现或候选 | 已完成的实际工作 | 剩余验收 |
 | --- | --- | --- |
+| Unified1524 own cold controller | Complete29-object plus link plan; original8 helpers and final20557-byte controller independently checked | Code prepared; actual host input bindings and cold launch pending |
 | Half/BFloat16/Float64 data-alias fixed3 native evidence | 3 own-ELF children, 240 frames, 1110 checks, 48 snapshots / 672 fields; all 69 evidence files restored and verified | Finite own1493 result only; no qualification transfer to1524/1542 or upstream completion |
 | Inactive HIA rank-N AD-view source | 1542 internal functions; 18 additions, 10 changes, 1514 unchanged; full parent inverse and 28-body type checks pass | Own SOURCE/cold/native lifetime/rollback remain open; default activation unchanged |
 | Original native15356 complete records | [旧1493候选完整原件](evidence/where1493-native15356-complete-records-v1/README.md)：原48子进程的1,182文件、1,516帧对、883完整Owner对象及4,309观测已根级实际核对；全部19批原SDK/76完整片和失败重读记录已保留。 | 该结果仅属于旧69caa/144944候选；1524及后续候选仍需独立执行，不转移原生资格。 |
