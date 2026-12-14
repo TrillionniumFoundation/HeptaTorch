@@ -1,0 +1,79 @@
+fn typed_vjp215_reduce(s:mutbuf,view:u64,base:u64,seed:u64,result:u64,axis_after:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,view:u64,base:u64,seed:u64,result:u64,axis_after:u64)
+  view_pointer:u64 = call(s,view) {"function":"dptr"}
+  base_pointer:u64 = call(s,base) {"function":"dptr"}
+  result_pointer:u64 = call(s,result) {"function":"dptr"}
+  rank:u64 = call(s,view_pointer) {"function":"getw"}
+  count_field:u64 = const() {"value":8}
+  count_at:u64 = int.add.wrap(view_pointer,count_field)
+  count:u64 = call(s,count_at) {"function":"getw"}
+  two:u64 = const() {"value":2}
+  reduced_count:u64 = int.div.checked(count,two)
+  data_field:u64 = const() {"value":16}
+  base_at:u64 = int.add.wrap(base_pointer,data_field)
+  result_at:u64 = int.add.wrap(result_pointer,data_field)
+  base_data:u64 = call(s,base_at) {"function":"getw"}
+  result_data:u64 = call(s,result_at) {"function":"getw"}
+  dtype:u64 = call(s,result) {"function":"tensor_dtype"}
+  shape:u64 = call(s,view) {"function":"rankn_shape_base"}
+  one:u64 = const() {"value":1}
+  jump tail(s,view,seed,reduced_count,base_data,result_data,dtype,shape,rank,axis_after,one)
+block tail(ts:mutbuf,tv:u64,tg:u64,tc:u64,tb:u64,to:u64,td:u64,tshape:u64,tr:u64,ti:u64,product:u64)
+  more_axes:bool = compare.lt(ti,tr)
+  branch more_axes multiply(ts,tv,tg,tc,tb,to,td,tshape,tr,ti,product) begin(ts,tv,tg,tc,tb,to,td,product)
+block multiply(ms:mutbuf,mv:u64,mg:u64,mc:u64,mb:u64,mo:u64,md:u64,mshape:u64,mr:u64,mi:u64,mp:u64)
+  word:u64 = const() {"value":8}
+  delta:u64 = int.mul.wrap(mi,word)
+  address:u64 = int.add.wrap(mshape,delta)
+  extent:u64 = call(ms,address) {"function":"getw"}
+  next_product:u64 = int.mul.wrap(mp,extent)
+  mone:u64 = const() {"value":1}
+  next_axis:u64 = int.add.wrap(mi,mone)
+  jump tail(ms,mv,mg,mc,mb,mo,md,mshape,mr,next_axis,next_product)
+block begin(bs:mutbuf,bv:u64,bg:u64,bc:u64,bb:u64,bo:u64,bd:u64,bp:u64)
+  first_index:u64 = const() {"value":0}
+  jump loop(bs,bv,bg,bc,bb,bo,bd,bp,first_index)
+block loop(ls:mutbuf,lv:u64,lg:u64,lc:u64,lb:u64,lo:u64,ld:u64,lp:u64,li:u64)
+  more_values:bool = compare.lt(li,lc)
+  branch more_values indices(ls,lv,lg,lc,lb,lo,ld,lp,li) done(ls)
+block indices(is:mutbuf,iv:u64,ig:u64,ic:u64,ib:u64,io:u64,id:u64,ip:u64,ii:u64)
+  outer:u64 = int.div.checked(ii,ip)
+  inner:u64 = int.rem.checked(ii,ip)
+  itwo:u64 = const() {"value":2}
+  pair_block:u64 = int.mul.wrap(ip,itwo)
+  outer_start:u64 = int.mul.wrap(outer,pair_block)
+  first:u64 = int.add.wrap(outer_start,inner)
+  second:u64 = int.add.wrap(first,ip)
+  view_address:u64 = call(is,iv,first) {"function":"u1524_rankn_fill_address"}
+  first_address:u64 = call(is,ig,first) {"function":"u1524_rankn_fill_address"}
+  second_address:u64 = call(is,ig,second) {"function":"u1524_rankn_fill_address"}
+  izero:u64 = const() {"value":0}
+  address_error:u64 = call(is,izero) {"function":"getw"}
+  valid:bool = compare.eq(address_error,izero)
+  branch valid store(is,iv,ig,ic,ib,io,id,ip,ii,view_address,first_address,second_address) failed()
+block store(ws:mutbuf,wv:u64,wg:u64,wc:u64,wb:u64,wo:u64,wd:u64,wp:u64,wi:u64,wva:u64,wfirst:u64,wsecond:u64)
+  width:u64 = const() {"value":2}
+  first_word:u64 = call(ws,wfirst,width) {"function":"typed_load"}
+  second_word:u64 = call(ws,wsecond,width) {"function":"typed_load"}
+  sum:u64 = call(first_word,second_word,wd) {"function":"typed_vjp215_sum_pair"}
+  relative:u64 = int.sub.wrap(wva,wb)
+  destination:u64 = int.add.wrap(wo,relative)
+  written:u64 = call(ws,destination,width,sum) {"function":"typed_store"}
+  wone:u64 = const() {"value":1}
+  success:bool = compare.eq(written,wone)
+  branch success advance(ws,wv,wg,wc,wb,wo,wd,wp,wi) failed()
+block advance(ns:mutbuf,nv:u64,ng:u64,nc:u64,nb:u64,no:u64,nd:u64,np:u64,ni:u64)
+  none:u64 = const() {"value":1}
+  next:u64 = int.add.wrap(ni,none)
+  jump loop(ns,nv,ng,nc,nb,no,nd,np,next)
+block done(ds:mutbuf)
+  dzero:u64 = const() {"value":0}
+  final_error:u64 = call(ds,dzero) {"function":"getw"}
+  clean:bool = compare.eq(final_error,dzero)
+  done_one:u64 = const() {"value":1}
+  result_flag:u64 = select(clean,done_one,dzero)
+  ret(result_flag)
+block failed()
+  failure:u64 = const() {"value":0}
+  ret(failure)
+end
