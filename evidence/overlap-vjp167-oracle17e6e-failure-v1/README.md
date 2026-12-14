@@ -1,0 +1,11 @@
+# Fixed48 Oracle17e6e: original failure and complete physical review
+
+The unique request `scope-overlap-view-vjp167-fixed48-reference-v1` launched as `1a273fc795e-10ced-17e6e` and terminated FAILED with exit 1. ROOT checked the complete original 400-byte stdout and 2,137-byte stderr, exact request, unique launch, terminal durability and both EOFs. No retry was issued.
+
+The job imported Torch and passed the eleven original provenance predicates, then failed while capturing the separate installed-wheel snapshot: `HeptaTorch/build/pytorch-reference-installed/torch/_C/_VariableFunctions.pyi` was absent. The fixed48 measurement loop had not started. Both `observations.jsonl` and `report.json` have explicit ENOENT records. Planned 36 numerical cases and 12 implementation-domain refusals are not actual results.
+
+The complete original input capsule contains eight full output bodies, eight independent positive same-version file observations, one preserved SSH255 error and reconciliation, the original complete 67-row source manifest, fifteen runtime input descriptions and the original frozen producer/contract/custody source. ROOT executed the unchanged 12,757-byte lossless checker and its previously reviewed 4,071-byte utility, reproducing the original verification report. The verification status means that the failed execution was faithfully checked; it does not turn the reference run into a success.
+
+`complete-input.json`, `complete-master.json`, `verify.js`, `hash-lossless-utils.js`, `original-verification.json` and `root-closure.json` provide the full reproduction inputs. Invocation: `eval(checker_text)(JSON.parse(complete_input_text), eval(utility_text))`. `outputs/` contains all eight complete physical bodies. Five bodies initially existed inside the complete capsule but had no standalone Git blob; `standalone-blob-original404.json` preserves those original reads before ROOT created the exact unchanged bodies for this publication.
+
+The interpreter restoration, four create-only activation inputs, SOURCE1719f and current preflight were independently verified before this request; their exact decisions and original records are included. Repair of the separate shared installed snapshot is the next prerequisite. No HIA numerical qualification or complete upstream declaration credit is claimed.
