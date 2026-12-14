@@ -1,0 +1,32 @@
+fn rankn_as_strided_vjp_overlap_tensor(s:mutbuf,base:u64,view:u64,grad:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,base:u64,view:u64,grad:u64)
+  admitted:u64 = call(s,base,view,grad) {"function":"rankn_as_strided_vjp_overlap_admit"}
+  zero:u64 = const() {"value":0}
+  supported:bool = compare.ne(admitted,zero)
+  branch supported allocate(s,base,view,grad) failed()
+block allocate(al_s:mutbuf,al_base:u64,al_view:u64,al_grad:u64)
+  clone_action:u64 = const() {"value":1}
+  result:u64 = call(al_s,al_base,al_base,clone_action) {"function":"rankn_clone_common_tensor"}
+  al_zero:u64 = const() {"value":0}
+  allocated:bool = compare.ne(result,al_zero)
+  branch allocated fill(al_s,al_base,al_view,al_grad,result) failed()
+block fill(fi_s:mutbuf,fi_base:u64,fi_view:u64,fi_grad:u64,fi_result:u64)
+  filled:u64 = call(fi_s,fi_base,fi_view,fi_grad,fi_result) {"function":"rankn_as_strided_vjp_overlap_fill"}
+  fi_zero:u64 = const() {"value":0}
+  successful:bool = compare.ne(filled,fi_zero)
+  branch successful validate(fi_s,fi_result) failed()
+block validate(va_s:mutbuf,va_result:u64)
+  valid:u64 = call(va_s,va_result) {"function":"rankn_descriptor_valid"}
+  va_one:u64 = const() {"value":1}
+  accepted:bool = compare.eq(valid,va_one)
+  branch accepted done(va_result) corrupt(va_s)
+block done(do_result:u64)
+  ret(do_result)
+block corrupt(co_s:mutbuf)
+  corrupt_status:u64 = const() {"value":9}
+  corrupt_result:u64 = call(co_s,corrupt_status) {"function":"terror"}
+  ret(corrupt_result)
+block failed()
+  failure:u64 = const() {"value":0}
+  ret(failure)
+end

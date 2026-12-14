@@ -1,0 +1,78 @@
+fn rankn_vjp_geometry_fill(s:mutbuf,base:u64,view:u64,grad:u64,result:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,base:u64,view:u64,grad:u64,result:u64)
+  result_pointer:u64 = call(s,result) {"function":"dptr"}
+  view_pointer:u64 = call(s,view) {"function":"dptr"}
+  grad_pointer:u64 = call(s,grad) {"function":"dptr"}
+  count_field:u64 = const() {"value":8}
+  data_field:u64 = const() {"value":16}
+  result_count_at:u64 = int.add.wrap(result_pointer,count_field)
+  view_count_at:u64 = int.add.wrap(view_pointer,count_field)
+  result_data_at:u64 = int.add.wrap(result_pointer,data_field)
+  view_data_at:u64 = int.add.wrap(view_pointer,data_field)
+  grad_data_at:u64 = int.add.wrap(grad_pointer,data_field)
+  result_count:u64 = call(s,result_count_at) {"function":"getw"}
+  view_count:u64 = call(s,view_count_at) {"function":"getw"}
+  result_data:u64 = call(s,result_data_at) {"function":"getw"}
+  view_data:u64 = call(s,view_data_at) {"function":"getw"}
+  grad_data:u64 = call(s,grad_data_at) {"function":"getw"}
+  dtype:u64 = call(s,result) {"function":"tensor_dtype"}
+  width:u64 = call(dtype) {"function":"dtype_width"}
+  zero:u64 = const() {"value":0}
+  no_base:bool = compare.eq(result_count,zero)
+  branch no_base done(s) clear(s,base,view,grad,result_count,view_count,result_data,view_data,grad_data,width)
+block clear(cl_s:mutbuf,cl_base:u64,cl_view:u64,cl_grad:u64,cl_count:u64,cl_view_count:u64,cl_data:u64,cl_view_data:u64,cl_grad_data:u64,cl_width:u64)
+  cl_zero:u64 = const() {"value":0}
+  result_bytes:u64 = int.mul.wrap(cl_count,cl_width)
+  cleared:u64 = call(cl_s,cl_data,result_bytes,cl_zero) {"function":"memory_fill"}
+  no_view:bool = compare.eq(cl_view_count,cl_zero)
+  branch no_view done(cl_s) prepare(cl_s,cl_base,cl_view,cl_grad,cl_count,cl_data,cl_view_data,cl_grad_data,cl_width)
+block prepare(pr_s:mutbuf,pr_base:u64,pr_view:u64,pr_grad:u64,pr_count:u64,pr_data:u64,pr_view_data:u64,pr_grad_data:u64,pr_width:u64)
+  plan:u64 = call(pr_s,pr_view,pr_grad) {"function":"rankn_vjp_geometry_plan"}
+  pr_zero:u64 = const() {"value":0}
+  plan_valid:bool = compare.ne(plan,pr_zero)
+  hold_field:u64 = const() {"value":80}
+  plan_hold:u64 = call(pr_s,hold_field) {"function":"getw"}
+  branch plan_valid loop(pr_s,pr_base,pr_count,pr_data,pr_view_data,pr_grad_data,pr_width,plan,plan_hold,pr_zero) failed()
+block loop(lp_s:mutbuf,lp_base:u64,lp_count:u64,lp_data:u64,lp_view_data:u64,lp_grad_data:u64,lp_width:u64,lp_plan:u64,lp_hold:u64,lp_index:u64)
+  more:bool = compare.lt(lp_index,lp_count)
+  branch more locate(lp_s,lp_base,lp_count,lp_data,lp_view_data,lp_grad_data,lp_width,lp_plan,lp_hold,lp_index) release(lp_s,lp_hold)
+block locate(lo_s:mutbuf,lo_base:u64,lo_count:u64,lo_data:u64,lo_view_data:u64,lo_grad_data:u64,lo_width:u64,lo_plan:u64,lo_hold:u64,lo_index:u64)
+  base_address:u64 = call(lo_s,lo_base,lo_index) {"function":"u1524_rankn_fill_address"}
+  lo_zero:u64 = const() {"value":0}
+  address_error:u64 = call(lo_s,lo_zero) {"function":"getw"}
+  valid_address:bool = compare.eq(address_error,lo_zero)
+  branch valid_address lower(lo_s,lo_base,lo_count,lo_data,lo_view_data,lo_grad_data,lo_width,lo_plan,lo_hold,lo_index,base_address) failed()
+block lower(lw_s:mutbuf,lw_base:u64,lw_count:u64,lw_data:u64,lw_view_data:u64,lw_grad_data:u64,lw_width:u64,lw_plan:u64,lw_hold:u64,lw_index:u64,lw_address:u64)
+  not_before:bool = compare.ge(lw_address,lw_view_data)
+  branch not_before project(lw_s,lw_base,lw_count,lw_data,lw_view_data,lw_grad_data,lw_width,lw_plan,lw_hold,lw_index,lw_address) advance(lw_s,lw_base,lw_count,lw_data,lw_view_data,lw_grad_data,lw_width,lw_plan,lw_hold,lw_index)
+block project(po_s:mutbuf,po_base:u64,po_count:u64,po_data:u64,po_view_data:u64,po_grad_data:u64,po_width:u64,po_plan:u64,po_hold:u64,po_index:u64,po_address:u64)
+  byte_delta:u64 = int.sub.wrap(po_address,po_view_data)
+  element_delta:u64 = int.div.checked(byte_delta,po_width)
+  gradient_address:u64 = call(po_s,po_plan,element_delta,po_grad_data,po_width) {"function":"rankn_vjp_geometry_address"}
+  po_zero:u64 = const() {"value":0}
+  present:bool = compare.ne(gradient_address,po_zero)
+  branch present copy_word(po_s,po_base,po_count,po_data,po_view_data,po_grad_data,po_width,po_plan,po_hold,po_index,gradient_address) advance(po_s,po_base,po_count,po_data,po_view_data,po_grad_data,po_width,po_plan,po_hold,po_index)
+block copy_word(cw_s:mutbuf,cw_base:u64,cw_count:u64,cw_data:u64,cw_view_data:u64,cw_grad_data:u64,cw_width:u64,cw_plan:u64,cw_hold:u64,cw_index:u64,cw_gradient:u64)
+  gradient_word:u64 = call(cw_s,cw_gradient,cw_width) {"function":"typed_load"}
+  output_delta:u64 = int.mul.wrap(cw_index,cw_width)
+  destination:u64 = int.add.wrap(cw_data,output_delta)
+  stored:u64 = call(cw_s,destination,cw_width,gradient_word) {"function":"typed_store"}
+  jump advance(cw_s,cw_base,cw_count,cw_data,cw_view_data,cw_grad_data,cw_width,cw_plan,cw_hold,cw_index)
+block advance(ad_s:mutbuf,ad_base:u64,ad_count:u64,ad_data:u64,ad_view_data:u64,ad_grad_data:u64,ad_width:u64,ad_plan:u64,ad_hold:u64,ad_index:u64)
+  ad_one:u64 = const() {"value":1}
+  next_index:u64 = int.add.wrap(ad_index,ad_one)
+  jump loop(ad_s,ad_base,ad_count,ad_data,ad_view_data,ad_grad_data,ad_width,ad_plan,ad_hold,next_index)
+block release(re_s:mutbuf,re_hold:u64)
+  released:u64 = call(re_s,re_hold) {"function":"hold_release"}
+  jump done(re_s)
+block done(do_s:mutbuf)
+  do_zero:u64 = const() {"value":0}
+  final_error:u64 = call(do_s,do_zero) {"function":"getw"}
+  complete:bool = compare.eq(final_error,do_zero)
+  do_one:u64 = const() {"value":1}
+  success:u64 = select(complete,do_one,do_zero)
+  ret(success)
+block failed()
+  failure:u64 = const() {"value":0}
+  ret(failure)
+end

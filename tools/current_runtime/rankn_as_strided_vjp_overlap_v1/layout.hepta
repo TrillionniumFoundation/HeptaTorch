@@ -1,0 +1,39 @@
+fn rankn_as_strided_vjp_overlap_positive(s:mutbuf,node:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,node:u64)
+  pointer:u64 = call(s,node) {"function":"dptr"}
+  count_field:u64 = const() {"value":8}
+  count_at:u64 = int.add.wrap(pointer,count_field)
+  count:u64 = call(s,count_at) {"function":"getw"}
+  zero:u64 = const() {"value":0}
+  empty:bool = compare.eq(count,zero)
+  branch empty good() geometry(s,node,pointer)
+block geometry(ge_s:mutbuf,ge_node:u64,ge_pointer:u64)
+  rank:u64 = call(ge_s,ge_pointer) {"function":"getw"}
+  shape:u64 = call(ge_s,ge_node) {"function":"rankn_shape_base"}
+  strides:u64 = call(ge_s,ge_node) {"function":"rankn_stride_base"}
+  ge_zero:u64 = const() {"value":0}
+  jump loop(ge_s,shape,strides,rank,ge_zero)
+block loop(lp_s:mutbuf,lp_shape:u64,lp_strides:u64,lp_rank:u64,lp_axis:u64)
+  more:bool = compare.lt(lp_axis,lp_rank)
+  branch more axis(lp_s,lp_shape,lp_strides,lp_rank,lp_axis) good()
+block axis(ax_s:mutbuf,ax_shape:u64,ax_strides:u64,ax_rank:u64,ax_axis:u64)
+  width:u64 = const() {"value":8}
+  delta:u64 = int.mul.wrap(ax_axis,width)
+  shape_at:u64 = int.add.wrap(ax_shape,delta)
+  stride_at:u64 = int.add.wrap(ax_strides,delta)
+  size:u64 = call(ax_s,shape_at) {"function":"getw"}
+  stride:u64 = call(ax_s,stride_at) {"function":"getw"}
+  one:u64 = const() {"value":1}
+  ax_zero:u64 = const() {"value":0}
+  singleton:bool = compare.le(size,one)
+  positive:bool = compare.gt(stride,ax_zero)
+  supported:bool = bool.or(singleton,positive)
+  next:u64 = int.add.wrap(ax_axis,one)
+  branch supported loop(ax_s,ax_shape,ax_strides,ax_rank,next) bad()
+block good()
+  accepted:u64 = const() {"value":1}
+  ret(accepted)
+block bad()
+  refused:u64 = const() {"value":0}
+  ret(refused)
+end

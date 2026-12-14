@@ -1,0 +1,95 @@
+fn rankn_vjp_geometry_admit(s:mutbuf,base:u64,view:u64,grad:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,base:u64,view:u64,grad:u64)
+  base_admitted:u64 = call(s,base) {"function":"rankn_views_admit"}
+  zero:u64 = const() {"value":0}
+  base_valid:bool = compare.ne(base_admitted,zero)
+  branch base_valid admit_view(s,base,view,grad) failed()
+block admit_view(av_s:mutbuf,av_base:u64,av_view:u64,av_grad:u64)
+  view_admitted:u64 = call(av_s,av_view) {"function":"rankn_views_admit"}
+  av_zero:u64 = const() {"value":0}
+  view_valid:bool = compare.ne(view_admitted,av_zero)
+  branch view_valid admit_grad(av_s,av_base,av_view,av_grad) failed()
+block admit_grad(ag_s:mutbuf,ag_base:u64,ag_view:u64,ag_grad:u64)
+  grad_admitted:u64 = call(ag_s,ag_grad) {"function":"rankn_views_admit"}
+  ag_zero:u64 = const() {"value":0}
+  grad_valid:bool = compare.ne(grad_admitted,ag_zero)
+  branch grad_valid dtype(ag_s,ag_base,ag_view,ag_grad) failed()
+block dtype(dt_s:mutbuf,dt_base:u64,dt_view:u64,dt_grad:u64)
+  dtype_base:u64 = call(dt_s,dt_base) {"function":"tensor_dtype"}
+  f32:u64 = const() {"value":0}
+  f64:u64 = const() {"value":4}
+  f16:u64 = const() {"value":5}
+  bf16:u64 = const() {"value":6}
+  is_f32:bool = compare.eq(dtype_base,f32)
+  is_f64:bool = compare.eq(dtype_base,f64)
+  is_f16:bool = compare.eq(dtype_base,f16)
+  is_bf16:bool = compare.eq(dtype_base,bf16)
+  wide:bool = bool.or(is_f32,is_f64)
+  reduced:bool = bool.or(is_f16,is_bf16)
+  floating:bool = bool.or(wide,reduced)
+  branch floating same_dtype(dt_s,dt_base,dt_view,dt_grad,dtype_base) unsupported(dt_s)
+block same_dtype(sd_s:mutbuf,sd_base:u64,sd_view:u64,sd_grad:u64,sd_dtype:u64)
+  dtype_view:u64 = call(sd_s,sd_view) {"function":"tensor_dtype"}
+  dtype_grad:u64 = call(sd_s,sd_grad) {"function":"tensor_dtype"}
+  same_view:bool = compare.eq(dtype_view,sd_dtype)
+  same_grad:bool = compare.eq(dtype_grad,sd_dtype)
+  consistent_types:bool = bool.and(same_view,same_grad)
+  branch consistent_types shape(sd_s,sd_base,sd_view,sd_grad,sd_dtype) mismatch(sd_s)
+block shape(sh_s:mutbuf,sh_base:u64,sh_view:u64,sh_grad:u64,sh_dtype:u64)
+  matching_shape:u64 = call(sh_s,sh_view,sh_grad) {"function":"rankn_as_strided_vjp_shapes"}
+  sh_one:u64 = const() {"value":1}
+  same_shape:bool = compare.eq(matching_shape,sh_one)
+  branch same_shape storage(sh_s,sh_base,sh_view,sh_dtype) mismatch(sh_s)
+block storage(st_s:mutbuf,st_base:u64,st_view:u64,st_dtype:u64)
+  base_pointer:u64 = call(st_s,st_base) {"function":"dptr"}
+  view_pointer:u64 = call(st_s,st_view) {"function":"dptr"}
+  storage_field:u64 = const() {"value":216}
+  base_storage_at:u64 = int.add.wrap(base_pointer,storage_field)
+  view_storage_at:u64 = int.add.wrap(view_pointer,storage_field)
+  base_storage:u64 = call(st_s,base_storage_at) {"function":"getw"}
+  view_storage:u64 = call(st_s,view_storage_at) {"function":"getw"}
+  version_field:u64 = const() {"value":224}
+  base_version_at:u64 = int.add.wrap(base_pointer,version_field)
+  view_version_at:u64 = int.add.wrap(view_pointer,version_field)
+  base_version:u64 = call(st_s,base_version_at) {"function":"getw"}
+  view_version:u64 = call(st_s,view_version_at) {"function":"getw"}
+  shared_storage:bool = compare.eq(base_storage,view_storage)
+  shared_version:bool = compare.eq(base_version,view_version)
+  actual_alias:bool = bool.and(shared_storage,shared_version)
+  branch actual_alias empty(st_s,st_base,st_view,base_pointer,view_pointer) mismatch(st_s)
+block empty(em_s:mutbuf,em_base:u64,em_view:u64,em_bp:u64,em_vp:u64)
+  count_field:u64 = const() {"value":8}
+  base_count_at:u64 = int.add.wrap(em_bp,count_field)
+  view_count_at:u64 = int.add.wrap(em_vp,count_field)
+  base_count:u64 = call(em_s,base_count_at) {"function":"getw"}
+  view_count:u64 = call(em_s,view_count_at) {"function":"getw"}
+  em_zero:u64 = const() {"value":0}
+  empty_base:bool = compare.eq(base_count,em_zero)
+  empty_view:bool = compare.eq(view_count,em_zero)
+  empty_derivative:bool = bool.or(empty_base,empty_view)
+  branch empty_derivative good() base_overlap(em_s,em_base,em_view)
+block base_overlap(bo_s:mutbuf,bo_base:u64,bo_view:u64)
+  base_unique:u64 = call(bo_s,bo_base) {"function":"rankn_as_strided_vjp_nonoverlap"}
+  bo_one:u64 = const() {"value":1}
+  base_separated:bool = compare.eq(base_unique,bo_one)
+  branch base_separated view_overlap(bo_s,bo_view) unsupported(bo_s)
+block view_overlap(vo_s:mutbuf,vo_view:u64)
+  view_unique:u64 = call(vo_s,vo_view) {"function":"rankn_as_strided_vjp_nonoverlap"}
+  vo_one:u64 = const() {"value":1}
+  view_separated:bool = compare.eq(view_unique,vo_one)
+  branch view_separated good() unsupported(vo_s)
+block unsupported(us_s:mutbuf)
+  unsupported_status:u64 = const() {"value":7}
+  unsupported_result:u64 = call(us_s,unsupported_status) {"function":"terror"}
+  ret(unsupported_result)
+block mismatch(mi_s:mutbuf)
+  mismatch_status:u64 = const() {"value":2}
+  mismatch_result:u64 = call(mi_s,mismatch_status) {"function":"terror"}
+  ret(mismatch_result)
+block good()
+  accepted:u64 = const() {"value":1}
+  ret(accepted)
+block failed()
+  refused:u64 = const() {"value":0}
+  ret(refused)
+end

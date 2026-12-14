@@ -1,0 +1,64 @@
+fn rankn_as_strided_vjp_base_nan(s:mutbuf,base:u64,view:u64,base_count:u64,view_count:u64,address:u64,width:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,base:u64,view:u64,base_count:u64,view_count:u64,address:u64,width:u64)
+  zero:u64 = const() {"value":0}
+  no_view:bool = compare.eq(view_count,zero)
+  branch no_view scalar() geometry(s,base,view,base_count,view_count,address,width)
+block geometry(ge_s:mutbuf,ge_base:u64,ge_view:u64,ge_base_count:u64,ge_view_count:u64,ge_address:u64,ge_width:u64)
+  ge_zero:u64 = const() {"value":0}
+  ge_one:u64 = const() {"value":1}
+  first_base:u64 = call(ge_s,ge_base,ge_zero) {"function":"u1524_rankn_fill_address"}
+  first_view:u64 = call(ge_s,ge_view,ge_zero) {"function":"u1524_rankn_fill_address"}
+  base_first:bool = compare.le(first_base,first_view)
+  shared_start:u64 = select(base_first,first_base,first_view)
+  base_last_index:u64 = int.sub.wrap(ge_base_count,ge_one)
+  view_last_index:u64 = int.sub.wrap(ge_view_count,ge_one)
+  last_base:u64 = call(ge_s,ge_base,base_last_index) {"function":"u1524_rankn_fill_address"}
+  last_view:u64 = call(ge_s,ge_view,view_last_index) {"function":"u1524_rankn_fill_address"}
+  base_last:bool = compare.ge(last_base,last_view)
+  last_address:u64 = select(base_last,last_base,last_view)
+  byte_span:u64 = int.sub.wrap(last_address,shared_start)
+  element_span:u64 = int.div.checked(byte_span,ge_width)
+  storage_size:u64 = int.add.wrap(element_span,ge_one)
+  vector_size:u64 = const() {"value":32}
+  vector_count:u64 = int.div.checked(storage_size,vector_size)
+  vector_extent:u64 = int.mul.wrap(vector_count,vector_size)
+  relative_bytes:u64 = int.sub.wrap(ge_address,shared_start)
+  position:u64 = int.div.checked(relative_bytes,ge_width)
+  vector_lane:bool = compare.lt(position,vector_extent)
+  vector_nan:u64 = const() {"value":65535}
+  scalar_nan:u64 = const() {"value":32704}
+  result:u64 = select(vector_lane,vector_nan,scalar_nan)
+  ret(result)
+block scalar()
+  default_nan:u64 = const() {"value":32704}
+  ret(default_nan)
+end
+fn rankn_as_strided_vjp_base_divide(word:u64,count:u64,dtype:u64,nan_word:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(word:u64,count:u64,dtype:u64,nan_word:u64)
+  f64:u64 = const() {"value":4}
+  wide:bool = compare.eq(dtype,f64)
+  branch wide double(word,count) narrow(word,count,dtype,nan_word)
+block double(do_word:u64,do_count:u64)
+  denominator64:u64 = call(do_count) {"function":"integer_i64_to_f64"}
+  result64:u64 = call(do_word,denominator64) {"function":"half_div_f64"}
+  ret(result64)
+block narrow(na_word:u64,na_count:u64,na_dtype:u64,na_nan:u64)
+  numerator32:u64 = call(na_word,na_dtype) {"function":"half_mul_to_f32"}
+  denominator32:u64 = call(na_count) {"function":"integer_i64_to_f32"}
+  result32:u64 = call(numerator32,denominator32) {"function":"half_div_f32"}
+  f32:u64 = const() {"value":0}
+  cast_result:u64 = call(result32,f32,na_dtype,na_nan) {"function":"half_mul_cast"}
+  ret(cast_result)
+end
+fn rankn_as_strided_vjp_base_value(s:mutbuf,base:u64,word:u64,count:u64,dtype:u64,nan_word:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,base:u64,word:u64,count:u64,dtype:u64,nan_word:u64)
+  nonoverlap:u64 = call(s,base) {"function":"rankn_as_strided_vjp_nonoverlap"}
+  one:u64 = const() {"value":1}
+  no_division:bool = compare.eq(nonoverlap,one)
+  branch no_division raw(word) divide(word,count,dtype,nan_word)
+block raw(ra_word:u64)
+  ret(ra_word)
+block divide(di_word:u64,di_count:u64,di_dtype:u64,di_nan:u64)
+  result:u64 = call(di_word,di_count,di_dtype,di_nan) {"function":"rankn_as_strided_vjp_base_divide"}
+  ret(result)
+end

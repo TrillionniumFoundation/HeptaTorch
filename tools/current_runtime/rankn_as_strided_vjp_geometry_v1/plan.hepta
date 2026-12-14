@@ -1,0 +1,112 @@
+fn rankn_vjp_geometry_plan(s:mutbuf,view:u64,grad:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,view:u64,grad:u64)
+  pointer:u64 = call(s,view) {"function":"dptr"}
+  rank:u64 = call(s,pointer) {"function":"getw"}
+  shape:u64 = call(s,view) {"function":"rankn_shape_base"}
+  strides:u64 = call(s,view) {"function":"rankn_stride_base"}
+  grad_strides:u64 = call(s,grad) {"function":"rankn_stride_base"}
+  header_bytes:u64 = const() {"value":8}
+  record_bytes:u64 = const() {"value":24}
+  records_bytes:u64 = int.mul.wrap(rank,record_bytes)
+  plan_bytes:u64 = int.add.wrap(header_bytes,records_bytes)
+  plan:u64 = call(s,plan_bytes) {"function":"alloc"}
+  zero:u64 = const() {"value":0}
+  error:u64 = call(s,zero) {"function":"getw"}
+  allocated:bool = compare.eq(error,zero)
+  maximum:u64 = const() {"value":18446744073709551615}
+  branch allocated outer(s,shape,strides,grad_strides,rank,plan,maximum,zero) failed()
+block outer(ou_s:mutbuf,ou_shape:u64,ou_strides:u64,ou_grad:u64,ou_rank:u64,ou_plan:u64,ou_upper:u64,ou_count:u64)
+  ou_zero:u64 = const() {"value":0}
+  jump scan(ou_s,ou_shape,ou_strides,ou_grad,ou_rank,ou_plan,ou_upper,ou_count,ou_zero,ou_zero,ou_zero)
+block scan(sc_s:mutbuf,sc_shape:u64,sc_strides:u64,sc_grad:u64,sc_rank:u64,sc_plan:u64,sc_upper:u64,sc_count:u64,sc_axis:u64,sc_best:u64,sc_best_axis:u64)
+  more:bool = compare.lt(sc_axis,sc_rank)
+  branch more inspect(sc_s,sc_shape,sc_strides,sc_grad,sc_rank,sc_plan,sc_upper,sc_count,sc_axis,sc_best,sc_best_axis) selected(sc_s,sc_shape,sc_strides,sc_grad,sc_rank,sc_plan,sc_count,sc_best,sc_best_axis)
+block inspect(in_s:mutbuf,in_shape:u64,in_strides:u64,in_grad:u64,in_rank:u64,in_plan:u64,in_upper:u64,in_count:u64,in_axis:u64,in_best:u64,in_best_axis:u64)
+  in_word:u64 = const() {"value":8}
+  delta:u64 = int.mul.wrap(in_axis,in_word)
+  size_at:u64 = int.add.wrap(in_shape,delta)
+  stride_at:u64 = int.add.wrap(in_strides,delta)
+  size:u64 = call(in_s,size_at) {"function":"getw"}
+  stride:u64 = call(in_s,stride_at) {"function":"getw"}
+  in_one:u64 = const() {"value":1}
+  active:bool = compare.gt(size,in_one)
+  below_upper:bool = compare.lt(stride,in_upper)
+  above_best:bool = compare.gt(stride,in_best)
+  better_range:bool = bool.and(below_upper,above_best)
+  better:bool = bool.and(active,better_range)
+  next_best:u64 = select(better,stride,in_best)
+  next_best_axis:u64 = select(better,in_axis,in_best_axis)
+  next_axis:u64 = int.add.wrap(in_axis,in_one)
+  jump scan(in_s,in_shape,in_strides,in_grad,in_rank,in_plan,in_upper,in_count,next_axis,next_best,next_best_axis)
+block selected(se_s:mutbuf,se_shape:u64,se_strides:u64,se_grad:u64,se_rank:u64,se_plan:u64,se_count:u64,se_best:u64,se_axis:u64)
+  se_zero:u64 = const() {"value":0}
+  found:bool = compare.gt(se_best,se_zero)
+  branch found record(se_s,se_shape,se_strides,se_grad,se_rank,se_plan,se_count,se_best,se_axis) done(se_s,se_plan,se_count)
+block record(re_s:mutbuf,re_shape:u64,re_strides:u64,re_grad:u64,re_rank:u64,re_plan:u64,re_count:u64,re_best:u64,re_axis:u64)
+  re_word:u64 = const() {"value":8}
+  re_width:u64 = const() {"value":24}
+  record_delta:u64 = int.mul.wrap(re_count,re_width)
+  record_start:u64 = int.add.wrap(re_plan,re_word)
+  record_at:u64 = int.add.wrap(record_start,record_delta)
+  extent_at:u64 = int.add.wrap(record_at,re_word)
+  grad_at:u64 = int.add.wrap(extent_at,re_word)
+  axis_delta:u64 = int.mul.wrap(re_axis,re_word)
+  input_size_at:u64 = int.add.wrap(re_shape,axis_delta)
+  input_grad_at:u64 = int.add.wrap(re_grad,axis_delta)
+  extent:u64 = call(re_s,input_size_at) {"function":"getw"}
+  grad_stride:u64 = call(re_s,input_grad_at) {"function":"getw"}
+  wrote_stride:u64 = call(re_s,record_at,re_best) {"function":"putw"}
+  wrote_extent:u64 = call(re_s,extent_at,extent) {"function":"putw"}
+  wrote_grad:u64 = call(re_s,grad_at,grad_stride) {"function":"putw"}
+  re_one:u64 = const() {"value":1}
+  next_count:u64 = int.add.wrap(re_count,re_one)
+  jump outer(re_s,re_shape,re_strides,re_grad,re_rank,re_plan,re_best,next_count)
+block done(do_s:mutbuf,do_plan:u64,do_count:u64)
+  wrote_count:u64 = call(do_s,do_plan,do_count) {"function":"putw"}
+  ret(do_plan)
+block failed()
+  failure:u64 = const() {"value":0}
+  ret(failure)
+end
+fn rankn_vjp_geometry_address(s:mutbuf,plan:u64,delta:u64,grad_data:u64,width:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,plan:u64,delta:u64,grad_data:u64,width:u64)
+  count:u64 = call(s,plan) {"function":"getw"}
+  zero:u64 = const() {"value":0}
+  word:u64 = const() {"value":8}
+  records:u64 = int.add.wrap(plan,word)
+  jump loop(s,records,count,delta,grad_data,width,zero,zero)
+block loop(lp_s:mutbuf,lp_records:u64,lp_count:u64,lp_remaining:u64,lp_data:u64,lp_width:u64,lp_axis:u64,lp_offset:u64)
+  more:bool = compare.lt(lp_axis,lp_count)
+  branch more record(lp_s,lp_records,lp_count,lp_remaining,lp_data,lp_width,lp_axis,lp_offset) residual(lp_remaining,lp_data,lp_width,lp_offset)
+block record(re_s:mutbuf,re_records:u64,re_count:u64,re_remaining:u64,re_data:u64,re_width:u64,re_axis:u64,re_offset:u64)
+  record_width:u64 = const() {"value":24}
+  displacement:u64 = int.mul.wrap(re_axis,record_width)
+  stride_at:u64 = int.add.wrap(re_records,displacement)
+  re_word:u64 = const() {"value":8}
+  size_at:u64 = int.add.wrap(stride_at,re_word)
+  grad_at:u64 = int.add.wrap(size_at,re_word)
+  stride:u64 = call(re_s,stride_at) {"function":"getw"}
+  size:u64 = call(re_s,size_at) {"function":"getw"}
+  grad_stride:u64 = call(re_s,grad_at) {"function":"getw"}
+  coordinate:u64 = int.div.checked(re_remaining,stride)
+  bounded:bool = compare.lt(coordinate,size)
+  branch bounded advance(re_s,re_records,re_count,re_remaining,re_data,re_width,re_axis,re_offset,stride,coordinate,grad_stride) absent()
+block advance(ad_s:mutbuf,ad_records:u64,ad_count:u64,ad_remaining:u64,ad_data:u64,ad_width:u64,ad_axis:u64,ad_offset:u64,ad_stride:u64,ad_coordinate:u64,ad_grad:u64)
+  consumed:u64 = int.mul.wrap(ad_coordinate,ad_stride)
+  remaining:u64 = int.sub.wrap(ad_remaining,consumed)
+  contribution:u64 = int.mul.wrap(ad_coordinate,ad_grad)
+  next_offset:u64 = int.add.wrap(ad_offset,contribution)
+  ad_one:u64 = const() {"value":1}
+  next_axis:u64 = int.add.wrap(ad_axis,ad_one)
+  jump loop(ad_s,ad_records,ad_count,remaining,ad_data,ad_width,next_axis,next_offset)
+block residual(rs_remaining:u64,rs_data:u64,rs_width:u64,rs_offset:u64)
+  rs_zero:u64 = const() {"value":0}
+  exact:bool = compare.eq(rs_remaining,rs_zero)
+  byte_delta:u64 = int.mul.wrap(rs_offset,rs_width)
+  address:u64 = int.add.wrap(rs_data,byte_delta)
+  result:u64 = select(exact,address,rs_zero)
+  ret(result)
+block absent()
+  absent_address:u64 = const() {"value":0}
+  ret(absent_address)
+end

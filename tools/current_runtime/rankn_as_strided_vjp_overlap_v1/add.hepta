@@ -1,0 +1,51 @@
+fn rankn_as_strided_vjp_overlap_add(accumulator:u64,gradient:u64,dtype:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(accumulator:u64,gradient:u64,dtype:u64)
+  double:u64 = const() {"value":4}
+  is_double:bool = compare.eq(dtype,double)
+  branch is_double wide(accumulator,gradient) narrow(accumulator,gradient,dtype)
+block wide(wi_accumulator:u64,wi_gradient:u64)
+  wi_one:u64 = const() {"value":1}
+  wi_zero:u64 = const() {"value":0}
+  double_one:u64 = const() {"value":4607182418800017408}
+  wide_product:u64 = call(wi_gradient,double_one,wi_zero) {"function":"half_mul_f64"}
+  wide_sum:u64 = call(wi_accumulator,wide_product,wi_one,wi_one) {"function":"half_addsub_f64"}
+  ret(wide_sum)
+block narrow(na_accumulator:u64,na_gradient:u64,na_dtype:u64)
+  accumulator_float:u64 = call(na_accumulator,na_dtype) {"function":"half_mul_to_f32"}
+  gradient_float:u64 = call(na_gradient,na_dtype) {"function":"half_mul_to_f32"}
+  float_one:u64 = const() {"value":1065353216}
+  na_zero:u64 = const() {"value":0}
+  na_one:u64 = const() {"value":1}
+  float_product:u64 = call(gradient_float,float_one,na_zero) {"function":"half_mul_f32"}
+  typed_product:u64 = call(float_product,na_dtype) {"function":"rankn_as_strided_vjp_overlap_cast"}
+  product_float:u64 = call(typed_product,na_dtype) {"function":"half_mul_to_f32"}
+  half:u64 = const() {"value":5}
+  is_half:bool = compare.eq(na_dtype,half)
+  prefer_incoming:u64 = select(is_half,na_zero,na_one)
+  float_sum:u64 = call(accumulator_float,product_float,na_one,prefer_incoming) {"function":"half_addsub_f32"}
+  typed_sum:u64 = call(float_sum,na_dtype) {"function":"rankn_as_strided_vjp_overlap_cast"}
+  ret(typed_sum)
+end
+fn rankn_as_strided_vjp_overlap_cast(word:u64,dtype:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(word:u64,dtype:u64)
+  half:u64 = const() {"value":5}
+  is_half:bool = compare.eq(dtype,half)
+  branch is_half half_value(word) other_value(word,dtype)
+block half_value(hv_word:u64)
+  rounded:u64 = call(hv_word) {"function":"round_f16"}
+  magnitude_mask:u64 = const() {"value":32767}
+  magnitude:u64 = bit.and(rounded,magnitude_mask)
+  infinity:u64 = const() {"value":31744}
+  is_nan:bool = compare.gt(magnitude,infinity)
+  sign_mask:u64 = const() {"value":32768}
+  sign:u64 = bit.and(rounded,sign_mask)
+  canonical_nan:u64 = const() {"value":32256}
+  signed_nan:u64 = bit.or(sign,canonical_nan)
+  half_result:u64 = select(is_nan,signed_nan,rounded)
+  ret(half_result)
+block other_value(ov_word:u64,ov_dtype:u64)
+  float_dtype:u64 = const() {"value":0}
+  bf16_nan:u64 = const() {"value":32704}
+  other_result:u64 = call(ov_word,float_dtype,ov_dtype,bf16_nan) {"function":"half_mul_cast"}
+  ret(other_result)
+end

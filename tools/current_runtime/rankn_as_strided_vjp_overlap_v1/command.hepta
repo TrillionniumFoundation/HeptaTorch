@@ -1,0 +1,66 @@
+fn rankn_as_strided_vjp_overlap_command(r:readbuf,o:mutbuf,s:mutbuf,rec:u64,at:u64,floor:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(r:readbuf,o:mutbuf,s:mutbuf,rec:u64,at:u64,floor:u64)
+  field8:u64 = const() {"value":8}
+  version_at:u64 = int.add.wrap(rec,field8)
+  version:u64 = call(r,version_at) {"function":"getr"}
+  field16:u64 = const() {"value":16}
+  action_at:u64 = int.add.wrap(rec,field16)
+  action:u64 = call(r,action_at) {"function":"getr"}
+  one:u64 = const() {"value":1}
+  correct_version:bool = compare.eq(version,one)
+  correct_action:bool = compare.eq(action,one)
+  valid_header:bool = bool.and(correct_version,correct_action)
+  branch valid_header reserved(r,o,s,rec,at) format(s,o,at)
+block reserved(re_r:readbuf,re_o:mutbuf,re_s:mutbuf,re_rec:u64,re_at:u64)
+  field48:u64 = const() {"value":48}
+  field56:u64 = const() {"value":56}
+  reserved48_at:u64 = int.add.wrap(re_rec,field48)
+  reserved56_at:u64 = int.add.wrap(re_rec,field56)
+  reserved48:u64 = call(re_r,reserved48_at) {"function":"getr"}
+  reserved56:u64 = call(re_r,reserved56_at) {"function":"getr"}
+  reserved_bits:u64 = bit.or(reserved48,reserved56)
+  re_zero:u64 = const() {"value":0}
+  clear_reserved:bool = compare.eq(reserved_bits,re_zero)
+  branch clear_reserved arguments(re_r,re_o,re_s,re_rec,re_at) format(re_s,re_o,re_at)
+block arguments(ar_r:readbuf,ar_o:mutbuf,ar_s:mutbuf,ar_rec:u64,ar_at:u64)
+  count_field:u64 = const() {"value":8}
+  startnode:u64 = call(ar_s,count_field) {"function":"getw"}
+  field24:u64 = const() {"value":24}
+  field32:u64 = const() {"value":32}
+  field40:u64 = const() {"value":40}
+  base_at:u64 = int.add.wrap(ar_rec,field24)
+  view_at:u64 = int.add.wrap(ar_rec,field32)
+  grad_at:u64 = int.add.wrap(ar_rec,field40)
+  base_handle:u64 = call(ar_r,base_at) {"function":"getr"}
+  view_handle:u64 = call(ar_r,view_at) {"function":"getr"}
+  grad_handle:u64 = call(ar_r,grad_at) {"function":"getr"}
+  base:u64 = call(ar_s,base_handle) {"function":"rankn_lookup"}
+  ar_zero:u64 = const() {"value":0}
+  base_found:bool = compare.ne(base,ar_zero)
+  branch base_found lookup_view(ar_s,ar_o,ar_at,startnode,base,view_handle,grad_handle) failed(ar_s,ar_o,ar_at)
+block lookup_view(lv_s:mutbuf,lv_o:mutbuf,lv_at:u64,lv_start:u64,lv_base:u64,lv_view_handle:u64,lv_grad_handle:u64)
+  view:u64 = call(lv_s,lv_view_handle) {"function":"rankn_lookup"}
+  lv_zero:u64 = const() {"value":0}
+  view_found:bool = compare.ne(view,lv_zero)
+  branch view_found lookup_grad(lv_s,lv_o,lv_at,lv_start,lv_base,view,lv_grad_handle) failed(lv_s,lv_o,lv_at)
+block lookup_grad(lg_s:mutbuf,lg_o:mutbuf,lg_at:u64,lg_start:u64,lg_base:u64,lg_view:u64,lg_grad_handle:u64)
+  grad:u64 = call(lg_s,lg_grad_handle) {"function":"rankn_lookup"}
+  lg_zero:u64 = const() {"value":0}
+  grad_found:bool = compare.ne(grad,lg_zero)
+  branch grad_found execute(lg_s,lg_o,lg_at,lg_start,lg_base,lg_view,grad) failed(lg_s,lg_o,lg_at)
+block execute(ex_s:mutbuf,ex_o:mutbuf,ex_at:u64,ex_start:u64,ex_base:u64,ex_view:u64,ex_grad:u64)
+  result_node:u64 = call(ex_s,ex_base,ex_view,ex_grad) {"function":"rankn_as_strided_vjp_overlap_tensor"}
+  result_handle:u64 = call(ex_s,result_node,ex_start) {"function":"rankn_created_result"}
+  jump emit(ex_s,ex_o,ex_at,result_handle)
+block format(fo_s:mutbuf,fo_o:mutbuf,fo_at:u64)
+  format_status:u64 = const() {"value":7}
+  format_result:u64 = call(fo_s,format_status) {"function":"terror"}
+  jump failed(fo_s,fo_o,fo_at)
+block failed(fa_s:mutbuf,fa_o:mutbuf,fa_at:u64)
+  fa_zero:u64 = const() {"value":0}
+  jump emit(fa_s,fa_o,fa_at,fa_zero)
+block emit(em_s:mutbuf,em_o:mutbuf,em_at:u64,em_handle:u64)
+  em_zero:u64 = const() {"value":0}
+  next:u64 = call(em_s,em_o,em_at,em_handle,em_zero) {"function":"rankn_as_strided_vjp_overlap_emit_response"}
+  ret(next)
+end
