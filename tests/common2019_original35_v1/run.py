@@ -71,6 +71,8 @@ def main(argv=None):
         package = ROOT / 'tests/common2019_original35_v1'
         for path in sorted(package.glob('*.py')):
             inputs.bind(path)
+        for path in sorted(package.glob('*.json')):
+            inputs.bind(path)
         common = [
             '--build-directory', str(build),
             '--expected-build-sha256', args.expected_build_sha256,

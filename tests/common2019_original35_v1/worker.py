@@ -118,7 +118,11 @@ def main():
                   old_pass_transferred=False, reference_or_numeric_assertions_changed=False)
     result = 1
     try:
+        from verify_migration import verify
+        report["whole_gate_source_inverses"] = verify()
         for path in sorted(HERE.glob("*.py")):
+            inputs.bind(path)
+        for path in sorted(HERE.glob("*.json")):
             inputs.bind(path)
         build, bodies = bind_build(directory, args.expected_build_sha256, inputs)
         owner, adaptation = adapter.configure(build, bodies, directory, inputs)
