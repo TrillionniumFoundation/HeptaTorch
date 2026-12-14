@@ -1,7 +1,13 @@
-# fixed60 原生后继 17813
+# Fixed60 native17813 complete root outputs
 
-报告恢复及 3,349 项输入核对后，新请求只更换输出目录和运行标识。原 267 个源文件、合同、ELF、Python、环境、7,200 秒上限、CPU100、8 GiB 内存及 Session120 保持。
+Original job `1a273b276fe-10ced-17813` succeeded with complete 29,269-byte stdout and empty stderr. ROOT retained and verified the original FIRST and all three output pages, including the initially empty running page. The failed16d87 attempt and report restoration17385 remain preserved.
 
-唯一作业 `1a273b276fe-10ced-17813` 退出0。根核对六字段原H、29,269字节stdout、0字节stderr和双EOF；59条进度后是最终报告。原运行中空页保留，以连续字节偏移、单调观测长度和最终持久计数核对。
+All 11 root outputs match independent original whole-file infos. Nine bodies were reconstructed from 73 original binary-read pages. The two input ledgers bind known complete bytes to current whole-file identities; only the restored target inode and two timestamp tokens differ from the original inventory. Five original SDK volumes retain all 47 batches and seven SSH errors.
 
-日志记录57个数值案例、2个广播拒绝、1个仅参考构造、14个类型提升、2,469组快照和60个子进程；83个协议请求中82拒绝、1接受，包含8个晚失败。实体报告、1,480项census及原始记录仍在收取，此提交不提前关闭实体或纯重放验收。旧16d87失败保留，完整上游资格没有扩大。
+ROOT manually reviewed and independently executed the complete 32,133-byte verifier. It checked the frozen 267-source manifest, eight active source bodies, all 3,349 input rows and exact restored-target metadata. The result matches the original recorded result.
+
+The run records 57 numerical successes, two matching broadcast refusals and one reference-only constructor overflow. Fourteen numerical cases exercise dtype promotion. It retains 60 children, 1,888 frames, 5,389 Owner observations, 1,111 compressed Owner objects, 2,469 reported snapshot comparisons and 83 protocol requests, including eight late rollback cases.
+
+The 1,480-row census covers 360 principal child records, 1,111 Owner objects and nine root outputs. Report and census itself bring the declared population to 1,482 files and 18,352,491 bytes. This collection verifies the 11 root bodies; child frame and Owner bodies remain on the host. Independent decoding and pure replay are still pending.
+
+See `root-complete-output-closure.json` for complete identities and acquisition boundaries. No complete upstream declaration or derivative qualification is inferred. The canonical800 default, main branch and complete 2,590/688/17 acceptance counts are unchanged.
