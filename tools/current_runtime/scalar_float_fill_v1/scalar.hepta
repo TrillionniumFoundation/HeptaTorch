@@ -1,0 +1,346 @@
+fn scalar_float_fill_f64_to_i64(s:mutbuf,word:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,word:u64)
+  mask:u64 = const() {"value":9223372036854775807}
+  magnitude:u64 = bit.and(word,mask)
+  sign_shift:u64 = const() {"value":63}
+  sign:u64 = int.shr.checked(word,sign_shift)
+  zero:u64 = const() {"value":0}
+  negative:bool = compare.ne(sign,zero)
+  boundary:u64 = const() {"value":4890909195324358656}
+  smaller:bool = compare.lt(magnitude,boundary)
+  equal:bool = compare.eq(magnitude,boundary)
+  negative_endpoint:bool = bool.and(negative,equal)
+  in_range:bool = bool.or(smaller,negative_endpoint)
+  branch in_range finite(word,magnitude,sign) rejected(s)
+block finite(fi_word:u64,fi_magnitude:u64,fi_sign:u64)
+  unit:u64 = const() {"value":4607182418800017408}
+  tiny:bool = compare.lt(fi_magnitude,unit)
+  branch tiny vanishes() exponent(fi_word,fi_sign)
+block vanishes()
+  result_zero:u64 = const() {"value":0}
+  ret(result_zero)
+block exponent(ex_word:u64,ex_sign:u64)
+  exponent_shift:u64 = const() {"value":52}
+  shifted:u64 = int.shr.checked(ex_word,exponent_shift)
+  exponent_mask:u64 = const() {"value":2047}
+  exponent_value:u64 = bit.and(shifted,exponent_mask)
+  fraction_mask:u64 = const() {"value":4503599627370495}
+  fraction:u64 = bit.and(ex_word,fraction_mask)
+  implicit:u64 = const() {"value":4503599627370496}
+  significand:u64 = bit.or(fraction,implicit)
+  integral_exponent:u64 = const() {"value":1075}
+  right:bool = compare.lt(exponent_value,integral_exponent)
+  branch right truncate(significand,exponent_value,ex_sign) expand(significand,exponent_value,ex_sign)
+block truncate(tr_significand:u64,tr_exponent:u64,tr_sign:u64)
+  tr_bias:u64 = const() {"value":1075}
+  right_shift:u64 = int.sub.wrap(tr_bias,tr_exponent)
+  truncated:u64 = int.shr.checked(tr_significand,right_shift)
+  jump signed_result(truncated,tr_sign)
+block expand(ep_significand:u64,ep_exponent:u64,ep_sign:u64)
+  ep_bias:u64 = const() {"value":1075}
+  left_shift:u64 = int.sub.wrap(ep_exponent,ep_bias)
+  expanded:u64 = int.shl.checked(ep_significand,left_shift)
+  jump signed_result(expanded,ep_sign)
+block signed_result(sr_magnitude:u64,sr_sign:u64)
+  sr_zero:u64 = const() {"value":0}
+  is_negative:bool = compare.ne(sr_sign,sr_zero)
+  negated:u64 = int.sub.wrap(sr_zero,sr_magnitude)
+  signed_word:u64 = select(is_negative,negated,sr_magnitude)
+  ret(signed_word)
+block rejected(re_s:mutbuf)
+  re_error:u64 = const() {"value":7}
+  refusal:u64 = call(re_s,re_error) {"function":"terror"}
+  ret(refusal)
+end
+fn scalar_float_fill_narrow(word:u64,dtype:u64,numel:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(word:u64,dtype:u64,numel:u64)
+  f32_type:u64 = const() {"value":0}
+  is_f32:bool = compare.eq(dtype,f32_type)
+  branch is_f32 unchanged(word) reduced(word,dtype,numel)
+block unchanged(un_word:u64)
+  ret(un_word)
+block reduced(rd_word:u64,rd_dtype:u64,rd_numel:u64)
+  f16_type:u64 = const() {"value":5}
+  is_f16:bool = compare.eq(rd_dtype,f16_type)
+  branch is_f16 half(rd_word,rd_numel) bfloat(rd_word)
+block half(ha_word:u64,ha_numel:u64)
+  half_value:u64 = call(ha_word) {"function":"round_f16"}
+  abs_mask:u64 = const() {"value":2147483647}
+  abs_value:u64 = bit.and(ha_word,abs_mask)
+  inf_word:u64 = const() {"value":2139095040}
+  is_nan:bool = compare.gt(abs_value,inf_word)
+  sign_shift:u64 = const() {"value":16}
+  shifted_sign:u64 = int.shr.checked(ha_word,sign_shift)
+  sign_mask:u64 = const() {"value":32768}
+  sign:u64 = bit.and(shifted_sign,sign_mask)
+  canonical_nan:u64 = const() {"value":32256}
+  scalar_nan_value:u64 = bit.or(sign,canonical_nan)
+  result:u64 = select(is_nan,scalar_nan_value,half_value)
+  ret(result)
+block bfloat(bf_word:u64)
+  bf_nan:u64 = const() {"value":32704}
+  bf_value:u64 = call(bf_word,bf_nan) {"function":"half_narrow_bf16"}
+  ret(bf_value)
+end
+fn scalar_float_fill_convert(s:mutbuf,kind:u64,word:u64,dtype:u64,numel:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,kind:u64,word:u64,dtype:u64,numel:u64)
+  zero:u64 = const() {"value":0}
+  one:u64 = const() {"value":1}
+  two:u64 = const() {"value":2}
+  four:u64 = const() {"value":4}
+  five:u64 = const() {"value":5}
+  six:u64 = const() {"value":6}
+  bool_kind:bool = compare.eq(kind,one)
+  integer_kind:bool = compare.eq(kind,two)
+  float_kind:bool = compare.eq(kind,four)
+  integer_or_bool:bool = bool.or(bool_kind,integer_kind)
+  kind_valid:bool = bool.or(integer_or_bool,float_kind)
+  type_f32:bool = compare.eq(dtype,zero)
+  type_bool:bool = compare.eq(dtype,one)
+  type_i64:bool = compare.eq(dtype,two)
+  type_f64:bool = compare.eq(dtype,four)
+  type_f16:bool = compare.eq(dtype,five)
+  type_bf16:bool = compare.eq(dtype,six)
+  type_a:bool = bool.or(type_f32,type_bool)
+  type_b:bool = bool.or(type_i64,type_f64)
+  type_c:bool = bool.or(type_f16,type_bf16)
+  type_ab:bool = bool.or(type_a,type_b)
+  type_valid:bool = bool.or(type_ab,type_c)
+  header_valid:bool = bool.and(kind_valid,type_valid)
+  branch header_valid source(s,kind,word,dtype,numel) rejected(s)
+block source(so_s:mutbuf,so_kind:u64,so_word:u64,so_dtype:u64,so_numel:u64)
+  so_one:u64 = const() {"value":1}
+  source_bool:bool = compare.eq(so_kind,so_one)
+  branch source_bool boolean_input(so_s,so_word,so_dtype,so_numel) nonboolean_input(so_s,so_kind,so_word,so_dtype,so_numel)
+block boolean_input(bi_s:mutbuf,bi_word:u64,bi_dtype:u64,bi_numel:u64)
+  bi_one:u64 = const() {"value":1}
+  bool_value_valid:bool = compare.le(bi_word,bi_one)
+  branch bool_value_valid integer(bi_s,bi_word,bi_dtype,bi_numel) rejected(bi_s)
+block nonboolean_input(nb_s:mutbuf,nb_kind:u64,nb_word:u64,nb_dtype:u64,nb_numel:u64)
+  nb_two:u64 = const() {"value":2}
+  source_integer:bool = compare.eq(nb_kind,nb_two)
+  branch source_integer integer(nb_s,nb_word,nb_dtype,nb_numel) floating(nb_s,nb_word,nb_dtype,nb_numel)
+block integer(in_s:mutbuf,in_word:u64,in_dtype:u64,in_numel:u64)
+  in_one:u64 = const() {"value":1}
+  integer_to_bool:bool = compare.eq(in_dtype,in_one)
+  branch integer_to_bool truth(in_word) integer_value(in_s,in_word,in_dtype,in_numel)
+block truth(tr_word:u64)
+  tr_zero:u64 = const() {"value":0}
+  tr_one:u64 = const() {"value":1}
+  truthy:bool = compare.ne(tr_word,tr_zero)
+  truth_value:u64 = select(truthy,tr_one,tr_zero)
+  ret(truth_value)
+block integer_value(iv_s:mutbuf,iv_word:u64,iv_dtype:u64,iv_numel:u64)
+  iv_two:u64 = const() {"value":2}
+  keep_integer:bool = compare.eq(iv_dtype,iv_two)
+  branch keep_integer identity(iv_word) integer_float(iv_s,iv_word,iv_dtype,iv_numel)
+block integer_float(if_s:mutbuf,if_word:u64,if_dtype:u64,if_numel:u64)
+  if_four:u64 = const() {"value":4}
+  integer_to_f64:bool = compare.eq(if_dtype,if_four)
+  branch integer_to_f64 integer_double(if_word) integer_reduced(if_s,if_word,if_dtype,if_numel)
+block integer_double(id_word:u64)
+  double_value:u64 = call(id_word) {"function":"integer_i64_to_f64"}
+  ret(double_value)
+block integer_reduced(ir_s:mutbuf,ir_word:u64,ir_dtype:u64,ir_numel:u64)
+  ir_five:u64 = const() {"value":5}
+  ir_one:u64 = const() {"value":1}
+  integer_to_half:bool = compare.eq(ir_dtype,ir_five)
+  nonsingleton:bool = compare.ne(ir_numel,ir_one)
+  checked_half:bool = bool.and(integer_to_half,nonsingleton)
+  branch checked_half integer_half_range(ir_s,ir_word,ir_dtype,ir_numel) integer_narrow(ir_word,ir_dtype,ir_numel)
+block integer_half_range(ih_s:mutbuf,ih_word:u64,ih_dtype:u64,ih_numel:u64)
+  ih_shift:u64 = const() {"value":63}
+  ih_sign:u64 = int.shr.checked(ih_word,ih_shift)
+  ih_zero:u64 = const() {"value":0}
+  ih_negative:bool = compare.ne(ih_sign,ih_zero)
+  ih_negated:u64 = int.sub.wrap(ih_zero,ih_word)
+  ih_magnitude:u64 = select(ih_negative,ih_negated,ih_word)
+  ih_limit:u64 = const() {"value":65504}
+  ih_valid:bool = compare.le(ih_magnitude,ih_limit)
+  branch ih_valid integer_narrow(ih_word,ih_dtype,ih_numel) rejected(ih_s)
+block integer_narrow(ni_word:u64,ni_dtype:u64,ni_numel:u64)
+  ni_zero:u64 = const() {"value":0}
+  ni_one:u64 = const() {"value":1}
+  ni_reduced:bool = compare.ne(ni_dtype,ni_zero)
+  ni_singleton:bool = compare.eq(ni_numel,ni_one)
+  ni_via_double:bool = bool.and(ni_reduced,ni_singleton)
+  branch ni_via_double integer_narrow_double(ni_word,ni_dtype,ni_numel) integer_narrow_direct(ni_word,ni_dtype,ni_numel)
+block integer_narrow_direct(nd_word:u64,nd_dtype:u64,nd_numel:u64)
+  nd_f32:u64 = call(nd_word) {"function":"integer_i64_to_f32"}
+  jump integer_narrow_finish(nd_f32,nd_dtype,nd_numel)
+block integer_narrow_double(ns_word:u64,ns_dtype:u64,ns_numel:u64)
+  ns_f64:u64 = call(ns_word) {"function":"integer_i64_to_f64"}
+  ns_f32:u64 = call(ns_f64) {"function":"wrapped_f64_to_f32"}
+  jump integer_narrow_finish(ns_f32,ns_dtype,ns_numel)
+block integer_narrow_finish(nf_word:u64,nf_dtype:u64,nf_numel:u64)
+  ni_value:u64 = call(nf_word,nf_dtype,nf_numel) {"function":"scalar_float_fill_narrow"}
+  ret(ni_value)
+block floating(fl_s:mutbuf,fl_word:u64,fl_dtype:u64,fl_numel:u64)
+  fl_four:u64 = const() {"value":4}
+  keep_float:bool = compare.eq(fl_dtype,fl_four)
+  branch keep_float identity(fl_word) floating_bool(fl_s,fl_word,fl_dtype,fl_numel)
+block floating_bool(fb_s:mutbuf,fb_word:u64,fb_dtype:u64,fb_numel:u64)
+  fb_one:u64 = const() {"value":1}
+  float_to_bool:bool = compare.eq(fb_dtype,fb_one)
+  fb_mask:u64 = const() {"value":9223372036854775807}
+  fb_magnitude:u64 = bit.and(fb_word,fb_mask)
+  branch float_to_bool truth(fb_magnitude) floating_integer(fb_s,fb_word,fb_dtype,fb_numel,fb_magnitude)
+block floating_integer(fi_s:mutbuf,fi_word:u64,fi_dtype:u64,fi_numel:u64,fi_magnitude:u64)
+  fi_two:u64 = const() {"value":2}
+  float_to_integer:bool = compare.eq(fi_dtype,fi_two)
+  branch float_to_integer to_integer(fi_s,fi_word) floating_range(fi_s,fi_word,fi_dtype,fi_numel,fi_magnitude)
+block to_integer(ti_s:mutbuf,ti_word:u64)
+  integer_result:u64 = call(ti_s,ti_word) {"function":"scalar_float_fill_f64_to_i64"}
+  ret(integer_result)
+block floating_range(fr_s:mutbuf,fr_word:u64,fr_dtype:u64,fr_numel:u64,fr_magnitude:u64)
+  fr_zero:u64 = const() {"value":0}
+  fr_five:u64 = const() {"value":5}
+  fr_one:u64 = const() {"value":1}
+  target_float:bool = compare.eq(fr_dtype,fr_zero)
+  target_half:bool = compare.eq(fr_dtype,fr_five)
+  f32_limit:u64 = const() {"value":5183643170566569984}
+  f16_limit:u64 = const() {"value":4679235614791434240}
+  bf16_limit:u64 = const() {"value":5183607986731352064}
+  reduced_limit:u64 = select(target_half,f16_limit,bf16_limit)
+  limit:u64 = select(target_float,f32_limit,reduced_limit)
+  within:bool = compare.le(fr_magnitude,limit)
+  infinity:u64 = const() {"value":9218868437227405312}
+  special:bool = compare.ge(fr_magnitude,infinity)
+  checked_valid:bool = bool.or(within,special)
+  reduced_type:bool = compare.ne(fr_dtype,fr_zero)
+  singleton_value:bool = compare.eq(fr_numel,fr_one)
+  relaxed_half:bool = bool.and(reduced_type,singleton_value)
+  float_valid:bool = bool.or(checked_valid,relaxed_half)
+  branch float_valid floating_narrow(fr_word,fr_dtype,fr_numel) rejected(fr_s)
+block floating_narrow(fn_word:u64,fn_dtype:u64,fn_numel:u64)
+  fn_f32:u64 = call(fn_word) {"function":"wrapped_f64_to_f32"}
+  fn_value:u64 = call(fn_f32,fn_dtype,fn_numel) {"function":"scalar_float_fill_narrow"}
+  ret(fn_value)
+block identity(ii_word:u64)
+  ret(ii_word)
+block rejected(re_s:mutbuf)
+  re_error:u64 = const() {"value":7}
+  refused:u64 = call(re_s,re_error) {"function":"terror"}
+  ret(refused)
+end
+fn scalar_float_fill_command(r:readbuf,o:mutbuf,s:mutbuf,rec:u64,at:u64,floor:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(r:readbuf,o:mutbuf,s:mutbuf,rec:u64,at:u64,floor:u64)
+  off8:u64 = const() {"value":8}
+  version_at:u64 = int.add.wrap(rec,off8)
+  version:u64 = call(r,version_at) {"function":"getr"}
+  off16:u64 = const() {"value":16}
+  action_at:u64 = int.add.wrap(rec,off16)
+  action:u64 = call(r,action_at) {"function":"getr"}
+  one:u64 = const() {"value":1}
+  two:u64 = const() {"value":2}
+  version_ok:bool = compare.eq(version,one)
+  convert_action:bool = compare.eq(action,one)
+  fill_action:bool = compare.eq(action,two)
+  action_ok:bool = bool.or(convert_action,fill_action)
+  header_ok:bool = bool.and(version_ok,action_ok)
+  branch header_ok arguments(r,o,s,rec,at,action) format(s,o,at)
+block arguments(ar_r:readbuf,ar_o:mutbuf,ar_s:mutbuf,ar_rec:u64,ar_at:u64,ar_action:u64)
+  off24:u64 = const() {"value":24}
+  target_at:u64 = int.add.wrap(ar_rec,off24)
+  target:u64 = call(ar_r,target_at) {"function":"getr"}
+  off32:u64 = const() {"value":32}
+  kind_at:u64 = int.add.wrap(ar_rec,off32)
+  kind:u64 = call(ar_r,kind_at) {"function":"getr"}
+  off40:u64 = const() {"value":40}
+  value_at:u64 = int.add.wrap(ar_rec,off40)
+  value:u64 = call(ar_r,value_at) {"function":"getr"}
+  off48:u64 = const() {"value":48}
+  option_at:u64 = int.add.wrap(ar_rec,off48)
+  option:u64 = call(ar_r,option_at) {"function":"getr"}
+  off56:u64 = const() {"value":56}
+  reserved_at:u64 = int.add.wrap(ar_rec,off56)
+  reserved:u64 = call(ar_r,reserved_at) {"function":"getr"}
+  zero_a:u64 = const() {"value":0}
+  reserved_ok:bool = compare.eq(reserved,zero_a)
+  branch reserved_ok route(ar_s,ar_o,ar_at,ar_action,target,kind,value,option) format(ar_s,ar_o,ar_at)
+block route(rt_s:mutbuf,rt_o:mutbuf,rt_at:u64,rt_action:u64,rt_target:u64,rt_kind:u64,rt_word:u64,rt_option:u64)
+  rt_one:u64 = const() {"value":1}
+  conversion_only:bool = compare.eq(rt_action,rt_one)
+  branch conversion_only convert(rt_s,rt_o,rt_at,rt_target,rt_kind,rt_word,rt_option) fill_option(rt_s,rt_o,rt_at,rt_target,rt_kind,rt_word,rt_option)
+block convert(co_s:mutbuf,co_o:mutbuf,co_at:u64,co_dtype:u64,co_kind:u64,co_word:u64,co_numel:u64)
+  converted:u64 = call(co_s,co_kind,co_word,co_dtype,co_numel) {"function":"scalar_float_fill_convert"}
+  jump emit(co_s,co_o,co_at,converted)
+block fill_option(fo_s:mutbuf,fo_o:mutbuf,fo_at:u64,fo_handle:u64,fo_kind:u64,fo_word:u64,fo_no_grad:u64)
+  fo_one:u64 = const() {"value":1}
+  no_grad_valid:bool = compare.le(fo_no_grad,fo_one)
+  branch no_grad_valid lookup(fo_s,fo_o,fo_at,fo_handle,fo_kind,fo_word,fo_no_grad) format(fo_s,fo_o,fo_at)
+block lookup(lu_s:mutbuf,lu_o:mutbuf,lu_at:u64,lu_handle:u64,lu_kind:u64,lu_word:u64,lu_no_grad:u64)
+  count_field:u64 = const() {"value":8}
+  startnode:u64 = call(lu_s,count_field) {"function":"getw"}
+  node:u64 = call(lu_s,lu_handle) {"function":"u1524_rankn_fill_lookup"}
+  lu_zero:u64 = const() {"value":0}
+  found:bool = compare.ne(node,lu_zero)
+  branch found leaf_guard(lu_s,lu_o,lu_at,node,lu_kind,lu_word,lu_no_grad,startnode) failed(lu_s,lu_o,lu_at)
+block leaf_guard(lg_s:mutbuf,lg_o:mutbuf,lg_at:u64,lg_node:u64,lg_kind:u64,lg_word:u64,lg_no_grad:u64,lg_startnode:u64)
+  pointer:u64 = call(lg_s,lg_node) {"function":"dptr"}
+  requires_field:u64 = const() {"value":32}
+  requires_at:u64 = int.add.wrap(pointer,requires_field)
+  requires:u64 = call(lg_s,requires_at) {"function":"getw"}
+  lg_zero:u64 = const() {"value":0}
+  tracks:bool = compare.ne(requires,lg_zero)
+  enabled_grad:bool = compare.eq(lg_no_grad,lg_zero)
+  forbidden:bool = bool.and(tracks,enabled_grad)
+  branch forbidden leaf_error(lg_s,lg_o,lg_at) conversion(lg_s,lg_o,lg_at,lg_node,lg_kind,lg_word,lg_no_grad,lg_startnode,pointer)
+block conversion(cv_s:mutbuf,cv_o:mutbuf,cv_at:u64,cv_node:u64,cv_kind:u64,cv_word:u64,cv_no_grad:u64,cv_startnode:u64,cv_pointer:u64)
+  dtype:u64 = call(cv_s,cv_node) {"function":"tensor_dtype"}
+  numel_field:u64 = const() {"value":8}
+  numel_at:u64 = int.add.wrap(cv_pointer,numel_field)
+  numel:u64 = call(cv_s,numel_at) {"function":"getw"}
+  destination_word:u64 = call(cv_s,cv_kind,cv_word,dtype,numel) {"function":"scalar_float_fill_convert"}
+  cv_zero:u64 = const() {"value":0}
+  conversion_error:u64 = call(cv_s,cv_zero) {"function":"getw"}
+  conversion_ok:bool = compare.eq(conversion_error,cv_zero)
+  branch conversion_ok fill(cv_s,cv_o,cv_at,cv_node,destination_word,cv_no_grad,cv_startnode) failed(cv_s,cv_o,cv_at)
+block fill(fi_s:mutbuf,fi_o:mutbuf,fi_at:u64,fi_node:u64,fi_word:u64,fi_no_grad:u64,fi_startnode:u64)
+  acknowledgment:u64 = call(fi_s,fi_node,fi_word,fi_no_grad) {"function":"u1524_rankn_fill_tensor"}
+  fi_zero:u64 = const() {"value":0}
+  fill_error:u64 = call(fi_s,fi_zero) {"function":"getw"}
+  fill_ok:bool = compare.eq(fill_error,fi_zero)
+  branch fill_ok finish(fi_s,fi_o,fi_at,fi_startnode,acknowledgment) failed(fi_s,fi_o,fi_at)
+block finish(fn_s:mutbuf,fn_o:mutbuf,fn_at:u64,fn_startnode:u64,fn_result:u64)
+  collected:u64 = call(fn_s,fn_startnode) {"function":"finish_command"}
+  jump emit(fn_s,fn_o,fn_at,fn_result)
+block leaf_error(le_s:mutbuf,le_o:mutbuf,le_at:u64)
+  leaf_status:u64 = const() {"value":5}
+  leaf_refused:u64 = call(le_s,leaf_status) {"function":"terror"}
+  jump failed(le_s,le_o,le_at)
+block format(er_s:mutbuf,er_o:mutbuf,er_at:u64)
+  format_status:u64 = const() {"value":7}
+  format_refused:u64 = call(er_s,format_status) {"function":"terror"}
+  jump failed(er_s,er_o,er_at)
+block failed(fa_s:mutbuf,fa_o:mutbuf,fa_at:u64)
+  fa_zero:u64 = const() {"value":0}
+  jump emit(fa_s,fa_o,fa_at,fa_zero)
+block emit(em_s:mutbuf,em_o:mutbuf,em_at:u64,em_result:u64)
+  em_zero:u64 = const() {"value":0}
+  end_at:u64 = call(em_s,em_o,em_at,em_result,em_zero) {"function":"scalar_float_fill_emit_response"}
+  ret(end_at)
+end
+fn scalar_float_fill_emit_response(s:mutbuf,o:mutbuf,at:u64,result:u64,payload:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,o:mutbuf,at:u64,result:u64,payload:u64)
+  v1:u64 = const() {"value":0}
+  v2:u64 = call(s,v1) {"function":"getw"}
+  v3:bool = compare.ne(v2,v1)
+  v4:u64 = select(v3,v1,result)
+  v5:u64 = select(v3,v1,payload)
+  v6:u64 = const() {"value":204}
+  v7:u64 = call(o,at,v6) {"function":"putw"}
+  v8:u64 = const() {"value":8}
+  v9:u64 = int.add.wrap(at,v8)
+  v10:u64 = call(o,v9,v2) {"function":"putw"}
+  v11:u64 = const() {"value":16}
+  v12:u64 = int.add.wrap(at,v11)
+  v13:u64 = call(o,v12,v4) {"function":"putw"}
+  v14:u64 = const() {"value":24}
+  v15:u64 = int.add.wrap(at,v14)
+  v16:u64 = call(o,v15,v5) {"function":"putw"}
+  v17:u64 = const() {"value":32}
+  v18:u64 = int.add.wrap(at,v17)
+  v19:u64 = int.add.wrap(v18,v5)
+  ret(v19)
+end
