@@ -2,8 +2,8 @@
 
 This is an additive HIA source candidate on the exact current1988 runtime.
 Its complete source composition and all twelve new/replaced SSA bodies have
-passed the fixed source checker. Native builds and numerical qualification are
-separate and are not yet claimed.
+passed the fixed source checker. Two actual native cold builds have completed successfully. Complete pair binding
+and numerical qualification remain separate gates.
 
 ## Native behavior under qualification
 
@@ -52,7 +52,7 @@ The complete FunctionsManual.cpp basis has SHA256
 ## Complete source provenance
 
 - Parent source: `c6c9880b122da65632044173336de67908994b665be27f54fa2862b37c6f2da9`.
-- Candidate source: `278d88e07f1865358c41cf5873780c2e5caf0ed01414c02147854a06e53721e0`.
+- Candidate source: `59eba191ed693a64bb306f6d5376d237dc72fe231419f2ce8462110eb662ffff`.
 - Complete functions:1999; unchanged parent bodies:1987.
 - All parent bytes are recovered by the declared complete inverse.
 - Original212 dispatcher and numerical/ownership implementation remain unchanged.
@@ -64,3 +64,22 @@ implementation-refusal labels remain frozen. They will receive separate
 successor-scope decisions only after actual full-record execution and replay.
 Automatic backward, gradient accumulation, higher derivatives and full PyTorch
 compatibility remain open. Function count is not an operator-completion count.
+
+## NaN correction and retained failure
+
+The initial candidate failed the fixed original6 reference preflight before a
+native numerical child was started: Half payload0x7e55 was incorrectly reduced
+to0x7e00 by a cast borrowed from a different overlap path. That complete initial
+source, both builds and failed preflight remain retained in their original
+snapshot. The corrected candidate uses first-NaN selection in its Float32
+accumulation and direct Half rounding, preserving sign and quieted payload.
+BF16 sum still returns canonical0x7fc0; opposing infinities yield Half0xfe00.
+
+An independent integer derivation agrees with all29,920 private-reference rows
+and413,440 reduced output lanes plus every untouched zero slot. This is a
+reference/model comparison, not native coverage. The original24 native gate
+and separate complete boundary-native gate are executed independently.
+
+Current source SHA256: `59eba191ed693a64bb306f6d5376d237dc72fe231419f2ce8462110eb662ffff`.
+Both cold builds report native ELF SHA256: `8e1dff4acd9e1d656237aa553c027f2e6996dd463607258bf3b292df04a639be`.
+No former source or native result is transferred to the corrected candidate.

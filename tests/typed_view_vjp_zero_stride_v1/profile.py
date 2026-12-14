@@ -4,10 +4,10 @@ SCOPE="zero_stride215"
 OPCODE=215
 NEW_INDICES=(6,18)
 FUNCTIONS=1999
-SOURCE_SHA="278d88e07f1865358c41cf5873780c2e5caf0ed01414c02147854a06e53721e0"
-NATIVE_SHA="8c267b1c0cc5c65f8aeec8099ffcd1dd6f9017ce18bdefda0bf9304aa398a057"
+SOURCE_SHA="59eba191ed693a64bb306f6d5376d237dc72fe231419f2ce8462110eb662ffff"
+NATIVE_SHA="8e1dff4acd9e1d656237aa553c027f2e6996dd463607258bf3b292df04a639be"
 BUILD_READER="tests/typed_view_vjp_zero_stride_v1/build_binding.py"
-BUILD_READER_SHA="940058f332c7aa3638c63d023f0b8d91f993235485db7acc8e7d14605617c954"
+BUILD_READER_SHA="a2da3d82ca89e2fb05e7d7364570e12c97d1744204f1e510279b3d5aea2ac337"
 def need(ok,message):
     if not ok:raise ValueError(message)
 
@@ -58,7 +58,7 @@ def sum_pair32(left,right,dtype):
     kb,sb,vb=_parts(right,fraction,exponent)
     if ka=="nan" or kb=="nan":
         if dtype==6:return quiet
-        return ((sb if kb=="nan" else sa)<<15)|quiet
+        return (left if ka=="nan" else right)|(1<<(fraction-1))
     if ka==kb=="inf" and sa!=sb:return (0x8000|quiet) if dtype==5 else quiet
     if ka=="inf":return (sa<<15)|infinity
     if kb=="inf":return (sb<<15)|infinity

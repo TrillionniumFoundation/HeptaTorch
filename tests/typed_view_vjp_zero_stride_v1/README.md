@@ -26,3 +26,13 @@ Separate boundary observations cover NaN/sign-zero/layout behavior. They are
 not inferred from a24-case pass. Native allocator exhaustion, stale-Version
 derivatives, automatic backward and full PyTorch compatibility remain outside
 this qualification.
+
+## Corrected length-two reduction candidate
+
+The first candidate failed before native execution because its Half conversion
+canonicalized NaN payloads. The retained failure is not a passing native result.
+The corrected source preserves the first NaN input and its quieted Half payload;
+BF16 sums use canonical 0x7fc0. This agrees with the independently collected
+29,920-row fixed-reference boundary population; actual native qualification is
+reported separately. The independent profile uses integer IEEE decoding and
+rounding, without Torch conversion helpers or host floating arithmetic.

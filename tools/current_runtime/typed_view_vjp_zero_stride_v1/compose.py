@@ -9,14 +9,14 @@ import stat
 
 HERE=Path(__file__).resolve().parent
 PARENT_SHA="c6c9880b122da65632044173336de67908994b665be27f54fa2862b37c6f2da9"
-SOURCE_SHA="278d88e07f1865358c41cf5873780c2e5caf0ed01414c02147854a06e53721e0"
+SOURCE_SHA="59eba191ed693a64bb306f6d5376d237dc72fe231419f2ce8462110eb662ffff"
 FUNCTION=re.compile(rb"^fn ([A-Za-z_][A-Za-z0-9_]*)\([^\n]*\n[\s\S]*?^end\n",re.M)
 CALL=re.compile(rb'("function"\s*:\s*")([A-Za-z_][A-Za-z0-9_]*)(")')
 PREFIX="typed_vjp215_"
 FALLBACK="typed_vjp_zero_stride_previous_command"
 NAMES=("admit","tensor","command","emit_response")
 CUSTOM=("axis.hepta","domain.hepta","fill.hepta","sum_pair.hepta")
-CUSTOM_SHA={"axis.hepta": "c9fd95857fc27abb48682efde33f3901082da9efaa716d562dc5f7fcbbc9310f", "domain.hepta": "c413585e8b3ee9e8d6e71543df76498c672eb13e50e6f16f376f7d6623259f37", "fill.hepta": "a6aa3a4e7dc4d0a715781c333af14580ad9a74be2285ef7b82c35684f311fb74", "sum_pair.hepta": "0048757f67a4477956b8f6640bd92bb1f6a5c4c03831a6cc58b859d8cef77e7c"}
+CUSTOM_SHA={"axis.hepta": "c9fd95857fc27abb48682efde33f3901082da9efaa716d562dc5f7fcbbc9310f", "domain.hepta": "c413585e8b3ee9e8d6e71543df76498c672eb13e50e6f16f376f7d6623259f37", "fill.hepta": "a6aa3a4e7dc4d0a715781c333af14580ad9a74be2285ef7b82c35684f311fb74", "sum_pair.hepta": "721804be2ae9799623825adc44a18034b7ce03d1740ceeb897a90f24c9430f55"}
 def need(ok,message):
     if not ok: raise ValueError(message)
 def sha(raw): return hashlib.sha256(raw).hexdigest()
