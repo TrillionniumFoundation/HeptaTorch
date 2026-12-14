@@ -10,6 +10,7 @@ HeptaTorch 使用 **HIA 原生源码**实现张量数值、对象分配、梯度
 
 | 实现或候选 | 已完成的实际工作 | 剩余验收 |
 | --- | --- | --- |
+| AD view1542 finite Owner source model | Four original cases, two release orders, 26 Owner transactions; three explicit model faults and one unchanged late refusal | [Complete finite evidence](evidence/tensor-rankn-adview1542-local-model-v1/README.md); source interpretation only |
 | Unified1524 own cold controller | Complete29-object plus link plan; original8 helpers and final20557-byte controller independently checked | Code prepared; actual host input bindings and cold launch pending |
 | Half/BFloat16/Float64 data-alias fixed3 native evidence | 3 own-ELF children, 240 frames, 1110 checks, 48 snapshots / 672 fields; all 69 evidence files restored and verified | Finite own1493 result only; no qualification transfer to1524/1542 or upstream completion |
 | Inactive HIA rank-N AD-view source | 1542 internal functions; 18 additions, 10 changes, 1514 unchanged; full parent inverse and 28-body type checks pass | Own SOURCE/cold/native lifetime/rollback remain open; default activation unchanged |
