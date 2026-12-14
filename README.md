@@ -10,6 +10,7 @@ HeptaTorch 使用 **HIA 原生源码**实现张量数值、对象分配、梯度
 
 | 实现或候选 | 已完成的实际工作 | 剩余验收 |
 | --- | --- | --- |
+| Pure17294 精确续跑与 Oracle 原归档检查 | [模式修复完整源码](evidence/tensor-adview1542-pure17294-resume-source-v1/README.md)；[只读检查1753a原H](evidence/overlap-vjp167-oracle-inspection1753a-v1/README.md) | 续跑175b7实体待核；归档检查退出0，环境尚未恢复 |
 | Wire167 native14 与 pure17294 | [完整14源及合同冻结器](evidence/overlap-vjp167-native14-source-v1/README.md)；[原纯重放安装失败](evidence/tensor-adview1542-pure17294-failure-v1/README.md) | 原生对照待实际执行；失败未计作纯重放通过 |
 | wire167 参考 SOURCE1719f 与 AD view1542 纯重放入口 | [SOURCE 实际闭合](evidence/overlap-vjp167-reference-source1719f-v1/README.md)：53输入、5原件、9拒绝及完整2077/0双流；[纯重放13源](evidence/tensor-adview1542-pure4-source-v1/README.md)完成全字审阅。 | PyTorch参考及原生VJP比较待执行；pure实际结果待核，不增加完整声明资格。 |
 | AD view1542 原生16970 完整原件 | [74 件／1,530,479 字节原始证据](evidence/tensor-adview1542-native16970-complete74-v1/README.md)全部核对；4 子进程、72 交换、88 快照的原始双流及物理正文闭合。 | 独立纯重放待执行；未新增数值 backward 或完整 PyTorch 资格。 |
