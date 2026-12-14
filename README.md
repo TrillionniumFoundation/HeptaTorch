@@ -1,5 +1,34 @@
 # HeptaTorch
 
+## HIA 1907: native tagged scalar fill and rank-N flip (2026-12-14)
+
+The additive scalar204 and flip205 implementation is now compiled and executed
+in one native image containing **1,907 HIA functions in 35 units**. Two cold
+builds have 111 byte-identical native artifacts, including ELF SHA256
+`fc04e7a34a97d38a03beb647a0c6bae6783f6234ac33704d9f648297c6f8aaf9`.
+Scalar conversion, data mutation, dimension reversal and allocation execute in
+HIA; the native application uses no host numerical fallback.
+
+The actual fixed CPU Torch 2.15.0 / AVX2 comparison passes all **8,460 scalar
+fill cases**, with 7,830 additional conversion observations, and all **942 flip
+cases**, including their expected refusals. The private reference installation
+is checked before and after collection. Flip's complete raw wire and Owner
+archive is replayed, including six real allocation failures and recovery in
+the same native children. The inherited decimal parser also passes its
+13,206 valid inputs and complete refusal/physical-replay controls on this
+new ELF. Independent reviews add 858 scalar and 192 flip boundary cases.
+
+These are explicit CPU operator qualifications. Scalar's live complete Owner
+checks do not claim an independent raw-Owner archive replay. The original four
+Half/BFloat16 differentiable-view fill cases remain on hold, and earlier broad
+parent numerical acceptance is not transferred to this new image. Whole
+declaration, derivative and subsystem closure counts remain unchanged.
+
+See the [implementation](tools/current_runtime/native_extensions_v1/README.md),
+[qualified scope and original evidence](validation/native-extensions1907/README.md),
+and [dedicated CI workflow](.github/workflows/hia1907-extensions.yml).
+The workflow has been added; the local reports do not claim a hosted CI result.
+
 ## HIA scalar1893: original decimal int64 conversion and overflow-safe fill (2026-12-13)
 
 A separately qualified successor now parses original decimal scalar bytes in
