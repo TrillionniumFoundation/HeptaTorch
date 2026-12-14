@@ -76,7 +76,7 @@ def main():
                and previous["build"] == bound and previous["sources"] == sources
                and previous["reference_custody"] == custody, "exact complete recorded native successor execution")
         q.need(previous["original_output"] == q.record(args.execution / "report.json"), "unchanged original native report")
-        q.retain(args.execution / "extended1888", previous=sources)
+        a.retain(args.execution / "extended1888", previous=sources)
     argv = [str(q.ROOT / relative), "--profile", q.PROFILE, "--build-report", str(args.build_report), "--output", str(args.output), *extra]
     if args.mode == "compare":
         argv += ["--execution", str(args.execution), "--reference", str(reference), "--wheel", str(args.wheel.resolve(strict=True))]
@@ -103,7 +103,7 @@ def main():
         receipt.update(status="PASS_ORIGINAL_FLOAT_CONTRACT_ON_CLONE1888", original_status=result["status"],
                        original_output=q.record(path), native_executed_here=args.mode == "native", torch_executed_here=False)
         if args.mode == "native":
-            q.retain(args.output / "extended1888", previous=None)
+            q.need(a.retain(args.output / "extended1888", previous=None) == sources, "complete original and successor source retention")
     except BaseException:
         receipt.update(status="FAIL_ORIGINAL_FLOAT_CONTRACT_ON_CLONE1888", traceback=traceback.format_exc())
         raise

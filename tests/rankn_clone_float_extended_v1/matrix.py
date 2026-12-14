@@ -7,9 +7,10 @@ from pathlib import Path
 import sys
 
 HERE = Path(__file__).resolve().parent
-spec = importlib.util.spec_from_file_location("extended_matrix_support", HERE / "support.py")
-q = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(q)
+spec = importlib.util.spec_from_file_location("extended_matrix_adapter", HERE / "adapters.py")
+a = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(a)
+q = a.q
 FAMILIES = ("unary", "comparison", "classification", "copysign")
 CONTROLS = ("core-controls", "comparison-controls", "classification-controls", "copysign-controls")
 
@@ -44,6 +45,7 @@ def main():
     args.output = args.output.resolve()
     args.output.mkdir(parents=True, exist_ok=True)
     fixed = q.frozen()
+    sources = a.inventory()
     bound = q.bind(args.build_report, args.build_report.parent / "heptatorch")
     steps = plan(args)
     plan_path = args.output / "plan.json"
@@ -71,10 +73,11 @@ def main():
             for stream in ("stdout", "stderr"):
                 path = args.output / "stages" / row["name"] / ("runner." + stream)
                 q.need(q.record(path) == dict(bytes=process[stream + "_bytes"], sha256=process[stream + "_sha256"]), "all original stage streams")
-        q.need(q.frozen() == fixed and q.bind(args.build_report, args.build_report.parent / "heptatorch") == bound,
-               "unchanged complete image and original source inventory")
+        q.need(q.frozen() == fixed and a.inventory() == sources
+               and q.bind(args.build_report, args.build_report.parent / "heptatorch") == bound,
+               "unchanged complete image and complete original/successor source inventory")
         report = dict(schema="heptatorch.clone-float-extended.first-phase.v1", status="PASS_FOUR_COMPLETE_ORIGINAL_FAMILIES_ON_CLONE1888",
-            stages=17, families=list(FAMILIES), build=bound,
+            stages=17, families=list(FAMILIES), build=bound, sources=sources,
             recipes=sum(fixed["families"][name]["cases"] for name in FAMILIES),
             calls=sum(fixed["families"][name]["calls"] for name in FAMILIES),
             remaining_half_families_pending=True, parent_native_acceptance_inherited=False,

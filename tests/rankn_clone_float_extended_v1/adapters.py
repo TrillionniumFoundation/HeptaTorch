@@ -14,7 +14,22 @@ ADAPTERS = {"core": "tests/rankn_float_complete_v1/adapters.py",
 
 
 def inventory():
-    return {str(p.relative_to(q.ROOT)): q.record(p) for p in q.source_paths()}
+    paths = set(q.source_paths()) | {HERE / "pin_reference.py", HERE / "reference-pins.json"}
+    return {str(p.relative_to(q.ROOT)): q.record(p) for p in sorted(paths)}
+
+
+def retain(output, previous=None):
+    current = inventory()
+    q.need(previous is None or current == previous, "whole fixed native producer and observed pin set")
+    for relative, identity in current.items():
+        raw = q.read(q.ROOT / relative, identity["sha256"])
+        destination = output / "producer" / relative
+        if previous is None:
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            destination.open("xb").write(raw)
+        else:
+            q.need(q.read(destination) == raw, "entire retained original and successor producer file")
+    return current
 
 
 def binding(profile):
@@ -34,8 +49,8 @@ def scope(profile, family, mode=None):
 
 
 def reference_context(family, root):
-    entry = q.load(HERE / "reference.py", "extended_actual_reference_custody_reader")
-    report, original = entry.verify_retained(root, family)
+    entry = q.load(HERE / "pin_reference.py", "extended_actual_reference_pin_reader")
+    report, original = entry.verify_selected(family, root)
     return report, original
 
 
