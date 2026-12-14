@@ -15,6 +15,13 @@ raw files replayed. Two independent cold builds have all 114 native artifacts
 byte-identical. The full new [execution and cold-build archives](reports/typed_view_vjp_common_v1/desktop-actual-20261214/README.md)
 are committed, with every original member read back and verified.
 
+The same1988 image separately passes the fixed three-case data-alias gate,
+all13,206 valid decimal inputs and all272 invalid integer inputs plus control
+cases, and the unchanged original44-case fill gate. Together with the four
+AD-view cases above, this executes the complete original48-case fill union on
+one image. All corresponding semantic/physical replays and1,671 complete
+original evidence files are retained in the [inherited-gate archive](reports/common1988_runtime_regressions_v1/native1988/README.md).
+
 [Independent CI run 49316921545](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/49316921545)
 is executing the exact code checkpoint `49412a8cbdf0e9f54e391ec48cb85e2c09f6bd2d`,
 including all declared inherited matrices on this same image. Its final result
