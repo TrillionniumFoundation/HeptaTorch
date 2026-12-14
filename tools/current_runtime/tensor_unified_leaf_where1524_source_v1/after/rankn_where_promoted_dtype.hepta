@@ -1,0 +1,68 @@
+fn rankn_where_promoted_dtype(s:mutbuf,left:u64,right:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,left:u64,right:u64)
+  left_dtype:u64 = call(s,left) {"function":"tensor_dtype"}
+  right_dtype:u64 = call(s,right) {"function":"tensor_dtype"}
+  f32:u64 = const() {"value":0}
+  f64:u64 = const() {"value":4}
+  i64:u64 = const() {"value":2}
+  left_f32:bool = compare.eq(left_dtype,f32)
+  right_f32:bool = compare.eq(right_dtype,f32)
+  left_f64:bool = compare.eq(left_dtype,f64)
+  right_f64:bool = compare.eq(right_dtype,f64)
+  left_i64:bool = compare.eq(left_dtype,i64)
+  right_i64:bool = compare.eq(right_dtype,i64)
+  forward_wide:bool = bool.and(left_f32,right_f64)
+  reverse_wide:bool = bool.and(left_f64,right_f32)
+  wide_pair:bool = bool.or(forward_wide,reverse_wide)
+  branch wide_pair wide(s,left,right,left_dtype,right_dtype,f64) integer_pair(s,left,right,left_dtype,right_dtype,left_f32,right_f32,left_i64,right_i64)
+block wide(w_s:mutbuf,w_left:u64,w_right:u64,w_left_dtype:u64,w_right_dtype:u64,w_target:u64)
+  w_result:u64 = call(w_s,w_left,w_right) {"function":"half_mul_result_dtype"}
+  w_exact:bool = compare.eq(w_result,w_target)
+  branch w_exact choose(w_s,w_left,w_right,w_left_dtype,w_target) rejected()
+block integer_pair(i_s:mutbuf,i_left:u64,i_right:u64,i_left_dtype:u64,i_right_dtype:u64,i_left_f32:bool,i_right_f32:bool,i_left_i64:bool,i_right_i64:bool)
+  i_forward:bool = bool.and(i_left_i64,i_right_f32)
+  i_reverse:bool = bool.and(i_left_f32,i_right_i64)
+  i_pair:bool = bool.or(i_forward,i_reverse)
+  i_target:u64 = const() {"value":0}
+  branch i_pair choose(i_s,i_left,i_right,i_left_dtype,i_target) rejected()
+block choose(ch_s:mutbuf,ch_left:u64,ch_right:u64,ch_left_dtype:u64,ch_target:u64)
+  ch_left_changes:bool = compare.ne(ch_left_dtype,ch_target)
+  ch_node:u64 = select(ch_left_changes,ch_left,ch_right)
+  ch_p:u64 = call(ch_s,ch_node) {"function":"dptr"}
+  ch_count_field:u64 = const() {"value":8}
+  ch_count_at:u64 = int.add.wrap(ch_p,ch_count_field)
+  ch_count:u64 = call(ch_s,ch_count_at) {"function":"getw"}
+  ch_dense:u64 = call(ch_s,ch_node) {"function":"rankn_i64_default_dense"}
+  ch_one:u64 = const() {"value":1}
+  ch_preserve:bool = compare.eq(ch_dense,ch_one)
+  branch ch_preserve prepare(ch_s,ch_node,ch_p,ch_target) bounded_conversion(ch_s,ch_node,ch_p,ch_target,ch_count)
+block bounded_conversion(bc_s:mutbuf,bc_node:u64,bc_p:u64,bc_target:u64,bc_count:u64)
+  bc_limit:u64 = const() {"value":262144}
+  bc_bounded:bool = compare.le(bc_count,bc_limit)
+  branch bc_bounded prepare(bc_s,bc_node,bc_p,bc_target) rejected()
+block prepare(pr_s:mutbuf,pr_node:u64,pr_p:u64,pr_target:u64)
+  pr_rank:u64 = call(pr_s,pr_p) {"function":"getw"}
+  pr_strides:u64 = call(pr_s,pr_node) {"function":"rankn_stride_base"}
+  pr_axis:u64 = const() {"value":0}
+  jump scan(pr_s,pr_rank,pr_strides,pr_axis,pr_target)
+block scan(sc_s:mutbuf,sc_rank:u64,sc_strides:u64,sc_axis:u64,sc_target:u64)
+  sc_more:bool = compare.lt(sc_axis,sc_rank)
+  branch sc_more stride(sc_s,sc_rank,sc_strides,sc_axis,sc_target) accepted(sc_target)
+block stride(st_s:mutbuf,st_rank:u64,st_strides:u64,st_axis:u64,st_target:u64)
+  st_word:u64 = const() {"value":8}
+  st_delta:u64 = int.mul.wrap(st_axis,st_word)
+  st_at:u64 = int.add.wrap(st_strides,st_delta)
+  st_value:u64 = call(st_s,st_at) {"function":"getw"}
+  st_limit:u64 = const() {"value":1152921504606846975}
+  st_bounded:bool = compare.le(st_value,st_limit)
+  st_one:u64 = const() {"value":1}
+  st_next:u64 = int.add.wrap(st_axis,st_one)
+  branch st_bounded scan(st_s,st_rank,st_strides,st_next,st_target) rejected()
+block accepted(ac_target:u64)
+  ac_one:u64 = const() {"value":1}
+  ac_encoded:u64 = int.add.wrap(ac_target,ac_one)
+  ret(ac_encoded)
+block rejected()
+  absent:u64 = const() {"value":0}
+  ret(absent)
+end

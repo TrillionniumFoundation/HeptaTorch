@@ -1,0 +1,11 @@
+# Wide .data integration over actual 1493
+
+This source package composes the already published single-function .data fix into the complete actual 1493 source. The candidate still has 1493 functions. Its SHA256 is 0433ad83c6a84c62a2b9d25fb5835d06af13c1757ada8fa972ce883a1d072ec9 and its size is 4,886,611 bytes.
+
+The complete 981-byte data_alias body is copied without alteration from published component commit b755be57bf6c26261697cf536c29a6250c147d57. Its only change relative to actual 1493 is the branch selector v28 to v22. Private dtype 3 stays on the original refusal path. Public dtype 4, 5 and 6 reach the original scalar_previous_data_alias helper. The invalid-handle, rank and AD admission, allocations, Storage sharing, distinct Version construction, transaction handling and release implementation stay in the complete unchanged parent bodies. This is a source change, not a new claim that every such runtime domain has been qualified.
+
+All other 1492 complete functions, their order and every byte outside data_alias are unchanged. project.compose() reconstructs the candidate; project.verify_source() checks the whole candidate and inverse; project.recover_parent() returns all 4,886,611 bytes of the frozen 69caa8 parent. ancestry.py additionally validates all 224 original payload files and reverses the complete 1493 to 1487 to 1486 to 1475 to 1467 chain, with a forward reconstruction at every layer.
+
+The origin files retain the original complete source, published component, original source payload, actual SOURCE report, contract and raw authority. Existing 69caa8 source and 144944 ELF remain separate. The local byte-composition check is not a parser, HIA interpreter, compiler, Tensor or Torch execution. This candidate's fixed-parser SOURCE gate, own cold build and fixed three-case native .data qualification are pending. No result from the prior 1445 candidate or the old 1493 ELF transfers to this candidate.
+
+Planned source directory: tools/current_runtime/tensor_data_alias1493_v1. Planned independent generated source: tensor-data-alias1493-draft-v1/source-v1. The intended finite native domain is the original three dense no-AD inputs (F16, BF16 and F64), with two .data calls, four bidirectional fills and three interleaved Tensor releases per input. The actual reference is independently captured; it is not a native result.

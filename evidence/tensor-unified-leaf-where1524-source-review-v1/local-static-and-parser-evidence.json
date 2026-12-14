@@ -1,0 +1,1146 @@
+{
+  "schema": "heptatorch.unified1524.actual-local-static-supplement.v1",
+  "source_review": {
+    "bytes": 2430019,
+    "sha256": "01a4d36291a4925827eb0774ef6bce9066bdb9a5183636bcc468b3562f56f031",
+    "git_blob_sha1": "22d8c4f36d32a5bdc3e282e993bc8d45ba3a3642"
+  },
+  "source_controller_unchanged": {
+    "bytes": 28873,
+    "sha256": "df5b038539b92fa69ca0384b300d4bc11a03819d593fd524f18fc203eac2c3b3",
+    "git_blob_sha1": "9bfa2a2147ebe7f22ebe59423428ac2ff1dee21c"
+  },
+  "source_payload_unchanged": {
+    "bytes": 1453943,
+    "sha256": "831574957aa3a5ee9cd83924f59a282e73f10eea0c223c651f7979b154ed9af0",
+    "git_blob_sha1": "592f082c30a267370578b75df4c7131f2d7a3ea9"
+  },
+  "exact_request_unchanged": "96f8462ed6427bf23310800ec182315a7137c016a3e620c3c529f0012f356cea",
+  "static_checker": {
+    "text": "#!/usr/bin/env python3\n\"\"\"Read-only stdlib review of unified1524 frozen SOURCE material; no product import or execution.\"\"\"\nimport ast,base64,copy,hashlib,json,re,sys\nfrom pathlib import Path\n\ndef need(value,message):\n if not value:raise AssertionError(message)\ndef pin(raw):\n return dict(bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest(),git_blob_sha1=hashlib.sha1(b\"blob \"+str(len(raw)).encode()+b\"\\0\"+raw).hexdigest())\ndef check_pin(raw,row,label):\n expected=pin(raw)\n for key,value in expected.items():need(row[key]==value,label+\" \"+key)\n return expected\ndef canonical(value):\n return json.dumps(value,sort_keys=True,separators=(\",\",\":\"),ensure_ascii=False,allow_nan=False).encode()\ndef complete_functions(raw):\n matches=list(re.finditer(rb\"^fn (\\w+)\\([^\\n]*\\n[\\s\\S]*?^end\\n\",raw,re.M))\n result={m[1].decode():m[0]for m in matches}\n need(len(result)==len(matches)==len(re.findall(rb\"^fn \",raw,re.M)),\"all whole HIA function bodies\")\n return result\ndef python_functions(text):\n module=ast.parse(text)\n lines=text.splitlines(keepends=True)\n return {node.name:\"\".join(lines[node.lineno-1:node.end_lineno])for node in module.body if isinstance(node,(ast.FunctionDef,ast.AsyncFunctionDef))}\ndef constant_assignment(text,name):\n module=ast.parse(text)\n found=[node.value for node in module.body if isinstance(node,ast.Assign)and any(isinstance(t,ast.Name)and t.id==name for t in node.targets)]\n need(len(found)==1,\"one constant assignment \"+name)\n value=found[0]\n if isinstance(value,ast.Call)and isinstance(value.func,ast.Attribute)and isinstance(value.func.value,ast.Name)and value.func.value.id==\"json\"and value.func.attr==\"loads\":\n  need(len(value.args)==1 and not value.keywords,\"literal JSON assignment \"+name)\n  return json.loads(ast.literal_eval(value.args[0]))\n return ast.literal_eval(value)\ndef whole_derivation(row,before,after):\n need(row[\"before_text\"]==before and row[\"after_text\"]==after,\"whole derivation endpoints\")\n check_pin(before.encode(),row[\"before\"],\"derivation old\")\n check_pin(after.encode(),row[\"after\"],\"derivation new\")\n current=before\n for item in row[\"edits\"]:\n  need(current.count(item[\"before\"])==1,\"unique whole forward body\")\n  current=current.replace(item[\"before\"],item[\"after\"],1)\n need(current==after,\"whole forward module\")\n for item in reversed(row[\"edits\"]):\n  need(current.count(item[\"after\"])==1,\"unique whole inverse body\")\n  current=current.replace(item[\"after\"],item[\"before\"],1)\n need(current==before,\"whole inverse module\")\n old_functions=python_functions(before);new_functions=python_functions(after)\n for name in row[\"unchanged_whole_functions\"]:\n  need(old_functions[name]==new_functions[name],\"unchanged whole helper \"+name)\n return len(row[\"edits\"]),row[\"unchanged_whole_functions\"]\n\ndef main():\n need(len(sys.argv)==4,\"review.json copies-by-Git-id-directory materialization.json\")\n review=json.loads(Path(sys.argv[1]).read_text())\n copies_root=Path(sys.argv[2]);materialization_raw=Path(sys.argv[3]).read_bytes()\n check_pin(materialization_raw,review[\"materialization\"],\"materialization exact bytes\")\n materialization=json.loads(materialization_raw)\n payload_raw=review[\"source_payload\"][\"text\"].encode()\n check_pin(payload_raw,review[\"source_payload\"],\"complete payload\")\n payload=json.loads(payload_raw)\n need(set(payload)=={\"schema\",\"inline_files\",\"auxiliary_files\"},\"exact payload schema\")\n need(payload[\"schema\"]==\"heptatorch.unified-leaf-where1524.complete-source-payload.v1\",\"payload version\")\n files=dict(payload[\"inline_files\"])\n need(len(files)==82 and len(review[\"copy_sources\"])==14,\"82 inline plus14 original copies\")\n for name,row in review[\"copy_sources\"].items():\n  raw=(copies_root/row[\"git_blob_sha1\"]).read_bytes();check_pin(raw,row,name)\n  need(name not in files and row[\"mode\"]==420,\"disjoint copy identity\")\n  files[name]=dict(text=raw.decode(\"utf-8\"),**pin(raw),mode=row[\"mode\"])\n need(len(files)==96,\"all96 source files\")\n total=0;parsed_python=0\n for name,row in files.items():\n  raw=row[\"text\"].encode();check_pin(raw,row,name);total+=len(raw)\n  need(row[\"mode\"]==420 and not Path(name).is_absolute()and\"..\"not in Path(name).parts,\"exact normalized source mode/path\")\n  if name.endswith(\".py\"):\n   ast.parse(raw,filename=name);compile(raw,name,\"exec\",dont_inherit=True,optimize=0);parsed_python+=1\n contract=json.loads(files[\"source-contract.json\"][\"text\"])\n need(set(files)==set(contract[\"local_inputs\"])|{\"source-contract.json\"}and len(contract[\"local_inputs\"])==95,\"all95 locals+contract\")\n need(set(contract[\"local_inputs\"])==set(contract[\"local_modes\"]),\"entire source mode set\")\n for name,sha in contract[\"local_inputs\"].items():need(files[name][\"sha256\"]==sha and files[name][\"mode\"]==contract[\"local_modes\"][name],\"whole source-contract binding \"+name)\n need(total==review[\"source_bytes\"] and len(review[\"source_manifest\"])==96,\"whole source bytes and manifest\")\n for row in review[\"source_manifest\"]:\n  name=row[\"relative_path\"];actual=files[name]\n  for key in(\"bytes\",\"sha256\",\"git_blob_sha1\",\"mode\"):need(actual[key]==row[key],\"complete source manifest \"+name+\" \"+key)\n  need(row[\"source_path\"]==contract[\"planned_namespace\"]+\"/\"+name,\"exact future physical source path\")\n aux=payload[\"auxiliary_files\"]\n need(len(aux)==9,\"all9 full auxiliary files\")\n for name,row in aux.items():\n  raw=row[\"text\"].encode();check_pin(raw,row,\"auxiliary \"+name);need(row[\"mode\"]==420,\"auxiliary mode\")\n  if name.endswith(\".py\"):\n   ast.parse(raw,filename=name);compile(raw,name,\"exec\",dont_inherit=True,optimize=0);parsed_python+=1\n controller=aux[\"source-controller.py\"][\"text\"];project=files[\"project.py\"][\"text\"];controls=files[\"source_controls_complete.py\"][\"text\"]\n project_config=constant_assignment(project,\"CONFIG\")\n need(constant_assignment(controller,\"SOURCE_CONTRACT\")==files[\"source-contract.json\"][\"sha256\"],\"controller whole source contract\")\n need(constant_assignment(controller,\"BUILD_CONTRACT\")==aux[\"source-build-contract.json\"][\"sha256\"],\"controller whole build contract\")\n module_records=[\n  (json.loads(aux[\"source-controller-derivation.json\"][\"text\"]),aux[\"source-controller-origin.py\"][\"text\"],controller),\n  (json.loads(files[\"project-complete-derivation.json\"][\"text\"]),files[\"origins/fill1493-project.py\"][\"text\"],project),\n  (json.loads(files[\"source-controls-complete-derivation.json\"][\"text\"]),files[\"origins/fill1493-source-controls.py\"][\"text\"],controls)\n ]\n inverse_summary=[whole_derivation(*record)for record in module_records]\n need([x[0]for x in inverse_summary]==[2,8,2],\"all full2/8/2 module inverse edits\")\n need([len(x[1])for x in inverse_summary]==[9,6,5],\"all9/6/5 whole unchanged helpers\")\n frozen=project_config[\"frozen\"]\n need(len(frozen)==82 and set(frozen)<=set(contract[\"local_inputs\"]),\"full82 frozen original and HIA bodies\")\n for name,row in frozen.items():\n  actual=files[name]\n  for key in(\"bytes\",\"sha256\",\"git_blob_sha1\",\"mode\"):need(actual[key]==row[key],\"frozen full original \"+name)\n parent=files[\"origin/common0433.hepta\"][\"text\"].encode();check_pin(parent,project_config[\"parent\"],\"whole common0433\")\n old=complete_functions(parent);need(len(old)==1493,\"common1493\")\n candidate=parent\n for name in project_config[\"changed\"]:\n  before=files[\"before/\"+name+\".hepta\"][\"text\"].encode();after=files[\"after/\"+name+\".hepta\"][\"text\"].encode()\n  need(old[name]==before and candidate.count(before)==1,\"entire changed common body \"+name)\n  candidate=candidate.replace(before,after,1)\n tail=b\"\".join(files[\"added/\"+name+\".hepta\"][\"text\"].encode()for name in project_config[\"added\"])\n candidate+=tail;check_pin(candidate,review[\"candidate\"],\"entire combined1524\")\n bodies=complete_functions(candidate)\n need(len(bodies)==1524 and list(bodies)==list(old)+project_config[\"added\"],\"whole1524 function order\")\n need(len(project_config[\"changed\"])==11 and len(project_config[\"added\"])==31 and sum(old[n]==bodies[n]for n in old)==1482,\"11changed31added1482same\")\n restored=candidate[:-len(tail)]\n for name in reversed(project_config[\"changed\"]):\n  before=files[\"before/\"+name+\".hepta\"][\"text\"].encode();after=files[\"after/\"+name+\".hepta\"][\"text\"].encode()\n  need(restored.count(after)==1,\"complete common reverse body\");restored=restored.replace(after,before,1)\n need(restored==parent,\"whole common inverse\")\n for label,revert,added,field,count in((\"leaf1505\",\"where_changed\",\"leaf_added\",\"leaf\",1505),(\"where1512\",\"leaf_changed\",\"where_added\",\"where\",1512)):\n  projected=candidate[:-len(tail)]\n  for name in reversed(project_config[revert]):\n   before=files[\"before/\"+name+\".hepta\"][\"text\"].encode();after=files[\"after/\"+name+\".hepta\"][\"text\"].encode()\n   need(projected.count(after)==1,\"whole branch inverse\");projected=projected.replace(after,before,1)\n  projected+=b\"\".join(files[\"added/\"+name+\".hepta\"][\"text\"].encode()for name in project_config[added])\n  check_pin(projected,project_config[field],label);need(len(complete_functions(projected))==count,\"whole branch denominator\")\n need(bodies[\"rankn_leaf_previous_command\"].replace(b\"fn rankn_leaf_previous_command(\",b\"fn command(\",1)==old[\"command\"],\"original163 dispatcher renamed whole\")\n for name in(\"entry\",\"data_alias\",\"typed_fill\",\"public_node\",\"valid\",\"taddr\",\"rankn_descriptor_valid\",\"rankn_checked_linear_offset\",\"rankn_command\",\"version_can_bump\",\"bump_version\",\"rankn_fill_address\",\"rankn_fill_tensor\",\"rankn_fill_emit_response\",\"rankn_fill_previous_command\"):need(bodies[name]==old[name],\"unchanged original body \"+name)\n def external(source):\n  return sorted((name,called.decode())for name,raw in source.items()for called in re.findall(rb'\\{\"function\"\\s*:\\s*\"([^\"]+)\"\\}',raw)if called.decode()not in source)\n need(external(bodies)==external(old)and len(external(bodies))==57,\"same57 external call sites\")\n catalog=json.loads(files[\"mutation-catalog.json\"][\"text\"]);mutations=constant_assignment(controls,\"MUTATIONS\")\n need(mutations==catalog[\"mutations\"]and len(mutations)==70,\"all70 full mutation specifications\")\n families={};names=set()\n for item in mutations:\n  before=files[item[\"path\"]][\"text\"].encode();need(before==bodies[item[\"function\"]],\"current whole mutation body\")\n  need(len(before)==item[\"before_bytes\"]and hashlib.sha256(before).hexdigest()==item[\"before_sha256\"],\"whole before body\")\n  a=item[\"before\"].encode();b=item[\"after\"].encode()\n  need(item[\"count\"]==1 and before.count(a)==1 and a!=b,\"one exact instruction\")\n  after=before.replace(a,b,1)\n  need(len(after)==item[\"after_bytes\"]and hashlib.sha256(after).hexdigest()==item[\"after_sha256\"]and after.count(b)==1 and after.replace(b,a,1)==before,\"whole mutation reverse\")\n  altered=candidate.replace(before,after,1)\n  need(candidate.count(before)==1 and altered.count(after)==1 and altered.replace(after,before,1)==candidate,\"whole aggregate inverse\")\n  need(len(complete_functions(altered))==1524,\"all whole mutant functions retained\")\n  families[item[\"family\"]]=families.get(item[\"family\"],0)+1\n  need(item[\"name\"]not in names,\"unique mutation label\");names.add(item[\"name\"])\n need(families=={\"retained_fill32\":32,\"new_strict_leaf17\":17,\"new_where21\":21},\"all32/17/21 construction scope\")\n build=json.loads(aux[\"source-build-contract.json\"][\"text\"])\n manifest=json.loads(files[\"expected-partition-manifest.json\"][\"text\"])\n need(manifest==build[\"expected_manifest\"]and len(manifest[\"units\"])==29,\"complete29 planned partition identities\")\n need(manifest[\"runtime\"][\"sha256\"]==hashlib.sha256(candidate).hexdigest()and manifest[\"runtime\"][\"functions\"]==1524,\"whole candidate partition binding\")\n need(manifest[\"runtime\"][\"blocks\"]==len(re.findall(rb\"^block \",candidate,re.M))==18784,\"complete planned block denominator\")\n need(manifest[\"runtime\"][\"instructions\"]==candidate.count(b\" = \")==69782,\"complete planned instruction denominator\")\n need(build[\"expected_source_variants\"]==97 and build[\"expected_identity_refusals\"]==194 and build[\"expected_actual_typed_parser_roundtrips\"]==71,\"97/194/71 complete planned scope\")\n need(build[\"own_fresh_object_count\"]==29 and build[\"own_tool_processes\"]==30,\"future29+link30 only\")\n config_raw=review[\"source_config\"][\"text\"].encode();check_pin(config_raw,review[\"source_config\"],\"complete config\")\n config=json.loads(config_raw)\n need(config[\"copy_files\"]==review[\"copy_sources\"]==constant_assignment(controller,\"EXPECTED_COPIES\"),\"all14 complete original copy identities\")\n need(config[\"materialization\"][\"sha256\"]==pin(payload_raw)[\"sha256\"]and config[\"materialization\"][\"bytes\"]==len(payload_raw)and config[\"materialization\"][\"git_blob_sha1\"]==pin(payload_raw)[\"git_blob_sha1\"]and config[\"materialization\"][\"mode\"]==384,\"exact whole external payload\")\n need(config[\"source_contract_sha256\"]==files[\"source-contract.json\"][\"sha256\"]and config[\"source_build_contract_sha256\"]==aux[\"source-build-contract.json\"][\"sha256\"],\"config exact two complete contracts\")\n intent_raw=review[\"source_intent\"][\"text\"].encode();check_pin(intent_raw,review[\"source_intent\"],\"complete exact intent\")\n intent=json.loads(intent_raw);request=intent[\"request\"]\n need(request==review[\"request_inverse\"][\"request\"]and request[\"stdin\"].encode()==config_raw and request[\"args\"][4]==controller and request[\"args\"][5]==pin(config_raw)[\"sha256\"],\"exact controller/config request\")\n need(hashlib.sha256(canonical(request)).hexdigest()==intent[\"request_canonical_sha256\"]==review[\"request_inverse\"][\"canonical_sha256\"],\"entire request canonical digest\")\n authority=json.loads(files[\"evidence/parent0433/original-authority.json\"][\"text\"])\n need(set(authority)=={\"request\",\"job_id\",\"launch_raw\",\"terminal_raw\",\"output_pages_raw\"}and authority[\"job_id\"]==\"1a2717f5f5d-10ced-15233\",\"complete original15233 identity\")\n original=authority[\"request\"]\n need(original==review[\"request_inverse\"][\"original_request\"],\"entire original actual request\")\n need(original[\"args\"][4]==aux[\"source-controller-origin.py\"][\"text\"]and hashlib.sha256(original[\"stdin\"].encode()).hexdigest()==original[\"args\"][5],\"actual ancestor whole controller/config\")\n inverse=review[\"request_inverse\"][\"edits\"]\n need([item[\"path\"]for item in inverse]==[[\"args\",4],[\"args\",5],[\"stdin\"],[\"idempotency_key\"]],\"only exact4 request values\")\n current=copy.deepcopy(original)\n for item in inverse:\n  target=current\n  for key in item[\"path\"][:-1]:target=target[key]\n  key=item[\"path\"][-1];need(target[key]==item[\"before\"],\"full request before\");target[key]=item[\"after\"]\n need(current==request,\"entire request forward\")\n for item in reversed(inverse):\n  target=current\n  for key in item[\"path\"][:-1]:target=target[key]\n  key=item[\"path\"][-1];need(target[key]==item[\"after\"],\"full request after\");target[key]=item[\"before\"]\n need(current==original,\"entire request reverse\")\n need(request[\"timeout_seconds\"]==600 and request[\"cpu_quota_percent\"]==100 and request[\"memory_max_bytes\"]==4294967296 and request[\"env\"]=={} and request[\"args\"][:4]==[\"-I\",\"-S\",\"-B\",\"-c\"]and len(request[\"stdin\"].encode())<=1048576 and intent[\"session_timeout_seconds\"]==120,\"complete unchanged SOURCE budget\")\n terminal=json.loads(authority[\"terminal_raw\"]);launch=json.loads(authority[\"launch_raw\"])\n need(launch[\"job\"][\"id\"]==authority[\"job_id\"]and launch[\"job\"][\"args\"]==original[\"args\"]and launch[\"job\"][\"executable\"]==original[\"executable\"]and launch[\"job\"][\"idempotency_key\"]==original[\"idempotency_key\"]and launch[\"job\"][\"launch_state\"]==\"launched\",\"actual original launch\")\n need(terminal[\"job_id\"]==authority[\"job_id\"]and terminal[\"state\"]==\"succeeded\"and terminal[\"exit_code\"]==0 and terminal[\"output_complete\"]and terminal[\"output_durable\"]and terminal[\"terminal_publication_confirmed\"]and not terminal[\"timed_out\"]and not terminal[\"cancelled\"],\"actual original terminal\")\n streams={\"stdout\":bytearray(),\"stderr\":bytearray()}\n for text in authority[\"output_pages_raw\"]:\n  page=json.loads(text);need(page[\"job_id\"]==authority[\"job_id\"],\"original stream identity\")\n  for name,output in streams.items():\n   row=page[name];raw=bytes.fromhex(row[\"bytes_hex\"])\n   need(row[\"offset\"]==len(output)and row[\"next_offset\"]==len(output)+len(raw)and raw==row[\"text\"].encode(),\"full raw stream offsets/hex/text\")\n   output.extend(raw)\n for name,raw in streams.items():\n  need(page[name][\"eof\"]and terminal[\"log_bytes\"][name][\"seen\"]==terminal[\"log_bytes\"][name][\"stored\"]==len(raw)and not terminal[\"log_truncated\"][name]and terminal[\"log_errors\"][name]is None,\"original doubleEOF/counters\")\n need(len(streams[\"stdout\"])==3800 and not streams[\"stderr\"]and json.loads(streams[\"stdout\"])==json.loads(files[\"evidence/parent0433/report.json\"][\"text\"]),\"whole actual3800+0 and physical report\")\n upload=materialization[\"payload\"];recovered=bytearray();upload_id=None\n for item in upload[\"chunks\"]:\n  r=item[\"request\"];raw=base64.b64decode(r[\"data_base64\"],validate=True)\n  need(item[\"offset\"]==r[\"offset\"]==len(recovered)and len(raw)==item[\"bytes\"]and hashlib.sha256(raw).hexdigest()==item[\"sha256\"]and len(raw)<=262144,\"all exact upload chunks\")\n  need(r[\"action\"]==\"chunk\"and r[\"expected_version\"]==\"absent\"and r[\"path\"]==config[\"materialization\"][\"path\"]and r[\"size\"]==len(payload_raw)and r[\"sha256\"]==pin(payload_raw)[\"sha256\"]and\"mode\"not in r,\"unchanged exact create-only payload identity\")\n  if upload_id is None:upload_id=r[\"upload_id\"]\n  need(r[\"upload_id\"]==upload_id,\"one upload identity\");recovered.extend(raw)\n need(bytes(recovered)==payload_raw and len(upload[\"chunks\"])==6,\"full planned payload transport bytes\")\n commit=upload[\"commit_request\"]\n need(commit[\"action\"]==\"commit\"and commit[\"upload_id\"]==upload_id and commit[\"sha256\"]==pin(payload_raw)[\"sha256\"]and commit[\"size\"]==len(payload_raw)and commit[\"expected_version\"]==\"absent\",\"exact whole commit\")\n m=materialization[\"intent\"];write=m[\"request\"]\n need(base64.b64decode(write[\"data_base64\"],validate=True)==intent_raw and write[\"expected_version\"]==\"absent\"and write[\"path\"]==review[\"source_intent\"][\"path\"]and\"mode\"not in write,\"entire create-only intent bytes\")\n need(upload[\"required_mode\"]==m[\"required_mode\"]==384 and upload[\"required_nlink\"]==m[\"required_nlink\"]==1,\"both complete physical-input requirements\")\n for field in(\"compiler_executed\",\"native_executed\",\"reference_executed\",\"HIA_interpreted\",\"native_qualification_transferred\"):need(contract[field]is False,\"no static execution credit\")\n need(contract[\"AD_view_cases_unimplemented\"]==project_config[\"AD_view_cases_unimplemented\"]==[36,37,38,39],\"ADview boundary unchanged\")\n result=dict(schema=\"heptatorch.unified1524.local-static-review.v1\",status=\"PASS_COMPLETE_BYTES_AST_INVERSES_AND_TRANSPORT_ONLY\",source_files=96,source_bytes=total,local_inputs=95,complete_parent_copy_Git_objects=14,inline_source_files=82,auxiliary_files=9,Python_modules_AST_and_compile_only=parsed_python,module_inverse_edit_counts=[x[0]for x in inverse_summary],unchanged_helper_counts=[len(x[1])for x in inverse_summary],whole_candidate=pin(candidate),whole_function_count=1524,unchanged_parent_functions=1482,changed_parent_functions=11,added_functions=31,complete_common_leaf_where_inverses=True,external_call_sites=57,complete_body_mutation_inverses=70,mutation_families=families,planned_source_variants=97,planned_identity_refusals=194,planned_actual_typed_parser_roundtrips=71,planned_units=29,planned_fresh_objects=29,planned_fresh_tools=30,request_changes=4,request_canonical_sha256=intent[\"request_canonical_sha256\"],original_actual_SOURCE_stdout_bytes=3800,original_actual_SOURCE_stderr_bytes=0,upload_chunks=6,whole_base64_transport_equality=True,AD_view_cases_unimplemented=[36,37,38,39],new_remote_SOURCE_executed=False,new_native_or_reference_executed=False,HIA_interpreted=False,Python_product_modules_imported=False)\n print(json.dumps(result,sort_keys=True,indent=2,allow_nan=False))\nif __name__==\"__main__\":main()\n",
+    "pin": {
+      "bytes": 19645,
+      "sha256": "4bc4d92675d2fdab850f19a0e9b9705adc885c20f68ed9b47205fafb921f6b14",
+      "git_blob_sha1": "fed152bf76738c1b86e0ebc89739f3829b92b9e8"
+    }
+  },
+  "static_first": {
+    "command": "python3 -I -S -B /dev/shm/heptatorch-runtime-validation-96be4b2d/unified1524_source_final_v1/verify_complete_frozen.py /dev/shm/heptatorch-runtime-validation-96be4b2d/unified1524_source_final_v1/complete-review.json /dev/shm/heptatorch-runtime-validation-96be4b2d/unified1524_source_final_v1/copies /dev/shm/heptatorch-runtime-validation-96be4b2d/unified1524_source_final_v1/materialization.json",
+    "SDK": {
+      "chunk_id": "657616",
+      "wall_time_seconds": 1.000644747,
+      "session_id": 65301,
+      "original_token_count": 0,
+      "output": ""
+    }
+  },
+  "static_final": {
+    "chunk_id": "6803ba",
+    "wall_time_seconds": 0.000020731,
+    "exit_code": 0,
+    "original_token_count": 429,
+    "output": "{\n  \"AD_view_cases_unimplemented\": [\n    36,\n    37,\n    38,\n    39\n  ],\n  \"HIA_interpreted\": false,\n  \"Python_modules_AST_and_compile_only\": 13,\n  \"Python_product_modules_imported\": false,\n  \"added_functions\": 31,\n  \"auxiliary_files\": 9,\n  \"changed_parent_functions\": 11,\n  \"complete_body_mutation_inverses\": 70,\n  \"complete_common_leaf_where_inverses\": true,\n  \"complete_parent_copy_Git_objects\": 14,\n  \"external_call_sites\": 57,\n  \"inline_source_files\": 82,\n  \"local_inputs\": 95,\n  \"module_inverse_edit_counts\": [\n    2,\n    8,\n    2\n  ],\n  \"mutation_families\": {\n    \"new_strict_leaf17\": 17,\n    \"new_where21\": 21,\n    \"retained_fill32\": 32\n  },\n  \"new_native_or_reference_executed\": false,\n  \"new_remote_SOURCE_executed\": false,\n  \"original_actual_SOURCE_stderr_bytes\": 0,\n  \"original_actual_SOURCE_stdout_bytes\": 3800,\n  \"planned_actual_typed_parser_roundtrips\": 71,\n  \"planned_fresh_objects\": 29,\n  \"planned_fresh_tools\": 30,\n  \"planned_identity_refusals\": 194,\n  \"planned_source_variants\": 97,\n  \"planned_units\": 29,\n  \"request_canonical_sha256\": \"96f8462ed6427bf23310800ec182315a7137c016a3e620c3c529f0012f356cea\",\n  \"request_changes\": 4,\n  \"schema\": \"heptatorch.unified1524.local-static-review.v1\",\n  \"source_bytes\": 21235210,\n  \"source_files\": 96,\n  \"status\": \"PASS_COMPLETE_BYTES_AST_INVERSES_AND_TRANSPORT_ONLY\",\n  \"unchanged_helper_counts\": [\n    9,\n    6,\n    5\n  ],\n  \"unchanged_parent_functions\": 1482,\n  \"upload_chunks\": 6,\n  \"whole_base64_transport_equality\": true,\n  \"whole_candidate\": {\n    \"bytes\": 4991576,\n    \"git_blob_sha1\": \"ccf031b134cc5b66195447b4f620e55ffbb65070\",\n    \"sha256\": \"9c0a59b100f20802542da564dc0f70af326bcc6b1e62a634d276fd0f5ba71807\"\n  },\n  \"whole_function_count\": 1524\n}\n"
+  },
+  "official_parser_checker": {
+    "text": "#!/usr/bin/env python3\n\"\"\"Execute only the frozen original SOURCE parser/partition and diagnostic codec locally.\"\"\"\nimport hashlib,importlib.util,json,sys,time,types\nfrom pathlib import Path\ndef need(value,message):\n if not value:raise AssertionError(message)\ndef sha(raw):return hashlib.sha256(raw).hexdigest()\ndef deny(event,args):\n if event in(\"subprocess.Popen\",\"os.system\",\"os.fork\",\"os.forkpty\",\"os.posix_spawn\",\"os.posix_spawnp\",\"resource.prlimit\",\"resource.setrlimit\",\"socket.connect\"):raise RuntimeError(\"local parser-only audit refuses execution/resource/network\")\n if event==\"import\"and args and(args[0]==\"torch\"or args[0].startswith(\"torch.\")):raise RuntimeError(\"local parser-only audit refuses Torch\")\ndef load_exact(path,digest,name):\n raw=path.read_bytes();need(sha(raw)==digest,\"whole original module \"+str(path))\n module=types.ModuleType(name);module.__file__=str(path);sys.modules[name]=module\n exec(compile(raw,str(path),\"exec\",dont_inherit=True,optimize=0),module.__dict__)\n return module\ndef main():\n need(len(sys.argv)==3,\"review.json new-result.json\")\n review_path=Path(sys.argv[1]);result_path=Path(sys.argv[2]);need(not result_path.exists(),\"fresh local result\")\n review=json.loads(review_path.read_bytes());payload=json.loads(review[\"source_payload\"][\"text\"]);files=payload[\"inline_files\"];aux=payload[\"auxiliary_files\"]\n for row in list(files.values())+list(aux.values()):\n  raw=row[\"text\"].encode();need(len(raw)==row[\"bytes\"]and sha(raw)==row[\"sha256\"],\"full source text hash\")\n base=review_path.parent;common=review[\"copy_sources\"][\"origin/common0433.hepta\"];candidate=(base/\"copies\"/common[\"git_blob_sha1\"]).read_bytes()\n need(len(candidate)==common[\"bytes\"]and sha(candidate)==common[\"sha256\"],\"whole original common\")\n composition=json.loads(files[\"composition.json\"][\"text\"])\n config_module=types.ModuleType(\"only_literal_project_config\")\n import ast\n tree=ast.parse(files[\"project.py\"][\"text\"])\n assignments=[x for x in tree.body if isinstance(x,ast.Assign)and any(isinstance(t,ast.Name)and t.id==\"CONFIG\"for t in x.targets)]\n config=json.loads(ast.literal_eval(assignments[0].value.args[0]))\n for name in config[\"changed\"]:\n  before=files[\"before/\"+name+\".hepta\"][\"text\"].encode();after=files[\"after/\"+name+\".hepta\"][\"text\"].encode()\n  need(candidate.count(before)==1,\"whole common body\");candidate=candidate.replace(before,after,1)\n candidate+=b\"\".join(files[\"added/\"+name+\".hepta\"][\"text\"].encode()for name in config[\"added\"])\n need(len(candidate)==review[\"candidate\"][\"bytes\"]and sha(candidate)==review[\"candidate\"][\"sha256\"],\"whole unified1524\")\n sys.addaudithook(deny);started=time.monotonic()\n prefix=\"portable/HeptaTorch/tools/current_runtime/tensor_rankn_unified1396_v2/\"\n toolkit=base/\"aux\"/prefix\n build=load_exact(toolkit/\"build_portable.py\",aux[prefix+\"build_portable.py\"][\"sha256\"],\"local1524_original_builder\")\n part=load_exact(toolkit/\"partition_portable.py\",aux[prefix+\"partition_portable.py\"][\"sha256\"],\"local1524_original_partitioner\")\n rng=aux[\"portable/HeptaTorch/tools/current_runtime/source/units/rng03.hepta\"][\"text\"].encode()\n owners=aux[prefix+\"owners.hepta\"][\"text\"].encode()\n parsed=build.parse_source(candidate)\n units=part.partition(candidate,rng,owners,\"leaf_where1524\")\n expected=json.loads(files[\"expected-partition-manifest.json\"][\"text\"])\n actual=dict(schema=\"heptatorch.complete-runtime-source.v1\",name=\"leaf_where1524\",runtime=dict(path=\"runtime.hepta\",sha256=sha(candidate),**{k:parsed[k]for k in(\"functions\",\"blocks\",\"instructions\")}),units=[dict(name=name,path=name+\".hepta\",sha256=sha(raw))for name,raw in units])\n need(actual==expected and len(units)==29,\"all29 complete actual original-partition identities\")\n virtual=base/\"virtual-partition\";raw_by_path={virtual/\"runtime.hepta\":candidate}\n raw_by_path.update({virtual/(name+\".hepta\"):raw for name,raw in units})\n def bind(path,digest):\n  raw=raw_by_path[path];need(sha(raw)==digest,\"complete partition read binding\");return raw\n checked,checked_units,summary=build.check_sources(actual,virtual,bind)\n need(checked==candidate and len(checked_units)==29 and summary==review[\"partition_static_prediction\"][\"summary\"],\"complete official parser/import signatures/limits agree with exact V8 prediction\")\n code=files[\"source_controls_complete.py\"][\"text\"].encode()\n codec=types.ModuleType(\"local1524_unchanged_diagnostic_codec\");codec.__file__=str(base/\"source_controls_complete.py\")\n exec(compile(code,codec.__file__,\"exec\",dont_inherit=True,optimize=0),codec.__dict__)\n original_controls=files[\"origins/fill1493-source-controls.py\"][\"text\"]\n old_nodes={n.name:ast.get_source_segment(original_controls,n)for n in ast.parse(original_controls).body if isinstance(n,ast.FunctionDef)}\n new_nodes={n.name:ast.get_source_segment(code.decode(),n)for n in ast.parse(code).body if isinstance(n,ast.FunctionDef)}\n for name in(\"need\",\"sha\",\"diagnostic_encode\",\"diagnostic_decode\",\"complete_diagnostic_roundtrip\"):need(new_nodes[name]==old_nodes[name],\"unchanged whole diagnostic helper\")\n baseline=codec.complete_diagnostic_roundtrip(parsed)\n baseline_bytes=(json.dumps(baseline,sort_keys=True,allow_nan=False)+\"\\n\").encode()\n baseline_pin=dict(bytes=len(baseline_bytes),sha256=sha(baseline_bytes))\n del baseline,baseline_bytes,checked_units\n rows=[]\n for item in codec.MUTATIONS:\n  before=files[item[\"path\"]][\"text\"].encode()\n  need(parsed[\"definitions\"][item[\"function\"]]==before and before.count(item[\"before\"].encode())==1,\"whole mutated function baseline\")\n  after=before.replace(item[\"before\"].encode(),item[\"after\"].encode(),1)\n  need(sha(after)==item[\"after_sha256\"]and after.replace(item[\"after\"].encode(),item[\"before\"].encode(),1)==before,\"whole mutated body inverse\")\n  mutated=candidate.replace(before,after,1);diagnostic=build.parse_source(mutated)\n  need(diagnostic[\"functions\"]==1524,\"every full variant parsed\")\n  encoded=codec.complete_diagnostic_roundtrip(diagnostic)\n  raw=(json.dumps(encoded,sort_keys=True,allow_nan=False)+\"\\n\").encode()\n  rows.append(dict(name=item[\"name\"],family=item[\"family\"],mutant_sha256=sha(mutated),whole_parser_diagnostic_bytes=len(raw),whole_parser_diagnostic_sha256=sha(raw),entire_typed_roundtrip_equal=True))\n  del diagnostic,encoded,raw,mutated\n need(len(rows)==70,\"all existing frozen70 constructions; no added cases\")\n result=dict(schema=\"heptatorch.unified1524.local-official-parser-review.v1\",status=\"PASS_LOCAL_FIXED_PARSER29_AND_71_TYPED_DIAGNOSTIC_ROUNDTRIPS_ONLY\",candidate_sha256=sha(candidate),candidate_bytes=len(candidate),functions=1524,units=29,partition_summary=summary,whole_manifest=actual,baseline_parser=baseline_pin,mutant_parsers=rows,all_existing_70_mutation_constructions=True,all_71_full_typed_roundtrips=True,source_resource_limits=build.LIMITS,seconds=time.monotonic()-started,remote_SOURCE_executed=False,compiler_executed=False,Tensor_Torch_or_HIA_executed=False,numerical_qualification_transferred=False,full_HIA_SSA_semantics_claimed=False)\n result_raw=(json.dumps(result,sort_keys=True,indent=2,allow_nan=False)+\"\\n\").encode()\n with result_path.open(\"xb\")as f:f.write(result_raw)\n need(result_path.read_bytes()==result_raw,\"complete local result\")\n print(json.dumps(dict(status=result[\"status\"],result_path=str(result_path),bytes=len(result_raw),sha256=sha(result_raw),functions=1524,units=29,parser_roundtrips=71,remote_SOURCE_executed=False),sort_keys=True),flush=True)\nif __name__==\"__main__\":main()\n",
+    "pin": {
+      "bytes": 7401,
+      "sha256": "f1879b7bfd71fc58c9a070590631ef3b739f9c083e8cc7797bf91db0d4680972",
+      "git_blob_sha1": "a34a514bfedc1567a7902bd86aec1840f13d7793"
+    }
+  },
+  "official_parser_first": {
+    "command": "python3 -I -S -B /dev/shm/heptatorch-runtime-validation-96be4b2d/unified1524_source_final_v1/verify_official_parser.py /dev/shm/heptatorch-runtime-validation-96be4b2d/unified1524_source_final_v1/complete-review.json /dev/shm/heptatorch-runtime-validation-96be4b2d/unified1524_source_final_v1/local-original-parser-result.json",
+    "SDK": {
+      "chunk_id": "7649f6",
+      "wall_time_seconds": 1.001008946,
+      "session_id": 26480,
+      "original_token_count": 0,
+      "output": ""
+    }
+  },
+  "official_parser_final": {
+    "chunk_id": "d84fac",
+    "wall_time_seconds": 0.00002645,
+    "exit_code": 0,
+    "original_token_count": 98,
+    "output": "{\"bytes\": 41675, \"functions\": 1524, \"parser_roundtrips\": 71, \"remote_SOURCE_executed\": false, \"result_path\": \"/dev/shm/heptatorch-runtime-validation-96be4b2d/unified1524_source_final_v1/local-original-parser-result.json\", \"sha256\": \"dc7a746ff84dedf01ae32212b224c5a9cf951ba1f58b604151dd49019c9b465f\", \"status\": \"PASS_LOCAL_FIXED_PARSER29_AND_71_TYPED_DIAGNOSTIC_ROUNDTRIPS_ONLY\", \"units\": 29}\n"
+  },
+  "official_parser_complete_result": {
+    "text": "{\n  \"Tensor_Torch_or_HIA_executed\": false,\n  \"all_71_full_typed_roundtrips\": true,\n  \"all_existing_70_mutation_constructions\": true,\n  \"baseline_parser\": {\n    \"bytes\": 10724243,\n    \"sha256\": \"b3bb01b151c846d4bdc4f4c299094741c6a67fa1141b6b47f2c95e524dd4f011\"\n  },\n  \"candidate_bytes\": 4991576,\n  \"candidate_sha256\": \"9c0a59b100f20802542da564dc0f70af326bcc6b1e62a634d276fd0f5ba71807\",\n  \"compiler_executed\": false,\n  \"full_HIA_SSA_semantics_claimed\": false,\n  \"functions\": 1524,\n  \"mutant_parsers\": [\n    {\n      \"entire_typed_roundtrip_equal\": true,\n      \"family\": \"retained_fill32\",\n      \"mutant_sha256\": \"f05b39666e5299e3fbca44e1819d00fd01db2c58c3410373a3785f2be0a0cdb7\",\n      \"name\": \"route-163-guard-wrong\",\n      \"whole_parser_diagnostic_bytes\": 10724243,\n      \"whole_parser_diagnostic_sha256\": \"841cba90c583e43bd453ed876fec0a2676b08b328d113cdfd08d314b27023a91\"\n    },\n    {\n      \"entire_typed_roundtrip_equal\": true,\n      \"family\": \"retained_fill32\",\n      \"mutant_sha256\": \"497dc9d465685f9f2bc548a557965a2809b130959396f961031aaaac6668c8fd\",\n      \"name\": \"route-selected-bypassed\",\n      \"whole_parser_diagnostic_bytes\": 10724230,\n      \"whole_parser_diagnostic_sha256\": \"c316f0226df6a5a138aacac488ff4eecee0e94f414014e507369f58899048c16\"\n    },\n    {\n      \"entire_typed_roundtrip_equal\": true,\n      \"family\": \"retained_fill32\",\n      \"mutant_sha256\": \"63546dd5cf19cc92b5d5dbd1a1e9c2b76adc5e74e55a3f6116b3447cb020aba0\",\n      \"name\": \"emitter-wrong-opcode\",\n      \"whole_parser_diagnostic_bytes\": 10724243,\n      \"whole_parser_diagnostic_sha256\": \"036fe14aefa217a1067096ffde97223739a41c4825abce8c0f1268893cd38411\"\n    },\n    {\n      \"entire_typed_roundtrip_equal\": true,\n      \"family\": \"retained_fill32\",\n      \"mutant_sha256\": \"bed2356e5ee15648b64a2cb081fe5a8b3cd1241e41983cb06ab452d5bb5b04c5\",\n      \"name\": \"emitter-error-result-leaked\",\n      \"whole_parser_diagnostic_bytes\": 10724251,\n      \"whole_parser_diagnostic_sha256\": \"e63fbfb5419d9c10ee66abe367632193d316738b54d77e186111603a91c4dfac\"\n    },\n    {\n      \"entire_typed_roundtrip_equal\": true,\n      \"family\": \"retained_fill32\",\n      \"mutant_sha256\": \"9cf2b638451845851c908372b9ba7667d17594d3a0f92ee431941d6da5ae017c\",\n      \"name\": \"admission-old-rank-four\",\n      \"whole_parser_diagnostic_bytes\": 10724198,\n      \"whole_parser_diagnostic_sha256\": \"0aaa438d20c6f6b057abc160dcd029cb7aa51763f1a681caacb638cb5f050479\"\n    },\n    {\n      \"entire_typed_roundtrip_equal\": true,\n      \"family\": \"retained_fill32\",\n      \"mutant_sha256\": \"8c9ec706e3c6a602feb51c2cd797f4a94f9a72a9534567c8727d501f27c7b012\",\n      \"name\": \"admission-descriptor-bypassed\",\n      \"whole_parser_diagnostic_bytes\": 10724091,\n      \"whole_parser_diagnostic_sha256\": \"9565e18647f014bf208361032bb82dc3ab57678cd4319889832422c6b1802cf0\"\n    },\n    {\n      \"entire_typed_roundtrip_equal\": true,\n      \"family\": \"retained_fill32\",\n      \"mutant_sha256\": \"f73edcfa68732eb79bf6a873dd11967bc5b3c70eee7ef50ab470bbb9ed58dc16\",\n      \"name\": \"admission-grad-one-field\",\n      \"whole_parser_diagnostic_bytes\": 10724231,\n      \"whole_parser_diagnostic_sha256\": \"14145b2471a335fd49093d016f02d9b6ac7f1668b9f694fe5396ccee198e34d7\"\n    },\n    {\n      \"entire_typed_roundtrip_equal\": true,\n      \"family\": \"retained_fill32\",\n      \"mutant_sha256\": \"f26d4755587b750ebb3d0547ed6eb16bac9facf8843263886cb40b264abe4061\",\n      \"name\": \"admission-grad-check-bypassed\",\n      \"whole_parser_diagnostic_bytes\": 10724245,\n      \"whole_parser_diagnostic_sha256\": \"42eeb20bc9c820323fe63748a03139f8deec8f9fb2ef5cfdff9a9dfd22a25d07\"\n    },\n    {\n      \"entire_typed_roundtrip_equal\": true,\n      \"family\": \"retained_fill32\",\n      \"mutant_sha256\": \"42be9020a7f590bfda6bc14281b662ee1791aa81bb8f2c8ac3b42a086775c523\",\n      \"name\": \"address-index-equality-admitted\",\n      \"whole_parser_diagnostic_bytes\": 10724243,\n      \"whole_parser_diagnostic_sha256\": \"3669891804c2cf0aa3db56cb353d59e4fd92a3b4b00caac37ebba78ff80dd66f\"\n    },\n    {\n      \"entire_typed_roundtrip_equal\": true,\n      \"family\": \"retained_fill32\",\n      \"mutant_sha256\": \"420b28c9e7d641b4e2f54d9e66e86004eacf6759ce05fc7a13f93c045cb4d54c\",\n      \"name\": \"address-shape-stride-swapped\",\n      \"whole_parser_diagnostic_bytes\": 10724216,\n      \"whole_parser_diagnostic_sha256\": \"9daa2d7ca9b11834d616d6e28f944f8115d85e7acd753d51204e830afd31dc72\"\n    },\n    {\n      \"entire_typed_roundtrip_equal\": true,\n      \"family\": \"retained_fill32\",\n      \"mutant_sha256\": \"d0f925d1408c89bf1fd213f81aa3ceb0f1a84a6f258831ad17e1c84331d6a012\",\n      \"name\": \"address-width-zero-admitted\",\n      \"whole_parser_diagnostic_bytes\": 10724243,\n      \"whole_parser_diagnostic_sha256\": \"40d224d19d01c82d989d858a77e4245da3a09a126a9eec050847540829e99585\"\n    },\n    {\n      \"entire_typed_roundtrip_equal\": true,\n      \"family\": \"retained_fill32\",\n      \"mutant_sha256\": \"3339683e8371422d075b96d4d23ab13899b2be69f7a05d11eca8ffd83feb20a0\",\n      \"name\": \"address-offset-reversed\",\n      \"whole_parser_diagnostic_bytes\": 10724243,\n      \"whole_parser_diagnostic_sha256\": \"0c0d834a9de80d86cbabb56dda42e1e904033db58e52584a15588bbe552e76ea\"\n    },\n    {\n      \"entire_typed_roundtrip_equal\": true,\n      \"family\": \"retained_fill32\",\n      \"mutant_sha256\": \"b4d05b7ca32ff574b51b83700a7489b312d58b7f535e346ebaddc767d3bbfad5\",\n      \"name\": \"address-offset-not-subtracted\",\n      \"whole_parser_diagnostic_bytes\": 10724243,\n      \"whole_parser_diagnostic_sha256\": \"f07f178f617d5567d5a7269c9839e64769b6788efd89a6373427967d514308dc\"\n    },\n    {\n      \"entire_typed_roundtrip_equal\": true,\n      \"family\": \"retained_fill32\",\n      \"mutant_sha256\": \"7868b4638f05494c39b9a1c96618f794d20086816251c71b297650ee34774eca\",\n      \"name\": \"address-capacity-kept-as-bytes\",\n      \"whole_parser_diagnostic_bytes\": 10724251,\n      \"whole_parser_diagnostic_sha256\": \"cf4fad79ffe62e707aaf6c9ba5d51d8e8c835a0fd8d3fd87d5b33d6c8a3f4c01\"\n    },\n    {\n      \"entire_typed_roundtrip_equal\": true,\n      \"family\": \"retained_fill32\",\n      \"mutant_sha256\": \"5c970db6c3301946d311b10bde836fcb9a6bbe34ebdfc6d62b3068840367fa1d\",\n      \"name\": \"address-zero-encoding-admitted\",\n      \"whole_parser_diagnostic_bytes\": 10724243,\n      \"whole_parser_diagnostic_sha256\": \"65498409d369ed80de8f2e6bce903fd670f895a68d001cf2a593a8c1c7e944d2\"\n    },\n    {\n      \"entire_typed_roundtrip_equal\": true,\n      \"family\": \"retained_fill32\",\n      \"mutant_sha256\": \"c0fb0aaa95e9325ed6513e28ac1deb26e925ed21b2848a5a80a4cea75fbf2b8e\",\n      \"name\": \"address-plus-one-not-decoded\",\n      \"whole_parser_diagnostic_bytes\": 10724243,\n      \"whole_parser_diagnostic_sha256\": \"878e60502708735ba510b919a8116b011499eede9e24636d8d9c3bd71cdb16de\"\n    },\n    {\n      \"entire_typed_roundtrip_equal\": true,\n      \"family\": \"retained_fill32\",\n      \"mutant_sha256\": \"a6db0631759da324f4e4df08311f745681ae7ac72e3ee2997d18ab69a20e9c12\",\n      \"name\": \"address-width-not-applied\",\n      \"whole_parser_diagnostic_bytes\": 10724243,\n      \"whole_parser_diagnostic_sha256\": \"dbff044cafb6c40ba297aecae76e6a75ae83866ab98d6a6570c4535f83bd5973\"\n    },\n    {\n      \"entire_typed_roundtrip_equal\": true,\n      \"family\": \"retained_fill32\",\n      \"mutant_sha256\": \"87b57d532afd4f03e6440ec492edce0c35402e72933a08d5ee7b00d946962704\",\n      \"name\": \"address-base-slot-changed\",\n      \"whole_parser_diagnostic_bytes\": 10724243,\n      \"whole_parser_diagnostic_sha256\": \"e79f07f75393bffa086ec587a92900512a716f41019c12bfb1645fab5206ec4c\"\n    },\n    {\n      \"entire_typed_roundtrip_equal\": true,\n      \"family\": \"retained_fill32\",\n      \"mutant_sha256\": \"34f057e915f915d87783b60b307f7d78c9dd128a2e02f1ffaf76b23e5e6fcd8d\",\n      \"name\": \"tensor-no-grad-range-weakened\",\n      \"whole_parser_diagnostic_bytes\": 10724243,\n      \"whole_parser_diagnostic_sha256\": \"7771708f47f1e7c914d57d79f0f0d1ed7de4a928e3eb898d2298320e1d6804be\"\n    },\n    {\n      \"entire_typed_roundtrip_equal\": true,\n      \"family\": \"retained_fill32\",\n      \"mutant_sha256\": \"1ad2437cb98f1cb5bb2af77230209a81e569ee7e708d2375a3357bdfc1d3899b\",\n      \"name\": \"tensor-f32-word-highbits-weakened\",\n      \"whole_parser_diagnostic_bytes\": 10724263,\n      \"whole_parser_diagnostic_sha256\": \"62a94bca69622f7911102745f1faae4f75aabbc36812265728dea0771691be23\"\n    },\n    {\n      \"entire_typed_roundtrip_equal\": true,\n      \"family\": \"retained_fill32\",\n      \"mutant_sha256\": \"7eb7a1b58134c221604225902d4863a030a5e79cb29909c707be630058cf2441\",\n      \"name\": \"tensor-half-word-highbits-weakened\",\n      \"whole_parser_diagnostic_bytes\": 10724253,\n      \"whole_parser_diagnostic_sha256\": \"f152de3a0f7cfeefa435cdfb31044341fda240305ed18b5489e7e58d36d6bb33\"\n    },\n    {\n      \"entire_typed_roundtrip_equal\": true,\n      \"family\": \"retained_fill32\",\n      \"mutant_sha256\": \"0b9e183a2e2b73524b196ffee2414a082ac703dfbc3d7252ec949935047d4a4e\",\n      \"name\": \"tensor-bool-word-reversed\",\n      \"whole_parser_diagnostic_bytes\": 10724243,\n      \"whole_parser_diagnostic_sha256\": \"d77d7c93991b15edabd04050909e9f676fb04a1ebfe5cba830977e97f5562180\"\n    },\n    {\n      \"entire_typed_roundtrip_equal\": true,\n      \"family\": \"retained_fill32\",\n      \"mutant_sha256\": \"af31c9a8d1d639d4e7b1d2458157eb45830b099c86ae9bc9e2b74aabb5dcf9da\",\n      \"name\": \"tensor-version-precheck-removed\",\n      \"whole_parser_diagnostic_bytes\": 10724152,\n      \"whole_parser_diagnostic_sha256\": \"9b29df6d47df82e40ef040660d21039d3a6599e87584347cdaa163c67bef767b\"\n    },\n    {\n      \"entire_typed_roundtrip_equal\": true,\n      \"family\": \"retained_fill32\",\n      \"mutant_sha256\": \"9c64bb1178c1a093285b054e5004b980afd992da890f7eec8f78d40ce87aacc0\",\n      \"name\": \"tensor-loop-off-by-one\",\n      \"whole_parser_diagnostic_bytes\": 10724243,\n      \"whole_parser_diagnostic_sha256\": \"7be844af2ea4f8d96ec9a94ac6cf299897bb6ea5182b581a0632e5df398e5a35\"\n    },\n    {\n      \"entire_typed_roundtrip_equal\": true,\n      \"family\": \"retained_fill32\",\n      \"mutant_sha256\": \"6b1246082f10c3824191d9cf9b561724c860ad12384ff5925d05393678683630\",\n      \"name\": \"tensor-address-old-inline\",\n      \"whole_parser_diagnostic_bytes\": 10724204,\n      \"whole_parser_diagnostic_sha256\": \"a294dccd4eee51d164de34d83294907f1845511aee2011d0da4d083bbc910cc4\"\n    },\n    {\n      \"entire_typed_roundtrip_equal\": true,\n      \"family\": \"retained_fill32\",\n      \"mutant_sha256\": \"1ef5a2c4752c91162313cf90680b417bb6e6d7fbdf89927e93ccab708bb8328f\",\n      \"name\": \"tensor-address-error-store\",\n      \"whole_parser_diagnostic_bytes\": 10724243,\n      \"whole_parser_diagnostic_sha256\": \"fba12fa132823516412746a9fe022f0f73da4d4d4ae37270b549abda9368b29e\"\n    },\n    {\n      \"entire_typed_roundtrip_equal\": true,\n      \"family\": \"retained_fill32\",\n      \"mutant_sha256\": \"8c9a05550f94e80fe2b1cbffd5e87484ae855b1514623d7b94cac281b428bb3d\",\n      \"name\": \"tensor-version-bump-removed\",\n      \"whole_parser_diagnostic_bytes\": 10724170,\n      \"whole_parser_diagnostic_sha256\": \"50de47fdc69fc7402ae30dfe090986c5a3e207d5651ebb0a027a3b65172dd071\"\n    },\n    {\n      \"entire_typed_roundtrip_equal\": true,\n      \"family\": \"retained_fill32\",\n      \"mutant_sha256\": \"35faadfa30da3dcab658f6115df69e37ffabbab26f102de31aef6c1cebb1b211\",\n      \"name\": \"command-version-action-two\",\n      \"whole_parser_diagnostic_bytes\": 10724243,\n      \"whole_parser_diagnostic_sha256\": \"1bb4655ecb32f4fdcfb549f9b98b441510ef02b36419d91819b97c95c844c2a6\"\n    },\n    {\n      \"entire_typed_roundtrip_equal\": true,\n      \"family\": \"retained_fill32\",\n      \"mutant_sha256\": \"59044419c25ce38a4303e669eb7a0a519493a050c5063910cf2bb7b77c56a265\",\n      \"name\": \"command-reserved7-unchecked\",\n      \"whole_parser_diagnostic_bytes\": 10724243,\n      \"whole_parser_diagnostic_sha256\": \"45c63f2c0f862df0269e5501165f740cdb1779aaefb6a628763edf4633bd008d\"\n    },\n    {\n      \"entire_typed_roundtrip_equal\": true,\n      \"family\": \"retained_fill32\",\n      \"mutant_sha256\": \"80307d69c5735d2d8a7ab078d3b53f95f4cca5b10806b2f9599d47f69f8feb98\",\n      \"name\": \"command-old-public-node\",\n      \"whole_parser_diagnostic_bytes\": 10724225,\n      \"whole_parser_diagnostic_sha256\": \"1bf1d7488b61f4856d08a5c735b2591d3db26f07b184e79f3a438bd7845e7097\"\n    },\n    {\n      \"entire_typed_roundtrip_equal\": true,\n      \"family\": \"retained_fill32\",\n      \"mutant_sha256\": \"cea547066a82e87f59d24c9bf03c23048cd12d59d50c81e21894818fcfb8add8\",\n      \"name\": \"command-no-grad-wrong-offset\",\n      \"whole_parser_diagnostic_bytes\": 10724243,\n      \"whole_parser_diagnostic_sha256\": \"5b26c86cb2c6dab1de5665b49df7aa6f8bd2ae5ac0d6498a33271e005371255f\"\n    },\n    {\n      \"entire_typed_roundtrip_equal\": true,\n      \"family\": \"retained_fill32\",\n      \"mutant_sha256\": \"42ad8b148567f1a0571264023006d6355b3c247ded26dc465b47a4dade8f13b9\",\n      \"name\": \"command-finish-ack-lost\",\n      \"whole_parser_diagnostic_bytes\": 10724241,\n      \"whole_parser_diagnostic_sha256\": \"4d3cb32ce8a3c6ca28e4f5e285e1bf6073e5a927622bbdd9f297e2217010ce1b\"\n    },\n    {\n      \"entire_typed_roundtrip_equal\": true,\n      \"family\": \"new_strict_leaf17\",\n      \"mutant_sha256\": \"47ce9dcc84d224f7b539d16e358268320c69af5980f6c30bceb4a30ed4821bb6\",\n      \"name\": \"leaf-route-164-guard\",\n      \"whole_parser_diagnostic_bytes\": 10724243,\n      \"whole_parser_diagnostic_sha256\": \"7118600411591830ba472947145f65bb9e0be30e496fda7c6ec4fac87e353aed\"\n    },\n    {\n      \"entire_typed_roundtrip_equal\": true,\n      \"family\": \"new_strict_leaf17\",\n      \"mutant_sha256\": \"cc97cf213fc25d480e9f31d0ad2eed2121647797fbf11a6c4e8ecc3d2995aa35\",\n      \"name\": \"leaf-route-bypassed\",\n      \"whole_parser_diagnostic_bytes\": 10724230,\n      \"whole_parser_diagnostic_sha256\": \"d46c9d839f5ccae64950219f8aac1909b8f9e14e625cf18d727e4504a495f5ec\"\n    },\n    {\n      \"entire_typed_roundtrip_equal\": true,\n      \"family\": \"new_strict_leaf17\",\n      \"mutant_sha256\": \"6ac89f7d4de43fbd6c5a012570105cfbc8c1025f69c440b6c0836ed97599b8f0\",\n      \"name\": \"leaf-geometry-rank65\",\n      \"whole_parser_diagnostic_bytes\": 10724243,\n      \"whole_parser_diagnostic_sha256\": \"8eec92cc1ef8c1681dd4ac24da9049a132a55491c123b5138e7fedd56f1f3697\"\n    },\n    {\n      \"entire_typed_roundtrip_equal\": true,\n      \"family\": \"new_strict_leaf17\",\n      \"mutant_sha256\": \"57bc9314c916847d17d35ca47143dc916e8fb09956487fb8bc1738fca5c70f0d\",\n      \"name\": \"leaf-requires-exact-value\",\n      \"whole_parser_diagnostic_bytes\": 10724233,\n      \"whole_parser_diagnostic_sha256\": \"fcd6b87805bdbf882e752c4f579256a9739534861e401f019c97d9d24e6a8cc5\"\n    },\n    {\n      \"entire_typed_roundtrip_equal\": true,\n      \"family\": \"new_strict_leaf17\",\n      \"mutant_sha256\": \"8463250df059772ec75246311171c0e877e0a484d1c0850a96db6c1de2f2a30d\",\n      \"name\": \"leaf-nonfloat-state\",\n      \"whole_parser_diagnostic_bytes\": 10724241,\n      \"whole_parser_diagnostic_sha256\": \"4213c59bb346fb35dc1188530930138bc75bea2ad85f0476e302f50c20941dc6\"\n    },\n    {\n      \"entire_typed_roundtrip_equal\": true,\n      \"family\": \"new_strict_leaf17\",\n      \"mutant_sha256\": \"a50b89a8060cf418e8115228d2f847ef67ccf273973889cbb72f9caf118ce38e\",\n      \"name\": \"leaf-wrong-root-admitted\",\n      \"whole_parser_diagnostic_bytes\": 10724243,\n      \"whole_parser_diagnostic_sha256\": \"7aa1aaef1a5d25099cc23b32fcf4766bdb5f3bb9ab5df66b7df033a9a8c10cff\"\n    },\n    {\n      \"entire_typed_roundtrip_equal\": true,\n      \"family\": \"new_strict_leaf17\",\n      \"mutant_sha256\": \"218d5dc36031ef1c817110ab7d2da013b1cb5dd1d060186402b1469b8f93841d\",\n      \"name\": \"leaf-history-bypassed\",\n      \"whole_parser_diagnostic_bytes\": 10724237,\n      \"whole_parser_diagnostic_sha256\": \"d14e2e15e10ef3a74b9bc44b1bb872acf0e954e51e8909e2556d8ac817858eb0\"\n    },\n    {\n      \"entire_typed_roundtrip_equal\": true,\n      \"family\": \"new_strict_leaf17\",\n      \"mutant_sha256\": \"fc6f0b35acd4a7a160e7aedf0e0cdc8d764a5cb8bcc34d9f60b468ceee527719\",\n      \"name\": \"leaf-Version-live-reversed\",\n      \"whole_parser_diagnostic_bytes\": 10724243,\n      \"whole_parser_diagnostic_sha256\": \"f15ee9d5a13440685774bcbbe23ee3e363f9f3e5b657631d3e3bbd0bc989ffcc\"\n    },\n    {\n      \"entire_typed_roundtrip_equal\": true,\n      \"family\": \"new_strict_leaf17\",\n      \"mutant_sha256\": \"ee2e4bf4404000af8157608de95e9cb0c38dffa927dc55bb897c88538d016ccd\",\n      \"name\": \"leaf-enable-wrong-field\",\n      \"whole_parser_diagnostic_bytes\": 10724243,\n      \"whole_parser_diagnostic_sha256\": \"fabd9bc7da4a3749b8436b2c45d4ef175c9fdf58dfe1a07d3f6c36993431ed14\"\n    },\n    {\n      \"entire_typed_roundtrip_equal\": true,\n      \"family\": \"new_strict_leaf17\",\n      \"mutant_sha256\": \"1a524a49ac64ed3383af48b2c29fd08da9f49b324f91c874bdd958b52e08d5ac\",\n      \"name\": \"leaf-enable-state-bypassed\",\n      \"whole_parser_diagnostic_bytes\": 10724130,\n      \"whole_parser_diagnostic_sha256\": \"38e384cca2881f44d19b4a303a8aae667f0816da95933f809dcb1113a466aea5\"\n    },\n    {\n      \"entire_typed_roundtrip_equal\": true,\n      \"family\": \"new_strict_leaf17\",\n      \"mutant_sha256\": \"2fe9a0da240769d63ac26842a601c0dddb55efb6d966b95835f5d329e2085f68\",\n      \"name\": \"leaf-union-unconditional\",\n      \"whole_parser_diagnostic_bytes\": 10724127,\n      \"whole_parser_diagnostic_sha256\": \"a88ff7e5b0a9f3f77dee9d802035afeaa1b674a15aa6e46a5265d4297e2cd9c3\"\n    },\n    {\n      \"entire_typed_roundtrip_equal\": true,\n      \"family\": \"new_strict_leaf17\",\n      \"mutant_sha256\": \"757b37eaa93902969ecc44872bfa8edb2b85cf4ed5bb9fcd5b0150d00fec406f\",\n      \"name\": \"leaf-lookup-old-rank4\",\n      \"whole_parser_diagnostic_bytes\": 10724198,\n      \"whole_parser_diagnostic_sha256\": \"76c878f721bb54d62bd3a8f9aded5ba3fa4db095b10cd21ab5841902d181656a\"\n    },\n    {\n      \"entire_typed_roundtrip_equal\": true,\n      \"family\": \"new_strict_leaf17\",\n      \"mutant_sha256\": \"bbe9c2b40bf4fadff8911606cf279330acee8400b5e3817f6a723081b3b542b0\",\n      \"name\": \"leaf-drop-last-reference\",\n      \"whole_parser_diagnostic_bytes\": 10724243,\n      \"whole_parser_diagnostic_sha256\": \"5d1d296260cebbed33700f71f57c24487b5109552d65fe748561a5c127c3be8d\"\n    },\n    {\n      \"entire_typed_roundtrip_equal\": true,\n      \"family\": \"new_strict_leaf17\",\n      \"mutant_sha256\": \"aaf921901868bbd18db0c2a3da3ee177a27afb2716926584218cba9a45f394a4\",\n      \"name\": \"leaf-alias-extra-payload\",\n      \"whole_parser_diagnostic_bytes\": 10724233,\n      \"whole_parser_diagnostic_sha256\": \"f9206ac709f8a7ced2c6b749c2e5f213edd5a5c75ba7160908c04f9a9e2436cf\"\n    },\n    {\n      \"entire_typed_roundtrip_equal\": true,\n      \"family\": \"new_strict_leaf17\",\n      \"mutant_sha256\": \"69b2d97bfe37a45913bc133575f2054022ef40a92b17a472bb42bf37e337c0b0\",\n      \"name\": \"leaf-command-unknown-action\",\n      \"whole_parser_diagnostic_bytes\": 10724243,\n      \"whole_parser_diagnostic_sha256\": \"f83a76321715845b52f6ad11f2051a7e8abba4111caad6f61def4adc1b07184a\"\n    },\n    {\n      \"entire_typed_roundtrip_equal\": true,\n      \"family\": \"new_strict_leaf17\",\n      \"mutant_sha256\": \"acbff794f0c619f2ee882498c43b959d3c9f2ce15eee038b3d88f0ec1679f713\",\n      \"name\": \"leaf-command-reserved7\",\n      \"whole_parser_diagnostic_bytes\": 10724243,\n      \"whole_parser_diagnostic_sha256\": \"ac0cc4e8fca9fcb93d9585f20383252c6fd1104deb1ad2d40697990fbae3d7f0\"\n    },\n    {\n      \"entire_typed_roundtrip_equal\": true,\n      \"family\": \"new_strict_leaf17\",\n      \"mutant_sha256\": \"5294d2b771de64a5e977390cb4b9e0236ee3c6be54b8bf9d7cd800d4bbc81026\",\n      \"name\": \"leaf-admit-class-bypassed\",\n      \"whole_parser_diagnostic_bytes\": 10724127,\n      \"whole_parser_diagnostic_sha256\": \"185fbb2e0193f97400c34dfb011efb47575afd5097eb9ae3bec30a44bf004d41\"\n    },\n    {\n      \"entire_typed_roundtrip_equal\": true,\n      \"family\": \"new_where21\",\n      \"mutant_sha256\": \"fa283e192b2ee481a3f3f2d88a0f7fc747d04aee911b0cc83eda71fab92757bd\",\n      \"name\": \"where-whole-rankn_where_tensor\",\n      \"whole_parser_diagnostic_bytes\": 10724243,\n      \"whole_parser_diagnostic_sha256\": \"ebec06ac79cbf57a610dc4890dcf7d2d273517e5b4d26addf831839c4aaad3b8\"\n    },\n    {\n      \"entire_typed_roundtrip_equal\": true,\n      \"family\": \"new_where21\",\n      \"mutant_sha256\": \"374634597c29aa1cde928951aa9d71b0ed49471496b73fb4d7d5ba393dc5f0fe\",\n      \"name\": \"where-whole-rankn_where_promoted_dtype\",\n      \"whole_parser_diagnostic_bytes\": 10724243,\n      \"whole_parser_diagnostic_sha256\": \"f2f9cbc6ea0f91578962253a5fd49ef071d478f8fe9d6e73debffb930240762d\"\n    },\n    {\n      \"entire_typed_roundtrip_equal\": true,\n      \"family\": \"new_where21\",\n      \"mutant_sha256\": \"606cd33249cbd79b9db778aec5b70c64e4d82713c44939d8acb4d7927fe91c5e\",\n      \"name\": \"where-whole-rankn_where_geometry_pointer\",\n      \"whole_parser_diagnostic_bytes\": 10724373,\n      \"whole_parser_diagnostic_sha256\": \"2a98a689a284c5b4f3e8907cf58d57f91aceba570fb69b00acd26b469b19ff8f\"\n    },\n    {\n      \"entire_typed_roundtrip_equal\": true,\n      \"family\": \"new_where21\",\n      \"mutant_sha256\": \"cd18a0f5ac11d52e983ca6e86d0110cc4057c578f6808fd15541cffe286e4ef8\",\n      \"name\": \"where-whole-rankn_where_geometry_shape\",\n      \"whole_parser_diagnostic_bytes\": 10724243,\n      \"whole_parser_diagnostic_sha256\": \"9d15b80c88588539b572bd78eebb7ecd8123a760285d37a3cb14dcf361f3392e\"\n    },\n    {\n      \"entire_typed_roundtrip_equal\": true,\n      \"family\": \"new_where21\",\n      \"mutant_sha256\": \"bc2e7e45619304d8e421092efe64e87ec9ef1a7e21ab61b68fe74c92e4d6357b\",\n      \"name\": \"where-whole-rankn_where_geometry_strides\",\n      \"whole_parser_diagnostic_bytes\": 10724243,\n      \"whole_parser_diagnostic_sha256\": \"461deb2480b098d01f72419b9c72f17e35c6dd18b1dd7896e245f2ae750c856d\"\n    },\n    {\n      \"entire_typed_roundtrip_equal\": true,\n      \"family\": \"new_where21\",\n      \"mutant_sha256\": \"1352eb04fdac88510233d6b10221f7b1215320176a2b29dd583e637e3bd0e289\",\n      \"name\": \"where-whole-rankn_where_geometry_dtype\",\n      \"whole_parser_diagnostic_bytes\": 10724243,\n      \"whole_parser_diagnostic_sha256\": \"e06989ccf9e423599f5aaa410ca02fd38770c2f70f8ca0a05235faa40eae0dbb\"\n    },\n    {\n      \"entire_typed_roundtrip_equal\": true,\n      \"family\": \"new_where21\",\n      \"mutant_sha256\": \"7736c1414a525c6cb8bc32a48f50027d676cf539c424c152ad22283236290c83\",\n      \"name\": \"where-whole-rankn_where_geometry_equal\",\n      \"whole_parser_diagnostic_bytes\": 10724243,\n      \"whole_parser_diagnostic_sha256\": \"ce882b580fe58b7da28d1674d25e0ca45eae2ad5c5f1ee7f4a2a267737733033\"\n    },\n    {\n      \"entire_typed_roundtrip_equal\": true,\n      \"family\": \"new_where21\",\n      \"mutant_sha256\": \"78bdd51f1da7ca8ee830f5afc493cb793e6c42c384cc75f39f61dce7ad7de03e\",\n      \"name\": \"where-whole-rankn_where_geometry_contiguous\",\n      \"whole_parser_diagnostic_bytes\": 10724243,\n      \"whole_parser_diagnostic_sha256\": \"d215b0890d20798b57ae473619e8fd72f41091acc563f394c8d96d09278dd05f\"\n    },\n    {\n      \"entire_typed_roundtrip_equal\": true,\n      \"family\": \"new_where21\",\n      \"mutant_sha256\": \"1ab26060c1cabb65cfab37bfa4c9ebe415c555dc2a51c67785b37bc6b4a54d44\",\n      \"name\": \"where-whole-rankn_where_geometry_channels_last\",\n      \"whole_parser_diagnostic_bytes\": 10724243,\n      \"whole_parser_diagnostic_sha256\": \"42bab9c86f87ac595e44ebd7607305b2048a3d1468cef6b5d905d1c06f495dc8\"\n    },\n    {\n      \"entire_typed_roundtrip_equal\": true,\n      \"family\": \"new_where21\",\n      \"mutant_sha256\": \"7a6d88b8400784cd3418feba683986db466a55d345e5820388c66015ea274497\",\n      \"name\": \"where-whole-rankn_where_geometry_dense\",\n      \"whole_parser_diagnostic_bytes\": 10724243,\n      \"whole_parser_diagnostic_sha256\": \"81e08cfb4600e59ae92f4bfc41ebb6598334a25e0bd3f557d1df76e56524b6ed\"\n    },\n    {\n      \"entire_typed_roundtrip_equal\": true,\n      \"family\": \"new_where21\",\n      \"mutant_sha256\": \"03e9adf948aa11e08740c9eed02bfb29a8930e6feaab2df11bb420e55a1c5bc5\",\n      \"name\": \"where-whole-rankn_where_geometry_byte_stride\",\n      \"whole_parser_diagnostic_bytes\": 10724243,\n      \"whole_parser_diagnostic_sha256\": \"577861691c1da0a5ffb465d54cefdea9d43d2ae18f049272983f1f47b5b7bda0\"\n    },\n    {\n      \"entire_typed_roundtrip_equal\": true,\n      \"family\": \"new_where21\",\n      \"mutant_sha256\": \"825d5bf1032af0ceaa5ff4116fe0788e1225e248d84be4eaccc70861e9983c6d\",\n      \"name\": \"where-whole-rankn_where_geometry_operand_compare\",\n      \"whole_parser_diagnostic_bytes\": 10724243,\n      \"whole_parser_diagnostic_sha256\": \"3e631aa3298bf51a3ddc1567eafbed405e1890932aecb951e45ace29f4322a32\"\n    },\n    {\n      \"entire_typed_roundtrip_equal\": true,\n      \"family\": \"new_where21\",\n      \"mutant_sha256\": \"14a580c301f68c27272160372cdda42caefc0654d793e883283db7663f2d3f31\",\n      \"name\": \"where-whole-rankn_where_geometry_compare\",\n      \"whole_parser_diagnostic_bytes\": 10724243,\n      \"whole_parser_diagnostic_sha256\": \"6466c5d27c60f93b9b2a3727ef3063c4f1f34dd6c8fbdad42834ad7c9b356429\"\n    },\n    {\n      \"entire_typed_roundtrip_equal\": true,\n      \"family\": \"new_where21\",\n      \"mutant_sha256\": \"a822fd0029c5a5fcbc87103899f6619124de104fa270944af97455a8b9140377\",\n      \"name\": \"where-whole-rankn_where_geometry_permutation\",\n      \"whole_parser_diagnostic_bytes\": 10724243,\n      \"whole_parser_diagnostic_sha256\": \"c48ce8a66777b11921347c3ed99d74ac18f80c4c4787eab8ffd1928a10f2b418\"\n    },\n    {\n      \"entire_typed_roundtrip_equal\": true,\n      \"family\": \"new_where21\",\n      \"mutant_sha256\": \"f18bde5a933e38bc110266684b67e7e5dd5d33512fb2c4ebcfcc9abd76d4025e\",\n      \"name\": \"where-whole-rankn_where_geometry_layout\",\n      \"whole_parser_diagnostic_bytes\": 10724243,\n      \"whole_parser_diagnostic_sha256\": \"37dd4107d52195c5441c520c725891082e8dd89e67fbcf840ac5eb2a60a92eaa\"\n    },\n    {\n      \"entire_typed_roundtrip_equal\": true,\n      \"family\": \"new_where21\",\n      \"mutant_sha256\": \"6e5f6939f9d94f63fe0b1612a54e5dbfa498f8258efe818b53e222d4418462cd\",\n      \"name\": \"where-whole-rankn_where_conversion_compare\",\n      \"whole_parser_diagnostic_bytes\": 10724243,\n      \"whole_parser_diagnostic_sha256\": \"0c55ccd3b96dd088abe134d81e333bf2d5cf1c7d38e86112ea6dc13e405a2c57\"\n    },\n    {\n      \"entire_typed_roundtrip_equal\": true,\n      \"family\": \"new_where21\",\n      \"mutant_sha256\": \"8cca11c81e1a65ca428443f6b0ef08ee0637a6437bf569e5cf9df24b51d2ddff\",\n      \"name\": \"where-whole-rankn_where_conversion_permutation\",\n      \"whole_parser_diagnostic_bytes\": 10724243,\n      \"whole_parser_diagnostic_sha256\": \"7871c90974fa087ab1a04c846a7fb80e1e9e00d4d838a99c8f9b8ff739bcf38f\"\n    },\n    {\n      \"entire_typed_roundtrip_equal\": true,\n      \"family\": \"new_where21\",\n      \"mutant_sha256\": \"578876abe52ffc166216cebb6a5019070fb6ab32b74764d092d4f2eb97f83278\",\n      \"name\": \"where-whole-rankn_where_conversion_strides\",\n      \"whole_parser_diagnostic_bytes\": 10724243,\n      \"whole_parser_diagnostic_sha256\": \"2fc1866382f16ec47c3d23752cef12246f72ef9bfae6aeabacfda80b95fe7def\"\n    },\n    {\n      \"entire_typed_roundtrip_equal\": true,\n      \"family\": \"new_where21\",\n      \"mutant_sha256\": \"cd9b69e53e5a1512fc028b99755761e0a0d33df32e0ab862ab63df5b1be5f1ac\",\n      \"name\": \"where-whole-rankn_where_conversion_record\",\n      \"whole_parser_diagnostic_bytes\": 10724243,\n      \"whole_parser_diagnostic_sha256\": \"80b211cc11465cc02e3c6b54a8f1db9cce7561aecac9fa2d812c608cdd4700fe\"\n    },\n    {\n      \"entire_typed_roundtrip_equal\": true,\n      \"family\": \"new_where21\",\n      \"mutant_sha256\": \"c0a83afba1a48450a12a58b221b0aeeee6bf38a18fc690c83549c4a4eebe417a\",\n      \"name\": \"where-whole-rankn_where_conversion_geometry\",\n      \"whole_parser_diagnostic_bytes\": 10724243,\n      \"whole_parser_diagnostic_sha256\": \"314e43f49003170c09dcdf54aa448c2c90657b13f33de37b17f66f6026e51e64\"\n    },\n    {\n      \"entire_typed_roundtrip_equal\": true,\n      \"family\": \"new_where21\",\n      \"mutant_sha256\": \"7b1e5ab54e8516f1bc758992ad0c245311a382bb65713bb07ab4eea0a20c4f58\",\n      \"name\": \"where-whole-rankn_where_conversion_layout\",\n      \"whole_parser_diagnostic_bytes\": 10724243,\n      \"whole_parser_diagnostic_sha256\": \"331025d442252ba5abdaa53d782c73250e401766bead7f06f35035d37e38f3f9\"\n    }\n  ],\n  \"numerical_qualification_transferred\": false,\n  \"partition_summary\": {\n    \"blocks\": 18784,\n    \"complete_core_bodies_matched\": 1524,\n    \"functions\": 1524,\n    \"global_exports\": 1535,\n    \"instructions\": 69782,\n    \"module_dependencies\": {\n      \"leaf_where1524_00\": [],\n      \"leaf_where1524_01\": [\n        \"leaf_where1524_00\"\n      ],\n      \"leaf_where1524_02\": [\n        \"leaf_where1524_00\",\n        \"leaf_where1524_01\"\n      ],\n      \"leaf_where1524_03\": [\n        \"leaf_where1524_00\",\n        \"leaf_where1524_01\",\n        \"leaf_where1524_02\",\n        \"rng03\"\n      ],\n      \"leaf_where1524_04\": [\n        \"leaf_where1524_00\",\n        \"leaf_where1524_01\",\n        \"leaf_where1524_02\",\n        \"leaf_where1524_03\"\n      ],\n      \"leaf_where1524_05\": [\n        \"leaf_where1524_00\",\n        \"leaf_where1524_01\",\n        \"leaf_where1524_02\",\n        \"leaf_where1524_03\"\n      ],\n      \"leaf_where1524_06\": [\n        \"leaf_where1524_00\",\n        \"leaf_where1524_01\",\n        \"leaf_where1524_05\"\n      ],\n      \"leaf_where1524_07\": [\n        \"leaf_where1524_00\",\n        \"leaf_where1524_01\",\n        \"leaf_where1524_05\",\n        \"leaf_where1524_06\"\n      ],\n      \"leaf_where1524_08\": [\n        \"leaf_where1524_00\",\n        \"leaf_where1524_01\",\n        \"leaf_where1524_03\",\n        \"leaf_where1524_05\",\n        \"leaf_where1524_06\",\n        \"leaf_where1524_07\"\n      ],\n      \"leaf_where1524_09\": [\n        \"leaf_where1524_00\",\n        \"leaf_where1524_01\",\n        \"leaf_where1524_03\",\n        \"leaf_where1524_05\",\n        \"leaf_where1524_06\",\n        \"leaf_where1524_07\",\n        \"leaf_where1524_08\"\n      ],\n      \"leaf_where1524_10\": [\n        \"leaf_where1524_00\",\n        \"leaf_where1524_01\",\n        \"leaf_where1524_02\",\n        \"leaf_where1524_03\",\n        \"leaf_where1524_05\",\n        \"leaf_where1524_06\",\n        \"leaf_where1524_07\",\n        \"leaf_where1524_08\",\n        \"leaf_where1524_09\"\n      ],\n      \"leaf_where1524_11\": [\n        \"leaf_where1524_00\",\n        \"leaf_where1524_01\",\n        \"leaf_where1524_03\",\n        \"leaf_where1524_05\",\n        \"leaf_where1524_06\",\n        \"leaf_where1524_07\",\n        \"leaf_where1524_08\",\n        \"leaf_where1524_09\",\n        \"leaf_where1524_10\"\n      ],\n      \"leaf_where1524_12\": [\n        \"leaf_where1524_00\",\n        \"leaf_where1524_01\",\n        \"leaf_where1524_03\",\n        \"leaf_where1524_05\",\n        \"leaf_where1524_06\",\n        \"leaf_where1524_07\",\n        \"leaf_where1524_08\",\n        \"leaf_where1524_09\",\n        \"leaf_where1524_10\",\n        \"leaf_where1524_11\"\n      ],\n      \"leaf_where1524_13\": [\n        \"leaf_where1524_00\",\n        \"leaf_where1524_01\",\n        \"leaf_where1524_02\",\n        \"leaf_where1524_03\",\n        \"leaf_where1524_05\",\n        \"leaf_where1524_06\",\n        \"leaf_where1524_07\",\n        \"leaf_where1524_08\",\n        \"leaf_where1524_10\",\n        \"leaf_where1524_12\"\n      ],\n      \"leaf_where1524_14\": [\n        \"leaf_where1524_00\",\n        \"leaf_where1524_01\",\n        \"leaf_where1524_07\",\n        \"leaf_where1524_08\",\n        \"leaf_where1524_12\",\n        \"leaf_where1524_13\"\n      ],\n      \"leaf_where1524_15\": [],\n      \"leaf_where1524_16\": [],\n      \"leaf_where1524_17\": [\n        \"leaf_where1524_00\",\n        \"leaf_where1524_01\",\n        \"leaf_where1524_02\",\n        \"leaf_where1524_03\",\n        \"leaf_where1524_05\",\n        \"leaf_where1524_06\",\n        \"leaf_where1524_07\",\n        \"leaf_where1524_08\",\n        \"leaf_where1524_10\",\n        \"leaf_where1524_11\",\n        \"leaf_where1524_12\",\n        \"leaf_where1524_13\",\n        \"leaf_where1524_14\",\n        \"leaf_where1524_15\",\n        \"leaf_where1524_16\"\n      ],\n      \"leaf_where1524_18\": [\n        \"leaf_where1524_00\",\n        \"leaf_where1524_01\",\n        \"leaf_where1524_02\",\n        \"leaf_where1524_03\",\n        \"leaf_where1524_05\",\n        \"leaf_where1524_06\",\n        \"leaf_where1524_07\",\n        \"leaf_where1524_08\",\n        \"leaf_where1524_09\",\n        \"leaf_where1524_10\",\n        \"leaf_where1524_11\",\n        \"leaf_where1524_12\",\n        \"leaf_where1524_13\",\n        \"leaf_where1524_17\"\n      ],\n      \"leaf_where1524_19\": [\n        \"leaf_where1524_00\",\n        \"leaf_where1524_01\",\n        \"leaf_where1524_02\",\n        \"leaf_where1524_05\",\n        \"leaf_where1524_06\",\n        \"leaf_where1524_07\",\n        \"leaf_where1524_08\",\n        \"leaf_where1524_09\",\n        \"leaf_where1524_12\",\n        \"leaf_where1524_17\",\n        \"leaf_where1524_18\"\n      ],\n      \"leaf_where1524_20\": [\n        \"leaf_where1524_00\",\n        \"leaf_where1524_01\",\n        \"leaf_where1524_02\",\n        \"leaf_where1524_03\",\n        \"leaf_where1524_05\",\n        \"leaf_where1524_06\",\n        \"leaf_where1524_07\",\n        \"leaf_where1524_08\",\n        \"leaf_where1524_10\",\n        \"leaf_where1524_11\",\n        \"leaf_where1524_12\",\n        \"leaf_where1524_17\",\n        \"leaf_where1524_18\",\n        \"leaf_where1524_19\",\n        \"rng03\"\n      ],\n      \"leaf_where1524_21\": [\n        \"leaf_where1524_00\",\n        \"leaf_where1524_01\",\n        \"leaf_where1524_02\",\n        \"leaf_where1524_05\",\n        \"leaf_where1524_08\",\n        \"leaf_where1524_12\",\n        \"leaf_where1524_19\"\n      ],\n      \"leaf_where1524_22\": [\n        \"leaf_where1524_00\",\n        \"leaf_where1524_01\",\n        \"leaf_where1524_02\",\n        \"leaf_where1524_03\",\n        \"leaf_where1524_04\",\n        \"leaf_where1524_05\",\n        \"leaf_where1524_06\",\n        \"leaf_where1524_07\",\n        \"leaf_where1524_08\",\n        \"leaf_where1524_09\",\n        \"leaf_where1524_10\",\n        \"leaf_where1524_12\",\n        \"leaf_where1524_13\",\n        \"leaf_where1524_17\",\n        \"leaf_where1524_18\",\n        \"leaf_where1524_19\",\n        \"leaf_where1524_20\",\n        \"leaf_where1524_21\"\n      ],\n      \"leaf_where1524_23\": [\n        \"leaf_where1524_00\",\n        \"leaf_where1524_01\",\n        \"leaf_where1524_02\",\n        \"leaf_where1524_03\",\n        \"leaf_where1524_05\",\n        \"leaf_where1524_06\",\n        \"leaf_where1524_07\",\n        \"leaf_where1524_08\",\n        \"leaf_where1524_09\",\n        \"leaf_where1524_12\",\n        \"leaf_where1524_13\",\n        \"leaf_where1524_18\",\n        \"leaf_where1524_19\",\n        \"leaf_where1524_20\",\n        \"leaf_where1524_21\",\n        \"leaf_where1524_22\",\n        \"rng03\"\n      ],\n      \"leaf_where1524_24\": [\n        \"leaf_where1524_00\",\n        \"leaf_where1524_01\",\n        \"leaf_where1524_02\",\n        \"leaf_where1524_05\",\n        \"leaf_where1524_06\",\n        \"leaf_where1524_07\",\n        \"leaf_where1524_08\",\n        \"leaf_where1524_12\",\n        \"leaf_where1524_13\",\n        \"leaf_where1524_19\",\n        \"leaf_where1524_21\",\n        \"leaf_where1524_22\",\n        \"leaf_where1524_23\"\n      ],\n      \"leaf_where1524_25\": [\n        \"leaf_where1524_00\",\n        \"leaf_where1524_01\",\n        \"leaf_where1524_02\",\n        \"leaf_where1524_03\",\n        \"leaf_where1524_05\",\n        \"leaf_where1524_06\",\n        \"leaf_where1524_08\",\n        \"leaf_where1524_09\",\n        \"leaf_where1524_12\",\n        \"leaf_where1524_13\",\n        \"leaf_where1524_18\",\n        \"leaf_where1524_19\",\n        \"leaf_where1524_22\",\n        \"leaf_where1524_23\",\n        \"leaf_where1524_24\",\n        \"rng03\"\n      ],\n      \"leaf_where1524_26\": [\n        \"leaf_where1524_00\",\n        \"leaf_where1524_01\",\n        \"leaf_where1524_02\",\n        \"leaf_where1524_03\",\n        \"leaf_where1524_04\",\n        \"leaf_where1524_05\",\n        \"leaf_where1524_06\",\n        \"leaf_where1524_07\",\n        \"leaf_where1524_08\",\n        \"leaf_where1524_12\",\n        \"leaf_where1524_13\",\n        \"leaf_where1524_19\",\n        \"leaf_where1524_20\",\n        \"leaf_where1524_21\",\n        \"leaf_where1524_22\",\n        \"leaf_where1524_23\",\n        \"leaf_where1524_24\",\n        \"leaf_where1524_25\",\n        \"rng03\"\n      ],\n      \"owners\": [\n        \"leaf_where1524_00\",\n        \"leaf_where1524_02\",\n        \"leaf_where1524_23\",\n        \"leaf_where1524_26\"\n      ],\n      \"rng03\": []\n    },\n    \"source_sha256\": \"9c0a59b100f20802542da564dc0f70af326bcc6b1e62a634d276fd0f5ba71807\",\n    \"units_planned\": 29\n  },\n  \"remote_SOURCE_executed\": false,\n  \"schema\": \"heptatorch.unified1524.local-official-parser-review.v1\",\n  \"seconds\": 24.47121347099892,\n  \"source_resource_limits\": {\n    \"blocks\": 2560,\n    \"blocks_per_function\": 256,\n    \"functions\": 256,\n    \"instructions\": 8192,\n    \"link_bytes\": 8388608,\n    \"object_bytes\": 1048576,\n    \"objects\": 64,\n    \"parameters\": 16,\n    \"results\": 3,\n    \"source_bytes\": 1048576,\n    \"stack_bytes\": 8388608,\n    \"stack_path_bytes\": 8384512,\n    \"stack_reserve_bytes\": 4096\n  },\n  \"status\": \"PASS_LOCAL_FIXED_PARSER29_AND_71_TYPED_DIAGNOSTIC_ROUNDTRIPS_ONLY\",\n  \"units\": 29,\n  \"whole_manifest\": {\n    \"name\": \"leaf_where1524\",\n    \"runtime\": {\n      \"blocks\": 18784,\n      \"functions\": 1524,\n      \"instructions\": 69782,\n      \"path\": \"runtime.hepta\",\n      \"sha256\": \"9c0a59b100f20802542da564dc0f70af326bcc6b1e62a634d276fd0f5ba71807\"\n    },\n    \"schema\": \"heptatorch.complete-runtime-source.v1\",\n    \"units\": [\n      {\n        \"name\": \"rng03\",\n        \"path\": \"rng03.hepta\",\n        \"sha256\": \"7c32981c916bc277e16221cce1c3dd2381ce0018642e21b20836d861cf585865\"\n      },\n      {\n        \"name\": \"leaf_where1524_00\",\n        \"path\": \"leaf_where1524_00.hepta\",\n        \"sha256\": \"b161e474197681147d5be7d71ff6386b8662e60fad4a37e26f1a761269fe71da\"\n      },\n      {\n        \"name\": \"leaf_where1524_01\",\n        \"path\": \"leaf_where1524_01.hepta\",\n        \"sha256\": \"4d2d625994be63bf44166a753e3befd4935fb73f82eeb21851d430431137c0df\"\n      },\n      {\n        \"name\": \"leaf_where1524_02\",\n        \"path\": \"leaf_where1524_02.hepta\",\n        \"sha256\": \"75570b53941ad03b689610514cffb4c6237fdc539f85b7351ab7f64e93292ec0\"\n      },\n      {\n        \"name\": \"leaf_where1524_03\",\n        \"path\": \"leaf_where1524_03.hepta\",\n        \"sha256\": \"c4b690068bda768fc1a4fb84c44c83607341f389a6a533c930461318493ef9d9\"\n      },\n      {\n        \"name\": \"leaf_where1524_04\",\n        \"path\": \"leaf_where1524_04.hepta\",\n        \"sha256\": \"a8e9efe1964b48f867e51cfb42b53c3f76547d51707f350934c2881580fd0b73\"\n      },\n      {\n        \"name\": \"leaf_where1524_05\",\n        \"path\": \"leaf_where1524_05.hepta\",\n        \"sha256\": \"37d011013cc7df9854f948c43e2bf267537ee2e8617dc8f53d63b72c0be8e658\"\n      },\n      {\n        \"name\": \"leaf_where1524_06\",\n        \"path\": \"leaf_where1524_06.hepta\",\n        \"sha256\": \"e260d392be8dd9914585f89a3b39ed85991ec7e693e0be572580174a22259db6\"\n      },\n      {\n        \"name\": \"leaf_where1524_07\",\n        \"path\": \"leaf_where1524_07.hepta\",\n        \"sha256\": \"e649ce7f8803da18bcedac7b4a08381eef5a1467570ca5cdf4bf690bf1f153a7\"\n      },\n      {\n        \"name\": \"leaf_where1524_08\",\n        \"path\": \"leaf_where1524_08.hepta\",\n        \"sha256\": \"fd5e234d4df26a2f78e9bb51efc244f7e8fd58482d3f2749578c29c7a5f96a46\"\n      },\n      {\n        \"name\": \"leaf_where1524_09\",\n        \"path\": \"leaf_where1524_09.hepta\",\n        \"sha256\": \"bcf3a05a931f8f4e7a5c2a5359b47ffbef4547245caf92d32a9049b1103cad31\"\n      },\n      {\n        \"name\": \"leaf_where1524_10\",\n        \"path\": \"leaf_where1524_10.hepta\",\n        \"sha256\": \"8261f417e34ed648cf0690739a8aac220106f7585a7c50b6ec42dd42277d2ffc\"\n      },\n      {\n        \"name\": \"leaf_where1524_11\",\n        \"path\": \"leaf_where1524_11.hepta\",\n        \"sha256\": \"6dfa79b0bd22e51d74b11b0971dc33a714e5802d2282e1ef5c1a141f2e77f6d2\"\n      },\n      {\n        \"name\": \"leaf_where1524_12\",\n        \"path\": \"leaf_where1524_12.hepta\",\n        \"sha256\": \"5b0d2188d80570657e3907ac058000ee448dd68b68deb85ef5fb7c8e197a1122\"\n      },\n      {\n        \"name\": \"leaf_where1524_13\",\n        \"path\": \"leaf_where1524_13.hepta\",\n        \"sha256\": \"c14c30e50b46fc4883887c9363161aebddf5ce3cf2833b3b6e02ceb868da791f\"\n      },\n      {\n        \"name\": \"leaf_where1524_14\",\n        \"path\": \"leaf_where1524_14.hepta\",\n        \"sha256\": \"1b5548bcf86bcc93f8547eafe64e5e952b2169a55c1efe52bc991e26cfc719c8\"\n      },\n      {\n        \"name\": \"leaf_where1524_15\",\n        \"path\": \"leaf_where1524_15.hepta\",\n        \"sha256\": \"76c394c3b7bdab968a29cb6bf87cc05bf6a3d9aa3f78e62597508085772de81b\"\n      },\n      {\n        \"name\": \"leaf_where1524_16\",\n        \"path\": \"leaf_where1524_16.hepta\",\n        \"sha256\": \"3045835e6cf7e371c5c3b7b8086eddf900672fcf09880d04da7d72e6d757a188\"\n      },\n      {\n        \"name\": \"leaf_where1524_17\",\n        \"path\": \"leaf_where1524_17.hepta\",\n        \"sha256\": \"2578052a9a5bb536b3949a49a6227d62d82102cf0055222e790367e3fc74ef85\"\n      },\n      {\n        \"name\": \"leaf_where1524_18\",\n        \"path\": \"leaf_where1524_18.hepta\",\n        \"sha256\": \"9785115aad0e067cf3bff45949bb7097ee926ed1dd8b1ef719c89c010413063e\"\n      },\n      {\n        \"name\": \"leaf_where1524_19\",\n        \"path\": \"leaf_where1524_19.hepta\",\n        \"sha256\": \"b70eaf0a481e763f289f2f4d19ba10542ca3c4a75d8a93fb6a4a1d1366ea9ac7\"\n      },\n      {\n        \"name\": \"leaf_where1524_20\",\n        \"path\": \"leaf_where1524_20.hepta\",\n        \"sha256\": \"228a0482bc8a7fe6a2e575739bc230c66344566f5925d7da49824385fbd09c93\"\n      },\n      {\n        \"name\": \"leaf_where1524_21\",\n        \"path\": \"leaf_where1524_21.hepta\",\n        \"sha256\": \"94324eb6c57c6e1b372f6268bd2d51114bd40fc02901d76a2d47c6f0fea192e8\"\n      },\n      {\n        \"name\": \"leaf_where1524_22\",\n        \"path\": \"leaf_where1524_22.hepta\",\n        \"sha256\": \"0b7ffea9f80e0c70c7d36bb73ba861f5eb4cdbcef3f2ee938719a851f86e4372\"\n      },\n      {\n        \"name\": \"leaf_where1524_23\",\n        \"path\": \"leaf_where1524_23.hepta\",\n        \"sha256\": \"1fba96e19928df4a49a7ddbc360273df42bbf8d08d155d6074b3e70f00477f8d\"\n      },\n      {\n        \"name\": \"leaf_where1524_24\",\n        \"path\": \"leaf_where1524_24.hepta\",\n        \"sha256\": \"f55107d380328c3a056e3f4317271433a9bd05bec77c867efa526e78693923a6\"\n      },\n      {\n        \"name\": \"leaf_where1524_25\",\n        \"path\": \"leaf_where1524_25.hepta\",\n        \"sha256\": \"4f247668a9c80301eed8e3238fd7be26ed31a805ba0615e91994d2b88f8a506f\"\n      },\n      {\n        \"name\": \"leaf_where1524_26\",\n        \"path\": \"leaf_where1524_26.hepta\",\n        \"sha256\": \"64a0b0b57cbb0054677ecf65c68cf0f841444193b3cd19d1cbe7b0b102e7d752\"\n      },\n      {\n        \"name\": \"owners\",\n        \"path\": \"owners.hepta\",\n        \"sha256\": \"eaa78a22dd04e10a534c02257a8f196e3bc6f721b86e6cd41fbea1f09f0bee1e\"\n      }\n    ]\n  }\n}\n",
+    "pin": {
+      "bytes": 41675,
+      "sha256": "dc7a746ff84dedf01ae32212b224c5a9cf951ba1f58b604151dd49019c9b465f",
+      "git_blob_sha1": "1ae01f425eb8a0be083a07040d3a502e27143cc7"
+    },
+    "value": {
+      "Tensor_Torch_or_HIA_executed": false,
+      "all_71_full_typed_roundtrips": true,
+      "all_existing_70_mutation_constructions": true,
+      "baseline_parser": {
+        "bytes": 10724243,
+        "sha256": "b3bb01b151c846d4bdc4f4c299094741c6a67fa1141b6b47f2c95e524dd4f011"
+      },
+      "candidate_bytes": 4991576,
+      "candidate_sha256": "9c0a59b100f20802542da564dc0f70af326bcc6b1e62a634d276fd0f5ba71807",
+      "compiler_executed": false,
+      "full_HIA_SSA_semantics_claimed": false,
+      "functions": 1524,
+      "mutant_parsers": [
+        {
+          "entire_typed_roundtrip_equal": true,
+          "family": "retained_fill32",
+          "mutant_sha256": "f05b39666e5299e3fbca44e1819d00fd01db2c58c3410373a3785f2be0a0cdb7",
+          "name": "route-163-guard-wrong",
+          "whole_parser_diagnostic_bytes": 10724243,
+          "whole_parser_diagnostic_sha256": "841cba90c583e43bd453ed876fec0a2676b08b328d113cdfd08d314b27023a91"
+        },
+        {
+          "entire_typed_roundtrip_equal": true,
+          "family": "retained_fill32",
+          "mutant_sha256": "497dc9d465685f9f2bc548a557965a2809b130959396f961031aaaac6668c8fd",
+          "name": "route-selected-bypassed",
+          "whole_parser_diagnostic_bytes": 10724230,
+          "whole_parser_diagnostic_sha256": "c316f0226df6a5a138aacac488ff4eecee0e94f414014e507369f58899048c16"
+        },
+        {
+          "entire_typed_roundtrip_equal": true,
+          "family": "retained_fill32",
+          "mutant_sha256": "63546dd5cf19cc92b5d5dbd1a1e9c2b76adc5e74e55a3f6116b3447cb020aba0",
+          "name": "emitter-wrong-opcode",
+          "whole_parser_diagnostic_bytes": 10724243,
+          "whole_parser_diagnostic_sha256": "036fe14aefa217a1067096ffde97223739a41c4825abce8c0f1268893cd38411"
+        },
+        {
+          "entire_typed_roundtrip_equal": true,
+          "family": "retained_fill32",
+          "mutant_sha256": "bed2356e5ee15648b64a2cb081fe5a8b3cd1241e41983cb06ab452d5bb5b04c5",
+          "name": "emitter-error-result-leaked",
+          "whole_parser_diagnostic_bytes": 10724251,
+          "whole_parser_diagnostic_sha256": "e63fbfb5419d9c10ee66abe367632193d316738b54d77e186111603a91c4dfac"
+        },
+        {
+          "entire_typed_roundtrip_equal": true,
+          "family": "retained_fill32",
+          "mutant_sha256": "9cf2b638451845851c908372b9ba7667d17594d3a0f92ee431941d6da5ae017c",
+          "name": "admission-old-rank-four",
+          "whole_parser_diagnostic_bytes": 10724198,
+          "whole_parser_diagnostic_sha256": "0aaa438d20c6f6b057abc160dcd029cb7aa51763f1a681caacb638cb5f050479"
+        },
+        {
+          "entire_typed_roundtrip_equal": true,
+          "family": "retained_fill32",
+          "mutant_sha256": "8c9ec706e3c6a602feb51c2cd797f4a94f9a72a9534567c8727d501f27c7b012",
+          "name": "admission-descriptor-bypassed",
+          "whole_parser_diagnostic_bytes": 10724091,
+          "whole_parser_diagnostic_sha256": "9565e18647f014bf208361032bb82dc3ab57678cd4319889832422c6b1802cf0"
+        },
+        {
+          "entire_typed_roundtrip_equal": true,
+          "family": "retained_fill32",
+          "mutant_sha256": "f73edcfa68732eb79bf6a873dd11967bc5b3c70eee7ef50ab470bbb9ed58dc16",
+          "name": "admission-grad-one-field",
+          "whole_parser_diagnostic_bytes": 10724231,
+          "whole_parser_diagnostic_sha256": "14145b2471a335fd49093d016f02d9b6ac7f1668b9f694fe5396ccee198e34d7"
+        },
+        {
+          "entire_typed_roundtrip_equal": true,
+          "family": "retained_fill32",
+          "mutant_sha256": "f26d4755587b750ebb3d0547ed6eb16bac9facf8843263886cb40b264abe4061",
+          "name": "admission-grad-check-bypassed",
+          "whole_parser_diagnostic_bytes": 10724245,
+          "whole_parser_diagnostic_sha256": "42eeb20bc9c820323fe63748a03139f8deec8f9fb2ef5cfdff9a9dfd22a25d07"
+        },
+        {
+          "entire_typed_roundtrip_equal": true,
+          "family": "retained_fill32",
+          "mutant_sha256": "42be9020a7f590bfda6bc14281b662ee1791aa81bb8f2c8ac3b42a086775c523",
+          "name": "address-index-equality-admitted",
+          "whole_parser_diagnostic_bytes": 10724243,
+          "whole_parser_diagnostic_sha256": "3669891804c2cf0aa3db56cb353d59e4fd92a3b4b00caac37ebba78ff80dd66f"
+        },
+        {
+          "entire_typed_roundtrip_equal": true,
+          "family": "retained_fill32",
+          "mutant_sha256": "420b28c9e7d641b4e2f54d9e66e86004eacf6759ce05fc7a13f93c045cb4d54c",
+          "name": "address-shape-stride-swapped",
+          "whole_parser_diagnostic_bytes": 10724216,
+          "whole_parser_diagnostic_sha256": "9daa2d7ca9b11834d616d6e28f944f8115d85e7acd753d51204e830afd31dc72"
+        },
+        {
+          "entire_typed_roundtrip_equal": true,
+          "family": "retained_fill32",
+          "mutant_sha256": "d0f925d1408c89bf1fd213f81aa3ceb0f1a84a6f258831ad17e1c84331d6a012",
+          "name": "address-width-zero-admitted",
+          "whole_parser_diagnostic_bytes": 10724243,
+          "whole_parser_diagnostic_sha256": "40d224d19d01c82d989d858a77e4245da3a09a126a9eec050847540829e99585"
+        },
+        {
+          "entire_typed_roundtrip_equal": true,
+          "family": "retained_fill32",
+          "mutant_sha256": "3339683e8371422d075b96d4d23ab13899b2be69f7a05d11eca8ffd83feb20a0",
+          "name": "address-offset-reversed",
+          "whole_parser_diagnostic_bytes": 10724243,
+          "whole_parser_diagnostic_sha256": "0c0d834a9de80d86cbabb56dda42e1e904033db58e52584a15588bbe552e76ea"
+        },
+        {
+          "entire_typed_roundtrip_equal": true,
+          "family": "retained_fill32",
+          "mutant_sha256": "b4d05b7ca32ff574b51b83700a7489b312d58b7f535e346ebaddc767d3bbfad5",
+          "name": "address-offset-not-subtracted",
+          "whole_parser_diagnostic_bytes": 10724243,
+          "whole_parser_diagnostic_sha256": "f07f178f617d5567d5a7269c9839e64769b6788efd89a6373427967d514308dc"
+        },
+        {
+          "entire_typed_roundtrip_equal": true,
+          "family": "retained_fill32",
+          "mutant_sha256": "7868b4638f05494c39b9a1c96618f794d20086816251c71b297650ee34774eca",
+          "name": "address-capacity-kept-as-bytes",
+          "whole_parser_diagnostic_bytes": 10724251,
+          "whole_parser_diagnostic_sha256": "cf4fad79ffe62e707aaf6c9ba5d51d8e8c835a0fd8d3fd87d5b33d6c8a3f4c01"
+        },
+        {
+          "entire_typed_roundtrip_equal": true,
+          "family": "retained_fill32",
+          "mutant_sha256": "5c970db6c3301946d311b10bde836fcb9a6bbe34ebdfc6d62b3068840367fa1d",
+          "name": "address-zero-encoding-admitted",
+          "whole_parser_diagnostic_bytes": 10724243,
+          "whole_parser_diagnostic_sha256": "65498409d369ed80de8f2e6bce903fd670f895a68d001cf2a593a8c1c7e944d2"
+        },
+        {
+          "entire_typed_roundtrip_equal": true,
+          "family": "retained_fill32",
+          "mutant_sha256": "c0fb0aaa95e9325ed6513e28ac1deb26e925ed21b2848a5a80a4cea75fbf2b8e",
+          "name": "address-plus-one-not-decoded",
+          "whole_parser_diagnostic_bytes": 10724243,
+          "whole_parser_diagnostic_sha256": "878e60502708735ba510b919a8116b011499eede9e24636d8d9c3bd71cdb16de"
+        },
+        {
+          "entire_typed_roundtrip_equal": true,
+          "family": "retained_fill32",
+          "mutant_sha256": "a6db0631759da324f4e4df08311f745681ae7ac72e3ee2997d18ab69a20e9c12",
+          "name": "address-width-not-applied",
+          "whole_parser_diagnostic_bytes": 10724243,
+          "whole_parser_diagnostic_sha256": "dbff044cafb6c40ba297aecae76e6a75ae83866ab98d6a6570c4535f83bd5973"
+        },
+        {
+          "entire_typed_roundtrip_equal": true,
+          "family": "retained_fill32",
+          "mutant_sha256": "87b57d532afd4f03e6440ec492edce0c35402e72933a08d5ee7b00d946962704",
+          "name": "address-base-slot-changed",
+          "whole_parser_diagnostic_bytes": 10724243,
+          "whole_parser_diagnostic_sha256": "e79f07f75393bffa086ec587a92900512a716f41019c12bfb1645fab5206ec4c"
+        },
+        {
+          "entire_typed_roundtrip_equal": true,
+          "family": "retained_fill32",
+          "mutant_sha256": "34f057e915f915d87783b60b307f7d78c9dd128a2e02f1ffaf76b23e5e6fcd8d",
+          "name": "tensor-no-grad-range-weakened",
+          "whole_parser_diagnostic_bytes": 10724243,
+          "whole_parser_diagnostic_sha256": "7771708f47f1e7c914d57d79f0f0d1ed7de4a928e3eb898d2298320e1d6804be"
+        },
+        {
+          "entire_typed_roundtrip_equal": true,
+          "family": "retained_fill32",
+          "mutant_sha256": "1ad2437cb98f1cb5bb2af77230209a81e569ee7e708d2375a3357bdfc1d3899b",
+          "name": "tensor-f32-word-highbits-weakened",
+          "whole_parser_diagnostic_bytes": 10724263,
+          "whole_parser_diagnostic_sha256": "62a94bca69622f7911102745f1faae4f75aabbc36812265728dea0771691be23"
+        },
+        {
+          "entire_typed_roundtrip_equal": true,
+          "family": "retained_fill32",
+          "mutant_sha256": "7eb7a1b58134c221604225902d4863a030a5e79cb29909c707be630058cf2441",
+          "name": "tensor-half-word-highbits-weakened",
+          "whole_parser_diagnostic_bytes": 10724253,
+          "whole_parser_diagnostic_sha256": "f152de3a0f7cfeefa435cdfb31044341fda240305ed18b5489e7e58d36d6bb33"
+        },
+        {
+          "entire_typed_roundtrip_equal": true,
+          "family": "retained_fill32",
+          "mutant_sha256": "0b9e183a2e2b73524b196ffee2414a082ac703dfbc3d7252ec949935047d4a4e",
+          "name": "tensor-bool-word-reversed",
+          "whole_parser_diagnostic_bytes": 10724243,
+          "whole_parser_diagnostic_sha256": "d77d7c93991b15edabd04050909e9f676fb04a1ebfe5cba830977e97f5562180"
+        },
+        {
+          "entire_typed_roundtrip_equal": true,
+          "family": "retained_fill32",
+          "mutant_sha256": "af31c9a8d1d639d4e7b1d2458157eb45830b099c86ae9bc9e2b74aabb5dcf9da",
+          "name": "tensor-version-precheck-removed",
+          "whole_parser_diagnostic_bytes": 10724152,
+          "whole_parser_diagnostic_sha256": "9b29df6d47df82e40ef040660d21039d3a6599e87584347cdaa163c67bef767b"
+        },
+        {
+          "entire_typed_roundtrip_equal": true,
+          "family": "retained_fill32",
+          "mutant_sha256": "9c64bb1178c1a093285b054e5004b980afd992da890f7eec8f78d40ce87aacc0",
+          "name": "tensor-loop-off-by-one",
+          "whole_parser_diagnostic_bytes": 10724243,
+          "whole_parser_diagnostic_sha256": "7be844af2ea4f8d96ec9a94ac6cf299897bb6ea5182b581a0632e5df398e5a35"
+        },
+        {
+          "entire_typed_roundtrip_equal": true,
+          "family": "retained_fill32",
+          "mutant_sha256": "6b1246082f10c3824191d9cf9b561724c860ad12384ff5925d05393678683630",
+          "name": "tensor-address-old-inline",
+          "whole_parser_diagnostic_bytes": 10724204,
+          "whole_parser_diagnostic_sha256": "a294dccd4eee51d164de34d83294907f1845511aee2011d0da4d083bbc910cc4"
+        },
+        {
+          "entire_typed_roundtrip_equal": true,
+          "family": "retained_fill32",
+          "mutant_sha256": "1ef5a2c4752c91162313cf90680b417bb6e6d7fbdf89927e93ccab708bb8328f",
+          "name": "tensor-address-error-store",
+          "whole_parser_diagnostic_bytes": 10724243,
+          "whole_parser_diagnostic_sha256": "fba12fa132823516412746a9fe022f0f73da4d4d4ae37270b549abda9368b29e"
+        },
+        {
+          "entire_typed_roundtrip_equal": true,
+          "family": "retained_fill32",
+          "mutant_sha256": "8c9a05550f94e80fe2b1cbffd5e87484ae855b1514623d7b94cac281b428bb3d",
+          "name": "tensor-version-bump-removed",
+          "whole_parser_diagnostic_bytes": 10724170,
+          "whole_parser_diagnostic_sha256": "50de47fdc69fc7402ae30dfe090986c5a3e207d5651ebb0a027a3b65172dd071"
+        },
+        {
+          "entire_typed_roundtrip_equal": true,
+          "family": "retained_fill32",
+          "mutant_sha256": "35faadfa30da3dcab658f6115df69e37ffabbab26f102de31aef6c1cebb1b211",
+          "name": "command-version-action-two",
+          "whole_parser_diagnostic_bytes": 10724243,
+          "whole_parser_diagnostic_sha256": "1bb4655ecb32f4fdcfb549f9b98b441510ef02b36419d91819b97c95c844c2a6"
+        },
+        {
+          "entire_typed_roundtrip_equal": true,
+          "family": "retained_fill32",
+          "mutant_sha256": "59044419c25ce38a4303e669eb7a0a519493a050c5063910cf2bb7b77c56a265",
+          "name": "command-reserved7-unchecked",
+          "whole_parser_diagnostic_bytes": 10724243,
+          "whole_parser_diagnostic_sha256": "45c63f2c0f862df0269e5501165f740cdb1779aaefb6a628763edf4633bd008d"
+        },
+        {
+          "entire_typed_roundtrip_equal": true,
+          "family": "retained_fill32",
+          "mutant_sha256": "80307d69c5735d2d8a7ab078d3b53f95f4cca5b10806b2f9599d47f69f8feb98",
+          "name": "command-old-public-node",
+          "whole_parser_diagnostic_bytes": 10724225,
+          "whole_parser_diagnostic_sha256": "1bf1d7488b61f4856d08a5c735b2591d3db26f07b184e79f3a438bd7845e7097"
+        },
+        {
+          "entire_typed_roundtrip_equal": true,
+          "family": "retained_fill32",
+          "mutant_sha256": "cea547066a82e87f59d24c9bf03c23048cd12d59d50c81e21894818fcfb8add8",
+          "name": "command-no-grad-wrong-offset",
+          "whole_parser_diagnostic_bytes": 10724243,
+          "whole_parser_diagnostic_sha256": "5b26c86cb2c6dab1de5665b49df7aa6f8bd2ae5ac0d6498a33271e005371255f"
+        },
+        {
+          "entire_typed_roundtrip_equal": true,
+          "family": "retained_fill32",
+          "mutant_sha256": "42ad8b148567f1a0571264023006d6355b3c247ded26dc465b47a4dade8f13b9",
+          "name": "command-finish-ack-lost",
+          "whole_parser_diagnostic_bytes": 10724241,
+          "whole_parser_diagnostic_sha256": "4d3cb32ce8a3c6ca28e4f5e285e1bf6073e5a927622bbdd9f297e2217010ce1b"
+        },
+        {
+          "entire_typed_roundtrip_equal": true,
+          "family": "new_strict_leaf17",
+          "mutant_sha256": "47ce9dcc84d224f7b539d16e358268320c69af5980f6c30bceb4a30ed4821bb6",
+          "name": "leaf-route-164-guard",
+          "whole_parser_diagnostic_bytes": 10724243,
+          "whole_parser_diagnostic_sha256": "7118600411591830ba472947145f65bb9e0be30e496fda7c6ec4fac87e353aed"
+        },
+        {
+          "entire_typed_roundtrip_equal": true,
+          "family": "new_strict_leaf17",
+          "mutant_sha256": "cc97cf213fc25d480e9f31d0ad2eed2121647797fbf11a6c4e8ecc3d2995aa35",
+          "name": "leaf-route-bypassed",
+          "whole_parser_diagnostic_bytes": 10724230,
+          "whole_parser_diagnostic_sha256": "d46c9d839f5ccae64950219f8aac1909b8f9e14e625cf18d727e4504a495f5ec"
+        },
+        {
+          "entire_typed_roundtrip_equal": true,
+          "family": "new_strict_leaf17",
+          "mutant_sha256": "6ac89f7d4de43fbd6c5a012570105cfbc8c1025f69c440b6c0836ed97599b8f0",
+          "name": "leaf-geometry-rank65",
+          "whole_parser_diagnostic_bytes": 10724243,
+          "whole_parser_diagnostic_sha256": "8eec92cc1ef8c1681dd4ac24da9049a132a55491c123b5138e7fedd56f1f3697"
+        },
+        {
+          "entire_typed_roundtrip_equal": true,
+          "family": "new_strict_leaf17",
+          "mutant_sha256": "57bc9314c916847d17d35ca47143dc916e8fb09956487fb8bc1738fca5c70f0d",
+          "name": "leaf-requires-exact-value",
+          "whole_parser_diagnostic_bytes": 10724233,
+          "whole_parser_diagnostic_sha256": "fcd6b87805bdbf882e752c4f579256a9739534861e401f019c97d9d24e6a8cc5"
+        },
+        {
+          "entire_typed_roundtrip_equal": true,
+          "family": "new_strict_leaf17",
+          "mutant_sha256": "8463250df059772ec75246311171c0e877e0a484d1c0850a96db6c1de2f2a30d",
+          "name": "leaf-nonfloat-state",
+          "whole_parser_diagnostic_bytes": 10724241,
+          "whole_parser_diagnostic_sha256": "4213c59bb346fb35dc1188530930138bc75bea2ad85f0476e302f50c20941dc6"
+        },
+        {
+          "entire_typed_roundtrip_equal": true,
+          "family": "new_strict_leaf17",
+          "mutant_sha256": "a50b89a8060cf418e8115228d2f847ef67ccf273973889cbb72f9caf118ce38e",
+          "name": "leaf-wrong-root-admitted",
+          "whole_parser_diagnostic_bytes": 10724243,
+          "whole_parser_diagnostic_sha256": "7aa1aaef1a5d25099cc23b32fcf4766bdb5f3bb9ab5df66b7df033a9a8c10cff"
+        },
+        {
+          "entire_typed_roundtrip_equal": true,
+          "family": "new_strict_leaf17",
+          "mutant_sha256": "218d5dc36031ef1c817110ab7d2da013b1cb5dd1d060186402b1469b8f93841d",
+          "name": "leaf-history-bypassed",
+          "whole_parser_diagnostic_bytes": 10724237,
+          "whole_parser_diagnostic_sha256": "d14e2e15e10ef3a74b9bc44b1bb872acf0e954e51e8909e2556d8ac817858eb0"
+        },
+        {
+          "entire_typed_roundtrip_equal": true,
+          "family": "new_strict_leaf17",
+          "mutant_sha256": "fc6f0b35acd4a7a160e7aedf0e0cdc8d764a5cb8bcc34d9f60b468ceee527719",
+          "name": "leaf-Version-live-reversed",
+          "whole_parser_diagnostic_bytes": 10724243,
+          "whole_parser_diagnostic_sha256": "f15ee9d5a13440685774bcbbe23ee3e363f9f3e5b657631d3e3bbd0bc989ffcc"
+        },
+        {
+          "entire_typed_roundtrip_equal": true,
+          "family": "new_strict_leaf17",
+          "mutant_sha256": "ee2e4bf4404000af8157608de95e9cb0c38dffa927dc55bb897c88538d016ccd",
+          "name": "leaf-enable-wrong-field",
+          "whole_parser_diagnostic_bytes": 10724243,
+          "whole_parser_diagnostic_sha256": "fabd9bc7da4a3749b8436b2c45d4ef175c9fdf58dfe1a07d3f6c36993431ed14"
+        },
+        {
+          "entire_typed_roundtrip_equal": true,
+          "family": "new_strict_leaf17",
+          "mutant_sha256": "1a524a49ac64ed3383af48b2c29fd08da9f49b324f91c874bdd958b52e08d5ac",
+          "name": "leaf-enable-state-bypassed",
+          "whole_parser_diagnostic_bytes": 10724130,
+          "whole_parser_diagnostic_sha256": "38e384cca2881f44d19b4a303a8aae667f0816da95933f809dcb1113a466aea5"
+        },
+        {
+          "entire_typed_roundtrip_equal": true,
+          "family": "new_strict_leaf17",
+          "mutant_sha256": "2fe9a0da240769d63ac26842a601c0dddb55efb6d966b95835f5d329e2085f68",
+          "name": "leaf-union-unconditional",
+          "whole_parser_diagnostic_bytes": 10724127,
+          "whole_parser_diagnostic_sha256": "a88ff7e5b0a9f3f77dee9d802035afeaa1b674a15aa6e46a5265d4297e2cd9c3"
+        },
+        {
+          "entire_typed_roundtrip_equal": true,
+          "family": "new_strict_leaf17",
+          "mutant_sha256": "757b37eaa93902969ecc44872bfa8edb2b85cf4ed5bb9fcd5b0150d00fec406f",
+          "name": "leaf-lookup-old-rank4",
+          "whole_parser_diagnostic_bytes": 10724198,
+          "whole_parser_diagnostic_sha256": "76c878f721bb54d62bd3a8f9aded5ba3fa4db095b10cd21ab5841902d181656a"
+        },
+        {
+          "entire_typed_roundtrip_equal": true,
+          "family": "new_strict_leaf17",
+          "mutant_sha256": "bbe9c2b40bf4fadff8911606cf279330acee8400b5e3817f6a723081b3b542b0",
+          "name": "leaf-drop-last-reference",
+          "whole_parser_diagnostic_bytes": 10724243,
+          "whole_parser_diagnostic_sha256": "5d1d296260cebbed33700f71f57c24487b5109552d65fe748561a5c127c3be8d"
+        },
+        {
+          "entire_typed_roundtrip_equal": true,
+          "family": "new_strict_leaf17",
+          "mutant_sha256": "aaf921901868bbd18db0c2a3da3ee177a27afb2716926584218cba9a45f394a4",
+          "name": "leaf-alias-extra-payload",
+          "whole_parser_diagnostic_bytes": 10724233,
+          "whole_parser_diagnostic_sha256": "f9206ac709f8a7ced2c6b749c2e5f213edd5a5c75ba7160908c04f9a9e2436cf"
+        },
+        {
+          "entire_typed_roundtrip_equal": true,
+          "family": "new_strict_leaf17",
+          "mutant_sha256": "69b2d97bfe37a45913bc133575f2054022ef40a92b17a472bb42bf37e337c0b0",
+          "name": "leaf-command-unknown-action",
+          "whole_parser_diagnostic_bytes": 10724243,
+          "whole_parser_diagnostic_sha256": "f83a76321715845b52f6ad11f2051a7e8abba4111caad6f61def4adc1b07184a"
+        },
+        {
+          "entire_typed_roundtrip_equal": true,
+          "family": "new_strict_leaf17",
+          "mutant_sha256": "acbff794f0c619f2ee882498c43b959d3c9f2ce15eee038b3d88f0ec1679f713",
+          "name": "leaf-command-reserved7",
+          "whole_parser_diagnostic_bytes": 10724243,
+          "whole_parser_diagnostic_sha256": "ac0cc4e8fca9fcb93d9585f20383252c6fd1104deb1ad2d40697990fbae3d7f0"
+        },
+        {
+          "entire_typed_roundtrip_equal": true,
+          "family": "new_strict_leaf17",
+          "mutant_sha256": "5294d2b771de64a5e977390cb4b9e0236ee3c6be54b8bf9d7cd800d4bbc81026",
+          "name": "leaf-admit-class-bypassed",
+          "whole_parser_diagnostic_bytes": 10724127,
+          "whole_parser_diagnostic_sha256": "185fbb2e0193f97400c34dfb011efb47575afd5097eb9ae3bec30a44bf004d41"
+        },
+        {
+          "entire_typed_roundtrip_equal": true,
+          "family": "new_where21",
+          "mutant_sha256": "fa283e192b2ee481a3f3f2d88a0f7fc747d04aee911b0cc83eda71fab92757bd",
+          "name": "where-whole-rankn_where_tensor",
+          "whole_parser_diagnostic_bytes": 10724243,
+          "whole_parser_diagnostic_sha256": "ebec06ac79cbf57a610dc4890dcf7d2d273517e5b4d26addf831839c4aaad3b8"
+        },
+        {
+          "entire_typed_roundtrip_equal": true,
+          "family": "new_where21",
+          "mutant_sha256": "374634597c29aa1cde928951aa9d71b0ed49471496b73fb4d7d5ba393dc5f0fe",
+          "name": "where-whole-rankn_where_promoted_dtype",
+          "whole_parser_diagnostic_bytes": 10724243,
+          "whole_parser_diagnostic_sha256": "f2f9cbc6ea0f91578962253a5fd49ef071d478f8fe9d6e73debffb930240762d"
+        },
+        {
+          "entire_typed_roundtrip_equal": true,
+          "family": "new_where21",
+          "mutant_sha256": "606cd33249cbd79b9db778aec5b70c64e4d82713c44939d8acb4d7927fe91c5e",
+          "name": "where-whole-rankn_where_geometry_pointer",
+          "whole_parser_diagnostic_bytes": 10724373,
+          "whole_parser_diagnostic_sha256": "2a98a689a284c5b4f3e8907cf58d57f91aceba570fb69b00acd26b469b19ff8f"
+        },
+        {
+          "entire_typed_roundtrip_equal": true,
+          "family": "new_where21",
+          "mutant_sha256": "cd18a0f5ac11d52e983ca6e86d0110cc4057c578f6808fd15541cffe286e4ef8",
+          "name": "where-whole-rankn_where_geometry_shape",
+          "whole_parser_diagnostic_bytes": 10724243,
+          "whole_parser_diagnostic_sha256": "9d15b80c88588539b572bd78eebb7ecd8123a760285d37a3cb14dcf361f3392e"
+        },
+        {
+          "entire_typed_roundtrip_equal": true,
+          "family": "new_where21",
+          "mutant_sha256": "bc2e7e45619304d8e421092efe64e87ec9ef1a7e21ab61b68fe74c92e4d6357b",
+          "name": "where-whole-rankn_where_geometry_strides",
+          "whole_parser_diagnostic_bytes": 10724243,
+          "whole_parser_diagnostic_sha256": "461deb2480b098d01f72419b9c72f17e35c6dd18b1dd7896e245f2ae750c856d"
+        },
+        {
+          "entire_typed_roundtrip_equal": true,
+          "family": "new_where21",
+          "mutant_sha256": "1352eb04fdac88510233d6b10221f7b1215320176a2b29dd583e637e3bd0e289",
+          "name": "where-whole-rankn_where_geometry_dtype",
+          "whole_parser_diagnostic_bytes": 10724243,
+          "whole_parser_diagnostic_sha256": "e06989ccf9e423599f5aaa410ca02fd38770c2f70f8ca0a05235faa40eae0dbb"
+        },
+        {
+          "entire_typed_roundtrip_equal": true,
+          "family": "new_where21",
+          "mutant_sha256": "7736c1414a525c6cb8bc32a48f50027d676cf539c424c152ad22283236290c83",
+          "name": "where-whole-rankn_where_geometry_equal",
+          "whole_parser_diagnostic_bytes": 10724243,
+          "whole_parser_diagnostic_sha256": "ce882b580fe58b7da28d1674d25e0ca45eae2ad5c5f1ee7f4a2a267737733033"
+        },
+        {
+          "entire_typed_roundtrip_equal": true,
+          "family": "new_where21",
+          "mutant_sha256": "78bdd51f1da7ca8ee830f5afc493cb793e6c42c384cc75f39f61dce7ad7de03e",
+          "name": "where-whole-rankn_where_geometry_contiguous",
+          "whole_parser_diagnostic_bytes": 10724243,
+          "whole_parser_diagnostic_sha256": "d215b0890d20798b57ae473619e8fd72f41091acc563f394c8d96d09278dd05f"
+        },
+        {
+          "entire_typed_roundtrip_equal": true,
+          "family": "new_where21",
+          "mutant_sha256": "1ab26060c1cabb65cfab37bfa4c9ebe415c555dc2a51c67785b37bc6b4a54d44",
+          "name": "where-whole-rankn_where_geometry_channels_last",
+          "whole_parser_diagnostic_bytes": 10724243,
+          "whole_parser_diagnostic_sha256": "42bab9c86f87ac595e44ebd7607305b2048a3d1468cef6b5d905d1c06f495dc8"
+        },
+        {
+          "entire_typed_roundtrip_equal": true,
+          "family": "new_where21",
+          "mutant_sha256": "7a6d88b8400784cd3418feba683986db466a55d345e5820388c66015ea274497",
+          "name": "where-whole-rankn_where_geometry_dense",
+          "whole_parser_diagnostic_bytes": 10724243,
+          "whole_parser_diagnostic_sha256": "81e08cfb4600e59ae92f4bfc41ebb6598334a25e0bd3f557d1df76e56524b6ed"
+        },
+        {
+          "entire_typed_roundtrip_equal": true,
+          "family": "new_where21",
+          "mutant_sha256": "03e9adf948aa11e08740c9eed02bfb29a8930e6feaab2df11bb420e55a1c5bc5",
+          "name": "where-whole-rankn_where_geometry_byte_stride",
+          "whole_parser_diagnostic_bytes": 10724243,
+          "whole_parser_diagnostic_sha256": "577861691c1da0a5ffb465d54cefdea9d43d2ae18f049272983f1f47b5b7bda0"
+        },
+        {
+          "entire_typed_roundtrip_equal": true,
+          "family": "new_where21",
+          "mutant_sha256": "825d5bf1032af0ceaa5ff4116fe0788e1225e248d84be4eaccc70861e9983c6d",
+          "name": "where-whole-rankn_where_geometry_operand_compare",
+          "whole_parser_diagnostic_bytes": 10724243,
+          "whole_parser_diagnostic_sha256": "3e631aa3298bf51a3ddc1567eafbed405e1890932aecb951e45ace29f4322a32"
+        },
+        {
+          "entire_typed_roundtrip_equal": true,
+          "family": "new_where21",
+          "mutant_sha256": "14a580c301f68c27272160372cdda42caefc0654d793e883283db7663f2d3f31",
+          "name": "where-whole-rankn_where_geometry_compare",
+          "whole_parser_diagnostic_bytes": 10724243,
+          "whole_parser_diagnostic_sha256": "6466c5d27c60f93b9b2a3727ef3063c4f1f34dd6c8fbdad42834ad7c9b356429"
+        },
+        {
+          "entire_typed_roundtrip_equal": true,
+          "family": "new_where21",
+          "mutant_sha256": "a822fd0029c5a5fcbc87103899f6619124de104fa270944af97455a8b9140377",
+          "name": "where-whole-rankn_where_geometry_permutation",
+          "whole_parser_diagnostic_bytes": 10724243,
+          "whole_parser_diagnostic_sha256": "c48ce8a66777b11921347c3ed99d74ac18f80c4c4787eab8ffd1928a10f2b418"
+        },
+        {
+          "entire_typed_roundtrip_equal": true,
+          "family": "new_where21",
+          "mutant_sha256": "f18bde5a933e38bc110266684b67e7e5dd5d33512fb2c4ebcfcc9abd76d4025e",
+          "name": "where-whole-rankn_where_geometry_layout",
+          "whole_parser_diagnostic_bytes": 10724243,
+          "whole_parser_diagnostic_sha256": "37dd4107d52195c5441c520c725891082e8dd89e67fbcf840ac5eb2a60a92eaa"
+        },
+        {
+          "entire_typed_roundtrip_equal": true,
+          "family": "new_where21",
+          "mutant_sha256": "6e5f6939f9d94f63fe0b1612a54e5dbfa498f8258efe818b53e222d4418462cd",
+          "name": "where-whole-rankn_where_conversion_compare",
+          "whole_parser_diagnostic_bytes": 10724243,
+          "whole_parser_diagnostic_sha256": "0c55ccd3b96dd088abe134d81e333bf2d5cf1c7d38e86112ea6dc13e405a2c57"
+        },
+        {
+          "entire_typed_roundtrip_equal": true,
+          "family": "new_where21",
+          "mutant_sha256": "8cca11c81e1a65ca428443f6b0ef08ee0637a6437bf569e5cf9df24b51d2ddff",
+          "name": "where-whole-rankn_where_conversion_permutation",
+          "whole_parser_diagnostic_bytes": 10724243,
+          "whole_parser_diagnostic_sha256": "7871c90974fa087ab1a04c846a7fb80e1e9e00d4d838a99c8f9b8ff739bcf38f"
+        },
+        {
+          "entire_typed_roundtrip_equal": true,
+          "family": "new_where21",
+          "mutant_sha256": "578876abe52ffc166216cebb6a5019070fb6ab32b74764d092d4f2eb97f83278",
+          "name": "where-whole-rankn_where_conversion_strides",
+          "whole_parser_diagnostic_bytes": 10724243,
+          "whole_parser_diagnostic_sha256": "2fc1866382f16ec47c3d23752cef12246f72ef9bfae6aeabacfda80b95fe7def"
+        },
+        {
+          "entire_typed_roundtrip_equal": true,
+          "family": "new_where21",
+          "mutant_sha256": "cd9b69e53e5a1512fc028b99755761e0a0d33df32e0ab862ab63df5b1be5f1ac",
+          "name": "where-whole-rankn_where_conversion_record",
+          "whole_parser_diagnostic_bytes": 10724243,
+          "whole_parser_diagnostic_sha256": "80b211cc11465cc02e3c6b54a8f1db9cce7561aecac9fa2d812c608cdd4700fe"
+        },
+        {
+          "entire_typed_roundtrip_equal": true,
+          "family": "new_where21",
+          "mutant_sha256": "c0a83afba1a48450a12a58b221b0aeeee6bf38a18fc690c83549c4a4eebe417a",
+          "name": "where-whole-rankn_where_conversion_geometry",
+          "whole_parser_diagnostic_bytes": 10724243,
+          "whole_parser_diagnostic_sha256": "314e43f49003170c09dcdf54aa448c2c90657b13f33de37b17f66f6026e51e64"
+        },
+        {
+          "entire_typed_roundtrip_equal": true,
+          "family": "new_where21",
+          "mutant_sha256": "7b1e5ab54e8516f1bc758992ad0c245311a382bb65713bb07ab4eea0a20c4f58",
+          "name": "where-whole-rankn_where_conversion_layout",
+          "whole_parser_diagnostic_bytes": 10724243,
+          "whole_parser_diagnostic_sha256": "331025d442252ba5abdaa53d782c73250e401766bead7f06f35035d37e38f3f9"
+        }
+      ],
+      "numerical_qualification_transferred": false,
+      "partition_summary": {
+        "blocks": 18784,
+        "complete_core_bodies_matched": 1524,
+        "functions": 1524,
+        "global_exports": 1535,
+        "instructions": 69782,
+        "module_dependencies": {
+          "leaf_where1524_00": [],
+          "leaf_where1524_01": [
+            "leaf_where1524_00"
+          ],
+          "leaf_where1524_02": [
+            "leaf_where1524_00",
+            "leaf_where1524_01"
+          ],
+          "leaf_where1524_03": [
+            "leaf_where1524_00",
+            "leaf_where1524_01",
+            "leaf_where1524_02",
+            "rng03"
+          ],
+          "leaf_where1524_04": [
+            "leaf_where1524_00",
+            "leaf_where1524_01",
+            "leaf_where1524_02",
+            "leaf_where1524_03"
+          ],
+          "leaf_where1524_05": [
+            "leaf_where1524_00",
+            "leaf_where1524_01",
+            "leaf_where1524_02",
+            "leaf_where1524_03"
+          ],
+          "leaf_where1524_06": [
+            "leaf_where1524_00",
+            "leaf_where1524_01",
+            "leaf_where1524_05"
+          ],
+          "leaf_where1524_07": [
+            "leaf_where1524_00",
+            "leaf_where1524_01",
+            "leaf_where1524_05",
+            "leaf_where1524_06"
+          ],
+          "leaf_where1524_08": [
+            "leaf_where1524_00",
+            "leaf_where1524_01",
+            "leaf_where1524_03",
+            "leaf_where1524_05",
+            "leaf_where1524_06",
+            "leaf_where1524_07"
+          ],
+          "leaf_where1524_09": [
+            "leaf_where1524_00",
+            "leaf_where1524_01",
+            "leaf_where1524_03",
+            "leaf_where1524_05",
+            "leaf_where1524_06",
+            "leaf_where1524_07",
+            "leaf_where1524_08"
+          ],
+          "leaf_where1524_10": [
+            "leaf_where1524_00",
+            "leaf_where1524_01",
+            "leaf_where1524_02",
+            "leaf_where1524_03",
+            "leaf_where1524_05",
+            "leaf_where1524_06",
+            "leaf_where1524_07",
+            "leaf_where1524_08",
+            "leaf_where1524_09"
+          ],
+          "leaf_where1524_11": [
+            "leaf_where1524_00",
+            "leaf_where1524_01",
+            "leaf_where1524_03",
+            "leaf_where1524_05",
+            "leaf_where1524_06",
+            "leaf_where1524_07",
+            "leaf_where1524_08",
+            "leaf_where1524_09",
+            "leaf_where1524_10"
+          ],
+          "leaf_where1524_12": [
+            "leaf_where1524_00",
+            "leaf_where1524_01",
+            "leaf_where1524_03",
+            "leaf_where1524_05",
+            "leaf_where1524_06",
+            "leaf_where1524_07",
+            "leaf_where1524_08",
+            "leaf_where1524_09",
+            "leaf_where1524_10",
+            "leaf_where1524_11"
+          ],
+          "leaf_where1524_13": [
+            "leaf_where1524_00",
+            "leaf_where1524_01",
+            "leaf_where1524_02",
+            "leaf_where1524_03",
+            "leaf_where1524_05",
+            "leaf_where1524_06",
+            "leaf_where1524_07",
+            "leaf_where1524_08",
+            "leaf_where1524_10",
+            "leaf_where1524_12"
+          ],
+          "leaf_where1524_14": [
+            "leaf_where1524_00",
+            "leaf_where1524_01",
+            "leaf_where1524_07",
+            "leaf_where1524_08",
+            "leaf_where1524_12",
+            "leaf_where1524_13"
+          ],
+          "leaf_where1524_15": [],
+          "leaf_where1524_16": [],
+          "leaf_where1524_17": [
+            "leaf_where1524_00",
+            "leaf_where1524_01",
+            "leaf_where1524_02",
+            "leaf_where1524_03",
+            "leaf_where1524_05",
+            "leaf_where1524_06",
+            "leaf_where1524_07",
+            "leaf_where1524_08",
+            "leaf_where1524_10",
+            "leaf_where1524_11",
+            "leaf_where1524_12",
+            "leaf_where1524_13",
+            "leaf_where1524_14",
+            "leaf_where1524_15",
+            "leaf_where1524_16"
+          ],
+          "leaf_where1524_18": [
+            "leaf_where1524_00",
+            "leaf_where1524_01",
+            "leaf_where1524_02",
+            "leaf_where1524_03",
+            "leaf_where1524_05",
+            "leaf_where1524_06",
+            "leaf_where1524_07",
+            "leaf_where1524_08",
+            "leaf_where1524_09",
+            "leaf_where1524_10",
+            "leaf_where1524_11",
+            "leaf_where1524_12",
+            "leaf_where1524_13",
+            "leaf_where1524_17"
+          ],
+          "leaf_where1524_19": [
+            "leaf_where1524_00",
+            "leaf_where1524_01",
+            "leaf_where1524_02",
+            "leaf_where1524_05",
+            "leaf_where1524_06",
+            "leaf_where1524_07",
+            "leaf_where1524_08",
+            "leaf_where1524_09",
+            "leaf_where1524_12",
+            "leaf_where1524_17",
+            "leaf_where1524_18"
+          ],
+          "leaf_where1524_20": [
+            "leaf_where1524_00",
+            "leaf_where1524_01",
+            "leaf_where1524_02",
+            "leaf_where1524_03",
+            "leaf_where1524_05",
+            "leaf_where1524_06",
+            "leaf_where1524_07",
+            "leaf_where1524_08",
+            "leaf_where1524_10",
+            "leaf_where1524_11",
+            "leaf_where1524_12",
+            "leaf_where1524_17",
+            "leaf_where1524_18",
+            "leaf_where1524_19",
+            "rng03"
+          ],
+          "leaf_where1524_21": [
+            "leaf_where1524_00",
+            "leaf_where1524_01",
+            "leaf_where1524_02",
+            "leaf_where1524_05",
+            "leaf_where1524_08",
+            "leaf_where1524_12",
+            "leaf_where1524_19"
+          ],
+          "leaf_where1524_22": [
+            "leaf_where1524_00",
+            "leaf_where1524_01",
+            "leaf_where1524_02",
+            "leaf_where1524_03",
+            "leaf_where1524_04",
+            "leaf_where1524_05",
+            "leaf_where1524_06",
+            "leaf_where1524_07",
+            "leaf_where1524_08",
+            "leaf_where1524_09",
+            "leaf_where1524_10",
+            "leaf_where1524_12",
+            "leaf_where1524_13",
+            "leaf_where1524_17",
+            "leaf_where1524_18",
+            "leaf_where1524_19",
+            "leaf_where1524_20",
+            "leaf_where1524_21"
+          ],
+          "leaf_where1524_23": [
+            "leaf_where1524_00",
+            "leaf_where1524_01",
+            "leaf_where1524_02",
+            "leaf_where1524_03",
+            "leaf_where1524_05",
+            "leaf_where1524_06",
+            "leaf_where1524_07",
+            "leaf_where1524_08",
+            "leaf_where1524_09",
+            "leaf_where1524_12",
+            "leaf_where1524_13",
+            "leaf_where1524_18",
+            "leaf_where1524_19",
+            "leaf_where1524_20",
+            "leaf_where1524_21",
+            "leaf_where1524_22",
+            "rng03"
+          ],
+          "leaf_where1524_24": [
+            "leaf_where1524_00",
+            "leaf_where1524_01",
+            "leaf_where1524_02",
+            "leaf_where1524_05",
+            "leaf_where1524_06",
+            "leaf_where1524_07",
+            "leaf_where1524_08",
+            "leaf_where1524_12",
+            "leaf_where1524_13",
+            "leaf_where1524_19",
+            "leaf_where1524_21",
+            "leaf_where1524_22",
+            "leaf_where1524_23"
+          ],
+          "leaf_where1524_25": [
+            "leaf_where1524_00",
+            "leaf_where1524_01",
+            "leaf_where1524_02",
+            "leaf_where1524_03",
+            "leaf_where1524_05",
+            "leaf_where1524_06",
+            "leaf_where1524_08",
+            "leaf_where1524_09",
+            "leaf_where1524_12",
+            "leaf_where1524_13",
+            "leaf_where1524_18",
+            "leaf_where1524_19",
+            "leaf_where1524_22",
+            "leaf_where1524_23",
+            "leaf_where1524_24",
+            "rng03"
+          ],
+          "leaf_where1524_26": [
+            "leaf_where1524_00",
+            "leaf_where1524_01",
+            "leaf_where1524_02",
+            "leaf_where1524_03",
+            "leaf_where1524_04",
+            "leaf_where1524_05",
+            "leaf_where1524_06",
+            "leaf_where1524_07",
+            "leaf_where1524_08",
+            "leaf_where1524_12",
+            "leaf_where1524_13",
+            "leaf_where1524_19",
+            "leaf_where1524_20",
+            "leaf_where1524_21",
+            "leaf_where1524_22",
+            "leaf_where1524_23",
+            "leaf_where1524_24",
+            "leaf_where1524_25",
+            "rng03"
+          ],
+          "owners": [
+            "leaf_where1524_00",
+            "leaf_where1524_02",
+            "leaf_where1524_23",
+            "leaf_where1524_26"
+          ],
+          "rng03": []
+        },
+        "source_sha256": "9c0a59b100f20802542da564dc0f70af326bcc6b1e62a634d276fd0f5ba71807",
+        "units_planned": 29
+      },
+      "remote_SOURCE_executed": false,
+      "schema": "heptatorch.unified1524.local-official-parser-review.v1",
+      "seconds": 24.47121347099892,
+      "source_resource_limits": {
+        "blocks": 2560,
+        "blocks_per_function": 256,
+        "functions": 256,
+        "instructions": 8192,
+        "link_bytes": 8388608,
+        "object_bytes": 1048576,
+        "objects": 64,
+        "parameters": 16,
+        "results": 3,
+        "source_bytes": 1048576,
+        "stack_bytes": 8388608,
+        "stack_path_bytes": 8384512,
+        "stack_reserve_bytes": 4096
+      },
+      "status": "PASS_LOCAL_FIXED_PARSER29_AND_71_TYPED_DIAGNOSTIC_ROUNDTRIPS_ONLY",
+      "units": 29,
+      "whole_manifest": {
+        "name": "leaf_where1524",
+        "runtime": {
+          "blocks": 18784,
+          "functions": 1524,
+          "instructions": 69782,
+          "path": "runtime.hepta",
+          "sha256": "9c0a59b100f20802542da564dc0f70af326bcc6b1e62a634d276fd0f5ba71807"
+        },
+        "schema": "heptatorch.complete-runtime-source.v1",
+        "units": [
+          {
+            "name": "rng03",
+            "path": "rng03.hepta",
+            "sha256": "7c32981c916bc277e16221cce1c3dd2381ce0018642e21b20836d861cf585865"
+          },
+          {
+            "name": "leaf_where1524_00",
+            "path": "leaf_where1524_00.hepta",
+            "sha256": "b161e474197681147d5be7d71ff6386b8662e60fad4a37e26f1a761269fe71da"
+          },
+          {
+            "name": "leaf_where1524_01",
+            "path": "leaf_where1524_01.hepta",
+            "sha256": "4d2d625994be63bf44166a753e3befd4935fb73f82eeb21851d430431137c0df"
+          },
+          {
+            "name": "leaf_where1524_02",
+            "path": "leaf_where1524_02.hepta",
+            "sha256": "75570b53941ad03b689610514cffb4c6237fdc539f85b7351ab7f64e93292ec0"
+          },
+          {
+            "name": "leaf_where1524_03",
+            "path": "leaf_where1524_03.hepta",
+            "sha256": "c4b690068bda768fc1a4fb84c44c83607341f389a6a533c930461318493ef9d9"
+          },
+          {
+            "name": "leaf_where1524_04",
+            "path": "leaf_where1524_04.hepta",
+            "sha256": "a8e9efe1964b48f867e51cfb42b53c3f76547d51707f350934c2881580fd0b73"
+          },
+          {
+            "name": "leaf_where1524_05",
+            "path": "leaf_where1524_05.hepta",
+            "sha256": "37d011013cc7df9854f948c43e2bf267537ee2e8617dc8f53d63b72c0be8e658"
+          },
+          {
+            "name": "leaf_where1524_06",
+            "path": "leaf_where1524_06.hepta",
+            "sha256": "e260d392be8dd9914585f89a3b39ed85991ec7e693e0be572580174a22259db6"
+          },
+          {
+            "name": "leaf_where1524_07",
+            "path": "leaf_where1524_07.hepta",
+            "sha256": "e649ce7f8803da18bcedac7b4a08381eef5a1467570ca5cdf4bf690bf1f153a7"
+          },
+          {
+            "name": "leaf_where1524_08",
+            "path": "leaf_where1524_08.hepta",
+            "sha256": "fd5e234d4df26a2f78e9bb51efc244f7e8fd58482d3f2749578c29c7a5f96a46"
+          },
+          {
+            "name": "leaf_where1524_09",
+            "path": "leaf_where1524_09.hepta",
+            "sha256": "bcf3a05a931f8f4e7a5c2a5359b47ffbef4547245caf92d32a9049b1103cad31"
+          },
+          {
+            "name": "leaf_where1524_10",
+            "path": "leaf_where1524_10.hepta",
+            "sha256": "8261f417e34ed648cf0690739a8aac220106f7585a7c50b6ec42dd42277d2ffc"
+          },
+          {
+            "name": "leaf_where1524_11",
+            "path": "leaf_where1524_11.hepta",
+            "sha256": "6dfa79b0bd22e51d74b11b0971dc33a714e5802d2282e1ef5c1a141f2e77f6d2"
+          },
+          {
+            "name": "leaf_where1524_12",
+            "path": "leaf_where1524_12.hepta",
+            "sha256": "5b0d2188d80570657e3907ac058000ee448dd68b68deb85ef5fb7c8e197a1122"
+          },
+          {
+            "name": "leaf_where1524_13",
+            "path": "leaf_where1524_13.hepta",
+            "sha256": "c14c30e50b46fc4883887c9363161aebddf5ce3cf2833b3b6e02ceb868da791f"
+          },
+          {
+            "name": "leaf_where1524_14",
+            "path": "leaf_where1524_14.hepta",
+            "sha256": "1b5548bcf86bcc93f8547eafe64e5e952b2169a55c1efe52bc991e26cfc719c8"
+          },
+          {
+            "name": "leaf_where1524_15",
+            "path": "leaf_where1524_15.hepta",
+            "sha256": "76c394c3b7bdab968a29cb6bf87cc05bf6a3d9aa3f78e62597508085772de81b"
+          },
+          {
+            "name": "leaf_where1524_16",
+            "path": "leaf_where1524_16.hepta",
+            "sha256": "3045835e6cf7e371c5c3b7b8086eddf900672fcf09880d04da7d72e6d757a188"
+          },
+          {
+            "name": "leaf_where1524_17",
+            "path": "leaf_where1524_17.hepta",
+            "sha256": "2578052a9a5bb536b3949a49a6227d62d82102cf0055222e790367e3fc74ef85"
+          },
+          {
+            "name": "leaf_where1524_18",
+            "path": "leaf_where1524_18.hepta",
+            "sha256": "9785115aad0e067cf3bff45949bb7097ee926ed1dd8b1ef719c89c010413063e"
+          },
+          {
+            "name": "leaf_where1524_19",
+            "path": "leaf_where1524_19.hepta",
+            "sha256": "b70eaf0a481e763f289f2f4d19ba10542ca3c4a75d8a93fb6a4a1d1366ea9ac7"
+          },
+          {
+            "name": "leaf_where1524_20",
+            "path": "leaf_where1524_20.hepta",
+            "sha256": "228a0482bc8a7fe6a2e575739bc230c66344566f5925d7da49824385fbd09c93"
+          },
+          {
+            "name": "leaf_where1524_21",
+            "path": "leaf_where1524_21.hepta",
+            "sha256": "94324eb6c57c6e1b372f6268bd2d51114bd40fc02901d76a2d47c6f0fea192e8"
+          },
+          {
+            "name": "leaf_where1524_22",
+            "path": "leaf_where1524_22.hepta",
+            "sha256": "0b7ffea9f80e0c70c7d36bb73ba861f5eb4cdbcef3f2ee938719a851f86e4372"
+          },
+          {
+            "name": "leaf_where1524_23",
+            "path": "leaf_where1524_23.hepta",
+            "sha256": "1fba96e19928df4a49a7ddbc360273df42bbf8d08d155d6074b3e70f00477f8d"
+          },
+          {
+            "name": "leaf_where1524_24",
+            "path": "leaf_where1524_24.hepta",
+            "sha256": "f55107d380328c3a056e3f4317271433a9bd05bec77c867efa526e78693923a6"
+          },
+          {
+            "name": "leaf_where1524_25",
+            "path": "leaf_where1524_25.hepta",
+            "sha256": "4f247668a9c80301eed8e3238fd7be26ed31a805ba0615e91994d2b88f8a506f"
+          },
+          {
+            "name": "leaf_where1524_26",
+            "path": "leaf_where1524_26.hepta",
+            "sha256": "64a0b0b57cbb0054677ecf65c68cf0f841444193b3cd19d1cbe7b0b102e7d752"
+          },
+          {
+            "name": "owners",
+            "path": "owners.hepta",
+            "sha256": "eaa78a22dd04e10a534c02257a8f196e3bc6f721b86e6cd41fbea1f09f0bee1e"
+          }
+        ]
+      }
+    }
+  },
+  "local_materialization_corrections": {
+    "command": "python3 - <<'PY'\nfrom pathlib import Path\nimport hashlib,json\np=Path(\"/dev/shm/heptatorch-runtime-validation-96be4b2d/unified1524_source_final_v1\")\nchanges=[]\nfor name,size,sha in (\n (\"complete-review.json\",2430019,\"01a4d36291a4925827eb0774ef6bce9066bdb9a5183636bcc468b3562f56f031\"),\n (\"materialization.json\",2003559,\"c3495f9d8de2ac1d7b70a5b511fa551991127c7d7c5cd23513fb029b5782f68f\"),\n (\"verify_complete_frozen.py\",19645,\"4bc4d92675d2fdab850f19a0e9b9705adc885c20f68ed9b47205fafb921f6b14\")):\n path=p/name;raw=path.read_bytes()\n if len(raw)==size+1 and raw.endswith(b\"\\n\\n\") and hashlib.sha256(raw[:-1]).hexdigest()==sha:\n  changes.append(dict(path=str(path),before_bytes=len(raw),before_sha256=hashlib.sha256(raw).hexdigest(),after_bytes=size,after_sha256=sha,cause=\"local apply_patch added a final empty line; original frozen Git bytes unchanged\"))\n  path.write_bytes(raw[:-1]);raw=path.read_bytes()\n assert len(raw)==size and hashlib.sha256(raw).hexdigest()==sha,name\nreview=json.loads((p/\"complete-review.json\").read_bytes())\nfor name,row in review[\"copy_sources\"].items():\n raw=(p/\"copies\"/row[\"git_blob_sha1\"]).read_bytes()\n assert len(raw)==row[\"bytes\"] and hashlib.sha256(raw).hexdigest()==row[\"sha256\"],name\nprint(json.dumps(dict(status=\"PASS_LOCAL_EXACT_MATERIALIZATION\",copy_files=14,corrections=changes),sort_keys=True))\nPY",
+    "SDK": {
+      "chunk_id": "266583",
+      "wall_time_seconds": 0.049772432,
+      "exit_code": 0,
+      "original_token_count": 231,
+      "output": "{\"copy_files\": 14, \"corrections\": [{\"after_bytes\": 2430019, \"after_sha256\": \"01a4d36291a4925827eb0774ef6bce9066bdb9a5183636bcc468b3562f56f031\", \"before_bytes\": 2430020, \"before_sha256\": \"b6968c8f66524fb91094595c7ab069db6b8ac2246fd2af12f11c8c46d1d0760f\", \"cause\": \"local apply_patch added a final empty line; original frozen Git bytes unchanged\", \"path\": \"/dev/shm/heptatorch-runtime-validation-96be4b2d/unified1524_source_final_v1/complete-review.json\"}, {\"after_bytes\": 2003559, \"after_sha256\": \"c3495f9d8de2ac1d7b70a5b511fa551991127c7d7c5cd23513fb029b5782f68f\", \"before_bytes\": 2003560, \"before_sha256\": \"61f2c4a0bb4c7528b2ecb2bf5e6944a76f91c5206ebbf4e601ac4d5ff2f01e88\", \"cause\": \"local apply_patch added a final empty line; original frozen Git bytes unchanged\", \"path\": \"/dev/shm/heptatorch-runtime-validation-96be4b2d/unified1524_source_final_v1/materialization.json\"}], \"status\": \"PASS_LOCAL_EXACT_MATERIALIZATION\"}\n"
+    }
+  },
+  "previous_offline_boundary_preserved": true,
+  "local_path": "/dev/shm/heptatorch-runtime-validation-96be4b2d/unified1524_source_final_v1",
+  "peer_scope": {
+    "git_blob_sha1": "f28478303076a1db92b73c0a3cc9e46bc625e967",
+    "bytes": 177487,
+    "sha256": "9bbadbe5d2cee98dbee6c8508ecd09d6a4451e1598525e142a1a68a574e8fd0a",
+    "reported_static_scope": "parent13 relative bindings and FrozenJSON/controller interfaces"
+  },
+  "status": "PASS_LOCAL_STATIC_ONLY_REMOTE_SOURCE_NOT_SUBMITTED",
+  "no_compiler_Tensor_Torch_HIA_execution": true,
+  "original_remote_source_and_old_numeric_history_unchanged": true
+}
