@@ -26,9 +26,10 @@ fixtures = module(HERE / "cases.py", "compare_fixed_inputs")
 def reference_rows(path):
     manifest_path = HERE / "reference-manifest.json"
     manifest = json.loads(manifest_path.read_text())
-    s.need(manifest["schema"] == "heptatorch.rankn-half-arithmetic.reference-manifest.v1",
+    s.need(manifest["schema"] == "heptatorch.rankn-half-arithmetic.reference-manifest.v2",
            "explicit fixed half-reference manifest")
-    s.need(set(manifest["files"]) == {"report.json", "observations.jsonl.gz"}, "complete reference file inventory")
+    s.need(set(manifest["files"]) == {"report.json", "observations.jsonl.gz", "copied-environment-manifest.json",
+           "private-installation-before.json", "private-installation-after.json"}, "complete reference file inventory")
     for filename, identity in manifest["files"].items():
         raw_file = (path / filename).read_bytes()
         s.need(len(raw_file) == identity["bytes"] and s.sha(raw_file) == identity["sha256"],
@@ -43,7 +44,7 @@ def reference_rows(path):
     s.need(s.sha(identity_path.read_bytes()) == "9ea483e3cc88981aecce3d81c148932b766383308ee8d6c77284e753823a9949",
            "unchanged original wheel and loaded-member identity predicates")
     pin = module(identity_path, "half_reference_custody_reader")
-    s.need(report["schema"] == "heptatorch.rankn-half-arithmetic.reference.v1"
+    s.need(report["schema"] == "heptatorch.rankn-half-arithmetic.reference.v2"
            and report["calls"] == 4 * len(samples) and report["native_executed"] is False
            and report["full_pytorch_rewrite_complete"] is False
            and report["population_sha256"] == manifest["population_sha256"]
@@ -58,8 +59,7 @@ def reference_rows(path):
     s.need(whole == report["environment_after"] and report["complete_environment_unchanged"] is True
            and whole["status"] == "PASS_COMPLETE_PRIVATE_REFERENCE_INSTALLATION"
            and whole["wheel_members"] == 12567 and whole["wheel_member_bytes"] == 751277549
-           and whole["copied_dependency_and_python_files"] == 8399
-           and whole["installation_files"] == 20967 and whole["public_installation_not_reused"] is True
+           and whole["public_installation_not_reused"] is True
            and whole["all_regular_files"] is True and whole["all_single_link"] is True
            and whole["all_private_inodes_unique"] is True
            and whole["complete_wheel_member_bytes_and_modes_verified"] is True
@@ -67,6 +67,25 @@ def reference_rows(path):
            and whole["original_custodian_sha256"] == "fa91a644b8743493ed6ed8f29da966494983cf5eed7300faa715ee4e08c7212e",
            "entire independently copied installation checked before and after actual calls")
     prefix = Path(whole["prefix"])
+    inventory_path = HERE / "private_inventory.py"
+    inventory_sha = "290d06277f4139a8da883596a1627ea4cc652517f3aba6978aa9dec431da0772"
+    s.need(s.sha(inventory_path.read_bytes()) == report["private_inventory_verifier_sha256"] == inventory_sha,
+           "fixed independent complete-set inventory reader")
+    inventory = module(inventory_path, "half_private_inventory_readback")
+    saved = {}
+    s.need(set(report["private_inventory_files"]) == {"copied-environment-manifest.json",
+           "private-installation-before.json", "private-installation-after.json"}, "all three complete custody files")
+    for name, identity in report["private_inventory_files"].items():
+        saved[name] = (path / name).read_bytes()
+        s.need(s.sha(saved[name]) == identity["sha256"] and len(saved[name]) == identity["bytes"],
+               "entire actual private inventory observation")
+    before = inventory.document(saved["private-installation-before.json"])
+    after = inventory.document(saved["private-installation-after.json"])
+    s.need(before == after, "every original private file identity, byte hash and mode unchanged")
+    inventory.validate(before, saved["copied-environment-manifest.json"], whole, REPO)
+    inventory.validate(after, saved["copied-environment-manifest.json"], report["environment_after"], REPO)
+    s.need(s.sha(saved["copied-environment-manifest.json"]) == report["copied_manifest"]["sha256"],
+           "complete original copied source inventory retained")
     s.need(report["executable"] == str(prefix / "bin/python3.12")
            and report["private_interpreter_verified"] is True and report["interpreter_prefix"] == str(prefix)
            and report["torch_package_path"] == str(prefix / "lib/python3.12/site-packages/torch/__init__.py")
@@ -81,7 +100,8 @@ def reference_rows(path):
                "actual loaded core member equals fixed wheel: " + member)
     expected_sources = {"tests/rankn_half_arithmetic_v1/reference.py", "tests/rankn_half_arithmetic_v1/cases.py",
         "tests/rankn_half_compare_v1/half_inputs.py", "tests/rankn_f64_binary_v1/reference_identity.py",
-        "tests/rankn_float_copysign_v1/reference_environment.py", "tests/pinned_reference_custody.py"}
+        "tests/rankn_float_copysign_v1/reference_environment.py", "tests/pinned_reference_custody.py",
+        "tests/rankn_half_arithmetic_v1/private_inventory.py", "compatibility/pytorch-official-wheel-members.json"}
     s.need(set(report["sources"]) == expected_sources, "complete reference producer source inventory")
     for relative, identity in report["sources"].items():
         s.need(pin.file_identity(REPO / relative) == identity, "unchanged actual reference producer: " + relative)

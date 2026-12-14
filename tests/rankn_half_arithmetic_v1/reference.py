@@ -64,6 +64,9 @@ def main():
     environment_sha = "04e5f8c06065128f8900708a37ad68c7b027632e937e6ed9b3a1b83541c9d5c1"
     assert hashlib.sha256(environment_path.read_bytes()).hexdigest() == environment_sha
     environment = load(environment_path, "half_complete_reference_environment", environment_sha)
+    inventory_path = HERE / "private_inventory.py"
+    inventory_sha = "290d06277f4139a8da883596a1627ea4cc652517f3aba6978aa9dec431da0772"
+    inventory = load(inventory_path, "half_complete_private_inventory", inventory_sha)
     rows = fixtures.cases()
     a.output.mkdir(parents=True, exist_ok=False)
     prefix = a.prefix.resolve(strict=True)
@@ -74,16 +77,23 @@ def main():
     lock = a.lock.open("rb")
     completed = 0
     started = time.monotonic()
+    copied_manifest_identity = pin.file_identity(a.copied_manifest)
+    copied_manifest_raw = a.copied_manifest.read_bytes()
+    assert hashlib.sha256(copied_manifest_raw).hexdigest() == copied_manifest_identity["sha256"]
+    (a.output / "copied-environment-manifest.json").write_bytes(copied_manifest_raw)
     sources = {str(path.relative_to(ROOT)): pin.file_identity(path)
         for path in (Path(__file__).resolve(), HERE / "cases.py", fixtures.BASE_PATH,
                      HERE.parent / "rankn_f64_binary_v1/reference_identity.py",
-                     environment_path, ROOT / "tests/pinned_reference_custody.py")}
+                     environment_path, ROOT / "tests/pinned_reference_custody.py", inventory_path,
+                     ROOT / "compatibility/pytorch-official-wheel-members.json")}
     try:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         lock_stat = os.fstat(lock.fileno())
         lock_record = dict(path=str(a.lock.resolve()), device=lock_stat.st_dev, inode=lock_stat.st_ino,
             flock="LOCK_EX|LOCK_NB", held_before_torch_import=True)
         whole_before = environment.verify(prefix, a.wheel, a.copied_manifest)
+        inventory_before = inventory.capture(prefix, copied_manifest_raw, whole_before, ROOT)
+        (a.output / "private-installation-before.json").write_text(json.dumps(inventory_before, sort_keys=True, indent=2) + "\n")
         wheel = pin.wheel_members(a.wheel)
         for key in ("OMP_NUM_THREADS", "MKL_NUM_THREADS", "OPENBLAS_NUM_THREADS"):
             os.environ[key] = "1"
@@ -127,14 +137,22 @@ def main():
                     print(json.dumps(dict(stage="actual-torch-half-arithmetic", cases=completed)), flush=True)
         assert pin.loaded_members(torch, wheel) == package and pin.wheel_members(a.wheel) == wheel
         whole_after = environment.verify(prefix, a.wheel, a.copied_manifest)
+        inventory_after = inventory.capture(prefix, copied_manifest_raw, whole_after, ROOT)
+        assert inventory_before == inventory_after, "every original private installed byte/mode/inode unchanged"
+        (a.output / "private-installation-after.json").write_text(json.dumps(inventory_after, sort_keys=True, indent=2) + "\n")
+        assert pin.file_identity(a.copied_manifest) == copied_manifest_identity
+        assert a.copied_manifest.read_bytes() == copied_manifest_raw
         assert whole_before == whole_after, "complete independent environment unchanged"
         assert all(pin.file_identity(ROOT / path) == identity for path, identity in sources.items())
-        report = dict(schema="heptatorch.rankn-half-arithmetic.reference.v1", status="PASS_PINNED_TORCH_HALF_ARITHMETIC",
+        report = dict(schema="heptatorch.rankn-half-arithmetic.reference.v2", status="PASS_PINNED_TORCH_HALF_ARITHMETIC",
             cases=completed, calls=4 * completed, half_results=sum(v["numel"] for row in rows for v in row["expected"].values()),
             population_sha256=fixtures.digest(rows), observations=pin.file_identity(observations), sources=sources,
             wheel=wheel, package=package, coverage=fixtures.coverage(rows),
             environment_before=whole_before, environment_after=whole_after, complete_environment_unchanged=True,
             copied_manifest=pin.file_identity(a.copied_manifest), environment_verifier_sha256=environment_sha,
+            private_inventory_verifier_sha256=inventory_sha,
+            private_inventory_files={name: pin.file_identity(a.output / name) for name in
+                ("copied-environment-manifest.json", "private-installation-before.json", "private-installation-after.json")},
             torch_version=str(torch.__version__), torch_git=torch.version.git_version,
             cpu_capability=torch.backends.cpu.get_cpu_capability(), threads=torch.get_num_threads(),
             interop_threads=torch.get_num_interop_threads(), pid=os.getpid(), executable=sys.executable,

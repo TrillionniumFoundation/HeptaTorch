@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Freeze two complete original reference files, then run their strict reader."""
+"""Freeze all five complete reference/custody files, then run their strict reader."""
 import argparse
 import hashlib
 import importlib.util
@@ -24,14 +24,15 @@ def main():
     fixtures = module(HERE / "cases.py", "freeze_half_arithmetic_inputs")
     rows = fixtures.cases()
     files = {}
-    for name in ("report.json", "observations.jsonl.gz"):
+    for name in ("report.json", "observations.jsonl.gz", "copied-environment-manifest.json",
+                 "private-installation-before.json", "private-installation-after.json"):
         data = (args.reference / name).read_bytes()
         files[name] = dict(bytes=len(data), sha256=hashlib.sha256(data).hexdigest())
     report = json.loads((args.reference / "report.json").read_text())
     assert report["status"] == "PASS_PINNED_TORCH_HALF_ARITHMETIC"
     assert report["cases"] == len(rows) and report["calls"] == 4 * len(rows)
     assert report["population_sha256"] == fixtures.digest(rows)
-    manifest = dict(schema="heptatorch.rankn-half-arithmetic.reference-manifest.v1",
+    manifest = dict(schema="heptatorch.rankn-half-arithmetic.reference-manifest.v2",
         cases=len(rows), calls=4 * len(rows), population_sha256=fixtures.digest(rows), files=files)
     path = HERE / "reference-manifest.json"
     with path.open("x") as stream:
