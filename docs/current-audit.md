@@ -2,6 +2,18 @@
 
 完整目标由 [full-acceptance.json](../compatibility/full-acceptance.json) 固定。默认应用仍是已独立验收的 800 函数／15 单元；后继函数数表示内部源码规模，不是已完成的 PyTorch 声明数。当前完整原生声明、导数和系统合同闭合数仍为 **0／2,590、0／688、0／17**。
 
+## 2044 合并候选的独立 Torch 对照入口（提交批次179）
+
+[统一工作流](../.github/workflows/combined2044-native.yml)新增六件构建与集成文件，并接入[九件独立自动梯度参考与比较源](../tools/current_runtime/typed_autograd217_v1/reference217-v1/README.md)。完整15件共166,575字节均已实际创建并完整读回。工作流从固定工具链和完整2019祖先重新构建，分别重建2026与2037父源码后组合2044；两次独立冷构建的全部117产物逐字比较，转置和自动梯度都使用同一个新2044映像。
+
+转置保留原72配方／两种生命周期及完整17字段。自动梯度参考直接调用官方Torch的as_strided与Tensor.backward，保留四组Half/BF16／两种释放顺序、所有异常、叶子梯度绑定、身份、公开引用和清空后梯度存活。成功时应比较98个共同检查点、466份快照及7,922个字段；这些是固定分母，尚不是实际比较PASS。原118帧、384次完整Owner读取、94个案例内唯一Owner、106组原生快照及两个原生专属控制，仍通过原gate的完整记录重放核验。
+
+本地环境离线前，六件核心的静态及source-only检查、原native record adapter的只读重放已有原始执行记录。最后两份未持久化reader正文未恢复，现作为明确新版本重写；collector默认仓库路径另仅由HERE.parents[1]修为[3]。新三体未做本地AST或实际执行，旧PASS不沿用。ROOT完整读回全部15体、核五组核心完整正逆变换及三处默认路径／SHA联动正逆，并按原监督器与参考环境源码复核新的读记录器；[完整审阅与原记录](../evidence/combined2044-ci-reference-integration-v1/README.md)保留这些边界。
+
+所有17字段包含真实Version，禁止归零、偏移修正或排除。官方as_strided backward的非空内部写入可能使新梯度Version不同于当前HIA的首次梯度绑定；这仍是待实际参考确认的问题，出现差异必须修复新HIA候选。新CI／Torch／独立比较尚无实际PASS，默认800／15及完整资格0／2590、0／688、0／17不变。
+
+178提交的2026原CI49397953010已实际启动并越过前三个子版本双冷构建，终态独立收集；新2044入口不替代该原运行身份。
+
 ## 实际分支触发修复与完整原 ZIP 保存（提交批次178）
 
 177的exact-head push-runs为0：该head在closure分支，2026工作流却仍限定旧combined-vjp分支。本次只改branch字面值，22步骤、全部源码、资源与比较判定不变；[原API与完整逆像](../evidence/transpose2026-ci-trigger-repair-v1/README.md)保留，原静态结果不改写成曾触发。新运行结果另行确认。
