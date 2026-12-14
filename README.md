@@ -10,6 +10,7 @@ HeptaTorch 使用 **HIA 原生源码**实现张量数值、对象分配、梯度
 
 | 实现或候选 | 已完成的实际工作 | 剩余验收 |
 | --- | --- | --- |
+| Unified1524 complete SOURCE and strict-leaf gate | Original1584f SOURCE fully bound:14 infos,11 bodies,1524 functions; separate original cases32–35 qualifier prepared | [SOURCE closure](evidence/tensor-unified-leaf-where1524-source1584f-complete-v1/complete-root-closure.json); [inactive four-case gate](tools/current_runtime/tensor_strict_leaf1524_fixed4_draft_v1/README.md); native results pending |
 | AD view1542 finite Owner source model | Four original cases, two release orders, 26 Owner transactions; three explicit model faults and one unchanged late refusal | [Complete finite evidence](evidence/tensor-rankn-adview1542-local-model-v1/README.md); source interpretation only |
 | Unified1524 own cold controller | Complete29-object plus link plan; original8 helpers and final20557-byte controller independently checked | Code prepared; actual host input bindings and cold launch pending |
 | Half/BFloat16/Float64 data-alias fixed3 native evidence | 3 own-ELF children, 240 frames, 1110 checks, 48 snapshots / 672 fields; all 69 evidence files restored and verified | Finite own1493 result only; no qualification transfer to1524/1542 or upstream completion |

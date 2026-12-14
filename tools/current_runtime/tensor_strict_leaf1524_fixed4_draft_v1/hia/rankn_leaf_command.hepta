@@ -1,0 +1,143 @@
+fn rankn_leaf_command(r:readbuf,o:mutbuf,s:mutbuf,rec:u64,at:u64,floor:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(r:readbuf,o:mutbuf,s:mutbuf,rec:u64,at:u64,floor:u64)
+  c8:u64 = const() {"value":8}
+  version_at:u64 = int.add.wrap(rec,c8)
+  version:u64 = call(r,version_at) {"function":"getr"}
+  c16:u64 = const() {"value":16}
+  action_at:u64 = int.add.wrap(rec,c16)
+  action:u64 = call(r,action_at) {"function":"getr"}
+  one:u64 = const() {"value":1}
+  five:u64 = const() {"value":5}
+  version_ok:bool = compare.eq(version,one)
+  action_low:bool = compare.ge(action,one)
+  action_high:bool = compare.le(action,five)
+  action_ok:bool = bool.and(action_low,action_high)
+  header_ok:bool = bool.and(version_ok,action_ok)
+  branch header_ok arguments(r,o,s,rec,at,floor,action) bad(s,o,at)
+block arguments(ar:readbuf,ao:mutbuf,as:mutbuf,arec:u64,aat:u64,afloor:u64,aaction:u64)
+  a24:u64 = const() {"value":24}
+  ahat:u64 = int.add.wrap(arec,a24)
+  ahandle:u64 = call(ar,ahat) {"function":"getr"}
+  a32:u64 = const() {"value":32}
+  aw4at:u64 = int.add.wrap(arec,a32)
+  aw4:u64 = call(ar,aw4at) {"function":"getr"}
+  a40:u64 = const() {"value":40}
+  aw5at:u64 = int.add.wrap(arec,a40)
+  aw5:u64 = call(ar,aw5at) {"function":"getr"}
+  a48:u64 = const() {"value":48}
+  aw6at:u64 = int.add.wrap(arec,a48)
+  aw6:u64 = call(ar,aw6at) {"function":"getr"}
+  a56:u64 = const() {"value":56}
+  aw7at:u64 = int.add.wrap(arec,a56)
+  aw7:u64 = call(ar,aw7at) {"function":"getr"}
+  abits:u64 = bit.or(aw6,aw7)
+  azero:u64 = const() {"value":0}
+  areserved:bool = compare.eq(abits,azero)
+  branch areserved classify(ar,ao,as,aat,afloor,aaction,ahandle,aw4,aw5) bad(as,ao,aat)
+block classify(cr:readbuf,co:mutbuf,cs:mutbuf,cat:u64,cfloor:u64,caction:u64,chandle:u64,cw4:u64,cw5:u64)
+  cfive:u64 = const() {"value":5}
+  calias:bool = compare.eq(caction,cfive)
+  branch calias alias_range(cr,co,cs,cat,cfloor,chandle,cw4,cw5) generic(co,cs,cat,caction,chandle,cw4,cw5)
+block generic(go:mutbuf,gs:mutbuf,gat:u64,gaction:u64,ghandle:u64,gw4:u64,gw5:u64)
+  gbits:u64 = bit.or(gw4,gw5)
+  gzero:u64 = const() {"value":0}
+  greserved:bool = compare.eq(gbits,gzero)
+  branch greserved choose(go,gs,gat,gaction,ghandle) bad(gs,go,gat)
+block choose(cho:mutbuf,chs:mutbuf,chat:u64,chaction:u64,chhandle:u64)
+  chone:u64 = const() {"value":1}
+  chenable:bool = compare.eq(chaction,chone)
+  branch chenable enable(cho,chs,chat,chhandle) lookup(cho,chs,chat,chaction,chhandle)
+block enable(eo:mutbuf,es:mutbuf,eat:u64,ehandle:u64)
+  e8:u64 = const() {"value":8}
+  estart:u64 = call(es,e8) {"function":"getw"}
+  eresult:u64 = call(es,ehandle) {"function":"rankn_leaf_enable"}
+  ezero:u64 = const() {"value":0}
+  eerror:u64 = call(es,ezero) {"function":"getw"}
+  eok:bool = compare.eq(eerror,ezero)
+  branch eok enable_finish(eo,es,eat,estart,eresult) failed(es,eo,eat)
+block enable_finish(efo:mutbuf,efs:mutbuf,efat:u64,efstart:u64,efresult:u64)
+  efcollected:u64 = call(efs,efstart) {"function":"finish_command"}
+  efzero:u64 = const() {"value":0}
+  efnext:u64 = call(efs,efo,efat,efresult,efzero) {"function":"rankn_leaf_emit_response"}
+  ret(efnext)
+block lookup(lo:mutbuf,ls:mutbuf,lat:u64,laction:u64,lhandle:u64)
+  lnode:u64 = call(ls,lhandle) {"function":"rankn_leaf_lookup"}
+  lzero:u64 = const() {"value":0}
+  llive:bool = compare.ne(lnode,lzero)
+  branch llive query_or_read(lo,ls,lat,laction,lhandle,lnode) failed(ls,lo,lat)
+block query_or_read(qro:mutbuf,qrs:mutbuf,qrat:u64,qraction:u64,qrhandle:u64,qrnode:u64)
+  qrfour:u64 = const() {"value":4}
+  qrrelease:bool = compare.eq(qraction,qrfour)
+  branch qrrelease release(qro,qrs,qrat,qrhandle) payload(qro,qrs,qrat,qraction,qrhandle,qrnode)
+block release(ro:mutbuf,rs:mutbuf,rat:u64,rhandle:u64)
+  released:u64 = call(rs,rhandle) {"function":"rankn_leaf_drop_tensor"}
+  rzero:u64 = const() {"value":0}
+  rnext:u64 = call(rs,ro,rat,released,rzero) {"function":"rankn_leaf_emit_response"}
+  ret(rnext)
+block payload(po:mutbuf,ps:mutbuf,pat:u64,paction:u64,phandle:u64,pnode:u64)
+  pp:u64 = call(ps,pnode) {"function":"dptr"}
+  ptwo:u64 = const() {"value":2}
+  pquery:bool = compare.eq(paction,ptwo)
+  branch pquery query_size(po,ps,pat,phandle,pnode,pp) read_size(po,ps,pat,phandle,pnode,pp)
+block query_size(qo:mutbuf,qs:mutbuf,qat:u64,qhandle:u64,qnode:u64,qp:u64)
+  qrank:u64 = call(qs,qp) {"function":"getw"}
+  q16:u64 = const() {"value":16}
+  qdims:u64 = int.mul.wrap(qrank,q16)
+  q112:u64 = const() {"value":112}
+  qbytes:u64 = int.add.wrap(q112,qdims)
+  qspace:u64 = call(qs,qo,qat,qbytes) {"function":"rankn_response_space"}
+  qzero:u64 = const() {"value":0}
+  qok:bool = compare.ne(qspace,qzero)
+  branch qok query_write(qo,qs,qat,qhandle,qnode,qbytes) failed(qs,qo,qat)
+block query_write(qwo:mutbuf,qws:mutbuf,qwat:u64,qwhandle:u64,qwnode:u64,qwbytes:u64)
+  qw32:u64 = const() {"value":32}
+  qwstart:u64 = int.add.wrap(qwat,qw32)
+  qwritten:u64 = call(qws,qwo,qwnode,qwstart) {"function":"rankn_write_query"}
+  qwnext:u64 = call(qws,qwo,qwat,qwhandle,qwbytes) {"function":"rankn_leaf_emit_response"}
+  ret(qwnext)
+block read_size(rdo:mutbuf,rds:mutbuf,rdat:u64,rdhandle:u64,rdnode:u64,rdp:u64)
+  rd8:u64 = const() {"value":8}
+  rdcountat:u64 = int.add.wrap(rdp,rd8)
+  rdcount:u64 = call(rds,rdcountat) {"function":"getw"}
+  rd576:u64 = const() {"value":576}
+  rddtypeat:u64 = int.add.wrap(rdp,rd576)
+  rddtype:u64 = call(rds,rddtypeat) {"function":"getw"}
+  rdwidth:u64 = call(rddtype) {"function":"dtype_width"}
+  rdbytes:u64 = int.mul.wrap(rdcount,rdwidth)
+  rdspace:u64 = call(rds,rdo,rdat,rdbytes) {"function":"rankn_response_space"}
+  rdzero:u64 = const() {"value":0}
+  rdok:bool = compare.ne(rdspace,rdzero)
+  branch rdok read_write(rdo,rds,rdat,rdhandle,rdnode,rdbytes) failed(rds,rdo,rdat)
+block read_write(rwo:mutbuf,rws:mutbuf,rwat:u64,rwhandle:u64,rwnode:u64,rwbytes:u64)
+  rw32:u64 = const() {"value":32}
+  rwstart:u64 = int.add.wrap(rwat,rw32)
+  rwritten:u64 = call(rws,rwo,rwnode,rwstart) {"function":"rankn_read_values"}
+  rwnext:u64 = call(rws,rwo,rwat,rwhandle,rwbytes) {"function":"rankn_leaf_emit_response"}
+  ret(rwnext)
+block alias_range(alr:readbuf,alo:mutbuf,als:mutbuf,alat:u64,alfloor:u64,alhandle:u64,algoff:u64,alglen:u64)
+  alrange:u64 = call(alr,algoff,alglen,alfloor) {"function":"rankn_wire_range"}
+  alone:u64 = const() {"value":1}
+  alrangeok:bool = compare.eq(alrange,alone)
+  branch alrangeok alias_lookup(alr,alo,als,alat,alhandle,algoff,alglen) bad(als,alo,alat)
+block alias_lookup(allr:readbuf,allo:mutbuf,alls:mutbuf,allat:u64,allhandle:u64,allgoff:u64,allglen:u64)
+  allnode:u64 = call(alls,allhandle) {"function":"rankn_leaf_lookup"}
+  allzero:u64 = const() {"value":0}
+  alllive:bool = compare.ne(allnode,allzero)
+  branch alllive alias_create(allr,allo,alls,allat,allnode,allgoff,allglen) failed(alls,allo,allat)
+block alias_create(acr:readbuf,aco:mutbuf,acs:mutbuf,acat:u64,acnode:u64,acgoff:u64,acglen:u64)
+  ac8:u64 = const() {"value":8}
+  acstart:u64 = call(acs,ac8) {"function":"getw"}
+  aczero:u64 = const() {"value":0}
+  acnew:u64 = call(acr,acs,acgoff,acglen,aczero,aczero,acnode) {"function":"rankn_leaf_alias_from_wire"}
+  acresult:u64 = call(acs,acnew,acstart) {"function":"rankn_created_result"}
+  acnext:u64 = call(acs,aco,acat,acresult,aczero) {"function":"rankn_leaf_emit_response"}
+  ret(acnext)
+block bad(bs:mutbuf,bo:mutbuf,bat:u64)
+  b7:u64 = const() {"value":7}
+  brejected:u64 = call(bs,b7) {"function":"terror"}
+  jump failed(bs,bo,bat)
+block failed(fs:mutbuf,fo:mutbuf,fat:u64)
+  fzero:u64 = const() {"value":0}
+  fnext:u64 = call(fs,fo,fat,fzero,fzero) {"function":"rankn_leaf_emit_response"}
+  ret(fnext)
+end
