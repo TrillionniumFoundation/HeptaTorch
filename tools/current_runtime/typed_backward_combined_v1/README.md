@@ -8,7 +8,9 @@ Two independent whole-source inverse transformations recover the complete origin
 
 ## Current upstream status
 
-The initial manifest identifies source `9becdb50e28b993734e5afbc49a9343796a2629c01dda0c71aa227c53caad0d2` from commit `f56c2bd6f91be9ccc56c69d4979db5f7427ffcbf`. Its fresh reference gate found a real first-gradient Version difference: native 0 versus reference 1. The upstream author is correcting the first-gradient Version before binding. The manifest explicitly prevents treating this initial source as a final build candidate. The corrected source must receive a new explicit manifest and complete source composition before any native qualification is attempted.
+The manifest now identifies corrected source `0c9f0dc73461d262c95a0536d33f54f3ca4d325b00567161d1053e5c9b5359e5` from commit `ec4c888f2a5f27d491f221d3a4b8c82d7fa3e2ce`. The initial upstream source reported first-gradient Version 0 while the fresh reference required 1. The corrected first-binding path bumps the new gradient Version before retaining and binding it. An explicit whole-source comparison requires only `tb220_backward` to differ; the seven shared bodies and all other imported bodies stay unchanged.
+
+The earlier source-composition output and exact producer snapshot remain separate historical artifacts. The corrected source receives a new complete composition and both inverses. Upstream runtime acceptance is not inherited; the combined image still requires its own numerical, ownership, Version and release qualification.
 
 ## Scope
 
