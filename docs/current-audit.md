@@ -6,9 +6,10 @@
 
 | 后继 | 已发生的工作 | 尚未完成的验收 |
 | --- | --- | --- |
-| Unified1524 | 自身 SOURCE `1584f` 和 29 对象独立编译 `15a68` 已完成。fixed60 首次准备 `16030` 的失败原件保留；独立 v2 修复两份转换依赖及观测计数绑定。[新准备 `163e2`](../evidence/tensor-where1524-fixed60-preparation163e2-v2/README.md) 已实际成功退出，267 份冻结源码、五份完整物理产物及 384 项输入逐项核对。 | 114 项正 SOURCE 控制和 18 项拒绝控制、自身完整 60 案例原生对照及严格叶对象四例仍待执行；准备成功不计为原生资格。 |
-| AD view1542 | SOURCE `15e7c`、独立冷编译 `16093` 已核对。[四例入口 SOURCE `166b0`](../evidence/tensor-rankn-adview1542-native4-source166b0-v1/README.md) 已成功，112 源、六份完整产物、377 输入及 30 对象身份独立一致。原生 `16970` 已按冻结请求首发。 | 四例完整原生记录和独立纯回放继续闭合；数值 backward、嵌套视图和完整导数合同仍未闭合。 |
-| Floating view VJP1556 | [F32/F64 扩展](../tools/current_runtime/tensor_rankn_floating_view_vjp1556_source_v1/README.md)已实现真实元素宽度的存储界限、偏移、清零及种子散布；7 个修改函数、1 个新增函数，其余 1548 个父函数逐字不变。完整源码重生、30 分区解析、8 函数 SSA、F32/F64 两例与两项真实后段回滚、两个真实 Version0→1 只读／释放探针通过。 | 剩余 46 个新源码局部模型案例在执行器切换后未完成，终态及未封存原件无法恢复；该版本自身 SOURCE、冷编译、固定参考与原生比较未完成；完整自动微分仍开放。 |
+| Overlap view VJP1565 | [新增 9 个 HIA 函数](../tools/current_runtime/tensor_rankn_overlap_view_vjp1565_source_v1/README.md)实现 wire167 正 stride 直接视图的重复地址梯度累加；旧 1555 个非 command 函数及 wire166 逐字不变。完整源码逆变换、133 个父运算函数、Owner 路径及 10 个几何边界已独立静态核对。 | 当前为未启用源码；完整数值、正式 SOURCE、冷编译、固定参考、原生及纯回放未完成。非重叠保留原词复制，重叠仅支持有限逐次和；零 stride 视图和一般反向传播未覆盖。 |
+| Unified1524 | 自身 SOURCE `1584f` 和 29 对象冷编译 `15a68` 已核。fixed60 v2 准备 `163e2` 完成后，[实际 SOURCE `16a4e`](../evidence/tensor-where1524-fixed60-source16a4e-v2/README.md) 通过 114 正向／18 拒绝检查；六份完整输出、267 源和 3349 输入逐项核对。原 `16030` 失败保留。 | 57 数值＋2 广播拒绝＋1 仅参考构造的原生对照、83 协议请求及严格叶对象四例仍待独立验收；SOURCE 不计为原生资格。 |
+| AD view1542 | SOURCE `15e7c`、冷编译 `16093`、112 源入口 SOURCE `166b0` 均核对。原生 `16970` 已成功退出，4 子进程、72 次交换、88 组快照、20 创建／20 释放和 4 项后段回滚；原始终态及完整输出已核。 | 74 份逐例物理记录仍在收齐；独立纯回放待完成；数值 backward、嵌套视图和完整导数合同仍开放。 |
+| Floating view VJP1556 | [F32/F64 扩展](../tools/current_runtime/tensor_rankn_floating_view_vjp1556_source_v1/README.md)的元素宽度、存储界限、偏移、清零及种子散布已实现。原 24／36 两例、后段回滚及 Version0→1 探针已保留；恢复用例 0–17 的完整 Owner 记录已封存。 | 执行器中断后 18–19 的终态未确认，其余模型用例未闭合；自身 SOURCE、冷编译、固定参考与原生比较仍待完成。 |
 | Typed view VJP1555 | [HIA 源码](../tools/current_runtime/tensor_rankn_typed_view_vjp1555_source_v1/README.md)实现带种子的 rank5–64 Half/BF16 直接视图梯度；完整 1555→1554→1542 源码逆变换已核对。只读查找修复使 Version 变化后读取梯度不再写入输入描述符缓存。 | 24 条原局部模型记录属于 1554；1555 单独核对真实 Version0→1 边界和八份完整 Owner。1555 自身 SOURCE、编译、固定 24 参考和原生对照仍待完成；一般反向传播、重叠视图累加与高阶 AD 未完成。 |
 
 1555 的限制是显式实现边界：非空连续叶基底、有界直接非重叠视图、独立无梯度且同 dtype/shape 的 seed。非重叠判断是充分条件，会保守拒绝部分本来有效的布局。它没有实现完整 `as_strided` 导数合同，也不替代现有默认入口。
