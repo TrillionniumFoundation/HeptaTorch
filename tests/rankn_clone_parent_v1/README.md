@@ -116,6 +116,55 @@ Individual closed entries are `adapter.py native`, `controls`, `replay` and
 `compare`. The native entry offers the full frozen populations; it has no
 smoke-limit option.
 
+The separate supervisor replay consumes every retained process receipt and
+every byte of all eighteen stdout/stderr pairs. It checks exact commands,
+source/image identities, terminal results, and nonoverlapping recorded process
+intervals without executing Torch, native code, or another build:
+
+```sh
+python3 -I -S -B tests/rankn_clone_parent_v1/check_supervisor.py \
+  --execution /absolute/new-clone-parent-execution \
+  --output /absolute/new-clone-parent-execution/supervisor-replay.json
+```
+
+## Observed complete result
+
+The complete matrix passed on the final Bool-corrected clone1888 image pinned
+above. All eighteen actual child processes exited zero, reached both stream
+EOFs, and produced empty stderr. The separate complete supervisor replay also
+passed. The execution entry, frozen contract, and serial matrix source bytes
+were unchanged throughout all eighteen jobs.
+
+The six arithmetic populations covered 5,082 recipes, 10,722 calls and
+2,548,052 result values. Full physical replay consumed 31,369 protocol frames
+and 31,050 Owner observations. The original controls additionally consumed
+777 frames and 914 Owner observations, with 314 refusal transactions, 70
+retained-view calls, 14 real allocation failures followed by successful small
+requests in the same respective child processes, and two cross-dtype rollback
+transactions. The Float resource recoveries are later requests; they are not
+claimed as same-request recovery.
+
+`reports/qualification.json` summarizes the exact image and per-family
+populations. `reports/full-matrix.json` retains all eighteen original
+supervisor records. `reports/supervisor-replay.json` records their independent
+receipt/stream readback. `reports/fresh-ci-reference-pins.json` documents a
+static compatibility review of fresh CI references; it is not evidence that a
+hosted CI run executed.
+
+Fresh CI may replace the Half reference manifest after preserving the checkout
+copy. The 94 frozen original source files exclude that manifest and the two
+clone reference manifests. The original Half wrapper retains the new manifest
+bytes for that run and checks its original five-file custody contract. Keep
+that same pinned manifest unchanged through the combined and clone-parent
+native/replay stages.
+
+`archive_evidence.py` streams the complete new execution, the selected cold
+build, all six complete reused reference directories, and these sources into
+an xz archive. It verifies the complete original filename inventory, modes and
+SHA-256 bytes by independent readback, then rechecks the live originals. The
+fixed official Torch wheel and private installation binaries are external
+inputs; the archive contains their original custody records.
+
 ## Qualification boundary
 
 Passing this matrix establishes the complete selected parent populations on

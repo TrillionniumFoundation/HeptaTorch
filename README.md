@@ -1,5 +1,63 @@
 # HeptaTorch
 
+## Common HIA clone1888: preserve-format clone and complete selected parent regressions (2026-12-13)
+
+The current common-image successor adds native rank-N `clone(preserve_format)`
+for F32, Bool, I64, F64, F16 and BF16, ranks 0 through 64, roots and retained
+views, without autograd. Its 1,888 HIA functions compile into 35 objects and a
+7,360,512-byte native ELF, SHA-256
+`d39f5c06df064e300fc11ddf31fa150cc3c2f330d8fdc4c4f6d732618c05433d`.
+Two separate cold builds have 112 byte-identical products. Every inherited
+non-dispatcher function is unchanged, and the complete source inverse restores
+the exact common1877 parent.
+
+The following full populations have actually executed and passed on this
+corrected image. Every original frame and complete Owner observation is
+consumed by its corresponding physical replay.
+
+| Population | Recipes | Calls | Output values | Native frames | Owner observations |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Six-dtype preserve-format clone | 2,817 | 2,817 | 324,060 | 14,262 | 14,085 |
+| Separate noncanonical Bool clone probe | 244 | 244 | 13,854 | 1,236 | 1,220 |
+| Original ReLU, Half arithmetic and four F32/F64 arithmetic families | 5,082 | 10,722 | 2,548,052 | 31,369 | 31,050 |
+
+The controls add 1,233 frames and 1,436 complete Owner observations. They retain
+464 refusal/rollback transactions, 130 retained-view calls, 20 real allocation
+failures followed by 20 recoveries in the same child processes, and the original
+two mixed-dtype rollbacks. The parent regression completes all eighteen serial
+native/control/replay/comparison processes with exit zero, complete stdout and
+stderr EOF, and empty stderr.
+
+Actual Torch exposed a concrete bug in the first clone candidate: noncanonical
+Bool bytes were copied literally instead of normalized to zero or one. The
+original mismatch and old source/build records are preserved. A separate
+244-case actual-Torch probe established the behavior across scalar, vector,
+tail, broadcast, overlap and permutation paths. The correction changes only
+the new Bool clone store; all original byte comparisons and both complete
+reference populations remain unchanged.
+
+Clone reference populations were freshly collected under complete private
+interpreter/wheel custody. Parent regressions revalidate and reuse their
+original actual references; they do not claim another Torch collection or
+transfer predecessor native acceptance. Each report identifies its exact
+image, source, reference provenance and semantic-checker scope.
+
+See [clone production and exact cold construction](tools/current_runtime/rankn_clone_common_v1/README.md),
+[clone qualification and preserved failure](tests/rankn_clone_common_v1/README.md),
+and [complete selected parent regression](tests/rankn_clone_parent_v1/README.md).
+The [hosted workflow](.github/workflows/combined-native.yml) now reconstructs
+the toolchain and both common images, collects fresh reference populations,
+and runs both complete clone populations plus all selected parent gates.
+Hosted outcomes remain separate from local qualification.
+
+This finite CPU scope does not close the whole runtime or a complete PyTorch
+declaration. Other original float/integer families, all closure-layer operators,
+the full original35 gate, general autograd, frontends, accelerators and complete
+subsystem contracts still require their own current-image qualification.
+Canonical/default targets and broad completion accounting remain unchanged:
+**0/2,590 complete native declarations, 0/688 complete derivative contracts and
+0/17 complete subsystems; full rewrite remains HOLD**.
+
 ## Common HIA runtime1877: Half, ReLU and inherited arithmetic (2026-12-13)
 
 The float1660 and closure1524 source lines now coexist with the new reduced-float
@@ -53,7 +111,7 @@ These are finite CPU qualifications on the exact common image. The canonical
 runtime/default target, full-contract registry and broad completion flags are
 unchanged: **0/2,590 native declarations, 0/688 derivative declarations and
 0/17 complete subsystems; full rewrite remains HOLD**. Remaining common-image
-regressions, rank-N clone, general autograd, frontends, accelerators and the
+regressions, general autograd, frontends, accelerators and the
 other complete subsystem contracts require their own implementation and
 actual acceptance. Hosted CI reexecutes from source; its observed runs retain
 their own results and do not inherit local PASS records.

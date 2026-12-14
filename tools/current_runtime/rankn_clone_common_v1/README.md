@@ -106,7 +106,7 @@ previously qualified 32 MiB linker identity and link-input budget are adapted.
 The adapter also reconstructs the exact common1877 bytes from the actual
 retained runtime.
 
-Use --first <first/native/build.json> --second <second/native/build.json>
+Use --first <first/native> --second <second/native>
 for two original cold builds. Restored copies cannot serve as a second cold
 execution.
 
