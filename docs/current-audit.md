@@ -2,6 +2,16 @@
 
 完整目标由 [full-acceptance.json](../compatibility/full-acceptance.json) 固定。默认应用仍是已独立验收的 800 函数／15 单元；后继函数数表示内部源码规模，不是已完成的 PyTorch 声明数。当前完整原生声明、导数和系统合同闭合数仍为 **0／2,590、0／688、0／17**。
 
+## 自动梯度的独立官方参考及原2026比较失败（提交批次180）
+
+[独立参考工作流](../.github/workflows/typed-autograd217-reference.yml)增加六件源码共64,519字节。原九件参考源码和原四例的98检查点／466快照／7,922字段计划分母保持原字节；新的十二例单独覆盖Half/BF16、规范／零／正单例步长和非空／空视图。真实Version、梯度步长、17字段、身份、异常和部分时间线全部保留，不写入预期结果或做归一化。
+
+两个collector各执行原安装前检查、私有解释器检查、观察worker和安装后检查，沿用同一strict-oracle.lock、完整12,567成员检查和每子900秒监督。新增探针先于原四例的错误汇总运行；原四例已采集时，即使探针失败仍可汇总原四例。全部原始输入、进程记录、官方wheel和私有安装按原完整归档入口保存，最终要求真实artifact ID与SHA256。[完整源码和ROOT审阅](../evidence/typed-autograd217-reference-ci-v1/README.md)包含两工作流父本、20处完整正逆、collector三处正逆、独立peer和ROOT实际V8复算。新Python AST、Torch与CI尚未执行；原生实现未变。
+
+原2026运行[49397953010](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/49397953010)的官方参考144组与原生144生命周期均成功，随后step18完整17字段比较实际失败。原差异报告尚待回收，不能提前归因于HIA或比较器；always回绑与归档继续。2044运行[49404769628](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/49404769628)已通过前13步并进入本身双冷构建，其结果独立保留。
+
+默认800／15与完整资格0／2590、0／688、0／17不变。下一实现修改以官方实际Version和布局为依据，固定原失败后重新构建新映像并执行完整比较。
+
 ## 2044 合并候选的独立 Torch 对照入口（提交批次179）
 
 [统一工作流](../.github/workflows/combined2044-native.yml)新增六件构建与集成文件，并接入[九件独立自动梯度参考与比较源](../tools/current_runtime/typed_autograd217_v1/reference217-v1/README.md)。完整15件共166,575字节均已实际创建并完整读回。工作流从固定工具链和完整2019祖先重新构建，分别重建2026与2037父源码后组合2044；两次独立冷构建的全部117产物逐字比较，转置和自动梯度都使用同一个新2044映像。

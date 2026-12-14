@@ -8,8 +8,9 @@ HeptaTorch 使用 HIA 实现张量、存储、视图、梯度、随机数和参�
 
 | 路径 | 已完成的实际工作 | 尚待完成 |
 | --- | --- | --- |
-| [2044 合并候选](tools/current_runtime/combined_transpose_autograd2044_v1/README.md) | 转置复制与 Half/BF16 自动梯度累加已合并；37 个新对象和一次链接成功。**同一新映像**重新通过转置 144 次生命周期及自动梯度 4 组原生检查。[完整原件](evidence/combined2044-native-v1/README.md)已封存并完整读回。[统一 CI](.github/workflows/combined2044-native.yml)现接入两套独立官方 Torch 参考与完整比较。 | 新 CI 与官方比较仍待实际结果；完整历史运行回归、更广泛的 AD、分配故障和算子合同仍开放。 |
-| [2026 转置候选](tools/current_runtime/transpose_copy168_common2019_v1/README.md) | 原独立冷构建和 144 次生命周期检查通过；[独立 CI](.github/workflows/transpose2026-native.yml)保留原候选身份与官方参考。[分支过滤修复](evidence/transpose2026-ci-trigger-repair-v1/README.md)已真实触发 [49397953010](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/49397953010)。 | 该原运行的完整终态与实际参考比较待回收，不用后续提交的运行替代。 |
+| [2044 合并候选](tools/current_runtime/combined_transpose_autograd2044_v1/README.md) | 转置复制与 Half/BF16 自动梯度累加已合并；37 个新对象和一次链接成功。**同一新映像**重新通过转置 144 次生命周期及自动梯度 4 组原生检查。[完整原件](evidence/combined2044-native-v1/README.md)已封存并完整读回。[统一 CI](.github/workflows/combined2044-native.yml)现接入两套独立官方 Torch 参考与完整比较。 | [CI 49404769628](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/49404769628)已运行至合并双冷构建，官方比较待结果；完整历史回归、更广泛 AD、分配故障和算子合同仍开放。 |
+| [2026 转置候选](tools/current_runtime/transpose_copy168_common2019_v1/README.md) | 原独立冷构建和 144 次生命周期检查通过；[独立 CI](.github/workflows/transpose2026-native.yml)保留原候选身份与官方参考。[分支过滤修复](evidence/transpose2026-ci-trigger-repair-v1/README.md)已真实触发 [49397953010](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/49397953010)。 | 官方 144 组参考和原生 144 次生命周期均成功，随后的完整 17 字段比较失败；原始差异与终态正在回收，原因尚未确认。 |
+| [自动梯度独立官方参考](.github/workflows/typed-autograd217-reference.yml) | 原 4 例保持原字节；新增独立 12 例探针，采集单例维度步长、空视图和真实梯度 Version。[完整源码审阅](evidence/typed-autograd217-reference-ci-v1/README.md)通过。 | 新流程待实际执行；参考采集不授予原生或完整自动梯度资格。 |
 | [正式 SOURCE／cold 的 EOF 修复](tools/ci/own1565_source_cold_v3_eof_v1/README.md) | [CI 49388401217](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/49388401217)实际成功。完整 42,451,920 字节 ZIP 已核验：1,049 个成员、261 源文件、30 个新对象、31 个工具过程和完整环境闭合；ROOT 独立复算结果逐字相同。 | 这是该固定 1565 候选的源码与冷构建结果；没有执行其产出 ELF，也不授予数值资格。 |
 | [默认应用](tools/current_runtime/source/manifest.json) | 保持原 800 函数／15 单元的默认源码和独立验收范围。 | 后继候选尚未替换默认应用；完整系统合同仍开放。 |
 

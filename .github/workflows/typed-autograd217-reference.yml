@@ -1,0 +1,191 @@
+name: Typed autograd217 original4 and independent layout12 official references
+
+on:
+  push:
+    branches: [codex/hia-native-20261210-closure]
+    paths:
+      - .github/workflows/typed-autograd217-reference.yml
+      - tools/ci/typed_autograd217_reference_summary.py
+      - tools/ci/typed_autograd217_reference_v1/**
+      - tools/current_runtime/typed_autograd217_v1/reference217-v1/**
+      - tools/strict_private_reference_v1/capture.py
+      - tools/strict_private_reference_v1/prepare.py
+      - tools/strict_private_reference_v1/private-site-packages.pth
+      - tools/archive_evidence.py
+      - tests/check_stage_capture.py
+      - tests/current_runtime_process.py
+      - tests/pinned_reference_custody.py
+      - tests/rankn_float_copysign_v1/reference_environment.py
+      - compatibility/pytorch-reference-requirements.txt
+      - compatibility/pytorch-oracle-lock.json
+      - compatibility/pytorch-official-wheel-members.json
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: typed-autograd217-reference-${{ github.ref }}
+  cancel-in-progress: false
+
+# Capture original4 and separate layout12 Tensor.backward observations and exact Versions.
+# No HIA compiler, linker, candidate executable or native comparison runs in this workflow.
+jobs:
+  reference-only-four-and-boundary12:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    defaults:
+      run:
+        shell: python3.12 -I -S -B tools/strict_private_reference_v1/capture.py {0}
+    env:
+      ATEN_CPU_CAPABILITY: avx2
+      OMP_NUM_THREADS: "1"
+      MKL_NUM_THREADS: "1"
+      OPENBLAS_NUM_THREADS: "1"
+    steps:
+      - name: Check out the exact candidate
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - name: Check captured runtime discovery and process isolation
+        run: |
+          python3.12 -I -S -B tests/check_stage_capture.py \
+            --output "$RUNNER_TEMP/typed-autograd217-reference-ci/capture-controls"
+      - name: Parse and pin all reference sources without imports
+        run: |
+          python3.12 -I -S -B - <<'PY'
+          import ast, hashlib, json
+          from pathlib import Path
+          expected = {"tools/current_runtime/typed_autograd217_v1/reference217-v1/collect.py":[8202,"4a165e62153a09b28b17f697aedd39f3007d99784dc17f266bdd15ba5b4c5669"],"tools/current_runtime/typed_autograd217_v1/reference217-v1/fixed-four-plan.json":[24470,"3a6744e20407b6e9b3fd05d073a9a06e7bb5929b15216412b581d87182bc6173"],"tools/current_runtime/typed_autograd217_v1/reference217-v1/reference-observer.py":[12583,"496bfcb4bea108c4694be7b0ee4c4ea40390bb41ccd581e33e4f0036b2e6e3d8"],"tools/current_runtime/typed_autograd217_v1/reference217-v1/reference.py":[4570,"c33be2569256c4c057e0a78f5b585a187b66809b490586e268e23caeafb8b038"],"tools/current_runtime/typed_autograd217_v1/reference217-v1/reference_support.py":[5224,"5278cf84c614073a551f52a9dd4210a1f774bf3bf061e3801965f526c199723f"],"tools/current_runtime/typed_autograd217_v1/reference217-v1/reader_support.py":[2671,"e46af51fec5730f84dc72e23d8fcf71fe38f2188e065c75c35973c87417ad191"],"tools/current_runtime/typed_autograd217_v1/reference217-v1/native_records.py":[11539,"7b0f2dd91eab3b7265bccdf0c3c46b1e83e9f3c2cc8dfd6bb6d8fb9a275f8366"],"tools/current_runtime/typed_autograd217_v1/reference217-v1/reference_records.py":[16356,"54d05b4ddc9bbc3af0e2bce44ea768765ceecbf0ddf6495f27ee0b6af4d0316d"],"tools/current_runtime/typed_autograd217_v1/reference217-v1/compare-reference.py":[18357,"536994558209f070ed2db42aab70013c367968518a9813dadaa27ef6b92eab26"],"tools/ci/typed_autograd217_reference_summary.py":[7334,"532c85937073b37cda16ef1a6050062414b559a4cca02f01d60edf7102533b2d"],"tools/ci/typed_autograd217_reference_v1/layout-boundary-probe.py":[7734,"1b315b85f6246f89df1c33a7692340ba8d8f7729832d07c01d93a3fc14dfe8a3"],"tools/ci/typed_autograd217_reference_v1/boundary-observer.py":[8424,"1a966320aa84afcbe31204b96f4bf63c4a73d08a6c2839033bdf5b7aae8b8db0"],"tools/ci/typed_autograd217_reference_v1/fixed-layout-boundary-plan.json":[12697,"c2eadb3c079d77a37f6d4e4688349836daf9820d2eccd366c0eab15706619584"],"tools/ci/typed_autograd217_reference_v1/collect.py":[15156,"5809e34b28e716ff80253ff4352ec9ea31fbe1b9b53e421f640b71f16aef5f17"]}
+          seen = {}
+          python_count = 0
+          for name, (size, digest) in expected.items():
+              path = Path(name)
+              raw = path.read_bytes()
+              assert len(raw) == size and hashlib.sha256(raw).hexdigest() == digest, name
+              if path.suffix == '.py':
+                  ast.parse(raw, filename=name)
+                  python_count += 1
+              else:
+                  json.loads(raw)
+              seen[name] = {'bytes': len(raw), 'sha256': digest}
+          assert len(seen) == 14 and python_count == 12
+          print(json.dumps({'status': 'PASS_ALL_SOURCE_PINS_AND_AST_WITHOUT_IMPORTS', 'files': seen, 'Python_modules': python_count, 'Torch_imported': False, 'native_executed': False}, sort_keys=True))
+          PY
+      - name: Install fixed official Torch and copy a complete independent interpreter
+        run: |
+          python3.12 -m venv "$RUNNER_TEMP/typed-autograd217-reference-ci/installed-reference"
+          oracle_python="$RUNNER_TEMP/typed-autograd217-reference-ci/installed-reference/bin/python"
+          mkdir -p "$RUNNER_TEMP/typed-autograd217-reference-ci/wheels"
+          "$oracle_python" -I -B -m pip install --disable-pip-version-check --no-cache-dir --no-compile \
+            --require-hashes --report "$RUNNER_TEMP/typed-autograd217-reference-ci/support-install.json" \
+            -r compatibility/pytorch-reference-requirements.txt
+          oracle_wheel_url="$(python3.12 -I -S -B -c 'import json; from pathlib import Path; wheel=json.loads(Path("compatibility/pytorch-oracle-lock.json").read_bytes())["oracle"]["wheel"]; print(wheel["url"] + "#sha256=" + wheel["sha256"])')"
+          "$oracle_python" -I -B -m pip download --disable-pip-version-check --no-cache-dir \
+            --no-deps --require-hashes --dest "$RUNNER_TEMP/typed-autograd217-reference-ci/wheels" "$oracle_wheel_url"
+          oracle_wheel="$RUNNER_TEMP/typed-autograd217-reference-ci/wheels/torch-2.15.0+cpu-cp312-cp312-manylinux_2_28_x86_64.whl"
+          "$oracle_python" -I -B -m pip install --disable-pip-version-check --no-cache-dir --no-compile \
+            --report "$RUNNER_TEMP/typed-autograd217-reference-ci/torch-install.json" "$oracle_wheel"
+          python3.12 -I -S -B tools/strict_private_reference_v1/prepare.py \
+            --installed-prefix "$RUNNER_TEMP/typed-autograd217-reference-ci/installed-reference" \
+            --wheel "$oracle_wheel" --output "$RUNNER_TEMP/typed-autograd217-reference-ci/private-reference" \
+            --manifest "$RUNNER_TEMP/typed-autograd217-reference-ci/private-copy-manifest.json" \
+            --report "$RUNNER_TEMP/typed-autograd217-reference-ci/private-preparation.json"
+      - name: Collect the original four typed AD cases under independent private custody
+        id: original_reference
+        run: |
+          python3.12 -I -S -B tools/current_runtime/typed_autograd217_v1/reference217-v1/collect.py \
+            --repository "$GITHUB_WORKSPACE" \
+            --prefix "$RUNNER_TEMP/typed-autograd217-reference-ci/private-reference" \
+            --copied-manifest "$RUNNER_TEMP/typed-autograd217-reference-ci/private-copy-manifest.json" \
+            --output "$RUNNER_TEMP/typed-autograd217-reference-ci/autograd-reference"
+      - name: Capture the separate12 layout boundary observations under the same private custody
+        id: layout_boundary_reference
+        run: |
+          python3.12 -I -S -B tools/ci/typed_autograd217_reference_v1/collect.py \
+            --repository "$GITHUB_WORKSPACE" \
+            --prefix "$RUNNER_TEMP/typed-autograd217-reference-ci/private-reference" \
+            --copied-manifest "$RUNNER_TEMP/typed-autograd217-reference-ci/private-copy-manifest.json" \
+            --output "$RUNNER_TEMP/typed-autograd217-reference-ci/layout-boundary-reference"
+      - name: Report every original case and its exact observed Versions
+        if: ${{ !cancelled() && steps.original_reference.outcome == 'success' }}
+        run: |
+          python3.12 -I -S -B tools/ci/typed_autograd217_reference_summary.py \
+            --repository "$GITHUB_WORKSPACE" \
+            --reference "$RUNNER_TEMP/typed-autograd217-reference-ci/autograd-reference" \
+            --output "$RUNNER_TEMP/typed-autograd217-reference-ci/reference-summary"
+      - name: Preserve all original reference and failure records
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3.12 -I -S -B tools/archive_evidence.py \
+            --output "$RUNNER_TEMP/typed-autograd217-reference-evidence" \
+            --root "runner-temp=$RUNNER_TEMP" --root "workspace=$GITHUB_WORKSPACE" \
+            --include runner-temp/typed-autograd217-reference-ci \
+            --include runner-temp/combined-ci/stage-processes \
+            --include workspace/.github/workflows/typed-autograd217-reference.yml \
+            --include workspace/tools/ci/typed_autograd217_reference_summary.py \
+            --include workspace/tools/ci/typed_autograd217_reference_v1 \
+            --include workspace/tools/current_runtime/typed_autograd217_v1/reference217-v1 \
+            --include workspace/tools/strict_private_reference_v1 \
+            --include workspace/tools/archive_evidence.py \
+            --include workspace/tests/check_stage_capture.py \
+            --include workspace/tests/current_runtime_process.py \
+            --include workspace/tests/pinned_reference_custody.py \
+            --include workspace/tests/rankn_float_copysign_v1/reference_environment.py \
+            --include workspace/compatibility
+      - name: Upload complete raw evidence
+        id: evidence
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: typed-autograd217-reference-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/typed-autograd217-reference-evidence/native-evidence.tar
+            ${{ runner.temp }}/typed-autograd217-reference-evidence/manifest.json
+            ${{ runner.temp }}/typed-autograd217-reference-evidence/SHA256SUMS
+          if-no-files-found: error
+          compression-level: 6
+          retention-days: 14
+      - name: Retry a failed evidence upload once
+        id: evidence-retry
+        if: ${{ always() && steps.evidence.outcome == 'failure' }}
+        continue-on-error: true
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: typed-autograd217-reference-${{ github.run_id }}-${{ github.run_attempt }}-retry
+          path: |
+            ${{ runner.temp }}/typed-autograd217-reference-evidence/native-evidence.tar
+            ${{ runner.temp }}/typed-autograd217-reference-evidence/manifest.json
+            ${{ runner.temp }}/typed-autograd217-reference-evidence/SHA256SUMS
+          if-no-files-found: error
+          compression-level: 6
+          retention-days: 14
+      - name: Require a finalized artifact ID and digest
+        if: always()
+        shell: bash
+        env:
+          PRIMARY_OUTCOME: ${{ steps.evidence.outcome }}
+          PRIMARY_ARTIFACT_ID: ${{ steps.evidence.outputs.artifact-id }}
+          PRIMARY_ARTIFACT_DIGEST: ${{ steps.evidence.outputs.artifact-digest }}
+          RETRY_OUTCOME: ${{ steps.evidence-retry.outcome }}
+          RETRY_ARTIFACT_ID: ${{ steps.evidence-retry.outputs.artifact-id }}
+          RETRY_ARTIFACT_DIGEST: ${{ steps.evidence-retry.outputs.artifact-digest }}
+        run: |
+          set -euo pipefail
+          if [[ "$PRIMARY_OUTCOME" == success && "$PRIMARY_ARTIFACT_ID" =~ ^[1-9][0-9]*$ && "$PRIMARY_ARTIFACT_DIGEST" =~ ^[0-9a-f]{64}$ ]]; then
+            artifact_id="$PRIMARY_ARTIFACT_ID"
+            artifact_digest="$PRIMARY_ARTIFACT_DIGEST"
+          elif [[ "$RETRY_OUTCOME" == success && "$RETRY_ARTIFACT_ID" =~ ^[1-9][0-9]*$ && "$RETRY_ARTIFACT_DIGEST" =~ ^[0-9a-f]{64}$ ]]; then
+            artifact_id="$RETRY_ARTIFACT_ID"
+            artifact_digest="$RETRY_ARTIFACT_DIGEST"
+          else
+            printf 'Execution evidence has no finalized artifact ID and digest.\n' >&2
+            exit 1
+          fi
+          printf 'Typed autograd217 reference-only evidence: artifact %s, SHA-256 %s.\n' \
+            "$artifact_id" "$artifact_digest" >> "$GITHUB_STEP_SUMMARY"
+          printf 'Scope: original4 Half/BF16 Tensor.backward cases and a separate12 layout probe, each under complete before/after12567-member private official Torch custody. Actual Version, geometry and exceptions are retained without normalization. The original98/466/7922 comparison denominator is unchanged; the12 probe observations supply no native eligibility. No HIA build, candidate/native execution, native comparison or general-autograd compatibility claim is made.\n' >> "$GITHUB_STEP_SUMMARY"
