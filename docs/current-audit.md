@@ -2,13 +2,19 @@
 
 完整目标由 [full-acceptance.json](../compatibility/full-acceptance.json) 固定。默认应用仍是已独立验收的 800 函数／15 单元；后继函数数表示内部源码规模，不是已完成的 PyTorch 声明数。当前完整原生声明、导数和系统合同闭合数仍为 **0／2,590、0／688、0／17**。
 
+## 179缺项恢复成功与完整CI产物（提交批次167）
+
+[真实文件入口恢复19f9f](../evidence/installed-missing179-file-entry19f9f-v3/README.md)已实际成功退出0，完整7149／0双流及原H已ROOT闭合。原报告为179文件／667696580字节恢复，12567文件和770目录全部匹配，0缺失／不匹配／额外项；全部实体和逐文件收据仍独立全文核对中，Torch参考尚未运行。入口新增完整self-body和实际argv核验，18旧非main函数及禁止覆盖、全量前后目录检查保持。旧19e6f历史UNKNOWN与正向future fence完整保留。
+
+[完整原CI artifact](../evidence/own1565-ci-complete-artifact-v1/README.md)现已ROOT独立重建和核验：469824字节ZIP、61原运输块、23成员／2074596解压字节、两个完整工具二进制及1309行标准库全表；完整32396字节验证结果逐字复现。此闭合为新的独立SOURCE/cold提供真实环境与工具链输入；没有授予产品或完整PyTorch资格。修正后的1565 dual-closure SOURCE v3已经形成完整实际原件，正在进行独立复验与发布。
+
 ## 独立 CI 成功、SOURCE 实际结果与闭包修复（提交批次 166）
 
 [独立 CI 原运行49317312621](../evidence/own1565-ci-environment49317312621-v1/README.md)已实际成功：原任务22步均成功，六份完整原文、原SDK与两份无损日志报告已ROOT核验。固定HIA编译器与链接器身份一致，原16 GiB实测磁盘门通过；完整469824字节artifact ZIP与stdlib正文尚待读取。[有界只读运输工作流](../evidence/own1565-ci-artifact-transport-v1/README.md)现已提交，它读取同一原artifact，不重跑原工具链见证，也不执行产品SOURCE或原生程序。
 
 [自身1565真实文件入口SOURCE19c10](../evidence/tensor-overlap-vjp1565-source19c10-failure-v1/README.md)已实际失败1，完整0／1550字节双流和失败实体保留。已定位原门把tensor入口的92函数闭包误断言为command入口的141；49差异来自命令解析、Owner事务和输出。修复将同时核验92／141两组完整函数集合与正文，以及1312／3委托边界，保持5119719字节HIA正文不变。该失败没有获得SOURCE或后续运行资格。
 
-[fixed24 producer SOURCE19d57](../evidence/tensor-typed-vjp1555-producer-source19d57-v1/README.md)已实际退出0，完整17079／0双流和原H已ROOT独立闭合，报告60安装文件、34Python模块、375输入和14拒绝通过；外置实体全文仍待闭合，Oracle、原生及纯回放尚未执行。当前192d6全表与ROOT审阅已闭合，精确179缺项恢复仍未执行。默认canonical800／15及完整资格0／2590、0／688、0／17保持不变。
+[fixed24 producer SOURCE19d57](../evidence/tensor-typed-vjp1555-producer-source19d57-v1/README.md)已实际退出0，完整17079／0双流和原H已ROOT独立闭合，报告60安装文件、34Python模块、375输入和14拒绝通过；外置实体全文仍待闭合，Oracle、原生及纯回放尚未执行。当前192d6全表与ROOT审阅已闭合；后继19f9f恢复已退出0，完整实体独立核对见批次167。默认canonical800／15及完整资格0／2590、0／688、0／17保持不变。
 
 ## 独立 CI 入口准备（提交批次 165，历史记录）
 

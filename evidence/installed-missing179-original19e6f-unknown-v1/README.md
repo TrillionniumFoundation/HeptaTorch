@@ -1,0 +1,5 @@
+# 原19e6f启动UNKNOWN及future fence
+
+旧inline请求唯一首发后返回launch_unknown。随后原status/read报告jobdir不存在，原unit查询与输出目录查询均完整保存；这些时点观察不证明历史从未执行。
+
+ROOT对同一job与完整request_digest实施一次future-fence管理操作，首次即返回retired_unobserved且retirement_publication_confirmed。原请求禁止重放；历史仍UNKNOWN，quiescence与业务效果回滚均不作断言。实际后继使用独立文件入口、新请求身份和新外置输出，仍执行完整当前目标前检与禁止覆盖规则。

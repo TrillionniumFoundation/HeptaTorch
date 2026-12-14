@@ -10,6 +10,7 @@ HeptaTorch 使用 **HIA 原生源码**实现张量数值、对象分配、梯度
 
 | 实现或候选 | 已完成的实际工作 | 剩余验收 |
 | --- | --- | --- |
+| 179缺项恢复 / 完整CI产物 | [19f9f成功0](evidence/installed-missing179-file-entry19f9f-v3/README.md)原H和7149/0双流已闭；[原CI完整ZIP](evidence/own1565-ci-complete-artifact-v1/README.md)23成员与两工具已ROOT全量复算。 | 恢复179项的实体与逐文件收据正在独立复核；双闭包SOURCE v3、cold、Torch/原生对照继续。完整资格仍0/2590、0/688、0/17。 |
 | CI原运行成功 / SOURCE实际结果 | [CI22步成功与六份全文](evidence/own1565-ci-environment49317312621-v1/README.md)、[producer SOURCE19d57成功0](evidence/tensor-typed-vjp1555-producer-source19d57-v1/README.md)原H已闭合；[1565 SOURCE19c10失败1](evidence/tensor-overlap-vjp1565-source19c10-failure-v1/README.md)已定位tensor92／command141混用。 | 完整artifact只读取回、1565双闭包修复、producer实体、179缺项恢复与后续原生对照继续推进；完整资格0/2590、0/688、0/17。 |
 | 独立 CI 环境验证 | 9 个源文件与完整审阅已提交；branch push 测量真实环境并重现固定编译工具，运行结果待实际回收；完整 PyTorch 验收仍 0/2590、0/688、0/17。 | [入口与边界](tools/ci/own1565_independent/README.md) · [完整审阅](evidence/own1565-independent-ci-witness-v1/root-review.json) |
 | Overlap VJP1565 完整 SOURCE / fixed60 独立回放 | [261 包内源码＋9 外置支持](evidence/tensor-overlap-vjp1565-source-v2/README.md)及23份审阅输入已完整静态核对；[18ec1](evidence/tensor-where1524-pure18ec1-v1/README.md)已闭合11份实体、59条完整进度及1485行证据索引。 | 自身1565 SOURCE、冷构建、48项原生/参考及纯回放仍待完成；[只读192d6](evidence/installed-mirror-census-after-fenced18f4b-v3/README.md)原H已闭，报告仍缺179项，实体全表及新修复待闭。完整资格仍0/2590、0/688、0/17。 |
