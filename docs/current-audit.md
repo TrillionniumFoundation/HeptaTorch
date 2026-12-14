@@ -2,6 +2,14 @@
 
 完整目标由 [full-acceptance.json](../compatibility/full-acceptance.json) 固定。默认应用仍是已独立验收的 800 函数／15 单元；后继函数数表示内部源码规模，不是已完成的 PyTorch 声明数。当前完整原生声明、导数和系统合同闭合数仍为 **0／2,590、0／688、0／17**。
 
+## 新映像的原四例原生与官方比较入口（提交批次183）
+
+[专用CI](../.github/workflows/typed-autograd217-version-layout-native.yml)绑定实际双冷构建成功的c068源码／97fa映像，重新编译37个对象并link，然后执行原四例、完整重放所有原生记录，并与新采集的官方Torch四例逐字段比较。38件完整输入与29个Python模块在执行前校验，全部38源和117件冷构建产物在执行后重新读取；原输入、输出、失败及官方完整安装继续按原封存入口保存。
+
+新原生gate的完整Check类仅把首建／重建梯度Version预期由0改为实际参考的1，其余操作、回滚、错误和释放顺序不变；七件支持源码逐字复用。原118帧／384 Owner读取／94个案例内唯一Owner／106快照继续由完整record reader核对。官方比较保持98检查点／466快照／7922字段和所有身份关系、公开计数、叶子绑定及ViewInfo边；仅更换源码／映像／gate的三个指纹和reader指纹，七件参考源逐字不变。Version仍直接比较，没有偏移或排除。
+
+原四例gate、参考reader和工作流的[完整源码与审阅](../evidence/typed-autograd217-version-layout-fixed4-ci-v1/README.md)保留全体与整逆。该新工作流的AST、原生、参考和比较尚待实际执行；先前双冷成功不能代替这些结果。独立十二例保持单独分母与执行记录，默认800／15及完整合同0／2590、0／688、0／17不变。
+
 ## 两次修复后冷构建成功与原转置差异回收（提交批次182）
 
 新修复源码的[实际冷构建49417399671](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/49417399671)在提交8f0abdc4b2b9c9606777442cc61c1aba1ddba7c9成功：15个完整输入和11个Python AST通过，两次各37新对象＋一次link，共76个工具过程；原完整读取器逐字比较117件产物并拒绝共享inode。新ELF为7860224字节，SHA256 `97fa28c104a41353418fc58435fcba5f630fc156853e0863568caf54889c1349`，源仍为6412437字节／`c068b18d6ac8c921d5b596874ce5d4e85b27cee13084cb6b2655931f76e6ba26`。[完整原日志、原pair与ROOT复核](../evidence/typed-autograd217-version-layout-cold49417399671-v1/README.md)保留实际边界；33,708,852字节ZIP正文尚未本轮回收，未把报告摘要写成物理产物独立回放。该CI没有执行候选或Torch，新映像原四例／独立十二例仍待执行。
