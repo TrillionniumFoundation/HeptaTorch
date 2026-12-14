@@ -1,0 +1,401 @@
+name: Own1565 independent CI environment witness
+
+# This finite push job records its own runner and pinned compiler toolchain.
+# It never starts the original ai395 request, SOURCE, product cold build or Torch.
+on:
+  push:
+    branches: ['**']
+    paths:
+      - '.github/workflows/own1565-ci-witness.yml'
+      - 'tools/ci/own1565_independent/**'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: own1565-ci-environment-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  environment-witness:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    defaults:
+      run:
+        shell: bash
+    env:
+      PATH: /usr/bin:/bin
+      LC_ALL: C
+      LANG: C
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - name: Check out the exact previously inspected toolchain scripts
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          repository: TrillionniumFoundation/HeptaTorch
+          ref: 2da292ac2fd80706cd7cdf8889141cf3e19b7738
+          persist-credentials: false
+          fetch-depth: 1
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /.github/workflows/current-runtime.yml
+            /tools/compiler-profile/
+            /tools/modules/
+            /tools/owned_modules/
+            /tools/owned_sessions/
+            /tools/stack_budget/
+            /tools/current_runtime/entropy_linker/
+            /tools/unhex.hepta
+            /compatibility/hia-expanded-profile.json
+            /validation/compiler-profile.json
+            /validation/native-modules.json
+            /validation/owned-module-package.sha256
+            /validation/owned-session-package.sha256
+            /validation/stack-budget-package.sha256
+            /validation/native-owned-modules.json
+            /validation/native-owned-sessions.json
+            /validation/native-stack-budget.json
+
+      - name: Check out this draft's exact triggering commit independently
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ github.sha }}
+          path: .ci-adapter
+          persist-credentials: false
+          fetch-depth: 1
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /.github/workflows/own1565-ci-witness.yml
+            /tools/ci/own1565_independent/
+
+      - name: Create a fresh independent witness directory
+        run: |
+          set -euo pipefail
+          evidence="$RUNNER_TEMP/heptatorch-own1565-ci"
+          test ! -e "$evidence"
+          test ! -L "$evidence"
+          mkdir -m 700 "$evidence"
+          printf 'CI_EVIDENCE=%s\n' "$evidence" >> "$GITHUB_ENV"
+          printf 'environment witness only; no product SOURCE/native execution\n' > "$evidence/scope.txt"
+
+      - name: Measure actual Python, standard library, host tools and free disk
+        run: |
+          set -euo pipefail
+          if test ! -x /usr/bin/python3; then
+            printf 'FAIL: /usr/bin/python3 is unavailable; no product stage started\n' > "$CI_EVIDENCE/python-unavailable.txt"
+            exit 1
+          fi
+          status=0
+          /usr/bin/python3 -I -S -B .ci-adapter/tools/ci/own1565_independent/environment_witness.py \
+            --phase before --output "$CI_EVIDENCE/before" \
+            --bootstrap "$GITHUB_WORKSPACE" --temporary "$RUNNER_TEMP" \
+            > "$CI_EVIDENCE/before-launch.stdout" 2> "$CI_EVIDENCE/before-launch.stderr" || status=$?
+          printf '{"exit_code":%s,"stage":"before"}\n' "$status" > "$CI_EVIDENCE/before-launch.json"
+          cat "$CI_EVIDENCE/before-launch.stdout"
+          cat "$CI_EVIDENCE/before-launch.stderr" >&2
+          exit "$status"
+
+      - name: Check out the pinned HIA toolchain sources
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: f33d8da316de8fdf27b504371f1a5310997ff548
+          path: .toolchain/hepta
+          persist-credentials: false
+          fetch-depth: 1
+          sparse-checkout-cone-mode: true
+          sparse-checkout: |
+            hepta
+            tools
+            examples/hia_bootstrap
+            docs
+
+      - name: Check out the fixed historical legacy-compiler witness
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          repository: TrillionniumFoundation/HeptaTorch
+          ref: 31d5b1483714b32254730ba56787884c5c76e2fb
+          path: .toolchain/heptatorch-legacy
+          persist-credentials: false
+          fetch-depth: 1
+          sparse-checkout-cone-mode: true
+          sparse-checkout: |
+            src
+
+      - name: Bootstrap and reproduce the native HIA compiler
+        shell: bash
+        run: |
+          python3 -I -S -B - <<'PY'
+          from pathlib import Path
+          import hashlib
+          import json
+          import os
+          import subprocess
+          import sys
+
+          root = Path('.toolchain/hepta').resolve()
+          output = Path(os.environ['RUNNER_TEMP']) / 'hepta-compiler'
+          output.mkdir(parents=True, exist_ok=True)
+          sys.path.insert(0, str(root))
+          from tools.qualify_hia_selfhost import build_seed, compile_stage
+
+          expected_commit = 'f33d8da316de8fdf27b504371f1a5310997ff548'
+          expected_source = '388b182e42675f11435867dd99520e9452a4ff48e23c0766a3952b662acc7627'
+          expected_compiler = '87c247e4d1c3c9a449d2947fd4227fdc186d519bffd203a04cafce7861a4ed54'
+          head = subprocess.check_output(['git', '-C', str(root), 'rev-parse', 'HEAD'], text=True).strip()
+          if head != expected_commit:
+              raise RuntimeError('unexpected HIA source commit')
+          source = (root / 'examples/hia_bootstrap/selfhost.hepta').read_bytes()
+          if hashlib.sha256(source).hexdigest() != expected_source:
+              raise RuntimeError('unexpected HIA compiler source digest')
+
+          # B0 is the external bootstrap boundary: Python assembler and GNU ld.
+          # B1 onward are compiled by preceding HIA machine code. The upstream
+          # stdlib child transports fixed ABI buffers; it does not compile them.
+          image, seed = build_seed(output, source)
+          generations = []
+          for label in ('B1', 'B2', 'B3'):
+              image, receipt = compile_stage(
+                  output, label, image, source,
+                  image_format='seed-shared' if label == 'B1' else 'flat-x86-64')
+              generations.append(receipt['produced_sha256'])
+          if len(set(generations)) != 1:
+              raise RuntimeError('B1/B2/B3 compiler images differ')
+
+          old = b'hia-asm.v1 hepta.hia.program.v8 selfhost\n'
+          new = b'hia-asm.v1 hepta.hia.program.v8 selfhost_exec\n'
+          if not source.startswith(old):
+              raise RuntimeError('unexpected compiler module header')
+          executable_source = new + source[len(old):]
+          compiler, receipt = compile_stage(
+              output, 'native-compiler', image, executable_source,
+              output_extension='')
+          compiler.chmod(0o755)
+          compiler_bytes = compiler.read_bytes()
+          if hashlib.sha256(compiler_bytes).hexdigest() != expected_compiler:
+              raise RuntimeError('unexpected native compiler digest')
+
+          # The standalone compiler performs two further rebuilds with no PATH.
+          previous = compiler
+          for generation in (1, 2):
+              result = subprocess.run(
+                  [str(previous)], input=executable_source, capture_output=True,
+                  timeout=20, env={'PATH': ''})
+              if result.returncode or result.stderr or result.stdout != compiler_bytes:
+                  raise RuntimeError('standalone native compiler did not reproduce itself')
+              previous = output / ('native-compiler-rebuilt-' + str(generation))
+              previous.write_bytes(result.stdout)
+              previous.chmod(0o755)
+
+          print(json.dumps({
+              'status': 'PASS', 'hepta_commit': head,
+              'compiler_source_sha256': expected_source,
+              'B1_B2_B3_sha256': generations[0],
+              'standalone_compiler_sha256': expected_compiler,
+              'standalone_fixed_point_generations': 2,
+              'B0_requires_Python_and_GNU_ld': True,
+              'full_upstream_cold_qualification': False
+          }, indent=2))
+          PY
+
+      - name: Expand and reproduce the HIA compiler capacity profile
+        shell: bash
+        run: |
+          python3 -I -S -B tools/compiler-profile/adapt.py \
+            --source-root "$GITHUB_WORKSPACE/.toolchain/hepta" \
+            --output "$RUNNER_TEMP/hepta-profile-sources"
+          python3 -I -S -B tools/compiler-profile/generate_packer.py \
+            --source-root "$GITHUB_WORKSPACE/.toolchain/hepta" \
+            --output "$RUNNER_TEMP/hepta-profile-sources"
+          bash tools/compiler-profile/rebuild.sh \
+            "$RUNNER_TEMP/hepta-compiler/native-compiler" \
+            "$RUNNER_TEMP/hepta-profile-sources" \
+            "$RUNNER_TEMP/hepta-expanded"
+          python3 -I -S -B tools/compiler-profile/check_capacity.py \
+            --compiler "$RUNNER_TEMP/hepta-expanded/hia-native-compiler" \
+            --output "$RUNNER_TEMP/hepta-capacity-review"
+          python3 -I -S -B - <<'PROFILE'
+          from pathlib import Path
+          import hashlib
+          import json
+          import os
+          import subprocess
+          temporary = Path(os.environ['RUNNER_TEMP'])
+          profile = json.loads(Path('compatibility/hia-expanded-profile.json').read_text())
+          recorded = json.loads(Path('validation/compiler-profile.json').read_text())
+          digest = lambda p: hashlib.sha256(Path(p).read_bytes()).hexdigest()
+          legacy = temporary / 'hepta-compiler/native-compiler'
+          expanded = temporary / 'hepta-expanded/hia-native-compiler'
+          generated = temporary / 'hepta-profile-sources'
+          assert digest(expanded) == profile['generated']['native_compiler']['sha256']
+          assert json.loads((generated / 'adaptation.json').read_text()) == recorded['source_adaptation']
+          assert json.loads((generated / 'packer-authoring.json').read_text()) == recorded['packer_authoring']
+          # The original 128-function compiler cannot compile the current
+          # runtime. Keep its byte witness at the exact previously qualified main.
+          historical = Path('.toolchain/heptatorch-legacy').resolve()
+          historical_commit = '31d5b1483714b32254730ba56787884c5c76e2fb'
+          assert subprocess.check_output(['git', '-C', str(historical), 'rev-parse', 'HEAD'], text=True).strip() == historical_commit
+          historical_source = historical / 'src/heptatorch.hepta'
+          historical_source_sha = '4c1d17240dd8616798e238cdd54641ee6f2e42c02635c82b3bdeea0a530b5ca5'
+          historical_image_sha = 'ecca265b088e0688df8ad963613f6bdf460efd324d0c480e6395e4ef67372779'
+          assert digest(historical_source) == historical_source_sha
+          comparisons = []
+          for name, source_path in [('historical-runtime', historical_source), ('current-unhex', Path('tools/unhex.hepta'))]:
+              source = source_path.read_bytes()
+              outputs = [subprocess.run([str(compiler)], input=source, capture_output=True,
+                                        timeout=30, env={'PATH': ''}) for compiler in (legacy, expanded)]
+              assert all(p.returncode == 0 and not p.stderr for p in outputs)
+              assert outputs[0].stdout == outputs[1].stdout
+              image_sha = hashlib.sha256(outputs[0].stdout).hexdigest()
+              if name == 'historical-runtime':
+                  assert image_sha == historical_image_sha
+              comparisons.append({'witness': name, 'source_sha256': digest(source_path),
+                                  'image_sha256': image_sha, 'byte_identical': True})
+          capacity = json.loads((temporary / 'hepta-capacity-review/summary.json').read_text())
+          assert capacity['pass'] and capacity['passed'] == capacity['total'] == 16
+          print(json.dumps({'schema': 'heptatorch.hosted-compiler-profile.v2', 'status': 'PASS',
+                            'profile': profile['profile'], 'native_compiler_sha256': digest(expanded),
+                            'native_fixed_point_generations': 4,
+                            'adaptation_receipts_match': True,
+                            'legacy_runtime_witness_commit': historical_commit,
+                            'legacy_comparisons': comparisons, 'capacity_review': capacity}))
+          PROFILE
+
+      - name: Verify the pinned module adaptation inputs
+        shell: bash
+        run: |
+          python3 -I -S -B - <<'MODULE_INPUTS'
+          from pathlib import Path
+          import hashlib
+          import json
+          recorded = json.loads(Path('validation/native-modules.json').read_text())
+          assert recorded['status'] == 'PASS'
+          for path, expected in recorded['packaged_tools_sha256'].items():
+              assert hashlib.sha256(Path(path).read_bytes()).hexdigest() == expected, path
+          profile = json.loads(Path('tools/modules/profile.json').read_text())
+          assert profile['profile'] == recorded['profile'] == 'heptatorch.hia.borrowed-modules.v1'
+          assert profile['upstream_commit'] == recorded['upstream_commit'] == 'f33d8da316de8fdf27b504371f1a5310997ff548'
+          print('PASS: exact module adaptation, native authoring additions and test-source pins')
+          MODULE_INPUTS
+
+      - name: Author and reproduce three native module-compiler generations
+        shell: bash
+        run: |
+          python3 -I -S -B tools/modules/build_module_compiler.py \
+            --source-root "$GITHUB_WORKSPACE/.toolchain/hepta" \
+            --capacity-adaptation "$RUNNER_TEMP/hepta-profile-sources/adaptation.json" \
+            --output "$RUNNER_TEMP/hepta-modules-sources"
+          python3 -I -S -B tools/modules/build_module_linker.py \
+            --source-root "$GITHUB_WORKSPACE/.toolchain/hepta" \
+            --capacity-adaptation "$RUNNER_TEMP/hepta-profile-sources/adaptation.json" \
+            --output "$RUNNER_TEMP/hepta-modules-sources"
+          cp "$RUNNER_TEMP/hepta-profile-sources/compiler-packer.hepta" \
+            "$RUNNER_TEMP/hepta-modules-sources/compiler-packer.hepta"
+          bash tools/modules/rebuild.sh \
+            "$RUNNER_TEMP/hepta-expanded/hia-native-compiler" \
+            "$RUNNER_TEMP/hepta-modules-sources" \
+            "$RUNNER_TEMP/hepta-modules-native"
+          python3 -I -S -B - <<'MODULE_REPRODUCTION'
+          from pathlib import Path
+          import hashlib
+          import json
+          import os
+          temporary = Path(os.environ['RUNNER_TEMP'])
+          sources = temporary / 'hepta-modules-sources'
+          native = temporary / 'hepta-modules-native'
+          recorded = json.loads(Path('validation/native-modules.json').read_text())
+          digest = lambda p: hashlib.sha256(Path(p).read_bytes()).hexdigest()
+          assert json.loads((sources / 'compiler-adaptation.json').read_text()) == recorded['compiler_authoring']
+          assert json.loads((sources / 'linker-authoring.json').read_text()) == recorded['linker_authoring']
+          assert digest(native / 'module-compiler') == recorded['compiler_executable_sha256']
+          assert digest(native / 'module-linker') == recorded['linker_executable_sha256']
+          generations = []
+          for generation in range(3):
+              generations.append({'generation': generation,
+                                  'flat_sha256': digest(native / ('M' + str(generation) + '.image')),
+                                  'executable_sha256': digest(native / ('compiler-' + str(generation)))})
+          assert generations == recorded['native_reproduction']['generations']
+          print(json.dumps({'schema': 'heptatorch.hosted-module-reproduction.v1', 'status': 'PASS',
+                            'profile': recorded['profile'], 'native_generations': generations,
+                            'compiler_authoring_closure_files': len(recorded['compiler_authoring']['upstream_source_files_verified_before_and_after']),
+                            'linker_authoring_closure_files': len(recorded['linker_authoring']['upstream_source_files_verified_before_and_after'])}))
+          MODULE_REPRODUCTION
+
+      - name: Reproduce the owned-resource ABI2 compiler and native syscall allocator
+        shell: bash
+        run: |
+          sha256sum -c validation/owned-module-package.sha256
+          python3 -I -S -B tools/owned_modules/rebuild.py \
+            --source-root "$GITHUB_WORKSPACE/.toolchain/hepta" \
+            --capacity-adaptation "$RUNNER_TEMP/hepta-profile-sources/adaptation.json" \
+            --borrowed-tools "$RUNNER_TEMP/hepta-modules-native" \
+            --output "$RUNNER_TEMP/hepta-owned-modules"
+
+      - name: Reproduce checked owned-state interactive entry and cleanup tools
+        shell: bash
+        run: |
+          sha256sum -c validation/owned-session-package.sha256
+          python3 -I -S -B tools/owned_sessions/rebuild.py \
+            --source-root "$GITHUB_WORKSPACE/.toolchain/hepta" \
+            --owned-build "$RUNNER_TEMP/hepta-owned-modules" \
+            --owned-profile tools/owned_modules/profile.json \
+            --borrowed-tools "$RUNNER_TEMP/hepta-modules-native" \
+            --output "$RUNNER_TEMP/hepta-owned-session-tools"
+
+      - name: Reproduce ABI3 native stack admission and guarded startup
+        id: toolchain
+        run: |
+          sha256sum -c validation/stack-budget-package.sha256
+          python3 -I -S -B tools/stack_budget/rebuild.py \
+            --source-root "$GITHUB_WORKSPACE/.toolchain/hepta" \
+            --owned-build "$RUNNER_TEMP/hepta-owned-modules" \
+            --session-build "$RUNNER_TEMP/hepta-owned-session-tools" \
+            --borrowed-tools "$RUNNER_TEMP/hepta-modules-native" \
+            --output "$RUNNER_TEMP/hepta-stack-budget"
+
+      - name: Reproduce the native four-argument entropy linker
+        id: entropy_tool
+        run: |
+          sha256sum -c tools/current_runtime/entropy_linker/source-pins.sha256
+          python3 -I -S -B tools/current_runtime/entropy_linker/build_tool.py \
+            --upstream "$GITHUB_WORKSPACE/.toolchain/hepta" \
+            --stack-build "$RUNNER_TEMP/hepta-stack-budget" \
+            --output "$RUNNER_TEMP/hepta-current-entropy"
+          for name in linker.hepta linker-authoring.txt startup-authoring.txt; do
+            cmp "tools/current_runtime/entropy_linker/source/$name" "$RUNNER_TEMP/hepta-current-entropy/$name"
+          done
+
+      - name: Capture final toolchain identities and actual runner outcome
+        if: always()
+        env:
+          BOOTSTRAP_OUTCOME: ${{ job.status }}
+        run: |
+          set -euo pipefail
+          if test -z "${CI_EVIDENCE:-}"; then
+            printf 'witness directory setup did not complete\n' >&2
+            exit 1
+          fi
+          if test ! -x /usr/bin/python3; then
+            printf 'FAIL: final Python is unavailable; original failure preserved\n' > "$CI_EVIDENCE/final-python-unavailable.txt"
+            exit 1
+          fi
+          status=0
+          /usr/bin/python3 -I -S -B .ci-adapter/tools/ci/own1565_independent/environment_witness.py \
+            --phase after --output "$CI_EVIDENCE/after" \
+            --bootstrap "$GITHUB_WORKSPACE" --temporary "$RUNNER_TEMP" \
+            --bootstrap-status "$BOOTSTRAP_OUTCOME" \
+            > "$CI_EVIDENCE/after-launch.stdout" 2> "$CI_EVIDENCE/after-launch.stderr" || status=$?
+          printf '{"exit_code":%s,"stage":"after"}\n' "$status" > "$CI_EVIDENCE/after-launch.json"
+          cat "$CI_EVIDENCE/after-launch.stdout"
+          cat "$CI_EVIDENCE/after-launch.stderr" >&2
+          exit "$status"
+
+      - name: Preserve complete measured evidence even when a gate fails
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: own1565-ci-environment-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/heptatorch-own1565-ci/
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 6
