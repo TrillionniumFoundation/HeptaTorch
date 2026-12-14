@@ -10,6 +10,7 @@ HeptaTorch 使用 **HIA 原生源码**实现张量数值、对象分配、梯度
 
 | 实现或候选 | 已完成的实际工作 | 剩余验收 |
 | --- | --- | --- |
+| Inactive HIA rank-N AD-view source | 1542 internal functions; 18 additions, 10 changes, 1514 unchanged; full parent inverse and 28-body type checks pass | Own SOURCE/cold/native lifetime/rollback remain open; default activation unchanged |
 | Original native15356 complete records | [旧1493候选完整原件](evidence/where1493-native15356-complete-records-v1/README.md)：原48子进程的1,182文件、1,516帧对、883完整Owner对象及4,309观测已根级实际核对；全部19批原SDK/76完整片和失败重读记录已保留。 | 该结果仅属于旧69caa/144944候选；1524及后续候选仍需独立执行，不转移原生资格。 |
 | Where reference153e9 complete twelve-case custody | [新增12案例完整依赖证据](evidence/where1512-reference153e9-complete-custody-v1/README.md)：根级实际解码34片，两份原表9,912,451字节；12,567成员全六字段前后相等，并匹配官方anchor，原11检查、进程和maps全部绑定。 | 60案例原生gate仍待当前1524的独立SOURCE/cold/native；这些是原参考数据及依赖核对，完整上游声明计数不增加。 |
 | Unified1524 corrected SOURCE v2 | [完整修正版源码准入](tools/current_runtime/tensor_unified_leaf_where1524_source_v2/README.md)：修复11个变更函数的父文件顺序比较；实际重现旧156f1失败，并通过全部五个本地项目入口。105源文件/辅助文件共21,503,415字节，53个HIA完整片段及候选9c0a59不变；[根级全量核对](evidence/tensor-unified-leaf-where1524-source-review-v2/root-complete-review.json)通过，原失败证据保留。 | 远端SOURCE v2待执行97变体、194身份拒绝及71解析诊断；之后仍须29新对象加1次链接及独立原生资格。AD视图/反向传播未闭合，默认800不变。 |
