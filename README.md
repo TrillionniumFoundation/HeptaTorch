@@ -1,27 +1,29 @@
 # HeptaTorch
 
-## Active candidate: HIA 1988 typed live-view VJP (2026-12-14)
+## Typed AD-view VJP: HIA 1988 (2026-12-14)
 
-This branch adds a separately qualified candidate on top of the completed
-Common1972 finite checkpoint below. The new native image contains 1,988 HIA
-functions. It preserves 1,971 complete parent function bodies and extends only
-the outer dispatcher, importing the original bounded typed live-view VJP
-handler with three private seed guards. The complete parent inverse and
-original-source reconstruction are checked independently.
+The 1,988-function native successor now passes the complete original 24-case
+explicit typed-view VJP gate on the actual desktop runtime: **12 numerical
+exports and 12 explicitly retained implementation refusals**. Fresh fixed Torch
+reports 22 successes and two seed-shape errors, so ten valid Torch calculations
+remain outside opcode212. Every native case keeps its original recipe and label.
 
-[Native implementation](tools/current_runtime/typed_view_vjp_common_v1/README.md)
-and the [unchanged original24 numerical gate](tests/typed_view_vjp_common_v1/README.md)
-are published. The independent source review is retained under
-[common1988-source-review](reports/common_runtime_regressions_v1/common1988-source-review).
-Actual numerical qualification, complete physical replay and inherited
-regression qualification are in progress. Earlier native PASS results do not
-qualify this new image.
+The complete physical replay consumes all 363 original record files, including
+324 wire frames, 1,128 complete Owner observations and 264 seventeen-field
+snapshots. The inherited four-case typed AD-view gate also passes with all 68
+raw files replayed. Two independent cold builds have all 114 native artifacts
+byte-identical. The full new [execution and cold-build archives](reports/typed_view_vjp_common_v1/desktop-actual-20261214/README.md)
+are committed, with every original member read back and verified.
 
-This operator exports a bounded vector-Jacobian product from a live typed view.
-It does not establish automatic backward, graph traversal, multi-edge gradient
-accumulation, complete overlap semantics, or the full PyTorch rewrite.
+[Independent CI run 49316921545](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/49316921545)
+is executing the exact code checkpoint `49412a8cbdf0e9f54e391ec48cb85e2c09f6bd2d`,
+including all declared inherited matrices on this same image. Its final result
+is pending. The [scope analysis](tools/current_runtime/typed_view_vjp_common_v1/SCOPE.md)
+separates actual AD-view ownership from already existing numerical VJP kernels.
+Automatic backward, leaf-gradient accumulation, multi-edge graphs and
+stale-Version derivative qualification remain open.
 
-## Current qualified checkpoint: HIA 1972 (2026-12-14)
+## Prior fully qualified common checkpoint: HIA 1972 (2026-12-14)
 
 The **1,972-function, 36-unit native image** passed its full declared finite
 qualification in [independent CI run 49299799258](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/49299799258),
@@ -40,8 +42,8 @@ See the [current scope, limits and complete evidence index](reports/rankn_adview
 native declarations, 688 derivative contracts and 17 complete subsystems;
 complete-contract closure remains 0 / 0 / 0. HIA function count is not a count
 of completely implemented PyTorch operators. The new 1,988-function typed
-live-view VJP candidate is undergoing separate numerical and inherited
-regression qualification.
+live-view VJP checkpoint and its separately pending complete inherited CI are
+reported above.
 
 The sections below retain historical checkpoints. Their per-image holds and
 claims describe those earlier native images.
