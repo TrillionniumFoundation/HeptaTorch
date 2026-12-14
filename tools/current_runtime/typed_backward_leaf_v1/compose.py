@@ -137,7 +137,7 @@ def compose(parent):
     need(len(added)==24 and len(changed)==7 and not set(added).intersection(before),"exact24 additions and7 shared changes")
     candidate=raw
     for name,body in changed.items():candidate=once(candidate,before[name],body)
-    tail=b"\n"+b"\n".join(added.values());candidate+=tail
+    tail=b"".join(added.values());candidate+=tail
     after=functions(candidate)
     need(len(after)==2012 and set(after)==set(before)|set(added),"entire2012 function population")
     need({n for n in before if before[n]!=after[n]}==set(changed),"all1981 other parent bodies unchanged")
