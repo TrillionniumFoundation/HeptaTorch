@@ -1,0 +1,102 @@
+{
+  "schema": "heptatorch.transpose-copy168.frozen-upstream-evidence.v1",
+  "sources": [
+    {
+      "repository": "pytorch/pytorch",
+      "commit": "31a77fc9c0a7c6fff15a1ff58c743f53b1a9d457",
+      "path": "aten/src/ATen/native/native_functions.yaml",
+      "bytes": 632729,
+      "sha256": "dd78cc3d4095976ef4d2d25ae3507313a02e0b4fd073a49735b1380709896d73",
+      "git_blob_sha1": "054e66529014bedb2725cdc1954c5390d931cc06"
+    },
+    {
+      "repository": "pytorch/pytorch",
+      "commit": "31a77fc9c0a7c6fff15a1ff58c743f53b1a9d457",
+      "path": "torchgen/gen_functionalization_type.py",
+      "bytes": 53365,
+      "sha256": "d143b34ef596622c47e9cb43db672a5b4c4933bc6bf0bacd33f4f7fceb0c24f2",
+      "git_blob_sha1": "3d01ba6d0202ac069a2f4ad4e44f4cdeac392b6e"
+    },
+    {
+      "repository": "pytorch/pytorch",
+      "commit": "31a77fc9c0a7c6fff15a1ff58c743f53b1a9d457",
+      "path": "aten/src/ATen/native/TensorShape.cpp",
+      "bytes": 172416,
+      "sha256": "ea89ebf0352140a392c29db196c010e8c715b9f98f774b47e8a25e0ca8d542ba",
+      "git_blob_sha1": "99e06c707bca016f1989af21f5cec0a4b380c9a2"
+    },
+    {
+      "repository": "pytorch/pytorch",
+      "commit": "31a77fc9c0a7c6fff15a1ff58c743f53b1a9d457",
+      "path": "tools/autograd/derivatives.yaml",
+      "bytes": 188779,
+      "sha256": "4a4d1ae1ddea605f57594de991da2c92e89ae11d6aa6edf348107589b548082c",
+      "git_blob_sha1": "d0ee6fb1e7b5261eb1e02eaf07cf08deff09a95f"
+    }
+  ],
+  "excerpts": [
+    {
+      "source": {
+        "repository": "pytorch/pytorch",
+        "commit": "31a77fc9c0a7c6fff15a1ff58c743f53b1a9d457",
+        "path": "aten/src/ATen/native/native_functions.yaml",
+        "bytes": 632729,
+        "sha256": "dd78cc3d4095976ef4d2d25ae3507313a02e0b4fd073a49735b1380709896d73",
+        "git_blob_sha1": "054e66529014bedb2725cdc1954c5390d931cc06"
+      },
+      "start_byte": 583778,
+      "bytes": 218,
+      "sha256": "25babad9c3baca3d60cbbf87d61c1e8c889e2e0687755009896c2f18342fb4e0",
+      "text": "- func: transpose_copy.int(Tensor self, int dim0, int dim1) -> Tensor\n  variants: function\n  dispatch:\n    CompositeExplicitAutogradNonFunctional: transpose_copy_int\n  tags: view_copy\n  autogen: transpose_copy.int_out\n"
+    },
+    {
+      "source": {
+        "repository": "pytorch/pytorch",
+        "commit": "31a77fc9c0a7c6fff15a1ff58c743f53b1a9d457",
+        "path": "torchgen/gen_functionalization_type.py",
+        "bytes": 53365,
+        "sha256": "d143b34ef596622c47e9cb43db672a5b4c4933bc6bf0bacd33f4f7fceb0c24f2",
+        "git_blob_sha1": "3d01ba6d0202ac069a2f4ad4e44f4cdeac392b6e"
+      },
+      "start_byte": 3300,
+      "bytes": 3821,
+      "sha256": "97163c96ce3b7667ccf07ee1f4086017c2017ab57531591424fd81a0e4f49435",
+      "text": "@dataclass(frozen=True)\nclass GenCompositeViewCopyKernel:\n    backend_index: BackendIndex\n\n    @method_with_native_function\n    def __call__(self, g: NativeFunctionsViewGroup) -> str | None:\n        if g.view_copy is None:\n            return None\n        elif g.view_copy.func.name.name.base != f\"{g.view.func.name.name}_copy\":\n            # If the view_copy doesn't match the standard naming scheme of <op>_copy,\n            # assume it already exists and doesn't need to be generated.\n            # Example: slice_inverse() with the copy variant named slice_scatter()\n            # instead of slice_inverse_copy()\n            return None\n\n        metadata = self.backend_index.get_kernel(g.view_copy)\n        if metadata is None:\n            raise AssertionError(\n                f\"Expected metadata for view_copy kernel: {g.view_copy}\"\n            )\n\n        # We can make view_copy work in more cases by using reshape()\n        # when a normal view call would ordinarily fail.\n        # This also makes LTC more efficient, because they don't need to include\n        # clone() calls in their graph (which is normally needed by reshape).\n        if str(g.view_copy.func.name) == \"view_copy\":\n            if metadata.kernel != \"view_copy_symint\":\n                raise AssertionError(\n                    f\"Expected kernel 'view_copy_symint', got '{metadata.kernel}'\"\n                )\n            return \"\"\"\\\nat::Tensor view_copy_symint(const at::Tensor & self, at::SymIntArrayRef size) {\n  c10::SymDimVector shape = infer_size_dv(size, self.sym_numel());\n  if (!at::detail::computeStride(self.sym_sizes(), self.sym_strides(), shape).has_value()) {\n    return self.reshape_symint(size);\n  } else {\n    auto output = at::_ops::view::call(self, size);\n    return output.clone(/*memory_format=*/at::MemoryFormat::Contiguous);\n  }\n}\n\"\"\"\n        # view_copy is a native signature, since we're generating an at::native:: kernel\n        # Functionalization always operates on symints though\n        view_copy_sig = NativeSignature(\n            g.view_copy.func, symint=metadata.supports_symint()\n        )\n\n        # view is a dispatcher signature, since we're calling into the at::_ops API\n        view_sig = DispatcherSignature(g.view.func)\n\n        view_api_name = g.view.func.name.unambiguous_name()\n        exprs = \", \".join(\n            [e.expr for e in translate(view_copy_sig.arguments(), view_sig.arguments())]\n        )\n\n        # view ops today always return either a Tensor or a list of Tensors\n        if len(g.view.func.returns) != 1:\n            raise AssertionError(f\"Expected 1 return, got {len(g.view.func.returns)}\")\n        if not (\n            g.view.func.returns[0].type == BaseType(BaseTy.Tensor)\n            or g.view.func.returns[0].type == ListType(BaseType(BaseTy.Tensor), None)\n        ):\n            raise AssertionError(\n                f\"Expected Tensor or Tensor[] return type, got {g.view.func.returns[0].type}\"\n            )\n\n        if g.view.func.returns[0].type == BaseType(BaseTy.Tensor):\n            return_cloned_output = \"\"\"\\\n  return output.clone(/*memory_format=*/at::MemoryFormat::Contiguous);\"\"\"\n        else:\n            # If the return type is a list, we need to clone each tensor in the list.\n            return_cloned_output = f\"\"\"\\\n  {view_copy_sig.returns_type().cpp_type()} out_clone;\n  for (const auto i : c10::irange(output.size())) {{\n    out_clone.push_back(output[i].clone(/*memory_format=*/at::MemoryFormat::Contiguous));\n  }}\n  return out_clone;\"\"\"\n\n        # The default generated composite kernel for {view}_copy() operators just clones\n        # the input tensor, and runs the underlying view on the clone.\n        return f\"\"\"\n{view_copy_sig.defn(name=metadata.kernel)} {{\n  auto output = at::_ops::{view_api_name}::call({exprs});\n  {return_cloned_output}\n}}\n\"\"\"\n\n"
+    },
+    {
+      "source": {
+        "repository": "pytorch/pytorch",
+        "commit": "31a77fc9c0a7c6fff15a1ff58c743f53b1a9d457",
+        "path": "aten/src/ATen/native/TensorShape.cpp",
+        "bytes": 172416,
+        "sha256": "ea89ebf0352140a392c29db196c010e8c715b9f98f774b47e8a25e0ca8d542ba",
+        "git_blob_sha1": "99e06c707bca016f1989af21f5cec0a4b380c9a2"
+      },
+      "start_byte": 135528,
+      "bytes": 1015,
+      "sha256": "6b50bc4a6cb7236cfd3f1c7f5e943f1cceba1c8c4d571df79545b6b1e73984a3",
+      "text": "Tensor transpose(const Tensor& self, int64_t dim0, int64_t dim1) {\n  auto ndims = self.dim();\n  dim0 = maybe_wrap_dim(dim0, ndims);\n  dim1 = maybe_wrap_dim(dim1, ndims);\n\n  if (self.is_sparse()) {\n    if (dim0 == dim1) {\n      return self.clone();\n    }\n    Tensor self_clone = self.clone();\n    return sparse_transpose_(self_clone, dim0, dim1);\n  }\n  if (self.layout() == kSparseBsr || self.layout() == kSparseCsr ||\n      self.layout() == kSparseBsc || self.layout() == kSparseCsc) {\n    return sparse_compressed_transpose(self, dim0, dim1);\n  }\n\n  if (self.is_mkldnn()) {\n    return at::_mkldnn_transpose(self, dim0, dim1);\n  }\n\n  // Transpose of a tensor is a view operation.\n  if (dim0 == dim1) {\n    return self.alias();\n  }\n\n  SymDimVector sizes(self.sym_sizes().begin(), self.sym_sizes().end());\n  std::swap(sizes[dim0], sizes[dim1]);\n  SymDimVector strides(self.sym_strides().begin(), self.sym_strides().end());\n  std::swap(strides[dim0], strides[dim1]);\n  return self.as_strided_symint(sizes, strides);\n}\n"
+    },
+    {
+      "source": {
+        "repository": "pytorch/pytorch",
+        "commit": "31a77fc9c0a7c6fff15a1ff58c743f53b1a9d457",
+        "path": "tools/autograd/derivatives.yaml",
+        "bytes": 188779,
+        "sha256": "4a4d1ae1ddea605f57594de991da2c92e89ae11d6aa6edf348107589b548082c",
+        "git_blob_sha1": "d0ee6fb1e7b5261eb1e02eaf07cf08deff09a95f"
+      },
+      "start_byte": 91385,
+      "bytes": 128,
+      "sha256": "89600bb2f95c144c934f385c6cab2ad3a061f764004e69769ce826f623cf564e",
+      "text": "- name: transpose.int(Tensor(a) self, int dim0, int dim1) -> Tensor(a)\n  self: grad.transpose(dim0, dim1)\n  result: auto_linear\n"
+    }
+  ],
+  "interpretation": [
+    "transpose_copy.int is a distinct value-producing declaration in the frozen native schema; its generated kernel calls transpose and then clones to Contiguous.",
+    "For dense input, the frozen transpose first normalizes dim0, then dim1, and exchanges sizes and strides; equal dimensions return an alias before the generated copy clones it.",
+    "This finite implementation constructs an independent contiguous result directly. It does not expose transpose view aliasing, autograd history, generated out variants, rank 0..4, other layouts or devices.",
+    "The frozen derivative record describes transpose's gradient. No derivative qualification is claimed by this noAD increment."
+  ],
+  "actual_Oracle": null
+}
