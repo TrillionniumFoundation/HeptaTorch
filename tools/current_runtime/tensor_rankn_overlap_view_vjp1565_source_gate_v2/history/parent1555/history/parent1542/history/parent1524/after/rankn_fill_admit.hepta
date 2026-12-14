@@ -1,0 +1,43 @@
+fn rankn_fill_admit(s:mutbuf,node:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,node:u64)
+  live:u64 = call(s,node) {"function":"rankn_previous_valid"}
+  zero:u64 = const() {"value":0}
+  missing:bool = compare.eq(live,zero)
+  branch missing failed() descriptor(s,node)
+block descriptor(ds:mutbuf,dnode:u64)
+  ok:u64 = call(ds,dnode) {"function":"rankn_leaf_or_original_descriptor_valid"}
+  one_d:u64 = const() {"value":1}
+  valid_d:bool = compare.eq(ok,one_d)
+  branch valid_d noad(ds,dnode) corrupt(ds)
+block noad(ns:mutbuf,nnode:u64)
+  p:u64 = call(ns,nnode) {"function":"dptr"}
+  off24:u64 = const() {"value":24}
+  at24:u64 = int.add.wrap(p,off24)
+  grad_fn:u64 = call(ns,at24) {"function":"getw"}
+  off32:u64 = const() {"value":32}
+  at32:u64 = int.add.wrap(p,off32)
+  requires_grad:u64 = call(ns,at32) {"function":"getw"}
+  flags:u64 = bit.or(grad_fn,requires_grad)
+  zero_n:u64 = const() {"value":0}
+  noad_n:bool = compare.eq(flags,zero_n)
+  branch noad_n accepted() leaf(ns,nnode)
+block leaf(ls:mutbuf,lnode:u64)
+  leaf_valid:u64 = call(ls,lnode) {"function":"rankn_leaf_descriptor_valid"}
+  leaf_one:u64 = const() {"value":1}
+  leaf_ok:bool = compare.eq(leaf_valid,leaf_one)
+  branch leaf_ok accepted() format(ls)
+block accepted()
+  one_a:u64 = const() {"value":1}
+  ret(one_a)
+block corrupt(cs:mutbuf)
+  status9:u64 = const() {"value":9}
+  rejected_c:u64 = call(cs,status9) {"function":"terror"}
+  ret(rejected_c)
+block format(fs:mutbuf)
+  status7:u64 = const() {"value":7}
+  rejected_f:u64 = call(fs,status7) {"function":"terror"}
+  ret(rejected_f)
+block failed()
+  zero_f:u64 = const() {"value":0}
+  ret(zero_f)
+end

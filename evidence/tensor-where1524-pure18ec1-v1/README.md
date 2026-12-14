@@ -1,11 +1,19 @@
-# Fixed60 independent replay18ec1: original execution
+# Fixed60 独立纯回放 18ec1：完整闭合
 
-The independent pure replay used the unchanged 43-file implementation admitted by SOURCE18772 and the original native17813 record set. Two exact new input files were created and fully read back: 180,529 bytes in four version-pinned pages. ROOT verified their complete original SDK record and the separate creation of the missing empty authority parent directory.
+原 job `1a27480462c-10ced-18ec1` 已退出 0。ROOT 已核对原 26,978/0 双流、3 个原输出页及 59 条完整进度记录，并完成全部 11 份实体输出的独立身份与全文核验。
 
-The replay's own job `1a27480462c-10ced-18ec1` completed with original exit code 0. ROOT independently checked the exact request, original FIRST, all three original stream pages including the initial running empty page, complete 26,978-byte stdout, empty stderr and final durable EOFs. Its final report is `PASS_COMPLETE60_FIXED_REFERENCE_AND_ALL_ORIGINAL_NATIVE_RECORDS`.
+[root-complete-physical-closure.json](root-complete-physical-closure.json) 是完整结论；[root-complete-physical-result.json](root-complete-physical-result.json) 是 ROOT 再执行原 19,294 字节检查器和 2,281 字节自包含输入装配器后复现的完整结果。
 
-The final stdout report records 57 numerical cases, two broadcast refusal cases and one reference-only case, 60 original children, 2,469 snapshot comparisons, 1,888 frames, 5,389 Owner observations over 1,111 objects and 1,482 declared files. These figures describe this finite recorded scope. The independent readback of the eleven physical output files is still pending in this publication; the original H closure is explicitly separate.
+## 完整证据
 
-The pure process did not execute HIA, native children or Torch again. SOURCE and original-native identities are retained. The canonical 800-function application and complete PyTorch declaration, derivative and system qualification totals remain unchanged.
+[complete/](complete/) 收录全部 28 个原件：11 份实体输出、冻结的原源码/原生清单、原 FIRST/H、原读取操作及所有读取 SDK、完整检查器/辅助函数/输入绑定和结果。32 个原实体读取结果、3 个读取操作传输结果及 8 个原错误全部保留。
 
-This directory contains the complete two-input capsule and checker, original parent-directory operation, exact pure execution decision, original FIRST and H, and ROOT H-only closure. The original missing-parent error and all five materialization-stage errors remain part of the original evidence.
+当前 13 个完整数据页提供 460,683 字节；另 4 份此前完整取回的大文件通过新的独立 file_info 与完整旧身份绑定，共 3,246,332 字节。两类获取来源分别记录。全部 11 份实体均为 0600、单链接；Git 中的文本文件使用普通 100644 模式。
+
+完整证据索引有 1,485 行，其中原生文件 1,482 份（1,480 成员清单加 report 和清单自身），另有 3 份外置执行权威/报告。3,349 个原输入路径与内容、模式保持原绑定。59 条纯回放进度与原生进度的明确投影可逐项逆回。
+
+## 有效范围
+
+固定 60 项中，57 项为数值通过、2 项正确拒绝广播、索引 40 为仅参考构造；回放覆盖 60 个原生子进程记录、1,888 帧、5,389 个 Owner 观察、1,111 个 Owner 对象及 2,469 次原生快照比较。它消费原始运行证据，没有在本回放中再次执行 Torch、原生子进程或 HIA 解释器。
+
+原失败记录和此前准备/2C/H 证据保持在本目录。该有限范围不等于全部 60 项上游兼容，也不构成完整 PyTorch 声明、OOM、导数或系统资格。

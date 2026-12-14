@@ -1,0 +1,4 @@
+(function(review){
+ const rows=Object.fromEntries(review.files.map(r=>[r.name,r])),t=n=>{if(!rows[n])throw Error("missing full review member "+n);return rows[n].text;};
+ return {payload:t("source-payload.json"),stdin:t("source-stdin-config.json"),intent:t("exact-source-intent.json"),parent_H:t("parent174c5-original-H.json"),parent_root:JSON.parse(t("source-payload.json")).inline_files["history/actual174c5/root-closure.json"].text,parent_manifest:t("parent174c5-package-source-manifest.json"),parent_member_index:t("parent1555-full-member-index.json"),parent_actual_master:t("parent174c5-complete-actual-master.json"),request:JSON.parse(t("exact-source-intent.json")).request,four_C:review.four_C_inputs,partition_prediction:JSON.parse(t("static/fixed-parser-partition-prediction.json")),SSA_port_result:JSON.parse(t("static/typed-SSA18-port-result.json"))};
+})

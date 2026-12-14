@@ -1,0 +1,9 @@
+# Seeded typed view VJP1555 SOURCE
+
+This independent source package retains all169 original1542 source files, its complete successful15e7c authority, fourteen physical output bodies, and the independent root closure. The unchanged original1542 pure constructor, exact-candidate predicate and complete inverse are applied to one admitted immutable snapshot. Its complete actual source proof, including every169 original input and all nested ancestor proofs, is rebound to the copied whole bytes. Ancestor source code remains complete; historical controls are retained as their actual evidence, not rerun or relabelled.
+
+Only command changes among the1542 original functions; thirteen functions are appended. All1541 other parent bodies and1553 previous1554 bodies remain byte-identical. The whole1554/1542 inverses, original readonly lookup error map,72-function operation path and1302-function complete delegation closure are checked.
+
+Fourteen complete identity variants comprise the restored dispatcher and omission of each new body. Both full construction and byte-inverse predicates must reject each. These28 refusals are source identity controls, not semantic mutation kills. Parent28/56 and ancestor97/194/71 remain their original actual scopes.
+
+The unchanged fixed parser, partitioner, import/signature limits and14-body typed checker validate source only. Own SOURCE/cold/ELF, fixed24 Torch reference, native and replay actuals remain UNBOUND. No original24 HIA model is rerun. The implemented frozen domain is Half/BF16 explicit seeded VJP with injective nonoverlapping geometry, independent seed Storage/Version and a fresh zero-filled contiguous base-gradient export. It does not implement general autograd, overlap accumulation, multi-edge summation or .grad accumulation. The separate root1556 float extension is not bound.
