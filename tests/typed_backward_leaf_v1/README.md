@@ -25,3 +25,10 @@ The earlier actual first-gradient Version0/1 mismatch is preserved separately an
 The unchanged original F32 backward release suite also passed all 14 cases: 203 frames, 105 exact comparisons, and 26,562,912 bytes checked for atomic rollback. These are its original independent native contracts, recorded separately from the fresh Torch differential run.
 
 The complete new 220 task archive has been reopened and every member fully hashed: 7,240 original files (496,363,243 bytes), plus the complete file census. The 43,100,172-byte archive has SHA256 `f6b69e745e98345df6528bc8808d64020c2adcd6ec255261d9adc55072639bb5`. It preserves all first attempts, both corrected cold builds, the fresh reference, both native136 attempts, inherited gates, complete raw records and process authorities. The retry after a real ENOSPC failure is preserved explicitly. The archive process reached authoritative succeeded/exit0 with complete stdout and stderr. See [the complete archive receipt](../../evidence/typed-backward220-complete/archive-receipt.json).
+
+The complete archive and its full 7,240-file census are now committed as
+[full-raw.tar.xz](../../evidence/typed-backward220-complete/full-raw.tar.xz) and
+[files.json](../../evidence/typed-backward220-complete/files.json).
+The publication process reached authoritative exit0 and independently read the
+exact remote branch head back; the immutable build checkout and real Git index
+were unchanged. [Publication receipt](../../evidence/typed-backward220-complete/git-publication.json).
