@@ -1,0 +1,9 @@
+# Own 1542 cold build, bound to completed SOURCE 15e7c
+
+The SOURCE job `1a2727efeb8-10ced-15e7c` completed with exit 0. Its original 13,278-byte stdout and empty stderr, both EOFs, 14 complete output bodies, and 16 independent file-info records have been checked. The whole 169-file package is exactly 97 original copies plus 72 inline files; all 1,542 function identities match the complete candidate.
+
+`controller.py` and `configuration.json` prepare a separate cold build of this exact source. The controller derives from the actual 15a68 controller through 15 complete reversible edits; eight helper bodies remain unchanged. It requires all 18 current SOURCE roles, rechecks the 169-file source package and the complete parent inverse, uses the unchanged original compiler/linker/build/stack tools, and creates 30 fresh objects plus one link. It requires 16 GiB free capacity, retains the 3,600-second outer limit and 120-second tool limits, and checks all original inputs again afterwards.
+
+This directory contains the complete frozen controller, configuration, exact request, ancestor bodies, current SOURCE metadata and support tools. The four remote startup files are separate create-only inputs with full-byte, mode, link-count and version-bound readback requirements. Physical preparation is a distinct stage from process execution.
+
+No result executable, Tensor program, Torch reference, or numerical case has been run by this cold preparation. The original wire 165 view cases 36–39 still require this candidate's own compiled executable and native validation. Internal function counts are not upstream operator coverage. The default 800-function runtime remains unchanged, and full upstream qualification remains 0/2,590 native declarations, 0/688 derivative declarations, and 0/17 system requirements.
