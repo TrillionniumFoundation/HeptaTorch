@@ -1,0 +1,36 @@
+block ok1(av109:mutbuf,av110:u64,av111:u64,av112:u64,av113:u64)
+  av114:u64 = call(av109,av111) {"function":"u1555_rankn_typed_view_vjp_available"}
+  av115:u64 = call(av109,av112) {"function":"u1555_rankn_typed_view_vjp_available"}
+  av116:bool = compare.ge(av114,av113)
+  av117:u64 = const() {"value":0}
+  av118:bool = compare.gt(av115,av117)
+  av119:u64 = call(av109,av110,av112) {"function":"u1555_rankn_typed_view_vjp_same_shape"}
+  av120:u64 = const() {"value":1}
+  av121:bool = compare.eq(av119,av120)
+  shape_resources:bool = bool.and(av116,av118)
+  shape_ready:bool = bool.and(shape_resources,av121)
+  branch shape_ready base_layout(av109,av110,av111) bad(av109)
+block base_layout(bl_s:mutbuf,bl_view:u64,bl_base:u64)
+  base_nonoverlap:u64 = call(bl_s,bl_base) {"function":"rankn_as_strided_vjp_nonoverlap"}
+  bl_one:u64 = const() {"value":1}
+  base_unique:bool = compare.eq(base_nonoverlap,bl_one)
+  branch base_unique view_layout(bl_s,bl_view,bl_base) bad(bl_s)
+block view_layout(vl_s:mutbuf,vl_view:u64,vl_base:u64)
+  view_nonoverlap:u64 = call(vl_s,vl_view) {"function":"rankn_as_strided_vjp_nonoverlap"}
+  vl_one:u64 = const() {"value":1}
+  view_unique:bool = compare.eq(view_nonoverlap,vl_one)
+  branch view_unique geometry() repeated(vl_s,vl_view,vl_base)
+block repeated(re_s:mutbuf,re_view:u64,re_base:u64)
+  canonical:u64 = call(re_s,re_base) {"function":"rankn_as_strided_vjp_dense"}
+  positive:u64 = call(re_s,re_view) {"function":"rankn_as_strided_vjp_overlap_positive"}
+  re_one:u64 = const() {"value":1}
+  canonical_base:bool = compare.eq(canonical,re_one)
+  positive_view:bool = compare.eq(positive,re_one)
+  overlap_ready:bool = bool.and(canonical_base,positive_view)
+  branch overlap_ready overlap() bad(re_s)
+block geometry()
+  geometry_route:u64 = const() {"value":1}
+  ret(geometry_route)
+block overlap()
+  overlap_route:u64 = const() {"value":2}
+  ret(overlap_route)

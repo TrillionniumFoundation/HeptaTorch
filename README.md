@@ -1,5 +1,29 @@
 # HeptaTorch
 
+## Current integration under qualification: HIA2019 combined live-view VJP (2026-12-14)
+
+The combined216 source integrates the exact1988 parent and the separately
+implemented213,214,215 domains into one **2019-function,37-unit** native image.
+All four original entry points remain independently callable;216 selects the
+appropriate child through read-only layout admission. Child numerical bodies,
+AD metadata and shared ownership/reclamation routes retain their frozen source
+contracts. The complete source is
+`0fe1797f90f92ea68f64faf1b635b0972cf518cc8cb9cf1981cb370df2fb4eb6`.
+
+The [dedicated qualification workflow](.github/workflows/hia2019-extensions.yml)
+reconstructs the compiler and all ancestors, cold-builds each child and the
+combined image twice, compares all117 combined native artifacts, and executes
+all five original24 populations plus every inherited finite matrix on the
+same selected ELF. [Whole-source inverse checks](tests/common2019_runtime_regressions_v1/README.md)
+retain all original numerical, Owner and rollback predicates when selecting
+the new image. The old1988 workflow and sources remain frozen.
+
+**Complete combined-image qualification is pending.** Source composition or
+cold-build success does not inherit any parent numerical PASS. Actual results
+and complete original process/build records are published separately. The
+previously qualified finite checkpoints below remain independently documented.
+Full automatic backward and complete PyTorch contract closure remain open.
+
 ## Qualified finite extension: HIA1999 length-two expanded-view VJP (2026-12-14)
 
 The corrected opcode215 now passes the complete original24 population with

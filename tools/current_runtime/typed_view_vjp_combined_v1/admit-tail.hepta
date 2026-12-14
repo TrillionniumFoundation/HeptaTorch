@@ -1,0 +1,20 @@
+block shared(cs:mutbuf,cv:u64,cb:u64,cseed:u64,cbc:u64,cvc:u64)
+  base_available:u64 = call(cs,cb) {"function":"u1555_rankn_typed_view_vjp_available"}
+  base_fits:bool = compare.ge(base_available,cbc)
+  seed_shape:u64 = call(cs,cv,cseed) {"function":"u1555_rankn_typed_view_vjp_same_shape"}
+  one:u64 = const() {"value":1}
+  shape_matches:bool = compare.eq(seed_shape,one)
+  common_valid:bool = bool.and(base_fits,shape_matches)
+  branch common_valid seed_span(cs,cseed,cvc) bad(cs)
+block seed_span(ss:mutbuf,seed_node:u64,view_count:u64)
+  zero_count:u64 = const() {"value":0}
+  empty_view:bool = compare.eq(view_count,zero_count)
+  branch empty_view good() nonempty_seed(ss,seed_node)
+block nonempty_seed(ns:mutbuf,seed:u64)
+  available:u64 = call(ns,seed) {"function":"u1555_rankn_typed_view_vjp_available"}
+  zero_span:u64 = const() {"value":0}
+  valid_span:bool = compare.gt(available,zero_span)
+  branch valid_span good() bad(ns)
+block good()
+  accepted:u64 = const() {"value":1}
+  ret(accepted)
