@@ -1,0 +1,161 @@
+fn rankn_as_strided_vjp_dense(s:mutbuf,node:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,node:u64)
+  pointer:u64 = call(s,node) {"function":"dptr"}
+  rank:u64 = call(s,pointer) {"function":"getw"}
+  shape:u64 = call(s,node) {"function":"rankn_shape_base"}
+  strides:u64 = call(s,node) {"function":"rankn_stride_base"}
+  one:u64 = const() {"value":1}
+  jump loop(s,shape,strides,rank,one)
+block loop(lp_s:mutbuf,lp_shape:u64,lp_strides:u64,lp_axis:u64,lp_expected:u64)
+  lp_zero:u64 = const() {"value":0}
+  remaining:bool = compare.gt(lp_axis,lp_zero)
+  branch remaining axis(lp_s,lp_shape,lp_strides,lp_axis,lp_expected) good()
+block axis(ax_s:mutbuf,ax_shape:u64,ax_strides:u64,ax_axis:u64,ax_expected:u64)
+  ax_one:u64 = const() {"value":1}
+  index:u64 = int.sub.wrap(ax_axis,ax_one)
+  word_width:u64 = const() {"value":8}
+  displacement:u64 = int.mul.wrap(index,word_width)
+  shape_at:u64 = int.add.wrap(ax_shape,displacement)
+  stride_at:u64 = int.add.wrap(ax_strides,displacement)
+  size:u64 = call(ax_s,shape_at) {"function":"getw"}
+  stride:u64 = call(ax_s,stride_at) {"function":"getw"}
+  canonical:bool = compare.eq(stride,ax_expected)
+  branch canonical extent(ax_s,ax_shape,ax_strides,index,ax_expected,size) bad()
+block extent(ex_s:mutbuf,ex_shape:u64,ex_strides:u64,ex_axis:u64,ex_expected:u64,ex_size:u64)
+  ex_one:u64 = const() {"value":1}
+  nontrivial:bool = compare.gt(ex_size,ex_one)
+  factor:u64 = select(nontrivial,ex_size,ex_one)
+  maximum:u64 = const() {"value":18446744073709551615}
+  capacity:u64 = int.div.checked(maximum,ex_expected)
+  bounded:bool = compare.le(factor,capacity)
+  branch bounded advance(ex_s,ex_shape,ex_strides,ex_axis,ex_expected,factor) bad()
+block advance(ad_s:mutbuf,ad_shape:u64,ad_strides:u64,ad_axis:u64,ad_expected:u64,ad_factor:u64)
+  next_stride:u64 = int.mul.wrap(ad_expected,ad_factor)
+  jump loop(ad_s,ad_shape,ad_strides,ad_axis,next_stride)
+block good()
+  accepted:u64 = const() {"value":1}
+  ret(accepted)
+block bad()
+  refused:u64 = const() {"value":0}
+  ret(refused)
+end
+fn rankn_as_strided_vjp_shapes(s:mutbuf,left:u64,right:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,left:u64,right:u64)
+  left_pointer:u64 = call(s,left) {"function":"dptr"}
+  right_pointer:u64 = call(s,right) {"function":"dptr"}
+  left_rank:u64 = call(s,left_pointer) {"function":"getw"}
+  right_rank:u64 = call(s,right_pointer) {"function":"getw"}
+  equal_rank:bool = compare.eq(left_rank,right_rank)
+  branch equal_rank shapes(s,left,right,left_rank) bad()
+block shapes(sh_s:mutbuf,sh_left:u64,sh_right:u64,sh_rank:u64)
+  left_shape:u64 = call(sh_s,sh_left) {"function":"rankn_shape_base"}
+  right_shape:u64 = call(sh_s,sh_right) {"function":"rankn_shape_base"}
+  zero:u64 = const() {"value":0}
+  jump loop(sh_s,left_shape,right_shape,sh_rank,zero)
+block loop(lp_s:mutbuf,lp_left:u64,lp_right:u64,lp_rank:u64,lp_axis:u64)
+  more:bool = compare.lt(lp_axis,lp_rank)
+  branch more compare_axis(lp_s,lp_left,lp_right,lp_rank,lp_axis) good()
+block compare_axis(ca_s:mutbuf,ca_left:u64,ca_right:u64,ca_rank:u64,ca_axis:u64)
+  width:u64 = const() {"value":8}
+  delta:u64 = int.mul.wrap(ca_axis,width)
+  left_at:u64 = int.add.wrap(ca_left,delta)
+  right_at:u64 = int.add.wrap(ca_right,delta)
+  left_size:u64 = call(ca_s,left_at) {"function":"getw"}
+  right_size:u64 = call(ca_s,right_at) {"function":"getw"}
+  same:bool = compare.eq(left_size,right_size)
+  one:u64 = const() {"value":1}
+  next_axis:u64 = int.add.wrap(ca_axis,one)
+  branch same loop(ca_s,ca_left,ca_right,ca_rank,next_axis) bad()
+block good()
+  accepted:u64 = const() {"value":1}
+  ret(accepted)
+block bad()
+  refused:u64 = const() {"value":0}
+  ret(refused)
+end
+fn rankn_as_strided_vjp_nonoverlap(s:mutbuf,node:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,node:u64)
+  pointer:u64 = call(s,node) {"function":"dptr"}
+  count_field:u64 = const() {"value":8}
+  count_at:u64 = int.add.wrap(pointer,count_field)
+  count:u64 = call(s,count_at) {"function":"getw"}
+  zero:u64 = const() {"value":0}
+  empty:bool = compare.eq(count,zero)
+  branch empty good() geometry(s,node,pointer)
+block geometry(ge_s:mutbuf,ge_node:u64,ge_pointer:u64)
+  rank:u64 = call(ge_s,ge_pointer) {"function":"getw"}
+  shape:u64 = call(ge_s,ge_node) {"function":"rankn_shape_base"}
+  strides:u64 = call(ge_s,ge_node) {"function":"rankn_stride_base"}
+  ge_zero:u64 = const() {"value":0}
+  jump outer(ge_s,shape,strides,rank,ge_zero)
+block outer(ou_s:mutbuf,ou_shape:u64,ou_strides:u64,ou_rank:u64,ou_axis:u64)
+  axes_remain:bool = compare.lt(ou_axis,ou_rank)
+  branch axes_remain outer_size(ou_s,ou_shape,ou_strides,ou_rank,ou_axis) good()
+block outer_size(os_s:mutbuf,os_shape:u64,os_strides:u64,os_rank:u64,os_axis:u64)
+  os_width:u64 = const() {"value":8}
+  os_delta:u64 = int.mul.wrap(os_axis,os_width)
+  os_shape_at:u64 = int.add.wrap(os_shape,os_delta)
+  os_size:u64 = call(os_s,os_shape_at) {"function":"getw"}
+  os_one:u64 = const() {"value":1}
+  varying:bool = compare.gt(os_size,os_one)
+  branch varying outer_stride(os_s,os_shape,os_strides,os_rank,os_axis,os_delta) next_outer(os_s,os_shape,os_strides,os_rank,os_axis)
+block outer_stride(ot_s:mutbuf,ot_shape:u64,ot_strides:u64,ot_rank:u64,ot_axis:u64,ot_delta:u64)
+  ot_at:u64 = int.add.wrap(ot_strides,ot_delta)
+  selected_stride:u64 = call(ot_s,ot_at) {"function":"getw"}
+  ot_zero:u64 = const() {"value":0}
+  positive:bool = compare.gt(selected_stride,ot_zero)
+  branch positive inner(ot_s,ot_shape,ot_strides,ot_rank,ot_axis,selected_stride,ot_zero,ot_zero) bad()
+block inner(in_s:mutbuf,in_shape:u64,in_strides:u64,in_rank:u64,in_axis:u64,in_stride:u64,in_other:u64,in_span:u64)
+  scan_more:bool = compare.lt(in_other,in_rank)
+  branch scan_more inner_size(in_s,in_shape,in_strides,in_rank,in_axis,in_stride,in_other,in_span) inner_done(in_s,in_shape,in_strides,in_rank,in_axis,in_stride,in_span)
+block inner_size(is_s:mutbuf,is_shape:u64,is_strides:u64,is_rank:u64,is_axis:u64,is_stride:u64,is_other:u64,is_span:u64)
+  is_width:u64 = const() {"value":8}
+  is_delta:u64 = int.mul.wrap(is_other,is_width)
+  is_at:u64 = int.add.wrap(is_shape,is_delta)
+  other_size:u64 = call(is_s,is_at) {"function":"getw"}
+  is_one:u64 = const() {"value":1}
+  other_varies:bool = compare.gt(other_size,is_one)
+  branch other_varies priority(is_s,is_shape,is_strides,is_rank,is_axis,is_stride,is_other,is_span,is_delta,other_size) next_inner(is_s,is_shape,is_strides,is_rank,is_axis,is_stride,is_other,is_span)
+block priority(pr_s:mutbuf,pr_shape:u64,pr_strides:u64,pr_rank:u64,pr_axis:u64,pr_stride:u64,pr_other:u64,pr_span:u64,pr_delta:u64,pr_size:u64)
+  pr_at:u64 = int.add.wrap(pr_strides,pr_delta)
+  other_stride:u64 = call(pr_s,pr_at) {"function":"getw"}
+  smaller:bool = compare.lt(other_stride,pr_stride)
+  equal:bool = compare.eq(other_stride,pr_stride)
+  earlier_axis:bool = compare.lt(pr_other,pr_axis)
+  tied_before:bool = bool.and(equal,earlier_axis)
+  before:bool = bool.or(smaller,tied_before)
+  branch before term(pr_s,pr_shape,pr_strides,pr_rank,pr_axis,pr_stride,pr_other,pr_span,pr_size,other_stride) next_inner(pr_s,pr_shape,pr_strides,pr_rank,pr_axis,pr_stride,pr_other,pr_span)
+block term(te_s:mutbuf,te_shape:u64,te_strides:u64,te_rank:u64,te_axis:u64,te_stride:u64,te_other:u64,te_span:u64,te_size:u64,te_other_stride:u64)
+  te_one:u64 = const() {"value":1}
+  last_coordinate:u64 = int.sub.wrap(te_size,te_one)
+  te_maximum:u64 = const() {"value":18446744073709551615}
+  stride_capacity:u64 = int.div.checked(te_maximum,last_coordinate)
+  term_fits:bool = compare.le(te_other_stride,stride_capacity)
+  branch term_fits add_term(te_s,te_shape,te_strides,te_rank,te_axis,te_stride,te_other,te_span,last_coordinate,te_other_stride) bad()
+block add_term(at_s:mutbuf,at_shape:u64,at_strides:u64,at_rank:u64,at_axis:u64,at_stride:u64,at_other:u64,at_span:u64,at_coordinate:u64,at_other_stride:u64)
+  contribution:u64 = int.mul.wrap(at_coordinate,at_other_stride)
+  at_maximum:u64 = const() {"value":18446744073709551615}
+  sum_capacity:u64 = int.sub.wrap(at_maximum,at_span)
+  sum_fits:bool = compare.le(contribution,sum_capacity)
+  branch sum_fits accumulated(at_s,at_shape,at_strides,at_rank,at_axis,at_stride,at_other,at_span,contribution) bad()
+block accumulated(ac_s:mutbuf,ac_shape:u64,ac_strides:u64,ac_rank:u64,ac_axis:u64,ac_stride:u64,ac_other:u64,ac_span:u64,ac_term:u64)
+  enlarged_span:u64 = int.add.wrap(ac_span,ac_term)
+  jump next_inner(ac_s,ac_shape,ac_strides,ac_rank,ac_axis,ac_stride,ac_other,enlarged_span)
+block next_inner(ni_s:mutbuf,ni_shape:u64,ni_strides:u64,ni_rank:u64,ni_axis:u64,ni_stride:u64,ni_other:u64,ni_span:u64)
+  ni_one:u64 = const() {"value":1}
+  next_other:u64 = int.add.wrap(ni_other,ni_one)
+  jump inner(ni_s,ni_shape,ni_strides,ni_rank,ni_axis,ni_stride,next_other,ni_span)
+block inner_done(id_s:mutbuf,id_shape:u64,id_strides:u64,id_rank:u64,id_axis:u64,id_stride:u64,id_span:u64)
+  separated:bool = compare.gt(id_stride,id_span)
+  branch separated next_outer(id_s,id_shape,id_strides,id_rank,id_axis) bad()
+block next_outer(no_s:mutbuf,no_shape:u64,no_strides:u64,no_rank:u64,no_axis:u64)
+  no_one:u64 = const() {"value":1}
+  next_axis:u64 = int.add.wrap(no_axis,no_one)
+  jump outer(no_s,no_shape,no_strides,no_rank,next_axis)
+block good()
+  accepted:u64 = const() {"value":1}
+  ret(accepted)
+block bad()
+  refused:u64 = const() {"value":0}
+  ret(refused)
+end

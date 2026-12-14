@@ -51,6 +51,9 @@ def main():
         target = output / "producer" / path.relative_to(ROOT)
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_bytes(path.read_bytes())
+    staged = {str(path.relative_to(ROOT)): identity(output / "producer" / path.relative_to(ROOT))
+              for path in selected}
+    assert staged == inventory, "complete fresh producer copies"
     module = types.ModuleType("original_reference_process_supervisor")
     module.__file__ = str(supervisor)
     exec(compile(supervisor.read_bytes(), str(supervisor), "exec"), module.__dict__)
@@ -91,17 +94,21 @@ def main():
                 "assert all(not pathlib.Path(x).exists() or pathlib.Path(x).resolve().is_relative_to(p) for x in sys.path); "
                 "print(sys.version)", str(prefix)])
             for label, (directory, _) in suites.items():
-                run(label, [str(ROOT / "tests" / directory / "reference.py"), "--output", str(output / label)])
+                run(label, [str(output / "producer/tests" / directory / "reference.py"),
+                            "--output", str(output / label)])
             after = verify("installation-after")
             assert before == after, "complete private installation changed"
             assert manifest_before == identity(manifest)
             assert inventory == {str(path.relative_to(ROOT)): identity(path) for path in selected}
+            assert staged == {str(path.relative_to(ROOT)): identity(output / "producer" / path.relative_to(ROOT))
+                              for path in selected}, "executed staged producers unchanged"
             reports = {label: json.loads((output / label / "report.json").read_bytes()) for label in suites}
             assert all(row["torch_version"] == "2.15.0+cpu" for row in reports.values())
             report.update(status="PASS_COMPLETE_PRIVATE_REFERENCE_COLLECTION", private_prefix=str(prefix),
                           wheel=before["wheel"], wheel_members=before["wheel_members"],
                           installation_files=before["installation_files"],
                           complete_installation_verified_before_and_after=True,
+                          fresh_staged_reference_sources_executed=True,
                           private_interpreter_executed=True, references=reports)
     except BaseException as error:
         report.update(status="FAIL", error_type=type(error).__name__, error=str(error))

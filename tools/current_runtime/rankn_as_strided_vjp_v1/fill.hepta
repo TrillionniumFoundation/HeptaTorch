@@ -1,0 +1,65 @@
+fn rankn_as_strided_vjp_fill(s:mutbuf,base:u64,view:u64,grad:u64,result:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,base:u64,view:u64,grad:u64,result:u64)
+  result_pointer:u64 = call(s,result) {"function":"dptr"}
+  base_pointer:u64 = call(s,base) {"function":"dptr"}
+  view_pointer:u64 = call(s,view) {"function":"dptr"}
+  count_field:u64 = const() {"value":8}
+  data_field:u64 = const() {"value":16}
+  result_count_at:u64 = int.add.wrap(result_pointer,count_field)
+  view_count_at:u64 = int.add.wrap(view_pointer,count_field)
+  result_data_at:u64 = int.add.wrap(result_pointer,data_field)
+  base_data_at:u64 = int.add.wrap(base_pointer,data_field)
+  result_count:u64 = call(s,result_count_at) {"function":"getw"}
+  view_count:u64 = call(s,view_count_at) {"function":"getw"}
+  result_data:u64 = call(s,result_data_at) {"function":"getw"}
+  base_data:u64 = call(s,base_data_at) {"function":"getw"}
+  dtype:u64 = call(s,result) {"function":"tensor_dtype"}
+  width:u64 = call(dtype) {"function":"dtype_width"}
+  zero:u64 = const() {"value":0}
+  jump zero_loop(s,view,grad,result_count,view_count,result_data,base_data,width,zero)
+block zero_loop(zl_s:mutbuf,zl_view:u64,zl_grad:u64,zl_count:u64,zl_view_count:u64,zl_data:u64,zl_base:u64,zl_width:u64,zl_index:u64)
+  more_zeros:bool = compare.lt(zl_index,zl_count)
+  branch more_zeros zero_word(zl_s,zl_view,zl_grad,zl_count,zl_view_count,zl_data,zl_base,zl_width,zl_index) empty_gate(zl_s,zl_view,zl_grad,zl_count,zl_view_count,zl_data,zl_base,zl_width)
+block zero_word(zw_s:mutbuf,zw_view:u64,zw_grad:u64,zw_count:u64,zw_view_count:u64,zw_data:u64,zw_base:u64,zw_width:u64,zw_index:u64)
+  zw_delta:u64 = int.mul.wrap(zw_index,zw_width)
+  zero_address:u64 = int.add.wrap(zw_data,zw_delta)
+  zero_word_value:u64 = const() {"value":0}
+  zero_written:u64 = call(zw_s,zero_address,zw_width,zero_word_value) {"function":"typed_store"}
+  zw_one:u64 = const() {"value":1}
+  zw_next:u64 = int.add.wrap(zw_index,zw_one)
+  jump zero_loop(zw_s,zw_view,zw_grad,zw_count,zw_view_count,zw_data,zw_base,zw_width,zw_next)
+block empty_gate(eg_s:mutbuf,eg_view:u64,eg_grad:u64,eg_count:u64,eg_view_count:u64,eg_data:u64,eg_base:u64,eg_width:u64)
+  eg_zero:u64 = const() {"value":0}
+  no_base:bool = compare.eq(eg_count,eg_zero)
+  no_view:bool = compare.eq(eg_view_count,eg_zero)
+  empty:bool = bool.or(no_base,no_view)
+  branch empty done(eg_s) copy_loop(eg_s,eg_view,eg_grad,eg_view_count,eg_data,eg_base,eg_width,eg_zero)
+block copy_loop(cl_s:mutbuf,cl_view:u64,cl_grad:u64,cl_count:u64,cl_data:u64,cl_base:u64,cl_width:u64,cl_index:u64)
+  more_values:bool = compare.lt(cl_index,cl_count)
+  branch more_values addresses(cl_s,cl_view,cl_grad,cl_count,cl_data,cl_base,cl_width,cl_index) done(cl_s)
+block addresses(ad_s:mutbuf,ad_view:u64,ad_grad:u64,ad_count:u64,ad_data:u64,ad_base:u64,ad_width:u64,ad_index:u64)
+  view_address:u64 = call(ad_s,ad_view,ad_index) {"function":"u1524_rankn_fill_address"}
+  grad_address:u64 = call(ad_s,ad_grad,ad_index) {"function":"u1524_rankn_fill_address"}
+  ad_zero:u64 = const() {"value":0}
+  address_error:u64 = call(ad_s,ad_zero) {"function":"getw"}
+  addresses_valid:bool = compare.eq(address_error,ad_zero)
+  branch addresses_valid copy_word(ad_s,ad_view,ad_grad,ad_count,ad_data,ad_base,ad_width,ad_index,view_address,grad_address) failed()
+block copy_word(cw_s:mutbuf,cw_view:u64,cw_grad:u64,cw_count:u64,cw_data:u64,cw_base:u64,cw_width:u64,cw_index:u64,cw_view_address:u64,cw_grad_address:u64)
+  relative:u64 = int.sub.wrap(cw_view_address,cw_base)
+  destination:u64 = int.add.wrap(cw_data,relative)
+  gradient_word:u64 = call(cw_s,cw_grad_address,cw_width) {"function":"typed_load"}
+  stored:u64 = call(cw_s,destination,cw_width,gradient_word) {"function":"typed_store"}
+  cw_one:u64 = const() {"value":1}
+  cw_next:u64 = int.add.wrap(cw_index,cw_one)
+  jump copy_loop(cw_s,cw_view,cw_grad,cw_count,cw_data,cw_base,cw_width,cw_next)
+block done(do_s:mutbuf)
+  do_zero:u64 = const() {"value":0}
+  final_error:u64 = call(do_s,do_zero) {"function":"getw"}
+  complete:bool = compare.eq(final_error,do_zero)
+  do_one:u64 = const() {"value":1}
+  success:u64 = select(complete,do_one,do_zero)
+  ret(success)
+block failed()
+  failure:u64 = const() {"value":0}
+  ret(failure)
+end
