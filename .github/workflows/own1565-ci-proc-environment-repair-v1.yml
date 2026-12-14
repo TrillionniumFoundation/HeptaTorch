@@ -1,0 +1,82 @@
+name: Own1565 independent proc EOF environment repair
+
+on:
+  push:
+    branches: ['codex/hia-native-20261210-closure']
+    paths:
+      - '.github/workflows/own1565-ci-proc-environment-repair-v1.yml'
+      - 'tools/ci/own1565_proc_environment_repair_v1/**'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: own1565-ci-proc-environment-repair-v1-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  complete-environment-reader:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    defaults:
+      run:
+        shell: bash
+    env:
+      PATH: /usr/bin:/bin
+      LC_ALL: C
+      LANG: C
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - name: Prepare a new environment-only evidence directory
+        run: |
+          set -euo pipefail
+          umask 077
+          evidence="$RUNNER_TEMP/own1565-proc-environment-repair-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          test ! -e "$evidence"
+          test ! -L "$evidence"
+          mkdir -m 700 "$evidence"
+          printf 'CI_EVIDENCE=%s\n' "$evidence" >> "$GITHUB_ENV"
+          printf '%s\n' 'Independent proc EOF and complete environment validation only; no SOURCE, cold, compiler/linker, Tensor/native or Torch execution.' > "$evidence/scope.txt"
+
+      - name: Check out this exact repair and its frozen original artifact
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          fetch-depth: 1
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /tools/ci/own1565_proc_environment_repair_v1/
+
+      - name: Validate complete EOF and equality in two fresh independent processes
+        run: |
+          set -euo pipefail
+          adapter="$GITHUB_WORKSPACE/tools/ci/own1565_proc_environment_repair_v1"
+          unit="ht-own1565-proc-env-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          status=0
+          /usr/bin/sudo -n /usr/bin/systemd-run --quiet --wait --pipe --collect \
+            --unit="$unit" --property=Type=exec --property=CPUQuota=100% \
+            --property=MemoryMax=536870912 --property=MemorySwapMax=0 \
+            --property=RuntimeMaxSec=300 --property=KillMode=control-group --property=OOMPolicy=kill \
+            --uid="$(id -u)" --gid="$(id -g)" --working-directory="$GITHUB_WORKSPACE" \
+            --setenv=PATH=/usr/bin:/bin --setenv=LC_ALL=C --setenv=LANG=C \
+            /usr/bin/python3.12 -I -S -B "$adapter/run_repair_validation.py" \
+            --lock "$adapter/source-lock.json" --lock-sha256 509cd443768eec6afbe250cd05948976bd695c6e0298bc7bd7948450c134f65c \
+            --output "$CI_EVIDENCE/validation" --head-sha "$GITHUB_SHA" \
+            --run-id "$GITHUB_RUN_ID" --attempt "$GITHUB_RUN_ATTEMPT" --unit "$unit" \
+            > "$CI_EVIDENCE/launcher.stdout" 2> "$CI_EVIDENCE/launcher.stderr" || status=$?
+          printf '{"exit_code":%s,"kind":"independent-environment-only-systemd-launcher"}\n' "$status" > "$CI_EVIDENCE/launcher.json"
+          cat "$CI_EVIDENCE/launcher.stdout"
+          cat "$CI_EVIDENCE/launcher.stderr" >&2
+          exit "$status"
+
+      - name: Preserve all new environment evidence and every failure
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: own1565-proc-environment-repair-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ env.CI_EVIDENCE }}
+          if-no-files-found: warn
+          include-hidden-files: true
+          compression-level: 6
+          retention-days: 14
