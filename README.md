@@ -10,6 +10,7 @@ HeptaTorch 使用 **HIA 原生源码**实现张量数值、对象分配、梯度
 
 | 实现或候选 | 已完成的实际工作 | 剩余验收 |
 | --- | --- | --- |
+| Fixed24 reference SOURCE18421 and native core V2 | [Reference SOURCE evidence](evidence/typed-view-vjp166-reference-source18421-v1/README.md), [25 reference files](tools/current_runtime/typed_view_vjp166_reference_v1/README.md), [25 native core files](tools/current_runtime/tensor_typed_view_vjp1555_native_v1/README.md) | Actual SOURCE passed39 inputs and9 refusals;5 whole outputs48655 B verified. Native core static binding closed; Torch/native numerical runs pending. Canonical800 and full acceptance counts unchanged. |
 | 1555 cold build and fixed48 reference prerequisites | Fresh 30-object build independently verified; original Oracle restoration and subsequent installed-snapshot failure fully retained | [Cold build](evidence/tensor-typed-vjp1555-own-cold17cc3-v1/README.md), [restoration](evidence/overlap-vjp167-oracle-restoration178be-v1/README.md), [original failed reference](evidence/overlap-vjp167-oracle17e6e-failure-v1/README.md) |
 | 158：fixed60原生主要输出闭合 | [17813完整记录](evidence/tensor-where1524-native17813-v3/README.md)：57数值／2广播拒绝／1仅参考构造，11根输出、267源和3349输入均核。 | 1482声明产物的子帧／Owner独立纯重放待执行；1555冷构建3C完整闭合，唯一构建请求已批准。 |
 | 157：1555自身SOURCE与冷构建源码 | [SOURCE174c5完整闭合](evidence/tensor-typed-vjp1555-source174c5-v1/README.md)：216源／14完整元数据；[冷构建控制器](tools/current_runtime/tensor_typed_view_vjp1555_own_cold_v1/README.md)完整正反推、274输入已核。 | 3新C准备已授权；30对象冷编译、固定24参考与原生对照待实际执行，完整上游资格不变。 |
