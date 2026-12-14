@@ -8,7 +8,7 @@ from pathlib import Path
 import re
 import struct
 
-from support import document, need, read, sha
+from support import document, identity, need, read, sha
 
 
 def frames(raw, magic):
@@ -25,9 +25,21 @@ def frames(raw, magic):
     return result
 
 
+def inventory(directory):
+    result = {}
+    for path in sorted(directory.rglob("*")):
+        need(not path.is_symlink(), "ordinary retained physical evidence path")
+        if path.is_file():
+            result[str(path.relative_to(directory))] = identity(path)
+        else:
+            need(path.is_dir(), "ordinary retained physical evidence directory")
+    return result
+
+
 class ReplaySession:
     def __init__(self, directory, image_sha):
         directory = Path(directory)
+        self.directory, self.inputs = directory, inventory(directory)
         request_raw = read(directory / "raw/requests.frames.bin")
         response_raw = read(directory / "raw/responses.frames.bin")
         self.requests = frames(request_raw, b"HTOWNR01")
@@ -36,6 +48,11 @@ class ReplaySession:
         self.intents = [document(line) for line in read(directory / "raw/request-intents.jsonl").splitlines()]
         self.receipt = document(read(directory / "raw/transport.json"))
         manifest = document(read(directory / "owner-blob-manifest.json"))
+        expected_files = {"owner-frames.jsonl", "owner-blob-manifest.json",
+            "raw/requests.frames.bin", "raw/responses.frames.bin", "raw/request-intents.jsonl",
+            "raw/transport.json", "raw/stderr.bin", "raw/extra-stdout-after-frames.bin"}
+        expected_files.update(row["path"] for row in manifest.values())
+        need(set(self.inputs) == expected_files, "all and only complete retained physical evidence files")
         self.blobs = {}
         for digest, row in manifest.items():
             need(re.fullmatch("[0-9a-f]{64}", digest) and row["sha256"] == digest
@@ -97,6 +114,7 @@ class ReplaySession:
     def finish(self):
         need(self.frames == len(self.requests) and self.used == set(self.blobs),
              "every recorded frame and complete Owner blob consumed")
+        need(inventory(self.directory) == self.inputs, "every complete physical record unchanged after replay")
         self.finish_receipt = self.receipt
         return self.receipt
 
