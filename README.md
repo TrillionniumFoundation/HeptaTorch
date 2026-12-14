@@ -20,13 +20,45 @@ consumed by its corresponding physical replay.
 | Six-dtype preserve-format clone | 2,817 | 2,817 | 324,060 | 14,262 | 14,085 |
 | Separate noncanonical Bool clone probe | 244 | 244 | 13,854 | 1,236 | 1,220 |
 | Original ReLU, Half arithmetic and four F32/F64 arithmetic families | 5,082 | 10,722 | 2,548,052 | 31,369 | 31,050 |
+| Original F32/F64 unary, comparisons, classifications and copysign | 3,074 | 11,602 | 105,628 | 24,093 | 23,898 |
 
-The controls add 1,233 frames and 1,436 complete Owner observations. They retain
+The clone and selected parent controls add 1,233 frames and 1,436 complete Owner observations. They retain
 464 refusal/rollback transactions, 130 retained-view calls, 20 real allocation
 failures followed by 20 recoveries in the same child processes, and the original
 two mixed-dtype rollbacks. The parent regression completes all eighteen serial
 native/control/replay/comparison processes with exit zero, complete stdout and
 stderr EOF, and empty stderr.
+
+The four extended float families complete all seventeen original native,
+control, physical-replay and reference-comparison stages. Their complete fresh
+Torch references retain 3,080 recipes and 11,620 calls: the six additional unary
+constructor cases and their eighteen calls execute through the original core
+controls. The unchanged numerical populations are not reduced. The separate
+Half comparison/classification/unary migration remains pending.
+
+Two imported closure routes also have current-image results:
+
+| Route | Original reference cases | Actual native cases / operation calls | Complete frames / Owner observations |
+| --- | ---: | ---: | ---: |
+| `where`, current opcode 200 | 48 | 47 / 47 | 1,516 / 4,309 |
+| Strict-leaf-aware encoded `fill`, current opcode 201 | 48 | 43 / 107 | 1,099 / 1,489 |
+
+The where result includes 45 numerical successes, two broadcast refusals,
+83 separate protocol transactions and 1,953 complete seventeen-field snapshot
+comparisons. Its original case 40 is a reference-only constructor overflow.
+The fill result includes 105 successful fills, two strict-leaf refusals,
+172 stale-handle rollbacks and 1,458 complete seventeen-field snapshots.
+All four original strict-leaf cases 32–35 pass. AD-view cases 36–39 and Python
+scalar-overflow case 42 remain explicitly held, with the full 48-case denominator
+retained. Both routes pass complete retained-frame and Owner replay.
+
+The closure fill protocol returns scalar acknowledgment `1`; it does not
+publish another Tensor handle. Its original full protocol document and scope
+are retained. The separate inherited float-line fill protocol returns the input
+handle. The first new fill test confused these contracts; that failure and the
+earlier alias-action error remain preserved. The corrected gate uses the
+original acknowledgment contract and complete Tensor/Storage/Version identity
+and lifetime checks. No production-image change was needed.
 
 Actual Torch exposed a concrete bug in the first clone candidate: noncanonical
 Bool bytes were copied literally instead of normalized to zero or one. The
@@ -45,15 +77,33 @@ image, source, reference provenance and semantic-checker scope.
 See [clone production and exact cold construction](tools/current_runtime/rankn_clone_common_v1/README.md),
 [clone qualification and preserved failure](tests/rankn_clone_common_v1/README.md),
 and [complete selected parent regression](tests/rankn_clone_parent_v1/README.md).
+The new results are in [extended float qualification](tests/rankn_clone_float_extended_v1/README.md),
+[closure where qualification](tests/rankn_closure_common_v1/README.md), and
+[closure fill qualification](tests/rankn_clone_fill_v1/README.md).
 The [hosted workflow](.github/workflows/combined-native.yml) now reconstructs
 the toolchain and both common images, collects fresh reference populations,
 and runs both complete clone populations plus all selected parent gates.
 Hosted outcomes remain separate from local qualification.
 
+The full predecessor common1877 hosted run
+[49200609883](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/49200609883)
+completed successfully, including all six fresh reference populations,
+native/control/replay gates and the complete raw-evidence upload. Its full job
+log and artifact identity are retained in
+`tests/rankn_combined_v1/reports/hosted-ci-complete-arithmetic-49200609883.json`.
+That hosted result is not transferred to clone1888; the successor hosted run
+still requires its own observed outcome.
+
 This finite CPU scope does not close the whole runtime or a complete PyTorch
-declaration. Other original float/integer families, all closure-layer operators,
-the full original35 gate, general autograd, frontends, accelerators and complete
+declaration. Remaining Half and integer families, the other ten audited closure
+routes, the full original35/F64 gate, general autograd, frontends, accelerators and complete
 subsystem contracts still require their own current-image qualification.
+The [Original35 source audit](tools/current_runtime/rankn_original35_common_v1/README.md)
+accounts for all fourteen changed historical functions. Three original `.data`
+refusal slots require explicit successor contracts; source inverses alone do
+not establish their runtime behavior. Complete reference recovery can use the
+separately validated [compressed CAS reader](tools/reference_cas_stream_v1/README.md)
+without materializing every historical file, under its explicit carrier scope.
 Canonical/default targets and broad completion accounting remain unchanged:
 **0/2,590 complete native declarations, 0/688 complete derivative contracts and
 0/17 complete subsystems; full rewrite remains HOLD**.

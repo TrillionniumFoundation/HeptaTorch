@@ -1,6 +1,8 @@
 # Clone1888 extended float qualification
 
-This suite fixes all 174 complete original regression source files and binds execution to the corrected 1888-function clone image. The first four complete actual Torch references now pass fresh private custody and their original readers. Native qualification is still pending. The historical 1660 PASS is not transferred.
+This suite fixes all 174 complete original regression source files and binds execution to the corrected 1888-function clone image. The first four complete actual Torch references, all four full native matrices, all four original control suites, eight complete physical replays and the separate unary reference join now pass on that exact image. All 17 stage processes and their aggregate supervisor exited successfully with both EOF streams, empty stderr and no forced cleanup. The historical 1660 PASS is not transferred.
+
+The completed first phase contains 3074 native recipes, 11602 calls and 105628 result values. Its numeric matrices used 195 actual native children, 24093 frames and 23898 complete Owner observations. The original controls used another 19 children, 1379 frames and 1674 Owner observations. All six huge-empty constructor recipes and their 18 unary calls passed separately in the unchanged core controls. The complete observed references contain 3080 recipes and 11620 calls, including those constructors. reports/native-qualification.json and reports/actual-processes.json preserve the exact family/control counts and all outer process receipts.
 
 | Family | Native recipes / calls | Actual reference recipes / calls |
 | --- | ---: | ---: |

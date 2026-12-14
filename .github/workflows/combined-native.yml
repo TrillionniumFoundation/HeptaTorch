@@ -15,6 +15,9 @@ on:
       - tests/rankn_combined_float_v1/**
       - tests/rankn_clone_common_v1/**
       - tests/rankn_clone_parent_v1/**
+      - tests/rankn_clone_float_extended_v1/**
+      - tests/rankn_closure_common_v1/**
+      - tests/rankn_clone_fill_v1/**
       - tests/rankn_half_arithmetic_v1/**
       - tests/rankn_relu_v1/**
       - '!tests/**/reports/**'
@@ -24,6 +27,7 @@ on:
       - '!tests/rankn_half_arithmetic_v1/reference-manifest.json'
       - '!tests/rankn_clone_common_v1/reference-manifest.json'
       - '!tests/rankn_clone_common_v1/bool_probe_v1/reference-manifest.json'
+      - '!tests/rankn_clone_float_extended_v1/reference-pins.json'
       - '!tools/**/*.md'
       - '!tools/**/validation.json'
       - '!tools/**/reports/**'
@@ -253,6 +257,52 @@ jobs:
           python3.12 -I -S -B tests/rankn_clone_parent_v1/check_supervisor.py \
             --execution "$RUNNER_TEMP/combined-ci/clone-parent" \
             --output "$RUNNER_TEMP/combined-ci/clone-parent/supervisor-replay.json"
+      - name: Collect and pin all four complete extended float references
+        run: |
+          python3.12 -I -S -B tools/strict_private_reference_v1/collect_extended_v1.py \
+            --prefix "$RUNNER_TEMP/combined-ci/private-reference" \
+            --copied-manifest "$RUNNER_TEMP/combined-ci/private-copy-manifest.json" \
+            --output "$RUNNER_TEMP/combined-ci/extended-reference"
+          previous_manifest=tests/rankn_clone_float_extended_v1/reference-pins.json
+          if [ -f "$previous_manifest" ]; then
+            preserved_manifest="$RUNNER_TEMP/combined-ci/checkout-extended-reference-pins.json"
+            test ! -e "$preserved_manifest"
+            mv "$previous_manifest" "$preserved_manifest"
+            sha256sum "$preserved_manifest"
+          fi
+          python3.12 -I -S -B tests/rankn_clone_float_extended_v1/pin_reference.py \
+            --reference-root "$RUNNER_TEMP/combined-ci/extended-reference"
+      - name: Run all seventeen extended float stages on the corrected clone image
+        run: |
+          python3.12 -I -S -B tests/rankn_clone_float_extended_v1/matrix.py all \
+            --build-report "$RUNNER_TEMP/combined-ci/clone-cold2/native/build.json" \
+            --reference-root "$RUNNER_TEMP/combined-ci/extended-reference" \
+            --wheel "$RUNNER_TEMP/combined-ci/private-reference/pytorch-reference-wheel.whl" \
+            --output "$RUNNER_TEMP/combined-ci/extended-float"
+      - name: Execute and replay the original where population and protocol controls
+        run: |
+          selected_build="$RUNNER_TEMP/combined-ci/clone-cold2/native"
+          python3.12 -I -S -B tests/rankn_closure_common_v1/where.py \
+            --binary "$selected_build/heptatorch" --build-report "$selected_build/build.json" \
+            --output "$RUNNER_TEMP/combined-ci/closure-where"
+          python3.12 -I -S -B tests/rankn_closure_common_v1/replay.py \
+            --execution "$RUNNER_TEMP/combined-ci/closure-where" --build-report "$selected_build/build.json" \
+            --output "$RUNNER_TEMP/combined-ci/closure-where-replay.json"
+          python3.12 -I -S -B tests/rankn_closure_common_v1/controls.py \
+            --output "$RUNNER_TEMP/combined-ci/closure-wire-controls.json"
+      - name: Recheck complete fill reference custody and the implemented strict leaf scope
+        run: |
+          command -v node
+          node --version
+          python3.12 -I -S -B tests/rankn_clone_fill_v1/reference.py prepare \
+            --output "$RUNNER_TEMP/combined-ci/fill-reference"
+          python3.12 -I -S -B tests/rankn_clone_fill_v1/reference.py verify \
+            --reference "$RUNNER_TEMP/combined-ci/fill-reference"
+          selected_build="$RUNNER_TEMP/combined-ci/clone-cold2/native"
+          python3.12 -I -S -B tests/rankn_clone_fill_v1/matrix.py \
+            --binary "$selected_build/heptatorch" --build-report "$selected_build/build.json" \
+            --reference "$RUNNER_TEMP/combined-ci/fill-reference" \
+            --output "$RUNNER_TEMP/combined-ci/closure-fill"
       - name: Preserve complete original records on success or failure
         if: always()
         shell: bash
@@ -268,6 +318,9 @@ jobs:
             --include workspace/tools/current_runtime/rankn_clone_common_v1 \
             --include workspace/tests/rankn_clone_common_v1 \
             --include workspace/tests/rankn_clone_parent_v1 \
+            --include workspace/tests/rankn_clone_float_extended_v1 \
+            --include workspace/tests/rankn_closure_common_v1 \
+            --include workspace/tests/rankn_clone_fill_v1 \
             --include workspace/tests/rankn_half_arithmetic_v1/reference-manifest.json
       - name: Upload complete raw evidence
         if: always()
