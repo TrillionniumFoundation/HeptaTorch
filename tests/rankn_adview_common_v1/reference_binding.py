@@ -36,6 +36,13 @@ def bind(directory):
     support.need([row["stage"] for row in report["processes"]] == list(stages),
                  "exact complete reference process sequence")
     prefix = Path(report["private_prefix"])
+    verifier_paths = [Path(name) for name in report["coordinator_files"]
+                      if name.endswith("/tests/rankn_float_copysign_v1/reference_environment.py")]
+    support.need(len(verifier_paths) == 1, "one exact original reference installation verifier")
+    verifier = verifier_paths[0]
+    support.need(report["coordinator_files"][str(verifier)]["sha256"]
+                 == "04e5f8c06065128f8900708a37ad68c7b027632e937e6ed9b3a1b83541c9d5c1",
+                 "fixed unchanged complete installation verifier")
     expected_prefix = ["/usr/bin/env", "ATEN_CPU_CAPABILITY=avx2", "OMP_NUM_THREADS=1",
                        "MKL_NUM_THREADS=1", "OPENBLAS_NUM_THREADS=1",
                        str(prefix / "bin/python3.12"), "-I", "-B"]
@@ -49,6 +56,31 @@ def bind(directory):
                      and not receipt.get("timed_out") and not receipt.get("execution_error")
                      and not receipt["forced_cleanup"] and not receipt["cleanup_errors"]
                      and not receipt["running_descendants_after_cleanup"], "complete clean reference process: " + stage)
+        tail = receipt["argv"][len(expected_prefix):]
+        if stage.startswith("installation-"):
+            support.need(len(tail) == 9 and tail[:5] == [str(verifier), "--prefix", str(prefix),
+                         "--wheel", str(prefix / "pytorch-reference-wheel.whl")]
+                         and tail[5] == "--copied-manifest"
+                         and tail[7:] == ["--output", str(directory / (stage + ".json"))],
+                         "exact full verifier request")
+            support.need(support.identity(Path(tail[6])) == report["copied_manifest"],
+                         "complete actual copied-installation manifest")
+            support.need(json.loads((root / "runner.stdout").read_bytes()) == before,
+                         "actual verifier stdout equals the complete retained installation receipt")
+        elif stage == "original48":
+            support.need(tail == [str(directory / "producer/reference.py"), "--output",
+                                  str(directory / "reference")], "exact complete original48 producer request")
+            support.need(json.loads((root / "runner.stdout").read_bytes())
+                         == dict(status="PASS_ALL48_ORIGINAL_SEMANTIC_OBSERVATIONS",
+                                 counts=report["reference"]["counts"]),
+                         "actual original48 stdout has the whole observed denominator")
+        else:
+            code = ("import pathlib,sys; p=pathlib.Path(sys.argv[1]); "
+                    "assert pathlib.Path(sys.executable)==p/'bin/python3.12'; "
+                    "assert pathlib.Path(sys.prefix)==p and pathlib.Path(sys.base_prefix)==p; "
+                    "assert all(not pathlib.Path(x).exists() or pathlib.Path(x).resolve().is_relative_to(p) for x in sys.path); "
+                    "print(sys.version)")
+            support.need(tail == ["-c", code, str(prefix)], "exact private-interpreter custody request")
         for channel in ("stdout", "stderr"):
             support.need(support.identity(root / ("runner." + channel))
                          == dict(bytes=receipt[channel + "_bytes"], sha256=receipt[channel + "_sha256"]),
