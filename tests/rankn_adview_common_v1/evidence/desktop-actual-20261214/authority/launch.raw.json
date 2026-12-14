@@ -1,0 +1,36 @@
+{
+  "audit_recorded": true,
+  "job": {
+    "args": [
+      "-I",
+      "-S",
+      "-B",
+      "-c",
+      "from pathlib import Path\nimport hashlib,io,json,stat,sys,tarfile\nroot=Path('/home/qian-qi/heptatorch-1b03-run')\nout=root/'evidence-adview1972-actual-v2'\nout.mkdir(exist_ok=False)\nmeta=json.loads(sys.stdin.read())\nfor name,raw in meta.items():\n path=out/'authority'/name\n path.parent.mkdir(parents=True,exist_ok=True)\n path.write_text(raw)\nfor scope in ('reference','native4'):\n status=json.loads(meta[scope+'/status.raw.json'])\n stream=json.loads(meta[scope+'/streams.raw.json'])\n assert status['state']=='succeeded' and status['exit_code']==0 and status['output_complete'] and not any(status['log_truncated'].values())\n for key in ('stdout','stderr'):\n  x=stream[key]\n  assert x['offset']==0 and x['eof'] and x['next_offset']==x['size']==status['log_bytes'][key]['stored']==status['log_bytes'][key]['seen']\n  assert bytes.fromhex(x['bytes_hex'])==x['text'].encode()\nsources={name:root/name for name in ('adview-original48-reference','adview1972-native4')}\nsources['authority']=out/'authority'\ndef inventory():\n result={}\n for name,base in sources.items():\n  for p in sorted(base.rglob('*')):\n   if p.is_dir():continue\n   s=p.lstat()\n   assert stat.S_ISREG(s.st_mode),str(p)\n   b=p.read_bytes()\n   now=p.lstat()\n   fields=lambda x:(x.st_dev,x.st_ino,x.st_size,x.st_mode,x.st_mtime_ns,x.st_ctime_ns,x.st_nlink)\n   assert fields(s)==fields(now) and len(b)==s.st_size\n   result[str(Path(name)/p.relative_to(base))]=dict(bytes=len(b),sha256=hashlib.sha256(b).hexdigest(),path=str(p))\n return result\nbefore=inventory()\nmanifest=dict(schema='heptatorch.common1972.original4.full-actual-record-archive.v1',files=before,source_sha256='958c40ceb7b00375969383b07f8d493b83082687b0a1926989bd3376f91f834a',native_sha256='e14f453f038d1eefac99f7f2f0ed2260a622b1ae782400106e6a5943743e5ae9',reference_cases=48,native_cases=4,frames=72,snapshots=88,public_fields=1496,native_roles_created=20,native_roles_released=20,native_record_files_consumed=68,build_and_full_ancestry_stored_separately=True)\nraw=(json.dumps(manifest,sort_keys=True,indent=2)+'\\n').encode()\n(out/'archive-manifest.json').write_bytes(raw)\narchive=root/'evidence-adview1972-actual-v2.tar.xz'\nwith tarfile.open(archive,'x:xz') as t:\n for name,row in before.items():\n  t.add(row['path'],arcname=name,recursive=False)\n info=tarfile.TarInfo('archive-manifest.json');info.size=len(raw);info.mode=0o644\n t.addfile(info,io.BytesIO(raw))\nassert inventory()==before\nwith tarfile.open(archive,'r:xz') as t:\n assert set(t.getnames())==set(before)|{'archive-manifest.json'}\n for name,row in before.items():\n  b=t.extractfile(name).read()\n  assert len(b)==row['bytes'] and hashlib.sha256(b).hexdigest()==row['sha256']\n assert t.extractfile('archive-manifest.json').read()==raw\ndata=archive.read_bytes()\nreport=dict(status='PASS_COMPLETE_ACTUAL_RECORD_ARCHIVE_ROUNDTRIP',path=str(archive),bytes=len(data),sha256=hashlib.sha256(data).hexdigest(),git_blob_sha1=hashlib.sha1(b'blob '+str(len(data)).encode()+b'\\0'+data).hexdigest(),files=len(before),uncompressed_bytes=sum(x['bytes'] for x in before.values()),manifest_sha256=hashlib.sha256(raw).hexdigest(),observed_reference_exit=0,observed_native_exit=0)\n(out/'archive-receipt.json').write_text(json.dumps(report,sort_keys=True,indent=2)+'\\n')\nprint(json.dumps(report,sort_keys=True))\n"
+    ],
+    "created_unix_ms": 1797257690340,
+    "cwd": "/home/qian-qi/heptatorch-1b03-run",
+    "env_keys": [],
+    "executable": "/usr/bin/python3",
+    "execution_mode": "operator",
+    "host": "desktop",
+    "id": "1a274e7fce4-10ced-19836",
+    "idempotency_key": "heptatorch-1b03-adview1972-full-record-archive-v2",
+    "launch_error": null,
+    "launch_state": "launched",
+    "remote_job_dir": "/home/qian-qi/.local/state/hepta-runtime-mac-worker/jobs/1a274e7fce4-10ced-19836",
+    "request_digest": "12dbcef1e18fdf7318d3152722af88b1ba36ab6fb2bbf459a71c87bfc518b31f",
+    "request_fingerprint": 1358907250849079155,
+    "ssh_target": "desktop-ts",
+    "system_jobctl": false,
+    "unit": "hepta-runtime-job-1a274e7fce4-10ced-19836"
+  },
+  "launch": {
+    "backend": "systemd",
+    "launcher_pid": null,
+    "ok": true,
+    "unit": "hepta-runtime-job-1a274e7fce4-10ced-19836"
+  },
+  "local_record_pending": false,
+  "reused": false
+}
