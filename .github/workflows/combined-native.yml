@@ -11,14 +11,15 @@ on:
       - tools/current_runtime/rankn_source_pipeline_v1/**
       - tools/strict_private_reference_v1/**
       - tests/rankn_combined_v1/**
+      - tests/rankn_combined_float_v1/**
       - tests/rankn_half_arithmetic_v1/**
       - tests/rankn_relu_v1/**
       - '!tests/**/reports/**'
       - '!tests/**/evidence/**'
-      - '!tests/**/README.md'
+      - '!tests/**/*.md'
       - '!tests/**/qualification.json'
       - '!tests/rankn_half_arithmetic_v1/reference-manifest.json'
-      - '!tools/**/README.md'
+      - '!tools/**/*.md'
       - '!tools/**/validation.json'
   workflow_dispatch:
 
@@ -141,6 +142,29 @@ jobs:
               --execution "$RUNNER_TEMP/combined-ci/$suite-controls" --build-report "$selected_build/build.json" \
               "${reference_args[@]}" --output "$RUNNER_TEMP/combined-ci/$suite-controls-replay.json"
           done
+      - name: Collect all four inherited arithmetic reference populations serially
+        run: |
+          private_prefix="$RUNNER_TEMP/combined-ci/private-reference"
+          private_python="$private_prefix/bin/python3.12"
+          for family in f32_binary f32_div f64_div; do
+            "$private_python" -I -B tests/rankn_combined_float_v1/reference.py \
+              --family "$family" --prefix "$private_prefix" \
+              --copied-manifest "$RUNNER_TEMP/combined-ci/private-copy-manifest.json" \
+              --output "$RUNNER_TEMP/combined-ci/float-reference/$family"
+          done
+          "$private_python" -I -B tests/rankn_combined_float_v1/reference_f64.py \
+            --prefix "$private_prefix" \
+            --copied-manifest "$RUNNER_TEMP/combined-ci/private-copy-manifest.json" \
+            --output "$RUNNER_TEMP/combined-ci/float-reference/f64_binary-portable"
+      - name: Reexecute and replay all inherited arithmetic families and controls
+        run: |
+          selected_report="$RUNNER_TEMP/combined-ci/combined-cold2/native/build.json"
+          python3.12 -I -S -B tests/rankn_combined_float_v1/matrix.py native \
+            --build-report "$selected_report" --output "$RUNNER_TEMP/combined-ci/float-execution"
+          python3.12 -I -S -B tests/rankn_combined_float_v1/matrix.py compare \
+            --build-report "$selected_report" --output "$RUNNER_TEMP/combined-ci/float-execution" \
+            --reference-root "$RUNNER_TEMP/combined-ci/float-reference" \
+            --wheel "$RUNNER_TEMP/combined-ci/private-reference/pytorch-reference-wheel.whl"
       - name: Preserve complete original records on success or failure
         if: always()
         shell: bash
@@ -152,6 +176,7 @@ jobs:
             --include workspace/.github/workflows/combined-native.yml \
             --include workspace/tools/strict_private_reference_v1 \
             --include workspace/tools/current_runtime/rankn_source_pipeline_v1 \
+            --include workspace/tests/rankn_combined_float_v1 \
             --include workspace/tests/rankn_half_arithmetic_v1/reference-manifest.json
       - name: Upload complete raw evidence
         if: always()

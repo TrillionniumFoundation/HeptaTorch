@@ -1,5 +1,63 @@
 # HeptaTorch
 
+## Common HIA runtime1877: Half, ReLU and inherited arithmetic (2026-12-13)
+
+The float1660 and closure1524 source lines now coexist with the new reduced-float
+arithmetic and four-dtype ReLU implementations in one **1,877-function,
+34-unit native HIA image**. Two independent original cold builds produce the
+same 7,335,936-byte ELF, SHA-256
+`b0a77fd61837e66d1d20a2dfcdb9aaed347256801c3dc10193b3bde2f76cd239`.
+Six complete source inverses preserve the explicit ancestry and unchanged
+implementation bodies. The closure import includes its exact source; it does
+not assert that every divergent branch has been merged.
+
+The following complete fixed populations have been freshly executed against
+actual official Torch 2.15.0+cpu and this same common image:
+
+| Population | Recipes | Calls | Output values | Native frames | Owner observations |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| F16/BF16 add, sub, mul, true_divide | 1,208 | 4,832 | 2,186,480 | 9,740 | 9,664 |
+| F32/F64/F16/BF16 ReLU | 1,706 | 1,706 | 324,916 | 8,637 | 8,530 |
+| Original F32/F64 add, sub, mul and division | 2,168 | 4,184 | 36,656 | 12,992 | 12,856 |
+
+Every population passes its complete physical replay. The separate controls
+also pass **314 refusal transactions, 70 retained-view calls and 14 actual
+allocation failures with recovery in the same child process**, plus the
+original mixed-dtype rollback checks. The arithmetic and ReLU adapters retain
+the original numerical and ownership predicates. F64 binary uses an explicitly
+identified private-lock entry and one reversible reader-metadata adaptation;
+its historical fixed-path failure is retained separately.
+
+Reference collection checks all 12,567 immutable official wheel members and
+the complete actual private CPython/support installation before and after.
+The local accepted prefix contains 17,525 files. Physical replay preserves
+complete wire and Owner evidence; it is not described as another independent
+numerical oracle when it shares a semantic checker.
+
+The native linker now accepts a 32 MiB input stream, resolving the real
+9,164,812-byte common-image link request. Its application output, workspace,
+stack and ABI budgets remain unchanged. The original source ancestry can be
+rebuilt through 35 original composer executions with invocation-local memoization,
+whose entire result equals the separately executed original reconstruction.
+
+Exact source/build instructions are in
+[the common runtime](tools/current_runtime/rankn_combined_v1/README.md) and
+[source reconstruction](tools/current_runtime/rankn_source_pipeline_v1/README.md).
+Actual qualifications and preserved failures are in
+[Half](tests/rankn_combined_v1/HALF.md),
+[ReLU](tests/rankn_combined_v1/README.md),
+[F32/F64 arithmetic](tests/rankn_combined_float_v1/README.md), and
+[linker controls](tests/linker_input32_v1/README.md).
+
+These are finite CPU qualifications on the exact common image. The canonical
+runtime/default target, full-contract registry and broad completion flags are
+unchanged: **0/2,590 native declarations, 0/688 derivative declarations and
+0/17 complete subsystems; full rewrite remains HOLD**. Remaining common-image
+regressions, rank-N clone, general autograd, frontends, accelerators and the
+other complete subsystem contracts require their own implementation and
+actual acceptance. Hosted CI reexecutes from source; its observed runs retain
+their own results and do not inherit local PASS records.
+
 ## Genuine-view gather sharing and lifetime qualification (2026-12-13)
 
 The exact standalone1660 image now passes a new **1,312-case** genuine-view
