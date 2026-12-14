@@ -1,0 +1,22 @@
+fn rankn_i64_multi_rank(rank:u64,mask:u64,keep:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(rank:u64,mask:u64,keep:u64)
+  one:u64 = const() {"value":1}
+  zero:u64 = const() {"value":0}
+  retained:bool = compare.eq(keep,one)
+  branch retained done(rank) loop(rank,mask,zero,zero)
+block loop(lo_rank:u64,lo_mask:u64,lo_axis:u64,lo_count:u64)
+  more:bool = compare.lt(lo_axis,lo_rank)
+  branch more axis(lo_rank,lo_mask,lo_axis,lo_count) done(lo_count)
+block axis(ax_rank:u64,ax_mask:u64,ax_axis:u64,ax_count:u64)
+  ax_one:u64 = const() {"value":1}
+  bit:u64 = int.shl.checked(ax_one,ax_axis)
+  selected:u64 = bit.and(ax_mask,bit)
+  ax_zero:u64 = const() {"value":0}
+  preserved:bool = compare.eq(selected,ax_zero)
+  step:u64 = select(preserved,ax_one,ax_zero)
+  count:u64 = int.add.wrap(ax_count,step)
+  next:u64 = int.add.wrap(ax_axis,ax_one)
+  jump loop(ax_rank,ax_mask,next,count)
+block done(done_rank:u64)
+  ret(done_rank)
+end

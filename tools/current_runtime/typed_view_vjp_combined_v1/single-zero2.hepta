@@ -1,0 +1,39 @@
+fn tvjp216_single_zero2(s:mutbuf,view:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,view:u64)
+  pointer:u64 = call(s,view) {"function":"dptr"}
+  rank:u64 = call(s,pointer) {"function":"getw"}
+  shape:u64 = call(s,view) {"function":"rankn_shape_base"}
+  strides:u64 = call(s,view) {"function":"rankn_stride_base"}
+  zero:u64 = const() {"value":0}
+  jump loop(s,rank,shape,strides,zero,zero)
+block loop(ls:mutbuf,lr:u64,lshape:u64,lstrides:u64,axis:u64,seen:u64)
+  more:bool = compare.lt(axis,lr)
+  branch more inspect(ls,lr,lshape,lstrides,axis,seen) done(seen)
+block inspect(inspect_state:mutbuf,ir:u64,ishape:u64,istrides:u64,iaxis:u64,iseen:u64)
+  word:u64 = const() {"value":8}
+  delta:u64 = int.mul.wrap(iaxis,word)
+  size_at:u64 = int.add.wrap(ishape,delta)
+  stride_at:u64 = int.add.wrap(istrides,delta)
+  size:u64 = call(inspect_state,size_at) {"function":"getw"}
+  stride:u64 = call(inspect_state,stride_at) {"function":"getw"}
+  one:u64 = const() {"value":1}
+  izero:u64 = const() {"value":0}
+  varying:bool = compare.gt(size,one)
+  zero_stride:bool = compare.eq(stride,izero)
+  expanded:bool = bool.and(varying,zero_stride)
+  next_axis:u64 = int.add.wrap(iaxis,one)
+  branch expanded expanded_axis(inspect_state,ir,ishape,istrides,next_axis,iseen,size) loop(inspect_state,ir,ishape,istrides,next_axis,iseen)
+block expanded_axis(es:mutbuf,er:u64,eshape:u64,estrides:u64,enext:u64,eseen:u64,esize:u64)
+  ezero:u64 = const() {"value":0}
+  two:u64 = const() {"value":2}
+  first:bool = compare.eq(eseen,ezero)
+  extent_two:bool = compare.eq(esize,two)
+  candidate:bool = bool.and(first,extent_two)
+  eone:u64 = const() {"value":1}
+  branch candidate loop(es,er,eshape,estrides,enext,eone) unsupported()
+block done(result:u64)
+  ret(result)
+block unsupported()
+  unavailable:u64 = const() {"value":0}
+  ret(unavailable)
+end

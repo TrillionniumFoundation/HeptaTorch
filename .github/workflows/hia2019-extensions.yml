@@ -1,0 +1,498 @@
+name: HIA2019 combined live-view VJP and complete inherited finite qualification
+
+on:
+  push:
+    branches: [codex/hia-native-20261214-combined-vjp]
+    paths:
+      - .github/workflows/hia2019-extensions.yml
+      - tools/current_runtime/**
+      - tools/compiler-profile/**
+      - tools/modules/**
+      - tools/owned_modules/**
+      - tools/owned_sessions/**
+      - tools/stack_budget/**
+      - tools/strict_private_reference_v1/**
+      - tools/archive_evidence.py
+      - tests/**
+      - compatibility/**
+      - validation/native-modules.json
+      - validation/owned-module-package.sha256
+      - validation/owned-session-package.sha256
+      - validation/stack-budget-package.sha256
+      - '!tests/**/reports/**'
+      - '!tests/**/evidence/**'
+      - '!tests/**/*.md'
+      - '!tools/**/reports/**'
+      - '!tools/**/evidence/**'
+      - '!tools/**/*.md'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hia2019-extensions-${{ github.ref }}
+  cancel-in-progress: false
+
+# Each original finite gate runs afresh on the same selected common2019 image.
+# None of these results closes the full PyTorch target or inherits a parent PASS.
+jobs:
+  actual-native-2019:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    defaults:
+      run:
+        shell: python3.12 -I -S -B tools/strict_private_reference_v1/capture.py {0}
+    env:
+      ATEN_CPU_CAPABILITY: avx2
+      OMP_NUM_THREADS: "1"
+      MKL_NUM_THREADS: "1"
+      OPENBLAS_NUM_THREADS: "1"
+    steps:
+      - name: Check out the exact candidate
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - name: Check captured runtime discovery and process isolation
+        run: |
+          python3.12 -I -S -B tests/check_stage_capture.py \
+            --output "$RUNNER_TEMP/hia2019-ci/capture-controls"
+      - name: Check out the fixed HIA toolchain sources
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: f33d8da316de8fdf27b504371f1a5310997ff548
+          path: .toolchain/hepta
+          persist-credentials: false
+          fetch-depth: 1
+          sparse-checkout: |
+            hepta
+            tools
+            examples/hia_bootstrap
+            docs
+      - name: Rebuild the pinned native compiler and 32-MiB linker
+        run: |
+          python3.12 -I -S -B tools/current_runtime/rankn_toolchain/bootstrap.py \
+            --upstream "$GITHUB_WORKSPACE/.toolchain/hepta" \
+            --output "$RUNNER_TEMP/hia2019-ci/toolchain"
+          python3.12 -I -S -B tools/current_runtime/linker_input32_v1/build.py \
+            --upstream "$GITHUB_WORKSPACE/.toolchain/hepta" \
+            --stack-build "$RUNNER_TEMP/hia2019-ci/toolchain/hepta-stack-budget" \
+            --output "$RUNNER_TEMP/hia2019-ci/linker32"
+      - name: Reconstruct complete fixed1907 source and cold-build integrated1923 twice
+        run: |
+          for suffix in cold1 cold2; do
+            parents="$RUNNER_TEMP/hia2019-ci/parents-$suffix"
+            python3.12 -I -S -B tools/current_runtime/rankn_source_pipeline_v1/build.py \
+              --output "$parents/float1660"
+            python3.12 -I -S -B tools/current_runtime/rankn_combined_v1/compose.py \
+              --float-source "$parents/float1660/aggregate.hepta" \
+              --output "$parents/common1877"
+            python3.12 -I -S -B tools/current_runtime/rankn_clone_common_v1/compose.py \
+              --parent "$parents/common1877/aggregate.hepta" \
+              --output "$parents/clone1888"
+            python3.12 -I -S -B tools/current_runtime/scalar_i64_decimal_v1/compose.py \
+              --parent "$parents/clone1888/aggregate.hepta" \
+              --output "$parents/scalar1893"
+            python3.12 -I -S -B tools/current_runtime/rankn_flip_v1/compose.py \
+              --parent "$parents/scalar1893/aggregate.hepta" \
+              --output "$parents/flip1901"
+            python3.12 -I -S -B tools/current_runtime/scalar_float_fill_v1/compose.py \
+              --parent "$parents/flip1901/aggregate.hepta" \
+              --baseline "$parents/scalar1893/aggregate.hepta" \
+              --output "$parents/integrated1907"
+            python3.12 -I -S -B tools/current_runtime/native_extensions_v2/build.py \
+              --parent "$parents/integrated1907/aggregate.hepta" \
+              --compiler "$RUNNER_TEMP/hia2019-ci/toolchain/hepta-stack-budget/native/stack-module-compiler" \
+              --linker "$RUNNER_TEMP/hia2019-ci/linker32/generator-session-linker32" \
+              --output "$RUNNER_TEMP/hia2019-ci/candidate-$suffix"
+          done
+      - name: Compare every actual cold-build native artifact byte for byte
+        run: |
+          python3.12 -I -S -B tests/native_extensions_v2/cold_pair.py --profile integrated1923 \
+            --first "$RUNNER_TEMP/hia2019-ci/candidate-cold1/combined/native" \
+            --second "$RUNNER_TEMP/hia2019-ci/candidate-cold2/combined/native" \
+            --output "$RUNNER_TEMP/hia2019-ci/cold-pair.json"
+      - name: Cold-build all three VJP extensions twice and compare every native artifact
+        run: |
+          for suffix in cold1 cold2; do
+            python3.12 -I -S -B tools/current_runtime/native_extensions_v3/build.py \
+              --parent "$RUNNER_TEMP/hia2019-ci/candidate-$suffix/combined/native/runtime.hepta" \
+              --compiler "$RUNNER_TEMP/hia2019-ci/toolchain/hepta-stack-budget/native/stack-module-compiler" \
+              --linker "$RUNNER_TEMP/hia2019-ci/linker32/generator-session-linker32" \
+              --output "$RUNNER_TEMP/hia2019-ci/vjp-$suffix"
+          done
+          python3.12 -I -S -B tests/native_extensions_v3/cold_pair.py \
+            --first "$RUNNER_TEMP/hia2019-ci/vjp-cold1/combined/native" \
+            --second "$RUNNER_TEMP/hia2019-ci/vjp-cold2/combined/native" \
+            --output "$RUNNER_TEMP/hia2019-ci/vjp-cold-pair.json"
+      - name: Cold-build the common typed AD-view image twice and bind complete source ancestry
+        run: |
+          for suffix in cold1 cold2; do
+            python3.12 -I -S -B tools/current_runtime/rankn_adview_common_v1/build.py \
+              --parent "$RUNNER_TEMP/hia2019-ci/vjp-$suffix/combined/native/runtime.hepta" \
+              --compiler "$RUNNER_TEMP/hia2019-ci/toolchain/hepta-stack-budget/native/stack-module-compiler" \
+              --linker "$RUNNER_TEMP/hia2019-ci/linker32/generator-session-linker32" \
+              --output "$RUNNER_TEMP/hia2019-ci/common-$suffix"
+          done
+          python3.12 -I -S -B tests/rankn_adview_common_v1/cold_pair.py \
+            --first "$RUNNER_TEMP/hia2019-ci/common-cold1/native" \
+            --second "$RUNNER_TEMP/hia2019-ci/common-cold2/native" \
+            --output "$RUNNER_TEMP/hia2019-ci/common-cold-pair.json"
+          python3.12 -I -S -B tests/rankn_adview_common_v1/build_binding.py \
+            --binary "$RUNNER_TEMP/hia2019-ci/common-cold2/native/heptatorch" \
+            --build-report "$RUNNER_TEMP/hia2019-ci/common-cold2/native/build.json" \
+            --output "$RUNNER_TEMP/hia2019-ci/common-admission-before.json"
+      - name: Cold-build the typed live-view VJP candidate twice and bind all native ancestry
+        run: |
+          for suffix in cold1 cold2; do
+            python3.12 -I -S -B tools/current_runtime/typed_view_vjp_common_v1/build.py \
+              --parent "$RUNNER_TEMP/hia2019-ci/common-$suffix/native/runtime.hepta" \
+              --compiler "$RUNNER_TEMP/hia2019-ci/toolchain/hepta-stack-budget/native/stack-module-compiler" \
+              --linker "$RUNNER_TEMP/hia2019-ci/linker32/generator-session-linker32" \
+              --output "$RUNNER_TEMP/hia2019-ci/typed-$suffix"
+          done
+          python3.12 -I -S -B tests/typed_view_vjp_common_v1/build_binding.py \
+            --first "$RUNNER_TEMP/hia2019-ci/typed-cold1/native" \
+            --second "$RUNNER_TEMP/hia2019-ci/typed-cold2/native" \
+            --output "$RUNNER_TEMP/hia2019-ci/typed-admission-before.json"
+      - name: Verify all complete inherited gate source inverses
+        run: |
+          python3.12 -I -S -B tests/common2019_runtime_regressions_v1/verify_migration.py \
+            --repository "$GITHUB_WORKSPACE" \
+            --output "$RUNNER_TEMP/hia2019-ci/original-gate-inverses-before.json"
+      - name: Cold-build every exact213,214,215 child twice and bind all child artifacts
+        run: |
+          for suffix in cold1 cold2; do
+            for family in geometry_common empty_alias zero_stride; do
+              python3.12 -I -S -B "tools/current_runtime/typed_view_vjp_${family}_v1/build.py" \
+                --repository "$GITHUB_WORKSPACE" \
+                --parent "$RUNNER_TEMP/hia2019-ci/typed-$suffix/native/runtime.hepta" \
+                --compiler "$RUNNER_TEMP/hia2019-ci/toolchain/hepta-stack-budget/native/stack-module-compiler" \
+                --linker "$RUNNER_TEMP/hia2019-ci/linker32/generator-session-linker32" \
+                --output "$RUNNER_TEMP/hia2019-ci/child-$family-$suffix"
+            done
+          done
+          for family in geometry_common empty_alias zero_stride; do
+            python3.12 -I -S -B "tests/typed_view_vjp_${family}_v1/build_binding.py" \
+              --first "$RUNNER_TEMP/hia2019-ci/child-$family-cold1/native" \
+              --second "$RUNNER_TEMP/hia2019-ci/child-$family-cold2/native" \
+              --output "$RUNNER_TEMP/hia2019-ci/child-$family-cold-pair.json"
+          done
+      - name: Cold-build combined216 twice and bind all117 artifacts and complete ancestry
+        run: |
+          for suffix in cold1 cold2; do
+            python3.12 -I -S -B tools/current_runtime/typed_view_vjp_combined_v1/build.py \
+              --repository "$GITHUB_WORKSPACE" \
+              --parent "$RUNNER_TEMP/hia2019-ci/typed-$suffix/native/runtime.hepta" \
+              --child213 "$RUNNER_TEMP/hia2019-ci/child-geometry_common-$suffix/native/runtime.hepta" \
+              --child214 "$RUNNER_TEMP/hia2019-ci/child-empty_alias-$suffix/native/runtime.hepta" \
+              --child215 "$RUNNER_TEMP/hia2019-ci/child-zero_stride-$suffix/native/runtime.hepta" \
+              --compiler "$RUNNER_TEMP/hia2019-ci/toolchain/hepta-stack-budget/native/stack-module-compiler" \
+              --linker "$RUNNER_TEMP/hia2019-ci/linker32/generator-session-linker32" \
+              --output "$RUNNER_TEMP/hia2019-ci/combined-$suffix"
+          done
+          python3.12 -I -S -B tests/typed_view_vjp_combined_v1/build_binding.py \
+            --first "$RUNNER_TEMP/hia2019-ci/combined-cold1/native" \
+            --second "$RUNNER_TEMP/hia2019-ci/combined-cold2/native" \
+            --output "$RUNNER_TEMP/hia2019-ci/combined-admission-before.json"
+      - name: Install fixed official Torch and copy a complete independent interpreter
+        run: |
+          python3.12 -m venv "$RUNNER_TEMP/hia2019-ci/installed-reference"
+          oracle_python="$RUNNER_TEMP/hia2019-ci/installed-reference/bin/python"
+          mkdir -p "$RUNNER_TEMP/hia2019-ci/wheels"
+          "$oracle_python" -I -B -m pip install --disable-pip-version-check --no-cache-dir --no-compile \
+            --require-hashes --report "$RUNNER_TEMP/hia2019-ci/support-install.json" \
+            -r compatibility/pytorch-reference-requirements.txt
+          oracle_wheel_url="$(python3.12 -I -S -B -c 'import json; from pathlib import Path; wheel=json.loads(Path("compatibility/pytorch-oracle-lock.json").read_bytes())["oracle"]["wheel"]; print(wheel["url"] + "#sha256=" + wheel["sha256"])')"
+          "$oracle_python" -I -B -m pip download --disable-pip-version-check --no-cache-dir \
+            --no-deps --require-hashes --dest "$RUNNER_TEMP/hia2019-ci/wheels" "$oracle_wheel_url"
+          oracle_wheel="$RUNNER_TEMP/hia2019-ci/wheels/torch-2.15.0+cpu-cp312-cp312-manylinux_2_28_x86_64.whl"
+          "$oracle_python" -I -B -m pip install --disable-pip-version-check --no-cache-dir --no-compile \
+            --report "$RUNNER_TEMP/hia2019-ci/torch-install.json" "$oracle_wheel"
+          python3.12 -I -S -B tools/strict_private_reference_v1/prepare.py \
+            --installed-prefix "$RUNNER_TEMP/hia2019-ci/installed-reference" \
+            --wheel "$oracle_wheel" --output "$RUNNER_TEMP/hia2019-ci/private-reference" \
+            --manifest "$RUNNER_TEMP/hia2019-ci/private-copy-manifest.json" \
+            --report "$RUNNER_TEMP/hia2019-ci/private-preparation.json"
+      - name: Collect all48 original fill and fixed3 data-alias observations from the fresh private interpreter
+        run: |
+          python3.12 -I -S -B tests/rankn_adview_common_v1/collect.py \
+            --repository "$GITHUB_WORKSPACE" \
+            --prefix "$RUNNER_TEMP/hia2019-ci/private-reference" \
+            --copied-manifest "$RUNNER_TEMP/hia2019-ci/private-copy-manifest.json" \
+            --output "$RUNNER_TEMP/hia2019-ci/adview-original48-reference"
+          python3.12 -I -S -B tests/current_data_alias_v1/collect.py \
+            --prefix "$RUNNER_TEMP/hia2019-ci/private-reference" \
+            --wheel "$RUNNER_TEMP/hia2019-ci/wheels/torch-2.15.0+cpu-cp312-cp312-manylinux_2_28_x86_64.whl" \
+            --copied-manifest "$RUNNER_TEMP/hia2019-ci/private-copy-manifest.json" \
+            --output "$RUNNER_TEMP/hia2019-ci/data-alias-original3-reference"
+      - name: Collect the complete original24 typed live-view VJP reference
+        run: |
+          python3.12 -I -S -B tests/typed_view_vjp_common_v1/collect.py \
+            --repository "$GITHUB_WORKSPACE" \
+            --prefix "$RUNNER_TEMP/hia2019-ci/private-reference" \
+            --copied-manifest "$RUNNER_TEMP/hia2019-ci/private-copy-manifest.json" \
+            --output "$RUNNER_TEMP/hia2019-ci/typed-vjp-original24-reference"
+      - name: Execute every original24 case for all five216,212,213,214,215 entries and raw replay
+        run: |
+          python3.12 -I -S -B tests/typed_view_vjp_combined_v1/run_matrix.py \
+            --repository "$GITHUB_WORKSPACE" \
+            --first "$RUNNER_TEMP/hia2019-ci/combined-cold1/native" \
+            --second "$RUNNER_TEMP/hia2019-ci/combined-cold2/native" \
+            --reference "$RUNNER_TEMP/hia2019-ci/typed-vjp-original24-reference" \
+            --output "$RUNNER_TEMP/hia2019-ci/combined-five-entry-original24"
+      - name: Execute the original four typed AD-view cases and complete raw Owner replay
+        run: |
+          python3.12 -I -S -B tests/common2019_adview_regression_v1/run.py \
+            --repository "$GITHUB_WORKSPACE" \
+            --binary "$RUNNER_TEMP/hia2019-ci/combined-cold2/native/heptatorch" \
+            --build-report "$RUNNER_TEMP/hia2019-ci/combined-cold2/native/build.json" \
+            --reference "$RUNNER_TEMP/hia2019-ci/adview-original48-reference" \
+            --output "$RUNNER_TEMP/hia2019-ci/adview-original4"
+      - name: Execute all original data-alias cases and complete semantic and physical replay
+        run: |
+          python3.12 -I -S -B tests/current_data_alias_v1/qualify.py \
+            --repository "$GITHUB_WORKSPACE" \
+            --binary "$RUNNER_TEMP/hia2019-ci/combined-cold2/native/heptatorch" \
+            --build-report "$RUNNER_TEMP/hia2019-ci/combined-cold2/native/build.json" \
+            --build-admission "$GITHUB_WORKSPACE/tests/common2019_runtime_regressions_v1/build_admission.py" \
+            --build-admission-sha256 22f0972bd9307176fbba70d4d6ca96f972d59319f5277e3291008500554497d5 \
+            --reference "$RUNNER_TEMP/hia2019-ci/data-alias-original3-reference" \
+            --output "$RUNNER_TEMP/hia2019-ci/data-alias-original3"
+      - name: Collect fresh retained scalar and canonical-flip references under private custody
+        run: |
+          python3.12 -I -S -B tests/native_extensions_v1/collect.py \
+            --prefix "$RUNNER_TEMP/hia2019-ci/private-reference" \
+            --copied-manifest "$RUNNER_TEMP/hia2019-ci/private-copy-manifest.json" \
+            --output "$RUNNER_TEMP/hia2019-ci/reference-v1"
+      - name: Collect fresh raw-Bool and view-VJP references under private custody
+        run: |
+          python3.12 -I -S -B tests/native_extensions_v2/collect.py \
+            --prefix "$RUNNER_TEMP/hia2019-ci/private-reference" \
+            --copied-manifest "$RUNNER_TEMP/hia2019-ci/private-copy-manifest.json" \
+            --suite flip_rawbool --suite as_strided_vjp \
+            --output "$RUNNER_TEMP/hia2019-ci/reference-v2"
+      # Scalar qualification checks each live Owner, exact mutation masks and
+      # rollback, and retains wire frames. It explicitly does not claim an
+      # independent replay of a complete raw Owner archive.
+      - name: Execute the full scalar conversion, fill and transaction qualification
+        run: |
+          selected_build="$RUNNER_TEMP/hia2019-ci/combined-cold2/native"
+          python3.12 -I -S -B tests/scalar_float_fill_v1/qualify.py \
+            --binary "$selected_build/heptatorch" --build-report "$selected_build/build.json" \
+            --reference "$RUNNER_TEMP/hia2019-ci/reference-v1/scalar" \
+            --output "$RUNNER_TEMP/hia2019-ci/scalar-qualification"
+      - name: Execute the complete flip matrix and replay all retained physical records
+        run: |
+          selected_build="$RUNNER_TEMP/hia2019-ci/combined-cold2/native"
+          python3.12 -I -S -B tests/rankn_flip_v1/native.py \
+            --binary "$selected_build/heptatorch" --build-report "$selected_build/build.json" \
+            --reference "$RUNNER_TEMP/hia2019-ci/reference-v1/flip" \
+            --output "$RUNNER_TEMP/hia2019-ci/flip-matrix"
+          python3.12 -I -S -B tests/rankn_flip_v1/physical.py \
+            --execution "$RUNNER_TEMP/hia2019-ci/flip-matrix" \
+            --build-report "$selected_build/build.json" \
+            --reference "$RUNNER_TEMP/hia2019-ci/reference-v1/flip" \
+            --output "$RUNNER_TEMP/hia2019-ci/flip-matrix-replay"
+      - name: Execute and replay every flip refusal, rollback and resource control
+        run: |
+          selected_build="$RUNNER_TEMP/hia2019-ci/combined-cold2/native"
+          python3.12 -I -S -B tests/rankn_flip_v1/controls.py \
+            --binary "$selected_build/heptatorch" --build-report "$selected_build/build.json" \
+            --output "$RUNNER_TEMP/hia2019-ci/flip-controls"
+          python3.12 -I -S -B tests/rankn_flip_v1/physical.py \
+            --execution "$RUNNER_TEMP/hia2019-ci/flip-controls" \
+            --build-report "$selected_build/build.json" --controls \
+            --output "$RUNNER_TEMP/hia2019-ci/flip-controls-replay"
+      - name: Execute the full raw-Bool flip matrix and complete physical replay
+        run: |
+          selected_build="$RUNNER_TEMP/hia2019-ci/combined-cold2/native"
+          python3.12 -I -S -B tests/rankn_flip_rawbool_v2/native.py \
+            --binary "$selected_build/heptatorch" --build-report "$selected_build/build.json" \
+            --reference "$RUNNER_TEMP/hia2019-ci/reference-v2/flip_rawbool" \
+            --output "$RUNNER_TEMP/hia2019-ci/rawbool-matrix"
+          python3.12 -I -S -B tests/rankn_flip_rawbool_v2/physical.py \
+            --execution "$RUNNER_TEMP/hia2019-ci/rawbool-matrix" \
+            --build-report "$selected_build/build.json" \
+            --reference "$RUNNER_TEMP/hia2019-ci/reference-v2/flip_rawbool" \
+            --output "$RUNNER_TEMP/hia2019-ci/rawbool-matrix-replay"
+      - name: Execute and replay all raw-Bool flip refusal and allocation controls
+        run: |
+          selected_build="$RUNNER_TEMP/hia2019-ci/combined-cold2/native"
+          python3.12 -I -S -B tests/rankn_flip_rawbool_v2/controls.py \
+            --binary "$selected_build/heptatorch" --build-report "$selected_build/build.json" \
+            --output "$RUNNER_TEMP/hia2019-ci/rawbool-controls"
+          python3.12 -I -S -B tests/rankn_flip_rawbool_v2/physical.py \
+            --execution "$RUNNER_TEMP/hia2019-ci/rawbool-controls" \
+            --build-report "$selected_build/build.json" --controls \
+            --output "$RUNNER_TEMP/hia2019-ci/rawbool-controls-replay"
+      # The VJP suite contains every frozen recipe and its transaction controls.
+      # It checks complete live Owners and keeps wire frames; it does not have
+      # an independent offline replay of an archived complete Owner population.
+      - name: Execute the full materialized view-VJP matrix and transaction qualification
+        run: |
+          selected_build="$RUNNER_TEMP/hia2019-ci/combined-cold2/native"
+          python3.12 -I -S -B tests/rankn_as_strided_vjp_v1/qualify.py \
+            --binary "$selected_build/heptatorch" --build-report "$selected_build/build.json" \
+            --reference "$RUNNER_TEMP/hia2019-ci/reference-v2/as_strided_vjp" \
+            --output "$RUNNER_TEMP/hia2019-ci/vjp-qualification"
+      - name: Reexecute and replay the entire inherited scalar203 parser and control subset
+        run: |
+          selected_build="$RUNNER_TEMP/hia2019-ci/combined-cold2/native"
+          python3.12 -I -S -B tests/common2019_runtime_regressions_v1/decimal.py \
+            --binary "$selected_build/heptatorch" --build-report "$selected_build/build.json" \
+            --output "$RUNNER_TEMP/hia2019-ci/inherited-decimal"
+      - name: Reexecute the unchanged original 44-case fill gate and complete physical replay
+        run: |
+          selected_build="$RUNNER_TEMP/hia2019-ci/combined-cold2/native"
+          python3.12 -I -S -B tests/common2019_runtime_regressions_v1/fill.py \
+            --repository "$GITHUB_WORKSPACE" \
+            --binary "$selected_build/heptatorch" --build-report "$selected_build/build.json" \
+            --reference "$RUNNER_TEMP/hia2019-ci/adview-original48-reference" \
+            --output "$RUNNER_TEMP/hia2019-ci/inherited-fill44"
+      - name: Collect all new VJP references under complete private custody
+        run: |
+          python3.12 -I -S -B tests/native_extensions_v3/collect.py \
+            --prefix "$RUNNER_TEMP/hia2019-ci/private-reference" \
+            --copied-manifest "$RUNNER_TEMP/hia2019-ci/private-copy-manifest.json" \
+            --suite overlap --suite geometry --suite base_overlap \
+            --output "$RUNNER_TEMP/hia2019-ci/reference-v3"
+      - name: Execute all7646 new VJP cases and transaction controls on the same2019 image
+        run: |
+          selected_build="$RUNNER_TEMP/hia2019-ci/combined-cold2/native"
+          for suite in overlap geometry base_overlap; do
+            python3.12 -I -S -B "tests/rankn_as_strided_vjp_${suite}_v1/qualify.py" \
+              --binary "$selected_build/heptatorch" --build-report "$selected_build/build.json" \
+              --reference "$RUNNER_TEMP/hia2019-ci/reference-v3/$suite" \
+              --output "$RUNNER_TEMP/hia2019-ci/vjp-$suite-qualification"
+          done
+      - name: Recheck both complete selected builds and all ancestry after every finite gate
+        run: |
+          python3.12 -I -S -B tests/typed_view_vjp_combined_v1/build_binding.py \
+            --first "$RUNNER_TEMP/hia2019-ci/combined-cold1/native" \
+            --second "$RUNNER_TEMP/hia2019-ci/combined-cold2/native" \
+            --output "$RUNNER_TEMP/hia2019-ci/combined-admission-after.json"
+          cmp "$RUNNER_TEMP/hia2019-ci/combined-admission-before.json" \
+            "$RUNNER_TEMP/hia2019-ci/combined-admission-after.json"
+          python3.12 -I -S -B tests/common2019_runtime_regressions_v1/verify_migration.py \
+            --repository "$GITHUB_WORKSPACE" \
+            --output "$RUNNER_TEMP/hia2019-ci/original-gate-inverses-after.json"
+          cmp "$RUNNER_TEMP/hia2019-ci/original-gate-inverses-before.json" \
+            "$RUNNER_TEMP/hia2019-ci/original-gate-inverses-after.json"
+      - name: Preserve all original execution and failure records
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3.12 -I -S -B tools/archive_evidence.py \
+            --output "$RUNNER_TEMP/hia2019-evidence" \
+            --root "runner-temp=$RUNNER_TEMP" --root "workspace=$GITHUB_WORKSPACE" \
+            --include runner-temp/hia2019-ci \
+            --include runner-temp/combined-ci/stage-processes \
+            --include workspace/.github/workflows/hia2019-extensions.yml \
+            --include workspace/tools/strict_private_reference_v1 \
+            --include workspace/tools/current_runtime/native_extensions_v1 \
+            --include workspace/tools/current_runtime/native_extensions_v2 \
+            --include workspace/tools/current_runtime/rankn_flip_rawbool_v2 \
+            --include workspace/tools/current_runtime/rankn_as_strided_vjp_v1 \
+            --include workspace/tools/current_runtime/scalar_float_fill_v1 \
+            --include workspace/tools/current_runtime/rankn_flip_v1 \
+            --include workspace/tools/current_runtime/rankn_source_pipeline_v1 \
+            --include workspace/tests/native_extensions_v1 \
+            --include workspace/tests/native_extensions_v2 \
+            --include workspace/tests/rankn_flip_rawbool_v2 \
+            --include workspace/tests/rankn_as_strided_vjp_v1 \
+            --include workspace/tests/scalar_i64_decimal_v1 \
+            --include workspace/tests/rankn_clone_fill_v1 \
+            --include workspace/tests/scalar_float_fill_v1 \
+            --include workspace/tests/rankn_flip_v1 \
+            --include workspace/tests/check_stage_capture.py \
+            --include workspace/tests/current_runtime_process.py \
+            --include workspace/tests/pinned_reference_custody.py \
+            --include workspace/tests/rankn_float_copysign_v1/reference_environment.py \
+            --include workspace/tools/current_runtime/native_extensions_v3 \
+            --include workspace/tools/current_runtime/rankn_as_strided_vjp_overlap_v1 \
+            --include workspace/tools/current_runtime/rankn_as_strided_vjp_geometry_v1 \
+            --include workspace/tools/current_runtime/rankn_as_strided_vjp_base_overlap_v1 \
+            --include workspace/tests/native_extensions_v3 \
+            --include workspace/tests/rankn_as_strided_vjp_overlap_v1 \
+            --include workspace/tests/rankn_as_strided_vjp_geometry_v1 \
+            --include workspace/tests/rankn_as_strided_vjp_base_overlap_v1 \
+            --include workspace/tools/current_runtime/rankn_adview_common_v1 \
+            --include workspace/tools/current_runtime/tensor_unified_leaf_where1524_v1 \
+            --include workspace/tests/rankn_adview_common_v1 \
+            --include workspace/tests/current_data_alias_v1 \
+            --include workspace/tests/common_runtime_regressions_v1 \
+            --include workspace/tools/current_runtime/typed_view_vjp_common_v1 \
+            --include workspace/tests/typed_view_vjp_common_v1 \
+            --include workspace/tests/common2019_adview_regression_v1 \
+            --include workspace/tests/common2019_runtime_regressions_v1 \
+            --include workspace/tools/current_runtime/typed_view_vjp_geometry_common_v1 \
+            --include workspace/tools/current_runtime/typed_view_vjp_empty_alias_v1 \
+            --include workspace/tools/current_runtime/typed_view_vjp_zero_stride_v1 \
+            --include workspace/tools/current_runtime/typed_view_vjp_combined_v1 \
+            --include workspace/tests/typed_view_vjp_geometry_common_v1 \
+            --include workspace/tests/typed_view_vjp_empty_alias_v1 \
+            --include workspace/tests/typed_view_vjp_zero_stride_v1 \
+            --include workspace/tests/typed_view_vjp_combined_v1 \
+            --include workspace/tests/original24_successor_scope_v1 \
+            --include workspace/tests/original24_combined_scope_v1 \
+            --include workspace/tests/common1988_adview_regression_v1 \
+            --include workspace/tests/common1988_runtime_regressions_v1 \
+            --include workspace/compatibility
+      - name: Upload complete raw evidence
+        id: evidence
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: hia2019-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/hia2019-evidence/native-evidence.tar
+            ${{ runner.temp }}/hia2019-evidence/manifest.json
+            ${{ runner.temp }}/hia2019-evidence/SHA256SUMS
+          if-no-files-found: error
+          compression-level: 6
+          retention-days: 14
+      - name: Retry a failed evidence upload once
+        id: evidence-retry
+        if: ${{ always() && steps.evidence.outcome == 'failure' }}
+        continue-on-error: true
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: hia2019-${{ github.run_id }}-${{ github.run_attempt }}-retry
+          path: |
+            ${{ runner.temp }}/hia2019-evidence/native-evidence.tar
+            ${{ runner.temp }}/hia2019-evidence/manifest.json
+            ${{ runner.temp }}/hia2019-evidence/SHA256SUMS
+          if-no-files-found: error
+          compression-level: 6
+          retention-days: 14
+      - name: Require a finalized artifact ID and digest
+        if: always()
+        shell: bash
+        env:
+          PRIMARY_OUTCOME: ${{ steps.evidence.outcome }}
+          PRIMARY_ARTIFACT_ID: ${{ steps.evidence.outputs.artifact-id }}
+          PRIMARY_ARTIFACT_DIGEST: ${{ steps.evidence.outputs.artifact-digest }}
+          RETRY_OUTCOME: ${{ steps.evidence-retry.outcome }}
+          RETRY_ARTIFACT_ID: ${{ steps.evidence-retry.outputs.artifact-id }}
+          RETRY_ARTIFACT_DIGEST: ${{ steps.evidence-retry.outputs.artifact-digest }}
+        run: |
+          set -euo pipefail
+          if [[ "$PRIMARY_OUTCOME" == success && "$PRIMARY_ARTIFACT_ID" =~ ^[1-9][0-9]*$ && "$PRIMARY_ARTIFACT_DIGEST" =~ ^[0-9a-f]{64}$ ]]; then
+            artifact_id="$PRIMARY_ARTIFACT_ID"
+            artifact_digest="$PRIMARY_ARTIFACT_DIGEST"
+          elif [[ "$RETRY_OUTCOME" == success && "$RETRY_ARTIFACT_ID" =~ ^[1-9][0-9]*$ && "$RETRY_ARTIFACT_DIGEST" =~ ^[0-9a-f]{64}$ ]]; then
+            artifact_id="$RETRY_ARTIFACT_ID"
+            artifact_digest="$RETRY_ARTIFACT_DIGEST"
+          else
+            printf 'Execution evidence has no finalized artifact ID and digest.\n' >&2
+            exit 1
+          fi
+          printf 'HIA 2019 evidence: artifact %s, SHA-256 %s.\n' \
+            "$artifact_id" "$artifact_digest" >> "$GITHUB_STEP_SUMMARY"
+          printf 'Scope: complete physical archive replay covers all five original typed live-view VJP24 populations, AD-view fill4, data-alias3, both flip suites, inherited decimal controls and fill44. Original fill48 is the disjoint 44+4 union on one native image. Scalar204 and VJP207-210 check live Owner bytes and retain wire frames; these suites do not claim independent offline complete Owner replay. The216/212/213/214/215 entries retain22/12/16/16/14 supported outputs respectively across their complete original24 populations, compared against the same actual fresh Torch observations, with complete raw replay and all117 native artifacts rebound before and after. Numerical VJP components do not establish automatic backward, graph traversal or full PyTorch compatibility.\n' \
+            >> "$GITHUB_STEP_SUMMARY"

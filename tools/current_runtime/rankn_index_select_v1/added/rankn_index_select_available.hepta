@@ -1,0 +1,32 @@
+fn rankn_index_select_available(s:mutbuf,node:u64,width:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,node:u64,width:u64)
+  p:u64 = call(s,node) {"function":"dptr"}
+  storage_field:u64 = const() {"value":216}
+  storage_at:u64 = int.add.wrap(p,storage_field)
+  storage:u64 = call(s,storage_at) {"function":"getw"}
+  row:u64 = call(s,storage) {"function":"so_storage_live"}
+  zero:u64 = const() {"value":0}
+  live:bool = compare.ne(row,zero)
+  branch live span(s,p,row,width) corrupt(s)
+block span(sp_s:mutbuf,sp_p:u64,sp_row:u64,sp_width:u64)
+  length_field:u64 = const() {"value":24}
+  length_at:u64 = int.add.wrap(sp_row,length_field)
+  length:u64 = call(sp_s,length_at) {"function":"so_uget"}
+  offset_field:u64 = const() {"value":232}
+  offset_at:u64 = int.add.wrap(sp_p,offset_field)
+  offset:u64 = call(sp_s,offset_at) {"function":"getw"}
+  bounded:bool = compare.le(offset,length)
+  branch bounded capacity(sp_s,length,offset,sp_width) corrupt(sp_s)
+block capacity(ca_s:mutbuf,ca_length:u64,ca_offset:u64,ca_width:u64)
+  remaining:u64 = int.sub.wrap(ca_length,ca_offset)
+  available:u64 = int.div.checked(remaining,ca_width)
+  ca_zero:u64 = const() {"value":0}
+  nonempty:bool = compare.ne(available,ca_zero)
+  branch nonempty done(available) corrupt(ca_s)
+block done(done_available:u64)
+  ret(done_available)
+block corrupt(co_s:mutbuf)
+  error:u64 = const() {"value":9}
+  refused:u64 = call(co_s,error) {"function":"terror"}
+  ret(refused)
+end

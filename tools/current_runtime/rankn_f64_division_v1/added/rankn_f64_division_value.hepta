@@ -1,0 +1,39 @@
+fn rankn_f64_division_value(left:u64,right:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(left:u64,right:u64)
+  absolute_mask:u64 = const() {"value":9223372036854775807}
+  infinity:u64 = const() {"value":9218868437227405312}
+  left_absolute:u64 = bit.and(left,absolute_mask)
+  right_absolute:u64 = bit.and(right,absolute_mask)
+  left_nan:bool = compare.gt(left_absolute,infinity)
+  branch left_nan left_payload(left) right_check(left,right,left_absolute,right_absolute)
+block left_payload(lp_left:u64)
+  lp_quiet:u64 = const() {"value":2251799813685248}
+  left_quieted:u64 = bit.or(lp_left,lp_quiet)
+  ret(left_quieted)
+block right_check(rc_left:u64,rc_right:u64,rc_labs:u64,rc_rabs:u64)
+  rc_infinity:u64 = const() {"value":9218868437227405312}
+  right_nan:bool = compare.gt(rc_rabs,rc_infinity)
+  branch right_nan right_payload(rc_right) invalid_check(rc_left,rc_right,rc_labs,rc_rabs)
+block right_payload(rp_right:u64)
+  rp_quiet:u64 = const() {"value":2251799813685248}
+  right_quieted:u64 = bit.or(rp_right,rp_quiet)
+  ret(right_quieted)
+block invalid_check(ic_left:u64,ic_right:u64,ic_labs:u64,ic_rabs:u64)
+  ic_zero:u64 = const() {"value":0}
+  ic_infinity:u64 = const() {"value":9218868437227405312}
+  left_zero:bool = compare.eq(ic_labs,ic_zero)
+  right_zero:bool = compare.eq(ic_rabs,ic_zero)
+  both_zero:bool = bool.and(left_zero,right_zero)
+  left_infinite:bool = compare.eq(ic_labs,ic_infinity)
+  right_infinite:bool = compare.eq(ic_rabs,ic_infinity)
+  both_infinite:bool = bool.and(left_infinite,right_infinite)
+  invalid:bool = bool.or(both_zero,both_infinite)
+  branch invalid indefinite() ordinary(ic_left,ic_right)
+block indefinite()
+  negative_indefinite:u64 = const() {"value":18444492273895866368}
+  ret(negative_indefinite)
+block ordinary(or_left:u64,or_right:u64)
+  divide_action:u64 = const() {"value":4}
+  quotient:u64 = call(divide_action,or_left,or_right) {"function":"f64_scalar_binary"}
+  ret(quotient)
+end

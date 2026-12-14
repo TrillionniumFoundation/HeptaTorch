@@ -1,0 +1,42 @@
+fn rankn_index_views_finish(s:mutbuf,source:u64,dtype:u64,rank:u64,storage:u64,offset:u64,geometry:u64,hold:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,source:u64,dtype:u64,rank:u64,storage:u64,offset:u64,geometry:u64,hold:u64)
+  v1:u64 = const() {"value":64}
+  v2:u64 = int.add.wrap(geometry,v1)
+  v3:u64 = const() {"value":8}
+  v4:u64 = int.mul.wrap(rank,v3)
+  v5:u64 = int.add.wrap(v2,v4)
+  v6:u64 = call(s,rank,v2,v5,storage,offset) {"function":"rankn_geometry_count"}
+  v7:u64 = const() {"value":0}
+  v8:bool = compare.ne(v6,v7)
+  branch v8 descriptor(s,source,dtype,rank,storage,offset,geometry,hold,v6) unrepresentable(s)
+block descriptor(s_descriptor:mutbuf,source_descriptor:u64,dtype_descriptor:u64,rank_descriptor:u64,storage_descriptor:u64,offset_descriptor:u64,geometry_descriptor:u64,hold_descriptor:u64,count_plus_descriptor:u64)
+  v9:u64 = const() {"value":1}
+  v10:u64 = int.sub.wrap(count_plus_descriptor,v9)
+  v11:u64 = call(s_descriptor,dtype_descriptor,rank_descriptor,v10,storage_descriptor,offset_descriptor,geometry_descriptor,hold_descriptor,source_descriptor) {"function":"rankn_make_descriptor"}
+  v12:u64 = const() {"value":0}
+  v13:bool = compare.ne(v11,v12)
+  branch v13 retain(s_descriptor,source_descriptor,v11) failed()
+block retain(s_retain:mutbuf,source_retain:u64,output_retain:u64)
+  v14:u64 = call(s_retain,output_retain,source_retain) {"function":"to_view_root_retain"}
+  v15:u64 = const() {"value":1}
+  v16:bool = compare.eq(v14,v15)
+  branch v16 validate(s_retain,output_retain) failed()
+block validate(s_validate:mutbuf,output_validate:u64)
+  v17:u64 = call(s_validate,output_validate) {"function":"rankn_descriptor_valid"}
+  v18:u64 = const() {"value":1}
+  v19:bool = compare.eq(v17,v18)
+  branch v19 done(output_validate) invariant(s_validate)
+block done(output_done:u64)
+  ret(output_done)
+block unrepresentable(s_unrepresentable:mutbuf)
+  v20:u64 = const() {"value":7}
+  v21:u64 = call(s_unrepresentable,v20) {"function":"terror"}
+  ret(v21)
+block invariant(s_invariant:mutbuf)
+  v22:u64 = const() {"value":9}
+  v23:u64 = call(s_invariant,v22) {"function":"terror"}
+  ret(v23)
+block failed()
+  v24:u64 = const() {"value":0}
+  ret(v24)
+end

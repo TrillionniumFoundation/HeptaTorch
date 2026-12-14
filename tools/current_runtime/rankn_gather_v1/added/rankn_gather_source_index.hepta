@@ -1,0 +1,62 @@
+fn rankn_gather_source_index(s:mutbuf,source:u64,indices:u64,axis:u64,position:u64,selected:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,source:u64,indices:u64,axis:u64,position:u64,selected:u64)
+  source_p:u64 = call(s,source) {"function":"dptr"}
+  rank:u64 = call(s,source_p) {"function":"getw"}
+  one:u64 = const() {"value":1}
+  simple:bool = compare.le(rank,one)
+  branch simple encode(selected) geometry(s,source,indices,axis,position,selected,rank)
+block geometry(ge_s:mutbuf,ge_source:u64,ge_indices:u64,ge_axis:u64,ge_position:u64,ge_selected:u64,ge_rank:u64)
+  source_shape:u64 = call(ge_s,ge_source) {"function":"rankn_shape_base"}
+  index_shape:u64 = call(ge_s,ge_indices) {"function":"rankn_shape_base"}
+  ge_zero:u64 = const() {"value":0}
+  ge_one:u64 = const() {"value":1}
+  jump loop(ge_s,source_shape,index_shape,ge_axis,ge_selected,ge_rank,ge_position,ge_zero,ge_one)
+block loop(lo_s:mutbuf,lo_source_shape:u64,lo_index_shape:u64,lo_axis:u64,lo_selected:u64,lo_cursor:u64,lo_remaining:u64,lo_flat:u64,lo_multiplier:u64)
+  lo_zero:u64 = const() {"value":0}
+  more:bool = compare.ne(lo_cursor,lo_zero)
+  branch more dimension(lo_s,lo_source_shape,lo_index_shape,lo_axis,lo_selected,lo_cursor,lo_remaining,lo_flat,lo_multiplier) complete(lo_s,lo_remaining,lo_flat)
+block dimension(di_s:mutbuf,di_source_shape:u64,di_index_shape:u64,di_axis:u64,di_selected:u64,di_cursor:u64,di_remaining:u64,di_flat:u64,di_multiplier:u64)
+  di_one:u64 = const() {"value":1}
+  cursor:u64 = int.sub.wrap(di_cursor,di_one)
+  width:u64 = const() {"value":8}
+  delta:u64 = int.mul.wrap(cursor,width)
+  source_at:u64 = int.add.wrap(di_source_shape,delta)
+  index_at:u64 = int.add.wrap(di_index_shape,delta)
+  source_extent:u64 = call(di_s,source_at) {"function":"getw"}
+  index_extent:u64 = call(di_s,index_at) {"function":"getw"}
+  di_zero:u64 = const() {"value":0}
+  source_nonempty:bool = compare.ne(source_extent,di_zero)
+  index_nonempty:bool = compare.ne(index_extent,di_zero)
+  nonempty:bool = bool.and(source_nonempty,index_nonempty)
+  branch nonempty coordinate(di_s,di_source_shape,di_index_shape,di_axis,di_selected,cursor,di_remaining,di_flat,di_multiplier,source_extent,index_extent) corrupt(di_s)
+block coordinate(co_s:mutbuf,co_source_shape:u64,co_index_shape:u64,co_axis:u64,co_selected:u64,co_cursor:u64,co_remaining:u64,co_flat:u64,co_multiplier:u64,co_source_extent:u64,co_index_extent:u64)
+  index_coordinate:u64 = int.rem.checked(co_remaining,co_index_extent)
+  remainder:u64 = int.div.checked(co_remaining,co_index_extent)
+  gathered_axis:bool = compare.eq(co_cursor,co_axis)
+  source_coordinate:u64 = select(gathered_axis,co_selected,index_coordinate)
+  within:bool = compare.lt(source_coordinate,co_source_extent)
+  branch within accumulate(co_s,co_source_shape,co_index_shape,co_axis,co_selected,co_cursor,remainder,co_flat,co_multiplier,co_source_extent,source_coordinate) corrupt(co_s)
+block accumulate(ac_s:mutbuf,ac_source_shape:u64,ac_index_shape:u64,ac_axis:u64,ac_selected:u64,ac_cursor:u64,ac_remaining:u64,ac_flat:u64,ac_multiplier:u64,ac_source_extent:u64,ac_coordinate:u64)
+  limit:u64 = const() {"value":16777216}
+  maximum_multiplier:u64 = int.div.checked(limit,ac_source_extent)
+  bounded_product:bool = compare.le(ac_multiplier,maximum_multiplier)
+  branch bounded_product sum(ac_s,ac_source_shape,ac_index_shape,ac_axis,ac_selected,ac_cursor,ac_remaining,ac_flat,ac_multiplier,ac_source_extent,ac_coordinate) corrupt(ac_s)
+block sum(su_s:mutbuf,su_source_shape:u64,su_index_shape:u64,su_axis:u64,su_selected:u64,su_cursor:u64,su_remaining:u64,su_flat:u64,su_multiplier:u64,su_source_extent:u64,su_coordinate:u64)
+  contribution:u64 = int.mul.wrap(su_coordinate,su_multiplier)
+  flat:u64 = int.add.wrap(su_flat,contribution)
+  multiplier:u64 = int.mul.wrap(su_multiplier,su_source_extent)
+  bounded_flat:bool = compare.lt(flat,multiplier)
+  branch bounded_flat loop(su_s,su_source_shape,su_index_shape,su_axis,su_selected,su_cursor,su_remaining,flat,multiplier) corrupt(su_s)
+block complete(cm_s:mutbuf,cm_remaining:u64,cm_flat:u64)
+  cm_zero:u64 = const() {"value":0}
+  consumed:bool = compare.eq(cm_remaining,cm_zero)
+  branch consumed encode(cm_flat) corrupt(cm_s)
+block encode(en_flat:u64)
+  en_one:u64 = const() {"value":1}
+  encoded:u64 = int.add.wrap(en_flat,en_one)
+  ret(encoded)
+block corrupt(cr_s:mutbuf)
+  corrupt_status:u64 = const() {"value":9}
+  refused:u64 = call(cr_s,corrupt_status) {"function":"terror"}
+  ret(refused)
+end

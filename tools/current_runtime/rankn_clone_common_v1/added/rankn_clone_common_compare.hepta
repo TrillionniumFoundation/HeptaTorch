@@ -1,0 +1,38 @@
+fn rankn_clone_common_compare(s:mutbuf,left:u64,right:u64,rank:u64,shape:u64,first:u64,second:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,left:u64,right:u64,rank:u64,shape:u64,first:u64,second:u64)
+  strides:u64 = call(s,left) {"function":"rankn_stride_base"}
+  width:u64 = const() {"value":8}
+  first_delta:u64 = int.mul.wrap(first,width)
+  second_delta:u64 = int.mul.wrap(second,width)
+  first_at:u64 = int.add.wrap(strides,first_delta)
+  second_at:u64 = int.add.wrap(strides,second_delta)
+  first_stride:u64 = call(s,first_at) {"function":"getw"}
+  second_stride:u64 = call(s,second_at) {"function":"getw"}
+  zero:u64 = const() {"value":0}
+  first_zero:bool = compare.eq(first_stride,zero)
+  second_zero:bool = compare.eq(second_stride,zero)
+  ambiguous:bool = bool.or(first_zero,second_zero)
+  branch ambiguous same() order(s,shape,first_delta,second_delta,first_stride,second_stride)
+block order(or_s:mutbuf,or_shape:u64,or_first:u64,or_second:u64,or_left:u64,or_right:u64)
+  smaller:bool = compare.lt(or_left,or_right)
+  branch smaller before() greater(or_s,or_shape,or_first,or_second,or_left,or_right)
+block greater(gr_s:mutbuf,gr_shape:u64,gr_first:u64,gr_second:u64,gr_left:u64,gr_right:u64)
+  larger:bool = compare.gt(gr_left,gr_right)
+  branch larger after() tie(gr_s,gr_shape,gr_first,gr_second)
+block tie(ti_s:mutbuf,ti_shape:u64,ti_first:u64,ti_second:u64)
+  first_size_at:u64 = int.add.wrap(ti_shape,ti_first)
+  second_size_at:u64 = int.add.wrap(ti_shape,ti_second)
+  first_size:u64 = call(ti_s,first_size_at) {"function":"getw"}
+  second_size:u64 = call(ti_s,second_size_at) {"function":"getw"}
+  larger_size:bool = compare.gt(first_size,second_size)
+  branch larger_size after() same()
+block before()
+  before_code:u64 = const() {"value":2}
+  ret(before_code)
+block after()
+  after_code:u64 = const() {"value":1}
+  ret(after_code)
+block same()
+  ambiguous_code:u64 = const() {"value":0}
+  ret(ambiguous_code)
+end

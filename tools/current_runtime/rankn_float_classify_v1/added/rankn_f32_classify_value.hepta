@@ -1,0 +1,38 @@
+fn rankn_f32_classify_value(action:u64,word:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(action:u64,word:u64)
+  zero:u64 = const() {"value":0}
+  one:u64 = const() {"value":1}
+  two:u64 = const() {"value":2}
+  three:u64 = const() {"value":3}
+  four:u64 = const() {"value":4}
+  five:u64 = const() {"value":5}
+  sign_mask:u64 = const() {"value":2147483648}
+  magnitude_mask:u64 = const() {"value":2147483647}
+  infinity:u64 = const() {"value":2139095040}
+  negative_infinity:u64 = const() {"value":4286578688}
+  magnitude:u64 = bit.and(word,magnitude_mask)
+  sign:u64 = bit.and(word,sign_mask)
+  nan_test:bool = compare.gt(magnitude,infinity)
+  infinity_test:bool = compare.eq(magnitude,infinity)
+  finite_test:bool = compare.lt(magnitude,infinity)
+  sign_test:bool = compare.ne(sign,zero)
+  positive_test:bool = compare.eq(word,infinity)
+  negative_test:bool = compare.eq(word,negative_infinity)
+  nan_value:u64 = select(nan_test,one,zero)
+  infinity_value:u64 = select(infinity_test,one,zero)
+  finite_value:u64 = select(finite_test,one,zero)
+  sign_value:u64 = select(sign_test,one,zero)
+  positive_value:u64 = select(positive_test,one,zero)
+  negative_value:u64 = select(negative_test,one,zero)
+  action_one:bool = compare.eq(action,one)
+  action_two:bool = compare.eq(action,two)
+  action_three:bool = compare.eq(action,three)
+  action_four:bool = compare.eq(action,four)
+  action_five:bool = compare.eq(action,five)
+  selected_five:u64 = select(action_five,positive_value,negative_value)
+  selected_four:u64 = select(action_four,sign_value,selected_five)
+  selected_three:u64 = select(action_three,finite_value,selected_four)
+  selected_two:u64 = select(action_two,infinity_value,selected_three)
+  result:u64 = select(action_one,nan_value,selected_two)
+  ret(result)
+end

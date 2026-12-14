@@ -1,0 +1,27 @@
+fn rankn_shape_views_drop_count(s:mutbuf,source:u64,mask:u64,rank:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,source:u64,mask:u64,rank:u64)
+  shape:u64 = call(s,source) {"function":"rankn_shape_base"}
+  zero:u64 = const() {"value":0}
+  jump loop(s,shape,mask,rank,zero,zero)
+block loop(lp_s:mutbuf,lp_shape:u64,lp_mask:u64,lp_rank:u64,lp_index:u64,lp_count:u64)
+  more:bool = compare.lt(lp_index,lp_rank)
+  branch more axis(lp_s,lp_shape,lp_mask,lp_rank,lp_index,lp_count) done(lp_count)
+block axis(ax_s:mutbuf,ax_shape:u64,ax_mask:u64,ax_rank:u64,ax_index:u64,ax_count:u64)
+  eight:u64 = const() {"value":8}
+  relative:u64 = int.mul.wrap(ax_index,eight)
+  at:u64 = int.add.wrap(ax_shape,relative)
+  size:u64 = call(ax_s,at) {"function":"getw"}
+  one:u64 = const() {"value":1}
+  singleton:bool = compare.eq(size,one)
+  bit:u64 = int.shl.checked(one,ax_index)
+  member:u64 = bit.and(ax_mask,bit)
+  ax_zero:u64 = const() {"value":0}
+  selected:bool = compare.ne(member,ax_zero)
+  drop:bool = bool.and(singleton,selected)
+  increment:u64 = select(drop,one,ax_zero)
+  count:u64 = int.add.wrap(ax_count,increment)
+  next:u64 = int.add.wrap(ax_index,one)
+  jump loop(ax_s,ax_shape,ax_mask,ax_rank,next,count)
+block done(do_count:u64)
+  ret(do_count)
+end

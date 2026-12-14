@@ -1,0 +1,36 @@
+fn rankn_join_bool_mode(r:readbuf,s:mutbuf,list:u64,count:u64,output:u64,axis:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(r:readbuf,s:mutbuf,list:u64,count:u64,output:u64,axis:u64)
+  dtype:u64 = call(s,output) {"function":"tensor_dtype"}
+  one:u64 = const() {"value":1}
+  is_bool:bool = compare.eq(dtype,one)
+  branch is_bool axis_check(r,s,list,count,output,axis) raw()
+block axis_check(ax_r:readbuf,ax_s:mutbuf,ax_list:u64,ax_count:u64,ax_output:u64,ax_axis:u64)
+  zero:u64 = const() {"value":0}
+  outermost:bool = compare.eq(ax_axis,zero)
+  branch outermost output_check(ax_r,ax_s,ax_list,ax_count,ax_output) canonical()
+block output_check(oc_r:readbuf,oc_s:mutbuf,oc_list:u64,oc_count:u64,oc_output:u64)
+  contiguous:u64 = call(oc_s,oc_output) {"function":"rankn_join_contiguous"}
+  oc_zero:u64 = const() {"value":0}
+  linear:bool = compare.ne(contiguous,oc_zero)
+  branch linear loop(oc_r,oc_s,oc_list,oc_count,oc_zero) canonical()
+block loop(lo_r:readbuf,lo_s:mutbuf,lo_list:u64,lo_count:u64,lo_index:u64)
+  more:bool = compare.lt(lo_index,lo_count)
+  branch more input(lo_r,lo_s,lo_list,lo_count,lo_index) raw()
+block input(in_r:readbuf,in_s:mutbuf,in_list:u64,in_count:u64,in_index:u64)
+  node:u64 = call(in_r,in_s,in_list,in_index) {"function":"rankn_join_get"}
+  input_contiguous:u64 = call(in_s,node) {"function":"rankn_join_contiguous"}
+  skipped:u64 = call(in_s,node) {"function":"rankn_join_skipped"}
+  in_zero:u64 = const() {"value":0}
+  linear_input:bool = compare.ne(input_contiguous,in_zero)
+  not_skipped:bool = compare.eq(skipped,in_zero)
+  good:bool = bool.and(linear_input,not_skipped)
+  in_one:u64 = const() {"value":1}
+  next:u64 = int.add.wrap(in_index,in_one)
+  branch good loop(in_r,in_s,in_list,in_count,next) canonical()
+block raw()
+  preserve:u64 = const() {"value":0}
+  ret(preserve)
+block canonical()
+  normalize:u64 = const() {"value":1}
+  ret(normalize)
+end

@@ -1,0 +1,70 @@
+fn rankn_shape_views_mask(r:readbuf,s:mutbuf,rank:u64,action:u64,arg0:u64,arg1:u64,floor:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(r:readbuf,s:mutbuf,rank:u64,action:u64,arg0:u64,arg1:u64,floor:u64)
+  two:u64 = const() {"value":2}
+  all:bool = compare.eq(action,two)
+  branch all all_axes() choose(r,s,rank,action,arg0,arg1,floor)
+block all_axes()
+  all_mask:u64 = const() {"value":18446744073709551615}
+  ret(all_mask)
+block choose(ch_r:readbuf,ch_s:mutbuf,ch_rank:u64,ch_action:u64,ch_arg0:u64,ch_arg1:u64,ch_floor:u64)
+  three:u64 = const() {"value":3}
+  single:bool = compare.eq(ch_action,three)
+  branch single normalize(ch_s,ch_rank,ch_arg0) list_header(ch_r,ch_s,ch_rank,ch_arg0,ch_arg1,ch_floor)
+block normalize(no_s:mutbuf,no_rank:u64,no_axis:u64)
+  axis_plus:u64 = call(no_s,no_rank,no_axis) {"function":"rankn_i64_dim_normalize"}
+  no_zero:u64 = const() {"value":0}
+  axis_valid:bool = compare.ne(axis_plus,no_zero)
+  branch axis_valid single_mask(axis_plus) failed()
+block single_mask(si_plus:u64)
+  si_one:u64 = const() {"value":1}
+  si_axis:u64 = int.sub.wrap(si_plus,si_one)
+  si_mask:u64 = int.shl.checked(si_one,si_axis)
+  ret(si_mask)
+block list_header(li_r:readbuf,li_s:mutbuf,li_rank:u64,li_axes:u64,li_count:u64,li_floor:u64)
+  max_count:u64 = const() {"value":64}
+  bounded:bool = compare.le(li_count,max_count)
+  branch bounded wire(li_r,li_s,li_rank,li_axes,li_count,li_floor) format(li_s)
+block wire(wi_r:readbuf,wi_s:mutbuf,wi_rank:u64,wi_axes:u64,wi_count:u64,wi_floor:u64)
+  eight:u64 = const() {"value":8}
+  length:u64 = int.mul.wrap(wi_count,eight)
+  range:u64 = call(wi_r,wi_axes,length,wi_floor) {"function":"rankn_wire_range"}
+  wi_one:u64 = const() {"value":1}
+  valid_range:bool = compare.eq(range,wi_one)
+  wi_zero:u64 = const() {"value":0}
+  branch valid_range loop(wi_r,wi_s,wi_rank,wi_axes,wi_count,wi_zero,wi_zero) wire_error(wi_s)
+block loop(lp_r:readbuf,lp_s:mutbuf,lp_rank:u64,lp_axes:u64,lp_count:u64,lp_index:u64,lp_seen:u64)
+  more:bool = compare.lt(lp_index,lp_count)
+  branch more axis(lp_r,lp_s,lp_rank,lp_axes,lp_count,lp_index,lp_seen) done(lp_seen)
+block axis(ax_r:readbuf,ax_s:mutbuf,ax_rank:u64,ax_axes:u64,ax_count:u64,ax_index:u64,ax_seen:u64)
+  ax_eight:u64 = const() {"value":8}
+  relative:u64 = int.mul.wrap(ax_index,ax_eight)
+  at:u64 = int.add.wrap(ax_axes,relative)
+  raw_axis:u64 = call(ax_r,at) {"function":"getr"}
+  normalized:u64 = call(ax_s,ax_rank,raw_axis) {"function":"rankn_i64_dim_normalize"}
+  ax_zero:u64 = const() {"value":0}
+  normalized_valid:bool = compare.ne(normalized,ax_zero)
+  branch normalized_valid unique(ax_r,ax_s,ax_rank,ax_axes,ax_count,ax_index,ax_seen,normalized) failed()
+block unique(un_r:readbuf,un_s:mutbuf,un_rank:u64,un_axes:u64,un_count:u64,un_index:u64,un_seen:u64,un_plus:u64)
+  un_one:u64 = const() {"value":1}
+  un_axis:u64 = int.sub.wrap(un_plus,un_one)
+  bit:u64 = int.shl.checked(un_one,un_axis)
+  prior:u64 = bit.and(un_seen,bit)
+  un_zero:u64 = const() {"value":0}
+  new_axis:bool = compare.eq(prior,un_zero)
+  next_seen:u64 = bit.or(un_seen,bit)
+  next_index:u64 = int.add.wrap(un_index,un_one)
+  branch new_axis loop(un_r,un_s,un_rank,un_axes,un_count,next_index,next_seen) format(un_s)
+block done(do_mask:u64)
+  ret(do_mask)
+block format(fo_s:mutbuf)
+  format_status:u64 = const() {"value":7}
+  formatted:u64 = call(fo_s,format_status) {"function":"terror"}
+  ret(formatted)
+block wire_error(we_s:mutbuf)
+  wire_status:u64 = const() {"value":100}
+  wire_failed:u64 = call(we_s,wire_status) {"function":"terror"}
+  ret(wire_failed)
+block failed()
+  failure:u64 = const() {"value":0}
+  ret(failure)
+end

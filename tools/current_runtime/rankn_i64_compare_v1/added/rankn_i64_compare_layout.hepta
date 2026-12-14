@@ -1,0 +1,49 @@
+fn rankn_i64_compare_layout(s:mutbuf,left:u64,right:u64,rank:u64,shape:u64,strides:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,left:u64,right:u64,rank:u64,shape:u64,strides:u64)
+  zero:u64 = const() {"value":0}
+  shapes_equal:u64 = call(s,left,right,zero) {"function":"rankn_i64_default_equal"}
+  same_shape:bool = compare.ne(shapes_equal,zero)
+  branch same_shape contiguous_gate(s,left,right,rank,shape,strides) reordered(s,left,right,rank,shape,strides)
+block contiguous_gate(cg_s:mutbuf,cg_left:u64,cg_right:u64,cg_rank:u64,cg_shape:u64,cg_strides:u64)
+  left_contiguous:u64 = call(cg_s,cg_left) {"function":"rankn_i64_default_contiguous"}
+  right_contiguous:u64 = call(cg_s,cg_right) {"function":"rankn_i64_default_contiguous"}
+  both_contiguous:u64 = bit.and(left_contiguous,right_contiguous)
+  cg_zero:u64 = const() {"value":0}
+  contiguous_inputs:bool = compare.ne(both_contiguous,cg_zero)
+  branch contiguous_inputs contiguous(cg_s,cg_rank,cg_shape,cg_strides) channels_gate(cg_s,cg_left,cg_right,cg_rank,cg_shape,cg_strides)
+block contiguous(co_s:mutbuf,co_rank:u64,co_shape:u64,co_strides:u64)
+  c_written:u64 = call(co_s,co_rank,co_shape,co_strides) {"function":"rankn_i64_binary_strides"}
+  ret(c_written)
+block channels_gate(ch_s:mutbuf,ch_left:u64,ch_right:u64,ch_rank:u64,ch_shape:u64,ch_strides:u64)
+  left_channels:u64 = call(ch_s,ch_left) {"function":"rankn_i64_default_channels_last"}
+  right_channels:u64 = call(ch_s,ch_right) {"function":"rankn_i64_default_channels_last"}
+  both_channels:u64 = bit.and(left_channels,right_channels)
+  ch_zero:u64 = const() {"value":0}
+  channel_inputs:bool = compare.ne(both_channels,ch_zero)
+  branch channel_inputs channels(ch_s,ch_shape,ch_strides) same_strides(ch_s,ch_left,ch_right,ch_rank,ch_shape,ch_strides)
+block channels(cs_s:mutbuf,cs_shape:u64,cs_strides:u64)
+  channels_written:u64 = call(cs_s,cs_shape,cs_strides) {"function":"rankn_i64_default_write_channels"}
+  ret(channels_written)
+block same_strides(ss_s:mutbuf,ss_left:u64,ss_right:u64,ss_rank:u64,ss_shape:u64,ss_strides:u64)
+  one:u64 = const() {"value":1}
+  strides_equal:u64 = call(ss_s,ss_left,ss_right,one) {"function":"rankn_i64_default_equal"}
+  ss_zero:u64 = const() {"value":0}
+  equal_strides:bool = compare.ne(strides_equal,ss_zero)
+  branch equal_strides dense_gate(ss_s,ss_left,ss_right,ss_rank,ss_shape,ss_strides) reordered(ss_s,ss_left,ss_right,ss_rank,ss_shape,ss_strides)
+block dense_gate(de_s:mutbuf,de_left:u64,de_right:u64,de_rank:u64,de_shape:u64,de_strides:u64)
+  left_dense:u64 = call(de_s,de_left) {"function":"rankn_i64_default_dense"}
+  right_dense:u64 = call(de_s,de_right) {"function":"rankn_i64_default_dense"}
+  both_dense:u64 = bit.and(left_dense,right_dense)
+  de_zero:u64 = const() {"value":0}
+  dense_inputs:bool = compare.ne(both_dense,de_zero)
+  branch dense_inputs dense(de_s,de_right,de_rank,de_strides) reordered(de_s,de_left,de_right,de_rank,de_shape,de_strides)
+block dense(ds_s:mutbuf,ds_right:u64,ds_rank:u64,ds_strides:u64)
+  source_strides:u64 = call(ds_s,ds_right) {"function":"rankn_stride_base"}
+  width:u64 = const() {"value":8}
+  bytes:u64 = int.mul.wrap(ds_rank,width)
+  copied:u64 = call(ds_s,source_strides,ds_strides,bytes) {"function":"rankn_copy_same_buffer_bytes"}
+  ret(copied)
+block reordered(ro_s:mutbuf,ro_left:u64,ro_right:u64,ro_rank:u64,ro_shape:u64,ro_strides:u64)
+  planned:u64 = call(ro_s,ro_left,ro_right,ro_rank,ro_shape,ro_strides) {"function":"rankn_i64_compare_reorder"}
+  ret(planned)
+end

@@ -1,0 +1,32 @@
+fn rankn_join_append(s:mutbuf,source:u64,output:u64,axis:u64,action:u64,base_extent:u64,mode:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,source:u64,output:u64,axis:u64,action:u64,base_extent:u64,mode:u64)
+  two:u64 = const() {"value":2}
+  stack:bool = compare.eq(action,two)
+  one:u64 = const() {"value":1}
+  branch stack copy(s,source,output,axis,base_extent,mode,one) cat(s,source,output,axis,base_extent,mode)
+block cat(ca_s:mutbuf,ca_source:u64,ca_output:u64,ca_axis:u64,ca_base:u64,ca_mode:u64)
+  skip:u64 = call(ca_s,ca_source) {"function":"rankn_join_skipped"}
+  ca_zero:u64 = const() {"value":0}
+  ignored:bool = compare.ne(skip,ca_zero)
+  branch ignored empty() extent(ca_s,ca_source,ca_output,ca_axis,ca_base,ca_mode)
+block extent(ex_s:mutbuf,ex_source:u64,ex_output:u64,ex_axis:u64,ex_base:u64,ex_mode:u64)
+  source_extent:u64 = call(ex_s,ex_source,ex_axis) {"function":"rankn_i64_dim_extent"}
+  jump copy(ex_s,ex_source,ex_output,ex_axis,ex_base,ex_mode,source_extent)
+block copy(cp_s:mutbuf,cp_source:u64,cp_output:u64,cp_axis:u64,cp_base:u64,cp_mode:u64,cp_source_extent:u64)
+  inner:u64 = call(cp_s,cp_output,cp_axis) {"function":"rankn_i64_dim_inner"}
+  output_extent:u64 = call(cp_s,cp_output,cp_axis) {"function":"rankn_i64_dim_extent"}
+  copied:u64 = call(cp_s,cp_source,cp_output,inner,cp_source_extent,output_extent,cp_base,cp_mode) {"function":"rankn_join_piece"}
+  cp_zero:u64 = const() {"value":0}
+  good:bool = compare.ne(copied,cp_zero)
+  branch good done(cp_source_extent) failed()
+block done(do_extent:u64)
+  do_one:u64 = const() {"value":1}
+  encoded:u64 = int.add.wrap(do_extent,do_one)
+  ret(encoded)
+block empty()
+  empty_encoded:u64 = const() {"value":1}
+  ret(empty_encoded)
+block failed()
+  failure:u64 = const() {"value":0}
+  ret(failure)
+end

@@ -1,0 +1,50 @@
+fn rankn_index_select_bool_slice(s:mutbuf,source:u64,output:u64,axis:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,source:u64,output:u64,axis:u64)
+  p:u64 = call(s,source) {"function":"dptr"}
+  rank:u64 = call(s,p) {"function":"getw"}
+  count_field:u64 = const() {"value":8}
+  count_at:u64 = int.add.wrap(p,count_field)
+  count:u64 = call(s,count_at) {"function":"getw"}
+  extent:u64 = call(s,source,axis) {"function":"rankn_i64_dim_extent"}
+  slice:u64 = int.div.checked(count,extent)
+  grain:u64 = const() {"value":32768}
+  small:bool = compare.lt(slice,grain)
+  branch small geometry(s,source,output,axis,rank) canonical()
+block geometry(ge_s:mutbuf,ge_source:u64,ge_output:u64,ge_axis:u64,ge_rank:u64)
+  shape:u64 = call(ge_s,ge_source) {"function":"rankn_shape_base"}
+  input_strides:u64 = call(ge_s,ge_source) {"function":"rankn_stride_base"}
+  output_strides:u64 = call(ge_s,ge_output) {"function":"rankn_stride_base"}
+  one:u64 = const() {"value":1}
+  jump loop(ge_s,shape,input_strides,output_strides,ge_axis,ge_rank,one)
+block loop(lo_s:mutbuf,lo_shape:u64,lo_inputs:u64,lo_outputs:u64,lo_axis:u64,lo_remaining:u64,lo_step:u64)
+  zero:u64 = const() {"value":0}
+  more:bool = compare.ne(lo_remaining,zero)
+  branch more dimension(lo_s,lo_shape,lo_inputs,lo_outputs,lo_axis,lo_remaining,lo_step) raw()
+block dimension(di_s:mutbuf,di_shape:u64,di_inputs:u64,di_outputs:u64,di_axis:u64,di_remaining:u64,di_step:u64)
+  di_one:u64 = const() {"value":1}
+  current:u64 = int.sub.wrap(di_remaining,di_one)
+  width:u64 = const() {"value":8}
+  delta:u64 = int.mul.wrap(current,width)
+  size_at:u64 = int.add.wrap(di_shape,delta)
+  size:u64 = call(di_s,size_at) {"function":"getw"}
+  selected:bool = compare.eq(current,di_axis)
+  singleton:bool = compare.eq(size,di_one)
+  skip:bool = bool.or(selected,singleton)
+  branch skip loop(di_s,di_shape,di_inputs,di_outputs,di_axis,current,di_step) strides(di_s,di_shape,di_inputs,di_outputs,di_axis,current,di_step,delta,size)
+block strides(st_s:mutbuf,st_shape:u64,st_inputs:u64,st_outputs:u64,st_axis:u64,st_current:u64,st_step:u64,st_delta:u64,st_size:u64)
+  input_at:u64 = int.add.wrap(st_inputs,st_delta)
+  output_at:u64 = int.add.wrap(st_outputs,st_delta)
+  input_stride:u64 = call(st_s,input_at) {"function":"getw"}
+  output_stride:u64 = call(st_s,output_at) {"function":"getw"}
+  input_contiguous:bool = compare.eq(input_stride,st_step)
+  output_contiguous:bool = compare.eq(output_stride,st_step)
+  coalesced:bool = bool.and(input_contiguous,output_contiguous)
+  next_step:u64 = int.mul.wrap(st_step,st_size)
+  branch coalesced loop(st_s,st_shape,st_inputs,st_outputs,st_axis,st_current,next_step) canonical()
+block raw()
+  raw_mode:u64 = const() {"value":0}
+  ret(raw_mode)
+block canonical()
+  canonical_mode:u64 = const() {"value":1}
+  ret(canonical_mode)
+end

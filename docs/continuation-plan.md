@@ -1,5 +1,9 @@
 # Whole-PyTorch HIA rewrite: execution and acceptance plan
 
+## 当前统一实现继续顺序
+
+已将实际完整CI成功的2019实现及最新main最终证据作为第二父完整引入，细节见[统一实现与验证边界](combined2019-integration.md)。继续完成原大ZIP流式独立验证、把transpose_copy168移植到统一基线、proc_text EOF修复独立环境门、own1565实际冷构建，再推进自动反向图遍历与梯度累加。当前默认800／15保持，完整PyTorch合同验收仍0／2590、0／688、0／17。以下历史工作计划保留其原上下文。
+
 ## Objective and source of truth
 
 Complete the entire pinned PyTorch v2.15.0 project in native HIA, preserve upstream behavior, then retire replaced implementations and redundant process versions. The upstream commit is `31a77fc9c0a7c6fff15a1ff58c743f53b1a9d457`. Keep **2,590 native declarations, 688 derivative declarations and 17 full subsystem contracts** in the target.

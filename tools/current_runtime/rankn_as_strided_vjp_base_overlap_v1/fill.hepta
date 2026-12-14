@@ -1,0 +1,48 @@
+fn rankn_as_strided_vjp_base_fill(s:mutbuf,base:u64,view:u64,grad:u64,result:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,base:u64,view:u64,grad:u64,result:u64)
+  base_pointer:u64 = call(s,base) {"function":"dptr"}
+  view_pointer:u64 = call(s,view) {"function":"dptr"}
+  result_pointer:u64 = call(s,result) {"function":"dptr"}
+  count_field:u64 = const() {"value":8}
+  data_field:u64 = const() {"value":16}
+  base_count_at:u64 = int.add.wrap(base_pointer,count_field)
+  view_count_at:u64 = int.add.wrap(view_pointer,count_field)
+  output_at:u64 = int.add.wrap(result_pointer,data_field)
+  base_count:u64 = call(s,base_count_at) {"function":"getw"}
+  view_count:u64 = call(s,view_count_at) {"function":"getw"}
+  output:u64 = call(s,output_at) {"function":"getw"}
+  dtype:u64 = call(s,base) {"function":"tensor_dtype"}
+  width:u64 = call(dtype) {"function":"dtype_width"}
+  zero:u64 = const() {"value":0}
+  jump loop(s,base,view,grad,base_count,view_count,output,dtype,width,zero)
+block loop(lp_s:mutbuf,lp_base:u64,lp_view:u64,lp_grad:u64,lp_base_count:u64,lp_view_count:u64,lp_output:u64,lp_dtype:u64,lp_width:u64,lp_index:u64)
+  more:bool = compare.lt(lp_index,lp_base_count)
+  branch more element(lp_s,lp_base,lp_view,lp_grad,lp_base_count,lp_view_count,lp_output,lp_dtype,lp_width,lp_index) done(lp_s)
+block element(el_s:mutbuf,el_base:u64,el_view:u64,el_grad:u64,el_base_count:u64,el_view_count:u64,el_output:u64,el_dtype:u64,el_width:u64,el_index:u64)
+  address:u64 = call(el_s,el_base,el_index) {"function":"u1524_rankn_fill_address"}
+  multiplicity:u64 = call(el_s,el_base,el_base_count,address) {"function":"rankn_as_strided_vjp_base_count"}
+  incoming:u64 = call(el_s,el_view,el_grad,el_view_count,address,el_width) {"function":"rankn_as_strided_vjp_base_find"}
+  nan_word:u64 = call(el_s,el_base,el_view,el_base_count,el_view_count,address,el_width) {"function":"rankn_as_strided_vjp_base_nan"}
+  value:u64 = call(el_s,el_base,incoming,multiplicity,el_dtype,nan_word) {"function":"rankn_as_strided_vjp_base_value"}
+  el_zero:u64 = const() {"value":0}
+  error:u64 = call(el_s,el_zero) {"function":"getw"}
+  valid:bool = compare.eq(error,el_zero)
+  branch valid store(el_s,el_base,el_view,el_grad,el_base_count,el_view_count,el_output,el_dtype,el_width,el_index,value) failed()
+block store(st_s:mutbuf,st_base:u64,st_view:u64,st_grad:u64,st_base_count:u64,st_view_count:u64,st_output:u64,st_dtype:u64,st_width:u64,st_index:u64,st_value:u64)
+  displacement:u64 = int.mul.wrap(st_index,st_width)
+  destination:u64 = int.add.wrap(st_output,displacement)
+  stored:u64 = call(st_s,destination,st_width,st_value) {"function":"typed_store"}
+  one:u64 = const() {"value":1}
+  next_index:u64 = int.add.wrap(st_index,one)
+  jump loop(st_s,st_base,st_view,st_grad,st_base_count,st_view_count,st_output,st_dtype,st_width,next_index)
+block done(do_s:mutbuf)
+  do_zero:u64 = const() {"value":0}
+  final_error:u64 = call(do_s,do_zero) {"function":"getw"}
+  complete:bool = compare.eq(final_error,do_zero)
+  do_one:u64 = const() {"value":1}
+  success:u64 = select(complete,do_one,do_zero)
+  ret(success)
+block failed()
+  failure:u64 = const() {"value":0}
+  ret(failure)
+end

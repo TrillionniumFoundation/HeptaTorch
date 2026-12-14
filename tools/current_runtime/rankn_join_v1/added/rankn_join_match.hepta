@@ -1,0 +1,58 @@
+fn rankn_join_match(s:mutbuf,base:u64,node:u64,axis:u64,action:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,base:u64,node:u64,axis:u64,action:u64)
+  skip:u64 = call(s,node) {"function":"rankn_join_skipped"}
+  one:u64 = const() {"value":1}
+  skipped:bool = compare.eq(skip,one)
+  cat:bool = compare.eq(action,one)
+  ignored:bool = bool.and(skipped,cat)
+  branch ignored empty() rank(s,base,node,axis,action)
+block rank(ra_s:mutbuf,ra_base:u64,ra_node:u64,ra_axis:u64,ra_action:u64)
+  base_p:u64 = call(ra_s,ra_base) {"function":"dptr"}
+  node_p:u64 = call(ra_s,ra_node) {"function":"dptr"}
+  base_rank:u64 = call(ra_s,base_p) {"function":"getw"}
+  node_rank:u64 = call(ra_s,node_p) {"function":"getw"}
+  same_rank:bool = compare.eq(base_rank,node_rank)
+  branch same_rank geometry(ra_s,ra_base,ra_node,ra_axis,ra_action,base_rank) domain(ra_s)
+block geometry(ge_s:mutbuf,ge_base:u64,ge_node:u64,ge_axis:u64,ge_action:u64,ge_rank:u64)
+  base_shape:u64 = call(ge_s,ge_base) {"function":"rankn_shape_base"}
+  node_shape:u64 = call(ge_s,ge_node) {"function":"rankn_shape_base"}
+  ge_zero:u64 = const() {"value":0}
+  jump loop(ge_s,ge_node,ge_axis,ge_action,ge_rank,base_shape,node_shape,ge_zero)
+block loop(lo_s:mutbuf,lo_node:u64,lo_axis:u64,lo_action:u64,lo_rank:u64,lo_base_shape:u64,lo_node_shape:u64,lo_dim:u64)
+  more:bool = compare.lt(lo_dim,lo_rank)
+  branch more dimension(lo_s,lo_node,lo_axis,lo_action,lo_rank,lo_base_shape,lo_node_shape,lo_dim) extent(lo_s,lo_node,lo_axis,lo_action)
+block dimension(di_s:mutbuf,di_node:u64,di_axis:u64,di_action:u64,di_rank:u64,di_base_shape:u64,di_node_shape:u64,di_dim:u64)
+  width:u64 = const() {"value":8}
+  delta:u64 = int.mul.wrap(di_dim,width)
+  base_at:u64 = int.add.wrap(di_base_shape,delta)
+  node_at:u64 = int.add.wrap(di_node_shape,delta)
+  base_size:u64 = call(di_s,base_at) {"function":"getw"}
+  node_size:u64 = call(di_s,node_at) {"function":"getw"}
+  same:bool = compare.eq(base_size,node_size)
+  di_one:u64 = const() {"value":1}
+  is_cat:bool = compare.eq(di_action,di_one)
+  selected:bool = compare.eq(di_dim,di_axis)
+  varying:bool = bool.and(is_cat,selected)
+  accepted:bool = bool.or(varying,same)
+  next:u64 = int.add.wrap(di_dim,di_one)
+  branch accepted loop(di_s,di_node,di_axis,di_action,di_rank,di_base_shape,di_node_shape,next) domain(di_s)
+block extent(ex_s:mutbuf,ex_node:u64,ex_axis:u64,ex_action:u64)
+  ex_one:u64 = const() {"value":1}
+  concatenating:bool = compare.eq(ex_action,ex_one)
+  branch concatenating cat_extent(ex_s,ex_node,ex_axis) stack_extent()
+block cat_extent(ce_s:mutbuf,ce_node:u64,ce_axis:u64)
+  size:u64 = call(ce_s,ce_node,ce_axis) {"function":"rankn_i64_dim_extent"}
+  ce_one:u64 = const() {"value":1}
+  encoded:u64 = int.add.wrap(size,ce_one)
+  ret(encoded)
+block stack_extent()
+  encoded_one:u64 = const() {"value":2}
+  ret(encoded_one)
+block empty()
+  encoded_zero:u64 = const() {"value":1}
+  ret(encoded_zero)
+block domain(do_s:mutbuf)
+  error:u64 = const() {"value":2}
+  refused:u64 = call(do_s,error) {"function":"terror"}
+  ret(refused)
+end

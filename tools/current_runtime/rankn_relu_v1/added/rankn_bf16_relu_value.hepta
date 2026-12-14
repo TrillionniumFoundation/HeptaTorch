@@ -1,0 +1,25 @@
+fn rankn_bf16_relu_value(action:u64,word:u64,scalar:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(action:u64,word:u64,scalar:u64)
+  sign_mask:u64 = const() {"value":32768}
+  magnitude_mask:u64 = const() {"value":32767}
+  magnitude:u64 = bit.and(word,magnitude_mask)
+  sign_bit:u64 = bit.and(word,sign_mask)
+  infinity:u64 = const() {"value":32640}
+  is_nan:bool = compare.gt(magnitude,infinity)
+  zero_mode:u64 = const() {"value":0}
+  vector_path:bool = compare.eq(scalar,zero_mode)
+  vector_nan:bool = bool.and(is_nan,vector_path)
+  branch vector_nan vector_nan_result(word) clamp(word,magnitude,sign_bit,is_nan)
+block vector_nan_result(vn_word:u64)
+  nan_result:u64 = const() {"value":65535}
+  ret(nan_result)
+block clamp(cl_word:u64,cl_magnitude:u64,cl_sign:u64,cl_nan:bool)
+  zero:u64 = const() {"value":0}
+  negative:bool = compare.ne(cl_sign,zero)
+  nonzero:bool = compare.ne(cl_magnitude,zero)
+  negative_nonzero:bool = bool.and(negative,nonzero)
+  not_nan:bool = bool.not(cl_nan)
+  clamp_negative:bool = bool.and(negative_nonzero,not_nan)
+  result:u64 = select(clamp_negative,zero,cl_word)
+  ret(result)
+end

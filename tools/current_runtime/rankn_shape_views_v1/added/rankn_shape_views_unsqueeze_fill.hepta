@@ -1,0 +1,64 @@
+fn rankn_shape_views_unsqueeze_fill(s:mutbuf,source:u64,rank:u64,axis:u64,geometry:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,source:u64,rank:u64,axis:u64,geometry:u64)
+  shape:u64 = call(s,source) {"function":"rankn_shape_base"}
+  strides:u64 = call(s,source) {"function":"rankn_stride_base"}
+  one:u64 = const() {"value":1}
+  old_rank:u64 = int.sub.wrap(rank,one)
+  append:bool = compare.eq(axis,old_rank)
+  branch append prepare(s,rank,axis,geometry,shape,strides,one) product(s,rank,axis,geometry,shape,strides)
+block product(pr_s:mutbuf,pr_rank:u64,pr_axis:u64,pr_geometry:u64,pr_shape:u64,pr_strides:u64)
+  pr_eight:u64 = const() {"value":8}
+  relative:u64 = int.mul.wrap(pr_axis,pr_eight)
+  size_at:u64 = int.add.wrap(pr_shape,relative)
+  size:u64 = call(pr_s,size_at) {"function":"getw"}
+  stride_at:u64 = int.add.wrap(pr_strides,relative)
+  stride:u64 = call(pr_s,stride_at) {"function":"getw"}
+  product:u64 = int.mul.wrap(size,stride)
+  maximum:u64 = const() {"value":9223372036854775807}
+  nonnegative:bool = compare.le(product,maximum)
+  branch nonnegative prepare(pr_s,pr_rank,pr_axis,pr_geometry,pr_shape,pr_strides,product) unrepresentable(pr_s)
+block prepare(pe_s:mutbuf,pe_rank:u64,pe_axis:u64,pe_geometry:u64,pe_shape:u64,pe_strides:u64,pe_insert_stride:u64)
+  header:u64 = const() {"value":64}
+  out_shape:u64 = int.add.wrap(pe_geometry,header)
+  eight:u64 = const() {"value":8}
+  shape_bytes:u64 = int.mul.wrap(pe_rank,eight)
+  out_strides:u64 = int.add.wrap(out_shape,shape_bytes)
+  zero:u64 = const() {"value":0}
+  jump loop(pe_s,pe_rank,pe_axis,pe_shape,pe_strides,out_shape,out_strides,pe_insert_stride,zero)
+block loop(lp_s:mutbuf,lp_rank:u64,lp_axis:u64,lp_shape:u64,lp_strides:u64,lp_out_shape:u64,lp_out_strides:u64,lp_insert_stride:u64,lp_index:u64)
+  more:bool = compare.lt(lp_index,lp_rank)
+  branch more choose(lp_s,lp_rank,lp_axis,lp_shape,lp_strides,lp_out_shape,lp_out_strides,lp_insert_stride,lp_index) done()
+block choose(ch_s:mutbuf,ch_rank:u64,ch_axis:u64,ch_shape:u64,ch_strides:u64,ch_out_shape:u64,ch_out_strides:u64,ch_insert_stride:u64,ch_index:u64)
+  insert:bool = compare.eq(ch_index,ch_axis)
+  ch_one:u64 = const() {"value":1}
+  branch insert write(ch_s,ch_rank,ch_axis,ch_shape,ch_strides,ch_out_shape,ch_out_strides,ch_insert_stride,ch_index,ch_one,ch_insert_stride) copy(ch_s,ch_rank,ch_axis,ch_shape,ch_strides,ch_out_shape,ch_out_strides,ch_insert_stride,ch_index)
+block copy(cp_s:mutbuf,cp_rank:u64,cp_axis:u64,cp_shape:u64,cp_strides:u64,cp_out_shape:u64,cp_out_strides:u64,cp_insert_stride:u64,cp_index:u64)
+  after:bool = compare.gt(cp_index,cp_axis)
+  cp_one:u64 = const() {"value":1}
+  previous:u64 = int.sub.wrap(cp_index,cp_one)
+  input_index:u64 = select(after,previous,cp_index)
+  cp_eight:u64 = const() {"value":8}
+  source_relative:u64 = int.mul.wrap(input_index,cp_eight)
+  input_size_at:u64 = int.add.wrap(cp_shape,source_relative)
+  input_size:u64 = call(cp_s,input_size_at) {"function":"getw"}
+  input_stride_at:u64 = int.add.wrap(cp_strides,source_relative)
+  input_stride:u64 = call(cp_s,input_stride_at) {"function":"getw"}
+  jump write(cp_s,cp_rank,cp_axis,cp_shape,cp_strides,cp_out_shape,cp_out_strides,cp_insert_stride,cp_index,input_size,input_stride)
+block write(wr_s:mutbuf,wr_rank:u64,wr_axis:u64,wr_shape:u64,wr_strides:u64,wr_out_shape:u64,wr_out_strides:u64,wr_insert_stride:u64,wr_index:u64,wr_size:u64,wr_stride:u64)
+  wr_eight:u64 = const() {"value":8}
+  destination:u64 = int.mul.wrap(wr_index,wr_eight)
+  output_size_at:u64 = int.add.wrap(wr_out_shape,destination)
+  size_written:u64 = call(wr_s,output_size_at,wr_size) {"function":"putw"}
+  output_stride_at:u64 = int.add.wrap(wr_out_strides,destination)
+  stride_written:u64 = call(wr_s,output_stride_at,wr_stride) {"function":"putw"}
+  wr_one:u64 = const() {"value":1}
+  next:u64 = int.add.wrap(wr_index,wr_one)
+  jump loop(wr_s,wr_rank,wr_axis,wr_shape,wr_strides,wr_out_shape,wr_out_strides,wr_insert_stride,next)
+block unrepresentable(un_s:mutbuf)
+  unsupported:u64 = const() {"value":7}
+  refused:u64 = call(un_s,unsupported) {"function":"terror"}
+  ret(refused)
+block done()
+  complete:u64 = const() {"value":1}
+  ret(complete)
+end

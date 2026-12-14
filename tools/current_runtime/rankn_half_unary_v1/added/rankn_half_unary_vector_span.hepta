@@ -1,0 +1,54 @@
+fn rankn_half_unary_vector_span(s:mutbuf,source:u64,output:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,source:u64,output:u64)
+  p:u64 = call(s,output) {"function":"dptr"}
+  rank:u64 = call(s,p) {"function":"getw"}
+  shape:u64 = call(s,output) {"function":"rankn_shape_base"}
+  source_strides:u64 = call(s,source) {"function":"rankn_stride_base"}
+  output_strides:u64 = call(s,output) {"function":"rankn_stride_base"}
+  zero:u64 = const() {"value":0}
+  one:u64 = const() {"value":1}
+  unset:u64 = const() {"value":2}
+  jump scan(s,rank,shape,source_strides,output_strides,one,unset,zero)
+block scan(sc_s:mutbuf,sc_rank:u64,sc_shape:u64,sc_source_strides:u64,sc_output_strides:u64,sc_span:u64,sc_inner:u64,sc_axis:u64)
+  more:bool = compare.lt(sc_axis,sc_rank)
+  branch more axis(sc_s,sc_rank,sc_shape,sc_source_strides,sc_output_strides,sc_span,sc_inner,sc_axis) done(sc_span)
+block axis(ax_s:mutbuf,ax_rank:u64,ax_shape:u64,ax_source_strides:u64,ax_output_strides:u64,ax_span:u64,ax_inner:u64,ax_axis:u64)
+  width:u64 = const() {"value":8}
+  delta:u64 = int.mul.wrap(ax_axis,width)
+  shape_at:u64 = int.add.wrap(ax_shape,delta)
+  size:u64 = call(ax_s,shape_at) {"function":"getw"}
+  output_at:u64 = int.add.wrap(ax_output_strides,delta)
+  output_step:u64 = call(ax_s,output_at) {"function":"getw"}
+  ax_one:u64 = const() {"value":1}
+  active:bool = compare.gt(size,ax_one)
+  matching:bool = compare.eq(output_step,ax_span)
+  candidate:bool = bool.and(active,matching)
+  branch candidate source_step(ax_s,ax_rank,ax_shape,ax_source_strides,ax_output_strides,ax_span,ax_inner,delta,size) next_axis(ax_s,ax_rank,ax_shape,ax_source_strides,ax_output_strides,ax_span,ax_inner,ax_axis)
+block next_axis(nx_s:mutbuf,nx_rank:u64,nx_shape:u64,nx_source_strides:u64,nx_output_strides:u64,nx_span:u64,nx_inner:u64,nx_axis:u64)
+  nx_one:u64 = const() {"value":1}
+  next:u64 = int.add.wrap(nx_axis,nx_one)
+  jump scan(nx_s,nx_rank,nx_shape,nx_source_strides,nx_output_strides,nx_span,nx_inner,next)
+block source_step(ss_s:mutbuf,ss_rank:u64,ss_shape:u64,ss_source_strides:u64,ss_output_strides:u64,ss_span:u64,ss_inner:u64,ss_delta:u64,ss_size:u64)
+  source_at:u64 = int.add.wrap(ss_source_strides,ss_delta)
+  input_step:u64 = call(ss_s,source_at) {"function":"getw"}
+  ss_unset:u64 = const() {"value":2}
+  first:bool = compare.eq(ss_inner,ss_unset)
+  branch first first_axis(ss_s,ss_rank,ss_shape,ss_source_strides,ss_output_strides,ss_span,ss_size,input_step) merge_axis(ss_s,ss_rank,ss_shape,ss_source_strides,ss_output_strides,ss_span,ss_inner,ss_size,input_step)
+block first_axis(fi_s:mutbuf,fi_rank:u64,fi_shape:u64,fi_source_strides:u64,fi_output_strides:u64,fi_span:u64,fi_size:u64,fi_step:u64)
+  fi_one:u64 = const() {"value":1}
+  vectorizable:bool = compare.le(fi_step,fi_one)
+  branch vectorizable extend(fi_s,fi_rank,fi_shape,fi_source_strides,fi_output_strides,fi_span,fi_step,fi_size) scalar_only()
+block merge_axis(me_s:mutbuf,me_rank:u64,me_shape:u64,me_source_strides:u64,me_output_strides:u64,me_span:u64,me_inner:u64,me_size:u64,me_step:u64)
+  expected:u64 = int.mul.wrap(me_span,me_inner)
+  coalesced:bool = compare.eq(me_step,expected)
+  branch coalesced extend(me_s,me_rank,me_shape,me_source_strides,me_output_strides,me_span,me_inner,me_size) done(me_span)
+block extend(ex_s:mutbuf,ex_rank:u64,ex_shape:u64,ex_source_strides:u64,ex_output_strides:u64,ex_span:u64,ex_inner:u64,ex_size:u64)
+  extended:u64 = int.mul.wrap(ex_span,ex_size)
+  first_axis_index:u64 = const() {"value":0}
+  jump scan(ex_s,ex_rank,ex_shape,ex_source_strides,ex_output_strides,extended,ex_inner,first_axis_index)
+block scalar_only()
+  no_vector:u64 = const() {"value":0}
+  ret(no_vector)
+block done(done_span:u64)
+  ret(done_span)
+end

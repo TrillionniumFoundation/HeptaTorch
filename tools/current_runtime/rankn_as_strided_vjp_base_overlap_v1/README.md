@@ -1,0 +1,7 @@
+# Bounded overlapping-input materialized as_strided VJP
+
+Opcode210 implements four-dtype (F32/F64/F16/BF16) materialized input gradients for arbitrary nonnegative input strides and a conservative nonoverlapping output view. The request is `[210,1,1,base,view,gradient,0,0]`. Inputs must be noAD, same dtype; base/view must share Storage and Version; view/gradient shapes must match. The output has canonical C strides, independent Storage/Version, offset and Version zero.
+
+Input address multiplicity is counted in HIA. Conservative maybe-overlap inputs divide incoming contributions by their multiplicity; nonoverlapping inputs preserve raw words. Input size is at most256 elements so every dtype, including BF16, represents the reference multiplicity exactly. The view is bounded at4096 elements. View overlap and expanded output reduction are not implemented here. Incoming gradient geometry may be arbitrary admitted strides. BF16 division reproduces vector/tail NaN conversion using the shared temporary storage extent.
+
+This source is a recovery checkpoint after the execution environment reset. The earlier partial native run and temporary records were lost; no complete runtime PASS is claimed for this recovered tree. Fresh cold construction and full numerical/reference/lifecycle qualification are required. This component does not implement automatic history, leaf gradient binding, or the four original differentiable-view fill cases36–39. Complete PyTorch acceptance counters remain unchanged.

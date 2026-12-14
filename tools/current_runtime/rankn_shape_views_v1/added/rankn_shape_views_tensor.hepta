@@ -1,0 +1,46 @@
+fn rankn_shape_views_tensor(r:readbuf,s:mutbuf,source:u64,action:u64,arg0:u64,arg1:u64,floor:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(r:readbuf,s:mutbuf,source:u64,action:u64,arg0:u64,arg1:u64,floor:u64)
+  admitted:u64 = call(s,source) {"function":"rankn_views_admit"}
+  one:u64 = const() {"value":1}
+  source_valid:bool = compare.eq(admitted,one)
+  branch source_valid rank(r,s,source,action,arg0,arg1,floor) failed()
+block rank(ra_r:readbuf,ra_s:mutbuf,ra_source:u64,ra_action:u64,ra_arg0:u64,ra_arg1:u64,ra_floor:u64)
+  pointer:u64 = call(ra_s,ra_source) {"function":"dptr"}
+  old_rank:u64 = call(ra_s,pointer) {"function":"getw"}
+  ra_one:u64 = const() {"value":1}
+  insert:bool = compare.eq(ra_action,ra_one)
+  branch insert insertion(ra_s,ra_source,old_rank,ra_arg0) mask(ra_r,ra_s,ra_source,old_rank,ra_action,ra_arg0,ra_arg1,ra_floor)
+block insertion(in_s:mutbuf,in_source:u64,in_rank:u64,in_dim:u64)
+  in_one:u64 = const() {"value":1}
+  new_rank:u64 = int.add.wrap(in_rank,in_one)
+  axis_plus:u64 = call(in_s,new_rank,in_dim) {"function":"rankn_i64_dim_normalize"}
+  in_zero:u64 = const() {"value":0}
+  axis_valid:bool = compare.ne(axis_plus,in_zero)
+  branch axis_valid limit(in_s,in_source,new_rank,axis_plus) failed()
+block limit(li_s:mutbuf,li_source:u64,li_rank:u64,li_plus:u64)
+  max_rank:u64 = const() {"value":64}
+  rank_valid:bool = compare.le(li_rank,max_rank)
+  li_one:u64 = const() {"value":1}
+  axis:u64 = int.sub.wrap(li_plus,li_one)
+  branch rank_valid make(li_s,li_source,li_rank,li_one,axis) unrepresentable(li_s)
+block mask(ma_r:readbuf,ma_s:mutbuf,ma_source:u64,ma_rank:u64,ma_action:u64,ma_arg0:u64,ma_arg1:u64,ma_floor:u64)
+  selected:u64 = call(ma_r,ma_s,ma_rank,ma_action,ma_arg0,ma_arg1,ma_floor) {"function":"rankn_shape_views_mask"}
+  ma_zero:u64 = const() {"value":0}
+  error:u64 = call(ma_s,ma_zero) {"function":"getw"}
+  clean:bool = compare.eq(error,ma_zero)
+  branch clean count(ma_s,ma_source,ma_rank,ma_action,selected) failed()
+block count(co_s:mutbuf,co_source:u64,co_rank:u64,co_action:u64,co_mask:u64)
+  drops:u64 = call(co_s,co_source,co_mask,co_rank) {"function":"rankn_shape_views_drop_count"}
+  output_rank:u64 = int.sub.wrap(co_rank,drops)
+  jump make(co_s,co_source,output_rank,co_action,co_mask)
+block make(mk_s:mutbuf,mk_source:u64,mk_rank:u64,mk_action:u64,mk_axis_mask:u64)
+  output:u64 = call(mk_s,mk_source,mk_rank,mk_action,mk_axis_mask) {"function":"rankn_shape_views_make"}
+  ret(output)
+block unrepresentable(un_s:mutbuf)
+  unsupported:u64 = const() {"value":7}
+  refused:u64 = call(un_s,unsupported) {"function":"terror"}
+  ret(refused)
+block failed()
+  failure:u64 = const() {"value":0}
+  ret(failure)
+end

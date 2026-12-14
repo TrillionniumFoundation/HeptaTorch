@@ -10,6 +10,7 @@ HeptaTorch 使用 **HIA 原生源码**实现张量数值、对象分配、梯度
 
 | 实现或候选 | 已完成的实际工作 | 剩余验收 |
 | --- | --- | --- |
+| 2019统一VJP实现合并 / 原完整CI成功 | [原运行49340149596](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/49340149596)成功；37单元／117产物，新增7646项测试及末尾来源复核通过。完整引入最新main的实现和测试，保留当前开发线。 | [合并说明与后续](docs/combined2019-integration.md)：原120次固定入口运行保留；完整大ZIP独立重放、transpose统一移植和自动反向图继续。默认800／15与完整资格0/2590、0/688、0/17不变。 |
 | 独立CI原始子结果已取回／环境补采 | [完整原诊断](evidence/own1565-ci-diagnostics-actual49353090984-v1/README.md)显示SOURCE与cold均退出0，30对象／31工具过程，末尾环境一致性检查失败；[两表只读运输](evidence/typed-view-vjp166-reference1a6c9-installed-transport-v1/README.md)已实际成功0，原9,912,187字节压缩为34段。 | [四份原环境完整补采](evidence/own1565-ci-original-environment-diagnostics-v1/README.md)已审阅；原CI整体仍failure，实际数值与完整资格均未因此通过。 |
 | 1565自身SOURCE实际成功 / fixed24参考实际完成 | [SOURCE 1a674](evidence/overlap-view-vjp1565-source-v3/actual-1a674/README.md)成功0、12.74s，261文件／30分区及92／141／1312闭包通过；[参考1a6c9](evidence/typed-view-vjp166-fixed24-reference-1a6c9-v1/README.md)实测24项，22完成、2反向错误，458快照。 | 正在收全实际实体并绑定冷构建和原生数值比较；[独立CI原失败诊断](evidence/own1565-ci-source-cold-v3-failure-diagnostics-v1/README.md)仅取原ZIP，未重跑产品。完整资格仍0/2590、0/688、0/17。 |
 | transpose_copy.int / wire168 / 1572源码v2 | [完整HIA源码及复现入口](tools/current_runtime/tensor_rankn_transpose_copy168_source_v2/README.md)：7个函数实现；修正7个分隔LF，全部1572函数体及顺序不变，ROOT复现旧解析拒绝及修正版30分区。 | 当前仅源码与JavaScript模型通过；自身Python SOURCE、冷构建、参考与Owner生命周期待执行，完整资格仍0/2590、0/688、0/17。 |

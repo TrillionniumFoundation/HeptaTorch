@@ -1,0 +1,13 @@
+fn rankn_as_strided_vjp_overlap_fill(s:mutbuf,base:u64,view:u64,grad:u64,result:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,base:u64,view:u64,grad:u64,result:u64)
+  nonoverlap:u64 = call(s,view) {"function":"rankn_as_strided_vjp_nonoverlap"}
+  one:u64 = const() {"value":1}
+  copy_branch:bool = compare.eq(nonoverlap,one)
+  branch copy_branch copy(s,base,view,grad,result) scatter(s,base,view,grad,result)
+block copy(co_s:mutbuf,co_base:u64,co_view:u64,co_grad:u64,co_result:u64)
+  copied:u64 = call(co_s,co_base,co_view,co_grad,co_result) {"function":"rankn_as_strided_vjp_fill"}
+  ret(copied)
+block scatter(sc_s:mutbuf,sc_base:u64,sc_view:u64,sc_grad:u64,sc_result:u64)
+  scattered:u64 = call(sc_s,sc_base,sc_view,sc_grad,sc_result) {"function":"rankn_as_strided_vjp_overlap_scatter"}
+  ret(scattered)
+end

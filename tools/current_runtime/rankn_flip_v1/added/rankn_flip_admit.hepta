@@ -1,0 +1,67 @@
+fn rankn_flip_admit(s:mutbuf,node:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,node:u64)
+  admitted:u64 = call(s,node) {"function":"rankn_views_admit"}
+  one:u64 = const() {"value":1}
+  supported:bool = compare.eq(admitted,one)
+  branch supported dtype(s,node) failed()
+block dtype(dt_s:mutbuf,dt_node:u64)
+  dtype_value:u64 = call(dt_s,dt_node) {"function":"tensor_dtype"}
+  bool_dtype:u64 = const() {"value":1}
+  is_bool:bool = compare.eq(dtype_value,bool_dtype)
+  branch is_bool count(dt_s,dt_node) success()
+block count(co_s:mutbuf,co_node:u64)
+  pointer:u64 = call(co_s,co_node) {"function":"dptr"}
+  count_field:u64 = const() {"value":8}
+  count_at:u64 = int.add.wrap(pointer,count_field)
+  elements:u64 = call(co_s,count_at) {"function":"getw"}
+  co_zero:u64 = const() {"value":0}
+  empty:bool = compare.eq(elements,co_zero)
+  branch empty success() available(co_s,co_node,pointer,elements)
+block available(av_s:mutbuf,av_node:u64,av_pointer:u64,av_elements:u64)
+  capacity:u64 = call(av_s,av_node) {"function":"rankn_clone_common_available"}
+  av_zero:u64 = const() {"value":0}
+  valid:bool = compare.ne(capacity,av_zero)
+  branch valid metadata(av_s,av_node,av_pointer,av_elements,capacity) failed()
+block metadata(me_s:mutbuf,me_node:u64,me_pointer:u64,me_elements:u64,me_capacity:u64)
+  rank:u64 = call(me_s,me_pointer) {"function":"getw"}
+  shape:u64 = call(me_s,me_node) {"function":"rankn_shape_base"}
+  strides:u64 = call(me_s,me_node) {"function":"rankn_stride_base"}
+  data_field:u64 = const() {"value":16}
+  data_at:u64 = int.add.wrap(me_pointer,data_field)
+  data:u64 = call(me_s,data_at) {"function":"getw"}
+  first:u64 = const() {"value":0}
+  single_capacity:u64 = const() {"value":1}
+  one_stored_byte:bool = compare.eq(me_capacity,single_capacity)
+  scanned_elements:u64 = select(one_stored_byte,single_capacity,me_elements)
+  jump loop(me_s,rank,shape,strides,data,scanned_elements,me_capacity,first)
+block loop(lo_s:mutbuf,lo_rank:u64,lo_shape:u64,lo_strides:u64,lo_data:u64,lo_elements:u64,lo_capacity:u64,lo_index:u64)
+  more:bool = compare.lt(lo_index,lo_elements)
+  branch more offset(lo_s,lo_rank,lo_shape,lo_strides,lo_data,lo_elements,lo_capacity,lo_index) success()
+block offset(of_s:mutbuf,of_rank:u64,of_shape:u64,of_strides:u64,of_data:u64,of_elements:u64,of_capacity:u64,of_index:u64)
+  encoded:u64 = call(of_s,of_rank,of_shape,of_strides,of_index,of_capacity) {"function":"rankn_checked_linear_offset"}
+  of_zero:u64 = const() {"value":0}
+  inside:bool = compare.ne(encoded,of_zero)
+  branch inside inspect(of_s,of_rank,of_shape,of_strides,of_data,of_elements,of_capacity,of_index,encoded) corrupt(of_s)
+block inspect(in_s:mutbuf,in_rank:u64,in_shape:u64,in_strides:u64,in_data:u64,in_elements:u64,in_capacity:u64,in_index:u64,in_encoded:u64)
+  in_one:u64 = const() {"value":1}
+  relative:u64 = int.sub.wrap(in_encoded,in_one)
+  address:u64 = int.add.wrap(in_data,relative)
+  value:u64 = call(in_s,address,in_one) {"function":"typed_load"}
+  canonical:bool = compare.le(value,in_one)
+  next:u64 = int.add.wrap(in_index,in_one)
+  branch canonical loop(in_s,in_rank,in_shape,in_strides,in_data,in_elements,in_capacity,next) unsupported(in_s)
+block unsupported(us_s:mutbuf)
+  unsupported_error:u64 = const() {"value":7}
+  refused:u64 = call(us_s,unsupported_error) {"function":"terror"}
+  ret(refused)
+block corrupt(cr_s:mutbuf)
+  corrupt_error:u64 = const() {"value":9}
+  corrupt_refused:u64 = call(cr_s,corrupt_error) {"function":"terror"}
+  ret(corrupt_refused)
+block success()
+  result:u64 = const() {"value":1}
+  ret(result)
+block failed()
+  no_result:u64 = const() {"value":0}
+  ret(no_result)
+end

@@ -1,0 +1,259 @@
+name: HIA 1907 scalar conversion and rank-N flip
+
+on:
+  push:
+    branches: [codex/hia-native-20261213-unified-7806]
+    paths:
+      - .github/workflows/hia1907-extensions.yml
+      - tools/current_runtime/**
+      - tools/compiler-profile/**
+      - tools/modules/**
+      - tools/owned_modules/**
+      - tools/owned_sessions/**
+      - tools/stack_budget/**
+      - tools/strict_private_reference_v1/**
+      - tools/archive_evidence.py
+      - tests/**
+      - compatibility/**
+      - validation/native-modules.json
+      - validation/owned-module-package.sha256
+      - validation/owned-session-package.sha256
+      - validation/stack-budget-package.sha256
+      - '!tests/**/reports/**'
+      - '!tests/**/evidence/**'
+      - '!tests/**/*.md'
+      - '!tools/**/reports/**'
+      - '!tools/**/evidence/**'
+      - '!tools/**/*.md'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hia1907-extensions-${{ github.ref }}
+  cancel-in-progress: false
+
+# This additional workflow leaves all historical combined/native-extension gates
+# unchanged. Its acceptance scope is the explicitly bounded new operator suites.
+jobs:
+  actual-native-1907:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    defaults:
+      run:
+        shell: python3.12 -I -S -B tools/strict_private_reference_v1/capture.py {0}
+    env:
+      ATEN_CPU_CAPABILITY: avx2
+      OMP_NUM_THREADS: "1"
+      MKL_NUM_THREADS: "1"
+      OPENBLAS_NUM_THREADS: "1"
+    steps:
+      - name: Check out the exact candidate
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - name: Check captured runtime discovery and process isolation
+        run: |
+          python3.12 -I -S -B tests/check_stage_capture.py \
+            --output "$RUNNER_TEMP/hia1907-ci/capture-controls"
+      - name: Check out the fixed HIA toolchain sources
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: f33d8da316de8fdf27b504371f1a5310997ff548
+          path: .toolchain/hepta
+          persist-credentials: false
+          fetch-depth: 1
+          sparse-checkout: |
+            hepta
+            tools
+            examples/hia_bootstrap
+            docs
+      - name: Rebuild the pinned native compiler and 32-MiB linker
+        run: |
+          python3.12 -I -S -B tools/current_runtime/rankn_toolchain/bootstrap.py \
+            --upstream "$GITHUB_WORKSPACE/.toolchain/hepta" \
+            --output "$RUNNER_TEMP/hia1907-ci/toolchain"
+          python3.12 -I -S -B tools/current_runtime/linker_input32_v1/build.py \
+            --upstream "$GITHUB_WORKSPACE/.toolchain/hepta" \
+            --stack-build "$RUNNER_TEMP/hia1907-ci/toolchain/hepta-stack-budget" \
+            --output "$RUNNER_TEMP/hia1907-ci/linker32"
+      - name: Reconstruct pinned scalar1893 and cold-build integrated1907 twice
+        run: |
+          for suffix in cold1 cold2; do
+            parents="$RUNNER_TEMP/hia1907-ci/parents-$suffix"
+            python3.12 -I -S -B tools/current_runtime/rankn_source_pipeline_v1/build.py \
+              --output "$parents/float1660"
+            python3.12 -I -S -B tools/current_runtime/rankn_combined_v1/compose.py \
+              --float-source "$parents/float1660/aggregate.hepta" \
+              --output "$parents/common1877"
+            python3.12 -I -S -B tools/current_runtime/rankn_clone_common_v1/compose.py \
+              --parent "$parents/common1877/aggregate.hepta" \
+              --output "$parents/clone1888"
+            python3.12 -I -S -B tools/current_runtime/scalar_i64_decimal_v1/compose.py \
+              --parent "$parents/clone1888/aggregate.hepta" \
+              --output "$parents/scalar1893"
+            python3.12 -I -S -B tools/current_runtime/native_extensions_v1/build.py \
+              --parent "$parents/scalar1893/aggregate.hepta" \
+              --compiler "$RUNNER_TEMP/hia1907-ci/toolchain/hepta-stack-budget/native/stack-module-compiler" \
+              --linker "$RUNNER_TEMP/hia1907-ci/linker32/generator-session-linker32" \
+              --output "$RUNNER_TEMP/hia1907-ci/candidate-$suffix"
+          done
+      - name: Compare every actual cold-build native artifact byte for byte
+        run: |
+          python3.12 -I -S -B tests/native_extensions_v1/cold_pair.py \
+            --first "$RUNNER_TEMP/hia1907-ci/candidate-cold1/combined/native" \
+            --second "$RUNNER_TEMP/hia1907-ci/candidate-cold2/combined/native" \
+            --output "$RUNNER_TEMP/hia1907-ci/cold-pair.json"
+      - name: Install fixed official Torch and copy a complete independent interpreter
+        run: |
+          python3.12 -m venv "$RUNNER_TEMP/hia1907-ci/installed-reference"
+          oracle_python="$RUNNER_TEMP/hia1907-ci/installed-reference/bin/python"
+          mkdir -p "$RUNNER_TEMP/hia1907-ci/wheels"
+          "$oracle_python" -I -B -m pip install --disable-pip-version-check --no-cache-dir --no-compile \
+            --require-hashes --report "$RUNNER_TEMP/hia1907-ci/support-install.json" \
+            -r compatibility/pytorch-reference-requirements.txt
+          oracle_wheel_url="$(python3.12 -I -S -B -c 'import json; from pathlib import Path; wheel=json.loads(Path("compatibility/pytorch-oracle-lock.json").read_bytes())["oracle"]["wheel"]; print(wheel["url"] + "#sha256=" + wheel["sha256"])')"
+          "$oracle_python" -I -B -m pip download --disable-pip-version-check --no-cache-dir \
+            --no-deps --require-hashes --dest "$RUNNER_TEMP/hia1907-ci/wheels" "$oracle_wheel_url"
+          oracle_wheel="$RUNNER_TEMP/hia1907-ci/wheels/torch-2.15.0+cpu-cp312-cp312-manylinux_2_28_x86_64.whl"
+          "$oracle_python" -I -B -m pip install --disable-pip-version-check --no-cache-dir --no-compile \
+            --report "$RUNNER_TEMP/hia1907-ci/torch-install.json" "$oracle_wheel"
+          python3.12 -I -S -B tools/strict_private_reference_v1/prepare.py \
+            --installed-prefix "$RUNNER_TEMP/hia1907-ci/installed-reference" \
+            --wheel "$oracle_wheel" --output "$RUNNER_TEMP/hia1907-ci/private-reference" \
+            --manifest "$RUNNER_TEMP/hia1907-ci/private-copy-manifest.json" \
+            --report "$RUNNER_TEMP/hia1907-ci/private-preparation.json"
+      - name: Collect both complete references under private-interpreter custody
+        run: |
+          python3.12 -I -S -B tests/native_extensions_v1/collect.py \
+            --prefix "$RUNNER_TEMP/hia1907-ci/private-reference" \
+            --copied-manifest "$RUNNER_TEMP/hia1907-ci/private-copy-manifest.json" \
+            --output "$RUNNER_TEMP/hia1907-ci/reference"
+      # Scalar qualification checks each live Owner, exact mutation masks and
+      # rollback, and retains wire frames. It explicitly does not claim an
+      # independent replay of a complete raw Owner archive.
+      - name: Execute the full scalar conversion, fill and transaction qualification
+        run: |
+          selected_build="$RUNNER_TEMP/hia1907-ci/candidate-cold2/combined/native"
+          python3.12 -I -S -B tests/scalar_float_fill_v1/qualify.py \
+            --binary "$selected_build/heptatorch" --build-report "$selected_build/build.json" \
+            --reference "$RUNNER_TEMP/hia1907-ci/reference/scalar" \
+            --output "$RUNNER_TEMP/hia1907-ci/scalar-qualification"
+      - name: Execute the complete flip matrix and replay all retained physical records
+        run: |
+          selected_build="$RUNNER_TEMP/hia1907-ci/candidate-cold2/combined/native"
+          python3.12 -I -S -B tests/rankn_flip_v1/native.py \
+            --binary "$selected_build/heptatorch" --build-report "$selected_build/build.json" \
+            --reference "$RUNNER_TEMP/hia1907-ci/reference/flip" \
+            --output "$RUNNER_TEMP/hia1907-ci/flip-matrix"
+          python3.12 -I -S -B tests/rankn_flip_v1/physical.py \
+            --execution "$RUNNER_TEMP/hia1907-ci/flip-matrix" \
+            --build-report "$selected_build/build.json" \
+            --reference "$RUNNER_TEMP/hia1907-ci/reference/flip" \
+            --output "$RUNNER_TEMP/hia1907-ci/flip-matrix-replay"
+      - name: Execute and replay every flip refusal, rollback and resource control
+        run: |
+          selected_build="$RUNNER_TEMP/hia1907-ci/candidate-cold2/combined/native"
+          python3.12 -I -S -B tests/rankn_flip_v1/controls.py \
+            --binary "$selected_build/heptatorch" --build-report "$selected_build/build.json" \
+            --output "$RUNNER_TEMP/hia1907-ci/flip-controls"
+          python3.12 -I -S -B tests/rankn_flip_v1/physical.py \
+            --execution "$RUNNER_TEMP/hia1907-ci/flip-controls" \
+            --build-report "$selected_build/build.json" --controls \
+            --output "$RUNNER_TEMP/hia1907-ci/flip-controls-replay"
+      - name: Reexecute and replay the entire inherited scalar203 parser and control subset
+        run: |
+          selected_build="$RUNNER_TEMP/hia1907-ci/candidate-cold2/combined/native"
+          python3.12 -I -S -B tests/native_extensions_v1/inherited_decimal.py \
+            --binary "$selected_build/heptatorch" --build-report "$selected_build/build.json" \
+            --output "$RUNNER_TEMP/hia1907-ci/inherited-decimal"
+      - name: Reexecute the unchanged original 44-case fill gate and complete physical replay
+        run: |
+          selected_build="$RUNNER_TEMP/hia1907-ci/candidate-cold2/combined/native"
+          python3.12 -I -S -B tests/rankn_clone_fill_v1/reference.py prepare \
+            --output "$RUNNER_TEMP/hia1907-ci/original-fill-reference"
+          python3.12 -I -S -B tests/native_extensions_v1/inherited_fill.py \
+            --binary "$selected_build/heptatorch" --build-report "$selected_build/build.json" \
+            --reference "$RUNNER_TEMP/hia1907-ci/original-fill-reference" \
+            --output "$RUNNER_TEMP/hia1907-ci/inherited-fill44"
+      - name: Preserve all original execution and failure records
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3.12 -I -S -B tools/archive_evidence.py \
+            --output "$RUNNER_TEMP/hia1907-evidence" \
+            --root "runner-temp=$RUNNER_TEMP" --root "workspace=$GITHUB_WORKSPACE" \
+            --include runner-temp/hia1907-ci \
+            --include runner-temp/combined-ci/stage-processes \
+            --include workspace/.github/workflows/hia1907-extensions.yml \
+            --include workspace/tools/strict_private_reference_v1 \
+            --include workspace/tools/current_runtime/native_extensions_v1 \
+            --include workspace/tools/current_runtime/scalar_float_fill_v1 \
+            --include workspace/tools/current_runtime/rankn_flip_v1 \
+            --include workspace/tools/current_runtime/rankn_source_pipeline_v1 \
+            --include workspace/tests/native_extensions_v1 \
+            --include workspace/tests/scalar_float_fill_v1 \
+            --include workspace/tests/rankn_flip_v1 \
+            --include workspace/tests/check_stage_capture.py \
+            --include workspace/tests/current_runtime_process.py \
+            --include workspace/tests/pinned_reference_custody.py \
+            --include workspace/tests/rankn_float_copysign_v1/reference_environment.py \
+            --include workspace/compatibility
+      - name: Upload complete raw evidence
+        id: evidence
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: hia1907-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/hia1907-evidence/native-evidence.tar
+            ${{ runner.temp }}/hia1907-evidence/manifest.json
+            ${{ runner.temp }}/hia1907-evidence/SHA256SUMS
+          if-no-files-found: error
+          compression-level: 6
+          retention-days: 14
+      - name: Retry a failed evidence upload once
+        id: evidence-retry
+        if: ${{ always() && steps.evidence.outcome == 'failure' }}
+        continue-on-error: true
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: hia1907-${{ github.run_id }}-${{ github.run_attempt }}-retry
+          path: |
+            ${{ runner.temp }}/hia1907-evidence/native-evidence.tar
+            ${{ runner.temp }}/hia1907-evidence/manifest.json
+            ${{ runner.temp }}/hia1907-evidence/SHA256SUMS
+          if-no-files-found: error
+          compression-level: 6
+          retention-days: 14
+      - name: Require a finalized artifact ID and digest
+        if: always()
+        shell: bash
+        env:
+          PRIMARY_OUTCOME: ${{ steps.evidence.outcome }}
+          PRIMARY_ARTIFACT_ID: ${{ steps.evidence.outputs.artifact-id }}
+          PRIMARY_ARTIFACT_DIGEST: ${{ steps.evidence.outputs.artifact-digest }}
+          RETRY_OUTCOME: ${{ steps.evidence-retry.outcome }}
+          RETRY_ARTIFACT_ID: ${{ steps.evidence-retry.outputs.artifact-id }}
+          RETRY_ARTIFACT_DIGEST: ${{ steps.evidence-retry.outputs.artifact-digest }}
+        run: |
+          set -euo pipefail
+          if [[ "$PRIMARY_OUTCOME" == success && "$PRIMARY_ARTIFACT_ID" =~ ^[1-9][0-9]*$ && "$PRIMARY_ARTIFACT_DIGEST" =~ ^[0-9a-f]{64}$ ]]; then
+            artifact_id="$PRIMARY_ARTIFACT_ID"
+            artifact_digest="$PRIMARY_ARTIFACT_DIGEST"
+          elif [[ "$RETRY_OUTCOME" == success && "$RETRY_ARTIFACT_ID" =~ ^[1-9][0-9]*$ && "$RETRY_ARTIFACT_DIGEST" =~ ^[0-9a-f]{64}$ ]]; then
+            artifact_id="$RETRY_ARTIFACT_ID"
+            artifact_digest="$RETRY_ARTIFACT_DIGEST"
+          else
+            printf 'Execution evidence has no finalized artifact ID and digest.\n' >&2
+            exit 1
+          fi
+          printf 'HIA 1907 evidence: artifact %s, SHA-256 %s.\n' \
+            "$artifact_id" "$artifact_digest" >> "$GITHUB_STEP_SUMMARY"
+          printf 'Scope: complete physical archive replay covers flip and the inherited decimal subset; scalar qualification checks live Owner bytes but does not claim independent raw-Owner archive replay.\n' \
+            >> "$GITHUB_STEP_SUMMARY"

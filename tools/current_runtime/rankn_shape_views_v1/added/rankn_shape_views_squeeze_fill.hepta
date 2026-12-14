@@ -1,0 +1,56 @@
+fn rankn_shape_views_squeeze_fill(s:mutbuf,source:u64,rank:u64,mask:u64,geometry:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,source:u64,rank:u64,mask:u64,geometry:u64)
+  pointer:u64 = call(s,source) {"function":"dptr"}
+  old_rank:u64 = call(s,pointer) {"function":"getw"}
+  shape:u64 = call(s,source) {"function":"rankn_shape_base"}
+  strides:u64 = call(s,source) {"function":"rankn_stride_base"}
+  header:u64 = const() {"value":64}
+  out_shape:u64 = int.add.wrap(geometry,header)
+  eight:u64 = const() {"value":8}
+  shape_bytes:u64 = int.mul.wrap(rank,eight)
+  out_strides:u64 = int.add.wrap(out_shape,shape_bytes)
+  zero:u64 = const() {"value":0}
+  jump loop(s,rank,old_rank,mask,shape,strides,out_shape,out_strides,zero,zero)
+block loop(lp_s:mutbuf,lp_rank:u64,lp_old_rank:u64,lp_mask:u64,lp_shape:u64,lp_strides:u64,lp_out_shape:u64,lp_out_strides:u64,lp_index:u64,lp_output:u64)
+  more:bool = compare.lt(lp_index,lp_old_rank)
+  branch more axis(lp_s,lp_rank,lp_old_rank,lp_mask,lp_shape,lp_strides,lp_out_shape,lp_out_strides,lp_index,lp_output) complete(lp_s,lp_rank,lp_output)
+block axis(ax_s:mutbuf,ax_rank:u64,ax_old_rank:u64,ax_mask:u64,ax_shape:u64,ax_strides:u64,ax_out_shape:u64,ax_out_strides:u64,ax_index:u64,ax_output:u64)
+  ax_eight:u64 = const() {"value":8}
+  relative:u64 = int.mul.wrap(ax_index,ax_eight)
+  at:u64 = int.add.wrap(ax_shape,relative)
+  size:u64 = call(ax_s,at) {"function":"getw"}
+  one:u64 = const() {"value":1}
+  singleton:bool = compare.eq(size,one)
+  bit:u64 = int.shl.checked(one,ax_index)
+  selected:u64 = bit.and(ax_mask,bit)
+  ax_zero:u64 = const() {"value":0}
+  requested:bool = compare.ne(selected,ax_zero)
+  drop:bool = bool.and(singleton,requested)
+  next_input:u64 = int.add.wrap(ax_index,one)
+  branch drop loop(ax_s,ax_rank,ax_old_rank,ax_mask,ax_shape,ax_strides,ax_out_shape,ax_out_strides,next_input,ax_output) bound(ax_s,ax_rank,ax_old_rank,ax_mask,ax_shape,ax_strides,ax_out_shape,ax_out_strides,next_input,ax_output,relative,size)
+block bound(bo_s:mutbuf,bo_rank:u64,bo_old_rank:u64,bo_mask:u64,bo_shape:u64,bo_strides:u64,bo_out_shape:u64,bo_out_strides:u64,bo_next:u64,bo_output:u64,bo_relative:u64,bo_size:u64)
+  space:bool = compare.lt(bo_output,bo_rank)
+  branch space copy(bo_s,bo_rank,bo_old_rank,bo_mask,bo_shape,bo_strides,bo_out_shape,bo_out_strides,bo_next,bo_output,bo_relative,bo_size) invariant(bo_s)
+block copy(cp_s:mutbuf,cp_rank:u64,cp_old_rank:u64,cp_mask:u64,cp_shape:u64,cp_strides:u64,cp_out_shape:u64,cp_out_strides:u64,cp_next:u64,cp_output:u64,cp_relative:u64,cp_size:u64)
+  stride_at:u64 = int.add.wrap(cp_strides,cp_relative)
+  stride:u64 = call(cp_s,stride_at) {"function":"getw"}
+  cp_eight:u64 = const() {"value":8}
+  destination:u64 = int.mul.wrap(cp_output,cp_eight)
+  output_size_at:u64 = int.add.wrap(cp_out_shape,destination)
+  size_written:u64 = call(cp_s,output_size_at,cp_size) {"function":"putw"}
+  output_stride_at:u64 = int.add.wrap(cp_out_strides,destination)
+  stride_written:u64 = call(cp_s,output_stride_at,stride) {"function":"putw"}
+  cp_one:u64 = const() {"value":1}
+  next_output:u64 = int.add.wrap(cp_output,cp_one)
+  jump loop(cp_s,cp_rank,cp_old_rank,cp_mask,cp_shape,cp_strides,cp_out_shape,cp_out_strides,cp_next,next_output)
+block complete(co_s:mutbuf,co_rank:u64,co_output:u64)
+  exact_count:bool = compare.eq(co_rank,co_output)
+  branch exact_count done() invariant(co_s)
+block invariant(in_s:mutbuf)
+  invariant_status:u64 = const() {"value":9}
+  refused:u64 = call(in_s,invariant_status) {"function":"terror"}
+  ret(refused)
+block done()
+  complete:u64 = const() {"value":1}
+  ret(complete)
+end

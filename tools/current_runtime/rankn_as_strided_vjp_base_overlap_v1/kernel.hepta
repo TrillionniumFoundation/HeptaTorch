@@ -1,0 +1,40 @@
+fn rankn_as_strided_vjp_base_count(s:mutbuf,base:u64,count:u64,address:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,base:u64,count:u64,address:u64)
+  zero:u64 = const() {"value":0}
+  jump loop(s,base,count,address,zero,zero)
+block loop(lp_s:mutbuf,lp_base:u64,lp_count:u64,lp_address:u64,lp_index:u64,lp_matches:u64)
+  more:bool = compare.lt(lp_index,lp_count)
+  branch more element(lp_s,lp_base,lp_count,lp_address,lp_index,lp_matches) done(lp_matches)
+block element(el_s:mutbuf,el_base:u64,el_count:u64,el_address:u64,el_index:u64,el_matches:u64)
+  current_address:u64 = call(el_s,el_base,el_index) {"function":"u1524_rankn_fill_address"}
+  matches:bool = compare.eq(current_address,el_address)
+  el_one:u64 = const() {"value":1}
+  el_zero:u64 = const() {"value":0}
+  increment:u64 = select(matches,el_one,el_zero)
+  next_matches:u64 = int.add.wrap(el_matches,increment)
+  next_index:u64 = int.add.wrap(el_index,el_one)
+  jump loop(el_s,el_base,el_count,el_address,next_index,next_matches)
+block done(do_matches:u64)
+  ret(do_matches)
+end
+fn rankn_as_strided_vjp_base_find(s:mutbuf,view:u64,grad:u64,count:u64,address:u64,width:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,view:u64,grad:u64,count:u64,address:u64,width:u64)
+  zero:u64 = const() {"value":0}
+  jump loop(s,view,grad,count,address,width,zero)
+block loop(lp_s:mutbuf,lp_view:u64,lp_grad:u64,lp_count:u64,lp_address:u64,lp_width:u64,lp_index:u64)
+  more:bool = compare.lt(lp_index,lp_count)
+  branch more element(lp_s,lp_view,lp_grad,lp_count,lp_address,lp_width,lp_index) absent()
+block element(el_s:mutbuf,el_view:u64,el_grad:u64,el_count:u64,el_address:u64,el_width:u64,el_index:u64)
+  current_address:u64 = call(el_s,el_view,el_index) {"function":"u1524_rankn_fill_address"}
+  matches:bool = compare.eq(current_address,el_address)
+  el_one:u64 = const() {"value":1}
+  next_index:u64 = int.add.wrap(el_index,el_one)
+  branch matches found(el_s,el_grad,el_width,el_index) loop(el_s,el_view,el_grad,el_count,el_address,el_width,next_index)
+block found(fo_s:mutbuf,fo_grad:u64,fo_width:u64,fo_index:u64)
+  gradient_address:u64 = call(fo_s,fo_grad,fo_index) {"function":"u1524_rankn_fill_address"}
+  word:u64 = call(fo_s,gradient_address,fo_width) {"function":"typed_load"}
+  ret(word)
+block absent()
+  missing_word:u64 = const() {"value":0}
+  ret(missing_word)
+end

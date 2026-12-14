@@ -1,0 +1,70 @@
+fn tvjp213_proxy(s:mutbuf,source:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,source:u64)
+  pointer:u64 = call(s,source) {"function":"dptr"}
+  rank:u64 = call(s,pointer) {"function":"getw"}
+  count_field:u64 = const() {"value":8}
+  count_at:u64 = int.add.wrap(pointer,count_field)
+  count:u64 = call(s,count_at) {"function":"getw"}
+  dtype:u64 = call(s,source) {"function":"tensor_dtype"}
+  storage_field:u64 = const() {"value":216}
+  storage_at:u64 = int.add.wrap(pointer,storage_field)
+  storage_id:u64 = call(s,storage_at) {"function":"getw"}
+  storage_row:u64 = call(s,storage_id) {"function":"so_storage_live"}
+  length_field:u64 = const() {"value":24}
+  length_at:u64 = int.add.wrap(storage_row,length_field)
+  storage_bytes:u64 = call(s,length_at) {"function":"so_uget"}
+  offset_field:u64 = const() {"value":232}
+  offset_at:u64 = int.add.wrap(pointer,offset_field)
+  offset_bytes:u64 = call(s,offset_at) {"function":"getw"}
+  width:u64 = const() {"value":2}
+  storage_elements:u64 = int.div.checked(storage_bytes,width)
+  offset_elements:u64 = int.div.checked(offset_bytes,width)
+  header:u64 = const() {"value":64}
+  pair_width:u64 = const() {"value":16}
+  geometry_bytes:u64 = int.mul.wrap(rank,pair_width)
+  allocation_bytes:u64 = int.add.wrap(header,geometry_bytes)
+  geometry:u64 = call(s,allocation_bytes) {"function":"alloc"}
+  zero:u64 = const() {"value":0}
+  error:u64 = call(s,zero) {"function":"getw"}
+  allocated:bool = compare.eq(error,zero)
+  branch allocated prepare(s,source,rank,count,dtype,storage_elements,offset_elements,geometry) failed()
+block prepare(pr_s:mutbuf,pr_source:u64,pr_rank:u64,pr_count:u64,pr_dtype:u64,pr_storage:u64,pr_offset:u64,pr_geometry:u64)
+  hold_at:u64 = const() {"value":80}
+  geometry_hold:u64 = call(pr_s,hold_at) {"function":"getw"}
+  source_shape:u64 = call(pr_s,pr_source) {"function":"rankn_shape_base"}
+  source_strides:u64 = call(pr_s,pr_source) {"function":"rankn_stride_base"}
+  pr_header:u64 = const() {"value":64}
+  new_shape:u64 = int.add.wrap(pr_geometry,pr_header)
+  word:u64 = const() {"value":8}
+  axis_bytes:u64 = int.mul.wrap(pr_rank,word)
+  new_strides:u64 = int.add.wrap(new_shape,axis_bytes)
+  copied_shape:u64 = call(pr_s,source_shape,new_shape,axis_bytes) {"function":"u1524_rankn_copy_within_owner"}
+  copied_strides:u64 = call(pr_s,source_strides,new_strides,axis_bytes) {"function":"u1524_rankn_copy_within_owner"}
+  pr_one:u64 = const() {"value":1}
+  shape_ready:bool = compare.eq(copied_shape,pr_one)
+  strides_ready:bool = compare.eq(copied_strides,pr_one)
+  geometry_ready:bool = bool.and(shape_ready,strides_ready)
+  branch geometry_ready make(pr_s,pr_source,pr_rank,pr_count,pr_dtype,pr_storage,pr_offset,pr_geometry,geometry_hold) bad(pr_s)
+block make(ma_s:mutbuf,ma_source:u64,ma_rank:u64,ma_count:u64,ma_dtype:u64,ma_storage:u64,ma_offset:u64,ma_geometry:u64,ma_hold:u64)
+  proxy:u64 = call(ma_s,ma_dtype,ma_rank,ma_count,ma_storage,ma_offset,ma_geometry,ma_hold,ma_source) {"function":"rankn_make_descriptor"}
+  ma_zero:u64 = const() {"value":0}
+  ma_error:u64 = call(ma_s,ma_zero) {"function":"getw"}
+  created:bool = compare.ne(proxy,ma_zero)
+  healthy:bool = compare.eq(ma_error,ma_zero)
+  ready:bool = bool.and(created,healthy)
+  branch ready validate(ma_s,proxy) failed()
+block validate(va_s:mutbuf,va_proxy:u64)
+  ordinary:u64 = call(va_s,va_proxy) {"function":"u1555_rankn_descriptor_valid"}
+  va_one:u64 = const() {"value":1}
+  valid:bool = compare.eq(ordinary,va_one)
+  branch valid done(va_proxy) bad(va_s)
+block done(do_proxy:u64)
+  ret(do_proxy)
+block bad(ba_s:mutbuf)
+  corrupt:u64 = const() {"value":9}
+  refusal:u64 = call(ba_s,corrupt) {"function":"terror"}
+  ret(refusal)
+block failed()
+  failure:u64 = const() {"value":0}
+  ret(failure)
+end

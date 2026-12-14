@@ -1,0 +1,60 @@
+fn rankn_views_fill(r:readbuf,s:mutbuf,source:u64,rank:u64,shape:u64,strides:u64,action:u64,arg0:u64,arg1:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(r:readbuf,s:mutbuf,source:u64,rank:u64,shape:u64,strides:u64,action:u64,arg0:u64,arg1:u64)
+  input_shape:u64 = call(s,source) {"function":"rankn_shape_base"}
+  input_strides:u64 = call(s,source) {"function":"rankn_stride_base"}
+  one:u64 = const() {"value":1}
+  transpose:bool = compare.eq(action,one)
+  branch transpose transpose_prepare(r,s,rank,shape,strides,input_shape,input_strides,action,arg0,arg1) permute_prepare(r,s,rank,shape,strides,input_shape,input_strides,action,arg0,arg1)
+block transpose_prepare(tp_r:readbuf,tp_s:mutbuf,tp_rank:u64,tp_shape:u64,tp_strides:u64,tp_input_shape:u64,tp_input_strides:u64,tp_action:u64,tp_dim0:u64,tp_dim1:u64)
+  first_plus:u64 = call(tp_s,tp_rank,tp_dim0) {"function":"rankn_i64_dim_normalize"}
+  second_plus:u64 = call(tp_s,tp_rank,tp_dim1) {"function":"rankn_i64_dim_normalize"}
+  tp_one:u64 = const() {"value":1}
+  first:u64 = int.sub.wrap(first_plus,tp_one)
+  second:u64 = int.sub.wrap(second_plus,tp_one)
+  tp_zero:u64 = const() {"value":0}
+  jump loop(tp_r,tp_s,tp_rank,tp_shape,tp_strides,tp_input_shape,tp_input_strides,tp_action,first,second,tp_zero)
+block permute_prepare(pp_r:readbuf,pp_s:mutbuf,pp_rank:u64,pp_shape:u64,pp_strides:u64,pp_input_shape:u64,pp_input_strides:u64,pp_action:u64,pp_axes:u64,pp_count:u64)
+  pp_zero:u64 = const() {"value":0}
+  jump loop(pp_r,pp_s,pp_rank,pp_shape,pp_strides,pp_input_shape,pp_input_strides,pp_action,pp_axes,pp_count,pp_zero)
+block loop(lp_r:readbuf,lp_s:mutbuf,lp_rank:u64,lp_shape:u64,lp_strides:u64,lp_input_shape:u64,lp_input_strides:u64,lp_action:u64,lp_arg0:u64,lp_arg1:u64,lp_index:u64)
+  more:bool = compare.lt(lp_index,lp_rank)
+  branch more choose(lp_r,lp_s,lp_rank,lp_shape,lp_strides,lp_input_shape,lp_input_strides,lp_action,lp_arg0,lp_arg1,lp_index) done()
+block choose(ch_r:readbuf,ch_s:mutbuf,ch_rank:u64,ch_shape:u64,ch_strides:u64,ch_input_shape:u64,ch_input_strides:u64,ch_action:u64,ch_arg0:u64,ch_arg1:u64,ch_index:u64)
+  ch_one:u64 = const() {"value":1}
+  swap:bool = compare.eq(ch_action,ch_one)
+  branch swap transpose_axis(ch_r,ch_s,ch_rank,ch_shape,ch_strides,ch_input_shape,ch_input_strides,ch_action,ch_arg0,ch_arg1,ch_index) permute_axis(ch_r,ch_s,ch_rank,ch_shape,ch_strides,ch_input_shape,ch_input_strides,ch_action,ch_arg0,ch_arg1,ch_index)
+block transpose_axis(ta_r:readbuf,ta_s:mutbuf,ta_rank:u64,ta_shape:u64,ta_strides:u64,ta_input_shape:u64,ta_input_strides:u64,ta_action:u64,ta_first:u64,ta_second:u64,ta_index:u64)
+  matches_first:bool = compare.eq(ta_index,ta_first)
+  matches_second:bool = compare.eq(ta_index,ta_second)
+  second_or_original:u64 = select(matches_second,ta_first,ta_index)
+  transposed_axis:u64 = select(matches_first,ta_second,second_or_original)
+  jump copy(ta_r,ta_s,ta_rank,ta_shape,ta_strides,ta_input_shape,ta_input_strides,ta_action,ta_first,ta_second,ta_index,transposed_axis)
+block permute_axis(pa_r:readbuf,pa_s:mutbuf,pa_rank:u64,pa_shape:u64,pa_strides:u64,pa_input_shape:u64,pa_input_strides:u64,pa_action:u64,pa_axes:u64,pa_count:u64,pa_index:u64)
+  eight:u64 = const() {"value":8}
+  relative:u64 = int.mul.wrap(pa_index,eight)
+  axis_at:u64 = int.add.wrap(pa_axes,relative)
+  raw_axis:u64 = call(pa_r,axis_at) {"function":"getr"}
+  sign:u64 = const() {"value":9223372036854775808}
+  negative:bool = compare.ge(raw_axis,sign)
+  translated:u64 = int.add.wrap(raw_axis,pa_rank)
+  permuted_axis:u64 = select(negative,translated,raw_axis)
+  jump copy(pa_r,pa_s,pa_rank,pa_shape,pa_strides,pa_input_shape,pa_input_strides,pa_action,pa_axes,pa_count,pa_index,permuted_axis)
+block copy(co_r:readbuf,co_s:mutbuf,co_rank:u64,co_shape:u64,co_strides:u64,co_input_shape:u64,co_input_strides:u64,co_action:u64,co_arg0:u64,co_arg1:u64,co_index:u64,co_axis:u64)
+  co_eight:u64 = const() {"value":8}
+  input_relative:u64 = int.mul.wrap(co_axis,co_eight)
+  input_shape_at:u64 = int.add.wrap(co_input_shape,input_relative)
+  size:u64 = call(co_s,input_shape_at) {"function":"getw"}
+  input_stride_at:u64 = int.add.wrap(co_input_strides,input_relative)
+  stride:u64 = call(co_s,input_stride_at) {"function":"getw"}
+  output_relative:u64 = int.mul.wrap(co_index,co_eight)
+  output_shape_at:u64 = int.add.wrap(co_shape,output_relative)
+  output_stride_at:u64 = int.add.wrap(co_strides,output_relative)
+  write_shape:u64 = call(co_s,output_shape_at,size) {"function":"putw"}
+  write_stride:u64 = call(co_s,output_stride_at,stride) {"function":"putw"}
+  co_one:u64 = const() {"value":1}
+  next_index:u64 = int.add.wrap(co_index,co_one)
+  jump loop(co_r,co_s,co_rank,co_shape,co_strides,co_input_shape,co_input_strides,co_action,co_arg0,co_arg1,next_index)
+block done()
+  success:u64 = const() {"value":1}
+  ret(success)
+end

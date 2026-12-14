@@ -1,0 +1,39 @@
+fn rankn_half_unary_scalar(s:mutbuf,output:u64,index:u64,span:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,output:u64,index:u64,span:u64)
+  chunk:u64 = const() {"value":32}
+  has_vector:bool = compare.ge(span,chunk)
+  branch has_vector metadata(s,output,index,span) scalar()
+block metadata(me_s:mutbuf,me_output:u64,me_index:u64,me_span:u64)
+  p:u64 = call(me_s,me_output) {"function":"dptr"}
+  rank:u64 = call(me_s,p) {"function":"getw"}
+  field:u64 = const() {"value":8}
+  count_at:u64 = int.add.wrap(p,field)
+  count:u64 = call(me_s,count_at) {"function":"getw"}
+  shape:u64 = call(me_s,me_output) {"function":"rankn_shape_base"}
+  strides:u64 = call(me_s,me_output) {"function":"rankn_stride_base"}
+  encoded:u64 = call(me_s,rank,shape,strides,me_index,count) {"function":"rankn_checked_linear_offset"}
+  zero:u64 = const() {"value":0}
+  valid:bool = compare.ne(encoded,zero)
+  branch valid position(encoded,me_span) corrupt(me_s)
+block position(po_encoded:u64,po_span:u64)
+  one:u64 = const() {"value":1}
+  relative:u64 = int.sub.wrap(po_encoded,one)
+  quotient:u64 = int.div.checked(relative,po_span)
+  outer:u64 = int.mul.wrap(quotient,po_span)
+  inner:u64 = int.sub.wrap(relative,outer)
+  vector_chunk:u64 = const() {"value":32}
+  vector_groups:u64 = int.div.checked(po_span,vector_chunk)
+  boundary:u64 = int.mul.wrap(vector_groups,vector_chunk)
+  tail:bool = compare.ge(inner,boundary)
+  po_zero:u64 = const() {"value":0}
+  result:u64 = select(tail,one,po_zero)
+  ret(result)
+block scalar()
+  scalar_result:u64 = const() {"value":1}
+  ret(scalar_result)
+block corrupt(co_s:mutbuf)
+  error:u64 = const() {"value":9}
+  refused:u64 = call(co_s,error) {"function":"terror"}
+  invalid:u64 = const() {"value":2}
+  ret(invalid)
+end

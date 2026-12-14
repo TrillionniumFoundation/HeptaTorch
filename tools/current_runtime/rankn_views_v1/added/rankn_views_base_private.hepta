@@ -1,0 +1,65 @@
+fn rankn_views_base_private(s:mutbuf,node:u64,incarnation:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,node:u64,incarnation:u64)
+  pointer:u64 = call(s,node,incarnation) {"function":"rankn_previous_private_tensor"}
+  zero:u64 = const() {"value":0}
+  present:bool = compare.ne(pointer,zero)
+  branch present rank_check(s,node,incarnation,pointer) bad()
+block rank_check(rc_s:mutbuf,rc_node:u64,rc_inc:u64,rc_pointer:u64)
+  rank:u64 = call(rc_s,rc_pointer) {"function":"getw"}
+  four:u64 = const() {"value":4}
+  inline:bool = compare.le(rank,four)
+  branch inline old(rc_s,rc_node,rc_inc) extended(rc_s,rc_node,rc_pointer)
+block old(old_s:mutbuf,old_node:u64,old_inc:u64)
+  original:u64 = call(old_s,old_node,old_inc) {"function":"private_tensor"}
+  ret(original)
+block extended(ex_s:mutbuf,ex_node:u64,ex_pointer:u64)
+  geometry:u64 = call(ex_s,ex_node) {"function":"rankn_views_geometry_valid"}
+  one:u64 = const() {"value":1}
+  geometry_valid:bool = compare.eq(geometry,one)
+  branch geometry_valid root_fields(ex_s,ex_pointer) bad()
+block root_fields(rf_s:mutbuf,rf_pointer:u64)
+  view_field:u64 = const() {"value":408}
+  view_at:u64 = int.add.wrap(rf_pointer,view_field)
+  view:u64 = call(rf_s,view_at) {"function":"getw"}
+  base_field:u64 = const() {"value":640}
+  base_at:u64 = int.add.wrap(rf_pointer,base_field)
+  base:u64 = call(rf_s,base_at) {"function":"getw"}
+  incarnation_field:u64 = const() {"value":648}
+  incarnation_at:u64 = int.add.wrap(rf_pointer,incarnation_field)
+  base_incarnation:u64 = call(rf_s,incarnation_at) {"function":"getw"}
+  snapshot_field:u64 = const() {"value":656}
+  snapshot_at:u64 = int.add.wrap(rf_pointer,snapshot_field)
+  snapshot:u64 = call(rf_s,snapshot_at) {"function":"getw"}
+  flags_field:u64 = const() {"value":664}
+  flags_at:u64 = int.add.wrap(rf_pointer,flags_field)
+  flags:u64 = call(rf_s,flags_at) {"function":"getw"}
+  pair:u64 = bit.or(view,base)
+  triple:u64 = bit.or(pair,base_incarnation)
+  quad:u64 = bit.or(triple,snapshot)
+  forbidden:u64 = bit.or(quad,flags)
+  rf_zero:u64 = const() {"value":0}
+  nonview:bool = compare.eq(forbidden,rf_zero)
+  branch nonview counts(rf_s,rf_pointer) bad()
+block counts(co_s:mutbuf,co_pointer:u64)
+  held_field:u64 = const() {"value":600}
+  held_at:u64 = int.add.wrap(co_pointer,held_field)
+  held:u64 = call(co_s,held_at) {"function":"getw"}
+  refs_field:u64 = const() {"value":208}
+  refs_at:u64 = int.add.wrap(co_pointer,refs_field)
+  refs:u64 = call(co_s,refs_at) {"function":"getw"}
+  scratch_field:u64 = const() {"value":616}
+  scratch_at:u64 = int.add.wrap(co_pointer,scratch_field)
+  scratch:u64 = call(co_s,scratch_at) {"function":"getw"}
+  co_zero:u64 = const() {"value":0}
+  retained:bool = compare.gt(held,co_zero)
+  enough_refs:bool = compare.eq(held,refs)
+  bounded_audit:bool = compare.le(scratch,held)
+  retained_counts:bool = bool.and(retained,enough_refs)
+  counts_valid:bool = bool.and(retained_counts,bounded_audit)
+  branch counts_valid good(co_pointer) bad()
+block good(good_pointer:u64)
+  ret(good_pointer)
+block bad()
+  absent:u64 = const() {"value":0}
+  ret(absent)
+end

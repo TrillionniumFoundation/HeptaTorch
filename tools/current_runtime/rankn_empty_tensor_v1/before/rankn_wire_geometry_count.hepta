@@ -1,0 +1,95 @@
+fn rankn_wire_geometry_count(buf:readbuf,rank:u64,shape:u64,stride:u64,storage:u64,offset:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(buf:readbuf,rank:u64,shape:u64,stride:u64,storage:u64,offset:u64)
+  v1:u64 = const() {"value":64}
+  v2:bool = compare.le(rank,v1)
+  v3:u64 = const() {"value":9223372036854775807}
+  v4:bool = compare.le(offset,v3)
+  v5:bool = compare.le(storage,v3)
+  v6:bool = bool.and(v4,v5)
+  v7:bool = bool.and(v2,v6)
+  branch v7 g8(buf,rank,shape,stride,storage,offset) bad()
+block g8(buf_g8:readbuf,rank_g8:u64,shape_g8:u64,stride_g8:u64,storage_g8:u64,offset_g8:u64)
+  v9:u64 = const() {"value":0}
+  jump scan(buf_g8,rank_g8,shape_g8,stride_g8,storage_g8,offset_g8,v9,v9)
+block scan(buf_scan:readbuf,rank_scan:u64,shape_scan:u64,stride_scan:u64,storage_scan:u64,offset_scan:u64,axis_scan:u64,empty_scan:u64)
+  v10:bool = compare.lt(axis_scan,rank_scan)
+  branch v10 scan_axis(buf_scan,rank_scan,shape_scan,stride_scan,storage_scan,offset_scan,axis_scan,empty_scan) scanned(buf_scan,rank_scan,shape_scan,stride_scan,storage_scan,offset_scan,empty_scan)
+block scan_axis(buf_scan_axis:readbuf,rank_scan_axis:u64,shape_scan_axis:u64,stride_scan_axis:u64,storage_scan_axis:u64,offset_scan_axis:u64,axis_scan_axis:u64,empty_scan_axis:u64)
+  v11:u64 = const() {"value":8}
+  v12:u64 = int.mul.wrap(axis_scan_axis,v11)
+  v13:u64 = int.add.wrap(shape_scan_axis,v12)
+  v14:u64 = call(buf_scan_axis,v13) {"function":"getr"}
+  v15:u64 = int.mul.wrap(axis_scan_axis,v11)
+  v16:u64 = int.add.wrap(stride_scan_axis,v15)
+  v17:u64 = call(buf_scan_axis,v16) {"function":"getr"}
+  v18:u64 = const() {"value":262144}
+  v19:bool = compare.le(v14,v18)
+  v20:u64 = const() {"value":9223372036854775807}
+  v21:bool = compare.le(v17,v20)
+  v22:bool = bool.and(v19,v21)
+  branch v22 g23(buf_scan_axis,rank_scan_axis,shape_scan_axis,stride_scan_axis,storage_scan_axis,offset_scan_axis,axis_scan_axis,empty_scan_axis,v14,v17) bad()
+block g23(buf_g23:readbuf,rank_g23:u64,shape_g23:u64,stride_g23:u64,storage_g23:u64,offset_g23:u64,axis_g23:u64,empty_g23:u64,size_g23:u64,step_g23:u64)
+  v24:u64 = const() {"value":0}
+  v25:bool = compare.eq(size_g23,v24)
+  v26:u64 = const() {"value":1}
+  v27:u64 = select(v25,v26,empty_g23)
+  v28:u64 = int.add.wrap(axis_g23,v26)
+  jump scan(buf_g23,rank_g23,shape_g23,stride_g23,storage_g23,offset_g23,v28,v27)
+block scanned(buf_scanned:readbuf,rank_scanned:u64,shape_scanned:u64,stride_scanned:u64,storage_scanned:u64,offset_scanned:u64,empty_scanned:u64)
+  v29:u64 = const() {"value":0}
+  v30:bool = compare.ne(empty_scanned,v29)
+  branch v30 empty_ok() nonempty(buf_scanned,rank_scanned,shape_scanned,stride_scanned,storage_scanned,offset_scanned)
+block empty_ok()
+  v31:u64 = const() {"value":1}
+  ret(v31)
+block nonempty(buf_nonempty:readbuf,rank_nonempty:u64,shape_nonempty:u64,stride_nonempty:u64,storage_nonempty:u64,offset_nonempty:u64)
+  v32:bool = compare.lt(offset_nonempty,storage_nonempty)
+  branch v32 g33(buf_nonempty,rank_nonempty,shape_nonempty,stride_nonempty,storage_nonempty,offset_nonempty) bad()
+block g33(buf_g33:readbuf,rank_g33:u64,shape_g33:u64,stride_g33:u64,storage_g33:u64,offset_g33:u64)
+  v34:u64 = const() {"value":0}
+  v35:u64 = const() {"value":1}
+  v36:u64 = int.sub.wrap(storage_g33,offset_g33)
+  v37:u64 = int.sub.wrap(v36,v35)
+  jump extent(buf_g33,rank_g33,shape_g33,stride_g33,storage_g33,offset_g33,v34,v35,v37)
+block extent(buf_extent:readbuf,rank_extent:u64,shape_extent:u64,stride_extent:u64,storage_extent:u64,offset_extent:u64,axis_extent:u64,product_extent:u64,remaining_extent:u64)
+  v38:bool = compare.lt(axis_extent,rank_extent)
+  branch v38 extent_axis(buf_extent,rank_extent,shape_extent,stride_extent,storage_extent,offset_extent,axis_extent,product_extent,remaining_extent) done(product_extent)
+block extent_axis(buf_extent_axis:readbuf,rank_extent_axis:u64,shape_extent_axis:u64,stride_extent_axis:u64,storage_extent_axis:u64,offset_extent_axis:u64,axis_extent_axis:u64,product_extent_axis:u64,remaining_extent_axis:u64)
+  v39:u64 = const() {"value":8}
+  v40:u64 = int.mul.wrap(axis_extent_axis,v39)
+  v41:u64 = int.add.wrap(shape_extent_axis,v40)
+  v42:u64 = call(buf_extent_axis,v41) {"function":"getr"}
+  v43:u64 = const() {"value":16777216}
+  v44:u64 = int.div.checked(v43,product_extent_axis)
+  v45:bool = compare.le(v42,v44)
+  branch v45 g46(buf_extent_axis,rank_extent_axis,shape_extent_axis,stride_extent_axis,storage_extent_axis,offset_extent_axis,axis_extent_axis,product_extent_axis,remaining_extent_axis,v42) bad()
+block g46(buf_g46:readbuf,rank_g46:u64,shape_g46:u64,stride_g46:u64,storage_g46:u64,offset_g46:u64,axis_g46:u64,product_g46:u64,remaining_g46:u64,size_g46:u64)
+  v47:u64 = int.mul.wrap(product_g46,size_g46)
+  v48:u64 = const() {"value":1}
+  v49:u64 = int.sub.wrap(size_g46,v48)
+  v50:u64 = const() {"value":0}
+  v51:bool = compare.eq(v49,v50)
+  v52:u64 = int.add.wrap(axis_g46,v48)
+  branch v51 extent(buf_g46,rank_g46,shape_g46,stride_g46,storage_g46,offset_g46,v52,v47,remaining_g46) stride_check(buf_g46,rank_g46,shape_g46,stride_g46,storage_g46,offset_g46,axis_g46,v47,remaining_g46,v49)
+block stride_check(buf_stride_check:readbuf,rank_stride_check:u64,shape_stride_check:u64,stride_stride_check:u64,storage_stride_check:u64,offset_stride_check:u64,axis_stride_check:u64,product_stride_check:u64,remaining_stride_check:u64,extent_n_stride_check:u64)
+  v53:u64 = const() {"value":8}
+  v54:u64 = int.mul.wrap(axis_stride_check,v53)
+  v55:u64 = int.add.wrap(stride_stride_check,v54)
+  v56:u64 = call(buf_stride_check,v55) {"function":"getr"}
+  v57:u64 = int.div.checked(remaining_stride_check,extent_n_stride_check)
+  v58:bool = compare.le(v56,v57)
+  branch v58 g59(buf_stride_check,rank_stride_check,shape_stride_check,stride_stride_check,storage_stride_check,offset_stride_check,axis_stride_check,product_stride_check,remaining_stride_check,extent_n_stride_check,v56) bad()
+block g59(buf_g59:readbuf,rank_g59:u64,shape_g59:u64,stride_g59:u64,storage_g59:u64,offset_g59:u64,axis_g59:u64,product_g59:u64,remaining_g59:u64,extent_n_g59:u64,step_g59:u64)
+  v60:u64 = const() {"value":1}
+  v61:u64 = int.add.wrap(axis_g59,v60)
+  v62:u64 = int.mul.wrap(step_g59,extent_n_g59)
+  v63:u64 = int.sub.wrap(remaining_g59,v62)
+  jump extent(buf_g59,rank_g59,shape_g59,stride_g59,storage_g59,offset_g59,v61,product_g59,v63)
+block done(product_done:u64)
+  v64:u64 = const() {"value":1}
+  v65:u64 = int.add.wrap(product_done,v64)
+  ret(v65)
+block bad()
+  v66:u64 = const() {"value":0}
+  ret(v66)
+end

@@ -1,0 +1,39 @@
+fn rankn_half_arithmetic_priority(dtype:u64,action:u64,left_stride:u64,right_stride:u64,position:u64,inner:u64,scalar_right:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(dtype:u64,action:u64,left_stride:u64,right_stride:u64,position:u64,inner:u64,scalar_right:u64)
+  half:u64 = const() {"value":5}
+  ishalf:bool = compare.eq(dtype,half)
+  branch ishalf half_action(action,left_stride,right_stride,position,inner,scalar_right) right()
+block right()
+  right_first:u64 = const() {"value":1}
+  ret(right_first)
+block half_action(ha_action:u64,ha_left:u64,ha_right:u64,ha_position:u64,ha_inner:u64,ha_scalar:u64)
+  two:u64 = const() {"value":2}
+  addsub:bool = compare.le(ha_action,two)
+  branch addsub addsub_priority(ha_position,ha_inner) mul_priority(ha_left,ha_right,ha_position,ha_inner,ha_scalar)
+block addsub_priority(ad_position:u64,ad_inner:u64)
+  lanes:u64 = const() {"value":32}
+  groups:u64 = int.div.checked(ad_inner,lanes)
+  extent:u64 = int.mul.wrap(groups,lanes)
+  vector:bool = compare.lt(ad_position,extent)
+  ad_one:u64 = const() {"value":1}
+  ad_zero:u64 = const() {"value":0}
+  selected:u64 = select(vector,ad_one,ad_zero)
+  ret(selected)
+block mul_priority(mu_left:u64,mu_right:u64,mu_position:u64,mu_inner:u64,mu_scalar:u64)
+  mu_zero:u64 = const() {"value":0}
+  scalar_rhs:bool = compare.ne(mu_scalar,mu_zero)
+  branch scalar_rhs right() normal(mu_left,mu_right,mu_position,mu_inner)
+block normal(no_left:u64,no_right:u64,no_position:u64,no_inner:u64)
+  no_zero:u64 = const() {"value":0}
+  no_one:u64 = const() {"value":1}
+  left_broadcast:bool = compare.eq(no_left,no_zero)
+  right_contiguous:bool = compare.eq(no_right,no_one)
+  scalar_left:bool = bool.and(left_broadcast,right_contiguous)
+  no_lanes:u64 = const() {"value":32}
+  no_groups:u64 = int.div.checked(no_inner,no_lanes)
+  prefix:u64 = int.mul.wrap(no_groups,no_lanes)
+  first_tail:bool = compare.eq(no_position,prefix)
+  choose_right:bool = bool.and(scalar_left,first_tail)
+  answer:u64 = select(choose_right,no_one,no_zero)
+  ret(answer)
+end

@@ -1,0 +1,42 @@
+fn rankn_i64_multi_shape(s:mutbuf,node:u64,mask:u64,keep:u64,output:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,node:u64,mask:u64,keep:u64,output:u64)
+  p:u64 = call(s,node) {"function":"dptr"}
+  rank:u64 = call(s,p) {"function":"getw"}
+  input:u64 = call(s,node) {"function":"rankn_shape_base"}
+  zero:u64 = const() {"value":0}
+  jump loop(s,rank,input,output,mask,keep,zero,zero)
+block loop(lo_s:mutbuf,lo_rank:u64,lo_input:u64,lo_output:u64,lo_mask:u64,lo_keep:u64,lo_index:u64,lo_written:u64)
+  more:bool = compare.lt(lo_index,lo_rank)
+  branch more selected(lo_s,lo_rank,lo_input,lo_output,lo_mask,lo_keep,lo_index,lo_written) done(lo_written)
+block selected(se_s:mutbuf,se_rank:u64,se_input:u64,se_output:u64,se_mask:u64,se_keep:u64,se_index:u64,se_written:u64)
+  one:u64 = const() {"value":1}
+  bit:u64 = int.shl.checked(one,se_index)
+  selected_bit:u64 = bit.and(se_mask,bit)
+  se_zero:u64 = const() {"value":0}
+  reduced:bool = compare.ne(selected_bit,se_zero)
+  branch reduced keep_gate(se_s,se_rank,se_input,se_output,se_mask,se_keep,se_index,se_written) read(se_s,se_rank,se_input,se_output,se_mask,se_keep,se_index,se_written)
+block keep_gate(kg_s:mutbuf,kg_rank:u64,kg_input:u64,kg_output:u64,kg_mask:u64,kg_keep:u64,kg_index:u64,kg_written:u64)
+  kg_one:u64 = const() {"value":1}
+  preserve:bool = compare.eq(kg_keep,kg_one)
+  next_input:u64 = int.add.wrap(kg_index,kg_one)
+  branch preserve write(kg_s,kg_rank,kg_input,kg_output,kg_mask,kg_keep,kg_index,kg_written,kg_one) loop(kg_s,kg_rank,kg_input,kg_output,kg_mask,kg_keep,next_input,kg_written)
+block read(re_s:mutbuf,re_rank:u64,re_input:u64,re_output:u64,re_mask:u64,re_keep:u64,re_index:u64,re_written:u64)
+  width:u64 = const() {"value":8}
+  delta:u64 = int.mul.wrap(re_index,width)
+  at:u64 = int.add.wrap(re_input,delta)
+  extent:u64 = call(re_s,at) {"function":"getw"}
+  jump write(re_s,re_rank,re_input,re_output,re_mask,re_keep,re_index,re_written,extent)
+block write(wr_s:mutbuf,wr_rank:u64,wr_input:u64,wr_output:u64,wr_mask:u64,wr_keep:u64,wr_index:u64,wr_written:u64,wr_extent:u64)
+  wr_width:u64 = const() {"value":8}
+  output_delta:u64 = int.mul.wrap(wr_written,wr_width)
+  output_at:u64 = int.add.wrap(wr_output,output_delta)
+  stored:u64 = call(wr_s,output_at,wr_extent) {"function":"putw"}
+  wr_one:u64 = const() {"value":1}
+  new_index:u64 = int.add.wrap(wr_index,wr_one)
+  new_written:u64 = int.add.wrap(wr_written,wr_one)
+  jump loop(wr_s,wr_rank,wr_input,wr_output,wr_mask,wr_keep,new_index,new_written)
+block done(done_written:u64)
+  done_one:u64 = const() {"value":1}
+  encoded:u64 = int.add.wrap(done_written,done_one)
+  ret(encoded)
+end

@@ -1,0 +1,37 @@
+fn rankn_join_extent(r:readbuf,s:mutbuf,list:u64,count:u64,base:u64,axis:u64,action:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(r:readbuf,s:mutbuf,list:u64,count:u64,base:u64,axis:u64,action:u64)
+  zero:u64 = const() {"value":0}
+  jump loop(r,s,list,count,base,axis,action,zero,zero)
+block loop(lo_r:readbuf,lo_s:mutbuf,lo_list:u64,lo_count:u64,lo_base:u64,lo_axis:u64,lo_action:u64,lo_index:u64,lo_sum:u64)
+  more:bool = compare.lt(lo_index,lo_count)
+  branch more match(lo_r,lo_s,lo_list,lo_count,lo_base,lo_axis,lo_action,lo_index,lo_sum) done(lo_sum)
+block match(ma_r:readbuf,ma_s:mutbuf,ma_list:u64,ma_count:u64,ma_base:u64,ma_axis:u64,ma_action:u64,ma_index:u64,ma_sum:u64)
+  node:u64 = call(ma_r,ma_s,ma_list,ma_index) {"function":"rankn_join_get"}
+  extent:u64 = call(ma_s,ma_base,node,ma_axis,ma_action) {"function":"rankn_join_match"}
+  ma_zero:u64 = const() {"value":0}
+  accepted:bool = compare.ne(extent,ma_zero)
+  branch accepted check(ma_r,ma_s,ma_list,ma_count,ma_base,ma_axis,ma_action,ma_index,ma_sum,extent) failed()
+block check(ch_r:readbuf,ch_s:mutbuf,ch_list:u64,ch_count:u64,ch_base:u64,ch_axis:u64,ch_action:u64,ch_index:u64,ch_sum:u64,ch_extent:u64)
+  one:u64 = const() {"value":1}
+  size:u64 = int.sub.wrap(ch_extent,one)
+  maximum:u64 = const() {"value":9223372036854775807}
+  room:u64 = int.sub.wrap(maximum,ch_sum)
+  fits:bool = compare.le(size,room)
+  branch fits advance(ch_r,ch_s,ch_list,ch_count,ch_base,ch_axis,ch_action,ch_index,ch_sum,size) domain(ch_s)
+block advance(ad_r:readbuf,ad_s:mutbuf,ad_list:u64,ad_count:u64,ad_base:u64,ad_axis:u64,ad_action:u64,ad_index:u64,ad_sum:u64,ad_extent:u64)
+  total:u64 = int.add.wrap(ad_sum,ad_extent)
+  ad_one:u64 = const() {"value":1}
+  next:u64 = int.add.wrap(ad_index,ad_one)
+  jump loop(ad_r,ad_s,ad_list,ad_count,ad_base,ad_axis,ad_action,next,total)
+block done(do_sum:u64)
+  do_one:u64 = const() {"value":1}
+  encoded_sum:u64 = int.add.wrap(do_sum,do_one)
+  ret(encoded_sum)
+block domain(dm_s:mutbuf)
+  error:u64 = const() {"value":2}
+  refusal:u64 = call(dm_s,error) {"function":"terror"}
+  ret(refusal)
+block failed()
+  failure:u64 = const() {"value":0}
+  ret(failure)
+end

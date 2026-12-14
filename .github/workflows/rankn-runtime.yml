@@ -1,0 +1,165 @@
+name: Finite rank-N HIA candidates
+
+on:
+  push:
+    branches:
+      - main
+      - codex/hia-native-20261212-runtime
+    paths:
+      - .github/workflows/rankn-runtime.yml
+      - tools/**
+      - tests/**
+      - compatibility/**
+      - validation/native-modules.json
+      - validation/owned-module-package.sha256
+      - validation/owned-session-package.sha256
+      - validation/stack-budget-package.sha256
+  pull_request:
+    paths:
+      - .github/workflows/rankn-runtime.yml
+      - tools/**
+      - tests/**
+      - compatibility/**
+      - validation/native-modules.json
+      - validation/owned-module-package.sha256
+      - validation/owned-session-package.sha256
+      - validation/stack-budget-package.sha256
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Preserve evidence for an already running candidate when another commit arrives.
+concurrency:
+  group: finite-rankn-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  source-and-readers:
+    name: Exact source composition and reader controls
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Check out the candidate
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+
+      - name: Check both complete source compositions and independent reader controls
+        run: |
+          python3.12 -I -S -B tools/current_runtime/rankn_runtime/qualify.py \
+            --source-only --output "$RUNNER_TEMP/rankn-source"
+
+      - name: Preserve complete source-only evidence
+        if: always()
+        run: |
+          python3.12 -I -S -B tools/archive_evidence.py \
+            --output "$RUNNER_TEMP/rankn-source-archive" \
+            --root "runner-temp=$RUNNER_TEMP" \
+            --include runner-temp/rankn-source
+
+      - name: Upload source-only evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: finite-rankn-source-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/rankn-source-archive/native-evidence.tar
+            ${{ runner.temp }}/rankn-source-archive/manifest.json
+            ${{ runner.temp }}/rankn-source-archive/SHA256SUMS
+          if-no-files-found: error
+          compression-level: 6
+          retention-days: 14
+
+  actual-finite-candidates:
+    name: Cold F32-1525 and F64-1539 native versus Torch
+    needs: source-and-readers
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    env:
+      ATEN_CPU_CAPABILITY: avx2
+      OMP_NUM_THREADS: "1"
+      MKL_NUM_THREADS: "1"
+      OPENBLAS_NUM_THREADS: "1"
+    steps:
+      - name: Check out the candidate
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+
+      - name: Check out the fixed Hepta toolchain sources
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: f33d8da316de8fdf27b504371f1a5310997ff548
+          path: .toolchain/hepta
+          persist-credentials: false
+          fetch-depth: 1
+          sparse-checkout-cone-mode: true
+          sparse-checkout: |
+            hepta
+            tools
+            examples/hia_bootstrap
+            docs
+
+      - name: Rebuild the exact native HIA module compiler and linker
+        run: |
+          python3.12 -I -S -B tools/current_runtime/rankn_toolchain/bootstrap.py \
+            --upstream "$GITHUB_WORKSPACE/.toolchain/hepta" \
+            --output "$RUNNER_TEMP/rankn-toolchain"
+
+      - name: Install the locked official CPU Torch and NumPy references
+        run: |
+          python3.12 -m venv "$RUNNER_TEMP/rankn-oracle"
+          oracle_python="$RUNNER_TEMP/rankn-oracle/bin/python"
+          mkdir -p build "$RUNNER_TEMP/rankn-wheels"
+          "$oracle_python" -I -B -m pip install --disable-pip-version-check --no-cache-dir \
+            --report build/pytorch-reference-support-install.json \
+            -r compatibility/pytorch-reference-requirements.txt
+          oracle_wheel_url="$(python3.12 -I -S -B -c 'import json; from pathlib import Path; wheel=json.loads(Path("compatibility/pytorch-oracle-lock.json").read_bytes())["oracle"]["wheel"]; print(wheel["url"] + "#sha256=" + wheel["sha256"])')"
+          "$oracle_python" -I -B -m pip install --disable-pip-version-check --no-cache-dir \
+            --report build/pytorch-install.json "$oracle_wheel_url"
+          "$oracle_python" -I -B -m pip download --disable-pip-version-check --no-cache-dir \
+            --no-deps --require-hashes --dest "$RUNNER_TEMP/rankn-wheels" \
+            -r compatibility/pytorch-reference-requirements.txt "$oracle_wheel_url"
+
+      - name: Run both complete cold candidates, exact references, replay, and successor controls
+        run: |
+          python3.12 -I -S -B tools/current_runtime/rankn_runtime/qualify.py \
+            --compiler "$RUNNER_TEMP/rankn-toolchain/hepta-stack-budget/native/stack-module-compiler" \
+            --linker "$RUNNER_TEMP/rankn-toolchain/hepta-current-entropy/generator-session-linker" \
+            --oracle-python "$RUNNER_TEMP/rankn-oracle/bin/python" \
+            --wheel "$RUNNER_TEMP/rankn-wheels/torch-2.15.0+cpu-cp312-cp312-manylinux_2_28_x86_64.whl" \
+            --output "$RUNNER_TEMP/rankn-qualification"
+
+      # Full original records are kept on failure too. Successful transport does
+      # not override the failed producer, nor qualify original35 or full PyTorch.
+      - name: Archive original cold builds, process streams, owners, references, and wheels
+        if: always()
+        run: |
+          python3.12 -I -S -B tools/archive_evidence.py \
+            --output "$RUNNER_TEMP/rankn-evidence-archive" \
+            --root "runner-temp=$RUNNER_TEMP" --root "workspace=$GITHUB_WORKSPACE" \
+            --include runner-temp/rankn-qualification \
+            --include runner-temp/rankn-toolchain \
+            --include runner-temp/rankn-wheels \
+            --include workspace/build/pytorch-install.json \
+            --include workspace/build/pytorch-reference-support-install.json \
+            --include workspace/compatibility/pytorch-oracle-lock.json \
+            --include workspace/compatibility/pytorch-reference-requirements.txt \
+            --include workspace/.github/workflows/rankn-runtime.yml
+
+      - name: Upload full finite-candidate evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: finite-rankn-native-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/rankn-evidence-archive/native-evidence.tar
+            ${{ runner.temp }}/rankn-evidence-archive/manifest.json
+            ${{ runner.temp }}/rankn-evidence-archive/SHA256SUMS
+          if-no-files-found: error
+          compression-level: 6
+          retention-days: 14

@@ -1,0 +1,29 @@
+fn rankn_index_select_values_valid(s:mutbuf,indices:u64,count:u64,extent:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,indices:u64,count:u64,extent:u64)
+  zero:u64 = const() {"value":0}
+  jump loop(s,indices,count,extent,zero)
+block loop(lo_s:mutbuf,lo_indices:u64,lo_count:u64,lo_extent:u64,lo_position:u64)
+  more:bool = compare.lt(lo_position,lo_count)
+  branch more read(lo_s,lo_indices,lo_count,lo_extent,lo_position) done()
+block read(re_s:mutbuf,re_indices:u64,re_count:u64,re_extent:u64,re_position:u64)
+  word:u64 = call(re_s,re_indices,re_position) {"function":"rankn_i64_multi_load"}
+  re_zero:u64 = const() {"value":0}
+  error:u64 = call(re_s,re_zero) {"function":"getw"}
+  readable:bool = compare.eq(error,re_zero)
+  branch readable bound(re_s,re_indices,re_count,re_extent,re_position,word) failed()
+block bound(bo_s:mutbuf,bo_indices:u64,bo_count:u64,bo_extent:u64,bo_position:u64,bo_word:u64)
+  inside:bool = compare.lt(bo_word,bo_extent)
+  one:u64 = const() {"value":1}
+  next:u64 = int.add.wrap(bo_position,one)
+  branch inside loop(bo_s,bo_indices,bo_count,bo_extent,next) domain(bo_s)
+block domain(do_s:mutbuf)
+  domain_error:u64 = const() {"value":2}
+  refused:u64 = call(do_s,domain_error) {"function":"terror"}
+  ret(refused)
+block failed()
+  failure:u64 = const() {"value":0}
+  ret(failure)
+block done()
+  success:u64 = const() {"value":1}
+  ret(success)
+end

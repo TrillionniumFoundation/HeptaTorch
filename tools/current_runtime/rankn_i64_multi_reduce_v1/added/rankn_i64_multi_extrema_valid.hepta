@@ -1,0 +1,36 @@
+fn rankn_i64_multi_extrema_valid(s:mutbuf,node:u64,mask:u64,action:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,node:u64,mask:u64,action:u64)
+  one:u64 = const() {"value":1}
+  sum:bool = compare.eq(action,one)
+  branch sum success() prepare(s,node,mask)
+block prepare(pr_s:mutbuf,pr_node:u64,pr_mask:u64)
+  p:u64 = call(pr_s,pr_node) {"function":"dptr"}
+  rank:u64 = call(pr_s,p) {"function":"getw"}
+  shape:u64 = call(pr_s,pr_node) {"function":"rankn_shape_base"}
+  zero:u64 = const() {"value":0}
+  jump loop(pr_s,rank,shape,pr_mask,zero)
+block loop(lo_s:mutbuf,lo_rank:u64,lo_shape:u64,lo_mask:u64,lo_axis:u64)
+  more:bool = compare.lt(lo_axis,lo_rank)
+  branch more dimension(lo_s,lo_rank,lo_shape,lo_mask,lo_axis) success()
+block dimension(di_s:mutbuf,di_rank:u64,di_shape:u64,di_mask:u64,di_axis:u64)
+  width:u64 = const() {"value":8}
+  delta:u64 = int.mul.wrap(di_axis,width)
+  at:u64 = int.add.wrap(di_shape,delta)
+  extent:u64 = call(di_s,at) {"function":"getw"}
+  di_one:u64 = const() {"value":1}
+  bit:u64 = int.shl.checked(di_one,di_axis)
+  selected:u64 = bit.and(di_mask,bit)
+  di_zero:u64 = const() {"value":0}
+  reduced:bool = compare.ne(selected,di_zero)
+  empty:bool = compare.eq(extent,di_zero)
+  invalid:bool = bool.and(reduced,empty)
+  next:u64 = int.add.wrap(di_axis,di_one)
+  branch invalid refuse(di_s) loop(di_s,di_rank,di_shape,di_mask,next)
+block refuse(re_s:mutbuf)
+  code:u64 = const() {"value":2}
+  refused:u64 = call(re_s,code) {"function":"terror"}
+  ret(refused)
+block success()
+  accepted:u64 = const() {"value":1}
+  ret(accepted)
+end

@@ -1,0 +1,13 @@
+# Complete clone1888 qualification originals
+
+The four parts in archive-index.json reconstruct clone1888-actual-qualification.tar.xz: 30,354,560 bytes, SHA-256 7608f3c2ac5e47e8f02ab94e8524820de0c3c9b8dcc33bd2f0c3e8dd0b36ea22. Concatenate part-000.xz.bin through part-003.xz.bin in index order and verify this complete hash. Each part also has its full length, SHA-256, and Git blob identity.
+
+The archive contains 33,204 original files totaling 128,309,956 bytes, plus originals.json. The separate originals.json.xz decompresses to the identical complete inventory: 19,771,978 bytes, SHA-256 74913d87af67dbdad605950394901314054ebdbf780e349e5d852da813089efe. Every file has its original path, length, SHA-256, mode, device, inode, link count, and timestamps.
+
+Originals include both actual Torch references and complete before/after private inventories, both native matrices, all controls, three physical replays, every original process and protocol stream, complete Owner CAS blocks, and source snapshots. The earlier Bool numerical failure, its unchanged assertion, old executed image, and 45 source/build snapshots retain failure status. The fixed executed ELF, aggregate HIA, and build report are included.
+
+The two complete fixed cold builds have separate persistent evidence at tools/current_runtime/rankn_clone_common_v1/evidence/boolfix-cold/archive-index.json, first committed under 7e9f15c1. Its archive SHA-256 is ccf75c8b62393152337ae4736d84e920e54f1ccc46eeb6e6ddc1c588e6918394. This archive contains that original manifest and receipt without duplicating the entire cold pair.
+
+archive-receipt.json records full local archive readback: all original files stayed unchanged, every member was streamed and rehashed, and the complete member set matched. capture-originals.py preserves the exact capture script and original paths. Ordered part reconstruction and decompressed inventory hashes were separately verified. Returned Git blob identifiers matched complete local Git object hashes; this does not claim a subsequent network download of every large part.
+
+Filesystem identity fields are capture metadata. Extracting copies is not another cold build, private-oracle qualification, or native execution. The bounded result covers CPU/noAD preserve-format clone for six admitted dtypes and ranks 0–64, the complete 2,817-case main population, the separate 244-case Bool population, and explicit controls. Parent numerical acceptance is not inherited, and neither the whole runtime nor the PyTorch rewrite is declared complete. Exact counts and identities are in tests/rankn_clone_common_v1/reports/qualification.json.

@@ -1,0 +1,36 @@
+fn rankn_join_shape(s:mutbuf,base:u64,rank:u64,axis:u64,action:u64,extent:u64,shape:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,base:u64,rank:u64,axis:u64,action:u64,extent:u64,shape:u64)
+  source:u64 = call(s,base) {"function":"rankn_shape_base"}
+  zero:u64 = const() {"value":0}
+  jump loop(s,source,rank,axis,action,extent,shape,zero)
+block loop(lo_s:mutbuf,lo_source:u64,lo_rank:u64,lo_axis:u64,lo_action:u64,lo_extent:u64,lo_shape:u64,lo_dim:u64)
+  more:bool = compare.lt(lo_dim,lo_rank)
+  branch more choose(lo_s,lo_source,lo_rank,lo_axis,lo_action,lo_extent,lo_shape,lo_dim) done()
+block choose(ch_s:mutbuf,ch_source:u64,ch_rank:u64,ch_axis:u64,ch_action:u64,ch_extent:u64,ch_shape:u64,ch_dim:u64)
+  selected:bool = compare.eq(ch_dim,ch_axis)
+  branch selected store(ch_s,ch_source,ch_rank,ch_axis,ch_action,ch_extent,ch_shape,ch_dim,ch_extent) inherited(ch_s,ch_source,ch_rank,ch_axis,ch_action,ch_extent,ch_shape,ch_dim)
+block inherited(in_s:mutbuf,in_source:u64,in_rank:u64,in_axis:u64,in_action:u64,in_extent:u64,in_shape:u64,in_dim:u64)
+  two:u64 = const() {"value":2}
+  stacking:bool = compare.eq(in_action,two)
+  after:bool = compare.gt(in_dim,in_axis)
+  shifted:bool = bool.and(stacking,after)
+  one:u64 = const() {"value":1}
+  prior_dim:u64 = int.sub.wrap(in_dim,one)
+  source_dim:u64 = select(shifted,prior_dim,in_dim)
+  width:u64 = const() {"value":8}
+  source_delta:u64 = int.mul.wrap(source_dim,width)
+  source_at:u64 = int.add.wrap(in_source,source_delta)
+  source_extent:u64 = call(in_s,source_at) {"function":"getw"}
+  jump store(in_s,in_source,in_rank,in_axis,in_action,in_extent,in_shape,in_dim,source_extent)
+block store(st_s:mutbuf,st_source:u64,st_rank:u64,st_axis:u64,st_action:u64,st_extent:u64,st_shape:u64,st_dim:u64,st_value:u64)
+  st_width:u64 = const() {"value":8}
+  output_delta:u64 = int.mul.wrap(st_dim,st_width)
+  output_at:u64 = int.add.wrap(st_shape,output_delta)
+  stored:u64 = call(st_s,output_at,st_value) {"function":"putw"}
+  st_one:u64 = const() {"value":1}
+  next:u64 = int.add.wrap(st_dim,st_one)
+  jump loop(st_s,st_source,st_rank,st_axis,st_action,st_extent,st_shape,next)
+block done()
+  success:u64 = const() {"value":1}
+  ret(success)
+end

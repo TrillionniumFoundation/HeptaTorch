@@ -1,0 +1,363 @@
+name: Common HIA 1877, clone1888 and scalar1893 versus fixed Torch
+
+on:
+  push:
+    branches: [codex/hia-native-20261213-unified-7806]
+    paths:
+      - .github/workflows/combined-native.yml
+      - tools/current_runtime/rankn_combined_v1/**
+      - tools/current_runtime/rankn_clone_common_v1/**
+      - tools/current_runtime/scalar_i64_decimal_v1/**
+      - tools/current_runtime/rankn_unified_v1/**
+      - tools/current_runtime/linker_input32_v1/**
+      - tools/current_runtime/rankn_source_pipeline_v1/**
+      - tools/strict_private_reference_v1/**
+      - tests/check_stage_capture.py
+      - tests/rankn_combined_v1/**
+      - tests/rankn_combined_float_v1/**
+      - tests/rankn_clone_common_v1/**
+      - tests/rankn_clone_parent_v1/**
+      - tests/rankn_clone_float_extended_v1/**
+      - tests/rankn_closure_common_v1/**
+      - tests/rankn_clone_fill_v1/**
+      - tests/scalar_i64_decimal_v1/**
+      - tests/rankn_half_arithmetic_v1/**
+      - tests/rankn_relu_v1/**
+      - '!tests/**/reports/**'
+      - '!tests/**/evidence/**'
+      - '!tests/**/*.md'
+      - '!tests/**/qualification.json'
+      - '!tests/rankn_half_arithmetic_v1/reference-manifest.json'
+      - '!tests/rankn_clone_common_v1/reference-manifest.json'
+      - '!tests/rankn_clone_common_v1/bool_probe_v1/reference-manifest.json'
+      - '!tests/rankn_clone_float_extended_v1/reference-pins.json'
+      - '!tools/**/*.md'
+      - '!tools/**/validation.json'
+      - '!tools/**/reports/**'
+      - '!tools/**/evidence/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: combined1877-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  actual-native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    defaults:
+      run:
+        shell: python3.12 -I -S -B tools/strict_private_reference_v1/capture.py {0}
+    env:
+      ATEN_CPU_CAPABILITY: avx2
+      OMP_NUM_THREADS: "1"
+      MKL_NUM_THREADS: "1"
+      OPENBLAS_NUM_THREADS: "1"
+    steps:
+      - name: Check out the exact candidate
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - name: Check captured runtime discovery and process isolation
+        run: |
+          python3.12 -I -S -B tests/check_stage_capture.py \
+            --output "$RUNNER_TEMP/combined-ci/capture-controls"
+      - name: Check out the fixed HIA toolchain sources
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: f33d8da316de8fdf27b504371f1a5310997ff548
+          path: .toolchain/hepta
+          persist-credentials: false
+          fetch-depth: 1
+          sparse-checkout: |
+            hepta
+            tools
+            examples/hia_bootstrap
+            docs
+      - name: Rebuild native tools from pinned sources
+        run: |
+          mkdir -p "$RUNNER_TEMP/combined-ci"
+          python3.12 -I -S -B tools/current_runtime/rankn_toolchain/bootstrap.py \
+            --upstream "$GITHUB_WORKSPACE/.toolchain/hepta" \
+            --output "$RUNNER_TEMP/combined-ci/toolchain"
+          python3.12 -I -S -B tools/current_runtime/linker_input32_v1/build.py \
+            --upstream "$GITHUB_WORKSPACE/.toolchain/hepta" \
+            --stack-build "$RUNNER_TEMP/combined-ci/toolchain/hepta-stack-budget" \
+            --output "$RUNNER_TEMP/combined-ci/linker32"
+      - name: Install fixed official reference and copy an independent complete interpreter
+        run: |
+          python3.12 -m venv "$RUNNER_TEMP/combined-ci/installed-reference"
+          oracle_python="$RUNNER_TEMP/combined-ci/installed-reference/bin/python"
+          mkdir -p "$RUNNER_TEMP/combined-ci/wheels"
+          "$oracle_python" -I -B -m pip install --disable-pip-version-check --no-cache-dir --no-compile \
+            --require-hashes --report "$RUNNER_TEMP/combined-ci/support-install.json" \
+            -r compatibility/pytorch-reference-requirements.txt
+          oracle_wheel_url="$(python3.12 -I -S -B -c 'import json; from pathlib import Path; wheel=json.loads(Path("compatibility/pytorch-oracle-lock.json").read_bytes())["oracle"]["wheel"]; print(wheel["url"] + "#sha256=" + wheel["sha256"])')"
+          "$oracle_python" -I -B -m pip download --disable-pip-version-check --no-cache-dir \
+            --no-deps --require-hashes --dest "$RUNNER_TEMP/combined-ci/wheels" "$oracle_wheel_url"
+          oracle_wheel="$RUNNER_TEMP/combined-ci/wheels/torch-2.15.0+cpu-cp312-cp312-manylinux_2_28_x86_64.whl"
+          "$oracle_python" -I -B -m pip install --disable-pip-version-check --no-cache-dir --no-compile \
+            --report "$RUNNER_TEMP/combined-ci/torch-install.json" "$oracle_wheel"
+          python3.12 -I -S -B tools/strict_private_reference_v1/prepare.py \
+            --installed-prefix "$RUNNER_TEMP/combined-ci/installed-reference" \
+            --wheel "$oracle_wheel" --output "$RUNNER_TEMP/combined-ci/private-reference" \
+            --manifest "$RUNNER_TEMP/combined-ci/private-copy-manifest.json" \
+            --report "$RUNNER_TEMP/combined-ci/private-preparation.json"
+      - name: Reconstruct all fixed parents and cold-build the combined image twice
+        run: |
+          python3.12 -I -S -B tools/current_runtime/rankn_source_pipeline_v1/build.py \
+            --output "$RUNNER_TEMP/combined-ci/parent1660"
+          for suffix in cold1 cold2; do
+            python3.12 -I -S -B tools/current_runtime/rankn_combined_v1/build.py \
+              --float-source "$RUNNER_TEMP/combined-ci/parent1660/aggregate.hepta" \
+              --compiler "$RUNNER_TEMP/combined-ci/toolchain/hepta-stack-budget/native/stack-module-compiler" \
+              --linker "$RUNNER_TEMP/combined-ci/linker32/generator-session-linker32" \
+              --output "$RUNNER_TEMP/combined-ci/combined-$suffix"
+          done
+          python3.12 -I -S -B tests/rankn_combined_v1/relu.py cold-pair \
+            --first "$RUNNER_TEMP/combined-ci/combined-cold1/native/build.json" \
+            --second "$RUNNER_TEMP/combined-ci/combined-cold2/native/build.json" \
+            --output "$RUNNER_TEMP/combined-ci/combined-cold-pair.json"
+      - name: Collect complete actual Torch reference populations
+        run: |
+          private_python="$RUNNER_TEMP/combined-ci/private-reference/bin/python3.12"
+          for suite in relu half_arithmetic; do
+            extra=()
+            if [ "$suite" = half_arithmetic ]; then
+              extra=(--prefix "$RUNNER_TEMP/combined-ci/private-reference")
+            fi
+            "$private_python" -I -B "tests/rankn_${suite}_v1/reference.py" \
+              --wheel "$RUNNER_TEMP/combined-ci/private-reference/pytorch-reference-wheel.whl" \
+              --lock "$RUNNER_TEMP/combined-ci/private-reference/strict-oracle.lock" \
+              --copied-manifest "$RUNNER_TEMP/combined-ci/private-copy-manifest.json" \
+              --output "$RUNNER_TEMP/combined-ci/reference-$suite" "${extra[@]}"
+          done
+          previous_manifest=tests/rankn_half_arithmetic_v1/reference-manifest.json
+          if [ -f "$previous_manifest" ]; then
+            preserved_manifest="$RUNNER_TEMP/combined-ci/checkout-half-reference-manifest.json"
+            test ! -e "$preserved_manifest"
+            mv "$previous_manifest" "$preserved_manifest"
+            sha256sum "$preserved_manifest"
+          fi
+          python3.12 -I -S -B tests/rankn_half_arithmetic_v1/pin_reference.py \
+            --reference "$RUNNER_TEMP/combined-ci/reference-half_arithmetic"
+      - name: Execute both full native matrices, lifetime controls, and complete physical replay
+        run: |
+          selected_build="$RUNNER_TEMP/combined-ci/combined-cold2/native"
+          for suite in relu half; do
+            reference_suffix="$suite"
+            if [ "$suite" = half ]; then reference_suffix=half_arithmetic; fi
+            reference_args=(--reference "$RUNNER_TEMP/combined-ci/reference-$reference_suffix")
+            python3.12 -I -S -B "tests/rankn_combined_v1/$suite.py" native \
+              --binary "$selected_build/heptatorch" --build-report "$selected_build/build.json" \
+              "${reference_args[@]}" --output "$RUNNER_TEMP/combined-ci/$suite-matrix"
+            python3.12 -I -S -B "tests/rankn_combined_v1/$suite.py" replay \
+              --execution "$RUNNER_TEMP/combined-ci/$suite-matrix" --build-report "$selected_build/build.json" \
+              "${reference_args[@]}" --output "$RUNNER_TEMP/combined-ci/$suite-matrix-replay.json"
+            if [ "$suite" = relu ]; then reference_args=(); fi
+            python3.12 -I -S -B "tests/rankn_combined_v1/$suite.py" controls \
+              --binary "$selected_build/heptatorch" --build-report "$selected_build/build.json" \
+              "${reference_args[@]}" --output "$RUNNER_TEMP/combined-ci/$suite-controls"
+            python3.12 -I -S -B "tests/rankn_combined_v1/$suite.py" replay \
+              --execution "$RUNNER_TEMP/combined-ci/$suite-controls" --build-report "$selected_build/build.json" \
+              "${reference_args[@]}" --output "$RUNNER_TEMP/combined-ci/$suite-controls-replay.json"
+          done
+      - name: Collect all four inherited arithmetic reference populations serially
+        run: |
+          private_prefix="$RUNNER_TEMP/combined-ci/private-reference"
+          private_python="$private_prefix/bin/python3.12"
+          for family in f32_binary f32_div f64_div; do
+            "$private_python" -I -B tests/rankn_combined_float_v1/reference.py \
+              --family "$family" --prefix "$private_prefix" \
+              --copied-manifest "$RUNNER_TEMP/combined-ci/private-copy-manifest.json" \
+              --output "$RUNNER_TEMP/combined-ci/float-reference/$family"
+          done
+          "$private_python" -I -B tests/rankn_combined_float_v1/reference_f64.py \
+            --prefix "$private_prefix" \
+            --copied-manifest "$RUNNER_TEMP/combined-ci/private-copy-manifest.json" \
+            --output "$RUNNER_TEMP/combined-ci/float-reference/f64_binary-portable"
+      - name: Reexecute and replay all inherited arithmetic families and controls
+        run: |
+          selected_report="$RUNNER_TEMP/combined-ci/combined-cold2/native/build.json"
+          python3.12 -I -S -B tests/rankn_combined_float_v1/matrix.py native \
+            --build-report "$selected_report" --output "$RUNNER_TEMP/combined-ci/float-execution"
+          python3.12 -I -S -B tests/rankn_combined_float_v1/matrix.py compare \
+            --build-report "$selected_report" --output "$RUNNER_TEMP/combined-ci/float-execution" \
+            --reference-root "$RUNNER_TEMP/combined-ci/float-reference" \
+            --wheel "$RUNNER_TEMP/combined-ci/private-reference/pytorch-reference-wheel.whl"
+      - name: Cold-build the corrected clone successor twice
+        run: |
+          for suffix in cold1 cold2; do
+            python3.12 -I -S -B tools/current_runtime/rankn_clone_common_v1/build.py \
+              --parent "$RUNNER_TEMP/combined-ci/combined-cold2/composed/aggregate.hepta" \
+              --compiler "$RUNNER_TEMP/combined-ci/toolchain/hepta-stack-budget/native/stack-module-compiler" \
+              --linker "$RUNNER_TEMP/combined-ci/linker32/generator-session-linker32" \
+              --output "$RUNNER_TEMP/combined-ci/clone-$suffix"
+          done
+          python3.12 -I -S -B tools/current_runtime/rankn_clone_common_v1/check_build.py \
+            --first "$RUNNER_TEMP/combined-ci/clone-cold1/native" \
+            --second "$RUNNER_TEMP/combined-ci/clone-cold2/native" \
+            --output "$RUNNER_TEMP/combined-ci/clone-cold-pair.json"
+      - name: Collect fresh main clone and separate Bool reference populations
+        run: |
+          private_prefix="$RUNNER_TEMP/combined-ci/private-reference"
+          private_python="$private_prefix/bin/python3.12"
+          for population in main bool; do
+            clone_suite=tests/rankn_clone_common_v1
+            if [ "$population" = bool ]; then clone_suite="$clone_suite/bool_probe_v1"; fi
+            "$private_python" -I -B "$clone_suite/reference.py" \
+              --prefix "$private_prefix" \
+              --wheel "$private_prefix/pytorch-reference-wheel.whl" \
+              --lock "$private_prefix/strict-oracle.lock" \
+              --copied-manifest "$RUNNER_TEMP/combined-ci/private-copy-manifest.json" \
+              --output "$RUNNER_TEMP/combined-ci/clone-reference-$population"
+            previous_manifest="$clone_suite/reference-manifest.json"
+            if [ -f "$previous_manifest" ]; then
+              preserved_manifest="$RUNNER_TEMP/combined-ci/checkout-clone-reference-$population-manifest.json"
+              test ! -e "$preserved_manifest"
+              mv "$previous_manifest" "$preserved_manifest"
+              sha256sum "$preserved_manifest"
+            fi
+            python3.12 -I -S -B "$clone_suite/pin_reference.py" \
+              --reference "$RUNNER_TEMP/combined-ci/clone-reference-$population"
+          done
+      - name: Execute and replay both clone populations and all clone controls
+        run: |
+          selected_build="$RUNNER_TEMP/combined-ci/clone-cold2/native"
+          for population in main bool; do
+            clone_suite=tests/rankn_clone_common_v1
+            if [ "$population" = bool ]; then clone_suite="$clone_suite/bool_probe_v1"; fi
+            python3.12 -I -S -B "$clone_suite/native.py" \
+              --binary "$selected_build/heptatorch" --build-report "$selected_build/build.json" \
+              --reference "$RUNNER_TEMP/combined-ci/clone-reference-$population" \
+              --output "$RUNNER_TEMP/combined-ci/clone-matrix-$population"
+            python3.12 -I -S -B "$clone_suite/replay.py" \
+              --execution "$RUNNER_TEMP/combined-ci/clone-matrix-$population" \
+              --build-report "$selected_build/build.json" \
+              --reference "$RUNNER_TEMP/combined-ci/clone-reference-$population" \
+              --output "$RUNNER_TEMP/combined-ci/clone-matrix-$population-replay.json"
+          done
+          python3.12 -I -S -B tests/rankn_clone_common_v1/controls.py \
+            --binary "$selected_build/heptatorch" --build-report "$selected_build/build.json" \
+            --reference "$RUNNER_TEMP/combined-ci/clone-reference-main" \
+            --output "$RUNNER_TEMP/combined-ci/clone-controls"
+          python3.12 -I -S -B tests/rankn_clone_common_v1/controls.py \
+            --replay "$RUNNER_TEMP/combined-ci/clone-controls" --build-report "$selected_build/build.json" \
+            --reference "$RUNNER_TEMP/combined-ci/clone-reference-main" \
+            --output "$RUNNER_TEMP/combined-ci/clone-controls-replay.json"
+      - name: Rerun and replay all 5082 inherited recipes on the clone successor
+        run: |
+          for phase in native verify; do
+            python3.12 -I -S -B tests/rankn_clone_parent_v1/matrix.py "$phase" \
+              --build-report "$RUNNER_TEMP/combined-ci/clone-cold2/native/build.json" \
+              --output "$RUNNER_TEMP/combined-ci/clone-parent" \
+              --relu-reference "$RUNNER_TEMP/combined-ci/reference-relu" \
+              --half-reference "$RUNNER_TEMP/combined-ci/reference-half_arithmetic" \
+              --float-reference-root "$RUNNER_TEMP/combined-ci/float-reference" \
+              --wheel "$RUNNER_TEMP/combined-ci/private-reference/pytorch-reference-wheel.whl"
+          done
+          python3.12 -I -S -B tests/rankn_clone_parent_v1/check_supervisor.py \
+            --execution "$RUNNER_TEMP/combined-ci/clone-parent" \
+            --output "$RUNNER_TEMP/combined-ci/clone-parent/supervisor-replay.json"
+      - name: Collect and pin all four complete extended float references
+        run: |
+          python3.12 -I -S -B tools/strict_private_reference_v1/collect_extended_v1.py \
+            --prefix "$RUNNER_TEMP/combined-ci/private-reference" \
+            --copied-manifest "$RUNNER_TEMP/combined-ci/private-copy-manifest.json" \
+            --output "$RUNNER_TEMP/combined-ci/extended-reference"
+          previous_manifest=tests/rankn_clone_float_extended_v1/reference-pins.json
+          if [ -f "$previous_manifest" ]; then
+            preserved_manifest="$RUNNER_TEMP/combined-ci/checkout-extended-reference-pins.json"
+            test ! -e "$preserved_manifest"
+            mv "$previous_manifest" "$preserved_manifest"
+            sha256sum "$preserved_manifest"
+          fi
+          python3.12 -I -S -B tests/rankn_clone_float_extended_v1/pin_reference.py \
+            --reference-root "$RUNNER_TEMP/combined-ci/extended-reference"
+      - name: Run all seventeen extended float stages on the corrected clone image
+        run: |
+          python3.12 -I -S -B tests/rankn_clone_float_extended_v1/matrix.py all \
+            --build-report "$RUNNER_TEMP/combined-ci/clone-cold2/native/build.json" \
+            --reference-root "$RUNNER_TEMP/combined-ci/extended-reference" \
+            --wheel "$RUNNER_TEMP/combined-ci/private-reference/pytorch-reference-wheel.whl" \
+            --output "$RUNNER_TEMP/combined-ci/extended-float"
+      - name: Execute and replay the original where population and protocol controls
+        run: |
+          selected_build="$RUNNER_TEMP/combined-ci/clone-cold2/native"
+          python3.12 -I -S -B tests/rankn_closure_common_v1/where.py \
+            --binary "$selected_build/heptatorch" --build-report "$selected_build/build.json" \
+            --output "$RUNNER_TEMP/combined-ci/closure-where"
+          python3.12 -I -S -B tests/rankn_closure_common_v1/replay.py \
+            --execution "$RUNNER_TEMP/combined-ci/closure-where" --build-report "$selected_build/build.json" \
+            --output "$RUNNER_TEMP/combined-ci/closure-where-replay.json"
+          python3.12 -I -S -B tests/rankn_closure_common_v1/controls.py \
+            --output "$RUNNER_TEMP/combined-ci/closure-wire-controls.json"
+      - name: Recheck complete fill reference custody and the implemented strict leaf scope
+        run: |
+          command -v node
+          node --version
+          python3.12 -I -S -B tests/rankn_clone_fill_v1/reference.py prepare \
+            --output "$RUNNER_TEMP/combined-ci/fill-reference"
+          python3.12 -I -S -B tests/rankn_clone_fill_v1/reference.py verify \
+            --reference "$RUNNER_TEMP/combined-ci/fill-reference"
+          selected_build="$RUNNER_TEMP/combined-ci/clone-cold2/native"
+          python3.12 -I -S -B tests/rankn_clone_fill_v1/matrix.py \
+            --binary "$selected_build/heptatorch" --build-report "$selected_build/build.json" \
+            --reference "$RUNNER_TEMP/combined-ci/fill-reference" \
+            --output "$RUNNER_TEMP/combined-ci/closure-fill"
+      - name: Cold-build and qualify the original decimal int64 scalar successor
+        run: |
+          parent_build="$RUNNER_TEMP/combined-ci/clone-cold2/native"
+          for suffix in cold1 cold2; do
+            python3.12 -I -S -B tools/current_runtime/scalar_i64_decimal_v1/build.py \
+              --parent "$parent_build/runtime.hepta" \
+              --compiler "$parent_build/toolchain/stack-module-compiler" \
+              --linker "$parent_build/toolchain/stack-linker-session" \
+              --output "$RUNNER_TEMP/combined-ci/scalar-$suffix"
+          done
+          cmp "$RUNNER_TEMP/combined-ci/scalar-cold1/native/heptatorch" \
+            "$RUNNER_TEMP/combined-ci/scalar-cold2/native/heptatorch"
+          selected_build="$RUNNER_TEMP/combined-ci/scalar-cold2/native"
+          python3.12 -I -S -B tests/scalar_i64_decimal_v1/matrix.py \
+            --binary "$selected_build/heptatorch" --build-report "$selected_build/build.json" \
+            --reference "$RUNNER_TEMP/combined-ci/fill-reference" \
+            --output "$RUNNER_TEMP/combined-ci/scalar-matrix"
+      - name: Preserve complete original records on success or failure
+        if: always()
+        shell: bash
+        run: |
+          python3.12 -I -S -B tools/archive_evidence.py \
+            --output "$RUNNER_TEMP/combined-evidence" \
+            --root "runner-temp=$RUNNER_TEMP" --root "workspace=$GITHUB_WORKSPACE" \
+            --include runner-temp/combined-ci \
+            --include workspace/.github/workflows/combined-native.yml \
+            --include workspace/tools/strict_private_reference_v1 \
+            --include workspace/tests/check_stage_capture.py \
+            --include workspace/tools/current_runtime/rankn_source_pipeline_v1 \
+            --include workspace/tests/rankn_combined_float_v1 \
+            --include workspace/tools/current_runtime/rankn_clone_common_v1 \
+            --include workspace/tests/rankn_clone_common_v1 \
+            --include workspace/tests/rankn_clone_parent_v1 \
+            --include workspace/tests/rankn_clone_float_extended_v1 \
+            --include workspace/tests/rankn_closure_common_v1 \
+            --include workspace/tests/rankn_clone_fill_v1 \
+            --include workspace/tools/current_runtime/scalar_i64_decimal_v1 \
+            --include workspace/tests/scalar_i64_decimal_v1 \
+            --include workspace/tests/rankn_half_arithmetic_v1/reference-manifest.json
+      - name: Upload complete raw evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: hia-common-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/combined-evidence/native-evidence.tar
+            ${{ runner.temp }}/combined-evidence/manifest.json
+            ${{ runner.temp }}/combined-evidence/SHA256SUMS
+          if-no-files-found: error
+          compression-level: 6
+          retention-days: 14

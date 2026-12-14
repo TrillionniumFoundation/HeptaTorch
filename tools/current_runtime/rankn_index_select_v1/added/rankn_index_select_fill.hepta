@@ -1,0 +1,61 @@
+fn rankn_index_select_fill(s:mutbuf,source:u64,indices:u64,output:u64,axis:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,source:u64,indices:u64,output:u64,axis:u64)
+  output_p:u64 = call(s,output) {"function":"dptr"}
+  count_field:u64 = const() {"value":8}
+  count_at:u64 = int.add.wrap(output_p,count_field)
+  count:u64 = call(s,count_at) {"function":"getw"}
+  zero:u64 = const() {"value":0}
+  empty_output:bool = compare.eq(count,zero)
+  branch empty_output done() geometry(s,source,indices,output,axis,count)
+block geometry(ge_s:mutbuf,ge_source:u64,ge_indices:u64,ge_output:u64,ge_axis:u64,ge_count:u64)
+  index_p:u64 = call(ge_s,ge_indices) {"function":"dptr"}
+  index_count_field:u64 = const() {"value":8}
+  index_count_at:u64 = int.add.wrap(index_p,index_count_field)
+  index_count:u64 = call(ge_s,index_count_at) {"function":"getw"}
+  extent:u64 = call(ge_s,ge_source,ge_axis) {"function":"rankn_i64_dim_extent"}
+  inner:u64 = call(ge_s,ge_source,ge_axis) {"function":"rankn_i64_dim_inner"}
+  ge_zero:u64 = const() {"value":0}
+  valid_indices:bool = compare.ne(index_count,ge_zero)
+  valid_extent:bool = compare.ne(extent,ge_zero)
+  valid_inner:bool = compare.ne(inner,ge_zero)
+  valid_shape:bool = bool.and(valid_indices,valid_extent)
+  valid_all:bool = bool.and(valid_shape,valid_inner)
+  mode:u64 = call(ge_s,ge_source,ge_output,ge_axis) {"function":"rankn_index_select_bool_mode"}
+  branch valid_all loop(ge_s,ge_source,ge_indices,ge_output,ge_count,index_count,extent,inner,ge_zero,mode) corrupt(ge_s)
+block loop(lo_s:mutbuf,lo_source:u64,lo_indices:u64,lo_output:u64,lo_count:u64,lo_index_count:u64,lo_extent:u64,lo_inner:u64,lo_position:u64,lo_mode:u64)
+  more:bool = compare.lt(lo_position,lo_count)
+  branch more index(lo_s,lo_source,lo_indices,lo_output,lo_count,lo_index_count,lo_extent,lo_inner,lo_position,lo_mode) done()
+block index(ix_s:mutbuf,ix_source:u64,ix_indices:u64,ix_output:u64,ix_count:u64,ix_index_count:u64,ix_extent:u64,ix_inner:u64,ix_position:u64,ix_mode:u64)
+  rows:u64 = int.div.checked(ix_position,ix_inner)
+  index_position:u64 = int.rem.checked(rows,ix_index_count)
+  selected:u64 = call(ix_s,ix_indices,index_position) {"function":"rankn_i64_multi_load"}
+  ix_zero:u64 = const() {"value":0}
+  load_error:u64 = call(ix_s,ix_zero) {"function":"getw"}
+  loaded:bool = compare.eq(load_error,ix_zero)
+  valid_index:bool = compare.lt(selected,ix_extent)
+  valid_load:bool = bool.and(loaded,valid_index)
+  branch valid_load coordinate(ix_s,ix_source,ix_indices,ix_output,ix_count,ix_index_count,ix_extent,ix_inner,ix_position,rows,selected,ix_mode) corrupt(ix_s)
+block coordinate(co_s:mutbuf,co_source:u64,co_indices:u64,co_output:u64,co_count:u64,co_index_count:u64,co_extent:u64,co_inner:u64,co_position:u64,co_rows:u64,co_selected:u64,co_mode:u64)
+  outer:u64 = int.div.checked(co_rows,co_index_count)
+  within:u64 = int.rem.checked(co_position,co_inner)
+  outer_extent:u64 = int.mul.wrap(outer,co_extent)
+  source_row:u64 = int.add.wrap(outer_extent,co_selected)
+  source_begin:u64 = int.mul.wrap(source_row,co_inner)
+  source_position:u64 = int.add.wrap(source_begin,within)
+  copied:u64 = call(co_s,co_source,co_output,source_position,co_position,co_mode) {"function":"rankn_index_select_copy"}
+  co_zero:u64 = const() {"value":0}
+  success:bool = compare.ne(copied,co_zero)
+  co_one:u64 = const() {"value":1}
+  next:u64 = int.add.wrap(co_position,co_one)
+  branch success loop(co_s,co_source,co_indices,co_output,co_count,co_index_count,co_extent,co_inner,next,co_mode) failed()
+block done()
+  complete:u64 = const() {"value":1}
+  ret(complete)
+block corrupt(cr_s:mutbuf)
+  corruption:u64 = const() {"value":9}
+  refused:u64 = call(cr_s,corruption) {"function":"terror"}
+  ret(refused)
+block failed()
+  failure:u64 = const() {"value":0}
+  ret(failure)
+end

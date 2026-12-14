@@ -1,0 +1,73 @@
+fn rankn_join_command(r:readbuf,o:mutbuf,s:mutbuf,rec:u64,at:u64,floor:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(r:readbuf,o:mutbuf,s:mutbuf,rec:u64,at:u64,floor:u64)
+  eight:u64 = const() {"value":8}
+  version_at:u64 = int.add.wrap(rec,eight)
+  version:u64 = call(r,version_at) {"function":"getr"}
+  one:u64 = const() {"value":1}
+  version_valid:bool = compare.eq(version,one)
+  branch version_valid fields(r,o,s,rec,at,floor) format(s,o,at)
+block fields(fi_r:readbuf,fi_o:mutbuf,fi_s:mutbuf,fi_rec:u64,fi_at:u64,fi_floor:u64)
+  field16:u64 = const() {"value":16}
+  action_at:u64 = int.add.wrap(fi_rec,field16)
+  action:u64 = call(fi_r,action_at) {"function":"getr"}
+  fi_one:u64 = const() {"value":1}
+  fi_two:u64 = const() {"value":2}
+  lower:bool = compare.ge(action,fi_one)
+  upper:bool = compare.le(action,fi_two)
+  action_valid:bool = bool.and(lower,upper)
+  branch action_valid list(fi_r,fi_o,fi_s,fi_rec,fi_at,fi_floor,action) format(fi_s,fi_o,fi_at)
+block list(li_r:readbuf,li_o:mutbuf,li_s:mutbuf,li_rec:u64,li_at:u64,li_floor:u64,li_action:u64)
+  field24:u64 = const() {"value":24}
+  count_at:u64 = int.add.wrap(li_rec,field24)
+  count:u64 = call(li_r,count_at) {"function":"getr"}
+  li_zero:u64 = const() {"value":0}
+  maximum:u64 = const() {"value":65536}
+  nonempty:bool = compare.ne(count,li_zero)
+  bounded:bool = compare.le(count,maximum)
+  count_valid:bool = bool.and(nonempty,bounded)
+  branch count_valid range(li_r,li_o,li_s,li_rec,li_at,li_floor,li_action,count) domain(li_s,li_o,li_at)
+block range(ra_r:readbuf,ra_o:mutbuf,ra_s:mutbuf,ra_rec:u64,ra_at:u64,ra_floor:u64,ra_action:u64,ra_count:u64)
+  field32:u64 = const() {"value":32}
+  list_at_field:u64 = int.add.wrap(ra_rec,field32)
+  list_at:u64 = call(ra_r,list_at_field) {"function":"getr"}
+  ra_eight:u64 = const() {"value":8}
+  list_bytes:u64 = int.mul.wrap(ra_count,ra_eight)
+  range_valid:u64 = call(ra_r,list_at,list_bytes,ra_floor) {"function":"rankn_wire_range"}
+  ra_one:u64 = const() {"value":1}
+  admitted:bool = compare.eq(range_valid,ra_one)
+  branch admitted reserved(ra_r,ra_o,ra_s,ra_rec,ra_at,ra_action,ra_count,list_at) format(ra_s,ra_o,ra_at)
+block reserved(re_r:readbuf,re_o:mutbuf,re_s:mutbuf,re_rec:u64,re_at:u64,re_action:u64,re_count:u64,re_list:u64)
+  field48:u64 = const() {"value":48}
+  reserved_at:u64 = int.add.wrap(re_rec,field48)
+  reserved_a:u64 = call(re_r,reserved_at) {"function":"getr"}
+  field56:u64 = const() {"value":56}
+  reserved_last:u64 = int.add.wrap(re_rec,field56)
+  reserved_b:u64 = call(re_r,reserved_last) {"function":"getr"}
+  all_reserved:u64 = bit.or(reserved_a,reserved_b)
+  re_zero:u64 = const() {"value":0}
+  clear:bool = compare.eq(all_reserved,re_zero)
+  branch clear execute(re_r,re_o,re_s,re_rec,re_at,re_action,re_count,re_list) format(re_s,re_o,re_at)
+block execute(ex_r:readbuf,ex_o:mutbuf,ex_s:mutbuf,ex_rec:u64,ex_at:u64,ex_action:u64,ex_count:u64,ex_list:u64)
+  field40:u64 = const() {"value":40}
+  dim_at:u64 = int.add.wrap(ex_rec,field40)
+  dim:u64 = call(ex_r,dim_at) {"function":"getr"}
+  count_field:u64 = const() {"value":8}
+  startnode:u64 = call(ex_s,count_field) {"function":"getw"}
+  node:u64 = call(ex_r,ex_s,ex_list,ex_count,dim,ex_action) {"function":"rankn_join_tensor"}
+  handle:u64 = call(ex_s,node,startnode) {"function":"rankn_created_result"}
+  ex_zero:u64 = const() {"value":0}
+  end_at:u64 = call(ex_s,ex_o,ex_at,handle,ex_zero) {"function":"rankn_join_emit_response"}
+  ret(end_at)
+block domain(do_s:mutbuf,do_o:mutbuf,do_at:u64)
+  domain_error:u64 = const() {"value":2}
+  domain_failed:u64 = call(do_s,domain_error) {"function":"terror"}
+  jump failed(do_s,do_o,do_at)
+block format(fo_s:mutbuf,fo_o:mutbuf,fo_at:u64)
+  format_error:u64 = const() {"value":7}
+  format_failed:u64 = call(fo_s,format_error) {"function":"terror"}
+  jump failed(fo_s,fo_o,fo_at)
+block failed(fa_s:mutbuf,fa_o:mutbuf,fa_at:u64)
+  fa_zero:u64 = const() {"value":0}
+  failed_end:u64 = call(fa_s,fa_o,fa_at,fa_zero,fa_zero) {"function":"rankn_join_emit_response"}
+  ret(failed_end)
+end

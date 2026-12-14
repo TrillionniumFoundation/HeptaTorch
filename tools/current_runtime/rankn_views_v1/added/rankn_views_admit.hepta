@@ -1,0 +1,63 @@
+fn rankn_views_admit(s:mutbuf,node:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,node:u64)
+  admitted:u64 = call(s,node) {"function":"rankn_index_select_admit"}
+  one:u64 = const() {"value":1}
+  noad:bool = compare.eq(admitted,one)
+  branch noad operation(s,node) failed()
+block operation(op_s:mutbuf,op_node:u64)
+  pointer:u64 = call(op_s,op_node) {"function":"dptr"}
+  operation_field:u64 = const() {"value":40}
+  operation_at:u64 = int.add.wrap(pointer,operation_field)
+  op:u64 = call(op_s,operation_at) {"function":"getw"}
+  zero:u64 = const() {"value":0}
+  no_history:bool = compare.eq(op,zero)
+  branch no_history view_state(op_s,op_node,pointer) unsupported(op_s)
+block view_state(vs_s:mutbuf,vs_node:u64,vs_pointer:u64)
+  view_field:u64 = const() {"value":408}
+  view_at:u64 = int.add.wrap(vs_pointer,view_field)
+  view:u64 = call(vs_s,view_at) {"function":"getw"}
+  flags_field:u64 = const() {"value":664}
+  flags_at:u64 = int.add.wrap(vs_pointer,flags_field)
+  flags:u64 = call(vs_s,flags_at) {"function":"getw"}
+  vs_zero:u64 = const() {"value":0}
+  root:bool = compare.eq(flags,vs_zero)
+  branch root nonview(vs_s,view) held(vs_s,vs_node,view,flags)
+block nonview(nv_s:mutbuf,nv_view:u64)
+  nv_zero:u64 = const() {"value":0}
+  ordinary:bool = compare.eq(nv_view,nv_zero)
+  branch ordinary good() unsupported(nv_s)
+block held(he_s:mutbuf,he_node:u64,he_view:u64,he_flags:u64)
+  he_one:u64 = const() {"value":1}
+  simple_view:bool = compare.eq(he_view,he_one)
+  simple_base:bool = compare.eq(he_flags,he_one)
+  both:bool = bool.and(simple_view,simple_base)
+  branch both base(he_s,he_node) unsupported(he_s)
+block base(ba_s:mutbuf,ba_node:u64)
+  root_node:u64 = call(ba_s,ba_node) {"function":"to_view_base_node"}
+  ba_zero:u64 = const() {"value":0}
+  exists:bool = compare.ne(root_node,ba_zero)
+  branch exists root_admit(ba_s,root_node) failed()
+block root_admit(ra_s:mutbuf,ra_root:u64)
+  root_allowed:u64 = call(ra_s,ra_root) {"function":"rankn_index_select_admit"}
+  ra_one:u64 = const() {"value":1}
+  noad_root:bool = compare.eq(root_allowed,ra_one)
+  branch noad_root root_operation(ra_s,ra_root) failed()
+block root_operation(ro_s:mutbuf,ro_root:u64)
+  root_pointer:u64 = call(ro_s,ro_root) {"function":"dptr"}
+  root_operation_field:u64 = const() {"value":40}
+  root_operation_at:u64 = int.add.wrap(root_pointer,root_operation_field)
+  root_history:u64 = call(ro_s,root_operation_at) {"function":"getw"}
+  ro_zero:u64 = const() {"value":0}
+  no_root_history:bool = compare.eq(root_history,ro_zero)
+  branch no_root_history good() unsupported(ro_s)
+block unsupported(us_s:mutbuf)
+  error:u64 = const() {"value":7}
+  set:u64 = call(us_s,error) {"function":"terror"}
+  ret(set)
+block good()
+  success:u64 = const() {"value":1}
+  ret(success)
+block failed()
+  failure:u64 = const() {"value":0}
+  ret(failure)
+end

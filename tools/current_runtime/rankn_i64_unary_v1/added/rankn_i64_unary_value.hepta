@@ -1,0 +1,35 @@
+fn rankn_i64_unary_value(action:u64,word:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(action:u64,word:u64)
+  zero:u64 = const() {"value":0}
+  negated:u64 = int.sub.wrap(zero,word)
+  one:u64 = const() {"value":1}
+  is_neg:bool = compare.eq(action,one)
+  branch is_neg negative(negated) abs_gate(action,word,negated)
+block negative(ne_word:u64)
+  ret(ne_word)
+block abs_gate(ag_action:u64,ag_word:u64,ag_negated:u64)
+  sign_bit:u64 = const() {"value":9223372036854775808}
+  negative_word:bool = compare.ge(ag_word,sign_bit)
+  two:u64 = const() {"value":2}
+  is_abs:bool = compare.eq(ag_action,two)
+  branch is_abs absolute(ag_word,ag_negated,negative_word) sign_gate(ag_action,ag_word,negative_word)
+block absolute(ab_word:u64,ab_negated:u64,ab_negative:bool)
+  magnitude:u64 = select(ab_negative,ab_negated,ab_word)
+  ret(magnitude)
+block sign_gate(sg_action:u64,sg_word:u64,sg_negative:bool)
+  three:u64 = const() {"value":3}
+  is_sign:bool = compare.eq(sg_action,three)
+  branch is_sign signed_unit(sg_word,sg_negative) invert(sg_word)
+block signed_unit(su_word:u64,su_negative:bool)
+  su_zero:u64 = const() {"value":0}
+  su_one:u64 = const() {"value":1}
+  minus_one:u64 = const() {"value":18446744073709551615}
+  unit:u64 = select(su_negative,minus_one,su_one)
+  is_zero:bool = compare.eq(su_word,su_zero)
+  sign_result:u64 = select(is_zero,su_zero,unit)
+  ret(sign_result)
+block invert(in_word:u64)
+  all_bits:u64 = const() {"value":18446744073709551615}
+  inverted:u64 = bit.xor(in_word,all_bits)
+  ret(inverted)
+end
