@@ -1,6 +1,6 @@
 # Original same-F64 5088 on common2019
 
-Source staging only; no native or Torch qualification is claimed by this checkpoint.
+The complete original 5,088-case group passed fresh Torch collection, native execution, both complete original physical replays, and full evidence publication on the fixed common2019 image. See [the complete qualification](../../reports/common2019_same_f64_5088_v1/README.md). Independent CI and other images remain unqualified by this result.
 
 The complete original 5088 cases, unchanged3288 prefix and1800 appended cases, all88 protocol controls and4 real allocation failures/retries remain required. Only build/source admission and two unknown-opcode injection sites are adapted explicitly, with a complete original run.py inverse. Opcode125 is now registered; both original expected status4 and whole rollback checks remain, using opcode65535.
 
