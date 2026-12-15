@@ -1,0 +1,11 @@
+# 原public SGD五组／283差异完整原件恢复入口
+
+新增八份独立只读恢复源，固定原run49446551338／attempt1／job152209093233／head37d39e664fb73b8ab11c67fd5552e08eb76a45e4及artifact16836126791。完整ZIP741792595字节／SHA256 da4d5bdb8d988d8fcd5a7588bc4d2e4a6324fb1fd831930e87bd8a10c9a74896；完整内层TAR SHA256 7019ec129c19a2860a2a64b10577532dd832b7c4b92f739ed166f32f3cc943a5及39074成员须先核验，再保留全部五组wire／八表Owner、共同原报告和observer、三份进程记录、十一份冻结原源。覆盖4×64＋32＝288步，包含相等和不等的所有步骤，不只选283条差异。
+
+ROOT核14份完整输入共158667字节，八个新源和六个已入仓前驱；完整controller15、workflow10、receiver6、verifier13＋加固3处正逆通过。原bounded ZIP reader与carrier逐字保持，20个controller完整函数保持。receiver继承已修正的单个可选BOM处理，本次只六处任务身份改名。所有URL、来源身份、大小、哈希、有限路径及资源检查保留。
+
+原静态checker d73a62实际exit0：26 Python AST、2 shell、五组288步合成解析、15负向控制和原carrier完整往返通过。合成解析明确不代表历史观测；原UNKNOWN下载没有重试、取消或重放。新入口只发三个固定metadata GET和一个固定原artifact下载，不运行SOURCE／cold／native／Torch或归档代码。
+
+原件解码后独立verify_original.py校核所有wire、完整metadata词、初始和每一步真实Version、逻辑ID到实际Typed ID映射、八张完整Owner表内容哈希与事件集合，并重算原283差异有序清单。它不重新执行原Owner语义验证器，不把原producer PASS转换为公开state语义通过。
+
+资源为512MiB地址空间、900秒CPU、1200秒wall、30分钟workflow；下载前检查整ZIP加768MiB可用盘；选取480文件／160MiB，carrier正文192MiB／压缩64MiB、日志8MiB。原始数据恢复仍待这个独立push工作流结果。原283差异保持OPEN；默认800／15及完整合同0／2590、0／688、0／17保持。

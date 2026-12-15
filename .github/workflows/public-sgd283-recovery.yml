@@ -1,0 +1,73 @@
+name: Recover all original public-SGD5 schedules and283 state observations
+
+on:
+  push:
+    branches: ['codex/hia-native-20261210-closure']
+    paths:
+      - '.github/workflows/public-sgd283-recovery.yml'
+      - 'tools/ci/public_sgd283_original_records_v1/controller.py'
+      - 'tools/ci/public_sgd283_original_records_v1/bounded_zip_reader.py'
+      - 'tools/ci/public_sgd283_original_records_v1/carrier.py'
+      - 'tools/ci/public_sgd283_original_records_v1/config.json'
+      - 'tools/ci/public_sgd283_original_records_v1/receive_log.py'
+      - 'tools/ci/public_sgd283_original_records_v1/verify_original.py'
+      - 'tools/ci/public_sgd283_original_records_v1/README.md'
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: public-sgd283-original-records-49446551338
+  cancel-in-progress: false
+
+jobs:
+  original-sgd-records:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Check out the complete reviewed transport sources
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+          sparse-checkout: |
+            tools/ci/public_sgd283_original_records_v1
+          sparse-checkout-cone-mode: true
+      - name: Verify the whole original ZIP and TAR and recover all five complete public SGD schedules
+        id: transport
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          /usr/bin/python3 -I -S -B tools/ci/public_sgd283_original_records_v1/controller.py \
+            --config tools/ci/public_sgd283_original_records_v1/config.json \
+            --config-sha256 4920ecb24e6e08d64275b83ed213e026b486ba784103c188ae353ed51266694a \
+            --reader tools/ci/public_sgd283_original_records_v1/bounded_zip_reader.py \
+            --carrier tools/ci/public_sgd283_original_records_v1/carrier.py \
+            --verifier tools/ci/public_sgd283_original_records_v1/verify_original.py \
+            --output "$RUNNER_TEMP/public-sgd283-original-records-v1"
+      - name: Preserve the complete lossless original evidence carrier
+        id: evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: public-sgd283-original-records-${{ github.run_id }}-${{ github.run_attempt }}
+          retention-days: 14
+          compression-level: 0
+          if-no-files-found: error
+          path: |
+            ${{ runner.temp }}/public-sgd283-original-records-v1/original-selected.stream.xz
+            ${{ runner.temp }}/public-sgd283-original-records-v1/carrier-manifest.json
+            ${{ runner.temp }}/public-sgd283-original-records-v1/diagnostic-result.json
+            ${{ runner.temp }}/public-sgd283-original-records-v1/original-run.json
+            ${{ runner.temp }}/public-sgd283-original-records-v1/original-jobs.json
+            ${{ runner.temp }}/public-sgd283-original-records-v1/original-artifact.json
+      - name: Require complete verified transport and finalized evidence
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          test '${{ steps.transport.outcome }}' = success
+          test '${{ steps.evidence.outcome }}' = success

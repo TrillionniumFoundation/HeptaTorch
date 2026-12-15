@@ -8,6 +8,7 @@ HeptaTorch 使用 HIA 实现张量、存储、视图、梯度、随机数和参�
 
 | 路径 | 已完成的实际工作 | 尚待完成 |
 | --- | --- | --- |
+| [原public-SGD五组／283差异完整恢复](.github/workflows/public-sgd283-recovery.yml) | [八份固定只读恢复源](evidence/public-sgd283-original-recovery-source-v1/README.md)及14输入／158667字节已核；原checker实际0，26 AST／2 shell、五组288步合成解析、15负向控制；20原controller体和完整正逆保持。 | 固定原49446551338／artifact16836126791，先核整ZIP／TAR／39074成员，再恢复所有五组原wire／Owner／观测；原UNKNOWN不重试，原283保持OPEN。新push原件下载待结果，不执行产品。 |
 | [SavedOriginal2115同次原16完整集成](.github/workflows/typed-saved-original2115-native16.yml) | [十一源／完整原件](evidence/typed-saved-original2115-native16-source-v1/README.md)已核；静态checker实际0，60固定输入／25生成／6整逆／9原helper／19 shell／24步骤。ROOT当前62输入／25032448字节、原18父体及18487字节16例计划通过。 | 自身SOURCE＋双39／80／123之后才绑定ELF；计划16例／776帧／2472 Owner／336控制，392×17快照、160×4关系、128 Saved／80 unpack／32 Version拒绝。新CI实际待结果，完整合同仍开放。 |
 | [SavedOriginal2115正式SOURCE＋双冷构建入口](.github/workflows/typed-saved-original2115-source-cold.yml) | [九份正式源及完整证据](evidence/typed-saved-original2115-formal-source-v1/README.md)已核；原SOURCE实际0，2115函数／23137块／91728指令、39单元；checker实际0，33输入／9整逆／29原helper。ROOT核35输入／22056531字节并补齐只读冻结draft依赖。 | 新push同次SOURCE＋双39／80工具进程／123产物与后续原16例验证待结果；未来ELF和pair身份未绑定。默认800／15、完整合同0／2590、0／688、0／17保持。 |
 | [2090同次构建原270入口](.github/workflows/inherited270-saved2090.yml) | [十源／538798字节](evidence/inherited270-saved2090-source-v1/README.md)和77输入／41589475字节已核；静态checker及真实只读argv子进程实际0，39＋5 AST／20步骤／16 shell。ROOT全部800 ABI、四Owner原体及完整正逆通过。 | 同次SOURCE＋双38／120后生成十源并重绑87输入，执行原270／284帧／14拒绝／11来源条件。新实际待push CI，其他34组、F64和283保持独立。 |

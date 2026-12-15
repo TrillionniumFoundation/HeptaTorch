@@ -4,6 +4,15 @@
 
 
 
+
+## 原public-SGD五组与283差异完整原件恢复（提交批次230）
+
+[八份独立固定GET源](../evidence/public-sgd283-original-recovery-source-v1/README.md)恢复原49446551338／152209093233／artifact16836126791的整741792595字节ZIP；须先核完整内TAR和39074成员，再选择全部五组288步wire／八表Owner／逐步观测、三份进程流及十一原源。原UNKNOWN下载保留，不重试或重放，不执行归档产品或Torch。
+
+ROOT核14完整输入／158667字节，controller15、workflow10、receiver6、verifier13＋加固3完整正逆及20原controller函数；原reader／carrier逐字不变。原d73a62实际0：26 AST／2 shell、288步合成解析、15负向控制、完整carrier往返。合成数据不作为原始观测。独立reader将重算所有步骤与283真实差异，Owner仅原件／内部关系核验，不继承语义PASS。
+
+新普通push原件恢复待结果；原public283保持OPEN，与新owned state实现及其有限成功分开。默认800／15，完整合同0／2590、0／688、0／17保持。
+
 ## SavedOriginal2115同次原16完整集成（提交批次229）
 
 [十一份正式执行源及完整证据](../evidence/typed-saved-original2115-native16-source-v1/README.md)在自己的SOURCE／双39／80工具进程／123产物pair后，才生成25份实际绑定的原生／pure／比较源。ROOT核62输入／25032448字节、完整18父体／18487字节原16计划、六整逆、两新模块完整端点、九原pair helper、24步骤完整顺序及62触发路径；上一提交已补齐冻结draft，本次当前树绑定通过。
