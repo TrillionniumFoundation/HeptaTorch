@@ -132,3 +132,53 @@ receipts for actual reference, complete native216, and domain24/Owner replay.
 Every archive member was compared byte for byte with the original local
 artifact before persistent storage. This scoped result does not qualify a
 complete PyTorch rewrite.
+
+## Independent strict-range discovery and preserved failures
+
+A separate 16-case actual population probes the first F32 above each dtype's
+maximum and the last F32 below its rounding-overflow midpoint. Counts are
+0/1/32/33. All 16 actual steps raise, including defined empty gradients.
+The original2275 image instead succeeds on the first Half case
+`wd=0x477fe001`; its error record is preserved.
+
+A further independent LR16 population covers exact maxima and the next F32,
+with momentum0/0.1 and counts0/1. The fresh actual run completed with eight
+successes and eight RuntimeErrors. Exact-max empty updates increment the
+parameter Version. None gradients skip both coefficients. Nonzero momentum
+failures retain empty state dictionaries, while momentum0 failures do not
+create state. Both original2275 entrypoints, owned opcode72 and functional
+opcode229, incorrectly accept the first next-F32 coefficient.
+
+The LR collector's original source and mathematical traversal remain unchanged.
+Three original attempts were killed and are retained without qualification.
+The independent `lr_range_streamed.py` wrapper then completed with 335,080KiB
+maximum RSS. It reuses the pinned streaming hash loop, rechecks all 209,530,490
+wheel bytes, all seven metadata fields and all 12,567 official installed
+members, and records the exact one-expression wheel-read adapter separately.
+
+```sh
+"$TORCH_PY" -I -B tests/typed_owned_sgd_weight_decay_v1/alpha_range_reference.py \
+  --wheel "$OFFICIAL_WHEEL" --output "$WD_RANGE_REFERENCE16"
+python3 -I -S -B tests/typed_owned_sgd_weight_decay_v1/alpha_range_run.py \
+  --binary "$ELF" --reference "$WD_RANGE_REFERENCE16" --output "$WD_RANGE_NATIVE"
+
+"$TORCH_PY" -I -B tests/typed_owned_sgd_weight_decay_v1/lr_range_streamed.py \
+  --wheel "$OFFICIAL_WHEEL" --output "$LR_REFERENCE16"
+python3 -I -S -B tests/typed_owned_sgd_weight_decay_v1/lr_range_run.py \
+  --binary "$ELF" --reference "$LR_REFERENCE16" --output "$LR_NATIVE16"
+python3 -I -S -B tests/typed_owned_sgd_weight_decay_v1/lr_range_run.py --functional \
+  --binary "$ELF" --reference "$LR_REFERENCE16" --output "$LR_FUNCTIONAL8"
+```
+
+The owned runners retain exception-state namespace differences as OPEN,
+with exit2, when all tensor and native rollback predicates pass. A numerical,
+status, custody or structural mismatch remains a failure. The functional
+option selects the eight original momentum0 observations without changing
+them.
+
+The strict-alpha successor has not been qualified by these tests: the executor
+disconnected before its cold-build completion could be read. Complete actual
+references, the three interrupted LR attempts, and the original2275 native red
+records are retained in the two additional Library archives identified by
+`records/range-library-receipts.json`. The original 216/24 inputs, observations
+and their prior result records are unchanged.
