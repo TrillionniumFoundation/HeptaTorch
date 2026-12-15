@@ -1,0 +1,47 @@
+function checkF64ArchiveFixed544(m,r,p,H,canon){
+ const need=(v,s)=>{if(!v)throw Error(s);},eq=(a,b)=>canon(a)===canon(b),pin=s=>{const b=H.utf8(s);return{bytes:b.length,sha256:H.sha256(b),git_blob_sha1:H.gitBlob(b)};},same=(a,b)=>["bytes","sha256","git_blob_sha1"].every(k=>a[k]===b[k]);
+ function inverse(before,after,edits,label){
+  const parents=[];let value=before;
+  for(const e of edits){parents.push(value);const n=e.count??1;need(e.before.length>0&&value.split(e.before).length-1===n,label+" forward count");value=value.split(e.before).join(e.after);}
+  need(value===after,label+" entire forward");
+  for(let i=edits.length-1;i>=0;i--){const e=edits[i],n=e.count??1;if(e.after){need(value.split(e.after).length-1===n,label+" inverse count");value=value.split(e.after).join(e.before);}else{need(parents[i].split(e.before).join("")===value,label+" exact deletion parent");value=parents[i];}}
+  need(value===before,label+" entire inverse");return{before:pin(before),after:pin(after),edits:edits.length,whole_forward_inverse:true};
+ }
+ const repair=p.unknown_suffix_repair,files=p.publication_files,production={},whole={};
+ need(Object.keys(files).length===15&&m.production_leaves.length===15,"all15");
+ for(const leaf of m.production_leaves){need(same(pin(files[leaf.path]),leaf),"whole production "+leaf.path);production[leaf.path]=pin(files[leaf.path]);}
+ need(repair.only_native_literal_edits.length===2&&repair.only_native_literal_edits.every(e=>e.before.includes("125")&&e.after===e.before.replace("125","999")),"two exact unknown opcode literals");
+ whole.native_suffix=inverse(repair.native_before,repair.native_after,repair.only_native_literal_edits,"suffix");
+ need(files[repair.new_prefix+"overrides/native.py"]===repair.native_after&&repair.all_product_hia_unchanged&&repair.new_product_result===null,"unknown suffix actual binding");
+ const parentMap=[];for(const[name,row]of Object.entries(repair.original15)){need(same(pin(row.before_text),row.before_identity)&&same(pin(row.after_text),row.after_identity)&&row.after_text===files[row.new_path]&&row.text_unchanged===(row.before_text===row.after_text),"original15 complete map");parentMap.push({before_path:name,after_path:row.new_path,before:row.before_identity,after:row.after_identity,unchanged:row.text_unchanged});}
+ for(const[name,v]of Object.entries(p.module_inverse.files)){need(same(pin(v.before_text),v.before)&&same(pin(v.after_text),v.after),"module endpoints");whole[name]=inverse(v.before_text,v.after_text,v.edits,name);}
+ need(Object.keys(p.module_inverse.files).length===3,"three whole modules");
+ const rp=p.readonly_pair_inverse;whole.readonly_pair=inverse(rp.before,rp.after,rp.edits,"pair");
+ function defs(s){const matches=[...s.matchAll(/^def ([A-Za-z0-9_]+)\(/gm)],out={};for(let i=0;i<matches.length;i++){const from=matches[i].index,to=i+1<matches.length?matches[i+1].index:s.indexOf("\nif __name__",from);out[matches[i][1]]=s.slice(from,to<0?s.length:to).trimEnd();}return out;}
+ const oldDefs=defs(rp.before),newDefs=defs(rp.after),helpers=Object.keys(oldDefs).filter(x=>x!=="main");need(helpers.length===9&&helpers.every(n=>oldDefs[n]===newDefs[n]),"all9 unchanged pair helper bodies");
+ whole.install=inverse(p.official_install_inverse.before_text,p.official_install_inverse.after_text,p.official_install_inverse.edits,"official install");
+ need(eq(p.official_install_inverse.edits.map(e=>e.count),[4,2,1]),"original install edits");
+ whole.final_workflow=inverse(p.final_workflow_inverse.before,p.final_workflow_inverse.after,p.final_workflow_inverse.edits,"final workflow");
+ const workflow=files[repair.new_workflow];need(workflow===p.final_workflow_inverse.after&&workflow.includes(p.official_install_inverse.after_text),"entire final workflow");
+ const extraNames=["workflow-whole-inverse.json","generator-whole-inverse.json","checker-whole-inverse.json","checker-final-whole-inverse.json","checker-selection-v1-v2-inverse.json","orchestrator-v1-v2-inverse.json"];
+ for(const name of extraNames){const d=JSON.parse(r[name]);need(same(pin(d.before),d.before_identity)&&same(pin(d.after),d.after_identity),"whole extra endpoints "+name);whole[name]=inverse(d.before,d.after,d.edits,name);}
+ const wd=JSON.parse(r["workflow-whole-inverse.json"]);need(wd.after===workflow&&wd.before===r["originals/workflow.yml"]&&wd.edits.length===1&&wd.edits[0].count===2&&Object.keys(wd.unchanged_other14).length===14,"only two archive selectors");for(const[n,v]of Object.entries(wd.unchanged_other14))need(same(pin(files[n]),v),"unchanged other14 "+n);
+ need(JSON.parse(r["generator-whole-inverse.json"]).after===r["generate.py"]&&JSON.parse(r["checker-final-whole-inverse.json"]).after===r["review-tools/check-v2.py"]&&JSON.parse(r["orchestrator-v1-v2-inverse.json"]).after===r["reproduce_fix.py"],"whole executable derivation endpoints");
+ const emb=/expected=json.loads\(r'''([\s\S]*?)'''\)/.exec(workflow);need(emb&&eq(JSON.parse(emb[1]),p.bootstrap)&&Object.keys(p.bootstrap).length===86&&Object.keys(p.original_sources).length===72,"full86 bootstrap");
+ const pathBlock=/    paths:\n([\s\S]*?)\n\npermissions:/.exec(workflow)[1],paths=pathBlock.split("\n").map(s=>s.slice(8));need(eq(paths,[...Object.keys(p.bootstrap),repair.new_workflow].sort())&&new Set(paths).size===87,"all87 exact triggers");
+ function steps(s){const a=[...s.matchAll(/^      - name: /gm)].map(x=>x.index);return a.map((x,i)=>s.slice(x,i+1<a.length?a[i+1]:s.length));}
+ const beforeSteps=steps(p.final_workflow_inverse.before),afterSteps=steps(workflow);need(beforeSteps.length===18&&afterSteps.length===18,"18 steps");
+ const isArchive=s=>s.includes("python3.12 -I -S -B tools/archive_evidence.py "),ba=beforeSteps.filter(isArchive),aa=afterSteps.filter(isArchive);need(ba.length===2&&aa.length===2,"two exact archive commands");
+ const archiveRows=[];for(let i=0;i<2;i++){const get=(s,re)=>[...s.matchAll(re)].map(x=>x[1]),oldRoot="workspace/"+repair.old_prefix.slice(0,-1),newRoot="workspace/"+repair.new_prefix.slice(0,-1),old=get(ba[i],/--include\s+(\S+)/g),now=get(aa[i],/--include\s+(\S+)/g),wanted=old.map(x=>x.replace(oldRoot,newRoot).replace("f64-view2077-original1124","f64-view2077-original1124-unknown-v2"));need(eq(now,wanted)&&now.filter(x=>x===newRoot).length===1&&!now.some(x=>x.includes(oldRoot))&&new Set(now).size===now.length,"complete ordered archive selections");need(eq(get(ba[i],/--root\s+("[^"]+"|\S+)/g),get(aa[i],/--root\s+("[^"]+"|\S+)/g)),"same archive roots");archiveRows.push({index:i,ordered_includes:now,successor_source_selected_once:true,old_source_prefix_absent:true});}
+ const contract=JSON.parse(files[repair.new_prefix+"source-contract2077.json"]),plan=JSON.parse(files[repair.new_prefix+"stage-files.json"]);
+ need(Object.keys(plan.files).length===77&&Object.keys(contract.files).length===77&&same(plan.contract,pin(files[repair.new_prefix+"source-contract2077.json"])),"all77 exact stage contract");
+ for(const[n,v]of Object.entries(plan.files)){const source=production[v.source]||p.original_sources[v.source];need(source&&same(v.identity,source)&&same(contract.files[n],v.identity)&&contract.files[n].mode===420,"whole stage mapping "+n);}
+ const results={};for(const[n,t]of Object.entries(r)){if(!n.endsWith(".execution.json"))continue;const x=H.losslessJson(t),stem=n.slice(0,-".execution.json".length);need(same(pin(r[stem+".stdout"]),x.stdout)&&same(pin(r[stem+".stderr"]),x.stderr),"full actual stdout/stderr "+stem);results[stem]=x;}
+ for(const n of["generation","assemble","prepare","original-check"])need(results[n].returncode===0,"original actual0 "+n);
+ need(results["check-v2"].exit_code===0&&results["check"].returncode===1&&results["original-unfixed-archive-negative"].exit_code===1,"actual positive and preserved failures");
+ need(r["original-unfixed-archive-negative.stderr"].includes("AssertionError: complete ordered archive selectors bind the independent successor"),"negative actual selector cause");
+ const original=JSON.parse(r["original-static-result.json"]),strict=JSON.parse(r["check-v2-result.json"]),extra=strict.archive_selection_checks;delete strict.archive_selection_checks;need(eq(original,strict)&&eq(extra,archiveRows),"all original gates exactly retained plus strict archive census");
+ need(original.original_F64_1124_executed===false&&original.original_native1175_executed===false&&original.Torch_executed===false&&original.historical_qualification_transferred===false,"source-only actual scope");
+ need(same(pin(r["review-tools/check-v2.py"]),m.strict_checker)&&same(pin(r["check-v2-result.json"]),m.strict_actual_result),"whole strict actual identities");
+ return{schema:"heptatorch.f64-unknown999-final-archive-root-review.v544",status:"PASS_WHOLE_SOURCE_AND_CORRECTED_ARCHIVE_BINDINGS",production,parentMap,whole_inverses:whole,original9pair_helpers_unchanged:helpers,current_original_sources:72,bootstrap:86,stage:77,trigger_paths:87,workflow_steps:18,complete_archive_selections:archiveRows,original_static_result:pin(r["original-static-result.json"]),strict_static_result:m.strict_actual_result,whole_original_static_fields_unchanged:true,actual_source_only_executions:results,original_failed125_status:7,strict_unknown999_status:4,new_product_execution:false,new_SOURCE_or_cold_or_Torch_or_native_result:null,original_failure_unchanged:true,product_HIA_unchanged:true};
+}
