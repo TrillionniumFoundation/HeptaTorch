@@ -9,6 +9,18 @@
 
 
 
+## 公共SGD返回真实owned state：五组完整诊断与两项接线发现（提交批次237）
+
+[独立源码入口](../tests/public_sgd_return_state_v1/README.md)使用既有71／72／76／77原生API，保留原真实零state、alias和Saved，返回实际新state并逐步保留Tensor／UID。step末只释放所追踪临时public引用，旧state及外部别名不被重指。Python不实现优化器算术；旧25／33接口差异仍开放。
+
+[完整原件与独立复核](../evidence/public-sgd-return-state-v3/README.md)保留前四原native、原第五137以及后来独立的bounded第五实际0；原因未证明。完整五组288步／27779帧／59414 Owner均有原pure实际0与八表全回收。真实固定wheel沿完整原compare AST及固定旧参考核3736查询／10632值，0失败／0 Version例外，最大绝对误差9.5367431640625e-7；未重跑参考优化器算法。
+
+ROOT 1be657→f190e6实际0，读全两份XZ共2702正规正文／911987203字节，核每体摘要、mode、新档精确PAX纳秒及五份原native case与pure绑定；没有伪称恢复原inode。67源／755786字节当前拟发布树绑定，57 Python AST、12整模块正逆、完整stream派生通过，原默认消费者生成器实际重现四份全文件。ROOT仅源码生成与只读归档核验，不运行HIA／Torch／cold。
+
+独立peer实际给出两项尚未修复的接线问题：stream_inputs两循环接受尾逗号，而json.loads拒绝两个完整原fixture；固定合法观测不变，但JSON接受域未等价。新的reference_schedule5增加两生命周期字段，原observations.check精确八字段会拒绝；新官方生命周期观察器尚未执行，不能把旧固定参考的数值通过当作其验收。后继必须保留原版并显式派生严格流reader和版本化合同，不能删字段绕过。
+
+固定wheel全部12567成员前后核验，但direct_url为本地wheel路径，与原官方下载来源不同，原11条件仍不合格。默认三消费者正式adapter与全三组执行未闭合；原batch64866在环境恢复后Unknown process id且临时目录消失，原SDK保留，不补跑／不追认为成功。历史283与原H UNKNOWN保持原状态；默认800／15及完整0／2590、0／688、0／17不变。
+
 ## Saved AD叶20原始native／pure与ROOT全回放（提交批次236）
 
 [完整原件与27份源码](../evidence/typed-saved-adleaf228-native20-v1/README.md)保留原20native实际0、原pure实际0，以及原823正文／28022605字节。真实2136 ELF8232960字节绑定自身123 cold产物；20例／1320帧／4220 Owner／620控制，2670×17字段／5165有向关系，426404640字节解码Owner、41941440只读比较、433394880回滚比较均保留。
