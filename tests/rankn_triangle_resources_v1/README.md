@@ -21,6 +21,15 @@ rollback frames passed the pure reader. All 255 original files and 92,271,168
 logical Owner bytes were read, without executing HIA or Torch during replay.
 See [the native report](native2275.json) and [pure replay](replay2275.json).
 
+The independently built combined2305 image also passed this entire unchanged
+population and full replay: [native2305](native2305.json),
+[replay2305](replay2305.json). Each report binds its own complete source and ELF.
+The strengthened reader recomputes every summary count from the actual replayed
+outcomes and checks the frozen totals. A [negative control](counts-control2305.json)
+changes only the claimed failure count from 36 to 35 in a separate complete copy;
+the reader rejects it after replay. All 254 other original files are unchanged,
+and the original successful evidence is preserved.
+
 The first native execution passed. Its initial reader loaded two separate Python
 `Payload` class identities and failed before reading the first resource request.
 The [complete inverse of the import correction](reader-identity-fix.json) retains

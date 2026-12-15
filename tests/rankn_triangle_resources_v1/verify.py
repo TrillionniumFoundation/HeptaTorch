@@ -159,6 +159,13 @@ def main():
             outcomes.append(execute(run, row))
             sessions.append(run.finish(expected))
         s.need(outcomes == report["outcomes"], "all original resource outcomes replay")
+        counted = {key: sum(row[key] for row in outcomes) for key in
+                   ("actual_allocation_failures", "successful_prefix_rollbacks",
+                    "mutating_prefix_rollbacks", "same_process_recoveries", "stale_handle_refusals")}
+        s.need(counted == report["counts"] == dict(actual_allocation_failures=36,
+               successful_prefix_rollbacks=12, mutating_prefix_rollbacks=12,
+               same_process_recoveries=12, stale_handle_refusals=12),
+               "every reported resource count equals complete replayed outcomes and frozen totals")
         for key in ("frames", "owner_observations", "rollback_frames"):
             s.need(sum(r[key] for r in sessions) == report[key], "complete original " + key)
         inventory = []

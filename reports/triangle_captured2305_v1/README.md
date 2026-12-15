@@ -1,0 +1,83 @@
+# Triangular operators and captured training on one HIA image
+
+The native2305 application combines the fixed captured2299 training implementation
+with the unchanged corrected triangular kernels. It passes all 4,944 frozen
+triangular comparisons and complete raw replay, the entire original functional
+SGD120 training gate, and the new twelve-session allocation/recovery gate on the
+same exact executable.
+
+| Completed local gate | Result on exact2305 |
+| --- | --- |
+| Source composition | Entire captured2299 parent recovered byte for byte; 202 triangular transitive dependencies unchanged |
+| Provided-parent paired cold builds | 42 units, 86 actual compile/link processes, all 133 complete products identical |
+| Parent reconstruction and paired cold builds | Reconstruct captured2299 from the supplied guarded2191 source; 129 compile/link processes, same complete2305 source and ELF |
+| Actual-reference triangular population | 4,944 cases: 4,836 successful outputs and 108 rank errors |
+| Complete triangular transport/Owner replay | 36,145 frames, 34,367 Owner observations, 4,978 rollback frames; 74,604 full files and 24,023,357,808 logical Owner bytes read |
+| Original functional SGD120 | 480 updates, 240 None steps, 1,440 whole-Owner rollbacks, 7,680 frames |
+| Original SGD Owner replay | All 9,720 observations and 6,794,513,280 logical Owner bytes reconstructed |
+| Allocation failures and recovery | Six dtypes and both actions; 36 actual allocation failures, 12 same-child recoveries, 96 frames and 48 rollback frames |
+| Resource pure replay | All 255 original files and 92,271,168 logical Owner bytes read; a changed-count control is rejected |
+
+The complete source is 7,184,627 bytes with SHA-256
+`9a2cee7868fa343d04dfdccde0afa72ddfad2bf6d2984d1d35f589031ea45572`.
+Every final build emits executable SHA-256
+`58478b2688ca0da187cd27c4539fe87021173aae0ad96ffc0066b61cd78c9521`.
+The 2,305-function count identifies the scope of this composition, not an
+operator-coverage numerator. The exact content identities identify the image.
+
+## What is combined
+
+The [source/build package](../../tools/current_runtime/triangle_captured_training_v1/README.md)
+preserves the complete captured exception optimizer route, strict scalar-alpha
+range handling, typed weight decay, earlier owned-training and layout paths.
+Opcode60010 adds `tril`/`triu` for F32, Bool, I64, F64, F16 and BFloat16 with ranks
+2 through 64. Both signed64 diagonal extremes, non-contiguous and zero-stride
+inputs, retained views and empty inputs are checked. Selected Bool values are
+normalized; selected numerical words keep their bits. Outputs own independent
+contiguous data, Version and geometry.
+
+The implementation changes only the outer command selection in the captured
+parent. The complete old command body remains as a fallback. Every other parent
+function is byte-identical, and the full old source is recovered by the checked
+inverse. Runtime execution still has to be verified on the resulting image;
+the table records those actual successor executions.
+
+## Numerical and evidence provenance
+
+The triangular run uses the complete frozen actual-Torch observations from
+official run49560611114, whose collector checked all 12,567 immutable official
+Torch members before and after. The original Bool failure belongs to the old
+unfixed image and is preserved separately. The original functional SGD120
+observations come from the fully retained official Training2269 artifact of
+run49540029378. Both new native gates use those original records without changing
+the populations, expectations or tolerances. This local integration does not
+claim new local Torch collection.
+
+The [functional SGD wrapper and exact report](../../tests/triangle_captured_training_v1/README.md)
+execute all eleven original gate, transport and physical-Owner files with zero
+source edits. Its before/after checks read all complete cold products, inputs,
+child process streams and reference files, then recompose the exact source.
+The [resource gate](../../tests/rankn_triangle_resources_v1/README.md) reads actual
+child address-space limits, verifies complete transactional rollback and checks
+recovery in the same process. It has analytic all-retained extreme-diagonal
+expectations and does not claim a separate Torch numerical reference.
+
+Whole raw request/response streams and lossless complete Owner data are retained.
+The pure readers execute the original semantic checks over the recorded bytes;
+they do not launch HIA or Torch and do not constitute another numerical oracle.
+The individual unabridged reports in this directory preserve their original
+scoped flags. A separate resource gate does not retroactively change the
+triangular numerical producer's `native_oom_recovery_executed=false` field.
+
+## Remaining acceptance
+
+Captured optimizer96, remaining owned momentum/maximize and view lifetimes,
+complete backward/family regression, and the full original35-group corpus each
+need their own current-image result. The original functional SGD120 result does
+not close those other gates. Independent CI for the earlier triangular2275
+image passed; independent CI for this combined2305 image is tracked separately.
+
+Triangular backward and out/in-place variants, full frontend and dispatcher
+behavior, additional dtypes/layouts/devices and the complete upstream contracts
+remain open. The default runtime is not promoted by this scoped integration.
+Whole-PyTorch acceptance remains HOLD under the existing complete contract ledger.
