@@ -1,5 +1,11 @@
 # Public SGD: return the actual owned state
 
+## Current strict reader: v4
+
+Use [local_five_v4](local_five_v4/) for the corrected bounded-record reader. It contains all 67 source leaves; only the two trailing-comma guards and the two corresponding frozen-reader hash assignments differ from v3. Both original malformed fixtures are now rejected. The complete 54,764,065-byte original first case still serializes byte for byte, with the same 6,096 frames / 12,914 Owner rows and compressed journal.
+
+[The complete v4 repair and actual checks](../../evidence/public-sgd-stream-json-v4/README.md) preserve the old source, both failures and all original tool receipts. The expanded lifecycle-reference schema and complete default-three formal execution remain open. The v3 section below documents the frozen original diagnostic and its historical findings.
+
 This separate consumer uses the existing native owned-state API 71/72/76/77. The Python binding does not implement optimizer arithmetic. Each call retains the original explicit zero-state Tensor, its aliases and Saved observations, and returns the real new optimizer state. Later steps retain that returned Tensor/UID. Cleanup releases only the current step's tracked transient public references; the old state, parameter, returned state and external aliases remain independently observed.
 
 The frozen diagnostic source is in [local_five_v3](local_five_v3/). The complete native and pure records, original failures, independent fixed-wheel numerical comparison, full source derivation, and independent reviews are in [the evidence directory](../../evidence/public-sgd-return-state-v3/README.md).

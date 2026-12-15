@@ -9,6 +9,14 @@
 
 
 
+## 公共SGD流读取器严格尾逗号修复（提交批次238）
+
+[v4完整67源](../tests/public_sgd_return_state_v1/local_five_v4/)只在原结构数组／外层对象两个逗号后增加闭合符拒绝，并更新run_one_bounded与原完整checker中各一处冻结SHA。三整模块完整正逆、其他54 Python体及10父JSON/README体保持；v3原体和两完整失败fixture保留。
+
+[原执行与完整输入](../evidence/public-sgd-stream-json-v4/README.md)保留96d299（57 AST）及353756（两原反例＋280547字节合法fixture）实际0。原完整checker 42c4f7→2d1438又从精确旧归档只读恢复case1，读全部54764065字节，6096结构行／6096帧／12914 Owner；lazy与disk两种序列化和5821740字节压缩journal全部保持原SHA。恢复metadata实测，不伪造原inode。
+
+ROOT实际执行完整V8 verifier，全文结果一致；134当前／拟提交源共1511760字节绑定，67新源755974字节。校验器自身第一版字典插入顺序误判及单helper整逆修复独立保留；产品谓词未删减。本次不运行native／Torch／cold或UNKNOWN，F2生命周期版本化合同仍开放，不改变默认800／15和完整0／2590、0／688、0／17。
+
 ## 公共SGD返回真实owned state：五组完整诊断与两项接线发现（提交批次237）
 
 [独立源码入口](../tests/public_sgd_return_state_v1/README.md)使用既有71／72／76／77原生API，保留原真实零state、alias和Saved，返回实际新state并逐步保留Tensor／UID。step末只释放所追踪临时public引用，旧state及外部别名不被重指。Python不实现优化器算术；旧25／33接口差异仍开放。
