@@ -8,6 +8,7 @@ HeptaTorch 使用 HIA 实现张量、存储、视图、梯度、随机数和参�
 
 | 路径 | 已完成的实际工作 | 尚待完成 |
 | --- | --- | --- |
+| [2352 正式 SOURCE＋双冷构建入口](.github/workflows/combined-main6d117-extensions2352-source-cold.yml) | [完整独立审阅](evidence/combined-main6d117-extensions2352-formal-source-v1/README.md)：264 原件／103156765 B、177 原 SDK 全核；新目录原 SOURCE 与 checker 均 0，48 输入／48 生成／51 输出、53 静态输入、42 单元及完整组合逆保持。 | 新 CI 必须实际完成两次 42 对象＋链接、86 工具进程和全部 132 产物比较；同次 native20／pure／官方参考继续接入，不转移本地或其他版本资格。 |
 | [select_backward60003 官方对照入口](.github/workflows/select-backward60003-reference.yml) | [独立源码审阅与原件核验](evidence/select-backward60003-public-reference-source-v1/README.md)：72 配方×两种释放顺序，直接调用官方 aten.select_backward；ROOT 完整核验 2598 原件／197359288 B、59 参考输入和 18 份独立暂存源码，实际审阅进程 0。 | 新 push 启动官方捕获与 1152×17 原始字段、数值和 1128 共享参数错误比较；本提交尚无该次官方结果，不授予自动 AD、2352 同映像或完整声明资格。 |
 | [固定主线＋Saved／narrow／select的2352整合](tools/current_runtime/combined_main6d117_extensions2352_v1/README.md) | [完整源码与自身cold](evidence/combined-main6d117-extensions2352-source-v1/README.md)：4整替换＋39新增、2309旧体／2313 ABI保持、两父整逆；ROOT五源逐字复现。自身42新对象＋link／132产物实际0，ELF8941568 B；ROOT222正文97189533 B及全部132产物全核。 | 正式SOURCE／第二cold、同映像Saved20／narrow144／select60003、主线算子／共存与官方比较继续；后续main不自动合入，默认800／15与完整合同保持。 |
 | [main2296同次Saved20完整入口](.github/workflows/typed-saved-adleaf60001-main2296-native20.yml) | [原run49579909879实际SUCCESS](evidence/typed-saved-narrow2303-common-qualification-v1/README.md)：SOURCE、双42／全132pair、native20、pure、官方20、完整17字段／关系／梯度与来源复核全部通过。完整API和6298045字节原日志已核。 | compact完整正文与独立receiver复现后续验收；资格限于f649c9e的2296入口，不授予共同2303、2352或完整PyTorch合同。 |
