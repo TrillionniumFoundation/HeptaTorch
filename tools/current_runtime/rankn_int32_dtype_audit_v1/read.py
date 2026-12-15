@@ -273,6 +273,9 @@ def main():
         "rankn_views_admit", "rankn_views_base", "rankn_clone_common_available",
         "tvalid", "tquery", "tread", "rankn_flip_rawbool_mode")
     helper_names.extend(n for n in functions if n.startswith(audit_prefixes) and n not in helper_names)
+    helper_names.extend(n for n, body in functions.items() if n not in helper_names and
+        ("dtype_audit" in n or "descriptor_valid" in n or n == "valid"
+         or b'"function":"dtype_width"' in body or b'"function": "dtype_width"' in body))
     cursor = 0
     while cursor<len(helper_names):
         name = helper_names[cursor]
@@ -301,6 +304,7 @@ def main():
         original_half_grad_witnesses=witnesses,original_half_grad_reference=reference,
         helpers={name:value for name,value in helpers.items() if len(value["body"])<=40000},
         helper_identities={name:value["identity"] for name,value in helpers.items()},
+        complete_function_identities={name:identity(body) for name,body in functions.items()},
         selected_members={name:identity(raw) for name,raw in selected.items()},
         files={name:identity((args.output/name).read_bytes()) for name in
                ("members.json","helpers.json","transcript.json","owner-witnesses.json",
