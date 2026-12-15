@@ -8,6 +8,7 @@ HeptaTorch 使用 HIA 实现张量、存储、视图、梯度、随机数和参�
 
 | 路径 | 已完成的实际工作 | 尚待完成 |
 | --- | --- | --- |
+| [六dtype select_scatter60006 直接官方入口](.github/workflows/select-scatter60006-sixdtype-reference.yml) | [完整69输入及实际预检](evidence/select-scatter60006-sixdtype-reference-v1/source-preflight/README.md)：55新叶／14当前依赖、17模块整逆、45 AST／17步骤／13 shell通过；5741原文件恢复、全部356 native／Owner／pure记录准入实际0。 | 新CI独立捕获并严格比较72828字段／23648关系值，2388共同错误与48域外观察分列；Bool／NaN／±0／Version无归一化，结果待实际运行。 |
 | [合并2393：六dtype select_scatter＋F32 slice_scatter](tools/current_runtime/combined_scatter2393_v1/README.md) | 完整两父整合，26锁定源、SOURCE／自身43冷构建成功；新ca894 ELF独立select356＋slice102原生／pure均0，共458生命周期。全部原档、gate、源逆与过程已保存。 | 组合正式SOURCE／cold CI、直接官方scatter和AD整合继续；默认800／15保持。 |
 | [六dtype select_scatter60006：源码／own43／native356／pure](tools/current_runtime/rankn_select_scatter60006_sixdtype_v2/STATUS.md) | 两个HIA体扩展至F32／Bool／I64／F64／F16／BF16，2385旧体与ABI保持；自身75cf ELF。356生命周期／7200帧／10964 Owner／72828字段通过；ROOT完整pure与5462原档成员全核。 | 直接官方Version／is_view／Bool02ff与NaN／±0原字节继续；canonical满storage／同dtype／noAD域保持，组合后继已独立完成自身458生命周期。 |
 | [diagonal60005 首次直接官方对照](.github/workflows/diagonal-backward60005-successor-v2-reference.yml) | [原run49654630249实际SUCCESS](evidence/diagonal60005-successor-v2-reference-ci-success-v1/README.md)：新官方264，35904字段／1884共同错误／792关系，19452数值逐位相同、0差异／Version例外0。完整日志、原比较及compact157正文已读。 | compact内六原件载体的独立语义回放继续；未在root重新准入完整安装正文；完整AD和声明保持开放。 |

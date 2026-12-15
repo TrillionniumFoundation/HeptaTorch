@@ -1,0 +1,282 @@
+name: Sixdtype select_scatter60006 public Torch356 comparison
+'on':
+  workflow_dispatch: {}
+  push:
+    branches:
+    - codex/hia-native-20261210-closure
+    paths:
+    - tests/rankn_select_scatter60006_sixdtype_reference_v1/**
+    - tools/ci/select_scatter60006_sixdtype_reference_v1/**
+    - .github/workflows/select-scatter60006-sixdtype-reference.yml
+permissions:
+  contents: read
+concurrency:
+  group: select-scatter60006-sixdtype-reference-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  public-reference:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    env:
+      ATEN_CPU_CAPABILITY: avx2
+      OMP_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+      OPENBLAS_NUM_THREADS: '1'
+    defaults:
+      run:
+        shell: python3.12 -I -S -B tools/ci/select_scatter60006_sixdtype_reference_v1/capture.py {0}
+    steps:
+    - name: Check out exact source and complete reference custody inputs
+      id: checkout
+      uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+      with:
+        persist-credentials: false
+        fetch-depth: 1
+        sparse-checkout-cone-mode: false
+        sparse-checkout: |
+          /.github/workflows/select-scatter60006-sixdtype-reference.yml
+          /tools/ci/select_scatter60006_sixdtype_reference_v1/
+          /evidence/rankn-select-scatter60006-sixdtype-retained-carriers-v1/
+          /tests/rankn_select_scatter60006_sixdtype_reference_v1/
+          /compatibility/pytorch-official-wheel-members.json
+          /compatibility/pytorch-oracle-lock.json
+          /compatibility/pytorch-reference-requirements.txt
+          /tests/current_runtime_process.py
+          /tests/layout_extensions_v1/oracle.py
+          /tests/pinned_reference_custody.py
+          /tests/rankn_expand_v1/reference.py
+          /tests/rankn_f64_binary_v1/reference_identity.py
+          /tests/rankn_float_copysign_v1/reference_environment.py
+          /tests/rankn_half_arithmetic_v1/private_inventory.py
+          /tools/strict_private_reference_v1/dependencies.py
+          /tools/strict_private_reference_v1/prepare.py
+          /tools/strict_private_reference_v1/private-site-packages.pth
+          /tools/archive_evidence.py
+    - name: Bind every exact input and parse all Python without importing Torch
+      id: before
+      shell: bash
+      run: |
+        set -euo pipefail
+        work="$RUNNER_TEMP/select-scatter60006-sixdtype-reference-ci"
+        mkdir -p "$work/evidence"
+        python3.12 -I -S -B -c 'import hashlib,pathlib; p=pathlib.Path("tools/ci/select_scatter60006_sixdtype_reference_v1/verify.py"); b=p.read_bytes(); assert len(b)==15314 and hashlib.sha256(b).hexdigest()=="29f53f7da470f37f96b8637095a4f70af869a5d24c2b203ef71e86131d7f4b3c"'
+        python3.12 -I -S -B "$GITHUB_WORKSPACE/tools/ci/select_scatter60006_sixdtype_reference_v1/verify.py" before \
+          --repository "$GITHUB_WORKSPACE" --output "$work/source-before.json" \
+          --contract-sha256 4e003426d41639c1a52c94c865643c7928c4808976969b5bec405d24f7acdf41 \
+          --head ${{ github.sha }} --run-id ${{ github.run_id }} --run-attempt ${{ github.run_attempt }} \
+          >"$work/evidence/source-before.stdout" 2>"$work/evidence/source-before.stderr"
+    - name: Restore and independently replay complete original sixdtype native and pure records as data
+      id: restore_originals
+      run: |
+        work="$RUNNER_TEMP/select-scatter60006-sixdtype-reference-ci"
+        originals="$RUNNER_TEMP/select-scatter60006-sixdtype-production-originals"
+        python3.12 -I -S -B "$GITHUB_WORKSPACE/tools/ci/select_scatter60006_sixdtype_reference_v1/restore_originals.py" \
+          --repository "$GITHUB_WORKSPACE" \
+          --config "$GITHUB_WORKSPACE/tools/ci/select_scatter60006_sixdtype_reference_v1/archives.json" \
+          --config-sha256 a04457e01752b9701a090c37fef2f599edadd577b877002b43198caef509e6da --output "$originals"
+        mkdir "$work/production-recovery"
+        cp -- "$originals/restore-report.json" "$work/production-recovery/restore-report.json"
+        python3.12 -I -S -B "$GITHUB_WORKSPACE/tests/rankn_select_scatter60006_sixdtype_reference_v1/admit_native.py" \
+          --repository "$GITHUB_WORKSPACE" --production-root "$originals" \
+          --output "$work/native-admission.json" --reference-source-lock-sha256 a21e1f418de244216b8ae43fcec192518c47e9ae970ac4f439c37637034364d4
+    - name: Install and verify the complete fixed Torch reference environment
+      id: install
+      run: |
+        evidence_root="$RUNNER_TEMP/select-scatter60006-sixdtype-reference-ci/evidence"
+        mkdir -p "$evidence_root"
+        python3.12 -m venv --copies "$RUNNER_TEMP/select-scatter60006-sixdtype-reference-ci/reference"
+        oracle_python="$RUNNER_TEMP/select-scatter60006-sixdtype-reference-ci/reference/bin/python"
+        oracle_url="$(python3.12 -I -S -B -c 'import json; w=json.load(open("compatibility/pytorch-oracle-lock.json"))["oracle"]["wheel"]; print(w["url"]+"#sha256="+w["sha256"])')"
+        oracle_filename="$(python3.12 -I -S -B -c 'import json; print(json.load(open("compatibility/pytorch-oracle-lock.json"))["oracle"]["wheel"]["filename"])')"
+        "$oracle_python" -I -B -m pip download --disable-pip-version-check --no-cache-dir \
+          --no-deps --require-hashes --dest "$RUNNER_TEMP/select-scatter60006-sixdtype-reference-ci/wheels" "$oracle_url"
+        "$oracle_python" -I -B -m pip install --disable-pip-version-check --no-cache-dir --no-compile \
+          --dry-run --ignore-installed --only-binary=:all: \
+          --report "$evidence_root/complete-reference-resolution.json" \
+          "$oracle_url" -r compatibility/pytorch-reference-requirements.txt
+        python3.12 -I -S -B tools/strict_private_reference_v1/dependencies.py plan \
+          --resolution "$evidence_root/complete-reference-resolution.json" \
+          --requirements "$evidence_root/complete-reference-dependencies.lock" \
+          --output "$evidence_root/complete-reference-dependencies.json"
+        "$oracle_python" -I -B -m pip install --disable-pip-version-check --no-cache-dir --no-compile \
+          --no-deps --require-hashes --force-reinstall \
+          --report "$evidence_root/pytorch-install.json" \
+          -r "$evidence_root/complete-reference-dependencies.lock" "$oracle_url"
+        "$oracle_python" -I -B -m pip check
+        "$oracle_python" -I -B tools/strict_private_reference_v1/dependencies.py verify \
+          --plan "$evidence_root/complete-reference-dependencies.json" \
+          --prefix "$RUNNER_TEMP/select-scatter60006-sixdtype-reference-ci/reference" \
+          --output "$evidence_root/reference-import-before.json"
+        "$oracle_python" -I -B tests/layout_extensions_v1/oracle.py \
+          --wheel "$RUNNER_TEMP/select-scatter60006-sixdtype-reference-ci/wheels/$oracle_filename" \
+          --install-report "$evidence_root/pytorch-install.json" \
+          --output "$evidence_root/oracle-before.json"
+
+    - name: Copy the complete independent Python and original immutable Torch installation
+      id: private
+      run: |
+        work="$RUNNER_TEMP/select-scatter60006-sixdtype-reference-ci"
+        oracle_filename="$(python3.12 -I -S -B -c 'import json; print(json.load(open("compatibility/pytorch-oracle-lock.json"))["oracle"]["wheel"]["filename"])')"
+        python3.12 -I -S -B "$GITHUB_WORKSPACE/tools/strict_private_reference_v1/prepare.py" \
+          --installed-prefix "$work/reference" --wheel "$work/wheels/$oracle_filename" \
+          --output "$work/private-reference" --manifest "$work/evidence/copied-environment.json" \
+          --report "$work/evidence/private-prepare.json"
+    - name: Prepare the complete47 staged reference namespace
+      id: stage
+      run: |
+        python3.12 -I -S -B "$GITHUB_WORKSPACE/tests/rankn_select_scatter60006_sixdtype_reference_v1/prepare_reference.py" \
+          --repository "$GITHUB_WORKSPACE" \
+          --output "$RUNNER_TEMP/select-scatter60006-sixdtype-reference-ci/reference-repository" \
+          --source-lock-sha256 a21e1f418de244216b8ae43fcec192518c47e9ae970ac4f439c37637034364d4
+    - name: Capture all130 accepted and48 separate control recipes in both original release orders
+      id: collect
+      run: |
+        work="$RUNNER_TEMP/select-scatter60006-sixdtype-reference-ci"
+        python3.12 -I -S -B "$work/reference-repository/tests/rankn_select_scatter60006_sixdtype_reference_v1/collect_reference.py" \
+          --repository "$work/reference-repository" --prefix "$work/private-reference" \
+          --copied-manifest "$work/evidence/copied-environment.json" --output "$work/capture" \
+          --source-lock-sha256 a21e1f418de244216b8ae43fcec192518c47e9ae970ac4f439c37637034364d4
+    - name: Recheck the official wheel members and private reference imports
+      id: recheck
+      run: |
+        evidence_root="$RUNNER_TEMP/select-scatter60006-sixdtype-reference-ci/evidence"
+        oracle_python="$RUNNER_TEMP/select-scatter60006-sixdtype-reference-ci/reference/bin/python"
+        oracle_filename="$(python3.12 -I -S -B -c 'import json; print(json.load(open("compatibility/pytorch-oracle-lock.json"))["oracle"]["wheel"]["filename"])')"
+        "$oracle_python" -I -B tests/layout_extensions_v1/oracle.py \
+          --wheel "$RUNNER_TEMP/select-scatter60006-sixdtype-reference-ci/wheels/$oracle_filename" \
+          --install-report "$evidence_root/pytorch-install.json" \
+          --output "$evidence_root/oracle-after.json"
+        "$oracle_python" -I -B tools/strict_private_reference_v1/dependencies.py verify \
+          --plan "$evidence_root/complete-reference-dependencies.json" \
+          --prefix "$RUNNER_TEMP/select-scatter60006-sixdtype-reference-ci/reference" \
+          --output "$evidence_root/reference-import-after.json"
+
+    - name: Independently reread full original custody and every raw17 field
+      id: after
+      run: |
+        work="$RUNNER_TEMP/select-scatter60006-sixdtype-reference-ci"
+        python3.12 -I -S -B "$GITHUB_WORKSPACE/tools/ci/select_scatter60006_sixdtype_reference_v1/verify.py" after \
+          --repository "$GITHUB_WORKSPACE" --before "$work/source-before.json" \
+          --output "$work/source-after.json" --contract-sha256 4e003426d41639c1a52c94c865643c7928c4808976969b5bec405d24f7acdf41 \
+          --head ${{ github.sha }} --run-id ${{ github.run_id }} --run-attempt ${{ github.run_attempt }}
+    - name: Compare exact original native records with actual public Torch observations
+      id: compare
+      run: |
+        work="$RUNNER_TEMP/select-scatter60006-sixdtype-reference-ci"
+        python3.12 -I -S -B "$work/reference-repository/tests/rankn_select_scatter60006_sixdtype_reference_v1/compare_reference.py" \
+          --repository "$work/reference-repository" --reference-capture "$work/capture" \
+          --production-root "$RUNNER_TEMP/select-scatter60006-sixdtype-production-originals" --output "$work/reference-comparison.json" \
+          --reference-source-lock-sha256 a21e1f418de244216b8ae43fcec192518c47e9ae970ac4f439c37637034364d4
+    - name: Print the complete strict17 numeric and public error comparison
+      id: summary
+      shell: bash
+      run: |
+        set -euo pipefail
+        python3.12 -I -S -B - "$RUNNER_TEMP/select-scatter60006-sixdtype-reference-ci/reference-comparison.json" <<'PY'
+        import json,sys
+        value=json.load(open(sys.argv[1]))
+        print(json.dumps({k:value[k] for k in ("status","accepted_recipes","accepted_lifecycles","separate_control_recipes","separate_control_lifecycles","lifecycles","snapshots","fields","relations","relation_values","numeric_comparison","shared_public_error_comparisons")},sort_keys=True))
+        assert value["status"]=="PASS_FINITE_STRICT17_NUMERIC_PUBLIC_REFERENCE_COMPARISON"
+        assert value["accepted_recipes"]==130 and value["accepted_lifecycles"]==260
+        assert value["separate_control_recipes"]==48 and value["separate_control_lifecycles"]==96 and value["lifecycles"]==356
+        assert value["snapshots"]==4284 and value["fields"]==72828
+        assert value["relations"]==5912 and value["relation_values"]==23648
+        assert not value["differences"] and value["Version_exceptions"]==0
+        assert value["shared_public_error_comparisons"]==2388
+        assert len(value["outside_candidate_domain"])==48
+        assert all(x["equivalence_claimed"] is False for x in value["outside_candidate_domain"])
+        assert value["native_executed"] is False and value["Torch_executed"] is False
+        PY
+    - name: Preserve complete originals and an explicit compact raw-record subset
+      id: archive
+      if: always()
+      shell: bash
+      run: |
+        set -euo pipefail
+        python3.12 -I -S -B "$GITHUB_WORKSPACE/tools/ci/select_scatter60006_sixdtype_reference_v1/archive.py" \
+          --root "$RUNNER_TEMP/select-scatter60006-sixdtype-reference-ci" \
+          --output "$RUNNER_TEMP/select-scatter60006-sixdtype-reference-artifacts" \
+          --production-root "$RUNNER_TEMP/select-scatter60006-sixdtype-production-originals"
+    - name: Upload the complete original installation and raw reference record archive
+      id: full_artifact
+      if: always()
+      uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      with:
+        name: select-scatter60006-sixdtype-reference-full-${{ github.run_id }}-${{ github.run_attempt }}
+        path: |
+          ${{ runner.temp }}/select-scatter60006-sixdtype-reference-artifacts/full-reference.tar.gz
+          ${{ runner.temp }}/select-scatter60006-sixdtype-reference-artifacts/archive-report.json
+        if-no-files-found: error
+        compression-level: 0
+        retention-days: 14
+    - name: Upload all original observations streams provenance and installed inventories
+      id: compact_artifact
+      if: always()
+      uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      with:
+        name: select-scatter60006-sixdtype-reference-compact-${{ github.run_id }}-${{ github.run_attempt }}
+        path: |
+          ${{ runner.temp }}/select-scatter60006-sixdtype-reference-artifacts/compact-reference.tar.gz
+          ${{ runner.temp }}/select-scatter60006-sixdtype-reference-artifacts/archive-report.json
+        if-no-files-found: error
+        compression-level: 0
+        retention-days: 14
+    - name: Retain the actual workflow and artifact terminal identifiers
+      id: terminal
+      if: always()
+      shell: bash
+      env:
+        STEP_OUTCOMES: ${{ toJson(steps) }}
+        ACTUAL_HEAD: ${{ github.sha }}
+        ACTUAL_RUN: ${{ github.run_id }}
+        ACTUAL_ATTEMPT: ${{ github.run_attempt }}
+        ACTUAL_JOB_NAME: ${{ github.job }}
+      run: |
+        set -euo pipefail
+        mkdir -p "$RUNNER_TEMP/select-scatter60006-sixdtype-reference-artifacts"
+        python3.12 -I -S -B - "$RUNNER_TEMP/select-scatter60006-sixdtype-reference-artifacts/terminal.json" <<'PY'
+        import hashlib,json,os,sys
+        from pathlib import Path
+        steps=json.loads(os.environ["STEP_OUTCOMES"])
+        value=dict(schema="heptatorch.select-scatter60006.sixdtype.reference-ci-terminal.v1",
+          head=os.environ["ACTUAL_HEAD"],run_id=os.environ["ACTUAL_RUN"],
+          run_attempt=os.environ["ACTUAL_ATTEMPT"],job_name=os.environ["ACTUAL_JOB_NAME"],
+          steps=steps,native_executed=False,actual_comparison=None)
+        comparison=Path(os.environ["RUNNER_TEMP"])/"select-scatter60006-sixdtype-reference-ci/reference-comparison.json"
+        if comparison.is_file():
+          raw=comparison.read_bytes()
+          value["actual_comparison"]=dict(bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest(),status=json.loads(raw)["status"])
+        with open(sys.argv[1],"x") as f:json.dump(value,f,sort_keys=True,indent=2);f.write("\n")
+        print(json.dumps(value,sort_keys=True))
+        PY
+    - name: Upload the complete actual terminal identifier record
+      id: terminal_artifact
+      if: always()
+      uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      with:
+        name: select-scatter60006-sixdtype-reference-terminal-${{ github.run_id }}-${{ github.run_attempt }}
+        path: ${{ runner.temp }}/select-scatter60006-sixdtype-reference-artifacts/terminal.json
+        if-no-files-found: error
+        compression-level: 0
+        retention-days: 14
+    - name: Require strict public reference comparison and all actual artifact identities
+      if: always()
+      shell: bash
+      env:
+        STEP_OUTCOMES: ${{ toJson(steps) }}
+      run: |
+        set -euo pipefail
+        python3.12 -I -S -B - <<'PY'
+        import json,os,re
+        steps=json.loads(os.environ["STEP_OUTCOMES"])
+        required=("checkout","before","install","private","restore_originals","stage","collect","recheck","after","compare","summary","archive","full_artifact","compact_artifact","terminal","terminal_artifact")
+        assert all(steps[k]["outcome"]=="success" for k in required),steps
+        for key in ("full_artifact","compact_artifact","terminal_artifact"):
+          outputs=steps[key]["outputs"]
+          assert str(outputs["artifact-id"]).isdigit()
+          assert re.fullmatch("[0-9a-f]{64}",outputs["artifact-digest"])
+          assert outputs["artifact-url"].startswith("https://github.com/")
+        print(json.dumps(dict(status="PASS_PUBLIC_REFERENCE_COMPARISON_AND_COMPLETE_ARTIFACT_IDENTITIES",
+          artifacts={k:steps[k]["outputs"] for k in ("full_artifact","compact_artifact","terminal_artifact")},
+          native_executed=False,native_compared=True,derivative_qualified=False),sort_keys=True))
+        PY

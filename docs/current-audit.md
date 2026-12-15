@@ -1,5 +1,13 @@
 # 当前 HIA 重写审计
 
+## 六dtype select_scatter60006 首次直接官方入口（提交批次275）
+
+[完整生产源与原预检](../evidence/select-scatter60006-sixdtype-reference-v1/source-preflight/README.md)以已通过直接官方diagonal的原17步链为完整父，新增55叶、14现有依赖，总69输入；ROOT核验63嵌入生产正文、68辅助正文、17完整模块前后逆及17实际Git父体，14依赖与当前2528445工作树一致。原工具结果实际重生成69体全等，45 Python AST／17步骤／13 shell／3内嵌Python通过；原before和47体staging通过。
+
+新restorer已完整恢复三档5741文件116646785字节，原135产物／44工具／101来源与356case／7200frame／10964 Owner的完整只读准入及pure复放成功。官方仍未执行，七项合成协议负例仅验证比较器。新实际计划对130接受×2＋48控制×2，4284×17＝72828字段、5912×4＝23648关系值保持严格字面比较；2388共同公开错误及48超出候选域的实际官方返回／错误分列。Bool02ff、NaN、正负零、Version/is_view不归一化，容差与Version例外0。
+
+原private安装／before-after／12567成员与900秒监督器保持，contents:read和不取消原运行。首次两字段／三字段schema检查失败及完整修正保留。默认800／15及完整0／2590、0／688、0／17保持，实际CI结果独立等待。
+
 ## combined2393 两父整合及新映像458生命周期（提交批次274）
 
 [完整新组合源](../tools/current_runtime/combined_scatter2393_v1/README.md)以7ac3 slice2393为父，仅替换806a六dtype select的两个HIA体；其余2391体、全部ABI、60007双F32 guard和完整外层分派保持。完整7436812字节bc4be源／25锁定体＋锁、两父整逆与原SOURCE0通过：25343块／103322指令／43单元。54原SOURCE输出归档完整，外层SDK历史缺口保留。
