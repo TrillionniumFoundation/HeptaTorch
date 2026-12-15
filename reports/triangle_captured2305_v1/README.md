@@ -89,12 +89,47 @@ option while retaining the original final failure decision. Every case passes,
 and every Owner snapshot is reconstructed by the original readers. The
 historical mode-0 state differences remain a separate open scope.
 
+## Independent full-history CI
+
+[Run 49580304161](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/49580304161)
+completed successfully on commit `dde64a1c51f307b22f01d909a0c214932b551cf1`.
+It rebuilt the pinned HIA compiler and both linkers, reconstructed the complete
+historical parent, and cold-built this exact common image twice. Fresh private
+PyTorch observations cover every triangular4944, functional SGD120 and captured96
+case. Native execution, complete original readers, resource recovery, changed-count
+and corrupted-Owner controls, final private-environment checks and full ancestor
+build rechecks all pass. The final ancestor recheck binds 647 complete products,
+209 compile/link processes and 48 source/build-stage processes across five native
+builds. The resulting source and executable match the local hashes above.
+
+The [official CI record](independent-ci.json) retains every official job step,
+the complete original log identity and the original artifact digest. The original
+artifact is 1,744,370,850 bytes, SHA-256
+`32150b5a85abb9faeef989075f2dc172e054e3fd8d6fd7d4068c7444405673bf`.
+Its byte-preservation workflow is tracked separately from the successful numerical
+qualification. Owned276 and the public optimizer frontend have separate local
+results; this CI does not claim to recollect those populations.
+
+## Public owned optimizer step
+
+The [public step entry](../../tests/typed_owned_sgd_pytorch_v1/README.md)
+uses the existing native captured-step route. It returns None on success and
+raises the observed RuntimeError on a captured exception, retaining the native
+partial state. All 56 declared frontend cases and 224 actual-reference state/events
+match on this exact 2305 image: 168 public calls, 40 RuntimeErrors, 16 updates,
+112 None steps, 2,372 frames and 880 exact Owner refusals. The full reader
+reconstructs all 3,384 Owner observations and 2,365,497,216 logical bytes.
+The original low-level atomic-mode0 gate was also rerun unchanged: its 36 state
+differences remain OPEN, with zero tensor-image differences. The new frontend
+does not rewrite that original gate or recategorize its outcome.
+
 ## Remaining acceptance
 
 The complete backward/family regression and full original35-group corpus each
 need their own current-image result. The functional SGD120, captured96 and
-owned276 results establish their declared populations on this image. Independent CI for the earlier triangular2275
-image passed; independent CI for this combined2305 image is tracked separately.
+owned276 results establish their declared populations on this image. Independent
+CI for both the earlier triangular2275 and this combined2305 image has passed
+the populations each workflow declares.
 
 Triangular backward and out/in-place variants, full frontend and dispatcher
 behavior, additional dtypes/layouts/devices and the complete upstream contracts
