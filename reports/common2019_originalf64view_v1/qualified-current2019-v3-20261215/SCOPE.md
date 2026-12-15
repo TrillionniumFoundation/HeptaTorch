@@ -1,0 +1,11 @@
+# Qualified current2019 F64 no-AD scope
+
+The complete independent v3 qualification actually exited zero with authoritative complete streams. It preserves all 1124 original tensor inputs and physically replays all 1175 sessions: 55,586 frames, 392,226 assertions, 30,218 Owner observations, 14 mapping reads, and all three real allocation-limit refusals and identical-request recoveries.
+
+This is an explicit composite scope: 1174 original sessions that actually passed are reused unchanged, and one fresh complete 19-control session replaces only the failed historical protocol session. The original complete1175 report remains failed. The retained control expectations are 17 unchanged originals plus 2 explicit Half/BFloat16 view successes, with full dtype/data, all84 descriptor words, all8 live Owner tables, transaction/mapping rollback, private root retention, and final reclamation. Two original fault injections now use unassigned opcode65535 instead of the currently implemented opcode125; expected error4 and all rollback assertions are unchanged.
+
+The two new typed references were actually collected using the genuine official-install private environment. The original 300-second reference deadline remained unchanged; this collection completed in approximately 57 seconds. All44,291 bound qualification inputs were completely reread after use. The complete17,482-member private environment, the full117-artifact current2019 build and recursive ancestors, and the complete source/producers also passed their explicit before/after equality checks.
+
+The full qualification report is 11,989,220 bytes, SHA256 `1b16f4c1207c2f51a18bb4f24afb1375af0e94d4dc4bd12e1be8253852f26853`. Its complete raw data, all source/build/reference inputs and all failed attempts are being archived and published separately; that transport tier is not claimed complete by this commit.
+
+This scope is rank<=4 F64 no-AD view behavior, with the two explicitly identified typed control successors. It does not add a group to the original35, certify automatic backward, or certify a full PyTorch replacement. The overbroad source-proof field is explicitly corrected in the separate bound scope annotation without editing the frozen producer or old reports.
