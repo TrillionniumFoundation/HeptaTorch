@@ -1,0 +1,56 @@
+{
+  "name": "Native Int32 expand retained-view complete source inverses",
+  "on": {
+    "push": {
+      "branches": [
+        "main",
+        "hia/continuation-20261215"
+      ],
+      "paths": [
+        ".github/workflows/hia-int32-expand-source.yml",
+        "tools/current_runtime/rankn_int32_expand_v1/**"
+      ]
+    },
+    "workflow_dispatch": {}
+  },
+  "permissions": {
+    "contents": "read"
+  },
+  "concurrency": {
+    "group": "hia-int32-expand-source-${{ github.ref }}",
+    "cancel-in-progress": false
+  },
+  "jobs": {
+    "source-inverses": {
+      "runs-on": "ubuntu-24.04",
+      "timeout-minutes": 20,
+      "steps": [
+        {
+          "name": "Check out full retained-view and private Int32 sources",
+          "uses": "actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803",
+          "with": {
+            "persist-credentials": false,
+            "fetch-depth": 1,
+            "filter": "blob:none",
+            "sparse-checkout": "tools/current_runtime\n.github/workflows"
+          }
+        },
+        {
+          "name": "Execute complete225 and root-policy inverses and all source controls",
+          "run": "set -euo pipefail\npython3.12 -I -S -B - <<'PY'\nimport ast, hashlib\nfrom pathlib import Path\npins={\n  \"tools/current_runtime/rankn_int32_expand_v1/kernels.hepta\": \"eaff75aa4c9992daf593435d8aaf933c8b2af5c3ea3743c0e1d260375b3e2f06\",\n  \"tools/current_runtime/rankn_int32_expand_v1/command.hepta\": \"4e75cb1c7e817bb1678d720893efbb3db9e837383a325fc236fba754c3858649\",\n  \"tools/current_runtime/rankn_int32_expand_v1/source-edits.json\": \"b51c444e4709fc62ce424f3514fd6408fe2a65ace8fc8d8d9b9a741879bc49d2\",\n  \"tools/current_runtime/rankn_int32_expand_v1/patch.py\": \"ba4a30db0893b4e66323b06c80c6cd39b90ef5cc58b8a85327198871ce6f02d5\",\n  \"tools/current_runtime/rankn_int32_expand_v1/README.md\": \"5bb9b28480edab1164fc68a5e873a388fde0733ed809e0e706e7110f0b1498f2\",\n  \"tools/current_runtime/rankn_int32_expand_v1/PROTOCOL.md\": \"c590d884aa11ef7ad489a27f15726c71adeb16a8e74d3331794399ec0d3f917b\"\n}\nroot=Path(\"tools/current_runtime/rankn_int32_expand_v1\")\nassert {p.name for p in root.iterdir()} == {\"kernels.hepta\",\"command.hepta\",\"source-edits.json\",\"patch.py\",\"README.md\",\"PROTOCOL.md\"}\nfor path,wanted in pins.items():\n    raw=Path(path).read_bytes()\n    assert hashlib.sha256(raw).hexdigest()==wanted,path\n    if path.endswith(\".py\"):\n        compile(ast.parse(raw,filename=path),path,\"exec\",dont_inherit=True,optimize=0)\nPY\npython3.12 -I -S -B tools/current_runtime/rankn_int32_expand_v1/patch.py --output \"$RUNNER_TEMP/hia-int32-expand-source/source.json\"\npython3.12 -I -S -B - \"$RUNNER_TEMP/hia-int32-expand-source/source.json\" <<'PY'\nimport json,sys\nfrom pathlib import Path\nr=json.loads(Path(sys.argv[1]).read_bytes())\nassert r[\"status\"]==\"PASS_COMPLETE_INT32_EXPAND_SOURCE_INVERSES\"\nassert r[\"whole_original_function_inverses\"]==5 and r[\"whole_original_expand_functions\"]==10\nassert r[\"complete_root_public_release_policies\"]==13\nassert r[\"rejected_source_control_count\"]==14 and r[\"prior_triangle_source_control_count\"]==8\nassert r[\"complete_prior_triangle_source\"][\"prior_unary_source_control_count\"]==7\nassert r[\"added_functions\"]==[\"rankn_int32_expand225_finish\",\"rankn_int32_expand225_descriptor\",\"rankn_int32_expand225_make\",\"rankn_int32_expand225_tensor\",\"rankn_int32_expand225_dispatch\"]\nassert r[\"changed_functions\"]==[\"rankn_expand225_command\"]\nassert r[\"source_and_target_int32_dispatch\"] and r[\"true_root_retained_view\"]\nassert r[\"original_non_int32_source_and_target_tensor_unchanged\"]\nassert r[\"original_shape_storage_version_and_root_predicates_unchanged\"]\nassert r[\"complete_parent_reconstruction_required\"] and not r[\"parent_reconstructed_by_this_patch\"]\nassert r[\"source_only\"] and not r[\"native_executed\"] and not r[\"actual_Torch_executed\"]\nassert not r[\"runtime_qualified\"] and not r[\"full_pytorch_rewrite_complete\"]\nprint(r[\"status\"])\nPY\n"
+        },
+        {
+          "name": "Retain actual complete source preflight receipt",
+          "if": "always()",
+          "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "with": {
+            "name": "hia-int32-expand-source-${{ github.run_id }}-${{ github.run_attempt }}",
+            "path": "${{ runner.temp }}/hia-int32-expand-source",
+            "if-no-files-found": "error",
+            "retention-days": 14
+          }
+        }
+      ]
+    }
+  }
+}

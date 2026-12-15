@@ -1,0 +1,64 @@
+fn rankn_expand225_command(r:readbuf,o:mutbuf,s:mutbuf,rec:u64,at:u64,floor:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(r:readbuf,o:mutbuf,s:mutbuf,rec:u64,at:u64,floor:u64)
+  eight:u64 = const() {"value":8}
+  version_at:u64 = int.add.wrap(rec,eight)
+  version:u64 = call(r,version_at) {"function":"getr"}
+  one:u64 = const() {"value":1}
+  version_valid:bool = compare.eq(version,one)
+  branch version_valid action(r,o,s,rec,at,floor) unsupported(s,o,at)
+block action(ac_r:readbuf,ac_o:mutbuf,ac_s:mutbuf,ac_rec:u64,ac_at:u64,ac_floor:u64)
+  action_field:u64 = const() {"value":16}
+  action_at:u64 = int.add.wrap(ac_rec,action_field)
+  operation:u64 = call(ac_r,action_at) {"function":"getr"}
+  ac_one:u64 = const() {"value":1}
+  ac_two:u64 = const() {"value":2}
+  above_floor:bool = compare.ge(operation,ac_one)
+  below_ceiling:bool = compare.le(operation,ac_two)
+  action_valid:bool = bool.and(above_floor,below_ceiling)
+  branch action_valid reserved(ac_r,ac_o,ac_s,ac_rec,ac_at,ac_floor,operation) unsupported(ac_s,ac_o,ac_at)
+block reserved(re_r:readbuf,re_o:mutbuf,re_s:mutbuf,re_rec:u64,re_at:u64,re_floor:u64,re_action:u64)
+  field48:u64 = const() {"value":48}
+  at48:u64 = int.add.wrap(re_rec,field48)
+  reserved48:u64 = call(re_r,at48) {"function":"getr"}
+  field56:u64 = const() {"value":56}
+  at56:u64 = int.add.wrap(re_rec,field56)
+  reserved56:u64 = call(re_r,at56) {"function":"getr"}
+  field40:u64 = const() {"value":40}
+  at40:u64 = int.add.wrap(re_rec,field40)
+  argument1:u64 = call(re_r,at40) {"function":"getr"}
+  two:u64 = const() {"value":2}
+  other_action:bool = compare.eq(re_action,two)
+  re_zero:u64 = const() {"value":0}
+  unused_argument:u64 = select(other_action,argument1,re_zero)
+  reserved_pair:u64 = bit.or(reserved48,reserved56)
+  reserved_all:u64 = bit.or(reserved_pair,unused_argument)
+  valid_reserved:bool = compare.eq(reserved_all,re_zero)
+  branch valid_reserved lookup(re_r,re_o,re_s,re_rec,re_at,re_floor,re_action,argument1) unsupported(re_s,re_o,re_at)
+block lookup(lo_r:readbuf,lo_o:mutbuf,lo_s:mutbuf,lo_rec:u64,lo_at:u64,lo_floor:u64,lo_action:u64,lo_arg1:u64)
+  count_field:u64 = const() {"value":8}
+  startnode:u64 = call(lo_s,count_field) {"function":"getw"}
+  source_field:u64 = const() {"value":24}
+  source_at:u64 = int.add.wrap(lo_rec,source_field)
+  source_handle:u64 = call(lo_r,source_at) {"function":"getr"}
+  source:u64 = call(lo_s,source_handle) {"function":"rankn_int32_triangle_lookup"}
+  lo_zero:u64 = const() {"value":0}
+  found:bool = compare.ne(source,lo_zero)
+  branch found tensor(lo_r,lo_o,lo_s,lo_rec,lo_at,lo_floor,lo_action,lo_arg1,startnode,source) failed(lo_s,lo_o,lo_at)
+block tensor(te_r:readbuf,te_o:mutbuf,te_s:mutbuf,te_rec:u64,te_at:u64,te_floor:u64,te_action:u64,te_arg1:u64,te_startnode:u64,te_source:u64)
+  field32:u64 = const() {"value":32}
+  argument_at:u64 = int.add.wrap(te_rec,field32)
+  argument0:u64 = call(te_r,argument_at) {"function":"getr"}
+  result_node:u64 = call(te_r,te_s,te_source,te_action,argument0,te_arg1,te_floor) {"function":"rankn_int32_expand225_dispatch"}
+  result_handle:u64 = call(te_s,result_node,te_startnode) {"function":"rankn_created_result"}
+  te_zero:u64 = const() {"value":0}
+  response_end:u64 = call(te_s,te_o,te_at,result_handle,te_zero) {"function":"rankn_expand225_emit_response"}
+  ret(response_end)
+block unsupported(un_s:mutbuf,un_o:mutbuf,un_at:u64)
+  status:u64 = const() {"value":7}
+  error:u64 = call(un_s,status) {"function":"terror"}
+  jump failed(un_s,un_o,un_at)
+block failed(fa_s:mutbuf,fa_o:mutbuf,fa_at:u64)
+  fa_zero:u64 = const() {"value":0}
+  failed_end:u64 = call(fa_s,fa_o,fa_at,fa_zero,fa_zero) {"function":"rankn_expand225_emit_response"}
+  ret(failed_end)
+end
