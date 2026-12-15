@@ -2,6 +2,20 @@
 
 完整目标由 [full-acceptance.json](../compatibility/full-acceptance.json) 固定。默认应用仍是已独立验收的 800 函数／15 单元；后继函数数表示内部源码规模，不是已完成的 PyTorch 声明数。当前完整原生声明、导数和系统合同闭合数仍为 **0／2,590、0／688、0／17**。
 
+## 2077 HIA前向布局与2075完整原生入口（提交批次206）
+
+2077只新增两个HIA helper并替换Add分配调用，2074个旧函数保持原字节。实现锁定TensorIterator的共同连续、同stride非重叠稠密，以及左操作数优先的不确定比较插入排序。ROOT从6533180字节候选逆构2075父体，再执行原composer，完整候选、94326字节逆像和1450字节报告逐字一致。原shape预算沿每条chain把非空extent乘积限制在262144；仅在新输出stride向量中暂存低六位排序轴与高位stride，最大编码16777279。原算术、strided store、反向、Version和Owner保持，输入不被用作临时存储。
+
+[自身冷构建完整原件](../evidence/typed-chain2077-add-layout-cold-local-v1/README.md)保存181文件／63975794字节和十个源目录元数据。38新对象和链接实际成功，生成7999488字节／93f4d05212de0845c09437a7fbc7babfe8405677c80189af24b4d8e28e220e56 ELF。原外层因reader仍写FUNCTIONS=2075而exit1；原失败保留。独立单常量完整逆像后验读取全部120产物成功，ROOT复算原完整读取器通过，87007字节结果仅checker源码身份不同。ROOT另核对全部归档正文、模式和目录元数据，旧容量拒绝与丢失会话UNKNOWN没有改计。
+
+[新2077全17字段报告](../evidence/typed-chain2077-add-layout-native-v1/full17/report.json)对同一原202实际参考比较26支持场景、500检查点、1766快照、30022字段和2920别名关系，差异为0。原2075的119处失败保持；新映像在该批用例中消除了这些差异。完整原生44／42归档和比较器正在进一步独立复核；42目前仅可见12字段比较通过，历史安装树完整正文缺失和正式准入限制仍明确保留。
+
+[2075正式30／44入口](../.github/workflows/typed-chain2075-metadata-v2-native.yml)绑定自身SOURCE、双cold、430项完整pair记录、原30参考、44子进程和严格17字段。ROOT新70文件物理快照上的原verify_sources、ci before与完整check_integration均实际0；37模块、68锁、70精确路径、11模块整逆通过。20832字节结果仅新before报告身份不同。只修Owner内层row遮蔽及关系左右方向；same_tensor、same_storage、两侧Version四值完整保留，四类错误变异仍拒绝。2075原119处布局失败仍为失败，新运行不借旧资格。
+
+[原2073后继49459310054](../evidence/typed-chain2073-native-actual49459310054-v1/README.md)已实际通过SOURCE、双cold、独立30参考和12槽绑定；first-backward关系方向断言失败，pure跳过。原compact步骤仍失败，后继版本独立修复。[Owned-SGD原49460219108](../evidence/owned-sgd-reference-actual49460219108-v1/README.md)则在首项配方之前，因wrapper读取未落盘provenance文件失败；原24与五组288步没有数值结果，真实runpy返回值物化修复继续。两份完整原API和日志已保存。
+
+默认800／15和完整合同0／2590、0／688、0／17保持；原283处优化器Version差异及其余系统迁移仍需完成。
+
 ## 2075正式构建、单空边参考与完整17字段失败（提交批次205）
 
 [2075正式SOURCE与双冷构建入口](../.github/workflows/typed-chain2075-metadata-v2-source-cold.yml)绑定完整6515895字节HIA源码；原2073到首2075、再到空分支V2的两段全文逆像均保留。27来源、44生成文件、47个SOURCE产物及38单元已实际检查；完整60成员包由12个精确base64分片承载，16944219字节review是其中成员，不冒称独立Git对象。原工具链与全部过程／资源门保持，CI将独立生成两套76对象、两次链接和120个逐字对照产物。

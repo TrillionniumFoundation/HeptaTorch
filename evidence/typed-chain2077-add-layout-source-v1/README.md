@@ -1,0 +1,11 @@
+# 2077 HIA加法输出布局与ROOT源复核
+
+源码位于`tools/current_runtime/typed_view_chain218_v1/add_layout2077_v1`，保留generated子目录。完整源6533180字节／faa0fb25d0625c6fd839c2a434516bc1d6817e942b6d0a8a3e6eb138340d98c8。仅两个新helper和一次tad218_create_add分配调用变化，其余2074旧体逐字相同。
+
+ROOT从完整候选和全逆恢复6515895字节2075父源码，并执行未改动composer；候选、94326字节整逆、1450字节报告全部逐字相同。`root-checker.js`、`root-result.json`、`root-original_sdk.json`保留完整复核和九个相关旧函数的完整正文。原固定parser另外实际通过2077函数／22721块／89254指令／38单元。
+
+锁定PyTorch d0f2af8的TensorIterator、Contiguity和BinaryOps完整来源随源码保存。新HIA执行共同连续快速路径、同stride非重叠稠密快速路径，以及严格左优先的不确定比较插入排序。rank5–64不进入仅rank4的ChannelsLast分支；等shape、同宽度Half/BF16及原有限域保持。
+
+shape预算在每个chain节点限制extent乘积≤262144。新输出stride向量以低六位保留0–63排序轴，高位保留stride×64，最大编码16777279；每个轴写一次，未读排序位不被覆盖，最终统一解码。输入与Owner表不用作临时存储，也不新增Owner。原rankn_half_unary_store按输出stride计算真实写入位置，不仅修改观察字段。
+
+源复核本身不授予运行资格。自身冷构建、原44／42记录及全17字段结果在独立证据目录中分别核验；旧2075的119处失败保持原样。
