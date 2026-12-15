@@ -51,8 +51,8 @@ and [complete archive verification](reports/triangle_write_with_views_v1/strided
 retain the original comparison and lifetime predicates on this exact image.
 
 The same 2350 executable has also completed these original regression groups.
-Every row below records a new execution and complete raw readback; prior image
-results are not transferred.
+Every row below records a new execution and complete reading of its retained
+evidence; prior image results are not transferred.
 
 | Original group | New same-image execution | Complete qualification |
 | --- | --- | --- |
@@ -65,6 +65,9 @@ results are not transferred.
 | Resource7 | Seven original resource cases, three actual OOM recoveries, 378 frames and every original captured Owner/resource predicate | [Resource7](reports/triangle_write_views_original_resource7_v1/local-index.json) |
 | Base270 | 270 fresh actual PyTorch cases and 270 native sessions; 13,076 compared values, 284 frames and 568 complete Owner snapshots | [Base270](reports/triangle_write_views_base270_v1/observed-original270.json) |
 | Logical147 | 147 original cases, 150 native sessions, 3,141 frames, 6,396 assertions and 273 complete captured Owners; includes two actual OOM recoveries | [Logical147](reports/triangle_write_views_original_logical147_v1/local-index.json) |
+| AsStrided16 | All 16 original cases, 1,920 frames, 10,272 assertions and 176 complete captured Owners | [AsStrided16](reports/triangle_write_views_original_asstrided16_v1/local-index.json) |
+| Cat4 | Four original packets, three complete successes and one retained expanded-capacity control; all eight complete Owner endpoints read | [Cat4](reports/triangle_write_views_original_cat4_v1/local-index.json) |
+| Current35 | 35 fresh actual PyTorch cases, 6,344 native frames and 2,590,274 numerical comparisons; all 6,322 recorded structures and complete wire replayed | [Current35 replay](reports/triangle_write_views_current35_replay_v1/observed-complete-journal-replay.json) |
 
 Sum32's independent reader consumes 19,247 complete Owner files and
 13,419,163,248 logical Owner bytes, including all 128,830 frame endpoints and
@@ -79,7 +82,13 @@ original35 corpus and default-runtime promotion remain unfinished. The separate
 [current35 execution](reports/triangle_write_views_current35_v1/observed-current35.json)
 has also passed all35 fresh actual PyTorch cases,6,344 frames,2,590,274 numerical
 comparisons and its unchanged original report and Owner checks. Its additional
-independent journal reader remains a separate pending gate. The
+[independent journal reader](tests/triangle_write_views_current35_replay_v1/README.md)
+now passes all6,322 recorded structures,12,688 endpoints and every original
+request/response byte; both complete private-copy integrity controls are rejected.
+This replay reconstructs the saved84-word structures and identity projections;
+it does not reconstruct heap payload bytes absent from the original journal.
+The original283 absolute optimizer-state Version differences and graph-retention
+OPEN observation remain preserved. The
 [Resource7/Logical147 raw archive](reports/triangle_write_views_original_resource7_v1/resource-logical-library-readback.json)
 and [current35 raw archive](reports/triangle_write_views_current35_v1/complete-library-receipt.json)
 have completed full Library byte readback.
@@ -92,7 +101,11 @@ public probes, the complete original216 strided-construction and lifetime gates,
 and complete final source/product readback. The added stages retain their actual
 command EOFs and bind all original6660 and216 inputs to one image through
 [the combined CI reader](tests/triangle_write_with_views_strided_ci_v1/README.md).
-Its whole-run result remains pending. The first failed native compile and every bound input were
+Its complete [official run49639938635](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/49639938635)
+has now succeeded at source commit`149e5750bbce0688dfd258a80c75b8a23d48116a`.
+Every build, actual-reference, native, pure-readback, integrity-control, combined
+binder and artifact-upload step succeeded. Complete artifact preservation is a
+separate ongoing task. The first failed native compile and every bound input were
 retained; the corrected layout removes only proven-unreachable blocks while
 preserving all reachable rank, dtype and shape predicates.
 
@@ -125,8 +138,28 @@ both deliberately changed evidence copies are rejected by the unchanged reader.
 The [complete native qualification](reports/rankn_strided_autograd_v1/local-qualification.json)
 retains the exact population, raw process EOFs and all original predicates.
 This qualifies canonical contiguous F32 leaves at ranks5–64. Chained differentiable
-views, noncanonical singleton-axis gradient layouts, additional dtypes and the
-inherited full-runtime regression remain open.
+views, noncanonical singleton-axis gradient layouts, shared-Version mutation
+compatibility, additional dtypes and the inherited full-runtime regression remain
+open for this2394 image. Separate fixed
+[leaf-layout112](tests/rankn_strided_leaf_layout_v1/cases.py) and
+[shared-Version60](tests/rankn_strided_version_v1/cases.py) populations retain the
+new reference investigations for a separately qualified successor.
+
+The [complete local raw archive](reports/rankn_strided_autograd_v1/library-verification.json)
+has now completed whole-file Library readback, retaining341,185 original paths,
+all native and pure observations, both changed private copies, complete cold
+builds and the actual2088 reference. Its explicit private interpreter dependency
+remains separately saved.
+
+The same2394 image also passes four actual allocation refusals under a recorded
+child address-space limit, complete Owner and pointer rollback, restoration of
+the original kernel limit, and byte-identical request recovery on the same child.
+The recovered gradient state equals the retained actual PyTorch result. The
+[resource qualification](reports/rankn_strided_autograd_resources_v3/local-qualification.json)
+and [complete preserved raw attempts](reports/rankn_strided_autograd_resources_v3/library-preservation.json)
+retain both earlier harness failures and every final process, kernel record and
+Owner. A fifth case documents this image's explicit changed-Version refusal and
+successful view reconstruction; it does not establish PyTorch mutation equivalence.
 
 The new [fixed F32 rank5–64 reference](tests/rankn_strided_autograd_v1/REFERENCE.md)
 has completed2,088 actual PyTorch view constructions,8,352 backward calls and

@@ -1,0 +1,113 @@
+{
+  "observe.py": {
+    "complete_original_inverse": true,
+    "edits": [
+      {
+        "after": "    leaf, external = custody.make_tensor(torch, row['leaf'])\n    alias = leaf.detach()\n",
+        "before": "    leaf, external = custody.make_tensor(torch, row['leaf'])\n",
+        "count": 1
+      },
+      {
+        "after": "return dict(leaf=tensor(leaf), alias=tensor(alias), view=tensor(view), leaf_gradient=tensor(leaf_gradient),",
+        "before": "return dict(leaf=tensor(leaf), view=tensor(view), leaf_gradient=tensor(leaf_gradient),",
+        "count": 1
+      },
+      {
+        "after": "view_and_leaf_version_equal=False if view is None else view._version == leaf._version,\n                alias_shares_storage=alias.untyped_storage()._cdata == leaf.untyped_storage()._cdata,\n                alias_and_leaf_version_equal=alias._version == leaf._version),",
+        "before": "view_and_leaf_version_equal=False if view is None else view._version == leaf._version),",
+        "count": 1
+      },
+      {
+        "after": "    if outcome['status'] == 'success':\n        mutation = dict(action=row['mutation']['action'], before=state())\n        with warnings.catch_warnings(record=True) as captured:\n            warnings.simplefilter('always')\n            try:\n                alias.fill_(row['mutation']['scalar'])\n            except (RuntimeError, IndexError, ValueError, TypeError, OverflowError) as error:\n                mutation.update(status='error', exception_type=type(error).__name__,\n                                exception_module=type(error).__module__, message=str(error))\n            else:\n                mutation['status'] = 'success'\n        mutation.update(warnings=warning_rows(captured), after=state())\n        outcome['mutation'] = mutation\n        attempts = []",
+        "before": "    if outcome['status'] == 'success':\n        attempts = []",
+        "count": 1
+      }
+    ],
+    "original": {
+      "bytes": 4911,
+      "sha256": "e1eeb1da0f20bd3e2b2ef389d0deac829c46393113a3ec4ad2d03a28cf7d38b1"
+    },
+    "source": {
+      "bytes": 5839,
+      "sha256": "f8ff4dc0694432ddd5655e3993340b89c4f1b2aa3f321f26696287f0d2ebf710"
+    }
+  },
+  "observed_rows.py": {
+    "complete_original_inverse": true,
+    "edits": [
+      {
+        "after": "def state(value, recipe, pristine=False):",
+        "before": "def state(value, recipe):",
+        "count": 1
+      },
+      {
+        "after": "{'leaf', 'alias', 'view', 'leaf_gradient', 'view_gradient', 'seed', 'external_leaf_hex',",
+        "before": "{'leaf', 'view', 'leaf_gradient', 'view_gradient', 'seed', 'external_leaf_hex',",
+        "count": 1
+      },
+      {
+        "after": "all(leaf[key] == recipe['leaf'][key] for key in ('dtype', 'shape', 'strides', 'offset'))",
+        "before": "all(leaf[key] == recipe['leaf'][key] for key in ('dtype', 'shape', 'strides', 'offset', 'physical_hex'))",
+        "count": 1
+      },
+      {
+        "after": "value['external_leaf_hex'] == leaf['physical_hex']",
+        "before": "value['external_leaf_hex'] == recipe['leaf']['physical_hex'] == leaf['physical_hex']",
+        "count": 1
+      },
+      {
+        "after": "             'all observed external physical bytes remain bound to the actual leaf Storage')\n        if pristine:\n            need(leaf['physical_hex'] == recipe['leaf']['physical_hex'], 'complete original bytes before the requested mutation')",
+        "before": "             'all original external physical bytes remain bound to the actual leaf Storage')",
+        "count": 1
+      },
+      {
+        "after": "for name in ('alias', 'view', 'leaf_gradient', 'view_gradient', 'seed'):",
+        "before": "for name in ('view', 'leaf_gradient', 'view_gradient', 'seed'):",
+        "count": 1
+      },
+      {
+        "after": "        alias = value['alias']\n        need(all(alias[key] == leaf[key] for key in ('dtype', 'shape', 'strides', 'offset', 'numel', 'width', 'storage_bytes', 'physical_hex', 'logical_hex', 'version'))\n             and not alias['identity']['requires_grad'] and alias['identity']['is_leaf']\n             and alias['identity']['base_tensor_impl'] is None and alias['identity']['grad_fn'] is None,\n             'the original detached alias keeps complete geometry, Storage bytes and shared Version')\n        view = value['view']",
+        "before": "        view = value['view']",
+        "count": 1
+      },
+      {
+        "after": "view_and_leaf_version_equal=False if view is None else view['version'] == leaf['version'],\n            alias_shares_storage=alias['identity']['storage_impl'] == leaf['identity']['storage_impl'],\n            alias_and_leaf_version_equal=alias['version'] == leaf['version'])",
+        "before": "view_and_leaf_version_equal=False if view is None else view['version'] == leaf['version'])",
+        "count": 1
+      },
+      {
+        "after": "state(row['initial'], recipe, pristine=True)",
+        "before": "state(row['initial'], recipe)",
+        "count": 1
+      },
+      {
+        "after": "state(result['after_construct'], recipe, pristine=True)",
+        "before": "state(result['after_construct'], recipe)",
+        "count": 1
+      },
+      {
+        "after": "            need(previous['view'] is not None and len(result['backward']) == 4, 'all four backward attempts retained')\n            mutation = result['mutation']\n            need(mutation['action'] == recipe['mutation']['action'], 'literal original detached-alias mutation')\n            state(mutation['before'], recipe, pristine=True)\n            need(mutation['before'] == previous, 'mutation follows complete original construction state')\n            outcome(mutation)\n            state(mutation['after'], recipe)\n            for name in ('leaf', 'alias', 'view'):\n                before_value, after_value = mutation['before'][name], mutation['after'][name]\n                need(all(before_value[key] == after_value[key] for key in\n                         ('dtype', 'torch_dtype', 'shape', 'strides', 'offset', 'numel', 'width', 'storage_bytes')),\n                     'value mutation preserves each complete Tensor geometry')\n                need(all(before_value['identity'][key] == after_value['identity'][key] for key in\n                         ('tensor_impl', 'storage_impl', 'storage_data_ptr', 'tensor_data_ptr', 'is_view',\n                          'base_is_input', 'requires_grad', 'is_leaf', 'retains_grad', 'base_tensor_impl')),\n                     'value mutation preserves each actual object and ownership relationship')\n            need(mutation['after']['leaf_gradient'] is None and mutation['after']['view_gradient'] is None\n                 and mutation['after']['seed'] is None, 'no gradient or seed fabricated by the observed fill')\n            previous = mutation['after']",
+        "before": "            need(previous['view'] is not None and len(result['backward']) == 4, 'all four backward attempts retained')",
+        "count": 1
+      },
+      {
+        "after": "('leaf', 'alias', 'view', 'seed', 'external_leaf_hex', 'external_seed_hex', 'relationships'))",
+        "before": "('leaf', 'view', 'seed', 'external_leaf_hex', 'external_seed_hex', 'relationships'))",
+        "count": 1
+      },
+      {
+        "after": "need('mutation' not in result and 'backward' not in result and result['after_construct']['view'] is None,",
+        "before": "need('backward' not in result and result['after_construct']['view'] is None,",
+        "count": 1
+      }
+    ],
+    "original": {
+      "bytes": 10136,
+      "sha256": "6b2c675abd4c4ffc915a51d01c16cb1ea5ed5cdb4ecae034a58fbe50dde556b3"
+    },
+    "source": {
+      "bytes": 12498,
+      "sha256": "4425f3404b7cdda6bc79b83dddabe7a16c50d026134afbef5f265fa76c702de6"
+    }
+  }
+}
