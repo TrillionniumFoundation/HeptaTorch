@@ -1,0 +1,129 @@
+{
+  "name": "Complete seven-dtype Int32 logical actual references",
+  "on": {
+    "push": {
+      "branches": [
+        "main",
+        "hia/continuation-20261215"
+      ],
+      "paths": [
+        ".github/workflows/hia-int32-logical-reference.yml",
+        "tests/rankn_int32_logical_v1/**",
+        "tests/rankn_int32_logical230_v1/**",
+        "tests/rankn_int32_logical231_v1/**",
+        "tests/rankn_logical_reduce230_v1/**",
+        "tests/rankn_logical_axes231_v1/**"
+      ]
+    },
+    "workflow_dispatch": {}
+  },
+  "permissions": {
+    "contents": "read"
+  },
+  "concurrency": {
+    "group": "hia-int32-logical-reference-${{ github.ref }}",
+    "cancel-in-progress": false
+  },
+  "jobs": {
+    "complete-actual-reference": {
+      "runs-on": "ubuntu-24.04",
+      "timeout-minutes": 120,
+      "defaults": {
+        "run": {
+          "shell": "python3.12 -I -S -B tools/strict_private_reference_v1/capture.py {0}"
+        }
+      },
+      "env": {
+        "ATEN_CPU_CAPABILITY": "avx2",
+        "OMP_NUM_THREADS": "1",
+        "MKL_NUM_THREADS": "1",
+        "OPENBLAS_NUM_THREADS": "1",
+        "PYTHONDONTWRITEBYTECODE": "1"
+      },
+      "steps": [
+        {
+          "name": "Check out complete original and extended seven-dtype reference producers",
+          "uses": "actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803",
+          "with": {
+            "persist-credentials": false,
+            "fetch-depth": 1,
+            "filter": "blob:none",
+            "sparse-checkout": "tools\ntests\ncompatibility\n.github/workflows\n"
+          }
+        },
+        {
+          "name": "Verify every full original source inverse and all preserved recipes",
+          "run": "root=\"$RUNNER_TEMP/hia-int32-logical-reference\"\nmkdir -p \"$root/evidence\"\ngit rev-parse HEAD > \"$root/evidence/repository-commit.txt\"\npython3.12 -I -S -B - <<'PY'\nimport ast, hashlib\nfrom pathlib import Path\npins = {\"check.py\": \"39ec6d0d9e9a3c760701faf96b58a7635284d7feca2cd126383cc551465105e7\", \"references.py\": \"8665f20f5ad7fdc4068918050c3998b6623fa3d71fb536b6b7b0adfce331b125\"}\nroot = Path(\"tests/rankn_int32_logical_v1\")\nfor name, expected in pins.items():\n    raw = (root / name).read_bytes()\n    assert hashlib.sha256(raw).hexdigest() == expected\n    ast.parse(raw, filename=str(root / name))\nPY\npython3.12 -I -S -B tests/rankn_int32_logical_v1/check.py --output \"$root/evidence/source-proof.json\"\n"
+        },
+        {
+          "name": "Install all locked dependencies and prepare a complete independent reference interpreter",
+          "run": "evidence_root=\"$RUNNER_TEMP/hia-int32-logical-reference/evidence\"\nmkdir -p \"$evidence_root\"\npython3.12 -m venv --copies \"$RUNNER_TEMP/hia-int32-logical-reference/reference\"\noracle_python=\"$RUNNER_TEMP/hia-int32-logical-reference/reference/bin/python\"\noracle_url=\"$(python3.12 -I -S -B -c 'import json; w=json.load(open(\"compatibility/pytorch-oracle-lock.json\"))[\"oracle\"][\"wheel\"]; print(w[\"url\"]+\"#sha256=\"+w[\"sha256\"])')\"\noracle_filename=\"$(python3.12 -I -S -B -c 'import json; print(json.load(open(\"compatibility/pytorch-oracle-lock.json\"))[\"oracle\"][\"wheel\"][\"filename\"])')\"\n\"$oracle_python\" -I -B -m pip download --disable-pip-version-check --no-cache-dir \\\n  --no-deps --require-hashes --dest \"$RUNNER_TEMP/hia-int32-logical-reference/wheels\" \"$oracle_url\"\n\"$oracle_python\" -I -B -m pip install --disable-pip-version-check --no-cache-dir --no-compile \\\n  --dry-run --ignore-installed --only-binary=:all: \\\n  --report \"$evidence_root/complete-reference-resolution.json\" \\\n  \"$oracle_url\" -r compatibility/pytorch-reference-requirements.txt\npython3.12 -I -S -B tools/strict_private_reference_v1/dependencies.py plan \\\n  --resolution \"$evidence_root/complete-reference-resolution.json\" \\\n  --requirements \"$evidence_root/complete-reference-dependencies.lock\" \\\n  --output \"$evidence_root/complete-reference-dependencies.json\"\n\"$oracle_python\" -I -B -m pip install --disable-pip-version-check --no-cache-dir --no-compile \\\n  --no-deps --require-hashes --force-reinstall \\\n  --report \"$evidence_root/pytorch-install.json\" \\\n  -r \"$evidence_root/complete-reference-dependencies.lock\" \"$oracle_url\"\n\"$oracle_python\" -I -B -m pip check\n\"$oracle_python\" -I -B tools/strict_private_reference_v1/dependencies.py verify \\\n  --plan \"$evidence_root/complete-reference-dependencies.json\" \\\n  --prefix \"$RUNNER_TEMP/hia-int32-logical-reference/reference\" \\\n  --output \"$evidence_root/reference-import-before.json\"\n\"$oracle_python\" -I -B tests/layout_extensions_v1/oracle.py \\\n  --wheel \"$RUNNER_TEMP/hia-int32-logical-reference/wheels/$oracle_filename\" \\\n  --install-report \"$evidence_root/pytorch-install.json\" \\\n  --output \"$evidence_root/oracle-before.json\"\n\nroot=\"$RUNNER_TEMP/hia-int32-logical-reference\"\npython3.12 -I -S -B tools/strict_private_reference_v1/prepare.py \\\n  --installed-prefix \"$root/reference\" --wheel \"$root/wheels/$oracle_filename\" \\\n  --output \"$root/private-reference\" --manifest \"$evidence_root/private-copy-manifest.json\" \\\n  --report \"$evidence_root/private-preparation.json\"\n\"$root/private-reference/bin/python3.12\" -I -B tools/strict_private_reference_v1/dependencies.py verify \\\n  --plan \"$evidence_root/complete-reference-dependencies.json\" --prefix \"$root/private-reference\" \\\n  --output \"$evidence_root/private-dependencies-before.json\"\n\"$root/private-reference/bin/python3.12\" -I -B tests/rankn_float_copysign_v1/reference_environment.py \\\n  --prefix \"$root/private-reference\" --wheel \"$root/private-reference/pytorch-reference-wheel.whl\" \\\n  --copied-manifest \"$evidence_root/private-copy-manifest.json\" \\\n  --output \"$evidence_root/private-environment-before.json\"\n"
+        },
+        {
+          "name": "Observe every 568 original and Int32 scalar logical input",
+          "run": "root=\"$RUNNER_TEMP/hia-int32-logical-reference\"\npython3.12 -I -S -B tests/rankn_int32_logical230_v1/collect_reference.py --python \"$root/private-reference/bin/python3.12\" --wheel \"$root/private-reference/pytorch-reference-wheel.whl\" --output \"$root/evidence/reference230\"\n"
+        },
+        {
+          "name": "Observe every 330 original and Int32 dimension logical input",
+          "run": "root=\"$RUNNER_TEMP/hia-int32-logical-reference\"\npython3.12 -I -S -B tests/rankn_int32_logical231_v1/collect_reference.py --python \"$root/private-reference/bin/python3.12\" --wheel \"$root/private-reference/pytorch-reference-wheel.whl\" --output \"$root/evidence/reference231\"\n"
+        },
+        {
+          "name": "Recheck complete private Python and dependencies after all actual references",
+          "run": "root=\"$RUNNER_TEMP/hia-int32-logical-reference\"\nevidence=\"$root/evidence\"\n\"$root/private-reference/bin/python3.12\" -I -B tools/strict_private_reference_v1/dependencies.py verify \\\n  --plan \"$evidence/complete-reference-dependencies.json\" --prefix \"$root/private-reference\" \\\n  --output \"$evidence/private-dependencies-after.json\"\n\"$root/private-reference/bin/python3.12\" -I -B tests/rankn_float_copysign_v1/reference_environment.py \\\n  --prefix \"$root/private-reference\" --wheel \"$root/private-reference/pytorch-reference-wheel.whl\" \\\n  --copied-manifest \"$evidence/private-copy-manifest.json\" \\\n  --output \"$evidence/private-environment-after.json\"\n"
+        },
+        {
+          "name": "Revalidate all complete actual outputs with original full reference predicates",
+          "run": "root=\"$RUNNER_TEMP/hia-int32-logical-reference\"\npython3.12 -I -S -B tests/rankn_int32_logical_v1/references.py --root \"$root\" --output \"$root/evidence/reference-readback.json\"\n"
+        },
+        {
+          "name": "Preserve all complete reference inputs outputs and partial failures",
+          "if": "always()",
+          "shell": "bash",
+          "run": "set -euo pipefail\nroot=\"$RUNNER_TEMP/hia-int32-logical-reference\"\nmkdir -p \"$root/evidence\"\nincludes=()\nfor part in evidence private-reference wheels; do\n  if [[ -e \"$root/$part\" ]]; then\n    includes+=(--include \"runner-temp/hia-int32-logical-reference/$part\")\n  fi\ndone\npython3.12 -I -S -B tools/archive_evidence.py --output \"$RUNNER_TEMP/hia-int32-logical-reference-archive\" --root \"runner-temp=$RUNNER_TEMP\" --root \"workspace=$GITHUB_WORKSPACE\" \"${includes[@]}\" --include runner-temp/combined-ci/stage-processes --include workspace/tools --include workspace/tests --include workspace/compatibility --include workspace/.github/workflows/hia-int32-logical-reference.yml\npython3.12 -I -S -B tools/current_runtime/nested_options_logical_v1/archive_check.py --bundle \"$RUNNER_TEMP/hia-int32-logical-reference-archive\" --root \"runner-temp=$RUNNER_TEMP\" --root \"workspace=$GITHUB_WORKSPACE\" --member runner-temp/hia-int32-logical-reference/private-reference/bin/python3.12 --output \"$RUNNER_TEMP/hia-int32-logical-reference-archive/reference-interpreter-readback.json\"\n"
+        },
+        {
+          "name": "Upload complete seven-dtype actual reference evidence",
+          "id": "evidence",
+          "if": "always()",
+          "continue-on-error": true,
+          "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "with": {
+            "name": "hia-int32-logical-reference-${{ github.run_id }}-${{ github.run_attempt }}",
+            "path": "${{ runner.temp }}/hia-int32-logical-reference-archive",
+            "if-no-files-found": "error",
+            "compression-level": 6,
+            "retention-days": 14
+          }
+        },
+        {
+          "name": "Retry a failed complete evidence upload once",
+          "id": "evidence-retry",
+          "if": "${{ always() && steps.evidence.outcome == 'failure' }}",
+          "continue-on-error": true,
+          "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "with": {
+            "name": "hia-int32-logical-reference-${{ github.run_id }}-${{ github.run_attempt }}-retry",
+            "path": "${{ runner.temp }}/hia-int32-logical-reference-archive",
+            "if-no-files-found": "error",
+            "compression-level": 6,
+            "retention-days": 14
+          }
+        },
+        {
+          "name": "Require finalized complete evidence identity",
+          "if": "always()",
+          "shell": "bash",
+          "env": {
+            "PRIMARY_OUTCOME": "${{ steps.evidence.outcome }}",
+            "PRIMARY_ID": "${{ steps.evidence.outputs.artifact-id }}",
+            "PRIMARY_DIGEST": "${{ steps.evidence.outputs.artifact-digest }}",
+            "RETRY_OUTCOME": "${{ steps.evidence-retry.outcome }}",
+            "RETRY_ID": "${{ steps.evidence-retry.outputs.artifact-id }}",
+            "RETRY_DIGEST": "${{ steps.evidence-retry.outputs.artifact-digest }}"
+          },
+          "run": "set -euo pipefail\nif [[ \"$PRIMARY_OUTCOME\" == success && \"$PRIMARY_ID\" =~ ^[1-9][0-9]*$ && \"$PRIMARY_DIGEST\" =~ ^[0-9a-f]{64}$ ]]; then\n  artifact_id=\"$PRIMARY_ID\"\n  artifact_digest=\"$PRIMARY_DIGEST\"\nelif [[ \"$RETRY_OUTCOME\" == success && \"$RETRY_ID\" =~ ^[1-9][0-9]*$ && \"$RETRY_DIGEST\" =~ ^[0-9a-f]{64}$ ]]; then\n  artifact_id=\"$RETRY_ID\"\n  artifact_digest=\"$RETRY_DIGEST\"\nelse\n  printf 'No finalized complete execution evidence identity.\\n' >&2\n  exit 1\nfi\nprintf 'Seven-dtype logical actual reference evidence: artifact %s, SHA-256 %s.\\n' \"$artifact_id\" \"$artifact_digest\" >> \"$GITHUB_STEP_SUMMARY\"\nprintf 'Scope requires every prior step: full original source inverses,all568 scalar and330 dimension inputs,all124 added Int32 inputs,all31328 source/alias reduction calls,the original560 gradient-input calls and105 normalized-axis refusals,full original reference-reader predicates,and unchanged complete private interpreter/dependency custody. This is actual-reference evidence only. Native numerical execution and full PyTorch remain unqualified.\\n' >> \"$GITHUB_STEP_SUMMARY\"\n"
+        }
+      ]
+    }
+  }
+}
