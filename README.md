@@ -8,6 +8,7 @@ HeptaTorch 使用 HIA 实现张量、存储、视图、梯度、随机数和参�
 
 | 路径 | 已完成的实际工作 | 尚待完成 |
 | --- | --- | --- |
+| [main2296 Saved60001正式SOURCE＋双42入口](.github/workflows/typed-saved-adleaf60001-main2296-source-cold.yml) | [13叶和完整147正文](evidence/typed-saved-adleaf60001-main2296-formal-source-v1/README.md)：原SOURCE49输入／48生成／51输出实际0，独立53输入／16 AST／8 shell检查结果逐字复现；ROOT147正文61158912字节恢复0。两个image16标准路径按原字节补齐。 | 新入口须实际SOURCE＋两次42对象／43进程／全132产物pair；同次native20／pure／官方门继续接入。旧2136、2296单次cold及2303资格不转移。 |
 | [narrow_copy60002独立官方参考CI](.github/workflows/narrow-copy60002-reference.yml) | [九叶及完整来源](evidence/narrow-copy60002-reference-source-v1/README.md)：原六CI叶＋三缺失固定依赖；24完整输入树绑定，19 AST／11 shell／14源staging实际0。原检查结果完整复现；原17字段／900秒／12567成员条件保持。 | push后须本次实际官方72×2捕获与三artifact终态，再进行对应映像原严格比较；来源检查与合成fixture不算数值资格。 |
 | [Saved60001＋narrow_copy60002共同2303](tools/current_runtime/typed_saved_narrow2303_main7fbd_v1/README.md) | [源码与自身cold](evidence/typed-saved-narrow2303-main7fbd-source-v1/README.md)：2295父体及六narrow体不变，两个完整父逆／八typed体实际0。42新对象＋link实际0，ELF8781824字节；ROOT全文核213原件70849796字节、132产物和43进程三流。 | 同ELF Saved20、narrow72×2、family／220／221／kind3和共享释放待验；第二cold、native／pure／官方及完整合同开放。 |
 | [narrow_copy60002 独立HIA实现](tools/current_runtime/rankn_narrow_copy60002_v1/README.md) | [33源及完整实际记录](evidence/rankn-narrow-copy60002-own2276-v1/README.md)：2276函数／41对象；自身ELF8691712字节，72×2 native完成2160帧／3168 Owner／19584字段，2030文件pure实际0。ROOT原检查994字节结果逐字复现，18原片及189＋2259归档正文全文核。 | 官方14文件staging／12 AST已实际，完整physical原报告未保全；Torch与19584字段严格比较尚未运行。共同2303自身cold已完成，共存实测仍待；AD／out／sparse／加速器与完整合同仍开放。 |

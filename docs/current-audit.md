@@ -9,6 +9,14 @@
 
 
 
+## main2296正式SOURCE与双42对象CI接入（提交批次250）
+
+[13生产叶和全部原件](../evidence/typed-saved-adleaf60001-main2296-formal-source-v1/README.md)基于完整7169339字节2296聚合，原SOURCE实际2296函数／24620块／99869指令、49输入／48生成／51输出／42分区。独立原14377字节checker实际afb9cf exit0，32282字节结果逐字同原；53输入／16 AST／8 shell及原213 cold成员70763569字节通过。ROOT session48232→e3f283实际0：未改5062字节assembler从29片恢复147正文61158912字节，45740字节结果同原；没有执行compiler、native或Torch。
+
+当前53输入30323966字节已绑定，两个缺失canonical image16源按固定main原字节新增；旧8MiB路径不改。新正式门要求两次各42新对象＋link共86进程、每次完整132产物和SOURCE物理清单。原artifacts42读取器逐字保持。完整2275 typed ABI和2274声明保持，saved_release仅参数名／entry完整精确重绑；首次声明拒绝及全文修正保留。
+
+75份实际YAML核验表明两个标准依赖也触发三个既有依赖工作流；未改触发规则，新运行保持新commit身份。新双cold／pair／ELF及同次native20／pure／官方仍需实际完成；2296旧首例失败、后继stdout20 PASS／outer137和原目录丢失不改写。默认800／15与完整合同0／2590、0／688、0／17保持。
+
 ## narrow_copy60002独立官方参考CI及三缺失依赖补齐（提交批次249）
 
 [完整六源、原件与当前树核验](../evidence/narrow-copy60002-reference-source-v1/README.md)接入固定官方72配方／双释放顺序参考捕获。ROOT复现原6035字节checker结果，原24输入／19 AST／11 shell／15步骤及canonical source-before／14staging有真实0；11原文件58726字节完整解码。当前分支缺少三项固定依赖，逐字补入；其余18既有运行源全部匹配，没有覆盖冲突源。新三运行模块加缺失三源与原18共同构成24输入绑定。
