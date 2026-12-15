@@ -50,6 +50,10 @@ def main():
     def matches(path, expected):
         need(identity(path) == {key: expected[key] for key in ("bytes", "sha256")},
              "complete retained input changed: " + str(path))
+        key = str(Path(path))
+        pin = {name: expected[name] for name in ("bytes", "sha256")}
+        need(key not in bound or bound[key] == pin, "inconsistent repeated input identity: " + key)
+        bound[key] = pin
 
     app = load("application", application / "report.json")
     build = load("native-build", application / "native/build.json")

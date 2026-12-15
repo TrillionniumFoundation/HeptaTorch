@@ -42,3 +42,7 @@ The original284-case finite regression was last directly observed at267 complete
 Before the host disconnected, the2203 cold-build archive and2210 empty-gradient raw observations were durably saved in Library. The final120-case and new general-regression raw files were still only in temporary storage; their archive calls did not execute. Their availability must be verified after reconnecting. Published numerical and readback reports remain on GitHub, but summaries do not replace raw archives.
 
 This result is a functional Half/BF16 SGD step with gradients from the supported backward path. Owned optimizer state, momentum, dampening, weight decay, Nesterov, maximize, foreach/fused APIs, other devices and whole-PyTorch completion remain open.
+
+## Recovery checkpoint
+
+After the temporary-directory reset, the exact final2210 application was cold-built again in a single retained build tree. The complete256-path build, including all declared inputs, was stored as162 verified content objects in `HeptaTorch_Training2210_Native_20261215_d911.tar.xz` (8,003,288 bytes; SHA-256 `79caf40510807902f4dccc343011a1ba129600b44c34c45da11f0dd2fd2f86dc`) and durably saved in Library. All archive objects and original input files were read back and rehashed. This is a new cold-build observation; new runtime observations are being produced separately.
