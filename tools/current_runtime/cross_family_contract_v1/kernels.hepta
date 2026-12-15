@@ -1,0 +1,208 @@
+fn cross217220_canonical(s:mutbuf,node:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,node:u64)
+  header:u64 = call(s,node) {"function":"u1542_rankn_adview_header_valid"}
+  one:u64 = const() {"value":1}
+  header_ok:bool = compare.eq(header,one)
+  branch header_ok fields(s,node) no()
+block fields(fs:mutbuf,fnod:u64)
+  zero:u64 = const() {"value":0}
+  rank:u64 = call(fs,fnod,zero) {"function":"tad218_word"}
+  eight:u64 = const() {"value":8}
+  count:u64 = call(fs,fnod,eight) {"function":"tad218_word"}
+  dtype_at:u64 = const() {"value":576}
+  dtype:u64 = call(fs,fnod,dtype_at) {"function":"tad218_word"}
+  four:u64 = const() {"value":4}
+  sixtyfour:u64 = const() {"value":64}
+  one_count:u64 = const() {"value":1}
+  max_count:u64 = const() {"value":262144}
+  half:u64 = const() {"value":5}
+  bfloat:u64 = const() {"value":6}
+  rank_lo:bool = compare.gt(rank,four)
+  rank_hi:bool = compare.le(rank,sixtyfour)
+  count_lo:bool = compare.gt(count,one_count)
+  count_hi:bool = compare.le(count,max_count)
+  is_half:bool = compare.eq(dtype,half)
+  is_bfloat:bool = compare.eq(dtype,bfloat)
+  dtype_ok:bool = bool.or(is_half,is_bfloat)
+  rank_ok:bool = bool.and(rank_lo,rank_hi)
+  count_ok:bool = bool.and(count_lo,count_hi)
+  bounds_ok:bool = bool.and(rank_ok,count_ok)
+  fields_ok:bool = bool.and(bounds_ok,dtype_ok)
+  branch fields_ok geometry(fs,fnod,rank,count) no()
+block geometry(gs:mutbuf,gn:u64,grank:u64,gcount:u64)
+  shape:u64 = call(gs,gn) {"function":"rankn_shape_base"}
+  stride:u64 = call(gs,gn) {"function":"rankn_stride_base"}
+  expected:u64 = const() {"value":1}
+  jump loop(gs,shape,stride,grank,expected,gcount)
+block loop(ls:mutbuf,lshape:u64,lstride:u64,left:u64,lwant:u64,lcount:u64)
+  lzero:u64 = const() {"value":0}
+  more:bool = compare.gt(left,lzero)
+  branch more axis(ls,lshape,lstride,left,lwant,lcount) done(lwant,lcount)
+block axis(as0:mutbuf,ashape:u64,astride:u64,aleft:u64,awant:u64,acount:u64)
+  aone:u64 = const() {"value":1}
+  index:u64 = int.sub.wrap(aleft,aone)
+  width:u64 = const() {"value":8}
+  offset:u64 = int.mul.wrap(index,width)
+  shape_at:u64 = int.add.wrap(ashape,offset)
+  stride_at:u64 = int.add.wrap(astride,offset)
+  dim:u64 = call(as0,shape_at) {"function":"getw"}
+  actual_stride:u64 = call(as0,stride_at) {"function":"getw"}
+  azero:u64 = const() {"value":0}
+  dim_ok:bool = compare.gt(dim,azero)
+  stride_ok:bool = compare.eq(actual_stride,awant)
+  axis_ok:bool = bool.and(dim_ok,stride_ok)
+  branch axis_ok budget(as0,ashape,astride,index,awant,acount,dim) no()
+block budget(bs:mutbuf,bshape:u64,bstride:u64,bindex:u64,bwant:u64,bcount:u64,bdim:u64)
+  maximum:u64 = const() {"value":262144}
+  limit:u64 = int.div.checked(maximum,bdim)
+  product_ok:bool = compare.le(bwant,limit)
+  branch product_ok product(bs,bshape,bstride,bindex,bwant,bcount,bdim) no()
+block product(ps:mutbuf,pshape:u64,pstride:u64,pindex:u64,pwant:u64,pcount:u64,pdim:u64)
+  next_want:u64 = int.mul.checked(pwant,pdim)
+  jump loop(ps,pshape,pstride,pindex,next_want,pcount)
+block done(dwant:u64,dcount:u64)
+  count_exact:bool = compare.eq(dwant,dcount)
+  yes_value:u64 = const() {"value":1}
+  no_value:u64 = const() {"value":0}
+  answer:u64 = select(count_exact,yes_value,no_value)
+  ret(answer)
+block no()
+  failed:u64 = const() {"value":0}
+  ret(failed)
+end
+fn cross217220_exact_storage(s:mutbuf,node:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,node:u64)
+  valid:u64 = call(s,node) {"function":"cross217220_canonical"}
+  one:u64 = const() {"value":1}
+  good:bool = compare.eq(valid,one)
+  branch good row(s,node) no()
+block row(rs:mutbuf,rn:u64)
+  offset_at:u64 = const() {"value":232}
+  offset:u64 = call(rs,rn,offset_at) {"function":"tad218_word"}
+  storage_at:u64 = const() {"value":216}
+  storage:u64 = call(rs,rn,storage_at) {"function":"tad218_word"}
+  storage_row:u64 = call(rs,storage) {"function":"so_storage_live"}
+  zero:u64 = const() {"value":0}
+  offset_ok:bool = compare.eq(offset,zero)
+  storage_ok:bool = compare.ne(storage_row,zero)
+  row_ok:bool = bool.and(offset_ok,storage_ok)
+  branch row_ok bytes(rs,rn,storage_row) no()
+block bytes(bs:mutbuf,bn:u64,brow:u64)
+  eight:u64 = const() {"value":8}
+  count:u64 = call(bs,bn,eight) {"function":"tad218_word"}
+  width:u64 = const() {"value":2}
+  wanted:u64 = int.mul.wrap(count,width)
+  size_offset:u64 = const() {"value":24}
+  size_at:u64 = int.add.wrap(brow,size_offset)
+  actual:u64 = call(bs,size_at) {"function":"so_uget"}
+  exact:bool = compare.eq(actual,wanted)
+  yes:u64 = const() {"value":1}
+  none:u64 = const() {"value":0}
+  answer:u64 = select(exact,yes,none)
+  ret(answer)
+block no()
+  failed:u64 = const() {"value":0}
+  ret(failed)
+end
+fn cross217220_gradient_contract(s:mutbuf,node:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,node:u64)
+  ieee:u64 = call(s,node) {"function":"tb220_grad_valid"}
+  one:u64 = const() {"value":1}
+  ieee_ok:bool = compare.eq(ieee,one)
+  branch ieee_ok chain(s,node) no()
+block chain(cs:mutbuf,cn:u64)
+  scratch:u64 = const() {"value":0}
+  chain_result:u64 = call(cs,cn,scratch) {"function":"typed_autograd217_gradient_valid"}
+  chain_one:u64 = const() {"value":1}
+  chain_ok:bool = compare.eq(chain_result,chain_one)
+  branch chain_ok canonical(cs,cn) no()
+block canonical(xs:mutbuf,xn:u64)
+  result:u64 = call(xs,xn) {"function":"cross217220_exact_storage"}
+  ret(result)
+block no()
+  failed:u64 = const() {"value":0}
+  ret(failed)
+end
+fn cross217220_leaf_contract(s:mutbuf,node:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,node:u64)
+  header:u64 = call(s,node) {"function":"u1542_rankn_adview_header_valid"}
+  one:u64 = const() {"value":1}
+  header_ok:bool = compare.eq(header,one)
+  branch header_ok binding(s,node) no()
+block binding(bs:mutbuf,bn:u64)
+  gradient_at:u64 = const() {"value":384}
+  gradient:u64 = call(bs,bn,gradient_at) {"function":"tad218_word"}
+  zero:u64 = const() {"value":0}
+  unbound:bool = compare.eq(gradient,zero)
+  branch unbound empty(bs,bn) bound(bs,bn,gradient)
+block empty(es:mutbuf,en:u64)
+  old_leaf:u64 = call(es,en) {"function":"tb220_previous_base_valid"}
+  old_one:u64 = const() {"value":1}
+  old_ok:bool = compare.eq(old_leaf,old_one)
+  branch old_ok empty_chain(es,en) no()
+block empty_chain(ecs:mutbuf,ecn:u64)
+  structure:u64 = call(ecs,ecn) {"function":"typed_autograd217_base_structure"}
+  structure_one:u64 = const() {"value":1}
+  structure_ok:bool = compare.eq(structure,structure_one)
+  branch structure_ok chain_binding(ecs,ecn) no()
+block bound(gs:mutbuf,gn:u64,gg:u64)
+  bound_ieee:u64 = call(gs,gn) {"function":"tb220_bound_base_valid"}
+  bound_one:u64 = const() {"value":1}
+  bound_ok:bool = compare.eq(bound_ieee,bound_one)
+  branch bound_ok gradient_check(gs,gn,gg) no()
+block gradient_check(gcs:mutbuf,gcn:u64,gcg:u64)
+  gradient_good:u64 = call(gcs,gcg) {"function":"cross217220_gradient_contract"}
+  gradient_one:u64 = const() {"value":1}
+  gradient_ok:bool = compare.eq(gradient_good,gradient_one)
+  branch gradient_ok chain_binding(gcs,gcn) no()
+block chain_binding(cbs:mutbuf,cbn:u64)
+  chain_bound:u64 = call(cbs,cbn) {"function":"typed_autograd217_binding_valid"}
+  chain_one:u64 = const() {"value":1}
+  chain_ok:bool = compare.eq(chain_bound,chain_one)
+  branch chain_ok geometry(cbs,cbn) no()
+block geometry(fs:mutbuf,fnod:u64)
+  result:u64 = call(fs,fnod) {"function":"cross217220_exact_storage"}
+  ret(result)
+block no()
+  failed:u64 = const() {"value":0}
+  ret(failed)
+end
+fn cross217220_existing_view_contract(s:mutbuf,node:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,node:u64)
+  header:u64 = call(s,node) {"function":"u1542_rankn_adview_header_valid"}
+  one:u64 = const() {"value":1}
+  header_ok:bool = compare.eq(header,one)
+  branch header_ok op(s,node) no()
+block op(os:mutbuf,on:u64)
+  operation_at:u64 = const() {"value":40}
+  operation:u64 = call(os,on,operation_at) {"function":"tad218_word"}
+  view:u64 = const() {"value":44}
+  is_view:bool = compare.eq(operation,view)
+  branch is_view metadata(os,on) no()
+block metadata(ms:mutbuf,mn:u64)
+  hold_at:u64 = const() {"value":272}
+  hold:u64 = call(ms,mn,hold_at) {"function":"tad218_word"}
+  zero:u64 = const() {"value":0}
+  no_hold:bool = compare.eq(hold,zero)
+  branch no_hold untagged(ms,mn) tagged(ms,mn)
+block untagged(us:mutbuf,un:u64)
+  chain_leaf:u64 = call(us,un) {"function":"tad218_chain_leaf"}
+  chain_zero:u64 = const() {"value":0}
+  chain_ok:bool = compare.ne(chain_leaf,chain_zero)
+  compatible:u64 = const() {"value":217}
+  unknown:u64 = const() {"value":0}
+  chain_result:u64 = select(chain_ok,compatible,unknown)
+  ret(chain_result)
+block tagged(ts:mutbuf,tn:u64)
+  strict:u64 = const() {"value":0}
+  tagged_leaf:u64 = call(ts,tn,strict) {"function":"tb221_chain_leaf"}
+  tagged_zero:u64 = const() {"value":0}
+  tagged_ok:bool = compare.ne(tagged_leaf,tagged_zero)
+  tagged_family:u64 = const() {"value":220}
+  tagged_unknown:u64 = const() {"value":0}
+  tagged_result:u64 = select(tagged_ok,tagged_family,tagged_unknown)
+  ret(tagged_result)
+block no()
+  failed:u64 = const() {"value":0}
+  ret(failed)
+end
