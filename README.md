@@ -8,6 +8,7 @@ HeptaTorch 使用 HIA 实现张量、存储、视图、梯度、随机数和参�
 
 | 路径 | 已完成的实际工作 | 尚待完成 |
 | --- | --- | --- |
+| [diagonal_backward60005 新HIA后继](tools/current_runtime/rankn_diagonal_backward60005_successor_v2/README.md) | 完整2379源7403374 B，六author逐字再生，2363旧体和完整父逆保持；16新改体／最多15块参数。ROOT全核48小源与两整HIA；49输入SOURCE入口、132公开坐标配方和43单元预期齐备。 | 原Python SOURCE实际、新43对象＋link／135产物、native/pure支撑绑定、独立官方对照继续。V8静态结果不计作cold或数值通过。 |
 | [select／slice functional Version修复](tools/current_runtime/select_slice_version_correction_v1/README.md) | [corrected2364自身实际结果](tools/current_runtime/select_slice_version_corrected2364_results_v1/README.md)：42对象＋link／132产物；同一新ELF的select144与slice264原生及完整记录重放全部0，分别19584／35904字段。ROOT核62完整Git正文；五档6186文件原件保留。 | 修正后select对原官方记录的严格比较、slice独立官方捕获继续；原504差异失败保留。自动AD和完整声明仍开放。 |
 | [2352同次Saved20完整入口](.github/workflows/combined-main6d117-extensions2352-native20.yml) | [run49611833882实际SUCCESS](evidence/combined-main6d117-extensions2352-saved20-ci-v1/README.md)：自身SOURCE、双42／86工具／全132、native20／pure／官方20及严格45390字段／5165关系／1030梯度观察全部通过，0差异。完整API与6300166 B原日志保全。 | compact内部独立恢复继续；资格仅限该次2352，未授予corrected2364、后续main或完整SavedVariable／AD。 |
 | [2352正式SOURCE＋双冷构建](.github/workflows/combined-main6d117-extensions2352-source-cold.yml) | [run49604498952](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/49604498952)实际success：SOURCE、双42对象＋link、86工具和132产物比较；完整原API与87944 B日志已读。 | 完整artifact另行审阅；Saved20新入口必须完成自己的同次SOURCE/cold/native/pure/官方。 |

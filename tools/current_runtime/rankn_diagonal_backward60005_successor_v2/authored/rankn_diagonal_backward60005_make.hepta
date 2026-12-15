@@ -1,0 +1,70 @@
+fn rankn_diagonal_backward60005_make(r:readbuf,s:mutbuf,grad:u64,rank:u64,shape:u64,axis1:u64,axis2:u64,offset:u64,length:u64,count:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(r:readbuf,s:mutbuf,grad:u64,rank:u64,shape:u64,axis1:u64,axis2:u64,offset:u64,length:u64,count:u64)
+  v1:u64 = const() {"value":64}
+  v2:u64 = const() {"value":16}
+  v3:u64 = int.mul.wrap(rank,v2)
+  v4:u64 = int.add.wrap(v1,v3)
+  v5:u64 = call(s,v4) {"function":"alloc"}
+  v6:u64 = const() {"value":80}
+  v7:u64 = call(s,v6) {"function":"getw"}
+  v8:u64 = const() {"value":0}
+  v9:u64 = call(s,v8) {"function":"getw"}
+  v10:u64 = const() {"value":0}
+  v11:bool = compare.eq(v9,v10)
+  branch v11 shape(r,s,grad,rank,shape,axis1,axis2,offset,length,count,v5,v7) failed()
+block shape(shape_r:readbuf,shape_s:mutbuf,shape_grad:u64,shape_rank:u64,shape_shape:u64,shape_axis1:u64,shape_axis2:u64,shape_offset:u64,shape_length:u64,shape_count:u64,shape_geometry:u64,shape_hold:u64)
+  v12:u64 = const() {"value":64}
+  v13:u64 = int.add.wrap(shape_geometry,v12)
+  v14:u64 = call(shape_r,shape_s,shape_rank,shape_shape,v13) {"function":"rankn_diagonal_backward60005_copy_shape"}
+  v15:u64 = const() {"value":8}
+  v16:u64 = int.mul.wrap(shape_rank,v15)
+  v17:u64 = int.add.wrap(v13,v16)
+  v18:u64 = call(shape_s,shape_rank,v13,v17) {"function":"rankn_i64_binary_strides"}
+  v19:u64 = const() {"value":1}
+  v20:bool = compare.eq(v18,v19)
+  branch v20 stride_bound(shape_s,shape_grad,shape_rank,shape_axis1,shape_axis2,shape_offset,shape_length,shape_count,shape_geometry,shape_hold,v17) failed()
+block stride_bound(stride_bound_s:mutbuf,stride_bound_grad:u64,stride_bound_rank:u64,stride_bound_axis1:u64,stride_bound_axis2:u64,stride_bound_offset:u64,stride_bound_length:u64,stride_bound_count:u64,stride_bound_geometry:u64,stride_bound_hold:u64,stride_bound_strides:u64)
+  v21:u64 = const() {"value":8}
+  v22:u64 = int.mul.wrap(stride_bound_axis1,v21)
+  v23:u64 = int.add.wrap(stride_bound_strides,v22)
+  v24:u64 = call(stride_bound_s,v23) {"function":"getw"}
+  v25:u64 = const() {"value":8}
+  v26:u64 = int.mul.wrap(stride_bound_axis2,v25)
+  v27:u64 = int.add.wrap(stride_bound_strides,v26)
+  v28:u64 = call(stride_bound_s,v27) {"function":"getw"}
+  v29:u64 = const() {"value":9223372036854775807}
+  v30:bool = compare.le(v28,v29)
+  v31:u64 = int.sub.wrap(v29,v28)
+  v32:bool = compare.le(v24,v31)
+  v33:bool = bool.and(v30,v32)
+  branch v33 descriptor(stride_bound_s,stride_bound_grad,stride_bound_rank,stride_bound_axis1,stride_bound_axis2,stride_bound_offset,stride_bound_length,stride_bound_count,stride_bound_geometry,stride_bound_hold) unsupported(stride_bound_s)
+block descriptor(descriptor_s:mutbuf,descriptor_grad:u64,descriptor_rank:u64,descriptor_axis1:u64,descriptor_axis2:u64,descriptor_offset:u64,descriptor_length:u64,descriptor_count:u64,descriptor_geometry:u64,descriptor_hold:u64)
+  v34:u64 = call(descriptor_s,descriptor_grad) {"function":"tensor_dtype"}
+  v35:u64 = const() {"value":0}
+  v36:u64 = call(descriptor_s,v34,descriptor_rank,descriptor_count,descriptor_count,v35,descriptor_geometry,descriptor_hold,v35) {"function":"rankn_make_descriptor"}
+  v37:bool = compare.ne(v36,v35)
+  branch v37 fill(descriptor_s,descriptor_grad,v36,descriptor_axis1,descriptor_axis2,descriptor_offset,descriptor_length) failed()
+block fill(fill_s:mutbuf,fill_grad:u64,fill_out:u64,fill_axis1:u64,fill_axis2:u64,fill_offset:u64,fill_length:u64)
+  v38:u64 = call(fill_s,fill_grad,fill_out,fill_axis1,fill_axis2,fill_offset,fill_length) {"function":"rankn_diagonal_backward60005_fill"}
+  v39:u64 = const() {"value":1}
+  v40:bool = compare.eq(v38,v39)
+  branch v40 validate(fill_s,fill_out) failed()
+block validate(validate_s:mutbuf,validate_out:u64)
+  v41:u64 = call(validate_s,validate_out) {"function":"rankn_descriptor_valid"}
+  v42:u64 = const() {"value":1}
+  v43:bool = compare.eq(v41,v42)
+  branch v43 done(validate_out) corrupt(validate_s)
+block done(done_out:u64)
+  ret(done_out)
+block corrupt(corrupt_s:mutbuf)
+  v44:u64 = const() {"value":9}
+  v45:u64 = call(corrupt_s,v44) {"function":"terror"}
+  ret(v45)
+block unsupported(unsupported_s:mutbuf)
+  v46:u64 = const() {"value":7}
+  v47:u64 = call(unsupported_s,v46) {"function":"terror"}
+  ret(v47)
+block failed()
+  v48:u64 = const() {"value":0}
+  ret(v48)
+end

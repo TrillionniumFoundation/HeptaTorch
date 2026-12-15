@@ -1,5 +1,13 @@
 # 当前 HIA 重写审计
 
+## diagonal_backward60005 完整新HIA后继与SOURCE入口（提交批次259）
+
+[完整候选和49输入入口](../tools/current_runtime/rankn_diagonal_backward60005_successor_v2/README.md)在corrected2364基础上新增diagonal scatter。完整7403374字节源23b79aa21208882ad4c31f6707b385f0969a31a4／1200a71398286aad743ab10b0c73f5d845669a1ccb7f92c9c317c5d06ac3d62f与旧local-only2379明确不同，不继承其SOURCE结果。
+
+ROOT全文核48嵌入源875716字节及新旧两整HIA，执行六author逐字复现候选，typed原报告逐字相同。2363个非command父体、顺序及完整父逆精确保持；16新改体101块503指令／最大15块参数。三消费者整模块双向转换和五个Owner／17字段原函数保持，仅接普通公开diagonal参数和同轴拒绝。没有内部破坏或故障注入接口。
+
+SOURCE入口绑定49源、完整物理身份、132公开坐标配方，并调用原Python分区器与原监督器，必须得出完整43单元manifest和2379／25247／102837。当前这些计数仅为V8静态预期，原Python实际仍待；自身cold必须43对象＋link／44工具／135产物。新native支撑绑定、ELF、pure和独立官方对照继续，Version0尚无direct官方观测。默认800／15和完整0／2590、0／688、0／17保持。
+
 ## 2352 同次 Saved20 正式 CI 完整成功（提交批次258）
 
 [原run49611833882/job152782958661](../evidence/combined-main6d117-extensions2352-saved20-ci-v1/README.md)最终SUCCESS。固定ac6fcdb候选在同一次运行完成自身SOURCE、双42对象＋link共86工具、全132产物、native20、完整pure重放、独立官方20、严格17字段及最终来源复核；两artifact均有最终ID和digest。
