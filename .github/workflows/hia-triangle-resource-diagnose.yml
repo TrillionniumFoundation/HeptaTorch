@@ -1,0 +1,68 @@
+name: Diagnose exact triangle2366 fixed-budget recovery failure
+on:
+  push:
+    branches:
+      - main
+      - hia/continuation-20261215
+    paths:
+      - .github/workflows/hia-triangle-resource-diagnose.yml
+      - tools/diagnostics/triangle2366_resource49625264754.py
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: hia-triangle2366-resource-diagnostic-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  inspect-exact-resource-failure:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Check out the exact artifact and resource inspector
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+          filter: blob:none
+          sparse-checkout: |
+            tools/diagnostics
+            .github/workflows
+
+      - name: Verify complete diagnostic producer and syntax
+        run: |
+          set -euo pipefail
+          python3.12 -I -S -B - <<'PY'
+          import hashlib
+          from pathlib import Path
+          path = Path("tools/diagnostics/triangle2366_resource49625264754.py")
+          raw = path.read_bytes()
+          assert hashlib.sha256(raw).hexdigest() == "fdf449722fd635924907ee4e3d6e1dcc4d083c0951f916e9da248cf4b750b1ef"
+          compile(raw, str(path), "exec", dont_inherit=True, optimize=0)
+          print("PASS_COMPLETE_EXACT_RESOURCE_DIAGNOSTIC_PRODUCER")
+          PY
+
+      - name: Read pinned failed artifact and trace unchanged original20MiB calls
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python3.12 -I -S -B tools/diagnostics/triangle2366_resource49625264754.py --output "$RUNNER_TEMP/hia-triangle2366-resource-diagnostic"
+
+      - name: Preserve original failure and new same-limit physical observations
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: hia-triangle2366-resource-diagnostic-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/hia-triangle2366-resource-diagnostic/selected
+          if-no-files-found: error
+          compression-level: 6
+          retention-days: 14
+
+      - name: Record exact diagnostic scope
+        if: success()
+        run: |
+          printf '%s\n' 'Read exact failed run49625264754 / artifact16921158251 and original2366 source/ELF. The original failed resource result remains failed. New observations execute all twelve original resource cases without changing the20MiB address limit, commands, numerical or Owner predicates; proc maps/status/smaps/limits and complete physical Owner bytes bracket every call. One separately named fresh recovery control tests whether failure also occurs before large requests. These observations diagnose the blocker and do not qualify the complete gate or runtime.' >> "$GITHUB_STEP_SUMMARY"
