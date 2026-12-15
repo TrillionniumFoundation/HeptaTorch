@@ -27,6 +27,38 @@ source; it does not assert that the new coordinator's default reconstruction mod
 was executed. The compiler and linker executables were admitted inputs, not
 rebuilt in this run.
 
+### Observed default reconstruction
+
+`observed-default-build2269.json` records a separate successful run with
+`parent_mode: reconstructed`. Starting with the exact historical1572 source,
+the coordinator reconstructs complete2019, the 2071 automatic-backward branch,
+the 2077 typed branch, unified layout2191, and the typed training stages through
+combined2269. The 2071, 2191 and 2269 applications are cold-built with 38, 40 and
+41 compilation units respectively: 122 fresh compile/link processes in total.
+Every reported input is rechecked after the final build. The source and final
+executable match the identities below. The admitted compiler/linker tools are
+not rebuilt by this run.
+
+The run uses the bounded complete-file hashing change in
+`typed_chain2077_recovery_v1`, whose independent identity and mutation controls
+are retained in that package. An earlier restoration attempt used an older
+Unfold constructor and stopped at its strict parent check. Restoring the already
+committed constructor with Git blob
+`a35acf7cb53c51b8c4139ec794358c85a39d2086` admitted the exact existing2185 parent;
+no source-admission predicate was removed. The subsequent whole reconstruction
+completed in 99.687 seconds. This build leaves runtime qualification and default
+promotion separate, and retains the coordinator's explicitly bounded input
+discovery scope.
+
+```sh
+python3 -I -S -B tools/current_runtime/typed_owned_training_v1/build.py \
+  --compiler /absolute/path/stack-module-compiler \
+  --linker /absolute/path/generator-session-linker32 \
+  --linker-image16 /absolute/path/generator-session-linker-image16 \
+  --original1572 /absolute/path/exact-original1572.hepta \
+  --output /absolute/new/reconstructed-output
+```
+
 The retained source is 7,087,677 bytes with SHA-256
 `184a9f2dca5a07c1d460b1caf53c24eff8679903fddcec64e6d1712f622f2839`.
 The executable is 8,671,232 bytes with SHA-256

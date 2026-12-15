@@ -26,3 +26,28 @@ the final recheck. A case or source-admission success is not the complete gate.
 The2210 complete32 result remains historical evidence for its own image; this
 package requires a new full execution on2269. Fresh Torch execution, the whole
 original35 suite and the complete PyTorch rewrite are separate qualifications.
+
+## Individual process diagnosis
+
+`diagnose.py` admits the complete original sources, fixed reference, native
+build and independent execution copy before running one unchanged worker through
+the original process supervisor. It retains the complete child records and
+reports the peak RSS of waited children. Its report always leaves
+`full32_qualified` false.
+
+```sh
+python3 -I -S -B tests/typed_owned_training_sum32_v1/diagnose.py \
+  --case-index 21 \
+  --build-directory /absolute/combined2269/application/native \
+  --expected-build-sha256 COMPLETE_BUILD_REPORT_SHA256 \
+  --output /absolute/new/diagnostic21
+```
+
+`observed-diagnostic21.json` records successful execution of original case21 on
+the fresh default reconstruction, with complete input rechecks and peak child
+RSS of 235,152 KiB. The earlier full-run attempt completed21 cases before worker21
+exited with signal9; its cause is undetermined. That attempt's archive passed
+local readback, but its Library upload failed and the unsaved raw archive was
+lost when the execution environment reset. The retained diagnostic explicitly
+records this loss. A new execution of all32 cases is required for complete
+qualification.
