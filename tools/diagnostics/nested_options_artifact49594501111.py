@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Read selected failure evidence from one exact, digest-pinned failed CI artifact."""
 import argparse
+import gzip
+import io
 import hashlib
 import json
 import os
@@ -36,12 +38,15 @@ SELECTED = {
     PREFIX + "evidence/same-image/native/nested88/gate/processes/raw-replay88/runner.json": "mixed88-replay-runner.json",
     PREFIX + "evidence/same-image/native/nested88/gate/processes/raw-replay88/runner.stderr": "mixed88-replay.stderr",
     PREFIX + "evidence/same-image/native/nested88/gate/replay.json": "mixed88-replay-report.json",
+    PREFIX + "evidence/same-image/native/nested88/gate/native/case-000000/observations.json": "case000000-observations.json",
+    PREFIX + "evidence/same-image/native/nested88/gate/native/case-000000/owner-objects.json": "case000000-owner-objects.json",
     PREFIX + "application/candidate.json": "application-candidate.json",
     PREFIX + "application/native/build.json": "application-build.json",
 }
 REQUIRED = {name for name, output in SELECTED.items() if output in (
     "coordinator-report.json", "native-nested88-runner.json", "native-nested88.stderr",
-    "native-nested88.stdout", "mixed88-execution.stderr")}
+    "native-nested88.stdout", "mixed88-execution.stderr",
+    "case000000-observations.json", "case000000-owner-objects.json")}
 MAX_SELECTED_BYTES = 64 << 20
 
 
@@ -79,6 +84,100 @@ class DigestReader:
         self.size += len(data)
         return data
 
+
+
+def audit_query_owner(outer, members, selected_output):
+    """Reread the complete first failed query Owner, including its recorded address."""
+    native = json.loads((selected_output / "mixed88-native-report.json").read_bytes())
+    need(native["status"] == "FAIL" and native["native_executed"] and native["children"] == []
+         and native["error"] == "complete Owner unchanged after each successful legacy gradient query",
+         "exact original first-case failure before any case was admitted")
+    observations = json.loads((selected_output / "case000000-observations.json").read_bytes())
+    objects = json.loads((selected_output / "case000000-owner-objects.json").read_bytes())
+    label = "coexistence-217"
+    labels = [label + "-before", label + "-successful-empty-gradient-query-before",
+              label + "-successful-empty-gradient-query-after", label + "-successful-query-owner"]
+    rows = []
+    for name in labels:
+        found = [row for row in observations["owners"] if row["label"] == name]
+        need(len(found) == 1, "one complete original Owner capture for " + name)
+        rows.append(found[0])
+    print(json.dumps(dict(diagnostic="original-query-owner-captures", owners=rows), sort_keys=True), flush=True)
+    frames = [row for row in observations["frames"]
+              if row["label"] == label + "-successful-empty-gradient-query"]
+    need(len(frames) == 1 and frames[0]["expected_status"] == frames[0]["observed_status"] == 0
+         and frames[0]["commands"] == 1, "the actual original empty query succeeded")
+    need(rows[0]["frame"] == rows[1]["frame"]
+         and rows[2]["frame"] == rows[3]["frame"] == rows[1]["frame"] + 1 == frames[0]["frame"],
+         "the two before and two after captures bracket exactly this successful frame")
+    need(all(row["live"] == 1 and row["length"] > 0 for row in rows),
+         "every recorded original Owner is complete and live")
+    case = PREFIX + "evidence/same-image/native/nested88/gate/native/case-000000/"
+    wanted = {}
+    for row in rows:
+        value = objects[row["sha256"]]
+        need(value["sha256"] == row["sha256"] and value["bytes"] == row["length"]
+             and value["file"] == row["file"] == "owners/" + row["sha256"] + ".bin.gz"
+             and 0 < value["bytes"] <= 512 << 20, "complete exact Owner CAS identity")
+        name = case + value["file"]
+        item = members[name]
+        need(item["kind"] == "file" and "hardlink_to" not in item
+             and item["size"] == value["compressed_bytes"] <= MAX_SELECTED_BYTES
+             and item["sha256"] == value["compressed_sha256"],
+             "entire original compressed Owner agrees with the verified archive manifest")
+        wanted[name] = value
+    decoded, records = {}, {}
+    with outer.open("native-evidence.tar") as stream:
+        with tarfile.open(fileobj=stream, mode="r|") as archive:
+            for member in archive:
+                if member.name not in wanted:
+                    continue
+                value = wanted[member.name]
+                need(member.name not in records and member.isfile() and not member.islnk()
+                     and member.size == value["compressed_bytes"], "exact ordinary original query Owner member")
+                source = archive.extractfile(member)
+                need(source is not None, "complete original Owner byte stream")
+                with source:
+                    compressed = source.read(MAX_SELECTED_BYTES + 1)
+                need(len(compressed) == value["compressed_bytes"]
+                     and digest(compressed) == value["compressed_sha256"], "every compressed original Owner byte")
+                with gzip.GzipFile(fileobj=io.BytesIO(compressed), mode="rb") as owner:
+                    raw = owner.read(value["bytes"] + 1)
+                    need(owner.read(1) == b"", "no trailing decompressed Owner bytes")
+                need(len(raw) == value["bytes"] and digest(raw) == value["sha256"],
+                     "entire physical original Owner decompressed and verified")
+                output = "query-owner-" + value["sha256"] + ".bin.gz"
+                (selected_output / output).write_bytes(compressed)
+                decoded[value["sha256"]] = raw
+                records[member.name] = dict(output=output, compressed_bytes=len(compressed),
+                    compressed_sha256=digest(compressed), bytes=len(raw), sha256=digest(raw))
+    need(set(records) == set(wanted), "all and only requested complete query Owner objects read back")
+    before, call_before, call_after, after = rows
+    bytes_equal = all(decoded[row["sha256"]] == decoded[before["sha256"]] for row in rows)
+    lengths_equal = len({row["length"] for row in rows}) == 1
+    print(json.dumps(dict(diagnostic="original-query-owner-physical-comparison",
+        entire_physical_bytes_equal=bytes_equal, entire_lengths_equal=lengths_equal,
+        pointers=[row["pointer"] for row in rows], live=[row["live"] for row in rows],
+        complete_original_objects=records), sort_keys=True), flush=True)
+    need(lengths_equal and bytes_equal,
+         "the complete committed Owner bytes and length are unchanged by the original successful query")
+    need(before["pointer"] == call_before["pointer"]
+         and call_after["pointer"] == after["pointer"]
+         and before["pointer"] != after["pointer"],
+         "only the committed Owner address changes across the successful query frame")
+    report = dict(schema="heptatorch.nested2330.original-query-owner-readback.v1",
+        status="PASS_ORIGINAL_SUCCESSFUL_QUERY_IDENTICAL_OWNER_BYTES_NEW_COMMITTED_POINTER",
+        original_run=RUN, original_artifact=ARTIFACT, original_case=0, query_opcode=217,
+        complete_original_owner_objects_read_back=records, original_owner_captures=rows, original_frame=frames[0],
+        entire_physical_owner_bytes_equal=True, entire_owner_lengths_equal=True,
+        live_owner_preserved=True, successful_commit_pointer_changed=True,
+        old_pointer=before["pointer"], committed_pointer=after["pointer"],
+        incorrect_extra_dict_equality_failure_confirmed=True,
+        old_readonly_byte_predicate_removed=False, original_late_rollback_pointer_predicate_removed=False,
+        numerical_tests_rerun=False, failed_run_requalified=False)
+    dump(selected_output / "original-query-owner-readback.json", report)
+    print(json.dumps(dict(diagnostic="exact-original-query-owner-readback", **report), sort_keys=True), flush=True)
+    return report
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
@@ -191,6 +290,7 @@ def main():
                  "complete nested archive read and digest, including unrelated payload bytes")
         need(seen == set(members) and set(saved) == present,
              "complete archive traversal with only the requested files materialized")
+        owner_readback = audit_query_owner(outer, members, selected_output)
     (selected_output / "artifact-metadata.json").write_bytes(raw_metadata)
     receipt = dict(schema="heptatorch.exact-failed-run-diagnostic.v1",
         status="PASS_EXACT_ARTIFACT_DIAGNOSTIC_READ_ONLY", repository=REPOSITORY,
@@ -198,6 +298,7 @@ def main():
         original_zip=dict(bytes=total, sha256=ZIP_SHA), original_archive=archive,
         original_manifest=dict(bytes=len(manifest_raw), sha256=digest(manifest_raw)),
         selected=saved, missing_optional=sorted(set(SELECTED) - present),
+        original_query_owner_readback=owner_readback,
         unrelated_payloads_extracted=False, original_evidence_modified=False,
         numerical_tests_rerun=False, original_failed_run_requalified=False,
         runtime_qualified=False, full_pytorch_rewrite_complete=False)
