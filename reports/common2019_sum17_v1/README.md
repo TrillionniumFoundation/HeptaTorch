@@ -1,0 +1,11 @@
+# Original Sum F32 17 on current2019
+
+All 17 original numerical cases, 33 native sessions and 8,194 frames passed the preserved original numerical and Owner predicates on source `0fe1797f…` / ELF `babf7da5…`. Four axis controls, seven dtype controls, ten entry controls, two allocation controls and the two independently observed Bool extensions remain part of the gate.
+
+The original v3 outer process still has its real failed exit. It completed native comparisons, then rejected the current ELF through an unadapted historical profile. A separately recorded, read-only recovery used an explicit whole-source inverse for that dependency and re-read every original session, complete raw stream and Owner blob, then re-bound all 117 current artifacts and all original inputs. Recovery did not launch another native process or rewrite any original failure. The earlier initial-empty-Owner adapter failure and the two original dtype FAIL records are also retained.
+
+`qualification.json` identifies the actual subject, exact counts, original failed job, successful recovery job, all raw archive pins and the successful independent Git publication. `authority/` preserves the observed process authority and complete streams. `publication/git-streams/` contains all 36 byte-exact Git streams for the 18 recorded publication steps. The shared checkout remains at its original941 HEAD and its full real index is unchanged.
+
+The complete packet is `evidence/common2019-sum17-complete/complete.tar.xz`, with its full original-member manifest and archive receipt beside it. It retains all 4,300 original files (270,679,654 bytes), all 4,738 tar members, the two failed attempts, full recovered result, all source dependencies and the actual current2019 build. Every member and every decoded XZ byte was read back before publication.
+
+Producer sources are `tests/common2019_sum_f32_v1/`; the separate recovery is `tests/common2019_sum_f32_recovery_v1/`. The frozen producer is intentionally unchanged, including the historical coordinator failure. Reproducing this preserved recovery requires its recorded original failed job and raw paths; this result is not a fresh independent CI success. References are the original observed archive, not a new Torch collection. This finite qualification is specific to current2019 and does not measure all PyTorch API coverage.
