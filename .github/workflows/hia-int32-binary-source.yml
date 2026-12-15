@@ -1,0 +1,56 @@
+{
+  "name": "Native Int32 binary complete source inverses",
+  "on": {
+    "push": {
+      "branches": [
+        "main",
+        "hia/continuation-20261215"
+      ],
+      "paths": [
+        ".github/workflows/hia-int32-binary-source.yml",
+        "tools/current_runtime/rankn_int32_binary_v1/**"
+      ]
+    },
+    "workflow_dispatch": {}
+  },
+  "permissions": {
+    "contents": "read"
+  },
+  "concurrency": {
+    "group": "hia-int32-binary-source-${{ github.ref }}",
+    "cancel-in-progress": false
+  },
+  "jobs": {
+    "source-inverses": {
+      "runs-on": "ubuntu-24.04",
+      "timeout-minutes": 20,
+      "steps": [
+        {
+          "name": "Check out complete HIA binary sources and full unary dependencies",
+          "uses": "actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803",
+          "with": {
+            "persist-credentials": false,
+            "fetch-depth": 1,
+            "filter": "blob:none",
+            "sparse-checkout": "tools/current_runtime\n.github/workflows"
+          }
+        },
+        {
+          "name": "Execute four complete original inverses and all binary and unary controls",
+          "run": "set -euo pipefail\npython3.12 -I -S -B - <<'PY'\nimport hashlib\nfrom pathlib import Path\nassert hashlib.sha256(Path(\"tools/current_runtime/rankn_int32_binary_v1/patch.py\").read_bytes()).hexdigest()==\"68f7847b6407f3e3e5e3a53536956fb50afbaaae40a072d8e6725d23dde3a225\"\nPY\npython3.12 -I -S -B tools/current_runtime/rankn_int32_binary_v1/patch.py --output \"$RUNNER_TEMP/hia-int32-binary-source/source.json\"\npython3.12 -I -S -B - \"$RUNNER_TEMP/hia-int32-binary-source/source.json\" <<'PY'\nimport json,sys\nfrom pathlib import Path\nr=json.loads(Path(sys.argv[1]).read_bytes())\nassert r[\"status\"]==\"PASS_COMPLETE_INT32_BINARY_SOURCE_INVERSES\"\nassert r[\"whole_original_function_inverses\"]==4 and r[\"existing_four_byte_helper_inverses\"]==3\nassert r[\"fixed_parent_helpers\"]==33 and r[\"rejected_source_control_count\"]==7\nassert r[\"prior_unary_source_control_count\"]==7\nassert len(r[\"added_functions\"])==4 and r[\"changed_functions\"]==[\"rankn_i64_default_command\"]\nassert r[\"old_I64_implementation_unchanged\"] and r[\"complete_parent_reconstruction_required\"]\nassert r[\"source_only\"] and not r[\"parent_reconstructed_by_this_patch\"]\nassert not r[\"native_executed\"] and not r[\"actual_Torch_executed\"]\nassert not r[\"runtime_qualified\"] and not r[\"full_pytorch_rewrite_complete\"]\nprint(r[\"status\"])\nPY\n"
+        },
+        {
+          "name": "Retain actual complete source preflight receipt",
+          "if": "always()",
+          "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "with": {
+            "name": "hia-int32-binary-source-${{ github.run_id }}-${{ github.run_attempt }}",
+            "path": "${{ runner.temp }}/hia-int32-binary-source",
+            "if-no-files-found": "error",
+            "retention-days": 14
+          }
+        }
+      ]
+    }
+  }
+}
