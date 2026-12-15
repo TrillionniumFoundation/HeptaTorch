@@ -223,7 +223,15 @@ def main():
         unfold = child_report("unfold2191", output / "unfold2191/source-admission.json",
                               "PASS_COMPLETE_SOURCE_INVERSE")
         need(unfold["complete_parent_inverse"], "complete layout parent inverse after unfold composition")
-        final = admit("unfold2191", output / "unfold2191/aggregate.hepta", 2191)
+        with_unfold = admit("unfold2191", output / "unfold2191/aggregate.hepta", 2191)
+        bind_package("repeat_empty_guard_v1")
+        run("repeat-guard2191", CURRENT / "repeat_empty_guard_v1/compose.py",
+            ["--parent", with_unfold, "--output", output / "repeat-guard2191"])
+        correction = child_report("repeat-guard2191", output / "repeat-guard2191/source-admission.json",
+                                  "PASS_COMPLETE_SOURCE_INVERSE")
+        need(correction["complete_parent_inverse"] and correction["unchanged_parent_functions"] == 2190,
+             "single repeat helper correction with whole parent inverse")
+        final = admit("repeat-guard2191", output / "repeat-guard2191/aggregate.hepta", 2191)
 
         partition = CURRENT / "integrated_is_set_to1317_v1"
         for path in (partition / "partition_portable.py", partition / "build_portable.py",
@@ -240,7 +248,7 @@ def main():
         build = child_report("native", output / "native/build.json", "PASS_NATIVE_BUILD_ONLY")
         native = identity(output / "native/heptatorch")
         need(build["functions"] == 2191 and build["units_planned"] == 40
-             and build["source_sha256"] == report["sources"]["unfold2191"]["sha256"]
+             and build["source_sha256"] == report["sources"]["repeat-guard2191"]["sha256"]
              and not build["objects_reused"] and build["all_inputs_unchanged"]
              and build["native_sha256"] == native["sha256"], "complete cold 40-unit native application")
         for path, expected in report["inputs"].items():

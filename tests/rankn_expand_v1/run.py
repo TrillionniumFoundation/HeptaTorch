@@ -56,21 +56,32 @@ def query_words(reply):
 
 
 class Runner:
-    def __init__(self, runtime, output):
+    def __init__(self, runtime, output, owner_cas=False):
         self.output = output
         self.session = wire.Session(runtime, directory=output / "transport")
         self.witnesses = (output / "owner-witnesses.jsonl").open("x")
         self.frames = (output / "frames.jsonl").open("x")
         self.calls = self.rollbacks = self.owners = 0
-        (output / "owner-bytes").mkdir()
+        self.cas = None
+        self.cas_source = None
+        if owner_cas:
+            path = ROOT / "tests/rankn_views/owner_cas.py"
+            self.cas_source = dict(bytes=path.stat().st_size, sha256=sha(path.read_bytes()))
+            module = load(path, "expand225_owner_cas")
+            self.cas = module.Writer(output / "owner-cas")
+        else:
+            (output / "owner-bytes").mkdir()
         self.call([], "initialize")
 
     def owner(self, label):
         state = self.session.owner()
         digest = sha(state["bytes"])
-        path = self.output / "owner-bytes" / (digest + ".bin.gz")
-        if not path.exists():
-            path.write_bytes(gzip.compress(state["bytes"], compresslevel=1, mtime=0))
+        if self.cas is not None:
+            need(self.cas.put(state["bytes"]) == digest, "whole Owner CAS identity")
+        else:
+            path = self.output / "owner-bytes" / (digest + ".bin.gz")
+            if not path.exists():
+                path.write_bytes(gzip.compress(state["bytes"], compresslevel=1, mtime=0))
         self.witnesses.write(json.dumps(dict(label=label, frame=self.calls, sha256=digest,
             length=state["length"], pointer=state["pointer"], pid=self.session.pid), sort_keys=True) + "\n")
         self.witnesses.flush()
@@ -227,6 +238,8 @@ def main():
     parser.add_argument("--reference", type=Path)
     parser.add_argument("--torch-python", type=Path)
     parser.add_argument("--wheel", type=Path)
+    parser.add_argument("--owner-cas", action="store_true",
+                        help="Retain complete Owner bytes using the existing lossless 64-KiB block store.")
     args = parser.parse_args()
     need(not (args.reference and args.torch_python), "supply actual rows or their reference interpreter")
     need(bool(args.torch_python) == bool(args.wheel), "--torch-python requires its exact --wheel")
@@ -245,7 +258,7 @@ def main():
     runtime = args.runtime.resolve(strict=True)
     binary_sha = sha(runtime.read_bytes())
     started = time.monotonic()
-    run = Runner(runtime, args.output)
+    run = Runner(runtime, args.output, owner_cas=args.owner_cas)
     completed = []
     try:
         with (args.output / "cases.jsonl").open("x") as records:
@@ -267,6 +280,8 @@ def main():
             runtime_qualified=False, full_pytorch_rewrite_complete=False,
             complete_original_regression_executed=False, native_oom_recovery_executed=False,
             exit_code=run.session.exit_code, stdout_EOF=True, stderr_EOF=True,
+            owner_storage=(dict(kind="whole-owner-cas", writer=run.cas_source, **run.cas.report())
+                           if run.cas is not None else dict(kind="whole-owner-gzip")),
             elapsed_seconds=time.monotonic() - started)
         (args.output / "report.json").write_text(json.dumps(report, sort_keys=True, indent=2) + "\n")
         print(json.dumps(report, sort_keys=True))
