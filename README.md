@@ -8,6 +8,7 @@ HeptaTorch 使用 HIA 实现张量、存储、视图、梯度、随机数和参�
 
 | 路径 | 已完成的实际工作 | 尚待完成 |
 | --- | --- | --- |
+| [六dtype select_scatter60006：源码／own43／native356／pure](tools/current_runtime/rankn_select_scatter60006_sixdtype_v2/STATUS.md) | 两个HIA体扩展至F32／Bool／I64／F64／F16／BF16，2385旧体与全部ABI保持；自身75cf ELF。356生命周期／7200帧／10964 Owner／72828字段通过；ROOT完整pure2328066 B逐字一致、5462原档成员全核，source-lock的10个缺失路径已补齐。 | 直接官方Version／is_view／Bool02ff与NaN／±0原字节继续；canonical满storage／同dtype／noAD域保持，组合后继独立验收。 |
 | [diagonal60005 首次直接官方对照](.github/workflows/diagonal-backward60005-successor-v2-reference.yml) | [完整44输入与原预检](evidence/diagonal60005-successor-v2-reference-v1/source-preflight/README.md)：38正文＋6原件载体、18模块整逆、14当前依赖、25 AST／17步骤／13 shell通过；自身3880原文件／139737242 B完整准入。 | 本次push实际比较132×2生命周期／35904原始字段／1884共同参数错误；Version例外0，rank65单列，官方结果待运行。 |
 | [slice_scatter60007 完整源＋自身43冷构建](tools/current_runtime/rankn_slice_scatter60007_v1/STATUS.md) | 新2393 HIA：6新增＋分派替换，2386旧体保持；SOURCE／typed均0。自身43新对象／44工具／135产物实际0，ELF9064448 B／2dbac393。ROOT整源重生成及113 SOURCE＋286 cold原件、全135 reader绑定通过。 | public finite／pure／直接官方继续；独立双F32 guard保持，六dtype60006两父整合待新源自身验证。 |
 | [select_scatter首域58实际生命周期](evidence/select-scatter60006-f32-public-finite-local-v1/README.md) | 自身026dab ELF的40正常＋18独立控制，native／pure均0：1140帧／1732 Owner／11424字段／916有向关系。ROOT完整pure输出415818 B逐字相同、951原档成员及全部17源核验通过。 | 官方Version／nonview及严格参考继续；5类有效域外控制保持单列。六dtype后继不继承F32结果。 |

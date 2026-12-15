@@ -1,5 +1,17 @@
 # 当前 HIA 重写审计
 
+## 六dtype select_scatter60006 自身43构建与356原生／pure（提交批次272）
+
+[完整实现和当前状态](../tools/current_runtime/rankn_select_scatter60006_sixdtype_v2/STATUS.md)只替换2387父体中的base_admit与tensor，扩展同dtype F32、Bool、I64、F64、F16、BF16；2385旧体、2387 ABI及路由保持。规范stride、offset0、满storage、numel≤262144、noAD和精确src形状条件保持。6组generator与9组SOURCE改动的完整正逆通过；24完整callee未变。SOURCE原过程0：25302块／103094指令／43单元。
+
+自身43新对象、44工具过程、135产物实际0，生成9043968字节ELF／75cfdf30。独立peer完整核验50 SOURCE文件15262006字节和279 cold文件96045792字节，重生成全部43分区，原135 reader返回逐字相同；78原cold与51 portable输入逐项保持。原外层SDK缺口保留，完整内层监督器和双流独立绑定。
+
+同一806a／75cf映像原native41296和pure12766退出0：130接受配方×2＋48单列控制×2，共356；7200帧／10964完整Owner／4284快照／72828字段，5912有向关系／23648值。原20 F32接受配方和8仍适用控制保留，新增10个Bool／浮点原始位配方；旧Bool域外拒绝仅在新六dtype计划中退出域外表。2436拒绝、356 late rollback、972 stale及所有Owner/CAS保持原完整判定。
+
+ROOT只读再执行原pure，2328066字节结果与原0206b2c25c33fe71219cd0e1c4ab137850c79383逐字相同；5417输出、2631126336回滚比较字节全消费。六Git载体重组两完整档，5439＋23成员20600993字节的正文／模式／原物理整数全部再次核验。40完整冻结源及原helper逐体核验。发布补齐source-lock原来缺少的10个实际相对输入路径，原源和锁未改。原outer截断、路径错误和历史失败保留。
+
+官方Version／is_view、Bool02ff／浮点NaN和±0原字节对照仍未完成；有限模型与完整官方分开记账。新的combined2393有自己的SOURCE／cold，后续公共gate独立进行。默认800／15和完整0／2590、0／688、0／17保持。
+
 ## diagonal60005 首次直接官方对照入口（提交批次271）
 
 [完整新入口](../evidence/diagonal60005-successor-v2-reference-v1/source-preflight/README.md)调用固定官方 `aten.diagonal_backward.default`。38完整正文和6原件载体共44输入，30新路径与14当前工作树依赖逐项绑定；ROOT独立读回18父模块并验证全部完整正逆。原raw17快照函数、numeric和完整安装／private-copy／前后复核判定保持。真实预检0：25 Python AST、17 YAML步骤、13 shell语法与3内嵌Python；22源暂存和3880原文件／139737242字节准入均0。

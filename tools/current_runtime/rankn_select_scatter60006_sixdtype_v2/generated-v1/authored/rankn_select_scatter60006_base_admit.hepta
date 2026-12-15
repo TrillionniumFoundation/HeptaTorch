@@ -1,0 +1,94 @@
+fn rankn_select_scatter60006_base_admit(s:mutbuf,base:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,base:u64)
+  v1:u64 = call(s,base) {"function":"dptr"}
+  v2:u64 = call(s,v1) {"function":"getw"}
+  v3:u64 = const() {"value":8}
+  v4:u64 = int.add.wrap(v1,v3)
+  v5:u64 = call(s,v4) {"function":"getw"}
+  v6:u64 = const() {"value":232}
+  v7:u64 = int.add.wrap(v1,v6)
+  v8:u64 = call(s,v7) {"function":"getw"}
+  v9:u64 = call(s,base) {"function":"tensor_dtype"}
+  v10:u64 = const() {"value":6}
+  v11:bool = compare.le(v9,v10)
+  v12:u64 = const() {"value":3}
+  v13:bool = compare.ne(v9,v12)
+  v14:bool = bool.and(v11,v13)
+  v15:u64 = const() {"value":0}
+  v16:bool = compare.eq(v8,v15)
+  v17:bool = bool.and(v14,v16)
+  v18:u64 = const() {"value":0}
+  v19:bool = compare.gt(v2,v18)
+  v20:bool = bool.and(v17,v19)
+  v21:u64 = const() {"value":64}
+  v22:bool = compare.le(v2,v21)
+  v23:bool = bool.and(v20,v22)
+  v24:u64 = const() {"value":262144}
+  v25:bool = compare.le(v5,v24)
+  v26:bool = bool.and(v23,v25)
+  branch v26 storage(s,base,v1,v2,v5) unsupported(s)
+block storage(st_s:mutbuf,st_base:u64,st_p:u64,st_rank:u64,st_count:u64)
+  v27:u64 = const() {"value":216}
+  v28:u64 = int.add.wrap(st_p,v27)
+  v29:u64 = call(st_s,v28) {"function":"getw"}
+  v30:u64 = call(st_s,v29) {"function":"so_storage_live"}
+  v31:u64 = const() {"value":0}
+  v32:bool = compare.ne(v30,v31)
+  branch v32 capacity(st_s,st_base,st_rank,st_count,v30) corrupt(st_s)
+block capacity(ca_s:mutbuf,ca_base:u64,ca_rank:u64,ca_count:u64,ca_row:u64)
+  v33:u64 = const() {"value":24}
+  v34:u64 = int.add.wrap(ca_row,v33)
+  v35:u64 = call(ca_s,v34) {"function":"so_uget"}
+  v36:u64 = call(ca_s,ca_base) {"function":"tensor_dtype"}
+  v37:u64 = call(v36) {"function":"dtype_width"}
+  v38:u64 = int.mul.wrap(ca_count,v37)
+  v39:bool = compare.eq(v35,v38)
+  branch v39 geometry(ca_s,ca_base,ca_rank) unsupported(ca_s)
+block geometry(ge_s:mutbuf,ge_base:u64,ge_rank:u64)
+  v40:u64 = call(ge_s,ge_base) {"function":"rankn_shape_base"}
+  v41:u64 = call(ge_s,ge_base) {"function":"rankn_stride_base"}
+  v42:u64 = const() {"value":1}
+  jump loop(ge_s,v40,v41,ge_rank,v42)
+block loop(lo_s:mutbuf,lo_shape:u64,lo_strides:u64,lo_left:u64,lo_step:u64)
+  v43:u64 = const() {"value":0}
+  v44:bool = compare.gt(lo_left,v43)
+  branch v44 axis(lo_s,lo_shape,lo_strides,lo_left,lo_step) done()
+block axis(ax_s:mutbuf,ax_shape:u64,ax_strides:u64,ax_left:u64,ax_step:u64)
+  v45:u64 = const() {"value":1}
+  v46:u64 = int.sub.wrap(ax_left,v45)
+  v47:u64 = const() {"value":8}
+  v48:u64 = int.mul.wrap(v46,v47)
+  v49:u64 = int.add.wrap(ax_strides,v48)
+  v50:u64 = call(ax_s,v49) {"function":"getw"}
+  v51:u64 = int.add.wrap(ax_shape,v48)
+  v52:u64 = call(ax_s,v51) {"function":"getw"}
+  v53:bool = compare.eq(v50,ax_step)
+  branch v53 next(ax_s,ax_shape,ax_strides,v46,ax_step,v52) unsupported(ax_s)
+block next(ne_s:mutbuf,ne_shape:u64,ne_strides:u64,ne_i:u64,ne_step:u64,ne_size:u64)
+  v54:u64 = const() {"value":0}
+  v55:bool = compare.eq(ne_i,v54)
+  branch v55 done() advance(ne_s,ne_shape,ne_strides,ne_i,ne_step,ne_size)
+block advance(av_s:mutbuf,av_shape:u64,av_strides:u64,av_i:u64,av_step:u64,av_size:u64)
+  v56:u64 = const() {"value":0}
+  v57:bool = compare.eq(av_size,v56)
+  v58:u64 = const() {"value":1}
+  v59:u64 = select(v57,v58,av_size)
+  v60:u64 = const() {"value":9223372036854775807}
+  v61:u64 = int.div.checked(v60,v59)
+  v62:bool = compare.le(av_step,v61)
+  branch v62 multiply(av_s,av_shape,av_strides,av_i,av_step,v59) unsupported(av_s)
+block multiply(mu_s:mutbuf,mu_shape:u64,mu_strides:u64,mu_i:u64,mu_step:u64,mu_factor:u64)
+  v63:u64 = int.mul.wrap(mu_step,mu_factor)
+  jump loop(mu_s,mu_shape,mu_strides,mu_i,v63)
+block done()
+  v64:u64 = const() {"value":1}
+  ret(v64)
+block unsupported(unsupported_s:mutbuf)
+  v65:u64 = const() {"value":7}
+  v66:u64 = call(unsupported_s,v65) {"function":"terror"}
+  ret(v66)
+block corrupt(corrupt_s:mutbuf)
+  v67:u64 = const() {"value":9}
+  v68:u64 = call(corrupt_s,v67) {"function":"terror"}
+  ret(v68)
+end

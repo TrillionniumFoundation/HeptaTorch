@@ -1,0 +1,387 @@
+{
+  "after": "\"\"\"Six-dtype public select_scatter recipes with an independent byte-coordinate model.\nThe original20 F32 recipes and eight still-relevant controls remain exact.\nVersion/non-view and raw Bool/NaN equivalence remain pending locked Torch observation.\n\"\"\"\nimport hashlib,itertools,json,math,struct\nWIRE=60006\nMAX=(1<<63)-1\nMIN=-(1<<63)\nDTYPES={0:(4,'torch.float32'),1:(1,'torch.bool'),2:(8,'torch.int64'),4:(8,'torch.float64'),5:(2,'torch.float16'),6:(2,'torch.bfloat16')}\nFIELDS=('dtype','shape','strides','offset','numel','width','storage_bytes','physical_hex','logical_hex','version','is_view','requires_grad','is_leaf','grad_fn','has_grad','device','layout')\nRELEASE_ORDERS=('base_src_output','output_base_src')\nCONTROL_RELEASE_ORDERS=('base_src','src_base')\ndef digest(value):\n    return hashlib.sha256(json.dumps(value,sort_keys=True,separators=(',',':'),allow_nan=False).encode()).hexdigest()\ndef canonical(shape):\n    result=[0]*len(shape);stride=1\n    for i in range(len(shape)-1,-1,-1):\n        result[i]=stride;stride*=max(shape[i],1)\n    return result\ndef coordinates(shape):\n    return itertools.product(*(range(n) for n in shape)) if math.prod(shape) else iter(())\ndef data(dtype,count,seed=0):\n    if dtype==0:\n        bits=(0x80000000,0x00000000,0x00000001,0x80000001,0x3f800000,0xbf800000,0x3fa00000,0xc0600000,0x00800000,0x7f7fffff,0x40800000)\n        return b''.join(struct.pack('<I',bits[(i+seed)%len(bits)]) for i in range(count))\n    if dtype==1:return bytes((i+seed)%2 for i in range(count))\n    if dtype==4:return b''.join(struct.pack('<d',(-3.5,0.,1.25,2.)[(i+seed)%4]) for i in range(count))\n    if dtype==2:\n        values=(-(1<<63),(1<<63)-1,-1,0,1,-9,1234567890123456)\n        return b''.join(struct.pack('<q',values[(i+seed)%len(values)]) for i in range(count))\n    if dtype in (5,6):\n        values=(0x8000,0,1,0x8001,0x3c00,0xbc00,0x0400,0x7bff) if dtype==5 else (0x8000,0,1,0x8001,0x3f80,0xbf80,0x0080,0x7f7f)\n        return b''.join(struct.pack('<H',values[(i+seed)%len(values)]) for i in range(count))\n    raise AssertionError('only exact six public dtype codes')\ndef tensor(shape,strides=None,offset=0,*,dtype=0,storage=None,seed=0):\n    shape=list(shape);strides=canonical(shape) if strides is None else list(strides)\n    extent=offset+1+sum((n-1)*s for n,s in zip(shape,strides)) if math.prod(shape) else 0\n    storage=extent if storage is None else storage\n    assert len(shape)==len(strides) and all(n>=0 for n in shape) and all(s>=0 for s in strides)\n    assert not math.prod(shape) or storage>=extent\n    return dict(dtype=dtype,shape=shape,strides=strides,offset=offset,storage_elements=storage,physical_hex=data(dtype,storage,seed).hex(),is_view=False)\ndef logical(row):\n    width=DTYPES[row['dtype']][0];raw=bytes.fromhex(row['physical_hex']);result=bytearray()\n    for coords in coordinates(row['shape']):\n        start=(row['offset']+sum(a*b for a,b in zip(coords,row['strides'])))*width\n        assert 0<=start<=len(raw)-width\n        result+=raw[start:start+width]\n    return result.hex()\ndef snapshot(row,version):\n    width,name=DTYPES[row['dtype']]\n    return dict(dtype=name,shape=list(row['shape']),strides=list(row['strides']),offset=row['offset'],\n        numel=math.prod(row['shape']),width=width,storage_bytes=len(bytes.fromhex(row['physical_hex'])),\n        physical_hex=row['physical_hex'],logical_hex=logical(row),version=version,is_view=row.get('is_view',False),\n        requires_grad=False,is_leaf=True,grad_fn=None,has_grad=False,device='cpu',layout='torch.strided')\ndef zeroed(row):\n    result=dict(row);raw=bytearray.fromhex(row['physical_hex']);width=DTYPES[row['dtype']][0]\n    for coords in coordinates(row['shape']):\n        start=(row['offset']+sum(a*b for a,b in zip(coords,row['strides'])))*width\n        raw[start:start+width]=bytes(width)\n    result['physical_hex']=raw.hex()\n    return result\ndef source_row(sample):\n    if sample['src_kind']=='independent':return dict(sample['src'])\n    base=sample['base'];axis=sample['dim']%len(base['shape']);index=sample['source_index']%base['shape'][axis]\n    return dict(dtype=base['dtype'],shape=base['shape'][:axis]+base['shape'][axis+1:],\n        strides=base['strides'][:axis]+base['strides'][axis+1:],offset=base['offset']+index*base['strides'][axis],\n        storage_elements=base['storage_elements'],physical_hex=base['physical_hex'],is_view=True)\ndef expected_output(sample):\n    base=sample['base'];src=source_row(sample);rank=len(base['shape']);axis=sample['dim']%rank;index=sample['index']%base['shape'][axis]\n    assert base['dtype']==src['dtype'] and base['dtype'] in DTYPES and base['strides']==canonical(base['shape'])\n    assert src['shape']==base['shape'][:axis]+base['shape'][axis+1:]\n    assert base['offset']==0 and base['storage_elements']==math.prod(base['shape'])\n    width=DTYPES[base['dtype']][0];raw=bytes.fromhex(src['physical_hex']);result=bytearray.fromhex(base['physical_hex'])\n    for coords in coordinates(src['shape']):\n        source=(src['offset']+sum(a*b for a,b in zip(coords,src['strides'])))*width\n        dest=list(coords);dest.insert(axis,index)\n        at=sum(a*b for a,b in zip(dest,base['strides']))*width\n        assert 0<=source<=len(raw)-width and 0<=at<=len(result)-width\n        value=raw[source:source+width]\n        result[at:at+width]=bytes([int(value[0]!=0)]) if base['dtype']==1 else value\n    return dict(dtype=base['dtype'],shape=list(base['shape']),strides=canonical(base['shape']),offset=0,\n        storage_elements=math.prod(base['shape']),physical_hex=result.hex(),is_view=False)\ndef after_source_zero(sample):\n    base=dict(sample['base']);src=zeroed(source_row(sample))\n    if sample['src_kind']=='shared_select':\n        base['physical_hex']=src['physical_hex']\n        return {'base':snapshot(base,1),'src':snapshot(src,1)}\n    return {'base':snapshot(base,0),'src':snapshot(src,1)}\ndef f32_cases():\n    rows=[]\n    def independent(name,shape,dim,index,srcshape,strides=None,offset=0):\n        rows.append(dict(id=name,base=tensor(shape,seed=0),src_kind='independent',\n            src=tensor(srcshape,strides,offset,seed=5),dim=dim,index=index))\n    def shared(name,shape,dim,index,source_index):\n        rows.append(dict(id=name,base=tensor(shape,seed=2),src_kind='shared_select',\n            source_index=source_index,dim=dim,index=index))\n    independent('rank1-scalar-positive',[4],0,2,[],[],1)\n    independent('rank1-scalar-negative',[4],-1,-4,[],[],2)\n    independent('rank2-row-contiguous',[3,4],0,1,[4])\n    independent('rank2-column-gapped',[3,4],1,-1,[3],[2],1)\n    independent('rank3-transposed-source',[2,3,4],1,1,[2,4],[1,2],2)\n    independent('rank3-zero-source',[2,3,4],-2,-2,[2,4],[0,0],3)\n    independent('rank3-partial-zero-source',[2,3,4],0,1,[3,4],[0,1],1)\n    independent('rank5-gapped-singletons',[2,1,3,1,2],2,-1,[2,1,1,2],[6,0,0,2],1)\n    shared('shared-row-different-index',[3,4],0,2,0)\n    shared('shared-row-same-index',[3,4],0,1,1)\n    shared('shared-middle-plane',[2,3,2],1,2,0)\n    shared('shared-scalar',[4],0,0,3)\n    independent('nonselected-middle-empty',[2,0,3],0,1,[0,3],offset=19)\n    independent('nonselected-leading-empty',[0,3],1,2,[0],offset=19)\n    shared('shared-empty',[2,0,3],0,1,0)\n    independent('rank64-unit-extent',[1]*64,63,0,[1]*63,offset=2)\n    independent('rank8-last-axis',[2,1,2,1,1,1,1,3],7,-1,[2,1,2,1,1,1,1],[1,0,2,0,0,0,0],1)\n    independent('negative-first-axis',[4,3],-2,-1,[3],[1],1)\n    independent('larger-gapped-source',[17,19],1,0,[17],[3],2)\n    independent('rank3-hole-source',[2,3,4],0,0,[3,4],[9,2],5)\n    assert len(rows)==20 and len({r['id'] for r in rows})==20\n    for sample in rows:expected_output(sample)\n    return rows\n\ndef converted_tensor(row,dtype,seed):\n    return tensor(row['shape'],row['strides'],row['offset'],dtype=dtype,storage=row['storage_elements'],seed=seed)\ndef raw_boundary_data(dtype,count,seed=0):\n    patterns={\n        0:(0x80000000,0,0x7fc00042,0xffc01234,0x7f800001,1,0x80000001,0x3f800000),\n        1:(0,2,255,1,128,0,3,1),\n        4:(0x8000000000000000,0,0x7ff8000000000042,0xfff8000000001234,0x7ff0000000000001,1,0x8000000000000001,0x3ff0000000000000),\n        5:(0x8000,0,0x7e55,0xfe21,0x7c01,1,0x8001,0x3c00),\n        6:(0x8000,0,0x7fc1,0xffd5,0x7f81,1,0x8001,0x3f80)}\n    values=patterns[dtype];width=DTYPES[dtype][0]\n    return b''.join(values[(i+seed)%len(values)].to_bytes(width,'little') for i in range(count))\ndef cases():\n    frozen=f32_cases();rows=json.loads(json.dumps(frozen))\n    for dtype in (1,2,4,5,6):\n        for original in frozen:\n            sample=json.loads(json.dumps(original));sample['id']=f'dtype{dtype}-'+sample['id']\n            sample['base']=converted_tensor(sample['base'],dtype,2 if sample['src_kind']=='shared_select' else 0)\n            if sample['src_kind']=='independent':sample['src']=converted_tensor(sample['src'],dtype,5)\n            rows.append(sample)\n    for dtype in (0,4,5,6):\n        for geometry in ('row','strided'):\n            base=tensor([3,4] if geometry=='row' else [2,3,4],dtype=dtype)\n            src=tensor([4] if geometry=='row' else [2,4],None if geometry=='row' else [1,2],0 if geometry=='row' else 2,dtype=dtype)\n            base['physical_hex']=raw_boundary_data(dtype,base['storage_elements']).hex()\n            src['physical_hex']=raw_boundary_data(dtype,src['storage_elements'],2).hex()\n            rows.append(dict(id=f'dtype{dtype}-raw-nan-signedzero-'+geometry,base=base,src=src,src_kind='independent',\n                dim=0 if geometry=='row' else 1,index=1,raw_byte_probe=True,official_equivalence=None))\n    base=tensor([3,4],dtype=1);base['physical_hex']=raw_boundary_data(1,12).hex()\n    src=tensor([4],dtype=1);src['physical_hex']=bytes([255,0,2,1]).hex()\n    rows.append(dict(id='dtype1-raw02ff-independent',base=base,src=src,src_kind='independent',dim=0,index=2,\n        raw_byte_probe=True,official_equivalence=None))\n    rows.append(dict(id='dtype1-raw02ff-shared',base=json.loads(json.dumps(base)),src_kind='shared_select',\n        source_index=0,dim=0,index=2,raw_byte_probe=True,official_equivalence=None))\n    assert rows[:20]==frozen and len(rows)==130 and len({r['id'] for r in rows})==130\n    for row in rows:expected_output(row)\n    return rows\n\ndef refusals(sample):\n    rank=len(sample['base']['shape']);size=sample['base']['shape'][sample['dim']%rank]\n    return [dict(name='dim-positive-bound',dim=rank,index=sample['index'],src_role='src',status=2),\n        dict(name='dim-negative-bound',dim=-rank-1,index=sample['index'],src_role='src',status=2),\n        dict(name='dim-signed-min',dim=MIN,index=sample['index'],src_role='src',status=2),\n        dict(name='dim-signed-max',dim=MAX,index=sample['index'],src_role='src',status=2),\n        dict(name='index-positive-bound',dim=sample['dim'],index=size,src_role='src',status=2),\n        dict(name='index-negative-bound',dim=sample['dim'],index=-size-1,src_role='src',status=2),\n        dict(name='index-signed-min',dim=sample['dim'],index=MIN,src_role='src',status=2),\n        dict(name='index-signed-max',dim=sample['dim'],index=MAX,src_role='src',status=2),\n        dict(name='source-rank-mismatch',dim=sample['dim'],index=sample['index'],src_role='base',status=2)]\ndef f32_controls():\n    rows=[]\n    def add(name,base,src,dim,index,status,kind):\n        rows.append(dict(id=name,base=base,src=src,src_kind='independent',dim=dim,index=index,status=status,category=kind))\n    add('selected-axis-empty',tensor([0,3]),tensor([3],seed=3),0,0,2,'public-argument-error')\n    add('base-noncanonical',tensor([2,3],[1,2]),tensor([3],seed=3),0,0,7,'valid-input-outside-candidate-domain')\n    add('base-offset',tensor([2,3],offset=1),tensor([3],seed=3),0,0,7,'valid-input-outside-candidate-domain')\n    add('base-surplus-storage',tensor([2,3],storage=8),tensor([3],seed=3),0,0,7,'valid-input-outside-candidate-domain')\n    add('bool-current-domain',tensor([2,3],dtype=1),tensor([3],dtype=1),0,0,7,'valid-input-outside-candidate-domain')\n    add('mixed-dtype-current-domain',tensor([2,3]),tensor([3],dtype=4),0,0,7,'outside-candidate-dtype-domain')\n    add('rank0-base',tensor([]),tensor([]),0,0,2,'public-argument-error')\n    add('no-singleton-broadcast',tensor([2,3]),tensor([1]),0,0,2,'public-argument-error')\n    add('no-scalar-broadcast',tensor([2,3]),tensor([]),0,0,2,'public-argument-error')\n    assert len(rows)==9 and len({r['id'] for r in rows})==9\n    return rows\n\ndef controls():\n    frozen=[r for r in f32_controls() if r['id']!='bool-current-domain']\n    assert len(frozen)==8\n    rows=json.loads(json.dumps(frozen))\n    for dtype in (1,2,4,5,6):\n        for original in frozen:\n            sample=json.loads(json.dumps(original));sample['id']=f'dtype{dtype}-'+sample['id']\n            sample['base']=converted_tensor(sample['base'],dtype,0)\n            target=0 if original['id']=='mixed-dtype-current-domain' else dtype\n            sample['src']=converted_tensor(sample['src'],target,3)\n            rows.append(sample)\n    assert rows[:8]==frozen and len(rows)==48 and len({r['id'] for r in rows})==48\n    return rows\n\ndef counts(sample,control=False):\n    if control:return dict(frames=10,owners=14,snapshots=4,fields=68,relations=2,relation_values=8,refusals=1,late_rollback=1,stale_refusals=2)\n    n=len(refusals(sample))\n    return dict(frames=15+n,owners=19+2*n,snapshots=15,fields=255,relations=22,relation_values=88,refusals=n,late_rollback=1,stale_refusals=3)\ndef plan():\n    return dict(schema='heptatorch.select-scatter60006.sixdtype-public-plan.v2',cases=cases(),controls=controls(),\n        release_orders=list(RELEASE_ORDERS),control_release_orders=list(CONTROL_RELEASE_ORDERS),\n        native_success_recipes=130,native_success_lifecycles=260,separate_control_recipes=48,separate_control_lifecycles=96,\n        preserved_original_f32_success_recipes=20,preserved_original_f32_control_recipes=8,\n        removed_old_bool_domain_refusal='Bool is now in the declared implementation domain',\n        raw_byte_probe_recipes=10,raw_byte_official_equivalence=None,\n        official_reference=None,output_version_and_is_view_expectations='candidate-until-locked-official-observation',\n        private_descriptor_or_fault_injection=False)\n",
+  "after_pin": {
+    "bytes": 14172,
+    "git_blob_sha1": "0b6a45550bfea48a6d790ced43baaf87852c56f2",
+    "sha256": "7ad76f5f647071c15e276b5a1807b060d079d700aa4920205514d06f4a817664"
+  },
+  "before": "\"\"\"Frozen public select_scatter60006 F32 recipes; independent byte-coordinate model.\nOutput Version0/non-view is a candidate expectation pending the locked Torch run.\nValid unsupported inputs are marked coverage refusals, never official errors.\n\"\"\"\nimport hashlib,itertools,json,math,struct\nWIRE=60006\nMAX=(1<<63)-1\nMIN=-(1<<63)\nDTYPES={0:(4,'torch.float32'),1:(1,'torch.bool'),2:(8,'torch.int64'),4:(8,'torch.float64'),5:(2,'torch.float16'),6:(2,'torch.bfloat16')}\nFIELDS=('dtype','shape','strides','offset','numel','width','storage_bytes','physical_hex','logical_hex','version','is_view','requires_grad','is_leaf','grad_fn','has_grad','device','layout')\nRELEASE_ORDERS=('base_src_output','output_base_src')\nCONTROL_RELEASE_ORDERS=('base_src','src_base')\ndef digest(value):\n    return hashlib.sha256(json.dumps(value,sort_keys=True,separators=(',',':'),allow_nan=False).encode()).hexdigest()\ndef canonical(shape):\n    result=[0]*len(shape);stride=1\n    for i in range(len(shape)-1,-1,-1):\n        result[i]=stride;stride*=max(shape[i],1)\n    return result\ndef coordinates(shape):\n    return itertools.product(*(range(n) for n in shape)) if math.prod(shape) else iter(())\ndef data(dtype,count,seed=0):\n    if dtype==0:\n        bits=(0x80000000,0x00000000,0x00000001,0x80000001,0x3f800000,0xbf800000,0x3fa00000,0xc0600000,0x00800000,0x7f7fffff,0x40800000)\n        return b''.join(struct.pack('<I',bits[(i+seed)%len(bits)]) for i in range(count))\n    if dtype==1:return bytes((i+seed)%2 for i in range(count))\n    if dtype==4:return b''.join(struct.pack('<d',(-3.5,0.,1.25,2.)[(i+seed)%4]) for i in range(count))\n    raise AssertionError('only explicit finite input dtypes')\ndef tensor(shape,strides=None,offset=0,*,dtype=0,storage=None,seed=0):\n    shape=list(shape);strides=canonical(shape) if strides is None else list(strides)\n    extent=offset+1+sum((n-1)*s for n,s in zip(shape,strides)) if math.prod(shape) else 0\n    storage=extent if storage is None else storage\n    assert len(shape)==len(strides) and all(n>=0 for n in shape) and all(s>=0 for s in strides)\n    assert not math.prod(shape) or storage>=extent\n    return dict(dtype=dtype,shape=shape,strides=strides,offset=offset,storage_elements=storage,physical_hex=data(dtype,storage,seed).hex(),is_view=False)\ndef logical(row):\n    width=DTYPES[row['dtype']][0];raw=bytes.fromhex(row['physical_hex']);result=bytearray()\n    for coords in coordinates(row['shape']):\n        start=(row['offset']+sum(a*b for a,b in zip(coords,row['strides'])))*width\n        assert 0<=start<=len(raw)-width\n        result+=raw[start:start+width]\n    return result.hex()\ndef snapshot(row,version):\n    width,name=DTYPES[row['dtype']]\n    return dict(dtype=name,shape=list(row['shape']),strides=list(row['strides']),offset=row['offset'],\n        numel=math.prod(row['shape']),width=width,storage_bytes=len(bytes.fromhex(row['physical_hex'])),\n        physical_hex=row['physical_hex'],logical_hex=logical(row),version=version,is_view=row.get('is_view',False),\n        requires_grad=False,is_leaf=True,grad_fn=None,has_grad=False,device='cpu',layout='torch.strided')\ndef zeroed(row):\n    result=dict(row);raw=bytearray.fromhex(row['physical_hex']);width=DTYPES[row['dtype']][0]\n    for coords in coordinates(row['shape']):\n        start=(row['offset']+sum(a*b for a,b in zip(coords,row['strides'])))*width\n        raw[start:start+width]=bytes(width)\n    result['physical_hex']=raw.hex()\n    return result\ndef source_row(sample):\n    if sample['src_kind']=='independent':return dict(sample['src'])\n    base=sample['base'];axis=sample['dim']%len(base['shape']);index=sample['source_index']%base['shape'][axis]\n    return dict(dtype=base['dtype'],shape=base['shape'][:axis]+base['shape'][axis+1:],\n        strides=base['strides'][:axis]+base['strides'][axis+1:],offset=base['offset']+index*base['strides'][axis],\n        storage_elements=base['storage_elements'],physical_hex=base['physical_hex'],is_view=True)\ndef expected_output(sample):\n    base=sample['base'];src=source_row(sample);rank=len(base['shape']);axis=sample['dim']%rank;index=sample['index']%base['shape'][axis]\n    assert base['dtype']==src['dtype']==0 and base['strides']==canonical(base['shape'])\n    assert src['shape']==base['shape'][:axis]+base['shape'][axis+1:]\n    assert base['offset']==0 and base['storage_elements']==math.prod(base['shape'])\n    width=4;raw=bytes.fromhex(src['physical_hex']);result=bytearray.fromhex(base['physical_hex'])\n    for coords in coordinates(src['shape']):\n        source=(src['offset']+sum(a*b for a,b in zip(coords,src['strides'])))*width\n        dest=list(coords);dest.insert(axis,index)\n        at=sum(a*b for a,b in zip(dest,base['strides']))*width\n        assert 0<=source<=len(raw)-width and 0<=at<=len(result)-width\n        result[at:at+width]=raw[source:source+width]\n    return dict(dtype=0,shape=list(base['shape']),strides=canonical(base['shape']),offset=0,\n        storage_elements=math.prod(base['shape']),physical_hex=result.hex(),is_view=False)\ndef after_source_zero(sample):\n    base=dict(sample['base']);src=zeroed(source_row(sample))\n    if sample['src_kind']=='shared_select':\n        base['physical_hex']=src['physical_hex']\n        return {'base':snapshot(base,1),'src':snapshot(src,1)}\n    return {'base':snapshot(base,0),'src':snapshot(src,1)}\ndef cases():\n    rows=[]\n    def independent(name,shape,dim,index,srcshape,strides=None,offset=0):\n        rows.append(dict(id=name,base=tensor(shape,seed=0),src_kind='independent',\n            src=tensor(srcshape,strides,offset,seed=5),dim=dim,index=index))\n    def shared(name,shape,dim,index,source_index):\n        rows.append(dict(id=name,base=tensor(shape,seed=2),src_kind='shared_select',\n            source_index=source_index,dim=dim,index=index))\n    independent('rank1-scalar-positive',[4],0,2,[],[],1)\n    independent('rank1-scalar-negative',[4],-1,-4,[],[],2)\n    independent('rank2-row-contiguous',[3,4],0,1,[4])\n    independent('rank2-column-gapped',[3,4],1,-1,[3],[2],1)\n    independent('rank3-transposed-source',[2,3,4],1,1,[2,4],[1,2],2)\n    independent('rank3-zero-source',[2,3,4],-2,-2,[2,4],[0,0],3)\n    independent('rank3-partial-zero-source',[2,3,4],0,1,[3,4],[0,1],1)\n    independent('rank5-gapped-singletons',[2,1,3,1,2],2,-1,[2,1,1,2],[6,0,0,2],1)\n    shared('shared-row-different-index',[3,4],0,2,0)\n    shared('shared-row-same-index',[3,4],0,1,1)\n    shared('shared-middle-plane',[2,3,2],1,2,0)\n    shared('shared-scalar',[4],0,0,3)\n    independent('nonselected-middle-empty',[2,0,3],0,1,[0,3],offset=19)\n    independent('nonselected-leading-empty',[0,3],1,2,[0],offset=19)\n    shared('shared-empty',[2,0,3],0,1,0)\n    independent('rank64-unit-extent',[1]*64,63,0,[1]*63,offset=2)\n    independent('rank8-last-axis',[2,1,2,1,1,1,1,3],7,-1,[2,1,2,1,1,1,1],[1,0,2,0,0,0,0],1)\n    independent('negative-first-axis',[4,3],-2,-1,[3],[1],1)\n    independent('larger-gapped-source',[17,19],1,0,[17],[3],2)\n    independent('rank3-hole-source',[2,3,4],0,0,[3,4],[9,2],5)\n    assert len(rows)==20 and len({r['id'] for r in rows})==20\n    for sample in rows:expected_output(sample)\n    return rows\ndef refusals(sample):\n    rank=len(sample['base']['shape']);size=sample['base']['shape'][sample['dim']%rank]\n    return [dict(name='dim-positive-bound',dim=rank,index=sample['index'],src_role='src',status=2),\n        dict(name='dim-negative-bound',dim=-rank-1,index=sample['index'],src_role='src',status=2),\n        dict(name='dim-signed-min',dim=MIN,index=sample['index'],src_role='src',status=2),\n        dict(name='dim-signed-max',dim=MAX,index=sample['index'],src_role='src',status=2),\n        dict(name='index-positive-bound',dim=sample['dim'],index=size,src_role='src',status=2),\n        dict(name='index-negative-bound',dim=sample['dim'],index=-size-1,src_role='src',status=2),\n        dict(name='index-signed-min',dim=sample['dim'],index=MIN,src_role='src',status=2),\n        dict(name='index-signed-max',dim=sample['dim'],index=MAX,src_role='src',status=2),\n        dict(name='source-rank-mismatch',dim=sample['dim'],index=sample['index'],src_role='base',status=2)]\ndef controls():\n    rows=[]\n    def add(name,base,src,dim,index,status,kind):\n        rows.append(dict(id=name,base=base,src=src,src_kind='independent',dim=dim,index=index,status=status,category=kind))\n    add('selected-axis-empty',tensor([0,3]),tensor([3],seed=3),0,0,2,'public-argument-error')\n    add('base-noncanonical',tensor([2,3],[1,2]),tensor([3],seed=3),0,0,7,'valid-input-outside-candidate-domain')\n    add('base-offset',tensor([2,3],offset=1),tensor([3],seed=3),0,0,7,'valid-input-outside-candidate-domain')\n    add('base-surplus-storage',tensor([2,3],storage=8),tensor([3],seed=3),0,0,7,'valid-input-outside-candidate-domain')\n    add('bool-current-domain',tensor([2,3],dtype=1),tensor([3],dtype=1),0,0,7,'valid-input-outside-candidate-domain')\n    add('mixed-dtype-current-domain',tensor([2,3]),tensor([3],dtype=4),0,0,7,'outside-candidate-dtype-domain')\n    add('rank0-base',tensor([]),tensor([]),0,0,2,'public-argument-error')\n    add('no-singleton-broadcast',tensor([2,3]),tensor([1]),0,0,2,'public-argument-error')\n    add('no-scalar-broadcast',tensor([2,3]),tensor([]),0,0,2,'public-argument-error')\n    assert len(rows)==9 and len({r['id'] for r in rows})==9\n    return rows\ndef counts(sample,control=False):\n    if control:return dict(frames=10,owners=14,snapshots=4,fields=68,relations=2,relation_values=8,refusals=1,late_rollback=1,stale_refusals=2)\n    n=len(refusals(sample))\n    return dict(frames=15+n,owners=19+2*n,snapshots=15,fields=255,relations=22,relation_values=88,refusals=n,late_rollback=1,stale_refusals=3)\ndef plan():\n    return dict(schema='heptatorch.select-scatter60006.f32-public-plan.v1',cases=cases(),controls=controls(),\n        release_orders=list(RELEASE_ORDERS),control_release_orders=list(CONTROL_RELEASE_ORDERS),\n        native_success_recipes=20,native_success_lifecycles=40,separate_control_recipes=9,separate_control_lifecycles=18,\n        official_reference=None,output_version_and_is_view_expectations='candidate-until-locked-official-observation',\n        private_descriptor_or_fault_injection=False)\n",
+  "before_pin": {
+    "bytes": 10149,
+    "git_blob_sha1": "b5c07ea8b98853d41b56835c6e9f4af67dba2b68",
+    "sha256": "28bb0b3695e2766bcc91972c07c9595c7de0f287cbbd755f58d12681a31ef7be"
+  },
+  "edits": [
+    {
+      "after": "Six-dtyp",
+      "after_end": 11,
+      "after_start": 3,
+      "before": "Froz",
+      "before_end": 7,
+      "before_start": 3
+    },
+    {
+      "after": "",
+      "after_end": 12,
+      "after_start": 12,
+      "before": "n",
+      "before_end": 9,
+      "before_start": 8
+    },
+    {
+      "after": "",
+      "after_end": 34,
+      "after_start": 34,
+      "before": "60006 F32",
+      "before_end": 40,
+      "before_start": 31
+    },
+    {
+      "after": " with an",
+      "after_end": 50,
+      "after_start": 42,
+      "before": ";",
+      "before_end": 49,
+      "before_start": 48
+    },
+    {
+      "after": "The original20 F32 reci",
+      "after_end": 109,
+      "after_start": 86,
+      "before": "Out",
+      "before_end": 88,
+      "before_start": 85
+    },
+    {
+      "after": "es and eigh",
+      "after_end": 121,
+      "after_start": 110,
+      "before": "u",
+      "before_end": 90,
+      "before_start": 89
+    },
+    {
+      "after": "still-relevant controls remain exact.\n",
+      "after_end": 161,
+      "after_start": 123,
+      "before": "",
+      "before_end": 92,
+      "before_start": 92
+    },
+    {
+      "after": "",
+      "after_end": 168,
+      "after_start": 168,
+      "before": "0",
+      "before_end": 100,
+      "before_start": 99
+    },
+    {
+      "after": "",
+      "after_end": 178,
+      "after_start": 178,
+      "before": "is a c",
+      "before_end": 116,
+      "before_start": 110
+    },
+    {
+      "after": " raw Bool/NaN equ",
+      "after_end": 198,
+      "after_start": 181,
+      "before": "",
+      "before_end": 119,
+      "before_start": 119
+    },
+    {
+      "after": "v",
+      "after_end": 200,
+      "after_start": 199,
+      "before": "d",
+      "before_end": 121,
+      "before_start": 120
+    },
+    {
+      "after": "lenc",
+      "after_end": 205,
+      "after_start": 201,
+      "before": "t",
+      "before_end": 123,
+      "before_start": 122
+    },
+    {
+      "after": "r",
+      "after_end": 208,
+      "after_start": 207,
+      "before": "",
+      "before_end": 125,
+      "before_start": 125
+    },
+    {
+      "after": "m",
+      "after_end": 210,
+      "after_start": 209,
+      "before": "xpect",
+      "before_end": 131,
+      "before_start": 126
+    },
+    {
+      "after": "",
+      "after_end": 211,
+      "after_start": 211,
+      "before": "t",
+      "before_end": 133,
+      "before_start": 132
+    },
+    {
+      "after": "",
+      "after_end": 212,
+      "after_start": 212,
+      "before": "o",
+      "before_end": 135,
+      "before_start": 134
+    },
+    {
+      "after": "",
+      "after_end": 221,
+      "after_start": 221,
+      "before": " the",
+      "before_end": 148,
+      "before_start": 144
+    },
+    {
+      "after": "ob",
+      "after_end": 237,
+      "after_start": 235,
+      "before": "run.\nValid un",
+      "before_end": 175,
+      "before_start": 162
+    },
+    {
+      "after": "",
+      "after_end": 238,
+      "after_start": 238,
+      "before": "upported inputs are marked cov",
+      "before_end": 206,
+      "before_start": 176
+    },
+    {
+      "after": "v",
+      "after_end": 241,
+      "after_start": 240,
+      "before": "",
+      "before_end": 208,
+      "before_start": 208
+    },
+    {
+      "after": "tio",
+      "after_end": 245,
+      "after_start": 242,
+      "before": "ge refusals, ",
+      "before_end": 222,
+      "before_start": 209
+    },
+    {
+      "after": "",
+      "after_end": 246,
+      "after_start": 246,
+      "before": "ever official errors",
+      "before_end": 243,
+      "before_start": 223
+    },
+    {
+      "after": "if dtype==2:\n        values=(-(1<<63),(1<<63)-1,-1,0,1,-9,1234567890123456)\n        return b''.join(struct.pack('<q',values[(i+seed)%len(values)]) for i in range(count))\n    if dtype in (5,6):\n        values=(0x8000,0,1,0x8001,0x3c00,0xbc00,0x0400,0x7bff) if dtype==5 else (0x8000,0,1,0x8001,0x3f80,0xbf80,0x0080,0x7f7f)\n        return b''.join(struct.pack('<H',values[(i+seed)%len(values)]) for i in range(count))\n    ",
+      "after_end": 2037,
+      "after_start": 1618,
+      "before": "",
+      "before_end": 1615,
+      "before_start": 1615
+    },
+    {
+      "after": "act six ",
+      "after_end": 2074,
+      "after_start": 2066,
+      "before": "",
+      "before_end": 1644,
+      "before_start": 1644
+    },
+    {
+      "after": "ub",
+      "after_end": 2077,
+      "after_start": 2075,
+      "before": "",
+      "before_end": 1645,
+      "before_start": 1645
+    },
+    {
+      "after": "",
+      "after_end": 2080,
+      "after_start": 2080,
+      "before": "it finite input",
+      "before_end": 1663,
+      "before_start": 1648
+    },
+    {
+      "after": "e cod",
+      "after_end": 2090,
+      "after_start": 2085,
+      "before": "",
+      "before_end": 1668,
+      "before_start": 1668
+    },
+    {
+      "after": " and base['dtype'] in DTYPES",
+      "after_end": 4600,
+      "after_start": 4572,
+      "before": "==0",
+      "before_end": 4153,
+      "before_start": 4150
+    },
+    {
+      "after": "DTYPES[base['dtype']][0]",
+      "after_end": 4834,
+      "after_start": 4810,
+      "before": "4",
+      "before_end": 4364,
+      "before_start": 4363
+    },
+    {
+      "after": "valu",
+      "after_end": 5245,
+      "after_start": 5241,
+      "before": "r",
+      "before_end": 4772,
+      "before_start": 4771
+    },
+    {
+      "after": "",
+      "after_end": 5246,
+      "after_start": 5246,
+      "before": "sult[at:at+width]",
+      "before_end": 4790,
+      "before_start": 4773
+    },
+    {
+      "after": "    result[at:at+width]=bytes([int(value[0]!=0)]) if base['dtype']==1 else value\n    ",
+      "after_end": 5361,
+      "after_start": 5276,
+      "before": "",
+      "before_end": 4820,
+      "before_start": 4820
+    },
+    {
+      "after": "base['dtype']",
+      "after_end": 5392,
+      "after_start": 5379,
+      "before": "0",
+      "before_end": 4839,
+      "before_start": 4838
+    },
+    {
+      "after": "f32_",
+      "after_end": 5868,
+      "after_start": 5864,
+      "before": "",
+      "before_end": 5311,
+      "before_start": 5311
+    },
+    {
+      "after": "\ndef converted_tensor(row,dtype,seed):\n    return tensor(row['shape'],row['strides'],row['offset'],dtype=dtype,storage=row['storage_elements'],seed=seed)\ndef raw_boundary_data(dtype,count,seed=0):\n    patterns={\n        0:(0x80000000,0,0x7fc00042,0xffc01234,0x7f800001,1,0x80000001,0x3f800000),\n        1:(0,2,255,1,128,0,3,1),\n        4:(0x8000000000000000,0,0x7ff8000000000042,0xfff8000000001234,0x7ff0000000000001,1,0x8000000000000001,0x3ff0000000000000),\n        5:(0x8000,0,0x7e55,0xfe21,0x7c01,1,0x8001,0x3c00),\n        6:(0x8000,0,0x7fc1,0xffd5,0x7f81,1,0x8001,0x3f80)}\n    values=patterns[dtype];width=DTYPES[dtype][0]\n    return b''.join(values[(i+seed)%len(values)].to_bytes(width,'little') for i in range(count))\ndef cases():\n    frozen=f32_cases();rows=json.loads(json.dumps(frozen))\n    for dtype in (1,2,4,5,6):\n        for original in frozen:\n            sample=json.loads(json.dumps(original));sample['id']=f'dtype{dtype}-'+sample['id']\n            sample['base']=converted_tensor(sample['base'],dtype,2 if sample['src_kind']=='shared_select' else 0)\n            if sample['src_kind']=='independent':sample['src']=converted_tensor(sample['src'],dtype,5)\n            rows.append(sample)\n    for dtype in (0,4,5,6):\n        for geometry in ('row','strided'):\n            base=tensor([3,4] if geometry=='row' else [2,3,4],dtype=dtype)\n            src=tensor([4] if geometry=='row' else [2,4],None if geometry=='row' else [1,2],0 if geometry=='row' else 2,dtype=dtype)\n            base['physical_hex']=raw_boundary_data(dtype,base['storage_elements']).hex()\n            src['physical_hex']=raw_boundary_data(dtype,src['storage_elements'],2).hex()\n            rows.append(dict(id=f'dtype{dtype}-raw-nan-signedzero-'+geometry,base=base,src=src,src_kind='independent',\n                dim=0 if geometry=='row' else 1,index=1,raw_byte_probe=True,official_equivalence=None))\n    base=tensor([3,4],dtype=1);base['physical_hex']=raw_boundary_data(1,12).hex()\n    src=tensor([4],dtype=1);src['physical_hex']=bytes([255,0,2,1]).hex()\n    rows.append(dict(id='dtype1-raw02ff-independent',base=base,src=src,src_kind='independent',dim=0,index=2,\n        raw_byte_probe=True,official_equivalence=None))\n    rows.append(dict(id='dtype1-raw02ff-shared',base=json.loads(json.dumps(base)),src_kind='shared_select',\n        source_index=0,dim=0,index=2,raw_byte_probe=True,official_equivalence=None))\n    assert rows[:20]==frozen and len(rows)==130 and len({r['id'] for r in rows})==130\n    for row in rows:expected_output(row)\n    return rows\n\n",
+      "after_end": 10214,
+      "after_start": 7675,
+      "before": "",
+      "before_end": 7118,
+      "before_start": 7118
+    },
+    {
+      "after": "f32_",
+      "after_end": 11197,
+      "after_start": 11193,
+      "before": "",
+      "before_end": 8097,
+      "before_start": 8097
+    },
+    {
+      "after": "\ndef controls():\n    frozen=[r for r in f32_controls() if r['id']!='bool-current-domain']\n    assert len(frozen)==8\n    rows=json.loads(json.dumps(frozen))\n    for dtype in (1,2,4,5,6):\n        for original in frozen:\n            sample=json.loads(json.dumps(original));sample['id']=f'dtype{dtype}-'+sample['id']\n            sample['base']=converted_tensor(sample['base'],dtype,0)\n            target=0 if original['id']=='mixed-dtype-current-domain' else dtype\n            sample['src']=converted_tensor(sample['src'],target,3)\n            rows.append(sample)\n    assert rows[:8]==frozen and len(rows)==48 and len({r['id'] for r in rows})==48\n    return rows\n\n",
+      "after_end": 13047,
+      "after_start": 12387,
+      "before": "",
+      "before_end": 9287,
+      "before_start": 9287
+    },
+    {
+      "after": "sixdtype",
+      "after_end": 13471,
+      "after_start": 13463,
+      "before": "f32",
+      "before_end": 9706,
+      "before_start": 9703
+    },
+    {
+      "after": "2",
+      "after_end": 13486,
+      "after_start": 13485,
+      "before": "1",
+      "before_end": 9721,
+      "before_start": 9720
+    },
+    {
+      "after": "13",
+      "after_end": 13653,
+      "after_start": 13651,
+      "before": "2",
+      "before_end": 9887,
+      "before_start": 9886
+    },
+    {
+      "after": "26",
+      "after_end": 13683,
+      "after_start": 13681,
+      "before": "4",
+      "before_end": 9916,
+      "before_start": 9915
+    },
+    {
+      "after": "48",
+      "after_end": 13712,
+      "after_start": 13710,
+      "before": "9",
+      "before_end": 9944,
+      "before_start": 9943
+    },
+    {
+      "after": "96,\n        preserved_original_f32_success_recipes=20,preserved_original_f32_control_recipes=8,\n        removed_old_bool_domain_refusal='Bool is now in the declared implementation domain',\n        raw_byte_probe_recipes=",
+      "after_end": 13961,
+      "after_start": 13741,
+      "before": "",
+      "before_end": 9973,
+      "before_start": 9973
+    },
+    {
+      "after": "0,raw_byte_official_equivalence=None",
+      "after_end": 13998,
+      "after_start": 13962,
+      "before": "8",
+      "before_end": 9975,
+      "before_start": 9974
+    }
+  ],
+  "original_geometry_and_control_functions_preserved_under_names": [
+    "f32_cases",
+    "f32_controls"
+  ],
+  "schema": "heptatorch.select-scatter60006.sixdtype-cases-full-inverse.v2",
+  "unchanged_original_functions": [
+    "digest",
+    "canonical",
+    "coordinates",
+    "tensor",
+    "logical",
+    "snapshot",
+    "zeroed",
+    "source_row",
+    "after_source_zero",
+    "refusals",
+    "counts"
+  ],
+  "whole_forward_and_inverse": true
+}
