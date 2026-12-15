@@ -35,7 +35,7 @@ def execute(stage, inputs, application, prefix, wheel, binary, baseline, referen
     expected_image = baseline["artifacts"]["heptatorch"]
     need(binary == application / "native/heptatorch"
          and expected_image["sha256"] == baseline["native_sha256"]
-         and baseline["functions"] == 2357, "one exact complete native2357 image")
+         and baseline["functions"] == 2360, "one exact complete native2360 image")
     completed, results = set(), {}
     def selected(label, *args, **kwargs):
         need(label in REQUIRED and label not in completed, "exact complete extended stage census")
@@ -75,7 +75,7 @@ def execute(stage, inputs, application, prefix, wheel, binary, baseline, referen
              "--reference", ref, "--output", target],
             target / "report.json", "PASS_FINITE_NATIVE_DIFFERENTIAL", fields, image_path="native.sha256")
         need(actual["native"] == expected_image and actual["source_sha256"] == baseline["source_sha256"],
-             "every native logical case uses the complete receiving2357 source and image")
+             "every native logical case uses the complete receiving2360 source and image")
         replay = output / ("int32-logical-readback-" + str(family))
         replay_fields = dict(cases=total, reduction_results=calls, grad_input_cases=5,
             grad_input_reduction_results=gradients, structural_numerical_cases=structural,
@@ -98,7 +98,7 @@ def execute(stage, inputs, application, prefix, wheel, binary, baseline, referen
          and checker.check() == preflight, "every extended stage and original whole-source inverse retained")
     return dict(required=sorted(completed), complete_source_preflight=preflight,
         complete_original_source_derivation=derivation, populations=results,
-        functions=2357, native=expected_image, source_sha256=baseline["source_sha256"],
+        functions=2360, native=expected_image, source_sha256=baseline["source_sha256"],
         native_logical_input_cases=908, fresh_logical_input_cases=908,
         added_Int32_inputs=124, native_logical_reduction_results=16224,
         fresh_source_and_alias_reduction_results=31328, original_grad_reduction_results=560,

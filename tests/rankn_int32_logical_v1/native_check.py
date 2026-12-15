@@ -10,7 +10,7 @@ import sys
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
-ADAPTER_SHA = "3f3fdc256e7b75be266050f576d0710e9d183cb7b089d8fd15d02c07349d9dd6"
+ADAPTER_SHA = "947a4a92f3219dddddbb621097760e6dabc52a6d3f609611e3b90c3a7ea3b873"
 
 
 def need(ok, reason):
@@ -81,7 +81,7 @@ def check():
     need(adapter.derive()[1] == proof, "all full source inverses unchanged after imports")
     return dict(schema="heptatorch.int32-logical.native-source-preflight.v1",
         status="PASS_COMPLETE_SEVEN_DTYPE_LOGICAL_NATIVE_SOURCES",
-        functions=2357, complete_original_source_derivations=proof,
+        functions=2360, complete_original_source_derivations=proof,
         full_native_populations=functions, complete_python_sources=ast_sources,
         native_application_executed=False, actual_Torch_executed=False,
         native_numerical_qualification=False, full_pytorch_rewrite_complete=False)

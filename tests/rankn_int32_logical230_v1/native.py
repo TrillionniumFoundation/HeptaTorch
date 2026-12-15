@@ -60,11 +60,13 @@ def bind_build(directory, binary):
     report_raw = (directory/"candidate.json").read_bytes()
     report = json.loads(report_raw)
     need(report["schema"] == "heptatorch.nested-options-int32.cold-build.v1"
-         and report["status"] == "PASS_NESTED_OPTIONS_INT32_NATIVE_BUILD_ONLY" and report["functions"] == 2357
+         and report["status"] == "PASS_NESTED_OPTIONS_INT32_NATIVE_BUILD_ONLY" and report["functions"] == 2360
          and report["repository_source_constructor_files_modified"] is False
          and report["inherited_factory_paths_extended"] is True
          and report["native_dataflow_functions_changed"] == 4
          and report["native_dataflow_literal_edits"] == 5
+         and report["native_fill_changed_functions"] == 1
+         and report["native_fill_private_functions"] == 3
          and report["original_six_dtype_full_same_image_regressions_required"] is True and report["all_inputs_unchanged"],
          "successful explicit logical230 cold build")
     need(binary == directory/"native/heptatorch", "execute the produced build image")
@@ -97,7 +99,12 @@ def bind_build(directory, binary):
          and admission["complete_final_dataflow_parent_inverse"]
          and admission["complete_final_to_original2345_source_inverse"]
          and admission["general_Int32_constructor_source_admitted"]
-         and admission["Int32_logical_source_admitted"],
+         and admission["Int32_logical_source_admitted"]
+         and admission["complete_final_fill_parent_inverse"]
+         and admission["complete_final_fill_to_original2345_source_inverse"]
+         and admission["private_Int32_fill_source_admitted"]
+         and admission["native_fill_changed_functions"] == 1
+         and admission["native_fill_private_functions"] == 3,
          "complete source admission matches an exact admitted parent")
     manifest_raw = (native_root/"manifest.json").read_bytes()
     manifest = json.loads(manifest_raw)

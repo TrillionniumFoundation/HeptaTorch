@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Execute all original logical predicates with the full seven-dtype population on native2357."""
+"""Execute all original logical predicates with the full seven-dtype population on native2360."""
 import argparse
 import ast
 import hashlib
@@ -12,9 +12,9 @@ import types
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 LEDGER = HERE / "native-edits.json"
-LEDGER_SHA = "ea62c075ded36246468b5e0e45f0034be425d8c20dc012cf4215271090c194c0"
+LEDGER_SHA = "546753a8b670fe83c89d2afdd8dfe0160896db9b881840529f8915ed5781e890"
 BINDING = ROOT / "tests/nested_options_int32_v1/binding.py"
-BINDING_SHA = "bfda1a11fc21a3bdecbc6c777013a26a4b52953ddb14abc452adca952fa57dd4"
+BINDING_SHA = "a6abaddeb4b238ffcbf0982007cbd05b3e93c4e74c4f706e601d9039c0953214"
 EXPECTED = {
     "tests/rankn_int32_logical_v1/observer.py",
     "tests/rankn_int32_logical230_v1/native.py",
@@ -55,7 +55,7 @@ def derive():
     need(identity(ledger_raw)["sha256"] == LEDGER_SHA, "entire fixed native source ledger")
     ledger = json.loads(ledger_raw)
     need(ledger["schema"] == "heptatorch.int32-logical.complete-native-derivations.v1"
-         and ledger["functions"] == 2357 and ledger["profile"] == "nestedint32_2357"
+         and ledger["functions"] == 2360 and ledger["profile"] == "nestedint32_2360"
          and set(ledger["files"]) == EXPECTED, "all four complete executors and full Owner reader")
     checker = load(HERE / "check.py", "int32_native_complete_original_recipe_check")
     recipes = checker.check()
@@ -90,7 +90,7 @@ def derive():
         proofs[relative] = dict(original_path=str(original_path.resolve()),
             current_path=str(current_path.resolve()), original=row["original"], derived=row["derived"],
             edits=row["edits"], complete_original_source_inverse=True)
-    need(identity(read(BINDING))["sha256"] == BINDING_SHA, "entire complete2357 artifact reader")
+    need(identity(read(BINDING))["sha256"] == BINDING_SHA, "entire complete2360 artifact reader")
     for path in ADAPTER_SOURCES:
         read(path)
     for path, fact in recipes["complete_inputs"].items():
@@ -127,13 +127,13 @@ def native230():
     original_bind = value.bind_build
     def complete_bind(directory, binary):
         result = original_bind(directory, binary)
-        binder = load(BINDING, "int32_logical_complete2357_cold_pair")
+        binder = load(BINDING, "int32_logical_complete2360_cold_pair")
         inputs = binder.Inputs()
         current, inverse, admitted_binary, cold = binder.admit_application(directory, inputs)
         need(admitted_binary == binary and result["native"] == current["artifacts"]["heptatorch"]
              and result["native"]["sha256"] == current["native_sha256"]
-             and result["source_sha256"] == current["source_sha256"] and result["functions"] == 2357,
-             "all original artifact predicates and both complete cold builds bind one2357 image")
+             and result["source_sha256"] == current["source_sha256"] and result["functions"] == 2360,
+             "all original artifact predicates and both complete cold builds bind one2360 image")
         _, proof = derive()
         need(proof == original_proof, "all original and extended source inverses unchanged")
         for path, fact in proof["complete_inputs"].items():
