@@ -110,7 +110,7 @@ def transaction(n,row,invalid=False):
     body=b'HTORCH03'+struct.pack('<3Q',count,indices_at+len(indices),0)
     body+=struct.pack('<8Q',97,source['dtype'],end,0,0,0,0,0)
     body+=struct.pack('<8Q',30,n.wire.reference(1),spec['axis']&((1<<64)-1),len(spec['indices']),indices_at,0,0,0)
-    if invalid:body+=struct.pack('<8Q',125,n.wire.reference(1),0,0,0,0,0,0)
+    if invalid:body+=struct.pack('<8Q',65535,n.wire.reference(1),0,0,0,0,0,0)
     shape=source['shape']
     body+=struct.pack('<8Q',len(shape),0,*shape,*([0]*(4-len(shape))),data_at,len(raw))+raw
     body+=bytes(indices_at-len(body))+indices
@@ -132,7 +132,7 @@ def controls(n,row,source):
     status,_,_,_=n.issue(bytes(packet));n.check('truncated index payload rejected',status,100);count+=1
     packet=bytearray(good);struct.pack_into('<Q',packet,32+3*8,262145)
     status,_,_,_=n.issue(bytes(packet));n.check('index capacity limit checked before payload read',status,3);count+=1
-    maps=n.s.maps();status,_,_,_=n.issue(n.wire.packet([command,(125,source)]))
+    maps=n.s.maps();status,_,_,_=n.issue(n.wire.packet([command,(65535,source)]))
     n.check('successful index selection and invalid suffix rollback',status,4)
     n.check('all mappings restored after suffix failure',n.s.maps(),maps);count+=1
     status,records,_,_=n.issue(transaction(n,row))
@@ -240,7 +240,7 @@ def original_bool_successor(n,row):
     n.check('original uniform prefix actual Torch values/layout/version',n.tensor(f)[0],n.expected(prefix['floating_result']))
     n.check('original uniform prefix complete Generator state',one(63,gen)['payload'],bytes.fromhex(prefix['rng_after']))
     n.check('index-select preserves complete original Bool input',n.tensor(b)[0],source_before)
-    maps=n.s.maps();status,_,_,_=n.issue(w.packet(commands+[(125,b)]))
+    maps=n.s.maps();status,_,_,_=n.issue(w.packet(commands+[(65535,b)]))
     n.check('original successful prefix plus invalid suffix rolls back',status,4)
     n.check('entire original-prefix mapping set restores',n.s.maps(),maps)
     n.check('entire Generator state restores',one(63,gen)['payload'],bytes.fromhex(prefix['rng_after']))

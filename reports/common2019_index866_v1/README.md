@@ -1,16 +1,23 @@
-# Original typed index_select866 on actual current2019 — running
+# Typed index_select866 on current2019: explicit invalid-suffix successor running
 
-The complete original group is executing as durable job `1a27a672d81-10ced-1dd7c`. This source publication claims no runtime PASS and adds zero completed original35 cases.
+The complete successor is running as durable job `1a27a865e03-10ced-1deed`, in a separate immutable output directory. This source publication adds zero qualified original35 groups or cases. The initial unchanged-control attempt `1a27a672d81-10ced-1dd7c` and its complete raw output are retained separately.
 
-The four original producers are recovered from fixed commit `3bc597535a2ae28accddfaa514e4490d0933196a`, with all8 actual Git commands and16 streams retained. The recovery has498 complete source files; the final prepared scope has502 files, including the exact official reference wheel and NumPy installation report. The previously omitted original447-byte requirements file is restored byte-for-byte, Git blob `ca2a75b08583618df47b76febea18e00bf104e80`, SHA256 `cd49cdce73d64b096d08b346f171d13c29fd1c40b40e3845383b05c9ac4a0b89`.
+An earlier successor launch `1a27a855ae9-10ced-1dedc` returned an unknown launch outcome; status lookup found no original remote job directory. An exact same-key reconciliation did not resolve it. The runtime then confirmed an immutable fence preventing any future launch of that original identity. Historical execution/effects remain explicitly unknown. The original request is not replayed. The new job has its own key and output directory and binds the fence receipt; no unknown job is counted as a pass.
 
-Only the runner's source-admission profile is adapted. It binds the actual2019 source and proves the complete historical800 source inverse, preserving the exact six original index/core function bodies. The original main, qualifier,866 numerical fixtures,78 protocol controls,5 actual F32 autograd cases,2 allocation recoveries and869-session denominator remain unchanged. In particular the historical125 invalid suffix is still present in this initial execution; its current behavior is not assumed.
+## Original complete scope
 
-Source preparation SHA256: `78b31e436af3484961e15515811c8b78e9a2a735606e1db93bcb77bed72d72fa`.
-Source proof SHA256: `8cd3ae7df947806dd5984ff53613b838574b9913d0ac656c41eac5d062f6a532`.
+The866 numerical fixtures,78 protocol assertions,5 actual F32 autograd cases,2 real allocation recoveries and869-session denominator remain intact. Fixed original sources are recovered from commit `3bc597535a2ae28accddfaa514e4490d0933196a`. The447-byte original requirements file is included. All original reference, main and qualify bodies, numerical comparisons and Owner predicates remain unchanged.
 
-The original strict-reference custodian has independently prepared and reread all12,567 installed wheel members,751,277,549 bytes, with unique singly linked files. Execution keeps the original300-second reference budget and all11 original installation predicates. The driver binds all17,482 private files, all12567 snapshot members, all117 current build artifacts and complete ancestry before and after, then invokes the original complete physical replay. No exploratory or unverified-local flag is used.
+Three obsolete125 invalid suffix operands are replaced with the observed unknown65535 operand: the FE transaction, index-selection successful prefix, and original Bool successful-prefix recipes. Error4 and full Owner rollback requirements remain unchanged. Both the full previous admitted runner and fixed original runner are exactly recoverable by reversing the recorded edits. Every original check/require call has identical AST. The only additional difference from the original runner is its previously recorded current2019 source-admission profile.
 
-Source `0fe1797f90f92ea68f64faf1b635b0972cf518cc8cb9cf1981cb370df2fb4eb6`; native `babf7da52f792343832492dd0e0134bf879a04d29e268cc67dcc3d630268584c`; whole build `1d921763bdf6b848bfb155420547b9466716cfdf7dadbab2a726f1d9b5f9dbae`.
+The separate bounded diagnostic observes125→1,127→10,65534→4,65535→4 on its explicit Float32 fixture, then independently replays all20 frames,13 Owner captures and79 predicates. Its first incorrect diagnostic assumption remains a retained failure. Neither the observation nor the source proof qualifies any866 runtime case.
 
-The overall35-group/16,365-case requirement and full-PyTorch contract denominators are unchanged. This directory will receive the actual complete result and publication proof.
+## Full custody and actual gate
+
+Source scope:502 files; v3 derivation SHA256 `f574f848caab0981bf2e47422b44e2698072038e031175c1da24e570a270e715`. The original custodian has prepared and independently reread a new12,567-member installed snapshot(751,277,549 bytes), inventory SHA256 `df1b28b2719449693137d67977619cd7b8f13fac8f250f6b12285cdac2c9d675`.
+
+The driver preserves all17,482 private file bytes/modes/identities,12,567 installed members,117 build artifacts, entire build ancestry and all source inputs before/after. It uses the unchanged300-second strict reference budget and11 installation predicates, then the original complete physical qualification plus a second independent identical readback. No local or exploratory oracle is enabled.
+
+Fixed HIA source: `0fe1797f90f92ea68f64faf1b635b0972cf518cc8cb9cf1981cb370df2fb4eb6`; ELF: `babf7da52f792343832492dd0e0134bf879a04d29e268cc67dcc3d630268584c`; build: `1d921763bdf6b848bfb155420547b9466716cfdf7dadbab2a726f1d9b5f9dbae`.
+
+The35-group/16,365-case and complete-PyTorch contract denominators are unchanged. Runtime completion remains pending.
