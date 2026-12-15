@@ -1,0 +1,41 @@
+ checked("tad218_leaf_edge",[U("s","mutbuf"),U("node"),U("leaf")],h=>{
+   h.guard(h.cmp("eq",h.call("tad218_chain_leaf",h.env.s,h.env.node),h.env.leaf));
+   h.jump("loop",[h.env.s,h.env.node,h.env.leaf,h.c(0)]);
+   h.block("loop",[U("s","mutbuf"),U("node"),U("leaf"),U("steps")]);
+   h.guard(h.cmp("lt",h.env.steps,h.c(8)));
+   h.guard(h.cmp("eq",h.word(h.env.node,40),h.c(44)));
+   h.bind("parent",h.word(h.env.node,48));
+   h.branch(h.cmp("eq",h.env.parent,h.env.leaf),"done",[h.env.node],"next",Object.values(h.env));
+   h.block("next",[U("s","mutbuf"),U("node"),U("leaf"),U("steps"),U("parent")]);
+   h.jump("loop",[h.env.s,h.env.parent,h.env.leaf,h.bin("int.add.wrap",h.env.steps,h.c(1))]);
+   h.block("done",[U("node")]);h.ret(h.env.node);
+ });
+ checked("tad218_gradient_policy",[U("s","mutbuf"),U("root"),U("leaf")],h=>{
+   // DRAFT pending probe42. 0 invalid; 1 canonical V0; 2 canonical V1; 3 leaf strides V1.
+   h.guard(h.cmp("eq",h.call("tad218_node_valid",h.env.s,h.env.root),h.c(1)));
+   h.guard(h.cmp("eq",h.call("tad218_leaf_valid",h.env.s,h.env.leaf),h.c(1)));
+   h.branch(h.cmp("eq",h.word(h.env.root,40),h.c(44)),"tail",[h.env.s,h.env.root,h.env.leaf],"sum",[h.env.s,h.env.root,h.env.leaf]);
+   h.block("sum",[U("s","mutbuf"),U("root"),U("leaf")]);
+   h.guard(h.cmp("eq",h.word(h.env.root,40),h.c(1)));
+   h.bind("left",h.word(h.env.root,48));h.bind("right",h.word(h.env.root,56));
+   h.bind("common",h.call("tad218_common_ancestor",h.env.s,h.env.left,h.env.right));
+   h.guard(h.cmp("ne",h.env.common,h.c(0)));
+   h.branch(h.cmp("eq",h.env.common,h.env.leaf),"fanin",[h.env.s,h.env.left,h.env.right,h.env.leaf],"tail",[h.env.s,h.env.common,h.env.leaf]);
+   h.block("tail",[U("s","mutbuf"),U("node"),U("leaf")]);
+   h.bind("edge",h.call("tad218_leaf_edge",h.env.s,h.env.node,h.env.leaf));
+   h.guard(h.cmp("ne",h.env.edge,h.c(0)));
+   // Only the final edge controls this result's allocation provenance.
+   h.ret(h.v("select",[h.cmp("eq",h.word(h.env.edge,8),h.c(0)),h.c(1),h.c(3)]));
+   h.block("fanin",[U("s","mutbuf"),U("left"),U("right"),U("leaf")]);
+   h.bind("leftEdge",h.call("tad218_leaf_edge",h.env.s,h.env.left,h.env.leaf));
+   h.guard(h.cmp("ne",h.env.leftEdge,h.c(0)));
+   h.bind("rightEdge",h.call("tad218_leaf_edge",h.env.s,h.env.right,h.env.leaf));
+   h.guard(h.cmp("ne",h.env.rightEdge,h.c(0)));
+   h.guard(h.cmp("ne",h.env.leftEdge,h.env.rightEdge));
+   h.bind("leftSequence",h.word(h.env.leftEdge,320));
+   h.bind("rightSequence",h.word(h.env.rightEdge,320));
+   h.guard(h.cmp("ne",h.env.leftSequence,h.env.rightSequence));
+   // Source-derived CPU ready-queue ordering. Not yet an observed probe result.
+   h.bind("firstEdge",h.v("select",[h.cmp("gt",h.env.leftSequence,h.env.rightSequence),h.env.leftEdge,h.env.rightEdge]));
+   h.ret(h.v("select",[h.cmp("eq",h.word(h.env.firstEdge,8),h.c(0)),h.c(2),h.c(1)]));
+ });
