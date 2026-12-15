@@ -153,11 +153,11 @@ class Case:
         self.view("alias")
 
     def sgd(self):
-        return (228, 1, 1, self.tokens["parameter"], self.sample["lr_f32_bits"], 0, 0, 0)
+        return (229, 1, 1, self.tokens["parameter"], self.sample["lr_f32_bits"], 0, 0, 0)
 
     def controls(self):
         command = self.sgd()
-        bad = [("version", (228, 2, *command[2:])), ("action", (228, 1, 99, *command[3:])),
+        bad = [("version", (229, 2, *command[2:])), ("action", (229, 1, 99, *command[3:])),
                ("reserved40", (*command[:5], 1, 0, 0)), ("reserved48", (*command[:6], 1, 0)),
                ("reserved56", (*command[:7], 1)),
                ("lr-upper-word", (*command[:4], self.sample["lr_f32_bits"] | (1 << 32), 0, 0, 0)),
@@ -263,7 +263,7 @@ class Case:
 
     def update(self, index):
         command = self.sgd()
-        bad = (228, 1, 99, self.tokens["parameter"], 0, 0, 0, 0)
+        bad = (229, 1, 99, self.tokens["parameter"], 0, 0, 0, 0)
         self.call([command, bad], f"update-{index}-late-rollback", error=7)
         before = self.owner(f"update-{index}-before")
         memory = self.observer.Memory(before["bytes"])

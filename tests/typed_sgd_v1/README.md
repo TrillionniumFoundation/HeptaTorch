@@ -12,6 +12,16 @@ The first native candidate, ELF SHA256 2281e8c8b7ac91c98bd2169bf998ba6acf46f2d95
 
 The corrected candidate was cold-built as ELF SHA256 b9a54684f54c0211fd4e74aa3a1694c080b4bee11e6c62ab2bf77667cdb23022 from source SHA256 8f069e3222b7abc0060feeb88b09f4bf70efb21bb9889bd2388dd933165b895d. The environment disconnected before its test process could start. This commit does not claim that candidate passed.
 
+## Current wire and fresh reference checkpoint
+
+Repository-wide opcode review found that 228 is assigned to rank-n roll. The maintained SGD test now uses opcode 229 and the independent native package tools/current_runtime/typed_sgd229_v1. There is no SGD alias on 228.
+
+Only four integer literals in run.py changed from 228 to 229. Reversing those four edits reproduces the previous 26,446-byte source exactly; the complete inverse AST comparison is also equal. Mathematical expectations, raw16 inputs, public-response ordering, ownership predicates, and rollback checks are unchanged. records/wire229-migration.json records this source-only migration.
+
+After restoring the exact official wheel, a new actual-Torch process completed all 120 cases, 480 parameter updates, and 240 None-gradient steps in 20.2 seconds. It verified all 12,567 immutable official members before and after execution. This fresh run uses the same frozen input and reference-producer hashes as above.
+
+The complete fresh reference, both installed-member records, process stdout/stderr and exit receipt, exact producers, and wheel-recovery receipt were archived as typed-sgd-reference120-restored.tar.gz. All 16 archive members were read back and matched their source bytes. Archive size: 1,984,368 bytes; SHA256: dd70356594a42479bc5830236bd4706ee815dc46df8f99088889ef0401b31ec3. Its observation stream SHA256 is 8fa2a8e90024c849d39b6d34ce035525c1469b97ce28c149a00f4e0319f10188 and its report SHA256 is f5d0bc7ee2bfa7cdc77dc2dfadc900aed328a754d21381f4683cd7d23f16b357. This is actual-reference evidence only. The new 229 native gate remains pending at this source checkpoint.
+
 ## Fixed inputs and actual oracle
 
 The population SHA256 is:
@@ -41,9 +51,9 @@ The reference checks the complete official wheel and all 12,567 immutable instal
 
 The native operation is:
 
-    (228, 1, 1, parameter_token, learning_rate_f32_bits, 0, 0, 0)
+    (229, 1, 1, parameter_token, learning_rate_f32_bits, 0, 0, 0)
 
-A defined-gradient step returns opcode 228, value 1, and an empty payload. A None-gradient step returns opcode 228, value 0, and an empty payload with the entire Owner unchanged.
+A defined-gradient step returns opcode 229, value 1, and an empty payload. A None-gradient step returns opcode 229, value 0, and an empty payload with the entire Owner unchanged.
 
 The finite candidate scope is dtype 5/6, ranks 5 through 64, dense parameters with offset zero and a gradient bound by the 220/221 family. The test installs each actual input gradient through native view backward using an offset, noncontiguous seed. It keeps all four published gradients alive, verifies their raw bits and independent storage, and checks the parameter/view/gradient identities and exact live ownership tables.
 
@@ -81,7 +91,7 @@ Omit --finite-nonempty and --case to execute all 120 native cases. Alternatively
 
 Every output directory must be new. The runner stores request/reply transport records, call and event records, complete Owner snapshots in the content-addressed store, the exact current producer files, and a report tied to the executed ELF SHA256. A failure remains a failure and does not publish a complete-population success.
 
-## Exact dependencies and recovered source identities
+## Exact dependencies and current source identities
 
 The reference uses tests/unified_owned_sgd_v1/gate_support.py for official-wheel custody, which in turn uses tests/rankn_expand_v1/reference.py and compatibility/pytorch-official-wheel-members.json. The custody helper and its dependencies must be present in the checkout before CI collection. They are separate maintained packages, not numerical oracles for this test.
 
@@ -91,6 +101,6 @@ Native transport and physical Owner decoding are reused from tests/typed_backwar
 | --- | ---: | --- |
 | cases.py | 5,204 | 3d9c10f407284bf456d61c955437a14c61aea82b7f1f2cfc5755093fc847e733 |
 | reference.py | 8,974 | 5f589800a6dd61b3fded6438812c51b0eabae551884393c4541ed845e984c120 |
-| run.py | 26,446 | 545299fdc7bca99a2a1f1355a14bb572deaec32a835f4a6972f3347d3e6d1a65 |
+| run.py | 26,446 | 3b7a63c83cdd58610a03a18c9b4eadbc34de70aa458f051f3731b2dd78561eb0 |
 
 These are source identities, not evidence of a completed native or fresh-reference run.
