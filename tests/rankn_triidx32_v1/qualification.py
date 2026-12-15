@@ -152,7 +152,7 @@ def main():
     for entry,directory in (("native","i64-native"),("replay","i64-replay"),
                             ("resource-native","i64-resource-native"),("resource-replay","i64-resource-replay")):
         admitted=read(evidence/directory/"i64-entry-admission.json")
-        need(admitted["status"]=="PASS_COMPLETE_ORIGINAL_I64_ENTRY_ON_EXACT2320"
+        need(admitted["status"]=="PASS_COMPLETE_ORIGINAL_I64_ENTRY_ON_EXACT2323"
              and admitted["entry"]==entry and admitted["complete_source_derivation"]==old_proof
              and admitted["adapter"]==identity(HERE/"i64.py"),
              "complete unmodified Int64 numerical/resource producer with explicit exact-image binding")

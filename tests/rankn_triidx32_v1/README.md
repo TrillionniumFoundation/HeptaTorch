@@ -1,6 +1,6 @@
 # Complete Int32 triangular-index qualification
 
-This gate executes dtype7, width4 triangular coordinate factories through native opcode60015 on the complete2320 image. The exact source and ELF identities come from successful cold construction run49595806444; construction alone is not a numerical qualification.
+This gate executes dtype7, width4 triangular coordinate factories through native opcode60015 on the complete2323 image. The exact source and ELF identities come from successful cold construction run49607710215; construction alone is not a numerical qualification.
 
 ## Populations
 
@@ -18,3 +18,5 @@ Ten physical producer derivations retain an exact whole-source inverse, checked 
 The complete I64 ancestor and both new cold builds are rebound before and after execution, including every133-product inventory,86 compiler/linker processes and all coordinator streams. Actual references use a complete copied private interpreter with the original wheel/dependency/install custody predicates. The final gate independently reads every retained native/replay/reference input and checks the complete per-population counts.
 
 Qualification is limited to these explicitly enumerated coordinate-factory populations. General Int32 arithmetic, logical reductions and native autograd are not qualified by this gate. Full PyTorch remains incomplete.
+
+The2320 numerical workflow49599344331 failed on the first empty Int32 constructor; that failed result is retained. The2323 source scopes both original publication layers while preserving all original allocation and ownership predicates. This full gate uses the new exact source/ELF identities and reruns all populations and controls; no predecessor numerical qualification is transferred.

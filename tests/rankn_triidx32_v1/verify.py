@@ -9,8 +9,8 @@ import traceback
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
-NATIVE = "5f7e293370b518c583118244e15b5e7553819134b40d50b32af07eef99319102"
-SOURCE = "68e304ca02ebda6a757a9ffab108fe780966c7f00322efe659ff3f7e72e49606"
+NATIVE = "27c33f46d8b9badf76a472b44a59bef118d7e8b8df944faba841b3f13c7d5c3b"
+SOURCE = "37ec47312e22ef5880610862f0b0aba56877cdf8d171f1883dcfe27157bfeced"
 
 
 def load(path, name):
@@ -37,7 +37,7 @@ def command(row):
 
 def bind(binary, build_report):
     value = native.bind(binary, build_report)
-    s.need(value["functions"] == 2320 and value["native_sha256"] == NATIVE
+    s.need(value["functions"] == 2323 and value["native_sha256"] == NATIVE
            and value["source_sha256"] == SOURCE, "exact independently cold-built complete Int32 image")
     return value
 

@@ -27,7 +27,7 @@ EXPECTED_PYTHON = [
     "support.py",
     "verify.py"
 ]
-LEDGER_SHA = "67f82703d50b41ce76b8bbadffbce3a9e9fda1f06c75e336f42a0c0bd6edee40"
+LEDGER_SHA = "9693ddfd21dd0d1a15cdbae8d4cbb84faba44818a4389b568ac626f668500530"
 
 
 def need(ok, reason):
@@ -89,7 +89,7 @@ def check():
                            whole_original_source_inverse=True)
     i64 = load(HERE / "i64.py", "int32_original_i64_preflight")
     old_body, old_proof = i64.derive()
-    ast.parse(old_body, filename="complete-original-i64-verifier:explicit2320")
+    ast.parse(old_body, filename="complete-original-i64-verifier:explicit2323")
     current = ROOT / "tools/current_runtime/rankn_triidx32_v1"
     builder = load(current / "derive.py", "int32_complete_builder_preflight")
     build_body, build_proof = builder.derive()
