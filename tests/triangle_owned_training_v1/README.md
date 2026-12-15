@@ -45,3 +45,45 @@ records, process streams and failures. Its qualification establishes actual
 reference provenance. Native execution and comparison have separate gates.
 The finite, non-overlapping F32 population does not qualify other dtype,
 optimizer, accelerator, or complete PyTorch contracts.
+
+The [independent reference run 49594125769](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/49594125769)
+has completed successfully at source commit
+`87bfd278af4c42fce57566876f75d6215efbdadf`. The actual collector, complete pure
+reader, unchanged private environment/dependencies and custody binder all pass.
+The original artifact is retained separately from any later native comparison.
+
+## Native capture, complete replay and comparison
+
+The native gate creates the leaf and its original kind-0 owned optimizer, then
+uses operation 60011 followed by real operation 57 backward. The resulting
+native leaf gradient is consumed directly by operation 72. No parameter
+gradient is manually installed by the test. Every parameter, gradient and
+momentum observation includes complete physical bytes, layout, Version and
+identity relationships; the independent decoder accounts for all eight live
+Owner tables and the entire optimizer allocation.
+
+The initial capture and complete pure replay pass all 48 recipes: 192 backward
+calls, 192 parameter updates, 240 no-gradient steps, 432 optimizer calls,
+7,494 frames, 4,560 complete Owner observations and 480 whole-Owner rollbacks.
+The pure reader consumes all 6,317 original files and 3,187,549,440 logical
+Owner bytes. Separate complete private copies with a changed gradient claim or
+a changed total count are both rejected, while all original bytes are retained.
+This capture alone does not establish numerical equivalence to PyTorch.
+
+The original low-level kind-0 mode-0 protocol acknowledges a successful step
+with the integer word 1. This gate qualifies Tensor and optimizer state; it does
+not claim that this low-level response is Python `None`. The earlier public
+kind-3 mode-1 interface has its own return-value and exception qualification.
+
+Run the actual comparison and full pure replay in fresh output directories:
+
+```sh
+python3 -I -S -B tests/triangle_owned_training_v1/native.py --runtime COMMON_ELF --build-report COMMON_PAIRED_REPORT --reference ACTUAL48 --output NATIVE48
+python3 -I -S -B tests/triangle_owned_training_v1/replay.py --native NATIVE48 --runtime COMMON_ELF --build-report COMMON_PAIRED_REPORT --reference ACTUAL48 --output REPLAY48
+python3 -I -S -B tests/triangle_owned_training_v1/negative.py --native NATIVE48 --runtime COMMON_ELF --build-report COMMON_PAIRED_REPORT --reference ACTUAL48 --output CONTROL48
+```
+
+The native runner explicitly records capture-only versus actual-reference mode.
+The pure reader requires the same mode and replays the complete original native
+semantic checks over every retained frame and Owner. All final Tensor and
+optimizer ownership is reclaimed, including stale-handle refusal checks.
