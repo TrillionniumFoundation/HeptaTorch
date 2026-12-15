@@ -1,5 +1,22 @@
 # HeptaTorch
 
+## Qualified complete original270 regression on HIA2019 (2026-12-15)
+
+The same current2019 image now passes all **270 original cases / 284 frames /
+13,076 numerical comparisons**, including all14 paired refusal paths and11 live
+Torch provenance checks. The complete original report and raw transport reader
+passes unchanged; the entire private reference is identical before and after.
+
+The [qualification and exact scope](reports/common2019_base270_v1/qualification-2019-original270.md)
+and [complete raw evidence](evidence/common2019-original270-complete/complete.tar.xz)
+are committed:2,865 original files /35,771,345 bytes, all2,866 tar members read
+back, with the actual execution and publication authorities retained. A dedicated
+independent rebuild CI is running and is not yet marked qualified.
+
+Original35 and original270 are now qualified on this exact image. The full
+35-group /16,365-case corpus and separate F64 views remain open. The default
+runtime and full PyTorch contract closure counts remain unchanged.
+
 ## Qualified original training and lifecycle regression on HIA2019 (2026-12-15)
 
 The same qualified2019 native image now also passes the complete original35-case

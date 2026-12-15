@@ -1,0 +1,350 @@
+name: HIA2019 complete original35 and original270 native regressions
+
+on:
+  push:
+    branches: [codex/hia-common2019-original270-20261215]
+    paths:
+      - .github/workflows/hia2019-base.yml
+      - tools/current_runtime/**
+      - tools/compiler-profile/**
+      - tools/modules/**
+      - tools/owned_modules/**
+      - tools/owned_sessions/**
+      - tools/stack_budget/**
+      - tools/strict_private_reference_v1/**
+      - tools/archive_evidence.py
+      - tests/**
+      - compatibility/**
+      - validation/native-modules.json
+      - validation/owned-module-package.sha256
+      - validation/owned-session-package.sha256
+      - validation/stack-budget-package.sha256
+      - '!tests/**/reports/**'
+      - '!tests/**/evidence/**'
+      - '!tests/**/*.md'
+      - '!tools/**/reports/**'
+      - '!tools/**/evidence/**'
+      - '!tools/**/*.md'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hia2019-base-${{ github.ref }}
+  cancel-in-progress: false
+
+# Both complete original gates execute afresh on the same selected common2019 image.
+# The full PyTorch target and the 35-group corpus remain separately tracked.
+jobs:
+  actual-native-2019-original-base:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    defaults:
+      run:
+        shell: python3.12 -I -S -B tools/strict_private_reference_v1/capture.py {0}
+    env:
+      ATEN_CPU_CAPABILITY: avx2
+      OMP_NUM_THREADS: "1"
+      MKL_NUM_THREADS: "1"
+      OPENBLAS_NUM_THREADS: "1"
+    steps:
+      - name: Check out the exact candidate
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - name: Check captured runtime discovery and process isolation
+        run: |
+          python3.12 -I -S -B tests/check_stage_capture.py \
+            --output "$RUNNER_TEMP/hia2019-base-ci/capture-controls"
+      - name: Check out the fixed HIA toolchain sources
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: f33d8da316de8fdf27b504371f1a5310997ff548
+          path: .toolchain/hepta
+          persist-credentials: false
+          fetch-depth: 1
+          sparse-checkout: |
+            hepta
+            tools
+            examples/hia_bootstrap
+            docs
+      - name: Rebuild the pinned native compiler and 32-MiB linker
+        run: |
+          python3.12 -I -S -B tools/current_runtime/rankn_toolchain/bootstrap.py \
+            --upstream "$GITHUB_WORKSPACE/.toolchain/hepta" \
+            --output "$RUNNER_TEMP/hia2019-base-ci/toolchain"
+          python3.12 -I -S -B tools/current_runtime/linker_input32_v1/build.py \
+            --upstream "$GITHUB_WORKSPACE/.toolchain/hepta" \
+            --stack-build "$RUNNER_TEMP/hia2019-base-ci/toolchain/hepta-stack-budget" \
+            --output "$RUNNER_TEMP/hia2019-base-ci/linker32"
+      - name: Reconstruct complete fixed1907 source and cold-build integrated1923 twice
+        run: |
+          for suffix in cold1 cold2; do
+            parents="$RUNNER_TEMP/hia2019-base-ci/parents-$suffix"
+            python3.12 -I -S -B tools/current_runtime/rankn_source_pipeline_v1/build.py \
+              --output "$parents/float1660"
+            python3.12 -I -S -B tools/current_runtime/rankn_combined_v1/compose.py \
+              --float-source "$parents/float1660/aggregate.hepta" \
+              --output "$parents/common1877"
+            python3.12 -I -S -B tools/current_runtime/rankn_clone_common_v1/compose.py \
+              --parent "$parents/common1877/aggregate.hepta" \
+              --output "$parents/clone1888"
+            python3.12 -I -S -B tools/current_runtime/scalar_i64_decimal_v1/compose.py \
+              --parent "$parents/clone1888/aggregate.hepta" \
+              --output "$parents/scalar1893"
+            python3.12 -I -S -B tools/current_runtime/rankn_flip_v1/compose.py \
+              --parent "$parents/scalar1893/aggregate.hepta" \
+              --output "$parents/flip1901"
+            python3.12 -I -S -B tools/current_runtime/scalar_float_fill_v1/compose.py \
+              --parent "$parents/flip1901/aggregate.hepta" \
+              --baseline "$parents/scalar1893/aggregate.hepta" \
+              --output "$parents/integrated1907"
+            python3.12 -I -S -B tools/current_runtime/native_extensions_v2/build.py \
+              --parent "$parents/integrated1907/aggregate.hepta" \
+              --compiler "$RUNNER_TEMP/hia2019-base-ci/toolchain/hepta-stack-budget/native/stack-module-compiler" \
+              --linker "$RUNNER_TEMP/hia2019-base-ci/linker32/generator-session-linker32" \
+              --output "$RUNNER_TEMP/hia2019-base-ci/candidate-$suffix"
+          done
+      - name: Compare every actual cold-build native artifact byte for byte
+        run: |
+          python3.12 -I -S -B tests/native_extensions_v2/cold_pair.py --profile integrated1923 \
+            --first "$RUNNER_TEMP/hia2019-base-ci/candidate-cold1/combined/native" \
+            --second "$RUNNER_TEMP/hia2019-base-ci/candidate-cold2/combined/native" \
+            --output "$RUNNER_TEMP/hia2019-base-ci/cold-pair.json"
+      - name: Cold-build all three VJP extensions twice and compare every native artifact
+        run: |
+          for suffix in cold1 cold2; do
+            python3.12 -I -S -B tools/current_runtime/native_extensions_v3/build.py \
+              --parent "$RUNNER_TEMP/hia2019-base-ci/candidate-$suffix/combined/native/runtime.hepta" \
+              --compiler "$RUNNER_TEMP/hia2019-base-ci/toolchain/hepta-stack-budget/native/stack-module-compiler" \
+              --linker "$RUNNER_TEMP/hia2019-base-ci/linker32/generator-session-linker32" \
+              --output "$RUNNER_TEMP/hia2019-base-ci/vjp-$suffix"
+          done
+          python3.12 -I -S -B tests/native_extensions_v3/cold_pair.py \
+            --first "$RUNNER_TEMP/hia2019-base-ci/vjp-cold1/combined/native" \
+            --second "$RUNNER_TEMP/hia2019-base-ci/vjp-cold2/combined/native" \
+            --output "$RUNNER_TEMP/hia2019-base-ci/vjp-cold-pair.json"
+      - name: Cold-build the common typed AD-view image twice and bind complete source ancestry
+        run: |
+          for suffix in cold1 cold2; do
+            python3.12 -I -S -B tools/current_runtime/rankn_adview_common_v1/build.py \
+              --parent "$RUNNER_TEMP/hia2019-base-ci/vjp-$suffix/combined/native/runtime.hepta" \
+              --compiler "$RUNNER_TEMP/hia2019-base-ci/toolchain/hepta-stack-budget/native/stack-module-compiler" \
+              --linker "$RUNNER_TEMP/hia2019-base-ci/linker32/generator-session-linker32" \
+              --output "$RUNNER_TEMP/hia2019-base-ci/common-$suffix"
+          done
+          python3.12 -I -S -B tests/rankn_adview_common_v1/cold_pair.py \
+            --first "$RUNNER_TEMP/hia2019-base-ci/common-cold1/native" \
+            --second "$RUNNER_TEMP/hia2019-base-ci/common-cold2/native" \
+            --output "$RUNNER_TEMP/hia2019-base-ci/common-cold-pair.json"
+          python3.12 -I -S -B tests/rankn_adview_common_v1/build_binding.py \
+            --binary "$RUNNER_TEMP/hia2019-base-ci/common-cold2/native/heptatorch" \
+            --build-report "$RUNNER_TEMP/hia2019-base-ci/common-cold2/native/build.json" \
+            --output "$RUNNER_TEMP/hia2019-base-ci/common-admission-before.json"
+      - name: Cold-build the typed live-view VJP candidate twice and bind all native ancestry
+        run: |
+          for suffix in cold1 cold2; do
+            python3.12 -I -S -B tools/current_runtime/typed_view_vjp_common_v1/build.py \
+              --parent "$RUNNER_TEMP/hia2019-base-ci/common-$suffix/native/runtime.hepta" \
+              --compiler "$RUNNER_TEMP/hia2019-base-ci/toolchain/hepta-stack-budget/native/stack-module-compiler" \
+              --linker "$RUNNER_TEMP/hia2019-base-ci/linker32/generator-session-linker32" \
+              --output "$RUNNER_TEMP/hia2019-base-ci/typed-$suffix"
+          done
+          python3.12 -I -S -B tests/typed_view_vjp_common_v1/build_binding.py \
+            --first "$RUNNER_TEMP/hia2019-base-ci/typed-cold1/native" \
+            --second "$RUNNER_TEMP/hia2019-base-ci/typed-cold2/native" \
+            --output "$RUNNER_TEMP/hia2019-base-ci/typed-admission-before.json"
+      - name: Verify all complete inherited gate source inverses
+        run: |
+          python3.12 -I -S -B tests/common2019_runtime_regressions_v1/verify_migration.py \
+            --repository "$GITHUB_WORKSPACE" \
+            --output "$RUNNER_TEMP/hia2019-base-ci/original-gate-inverses-before.json"
+      - name: Cold-build every exact213,214,215 child twice and bind all child artifacts
+        run: |
+          for suffix in cold1 cold2; do
+            for family in geometry_common empty_alias zero_stride; do
+              python3.12 -I -S -B "tools/current_runtime/typed_view_vjp_${family}_v1/build.py" \
+                --repository "$GITHUB_WORKSPACE" \
+                --parent "$RUNNER_TEMP/hia2019-base-ci/typed-$suffix/native/runtime.hepta" \
+                --compiler "$RUNNER_TEMP/hia2019-base-ci/toolchain/hepta-stack-budget/native/stack-module-compiler" \
+                --linker "$RUNNER_TEMP/hia2019-base-ci/linker32/generator-session-linker32" \
+                --output "$RUNNER_TEMP/hia2019-base-ci/child-$family-$suffix"
+            done
+          done
+          for family in geometry_common empty_alias zero_stride; do
+            python3.12 -I -S -B "tests/typed_view_vjp_${family}_v1/build_binding.py" \
+              --first "$RUNNER_TEMP/hia2019-base-ci/child-$family-cold1/native" \
+              --second "$RUNNER_TEMP/hia2019-base-ci/child-$family-cold2/native" \
+              --output "$RUNNER_TEMP/hia2019-base-ci/child-$family-cold-pair.json"
+          done
+      - name: Cold-build combined216 twice and bind all117 artifacts and complete ancestry
+        run: |
+          for suffix in cold1 cold2; do
+            python3.12 -I -S -B tools/current_runtime/typed_view_vjp_combined_v1/build.py \
+              --repository "$GITHUB_WORKSPACE" \
+              --parent "$RUNNER_TEMP/hia2019-base-ci/typed-$suffix/native/runtime.hepta" \
+              --child213 "$RUNNER_TEMP/hia2019-base-ci/child-geometry_common-$suffix/native/runtime.hepta" \
+              --child214 "$RUNNER_TEMP/hia2019-base-ci/child-empty_alias-$suffix/native/runtime.hepta" \
+              --child215 "$RUNNER_TEMP/hia2019-base-ci/child-zero_stride-$suffix/native/runtime.hepta" \
+              --compiler "$RUNNER_TEMP/hia2019-base-ci/toolchain/hepta-stack-budget/native/stack-module-compiler" \
+              --linker "$RUNNER_TEMP/hia2019-base-ci/linker32/generator-session-linker32" \
+              --output "$RUNNER_TEMP/hia2019-base-ci/combined-$suffix"
+          done
+          python3.12 -I -S -B tests/typed_view_vjp_combined_v1/build_binding.py \
+            --first "$RUNNER_TEMP/hia2019-base-ci/combined-cold1/native" \
+            --second "$RUNNER_TEMP/hia2019-base-ci/combined-cold2/native" \
+            --output "$RUNNER_TEMP/hia2019-base-ci/combined-admission-before.json"
+      - name: Install the genuine official URL and copy the complete private reference
+        id: reference_install
+        run: |
+          umask 0022
+          root="$RUNNER_TEMP/hia2019-base-ci"
+          python3.12 -m venv "$root/installed-reference"
+          oracle_python="$root/installed-reference/bin/python"
+          mkdir -p "$root/wheels" "$GITHUB_WORKSPACE/build"
+          test ! -e "$GITHUB_WORKSPACE/build/pytorch-install.json"
+          git rev-parse HEAD > "$root/source-commit.txt"
+          "$oracle_python" -I -B -m pip install --disable-pip-version-check --no-cache-dir --no-compile \
+            --require-hashes --report "$root/support-install.json" \
+            -r compatibility/pytorch-reference-requirements.txt
+          oracle_wheel_url="$(python3.12 -I -S -B -c 'import json; from pathlib import Path; wheel=json.loads(Path("compatibility/pytorch-oracle-lock.json").read_bytes())["oracle"]["wheel"]; print(wheel["url"] + "#sha256=" + wheel["sha256"])')"
+          "$oracle_python" -I -B -m pip download --disable-pip-version-check --no-cache-dir \
+            --no-deps --require-hashes --dest "$root/wheels" "$oracle_wheel_url"
+          "$oracle_python" -I -B -m pip install --disable-pip-version-check --no-cache-dir --no-compile \
+            --no-deps --require-hashes --force-reinstall \
+            --report "$GITHUB_WORKSPACE/build/pytorch-install.json" "$oracle_wheel_url"
+          oracle_wheel="$root/wheels/torch-2.15.0+cpu-cp312-cp312-manylinux_2_28_x86_64.whl"
+          python3.12 -I -S -B tools/strict_private_reference_v1/prepare.py \
+            --installed-prefix "$root/installed-reference" --wheel "$oracle_wheel" \
+            --output "$root/private-reference" \
+            --manifest "$root/private-copy-manifest.json" --report "$root/private-preparation.json"
+          "$root/private-reference/bin/python3.12" -I -B tests/common2019_base270_v1/reference.py \
+            --prefix "$root/private-reference" --manifest "$root/private-copy-manifest.json" \
+            --output "$root/reference-before.json"
+      - name: Execute the entire original35 and all unchanged observer controls
+        id: original35
+        run: |
+          root="$RUNNER_TEMP/hia2019-base-ci"
+          selected="$root/combined-cold2/native"
+          expected="$(sha256sum "$selected/build.json" | cut -d ' ' -f 1)"
+          python3.12 -I -S -B tests/common2019_original35_v1/run.py \
+            --build-directory "$selected" --expected-build-sha256 "$expected" \
+            --torch-python "$root/private-reference/bin/python3.12" \
+            --output "$root/original35"
+      - name: Execute all270 original cases and the complete original report and transport reader
+        id: original270
+        run: |
+          root="$RUNNER_TEMP/hia2019-base-ci"
+          selected="$root/combined-cold2/native"
+          expected="$(sha256sum "$selected/build.json" | cut -d ' ' -f 1)"
+          python3.12 -I -S -B tests/common2019_base270_v1/suite.py \
+            --build-directory "$selected" --expected-build-sha256 "$expected" \
+            --reference-prefix "$root/private-reference" \
+            --reference-manifest "$root/private-copy-manifest.json" \
+            --output "$root/original270"
+      - name: Recheck the entire private interpreter and wheel after both gates
+        if: ${{ always() && steps.reference_install.outcome == 'success' }}
+        run: |
+          root="$RUNNER_TEMP/hia2019-base-ci"
+          "$root/private-reference/bin/python3.12" -I -B tests/common2019_base270_v1/reference.py \
+            --prefix "$root/private-reference" --manifest "$root/private-copy-manifest.json" \
+            --output "$root/reference-after.json"
+      - name: Rebind all117 cold artifacts and full original readers after execution
+        run: |
+          root="$RUNNER_TEMP/hia2019-base-ci"
+          python3.12 -I -S -B tests/typed_view_vjp_combined_v1/build_binding.py \
+            --first "$root/combined-cold1/native" --second "$root/combined-cold2/native" \
+            --output "$root/combined-admission-after.json"
+          python3.12 -I -S -B tests/common2019_base270_ci_v1/final.py --directory "$root"
+      - name: Preserve complete actual evidence and read every archive member
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3.12 -I -S -B tools/archive_evidence.py \
+            --output "$RUNNER_TEMP/hia2019-base-evidence" \
+            --root "runner-temp=$RUNNER_TEMP" --root "workspace=$GITHUB_WORKSPACE" \
+            --include runner-temp/hia2019-base-ci \
+            --include runner-temp/combined-ci/stage-processes \
+            --include workspace/.github/workflows/hia2019-base.yml \
+            --include workspace/tests/common2019_base270_ci_v1 \
+            --include workspace/tests/common2019_base270_v1 \
+            --include workspace/tests/common2019_original35_v1 \
+            --include workspace/tests/current_runtime_original35 \
+            --include workspace/tests/current_runtime270.py \
+            --include workspace/tests/current_runtime35.py \
+            --include workspace/tests/current_runtime_fixtures.py \
+            --include workspace/tests/current_runtime_admission.py \
+            --include workspace/tests/current_runtime_torch.py \
+            --include workspace/tests/current_runtime_process.py \
+            --include workspace/tools/strict_private_reference_v1 \
+            --include workspace/tools/archive_evidence.py \
+            --include workspace/tests/pinned_reference_custody.py \
+            --include workspace/tests/rankn_float_copysign_v1/reference_environment.py \
+            --include workspace/tests/common2019_runtime_regressions_v1 \
+            --include workspace/tests/typed_view_vjp_combined_v1 \
+            --include workspace/validation/current-runtime270-source \
+            --include workspace/build/pytorch-install.json \
+            --include workspace/compatibility \
+            --include workspace/reports/common2019_base270_v1/source-validation.json
+          python3.12 -I -S -B tests/common2019_base270_ci_v1/archive_readback.py \
+            --directory "$RUNNER_TEMP/hia2019-base-evidence"
+      - name: Upload complete raw evidence
+        id: evidence
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: hia2019-base-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/hia2019-base-evidence/native-evidence.tar
+            ${{ runner.temp }}/hia2019-base-evidence/manifest.json
+            ${{ runner.temp }}/hia2019-base-evidence/SHA256SUMS
+            ${{ runner.temp }}/hia2019-base-evidence/archive-readback.json
+          if-no-files-found: error
+          compression-level: 6
+          retention-days: 14
+      - name: Retry a failed evidence upload once
+        id: evidence-retry
+        if: ${{ always() && steps.evidence.outcome == 'failure' }}
+        continue-on-error: true
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: hia2019-base-${{ github.run_id }}-${{ github.run_attempt }}-retry
+          path: |
+            ${{ runner.temp }}/hia2019-base-evidence/native-evidence.tar
+            ${{ runner.temp }}/hia2019-base-evidence/manifest.json
+            ${{ runner.temp }}/hia2019-base-evidence/SHA256SUMS
+            ${{ runner.temp }}/hia2019-base-evidence/archive-readback.json
+          if-no-files-found: error
+          compression-level: 6
+          retention-days: 14
+      - name: Require a finalized artifact ID and digest
+        if: always()
+        shell: bash
+        env:
+          PRIMARY_OUTCOME: ${{ steps.evidence.outcome }}
+          PRIMARY_ARTIFACT_ID: ${{ steps.evidence.outputs.artifact-id }}
+          PRIMARY_ARTIFACT_DIGEST: ${{ steps.evidence.outputs.artifact-digest }}
+          RETRY_OUTCOME: ${{ steps.evidence-retry.outcome }}
+          RETRY_ARTIFACT_ID: ${{ steps.evidence-retry.outputs.artifact-id }}
+          RETRY_ARTIFACT_DIGEST: ${{ steps.evidence-retry.outputs.artifact-digest }}
+        run: |
+          set -euo pipefail
+          if [[ "$PRIMARY_OUTCOME" == success && "$PRIMARY_ARTIFACT_ID" =~ ^[1-9][0-9]*$ && "$PRIMARY_ARTIFACT_DIGEST" =~ ^[0-9a-f]{64}$ ]]; then
+            artifact_id="$PRIMARY_ARTIFACT_ID"
+            artifact_digest="$PRIMARY_ARTIFACT_DIGEST"
+          elif [[ "$RETRY_OUTCOME" == success && "$RETRY_ARTIFACT_ID" =~ ^[1-9][0-9]*$ && "$RETRY_ARTIFACT_DIGEST" =~ ^[0-9a-f]{64}$ ]]; then
+            artifact_id="$RETRY_ARTIFACT_ID"
+            artifact_digest="$RETRY_ARTIFACT_DIGEST"
+          else
+            printf 'Execution evidence has no finalized artifact ID and digest.\n' >&2
+            exit 1
+          fi
+          printf 'HIA 2019 original-base evidence: artifact %s, SHA-256 %s.\n' \
+            "$artifact_id" "$artifact_digest" >> "$GITHUB_STEP_SUMMARY"
+          python3.12 -I -S -B -c 'import json,sys; from pathlib import Path; root=Path(sys.argv[1]); m=json.loads((root/"manifest.json").read_bytes()); r=json.loads((root/"archive-readback.json").read_bytes()); assert r["status"]=="PASS_COMPLETE_ARCHIVE_MEMBER_READBACK" and r["archive"]==m["archive"] and not m["missing_inputs"]' "$RUNNER_TEMP/hia2019-base-evidence"
+          printf 'Scope: this workflow requires the complete original35 and original270 native/live-reference gates on the exact2019 image, all117 cold artifacts, unchanged original readers, complete private reference custody and every archived raw member. Failed steps retain their actual failure status and partial evidence. These populations do not close the original35-group corpus or full PyTorch rewrite.\n' >> "$GITHUB_STEP_SUMMARY"
