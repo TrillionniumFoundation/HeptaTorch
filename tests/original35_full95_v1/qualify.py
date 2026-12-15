@@ -296,6 +296,8 @@ def run(args):
             qualification_sha256=sha(inputs.bind(args.entry_qualification)))
         all_children = []
         for kind in ("f64", "half"):
+            # The unchanged Native constructor creates only its immediate child directory.
+            (output / kind).mkdir(exist_ok=False)
             with entry.original_context(kind, preparation, current, inputs) as context:
                 bridge, original_groups = original_plan(kind, context, current, inputs)
                 matrix = header(kind, context, bridge, original_groups, current, inputs)
