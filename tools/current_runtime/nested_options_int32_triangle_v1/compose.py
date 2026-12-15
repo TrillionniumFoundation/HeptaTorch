@@ -15,7 +15,7 @@ PARENT_FUNCTIONS = 2384
 PREFIX = "hianestedint32triangle"
 ARGUMENTS = ("parent", "parent_admission")
 MODULES = {
-    "nested_options_binary_triangle_ad_v1/compose.py": "c1b45f205db6ed89769a73f4478fb929add05b2babaf0c3db67ce6050ed64889",
+    "nested_options_binary_triangle_ad_v1/compose.py": "4d6474b3c7bc90f4e124b3d39c3493bd641cb2be837d913c04004f6c16e00456",
     "rankn_int32_triangle_v1/patch.py": "5d93c2fdb8ee3c43c8ab6320492070af9a056caba3fcaa134ce34088a58af58c",
 }
 

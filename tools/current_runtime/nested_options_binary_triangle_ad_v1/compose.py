@@ -27,7 +27,7 @@ AD_CHANGED = (*AD_WRAPPED, "scalar_previous_incoming_mark_preserve_targets",
               "expm1_previous_incoming_describe")
 MODULES = {
     "nested_options_int32_binary_v1/compose.py": "be480bdd21eb11c04a131c1d08b5796968f632eabbeaf32b36ca3a0f17cbca60",
-    "nested_options_triangle_ad_v1/compose.py": "7de33ba3d9891bd6885c72165b3717f129409a48f0175ff8180ca440f0cf29ae",
+    "nested_options_triangle_ad_v1/compose.py": "714828743ddfd7fc1822f1ff7ee75a1cfa25ed1a4e5d022c4f124bcc7f83c506",
     "rankn_int32_binary_v1/patch.py": "68f7847b6407f3e3e5e3a53536956fb50afbaaae40a072d8e6725d23dde3a225",
     "dual_autograd_v1/compose.py": "556423f7d28ef7beb458bb9f30d80c647f7fcbd4f112f357c4008182b170c5b3",
     "typed_owned_sgd_v1/compose.py": "2b50371656b50df83e5010e1368ed1470f38b18f41ec590fe8b3aea84f942fb4",

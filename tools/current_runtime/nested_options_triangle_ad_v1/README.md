@@ -17,6 +17,11 @@ The composer reexecutes the entire2371 parent and all of its ancestors. Its
 source proof also reexecutes the frozen original2314 autograd composer and the
 independent2322 integrated donor over the exact2305 common source. The original
 isolated2323 Int32 donor is admitted by the complete parent2360 proof.
+Its complete source contains no60011 kernels. Kernel provenance is checked against
+both complete2314 and2322 AD donors. The isolated2323 donor still supplies the
+full direct-helper identity checks and remains subject to its complete parent
+source proof. The original failed run49635537764 is retained; this correction
+requires fresh complete source reconstruction and cold builds.
 
 | Complete source | SHA256 |
 | --- | --- |

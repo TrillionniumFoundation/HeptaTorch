@@ -276,9 +276,11 @@ def compose(parent, parent_admission):
          and not re.search(rb'"value"\s*:\s*60011\b', parent_raw),
          "60011 graph code, public opcode and all nine native names are unassigned in the entire current source")
     authored = primitives.functions(kernels)
+    need(not set(NAMES) & set(isolated),
+         "the complete isolated2323 Int32 donor has no original60011 AD kernels")
     for name, body in authored.items():
-        need(body == original[name] == integrated[name] == isolated[name],
-             "entire original native AD kernel across all independently admitted donors: " + name)
+        need(body == original[name] == integrated[name],
+             "entire original native AD kernel in both complete2314 and2322 AD donors: " + name)
     need(all(before[name] == common[name] for name in GRAPH_HOOKS),
          "all five existing generic graph hooks are byte-identical to the original2305 hooks; no nested-dual conflict")
 
@@ -400,6 +402,9 @@ def compose(parent, parent_admission):
         complete_original2322_integrated_donor_reexecuted=True,
         original2305=identity(common_raw), original2314=identity(original_ad),
         original2322=identity(integrated_raw), original2323=identity(isolated_raw),
+        complete_native_kernel_donors={label: {name: identity(source[name]) for name in NAMES}
+                                     for label, source in (("original2314", original), ("integrated2322", integrated))},
+        isolated2323_contains_no_original60011_kernels=True,
         added_functions=[*NAMES, *aliases], changed_parent_functions=list(replacements),
         unchanged_parent_functions=2365, original_generic_graph_hooks_before_identical=list(GRAPH_HOOKS),
         whole_current_fallbacks={alias: dict(original_name=name, before=identity(before[name]),
