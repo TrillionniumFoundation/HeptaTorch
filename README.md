@@ -1236,3 +1236,7 @@ make test HEPTA_SOURCE_ROOT=/absolute/path/to/fixed-hepta-source \
 许可证与上游通知见 [LICENSE](LICENSE)、[NOTICE](NOTICE) 和 [`third_party/pytorch/`](third_party/pytorch/)。
 
 RNG 原 74／76／10／25 项消费者已迁到[当前实际 RNG 对象](tools/current_rng_consumer/README.md)，不再恢复旧143应用源码；这条迁移仍需本次严格CI。完整PyTorch的2,590条声明、688条导数和17项系统合同仍未闭合，详见当前审计。
+
+## Complete guarded unified2191 layout qualification
+
+The exact freshly built guarded2191 image now has complete original-gate evidence for **7,050 repeat/expand/unfold matrix cases against 6,912 fresh actual Torch observations**, all repeat refusal/allocation-recovery controls, **8 session-isolation cases**, and **36 expand-to-repeat integration cases**. All 21,951 expand Owner observations were fully replayed (102,845,845,872 logical bytes, without sampling). The complete archive retains 93,624 original files and all process streams; its interrupted HTTP 408 publication and successful unchanged two-part recovery are both preserved. See [the qualification and exact scope](reports/unified2191_layout_complete_v1/README.md), [machine-readable result](reports/unified2191_layout_complete_v1/qualification.json), and [complete raw archive](evidence/unified2191-layout-complete). The canonical default runtime is unchanged; mixed-family shared-leaf autograd and independent CI qualification of this exact combined image remain open. This batch does not add cases to the separate original35 ledger or claim full PyTorch closure.
