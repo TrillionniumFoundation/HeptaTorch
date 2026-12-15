@@ -12,7 +12,7 @@ from current_runtime_fixtures import read, require
 SOURCE = "0fe1797f90f92ea68f64faf1b635b0972cf518cc8cb9cf1981cb370df2fb4eb6"
 IMAGE = "babf7da52f792343832492dd0e0134bf879a04d29e268cc67dcc3d630268584c"
 MANIFEST = "142425f3274074e5be358fb393432e0037ec0e29b0289ff37f690dac2cd3daa5"
-BINDING = "f4dd11f7f63284aaa60745781182c91a25a43dc18589df6df5caa6cd1c77a227"
+BINDING = "21ce8bd3d6e199b5cccea496cf2795bef54928c6ab433db02dd1f9bc5ba63a9c"
 ORIGINAL_READER = "aa62ed395d9b7744f9779e859d9f930f28d7072bc841f4de9c880fd62dfadec8"
 HERE = Path(__file__).resolve().parent
 OLD = {

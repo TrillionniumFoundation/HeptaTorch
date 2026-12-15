@@ -13,6 +13,7 @@ PAIR = "1ed39e618b2cfeb1e263416a72792c503c3d1431973de857266cef590a24cd15"
 PARENT = "ca188c5c0a81ab086b658a4e2b86d15be38e8a89d41e81d940453f9ee994cece"
 SUM = "744ce8479fd598af7f81dc44509799806afb1722d89123a6b3b69bf4960d491a"
 BUILDER = "9c93f8ff3fcfda8358e51a4c12efb3b0e0962abed9b5a750ca32d5a5568ac14d"
+OWNERS = "da2fc9a4c587a8b1d227897f7c9c5aa4203c3f072eb563cedfb93539fdc8e91a"
 
 def need(value, message):
     if not value:
@@ -48,13 +49,46 @@ def source_helpers(repository, inputs):
                   "generator131_frozen_whole2019_inverse", inputs)
     return parent, helper
 
-def merged_units(units):
-    functions = {}
-    for _, _, parsed in units:
-        for name, body in parsed["definitions"].items():
-            need(name not in functions, "unique complete partition body")
-            functions[name] = body
-    return functions
+def generator_closure(units, roots):
+    """Follow real module-local definitions and imported global exports."""
+    by_unit = {entry["name"]: parsed for entry, _, parsed in units}
+    need(len(by_unit) == len(units), "unique actual source modules")
+    providers = {}
+    for unit, parsed in by_unit.items():
+        for name in parsed["exports"]:
+            need(name not in providers, "one complete global export provider")
+            providers[name] = (unit, name)
+    def canonical(unit, name):
+        role = unit if unit in ("rng03","owners") else "core"
+        return role + "::" + name
+    pending = []
+    for name in roots:
+        need(name in providers, "original Generator root is actually exported")
+        pending.append(providers[name])
+    visited, bodies, edges = set(), {}, {}
+    while pending:
+        unit, name = pending.pop()
+        if (unit,name) in visited:
+            continue
+        visited.add((unit,name))
+        parsed = by_unit[unit]
+        need(name in parsed["definitions"], "actual local executable function")
+        key = canonical(unit,name)
+        need(key not in bodies, "one complete canonical role/function definition")
+        bodies[key] = parsed["definitions"][name]
+        resolved = []
+        for target in sorted(parsed["calls"][name]):
+            if target in parsed["definitions"]:
+                destination = (unit,target)
+            else:
+                need(target in parsed["imports"] and target in providers,
+                     "every external call resolves to the actual checked export")
+                destination = providers[target]
+            resolved.append(canonical(*destination))
+            pending.append(destination)
+        edges[key] = sorted(resolved)
+    need(set(bodies) == set(edges), "whole module-resolved function/edge census")
+    return bodies, edges
 
 def bind_current(repository, candidate, build, build_sha, inputs):
     repository, candidate, build = [Path(p).resolve(strict=True) for p in (repository,candidate,build)]
@@ -72,8 +106,10 @@ def bind_current(repository, candidate, build, build_sha, inputs):
     need(actual["build_report"] == dict(bytes=len(report_raw),sha256=sha(report_raw)), "same complete build report")
     # The original source parser checks every function, partition, signature and
     # native stack input. Only the full current build is used for native objects.
-    builder = load(candidate / "tools/current_runtime/build.py", BUILDER,
-                   "generator131_original_full_partition_parser", inputs)
+    owner_reader = load(repository / "tests/common2019_generator131_v1/owners.py", OWNERS,
+                        "generator131_exact_current_owner_proof", inputs)
+    current_raw = inputs.bind(build / "runtime.hepta", SOURCE)
+    builder, owner_inverse = owner_reader.parser(repository,candidate,build,current_raw,inputs)
     manifest_raw = inputs.bind(build / "manifest.json", MANIFEST)
     manifest = json.loads(manifest_raw, object_pairs_hook=builder.unique_object)
     source_root = build.parent / "source"
@@ -90,22 +126,21 @@ def bind_current(repository, candidate, build, build_sha, inputs):
     old712, inverse712 = parent.parent_source_files(repository, inputs)
     for name, raw in old712.items():
         need(inputs.bind(candidate/name, sha(raw)) == raw, "entire explicitly labelled712 source fixture")
-    current, previous = merged_units(units), merged_units(old_units)
     witness = json.loads(inputs.bind(repository / "tests/current_runtime_generator_binding.json"))
     roots = witness["generator_functions"]
     need(len(roots) == len(set(roots)) == 11, "all original eleven CG entry functions")
-    closure = set()
-    for name in roots:
-        closure |= helper.closure(current, name)
-    old_closure = set()
-    for name in roots:
-        old_closure |= helper.closure(previous, name)
-    need(closure == old_closure and all(current[n] == previous[n] for n in closure),
-         "entire transitive Generator and RNG execution closure byte-identical")
+    current, current_edges = generator_closure(units, roots)
+    previous, previous_edges = generator_closure(old_units, roots)
+    need(current == previous and current_edges == previous_edges,
+         "entire module-resolved Generator/RNG bodies and actual callee edges byte-identical")
     old_support = {e["name"]:raw for e,raw,_ in old_units if e["name"] in ("rng03","owners")}
     support = {e["name"]:raw for e,raw,_ in units if e["name"] in ("rng03","owners")}
-    need(support == old_support and set(support) == {"rng03","owners"},
-         "whole native RNG and owning family dispatcher modules unchanged")
+    need(set(support) == set(old_support) == {"rng03","owners"}
+         and support["rng03"] == old_support["rng03"]
+         and sha(support["owners"]) == owner_reader.CURRENT
+         and owner_inverse["complete_inverse_bytes_equal"]
+         and owner_inverse["unchanged_complete_functions"] == 9,
+         "whole RNG unchanged; whole actual Owner unit has the original exact bounded inverse")
     # The same original six Tensor/CG family controls remain mandatory. Their
     # Tensor portion creates Float32 rank1 leaves through38 and reads via39.
     # New Tensor behavior is not inferred from the textual inverse: the final
@@ -117,8 +152,10 @@ def bind_current(repository, candidate, build, build_sha, inputs):
     proof = dict(schema="heptatorch.common2019.generator131.source-and-native-admission.v1",
         actual_current2019_binding=actual, complete2019_to800_source_inverse=whole_inverse,
         original800_to712_source_only_inverse=inverse712,
-        generator_roots=roots, unchanged_generator_dependency_bodies={n:sha(current[n]) for n in sorted(closure)},
+        generator_roots=roots, unchanged_generator_dependency_bodies={n:sha(current[n]) for n in sorted(current)},
+        unchanged_generator_module_resolved_call_edges=current_edges,
         whole_rng_and_owning_dispatcher_modules={n:dict(bytes=len(raw),sha256=sha(raw)) for n,raw in support.items()},
+        current_owner_support_inverse_and_original_scalar_predicate_proof=owner_inverse,
         current_modified_original_functions=changed,
         original_tensor_dispatch_opcodes=[38,39], required_tensor_observed_domain="original complete84Q plus low-rank Sum source domain",
         every_original94_and_dispatch37_assertion_still_required=True,
