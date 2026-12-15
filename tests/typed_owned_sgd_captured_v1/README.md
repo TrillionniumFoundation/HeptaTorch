@@ -127,3 +127,33 @@ Dependencies are the pinned original functional SGD transport/lifecycle class,
 branching physical Owner reader, lossless CAS implementation, and their complete
 declared dependencies; the actual decoder/protocol and all producers are
 bound and rechecked. No arithmetic model or synthetic Torch fallback is used.
+
+## Targeted ancestor regressions on the same2299 image
+
+The same ELF above separately executed every original selected ancestor suite.
+These runs reuse the frozen, previously executed actual Torch references;
+`fresh_torch_execution` is false. Every original test producer and expectation
+is unchanged. The view-lifetime suite is an explicitly native-only ownership
+test and does not claim an actual Torch execution.
+
+| Original suite | Cases | Result on2299 | Complete Owner readbacks |
+| --- | ---: | --- | ---: |
+| Momentum | 168 | PASS | 24,528 |
+| Maximize | 96 | PASS | 14,016 |
+| Weight decay | 216 | PASS | 33,264 |
+| True momentum view lifetimes | 12 | PASS | 1,212 |
+| Original alpha domain | 24 | 0 image differences; 16 preserved mode0 state gaps | 1,352 |
+| Exact weight-decay range | 16 | 0 image differences; 16 preserved mode0 state gaps | 912 |
+| Exact owned-SGD learning-rate range | 16 | 0 image differences; 4 preserved mode0 state gaps | 896 |
+| Functional SGD learning-rate range | 8 | PASS | 448 |
+
+Across these eight independently reported populations, all 556 cases completed
+53,560 frames and 11,060 exact native rollback checks. All 76,628 recorded
+Owners were read back, representing 53,555,373,888 complete physical bytes.
+The 36 preserved mode0 state gaps retain their original OPEN status; the new
+mode1 qualification does not rewrite those historical transaction semantics.
+
+`records/ancestor2299-regressions.json` binds each complete report, process
+receipt, actual reference, unchanged producer and dependency, CAS census, and
+four durable raw archives. Previous2278/2269 results are not substituted for
+these new2299 executions.
