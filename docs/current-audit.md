@@ -2,6 +2,16 @@
 
 完整目标由 [full-acceptance.json](../compatibility/full-acceptance.json) 固定。默认应用仍是已独立验收的 800 函数／15 单元；后继函数数表示内部源码规模，不是已完成的 PyTorch 声明数。当前完整原生声明、导数和系统合同闭合数仍为 **0／2,590、0／688、0／17**。
 
+## Saved2090原始正式构建完整验证（提交批次224）
+
+[原49495352864／job152371867458完整原件验证](../evidence/typed-saved2090-original215-full-custody-v1/README.md)通过。原2090 SOURCE为22845块／90104指令，两次38对象与链接共78工具过程，全部120产物一致；实际ELF为8056832字节／f1d2815b369be754b59efae4d7a05159268b07ec668d9c60cd7dcd96e36aa962。
+
+完整37MB ZIP及180469760字节TAR包含580成员、513普通正文／179480007字节和九个只查元数据的符号链接。独立实际4e7200退出0，验证428原pair记录、240原生产物记录和1193次重复绑定；两套122文件及两份原读取器重新复制后，未经修改的完整120读取器通过，只有两个目录字符串按新位置投影。ROOT无损核对428历史物理记录及完整日志pair投影，重新绑定五个执行源，并核对两个检查器修正的完整前后逆像。两次schema失败、环境重置、原URL403及同artifact正常恢复全部保留。
+
+原ZIP二进制未在本次Git提交中保存；完整原报告、清单、检查器、原SDK和结果已经提交。该证据只授予原2090 SOURCE／双cold范围，不扩展到数值、Saved、SGD、270或F64。默认800／15，完整合同0／2590、0／688、0／17保持。
+
+同期状态：Owned2090原run49504298857／job152402366620在SOURCE启动前失败，原因是formal/source的父目录formal不存在。完整127输入准入及隔离已通过，双cold／native／pure／reference全部未执行；[原API](../evidence/owned-sgd2090-original-failure49504298857-v1/original-api.json)和[完整原日志](../evidence/owned-sgd2090-original-failure49504298857-v1/original-job.log)保留，已验证的后继只修正实际目录前置。raw220原始身份官方入口的[独立窄审](../evidence/typed-saved-original220-reference-source-v1/independent-peer.json)核对完整九源、native16 core、上游SavedVariable两正文和六整逆通过；新官方实际运行继续等待结果。
+
 ## SavedOriginal220原始Tensor身份官方16入口（提交批次223）
 
 [九份官方参考执行源](../evidence/typed-saved-original220-reference-source-v1/README.md)复用完整18487字节native16配方及两释放次序。构造原输入根时沿用旧constructor；public unpack直接读取_saved_other，不再显式detach。原始TensorImpl／Storage／Python id保留为各自运行内的实际观察，未规定跨runtime地址相等；同一对象／别名／Version关系另保留原有方向与全部字段。
