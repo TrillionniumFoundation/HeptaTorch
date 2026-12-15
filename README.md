@@ -8,6 +8,7 @@ HeptaTorch 使用 HIA 实现张量、存储、视图、梯度、随机数和参�
 
 | 路径 | 已完成的实际工作 | 尚待完成 |
 | --- | --- | --- |
+| [Saved2090原36严格集成入口](.github/workflows/typed-saved2090-native36.yml) | [十一份完整执行源](evidence/typed-saved2090-native36-source-v1/README.md)及57完整输入／24080023字节绑定通过；独立原checker实际0，10618字节报告逐字一致，28 AST／19 shell／24步骤及全部整逆保持。 | 同次运行先正式SOURCE、双38／78进程／120产物，再生成21份仅绑定实际ELF的执行源，运行36原生／纯读／官方全17字段与396四向关系比较；新实际结果待原push CI，未预填ELF。 |
 | [保留原Tensor身份的Saved220／2115 HIA](tools/current_runtime/typed_saved_original220_v1/README.md) | [完整源码及ROOT原composer](evidence/typed-saved-original220-source-v1/README.md)：25新增／7替换／2083旧体不变，原219／217／218保持，三完整输出逐字一致。[自身39对象冷构建](evidence/typed-saved-original220-cold-local-v1/README.md)实际0；ROOT九片完整归档／186成员／65449916字节及123原产物读取器全通过。 | 仅no-AD／无历史／非view根域；原descriptor与UID保留，Saved私有引用、Version拒绝和释放严格分离。独立生命周期与官方原始身份验收继续；默认800／15保持。 |
 | [Saved2090正式SOURCE与双冷构建](.github/workflows/typed-saved2090-source-cold.yml) | [九份正式源](evidence/typed-saved2090-formal-source-cold-v1/README.md)绑定2090函数／22845块／90104指令。原SOURCE实际0，25输入／48正文／38单位完整；37原helper、六模块整逆保持。ROOT完整checker退出0，11618字节报告逐字一致，23既有＋7新输入绑定通过。 | 新原CI的SOURCE、双38对象＋两链接／78进程／120产物比较及实际ELF待结果；随后Saved36、Owned-SGD绑定自己的2090实际运行，默认800／15保持。 |
 | [Saved219官方独立36入口](.github/workflows/typed-saved219-reference.yml) | [原49490207168成功及ROOT完整闭合](evidence/typed-saved219-reference49490207168-v1/README.md)：36例／468检查点／756×17字段／396四向关系／288Saved事件全部通过；原716190字节JSONL与完整日志及compact逐字绑定。ROOT原checker全文结果一致，125成员／95文件及原23记录接收回放实际0。 | 公开unpack显式detach，仅授已声明219有限参考；严格native配对、原始220身份和autograd恢复独立继续。compact未含12567安装正文；默认800／15不变。 |

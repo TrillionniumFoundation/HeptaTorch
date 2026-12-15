@@ -1,0 +1,991 @@
+{
+  "actual": {
+    "ELF": null,
+    "SOURCE": null,
+    "cold": null,
+    "comparison": null,
+    "native": null,
+    "pure": null,
+    "reference": null
+  },
+  "complete_formal_pair_derivation": [
+    {
+      "after": "#!/usr/bin/env python3\n\"\"\"Rebind formal2090 SOURCE and compare all120 complete artifacts from two fresh builds.\"\"\"\nimport argparse\nimport hashlib\nimport json\nimport os\nfrom pathlib import Path\nimport stat\nimport sys\nimport traceback\nimport types\n\nHERE = Path(__file__).resolve().parent\nBUILD = 'tools/ci/typed_saved2090_cold_v1/build.py'\nBUILD_PIN = {'bytes': 49086, 'sha256': 'f0241486a6c50f1c99c455dfb3766afc8db5405bd852b26dd7a627a6af815644', 'git_blob_sha1': '74b92cd92b5e1266ea447a6b2f1a4ab590847384'}\nSOURCE = 'tools/ci/typed_saved2090_cold_v1/source.py'\nSOURCE_PIN = {'bytes': 16204, 'sha256': '7f62260dd4b871ed3fa5b9f853139e3ad4aa67dd44333d677620712ad8f7434d', 'git_blob_sha1': '846bd6c8a6568152acc69cdf1fd3b49c094ba26c'}\n\nCI_SUPPORT = {\n  \"tools/strict_private_reference_v1/capture.py\": {\n    \"bytes\": 3894,\n    \"sha256\": \"86b2246d7bdd2c80252f7530268485bd8a13473ddb1e5c00f74fc48c16dbb914\",\n    \"git_blob_sha1\": \"68798fe9373591b55b13ee77861098f5b32eb59f\"\n  },\n  \"tests/check_stage_capture.py\": {\n    \"bytes\": 4658,\n    \"sha256\": \"db7358f99bd0eeedbac530b1e905125be73e20bc3aae87614f119cd2a73ee265\",\n    \"git_blob_sha1\": \"d21f8cf5eef1da266d739b890b47e9edc1b5a7da\"\n  },\n  \"tools/archive_evidence.py\": {\n    \"bytes\": 10190,\n    \"sha256\": \"5c2228a96c9e8fb57cd5b73d983ef0b5b1c36da26293d165deac0049b8e5b796\",\n    \"git_blob_sha1\": \"4419019b27ec187040e0252e89b864539e2b5a37\"\n  }\n}\n\ndef need(ok, message):\n    if not ok:\n        raise AssertionError(message)\n\ndef pin(raw):\n    return dict(bytes=len(raw), sha256=hashlib.sha256(raw).hexdigest(),\n                git_blob_sha1=hashlib.sha1(b'blob ' + str(len(raw)).encode() + b'\\0' + raw).hexdigest())\n\ndef signature(s):\n    return (s.st_dev, s.st_ino, s.st_size, s.st_mode,\n            s.st_mtime_ns, s.st_ctime_ns, s.st_nlink)\n\ndef read(path, expected=None):\n    path = Path(path)\n    before = path.lstat()\n    need(stat.S_ISREG(before.st_mode) and not path.is_symlink(),\n         ('ordinary entire file', str(path)))\n    with path.open('rb') as stream:\n        need(signature(os.fstat(stream.fileno())) == signature(before),\n             ('same pathname and opened file', str(path)))\n        raw = stream.read()\n        need(signature(os.fstat(stream.fileno())) == signature(before),\n             ('same full-read file descriptor', str(path)))\n    need(signature(path.lstat()) == signature(before) and len(raw) == before.st_size,\n         ('whole stable file', str(path)))\n    value = pin(raw)\n    if expected is not None:\n        need(all(value[key] == expected[key] for key in ('bytes', 'sha256')),\n             ('complete frozen length and SHA', str(path)))\n        if 'git_blob_sha1' in expected:\n            need(value['git_blob_sha1'] == expected['git_blob_sha1'],\n                 ('complete frozen Git identity', str(path)))\n    return raw, dict(path=str(path), **value, mode=stat.S_IMODE(before.st_mode),\n                     physical=list(signature(before)))\n\ndef canonical_file(path):\n    path = Path(os.path.abspath(path))\n    need(path.resolve(strict=True) == path and not path.is_symlink(),\n         ('canonical existing input path', str(path)))\n    return path\n\ndef write_new(path, raw, mode=0o600):\n    path = Path(path)\n    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_CLOEXEC | os.O_NOFOLLOW, mode)\n    with os.fdopen(fd, 'wb') as stream:\n        os.fchmod(stream.fileno(), mode)\n        stream.write(raw)\n        stream.flush()\n        before = os.fstat(stream.fileno())\n        need(stat.S_ISREG(before.st_mode) and before.st_nlink == 1\n             and stat.S_IMODE(before.st_mode) == mode, 'fresh single-link output mode')\n    actual, record = read(path)\n    need(actual == raw and signature(path.lstat()) == signature(before),\n         ('whole exclusive output readback', str(path)))\n    return record\n\ndef json_bytes(value):\n    return (json.dumps(value, sort_keys=True, indent=2, allow_nan=False) + '\\n').encode()\n\ndef dump_new(path, value):\n    return write_new(path, json_bytes(value))\n\ndef load_pinned(path, expected, name):\n    raw, _ = read(path, expected)\n    module = types.ModuleType(name)\n    module.__file__ = str(path)\n    sys.modules[name] = module\n    exec(compile(raw, str(path), 'exec', dont_inherit=True, optimize=0), module.__dict__)\n    return module\n\ndef inspect(repository, formal_source, first, second, pair_path):\n    args = types.SimpleNamespace(repository=Path(repository), formal_source=Path(formal_source),\n                                 first=Path(first), second=Path(second), output=Path(pair_path))\n    need(__debug__ and sys.flags.isolated and sys.flags.no_site\n         and sys.flags.dont_write_bytecode and sys.version_info[:2] == (3, 12),\n         'isolated CPython3.12, complete strict artifact check')\n    repository = Path(os.path.abspath(args.repository))\n    original_pair = repository / 'tools/ci/typed_saved2090_cold_v1/pair.py'\n    need(repository.resolve(strict=True) == repository\n         and original_pair.resolve(strict=True) == original_pair\n         and original_pair.parent.parents[2] == repository,\n         'complete canonical original source checkout')\n    original_pair_raw, _ = read(original_pair, {'bytes': 23477, 'sha256': '773651f08e75c882762778ce94d5ed01ebed15ea9b60aa977f7ca87372d2ab36', 'git_blob_sha1': 'd0ca7adea1fe415c470e33c1b8a1db8a12845825'})\n    roots = [Path(os.path.abspath(path)) for path in (args.formal_source, args.first, args.second)]\n    need(all(p.is_dir() and not p.is_symlink() and p.resolve(strict=True) == p for p in roots)\n         and len(set(roots)) == 3 and all(not p.is_relative_to(repository) for p in roots)\n         and all(not p.is_relative_to(q) and not q.is_relative_to(p)\n                 and not os.path.samefile(p, q) for i, p in enumerate(roots) for q in roots[i+1:]),\n         'three independent fresh SOURCE/cold output directory identities')\n    output = Path(os.path.abspath(args.output))\n    need(output.resolve(strict=True) == output and not output.is_symlink()\n         and output.parent.resolve(strict=True) == output.parent\n         and not output.is_relative_to(repository)\n         and all(not output.is_relative_to(p) for p in roots), 'existing independent original pair output')\n    recorded_pair_raw, recorded_pair_identity = read(output)\n    recorded_pair = json.loads(recorded_pair_raw)\n    tracked = {}\n\n    def observe(path, expected=None):\n        path = canonical_file(path)\n        raw, row = read(path, expected)\n        key = str(path)\n        need(key not in tracked or row == tracked[key], ('same complete current physical identity', key))\n        tracked[key] = row\n        return raw, row\n\n    def recheck():\n        for name, before in tracked.items():\n            _, after = read(Path(name))\n            need(after == before, ('complete identity remains unchanged through pair check', name))\n\n    def inventory(records, expected_paths, label):\n        need(set(records) == {str(p) for p in expected_paths}, ('complete exact inventory population', label))\n        for name, expected in records.items():\n            _, row = observe(Path(name))\n            need(row == expected, ('complete byte/mode/inode/nanosecond inventory identity', label, name))\n\n    def invocation(path, directory):\n        return [str(repository / path), '--repository', str(repository),\n                '--source', str(repository / build.CANDIDATE),\n                '--source-sha256', build.CANDIDATE_PIN['sha256'],\n                '--source-bytes', str(build.CANDIDATE_PIN['bytes']), '--output', str(directory)]\n\n    def partition_command(directory):\n        return [sys.executable, '-I', '-S', '-B',\n                str(repository / build.FIXED_BASE / 'partition_portable.py'),\n                '--runtime', str(directory / 'source.hepta'),\n                '--rng', str(repository / build.FIXED_BASE / 'rng03.hepta'),\n                '--owners', str(repository / build.FIXED_BASE / 'owners.hepta'),\n                '--name', build.PROFILE, '--prefix', build.PROFILE,\n                '--output', str(directory / 'partition')]\n\n    def stage_record(stage, directory, label, command, timeout):\n        need(stage['label'] == label and stage['command'] == command\n             and stage['timeout_seconds'] == timeout\n             and stage['original_receipt_path'] == str(directory / 'processes' / label / 'runner.json'),\n             ('exact actual stage command and output', label))\n        result = build.bind_process(directory / 'processes' / label,\n                                    stage['actual']['original'], command, timeout)\n        need(result == stage['actual'], ('complete original supervised stage', label))\n        for row in [result['receipt'], *result['streams'].values()]:\n            _, current = observe(Path(row['path']))\n            need(current == row, ('whole original process file', label, row['path']))\n\n    try:\n        observe(repository / BUILD, BUILD_PIN)\n        observe(repository / SOURCE, SOURCE_PIN)\n        observe(original_pair)\n        for relative, expected in CI_SUPPORT.items():\n            observe(repository / relative, expected)\n        build = load_pinned(repository / BUILD, BUILD_PIN, 'typed_saved2090_v1_pair_original_build')\n        for relative, expected in build.FIXED.items():\n            observe(repository / relative, expected)\n        parent, _ = observe(repository / build.PARENT, build.PARENT_PIN)\n        candidate, _ = observe(repository / build.CANDIDATE, build.CANDIDATE_PIN)\n        observe(repository / build.ARCHIVE, build.ARCHIVE_PIN)\n        parser = load_pinned(repository / build.FIXED_BASE / 'build_portable.py',\n            build.FIXED[build.FIXED_BASE + '/build_portable.py'], 'typed_saved2090_v1_pair_full_parser')\n        summary, policy = build.verify_source(parser, parent, candidate)\n        rng, _ = observe(repository / build.FIXED_BASE / 'rng03.hepta')\n        support = parser.parse_source(rng, unit=True)\n        need(sorted(support['exports']) == build.EXTERNALS, 'whole unchanged RNG support definitions')\n        policy['external_definition_pins'] = {\n            name: pin(support['definitions'][name]) for name in build.EXTERNALS}\n        policy_raw = json_bytes(policy)\n        prediction_raw, _ = observe(repository / build.PARTITION_PREDICTION,\n                                    build.FIXED[build.PARTITION_PREDICTION])\n        prediction = json.loads(prediction_raw, object_pairs_hook=parser.unique_object)\n        unit_names = ['rng03'] + [build.PROFILE + '_' + format(i, '02d') for i in range(36)] + ['owners']\n        need([row['name'] for row in prediction['units']] == unit_names, 'complete38 source-unit order')\n\n        source_root = roots[0]\n        source_raw, source_record = observe(source_root / 'report.json')\n        source_report = json.loads(source_raw, object_pairs_hook=parser.unique_object)\n        need(source_report['schema'] == 'heptatorch.typed-saved2090.formal-source.v1'\n             and source_report['status'] == 'PASS_FORMAL_SOURCE_ONLY'\n             and source_report['source'] == build.CANDIDATE_PIN\n             and source_report['parent'] == build.PARENT_PIN\n             and source_report['functions'] == 2090 and source_report['blocks'] == 22845\n             and source_report['instructions'] == 90104 and source_report['units'] == 38\n             and source_report['core_units'] == 36 and source_report['external_support_units'] == 2\n             and source_report['unchanged_functions'] == 2075\n             and source_report['changed_functions'] == policy['changed_functions']\n             and source_report['added_functions'] == policy['added_functions']\n             and source_report['formal_original_python_parser_executed'] is True\n             and source_report['formal_original_python_partition_executed'] is True\n             and source_report['predicted_units_fully_matched'] is True\n             and source_report['all_inputs_and_generated_sources_rechecked'] is True\n             and source_report['source_proof_does_not_authorize_native_execution'] is True\n             and all(source_report[name] is False for name in\n                     ('compiler_executed', 'linker_executed', 'result_executable_executed',\n                      'Torch_executed', 'runtime_qualified', 'historical_qualification_transferred')),\n             'complete successful formal SOURCE without any native or historical qualification')\n        need(source_report['repository'] == str(repository) and source_report['output'] == str(source_root)\n             and source_report['argv'] == invocation(SOURCE, source_root)\n             and source_report['orig_argv'] == ['python3.12', '-I', '-S', '-B', *source_report['argv']]\n             and source_report['interpreter'] == str(Path(sys.executable).resolve())\n             and source_report['python'] == sys.version\n             and source_report['limits'] == build.PROCESS_LIMITS\n             and len(source_report['stages']) == 1,\n             'same exact formal SOURCE process, interpreter flags and original limits')\n        source_input_paths = {repository / name for name in build.FIXED} | {\n            repository / BUILD, repository / SOURCE, repository / build.PARENT,\n            repository / build.CANDIDATE}\n        need(len(source_input_paths) == 25, 'all25 explicit formal SOURCE inputs')\n        inventory(source_report['bound_input_inventory'], source_input_paths, 'SOURCE inputs')\n        source_generated = {source_root / name for name in\n            ('invocation.json', 'source-policy.json', 'source.hepta',\n             'partition/manifest.json', 'partition/partition.json', 'partition/runtime.hepta')}\n        source_generated |= {source_root / 'partition/units' / (name + '.hepta') for name in unit_names}\n        need(len(source_generated) == 44, 'all44 generated SOURCE identity records')\n        inventory(source_report['generated_input_inventory'], source_generated, 'SOURCE generated')\n        actual_population = {path.relative_to(source_root).as_posix()\n            for path in source_root.rglob('*') if not path.is_dir() or path.is_symlink()}\n        need(actual_population == set(source_report['complete_output_inventory']) | {'report.json'},\n             'entire current SOURCE output directory, including every original stream')\n        need(len(source_report['complete_output_inventory']) == 47,\n             'all47 pre-report SOURCE outputs are retained in full')\n        for relative, expected in source_report['complete_output_inventory'].items():\n            path = source_root / relative\n            need(path.is_relative_to(source_root), 'only declared source-relative output path')\n            _, row = observe(path)\n            need(row == expected, ('complete physical SOURCE output', relative))\n        need(observe(source_root / 'source-policy.json')[0] == policy_raw\n             and observe(source_root / 'source.hepta')[0] == candidate\n             and observe(source_root / 'partition/runtime.hepta')[0] == candidate,\n             'whole actual SOURCE proof and both source copies match the full checked policy')\n        stage_record(source_report['stages'][0], source_root, 'partition',\n                     partition_command(source_root), 60)\n\n        reader = load_pinned(repository / build.ARTIFACT_READER,\n            build.FIXED[build.ARTIFACT_READER], 'typed_saved2090_v1_all120_reader')\n        reports, report_records, native_records = [], [], []\n        for directory in roots[1:]:\n            raw, record = observe(directory / 'report.json')\n            report = json.loads(raw, object_pairs_hook=parser.unique_object)\n            need(report['schema'] == 'heptatorch.typed-saved2090.pinned-toolchain-cold.v1'\n                 and report['status'] == 'PASS_PINNED_TOOLCHAIN_COLD_DISCOVERY_ONLY'\n                 and report['source_sha256'] == build.CANDIDATE_PIN['sha256']\n                 and report['source_bytes'] == build.CANDIDATE_PIN['bytes']\n                 and report['functions'] == 2090 and report['blocks'] == 22845\n                 and report['instructions'] == 90104 and report['units'] == 38\n                 and report['compile_link_processes'] == 39 and report['supervised_python_stages'] == 2\n                 and report['unchanged_functions'] == 2075\n                 and report['changed_functions'] == policy['changed_functions']\n                 and report['added_functions'] == policy['added_functions']\n                 and report['limits'] == build.PROCESS_LIMITS\n                 and report['all_original120_artifacts_bound'] is True\n                 and report['all_complete_inputs_rechecked'] is True\n                 and report['future_native_gates_require_new_exact_ELF_binding'] is True\n                 and all(report[name] is False for name in\n                         ('toolchain_bootstrapped', 'historical_runtime_executed',\n                          'result_executable_executed', 'Tensor_executed', 'Torch_executed',\n                          'runtime_qualified', 'historical_numeric_qualification_transferred',\n                          'automatic_retry')),\n                 'complete own38-object build and no transferred numerical qualification')\n            need(report['repository'] == str(repository) and report['output'] == str(directory)\n                 and report['argv'] == invocation(BUILD, directory)\n                 and report['orig_argv'] == ['python3.12', '-I', '-S', '-B', *report['argv']]\n                 and report['interpreter'] == str(Path(sys.executable).resolve())\n                 and report['python'] == sys.version\n                 and len(report['stages']) == 2, 'exact two fresh build invocations and two supervised stages')\n            input_paths = {repository / name for name in build.FIXED} | {\n                repository / BUILD, repository / build.PARENT, repository / build.CANDIDATE,\n                repository / build.ARCHIVE}\n            input_paths |= {directory / 'partition' / name\n                            for name in ('manifest.json', 'partition.json', 'runtime.hepta')}\n            input_paths |= {directory / 'partition/units' / (name + '.hepta') for name in unit_names}\n            need(len(input_paths) == 66, 'all66 independently enumerated build inputs')\n            inventory(report['bound_input_inventory'], input_paths, 'cold inputs')\n            generated = {directory / name for name in (\n                'source-policy.json', 'source.hepta', 'tools/stack-module-compiler',\n                'tools/generator-session-linker32', 'embedded-archive-member-manifest.json',\n                'archive-census.json', 'toolchain-discovery.json')}\n            inventory(report['generated_input_inventory'], generated, 'cold generated inputs')\n            need(observe(directory / 'source-policy.json')[0] == policy_raw\n                 and observe(directory / 'source.hepta')[0] == candidate,\n                 'entire fresh build policy/source equals formal SOURCE')\n            source_manifest, _ = observe(source_root / 'partition/manifest.json')\n            cold_manifest, _ = observe(directory / 'partition/manifest.json')\n            need(source_manifest == cold_manifest\n                 and json.loads(cold_manifest, object_pairs_hook=parser.unique_object) == prediction['manifest'],\n                 'actual source and both independent partitions are byte-identical')\n            for name, expected in zip(unit_names, prediction['units']):\n                actual, _ = observe(directory / 'partition/units' / (name + '.hepta'))\n                initial, _ = observe(source_root / 'partition/units' / (name + '.hepta'))\n                need(actual == initial and pin(actual) == {\n                    k: expected[k] for k in ('bytes', 'sha256', 'git_blob_sha1')},\n                    ('all complete independent formally generated unit bytes', name))\n            stage_record(report['stages'][0], directory, 'partition', partition_command(directory), 60)\n            cold_command = [sys.executable, '-I', '-S', '-B',\n                str(repository / 'tools/current_runtime/linker_input32_v1/portable.py'),\n                '--manifest', str(directory / 'partition/manifest.json'),\n                '--source-root', str(directory / 'partition'),\n                '--compiler', str(directory / 'tools/stack-module-compiler'),\n                '--linker', str(directory / 'tools/generator-session-linker32'),\n                '--output', str(directory / 'native')]\n            stage_record(report['stages'][1], directory, 'cold', cold_command, 1800)\n            rebound = build.validate_new_build(repository, directory, candidate, summary,\n                                               report['tool_copies'], reader)\n            need(rebound == report['full_native_binding']\n                 and rebound['native'] == report['actual_native'],\n                 'complete actual build inputs/stack/receipts/120 artifacts independently rebound')\n            physical = {}\n            for relative, expected in rebound['all120_artifacts']['artifacts'].items():\n                _, current = observe(directory / 'native' / relative, expected)\n                need(current['physical'][-1] == 1, ('fresh single-link native artifact', relative))\n                physical[relative] = current\n            need(len(physical) == 120, 'all120 complete individual physical artifacts')\n            reports.append(report)\n            report_records.append(record)\n            native_records.append(physical)\n        pair = reader.check(roots[1] / 'native', roots[2] / 'native', 2090, build.PROFILE, repository)\n        left, right = [report['full_native_binding']['all120_artifacts'] for report in reports]\n        need(pair['status'] == 'PASS_COMPLETE_NATIVE_ARTIFACT_BYTE_IDENTITY'\n             and pair['compared_files'] == 120 and pair['actual_artifacts_compared_byte_for_byte'] is True\n             and pair['shared_artifact_inodes_rejected'] is True and pair['receipts_independently_bound'] is True\n             and pair['compared_artifacts'] == left['artifacts'] == right['artifacts']\n             and pair['native_sha256'] == left['native_sha256'] == right['native_sha256'],\n             'all120 complete bytes from distinct physical files, with original receipt predicates')\n        recheck()\n        result = dict(schema='heptatorch.typed-saved2090.formal-source-and-cold-pair.v1',\n            status='PASS_FORMAL_SOURCE_AND_TWO_COMPLETE_COLD_BUILDS_ONLY',\n            source=build.CANDIDATE_PIN, parent=build.PARENT_PIN,\n            functions=2090, blocks=22845, instructions=90104,\n            changed_functions=policy['changed_functions'], added_functions=policy['added_functions'],\n            unchanged_functions=2075, units_per_build=38, compile_link_processes=78,\n            equal_complete_artifacts=120, native=left['artifacts']['heptatorch'],\n            formal_source_report=source_record, original_reports=report_records,\n            original_complete_pair_result=pair, actual_native_artifact_records=native_records,\n            original_reader_inverse=reader.proof(repository),\n            complete_rechecked_records=tracked, complete_external_build_input_custody_rechecked=True,\n            actual_elf_discovered_from_complete_bytes=True, candidate_executed=False,\n            Torch_executed=False, runtime_qualified=False, toolchain_bootstrapped=False)\n        need(result == recorded_pair, 'whole original formal SOURCE/dual-cold pair reproduced')\n        need(read(output) == (recorded_pair_raw, recorded_pair_identity)\n             and read(original_pair)[0] == original_pair_raw,\n             'original complete pair and original pair source remain physically unchanged')\n        return result\n    except BaseException:\n        raise\n",
+      "after_pin": {
+        "bytes": 23635,
+        "git_blob_sha1": "65cf476e394af5d64d8b2e7ea8e7f38d8b946eb6",
+        "sha256": "ad9f7861ec8b3805c8be805513c2d698210410e2d112a694e6a448dd61708ea7"
+      },
+      "before": "#!/usr/bin/env python3\n\"\"\"Rebind formal2090 SOURCE and compare all120 complete artifacts from two fresh builds.\"\"\"\nimport argparse\nimport hashlib\nimport json\nimport os\nfrom pathlib import Path\nimport stat\nimport sys\nimport traceback\nimport types\n\nHERE = Path(__file__).resolve().parent\nBUILD = 'tools/ci/typed_saved2090_cold_v1/build.py'\nBUILD_PIN = {'bytes': 49086, 'sha256': 'f0241486a6c50f1c99c455dfb3766afc8db5405bd852b26dd7a627a6af815644', 'git_blob_sha1': '74b92cd92b5e1266ea447a6b2f1a4ab590847384'}\nSOURCE = 'tools/ci/typed_saved2090_cold_v1/source.py'\nSOURCE_PIN = {'bytes': 16204, 'sha256': '7f62260dd4b871ed3fa5b9f853139e3ad4aa67dd44333d677620712ad8f7434d', 'git_blob_sha1': '846bd6c8a6568152acc69cdf1fd3b49c094ba26c'}\n\nCI_SUPPORT = {\n  \"tools/strict_private_reference_v1/capture.py\": {\n    \"bytes\": 3894,\n    \"sha256\": \"86b2246d7bdd2c80252f7530268485bd8a13473ddb1e5c00f74fc48c16dbb914\",\n    \"git_blob_sha1\": \"68798fe9373591b55b13ee77861098f5b32eb59f\"\n  },\n  \"tests/check_stage_capture.py\": {\n    \"bytes\": 4658,\n    \"sha256\": \"db7358f99bd0eeedbac530b1e905125be73e20bc3aae87614f119cd2a73ee265\",\n    \"git_blob_sha1\": \"d21f8cf5eef1da266d739b890b47e9edc1b5a7da\"\n  },\n  \"tools/archive_evidence.py\": {\n    \"bytes\": 10190,\n    \"sha256\": \"5c2228a96c9e8fb57cd5b73d983ef0b5b1c36da26293d165deac0049b8e5b796\",\n    \"git_blob_sha1\": \"4419019b27ec187040e0252e89b864539e2b5a37\"\n  }\n}\n\ndef need(ok, message):\n    if not ok:\n        raise AssertionError(message)\n\ndef pin(raw):\n    return dict(bytes=len(raw), sha256=hashlib.sha256(raw).hexdigest(),\n                git_blob_sha1=hashlib.sha1(b'blob ' + str(len(raw)).encode() + b'\\0' + raw).hexdigest())\n\ndef signature(s):\n    return (s.st_dev, s.st_ino, s.st_size, s.st_mode,\n            s.st_mtime_ns, s.st_ctime_ns, s.st_nlink)\n\ndef read(path, expected=None):\n    path = Path(path)\n    before = path.lstat()\n    need(stat.S_ISREG(before.st_mode) and not path.is_symlink(),\n         ('ordinary entire file', str(path)))\n    with path.open('rb') as stream:\n        need(signature(os.fstat(stream.fileno())) == signature(before),\n             ('same pathname and opened file', str(path)))\n        raw = stream.read()\n        need(signature(os.fstat(stream.fileno())) == signature(before),\n             ('same full-read file descriptor', str(path)))\n    need(signature(path.lstat()) == signature(before) and len(raw) == before.st_size,\n         ('whole stable file', str(path)))\n    value = pin(raw)\n    if expected is not None:\n        need(all(value[key] == expected[key] for key in ('bytes', 'sha256')),\n             ('complete frozen length and SHA', str(path)))\n        if 'git_blob_sha1' in expected:\n            need(value['git_blob_sha1'] == expected['git_blob_sha1'],\n                 ('complete frozen Git identity', str(path)))\n    return raw, dict(path=str(path), **value, mode=stat.S_IMODE(before.st_mode),\n                     physical=list(signature(before)))\n\ndef canonical_file(path):\n    path = Path(os.path.abspath(path))\n    need(path.resolve(strict=True) == path and not path.is_symlink(),\n         ('canonical existing input path', str(path)))\n    return path\n\ndef write_new(path, raw, mode=0o600):\n    path = Path(path)\n    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_CLOEXEC | os.O_NOFOLLOW, mode)\n    with os.fdopen(fd, 'wb') as stream:\n        os.fchmod(stream.fileno(), mode)\n        stream.write(raw)\n        stream.flush()\n        before = os.fstat(stream.fileno())\n        need(stat.S_ISREG(before.st_mode) and before.st_nlink == 1\n             and stat.S_IMODE(before.st_mode) == mode, 'fresh single-link output mode')\n    actual, record = read(path)\n    need(actual == raw and signature(path.lstat()) == signature(before),\n         ('whole exclusive output readback', str(path)))\n    return record\n\ndef json_bytes(value):\n    return (json.dumps(value, sort_keys=True, indent=2, allow_nan=False) + '\\n').encode()\n\ndef dump_new(path, value):\n    return write_new(path, json_bytes(value))\n\ndef load_pinned(path, expected, name):\n    raw, _ = read(path, expected)\n    module = types.ModuleType(name)\n    module.__file__ = str(path)\n    sys.modules[name] = module\n    exec(compile(raw, str(path), 'exec', dont_inherit=True, optimize=0), module.__dict__)\n    return module\n\ndef main():\n    ap = argparse.ArgumentParser(description=__doc__)\n    for name in ('repository', 'formal-source', 'first', 'second', 'output'):\n        ap.add_argument('--' + name, type=Path, required=True)\n    args = ap.parse_args()\n    need(__debug__ and sys.flags.isolated and sys.flags.no_site\n         and sys.flags.dont_write_bytecode and sys.version_info[:2] == (3, 12),\n         'isolated CPython3.12, complete strict artifact check')\n    repository = Path(os.path.abspath(args.repository))\n    need(repository.resolve(strict=True) == repository and repository == HERE.parents[2],\n         'complete canonical source checkout')\n    roots = [Path(os.path.abspath(path)) for path in (args.formal_source, args.first, args.second)]\n    need(all(p.is_dir() and not p.is_symlink() and p.resolve(strict=True) == p for p in roots)\n         and len(set(roots)) == 3 and all(not p.is_relative_to(repository) for p in roots)\n         and all(not p.is_relative_to(q) and not q.is_relative_to(p)\n                 and not os.path.samefile(p, q) for i, p in enumerate(roots) for q in roots[i+1:]),\n         'three independent fresh SOURCE/cold output directory identities')\n    output = Path(os.path.abspath(args.output))\n    need(not output.exists() and not output.is_symlink()\n         and output.parent.resolve(strict=True) == output.parent\n         and not output.is_relative_to(repository)\n         and all(not output.is_relative_to(p) for p in roots), 'fresh independent pair output')\n    tracked = {}\n\n    def observe(path, expected=None):\n        path = canonical_file(path)\n        raw, row = read(path, expected)\n        key = str(path)\n        need(key not in tracked or row == tracked[key], ('same complete current physical identity', key))\n        tracked[key] = row\n        return raw, row\n\n    def recheck():\n        for name, before in tracked.items():\n            _, after = read(Path(name))\n            need(after == before, ('complete identity remains unchanged through pair check', name))\n\n    def inventory(records, expected_paths, label):\n        need(set(records) == {str(p) for p in expected_paths}, ('complete exact inventory population', label))\n        for name, expected in records.items():\n            _, row = observe(Path(name))\n            need(row == expected, ('complete byte/mode/inode/nanosecond inventory identity', label, name))\n\n    def invocation(path, directory):\n        return [str(repository / path), '--repository', str(repository),\n                '--source', str(repository / build.CANDIDATE),\n                '--source-sha256', build.CANDIDATE_PIN['sha256'],\n                '--source-bytes', str(build.CANDIDATE_PIN['bytes']), '--output', str(directory)]\n\n    def partition_command(directory):\n        return [sys.executable, '-I', '-S', '-B',\n                str(repository / build.FIXED_BASE / 'partition_portable.py'),\n                '--runtime', str(directory / 'source.hepta'),\n                '--rng', str(repository / build.FIXED_BASE / 'rng03.hepta'),\n                '--owners', str(repository / build.FIXED_BASE / 'owners.hepta'),\n                '--name', build.PROFILE, '--prefix', build.PROFILE,\n                '--output', str(directory / 'partition')]\n\n    def stage_record(stage, directory, label, command, timeout):\n        need(stage['label'] == label and stage['command'] == command\n             and stage['timeout_seconds'] == timeout\n             and stage['original_receipt_path'] == str(directory / 'processes' / label / 'runner.json'),\n             ('exact actual stage command and output', label))\n        result = build.bind_process(directory / 'processes' / label,\n                                    stage['actual']['original'], command, timeout)\n        need(result == stage['actual'], ('complete original supervised stage', label))\n        for row in [result['receipt'], *result['streams'].values()]:\n            _, current = observe(Path(row['path']))\n            need(current == row, ('whole original process file', label, row['path']))\n\n    try:\n        observe(repository / BUILD, BUILD_PIN)\n        observe(repository / SOURCE, SOURCE_PIN)\n        observe(Path(__file__).resolve())\n        for relative, expected in CI_SUPPORT.items():\n            observe(repository / relative, expected)\n        build = load_pinned(repository / BUILD, BUILD_PIN, 'typed_saved2090_v1_pair_original_build')\n        for relative, expected in build.FIXED.items():\n            observe(repository / relative, expected)\n        parent, _ = observe(repository / build.PARENT, build.PARENT_PIN)\n        candidate, _ = observe(repository / build.CANDIDATE, build.CANDIDATE_PIN)\n        observe(repository / build.ARCHIVE, build.ARCHIVE_PIN)\n        parser = load_pinned(repository / build.FIXED_BASE / 'build_portable.py',\n            build.FIXED[build.FIXED_BASE + '/build_portable.py'], 'typed_saved2090_v1_pair_full_parser')\n        summary, policy = build.verify_source(parser, parent, candidate)\n        rng, _ = observe(repository / build.FIXED_BASE / 'rng03.hepta')\n        support = parser.parse_source(rng, unit=True)\n        need(sorted(support['exports']) == build.EXTERNALS, 'whole unchanged RNG support definitions')\n        policy['external_definition_pins'] = {\n            name: pin(support['definitions'][name]) for name in build.EXTERNALS}\n        policy_raw = json_bytes(policy)\n        prediction_raw, _ = observe(repository / build.PARTITION_PREDICTION,\n                                    build.FIXED[build.PARTITION_PREDICTION])\n        prediction = json.loads(prediction_raw, object_pairs_hook=parser.unique_object)\n        unit_names = ['rng03'] + [build.PROFILE + '_' + format(i, '02d') for i in range(36)] + ['owners']\n        need([row['name'] for row in prediction['units']] == unit_names, 'complete38 source-unit order')\n\n        source_root = roots[0]\n        source_raw, source_record = observe(source_root / 'report.json')\n        source_report = json.loads(source_raw, object_pairs_hook=parser.unique_object)\n        need(source_report['schema'] == 'heptatorch.typed-saved2090.formal-source.v1'\n             and source_report['status'] == 'PASS_FORMAL_SOURCE_ONLY'\n             and source_report['source'] == build.CANDIDATE_PIN\n             and source_report['parent'] == build.PARENT_PIN\n             and source_report['functions'] == 2090 and source_report['blocks'] == 22845\n             and source_report['instructions'] == 90104 and source_report['units'] == 38\n             and source_report['core_units'] == 36 and source_report['external_support_units'] == 2\n             and source_report['unchanged_functions'] == 2075\n             and source_report['changed_functions'] == policy['changed_functions']\n             and source_report['added_functions'] == policy['added_functions']\n             and source_report['formal_original_python_parser_executed'] is True\n             and source_report['formal_original_python_partition_executed'] is True\n             and source_report['predicted_units_fully_matched'] is True\n             and source_report['all_inputs_and_generated_sources_rechecked'] is True\n             and source_report['source_proof_does_not_authorize_native_execution'] is True\n             and all(source_report[name] is False for name in\n                     ('compiler_executed', 'linker_executed', 'result_executable_executed',\n                      'Torch_executed', 'runtime_qualified', 'historical_qualification_transferred')),\n             'complete successful formal SOURCE without any native or historical qualification')\n        need(source_report['repository'] == str(repository) and source_report['output'] == str(source_root)\n             and source_report['argv'] == invocation(SOURCE, source_root)\n             and source_report['orig_argv'] == ['python3.12', '-I', '-S', '-B', *source_report['argv']]\n             and source_report['interpreter'] == str(Path(sys.executable).resolve())\n             and source_report['python'] == sys.version\n             and source_report['limits'] == build.PROCESS_LIMITS\n             and len(source_report['stages']) == 1,\n             'same exact formal SOURCE process, interpreter flags and original limits')\n        source_input_paths = {repository / name for name in build.FIXED} | {\n            repository / BUILD, repository / SOURCE, repository / build.PARENT,\n            repository / build.CANDIDATE}\n        need(len(source_input_paths) == 25, 'all25 explicit formal SOURCE inputs')\n        inventory(source_report['bound_input_inventory'], source_input_paths, 'SOURCE inputs')\n        source_generated = {source_root / name for name in\n            ('invocation.json', 'source-policy.json', 'source.hepta',\n             'partition/manifest.json', 'partition/partition.json', 'partition/runtime.hepta')}\n        source_generated |= {source_root / 'partition/units' / (name + '.hepta') for name in unit_names}\n        need(len(source_generated) == 44, 'all44 generated SOURCE identity records')\n        inventory(source_report['generated_input_inventory'], source_generated, 'SOURCE generated')\n        actual_population = {path.relative_to(source_root).as_posix()\n            for path in source_root.rglob('*') if not path.is_dir() or path.is_symlink()}\n        need(actual_population == set(source_report['complete_output_inventory']) | {'report.json'},\n             'entire current SOURCE output directory, including every original stream')\n        need(len(source_report['complete_output_inventory']) == 47,\n             'all47 pre-report SOURCE outputs are retained in full')\n        for relative, expected in source_report['complete_output_inventory'].items():\n            path = source_root / relative\n            need(path.is_relative_to(source_root), 'only declared source-relative output path')\n            _, row = observe(path)\n            need(row == expected, ('complete physical SOURCE output', relative))\n        need(observe(source_root / 'source-policy.json')[0] == policy_raw\n             and observe(source_root / 'source.hepta')[0] == candidate\n             and observe(source_root / 'partition/runtime.hepta')[0] == candidate,\n             'whole actual SOURCE proof and both source copies match the full checked policy')\n        stage_record(source_report['stages'][0], source_root, 'partition',\n                     partition_command(source_root), 60)\n\n        reader = load_pinned(repository / build.ARTIFACT_READER,\n            build.FIXED[build.ARTIFACT_READER], 'typed_saved2090_v1_all120_reader')\n        reports, report_records, native_records = [], [], []\n        for directory in roots[1:]:\n            raw, record = observe(directory / 'report.json')\n            report = json.loads(raw, object_pairs_hook=parser.unique_object)\n            need(report['schema'] == 'heptatorch.typed-saved2090.pinned-toolchain-cold.v1'\n                 and report['status'] == 'PASS_PINNED_TOOLCHAIN_COLD_DISCOVERY_ONLY'\n                 and report['source_sha256'] == build.CANDIDATE_PIN['sha256']\n                 and report['source_bytes'] == build.CANDIDATE_PIN['bytes']\n                 and report['functions'] == 2090 and report['blocks'] == 22845\n                 and report['instructions'] == 90104 and report['units'] == 38\n                 and report['compile_link_processes'] == 39 and report['supervised_python_stages'] == 2\n                 and report['unchanged_functions'] == 2075\n                 and report['changed_functions'] == policy['changed_functions']\n                 and report['added_functions'] == policy['added_functions']\n                 and report['limits'] == build.PROCESS_LIMITS\n                 and report['all_original120_artifacts_bound'] is True\n                 and report['all_complete_inputs_rechecked'] is True\n                 and report['future_native_gates_require_new_exact_ELF_binding'] is True\n                 and all(report[name] is False for name in\n                         ('toolchain_bootstrapped', 'historical_runtime_executed',\n                          'result_executable_executed', 'Tensor_executed', 'Torch_executed',\n                          'runtime_qualified', 'historical_numeric_qualification_transferred',\n                          'automatic_retry')),\n                 'complete own38-object build and no transferred numerical qualification')\n            need(report['repository'] == str(repository) and report['output'] == str(directory)\n                 and report['argv'] == invocation(BUILD, directory)\n                 and report['orig_argv'] == ['python3.12', '-I', '-S', '-B', *report['argv']]\n                 and report['interpreter'] == str(Path(sys.executable).resolve())\n                 and report['python'] == sys.version\n                 and len(report['stages']) == 2, 'exact two fresh build invocations and two supervised stages')\n            input_paths = {repository / name for name in build.FIXED} | {\n                repository / BUILD, repository / build.PARENT, repository / build.CANDIDATE,\n                repository / build.ARCHIVE}\n            input_paths |= {directory / 'partition' / name\n                            for name in ('manifest.json', 'partition.json', 'runtime.hepta')}\n            input_paths |= {directory / 'partition/units' / (name + '.hepta') for name in unit_names}\n            need(len(input_paths) == 66, 'all66 independently enumerated build inputs')\n            inventory(report['bound_input_inventory'], input_paths, 'cold inputs')\n            generated = {directory / name for name in (\n                'source-policy.json', 'source.hepta', 'tools/stack-module-compiler',\n                'tools/generator-session-linker32', 'embedded-archive-member-manifest.json',\n                'archive-census.json', 'toolchain-discovery.json')}\n            inventory(report['generated_input_inventory'], generated, 'cold generated inputs')\n            need(observe(directory / 'source-policy.json')[0] == policy_raw\n                 and observe(directory / 'source.hepta')[0] == candidate,\n                 'entire fresh build policy/source equals formal SOURCE')\n            source_manifest, _ = observe(source_root / 'partition/manifest.json')\n            cold_manifest, _ = observe(directory / 'partition/manifest.json')\n            need(source_manifest == cold_manifest\n                 and json.loads(cold_manifest, object_pairs_hook=parser.unique_object) == prediction['manifest'],\n                 'actual source and both independent partitions are byte-identical')\n            for name, expected in zip(unit_names, prediction['units']):\n                actual, _ = observe(directory / 'partition/units' / (name + '.hepta'))\n                initial, _ = observe(source_root / 'partition/units' / (name + '.hepta'))\n                need(actual == initial and pin(actual) == {\n                    k: expected[k] for k in ('bytes', 'sha256', 'git_blob_sha1')},\n                    ('all complete independent formally generated unit bytes', name))\n            stage_record(report['stages'][0], directory, 'partition', partition_command(directory), 60)\n            cold_command = [sys.executable, '-I', '-S', '-B',\n                str(repository / 'tools/current_runtime/linker_input32_v1/portable.py'),\n                '--manifest', str(directory / 'partition/manifest.json'),\n                '--source-root', str(directory / 'partition'),\n                '--compiler', str(directory / 'tools/stack-module-compiler'),\n                '--linker', str(directory / 'tools/generator-session-linker32'),\n                '--output', str(directory / 'native')]\n            stage_record(report['stages'][1], directory, 'cold', cold_command, 1800)\n            rebound = build.validate_new_build(repository, directory, candidate, summary,\n                                               report['tool_copies'], reader)\n            need(rebound == report['full_native_binding']\n                 and rebound['native'] == report['actual_native'],\n                 'complete actual build inputs/stack/receipts/120 artifacts independently rebound')\n            physical = {}\n            for relative, expected in rebound['all120_artifacts']['artifacts'].items():\n                _, current = observe(directory / 'native' / relative, expected)\n                need(current['physical'][-1] == 1, ('fresh single-link native artifact', relative))\n                physical[relative] = current\n            need(len(physical) == 120, 'all120 complete individual physical artifacts')\n            reports.append(report)\n            report_records.append(record)\n            native_records.append(physical)\n        pair = reader.check(roots[1] / 'native', roots[2] / 'native', 2090, build.PROFILE, repository)\n        left, right = [report['full_native_binding']['all120_artifacts'] for report in reports]\n        need(pair['status'] == 'PASS_COMPLETE_NATIVE_ARTIFACT_BYTE_IDENTITY'\n             and pair['compared_files'] == 120 and pair['actual_artifacts_compared_byte_for_byte'] is True\n             and pair['shared_artifact_inodes_rejected'] is True and pair['receipts_independently_bound'] is True\n             and pair['compared_artifacts'] == left['artifacts'] == right['artifacts']\n             and pair['native_sha256'] == left['native_sha256'] == right['native_sha256'],\n             'all120 complete bytes from distinct physical files, with original receipt predicates')\n        recheck()\n        result = dict(schema='heptatorch.typed-saved2090.formal-source-and-cold-pair.v1',\n            status='PASS_FORMAL_SOURCE_AND_TWO_COMPLETE_COLD_BUILDS_ONLY',\n            source=build.CANDIDATE_PIN, parent=build.PARENT_PIN,\n            functions=2090, blocks=22845, instructions=90104,\n            changed_functions=policy['changed_functions'], added_functions=policy['added_functions'],\n            unchanged_functions=2075, units_per_build=38, compile_link_processes=78,\n            equal_complete_artifacts=120, native=left['artifacts']['heptatorch'],\n            formal_source_report=source_record, original_reports=report_records,\n            original_complete_pair_result=pair, actual_native_artifact_records=native_records,\n            original_reader_inverse=reader.proof(repository),\n            complete_rechecked_records=tracked, complete_external_build_input_custody_rechecked=True,\n            actual_elf_discovered_from_complete_bytes=True, candidate_executed=False,\n            Torch_executed=False, runtime_qualified=False, toolchain_bootstrapped=False)\n        dump_new(output, result)\n        print(json.dumps({key: value for key, value in result.items()\n            if key not in ('complete_rechecked_records', 'actual_native_artifact_records')}, sort_keys=True))\n        return 0\n    except BaseException as error:\n        failure = output.with_name(output.name + '.failure.json')\n        dump_new(failure, dict(schema='heptatorch.typed-saved2090.cold-pair-failure.v1',\n            status='FAIL_FORMAL_SOURCE_OR_COLD_PAIR', error_type=type(error).__name__,\n            error=str(error), traceback=traceback.format_exc(), complete_rechecked_records=tracked,\n            original_inputs_and_outputs_preserved=True, candidate_executed=False))\n        raise\n\n\nif __name__ == '__main__':\n    raise SystemExit(main())\n",
+      "before_pin": {
+        "bytes": 23477,
+        "git_blob_sha1": "d0ca7adea1fe415c470e33c1b8a1db8a12845825",
+        "sha256": "773651f08e75c882762778ce94d5ed01ebed15ea9b60aa977f7ca87372d2ab36"
+      },
+      "edits": [
+        {
+          "after": "def inspect(repository, formal_source, first, second, pair_path):\n    args = types.SimpleNamespace(repository=Path(repository), formal_source=Path(formal_source),\n                                 first=Path(first), second=Path(second), output=Path(pair_path))\n",
+          "before": "def main():\n    ap = argparse.ArgumentParser(description=__doc__)\n    for name in ('repository', 'formal-source', 'first', 'second', 'output'):\n        ap.add_argument('--' + name, type=Path, required=True)\n    args = ap.parse_args()\n",
+          "count": 1
+        },
+        {
+          "after": "    original_pair = repository / 'tools/ci/typed_saved2090_cold_v1/pair.py'\n    need(repository.resolve(strict=True) == repository\n         and original_pair.resolve(strict=True) == original_pair\n         and original_pair.parent.parents[2] == repository,\n         'complete canonical original source checkout')\n    original_pair_raw, _ = read(original_pair, {'bytes': 23477, 'sha256': '773651f08e75c882762778ce94d5ed01ebed15ea9b60aa977f7ca87372d2ab36', 'git_blob_sha1': 'd0ca7adea1fe415c470e33c1b8a1db8a12845825'})",
+          "before": "    need(repository.resolve(strict=True) == repository and repository == HERE.parents[2],\n         'complete canonical source checkout')",
+          "count": 1
+        },
+        {
+          "after": "    need(output.resolve(strict=True) == output and not output.is_symlink()\n         and output.parent.resolve(strict=True) == output.parent\n         and not output.is_relative_to(repository)\n         and all(not output.is_relative_to(p) for p in roots), 'existing independent original pair output')\n    recorded_pair_raw, recorded_pair_identity = read(output)\n    recorded_pair = json.loads(recorded_pair_raw)\n    tracked = {}",
+          "before": "    need(not output.exists() and not output.is_symlink()\n         and output.parent.resolve(strict=True) == output.parent\n         and not output.is_relative_to(repository)\n         and all(not output.is_relative_to(p) for p in roots), 'fresh independent pair output')\n    tracked = {}",
+          "count": 1
+        },
+        {
+          "after": "        observe(original_pair)",
+          "before": "        observe(Path(__file__).resolve())",
+          "count": 1
+        },
+        {
+          "after": "        need(result == recorded_pair, 'whole original formal SOURCE/dual-cold pair reproduced')\n        need(read(output) == (recorded_pair_raw, recorded_pair_identity)\n             and read(original_pair)[0] == original_pair_raw,\n             'original complete pair and original pair source remain physically unchanged')\n        return result\n    except BaseException:\n        raise\n",
+          "before": "        dump_new(output, result)\n        print(json.dumps({key: value for key, value in result.items()\n            if key not in ('complete_rechecked_records', 'actual_native_artifact_records')}, sort_keys=True))\n        return 0\n    except BaseException as error:\n        failure = output.with_name(output.name + '.failure.json')\n        dump_new(failure, dict(schema='heptatorch.typed-saved2090.cold-pair-failure.v1',\n            status='FAIL_FORMAL_SOURCE_OR_COLD_PAIR', error_type=type(error).__name__,\n            error=str(error), traceback=traceback.format_exc(), complete_rechecked_records=tracked,\n            original_inputs_and_outputs_preserved=True, candidate_executed=False))\n        raise\n\n\nif __name__ == '__main__':\n    raise SystemExit(main())\n",
+          "count": 1
+        }
+      ],
+      "label": "formal pair: existing-record full rebind without writing/executing",
+      "whole_inverse": true
+    }
+  ],
+  "fixed_original_sources": {
+    "bytes": 199952,
+    "git_blob_sha1": "e673fc71a0531b27c3dcb6307ba832f661d1b7f7",
+    "sha256": "766ea445b35df64c847cbd2f8560b173e315fd00c842fe586e9b47c402fc03b8"
+  },
+  "formal_source_master": {
+    "Python_assembler": {
+      "bytes": 2833,
+      "git_blob_sha1": "b3b7c111e382b4fba45303628c3a695e0de84ef1",
+      "sha256": "234d3c8c7e81586cb58a9259631e5af29138e3cf06ad6fa4226daefa50bf4a0f"
+    },
+    "Python_assembler_actual_result": {
+      "bytes": 390,
+      "git_blob_sha1": "aeb54636cd61b38d67e7883bbb5d791f40f14594",
+      "sha256": "fa92bbfc4c522c6876f20d240fa377a079017d934c18ec1d47ad290fb5f3a9df"
+    },
+    "Python_assembler_state": "ACTUAL_EXIT0_COMPLETE",
+    "Python_checker": {
+      "bytes": 19903,
+      "git_blob_sha1": "bcd132b2dfd0faa66ec526c9a2a74c6a8303d20e",
+      "sha256": "28f45af21f92fa22781546d2d88bfb17a2a6e4756ce3b9489ead6ca11919b012"
+    },
+    "Python_checker_actual_result": {
+      "bytes": 11618,
+      "git_blob_sha1": "49f1b0262dabc984bb124f2ba91fa525df37625b",
+      "sha256": "0f186c0a5ae0be531617bc4d9ed76faba2cb0ade5db50b81d9a2a997432137d2"
+    },
+    "Python_checker_state": "ACTUAL_EXIT0_COMPLETE_AFTER_ONE_PRESERVED_CALLBACK_FAILURE",
+    "actual_V8_checker": {
+      "bytes": 9361,
+      "git_blob_sha1": "6fd4724bb29d4cfc5b0f01302f3c168e09be69ee",
+      "sha256": "3fe672500ee9792e341253988b2b22d0093dba75989f52e969071d431b4efaf3"
+    },
+    "actual_V8_elapsed_ms": 100948,
+    "actual_V8_result": {
+      "bytes": 2013,
+      "git_blob_sha1": "c08c0d57f1aa50ecb4476e0163a6740b81d5bb11",
+      "sha256": "f6c02ddb759babb18f8ae8e7dcd3750c549c02dbaea9f4079c1b52eaf6c22cbc"
+    },
+    "complete_frozen_original_inputs": {
+      "bytes": 1737138,
+      "git_blob_sha1": "7b6daa735cd612de9dd20a874dcc12d043df1be7",
+      "sha256": "338ecb161809fb3198aabc5d956566d2ffc4bb286640eac4d6e2f4bdda12aa03"
+    },
+    "complete_module_inverse": {
+      "bytes": 1538596,
+      "git_blob_sha1": "123b73156bd1882d127d8360752ad425012026dd",
+      "sha256": "402983e603c81cfa3f8bb6d7cea107d00580eb74b3ce7168c5d2ff0662353b28"
+    },
+    "complete_readonly_checker_recovery": {
+      "bytes": 80955,
+      "git_blob_sha1": "66b09bcad31dbfe36865d779bddc2ed152da064b",
+      "sha256": "d9d401f741589808545845561477fbc677325acd0ec47b81fcf857fc180728f7"
+    },
+    "complete_review": {
+      "bytes": 2657774,
+      "git_blob_sha1": "10a5f265bc8e80c3e437a4b3af45c658265ea1b3",
+      "sha256": "4610daab7faaa0727d21fa9c16127c38aa703580080f4fce953332ea4b602e0f"
+    },
+    "counts": {
+      "added_functions": 13,
+      "blocks": 22845,
+      "changed_functions": 2,
+      "formal_actual_inputs": 25,
+      "formal_actual_outputs": 48,
+      "functions": 2090,
+      "instructions": 90104,
+      "unchanged_functions": 2075
+    },
+    "downstream_interface": {
+      "ELF": "first/native/heptatorch",
+      "SOURCE": "source/report.json",
+      "artifact_inventory": "first/report.json:full_native_binding.all120_artifacts.artifacts (120 paths relative to first/native)",
+      "build_manifest": "first/native/manifest.json",
+      "build_report": "first/native/build.json",
+      "first_cold_report": "first/report.json",
+      "full_physical_ELF_identity": "first/report.json:actual_native (includes complete Git/SHA/bytes/mode/physical record)",
+      "pair": "pair.json",
+      "pair_native_identity_fields": [
+        "bytes",
+        "sha256"
+      ],
+      "profile": "typed_saved2090_v1",
+      "second_cold_report": "second/report.json"
+    },
+    "full30_source_input_manifest": {
+      "bytes": 7498,
+      "git_blob_sha1": "168cca1c1b7e98c22dc5702ad2b03138a6fa7f5d",
+      "sha256": "3e7e440d45e814164c0697a845a5071f5f637cc7cd7e3cd9c648f732b390974b"
+    },
+    "future_actual": {
+      "CI_SOURCE": null,
+      "CI_cold": null,
+      "ELF": null,
+      "SGD_native": null,
+      "Saved36_reference": null,
+      "Saved_native": null
+    },
+    "generator": {
+      "bytes": 27187,
+      "git_blob_sha1": "0bcbcc54a8ea25e6d3c995d45c3e47fc83888ed2",
+      "sha256": "6b82b5b9a96c1b1659a8008cd72c3dec95ea545557982aaab06797e4eac925a2"
+    },
+    "immediate_parent": {
+      "bytes": 6533180,
+      "git_blob_sha1": "d3b06766b3dcf30ec4715aa2063ec1ee7dc2fa38",
+      "sha256": "faa0fb25d0625c6fd839c2a434516bc1d6817e942b6d0a8a3e6eb138340d98c8"
+    },
+    "lossless_capsule": {
+      "actual_SOURCE_outputs": 48,
+      "base64_bytes": 5899224,
+      "base64_sha256": "424dd37958de38805358e7d6255b42944ccac51080245f71680a070d2cde102f",
+      "binary_archive_external": {
+        "bytes": 6960672,
+        "git_blob_sha1": "1f1f0f3bc710ffa9ff97f6d21751c6f8dd6d2ace",
+        "sha256": "8891371c9f7415b4a954e619d44b635675a3c592c9fd6798ddc3e98f975dfad7"
+      },
+      "complete_repository_UTF8_files": 31,
+      "complete_unique_UTF8_objects": 84,
+      "compressed_bytes": 4424418,
+      "compressed_sha256": "b3ad70b887e182092d6219b020bfbc196b2ef179857c29c95c3dfc8f6f330964",
+      "original_physical_records": 91,
+      "parts": [
+        {
+          "bytes": 2000000,
+          "git_blob_sha1": "b3acf17b43a4a9ba1dfb2069f0f560d1742baca5",
+          "index": 0,
+          "offset": 0,
+          "sha256": "d75972c78ee81822005d5e2ffa78099542c1514ea108c7e9c2b7801daa62cf39"
+        },
+        {
+          "bytes": 2000000,
+          "git_blob_sha1": "b234157ed217f6fa23eb3c6a8170446186d984af",
+          "index": 1,
+          "offset": 2000000,
+          "sha256": "f17dd764a9ad1decdd17980130a90abd55365f01d027217e0e3ff68fe49bac0b"
+        },
+        {
+          "bytes": 1899224,
+          "git_blob_sha1": "0217de009c474da0930ea99e910a13152ead3799",
+          "index": 2,
+          "offset": 4000000,
+          "sha256": "0d9378e6c813befa788807dba96f1241c7e6320def471a15829b02dad5c072d5"
+        }
+      ],
+      "raw_bytes": 25325242,
+      "raw_sha256": "25b1771f05d256523b824ff8a95e33b74593449ead3abd0f31275fcaccd81fb0"
+    },
+    "no_H_CI_dispatch_ref_or_product_execution": true,
+    "original_SDK": {
+      "bytes": 6372,
+      "git_blob_sha1": "ae51813f9248098edc9d061e0264a9d81963368a",
+      "sha256": "232520333eece3ea5da3154c4e3fee16f731f8558efedff5af9125f5f90bed69"
+    },
+    "original_SOURCE_report": {
+      "bytes": 84617,
+      "git_blob_sha1": "fa50e694eab2c9266d9559de1521e632ef9ea165",
+      "sha256": "3c9d9247f953c4caaa4e530883b8b90306d891c2398973c980960a92d67161e5"
+    },
+    "original_generator_actual_result": {
+      "bytes": 10466,
+      "git_blob_sha1": "696b43c8d8070a2f6e966bc55743545672dcef55",
+      "sha256": "e1ac19fe0c82a5169f4096e613bda32c3bbc96629b696fbfe6ab0e9094a2c8f2"
+    },
+    "plain_tree": {
+      "bytes": 1513,
+      "git_blob_sha1": "ede844fcc452db14c0ffbcdeca7b2923b4671f12",
+      "sha256": "07221fa18b0b892c3f15d38b41ea5cd6fc7c41dc347f6dd9b5629ada55ab3422"
+    },
+    "planned_execution": {
+      "cold_directories": 2,
+      "compile_link_processes": 78,
+      "complete_artifacts_compared": 120,
+      "exact_trigger_paths": 31,
+      "objects_per_cold": 38,
+      "profile": "typed_saved2090_v1",
+      "whole_workflow_inputs": 30,
+      "workflow": ".github/workflows/typed-saved2090-source-cold.yml"
+    },
+    "prior_master": {
+      "bytes": 9124,
+      "git_blob_sha1": "c84e44659729e6164b5ceb09a612ad6d177df7db",
+      "sha256": "9e770c5b7a560016f406a66b85317c77706b95010a20120b1f18c77b799a896a"
+    },
+    "production_all_nine_unchanged": true,
+    "production_manifest": {
+      "bytes": 2339,
+      "git_blob_sha1": "e18094155e891d9c1fc6f0d887c033d853519c3b",
+      "sha256": "2b24f717d7b43af3c1a8eb22b293772d8825caf88bf4c64a0a3f0a18c1abb78e"
+    },
+    "production_nine_all_actual_create_full_fetch": [
+      {
+        "bytes": 16113,
+        "git_blob_sha1": "d7b0fc561057089f638ee7506014db585db5f1df",
+        "path": ".github/workflows/typed-saved2090-source-cold.yml",
+        "sha256": "28fcff1a53c5f9c8ed597fae8beefa4ee0b012d6937e8c91599987ae6856fc2e"
+      },
+      {
+        "bytes": 2587,
+        "git_blob_sha1": "e0e3780cab5a97b6538bb793a4bb126bdff03f68",
+        "path": "tools/ci/typed_saved2090_cold_v1/README.md",
+        "sha256": "6ad7ff3ba27dba5c4d9daada3b71fa9484c74a1d73dda5e0788a97af0c92ae2b"
+      },
+      {
+        "bytes": 4029,
+        "git_blob_sha1": "bb5f78f1bcdc64c4a5b22a32fb9764de82e8e899",
+        "path": "tools/ci/typed_saved2090_cold_v1/artifacts38.py",
+        "sha256": "48596383ea10e192f187a65a20cbba2e79ea00d061885e578f72ea13d8c2a1f8"
+      },
+      {
+        "bytes": 49086,
+        "git_blob_sha1": "74b92cd92b5e1266ea447a6b2f1a4ab590847384",
+        "path": "tools/ci/typed_saved2090_cold_v1/build.py",
+        "sha256": "f0241486a6c50f1c99c455dfb3766afc8db5405bd852b26dd7a627a6af815644"
+      },
+      {
+        "bytes": 30386,
+        "git_blob_sha1": "2d3b15696c777ea880ed8ffe65b80c04291597b3",
+        "path": "tools/ci/typed_saved2090_cold_v1/expected-partition.json",
+        "sha256": "c3afebc07d625841c2eb1303766f647e0b3e8cdc1f7a519903bd13ad3a7cabbc"
+      },
+      {
+        "bytes": 23477,
+        "git_blob_sha1": "d0ca7adea1fe415c470e33c1b8a1db8a12845825",
+        "path": "tools/ci/typed_saved2090_cold_v1/pair.py",
+        "sha256": "773651f08e75c882762778ce94d5ed01ebed15ea9b60aa977f7ca87372d2ab36"
+      },
+      {
+        "bytes": 9042,
+        "git_blob_sha1": "26b58f9c0dd05e611e7ab9003c21b35429cf2c41",
+        "path": "tools/ci/typed_saved2090_cold_v1/source-contract.json",
+        "sha256": "36082d33c34a6fd5141ba74e273a309324cdcd1d38466750da547135c5292530"
+      },
+      {
+        "bytes": 16204,
+        "git_blob_sha1": "846bd6c8a6568152acc69cdf1fd3b49c094ba26c",
+        "path": "tools/ci/typed_saved2090_cold_v1/source.py",
+        "sha256": "7f62260dd4b871ed3fa5b9f853139e3ad4aa67dd44333d677620712ad8f7434d"
+      },
+      {
+        "bytes": 692515,
+        "git_blob_sha1": "c3f14b72dc430351f426c9e5f8b09955646f2e06",
+        "path": "tools/ci/typed_saved2090_cold_v1/whole-inverse.json",
+        "sha256": "bd9ae4ba0b3b9dfe483c5c8b8dc72527e279afb2218d64885af30ee798ea392c"
+      }
+    ],
+    "production_original_Git_SDK": {
+      "bytes": 917582,
+      "git_blob_sha1": "09beaabd9ddc7846dc1a5c30adfe3dd47bd925df",
+      "sha256": "1bcd322052f0580a85a5ed67d7be1f0c53cca038336f5150282b074ee4aef266"
+    },
+    "root_subsequent_commit_unchanged_inputs": "674fd69a248df58d82b22681ee6fe54f86a06f8d",
+    "schema": "heptatorch.typed-saved2090.formal-source-double-cold.master.v2",
+    "source_baseline_commit": "015ec39204ee4882778745b58077711e5be5c94a",
+    "source_identity": {
+      "bytes": 6586178,
+      "git_blob_sha1": "f2cd1aca73386a500e13656e6d0cb3c2eb06046a",
+      "sha256": "aa030e1fb2bdc341884dc773b2fa417aa162390ad5729e0607bf8244da5f81df"
+    },
+    "status": "READY_FOR_ROOT_REVIEW_ACTUAL_SOURCE0_DOUBLE_COLD_UNEXECUTED"
+  },
+  "original36_plan_bytes_unchanged": true,
+  "original_native_master": {
+    "actual_native_sha256": "f1d2815b369be754b59efae4d7a05159268b07ec668d9c60cd7dcd96e36aa962",
+    "cold_actual": {
+      "bytes": 12465,
+      "git_blob_sha1": "14765f313dfe5623afa10ec5343eb4ec6478ef27",
+      "sha256": "344baacba30b20ff69decc51d73de189f289669e40c00ffefe4c6eb5d3f980c4"
+    },
+    "full_original_archive": {
+      "bytes": 516088,
+      "carrier": {
+        "bytes": 688120,
+        "git_blob_sha1": "8e4176fda7c0971b874377e4c6650c7bdf0ee3e1",
+        "sha256": "fd0b2a072a72f6ee1251c55462ffaaa0990cb14d69155aa9d5570ff22285a5e2"
+      },
+      "encoding": "whole base64, no segmentation",
+      "member_bytes": 15348318,
+      "member_count": 789,
+      "sha256": "1174ed96257462b59353955203a94d387fef5bd2acfc08264421004d0cc277e4"
+    },
+    "local_paths": {
+      "archive": "/tmp/heptatorch_scope_saved219_v1/native-fixed36-v1/complete.tar.xz",
+      "native": "/tmp/heptatorch_scope_saved219_v1/native-fixed36-v1/native",
+      "pure": "/tmp/heptatorch_scope_saved219_v1/pure36-v1/report.json"
+    },
+    "native_actual": {
+      "bytes": 771406,
+      "git_blob_sha1": "84adb9f7d577bf8d6f2e273aa2bae5b9d172ae1c",
+      "sha256": "be93c37113046fa6792ec8a631363913bfb6bb0badc864027a3ec65a19841e0c"
+    },
+    "native_counts": {
+      "alias_relations": 396,
+      "cases": 36,
+      "controls": 540,
+      "fields": 12852,
+      "frames": 1332,
+      "owners": 4032,
+      "snapshots": 756
+    },
+    "native_frozen_review": {
+      "bytes": 152218,
+      "git_blob_sha1": "b1ada02d993ccfeaa1f23eb93a087e523c8ec315",
+      "sha256": "659f2b0484da716ca3ee18bbea6e1a62ccae4fc1f3f93527375fbaadb738d73a"
+    },
+    "native_test_files": [
+      {
+        "actual_created": true,
+        "bytes": 14112,
+        "full_fetch": true,
+        "git_blob_sha1": "2c05668cbc839057b74e1cb4747ee88eac189d49",
+        "mode": "100644",
+        "path": "native/saved_core.py",
+        "sha256": "de6cdf202e9095e2bfac8c2f71ab37f9e111a22485ac6f62277284565408a344"
+      },
+      {
+        "actual_created": true,
+        "bytes": 7625,
+        "full_fetch": true,
+        "git_blob_sha1": "8bcb22718260d5ad91fe1cddd10f09df98bd3643",
+        "mode": "100644",
+        "path": "native/qualify.py",
+        "sha256": "cf16d1fdcbc8ee860392f13cee9a0677223e19fa068ba1ce03e7ab36f2540c94"
+      },
+      {
+        "actual_created": true,
+        "bytes": 3880,
+        "full_fetch": true,
+        "git_blob_sha1": "b5d10ef2b905c4dfd1852435d3fe778653efe26e",
+        "mode": "100644",
+        "path": "run-native-supervised.py",
+        "sha256": "caeef6764b8703c5c50b238c8676e59c784b15785d1b56c37a807bb4d0e9dd0a"
+      },
+      {
+        "actual_created": true,
+        "bytes": 1931,
+        "full_fetch": true,
+        "git_blob_sha1": "67439a8c1367251ddb3e235f9a58e508d1ce153a",
+        "mode": "100644",
+        "path": "generate-inputs.py",
+        "sha256": "7863050df79bb7d231c8a3124a1037ca25b64cb9da767929ba7d0d57511d43ae"
+      },
+      {
+        "actual_created": true,
+        "bytes": 30781,
+        "full_fetch": true,
+        "git_blob_sha1": "678ef38758acb7d6a83db1042a998e0e1be060fd",
+        "mode": "100644",
+        "path": "fixed-inputs.json",
+        "sha256": "6d703b6b849e014bd71e793b3cd791a8e1719ef6f97a07335a0237153fa9d3b2"
+      },
+      {
+        "actual_created": true,
+        "bytes": 9586,
+        "full_fetch": true,
+        "git_blob_sha1": "d4341ebeaea9423433f92b1ea19807445a843724",
+        "mode": "100644",
+        "path": "original-process.py",
+        "sha256": "36e3432deac48085ba0586c85547cee8432d1533c5915238db2439b43dbca523"
+      },
+      {
+        "actual_created": true,
+        "bytes": 1673,
+        "full_fetch": true,
+        "git_blob_sha1": "81bdf065bb6dc24f664836f929a5ac0f2589ac37",
+        "mode": "100644",
+        "path": "support-lineage.json",
+        "sha256": "28627f19d48954f2ddcf8540ada2ad983c4f57b176087cf22cd9a4a74b93cd95"
+      },
+      {
+        "actual_created": true,
+        "bytes": 2842,
+        "full_fetch": true,
+        "git_blob_sha1": "2c63a7ff125f57329a2512c98d1cd63e567e7ef2",
+        "mode": "100644",
+        "path": "source-manifest.json",
+        "sha256": "d8e9d7eefb4a1f0339d41de218484b09c49ece1b31d8bd90b459d84e512eecdd"
+      },
+      {
+        "actual_created": true,
+        "bytes": 29810,
+        "full_fetch": true,
+        "git_blob_sha1": "135e0901174223761bccd709622206b373ca6fd1",
+        "mode": "100644",
+        "path": "prelaunch-harness-derivation.json",
+        "sha256": "b140709a6142aefb928e033c5d0819ded6f21e8ad1d3226fb0c64299b71e401b"
+      },
+      {
+        "actual_created": true,
+        "bytes": 11299,
+        "full_fetch": true,
+        "git_blob_sha1": "43e2febb29e8934b90752ac278585158f385f4e1",
+        "mode": "100644",
+        "path": "native/support/native.py",
+        "sha256": "42b85bd4d24b4e48dd90dc43ba18ef21884dfc1f6da3576a585336b96d49f883",
+        "source": "previous full immutable Git fetch, unchanged"
+      },
+      {
+        "actual_created": true,
+        "bytes": 6156,
+        "full_fetch": true,
+        "git_blob_sha1": "6415e3e76c81a65e166edeacbcdbdfbeb94e8c1e",
+        "mode": "100644",
+        "path": "native/support/observer.py",
+        "sha256": "59ef9fee5d6cede4f5a42c3bba69fd017d80c208f7037fdd6b4e4933dc244547",
+        "source": "previous full immutable Git fetch, unchanged"
+      },
+      {
+        "actual_created": true,
+        "bytes": 7010,
+        "full_fetch": true,
+        "git_blob_sha1": "7aa2fdc71ebb4edb3bd5bd99a04ec60ce4d30579",
+        "mode": "100644",
+        "path": "native/support/arena.py",
+        "sha256": "9efe7ca7aa7a99db8fd4e3799866218a1aa60ea8a81b8f8c4afcec4bd275ad45",
+        "source": "previous full immutable Git fetch, unchanged"
+      },
+      {
+        "actual_created": true,
+        "bytes": 4215,
+        "full_fetch": true,
+        "git_blob_sha1": "89bae4e52991554e40824eb4abdafe2f6f9a29b7",
+        "mode": "100644",
+        "path": "native/support/wire/protocol.py",
+        "sha256": "7a30d7bca140e3a4cc9d63a3e6930b92d2ffd60ad4503895419d8a63e67c8bd9",
+        "source": "previous full immutable Git fetch, unchanged"
+      },
+      {
+        "actual_created": true,
+        "bytes": 9780,
+        "full_fetch": true,
+        "git_blob_sha1": "be3c2f608bea3971be3e0bd72a1322f5f64f2106",
+        "mode": "100644",
+        "path": "native/support/wire/owner_client.py",
+        "sha256": "dee3e4cb25ee1e5e06513e2f33478fbe274d9510ce2aaab9525815c72312946b",
+        "source": "previous full immutable Git fetch, unchanged"
+      }
+    ],
+    "native_test_repo_path": "tests/typed_saved219_v1/native36",
+    "no_H_C_or_ref_operation": true,
+    "original_preexecution_capsule_with_two_auxiliary_LF_mismatches": {
+      "bytes": 151790,
+      "git_blob_sha1": "0a4efe9ed6206b6bd0aa5b5190a558bc7cef80bc",
+      "sha256": "ec28a23ce50d78ab4e57f457c58325667f35b0d6d1965be6e626ce0e97e043ae"
+    },
+    "outside_scope": [
+      "full SavedVariable autograd metadata/restoration/hooks",
+      "historical283 SGD Version/Saved gap",
+      "all other ranks/layouts/dtypes not in fixed36"
+    ],
+    "pure_actual": {
+      "bytes": 447097,
+      "git_blob_sha1": "d15d2667f225192857c771d17f9e7adccc28a58c",
+      "sha256": "14a87c884197da1539c2a3b1038328fbf16d37c922fc533c0332b0568b36d430"
+    },
+    "pure_counts": {
+      "alias_relations": 396,
+      "cases": 36,
+      "controls": 540,
+      "decoded_owner_bytes": 327143232,
+      "frames": 1332,
+      "owners": 4032,
+      "readonly_bytes": 226483776,
+      "rollback_bytes": 377472960,
+      "snapshot_fields": 12852,
+      "snapshots": 756,
+      "unique_owner_objects": 504
+    },
+    "pure_files": [
+      {
+        "actual_created": true,
+        "bytes": 11297,
+        "full_fetch": true,
+        "git_blob_sha1": "bd9e0c7767553cfdcabfafd247123dc75c2d89fb",
+        "mode": "100644",
+        "path": "replay.py",
+        "sha256": "bdb863bcb3e931798d5098d78c43f5f0634282def86a811f112a1dba0a084e93"
+      },
+      {
+        "actual_created": true,
+        "bytes": 2671,
+        "full_fetch": true,
+        "git_blob_sha1": "0f0d6cdd93a1ea70bc9fd4c35c28bd5a995a3feb",
+        "mode": "100644",
+        "path": "reader_support.py",
+        "sha256": "e46af51fec5730f84dc72e23d8fcf71fe38f2188e065c75c35973c87417ad191"
+      },
+      {
+        "actual_created": true,
+        "bytes": 26501,
+        "full_fetch": true,
+        "git_blob_sha1": "a205ad42c1e6815f53581527af72c0faa4f2e5be",
+        "mode": "100644",
+        "path": "full-helper-lineage.json",
+        "sha256": "fb8bce6f647b3a71ed5910152fe6899c274f7897e6eb031983480791c183b24f"
+      }
+    ],
+    "pure_repo_path": "tests/typed_saved219_v1/pure36",
+    "pure_source_review": {
+      "bytes": 42087,
+      "git_blob_sha1": "3d76c5931fdd3a4d53526e52cc00c36ce4c525a2",
+      "sha256": "97af675c24e857aee24c66b819f4d5544373c591ae9a0cbc092ebd3b82d03a4e"
+    },
+    "schema": "heptatorch.typed-saved219.native36-pure-master.v1",
+    "scope": "Native-only fixed36 byte/Version/full8-table/lifecycle/refusal/rollback observations and complete offline replay; no official Torch measurements yet.",
+    "source_actual": {
+      "bytes": 6654,
+      "git_blob_sha1": "65bc90247aa73029d5d17e8be6d92c329dfca34f",
+      "sha256": "40bbc9870c76f0775f829afbcfc8fca86ba6640877a907f514e684000fa173f5"
+    },
+    "unbound": {
+      "official_reference": null,
+      "official_reference_custody": null,
+      "strict_full17_comparison": null
+    }
+  },
+  "original_reference_master": {
+    "all_20_input_pins": {
+      "compatibility/pytorch-official-wheel-members.json": [
+        2227036,
+        "0e5377c5bd2767e35bfbcb81346dbc522ad9864e0d2d68b6a3705e0befd042f0"
+      ],
+      "compatibility/pytorch-oracle-lock.json": [
+        5018,
+        "ca2e54ce65083bbe0ab3d47b6878971271765ab35a9dd70725fa345fceed3944"
+      ],
+      "compatibility/pytorch-reference-requirements.txt": [
+        447,
+        "cd49cdce73d64b096d08b346f171d13c29fd1c40b40e3845383b05c9ac4a0b89"
+      ],
+      "tests/check_stage_capture.py": [
+        4658,
+        "db7358f99bd0eeedbac530b1e905125be73e20bc3aae87614f119cd2a73ee265"
+      ],
+      "tests/current_runtime_process.py": [
+        9586,
+        "36e3432deac48085ba0586c85547cee8432d1533c5915238db2439b43dbca523"
+      ],
+      "tests/pinned_reference_custody.py": [
+        52536,
+        "fa91a644b8743493ed6ed8f29da966494983cf5eed7300faa715ee4e08c7212e"
+      ],
+      "tests/rankn_float_copysign_v1/reference_environment.py": [
+        7644,
+        "04e5f8c06065128f8900708a37ad68c7b027632e937e6ed9b3a1b83541c9d5c1"
+      ],
+      "tools/archive_evidence.py": [
+        10190,
+        "5c2228a96c9e8fb57cd5b73d983ef0b5b1c36da26293d165deac0049b8e5b796"
+      ],
+      "tools/ci/typed_saved219_reference_v1/reader/reader_support.py": [
+        2671,
+        "e46af51fec5730f84dc72e23d8fcf71fe38f2188e065c75c35973c87417ad191"
+      ],
+      "tools/ci/typed_saved219_reference_v1/reader/reference_records.py": [
+        22223,
+        "4fc542296b4ef99d60f052a1806847736d0a63fadc10716492abf2281391e7f6"
+      ],
+      "tools/ci/typed_saved219_reference_v1/reader/summarize_reference.py": [
+        2964,
+        "b84c960ca6611c7229da488472c367d2a8cd02d89f06b9fd0099cff3e1f1b0ae"
+      ],
+      "tools/ci/typed_saved219_reference_v1/reference/collect.py": [
+        8196,
+        "542d732fc1ca5d376dbeea62c82c621898b31e45d633eb1fd0821aa54edc7ee2"
+      ],
+      "tools/ci/typed_saved219_reference_v1/reference/fixed-inputs.json": [
+        30781,
+        "6d703b6b849e014bd71e793b3cd791a8e1719ef6f97a07335a0237153fa9d3b2"
+      ],
+      "tools/ci/typed_saved219_reference_v1/reference/reference-observer.py": [
+        8279,
+        "24177c9727c43fffb1651a9daac3c7e574c8aa07861a7adf595f6a448362aba2"
+      ],
+      "tools/ci/typed_saved219_reference_v1/reference/reference.py": [
+        4673,
+        "83f658d289a9dd058861f13ca7aa3ab1cfeb439e1d7181fc515824792d1e46d2"
+      ],
+      "tools/ci/typed_saved219_reference_v1/reference/reference_support.py": [
+        5224,
+        "5278cf84c614073a551f52a9dd4210a1f774bf3bf061e3801965f526c199723f"
+      ],
+      "tools/current_runtime/typed_saved219_v1/aggregate.hepta": [
+        6586178,
+        "aa030e1fb2bdc341884dc773b2fa417aa162390ad5729e0607bf8244da5f81df"
+      ],
+      "tools/strict_private_reference_v1/capture.py": [
+        3894,
+        "86b2246d7bdd2c80252f7530268485bd8a13473ddb1e5c00f74fc48c16dbb914"
+      ],
+      "tools/strict_private_reference_v1/prepare.py": [
+        8270,
+        "e70dc60dd3d210965db2f912f9a9fe653a844bc41ac28ab629acf94b354a292d"
+      ],
+      "tools/strict_private_reference_v1/private-site-packages.pth": [
+        31,
+        "586e739fb2f30a054df7954e630ead1d21d902186fcabb58dfd02eb309dc0f5d"
+      ]
+    },
+    "ancestry": {
+      "bytes": 511658,
+      "git_blob_sha1": "f5bb9fd3f37ce6b6a2b0f73ce378f78c460aad99",
+      "sha256": "b0c597e542fe218dda0f9910abd361d91f22d9809fdabf5205a0fbed69fab392"
+    },
+    "auxiliary_actual_objects": {
+      "checker": {
+        "actual_created": true,
+        "full_fetch": true,
+        "pin": {
+          "bytes": 4481,
+          "git_blob_sha1": "23cfcfccdd9d031a1ff30034697bc712acf0b723",
+          "sha256": "9aac60bbd54bd92082c310a27cf9babda5aa35440ddf5e4fd4e534a0172f52f4"
+        }
+      },
+      "readme": {
+        "actual_created": true,
+        "full_fetch": true,
+        "pin": {
+          "bytes": 4789,
+          "git_blob_sha1": "175bc880513520148238079c0e195973775b568f",
+          "sha256": "fc2eccbe465535d171744be270bd337b058f1530a4a978902790661e475d3d66"
+        }
+      },
+      "result": {
+        "actual_created": true,
+        "full_fetch": true,
+        "pin": {
+          "bytes": 8324,
+          "git_blob_sha1": "23f37e4da4f120292e961e26d7975e91971464d9",
+          "sha256": "a9374a4f47a40eba2544c315f2922a48e9a7e50673bd13ec1379046af6fbd2c2"
+        }
+      },
+      "static_checker": {
+        "actual_created": true,
+        "full_fetch": true,
+        "pin": {
+          "bytes": 6056,
+          "git_blob_sha1": "77a7510b757559f3be5bc4b82195a9a174b44406",
+          "sha256": "12dcd62700548b866623982579d0b9c2b4656ea15c4b3989865617a3f821b306"
+        }
+      },
+      "static_context": {
+        "actual_created": true,
+        "full_fetch": true,
+        "pin": {
+          "bytes": 43655,
+          "git_blob_sha1": "c74e2b1597be5a589dd03c4374608a1bceb31d5f",
+          "sha256": "d82f27061b63536610072b99992c564cf49e8ffa851e904e4b07fd38aff5482f"
+        }
+      },
+      "utility": {
+        "actual_created": true,
+        "full_fetch": true,
+        "pin": {
+          "bytes": 4071,
+          "git_blob_sha1": "bac61b8b24676cd85ac0dcf41a9d7afd9748ae9d",
+          "sha256": "dff287b30eb1266caf635a0b68c811f5d8505801758cbf51578edbc8eca3443e"
+        }
+      }
+    },
+    "collection_boundary": {
+      "all_original_errors_retained": true,
+      "artifact_upload_retries_max": 1,
+      "compact_contains": "All original reference23, complete source and streams, copy-manifest and installation receipts; excludes installed member bodies retained in the primary artifact.",
+      "complete_primary_artifact": true,
+      "exact_input_paths": 20,
+      "measurement_retries": 0,
+      "outer_minutes": 180,
+      "per_process_timeout_seconds": 900,
+      "private_supervised_processes": 4,
+      "private_wheel_members": 12567,
+      "readonly_reference_only": true,
+      "reference_evidence_files": 23,
+      "source_directory": "tools/ci/typed_saved219_reference_v1",
+      "trigger_paths": 21,
+      "workflow": ".github/workflows/typed-saved219-reference.yml",
+      "workflow_stages": 14
+    },
+    "complete_review": {
+      "bytes": 2902557,
+      "git_blob_sha1": "6034c9824c3b8ce4ce6100965ad3fc617f0d287c",
+      "sha256": "da993c24f734770bcb3eb6d9f21261a2e197b375e14fc6370b886126377e781c"
+    },
+    "dependency_snapshot_commit": "8169c2167e59a93cdee255d5ee7d61ec19e91408",
+    "execution_files": [
+      {
+        "actual_created": true,
+        "full_fetch": true,
+        "mode": "100644",
+        "path": "tools/ci/typed_saved219_reference_v1/reference/collect.py",
+        "pin": {
+          "bytes": 8196,
+          "git_blob_sha1": "dc6e4db03f5284ad16d203769feacd153647c410",
+          "sha256": "542d732fc1ca5d376dbeea62c82c621898b31e45d633eb1fd0821aa54edc7ee2"
+        }
+      },
+      {
+        "actual_created": true,
+        "full_fetch": true,
+        "mode": "100644",
+        "path": "tools/ci/typed_saved219_reference_v1/reference/fixed-inputs.json",
+        "pin": {
+          "bytes": 30781,
+          "git_blob_sha1": "678ef38758acb7d6a83db1042a998e0e1be060fd",
+          "sha256": "6d703b6b849e014bd71e793b3cd791a8e1719ef6f97a07335a0237153fa9d3b2"
+        }
+      },
+      {
+        "actual_created": true,
+        "full_fetch": true,
+        "mode": "100644",
+        "path": "tools/ci/typed_saved219_reference_v1/reference/reference-observer.py",
+        "pin": {
+          "bytes": 8279,
+          "git_blob_sha1": "262ad486d933cd18a39f12415d4f3147caea973c",
+          "sha256": "24177c9727c43fffb1651a9daac3c7e574c8aa07861a7adf595f6a448362aba2"
+        }
+      },
+      {
+        "actual_created": true,
+        "full_fetch": true,
+        "mode": "100644",
+        "path": "tools/ci/typed_saved219_reference_v1/reference/reference.py",
+        "pin": {
+          "bytes": 4673,
+          "git_blob_sha1": "a4dd18be5b5b136c30aaf71a9e7eab4064cf6344",
+          "sha256": "83f658d289a9dd058861f13ca7aa3ab1cfeb439e1d7181fc515824792d1e46d2"
+        }
+      },
+      {
+        "actual_created": true,
+        "full_fetch": true,
+        "mode": "100644",
+        "path": "tools/ci/typed_saved219_reference_v1/reference/reference_support.py",
+        "pin": {
+          "bytes": 5224,
+          "git_blob_sha1": "0c14565aa4842c361555c4f6b14eda2b330ae2e4",
+          "sha256": "5278cf84c614073a551f52a9dd4210a1f774bf3bf061e3801965f526c199723f"
+        }
+      },
+      {
+        "actual_created": true,
+        "full_fetch": true,
+        "mode": "100644",
+        "path": "tools/ci/typed_saved219_reference_v1/reader/reader_support.py",
+        "pin": {
+          "bytes": 2671,
+          "git_blob_sha1": "0f0d6cdd93a1ea70bc9fd4c35c28bd5a995a3feb",
+          "sha256": "e46af51fec5730f84dc72e23d8fcf71fe38f2188e065c75c35973c87417ad191"
+        }
+      },
+      {
+        "actual_created": true,
+        "full_fetch": true,
+        "mode": "100644",
+        "path": "tools/ci/typed_saved219_reference_v1/reader/reference_records.py",
+        "pin": {
+          "bytes": 22223,
+          "git_blob_sha1": "2b9cc5b8769bfa9700feed92ca50d75556742608",
+          "sha256": "4fc542296b4ef99d60f052a1806847736d0a63fadc10716492abf2281391e7f6"
+        }
+      },
+      {
+        "actual_created": true,
+        "full_fetch": true,
+        "mode": "100644",
+        "path": "tools/ci/typed_saved219_reference_v1/reader/summarize_reference.py",
+        "pin": {
+          "bytes": 2964,
+          "git_blob_sha1": "a9bb57a8d12bed782366418306fc1e1d0c3ecd76",
+          "sha256": "b84c960ca6611c7229da488472c367d2a8cd02d89f06b9fd0099cff3e1f1b0ae"
+        }
+      },
+      {
+        "actual_created": true,
+        "full_fetch": true,
+        "mode": "100644",
+        "path": ".github/workflows/typed-saved219-reference.yml",
+        "pin": {
+          "bytes": 19233,
+          "git_blob_sha1": "47cc0802a21d9a0c0ec019c1064a115e4fb8f0dd",
+          "sha256": "81c739791766494eccf4bebb06af90bf04f814e40bccdc910d9e940ab52b1af2"
+        }
+      }
+    ],
+    "finite_scope": {
+      "actual_mismatch_exception_or_return_preserved": true,
+      "actual_weak_liveness_not_prescribed": true,
+      "cases": 36,
+      "checkpoints_per_success": 13,
+      "directed_alias_fields": 4,
+      "dtypes": [
+        0,
+        1,
+        2,
+        4,
+        5,
+        6
+      ],
+      "full_SavedVariable_or_autograd_qualification": false,
+      "full_snapshot_fields": 17,
+      "mechanism": "Real PyTorch MulBackward SavedVariable _saved_other, detached public export, no backward call.",
+      "original_plan_unchanged": true,
+      "saved_events_per_success": 8
+    },
+    "frozen_candidate": {
+      "path": "tools/current_runtime/typed_saved219_v1/aggregate.hepta",
+      "pin": {
+        "bytes": 6586178,
+        "git_blob_sha1": "f2cd1aca73386a500e13656e6d0cb3c2eb06046a",
+        "sha256": "aa030e1fb2bdc341884dc773b2fa417aa162390ad5729e0607bf8244da5f81df"
+      },
+      "source_master": {
+        "bytes": 6654,
+        "git_blob_sha1": "65bc90247aa73029d5d17e8be6d92c329dfca34f",
+        "sha256": "40bbc9870c76f0775f829afbcfc8fca86ba6640877a907f514e684000fa173f5"
+      }
+    },
+    "future_actual": {
+      "CI_run": null,
+      "full_native_reference_comparison": null,
+      "official_reference": null
+    },
+    "newly_published_candidate_commit": "6202f49570df013c7faea48a6a603585fac56370",
+    "original_source_and_static_SDKs": {
+      "bytes": 2644977,
+      "git_blob_sha1": "740f31adb9c6bf03c5c7e93da342e45a2843396a",
+      "sha256": "9fff889308ff55232fde1487815be7945fb5d3debd20f50684b66cbba35accb2"
+    },
+    "previous_independent_actuals": {
+      "control19_original_failure": {
+        "bytes": 914490,
+        "git_blob_sha1": "527f28c5d76dff1b3ec3dbf05f1733f20bc80785",
+        "sha256": "34131664d5f0f21835eba5b96363013814b9d90b6d6cb42d7d1666833fea1027"
+      },
+      "control_AD_tail6_actual": {
+        "bytes": 322386,
+        "git_blob_sha1": "497d74a89c090486fce1f059e1d25e836b0d6555",
+        "sha256": "491946581d83a87b4b6dd8a2c5e425cea9804c239b4260f8160c8803baa740c2"
+      },
+      "native36_pure36_master": {
+        "bytes": 8927,
+        "git_blob_sha1": "8ba25f3967b039e5d37909f1119bc6be4a2845bd",
+        "sha256": "764cae61aedff30f305460fab9aa79883d1e71014dc988a2eeea256283e0fd9a"
+      },
+      "not_reference_results": true,
+      "original19_failure_not_rewritten": true
+    },
+    "repository": "TrillionniumFoundation/HeptaTorch",
+    "requested_next_step": "ROOT complete review and publication. No workflow dispatch, ref write, H, Torch or native execution by this agent.",
+    "root_is_only_ref_writer": true,
+    "schema": "heptatorch.typed-saved219.reference36.final-master.v1",
+    "source_static": {
+      "V8_reproduction": "const U=eval(utilityText); const check=new Function(checkerText+'\\nreturn verifySaved219Reference;')(); JSON.stringify(check(JSON.parse(completeReviewText),U),null,2)+'\\n' must equal resultText.",
+      "checker": {
+        "bytes": 6056,
+        "git_blob_sha1": "77a7510b757559f3be5bc4b82195a9a174b44406",
+        "sha256": "12dcd62700548b866623982579d0b9c2b4656ea15c4b3989865617a3f821b306"
+      },
+      "checks": "9 execution files; 14 Python AST modules; YAML; 9 Bash bodies; pin heredoc AST; unchanged five observer helpers and original custody/process helpers; actual pure recipes() returns all original36; no Torch or HIA import/run.",
+      "context": {
+        "bytes": 43655,
+        "git_blob_sha1": "c74e2b1597be5a589dd03c4374608a1bceb31d5f",
+        "sha256": "d82f27061b63536610072b99992c564cf49e8ffa851e904e4b07fd38aff5482f"
+      },
+      "failures_preserved": [
+        "Static inverse deletion anchor was insufficient; proof metadata corrected with complete context, all nine execution bodies unchanged.",
+        "Local oversized write E2BIG occurred before process creation; split source materialization retained original bodies.",
+        "Executor report-read transport failure occurred after the successful source-only checker; no report body was received."
+      ],
+      "independent_V8": {
+        "checker": {
+          "bytes": 4481,
+          "git_blob_sha1": "23cfcfccdd9d031a1ff30034697bc712acf0b723",
+          "sha256": "9aac60bbd54bd92082c310a27cf9babda5aa35440ddf5e4fd4e534a0172f52f4"
+        },
+        "result": {
+          "bytes": 8324,
+          "git_blob_sha1": "23f37e4da4f120292e961e26d7975e91971464d9",
+          "sha256": "a9374a4f47a40eba2544c315f2922a48e9a7e50673bd13ec1379046af6fbd2c2"
+        },
+        "utility": {
+          "bytes": 4071,
+          "git_blob_sha1": "bac61b8b24676cd85ac0dcf41a9d7afd9748ae9d",
+          "sha256": "dff287b30eb1266caf635a0b68c811f5d8505801758cbf51578edbc8eca3443e"
+        }
+      },
+      "local_actual_SDK": {
+        "chunk_id": "70b02c",
+        "exit_code": 0,
+        "original_token_count": 31,
+        "output": "{\"HIA_executed\": false, \"Torch_executed\": false, \"YAML_parsed\": true, \"original_recipes\": 36, \"status\": \"PASS_SOURCE_ONLY\"}\n",
+        "wall_time_seconds": 0.160621848
+      },
+      "original_detailed_report_body": null,
+      "original_detailed_report_reason": "Executor disconnected before the read process was created. Original exit0 SDK, exact checker and exact context remain preserved. No synthetic replacement report is claimed."
+    },
+    "unchanged_original36_plan": {
+      "bytes": 30781,
+      "git_blob_sha1": "678ef38758acb7d6a83db1042a998e0e1be060fd",
+      "sha256": "6d703b6b849e014bd71e793b3cd791a8e1719ef6f97a07335a0237153fa9d3b2"
+    },
+    "whole_inverse_counts": {
+      "collector": 8,
+      "reader": 1,
+      "summary": 1,
+      "worker": 12,
+      "workflow": 18
+    }
+  },
+  "original_saved_core_and_all_owner_numeric_predicates_unchanged": true,
+  "runtime_only_permitted_changes": {
+    "added_native_files": [
+      "native/admission.py",
+      "native/formal_rebind.py",
+      "execution-binding.json"
+    ],
+    "comparison": [
+      "NATIVE_READER",
+      "ELF_SHA"
+    ],
+    "native_qualify": [
+      "ELF",
+      "COLD",
+      "bind body delegates to complete same-run formal rebind"
+    ],
+    "pure": [
+      "MANIFEST_SHA",
+      "ELF_SHA"
+    ],
+    "regenerated_manifest": "source-manifest.json"
+  },
+  "schema": "heptatorch.saved2090.original36.whole-module-inverse.v1",
+  "separate_controls19_not_counted": true,
+  "unknown_actuals_must_be_generated_by_unchanged_formal_source_and_two_fresh_cold_builds": true
+}

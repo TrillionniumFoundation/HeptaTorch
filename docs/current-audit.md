@@ -2,6 +2,16 @@
 
 完整目标由 [full-acceptance.json](../compatibility/full-acceptance.json) 固定。默认应用仍是已独立验收的 800 函数／15 单元；后继函数数表示内部源码规模，不是已完成的 PyTorch 声明数。当前完整原生声明、导数和系统合同闭合数仍为 **0／2,590、0／688、0／17**。
 
+## Saved2090原36完整集成入口（提交批次220）
+
+[十一份执行源](../evidence/typed-saved2090-native36-source-v1/README.md)将原正式SOURCE、两次38对象与链接、78实际工具进程及全部120产物比较，与同一次运行的36原生生命周期、纯读取和官方参考配对。新原生映像的身份只从该次完整SOURCE／cold收据获得，静态配置保持空值；21份运行时源码在全量重新绑定后才生成，UNBOUND静态预览在访问build之前明确拒绝。
+
+原36配方、SavedRun及全部Owner／数值／拒绝条件、原纯读取和比较函数体逐字保持。完整比较保留756×17快照字段、396有方向四字段关系、288 Saved事件及72真实Version拒绝；独立19控制不进分母。公开unpack仍显式detach，该有限门不授原始220身份、完整SavedVariable／autograd资格。
+
+独立复核在完整57输入／24080023字节上实际运行原13842字节checker，57676e exit0；10618字节结果与原件逐字一致。28 AST、19 shell、24步骤、三运行模块整逆及原formal pair五编辑整逆通过，九个pair helper与原正式37 helper保持。ROOT另将当前48旧输入逐个绑定已闭合父树、九新输入绑定完整新正文，复核四个完整正逆、两个原workflow及完整安装／四过程参考和封存路径。输入capsule最初whole lookup 404原样保留；十片完整重组后实际创建并全量读回同一3751751字节对象，未以摘要代替正文。
+
+新push CI结果独立等待，原215正式冷构建、原218参考和旧本地native36不转授本次数值资格。当前默认800／15及0／2590、0／688、0／17完整合同计数不变。
+
 ## 原F64失败帧的完整GET-only恢复入口（提交批次219）
 
 [七份新执行源](../evidence/f64-view2077-original-diagnostics-source-v1/README.md)只读原49486911778／152343781186／16856214237，完整788981579字节ZIP及全TAR通过后，恢复packet-controls全目录、5353762字节原report及manifest／checksums。固定三条元数据GET，storage redirect不带Authorization，contents／actions权限均read；不执行SOURCE、cold、ELF、Torch或重跑原失败job。
