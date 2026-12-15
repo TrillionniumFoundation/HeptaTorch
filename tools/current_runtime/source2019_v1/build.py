@@ -30,6 +30,54 @@ def write_json(path, value):
     path.write_text(json.dumps(value, sort_keys=True, indent=2, allow_nan=False) + "\n")
 
 
+class InputBindings:
+    """Bind complete files before construction and retain exact package censuses."""
+    def __init__(self, inputs, packages):
+        self.inputs, self.packages = inputs, packages
+
+    def bind(self, path, expected=None):
+        path = Path(path).absolute()
+        actual = identity(path)
+        if expected is not None and any(actual[k] != expected[k] for k in ("bytes", "sha256") if k in expected):
+            raise ValueError("declared complete input differs: " + str(path))
+        previous = self.inputs.get(str(path))
+        if previous is not None and previous != actual:
+            raise ValueError("previously bound input changed: " + str(path))
+        self.inputs[str(path)] = actual
+        return actual
+
+    @staticmethod
+    def files(directory):
+        paths = []
+        for path in sorted(Path(directory).rglob("*")):
+            if "__pycache__" in path.parts:
+                continue
+            if path.is_symlink():
+                raise ValueError("ordinary constructor package required: " + str(path))
+            if path.is_file():
+                paths.append(str(path.absolute()))
+        return paths
+
+    def package(self, directory):
+        directory = Path(directory).resolve(strict=True)
+        paths = self.files(directory)
+        if not paths:
+            raise ValueError("nonempty constructor package required: " + str(directory))
+        previous = self.packages.get(str(directory))
+        if previous is not None and previous != paths:
+            raise ValueError("constructor package census changed: " + str(directory))
+        for path in paths:
+            self.bind(path)
+        self.packages[str(directory)] = paths
+
+    def recheck(self):
+        for path, expected in list(self.inputs.items()):
+            self.bind(path, expected)
+        for directory, paths in self.packages.items():
+            if self.files(directory) != paths:
+                raise ValueError("constructor package census changed: " + directory)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, required=True)
@@ -51,18 +99,20 @@ def main():
     report = dict(schema="heptatorch.source2019-build.v1", status="RUNNING",
         expected_source_sha256=SOURCE_SHA256, repository=str(ROOT),
         source_constructors_modified=False, inherited_native_artifacts_used=False,
-        processes=[], source_stages=[], inputs={}, native_toolchain_rebuilt=False,
+        processes=[], source_stages=[], inputs={}, constructor_packages={}, native_toolchain_rebuilt=False,
         native_application_built=False, native_application_executed=False,
         torch_executed=False, runtime_qualified=False,
-        original_ancestor_cold_build_gates_executed=False, full_pytorch_rewrite_complete=False)
+        original_ancestor_cold_build_gates_executed=False, full_pytorch_rewrite_complete=False,
+        all_transitive_constructor_inputs_discovered=False,
+        input_scope="Coordinator, fixed pipeline manifest and all its repository inputs, complete direct constructor packages, and admitted native build packages/tools.")
+    bindings = InputBindings(report["inputs"], report["constructor_packages"])
 
     def save():
         write_json(output / "report.json", report)
 
     def run(label, script, arguments):
         script = script.resolve(strict=True)
-        before = identity(script)
-        report["inputs"][str(script)] = before
+        before = bindings.bind(script)
         command = [sys.executable, "-I", "-S", "-B", str(script), *map(str, arguments)]
         destination = output / "processes" / label
         destination.mkdir()
@@ -93,6 +143,7 @@ def main():
 
     def compose(label, package, arguments):
         target = stages / label
+        bindings.package(CURRENT / package)
         run(label, CURRENT / package / "compose.py", [*arguments, "--output", target])
         aggregate, admission = target / "aggregate.hepta", target / "source-admission.json"
         report["source_stages"].append(dict(stage=label, source=identity(aggregate),
@@ -101,6 +152,16 @@ def main():
         return aggregate
 
     try:
+        bindings.bind(Path(__file__).resolve())
+        pipeline = CURRENT / "rankn_source_pipeline_v1"
+        bindings.package(pipeline)
+        pipeline_manifest = json.loads((pipeline / "manifest.json").read_bytes())
+        for relative, expected in pipeline_manifest["repository_inputs"].items():
+            path = (ROOT / relative).absolute()
+            if path.resolve(strict=True) != path or not path.is_relative_to(ROOT):
+                raise ValueError("canonical declared pipeline repository input required: " + relative)
+            bindings.bind(path, expected)
+        report["pipeline_repository_inputs_bound"] = len(pipeline_manifest["repository_inputs"])
         run("float1660", CURRENT / "rankn_source_pipeline_v1/build.py", ["--output", stages / "float1660"])
         source = compose("common1877", "rankn_combined_v1", ["--float-source", stages / "float1660/aggregate.hepta"])
         source = compose("clone1888", "rankn_clone_common_v1", ["--parent", source])
@@ -137,8 +198,11 @@ def main():
             for path, expected in ((compiler, COMPILER_SHA256), (linker, LINKER_SHA256)):
                 if identity(path)["sha256"] != expected:
                     raise ValueError("fixed native tool identity required: " + str(path))
-                report["inputs"][str(path)] = identity(path)
+                bindings.bind(path, dict(sha256=expected))
             partition = CURRENT / "integrated_is_set_to1317_v1"
+            bindings.package(partition)
+            bindings.package(CURRENT / "linker_input32_v1")
+            bindings.bind(ROOT / "tools/stack_budget/inspect_stack.py")
             run("partition", partition / "partition_portable.py", [
                 "--runtime", output / "aggregate.hepta", "--rng", partition / "rng03.hepta",
                 "--owners", partition / "owners.hepta", "--name", "common-typed-view-combined216-v1",
@@ -154,13 +218,12 @@ def main():
             report.update(status="PASS_NATIVE_BUILD_ONLY", native_application_built=True,
                 native_sha256=build["native_sha256"], units=37,
                 native_build=identity(output / "native/build.json"), native_directory=str(output / "native"))
-        for path, expected in report["inputs"].items():
-            if identity(Path(path)) != expected:
-                raise ValueError("build input changed: " + path)
+        bindings.recheck()
         for row in report["source_stages"]:
             if identity(Path(row["source_path"])) != row["source"] or identity(Path(row["admission_path"])) != row["admission"]:
                 raise ValueError("source stage changed: " + row["stage"])
         report["all_inputs_unchanged"] = True
+        report["all_bound_constructor_package_censuses_unchanged"] = True
     except BaseException as error:
         report.update(status="FAIL_BUILD", error_type=type(error).__name__, error=str(error))
         raise

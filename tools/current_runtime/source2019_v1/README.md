@@ -30,6 +30,38 @@ receipt are `native/heptatorch` and `native/build.json`. The top-level
 stderr files, source identities and build status. Failed stages retain their
 partial outputs and original process streams. Retries use a new output directory.
 
+## Complete constructor input binding
+
+The coordinator binds its own source, the fixed rank-N pipeline manifest and
+every repository input named by that manifest before running any constructor.
+It also records every ordinary file in each direct constructor package, with
+its whole-file identity and exact package census. Final checks reject changed
+or missing files, a changed package census, and attempts to replace an already
+bound identity. The original constructor programs and source-stage expectations
+remain unchanged.
+
+This closes the previously observed omission of constructor-relative HIA
+kernel inputs from the parent coordinator's input map. The separate default2269
+execution checkpoint retains those exact original kernels and their declared
+identities. A fresh source reconstruction with the updated coordinator bound
+751 complete inputs across 17 constructor packages, including all 507 fixed
+pipeline repository inputs, and reproduced the exact2019 source above.
+
+`observed-input-bindings.json` records that run and four isolated negative
+controls using a copy of a real constructor kernel: changed bytes, a missing
+file, an added package file, and rebinding a changed file. Each control is
+rejected while preserving the original input identity.
+
+```sh
+python3 -I -S -B tools/current_runtime/source2019_v1/verify_inputs.py \
+  --build-directory /absolute/completed/source2019 \
+  --output /absolute/new/input-controls
+```
+
+The report states the admitted input scope explicitly. It does not claim that
+every possible transitive dependency has been discovered, and this observed
+source-only run does not transfer numerical or native execution qualification.
+
 ## Toolchain
 
 The tools are byte-pinned to the compiler and linker used by the existing
