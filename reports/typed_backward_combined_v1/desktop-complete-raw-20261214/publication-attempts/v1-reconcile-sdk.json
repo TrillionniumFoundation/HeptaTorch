@@ -1,0 +1,38 @@
+{
+  "audit_recorded": true,
+  "job": {
+    "args": [
+      "-I",
+      "-S",
+      "-B",
+      "-c",
+      "import hashlib,json,os,subprocess,sys,urllib.request\nfrom pathlib import Path\ndata=json.load(sys.stdin)\nroot=Path(\"/data/heptatorch-1b03-combined220-evidence-v1/github-publication-readback-v1\")\nroot.mkdir(parents=True,exist_ok=False)\nbase=\"https://raw.githubusercontent.com/TrillionniumFoundation/HeptaTorch/\"+data[\"commit\"]+\"/\"+data[\"folder\"]+\"/\"\ndownloads=[]\ndef fetch(name):\n url=base+name\n with urllib.request.urlopen(url,timeout=90) as response:\n  assert response.status==200\n  raw=response.read()\n downloads.append({\"name\":name,\"url\":url,\"bytes\":len(raw),\"sha256\":hashlib.sha256(raw).hexdigest()})\n with (root/name).open(\"xb\") as f:f.write(raw)\n return raw\nfor name,expected in data[\"expected_text\"].items():assert fetch(name)==expected.encode(),\"whole exact published producer\"\nfor part in data[\"manifest\"][\"parts\"]:\n raw=fetch(part[\"name\"])\n assert len(raw)==part[\"bytes\"] and hashlib.sha256(raw).hexdigest()==part[\"sha256\"],\"complete GitHub fragment\"\n assert hashlib.sha1(b\"blob \"+str(len(raw)).encode()+b\"\\0\"+raw).hexdigest()==part[\"git_blob_sha1\"]\ncommand=[sys.executable,\"-I\",\"-S\",\"-B\",str(root/\"reassemble.py\"),\"--directory\",str(root),\"--output\",str(root/data[\"manifest\"][\"archive_name\"])]\nwith (root/\"reassemble.stdout\").open(\"xb\") as out,(root/\"reassemble.stderr\").open(\"xb\") as err:\n run=subprocess.run(command,stdout=out,stderr=err,check=False)\nassert run.returncode==0,\"actual published reassembly helper failed\"\nobserver=json.loads((root/\"reassemble.stdout\").read_bytes())\nassert observer[\"status\"]==\"PASS_EXACT_ORIGINAL_ARCHIVE_REASSEMBLY\"\nassert (root/\"reassemble.stderr\").read_bytes()==b\"\"\nwhole=(root/data[\"manifest\"][\"archive_name\"]).read_bytes()\nassert len(whole)==data[\"manifest\"][\"bytes\"] and hashlib.sha256(whole).hexdigest()==data[\"manifest\"][\"sha256\"]\noriginal=Path(\"/data/heptatorch-1b03-combined220-evidence-v1/complete2043-desktop-builds-and-raw.tar.xz\")\nassert original.read_bytes()==whole\nreport={\"schema\":\"heptatorch.combined2043.actual-github-archive-readback.v1\",\n \"status\":\"PASS_ALL_PUBLISHED_FRAGMENTS_AND_ACTUAL_REASSEMBLY_MATCH_ORIGINAL_ARCHIVE\",\n \"commit\":data[\"commit\"],\"repository_directory\":data[\"folder\"],\"downloads\":downloads,\n \"archive\":{\"bytes\":len(whole),\"sha256\":hashlib.sha256(whole).hexdigest(),\"git_blob_sha1\":hashlib.sha1(b\"blob \"+str(len(whole)).encode()+b\"\\0\"+whole).hexdigest()},\n \"reassemble_argv\":command,\"reassemble_returncode\":run.returncode,\"reassemble_report\":observer,\n \"matches_original_desktop_archive_byte_for_byte\":True,\"all_published_producer_bytes_match_authored_source\":True,\n \"all4681_original_archive_members_previously_fully_rehashed\":True,\n \"whole_five_entry_matrix_qualified\":False,\"runtime_reexecuted\":False,\"full_pytorch_rewrite_complete\":False}\nwith (root/\"report.json\").open(\"x\") as f:f.write(json.dumps(report,sort_keys=True,indent=2)+\"\\n\")\nprint(json.dumps(report,sort_keys=True),flush=True)\n"
+    ],
+    "created_unix_ms": 1797320945191,
+    "cwd": null,
+    "env_keys": [],
+    "executable": "/usr/bin/python3.12",
+    "execution_mode": "operator",
+    "host": "desktop",
+    "id": "1a278ad2e27-10ced-1cb36",
+    "idempotency_key": "heptatorch-1b03-combined2043-github-publication-readback-v1",
+    "launch_error": "Remote launch outcome unavailable",
+    "launch_state": "launch_unknown",
+    "remote_job_dir": "/home/qian-qi/.local/state/hepta-runtime-mac-worker/jobs/1a278ad2e27-10ced-1cb36",
+    "request_digest": "9358e7648311186b1ef3f2d44a1b5a1f98bbeb6fdf7b8b045f61261c2c5d65d0",
+    "request_fingerprint": 10617490540407625835,
+    "ssh_target": "desktop-ts",
+    "system_jobctl": false,
+    "unit": "hepta-runtime-job-1a278ad2e27-10ced-1cb36"
+  },
+  "launch": null,
+  "retried_launch": false,
+  "reused": true,
+  "status": {
+    "automatic_retry": false,
+    "job_id": "1a278ad2e27-10ced-1cb36",
+    "outcome": "unknown",
+    "state": "status_unavailable",
+    "status_authoritative": false
+  }
+}
