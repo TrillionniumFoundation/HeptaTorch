@@ -1,0 +1,64 @@
+# Original F32 owned SGD with the pinned image16 linker
+
+This transparent adapter runs the unchanged
+`tests/unified_owned_sgd_v1/run.py` coordinator, its unchanged streaming native
+and pure workers, all 22 frozen original source files, and the actual Torch
+comparison. It changes only the separately selected fixed linker identity in
+the original build reader from the old 8 MiB image tool to the independently
+reproduced 16 MiB image tool.
+
+It first checks the complete original coordinator/support/reader hashes,
+the source-built image16 derivation, and unchanged input and stack limits.
+The original build reader still reads the entire selected source/ELF,
+compiler/linker, all source/object/stderr triples, complete link request and
+all real process receipts. The original twelve ownership-function checks and
+family discriminator check also execute unchanged. An explicit
+`image16-admission.json` records this adaptation, including after a later
+native gate failure. Passing admission never implies passing the native gate.
+
+## Run
+
+Use an existing complete cold build, including every file named by its input
+manifest and its native source/object/process artifacts. The old reader
+expects byte-identical copies of the build's fixed tools in
+`NATIVE/toolchain/stack-module-compiler` and
+`NATIVE/toolchain/stack-linker-session`; the latter must be image16
+`63ccc847f9e0ae61f2642922d8023e3e75d71ae5a37d66d7a994ee009947fc68`.
+All copied tool bytes are checked again by the original reader.
+
+First collect a new actual reference:
+
+```sh
+python3 -I -S -B tests/unified_owned_sgd_v1/collect.py \
+  --torch-python /absolute/venv/bin/python --wheel /absolute/fixed-torch.whl \
+  --output /absolute/new/reference
+```
+
+Keep the venv interpreter path without resolving its symlink. Then run the
+entire unchanged gate with the actual selected source/ELF hashes:
+
+```sh
+python3 -I -S -B tests/unified_owned_sgd_image16_v1/run.py \
+  --binary /absolute/native/heptatorch --reference /absolute/new/reference \
+  --torch-python /absolute/venv/bin/python --wheel /absolute/fixed-torch.whl \
+  --expected-source-sha FULL_SOURCE_SHA256 --expected-native-sha FULL_ELF_SHA256 \
+  --output /absolute/new/native21
+```
+
+The denominator is exactly original indices 1–13,15,18,19 plus all five
+trajectories of 64,64,64,64,32 updates. The final trajectory retains the full
+300-public-prefix population and both original capacity-growth events. All
+native cases run in fresh workers, followed serially by independent full pure
+replay workers. The complete original numerical comparison then executes with
+the fixed actual Torch wheel. All original error, state, Version, metadata,
+raw Owner, lifetime and eight-table reclamation predicates remain intact.
+
+The existing streaming implementation stores every structural record on disk;
+each native/pure worker retains its 768 MiB address-space bound. Use a disk
+location with enough space for full evidence. Neither individual four64-step
+prefix success nor `PASS_CURRENT_NATIVE21_AND_COMPLETE_PURE_REPLAY` is the
+final actual-Torch result. Only
+`PASS_UNIFIED_OWNED_SGD16_AND_LONG5_ACTUAL_TORCH` after all 288 updates and all
+original comparisons qualifies this limited F32 gate. No kind3 typed optimizer
+or full original35/whole-PyTorch qualification is implied.
+
