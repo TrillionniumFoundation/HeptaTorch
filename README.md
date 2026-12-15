@@ -1,5 +1,25 @@
 # HeptaTorch
 
+## Combined typed backward and layout candidate (2026-12-15)
+
+The [2,154-function HIA candidate](tools/current_runtime/dual_autograd_v1/README.md)
+combines both typed backward engines with expand, repeat/tile and unfold in
+one freshly compiled executable. On this exact image, **128 native children
+and 3,246 frames** pass the original typed-chain, branching, IEEE, mixed-Owner
+and shared-leaf gradient gates. The complete original44 capture replay is
+also preserved. The [execution records and accepted boundaries](tests/dual_autograd_v1/README.md)
+cover cross-entry gradient clear/rebind, retained public gradients, complete
+reference release and whole-Owner transaction rollback.
+
+The new runs use the stated historical fixed-Torch records and independent
+raw16 expectations; a fresh Torch run and the full legacy training corpus on
+this successor remain separate gates. The candidate keeps the existing
+per-engine restrictions and does not change default runtime selection.
+
+A [new source-built linker](reports/linker_image16_v1/README.md) has passed
+complete two-build comparison of 440 artifacts. Its 16 MiB image capacity
+is being checked with real applications beyond the original 8 MiB limit.
+
 ## Native typed backward integration (2026-12-15)
 
 The [complete autograd build](tools/current_runtime/autograd_v1/README.md) now
