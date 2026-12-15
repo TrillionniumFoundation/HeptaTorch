@@ -40,12 +40,35 @@ all 5,476 original files and 2,285,109,456 logical Owner bytes. The
 and [complete archive verification](reports/triangle_write_with_views_v1/strided216-library-verification.json)
 retain the original comparison and lifetime predicates on this exact image.
 
+The same 2350 executable has also completed these original regression groups.
+Every row below records a new execution and complete raw readback; prior image
+results are not transferred.
+
+| Original group | New same-image execution | Complete qualification |
+| --- | --- | --- |
+| Original76 | 76 cases, 82,503 frames and 481,580 original assertions; all 2,589 captured complete Owner files read | [Original76](reports/triangle_write_views_original35_v1/original76-index.json) |
+| F32 | 17 original numerical cases and all original/extension controls; 33 sessions, 8,194 frames and 2,624 complete Owner files | [F32](reports/triangle_write_views_original_f32_v1/index.json) |
+| Sum32 | 32 cases, 626 events, 64,415 frames and 460,075 original assertions; every two-endpoint Owner predicate replayed | [Sum32](reports/triangle_write_views_original35_v1/sum32-index.json) |
+| Live32 | All 32 original historical trajectories, 2,132 frames and 4,264 complete Owner comparisons | [Live32](tests/triangle_write_views_live32_v1/observed-local2350.json) |
+
+Sum32's independent reader consumes 19,247 complete Owner files and
+13,419,163,248 logical Owner bytes, including all 128,830 frame endpoints and
+2,621 ordinary error rollbacks. Live32's complete source, historical inputs,
+actual native captures and initial pre-native CLI failure are preserved in
+[the byte-verified Library archive](reports/triangle_write_views_live32_v1/library-preservation.json).
+These executions retain the explicit provided2330 parent route; default
+historical-parent reconstruction and the complete original35 corpus remain
+separate unfinished requirements.
+
 The [independent combined-image workflow](.github/workflows/hia-triangle-write-overlap.yml)
 rebuilds the pinned toolchain and entire2330 historical parent, cold-builds2350
 twice, creates a fresh private PyTorch reference, and requires all6660 original
 native comparisons, raw replay, both private-copy integrity controls, all48
-public probes, and complete final source/product readback. Its whole-run result
-remains pending. The first failed native compile and every bound input were
+public probes, the complete original216 strided-construction and lifetime gates,
+and complete final source/product readback. The added stages retain their actual
+command EOFs and bind all original6660 and216 inputs to one image through
+[the combined CI reader](tests/triangle_write_with_views_strided_ci_v1/README.md).
+Its whole-run result remains pending. The first failed native compile and every bound input were
 retained; the corrected layout removes only proven-unreachable blocks while
 preserving all reachable rank, dtype and shape predicates.
 
@@ -55,6 +78,9 @@ All216 actual constructions, original lifetime controls, 2,912 frames and 3,269
 Owner observations pass; its pure reader checks 5,451 files and 2,285,109,456
 logical Owner bytes. [The official record](reports/rankn_strided_view2326_v1/independent-complete-ci.json)
 keeps this construction qualification separate from triangular-write execution.
+The [complete official archive closure](reports/rankn_strided_view2326_v1/independent-ci-library-closure.json)
+checks all 26,666 original archive members and all 7,393 explicitly bound inputs,
+including the recorded system-Node copy mapping, after saving all 13 parts.
 Whole-PyTorch acceptance and full original35 promotion remain **HOLD**.
 
 ## Common native forward, autograd and training (2026-12-15)
