@@ -1,0 +1,11 @@
+# Native Int32 fill with complete inherited admission policies
+
+This source layer fixes the remaining dtype7 refusal on opcode163. The existing Int32 factory source already extends the complete scalar word validator to32 bits; this layer preserves that function byte for byte. It changes only the admission call inside the full original fill tensor function and adds three private copies of existing admission policies.
+
+The private index policy changes the original upper dtype bound from6 to7 while retaining the private dtype3 and gradient-state refusal. The full legacy view policy calls that private index policy for its original input and base checks. The entire current receiving view policy, including that image's own training and ownership behavior, is copied from the complete parent and redirects its single legacy-view call. All three original global functions remain unchanged.
+
+The complete write traversal, checked offset computation, physical byte writer, empty-input path, version overflow preflight and exactly one successful version increment are unchanged. Valid Int32 words range from0 through4294967295 and represent signed32-bit raw bits. This source layer extends no arithmetic or index-select entry. Its parent must already contain the exact complete Int32 width, descriptor and publication support.
+
+`patch.py` accepts the complete2323 factory image or complete2357 combined image and returns2326 or2360 functions. It records and checks every original whole-function inverse, all original fill helper identities, the whole source inverse, all native signatures and SSA, and the unchanged external call set. Its caller must reconstruct and admit the entire parent; the patch explicitly reports that it does not perform that ancestry reconstruction itself.
+
+The two fixed private HIA functions are retained physically. The third is derived from the actual complete receiving policy; substituting an older ancestry policy would discard that image's training behavior. Static source checks and composition remain separate from native execution. Full numerical, alias, version, empty, overflow, failure rollback and resource recovery gates must run freshly on the resulting image before qualification.

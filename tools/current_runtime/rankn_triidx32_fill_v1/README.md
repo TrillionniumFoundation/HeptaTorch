@@ -1,0 +1,3 @@
+# Complete2326 Int32 factory and fill image
+
+This source composer reconstructs the unchanged complete2323 factory source and its complete2313 parent inverse, then applies the three private fill-policy aliases. Both original source layers, publication checks, global view policies and every complete parent byte remain independently recoverable. The original full two-cold-build coordinator is retained through eight explicit whole-source edits. The resulting executable is a new image and requires fresh complete Int32 and original I64 numerical, lifetime, resource and raw replay qualification. Previous cold success or finite numerical results are not transferred.
