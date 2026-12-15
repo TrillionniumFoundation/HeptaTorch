@@ -2,6 +2,14 @@
 
 完整目标由 [full-acceptance.json](../compatibility/full-acceptance.json) 固定。默认应用仍是已独立验收的 800 函数／15 单元；后继函数数表示内部源码规模，不是已完成的 PyTorch 声明数。当前完整原生声明、导数和系统合同闭合数仍为 **0／2,590、0／688、0／17**。
 
+## 官方Saved219原36成功及ROOT完整回放（提交批次218）
+
+[原49490207168](../evidence/typed-saved219-reference49490207168-v1/README.md) attempt1／job152354754040／head674fd69a实际SUCCESS，全部17步骤与两artifact终态保留。原36完整JSONL由日志逐行原字节重建，716190字节／4542b526041211544ae6b6932217b1d7c03feedb0f658b889d9b7d5cf677fcb2，与compact成员相同。468检查点、756×17字段、396有方向四字段关系、288 Saved事件、错误0；1509513字节pretty JSON单独标为派生表示。
+
+ROOT整读1568243字节API、1357059字节日志及完整compact review，再实际运行原8243字节V8 checker；21118字节完整结果与716190字节原JSONL均逐字相同。八片重构3056862字节ZIP，原125成员／95正文／20969970字节及23参考记录全量核验。ROOT独立运行两个原接收脚本，只改各自一个物理根路径常量，4e4404 exit0，完整proof／原过程／来源文字相同；新目录及新物理记录如实保留，完整正逆和原SDK已在后续临时环境重置前封存。
+
+该官方门显式detach public unpack，对应已声明219语义；不授220原始TensorImpl身份、带梯度恢复、hooks／forward AD或backward资格。正式coupled native配对继续。原909569161字节primary仅有API元数据，compact缺12567安装正文；原CI安装custody通过不冒称本地重建。默认800／15及完整合同0／2590、0／688、0／17保持。
+
 ## 原始Tensor身份Saved220的2115源码及自身冷构建（提交批次217）
 
 [新wire220源码](../evidence/typed-saved-original220-source-v1/README.md)保留同原descriptor／UID，不复制几何或数值。新Saved持一个312私有引用及208节点引用，借由保留Tensor持有Storage／Version；公开句柄耗尽后仍保活，unpack再发布同一descriptor。仅六dtype、rank0..64的CPU无AD／无历史／非view根；完整SavedVariable、hooks、forward AD和非叶输出重建仍未授予资格。
