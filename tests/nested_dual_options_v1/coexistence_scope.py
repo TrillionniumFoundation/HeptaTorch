@@ -108,8 +108,9 @@ def execute_case(f,run,row):
                 if physical[name]["version_handle"]==physical["base"]["version_handle"]:expected["version_row"][3]+=1
                 need(live_w[name]==expected,
                      "successful legacy construction changes only exact existing graph, ViewInfo and Storage/Version retains")
-            release=(211,1,4,h,0,0,0,0)if opcode==218 else(opcode,1,10,h,0,0,0,0)
-            check_ack(run.call((release,),label=label+"-release-real-legacy-view"))
+            # The unchanged WireAdapter maps logical165 to native211 and back.
+            release_request=(165,1,4,h,0,0,0,0)if opcode==218 else(opcode,1,10,h,0,0,0,0)
+            check_ack(run.call((release_request,),label=label+"-release-real-legacy-view"))
             rollback_before,rm,ro,rp,rw,ra=state_capture(f,run,public,state,label+"-reclaimed-view-owner")
             need(rw==w and ro==owned and rp==physical,
                  "all existing complete mixed-graph witnesses and live roles return exactly after legacy reclamation")

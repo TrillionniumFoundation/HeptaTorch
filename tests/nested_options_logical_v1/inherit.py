@@ -9,7 +9,7 @@ import types
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 PARENT_HELPER_SHA = "1a439763632fb1b89137e9f49ab74880a70d0b605f27cd5a2da93c7f536d0b2b"
-RECEIVER_LEDGER_SHA = "e656b3e22809adb2c0c5ba8b5a87b59b40f550b44a23500bce36d01c3a85345d"
+RECEIVER_LEDGER_SHA = "1b583eab29c041bbd72525f338039586044c347f3b1521fc091ebaeea3eb910a"
 PARENT_DERIVED = {
     "run.py": {
         "bytes": 32823,
