@@ -57,3 +57,9 @@ also requires the complete combined Int32/dataflow image, all original receiving
 regressions, every full original numerical and Owner predicate, newly extended
 native populations, retained physical replay and allocation recovery. Reference
 success cannot qualify the native implementation or the full PyTorch rewrite.
+
+## Complete native executors on2357
+
+The four full original230/231 native and raw replay files are retained physically in the two extended packages. The native ledger reconstructs each whole file from its original with explicit image, source/module and population edits, then inverts every byte. All original numerical, transport, Owner, gradient, alias, release and refusal predicates remain; the complete scalar population is568 and the axis population330. The only physical Owner-reader change adds dtype7 with width4 to the original complete decoder.
+
+`native_check.py` validates those full inverses, imports all four executors without invoking the native application, counts all preserved and additional requests, and requires both native reference-reader functions to equal the separately revalidated original full functions. `native_adapters.py --family 230|231 --mode native|replay` runs a complete selected entry and binds both exact2357 cold builds through the original full artifact predicates. `execute.py` adds six fresh actual-reference/native/raw-replay stages to a same-image coordinator. It retains all774 original detached inputs, adds124 Int32 inputs, repeats all10 original gradient inputs and all105 original axis refusals, and replays354 complete structural numerical cases. The new total is15664 detached native reductions plus560 original gradient reductions. Source validation does not establish a numerical outcome; these entries require actual execution on the2357 image.
