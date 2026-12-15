@@ -11,6 +11,16 @@ The composition adds native overlap-aware triangular writes and the unchanged
 three-function true-view constructor, preserving every inherited non-router
 function. Full source inversion recovers the complete original2330 source.
 
+A separate [complete default-parent reconstruction](reports/triangle_write_with_views2350_v1/default-ancestor-build.json)
+has now passed. The original historical coordinators rebuilt the full2330
+ancestry and both2350 cold images; the unchanged final reader checks all
+1,351 bound files and31 original reports at the outer level, together with the
+complete recursive parent records. Across the declared ancestor and current
+builds, 11 native builds retain467 compile/link processes and1,445 products.
+The final source and executable match the identities above exactly. This
+build result preserves the first environment-warning failure separately and
+does not claim a new numerical execution.
+
 The same executable has passed all **48 original public-write protocol cases**:
 241 frames, 240 complete Owner observations, 48 stale-handle rollbacks, exact
 returned destination identity, shared Version changes, and no additional public
@@ -50,15 +60,19 @@ results are not transferred.
 | F32 | 17 original numerical cases and all original/extension controls; 33 sessions, 8,194 frames and 2,624 complete Owner files | [F32](reports/triangle_write_views_original_f32_v1/index.json) |
 | Sum32 | 32 cases, 626 events, 64,415 frames and 460,075 original assertions; every two-endpoint Owner predicate replayed | [Sum32](reports/triangle_write_views_original35_v1/sum32-index.json) |
 | Live32 | All 32 original historical trajectories, 2,132 frames and 4,264 complete Owner comparisons | [Live32](tests/triangle_write_views_live32_v1/observed-local2350.json) |
+| Bool27 | 27 original numerical cases, 36 native sessions, 6,099 frames and 12,198 full Owner endpoints | [Bool27](reports/triangle_write_views_original_historical_v2/bool27-index.json) |
+| Integral24 | 24 original numerical cases, 260 reference events, 29 native sessions and 29,008 full Owner endpoints | [Integral24](reports/triangle_write_views_original_historical_v2/integral24-index.json) |
 
 Sum32's independent reader consumes 19,247 complete Owner files and
 13,419,163,248 logical Owner bytes, including all 128,830 frame endpoints and
 2,621 ordinary error rollbacks. Live32's complete source, historical inputs,
 actual native captures and initial pre-native CLI failure are preserved in
 [the byte-verified Library archive](reports/triangle_write_views_live32_v1/library-preservation.json).
-These executions retain the explicit provided2330 parent route; default
-historical-parent reconstruction and the complete original35 corpus remain
-separate unfinished requirements.
+These numerical executions retain the explicit provided2330 parent route.
+The separate complete default-parent reconstruction above has now verified the
+same source and executable. Bool27 and Integral24 preserve their exact historical
+dtype-refusal failures under the unchanged original outer contract. The complete
+original35 corpus and default-runtime promotion remain unfinished.
 
 The [independent combined-image workflow](.github/workflows/hia-triangle-write-overlap.yml)
 rebuilds the pinned toolchain and entire2330 historical parent, cold-builds2350
@@ -82,6 +96,17 @@ The [complete official archive closure](reports/rankn_strided_view2326_v1/indepe
 checks all 26,666 original archive members and all 7,393 explicitly bound inputs,
 including the recorded system-Node copy mapping, after saving all 13 parts.
 Whole-PyTorch acceptance and full original35 promotion remain **HOLD**.
+
+## Direct-leaf strided autograd reference (2026-12-15)
+
+The new [fixed F32 rank5–64 reference](tests/rankn_strided_autograd_v1/REFERENCE.md)
+has completed2,088 actual PyTorch view constructions,8,352 backward calls and
+2,088 gradient clears. All actual calls succeed, including the fourth backward
+after a third call with `retain_graph=False`. Complete raw replay and private
+environment checks pass before and after execution. The population retains
+overlap, zero strides, empty tensors and views outside the leaf's logical span.
+These are actual reference observations for the new HIA implementation;
+native strided-autograd qualification remains a separate execution gate.
 
 ## Common native forward, autograd and training (2026-12-15)
 
