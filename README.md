@@ -1,5 +1,25 @@
 # HeptaTorch
 
+## Qualified original training and lifecycle regression on HIA2019 (2026-12-15)
+
+The same qualified2019 native image now also passes the complete original35-case
+training/lifecycle gate: **6,344 frames,2,590,274 numerical comparisons,11 provenance
+checks,4 positive and18 negative controls**. The original strict reader and all
+original numerical, Owner and lifecycle predicates execute unchanged. Complete
+private-reference custody checks17,482 installed files and12,567 wheel members
+before and after execution.
+
+The [qualification and exact scope](reports/common2019_original35_v1/qualification-2019-original35.md)
+and [complete raw archive](evidence/common2019-original35-complete/complete.tar.xz)
+are committed. All187 native evidence files are retained with preparation,
+source and earlier failure records:236 original files /44,100,060 bytes, with
+all237 tar members read back. Remote Git object identities and the actual
+successful archive/publication processes were independently checked.
+
+This is the original35-case group. The complete35-group /16,365-case corpus,
+its separate F64 views and canonical promotion remain open. The full PyTorch
+contract closure counts below remain unchanged.
+
 ## Qualified finite checkpoint: HIA2019 combined live-view VJP (2026-12-14)
 
 The **2,019-function,37-unit** combined native image passes the complete dedicated
