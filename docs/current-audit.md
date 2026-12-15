@@ -2,6 +2,12 @@
 
 完整目标由 [full-acceptance.json](../compatibility/full-acceptance.json) 固定。默认应用仍是已独立验收的 800 函数／15 单元；后继函数数表示内部源码规模，不是已完成的 PyTorch 声明数。当前完整原生声明、导数和系统合同闭合数仍为 **0／2,590、0／688、0／17**。
 
+## Owned2090正式SOURCE父目录修复（提交批次225）
+
+[原失败及最窄修复](../evidence/owned-sgd2090-formal-parent-fix-v1/README.md)完整保留。原run49504298857在正式SOURCE输出父目录的strict resolve处失败；输入127和隔离通过，后续所有产品阶段未执行。本次只在同一个SOURCE步骤前独占mkdir精确formal目录，50801→50863字节，完整反向删除恢复原workflow全部字节。原23步骤、126固定源、动态第127项workflow采样、SOURCE路径约束和所有数值／Owner／Version条件保持。
+
+6374字节checker实际8774e2 exit0，原／新38个shell语法通过；直接执行原SOURCE准入表达式的缺父目录失败、正确创建后通过、重复创建拒绝三种情况。ROOT完整正逆及三个当前源绑定通过；原完整失败API／日志、输入、检查器和1814字节报告均保存。此为启动前置修复，尚未新增SOURCE、cold、原生或Torch数值资格。新普通push CI待结果，原283公开state差异仍OPEN，默认800／15、完整合同0／2590、0／688、0／17保持。
+
 ## Saved2090原始正式构建完整验证（提交批次224）
 
 [原49495352864／job152371867458完整原件验证](../evidence/typed-saved2090-original215-full-custody-v1/README.md)通过。原2090 SOURCE为22845块／90104指令，两次38对象与链接共78工具过程，全部120产物一致；实际ELF为8056832字节／f1d2815b369be754b59efae4d7a05159268b07ec668d9c60cd7dcd96e36aa962。
