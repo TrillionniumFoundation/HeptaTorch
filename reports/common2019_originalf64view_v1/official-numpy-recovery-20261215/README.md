@@ -31,7 +31,21 @@ download; its complete 7021-byte stderr, 368-byte stdout, exit2 process record a
 outer failure are retained. Increasing the network read deadline in a new
 directory did not alter that earlier result.
 
-The actual NumPy import and literal numeric smoke test succeeded. At this commit,
-the original complete12567-member installed preparation has only been launched.
-The new full F64 numerical/Owner gate is still pending and no native-session
-success is claimed.
+The actual NumPy import and literal numeric smoke test succeeded. The original
+unmodified installed preparation then completed with authoritative exit 0 in
+job 1a279b4fe05-10ced-1d6a8. It verified all 12567 Torch members / 751277549
+bytes, while the complete 17482-file new private prefix remained physically
+unchanged before and after. This preparation executes neither Torch nor native
+numerical cases.
+
+The genuine official pip report is retained here byte for byte: 56699 bytes,
+SHA256 32b74c2a7c93f254cff9d252eaefbcfc96466b63691f6b08a843101efe39e742.
+It names the exact frozen files.pythonhosted.org URL, NumPy 2.3.5, requested=true,
+and the fixed wheel SHA256. Four contiguous complete SDK reads and the real
+read process authority are retained; the report has not been synthesized.
+
+The full original 1124-case / 1175-session numerical, Owner, resource and
+physical-replay gate was launched as job 1a279b746f2-10ced-1d6c8 using the
+unchanged original nineteen protocol-control expectations. The request and
+launch record are retained. It was still running at publication, so no native
+case or session success is claimed by this preparation receipt.
