@@ -1,0 +1,409 @@
+name: Complete combined training, layout, logical, Int32, triangle and unary qualification
+on:
+  push:
+    branches:
+      - main
+      - hia/continuation-20261215
+    paths:
+      - .github/workflows/hia-nested-unary-qualification.yml
+      - tools/current_runtime/nested_options_int32_v1/**
+      - tests/nested_options_int32_v1/**
+      - tests/nested_int32_qualification_v1/**
+      - tests/nested_unary_qualification_v1/**
+      - tests/nested_unary_factory_v1/**
+      - tests/nested_unary_dataflow_v1/**
+      - tests/nested_unary_triangle_v1/**
+      - tests/nested_unary_logical_v1/**
+      - tests/rankn_int32_unary_v1/**
+      - tests/rankn_i64_unary/**
+      - tests/rankn_i64_reduce/**
+      - tests/nested_triangle_forward_v1/**
+      - tests/rankn_triangle_v1/**
+      - tests/rankn_triangle_resources_v1/**
+      - tests/triangle_owned_training_v1/**
+      - tools/current_runtime/nested_options_int32_unary_v1/**
+      - tests/nested_options_int32_unary_v1/**
+      - tools/current_runtime/nested_options_triangle_v1/**
+      - tests/nested_options_triangle_v1/**
+      - tools/current_runtime/rankn_triangle_v1/**
+      - tools/current_runtime/rankn_int32_unary_v1/**
+      - tools/current_runtime/rankn_int32_dataflow_v1/**
+      - tools/current_runtime/rankn_int32_fill_v1/**
+      - tests/rankn_int32_dataflow_v1/**
+      - tests/nested_int32_factory_v1/**
+      - tests/rankn_triidx32_v1/**
+      - tests/rankn_int32_logical_v1/**
+      - tests/rankn_int32_logical230_v1/**
+      - tests/rankn_int32_logical231_v1/**
+      - tools/current_runtime/nested_options_logical_v1/**
+      - tests/nested_options_logical_v1/**
+      - tools/current_runtime/nested_dual_options_v1/**
+      - tests/nested_dual_options_v1/**
+      - tools/current_runtime/rankn_logical_reduce230_v1/**
+      - tests/rankn_logical_reduce230_v1/**
+      - tools/current_runtime/rankn_logical_axes231_v1/**
+      - tests/rankn_logical_axes231_v1/**
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hia-nested-unary-qualification-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  cold-build-and-complete-published-populations:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    env:
+      ATEN_CPU_CAPABILITY: avx2
+      OMP_NUM_THREADS: "1"
+      MKL_NUM_THREADS: "1"
+      OPENBLAS_NUM_THREADS: "1"
+      PYTHONDONTWRITEBYTECODE: "1"
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Check out current complete constructors and original numerical gates
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+          filter: blob:none
+          sparse-checkout: |
+            tools
+            tests
+            compatibility
+            validation
+            .github/workflows
+
+      - name: Check out the pinned HIA compiler source
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: f33d8da316de8fdf27b504371f1a5310997ff548
+          path: .toolchain/hepta
+          persist-credentials: false
+          fetch-depth: 1
+          filter: blob:none
+          sparse-checkout: |
+            hepta
+            tools
+            examples/hia_bootstrap
+            docs
+
+      - name: Parse every new Python entry point before expensive reconstruction
+        run: |
+          set -euo pipefail
+          python3.12 -I -S -B tests/nested_options_logical_v1/preflight.py --output "$RUNNER_TEMP/hia-nested-unary-qualification/evidence/original54-source-preflight.json"
+          python3.12 -I -S -B tests/nested_options_int32_v1/preflight.py --parent-report "$RUNNER_TEMP/hia-nested-unary-qualification/evidence/original54-source-preflight.json" --output "$RUNNER_TEMP/hia-nested-unary-qualification/evidence/int32-source-preflight.json"
+          python3.12 -I -S -B tests/nested_int32_qualification_v1/preflight.py --parent-report "$RUNNER_TEMP/hia-nested-unary-qualification/evidence/int32-source-preflight.json" --output "$RUNNER_TEMP/hia-nested-unary-qualification/evidence/original69-source-preflight.json"
+          python3.12 -I -S -B tests/nested_options_triangle_v1/preflight.py --parent-report "$RUNNER_TEMP/hia-nested-unary-qualification/evidence/int32-source-preflight.json" --output "$RUNNER_TEMP/hia-nested-unary-qualification/evidence/triangle-source-preflight.json"
+          python3.12 -I -S -B tests/nested_options_int32_unary_v1/preflight.py --parent-report "$RUNNER_TEMP/hia-nested-unary-qualification/evidence/triangle-source-preflight.json" --output "$RUNNER_TEMP/hia-nested-unary-qualification/evidence/unary-source-preflight.json"
+          python3.12 -I -S -B tests/nested_unary_triangle_v1/check.py --output "$RUNNER_TEMP/hia-nested-unary-qualification/evidence/triangle-original-gate-source-preflight.json"
+          python3.12 -I -S -B tests/nested_unary_qualification_v1/preflight.py --parent69-report "$RUNNER_TEMP/hia-nested-unary-qualification/evidence/original69-source-preflight.json" --current-report "$RUNNER_TEMP/hia-nested-unary-qualification/evidence/unary-source-preflight.json" --triangle-report "$RUNNER_TEMP/hia-nested-unary-qualification/evidence/triangle-original-gate-source-preflight.json" --output "$RUNNER_TEMP/hia-nested-unary-qualification/evidence/source-preflight.json"
+          root="$RUNNER_TEMP/hia-nested-unary-qualification"
+          mkdir -p "$root/evidence"
+          git rev-parse HEAD > "$root/evidence/repository-commit.txt"
+          git -C .toolchain/hepta rev-parse HEAD > "$root/evidence/toolchain-commit.txt"
+          python3.12 --version > "$root/evidence/host-python.txt"
+          node --version > "$root/evidence/source-generator-node.txt"
+
+      - name: Rebuild the fixed compiler, input32 linker and independent image16 linker
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/hia-nested-unary-qualification"
+          python3.12 -I -S -B tools/current_runtime/rankn_toolchain/bootstrap.py --upstream "$GITHUB_WORKSPACE/.toolchain/hepta" --output "$root/toolchain"
+          python3.12 -I -S -B tools/current_runtime/linker_input32_v1/build.py --upstream "$GITHUB_WORKSPACE/.toolchain/hepta" --stack-build "$root/toolchain/hepta-stack-budget" --output "$root/linker32"
+          python3.12 -I -S -B tools/current_runtime/linker_image16_v1/build.py --upstream "$GITHUB_WORKSPACE/.toolchain/hepta" --stack-build "$root/toolchain/hepta-stack-budget" --output "$root/linker16"
+
+      - name: Reconstruct every complete donor, compose2371, then cold-build twice
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/hia-nested-unary-qualification"
+          node_path="$(command -v node)"
+          python3.12 -I -S -B tools/current_runtime/nested_options_int32_unary_v1/build.py --compiler "$root/toolchain/hepta-stack-budget/native/stack-module-compiler" --linker "$root/linker32/generator-session-linker32" --linker-image16 "$root/linker16/generator-session-linker-image16" --node "$node_path" --output "$root/application" --timeout 1800
+          python3.12 -I -S -B tests/nested_unary_qualification_v1/binding.py --application "$root/application" --output "$root/evidence/cold-pair-before.json"
+
+      - name: Install the pinned reference and copy a complete private interpreter
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/hia-nested-unary-qualification"
+          evidence="$root/evidence"
+          python3.12 -m venv --copies "$root/installed-reference"
+          oracle="$root/installed-reference/bin/python"
+          oracle_url="$(python3.12 -I -S -B -c 'import json; w=json.load(open("compatibility/pytorch-oracle-lock.json"))["oracle"]["wheel"]; print(w["url"]+"#sha256="+w["sha256"])')"
+          "$oracle" -I -B -m pip download --disable-pip-version-check --no-cache-dir --no-deps --require-hashes --dest "$evidence/wheels" "$oracle_url"
+          "$oracle" -I -B -m pip install --disable-pip-version-check --no-cache-dir --no-compile --dry-run --ignore-installed --only-binary=:all: --report "$evidence/dependency-resolution.json" "$oracle_url" -r compatibility/pytorch-reference-requirements.txt
+          python3.12 -I -S -B tools/strict_private_reference_v1/dependencies.py plan --resolution "$evidence/dependency-resolution.json" --requirements "$evidence/reference-support.lock" --output "$evidence/dependency-plan.json"
+          "$oracle" -I -B -m pip install --disable-pip-version-check --no-cache-dir --no-compile --no-deps --require-hashes --force-reinstall --report "$evidence/support-install.json" -r "$evidence/reference-support.lock"
+          "$oracle" -I -B -m pip install --disable-pip-version-check --no-cache-dir --no-compile --no-deps --require-hashes --force-reinstall --report "$evidence/torch-install.json" "$oracle_url"
+          "$oracle" -I -B -m pip check
+          "$oracle" -I -B tools/strict_private_reference_v1/dependencies.py verify --plan "$evidence/dependency-plan.json" --prefix "$root/installed-reference" --output "$evidence/installed-dependencies.json"
+          python3.12 -I -S -B tools/strict_private_reference_v1/prepare.py --installed-prefix "$root/installed-reference" --wheel "$evidence/wheels/torch-2.15.0+cpu-cp312-cp312-manylinux_2_28_x86_64.whl" --output "$root/private-reference" --manifest "$evidence/private-copy-manifest.json" --report "$evidence/private-preparation.json"
+          "$root/private-reference/bin/python3.12" -I -B tools/strict_private_reference_v1/dependencies.py verify --plan "$evidence/dependency-plan.json" --prefix "$root/private-reference" --output "$evidence/private-dependencies-before.json"
+
+      - name: Execute all69 inherited, all9 original triangle and all8 unary stages on the same image
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/hia-nested-unary-qualification"
+          python3.12 -I -S -B tests/nested_unary_qualification_v1/run.py --application "$root/application" --prefix "$root/private-reference" --manifest "$root/evidence/private-copy-manifest.json" --output "$root/evidence/same-image" --timeout 5400
+
+      - name: Recheck reference dependencies and every cold build artifact after execution
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/hia-nested-unary-qualification"
+          "$root/private-reference/bin/python3.12" -I -B tools/strict_private_reference_v1/dependencies.py verify --plan "$root/evidence/dependency-plan.json" --prefix "$root/private-reference" --output "$root/evidence/private-dependencies-after.json"
+          python3.12 -I -S -B tests/nested_unary_qualification_v1/binding.py --application "$root/application" --output "$root/evidence/cold-pair-after.json"
+          python3.12 -I -S -B - "$root/evidence" <<'PY'
+          import json
+          from pathlib import Path
+          import sys
+          evidence = Path(sys.argv[1])
+          before = json.loads((evidence / "cold-pair-before.json").read_bytes())
+          after = json.loads((evidence / "cold-pair-after.json").read_bytes())
+          assert before == after, "complete cold-build custody changed during execution"
+          report = json.loads((evidence / "same-image/report.json").read_bytes())
+          assert report["status"] == "PASS_NESTED_UNARY_ALL86_SAME_IMAGE_POPULATIONS"
+          assert report["source_sha256"] == before["source_sha256"]
+          assert report["native_sha256"] == before["native_sha256"]
+          assert report["complete_private_reference_custody_before_and_after"]
+          assert report["complete_builds_and_source_inverses_unchanged"]
+          assert report["native_case_total_excluding_controls"] == 26526
+          assert report["fresh_reference_cases"] == 25618
+          assert report["native_training_cases"] == 1484
+          assert report["fresh_training_reference_cases"] == 1192
+          assert report["training"]["same_group_mixed_sgd_steps"] == 408
+          assert report["training"]["shared_leaf_mixed_sgd_steps"] == 40
+          assert report["training"]["both_engine_orders_in_one_owner_and_optimizer_executed"]
+          nested = report["nested_integration"]
+          assert nested["additional_native_cases"] == nested["additional_fresh_reference_cases"] == 176
+          assert nested["new_legacy_coexistence_successes"] == nested["new_legacy_coexistence_late_rollbacks"] == 352
+          assert nested["nested_training_backwards"] == 888 and nested["nested_training_views"] == 1776
+          assert nested["nested_training_extra_owner_rollbacks"] == 2664
+          assert nested["original_independent_engine_coupled88_retained"]
+          assert nested["complete_mixed_graph_raw_replay"] and nested["complete_training_physical_owner_readback"]
+          assert not nested["original_mode223_family_refusal_qualification_transferred"]
+          assert report["functions"] == before["functions"] == 2371
+          assert report["profile"] == before["profile"] == "nestedint32unary_2371"
+          assert report["all_required_gates_completed"] and not report["failures"]
+          assert report["required_gate_count"] == 86
+          assert report["receiving_native_case_total_excluding_controls"] == 13672
+          assert report["receiving_fresh_reference_cases"] == 12888
+          logical = report["logical_integration"]
+          assert len(logical["required"]) == 8
+          assert logical["detached_logical_cases"] == 489 and logical["logical_grad_input_cases"] == 5
+          assert logical["logical_reduction_results"] == 1497
+          assert logical["axis_cases"] == 285 and logical["axis_grad_input_cases"] == 5
+          assert logical["axis_reduction_results"] == 12030 and logical["axis_grad_reduction_results"] == 530
+          assert logical["axis_alias_results"] == 30 and logical["normalized_axis_refusals"] == 105
+          assert logical["native_logical_input_cases"] == logical["fresh_logical_input_cases"] == 784
+          assert logical["fresh_logical_reference_cases"] == 889 and logical["fresh_axis_refusal_cases"] == 105
+          assert logical["original_options_cases"] == 320 and logical["original_options_mismatches"] == 0
+          assert logical["both_complete_original_final_gates_passed"]
+          assert logical["every_original_numeric_owner_graph_lifetime_refusal_population_preserved"]
+          assert logical["original_options320_reused_only_from_this_same_fresh_image"]
+          assert logical["source_sha256"] == before["source_sha256"]
+          assert logical["native"] == before["complete_current_build"]["artifacts"]["heptatorch"]
+          assert not logical["old_image_qualification_transferred"]
+          assert report["original54_native_case_total_excluding_controls"] == 14456
+          assert report["original54_fresh_reference_cases"] == 13777
+          extended = report["int32_logical_integration"]
+          assert len(extended["required"]) == 6 and extended["functions"] == 2371
+          assert extended["source_sha256"] == before["source_sha256"]
+          assert extended["native"] == before["complete_current_build"]["artifacts"]["heptatorch"]
+          assert extended["native_logical_input_cases"] == extended["fresh_logical_input_cases"] == 908
+          assert extended["added_Int32_inputs"] == 124
+          assert extended["native_logical_reduction_results"] == 16224
+          assert extended["fresh_source_and_alias_reduction_results"] == 31328
+          assert extended["original_grad_reduction_results"] == 560
+          assert extended["original_axis_refusals"] == 105
+          assert extended["all_original_six_dtype_inputs_retained"]
+          assert extended["complete_native_and_raw_replay_passed"]
+          assert not extended["old_image_evidence_transferred"]
+          assert extended["populations"]["230"]["cases"] == 568
+          assert extended["populations"]["230"]["added_Int32_cases"] == 79
+          assert extended["populations"]["230"]["reduction_calls"] == 1704
+          assert extended["populations"]["230"]["full_native_result"]["lifetimes"] == 7
+          assert extended["populations"]["230"]["full_raw_replay"]["structural_numerical_cases"] == 24
+          assert extended["populations"]["231"]["cases"] == 330
+          assert extended["populations"]["231"]["added_Int32_cases"] == 45
+          assert extended["populations"]["231"]["reduction_calls"] == 13960
+          assert extended["populations"]["231"]["full_native_result"]["normalized_axis_refusals"] == 105
+          assert extended["populations"]["231"]["full_native_result"]["alias_reduction_calls"] == 35
+          assert extended["populations"]["231"]["full_raw_replay"]["structural_numerical_cases"] == 330
+          assert report["additional_seven_dtype_fresh_axis_refusals"] == 105
+          factory = report["int32_factory_integration"]
+          assert len(factory["required"]) == 6 and factory["functions"] == 2371
+          assert factory["source_sha256"] == before["source_sha256"]
+          assert factory["native"] == before["complete_current_build"]["artifacts"]["heptatorch"]
+          assert factory["native_factory_input_cases"] == 1404
+          assert factory["fresh_factory_input_cases"] == 1354
+          assert factory["mathematical_factory_inputs"] == 50
+          assert factory["factory_argument_refusals"] == 12
+          assert factory["native_factory_resource_sessions"] == 2
+          assert factory["actual_allocation_failures"] == 6
+          assert factory["native_factory_frames"] == 8554
+          assert factory["native_factory_owner_observations"] == 9979
+          assert factory["native_resource_frames"] == 16
+          assert factory["native_resource_owner_observations"] == 22
+          assert factory["full_native"]["successes"] == 1392
+          assert factory["full_raw_replay"]["actual_native_execution_in_this_reader"] is False
+          assert factory["full_resource_replay"]["native_executed"] is False
+          assert factory["original_changed_count_control"]["status"] == "PASS_CHANGED_COUNT_REJECTED"
+          assert factory["original_changed_count_control"]["original_value"] == 6
+          assert factory["original_changed_count_control"]["changed_value"] == 5
+          assert factory["all_original_factory_numeric_Owner_lifetime_error_and_resource_predicates_retained"]
+          assert factory["complete_native_and_raw_replay_passed"]
+          assert not factory["public_I64_entry_executed"] and not factory["old_image_evidence_transferred"]
+          dataflow = report["int32_dataflow_integration"]
+          assert len(dataflow["required"]) == 3 and dataflow["functions"] == 2371
+          assert dataflow["source_sha256"] == before["source_sha256"]
+          assert dataflow["native"] == before["complete_current_build"]["artifacts"]["heptatorch"]
+          assert dataflow["fresh_reference_cases"] == dataflow["native_factory_cases"] == 1940
+          assert dataflow["native_mutation_cases"] == dataflow["actual_mutation_reference_cases_embedded_in_factory_rows"] == 284
+          assert dataflow["native_input_cases_excluding_controls"] == 2224
+          assert dataflow["native_sessions"] == 2226 and dataflow["native_refusal_suites"] == 2
+          assert dataflow["successful_fill_calls"] == dataflow["full_owner_mutation_deltas"] == 852
+          assert dataflow["late_mutation_rollbacks"] == 852
+          assert dataflow["frames"] == 44958 and dataflow["owner_observations"] == 72718
+          assert dataflow["full_native"]["fill_domain_refusals"] == 1704
+          assert dataflow["full_native"]["stale_query_and_fill_refusals"] == 2556
+          assert dataflow["complete_replay_and_final"]["complete_original_raw_replay_and_final"]
+          assert dataflow["complete_replay_and_final"]["native_executed_in_replay"] is False
+          assert dataflow["complete_replay_and_final"]["Torch_executed_in_replay"] is False
+          assert dataflow["original_six_dtype_factory_cases_preserved"] == 1656
+          assert dataflow["actual_successful_Int32_fill_required"]
+          assert not dataflow["old_image_qualification_transferred"]
+          assert not dataflow["general_Int32_arithmetic_qualified"]
+          assert report["original69_native_case_total_excluding_controls"] == 18992
+          assert report["original69_fresh_reference_cases"] == 18084
+          triangle = report["triangle_forward_integration"]
+          assert len(triangle["required"]) == 9 and triangle["functions"] == 2371
+          assert triangle["native"] == before["complete_current_build"]["artifacts"]["heptatorch"]
+          assert triangle["source_sha256"] == before["source_sha256"]
+          assert triangle["fresh_reference_cases"] == triangle["native_input_cases"] == 4944
+          assert triangle["original_numerical_sessions"] == 156
+          assert triangle["original_resource_sessions"] == 12
+          assert triangle["actual_native_sessions"] == 168
+          assert triangle["outer_composite_native_stage_count"] == 1
+          assert triangle["original_native_child_gate_stages"] == 2
+          assert triangle["original_child_gate_stages"] == 5
+          assert triangle["native_children_are_not_inferred_from_outer_stage_count"]
+          assert triangle["whole_original_numeric_Owner_resource_and_reader_predicates"]
+          assert triangle["complete_original_final"]["original_successes"] == 4836
+          assert triangle["complete_original_final"]["original_argument_refusals"] == 108
+          assert triangle["complete_original_final"]["original_autograd_refusals"] == 24
+          assert triangle["complete_original_final"]["whole_physical_replays_completed"]
+          assert triangle["complete_original_final"]["original_count_corruption_control_completed"]
+          assert not triangle["complete_original_final"]["actual_native_execution_in_this_reader"]
+          assert not triangle["old_image_qualification_transferred"]
+          unary = report["unary_integration"]
+          assert unary["status"] == "PASS_COMPLETE_INT32_AND_ORIGINAL_I64_UNARY_ON_2371"
+          assert len(unary["required"]) == 8 and unary["functions"] == 2371
+          assert unary["native"] == triangle["native"] and unary["source_sha256"] == triangle["source_sha256"]
+          assert unary["native_unary_input_cases"] == unary["fresh_unary_input_cases"] == 2590
+          assert unary["native_unary_matrix_calls"] == 10360
+          assert unary["native_processes"] == 86
+          assert unary["actual_allocation_failures"] == unary["same_process_recovery_results"] == 8
+          assert unary["semantic_reader_controls"] == 22
+          assert unary["all_original_I64_predicates_and_populations_preserved"]
+          assert unary["complete_original_Int32_source_inverses_rechecked"]
+          assert unary["every_live_matrix_input_owned_byte_checked"]
+          assert unary["every_refused_and_readonly_transaction_complete_Owner_checked"]
+          assert unary["both_pure_readers_report_native_executed_false"]
+          assert unary["actual_same_image_native_and_full_raw_replay_passed"]
+          assert not unary["old_numerical_qualification_transferred"]
+          assert report["actual_native_outer_stages"] == 34
+          assert report["actual_native_leaf_gates"] == 35
+          assert report["compound_triangle_native_children"] == 2
+          assert report["required_outer_stages"] == 86
+          assert report["expected_final_outer_records_with_private_after"] == 87
+          assert report["native_input_case_counts_are_not_session_counts"]
+          assert report["pure_readers_are_not_native_execution"]
+          for pure in ("triangle-source-admission", "triangle-final",
+                       "replay-int32-unary", "reader-controls-int32-unary",
+                       "replay-i64-unary", "reader-controls-i64-unary"):
+              assert pure not in report["native_gates_admitted"]
+          assert len(report["gates"]) == 87
+          assert len(report["native_gate_processes_started"]) == len(report["native_gates_admitted"]) == 34
+          assert sorted(report["native_gate_processes_started"]) == sorted(report["native_gates_admitted"])
+          for pure in ("replay-int32-factory", "replay-int32-factory-resources", "replay-int32-dataflow"):
+              assert pure not in report["native_gates_admitted"]
+          preflight = json.loads((evidence / "source-preflight.json").read_bytes())
+          assert preflight["status"] == "PASS_ALL86_SOURCES_AND_COMPLETE_INVERSES"
+          assert preflight["functions"] == 2371 and preflight["own_python_source_count"] == 24
+          assert preflight["original_required_stage_count"] == 69
+          assert preflight["additional_required_stage_count"] == 17
+          assert len(preflight["required_stages"]) == 86
+          assert preflight["planned_native_input_cases_excluding_controls"] == 26526
+          assert preflight["planned_fresh_reference_cases"] == 25618
+          assert preflight["pure_readers_are_not_native_execution"]
+          assert preflight["planned_actual_native_outer_stages"] == 34
+          assert preflight["planned_actual_native_leaf_gates"] == 35
+          assert preflight["required_outer_stages"] == 86
+          assert preflight["completed_outer_records_with_final_private_after"] == 87
+          assert set(preflight["required_stages"]) | {"private-after"} == set(report["gates"])
+          assert not report["general_autograd_qualified"]
+          assert not report["full_pytorch_rewrite_complete"]
+          print(report["status"], report["source_sha256"], report["native_sha256"])
+          PY
+
+      - name: Preserve all source, toolchain, application, complete execution and partial failure evidence
+        if: always()
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/hia-nested-unary-qualification"
+          mkdir -p "$root/evidence"
+          python3.12 -I -S -B tools/archive_evidence.py --output "$RUNNER_TEMP/hia-nested-unary-qualification-archive" --root "runner-temp=$RUNNER_TEMP" --root "workspace=$GITHUB_WORKSPACE" --include runner-temp/hia-nested-unary-qualification/application --include runner-temp/hia-nested-unary-qualification/toolchain --include runner-temp/hia-nested-unary-qualification/linker32 --include runner-temp/hia-nested-unary-qualification/linker16 --include runner-temp/hia-nested-unary-qualification/evidence --include workspace/tools --include workspace/tests --include workspace/compatibility --include workspace/validation --include workspace/.github/workflows/hia-nested-unary-qualification.yml
+          python3.12 -I -S -B tools/current_runtime/nested_options_logical_v1/archive_check.py --bundle "$RUNNER_TEMP/hia-nested-unary-qualification-archive" --root "runner-temp=$RUNNER_TEMP" --root "workspace=$GITHUB_WORKSPACE" --member runner-temp/hia-nested-unary-qualification/application/native/heptatorch --member runner-temp/hia-nested-unary-qualification/application/cold2/native/heptatorch --member runner-temp/hia-nested-unary-qualification/toolchain/hepta-stack-budget/native/stack-module-compiler --member runner-temp/hia-nested-unary-qualification/linker16/generator-session-linker-image16 --output "$RUNNER_TEMP/hia-nested-unary-qualification-archive/native-member-readback.json"
+
+      - name: Upload the complete execution artifact
+        id: evidence
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: hia-nested-unary-qualification-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/hia-nested-unary-qualification-archive
+          if-no-files-found: error
+          compression-level: 6
+          retention-days: 14
+
+      - name: Retry a failed artifact upload once
+        id: evidence-retry
+        if: ${{ always() && steps.evidence.outcome == 'failure' }}
+        continue-on-error: true
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: hia-nested-unary-qualification-${{ github.run_id }}-${{ github.run_attempt }}-retry
+          path: ${{ runner.temp }}/hia-nested-unary-qualification-archive
+          if-no-files-found: error
+          compression-level: 6
+          retention-days: 14
+
+      - name: Require a finalized artifact identity
+        if: always()
+        env:
+          PRIMARY_OUTCOME: ${{ steps.evidence.outcome }}
+          PRIMARY_ID: ${{ steps.evidence.outputs.artifact-id }}
+          PRIMARY_DIGEST: ${{ steps.evidence.outputs.artifact-digest }}
+          RETRY_OUTCOME: ${{ steps.evidence-retry.outcome }}
+          RETRY_ID: ${{ steps.evidence-retry.outputs.artifact-id }}
+          RETRY_DIGEST: ${{ steps.evidence-retry.outputs.artifact-digest }}
+        run: |
+          set -euo pipefail
+          if [[ "$PRIMARY_OUTCOME" == success && "$PRIMARY_ID" =~ ^[1-9][0-9]*$ && "$PRIMARY_DIGEST" =~ ^[0-9a-f]{64}$ ]]; then
+            artifact_id="$PRIMARY_ID"
+            artifact_digest="$PRIMARY_DIGEST"
+          elif [[ "$RETRY_OUTCOME" == success && "$RETRY_ID" =~ ^[1-9][0-9]*$ && "$RETRY_DIGEST" =~ ^[0-9a-f]{64}$ ]]; then
+            artifact_id="$RETRY_ID"
+            artifact_digest="$RETRY_DIGEST"
+          else
+            printf 'The complete execution evidence lacks a finalized artifact identity.\n' >&2
+            exit 1
+          fi
+          printf 'Complete combined2371 execution evidence: artifact %s, SHA-256 %s.\n' "$artifact_id" "$artifact_digest" >> "$GITHUB_STEP_SUMMARY"
+          printf 'Scope requires all previous steps to pass: two complete2371 cold builds; every original69 training, nested, layout, AD, six-dtype and seven-dtype logical, Int32 factory, actual-OOM, mutation and physical readback stage; all9 triangle outer stages including all4944 fresh/native inputs,156 numerical sessions,12 actual resource sessions and all5 original child gates; all8 Int32 and original I64 unary stages with2590 fresh/native inputs,10360 matrix calls,86 native processes and8 actual allocation failures with recovery. Full86 required outer stages and87 completed records including final private-after are required, with34 native outer gates and35 native leaf gates because the triangle stage retains two native children. Main input totals are26526 native/25618 fresh; input cases, gate processes and runtime sessions are distinct. Every original count-tamper, raw replay, Owner rollback, source inverse, complete private reference, both cold builds and full archive predicate remains. Untested arithmetic, mixed-operation AD and full PyTorch require their own complete gates.\n' >> "$GITHUB_STEP_SUMMARY"
