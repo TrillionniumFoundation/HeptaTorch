@@ -1,0 +1,248 @@
+name: Nested logical plus native Int32 source and cold-build candidate
+on:
+  push:
+    branches:
+      - main
+      - hia/continuation-20261215
+    paths:
+      - .github/workflows/hia-nested-options-int32.yml
+      - tools/current_runtime/nested_options_int32_v1/**
+      - tests/nested_options_int32_v1/**
+      - tools/current_runtime/nested_options_logical_v1/**
+      - tests/nested_options_logical_v1/**
+      - tools/current_runtime/nested_dual_options_v1/**
+      - tests/nested_dual_options_v1/**
+      - tools/current_runtime/rankn_triidx32_v1/**
+      - tools/current_runtime/rankn_int32_dataflow_v1/**
+      - tools/current_runtime/triangle_captured_training_v1/**
+      - tools/current_runtime/rankn_triangle_indices_v1/**
+      - tools/current_runtime/triangle_integrated_v1/**
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hia-nested-options-int32-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  cold-build-and-complete-source-inverses:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
+    env:
+      ATEN_CPU_CAPABILITY: avx2
+      OMP_NUM_THREADS: "1"
+      MKL_NUM_THREADS: "1"
+      OPENBLAS_NUM_THREADS: "1"
+      PYTHONDONTWRITEBYTECODE: "1"
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Check out the complete source constructors and inherited qualification code
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+          filter: blob:none
+          sparse-checkout: |
+            tools
+            tests
+            compatibility
+            validation
+            .github/workflows
+
+      - name: Check out the pinned HIA compiler source
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: f33d8da316de8fdf27b504371f1a5310997ff548
+          path: .toolchain/hepta
+          persist-credentials: false
+          fetch-depth: 1
+          filter: blob:none
+          sparse-checkout: |
+            hepta
+            tools
+            examples/hia_bootstrap
+            docs
+
+      - name: Parse all original receiving and new Int32 source entries before reconstruction
+        run: |
+          set -euo pipefail
+          python3.12 -I -S -B tests/nested_options_logical_v1/preflight.py --output "$RUNNER_TEMP/hia-nested-options-int32/evidence/receiving-source-preflight.json"
+          python3.12 -I -S -B tests/nested_options_int32_v1/preflight.py --parent-report "$RUNNER_TEMP/hia-nested-options-int32/evidence/receiving-source-preflight.json" --output "$RUNNER_TEMP/hia-nested-options-int32/evidence/int32-source-preflight.json"
+          root="$RUNNER_TEMP/hia-nested-options-int32"
+          mkdir -p "$root/evidence"
+          git rev-parse HEAD > "$root/evidence/repository-commit.txt"
+          git -C .toolchain/hepta rev-parse HEAD > "$root/evidence/toolchain-commit.txt"
+          python3.12 --version > "$root/evidence/host-python.txt"
+          node --version > "$root/evidence/source-generator-node.txt"
+
+      - name: Rebuild the fixed compiler, input32 linker and independent image16 linker
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/hia-nested-options-int32"
+          python3.12 -I -S -B tools/current_runtime/rankn_toolchain/bootstrap.py --upstream "$GITHUB_WORKSPACE/.toolchain/hepta" --output "$root/toolchain"
+          python3.12 -I -S -B tools/current_runtime/linker_input32_v1/build.py --upstream "$GITHUB_WORKSPACE/.toolchain/hepta" --stack-build "$root/toolchain/hepta-stack-budget" --output "$root/linker32"
+          python3.12 -I -S -B tools/current_runtime/linker_image16_v1/build.py --upstream "$GITHUB_WORKSPACE/.toolchain/hepta" --stack-build "$root/toolchain/hepta-stack-budget" --output "$root/linker16"
+
+      - name: Reconstruct exact2345 and independent triangle donors, compose2357, and cold-build twice
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/hia-nested-options-int32"
+          node_path="$(command -v node)"
+          python3.12 -I -S -B tools/current_runtime/nested_options_int32_v1/build.py --compiler "$root/toolchain/hepta-stack-budget/native/stack-module-compiler" --linker "$root/linker32/generator-session-linker32" --linker-image16 "$root/linker16/generator-session-linker-image16" --node "$node_path" --output "$root/application" --timeout 1800
+          python3.12 -I -S -B tests/nested_options_int32_v1/binding.py --application "$root/application" --output "$root/evidence/cold-pair.json"
+
+      - name: Require the complete cold-source result and explicit unexecuted numerical scope
+        run: |
+          set -euo pipefail
+          python3.12 -I -S -B - "$RUNNER_TEMP/hia-nested-options-int32" <<'PY'
+          import json
+          from pathlib import Path
+          import sys
+          root = Path(sys.argv[1])
+          candidate = json.loads((root / "application/candidate.json").read_bytes())
+          source = json.loads((root / "application/composed/source-admission.json").read_bytes())
+          binding = json.loads((root / "evidence/cold-pair.json").read_bytes())
+          preflight = json.loads((root / "evidence/int32-source-preflight.json").read_bytes())
+          assert candidate["status"] == "PASS_NESTED_OPTIONS_INT32_NATIVE_BUILD_ONLY"
+          assert binding["status"] == "PASS_COMPLETE_NESTED_OPTIONS_INT32_COLD_PAIR"
+          assert source["status"] == "PASS_COMPLETE_NESTED_OPTIONS_INT32_SOURCE_INVERSES"
+          assert preflight["status"] == "PASS_COMPLETE_SOURCE_AST_AND_INVERSES"
+          assert preflight["own_python_source_count"] == 5
+          assert preflight["explicit_python_source_count"] == 23
+          assert preflight["original_receiving_python_source_count"] == 68
+          assert preflight["literal_hook_negative_controls"] == 3
+          assert preflight["unchanged_scoped_publication_count"] == 3
+          assert len(preflight["complete_dataflow_source_preflight"]["cases"]) == 4
+          assert candidate["functions"] == source["functions"] == binding["functions"] == 2357
+          assert candidate["repository_source_constructor_files_modified"] is False
+          assert candidate["inherited_factory_paths_extended"] is True
+          assert candidate["native_dataflow_functions_changed"] == 4
+          assert candidate["native_dataflow_literal_edits"] == 5
+          assert candidate["original_six_dtype_full_same_image_regressions_required"] is True
+          assert "source_constructor_mutation" not in candidate
+          assert source["inherited_factory_paths_extended"] is True
+          assert source["original_six_dtype_full_same_image_regressions_required"] is True
+          assert binding["profile"] == "nestedint32_2357"
+          assert candidate["prefix"] == source["prefix"] == "hianestedint32"
+          assert candidate["source_sha256"] == source["source"]["sha256"] == binding["source_sha256"]
+          assert candidate["native_sha256"] == binding["native_sha256"]
+          assert len(candidate["cold_builds"]) == 2
+          assert candidate["cold_builds"][0]["native"] == candidate["cold_builds"][1]["native"]
+          assert source["parent_functions"] == 2345 and source["unchanged_parent_functions"] == 2332
+          assert len(source["added_functions"]) == 12 and len(source["changed_parent_functions"]) == 13
+          assert len(source["exact_receiving_hook_inverses"]) == 8
+          assert len(source["factory_changed_parent_functions"]) == 9
+          assert source["factory_unchanged_parent_functions"] == 2336
+          assert source["factory_complete_parent_inverse"]
+          assert source["complete_final_dataflow_parent_inverse"]
+          assert source["complete_final_to_original2345_source_inverse"]
+          dataflow = source["complete_final_int32_dataflow_proof"]
+          assert dataflow["parent"] == source["factory_source"]
+          assert dataflow["source"] == source["source"] and dataflow["functions"] == 2357
+          assert dataflow["complete_parent_inverse"]
+          assert len(dataflow["changed_functions"]) == 4
+          assert sum(row["edits"] for row in dataflow["changed_bodies"].values()) == 5
+          assert len(dataflow["unchanged_required_helpers"]) == 10
+          assert dataflow["new_functions"] == dataflow["new_opcodes"] == []
+          assert not dataflow["runtime_qualified"]
+          assert source["complete_parent_inverse"] and source["complete_original_int32_donor_inverse"]
+          assert source["complete_original_indices2313_inverse"]
+          assert source["complete_independent_triangle_source_inverse"]
+          assert source["all_complete_receiving_and_donor_admissions_reexecuted"]
+          assert source["complete_audit_provenance_replayed"]
+          assert len(source["complete_direct_helper_identities"]) == 26
+          assert len(source["complete_unchanged_int32_kernels"]) == 4
+          assert len(source["complete_unchanged_scoped_constructors"]) == 2
+          assert len(source["complete_unchanged_scoped_publication_functions"]) == 3
+          assert len(source["complete_scoped_function_original_inverses"]) == 5
+          assert len(source["complete_count_dependency_closures"]) == 2
+          assert source["no_session_family_selector"]
+          assert source["no_public_I64_triangle_entry_imported"]
+          assert source["no_triangle_autograd_entry_imported"]
+          assert source["complete_original_logical_bodies_before_explicit_dataflow_layer_unchanged"]
+          assert len(source["complete_original_general_dataflow_bodies_before_explicit_patch"]) == 2
+          assert source["all_final_logical_admission_changes_have_complete_original_body_inverses"]
+          assert source["opcode"] == 60015 and source["protocol_version"] == 1
+          assert source["dtype_id"] == 7 and source["dtype_width"] == 4
+          assert source["output_rank"] == 2 and source["output_pair_limit"] == 8388608
+          assert source["general_Int32_constructor_source_admitted"]
+          assert source["Int32_logical_source_admitted"] and not source["Int32_arithmetic_admitted"]
+          assert not source["private_dtype3_admitted"]
+          assert not candidate["native_application_executed"] and not candidate["tests_executed"]
+          assert not source["native_executed"] and not source["actual_Torch_executed"]
+          assert not source["original_receiving_populations_executed_on_this_image"]
+          assert not source["original_Int32_populations_executed_on_this_image"]
+          assert not binding["native_executed"] and not binding["runtime_qualified"]
+          assert not source["old_image_evidence_transferred"] and not source["runtime_qualified"]
+          assert not candidate["old_native_qualification_transferred"] and not candidate["runtime_qualified"]
+          assert not candidate["full_pytorch_rewrite_complete"]
+          print(binding["status"], binding["source_sha256"], binding["native_sha256"])
+          PY
+
+      - name: Preserve complete source, cold-build and partial failure evidence with native byte readback
+        if: always()
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/hia-nested-options-int32"
+          mkdir -p "$root/evidence"
+          includes=()
+          for part in application toolchain linker32 linker16 evidence; do
+            if [[ -e "$root/$part" ]]; then
+              includes+=(--include "runner-temp/hia-nested-options-int32/$part")
+            fi
+          done
+          python3.12 -I -S -B tools/archive_evidence.py --output "$RUNNER_TEMP/hia-nested-options-int32-archive" --root "runner-temp=$RUNNER_TEMP" --root "workspace=$GITHUB_WORKSPACE" "${includes[@]}" --include workspace/tools --include workspace/tests --include workspace/compatibility --include workspace/validation --include workspace/.github/workflows/hia-nested-options-int32.yml
+          python3.12 -I -S -B tools/current_runtime/nested_options_logical_v1/archive_check.py --bundle "$RUNNER_TEMP/hia-nested-options-int32-archive" --root "runner-temp=$RUNNER_TEMP" --root "workspace=$GITHUB_WORKSPACE" --member runner-temp/hia-nested-options-int32/application/native/heptatorch --member runner-temp/hia-nested-options-int32/application/cold2/native/heptatorch --member runner-temp/hia-nested-options-int32/toolchain/hepta-stack-budget/native/stack-module-compiler --member runner-temp/hia-nested-options-int32/linker16/generator-session-linker-image16 --output "$RUNNER_TEMP/hia-nested-options-int32-archive/native-member-readback.json"
+
+      - name: Upload the complete source and cold-build artifact
+        id: evidence
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: hia-nested-options-int32-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/hia-nested-options-int32-archive
+          if-no-files-found: error
+          compression-level: 6
+          retention-days: 14
+
+      - name: Retry a failed artifact upload once
+        id: evidence-retry
+        if: ${{ always() && steps.evidence.outcome == 'failure' }}
+        continue-on-error: true
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: hia-nested-options-int32-${{ github.run_id }}-${{ github.run_attempt }}-retry
+          path: ${{ runner.temp }}/hia-nested-options-int32-archive
+          if-no-files-found: error
+          compression-level: 6
+          retention-days: 14
+
+      - name: Require a finalized artifact identity
+        if: always()
+        env:
+          PRIMARY_OUTCOME: ${{ steps.evidence.outcome }}
+          PRIMARY_ID: ${{ steps.evidence.outputs.artifact-id }}
+          PRIMARY_DIGEST: ${{ steps.evidence.outputs.artifact-digest }}
+          RETRY_OUTCOME: ${{ steps.evidence-retry.outcome }}
+          RETRY_ID: ${{ steps.evidence-retry.outputs.artifact-id }}
+          RETRY_DIGEST: ${{ steps.evidence-retry.outputs.artifact-digest }}
+        run: |
+          set -euo pipefail
+          if [[ "$PRIMARY_OUTCOME" == success && "$PRIMARY_ID" =~ ^[1-9][0-9]*$ && "$PRIMARY_DIGEST" =~ ^[0-9a-f]{64}$ ]]; then
+            artifact_id="$PRIMARY_ID"
+            artifact_digest="$PRIMARY_DIGEST"
+          elif [[ "$RETRY_OUTCOME" == success && "$RETRY_ID" =~ ^[1-9][0-9]*$ && "$RETRY_DIGEST" =~ ^[0-9a-f]{64}$ ]]; then
+            artifact_id="$RETRY_ID"
+            artifact_digest="$RETRY_DIGEST"
+          else
+            printf 'The complete source and cold-build evidence lacks a finalized artifact identity.\n' >&2
+            exit 1
+          fi
+          printf 'Nested Int32 source and cold-build evidence: artifact %s, SHA-256 %s.\n' "$artifact_id" "$artifact_digest" >> "$GITHUB_STEP_SUMMARY"
+          printf 'Scope requires every prior step: complete2357-to2345 receiving inverse and original2323-to2313 donor inverse; explicit eight whole type hooks; unchanged four Int32 kernels, five private constructor/publication functions and two internal I64 count helpers; exact26 direct helper identities and complete dependency closures; a separate four-function/five-edit Int32 construction and logical layer with a second entire source inverse; two independent source-bound2357 cold builds; complete byte/mode/native-member archive readback. No tensor request or Torch reference ran. Source admission includes Int32 creation, clone and logical input paths; it does not establish numerical qualification. Public I64 triangle entries and general Int32 arithmetic remain absent. Every original receiving54 numerical stage and the complete Int32 actual/math/raw/OOM/counter controls, together with the added Int32 dataflow reference population, require fresh same-image execution before qualification. Full PyTorch remains unqualified.\n' >> "$GITHUB_STEP_SUMMARY"
