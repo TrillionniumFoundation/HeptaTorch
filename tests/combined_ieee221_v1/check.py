@@ -14,7 +14,7 @@ PINS = {
     "source-edits.json": "26d91edbaa7f3fa64116785685656854b64279ce57b2b47bec2aed11162eba88",
     "derive.py": "dce4fec6ec86ec4f2da4e73717e1e31945f1caa3eeccfc0e3768bf7c07b236ec",
     "prepare.py": "bb29bac53dfa5f52bad62374cd3226a6038b2dee8314eb207a643882a275c4d5",
-    "run.py": "e65cccc80727ac0ecbf4591acb7b72e1a85594adf7f23ed3498b513e91b75603"
+    "run.py": "63c1aa53847b2f0fde417e8d515c8dd0d3fea802d81809b5061412f55aa5faed"
 }
 
 

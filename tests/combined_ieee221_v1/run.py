@@ -116,7 +116,10 @@ def main():
         gate = out/"prepared/gate"
         expected_files = preparation.expected_files(h,derived,admission,application,before)
         h.need(prepared["status"] == "PASS_CURRENT2345_IEEE221_ALL148_PREPARATION_ONLY"
-               and prepared["staged_files"] == 41 and prepared["complete_source_admission"] == admission
+               and prepared["staged_files"] == 41
+               # Frozen case plans contain tuples; the prepared report uses JSON arrays.
+               # Compare every field through the exact complete preparation serializer.
+               and prepared["complete_source_admission"] == json.loads(preparation.canonical(admission))
                and prepared["source_sha256"] == h.SOURCE_SHA and prepared["native_sha256"] == h.NATIVE_SHA
                and prepared["staged"] == {str(gate/name):h.identity(raw) for name,raw in sorted(expected_files.items())},
                "independently reproduced whole41 producer population and full source inverses")
