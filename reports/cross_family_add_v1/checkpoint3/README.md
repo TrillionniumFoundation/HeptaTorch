@@ -1,0 +1,5 @@
+# Complete Add92 physical-gate implementation checkpoint
+
+The source stage passed AST parsing, complete original execution/reader/gate byte inverses and the independent fixed action census. This checkpoint does not claim actual Add92 native or pure replay completion. Both corrected native cold images and actual fixed Torch92 reference are recorded in checkpoint2; their full independent current129/parent527/frozen2230 binding is in progress.
+
+The new native population is 64 supported plus 28 explicit native refusals. Its independent planned observations are 9,656 full17 snapshots (164,152 fields), 452 successful backward events and whole-Owner late rollbacks, 164 distinct gradient generations, 432 view/geometry/provenance Hold lifetimes and 88 terminal Add lifetimes. The actual Torch reference contains all 92 original inputs including its own successful results outside the native scope; its 9,852 snapshots are not relabeled as native results. Original mixed88/500-backward regression remains a separate required gate. Real allocator fault/recovery controls are explicitly outstanding.

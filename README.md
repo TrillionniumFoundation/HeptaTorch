@@ -1426,3 +1426,9 @@ The original 485-case numeric-predicate group now passes on the exact common2019
 
 [The qualification](reports/common2019_numeric485_v1/README.md) explicitly records the single unknown-control location change from opcode125 to 65535, with the original error4 and complete rollback predicates retained. [All 14,042 original files / 261,830,505 bytes](evidence/common2019-numeric485-complete), both earlier failed attempts and every Git publication stream are preserved. This adds one original35 group / 485 cases on this image; it does not qualify a later runtime or independent CI.
 
+
+## Complete terminal Add2281 and inherited mixed88
+
+The HIA family224 runtime now passes the full Add92 gate and the unchanged inherited88 gate on the same independently rebuilt 2281-function image. The shared-tail GC admission fix preserves all other 2279 original bodies and the entire original enqueue under an explicit alias. Add92 completes 452 backwards and 452 late rollbacks; inherited88 completes 500 and 500. Both original pure readers consumed all 3,075 and 2,675 raw files respectively.
+
+[The exact qualification](reports/cross_family_add_v2/README.md) includes two current cold builds, complete parent ancestry and [all 10,990 original raw files](evidence/cross-family-add2281-complete). Independent [CI run 49600747196](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/49600747196) is queued at this checkpoint. Real allocator-failure qualification and broader autograd domains remain open. This separate runtime gate adds no original35 cases and does not close a complete PyTorch contract.
