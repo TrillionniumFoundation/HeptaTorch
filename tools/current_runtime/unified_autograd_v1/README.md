@@ -164,3 +164,9 @@ The original 25 test sources and full recorded Torch fixture are reused by
 empty get/clear neutrality and failed/mixed transactions. Full finite, fresh
 Torch, layout and wider runtime gates must bind the same actual executable
 before combining their results into a broader claim.
+
+## Independent full-private-reference guarded2191 qualification
+
+A fresh cold build of the exact guarded2191 source and7e9d7b59 native image passes the original284-case regression and all64 fresh actual-Torch cases. The reference interpreter, support files and all12,567 immutable wheel members are independently checked; all17,482 installed files remain byte- and mode-identical before and after. The complete7,255-file raw archive and process/publisher records have been pushed.
+
+See [the complete build and348-case report](../../../reports/unified2191_autograd348_v1/README.md). The original local reports retain their original scope fields. The new report adds an independent complete private-installation execution and does not claim that the earlier collector performed that custody check. Cross-family autograd, full PyTorch contracts and other gate populations retain their separate status.
