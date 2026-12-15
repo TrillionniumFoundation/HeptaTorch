@@ -1,0 +1,5 @@
+# Complete evidence for the bounded raw recovery
+
+These independent source successors follow the actual retained raw publication HTTP408 failure. They bind the exact new raw publisher and remote reader, retain every full batch receipt and the complete four-shard plan, and preserve every Git/HTTP byte directly or by an exact independently verified raw-blob range. Each source has an actual exit0 AST/write/read check and an explicit whole-file inverse to its prior implementation. No numerical gate, prior failure record, source archive or reference byte changes.
+
+The sealer and proof publisher have not executed at this source checkpoint. The ongoing raw publisher's final exact tree and actual terminal process, every full remote blob and decoded archive, and both actual terminal streams remain required. The native qualification stays the separately completed finite F64 no-AD1124/1175 result with17 unchanged plus2 explicit typed control expectations. No new automatic backward, original35 group, or full PyTorch coverage is claimed.
