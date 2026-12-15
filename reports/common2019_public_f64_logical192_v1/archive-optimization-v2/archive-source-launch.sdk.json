@@ -1,0 +1,36 @@
+{
+  "audit_recorded": true,
+  "job": {
+    "args": [
+      "-I",
+      "-S",
+      "-B",
+      "-c",
+      "import ast,hashlib,json,os,stat,sys\nfrom pathlib import Path\np=json.load(sys.stdin);root=Path(\"/home/qian-qi/heptatorch-1b03-public192-evidence-v1\");out=root/\"control-v2\"\nassert not out.exists();out.mkdir()\ndef ident(path):\n a=path.lstat();assert stat.S_ISREG(a.st_mode)\n raw=path.read_bytes();z=path.lstat()\n assert(a.st_dev,a.st_ino,a.st_mode,a.st_size,a.st_mtime_ns,a.st_ctime_ns)==(z.st_dev,z.st_ino,z.st_mode,z.st_size,z.st_mtime_ns,z.st_ctime_ns)\n return {\"bytes\":len(raw),\"sha256\":hashlib.sha256(raw).hexdigest(),\"mode\":stat.S_IMODE(a.st_mode)}\nfor name,text in p[\"files\"].items():\n (out/name).write_bytes(text.encode())\n if name.endswith(\".py\"):ast.parse(text,filename=str(out/name))\nfor name in (\"verify_archive.py\",\"qualification-launch.sdk.json\",\"qualification-authority.sdk.json\",\"qualification-complete-streams.sdk.json\"):\n raw=(root/\"control-v1\"/name).read_bytes();(out/name).write_bytes(raw)\n assert(root/\"control-v1\"/name).read_bytes()==raw\noriginal=(root/\"control-v1/archive_public192_v1.py\").read_text();inverse=p[\"files\"][\"archive_public192_v2.py\"]\nfor e in reversed(json.loads(p[\"files\"][\"archive-driver-source-inverse.json\"])[\"edits\"]):\n assert inverse.count(e[\"after\"])==e[\"count\"];inverse=inverse.replace(e[\"after\"],e[\"before\"])\nassert inverse==original and hashlib.sha256(original.encode()).hexdigest()==\"14115e43089bcd007d0d07b6e706566fed347f1dd311109f7932b29c7e90d5c7\"\nauthority=json.loads(p[\"files\"][\"previous-archive-authority.sdk.json\"])\nassert authority[\"state\"]==\"cancelled\"and authority[\"exit_code\"]==-15 and authority[\"cancelled\"]is True and authority[\"output_complete\"]is True\nprior=[root/\"control-v1\",root/\"archive-process-v1\"]\nfor name in (\"archive-v1\",\"archive-report-v1.json\",\"archive-readback-v1.json\",\"complete-original-public192-source-build-reference-and-raw-v1.tar.xz\"):\n q=root/name\n if q.exists():prior.append(q)\nprior.extend(sorted(root.glob(\".archive-v1-*\")))\nfiles={}\nfor q in prior:\n for f in sorted(q.rglob(\"*\"))if q.is_dir()else[q]:\n  if f.is_file():\n   assert not f.is_symlink();files[str(f.relative_to(root))]=ident(f)\nold={\"roots\":[str(q.relative_to(root))for q in prior],\"files\":files,\"cancelled_job_id\":authority[\"job_id\"],\"cancelled_exit_code\":-15,\"numeric_qualification_transferred\":False}\n(out/\"previous-archive-inputs.json\").write_text(json.dumps(old,sort_keys=True,indent=2)+\"\\n\")\nreport={\"status\":\"PREPARED_EQUIVALENT_INDEXED_ARCHIVE_V2_NOT_RUN\",\"files\":{q.name:ident(q)for q in sorted(out.iterdir())},\"whole_original_driver_inverse_exact\":True,\"whole_original_packer_inverse_exact\":True,\"retained_old_archive_roots\":old[\"roots\"],\"retained_old_files\":len(files),\"retained_old_bytes\":sum(x[\"bytes\"]for x in files.values()),\"old_tar_present\":any(q.name.startswith(\".archive-v1-\")or q.name==\"archive-v1\"for q in prior),\"root_free_bytes\":os.statvfs(root).f_bavail*os.statvfs(root).f_frsize}\n(root/\"archive-optimization-v2/source-stage.json\").write_text(json.dumps(report,sort_keys=True,indent=2)+\"\\n\")\nprint(json.dumps(report,sort_keys=True))\n"
+    ],
+    "created_unix_ms": 1797358358523,
+    "cwd": null,
+    "env_keys": [],
+    "executable": "/usr/bin/python3.12",
+    "execution_mode": "operator",
+    "host": "desktop",
+    "id": "1a27ae80ffb-10ced-1e355",
+    "idempotency_key": "public192-complete-indexed-archive-v2-source-and-cancelled-v1-full-preservation-20261215",
+    "launch_error": null,
+    "launch_state": "launched",
+    "remote_job_dir": "/home/qian-qi/.local/state/hepta-runtime-mac-worker/jobs/1a27ae80ffb-10ced-1e355",
+    "request_digest": "1f21760eb28bae49bc93d66bc570e117b2feb3a7bd953ce6f3458b551bb25d7b",
+    "request_fingerprint": 2243203894904335945,
+    "ssh_target": "desktop-ts",
+    "system_jobctl": false,
+    "unit": "hepta-runtime-job-1a27ae80ffb-10ced-1e355"
+  },
+  "launch": {
+    "backend": "systemd",
+    "launcher_pid": null,
+    "ok": true,
+    "unit": "hepta-runtime-job-1a27ae80ffb-10ced-1e355"
+  },
+  "local_record_pending": false,
+  "reused": false
+}
