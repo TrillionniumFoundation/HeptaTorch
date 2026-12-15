@@ -3,9 +3,9 @@
 This transparent adapter runs the unchanged
 `tests/unified_owned_sgd_v1/run.py` coordinator, its unchanged streaming native
 and pure workers, all 22 frozen original source files, and the actual Torch
-comparison. It changes only the separately selected fixed linker identity in
-the original build reader from the old 8 MiB image tool to the independently
-reproduced 16 MiB image tool.
+comparison. It selects the independently reproduced 16 MiB linker identity
+in the original build reader and performs whole-input identity checks with
+bounded memory. The original numerical and ownership predicates remain intact.
 
 It first checks the complete original coordinator/support/reader hashes,
 the source-built image16 derivation, and unchanged input and stack limits.
@@ -15,6 +15,44 @@ all real process receipts. The original twelve ownership-function checks and
 family discriminator check also execute unchanged. An explicit
 `image16-admission.json` records this adaptation, including after a later
 native gate failure. Passing admission never implies passing the native gate.
+
+## Complete input checks with bounded memory
+
+The actual comparator body is loaded from its fixed, unchanged source. Its
+initial official-wheel identity expression uses the already pinned
+`StreamInputs.hash_file` implementation instead of allocating the complete
+209,530,490-byte wheel as one Python byte string. A checked AST derivation
+replaces exactly that expression in the whole original `actual_torch`
+function; all version, commit, AVX2, immutable-member, wheel-size and SHA256
+predicates execute unchanged.
+
+The same existing streamed hash implementation rechecks every bound input
+after comparison. It reads every byte and preserves the ordinary-file test,
+all seven metadata fields, exact length and SHA256 comparisons. Semantic file
+reads and JSON decoding retain the original implementation. The actual
+comparator still executes all five complete original numeric traversals and
+both complete 12,567-member Torch installation checks. Its separate
+`streamed-recheck-admission.json` is bound into the supervisor receipt and
+records the complete-byte denominator and peak process RSS.
+
+The first full run passed all 21 native cases and all 21 separate complete
+pure replays. The actual comparator was then killed with signal 9 after
+writing numerical observations and the installation-after record. A second,
+diagnostic comparison with only the final recheck streamed was also killed
+before its installation-before record. Both failures remain failures;
+neither implies a completed actual comparison. A third diagnostic, with both
+identity checks streamed, was killed after the installation-before record.
+All three failures and their producer identities remain preserved. The exact
+cause of signal 9 was not independently established.
+
+After 421 MB of this task's verified, Library-archived duplicate raw files
+were reclaimed and concurrent work was coordinated, the same complete
+streaming comparator exited 0: all 3,736 queries and 10,632 numeric values
+passed, all 288 updates were present, and all 12,567 installed members were
+unchanged. Peak process RSS was 286,076 KiB. This diagnostic verifies the
+complete comparator; it does not replace a successful full coordinator run.
+Both initial and final identities still consume every byte. The complete
+native21 gate is run again with the fixed adapter.
 
 ## Run
 

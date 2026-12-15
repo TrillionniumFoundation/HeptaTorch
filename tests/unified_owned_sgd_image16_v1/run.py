@@ -11,6 +11,9 @@ ORIGINAL = ROOT / "tests/unified_owned_sgd_v1"
 COORDINATOR_SHA = "a54ee99d63a56e5ddc144e428bd1b99e5bcc4566477114d75397ad8cb32e4a77"
 SUPPORT_SHA = "1709f322b35d4a55dd06c0a7345ebfe5691a659b1bc00528d4ddedaab1009d49"
 READER_SHA = "e9f701389222e79d4eca3a2b142ec18339a02e94933496f2aff806867308dc18"
+COMPARISON_ADAPTER_SHA = "c2447684be5d0d4b2a1b965c7a67fb8873427b600a556fce056a66c83cf6f280"
+COMPARATOR_SHA = "7297282189848561aa37a85fc73570f712cd042fabbb9a4b2bcd0fa6d70b6d6e"
+STREAM_SHA = "b8480f442020e00f0a8ac00119b42a685f8182b30daf3bfc5b79e7f85f28a5d9"
 OLD_LINKER = "8f3da261f5ef3924460897031a23ed1eb4d69cac9537e8da87a6cea738cf4417"
 NEW_LINKER = "63ccc847f9e0ae61f2642922d8023e3e75d71ae5a37d66d7a994ee009947fc68"
 
@@ -33,12 +36,16 @@ def prepare():
     need = support.need
     coordinator_raw = support.Inputs().read(ORIGINAL / "run.py", COORDINATOR_SHA)
     original_bind = support.bind_build
+    original_supervise = support.supervise
     selected = {}
 
     def bind_image16(inputs, binary, source_sha, native_sha):
         inputs.read(Path(__file__).absolute(), wrapper_pin)
         inputs.read(support_path, SUPPORT_SHA)
         inputs.read(ORIGINAL / "run.py", COORDINATOR_SHA)
+        inputs.read(HERE / "compare.py", COMPARISON_ADAPTER_SHA)
+        inputs.read(ORIGINAL / "compare.py", COMPARATOR_SHA)
+        inputs.read(ORIGINAL / "stream_store.py", STREAM_SHA)
         build = inputs.json(binary.parent / "build.json")
         proof = build["linker_image16_derivation"]
         need(build["linker_sha256"] == NEW_LINKER and build["limits"]["image_bytes"] == 16777216
@@ -82,7 +89,29 @@ def prepare():
             typed_optimizer_support_claimed=False)
         return value
 
+    def supervise_complete_comparison(python, script, arguments, output):
+        need(Path(script).absolute() == (ORIGINAL / "compare.py").absolute(),
+             "only the original actual numerical comparison uses the streaming adapter")
+        proof_inputs = support.Inputs()
+        proof_inputs.read(HERE / "compare.py", COMPARISON_ADAPTER_SHA)
+        proof_inputs.read(ORIGINAL / "compare.py", COMPARATOR_SHA)
+        proof_inputs.read(ORIGINAL / "stream_store.py", STREAM_SHA)
+        receipt = original_supervise(python, HERE / "compare.py", arguments, output)
+        proof_path = Path(output) / "streamed-recheck-admission.json"
+        proof = proof_inputs.json(proof_path)
+        need(proof["status"] == "PASS_COMPLETE_STREAMED_INPUT_RECHECK"
+             and proof["actual_torch_comparison_complete"] is True
+             and proof["adapter"]["sha256"] == COMPARISON_ADAPTER_SHA
+             and proof["original_comparator_sha256"] == COMPARATOR_SHA
+             and proof["original_stream_store_sha256"] == STREAM_SHA,
+             "complete unchanged actual comparator and complete streamed input recheck")
+        proof_inputs.recheck()
+        receipt["complete_streamed_input_recheck"] = support.identity(proof_inputs.read(proof_path))
+        selected["complete_streamed_input_recheck"] = receipt["complete_streamed_input_recheck"]
+        return receipt
+
     support.bind_build = bind_image16
+    support.supervise = supervise_complete_comparison
     spec = importlib.util.spec_from_file_location("image16_original_owned_sgd_coordinator", ORIGINAL / "run.py")
     coordinator = importlib.util.module_from_spec(spec)
     exec(compile(coordinator_raw, str(ORIGINAL / "run.py"), "exec", dont_inherit=True, optimize=0), coordinator.__dict__)
