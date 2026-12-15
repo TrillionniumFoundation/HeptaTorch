@@ -9,6 +9,18 @@
 
 
 
+## narrow_copy60002独立2276 HIA源码、cold和72×2有限native（提交批次247）
+
+[完整实现与原件](../evidence/rankn-narrow-copy60002-own2276-v1/README.md)发布33份原生产源和完整7105735字节聚合，固定main7fbd的2269父端点，候选SHA256bac325283d202f6c1f65a5fdcce14d8ee56ba09c630028fcb9e5215dca0d8125。2268非dispatcher体逐字不变，原command完整委托，新增七函数／完整父逆。源码2276函数／24379块／98739指令／41单元；CPU六dtype、rank1–64、noAD forward，独立连续Storage和Version。正负dim及start先于length的精确错误顺序保持；Bool连续源原字节和非连续源转连续逻辑0/1分别处理，官方reader不归一化。AD/out/symbolic/sparse/accelerator未实现。
+
+自身41新对象＋link共42工具实际0；新ELF8691712字节／f9e30ae680006faf89d022bb5bc7284002a1f00fd6ad8eb1d1c845c88c426583，独立main image16工具。原cold reader核129产物＋2工具／49原输入。原72配方×两释放顺序实际144生命周期、2160帧、3168完整Owner、1152快照／19584字段；独立pure全2030原件实际0。144个子进程三流EOF与终态完整，原父工具展示截断边界保留。
+
+ROOT执行未改6356字节V8 checker，33源551384字节、25固定依赖2507713字节、14证据、1＋20＋12整逆及2269父聚合逆通过，994字节结果payload逐字复现。25依赖经Git完整直接树绑定固定main。18实际原片两整归档核对后，ROOT session89368→ee259f实际0，使用未改restorer全文读取cold199成员／189正文71070102字节和native_history2593成员／2259正文6429680字节，四原执行报告同归档正文逐体一致，没有重跑native或Torch。
+
+旧初态sentinel/page预期与真实fill后query Version预期两次reader失败及完整前后体保留，HIA未改。官方14文件staging和12 AST有原0 SDK，但完整physical报告未运输后丢失；Torch和strict19584字段比较仍null，保留原12567安装体、900秒监督和strict lock，不转移其它API资格。
+
+与2296组合的2303源码／cold／共存是独立身份，不能继承2276或2296有限结果；默认800／15及完整合同0/2590、0/688、0/17保持，原283和64866 UNKNOWN未重放。
+
 ## 固定main2275＋Saved60001的2296函数、42对象cold及原20首例失败（提交批次246）
 
 [完整源码及原件](../evidence/typed-saved-adleaf60001-main7fbd-source-v1/README.md)发布12份生产源，以固定main7fbd4dc0的weight_decay2275为父。候选7169339字节／39cc470e7cbead686035b2f109b0c2ed9a8e246fb94c637ca1039f7ee3041acb。2271旧函数逐字不变、四整替换、21新增；16原Saved体不变、五兼容适配。ROOT逐一核全部2275父体、32保护体及两向整聚合逆，216源1811418字节和四构建源28606字节经完整直接Git树绑定固定main，独立60001父输入另绑当前工作树。

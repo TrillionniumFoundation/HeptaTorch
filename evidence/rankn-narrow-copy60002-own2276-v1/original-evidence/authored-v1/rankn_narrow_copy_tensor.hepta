@@ -1,0 +1,54 @@
+fn rankn_narrow_copy_tensor(s:mutbuf,source:u64,dim:u64,start_at:u64,length:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,source:u64,dim:u64,start_at:u64,length:u64)
+  v1:u64 = call(s,source) {"function":"rankn_views_admit"}
+  v2:u64 = const() {"value":1}
+  v3:bool = compare.eq(v1,v2)
+  branch v3 rank(s,source,dim,start_at,length) failed()
+block rank(rank_s:mutbuf,rank_source:u64,rank_dim:u64,rank_start_at:u64,rank_length:u64)
+  v4:u64 = call(rank_s,rank_source) {"function":"dptr"}
+  v5:u64 = call(rank_s,v4) {"function":"getw"}
+  v6:u64 = const() {"value":0}
+  v7:bool = compare.ne(v5,v6)
+  branch v7 dimension(rank_s,rank_source,rank_dim,rank_start_at,rank_length,v5) unsupported(rank_s)
+block dimension(dimension_s:mutbuf,dimension_source:u64,dimension_dim:u64,dimension_start_at:u64,dimension_length:u64,dimension_rank:u64)
+  v8:u64 = call(dimension_s,dimension_rank,dimension_dim) {"function":"rankn_i64_dim_normalize"}
+  v9:u64 = const() {"value":0}
+  v10:bool = compare.ne(v8,v9)
+  branch v10 length_sign(dimension_s,dimension_source,dimension_start_at,dimension_length,v8) failed()
+block length_sign(length_sign_s:mutbuf,length_sign_source:u64,length_sign_start_at:u64,length_sign_length:u64,length_sign_axis1:u64)
+  v11:u64 = const() {"value":9223372036854775808}
+  v12:bool = compare.lt(length_sign_length,v11)
+  branch v12 range(length_sign_s,length_sign_source,length_sign_start_at,length_sign_length,length_sign_axis1) unsupported(length_sign_s)
+block range(range_s:mutbuf,range_source:u64,range_start_at:u64,range_length:u64,range_axis1:u64)
+  v13:u64 = const() {"value":1}
+  v14:u64 = int.sub.wrap(range_axis1,v13)
+  v15:u64 = call(range_s,range_source) {"function":"rankn_shape_base"}
+  v16:u64 = const() {"value":8}
+  v17:u64 = int.mul.wrap(v14,v16)
+  v18:u64 = int.add.wrap(v15,v17)
+  v19:u64 = call(range_s,v18) {"function":"getw"}
+  v20:u64 = const() {"value":9223372036854775808}
+  v21:bool = compare.ge(range_start_at,v20)
+  v22:u64 = int.add.wrap(range_start_at,v19)
+  v23:u64 = select(v21,v22,range_start_at)
+  v24:bool = compare.le(v23,v19)
+  branch v24 extent(range_s,range_source,v14,v23,range_length,v19) index_error(range_s)
+block extent(extent_s:mutbuf,extent_source:u64,extent_axis:u64,extent_start_at:u64,extent_length:u64,extent_size:u64)
+  v25:u64 = int.sub.wrap(extent_size,extent_start_at)
+  v26:bool = compare.le(extent_length,v25)
+  branch v26 make(extent_s,extent_source,extent_axis,extent_start_at,extent_length) unsupported(extent_s)
+block make(make_s:mutbuf,make_source:u64,make_axis:u64,make_start_at:u64,make_length:u64)
+  v27:u64 = call(make_s,make_source,make_axis,make_start_at,make_length) {"function":"rankn_narrow_copy_make"}
+  ret(v27)
+block unsupported(unsupported_s:mutbuf)
+  v28:u64 = const() {"value":7}
+  v29:u64 = call(unsupported_s,v28) {"function":"terror"}
+  ret(v29)
+block index_error(index_error_s:mutbuf)
+  v30:u64 = const() {"value":2}
+  v31:u64 = call(index_error_s,v30) {"function":"terror"}
+  ret(v31)
+block failed()
+  v32:u64 = const() {"value":0}
+  ret(v32)
+end
