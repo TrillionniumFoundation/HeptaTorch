@@ -4,7 +4,7 @@ import math,struct,hashlib,inspect
 from pathlib import Path
 import gradient_observer
 from adview_observer import BASE_ZERO_WORDS,VIEW_ZERO_WORDS
-from observer import need
+from observer import need,TAG
 MAGIC=0x4849414348323231
 class Memory(gradient_observer.Memory):
     def _base_layout(self,token,*,public=None):
