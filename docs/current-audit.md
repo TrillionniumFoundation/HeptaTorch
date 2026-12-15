@@ -2,6 +2,16 @@
 
 完整目标由 [full-acceptance.json](../compatibility/full-acceptance.json) 固定。默认应用仍是已独立验收的 800 函数／15 单元；后继函数数表示内部源码规模，不是已完成的 PyTorch 声明数。当前完整原生声明、导数和系统合同闭合数仍为 **0／2,590、0／688、0／17**。
 
+## Saved219官方独立36入口与Owned-SGD两原CI成功（提交批次213）
+
+[九份Saved官方执行源](../evidence/typed-saved219-reference-source-v1/README.md)保持原36完整配方、五个原观察helper、17字段和四向关系。通过真正MulBackward的_saved_other观察SavedVariable，公开unpack显式detach；因此该门只针对已声明detached219语义，未授予原始SavedVariable TensorImpl身份、autograd元数据／hooks／forward AD等完整合同。原始saved身份、Version变化返回或异常以及弱引用释放全部按实际记录，不按native预填。
+
+ROOT整读原reference30祖先review并逐体匹配五个前身，再执行原V8 checker，8324字节完整结果逐字一致；十二／八／一／一／十八处整逆全部通过。十一共享依赖及2090聚合体绑定当前212树，八个本地输入加十一共享与聚合体共20输入、工作流自触发共21路径。原Python source-only实际0，14 AST、9 Bash、YAML、纯36配方检查均完成；断连后原7474字节详细报告完整恢复，不重跑或伪造，原失败运输及历史missing标志保留。实际官方运行和严格native／reference对照继续待结果。
+
+[Owned-SGD两原210运行](../evidence/owned-sgd210-actual-success-v1/README.md)均真实SUCCESS：native49479776857/job152320155349、reference-only49479776759/job152320155635，均head8169c216、attempt1。ROOT完整核对165970／103009字节原API包与116628／63629字节原日志，保留未重序列化的完整原关键JSON。原reference-only完成24及五组288步；coupled native独立完成自身2044／37／117、16原配方及五组64/64/64/64/32步、21子进程、16138帧、33099 Owner、全pure、官方3736查询／10632值比较。失败0、最大绝对误差9.5367431640625e-7、Version例外0；全来源／安装custody和最终after门均通过。
+
+这些成功只适用各自已冻结的范围。ROOT尚未在本节回收或回放全量与compact产物正文；原283 public explicit-state差异仍OPEN，原35组／2077／2090统一验收继续，默认800／15与0／2590、0／688、0／17不变。
+
 ## 2077承接原F64完整1124／1175验收入口（提交批次212）
 
 [十五份正式新源](../evidence/f64-view2077-formal-source-v1/README.md)包含十四份独立tools/ci辅助源和一个push workflow，原tests/f64_view只在新stage中按完整77项映射覆写，仓库原件保持。新入口以自己的原Python解析SOURCE、双38对象及120全产物、完整私有官方参考驱动原1124张量案例和1175原生会话，随后完整pure、前后输入重绑及全量与compact原件上传。
