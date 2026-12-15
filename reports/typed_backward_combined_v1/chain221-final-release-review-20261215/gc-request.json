@@ -1,0 +1,13 @@
+{
+  "host": "desktop",
+  "executable": "/usr/bin/python3.12",
+  "args": [
+    "-I",
+    "-S",
+    "-B",
+    "-c",
+    "import hashlib,json,re\nfrom pathlib import Path\np=Path(\"/data/heptatorch-1b03-backward221-layout-src/common2067-layout-v3-a/native/runtime.hepta\")\nbefore=p.stat();raw=p.read_bytes()\nassert hashlib.sha256(raw).hexdigest()==\"3b58cab4fad1793e15bbd62815c35ec44884972f6656598db9e404fa7b910604\"\nassert (before.st_dev,before.st_ino,before.st_size,before.st_mtime_ns,before.st_ctime_ns)==(p.stat().st_dev,p.stat().st_ino,p.stat().st_size,p.stat().st_mtime_ns,p.stat().st_ctime_ns)\nout=Path(\"/data/heptatorch-1b03-audit221-final-release\");out.mkdir(exist_ok=False)\nrows={}\nfor name in (\"retained_gc_enqueue_original\",\"retained_temporary_root\",\"gradient_gc_enqueue\"):\n m=re.findall(rb\"^fn \"+name.encode()+rb\"\\([^\\n]*\\n.*?^end\\n\",raw,re.M|re.S);assert len(m)==1\n body=m[0];(out/(name+\".hepta\")).write_bytes(body)\n rows[name]=dict(bytes=len(body),sha256=hashlib.sha256(body).hexdigest(),body=body.decode())\nreport=dict(source_sha256=hashlib.sha256(raw).hexdigest(),source_path=str(p),functions=rows,native_executed=False)\n(out/\"report.json\").write_text(json.dumps(report,sort_keys=True,indent=2)+\"\\n\")\nprint(json.dumps(report,sort_keys=True),flush=True)\n"
+  ],
+  "idempotency_key": "heptatorch-1b03-audit221-final-release-gc-fixed3b58-v1",
+  "timeout_seconds": 90
+}
