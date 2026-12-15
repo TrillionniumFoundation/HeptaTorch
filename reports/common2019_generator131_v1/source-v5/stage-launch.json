@@ -1,0 +1,36 @@
+{
+  "audit_recorded": true,
+  "job": {
+    "args": [
+      "-I",
+      "-S",
+      "-B",
+      "-c",
+      "import ast,hashlib,json,pathlib,stat,sys,types\npayload=json.loads(sys.stdin.read())\nold=pathlib.Path('/home/qian-qi/heptatorch-1b03-generator131-current2019-src-v4')\nroot=pathlib.Path('/home/qian-qi/heptatorch-1b03-generator131-current2019-src-v5')\ndef sha(raw):return hashlib.sha256(raw).hexdigest()\ndef identity(p):\n raw=p.read_bytes();s=p.lstat()\n assert stat.S_ISREG(s.st_mode) and s.st_nlink==1 and len(raw)==s.st_size\n return dict(bytes=len(raw),sha256=sha(raw),mode=stat.S_IMODE(s.st_mode))\nlock_raw=(old/'source-lock.json').read_bytes()\nassert sha(lock_raw)=='39d175c8ebd4fd50a2f730c3927c2228af475b6dc2cd066a2974296bd91cb873'\nbefore=json.loads(lock_raw)['files']\nassert len(before)==394 and {str(p.relative_to(old)):identity(p) for p in old.rglob('*') if p.is_file() and p.name!='source-lock.json'}==before\nassert set(payload)=={'files','pins'} and set(payload['files'])==set(payload['pins'])=={'binding.py','derive.py','README.md'}\nfor name,body in payload['files'].items():\n assert len(body.encode())==payload['pins'][name]['bytes'] and sha(body.encode())==payload['pins'][name]['sha256']\n if name.endswith('.py'):ast.parse(body)\nassert not root.exists()\nroot.mkdir()\nfor name,row in before.items():\n if name.startswith('qualifier2019-v1/'):continue\n source=old/name;target=root/name;target.parent.mkdir(parents=True,exist_ok=True)\n target.write_bytes(source.read_bytes());target.chmod(row['mode'])\n assert identity(target)==row\nfor name,body in payload['files'].items():\n target=root/'repository/tests/common2019_generator131_v1'/name\n target.write_text(body);target.chmod(0o644)\nsys.path.insert(0,str(root/'repository/tests'))\nfrom common2019_generator131_v1 import derive,binding,owners\nproof=derive.restore(old/'qualifier2019-v1/parent800',root/'qualifier2019-v1')\nadmission_path=root/'qualifier2019-v1/admission.py'\nadmission=types.ModuleType('generator131_source_only_inputs');admission.__file__=str(admission_path)\nexec(compile(admission_path.read_bytes(),str(admission_path),'exec'),admission.__dict__)\ninputs=admission.Inputs();repository=root/'repository';candidate=root/'candidate712'\nbuild=pathlib.Path('/home/qian-qi/heptatorch-1b03-typed-vjp-src/common216-v2-b/native')\ncurrent=inputs.bind(build/'runtime.hepta',binding.SOURCE)\nparser,owner_proof=owners.parser(repository,candidate,build,current,inputs)\nmanifest_raw=inputs.bind(build/'manifest.json',binding.MANIFEST)\nassert inputs.bind(build.parent/'source/manifest.json',binding.MANIFEST)==manifest_raw\nruntime,units,summary=parser.check_sources(json.loads(manifest_raw),build.parent/'source',inputs.bind)\nassert runtime==current and summary['functions']==2019 and len(units)==37\nparent,helper=binding.source_helpers(repository,inputs)\nrestored,whole_inverse=helper.restore_canonical(runtime,inputs.bind)\nold_runtime,old_units,_,_=parent.current_source(repository,inputs)\nassert restored==old_runtime\nold712,inverse712=parent.parent_source_files(repository,inputs)\nfor name,raw in old712.items():assert inputs.bind(candidate/name,sha(raw))==raw\nroots=json.loads(inputs.bind(repository/'tests/current_runtime_generator_binding.json'))['generator_functions']\nassert len(roots)==len(set(roots))==11\ncur,cur_edges=binding.generator_closure(units,roots)\nprev,prev_edges=binding.generator_closure(old_units,roots)\nassert cur==prev and cur_edges==prev_edges\nassert next(raw for e,raw,_ in units if e['name']=='rng03')==next(raw for e,raw,_ in old_units if e['name']=='rng03')\na=types.SimpleNamespace(repository=repository,stack_build=pathlib.Path('/data/heptatorch-1b03-generator131-toolchain-v1/abi32-cold-a-v1'),tool_build=root/'abi32-pair',expected_tool_build_sha256='265f528c6d3aee910817565097887aaedd036ac5a44f5add84581e47cd170d80')\npath_before=list(sys.path)\npair,_=binding.bind_tools(a,inputs)\nassert sys.path==path_before\npair_second,_=binding.bind_tools(a,inputs)\nassert pair_second==pair and sys.path==path_before\nassert all(inputs.unchanged().values())\n\nactual={str(p.relative_to(root)):identity(p) for p in root.rglob('*') if p.is_file()}\nassert set(actual)==set(before) and len(actual)==394\nchanged=sorted(p for p in before if actual[p]!=before[p])\nassert changed==['qualifier2019-v1/admission.py','qualifier2019-v1/current2019-profile-inverse.json','qualifier2019-v1/package-manifest.json','repository/tests/common2019_generator131_v1/README.md','repository/tests/common2019_generator131_v1/binding.py','repository/tests/common2019_generator131_v1/derive.py']\nfor p in root.rglob('*.py'):ast.parse(p.read_bytes())\nassert {str(p.relative_to(old)):identity(p) for p in old.rglob('*') if p.is_file() and p.name!='source-lock.json'}==before\nmanifest=dict(schema='heptatorch.common2019.generator131.executed-source-stage.v1',files=actual,parent_source_lock_sha256=sha(lock_raw),changed_files=changed,added_files=[],prior_failed_native_job='1a27a0c9c6c-10ced-1d95e',prior_job_requalified=False)\n(root/'source-lock.json').write_text(json.dumps(manifest,sort_keys=True,indent=2)+'\\n')\nreport=dict(status='PASS_CURRENT2019_WHOLE_SOURCE_ORIGINAL_CG_CLOSURE_OWNER_INVERSE_AND_ABI_TOOL_PAIR',files=len(actual),added_files=[],changed_files=changed,source_lock=identity(root/'source-lock.json'),qualifier_manifest_sha256=proof['manifest_sha256'],source_summary=summary,owner_support_proof=owner_proof,generator_roots=roots,unchanged_generator_closure={n:sha(cur[n]) for n in sorted(cur)},unchanged_generator_module_resolved_edges=cur_edges,whole_source_inverse=whole_inverse,old_source_unchanged=True,native_executed=False,Torch_executed=False,all_input_files=len(inputs.rows),full_current_cold_ancestry_executed=False,complete_import_search_path_equal_after_each_of_two_actual_tool_replays=True,original_strict_worker_byte_unchanged=True)\nreceipt=root.parent/'heptatorch-1b03-generator131-source-v5-stage.json'\nreceipt.write_text(json.dumps(report,sort_keys=True,indent=2)+'\\n')\nprint(json.dumps({k:report[k] for k in ('status','files','changed_files','source_lock','qualifier_manifest_sha256','old_source_unchanged','native_executed','Torch_executed','all_input_files','full_current_cold_ancestry_executed','complete_import_search_path_equal_after_each_of_two_actual_tool_replays','original_strict_worker_byte_unchanged')},sort_keys=True))\n"
+    ],
+    "created_unix_ms": 1797346149882,
+    "cwd": null,
+    "env_keys": [],
+    "executable": "/usr/bin/python3.12",
+    "execution_mode": "operator",
+    "host": "desktop",
+    "id": "1a27a2dc5fa-10ced-1da20",
+    "idempotency_key": "heptatorch-1b03-generator131-source-v5-stage",
+    "launch_error": null,
+    "launch_state": "launched",
+    "remote_job_dir": "/home/qian-qi/.local/state/hepta-runtime-mac-worker/jobs/1a27a2dc5fa-10ced-1da20",
+    "request_digest": "e396e1ab305a65e36fc3539969a86801da08e2974159d5dbacb158b591a15055",
+    "request_fingerprint": 16399543218483127779,
+    "ssh_target": "desktop-ts",
+    "system_jobctl": false,
+    "unit": "hepta-runtime-job-1a27a2dc5fa-10ced-1da20"
+  },
+  "launch": {
+    "backend": "systemd",
+    "launcher_pid": null,
+    "ok": true,
+    "unit": "hepta-runtime-job-1a27a2dc5fa-10ced-1da20"
+  },
+  "local_record_pending": false,
+  "reused": false
+}

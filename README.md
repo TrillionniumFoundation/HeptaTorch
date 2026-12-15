@@ -1357,3 +1357,10 @@ The [three-suite index](reports/common2019_reductions68_v1/qualification.json) l
 ## Original Cat4, metadata10 and AsStrided16 on current2019
 
 All **30 original cases across three groups** passed on the exact 2019-function image `babf7da52f792343832492dd0e0134bf879a04d29e268cc67dcc3d630268584c`: 2,715 native frames, complete original numerical/metadata/Owner readers and all 117 build artifacts rechecked before and after. The original 16 AsStrided cases include 10,272 assertions and 21,892 exact words. [The qualification](reports/common2019_original30_v1/README.md) retains all six inverse-checked admission adaptations and [1,939 original evidence files](evidence/common2019-original30-complete), including the actual Git publication streams and preparation failures. These original35 groups use fixed historical observed references; fresh Torch and independent CI are separate gates.
+
+
+## Complete original Generator131 on common2019
+
+The full original Generator131 group now passes on the fixed common2019 source `0fe1797f90f92ea68f64faf1b635b0972cf518cc8cb9cf1981cb370df2fb4eb6` / ELF `babf7da52f792343832492dd0e0134bf879a04d29e268cc67dcc3d630268584c`: 24 actual Torch cases, 11 native cases, 59 actual compile/relink/execute ABI cases and 37 dispatcher controls. The original pure reader passes all numerical, Owner, lifetime and raw-process predicates; the run retains 37 persistent children and 4,035 frames, with complete current build and private-reference custody before and after.
+
+[The exact qualification](reports/common2019_generator131_v1/README.md) and [complete raw archive](evidence/common2019-generator131-complete) preserve 101,736 original files / 949,240,949 bytes, including every prior failure. Both raw Git phases and all 324 publication streams are retained. This adds one original35 group / 131 finite cases on this exact image; independent CI, later runtime images and full PyTorch API qualification remain separate.
