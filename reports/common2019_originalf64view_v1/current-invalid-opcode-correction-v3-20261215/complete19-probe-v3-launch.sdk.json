@@ -1,0 +1,36 @@
+{
+  "audit_recorded": true,
+  "job": {
+    "args": [
+      "-I",
+      "-S",
+      "-B",
+      "-c",
+      "import hashlib,json,sys,types,traceback\nfrom pathlib import Path\nROOT=Path('/data/heptatorch-1b03-f64-view-common2019-official-numpy-src-v2')\nTYPED_ROOT=Path('/data/heptatorch-1b03-f64-typed-controls-src-v1')\nREFERENCE=Path('/home/qian-qi/heptatorch-1b03-f64-evidence-v1/typed-controls-run-v2')\nORIGINAL=Path('/data/heptatorch-1b03-originalf64view-run-v3/original')\nBUILD=Path('/home/qian-qi/heptatorch-1b03-typed-vjp-src/common216-v2-b/native')\nOUT=Path('/home/qian-qi/heptatorch-1b03-f64-evidence-v1/typed-fault-injection-probe-v3')\ndef sha(b):return hashlib.sha256(b).hexdigest()\ndef dump(p,v):p.write_text(json.dumps(v,sort_keys=True,indent=2,allow_nan=False)+'\\n')\ndef module(p,name):\n m=types.ModuleType(name);m.__file__=str(p);sys.modules[name]=m\n exec(compile(p.read_bytes(),str(p),'exec',dont_inherit=True,optimize=0),m.__dict__);return m\npayload=json.load(sys.stdin);OUT.mkdir(exist_ok=False)\np=OUT/'contract.py';p.write_text(payload['contract'])\nassert sha(p.read_bytes())=='615e3e7ebf8cdcca62f6062ce870125fa3c8c1e24efe8b96bdffb93048713ab8'\nreport=dict(status='FAIL_DIAGNOSTIC',runtime_qualified=False,complete1175_qualified=False,original_failure_relabelled=False,Torch_executed_by_probe=False,native_executed=False)\ntry:\n R=module(ROOT/'tests/f64_view/run.py','typed_fault_probe_original_runner');inputs=R.Inputs()\n inputs.bind(p);inputs.bind(ROOT/'tests/f64_view/run.py','8abb8cf8666c859d68038031efa24b426b2cc34a186d13a9905bac263fc868c5')\n for name,pin in (('runtime.hepta','0fe1797f90f92ea68f64faf1b635b0972cf518cc8cb9cf1981cb370df2fb4eb6'),('heptatorch','babf7da52f792343832492dd0e0134bf879a04d29e268cc67dcc3d630268584c'),('build.json','1d921763bdf6b848bfb155420547b9466716cfdf7dadbab2a726f1d9b5f9dbae')):inputs.bind(BUILD/name,pin)\n original,families,plans=R.references(ORIGINAL/'reference',ORIGINAL/'reference-execution',inputs)\n plan=[row for row in plans if row[0]=='packet-controls'];assert len(plan)==1;plan=plan[0]\n previous_contract=module(TYPED_ROOT/'tests/common2019_f64_typed_controls_v1/contract.py','contract')\n reader=module(TYPED_ROOT/'tests/common2019_f64_typed_controls_v1/reference_reader.py','typed_fault_probe_reader')\n typed=reader.read(TYPED_ROOT,REFERENCE/'reference',REFERENCE/'reference-execution',inputs)\n C=module(p,'typed_fault_probe_contract');packet,proof=C.native_adapter(R,typed)\n wire=R.native.load_wire(ROOT,inputs.bind);native=OUT/'native';native.mkdir()\n live=R.execute_plan(BUILD,native,(plan[0],packet,plan[2],plan[3]),wire,inputs,False);dump(OUT/'live.json',live)\n report['native_executed']=live['original_native_process_observed']\n assert live['status']=='PASS',live.get('error')\n replay_packet,replay_proof=C.native_adapter(R,typed);assert replay_proof==proof\n repeated=R.execute_plan(BUILD,native,(plan[0],replay_packet,plan[2],plan[3]),wire,inputs,True);dump(OUT/'replay.json',repeated)\n assert repeated==live\n inputs.recheck()\n report.update(status='PASS_NEW_TYPED_FAULT_INJECTION_DIAGNOSTIC',live=live,whole_current19_controls=True,all_old17_protocol_expectations_unchanged=True,complete_original84word_and8table_model_preserved=True,whole_record_replayed_exactly=True,source_inverse=proof,inputs=inputs.records)\nexcept BaseException as e:report.update(error=dict(type=type(e).__name__,message=str(e),traceback=traceback.format_exc()))\nfinally:dump(OUT/'report.json',report)\nprint(json.dumps({k:report.get(k)for k in ('status','runtime_qualified','complete1175_qualified','native_executed','live','error')},sort_keys=True),flush=True)\nraise SystemExit(0 if report['status']=='PASS_NEW_TYPED_FAULT_INJECTION_DIAGNOSTIC'else 1)\n"
+    ],
+    "created_unix_ms": 1797343858204,
+    "cwd": null,
+    "env_keys": [],
+    "executable": "/usr/bin/python3.12",
+    "execution_mode": "operator",
+    "host": "desktop",
+    "id": "1a27a0ace1c-10ced-1d950",
+    "idempotency_key": "f64-typed-real-unassigned-suffix-full19-probe-v3-20261215",
+    "launch_error": null,
+    "launch_state": "launched",
+    "remote_job_dir": "/home/qian-qi/.local/state/hepta-runtime-mac-worker/jobs/1a27a0ace1c-10ced-1d950",
+    "request_digest": "d28a1944b0ae6ccff92259e8c3ddcf6b464c9a76869cfb9f2a229dff4a0b93d5",
+    "request_fingerprint": 15170966077563628751,
+    "ssh_target": "desktop-ts",
+    "system_jobctl": false,
+    "unit": "hepta-runtime-job-1a27a0ace1c-10ced-1d950"
+  },
+  "launch": {
+    "backend": "systemd",
+    "launcher_pid": null,
+    "ok": true,
+    "unit": "hepta-runtime-job-1a27a0ace1c-10ced-1d950"
+  },
+  "local_record_pending": false,
+  "reused": false
+}

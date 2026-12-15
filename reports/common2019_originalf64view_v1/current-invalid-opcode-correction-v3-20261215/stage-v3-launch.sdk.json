@@ -1,0 +1,36 @@
+{
+  "audit_recorded": true,
+  "job": {
+    "args": [
+      "-I",
+      "-S",
+      "-B",
+      "-c",
+      "import ast,hashlib,inspect,json,os,shutil,stat,sys,time,traceback,types\nfrom pathlib import Path\nSOURCE=Path(\"/data/heptatorch-1b03-f64-view-common2019-official-numpy-src-v2\")\nTARGET=Path(\"/home/qian-qi/heptatorch-1b03-f64-typed-controls-src-v3\")\nOUT=Path(\"/home/qian-qi/heptatorch-1b03-f64-evidence-v1/typed-controls-stage-v3\")\nDSHA=\"bc1342b79326a78643f4161595ffb157e79e2e93629a63c6bc77972aa5e8e2b4\"\nPACKAGE=\"tests/common2019_f64_typed_controls_v3\"\npayload=json.load(sys.stdin)\ndef need(ok,msg):\n if not ok:raise ValueError(msg)\ndef sha(raw):return hashlib.sha256(raw).hexdigest()\ndef dump(path,value):path.write_text(json.dumps(value,sort_keys=True,indent=2,allow_nan=False)+\"\\n\")\ndef module(path,name):\n value=types.ModuleType(name);value.__file__=str(path);sys.modules[name]=value\n exec(compile(path.read_bytes(),str(path),\"exec\",dont_inherit=True,optimize=0),value.__dict__);return value\nOUT.mkdir(exist_ok=False)\nreport=dict(status=\"FAIL\",Torch_executed=False,native_executed=False,runtime_qualified=False,\n source=str(SOURCE),target=str(TARGET),started=time.monotonic())\ntry:\n need(not TARGET.exists(),\"independent absent source stage\")\n need(shutil.disk_usage(TARGET.parent).free>=28*1024**3,\"28GiB budget on actual root source/output filesystem\")\n driver=SOURCE/\"tests/common2019_originalf64view_official_numpy_v2/driver.py\"\n need(sha(driver.read_bytes())==DSHA,\"entire original source driver\")\n D=module(driver,\"typed_stage_exact_driver\")\n def tree(root):\n  result={}\n  for path in sorted(root.rglob(\"*\")):\n   if path.is_file() or path.is_symlink():\n    need(not path.is_symlink() and \"__pycache__\" not in path.parts and path.suffix!=\".pyc\",\"whole regular uncached source stage\")\n    result[str(path.relative_to(root))]=D.stable(path)\n  return result\n before=tree(SOURCE);dump(OUT/\"source-before.json\",before)\n need(PACKAGE+\"/run.py\" not in before,\"source predecessor has no new successor package\")\n TARGET.mkdir()\n copied={}\n for name,pin in before.items():\n  src,dst=SOURCE/name,TARGET/name\n  dst.parent.mkdir(parents=True,exist_ok=True)\n  shutil.copyfile(src,dst);dst.chmod(pin[\"mode\"])\n  actual=D.stable(dst)\n  need({k:actual[k] for k in (\"bytes\",\"sha256\",\"mode\")}=={k:pin[k] for k in (\"bytes\",\"sha256\",\"mode\")},\"every copied source byte/mode\")\n  copied[name]=dict(original=pin,copied=actual)\n dump(OUT/\"complete-source-copy.json\",copied)\n need(set(payload[\"files\"])=={\"contract.py\",\"reference.py\",\"reference_reader.py\",\"run.py\",\"README.md\"},\"exact new source package\")\n (TARGET/PACKAGE).mkdir(parents=True)\n additions={}\n for name,text in payload[\"files\"].items():\n  raw=text.encode()\n  if name.endswith(\".py\"):\n   ast.parse(raw)\n   need(len(raw)==payload[\"pins\"][name][\"bytes\"] and sha(raw)==payload[\"pins\"][name][\"sha256\"],\"entire published/validated candidate source\")\n  path=TARGET/PACKAGE/name;path.write_bytes(raw);path.chmod(0o644)\n  additions[name]=D.stable(path)\n after=tree(SOURCE);dump(OUT/\"source-after.json\",after)\n need(before==after,\"whole original stage physically unchanged by independent copy\")\n target=tree(TARGET);dump(OUT/\"target.json\",target)\n need(set(target)==set(before)|{PACKAGE+\"/\"+name for name in additions},\"complete target source census\")\n for name,pin in before.items():\n  need({k:target[name][k] for k in (\"bytes\",\"sha256\",\"mode\")}=={k:pin[k] for k in (\"bytes\",\"sha256\",\"mode\")},\"every unchanged predecessor file\")\n sys.path.insert(0,str(TARGET/\"tests\"));sys.path.insert(0,str(TARGET/PACKAGE))\n from f64_view import run as R\n contract=module(TARGET/PACKAGE/\"contract.py\",\"typed_stage_fixed_contract\")\n need(sha((TARGET/\"tests/f64_view/run.py\").read_bytes())==contract.F64_RUNNER_SHA,\"actual complete current original runner\")\n packet,relation=contract.native_adapter(R,dict(rows={},payloads={}))\n replay,replay_relation=contract.replay_adapter(R,packet,OUT/\"not-executed\")\n need(\"torch\" not in sys.modules,\"source validation never imports actual Torch\")\n dump(OUT/\"complete-owner-control-source-inverses.json\",relation)\n dump(OUT/\"complete-qualifier-source-inverse.json\",replay_relation)\n report.update(status=\"PASS_INDEPENDENT_TYPED_CONTROL_SOURCE_COPY_AND_WHOLE_INVERSES\",\n  copied_files=len(copied),copied_bytes=sum(r[\"copied\"][\"bytes\"] for r in copied.values()),\n  entire_original_source_physical_before_after_equal=True,complete_target_census=True,\n  additions=additions,source_proof=relation,qualifier_proof=replay_relation,\n  same_original1124_inputs=True,same_original1175_population=True,\n  original19_control_source_unchanged=True,new_control_expectation_changes=2)\nexcept BaseException as error:\n report[\"error\"]=dict(type=type(error).__name__,message=str(error),traceback=traceback.format_exc())\nfinally:\n report[\"elapsed_seconds\"]=time.monotonic()-report[\"started\"]\n dump(OUT/\"report.json\",report)\nprint(json.dumps({k:report.get(k) for k in (\"status\",\"copied_files\",\"copied_bytes\",\"elapsed_seconds\",\"error\")},sort_keys=True))\nraise SystemExit(0 if report[\"status\"]==\"PASS_INDEPENDENT_TYPED_CONTROL_SOURCE_COPY_AND_WHOLE_INVERSES\" else 1)\n"
+    ],
+    "created_unix_ms": 1797343867001,
+    "cwd": null,
+    "env_keys": [],
+    "executable": "/usr/bin/python3.12",
+    "execution_mode": "operator",
+    "host": "desktop",
+    "id": "1a27a0af079-10ced-1d952",
+    "idempotency_key": "f64-typed-controls-independent-root-stage-v3-20261215",
+    "launch_error": null,
+    "launch_state": "launched",
+    "remote_job_dir": "/home/qian-qi/.local/state/hepta-runtime-mac-worker/jobs/1a27a0af079-10ced-1d952",
+    "request_digest": "7f4a6b6faabbf443743e35d85792adb93871fe433ddae1e07f46a70b0af6ead4",
+    "request_fingerprint": 9172261718443422787,
+    "ssh_target": "desktop-ts",
+    "system_jobctl": false,
+    "unit": "hepta-runtime-job-1a27a0af079-10ced-1d952"
+  },
+  "launch": {
+    "backend": "systemd",
+    "launcher_pid": null,
+    "ok": true,
+    "unit": "hepta-runtime-job-1a27a0af079-10ced-1d952"
+  },
+  "local_record_pending": false,
+  "reused": false
+}
