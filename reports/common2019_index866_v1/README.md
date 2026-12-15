@@ -1,23 +1,33 @@
-# Typed index_select866 on current2019: explicit invalid-suffix successor running
+# Typed index_select866 on current2019: native, Saved and archive passed
 
-The complete successor is running as durable job `1a27a865e03-10ced-1deed`, in a separate immutable output directory. This source publication adds zero qualified original35 groups or cases. The initial unchanged-control attempt `1a27a672d81-10ced-1dd7c` and its complete raw output are retained separately.
+The complete original 866-case successor and all 869 native sessions passed on the fixed current2019 image. The original physical qualifier passed in the driver and again in the independent Tensor/Saved supplement. All archive members have been reread. Large raw Git publication is still pending at this checkpoint; no additional main original35 credit is asserted before publication closes.
 
-An earlier successor launch `1a27a855ae9-10ced-1dedc` returned an unknown launch outcome; status lookup found no original remote job directory. An exact same-key reconciliation did not resolve it. The runtime then confirmed an immutable fence preventing any future launch of that original identity. Historical execution/effects remain explicitly unknown. The original request is not replayed. The new job has its own key and output directory and binds the fence receipt; no unknown job is counted as a pass.
+## Actual qualification
 
-## Original complete scope
+The original gate observes 17,153 frames, 64,271 assertions, 5,759 complete Owner captures and 26 mapping reads. All 78 protocol assertions, five actual F32 autograd cases, two real allocation failure/recovery recipes and the original Bool numerical successor remain included.
 
-The866 numerical fixtures,78 protocol assertions,5 actual F32 autograd cases,2 real allocation recoveries and869-session denominator remain intact. Fixed original sources are recovered from commit `3bc597535a2ae28accddfaa514e4490d0933196a`. The447-byte original requirements file is included. All original reference, main and qualify bodies, numerical comparisons and Owner predicates remain unchanged.
+Native authority `1a27a865e03-10ced-1deed` succeeded/0 with complete durable streams. The 16,007-byte driver report has SHA256 `97badc2454760caf5db3e4e71a7542184dfd02d65412a314348d1c6a7af4d254`. Source `0fe1797f90f92ea68f64faf1b635b0972cf518cc8cb9cf1981cb370df2fb4eb6`, ELF `babf7da52f792343832492dd0e0134bf879a04d29e268cc67dcc3d630268584c` and build `1d921763bdf6b848bfb155420547b9466716cfdf7dadbab2a726f1d9b5f9dbae` identify the exact 2,019-function / 37-unit image.
 
-Three obsolete125 invalid suffix operands are replaced with the observed unknown65535 operand: the FE transaction, index-selection successful prefix, and original Bool successful-prefix recipes. Error4 and full Owner rollback requirements remain unchanged. Both the full previous admitted runner and fixed original runner are exactly recoverable by reversing the recorded edits. Every original check/require call has identical AST. The only additional difference from the original runner is its previously recorded current2019 source-admission profile.
+The outer v3 execution phase was configured for 18,000 seconds. Its actual 1,076.667541577015-second execution finished inside the original 1,800-second typed_index_select suite budget. The inner strict reference supervisor retains its original 300-second budget. Separate before/after custody checks took 22.25166135514155 and 24.95050476072356 seconds; this record does not claim the outer timeout configuration was unchanged.
 
-The separate bounded diagnostic observes125→1,127→10,65534→4,65535→4 on its explicit Float32 fixture, then independently replays all20 frames,13 Owner captures and79 predicates. Its first incorrect diagnostic assumption remains a retained failure. Neither the observation nor the source proof qualifies any866 runtime case.
+## Original predicates and explicit protocol adaptation
 
-## Full custody and actual gate
+Original numerical cases, expected values, tolerances, reference/main/qualify bodies, F32 AD function and Owner predicates remain unchanged. Only three obsolete 125 invalid-suffix fixture operands become 65535. Error 4, all 78 assertions and complete Owner rollback remain identical. Whole-source inverses and identical check/require ASTs are retained. The v1 obsolete-control failure remains failed; the v2 unobserved launch remains historically unknown and permanently fenced against replay.
 
-Source scope:502 files; v3 derivation SHA256 `f574f848caab0981bf2e47422b44e2698072038e031175c1da24e570a270e715`. The original custodian has prepared and independently reread a new12,567-member installed snapshot(751,277,549 bytes), inventory SHA256 `df1b28b2719449693137d67977619cd7b8f13fac8f250f6b12285cdac2c9d675`.
+Checks bind all 502 source/resource inputs, 117 build artifacts and ancestry, 17,482 private file bytes/modes/physical identities, 12,567 installed snapshot members and the complete official wheel. All 11 original installation checks and the actual Torch reference execute without a local-observed oracle.
 
-The driver preserves all17,482 private file bytes/modes/identities,12,567 installed members,117 build artifacts, entire build ancestry and all source inputs before/after. It uses the unchanged300-second strict reference budget and11 installation predicates, then the original complete physical qualification plus a second independent identical readback. No local or exploratory oracle is enabled.
+## Independent Tensor/Saved supplement
 
-Fixed HIA source: `0fe1797f90f92ea68f64faf1b635b0972cf518cc8cb9cf1981cb370df2fb4eb6`; ELF: `babf7da52f792343832492dd0e0134bf879a04d29e268cc67dcc3d630268584c`; build: `1d921763bdf6b848bfb155420547b9466716cfdf7dadbab2a726f1d9b5f9dbae`.
+Authority `1a27ac713cc-10ced-1e1f8` succeeded/0 with complete streams. Its 5,059-byte report has SHA256 `c2ed137bea825d919e351590faa63516c856cb7051875e81a36bda8e5382962b`.
 
-The35-group/16,365-case and complete-PyTorch contract denominators are unchanged. Runtime completion remains pending.
+It reruns the unchanged complete original physical replay, then decodes all eight role tables in all 5,759 Owner captures: 8,247 Tensor rows, 18 Saved rows and 18 separate Weak rows. Maximum Tensor/Saved byte offsets are 16/0. Weak rows are never substituted for Saved rows. This adds no native executions or cases.
+
+## Complete archive; publication pending
+
+The XZ is 230,635,760 bytes, SHA256 `edeae772ba6092dbd7070e622757539ad3324d53612d233cd71a9f4a8092b219`. Its 21,091 members comprise the full manifest and 21,090 raw files totaling 489,205,668 bytes. Every member's bytes, SHA256, mode and unique membership were checked, and all selected source physical identities were checked again. The standalone manifest is 11,487,089 bytes, SHA256 `beda4123c21663e54e0e1a5fa6f0365e9bde6d0fb9490a5c799a52b6699b6612`.
+
+All 502 bound inputs are included: 499 non-build files, both original installation reports and the 209,530,490-byte official wheel. Only the 12,567 duplicate installed-library copies are omitted; original inventories and complete actual byte/mode verification remain retained.
+
+The initial archive launch was unobserved and immutably retired. Its historical effects remain unknown. The distinct archive-v2 successor observed the old unit inactive/dead with no process/cgroup and no old output, then ran under its own identity and output. Authority `1a27ae33eac-10ced-1e32a` succeeded/0 with complete 507-byte stdout and empty stderr. The old request is not replayed.
+
+This checkpoint changes only this report namespace. Default canonical entry points and production HIA are not replaced. Original35 remains 35 groups / 16,365 cases; overall 2,590 / 688 / 17 denominators and zero complete full-PyTorch contracts remain unchanged. This actual desktop qualification is not an independent GitHub Actions claim and is not inherited by later images. The [original precompletion text](retained-precompletion-readme.md) remains intact.
