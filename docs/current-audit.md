@@ -3,6 +3,15 @@
 完整目标由 [full-acceptance.json](../compatibility/full-acceptance.json) 固定。默认应用仍是已独立验收的 800 函数／15 单元；后继函数数表示内部源码规模，不是已完成的 PyTorch 声明数。当前完整原生声明、导数和系统合同闭合数仍为 **0／2,590、0／688、0／17**。
 
 
+
+## SavedOriginal2115同次原16完整集成（提交批次229）
+
+[十一份正式执行源及完整证据](../evidence/typed-saved-original2115-native16-source-v1/README.md)在自己的SOURCE／双39／80工具进程／123产物pair后，才生成25份实际绑定的原生／pure／比较源。ROOT核62输入／25032448字节、完整18父体／18487字节原16计划、六整逆、两新模块完整端点、九原pair helper、24步骤完整顺序及62触发路径；上一提交已补齐冻结draft，本次当前树绑定通过。
+
+原checker664bd1实际0：60固定输入、25生成源、19 shell／24步骤；三个UNBOUND执行入口实际拒绝。原native主入口／core和全部pureV2函数保持，336控制不减；旧original36历史标签不作为分母。计划16例／776帧／2472 Owner、304检查点／392×17／160×4、128 Saved／80 unpack／32 Version拒绝，两个Saved-only阶段与两释放序保持，TensorImpl仅比较运行内关系。
+
+原归档工具两次合成fixture实际通过，64／83选择、202文件／747596字节全部原件核验；ROOT另核完整carrier／解码哈希。未来CI的SOURCE／cold／pair／ELF／native／pure／reference／comparison均未绑定。原219 detach或其它有限成功不转移；默认800／15和完整合同0／2590、0／688、0／17保持。
+
 ## SavedOriginal2115正式SOURCE与双冷构建入口（提交批次228）
 
 [九份正式源和完整审阅](../evidence/typed-saved-original2115-formal-source-v1/README.md)接入同次SOURCE／双39对象＋链接／80工具进程／123完整产物。原SOURCE eb106c实际exit0：2115函数／23137块／91728指令，28输入／45生成／49输出含报告。原checker30ff3f实际exit0，33固定输入、13＋1 AST、8 shell／11步骤、9模块整逆及29原helper全部检查。
