@@ -32,7 +32,7 @@ The coordinator checks all required statuses, full population sizes and actual i
 
 | Population | Fresh reference | Native cases | Additional required checks |
 | --- | ---: | ---: | --- |
-| Corrected roll | 4602 | 4602 | Actual2820 successes and1782 errors, all828 flatten independent roots, controls and six OOM recoveries, complete original capture readback |
+| Corrected roll | 4602 | 4602 | Actual2820 successes and1782 errors, all2820 independent roots, including flatten, controls and six OOM recoveries, complete original capture readback |
 | Expand | 2676 | 2814 | All138 fixed cases plus2676 supplied actual cases, complete lossless Owner reconstruction |
 | Repeat | 2004 | 2004 | All finite cases; separate protocol, dimension, AD and OOM controls |
 | Empty repeat boundary | 432 | 432 | 288 successes,144 errors, complete failed Owner rollback |
@@ -53,7 +53,7 @@ The totals are11652 layout matrix cases,36 layout integration cases and412 AD ca
 
 ## Evidence and failure behavior
 
-Every stage runs under the pinned `tests/current_runtime_process.py` supervisor. The coordinator retains the original stdout, stderr and process-tree receipts, requires complete EOF and successful exit, and rejects forced cleanup or surviving children. A failed stage remains a failure; partial evidence is retained.
+Every stage runs under the pinned `tests/current_runtime_process.py` supervisor. The coordinator retains the original stdout, stderr and process-tree receipts, requires complete EOF and successful exit, and rejects forced cleanup or surviving children. A failed stage remains a failure; partial evidence is retained. The coordinator also prints saved failing child stderr, process receipt fields, child report diagnostics and every recorded failure. During an attempted native stage that has not been admitted, `native_executed` is `null`; separate fields record attempted stages, started gate processes and admitted native gates. This avoids interpreting a failed gate as proof that its native child never ran.
 
 The complete private interpreter, support dependencies and all12567 immutable Torch wheel members are checked before and after the population runs. The additional private census compares every file's bytes, mode and physical identity across execution. Source ancestry and both full native builds are rebound after execution, including when a gate fails.
 

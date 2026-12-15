@@ -1,0 +1,55 @@
+name: Read original dual layout failure evidence
+on:
+  push:
+    branches:
+      - main
+      - hia/continuation-20261215
+    paths:
+      - .github/workflows/hia-dual-roll-diagnose.yml
+      - tools/diagnostics/dual_roll_artifact49566289398.py
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: hia-dual-roll-original-failure-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  read-exact-failed-run:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Check out the read-only artifact inspector
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+          filter: blob:none
+          sparse-checkout: |
+            tools/diagnostics
+            .github/workflows
+
+      - name: Verify exact original artifact and print selected failure evidence
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python3.12 -I -S -B tools/diagnostics/dual_roll_artifact49566289398.py --output "$RUNNER_TEMP/hia-dual-roll-original-failure"
+
+      - name: Retain selected original streams and verification receipt
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: hia-dual-roll-original-failure-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/hia-dual-roll-original-failure/selected
+          if-no-files-found: error
+          compression-level: 6
+          retention-days: 14
+
+      - name: Record diagnostic scope
+        if: success()
+        run: |
+          printf '%s\n' 'Verified and read original failed run 49566289398, artifact 16894646554, SHA-256 e40e4f66a80374539f14c209472b957c9bd5854c74aa1b7030f42b761fc2b23c. This workflow only diagnoses retained evidence; it does not re-run numerical tests or requalify the failed run.' >> "$GITHUB_STEP_SUMMARY"

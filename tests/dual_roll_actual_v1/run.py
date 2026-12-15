@@ -119,7 +119,8 @@ def main():
     report = dict(schema="heptatorch.dual-roll-actual.same-image.v1", status="RUNNING",
         application=str(application), profile="dualactual2182", functions=2182,
         processes={}, gates={}, failures=[], native_executed=False,
-        all_required_gates_completed=False, runtime_qualified=False,
+        native_execution_attempted=False, native_gate_processes_started=[], native_gates_admitted=[],
+        failed_stage_diagnostics={}, all_required_gates_completed=False, runtime_qualified=False,
         family_isolation_is_not_the_dual_contract=True,
         original_2077_private_qualification_replayed=False,
         mixed12_uses_historical_A_reference_and_explicit_B_model=True,
@@ -134,6 +135,44 @@ def main():
     def checkpoint():
         dump(output / "report.json", report)
 
+    def diagnose_stage(label, directory, result_path, receipt):
+        """Expose saved failure evidence without changing its bytes or admission verdict."""
+        diagnostic = dict(stage=label, process_directory=str(directory),
+                          result_path=str(result_path), child_report_present=result_path.is_file())
+        if receipt is not None:
+            diagnostic["process"] = {key: receipt.get(key) for key in (
+                "started", "exit_code", "timed_out", "forced_cleanup", "cleanup_errors",
+                "running_descendants_after_cleanup", "stdout_EOF", "stderr_EOF",
+                "stdout_bytes", "stdout_sha256", "stderr_bytes", "stderr_sha256")}
+        try:
+            for path in (result_path, result_path.with_name("failure.json")):
+                if not path.is_file():
+                    continue
+                raw = path.read_bytes()
+                value = json.loads(raw)
+                diagnostic[path.name] = dict(path=str(path), bytes=len(raw),
+                    sha256=hashlib.sha256(raw).hexdigest(),
+                    fields={key: value[key] for key in (
+                        "status", "native_executed", "cases", "planned_cases", "completed",
+                        "error", "error_type", "message", "traceback", "failures")
+                        if key in value})
+            stderr = directory / "runner.stderr"
+            if stderr.is_file():
+                raw = stderr.read_bytes()
+                diagnostic["stderr"] = dict(path=str(stderr), bytes=len(raw),
+                    sha256=hashlib.sha256(raw).hexdigest())
+                # JSON quoting prevents child text being interpreted as workflow commands.
+                # Original runner.stderr remains the authoritative complete byte stream.
+                for index, line in enumerate(raw.decode("utf-8", errors="backslashreplace").splitlines(), 1):
+                    print(json.dumps(dict(diagnostic="failed-child-stderr", stage=label,
+                                          line=index, text=line)), flush=True)
+        except BaseException as error:
+            diagnostic["diagnostic_error"] = dict(type=type(error).__name__, message=str(error))
+        report["failed_stage_diagnostics"][label] = diagnostic
+        print(json.dumps(dict(diagnostic="failed-stage-evidence", evidence=diagnostic),
+                         sort_keys=True), flush=True)
+        checkpoint()
+
     def stage(label, relative, arguments, result_path, status, fields=None, private=False,
               image_path=None, count=None):
         nonlocal current
@@ -146,47 +185,62 @@ def main():
         print(json.dumps(dict(stage=label, status="START")), flush=True)
         directory = output / "processes" / label
         directory.mkdir(parents=True, exist_ok=False)
+        native_gate = image_path is not None and label not in ("roll-captures", "expand-owners")
+        if native_gate:
+            report["native_execution_attempted"] = True
+            if report["native_executed"] is not True:
+                report["native_executed"] = None
+            checkpoint()
+        receipt = None
         try:
-            with open(os.devnull, "w") as quiet:
-                with contextlib.redirect_stdout(quiet), contextlib.redirect_stderr(quiet):
-                    receipt = supervisor.execute(command, directory, args.timeout,
-                                                 cwd=ROOT, mirror_stderr=False)
-        finally:
-            if (directory / "runner.json").is_file():
-                report["processes"][label] = json.loads((directory / "runner.json").read_bytes())
-                checkpoint()
-        need(receipt["started"] and receipt["exit_code"] == 0
-             and receipt["stdout_EOF"] and receipt["stderr_EOF"]
-             and not receipt.get("timed_out") and not receipt["forced_cleanup"]
-             and not receipt["cleanup_errors"] and not receipt.get("running_descendants_after_cleanup")
-             and receipt["stderr_bytes"] == 0,
-             label + ": successful complete supervised process and empty stderr")
-        inputs.json(directory / "runner.json")
-        for channel in ("stdout", "stderr"):
-            inputs.read(directory / ("runner." + channel),
-                        dict(bytes=receipt[channel + "_bytes"], sha256=receipt[channel + "_sha256"]))
-        result = inputs.json(result_path)
-        need(result["status"] == status, label + ": exact full-success status")
-        for key, wanted in (fields or {}).items():
-            actual = result
-            for part in key.split("."):
-                actual = actual[part]
-            need(actual == wanted, label + ": complete declared " + key)
-        if image_path is not None:
-            actual = result
-            for part in image_path.split("."):
-                actual = actual[part]
-            need(actual == baseline["native_sha256"], label + ": same independently built actual image")
-        if count is not None:
-            key, expected = count
-            need(len(result[key]) == expected, label + ": entire case population")
-        report["gates"][label] = dict(status=status, report=file_identity(result_path),
-            report_path=str(result_path), same_image_verified=image_path is not None)
-        if image_path is not None and label not in ("roll-captures", "expand-owners"):
-            report["native_executed"] = True
-        checkpoint()
-        print(json.dumps(dict(stage=label, status=status)), flush=True)
-        return result
+            try:
+                with open(os.devnull, "w") as quiet:
+                    with contextlib.redirect_stdout(quiet), contextlib.redirect_stderr(quiet):
+                        receipt = supervisor.execute(command, directory, args.timeout,
+                                                     cwd=ROOT, mirror_stderr=False)
+            finally:
+                if (directory / "runner.json").is_file():
+                    report["processes"][label] = json.loads((directory / "runner.json").read_bytes())
+                    if native_gate and report["processes"][label].get("started"):
+                        report["native_gate_processes_started"].append(label)
+                    checkpoint()
+            need(receipt["started"] and receipt["exit_code"] == 0
+                 and receipt["stdout_EOF"] and receipt["stderr_EOF"]
+                 and not receipt.get("timed_out") and not receipt["forced_cleanup"]
+                 and not receipt["cleanup_errors"] and not receipt.get("running_descendants_after_cleanup")
+                 and receipt["stderr_bytes"] == 0,
+                 label + ": successful complete supervised process and empty stderr")
+            inputs.json(directory / "runner.json")
+            for channel in ("stdout", "stderr"):
+                inputs.read(directory / ("runner." + channel),
+                            dict(bytes=receipt[channel + "_bytes"], sha256=receipt[channel + "_sha256"]))
+            result = inputs.json(result_path)
+            need(result["status"] == status, label + ": exact full-success status")
+            for key, wanted in (fields or {}).items():
+                actual = result
+                for part in key.split("."):
+                    actual = actual[part]
+                need(actual == wanted, label + ": complete declared " + key)
+            if image_path is not None:
+                actual = result
+                for part in image_path.split("."):
+                    actual = actual[part]
+                need(actual == baseline["native_sha256"], label + ": same independently built actual image")
+            if count is not None:
+                key, expected = count
+                need(len(result[key]) == expected, label + ": entire case population")
+            report["gates"][label] = dict(status=status, report=file_identity(result_path),
+                report_path=str(result_path), same_image_verified=image_path is not None)
+            if image_path is not None and label not in ("roll-captures", "expand-owners"):
+                report["native_executed"] = True
+                report["native_gates_admitted"].append(label)
+            checkpoint()
+            print(json.dumps(dict(stage=label, status=status)), flush=True)
+            return result
+
+        except BaseException:
+            diagnose_stage(label, directory, result_path, receipt)
+            raise
 
     def private_gate(label):
         return stage(label, "tests/common2019_base270_v1/reference.py",
@@ -232,7 +286,7 @@ def main():
             {"cases": 4602, "planned_cases": 4602, "smoke": False, "native_executed": True,
              "actual_torch_comparison": True, "analytic_tensor_oracle_used": False,
              "population_representation_refusals": 0, "actual_accepted_domain_comparisons": 4602,
-             "successes": 2820, "argument_refusals": 1782, "independent_root_successes": 828,
+             "successes": 2820, "argument_refusals": 1782, "independent_root_successes": 2820,
              "native_oom_recovery_executed": True}, image_path="build.native_sha256")
         capture = output / "roll-captures"
         stage("roll-captures", "tests/rankn_roll_actual_v1/capture_audit.py",
@@ -416,9 +470,12 @@ def main():
                             if report["all_required_gates_completed"] and not report["failures"]
                             else "FAIL_CORRECTED_DUAL_SAME_IMAGE_POPULATIONS")
         checkpoint()
+    for failure in report["failures"]:
+        print(json.dumps(dict(diagnostic="coordinator-failure", **failure), sort_keys=True), flush=True)
     print(json.dumps({key: report[key] for key in
-                     ("status", "profile", "functions", "native_executed", "all_required_gates_completed")},
-                     sort_keys=True))
+                     ("status", "profile", "functions", "native_executed", "native_execution_attempted",
+                      "native_gate_processes_started", "native_gates_admitted", "all_required_gates_completed")},
+                     sort_keys=True), flush=True)
     need(not report["failures"] and report["all_required_gates_completed"],
          "same-image execution failed; inspect original stage streams and report.json")
 
