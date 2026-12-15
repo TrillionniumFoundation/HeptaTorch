@@ -2,7 +2,7 @@
 import ast,hashlib,importlib.util,json,os,stat,sys
 from pathlib import Path
 BASE=Path("/home/qian-qi/heptatorch-1b03-numeric485-current2019-src-v2")
-DEST=Path("/home/qian-qi/heptatorch-1b03-samef64-current2019-src-v2")
+DEST=Path("/home/qian-qi/heptatorch-1b03-samef64-current2019-src-v3")
 def need(ok,label):
  if not ok:raise ValueError(label)
 def sha(raw):return hashlib.sha256(raw).hexdigest()
@@ -72,6 +72,7 @@ report=dict(schema="heptatorch.same-f645088.current2019.source-stage.v1",
  original_run=identity(DEST/"original-run.py"),run_inverse=identity(DEST/"run-inverse.json"),
  source_relation=identity(DEST/"source-proof.json"),historical_source_relation=identity(DEST/"historical-source-proof.json"),
  baseline_manifest=identity(BASE/"derivation.json"),baseline_original494_files_unchanged=True,
+ prior_source_preflight_failure=dict(job_id="1a27a7a6186-10ced-1de72",exit_code=1,native_executed=False,reason="inherited command checker expected leaky unary; actual2019 uses ELU unary"),
  prior_launch=dict(job_id="1a27a78eb1a-10ced-1de5c",state="retired_unobserved",historical_execution_outcome="unknown",future_original_launch_fenced=True),
  original_cases=5088,original_prefix_cases=3288,appended_cases=1800,original_protocol_controls=88,
  original_genuine_allocation_recoveries=4,original_case_sha256=runner.CASE_SHA256,

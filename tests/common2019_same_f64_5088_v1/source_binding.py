@@ -33,6 +33,30 @@ def closure(f,root,m):
   if name not in f:external.add(name);continue
   seen.add(name);pending.extend(m.calls(f[name]))
  return seen,external
+def actual_original_command_guard(actual,canonical,h):
+ import re
+ _,new=h.blocks(actual);_,old=h.blocks(canonical)
+ extras={"b135","b132","b142","b143","b140","b141","b137","b138","b139"}
+ need(set(new)==set(old)|extras,"complete current registered command block set")
+ opening='  v6:u64 = call(v0,v3) {"function":"getr"}\n'
+ need(new["b0"]["lines"][0]==old["b0"]["lines"][0]==opening,"original whole64bit opcode read")
+ need(new["b0"]["lines"][-1]=="  branch new_bias b132(v0,v1,v2,v3,v4,v6) b135(v0,v1,v2,v3,v4,v5,v6)\n","unchanged original arguments after new opcode exclusion")
+ guard=h.partition_guard(new["b0"]["lines"][1:-1],"v6","new_bias",lambda op:op in(125,127,128,133))
+ prior=re.sub(r"\bv([0-6])b\b",lambda m:"v"+m[1],"".join(new["b135"]["lines"]))
+ need(prior=="".join(old["b0"]["lines"][1:]),"complete original command guard after new-op exclusion")
+ after=b'  v494:u64 = call(v467,v469,v470,v474,v475) {"function":"native_parameterized_elu_unary"}\n'
+ before=b'  v494:u64 = call(v469,v474,v475) {"function":"unary"}\n'
+ need(new["b27"]["raw"].count(after)==1 and 3 not in OPCODES,"one explicit current unary3 change outside this complete corpus")
+ for label in old:
+  if label=="b0":continue
+  raw=new[label]["raw"]
+  if label=="b27":raw=raw.replace(after,before,1)
+  need(raw==old[label]["raw"],"whole retained original command block "+label)
+ return dict(actual_retained_command_sha256=sha(actual),canonical_command_sha256=sha(canonical),
+  new_opcode_guard=guard,new_registered_opcodes=[125,127,128,133],
+  complete_original_command_blocks_unchanged_except_explicit_unary3=True,
+  current_unary_callee="native_parameterized_elu_unary",original_unary_callee="unary",
+  original_corpus_excludes_opcode3=True,unknown65535_delegation_checked_separately=True)
 def command_routes(actual,original,m,h):
  args=tuple(("argument",i) for i in range(6));routes={}
  for opcode in OPCODES:
@@ -49,7 +73,7 @@ def command_routes(actual,original,m,h):
   need(len(seen)==47,"all47 real current command wrappers")
   routes[str(opcode)]=seen
  retained=m.rename(actual["softmin_protocol_previous_command"],"softmin_protocol_previous_command","command")
- final=h.command_guard(retained,original["command"])
+ final=actual_original_command_guard(retained,original["command"],h)
  entry=actual["entry"];old=original["entry"]
  start=b'  v140:u64 = const() {"value":108}\n';stop=b"  branch predicate_entry_admitted "
  def region(body):
