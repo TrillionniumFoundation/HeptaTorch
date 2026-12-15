@@ -1,0 +1,222 @@
+{
+  "name": "HIA common2322 full private triangular indices autograd and training qualification",
+  "on": {
+    "push": {
+      "branches": [
+        "main",
+        "codex/hia-triangle-integrated-*"
+      ],
+      "paths": [
+        ".github/workflows/hia-triangle-integrated.yml",
+        "tools/current_runtime/triangle_integrated_v1/**",
+        "tests/triangle_integrated_ci_v1/**",
+        "tests/triangle_integrated_indices_v1/**",
+        "tests/triangle_integrated_autograd_v1/**",
+        "tests/triangle_owned_training_v1/**",
+        "tools/current_runtime/f32_owned_sgd_pytorch_v1/**",
+        "tests/triangle_owned_training_public_v1/**"
+      ]
+    },
+    "workflow_dispatch": {}
+  },
+  "permissions": {
+    "contents": "read"
+  },
+  "concurrency": {
+    "group": "hia-triangle-integrated-${{ github.ref }}",
+    "cancel-in-progress": false
+  },
+  "jobs": {
+    "common-image-complete-original-and-ad-replays": {
+      "runs-on": "ubuntu-24.04",
+      "timeout-minutes": 60,
+      "defaults": {
+        "run": {
+          "shell": "python3.12 -I -S -B tools/strict_private_reference_v1/capture.py {0}"
+        }
+      },
+      "env": {
+        "ATEN_CPU_CAPABILITY": "avx2",
+        "OMP_NUM_THREADS": "1",
+        "MKL_NUM_THREADS": "1",
+        "OPENBLAS_NUM_THREADS": "1",
+        "PYTHONDONTWRITEBYTECODE": "1"
+      },
+      "steps": [
+        {
+          "name": "Check out complete common2322 source and all original independent population gates",
+          "uses": "actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803",
+          "with": {
+            "persist-credentials": false,
+            "fetch-depth": 1,
+            "filter": "blob:none",
+            "sparse-checkout-cone-mode": false,
+            "sparse-checkout": "/*\n!/*/\n/tools/\n/tests/\n/compatibility/\n/validation/native-modules.json\n/validation/native-owned-modules.json\n/validation/native-owned-sessions.json\n/validation/native-stack-budget.json\n/validation/owned-module-package.sha256\n/validation/owned-session-package.sha256\n/validation/stack-budget-package.sha256\n!*.tar\n!*.tar.gz\n!*.tar.xz\n!*.tgz\n!*.zip\n!*.whl\n!*.bin\n!*.o\n!*.so\n/.github/workflows/hia-triangle-integrated.yml\n"
+          }
+        },
+        {
+          "name": "Check out the pinned HIA compiler source",
+          "uses": "actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803",
+          "with": {
+            "repository": "TrillionniumFoundation/Hepta",
+            "ref": "f33d8da316de8fdf27b504371f1a5310997ff548",
+            "path": ".toolchain/hepta",
+            "persist-credentials": false,
+            "fetch-depth": 1,
+            "filter": "blob:none",
+            "sparse-checkout": "hepta\ntools\nexamples/hia_bootstrap\ndocs\n"
+          }
+        },
+        {
+          "name": "Rebuild native HIA compiler and both pinned linkers",
+          "run": "python3.12 -I -S -B tools/current_runtime/rankn_toolchain/bootstrap.py \\\n  --upstream \"$GITHUB_WORKSPACE/.toolchain/hepta\" \\\n  --output \"$RUNNER_TEMP/hia-triangle-integrated/toolchain\"\npython3.12 -I -S -B tools/current_runtime/linker_input32_v1/build.py \\\n  --upstream \"$GITHUB_WORKSPACE/.toolchain/hepta\" \\\n  --stack-build \"$RUNNER_TEMP/hia-triangle-integrated/toolchain/hepta-stack-budget\" \\\n  --output \"$RUNNER_TEMP/hia-triangle-integrated/linker32\"\npython3.12 -I -S -B tools/current_runtime/linker_image16_v1/build.py \\\n  --upstream \"$GITHUB_WORKSPACE/.toolchain/hepta\" \\\n  --stack-build \"$RUNNER_TEMP/hia-triangle-integrated/toolchain/hepta-stack-budget\" \\\n  --output \"$RUNNER_TEMP/hia-triangle-integrated/linker-image16\"\n"
+        },
+        {
+          "name": "Reconstruct the complete historical2305 parent and cold-build the common2322 image twice",
+          "run": "root=\"$RUNNER_TEMP/hia-triangle-integrated\"\npython3.12 -I -S -B tools/current_runtime/triangle_integrated_v1/build.py \\\n  --compiler \"$root/toolchain/hepta-stack-budget/native/stack-module-compiler\" \\\n  --linker \"$root/linker32/generator-session-linker32\" \\\n  --linker-image16 \"$root/linker-image16/generator-session-linker-image16\" \\\n  --output \"$root/application\"\n"
+        },
+        {
+          "name": "Install all locked dependencies and prepare a complete independent reference interpreter",
+          "run": "evidence_root=\"$RUNNER_TEMP/hia-triangle-integrated/evidence\"\nmkdir -p \"$evidence_root\"\npython3.12 -m venv --copies \"$RUNNER_TEMP/hia-triangle-integrated/reference\"\noracle_python=\"$RUNNER_TEMP/hia-triangle-integrated/reference/bin/python\"\noracle_url=\"$(python3.12 -I -S -B -c 'import json; w=json.load(open(\"compatibility/pytorch-oracle-lock.json\"))[\"oracle\"][\"wheel\"]; print(w[\"url\"]+\"#sha256=\"+w[\"sha256\"])')\"\noracle_filename=\"$(python3.12 -I -S -B -c 'import json; print(json.load(open(\"compatibility/pytorch-oracle-lock.json\"))[\"oracle\"][\"wheel\"][\"filename\"])')\"\n\"$oracle_python\" -I -B -m pip download --disable-pip-version-check --no-cache-dir \\\n  --no-deps --require-hashes --dest \"$RUNNER_TEMP/hia-triangle-integrated/wheels\" \"$oracle_url\"\n\"$oracle_python\" -I -B -m pip install --disable-pip-version-check --no-cache-dir --no-compile \\\n  --dry-run --ignore-installed --only-binary=:all: \\\n  --report \"$evidence_root/complete-reference-resolution.json\" \\\n  \"$oracle_url\" -r compatibility/pytorch-reference-requirements.txt\npython3.12 -I -S -B tools/strict_private_reference_v1/dependencies.py plan \\\n  --resolution \"$evidence_root/complete-reference-resolution.json\" \\\n  --requirements \"$evidence_root/complete-reference-dependencies.lock\" \\\n  --output \"$evidence_root/complete-reference-dependencies.json\"\n\"$oracle_python\" -I -B -m pip install --disable-pip-version-check --no-cache-dir --no-compile \\\n  --no-deps --require-hashes --force-reinstall \\\n  --report \"$evidence_root/pytorch-install.json\" \\\n  -r \"$evidence_root/complete-reference-dependencies.lock\" \"$oracle_url\"\n\"$oracle_python\" -I -B -m pip check\n\"$oracle_python\" -I -B tools/strict_private_reference_v1/dependencies.py verify \\\n  --plan \"$evidence_root/complete-reference-dependencies.json\" \\\n  --prefix \"$RUNNER_TEMP/hia-triangle-integrated/reference\" \\\n  --output \"$evidence_root/reference-import-before.json\"\n\"$oracle_python\" -I -B tests/layout_extensions_v1/oracle.py \\\n  --wheel \"$RUNNER_TEMP/hia-triangle-integrated/wheels/$oracle_filename\" \\\n  --install-report \"$evidence_root/pytorch-install.json\" \\\n  --output \"$evidence_root/oracle-before.json\"\n\nroot=\"$RUNNER_TEMP/hia-triangle-integrated\"\npython3.12 -I -S -B tools/strict_private_reference_v1/prepare.py \\\n  --installed-prefix \"$root/reference\" --wheel \"$root/wheels/$oracle_filename\" \\\n  --output \"$root/private-reference\" --manifest \"$evidence_root/private-copy-manifest.json\" \\\n  --report \"$evidence_root/private-preparation.json\"\n\"$root/private-reference/bin/python3.12\" -I -B tools/strict_private_reference_v1/dependencies.py verify \\\n  --plan \"$evidence_root/complete-reference-dependencies.json\" --prefix \"$root/private-reference\" \\\n  --output \"$evidence_root/private-dependencies-before.json\"\n\"$root/private-reference/bin/python3.12\" -I -B tests/rankn_float_copysign_v1/reference_environment.py \\\n  --prefix \"$root/private-reference\" --wheel \"$root/private-reference/pytorch-reference-wheel.whl\" \\\n  --copied-manifest \"$evidence_root/private-copy-manifest.json\" \\\n  --output \"$evidence_root/private-environment-before.json\"\n"
+        },
+        {
+          "name": "Run every frozen triangular recipe against actual fixed PyTorch",
+          "run": "root=\"$RUNNER_TEMP/hia-triangle-integrated\"\n\"$root/private-reference/bin/python3.12\" -I -B tests/rankn_triangle_v1/reference.py \\\n  --wheel \"$root/private-reference/pytorch-reference-wheel.whl\" --output \"$root/evidence/triangle-reference\"\n"
+        },
+        {
+          "name": "Run every native HIA case and retain complete protocol and Owner observations",
+          "run": "root=\"$RUNNER_TEMP/hia-triangle-integrated\"\npython3.12 -I -S -B tests/rankn_triangle_v1/native.py \\\n  --runtime \"$root/application/native-first/heptatorch\" \\\n  --build-report \"$root/application/native-first/build.json\" \\\n  --reference \"$root/evidence/triangle-reference\" --output \"$root/evidence/triangle-native\"\n"
+        },
+        {
+          "name": "Replay every native observation without launching HIA or Torch",
+          "run": "root=\"$RUNNER_TEMP/hia-triangle-integrated\"\npython3.12 -I -S -B tests/rankn_triangle_v1/replay.py \\\n  --native \"$root/evidence/triangle-native\" --reference \"$root/evidence/triangle-reference\" \\\n  --runtime \"$root/application/native-first/heptatorch\" \\\n  --build-report \"$root/application/native-first/build.json\" \\\n  --output \"$root/evidence/triangle-replay\"\n"
+        },
+        {
+          "name": "Execute all twelve real allocation failures and recoveries",
+          "run": "root=\"$RUNNER_TEMP/hia-triangle-integrated\"\npython3.12 -I -S -B tests/rankn_triangle_resources_v1/verify.py --mode native --runtime \"$root/application/native-first/heptatorch\" --build-report \"$root/application/native-first/build.json\" --output \"$root/evidence/resource-native\"\n"
+        },
+        {
+          "name": "Read every resource observation and reject a changed summary count",
+          "run": "root=\"$RUNNER_TEMP/hia-triangle-integrated\"\npython3.12 -I -S -B tests/rankn_triangle_resources_v1/verify.py --mode replay --native \"$root/evidence/resource-native\" --runtime \"$root/application/native-first/heptatorch\" --build-report \"$root/application/native-first/build.json\" --output \"$root/evidence/resource-replay\"\npython3.12 -I -S -B tests/rankn_triangle_resources_v1/counts_control.py --native \"$root/evidence/resource-native\" --runtime \"$root/application/native-first/heptatorch\" --build-report \"$root/application/native-first/build.json\" --output \"$root/evidence/resource-counts-control\"\n"
+        },
+        {
+          "name": "Observe the complete original functional SGD120 population in private PyTorch",
+          "run": "root=\"$RUNNER_TEMP/hia-triangle-integrated\"\n\"$root/private-reference/bin/python3.12\" -I -B tests/typed_sgd_v1/reference.py --wheel \"$root/private-reference/pytorch-reference-wheel.whl\" --output \"$root/evidence/sgd120-reference\"\n"
+        },
+        {
+          "name": "Run original functional SGD120 and read every recorded Owner",
+          "run": "root=\"$RUNNER_TEMP/hia-triangle-integrated\"\npython3.12 -I -S -B tests/typed_sgd_v1/run.py --binary \"$root/application/native-first/heptatorch\" --reference \"$root/evidence/sgd120-reference\" --output \"$root/evidence/sgd120-native\"\npython3.12 -I -S -B tests/typed_sgd_v1/owner_replay.py --records \"$root/evidence/sgd120-native\" --output \"$root/evidence/sgd120-owner-replay.json\"\n"
+        },
+        {
+          "name": "Observe the complete captured exception96 population in private PyTorch",
+          "run": "root=\"$RUNNER_TEMP/hia-triangle-integrated\"\n\"$root/private-reference/bin/python3.12\" -I -B tests/typed_owned_sgd_captured_v1/reference.py --wheel \"$root/private-reference/pytorch-reference-wheel.whl\" --output \"$root/evidence/captured96-reference\"\n"
+        },
+        {
+          "name": "Run original captured96 and read every Owner with a private corruption control",
+          "run": "root=\"$RUNNER_TEMP/hia-triangle-integrated\"\npython3.12 -I -S -B tests/typed_owned_sgd_captured_v1/run.py --binary \"$root/application/native-first/heptatorch\" --reference \"$root/evidence/captured96-reference\" --output \"$root/evidence/captured96-native\"\npython3.12 -I -S -B tests/typed_owned_sgd_captured_v1/owner_replay.py --records \"$root/evidence/captured96-native\" --output \"$root/evidence/captured96-owner-replay.json\" --negative-control \"$root/evidence/captured96-corruption-control\"\n"
+        },
+        {
+          "name": "Observe all 1318 frozen index recipes in actual fixed private PyTorch",
+          "run": "root=\"$RUNNER_TEMP/hia-triangle-integrated\"\n\"$root/private-reference/bin/python3.12\" -I -B tests/rankn_triangle_indices_v1/reference.py \\\n  --wheel \"$root/private-reference/pytorch-reference-wheel.whl\" --output \"$root/evidence/indices-reference\"\n"
+        },
+        {
+          "name": "Run all 1318 actual comparisons and 50 separately named mathematical boundaries",
+          "run": "root=\"$RUNNER_TEMP/hia-triangle-integrated\"\npython3.12 -I -S -B tests/triangle_integrated_indices_v1/native.py \\\n  --runtime \"$root/application/native-first/heptatorch\" \\\n  --build-report \"$root/application/native-first/build.json\" \\\n  --reference \"$root/evidence/indices-reference\" --output \"$root/evidence/indices-native\"\n"
+        },
+        {
+          "name": "Read every retained native transport frame and whole Owner observation",
+          "run": "root=\"$RUNNER_TEMP/hia-triangle-integrated\"\npython3.12 -I -S -B tests/triangle_integrated_indices_v1/replay.py \\\n  --native \"$root/evidence/indices-native\" --reference \"$root/evidence/indices-reference\" \\\n  --runtime \"$root/application/native-first/heptatorch\" \\\n  --build-report \"$root/application/native-first/build.json\" \\\n  --output \"$root/evidence/indices-replay\"\n"
+        },
+        {
+          "name": "Execute both real allocation-failure and same-process recovery sessions",
+          "run": "root=\"$RUNNER_TEMP/hia-triangle-integrated\"\npython3.12 -I -S -B tests/triangle_integrated_indices_v1/resources.py --mode native --runtime \"$root/application/native-first/heptatorch\" --build-report \"$root/application/native-first/build.json\" --output \"$root/evidence/indices-resource-native\"\n"
+        },
+        {
+          "name": "Read every resource observation and reject a changed summary count",
+          "run": "root=\"$RUNNER_TEMP/hia-triangle-integrated\"\npython3.12 -I -S -B tests/triangle_integrated_indices_v1/resources.py --mode replay --native \"$root/evidence/indices-resource-native\" --runtime \"$root/application/native-first/heptatorch\" --build-report \"$root/application/native-first/build.json\" --output \"$root/evidence/indices-resource-replay\"\npython3.12 -I -S -B tests/triangle_integrated_indices_v1/counts_control.py --native \"$root/evidence/indices-resource-native\" --runtime \"$root/application/native-first/heptatorch\" --build-report \"$root/application/native-first/build.json\" --output \"$root/evidence/indices-resource-counts-control\"\n"
+        },
+        {
+          "name": "Collect and completely read all 906 separate actual triangle autograd references",
+          "run": "root=\"$RUNNER_TEMP/hia-triangle-integrated\"\n\"$root/private-reference/bin/python3.12\" -I -B tests/rankn_triangle_autograd_v1/reference.py --wheel \"$root/private-reference/pytorch-reference-wheel.whl\" --output \"$root/evidence/autograd-reference\"\npython3.12 -I -S -B tests/rankn_triangle_autograd_v1/reference_rows.py --reference \"$root/evidence/autograd-reference\" --output \"$root/evidence/autograd-reference-read.json\"\n"
+        },
+        {
+          "name": "Execute every original AD906 input and all graph controls against the fresh actual reference",
+          "run": "root=\"$RUNNER_TEMP/hia-triangle-integrated\"\npython3.12 -I -S -B tests/triangle_integrated_autograd_v1/native.py --runtime \"$root/application/native-first/heptatorch\" --build-report \"$root/application/report.json\" --reference \"$root/evidence/autograd-reference\" --output \"$root/evidence/autograd-native\"\n"
+        },
+        {
+          "name": "Replay every original AD graph, gradient and complete raw Owner observation",
+          "run": "root=\"$RUNNER_TEMP/hia-triangle-integrated\"\npython3.12 -I -S -B tests/triangle_integrated_autograd_v1/replay.py --runtime \"$root/application/native-first/heptatorch\" --build-report \"$root/application/report.json\" --native \"$root/evidence/autograd-native\" --reference \"$root/evidence/autograd-reference\" --output \"$root/evidence/autograd-replay\"\n"
+        },
+        {
+          "name": "Execute and completely replay all original AD allocation budgets and recoveries",
+          "run": "root=\"$RUNNER_TEMP/hia-triangle-integrated\"\npython3.12 -I -S -B tests/triangle_integrated_autograd_v1/resources.py --mode native --runtime \"$root/application/native-first/heptatorch\" --build-report \"$root/application/report.json\" --output \"$root/evidence/autograd-resource-native\"\npython3.12 -I -S -B tests/triangle_integrated_autograd_v1/resources.py --mode replay --runtime \"$root/application/native-first/heptatorch\" --build-report \"$root/application/report.json\" --native \"$root/evidence/autograd-resource-native\" --output \"$root/evidence/autograd-resource-replay\"\n"
+        },
+        {
+          "name": "Prove the complete pure AD reader rejects one changed saved gradient and preserves originals",
+          "run": "root=\"$RUNNER_TEMP/hia-triangle-integrated\"\npython3.12 -I -S -B tests/triangle_integrated_autograd_v1/negative.py --runtime \"$root/application/native-first/heptatorch\" --build-report \"$root/application/report.json\" --native \"$root/evidence/autograd-native\" --reference \"$root/evidence/autograd-reference\" --output \"$root/evidence/autograd-integrity-control\"\n"
+        },
+        {
+          "name": "Observe all 48 genuine backward-driven training trajectories in the same private fixed PyTorch",
+          "run": "root=\"$RUNNER_TEMP/hia-triangle-integrated\"\n\"$root/private-reference/bin/python3.12\" -I -B tests/triangle_owned_training_v1/reference.py --wheel \"$root/private-reference/pytorch-reference-wheel.whl\" --output \"$root/evidence/owned-reference\"\npython3.12 -I -S -B tests/triangle_owned_training_v1/reference_rows.py --reference \"$root/evidence/owned-reference\" --output \"$root/evidence/owned-reference-read.json\"\n"
+        },
+        {
+          "name": "Execute every original genuine backward to owned SGD trajectory and complete state comparison",
+          "run": "root=\"$RUNNER_TEMP/hia-triangle-integrated\"\npython3.12 -I -S -B tests/triangle_owned_training_v1/native.py --runtime \"$root/application/native-first/heptatorch\" --build-report \"$root/application/report.json\" --reference \"$root/evidence/owned-reference\" --output \"$root/evidence/owned-native\"\n"
+        },
+        {
+          "name": "Completely replay all original training gradients, updates, None steps and whole Owners",
+          "run": "root=\"$RUNNER_TEMP/hia-triangle-integrated\"\npython3.12 -I -S -B tests/triangle_owned_training_v1/replay.py --runtime \"$root/application/native-first/heptatorch\" --build-report \"$root/application/report.json\" --native \"$root/evidence/owned-native\" --reference \"$root/evidence/owned-reference\" --output \"$root/evidence/owned-replay\"\n"
+        },
+        {
+          "name": "Reject both changed genuine gradient and changed optimizer-call count in private copies",
+          "run": "root=\"$RUNNER_TEMP/hia-triangle-integrated\"\npython3.12 -I -S -B tests/triangle_owned_training_v1/negative.py --runtime \"$root/application/native-first/heptatorch\" --build-report \"$root/application/report.json\" --native \"$root/evidence/owned-native\" --reference \"$root/evidence/owned-reference\" --output \"$root/evidence/owned-integrity-control\"\n"
+        },
+        {
+          "name": "Execute all 432 genuine public F32 step None returns and 48 stale-optimizer controls",
+          "run": "root=\"$RUNNER_TEMP/hia-triangle-integrated\"\npython3.12 -I -S -B tests/triangle_owned_training_public_v1/run.py --mode native --runtime \"$root/application/native-first/heptatorch\" --build-report \"$root/application/report.json\" --reference \"$root/evidence/owned-reference\" --output \"$root/evidence/public-owned-native\"\n"
+        },
+        {
+          "name": "Replay every public response and return after the complete unchanged Tensor and Owner gate",
+          "run": "root=\"$RUNNER_TEMP/hia-triangle-integrated\"\npython3.12 -I -S -B tests/triangle_owned_training_public_v1/run.py --mode replay --runtime \"$root/application/native-first/heptatorch\" --build-report \"$root/application/report.json\" --reference \"$root/evidence/owned-reference\" --native \"$root/evidence/public-owned-native\" --output \"$root/evidence/public-owned-replay\"\n"
+        },
+        {
+          "name": "Reject a changed public None claim after all complete raw Tensor predicates pass",
+          "run": "root=\"$RUNNER_TEMP/hia-triangle-integrated\"\npython3.12 -I -S -B tests/triangle_owned_training_public_v1/negative.py --runtime \"$root/application/native-first/heptatorch\" --build-report \"$root/application/report.json\" --reference \"$root/evidence/owned-reference\" --native \"$root/evidence/public-owned-native\" --output \"$root/evidence/public-owned-integrity-control\"\n"
+        },
+        {
+          "name": "Recheck complete private Python and dependencies after all actual references",
+          "run": "root=\"$RUNNER_TEMP/hia-triangle-integrated\"\nevidence=\"$root/evidence\"\n\"$root/private-reference/bin/python3.12\" -I -B tools/strict_private_reference_v1/dependencies.py verify \\\n  --plan \"$evidence/complete-reference-dependencies.json\" --prefix \"$root/private-reference\" \\\n  --output \"$evidence/private-dependencies-after.json\"\n\"$root/private-reference/bin/python3.12\" -I -B tests/rankn_float_copysign_v1/reference_environment.py \\\n  --prefix \"$root/private-reference\" --wheel \"$root/private-reference/pytorch-reference-wheel.whl\" \\\n  --copied-manifest \"$evidence/private-copy-manifest.json\" \\\n  --output \"$evidence/private-environment-after.json\"\n"
+        },
+        {
+          "name": "Bind the complete actual training48 reference to the same unchanged private interpreter",
+          "run": "root=\"$RUNNER_TEMP/hia-triangle-integrated\"\npython3.12 -I -S -B tests/triangle_owned_training_v1/reference_custody.py --evidence \"$root/evidence\" --output \"$root/evidence/owned-reference-custody.json\"\n"
+        },
+        {
+          "name": "Rebind every complete historical build and all common2322 paired source products",
+          "run": "root=\"$RUNNER_TEMP/hia-triangle-integrated\"\npython3.12 -I -S -B tools/current_runtime/triangle_integrated_v1/recheck.py --build-report \"$root/application/report.json\" --native-sha256 e478f549d4523d93fb04b4aaaad94e8a47d3e9551a2bc57d717583cc9971a44d --output \"$root/evidence/build-after.json\"\n"
+        },
+        {
+          "name": "Apply the complete original legacy and indices CI predicates to this same image",
+          "run": "root=\"$RUNNER_TEMP/hia-triangle-integrated\"\npython3.12 -I -S -B tests/triangle_integrated_ci_v1/legacy_ci.py --repository \"$GITHUB_WORKSPACE\" --application \"$root/application\" --evidence \"$root/evidence\" --output \"$root/evidence/legacy-qualification.json\"\npython3.12 -I -S -B tests/triangle_integrated_indices_v1/ci_qualification.py --application \"$root/application\" --evidence \"$root/evidence\" --output \"$root/evidence/indices-qualification.json\"\n"
+        },
+        {
+          "name": "Bind all complete original and genuine-backward populations to one private common2322 qualification",
+          "run": "root=\"$RUNNER_TEMP/hia-triangle-integrated\"\npython3.12 -I -S -B tests/triangle_integrated_ci_v1/qualification.py --repository \"$GITHUB_WORKSPACE\" --application \"$root/application\" --evidence \"$root/evidence\" --output \"$root/evidence/qualification.json\"\n"
+        },
+        {
+          "name": "Preserve complete builds, source, original observations and process streams",
+          "if": "always()",
+          "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "with": {
+            "name": "hia-triangle-integrated-${{ github.run_id }}-${{ github.run_attempt }}",
+            "path": "${{ runner.temp }}/hia-triangle-integrated/application\n${{ runner.temp }}/hia-triangle-integrated/toolchain\n${{ runner.temp }}/hia-triangle-integrated/linker32\n${{ runner.temp }}/hia-triangle-integrated/linker-image16\n${{ runner.temp }}/hia-triangle-integrated/evidence\n${{ runner.temp }}/combined-ci/stage-processes\n${{ github.workspace }}/tools\n${{ github.workspace }}/tests\n${{ github.workspace }}/compatibility\n${{ github.workspace }}/.github/workflows/hia-triangle-integrated.yml\n",
+            "if-no-files-found": "error",
+            "compression-level": 6,
+            "retention-days": 14,
+            "include-hidden-files": true
+          }
+        }
+      ]
+    }
+  }
+}
