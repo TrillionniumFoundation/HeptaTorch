@@ -1,0 +1,15 @@
+# Original Bool27 and Integral24 on common2019
+
+This independent adapter executes the two complete original historical gates on source0fe1797f90f92ea68f64faf1b635b0972cf518cc8cb9cf1981cb370df2fb4eb6 and ELFbabf7da52f792343832492dd0e0134bf879a04d29e268cc67dcc3d630268584c. It does not change the frozen originals or their expected refusal outcomes.
+
+Bool keeps all27 cases, all36 native sessions, seven dtype controls, ten entry assertions, the actual Bool allocation failure/recovery and all four original historical dtype FAIL records. Integral keeps all24 cases, all260 original reference events, all29 native sessions and five historical dtype controls, including the four original FAIL records. The exact original classifiers run unchanged apart from the observed unit count15→37. The historical701 report schema is retained for compatibility; it is not the subject image identity.
+
+The derived profile changes only the current build-profile dependency, complete current source-inverse support, and an additional observation after the original full Owner capture. Its numerical loops, original Owner rules, reference path/manifest guards, old source derivations and exact failures remain intact. source-proof.json records whole-file inverses and the permitted AST changes. The complete current2019 build reader rechecks all117 artifacts and full parent/child source ancestry before and after each qualification.
+
+The complete2019→800 source relation is explicit. The original800→700→PR38 chain and three original source inverses are still executed by the frozen fusion support. The whole Bool and Integral numerical roots remain unchanged: sb_sum_bool expands from40 to41 reachable functions, si_sum_integral from36 to37; their only changed dependency is valid and only new dependency is its preserved rankn_previous_valid alias. Every original captured Owner must remain in the separately proved ordinary-rank finite domain. The existing F32 paths used by dtype-control successors retain the exact Sum17 source relation.
+
+The gate and pure reader consume the complete original report, actual worker argv/exit/EOF, all raw native transport pairs and every full Owner CAS blob. They rerun the original historical qualifier and original snapshot verifier. They do not claim to strengthen the original full-transition-recomputed flag. Historical fixed Torch observations are preserved byte for byte; this package makes no fresh Torch execution claim.
+
+Run gate.py with the original --suite, --repository, --build-directory, --bool-reference, --references-directory, --owner-directory, --expected-build-sha256 and --output arguments. Then independently execute read_record.py --record <gate output> --output <new pure output>. Both require isolated assertion-enabled Python (-I -S -B).
+
+No existing original report is rewritten to PASS. A separate outer qualification can pass only when every original case and every precisely enumerated historical failure has the required actual evidence. These are finite regression groups, not an API coverage or whole-project completion claim.
