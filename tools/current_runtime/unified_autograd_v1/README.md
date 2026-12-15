@@ -1,9 +1,12 @@
 # Unified native autograd, isolated session families
 
-**Experimental composition.** The complete 2166-function source and its native
-ELF were built successfully. The 2071-family branching and IEEE regressions
-passed on that ELF. A new execution of the 2077 Add-chain qualification and the
-new cross-family isolation regression remains pending.
+**Experimental composition with a read-only selection fix.** The original
+version incorrectly persisted a temporary family selector after an empty
+gradient query. The corrected 2166 source and its 2185 layout successor were
+cold built. The latter passed all 24 retained frozen refusals plus eight IEEE
+migrations, twelve branching cases and 44 native cases against recorded Torch.
+Exact current identities and scoped results are in
+`selection-fix-validation.json`; this does not claim a fresh Torch execution.
 
 This package combines fixed2071 and fixed2077 while preserving every complete
 parent source. It provides native gateways for two session families:
@@ -14,8 +17,10 @@ parent source. It provides native gateways for two session families:
 | 2071 IEEE | 220, 221 | Typed leaf/chain backward with all Half/BFloat16 raw16 seed values |
 | Unselected | Existing neutral opcodes | Common 2019 shared function bodies |
 
-The intended contract selects a family on the first successful family-specific
-frame. An established Owner retains that family across neutral requests and
+A successful backward, Tensor/view creation, nonempty gradient publication or
+object release selects a family after the entire frame succeeds. Empty get,
+metadata/value reads and unselected clear preserve the prior selector; clear
+creates no family-specific state. An established Owner retains that family across neutral requests and
 after releasing its tensors. A frame containing both families, or a request
 from the other family in an established session, is refused with status 7.
 Use separate native sessions for the two families. Cross-family graphs,
@@ -33,12 +38,11 @@ The full original input identities are mandatory:
 | 2077 | `faa0fb25d0625c6fd839c2a434516bc1d6817e942b6d0a8a3e6eb138340d98c8` |
 
 The 2071 source is produced by `autograd_v1/build.py`; the 2077 source is
-produced by `typed_chain2077_recovery_v1/build.py`. Generate the authored HIA
-gateways before composing. This is the same deterministic emitter executed
-for the local native build; the emitter and composer are complete source files.
+produced by `typed_chain2077_recovery_v1/build.py`. The complete authored HIA
+gateways are checked in. Composition requires their bytes to equal
+`emit.build()` exactly, without regenerating or modifying repository files.
 
 ```sh
-python3 -I -S -B tools/current_runtime/unified_autograd_v1/emit.py
 python3 -I -S -B tools/current_runtime/unified_autograd_v1/compose.py \
   --source2019 /absolute/path/source2019.hepta \
   --source2071 /absolute/path/source2071.hepta \
@@ -49,7 +53,7 @@ python3 -I -S -B tools/current_runtime/integrated_is_set_to1317_v1/partition_por
   --runtime /new/output/unified/aggregate.hepta \
   --rng tools/current_runtime/integrated_is_set_to1317_v1/rng03.hepta \
   --owners tools/current_runtime/integrated_is_set_to1317_v1/owners.hepta \
-  --name unified-autograd2166-v1 --prefix hiaua \
+  --name unified-autograd2166-v1 --prefix hiaunified_ad \
   --output /new/output/unified/source
 
 python3 -I -S -B tools/current_runtime/linker_input32_v1/portable.py \
@@ -91,8 +95,12 @@ prefix, preserving the selector.
 The unchanged `frame_valid` bounds the record count by the actual input and
 the 1 MiB frame limit before the gateway scans the record array. The scan is
 read-only. Entry receives the Owner module's newly allocated trial buffer,
-writes a temporary `256 | family` selector to that trial, and clears the
-temporary bit only after a successful full frame. A failed family frame leaves
+writes a temporary `256 | family` selector to that trial. A successful original
+command may add temporary bit 512 for a state-introducing/release operation.
+After full-frame success, entry commits the family only if that bit was set;
+otherwise it restores the prior selector. Both temporary bits are removed.
+Empty gradient queries and no-op clears therefore preserve every Owner byte
+and leave an unselected session at zero. A failed family frame leaves
 the trial pending. Ordinary refusal drops that trial and returns the original
 Owner. The new state-header wrapper retains every original check and admits
 only committed selectors 0, 217 and 220.
@@ -103,7 +111,19 @@ that request cannot also contain a family opcode. These routing and transaction
 boundaries require their new dedicated native regression before being treated
 as qualified behavior.
 
-## Directly observed results
+## Current fixed identities
+
+The corrected 2166 source SHA-256 is
+`2c2c6b157ecda6a5e051792fc69e6e5d62b96bbea7ea7344524eb308a1a3480e`;
+its 39-unit ELF SHA-256 is
+`94f136bdb2169b62d700deaed3bef6fda6acc04d93bdc075efeed37e3bec88f6`.
+The corrected 2185 layout successor source SHA-256 is
+`3eb8a7b254aa07e941f01c839e4f96fcc45907ef968fb69bd4b68b2d5b8227c0`;
+its 40-unit ELF SHA-256 is
+`64cb3046131ba3bcf62d4493d570c747fa836c3dfaef99ca8144a0b58c79d6c6`.
+`selection-fix-validation.json` binds the actual builds and scoped tests.
+
+## Earlier observations on the superseded source
 
 The local build and regressions completed before the execution environment
 went offline:
@@ -119,8 +139,8 @@ went offline:
 | Branching regression | 12 cases, 84 backward calls, 108 complete Owner rollbacks: PASS |
 | IEEE regression | 52 cases, 208 backward calls: PASS |
 | New actual PyTorch reference | Not executed |
-| Recovered 2077 qualification on this ELF | Not executed |
-| New cross-family isolation regression | Not executed |
+| Recorded-reference 2077 native regression on this ELF | Later executed: 44 children PASS; no fresh Torch |
+| Empty-query read-only selection contract | Later failed; corrected source identities are above |
 
 IEEE coverage includes all 65,536 raw16 values for both dtypes and both
 backward opcodes. The existing native regressions compare arithmetic and
@@ -135,10 +155,12 @@ python3 -I -S -B tests/typed_backward_ieee_v1/run.py \
   --binary /new/output/unified/native/heptatorch --output /new/output/ieee
 ```
 
-The complete emitter and composer were preserved from their successful local
-write operations when the execution environment became unavailable. The
-generated `gateways.hepta` was not read back after that outage, so this commit
-regenerates it explicitly instead of publishing an unverified reconstruction.
-The temporary native reports were lost when the executor was replaced; the
-results above were read and observed before the outage. No claim of full PyTorch parity or
-closed remaining blockers follows from this composition.
+`local-observation.json` preserves the earlier observation. Those arithmetic
+and ownership subset successes did not establish the empty-query contract.
+The current complete `gateways.hepta` has 20,427 bytes and SHA-256
+`e6e679044d2f123cb79e68c9e3e7a94c02828e71f4262f27a0ca4852333d540c`.
+The original 25 test sources and full recorded Torch fixture are reused by
+`tests/unified_autograd_recorded_v1`; the dedicated isolation gate also checks
+empty get/clear neutrality and failed/mixed transactions. Full finite, fresh
+Torch, layout and wider runtime gates must bind the same actual executable
+before combining their results into a broader claim.

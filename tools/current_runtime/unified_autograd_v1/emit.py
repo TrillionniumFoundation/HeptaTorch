@@ -4,6 +4,7 @@ import json
 
 FAMILY_OFFSET = 4088
 PENDING = 256
+CLAIM = 512
 INVALID = 18446744073709551615
 CHANGED2071 = (
     "command", "tensor_row_release", "gradient_binding",
@@ -118,14 +119,56 @@ def build():
         f.br(f.cmp("eq", mode, f.c(220)), "ieee", args, "classify", args + [mode])
         aa = f.block("ieee", types)
         alias = ("ua2071_" if name in CHANGED2071 else "ua2019_") + name
-        f.ret(f.call(alias, *aa))
+        value = f.call(alias, *aa)
+        if name == "command":
+            f.jump("complete", aa + [value])
+        else:
+            f.ret(value)
         bb = f.block("classify", types + ("u64",))
         f.br(f.cmp("eq", bb[-1], f.c(217)), "chain", bb[:-1], "base", bb[:-1])
         cc = f.block("chain", types)
         alias = ("ua2077_" if name in CHANGED2077 else "ua2019_") + name
-        f.ret(f.call(alias, *cc))
+        value = f.call(alias, *cc)
+        if name == "command":
+            f.jump("complete", cc + [value])
+        else:
+            f.ret(value)
         dd = f.block("base", types)
-        f.ret(f.call("ua2019_" + name, *dd))
+        value = f.call("ua2019_" + name, *dd)
+        if name == "command":
+            f.jump("complete", dd + [value])
+            r, o, s, rec, at, floor, result = f.block("complete", types + ("u64",))
+            status = f.call("getw", s, f.c(0))
+            f.br(f.cmp("eq", status, f.c(0)), "effect", [r, o, s, rec, at, result],
+                 "return", [result])
+            r, o, s, rec, at, result = f.block("effect", ("readbuf", "mutbuf", "mutbuf", "u64", "u64", "u64"))
+            # Both the input record and the 32-byte successful response are
+            # bounded by the unchanged entry/command routines. A missing grad
+            # and a no-op clear create no family-specific state. Ordinary
+            # metadata/value reads likewise must not change the committed mode.
+            opcode = f.call("getr", r, rec)
+            action = f.call("getr", r, f.val("u64", "int.add.wrap", rec, f.c(16)))
+            value = f.call("getw", o, f.val("u64", "int.add.wrap", at, f.c(16)))
+            autograd = f.either(f.cmp("eq", opcode, f.c(217)),
+                               f.either(f.cmp("eq", opcode, f.c(220)), f.cmp("eq", opcode, f.c(221))))
+            create_or_release = f.either(f.cmp("eq", action, f.c(1)),
+                                        f.either(f.cmp("eq", action, f.c(6)),
+                                                 f.either(f.cmp("eq", action, f.c(7)), f.cmp("eq", action, f.c(10)))))
+            publish = f.val("bool", "bool.and", f.cmp("eq", action, f.c(2)),
+                            f.cmp("ne", value, f.c(0)))
+            effect = f.val("bool", "bool.and", autograd, f.either(create_or_release, publish))
+            effect = f.either(effect, f.either(f.cmp("eq", opcode, f.c(168)), f.cmp("eq", opcode, f.c(218))))
+            word = f.call("getw", s, f.c(FAMILY_OFFSET))
+            pending = f.cmp("ne", f.val("u64", "bit.and", word, f.c(PENDING)), f.c(0))
+            f.br(f.val("bool", "bool.and", effect, pending), "claim", [s, word, result],
+                 "return", [result])
+            s, word, result = f.block("claim", ("mutbuf", "u64", "u64"))
+            f.call("putw", s, f.c(FAMILY_OFFSET), f.val("u64", "bit.or", word, f.c(CLAIM)))
+            f.jump("return", [result])
+            result, = f.block("return", ("u64",))
+            f.ret(result)
+        else:
+            f.ret(value)
         out[f.name] = f.finish()
 
     # Called only after the fixed frame_valid predicate. Scan the entire bounded
@@ -165,7 +208,9 @@ def build():
     out[f.name] = f.finish()
 
     # The external owners module passes a private trial buffer to entry. A
-    # pending family becomes committed only after a successful whole frame.
+    # pending family becomes committed only after a successful whole frame
+    # containing a successful state-introducing/release operation. Read-only
+    # and empty-clear frames restore the previously committed selector.
     types = ("readbuf", "mutbuf", "mutbuf", "mutbuf")
     f = F("entry", types, "u32")
     r, o, s, rng = f.args
@@ -178,16 +223,20 @@ def build():
     size = f.val("u64", "int.cast", f.val("usize", "buffer.len", s), attrs={"mode": "wrap"})
     f.br(f.cmp("ge", size, f.c(4096)), "preflight", [r, o, s, rng], "refuse", [o])
     r, o, s, rng = f.block("preflight", types)
+    previous = f.call("getw", s, f.c(FAMILY_OFFSET))
     mode = f.call("ua_frame_family", r, s)
-    f.br(f.cmp("ne", mode, f.c(INVALID)), "run", [r, o, s, rng, mode], "refuse", [o])
-    r, o, s, rng, mode = f.block("run", types + ("u64",))
+    f.br(f.cmp("ne", mode, f.c(INVALID)), "run", [r, o, s, rng, mode, previous], "refuse", [o])
+    r, o, s, rng, mode, previous = f.block("run", types + ("u64", "u64"))
     f.call("putw", s, f.c(FAMILY_OFFSET), mode)
     result = f.call("ua2019_entry", r, o, s, rng, result="u32")
     status = f.call("getw", o, f.c(24))
-    f.br(f.cmp("eq", status, f.c(0)), "success", [s, mode, result], "return", [result])
-    s, mode, result = f.block("success", ("mutbuf", "u64", "u32"))
-    family = f.val("u64", "bit.and", mode, f.c(255))
-    f.call("putw", s, f.c(FAMILY_OFFSET), family)
+    f.br(f.cmp("eq", status, f.c(0)), "success", [s, previous, result], "return", [result])
+    s, previous, result = f.block("success", ("mutbuf", "u64", "u32"))
+    word = f.call("getw", s, f.c(FAMILY_OFFSET))
+    family = f.val("u64", "bit.and", word, f.c(255))
+    claimed = f.cmp("ne", f.val("u64", "bit.and", word, f.c(CLAIM)), f.c(0))
+    committed = f.val("u64", "select", claimed, family, previous)
+    f.call("putw", s, f.c(FAMILY_OFFSET), committed)
     f.jump("return", [result])
     result, = f.block("return", ("u32",))
     f.ret(result)
