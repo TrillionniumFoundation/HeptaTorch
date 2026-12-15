@@ -1,0 +1,180 @@
+{
+  "name": "Native Int32 indices and complete original Int64 same-image qualification",
+  "on": {
+    "push": {
+      "branches": [
+        "main",
+        "hia/continuation-20261215"
+      ],
+      "paths": [
+        ".github/workflows/hia-triidx32-qualification.yml",
+        "tools/current_runtime/rankn_triidx32_v1/**",
+        "tests/rankn_triidx32_v1/**"
+      ]
+    },
+    "workflow_dispatch": {}
+  },
+  "permissions": {
+    "contents": "read"
+  },
+  "concurrency": {
+    "group": "hia-triidx32-qualified-${{ github.ref }}",
+    "cancel-in-progress": false
+  },
+  "jobs": {
+    "complete-same-image-qualification": {
+      "runs-on": "ubuntu-24.04",
+      "timeout-minutes": 180,
+      "defaults": {
+        "run": {
+          "shell": "python3.12 -I -S -B tools/strict_private_reference_v1/capture.py {0}"
+        }
+      },
+      "env": {
+        "ATEN_CPU_CAPABILITY": "avx2",
+        "OMP_NUM_THREADS": "1",
+        "MKL_NUM_THREADS": "1",
+        "OPENBLAS_NUM_THREADS": "1",
+        "PYTHONDONTWRITEBYTECODE": "1"
+      },
+      "steps": [
+        {
+          "name": "Check out complete Int32 sources and every original comparison producer",
+          "uses": "actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803",
+          "with": {
+            "persist-credentials": false,
+            "fetch-depth": 1,
+            "filter": "blob:none",
+            "sparse-checkout-cone-mode": false,
+            "sparse-checkout": "/*\n!/*/\n/tools/\n/tests/\n/compatibility/\n/validation/native-modules.json\n/validation/native-owned-modules.json\n/validation/native-owned-sessions.json\n/validation/native-stack-budget.json\n/validation/owned-module-package.sha256\n/validation/owned-session-package.sha256\n/validation/stack-budget-package.sha256\n!*.tar\n!*.tar.gz\n!*.tar.xz\n!*.tgz\n!*.zip\n!*.whl\n!*.bin\n!*.o\n!*.so\n/.github/workflows/hia-triidx32-qualification.yml\n"
+          }
+        },
+        {
+          "name": "Check out the pinned HIA compiler source",
+          "uses": "actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803",
+          "with": {
+            "repository": "TrillionniumFoundation/Hepta",
+            "ref": "f33d8da316de8fdf27b504371f1a5310997ff548",
+            "path": ".toolchain/hepta",
+            "persist-credentials": false,
+            "fetch-depth": 1,
+            "filter": "blob:none",
+            "sparse-checkout": "hepta\ntools\nexamples/hia_bootstrap\ndocs\n"
+          }
+        },
+        {
+          "name": "Check all14 Python entries and every complete physical source inverse",
+          "run": "python3.12 -I -S -B tests/rankn_triidx32_v1/source_check.py --output \"$RUNNER_TEMP/hia-triidx32-qualified/evidence/source-preflight.json\"\n"
+        },
+        {
+          "name": "Rebuild native HIA compiler and both pinned linkers",
+          "run": "python3.12 -I -S -B tools/current_runtime/rankn_toolchain/bootstrap.py \\\n  --upstream \"$GITHUB_WORKSPACE/.toolchain/hepta\" \\\n  --output \"$RUNNER_TEMP/hia-triidx32-qualified/toolchain\"\npython3.12 -I -S -B tools/current_runtime/linker_input32_v1/build.py \\\n  --upstream \"$GITHUB_WORKSPACE/.toolchain/hepta\" \\\n  --stack-build \"$RUNNER_TEMP/hia-triidx32-qualified/toolchain/hepta-stack-budget\" \\\n  --output \"$RUNNER_TEMP/hia-triidx32-qualified/linker32\"\npython3.12 -I -S -B tools/current_runtime/linker_image16_v1/build.py \\\n  --upstream \"$GITHUB_WORKSPACE/.toolchain/hepta\" \\\n  --stack-build \"$RUNNER_TEMP/hia-triidx32-qualified/toolchain/hepta-stack-budget\" \\\n  --output \"$RUNNER_TEMP/hia-triidx32-qualified/linker-image16\"\n"
+        },
+        {
+          "name": "Reconstruct the entire I64 ancestor and cold-build complete Int32 twice",
+          "run": "root=\"$RUNNER_TEMP/hia-triidx32-qualified\"\npython3.12 -I -S -B tools/current_runtime/rankn_triidx32_v1/build.py \\\n  --compiler \"$root/toolchain/hepta-stack-budget/native/stack-module-compiler\" \\\n  --linker \"$root/linker32/generator-session-linker32\" \\\n  --linker-image16 \"$root/linker-image16/generator-session-linker-image16\" \\\n  --output \"$root/application\"\n"
+        },
+        {
+          "name": "Completely recheck all ancestor and new cold products before actual execution",
+          "run": "root=\"$RUNNER_TEMP/hia-triidx32-qualified\"\npython3.12 -I -S -B tests/rankn_triidx32_v1/build_recheck.py --build-report \"$root/application/report.json\" --output \"$root/evidence/build-before.json\"\n"
+        },
+        {
+          "name": "Install all locked dependencies and prepare a complete independent reference interpreter",
+          "run": "evidence_root=\"$RUNNER_TEMP/hia-triidx32-qualified/evidence\"\nmkdir -p \"$evidence_root\"\npython3.12 -m venv --copies \"$RUNNER_TEMP/hia-triidx32-qualified/reference\"\noracle_python=\"$RUNNER_TEMP/hia-triidx32-qualified/reference/bin/python\"\noracle_url=\"$(python3.12 -I -S -B -c 'import json; w=json.load(open(\"compatibility/pytorch-oracle-lock.json\"))[\"oracle\"][\"wheel\"]; print(w[\"url\"]+\"#sha256=\"+w[\"sha256\"])')\"\noracle_filename=\"$(python3.12 -I -S -B -c 'import json; print(json.load(open(\"compatibility/pytorch-oracle-lock.json\"))[\"oracle\"][\"wheel\"][\"filename\"])')\"\n\"$oracle_python\" -I -B -m pip download --disable-pip-version-check --no-cache-dir \\\n  --no-deps --require-hashes --dest \"$RUNNER_TEMP/hia-triidx32-qualified/wheels\" \"$oracle_url\"\n\"$oracle_python\" -I -B -m pip install --disable-pip-version-check --no-cache-dir --no-compile \\\n  --dry-run --ignore-installed --only-binary=:all: \\\n  --report \"$evidence_root/complete-reference-resolution.json\" \\\n  \"$oracle_url\" -r compatibility/pytorch-reference-requirements.txt\npython3.12 -I -S -B tools/strict_private_reference_v1/dependencies.py plan \\\n  --resolution \"$evidence_root/complete-reference-resolution.json\" \\\n  --requirements \"$evidence_root/complete-reference-dependencies.lock\" \\\n  --output \"$evidence_root/complete-reference-dependencies.json\"\n\"$oracle_python\" -I -B -m pip install --disable-pip-version-check --no-cache-dir --no-compile \\\n  --no-deps --require-hashes --force-reinstall \\\n  --report \"$evidence_root/pytorch-install.json\" \\\n  -r \"$evidence_root/complete-reference-dependencies.lock\" \"$oracle_url\"\n\"$oracle_python\" -I -B -m pip check\n\"$oracle_python\" -I -B tools/strict_private_reference_v1/dependencies.py verify \\\n  --plan \"$evidence_root/complete-reference-dependencies.json\" \\\n  --prefix \"$RUNNER_TEMP/hia-triidx32-qualified/reference\" \\\n  --output \"$evidence_root/reference-import-before.json\"\n\"$oracle_python\" -I -B tests/layout_extensions_v1/oracle.py \\\n  --wheel \"$RUNNER_TEMP/hia-triidx32-qualified/wheels/$oracle_filename\" \\\n  --install-report \"$evidence_root/pytorch-install.json\" \\\n  --output \"$evidence_root/oracle-before.json\"\n\nroot=\"$RUNNER_TEMP/hia-triidx32-qualified\"\npython3.12 -I -S -B tools/strict_private_reference_v1/prepare.py \\\n  --installed-prefix \"$root/reference\" --wheel \"$root/wheels/$oracle_filename\" \\\n  --output \"$root/private-reference\" --manifest \"$evidence_root/private-copy-manifest.json\" \\\n  --report \"$evidence_root/private-preparation.json\"\n\"$root/private-reference/bin/python3.12\" -I -B tools/strict_private_reference_v1/dependencies.py verify \\\n  --plan \"$evidence_root/complete-reference-dependencies.json\" --prefix \"$root/private-reference\" \\\n  --output \"$evidence_root/private-dependencies-before.json\"\n\"$root/private-reference/bin/python3.12\" -I -B tests/rankn_float_copysign_v1/reference_environment.py \\\n  --prefix \"$root/private-reference\" --wheel \"$root/private-reference/pytorch-reference-wheel.whl\" \\\n  --copied-manifest \"$evidence_root/private-copy-manifest.json\" \\\n  --output \"$evidence_root/private-environment-before.json\"\n"
+        },
+        {
+          "name": "Observe all1354 int32 inputs in the actual fixed private reference",
+          "run": "root=\"$RUNNER_TEMP/hia-triidx32-qualified\"\n\"$root/private-reference/bin/python3.12\" -I -B tests/rankn_triidx32_v1/reference.py --wheel \"$root/private-reference/pytorch-reference-wheel.whl\" --output \"$root/evidence/int32-reference\"\n"
+        },
+        {
+          "name": "Observe all1318 i64 inputs in the actual fixed private reference",
+          "run": "root=\"$RUNNER_TEMP/hia-triidx32-qualified\"\n\"$root/private-reference/bin/python3.12\" -I -B tests/rankn_triangle_indices_v1/reference.py --wheel \"$root/private-reference/pytorch-reference-wheel.whl\" --output \"$root/evidence/i64-reference\"\n"
+        },
+        {
+          "name": "Execute the entire i64 numerical and lifetime population on native2320",
+          "run": "root=\"$RUNNER_TEMP/hia-triidx32-qualified\"\npython3.12 -I -S -B tests/rankn_triidx32_v1/i64.py --entry native --runtime \"$root/application/native-first/heptatorch\" --build-report \"$root/application/native-first/build.json\" --reference \"$root/evidence/i64-reference\" --output \"$root/evidence/i64-native\"\n"
+        },
+        {
+          "name": "Read every i64 frame, output byte and complete Owner observation",
+          "run": "root=\"$RUNNER_TEMP/hia-triidx32-qualified\"\npython3.12 -I -S -B tests/rankn_triidx32_v1/i64.py --entry replay --runtime \"$root/application/native-first/heptatorch\" --build-report \"$root/application/native-first/build.json\" --native \"$root/evidence/i64-native\" --reference \"$root/evidence/i64-reference\" --output \"$root/evidence/i64-replay\"\n"
+        },
+        {
+          "name": "Execute and completely replay both i64 native allocation failure and recovery sessions",
+          "run": "root=\"$RUNNER_TEMP/hia-triidx32-qualified\"\npython3.12 -I -S -B tests/rankn_triidx32_v1/i64.py --entry resource-native --runtime \"$root/application/native-first/heptatorch\" --build-report \"$root/application/native-first/build.json\" --output \"$root/evidence/i64-resource-native\"\npython3.12 -I -S -B tests/rankn_triidx32_v1/i64.py --entry resource-replay --runtime \"$root/application/native-first/heptatorch\" --build-report \"$root/application/native-first/build.json\" --native \"$root/evidence/i64-resource-native\" --output \"$root/evidence/i64-resource-replay\"\n"
+        },
+        {
+          "name": "Execute the entire int32 numerical and lifetime population on native2320",
+          "run": "root=\"$RUNNER_TEMP/hia-triidx32-qualified\"\npython3.12 -I -S -B tests/rankn_triidx32_v1/native.py --runtime \"$root/application/native-first/heptatorch\" --build-report \"$root/application/native-first/build.json\" --reference \"$root/evidence/int32-reference\" --output \"$root/evidence/int32-native\"\n"
+        },
+        {
+          "name": "Read every int32 frame, output byte and complete Owner observation",
+          "run": "root=\"$RUNNER_TEMP/hia-triidx32-qualified\"\npython3.12 -I -S -B tests/rankn_triidx32_v1/replay.py --runtime \"$root/application/native-first/heptatorch\" --build-report \"$root/application/native-first/build.json\" --native \"$root/evidence/int32-native\" --reference \"$root/evidence/int32-reference\" --output \"$root/evidence/int32-replay\"\n"
+        },
+        {
+          "name": "Execute and completely replay both int32 native allocation failure and recovery sessions",
+          "run": "root=\"$RUNNER_TEMP/hia-triidx32-qualified\"\npython3.12 -I -S -B tests/rankn_triidx32_v1/resources.py --mode native --runtime \"$root/application/native-first/heptatorch\" --build-report \"$root/application/native-first/build.json\" --output \"$root/evidence/int32-resource-native\"\npython3.12 -I -S -B tests/rankn_triidx32_v1/resources.py --mode replay --runtime \"$root/application/native-first/heptatorch\" --build-report \"$root/application/native-first/build.json\" --native \"$root/evidence/int32-resource-native\" --output \"$root/evidence/int32-resource-replay\"\n"
+        },
+        {
+          "name": "Reject an altered resource count using the full unchanged raw evidence",
+          "run": "root=\"$RUNNER_TEMP/hia-triidx32-qualified\"\npython3.12 -I -S -B tests/rankn_triidx32_v1/counts_control.py --runtime \"$root/application/native-first/heptatorch\" --build-report \"$root/application/native-first/build.json\" --native \"$root/evidence/int32-resource-native\" --output \"$root/evidence/int32-resource-counts-control\"\n"
+        },
+        {
+          "name": "Recheck complete private Python and dependencies after all actual references",
+          "run": "root=\"$RUNNER_TEMP/hia-triidx32-qualified\"\nevidence=\"$root/evidence\"\n\"$root/private-reference/bin/python3.12\" -I -B tools/strict_private_reference_v1/dependencies.py verify \\\n  --plan \"$evidence/complete-reference-dependencies.json\" --prefix \"$root/private-reference\" \\\n  --output \"$evidence/private-dependencies-after.json\"\n\"$root/private-reference/bin/python3.12\" -I -B tests/rankn_float_copysign_v1/reference_environment.py \\\n  --prefix \"$root/private-reference\" --wheel \"$root/private-reference/pytorch-reference-wheel.whl\" \\\n  --copied-manifest \"$evidence/private-copy-manifest.json\" \\\n  --output \"$evidence/private-environment-after.json\"\n"
+        },
+        {
+          "name": "Recheck all complete build artifacts and finalize same-image Int32 and original I64 results",
+          "run": "root=\"$RUNNER_TEMP/hia-triidx32-qualified\"\npython3.12 -I -S -B tests/rankn_triidx32_v1/build_recheck.py --build-report \"$root/application/report.json\" --output \"$root/evidence/build-after.json\"\npython3.12 -I -S -B tests/rankn_triidx32_v1/qualification.py --application \"$root/application\" --evidence \"$root/evidence\" --output \"$root/evidence/qualification.json\"\n"
+        },
+        {
+          "name": "Preserve and independently read all native evidence and exact executable modes",
+          "if": "always()",
+          "shell": "bash",
+          "run": "set -euo pipefail\nroot=\"$RUNNER_TEMP/hia-triidx32-qualified\"\nmkdir -p \"$root/evidence\"\npython3.12 -I -S -B tools/archive_evidence.py --output \"$RUNNER_TEMP/hia-triidx32-qualified-archive\" --root \"runner-temp=$RUNNER_TEMP\" --root \"workspace=$GITHUB_WORKSPACE\" --include runner-temp/hia-triidx32-qualified/application --include runner-temp/hia-triidx32-qualified/toolchain --include runner-temp/hia-triidx32-qualified/linker32 --include runner-temp/hia-triidx32-qualified/linker-image16 --include runner-temp/hia-triidx32-qualified/evidence --include runner-temp/combined-ci/stage-processes --include workspace/tools --include workspace/tests --include workspace/compatibility --include workspace/validation --include workspace/.github/workflows/hia-triidx32-qualification.yml\npython3.12 -I -S -B tools/current_runtime/nested_options_logical_v1/archive_check.py --bundle \"$RUNNER_TEMP/hia-triidx32-qualified-archive\" --root \"runner-temp=$RUNNER_TEMP\" --root \"workspace=$GITHUB_WORKSPACE\" --member runner-temp/hia-triidx32-qualified/application/native-first/heptatorch --member runner-temp/hia-triidx32-qualified/application/native-second/heptatorch --member runner-temp/hia-triidx32-qualified/toolchain/hepta-stack-budget/native/stack-module-compiler --member runner-temp/hia-triidx32-qualified/linker-image16/generator-session-linker-image16 --output \"$RUNNER_TEMP/hia-triidx32-qualified-archive/native-member-readback.json\"\n"
+        },
+        {
+          "name": "Upload complete native execution and partial failure evidence",
+          "id": "evidence",
+          "if": "always()",
+          "continue-on-error": true,
+          "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "with": {
+            "name": "hia-triidx32-qualified-${{ github.run_id }}-${{ github.run_attempt }}",
+            "path": "${{ runner.temp }}/hia-triidx32-qualified-archive",
+            "if-no-files-found": "error",
+            "compression-level": 6,
+            "retention-days": 14
+          }
+        },
+        {
+          "name": "Retry a failed complete evidence upload once",
+          "id": "evidence-retry",
+          "if": "${{ always() && steps.evidence.outcome == 'failure' }}",
+          "continue-on-error": true,
+          "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "with": {
+            "name": "hia-triidx32-qualified-${{ github.run_id }}-${{ github.run_attempt }}-retry",
+            "path": "${{ runner.temp }}/hia-triidx32-qualified-archive",
+            "if-no-files-found": "error",
+            "compression-level": 6,
+            "retention-days": 14
+          }
+        },
+        {
+          "name": "Require finalized complete evidence identity",
+          "if": "always()",
+          "shell": "bash",
+          "env": {
+            "PRIMARY_OUTCOME": "${{ steps.evidence.outcome }}",
+            "PRIMARY_ID": "${{ steps.evidence.outputs.artifact-id }}",
+            "PRIMARY_DIGEST": "${{ steps.evidence.outputs.artifact-digest }}",
+            "RETRY_OUTCOME": "${{ steps.evidence-retry.outcome }}",
+            "RETRY_ID": "${{ steps.evidence-retry.outputs.artifact-id }}",
+            "RETRY_DIGEST": "${{ steps.evidence-retry.outputs.artifact-digest }}"
+          },
+          "run": "set -euo pipefail\nif [[ \"$PRIMARY_OUTCOME\" == success && \"$PRIMARY_ID\" =~ ^[1-9][0-9]*$ && \"$PRIMARY_DIGEST\" =~ ^[0-9a-f]{64}$ ]]; then\n  artifact_id=\"$PRIMARY_ID\"\n  artifact_digest=\"$PRIMARY_DIGEST\"\nelif [[ \"$RETRY_OUTCOME\" == success && \"$RETRY_ID\" =~ ^[1-9][0-9]*$ && \"$RETRY_DIGEST\" =~ ^[0-9a-f]{64}$ ]]; then\n  artifact_id=\"$RETRY_ID\"\n  artifact_digest=\"$RETRY_DIGEST\"\nelse\n  printf 'No finalized complete execution evidence identity.\\n' >&2\n  exit 1\nfi\nprintf 'Native Int32 and original Int64 evidence: artifact %s, SHA-256 %s.\\n' \"$artifact_id\" \"$artifact_digest\" >> \"$GITHUB_STEP_SUMMARY\"\nprintf 'Scope requires every prior step to pass: complete2320 double cold source,133 paired products,all1354 actual Int32 inputs plus50 mathematical inputs,all1318 original Int64 inputs plus50 original mathematical inputs,full raw Owner and transport replays,two memory-limited recovery sessions per dtype,and unchanged private actual-reference custody. General Int32 arithmetic,logical operations,autograd and full PyTorch remain unqualified.\\n' >> \"$GITHUB_STEP_SUMMARY\"\n"
+        }
+      ]
+    }
+  }
+}
