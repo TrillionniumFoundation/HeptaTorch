@@ -96,9 +96,26 @@ The larger linker capacity is required by this source family.
 
 ## Checkpoint status
 
-Complete source construction and parent inverse have passed. The full
-partition process exited 0. A native cold-build process was started, but its
-final result had not been collected when the execution environment began
-reconnecting. This checkpoint therefore claims no completed native build,
-successor numerical gate, or transferred ancestor qualification. The whole
-PyTorch rewrite remains incomplete.
+The original source-only checkpoint is retained in
+`observed-source-checkpoint.json`. Its native process result was not collected
+before the execution environment reset and is not promoted to a successful
+build.
+
+After restoring the exact parent and tools from fully checked persistent
+artifacts, a new source construction and native cold build completed.
+`observed-cold-build.json` binds the exact 2278 source, 41 native units, all
+42 successful compile/link processes, and the 8,704,000-byte ELF
+`d67a80944e822fbacef1183447de3b1ac339fbbf86b58141ec5163c90cddb689`.
+No object was reused. Both process output streams reached EOF.
+
+The complete cold-build checkpoint contains 195 files with 76,483,660 logical
+bytes. Every archive member was read back and hashed. The archive
+`typed-sgd-alpha-checked2278-complete-cold.tar.gz` is 14,966,722 bytes,
+SHA256 `e11ec5c223f7beefc2eae255075bedbcebc0a38e340ee8a0b03fcd3a6d3eac0e`,
+and is saved in Library as
+`libfile_fde3_f-4a51aa83011c8191b223e73fe0013392_8da960a3c0b48191a74898256d846263`.
+
+These receipts establish a reproducible native build. Successor numerical and
+exception-state results belong to the independently maintained test receipts;
+no ancestor qualification is transferred here. The whole PyTorch rewrite
+remains incomplete.
