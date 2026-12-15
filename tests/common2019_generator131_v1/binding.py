@@ -3,6 +3,7 @@ import hashlib
 import json
 from pathlib import Path
 import re
+import sys
 import types
 
 SOURCE = "0fe1797f90f92ea68f64faf1b635b0972cf518cc8cb9cf1981cb370df2fb4eb6"
@@ -172,8 +173,20 @@ def bind_current(repository, candidate, build, build_sha, inputs):
 def bind_tools(args, inputs):
     paths = context(args.repository, inputs)
     reader = load(paths["pair_reader"], PAIR, "generator131_entire_abi32_cold_pair_reader", inputs)
-    pair = reader.bind_pair(paths["pair_first"], paths["pair_second"], producer=paths["pair_producer"],
-        upstream=paths["pair_upstream"], stack=paths["pair_stack"], support=paths["pair_support"])
+    original_path = list(sys.path)
+    upstream_path = str(Path(paths["pair_upstream"]).resolve(strict=True))
+    try:
+        pair = reader.bind_pair(paths["pair_first"], paths["pair_second"], producer=paths["pair_producer"],
+            upstream=paths["pair_upstream"], stack=paths["pair_stack"], support=paths["pair_support"])
+    finally:
+        # The fixed upstream authoring module prepends its own repository once
+        # when first imported. Confine that exact observed tool-only side effect
+        # before the unchanged original Torch/reference programs may execute.
+        need(sys.path == original_path or sys.path == [upstream_path] + original_path,
+             "only the frozen upstream authoring import may prepend one exact tool path")
+        if sys.path != original_path:
+            need(sys.path.pop(0) == upstream_path, "remove exactly the observed upstream tool prefix")
+        need(sys.path == original_path, "complete caller import search path restored before reference execution")
     need(Path(args.stack_build).resolve() == Path(paths["pair_first"]).resolve(),
          "original ABI gate uses exactly first actual reproduced ABI32 tools")
     raw = inputs.bind(Path(args.tool_build)/"build.json",args.expected_tool_build_sha256)

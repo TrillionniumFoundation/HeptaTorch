@@ -39,3 +39,12 @@ test result. This finite group does not establish complete PyTorch coverage.
 
 All new output uses a dedicated directory on the root filesystem. The existing
 reference installation and prior evidence remain unchanged.
+
+The first complete original131 native execution passed every case, but its
+outer worker correctly failed because the fixed upstream authoring import had
+left one tool path in sys.path. That full failed execution is retained. The
+new binding confines exactly that one observed import-side effect to the
+complete tool-reader call, restoring the exact prior search path before any
+original Torch/reference program runs. All worker private-path assertions,
+original numerical/Owner/ABI assertions, and the full denominator are unchanged.
+No earlier outer failure is relabelled or used as final qualification.
