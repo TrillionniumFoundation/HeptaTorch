@@ -27,6 +27,24 @@ The2210 complete32 result remains historical evidence for its own image; this
 package requires a new full execution on2269. Fresh Torch execution, the whole
 original35 suite and the complete PyTorch rewrite are separate qualifications.
 
+## Complete observed execution
+
+`observed-complete2269.json` records the completed new execution on the exact
+2269 image from the default reconstruction: all 32 original cases, all 626
+reference events, 64,415 native protocol frames and 460,075 original assertions
+passed. Each of the 32 independently supervised children completed normally.
+All 32 complete case archives were read back, and all 546 recorded inputs were
+rechecked unchanged. The original 3,600-second budget and every numerical,
+process, Owner and complete-population predicate were retained; execution took
+1,282.617 seconds.
+
+`library-receipt.json` identifies the complete retained execution, including
+the raw case records, original qualifier report, build/source identities and
+all declared inputs. Its 782 paths are backed by 599 complete content objects;
+every archived object and original path's hash, size and mode were checked.
+This is a fresh execution of the native cases against the unchanged historical
+actual references; it does not report a new Torch capture.
+
 ## Individual process diagnosis
 
 `diagnose.py` admits the complete original sources, fixed reference, native
@@ -49,5 +67,5 @@ RSS of 235,152 KiB. The earlier full-run attempt completed21 cases before worker
 exited with signal9; its cause is undetermined. That attempt's archive passed
 local readback, but its Library upload failed and the unsaved raw archive was
 lost when the execution environment reset. The retained diagnostic explicitly
-records this loss. A new execution of all32 cases is required for complete
-qualification.
+records this loss. The subsequent complete32 execution above supplies the
+full qualification; the single-case diagnostic does not supply it.

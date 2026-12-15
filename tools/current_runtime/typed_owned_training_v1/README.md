@@ -72,3 +72,12 @@ Numerical qualification requires the separate owned-SGD, maximize, lifetime and
 ancestor regression gates on this exact executable. This package does not
 promote the repository default or claim the complete PyTorch rewrite. The
 inherited nested-new-session timeout cleanup limitation remains recorded.
+
+The separate [private-reference integration result](../../../tests/typed_owned_training_v1/observed-ci2269.json)
+now records successful GitHub CI for this exact source and executable. Local
+executions of the [complete original Sum32](../../../tests/typed_owned_training_sum32_v1/README.md),
+[original Live32](../../../tests/legacy_live32_training_v1/README.md) and
+[F32 owned-SGD21](../../../tests/unified_owned_sgd_image16_v1/observed-2269-complete.json)
+also retain their own complete same-image results and raw records. These are
+runtime qualifications in their declared scopes, independent of the cold-build
+status and of full-PyTorch acceptance.

@@ -53,6 +53,29 @@ The observed combined2269 integration passed. The actual SGD/owned references
 were retained prior executions; the branching, IEEE and fresh30 references were
 new executions for this regression run. No ancestor PASS was transferred to the
 new executable. The corresponding workflow rebuilds and observes its references
-again and publishes complete raw records even on a partial failure. A local
-PASS does not assert a GitHub Actions result, promote the repository default,
-qualify the full original35 suite, or complete the entire PyTorch rewrite.
+again and publishes complete raw records even on a partial failure.
+
+## Completed private-reference CI
+
+[GitHub Actions run 49540029378](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/49540029378)
+completed successfully at commit `c625fee1e6071b17a0b46ad3dc3b7103f256063e`.
+`observed-ci2269.json` binds that independent run to the exact 2269 source and
+native executable. Its integration result is
+`PASS_TYPED_OWNED_TRAINING_PRIVATE_REFERENCE`: all required gates use one native
+image, with 11,299 bound records and complete private dependency qualification.
+The 11 installed reference wheels and all 12,567 immutable official Torch
+members were checked before and after execution; actual private imports passed
+at both ends. The owned 264 cases retain 1,320 updates, 792 None steps, 5,016
+whole-Owner rollbacks and 38,544 complete Owner observations.
+
+The workflow also rebuilt the compiler and two linker variants from their
+pinned HIA/bootstrap sources. Its host seed still uses Python and GNU ld; the
+toolchain report explicitly leaves full upstream cold qualification false.
+The downloaded GitHub artifact matches GitHub's complete SHA-256. Every one of
+its 25,168 files was read through ZIP CRC validation and independently hashed,
+and the complete artifact is retained in Library through the recorded receipt.
+
+The CI result qualifies this exact 2269 application. Successor weight-decay,
+captured-exception and dampening/Nesterov images have separate execution gates.
+Repository default promotion, the full original35 suite and complete PyTorch
+acceptance remain separate work.

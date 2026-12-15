@@ -2,43 +2,59 @@
 
 ## Current HIA training integration (2026-12-15)
 
-The combined **2269-function HIA application** now passes the complete declared
-typed training integration on one exact native image. The required populations
-include all 120 functional SGD cases, 168 owned momentum cases, 96 maximize
-cases, 12 genuine momentum-view lifetimes and the original backward/family
-regressions. The owned populations perform 1,320 updates and 5,016 exact
-transaction rollbacks; all 38,544 owned snapshots are read back in full.
-The original F32 owned-SGD16 and long5 gate also passed a new complete execution
-on this same image, including 288 long-schedule steps and both state expansions.
+The combined **2269-function HIA application** passes complete declared typed
+training integration in [GitHub Actions run 49540029378](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/49540029378).
+The independent workflow rebuilt the application and its pinned compiler/linker
+variants, executed the fixed Torch references in a private environment, and
+qualified every required gate on one exact native image. Its
+[CI record](tests/typed_owned_training_v1/observed-ci2269.json) retains 11,299
+bound records; all 11 private reference wheels and all 12,567 immutable official
+Torch members were checked before and after execution. The complete downloaded
+artifact is retained, with all 25,168 files fully read and hashed.
 
 | Image | Completed scoped execution | Retained qualification |
 | --- | --- | --- |
 | 2210 | Typed functional training/backward integration and all 32 original Sum32 cases | [Training integration](tools/current_runtime/typed_training_v1/complete-integration2210.json), [Sum32 result](tests/typed_training_sum32_v1/observed2210.json) |
-| 2269 | Complete owned momentum/maximize integration, view lifetimes and F32 owned SGD21 | [Combined gate](tests/typed_owned_training_v1/README.md), [F32 result](tests/unified_owned_sgd_image16_v1/observed-2269-complete.json) |
-| 2275 | All 216 frozen weight-decay cases and six grouped/duplicate-parameter cases | [Weight-decay scope and open boundaries](tests/typed_owned_sgd_weight_decay_v1/README.md), [Grouped cases](tests/typed_owned_sgd_weight_decay_groups_v1/README.md) |
+| 2269 | Private-reference training CI; owned momentum/maximize and views; F32 owned SGD21; complete original Sum32 and Live32 | [Combined gate](tests/typed_owned_training_v1/README.md), [F32 result](tests/unified_owned_sgd_image16_v1/observed-2269-complete.json), [Sum32](tests/typed_owned_training_sum32_v1/README.md), [Live32](tests/legacy_live32_training_v1/README.md) |
+| 2275 | All 216 frozen weight-decay cases and six grouped/duplicate-parameter cases | [Weight-decay scope](tests/typed_owned_sgd_weight_decay_v1/README.md), [Grouped cases](tests/typed_owned_sgd_weight_decay_groups_v1/README.md) |
+| 2278 | Strict scalar-range checks before Half/BFloat16 narrowing, complete 216 weight-decay cases and boundary observations | [Implementation and retained boundaries](tools/current_runtime/typed_sgd_alpha_checked_v1/README.md) |
+| 2299 | All 96 independently captured exception/state cases; 556 targeted ancestor executions, with 36 historical mode0 state gaps retained | [Captured results](tests/typed_owned_sgd_captured_v1/records/native2299-complete96.json), [Ancestor scope](tests/typed_owned_sgd_captured_v1/records/ancestor2299-regressions.json) |
+
+The 2269 integration includes 120 functional SGD cases, 168 owned momentum
+cases, 96 maximize cases, 12 genuine momentum-view lifetimes and the original
+backward/family regressions. The owned populations perform 1,320 updates,
+792 None steps and 5,016 exact transaction rollbacks, with 38,544 complete Owner
+observations. Same-image F32 owned-SGD16 and long5 execution includes 288 long
+schedule steps and both state expansions. The new complete Sum32 execution
+passes all 32 original cases, 626 retained actual reference events, 64,415
+frames and 460,075 assertions. Original Live32 passes all 2,132 frames and
+exactly matches 2,958,269,568 bytes of historical committed Owner state.
 
 The [cold-build coordinator](tools/current_runtime/typed_owned_training_v1/README.md)
-reproduces the 2269 image through 41 fresh compilation units and 42 compiler/linker
-processes. The [integration gate](tests/typed_owned_training_v1/observed-integration2269.json)
-retains its complete ancestor predicates, independently checks the actual Torch
-inputs, and rehashes every distinct owned-memory object. All 29,618 files of its
-complete execution archive were read back. Four negative controls reject a
-missing case, an alias substituted for a true view, a corrupt block and an
-unqualified private-reference claim. The separate
-[owned-training workflow](.github/workflows/hia-typed-owned-training.yml)
-rebuilds the application and runs its references in a private environment;
-local observed-reference results do not assert a completed CI run.
+also completed its default source reconstruction through the 2019, 2071, 2077,
+2191 and 2269 stages, with 122 fresh compile/link processes across the three
+native builds. The final image has 41 compilation units. Every reported input
+was rechecked. A subsequent [source2019 input-binding change](tools/current_runtime/source2019_v1/README.md)
+binds 751 complete input files and 17 package inventories, including all 507
+inputs reported by the inherited source pipeline; four isolated mutation controls
+reject changed, missing, added and rebound files. That change has its own fresh
+source-construction result and does not retroactively change the CI inputs.
 
-Weight decay still has explicitly retained overflow boundaries: the strict
-pre-narrowing scalar range check and PyTorch's observable empty optimizer state
-after an exception require successor qualification. Same-image inherited layout
-and full original 35-group execution also continue. The
-[2269 Sum32 gate](tests/typed_owned_training_sum32_v1/README.md) performs its
-own complete execution; the 2210 result is not transferred to it.
+The 2299 captured-step mode preserves PyTorch's observable partial effects on
+optimizer exceptions and its distinction between absent, empty and populated
+state. Its complete 96-case run has 384 step outcomes, 72 caught errors, 13,206
+frames and 23,596 complete Owner observations, with no raw-value, metadata or
+state differences. The original atomic mode0 behavior remains available; its
+36 observed state-equivalence gaps remain explicit in the ancestor record.
+Dampening and Nesterov numeric HIA implementation is now in
+[development](tools/current_runtime/typed_owned_sgd_options_v1/); its independent
+actual-reference population and integrated native execution are separate work.
 
 Whole-PyTorch acceptance remains [HOLD](compatibility/full-acceptance.json),
-covering 2,590 complete native declarations, 688 derivative contracts and 17 full
-subsystems. These scoped CPU results do not promote the repository default.
+with 0 complete closures across 2,590 native declarations, 688 derivative
+contracts and 17 full subsystems. Full original35 qualification, successor-image
+CI, remaining operators/backends and repository default promotion retain their
+own completion requirements.
 
 ## Unified HIA autograd and actual Torch layout regression (2026-12-15)
 
