@@ -1,0 +1,97 @@
+--- softmax_forward_group-original.hepta
++++ softmax_forward_group-current.hepta
+@@ -1,4 +1,11 @@
+-fn softmax_forward_group(check_s:mutbuf,check_y:u64,check_group:u64,check_x:u64,check_op:u64) -> (u64) effects(read,write,trap) entry(check)
++fn softmax_forward_group(exact_fs:mutbuf,exact_fy:u64,exact_fg:u64,exact_fx:u64,exact_fo:u64) -> (u64) effects(read,write,trap) entry(exact_forward_dispatch)
++block exact_forward_dispatch(exact_fs:mutbuf,exact_fy:u64,exact_fg:u64,exact_fx:u64,exact_fo:u64)
++  exact_ftwenty:u64 = const() {"value":20}
++  exact_fselected:bool = compare.eq(exact_fo,exact_ftwenty)
++  branch exact_fselected exact_forward(exact_fs,exact_fy,exact_fg,exact_fx) check(exact_fs,exact_fy,exact_fg,exact_fx,exact_fo)
++block exact_forward(exact_rs:mutbuf,exact_ry:u64,exact_rg:u64,exact_rx:u64)
++  exact_forward_result:u64 = call(exact_rs,exact_ry,exact_rg,exact_rx) {"function":"native_softmax_exact_group"}
++  ret(exact_forward_result)
+ block check(check_s:mutbuf,check_y:u64,check_group:u64,check_x:u64,check_op:u64)
+   check_desc:u64 = call(check_s,check_y) {"function":"dptr"}
+   check_offset:u64 = const() {"value":32}
+@@ -41,7 +48,8 @@
+   v56:u64 = call(v42,v55) {"function":"ltf"}
+   v57:u64 = const() {"value":0}
+   v58:bool = compare.ne(v56,v57)
+-  v59:u64 = select(v58,v55,v42)
++  log_nan_max_rank:u64 = call(v34,v37) {"function":"getw"}
++  v59:u64 = call(log_nan_max_rank,v39,v42,v55) {"function":"native_logsoftmax_lastdim_nan_maximum"}
+   v60:u64 = const() {"value":1}
+   v61:u64 = int.add.wrap(v43,v60)
+   jump b1(v34,v35,v36,v37,v38,v39,v40,v41,v59,v61,forward_operation_b2)
+@@ -71,10 +79,13 @@
+   v111:u64 = bit.or(forward_operation_b6,forward_operation_b6)
+   v112:u64 = const() {"value":21}
+   v113:bool = compare.eq(v111,v112)
+-  branch v113 b7(v86,v87,v88,v89,v90,v91,v92,v93,v94,v96,forward_operation_b6) b9(v86,v87,v88,v89,v90,v91,v92,v93,v94,v96,v108,forward_operation_b6)
++  branch v113 b7(v86,v87,v88,v89,v90,v91,v92,v93,v94,v96,forward_operation_b6) norm_prepare(v86,v87,v88,v89,v90,v91,v92,v93,v94,v96,forward_operation_b6)
+ block b7(v114:mutbuf,v115:u64,v116:u64,v117:u64,v118:u64,v119:u64,v120:u64,v121:u64,v122:u64,v124:u64,forward_operation_b7:u64)
+-  v138:u64 = call(v124) {"function":"logf"}
+-  jump b9(v114,v115,v116,v117,v118,v119,v120,v121,v122,v124,v138,forward_operation_b7)
++  log_rank:u64 = call(v114,v117) {"function":"getw"}
++  log_one:u64 = const() {"value":1}
++  log_after:u64 = int.add.wrap(v119,log_one)
++  log_last:bool = compare.eq(log_after,log_rank)
++  branch log_last log_recompute(v114,v115,v116,v117,v118,v119,v120,v121,v122,v124,forward_operation_b7) log_existing(v114,v115,v116,v117,v118,v119,v120,v121,v122,v124,forward_operation_b7)
+ block b9(v139:mutbuf,v140:u64,v141:u64,v142:u64,v143:u64,v144:u64,v145:u64,v146:u64,v147:u64,v149:u64,v150:u64,forward_operation_b9:u64)
+   v151:u64 = const() {"value":0}
+   jump b10(v139,v140,v141,v142,v143,v144,v145,v146,v147,v151,v149,v150,forward_operation_b9)
+@@ -98,12 +109,16 @@
+   v225:u64 = int.mul.wrap(v208,v224)
+   v226:u64 = int.add.wrap(v203,v225)
+   v227:u64 = call(v196,v226) {"function":"get4"}
+-  v228:u64 = call(v227,v206) {"function":"divf"}
+-  jump b15(v196,v197,v198,v199,v200,v201,v202,v203,v204,v205,v206,v207,v208,v228,forward_operation_b13)
++  norm_rank_b13:u64 = call(v196,v199) {"function":"getw"}
++  norm_one_b13:u64 = const() {"value":1}
++  norm_after_b13:u64 = int.add.wrap(v201,norm_one_b13)
++  norm_last_b13:bool = compare.eq(norm_after_b13,norm_rank_b13)
++  branch norm_last_b13 norm_multiply(v196,v197,v198,v199,v200,v201,v202,v203,v204,v205,v206,v207,v208,v227,forward_operation_b13) norm_divide(v196,v197,v198,v199,v200,v201,v202,v203,v204,v205,v206,v207,v208,v227,forward_operation_b13)
+ block b14(v210:mutbuf,v211:u64,v212:u64,v213:u64,v214:u64,v215:u64,v216:u64,v217:u64,v218:u64,v219:u64,v220:u64,v221:u64,v222:u64,forward_operation_b14:u64)
+   v229:u64 = call(v210,v214,v222) {"function":"tget"}
+-  v230:u64 = call(v229,v218) {"function":"subf"}
+-  v231:u64 = call(v230,v221) {"function":"subf"}
++  log_nan_sub_rank:u64 = call(v210,v213) {"function":"getw"}
++  v230:u64 = call(log_nan_sub_rank,v215,v229,v218) {"function":"native_logsoftmax_lastdim_nan_sub"}
++  v231:u64 = call(log_nan_sub_rank,v215,v230,v221) {"function":"native_logsoftmax_lastdim_nan_sub"}
+   jump b15(v210,v211,v212,v213,v214,v215,v216,v217,v218,v219,v220,v221,v222,v231,forward_operation_b14)
+ block b15(v232:mutbuf,v233:u64,v234:u64,v235:u64,v236:u64,v237:u64,v238:u64,v239:u64,v240:u64,v241:u64,v242:u64,v243:u64,v244:u64,v245:u64,forward_operation_b15:u64)
+   v246:u64 = const() {"value":4}
+@@ -113,4 +128,33 @@
+   v250:u64 = const() {"value":1}
+   v251:u64 = int.add.wrap(v241,v250)
+   jump b10(v232,v233,v234,v235,v236,v237,v238,v239,v240,v251,v242,v243,forward_operation_b15)
++block norm_prepare(np0:mutbuf,np1:u64,np2:u64,np3:u64,np4:u64,np5:u64,np6:u64,np7:u64,np8:u64,np9:u64,np10:u64)
++  np_rank:u64 = call(np0,np3) {"function":"getw"}
++  np_one:u64 = const() {"value":1}
++  np_after:u64 = int.add.wrap(np5,np_one)
++  np_last:bool = compare.eq(np_after,np_rank)
++  np_zero:u64 = const() {"value":0}
++  branch np_last norm_reciprocal(np0,np1,np2,np3,np4,np5,np6,np7,np8,np9,np10) b9(np0,np1,np2,np3,np4,np5,np6,np7,np8,np9,np_zero,np10)
++block norm_reciprocal(nr0:mutbuf,nr1:u64,nr2:u64,nr3:u64,nr4:u64,nr5:u64,nr6:u64,nr7:u64,nr8:u64,nr9:u64,nr10:u64)
++  nr_one_f32:u64 = const() {"value":1065353216}
++  nr_reciprocal:u64 = call(nr_one_f32,nr9) {"function":"divf"}
++  jump b9(nr0,nr1,nr2,nr3,nr4,nr5,nr6,nr7,nr8,nr9,nr_reciprocal,nr10)
++block norm_multiply(nm0:mutbuf,nm1:u64,nm2:u64,nm3:u64,nm4:u64,nm5:u64,nm6:u64,nm7:u64,nm8:u64,nm9:u64,nm10:u64,nm11:u64,nm12:u64,nm13:u64,nm14:u64)
++  nm_result:u64 = call(nm13,nm11) {"function":"mulf"}
++  jump b15(nm0,nm1,nm2,nm3,nm4,nm5,nm6,nm7,nm8,nm9,nm10,nm11,nm12,nm_result,nm14)
++block norm_divide(nd0:mutbuf,nd1:u64,nd2:u64,nd3:u64,nd4:u64,nd5:u64,nd6:u64,nd7:u64,nd8:u64,nd9:u64,nd10:u64,nd11:u64,nd12:u64,nd13:u64,nd14:u64)
++  nd_result:u64 = call(nd13,nd10) {"function":"divf"}
++  jump b15(nd0,nd1,nd2,nd3,nd4,nd5,nd6,nd7,nd8,nd9,nd10,nd11,nd12,nd_result,nd14)
++block log_recompute(lr0:mutbuf,lr1:u64,lr2:u64,lr3:u64,lr4:u64,lr5:u64,lr6:u64,lr7:u64,lr8:u64,lr9:u64,lr10:u64)
++  lr_zero:u64 = const() {"value":0}
++  lr_four:u64 = const() {"value":4}
++  lr_index:u64 = call(lr0,lr1,lr5,lr2,lr_zero) {"function":"soft_index"}
++  lr_offset:u64 = int.mul.wrap(lr_index,lr_four)
++  lr_base:u64 = int.add.wrap(lr7,lr_offset)
++  lr_sum:u64 = call(lr0,lr_base,lr6) {"function":"native_softmax_sum_avx2"}
++  lr_log:u64 = call(lr_sum) {"function":"native_logsoftmax_log_positive"}
++  jump b9(lr0,lr1,lr2,lr3,lr4,lr5,lr6,lr7,lr8,lr_sum,lr_log,lr10)
++block log_existing(le0:mutbuf,le1:u64,le2:u64,le3:u64,le4:u64,le5:u64,le6:u64,le7:u64,le8:u64,le9:u64,le10:u64)
++  le_log:u64 = call(le9) {"function":"logf"}
++  jump b9(le0,le1,le2,le3,le4,le5,le6,le7,le8,le9,le_log,le10)
+ end
