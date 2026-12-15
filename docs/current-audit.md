@@ -1,5 +1,11 @@
 # 当前 HIA 重写审计
 
+## diagonal60005 首次直接官方对照入口（提交批次271）
+
+[完整新入口](../evidence/diagonal60005-successor-v2-reference-v1/source-preflight/README.md)调用固定官方 `aten.diagonal_backward.default`。38完整正文和6原件载体共44输入，30新路径与14当前工作树依赖逐项绑定；ROOT独立读回18父模块并验证全部完整正逆。原raw17快照函数、numeric和完整安装／private-copy／前后复核判定保持。真实预检0：25 Python AST、17 YAML步骤、13 shell语法与3内嵌Python；22源暂存和3880原文件／139737242字节准入均0。
+
+CI将读取自身2379／535874 ELF的原native264与pure264，独立采集132配方×两释放序的实际PyTorch观察，严格比较2112快照／35904字段、1884共同公共错误。另264次rank65观察不计等价，原late rollback和stale各264保持原生证据。Version例外0、字节不归一化、数值容差0；原264及完整43冷构建不重启。完整12,567成员安装、原900秒参考监督器和full／compact／terminal产物门保留。官方执行与严格结果尚待本次push；默认800／15和完整0／2590、0／688、0／17保持。
+
 ## slice_scatter60007 新HIA与自身43冷构建（提交批次270）
 
 [完整实现与当前状态](../tools/current_runtime/rankn_slice_scatter60007_v1/STATUS.md)固定2387父源17a1ae4，追加6个HIA函数并只替换root dispatcher；其余2386体，包括全部60006函数，逐字保持。完整2393源7436579字节／943f9cae，SOURCE实际0：25343块／103316指令／43单元；原typed检查7体／44块／233指令／最多10块参数。ROOT执行原组合器独立重生成完整源，全部39源、完整父逆及113个原SOURCE档成员33322794字节通过。
