@@ -7,7 +7,7 @@ from pathlib import Path
 HERE=Path(__file__).resolve().parent
 PARENT_SHA="aedf15d0d485c431c109626d98490045dc1634cc181ba2a7f2c1244c7cb1e5ad"
 PARENT_FUNCTIONS=2278
-RESULT_FUNCTIONS=2298
+RESULT_FUNCTIONS=2299
 SUPPORT=HERE.parent/"typed_owned_sgd_v1"
 UPSTREAM=HERE.parent/"typed_owned_sgd_maximize_v1"
 SUPPORT_COMPOSER_SHA="2b50371656b50df83e5010e1368ed1470f38b18f41ec590fe8b3aea84f942fb4"
@@ -50,8 +50,8 @@ def compose(parent):
         need(functions(body)==table,"complete HIA function parsing "+filename)
     need(not (set(authored)&set(derived)) and not(set(helpers)&set(variants)),"disjoint authoring and derivation")
     changes={**authored,**derived};additions={**helpers,**variants}
-    need(set(changes)=={"tosgd_command","tosgd_state_inventory","tosgd_drop","tosgd_audit_entry"},
-         "exact four changed public/state entry points")
+    need(set(changes)=={"tosgd_command","tosgd_state_inventory","tosgd_drop","tosgd_audit_entry","tosgd_publish"},
+         "exact five changed public/state entry points")
     need(len(helpers)==9 and len(variants)==7,"exact caught-control helper census")
     aliases=[]
     for name in changes:
@@ -62,14 +62,14 @@ def compose(parent):
         additions[alias]=aliased
         aliases.append(dict(original=name,alias=alias,parent=identity(old),retained=identity(aliased),
                             complete_function_inverse=True))
-    need(len(additions)==20 and not(set(additions)&set(before)),"20 distinct complete added functions")
+    need(len(additions)==21 and not(set(additions)&set(before)),"21 distinct complete added functions")
     candidate=raw
     for name,body in changes.items():
         need(candidate.count(before[name])==1,"one complete parent replacement "+name)
         candidate=candidate.replace(before[name],body,1)
     tail=b"".join(additions.values());candidate+=tail
     after=functions(candidate,True)
-    need(len(after)==RESULT_FUNCTIONS,"exact 2298 successor function census")
+    need(len(after)==RESULT_FUNCTIONS,"exact 2299 successor function census")
     need(set(before)&set(after)==set(before),"all original functions preserved")
     for name in before:
         if name not in changes:need(after[name]==before[name],"whole parent function unchanged "+name)
@@ -99,6 +99,8 @@ def compose(parent):
         group_init_state_keys_and_their_parameter_ownership_retained=True,
         state_representation={"absent":[0,0,0],"empty_mapping":[1,0,0],
             "momentum":["present=1","nonzero node","nonzero incarnation"]},
+        empty_state_publish_returns_zero_without_owner_access=True,
+        complete_nonzero_publish_alias=identity(before["tosgd_publish"]),
         strict_alpha_helper=identity(before["tosgd_checked_alpha"]),
         original_numeric_functions={name:identity(before[name]) for name in
             ("tosgd_wd_gradient","tosgd_max_negative_gradient","tosgd_momentum_update",

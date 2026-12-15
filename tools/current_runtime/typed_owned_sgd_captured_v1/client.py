@@ -19,7 +19,7 @@ class StepOutcome(NamedTuple):
     @property
     def message(self):
         if self.success:return ""
-        name={5:"at::Half",6:"at::BFloat16"}[self.dtype]
+        name={5:"c10::Half",6:"c10::BFloat16"}[self.dtype]
         return "value cannot be converted to type "+name+" without overflow"
 
     def raise_for_error(self):

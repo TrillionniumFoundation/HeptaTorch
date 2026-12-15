@@ -171,8 +171,16 @@ def command():
     f.ret(f.call(P+"try_previous_command",r,o,s,rec,at,floor))
     return f.finish()
 
+
+def publish():
+    f=F("publish",["mutbuf","u64"]);s,node=f.args
+    f.br(f.cmp("eq",node,f.c(0)),"zero",[],"previous",[s,node])
+    s,node=f.block("previous",["mutbuf","u64"])
+    f.ret(f.call(P+"try_previous_publish",s,node))
+    return f.finish()
+
 def authored():
-    changed=[command(),state_inventory()]
+    changed=[command(),state_inventory(),publish()]
     added=[update(),weight_gradient(),finish_update(),release_optional(),dispose_plan(),
            catch_group(),payload(),emit_response(),captured_command()]
     def table(items):
