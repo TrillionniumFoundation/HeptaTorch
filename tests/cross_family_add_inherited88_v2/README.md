@@ -1,0 +1,7 @@
+# Original mixed88 on terminal-Add2281
+
+This package retains the entire original 88 recipes, numerical model, 17-field snapshot checks, physical Owner predicates and action counts. Only complete build admission and the producer census are adapted. `build_binding.py` checks the whole original execution adapter and proves its sole change is the expected function count 2230 to 2281. `execution_support.py` checks and executes the whole original support with its declared inventory extension. `add_binding/` delegates to the full 2281, 2280, 2230 and 2191 build chain; it does not manufacture a smaller build report.
+
+Run `python3.12 -I -S -B tests/cross_family_add_inherited88_v2/run.py --binary <2281 native/heptatorch> --build-report <2281 native/build.json> --reference <complete fresh88 collection> --original-package <fixed tests/typed_view_vjp_common_v1> --supervisor <fixed tests/current_runtime_process.py> --output <new directory>`.
+
+Actual desktop qualification: H `1a27a941719-10ced-1df82` succeeded with exit 0, complete stdout/stderr and EOF. The 88 children executed 500 backward steps, 500 late rollback checks, 5,440 frames and 18,268 Owner observations. Pure replay consumed all 2,675 physical raw files and rechecked 117,232 snapshot fields. Source `150d612de44a8566c9f08519375e1d4412b5d197b903d99618a3d297f6f8b3b4`; ELF `57329d5a9792f9823943f136e8727f89ba7fa26723f5ccf741c324f1e3c0e10a`. Full raw archive publication is recorded separately. This does not claim allocator-fault qualification or full PyTorch parity.
