@@ -1,5 +1,7 @@
 # Typed functional SGD: native opcode 228
 
+**Retired wire candidate:** opcode228 is allocated to `rankn_roll_v1`. This directory retains the original, unqualified r1/r2 development source and observations. New builds must use `../typed_sgd229_v1/`, whose request and response opcode is229 and which has no228 compatibility alias. Do not compose this retired candidate with roll. The historical build instructions below describe only this archived candidate.
+
 This bounded development stage connects a Half/BF16 leaf's existing opcode220/221 gradient binding to a native parameter update. It leaves the original owned-SGD opcodes71-79 and their F32 domain unchanged. It creates no optimizer object or momentum state.
 
 **Current status:** r2 source admission and a full cold native build succeeded. No r2 runtime validation result was observed before the local execution host disconnected. The r1 runtime test exposed a response-opcode error; r2 adds the correct opcode228 emitter. These records are in `local-cold-build.json`. Compilation is not reported as a successful SGD differential.
