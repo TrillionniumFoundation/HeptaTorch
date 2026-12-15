@@ -1,0 +1,56 @@
+{
+  "name": "Native Int32 tril/triu complete source inverses",
+  "on": {
+    "push": {
+      "branches": [
+        "main",
+        "hia/continuation-20261215"
+      ],
+      "paths": [
+        ".github/workflows/hia-int32-triangle-source.yml",
+        "tools/current_runtime/rankn_int32_triangle_v1/**"
+      ]
+    },
+    "workflow_dispatch": {}
+  },
+  "permissions": {
+    "contents": "read"
+  },
+  "concurrency": {
+    "group": "hia-int32-triangle-source-${{ github.ref }}",
+    "cancel-in-progress": false
+  },
+  "jobs": {
+    "source-inverses": {
+      "runs-on": "ubuntu-24.04",
+      "timeout-minutes": 20,
+      "steps": [
+        {
+          "name": "Check out complete HIA triangle and private Int32 dependencies",
+          "uses": "actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803",
+          "with": {
+            "persist-credentials": false,
+            "fetch-depth": 1,
+            "filter": "blob:none",
+            "sparse-checkout": "tools/current_runtime\n.github/workflows"
+          }
+        },
+        {
+          "name": "Execute complete triangle, lookup and raw-store inverses and all source controls",
+          "run": "set -euo pipefail\npython3.12 -I -S -B - <<'PY'\nimport ast,hashlib\nfrom pathlib import Path\npins={\n  \"tools/current_runtime/rankn_int32_triangle_v1/kernels.hepta\": \"3c0b840ff7380b66d2d2022e08a4b16e29375ef79b06c7bad2d4d6ed9c36d4c8\",\n  \"tools/current_runtime/rankn_int32_triangle_v1/command.hepta\": \"763bd2f13a6c5084d4dfb7d09334570d1f35f67c60bfa1055561b1f7a2a17010\",\n  \"tools/current_runtime/rankn_int32_triangle_v1/source-edits.json\": \"b6f2d74c3c5c38a48e6859742a4cd8a163924ef779e49b0e515973479fdc939e\",\n  \"tools/current_runtime/rankn_int32_triangle_v1/patch.py\": \"5d93c2fdb8ee3c43c8ab6320492070af9a056caba3fcaa134ce34088a58af58c\",\n  \"tools/current_runtime/rankn_int32_triangle_v1/README.md\": \"f65a738a11920e70b3bbab7962061bdceca236192c0acacb9fa8bc22d83f04f0\"\n}\nfor path,wanted in pins.items():\n    raw=Path(path).read_bytes()\n    assert hashlib.sha256(raw).hexdigest()==wanted,path\n    if path.endswith(\".py\"):\n        compile(ast.parse(raw,filename=path),path,\"exec\",dont_inherit=True,optimize=0)\nPY\npython3.12 -I -S -B tools/current_runtime/rankn_int32_triangle_v1/patch.py --output \"$RUNNER_TEMP/hia-int32-triangle-source/source.json\"\npython3.12 -I -S -B - \"$RUNNER_TEMP/hia-int32-triangle-source/source.json\" <<'PY'\nimport json,sys\nfrom pathlib import Path\nr=json.loads(Path(sys.argv[1]).read_bytes())\nassert r[\"status\"]==\"PASS_COMPLETE_INT32_TRIANGLE_SOURCE_INVERSES\"\nassert r[\"whole_original_function_inverses\"]==3 and r[\"whole_original_triangle_functions\"]==5\nassert r[\"existing_raw_store_complete_inverse\"]\nassert r[\"fixed_parent_helpers\"]==32 and r[\"rejected_source_control_count\"]==8\nassert r[\"prior_unary_source_control_count\"]==7\nassert r[\"added_functions\"]==[\"rankn_int32_triangle_admit\",\"rankn_int32_triangle_lookup\",\"rankn_int32_triangle_tensor\",\"rankn_int32_triangle_dispatch\"]\nassert r[\"changed_functions\"]==[\"rankn_triangle60010_command\"]\nassert r[\"original_six_dtype_implementations_unchanged\"] and r[\"original_mask_and_fill_unchanged\"]\nassert r[\"complete_parent_reconstruction_required\"] and not r[\"parent_reconstructed_by_this_patch\"]\nassert r[\"source_only\"] and not r[\"native_executed\"] and not r[\"actual_Torch_executed\"]\nassert not r[\"runtime_qualified\"] and not r[\"full_pytorch_rewrite_complete\"]\nprint(r[\"status\"])\nPY\n"
+        },
+        {
+          "name": "Retain actual complete source preflight receipt",
+          "if": "always()",
+          "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "with": {
+            "name": "hia-int32-triangle-source-${{ github.run_id }}-${{ github.run_attempt }}",
+            "path": "${{ runner.temp }}/hia-int32-triangle-source",
+            "if-no-files-found": "error",
+            "retention-days": 14
+          }
+        }
+      ]
+    }
+  }
+}

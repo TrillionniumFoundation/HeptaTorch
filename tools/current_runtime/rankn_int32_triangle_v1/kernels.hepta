@@ -1,0 +1,134 @@
+fn rankn_int32_triangle_admit(s:mutbuf,node:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,node:u64)
+  dtype:u64 = call(s,node) {"function":"tensor_dtype"}
+  int32_dtype:u64 = const() {"value":7}
+  selected:bool = compare.eq(dtype,int32_dtype)
+  branch selected int32(s,node) original(s,node)
+block int32(i32_s:mutbuf,i32_node:u64)
+  admitted:u64 = call(i32_s,i32_node) {"function":"rankn_int32_fill_views_admit"}
+  ret(admitted)
+block original(old_s:mutbuf,old_node:u64)
+  inherited:u64 = call(old_s,old_node) {"function":"rankn_views_admit"}
+  ret(inherited)
+end
+fn rankn_int32_triangle_lookup(s:mutbuf,handle:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,handle:u64)
+  node:u64 = call(s,handle) {"function":"rankn_previous_public_node"}
+  zero:u64 = const() {"value":0}
+  found:bool = compare.ne(node,zero)
+  branch found admit(s,node) absent()
+block admit(ad_s:mutbuf,ad_node:u64)
+  admitted:u64 = call(ad_s,ad_node) {"function":"rankn_int32_triangle_admit"}
+  one:u64 = const() {"value":1}
+  allowed:bool = compare.eq(admitted,one)
+  branch allowed validate(ad_s,ad_node) absent()
+block validate(va_s:mutbuf,va_node:u64)
+  valid:u64 = call(va_s,va_node) {"function":"rankn_descriptor_valid"}
+  valid_one:u64 = const() {"value":1}
+  correct:bool = compare.eq(valid,valid_one)
+  branch correct done(va_node) corrupt(va_s)
+block done(done_node:u64)
+  ret(done_node)
+block absent()
+  absent_zero:u64 = const() {"value":0}
+  ret(absent_zero)
+block corrupt(co_s:mutbuf)
+  code:u64 = const() {"value":9}
+  error:u64 = call(co_s,code) {"function":"terror"}
+  ret(error)
+end
+fn rankn_int32_triangle_tensor(s:mutbuf,source:u64,action:u64,diagonal:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,source:u64,action:u64,diagonal:u64)
+  source_pointer:u64 = call(s,source) {"function":"dptr"}
+  rank:u64 = call(s,source_pointer) {"function":"getw"}
+  minimum:u64 = const() {"value":2}
+  rank_valid:bool = compare.ge(rank,minimum)
+  branch rank_valid geometry(s,source,action,diagonal,rank) shape_error(s)
+block geometry(ge_s:mutbuf,ge_source:u64,ge_action:u64,ge_diagonal:u64,ge_rank:u64)
+  header_bytes:u64 = const() {"value":64}
+  axis_bytes:u64 = const() {"value":16}
+  array_bytes:u64 = int.mul.wrap(ge_rank,axis_bytes)
+  geometry_bytes:u64 = int.add.wrap(header_bytes,array_bytes)
+  geometry:u64 = call(ge_s,geometry_bytes) {"function":"alloc"}
+  zero:u64 = const() {"value":0}
+  allocation_status:u64 = call(ge_s,zero) {"function":"getw"}
+  allocated:bool = compare.eq(allocation_status,zero)
+  branch allocated shape(ge_s,ge_source,ge_action,ge_diagonal,ge_rank,geometry) failed(ge_s)
+block shape(sh_s:mutbuf,sh_source:u64,sh_action:u64,sh_diagonal:u64,sh_rank:u64,sh_geometry:u64)
+  hold_field:u64 = const() {"value":80}
+  hold:u64 = call(sh_s,hold_field) {"function":"getw"}
+  source_shape:u64 = call(sh_s,sh_source) {"function":"rankn_shape_base"}
+  shape_header:u64 = const() {"value":64}
+  output_shape:u64 = int.add.wrap(sh_geometry,shape_header)
+  encoded_rank:u64 = call(sh_s,sh_rank,source_shape,sh_rank,source_shape,output_shape) {"function":"rankn_checked_broadcast_shape"}
+  shape_one:u64 = const() {"value":1}
+  expected_rank:u64 = int.add.wrap(sh_rank,shape_one)
+  shape_valid:bool = compare.eq(encoded_rank,expected_rank)
+  branch shape_valid count(sh_s,sh_source,sh_action,sh_diagonal,sh_rank,sh_geometry,hold,output_shape) failed(sh_s)
+block count(co_s:mutbuf,co_source:u64,co_action:u64,co_diagonal:u64,co_rank:u64,co_geometry:u64,co_hold:u64,co_shape:u64)
+  encoded_count:u64 = call(co_s,co_rank,co_shape) {"function":"rankn_i64_binary_count"}
+  count_zero:u64 = const() {"value":0}
+  count_valid:bool = compare.ne(encoded_count,count_zero)
+  branch count_valid strides(co_s,co_source,co_action,co_diagonal,co_rank,co_geometry,co_hold,co_shape,encoded_count) failed(co_s)
+block strides(st_s:mutbuf,st_source:u64,st_action:u64,st_diagonal:u64,st_rank:u64,st_geometry:u64,st_hold:u64,st_shape:u64,st_encoded:u64)
+  stride_one:u64 = const() {"value":1}
+  elements:u64 = int.sub.wrap(st_encoded,stride_one)
+  word_width:u64 = const() {"value":8}
+  shape_bytes:u64 = int.mul.wrap(st_rank,word_width)
+  output_strides:u64 = int.add.wrap(st_shape,shape_bytes)
+  strides_written:u64 = call(st_s,st_rank,st_shape,output_strides) {"function":"rankn_i64_binary_strides"}
+  stride_zero:u64 = const() {"value":0}
+  strides_valid:bool = compare.ne(strides_written,stride_zero)
+  branch strides_valid descriptor(st_s,st_source,st_action,st_diagonal,st_rank,st_geometry,st_hold,elements) failed(st_s)
+block descriptor(de_s:mutbuf,de_source:u64,de_action:u64,de_diagonal:u64,de_rank:u64,de_geometry:u64,de_hold:u64,de_count:u64)
+  dtype:u64 = call(de_s,de_source) {"function":"tensor_dtype"}
+  descriptor_zero:u64 = const() {"value":0}
+  node:u64 = call(de_s,dtype,de_rank,de_count,de_count,descriptor_zero,de_geometry,de_hold,descriptor_zero) {"function":"rankn_triidx32_make_descriptor"}
+  made:bool = compare.ne(node,descriptor_zero)
+  branch made empty_gate(de_s,de_source,de_action,de_diagonal,de_count,node) failed(de_s)
+block empty_gate(em_s:mutbuf,em_source:u64,em_action:u64,em_diagonal:u64,em_count:u64,em_node:u64)
+  empty_zero:u64 = const() {"value":0}
+  empty:bool = compare.eq(em_count,empty_zero)
+  branch empty validate(em_s,em_node) fill(em_s,em_source,em_action,em_diagonal,em_node)
+block fill(fi_s:mutbuf,fi_source:u64,fi_action:u64,fi_diagonal:u64,fi_node:u64)
+  filled:u64 = call(fi_s,fi_source,fi_node,fi_action,fi_diagonal) {"function":"rankn_triangle60010_fill"}
+  fill_zero:u64 = const() {"value":0}
+  complete:bool = compare.ne(filled,fill_zero)
+  branch complete validate(fi_s,fi_node) failed(fi_s)
+block validate(va_s:mutbuf,va_node:u64)
+  valid:u64 = call(va_s,va_node) {"function":"rankn_descriptor_valid"}
+  valid_one:u64 = const() {"value":1}
+  checked:bool = compare.eq(valid,valid_one)
+  branch checked done(va_node) corrupt(va_s)
+block done(done_node:u64)
+  ret(done_node)
+block shape_error(se_s:mutbuf)
+  shape_status:u64 = const() {"value":2}
+  shape_result:u64 = call(se_s,shape_status) {"function":"terror"}
+  ret(shape_result)
+block failed(fa_s:mutbuf)
+  failure_zero:u64 = const() {"value":0}
+  failure_status:u64 = call(fa_s,failure_zero) {"function":"getw"}
+  missing_error:bool = compare.eq(failure_status,failure_zero)
+  branch missing_error corrupt(fa_s) zero_result()
+block corrupt(cr_s:mutbuf)
+  corrupt_status:u64 = const() {"value":9}
+  corrupt_result:u64 = call(cr_s,corrupt_status) {"function":"terror"}
+  ret(corrupt_result)
+block zero_result()
+  result_zero:u64 = const() {"value":0}
+  ret(result_zero)
+end
+fn rankn_int32_triangle_dispatch(s:mutbuf,source:u64,action:u64,diagonal:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,source:u64,action:u64,diagonal:u64)
+  dtype:u64 = call(s,source) {"function":"tensor_dtype"}
+  int32_dtype:u64 = const() {"value":7}
+  selected:bool = compare.eq(dtype,int32_dtype)
+  branch selected int32(s,source,action,diagonal) original(s,source,action,diagonal)
+block int32(i32_s:mutbuf,i32_source:u64,i32_action:u64,i32_diagonal:u64)
+  result:u64 = call(i32_s,i32_source,i32_action,i32_diagonal) {"function":"rankn_int32_triangle_tensor"}
+  ret(result)
+block original(old_s:mutbuf,old_source:u64,old_action:u64,old_diagonal:u64)
+  inherited:u64 = call(old_s,old_source,old_action,old_diagonal) {"function":"rankn_triangle60010_tensor"}
+  ret(inherited)
+end

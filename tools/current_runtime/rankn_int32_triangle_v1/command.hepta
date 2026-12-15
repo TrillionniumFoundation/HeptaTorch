@@ -1,0 +1,59 @@
+fn rankn_triangle60010_command(r:readbuf,o:mutbuf,s:mutbuf,rec:u64,at:u64,floor:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(r:readbuf,o:mutbuf,s:mutbuf,rec:u64,at:u64,floor:u64)
+  field8:u64 = const() {"value":8}
+  version_at:u64 = int.add.wrap(rec,field8)
+  version:u64 = call(r,version_at) {"function":"getr"}
+  field16:u64 = const() {"value":16}
+  action_at:u64 = int.add.wrap(rec,field16)
+  action:u64 = call(r,action_at) {"function":"getr"}
+  one:u64 = const() {"value":1}
+  two:u64 = const() {"value":2}
+  version_ok:bool = compare.eq(version,one)
+  lower_action:bool = compare.eq(action,one)
+  upper_action:bool = compare.eq(action,two)
+  action_ok:bool = bool.or(lower_action,upper_action)
+  header_ok:bool = bool.and(version_ok,action_ok)
+  branch header_ok reserved(r,o,s,rec,at,action) format(s,o,at)
+block reserved(re_r:readbuf,re_o:mutbuf,re_s:mutbuf,re_rec:u64,re_at:u64,re_action:u64)
+  field40:u64 = const() {"value":40}
+  reserved40_at:u64 = int.add.wrap(re_rec,field40)
+  reserved40:u64 = call(re_r,reserved40_at) {"function":"getr"}
+  field48:u64 = const() {"value":48}
+  reserved48_at:u64 = int.add.wrap(re_rec,field48)
+  reserved48:u64 = call(re_r,reserved48_at) {"function":"getr"}
+  field56:u64 = const() {"value":56}
+  reserved56_at:u64 = int.add.wrap(re_rec,field56)
+  reserved56:u64 = call(re_r,reserved56_at) {"function":"getr"}
+  combined:u64 = bit.or(reserved40,reserved48)
+  reserved_bits:u64 = bit.or(combined,reserved56)
+  reserved_zero:u64 = const() {"value":0}
+  reserved_ok:bool = compare.eq(reserved_bits,reserved_zero)
+  branch reserved_ok lookup(re_r,re_o,re_s,re_rec,re_at,re_action) format(re_s,re_o,re_at)
+block lookup(lu_r:readbuf,lu_o:mutbuf,lu_s:mutbuf,lu_rec:u64,lu_at:u64,lu_action:u64)
+  field24:u64 = const() {"value":24}
+  handle_at:u64 = int.add.wrap(lu_rec,field24)
+  handle:u64 = call(lu_r,handle_at) {"function":"getr"}
+  count_field:u64 = const() {"value":8}
+  startnode:u64 = call(lu_s,count_field) {"function":"getw"}
+  source:u64 = call(lu_s,handle) {"function":"rankn_int32_triangle_lookup"}
+  lookup_zero:u64 = const() {"value":0}
+  found:bool = compare.ne(source,lookup_zero)
+  branch found tensor(lu_r,lu_o,lu_s,lu_rec,lu_at,lu_action,source,startnode) failed(lu_s,lu_o,lu_at)
+block tensor(te_r:readbuf,te_o:mutbuf,te_s:mutbuf,te_rec:u64,te_at:u64,te_action:u64,te_source:u64,te_startnode:u64)
+  field32:u64 = const() {"value":32}
+  diagonal_at:u64 = int.add.wrap(te_rec,field32)
+  diagonal:u64 = call(te_r,diagonal_at) {"function":"getr"}
+  result_node:u64 = call(te_s,te_source,te_action,diagonal) {"function":"rankn_int32_triangle_dispatch"}
+  result_handle:u64 = call(te_s,result_node,te_startnode) {"function":"rankn_created_result"}
+  tensor_zero:u64 = const() {"value":0}
+  response_end:u64 = call(te_s,te_o,te_at,result_handle,tensor_zero) {"function":"rankn_triangle60010_emit_response"}
+  ret(response_end)
+block format(fo_s:mutbuf,fo_o:mutbuf,fo_at:u64)
+  error:u64 = const() {"value":7}
+  refused:u64 = call(fo_s,error) {"function":"terror"}
+  jump failed(fo_s,fo_o,fo_at)
+block failed(fa_s:mutbuf,fa_o:mutbuf,fa_at:u64)
+  failure_zero:u64 = const() {"value":0}
+  failed_end:u64 = call(fa_s,fa_o,fa_at,failure_zero,failure_zero) {"function":"rankn_triangle60010_emit_response"}
+  ret(failed_end)
+end
