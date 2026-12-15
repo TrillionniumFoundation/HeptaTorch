@@ -2,6 +2,16 @@
 
 完整目标由 [full-acceptance.json](../compatibility/full-acceptance.json) 固定。默认应用仍是已独立验收的 800 函数／15 单元；后继函数数表示内部源码规模，不是已完成的 PyTorch 声明数。当前完整原生声明、导数和系统合同闭合数仍为 **0／2,590、0／688、0／17**。
 
+## 多级view实际HIA源码与原270后继回归接入（提交批次194）
+
+[2073候选](../tools/current_runtime/typed_view_chain218_v1/README.md)新增29个函数，并以4个委托入口保留原正文；其余2,040个父函数正文与顺序不变。ROOT实际用三生成器重建6,508,671字节完整聚合（SHA256 1f25e2e588c9d136295ef92b8051f201d18e145d171c9d0596e6c45286fdd00c），逐字核对Git原件，再完整逆回7658父源码。33新改体含367 blocks／1,375 instructions／402 calls／575 branches，最大13个block参数，结构检查无误；原4,670字节wire217 backward、Bool dense与tvjp216正文保持。[完整源码与ROOT复算](../evidence/typed-view-chain218-source-v1/README.md)保留证据。
+
+新wire218逐边计算Half/BF16视图VJP，支持rank5–64、最多262,144元素和8层view；每条直接父须非空且连续，非空子view须非重叠并落在直接父可见域内。一个真实Add根的两个view路径在首个共同祖先做typed累加，再沿共享尾路径传播一次。私有中间view被图边保留时维持实际Tensor／Storage／Version／geometry，晚溢出和分配失败仍必须证明完整试运行／CAS回滚。正式parser、SOURCE、38对象／120产物双冷构建、官方参考和原生Owner验收尚未取得结果，旧144／4／12通过不转授2073。
+
+[原270独立CI](../.github/workflows/successor2044-original270.yml)固定13新源与47来源，使用7658／061d自己的37对象、38工具过程、117产物全准入，保留原270例／284帧／14同进程拒绝对、完整Owner及11官方参考谓词。原远程wheel安装步骤不变，PRIVATE解释器明确；不能改成本地wheel的PEP610来源。ROOT独立复算800→2044的全部声明、725不变体／75改动体／1,244新增及整逆，得到与独立peer逐字相等的结果。[源码、peer和ROOT复核](../evidence/successor2044-original270-source-v1/README.md)保留。发布前将冷脚本唯一相对参数修为绝对路径，准入和其余12源不变；首稿没执行，不是CI失败。
+
+[旧工作流触发范围](../evidence/successor-workflow-trigger-inputs-v1/README.md)仅追加上述两个独立目录排除项。1,060原依赖路由与115归档选择重新完整复核；执行体、分支、手动及自身触发不变。默认800／15、其余34组、F64视图1,124例、完整合同0／2590、0／688、0／17仍保持原边界。
+
 ## 同一Bool新映像的144＋4＋12实际通过（提交批次193）
 
 [实际run49435429432](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/49435429432)／job152171002384／attempt1／head920d9c9a1c146228fbaa1822d75fc37edec1d2ed已completed/success。全部78来源和55 Python AST、37新对象及一次link、35派生源绑定、三族原生门、独立参考、完整回放、执行后绑定、归档和最终artifact门均成功。新7658源码与061d6502映像（7,864,320字节）实际通过**原72配方／144生命周期／168,912字段、原4例／7,922字段、独立12例／9,588字段，全部零差异**。原四例108个梯度Version对直接相等；12例为168帧／588 Owner／564快照，原始分母和严格判定保留。此前480个Bool输出失配在同原72配方的新映像对照中已消除，原失败不改写。

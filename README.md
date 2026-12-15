@@ -8,6 +8,8 @@ HeptaTorch 使用 HIA 实现张量、存储、视图、梯度、随机数和参�
 
 | 路径 | 已完成的实际工作 | 尚待完成 |
 | --- | --- | --- |
+| [多级view与双路径梯度汇合](tools/current_runtime/typed_view_chain218_v1/README.md) | 新2073候选实现逐边VJP、共同祖先处typed梯度汇合及私有中间view保留；ROOT已完整重建源码、逆回父体并检查33个新改函数。[完整静态证据](evidence/typed-view-chain218-source-v1/README.md)已封存。 | 正式parser、38对象／120产物冷构建、官方参考、原生生命周期与全部Owner回滚待实际验收；支持有界单Add图，通用AD仍开放。 |
+| [原270后继回归入口](.github/workflows/successor2044-original270.yml) | 完整13源、47来源、800→2044全部声明和正逆已复核；原270数值／拒绝／Owner与11项官方参考条件保留。[接入及发布前路径修复](evidence/successor2044-original270-source-v1/README.md)已封存。 | 首次CI须实际重新构建061d映像并执行270例／284帧／14拒绝对；其余34组与F64视图1,124例继续迁移。 |
 | [Bool转置复制HIA修复](tools/current_runtime/transpose_copy168_bool2044_v1/README.md) | 当前c068自动梯度父源码上只修改一个dense函数，其余2,043函数逐字不变；新输出Bool规范为00／01。原72配方、144生命周期及严格17字段比较器保留。[双冷构建](.github/workflows/transpose2044-bool-copy-cold.yml)与[完整源码复核](evidence/transpose2044-bool-copy-source-v1/README.md)已接入。 | [实际双冷构建49430117073](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/49430117073)通过：两组37对象／76工具过程／117产物逐字相同，新ELF为7864320字节／061d6502…。[统一新映像CI](.github/workflows/transpose2044-bool-integrated.yml)接入转置144次、原4例及独立12例，分别严格比较168,912／7,922／9,588字段；[实际运行49435429432](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/49435429432)已全部通过：三族字段零差异，117产物／78来源／35派生源执行前后绑定通过；[完整原日志与ROOT复算](evidence/transpose-bool2044-integrated-actual49435429432-v1/README.md)已封存。原35组与F64视图继承、完整系统仍需完成。 |
 | [自动梯度 Version／布局修复](tools/current_runtime/typed_autograd217_version_layout_v1/README.md) | 一个 HIA caller 修复保留其余 2,043 函数；[双冷构建49417399671](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/49417399671)得到新 ELF `97fa28c1…`。[实际原四例49422299094](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/49422299094)完成118帧／384 Owner，独立官方参考98检查点／466快照／7,922字段比较零差异，108个梯度Version对直接相等；全部117产物和38源码执行后回绑通过。[原日志与复核](evidence/typed-autograd217-version-layout-actual49422299094-v1/README.md)已读回。 | [修后独立12例49430378184](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/49430378184)已实际通过：原生与完整回放各为168帧／588 Owner／564快照／9,588字段，零差异；[原件与ROOT复核](evidence/typed-autograd217-boundary12-actual49430378184-v1/README.md)已封存。原AST失败保留；新Bool映像上的4+12也已由49435429432实际通过。一般AD与完整系统合同仍开放。 |
 | [2044 合并候选](tools/current_runtime/combined_transpose_autograd2044_v1/README.md) | 转置复制与 Half/BF16 自动梯度累加已合并；37 个新对象和一次链接成功。**同一新映像**重新通过转置 144 次生命周期及自动梯度 4 组原生检查。[完整原件](evidence/combined2044-native-v1/README.md)已封存并完整读回。[统一 CI](.github/workflows/combined2044-native.yml)现接入两套独立官方 Torch 参考与完整比较。 | [CI 49404769628](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/49404769628)在转置 17 字段对照失败，后续 AD 跳过；原差异和完整系统工作仍开放。 |
@@ -20,7 +22,7 @@ HeptaTorch 使用 HIA 实现张量、存储、视图、梯度、随机数和参�
 
 转置入口对 rank 5–64 的 F32、Bool、I64、F64、Half 和 BF16 无梯度张量生成独立的连续输出。有限测试覆盖连续、跨步、重叠、零步长和空张量，正负轴与相同轴，以及输入和输出的两种释放顺序。
 
-自动梯度入口沿已有可微视图的图边找到 Half/BF16 连续叶子，调用原 VJP 并维护持久梯度。重复反向累加到同一梯度张量；获取公开梯度、清空私有绑定、保留仍存活的公开梯度、再次创建和最终释放均有原生检查。当前范围是明确的 view-of-leaf 路径；任意 DAG、嵌套和非叶子自动遍历、高阶 AD 仍需实现。
+自动梯度入口沿已有可微视图的图边找到 Half/BF16 连续叶子，调用原 VJP 并维护持久梯度。重复反向累加到同一梯度张量；获取公开梯度、清空私有绑定、保留仍存活的公开梯度、再次创建和最终释放均有原生检查。已实际验收的范围是明确的 view-of-leaf 路径；2073候选新增有界多级view与单Add汇合，正在接入自己的冷构建、官方参考和原生验收。任意DAG、高阶AD及完整自动遍历仍需实现。
 
 2044 候选完整保留 2037 父实现的 2,036 个非 dispatcher 函数及六个转置 kernel 的原字节。完整两父逆像、来源绑定和重新执行记录见其源码与证据目录。
 

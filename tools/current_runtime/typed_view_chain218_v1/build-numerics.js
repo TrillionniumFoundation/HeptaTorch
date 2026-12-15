@@ -1,0 +1,205 @@
+"use strict";
+module.exports = function buildTypedChain218Numerics(baseBuild,parentBodies) {
+ const r=baseBuild(parentBodies), H=r.H, U=(n,t="u64")=>[n,t], SN=[U("s","mutbuf"),U("node")];
+ function checked(name,args,fn,bad="zero"){const h=new H(name,args);fn(h);h.finish(bad);}
+ function requireOp(h,c){h.guard(c,Object.keys(h.env),"bad",[h.env.s]);}
+ function ok(h,n,...args){requireOp(h,h.cmp("eq",h.call(n,...args),h.c(1)));}
+ checked("tad218_shape_budget",SN,h=>{
+   h.bind("rank",h.word(h.env.node,0));h.bind("shape",h.call("rankn_shape_base",h.env.s,h.env.node));
+   h.jump("loop",[h.env.s,h.env.rank,h.env.shape,h.c(0),h.c(1)]);
+   h.block("loop",[U("s","mutbuf"),U("rank"),U("shape"),U("axis"),U("product")]);
+   h.branch(h.cmp("lt",h.env.axis,h.env.rank),"axis",Object.values(h.env),"yes",[]);
+   h.block("axis",[U("s","mutbuf"),U("rank"),U("shape"),U("axis"),U("product")]);
+   const size=h.call("getw",h.env.s,h.bin("int.add.wrap",h.env.shape,h.bin("int.mul.wrap",h.env.axis,h.c(8))));
+   h.bind("extent",h.v("select",[h.cmp("eq",size,h.c(0)),h.c(1),size]));
+   h.guard(h.cmp("le",h.env.extent,h.bin("int.div.checked",h.c(262144),h.env.product)));
+   h.jump("loop",[h.env.s,h.env.rank,h.env.shape,h.bin("int.add.wrap",h.env.axis,h.c(1)),h.bin("int.mul.wrap",h.env.product,h.env.extent)]);
+   h.block("yes",[]);h.ret(h.c(1));
+ });
+ r.bodies.tad218_output=parentBodies.u1555_rankn_typed_view_vjp_output
+   .replace(/^fn u1555_rankn_typed_view_vjp_output\(/,"fn tad218_output(")
+   .replace('  av75:u64 = int.mul.wrap(av66,av74)','  dim_zero:u64 = const() {"value":0}\n  dim_one:u64 = const() {"value":1}\n  dim_empty:bool = compare.eq(av74,dim_zero)\n  dim_extent:u64 = select(dim_empty,dim_one,av74)\n  av75:u64 = int.mul.wrap(av66,dim_extent)');
+ checked("tad218_finite",SN,h=>{
+   h.bind("count",h.word(h.env.node,8));
+   h.branch(h.cmp("eq",h.env.count,h.c(0)),"yes",[],"prepare",[h.env.s,h.env.node,h.env.count]);
+   h.block("prepare",[...SN,U("count")]);
+   h.bind("available",h.call("u1555_rankn_typed_view_vjp_available",h.env.s,h.env.node));
+   h.guard(h.cmp("gt",h.env.available,h.c(0)));
+   const dtype=h.word(h.env.node,576);
+   h.bind("mask",h.v("select",[h.cmp("eq",dtype,h.c(5)),h.c(31744),h.c(32640)]));
+   h.jump("loop",[h.env.s,h.env.node,h.env.count,h.env.available,h.env.mask,h.c(0)]);
+   h.block("loop",[...SN,U("count"),U("available"),U("mask"),U("index")]);
+   h.branch(h.cmp("lt",h.env.index,h.env.count),"read",Object.values(h.env),"yes",[]);
+   h.block("read",[...SN,U("count"),U("available"),U("mask"),U("index")]);
+   const w=h.call("rankn_half_arithmetic_load",h.env.s,h.env.node,h.env.node,h.env.index,h.env.available);
+   h.guard(h.cmp("ne",h.bin("bit.and",w,h.env.mask),h.env.mask));
+   h.jump("loop",[h.env.s,h.env.node,h.env.count,h.env.available,h.env.mask,h.bin("int.add.wrap",h.env.index,h.c(1))]);
+   h.block("yes",[]);h.ret(h.c(1));
+ });
+ checked("tad218_seed_valid",[U("s","mutbuf"),U("seed"),U("target")],h=>{
+   h.guard(h.cmp("eq",h.call("u1555_rankn_descriptor_valid",h.env.s,h.env.seed),h.c(1)));
+   h.guard(h.cmp("eq",h.word(h.env.seed,576),h.word(h.env.target,576)));
+   h.guard(h.cmp("eq",h.call("typed_autograd217_shape_equal",h.env.s,h.env.seed,h.env.target),h.c(1)));
+   h.ret(h.call("tad218_finite",h.env.s,h.env.seed));
+ });
+ checked("tad218_chain_current",SN,h=>{
+   h.guard(h.cmp("ne",h.call("tad218_chain_leaf",h.env.s,h.env.node),h.c(0)));
+   h.jump("loop",[h.env.s,h.env.node]);
+   h.block("loop",SN);
+   h.guard(h.cmp("eq",h.bin("bit.or",h.word(h.env.node,424),h.word(h.env.node,432)),h.c(0)));
+   h.branch(h.cmp("eq",h.word(h.env.node,40),h.c(0)),"yes",[],"view",[h.env.s,h.env.node]);
+   h.block("view",SN);
+   h.guard(h.cmp("eq",h.word(h.env.node,656),h.call("tversion",h.env.s,h.env.node)));
+   h.jump("loop",[h.env.s,h.word(h.env.node,48)]);
+   h.block("yes",[]);h.ret(h.c(1));
+ });
+ checked("tad218_copy_seed",[U("s","mutbuf"),U("target"),U("seed")],h=>{
+   ok(h,"tad218_seed_valid",h.env.s,h.env.seed,h.env.target);
+   h.bind("output",h.call("tad218_output",h.env.s,h.env.target));
+   requireOp(h,h.cmp("ne",h.env.output,h.c(0)));
+   h.put(h.env.output,200,h.c(2));
+   h.bind("count",h.word(h.env.target,8));
+   h.branch(h.cmp("eq",h.env.count,h.c(0)),"done",[h.env.output],"prepare",[h.env.s,h.env.seed,h.env.output,h.env.count]);
+   h.block("prepare",[U("s","mutbuf"),U("seed"),U("output"),U("count")]);
+   h.bind("available",h.call("u1555_rankn_typed_view_vjp_available",h.env.s,h.env.seed));
+   requireOp(h,h.cmp("gt",h.env.available,h.c(0)));
+   h.jump("loop",[h.env.s,h.env.seed,h.env.output,h.env.count,h.env.available,h.c(0)]);
+   h.block("loop",[U("s","mutbuf"),U("seed"),U("output"),U("count"),U("available"),U("index")]);
+   h.branch(h.cmp("lt",h.env.index,h.env.count),"read",Object.values(h.env),"done",[h.env.output]);
+   h.block("read",[U("s","mutbuf"),U("seed"),U("output"),U("count"),U("available"),U("index")]);
+   const word=h.call("rankn_half_arithmetic_load",h.env.s,h.env.seed,h.env.output,h.env.index,h.env.available);
+   const outAt=h.bin("int.add.wrap",h.word(h.env.output,16),h.bin("int.mul.wrap",h.env.index,h.c(2)));
+   ok(h,"typed_store",h.env.s,outAt,h.c(2),word);
+   h.jump("loop",[h.env.s,h.env.seed,h.env.output,h.env.count,h.env.available,h.bin("int.add.wrap",h.env.index,h.c(1))]);
+   h.block("done",[U("output")]);h.ret(h.env.output);
+ },"terror");
+ checked("tad218_edge_vjp",[U("s","mutbuf"),U("view"),U("seed")],h=>{
+   ok(h,"tad218_view_local",h.env.s,h.env.view);
+   ok(h,"tad218_seed_valid",h.env.s,h.env.seed,h.env.view);
+   h.bind("parent",h.word(h.env.view,48));
+   h.bind("output",h.call("tad218_output",h.env.s,h.env.parent));
+   requireOp(h,h.cmp("ne",h.env.output,h.c(0)));
+   h.put(h.env.output,200,h.c(2));
+   h.branch(h.cmp("eq",h.word(h.env.view,8),h.c(0)),"done",[h.env.output],"fill",[h.env.s,h.env.view,h.env.seed,h.env.parent,h.env.output]);
+   h.block("fill",[U("s","mutbuf"),U("view"),U("seed"),U("parent"),U("output")]);
+   ok(h,"u1555_rankn_typed_view_vjp_fill",h.env.s,h.env.view,h.env.parent,h.env.seed,h.env.output);
+   h.jump("done",[h.env.output]);
+   h.block("done",[U("output")]);h.ret(h.env.output);
+ },"terror");
+ checked("tad218_propagate",[U("s","mutbuf"),U("node"),U("stop"),U("gradient")],h=>{
+   h.jump("loop",[h.env.s,h.env.node,h.env.stop,h.env.gradient,h.c(0)]);
+   h.block("loop",[U("s","mutbuf"),U("node"),U("stop"),U("gradient"),U("steps")]);
+   h.branch(h.cmp("eq",h.env.node,h.env.stop),"done",[h.env.gradient],"edge",Object.values(h.env));
+   h.block("edge",[U("s","mutbuf"),U("node"),U("stop"),U("gradient"),U("steps")]);
+   requireOp(h,h.cmp("lt",h.env.steps,h.c(8)));
+   h.bind("nextGradient",h.call("tad218_edge_vjp",h.env.s,h.env.node,h.env.gradient));
+   requireOp(h,h.cmp("ne",h.env.nextGradient,h.c(0)));
+   h.jump("loop",[h.env.s,h.word(h.env.node,48),h.env.stop,h.env.nextGradient,h.bin("int.add.wrap",h.env.steps,h.c(1))]);
+   h.block("done",[U("gradient")]);h.ret(h.env.gradient);
+ },"terror");
+ checked("tad218_common_ancestor",[U("s","mutbuf"),U("left"),U("right")],h=>{
+   h.jump("loop",[h.env.s,h.env.left,h.env.right,h.c(0)]);
+   h.block("loop",[U("s","mutbuf"),U("left"),U("right"),U("steps")]);
+   h.branch(h.cmp("eq",h.env.left,h.env.right),"done",[h.env.left],"different",Object.values(h.env));
+   h.block("different",[U("s","mutbuf"),U("left"),U("right"),U("steps")]);
+   h.guard(h.cmp("lt",h.env.steps,h.c(16)));
+   h.branch(h.cmp("gt",h.word(h.env.left,320),h.word(h.env.right,320)),"left",Object.values(h.env),"right",Object.values(h.env));
+   for(const k of ["left","right"]){
+     h.block(k,[U("s","mutbuf"),U("left"),U("right"),U("steps")]);
+     h.guard(h.cmp("eq",h.word(h.env[k],40),h.c(44)));
+     const next=h.word(h.env[k],48);
+     h.jump("loop",[h.env.s,k==="left"?next:h.env.left,k==="right"?next:h.env.right,h.bin("int.add.wrap",h.env.steps,h.c(1))]);
+   }
+   h.block("done",[U("node")]);h.ret(h.env.node);
+ });
+ checked("tad218_merge",[U("s","mutbuf"),U("left"),U("right")],h=>{
+   ok(h,"typed_autograd217_shape_equal",h.env.s,h.env.left,h.env.right);
+   requireOp(h,h.cmp("eq",h.word(h.env.left,576),h.word(h.env.right,576)));
+   h.branch(h.cmp("eq",h.word(h.env.left,8),h.c(0)),"done",[h.env.left],"add",[h.env.s,h.env.left,h.env.right]);
+   h.block("add",[U("s","mutbuf"),U("left"),U("right")]);
+   ok(h,"rankn_half_arithmetic_fill",h.env.s,h.env.left,h.env.right,h.env.left,h.c(1));
+   ok(h,"tad218_finite",h.env.s,h.env.left);
+   h.jump("done",[h.env.left]);
+   h.block("done",[U("gradient")]);h.ret(h.env.gradient);
+ },"terror");
+ checked("tad218_create_add",[U("s","mutbuf"),U("left"),U("right")],h=>{
+   for(const k of ["left","right"]){
+     h.bind(k+"Leaf",h.call("tad218_chain_leaf",h.env.s,h.env[k]));
+     requireOp(h,h.cmp("ne",h.env[k+"Leaf"],h.c(0)));
+     requireOp(h,h.cmp("eq",h.word(h.env[k],40),h.c(44)));
+     ok(h,"tad218_chain_current",h.env.s,h.env[k]);
+     ok(h,"tad218_finite",h.env.s,h.env[k]);
+   }
+   requireOp(h,h.cmp("eq",h.env.leftLeaf,h.env.rightLeaf));
+   ok(h,"typed_autograd217_shape_equal",h.env.s,h.env.left,h.env.right);
+   h.bind("output",h.call("tad218_output",h.env.s,h.env.left));
+   requireOp(h,h.cmp("ne",h.env.output,h.c(0)));
+   h.branch(h.cmp("eq",h.word(h.env.left,8),h.c(0)),"record",[h.env.s,h.env.left,h.env.right,h.env.output],"add",[h.env.s,h.env.left,h.env.right,h.env.output]);
+   h.block("add",[U("s","mutbuf"),U("left"),U("right"),U("output")]);
+   ok(h,"rankn_half_arithmetic_fill",h.env.s,h.env.left,h.env.right,h.env.output,h.c(1));
+   ok(h,"tad218_finite",h.env.s,h.env.output);
+   h.jump("record",[h.env.s,h.env.left,h.env.right,h.env.output]);
+   h.block("record",[U("s","mutbuf"),U("left"),U("right"),U("output")]);
+   h.put(h.env.output,32,h.c(1));
+   requireOp(h,h.cmp("ne",h.call("record",h.env.s,h.env.output,h.c(1),h.env.left,h.env.right),h.c(0)));
+   requireOp(h,h.cmp("ne",h.call("tad218_add_leaf",h.env.s,h.env.output),h.c(0)));
+   h.ret(h.env.output);
+ },"terror");
+ checked("tad218_backward",[U("s","mutbuf"),U("root"),U("seed")],h=>{
+   ok(h,"tad218_node_valid",h.env.s,h.env.root);
+   ok(h,"tad218_seed_valid",h.env.s,h.env.seed,h.env.root);
+   h.bind("floor",h.call("getw",h.env.s,h.c(8)));
+   h.branch(h.cmp("eq",h.word(h.env.root,40),h.c(44)),"chain",[h.env.s,h.env.root,h.env.seed,h.env.floor],"sum",[h.env.s,h.env.root,h.env.seed,h.env.floor]);
+   h.block("chain",[U("s","mutbuf"),U("root"),U("seed"),U("floor")]);
+   ok(h,"tad218_chain_current",h.env.s,h.env.root);
+   h.bind("leaf",h.call("tad218_chain_leaf",h.env.s,h.env.root));
+   h.bind("copy",h.call("tad218_copy_seed",h.env.s,h.env.root,h.env.seed));
+   requireOp(h,h.cmp("ne",h.env.copy,h.c(0)));
+   h.bind("contribution",h.call("tad218_propagate",h.env.s,h.env.root,h.env.leaf,h.env.copy));
+   requireOp(h,h.cmp("ne",h.env.contribution,h.c(0)));
+   h.jump("prepare_leaf",[h.env.s,h.env.root,h.env.seed,h.env.floor,h.env.leaf,h.env.contribution]);
+   h.block("sum",[U("s","mutbuf"),U("root"),U("seed"),U("floor")]);
+   h.bind("leaf",h.call("tad218_add_leaf",h.env.s,h.env.root));
+   requireOp(h,h.cmp("ne",h.env.leaf,h.c(0)));
+   h.bind("left",h.word(h.env.root,48));h.bind("right",h.word(h.env.root,56));
+   ok(h,"tad218_chain_current",h.env.s,h.env.left);ok(h,"tad218_chain_current",h.env.s,h.env.right);
+   h.bind("common",h.call("tad218_common_ancestor",h.env.s,h.env.left,h.env.right));
+   requireOp(h,h.cmp("ne",h.env.common,h.c(0)));
+   h.bind("gl",h.call("tad218_copy_seed",h.env.s,h.env.left,h.env.seed));
+   requireOp(h,h.cmp("ne",h.env.gl,h.c(0)));
+   h.bind("gr",h.call("tad218_copy_seed",h.env.s,h.env.right,h.env.seed));
+   requireOp(h,h.cmp("ne",h.env.gr,h.c(0)));
+   h.bind("cl",h.call("tad218_propagate",h.env.s,h.env.left,h.env.common,h.env.gl));
+   requireOp(h,h.cmp("ne",h.env.cl,h.c(0)));
+   h.bind("cr",h.call("tad218_propagate",h.env.s,h.env.right,h.env.common,h.env.gr));
+   requireOp(h,h.cmp("ne",h.env.cr,h.c(0)));
+   h.bind("merged",h.call("tad218_merge",h.env.s,h.env.cl,h.env.cr));
+   requireOp(h,h.cmp("ne",h.env.merged,h.c(0)));
+   // Discard dead local SSA names before the last propagation: maximum block parameters stays 14.
+   const cont=h.call("tad218_propagate",h.env.s,h.env.common,h.env.leaf,h.env.merged);
+   h.jump("prepare_leaf",[h.env.s,h.env.root,h.env.seed,h.env.floor,h.env.leaf,cont]);
+   h.block("prepare_leaf",[U("s","mutbuf"),U("root"),U("seed"),U("floor"),U("leaf"),U("contribution")]);
+   requireOp(h,h.cmp("ne",h.env.contribution,h.c(0)));
+   requireOp(h,h.cmp("ne",h.word(h.env.seed,216),h.word(h.env.leaf,216)));
+   h.bind("prior",h.word(h.env.leaf,384));
+   h.branch(h.cmp("eq",h.env.prior,h.c(0)),"layout",[h.env.s,h.env.root,h.env.seed,h.env.floor,h.env.leaf,h.env.contribution],"prior",[h.env.s,h.env.root,h.env.seed,h.env.floor,h.env.leaf,h.env.contribution,h.env.prior]);
+   h.block("prior",[U("s","mutbuf"),U("root"),U("seed"),U("floor"),U("leaf"),U("contribution"),U("prior")]);
+   requireOp(h,h.cmp("ne",h.word(h.env.seed,216),h.word(h.env.prior,216)));
+   ok(h,"tad218_finite",h.env.s,h.env.prior);
+   h.jump("layout",[h.env.s,h.env.root,h.env.seed,h.env.floor,h.env.leaf,h.env.contribution]);
+   h.block("layout",[U("s","mutbuf"),U("root"),U("seed"),U("floor"),U("leaf"),U("contribution")]);
+   h.branch(h.cmp("eq",h.word(h.env.root,8),h.c(0)),"commit",Object.values(h.env),"strides",Object.values(h.env));
+   h.block("strides",[U("s","mutbuf"),U("root"),U("seed"),U("floor"),U("leaf"),U("contribution")]);
+   ok(h,"rankn_copy_same_buffer_bytes",h.env.s,h.call("rankn_stride_base",h.env.s,h.env.leaf),h.call("rankn_stride_base",h.env.s,h.env.contribution),h.bin("int.mul.wrap",h.word(h.env.leaf,0),h.c(8)));
+   h.jump("commit",Object.values(h.env));
+   h.block("commit",[U("s","mutbuf"),U("root"),U("seed"),U("floor"),U("leaf"),U("contribution")]);
+   h.put(h.env.contribution,200,h.c(1));
+   ok(h,"bump_version",h.env.s,h.env.contribution);
+   ok(h,"typed_autograd217_accumulate",h.env.s,h.env.leaf,h.env.contribution);
+   ok(h,"tad218_finite",h.env.s,h.word(h.env.leaf,384));
+   h.call("finish_command",h.env.s,h.env.floor);
+   requireOp(h,h.cmp("eq",h.call("getw",h.env.s,h.c(0)),h.c(0)));
+   h.ret(h.c(1));
+ },"terror");
+ return r;
+};
