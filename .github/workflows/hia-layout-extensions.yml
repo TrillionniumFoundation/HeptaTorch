@@ -11,6 +11,8 @@ on:
       - tests/rankn_expand_v1/**
       - tests/rankn_repeat_v1/**
       - tests/layout_extensions_v1/**
+      - tools/strict_private_reference_v1/**
+      - compatibility/pytorch*
   workflow_dispatch:
 
 permissions:
@@ -107,7 +109,7 @@ jobs:
           python3.12 -I -S -B tests/layout_extensions_v1/cold_pair.py \
             --first "$evidence_root/repeat-cold1/native" --second "$evidence_root/repeat-cold2/native" \
             --output "$evidence_root/cold-pair-before.json"
-      - name: Install and verify the complete pinned official Torch wheel
+      - name: Install and verify the complete pinned official Torch wheel and dependencies
         run: |
           layout_root="$RUNNER_TEMP/hia-layout-ci"
           evidence_root="$layout_root/evidence"
@@ -115,11 +117,24 @@ jobs:
           oracle_python="$layout_root/reference-env/bin/python"
           oracle_url="$(python3.12 -I -S -B -c 'import json; w=json.load(open("compatibility/pytorch-oracle-lock.json"))["oracle"]["wheel"]; print(w["url"]+"#sha256="+w["sha256"])')"
           oracle_filename="$(python3.12 -I -S -B -c 'import json; print(json.load(open("compatibility/pytorch-oracle-lock.json"))["oracle"]["wheel"]["filename"])')"
-          "$oracle_python" -I -B -m pip download --no-cache-dir --no-deps \
-            --dest "$layout_root/wheels" "$oracle_url"
-          "$oracle_python" -I -B -m pip install --no-cache-dir --no-compile \
+          "$oracle_python" -I -B -m pip download --disable-pip-version-check --no-cache-dir \
+            --no-deps --require-hashes --dest "$layout_root/wheels" "$oracle_url"
+          "$oracle_python" -I -B -m pip install --disable-pip-version-check --no-cache-dir --no-compile \
+            --dry-run --ignore-installed --only-binary=:all: \
+            --report "$evidence_root/complete-reference-resolution.json" \
+            "$oracle_url" -r compatibility/pytorch-reference-requirements.txt
+          python3.12 -I -S -B tools/strict_private_reference_v1/dependencies.py plan \
+            --resolution "$evidence_root/complete-reference-resolution.json" \
+            --requirements "$evidence_root/complete-reference-dependencies.lock" \
+            --output "$evidence_root/complete-reference-dependencies.json"
+          "$oracle_python" -I -B -m pip install --disable-pip-version-check --no-cache-dir --no-compile \
+            --no-deps --require-hashes --force-reinstall \
             --report "$evidence_root/pytorch-install.json" \
-            -r compatibility/pytorch-reference-requirements.txt "$oracle_url"
+            -r "$evidence_root/complete-reference-dependencies.lock" "$oracle_url"
+          "$oracle_python" -I -B -m pip check
+          "$oracle_python" -I -B tools/strict_private_reference_v1/dependencies.py verify \
+            --plan "$evidence_root/complete-reference-dependencies.json" --prefix "$layout_root/reference-env" \
+            --output "$evidence_root/reference-import-before.json"
           "$oracle_python" -I -B tests/layout_extensions_v1/oracle.py \
             --wheel "$layout_root/wheels/$oracle_filename" --install-report "$evidence_root/pytorch-install.json" \
             --output "$evidence_root/oracle-before.json"
@@ -156,6 +171,9 @@ jobs:
           "$layout_root/reference-env/bin/python" -I -B tests/layout_extensions_v1/oracle.py \
             --wheel "$layout_root/wheels/$oracle_filename" --install-report "$evidence_root/pytorch-install.json" \
             --output "$evidence_root/oracle-after.json"
+          "$layout_root/reference-env/bin/python" -I -B tools/strict_private_reference_v1/dependencies.py verify \
+            --plan "$evidence_root/complete-reference-dependencies.json" --prefix "$layout_root/reference-env" \
+            --output "$evidence_root/reference-import-after.json"
           python3.12 -I -S -B tests/layout_extensions_v1/final.py --directory "$evidence_root" \
             --output "$evidence_root/qualification.json"
       - name: Archive original streams, owner observations and partial failures
@@ -171,6 +189,7 @@ jobs:
             --include workspace/tools/current_runtime/rankn_expand_v1 \
             --include workspace/tools/current_runtime/rankn_repeat_v1 \
             --include workspace/tests/layout_extensions_v1 \
+            --include workspace/tools/strict_private_reference_v1 \
             --include workspace/tests/rankn_expand_v1 \
             --include workspace/tests/rankn_repeat_v1 \
             --include workspace/compatibility
