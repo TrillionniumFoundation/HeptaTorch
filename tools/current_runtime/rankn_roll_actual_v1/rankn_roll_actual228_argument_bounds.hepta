@@ -1,0 +1,28 @@
+fn rankn_roll_actual228_argument_bounds(r:readbuf,s:mutbuf,payload:u64,nshifts:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(r:readbuf,s:mutbuf,payload:u64,nshifts:u64)
+  zero:u64 = const() {"value":0}
+  jump loop(r,s,payload,nshifts,zero)
+block loop(loop_r:readbuf,loop_s:mutbuf,loop_payload:u64,loop_count:u64,loop_index:u64)
+  more:bool = compare.lt(loop_index,loop_count)
+  branch more read(loop_r,loop_s,loop_payload,loop_count,loop_index) yes()
+block read(read_r:readbuf,read_s:mutbuf,read_payload:u64,read_count:u64,read_index:u64)
+  width:u64 = const() {"value":8}
+  displacement:u64 = int.mul.wrap(read_index,width)
+  at:u64 = int.add.wrap(read_payload,displacement)
+  shift:u64 = call(read_r,at) {"function":"getr"}
+  sign:u64 = const() {"value":9223372036854775808}
+  inline_minimum:u64 = const() {"value":13835058055282163712}
+  negative:bool = compare.ge(shift,sign)
+  below_inline:bool = compare.lt(shift,inline_minimum)
+  forbidden:bool = bool.and(negative,below_inline)
+  one:u64 = const() {"value":1}
+  next:u64 = int.add.wrap(read_index,one)
+  branch forbidden error(read_s) loop(read_r,read_s,read_payload,read_count,next)
+block yes()
+  accepted:u64 = const() {"value":1}
+  ret(accepted)
+block error(error_s:mutbuf)
+  status:u64 = const() {"value":7}
+  failed:u64 = call(error_s,status) {"function":"terror"}
+  ret(failed)
+end
