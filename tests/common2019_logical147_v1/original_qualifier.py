@@ -1,5 +1,5 @@
 """Complete unedited original logical147 aggregate qualifier."""
-import ast,hashlib
+import ast,builtins,hashlib,json,symtable
 from pathlib import Path
 from common2019_original35_v1.binding import SOURCE,IMAGE,require
 ROOT=Path(__file__).resolve().parents[2]
@@ -39,4 +39,9 @@ def verify_original_qualifier():
     b=[n for n in ast.parse(own).body if isinstance(n,ast.FunctionDef) and n.name=="qualify_logical"]
     assert len(a)==len(b)==1 and ast.get_source_segment(source,a[0])==ast.get_source_segment(own,b[0])
     assert ast.dump(a[0],include_attributes=False)==ast.dump(b[0],include_attributes=False)
-    return dict(status="PASS_WHOLE_ORIGINAL_LOGICAL147_AGGREGATE_QUALIFIER_SOURCE",source_sha256=SOURCE_SHA)
+    table=symtable.symtable(own,str(Path(__file__)),"exec")
+    scope=next(t for t in table.get_children() if t.get_name()=="qualify_logical")
+    external={s.get_name() for s in scope.get_symbols() if s.is_global() and s.is_referenced()}
+    assert all(name in globals() or hasattr(builtins,name) for name in external),external
+    return dict(status="PASS_WHOLE_ORIGINAL_LOGICAL147_AGGREGATE_QUALIFIER_SOURCE",source_sha256=SOURCE_SHA,
+                original_global_dependencies_resolved=sorted(external))
