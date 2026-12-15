@@ -2,6 +2,12 @@
 
 完整目标由 [full-acceptance.json](../compatibility/full-acceptance.json) 固定。默认应用仍是已独立验收的 800 函数／15 单元；后继函数数表示内部源码规模，不是已完成的 PyTorch 声明数。当前完整原生声明、导数和系统合同闭合数仍为 **0／2,590、0／688、0／17**。
 
+## 独立十二例语法阻断最小修复（提交批次187）
+
+针对实际失败49428975748，`boundary12/replay.py`第155行及`derive.py`第69行各补一个空格，将`__debug__and`修为`__debug__ and`。同步更新source-contract内唯一replay身份、derive的contract身份，以及工作流40件输入表中的三个身份和执行前后两个清单摘要。除此之外，整包20件其余文件、原四例、HIA c068源码、97fa映像、原始420122字节官方观察和12／168／588／564／9588分母逐字不变。ROOT按当前186树核对所有原端点，完整正逆和40件清单已经实际复算。
+
+[修复全文与原失败](../evidence/typed-autograd217-boundary12-ci-v1/README.md)保留初次AST错误；修复源码将由新push运行重新做28件Python AST与后续原生及记录回放。源码检查不是新数值通过。Bool候选的独立[双冷构建49430117073](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/49430117073)已在186提交开始，两条验证使用各自固定源码与实际结果。
+
 ## Bool转置复制最小HIA修复与新冷构建（提交批次186）
 
 新候选 [transpose_copy168_bool2044_v1](../tools/current_runtime/transpose_copy168_bool2044_v1/README.md) 为6,413,558字节、SHA256 `7658d895045f6e1ea2b57c6814a1defffacb865be81cb7f939bc58c187ee069a`。只将 `rankn_transpose_copy_dense` 的新输出Bool字节规范为0或1；输入原字节、非Bool路径、空张量早返回、geometry/Version/Owner路径均保留。两份完整聚合的正逆与2,043个其他函数逐字相等已经双路复核，其中包括此前已实际通过官方参考的自动梯度caller。相同轴的非空Bool仍走复制路径，因此也规范新输出。原480处官方差异及原72计划均保留。

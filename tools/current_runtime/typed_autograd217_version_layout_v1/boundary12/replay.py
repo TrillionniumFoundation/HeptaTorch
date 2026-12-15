@@ -152,7 +152,7 @@ def main():
     parser.add_argument('--build',type=Path,required=True)
     parser.add_argument('--output',type=Path,required=True)
     args=parser.parse_args()
-    need(__debug__and sys.flags.isolated and sys.flags.no_site and sys.flags.dont_write_bytecode,
+    need(__debug__ and sys.flags.isolated and sys.flags.no_site and sys.flags.dont_write_bytecode,
          'isolated pure complete record replay')
     output=args.output.resolve()
     need(not output.exists()and not output.is_symlink()

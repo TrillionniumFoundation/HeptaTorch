@@ -7,7 +7,7 @@ and parses Python source without importing or running any gate or candidate.
 from pathlib import Path,PurePosixPath
 import argparse,ast,hashlib,json,os,re,stat,sys
 HERE=Path(__file__).resolve().parent
-CONTRACT=(12105,'2fef1f1f4199ec25b5a68ce10dbd409a8ff81f99ef8cfccc2507b44f0ba8d0a5')
+CONTRACT=(12105,'7dadc37bc129b29be4c90cff3de4e007108b11763c1a0a7a001e9869a9b7841e')
 
 def need(ok,message):
     if not ok:raise AssertionError(message)
@@ -66,7 +66,7 @@ def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--output',type=Path,required=True)
     args=parser.parse_args()
-    need(__debug__and sys.flags.isolated and sys.flags.no_site and sys.flags.dont_write_bytecode,
+    need(__debug__ and sys.flags.isolated and sys.flags.no_site and sys.flags.dont_write_bytecode,
          'isolated source derivation, never native execution')
     ledger={};contract_path=HERE/'source-contract.json'
     contract_raw=contract_path.read_bytes()
