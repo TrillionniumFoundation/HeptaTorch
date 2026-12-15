@@ -1,0 +1,44 @@
+{
+  "after": "#!/usr/bin/env python3\n\"\"\"Losslessly encode already-retained Git SDKs using their fully retained body objects.\"\"\"\nimport argparse,hashlib,json,stat\nfrom pathlib import Path\ndef pin(b):return dict(bytes=len(b),sha256=hashlib.sha256(b).hexdigest(),git_blob_sha1=hashlib.sha1(b'blob '+str(len(b)).encode()+b'\\0'+b).hexdigest())\ndef read(p):\n    s=p.lstat();assert stat.S_ISREG(s.st_mode) and not p.is_symlink();b=p.read_bytes();t=p.lstat()\n    assert (s.st_dev,s.st_ino,s.st_size,s.st_mode,s.st_mtime_ns,s.st_ctime_ns)==(t.st_dev,t.st_ino,t.st_size,t.st_mode,t.st_mtime_ns,t.st_ctime_ns)\n    assert len(b)==s.st_size;return b\ndef main():\n    p=argparse.ArgumentParser();p.add_argument('--root',type=Path,required=True);p.add_argument('--output',type=Path,required=True);a=p.parse_args();root=a.root.resolve(strict=True)\n    objects=json.loads(read(root/'delivery-v1/publication-plan.json'));assert len(objects)==44\n    records=[]\n    for i,item in enumerate(objects):\n        prefix='main2352NativeDeliveryBody%02d'%i\n        body=read(root/item['path']);expected={k:item[k] for k in ('bytes','sha256','git_blob_sha1')};assert pin(body)==expected\n        source_text=body.decode('utf-8');literal=json.dumps(source_text,ensure_ascii=False,separators=(',',':')).encode('utf-8')\n        d=root/'durable-tool-sdks';created=read(d/(prefix+'.create.json'));fetched=read(d/(prefix+'.read.json'));receipt=read(d/(prefix+'.pin.json'))\n        create_obj=json.loads(created);fetch_obj=json.loads(fetched)\n        assert not create_obj.get('isError') and create_obj['structuredContent']['sha']==expected['git_blob_sha1']\n        assert not fetch_obj.get('isError') and fetch_obj['structuredContent']['content']==source_text and json.loads(receipt)==expected\n        assert fetched.count(literal)==1,('unique complete response body literal',prefix)\n        before,after=fetched.split(literal);assert before+literal+after==fetched\n        records.append(dict(path=item['path'],body=expected,create_sdk=dict(pin=pin(created),text=created.decode()),\n            read_sdk=dict(pin=pin(fetched),prefix_utf8=before.decode(),suffix_utf8=after.decode(),\n                          full_payload_json_string_from_body=True),pin_sdk=dict(pin=pin(receipt),text=receipt.decode())))\n    obj=dict(schema='heptatorch.main2352.native20.original-git-sdk-lossless-codec.v1',\n        no_response_fields_removed=True,no_body_bytes_omitted=True,records=records,\n        body_encoding='JSON string literal UTF-8, ensure_ascii=False; whole original serialized SDK is prefix + literal + suffix.',\n        original_primary28_sdk_volumes='All84 original create/fetch/pin SDK bodies are separately retained inside the268-body source package.')\n    raw=(json.dumps(obj,sort_keys=True,indent=2,ensure_ascii=False)+'\\n').encode()\n    with a.output.open('xb') as f:f.write(raw)\n    print(json.dumps(dict(records=len(records),original_sdk_count=3*len(records),codec=pin(raw),all_original_created_and_whole_fetched=True),sort_keys=True))\nif __name__=='__main__':main()\n",
+  "after_pin": {
+    "bytes": 3019,
+    "git_blob_sha1": "a0de69478cc41e961c8ea4a276772886aa6707e8",
+    "sha256": "9d359ea4faebd33806564bdd61e1566a69013d235dc5fddc5c19aa891fc0bb74"
+  },
+  "all_original_response_reconstruction_predicates_unchanged": true,
+  "before": "#!/usr/bin/env python3\n\"\"\"Losslessly encode already-retained Git SDKs using their fully retained body objects.\"\"\"\nimport argparse,hashlib,json,stat\nfrom pathlib import Path\ndef pin(b):return dict(bytes=len(b),sha256=hashlib.sha256(b).hexdigest(),git_blob_sha1=hashlib.sha1(b'blob '+str(len(b)).encode()+b'\\0'+b).hexdigest())\ndef read(p):\n    s=p.lstat();assert stat.S_ISREG(s.st_mode) and not p.is_symlink();b=p.read_bytes();t=p.lstat()\n    assert (s.st_dev,s.st_ino,s.st_size,s.st_mode,s.st_mtime_ns,s.st_ctime_ns)==(t.st_dev,t.st_ino,t.st_size,t.st_mode,t.st_mtime_ns,t.st_ctime_ns)\n    assert len(b)==s.st_size;return b\ndef main():\n    p=argparse.ArgumentParser();p.add_argument('--root',type=Path,required=True);p.add_argument('--output',type=Path,required=True);a=p.parse_args();root=a.root.resolve(strict=True)\n    objects=json.loads(read(root/'delivery-v1/transport-objects.json'));assert len(objects)==59\n    records=[]\n    for i,item in enumerate(objects):\n        prefix='main2352DeliveryMain%02d'%i if i<8 else 'main2352Carrier%03d'%(i-7)\n        body=read(root/item['path']);expected={k:item[k] for k in ('bytes','sha256','git_blob_sha1')};assert pin(body)==expected\n        source_text=body.decode('utf-8');literal=json.dumps(source_text,ensure_ascii=False,separators=(',',':')).encode('utf-8')\n        d=root/'delivery-v1/sdk';created=read(d/(prefix+'.create.json'));fetched=read(d/(prefix+'.read.json'));receipt=read(d/(prefix+'.pin.json'))\n        create_obj=json.loads(created);fetch_obj=json.loads(fetched)\n        assert not create_obj.get('isError') and create_obj['structuredContent']['sha']==expected['git_blob_sha1']\n        assert not fetch_obj.get('isError') and fetch_obj['structuredContent']['content']==source_text and json.loads(receipt)==expected\n        assert fetched.count(literal)==1,('unique complete response body literal',prefix)\n        before,after=fetched.split(literal);assert before+literal+after==fetched\n        records.append(dict(path=item['path'],body=expected,create_sdk=dict(pin=pin(created),text=created.decode()),\n            read_sdk=dict(pin=pin(fetched),prefix_utf8=before.decode(),suffix_utf8=after.decode(),\n                          full_payload_json_string_from_body=True),pin_sdk=dict(pin=pin(receipt),text=receipt.decode())))\n    obj=dict(schema='heptatorch.main2352.original-git-sdk-lossless-codec.v1',\n        no_response_fields_removed=True,no_body_bytes_omitted=True,records=records,\n        body_encoding='JSON string literal UTF-8, ensure_ascii=False; whole original serialized SDK is prefix + literal + suffix.',\n        original_source_and_generation19_sdk_volumes='All57 complete SDK bodies are separately retained inside the264-body source package.')\n    raw=(json.dumps(obj,sort_keys=True,indent=2,ensure_ascii=False)+'\\n').encode()\n    with a.output.open('xb') as f:f.write(raw)\n    print(json.dumps(dict(records=len(records),original_sdk_count=3*len(records),codec=pin(raw),all_original_created_and_whole_fetched=True),sort_keys=True))\nif __name__=='__main__':main()\n",
+  "before_pin": {
+    "bytes": 3040,
+    "git_blob_sha1": "e3e4696f297926c0ab8ad6e974ab2cf6e884a86e",
+    "sha256": "430a5ce377cc153b17f9d5d260ff25784234e90b202121eb182334849bc4d0d9"
+  },
+  "forward": true,
+  "inverse": true,
+  "replacements": [
+    {
+      "after": "objects=json.loads(read(root/'delivery-v1/publication-plan.json'));assert len(objects)==44",
+      "before": "objects=json.loads(read(root/'delivery-v1/transport-objects.json'));assert len(objects)==59",
+      "count": 1
+    },
+    {
+      "after": "prefix='main2352NativeDeliveryBody%02d'%i",
+      "before": "prefix='main2352DeliveryMain%02d'%i if i<8 else 'main2352Carrier%03d'%(i-7)",
+      "count": 1
+    },
+    {
+      "after": "d=root/'durable-tool-sdks'",
+      "before": "d=root/'delivery-v1/sdk'",
+      "count": 1
+    },
+    {
+      "after": "heptatorch.main2352.native20.original-git-sdk-lossless-codec.v1",
+      "before": "heptatorch.main2352.original-git-sdk-lossless-codec.v1",
+      "count": 1
+    },
+    {
+      "after": "original_primary28_sdk_volumes='All84 original create/fetch/pin SDK bodies are separately retained inside the268-body source package.'",
+      "before": "original_source_and_generation19_sdk_volumes='All57 complete SDK bodies are separately retained inside the264-body source package.'",
+      "count": 1
+    }
+  ]
+}

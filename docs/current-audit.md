@@ -1,5 +1,24 @@
 # 当前 HIA 重写审计
 
+### 同批交付的实际HIA修复
+
+[corrected2364完整源码](../tools/current_runtime/select_slice_version_correction_v1/README.md)实际8ac3c4438697bec8e94ac1fa8210996486c9d041，7358521 B/ed53cd57c3806cf24de54abe94ca9caeebca480fac75ccd4458dd2824ceec9fb。两个make在fill成功后直接走既有validate，删除内部bump_version；其余2362体、顺序、路由和公开mutation递增保持。ROOT全文核50正文29974149 B，逐函数及整源复核2314/2352/2364三个完整父逆；两个core各仅初始1→0、公开fill后2→1两常量改变，原计划和严格比较器保持。
+
+修复依据同时保存实际官方d0f2af8b八份完整源及原SDK；设计31a77身份与实际wheel区别明确。select初始0来自原direct观测；slice初始0是固定dispatch源码链推论，仍待direct官方捕获。本源包的cold/native/官方槽保持null，独立新运行另行封存，不修改原失败。
+
+## 2352同次Saved20源码入口与select原官方失败（提交批次256）
+
+[十一新入口与完整审阅](../evidence/combined-main6d117-extensions2352-native20-source-v1/README.md)绑定固定2352。ROOT全读268正文61,571,718字节，未改原checker实际0：81输入、30 AST、19 shell、34 UNBOUND派生及两拒绝；原20配方、620控制、全部strict比较函数保持。81来源绑定c3538305，9新增、72已有。54交付正文25,983,605字节全回；44对象/132原SDK的40,790字节复核结果逐字相同。
+
+入口先验证本次SOURCE、双42和132产物/实际ELF及完整物理记录，才派生native20。自己的native/pure/官方20/17字段/四向关系/梯度及来源复核仍须实际执行，本提交不预填结果。
+
+独立正式run49604498952/job152756557879已观察success：2352/25070/101906/42、双cold各43工具、132产物比较通过。87944字节日志完整保留；41,154,747字节artifact只下载一次并核SHA，内部完整审阅另行封存。该运行不授予新Saved20结果。
+
+[原select60003官方失败](../evidence/select-backward60003-original-official-failure-v1/README.md)：run49601898345/job152747199286全比较19584字段及1128公开错误，504差异仅output.version（288条1对0、216条2对1），144生命周期全部受影响。1,679,079字节原比较和112,291字节原日志不改。正修正functional输出多一次Version的HIA行为，同时检查slice60004；旧记录/谓词不改，后继不覆盖原失败。
+
+默认800/15、完整0/2590、0/688、0/17、原H和64866 UNKNOWN保持。
+
+
 完整目标由 [full-acceptance.json](../compatibility/full-acceptance.json) 固定。默认应用仍是已独立验收的 800 函数／15 单元；后继函数数表示内部源码规模，不是已完成的 PyTorch 声明数。当前完整原生声明、导数和系统合同闭合数仍为 **0／2,590、0／688、0／17**。
 
 

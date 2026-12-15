@@ -1,0 +1,64 @@
+{
+  "after": "#!/usr/bin/env python3\n\"\"\"Recover all original source/review bodies; preserve historical reports as immutable text.\"\"\"\nimport argparse,base64,hashlib,json,os,stat,zlib\nfrom pathlib import Path,PurePosixPath\nINDEX_PIN={\"bytes\": 88429, \"git_blob_sha1\": \"10a8fe4bc9d00af38d26f538137869fc14902bc5\", \"sha256\": \"f92da070e0b857b45f8e35f78ea905b21f6ca6fb99ea2b2d378dfb2571bdbdd7\"}\ndef need(ok,message):\n    if not ok:raise AssertionError(message)\ndef pin(raw):\n    return dict(bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest(),\n        git_blob_sha1=hashlib.sha1(b'blob '+str(len(raw)).encode()+b'\\0'+raw).hexdigest())\ndef unique(pairs):\n    r={}\n    for k,v in pairs:\n        need(k not in r,('duplicate key',k));r[k]=v\n    return r\ndef whole(path,expected):\n    path=Path(path);a=path.lstat()\n    need(stat.S_ISREG(a.st_mode) and not path.is_symlink(),('ordinary original carrier',str(path)))\n    sig=lambda s:(s.st_dev,s.st_ino,s.st_mode,s.st_size,s.st_mtime_ns,s.st_ctime_ns,s.st_nlink)\n    with path.open('rb') as f:\n        need(sig(os.fstat(f.fileno()))==sig(a),'same descriptor');b=f.read()\n        need(sig(os.fstat(f.fileno()))==sig(a),'full descriptor stable')\n    need(sig(path.lstat())==sig(a) and pin(b)==expected,('whole original carrier',str(path)))\n    return b\ndef main():\n    ap=argparse.ArgumentParser();ap.add_argument('--parts',type=Path,required=True)\n    ap.add_argument('--output',type=Path,required=True);args=ap.parse_args()\n    directory=args.parts.resolve(strict=True)\n    raw_index=whole(directory/'index.json',INDEX_PIN);index=json.loads(raw_index,object_pairs_hook=unique)\n    need(index['schema']=='heptatorch.main2352.native20.complete-source-carriers.v1'\n         and index['codec']=='base64-of-zlib' and index['file_count']==268,'fixed complete package')\n    parts=[];offset=0\n    for row in index['parts']:\n        name=row['path'];need(PurePosixPath(name).name==name and row['offset']==offset,'exact ordered carrier offset')\n        b=whole(directory/name,{k:row[k] for k in ('bytes','sha256','git_blob_sha1')})\n        parts.append(b);offset+=len(b)\n    encoded=b''.join(parts);need(pin(encoded)==index['encoded'],'whole encoded payload')\n    compressed=base64.b64decode(encoded,validate=True);need(pin(compressed)==index['compressed'],'whole compressed payload')\n    decoder=zlib.decompressobj()\n    payload=decoder.decompress(compressed,index['payload']['bytes']+1)\n    need(decoder.eof and not decoder.unused_data and not decoder.unconsumed_tail\n         and pin(payload)==index['payload'],'whole bounded original payload through EOF')\n    obj=json.loads(payload.decode('utf-8'),object_pairs_hook=unique)\n    need(obj['schema']=='heptatorch.main2352.native20.complete-review-recovery.v1'\n         and obj['original_physical_records_are_historical_and_not_rebound_by_restore'] is True\n         and set(obj['files'])==set(index['files']) and len(obj['files'])==268,'whole original file population')\n    output=Path(os.path.abspath(args.output))\n    need(not output.exists() and not output.is_symlink()\n         and output.parent.resolve(strict=True)==output.parent,'fresh canonical destination')\n    output.mkdir(mode=0o700,exist_ok=False);records={};total=0\n    for name,item in sorted(obj['files'].items()):\n        relative=PurePosixPath(name)\n        need(not relative.is_absolute() and '..' not in relative.parts and str(relative)==name,'safe exact source member')\n        b=item['text'].encode('utf-8');expected=index['files'][name]\n        need(set(item)=={'text','pin','mode'} and pin(b)==item['pin']==expected['pin']\n             and item['mode']==expected['mode'] and item['mode'] in (0o600,0o644),'entire member identity and mode')\n        path=output.joinpath(*relative.parts);path.parent.mkdir(mode=0o700,parents=True,exist_ok=True)\n        need(path.parent.resolve(strict=True)==path.parent and path.is_relative_to(output),'contained canonical output')\n        fd=os.open(path,os.O_WRONLY|os.O_CREAT|os.O_EXCL|os.O_CLOEXEC|os.O_NOFOLLOW,item['mode'])\n        with os.fdopen(fd,'wb') as f:os.fchmod(f.fileno(),item['mode']);f.write(b);f.flush()\n        need(whole(path,item['pin'])==b and stat.S_IMODE(path.stat().st_mode)==item['mode'],'full exclusive restored member readback')\n        records[name]=expected;total+=len(b)\n    need(total==index['file_payload_bytes'],'complete original member byte sum')\n    result=dict(schema='heptatorch.main2352.native20.complete-source-assembly-result.v1',\n        status='PASS_ALL268_COMPLETE_ORIGINAL_BODIES',index=INDEX_PIN,payload=index['payload'],\n        restored_files=268,restored_payload_bytes=total,all_records=records,\n        historical_metadata_text_preserved=True,new_physical_identity_not_historical=True,\n        no_original_product_rerun=True,no_native_Torch_or_compiler_executed=True)\n    result_raw=(json.dumps(result,sort_keys=True,indent=2)+'\\n').encode()\n    with (output/'assembly-result.json').open('xb') as f:f.write(result_raw)\n    print(json.dumps(dict(status=result['status'],result=pin(result_raw),files=268,payload_bytes=total),sort_keys=True))\nif __name__=='__main__':main()\n",
+  "after_pin": {
+    "bytes": 5094,
+    "git_blob_sha1": "041f15516190f40188db470f417b2de87a6da559",
+    "sha256": "833f4f6085e7e4f9a99c571e405930eb98364bc157d563653c32fa1ab91b889c"
+  },
+  "all_original_body_and_transport_predicates_unchanged": true,
+  "before": "#!/usr/bin/env python3\n\"\"\"Recover all original source/review bodies; preserve historical reports as immutable text.\"\"\"\nimport argparse,base64,hashlib,json,os,stat,zlib\nfrom pathlib import Path,PurePosixPath\nINDEX_PIN={\"bytes\": 92550, \"git_blob_sha1\": \"0381c0f7ece1fdf147b1aa42d3ced66fde1a89fa\", \"sha256\": \"563a77636c7c56b5a122ed160b78eb917e4af5522e55fdae0d2fb5ff8a59e928\"}\ndef need(ok,message):\n    if not ok:raise AssertionError(message)\ndef pin(raw):\n    return dict(bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest(),\n        git_blob_sha1=hashlib.sha1(b'blob '+str(len(raw)).encode()+b'\\0'+raw).hexdigest())\ndef unique(pairs):\n    r={}\n    for k,v in pairs:\n        need(k not in r,('duplicate key',k));r[k]=v\n    return r\ndef whole(path,expected):\n    path=Path(path);a=path.lstat()\n    need(stat.S_ISREG(a.st_mode) and not path.is_symlink(),('ordinary original carrier',str(path)))\n    sig=lambda s:(s.st_dev,s.st_ino,s.st_mode,s.st_size,s.st_mtime_ns,s.st_ctime_ns,s.st_nlink)\n    with path.open('rb') as f:\n        need(sig(os.fstat(f.fileno()))==sig(a),'same descriptor');b=f.read()\n        need(sig(os.fstat(f.fileno()))==sig(a),'full descriptor stable')\n    need(sig(path.lstat())==sig(a) and pin(b)==expected,('whole original carrier',str(path)))\n    return b\ndef main():\n    ap=argparse.ArgumentParser();ap.add_argument('--parts',type=Path,required=True)\n    ap.add_argument('--output',type=Path,required=True);args=ap.parse_args()\n    directory=args.parts.resolve(strict=True)\n    raw_index=whole(directory/'index.json',INDEX_PIN);index=json.loads(raw_index,object_pairs_hook=unique)\n    need(index['schema']=='heptatorch.main2352.complete-source-carriers.v1'\n         and index['codec']=='base64-of-zlib' and index['file_count']==264,'fixed complete package')\n    parts=[];offset=0\n    for row in index['parts']:\n        name=row['path'];need(PurePosixPath(name).name==name and row['offset']==offset,'exact ordered carrier offset')\n        b=whole(directory/name,{k:row[k] for k in ('bytes','sha256','git_blob_sha1')})\n        parts.append(b);offset+=len(b)\n    encoded=b''.join(parts);need(pin(encoded)==index['encoded'],'whole encoded payload')\n    compressed=base64.b64decode(encoded,validate=True);need(pin(compressed)==index['compressed'],'whole compressed payload')\n    decoder=zlib.decompressobj()\n    payload=decoder.decompress(compressed,index['payload']['bytes']+1)\n    need(decoder.eof and not decoder.unused_data and not decoder.unconsumed_tail\n         and pin(payload)==index['payload'],'whole bounded original payload through EOF')\n    obj=json.loads(payload.decode('utf-8'),object_pairs_hook=unique)\n    need(obj['schema']=='heptatorch.main2352.complete-review-recovery.v1'\n         and obj['original_physical_records_are_historical_and_not_rebound_by_restore'] is True\n         and set(obj['files'])==set(index['files']) and len(obj['files'])==264,'whole original file population')\n    output=Path(os.path.abspath(args.output))\n    need(not output.exists() and not output.is_symlink()\n         and output.parent.resolve(strict=True)==output.parent,'fresh canonical destination')\n    output.mkdir(mode=0o700,exist_ok=False);records={};total=0\n    for name,item in sorted(obj['files'].items()):\n        relative=PurePosixPath(name)\n        need(not relative.is_absolute() and '..' not in relative.parts and str(relative)==name,'safe exact source member')\n        b=item['text'].encode('utf-8');expected=index['files'][name]\n        need(set(item)=={'text','pin','mode'} and pin(b)==item['pin']==expected['pin']\n             and item['mode']==expected['mode'] and item['mode'] in (0o600,0o644),'entire member identity and mode')\n        path=output.joinpath(*relative.parts);path.parent.mkdir(mode=0o700,parents=True,exist_ok=True)\n        need(path.parent.resolve(strict=True)==path.parent and path.is_relative_to(output),'contained canonical output')\n        fd=os.open(path,os.O_WRONLY|os.O_CREAT|os.O_EXCL|os.O_CLOEXEC|os.O_NOFOLLOW,item['mode'])\n        with os.fdopen(fd,'wb') as f:os.fchmod(f.fileno(),item['mode']);f.write(b);f.flush()\n        need(whole(path,item['pin'])==b and stat.S_IMODE(path.stat().st_mode)==item['mode'],'full exclusive restored member readback')\n        records[name]=expected;total+=len(b)\n    need(total==index['file_payload_bytes'],'complete original member byte sum')\n    result=dict(schema='heptatorch.main2352.complete-source-assembly-result.v1',\n        status='PASS_ALL264_COMPLETE_ORIGINAL_BODIES',index=INDEX_PIN,payload=index['payload'],\n        restored_files=264,restored_payload_bytes=total,all_records=records,\n        historical_metadata_text_preserved=True,new_physical_identity_not_historical=True,\n        no_original_product_rerun=True,no_native_Torch_or_compiler_executed=True)\n    result_raw=(json.dumps(result,sort_keys=True,indent=2)+'\\n').encode()\n    with (output/'assembly-result.json').open('xb') as f:f.write(result_raw)\n    print(json.dumps(dict(status=result['status'],result=pin(result_raw),files=264,payload_bytes=total),sort_keys=True))\nif __name__=='__main__':main()\n",
+  "before_pin": {
+    "bytes": 5067,
+    "git_blob_sha1": "71c7d4fd97b8000b15eb762e01da1fb03afee6ea",
+    "sha256": "fdd3176d61594775f305514533bc3a1901fcb47a1bd3cdbdc80cca773e694bfb"
+  },
+  "edits": [
+    {
+      "after": "INDEX_PIN={\"bytes\": 88429, \"git_blob_sha1\": \"10a8fe4bc9d00af38d26f538137869fc14902bc5\", \"sha256\": \"f92da070e0b857b45f8e35f78ea905b21f6ca6fb99ea2b2d378dfb2571bdbdd7\"}",
+      "before": "INDEX_PIN={\"bytes\": 92550, \"git_blob_sha1\": \"0381c0f7ece1fdf147b1aa42d3ced66fde1a89fa\", \"sha256\": \"563a77636c7c56b5a122ed160b78eb917e4af5522e55fdae0d2fb5ff8a59e928\"}",
+      "stage_offset": 207
+    },
+    {
+      "after": "heptatorch.main2352.native20.complete-source-carriers.v1",
+      "before": "heptatorch.main2352.complete-source-carriers.v1",
+      "stage_offset": 1628
+    },
+    {
+      "after": "index['file_count']==268",
+      "before": "index['file_count']==264",
+      "stage_offset": 1736
+    },
+    {
+      "after": "heptatorch.main2352.native20.complete-review-recovery.v1",
+      "before": "heptatorch.main2352.complete-review-recovery.v1",
+      "stage_offset": 2668
+    },
+    {
+      "after": "len(obj['files'])==268",
+      "before": "len(obj['files'])==264",
+      "stage_offset": 2878
+    },
+    {
+      "after": "heptatorch.main2352.native20.complete-source-assembly-result.v1",
+      "before": "heptatorch.main2352.complete-source-assembly-result.v1",
+      "stage_offset": 4379
+    },
+    {
+      "after": "PASS_ALL268_COMPLETE_ORIGINAL_BODIES",
+      "before": "PASS_ALL264_COMPLETE_ORIGINAL_BODIES",
+      "stage_offset": 4461
+    },
+    {
+      "after": "restored_files=268",
+      "before": "restored_files=264",
+      "stage_offset": 4549
+    },
+    {
+      "after": "files=268",
+      "before": "files=264",
+      "stage_offset": 5015
+    }
+  ],
+  "forward": true,
+  "inverse": true
+}

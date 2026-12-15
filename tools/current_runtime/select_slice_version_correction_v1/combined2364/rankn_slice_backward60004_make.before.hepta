@@ -1,0 +1,73 @@
+fn rankn_slice_backward60004_make(r:readbuf,s:mutbuf,grad:u64,rank:u64,shape:u64,axis:u64,start:u64,step:u64,length:u64,count:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(r:readbuf,s:mutbuf,grad:u64,rank:u64,shape:u64,axis:u64,start:u64,step:u64,length:u64,count:u64)
+  v1:u64 = const() {"value":64}
+  v2:u64 = const() {"value":16}
+  v3:u64 = int.mul.wrap(rank,v2)
+  v4:u64 = int.add.wrap(v1,v3)
+  v5:u64 = call(s,v4) {"function":"alloc"}
+  v6:u64 = const() {"value":80}
+  v7:u64 = call(s,v6) {"function":"getw"}
+  v8:u64 = const() {"value":0}
+  v9:u64 = call(s,v8) {"function":"getw"}
+  v10:u64 = const() {"value":0}
+  v11:bool = compare.eq(v9,v10)
+  branch v11 shape(r,s,grad,rank,shape,axis,start,step,length,count,v5,v7) failed()
+block shape(shape_r:readbuf,shape_s:mutbuf,shape_grad:u64,shape_rank:u64,shape_shape:u64,shape_axis:u64,shape_start:u64,shape_step:u64,shape_length:u64,shape_count:u64,shape_geometry:u64,shape_hold:u64)
+  v12:u64 = const() {"value":64}
+  v13:u64 = int.add.wrap(shape_geometry,v12)
+  v14:u64 = call(shape_r,shape_s,shape_rank,shape_shape,v13) {"function":"rankn_slice_backward60004_copy_shape"}
+  v15:u64 = const() {"value":8}
+  v16:u64 = int.mul.wrap(shape_rank,v15)
+  v17:u64 = int.add.wrap(v13,v16)
+  v18:u64 = call(shape_s,shape_rank,v13,v17) {"function":"rankn_i64_binary_strides"}
+  v19:u64 = const() {"value":1}
+  v20:bool = compare.eq(v18,v19)
+  branch v20 step_stride(shape_s,shape_grad,shape_rank,shape_axis,shape_start,shape_step,shape_length,shape_count,shape_geometry,shape_hold,v17) failed()
+block step_stride(step_stride_s:mutbuf,step_stride_grad:u64,step_stride_rank:u64,step_stride_axis:u64,step_stride_start:u64,step_stride_step:u64,step_stride_length:u64,step_stride_count:u64,step_stride_geometry:u64,step_stride_hold:u64,step_stride_strides:u64)
+  v21:u64 = const() {"value":8}
+  v22:u64 = int.mul.wrap(step_stride_axis,v21)
+  v23:u64 = int.add.wrap(step_stride_strides,v22)
+  v24:u64 = call(step_stride_s,v23) {"function":"getw"}
+  v25:u64 = const() {"value":0}
+  v26:bool = compare.gt(v24,v25)
+  branch v26 stride_bound(step_stride_s,step_stride_grad,step_stride_rank,step_stride_axis,step_stride_start,step_stride_step,step_stride_length,step_stride_count,step_stride_geometry,step_stride_hold,v24) unsupported(step_stride_s)
+block stride_bound(stride_bound_s:mutbuf,stride_bound_grad:u64,stride_bound_rank:u64,stride_bound_axis:u64,stride_bound_start:u64,stride_bound_step:u64,stride_bound_length:u64,stride_bound_count:u64,stride_bound_geometry:u64,stride_bound_hold:u64,stride_bound_right:u64)
+  v27:u64 = const() {"value":9223372036854775807}
+  v28:u64 = int.div.checked(v27,stride_bound_right)
+  v29:bool = compare.le(stride_bound_step,v28)
+  branch v29 descriptor(stride_bound_s,stride_bound_grad,stride_bound_rank,stride_bound_axis,stride_bound_start,stride_bound_step,stride_bound_length,stride_bound_count,stride_bound_geometry,stride_bound_hold) unsupported(stride_bound_s)
+block descriptor(descriptor_s:mutbuf,descriptor_grad:u64,descriptor_rank:u64,descriptor_axis:u64,descriptor_start:u64,descriptor_step:u64,descriptor_length:u64,descriptor_count:u64,descriptor_geometry:u64,descriptor_hold:u64)
+  v30:u64 = call(descriptor_s,descriptor_grad) {"function":"tensor_dtype"}
+  v31:u64 = const() {"value":0}
+  v32:u64 = call(descriptor_s,v30,descriptor_rank,descriptor_count,descriptor_count,v31,descriptor_geometry,descriptor_hold,v31) {"function":"rankn_make_descriptor"}
+  v33:bool = compare.ne(v32,v31)
+  branch v33 fill(descriptor_s,descriptor_grad,v32,descriptor_axis,descriptor_start,descriptor_step,descriptor_length) failed()
+block fill(fill_s:mutbuf,fill_grad:u64,fill_out:u64,fill_axis:u64,fill_start:u64,fill_step:u64,fill_length:u64)
+  v34:u64 = call(fill_s,fill_grad,fill_out,fill_axis,fill_start,fill_step,fill_length) {"function":"rankn_slice_backward60004_fill"}
+  v35:u64 = const() {"value":1}
+  v36:bool = compare.eq(v34,v35)
+  branch v36 version(fill_s,fill_out) failed()
+block version(version_s:mutbuf,version_out:u64)
+  v37:u64 = call(version_s,version_out) {"function":"bump_version"}
+  v38:u64 = const() {"value":1}
+  v39:bool = compare.eq(v37,v38)
+  branch v39 validate(version_s,version_out) failed()
+block validate(validate_s:mutbuf,validate_out:u64)
+  v40:u64 = call(validate_s,validate_out) {"function":"rankn_descriptor_valid"}
+  v41:u64 = const() {"value":1}
+  v42:bool = compare.eq(v40,v41)
+  branch v42 done(validate_out) corrupt(validate_s)
+block done(done_out:u64)
+  ret(done_out)
+block corrupt(corrupt_s:mutbuf)
+  v43:u64 = const() {"value":9}
+  v44:u64 = call(corrupt_s,v43) {"function":"terror"}
+  ret(v44)
+block unsupported(unsupported_s:mutbuf)
+  v45:u64 = const() {"value":7}
+  v46:u64 = call(unsupported_s,v45) {"function":"terror"}
+  ret(v46)
+block failed()
+  v47:u64 = const() {"value":0}
+  ret(v47)
+end
