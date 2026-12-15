@@ -1,0 +1,158 @@
+def verify_source(parser, parent, candidate):
+    """Verify the complete original2073 -> draft1 -> final2075 V2 source chain."""
+    repository = HERE.parents[2]
+    contract_raw, _ = read(repository / SOURCE_CONTRACT, FIXED[SOURCE_CONTRACT])
+    inverse_raw, _ = read(repository / SOURCE_INVERSE, FIXED[SOURCE_INVERSE])
+    contract = json.loads(contract_raw, object_pairs_hook=parser.unique_object)
+    inverse = json.loads(inverse_raw, object_pairs_hook=parser.unique_object)
+    need(contract['schema'] == 'heptatorch.typed-chain2075.gradient-state-v2.source-contract.v1'
+         and contract['parent'] == PARENT_PIN and contract['candidate'] == CANDIDATE_PIN
+         and contract['functions'] == 2075 and contract['changes'] == 1
+         and contract['added_functions'] == 2 and contract['unchanged_functions'] == 2072
+         and contract['wire'] == 218 and all(value is None for value in contract['actual'].values()),
+         'entire frozen inactive2075 V2 contract; no borrowed execution credit')
+    need(pin(parent) == PARENT_PIN and pin(candidate) == CANDIDATE_PIN,
+         'complete fixed original2073 and final2075 V2 bytes')
+    old, new = parser.parse_source(parent), parser.parse_source(candidate)
+    old_names, new_names = list(old['definitions']), list(new['definitions'])
+    need(old['functions'] == len(old_names) == 2073
+         and new['functions'] == len(new_names) == 2075
+         and new_names[:2073] == old_names,
+         'complete retained original2073 order plus two new bodies')
+    added = new_names[2073:]
+    changed = [name for name in old_names if old['definitions'][name] != new['definitions'][name]]
+    need(CHANGED == ['tad218_backward'] and changed == CHANGED
+         and added == ['tad218_leaf_edge', 'tad218_gradient_policy']
+         and len(added) == len(set(added)) == 2 and not set(added) & set(old_names),
+         'one exact old backward replacement and two complete new metadata helpers')
+    for name in old_names:
+        need(old['signatures'][name] == new['signatures'][name],
+             ('every original full parameter/result/effect declaration is preserved', name))
+    need(inverse['schema'] == 'heptatorch.typed-chain2075.gradient-state-v2.whole-source-inverse.v1'
+         and inverse['parent'] == PARENT_PIN and inverse['candidate'] == CANDIDATE_PIN
+         and inverse['order'] == old_names and inverse['added_order'] == added,
+         'complete explicit direct inverse endpoint and body order')
+    header = inverse['header'].encode('utf-8')
+    need(header + b''.join(old['definitions'][name] for name in old_names) == parent
+         and header + b''.join(new['definitions'][name] for name in new_names) == candidate,
+         'both aggregate prefixes and every source byte are accounted for')
+    replacements = inverse['replaced']
+    need(len(replacements) == 1 and [row['name'] for row in replacements] == CHANGED,
+         'one unique whole replacement inverse row')
+    for row in replacements:
+        name = row['name']
+        before, after = row['before'].encode('utf-8'), row['after'].encode('utf-8')
+        need(before == old['definitions'][name] and after == new['definitions'][name]
+             and pin(before) == row['before_pin'] and pin(after) == row['after_pin'],
+             ('entire original2073 replacement preimage and final2075 postimage', name))
+    need([row['name'] for row in inverse['added']] == added, 'every added body in order')
+    for row in inverse['added']:
+        body = row['text'].encode('utf-8')
+        need(body == new['definitions'][row['name']] and pin(body) == row['pin'],
+             ('entire added source identity', row['name']))
+    unchanged = [name for name in old_names if name not in CHANGED]
+    need([row['name'] for row in inverse['unchanged']] == unchanged
+         and len(unchanged) == 2072, 'all2072 untouched original bodies explicitly present')
+    for row in inverse['unchanged']:
+        name = row['name']
+        need(old['definitions'][name] == new['definitions'][name]
+             and pin(new['definitions'][name]) == {k: row[k] for k in ('bytes', 'sha256', 'git_blob_sha1')},
+             ('complete unchanged original2073 body', name))
+    need(set(contract['functions_full_identity']) == set(CHANGED) | set(added),
+         'exact three changed/added body identities')
+    for name, expected in contract['functions_full_identity'].items():
+        need(pin(new['definitions'][name]) == expected, ('complete final body contract', name))
+    need(inverse['protected'] == contract['protected'], 'entire protected-function census')
+    for row in contract['protected']:
+        name = row['name']
+        need(name not in CHANGED and old['definitions'][name] == new['definitions'][name]
+             and pin(new['definitions'][name]) == {k: row[k] for k in ('bytes', 'sha256', 'git_blob_sha1')},
+             ('old217, tvjp216 and Bool normalization bodies remain exact', name))
+    restored = header + b''.join(old['definitions'][name] if name in CHANGED
+                                 else new['definitions'][name] for name in old_names)
+    composed = header + b''.join(new['definitions'][name] if name in CHANGED
+                                else old['definitions'][name] for name in old_names)
+    composed += b''.join(new['definitions'][name] for name in added)
+    need(restored == parent and composed == candidate,
+         'complete direct parent inverse and candidate forward reconstruction')
+
+    # The original two scope-owned inverse documents remain exact inputs. Their
+    # complete intermediate source is reconstructed here; no history is renamed.
+    lineage_raw = []
+    lineage = []
+    for path in LINEAGE_INVERSES:
+        raw, _ = read(repository / path, FIXED[path])
+        record = json.loads(raw, object_pairs_hook=parser.unique_object)
+        need(set(record) == {'parent', 'candidate', 'original_order', 'replaced', 'added'},
+             ('exact original scope inverse schema', path))
+        lineage_raw.append(raw)
+        lineage.append(record)
+    need(len(lineage) == 2 and contract['lineage_inverse_pins'] == [pin(raw) for raw in lineage_raw]
+         and lineage[0]['parent'] == PARENT_PIN and lineage[0]['candidate'] == DRAFT_PIN
+         and lineage[1]['parent'] == DRAFT_PIN and lineage[1]['candidate'] == CANDIDATE_PIN,
+         'both immutable original correction stages and complete draft1 identity')
+    stage_bytes = parent
+    stage_parsed = old
+    stage_records = []
+    for index, record in enumerate(lineage):
+        names = list(stage_parsed['definitions'])
+        need(record['original_order'] == names, ('complete original stage function order', index))
+        expected_changed = [['tad218_backward'], ['tad218_backward', 'tad218_gradient_policy']][index]
+        expected_added = [['tad218_leaf_edge', 'tad218_gradient_policy'], []][index]
+        need([row['name'] for row in record['replaced']] == expected_changed
+             and [row['name'] for row in record['added']] == expected_added,
+             ('exact complete stage replacement and addition populations', index))
+        replacements_by_name = {}
+        for row in record['replaced']:
+            need(set(row) == {'name', 'before', 'after'} and row['name'] in names,
+                 ('original stage replacement schema and existing name', index))
+            before, after = row['before'].encode('utf-8'), row['after'].encode('utf-8')
+            need(before == stage_parsed['definitions'][row['name']],
+                 ('whole original stage preimage', index, row['name']))
+            replacements_by_name[row['name']] = after
+        additions = []
+        for row in record['added']:
+            need(set(row) == {'name', 'text'} and row['name'] not in names,
+                 ('original stage addition schema and fresh name', index))
+            additions.append(row['text'].encode('utf-8'))
+        next_bytes = header + b''.join(replacements_by_name.get(name, stage_parsed['definitions'][name])
+                                       for name in names) + b''.join(additions)
+        need(pin(stage_bytes) == record['parent'] and pin(next_bytes) == record['candidate'],
+             ('both complete original stage endpoint identities', index))
+        next_parsed = parser.parse_source(next_bytes)
+        need(list(next_parsed['definitions']) == names + expected_added,
+             ('every newly parsed intermediate body/order', index))
+        for name in names:
+            need(stage_parsed['signatures'][name] == next_parsed['signatures'][name],
+                 ('every original stage function declaration retained', index, name))
+            expected = replacements_by_name.get(name, stage_parsed['definitions'][name])
+            need(next_parsed['definitions'][name] == expected,
+                 ('whole parsed stage body', index, name))
+        for row, body in zip(record['added'], additions):
+            need(next_parsed['definitions'][row['name']] == body,
+                 ('whole parsed stage addition', index, row['name']))
+        restored_stage = header + b''.join(
+            stage_parsed['definitions'][name] if name in replacements_by_name
+            else next_parsed['definitions'][name] for name in names)
+        need(restored_stage == stage_bytes, ('whole exact reverse reconstruction', index))
+        stage_records.append(dict(input=pin(lineage_raw[index]), parent=pin(stage_bytes),
+            candidate=pin(next_bytes), replaced=expected_changed, added=expected_added,
+            old_functions=len(names), new_functions=len(next_parsed['definitions']),
+            complete_forward=True, complete_inverse=True))
+        stage_bytes, stage_parsed = next_bytes, next_parsed
+    need(stage_bytes == candidate, 'the two original full stages reproduce the exact final candidate')
+    external_before = sorted(set().union(*old['calls'].values()) - set(old_names))
+    external_after = sorted(set().union(*new['calls'].values()) - set(new_names))
+    need(external_before == external_after == EXTERNALS, 'same exact nine external support bindings')
+    need(new['blocks'] == 22686 and new['instructions'] == 89067,
+         'complete final source parser counts, never borrowed from original2073')
+    return new, dict(schema='heptatorch.typed-chain2075.gradient-state-v2.complete-source-policy.v1',
+        parent=pin(parent), candidate=pin(candidate), source_contract=pin(contract_raw),
+        whole_inverse=pin(inverse_raw), functions=2075, parent_functions=2073,
+        ordered_functions=new_names, changed_functions=changed, added_functions=added,
+        replacements=replacements, additions=inverse['added'], unchanged_full_functions=inverse['unchanged'],
+        protected_full_functions=contract['protected'], all_original_signatures_preserved=2073,
+        original_scope_lineage=stage_records, external_bindings=external_after,
+        complete_parent_inverse=True, complete_candidate_forward=True,
+        parsed_blocks=new['blocks'], parsed_instructions=new['instructions'],
+        parser_only=True, compiler_or_native_qualification=False)
