@@ -42,3 +42,13 @@ Only six parent functions change: word validation, group configuration, the atom
 Use the existing `integrated_is_set_to1317_v1/partition_portable.py` and `linker_image16_v1/portable.py` with the admitted compiler/linker. Initial source SHA: `1d5ea872f0d76a484ebfbffaec91534f512e6d07fa2b64469ce9439237e83820`. Cold ELF SHA: `b0368b0a2f0753edacfb72efe5e6a6776f8bfcce9c8a68f2bc72b2c71d0e4dd8`, from 42 units and 43 compiler/linker processes.
 
 The captured2299 registry and checker stay frozen for its independent coordinator and CI. The new options profile is separate. Numeric qualification requires fixed-Torch observations and exact raw/metadata/state/Owner comparisons; a source inverse or successful compile is not that qualification.
+
+## Check the isolated request-mode profile
+
+```sh
+python -I -S -B tools/current_runtime/typed_owned_sgd_options_v1/check_mode.py \
+  --runtime /absolute/path/to/options2317/aggregate.hepta --require \
+  --output /fresh/path/options-mode-check.json
+```
+
+The separate profile binds 23 current functions, six complete parent aliases, 21 inherited route/state functions, the decoder, protocol and their producers. It also pins the frozen captured2299 checker and registry. The positive source check passed; required-mode checking rejected the plain 2299 parent and both synthetic hybrids with an old stride-4 catch or payload function. The unchanged old checker still admitted 2299. These are source consistency controls, not runtime or global opcode coverage claims.
