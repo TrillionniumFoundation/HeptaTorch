@@ -1,0 +1,121 @@
+# Complete original906 F32 public AD v2 same-graph matrix
+
+This gate executes every frozen906 triangular F32 graph through all six ordered
+permutations of public57, 217 version2 and 221 version2 on the exact2388 F32 public
+AD image. The numerical comparisons and full physical Owner reader remain the
+complete original implementations. Source-only results are not numerical evidence.
+
+## Fixed population
+
+The original906 recipes include546 inherited low-rank F32 cases and120 each of
+chain, branch and transpose graphs. Empty tensors, all original layouts, signed
+extreme diagonals, signed zero, subnormal, infinity and NaN inputs remain intact.
+Each original case still performs four backwards with keep flags1,1,0,0.
+
+For schedule(a,b,c), the actual backward entry sequence is(a,b,c,a), using the same
+actual leaf, graph, output and seed. All six permutations produce5436 native graph
+trajectories and21744 backwards:7248 through each entry. Original gradient reads
+rotate through91,217v2 action2 and221v2 action2, retaining each original59 presence
+request. The final reader derives22920 getters per entry from the full original
+graph alias population and all six schedules.
+
+The unchanged original producer executes one fresh906-case Torch reference,
+including3624 reference backwards. Those actual observations are reused across
+the declared native schedules. The report never claims5436 Torch executions.
+Original batch size32 yields174 matrix processes plus one process for all original
+60011 protocol/domain/late-rollback controls:175 actual native processes.
+
+This gate qualifies the explicit public version2 gateway to the existing generic
+F32 engine. It does not claim Half/BFloat16 typed VJPs traverse60011. New v2 clear,
+view and saved-gradient lifetimes and complete version1 217/221 numerical gates
+remain separate required boundaries. Original resource12 is not included here;
+all old limits and predicates remain unchanged, and20MiB recovery remains open on
+the unpatched receiving parent.
+
+## Complete original predicates and actual physical routing
+
+The entire original native.py and replay.py under tests/rankn_triangle_autograd_v1
+are imported unchanged. The driver directly calls original execute, gradients,
+states, compare, controls and empty. Only exact original backward/getter frame
+labels are routed by a shared live/replay mixin.
+
+The mapped commands go to the unchanged original Runner.call or Replay.call,
+which check the real response opcodes against the actual physical requests.
+Responses are returned unchanged. No synthetic legacy response is projected.
+Original numerical and Owner predicates consume real returned values and fully
+decoded physical bytes.
+
+Each route retains actual target and seed handles, keep flags, physical command
+words, frame number, getter sources and returned gradient handles. Every backward
+must address the same graph and seed; every getter group must address the complete
+same graph. Hidden requests, wrong ordering, different handles or incomplete
+groups fail admission.
+
+Actual CodeTypes of the original native/replay, transport, wire, Owner/CAS,
+decoder and reference callables are inventoried before and after execution.
+Complete source bytes are pinned and retained. No old image PASS is transferred.
+
+## Complete current build and reference custody
+
+admission.py is a nine-edit whole-source successor of the previous complete
+triangle admission. source-edits.json retains complete old/new spans, occurrence
+counts and whole-file identities. check.py reproduces the entire current source
+and reverses every edit to the full predecessor. All original artifact, process,
+source and cold-pair predicates remain.
+
+The current binder requires the exact F32 public AD2388 profile, reconstructs all
+source through both independent2384 parents, and binds both full cold builds,
+every artifact and every process receipt. The same ELF is admitted before/after
+execution, during complete replay and at final qualification.
+
+Unchanged tests/nested_triangle_autograd_v1/collect.py and reference_custody.py
+provide fresh actual original906 collection and complete private CPython,
+dependency, official-wheel and installed-member custody. Their entire sources
+are pinned. The final reader binds the original producer PID, argv, interpreter,
+lock, observations, complete supervisor streams/EOF and all before/after inputs.
+
+## Complete physical replay and negative gate
+
+The full original Replay consumes every retained request, response, Owner witness,
+Owner manifest and CAS block, verifies exact EOF, and reconstructs all original
+graph/gradient values. It runs no native executable and imports no Torch.
+
+negative.py is byte-for-byte the complete original corruption gate. It copies all
+actual evidence, changes one saved gradient byte in cases.jsonl, and requires the
+complete actual reader to reject at the original gradient/Owner comparison.
+Physical data, transport, builds and all other files remain unchanged. The
+original180-second negative-reader timeout is preserved.
+
+check.py parses all nine current Python sources, binds all35 predecessor sources,
+proves the whole-source inverse, exercises all six physical routing schedules,
+and requires18 concrete source/routing/actual-CodeType controls to fail. Dry
+routing controls never count as numerical evidence.
+
+## Execution
+
+Use unoptimized Python -I -S -B:
+
+    python3.12 -I -S -B tests/f32_public_ad_interop_v2/check.py \
+      --output EVIDENCE/interop-source-preflight.json
+
+After complete exact2388 cold admission and fresh original906 collection:
+
+    python3.12 -I -S -B tests/f32_public_ad_interop_v2/launch.py \
+      --runtime APPLICATION/native/heptatorch \
+      --build-report APPLICATION/candidate.json \
+      --reference EVIDENCE/triangle-reference/observed \
+      --output EVIDENCE/interop-qualification
+
+After private-environment recheck and original complete reference custody:
+
+    python3.12 -I -S -B tests/f32_public_ad_interop_v2/qualify.py \
+      --application APPLICATION --evidence EVIDENCE \
+      --output EVIDENCE/interop-qualification.json
+
+The dedicated workflow reconstructs the pinned compiler/linkers and both cold
+images, runs source checks before bootstrap, executes the full matrix and complete
+physical/corruption readers, and archives complete success or partial failure
+evidence with byte readback. PASS_COMPLETE_F32_PUBLIC_V2_ORIGINAL906_SIX_ORDERS_5436
+requires every preceding source, actual-reference, native, physical-reader,
+negative and custody gate. It does not qualify full PyTorch, all parent gates,
+resource recovery or true typed-Half triangular interoperability.
