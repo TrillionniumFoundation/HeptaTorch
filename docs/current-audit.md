@@ -2,6 +2,16 @@
 
 完整目标由 [full-acceptance.json](../compatibility/full-acceptance.json) 固定。默认应用仍是已独立验收的 800 函数／15 单元；后继函数数表示内部源码规模，不是已完成的 PyTorch 声明数。当前完整原生声明、导数和系统合同闭合数仍为 **0／2,590、0／688、0／17**。
 
+## SavedOriginal220原生16及ROOT完整纯回放（提交批次222）
+
+[完整18执行源、8纯读及原记录](../evidence/typed-saved-original220-native16-local-v1/README.md)已绑定原2115 HIA和自身8159232字节ELF／9fb81c8a57e1e2825c7e93dae4ccf84193a7b85fb397aa1bfa1ce90e212d5414。原监督执行实际0／6.234秒，双流EOF且无强制清理；16原始配方完成776帧、2472完整Owner、336拒绝／回滚控制、392×17字段和160有方向关系。所有公开引用释放后，两Saved仍保持原Tensor；重新公开使用同一节点和UID，stale Version拒绝检查／unpack，Saved释放与GC的两个晚失败场景保留完整回滚，两个最终释放次序均通过。
+
+ROOT从379993字节单LF载体恢复原284992字节tar.xz，原restorer980c06 exit0；441正文／11563566字节及模式／摘要逐件匹配。随后未经修改的11842字节replay-v2实际eadfe2→71523→cf0e38 exit0，重新服务所有原请求／响应和Owner事件，解码288个CAS／190134528字节。原执行源码18体逐字相同，420完整输入正文身份与原纯读一致，所有语义／数值结果一致；新目录和新inode等物理元数据单独保存，未伪称原执行的物理身份。
+
+ROOT另核验qualify19编辑、原纯读19编辑、V2两编辑及supervisor完整逆变换，以及完整Tensor decoder方法逆变换。首次pure失败是整数key与JSON字符串key比较，V2改为逐字原case序列化比较，并在独立Owner表解码中投影相应key；全部原native18和原帧不变。最早7c7a46完整失败SDK未从checkpoint恢复的缺口明确保留，既不补造也不冒称已读。
+
+本门仅覆盖无AD／无历史／非view根对象有限域：六dtype的scalar／rank64及四种额外Float32布局。原219显式detach官方36不转授220原始TensorImpl／Python身份资格；raw官方16与完整autograd元数据恢复继续。默认800／15、完整合同0／2590、0／688、0／17保持。
+
 ## Owned-SGD2090同次正式构建与原16＋5集成（提交批次221）
 
 [八份新执行源](../evidence/owned-sgd2090-source-v1/README.md)已接入正式2090 SOURCE、两次38对象与独立链接、全部120产物和78实际工具进程。准入在同次完整pair重读后固定真实ELF，再独占生成45文件；127初始输入扩为172，原recipe的2044／061d标记继续表示历史配方来源。新候选身份由独立binding承载，未伪改原9686字节计划或其899e57摘要。
