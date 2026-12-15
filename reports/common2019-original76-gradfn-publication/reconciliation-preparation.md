@@ -1,0 +1,7 @@
+# Reconcile the same corrected original76 raw commit
+
+The first actual publisher failed after Git push returned exit 1 and its remote branch remained absent. Its H job `1a2791c0990-10ced-1cf58` ended failed/1 with complete durable stdout of zero bytes and stderr of 835 bytes. The whole original report and H streams are retained here. The original producer recorded Git command arguments and stream sizes/digests; this record does not infer an unobserved Git error message.
+
+The already prepared commit remains `50c647cf28144cb90dbbed4fb90eef1dc0524f5b`, tree `09379842c23665f9531d580386e9ec9ea4f8ba83`, parent `4080e7d0516c8b5d5fbaa394b267f5e0b16ae045`. Recovery only accepts the original absent branch or that same commit, and uses the original empty-ref lease. It neither recreates the commit nor changes any archive byte.
+
+The recovery producer derives from the already successful explicit-file reconciliation in d36265c0. Sixteen explicit reversible substitutions bind the actual corrected76 paths, three files, publisher, commit, parent, and H job. The former child-supervisor assumptions are replaced with the actual top-level H launch and all 835 failure bytes; nonexistent runner files are not fabricated. Every Git operation, raw Git-stream capture, original commit/parent/path binding, source reread, and shared HEAD/index check remains unchanged. The entire inverse and a successful local AST check are retained in preparation. Reconciliation has not yet executed in this checkpoint.

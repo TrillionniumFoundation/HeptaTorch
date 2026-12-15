@@ -1,5 +1,26 @@
 # HeptaTorch
 
+## Complete original logical and view regression on HIA2019 (2026-12-15)
+
+The unchanged common2019 executable now passes the complete original
+[logical147 gate](reports/common2019_logical147_v1/qualification-2019-original-logical147.md)
+and [four-suite original76 gate](reports/common2019_original76_gradfn_v1/qualification-2019-original76-gradfn.md).
+The first covers 147 cases, 150 sessions, 3,141 frames and 6,396 original
+assertions. The second covers 76 cases, 82,503 frames and 481,580 original
+assertions, including 987 frozen reference events and four partial backward
+responses.
+
+Both results retain their first failed attempts and precise recovery:
+the missing strict-reader import for logical147, and the existing explicit
+grad_fn observer adapter for original76. The native HIA program, original
+case populations, references and numerical/identity predicates are unchanged.
+All complete raw files, source copies, process output and Owner observations
+are now published alongside both the failed and corrected records.
+These are finite qualifications of the exact 2019 image. Independent CI,
+the complete 35-group corpus and newer unified images have separate gates;
+full PyTorch contract closure remains 0 / 2,590 native declarations,
+0 / 688 derivative contracts and 0 / 17 complete subsystems.
+
 ## Combined typed backward and layout candidate (2026-12-15)
 
 The [2,154-function HIA candidate](tools/current_runtime/dual_autograd_v1/README.md)

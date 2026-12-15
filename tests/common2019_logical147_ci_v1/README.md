@@ -1,0 +1,7 @@
+# Complete original logical147 independent CI
+
+The workflow retains the entire first 12 cold-build steps of the original76 workflow: both native compiler/linker reconstruction and every 2019 parent/child image, all 117 artifacts and full source ancestry. It then executes the unchanged original 147 logical reduction cases, 18 packet controls and 2 real allocation failure/retry controls, totaling 150 native children, against the complete fixed historical reference.
+
+The source gate verifies the whole wrapper and native-reader inverses. Only the declared complete-build binding and actual pinned current linker identity replace the legacy admission. Every original numerical, RNG, Owner, rollback and resource predicate remains unchanged. The final reader independently checks both cold-build sets, both actual native/strict supervision receipts, and reads every retained frame and Owner blob again. The always-run archive gate reads every archived member and requires a finalized artifact ID and digest.
+
+`workflow-inverse.json` declares the complete textual derivation from original76 CI at `70c5b1a6a2c2f54ffe7b69b41075a6c2fc7e8373`. Source validation includes 19 YAML steps, 15 actual Bash syntax checks, and the final reader's actual isolated CLI. Source checks alone qualify no native runtime. No fresh Torch reference execution or independent full offline Owner semantic replay is claimed. The fixed full PyTorch target and complete inherited corpus remain open.
