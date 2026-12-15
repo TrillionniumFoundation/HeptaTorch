@@ -14,6 +14,12 @@ on:
       - tools/current_runtime/typed_backward_ieee_v1/**
       - tests/typed_backward_branching_v1/**
       - tests/typed_backward_ieee_v1/**
+      - tools/current_runtime/layout_autograd_v1/**
+      - tools/current_runtime/rankn_expand_v1/**
+      - tools/current_runtime/rankn_repeat_v1/**
+      - tests/layout_autograd_v1/**
+      - tests/rankn_expand_v1/**
+      - tests/rankn_repeat_v1/**
   workflow_dispatch:
 
 permissions:
@@ -126,6 +132,23 @@ jobs:
             --torch-python "$RUNNER_TEMP/hia-autograd/reference/bin/python" \
             --require-torch \
             --output "$RUNNER_TEMP/hia-autograd/ieee"
+      - name: Compose and cold-build the shared layout and autograd image
+        run: |
+          python3.12 -I -S -B tools/current_runtime/rankn_expand_v1/compose.py --parent "$RUNNER_TEMP/hia-autograd/application/stages/source2019/aggregate.hepta" --output "$RUNNER_TEMP/hia-autograd/layout/expand2030"
+          python3.12 -I -S -B tools/current_runtime/rankn_repeat_v1/compose.py --parent "$RUNNER_TEMP/hia-autograd/layout/expand2030/aggregate.hepta" --output "$RUNNER_TEMP/hia-autograd/layout/layout2038"
+          python3.12 -I -S -B tools/current_runtime/layout_autograd_v1/compose.py --parent "$RUNNER_TEMP/hia-autograd/application/native/runtime.hepta" --common-parent "$RUNNER_TEMP/hia-autograd/application/stages/source2019/aggregate.hepta" --layout-source "$RUNNER_TEMP/hia-autograd/layout/layout2038/aggregate.hepta" --output "$RUNNER_TEMP/hia-autograd/layout/composed"
+          python3.12 -I -S -B tools/current_runtime/integrated_is_set_to1317_v1/partition_portable.py --runtime "$RUNNER_TEMP/hia-autograd/layout/composed/aggregate.hepta" --rng tools/current_runtime/integrated_is_set_to1317_v1/rng03.hepta --owners tools/current_runtime/integrated_is_set_to1317_v1/owners.hepta --name layout-autograd2090-v1 --prefix hialayout_ad --output "$RUNNER_TEMP/hia-autograd/layout/source"
+          python3.12 -I -S -B tools/current_runtime/linker_input32_v1/portable.py --manifest "$RUNNER_TEMP/hia-autograd/layout/source/manifest.json" --source-root "$RUNNER_TEMP/hia-autograd/layout/source" --compiler "$RUNNER_TEMP/hia-autograd/toolchain/hepta-stack-budget/native/stack-module-compiler" --linker "$RUNNER_TEMP/hia-autograd/linker32/generator-session-linker32" --output "$RUNNER_TEMP/hia-autograd/layout/native"
+      - name: Check layout, allocation, graphs and actual Torch on the shared image
+        run: |
+          python3.12 -I -S -B tests/rankn_expand_v1/run.py --runtime "$RUNNER_TEMP/hia-autograd/layout/native/heptatorch" --output "$RUNNER_TEMP/hia-autograd/layout/expand-tests"
+          python3.12 -I -S -B tests/rankn_expand_v1/integration_repeat.py --runtime "$RUNNER_TEMP/hia-autograd/layout/native/heptatorch" --output "$RUNNER_TEMP/hia-autograd/layout/expand-repeat-tests"
+          python3.12 -I -S -B tests/rankn_repeat_v1/controls.py --binary "$RUNNER_TEMP/hia-autograd/layout/native/heptatorch" --build-report "$RUNNER_TEMP/hia-autograd/layout/native/build.json" --output "$RUNNER_TEMP/hia-autograd/layout/repeat-controls"
+          "$RUNNER_TEMP/hia-autograd/reference/bin/python" -I -B tests/rankn_repeat_v1/reference.py --output "$RUNNER_TEMP/hia-autograd/layout/repeat-reference"
+          python3.12 -I -S -B tests/rankn_repeat_v1/native.py --binary "$RUNNER_TEMP/hia-autograd/layout/native/heptatorch" --build-report "$RUNNER_TEMP/hia-autograd/layout/native/build.json" --reference "$RUNNER_TEMP/hia-autograd/layout/repeat-reference" --output "$RUNNER_TEMP/hia-autograd/layout/repeat-tests"
+          python3.12 -I -S -B tests/typed_backward_branching_v1/run.py --binary "$RUNNER_TEMP/hia-autograd/layout/native/heptatorch" --torch-python "$RUNNER_TEMP/hia-autograd/reference/bin/python" --require-torch --output "$RUNNER_TEMP/hia-autograd/layout/branching"
+          python3.12 -I -S -B tests/typed_backward_ieee_v1/run.py --binary "$RUNNER_TEMP/hia-autograd/layout/native/heptatorch" --torch-python "$RUNNER_TEMP/hia-autograd/reference/bin/python" --require-torch --output "$RUNNER_TEMP/hia-autograd/layout/ieee"
+          python3.12 -I -S -B tests/layout_autograd_v1/run.py --binary "$RUNNER_TEMP/hia-autograd/layout/native/heptatorch" --output "$RUNNER_TEMP/hia-autograd/layout/interleaving"
       - name: Preserve the new build and actual regression outputs
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -137,6 +160,7 @@ jobs:
             ${{ runner.temp }}/hia-autograd/linker32
             ${{ runner.temp }}/hia-autograd/branching
             ${{ runner.temp }}/hia-autograd/ieee
+            ${{ runner.temp }}/hia-autograd/layout
             ${{ runner.temp }}/hia-autograd/reference-install.json
           if-no-files-found: error
           compression-level: 6
