@@ -114,6 +114,7 @@ def load_fusion(capture_rows=None):
                     snapshot,reference,raw=result
                     domain=binding.verify_observed_domain(snapshot)
                     capture_rows.append(dict(index=len(capture_rows),label=label,owner_reference=reference,
+                        record_directory=str(instance.observation_output.resolve()),
                         raw_bytes=len(raw),raw_sha256=sha(raw),domain=domain))
                     return result
                 observer.Native.capture_owner=capture

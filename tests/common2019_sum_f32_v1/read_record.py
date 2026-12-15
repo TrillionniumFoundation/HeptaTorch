@@ -3,6 +3,7 @@
 import argparse
 import hashlib
 import json
+import lzma
 from pathlib import Path
 import sys
 import traceback
@@ -54,6 +55,8 @@ def qualify_fusion(record, custody):
     expected_argv = [sys.executable, "-I", "-S", "-B", str(HERE / "run.py"),
                      "--internal-worker", str(worker_path), A.sha(worker_raw)]
     A.need(receipt["argv"] == expected_argv, "complete actual worker argv")
+    A.need(receipt["timeout_seconds"] == 1800 and receipt["running_descendants_after_cleanup"] == [],
+           "original exact worker timeout and no surviving owned process")
     original.complete_runner(receipt, expected_exit=1)
     captures = json.loads(custody.bind(directory / "current-source-captures.json"))
     A.need(captures["schema"] == "heptatorch.common2019.sumf32.observed-source-domain.v1"
@@ -62,12 +65,40 @@ def qualify_fusion(record, custody):
            and captures["producer_files"] == A.inventory()
            and captures["request_sha256"] == A.sha(worker_raw)
            and captures["captures"], "all actual source-domain observations and exact request")
+    _, support, binding, _ = A.load_fusion()
+    _, _, owner_adapter = support.load_reader(Path(args["reader_directory"]))
+    _, owner, _ = owner_adapter.make_observer(A.ROOT, custody, P.SOURCE, P.IMAGE)
+    owner_cache, seen_owner_paths = {}, set()
     for index, row in enumerate(captures["captures"]):
         A.need(row["index"] == index and row["raw_bytes"] > 0
                and len(row["raw_sha256"]) == 64
                and row["domain"]["original_full_owner_read_retained"] is True
                and row["domain"]["original_snapshot_mutated"] is False,
                "each complete original Owner observation retains its applicability check")
+        observed = row["owner_reference"]
+        A.need(set(observed) == {"label", "frame", "pointer", "length", "sha256", "verified_summary"}
+               and observed["label"] == row["label"] and observed["length"] == row["raw_bytes"]
+               and observed["sha256"] == row["raw_sha256"], "entire original Owner reference")
+        session = Path(row["record_directory"])
+        relative = session.relative_to(directory)
+        A.need(len(relative.parts) == 2 and relative.parts[0] in ("original", "extension"),
+               "exact recorded native session directory")
+        raw_path = session / "complete-owner" / (row["raw_sha256"] + ".bin.xz")
+        seen_owner_paths.add(raw_path)
+        cache_key = (raw_path, observed["pointer"])
+        if cache_key not in owner_cache:
+            packed = custody.bind(raw_path)
+            decoder = lzma.LZMADecompressor(format=lzma.FORMAT_XZ)
+            raw = decoder.decompress(packed)
+            A.need(decoder.eof and not decoder.unused_data and len(raw) == row["raw_bytes"]
+                   and A.sha(raw) == row["raw_sha256"], "whole original Owner bytes, CRC and exact EOF")
+            snapshot = owner.decode_owner(raw, observed["pointer"])
+            owner_cache[cache_key] = (owner.verify_snapshot(snapshot), binding.verify_observed_domain(snapshot))
+        summary, domain = owner_cache[cache_key]
+        A.need(summary == observed["verified_summary"] and domain == row["domain"],
+               "original full Owner verifier and current bounded-source domain independently recomputed")
+    A.need(seen_owner_paths == set(directory.glob("*/*/complete-owner/*.bin.xz")),
+           "every complete original native Owner blob consumed without omission")
     census = {}
     for path in sorted(directory.rglob("*")):
         if not path.is_file():
@@ -79,6 +110,7 @@ def qualify_fusion(record, custody):
         status="PASS_ORIGINAL_F32_QUALIFIER_AND_ALL_RAW_TRANSPORTS", counts=counts,
         original_qualifier=original_proof, producer_files=A.inventory(),
         current_source_observations=len(captures["captures"]), complete_raw_files=census,
+        complete_unique_Owner_blobs_redecoded=len(seen_owner_paths),
         native_executed=False, Torch_executed=False,
         original_full_transition_recomputed_claim_changed=False,
         original_two_dtype_FAIL_records_retained=True,

@@ -235,7 +235,7 @@ def verify_observed_domain(snapshot):
     operations, dtypes, ranks, public = set(), set(), set(), set()
     live = 0
     for node in snapshot["nodes"].values():
-        need(isinstance(node,list) and len(node) == 84, "all original84 descriptor words")
+        need(isinstance(node,(list,tuple)) and len(node) == 84, "all original84 descriptor words")
         if not node[38]:
             continue
         live += 1

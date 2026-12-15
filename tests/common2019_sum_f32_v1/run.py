@@ -32,7 +32,8 @@ def internal(path, expected):
         R.dump(Path(path).parent / "current-source-captures.json", dict(
             schema="heptatorch.common2019.sumf32.observed-source-domain.v1",
             status=("FAIL" if failure else "PREPARED_SOURCE_DOMAIN_NOT_EXECUTED" if request["prepare_only"]
-                    else "PASS_OBSERVED_SOURCE_DOMAIN_ONLY"),
+                    else "PASS_OBSERVED_SOURCE_DOMAIN_ONLY" if captures
+                    else "NO_SOURCE_DOMAIN_OBSERVATIONS"),
             original_worker_exit=result, error=failure, request_sha256=A.sha(raw),
             producer_files=before, source_adaptation=source_proof, captures=captures,
             original_numerical_and_Owner_predicates_changed=False,
@@ -81,6 +82,9 @@ def main():
             argv.extend(["--" + name.replace("_", "-"), str(value)])
         sys.argv = argv
         original_exit = original.main()
+        inner_path = args.output / "fusion/original/report.json"
+        if inner_path.is_file():
+            report["native_executed"] = json.loads(custody.bind(inner_path))["native_executed"] is True
         A.need(original_exit == 0, "original complete fusion coordinator exit")
         original_report = json.loads(custody.bind(args.output / "fusion/report.json"))
         if args.prepare_only:
