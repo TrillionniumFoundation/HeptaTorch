@@ -9,6 +9,14 @@
 
 
 
+## narrow_copy60002独立官方参考CI及三缺失依赖补齐（提交批次249）
+
+[完整六源、原件与当前树核验](../evidence/narrow-copy60002-reference-source-v1/README.md)接入固定官方72配方／双释放顺序参考捕获。ROOT复现原6035字节checker结果，原24输入／19 AST／11 shell／15步骤及canonical source-before／14staging有真实0；11原文件58726字节完整解码。当前分支缺少三项固定依赖，逐字补入；其余18既有运行源全部匹配，没有覆盖冲突源。新三运行模块加缺失三源与原18共同构成24输入绑定。
+
+原完整官方安装和recheck块仅换命名空间与step id；12567安装成员、独立prefix、900秒原child、原compare_reference.reference及17字段原观察保持。full、compact、terminal三个artifact与实际ID均为新门要求。本批仅SOURCE／启动检查完成，官方捕获与native strict比较仍待真实执行；默认800／15和完整合同不变。
+
+全文73既有workflow＋新入口的实际YAML匹配显示三补入依赖也触发四个既有依赖工作流；不改已有触发规则，新运行保留新commit身份。public283 recovery、f64 unknown-v2、default270不匹配；原UNKNOWN不重放。
+
 ## Saved60001＋narrow_copy60002共同2303及自身42对象cold（提交批次248）
 
 [共同实现和全部原件](../evidence/typed-saved-narrow2303-main7fbd-source-v1/README.md)以2296为父，接入六个逐字narrow体并整函数委托原command。候选7187397字节／20dcabfcdd51ff619f20cce4f2eb3c7cbb53264b71904d0a3443a60c5e699c1f；2295父体不变，完整逆回2296和独立2269。实际2303函数／24661块／100102指令／42单元；原typed checker八新改体实际0。ROOT重核所有体、registry逆及14shared-admission因果体，四完整parser/RNG/Owner输入匹配固定main7fbd已核树。

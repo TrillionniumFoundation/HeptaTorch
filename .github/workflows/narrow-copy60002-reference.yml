@@ -1,0 +1,271 @@
+name: Narrow copy60002 original private Torch72 reference only
+'on':
+  push:
+    branches:
+    - '**'
+    paths:
+    - .github/workflows/narrow-copy60002-reference.yml
+    - tools/ci/narrow_copy60002_reference_v1/**
+    - compatibility/pytorch-official-wheel-members.json
+    - compatibility/pytorch-oracle-lock.json
+    - compatibility/pytorch-reference-requirements.txt
+    - tests/current_runtime_process.py
+    - tests/layout_extensions_v1/oracle.py
+    - tests/pinned_reference_custody.py
+    - tests/rankn_expand_v1/reference.py
+    - tests/rankn_f64_binary_v1/reference_identity.py
+    - tests/rankn_float_copysign_v1/reference_environment.py
+    - tests/rankn_half_arithmetic_v1/private_inventory.py
+    - tests/rankn_narrow_copy60002_v1/cases.py
+    - tests/rankn_narrow_copy60002_v1/collect_reference.py
+    - tests/rankn_narrow_copy60002_v1/compare_reference.py
+    - tests/rankn_narrow_copy60002_v1/prepare_reference.py
+    - tests/rankn_narrow_copy60002_v1/reference-source-lock.json
+    - tests/rankn_narrow_copy60002_v1/reference.py
+    - tests/rankn_narrow_copy60002_v1/reference_case.py
+    - tests/rankn_narrow_copy60002_v1/support.py
+    - tools/strict_private_reference_v1/dependencies.py
+    - tools/strict_private_reference_v1/prepare.py
+    - tools/strict_private_reference_v1/private-site-packages.pth
+permissions:
+  contents: read
+concurrency:
+  group: narrow-copy60002-reference-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  reference-only:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    env:
+      ATEN_CPU_CAPABILITY: avx2
+      OMP_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+      OPENBLAS_NUM_THREADS: '1'
+    defaults:
+      run:
+        shell: python3.12 -I -S -B tools/ci/narrow_copy60002_reference_v1/capture.py {0}
+    steps:
+    - name: Check out exact source and complete reference custody inputs
+      id: checkout
+      uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+      with:
+        persist-credentials: false
+        fetch-depth: 1
+        sparse-checkout-cone-mode: false
+        sparse-checkout: |
+          /.github/workflows/narrow-copy60002-reference.yml
+          /tools/ci/narrow_copy60002_reference_v1/
+          /compatibility/pytorch-official-wheel-members.json
+          /compatibility/pytorch-oracle-lock.json
+          /compatibility/pytorch-reference-requirements.txt
+          /tests/current_runtime_process.py
+          /tests/layout_extensions_v1/oracle.py
+          /tests/pinned_reference_custody.py
+          /tests/rankn_expand_v1/reference.py
+          /tests/rankn_f64_binary_v1/reference_identity.py
+          /tests/rankn_float_copysign_v1/reference_environment.py
+          /tests/rankn_half_arithmetic_v1/private_inventory.py
+          /tests/rankn_narrow_copy60002_v1/cases.py
+          /tests/rankn_narrow_copy60002_v1/collect_reference.py
+          /tests/rankn_narrow_copy60002_v1/compare_reference.py
+          /tests/rankn_narrow_copy60002_v1/prepare_reference.py
+          /tests/rankn_narrow_copy60002_v1/reference-source-lock.json
+          /tests/rankn_narrow_copy60002_v1/reference.py
+          /tests/rankn_narrow_copy60002_v1/reference_case.py
+          /tests/rankn_narrow_copy60002_v1/support.py
+          /tools/strict_private_reference_v1/dependencies.py
+          /tools/strict_private_reference_v1/prepare.py
+          /tools/strict_private_reference_v1/private-site-packages.pth
+    - name: Bind every exact input and parse all Python without importing Torch
+      id: before
+      shell: bash
+      run: |
+        set -euo pipefail
+        work="$RUNNER_TEMP/narrow-copy60002-reference-ci"
+        mkdir -p "$work/evidence"
+        python3.12 -I -S -B -c 'import hashlib,pathlib; p=pathlib.Path("tools/ci/narrow_copy60002_reference_v1/verify.py"); b=p.read_bytes(); assert len(b)==18145 and hashlib.sha256(b).hexdigest()=="df9887aff7c07e6951fd5dde7e5a91642f13e7691b6ed44f9d24f494cdee2602"'
+        python3.12 -I -S -B "$GITHUB_WORKSPACE/tools/ci/narrow_copy60002_reference_v1/verify.py" before \
+          --repository "$GITHUB_WORKSPACE" --output "$work/source-before.json" \
+          --contract-sha256 804b374eff60d95ff9a520c8fa5b9af9f4c12366216c259158b69f9622314f64 \
+          --head ${{ github.sha }} --run-id ${{ github.run_id }} --run-attempt ${{ github.run_attempt }} \
+          >"$work/evidence/source-before.stdout" 2>"$work/evidence/source-before.stderr"
+    - name: Install and verify the complete fixed Torch reference environment
+      id: install
+      run: |
+        evidence_root="$RUNNER_TEMP/narrow-copy60002-reference-ci/evidence"
+        mkdir -p "$evidence_root"
+        python3.12 -m venv --copies "$RUNNER_TEMP/narrow-copy60002-reference-ci/reference"
+        oracle_python="$RUNNER_TEMP/narrow-copy60002-reference-ci/reference/bin/python"
+        oracle_url="$(python3.12 -I -S -B -c 'import json; w=json.load(open("compatibility/pytorch-oracle-lock.json"))["oracle"]["wheel"]; print(w["url"]+"#sha256="+w["sha256"])')"
+        oracle_filename="$(python3.12 -I -S -B -c 'import json; print(json.load(open("compatibility/pytorch-oracle-lock.json"))["oracle"]["wheel"]["filename"])')"
+        "$oracle_python" -I -B -m pip download --disable-pip-version-check --no-cache-dir \
+          --no-deps --require-hashes --dest "$RUNNER_TEMP/narrow-copy60002-reference-ci/wheels" "$oracle_url"
+        "$oracle_python" -I -B -m pip install --disable-pip-version-check --no-cache-dir --no-compile \
+          --dry-run --ignore-installed --only-binary=:all: \
+          --report "$evidence_root/complete-reference-resolution.json" \
+          "$oracle_url" -r compatibility/pytorch-reference-requirements.txt
+        python3.12 -I -S -B tools/strict_private_reference_v1/dependencies.py plan \
+          --resolution "$evidence_root/complete-reference-resolution.json" \
+          --requirements "$evidence_root/complete-reference-dependencies.lock" \
+          --output "$evidence_root/complete-reference-dependencies.json"
+        "$oracle_python" -I -B -m pip install --disable-pip-version-check --no-cache-dir --no-compile \
+          --no-deps --require-hashes --force-reinstall \
+          --report "$evidence_root/pytorch-install.json" \
+          -r "$evidence_root/complete-reference-dependencies.lock" "$oracle_url"
+        "$oracle_python" -I -B -m pip check
+        "$oracle_python" -I -B tools/strict_private_reference_v1/dependencies.py verify \
+          --plan "$evidence_root/complete-reference-dependencies.json" \
+          --prefix "$RUNNER_TEMP/narrow-copy60002-reference-ci/reference" \
+          --output "$evidence_root/reference-import-before.json"
+        "$oracle_python" -I -B tests/layout_extensions_v1/oracle.py \
+          --wheel "$RUNNER_TEMP/narrow-copy60002-reference-ci/wheels/$oracle_filename" \
+          --install-report "$evidence_root/pytorch-install.json" \
+          --output "$evidence_root/oracle-before.json"
+
+    - name: Copy the complete independent Python and original immutable Torch installation
+      id: private
+      run: |
+        work="$RUNNER_TEMP/narrow-copy60002-reference-ci"
+        oracle_filename="$(python3.12 -I -S -B -c 'import json; print(json.load(open("compatibility/pytorch-oracle-lock.json"))["oracle"]["wheel"]["filename"])')"
+        python3.12 -I -S -B "$GITHUB_WORKSPACE/tools/strict_private_reference_v1/prepare.py" \
+          --installed-prefix "$work/reference" --wheel "$work/wheels/$oracle_filename" \
+          --output "$work/private-reference" --manifest "$work/evidence/copied-environment.json" \
+          --report "$work/evidence/private-prepare.json"
+    - name: Prepare the original complete14 staged reference namespace
+      id: stage
+      run: |
+        python3.12 -I -S -B "$GITHUB_WORKSPACE/tests/rankn_narrow_copy60002_v1/prepare_reference.py" \
+          --repository "$GITHUB_WORKSPACE" \
+          --output "$RUNNER_TEMP/narrow-copy60002-reference-ci/reference-repository" \
+          --source-lock-sha256 1bbd4f02e4e1511d1ccea0cb091b37e8c4d4978ce9a2d2c91d670d24d6c81998
+    - name: Capture the actual72 recipes and both original public release orders
+      id: collect
+      run: |
+        work="$RUNNER_TEMP/narrow-copy60002-reference-ci"
+        python3.12 -I -S -B "$work/reference-repository/tests/rankn_narrow_copy60002_v1/collect_reference.py" \
+          --repository "$work/reference-repository" --prefix "$work/private-reference" \
+          --copied-manifest "$work/evidence/copied-environment.json" --output "$work/capture" \
+          --source-lock-sha256 1bbd4f02e4e1511d1ccea0cb091b37e8c4d4978ce9a2d2c91d670d24d6c81998
+    - name: Recheck the official wheel members and private reference imports
+      id: recheck
+      run: |
+        evidence_root="$RUNNER_TEMP/narrow-copy60002-reference-ci/evidence"
+        oracle_python="$RUNNER_TEMP/narrow-copy60002-reference-ci/reference/bin/python"
+        oracle_filename="$(python3.12 -I -S -B -c 'import json; print(json.load(open("compatibility/pytorch-oracle-lock.json"))["oracle"]["wheel"]["filename"])')"
+        "$oracle_python" -I -B tests/layout_extensions_v1/oracle.py \
+          --wheel "$RUNNER_TEMP/narrow-copy60002-reference-ci/wheels/$oracle_filename" \
+          --install-report "$evidence_root/pytorch-install.json" \
+          --output "$evidence_root/oracle-after.json"
+        "$oracle_python" -I -B tools/strict_private_reference_v1/dependencies.py verify \
+          --plan "$evidence_root/complete-reference-dependencies.json" \
+          --prefix "$RUNNER_TEMP/narrow-copy60002-reference-ci/reference" \
+          --output "$evidence_root/reference-import-after.json"
+
+    - name: Independently reread full original custody and every raw17 field
+      id: after
+      run: |
+        work="$RUNNER_TEMP/narrow-copy60002-reference-ci"
+        python3.12 -I -S -B "$GITHUB_WORKSPACE/tools/ci/narrow_copy60002_reference_v1/verify.py" after \
+          --repository "$GITHUB_WORKSPACE" --before "$work/source-before.json" \
+          --output "$work/source-after.json" --contract-sha256 804b374eff60d95ff9a520c8fa5b9af9f4c12366216c259158b69f9622314f64 \
+          --head ${{ github.sha }} --run-id ${{ github.run_id }} --run-attempt ${{ github.run_attempt }}
+    - name: Print the actual capture summary without normalizing observed values
+      id: summary
+      shell: bash
+      run: |
+        set -euo pipefail
+        python3.12 -I -S -B - "$RUNNER_TEMP/narrow-copy60002-reference-ci/source-after.json" <<'PY'
+        import json,sys
+        value=json.load(open(sys.argv[1]))
+        print(json.dumps({k:value[k] for k in ("status","head","run_id","run_attempt","counts","planned_complete_fields","actual_native_comparison")},sort_keys=True))
+        assert value["status"]=="PASS_COMPLETE_ORIGINAL_CAPTURE_NOT_NATIVE_COMPARISON"
+        assert value["counts"]["recipes"]==72 and value["counts"]["lifecycles"]==144
+        assert value["actual_native_comparison"] is None
+        PY
+    - name: Preserve complete originals and an explicit compact raw-record subset
+      id: archive
+      if: always()
+      shell: bash
+      run: |
+        set -euo pipefail
+        python3.12 -I -S -B "$GITHUB_WORKSPACE/tools/ci/narrow_copy60002_reference_v1/archive.py" \
+          --root "$RUNNER_TEMP/narrow-copy60002-reference-ci" \
+          --output "$RUNNER_TEMP/narrow-copy60002-reference-artifacts"
+    - name: Upload the complete original installation and raw reference record archive
+      id: full_artifact
+      if: always()
+      uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      with:
+        name: narrow-copy60002-reference-full-${{ github.run_id }}-${{ github.run_attempt }}
+        path: |
+          ${{ runner.temp }}/narrow-copy60002-reference-artifacts/full-reference.tar.gz
+          ${{ runner.temp }}/narrow-copy60002-reference-artifacts/archive-report.json
+        if-no-files-found: error
+        compression-level: 0
+        retention-days: 14
+    - name: Upload all original observations streams provenance and installed inventories
+      id: compact_artifact
+      if: always()
+      uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      with:
+        name: narrow-copy60002-reference-compact-${{ github.run_id }}-${{ github.run_attempt }}
+        path: |
+          ${{ runner.temp }}/narrow-copy60002-reference-artifacts/compact-reference.tar.gz
+          ${{ runner.temp }}/narrow-copy60002-reference-artifacts/archive-report.json
+        if-no-files-found: error
+        compression-level: 0
+        retention-days: 14
+    - name: Retain the actual workflow and artifact terminal identifiers
+      id: terminal
+      if: always()
+      shell: bash
+      env:
+        STEP_OUTCOMES: ${{ toJson(steps) }}
+        ACTUAL_HEAD: ${{ github.sha }}
+        ACTUAL_RUN: ${{ github.run_id }}
+        ACTUAL_ATTEMPT: ${{ github.run_attempt }}
+        ACTUAL_JOB_NAME: ${{ github.job }}
+      run: |
+        set -euo pipefail
+        mkdir -p "$RUNNER_TEMP/narrow-copy60002-reference-artifacts"
+        python3.12 -I -S -B - "$RUNNER_TEMP/narrow-copy60002-reference-artifacts/terminal.json" <<'PY'
+        import json,os,sys
+        steps=json.loads(os.environ["STEP_OUTCOMES"])
+        value=dict(schema="heptatorch.narrow60002.reference-ci-terminal.v1",
+          head=os.environ["ACTUAL_HEAD"],run_id=os.environ["ACTUAL_RUN"],
+          run_attempt=os.environ["ACTUAL_ATTEMPT"],job_name=os.environ["ACTUAL_JOB_NAME"],
+          steps=steps,native_executed=False,actual_comparison=None)
+        with open(sys.argv[1],"x") as f:json.dump(value,f,sort_keys=True,indent=2);f.write("\n")
+        print(json.dumps(value,sort_keys=True))
+        PY
+    - name: Upload the complete actual terminal identifier record
+      id: terminal_artifact
+      if: always()
+      uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      with:
+        name: narrow-copy60002-reference-terminal-${{ github.run_id }}-${{ github.run_attempt }}
+        path: ${{ runner.temp }}/narrow-copy60002-reference-artifacts/terminal.json
+        if-no-files-found: error
+        compression-level: 0
+        retention-days: 14
+    - name: Require complete original capture and all three actual artifact identities
+      if: always()
+      shell: bash
+      env:
+        STEP_OUTCOMES: ${{ toJson(steps) }}
+      run: |
+        set -euo pipefail
+        python3.12 -I -S -B - <<'PY'
+        import json,os,re
+        steps=json.loads(os.environ["STEP_OUTCOMES"])
+        required=("checkout","before","install","private","stage","collect","recheck","after","summary","archive","full_artifact","compact_artifact","terminal","terminal_artifact")
+        assert all(steps[k]["outcome"]=="success" for k in required),steps
+        for key in ("full_artifact","compact_artifact","terminal_artifact"):
+          outputs=steps[key]["outputs"]
+          assert str(outputs["artifact-id"]).isdigit()
+          assert re.fullmatch("[0-9a-f]{64}",outputs["artifact-digest"])
+          assert outputs["artifact-url"].startswith("https://github.com/")
+        print(json.dumps(dict(status="PASS_REFERENCE_CAPTURE_AND_COMPLETE_ARTIFACT_IDENTITIES",
+          artifacts={k:steps[k]["outputs"] for k in ("full_artifact","compact_artifact","terminal_artifact")},
+          native_executed=False,native_compared=False,derivative_qualified=False),sort_keys=True))
+        PY
