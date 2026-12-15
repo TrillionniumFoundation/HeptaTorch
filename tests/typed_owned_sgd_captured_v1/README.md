@@ -1,6 +1,6 @@
 # Captured typed SGD exceptions: fixed actual reference and native comparison
 
-**Actual reference: complete. Native96: pending a production fix.** After the
+**Actual reference and native96: complete PASS.** After the
 executor recovered, the unchanged collector completed all 96 cases in the
 fixed actual Torch process: 72 caught RuntimeErrors and 24 all-None controls.
 All 12,567 immutable installed members agreed before/after; the complete
@@ -9,11 +9,25 @@ reference report and separate process receipt are retained under `records/`.
 
 The first native2298-r2 run exposed a real empty-state publication bug:
 opcode76 reports the correct `{}` after a caught error, but opcode77 returns
-transport status1 instead of a read-only successful None result. This remains
-a failing test. Four independent cases without an empty momentum state have
-completed exact native/actual comparison (601 frames), followed by all 1,060
-Owner readbacks and rejection of a damaged private CAS copy. A partial run is
-not a completed 96-case qualification.
+transport status1 instead of a read-only successful None result. That red trace
+and the earlier four-case control remain preserved. Successor2299 fixes the
+zero-node publication branch and has now passed the complete unchanged96:
+
+- ELF: `89c26eeadfc56d7c0c41b321f5ea43c6bb085a65260c965b8382c1a79f38d61f`.
+- HIA source: `ed8272fe5c1fd35f5cf494f69305d04eb237660f96dacd5d56c865bb52d3c0b3`.
+- 960 exact tensor/state events and 384 complete optimizer step effects.
+- 76 parameter updates, 296 None steps, and 72 captured RuntimeErrors.
+- 1,512 complete native frame rollbacks across 13,206 frames.
+- 23,596 complete Owner readbacks, totaling 16,494,170,304 physical bytes.
+- Exact census of 530 Owner manifests and 638 blocks; a damaged private copy
+  is refused while the original CAS remains unchanged.
+
+All raw16 values, tensor metadata, retained identity, state maps and supported
+exception strings matched the actual reference without a numerical fallback.
+The complete native report, process receipt, readback and durable raw archive
+receipt are under `records/`. This qualification is for the explicit mode1
+population; it does not rename the preserved mode0 state-namespace differences
+or claim completion of the full PyTorch rewrite.
 
 The independent input digest is
 `cbffdc485f7550144b767974e33e8179b4f45470d913704e88dfc0485f1832b2`.
