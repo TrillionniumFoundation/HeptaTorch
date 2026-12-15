@@ -1,45 +1,194 @@
-# Complete Original326 entry integration
+# Complete original F64/Half entry326 on options2317
 
-This package is being integrated for the exact options2317 source and ELF. The
-first independently executable stage is preparation of the complete retained
-F64/Half reader and reference packages. It grants no current numerical result.
+This package restores the complete original input packages and provides an
+executable current-image admission around the original F64 and Half entry
+predicates. The native workflow is a candidate until its actual execution,
+physical readback, final custody check and evidence upload all pass.
 
-## Executed preparation contract
+The completed preparation-only workflow has independently restored all 580
+original source/reference package members, rebound all 242 original producer
+inputs and executed both original canonical800 source admissions. Revised run
+49585223016 / job 152687223470 passed. Preparation does not launch native code,
+Torch, the compiler or a numerical comparator.
 
-`prepare.py` invokes the original F64/Half fixture restorers and reference
-readers unchanged. It restores all 580 package members with their fixed bytes,
-modes, names and archive census. It preserves all 242 original producer-input
-identities and the complete reference reports. The two original entry functions
-remain the original 87 and 239 request recipes, including every old refusal slot.
+## Exact scope
 
-The complete original canonical800 source admission is then executed separately
-for F64 and Half. Its historical source subject is explicit. The stage does not
-pass the options2317 image through an800 build guard, infer current source
-equivalence, or transfer a historical native result.
+The new workflow is `.github/workflows/hia-options-original326.yml`. Its subject
+is the same exact options2317 image admitted by the existing complete training
+workflow and focused data-alias workflow:
 
-F64 retains the original public terminal and its four original stream entities.
-The historical actual argv and interpreter executable entity were not retained.
-Half retains the complete original producer-input table and observations, with
-its original missing terminal, argv and interpreter evidence flags unchanged.
-Fresh evidence cannot replace those missing historical facts.
+| Identity | Value |
+| --- | --- |
+| HIA source SHA-256 | 1d5ea872f0d76a484ebfbffaec91534f512e6d07fa2b64469ce9439237e83820 |
+| Native ELF SHA-256 | b0368b0a2f0753edacfb72efe5e6a6776f8bfcce9c8a68f2bc72b2c71d0e4dd8 |
+| Complete source functions | 2317 |
+| Cold compiled units | 42 |
+| Complete compiler/linker process receipts | 43 |
 
-The source interface records contain whole archived definitions and their
-complete-file identities. They are used to review and bind the subsequent
-current-image execution and physical readback against the actual original
-Driver, Native and child receipt interfaces. The workflow prints the selected
-complete definitions because no local execution environment is attached to this
-implementation session.
+The unchanged original request recipes execute in their original order. Every
+retained error keeps its original status, result, input-preservation and complete
+Owner rollback assertions. The explicit arithmetic, view, sqrt, typed-detach and
+data-alias successors retain their complete existing numerical and lifetime
+predicates.
 
-## Next execution stage
+| Original entry | Requests | Retained refusals | Explicit successes | Typed detach slots | Data-alias slots |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| F64 | 87 | 58 | 29 | 1 | 1 |
+| Half | 239 | 141 | 98 | 2 | 2 |
+| Total | 326 | 199 | 127 | 3 | 3 |
 
-Current admission uses the separately published complete options2317 cold build
-reader and typed-detach admission. Full87 and239 execution composes the original
-arithmetic, negation, view, sqrt, semantic and typed-detach predicates, followed by
-the explicit data-alias successor. The required final partitions are F64
-58 refusals/29 successes and Half141 refusals/98 successes. All326 request
-positions, original inputs, complete numeric comparisons and physical Owner
-predicates remain mandatory.
+This is two of the 95 original child groups in the full F64 48 / Half 47 matrix.
+The other 93 groups remain outside this gate. The three unchanged F64 view
+companions at indices 174/175/176 execute in three additional children. The
+existing focused data-alias gate executes all fixed3 lifetimes and its exact
+original slots in another five children. A successful aggregate therefore
+requires ten actual native children and complete physical replay with zero
+additional native children. Companion children do not count as completion of
+the remaining original matrix.
 
-That current execution and its independent retained replay are not implemented
-or qualified by this preparation stage. The full F6448/Half47 matrices and all35
-groups remain separate outstanding gates.
+The complete options320 and mode0success280 training populations are separate
+evidence. This observer migration does not rerun or relabel those populations.
+
+## Original source and reference admission
+
+`prepare.py` restores the four exact source/reference archives through the
+unchanged original fixture functions. It admits every archived file, every
+mapped original producer input and both complete original canonical800 source
+chains. Original reference reports, input blobs and provenance remain intact.
+
+`check.py` then opens the real restored packages and calls their original
+Reference constructors. All original numeric-group, boundary, allocation and
+5056-byte RNG reference predicates run even though the later native execution
+selects only the entry children. The source gate also exercises the actual
+legacy no-recheck Inputs classes and the different original F64/Half recorded
+directory interfaces.
+
+The old reference records retain their original evidential limits. The F64
+package has its original public terminal and four streams, but no retained
+actual argv or interpreter executable entity. The Half package has no
+independent original terminal/streams/argv/interpreter receipt. The original
+fixture readers preserve those absent-evidence fields; this package does not
+fill them with current process facts or claim fresh execution of those old
+producers. The typed-detach reference likewise remains the original exact
+19-file actual reference package, rather than a newly collected reference.
+
+## Current source and observer derivations
+
+`admission.py` invokes the existing complete options cold-build reader. Every
+source stage, partition, fresh object, actual compiler/linker process, tool,
+coordinator and ELF enters the caller's byte/mode custody ledger. The unchanged
+whole-source transition reader additionally classifies all current functions and
+proves a complete forward/inverse relationship to canonical800. This is source
+lineage, not semantic equivalence or transfer of old numerical PASS.
+
+Each restored Owner helper has only its two function-count admission guards
+derived from 736 to 2317. A whole-file inverse restores every original byte. The
+same explicit source/ELF namespace binding used by the original current fixture
+adapter is applied after current cold admission. The source controls exercise
+wrong counts, wrong source and conflicting image rebinding against those actual
+derived Owner modules. All original snapshot and frame predicates remain.
+
+Each original physical readback module has only its complete SOURCE and IMAGE
+identity constants derived to the current image. Its complete RecordedCase,
+SavedIO, driver constructor, frame decoder, Owner CAS reader, EOF and method-code
+predicates remain unchanged. F64's actual append interface and Half's actual
+non-append interface are handled separately.
+
+The original typed-detach parent wrapper files are emitted as exact ordinary
+files, retaining their complete published identities. The original arithmetic,
+view, sqrt and semantic base initializers execute at their real repository
+paths. The obsolete1466 native initializer is explicitly replaced by
+`typed_detach_options2317_v1.admission.install`, which requires the complete
+current build and all original reference files. The three native constructor
+bodies retain the existing independent source-scope proof. No original
+typed numerical, Owner, shared-Version or lifetime predicate is changed.
+
+The published whole-function data-alias entry integration installs the new
+successes into these exact parent files. It verifies real callable code against
+freshly compiled complete source, preserves all original entry recipe code and
+checks the entire 87/239 request partitions. It does not project successful
+requests out of the original matrices.
+
+## Fresh shared references
+
+`collect.py` executes the untouched original producers for all six shared
+arithmetic populations: Half mul312, neg371, add/sub1006, div1196, wide neg405 and
+public F64 arithmetic2541, totaling 5831 observations. Their complete original
+eleven-check provenance, actual process, source-input, stream and blob readers
+execute unchanged. Those earlier readers do not independently provide the later
+strict raw-wheel capsule contract.
+
+The untouched F64 view producer emits all original188 rows and all original
+family observations. The complete view and family numerical predicates run.
+The two sqrt observations and sixteen semantic observations are collected
+through their original strict runners and read back by their original readers.
+
+The new collector is the real parent of the view reference process.
+`references.py` records that explicit role through a four-edit whole-source
+inverse of the original strict custody reader: two parent-script comparisons and
+two explicit producer-helper byte/mode locators. Only the `read` function changes.
+All other custody functions remain byte-identical. The derived reader has its
+own real physical filename; it separately binds the actual untouched producer
+helper. No argv, PID, script name or process identity is fabricated.
+
+The original view and family predicate functions retain their actual original
+code objects and physical source identities. Their dependency binding to this
+explicit custody reader is recorded separately. The fixed reference script,
+actual 300-second supervisor contract, original eleven checks, raw wheel,
+installed-member snapshots, mapped native Torch code, actual supervisor intent,
+all process streams and original input census remain mandatory. Later native
+execution and replay require the retained exact role derivation rather than
+writing a replacement.
+
+The workflow uses the existing pinned private interpreter preparation and
+dependency admission. The original raw-wheel snapshot is prepared from the
+actual URL-based pip installation reports and complete official wheel. The
+complete private dependency inventory is checked before and after collection.
+The focused data-alias collector supplies its own fresh strict fixed3 lifetime
+reference and full private installation custody.
+
+## Actual execution and readback
+
+`qualify.py` opens the complete original packages under their original import
+contexts. It creates the original Driver and calls the original run_child for
+each entire entry. The actual complete native process is checked through its
+selected ELF, /proc executable identity, PID, start time, all frames, complete
+two-stream EOF and cleanup status.
+
+The original physical RecordedCase then consumes the complete retained request
+and response streams, every original write intent, all Owner journal entries,
+every single gzip CAS blob and all original snapshot/frame predicates. The
+original Driver initialization and all entry/successor numerical code execute
+again against those physical bytes. All checks, marks, operations, details,
+cleanup and transport results must equal the live run. Complete typed-detach
+and data-alias proof rows must also agree. No native image is started by replay.
+
+A separate copied response-stream corruption must be rejected by each actual
+original physical reader. The actual evidence tree is rebound before and after
+the control. The focused alias gate supplies its unchanged lifecycle replay and
+additional corrupt-copy refusal.
+
+`verify.py` joins these results, rebinds the physical evidence census and all
+caller input inventories, and requires identical complete cold artifacts and
+private dependency reports before and after execution. Its successful status is:
+
+`PASS_OPTIONS2317_COMPLETE_ORIGINAL326_WITH_ALL_REQUIRED_LIFETIMES`
+
+Until actual CI reaches that status and uploads the complete evidence artifact,
+the new numerical qualification remains pending. A PASS closes only this exact
+entry326 and companion scope. It grants no full95 matrix, full Original35,
+subsystem or complete PyTorch-rewrite qualification.
+
+## Execution sequence
+
+The workflow first compiles and hashes all driver sources, restores the full
+packages, and runs the actual source/interface controls. It then rebuilds the
+pinned compiler and both linkers, constructs the exact options image, collects
+the complete references, executes the original entries and all required
+companions, replays their physical records, and checks final custody.
+
+All source, build, original packages, fresh reference capsules, raw streams,
+physical records, complete installed snapshots and partial failure output are
+archived. Upload must produce a finalized artifact ID and digest. Source-only
+controls and a successful upload never substitute for an earlier failed native
+or reference step.

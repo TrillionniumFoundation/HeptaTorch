@@ -1,0 +1,319 @@
+"""Exact options2317 admission around complete original entry predicates.
+
+The original800 source predicates remain explicit historical source proofs.
+The complete actual source is related to that source by the unchanged whole
+source forward/inverse reader. Current cold admission covers every actual
+object, source unit, tool process, coordinator stage and executable byte.
+"""
+import ast
+import hashlib
+import importlib
+import json
+from pathlib import Path
+import stat
+import sys
+import types
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[1]
+SOURCE = "1d5ea872f0d76a484ebfbffaec91534f512e6d07fa2b64469ce9439237e83820"
+IMAGE = "b0368b0a2f0753edacfb72efe5e6a6776f8bfcce9c8a68f2bc72b2c71d0e4dd8"
+CANONICAL = "aab2e736ff0ef4a282ff73fb1a69a95d2ceeea5260bbdada0af5b30cc16dcd3c"
+OLD_IMAGE = "083a92ad78977396f6d2cacff7b7f559cec4871dfcfb67624db48b6f8d64c3d5"
+PINS = {
+    "tests/original35_data_alias_successor_v1/options_build.py": "239e648dbe4de75c6a8451e726557e40e00948cc6f4b651da63778e6ed2dbeee",
+    "tests/original35_data_alias_successor_v1/successor.py": "2279ef353ff102daa75a4a8d8e8295931cae9aa77060f75f472e85eed0df2048",
+    "tests/original35_data_alias_entry_v1/entry_integration.py": "c71497930103160e62a2568521b81f37ff557b9c4a809b60474ca1a3be80de83",
+    "tools/current_runtime/typed_detach_options2317_v1/admission.py": "12343c8945248e895bb8581c9939325e6109e6002ba999c5dadd4b81faecea0d",
+    "tools/current_runtime/rankn_kernels_original35_v1/typed_detach_integration.py": "14b81bb1c2221160d558d596b2e7f49944e23f8e0163f3c11779977d42d44c61",
+    "tools/current_runtime/successor_admission/prepare.py": "7a551f2352545fe4ff94b2b31314dc14ab6f07ccb780c779f03d1b9cae5c468b",
+    "tools/current_runtime/canonical933_admission/transition.py": "db7db708330a2c886a7b6c56e6088d65e1ae6d003b9927ec88110ec035c45391",
+    "tools/current_runtime/successor_dtype_observers/f64_sqrt_successor.py": "b75ba9b30d2615d4d5eb061ae1c1ce36812b8e08da30d8fb697e26404deb3b27",
+    "tools/current_runtime/canonical927_integration/semantic_half47.py": "e2d4635d401dec39286941444916862c936df2ab18fd0acee39debe76a91ee13",
+    "tests/current_runtime_f64_readback.py": "09473544f15e48e93c9dfcce5af0fb1edc3280dc868ad826b3c4a295ab5533e5",
+    "tests/current_runtime_half_readback.py": "c5ce33f1f5a6a4673cf82db86579ec067224631917db3bc63b83fe39c889c80b",
+    "tests/current_runtime_f64_neg_successor.py": "e5fec5f377bf36446b7480b9f58e82babedbf529c65d67a926960e8388f651da",
+    "tests/current_runtime_f64_arithmetic_successor.py": "6d9a7b5390992bbaaf2e11c09e874eec1b0b431062cd1ab35cd456298dec6af3",
+    "tests/current_runtime_half_mul_successor.py": "47557e7730d00c374864d2e2948a511e86b47ae653034adaa0f776445fc556ad",
+    "tests/current_runtime_half_neg_successor.py": "1d5a464ad7ff3ac56656cd361de2024ca77db3ead2e9da6687a043039a3a5b41",
+    "tests/current_runtime_half_addsub_successor.py": "153badd8fba008f88fd87ebbf71388b90504fd5dedeb8a78c86f9a5e18298528",
+    "tests/current_runtime_half_div_successor.py": "f31377a5aa6450e29bb7220c1af2e0bc1fa8a5405efe04b81c48e56cf7b3aeb8",
+    "tests/f64_view/legacy_successors.py": "d07fcfcc0429161ea876a28259f6acc02a8cf2a7c1b8f2113f16a240a39b7dc0"
+}
+OWNERS = {
+    "f64": "4f041444918c9bb4c1cbd1c7ca3072ce4ae7d03ccef38adb4fe50124aa7382a4",
+    "half": "998b16ee4db0d65230007bf21e375f6b336d1f93c5fb07480c19f0107f0d01ee",
+}
+
+
+def need(value, message):
+    if not value:
+        raise ValueError("complete original326 current admission: " + message)
+
+
+def sha(raw):
+    return hashlib.sha256(raw).hexdigest()
+
+
+def encoded(value):
+    return (json.dumps(value, sort_keys=True, indent=2, allow_nan=False) + "\n").encode()
+
+
+
+class Inputs:
+    """Original byte/mode ledger ABI, including the archived four-argument bind.
+
+    The original strict wheel custodian deliberately shares immutable file
+    snapshots. Stable ordinary files remain required; complete native readback
+    additionally applies its own unchanged unique-file predicate.
+    """
+    def __init__(self):
+        self.rows = {}
+        self.records = self.rows
+
+    def bind(self, path, expected=None, size=None, mode=None):
+        path = Path(path).absolute()
+        before = path.lstat()
+        need(stat.S_ISREG(before.st_mode) and not path.is_symlink(), "ordinary complete custody input")
+        raw = path.read_bytes()
+        after = path.lstat()
+        fields = ("st_dev", "st_ino", "st_mode", "st_nlink", "st_size", "st_mtime_ns", "st_ctime_ns")
+        need(all(getattr(before, field) == getattr(after, field) for field in fields), "stable entire custody read")
+        pin = dict(bytes=len(raw), sha256=sha(raw), mode=stat.S_IMODE(after.st_mode))
+        need(expected is None or pin["sha256"] == expected, "complete fixed custody SHA: " + str(path))
+        need(size is None or pin["bytes"] == size, "complete fixed custody extent")
+        need(mode is None or pin["mode"] == mode, "complete fixed custody mode")
+        need(self.rows.setdefault(str(path), pin) == pin, "unchanged complete repeated custody input")
+        return raw
+
+    def recheck(self):
+        before = json.loads(json.dumps(self.rows))
+        for path, pin in before.items():
+            self.bind(path, pin["sha256"], pin["bytes"], pin["mode"])
+        need(before == self.rows and self.records is self.rows, "entire custody ledger and census unchanged")
+
+    def unchanged(self):
+        self.recheck()
+        return True
+
+
+def module(path, inputs, expected=None, name=None):
+    path = Path(path).resolve(strict=True)
+    if expected is None and path.is_relative_to(ROOT):
+        expected = PINS.get(path.relative_to(ROOT).as_posix())
+    raw = inputs.bind(path, expected)
+    value = types.ModuleType(name or ("entry326_current_" + sha(raw)[:16]))
+    value.__file__ = str(path)
+    sys.modules[value.__name__] = value
+    exec(compile(raw, str(path), "exec", dont_inherit=True, optimize=0), value.__dict__)
+    return value
+
+
+def emit(path, raw, inputs):
+    path = Path(path).absolute()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    if path.exists():
+        need(not path.is_symlink() and inputs.bind(path) == raw, "one unchanged complete derived source")
+    else:
+        with path.open("xb") as stream:
+            stream.write(raw)
+    need(inputs.bind(path, sha(raw)) == raw, "complete independently reread emitted source")
+    return path
+
+
+def inverse(original, edits, label):
+    current = original
+    rows = []
+    for description, before, after in edits:
+        before, after = before.encode(), after.encode()
+        need(before and after and before != after and current.count(before) == 1 and after not in current,
+             "one declared complete edit: " + description)
+        current = current.replace(before, after, 1)
+        rows.append(dict(label=description, before=before.decode(), after=after.decode(), count=1))
+    restored = current
+    for row in reversed(rows):
+        before, after = row["before"].encode(), row["after"].encode()
+        need(restored.count(after) == 1, "one complete inverse anchor")
+        restored = restored.replace(after, before, 1)
+    need(restored == original, "every original byte recovered")
+    compile(current, label, "exec", dont_inherit=True, optimize=0)
+    return current, dict(original_sha256=sha(original), derived_sha256=sha(current),
+        original_bytes=len(original), derived_bytes=len(current), edits=rows,
+        whole_file_inverse_exact=True, native_executed=False)
+
+
+def bind_current(build, inputs, output):
+    build = Path(build).resolve(strict=True)
+    reader_path = ROOT / "tests/original35_data_alias_successor_v1/options_build.py"
+    reader = module(reader_path, inputs)
+    bound = reader.bind_current(build / "build.json", build / "heptatorch")
+    need(bound["source_sha256"] == SOURCE and bound["native_sha256"] == IMAGE
+         and bound["functions"] == 2317 and bound["units"] == 42
+         and bound["compiler_linker_processes"] == 43
+         and bound["all_inputs_unchanged"] is True and bound["objects_reused"] is False,
+         "complete independently reconstructed current cold source and image")
+    for path, pin in bound["complete_artifacts"].items():
+        raw = inputs.bind(path, pin["sha256"])
+        need(len(raw) == pin["bytes"], "all current cold artifacts enter caller custody")
+    preparer = module(ROOT / "tools/current_runtime/successor_admission/prepare.py", inputs)
+    transition = module(ROOT / "tools/current_runtime/canonical933_admission/transition.py", inputs)
+    canonical = inputs.bind(ROOT / "tools/current_runtime/source/runtime.hepta", CANONICAL)
+    actual = inputs.bind(build / "runtime.hepta", SOURCE)
+    physical_sha = sha(encoded(bound["complete_native_artifact_predicates"]))
+    profile = dict(functions=2317, units=42, source_sha256=SOURCE, native_sha256=IMAGE,
+                   source_partition_proof_sha256=physical_sha)
+    contract, delta, proof = preparer.source_transition(canonical, actual, profile, transition)
+    need(proof["whole_source_inverse_exact"] is True and proof["whole_round_trip_exact"] is True
+         and proof["all_definitions_and_order_accounted_for"] is True
+         and proof["source_sha256"] == SOURCE and proof["canonical_source_sha256"] == CANONICAL,
+         "every actual/current and original800 source byte and function order accounted for")
+    output = Path(output)
+    emit(output / "actual-to800-contract.json", encoded(contract), inputs)
+    emit(output / "actual-to800-delta.hepta", delta, inputs)
+    emit(output / "actual-to800-proof.json", encoded(proof), inputs)
+    emit(output / "complete-cold-admission.json", encoded(bound), inputs)
+    built = dict(source_sha256=SOURCE, native_sha256=IMAGE,
+        manifest_sha256=sha(inputs.bind(build / "manifest.json")),
+        all_inputs_unchanged=True, objects_reused=False,
+        complete_current_admission=bound, actual_to800_source_inverse=proof)
+    return built
+
+
+def owner(kind, source, output, inputs):
+    original = inputs.bind(Path(source) / "owner736.py", OWNERS[kind])
+    guards = (
+        '    need(type(functions) is int and functions == 736, "sum02-actual-function-count-required")\n',
+        '    need(source_sha256 == F64_SOURCE_SHA256 and functions == 736,\n'
+        '         "f64-source-candidate-profile-required")\n',
+    )
+    need(original.count(b"functions == 736") == 2, "both original Owner count guards")
+    rows = [("current complete Owner profile guard " + str(index + 1),
+             before, before.replace("functions == 736", "functions == 2317"))
+            for index, before in enumerate(guards)]
+    current, proof = inverse(original, rows, kind + "_owner_options2317.py")
+    path = emit(Path(output) / (kind + "_owner_options2317.py"), current, inputs)
+    value = module(path, inputs)
+    need(value.F64_SOURCE_SHA256 == "51820849f7becec549be15babace00f00687601ae7f53bcee0e636ca02f721f9"
+         and value.SOURCE is None and value.IMAGE is None, "original unbound Owner namespace")
+    # This is the same explicit identity binding used by the original
+    # current_adapter_type.make_owner, after complete actual cold admission.
+    value.F64_SOURCE_SHA256 = SOURCE
+    value.bind_profile(SOURCE, IMAGE, 2317)
+    need(value.SOURCE == SOURCE and value.IMAGE == IMAGE, "Owner pins the actual complete current image")
+    proof.update(path=str(path), original_path=str(Path(source) / "owner736.py"),
+        explicit_global_binding=dict(F64_SOURCE_SHA256=SOURCE),
+        original_owner_predicates_modified=False, complete_current_build_required=True)
+    return value, proof
+
+
+def readback(kind, output, inputs):
+    path = ROOT / ("tests/current_runtime_" + kind + "_readback.py")
+    original = inputs.bind(path, PINS[path.relative_to(ROOT).as_posix()])
+    rows = [
+        ("actual complete source identity", "SOURCE = '" + CANONICAL + "'", "SOURCE = '" + SOURCE + "'"),
+        ("actual complete image identity", "IMAGE = '" + OLD_IMAGE + "'", "IMAGE = '" + IMAGE + "'"),
+    ]
+    current, proof = inverse(original, rows, kind + "_readback_options2317.py")
+    path = emit(Path(output) / (kind + "_readback_options2317.py"), current, inputs)
+    value = module(path, inputs)
+    need(value.SOURCE == SOURCE and value.IMAGE == IMAGE, "original physical classes pin current image")
+    proof.update(path=str(path), original_physical_predicates_modified=False,
+                 original_full47_48_qualifiers_invoked=False)
+    return value, proof
+
+
+def parent_wrappers(output, inputs):
+    integration = module(ROOT / "tests/original35_data_alias_entry_v1/entry_integration.py", inputs)
+    report, parents, derived = integration.verify_sources(ROOT)
+    modules = {}
+    for kind, raw in parents.items():
+        path = emit(Path(output) / (kind + "_typed_detach_parent.py"), raw, inputs)
+        modules[kind] = module(path, inputs)
+        need(sha(inputs.bind(path)) == report["functions"][kind]["parent_file"]["sha256"],
+             "actual ordinary full predecessor wrapper file")
+    return integration, modules, report
+
+
+def imported(name, inputs):
+    value = importlib.import_module(name)
+    path = Path(value.__file__).resolve(strict=True)
+    need(path.is_relative_to(ROOT / "tests"), "actual original module from this source repository")
+    inputs.bind(path, PINS.get(path.relative_to(ROOT).as_posix()))
+    return value
+
+
+def reference_pair(references, name):
+    row = references["populations"][name]
+    return dict(root=Path(row["root"]).resolve(strict=True),
+                execution=Path(row["execution"]).resolve(strict=True))
+
+
+def successors(kind, source, original_entry, build, built, references, alias_reference,
+               parents, entry_integration, inputs):
+    """Compose original initializers and numerical methods with current admission.
+
+    The old1466 typed initializer is superseded explicitly by the complete2317
+    installer. The complete old wrapper file remains intact for its separately
+    proved whole-function data-alias successor. Base initializers still execute
+    every original arithmetic/view/sqrt/reference source predicate.
+    """
+    source, build = Path(source).resolve(strict=True), Path(build).resolve(strict=True)
+    build_sha = sha(inputs.bind(build / "build.json"))
+    typed_admission = module(ROOT / "tools/current_runtime/typed_detach_options2317_v1/admission.py", inputs)
+    typed = typed_admission.install(ROOT, build, build_sha, inputs)
+    entry_code = typed_admission.original_entry_code(inputs, original_entry, typed._options2317_admission.helper)
+    if kind == "f64":
+        negative = module(ROOT / "tests/current_runtime_f64_neg_successor.py", inputs)
+        neg = negative.Successor(ROOT, source, reference_pair(references, "wide_neg"), inputs)
+        arithmetic = module(ROOT / "tests/current_runtime_f64_arithmetic_successor.py", inputs)
+        math = arithmetic.Successor(ROOT, source, reference_pair(references, "public_f64_arithmetic"), neg, inputs)
+        legacy = imported("f64_view.legacy_successors", inputs)
+        evidence = module(HERE / "references.py", inputs)
+        view_pair = reference_pair(references, "f64_view")
+        observed, families, view_role = evidence.read_view(view_pair["root"], view_pair["execution"], inputs)
+        need(observed["strict_reference_qualified"] is True, "original188 strict actual reference")
+        view = legacy.Successor(observed, built, inputs, ROOT / "tests/f64_view/legacy_successors.py")
+        view.proof.update(actual_build_sha256=build_sha, reference_directory=str(view_pair["root"]),
+                          reference_execution=str(view_pair["execution"]),
+                          explicit_actual_reference_role=view_role)
+        combined = legacy.EntryOverlay(math, view)
+        sqrt_module = module(ROOT / "tools/current_runtime/successor_dtype_observers/f64_sqrt_successor.py", inputs)
+        sqrt = sqrt_module.SqrtSuccessor(ROOT, source, inputs)
+        outer = object.__new__(parents[kind].SqrtOverlay)
+        sqrt_module.SqrtOverlay.__init__(outer, combined, sqrt)
+        outer.typed_detach_integration = typed_admission
+        outer.typed_detach_successor = typed
+        components = dict(negation=neg, arithmetic=math, view=view, sqrt=sqrt, outer=outer)
+    else:
+        multiplication = module(ROOT / "tests/current_runtime_half_mul_successor.py", inputs)
+        pair = reference_pair(references, "half_mul")
+        mul = multiplication.Successor(ROOT, source, pair["root"], pair["execution"], inputs)
+        negative = module(ROOT / "tests/current_runtime_half_neg_successor.py", inputs)
+        pair = reference_pair(references, "half_neg")
+        neg = negative.Successor(ROOT, source, pair["root"], pair["execution"], inputs, mul)
+        addition = module(ROOT / "tests/current_runtime_half_addsub_successor.py", inputs)
+        pair = reference_pair(references, "half_addsub")
+        add = addition.Successor(ROOT, source, pair["root"], pair["execution"], inputs, neg)
+        division = module(ROOT / "tests/current_runtime_half_div_successor.py", inputs)
+        pair = reference_pair(references, "half_div")
+        div = division.Successor(ROOT, source, pair["root"], pair["execution"], inputs, add)
+        semantic = module(ROOT / "tools/current_runtime/canonical927_integration/semantic_half47.py", inputs)
+        outer = object.__new__(parents[kind].Successor)
+        semantic.Successor.__init__(outer, div, inputs)
+        outer.typed_detach_integration = typed_admission
+        outer.typed_detach_successor = typed
+        components = dict(multiplication=mul, negation=neg, addition=add, division=div, semantic=outer)
+    alias_module = module(ROOT / "tests/original35_data_alias_successor_v1/successor.py", inputs)
+    alias_current = alias_module.Current(ROOT, build / "build.json", build / "heptatorch", alias_reference,
+        ROOT / "tests/original35_data_alias_successor_v1/options_build.py",
+        PINS["tests/original35_data_alias_successor_v1/options_build.py"])
+    alias = alias_module.Successor(alias_current)
+    execute = entry_integration.prepare_entry(kind, outer.wrap_entry, original_entry, alias)
+    return types.SimpleNamespace(execute=execute, typed=typed, typed_admission=typed_admission,
+        alias=alias, components=components, current=alias_current,
+        construction=dict(old1466_native_admission_replaced_explicitly=True,
+            current2317_complete_native_admission=typed_admission.source_contract(typed),
+            original_base_initializers_executed=True, original_numerical_predicates_modified=False,
+            complete_actual_original_entry_code=entry_code,
+            complete_actual_parent_wrapper_file=str(Path(outer.wrap_entry.__func__.__code__.co_filename)),
+            whole_entry_source_inverses=True))
