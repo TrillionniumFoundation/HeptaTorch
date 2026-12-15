@@ -44,7 +44,7 @@ class Inputs:
     def __init__(self):
         self.rows = {}
 
-    def bind(self, path, expected=None, size=None):
+    def bind(self, path, expected=None, size=None, mode=None):
         path = Path(path).absolute()
         before = path.lstat()
         need(stat.S_ISREG(before.st_mode) and before.st_nlink == 1 and not path.is_symlink(),
@@ -56,13 +56,14 @@ class Inputs:
         row = dict(bytes=len(raw), sha256=sha(raw), mode=stat.S_IMODE(after.st_mode))
         need(expected is None or row["sha256"] == expected, "complete fixed input: " + str(path))
         need(size is None or len(raw) == size, "complete input extent")
+        need(mode is None or row["mode"] == mode, "exact original input permission mode")
         need(self.rows.setdefault(str(path), row) == row, "unchanged repeated input")
         return raw
 
     def recheck(self):
         before = json.loads(json.dumps(self.rows))
         for path, row in before.items():
-            self.bind(path, row["sha256"], row["bytes"])
+            self.bind(path, row["sha256"], row["bytes"], row["mode"])
         need(self.rows == before, "entire input inventory and byte/mode records unchanged")
 
     def unchanged(self):
@@ -90,8 +91,19 @@ def definitions(raw):
                 name = prefix + node.name
                 start = min([node.lineno] + [x.lineno for x in node.decorator_list])
                 body = b"".join(lines[start - 1:node.end_lineno])
-                need(name not in result, "unique full archived source definition")
-                result[name] = dict(bytes=len(body), sha256=sha(body), source=body.decode())
+                # Archived owner modules deliberately rebind an earlier full
+                # predicate after retaining its callable. Preserve every source
+                # definition, including the earlier binding, in lexical order.
+                key = name
+                if name in result:
+                    result[name + "#1"] = result.pop(name)
+                    key = name + "#2"
+                elif name + "#1" in result:
+                    ordinal = 2
+                    while name + "#" + str(ordinal) in result:
+                        ordinal += 1
+                    key = name + "#" + str(ordinal)
+                result[key] = dict(bytes=len(body), sha256=sha(body), source=body.decode())
                 if isinstance(node, ast.ClassDef):
                     visit(node.body, name + ".")
     visit(ast.parse(raw).body)
@@ -108,7 +120,7 @@ def source_interfaces(kind, source, inputs):
         raw = inputs.bind(path)
         defs = definitions(raw)
         selected = {key: value for key, value in defs.items()
-                    if key in {"Driver.__init__", "run_child", "Native.__init__", "Native.finish",
+                    if key.split("#", 1)[0] in {"Driver.__init__", "run_child", "Native.__init__", "Native.finish",
                                "Adapter.__init__", "Adapter.bind_package", "Adapter.reference",
                                "original_modules", "adapter_type", "bind_profile", "Reference.__init__"}}
         result[name] = dict(bytes=len(raw), sha256=sha(raw),
@@ -153,6 +165,12 @@ def prepare(output, *, print_interfaces=False):
               if kind == "f64" else
               (7497, "7b1db2c47be5e94c23455ea49fd4a74fde9184516f1e4c400a9d46538222fc0a")),
              "whole original entry code retains all original request positions")
+        interfaces = source_interfaces(kind, source, inputs)
+        if print_interfaces:
+            for filename, row in interfaces.items():
+                for name, observed in row["selected_complete_definitions"].items():
+                    print(json.dumps(dict(kind=kind, file=filename, definition=name, **observed),
+                                     sort_keys=True), flush=True)
         bridge = load(source / "bridge.py", inputs)
         if kind == "f64":
             entry_module = load(source / "current48.py", inputs)
@@ -170,7 +188,6 @@ def prepare(output, *, print_interfaces=False):
                  and historical["native_sha256"] == fixture.CURRENT_IMAGE
                  and historical["functions"] == 800 and historical["units"] == 15,
                  "all original source predicates execute on their explicit historical800 subject")
-        interfaces = source_interfaces(kind, source, inputs)
         results[kind] = dict(source=str(source), reference=str(reference["root"]),
             original_reader_manifest_sha256=manifest_sha,
             complete_source_members=source_count, complete_reference_members=reference_count,
@@ -180,11 +197,6 @@ def prepare(output, *, print_interfaces=False):
             historical_source_admission=historical,
             reference_package_manifest=reference_manifest,
             archived_source_interfaces=interfaces)
-        if print_interfaces:
-            for filename, row in interfaces.items():
-                for name, observed in row["selected_complete_definitions"].items():
-                    print(json.dumps(dict(kind=kind, file=filename, definition=name, **observed),
-                                     sort_keys=True), flush=True)
     inputs.recheck()
     report = dict(schema="heptatorch.original326.complete-input-preparation.v1",
         status="PASS_COMPLETE_ORIGINAL326_SOURCE_AND_REFERENCE_PREPARATION_ONLY",
