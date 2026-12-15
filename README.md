@@ -16,8 +16,10 @@ the native correction passes that unchanged full population and the separate
 432-case boundary matrix. A second correction keeps no-binding gradient
 queries from selecting an autograd session family.
 
-All 21,951 complete expand Owner observations are retained losslessly and
-independently reconstructed, including their entire lengths and hashes.
+The completed expand run losslessly stored and reconstructed all 21,951
+complete Owner observations, including their entire lengths and hashes.
+An executor reset later cleared those raw local captures; the committed
+result summaries and whole-report identities remain available.
 The [aggregate record](reports/unified2191_v1/local-integration.json) binds
 every gate to source and executable identities. Local shared dependency scope,
 per-family graph restrictions and remaining full-PyTorch work are explicit.
