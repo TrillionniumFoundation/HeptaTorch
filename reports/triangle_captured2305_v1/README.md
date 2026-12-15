@@ -3,9 +3,9 @@
 The native2305 application combines the fixed captured2299 training implementation
 with the unchanged corrected triangular kernels. It passes all 4,944 frozen
 triangular comparisons and complete raw replay, the entire original functional
-SGD120 training gate, all original captured-exception96 cases, and the new
-twelve-session allocation/recovery gate on the
-same exact executable.
+SGD120 training gate, all original captured-exception96 cases, all original
+owned momentum/maximize/view276 cases, and the twelve-session
+allocation/recovery gate on the same exact executable.
 
 | Completed local gate | Result on exact2305 |
 | --- | --- |
@@ -18,6 +18,8 @@ same exact executable.
 | Original SGD Owner replay | All 9,720 observations and 6,794,513,280 logical Owner bytes reconstructed |
 | Original captured-exception96 | 960 actual reference events, 384 step effects, 72 caught exceptions, 76 updates and 296 None steps; zero mismatches |
 | Captured96 complete Owner replay | 13,206 native frames, 1,512 Owner refusals, all 23,596 snapshots and 16,494,170,304 logical bytes read; corrupted-copy control rejected |
+| Original owned momentum/maximize/views276 | 168 momentum, 96 maximize and 12 genuine views; 1,320 updates, 792 None steps, 5,088 exact Owner refusals, 27,852 frames; zero numerical mismatches |
+| Owned276 complete Owner replay | All 39,756 snapshots and 27,780,960,960 logical bytes read; five complete original subprocesses exit 0 |
 | Allocation failures and recovery | Six dtypes and both actions; 36 actual allocation failures, 12 same-child recoveries, 96 frames and 48 rollback frames |
 | Resource pure replay | All 255 original files and 92,271,168 logical Owner bytes read; a changed-count control is rejected |
 
@@ -79,12 +81,19 @@ both complete cold builds before and after native execution and raw replay.
 Historical atomic-mode0 state gaps remain separately recorded; this result
 qualifies the captured-mode96 population.
 
+The [owned276 wrapper and unchanged original gates](../../tests/triangle_captured_training_v1/OWNED276.md)
+add all 168 momentum cases, all 96 maximize cases, and all 12 genuine momentum
+view lifetimes. Their 17 original source/dependency files are unchanged, with
+zero image-admission edits. The numerical gates use their original keep-going
+option while retaining the original final failure decision. Every case passes,
+and every Owner snapshot is reconstructed by the original readers. The
+historical mode-0 state differences remain a separate open scope.
+
 ## Remaining acceptance
 
-Remaining owned momentum/maximize and view lifetimes,
-complete backward/family regression, and the full original35-group corpus each
-need their own current-image result. The original functional SGD120 result does
-not close those other gates. Independent CI for the earlier triangular2275
+The complete backward/family regression and full original35-group corpus each
+need their own current-image result. The functional SGD120, captured96 and
+owned276 results establish their declared populations on this image. Independent CI for the earlier triangular2275
 image passed; independent CI for this combined2305 image is tracked separately.
 
 Triangular backward and out/in-place variants, full frontend and dispatcher
