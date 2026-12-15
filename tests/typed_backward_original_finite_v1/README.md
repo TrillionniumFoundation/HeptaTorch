@@ -2,15 +2,13 @@
 
 This is a new native regression over the **unchanged 136 leaf and 148 chain input recipes**. It imports the original independent integer IEEE models and checks all 17 tensor fields. It does not modify the original recipes, expected results, reference archives, qualification scripts, or build bindings.
 
-## Execution evidence at introduction
+## Reviewed complete execution
 
-The native run used the freshly built 2071 executable with SHA-256 3ae131438dd35e6b2bd8d682ec9f604735560368daf945fa39ff79189cd34284. The last report that was directly read contained **267 completed cases out of 284**, with no failure: all 136 leaf cases and the first 131 chain cases. The remaining BFloat16 depth-64 case was still emitting native transport frames.
+A fresh run on the reconstructed 2071 native executable completed all **284 cases** with process exit code 0. The final report was read and checked after completion: 136 leaf cases and 148 chain cases, including 252 unchanged finite cases, 24 retained refusals and 8 explicit nonfinite migrations. It executed 1,174 backward calls, 2,026 whole-Owner rollback checks and 12,362 native frames, with 17,428 full 17-field tensor images. All 284 cases ended with the expected empty live object populations across the eight Owner tables.
 
-The execution environment then became unavailable. The already-running process was subsequently polled and returned **exit code 0**. Its stdout and stderr had been redirected to retained local files, so the poll supplied no final counts. The final report could not be reopened after the environment went offline. Therefore the reviewed evidence remains **partial at 267/284**, with a successful process exit recorded separately; a reviewed full284 result is not claimed by this introduction.
+`local-validation2071.json` records the reviewed totals, frozen input and producer identities, the final report SHA-256, and the complete native ELF SHA-256 `3ae131438dd35e6b2bd8d682ec9f604735560368daf945fa39ff79189cd34284`. The reconstructed source and ELF reproduce the earlier build exactly. This fresh 379-second execution supersedes the introduction's interrupted 267/284 evidence review; it does not recover or relabel that lost record.
 
-The interrupted evidence review concerns this native regression. No local Torch installation was available, and no actual Torch comparison is claimed. A six-case diagnostic execution had previously completed successfully, including both leaf and chain cases and explicit infinity migrations. An independent read-only review confirmed that this runner preserves the frozen finite models, separates nonfinite migrations, and keeps refusal rollback checks.
-
-The intended final report path in that execution environment is /tmp/heptatorch_d911/backward_tests/frozen2071-full/report.json. Raw requests, responses, compressed Owner snapshots, producer copies, and per-case events were retained alongside it. Recover and review the final record, or execute a fresh complete run, before promoting the evidence to a reviewed full284 pass.
+This suite uses the frozen independent mathematical models and does not import Torch. Actual Torch comparison remains a separate gate. The unified 2185 executable is undergoing a separate complete execution of the same regression; the 2071 result does not imply a pass for a different source or ELF.
 
 ## Exact populations and migrations
 
