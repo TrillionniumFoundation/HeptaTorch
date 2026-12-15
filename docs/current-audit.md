@@ -1,5 +1,15 @@
 # 当前 HIA 重写审计
 
+## slice_scatter60007 新HIA与自身43冷构建（提交批次270）
+
+[完整实现与当前状态](../tools/current_runtime/rankn_slice_scatter60007_v1/STATUS.md)固定2387父源17a1ae4，追加6个HIA函数并只替换root dispatcher；其余2386体，包括全部60006函数，逐字保持。完整2393源7436579字节／943f9cae，SOURCE实际0：25343块／103316指令／43单元；原typed检查7体／44块／233指令／最多10块参数。ROOT执行原组合器独立重生成完整源，全部39源、完整父逆及113个原SOURCE档成员33322794字节通过。
+
+实现先完整复制规范满storage的F32 base，再仅覆盖选中slice；空slice保留原base，src形状逐维相等，不接受广播。None、负边界、负dim和正step按明确语义处理。signed stride／offset／round-up有限范围与PyTorch公共错误分别记录。60007_tensor在共用base_admit之前已有两输入独立F32 guard；与六dtype60006合并仍须显式生成新源码和重新验证，不继承独立父结果。
+
+唯一own-cold exec会话89923实际exit0、完整双流且stderr0；43个新对象、44次编译／链接、135完整产物，未复用旧对象，得到9064448字节ELF／2dbac393a3e338a71e7feaa60002e5e32a03f60720ff57daa5e108de75804d1c。ROOT重组20个原载体并核验286个文件97036719字节的完整正文、模式和原整数物理身份；原source与builder全输入、全部对象／工具流、完整ELF和原135产物reader结果逐项相等。36到43单元读取器保留完整原体逆像；原参数16、映像16MiB和链接输入32MiB限额保留。
+
+原source README与source-lock保持冻结原件；后续阶段状态写入独立STATUS.md。新cold只授予该精确源码的构建资格，未执行产出ELF或Torch。public finite／pure／直接官方、Version／is_view与完整声明仍待，默认800／15及完整0／2590、0／688、0／17保持。
+
 ## select_scatter60006 F32自身58生命周期及完整重放（提交批次269）
 
 [原生与pure原件](../evidence/select-scatter60006-f32-public-finite-local-v1/README.md)使用原2387 HIA和自身026dab ELF。20正常配方×2释放顺序，加9独立控制×2，全部58原生与完整pure过程exit0；1140帧／1732完整Owner／672快照／11424字段，916组有向关系共3664个值。接受样本涵盖scalar、nonselected empty、offset／gapped／zero-stride与shared src；4类公开参数错误和5类有效实现域外控制分列，不将域外拒绝写成PyTorch错误。
