@@ -106,6 +106,34 @@ then requires the resulting 7,999,488-byte executable to match SHA-256
 Process outputs, intermediate programs and inverse reports remain available;
 failed runs retain their partial outputs.
 
+## Bounded memory for complete file identities
+
+`identity()` reads every file byte in 1 MiB blocks and retains the original
+byte-count, SHA-256 and Git blob SHA-1 fields. The Git digest still includes
+the complete `blob <size>\0` header. File size, descriptor identity, modification
+time and change time are checked across the read, and the final path must still
+refer to the same file. The final whole-input recheck remains required.
+
+`verify_identity.py` reverses the new function and sole added import to recover
+the complete original build source with SHA-256
+`c9aac79a528ad4fd3ce4e6f29f36d1d5c94809f9cc3649b46e7b6a862b5461ca`.
+It compares the original and streamed identities at nine size boundaries,
+rejects three changes made during a read, and compares both implementations
+in fresh processes against an actual large file:
+
+```sh
+python3 -I -S -B tools/current_runtime/typed_chain2077_recovery_v1/verify_identity.py \
+  --large-file /absolute/path/to/node \
+  --output /absolute/new/identity-check
+```
+
+The retained `streamed-identity-observed.json` records a 129,068,136-byte Node
+executable with identical results in both processes. Observed peak RSS was
+274,648 KiB for the original implementation and 28,628 KiB for the streamed
+implementation. This verifies file identity and its memory behavior. It does
+not establish why an earlier process was killed, or qualify the complete
+default reconstruction or the native application.
+
 ## Current validation boundary
 
 `local-build-receipt.json` summarizes a fresh reconstruction, original formal

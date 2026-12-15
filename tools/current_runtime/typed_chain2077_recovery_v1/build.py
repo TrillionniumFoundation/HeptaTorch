@@ -3,6 +3,7 @@
 import argparse
 import hashlib
 import json
+import os
 from pathlib import Path
 import re
 import shutil
@@ -52,7 +53,28 @@ def pin(raw):
 
 
 def identity(path):
-    return pin(Path(path).read_bytes())
+    path = Path(path)
+    sha256 = hashlib.sha256()
+    git_blob = hashlib.sha1()
+    total = 0
+    stable = lambda stat: (stat.st_dev, stat.st_ino, stat.st_size,
+                           stat.st_mtime_ns, stat.st_ctime_ns)
+    with path.open("rb") as stream:
+        before = os.fstat(stream.fileno())
+        git_blob.update(b"blob " + str(before.st_size).encode() + b"\0")
+        while True:
+            block = stream.read(1024 * 1024)
+            if not block:
+                break
+            total += len(block)
+            sha256.update(block)
+            git_blob.update(block)
+        after = os.fstat(stream.fileno())
+        need(total == before.st_size and stable(before) == stable(after)
+             and stable(after) == stable(path.stat()),
+             "complete file unchanged during identity read: " + str(path))
+    return dict(bytes=total, sha256=sha256.hexdigest(),
+                git_blob_sha1=git_blob.hexdigest())
 
 
 def write(path, raw):
