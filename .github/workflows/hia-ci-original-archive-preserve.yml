@@ -1,0 +1,65 @@
+{
+  "name": "HIA exact original CI archive preservation",
+  "on": {
+    "workflow_dispatch": {},
+    "push": {
+      "branches": [
+        "codex/hia-ci-preserve-*"
+      ],
+      "paths": [
+        ".github/workflows/hia-ci-original-archive-preserve.yml"
+      ]
+    }
+  },
+  "permissions": {
+    "actions": "read"
+  },
+  "jobs": {
+    "preserve": {
+      "runs-on": "ubuntu-24.04",
+      "timeout-minutes": 20,
+      "steps": [
+        {
+          "name": "Download the exact original official archive and verify every split byte",
+          "env": {
+            "GH_TOKEN": "${{ github.token }}"
+          },
+          "run": "set -euo pipefail\ncurl --fail --silent --show-error --location --proto '=https' --retry 3 --retry-delay 3 --header \"Authorization: Bearer ${GH_TOKEN}\" --header 'Accept: application/vnd.github+json' --header 'X-GitHub-Api-Version: 2022-11-28' 'https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/actions/artifacts/16894338759/zip' --output original.zip\npython3 -I -S -B - <<'PY'\nfrom pathlib import Path\nimport hashlib,json\nsource=Path('original.zip')\nexpected='c2c37e2cb99310a36eacc1d7d90fa496a1cceb87fc968c4f6e4d0a63b7676c63'\nassert source.stat().st_size==599774253\nparts=Path('parts');parts.mkdir()\nrecords=[];full=hashlib.sha256();total=0\nwith source.open('rb') as src:\n for index in range(3):\n  path=parts/f'original-49565876832.zip.part-{index:03d}'\n  h=hashlib.sha256();size=0\n  with path.open('xb') as dst:\n   while size<268435456:\n    block=src.read(min(1048576,268435456-size))\n    if not block:break\n    dst.write(block);h.update(block);full.update(block);size+=len(block);total+=len(block)\n  assert size>0\n  records.append({'filename':path.name,'bytes':size,'sha256':h.hexdigest()})\n assert src.read(1)==b''\nassert total==599774253 and full.hexdigest()==expected\njoined=hashlib.sha256()\nfor record in records:\n h=hashlib.sha256();n=0\n with (parts/record['filename']).open('rb') as src:\n  while block:=src.read(1048576):h.update(block);joined.update(block);n+=len(block)\n assert h.hexdigest()==record['sha256'] and n==record['bytes']\nassert joined.hexdigest()==expected\nmanifest={'schema':'heptatorch.original-ci-archive.split-preservation.v1','status':'PASS_ALL_ORIGINAL_ZIP_BYTES_PRESERVED','source_run_id':49565876832,'source_artifact_id':16894338759,'original_bytes':total,'original_sha256':expected,'parts':records,'joined_full_sha256_verified':True,'native_or_torch_executed':False}\n(parts/'original-49565876832.manifest.json').write_text(json.dumps(manifest,sort_keys=True,indent=2)+'\\n')\nprint(json.dumps(manifest,sort_keys=True))\nPY"
+        },
+        {
+          "name": "Retain original ZIP part 0",
+          "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "with": {
+            "name": "original-49565876832-part-000",
+            "path": "parts/original-49565876832.zip.part-000\nparts/original-49565876832.manifest.json",
+            "compression-level": 0,
+            "if-no-files-found": "error",
+            "retention-days": 14
+          }
+        },
+        {
+          "name": "Retain original ZIP part 1",
+          "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "with": {
+            "name": "original-49565876832-part-001",
+            "path": "parts/original-49565876832.zip.part-001\nparts/original-49565876832.manifest.json",
+            "compression-level": 0,
+            "if-no-files-found": "error",
+            "retention-days": 14
+          }
+        },
+        {
+          "name": "Retain original ZIP part 2",
+          "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "with": {
+            "name": "original-49565876832-part-002",
+            "path": "parts/original-49565876832.zip.part-002\nparts/original-49565876832.manifest.json",
+            "compression-level": 0,
+            "if-no-files-found": "error",
+            "retention-days": 14
+          }
+        }
+      ]
+    }
+  }
+}
