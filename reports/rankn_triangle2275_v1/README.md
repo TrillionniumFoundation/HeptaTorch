@@ -93,3 +93,24 @@ remain implementation work. Subsequent unified training images require their
 own native execution; this result does not transfer to them by function count
 or source inclusion. Whole-PyTorch acceptance remains governed by
 [`full-acceptance.json`](../../compatibility/full-acceptance.json).
+
+## Independent CI completed
+
+[Official run49565876832](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/49565876832)
+completed successfully on the corrected implementation commit. It rebuilt the
+fixed HIA compiler and both linkers, reconstructed the full parent source,
+cold-built both applications, collected fresh actual Torch references and passed
+all 4,944 native cases and complete replay. Its final private-environment check
+verifies all 17,467 installation files, including 12,567 official Torch members;
+all eleven dependency wheels and actual imports also pass. Every application
+input and both complete product inventories are rechecked after execution.
+
+The [independent CI record](independent-ci.json) binds the exact source and ELF
+to the official successful job, all original reports and the complete archive.
+All 77,193 archive members / 2,025,606,822 uncompressed bytes were completely
+read through ZIP CRC and SHA checks. The 599,774,253-byte original ZIP exceeds
+the Library single-file limit and is retained as three verified original-byte
+parts with a reconstruction script. The reconstructed complete ZIP matches the
+official SHA-256 `c2c37e2cb99310a36eacc1d7d90fa496a1cceb87fc968c4f6e4d0a63b7676c63`.
+The first failed CI archive remains independently retained. This new result
+qualifies the declared triangular2275 gate; it does not transfer to later images.

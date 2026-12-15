@@ -1,5 +1,28 @@
 # HeptaTorch
 
+## Shared triangular and captured-training image (2026-12-15)
+
+The **2305-function HIA image** combines the corrected six-dtype rank-N
+`tril`/`triu` implementation with captured optimizer state handling. On one
+exact new source and executable, all 4,944 triangular cases, all 120 original
+functional SGD cases, all 96 original captured-exception cases, and 12 real
+allocation-failure/recovery sessions pass. The unchanged captured gate checks
+960 reference events and 72 caught exceptions, including their partial state
+effects; its complete Owner replay reads 23,596 snapshots.
+
+Both declared local build routes produce identical source and native artifacts.
+The final post-execution reader checks 1,020 complete files and 28 original
+reports. [The shared-image record](reports/triangle_captured2305_v1/README.md)
+retains the exact inputs, raw gate reports, and remaining acceptance work.
+Its independent full-history cold CI and remaining original training gates
+are being completed separately.
+
+The independent **triangular2275** CI has also completed successfully, including
+fresh actual-Torch references, all 4,944 native cases, complete raw replay, and
+private-environment/build rechecks. [Run 49565876832](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/49565876832)
+and its [full original-byte record](reports/rankn_triangle2275_v1/independent-ci.json)
+retain all 77,193 archive members. Whole-PyTorch acceptance remains HOLD.
+
 ## Native rank-N triangular operators (2026-12-15)
 
 The new HIA `tril`/`triu` extension passes all **4,944 frozen actual-Torch
