@@ -2,6 +2,18 @@
 
 完整目标由 [full-acceptance.json](../compatibility/full-acceptance.json) 固定。默认应用仍是已独立验收的 800 函数／15 单元；后继函数数表示内部源码规模，不是已完成的 PyTorch 声明数。当前完整原生声明、导数和系统合同闭合数仍为 **0／2,590、0／688、0／17**。
 
+## 原2077 F64完整验收失败已确认（随提交批次215保全）
+
+[原49486911778](../evidence/f64-view2077-original1124-failure-v1/README.md) attempt1／job152343781186／head015ec392终态failure。ROOT整读原API、全部步骤和127100字节日志；SOURCE、两cold、120完整比较、官方安装成功，原总报告1124例／1175会话／55551帧／391954检查，唯一failures成员packet-controls。失败为wire111 direct-view后接原suffix125时的状态断言；现有日志未给该帧实际状态与Owner正文，不能判断为事务破坏或靠改预期消除。原记录完整保存，后续取原compact做因果定位；未rerun、未宣称完整资格。
+
+## Saved2090正式SOURCE与独立双冷构建入口（提交批次215）
+
+[九份完整生产源码](../evidence/typed-saved2090-formal-source-cold-v1/README.md)以冻结2090建立typed_saved2090_v1 profile，完整绑定2077父体、两替换／十三新增／2075不变函数及全部原签名和前身command。原SOURCE实际执行原Python解析器与分区器，确认2090函数／22845块／90104指令／38单位，完整保存25输入、44生成身份、48输出正文和原partition双EOF。
+
+完整25325242字节胶囊保留84唯一UTF8体、31仓库文件和91原物理记录，三carrier已完整保存；6960672字节原工具二进制归档独立绑定。原最终checker首次因adapter参数数目不合原expected SHA接口而失败；最窄修正严格验证该SHA，完整失败及正逆保留，九生产源未改。ROOT独立执行同一最终19903字节完整checker，exit0、stderr空，11618字节结果逐字一致。
+
+该检查完整覆盖六模块／文档正逆、37原helper、所有38单位原validator、120读取器逆像、13 Python AST及8 Bash正文。ROOT另绑定当前214树23既有输入与本次7新输入。原512MiB最低磁盘、1.5GiB地址空间、900秒CPU、8MiB映像／栈及16参数门保持。新workflow有31精确push路径，独立SOURCE、两个全新38对象＋一链接目录和120全产物比较，共78工具进程。新CI结果及实际ELF仍待其原运行，Saved36与Owned-SGD分别继续2090严格验收。默认800／15及完整合同0／2590、0／688、0／17不变。
+
 ## Saved额外13＋独立6控制与2077原compact完整回放（提交批次214）
 
 [Saved额外控制](../evidence/typed-saved219-controls19-local-v1/README.md)补足原36没有覆盖的仅Saved存活、最后Saved释放和旧46–56／新219混合隔离。原19在第14个真实AD输入上得到9、原harness预期7，因此原运行仍FAILED；已有十二保活＋一混合例完整完成。源码确认rank-N严格lookup在requires_grad处返回9，独立六例只修正harness状态及使用已有AD leaf/view释放入口，原六配方不变，前十三和原36未重跑。
