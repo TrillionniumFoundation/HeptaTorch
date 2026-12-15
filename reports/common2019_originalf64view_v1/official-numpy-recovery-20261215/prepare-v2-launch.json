@@ -1,0 +1,36 @@
+{
+  "audit_recorded": true,
+  "job": {
+    "args": [
+      "-I",
+      "-S",
+      "-B",
+      "-c",
+      "import fcntl,hashlib,json,os,stat,sys,time,traceback,types\nfrom pathlib import Path\nSOURCE=Path(\"/data/heptatorch-1b03-f64-view-common2019-official-numpy-src-v2\")\nPREFIX=Path(\"/data/heptatorch-1b03-f64-reference-official-numpy-v1/private\")\nRECOVERY=Path(\"/data/heptatorch-1b03-f64-reference-official-numpy-target-v3\")\nOUT=Path(\"/data/heptatorch-1b03-f64-official-numpy-prepare-v2\")\nMANIFEST_SHA=\"1bc42a8aace60150295862f442593fea47e5d136f2f1023e8a4a96efcf372166\"\nDRIVER_SHA=\"bc1342b79326a78643f4161595ffb157e79e2e93629a63c6bc77972aa5e8e2b4\"\nSUPERVISOR_SHA=\"36e3432deac48085ba0586c85547cee8432d1533c5915238db2439b43dbca523\"\ndef need(ok,message):\n if not ok:raise ValueError(message)\ndef sha(raw):return hashlib.sha256(raw).hexdigest()\ndef dump(path,value):path.write_text(json.dumps(value,sort_keys=True,indent=2,allow_nan=False)+\"\\n\")\ndef load_module(path,name,expected):\n raw=path.read_bytes();need(sha(raw)==expected,\"complete fixed producer\")\n m=types.ModuleType(name);m.__file__=str(path);sys.modules[name]=m\n exec(compile(raw,str(path),\"exec\",dont_inherit=True,optimize=0),m.__dict__);return m\nOUT.mkdir(exist_ok=False);(OUT/\"processes\").mkdir()\nreport=dict(status=\"FAIL\",native_executed=False,Torch_executed=False,original_gate_executed=False)\nbefore=None;lock=(PREFIX/\"strict-oracle.lock\").open(\"r+b\")\ntry:\n recovery=json.loads((RECOVERY/\"report.json\").read_bytes())\n need(recovery[\"status\"]==\"PASS_INDEPENDENT_OFFICIAL_NUMPY_INSTALL_COPY_AND_FULL_PREFIX_CUSTODY\"\n      and recovery[\"pip_process\"][\"exit_code\"]==0 and recovery[\"complete_shared_private_before_after_equal\"]\n      and recovery[\"new_manifest\"][\"sha256\"]==MANIFEST_SHA and recovery[\"derived_driver_sha256\"]==DRIVER_SHA,\n      \"actual complete genuine-official-NumPy recovery\")\n driver=load_module(SOURCE/\"tests/common2019_originalf64view_official_numpy_v2/driver.py\",\"f64_prepare_new_driver\",DRIVER_SHA)\n manifest_raw=(RECOVERY/\"private-installation-manifest.json\").read_bytes()\n need(sha(manifest_raw)==MANIFEST_SHA,\"complete new physical-copy provenance\")\n manifest=json.loads(manifest_raw);need(len(manifest)==17481,\"complete new member population\")\n def inventory():\n  paths={str(p.relative_to(PREFIX)):p for p in PREFIX.rglob(\"*\") if p.is_file() or p.is_symlink()}\n  need(set(paths)==set(manifest)|{\"strict-oracle.lock\"},\"whole current private census\")\n  result={}\n  for name,p in sorted(paths.items()):\n   row=driver.stable(p)\n   expected=manifest[name] if name!=\"strict-oracle.lock\" else dict(bytes=0,sha256=sha(b\"\"),mode=420)\n   need({k:row[k]for k in (\"bytes\",\"sha256\",\"mode\")}=={k:expected[k]for k in (\"bytes\",\"sha256\",\"mode\")},\"entire current private byte identity\")\n   result[name]=row\n  return result\n fcntl.flock(lock,fcntl.LOCK_EX)\n before=inventory();dump(OUT/\"private-before.json\",before)\n S=load_module(SOURCE/\"tests/current_runtime_process.py\",\"f64_prepare_exact_supervisor\",SUPERVISOR_SHA)\n argv=[str(PREFIX/\"bin/python3.12\"),\"-B\",str(SOURCE/\"tests/pinned_reference_custody.py\"),\"--prepare-installed\",\"--repository\",str(SOURCE),\"--wheel\",str(SOURCE/\"build/pytorch-reference-wheel.whl\")]\n dump(OUT/\"processes/request.json\",dict(argv=argv,cwd=str(SOURCE),timeout_seconds=1200,environment=dict(PATH=os.defpath,LANG=\"C.UTF-8\",LC_ALL=\"C.UTF-8\")))\n receipt=S.execute(argv,OUT/\"processes\",1200,cwd=SOURCE,mirror_stderr=False)\n dump(OUT/\"processes/process.json\",receipt)\n need(receipt[\"argv\"]==argv and receipt[\"started\"] and receipt[\"exit_code\"]==0 and receipt[\"stdout_EOF\"] and receipt[\"stderr_EOF\"]\n      and not receipt[\"forced_cleanup\"] and not receipt.get(\"timed_out\") and not receipt.get(\"execution_error\")\n      and receipt[\"cleanup_errors\"]==[] and receipt[\"running_descendants_after_cleanup\"]==[] and receipt[\"terminated_process_groups\"]==[],\n      \"whole real original installed preparation process\")\n for stream in (\"stdout\",\"stderr\"):\n  row=driver.stable(OUT/\"processes\"/(\"runner.\"+stream));need(row[\"bytes\"]==receipt[stream+\"_bytes\"] and row[\"sha256\"]==receipt[stream+\"_sha256\"],\"whole preparation stream\")\n prepared=json.loads((OUT/\"processes/runner.stdout\").read_bytes())\n need(prepared[\"installed_members\"]==12567 and prepared[\"installed_bytes\"]==751277549\n      and prepared[\"native_executed\"] is False and prepared[\"Torch_executed\"] is False,\"actual whole original installed snapshot preparation\")\n after=inventory();dump(OUT/\"private-after.json\",after)\n need(before==after and (RECOVERY/\"private-installation-manifest.json\").read_bytes()==manifest_raw,\"all17482 new private bytes/modes/physical entities unchanged\")\n report.update(status=\"PASS_ORIGINAL_F64_OFFICIAL_NUMPY_REFERENCE_PREPARATION\",original_installed_preparation=prepared,\n  complete_private_files=17482,complete_private_before_after_equal=True,private_manifest_sha256=MANIFEST_SHA,\n  genuine_official_numpy_receipt=driver.stable(RECOVERY/\"official-numpy-install.json\"),\n  complete_original_source_driver_inverse=json.loads((SOURCE/\"tests/common2019_originalf64view_official_numpy_v2/driver-inverse.json\").read_bytes()))\nexcept BaseException as error:report[\"error\"]=dict(type=type(error).__name__,message=str(error),traceback=traceback.format_exc())\nfinally:\n dump(OUT/\"report.json\",report);fcntl.flock(lock,fcntl.LOCK_UN);lock.close()\nprint(json.dumps(report,sort_keys=True))\nraise SystemExit(0 if report[\"status\"]==\"PASS_ORIGINAL_F64_OFFICIAL_NUMPY_REFERENCE_PREPARATION\" else 1)\n"
+    ],
+    "created_unix_ms": 1797338234373,
+    "cwd": null,
+    "env_keys": [],
+    "executable": "/usr/bin/python3.12",
+    "execution_mode": "operator",
+    "host": "desktop",
+    "id": "1a279b4fe05-10ced-1d6a8",
+    "idempotency_key": "heptatorch-1b03-f64view-original-custodian-new-official-numpy-prefix-v2",
+    "launch_error": null,
+    "launch_state": "launched",
+    "remote_job_dir": "/home/qian-qi/.local/state/hepta-runtime-mac-worker/jobs/1a279b4fe05-10ced-1d6a8",
+    "request_digest": "0dd2b609d4f7736689327194ac0d551ca42b3fe76ceef2d3b49dcd46e3d8a476",
+    "request_fingerprint": 996058620946248550,
+    "ssh_target": "desktop-ts",
+    "system_jobctl": false,
+    "unit": "hepta-runtime-job-1a279b4fe05-10ced-1d6a8"
+  },
+  "launch": {
+    "backend": "systemd",
+    "launcher_pid": null,
+    "ok": true,
+    "unit": "hepta-runtime-job-1a279b4fe05-10ced-1d6a8"
+  },
+  "local_record_pending": false,
+  "reused": false
+}
