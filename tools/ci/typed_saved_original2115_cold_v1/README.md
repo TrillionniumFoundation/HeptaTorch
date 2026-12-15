@@ -1,0 +1,15 @@
+# SavedOriginal2115 formal SOURCE and two complete cold builds
+
+This independent entry binds the published2115 source, its exact2090 parent and the complete seven-replacement/25-addition inverse. All2083 other full bodies and all2090 original function signatures remain exact. The published18 whole-function derivations, five retained delegate bodies and73 explicitly protected219/AD numerical bodies are checked in addition to the complete source population.
+
+The source stage executes the original frozen Python parser and partitioner. It checks2115 functions,23137 blocks,91728 instructions,37 core units plus two support units. Its28 full source inputs produce45 generated files, three original supervised-process files and the final report (49 total). No compiler, linker, Tensor or Torch runs in this stage.
+
+Each cold stage rereads70 complete inputs and seven generated tool/source/evidence files, recovers the two fixed tools from all3545 original archive members, and creates39 new objects plus one link. The portable builder independently binds45 inputs. No old object or ELF is reused. The full123 artifact population is39 triples plus runtime, link request, ELF, link stderr and two complete tool copies. build.json and manifest.json are bound separately. The pair stage replays SOURCE plus both builds and uses the original reader predicates for all123 bytes, independent inodes, complete streams, exact nanosecond metadata, stack limits and actual execution receipts.
+
+Resource limits stay unchanged:1536MiB address space,900s per process,64MiB per file,512MiB free-capacity minimum,8MiB image,16 parameters,3 results,32MiB link input. Parent archive,compiler,linker,parser,partitioner,supervisor,stack inspector and original artifact-reader bytes stay unchanged.
+
+Every future actual slot is null in the immutable source contract. Actual SOURCE, each cold result, pair, ELF,native16,pure16,raw reference16 and comparison must be independently bound in later evidence. The old local2115 cold result is an ancestor only. This workflow never executes the candidate or Torch and never obtains native numerical qualification.
+
+Wire219 is the explicit detached-unpack contract, including its original36 recipes. Wire220 is the bounded original-noAD-root contract: Saved privately retains the original Tensor node/UID; public unpack acquires that same Tensor or republishes its public handle. Actual autograd restoration is excluded. The original16 recipes and raw official16 observer are separate downstream artifacts and are not replaced by detached219 results.
+
+Identity stages have no self-hash cycle: published HIA/inverse and frozen parser produce the source contract/own inverse/partition; those bind the build helper and artifact reader; source binds build; pair binds source/build; workflow binds all33 complete inputs. Receipts are external, never backfilled into frozen source. The workflow self path plus all33 exact dependencies trigger it on the actual closure branch. Every original output, failure record, stream and complete source is archived; finalized artifact ID and digest remain required.

@@ -2,6 +2,15 @@
 
 完整目标由 [full-acceptance.json](../compatibility/full-acceptance.json) 固定。默认应用仍是已独立验收的 800 函数／15 单元；后继函数数表示内部源码规模，不是已完成的 PyTorch 声明数。当前完整原生声明、导数和系统合同闭合数仍为 **0／2,590、0／688、0／17**。
 
+
+## SavedOriginal2115正式SOURCE与双冷构建入口（提交批次228）
+
+[九份正式源和完整审阅](../evidence/typed-saved-original2115-formal-source-v1/README.md)接入同次SOURCE／双39对象＋链接／80工具进程／123完整产物。原SOURCE eb106c实际exit0：2115函数／23137块／91728指令，28输入／45生成／49输出含报告。原checker30ff3f实际exit0，33固定输入、13＋1 AST、8 shell／11步骤、9模块整逆及29原helper全部检查。
+
+ROOT核2090→2115的7替换／25新增／2083完整不变、73保护函数和全部原ABI；saved_release唯一声明文本差异只涉及标签，类型／返回值／effects保持，旧体完整委派。35份当前输入／22056531字节绑定通过；补齐缺失的冻结draft原件，仅为读取依赖，不执行为产品生成器。完整历史155成员／43197944字节由原读取器核验，ROOT另核完整carrier与解码哈希，未重新执行该原件。
+
+首次SOURCE失败、全部原执行SDK、原检查器／结果、历史manifest及完整正逆均保留。资源和8MiB／16参数／3结果不扩大；未来CI的SOURCE／dual-cold／pair／ELF／native／pure／reference／comparison均未绑定。新普通push执行待结果，原16例集成随后接入。默认800／15和完整合同0／2590、0／688、0／17保持。
+
 ## 原36集成归档接口修复（提交批次227）
 
 [完整失败及修复证据](../evidence/typed-saved2090-native36-archive-fix-v1/README.md)保留原run49503631640／job152400091482：步骤3–17全部SUCCESS，但两归档调用--path不符合真实--root／--include接口，exit2，最终FAILURE且artifact为空。SOURCE／双cold／官方36／native36／纯读／比较的阶段成功不替代完整原件验收。
