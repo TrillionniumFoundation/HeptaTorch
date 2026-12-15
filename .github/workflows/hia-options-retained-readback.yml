@@ -1,0 +1,189 @@
+name: Retained options2317 corrected census readback
+'on':
+  push:
+    branches:
+    - main
+    - hia/continuation-20261215
+    paths:
+    - .github/workflows/hia-options-retained-readback.yml
+    - tests/options_retained_readback_v1/**
+  workflow_dispatch: null
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: hia-options-retained-readback-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  retained-artifact-only:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+    - name: Check out the new explicit readback consumer
+      uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+      with:
+        persist-credentials: false
+        fetch-depth: 1
+        sparse-checkout-cone-mode: false
+        sparse-checkout: |
+          /tests/options_retained_readback_v1/
+          /.github/workflows/hia-options-retained-readback.yml
+    - name: Admit and preserve the complete new consumer outside the original workspace
+      run: |
+        python3.12 -I -S -B - <<'PY'
+        import hashlib, json, os, subprocess
+        from pathlib import Path
+        root = Path.cwd()
+        output = Path(os.environ["RUNNER_TEMP"]) / "hia-options-retained-readback/consumer"
+        output.mkdir(parents=True, exist_ok=False)
+        commit = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
+        assert commit == os.environ["GITHUB_SHA"]
+        files, original_paths = {}, {}
+        for relative in (
+            "tests/options_retained_readback_v1/readback.py",
+            "tests/options_retained_readback_v1/README.md",
+            ".github/workflows/hia-options-retained-readback.yml",
+        ):
+            source = root / relative
+            assert source.is_file() and not source.is_symlink()
+            raw = source.read_bytes()
+            if source.suffix == ".py":
+                assert hashlib.sha256(raw).hexdigest() == "f868c86c5a783a3eb806fbf2af01a1ec38554fbd5e6d016a2041cfbe26f89209"
+                compile(raw, str(source), "exec", dont_inherit=True, optimize=0)
+            target = output / source.name
+            with target.open("xb") as stream:
+                stream.write(raw)
+            assert target.read_bytes() == source.read_bytes() == raw
+            files[str(target)] = dict(bytes=len(raw), sha256=hashlib.sha256(raw).hexdigest())
+            original_paths[str(target)] = relative
+        report = dict(status="PASS_RETAINED_READER_SOURCE_ADMISSION", consumer_commit=commit,
+                      files=files, original_repository_paths=original_paths,
+                      complete_sources_copied_unchanged=True, syntax_compiled=True,
+                      native_executed=False, torch_executed=False)
+        with (output / "source-admission.json").open("x") as stream:
+            json.dump(report, stream, sort_keys=True, indent=2)
+            stream.write("\n")
+        print(report["status"])
+        PY
+    - name: Restore the exact original producer source checkout at its original absolute path
+      uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+      with:
+        ref: c6a6097980665be90f488de6877337b1d551add8
+        persist-credentials: false
+        fetch-depth: 1
+        sparse-checkout-cone-mode: false
+        sparse-checkout: |
+          /*
+          !/*/
+          /tools/
+          /tests/
+          /compatibility/
+          /validation/native-modules.json
+          /validation/native-owned-modules.json
+          /validation/native-owned-sessions.json
+          /validation/native-stack-budget.json
+          /validation/owned-module-package.sha256
+          /validation/owned-session-package.sha256
+          /validation/stack-budget-package.sha256
+          !*.tar
+          !*.tar.gz
+          !*.tar.xz
+          !*.tgz
+          !*.zip
+          !*.whl
+          !*.bin
+          !*.o
+          !*.so
+    - name: Restore the exact original compiler source checkout
+      uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+      with:
+        repository: TrillionniumFoundation/Hepta
+        ref: f33d8da316de8fdf27b504371f1a5310997ff548
+        path: .toolchain/hepta
+        persist-credentials: false
+        fetch-depth: 1
+        sparse-checkout: |
+          hepta
+          tools
+          examples/hia_bootstrap
+          docs
+    - name: Read the fixed original ZIP and rerun complete aggregate and physical evidence predicates
+      env:
+        GITHUB_TOKEN: ${{ github.token }}
+      run: |
+        python3.12 -I -S -B "$RUNNER_TEMP/hia-options-retained-readback/consumer/readback.py" \
+          --consumer-admission "$RUNNER_TEMP/hia-options-retained-readback/consumer/source-admission.json" \
+          --output "$RUNNER_TEMP/hia-options-retained-readback/result"
+    - name: Require retained numerical qualification and a separately identified corrected consumer
+      run: |
+        python3.12 -I -S -B - <<'PY'
+        import hashlib, json, os
+        from pathlib import Path
+        output = Path(os.environ["RUNNER_TEMP"]) / "hia-options-retained-readback/result"
+        report = json.loads((output / "report.json").read_bytes())
+        assert report["status"] == "PASS_RETAINED_OPTIONS2317_CORRECTED_CENSUS_AND_FULL_OWNER_READBACK"
+        assert report["original_run_id"] == 49563756834 and report["original_run_conclusion"] == "failure"
+        assert report["original_artifact_id"] == 16894539816
+        assert report["original_artifact_sha256"] == "e7cf25e888381fe1381426cffd3c9ef9bafe6ad642a3580dd7c7513ec34060a2"
+        assert report["original_all320_and_successful280_predicates_preserved"]
+        assert report["original_captured96_and_view12_predicates_preserved"]
+        assert report["exact_zip_and_all_restored_members_rechecked"]
+        assert report["unchanged_original_replay_results"] and report["fresh_private_corruption_refusals"] == 3
+        assert report["all_original_reports_and_producer_sources_unchanged"]
+        assert report["retained_original_reference_custody_predicates_passed"]
+        assert not report["fresh_native_execution"] and not report["fresh_torch_execution"]
+        assert not report["original_numerical_execution_claimed_fresh"]
+        assert not report["live_reference_installation_reverification_claimed"]
+        assert report["corrected_verifier"]["complete_original_byte_inverse"]
+        assert not report["corrected_verifier"]["original_producer_file_overwritten"]
+        assert report["corrected_verifier"]["executing_consumer"]["sha256"] == "4c853d11fa879d67a125b9ba2ff3df464d2d06da7f539c6e320682eeead852e3"
+        assert not report["full_pytorch_rewrite_complete"]
+        original = Path("/home/runner/work/HeptaTorch/HeptaTorch/tests/typed_owned_options_training_v1/verify.py")
+        assert hashlib.sha256(original.read_bytes()).hexdigest() == "4ea5e25025b654cd44617bc4e244d36a29effb797f033628a33eb5b2dd270eeb"
+        print(report["status"])
+        PY
+    - name: Upload original ZIP complete file census new readback reports and partial failures
+      id: evidence
+      if: always()
+      continue-on-error: true
+      uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      with:
+        name: hia-options-retained-readback-${{ github.run_id }}-${{ github.run_attempt }}
+        path: ${{ runner.temp }}/hia-options-retained-readback
+        if-no-files-found: error
+        compression-level: 0
+        retention-days: 30
+    - name: Retry a failed complete readback artifact upload once
+      id: evidence-retry
+      if: ${{ always() && steps.evidence.outcome == 'failure' }}
+      continue-on-error: true
+      uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      with:
+        name: hia-options-retained-readback-${{ github.run_id }}-${{ github.run_attempt }}-retry
+        path: ${{ runner.temp }}/hia-options-retained-readback
+        if-no-files-found: error
+        compression-level: 0
+        retention-days: 30
+    - name: Require a finalized retained-evidence artifact identity
+      if: always()
+      env:
+        PRIMARY_OUTCOME: ${{ steps.evidence.outcome }}
+        PRIMARY_ID: ${{ steps.evidence.outputs.artifact-id }}
+        PRIMARY_DIGEST: ${{ steps.evidence.outputs.artifact-digest }}
+        RETRY_OUTCOME: ${{ steps.evidence-retry.outcome }}
+        RETRY_ID: ${{ steps.evidence-retry.outputs.artifact-id }}
+        RETRY_DIGEST: ${{ steps.evidence-retry.outputs.artifact-digest }}
+      run: |
+        set -euo pipefail
+        if [[ "$PRIMARY_OUTCOME" == success && "$PRIMARY_ID" =~ ^[1-9][0-9]*$ && "$PRIMARY_DIGEST" =~ ^[0-9a-f]{64}$ ]]; then
+          artifact_id="$PRIMARY_ID"
+          artifact_digest="$PRIMARY_DIGEST"
+        elif [[ "$RETRY_OUTCOME" == success && "$RETRY_ID" =~ ^[1-9][0-9]*$ && "$RETRY_DIGEST" =~ ^[0-9a-f]{64}$ ]]; then
+          artifact_id="$RETRY_ID"
+          artifact_digest="$RETRY_DIGEST"
+        else
+          printf 'Complete retained readback evidence lacks a finalized artifact identity.\n' >&2
+          exit 1
+        fi
+        printf 'Retained options2317 readback: artifact %s, SHA-256 %s.\n' "$artifact_id" "$artifact_digest" >> "$GITHUB_STEP_SUMMARY"
+        printf 'Success requires every earlier gate. The original producer remains run 49563756834, attempt 1, commit c6a6097980665be90f488de6877337b1d551add8, artifact 16894539816. This workflow rechecks the retained original numerical and custody evidence and all physical Owners; it does not rerun native or Torch numerical work, alter old reports, or claim full PyTorch closure.\n' >> "$GITHUB_STEP_SUMMARY"
