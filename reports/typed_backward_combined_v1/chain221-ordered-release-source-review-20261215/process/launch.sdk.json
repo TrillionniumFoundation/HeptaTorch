@@ -1,0 +1,36 @@
+{
+  "audit_recorded": true,
+  "job": {
+    "args": [
+      "-I",
+      "-S",
+      "-B",
+      "-c",
+      "import hashlib,json,re,stat\nfrom pathlib import Path\noldp=Path(\"/data/heptatorch-1b03-backward221-layout-src/common2067-layout-v3-a/native/runtime.hepta\")\nnewp=Path(\"/data/heptatorch-1b03-backward221-release-fixed-src/source2069/aggregate.hepta\")\nroot=Path(\"/data/heptatorch-1b03-audit221-release-fixed-source\")\nroot.mkdir(exist_ok=False)\ndef ident(raw):return dict(bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest())\ndef read(path,pin):\n a=path.lstat();raw=path.read_bytes();b=path.lstat()\n assert stat.S_ISREG(a.st_mode) and (a.st_dev,a.st_ino,a.st_size,a.st_mtime_ns,a.st_ctime_ns)==(b.st_dev,b.st_ino,b.st_size,b.st_mtime_ns,b.st_ctime_ns)\n assert ident(raw)[\"sha256\"]==pin\n return raw\nold=read(oldp,\"3b58cab4fad1793e15bbd62815c35ec44884972f6656598db9e404fa7b910604\")\nnew=read(newp,\"3ccf2f4fe3d65179213d76ce161c9f3be2df52baffc017bbac2ec763f18f5296\")\npattern=re.compile(rb\"^fn (\\w+)\\([^\\n]*\\n[\\s\\S]*?^end\\n\",re.M)\ndef funcs(raw):\n rows=list(pattern.finditer(raw));d={m[1].decode():m[0] for m in rows}\n assert len(rows)==len(d)==len(re.findall(rb\"^fn \",raw,re.M))\n return d\nbefore,after=funcs(old),funcs(new)\nassert len(before)==2067 and len(after)==2069\nadded=set(after)-set(before)\nassert added=={\"tb221_graph_node_release_ordered\",\"tb221_previous_graph_node_release\"}\nassert {n for n in before if before[n]!=after[n]}=={\"dtype_original_graph_node_release\"}\ninverse=new\nfor name in added:\n assert inverse.count(after[name])==1\n inverse=inverse.replace(after[name],b\"\",1)\nassert inverse.count(after[\"dtype_original_graph_node_release\"])==1\ninverse=inverse.replace(after[\"dtype_original_graph_node_release\"],before[\"dtype_original_graph_node_release\"],1)\nassert inverse==old\nalias=after[\"tb221_previous_graph_node_release\"].replace(b\"fn tb221_previous_graph_node_release(\",b\"fn dtype_original_graph_node_release(\",1)\nassert alias==before[\"dtype_original_graph_node_release\"]\nordered=after[\"tb221_graph_node_release_ordered\"]\nstart=ordered.index(b\"block b6(er0:\")\nend=ordered.index(b\"block released_tensor_parent_edges_live(v37:mutbuf,v38:u64,v39:u64)\\n\")+len(b\"block released_tensor_parent_edges_live(v37:mutbuf,v38:u64,v39:u64)\\n\")\nearly=ordered[start:end]\nexpected=b'''block b6(er0:mutbuf,er1:u64,er2:u64)\n  er3:u64 = const() {\"value\":200}\n  er4:u64 = int.add.wrap(er2,er3)\n  er5:u64 = call(er0,er4) {\"function\":\"getw\"}\n  er6:u64 = const() {\"value\":208}\n  er7:u64 = int.add.wrap(er2,er6)\n  er8:u64 = call(er0,er7) {\"function\":\"getw\"}\n  er9:u64 = bit.or(er5,er8)\n  er10:u64 = const() {\"value\":0}\n  er11:bool = compare.eq(er9,er10)\n  branch er11 release_tensor_before_parent(er0,er1,er2) release_order_error(er0)\nblock release_tensor_before_parent(er12:mutbuf,er13:u64,er14:u64)\n  er15:u64 = call(er12,er13) {\"function\":\"tensor_row_release\"}\n  er16:u64 = const() {\"value\":1}\n  er17:bool = compare.eq(er15,er16)\n  branch er17 released_tensor_parent_edges_live(er12,er13,er14) release_order_error(er12)\nblock release_order_error(er18:mutbuf)\n  er19:u64 = const() {\"value\":9}\n  er20:u64 = call(er18,er19) {\"function\":\"terror\"}\n  ret(er20)\nblock released_tensor_parent_edges_live(v37:mutbuf,v38:u64,v39:u64)\n'''\nassert early==expected\nrecovered=ordered.replace(b\"fn tb221_graph_node_release_ordered(\",b\"fn dtype_original_graph_node_release(\",1)\nrecovered=recovered.replace(early,b\"block b6(v37:mutbuf,v38:u64,v39:u64)\\n\",1)\nlater=b'  v99:u64 = const() {\"value\":1}\\n'\nassert recovered.count(later)==1\nrecovered=recovered.replace(later,b'  v99:u64 = call(v84,v85) {\"function\":\"tensor_row_release\"}\\n',1)\nassert recovered==before[\"dtype_original_graph_node_release\"]\nfor n in (\"tb221_metadata\",\"tb221_tensor_release\",\"tb221_chain_leaf\",\"tb221_backward\",\"gradient_parent_count\",\"graph_parent_at\",\"graph_edge_enabled\",\"graph_collect_since\"):\n assert before[n]==after[n]\nunchanged={n:ident(before[n]) for n in before if before[n]==after[n]}\nreport=dict(schema=\"heptatorch.independent-chain221-ordered-release-source-review.v1\",status=\"PASS_INDEPENDENT_EXACT_SOURCE_REVIEW_ONLY\",\n old_source_path=str(oldp),new_source_path=str(newp),old_source=ident(old),new_source=ident(new),old_functions=2067,new_functions=2069,\n added_functions=sorted(added),changed_functions=[\"dtype_original_graph_node_release\"],unchanged_prior_functions=2066,\n full_previous_source_inverse=True,complete_original_destructor_alias=True,complete_ordered_body_inverse=True,\n early_release_exact_guarded_body=ident(early),early_release_requires_public_zero=True,early_release_requires_incoming_zero=True,\n original_312_88_400_guards_unchanged=True,all_original_two_parent_edge_loop_saved_state_hold_releases_unchanged=True,\n every_prior_live_validator_and_numeric_body_unchanged=True,unchanged_population_identity=ident(json.dumps(unchanged,sort_keys=True,separators=(\",\",\":\")).encode()),\n critical_unchanged_functions={n:unchanged[n] for n in (\"tb221_metadata\",\"tb221_tensor_release\",\"tb221_chain_leaf\",\"tb221_backward\",\"gradient_parent_count\",\"graph_parent_at\",\"graph_edge_enabled\",\"graph_collect_since\")},\n native_executed=False,runtime_qualified_here=False,full_pytorch_rewrite_complete=False)\nassert read(oldp,ident(old)[\"sha256\"])==old and read(newp,ident(new)[\"sha256\"])==new\n(root/\"report.json\").write_text(json.dumps(report,sort_keys=True,indent=2)+\"\\n\")\nfor name in added|{\"dtype_original_graph_node_release\"}:\n (root/(name+\".hepta\")).write_bytes(after[name])\nprint(json.dumps({k:v for k,v in report.items() if k!=\"unchanged_population\"},sort_keys=True))\n"
+    ],
+    "created_unix_ms": 1797326058670,
+    "cwd": null,
+    "env_keys": [],
+    "executable": "/usr/bin/python3.12",
+    "execution_mode": "operator",
+    "host": "desktop",
+    "id": "1a278fb34ae-10ced-1ce25",
+    "idempotency_key": "heptatorch-1b03-221-fixed-independent-fullsource-inverse-20261215-a",
+    "launch_error": null,
+    "launch_state": "launched",
+    "remote_job_dir": "/home/qian-qi/.local/state/hepta-runtime-mac-worker/jobs/1a278fb34ae-10ced-1ce25",
+    "request_digest": "6260238be239054bb7c2775f1a6cfc052d562309e28267360bfbccbd906368a9",
+    "request_fingerprint": 7088704897183974731,
+    "ssh_target": "desktop-ts",
+    "system_jobctl": false,
+    "unit": "hepta-runtime-job-1a278fb34ae-10ced-1ce25"
+  },
+  "launch": {
+    "backend": "systemd",
+    "launcher_pid": null,
+    "ok": true,
+    "unit": "hepta-runtime-job-1a278fb34ae-10ced-1ce25"
+  },
+  "local_record_pending": false,
+  "reused": false
+}

@@ -33,3 +33,9 @@ The source does not implement low ranks 0 through 4, arbitrary operators, unrest
 Run `build.py` with `--parent` pointing to a complete actual common2043 `native/runtime.hepta`, the fixed compiler and linker, a repository containing every fixed source dependency, and a new `--output`. The builder fully binds the current 2043 parent and all ancestors before and after the cold compilation. It checks every one of the 120 complete current artifacts. Use `tests/typed_backward_chain_v1/build_binding.py` to compare two independent outputs and rebind their complete ancestry.
 
 The test package executes all 148 fresh cases, every late transaction rollback, all 17 snapshot fields, all real parent/metadata Holds, gradient accumulation/clear, private intermediate/leaf lifetimes, final reclamation and complete original raw replay. Its separate `run_original136.py` reruns the entire original 220 numerical and physical gate on the same current image without changing original inputs or numerical predicates.
+
+## Complete2069 execution and original records
+
+The corrected2069 image now has a complete same-image native148 and inherited136 qualification. The 148-case gate executes 706 backward calls and 706 late-failure rollbacks; all 630 chain holds are reclaimed. The unchanged 136-case gate executes 460 backward calls and 460 rollback checks. Both complete raw readers pass. The two cold builds and all 120 bound artifacts before and after execution are identical.
+
+[Complete qualification, original archive, process authority and publication records](../../../evidence/typed-backward221-complete2069/README.md) retain 7,461 original files and 712,827,593 raw bytes, including earlier failed attempts and all 116 recorded Git process streams. The archive has been pushed and read back. This finite2069 result does not transfer to a successor image or close general PyTorch autograd. The independent CI result is tracked separately.
