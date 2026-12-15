@@ -188,25 +188,32 @@ def diagnose(root, failed_name):
     observations = evidence.jsonfile(case / "observations.json")
     events = evidence.jsonfile(case / "events.json")
     objects = evidence.jsonfile(case / "owner-objects.json")
-    transport = evidence.jsonfile(case / "transport/transport.json")
+    transport_path = case / "transport/transport.json"
+    transport = evidence.jsonfile(transport_path) if transport_path.exists() else None
     requests = evidence.frames(evidence.read(case / "transport/requests.frames.bin"), b"HTOWNR01")
     responses = evidence.frames(evidence.read(case / "transport/responses.frames.bin"), b"HTOWNS01")
     frames = observations["frames"]
-    need(0 < len(requests) == len(responses) == len(frames) == transport["frames"],
-         "complete failed child's request, response, observation and transport populations")
-    need(set(transport) == {"pid", "frames", "executable_sha256", "rows", "exit_code",
-                            "responses_before_stdin_eof"}
-         and type(transport["pid"]) is int and transport["pid"] > 0
-         and transport["executable_sha256"] == ELF_SHA
-         and type(transport["exit_code"]) is int
-         and transport["responses_before_stdin_eof"] is True,
-         "actual child PID, exact executable and complete recorded stdin/EOF identity")
-    need(len(transport["rows"]) == len(requests), "every original transport receipt row")
-    for i, (row, response) in enumerate(zip(transport["rows"], responses), 1):
-        need(row == dict(frame=i, pid=transport["pid"], response_bytes=len(response), stdin_open=True)
-             and row["stdin_open"] is True, "actual response while original stdin remained open")
+    need(0 < len(requests) == len(responses) == len(frames),
+         "complete retained failed-child request, response and observation populations")
+    # The original Run.failure saves captures and closes stdin, but never calls
+    # OwnerSession.finish, the only writer of transport.json. Its absent receipt
+    # cannot be reconstructed into an actual PID or EOF assertion.
+    if transport is not None:
+        need(set(transport) == {"pid", "frames", "executable_sha256", "rows", "exit_code",
+                                "responses_before_stdin_eof"}
+             and type(transport["pid"]) is int and transport["pid"] > 0
+             and transport["frames"] == len(frames) and transport["executable_sha256"] == ELF_SHA
+             and type(transport["exit_code"]) is int
+             and transport["responses_before_stdin_eof"] is True,
+             "any retained original transport receipt has its complete exact schema and image identity")
+        need(len(transport["rows"]) == len(requests), "every retained transport receipt row")
+        for i, (row, response) in enumerate(zip(transport["rows"], responses), 1):
+            need(row == dict(frame=i, pid=transport["pid"], response_bytes=len(response), stdin_open=True)
+                 and row["stdin_open"] is True, "actual retained response-before-stdin-close receipt")
     principal = {"observations.json", "events.json", "owner-objects.json",
-                 "transport/requests.frames.bin", "transport/responses.frames.bin", "transport/transport.json"}
+                 "transport/requests.frames.bin", "transport/responses.frames.bin"}
+    if transport is not None:
+        principal.add("transport/transport.json")
     need(evidence.file_census(case) == principal | {row["file"] for row in objects.values()},
          "every failed-case physical file is a complete principal or declared Owner CAS object")
     owner_bytes = {}
@@ -362,6 +369,10 @@ def diagnose(root, failed_name):
         complete_original148_reference_validation=validation, physical_frames=len(frames),
         physical_owner_observations=len(owner_events), physical_owner_objects=len(objects),
         complete_owner_bytes=sum(len(raw) for raw in owner_bytes.values()),
+        failed_transport_summary_retained=transport is not None,
+        failed_transport_summary=transport, failed_child_pid=None if transport is None else transport["pid"],
+        failed_child_exit_code_from_original_native_report=native.get("failed_child_exit_code"),
+        failed_child_PID_or_transport_EOF_not_inferred=transport is None,
         all_ordered_events_consumed=True, all_whole_raw_frames_decoded=True,
         all_whole_owner_cas_verified=True, failed_command=failure,
         owner_before=before, after_owner_retained=bool(after_rows),
@@ -381,7 +392,9 @@ def diagnose(root, failed_name):
               completed_original_prefix=len(children), failed_index=failed_row["spec"]["index"],
               failed_name=failed_row["spec"]["name"], refusal=failed_row["spec"]["refusal"],
               actual_torch_status=failed_row["status"], failure=failure,
-              after_owner_retained=bool(after_rows), historical_exact_ieee_successor=migration,
+              after_owner_retained=bool(after_rows), failed_transport_summary_retained=transport is not None,
+              failed_child_PID_or_transport_EOF_not_inferred=transport is None,
+              historical_exact_ieee_successor=migration,
               original_failed_run_requalified=False))
     return report
 
@@ -486,8 +499,19 @@ def main():
                 selected_names[name] = "executed-producer/" + name[len(PRODUCER):]
         present = set(selected_names) & set(members)
         required_failed = {"observations.json", "events.json", "owner-objects.json",
-                           "transport/transport.json", "transport/requests.frames.bin",
-                           "transport/responses.frames.bin"}
+                           "transport/requests.frames.bin", "transport/responses.frames.bin"}
+        selection = dict(stage="original-failure-manifest-selection",
+            failed_directory=failed_name, manifest_case_directories=len(directories),
+            missing_fixed=sorted(set(SELECTED)-present),
+            missing_failed_principals=sorted({failed_prefix+name for name in required_failed}-present),
+            executed_producer_files=sum(name.startswith(PRODUCER) for name in present),
+            transport_summary_retained=failed_prefix+"transport/transport.json" in present,
+            complete_tar_readback_finished=False)
+        (selected_output / "original-manifest.json").write_bytes(manifest_raw)
+        (selected_output / "original-SHA256SUMS").write_bytes(checksums_raw)
+        (selected_output / "artifact-metadata.json").write_bytes(raw_metadata)
+        dump(selected_output / "original-manifest-selection.json", selection)
+        emit(selection)
         need(set(SELECTED) <= present
              and {failed_prefix + name for name in required_failed} <= present
              and sum(name.startswith(PRODUCER) for name in present) == 25,
