@@ -1,0 +1,13 @@
+{
+  "host": "desktop",
+  "executable": "/usr/bin/python3.12",
+  "args": [
+    "-I",
+    "-S",
+    "-B",
+    "-c",
+    "import hashlib,json,os\nfrom pathlib import Path\nr=Path(\"/data/heptatorch-1b03-originalf64view-run-v2\")\nanswer={\"files\":{},\"reference_files\":[]}\nfor rel in (\"processes/original.process.json\",\"original/reference-execution/process.json\",\"original/reference-execution/runner.json\",\"original/reference-execution/runner.stdout\",\"original/reference-execution/runner.stderr\"):\n p=r/rel\n if not p.exists():continue\n raw=p.read_bytes()\n answer[\"files\"][rel]={\"bytes\":len(raw),\"sha256\":hashlib.sha256(raw).hexdigest(),\"text\":raw.decode()}\nfor p in sorted((r/\"original/reference\").rglob(\"*\")):\n if p.is_file():\n  st=p.stat();item={\"path\":str(p.relative_to(r)),\"bytes\":st.st_size,\"mtime_ns\":st.st_mtime_ns}\n  if st.st_size<100000 and p.suffix in (\".json\",\".log\",\".txt\"):\n   item[\"text\"]=p.read_text()\n  answer[\"reference_files\"].append(item)\np=r/\"original/report.json\"\nif p.exists():\n value=json.loads(p.read_bytes())\n answer[\"original_report_summary\"]={k:v for k,v in value.items() if k in (\"schema\",\"status\",\"failures\",\"cases\",\"native_sessions\",\"frames\",\"checks\",\"error\",\"Torch_executed\",\"native_executed\",\"physical\")}\nprint(json.dumps(answer,sort_keys=True))\n"
+  ],
+  "idempotency_key": "heptatorch-f64-original-v2-reference-timeout-readonly-v1",
+  "timeout_seconds": 120
+}
