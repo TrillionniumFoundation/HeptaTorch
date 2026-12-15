@@ -1,0 +1,225 @@
+{
+  "name": "Preserve complete successful original76 and Sum32 official archives",
+  "on": {
+    "push": {
+      "branches": [
+        "main"
+      ],
+      "paths": [
+        ".github/workflows/hia-original76-sum32-preserve.yml",
+        "tools/ci/preserve_original76_sum32_v1.py"
+      ]
+    },
+    "workflow_dispatch": {}
+  },
+  "permissions": {
+    "contents": "read",
+    "actions": "read"
+  },
+  "jobs": {
+    "preserve-original-groups": {
+      "runs-on": "ubuntu-24.04",
+      "timeout-minutes": 45,
+      "strategy": {
+        "fail-fast": false,
+        "matrix": {
+          "include": [
+            {
+              "dataset": "original76",
+              "original_run": 49640897096,
+              "parts": 11
+            },
+            {
+              "dataset": "sum32",
+              "original_run": 49640897110,
+              "parts": 12
+            }
+          ]
+        }
+      },
+      "env": {
+        "GH_TOKEN": "${{ github.token }}",
+        "PRESERVE_DATASET": "${{ matrix.dataset }}",
+        "PRESERVE_ROOT": "${{ runner.temp }}/hia-original76-sum32/${{ matrix.dataset }}"
+      },
+      "steps": [
+        {
+          "name": "Check out only the complete preservation producers",
+          "uses": "actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803",
+          "with": {
+            "persist-credentials": false,
+            "fetch-depth": 1,
+            "sparse-checkout-cone-mode": false,
+            "sparse-checkout": "tools/ci/preserve_original76_sum32_v1.py\n.github/workflows/hia-original76-sum32-preserve.yml"
+          }
+        },
+        {
+          "name": "Preflight the complete Python producer and every complete Bash script",
+          "shell": "bash",
+          "run": "set -euo pipefail\npython3 -I -S -B - <<'PY_CHECK'\nimport ast,json,subprocess\nfrom pathlib import Path\nsource=Path(\"tools/ci/preserve_original76_sum32_v1.py\")\nraw=source.read_bytes();ast.parse(raw);compile(raw,str(source),\"exec\")\nworkflow=json.loads(Path(\".github/workflows/hia-original76-sum32-preserve.yml\").read_bytes())\nfor job in workflow[\"jobs\"].values():\n    for step in job[\"steps\"]:\n        if \"run\" in step:\n            raw=step[\"run\"]\n            assert isinstance(raw,str) and \"\\n\" in raw\n            subprocess.run([\"bash\",\"-n\"],input=raw.encode(),check=True)\nprint(\"PASS_COMPLETE_PYTHON_AND_ALL_WORKFLOW_BASH_PREFLIGHT\")\nPY_CHECK\n"
+        },
+        {
+          "name": "Verify full official source ZIP and every member then split all original bytes",
+          "shell": "bash",
+          "run": "set -euo pipefail\npython3 -I -S -B tools/ci/preserve_original76_sum32_v1.py --dataset \"$PRESERVE_DATASET\" --output \"$PRESERVE_ROOT\" --workflow .github/workflows/hia-original76-sum32-preserve.yml\n"
+        },
+        {
+          "name": "Upload complete original bytes part 000",
+          "if": "${{ success() && matrix.parts > 0 }}",
+          "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "with": {
+            "name": "original-${{ matrix.original_run }}-part-000",
+            "path": "${{ env.PRESERVE_ROOT }}/parts/original-${{ matrix.original_run }}.part-000.bin\n${{ env.PRESERVE_ROOT }}/parts/original-${{ matrix.original_run }}.manifest.json",
+            "if-no-files-found": "error",
+            "compression-level": 0,
+            "retention-days": 14
+          }
+        },
+        {
+          "name": "Upload complete original bytes part 001",
+          "if": "${{ success() && matrix.parts > 1 }}",
+          "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "with": {
+            "name": "original-${{ matrix.original_run }}-part-001",
+            "path": "${{ env.PRESERVE_ROOT }}/parts/original-${{ matrix.original_run }}.part-001.bin\n${{ env.PRESERVE_ROOT }}/parts/original-${{ matrix.original_run }}.manifest.json",
+            "if-no-files-found": "error",
+            "compression-level": 0,
+            "retention-days": 14
+          }
+        },
+        {
+          "name": "Upload complete original bytes part 002",
+          "if": "${{ success() && matrix.parts > 2 }}",
+          "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "with": {
+            "name": "original-${{ matrix.original_run }}-part-002",
+            "path": "${{ env.PRESERVE_ROOT }}/parts/original-${{ matrix.original_run }}.part-002.bin\n${{ env.PRESERVE_ROOT }}/parts/original-${{ matrix.original_run }}.manifest.json",
+            "if-no-files-found": "error",
+            "compression-level": 0,
+            "retention-days": 14
+          }
+        },
+        {
+          "name": "Upload complete original bytes part 003",
+          "if": "${{ success() && matrix.parts > 3 }}",
+          "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "with": {
+            "name": "original-${{ matrix.original_run }}-part-003",
+            "path": "${{ env.PRESERVE_ROOT }}/parts/original-${{ matrix.original_run }}.part-003.bin\n${{ env.PRESERVE_ROOT }}/parts/original-${{ matrix.original_run }}.manifest.json",
+            "if-no-files-found": "error",
+            "compression-level": 0,
+            "retention-days": 14
+          }
+        },
+        {
+          "name": "Upload complete original bytes part 004",
+          "if": "${{ success() && matrix.parts > 4 }}",
+          "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "with": {
+            "name": "original-${{ matrix.original_run }}-part-004",
+            "path": "${{ env.PRESERVE_ROOT }}/parts/original-${{ matrix.original_run }}.part-004.bin\n${{ env.PRESERVE_ROOT }}/parts/original-${{ matrix.original_run }}.manifest.json",
+            "if-no-files-found": "error",
+            "compression-level": 0,
+            "retention-days": 14
+          }
+        },
+        {
+          "name": "Upload complete original bytes part 005",
+          "if": "${{ success() && matrix.parts > 5 }}",
+          "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "with": {
+            "name": "original-${{ matrix.original_run }}-part-005",
+            "path": "${{ env.PRESERVE_ROOT }}/parts/original-${{ matrix.original_run }}.part-005.bin\n${{ env.PRESERVE_ROOT }}/parts/original-${{ matrix.original_run }}.manifest.json",
+            "if-no-files-found": "error",
+            "compression-level": 0,
+            "retention-days": 14
+          }
+        },
+        {
+          "name": "Upload complete original bytes part 006",
+          "if": "${{ success() && matrix.parts > 6 }}",
+          "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "with": {
+            "name": "original-${{ matrix.original_run }}-part-006",
+            "path": "${{ env.PRESERVE_ROOT }}/parts/original-${{ matrix.original_run }}.part-006.bin\n${{ env.PRESERVE_ROOT }}/parts/original-${{ matrix.original_run }}.manifest.json",
+            "if-no-files-found": "error",
+            "compression-level": 0,
+            "retention-days": 14
+          }
+        },
+        {
+          "name": "Upload complete original bytes part 007",
+          "if": "${{ success() && matrix.parts > 7 }}",
+          "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "with": {
+            "name": "original-${{ matrix.original_run }}-part-007",
+            "path": "${{ env.PRESERVE_ROOT }}/parts/original-${{ matrix.original_run }}.part-007.bin\n${{ env.PRESERVE_ROOT }}/parts/original-${{ matrix.original_run }}.manifest.json",
+            "if-no-files-found": "error",
+            "compression-level": 0,
+            "retention-days": 14
+          }
+        },
+        {
+          "name": "Upload complete original bytes part 008",
+          "if": "${{ success() && matrix.parts > 8 }}",
+          "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "with": {
+            "name": "original-${{ matrix.original_run }}-part-008",
+            "path": "${{ env.PRESERVE_ROOT }}/parts/original-${{ matrix.original_run }}.part-008.bin\n${{ env.PRESERVE_ROOT }}/parts/original-${{ matrix.original_run }}.manifest.json",
+            "if-no-files-found": "error",
+            "compression-level": 0,
+            "retention-days": 14
+          }
+        },
+        {
+          "name": "Upload complete original bytes part 009",
+          "if": "${{ success() && matrix.parts > 9 }}",
+          "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "with": {
+            "name": "original-${{ matrix.original_run }}-part-009",
+            "path": "${{ env.PRESERVE_ROOT }}/parts/original-${{ matrix.original_run }}.part-009.bin\n${{ env.PRESERVE_ROOT }}/parts/original-${{ matrix.original_run }}.manifest.json",
+            "if-no-files-found": "error",
+            "compression-level": 0,
+            "retention-days": 14
+          }
+        },
+        {
+          "name": "Upload complete original bytes part 010",
+          "if": "${{ success() && matrix.parts > 10 }}",
+          "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "with": {
+            "name": "original-${{ matrix.original_run }}-part-010",
+            "path": "${{ env.PRESERVE_ROOT }}/parts/original-${{ matrix.original_run }}.part-010.bin\n${{ env.PRESERVE_ROOT }}/parts/original-${{ matrix.original_run }}.manifest.json",
+            "if-no-files-found": "error",
+            "compression-level": 0,
+            "retention-days": 14
+          }
+        },
+        {
+          "name": "Upload complete original bytes part 011",
+          "if": "${{ success() && matrix.parts > 11 }}",
+          "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "with": {
+            "name": "original-${{ matrix.original_run }}-part-011",
+            "path": "${{ env.PRESERVE_ROOT }}/parts/original-${{ matrix.original_run }}.part-011.bin\n${{ env.PRESERVE_ROOT }}/parts/original-${{ matrix.original_run }}.manifest.json",
+            "if-no-files-found": "error",
+            "compression-level": 0,
+            "retention-days": 14
+          }
+        },
+        {
+          "name": "Retain complete original-member ledger, producer copies, metadata and any failure",
+          "if": "${{ always() }}",
+          "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "with": {
+            "name": "original-${{ matrix.original_run }}-complete-preservation-records",
+            "path": "${{ env.PRESERVE_ROOT }}/records",
+            "if-no-files-found": "error",
+            "compression-level": 6,
+            "retention-days": 14
+          }
+        }
+      ]
+    }
+  }
+}
