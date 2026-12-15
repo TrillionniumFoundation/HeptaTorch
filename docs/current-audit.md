@@ -2,6 +2,16 @@
 
 完整目标由 [full-acceptance.json](../compatibility/full-acceptance.json) 固定。默认应用仍是已独立验收的 800 函数／15 单元；后继函数数表示内部源码规模，不是已完成的 PyTorch 声明数。当前完整原生声明、导数和系统合同闭合数仍为 **0／2,590、0／688、0／17**。
 
+## 原35实际回归与30场景官方参考（提交批次200）
+
+[原35运行49446551338](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/49446551338)／job152209093233／head37d39e6已实际成功。7658／061d自己的37新对象、38工具过程及117产物、73来源、原35例／6344帧／2590274比较、4正18反控制和11官方来源谓词全部通过。[完整原API／209788字节日志与ROOT复算](../evidence/successor2044-original35-actual49446551338-v1/README.md)保留。ROOT得到逐字相同9239字节结果；283处显式state Version差异仍OPEN，没有把有限门改称完整语义吻合。base270与current35两组按各自原门执行305例，余33组／16060例及额外F64视图1124例继续迁移。
+
+[官方参考49445420012](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/49445420012)／job152205205013／head aab486d已实际成功，报告30例／536检查点／1874快照／31858字段／82次backward／0错误，26支持域与4域外分别保留。[完整API／216820字节日志、30原摘要与ROOT重放](../evidence/typed-view-chain218-reference-actual49445420012-v1/README.md)已封存；未改Python接收器退出0，25010字节结果逐字相同。
+
+实际参考的6个非空直接leaf双分支场景首个／重建Version0、重复1，三种leaf singleton布局均返回canonical[4,4,2,2,1]；另外20支持域首个／重建1、重复2。empty-fanin两例保留[4,17,2,0,1]。这与2073统一新梯度加1、root为空略过stride复制存在静态差异；原生基线与新增empty／mixed-depth探针继续，此处尚无新HIA对照结果。
+
+两项大ZIP均未由ROOT另行回放，本地范围为API／全日志／原摘要；摘要不补造完整17字段。CI内完整物理回读不伪装为ROOT执行。35组数与单组35例不混同；default800／15、完整合同0／2590、0／688、0／17不变。
+
 ## 2073正式SOURCE与双冷构建原件完整验收（提交批次199）
 
 [原运行49444718663](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/49444718663)／job152202778669／attempt1／head0c6f082dd24806ed340b8b5716f997bc52aa2f04已成功。正式Python parser及partition实际接受2073函数／22659块／88990指令，28来源和13 Python模块通过；38分区全量匹配。两组各38新对象及一次link共78工具过程，完整120产物逐字一致。新ELF为7974912字节／d6d59384428b26864395ffec4bc3fb6c4ceaaf33277b4b76b150b3597580e1eb。
