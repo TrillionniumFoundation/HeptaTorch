@@ -2,6 +2,14 @@
 
 完整目标由 [full-acceptance.json](../compatibility/full-acceptance.json) 固定。默认应用仍是已独立验收的 800 函数／15 单元；后继函数数表示内部源码规模，不是已完成的 PyTorch 声明数。当前完整原生声明、导数和系统合同闭合数仍为 **0／2,590、0／688、0／17**。
 
+## 原270案例首次后继CI实际成功（提交批次195）
+
+[实际run49440788231](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/49440788231)／job152189397155／attempt1／head7c5c01c652bef9a7b1d799f629a307cb4ed1d9a6已completed/success。47来源／28 Python AST、800→2044完整来源关系、37新对象及38工具过程、原远程官方wheel安装、全部270原生案例与Torch参考、完整117产物和原物理记录回读、归档与终结门全部通过。原运行器实报**270案例／284帧／13,076数值比较通过**；新资格门保留270会话、14同进程成功前缀／拒绝对、全部Owner与11官方来源谓词，执行后errors=[]且47来源完整不变。原数值容差保留，不把这组改称逐位17字段零差异。
+
+[完整64,451字节日志、原API／artifact元数据、只读复算器和完整输入结果](../evidence/successor2044-original270-actual49440788231-v1/README.md)已封存。ROOT实际85 ms核对原head/run/job/attempt、全部必需步骤、7个唯一原结果及顺序、具体分母和同一9c9abd08构建报告；结果21,025字节。源码为7658d895、ELF为061d6502／7,864,320字节；旧运行器历史701标签保留，但本次明确绑定新2044映像，没有移用旧资格。
+
+artifact16833068365为729,739,085字节／SHA256 8f4f2e1a948013e68daf6cdcd7e0e19ab4395e2e24495ff3f298d12f0a38152a；内层归档41,567成员且missing_inputs=[]。ROOT未另行下载完整ZIP或逐份独立回放原帧和Owner，完整物理回放实际在CI执行。原35组现已完成第一组后继执行，余34组／16,095例及额外F64视图1,124例继续迁移。新2073源码须有自己的执行；默认800／15与完整合同0／2590、0／688、0／17不变。
+
 ## 多级view实际HIA源码与原270后继回归接入（提交批次194）
 
 [2073候选](../tools/current_runtime/typed_view_chain218_v1/README.md)新增29个函数，并以4个委托入口保留原正文；其余2,040个父函数正文与顺序不变。ROOT实际用三生成器重建6,508,671字节完整聚合（SHA256 1f25e2e588c9d136295ef92b8051f201d18e145d171c9d0596e6c45286fdd00c），逐字核对Git原件，再完整逆回7658父源码。33新改体含367 blocks／1,375 instructions／402 calls／575 branches，最大13个block参数，结构检查无误；原4,670字节wire217 backward、Bool dense与tvjp216正文保持。[完整源码与ROOT复算](../evidence/typed-view-chain218-source-v1/README.md)保留证据。
