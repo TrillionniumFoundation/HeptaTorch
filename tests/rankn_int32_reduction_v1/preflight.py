@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Source-only population, whole-inverse and active callable checks; no Torch/native."""
 import argparse
+import ast
 import importlib.util
 import json
 from pathlib import Path
@@ -20,6 +21,41 @@ def module(path, name):
 def check(inputs=None):
     source = module(HERE / "sources.py", "reduction_complete_preflight_source")
     proof = source.check(inputs)
+    guard_tests = [ast.parse('if __name__ == "__main__":\n    main()\n').body[0],
+                   ast.parse('if __name__ == "__main__":\n    sys.exit(main())\n').body[0]]
+    allowed_guards = {ast.dump(node, include_attributes=False) for node in guard_tests}
+    def guarded(raw):
+        tree = ast.parse(raw)
+        source.need(any(isinstance(node, ast.FunctionDef) and node.name == "main" for node in tree.body),
+                    "complete command-line script defines its main")
+        matches = [node for node in tree.body if isinstance(node, ast.If)
+                   and ast.dump(node, include_attributes=False) in allowed_guards]
+        source.need(len(matches) == 1 and matches[0] is tree.body[-1],
+                    "complete command-line script ends with exactly one effective main guard")
+        return matches[0].lineno
+    cli_paths = [HERE / name for name in json.loads((HERE / "source-edits.json").read_text())["required_python"]
+                 if any(isinstance(node, ast.FunctionDef) and node.name == "main"
+                        for node in ast.parse((HERE / name).read_bytes()).body)]
+    cli_paths += [ROOT / "tests" / family / name
+                  for family in ("rankn_i64_reduce", "rankn_i64_dim_reduce", "rankn_i64_multi_reduce")
+                  for name in ("collect_reference.py", "reference.py")]
+    cli = {str(path.relative_to(ROOT)):dict(source=source.fact(path), guard_line=guarded(path.read_bytes()))
+           for path in cli_paths}
+    source.need(len(cli) == 16, "all ten current main-bearing scripts and six original oracle CLI scripts")
+    entry_raw = (HERE / "entry.py").read_bytes()
+    appended = proof["complete_entrypoint_source_inverse"]["append_literal"].encode()
+    guard_counterexamples = []
+    for name, candidate in (
+            ("missing-guard", entry_raw[:-len(appended)]),
+            ("wrong-name-guard", entry_raw[:-len(appended)] + appended.replace(b"__main__", b"__never_main__")),
+            ("guard-without-invocation", entry_raw[:-len(appended)] + b'\n\nif __name__ == "__main__":\n    pass\n')):
+        try:
+            guarded(candidate)
+        except AssertionError:
+            guard_counterexamples.append(name)
+        else:
+            raise AssertionError("non-executing command-line entry admitted: " + name)
+    source.need(len(guard_counterexamples) == 3, "all three empty successful CLI regressions rejected")
     recipes = module(HERE / "cases.py", "reduction_complete_preflight_cases")
     arithmetic = module(HERE / "arithmetic.py", "reduction_independent_source_shapes")
     rows = recipes.cases()
@@ -125,6 +161,7 @@ def check(inputs=None):
         alias_lifecycles=lifetime, expected_native_frames=frames + 255,
         original_complete_entries=entries, current_complete_callable_CodeTypes=current,
         complete_source_counterexamples=negative, negative_controls=len(negative),
+        complete_CLI_main_guards=cli, CLI_guard_counterexamples=guard_counterexamples,
         original_native_processes=576, new_native_processes=100, total_native_processes=676,
         native_executed=False, actual_Torch_executed=False, numerical_qualification_transferred=False)
 

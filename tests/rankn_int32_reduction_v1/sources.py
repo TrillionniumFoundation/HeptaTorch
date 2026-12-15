@@ -8,7 +8,7 @@ import types
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
-LEDGER_SHA = "c8f647b290673dd4b43453bb034098a371786813dbb3c84919850a76e2046729"
+LEDGER_SHA = "a7a605c77e07caebfa7b928e17da4ae03c4d415a2c921daedfab795967bbd652"
 
 
 def need(ok, reason):
@@ -222,6 +222,18 @@ def check(inputs=None):
     need(len(virtuals) == 4, "exact four complete original admission-only derivations")
     for name, expected in ledger["authored"].items():
         read(HERE / name, expected)
+    completion = ledger["authored_entrypoint_completion"]
+    entry = read(ROOT / completion["path"], completion["derived"])
+    suffix = completion["append_literal"].encode()
+    need(completion["path"] == "tests/rankn_int32_reduction_v1/entry.py"
+         and completion["original_ref"] == "f6453a4cd9ead119a681a74fc8b7c668145726c2"
+         and completion["original"] == dict(bytes=6198, sha256="7c046989e608a6ed8b1699ae50caf83a3d45507dd313f4b7c63c6c7a51b4c6e7")
+         and suffix == b'\n\nif __name__ == "__main__":\n    main()\n'
+         and entry.endswith(suffix) and identity(entry[:-len(suffix)]) == completion["original"]
+         and completion["complete_original_prefix_preserved"]
+         and completion["all_original_function_bodies_preserved"]
+         and not completion["numerical_predicates_modified"],
+         "whole original entry preserved with only its missing command-line main guard appended")
     observer = ledger["observer"]
     observer_inverse = verify_derivation(read(ROOT / observer["original_path"], observer["original"]),
         read(ROOT / observer["path"], observer["derived"]), observer)
@@ -240,6 +252,7 @@ def check(inputs=None):
         unchanged_original_callable_bodies=unchanged, receiving_binding=binder,
         complete_inputs=records, populations=ledger["populations"],
         original_protocol_Owner_resource_reader_controls_preserved=True,
+        complete_entrypoint_source_inverse=completion,
         numerical_qualification_transferred=False, native_executed=False, actual_Torch_executed=False)
 
 

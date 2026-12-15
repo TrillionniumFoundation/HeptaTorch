@@ -115,3 +115,7 @@ def main():
         sys.argv = old
         if output.exists():
             source.retain(output, proof)
+
+
+if __name__ == "__main__":
+    main()

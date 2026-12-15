@@ -13,8 +13,8 @@ import types
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
-DERIVE_SHA = "07541e0a5368c6cbaf34c69591075e8d7f0eba461952f83dad9ead87443f03fc"
-REDUCTION_EXECUTE_SHA = "e234a19d2c9be8430ef7490b4e0b690b60274c8ad91a5a73e58cb93d15e82d8c"
+DERIVE_SHA = "5b69e2371b15af7d2dd1eea7ddfff32b4f522a26b073781f65fa04fd68c0d969"
+REDUCTION_EXECUTE_SHA = "506da4337130276d20a820c6ca871f65cbbacccb22f265c4d6b51e5477bcde15"
 ORIGINAL_WORKFLOW_SHA = "a5fe52549e0bbe44668e61f213fb7c9422380cc4897203ef2c4bf26420a12989"
 WORKFLOW = ROOT / ".github/workflows/hia-int32-reduction2400.yml"
 OWN_PYTHON = {"derive.py","run.py","check.py","verify.py"}
