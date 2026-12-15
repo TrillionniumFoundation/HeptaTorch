@@ -10,6 +10,7 @@ HERE = Path(__file__).resolve().parent
 PARENTS = {
     "35bbfce96fc2472860289fc44b91a77fc07b5161bc7757ff8927c57a3b627927": 2038,
     "b73ee91d5ca1c5a4ad96b64f0967b2ac86eed3659998c2ba7d67b76c7b44ce54": 2096,
+    "3eb8a7b254aa07e941f01c839e4f96fcc45907ef968fb69bd4b68b2d5b8227c0": 2185,
 }
 NAMES = tuple("rankn_unfold227_" + name for name in ("fill", "make", "tensor", "command", "emit_response"))
 FALLBACK = "rankn_unfold227_previous_command"
@@ -55,7 +56,7 @@ def compose(parent):
     parent = Path(parent).resolve(strict=True)
     raw = parent.read_bytes()
     parent_sha = sha(raw)
-    need(parent_sha in PARENTS, "explicitly pinned complete corrected2038 or integrated2096 source")
+    need(parent_sha in PARENTS, "explicitly pinned complete corrected layout source")
     parent_count = PARENTS[parent_sha]
     before = functions(raw)
     need(len(before) == parent_count, "complete pinned parent function population")
