@@ -1,0 +1,9 @@
+# Original unary371/405/776 with explicit current2019 control successors
+
+The complete original main numerical cases, main/qualify/Observer AST, 1200-second budgets and shared actual4066 reference remain unchanged. V1 failures remain immutable: missing original typed-ReLU observer transition prevented the two negation gates from starting native children; typed-ReLU776 executed but three original control cases hit newer supported unary operations. No V1 overall PASS is claimed.
+
+This independent package restores both full original observer dependencies and bridges only the actual776 physical reader to its recorded producer, leaving original ROOT, argv, PID and numerical/Owner predicates unchanged. The remaining original four ReLU control successors execute their full prior observer inverse and numerical/Owner reader.
+
+Exactly11 original input/operation pairs now have implementations: F64 sqrt and Half/BF16 sqrt/exp/log/sigmoid/tanh. They occupy22 old status7 control positions across the three families. A separate fresh fixed-Torch collector observes these exact original raw inputs; no original4066 file is changed. Each new successor preserves the original request envelope and verifies exact Torch output bytes/metadata, all84 words of both existing tensors, all8 live table counts, fresh Tensor/Storage/Version, no AD/Saved/view edges, complete Generator bytes, release and final audit. All other old refusal controls retain their original status7 assertion, and all original OOM/FE/rollback/lifetime predicates remain.
+
+The source-only package does not qualify native behavior. Actual reference collection, all original native groups, complete original internal and independent physical replays, complete source/build/private custody and all raw publication are required. Full PyTorch equivalence and independent CI are not claimed.

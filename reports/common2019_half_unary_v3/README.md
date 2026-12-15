@@ -1,0 +1,7 @@
+# Unary control adaptation checkpoint
+
+The original 371 Half-negation, 405 wide-negation and 776 typed-ReLU populations and their 1,200 second native budgets are unchanged. Original main, qualify, Observer, main numerical, OOM and FE assertions remain. The previously unsupported unary control combinations have 11 explicit dtype/selector pairs in 22 original slots. Their successor adapter requires fresh actual Torch observations and full input/output/Owner/lifetime checks; it does not change unrelated refusals or infer full-domain correctness.
+
+V3 source preparation actually passed all 581 files, complete current2019 source/ancestry relations, all 48 old unary control routes, and the original 776-observation reader with four earlier ReLU control mappings. Its additional 11-pair collector ran the real Torch subprocess and complete before/after private custody, but FAILED its final complete file census: oracle-provenance.json was required but the producer did not write it. That failed authority and raw census are retained here; the collector has no PASS qualification.
+
+V4 is a separate source namespace. It explicitly writes the actual original oracle PROVENANCE object and requires complete equality with the embedded report. It retains the exact file-census requirement. Old V3 sources, observations and failure remain unchanged. The new stage and collector require actual terminal acceptance before any native qualification. No 371/405/776 native PASS is claimed by this checkpoint.
