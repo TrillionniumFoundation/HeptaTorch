@@ -1,5 +1,11 @@
 # 当前 HIA 重写审计
 
+## select CI 作业前上下文修复（提交批次262）
+
+261推送触发run49627887205，实际completed/failure且jobs=0，比较器没有执行。检查发现作业级env三次使用`${{ runner.temp }}`，与[GitHub官方上下文范围](https://docs.github.com/en/actions/reference/workflows-and-actions/contexts#context-availability)不符。工具未提供check annotation正文，故记录的是真实零job失败与独立确认的源码缺陷，不虚构服务端错误消息。
+
+[完整前后源和原API](../evidence/select60003-corrected2364-recomparison-v1/workflow-context-repair.json)保留失败与修复：删除该env块，新增首步骤从`RUNNER_TEMP`写三项目录至`GITHUB_ENV`。原8步骤全文和所有生产Python、source lock、比较谓词不变。实际上下文检查原3错误／新0，9步骤／5完整shell语法检查通过；独立执行初始化步骤0，含空格的临时路径与原三个预期值精确相同。新的Actions接纳和实际严格比较继续验收，不能将本地语法通过计为CI通过。
+
 ## corrected2364 select 原始记录严格重比较入口（提交批次261）
 
 [新入口与完整源](../evidence/select60003-corrected2364-recomparison-v1/README.md)将corrected2364自身cold、select144原生及pure三份原档，与run49601898345原独立官方144记录逐项比较。保留72配方×2、1152快照／19584字段与1128公开错误比较，Version例外和数值容差为0；旧504处output.Version失败保持原样。

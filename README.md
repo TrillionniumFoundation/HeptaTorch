@@ -8,7 +8,7 @@ HeptaTorch 使用 HIA 实现张量、存储、视图、梯度、随机数和参�
 
 | 路径 | 已完成的实际工作 | 尚待完成 |
 | --- | --- | --- |
-| [corrected2364 select 严格比较CI](.github/workflows/select60003-corrected2364-recomparison.yml) | [完整新入口](evidence/select60003-corrected2364-recomparison-v1/README.md)：32正文，9070 B原比较主逻辑与入口、四依赖和原逐帧循环保持；source-only实际0，34输入／20 AST／8步YAML／4 shell通过。 | 实际严格比较继续：新native144对原官方144、全部19584字段／1128公开错误；原504差异失败保留，Version与数值容差仍为0。 |
+| [corrected2364 select 严格比较CI](.github/workflows/select60003-corrected2364-recomparison.yml) | [完整新入口](evidence/select60003-corrected2364-recomparison-v1/README.md)：32正文，9070 B原比较主逻辑与入口、四依赖和原逐帧循环保持；source-only实际0，34输入／20 AST通过；首CI因作业前配置问题未产生job，已修复runner目录绑定并实际通过9步YAML／5 shell及路径设置。 | 修复后的CI实际严格比较继续：新native144对原官方144、全部19584字段／1128公开错误；原504差异失败保留，Version与数值容差仍为0。 |
 | [corrected2364 原档恢复CI](.github/workflows/corrected2364-archive-recovery.yml) | [实际恢复与完整原件](evidence/corrected2364-archive-recovery-ci-v1/README.md)：五档6186文件／190896871 B，全大小／SHA／Git／模式核验；SOURCE预检4 AST／2 JSON／11步YAML／6 shell全0。 | 新CI实际运行及两个artifact终态继续；归档恢复不增加算子、导数或完整系统资格。 |
 | [diagonal_backward60005 新HIA后继](tools/current_runtime/rankn_diagonal_backward60005_successor_v2/README.md) | 完整2379源7403374 B；2363旧体和完整父逆保持；16新改体／最多15块参数。新原Python SOURCE实际0，2379函数／25247块／102837指令／43单元与132公开模型配方通过。 | 自身43对象＋link／135产物、native/pure支撑绑定、独立官方对照继续。SOURCE通过不计作cold或数值通过。 |
 | [select／slice functional Version修复](tools/current_runtime/select_slice_version_correction_v1/README.md) | [corrected2364自身实际结果](tools/current_runtime/select_slice_version_corrected2364_results_v1/README.md)：42对象＋link／132产物；同一新ELF的select144与slice264原生及完整记录重放全部0，分别19584／35904字段。ROOT核62完整Git正文；五档6186文件／190896871 B原件实际独立恢复0。 | 修正后select对原官方记录的严格比较、slice独立官方捕获继续；原504差异失败保留。自动AD和完整声明仍开放。 |

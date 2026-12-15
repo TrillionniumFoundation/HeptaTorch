@@ -13,3 +13,7 @@ The author source-only entry actually exited 0. Source preflight checked 34 full
 Five immutable review files are placed under `source-preflight/` here. The original source master preserves their supplied paths, and `root-review.json` records their exact publication mapping. Production paths and source locks are unchanged.
 
 This finite comparison does not establish automatic AD or full PyTorch contracts. Complete closure remains 0/2590 native declarations, 0/688 derivatives and 0/17 systems; the default remains 800 functions / 15 units.
+
+## First workflow admission failure and correction
+
+Run 49627887205 completed with failure and zero jobs. Its comparison never ran. Source review confirmed three invalid `runner.temp` references in job-level `env`, using GitHub's published context-availability table; the server annotation itself was not available. The successor removes that block and adds one initialization step using `RUNNER_TEMP` and `GITHUB_ENV`. All original eight steps and production sources remain byte-identical. The new nine-step workflow passed YAML parsing, five shell syntax checks, and actual path initialization including a directory containing a space. Original failure, full source inverse and exact validation results are retained in `workflow-context-repair.json`. The corrected workflow and strict comparison still require actual execution results.
