@@ -23,10 +23,13 @@ STAGES = (
      "0218f6e081281abd2a3c8401e12d775fa2d84140395a68192ba128658af3a901"),
     ("readonly", "typed_view_readonly_v1", 2203,
      "527eb76939c166d30f565ebe4144742f6f0559e1f0d1780783b4533ce1b9437a"),
+    ("empty", "typed_empty_backward_v1", 2210,
+     "d7b20a8b3d5e8be8a624177733eb0f260b6ea24999b7838ded006b870c910d58"),
 )
 TOOLS = {
     "compiler": "b1c851a0896fa6071f800e1146c3c27d0c6cf85059e9a6281b46d42908a3f59f",
     "linker": "8f3da261f5ef3924460897031a23ed1eb4d69cac9537e8da87a6cea738cf4417",
+    "linker_image16": "63ccc847f9e0ae61f2642922d8023e3e75d71ae5a37d66d7a994ee009947fc68",
 }
 
 
@@ -67,7 +70,7 @@ def source_identity(path, expected):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    for name in ("compiler", "linker", "output"):
+    for name in ("compiler", "linker", "linker-image16", "output"):
         parser.add_argument("--" + name, type=Path, required=True)
     parser.add_argument("--unified-source", type=Path,
                         help="Use the exact guarded2191 whole source; otherwise reconstruct it.")
@@ -101,8 +104,12 @@ def main():
         dump(output / "report.json", report)
 
     def bind(path, expected=None):
-        path = Path(path).absolute()
+        path = Path(path)
+        path = (path if path.is_absolute() else ROOT / path).absolute()
         actual = identity(path)
+        if isinstance(expected, str):
+            need(actual["sha256"] == expected, "child-reported full input hash: " + str(path))
+            expected = actual
         if expected is not None:
             need(actual == {key: expected[key] for key in ("bytes", "sha256")},
                  "child-reported complete input changed: " + str(path))
@@ -128,7 +135,8 @@ def main():
         report["child_reports"][label] = dict(path=str(path), **identity(path))
         for key in ("inputs", "input_files"):
             for filename, expected in value.get(key, {}).items():
-                bind(filename, expected)
+                declared_path = expected.get("path", filename) if isinstance(expected, dict) else filename
+                bind(declared_path, expected)
         return value
 
     def run(label, script, arguments):
@@ -198,17 +206,22 @@ def main():
         bind(registry / "registry.json")
         run("protocol-registry", registry / "check.py", ["--runtime", parent, "--require", "225,226,227,229",
                                                         "--output", output / "protocol-registry.json"])
+        child_report("protocol-registry", output / "protocol-registry.json",
+                     "PASS_REGISTERED_EXTENSION_RUNTIME_SOURCE_CONSISTENCY")
         partition = CURRENT / "integrated_is_set_to1317_v1"
+        bind_package("linker_image16_v1")
+        bind(CURRENT / "linker_image16_v1/native-lock.json")
         for path in (partition / "partition_portable.py", partition / "build_portable.py", partition / "rng03.hepta",
                      partition / "owners.hepta", CURRENT / "linker_input32_v1/portable.py",
                      ROOT / "tools/stack_budget/inspect_stack.py"):
             bind(path)
         run("partition", partition / "partition_portable.py",
             ["--runtime", parent, "--rng", partition / "rng03.hepta", "--owners", partition / "owners.hepta",
-             "--name", "typed-sgd-readonly2203", "--prefix", "hiatyped_sgd", "--output", output / "source"])
-        run("native", CURRENT / "linker_input32_v1/portable.py",
+             "--name", "typed-empty-backward2210-v1", "--prefix", "hiatempty", "--output", output / "source"])
+        child_report("partition", output / "source/partition.json", "SOURCE_CHECKED_NATIVE_NOT_RUN")
+        run("native", CURRENT / "linker_image16_v1/portable.py",
             ["--manifest", output / "source/manifest.json", "--source-root", output / "source",
-             "--compiler", native_tools["compiler"], "--linker", native_tools["linker"], "--output", output / "native"])
+             "--compiler", native_tools["compiler"], "--linker", native_tools["linker_image16"], "--output", output / "native"])
         native_report = child_report("native", output / "native/build.json", "PASS_NATIVE_BUILD_ONLY")
         native = identity(output / "native/heptatorch")
         final_label, _, count, digest = STAGES[-1]
@@ -216,6 +229,10 @@ def main():
              and native_report["source_sha256"] == digest and not native_report["objects_reused"]
              and native_report["all_inputs_unchanged"] and native_report["native_sha256"] == native["sha256"]
              and len(native_report["processes"]) == 41, "complete fresh forty-unit native application")
+        need(native_report["linker_sha256"] == TOOLS["linker_image16"]
+             and native_report["limits"]["image_bytes"] == 16777216
+             and native_report["linker_image16_derivation"]["complete_original_source_inverse"],
+             "separately pinned image16 linker and unchanged original build predicates")
         for filename, expected in report["inputs"].items():
             need(identity(filename) == expected, "input changed after final native build: " + filename)
         for label, expected in report["sources"].items():
