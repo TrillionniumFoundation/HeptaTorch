@@ -1,0 +1,79 @@
+name: Complete private Int32 signed-empty layout source inverses
+on:
+  push:
+    branches:
+      - main
+      - hia/continuation-20261215
+    paths:
+      - .github/workflows/hia-int32-binary-empty-layout-source.yml
+      - tools/current_runtime/rankn_int32_binary_empty_layout_v1/**
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hia-int32-binary-empty-layout-source-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  complete-original-HIA-inverses:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Check out every complete original source dependency
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          fetch-depth: 1
+      - name: Bind all five complete source files and parse the full constructor
+        run: |
+          set -euo pipefail
+          python3.12 -I -S -B - <<'PY'
+          import ast, hashlib, json
+          from pathlib import Path
+          pins=json.loads("{\"tools/current_runtime/rankn_int32_binary_empty_layout_v1/kernels.hepta\":{\"bytes\":3329,\"sha256\":\"2394af87e10ff6735e25c3cf224ea5c92e350de80c75f4c5ab77874a01787495\"},\"tools/current_runtime/rankn_int32_binary_empty_layout_v1/gateway.hepta\":{\"bytes\":4581,\"sha256\":\"3e1e3d0fef78a1cc4d0189446585d0eb4473fade9c469e75d3fa323ec8834ddd\"},\"tools/current_runtime/rankn_int32_binary_empty_layout_v1/source-edits.json\":{\"bytes\":6838,\"sha256\":\"24ee5b9b69037b85c722bffd97d42a71cea1f091a6dd1a312c256bd0e1c5df0c\"},\"tools/current_runtime/rankn_int32_binary_empty_layout_v1/patch.py\":{\"bytes\":19278,\"sha256\":\"732332e5406d8fbae1c271b9f537633e2eeb9d6ef7abcc22a620d2d9846a9623\"},\"tools/current_runtime/rankn_int32_binary_empty_layout_v1/README.md\":{\"bytes\":3234,\"sha256\":\"65008d75b89970f44e00d9bbf48d7f8b2f00c131c58e6f662fff713d11f5e68d\"}}")
+          assert len(pins)==5
+          for name,fact in pins.items():
+              path=Path(name)
+              raw=path.read_bytes()
+              assert len(raw)==fact["bytes"] and hashlib.sha256(raw).hexdigest()==fact["sha256"],name
+              if path.suffix==".py":
+                  tree=ast.parse(raw,filename=name)
+                  compile(raw,name,"exec",dont_inherit=True,optimize=0)
+                  assert ast.dump(tree.body[-1],include_attributes=False)==ast.dump(ast.parse('if __name__=="__main__":\n    main()\n').body[0],include_attributes=False)
+          folder=Path("tools/current_runtime/rankn_int32_binary_empty_layout_v1")
+          assert {p.name for p in folder.glob("*.py")}=={"patch.py"}
+          assert {p.name for p in folder.glob("*.hepta")}=={"kernels.hepta","gateway.hepta"}
+          print("PASS_COMPLETE_INT32_EMPTY_LAYOUT_FIVE_FILE_SOURCE_CENSUS")
+          PY
+      - name: Require all three HIA inverses and every original and new source control
+        run: |
+          set -euo pipefail
+          python3.12 -I -S -B tools/current_runtime/rankn_int32_binary_empty_layout_v1/patch.py --output "$RUNNER_TEMP/int32-binary-empty-layout-source.json"
+          python3.12 -I -S -B - <<'PY'
+          import json, os
+          from pathlib import Path
+          report=json.loads((Path(os.environ["RUNNER_TEMP"])/"int32-binary-empty-layout-source.json").read_bytes())
+          assert report["status"]=="PASS_COMPLETE_INT32_BINARY_EMPTY_LAYOUT_SOURCE_INVERSES"
+          assert report["whole_original_function_inverses"]==3 and report["rejected_source_control_count"]==12
+          assert report["nonempty_whole_original_suffix_preserved"]
+          assert report["whole_original_I64_and_F32_bodies_unchanged"]
+          assert report["empty_C_extension_source_present"]
+          assert report["full_binary_contract"]=="HOLD_PENDING_COMPLETE_ACTUAL_BOUNDARY_AND_PARENT_POPULATIONS"
+          previous=report["complete_previous_source_check"]
+          assert previous["rejected_source_control_count"]==12 and previous["whole_original_function_inverses"]==4
+          assert previous["complete_prior_binary_source"]["rejected_source_control_count"]==7
+          assert previous["complete_prior_binary_source"]["prior_unary_source_control_count"]==7
+          assert report["source_only"] and report["complete_parent_reconstruction_required"]
+          assert not report["parent_reconstructed_here"] and not report["native_executed"]
+          assert not report["actual_Torch_executed"] and not report["runtime_qualified"]
+          print("PASS_SOURCE_ONLY_COMPLETE_EMPTY_LAYOUT_INVERSES_NO_RUNTIME_CLAIM")
+          PY
+      - name: Preserve the whole source and control receipt
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: int32-binary-empty-layout-source-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/int32-binary-empty-layout-source.json
+          if-no-files-found: error
+          retention-days: 14
