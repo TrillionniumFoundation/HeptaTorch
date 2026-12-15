@@ -214,6 +214,14 @@ def run_generator(output):
         source_contract=relation,corrected_domain=result,complete_build_before_after_equal=True,
         original_actual_ABI_and_dispatch_processes_replayed=True,source_files=394)
 
+def generator_context(output):
+    saved=sys.path[:]
+    try:
+        sys.path.insert(0,"/home/qian-qi/heptatorch-1b03-generator131-current2019-src-v5/repository/tests")
+        return run_generator(output)
+    finally:
+        sys.path[:]=saved
+
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--suite",choices=("sum17","bool27","integral24","generator131"),required=True)
@@ -227,7 +235,7 @@ def main():
         historical_FAIL_relabelled=False,frozen_producers_or_reports_modified=False,
         additional_source_applicability_only=True,full_pytorch_rewrite_complete=False,original35_count_increment=0)
     try:
-        value=run_sum(args.output)if args.suite=="sum17"else(run_generator(args.output)if args.suite=="generator131"else run_bool_integral(args.suite,args.output))
+        value=run_sum(args.output)if args.suite=="sum17"else(generator_context(args.output)if args.suite=="generator131"else run_bool_integral(args.suite,args.output))
         result.update(value)
     except BaseException as error:
         result.update(status="FAIL",error=dict(type=type(error).__name__,message=str(error),traceback=traceback.format_exc()))
