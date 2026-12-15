@@ -10,7 +10,8 @@ ELF="7e9d7b59fb7c4da0d5eba593da4ee8758b85cac98f495a202c88d4cfce443c18"
 TOOL_BLOB="4419019b27ec187040e0252e89b864539e2b5a37"
 QUALIFIER_SHA="2505e2f13b44fdd6238a934909cc9d15db61bc91ae2bdd02b85115dad26474b1"
 EXPECTED={"build":"1a2793be8cb-10ced-1d13d","stage":"1a2796ea618-10ced-1d393",
-          "reference":"1a279739afc-10ced-1d3ca","source-controls":"1a279679e1e-10ced-1d352"}
+          "reference":"1a279739afc-10ced-1d3ca","source-controls":"1a279679e1e-10ced-1d352",
+          "native":"1a27980c9f2-10ced-1d462"}
 def need(value,message):
  if not value:raise AssertionError(message)
 def identity(path):
