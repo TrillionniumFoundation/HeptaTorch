@@ -56,7 +56,11 @@ guards before the original explicit profile binding. The original physical
 readers change only their top-level complete source and image identities.
 All numerical, Owner, frame, public/storage, lifetime, resource, cleanup and
 physical transport predicate bodies remain unchanged. The complete source
-inverses are retained.
+inverses are retained. The two complete FE Owner helpers also change only their
+top-level source and image identities after their original historical
+initializers succeed. Every FE predicate function remains byte-identical and
+is bound to its actual derived file; the current construction proof is compared
+during the complete entry replay.
 
 The original F64 and fixed3 Owner readers have distinct snapshot schema/profile
 labels. The explicit entry boundary independently decodes the same complete raw
@@ -213,3 +217,13 @@ A finalized artifact identifier and archive digest are required even for a
 failed candidate. The standalone options320/mode0success280 training workflow
 remains separate numerical evidence for this identical image; this observer
 extension does not rerun those populations.
+
+## Preserved original names and failure history
+
+The original display names are retained exactly, including legitimate repeats
+across different original children. Source admission requires the original job
+directories to be distinct. The first full95 source run, 49599561896, failed
+because an added display-name uniqueness check did not match that original
+interface. Its failed result is retained; no native, compiler or Torch process
+had executed in that run. Correcting this extra interface restriction does not
+change an original case, numerical comparison or physical replay predicate.

@@ -35,6 +35,8 @@ PINS = {
     "tests/current_runtime_half_readback.py": "c5ce33f1f5a6a4673cf82db86579ec067224631917db3bc63b83fe39c889c80b",
     "tests/current_runtime_f64_neg_successor.py": "e5fec5f377bf36446b7480b9f58e82babedbf529c65d67a926960e8388f651da",
     "tests/current_runtime_f64_arithmetic_successor.py": "6d9a7b5390992bbaaf2e11c09e874eec1b0b431062cd1ab35cd456298dec6af3",
+    "tests/current_runtime_f64_arithmetic_fe_owner.py": "e8dca3371ac3e9a841e0ca3fcea2f096c4f1e9a101828844adcedb2c51954937",
+    "tests/current_runtime_half_fe_owner.py": "6723a7991039ae474409dbb7e482e2490af9a4d9e71117d7e5eff776fd7ed54c",
     "tests/current_runtime_half_mul_successor.py": "47557e7730d00c374864d2e2948a511e86b47ae653034adaa0f776445fc556ad",
     "tests/current_runtime_half_neg_successor.py": "1d5a464ad7ff3ac56656cd361de2024ca77db3ead2e9da6687a043039a3a5b41",
     "tests/current_runtime_half_addsub_successor.py": "153badd8fba008f88fd87ebbf71388b90504fd5dedeb8a78c86f9a5e18298528",
@@ -223,6 +225,40 @@ def readback(kind, output, inputs):
     return value, proof
 
 
+def fe_owner(kind, output, inputs):
+    """Bind the complete original FE predicate through two identity-only edits.
+
+    The original initializer still checks its historical source contracts before
+    this explicit current-image module is installed on that successor instance.
+    Historical constructor proofs are not current numerical or Owner evidence.
+    """
+    need(kind in ("f64", "half"), "one original FE Owner helper")
+    original_path = ROOT / ("tests/current_runtime_f64_arithmetic_fe_owner.py"
+                            if kind == "f64" else "tests/current_runtime_half_fe_owner.py")
+    original = inputs.bind(original_path, PINS[original_path.relative_to(ROOT).as_posix()])
+    edits = [
+        ("actual complete FE source identity", "SOURCE = '" + CANONICAL + "'", "SOURCE = '" + SOURCE + "'"),
+        ("actual complete FE image identity", "IMAGE = '" + OLD_IMAGE + "'", "IMAGE = '" + IMAGE + "'"),
+    ]
+    current, proof = inverse(original, edits, kind + "_fe_owner_options2317.py")
+    original_text, current_text = original.decode(), current.decode()
+    original_functions = {node.name: ast.get_source_segment(original_text, node)
+        for node in ast.parse(original_text).body if isinstance(node, ast.FunctionDef)}
+    current_functions = {node.name: ast.get_source_segment(current_text, node)
+        for node in ast.parse(current_text).body if isinstance(node, ast.FunctionDef)}
+    need(original_functions == current_functions
+         and set(original_functions) == {"require", "verify_fe_promotion_tombstone"},
+         "every complete original FE Owner predicate body remains byte-identical")
+    path = emit(Path(output) / (kind + "_fe_owner_options2317.py"), current, inputs)
+    value = module(path, inputs)
+    need(value.SOURCE == SOURCE and value.IMAGE == IMAGE, "complete FE Owner predicate pins current image")
+    proof.update(path=str(path), original_path=str(original_path),
+        complete_original_function_sha256={name: sha(body.encode()) for name, body in original_functions.items()},
+        original_fe_owner_predicates_modified=False, complete_current_build_required=True,
+        historical_fe_source_contracts_transferred_as_current_evidence=False)
+    return value, proof
+
+
 def parent_wrappers(output, inputs):
     integration = module(ROOT / "tests/original35_data_alias_entry_v1/entry_integration.py", inputs)
     report, parents, derived = integration.verify_sources(ROOT)
@@ -351,6 +387,8 @@ def successors(kind, source, original_entry, build, built, references, alias_ref
         neg = negative.Successor(ROOT, source, reference_pair(references, "wide_neg"), inputs)
         arithmetic = module(ROOT / "tests/current_runtime_f64_arithmetic_successor.py", inputs)
         math = arithmetic.Successor(ROOT, source, reference_pair(references, "public_f64_arithmetic"), neg, inputs)
+        math.fe_owner, fe_proof = fe_owner(kind, Path(original_owner.__file__).parent, inputs)
+        math.proof["current_fe_owner_identity_inverse"] = fe_proof
         legacy = imported("f64_view.legacy_successors", inputs)
         evidence = module(HERE / "references.py", inputs)
         view_pair = reference_pair(references, "f64_view")
@@ -378,6 +416,8 @@ def successors(kind, source, original_entry, build, built, references, alias_ref
         addition = module(ROOT / "tests/current_runtime_half_addsub_successor.py", inputs)
         pair = reference_pair(references, "half_addsub")
         add = addition.Successor(ROOT, source, pair["root"], pair["execution"], inputs, neg)
+        add.fe_owner, fe_proof = fe_owner(kind, Path(original_owner.__file__).parent, inputs)
+        add.proof["current_fe_owner_identity_inverse"] = fe_proof
         division = module(ROOT / "tests/current_runtime_half_div_successor.py", inputs)
         pair = reference_pair(references, "half_div")
         div = division.Successor(ROOT, source, pair["root"], pair["execution"], inputs, add)
@@ -400,6 +440,7 @@ def successors(kind, source, original_entry, build, built, references, alias_ref
         construction=dict(old1466_native_admission_replaced_explicitly=True,
             current2317_complete_native_admission=typed_admission.source_contract(typed),
             original_base_initializers_executed=True, original_numerical_predicates_modified=False,
+            complete_fe_owner_identity_inverse=fe_proof,
             complete_actual_original_entry_code=entry_code,
             complete_actual_parent_wrapper_file=str(Path(outer.wrap_entry.__func__.__code__.co_filename)),
             whole_entry_source_inverses=True))

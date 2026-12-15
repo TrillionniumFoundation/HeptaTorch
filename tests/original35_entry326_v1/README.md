@@ -222,3 +222,31 @@ changed profile, raw digest, pointer, bytes or selected image. Those source-only
 controls use a valid empty Owner and grant no native or nonempty-state PASS.
 The actual gate must still validate every complete original326 request and
 all required lifetimes on the real image.
+
+## FE Owner identity admission
+
+Run 49598977953 retained a later real F64 failure after the dual-reader alias
+boundary had passed actual nonempty snapshots. The child completed 85 original
+operations, 597 physical frames and 3150 checks, then the original FE helper
+refused the current image because its SOURCE and IMAGE still named
+canonical800. The entire entry result remains failed.
+
+The current admission emits both complete F64 and Half FE Owner helper files,
+changing only those two top-level identity constants. An exact whole-file
+inverse restores every original byte, and the complete require and
+verify_fe_promotion_tombstone function sources remain identical. Their actual
+CodeType objects are bound to the emitted ordinary files. Every descriptor,
+owner table, first-fit allocation, promotion tombstone, free extent, capacity
+and cleanup predicate remains unchanged.
+
+Each original successor initializer first executes all its historical source
+and reference checks. Only that actual instance then receives the explicitly
+derived current helper. Complete options2317 source/build admission remains
+required; the historical constructor proof is not current semantic evidence.
+The full live and physical replay compare the entire current construction
+proof. Current-image FE success still requires the complete actual predicate.
+
+The existing 52 named source controls and 33 negative controls are retained.
+Each original context now binds 18 actual callable code objects, including
+the separately derived FE predicate, before any compiler or native execution.
+These source checks alone grant no FE or numerical PASS.

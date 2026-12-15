@@ -80,6 +80,12 @@ def main():
                 lambda: owner.bind_profile(current.SOURCE, "0" * 64, 2317))
             need((owner.SOURCE, owner.IMAGE) == (current.SOURCE, current.IMAGE),
                  "all invalid profile requests leave the exact admitted namespace unchanged")
+            fe_owner, fe_proof = current.fe_owner(kind, output / "observers", inputs)
+            need((fe_owner.SOURCE, fe_owner.IMAGE) == (owner.SOURCE, owner.IMAGE)
+                 and fe_proof["whole_file_inverse_exact"] is True
+                 and len(fe_proof["edits"]) == 2
+                 and fe_proof["original_fe_owner_predicates_modified"] is False,
+                 "same current Owner profile and entire original FE predicate source")
             bound = physical.Bound(inputs)
             methods = {}
             actual_methods = {
@@ -98,12 +104,13 @@ def main():
                 "Native.finish": context.original["native"].Native.finish,
                 "owner.verify_snapshot": owner.verify_snapshot,
                 "owner.verify_frame_boundary": owner.verify_frame_boundary,
+                "fe_owner.verify_fe_promotion_tombstone": fe_owner.verify_fe_promotion_tombstone,
                 "controls.entry_controls": context.controls.entry_controls,
                 "controls.reject": context.controls.reject,
             }
             for name, function in actual_methods.items():
                 methods[name] = physical.method_binding(function, bound)
-            accepted(kind + "/all17_actual_original_callable_code_objects", lambda: need(len(methods) == 17, "complete method census"))
+            accepted(kind + "/all18_actual_original_callable_code_objects", lambda: need(len(methods) == 18, "complete method census"))
             # These are the real legacy Inputs classes, not flag-only mocks.
             legacy = physical.Inputs()
             need(not hasattr(legacy, "recheck"), "exact archived no-recheck input interface")
@@ -158,7 +165,7 @@ def main():
                 complete_original_reference_report=hashlib.sha256(inputs.bind(context.reference_directory / "report.json")).hexdigest(),
                 complete_original_reference_predicates_reexecuted=True,
                 original_reference_is_historical=True, original_comparison_inverse=context.comparison,
-                owner=owner_proof, physical=physical_proof, actual_methods=methods,
+                owner=owner_proof, physical=physical_proof, fe_owner=fe_proof, actual_methods=methods,
                 actual_legacy_custody=custody, snapshot_boundary=boundary.proof,
                 snapshot_boundary_method_bindings=boundary_methods, native_executed=False)
     original = inputs.bind(ROOT / "tests/pinned_reference_custody.py", references.PINS["tests/pinned_reference_custody.py"])

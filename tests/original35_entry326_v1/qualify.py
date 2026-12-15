@@ -163,6 +163,8 @@ def methods(context, owner, components, typed, alias, physical, bound):
     selected["fixed3_owner.decode_owner"] = boundary.owner.decode_owner
     selected["fixed3_owner.verify_snapshot"] = boundary.owner.verify_snapshot
     for label, component in components.items():
+        if hasattr(component, "fe_owner"):
+            selected[label + ".fe_owner.verify_fe_promotion_tombstone"] = component.fe_owner.verify_fe_promotion_tombstone
         for name in ("observe", "prepare_entry", "wrap_entry", "exchange", "exchange_fe",
                      "single_success", "fe_success", "success", "unary", "view"):
             function = getattr(component, name, None)
@@ -297,8 +299,9 @@ def run(build, preparation_path, collection_path, alias_reference, output):
                      and ordinary(driver.checks) == row["checks"] and ordinary(driver.marks) == row["observations"]
                      and ordinary(driver.operations) == row["operations"] and transport == row["transport"],
                      "all original operations numeric/Owner checks mappings and actual EOF replay exactly")
-                need(live.typed.proof == replay.typed.proof and live.alias.proof == replay.alias.proof,
-                     "complete typed/alias observations and shared lifetimes replay exactly")
+                need(live.construction == replay.construction
+                     and live.typed.proof == replay.typed.proof and live.alias.proof == replay.alias.proof,
+                     "complete current construction and typed/alias observations and shared lifetimes replay exactly")
                 if kind == "f64":
                     need(recorded.directory.appends == {}, "original F64 entry has no numeric-progress appends")
                 else:

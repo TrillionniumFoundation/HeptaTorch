@@ -65,7 +65,10 @@ def main():
                 need(counts == list(runner.COUNTS[kind]) and len(jobs) == plans.SUBJECTS[kind]["children"],
                      "complete actual original plan denominator")
                 names = [pure.original_name(category, spec) for category, _, _, spec, _ in jobs]
-                need(len(names) == len(set(names)), "every original case recipe has a distinct name")
+                directories = [row[1] for row in jobs]
+                need(len(directories) == len(set(directories))
+                     and all(isinstance(name, str) and name for name in names),
+                     "distinct original child directories and all original display names, including repeats")
                 accepted(kind + "/all_exact_original_case_names", lambda: True)
                 for category in runner.CATEGORIES:
                     changed = copy.deepcopy(report)
@@ -97,7 +100,8 @@ def main():
                 bound.recheck()
                 subjects[kind] = dict(children=len(jobs), category_counts=counts,
                     original_input_values=plans.SUBJECTS[kind]["input_values"],
-                    original_job_names=names, complete_original_plan_source=source_proof,
+                    original_job_names=names, original_job_directories=directories,
+                    complete_original_plan_source=source_proof,
                     original_comparison_inverse=context.comparison, original_methods=methods,
                     complete_original_reference_report_sha256=runner.sha(inputs.bind(context.reference_directory / "report.json")),
                     owner_identity_inverse=owner_proof, physical_reader_identity_inverse=physical_proof,
