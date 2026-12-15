@@ -116,7 +116,8 @@ def execute(stage, inputs, application, prefix, wheel, binary, baseline, referen
         ["--entry", "replay", *common, "--reference", ref, "--native", target, "--output", raw_replay],
         raw_replay / "report.json", "PASS_COMPLETE_INT32_INDICES_RAW_REPLAY",
         dict(**replay_fields, actual_native_execution_in_this_reader=False,
-             torch_execution_in_this_reader=False), image_path="build.native_sha256")
+             torch_execution_in_this_reader=False,
+             **{"build.native_sha256": baseline["native_sha256"]}))
     need(replayed["build"] == view and replayed["population_sha256"] == actual["population_sha256"]
          and replayed["original_report_sha256"] ==
              inputs.records[str((target / "report.json").resolve())]["sha256"]
@@ -132,7 +133,8 @@ def execute(stage, inputs, application, prefix, wheel, binary, baseline, referen
         ["--entry", "resource-replay", *common, "--native", resource_target, "--output", resource_replay],
         resource_replay / "report.json", "PASS_COMPLETE_INT32_INDICES_RESOURCE_REPLAY",
         dict(cases=2, counts=RESOURCE_COUNTS, frames=16, owner_observations=22, rollback_frames=8,
-             native_executed=False, torch_executed=False), image_path="build.native_sha256")
+             native_executed=False, torch_executed=False,
+             **{"build.native_sha256": baseline["native_sha256"]}))
     need(native_resource["build"] == pure_resource["build"] == view
          and native_resource["population_sha256"] == pure_resource["population_sha256"]
          and pure_resource["original_report_sha256"] ==
