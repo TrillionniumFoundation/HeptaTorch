@@ -1,0 +1,9 @@
+# Exact publication of the complete prior2067 archive
+
+The exact originally prepared commit `40670c4973a1c115fe698bebdc68647675cb944b` is now on `codex/hia-backward221-prior2067-20261214`. The original 44,618,295-byte gzip, complete manifest and readback receipt retain their original Git blobs. The gzip contains 4,028 members, including 3,523 regular files; every member was read back against its original bytes and modes before publication.
+
+The first publication is preserved as failed: its Git child exited 128 after the native process supervisor supplied its intentionally minimal environment. The complete 83-byte diagnostic says the HTTPS username could not be read with terminal prompts disabled. This was a publication-environment failure. It did not change the native or test results. Recovery used the ordinary H process environment, the same prepared commit and original empty lease, a private object directory and private index, and the original configured remote. No credentials or remote addresses were modified.
+
+The recovery process has authoritative exit 0 and complete durable stdout/stderr. Its 15 Git commands and all 30 complete streams are retained here. A second read-only process compared the complete 71,936-byte report with the retrieved copy and checked every Git stream against the report. GitHub's independent branch comparison is identical with zero commits ahead or behind. The shared 9417890f checkout and a467ba88 index digest remain unchanged.
+
+The archive preserves the prior2067 original136 native and complete physical replay PASS, the earlier decoder failure and actual final-edge release failure from the attempted original148 runs, both old cold builds, references, producers, Owner records and full process evidence. It includes corrected2069 source admission only. Corrected2069 native qualification is a separate ongoing run and is not asserted by this publication.
