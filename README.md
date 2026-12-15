@@ -68,6 +68,9 @@ evidence; prior image results are not transferred.
 | AsStrided16 | All 16 original cases, 1,920 frames, 10,272 assertions and 176 complete captured Owners | [AsStrided16](reports/triangle_write_views_original_asstrided16_v1/local-index.json) |
 | Cat4 | Four original packets, three complete successes and one retained expanded-capacity control; all eight complete Owner endpoints read | [Cat4](reports/triangle_write_views_original_cat4_v1/local-index.json) |
 | Current35 | 35 fresh actual PyTorch cases, 6,344 native frames and 2,590,274 numerical comparisons; all 6,322 recorded structures and complete wire replayed | [Current35 replay](reports/triangle_write_views_current35_replay_v1/observed-complete-journal-replay.json) |
+| Metadata10 | All ten original metadata recipes, 791 frames, 814 assertions and 176 complete captured Owner archives | [Metadata10](reports/triangle_write_views_original_metadata10_v1/local-index.json) |
+| HalfLogical264 | All 264 original cases, 5,484 frames, 23,260 assertions, 52 packet controls and six actual allocation recoveries | [HalfLogical264](reports/triangle_write_views_original_half_logical_v1/local-index.json) |
+| HalfTransactions12 | All 12 original cases, 180 frames, 666 assertions and 12 complete mapping snapshots across six refused transactions | [HalfTransactions12](reports/triangle_write_views_original_half_logical_v1/local-index.json) |
 
 Sum32's independent reader consumes 19,247 complete Owner files and
 13,419,163,248 logical Owner bytes, including all 128,830 frame endpoints and
@@ -119,6 +122,46 @@ The [complete official archive closure](reports/rankn_strided_view2326_v1/indepe
 checks all 26,666 original archive members and all 7,393 explicitly bound inputs,
 including the recorded system-Node copy mapping, after saving all 13 parts.
 Whole-PyTorch acceptance and full original35 promotion remain **HOLD**.
+
+## HIA strided gradient layout and Version fixes (2026-12-15)
+
+The **2398-function HIA successor** fixes two observed direct-strided-autograd
+gaps: first-gradient layout for zero-stride singleton axes, and backward through
+a geometry-only view after a shared Version mutation. Four new native HIA
+functions implement the layout check and compact gradient copy. Every other
+parent function and the original numerical and Owner predicates remain bound
+through complete source inverses.
+
+[The full qualification](reports/rankn_strided_autograd_fix_v1/local-qualification.json)
+passes all 2,260 fixed actual-reference cases and 9,040 backward calls:
+the original 2,088 cases across ranks 5–64, 112 singleton-layout cases, and
+60 detached-alias mutation cases. Complete raw replay and six independent
+changed-evidence controls pass. The runs retain 63,863 frames, 93,436 complete
+Owner observations and 24,945 rollback frames; the pure readers consume
+122,465 original files and 65,314,006,464 logical Owner bytes. The eight original
+2394 layout mismatches and its 240 mutation-related backward refusals stay in
+their original diagnostic records.
+
+Both cold builds reproduce all 136 products across 43 units. The complete
+reader binds 357 files, nine reports, 272 products and 88 native processes to
+source `99e4dcf62a115bd1fc757d97c4250f712562e8f523f0a11d7cdb93724412bb5d`
+and ELF `28239c489fee5664dc6d66b98a3b5a4641585228ca3787ede28e8fa8bb8aab95`.
+This local qualification uses the explicit `provided_exact_2394` build route.
+
+The same image passes [four original allocation recoveries](reports/rankn_strided_autograd_resources_v4/local-qualification.json).
+A separate [matched clone resource contrast](reports/rankn_strided_autograd_resources_v5/local-qualification.json)
+also passes: with three free Storage rows, the canonical control succeeds;
+the otherwise matching zero-singleton-stride case reports real allocation
+status 3, preserves the entire committed Owner and pointer, and recovers from
+the identical request after its original kernel limit is restored and pressure
+released. Complete replay checks all 79 frames, 71 Owner observations and
+24 retained kernel process files. This tests the changed clone allocation
+context; the exact intermediate failure instruction is not instrumented.
+
+[Implementation and scope](tools/current_runtime/rankn_strided_autograd_fix_v1/README.md)
+remain F32 direct contiguous leaves at ranks 5–64 with the explicit finite
+shape limits. Chained differentiable views, other dtypes, higher-order graphs,
+full inherited runtime integration and whole-PyTorch acceptance remain open.
 
 ## HIA direct-leaf strided autograd (2026-12-15)
 
