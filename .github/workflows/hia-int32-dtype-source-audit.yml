@@ -1,0 +1,50 @@
+name: Read pinned native dtype and storage admission
+'on':
+  workflow_dispatch:
+  push:
+    branches:
+    - hia/continuation-20261215
+    paths:
+    - .github/workflows/hia-int32-dtype-source-audit.yml
+    - tools/current_runtime/rankn_int32_dtype_audit_v1/read.py
+permissions:
+  contents: read
+  actions: read
+jobs:
+  retained-failure:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+    - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+      with:
+        persist-credentials: false
+        fetch-depth: 1
+        sparse-checkout-cone-mode: false
+        sparse-checkout: |
+          /tools/current_runtime/rankn_int32_dtype_audit_v1/read.py
+          /.github/workflows/hia-int32-dtype-source-audit.yml
+    - name: Download exact retained failure ZIP
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: |
+        diagnostic_root="$RUNNER_TEMP/int32-dtype-source-audit"
+        mkdir -p "$diagnostic_root"
+        gh api "repos/TrillionniumFoundation/HeptaTorch/actions/artifacts/16899278342/zip" > "$diagnostic_root/original.zip"
+    - name: Parse and read complete source without executing retained code
+      run: |
+        python3.12 -I -S -B - <<'PY'
+        import ast
+        from pathlib import Path
+        path = Path("tools/current_runtime/rankn_int32_dtype_audit_v1/read.py")
+        ast.parse(path.read_bytes(),filename=str(path),mode="exec")
+        PY
+        python3.12 -I -S -B tools/current_runtime/rankn_int32_dtype_audit_v1/read.py \
+          --zip "$RUNNER_TEMP/int32-dtype-source-audit/original.zip" \
+          --output "$RUNNER_TEMP/int32-dtype-source-audit/diagnostic"
+    - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      if: always()
+      with:
+        name: int32-dtype-source-audit-diagnostic-${{ github.run_id }}
+        path: ${{ runner.temp }}/int32-dtype-source-audit/diagnostic/
+        if-no-files-found: error
+        retention-days: 14
