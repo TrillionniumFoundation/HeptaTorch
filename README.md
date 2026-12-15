@@ -8,6 +8,7 @@ HeptaTorch 使用 HIA 实现张量、存储、视图、梯度、随机数和参�
 
 | 路径 | 已完成的实际工作 | 尚待完成 |
 | --- | --- | --- |
+| [main2296同次Saved20完整入口](.github/workflows/typed-saved-adleaf60001-main2296-native20.yml) | [十一生产叶和全部194正文](evidence/typed-saved-adleaf60001-main2296-native20-source-v1/README.md)：ROOT恢复58639409字节及原生成／检查／前后census五进程实际0；84当前输入／31 AST／19 shell／34派生／双UNBOUND拒绝。原27／官方9／20配方／620控制和全部pure、比较函数保持。 | 新同次SOURCE＋双42／全132pair后才绑定ELF；native20／pure／官方20／完整17字段比较须真实执行。既有2296／2303结果不代填，默认及完整合同不变。 |
 | [main2296 Saved60001正式SOURCE＋双42入口](.github/workflows/typed-saved-adleaf60001-main2296-source-cold.yml) | [13叶和完整147正文](evidence/typed-saved-adleaf60001-main2296-formal-source-v1/README.md)：原SOURCE49输入／48生成／51输出实际0，独立53输入／16 AST／8 shell检查结果逐字复现；ROOT147正文61158912字节恢复0。两个image16标准路径按原字节补齐。 | 新入口须实际SOURCE＋两次42对象／43进程／全132产物pair；同次native20／pure／官方门继续接入。旧2136、2296单次cold及2303资格不转移。 |
 | [narrow_copy60002独立官方参考CI](.github/workflows/narrow-copy60002-reference.yml) | [九叶及完整来源](evidence/narrow-copy60002-reference-source-v1/README.md)：原六CI叶＋三缺失固定依赖；24完整输入树绑定，19 AST／11 shell／14源staging实际0。原检查结果完整复现；原17字段／900秒／12567成员条件保持。 | push后须本次实际官方72×2捕获与三artifact终态，再进行对应映像原严格比较；来源检查与合成fixture不算数值资格。 |
 | [Saved60001＋narrow_copy60002共同2303](tools/current_runtime/typed_saved_narrow2303_main7fbd_v1/README.md) | [源码与自身cold](evidence/typed-saved-narrow2303-main7fbd-source-v1/README.md)：2295父体及六narrow体不变，两个完整父逆／八typed体实际0。42新对象＋link实际0，ELF8781824字节；ROOT全文核213原件70849796字节、132产物和43进程三流。 | 同ELF Saved20、narrow72×2、family／220／221／kind3和共享释放待验；第二cold、native／pure／官方及完整合同开放。 |
