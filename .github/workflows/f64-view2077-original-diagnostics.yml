@@ -1,0 +1,71 @@
+name: Recover original failed F64 packet records
+
+on:
+  push:
+    branches: ['codex/hia-native-20261210-closure']
+    paths:
+      - '.github/workflows/f64-view2077-original-diagnostics.yml'
+      - 'tools/ci/f64_view2077_original_diagnostics_v1/controller.py'
+      - 'tools/ci/f64_view2077_original_diagnostics_v1/bounded_zip_reader.py'
+      - 'tools/ci/f64_view2077_original_diagnostics_v1/carrier.py'
+      - 'tools/ci/f64_view2077_original_diagnostics_v1/config.json'
+      - 'tools/ci/f64_view2077_original_diagnostics_v1/receive_log.py'
+      - 'tools/ci/f64_view2077_original_diagnostics_v1/README.md'
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: f64-original-packet-diagnostics-49486911778
+  cancel-in-progress: false
+
+jobs:
+  original-packet-diagnostics:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Check out the complete reviewed transport sources
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+          sparse-checkout: |
+            tools/ci/f64_view2077_original_diagnostics_v1
+          sparse-checkout-cone-mode: true
+      - name: Verify the whole original ZIP and TAR and retain complete packet evidence
+        id: transport
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          /usr/bin/python3 -I -S -B tools/ci/f64_view2077_original_diagnostics_v1/controller.py \
+            --config tools/ci/f64_view2077_original_diagnostics_v1/config.json \
+            --config-sha256 58ef122e680a2bd7c5fb14cbdd216e40883e02e64758422c038c1180108e38cd \
+            --reader tools/ci/f64_view2077_original_diagnostics_v1/bounded_zip_reader.py \
+            --carrier tools/ci/f64_view2077_original_diagnostics_v1/carrier.py \
+            --output "$RUNNER_TEMP/f64-original-packet-diagnostics-v1"
+      - name: Preserve the complete lossless original evidence carrier
+        id: evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: f64-original-packet-diagnostics-${{ github.run_id }}-${{ github.run_attempt }}
+          retention-days: 14
+          compression-level: 0
+          if-no-files-found: error
+          path: |
+            ${{ runner.temp }}/f64-original-packet-diagnostics-v1/original-selected.stream.xz
+            ${{ runner.temp }}/f64-original-packet-diagnostics-v1/carrier-manifest.json
+            ${{ runner.temp }}/f64-original-packet-diagnostics-v1/diagnostic-result.json
+            ${{ runner.temp }}/f64-original-packet-diagnostics-v1/original-run.json
+            ${{ runner.temp }}/f64-original-packet-diagnostics-v1/original-jobs.json
+            ${{ runner.temp }}/f64-original-packet-diagnostics-v1/original-artifact.json
+      - name: Require complete verified transport and finalized evidence
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          test '${{ steps.transport.outcome }}' = success
+          test '${{ steps.evidence.outcome }}' = success

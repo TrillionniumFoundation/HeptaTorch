@@ -2,6 +2,14 @@
 
 完整目标由 [full-acceptance.json](../compatibility/full-acceptance.json) 固定。默认应用仍是已独立验收的 800 函数／15 单元；后继函数数表示内部源码规模，不是已完成的 PyTorch 声明数。当前完整原生声明、导数和系统合同闭合数仍为 **0／2,590、0／688、0／17**。
 
+## 原F64失败帧的完整GET-only恢复入口（提交批次219）
+
+[七份新执行源](../evidence/f64-view2077-original-diagnostics-source-v1/README.md)只读原49486911778／152343781186／16856214237，完整788981579字节ZIP及全TAR通过后，恢复packet-controls全目录、5353762字节原report及manifest／checksums。固定三条元数据GET，storage redirect不带Authorization，contents／actions权限均read；不执行SOURCE、cold、ELF、Torch或重跑原失败job。
+
+原21748字节reader全字保留，controller十一处整逆、十九旧定义不变。ROOT在独立新目录实际运行原11146字节checker，c8b175→15698→c471df exit0；完整5573字节结果与原件逐字相同，四AST／两shell、6311087字节传输、132帧、7字节短读与六拒绝控制全部通过。合成运输样例明确不作为原产品证据。ROOT额外从原attempt1 REST取真实job head／终态／step11，未把normalized connector缺省字段当作原REST缺字段。
+
+全部选中原件使用有界无损XZ并完整解码回读，压缩体不超过8MiB才进完整日志，超限明确artifact-only并始终保存独立小artifact。512MiB地址空间、900CPU／1200wall、30分钟job保持。ROOT将四125因果体及53个999路由体逐字绑定冻结2077全源码。125实际已分配conv_bias_forward；999仅为有明确root／error假设的未执行草稿。原125 actual status和Owner仍未知，原1124／1175失败及原请求保持；待恢复原帧后继续因果修复。默认与完整合同计数不变。
+
 ## 官方Saved219原36成功及ROOT完整回放（提交批次218）
 
 [原49490207168](../evidence/typed-saved219-reference49490207168-v1/README.md) attempt1／job152354754040／head674fd69a实际SUCCESS，全部17步骤与两artifact终态保留。原36完整JSONL由日志逐行原字节重建，716190字节／4542b526041211544ae6b6932217b1d7c03feedb0f658b889d9b7d5cf677fcb2，与compact成员相同。468检查点、756×17字段、396有方向四字段关系、288 Saved事件、错误0；1509513字节pretty JSON单独标为派生表示。
