@@ -1,5 +1,20 @@
 # HeptaTorch
 
+## Native typed backward integration (2026-12-15)
+
+The [complete autograd build](tools/current_runtime/autograd_v1/README.md) now
+reconstructs and cold-builds a 2,071-function HIA application, retaining all
+2019 VJP routes and the corrected leaf/multilevel backward implementation.
+The new [IEEE extension](tools/current_runtime/typed_backward_ieee_v1/README.md)
+adds Half/BFloat16 NaN and infinity seeds and gradient accumulation.
+
+Fresh local execution passed 12 shared-leaf scenarios, 84 backward calls,
+108 complete Owner rollback checks and 798 native frames. The
+[execution receipt and remaining integration work](reports/autograd2071_v1/README.md)
+separate these native checks from the fixed-Torch differential run in
+[`hia-autograd.yml`](.github/workflows/hia-autograd.yml). The default runtime
+and whole-PyTorch acceptance are still tracked by the existing project gates.
+
 ## Current layout and typed-chain development (2026-12-15)
 
 Native HIA now includes opt-in rank-N `expand`, `expand_as`, `repeat` and `tile`

@@ -1,0 +1,135 @@
+name: HIA native autograd integration
+
+on:
+  push:
+    branches:
+      - main
+      - codex/hia-autograd-20261215-d911
+    paths:
+      - .github/workflows/hia-autograd.yml
+      - tools/current_runtime/autograd_v1/**
+      - tools/current_runtime/typed_backward_leaf_v1/**
+      - tools/current_runtime/typed_backward_combined_v1/**
+      - tools/current_runtime/typed_backward_chain_v1/**
+      - tools/current_runtime/typed_backward_ieee_v1/**
+      - tests/typed_backward_branching_v1/**
+      - tests/typed_backward_ieee_v1/**
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hia-autograd-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  cpu-native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      ATEN_CPU_CAPABILITY: avx2
+      OMP_NUM_THREADS: "1"
+      MKL_NUM_THREADS: "1"
+      OPENBLAS_NUM_THREADS: "1"
+    steps:
+      - name: Check out the native application and test sources
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/*/
+            /tools/
+            /tests/
+            /compatibility/
+            /validation/native-modules.json
+            /validation/native-owned-modules.json
+            /validation/native-owned-sessions.json
+            /validation/native-stack-budget.json
+            /validation/owned-module-package.sha256
+            /validation/owned-session-package.sha256
+            /validation/stack-budget-package.sha256
+            !*.tar
+            !*.tar.gz
+            !*.tar.xz
+            !*.tgz
+            !*.zip
+            !*.whl
+            !*.bin
+            !*.o
+            !*.so
+      - name: Check out the pinned HIA compiler source
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: f33d8da316de8fdf27b504371f1a5310997ff548
+          path: .toolchain/hepta
+          persist-credentials: false
+          fetch-depth: 1
+          sparse-checkout: |
+            hepta
+            tools
+            examples/hia_bootstrap
+            docs
+      - name: Build the native HIA compiler and linker
+        run: |
+          python3.12 -I -S -B tools/current_runtime/rankn_toolchain/bootstrap.py \
+            --upstream "$GITHUB_WORKSPACE/.toolchain/hepta" \
+            --output "$RUNNER_TEMP/hia-autograd/toolchain"
+          python3.12 -I -S -B tools/current_runtime/linker_input32_v1/build.py \
+            --upstream "$GITHUB_WORKSPACE/.toolchain/hepta" \
+            --stack-build "$RUNNER_TEMP/hia-autograd/toolchain/hepta-stack-budget" \
+            --output "$RUNNER_TEMP/hia-autograd/linker32"
+      - name: Reconstruct and cold-build the complete native autograd application
+        run: |
+          python3.12 -I -S -B tools/current_runtime/autograd_v1/build.py \
+            --compiler "$RUNNER_TEMP/hia-autograd/toolchain/hepta-stack-budget/native/stack-module-compiler" \
+            --linker "$RUNNER_TEMP/hia-autograd/linker32/generator-session-linker32" \
+            --output "$RUNNER_TEMP/hia-autograd/application"
+      - name: Install the fixed official CPU reference wheel
+        run: |
+          python3.12 -m venv "$RUNNER_TEMP/hia-autograd/reference"
+          "$RUNNER_TEMP/hia-autograd/reference/bin/python" - <<'PY'
+          import json
+          import pathlib
+          import subprocess
+          import sys
+
+          lock = json.loads(pathlib.Path("compatibility/pytorch-oracle-lock.json").read_text())["oracle"]
+          wheel = lock["wheel"]["url"] + "#sha256=" + lock["wheel"]["sha256"]
+          subprocess.run([
+              sys.executable, "-m", "pip", "install", "--disable-pip-version-check",
+              "--index-url", "https://download.pytorch.org/whl/cpu",
+              "--report", str(pathlib.Path(sys.prefix).parent / "reference-install.json"),
+              "-r", "compatibility/pytorch-reference-requirements.txt", wheel,
+          ], check=True)
+          import torch
+          assert torch.__version__ == lock["version"], (torch.__version__, lock["version"])
+          assert torch.version.git_version == lock["git_commit"]
+          assert torch.version.cuda is None
+          print(json.dumps({"version": torch.__version__, "git": torch.version.git_version}))
+          PY
+      - name: Run shared-leaf accumulation and release-order regression
+        run: |
+          python3.12 -I -S -B tests/typed_backward_branching_v1/run.py \
+            --binary "$RUNNER_TEMP/hia-autograd/application/native/heptatorch" \
+            --torch-python "$RUNNER_TEMP/hia-autograd/reference/bin/python" \
+            --require-torch \
+            --output "$RUNNER_TEMP/hia-autograd/branching"
+      - name: Preserve the new build and actual regression outputs
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: hia-autograd-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/hia-autograd/application
+            ${{ runner.temp }}/hia-autograd/toolchain
+            ${{ runner.temp }}/hia-autograd/linker32
+            ${{ runner.temp }}/hia-autograd/branching
+            ${{ runner.temp }}/hia-autograd/reference-install.json
+          if-no-files-found: error
+          compression-level: 6
+          retention-days: 14
