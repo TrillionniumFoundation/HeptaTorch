@@ -2,6 +2,16 @@
 
 完整目标由 [full-acceptance.json](../compatibility/full-acceptance.json) 固定。默认应用仍是已独立验收的 800 函数／15 单元；后继函数数表示内部源码规模，不是已完成的 PyTorch 声明数。当前完整原生声明、导数和系统合同闭合数仍为 **0／2,590、0／688、0／17**。
 
+## 原始Tensor身份Saved220的2115源码及自身冷构建（提交批次217）
+
+[新wire220源码](../evidence/typed-saved-original220-source-v1/README.md)保留同原descriptor／UID，不复制几何或数值。新Saved持一个312私有引用及208节点引用，借由保留Tensor持有Storage／Version；公开句柄耗尽后仍保活，unpack再发布同一descriptor。仅六dtype、rank0..64的CPU无AD／无历史／非view根；完整SavedVariable、hooks、forward AD和非叶输出重建仍未授予资格。
+
+25新函数、7处整函数替换、2083旧体逐字不变，原219与217／218数值／AD体保持。精确Saved真实槽计数纳入312／208／336审计，正验证的borrowed row才跳过Storage／Version额外引用；旧几何验证器全体委托保留，新增fallback只接纳正私有引用的完整合法根。check／unpack校验捕获Version，release保留结构核验而可释放陈旧记录。泛型release不调用GC，公开220释放边界再收集；未编译的循环草案留作证据。
+
+ROOT整读十源及6683011字节聚合体，绑定当前2090父源，全七替换／25新增逆像恢复原2090；独立执行原composer，8f60c9 exit0，aggregate／whole-inverse／source-report三个全文与原字节完全相同，32新旧体SSA最高13参数，原16上限保持。
+
+[自身39对象＋link](../evidence/typed-saved-original220-cold-local-v1/README.md)真实40工具过程／123产物，ELF8159232字节／9fb81c8a57e1e2825c7e93dae4ccf84193a7b85fb397aa1bfa1ce90e212d5414。ROOT重建九片4390184字节归档，完整读取186文件／65449916字节，随后原123 reader实际0且完整binding等于原报告；41处builder整逆、reader整逆及10不变helper通过。512MiB最低磁盘、1.5GiB地址空间、900秒CPU、8MiB映像／栈与16参数门不变。该阶段是一轮本地自身cold，未冒称正式双cold或native／官方原始身份验收；后续生命周期独立保留实际结果。默认800／15及完整合同0／2590、0／688、0／17不变。
+
 ## Owned-SGD两原compact完整恢复与ROOT重组（提交批次216）
 
 [完整57载体与原恢复工具](../evidence/owned-sgd210-original-compact-custody-v1/README.md)保存原210 native／reference两个ZIP及52,181,394／15,770,403字节完整receiver报告。原ZIP分别82,995,008和19,606,943字节，328段原物理读取逐字保留；报告使用无损zlib，未重序列化大整数，也未冒称另建52MB／15MB原始Git blob。
