@@ -1,0 +1,42 @@
+[
+  {
+    "before": "OUT=Path(\"/home/qian-qi/heptatorch-1b03-index866-final-remote-archive-v1\")",
+    "after": "OUT=Path(\"/home/qian-qi/heptatorch-1b03-index866-final-remote-archive-v2\")",
+    "count": 1
+  },
+  {
+    "before": "def save(p,v):p.open(\"x\").write(json.dumps(v,sort_keys=True,indent=2,allow_nan=False)+\"\\n\")",
+    "after": "def complete_tree_census(root):\n root=Path(root);need(root.is_dir()and not root.is_symlink(),\"ordinary complete evidence root\")\n files=set();directories={}\n for base,dirs,names in os.walk(root,topdown=True,followlinks=False):\n  base=Path(base);a=base.lstat();need(stat.S_ISDIR(a.st_mode)and not base.is_symlink(),\"ordinary evidence directory\");directories[str(base)]=physical(a)\n  for name in dirs:\n   p=base/name;need(stat.S_ISDIR(p.lstat().st_mode)and not p.is_symlink(),\"ordinary evidence child directory\")\n  for name in names:\n   p=base/name;z=p.lstat();need(stat.S_ISREG(z.st_mode)and z.st_nlink==1 and not p.is_symlink(),\"ordinary complete evidence member\");files.add(str(p))\n  need(physical(base.lstat())==directories[str(base)],\"directory stable during census\")\n return dict(files=sorted(files),directories=directories)\ndef save(p,v):p.open(\"x\").write(json.dumps(v,sort_keys=True,indent=2,allow_nan=False)+\"\\n\")",
+    "count": 1
+  },
+  {
+    "before": "bypath={x[\"path\"]:x for x in remote[\"files\"]};body_map=[];request_files=set()\n for item in items:",
+    "after": "bypath={x[\"path\"]:x for x in remote[\"files\"]};body_map=[];request_files=set();downloaded_files=set();expected_download_directories={str(RANGE/\"files\")};expected_request_directories={str(RANGE/\"requests\")}\n for item_index,item in enumerate(items):",
+    "count": 1
+  },
+  {
+    "before": "  expected_path=RANGE/\"files\"/item[\"path\"][len(PREFIX):]",
+    "after": "  folder=RANGE/\"requests\"/(\"%04d\"%item_index);expected_request_directories.add(str(folder))\n  per_file_report=folder/\"report.json\";need(json.loads(read(per_file_report))==r,\"entire per-object original request report matches complete range report\");request_files.add(str(per_file_report))\n  expected_path=RANGE/\"files\"/item[\"path\"][len(PREFIX):]\n  downloaded_files.add(str(expected_path));parent=expected_path.parent\n  while parent!=RANGE/\"files\":\n   need(parent.is_relative_to(RANGE/\"files\"),\"complete downloaded directory namespace\");expected_download_directories.add(str(parent));parent=parent.parent",
+    "count": 1
+  },
+  {
+    "before": "rp.resolve().is_relative_to((RANGE/\"requests\").resolve())and rp.name.endswith(\".receipt.json\")",
+    "after": "rp.resolve().is_relative_to(folder.resolve())and rp.name.endswith(\".receipt.json\")",
+    "count": 1
+  },
+  {
+    "before": " need(len({x[\"body_path\"]for x in body_map})==len(body_map),\"unique successful response bodies\")",
+    "after": " need(len({x[\"body_path\"]for x in body_map})==len(body_map),\"unique successful response bodies\")\n request_census=complete_tree_census(RANGE/\"requests\");download_census=complete_tree_census(RANGE/\"files\")\n need(set(request_census[\"files\"])==request_files and set(request_census[\"directories\"])==expected_request_directories,\"all and only every actual request, receipt, successful or failed body, and per-object report\")\n need(set(download_census[\"files\"])==downloaded_files and set(download_census[\"directories\"])==expected_download_directories,\"all and only every actual downloaded object and directory\")",
+    "count": 1
+  },
+  {
+    "before": " save(OUT/\"all-inputs.json\",watched);save(OUT/\"all-successful-response-body-reconstruction.json\",body_map)",
+    "after": " need(complete_tree_census(RANGE/\"requests\")==request_census and complete_tree_census(RANGE/\"files\")==download_census,\"complete actual request and download trees unchanged after all member readback\")\n save(OUT/\"complete-actual-request-tree.json\",request_census);save(OUT/\"complete-actual-download-tree.json\",download_census)\n save(OUT/\"all-inputs.json\",watched);save(OUT/\"all-successful-response-body-reconstruction.json\",body_map)",
+    "count": 1
+  },
+  {
+    "before": "all_input_before_after_unchanged=True,raw_archive_remote_publication_complete=True",
+    "after": "all_input_before_after_unchanged=True,complete_actual_request_tree_and_all_failed_response_body_census_rechecked=True,actual_request_files=len(request_files),downloaded_file_census_exact=True,raw_archive_remote_publication_complete=True",
+    "count": 1
+  }
+]
