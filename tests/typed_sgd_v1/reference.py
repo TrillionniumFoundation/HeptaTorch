@@ -100,9 +100,22 @@ def execute(torch, sample, fixtures):
     need(snapshot(parameter, code) == before, "actual None-gradient step leaves parameter untouched")
     event("initial-none-step")
     for index, raw_hex in enumerate(sample["gradient_raw16"]):
-        gradient = tensor(torch, dtype, sample["shape"], raw_hex)
-        parameter.grad = gradient
+        # Match the native 220/221-bound gradient origin, including its Version.
+        # Direct .grad assignment has different metadata and is a separate API.
+        optimizer.zero_grad(set_to_none=True)
+        physical = bytearray(b"\x55\x35" * (2 * sample["count"] + 1))
+        data = bytes.fromhex(raw_hex)
+        for at in range(sample["count"]):
+            physical[2 * (1 + 2 * at):2 * (2 + 2 * at)] = data[2 * at:2 * at + 2]
+        seed = torch.frombuffer(physical, dtype=dtype).as_strided(
+            sample["shape"], [2] + [1] * (sample["rank"] - 1), 1)
+        backward_view = parameter.as_strided(sample["shape"], sample["strides"], 0)
+        backward_view.backward(seed, retain_graph=True)
+        gradient = parameter.grad
+        need(gradient is not None and snapshot(gradient, code)["logical_hex"] == raw_hex,
+             "actual identity-view backward installs the complete original gradient raw16")
         kept_gradients.append(gradient)
+        del backward_view, seed, physical
         event(f"before-update-{index}")
         before_gradients = [snapshot(value, code) for value in kept_gradients]
         optimizer.step()
@@ -152,8 +165,10 @@ def main():
     save(args.output / "installed-after.json", after)
     need(before == after, "every immutable installed official Torch member unchanged")
     inputs.recheck()
-    report = dict(schema="heptatorch.typed-sgd.actual-reference.v1", status="PASS_ACTUAL_TORCH_PLAIN_SGD_REFERENCE",
-        revision=fixtures.REVISION, cases=len(rows), coverage=fixtures.coverage(rows),
+    report = dict(schema="heptatorch.typed-sgd.actual-reference.v2", status="PASS_ACTUAL_TORCH_PLAIN_SGD_REFERENCE",
+        revision=fixtures.REVISION, reference_revision="typed-sgd-backward-grad-r2",
+        gradient_installation="identity_as_strided_backward", direct_gradient_assignment_qualified=False,
+        cases=len(rows), coverage=fixtures.coverage(rows),
         population_sha256=fixtures.digest(rows), observations=dict(bytes=observations.stat().st_size, sha256=sha(observations.read_bytes())),
         source_files=sources, torch_version=str(torch.__version__), torch_git=torch.version.git_version,
         cpu_capability=torch.backends.cpu.get_cpu_capability(), wheel=custody.WHEEL,

@@ -54,6 +54,9 @@ def geometry(dtype, shape, strides, offset, storage_elements):
 def read_reference(directory, fixtures):
     report_raw = (directory / "report.json").read_bytes()
     report = json.loads(report_raw)
+    need(report["schema"] == "heptatorch.typed-sgd.actual-reference.v2"
+         and report["gradient_installation"] == "identity_as_strided_backward",
+         "actual reference must use the same backward-bound gradient origin; no Version normalization")
     need(report["status"] == "PASS_ACTUAL_TORCH_PLAIN_SGD_REFERENCE" and report["actual_torch_executed"]
          and not report["arithmetic_model_executed"] and report["cases"] == 120,
          "complete actual Torch reference is mandatory; no numerical model fallback")
