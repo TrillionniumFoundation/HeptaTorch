@@ -1,0 +1,608 @@
+name: Complete original I64 and Int32 binary populations after private32 stride repair
+on:
+  push:
+    branches:
+      - main
+      - hia/continuation-20261215
+    paths:
+      - .github/workflows/hia-int32-binary2378.yml
+      - .github/workflows/hia-nested-options-int32-binary.yml
+      - tools/current_runtime/nested_options_int32_binary_layout_v1/**
+      - tools/current_runtime/rankn_int32_binary_layout_v1/**
+      - tests/nested_options_int32_binary_layout_v1/**
+      - tools/current_runtime/nested_options_int32_binary_v1/**
+      - tools/current_runtime/rankn_int32_binary_v1/**
+      - tests/nested_options_int32_binary_v1/**
+      - tools/current_runtime/nested_options_int32_unary_v1/**
+      - tools/current_runtime/rankn_int32_unary_v1/**
+      - tools/current_runtime/nested_options_triangle_v1/**
+      - tests/nested_options_int32_unary_v1/**
+      - tests/nested_options_triangle_v1/**
+      - tools/current_runtime/rankn_triangle_v1/**
+      - tools/current_runtime/nested_options_int32_v1/**
+      - tests/nested_options_int32_v1/**
+      - tools/current_runtime/nested_options_logical_v1/**
+      - tests/nested_options_logical_v1/**
+      - tools/current_runtime/nested_dual_options_v1/**
+      - tests/nested_dual_options_v1/**
+      - tools/current_runtime/rankn_triidx32_v1/**
+      - tools/current_runtime/rankn_int32_dataflow_v1/**
+      - tools/current_runtime/rankn_int32_fill_v1/**
+      - tools/current_runtime/triangle_captured_training_v1/**
+      - tools/current_runtime/rankn_triangle_indices_v1/**
+      - tools/current_runtime/triangle_integrated_v1/**
+      - tests/rankn_int32_binary_layout_v1/**
+      - tests/nested_int32_binary_layout_qualification_v1/**
+      - tests/rankn_int32_binary_v1/**
+      - tests/rankn_i64_default_binary/**
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hia-int32-binary2378-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  complete-binaries-and-custody:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
+    env:
+      ATEN_CPU_CAPABILITY: avx2
+      OMP_NUM_THREADS: "1"
+      MKL_NUM_THREADS: "1"
+      OPENBLAS_NUM_THREADS: "1"
+      PYTHONDONTWRITEBYTECODE: "1"
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Check out the complete source constructors and inherited qualification code
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+          filter: blob:none
+          sparse-checkout: |
+            tools
+            tests
+            compatibility
+            validation
+            .github/workflows
+
+      - name: Check out the pinned HIA compiler source
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: f33d8da316de8fdf27b504371f1a5310997ff548
+          path: .toolchain/hepta
+          persist-credentials: false
+          fetch-depth: 1
+          filter: blob:none
+          sparse-checkout: |
+            hepta
+            tools
+            examples/hia_bootstrap
+            docs
+
+      - name: Parse all original2371 entries and complete binary adapters before reconstruction
+        run: |
+          set -euo pipefail
+          python3.12 -I -S -B - <<'PY'
+          import hashlib
+          from pathlib import Path
+          pins = {
+              "tools/current_runtime/nested_options_int32_binary_v1/compose.py": "be480bdd21eb11c04a131c1d08b5796968f632eabbeaf32b36ca3a0f17cbca60",
+              "tools/current_runtime/nested_options_int32_binary_v1/derive.py": "6e5ff2913159328aa43dd5817f4d332b66b882392c84b1fc47d51154b1fae821",
+              "tools/current_runtime/nested_options_int32_binary_v1/build.py": "060d9ceefab816f60909c25b22a389461060354e34d9cc1f65134a2ee6ae456f",
+              "tests/nested_options_int32_binary_v1/binding.py": "0151c54b6130c3b1668cc1ef11a460fec46ec4424866ab41ba6e2d48ff14d4da",
+              "tests/nested_options_int32_binary_v1/preflight.py": "930b97aea068ccf6b174a2c6b42dd193be0fc5ad8d216ae58b27dad35c11a846",
+              "tools/current_runtime/nested_options_int32_unary_v1/compose.py": "3d2f3bb984f2afd0db97092b58e470c94d9bfb46ae496cb1a327703a57ac466b",
+              "tools/current_runtime/nested_options_int32_unary_v1/derive.py": "1cd9b567b137607e3d2ed589c64e1cad018265b7159b85f93d90afe2b4eade80",
+              "tools/current_runtime/nested_options_int32_unary_v1/build.py": "40ef14fa4dfa64463991a9309370fcf4f4590c016e15b3fd809e2a9acd4fc7d7",
+              "tests/nested_options_int32_unary_v1/binding.py": "cf64ba2d08f7854bbfd43f69e5e171e5348e1fae62e3ccd9dc6b5105aa8e864b",
+              "tests/nested_options_int32_unary_v1/preflight.py": "9b5c873f8b0653a1331135a2a8ce18e7cc17253d200180b3424f7b4e7e30b74b",
+              "tools/current_runtime/nested_options_triangle_v1/compose.py": "6ffbe8eb575933d28fa78b449b77da41940dfcb1f710c6755e3631cfc7bc4265",
+              "tools/current_runtime/nested_options_triangle_v1/derive.py": "8d0782df4e0bea486622d572308797e2473874ba8a48846b91d2ecc15a3618b4",
+              "tools/current_runtime/nested_options_triangle_v1/build.py": "30eb91e705285a64fcdc273c4adaaa5463c89f9dbde503a020c2fab4b76dc7c3",
+              "tests/nested_options_triangle_v1/binding.py": "d3a52cf42ef604eec4395210b5b28af544b5414808ce89a02c50c71b19551759",
+              "tests/nested_options_triangle_v1/preflight.py": "971ce04210e9822d87026ed6a2111d30b1ff494383492b01e78394e064a35548"
+          }
+          for path, expected in pins.items():
+              assert hashlib.sha256(Path(path).read_bytes()).hexdigest() == expected, path
+          print("PASS_TRIANGLE_UNARY_BINARY_COMPLETE_FIFTEEN_PRODUCER_PINS")
+          PY
+          python3.12 -I -S -B tests/nested_options_logical_v1/preflight.py --output "$RUNNER_TEMP/hia-int32-binary2378/evidence/receiving-source-preflight.json"
+          python3.12 -I -S -B tests/nested_options_int32_v1/preflight.py --parent-report "$RUNNER_TEMP/hia-int32-binary2378/evidence/receiving-source-preflight.json" --output "$RUNNER_TEMP/hia-int32-binary2378/evidence/int32-source-preflight.json"
+          python3.12 -I -S -B tests/nested_options_triangle_v1/preflight.py --parent-report "$RUNNER_TEMP/hia-int32-binary2378/evidence/int32-source-preflight.json" --output "$RUNNER_TEMP/hia-int32-binary2378/evidence/triangle-source-preflight.json"
+          python3.12 -I -S -B tests/nested_options_int32_unary_v1/preflight.py --parent-report "$RUNNER_TEMP/hia-int32-binary2378/evidence/triangle-source-preflight.json" --output "$RUNNER_TEMP/hia-int32-binary2378/evidence/unary-source-preflight.json"
+          python3.12 -I -S -B tests/nested_options_int32_binary_v1/preflight.py --parent-report "$RUNNER_TEMP/hia-int32-binary2378/evidence/unary-source-preflight.json" --output "$RUNNER_TEMP/hia-int32-binary2378/evidence/binary-source-preflight.json"
+          python3.12 -I -S -B - <<'PY'
+          import ast, hashlib, json
+          from pathlib import Path
+          pins=json.loads("{\"tools/current_runtime/nested_options_int32_binary_layout_v1/compose.py\":{\"bytes\":8307,\"sha256\":\"221ca2e391b234b4f48951534924af54fe7adeb84a5adf5cbc5cf926429822f0\"},\"tools/current_runtime/nested_options_int32_binary_layout_v1/derive.py\":{\"bytes\":5158,\"sha256\":\"a41b3d955893de4076fd89c2647b0251f390bdd95511f80fd45d5272938811c5\"},\"tools/current_runtime/nested_options_int32_binary_layout_v1/build.py\":{\"bytes\":996,\"sha256\":\"c964f011df6078e1ca5a403b028b805c9c3ac51bd098c70e2304f758ac3bff2d\"},\"tests/nested_options_int32_binary_layout_v1/binding.py\":{\"bytes\":4945,\"sha256\":\"a545ffe4681806428449c3b3e8c301f1bd601cf2461b59e6a6efcfcc62465ccf\"},\"tests/nested_options_int32_binary_layout_v1/preflight.py\":{\"bytes\":9884,\"sha256\":\"1c640e66bc6cf0129a4ffe995f89766123d4b7e2b68ff5dd4d5844efcd2d9760\"}}")
+          for name,fact in pins.items():
+              raw=Path(name).read_bytes()
+              assert len(raw)==fact["bytes"] and hashlib.sha256(raw).hexdigest()==fact["sha256"], name
+              ast.parse(raw,filename=name)
+          print("PASS_FIVE_COMPLETE_PRIVATE_LAYOUT_COLD_SOURCE_ENTRIES")
+          PY
+          python3.12 -I -S -B tests/nested_options_int32_binary_layout_v1/preflight.py --parent-report "$RUNNER_TEMP/hia-int32-binary2378/evidence/binary-source-preflight.json" --output "$RUNNER_TEMP/hia-int32-binary2378/evidence/layout-source-preflight.json"
+          root="$RUNNER_TEMP/hia-int32-binary2378"
+          mkdir -p "$root/evidence"
+          git rev-parse HEAD > "$root/evidence/repository-commit.txt"
+          git -C .toolchain/hepta rev-parse HEAD > "$root/evidence/toolchain-commit.txt"
+          python3.12 --version > "$root/evidence/host-python.txt"
+          node --version > "$root/evidence/source-generator-node.txt"
+
+      - name: Parse all twenty-four binary numerical and independent coordinator sources
+        run: |
+          set -euo pipefail
+          python3.12 -I -S -B - <<'PY'
+          import hashlib
+          from pathlib import Path
+          pins = {
+              "tests/nested_int32_binary_layout_qualification_v1/README.md": "8044b32b3971ab12399940c2994fd3a7781e7bd8ce21247817b3c22a26dbe86f",
+              "tests/nested_int32_binary_layout_qualification_v1/check.py": "dd16e9ed15f2ba378161632e44cf4546c4c93785347b50719a3d1c7d0f32c12c",
+              "tests/nested_int32_binary_layout_qualification_v1/derive.py": "8fcedd3e565cf7858b6573193785b453aa05d3de2d78ad0d16ce3e2ae3a6acb3",
+              "tests/nested_int32_binary_layout_qualification_v1/run.py": "60d891d5a7f91f2dca5cd1e104a09402103764f9237b1eb54a8d2e7e8cb1e402",
+              "tests/nested_int32_binary_layout_qualification_v1/source-edits.json": "cf7900d8af1e000bd74de188ec230c551b507042350006c62037766db8fead12",
+              "tests/nested_int32_binary_layout_qualification_v1/verify.py": "cd7d941eb356f32f7b86bd6d209ff8ad9d6d6e81ebcbd41053cd17841fe2eef9",
+              "tests/rankn_int32_binary_layout_v1/README.md": "89ba4e2eacfba322a7f8aba7d1860c70df445f87cf3aa6a04ab06330af8647e8",
+              "tests/rankn_int32_binary_layout_v1/base_cases.py": "7d9569795528ffde7e83c814f98a81646dac258742497252bd388a26a481776a",
+              "tests/rankn_int32_binary_layout_v1/build_binding.py": "fcf9263d978e05539307fddd201be33d1ca2bdbdcc6d767fcd3db553b4503859",
+              "tests/rankn_int32_binary_layout_v1/cases.py": "c47fcb936e4b6d011c58aefe131fe9f5a3a33c2eaea848acbf9283e93a5bb623",
+              "tests/rankn_int32_binary_layout_v1/collect_huge_empty_reference.py": "12bb328683b4bd53378c4d45ba06b2fea662ee335dd80411882d8509ec3c93b9",
+              "tests/rankn_int32_binary_layout_v1/collect_reference.py": "37a0693539d7a94d14b271c4079e083a4b4d20afda33d74ee35c27fa599d25da",
+              "tests/rankn_int32_binary_layout_v1/compare_huge_empty.py": "88efd7928bda80907028f91a1abf3d5a2d806b733e7212a0fb715ab87ac84a0b",
+              "tests/rankn_int32_binary_layout_v1/entry.py": "23c48e9ffa708d583aab0a0003a9325621a6da96c038e3825218b75b9f25041d",
+              "tests/rankn_int32_binary_layout_v1/execute.py": "58d1d6c5e1d8f22342a121d43584aee79fc194a1f47a943790dab64681ae53f3",
+              "tests/rankn_int32_binary_layout_v1/geometry_control.py": "2bb53590affbe6cefca35d6a96ba38accdc174d5169e62cada6e4ef44448f300",
+              "tests/rankn_int32_binary_layout_v1/huge_empty_reference.py": "55d7244960ba25b072fd4f00539d84f68b3d2b75c84fd0c4b6ba4c8b71c91e06",
+              "tests/rankn_int32_binary_layout_v1/i64_compare_huge_empty.py": "2e67996e965e902b696c97dddbc60723ca228dbfe3d0a047e99314b09a6e7267",
+              "tests/rankn_int32_binary_layout_v1/i64_geometry_control.py": "06f9cf94c1d966d67590010cd181a1b236bc3054dcfdda60a55c71d5a0aad18b",
+              "tests/rankn_int32_binary_layout_v1/i64_qualify.py": "0f88022c76a3ec8ba4d258a7972c5b785f1ffd1881ddceb4c29addb6c25171b4",
+              "tests/rankn_int32_binary_layout_v1/preflight.py": "495241ee71a6add85dcaae3ffd7a641763a6a29362606fdb0ba42e5621d96ac1",
+              "tests/rankn_int32_binary_layout_v1/qualify.py": "d7ae5b3ce603a55c2211978db26688cf4b06d748f7d8662ba871a101ab5c713b",
+              "tests/rankn_int32_binary_layout_v1/receiver-edits.json": "0aa68fe685ca1899a53beb505b36bcd85431bec6272a4cd4798ef316b5432e4e",
+              "tests/rankn_int32_binary_layout_v1/reference.py": "1426711d5d5615401b92c40c7bbc1d70e73de0ee634e0198bfb041f25fd3869f",
+              "tests/rankn_int32_binary_layout_v1/replay.py": "29122a39f01db746d3b6da7d41561443eeec87f3c6b015e5fe59c5ce278fc2eb",
+              "tests/rankn_int32_binary_layout_v1/source-edits.json": "cf9f2ffb1df428e8ff436c4ef100198bf02d121789386c0f6e657b6514f02587",
+              "tests/rankn_int32_binary_layout_v1/sources.py": "eba939751ab6c758580cd9b6f3df533fcf14670d932489161a008db1bcbab23c",
+              "tests/rankn_int32_binary_layout_v1/support.py": "8b4b750b28a8a0cd6029eeeb19658869f2eca76574bb4e214dc725402edf1da6",
+              "tests/rankn_int32_binary_layout_v1/wire.py": "36c7c59dcd4dd5620e10564004a9642916bb5a1d0a4a128d0a5fdaadf70b3d6d"
+          }
+          assert len(pins) == 29
+          for path, expected in pins.items():
+              assert hashlib.sha256(Path(path).read_bytes()).hexdigest() == expected, path
+          print("PASS_ALL_TWENTYNINE_COMPLETE_BINARY_AND_COORDINATOR_SOURCE_PINS")
+          PY
+          python3.12 -I -S -B tests/nested_int32_binary_layout_qualification_v1/check.py --output "$RUNNER_TEMP/hia-int32-binary2378/evidence/independent-binary-source-preflight.json"
+
+      - name: Rebuild the fixed compiler, input32 linker and independent image16 linker
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/hia-int32-binary2378"
+          python3.12 -I -S -B tools/current_runtime/rankn_toolchain/bootstrap.py --upstream "$GITHUB_WORKSPACE/.toolchain/hepta" --output "$root/toolchain"
+          python3.12 -I -S -B tools/current_runtime/linker_input32_v1/build.py --upstream "$GITHUB_WORKSPACE/.toolchain/hepta" --stack-build "$root/toolchain/hepta-stack-budget" --output "$root/linker32"
+          python3.12 -I -S -B tools/current_runtime/linker_image16_v1/build.py --upstream "$GITHUB_WORKSPACE/.toolchain/hepta" --stack-build "$root/toolchain/hepta-stack-budget" --output "$root/linker16"
+
+      - name: Reconstruct exact2375 and every ancestor then cold-build the private32 stride correction twice
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/hia-int32-binary2378"
+          node_path="$(command -v node)"
+          python3.12 -I -S -B tools/current_runtime/nested_options_int32_binary_layout_v1/build.py --compiler "$root/toolchain/hepta-stack-budget/native/stack-module-compiler" --linker "$root/linker32/generator-session-linker32" --linker-image16 "$root/linker16/generator-session-linker-image16" --node "$node_path" --output "$root/application" --timeout 1800
+          python3.12 -I -S -B tests/nested_options_int32_binary_layout_v1/binding.py --application "$root/application" --output "$root/evidence/cold-pair.json"
+
+      - name: Require the complete cold-source result and explicit unexecuted numerical scope
+        run: |
+          set -euo pipefail
+          python3.12 -I -S -B - "$RUNNER_TEMP/hia-int32-binary2378" <<'PY'
+          import json
+          from pathlib import Path
+          import sys
+          root = Path(sys.argv[1])
+          candidate = json.loads((root / "application/candidate.json").read_bytes())
+          source = json.loads((root / "application/int322360/source-admission.json").read_bytes())
+          triangle = json.loads((root / "application/triangle2366/source-admission.json").read_bytes())
+          unary = json.loads((root / "application/unary2371/source-admission.json").read_bytes())
+          binary = json.loads((root / "application/binary2375/source-admission.json").read_bytes())
+          layout = json.loads((root / "application/composed/source-admission.json").read_bytes())
+          layout_preflight = json.loads((root / "evidence/layout-source-preflight.json").read_bytes())
+          binary_preflight = json.loads((root / "evidence/binary-source-preflight.json").read_bytes())
+          unary_preflight = json.loads((root / "evidence/unary-source-preflight.json").read_bytes())
+          triangle_preflight = json.loads((root / "evidence/triangle-source-preflight.json").read_bytes())
+          binding = json.loads((root / "evidence/cold-pair.json").read_bytes())
+          preflight = json.loads((root / "evidence/int32-source-preflight.json").read_bytes())
+          assert candidate["status"] == "PASS_NESTED_OPTIONS_INT32_BINARY_LAYOUT_NATIVE_BUILD_ONLY"
+          assert binding["status"] == "PASS_COMPLETE_NESTED_OPTIONS_INT32_BINARY_LAYOUT_COLD_PAIR"
+          assert source["status"] == "PASS_COMPLETE_NESTED_OPTIONS_INT32_SOURCE_INVERSES"
+          assert preflight["status"] == "PASS_COMPLETE_SOURCE_AST_AND_INVERSES"
+          assert preflight["own_python_source_count"] == 5
+          assert preflight["explicit_python_source_count"] == 24
+          assert preflight["original_receiving_python_source_count"] == 68
+          assert preflight["literal_hook_negative_controls"] == 3
+          assert preflight["unchanged_scoped_publication_count"] == 3
+          assert len(preflight["complete_dataflow_source_preflight"]["cases"]) == 4
+          assert triangle["functions"] == 2366
+          assert unary["functions"] == 2371
+          assert binary["functions"] == 2375
+          assert candidate["functions"] == layout["functions"] == binding["functions"] == 2378
+          assert layout["parent"] == binary["source"]
+          assert binary["parent"] == unary["source"]
+          assert unary["parent"] == triangle["source"]
+          assert source["functions"] == 2360 and triangle["parent"] == source["source"]
+          assert candidate["repository_source_constructor_files_modified"] is False
+          assert candidate["inherited_factory_paths_extended"] is True
+          assert candidate["native_dataflow_functions_changed"] == 4
+          assert candidate["native_dataflow_literal_edits"] == 5
+          assert candidate["native_fill_changed_functions"] == source["native_fill_changed_functions"] == 1
+          assert candidate["native_fill_private_functions"] == source["native_fill_private_functions"] == 3
+          assert candidate["original_six_dtype_full_same_image_regressions_required"] is True
+          assert "source_constructor_mutation" not in candidate
+          assert source["inherited_factory_paths_extended"] is True
+          assert source["original_six_dtype_full_same_image_regressions_required"] is True
+          assert binding["profile"] == "nestedint32binarylayout_2378"
+          assert triangle["prefix"] == "hianestedtriangle"
+          assert unary["prefix"] == "hianestedint32unary"
+          assert binary["prefix"] == "hianestedint32binary"
+          assert candidate["prefix"] == layout["prefix"] == "hianestedint32binarylayout"
+          assert source["prefix"] == "hianestedint32"
+          assert candidate["source_sha256"] == layout["source"]["sha256"] == binding["source_sha256"]
+          assert candidate["native_sha256"] == binding["native_sha256"]
+          assert len(candidate["cold_builds"]) == 2
+          assert candidate["cold_builds"][0]["native"] == candidate["cold_builds"][1]["native"]
+          assert source["parent_functions"] == 2345 and source["unchanged_parent_functions"] == 2331
+          assert len(source["added_functions"]) == 15 and len(source["changed_parent_functions"]) == 14
+          assert source["factory_functions"] == source["dataflow_functions"] == 2357
+          assert len(source["factory_added_functions"]) == 12
+          assert len(source["dataflow_changed_parent_functions"]) == 13
+          assert source["dataflow_unchanged_parent_functions"] == 2332
+          assert len(source["exact_receiving_hook_inverses"]) == 8
+          assert len(source["factory_changed_parent_functions"]) == 9
+          assert source["factory_unchanged_parent_functions"] == 2336
+          assert source["factory_complete_parent_inverse"]
+          assert source["complete_final_dataflow_parent_inverse"]
+          assert source["complete_final_to_original2345_source_inverse"]
+          dataflow = source["complete_final_int32_dataflow_proof"]
+          assert dataflow["parent"] == source["factory_source"]
+          assert dataflow["source"] == source["dataflow_source"] and dataflow["functions"] == 2357
+          assert dataflow["complete_parent_inverse"]
+          assert len(dataflow["changed_functions"]) == 4
+          assert sum(row["edits"] for row in dataflow["changed_bodies"].values()) == 5
+          assert len(dataflow["unchanged_required_helpers"]) == 10
+          assert dataflow["new_functions"] == dataflow["new_opcodes"] == []
+          assert not dataflow["runtime_qualified"]
+          assert source["complete_dataflow_to_factory_source_inverse"]
+          assert source["complete_final_fill_parent_inverse"]
+          assert source["complete_final_fill_to_original2345_source_inverse"]
+          fill = source["complete_final_int32_fill_proof"]
+          assert fill["status"] == "PASS_COMPLETE_INT32_FILL_SOURCE_AND_POLICY_INVERSES"
+          assert fill["parent"] == source["dataflow_source"]
+          assert fill["source"] == source["source"]
+          assert fill["parent_functions"] == 2357 and fill["functions"] == 2360
+          assert fill["complete_parent_inverse"]
+          assert fill["changed_functions"] == ["rankn_fill_tensor"]
+          assert fill["added_functions"] == ["rankn_int32_fill_index_admit",
+              "rankn_int32_fill_legacy_views_admit", "rankn_int32_fill_views_admit"]
+          assert fill["new_opcodes"] == []
+          assert fill["all_other_parent_functions_unchanged"] == 2356
+          assert len(fill["unchanged_original_fill_helper_bodies"]) == 7
+          assert fill["complete_current_view_policy_inverse"]["complete_original_function_inverse"]
+          assert fill["global_index_and_view_admission_unchanged"]
+          assert fill["existing_Int32_scalar_word_policy_unchanged"]
+          assert fill["original_allocation_and_write_preflight_and_version_predicates_preserved"]
+          assert fill["private_Int32_fill_admission"] and fill["dtype_id"] == 7 and fill["dtype_width"] == 4
+          assert fill["admitted_word_maximum"] == 4294967295 and fill["mutation_opcode"] == 163
+          assert not fill["native_executed"] and not fill["runtime_qualified"]
+          assert preflight["complete_prior2357_dataflow_layer_required"]
+          assert preflight["native_fill_changed_functions"] == 1
+          assert preflight["native_fill_private_functions"] == 3
+          fill_static = preflight["complete_fill_source_preflight"]
+          assert fill_static["status"] == "PASS_COMPLETE_INT32_FILL_STATIC_POLICY_INVERSES"
+          assert fill_static["full_private_fixed_policy_inverses"] == 2
+          assert fill_static["whole_existing_fill_function_inverse"]
+          assert fill_static["current_receiving_policy_must_be_copied_from_full_parent"]
+          assert not fill_static["native_executed"] and not fill_static["runtime_qualified"]
+          assert source["complete_parent_inverse"] and source["complete_original_int32_donor_inverse"]
+          assert source["complete_original_indices2313_inverse"]
+          assert source["complete_independent_triangle_source_inverse"]
+          assert source["all_complete_receiving_and_donor_admissions_reexecuted"]
+          assert source["complete_audit_provenance_replayed"]
+          assert len(source["complete_direct_helper_identities"]) == 26
+          assert len(source["complete_unchanged_int32_kernels"]) == 4
+          assert len(source["complete_unchanged_scoped_constructors"]) == 2
+          assert len(source["complete_unchanged_scoped_publication_functions"]) == 3
+          assert len(source["complete_scoped_function_original_inverses"]) == 5
+          assert len(source["complete_count_dependency_closures"]) == 2
+          assert source["no_session_family_selector"]
+          assert source["no_public_I64_triangle_entry_imported"]
+          assert source["no_triangle_autograd_entry_imported"]
+          assert source["complete_original_logical_bodies_before_explicit_dataflow_layer_unchanged"]
+          assert len(source["complete_original_general_dataflow_bodies_before_explicit_patch"]) == 2
+          assert source["all_final_logical_admission_changes_have_complete_original_body_inverses"]
+          assert source["opcode"] == 60015 and source["protocol_version"] == 1
+          assert source["dtype_id"] == 7 and source["dtype_width"] == 4
+          assert source["output_rank"] == 2 and source["output_pair_limit"] == 8388608
+          assert source["general_Int32_constructor_source_admitted"]
+          assert source["Int32_logical_source_admitted"] and source["private_Int32_fill_source_admitted"]
+          assert source["fill_mutation_opcode"] == 163 and not source["Int32_arithmetic_admitted"]
+          assert not source["private_dtype3_admitted"]
+          assert not candidate["native_application_executed"] and not candidate["tests_executed"]
+          assert not source["native_executed"] and not source["actual_Torch_executed"]
+          assert not source["original_receiving_populations_executed_on_this_image"]
+          assert not source["original_Int32_populations_executed_on_this_image"]
+          assert not binding["native_executed"] and not binding["runtime_qualified"]
+          assert not source["old_image_evidence_transferred"] and not source["runtime_qualified"]
+          assert not candidate["old_native_qualification_transferred"] and not candidate["runtime_qualified"]
+          assert not candidate["full_pytorch_rewrite_complete"]
+          assert triangle["status"] == "PASS_COMPLETE_NESTED_OPTIONS_TRIANGLE_SOURCE_INVERSES"
+          assert triangle["parent_functions"] == 2360 and triangle["unchanged_parent_functions"] == 2359
+          assert triangle["changed_parent_functions"] == ["command"]
+          assert len(triangle["added_functions"]) == 6
+          assert len(triangle["unchanged_complete_triangular_kernels"]) == 5
+          assert len(triangle["complete_direct_helper_identities"]) == 21
+          assert len(triangle["complete_original202_dependency_inventory"]) == 202
+          assert triangle["complete_parent_inverse"] and triangle["complete_original_forward2275_inverse"]
+          assert triangle["complete_current_and_original_donor_sources_reexecuted"]
+          assert triangle["complete_current_dispatch_fallthrough_retained"]
+          assert triangle["all_existing_training_nested_AD_logical_Int32_fill_owner_release_bodies_unchanged"]
+          assert triangle["receiver_differences_bound_by_entire_exact_parent_recomposition"]
+          assert triangle["original202_dependencies_claimed_unchanged_in_current_image"] is False
+          assert triangle["no_session_family_selector"] and triangle["inherited_opcode_collisions"] == []
+          assert triangle["opcode"] == 60010 and triangle["protocol_version"] == 1
+          assert triangle["dtype_ids"] == [0, 1, 2, 4, 5, 6] and triangle["rank_bounds"] == [2, 64]
+          assert triangle["no_gradient_only"] and not triangle["triangular_autograd_imported"]
+          assert not triangle["public_I64_indices_imported"]
+          assert candidate["native_triangle_imported_functions"] == triangle["native_triangle_imported_functions"] == 5
+          assert candidate["native_triangle_router_aliases"] == triangle["native_triangle_router_aliases"] == 1
+          assert candidate["native_triangle_changed_existing_functions"] == 1
+          assert candidate["native_triangle_no_gradient_only"] is True
+          assert candidate["original_forward4944_same_image_regression_required"] is True
+          assert triangle["required_same_image_tests"]["original_forward_cases"] == 4944
+          assert triangle["required_same_image_tests"]["original_allocation_sessions"] == 12
+          assert triangle["required_same_image_tests"]["original_forward_autograd_refusals"] == 24
+          assert triangle_preflight["status"] == "PASS_COMPLETE_TRIANGLE_SOURCE_AST_AND_INVERSES"
+          assert triangle_preflight["own_python_source_count"] == 5
+          assert triangle_preflight["rejected_source_control_count"] == 6
+          assert triangle_preflight["frozen_native_functions"] == 5
+          assert triangle_preflight["frozen_direct_helpers"] == 21
+          assert triangle_preflight["original2360_explicit_python_source_count"] == 24
+          assert triangle_preflight["entire_receiving_source_not_yet_composed"]
+          assert not triangle["native_executed"] and not triangle["actual_Torch_executed"]
+          assert not triangle["finite_forward_populations_executed_on_this_image"]
+          assert not triangle["old_image_evidence_transferred"] and not triangle["runtime_qualified"]
+          assert not triangle["full_pytorch_rewrite_complete"]
+          assert unary["status"] == "PASS_COMPLETE_NESTED_OPTIONS_INT32_UNARY_SOURCE_INVERSES"
+          assert unary["parent_functions"] == 2366 and unary["unchanged_parent_functions"] == 2365
+          assert unary["complete_parent_inverse"]
+          assert unary["entire_original2366_and_all_ancestor_admissions_reexecuted"]
+          assert unary["changed_parent_functions"] == ["rankn_i64_unary_command"]
+          assert len(unary["added_functions"]) == 5
+          assert unary["old_I64_unary_implementation_unchanged"]
+          assert unary["original_header_handle_publication_and_error_predicates_retained"]
+          assert unary["original_triangle_training_nested_AD_logical_factory_fill_lifetime_bodies_unchanged"]
+          assert unary["original_four_byte_storage_and_layout_helper_inverses_retained"]
+          assert unary["opcode"] == 157 and unary["protocol_version"] == 1
+          assert unary["actions"] == {"1":"neg","2":"abs","3":"sign","4":"bitwise_not"}
+          assert unary["dtype_id"] == 7 and unary["dtype_width"] == 4 and unary["no_gradient_only"]
+          assert candidate["native_unary_imported_functions"] == unary["native_unary_imported_functions"] == 5
+          assert candidate["native_unary_changed_existing_functions"] == 1
+          assert candidate["native_unary_no_gradient_only"]
+          assert candidate["original_I64_and_Int32_complete_same_image_regressions_required"]
+          native_unary = unary["complete_unary_source_inverse"]
+          assert native_unary["status"] == "PASS_COMPLETE_INT32_UNARY_PARENT_AND_FUNCTION_INVERSES"
+          assert native_unary["parent"] == triangle["source"] and native_unary["source"] == unary["source"]
+          assert native_unary["complete_parent_inverse"] and native_unary["functions"] == 2371
+          assert len(native_unary["whole_original_function_inverses"]) == 5
+          assert len(native_unary["complete_existing_four_byte_helper_inverses"]) == 3
+          assert len(native_unary["original_fixed_helper_identities"]) == 28
+          assert native_unary["entire_private_views_inverse"]["complete_original_function_inverse"]
+          assert native_unary["new_opcodes"] == [] and native_unary["old_I64_implementation_unchanged"]
+          assert unary_preflight["status"] == "PASS_COMPLETE_UNARY_SOURCE_AST_AND_INVERSES"
+          assert unary_preflight["own_python_source_count"] == 5
+          assert unary_preflight["unary_original_function_inverses"] == 5
+          assert unary_preflight["existing_four_byte_helper_inverses"] == 3
+          assert unary_preflight["rejected_unary_source_controls"] == 7
+          assert unary_preflight["entire_receiving_source_not_yet_composed"]
+          assert unary["required_same_image_tests"]["original_I64_inputs"] == 1295
+          assert unary["required_same_image_tests"]["adapted_Int32_inputs"] == 1295
+          assert unary["required_same_image_tests"]["original_I64_operations"] == 5180
+          assert unary["required_same_image_tests"]["adapted_Int32_operations"] == 5180
+          assert unary["required_same_image_tests"]["original_I64_resource_sessions"] == 4
+          assert unary["required_same_image_tests"]["adapted_Int32_resource_sessions"] == 4
+          assert not unary["native_executed"] and not unary["actual_Torch_executed"]
+          assert not unary["finite_populations_executed_on_this_image"]
+          assert not unary["old_image_evidence_transferred"] and not unary["runtime_qualified"]
+          assert not unary["full_pytorch_rewrite_complete"]
+          assert binary["status"] == "PASS_COMPLETE_NESTED_OPTIONS_INT32_BINARY_SOURCE_INVERSES"
+          assert binary["parent_functions"] == 2371 and binary["unchanged_parent_functions"] == 2370
+          assert binary["complete_parent_inverse"]
+          assert binary["entire_original2371_and_all_ancestor_admissions_reexecuted"]
+          assert binary["changed_parent_functions"] == ["rankn_i64_default_command"]
+          assert len(binary["added_functions"]) == 4
+          assert binary["old_I64_binary_implementation_unchanged"]
+          assert binary["all_prior_unary_bodies_and_command_unchanged"]
+          assert binary["original_header_handle_publication_and_error_predicates_retained"]
+          assert binary["original_triangle_training_nested_AD_logical_factory_fill_lifetime_bodies_unchanged"]
+          assert binary["original_four_byte_storage_and_layout_helper_inverses_retained"]
+          assert binary["opcode"] == 150 and binary["protocol_version"] == 1
+          assert binary["actions"] == {"1":"add","2":"sub","3":"mul"}
+          assert binary["dtype_id"] == 7 and binary["dtype_width"] == 4 and binary["geometry_width"] == 8
+          assert binary["same_dtype_no_gradient_only"]
+          assert candidate["native_binary_imported_functions"] == binary["native_binary_imported_functions"] == 4
+          assert candidate["native_binary_changed_existing_functions"] == 1
+          assert candidate["native_binary_same_dtype_no_gradient_only"]
+          assert candidate["original_I64_and_Int32_binary_complete_same_image_regressions_required"]
+          native_binary = binary["complete_binary_source_inverse"]
+          assert native_binary["status"] == "PASS_COMPLETE_INT32_BINARY_PARENT_AND_FUNCTION_INVERSES"
+          assert native_binary["parent"] == unary["source"] and native_binary["source"] == binary["source"]
+          assert native_binary["complete_parent_inverse"] and native_binary["functions"] == 2375
+          assert len(native_binary["whole_original_function_inverses"]) == 4
+          assert len(native_binary["complete_existing_four_byte_helper_inverses"]) == 3
+          assert len(native_binary["original_fixed_helper_identities"]) == 33
+          assert native_binary["entire_private_views_inverse"]["complete_original_function_inverse"]
+          assert native_binary["new_opcodes"] == [] and native_binary["old_I64_implementation_unchanged"]
+          assert native_binary["all_prior_unary_bodies_unchanged"]
+          assert binary_preflight["status"] == "PASS_COMPLETE_BINARY_SOURCE_AST_AND_INVERSES"
+          assert binary_preflight["own_python_source_count"] == 5
+          assert binary_preflight["binary_original_function_inverses"] == 4
+          assert binary_preflight["existing_four_byte_helper_inverses"] == 3
+          assert binary_preflight["rejected_binary_source_controls"] == 7
+          assert binary_preflight["retained_unary_source_controls"] == 7
+          assert binary_preflight["entire_receiving_source_not_yet_composed"]
+          assert binary["required_same_image_tests"]["original_I64_fixture_pairs"] == 2559
+          assert binary["required_same_image_tests"]["adapted_Int32_fixture_pairs"] == 2559
+          assert binary["required_same_image_tests"]["original_I64_matrix_operations"] == 7677
+          assert binary["required_same_image_tests"]["adapted_Int32_matrix_operations"] == 7677
+          assert binary["required_same_image_tests"]["both_entire_raw_replay_and_geometry_cases"]
+          assert binary["required_same_image_tests"]["both_real56MiB_resource_failures_and_same_process_recovery"]
+          assert binary["required_same_image_tests"]["all_prior_unary_triangle_and_parent_regressions"]
+          assert not binary["native_executed"] and not binary["actual_Torch_executed"]
+          assert not binary["finite_populations_executed_on_this_image"]
+          assert not binary["old_image_evidence_transferred"] and not binary["runtime_qualified"]
+          assert not binary["full_pytorch_rewrite_complete"]
+          assert layout["status"] == "PASS_COMPLETE_NESTED_OPTIONS_INT32_BINARY_LAYOUT_SOURCE_INVERSES"
+          assert layout["parent_functions"] == 2375 and layout["unchanged_parent_functions"] == 2374
+          assert layout["complete_parent_inverse"]
+          assert layout["entire_original2375_and_all_ancestor_admissions_reexecuted"]
+          assert layout["parent"]["sha256"] == "6ef9da0805e89ec8ee556fddaeb8c985121dcd12861ea22b064d6a5fd0928ddd"
+          assert layout["changed_parent_functions"] == ["rankn_int32_binary_tensor"]
+          assert len(layout["added_functions"]) == 3
+          assert layout["original_current_I64_and_F32_bodies_unchanged"]
+          assert layout["original_command_constructor_fill_input_and_output_ownership_unchanged"]
+          assert layout["all_prior_unary_bodies_and_command_unchanged"]
+          assert layout["original_triangle_training_nested_AD_logical_factory_fill_lifetime_bodies_unchanged"]
+          assert layout["opcode"] == 150 and layout["protocol_version"] == 1
+          assert layout["actions"] == {"1":"add","2":"sub","3":"mul"}
+          assert layout["dtype_id"] == 7 and layout["dtype_width"] == 4 and layout["geometry_width"] == 8
+          assert layout["same_dtype_no_gradient_only"] and layout["existing_C_byte_domain_gap_preserved"]
+          assert layout["full_binary_contract"] == "HOLD"
+          assert candidate["native_binary_layout_imported_functions"] == layout["native_binary_layout_imported_functions"] == 3
+          assert candidate["native_binary_layout_changed_existing_functions"] == 1
+          assert candidate["original_current_I64_and_F32_layout_bodies_unchanged"]
+          assert candidate["existing_C_byte_domain_gap_preserved"] and candidate["full_binary_contract"] == "HOLD"
+          assert layout["required_same_image_tests"] == binary["required_same_image_tests"]
+          native_layout = layout["complete_layout_source_inverse"]
+          assert native_layout["status"] == "PASS_COMPLETE_INT32_BINARY_LAYOUT_PARENT_AND_FUNCTION_INVERSES"
+          assert native_layout["parent"] == binary["source"] and native_layout["source"] == layout["source"]
+          assert native_layout["functions"] == 2378 and native_layout["complete_parent_inverse"]
+          assert native_layout["new_opcodes"] == [] and native_layout["unchanged_parent_functions"] == 2374
+          assert len(native_layout["whole_original_function_inverses"]) == 4
+          assert len(native_layout["frozen_current_I64_and_F32_layout_helpers"]) == 5
+          assert len(native_layout["original_fixed_helper_identities"]) == 33
+          assert native_layout["entire_private_views_inverse"]["complete_original_function_inverse"]
+          assert native_layout["original_command_constructor_fill_input_and_output_ownership_unchanged"]
+          assert native_layout["layout_policy"]["byte_step"] == native_layout["layout_policy"]["byte_quotient"] == 4
+          assert native_layout["layout_policy"]["metadata_word_bytes"] == 8
+          assert native_layout["layout_policy"]["maximum_generic_accumulated_bytes"] == "9223372036854775807"
+          assert native_layout["layout_policy"]["C_byte_2pow64_remains_explicit_native_domain_gap"]
+          assert not native_layout["layout_policy"]["universal_default_layout_compatibility"]
+          assert layout_preflight["status"] == "PASS_COMPLETE_BINARY_LAYOUT_SOURCE_AST_AND_INVERSES"
+          assert layout_preflight["own_python_source_count"] == 5
+          assert layout_preflight["layout_original_function_inverses"] == 4
+          assert layout_preflight["rejected_layout_source_controls"] == 12
+          assert layout_preflight["retained_binary_source_controls"] == layout_preflight["retained_unary_source_controls"] == 7
+          assert layout_preflight["complete_original_workflow_inverse"]["original_assertions"] == 240
+          assert layout_preflight["full_binary_contract"] == "HOLD"
+          assert not layout["native_executed"] and not layout["actual_Torch_executed"]
+          assert not layout["finite_populations_executed_on_this_image"] and not layout["old_image_evidence_transferred"]
+          assert not layout["runtime_qualified"] and not layout["full_pytorch_rewrite_complete"]
+          print(binding["status"], binding["source_sha256"], binding["native_sha256"])
+          PY
+
+      - name: Install the pinned reference and copy a complete private interpreter
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/hia-int32-binary2378"
+          evidence="$root/evidence"
+          python3.12 -m venv --copies "$root/installed-reference"
+          oracle="$root/installed-reference/bin/python"
+          oracle_url="$(python3.12 -I -S -B -c 'import json; w=json.load(open("compatibility/pytorch-oracle-lock.json"))["oracle"]["wheel"]; print(w["url"]+"#sha256="+w["sha256"])')"
+          "$oracle" -I -B -m pip download --disable-pip-version-check --no-cache-dir --no-deps --require-hashes --dest "$evidence/wheels" "$oracle_url"
+          "$oracle" -I -B -m pip install --disable-pip-version-check --no-cache-dir --no-compile --dry-run --ignore-installed --only-binary=:all: --report "$evidence/dependency-resolution.json" "$oracle_url" -r compatibility/pytorch-reference-requirements.txt
+          python3.12 -I -S -B tools/strict_private_reference_v1/dependencies.py plan --resolution "$evidence/dependency-resolution.json" --requirements "$evidence/reference-support.lock" --output "$evidence/dependency-plan.json"
+          "$oracle" -I -B -m pip install --disable-pip-version-check --no-cache-dir --no-compile --no-deps --require-hashes --force-reinstall --report "$evidence/support-install.json" -r "$evidence/reference-support.lock"
+          "$oracle" -I -B -m pip install --disable-pip-version-check --no-cache-dir --no-compile --no-deps --require-hashes --force-reinstall --report "$evidence/torch-install.json" "$oracle_url"
+          "$oracle" -I -B -m pip check
+          "$oracle" -I -B tools/strict_private_reference_v1/dependencies.py verify --plan "$evidence/dependency-plan.json" --prefix "$root/installed-reference" --output "$evidence/installed-dependencies.json"
+          python3.12 -I -S -B tools/strict_private_reference_v1/prepare.py --installed-prefix "$root/installed-reference" --wheel "$evidence/wheels/torch-2.15.0+cpu-cp312-cp312-manylinux_2_28_x86_64.whl" --output "$root/private-reference" --manifest "$evidence/private-copy-manifest.json" --report "$evidence/private-preparation.json"
+          "$root/private-reference/bin/python3.12" -I -B tools/strict_private_reference_v1/dependencies.py verify --plan "$evidence/dependency-plan.json" --prefix "$root/private-reference" --output "$evidence/private-dependencies-before.json"
+
+      - name: Execute both complete original I64 and Int32 binary populations with all private custody
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/hia-int32-binary2378"
+          python3.12 -I -S -B tests/nested_int32_binary_layout_qualification_v1/run.py --application "$root/application" --prefix "$root/private-reference" --manifest "$root/evidence/private-copy-manifest.json" --output "$root/evidence/binary-twelve-stage" --timeout 5400
+
+      - name: Recheck complete dependencies and every original binary process raw replay geometry receipt and cold build
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/hia-int32-binary2378"
+          "$root/private-reference/bin/python3.12" -I -B tools/strict_private_reference_v1/dependencies.py verify --plan "$root/evidence/dependency-plan.json" --prefix "$root/private-reference" --output "$root/evidence/private-dependencies-after.json"
+          python3.12 -I -S -B tests/nested_int32_binary_layout_qualification_v1/verify.py --application "$root/application" --prefix "$root/private-reference" --manifest "$root/evidence/private-copy-manifest.json" --execution "$root/evidence/binary-twelve-stage" --preflight "$root/evidence/independent-binary-source-preflight.json" --output "$root/evidence/complete-binary-final-readback.json"
+
+      - name: Preserve complete source, cold-build and partial failure evidence with native byte readback
+        if: always()
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/hia-int32-binary2378"
+          mkdir -p "$root/evidence"
+          includes=()
+          for part in application toolchain linker32 linker16 installed-reference private-reference evidence; do
+            if [[ -e "$root/$part" ]]; then
+              includes+=(--include "runner-temp/hia-int32-binary2378/$part")
+            fi
+          done
+          python3.12 -I -S -B tools/archive_evidence.py --output "$RUNNER_TEMP/hia-int32-binary2378-archive" --root "runner-temp=$RUNNER_TEMP" --root "workspace=$GITHUB_WORKSPACE" "${includes[@]}" --include workspace/tools --include workspace/tests --include workspace/compatibility --include workspace/validation --include workspace/.github/workflows
+          python3.12 -I -S -B tools/current_runtime/nested_options_logical_v1/archive_check.py --bundle "$RUNNER_TEMP/hia-int32-binary2378-archive" --root "runner-temp=$RUNNER_TEMP" --root "workspace=$GITHUB_WORKSPACE" --member runner-temp/hia-int32-binary2378/application/native/heptatorch --member runner-temp/hia-int32-binary2378/application/cold2/native/heptatorch --member runner-temp/hia-int32-binary2378/toolchain/hepta-stack-budget/native/stack-module-compiler --member runner-temp/hia-int32-binary2378/linker16/generator-session-linker-image16 --output "$RUNNER_TEMP/hia-int32-binary2378-archive/native-member-readback.json"
+
+      - name: Upload the complete binary private source and cold-build evidence
+        id: evidence
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: hia-int32-binary2378-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/hia-int32-binary2378-archive
+          if-no-files-found: error
+          compression-level: 6
+          retention-days: 14
+
+      - name: Retry a failed artifact upload once
+        id: evidence-retry
+        if: ${{ always() && steps.evidence.outcome == 'failure' }}
+        continue-on-error: true
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: hia-int32-binary2378-${{ github.run_id }}-${{ github.run_attempt }}-retry
+          path: ${{ runner.temp }}/hia-int32-binary2378-archive
+          if-no-files-found: error
+          compression-level: 6
+          retention-days: 14
+
+      - name: Require a finalized artifact identity
+        if: always()
+        env:
+          PRIMARY_OUTCOME: ${{ steps.evidence.outcome }}
+          PRIMARY_ID: ${{ steps.evidence.outputs.artifact-id }}
+          PRIMARY_DIGEST: ${{ steps.evidence.outputs.artifact-digest }}
+          RETRY_OUTCOME: ${{ steps.evidence-retry.outcome }}
+          RETRY_ID: ${{ steps.evidence-retry.outputs.artifact-id }}
+          RETRY_DIGEST: ${{ steps.evidence-retry.outputs.artifact-digest }}
+        run: |
+          set -euo pipefail
+          if [[ "$PRIMARY_OUTCOME" == success && "$PRIMARY_ID" =~ ^[1-9][0-9]*$ && "$PRIMARY_DIGEST" =~ ^[0-9a-f]{64}$ ]]; then
+            artifact_id="$PRIMARY_ID"
+            artifact_digest="$PRIMARY_DIGEST"
+          elif [[ "$RETRY_OUTCOME" == success && "$RETRY_ID" =~ ^[1-9][0-9]*$ && "$RETRY_DIGEST" =~ ^[0-9a-f]{64}$ ]]; then
+            artifact_id="$RETRY_ID"
+            artifact_digest="$RETRY_DIGEST"
+          else
+            printf 'The complete source and cold-build evidence lacks a finalized artifact identity.\n' >&2
+            exit 1
+          fi
+          printf 'Complete2378 binary private source numerical and cold evidence: artifact %s, SHA-256 %s.\n' "$artifact_id" "$artifact_digest" >> "$GITHUB_STEP_SUMMARY"
+          printf 'Numerical scope: both complete original I64 and Int32 binary populations,2559 pairs and7677 calls each, full raw/Owner replay,14 original geometry fixtures and12 actual huge-empty references, all166 actual native child processes, six real56MiB allocation failures and six recoveries, complete private oracle before/after and all final input/cold readback. All289 prior source/cold assertions and all original I64/F32 predicates remain. The complete binary contract stays HOLD: Int32 fixture C still has a narrower native domain, and original I64 geometry expectations remain unchanged. Prior failures remain failures. No other parent numerical population or full PyTorch qualification is transferred.\n' >> "$GITHUB_STEP_SUMMARY"
