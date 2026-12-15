@@ -1,0 +1,9 @@
+# Exact2069 native and full replay checkpoint
+
+Both original corpora have now completed actual native execution and complete pure physical replay on source `3ccf2f4f…` / ELF `346f56cb…`. All five completed outer processes have authoritative success, exit 0, complete durable output and complete retrieved EOF streams: the two cold builds, the complete120 before comparison, original148, and inherited original136.
+
+The unchanged148 matrix retains132 supported inputs and16 declared domain refusals. It checks706 backwards and706 late rollback paths,630 view creations and creation rollbacks, all630 graph Hold reclamations,482 private intermediate views,14,004 snapshots and238,068 fields. Its complete replay consumes4,153 files,7,624 frames,24,504 Owner observations and32,128 ordered events. The original136 retains120 supported and16 refused inputs; all460 backwards and460 late rollbacks,3,384 snapshots/57,528 fields,4,030 frames,12,854 Owner observations and16,884 events pass again. Its full replay consumes2,729 files.
+
+The fixed source and ELF remain the corrected2069 candidate. The standalone2071 IEEE successor has its own validation and supplies no acceptance to this checkpoint. The original148/136 recipes, numeric checks, ownership conditions and release predicates were preserved. The earlier2067 failure and full raw data remain in the previously published exact archive.
+
+The final complete120 after comparison is currently executing under job `1a27930758d-10ced-1d09a`. It must reproduce the entire11 MB before-comparison JSON byte for byte. The full current raw archive and its final publication are still pending; this small checkpoint is retained before that closing work finishes. The separate GitHub Actions run also remains in progress. General autograd, unrestricted layouts, rank0–4, retain_graph=False and actual allocator-fault qualification are outside this exact2069 matrix.
