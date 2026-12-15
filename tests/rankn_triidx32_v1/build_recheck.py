@@ -9,9 +9,9 @@ import json
 from pathlib import Path
 import sys
 
-HERE = Path(__file__).resolve().parents[2] / "tools/current_runtime/rankn_triidx32_v1"
-SOURCE = "37ec47312e22ef5880610862f0b0aba56877cdf8d171f1883dcfe27157bfeced"
-NATIVE = "27c33f46d8b9badf76a472b44a59bef118d7e8b8df944faba841b3f13c7d5c3b"
+HERE = Path(__file__).resolve().parents[2] / "tools/current_runtime/rankn_triidx32_fill_v1"
+SOURCE = "b93d5a96bd4fe3b1a3b0062ddc810c13f8c96f6b6884e7b17a94a5ec53815c7f"
+NATIVE = "3ccc1c500ebecf76f86ba14fc20bd1a671a072d2ab12cfeda6b8fbf0c935421b"
 
 
 def load(path, name):
@@ -46,8 +46,8 @@ def main():
         return value
     top_path = args.build_report.resolve(strict=True)
     top = report(top_path)
-    need(top["status"] == "PASS_INT32_TRIANGLE_INDICES_PAIRED_COLD_BUILD_ONLY"
-         and top["functions"] == 2323 and top["native_sha256"] == NATIVE
+    need(top["status"] == "PASS_INT32_FILL_TRIANGLE_INDICES_PAIRED_COLD_BUILD_ONLY"
+         and top["functions"] == 2326 and top["native_sha256"] == NATIVE
          and top["source"]["sha256"] == SOURCE and top["complete_products_identical"]
          and top["all_inputs_unchanged"] and top["complete_parent_inverse"], "complete original paired indices build")
     bind(__file__)
@@ -57,7 +57,7 @@ def main():
         report(item["path"], item)
     parent = bind(top["parent"]["path"], top["parent"])
     source, inverse = compose.compose(parent)
-    need(inverse["complete_parent_inverse"] and inverse["functions"] == 2323
+    need(inverse["complete_parent_inverse"] and inverse["functions"] == 2326
          and inverse["source"] == top["source"], "fresh whole-parent source inverse")
     for path, expected in inverse["inputs"].items():
         bind(path, expected)
@@ -67,7 +67,7 @@ def main():
         original = report(directory / "build.json")
         need(original["status"] == "PASS_NATIVE_BUILD_ONLY" and original["all_inputs_unchanged"]
              and original["objects_reused"] is False and original["link_exit"] == 0
-             and original["functions"] == original["complete_core_bodies_matched"] == 2323
+             and original["functions"] == original["complete_core_bodies_matched"] == 2326
              and original["source_sha256"] == SOURCE and original["native_sha256"] == NATIVE
              and original["compiler_sha256"] == helper.TOOLS["compiler"]
              and original["linker_sha256"] == helper.TOOLS["linker_image16"], "original cold compile/link predicates")

@@ -27,7 +27,7 @@ EXPECTED_PYTHON = [
     "support.py",
     "verify.py"
 ]
-LEDGER_SHA = "9693ddfd21dd0d1a15cdbae8d4cbb84faba44818a4389b568ac626f668500530"
+LEDGER_SHA = "6813a4d9b771b65d10143f129e533b6b8a7daa6e97160818de6429b97bfc76d2"
 
 
 def need(ok, reason):
@@ -89,13 +89,20 @@ def check():
                            whole_original_source_inverse=True)
     i64 = load(HERE / "i64.py", "int32_original_i64_preflight")
     old_body, old_proof = i64.derive()
-    ast.parse(old_body, filename="complete-original-i64-verifier:explicit2323")
-    current = ROOT / "tools/current_runtime/rankn_triidx32_v1"
+    ast.parse(old_body, filename="complete-original-i64-verifier:explicit2326")
+    current = ROOT / "tools/current_runtime/rankn_triidx32_fill_v1"
     builder = load(current / "derive.py", "int32_complete_builder_preflight")
     build_body, build_proof = builder.derive()
     ast.parse(build_body, filename="complete-original-cold-builder:int32")
     need(build_proof["whole_original_source_inverse"], "complete original two-cold-build source")
     composer = load(current / "compose.py", "int32_current_source_function_count")
+    fill = load(ROOT / "tools/current_runtime/rankn_int32_fill_v1/patch.py", "int32_complete_fill_policy_preflight")
+    fill_proof = fill.check_sources()
+    need(fill_proof["status"] == "PASS_COMPLETE_INT32_FILL_STATIC_POLICY_INVERSES"
+         and fill_proof["existing_Int32_scalar_word_policy_unchanged"],
+         "complete original and scoped fill policy source inverses")
+    for path, fact in fill_proof["inputs"].items():
+        need(identity(read(Path(path))) == fact, "every complete fill policy source input")
     bound_verifier = ast.parse(read(HERE / "verify.py"))
     bindings = [node for node in ast.walk(bound_verifier)
         if isinstance(node, ast.Compare) and len(node.ops) == len(node.comparators) == 1

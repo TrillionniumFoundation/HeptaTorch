@@ -19,18 +19,18 @@ PINS = {
 EDITS = [
     [
         "42a223174a489bc6e87850ac3c4601805cc9ba7e5bf9412012e7e89e6be2e450",
-        "37ec47312e22ef5880610862f0b0aba56877cdf8d171f1883dcfe27157bfeced"
+        "b93d5a96bd4fe3b1a3b0062ddc810c13f8c96f6b6884e7b17a94a5ec53815c7f"
     ],
     [
         "fce4d606f4ce7e802fa6f20a8f3bf7bb40244b607c1179de6922f14772e4e0b9",
-        "27c33f46d8b9badf76a472b44a59bef118d7e8b8df944faba841b3f13c7d5c3b"
+        "3ccc1c500ebecf76f86ba14fc20bd1a671a072d2ab12cfeda6b8fbf0c935421b"
     ],
     [
         "value[\"functions\"] == 2313",
-        "value[\"functions\"] == 2323"
+        "value[\"functions\"] == 2326"
     ]
 ]
-DERIVED_SHA = "6932b620bb20d3c45acfe49c901981a86a13d09ee2ea95afb8e381ad9819d498"
+DERIVED_SHA = "68bed27cee04e93ded3e009be17ff294cc2bcf46222ca7491ba549abd18552a5"
 
 
 def need(ok, reason):
@@ -78,7 +78,7 @@ def modules():
     body, proof = derive()
     verifier = types.ModuleType("int32_unchanged_i64_verifier")
     verifier.__file__ = str(ORIGINAL / "verify.py")
-    exec(compile(body, str(ORIGINAL / "verify.py") + ":explicit2323-admission",
+    exec(compile(body, str(ORIGINAL / "verify.py") + ":explicit2326-admission",
                  "exec", dont_inherit=True, optimize=0), verifier.__dict__)
     original_native = load(ORIGINAL / "native.py", "int32_complete_i64_native")
     original_native.verify = verifier
@@ -125,7 +125,7 @@ def main():
     need(derive()[1] == before and Path(__file__).read_bytes() == own,
          "complete original predicates and explicit binding unchanged after execution/readback")
     result = dict(schema="heptatorch.triidx32.i64-original-entry.v1",
-        status="PASS_COMPLETE_ORIGINAL_I64_ENTRY_ON_EXACT2323", entry=args.entry,
+        status="PASS_COMPLETE_ORIGINAL_I64_ENTRY_ON_EXACT2326", entry=args.entry,
         complete_source_derivation=before, adapter=identity(own),
         native_executed=args.entry in ("native", "resource-native"),
         actual_Torch_executed=False, full_pytorch_rewrite_complete=False)
