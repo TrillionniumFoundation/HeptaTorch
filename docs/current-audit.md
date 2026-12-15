@@ -9,6 +9,16 @@
 
 
 
+## 公共SGD生命周期v2严格合同与独立官方入口（提交批次241）
+
+[完整25源](../tests/public_sgd_owned_state_reference_v2/README.md)保留原八字段observations全文，并另建v2十字段合同。原24数值probe、五组288步计划／seed及完整生命周期execute不变。新reader逐体检查十二字段Tensor／binary32／Version／原身份、Saved完整结果及弱释放原布尔值；要求576步级＋15初始／销毁快照，不将这些计划数当作实际观察。
+
+ROOT 55603b→b8ec75实际0，原生成器在独立目录重现22源全字节，原checker两份完整v2合成正例、旧v1正例及18负例通过。随后真实before verifier检查新物理36输入／24 AST／10原helper及6整逆，原完整workflow checker核15步骤／11 shell／1内联AST。恢复文件使用新实测身份；原第一次缺末尾LF失败、4657字节原体及正确4658字节恢复均保留，不改生产谓词。
+
+[完整原件与ROOT结果](../evidence/public-sgd-owned-state-reference-v2/README.md)绑定60当前／拟发布输入3044199字节；完整workflow和verifier各13处正逆及所有当前父体保持。70当前workflow全体读取后，仅对三个实际同分支旧广域入口增加新参考目录的精确排除，三次独立YAML校验0，原jobs和其他触发范围逐字不变。
+
+新官方workflow保持固定私有wheel、11来源条件／12567全体与原300／730秒参考进程，增加独立pure读取全部实际源、进程、原观测及来源记录。完整与compact都保全新生命周期原件；新官方执行和native消费者尚无资格，需等待各自原始记录。F2的源码／合同接线问题已修复，不能据此声称真实Torch与native全比较通过。原283与64866 UNKNOWN不重跑，默认800／15及完整0／2590、0／688、0／17保持。
+
 ## Saved AD叶60001正式SOURCE与双冷构建入口（提交批次240）
 
 [九份正式源](../.github/workflows/typed-saved-adleaf60001-source-cold.yml)提供独立SOURCE、两次39对象冷构建与完整123产物pair入口，固定已登记的2136函数60001候选。完整九模块正逆及build/source/pair的11／9／9个未改helper保持；原8MiB镜像、16参数、3结果、32MiB链接门未提高。
