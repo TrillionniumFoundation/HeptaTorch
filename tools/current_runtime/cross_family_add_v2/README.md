@@ -1,0 +1,13 @@
+# Terminal Add GC preservation successor
+
+The first complete Add92 native run on the 2,280-function image passed its first eight cases, then failed on case 8 (zero-based): dtype5, rank5, shared common tail of depth8. Its final `release-sum` returned error9 instead of success. The original failed job, complete native streams and Owner records remain unchanged.
+
+The failure was premature queueing, not an incorrect mathematical gradient. When one private branch was destroyed, `node_release` reduced the common parent's incoming references from two to one. The old generic queue admitted this still-owned view for potential partial Tensor-row release and set its queue flag. The second branch then traversed the still-live parent and correctly rejected its queued descriptor. The existing tagged-view Tensor release already preserves a row while incoming references remain positive.
+
+This successor changes only `gradient_gc_enqueue`, and retains its entire former body as `cross224_gc_previous`. For family224 only, a complete recognized217/220 metadata Hold with a positive incoming reference count bypasses that unnecessary partial-release queue entry. At zero incoming references, and for every other role or family, the original enqueue body runs. Normal live descriptor validation, gradient arithmetic, two-edge multiplicity, queue clearing, Saved/Hold release and the ordered destructor are unchanged.
+
+The composer proves a complete byte inverse to fixed2280 source `784fbc8e557298783b9a75fa573fbcc689388a56da650ba465527e44cea25fd9`, preserving all 2,279 other bodies and reexecuting all earlier2280/2230/2228/2191 source inverses. It adds one alias, producing 2,281 functions. The build adapter retains the complete prior builder and all original527/source/tool/process/stack/physical-artifact predicates.
+
+Current source: `150d612de44a8566c9f08519375e1d4412b5d197b903d99618a3d297f6f8b3b4`, 6,997,823 bytes. Both independent cold jobs exited0 and produced the same 8,531,968-byte image, SHA256 `57329d5a9792f9823943f136e8727f89ba7fa26723f5ccf741c324f1e3c0e10a`. Full92 runtime and unchanged88 regression on this image are in progress. Actual allocator exhaustion and recovery remain separate outstanding controls; malformed-command rollback is not labeled as OOM.
+
+Use `compose.py --ancestor ORIGINAL2191_RUNTIME --parent FIXED2280_AGGREGATE --output NEW_SOURCE_DIR`, then the complete builder with `--runtime NEW_SOURCE_DIR/aggregate.hepta --parent-build ORIGINAL2191_BUILD --parent-inventory ORIGINAL527_MANIFEST --support COMPLETE_SOURCE_REPO --compiler FIXED_COMPILER --linker FIXED_IMAGE16_LINKER --output NEW_COLD_DIR`. All outputs must be independent new directories.
