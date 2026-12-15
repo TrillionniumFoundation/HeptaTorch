@@ -42,7 +42,17 @@ reference data, producers and environment receipt were archived as
 `typed-owned-reference168.tar.gz` (2,219,641 bytes,
 SHA-256 `280a78df4119bf0e54d2d89221631014dc3ccdc907c05b90baedcea4e989d184`).
 
-**Native status at this checkpoint: PARTIAL.** The 2260-function candidate passed all 24 momentum-zero recipes (120 updates, 72 None steps, 456 exact Owner refusals). All 3,504 recorded Owners were completely read back from CAS. The first nonzero-momentum recipe failed because its real identity view returned status9. The full168 native qualification remains PENDING. The candidate owned implementation
+**Native status: PASS for the complete168 population.** The complete gate passed
+on the 2262-function true-view successor and was then rerun in full on the
+combined 2269-function image, SHA-256
+`57fe4026215d8a24b922610c697a07c1e6396948adea6fdd783570284d29c126`.
+That same combined image also passed the independent maximize96 package.
+Each full168 run includes 840 defined updates, 504 None skips, 3,192 exact
+whole-Owner refusals and 17,400 frames, with zero raw16 or metadata differences.
+All 24,528 recorded Owners were completely read back: 2,816 unique Owners,
+2,442 CAS blocks and 17,145,660,672 cumulative raw bytes.
+
+The candidate owned implementation
 uses optimizer kind3 on existing opcodes71–79. No native result is inferred from
 a successful actual Torch reference. The first reference scope requires zero
 dampening/weight decay and false Nesterov/maximize; broader optimizer options,
@@ -76,3 +86,28 @@ true view. General arbitrary as_strided support is not claimed.
 `--keep-going` records additional independent numerical/metadata mismatches
 without turning any mismatch into success. Structural/ownership failures stop
 execution with their original frames and whole Owner witnesses preserved.
+
+## Preserved failures and reader correction
+
+The original 2260 candidate failed when opcode159 tried to retain a real
+momentum view. Its original frames and CAS are preserved separately. The
+successor permits the optimizer and view to retain the same real momentum
+root, with both reference classes counted and independently released.
+
+The first 2262 harness run then caught a reader-contract error: opcode147 query
+word11 contains the exact public base Tensor token; opcode211/220 use a Boolean
+base flag at that position. The harness now checks opcode147 against the exact
+retained root token, while continuing to compare every actual Torch view/base
+field and full physical Owner. No Torch expected image, numerical bit, Version,
+schedule or refusal predicate was changed. The misread attempt is retained in
+`records/native2262-protocol-reader-failure.json`.
+
+The maintained replay was tested against three separate corrupted private
+copies: changed decompressed block bytes inside valid gzip, an omitted block
+manifest entry, and an omitted Owner observation. Every run exited1 at its
+specific integrity predicate, produced no PASS receipt, and left every original
+file unchanged. `owner_controls.py` reproduces these controls.
+
+The successful subset24, failed candidate, complete2262 and complete2269 reports
+remain named separately under `records/`; a subset or historical image is never
+used to claim success for a later complete image.

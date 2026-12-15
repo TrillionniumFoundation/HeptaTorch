@@ -211,7 +211,8 @@ def make_case(base):
                 value,n=physical[name]["image"],physical[name]["descriptor"]
                 query,read=replies[2*index:2*index+2]
                 required=[1,value["dtype"],self.sample["rank"],value["numel"],value["storage_offset_elements"],
-                    value["storage_elements"],n[27],n[28],value["version"],n[4],n[51],n[83],n[13],n[14],
+                    value["storage_elements"],n[27],n[28],value["version"],n[4],n[51],
+                    (self.tokens["momentum"] if name=="momentum-alias" else 0) if query["opcode"]==147 else n[83],n[13],n[14],
                     *value["shape"],*value["strides"]]
                 need(words(query["payload"])==required and read["payload"].hex()==value["logical_hex"],
                     "complete native public metadata agrees with complete physical Owner")
