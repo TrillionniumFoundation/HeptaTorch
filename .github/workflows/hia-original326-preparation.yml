@@ -1,0 +1,103 @@
+name: Original326 complete input and source admission
+on:
+  push:
+    branches:
+      - main
+      - hia/continuation-20261215
+    paths:
+      - .github/workflows/hia-original326-preparation.yml
+      - tests/original35_entry326_v1/prepare.py
+      - tests/current_runtime_f64_fixtures.py
+      - tests/current_runtime_half_fixtures.py
+      - tools/current_runtime/rankn_original35_common_v1/original/**
+      - validation/current-f64-48-source/**
+      - validation/current-f64-48-reference/**
+      - validation/current-half47-source/**
+      - validation/current-half47-reference/**
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+concurrency:
+  group: hia-original326-preparation-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  complete-original-inputs:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      PYTHONDONTWRITEBYTECODE: "1"
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Check out exact original source and reference packages
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+          filter: blob:none
+          sparse-checkout: |
+            tools
+            tests
+            compatibility
+            validation/current-f64-48-source
+            validation/current-f64-48-reference
+            validation/current-half47-source
+            validation/current-half47-reference
+            .github/workflows
+      - name: Bind preparation source before restoring complete packages
+        run: |
+          set -euo pipefail
+          python3.12 -I -S -B - <<'PY'
+          import hashlib
+          from pathlib import Path
+          path = Path("tests/original35_entry326_v1/prepare.py").resolve()
+          raw = path.read_bytes()
+          assert hashlib.sha256(raw).hexdigest() == "1dca284796df2304785665906966df529ad41ab11a66203c8b4fcfe749a6e2fe"
+          compile(raw, str(path), "exec", dont_inherit=True, optimize=0)
+          print("PASS_EXACT_ORIGINAL326_PREPARATION_SOURCE")
+          PY
+      - name: Recompute complete original package and canonical source admission
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/hia-original326-preparation"
+          mkdir -p "$root"
+          git rev-parse HEAD > "$root/repository-commit.txt"
+          python3.12 -I -S -B tests/original35_entry326_v1/prepare.py \
+            --output "$root/prepared" --print-interfaces 2>&1 | tee "$root/preparation.log"
+      - name: Require the exact preparation scope and all unchanged inputs
+        run: |
+          set -euo pipefail
+          python3.12 -I -S -B - "$RUNNER_TEMP/hia-original326-preparation/prepared/preparation.json" <<'PY'
+          import hashlib, json, stat, sys
+          from pathlib import Path
+          result = json.loads(Path(sys.argv[1]).read_bytes())
+          assert result["status"] == "PASS_COMPLETE_ORIGINAL326_SOURCE_AND_REFERENCE_PREPARATION_ONLY"
+          assert result["original_requests"] == 326
+          assert result["complete_original_package_members"] == 580
+          assert result["complete_original_producer_inputs"] == 242
+          assert result["all_inputs_unchanged"] is True
+          for name in ("current2317_source_or_cold_build_admitted", "native_executed",
+                       "Torch_executed", "compiler_executed", "numerical_comparators_executed",
+                       "historical_native_PASS_transferred", "original47_48_complete",
+                       "original35_qualified", "full_pytorch_rewrite_complete"):
+              assert result[name] is False
+          for path, pin in result["inputs"].items():
+              path = Path(path)
+              raw = path.read_bytes()
+              assert not path.is_symlink() and path.stat().st_nlink == 1
+              assert pin == dict(bytes=len(raw), sha256=hashlib.sha256(raw).hexdigest(),
+                                 mode=stat.S_IMODE(path.stat().st_mode))
+          print("PASS_COMPLETE_ORIGINAL326_SOURCE_AND_REFERENCE_PREPARATION_ONLY")
+          PY
+      - name: Retain complete restored inputs original provenance and actual failure output
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: hia-original326-preparation-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/hia-original326-preparation
+          if-no-files-found: error
+          compression-level: 6
+          retention-days: 14
