@@ -8,6 +8,7 @@ HeptaTorch 使用 HIA 实现张量、存储、视图、梯度、随机数和参�
 
 | 路径 | 已完成的实际工作 | 尚待完成 |
 | --- | --- | --- |
+| [select_scatter首域58实际生命周期](evidence/select-scatter60006-f32-public-finite-local-v1/README.md) | 自身026dab ELF的40正常＋18独立控制，native／pure均0：1140帧／1732 Owner／11424字段／916有向关系。ROOT完整pure输出415818 B逐字相同、951原档成员及全部17源核验通过。 | 官方Version／nonview及严格参考继续；5类有效域外控制保持单列。六dtype后继不继承F32结果。 |
 | [select_scatter自身43冷构建](evidence/rankn-select-scatter60006-own-cold-v1/README.md) | 原会话19113实际0，43新对象＋link／44工具／135产物，新ELF9043968 B／026dab0c。ROOT重读290原文件／98350344 B、全135 reader绑定相同，16载体与3 SDK片全部整档核验。 | 公共finite／pure／官方继续；初始Version0和is_view仍待官方。首域仍为CPU F32规范满storage base，其他dtype／布局继续。 |
 | [diagonal自身native264／pure264](evidence/rankn-diagonal-backward60005-successor-native-pure-v2/README.md) | 自身2379／535874 ELF两次原过程0：4788帧／7464 Owner／35904字段；两完整档共3572文件／44026612 B、90执行源。ROOT完整审阅结果46334 B逐字复现，3472原输入与3385记录全核。 | 独立官方direct diagonal、完整AD与完整声明继续；初始Version0仅有限模型，完整cold二进制原档正在单独封存。 |
 | [slice60004 首次直接官方比较](.github/workflows/slice-backward60004-corrected2364-reference.yml) | [完整21新源／19依赖及原预检](evidence/slice60004-corrected2364-reference-v1/source-preflight/README.md)：ROOT核40全文、98替换、原raw17和严格数值判定；26 AST／17步骤／13 shell通过。直接调用锁定PyTorch公共六参数算子。 | 实际官方264生命周期、35904字段及1920共同错误比较待CI；Version例外0、无字节归一化，域外观察不计等价。 |

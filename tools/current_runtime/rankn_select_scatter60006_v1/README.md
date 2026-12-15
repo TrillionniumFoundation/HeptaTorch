@@ -20,8 +20,10 @@ eight block parameters); the original ceiling of 16 remains unchanged.
 The candidate's own cold build has now completed: 43 fresh objects plus one link,
 44 original tool processes and all 135 artifacts. The new ELF is 9,043,968 bytes,
 SHA-256 026dab0c3b9a5a09e70b05ca9f990bade63a9fef5c288ed9df2acaa9c569a911.
-Native finite calls, pure replay and direct official comparison remain separate
-validation stages. No older qualification transfers.
+The own-image public finite run completed 40 accepted and 18 control lifecycles;
+pure replay also completed. ROOT independently reproduced the complete pure result
+byte for byte. Direct official comparison remains pending; no older qualification
+transfers.
 
 ## Public contract and bounded first domain
 
@@ -58,10 +60,10 @@ parent function order and every unchanged body identity. The unchanged fallback
 keeps 60001/60002/60003/60004/60005/60010/60012 and the current family routing.
 Saved, optimizer, Owner/Version and release algorithms are untouched.
 
-Next validation must use this candidate's OWN cold image, ordinary public calls,
+Completed finite validation used this candidate's OWN cold image, ordinary public calls,
 all17 tensor fields, directed alias/Version relations, both release orders,
 shared-input Storage, empty/scalar/strided sources, signed limits and exact-shape
-errors. Whole-Owner failure rollback must be measured through the original
+errors. Whole-Owner failure rollback was measured through the original
 public transaction interface. There is no private-state modification/injection.
 
 The locked source basis is PyTorch commit d0f2af8b66b20da4baa50644c0cd3f887a2eae2e:
@@ -88,3 +90,15 @@ bind all 290 archived files (98,350,344 bytes). The original process and immutab
 source identities are retained; the resulting executable was not run during cold
 compilation. cold-v1/ contains the exact driver, freezer, lock and reader used by
 that run. Five additional fixed repository support sources are provided unchanged.
+
+## Own public finite and replay results
+
+[The complete58 original lifecycles and ROOT review](../../../evidence/select-scatter60006-f32-public-finite-local-v1/README.md)
+record 1,140 frames, 1,732 whole Owners, 672 snapshots / 11,424 fields and 916
+directed four-value relations. Both release orders include scalar, empty,
+zero-stride, offset and shared-source cases. Nine separate controls distinguish
+public argument errors from valid inputs outside the first candidate domain.
+All 951 archived members were re-read; the independent ROOT pure output is exactly
+the original 415,818-byte report. The HIA source and own ELF are unchanged.
+Version0/non-view remain observed candidate behavior pending direct official
+comparison. Six-dtype and general-layout successors require their own validation.

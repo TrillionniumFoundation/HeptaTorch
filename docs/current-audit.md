@@ -1,5 +1,13 @@
 # 当前 HIA 重写审计
 
+## select_scatter60006 F32自身58生命周期及完整重放（提交批次269）
+
+[原生与pure原件](../evidence/select-scatter60006-f32-public-finite-local-v1/README.md)使用原2387 HIA和自身026dab ELF。20正常配方×2释放顺序，加9独立控制×2，全部58原生与完整pure过程exit0；1140帧／1732完整Owner／672快照／11424字段，916组有向关系共3664个值。接受样本涵盖scalar、nonselected empty、offset／gapped／zero-stride与shared src；4类公开参数错误和5类有效实现域外控制分列，不将域外拒绝写成PyTorch错误。
+
+ROOT独立执行原pure入口，输出415818字节与原aaddd6a68f218d83dbbe25752b659cb757a2fdc8逐字相同，910原生记录、413822208回滚字节及全部Owner/CAS消耗。两档分别930／21文件，共4365908字节，951成员的大小、SHA、Git、模式及原整数物理字段全部读回；完整17源和8 Python AST通过。21原helper全文与7个输入／清单函数体保持；四模块来自实际diagonal父体，support来自其可完整恢复的未绑定模板。ROOT最初将support前像误认为已绑定父体的断言失败保留，按完整两处身份绑定链确认真实来源后通过，未修改产品或原判定。
+
+40正常与18控制有限模型通过，直接官方观察和严格对照尚待。Version0／nonview仅为本次原生实测；没有增加完整声明或自动AD资格。默认800／15与完整0／2590、0／688、0／17保持。
+
 ## select_scatter60006 自身43冷构建与完整290原件（提交批次268）
 
 [原冷构建](../evidence/rankn-select-scatter60006-own-cold-v1/README.md)唯一exec会话19113实际exit0，43新对象＋link、44原工具过程及135完整产物。新ELF9043968字节／026dab0c3b9a5a09e70b05ca9f990bade63a9fef5c288ed9df2acaa9c569a911，对应此前完整2387源741f0cba。原16参数／16MiB映像／32MiB链接输入门保持，产品和Torch未在cold阶段执行。
