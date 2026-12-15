@@ -1,0 +1,277 @@
+name: Independent owned SGD official24 and exact original five schedules
+
+on:
+  push:
+    branches: [codex/hia-native-20261210-closure]
+    paths:
+      - .github/workflows/successor2044-owned-sgd-reference.yml
+      - compatibility/pytorch-official-wheel-members.json
+      - compatibility/pytorch-oracle-lock.json
+      - compatibility/pytorch-reference-requirements.txt
+      - compatibility/upstream-lock.json
+      - tests/check_stage_capture.py
+      - tests/current_runtime_process.py
+      - tests/pinned_reference_custody.py
+      - tests/prepare_independent_reference_wheel.py
+      - tests/pytorch_oracle.py
+      - tests/successor2044_owned_sgd_reference_v1/**
+      - tools/archive_evidence.py
+      - tools/ci/successor2044_owned_sgd_reference_v1/**
+      - tools/strict_private_reference_v1/capture.py
+
+permissions:
+  contents: read
+
+concurrency:
+  group: successor2044-owned-sgd-reference-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  official_reference:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    defaults:
+      run:
+        shell: python3.12 -I -S -B tools/strict_private_reference_v1/capture.py {0}
+    env:
+      ATEN_CPU_CAPABILITY: avx2
+      OMP_NUM_THREADS: "1"
+      MKL_NUM_THREADS: "1"
+      OPENBLAS_NUM_THREADS: "1"
+    steps:
+      - name: Check out the exact reference sources
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - name: Bind all30 complete inputs and parse every Python source
+        id: before
+        run: |
+          python3.12 -I -S -B tools/ci/successor2044_owned_sgd_reference_v1/verify_ci.py \
+            --repository "$GITHUB_WORKSPACE" --root "$RUNNER_TEMP/successor2044-owned-sgd-reference-ci" \
+            --expected-contract-sha256 "464e2c26a042cda336177c83a15ac4a03c03b5c535331f63cef04a494194fe90" \
+            --expected-self-sha256 "b10ce3faea97f52a85c2298d449fba805968b4ed088bfc16e4e0412f648a970b" --phase before
+      - name: Check original captured process isolation
+        id: capture
+        run: |
+          python3.12 -I -S -B tests/check_stage_capture.py \
+            --output "$RUNNER_TEMP/successor2044-owned-sgd-reference-ci/capture-controls"
+      - name: Install the exact original remote-URL Torch reference in a private interpreter
+        id: oracle
+        run: |
+          test ! -e "$RUNNER_TEMP/successor2044-owned-sgd-reference-ci/oracle"
+          test ! -L "$RUNNER_TEMP/successor2044-owned-sgd-reference-ci/oracle"
+          python3.12 -I -S -B -m venv --copies "$RUNNER_TEMP/successor2044-owned-sgd-reference-ci/oracle"
+          export PATH="$RUNNER_TEMP/successor2044-owned-sgd-reference-ci/oracle/bin:$PATH"
+          python3 - <<'PYTORCH_INSTALL'
+          from pathlib import Path
+          import json
+          import platform
+          import subprocess
+          import sys
+
+          lock = json.loads(Path('compatibility/pytorch-oracle-lock.json').read_text())
+          expected = lock['oracle']
+          if (sys.implementation.name != expected['python']['implementation']
+                  or list(sys.version_info[:2]) != expected['python']['version']
+                  or sys.platform != expected['platform']['sys_platform']
+                  or platform.machine() != expected['platform']['machine']):
+              raise RuntimeError('Pinned PyTorch oracle requires CPython 3.12 on Linux x86_64')
+          report = Path(expected['install_report'])
+          report.parent.mkdir(parents=True, exist_ok=True)
+          wheel = expected['wheel']['url'] + '#sha256=' + expected['wheel']['sha256']
+          subprocess.run([sys.executable, '-m', 'pip', 'install',
+                          '--disable-pip-version-check', '--force-reinstall',
+                          '--index-url', 'https://download.pytorch.org/whl/cpu',
+                          '--report', str(report),
+                          '-r', 'compatibility/pytorch-reference-requirements.txt',
+                          wheel], check=True)
+          # Missing NumPy makes this exact Torch build warn during import.
+          # Verify the actual reference environment before any suite starts;
+          # the original strict reference-stderr checks remain unchanged.
+          preflight = subprocess.run(
+              [sys.executable, '-B', '-W', 'error', '-c', 'import numpy; import torch'],
+              capture_output=True, timeout=60)
+          if preflight.returncode or preflight.stdout or preflight.stderr:
+              raise RuntimeError('Pinned Torch reference import failed: ' +
+                                 repr((preflight.returncode, preflight.stdout, preflight.stderr)))
+          PYTORCH_INSTALL
+          python3 -m pip install --disable-pip-version-check --force-reinstall \
+            --report build/pytorch-reference-support-install.json \
+            -r compatibility/pytorch-reference-requirements.txt
+          python3 -B tests/prepare_independent_reference_wheel.py \
+            --repository "$GITHUB_WORKSPACE"
+          python3 -B tests/pinned_reference_custody.py \
+            --prepare-installed --repository "$GITHUB_WORKSPACE"
+
+
+      - name: Observe complete original24 and all288 steps of the five original schedules
+        id: observation
+        run: |
+          python3.12 -I -S -B tests/successor2044_owned_sgd_reference_v1/run_reference.py \
+            --expected-contract-sha256 "464e2c26a042cda336177c83a15ac4a03c03b5c535331f63cef04a494194fe90" \
+            --torch-python "$RUNNER_TEMP/successor2044-owned-sgd-reference-ci/oracle/bin/python" \
+            --output "$RUNNER_TEMP/successor2044-owned-sgd-reference-ci/reference"
+      - name: Reread full original custody and every physical observation
+        id: after
+        run: |
+          python3.12 -I -S -B tools/ci/successor2044_owned_sgd_reference_v1/verify_ci.py \
+            --repository "$GITHUB_WORKSPACE" --root "$RUNNER_TEMP/successor2044-owned-sgd-reference-ci" \
+            --expected-contract-sha256 "464e2c26a042cda336177c83a15ac4a03c03b5c535331f63cef04a494194fe90" \
+            --expected-self-sha256 "b10ce3faea97f52a85c2298d449fba805968b4ed088bfc16e4e0412f648a970b" --phase after
+      - name: Require the independent official observation unit
+        if: ${{ !cancelled() }}
+        shell: bash
+        env:
+          BEFORE: ${{ steps.before.outcome }}
+          CAPTURE: ${{ steps.capture.outcome }}
+          ORACLE: ${{ steps.oracle.outcome }}
+          OBSERVATION: ${{ steps.observation.outcome }}
+          AFTER: ${{ steps.after.outcome }}
+        run: |
+          set -euo pipefail
+          test "$BEFORE" = success
+          test "$CAPTURE" = success
+          test "$ORACLE" = success
+          test "$OBSERVATION" = success
+          test "$AFTER" = success
+          printf 'Official observations only: complete original24 plus five original schedules, 288 actual steps. No native comparison or default migration. Original283 explicit-state Version gaps remain OPEN.\n' >> "$GITHUB_STEP_SUMMARY"
+      - name: Preserve complete raw results and partial failures
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3.12 -I -S -B tools/archive_evidence.py \
+            --output "$RUNNER_TEMP/successor2044-owned-sgd-reference-evidence" \
+            --root "runner-temp=$RUNNER_TEMP" --root "workspace=$GITHUB_WORKSPACE" \
+            --include runner-temp/successor2044-owned-sgd-reference-ci \
+            --include runner-temp/combined-ci/stage-processes \
+            --include workspace/tests/successor2044_owned_sgd_reference_v1 \
+            --include workspace/tools/ci/successor2044_owned_sgd_reference_v1 \
+            --include workspace/.github/workflows/successor2044-owned-sgd-reference.yml \
+            --include workspace/compatibility/pytorch-official-wheel-members.json \
+            --include workspace/compatibility/pytorch-oracle-lock.json \
+            --include workspace/compatibility/pytorch-reference-requirements.txt \
+            --include workspace/compatibility/upstream-lock.json \
+            --include workspace/tests/check_stage_capture.py \
+            --include workspace/tests/current_runtime_process.py \
+            --include workspace/tests/pinned_reference_custody.py \
+            --include workspace/tests/prepare_independent_reference_wheel.py \
+            --include workspace/tests/pytorch_oracle.py \
+            --include workspace/tools/archive_evidence.py \
+            --include workspace/tools/strict_private_reference_v1/capture.py \
+            --include workspace/build/pytorch-install.json \
+            --include workspace/build/pytorch-reference-support-install.json \
+            --include workspace/build/pytorch-reference-wheel.whl \
+            --include workspace/build/pytorch-reference-installed
+      - name: Upload complete raw evidence
+        id: evidence
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: successor2044-owned-sgd-reference-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/successor2044-owned-sgd-reference-evidence/native-evidence.tar
+            ${{ runner.temp }}/successor2044-owned-sgd-reference-evidence/manifest.json
+            ${{ runner.temp }}/successor2044-owned-sgd-reference-evidence/SHA256SUMS
+          if-no-files-found: error
+          compression-level: 6
+          retention-days: 14
+      - name: Retry a failed evidence upload once
+        id: evidence-retry
+        if: ${{ always() && steps.evidence.outcome == 'failure' }}
+        continue-on-error: true
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: successor2044-owned-sgd-reference-${{ github.run_id }}-${{ github.run_attempt }}-retry
+          path: |
+            ${{ runner.temp }}/successor2044-owned-sgd-reference-evidence/native-evidence.tar
+            ${{ runner.temp }}/successor2044-owned-sgd-reference-evidence/manifest.json
+            ${{ runner.temp }}/successor2044-owned-sgd-reference-evidence/SHA256SUMS
+          if-no-files-found: error
+          compression-level: 6
+          retention-days: 14
+      - name: Require a finalized artifact ID and digest
+        if: always()
+        shell: bash
+        env:
+          PRIMARY_OUTCOME: ${{ steps.evidence.outcome }}
+          PRIMARY_ARTIFACT_ID: ${{ steps.evidence.outputs.artifact-id }}
+          PRIMARY_ARTIFACT_DIGEST: ${{ steps.evidence.outputs.artifact-digest }}
+          RETRY_OUTCOME: ${{ steps.evidence-retry.outcome }}
+          RETRY_ARTIFACT_ID: ${{ steps.evidence-retry.outputs.artifact-id }}
+          RETRY_ARTIFACT_DIGEST: ${{ steps.evidence-retry.outputs.artifact-digest }}
+        run: |
+          set -euo pipefail
+          if [[ "$PRIMARY_OUTCOME" == success && "$PRIMARY_ARTIFACT_ID" =~ ^[1-9][0-9]*$ && "$PRIMARY_ARTIFACT_DIGEST" =~ ^[0-9a-f]{64}$ ]]; then
+            artifact_id="$PRIMARY_ARTIFACT_ID"
+            artifact_digest="$PRIMARY_ARTIFACT_DIGEST"
+          elif [[ "$RETRY_OUTCOME" == success && "$RETRY_ARTIFACT_ID" =~ ^[1-9][0-9]*$ && "$RETRY_ARTIFACT_DIGEST" =~ ^[0-9a-f]{64}$ ]]; then
+            artifact_id="$RETRY_ARTIFACT_ID"
+            artifact_digest="$RETRY_ARTIFACT_DIGEST"
+          else
+            printf 'Execution evidence has no finalized artifact ID and digest.\n' >&2
+            exit 1
+          fi
+          printf 'Official-only owned-SGD evidence: artifact %s, SHA-256 %s.\n' \
+            "$artifact_id" "$artifact_digest" >> "$GITHUB_STEP_SUMMARY"
+          printf 'No HIA/native execution or comparison. All24 original reference cases and five complete schedules are separate denominators. A retained artifact never overrides failed observation/custody checks.\n' >> "$GITHUB_STEP_SUMMARY"
+      - name: Preserve an independent complete original-record subset
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3.12 -I -S -B tools/archive_evidence.py \
+            --output "$RUNNER_TEMP/successor2044-owned-sgd-reference-records" \
+            --root "runner-temp=$RUNNER_TEMP" --root "workspace=$GITHUB_WORKSPACE" \
+            --include runner-temp/successor2044-owned-sgd-reference-ci/before.json \
+            --include runner-temp/successor2044-owned-sgd-reference-ci/after.json \
+            --include runner-temp/successor2044-owned-sgd-reference-ci/reference \
+            --include runner-temp/successor2044-owned-sgd-reference-ci/capture-controls \
+            --include runner-temp/combined-ci/stage-processes \
+            --include workspace/tests/successor2044_owned_sgd_reference_v1 \
+            --include workspace/tools/ci/successor2044_owned_sgd_reference_v1 \
+            --include workspace/.github/workflows/successor2044-owned-sgd-reference.yml \
+            --include workspace/compatibility/pytorch-official-wheel-members.json \
+            --include workspace/compatibility/pytorch-oracle-lock.json \
+            --include workspace/compatibility/pytorch-reference-requirements.txt \
+            --include workspace/compatibility/upstream-lock.json \
+            --include workspace/tests/check_stage_capture.py \
+            --include workspace/tests/current_runtime_process.py \
+            --include workspace/tests/pinned_reference_custody.py \
+            --include workspace/tests/prepare_independent_reference_wheel.py \
+            --include workspace/tests/pytorch_oracle.py \
+            --include workspace/tools/archive_evidence.py \
+            --include workspace/tools/strict_private_reference_v1/capture.py \
+            --include workspace/build/pytorch-install.json \
+            --include workspace/build/pytorch-reference-support-install.json
+      - name: Upload original observations and complete custody records separately
+        id: compact-records
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: successor2044-owned-sgd-reference-records-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/successor2044-owned-sgd-reference-records/native-evidence.tar
+            ${{ runner.temp }}/successor2044-owned-sgd-reference-records/manifest.json
+            ${{ runner.temp }}/successor2044-owned-sgd-reference-records/SHA256SUMS
+          if-no-files-found: error
+          compression-level: 6
+          retention-days: 14
+      - name: Require a finalized independent original-record artifact
+        if: always()
+        shell: bash
+        env:
+          RECORD_OUTCOME: ${{ steps.compact-records.outcome }}
+          RECORD_ARTIFACT_ID: ${{ steps.compact-records.outputs.artifact-id }}
+          RECORD_ARTIFACT_DIGEST: ${{ steps.compact-records.outputs.artifact-digest }}
+        run: |
+          set -euo pipefail
+          test "$RECORD_OUTCOME" = success
+          [[ "$RECORD_ARTIFACT_ID" =~ ^[1-9][0-9]*$ ]]
+          [[ "$RECORD_ARTIFACT_DIGEST" =~ ^[0-9a-f]{64}$ ]]
+          printf 'Independent original-record artifact %s, SHA-256 %s. Complete original24, all five schedules, raw process and custody records, before/after member lists, copied interpreter entities and bound sources; no wheel or installed directory in this additional subset.\n' \
+            "$RECORD_ARTIFACT_ID" "$RECORD_ARTIFACT_DIGEST" >> "$GITHUB_STEP_SUMMARY"
+          printf 'The unchanged complete evidence artifact remains required. This transport adds no observed or native PASS and preserves all original failed and partial records.\n' >> "$GITHUB_STEP_SUMMARY"

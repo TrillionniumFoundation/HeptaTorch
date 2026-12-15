@@ -431,7 +431,15 @@ jobs:
           rows = m['members']; names = [row['path'] for row in rows]
           assert len(names) == len(set(names))
           files = {row['path']: row for row in rows if row['kind'] == 'file'}
-          assert all(row['kind'] in ('file','directory') for row in rows)
+          assert all(row['kind'] in ('file','directory','symlink') for row in rows)
+          for row in rows:
+              if row['kind'] == 'symlink':
+                  parts = row['path'].split('/')
+                  assert len(parts) == 6 and parts[:3] == ['runner-temp','combined-ci','stage-processes']
+                  assert parts[3] not in ('','.','..') and parts[4:] == ['runtime-bin','node']
+                  assert set(row) == {'gid','kind','mode','mtime_ns','path','target','target_sha256','uid'}
+                  assert row['mode'] == '0777' and row['target'] == '/usr/local/bin/node'
+                  assert row['target_sha256'] == hashlib.sha256(row['target'].encode('utf-8')).hexdigest()
           assert not any(row.get('hardlink_to') for row in rows)
           for name in names:
               assert name in expected or name.startswith('runner-temp/combined-ci/stage-processes/')

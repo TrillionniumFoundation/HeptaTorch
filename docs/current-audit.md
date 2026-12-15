@@ -2,6 +2,14 @@
 
 完整目标由 [full-acceptance.json](../compatibility/full-acceptance.json) 固定。默认应用仍是已独立验收的 800 函数／15 单元；后继函数数表示内部源码规模，不是已完成的 PyTorch 声明数。当前完整原生声明、导数和系统合同闭合数仍为 **0／2,590、0／688、0／17**。
 
+## Owned-SGD独立参考与原2073紧凑包修复（提交批次204）
+
+[Owned-SGD参考](../.github/workflows/successor2044-owned-sgd-reference.yml)接入原24项与五组共288步原长序列。19份执行源码保留原300／730秒预算、30080字节原数值函数、十个观察辅助函数和真实解释器／sys.orig_argv／十一项来源及12567官方成员检查。ROOT用最终compact工作流重建独立30文件快照，原before检查真实0、20 AST、两个全文入口逆像通过。原11步完整保留，只增加三个证据包步骤；ROOT完整YAML和10份shell语法检查通过。实际Torch观察由后继CI执行，16配方及五长序列的native对照继续，原283处公开state Version保持OPEN。
+
+[原2073运输修复](../evidence/typed-chain2073-compact-node-metadata-fix-v1/README.md)只允许精确监督器node路径、0777、固定目标文本和全部八字段SHA元数据；不跟随或创建链接。ROOT实际下载原包的三个ZIP成员、155个tar header、130个文件正文、17目录及8个链接元数据完整复核。旧完整检查器仍在line14失败，新检查器通过且错误路径／目标仍拒绝；23份参考正文和30行完整观察已实际取回。17703字节运输报告逐字一致，ROOT结果只在旧traceback脚本路径别名四个字节不同。完整安装树正文不在小包中，不能升级为整个custody或native验收。
+
+[旧工作流路径核验](../evidence/owned-sgd-reference-workflow-trigger-inputs-v1/README.md)只追加独立参考目录的第八个精确排除。完整188份Git记录、1060依赖路由及115归档选择通过，全部执行正文不变，保留self触发和旧cold工作流。默认800／15，完整合同0／2590、0／688、0／17保持。
+
 ## 原2073 pair身份接口修复（提交批次203）
 
 [原运行49457128471](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/49457128471)以202提交运行，SOURCE、双冷构建和30场景官方参考成功，binding失败，native／replay未执行。原pair仅含bytes／SHA256；消费者与另含Git身份的ELF字典直接比较，造成必然拒绝。[本次最小修复](../evidence/typed-chain2073-pair-interface-fix-v1/README.md)严格比较原两字段，并另行完整稳定读取实际ELF验证三字段；只改一个函数及两个依赖身份叶，其余17个CI函数和原pair／26门／30计划保持。
