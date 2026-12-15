@@ -1,5 +1,13 @@
 # 当前 HIA 重写审计
 
+## corrected2364 select 原始记录严格重比较入口（提交批次261）
+
+[新入口与完整源](../evidence/select60003-corrected2364-recomparison-v1/README.md)将corrected2364自身cold、select144原生及pure三份原档，与run49601898345原独立官方144记录逐项比较。保留72配方×2、1152快照／19584字段与1128公开错误比较，Version例外和数值容差为0；旧504处output.Version失败保持原样。
+
+ROOT核全部32正文和七个已发布依赖；原比较main连入口守卫9070字节、四个完整cases／numeric／public／support及native逐row／frame循环逐字保持。首次ROOT截取遗漏末尾守卫导致长度断言失败，改为比较完整原段后精确一致，未改源码或比较谓词。只更换新2364原件准入与历史原始来源映射，不伪造恢复后的inode为原身份。旧私有解释器是唯一未重新读取的二进制，其原身份明确来自完整原before／after清单与原严格比较。
+
+实际source-only入口0；作者完整34输入／20 AST／8步YAML／4 shell预检0，ROOT独立YAML和4 shell实际0。五份审阅产物以原字节发布在evidence，映射逐条记录，所有生产路径和锁保持。新CI须实际比较成功及full／compact／terminal三artifact ID和digest；本批发布时运行仍待。默认800／15和完整0／2590、0／688、0／17保持。
+
 ## 五档完整恢复与独立 CI；新 diagonal SOURCE 实际通过（提交批次260）
 
 [完整原始依据](../evidence/corrected2364-archive-recovery-ci-v1/README.md)记录 desktop 新恢复 job `1a27b1fde7f-10ced-1e552` 实际0、1192／0双流完整，5档6186成员／190896871字节全大小、SHA、Git及模式通过。前次v941响应超时、v947冷索引字段失败保持；新版本仅明确冷索引text.git与finite的text.git_blob_sha1区别，未放松内容检查。新物理元数据明确属于恢复，不冒原执行元数据。

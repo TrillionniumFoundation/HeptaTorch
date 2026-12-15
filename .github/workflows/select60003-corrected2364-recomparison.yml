@@ -1,0 +1,137 @@
+name: Corrected2364 select60003 retained strict comparison
+'on':
+  workflow_dispatch: {}
+  push:
+    branches:
+      - codex/hia-native-20261210-closure
+    paths:
+      - tests/rankn_select_backward60003_corrected2364_recomparison_v1/**
+      - tools/ci/select60003_corrected2364_recomparison_v1/**
+      - .github/workflows/select60003-corrected2364-recomparison.yml
+permissions:
+  contents: read
+concurrency:
+  group: select60003-corrected2364-recomparison-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  retained-comparison:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      COMPARISON_WORK_ROOT: ${{ runner.temp }}/select60003-corrected2364-recomparison
+      COMPARISON_ARCHIVES: ${{ runner.temp }}/select60003-corrected2364-recomparison-archives
+      COMPARISON_TERMINAL: ${{ runner.temp }}/select60003-corrected2364-recomparison-terminal
+    steps:
+      - name: Checkout exact workflow head
+        id: checkout
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - name: Recover retained originals and run new strict comparison only
+        id: compare
+        continue-on-error: true
+        shell: bash --noprofile --norc -euo pipefail {0}
+        run: |
+          python3.12 -I -S -B tools/ci/select60003_corrected2364_recomparison_v1/run.py \
+            --repository "$GITHUB_WORKSPACE" \
+            --output "$COMPARISON_WORK_ROOT" \
+            --source-lock-sha256 3eb49a08237835796b47246eedb7a9e22c3a93d5acae434779be5441b5cfab61
+      - name: Seal complete and compact original reader evidence
+        id: archives
+        if: always()
+        continue-on-error: true
+        shell: bash --noprofile --norc -euo pipefail {0}
+        run: |
+          python3.12 -I -S -B tools/ci/select60003_corrected2364_recomparison_v1/archive.py \
+            --repository "$GITHUB_WORKSPACE" \
+            --evidence "$COMPARISON_WORK_ROOT" \
+            --output "$COMPARISON_ARCHIVES"
+      - name: Upload complete exact reader originals
+        id: full
+        if: always() && steps.archives.outcome == 'success'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: select60003-corrected2364-complete-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ env.COMPARISON_ARCHIVES }}/complete.tar.gz
+            ${{ env.COMPARISON_ARCHIVES }}/archive-report.json
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 30
+      - name: Upload compact strict comparison originals
+        id: compact
+        if: always() && steps.archives.outcome == 'success'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: select60003-corrected2364-compact-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ env.COMPARISON_ARCHIVES }}/compact.tar.gz
+            ${{ env.COMPARISON_ARCHIVES }}/archive-report.json
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 30
+      - name: Record actual comparison and upload outcomes
+        id: terminal_record
+        if: always()
+        shell: bash --noprofile --norc -euo pipefail {0}
+        env:
+          COMPARE_OUTCOME: ${{ steps.compare.outcome }}
+          ARCHIVES_OUTCOME: ${{ steps.archives.outcome }}
+          FULL_OUTCOME: ${{ steps.full.outcome }}
+          COMPACT_OUTCOME: ${{ steps.compact.outcome }}
+          FULL_ID: ${{ steps.full.outputs.artifact-id }}
+          FULL_DIGEST: ${{ steps.full.outputs.artifact-digest }}
+          COMPACT_ID: ${{ steps.compact.outputs.artifact-id }}
+          COMPACT_DIGEST: ${{ steps.compact.outputs.artifact-digest }}
+        run: |
+          python3.12 -I -S -B - <<'PY'
+          import json,os
+          from pathlib import Path
+          out=Path(os.environ["COMPARISON_TERMINAL"]);out.mkdir()
+          keys=("COMPARE_OUTCOME","ARCHIVES_OUTCOME","FULL_OUTCOME","COMPACT_OUTCOME","FULL_ID","FULL_DIGEST","COMPACT_ID","COMPACT_DIGEST")
+          report={"schema":"heptatorch.select60003.recomparison-workflow-terminal.v1","run_id":os.environ["GITHUB_RUN_ID"],"run_attempt":os.environ["GITHUB_RUN_ATTEMPT"],"head":os.environ["GITHUB_SHA"],"actual_outcomes":{key:os.environ.get(key,"") for key in keys},"native_executed":False,"Torch_executed":False,"original_reference_recaptured":False}
+          (out/"terminal.json").write_text(json.dumps(report,sort_keys=True,indent=2)+"\n")
+          print(json.dumps(report,sort_keys=True))
+          PY
+      - name: Upload complete terminal receipt
+        id: terminal
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: select60003-corrected2364-terminal-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ env.COMPARISON_TERMINAL }}/terminal.json
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 30
+      - name: Require actual strict success and all artifact identities
+        id: require
+        if: always()
+        shell: bash --noprofile --norc -euo pipefail {0}
+        env:
+          COMPARE_OUTCOME: ${{ steps.compare.outcome }}
+          ARCHIVES_OUTCOME: ${{ steps.archives.outcome }}
+          FULL_OUTCOME: ${{ steps.full.outcome }}
+          COMPACT_OUTCOME: ${{ steps.compact.outcome }}
+          TERMINAL_OUTCOME: ${{ steps.terminal.outcome }}
+          FULL_ID: ${{ steps.full.outputs.artifact-id }}
+          FULL_DIGEST: ${{ steps.full.outputs.artifact-digest }}
+          COMPACT_ID: ${{ steps.compact.outputs.artifact-id }}
+          COMPACT_DIGEST: ${{ steps.compact.outputs.artifact-digest }}
+          TERMINAL_ID: ${{ steps.terminal.outputs.artifact-id }}
+          TERMINAL_DIGEST: ${{ steps.terminal.outputs.artifact-digest }}
+        run: |
+          python3.12 -I -S -B - <<'PY'
+          import json,os,re
+          from pathlib import Path
+          for key in ("COMPARE_OUTCOME","ARCHIVES_OUTCOME","FULL_OUTCOME","COMPACT_OUTCOME","TERMINAL_OUTCOME"):
+              assert os.environ[key]=="success",(key,os.environ.get(key))
+          for label in ("FULL","COMPACT","TERMINAL"):
+              assert os.environ[label+"_ID"].isdigit() and int(os.environ[label+"_ID"])>0
+              assert re.fullmatch("[0-9a-f]{64}",os.environ[label+"_DIGEST"])
+          report=json.loads((Path(os.environ["COMPARISON_WORK_ROOT"])/"report.json").read_bytes())
+          assert report["status"]=="PASS_CORRECTED2364_SELECT144_VS_ORIGINAL_OFFICIAL144"
+          assert report["native_executed"] is False and report["Torch_executed"] is False
+          assert report["Version_exceptions"]==report["numeric_tolerance"]==0
+          print(json.dumps({"status":report["status"],"artifact_ids":{name:os.environ[name+"_ID"] for name in ("FULL","COMPACT","TERMINAL")}},sort_keys=True))
+          PY
