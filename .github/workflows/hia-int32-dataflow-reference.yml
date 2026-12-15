@@ -1,0 +1,124 @@
+{
+  "name": "Complete rank-zero-to64 factories and Int32 fill actual references",
+  "on": {
+    "push": {
+      "branches": [
+        "main",
+        "hia/continuation-20261215"
+      ],
+      "paths": [
+        ".github/workflows/hia-int32-dataflow-reference.yml",
+        "tests/rankn_int32_dataflow_v1/**",
+        "tests/rankn_tensor/**",
+        "tests/rankn_int32_logical_v1/observer.py",
+        "tests/nested_options_int32_v1/binding.py"
+      ]
+    },
+    "workflow_dispatch": {}
+  },
+  "permissions": {
+    "contents": "read"
+  },
+  "concurrency": {
+    "group": "hia-int32-dataflow-reference-${{ github.ref }}",
+    "cancel-in-progress": false
+  },
+  "jobs": {
+    "complete-actual-reference": {
+      "runs-on": "ubuntu-24.04",
+      "timeout-minutes": 120,
+      "defaults": {
+        "run": {
+          "shell": "python3.12 -I -S -B tools/strict_private_reference_v1/capture.py {0}"
+        }
+      },
+      "env": {
+        "ATEN_CPU_CAPABILITY": "avx2",
+        "OMP_NUM_THREADS": "1",
+        "MKL_NUM_THREADS": "1",
+        "OPENBLAS_NUM_THREADS": "1",
+        "PYTHONDONTWRITEBYTECODE": "1"
+      },
+      "steps": [
+        {
+          "name": "Check out complete original factory predicates and expanded Int32 inputs",
+          "uses": "actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803",
+          "with": {
+            "persist-credentials": false,
+            "fetch-depth": 1,
+            "filter": "blob:none",
+            "sparse-checkout": "tools\ntests\ncompatibility\n.github/workflows\n"
+          }
+        },
+        {
+          "name": "Check all seven full producer files and every complete original source inverse",
+          "run": "root=\"$RUNNER_TEMP/hia-int32-dataflow-reference\"\nmkdir -p \"$root/evidence\"\ngit rev-parse HEAD > \"$root/evidence/repository-commit.txt\"\npython3.12 -I -S -B - <<'PY'\nimport ast, hashlib, json\nfrom pathlib import Path\npins = {\"cases.py\":\"d7e885b506fab48569b967314eddeae2da738ab1b7a225fd8f0eaa9003ac0ebe\",\"reference.py\":\"5f0996ad77c5d7b5182e2ae0c22496bc7d097beba22e2c2b5aa0ec0acce29c91\",\"collect_reference.py\":\"2fc0deff46fd3fa9d1941c15b11f9d24cd60f50bd5de0dbf56a476833cb5ebb7\",\"sources.py\":\"450802bd4c8342c279dcd89546506a68e61d87fb7d8bd690ba55f8fd30d6eced\",\"native.py\":\"f16ea126e96d10a6e44e3e76f7140a7ddd4a7cf21c4f03571f8e664a53a20543\",\"replay.py\":\"9bc7ada443e7b1cfca2ff71501bb9866b1e431321a60b1876bc8e86bafca3150\",\"check.py\":\"b60e53df393b7c7b63f4b6d73cdcb3a3239d007ef05fb074771980bb39b819a1\"}\npackage = Path(\"tests/rankn_int32_dataflow_v1\")\nassert {p.name for p in package.glob(\"*.py\")} == set(pins)\nfor name, expected in pins.items():\n    raw = (package / name).read_bytes()\n    assert hashlib.sha256(raw).hexdigest() == expected\n    ast.parse(raw, filename=str(package / name))\nPY\npython3.12 -I -S -B tests/rankn_int32_dataflow_v1/check.py sources > \"$root/evidence/source-proof.json\"\n"
+        },
+        {
+          "name": "Install all locked dependencies and prepare a complete independent reference interpreter",
+          "run": "evidence_root=\"$RUNNER_TEMP/hia-int32-dataflow-reference/evidence\"\nmkdir -p \"$evidence_root\"\npython3.12 -m venv --copies \"$RUNNER_TEMP/hia-int32-dataflow-reference/reference\"\noracle_python=\"$RUNNER_TEMP/hia-int32-dataflow-reference/reference/bin/python\"\noracle_url=\"$(python3.12 -I -S -B -c 'import json; w=json.load(open(\"compatibility/pytorch-oracle-lock.json\"))[\"oracle\"][\"wheel\"]; print(w[\"url\"]+\"#sha256=\"+w[\"sha256\"])')\"\noracle_filename=\"$(python3.12 -I -S -B -c 'import json; print(json.load(open(\"compatibility/pytorch-oracle-lock.json\"))[\"oracle\"][\"wheel\"][\"filename\"])')\"\n\"$oracle_python\" -I -B -m pip download --disable-pip-version-check --no-cache-dir \\\n  --no-deps --require-hashes --dest \"$RUNNER_TEMP/hia-int32-dataflow-reference/wheels\" \"$oracle_url\"\n\"$oracle_python\" -I -B -m pip install --disable-pip-version-check --no-cache-dir --no-compile \\\n  --dry-run --ignore-installed --only-binary=:all: \\\n  --report \"$evidence_root/complete-reference-resolution.json\" \\\n  \"$oracle_url\" -r compatibility/pytorch-reference-requirements.txt\npython3.12 -I -S -B tools/strict_private_reference_v1/dependencies.py plan \\\n  --resolution \"$evidence_root/complete-reference-resolution.json\" \\\n  --requirements \"$evidence_root/complete-reference-dependencies.lock\" \\\n  --output \"$evidence_root/complete-reference-dependencies.json\"\n\"$oracle_python\" -I -B -m pip install --disable-pip-version-check --no-cache-dir --no-compile \\\n  --no-deps --require-hashes --force-reinstall \\\n  --report \"$evidence_root/pytorch-install.json\" \\\n  -r \"$evidence_root/complete-reference-dependencies.lock\" \"$oracle_url\"\n\"$oracle_python\" -I -B -m pip check\n\"$oracle_python\" -I -B tools/strict_private_reference_v1/dependencies.py verify \\\n  --plan \"$evidence_root/complete-reference-dependencies.json\" \\\n  --prefix \"$RUNNER_TEMP/hia-int32-dataflow-reference/reference\" \\\n  --output \"$evidence_root/reference-import-before.json\"\n\"$oracle_python\" -I -B tests/layout_extensions_v1/oracle.py \\\n  --wheel \"$RUNNER_TEMP/hia-int32-dataflow-reference/wheels/$oracle_filename\" \\\n  --install-report \"$evidence_root/pytorch-install.json\" \\\n  --output \"$evidence_root/oracle-before.json\"\n\nroot=\"$RUNNER_TEMP/hia-int32-dataflow-reference\"\npython3.12 -I -S -B tools/strict_private_reference_v1/prepare.py \\\n  --installed-prefix \"$root/reference\" --wheel \"$root/wheels/$oracle_filename\" \\\n  --output \"$root/private-reference\" --manifest \"$evidence_root/private-copy-manifest.json\" \\\n  --report \"$evidence_root/private-preparation.json\"\n\"$root/private-reference/bin/python3.12\" -I -B tools/strict_private_reference_v1/dependencies.py verify \\\n  --plan \"$evidence_root/complete-reference-dependencies.json\" --prefix \"$root/private-reference\" \\\n  --output \"$evidence_root/private-dependencies-before.json\"\n\"$root/private-reference/bin/python3.12\" -I -B tests/rankn_float_copysign_v1/reference_environment.py \\\n  --prefix \"$root/private-reference\" --wheel \"$root/private-reference/pytorch-reference-wheel.whl\" \\\n  --copied-manifest \"$evidence_root/private-copy-manifest.json\" \\\n  --output \"$evidence_root/private-environment-before.json\"\n"
+        },
+        {
+          "name": "Observe all1940 original and Int32 factories and all852 actual Int32 fills",
+          "run": "root=\"$RUNNER_TEMP/hia-int32-dataflow-reference\"\npython3.12 -I -S -B tests/rankn_int32_dataflow_v1/collect_reference.py --python \"$root/private-reference/bin/python3.12\" --wheel \"$root/private-reference/pytorch-reference-wheel.whl\" --output \"$root/evidence/reference\"\n"
+        },
+        {
+          "name": "Recheck complete private Python and dependencies after all actual references",
+          "run": "root=\"$RUNNER_TEMP/hia-int32-dataflow-reference\"\nevidence=\"$root/evidence\"\n\"$root/private-reference/bin/python3.12\" -I -B tools/strict_private_reference_v1/dependencies.py verify \\\n  --plan \"$evidence/complete-reference-dependencies.json\" --prefix \"$root/private-reference\" \\\n  --output \"$evidence/private-dependencies-after.json\"\n\"$root/private-reference/bin/python3.12\" -I -B tests/rankn_float_copysign_v1/reference_environment.py \\\n  --prefix \"$root/private-reference\" --wheel \"$root/private-reference/pytorch-reference-wheel.whl\" \\\n  --copied-manifest \"$evidence/private-copy-manifest.json\" \\\n  --output \"$evidence/private-environment-after.json\"\n"
+        },
+        {
+          "name": "Read every actual factory and mutation output with complete original source custody",
+          "run": "root=\"$RUNNER_TEMP/hia-int32-dataflow-reference\"\npython3.12 -I -S -B - \"$root\" <<'PY'\nimport ast, hashlib, json\nfrom pathlib import Path\npins = {\"cases.py\":\"d7e885b506fab48569b967314eddeae2da738ab1b7a225fd8f0eaa9003ac0ebe\",\"reference.py\":\"5f0996ad77c5d7b5182e2ae0c22496bc7d097beba22e2c2b5aa0ec0acce29c91\",\"collect_reference.py\":\"2fc0deff46fd3fa9d1941c15b11f9d24cd60f50bd5de0dbf56a476833cb5ebb7\",\"sources.py\":\"450802bd4c8342c279dcd89546506a68e61d87fb7d8bd690ba55f8fd30d6eced\",\"native.py\":\"f16ea126e96d10a6e44e3e76f7140a7ddd4a7cf21c4f03571f8e664a53a20543\",\"replay.py\":\"9bc7ada443e7b1cfca2ff71501bb9866b1e431321a60b1876bc8e86bafca3150\",\"check.py\":\"b60e53df393b7c7b63f4b6d73cdcb3a3239d007ef05fb074771980bb39b819a1\"}\npackage = Path(\"tests/rankn_int32_dataflow_v1\")\nassert {p.name for p in package.glob(\"*.py\")} == set(pins)\nfor name, expected in pins.items():\n    raw = (package / name).read_bytes()\n    assert hashlib.sha256(raw).hexdigest() == expected\n    ast.parse(raw, filename=str(package / name))\n\nimport importlib.util, sys\nroot = Path(sys.argv[1]).resolve(strict=True)\nspec = importlib.util.spec_from_file_location(\"complete_int32_factory_reference_readback\", package / \"check.py\")\nchecker = importlib.util.module_from_spec(spec)\nspec.loader.exec_module(checker)\nsource = checker.source_check()\nassert source == json.loads((root / \"evidence/source-proof.json\").read_bytes())\nrows, binding = checker.s.reference(root / \"evidence/reference\")\nassert len(rows) == binding[\"cases\"] == 1940\nassert binding[\"original_six_dtype_cases\"] == 1656\nassert binding[\"Int32_cases\"] == binding[\"mutation_cases\"] == 284\nassert binding[\"fill_calls\"] == 852 and binding[\"complete_actual_Torch_custody\"]\nassert binding[\"source_proof\"] == source[\"complete_source_proof\"]\nreport = dict(schema=\"heptatorch.int32-dataflow.complete-actual-reference-readback.v1\",\n    status=\"PASS_COMPLETE_FACTORY1940_AND_INT32_MUTATION284_ACTUAL_REFERENCE\",\n    cases=1940, original_six_dtype_cases=1656, Int32_cases=284,\n    mutation_cases=284, actual_successful_fill_calls=852,\n    complete_source_proof=source, complete_actual_reference=binding,\n    complete_private_environment_before=checker.s.identity((root / \"evidence/private-environment-before.json\").read_bytes()),\n    complete_private_environment_after=checker.s.identity((root / \"evidence/private-environment-after.json\").read_bytes()),\n    native_application_executed=False, native_numerical_qualification=False,\n    full_pytorch_rewrite_complete=False)\nwith (root / \"evidence/reference-readback.json\").open(\"x\") as output:\n    output.write(json.dumps(report, sort_keys=True, indent=2) + \"\\n\")\nprint(json.dumps({key: report[key] for key in (\"status\", \"cases\", \"original_six_dtype_cases\",\n    \"Int32_cases\", \"mutation_cases\", \"actual_successful_fill_calls\", \"native_application_executed\")}, sort_keys=True))\nPY\n"
+        },
+        {
+          "name": "Preserve all complete reference inputs outputs and partial failures",
+          "if": "always()",
+          "shell": "bash",
+          "run": "set -euo pipefail\nroot=\"$RUNNER_TEMP/hia-int32-dataflow-reference\"\nmkdir -p \"$root/evidence\"\nincludes=()\nfor part in evidence private-reference wheels; do\n  if [[ -e \"$root/$part\" ]]; then\n    includes+=(--include \"runner-temp/hia-int32-dataflow-reference/$part\")\n  fi\ndone\npython3.12 -I -S -B tools/archive_evidence.py --output \"$RUNNER_TEMP/hia-int32-dataflow-reference-archive\" --root \"runner-temp=$RUNNER_TEMP\" --root \"workspace=$GITHUB_WORKSPACE\" \"${includes[@]}\" --include runner-temp/combined-ci/stage-processes --include workspace/tools --include workspace/tests --include workspace/compatibility --include workspace/.github/workflows/hia-int32-dataflow-reference.yml\npython3.12 -I -S -B tools/current_runtime/nested_options_logical_v1/archive_check.py --bundle \"$RUNNER_TEMP/hia-int32-dataflow-reference-archive\" --root \"runner-temp=$RUNNER_TEMP\" --root \"workspace=$GITHUB_WORKSPACE\" --member runner-temp/hia-int32-dataflow-reference/private-reference/bin/python3.12 --output \"$RUNNER_TEMP/hia-int32-dataflow-reference-archive/reference-interpreter-readback.json\"\n"
+        },
+        {
+          "name": "Upload complete factory and Int32 mutation actual reference evidence",
+          "id": "evidence",
+          "if": "always()",
+          "continue-on-error": true,
+          "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "with": {
+            "name": "hia-int32-dataflow-reference-${{ github.run_id }}-${{ github.run_attempt }}",
+            "path": "${{ runner.temp }}/hia-int32-dataflow-reference-archive",
+            "if-no-files-found": "error",
+            "compression-level": 6,
+            "retention-days": 14
+          }
+        },
+        {
+          "name": "Retry a failed complete evidence upload once",
+          "id": "evidence-retry",
+          "if": "${{ always() && steps.evidence.outcome == 'failure' }}",
+          "continue-on-error": true,
+          "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "with": {
+            "name": "hia-int32-dataflow-reference-${{ github.run_id }}-${{ github.run_attempt }}-retry",
+            "path": "${{ runner.temp }}/hia-int32-dataflow-reference-archive",
+            "if-no-files-found": "error",
+            "compression-level": 6,
+            "retention-days": 14
+          }
+        },
+        {
+          "name": "Require finalized complete evidence identity",
+          "if": "always()",
+          "shell": "bash",
+          "env": {
+            "PRIMARY_OUTCOME": "${{ steps.evidence.outcome }}",
+            "PRIMARY_ID": "${{ steps.evidence.outputs.artifact-id }}",
+            "PRIMARY_DIGEST": "${{ steps.evidence.outputs.artifact-digest }}",
+            "RETRY_OUTCOME": "${{ steps.evidence-retry.outcome }}",
+            "RETRY_ID": "${{ steps.evidence-retry.outputs.artifact-id }}",
+            "RETRY_DIGEST": "${{ steps.evidence-retry.outputs.artifact-digest }}"
+          },
+          "run": "set -euo pipefail\nif [[ \"$PRIMARY_OUTCOME\" == success && \"$PRIMARY_ID\" =~ ^[1-9][0-9]*$ && \"$PRIMARY_DIGEST\" =~ ^[0-9a-f]{64}$ ]]; then\n  artifact_id=\"$PRIMARY_ID\"\n  artifact_digest=\"$PRIMARY_DIGEST\"\nelif [[ \"$RETRY_OUTCOME\" == success && \"$RETRY_ID\" =~ ^[1-9][0-9]*$ && \"$RETRY_DIGEST\" =~ ^[0-9a-f]{64}$ ]]; then\n  artifact_id=\"$RETRY_ID\"\n  artifact_digest=\"$RETRY_DIGEST\"\nelse\n  printf 'No finalized complete execution evidence identity.\\n' >&2\n  exit 1\nfi\nprintf 'Complete factory and Int32 mutation actual reference evidence: artifact %s, SHA-256 %s.\\n' \"$artifact_id\" \"$artifact_digest\" >> \"$GITHUB_STEP_SUMMARY\"\nprintf 'Scope requires every prior step: five entire original source inverses, all1656 original six-dtype factories retained in order, all284 added Int32 inputs over rank0 through64 including eight scalar boundary words, all1940 actual factory/source/alias/copy observations, all852 actual successful Int32 fill calls over284 source-release and independent-copy lifecycles, the complete source and actual-reference reader predicates, and unchanged complete private interpreter and dependency custody. This is actual-reference evidence only. Native numerical execution and full PyTorch remain unqualified.\\n' >> \"$GITHUB_STEP_SUMMARY\"\n"
+        }
+      ]
+    }
+  }
+}
