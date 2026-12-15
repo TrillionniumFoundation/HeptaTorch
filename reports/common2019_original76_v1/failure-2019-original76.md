@@ -1,0 +1,9 @@
+# Original76 actual failure — retained unchanged
+
+The complete native run on the 2019-function image executed all four original suites and returned exit 1. The original aggregate reports **61 / 76 passed**, 15 failed, 82,507 frames and 480,128 assertions. The scalar32 and input4 suites pass; view26 has 13 failures and view14 has 2. No expectation, case, numerical predicate, or historical reference was changed. The strict full raw readback was not started because the native phase failed.
+
+The failures identify view history refresh semantics. After no-grad in-place writes, 13 shape-view cases retain ViewBackward0 or ReshapeAliasBackward0 instead of the original reference's AsStridedBackward0; two derived/own-requires cases also expose edge-state differences. Two direct-view cases expose captured-versus-current history identity and ultimate-base edge differences after a base version change. The failing native cases all terminated with exit 0 and report comparison mismatches, without an exception. This is a concrete successor-runtime blocker and remains open.
+
+`failure.json` retains every original mismatch of all 15 failing cases. `actual-driver-report.json` and `actual-suite-report.json` are the unmodified durable reports. The authoritative native H state and entire native wrapper streams are retained separately. Full per-case Owner snapshots, wire frames, frozen readers and references remain in `/data/heptatorch-1b03-original76-run-v1`; their complete remote archive has not yet been published. The independently successful Live32 and original35/270 results are separate executions.
+
+The fixed full-rewrite denominators remain 2,590 native declarations, 688 derivative contracts and 17 subsystems. This run closes none of those full contracts. It does not qualify the complete 35-group inherited corpus or promote the canonical runtime.
