@@ -8,18 +8,33 @@ on:
     paths:
       - .github/workflows/hia-autograd.yml
       - tools/current_runtime/autograd_v1/**
+      - tools/current_runtime/unified_autograd_v1/**
+      - tools/current_runtime/typed_chain2077_recovery_v1/**
+      - tools/current_runtime/typed_autograd217_v1/**
+      - tools/current_runtime/typed_view_chain218_v1/**
       - tools/current_runtime/typed_backward_leaf_v1/**
       - tools/current_runtime/typed_backward_combined_v1/**
       - tools/current_runtime/typed_backward_chain_v1/**
       - tools/current_runtime/typed_backward_ieee_v1/**
-      - tests/typed_backward_branching_v1/**
-      - tests/typed_backward_ieee_v1/**
       - tools/current_runtime/layout_autograd_v1/**
       - tools/current_runtime/rankn_expand_v1/**
       - tools/current_runtime/rankn_repeat_v1/**
+      - tools/current_runtime/rankn_unfold_v1/**
+      - tools/current_runtime/repeat_empty_guard_v1/**
+      - tests/typed_backward_branching_v1/**
+      - tests/typed_backward_ieee_v1/**
+      - tests/typed_backward_original_finite_v1/**
+      - tests/unified_autograd_isolation_v1/**
+      - tests/unified_autograd_recorded_v1/**
+      - tests/unified_autograd_fresh_v1/**
+      - tests/unified_autograd_v1/**
       - tests/layout_autograd_v1/**
       - tests/rankn_expand_v1/**
       - tests/rankn_repeat_v1/**
+      - tests/repeat_empty_guard_v1/**
+      - tests/rankn_unfold_v1/**
+      - tools/strict_private_reference_v1/**
+      - compatibility/pytorch-*
   workflow_dispatch:
 
 permissions:
@@ -32,14 +47,14 @@ concurrency:
 jobs:
   cpu-native:
     runs-on: ubuntu-24.04
-    timeout-minutes: 90
+    timeout-minutes: 120
     env:
       ATEN_CPU_CAPABILITY: avx2
       OMP_NUM_THREADS: "1"
       MKL_NUM_THREADS: "1"
       OPENBLAS_NUM_THREADS: "1"
     steps:
-      - name: Check out the native application and test sources
+      - name: Check out the complete native source and regression packages
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           persist-credentials: false
@@ -89,67 +104,139 @@ jobs:
             --upstream "$GITHUB_WORKSPACE/.toolchain/hepta" \
             --stack-build "$RUNNER_TEMP/hia-autograd/toolchain/hepta-stack-budget" \
             --output "$RUNNER_TEMP/hia-autograd/linker32"
-      - name: Reconstruct and cold-build the complete native autograd application
+      - name: Reconstruct both autograd families and cold-build the unified application
         run: |
-          python3.12 -I -S -B tools/current_runtime/autograd_v1/build.py \
+          python3.12 -I -S -B tools/current_runtime/unified_autograd_v1/build.py \
             --compiler "$RUNNER_TEMP/hia-autograd/toolchain/hepta-stack-budget/native/stack-module-compiler" \
             --linker "$RUNNER_TEMP/hia-autograd/linker32/generator-session-linker32" \
             --output "$RUNNER_TEMP/hia-autograd/application"
-      - name: Install the fixed official CPU reference wheel
+      - name: Install and verify the complete fixed Torch reference environment
         run: |
-          python3.12 -m venv "$RUNNER_TEMP/hia-autograd/reference"
-          "$RUNNER_TEMP/hia-autograd/reference/bin/python" - <<'PY'
-          import json
-          import pathlib
-          import subprocess
-          import sys
-
-          lock = json.loads(pathlib.Path("compatibility/pytorch-oracle-lock.json").read_text())["oracle"]
-          wheel = lock["wheel"]["url"] + "#sha256=" + lock["wheel"]["sha256"]
-          subprocess.run([
-              sys.executable, "-m", "pip", "install", "--disable-pip-version-check",
-              "--index-url", "https://download.pytorch.org/whl/cpu",
-              "--report", str(pathlib.Path(sys.prefix).parent / "reference-install.json"),
-              "-r", "compatibility/pytorch-reference-requirements.txt", wheel,
-          ], check=True)
-          import torch
-          assert torch.__version__ == lock["version"], (torch.__version__, lock["version"])
-          assert torch.version.git_version == lock["git_commit"]
-          assert torch.version.cuda is None
-          print(json.dumps({"version": torch.__version__, "git": torch.version.git_version}))
-          PY
-      - name: Run shared-leaf accumulation and release-order regression
+          evidence_root="$RUNNER_TEMP/hia-autograd/evidence"
+          mkdir -p "$evidence_root"
+          python3.12 -m venv --copies "$RUNNER_TEMP/hia-autograd/reference"
+          oracle_python="$RUNNER_TEMP/hia-autograd/reference/bin/python"
+          oracle_url="$(python3.12 -I -S -B -c 'import json; w=json.load(open("compatibility/pytorch-oracle-lock.json"))["oracle"]["wheel"]; print(w["url"]+"#sha256="+w["sha256"])')"
+          oracle_filename="$(python3.12 -I -S -B -c 'import json; print(json.load(open("compatibility/pytorch-oracle-lock.json"))["oracle"]["wheel"]["filename"])')"
+          "$oracle_python" -I -B -m pip download --disable-pip-version-check --no-cache-dir \
+            --no-deps --require-hashes --dest "$RUNNER_TEMP/hia-autograd/wheels" "$oracle_url"
+          "$oracle_python" -I -B -m pip install --disable-pip-version-check --no-cache-dir --no-compile \
+            --dry-run --ignore-installed --only-binary=:all: \
+            --report "$evidence_root/complete-reference-resolution.json" \
+            "$oracle_url" -r compatibility/pytorch-reference-requirements.txt
+          python3.12 -I -S -B tools/strict_private_reference_v1/dependencies.py plan \
+            --resolution "$evidence_root/complete-reference-resolution.json" \
+            --requirements "$evidence_root/complete-reference-dependencies.lock" \
+            --output "$evidence_root/complete-reference-dependencies.json"
+          "$oracle_python" -I -B -m pip install --disable-pip-version-check --no-cache-dir --no-compile \
+            --no-deps --require-hashes --force-reinstall \
+            --report "$evidence_root/pytorch-install.json" \
+            -r "$evidence_root/complete-reference-dependencies.lock" "$oracle_url"
+          "$oracle_python" -I -B -m pip check
+          "$oracle_python" -I -B tools/strict_private_reference_v1/dependencies.py verify \
+            --plan "$evidence_root/complete-reference-dependencies.json" \
+            --prefix "$RUNNER_TEMP/hia-autograd/reference" \
+            --output "$evidence_root/reference-import-before.json"
+          "$oracle_python" -I -B tests/layout_extensions_v1/oracle.py \
+            --wheel "$RUNNER_TEMP/hia-autograd/wheels/$oracle_filename" \
+            --install-report "$evidence_root/pytorch-install.json" \
+            --output "$evidence_root/oracle-before.json"
+      - name: Compare shared-leaf gradients and all IEEE bit patterns with actual Torch
         run: |
+          runtime="$RUNNER_TEMP/hia-autograd/application/native/heptatorch"
+          evidence_root="$RUNNER_TEMP/hia-autograd/evidence"
+          oracle_python="$RUNNER_TEMP/hia-autograd/reference/bin/python"
           python3.12 -I -S -B tests/typed_backward_branching_v1/run.py \
-            --binary "$RUNNER_TEMP/hia-autograd/application/native/heptatorch" \
-            --torch-python "$RUNNER_TEMP/hia-autograd/reference/bin/python" \
-            --require-torch \
-            --output "$RUNNER_TEMP/hia-autograd/branching"
-      - name: Run all IEEE values and explicit legacy-refusal migrations
-        run: |
+            --binary "$runtime" --output "$evidence_root/branching" \
+            --torch-python "$oracle_python" --require-torch
           python3.12 -I -S -B tests/typed_backward_ieee_v1/run.py \
-            --binary "$RUNNER_TEMP/hia-autograd/application/native/heptatorch" \
+            --binary "$runtime" --output "$evidence_root/ieee" \
+            --torch-python "$oracle_python" --require-torch
+      - name: Execute all original finite backward inputs and family transaction controls
+        run: |
+          runtime="$RUNNER_TEMP/hia-autograd/application/native/heptatorch"
+          evidence_root="$RUNNER_TEMP/hia-autograd/evidence"
+          python3.12 -I -S -B tests/typed_backward_original_finite_v1/run.py \
+            --binary "$runtime" --output "$evidence_root/finite284"
+          python3.12 -I -S -B tests/unified_autograd_isolation_v1/run.py \
+            --binary "$runtime" --output "$evidence_root/isolation"
+          python3.12 -I -S -B tests/layout_autograd_v1/run.py \
+            --binary "$runtime" --output "$evidence_root/interleaving"
+      - name: Collect fresh frozen30 Torch observations and run all 44 original native cases
+        run: |
+          native_root="$RUNNER_TEMP/hia-autograd/application/native"
+          evidence_root="$RUNNER_TEMP/hia-autograd/evidence"
+          oracle_filename="$(python3.12 -I -S -B -c 'import json; print(json.load(open("compatibility/pytorch-oracle-lock.json"))["oracle"]["wheel"]["filename"])')"
+          python3.12 -I -S -B tests/unified_autograd_fresh_v1/collect.py \
             --torch-python "$RUNNER_TEMP/hia-autograd/reference/bin/python" \
-            --require-torch \
-            --output "$RUNNER_TEMP/hia-autograd/ieee"
-      - name: Compose and cold-build the shared layout and autograd image
+            --wheel "$RUNNER_TEMP/hia-autograd/wheels/$oracle_filename" \
+            --output "$evidence_root/fresh30"
+          source_sha="$(python3.12 -I -S -B -c 'import json,sys; print(json.load(open(sys.argv[1]))["source_sha256"])' "$native_root/build.json")"
+          native_sha="$(python3.12 -I -S -B -c 'import json,sys; print(json.load(open(sys.argv[1]))["native_sha256"])' "$native_root/build.json")"
+          python3.12 -I -S -B tests/unified_autograd_fresh_v1/run.py \
+            --binary "$native_root/heptatorch" --reference "$evidence_root/fresh30" \
+            --expected-source-sha "$source_sha" --expected-native-sha "$native_sha" \
+            --output "$evidence_root/fresh44"
+      - name: Collect complete fresh Torch expand repeat and unfold observations
         run: |
-          python3.12 -I -S -B tools/current_runtime/rankn_expand_v1/compose.py --parent "$RUNNER_TEMP/hia-autograd/application/stages/source2019/aggregate.hepta" --output "$RUNNER_TEMP/hia-autograd/layout/expand2030"
-          python3.12 -I -S -B tools/current_runtime/rankn_repeat_v1/compose.py --parent "$RUNNER_TEMP/hia-autograd/layout/expand2030/aggregate.hepta" --output "$RUNNER_TEMP/hia-autograd/layout/layout2038"
-          python3.12 -I -S -B tools/current_runtime/layout_autograd_v1/compose.py --parent "$RUNNER_TEMP/hia-autograd/application/native/runtime.hepta" --common-parent "$RUNNER_TEMP/hia-autograd/application/stages/source2019/aggregate.hepta" --layout-source "$RUNNER_TEMP/hia-autograd/layout/layout2038/aggregate.hepta" --output "$RUNNER_TEMP/hia-autograd/layout/composed"
-          python3.12 -I -S -B tools/current_runtime/integrated_is_set_to1317_v1/partition_portable.py --runtime "$RUNNER_TEMP/hia-autograd/layout/composed/aggregate.hepta" --rng tools/current_runtime/integrated_is_set_to1317_v1/rng03.hepta --owners tools/current_runtime/integrated_is_set_to1317_v1/owners.hepta --name layout-autograd2090-v1 --prefix hialayout_ad --output "$RUNNER_TEMP/hia-autograd/layout/source"
-          python3.12 -I -S -B tools/current_runtime/linker_input32_v1/portable.py --manifest "$RUNNER_TEMP/hia-autograd/layout/source/manifest.json" --source-root "$RUNNER_TEMP/hia-autograd/layout/source" --compiler "$RUNNER_TEMP/hia-autograd/toolchain/hepta-stack-budget/native/stack-module-compiler" --linker "$RUNNER_TEMP/hia-autograd/linker32/generator-session-linker32" --output "$RUNNER_TEMP/hia-autograd/layout/native"
-      - name: Check layout, allocation, graphs and actual Torch on the shared image
+          evidence_root="$RUNNER_TEMP/hia-autograd/evidence"
+          oracle_python="$RUNNER_TEMP/hia-autograd/reference/bin/python"
+          oracle_filename="$(python3.12 -I -S -B -c 'import json; print(json.load(open("compatibility/pytorch-oracle-lock.json"))["oracle"]["wheel"]["filename"])')"
+          "$oracle_python" -I -B tests/rankn_expand_v1/reference.py \
+            --wheel "$RUNNER_TEMP/hia-autograd/wheels/$oracle_filename" \
+            --output "$evidence_root/expand-reference"
+          python3.12 -I -S -B tests/rankn_expand_v1/review.py \
+            --reference "$evidence_root/expand-reference/cases.jsonl" \
+            --output "$evidence_root/expand-reference-review.json"
+          "$oracle_python" -I -B tests/rankn_repeat_v1/reference.py --output "$evidence_root/repeat-reference"
+          "$oracle_python" -I -B tests/repeat_empty_guard_v1/reference.py --output "$evidence_root/repeat-boundary-reference"
+          "$oracle_python" -I -B tests/rankn_unfold_v1/reference.py \
+            --wheel "$RUNNER_TEMP/hia-autograd/wheels/$oracle_filename" \
+            --output "$evidence_root/unfold-reference"
+      - name: Compare all layout populations on the same native executable
         run: |
-          python3.12 -I -S -B tests/rankn_expand_v1/run.py --runtime "$RUNNER_TEMP/hia-autograd/layout/native/heptatorch" --output "$RUNNER_TEMP/hia-autograd/layout/expand-tests"
-          python3.12 -I -S -B tests/rankn_expand_v1/integration_repeat.py --runtime "$RUNNER_TEMP/hia-autograd/layout/native/heptatorch" --output "$RUNNER_TEMP/hia-autograd/layout/expand-repeat-tests"
-          python3.12 -I -S -B tests/rankn_repeat_v1/controls.py --binary "$RUNNER_TEMP/hia-autograd/layout/native/heptatorch" --build-report "$RUNNER_TEMP/hia-autograd/layout/native/build.json" --output "$RUNNER_TEMP/hia-autograd/layout/repeat-controls"
-          "$RUNNER_TEMP/hia-autograd/reference/bin/python" -I -B tests/rankn_repeat_v1/reference.py --output "$RUNNER_TEMP/hia-autograd/layout/repeat-reference"
-          python3.12 -I -S -B tests/rankn_repeat_v1/native.py --binary "$RUNNER_TEMP/hia-autograd/layout/native/heptatorch" --build-report "$RUNNER_TEMP/hia-autograd/layout/native/build.json" --reference "$RUNNER_TEMP/hia-autograd/layout/repeat-reference" --output "$RUNNER_TEMP/hia-autograd/layout/repeat-tests"
-          python3.12 -I -S -B tests/typed_backward_branching_v1/run.py --binary "$RUNNER_TEMP/hia-autograd/layout/native/heptatorch" --torch-python "$RUNNER_TEMP/hia-autograd/reference/bin/python" --require-torch --output "$RUNNER_TEMP/hia-autograd/layout/branching"
-          python3.12 -I -S -B tests/typed_backward_ieee_v1/run.py --binary "$RUNNER_TEMP/hia-autograd/layout/native/heptatorch" --torch-python "$RUNNER_TEMP/hia-autograd/reference/bin/python" --require-torch --output "$RUNNER_TEMP/hia-autograd/layout/ieee"
-          python3.12 -I -S -B tests/layout_autograd_v1/run.py --binary "$RUNNER_TEMP/hia-autograd/layout/native/heptatorch" --output "$RUNNER_TEMP/hia-autograd/layout/interleaving"
-      - name: Preserve the new build and actual regression outputs
+          native_root="$RUNNER_TEMP/hia-autograd/application/native"
+          evidence_root="$RUNNER_TEMP/hia-autograd/evidence"
+          python3.12 -I -S -B tests/rankn_expand_v1/run.py --runtime "$native_root/heptatorch" \
+            --reference "$evidence_root/expand-reference/cases.jsonl" --owner-cas --output "$evidence_root/expand"
+          python3.12 -I -S -B tests/rankn_expand_v1/owner_replay.py \
+            --directory "$evidence_root/expand" --output "$evidence_root/expand/owner-replay.json"
+          python3.12 -I -S -B tests/rankn_repeat_v1/native.py --binary "$native_root/heptatorch" \
+            --build-report "$native_root/build.json" --reference "$evidence_root/repeat-reference" \
+            --output "$evidence_root/repeat"
+          source_sha="$(python3.12 -I -S -B -c 'import json,sys; print(json.load(open(sys.argv[1]))["source_sha256"])' "$native_root/build.json")"
+          native_sha="$(python3.12 -I -S -B -c 'import json,sys; print(json.load(open(sys.argv[1]))["native_sha256"])' "$native_root/build.json")"
+          python3.12 -I -S -B tests/repeat_empty_guard_v1/native.py --binary "$native_root/heptatorch" \
+            --build-report "$native_root/build.json" --reference "$evidence_root/repeat-boundary-reference" \
+            --expected-source-sha "$source_sha" --expected-native-sha "$native_sha" \
+            --output "$evidence_root/repeat-boundary432"
+          python3.12 -I -S -B tests/rankn_unfold_v1/native.py --runtime "$native_root/heptatorch" \
+            --build-report "$native_root/build.json" --reference "$evidence_root/unfold-reference" \
+            --output "$evidence_root/unfold"
+          python3.12 -I -S -B tests/rankn_repeat_v1/controls.py --binary "$native_root/heptatorch" \
+            --build-report "$native_root/build.json" --output "$evidence_root/repeat-controls"
+          python3.12 -I -S -B tests/rankn_expand_v1/integration_repeat.py --runtime "$native_root/heptatorch" \
+            --output "$evidence_root/expand-repeat"
+      - name: Recheck the official wheel members and private reference imports
+        run: |
+          evidence_root="$RUNNER_TEMP/hia-autograd/evidence"
+          oracle_python="$RUNNER_TEMP/hia-autograd/reference/bin/python"
+          oracle_filename="$(python3.12 -I -S -B -c 'import json; print(json.load(open("compatibility/pytorch-oracle-lock.json"))["oracle"]["wheel"]["filename"])')"
+          "$oracle_python" -I -B tests/layout_extensions_v1/oracle.py \
+            --wheel "$RUNNER_TEMP/hia-autograd/wheels/$oracle_filename" \
+            --install-report "$evidence_root/pytorch-install.json" \
+            --output "$evidence_root/oracle-after.json"
+          "$oracle_python" -I -B tools/strict_private_reference_v1/dependencies.py verify \
+            --plan "$evidence_root/complete-reference-dependencies.json" \
+            --prefix "$RUNNER_TEMP/hia-autograd/reference" \
+            --output "$evidence_root/reference-import-after.json"
+      - name: Verify one unchanged executable and all required scoped gates
+        run: |
+          python3.12 -I -S -B tests/unified_autograd_v1/verify.py \
+            --application "$RUNNER_TEMP/hia-autograd/application" \
+            --evidence "$RUNNER_TEMP/hia-autograd/evidence" \
+            --output "$RUNNER_TEMP/hia-autograd/evidence/integration.json"
+      - name: Preserve complete source builds raw observations and partial failures
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
@@ -158,10 +245,7 @@ jobs:
             ${{ runner.temp }}/hia-autograd/application
             ${{ runner.temp }}/hia-autograd/toolchain
             ${{ runner.temp }}/hia-autograd/linker32
-            ${{ runner.temp }}/hia-autograd/branching
-            ${{ runner.temp }}/hia-autograd/ieee
-            ${{ runner.temp }}/hia-autograd/layout
-            ${{ runner.temp }}/hia-autograd/reference-install.json
+            ${{ runner.temp }}/hia-autograd/evidence
           if-no-files-found: error
           compression-level: 6
           retention-days: 14

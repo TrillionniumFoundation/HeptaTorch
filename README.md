@@ -1,5 +1,30 @@
 # HeptaTorch
 
+## Unified HIA autograd and actual Torch layout regression (2026-12-15)
+
+The [unified 2,191-function native application](reports/unified2191_v1/README.md)
+now passes all declared integration populations on one freshly compiled ELF:
+12 shared-leaf cases, 52 IEEE cases, the complete 284 original finite backward
+successor cases, eight session-isolation cases, six live layout/backward cases,
+44 original Add/view-chain native children, 2,814 expand cases, 2,004 repeat/tile
+cases, 432 signed-factor boundary cases, 1,800 unfold cases and 36 combined
+layout cases.
+
+Fresh actual fixed PyTorch execution supplies the declared numerical references.
+It exposed a real empty-dimension repeat difference in 24 original cases;
+the native correction passes that unchanged full population and the separate
+432-case boundary matrix. A second correction keeps no-binding gradient
+queries from selecting an autograd session family.
+
+All 21,951 complete expand Owner observations are retained losslessly and
+independently reconstructed, including their entire lengths and hashes.
+The [aggregate record](reports/unified2191_v1/local-integration.json) binds
+every gate to source and executable identities. Local shared dependency scope,
+per-family graph restrictions and remaining full-PyTorch work are explicit.
+The [unified CI](.github/workflows/hia-autograd.yml) reconstructs the source,
+collects fresh references in a complete private environment and repeats the
+same required gates.
+
 ## Complete original logical and view regression on HIA2019 (2026-12-15)
 
 The unchanged common2019 executable now passes the complete original
