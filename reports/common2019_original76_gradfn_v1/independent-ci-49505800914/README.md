@@ -1,0 +1,5 @@
+# Original76 independent CI completed
+
+Run49505800914, attempt1, exact head4080e7d0516c8b5d5fbaa394b267f5e0b16ae045 completed successfully. Every required step passed; the unused artifact retry was skipped. The original76 population retains82,503 frames,481,580 assertions,66,165 exact words,987 reference events,3,067 refusals and all4 partial-backward responses. Both117-artifact cold sets and complete original raw records were reread. All7,155 archived files and7,765 tar members were read in full; no input is missing. Artifact16870666053 is finalized with matching official API and log SHA256.
+
+The original fixed references are reused, and the existing explicit gradfn adapter preserves all original numerical expectations. This is not a fresh Torch execution or a general offline Owner semantic replay. The entire official job log and run/jobs/artifact records are retained here. The root agent did not redownload the316MB ZIP after the CI member verification. The failed earlier getter-adapter attempt remains recorded separately.
