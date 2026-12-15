@@ -6,8 +6,10 @@ maximize and genuine momentum-view implementation. The wire remains opcodes
 71 through 79 with optimizer kind 3; no opcode or optimizer kind is allocated.
 
 The complete 2269 source inverse, a fresh 41-unit native build and 12
-native-only arithmetic/lifetime cases passed. The independent fixed-Torch
-weight-decay differential is **PENDING** at this checkpoint. The numerical
+native-only arithmetic/lifetime cases passed. The initial checkpoint kept the independent fixed-Torch comparison pending.
+The later 216-case numerical population and separate six-case grouped gate
+passed on this ELF; exception-state and strict alpha-range compatibility
+remain **OPEN**, as detailed below. The numerical
 acceptance of parent stages is not transferred to this executable. This
 package does not select a repository default or claim full PyTorch coverage.
 
@@ -116,3 +118,32 @@ a replacement for the independent fixed-Torch population. The raw records,
 complete build and transitive producer inputs are preserved in the Library
 checkpoint; `build-observation.json` contains the small identity-bound
 observation.
+
+## Subsequent actual observations and open boundaries
+
+The immutable 216-case numerical population passed on this exact 2275 ELF:
+1,080 parameter updates, 648 None steps and zero raw16 or metadata
+differences. Its records are maintained under
+`tests/typed_owned_sgd_weight_decay_v1/records/`. The separate grouped and
+duplicate-parameter gate in `tests/typed_owned_sgd_weight_decay_groups_v1/`
+passed all six cases, 288 frames, 84 exact Owner refusals and 30 actual
+reference image events. Neither result establishes all-domain equivalence.
+
+Two independently observed boundaries remain open on the unchanged 2275:
+
+- At typed-alpha overflow, Torch may retain an empty optimizer state
+  dictionary created by `_init_group`, while old native mode 0 rolls the
+  complete Owner back. The 24-case domain record preserves all 16 such
+  state differences. A separate captured-exception API must represent
+  this state without weakening transport-frame atomicity.
+- Torch checks the original scalar against the destination type's largest
+  finite value before rounding. The original 2275 helper only checks the
+  cast result. Positive F32 values just above Half/BFloat16 maximum can
+  round back to the maximum and be wrongly admitted by 2275. The separate
+  16-case strict-range reference and first native red record are preserved;
+  a corrective successor must strengthen this check without editing these
+  original sources or observations.
+
+`build-observation.json` remains the original build-time checkpoint.
+`subsequent-observations.json` records the later scoped passes and open
+boundaries; the candidate is not promoted by these observations.
