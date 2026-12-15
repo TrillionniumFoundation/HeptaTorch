@@ -91,3 +91,9 @@ all floating dtypes/ranks. Dimension-selective reductions, keepdim, out/dtype
 variants, devices and Python/C++ frontend contracts remain separate work.
 No original35 or full-PyTorch qualification transfers from a parent image.
 Full contract counters remain unchanged.
+
+## Scoped typed-grad admission correction
+
+The retained run [49578723593](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/49578723593) built the complete2322 image and completed all489 detached recipes, then returned status9 on the Half rank5 grad pair. The source correction keeps ordinary descriptor admission and adds the existing read-only opcode211 lookup as a scoped fallback inside opcode230. Its full helper bodies are pinned; global parent validators remain byte-identical. Saved view versions and graph bytes are preserved.
+
+The grad harness uses the existing opcode211/action4 release for typed leaves and views. Its three cleanup substitutions are inverted during preflight and checked against the complete original native producer hash. Every numerical request and assertion, every Owner witness and all489+5 recipes remain. Both standalone2322 and combined2332 workflows must execute the full populations anew before qualification.

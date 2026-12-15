@@ -166,10 +166,28 @@ jobs:
                 raise RuntimeError("incorrect native call arity was admitted")
         if rejected != 4:
             raise RuntimeError("all missing/extra-argument regressions must reject")
+        cleanup_originals = {
+            "tests/rankn_logical_reduce230_v1/native.py":"8832d65d9ff50625ee799f9f740843d880e1bbd702e30fe3e079081cb474800f",
+        }
+        cleanup_inverse = {}
+        for name,original_sha in cleanup_originals.items():
+            restored = Path(name).read_text()
+            for current,prior in (
+                ("        release_view = (147,1,5,view)\n        release_leaf = (147,1,5,leaf)\n","        release_view = (147,1,5,view)\n"),
+                ("        release_view = (211,1,4,view)\n        release_leaf = (211,1,4,leaf)\n","        release_view = (211,1,4,view)\n"),
+                ("+[release_view,release_leaf],label=label+\"-cleanup\")","+[release_view,(147,1,5,leaf)],label=label+\"-cleanup\")"),
+            ):
+                if restored.count(current) != 1:
+                    raise RuntimeError("one explicit grad cleanup delta required: "+name)
+                restored = restored.replace(current,prior,1)
+            if hashlib.sha256(restored.encode()).hexdigest() != original_sha:
+                raise RuntimeError("complete original grad predicates must remain byte-identical: "+name)
+            cleanup_inverse[name] = original_sha
         output = Path(os.environ["RUNNER_TEMP"])/"hia-rankn-logical230/evidence/ast-preflight.json"
         output.parent.mkdir(parents=True,exist_ok=True)
         output.write_text(json.dumps(dict(status="PASS_AST_PREFLIGHT",files=records,
                                          python_source_count=len(records),native_executed=False,
+                                         exact_original_cleanup_inverse=cleanup_inverse,
                                          valid_arity_cases=2,invalid_arity_rejections=rejected),
                                      indent=2,sort_keys=True)+"\n")
         print(json.dumps(dict(status="PASS_AST_PREFLIGHT",python_source_count=len(records))))

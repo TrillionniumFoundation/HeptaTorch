@@ -31,3 +31,7 @@ The evidence archiver retains all application and toolchain sources, binaries, s
 The finite axis gate covers six input dtypes, ranks through 64, dense/gapped/permuted/broadcast/singleton/empty layouts, scalar raw-word edges, noncanonical Bool vectors, None and explicit empty tuples, positive/negative/multiple axes, keepdim at rank 64, requires-grad leaves/views, surviving aliases, invalid normalized axes, output-count refusal from empty input, transactional rollback and complete lifetime reclamation.
 
 Native compilation and actual observations must be recorded by CI before these sources can support a passing runtime claim. Even a passing finite gate retains runtime_qualified=false, full_pytorch_rewrite_complete=false and closed_schema_count=0.
+
+## Typed-grad correction and retained populations
+
+Opcode231 uses the same scoped ordinary-descriptor/read-only typed-state admission as corrected opcode230. The composer pins the corrected230 kernels explicitly and still proves the complete options2317 inverse. Both original native test producers are checked by exact inverse of their three cleanup substitutions before compilation. The full489+5 logical230 population, complete axis population and original options320 still run on the identical new2332 image; source composition alone is not qualification.

@@ -11,7 +11,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 ORIGINAL = ROOT/"tests/rankn_logical_reduce230_v1"
 PINS = {
-    "native.py":"8832d65d9ff50625ee799f9f740843d880e1bbd702e30fe3e079081cb474800f",
+    "native.py":"763997d0f96c2841225df6eef21f353c5fb850429a9e95c957b34323e02f7073",
     "replay.py":"e4fdf7dd0b230dc64c9de20d41b124dac08fd075fd0183cbc7477360eafd8b43",
     "final_gate.py":"d6193a66f00255bf6f92d08372d1c7cb3cd82435e0c7fda682cd671cbd763929"
 }

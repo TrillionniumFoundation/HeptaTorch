@@ -37,7 +37,7 @@ The admitted input dtypes are F32 (0), Bool (1), I64 (2), F64 (4), F16 (5), and 
 
 Output elements initialize to false for any, true for all, and zero for count_nonzero. The kernel then reads every source logical element through rankn_checked_linear_offset and accumulates into the surviving-dimension index. Empty inputs never attempt a source Storage read. If an unselected dimension is empty, the output is empty; if all empty dimensions are selected, the remaining output cells contain the operation's identity.
 
-Valid requires-grad leaves and views are admitted by the inherited descriptor lookup. Logical outputs are nondifferentiable. The finite suite retains and compares leaf/view graph, gradients, versions, complete physical bytes and lifetime behavior before and after the reduction.
+Input handles first pass the unchanged public resolver and ordinary descriptor validator. A rejected ordinary descriptor is checked through unchanged view_ro211_lookup(action2), including its complete typed public-state and view Version checks. The helper preserves the saved view version. A live result and status0 are required before reduction. The change is scoped to this command; global lookup, validators and graph rules retain their bodies. Logical outputs are nondifferentiable. The finite suite retains and compares leaf/view graph, gradients, versions, complete physical bytes and lifetime behavior before and after reduction. Typed grad leaves and views use existing opcode211/action4 for cleanup; detached results use opcode147/action5.
 
 ## Response and errors
 

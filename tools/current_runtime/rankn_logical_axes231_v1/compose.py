@@ -18,7 +18,7 @@ ADDED = ("rankn_logical231_header", "rankn_logical231_mask", "rankn_logical231_a
 ANCESTOR = dict(functions=2317,bytes=7205603,
     sha256="1d5ea872f0d76a484ebfbffaec91534f512e6d07fa2b64469ce9439237e83820")
 LOGICAL230_FILES = {
-    "kernels.hepta":dict(bytes=10296,sha256="3a155c553fa6b8d4d2c5f7d1c0c30d6a41513869562f4f58160add02021315aa"),
+    "kernels.hepta":dict(bytes=11282,sha256="f2d9f9ca8db3d12592fe9170426545b84baead205254b792827cc41402fd30f7"),
     "command.hepta":dict(bytes=755,sha256="02492d1bbfc3477b9d895bcc4f5c30945a081f3528117d45320ef49aa045ba3e")
 }
 

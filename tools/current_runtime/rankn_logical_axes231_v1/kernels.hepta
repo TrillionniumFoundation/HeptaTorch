@@ -387,10 +387,24 @@ block lookup(v9:readbuf,v10:mutbuf,v11:mutbuf,v12:u64,v13:u64)
   v16:u64 = const() {"value":24}
   v17:u64 = int.add.wrap(v12,v16)
   v18:u64 = call(v9,v17) {"function":"getr"}
-  v19:u64 = call(v11,v18) {"function":"rankn_lookup"}
+  v19:u64 = call(v11,v18) {"function":"rankn_previous_public_node"}
   v20:u64 = const() {"value":0}
   v21:bool = compare.ne(v19,v20)
-  branch v21 reduce(v9,v10,v11,v12,v13,v15,v19) failed(v11,v10,v13)
+  branch v21 descriptor(v9,v10,v11,v12,v13,v15,v18,v19) failed(v11,v10,v13)
+block descriptor(ds_r:readbuf,ds_o:mutbuf,ds_s:mutbuf,ds_rec:u64,ds_at:u64,ds_startnode:u64,ds_handle:u64,ds_source:u64)
+  ds_valid:u64 = call(ds_s,ds_source) {"function":"rankn_descriptor_valid"}
+  ds_one:u64 = const() {"value":1}
+  ds_ordinary:bool = compare.eq(ds_valid,ds_one)
+  branch ds_ordinary reduce(ds_r,ds_o,ds_s,ds_rec,ds_at,ds_startnode,ds_source) grad_read(ds_r,ds_o,ds_s,ds_rec,ds_at,ds_startnode,ds_handle)
+block grad_read(gr_r:readbuf,gr_o:mutbuf,gr_s:mutbuf,gr_rec:u64,gr_at:u64,gr_startnode:u64,gr_handle:u64)
+  gr_readonly:u64 = const() {"value":2}
+  gr_source:u64 = call(gr_s,gr_handle,gr_readonly) {"function":"view_ro211_lookup"}
+  gr_zero:u64 = const() {"value":0}
+  gr_live:bool = compare.ne(gr_source,gr_zero)
+  gr_status:u64 = call(gr_s,gr_zero) {"function":"getw"}
+  gr_ok:bool = compare.eq(gr_status,gr_zero)
+  gr_admitted:bool = bool.and(gr_live,gr_ok)
+  branch gr_admitted reduce(gr_r,gr_o,gr_s,gr_rec,gr_at,gr_startnode,gr_source) failed(gr_s,gr_o,gr_at)
 block reduce(v22:readbuf,v23:mutbuf,v24:mutbuf,v25:u64,v26:u64,v27:u64,v28:u64)
   v29:u64 = const() {"value":16}
   v30:u64 = int.add.wrap(v25,v29)

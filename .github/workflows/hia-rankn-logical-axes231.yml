@@ -176,10 +176,29 @@ jobs:
             if rejected != 4:
                 raise RuntimeError("every missing/extra-argument regression must reject")
             arities[str(path)] = dict(valid=2,invalid_rejected=4)
+        cleanup_originals = {
+            "tests/rankn_logical_reduce230_v1/native.py":"8832d65d9ff50625ee799f9f740843d880e1bbd702e30fe3e079081cb474800f",
+            "tests/rankn_logical_axes231_v1/native.py":"2b04c48f3bcc692a5199af58fb8026cfd9e17f7db14dd2d10bb24f528091c77a",
+        }
+        cleanup_inverse = {}
+        for name,original_sha in cleanup_originals.items():
+            restored = Path(name).read_text()
+            for current,prior in (
+                ("        release_view = (147,1,5,view)\n        release_leaf = (147,1,5,leaf)\n","        release_view = (147,1,5,view)\n"),
+                ("        release_view = (211,1,4,view)\n        release_leaf = (211,1,4,leaf)\n","        release_view = (211,1,4,view)\n"),
+                ("+[release_view,release_leaf],label=label+\"-cleanup\")","+[release_view,(147,1,5,leaf)],label=label+\"-cleanup\")"),
+            ):
+                if restored.count(current) != 1:
+                    raise RuntimeError("one explicit grad cleanup delta required: "+name)
+                restored = restored.replace(current,prior,1)
+            if hashlib.sha256(restored.encode()).hexdigest() != original_sha:
+                raise RuntimeError("complete original grad predicates must remain byte-identical: "+name)
+            cleanup_inverse[name] = original_sha
         output = Path(os.environ["RUNNER_TEMP"])/"hia-rankn-logical-axes231/evidence/ast-preflight.json"
         output.parent.mkdir(parents=True,exist_ok=True)
         output.write_text(json.dumps(dict(status="PASS_AST_AND_ARITY_PREFLIGHT",files=records,
-            python_source_count=len(records),arity_regressions=arities,native_executed=False),
+            python_source_count=len(records),arity_regressions=arities,native_executed=False,
+            exact_original_cleanup_inverse=cleanup_inverse),
             indent=2,sort_keys=True)+"\n")
         print(json.dumps(dict(status="PASS_AST_AND_ARITY_PREFLIGHT",python_source_count=len(records))))
         PY

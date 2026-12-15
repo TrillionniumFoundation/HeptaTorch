@@ -469,6 +469,7 @@ def grad_input_case(run,reference):
         view = run.call([(111,leaf,wire.Payload(geometry),len(geometry))],
                         label=label+"-view")[0]["value"]
         release_view = (147,1,5,view)
+        release_leaf = (147,1,5,leaf)
     else:
         leaf = run.call([run.create(row)],label=label+"-leaf")[0]["value"]
         run.call([(202,1,1,leaf)],label=label+"-requires-grad")
@@ -477,6 +478,7 @@ def grad_input_case(run,reference):
         view = run.call([(211,1,1,leaf,wire.Payload(geometry),len(geometry),0,0)],
                         label=label+"-view")[0]["value"]
         release_view = (211,1,4,view)
+        release_leaf = (211,1,4,leaf)
     before_state = run.owner(label+"-before",True)
     before = run.observe.Memory(before_state["bytes"])
     need(grad_snapshot(before,leaf)==reference["source"]
@@ -508,7 +510,7 @@ def grad_input_case(run,reference):
              "fresh scalar contains no graph or view edge")
         handles.append(value["value"])
     need(len(set(handles))==6,"six distinct fresh grad-input reduction outputs")
-    run.call([(147,1,5,h) for h in handles]+[release_view,(147,1,5,leaf)],label=label+"-cleanup")
+    run.call([(147,1,5,h) for h in handles]+[release_view,release_leaf],label=label+"-cleanup")
     final = run.observe.Memory(run.owner(label+"-released",True)["bytes"])
     need(final.live_tensor_count()==0 and not final.geometry_holds(),"grad-input cleanup")
     run.structural.append(dict(id=label,status="PASS",source=leaf,view=view,outputs=handles,

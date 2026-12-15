@@ -48,10 +48,18 @@ empty views may have an accepted offset beyond their storage extent. Nonempty
 tensors use the live Storage length, byte offset, element width and checked
 rank-N logical offset on every read.
 
-Valid requires-grad inputs are read without attaching gradient history to the
-Bool/I64 result. Input descriptor and autograd metadata are preserved. Inputs
-remain subject to the inherited descriptor validator, including its admitted
-leaf/view and rank geometry states.
+Requires-grad inputs admitted by the existing typed public-state validator are
+read without attaching history to the Bool/I64 result. Public handles first
+pass the unchanged public resolver and ordinary descriptor validator. A rejected
+ordinary descriptor is checked by the unchanged read-only opcode211 helper
+with action2: it validates the complete typed leaf/view state and view Version
+liveness without refreshing the saved view version. Only a live result with
+status0 reaches traversal. No global lookup, validator or graph rule changes.
+
+Input descriptor, Storage, Version and autograd metadata remain intact.
+Release typed grad leaves and views through opcode211/action4; detached results
+use opcode147/action5. The finite harness retains every original predicate and
+changes only its typed-leaf cleanup wire to the existing grad-aware release.
 
 Dimension-selective reductions, keepdim, dtype/out variants, devices
 and a Python/C++ frontend remain separate contracts. This file specifies an

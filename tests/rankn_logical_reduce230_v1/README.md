@@ -99,3 +99,5 @@ native image hash.
 No case limit or success fallback is provided. Failed native sessions preserve
 their recorded inputs, response frames, observed Owners and traceback. Initial
 publication is source only; none of these source files is an execution report.
+
+Typed grad leaves and views are reclaimed through existing opcode211/action4. Detached outputs and the legacy F32 pair retain opcode147/action5. Preflight reverses only those cleanup selections and requires the complete original producer SHA-256, so all numerical and graph/Owner predicates are preserved byte-for-byte.
