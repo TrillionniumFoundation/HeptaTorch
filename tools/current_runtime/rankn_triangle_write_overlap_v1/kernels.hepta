@@ -1,0 +1,894 @@
+fn rankn_triwrite60013_overlap_layout(s:mutbuf,source:u64,target:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,source:u64,target:u64)
+  source_pointer:u64 = call(s,source) {"function":"dptr"}
+  target_pointer:u64 = call(s,target) {"function":"dptr"}
+  source_rank:u64 = call(s,source_pointer) {"function":"getw"}
+  target_rank:u64 = call(s,target_pointer) {"function":"getw"}
+  minimum:u64 = const() {"value":2}
+  maximum:u64 = const() {"value":64}
+  minimum_ok:bool = compare.ge(source_rank,minimum)
+  maximum_ok:bool = compare.le(source_rank,maximum)
+  rank_range:bool = bool.and(minimum_ok,maximum_ok)
+  same_rank:bool = compare.eq(source_rank,target_rank)
+  ranks_ok:bool = bool.and(rank_range,same_rank)
+  branch ranks_ok dtype(s,source,target,source_rank,source_pointer,target_pointer) shape_error(s)
+block dtype(dt_s:mutbuf,dt_source:u64,dt_target:u64,dt_rank:u64,dt_source_pointer:u64,dt_target_pointer:u64)
+  source_dtype:u64 = call(dt_s,dt_source) {"function":"tensor_dtype"}
+  target_dtype:u64 = call(dt_s,dt_target) {"function":"tensor_dtype"}
+  same_dtype:bool = compare.eq(source_dtype,target_dtype)
+  branch same_dtype geometry(dt_s,dt_source,dt_target,dt_rank,dt_source_pointer,dt_target_pointer) dtype_error(dt_s)
+block geometry(ge_s:mutbuf,ge_source:u64,ge_target:u64,ge_rank:u64,ge_source_pointer:u64,ge_target_pointer:u64)
+  source_shape:u64 = call(ge_s,ge_source) {"function":"rankn_shape_base"}
+  target_shape:u64 = call(ge_s,ge_target) {"function":"rankn_shape_base"}
+  first:u64 = const() {"value":0}
+  jump shapes(ge_s,ge_source,ge_target,ge_rank,ge_source_pointer,ge_target_pointer,source_shape,target_shape,first)
+block shapes(sh_s:mutbuf,sh_source:u64,sh_target:u64,sh_rank:u64,sh_source_pointer:u64,sh_target_pointer:u64,sh_source_shape:u64,sh_target_shape:u64,sh_axis:u64)
+  more_shapes:bool = compare.lt(sh_axis,sh_rank)
+  branch more_shapes extent(sh_s,sh_source,sh_target,sh_rank,sh_source_pointer,sh_target_pointer,sh_source_shape,sh_target_shape,sh_axis) good()
+block extent(ex_s:mutbuf,ex_source:u64,ex_target:u64,ex_rank:u64,ex_source_pointer:u64,ex_target_pointer:u64,ex_source_shape:u64,ex_target_shape:u64,ex_axis:u64)
+  shape_word:u64 = const() {"value":8}
+  shape_delta:u64 = int.mul.wrap(ex_axis,shape_word)
+  source_size_at:u64 = int.add.wrap(ex_source_shape,shape_delta)
+  target_size_at:u64 = int.add.wrap(ex_target_shape,shape_delta)
+  source_size:u64 = call(ex_s,source_size_at) {"function":"getw"}
+  target_size:u64 = call(ex_s,target_size_at) {"function":"getw"}
+  same_size:bool = compare.eq(source_size,target_size)
+  shape_one:u64 = const() {"value":1}
+  next_shape:u64 = int.add.wrap(ex_axis,shape_one)
+  branch same_size shapes(ex_s,ex_source,ex_target,ex_rank,ex_source_pointer,ex_target_pointer,ex_source_shape,ex_target_shape,next_shape) shape_error(ex_s)
+block good()
+  success:u64 = const() {"value":1}
+  ret(success)
+block shape_error(se_s:mutbuf)
+  shape_status:u64 = const() {"value":2}
+  shape_result:u64 = call(se_s,shape_status) {"function":"terror"}
+  ret(shape_result)
+block dtype_error(de_s:mutbuf)
+  dtype_status:u64 = const() {"value":5}
+  dtype_result:u64 = call(de_s,dtype_status) {"function":"terror"}
+  ret(dtype_result)
+end
+fn rankn_triwrite60013_overlap_geometry(start_s:mutbuf,start_source:u64,start_target:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(start_s:mutbuf,start_source:u64,start_target:u64)
+  v1:u64 = const() {"value":1}
+  v2:u64 = const() {"value":0}
+  v3:bool = compare.eq(start_source,start_target)
+  v4:u64 = select(v3,v1,v2)
+  v5:u64 = call(start_s,start_source) {"function":"dptr"}
+  v6:u64 = call(start_s,v5) {"function":"getw"}
+  v7:u64 = call(start_s,start_source) {"function":"rankn_shape_base"}
+  v8:u64 = call(start_s,start_source) {"function":"rankn_stride_base"}
+  jump scan(start_s,v6,v7,v8,v6,v1,v1,v1,v4)
+block scan(scan_s:mutbuf,scan_rank:u64,scan_shape:u64,scan_strides:u64,scan_index:u64,scan_expected:u64,scan_contiguous:u64,scan_exact:u64,scan_allow:u64)
+  v9:u64 = const() {"value":0}
+  v10:bool = compare.gt(scan_index,v9)
+  branch v10 axis(scan_s,scan_rank,scan_shape,scan_strides,scan_index,scan_expected,scan_contiguous,scan_exact,scan_allow) classified(scan_s,scan_rank,scan_shape,scan_strides,scan_contiguous,scan_exact,scan_allow)
+block axis(axis_s:mutbuf,axis_rank:u64,axis_shape:u64,axis_strides:u64,axis_index:u64,axis_expected:u64,axis_contiguous:u64,axis_exact:u64,axis_allow:u64)
+  v11:u64 = const() {"value":1}
+  v12:u64 = const() {"value":0}
+  v13:u64 = int.sub.wrap(axis_index,v11)
+  v14:u64 = const() {"value":8}
+  v15:u64 = int.mul.wrap(v13,v14)
+  v16:u64 = int.add.wrap(axis_shape,v15)
+  v17:u64 = call(axis_s,v16) {"function":"getw"}
+  v18:u64 = int.add.wrap(axis_strides,v15)
+  v19:u64 = call(axis_s,v18) {"function":"getw"}
+  v20:bool = compare.eq(v19,axis_expected)
+  v21:bool = compare.eq(v17,v11)
+  v22:bool = compare.eq(axis_contiguous,v11)
+  v23:bool = bool.or(v20,v21)
+  v24:bool = bool.and(v22,v23)
+  v25:bool = compare.eq(axis_exact,v11)
+  v26:bool = bool.and(v25,v20)
+  v27:u64 = select(v24,v11,v12)
+  v28:u64 = select(v26,v11,v12)
+  v29:bool = compare.gt(v17,v12)
+  v30:u64 = select(v29,v17,v11)
+  v31:u64 = int.mul.wrap(axis_expected,v30)
+  jump scan(axis_s,axis_rank,axis_shape,axis_strides,v13,v31,v27,v28,axis_allow)
+block classified(classified_s:mutbuf,classified_rank:u64,classified_shape:u64,classified_strides:u64,classified_contiguous:u64,classified_exact:u64,classified_allow:u64)
+  v32:u64 = const() {"value":1}
+  v33:bool = compare.eq(classified_contiguous,v32)
+  branch v33 exact(classified_exact) noncontiguous(classified_s,classified_rank,classified_shape,classified_strides,classified_allow)
+block exact(exact_exact:u64)
+  ret(exact_exact)
+block noncontiguous(noncontiguous_s:mutbuf,noncontiguous_rank:u64,noncontiguous_shape:u64,noncontiguous_strides:u64,noncontiguous_allow:u64)
+  v34:u64 = const() {"value":1}
+  v35:bool = compare.eq(noncontiguous_allow,v34)
+  v36:u64 = const() {"value":3}
+  v37:bool = compare.le(noncontiguous_rank,v36)
+  v38:bool = bool.and(v35,v37)
+  branch v38 direct() batch_setup(noncontiguous_s,noncontiguous_rank,noncontiguous_shape,noncontiguous_strides,noncontiguous_allow)
+block batch_setup(batch_setup_s:mutbuf,batch_setup_rank:u64,batch_setup_shape:u64,batch_setup_strides:u64,batch_setup_allow:u64)
+  v39:u64 = const() {"value":2}
+  v40:u64 = int.sub.wrap(batch_setup_rank,v39)
+  v41:u64 = const() {"value":8}
+  v42:u64 = int.mul.wrap(v40,v41)
+  v43:u64 = int.add.wrap(batch_setup_shape,v42)
+  v44:u64 = call(batch_setup_s,v43) {"function":"getw"}
+  v45:u64 = const() {"value":8}
+  v46:u64 = int.add.wrap(v43,v45)
+  v47:u64 = call(batch_setup_s,v46) {"function":"getw"}
+  v48:u64 = int.mul.wrap(v44,v47)
+  jump batches(batch_setup_s,batch_setup_shape,batch_setup_strides,v40,v48,batch_setup_allow)
+block batches(batches_s:mutbuf,batches_shape:u64,batches_strides:u64,batches_index:u64,batches_expected:u64,batches_allow:u64)
+  v49:u64 = const() {"value":0}
+  v50:bool = compare.gt(batches_index,v49)
+  branch v50 batch_axis(batches_s,batches_shape,batches_strides,batches_index,batches_expected,batches_allow) direct()
+block batch_axis(batch_axis_s:mutbuf,batch_axis_shape:u64,batch_axis_strides:u64,batch_axis_index:u64,batch_axis_expected:u64,batch_axis_allow:u64)
+  v51:u64 = const() {"value":1}
+  v52:u64 = const() {"value":0}
+  v53:u64 = int.sub.wrap(batch_axis_index,v51)
+  v54:u64 = const() {"value":8}
+  v55:u64 = int.mul.wrap(v53,v54)
+  v56:u64 = int.add.wrap(batch_axis_shape,v55)
+  v57:u64 = call(batch_axis_s,v56) {"function":"getw"}
+  v58:u64 = int.add.wrap(batch_axis_strides,v55)
+  v59:u64 = call(batch_axis_s,v58) {"function":"getw"}
+  v60:bool = compare.eq(v59,v52)
+  v61:bool = compare.eq(v57,v51)
+  v62:bool = bool.or(v60,v61)
+  v63:bool = compare.eq(batch_axis_allow,v51)
+  v64:bool = compare.eq(v53,v52)
+  v65:bool = bool.and(v64,v62)
+  v66:bool = bool.and(v63,v65)
+  branch v66 batches(batch_axis_s,batch_axis_shape,batch_axis_strides,v53,batch_axis_expected,batch_axis_allow) batch_compare(batch_axis_s,batch_axis_shape,batch_axis_strides,v53,batch_axis_expected,batch_axis_allow,v57,v59)
+block batch_compare(batch_compare_s:mutbuf,batch_compare_shape:u64,batch_compare_strides:u64,batch_compare_index:u64,batch_compare_expected:u64,batch_compare_allow:u64,batch_compare_size:u64,batch_compare_stride:u64)
+  v67:bool = compare.eq(batch_compare_stride,batch_compare_expected)
+  v68:u64 = int.mul.wrap(batch_compare_expected,batch_compare_size)
+  branch v67 batches(batch_compare_s,batch_compare_shape,batch_compare_strides,batch_compare_index,v68,batch_compare_allow) copy()
+block direct()
+  v69:u64 = const() {"value":1}
+  ret(v69)
+block copy()
+  v70:u64 = const() {"value":2}
+  ret(v70)
+end
+fn rankn_triwrite60013_overlap_copyback_safe(start_s:mutbuf,start_target:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(start_s:mutbuf,start_target:u64)
+  v1:u64 = call(start_s,start_target) {"function":"dptr"}
+  v2:u64 = call(start_s,v1) {"function":"getw"}
+  v3:u64 = call(start_s,start_target) {"function":"rankn_shape_base"}
+  v4:u64 = call(start_s,start_target) {"function":"rankn_stride_base"}
+  v5:u64 = const() {"value":0}
+  jump axes(start_s,v2,v3,v4,v5)
+block axes(axes_s:mutbuf,axes_rank:u64,axes_shape:u64,axes_strides:u64,axes_index:u64)
+  v6:bool = compare.lt(axes_index,axes_rank)
+  branch v6 axis(axes_s,axes_rank,axes_shape,axes_strides,axes_index) good()
+block axis(axis_s:mutbuf,axis_rank:u64,axis_shape:u64,axis_strides:u64,axis_index:u64)
+  v7:u64 = const() {"value":8}
+  v8:u64 = int.mul.wrap(axis_index,v7)
+  v9:u64 = int.add.wrap(axis_shape,v8)
+  v10:u64 = call(axis_s,v9) {"function":"getw"}
+  v11:u64 = int.add.wrap(axis_strides,v8)
+  v12:u64 = call(axis_s,v11) {"function":"getw"}
+  v13:u64 = const() {"value":1}
+  v14:bool = compare.gt(v10,v13)
+  v15:u64 = const() {"value":0}
+  v16:bool = compare.eq(v12,v15)
+  v17:bool = bool.and(v14,v16)
+  v18:u64 = const() {"value":1}
+  v19:u64 = int.add.wrap(axis_index,v18)
+  branch v17 unsupported(axis_s) axes(axis_s,axis_rank,axis_shape,axis_strides,v19)
+block good()
+  v20:u64 = const() {"value":1}
+  ret(v20)
+block unsupported(unsupported_s:mutbuf)
+  v21:u64 = const() {"value":7}
+  v22:u64 = call(unsupported_s,v21) {"function":"terror"}
+  ret(v22)
+end
+fn rankn_triwrite60013_overlap_batchcount(start_s:mutbuf,start_target:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(start_s:mutbuf,start_target:u64)
+  v1:u64 = call(start_s,start_target) {"function":"dptr"}
+  v2:u64 = call(start_s,v1) {"function":"getw"}
+  v3:u64 = const() {"value":8}
+  v4:u64 = int.add.wrap(v1,v3)
+  v5:u64 = call(start_s,v4) {"function":"getw"}
+  v6:u64 = call(start_s,start_target) {"function":"rankn_shape_base"}
+  v7:u64 = call(start_s,start_target) {"function":"rankn_stride_base"}
+  v8:u64 = const() {"value":2}
+  v9:u64 = int.sub.wrap(v2,v8)
+  v10:u64 = const() {"value":0}
+  v11:u64 = const() {"value":1}
+  jump axes(start_s,v9,v6,v7,v10,v11,v5)
+block axes(axes_s:mutbuf,axes_rank:u64,axes_shape:u64,axes_strides:u64,axes_index:u64,axes_product:u64,axes_limit:u64)
+  v12:bool = compare.lt(axes_index,axes_rank)
+  branch v12 axis(axes_s,axes_rank,axes_shape,axes_strides,axes_index,axes_product,axes_limit) done(axes_product)
+block axis(axis_s:mutbuf,axis_rank:u64,axis_shape:u64,axis_strides:u64,axis_index:u64,axis_product:u64,axis_limit:u64)
+  v13:u64 = const() {"value":8}
+  v14:u64 = int.mul.wrap(axis_index,v13)
+  v15:u64 = int.add.wrap(axis_strides,v14)
+  v16:u64 = call(axis_s,v15) {"function":"getw"}
+  v17:u64 = int.add.wrap(axis_shape,v14)
+  v18:u64 = call(axis_s,v17) {"function":"getw"}
+  v19:u64 = const() {"value":1}
+  v20:u64 = int.add.wrap(axis_index,v19)
+  v21:u64 = const() {"value":0}
+  v22:bool = compare.eq(v16,v21)
+  branch v22 axes(axis_s,axis_rank,axis_shape,axis_strides,v20,axis_product,axis_limit) multiply(axis_s,axis_rank,axis_shape,axis_strides,v20,axis_product,axis_limit,v18)
+block multiply(multiply_s:mutbuf,multiply_rank:u64,multiply_shape:u64,multiply_strides:u64,multiply_index:u64,multiply_product:u64,multiply_limit:u64,multiply_size:u64)
+  v23:u64 = const() {"value":0}
+  v24:bool = compare.ne(multiply_product,v23)
+  branch v24 bounded(multiply_s,multiply_rank,multiply_shape,multiply_strides,multiply_index,multiply_product,multiply_limit,multiply_size) corrupt(multiply_s)
+block bounded(bounded_s:mutbuf,bounded_rank:u64,bounded_shape:u64,bounded_strides:u64,bounded_index:u64,bounded_product:u64,bounded_limit:u64,bounded_size:u64)
+  v25:u64 = int.div.checked(bounded_limit,bounded_product)
+  v26:bool = compare.le(bounded_size,v25)
+  v27:u64 = int.mul.wrap(bounded_product,bounded_size)
+  branch v26 axes(bounded_s,bounded_rank,bounded_shape,bounded_strides,bounded_index,v27,bounded_limit) corrupt(bounded_s)
+block done(done_product:u64)
+  ret(done_product)
+block corrupt(corrupt_s:mutbuf)
+  v28:u64 = const() {"value":9}
+  v29:u64 = call(corrupt_s,v28) {"function":"terror"}
+  ret(v29)
+end
+fn rankn_triwrite60013_overlap_stride(start_s:mutbuf,start_layout:u64,start_canonical:u64,start_kind:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(start_s:mutbuf,start_layout:u64,start_canonical:u64,start_kind:u64)
+  v1:u64 = call(start_s,start_layout) {"function":"dptr"}
+  v2:u64 = call(start_s,v1) {"function":"getw"}
+  v3:u64 = call(start_s,start_layout) {"function":"rankn_shape_base"}
+  v4:u64 = call(start_s,start_layout) {"function":"rankn_stride_base"}
+  v5:u64 = const() {"value":2}
+  v6:u64 = int.sub.wrap(v2,v5)
+  v7:u64 = const() {"value":8}
+  v8:u64 = int.mul.wrap(v6,v7)
+  v9:u64 = int.add.wrap(v3,v8)
+  v10:u64 = call(start_s,v9) {"function":"getw"}
+  v11:u64 = int.add.wrap(v3,v8)
+  v12:u64 = const() {"value":8}
+  v13:u64 = int.add.wrap(v11,v12)
+  v14:u64 = call(start_s,v13) {"function":"getw"}
+  v15:u64 = const() {"value":0}
+  v16:bool = compare.eq(start_kind,v15)
+  branch v16 batch(start_s,v2,v4,v10,v14,start_canonical) matrix(start_s,v4,v8,v14,start_canonical,start_kind)
+block batch(batch_s:mutbuf,batch_rank:u64,batch_strides:u64,batch_rows:u64,batch_columns:u64,batch_canonical:u64)
+  v17:u64 = const() {"value":2}
+  v18:bool = compare.gt(batch_rank,v17)
+  branch v18 batch_axis(batch_s,batch_rank,batch_strides,batch_rows,batch_columns,batch_canonical) one()
+block batch_axis(batch_axis_s:mutbuf,batch_axis_rank:u64,batch_axis_strides:u64,batch_axis_rows:u64,batch_axis_columns:u64,batch_axis_canonical:u64)
+  v19:u64 = const() {"value":3}
+  v20:u64 = int.sub.wrap(batch_axis_rank,v19)
+  v21:u64 = const() {"value":8}
+  v22:u64 = int.mul.wrap(v20,v21)
+  v23:u64 = int.add.wrap(batch_axis_strides,v22)
+  v24:u64 = call(batch_axis_s,v23) {"function":"getw"}
+  v25:u64 = const() {"value":1}
+  v26:u64 = const() {"value":0}
+  v27:bool = compare.gt(v24,v26)
+  v28:u64 = select(v27,v24,v25)
+  v29:u64 = int.mul.wrap(batch_axis_rows,batch_axis_columns)
+  v30:bool = compare.eq(batch_axis_canonical,v25)
+  v31:u64 = select(v30,v29,v28)
+  ret(v31)
+block matrix(matrix_s:mutbuf,matrix_strides:u64,matrix_rowdelta:u64,matrix_columns:u64,matrix_canonical:u64,matrix_kind:u64)
+  v32:u64 = const() {"value":1}
+  v33:bool = compare.eq(matrix_kind,v32)
+  v34:u64 = const() {"value":0}
+  v35:u64 = const() {"value":8}
+  v36:u64 = select(v33,v34,v35)
+  v37:u64 = int.add.wrap(matrix_rowdelta,v36)
+  v38:u64 = int.add.wrap(matrix_strides,v37)
+  v39:u64 = call(matrix_s,v38) {"function":"getw"}
+  v40:u64 = const() {"value":1}
+  v41:u64 = select(v33,matrix_columns,v40)
+  v42:u64 = const() {"value":1}
+  v43:bool = compare.eq(matrix_canonical,v42)
+  v44:u64 = select(v43,v41,v39)
+  ret(v44)
+block one()
+  v45:u64 = const() {"value":1}
+  ret(v45)
+end
+fn rankn_triwrite60013_overlap_advance(start_offset:u64,start_index:u64,start_stride:u64,start_available:u64) -> (u64) effects(trap) entry(start)
+block start(start_offset:u64,start_index:u64,start_stride:u64,start_available:u64)
+  v1:u64 = const() {"value":0}
+  v2:bool = compare.ne(start_available,v1)
+  v3:bool = compare.lt(start_offset,start_available)
+  v4:bool = bool.and(v2,v3)
+  branch v4 index(start_offset,start_index,start_stride,start_available) bad()
+block index(index_offset:u64,index_index:u64,index_stride:u64,index_available:u64)
+  v5:u64 = const() {"value":0}
+  v6:bool = compare.eq(index_index,v5)
+  branch v6 done(index_offset) bound(index_offset,index_index,index_stride,index_available)
+block bound(bound_offset:u64,bound_index:u64,bound_stride:u64,bound_available:u64)
+  v7:u64 = const() {"value":1}
+  v8:u64 = int.sub.wrap(bound_available,v7)
+  v9:u64 = int.sub.wrap(v8,bound_offset)
+  v10:u64 = int.div.checked(v9,bound_index)
+  v11:bool = compare.le(bound_stride,v10)
+  branch v11 accumulate(bound_offset,bound_index,bound_stride) bad()
+block accumulate(accumulate_offset:u64,accumulate_index:u64,accumulate_stride:u64)
+  v12:u64 = int.mul.wrap(accumulate_index,accumulate_stride)
+  v13:u64 = int.add.wrap(accumulate_offset,v12)
+  jump done(v13)
+block done(done_offset:u64)
+  v14:u64 = const() {"value":1}
+  v15:u64 = int.add.wrap(done_offset,v14)
+  ret(v15)
+block bad()
+  v16:u64 = const() {"value":0}
+  ret(v16)
+end
+fn rankn_triwrite60013_overlap_address(start_s:mutbuf,start_layout:u64,start_storage:u64,start_canonical:u64,start_batch:u64,start_row:u64,start_column:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(start_s:mutbuf,start_layout:u64,start_storage:u64,start_canonical:u64,start_batch:u64,start_row:u64,start_column:u64)
+  v1:u64 = call(start_s,start_storage) {"function":"rankn_clone_common_available"}
+  v2:u64 = const() {"value":0}
+  v3:bool = compare.ne(v1,v2)
+  v4:u64 = const() {"value":1}
+  branch v3 batch(start_s,start_layout,start_storage,start_canonical,start_batch,start_row,start_column,v1,v4) corrupt(start_s)
+block batch(batch_s:mutbuf,batch_layout:u64,batch_storage:u64,batch_canonical:u64,batch_batch:u64,batch_row:u64,batch_column:u64,batch_available:u64,batch_encoded:u64)
+  v5:u64 = const() {"value":0}
+  v6:u64 = call(batch_s,batch_layout,batch_canonical,v5) {"function":"rankn_triwrite60013_overlap_stride"}
+  v7:u64 = const() {"value":1}
+  v8:u64 = int.sub.wrap(batch_encoded,v7)
+  v9:u64 = call(v8,batch_batch,v6,batch_available) {"function":"rankn_triwrite60013_overlap_advance"}
+  v10:u64 = const() {"value":0}
+  v11:bool = compare.ne(v9,v10)
+  branch v11 row(batch_s,batch_layout,batch_storage,batch_canonical,batch_batch,batch_row,batch_column,batch_available,v9) corrupt(batch_s)
+block row(row_s:mutbuf,row_layout:u64,row_storage:u64,row_canonical:u64,row_batch:u64,row_row:u64,row_column:u64,row_available:u64,row_encoded:u64)
+  v12:u64 = const() {"value":1}
+  v13:u64 = call(row_s,row_layout,row_canonical,v12) {"function":"rankn_triwrite60013_overlap_stride"}
+  v14:u64 = const() {"value":1}
+  v15:u64 = int.sub.wrap(row_encoded,v14)
+  v16:u64 = call(v15,row_row,v13,row_available) {"function":"rankn_triwrite60013_overlap_advance"}
+  v17:u64 = const() {"value":0}
+  v18:bool = compare.ne(v16,v17)
+  branch v18 column(row_s,row_layout,row_storage,row_canonical,row_batch,row_row,row_column,row_available,v16) corrupt(row_s)
+block column(column_s:mutbuf,column_layout:u64,column_storage:u64,column_canonical:u64,column_batch:u64,column_row:u64,column_column:u64,column_available:u64,column_encoded:u64)
+  v19:u64 = const() {"value":2}
+  v20:u64 = call(column_s,column_layout,column_canonical,v19) {"function":"rankn_triwrite60013_overlap_stride"}
+  v21:u64 = const() {"value":1}
+  v22:u64 = int.sub.wrap(column_encoded,v21)
+  v23:u64 = call(v22,column_column,v20,column_available) {"function":"rankn_triwrite60013_overlap_advance"}
+  v24:u64 = const() {"value":0}
+  v25:bool = compare.ne(v23,v24)
+  branch v25 done(column_s,column_storage,v23) corrupt(column_s)
+block done(done_s:mutbuf,done_storage:u64,done_encoded:u64)
+  v26:u64 = call(done_s,done_storage) {"function":"dptr"}
+  v27:u64 = const() {"value":16}
+  v28:u64 = int.add.wrap(v26,v27)
+  v29:u64 = call(done_s,v28) {"function":"getw"}
+  v30:u64 = call(done_s,done_storage) {"function":"tensor_dtype"}
+  v31:u64 = call(v30) {"function":"dtype_width"}
+  v32:u64 = const() {"value":1}
+  v33:u64 = int.sub.wrap(done_encoded,v32)
+  v34:u64 = int.mul.wrap(v33,v31)
+  v35:u64 = int.add.wrap(v29,v34)
+  ret(v35)
+block corrupt(corrupt_s:mutbuf)
+  v36:u64 = const() {"value":9}
+  v37:u64 = call(corrupt_s,v36) {"function":"terror"}
+  ret(v37)
+end
+fn rankn_triwrite60013_overlap_element(start_s:mutbuf,start_source:u64,start_target:u64,start_canonical:u64,start_batch:u64,start_row:u64,start_column:u64,start_kind:u64,start_write:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(start_s:mutbuf,start_source:u64,start_target:u64,start_canonical:u64,start_batch:u64,start_row:u64,start_column:u64,start_kind:u64,start_write:u64)
+  v1:u64 = call(start_s,start_source) {"function":"dptr"}
+  v2:u64 = call(start_s,start_target) {"function":"dptr"}
+  v3:u64 = const() {"value":16}
+  v4:u64 = int.add.wrap(v1,v3)
+  v5:u64 = call(start_s,v4) {"function":"getw"}
+  v6:u64 = const() {"value":16}
+  v7:u64 = int.add.wrap(v2,v6)
+  v8:u64 = call(start_s,v7) {"function":"getw"}
+  v9:bool = compare.eq(v5,v8)
+  v10:u64 = select(v9,start_source,start_target)
+  v11:u64 = const() {"value":0}
+  v12:u64 = select(v9,start_canonical,v11)
+  v13:u64 = call(start_s,start_source,start_source,start_canonical,start_batch,start_row,start_column) {"function":"rankn_triwrite60013_overlap_address"}
+  v14:u64 = call(start_s,v10,start_target,v12,start_batch,start_row,start_column) {"function":"rankn_triwrite60013_overlap_address"}
+  v15:u64 = const() {"value":0}
+  v16:bool = compare.ne(v13,v15)
+  v17:u64 = const() {"value":0}
+  v18:bool = compare.ne(v14,v17)
+  v19:bool = bool.and(v16,v18)
+  branch v19 write_gate(start_s,start_source,v13,v14,start_kind,start_write) failed()
+block write_gate(write_gate_s:mutbuf,write_gate_source:u64,write_gate_sa:u64,write_gate_ta:u64,write_gate_kind:u64,write_gate_write:u64)
+  v20:u64 = const() {"value":0}
+  v21:bool = compare.ne(write_gate_write,v20)
+  branch v21 value(write_gate_s,write_gate_source,write_gate_sa,write_gate_ta,write_gate_kind) good()
+block value(value_s:mutbuf,value_source:u64,value_sa:u64,value_ta:u64,value_kind:u64)
+  v22:u64 = call(value_s,value_source) {"function":"tensor_dtype"}
+  v23:u64 = call(v22) {"function":"dtype_width"}
+  v24:u64 = const() {"value":0}
+  v25:bool = compare.eq(value_kind,v24)
+  v26:u64 = const() {"value":0}
+  branch v25 store(value_s,value_ta,v23,v26) copy(value_s,value_sa,value_ta,v23,v22)
+block copy(copy_s:mutbuf,copy_sa:u64,copy_ta:u64,copy_width:u64,copy_dtype:u64)
+  v27:u64 = call(copy_s,copy_sa,copy_width) {"function":"typed_load"}
+  v28:u64 = const() {"value":0}
+  v29:u64 = const() {"value":1}
+  v30:bool = compare.ne(v27,v28)
+  v31:u64 = select(v30,v29,v28)
+  v32:bool = compare.eq(copy_dtype,v29)
+  v33:u64 = select(v32,v31,v27)
+  jump store(copy_s,copy_ta,copy_width,v33)
+block store(store_s:mutbuf,store_ta:u64,store_width:u64,store_value:u64)
+  v34:u64 = call(store_s,store_ta,store_width,store_value) {"function":"typed_store"}
+  v35:u64 = const() {"value":0}
+  v36:bool = compare.ne(v34,v35)
+  branch v36 good() corrupt(store_s)
+block good()
+  v37:u64 = const() {"value":1}
+  ret(v37)
+block failed()
+  v38:u64 = const() {"value":0}
+  ret(v38)
+block corrupt(corrupt_s:mutbuf)
+  v39:u64 = const() {"value":9}
+  v40:u64 = call(corrupt_s,v39) {"function":"terror"}
+  ret(v40)
+end
+fn rankn_triwrite60013_overlap_row(start_s:mutbuf,start_source:u64,start_target:u64,start_canonical:u64,start_direct:u64,start_batch:u64,start_row:u64,start_action:u64,start_diagonal:u64,start_write:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(start_s:mutbuf,start_source:u64,start_target:u64,start_canonical:u64,start_direct:u64,start_batch:u64,start_row:u64,start_action:u64,start_diagonal:u64,start_write:u64)
+  v1:u64 = call(start_s,start_source) {"function":"dptr"}
+  v2:u64 = call(start_s,v1) {"function":"getw"}
+  v3:u64 = call(start_s,start_source) {"function":"rankn_shape_base"}
+  v4:u64 = const() {"value":2}
+  v5:u64 = int.sub.wrap(v2,v4)
+  v6:u64 = const() {"value":8}
+  v7:u64 = int.mul.wrap(v5,v6)
+  v8:u64 = int.add.wrap(v3,v7)
+  v9:u64 = call(start_s,v8) {"function":"getw"}
+  v10:u64 = const() {"value":8}
+  v11:u64 = int.add.wrap(v8,v10)
+  v12:u64 = call(start_s,v11) {"function":"getw"}
+  v13:u64 = const() {"value":0}
+  v14:u64 = const() {"value":0}
+  jump columns(start_s,start_source,start_target,start_canonical,start_direct,start_batch,start_row,start_action,start_diagonal,start_write,v9,v12,v13,v14)
+block columns(columns_s:mutbuf,columns_source:u64,columns_target:u64,columns_canonical:u64,columns_direct:u64,columns_batch:u64,columns_row:u64,columns_action:u64,columns_diagonal:u64,columns_write:u64,columns_rows:u64,columns_columns:u64,columns_phase:u64,columns_column:u64)
+  v15:bool = compare.lt(columns_column,columns_columns)
+  branch v15 mask(columns_s,columns_source,columns_target,columns_canonical,columns_direct,columns_batch,columns_row,columns_action,columns_diagonal,columns_write,columns_rows,columns_columns,columns_phase,columns_column) phase_done(columns_s,columns_source,columns_target,columns_canonical,columns_direct,columns_batch,columns_row,columns_action,columns_diagonal,columns_write,columns_rows,columns_columns,columns_phase,columns_column)
+block mask(mask_s:mutbuf,mask_source:u64,mask_target:u64,mask_canonical:u64,mask_direct:u64,mask_batch:u64,mask_row:u64,mask_action:u64,mask_diagonal:u64,mask_write:u64,mask_rows:u64,mask_columns:u64,mask_phase:u64,mask_column:u64)
+  v16:u64 = int.mul.wrap(mask_row,mask_columns)
+  v17:u64 = int.add.wrap(v16,mask_column)
+  v18:u64 = call(v17,mask_rows,mask_columns,mask_diagonal,mask_action) {"function":"rankn_triangle60010_mask"}
+  v19:u64 = const() {"value":1}
+  v20:u64 = int.add.wrap(mask_column,v19)
+  v21:bool = compare.eq(v18,mask_phase)
+  branch v21 element(mask_s,mask_source,mask_target,mask_canonical,mask_direct,mask_batch,mask_row,mask_action,mask_diagonal,mask_write,mask_rows,mask_columns,mask_phase,mask_column) columns(mask_s,mask_source,mask_target,mask_canonical,mask_direct,mask_batch,mask_row,mask_action,mask_diagonal,mask_write,mask_rows,mask_columns,mask_phase,v20)
+block element(element_s:mutbuf,element_source:u64,element_target:u64,element_canonical:u64,element_direct:u64,element_batch:u64,element_row:u64,element_action:u64,element_diagonal:u64,element_write:u64,element_rows:u64,element_columns:u64,element_phase:u64,element_column:u64)
+  v22:u64 = call(element_s,element_source,element_target,element_canonical,element_batch,element_row,element_column,element_phase,element_write) {"function":"rankn_triwrite60013_overlap_element"}
+  v23:u64 = const() {"value":1}
+  v24:u64 = int.add.wrap(element_column,v23)
+  v25:u64 = const() {"value":1}
+  v26:bool = compare.eq(v22,v25)
+  branch v26 columns(element_s,element_source,element_target,element_canonical,element_direct,element_batch,element_row,element_action,element_diagonal,element_write,element_rows,element_columns,element_phase,v24) failed()
+block phase_done(phase_done_s:mutbuf,phase_done_source:u64,phase_done_target:u64,phase_done_canonical:u64,phase_done_direct:u64,phase_done_batch:u64,phase_done_row:u64,phase_done_action:u64,phase_done_diagonal:u64,phase_done_write:u64,phase_done_rows:u64,phase_done_columns:u64,phase_done_phase:u64,phase_done_column:u64)
+  v27:u64 = const() {"value":0}
+  v28:bool = compare.eq(phase_done_phase,v27)
+  v29:u64 = const() {"value":0}
+  v30:bool = compare.eq(phase_done_direct,v29)
+  v31:bool = bool.and(v28,v30)
+  v32:u64 = const() {"value":1}
+  v33:u64 = const() {"value":0}
+  branch v31 columns(phase_done_s,phase_done_source,phase_done_target,phase_done_canonical,phase_done_direct,phase_done_batch,phase_done_row,phase_done_action,phase_done_diagonal,phase_done_write,phase_done_rows,phase_done_columns,v32,v33) good()
+block good()
+  v34:u64 = const() {"value":1}
+  ret(v34)
+block failed()
+  v35:u64 = const() {"value":0}
+  ret(v35)
+end
+fn rankn_triwrite60013_overlap_visit(start_s:mutbuf,start_source:u64,start_target:u64,start_canonical:u64,start_direct:u64,start_action:u64,start_diagonal:u64,start_write:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(start_s:mutbuf,start_source:u64,start_target:u64,start_canonical:u64,start_direct:u64,start_action:u64,start_diagonal:u64,start_write:u64)
+  v1:u64 = call(start_s,start_source) {"function":"dptr"}
+  v2:u64 = call(start_s,v1) {"function":"getw"}
+  v3:u64 = call(start_s,start_source) {"function":"rankn_shape_base"}
+  v4:u64 = const() {"value":2}
+  v5:u64 = int.sub.wrap(v2,v4)
+  v6:u64 = const() {"value":8}
+  v7:u64 = int.mul.wrap(v5,v6)
+  v8:u64 = int.add.wrap(v3,v7)
+  v9:u64 = call(start_s,v8) {"function":"getw"}
+  v10:u64 = call(start_s,start_target) {"function":"rankn_triwrite60013_overlap_batchcount"}
+  v11:u64 = const() {"value":0}
+  v12:bool = compare.ne(v10,v11)
+  v13:u64 = const() {"value":0}
+  branch v12 batches(start_s,start_source,start_target,start_canonical,start_direct,start_action,start_diagonal,start_write,v9,v10,v13) corrupt(start_s)
+block batches(batches_s:mutbuf,batches_source:u64,batches_target:u64,batches_canonical:u64,batches_direct:u64,batches_action:u64,batches_diagonal:u64,batches_write:u64,batches_rows:u64,batches_batches:u64,batches_batch:u64)
+  v14:bool = compare.lt(batches_batch,batches_batches)
+  v15:u64 = const() {"value":0}
+  branch v14 rows(batches_s,batches_source,batches_target,batches_canonical,batches_direct,batches_action,batches_diagonal,batches_write,batches_rows,batches_batches,batches_batch,v15) good()
+block rows(rows_s:mutbuf,rows_source:u64,rows_target:u64,rows_canonical:u64,rows_direct:u64,rows_action:u64,rows_diagonal:u64,rows_write:u64,rows_rows:u64,rows_batches:u64,rows_batch:u64,rows_row:u64)
+  v16:bool = compare.lt(rows_row,rows_rows)
+  v17:u64 = const() {"value":1}
+  v18:u64 = int.add.wrap(rows_batch,v17)
+  branch v16 row(rows_s,rows_source,rows_target,rows_canonical,rows_direct,rows_action,rows_diagonal,rows_write,rows_rows,rows_batches,rows_batch,rows_row) batches(rows_s,rows_source,rows_target,rows_canonical,rows_direct,rows_action,rows_diagonal,rows_write,rows_rows,rows_batches,v18)
+block row(row_s:mutbuf,row_source:u64,row_target:u64,row_canonical:u64,row_direct:u64,row_action:u64,row_diagonal:u64,row_write:u64,row_rows:u64,row_batches:u64,row_batch:u64,row_row:u64)
+  v19:u64 = call(row_s,row_source,row_target,row_canonical,row_direct,row_batch,row_row,row_action,row_diagonal,row_write) {"function":"rankn_triwrite60013_overlap_row"}
+  v20:u64 = const() {"value":1}
+  v21:bool = compare.eq(v19,v20)
+  v22:u64 = const() {"value":1}
+  v23:u64 = int.add.wrap(row_row,v22)
+  branch v21 rows(row_s,row_source,row_target,row_canonical,row_direct,row_action,row_diagonal,row_write,row_rows,row_batches,row_batch,v23) failed()
+block good()
+  v24:u64 = const() {"value":1}
+  ret(v24)
+block failed()
+  v25:u64 = const() {"value":0}
+  ret(v25)
+block corrupt(corrupt_s:mutbuf)
+  v26:u64 = const() {"value":9}
+  v27:u64 = call(corrupt_s,v26) {"function":"terror"}
+  ret(v27)
+end
+fn rankn_triwrite60013_overlap_execute(start_s:mutbuf,start_source:u64,start_target:u64,start_canonical:u64,start_direct:u64,start_action:u64,start_diagonal:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(start_s:mutbuf,start_source:u64,start_target:u64,start_canonical:u64,start_direct:u64,start_action:u64,start_diagonal:u64)
+  v1:u64 = const() {"value":0}
+  v2:u64 = call(start_s,start_source,start_target,start_canonical,start_direct,start_action,start_diagonal,v1) {"function":"rankn_triwrite60013_overlap_visit"}
+  v3:u64 = const() {"value":1}
+  v4:bool = compare.eq(v2,v3)
+  branch v4 write(start_s,start_source,start_target,start_canonical,start_direct,start_action,start_diagonal) failed()
+block write(write_s:mutbuf,write_source:u64,write_target:u64,write_canonical:u64,write_direct:u64,write_action:u64,write_diagonal:u64)
+  v5:u64 = const() {"value":1}
+  v6:u64 = call(write_s,write_source,write_target,write_canonical,write_direct,write_action,write_diagonal,v5) {"function":"rankn_triwrite60013_overlap_visit"}
+  ret(v6)
+block failed()
+  v7:u64 = const() {"value":0}
+  ret(v7)
+end
+fn rankn_triwrite60013_overlap_copyback(start_s:mutbuf,start_source:u64,start_target:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(start_s:mutbuf,start_source:u64,start_target:u64)
+  v1:u64 = const() {"value":0}
+  jump pass(start_s,start_source,start_target,v1)
+block pass(pass_s:mutbuf,pass_source:u64,pass_target:u64,pass_write:u64)
+  v2:u64 = const() {"value":0}
+  jump items(pass_s,pass_source,pass_target,pass_write,v2)
+block items(items_s:mutbuf,items_source:u64,items_target:u64,items_write:u64,items_index:u64)
+  v3:u64 = call(items_s,items_source) {"function":"dptr"}
+  v4:u64 = const() {"value":8}
+  v5:u64 = int.add.wrap(v3,v4)
+  v6:u64 = call(items_s,v5) {"function":"getw"}
+  v7:bool = compare.lt(items_index,v6)
+  branch v7 begin(items_s,items_source,items_target,items_write,items_index) pass_done(items_s,items_source,items_target,items_write)
+block begin(begin_s:mutbuf,begin_source:u64,begin_target:u64,begin_write:u64,begin_index:u64)
+  v8:u64 = call(begin_s,begin_target) {"function":"dptr"}
+  v9:u64 = call(begin_s,v8) {"function":"getw"}
+  v10:u64 = const() {"value":0}
+  jump axes(begin_s,begin_source,begin_target,begin_write,begin_index,begin_index,v10,v9)
+block axes(axes_s:mutbuf,axes_source:u64,axes_target:u64,axes_write:u64,axes_index:u64,axes_remaining:u64,axes_logical:u64,axes_previous:u64)
+  v11:u64 = call(axes_s,axes_target) {"function":"dptr"}
+  v12:u64 = call(axes_s,v11) {"function":"getw"}
+  v13:u64 = const() {"value":0}
+  jump scan(axes_s,axes_source,axes_target,axes_write,axes_index,axes_remaining,axes_logical,axes_previous,v13,v12)
+block scan(scan_s:mutbuf,scan_source:u64,scan_target:u64,scan_write:u64,scan_index:u64,scan_remaining:u64,scan_logical:u64,scan_previous:u64,scan_axis:u64,scan_best:u64)
+  v14:u64 = call(scan_s,scan_target) {"function":"dptr"}
+  v15:u64 = call(scan_s,v14) {"function":"getw"}
+  v16:bool = compare.lt(scan_axis,v15)
+  branch v16 candidate(scan_s,scan_source,scan_target,scan_write,scan_index,scan_remaining,scan_logical,scan_previous,scan_axis,scan_best) selected(scan_s,scan_source,scan_target,scan_write,scan_index,scan_remaining,scan_logical,scan_best)
+block candidate(candidate_s:mutbuf,candidate_source:u64,candidate_target:u64,candidate_write:u64,candidate_index:u64,candidate_remaining:u64,candidate_logical:u64,candidate_previous:u64,candidate_axis:u64,candidate_best:u64)
+  v17:u64 = call(candidate_s,candidate_target) {"function":"rankn_shape_base"}
+  v18:u64 = const() {"value":8}
+  v19:u64 = int.mul.wrap(candidate_axis,v18)
+  v20:u64 = int.add.wrap(v17,v19)
+  v21:u64 = call(candidate_s,v20) {"function":"getw"}
+  v22:u64 = const() {"value":1}
+  v23:u64 = int.add.wrap(candidate_axis,v22)
+  v24:u64 = const() {"value":1}
+  v25:bool = compare.gt(v21,v24)
+  branch v25 eligible(candidate_s,candidate_source,candidate_target,candidate_write,candidate_index,candidate_remaining,candidate_logical,candidate_previous,candidate_axis,candidate_best) scan(candidate_s,candidate_source,candidate_target,candidate_write,candidate_index,candidate_remaining,candidate_logical,candidate_previous,v23,candidate_best)
+block eligible(eligible_s:mutbuf,eligible_source:u64,eligible_target:u64,eligible_write:u64,eligible_index:u64,eligible_remaining:u64,eligible_logical:u64,eligible_previous:u64,eligible_axis:u64,eligible_best:u64)
+  v26:u64 = call(eligible_s,eligible_target) {"function":"dptr"}
+  v27:u64 = call(eligible_s,v26) {"function":"getw"}
+  v28:bool = compare.eq(eligible_previous,v27)
+  branch v28 choose(eligible_s,eligible_source,eligible_target,eligible_write,eligible_index,eligible_remaining,eligible_logical,eligible_previous,eligible_axis,eligible_best) after_previous(eligible_s,eligible_source,eligible_target,eligible_write,eligible_index,eligible_remaining,eligible_logical,eligible_previous,eligible_axis,eligible_best)
+block after_previous(after_previous_s:mutbuf,after_previous_source:u64,after_previous_target:u64,after_previous_write:u64,after_previous_index:u64,after_previous_remaining:u64,after_previous_logical:u64,after_previous_previous:u64,after_previous_axis:u64,after_previous_best:u64)
+  v29:u64 = call(after_previous_s,after_previous_target) {"function":"rankn_shape_base"}
+  v30:u64 = call(after_previous_s,after_previous_target) {"function":"rankn_stride_base"}
+  v31:u64 = const() {"value":8}
+  v32:u64 = int.mul.wrap(after_previous_previous,v31)
+  v33:u64 = const() {"value":8}
+  v34:u64 = int.mul.wrap(after_previous_axis,v33)
+  v35:u64 = int.add.wrap(v30,v32)
+  v36:u64 = call(after_previous_s,v35) {"function":"getw"}
+  v37:u64 = int.add.wrap(v30,v34)
+  v38:u64 = call(after_previous_s,v37) {"function":"getw"}
+  v39:u64 = int.add.wrap(v29,v32)
+  v40:u64 = call(after_previous_s,v39) {"function":"getw"}
+  v41:u64 = int.add.wrap(v29,v34)
+  v42:u64 = call(after_previous_s,v41) {"function":"getw"}
+  v43:bool = compare.lt(v40,v42)
+  v44:bool = compare.eq(v40,v42)
+  v45:bool = compare.gt(after_previous_previous,after_previous_axis)
+  v46:bool = bool.and(v44,v45)
+  v47:bool = bool.or(v43,v46)
+  v48:bool = compare.lt(v36,v38)
+  v49:bool = compare.eq(v36,v38)
+  v50:bool = bool.and(v49,v47)
+  v51:bool = bool.or(v48,v50)
+  v52:u64 = const() {"value":1}
+  v53:u64 = int.add.wrap(after_previous_axis,v52)
+  branch v51 choose(after_previous_s,after_previous_source,after_previous_target,after_previous_write,after_previous_index,after_previous_remaining,after_previous_logical,after_previous_previous,after_previous_axis,after_previous_best) scan(after_previous_s,after_previous_source,after_previous_target,after_previous_write,after_previous_index,after_previous_remaining,after_previous_logical,after_previous_previous,v53,after_previous_best)
+block choose(choose_s:mutbuf,choose_source:u64,choose_target:u64,choose_write:u64,choose_index:u64,choose_remaining:u64,choose_logical:u64,choose_previous:u64,choose_axis:u64,choose_best:u64)
+  v54:u64 = call(choose_s,choose_target) {"function":"dptr"}
+  v55:u64 = call(choose_s,v54) {"function":"getw"}
+  v56:u64 = const() {"value":1}
+  v57:u64 = int.add.wrap(choose_axis,v56)
+  v58:bool = compare.eq(choose_best,v55)
+  branch v58 scan(choose_s,choose_source,choose_target,choose_write,choose_index,choose_remaining,choose_logical,choose_previous,v57,choose_axis) compare_best(choose_s,choose_source,choose_target,choose_write,choose_index,choose_remaining,choose_logical,choose_previous,choose_axis,choose_best)
+block compare_best(compare_best_s:mutbuf,compare_best_source:u64,compare_best_target:u64,compare_best_write:u64,compare_best_index:u64,compare_best_remaining:u64,compare_best_logical:u64,compare_best_previous:u64,compare_best_axis:u64,compare_best_best:u64)
+  v59:u64 = call(compare_best_s,compare_best_target) {"function":"rankn_shape_base"}
+  v60:u64 = call(compare_best_s,compare_best_target) {"function":"rankn_stride_base"}
+  v61:u64 = const() {"value":8}
+  v62:u64 = int.mul.wrap(compare_best_axis,v61)
+  v63:u64 = const() {"value":8}
+  v64:u64 = int.mul.wrap(compare_best_best,v63)
+  v65:u64 = int.add.wrap(v60,v62)
+  v66:u64 = call(compare_best_s,v65) {"function":"getw"}
+  v67:u64 = int.add.wrap(v60,v64)
+  v68:u64 = call(compare_best_s,v67) {"function":"getw"}
+  v69:u64 = int.add.wrap(v59,v62)
+  v70:u64 = call(compare_best_s,v69) {"function":"getw"}
+  v71:u64 = int.add.wrap(v59,v64)
+  v72:u64 = call(compare_best_s,v71) {"function":"getw"}
+  v73:bool = compare.lt(v70,v72)
+  v74:bool = compare.eq(v70,v72)
+  v75:bool = compare.gt(compare_best_axis,compare_best_best)
+  v76:bool = bool.and(v74,v75)
+  v77:bool = bool.or(v73,v76)
+  v78:bool = compare.lt(v66,v68)
+  v79:bool = compare.eq(v66,v68)
+  v80:bool = bool.and(v79,v77)
+  v81:bool = bool.or(v78,v80)
+  v82:u64 = select(v81,compare_best_axis,compare_best_best)
+  v83:u64 = const() {"value":1}
+  v84:u64 = int.add.wrap(compare_best_axis,v83)
+  jump scan(compare_best_s,compare_best_source,compare_best_target,compare_best_write,compare_best_index,compare_best_remaining,compare_best_logical,compare_best_previous,v84,v82)
+block selected(selected_s:mutbuf,selected_source:u64,selected_target:u64,selected_write:u64,selected_index:u64,selected_remaining:u64,selected_logical:u64,selected_best:u64)
+  v85:u64 = call(selected_s,selected_target) {"function":"dptr"}
+  v86:u64 = call(selected_s,v85) {"function":"getw"}
+  v87:bool = compare.eq(selected_best,v86)
+  branch v87 complete_index(selected_s,selected_source,selected_target,selected_write,selected_index,selected_remaining,selected_logical) coordinate(selected_s,selected_source,selected_target,selected_write,selected_index,selected_remaining,selected_logical,selected_best)
+block coordinate(coordinate_s:mutbuf,coordinate_source:u64,coordinate_target:u64,coordinate_write:u64,coordinate_index:u64,coordinate_remaining:u64,coordinate_logical:u64,coordinate_axis:u64)
+  v88:u64 = call(coordinate_s,coordinate_target) {"function":"rankn_shape_base"}
+  v89:u64 = call(coordinate_s,coordinate_source) {"function":"rankn_stride_base"}
+  v90:u64 = const() {"value":8}
+  v91:u64 = int.mul.wrap(coordinate_axis,v90)
+  v92:u64 = int.add.wrap(v88,v91)
+  v93:u64 = call(coordinate_s,v92) {"function":"getw"}
+  v94:u64 = int.add.wrap(v89,v91)
+  v95:u64 = call(coordinate_s,v94) {"function":"getw"}
+  v96:u64 = int.div.checked(coordinate_remaining,v93)
+  v97:u64 = int.mul.wrap(v96,v93)
+  v98:u64 = int.sub.wrap(coordinate_remaining,v97)
+  v99:u64 = call(coordinate_s,coordinate_source) {"function":"dptr"}
+  v100:u64 = const() {"value":8}
+  v101:u64 = int.add.wrap(v99,v100)
+  v102:u64 = call(coordinate_s,v101) {"function":"getw"}
+  v103:u64 = call(coordinate_logical,v98,v95,v102) {"function":"rankn_triwrite60013_overlap_advance"}
+  v104:u64 = const() {"value":0}
+  v105:bool = compare.ne(v103,v104)
+  v106:u64 = const() {"value":1}
+  v107:u64 = int.sub.wrap(v103,v106)
+  branch v105 axes(coordinate_s,coordinate_source,coordinate_target,coordinate_write,coordinate_index,v96,v107,coordinate_axis) corrupt(coordinate_s)
+block complete_index(complete_index_s:mutbuf,complete_index_source:u64,complete_index_target:u64,complete_index_write:u64,complete_index_index:u64,complete_index_remaining:u64,complete_index_logical:u64)
+  v108:u64 = call(complete_index_s,complete_index_source) {"function":"dptr"}
+  v109:u64 = const() {"value":8}
+  v110:u64 = int.add.wrap(v108,v109)
+  v111:u64 = call(complete_index_s,v110) {"function":"getw"}
+  v112:u64 = const() {"value":0}
+  v113:bool = compare.eq(complete_index_remaining,v112)
+  v114:bool = compare.lt(complete_index_logical,v111)
+  v115:bool = bool.and(v113,v114)
+  branch v115 element(complete_index_s,complete_index_source,complete_index_target,complete_index_write,complete_index_index,complete_index_logical) corrupt(complete_index_s)
+block element(element_s:mutbuf,element_source:u64,element_target:u64,element_write:u64,element_index:u64,element_logical:u64)
+  v116:u64 = const() {"value":1}
+  v117:u64 = const() {"value":9223372036854775807}
+  v118:u64 = call(element_s,element_source,element_target,element_logical,v116,v117,element_write) {"function":"rankn_triwrite60013_element"}
+  v119:u64 = const() {"value":1}
+  v120:bool = compare.eq(v118,v119)
+  v121:u64 = const() {"value":1}
+  v122:u64 = int.add.wrap(element_index,v121)
+  branch v120 items(element_s,element_source,element_target,element_write,v122) failed()
+block pass_done(pass_done_s:mutbuf,pass_done_source:u64,pass_done_target:u64,pass_done_write:u64)
+  v123:u64 = const() {"value":0}
+  v124:bool = compare.eq(pass_done_write,v123)
+  v125:u64 = const() {"value":1}
+  branch v124 pass(pass_done_s,pass_done_source,pass_done_target,v125) good()
+block good()
+  v126:u64 = const() {"value":1}
+  ret(v126)
+block failed()
+  v127:u64 = const() {"value":0}
+  ret(v127)
+block corrupt(corrupt_s:mutbuf)
+  v128:u64 = const() {"value":9}
+  v129:u64 = call(corrupt_s,v128) {"function":"terror"}
+  ret(v129)
+end
+fn rankn_triwrite60013_overlap_temporary(start_s:mutbuf,start_source:u64,start_target:u64,start_action:u64,start_diagonal:u64,start_copyback:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(start_s:mutbuf,start_source:u64,start_target:u64,start_action:u64,start_diagonal:u64,start_copyback:u64)
+  v1:u64 = const() {"value":1}
+  v2:bool = compare.eq(start_copyback,v1)
+  v3:u64 = const() {"value":1}
+  v4:u64 = select(v2,start_action,v3)
+  v5:u64 = const() {"value":9223372036854775807}
+  v6:u64 = select(v2,start_diagonal,v5)
+  v7:u64 = const() {"value":8}
+  v8:u64 = call(start_s,v7) {"function":"getw"}
+  v9:u64 = call(start_s,start_source,v4,v6) {"function":"rankn_triangle60010_tensor"}
+  v10:u64 = const() {"value":0}
+  v11:bool = compare.ne(v9,v10)
+  branch v11 publish(start_s,start_target,start_action,start_diagonal,start_copyback,v8,v9) failed()
+block publish(publish_s:mutbuf,publish_target:u64,publish_action:u64,publish_diagonal:u64,publish_copyback:u64,publish_startnode:u64,publish_node:u64)
+  v12:u64 = call(publish_s,publish_node,publish_startnode) {"function":"rankn_created_result"}
+  v13:u64 = const() {"value":0}
+  v14:bool = compare.ne(v12,v13)
+  branch v14 kind(publish_s,publish_target,publish_action,publish_diagonal,publish_copyback,publish_node,v12) failed()
+block kind(kind_s:mutbuf,kind_target:u64,kind_action:u64,kind_diagonal:u64,kind_copyback:u64,kind_node:u64,kind_handle:u64)
+  v15:u64 = const() {"value":1}
+  v16:bool = compare.eq(kind_copyback,v15)
+  branch v16 copyback(kind_s,kind_target,kind_node,kind_handle) source_copy(kind_s,kind_target,kind_action,kind_diagonal,kind_node,kind_handle)
+block copyback(copyback_s:mutbuf,copyback_target:u64,copyback_node:u64,copyback_handle:u64)
+  v17:u64 = call(copyback_s,copyback_node,copyback_target) {"function":"rankn_triwrite60013_overlap_copyback"}
+  v18:u64 = const() {"value":1}
+  v19:bool = compare.eq(v17,v18)
+  branch v19 drop(copyback_s,copyback_handle) failed()
+block source_copy(source_copy_s:mutbuf,source_copy_target:u64,source_copy_action:u64,source_copy_diagonal:u64,source_copy_node:u64,source_copy_handle:u64)
+  v20:u64 = const() {"value":0}
+  v21:u64 = const() {"value":0}
+  v22:u64 = call(source_copy_s,source_copy_node,source_copy_target,v20,v21,source_copy_action,source_copy_diagonal) {"function":"rankn_triwrite60013_overlap_execute"}
+  v23:u64 = const() {"value":1}
+  v24:bool = compare.eq(v22,v23)
+  branch v24 drop(source_copy_s,source_copy_handle) failed()
+block drop(drop_s:mutbuf,drop_handle:u64)
+  v25:u64 = call(drop_s,drop_handle) {"function":"rankn_drop_tensor"}
+  ret(v25)
+block failed()
+  v26:u64 = const() {"value":0}
+  ret(v26)
+end
+fn rankn_triwrite60013_overlap_tensor(start_s:mutbuf,start_source:u64,start_target:u64,start_action:u64,start_diagonal:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(start_s:mutbuf,start_source:u64,start_target:u64,start_action:u64,start_diagonal:u64)
+  v1:u64 = call(start_s,start_source,start_target) {"function":"rankn_triwrite60013_overlap_layout"}
+  v2:u64 = const() {"value":1}
+  v3:bool = compare.eq(v1,v2)
+  branch v3 version(start_s,start_source,start_target,start_action,start_diagonal) failed()
+block version(version_s:mutbuf,version_source:u64,version_target:u64,version_action:u64,version_diagonal:u64)
+  v4:u64 = const() {"value":1}
+  v5:u64 = call(version_s,version_target,v4) {"function":"version_can_bump"}
+  v6:u64 = const() {"value":1}
+  v7:bool = compare.eq(v5,v6)
+  branch v7 empty(version_s,version_source,version_target,version_action,version_diagonal) failed()
+block empty(empty_s:mutbuf,empty_source:u64,empty_target:u64,empty_action:u64,empty_diagonal:u64)
+  v8:u64 = call(empty_s,empty_source) {"function":"dptr"}
+  v9:u64 = const() {"value":8}
+  v10:u64 = int.add.wrap(v8,v9)
+  v11:u64 = call(empty_s,v10) {"function":"getw"}
+  v12:u64 = const() {"value":0}
+  v13:bool = compare.eq(v11,v12)
+  branch v13 commit(empty_s,empty_target) classify(empty_s,empty_source,empty_target,empty_action,empty_diagonal)
+block classify(classify_s:mutbuf,classify_source:u64,classify_target:u64,classify_action:u64,classify_diagonal:u64)
+  v14:u64 = const() {"value":1}
+  v15:u64 = const() {"value":2}
+  v16:u64 = bit.and(classify_action,v14)
+  v17:bool = compare.eq(v16,v14)
+  v18:u64 = select(v17,v14,v15)
+  v19:u64 = call(classify_s,classify_source,classify_target) {"function":"rankn_triwrite60013_overlap_geometry"}
+  v20:bool = compare.eq(classify_source,classify_target)
+  branch v20 inplace(classify_s,classify_source,classify_target,v18,classify_diagonal,v19) out(classify_s,classify_source,classify_target,v18,classify_diagonal,v19)
+block inplace(inplace_s:mutbuf,inplace_source:u64,inplace_target:u64,inplace_action:u64,inplace_diagonal:u64,inplace_geometry:u64)
+  v21:u64 = const() {"value":1}
+  v22:bool = compare.eq(inplace_geometry,v21)
+  branch v22 direct(inplace_s,inplace_source,inplace_target,inplace_action,inplace_diagonal) copyback_safe(inplace_s,inplace_source,inplace_target,inplace_action,inplace_diagonal)
+block direct(direct_s:mutbuf,direct_source:u64,direct_target:u64,direct_action:u64,direct_diagonal:u64)
+  v23:u64 = const() {"value":0}
+  v24:u64 = const() {"value":1}
+  v25:u64 = call(direct_s,direct_source,direct_target,v23,v24,direct_action,direct_diagonal) {"function":"rankn_triwrite60013_overlap_execute"}
+  v26:u64 = const() {"value":1}
+  v27:bool = compare.eq(v25,v26)
+  branch v27 commit(direct_s,direct_target) failed()
+block copyback_safe(copyback_safe_s:mutbuf,copyback_safe_source:u64,copyback_safe_target:u64,copyback_safe_action:u64,copyback_safe_diagonal:u64)
+  v28:u64 = call(copyback_safe_s,copyback_safe_target) {"function":"rankn_triwrite60013_overlap_copyback_safe"}
+  v29:u64 = const() {"value":1}
+  v30:bool = compare.eq(v28,v29)
+  branch v30 copyback(copyback_safe_s,copyback_safe_source,copyback_safe_target,copyback_safe_action,copyback_safe_diagonal) failed()
+block copyback(copyback_s:mutbuf,copyback_source:u64,copyback_target:u64,copyback_action:u64,copyback_diagonal:u64)
+  v31:u64 = const() {"value":1}
+  v32:u64 = call(copyback_s,copyback_source,copyback_target,copyback_action,copyback_diagonal,v31) {"function":"rankn_triwrite60013_overlap_temporary"}
+  v33:u64 = const() {"value":1}
+  v34:bool = compare.eq(v32,v33)
+  branch v34 commit(copyback_s,copyback_target) failed()
+block out(out_s:mutbuf,out_source:u64,out_target:u64,out_action:u64,out_diagonal:u64,out_geometry:u64)
+  v35:u64 = const() {"value":2}
+  v36:bool = compare.eq(out_geometry,v35)
+  branch v36 source_copy(out_s,out_source,out_target,out_action,out_diagonal) direct_out(out_s,out_source,out_target,out_action,out_diagonal,out_geometry)
+block source_copy(source_copy_s:mutbuf,source_copy_source:u64,source_copy_target:u64,source_copy_action:u64,source_copy_diagonal:u64)
+  v37:u64 = const() {"value":0}
+  v38:u64 = call(source_copy_s,source_copy_source,source_copy_target,source_copy_action,source_copy_diagonal,v37) {"function":"rankn_triwrite60013_overlap_temporary"}
+  v39:u64 = const() {"value":1}
+  v40:bool = compare.eq(v38,v39)
+  branch v40 commit(source_copy_s,source_copy_target) failed()
+block direct_out(direct_out_s:mutbuf,direct_out_source:u64,direct_out_target:u64,direct_out_action:u64,direct_out_diagonal:u64,direct_out_geometry:u64)
+  v41:u64 = const() {"value":0}
+  v42:bool = compare.eq(direct_out_geometry,v41)
+  v43:u64 = const() {"value":1}
+  v44:u64 = const() {"value":0}
+  v45:u64 = select(v42,v43,v44)
+  v46:u64 = const() {"value":0}
+  v47:u64 = call(direct_out_s,direct_out_source,direct_out_target,v45,v46,direct_out_action,direct_out_diagonal) {"function":"rankn_triwrite60013_overlap_execute"}
+  v48:u64 = const() {"value":1}
+  v49:bool = compare.eq(v47,v48)
+  branch v49 commit(direct_out_s,direct_out_target) failed()
+block commit(commit_s:mutbuf,commit_target:u64)
+  v50:u64 = call(commit_s,commit_target) {"function":"bump_version"}
+  ret(v50)
+block failed()
+  v51:u64 = const() {"value":0}
+  ret(v51)
+end
+fn rankn_triwrite60013_overlap_command(r:readbuf,o:mutbuf,s:mutbuf,rec:u64,at:u64,floor:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(r:readbuf,o:mutbuf,s:mutbuf,rec:u64,at:u64,floor:u64)
+  field8:u64 = const() {"value":8}
+  version_at:u64 = int.add.wrap(rec,field8)
+  version:u64 = call(r,version_at) {"function":"getr"}
+  field16:u64 = const() {"value":16}
+  action_at:u64 = int.add.wrap(rec,field16)
+  action:u64 = call(r,action_at) {"function":"getr"}
+  field32:u64 = const() {"value":32}
+  target_at:u64 = int.add.wrap(rec,field32)
+  target_handle:u64 = call(r,target_at) {"function":"getr"}
+  field48:u64 = const() {"value":48}
+  reserved48_at:u64 = int.add.wrap(rec,field48)
+  reserved48:u64 = call(r,reserved48_at) {"function":"getr"}
+  field56:u64 = const() {"value":56}
+  reserved56_at:u64 = int.add.wrap(rec,field56)
+  reserved56:u64 = call(r,reserved56_at) {"function":"getr"}
+  one:u64 = const() {"value":1}
+  two:u64 = const() {"value":2}
+  four:u64 = const() {"value":4}
+  zero:u64 = const() {"value":0}
+  version_ok:bool = compare.eq(version,one)
+  action_min:bool = compare.ge(action,one)
+  action_max:bool = compare.le(action,four)
+  action_ok:bool = bool.and(action_min,action_max)
+  base_header_ok:bool = bool.and(version_ok,action_ok)
+  reserved_bits:u64 = bit.or(reserved48,reserved56)
+  reserved_ok:bool = compare.eq(reserved_bits,zero)
+  out_action:bool = compare.le(action,two)
+  no_target:bool = compare.eq(target_handle,zero)
+  target_field_ok:bool = bool.or(out_action,no_target)
+  other_fields_ok:bool = bool.and(reserved_ok,target_field_ok)
+  header_ok:bool = bool.and(base_header_ok,other_fields_ok)
+  branch header_ok lookup(r,o,s,rec,at,action,target_handle) format(s,o,at)
+block lookup(lu_r:readbuf,lu_o:mutbuf,lu_s:mutbuf,lu_rec:u64,lu_at:u64,lu_action:u64,lu_target_handle:u64)
+  field24:u64 = const() {"value":24}
+  source_handle_at:u64 = int.add.wrap(lu_rec,field24)
+  source_handle:u64 = call(lu_r,source_handle_at) {"function":"getr"}
+  source_node:u64 = call(lu_s,source_handle) {"function":"rankn_repeat226_lookup"}
+  lookup_zero:u64 = const() {"value":0}
+  source_found:bool = compare.ne(source_node,lookup_zero)
+  branch source_found target_gate(lu_r,lu_o,lu_s,lu_rec,lu_at,lu_action,source_handle,source_node,lu_target_handle) failed(lu_s,lu_o,lu_at)
+block target_gate(tg_r:readbuf,tg_o:mutbuf,tg_s:mutbuf,tg_rec:u64,tg_at:u64,tg_action:u64,tg_source_handle:u64,tg_source:u64,tg_target_handle:u64)
+  inplace_threshold:u64 = const() {"value":2}
+  inplace:bool = compare.gt(tg_action,inplace_threshold)
+  branch inplace tensor(tg_r,tg_o,tg_s,tg_rec,tg_at,tg_action,tg_source,tg_source,tg_source_handle) target_lookup(tg_r,tg_o,tg_s,tg_rec,tg_at,tg_action,tg_source,tg_target_handle)
+block target_lookup(tl_r:readbuf,tl_o:mutbuf,tl_s:mutbuf,tl_rec:u64,tl_at:u64,tl_action:u64,tl_source:u64,tl_target_handle:u64)
+  target_node:u64 = call(tl_s,tl_target_handle) {"function":"rankn_repeat226_lookup"}
+  target_zero:u64 = const() {"value":0}
+  target_found:bool = compare.ne(target_node,target_zero)
+  branch target_found tensor(tl_r,tl_o,tl_s,tl_rec,tl_at,tl_action,tl_source,target_node,tl_target_handle) failed(tl_s,tl_o,tl_at)
+block tensor(te_r:readbuf,te_o:mutbuf,te_s:mutbuf,te_rec:u64,te_at:u64,te_action:u64,te_source:u64,te_target:u64,te_target_handle:u64)
+  field40:u64 = const() {"value":40}
+  diagonal_at:u64 = int.add.wrap(te_rec,field40)
+  diagonal:u64 = call(te_r,diagonal_at) {"function":"getr"}
+  applied:u64 = call(te_s,te_source,te_target,te_action,diagonal) {"function":"rankn_triwrite60013_overlap_tensor"}
+  result_zero:u64 = const() {"value":0}
+  applied_ok:bool = compare.ne(applied,result_zero)
+  result_pointer:u64 = call(te_s,te_target) {"function":"dptr"}
+  public_field:u64 = const() {"value":192}
+  public_at:u64 = int.add.wrap(result_pointer,public_field)
+  canonical_handle:u64 = call(te_s,public_at) {"function":"getw"}
+  result_handle:u64 = select(applied_ok,canonical_handle,result_zero)
+  response_end:u64 = call(te_s,te_o,te_at,result_handle,result_zero) {"function":"rankn_triwrite60013_emit_response"}
+  ret(response_end)
+block format(fo_s:mutbuf,fo_o:mutbuf,fo_at:u64)
+  error:u64 = const() {"value":7}
+  refused:u64 = call(fo_s,error) {"function":"terror"}
+  jump failed(fo_s,fo_o,fo_at)
+block failed(fa_s:mutbuf,fa_o:mutbuf,fa_at:u64)
+  failure_zero:u64 = const() {"value":0}
+  failed_end:u64 = call(fa_s,fa_o,fa_at,failure_zero,failure_zero) {"function":"rankn_triwrite60013_emit_response"}
+  ret(failed_end)
+end

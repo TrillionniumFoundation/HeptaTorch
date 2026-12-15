@@ -13,7 +13,7 @@ EDITS = (
     ("SOURCE = \"42a223174a489bc6e87850ac3c4601805cc9ba7e5bf9412012e7e89e6be2e450\"", "SOURCE = \"\"", 1),
     ("NATIVE = \"fce4d606f4ce7e802fa6f20a8f3bf7bb40244b607c1179de6922f14772e4e0b9\"", "NATIVE = \"\"", 1),
     ("PASS_TRIANGLE_INDICES_PAIRED_COLD_BUILD_ONLY", "PASS_TRIANGLE_WRITE_WITH_VIEWS_PAIRED_COLD_BUILD_ONLY", 1),
-    (" == 2313", " == 2349", 3),
+    (" == 2313", " == 2350", 3),
     ("complete original paired indices build", "complete original paired triangular overlap and true-view build", 1),
     ("    bind(__file__)\n", "    bind(__file__)\n    bind(ORIGINAL)\n", 1),
     ("heptatorch.triangle-indices.complete-build-recheck.v1", "heptatorch.triangle-write-with-views.complete-build-recheck.v1", 1),

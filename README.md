@@ -1,5 +1,42 @@
 # HeptaTorch
 
+## Combined native triangular writes and true views (2026-12-15)
+
+The **2350-function HIA candidate** now cold-builds twice from the exact retained
+2330 parent. Every one of the 133 products in each build is identical. Its source
+is `2b48bb6dfd8b71a9f0bb8eea3e2b19c95aed34873c42d9a8db4618193688cf2a`;
+its native executable is
+`f9e3001839932a2938efe893b2e62e23e7bfc0fcaa99dc8d042f2a80fc26896e`.
+The composition adds native overlap-aware triangular writes and the unchanged
+three-function true-view constructor, preserving every inherited non-router
+function. Full source inversion recovers the complete original2330 source.
+
+The same executable has passed all **48 original public-write protocol cases**:
+241 frames, 240 complete Owner observations, 48 stale-handle rollbacks, exact
+returned destination identity, shared Version changes, and no additional public
+retain. The [initial local record](reports/triangle_write_with_views_v1/initial-local2350.json)
+binds those observations and the complete355-file paired-build readback. This
+public protocol gate contains no numerical oracle. The unchanged full **6660-case
+actual-reference differential** is running separately; its result is not yet
+qualified by this initial record.
+
+The [independent combined-image workflow](.github/workflows/hia-triangle-write-overlap.yml)
+rebuilds the pinned toolchain and entire2330 historical parent, cold-builds2350
+twice, creates a fresh private PyTorch reference, and requires all6660 original
+native comparisons, raw replay, both private-copy integrity controls, all48
+public probes, and complete final source/product readback. Its whole-run result
+remains pending. The first failed native compile and every bound input were
+retained; the corrected layout removes only proven-unreachable blocks while
+preserving all reachable rank, dtype and shape predicates.
+
+The separate **2326 true-view image** has completed
+[independent CI49615497333](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/49615497333).
+All216 actual constructions, original lifetime controls, 2,912 frames and 3,269
+Owner observations pass; its pure reader checks 5,451 files and 2,285,109,456
+logical Owner bytes. [The official record](reports/rankn_strided_view2326_v1/independent-complete-ci.json)
+keeps this construction qualification separate from triangular-write execution.
+Whole-PyTorch acceptance and full original35 promotion remain **HOLD**.
+
 ## Common native forward, autograd and training (2026-12-15)
 
 The common **2322-function HIA image** now passes actual-reference comparisons
@@ -25,8 +62,8 @@ now passes all 48 actual four-update trajectories: 192 genuine backward calls,
 momentum snapshot matches actual private PyTorch. The
 [F32 public step entry](tests/triangle_owned_training_public_v1/README.md) also
 passes all 432 successful Python `None` returns, full original raw replay and
-a changed-return-claim control. The common image's independent default-history
-CI and full-runtime promotion remain open.
+a changed-return-claim control. The common image's [independent default-history CI](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/49600664481)
+has completed successfully. Full-runtime promotion remains open.
 Whole-PyTorch acceptance remains HOLD; native function counts are composition
 identifiers rather than a coverage percentage.
 

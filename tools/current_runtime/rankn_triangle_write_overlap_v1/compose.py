@@ -4,6 +4,7 @@ import argparse
 import hashlib
 import importlib.util
 import json
+import re
 from pathlib import Path
 
 HERE=Path(__file__).resolve().parent
@@ -13,13 +14,13 @@ OLD_COMPOSE=HERE.parent/'rankn_triangle_write_v1/compose.py'
 OLD_COMPOSE_SHA='6bafb681ed462275426ecaf00e9e703d8bd2106b7dd079c603d2abb01265f3b9'
 OLD_KERNEL=HERE.parent/'rankn_triangle_write_v1/kernels.hepta'
 OLD_KERNEL_SHA='e50bcec389da244ae480ffdf4228f2d50c835743c9aa2bdf6d32b905cf7b4db0'
-EMITTER_SHA='b74239295d2c3ae5eae75c695f4ccb399a3afcaa69cbeeed08fe95f7d053920f'
+EMITTER_SHA='20b1b4e560476c05571b48ee67e2893f6c3a08ccf8645b0e3359ab0eb4b23f20'
 PARENT_SHA256='b7115fe28db4ded7c49e9af18fd78dfde6f8aed69c6598d6fa968528bcbe21dc'
 PARENT_BYTES=7251515
 PARENT_FUNCTIONS=2330
 OPCODE=60013
 PREFIX='rankn_triwrite60013_overlap_'
-NAMES=tuple(PREFIX+part for part in ('layout','geometry','copyback_safe','batchcount','stride','advance','address','element','row','visit','execute','temporary','tensor','command'))
+NAMES=tuple(PREFIX+part for part in ('layout','geometry','copyback_safe','batchcount','stride','advance','address','element','row','visit','execute','copyback','temporary','tensor','command'))
 FALLBACK=PREFIX+'previous_command'
 DISPATCH=b'''fn command(r:readbuf,o:mutbuf,s:mutbuf,rec:u64,at:u64,floor:u64) -> (u64) effects(read,write,trap) entry(start)
 block start(r:readbuf,o:mutbuf,s:mutbuf,rec:u64,at:u64,floor:u64)
@@ -52,6 +53,64 @@ def load(path,name,expected):
     need(path.read_bytes()==raw,'whole implementation unchanged while loading')
     return module
 
+def layout_prune(source):
+    """Remove only proven-unreachable clone blocks, retaining a full inverse."""
+    def require(value, message):
+        if not value:
+            raise ValueError(message)
+    def identify(value):
+        raw=value.encode()
+        return dict(bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest())
+    def blocks(value):
+        matches=list(re.finditer(r'^block ([A-Za-z_][A-Za-z0-9_]*)\(',value,re.M))
+        require(matches and value.endswith('end\n'),'complete layout block source')
+        header=value[:matches[0].start()]
+        rows={m[1]:value[m.start():matches[i+1].start() if i+1<len(matches) else len(value)-4]
+              for i,m in enumerate(matches)}
+        require(len(rows)==len(matches) and header+''.join(rows.values())+'end\n'==value,
+                'unique complete layout blocks without hidden source')
+        return header,rows
+    header,original=blocks(source)
+    edges={}
+    for name,body in original.items():
+        terminal=body.splitlines()[-1].strip()
+        branch=re.fullmatch(r'branch [A-Za-z_][A-Za-z0-9_]* ([A-Za-z_][A-Za-z0-9_]*)\([^)]*\) ([A-Za-z_][A-Za-z0-9_]*)\([^)]*\)',terminal)
+        jump=re.fullmatch(r'jump ([A-Za-z_][A-Za-z0-9_]*)\([^)]*\)',terminal)
+        if branch:
+            targets=list(branch.groups())
+        elif jump:
+            targets=[jump[1]]
+        else:
+            require(terminal.startswith('ret('),'complete layout terminal')
+            targets=[]
+        require(all(target in original for target in targets),'every layout edge resolves')
+        edges[name]=targets
+    reachable=set()
+    pending=['start']
+    while pending:
+        name=pending.pop()
+        if name not in reachable:
+            require(name in original,'declared layout entry exists')
+            reachable.add(name)
+            pending.extend(edges[name])
+    removed=[name for name in original if name not in reachable]
+    require(removed==['storage','offsets','stride_bases','strides','varying',
+                     'compare_stride','next_stride','unsupported'],
+            'only the eight proven-unreachable legacy alias blocks are removed')
+    pruned=header+''.join(body for name,body in original.items() if name in reachable)+'end\n'
+    new_header,retained=blocks(pruned)
+    require(new_header==header and list(retained)==[name for name in original if name in reachable],
+            'all original live layout blocks and their order retained')
+    inverse=new_header+''.join(retained[name] if name in retained else original[name]
+                              for name in original)+'end\n'
+    require(inverse==source,'complete expanded layout source recovered byte for byte')
+    proof=dict(status='PASS_COMPLETE_EXPANDED_LAYOUT_SOURCE_INVERSE',
+        original_expanded_layout=identify(source),emitted_layout=identify(pruned),
+        reachable_blocks=list(retained),removed_unreachable_blocks={name:identify(original[name]) for name in removed},
+        complete_original_expanded_layout_inverse=True,live_blocks_unchanged=True,
+        only_unreachable_blocks_removed=True)
+    return pruned,proof
+
 def compose(parent):
     h=load(HELPER,'triangle_overlap_complete_source_helpers',HELPER_SHA)
     old=load(OLD_COMPOSE,'triangle_overlap_exact_original_write_source',OLD_COMPOSE_SHA)
@@ -78,6 +137,7 @@ def compose(parent):
          'exact whole authored function inventory without hidden source')
     emission=json.loads(bind(HERE/'emission.json'))
     need(emission['status']=='PASS_COMPLETE_HIA_EMISSION_ONLY'
+         and emission['original']['path']=='tools/current_runtime/rankn_triangle_write_v1/kernels.hepta'
          and emission['original']['bytes']==len(original_kernel)
          and emission['original']['sha256']==OLD_KERNEL_SHA
          and emission['emitter']==dict(bytes=len(emitter),sha256=sha(emitter))
@@ -85,7 +145,7 @@ def compose(parent):
          and emission['functions']=={name:dict(bytes=len(body),sha256=sha(body)) for name,body in authored.items()}
          and emission['parent_sha256']==PARENT_SHA256
          and emission['parent_functions']==PARENT_FUNCTIONS
-         and emission['expected_composed_functions']==2345,
+         and emission['expected_composed_functions']==2346,
          'complete actual source-emission identities; no runtime qualification transferred')
     original_command=before['command']
     previous=h.once(original_command,b'fn command(',('fn '+FALLBACK+'(').encode())
@@ -94,7 +154,7 @@ def compose(parent):
     suffix=kernels+previous
     source=h.once(original,original_command,DISPATCH)+suffix
     after=h.functions(source)
-    need(set(after)==set(before)|set(NAMES)|{FALLBACK} and len(after)==2345,
+    need(set(after)==set(before)|set(NAMES)|{FALLBACK} and len(after)==2346,
          'exact complete successor function inventory')
     need([name for name in before if before[name]!=after[name]]==['command'],
          'every inherited non-router function byte-identical')
@@ -114,7 +174,10 @@ def compose(parent):
     layout=h.once(before['rankn_triwrite60013_layout'],b'fn rankn_triwrite60013_layout(',
                   ('fn '+PREFIX+'layout(').encode())
     layout=h.once(layout,b'storage(sh_s,sh_source,sh_target,sh_rank,sh_source_pointer,sh_target_pointer,sh_source_shape)',b'good()')
-    need(layout==authored[PREFIX+'layout'],'complete original dtype/rank/shape validation before expanded alias admission')
+    layout_text,layout_proof=layout_prune(layout.decode())
+    layout=layout_text.encode()
+    need(layout==authored[PREFIX+'layout'] and emission['layout_pruning']==layout_proof,
+         'whole original live dtype/rank/shape blocks and complete expanded layout inverse')
     dependencies=set()
     pending=list(NAMES)
     while pending:
@@ -138,6 +201,7 @@ def compose(parent):
         unchanged_parent_functions=len(before)-1,added_functions=[*NAMES,FALLBACK],
         opcode=OPCODE,protocol_version=1,existing_original_opcode_route_preserved=True,
         complete_original_header_inverse=True,complete_original_dtype_shape_validation_inverse=True,
+        layout_pruning=layout_proof,
         native_dependencies=inherited,
         complete_transitive_dependency_identities={name:dict(bytes=len(before[name]),sha256=sha(before[name])) for name in inherited},
         new_external_dependencies=[],inputs=inputs,actions={'1':'tril_out','2':'triu_out','3':'tril_','4':'triu_'},
@@ -146,6 +210,8 @@ def compose(parent):
         destination_layout='checked-positive-or-zero-stride-CPU-addresses',
         write_order='each-batch-row-masked-zero-first-then-selected-copy;direct-inplace-skips-selected',
         temporary_path='unchanged-native60010-owned-tensor;explicit-release-before-version-commit',
+        temporary_copyback_order='TensorIterator contiguous-source varying axes by (target-stride,extent,-axis)',
+        copyback_scratch_allocation=False,
         write_preflight='complete-selected-CPU-addresses-before-first-destination-store',
         version_delta=1,successful_empty_version_delta=1,additional_public_retain=False,
         autograd=False,resize=False,dtype_conversion=False,

@@ -2,8 +2,8 @@
 
 This package extends opcode 60013 over the exact frozen 2330 aggregate.
 The complete HIA emitter, source composition, paired builder and independent
-reader are supplied for real native execution. The emitter and compiler have
-not yet run at this checkpoint. The 1008 diagnostics left open by 2330 remain
+reader are supplied for real native execution. Actual Python emission and the frozen whole-function HIA checker have passed.
+The full paired build and numerical gates have not passed for this successor. The 1008 diagnostics left open by 2330 remain
 OPEN. Successful source emission or inverse composition grants no numerical
 qualification.
 
@@ -18,7 +18,7 @@ The parent has 2330 functions, 7,251,515 bytes and SHA-256
 b7115fe28db4ded7c49e9af18fd78dfde6f8aed69c6598d6fa968528bcbe21dc.
 Its own native identity is
 8f54252be26c5c4319d6943fb72fac4ad38b39ad8eec8b3a6ec30bd2df3a006a.
-The new 14 functions and retained original router produce 2345 functions.
+The new 15 functions and retained original router produce 2346 functions.
 No parent native qualification is transferred.
 
 The existing request is (60013,1,action,source,destination,diagonal_bits,0,0).
@@ -57,14 +57,22 @@ a no-write traversal. Empty inputs bypass matrix divisions and allocation.
 
 Same-Tensor fallback creates an owned native masked tensor through unchanged
 60010, copies back, releases the temporary, then commits Version once.
+The independent HIA copyback helper follows TensorIterator's contiguous-source
+iteration order: varying positive-stride target axes are visited by ascending
+stride, ascending extent, then descending original axis. It derives each source
+logical index in HIA, then calls the unchanged native element load/store helper.
+Singleton axes contribute no offset. The complete traversal runs before writes,
+and no additional scratch allocation or host tensor arithmetic is used.
+The first emitted draft's row-major fallback is retained as source history;
+it is not qualified by the later source-only checks.
 Varying zero strides on this copyback path are refused. Out= requiring a
 contiguous source uses an owned 60010 all-keep temporary. Whole-frame Owner
 rollback, including allocations, remains a required execution gate.
 
 The independent 60014 true-view constructor is not reimplemented or included
 here. The coordinator will add its 3 functions and retained router to this
-source by a separate inverse, then double cold-build the final 2349 image.
-A separate 2345 intermediate native build is unnecessary for that route.
+source by a separate inverse, then double cold-build the final 2350 image.
+A separate 2346 intermediate native build is unnecessary for that route.
 
 ## Generate, compose and build
 
@@ -74,7 +82,8 @@ Generate into a new directory:
 
 Retain the original stdout/stderr, kernels.hepta, emission.json and exact
 emitter.py copy. Copy generated kernels.hepta and emission.json into this
-package before compose. Both are complete bound inputs. Subsequent frozen
+package before compose. Both are complete bound inputs. Emission records use a repository-relative
+original source path so the full source-emission record is reproducible. Subsequent frozen
 publication should retain those exact generated files.
 
     python3 -I -S -B compose.py --parent EXACT2330_SOURCE --output NEW_SOURCE
@@ -82,7 +91,7 @@ publication should retain those exact generated files.
 The output is aggregate.hepta plus source-admission.json. Importable
 compose(parent) returns the complete source bytes and full inverse report.
 
-If an independent 2345 build is needed:
+If an independent 2346 build is needed:
 
     python3 -I -S -B build.py --parent EXACT2330_SOURCE \
       --compiler FIXED_COMPILER --linker-image16 FIXED_IMAGE16_LINKER \
@@ -108,7 +117,7 @@ Its actual reference is from CI 49602555638, private CPython 3.12 and fixed
 Torch 2.15.0+cpu. No row, diagnostic, physical byte or comparison predicate may
 change because a native output differs.
 
-After final 2349 cold builds, run every original actual row, full raw Owner/
+After final 2350 cold builds, run every original actual row, full raw Owner/
 metadata/value/alias/Version/rollback observation, pure readback and private
 corruption controls. Preserve every failed draft. The 1008 actual-success
 refusals and 72 actual-error observations remain visible until the real run.
@@ -122,3 +131,11 @@ Primary CPU source at the exact oracle commit:
 
 - https://github.com/pytorch/pytorch/blob/d0f2af8b66b20da4baa50644c0cd3f887a2eae2e/aten/src/ATen/native/TriangularOps.cpp
 - https://github.com/pytorch/pytorch/blob/d0f2af8b66b20da4baa50644c0cd3f887a2eae2e/aten/src/ATen/native/TriangularOpsUtils.h
+
+- https://github.com/pytorch/pytorch/blob/d0f2af8b66b20da4baa50644c0cd3f887a2eae2e/aten/src/ATen/TensorIterator.cpp
+- https://github.com/pytorch/pytorch/blob/d0f2af8b66b20da4baa50644c0cd3f887a2eae2e/aten/src/ATen/native/cpu/CopyKernel.cpp
+
+The layout clone now removes its eight CFG-unreachable legacy alias blocks.
+The eight live rank/dtype/shape/return blocks are byte-identical, and the complete
+expanded clone has a checked inverse. The fixed compiler rejected a diagnostic
+with one unreachable block; the full failed unit compiled after only this repair.

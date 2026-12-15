@@ -9,11 +9,11 @@ ORIGINAL_SHA = "58970eb3579627f593f50917a94b549f597843b4b3354b4913347e4e393ccb4c
 EDITS = (
     ("    parser.add_argument(\"--output\", type=Path, required=True)\n", "    parser.add_argument(\"--output\", type=Path, required=True)\n    parser.add_argument(\"--native-sha256\", required=True)\n    parser.add_argument(\"--source-sha256\", required=True)\n", 1),
     ("    args = parser.parse_args()\n", "    args = parser.parse_args()\n    global NATIVE, SOURCE\n    NATIVE = args.native_sha256\n    SOURCE = args.source_sha256\n", 1),
-    ("    need, identity, read = helper.need, helper.identity, helper.read\n", "    need, identity, read = helper.need, helper.identity, helper.read\n    need(all(len(v) == 64 and all(c in \"0123456789abcdef\" for c in v) for v in (NATIVE, SOURCE)), \"explicit complete source and native identities\")\n", 1),
+    ("    need, identity, read = helper.need, helper.identity, helper.read\n", "    need, identity, read = helper.need, helper.identity, helper.read\n    need(all(len(v) == 64 and all(c in \"0123466789abcdef\" for c in v) for v in (NATIVE, SOURCE)), \"explicit complete source and native identities\")\n", 1),
     ("SOURCE = \"42a223174a489bc6e87850ac3c4601805cc9ba7e5bf9412012e7e89e6be2e450\"", "SOURCE = \"\"", 1),
     ("NATIVE = \"fce4d606f4ce7e802fa6f20a8f3bf7bb40244b607c1179de6922f14772e4e0b9\"", "NATIVE = \"\"", 1),
     ("PASS_TRIANGLE_INDICES_PAIRED_COLD_BUILD_ONLY", "PASS_TRIANGLE_WRITE_OVERLAP_PAIRED_COLD_BUILD_ONLY", 1),
-    (" == 2313", " == 2345", 3),
+    (" == 2313", " == 2346", 3),
     ("complete original paired indices build", "complete original paired triangular overlap build", 1),
     ("    bind(__file__)\n", "    bind(__file__)\n    bind(ORIGINAL)\n", 1),
     ("heptatorch.triangle-indices.complete-build-recheck.v1", "heptatorch.triangle-write-overlap.complete-build-recheck.v1", 1),
