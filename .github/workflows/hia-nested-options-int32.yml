@@ -1,4 +1,4 @@
-name: Nested logical plus native Int32 source and cold-build candidate
+name: Nested logical plus native Int32 fill source and cold-build candidate
 on:
   push:
     branches:
@@ -14,6 +14,7 @@ on:
       - tests/nested_dual_options_v1/**
       - tools/current_runtime/rankn_triidx32_v1/**
       - tools/current_runtime/rankn_int32_dataflow_v1/**
+      - tools/current_runtime/rankn_int32_fill_v1/**
       - tools/current_runtime/triangle_captured_training_v1/**
       - tools/current_runtime/rankn_triangle_indices_v1/**
       - tools/current_runtime/triangle_integrated_v1/**
@@ -88,7 +89,7 @@ jobs:
           python3.12 -I -S -B tools/current_runtime/linker_input32_v1/build.py --upstream "$GITHUB_WORKSPACE/.toolchain/hepta" --stack-build "$root/toolchain/hepta-stack-budget" --output "$root/linker32"
           python3.12 -I -S -B tools/current_runtime/linker_image16_v1/build.py --upstream "$GITHUB_WORKSPACE/.toolchain/hepta" --stack-build "$root/toolchain/hepta-stack-budget" --output "$root/linker16"
 
-      - name: Reconstruct exact2345 and independent triangle donors, compose2357, and cold-build twice
+      - name: Reconstruct exact2345 and independent triangle donors, retain2357 inverses, compose2360 and cold-build twice
         run: |
           set -euo pipefail
           root="$RUNNER_TEMP/hia-nested-options-int32"
@@ -113,28 +114,34 @@ jobs:
           assert source["status"] == "PASS_COMPLETE_NESTED_OPTIONS_INT32_SOURCE_INVERSES"
           assert preflight["status"] == "PASS_COMPLETE_SOURCE_AST_AND_INVERSES"
           assert preflight["own_python_source_count"] == 5
-          assert preflight["explicit_python_source_count"] == 23
+          assert preflight["explicit_python_source_count"] == 24
           assert preflight["original_receiving_python_source_count"] == 68
           assert preflight["literal_hook_negative_controls"] == 3
           assert preflight["unchanged_scoped_publication_count"] == 3
           assert len(preflight["complete_dataflow_source_preflight"]["cases"]) == 4
-          assert candidate["functions"] == source["functions"] == binding["functions"] == 2357
+          assert candidate["functions"] == source["functions"] == binding["functions"] == 2360
           assert candidate["repository_source_constructor_files_modified"] is False
           assert candidate["inherited_factory_paths_extended"] is True
           assert candidate["native_dataflow_functions_changed"] == 4
           assert candidate["native_dataflow_literal_edits"] == 5
+          assert candidate["native_fill_changed_functions"] == source["native_fill_changed_functions"] == 1
+          assert candidate["native_fill_private_functions"] == source["native_fill_private_functions"] == 3
           assert candidate["original_six_dtype_full_same_image_regressions_required"] is True
           assert "source_constructor_mutation" not in candidate
           assert source["inherited_factory_paths_extended"] is True
           assert source["original_six_dtype_full_same_image_regressions_required"] is True
-          assert binding["profile"] == "nestedint32_2357"
+          assert binding["profile"] == "nestedint32_2360"
           assert candidate["prefix"] == source["prefix"] == "hianestedint32"
           assert candidate["source_sha256"] == source["source"]["sha256"] == binding["source_sha256"]
           assert candidate["native_sha256"] == binding["native_sha256"]
           assert len(candidate["cold_builds"]) == 2
           assert candidate["cold_builds"][0]["native"] == candidate["cold_builds"][1]["native"]
-          assert source["parent_functions"] == 2345 and source["unchanged_parent_functions"] == 2332
-          assert len(source["added_functions"]) == 12 and len(source["changed_parent_functions"]) == 13
+          assert source["parent_functions"] == 2345 and source["unchanged_parent_functions"] == 2331
+          assert len(source["added_functions"]) == 15 and len(source["changed_parent_functions"]) == 14
+          assert source["factory_functions"] == source["dataflow_functions"] == 2357
+          assert len(source["factory_added_functions"]) == 12
+          assert len(source["dataflow_changed_parent_functions"]) == 13
+          assert source["dataflow_unchanged_parent_functions"] == 2332
           assert len(source["exact_receiving_hook_inverses"]) == 8
           assert len(source["factory_changed_parent_functions"]) == 9
           assert source["factory_unchanged_parent_functions"] == 2336
@@ -143,13 +150,44 @@ jobs:
           assert source["complete_final_to_original2345_source_inverse"]
           dataflow = source["complete_final_int32_dataflow_proof"]
           assert dataflow["parent"] == source["factory_source"]
-          assert dataflow["source"] == source["source"] and dataflow["functions"] == 2357
+          assert dataflow["source"] == source["dataflow_source"] and dataflow["functions"] == 2357
           assert dataflow["complete_parent_inverse"]
           assert len(dataflow["changed_functions"]) == 4
           assert sum(row["edits"] for row in dataflow["changed_bodies"].values()) == 5
           assert len(dataflow["unchanged_required_helpers"]) == 10
           assert dataflow["new_functions"] == dataflow["new_opcodes"] == []
           assert not dataflow["runtime_qualified"]
+          assert source["complete_dataflow_to_factory_source_inverse"]
+          assert source["complete_final_fill_parent_inverse"]
+          assert source["complete_final_fill_to_original2345_source_inverse"]
+          fill = source["complete_final_int32_fill_proof"]
+          assert fill["status"] == "PASS_COMPLETE_INT32_FILL_SOURCE_AND_POLICY_INVERSES"
+          assert fill["parent"] == source["dataflow_source"]
+          assert fill["source"] == source["source"]
+          assert fill["parent_functions"] == 2357 and fill["functions"] == 2360
+          assert fill["complete_parent_inverse"]
+          assert fill["changed_functions"] == ["rankn_fill_tensor"]
+          assert fill["added_functions"] == ["rankn_int32_fill_index_admit",
+              "rankn_int32_fill_legacy_views_admit", "rankn_int32_fill_views_admit"]
+          assert fill["new_opcodes"] == []
+          assert fill["all_other_parent_functions_unchanged"] == 2356
+          assert len(fill["unchanged_original_fill_helper_bodies"]) == 7
+          assert fill["complete_current_view_policy_inverse"]["complete_original_function_inverse"]
+          assert fill["global_index_and_view_admission_unchanged"]
+          assert fill["existing_Int32_scalar_word_policy_unchanged"]
+          assert fill["original_allocation_and_write_preflight_and_version_predicates_preserved"]
+          assert fill["private_Int32_fill_admission"] and fill["dtype_id"] == 7 and fill["dtype_width"] == 4
+          assert fill["admitted_word_maximum"] == 4294967295 and fill["mutation_opcode"] == 163
+          assert not fill["native_executed"] and not fill["runtime_qualified"]
+          assert preflight["complete_prior2357_dataflow_layer_required"]
+          assert preflight["native_fill_changed_functions"] == 1
+          assert preflight["native_fill_private_functions"] == 3
+          fill_static = preflight["complete_fill_source_preflight"]
+          assert fill_static["status"] == "PASS_COMPLETE_INT32_FILL_STATIC_POLICY_INVERSES"
+          assert fill_static["full_private_fixed_policy_inverses"] == 2
+          assert fill_static["whole_existing_fill_function_inverse"]
+          assert fill_static["current_receiving_policy_must_be_copied_from_full_parent"]
+          assert not fill_static["native_executed"] and not fill_static["runtime_qualified"]
           assert source["complete_parent_inverse"] and source["complete_original_int32_donor_inverse"]
           assert source["complete_original_indices2313_inverse"]
           assert source["complete_independent_triangle_source_inverse"]
@@ -171,7 +209,8 @@ jobs:
           assert source["dtype_id"] == 7 and source["dtype_width"] == 4
           assert source["output_rank"] == 2 and source["output_pair_limit"] == 8388608
           assert source["general_Int32_constructor_source_admitted"]
-          assert source["Int32_logical_source_admitted"] and not source["Int32_arithmetic_admitted"]
+          assert source["Int32_logical_source_admitted"] and source["private_Int32_fill_source_admitted"]
+          assert source["fill_mutation_opcode"] == 163 and not source["Int32_arithmetic_admitted"]
           assert not source["private_dtype3_admitted"]
           assert not candidate["native_application_executed"] and not candidate["tests_executed"]
           assert not source["native_executed"] and not source["actual_Torch_executed"]
@@ -245,4 +284,4 @@ jobs:
             exit 1
           fi
           printf 'Nested Int32 source and cold-build evidence: artifact %s, SHA-256 %s.\n' "$artifact_id" "$artifact_digest" >> "$GITHUB_STEP_SUMMARY"
-          printf 'Scope requires every prior step: complete2357-to2345 receiving inverse and original2323-to2313 donor inverse; explicit eight whole type hooks; unchanged four Int32 kernels, five private constructor/publication functions and two internal I64 count helpers; exact26 direct helper identities and complete dependency closures; a separate four-function/five-edit Int32 construction and logical layer with a second entire source inverse; two independent source-bound2357 cold builds; complete byte/mode/native-member archive readback. No tensor request or Torch reference ran. Source admission includes Int32 creation, clone and logical input paths; it does not establish numerical qualification. Public I64 triangle entries and general Int32 arithmetic remain absent. Every original receiving54 numerical stage and the complete Int32 actual/math/raw/OOM/counter controls, together with the added Int32 dataflow reference population, require fresh same-image execution before qualification. Full PyTorch remains unqualified.\n' >> "$GITHUB_STEP_SUMMARY"
+          printf 'Scope requires every prior step: complete2357-to2345 factory/dataflow inverses and original2323-to2313 donor inverse retained before the final2360 fill layer; explicit eight whole type hooks; unchanged four Int32 kernels, five private constructor/publication functions and two internal I64 count helpers; exact26 direct helper identities and complete dependency closures; a separate four-function/five-edit Int32 construction and logical layer; three complete private fill policy copies and one fill admission callee change, with all three entire source inverses replayed to original2345; two independent source-bound2360 cold builds; complete byte/mode/native-member archive readback. No tensor request or Torch reference ran. Source admission includes Int32 creation, clone, logical input paths and scoped fill; it does not establish numerical qualification. Public I64 triangle entries and general Int32 arithmetic remain absent. Every original receiving54 numerical stage and the complete Int32 actual/math/raw/OOM/counter controls, together with the added Int32 dataflow and fill alias/version/empty/rollback populations, require fresh same-image execution before qualification. Full PyTorch remains unqualified.\n' >> "$GITHUB_STEP_SUMMARY"

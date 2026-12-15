@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Parse the complete2357 entry set, replay source inverses, and check unchanged native imports."""
+"""Parse the complete2360 entry set, replay source inverses, and check unchanged native imports."""
 import argparse
 import ast
 import hashlib
@@ -34,6 +34,7 @@ SOURCES = [
     "tools/current_runtime/rankn_adview_common_v1/compose.py",
     "tools/current_runtime/rankn_roll_actual_v1/compose.py",
     "tools/current_runtime/rankn_int32_dataflow_v1/patch.py",
+    "tools/current_runtime/rankn_int32_fill_v1/patch.py",
     "tools/current_runtime/rankn_triangle_autograd_v1/compose.py",
     "tools/current_runtime/rankn_triangle_indices_v1/compose.py",
     "tools/current_runtime/rankn_triidx32_v1/compose.py",
@@ -67,13 +68,17 @@ FIXED = {
     "tests/nested_options_logical_v1/preflight.py": "9a61e732e19fe29eab6f3308f4648a0135141f599ec20d65b1dde5d7023d3370",
     "tools/current_runtime/nested_options_logical_v1/archive_check.py": "7d40f61924b2963d7e0fe9a0f0ecbf2f94c72ec1b1be44ff1b4a4f25f2c6a8e8",
     "tests/nested_options_logical_v1/archive_controls.py": "002404bc50af2ff18b746231b5918bb97f200d4869af6d138f864a5971523154",
-    "tools/current_runtime/nested_options_int32_v1/compose.py": "66d8675bebaacebcb57c690a19802745890b1ee8daa9d93429d524d2a528223c",
-    "tools/current_runtime/nested_options_int32_v1/derive.py": "8c5f670a915b10e2361224a3b0a5763fc06b41fe4df3bf9d3c43992d9baa6490",
-    "tools/current_runtime/nested_options_int32_v1/build.py": "73513bd15f7d6b7c2711e4cbabc006cb3625c6685c718fb448b8180de821b52e",
-    "tests/nested_options_int32_v1/binding.py": "bfda1a11fc21a3bdecbc6c777013a26a4b52953ddb14abc452adca952fa57dd4",
+    "tools/current_runtime/nested_options_int32_v1/compose.py": "03fa81c17018a678b9f4b744b2a52c9fbeeb91911ab9c3bf106356e815985a50",
+    "tools/current_runtime/nested_options_int32_v1/derive.py": "5c486e72cfe7243ea5fa60ce49121dd38b707fc83cbd3d69132383dc68b09a2a",
+    "tools/current_runtime/nested_options_int32_v1/build.py": "3af7a21363326302c05b668109a8f512f8e5669d48de80463c9c522332fb8e3a",
+    "tests/nested_options_int32_v1/binding.py": "a6abaddeb4b238ffcbf0982007cbd05b3e93c4e74c4f706e601d9039c0953214",
     "tools/current_runtime/rankn_int32_dataflow_v1/patch.py": "f1fcf96e750e1915ff3b8798993b3b0d200fd4fb850bdbf6ae1d41ddf67e0f41",
     "tools/current_runtime/rankn_int32_dataflow_v1/kernels.hepta": "5c56680f4b297cbcdd004bf5cc000efc5ec93b9cf0751cecdf027b31635ee7de",
-    "tools/current_runtime/rankn_int32_dataflow_v1/source-edits.json": "d3ccc8bbc06a0d9ac4bb3c78d9c4566f9894080be9717d69634a0302f917198d"
+    "tools/current_runtime/rankn_int32_dataflow_v1/source-edits.json": "d3ccc8bbc06a0d9ac4bb3c78d9c4566f9894080be9717d69634a0302f917198d",
+    "tools/current_runtime/rankn_int32_fill_v1/patch.py": "3b86779f15add46a00bce29b17c266de6e630c3c01aabbdf070d6e62dbe22860",
+    "tools/current_runtime/rankn_int32_fill_v1/source-edits.json": "59ab198617f407a6dddd16c0c5514de62ccf76f7eb794951683b9a79b06dcf5b",
+    "tools/current_runtime/rankn_int32_fill_v1/index-admit.hepta": "95e5145b7579309cfe8d0d3c1a0004f5c49ca061a4d35c2e705aba55d1eccd5e",
+    "tools/current_runtime/rankn_int32_fill_v1/legacy-views-admit.hepta": "dd450b5b3d3d033d9b2c9d79d2ec2dc2d65a92b446cf2957593209a60064e175"
 }
 
 
@@ -122,7 +127,7 @@ def main():
               (ROOT / "tools/current_runtime/nested_options_int32_v1", HERE)
               for p in folder.glob("*.py")}
     need(actual == set(OWN) and len(actual) == 5, "entire five-file new Python entry inventory")
-    need(len(SOURCES) == 23 and len(set(SOURCES)) == len(SOURCES),
+    need(len(SOURCES) == 24 and len(set(SOURCES)) == len(SOURCES),
          "fixed full producer and checker Python census")
     for path, pin in FIXED.items():
         capture(ROOT / path, dict(sha256=pin))
@@ -162,6 +167,21 @@ def main():
          "four entire dataflow bodies and exact original inverses remain source-only")
     for path, fact in dataflow_proof["inputs"].items():
         capture(path, fact)
+    fill = load(ROOT / "tools/current_runtime/rankn_int32_fill_v1/patch.py",
+                "int32_complete_scoped_fill_source_preflight")
+    fill_proof = fill.check_sources()
+    need(fill_proof["status"] == "PASS_COMPLETE_INT32_FILL_STATIC_POLICY_INVERSES"
+         and fill_proof["full_private_fixed_policy_inverses"] == 2
+         and fill_proof["whole_existing_fill_function_inverse"]
+         and fill_proof["existing_Int32_scalar_word_policy_unchanged"]
+         and fill_proof["current_receiving_policy_must_be_copied_from_full_parent"]
+         and fill_proof["parent_reconstructed_by_this_patch"] is False
+         and fill_proof["native_executed"] is fill_proof["runtime_qualified"] is False,
+         "all fixed private fill policy inverses and unchanged scalar admission remain source-only")
+    for path, fact in fill_proof["inputs"].items():
+        capture(path, fact)
+    need(composer.FUNCTIONS == 2360 and composer.INTERMEDIATE_FUNCTIONS == 2357,
+         "explicit complete2357 intermediate and final2360 source populations")
     audit_edit = ledger["hooks"]["scalar_previous_dtype_audit"]["edits"]
     failures = 0
     before, after = audit_edit[0]["before"].encode(), audit_edit[0]["after"].encode()
@@ -178,12 +198,12 @@ def main():
                    "int32_complete_builder_source_preflight")
     body, builder_proof = builder.derive()
     need(builder_proof["complete_original_source_inverse"], "entire inherited cold-builder inverse")
-    ast.parse(body, filename="whole-derived2357-cold-driver")
+    ast.parse(body, filename="whole-derived2360-cold-driver")
     binding = load(HERE / "binding.py", "int32_complete_binding_source_preflight")
     need(binding.BINDING_DERIVATION["complete_original_source_inverse"],
          "entire inherited artifact and source reader inverse")
-    ast.parse(binding._derived, filename="whole-derived2357-cold-binding")
-    need(binding.PROFILES == {"nestedint32_2357": {"functions": 2357, "prefix": "hianestedint32"}},
+    ast.parse(binding._derived, filename="whole-derived2360-cold-binding")
+    need(binding.PROFILES == {"nestedint32_2360": {"functions": 2360, "prefix": "hianestedint32"}},
          "one explicit complete successor cold profile")
     for path, fact in records.items():
         need(identity(Path(path).read_bytes()) == fact, "all complete static producers unchanged")
@@ -197,6 +217,8 @@ def main():
         exact_receiving_hook_count=8, original_standalone_hook_count=9,
         unchanged_native_kernel_count=4, unchanged_scoped_constructor_count=2,
         unchanged_scoped_publication_count=3, complete_dataflow_source_preflight=dataflow_proof,
+        complete_fill_source_preflight=fill_proof, native_fill_changed_functions=1,
+        native_fill_private_functions=3, complete_prior2357_dataflow_layer_required=True,
         unchanged_internal_count_function_count=2,
         complete_internal_count_closures=count_closures,
         complete_audit_provenance_and_declaration_only_equivalence=True,

@@ -1,4 +1,4 @@
-"""Derive the complete2357 cold coordinator from the unshortened2345 builder."""
+"""Derive the complete2360 cold coordinator from the unshortened2345 builder."""
 import hashlib
 import importlib.util
 from pathlib import Path
@@ -7,15 +7,15 @@ HERE = Path(__file__).resolve().parent
 PREVIOUS = HERE.parent / "nested_options_logical_v1/derive.py"
 PREVIOUS_SHA = "09dce19cca5abd11de96470db576b9f7af130704c7b3171d1e20d0a4459538b8"
 ORIGINAL_SHA = "3055fff1dc3d454e3959260dc28071b8a596770c520ab755ec222a6bf1de73db"
-DERIVED_SHA = "d98fe2a6bd517fd5d8dd831c13a881456d220d06ca136e5e398d948a103bf9c1"
+DERIVED_SHA = "ffa4ded18daedea3e2ac83f4b2c9e2230831ba47f07fba508af30a9105e80069"
 EDITS = [
     [
         "\"\"\"Reconstruct all exact source donors and cold-build the complete nested logical2345 image.\"\"\"",
-        "\"\"\"Reconstruct all exact receiving and triangle donors and cold-build the complete Int32 successor.\"\"\""
+        "\"\"\"Reconstruct all exact receiving and triangle donors and cold-build the complete Int32 fill successor.\"\"\""
     ],
     [
         "FUNCTIONS = 2345\nPREFIX = \"hianestedlogical\"",
-        "FUNCTIONS = 2357\nPREFIX = \"hianestedint32\""
+        "FUNCTIONS = 2360\nPREFIX = \"hianestedint32\""
     ],
     [
         "schema=\"heptatorch.nested-options-logical.cold-build.v1\", status=\"BUILDING\",",
@@ -31,7 +31,7 @@ EDITS = [
     ],
     [
         "\"--owners\", partition / \"owners.hepta\", \"--name\", \"nested-options-logical2345-v1\",",
-        "\"--owners\", partition / \"owners.hepta\", \"--name\", \"nested-options-int32-2357-v1\","
+        "\"--owners\", partition / \"owners.hepta\", \"--name\", \"nested-options-int32-2360-v1\","
     ],
     [
         "status=\"PASS_NESTED_OPTIONS_LOGICAL_NATIVE_BUILD_ONLY\", native_application_built=True,",
@@ -43,7 +43,7 @@ EDITS = [
     ],
     [
         "            all_inputs_unchanged=True, source_constructor_mutation=False)",
-        "            all_inputs_unchanged=True, repository_source_constructor_files_modified=False,\n            inherited_factory_paths_extended=True, native_dataflow_functions_changed=4,\n            native_dataflow_literal_edits=5,\n            original_six_dtype_full_same_image_regressions_required=True)"
+        "            all_inputs_unchanged=True, repository_source_constructor_files_modified=False,\n            inherited_factory_paths_extended=True, native_dataflow_functions_changed=4,\n            native_dataflow_literal_edits=5,\n            native_fill_changed_functions=1, native_fill_private_functions=3,\n            original_six_dtype_full_same_image_regressions_required=True)"
     ]
 ]
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Cold-build the complete2357 pair through the unshortened inherited coordinator."""
+"""Cold-build the complete2360 pair through the unshortened inherited coordinator."""
 import hashlib
 import importlib.util
 from pathlib import Path
@@ -8,7 +8,7 @@ import types
 HERE = Path(__file__).resolve().parent
 path = HERE / "derive.py"
 raw = path.read_bytes()
-assert hashlib.sha256(raw).hexdigest() == "8c5f670a915b10e2361224a3b0a5763fc06b41fe4df3bf9d3c43992d9baa6490"
+assert hashlib.sha256(raw).hexdigest() == "5c486e72cfe7243ea5fa60ce49121dd38b707fc83cbd3d69132383dc68b09a2a"
 spec = importlib.util.spec_from_file_location("nested_int32_complete_builder_derivation", path)
 adapter = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(adapter)

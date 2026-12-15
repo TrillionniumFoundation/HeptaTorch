@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Compose exact Int32 factories and a fully inverted dataflow layer onto nested logical2345."""
+"""Compose complete Int32 factory, dataflow and scoped fill layers onto nested logical2345."""
 import argparse
 import hashlib
 import importlib.util
@@ -12,7 +12,8 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 CURRENT = ROOT / "tools/current_runtime"
 HEADER = b"hia-asm.v1 hepta.hia.program.v8 heptatorch_runtime\n"
-FUNCTIONS = 2357
+FUNCTIONS = 2360
+INTERMEDIATE_FUNCTIONS = 2357
 PARENT_SOURCE_SHA = "f68cb81800bde1054ef55720ff374e2f8def42c2c3ec6873570325fb924a1923"
 PREFIX = "hianestedint32"
 OPCODE = 60015
@@ -38,7 +39,11 @@ MODULES = {
     "integrated_is_set_to1317_v1/rng03.hepta": "7c32981c916bc277e16221cce1c3dd2381ce0018642e21b20836d861cf585865",
     "rankn_int32_dataflow_v1/patch.py": "f1fcf96e750e1915ff3b8798993b3b0d200fd4fb850bdbf6ae1d41ddf67e0f41",
     "rankn_int32_dataflow_v1/kernels.hepta": "5c56680f4b297cbcdd004bf5cc000efc5ec93b9cf0751cecdf027b31635ee7de",
-    "rankn_int32_dataflow_v1/source-edits.json": "d3ccc8bbc06a0d9ac4bb3c78d9c4566f9894080be9717d69634a0302f917198d"
+    "rankn_int32_dataflow_v1/source-edits.json": "d3ccc8bbc06a0d9ac4bb3c78d9c4566f9894080be9717d69634a0302f917198d",
+    "rankn_int32_fill_v1/patch.py": "3b86779f15add46a00bce29b17c266de6e630c3c01aabbdf070d6e62dbe22860",
+    "rankn_int32_fill_v1/source-edits.json": "59ab198617f407a6dddd16c0c5514de62ccf76f7eb794951683b9a79b06dcf5b",
+    "rankn_int32_fill_v1/index-admit.hepta": "95e5145b7579309cfe8d0d3c1a0004f5c49ca061a4d35c2e705aba55d1eccd5e",
+    "rankn_int32_fill_v1/legacy-views-admit.hepta": "dd450b5b3d3d033d9b2c9d79d2ec2dc2d65a92b446cf2957593209a60064e175"
 }
 FIXED = {
     "captured": dict(bytes=7169806, sha256="ed8272fe5c1fd35f5cf494f69305d04eb237660f96dacd5d56c865bb52d3c0b3"),
@@ -316,7 +321,7 @@ def compose(parent, parent_admission, captured, owned, triangle_base,
     after = primitives.functions(candidate)
     expected_added = set(added) | {FALLBACK}
     changed_names = {name for name in before if before[name] != after[name]}
-    need(len(after) == FUNCTIONS and set(after) == set(before) | expected_added
+    need(len(after) == INTERMEDIATE_FUNCTIONS and set(after) == set(before) | expected_added
          and changed_names == set(ledger["hooks"]) | {"command"},
          "exact2357 source contains only twelve additions and eight declared hooks plus router")
     need(all(after[name] == body for name, body in added.items()),
@@ -424,7 +429,7 @@ def compose(parent, parent_admission, captured, owned, triangle_base,
     dataflow_names = ("rankn_create_from_wire", "rankn_copy_contiguous",
                       "rankn_logical230_tensor", "rankn_logical231_tensor")
     need(tuple(dataflow.NAMES) == dataflow_names
-         and tuple(after) == tuple(factory_functions) and len(after) == FUNCTIONS
+         and tuple(after) == tuple(factory_functions) and len(after) == INTERMEDIATE_FUNCTIONS
          and dataflow_proof["parent"] == identity(factory_source)
          and dataflow_proof["source"] == identity(candidate)
          and dataflow_proof["complete_parent_inverse"]
@@ -458,12 +463,86 @@ def compose(parent, parent_admission, captured, owned, triangle_base,
     need(final_changed_names == changed_names | set(dataflow_names)
          and len(final_changed_names) == 13
          and HEADER + b"".join(after.values()) == candidate,
-         "exact final2357 extent with twelve additions and thirteen explicit parent body changes")
+         "exact intermediate2357 extent with twelve additions and thirteen explicit parent body changes")
     need(primitives.external(after) == primitives.external(before),
          "final dataflow image has no new external runtime dependency")
     for name, body in after.items():
         parser.check_ssa(name, body)
         need(len(primitives.abi(body)["parameters"]) <= 16, "final full native function argument bound")
+    dataflow_call_audit = calls.audit(after, calls.functions(rng))
+
+    # Preserve the complete2357 factory/dataflow inverses above before adding
+    # the separate private fill policies. The original2323 donor is unchanged.
+    dataflow_source, dataflow_functions = candidate, after
+    dataflow_changed_names = set(final_changed_names)
+    fill = load(CURRENT / "rankn_int32_fill_v1/patch.py",
+                "nested_int32_complete_private_fill_policy")
+    candidate, fill_proof = fill.apply(dataflow_source, INTERMEDIATE_FUNCTIONS)
+    capture_proof(fill_proof)
+    after = primitives.functions(candidate)
+    fill_names = ("rankn_int32_fill_index_admit", "rankn_int32_fill_legacy_views_admit",
+                  "rankn_int32_fill_views_admit")
+    need(tuple(fill.ADDED) == fill_names and tuple(fill.CHANGED) == ("rankn_fill_tensor",)
+         and fill_proof["status"] == "PASS_COMPLETE_INT32_FILL_SOURCE_AND_POLICY_INVERSES"
+         and fill_proof["parent"] == identity(dataflow_source)
+         and fill_proof["source"] == identity(candidate)
+         and fill_proof["parent_functions"] == INTERMEDIATE_FUNCTIONS
+         and fill_proof["functions"] == FUNCTIONS
+         and fill_proof["complete_parent_inverse"]
+         and fill_proof["added_functions"] == list(fill_names)
+         and fill_proof["changed_functions"] == ["rankn_fill_tensor"]
+         and fill_proof["new_opcodes"] == []
+         and fill_proof["global_index_and_view_admission_unchanged"]
+         and fill_proof["existing_Int32_scalar_word_policy_unchanged"]
+         and fill_proof["original_allocation_and_write_preflight_and_version_predicates_preserved"],
+         "complete scoped fill source and original policy inverses on the exact2357 intermediate")
+    need(tuple(after) == (*dataflow_functions, *fill_names)
+         and len(after) == FUNCTIONS
+         and set(after) == set(dataflow_functions) | set(fill_names)
+         and {name for name in dataflow_functions if after[name] != dataflow_functions[name]}
+             == {"rankn_fill_tensor"},
+         "only three private policies and the original fill admission callee change")
+
+    # Independently reverse the actual final bytes through all three layers.
+    fill_tail = b"".join(after[name] for name in fill_names)
+    need(candidate.endswith(fill_tail), "entire final private fill append region")
+    restored_dataflow = candidate[:-len(fill_tail)]
+    restored_dataflow = primitives.once(restored_dataflow, after["rankn_fill_tensor"],
+                                       dataflow_functions["rankn_fill_tensor"])
+    need(restored_dataflow == dataflow_source,
+         "entire2360 source recovers every original2357 dataflow byte")
+    restored_factory = restored_dataflow
+    for name in reversed(dataflow_names):
+        restored_factory = primitives.once(restored_factory, dataflow_functions[name],
+                                           factory_functions[name])
+    need(restored_factory == factory_source and restored_factory.endswith(tail),
+         "complete final source recovers the original factory image and appended region")
+    restored_parent = restored_factory[:-len(tail)]
+    restored_parent = primitives.once(restored_parent, router,
+        primitives.rename(after[FALLBACK], FALLBACK, "command"))
+    for name in reversed(ledger["hooks"]):
+        restored_parent = primitives.once(restored_parent, after[name], before[name])
+    need(restored_parent == parent_raw,
+         "complete final fill, dataflow and factory inverses recover every original2345 byte")
+    need(all(after[name] == dataflow_functions[name] for name in
+             (*added, *ledger["hooks"], "command", FALLBACK, *dataflow_names)),
+         "every original2323 donor contribution and all four admitted dataflow bodies remain unchanged")
+    need(all(after[name] == dataflow_functions[name] for name in shared),
+         "all imported factory dependency bodies remain unchanged by the scoped fill layer")
+    final_changed_names = {name for name in before if before[name] != after[name]}
+    need(final_changed_names == dataflow_changed_names | {"rankn_fill_tensor"}
+         and len(final_changed_names) == 14
+         and len(expected_added | set(fill_names)) == 15
+         and HEADER + b"".join(after.values()) == candidate,
+         "exact final2360 extent with fifteen additions and fourteen original2345 body changes")
+    need(primitives.external(after) == primitives.external(before),
+         "final scoped fill image has no new external runtime dependency")
+    for name, body in after.items():
+        parser.check_ssa(name, body)
+        need(len(primitives.abi(body)["parameters"]) <= 16, "final fill native function argument bound")
+        need(not set(primitives.direct(body)) & {"ua_family", "tosgd_family"}
+             and not re.search(rb'const\(\) \{"value":4088\}', body),
+             "complete final image has no isolated session-family selector")
     call_audit = calls.audit(after, calls.functions(rng))
     capture(HERE / "compose.py")
     for path, fact in inputs.items():
@@ -479,14 +558,21 @@ def compose(parent, parent_admission, captured, owned, triangle_base,
         complete_parent_inverse=True, complete_original_int32_donor_inverse=True,
         complete_original_indices2313_inverse=True, complete_independent_triangle_source_inverse=True,
         all_complete_receiving_and_donor_admissions_reexecuted=True,
-        added_functions=sorted(expected_added), changed_parent_functions=sorted(final_changed_names),
+        added_functions=sorted(expected_added | set(fill_names)), changed_parent_functions=sorted(final_changed_names),
         unchanged_parent_functions=len(before)-len(final_changed_names),
-        factory_source=identity(factory_source),
+        factory_source=identity(factory_source), factory_functions=INTERMEDIATE_FUNCTIONS,
+        factory_added_functions=sorted(expected_added),
+        dataflow_source=identity(dataflow_source), dataflow_functions=INTERMEDIATE_FUNCTIONS,
+        dataflow_changed_parent_functions=sorted(dataflow_changed_names),
+        dataflow_unchanged_parent_functions=len(before)-len(dataflow_changed_names),
         factory_changed_parent_functions=sorted(changed_names),
         factory_unchanged_parent_functions=len(before)-len(changed_names),
         factory_complete_parent_inverse=True, complete_final_dataflow_parent_inverse=True,
         complete_final_to_original2345_source_inverse=True,
         complete_final_int32_dataflow_proof=dataflow_proof,
+        complete_dataflow_to_factory_source_inverse=True, complete_final_fill_parent_inverse=True,
+        complete_final_fill_to_original2345_source_inverse=True,
+        complete_final_int32_fill_proof=fill_proof,
         exact_receiving_hook_inverses=hook_proofs,
         complete_audit_equivalence=equivalent, complete_audit_provenance_replayed=True,
         original_donor_hook_reconstruction_origins=donor_hook_origins,
@@ -506,9 +592,12 @@ def compose(parent, parent_admission, captured, owned, triangle_base,
         output_rank=2, output_pair_limit=8388608,
         explicit_counter_semantics="unchanged original32-bit wrap and signed64 comparisons",
         inherited_dispatch_bodies_scanned=len(dispatch), inherited_opcode_collisions=collisions,
-        complete_factory_call_audit=factory_call_audit, complete_call_audit=call_audit, inputs=inputs,
+        complete_factory_call_audit=factory_call_audit,
+        complete_dataflow_call_audit=dataflow_call_audit, complete_call_audit=call_audit, inputs=inputs,
         inherited_factory_paths_extended=True, original_six_dtype_full_same_image_regressions_required=True,
         general_Int32_constructor_source_admitted=True, Int32_logical_source_admitted=True,
+        private_Int32_fill_source_admitted=True, native_fill_changed_functions=1,
+        native_fill_private_functions=3, fill_mutation_opcode=163,
         Int32_arithmetic_admitted=False, private_dtype3_admitted=False,
         source_only=True, native_built=False, native_executed=False, actual_Torch_executed=False,
         original_receiving_populations_executed_on_this_image=False,

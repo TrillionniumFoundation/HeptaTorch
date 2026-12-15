@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Bind every original source, artifact and process of the complete2357 cold pair."""
+"""Bind every original source, artifact and process of the complete2360 cold pair."""
 import hashlib as _hashlib
 import importlib.util as _util
 from pathlib import Path as _Path
@@ -18,12 +18,12 @@ LOGICAL_BINDING_DERIVATION = _previous.BINDING_DERIVATION
 _edits = [
     [
         "2345",
-        "2357",
+        "2360",
         10
     ],
     [
-        "nestedlogical2357",
-        "nestedint32_2357",
+        "nestedlogical2360",
+        "nestedint32_2360",
         2
     ],
     [
@@ -72,13 +72,13 @@ _edits = [
         1
     ],
     [
-        "\"explicit corrected dual2357 regression profile\"",
-        "\"explicit nested Int32-2357 source/cold profile\"",
+        "\"explicit corrected dual2360 regression profile\"",
+        "\"explicit nested Int32-2360 source/cold profile\"",
         1
     ],
     [
         "         and candidate[\"all_inputs_unchanged\"] and candidate[\"old_native_qualification_transferred\"] is False,\n",
-        "         and candidate[\"all_inputs_unchanged\"] and candidate[\"old_native_qualification_transferred\"] is False\n         and candidate[\"repository_source_constructor_files_modified\"] is False\n         and candidate[\"inherited_factory_paths_extended\"] is True\n         and candidate[\"native_dataflow_functions_changed\"] == 4\n         and candidate[\"native_dataflow_literal_edits\"] == 5\n         and candidate[\"original_six_dtype_full_same_image_regressions_required\"] is True\n         and \"source_constructor_mutation\" not in candidate,\n",
+        "         and candidate[\"all_inputs_unchanged\"] and candidate[\"old_native_qualification_transferred\"] is False\n         and candidate[\"repository_source_constructor_files_modified\"] is False\n         and candidate[\"inherited_factory_paths_extended\"] is True\n         and candidate[\"native_dataflow_functions_changed\"] == 4\n         and candidate[\"native_dataflow_literal_edits\"] == 5\n         and candidate[\"native_fill_changed_functions\"] == 1\n         and candidate[\"native_fill_private_functions\"] == 3\n         and candidate[\"original_six_dtype_full_same_image_regressions_required\"] is True\n         and \"source_constructor_mutation\" not in candidate,\n",
         1
     ]
 ]
@@ -92,7 +92,7 @@ for _before, _after, _count in reversed(_edits):
     _a, _b = _before.encode(), _after.encode()
     assert _inverse.count(_b) == _count
     _inverse = _inverse.replace(_b, _a)
-assert _inverse == _original_bytes and _hashlib.sha256(_derived).hexdigest() == "8aa52f6082434c1bc1a5ef37da82111f4ee97db7bf0ec57ca7cf2deccf789a41"
+assert _inverse == _original_bytes and _hashlib.sha256(_derived).hexdigest() == "145028f2b77c1d7287f1c801b786d0276c4ca4092ccd7f8a3b6a30b300b20692"
 BINDING_DERIVATION = dict(
     original_sha256=_hashlib.sha256(_original_bytes).hexdigest(),
     derived_sha256=_hashlib.sha256(_derived).hexdigest(),
@@ -101,6 +101,6 @@ BINDING_DERIVATION = dict(
     explicit_edits=[dict(before=a, after=b, count=n) for a, b, n in _edits],
     all_original_source_artifact_process_inode_and_cold_pair_predicates_preserved=True,
     numerical_qualification_transferred=False)
-exec(compile(_derived, str(_previous_path) + ":nested-int32-2357-admission", "exec",
+exec(compile(_derived, str(_previous_path) + ":nested-int32-2360-admission", "exec",
              dont_inherit=True, optimize=0), globals())
 assert _previous_path.read_bytes() == _previous_bytes
