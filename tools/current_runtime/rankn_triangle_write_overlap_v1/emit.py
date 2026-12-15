@@ -78,6 +78,64 @@ def result(f,label,number):
     f.block(label,[])
     f.ret(f.const(number))
 
+def layout_prune(source):
+    """Remove only proven-unreachable clone blocks, retaining a full inverse."""
+    def require(value, message):
+        if not value:
+            raise ValueError(message)
+    def identify(value):
+        raw=value.encode()
+        return dict(bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest())
+    def blocks(value):
+        matches=list(re.finditer(r'^block ([A-Za-z_][A-Za-z0-9_]*)\(',value,re.M))
+        require(matches and value.endswith('end\n'),'complete layout block source')
+        header=value[:matches[0].start()]
+        rows={m[1]:value[m.start():matches[i+1].start() if i+1<len(matches) else len(value)-4]
+              for i,m in enumerate(matches)}
+        require(len(rows)==len(matches) and header+''.join(rows.values())+'end\n'==value,
+                'unique complete layout blocks without hidden source')
+        return header,rows
+    header,original=blocks(source)
+    edges={}
+    for name,body in original.items():
+        terminal=body.splitlines()[-1].strip()
+        branch=re.fullmatch(r'branch [A-Za-z_][A-Za-z0-9_]* ([A-Za-z_][A-Za-z0-9_]*)\([^)]*\) ([A-Za-z_][A-Za-z0-9_]*)\([^)]*\)',terminal)
+        jump=re.fullmatch(r'jump ([A-Za-z_][A-Za-z0-9_]*)\([^)]*\)',terminal)
+        if branch:
+            targets=list(branch.groups())
+        elif jump:
+            targets=[jump[1]]
+        else:
+            require(terminal.startswith('ret('),'complete layout terminal')
+            targets=[]
+        require(all(target in original for target in targets),'every layout edge resolves')
+        edges[name]=targets
+    reachable=set()
+    pending=['start']
+    while pending:
+        name=pending.pop()
+        if name not in reachable:
+            require(name in original,'declared layout entry exists')
+            reachable.add(name)
+            pending.extend(edges[name])
+    removed=[name for name in original if name not in reachable]
+    require(removed==['storage','offsets','stride_bases','strides','varying',
+                     'compare_stride','next_stride','unsupported'],
+            'only the eight proven-unreachable legacy alias blocks are removed')
+    pruned=header+''.join(body for name,body in original.items() if name in reachable)+'end\n'
+    new_header,retained=blocks(pruned)
+    require(new_header==header and list(retained)==[name for name in original if name in reachable],
+            'all original live layout blocks and their order retained')
+    inverse=new_header+''.join(retained[name] if name in retained else original[name]
+                              for name in original)+'end\n'
+    require(inverse==source,'complete expanded layout source recovered byte for byte')
+    proof=dict(status='PASS_COMPLETE_EXPANDED_LAYOUT_SOURCE_INVERSE',
+        original_expanded_layout=identify(source),emitted_layout=identify(pruned),
+        reachable_blocks=list(retained),removed_unreachable_blocks={name:identify(original[name]) for name in removed},
+        complete_original_expanded_layout_inverse=True,live_blocks_unchanged=True,
+        only_unreachable_blocks_removed=True)
+    return pruned,proof
+
 functions=[]
 original_raw=ORIGINAL.read_bytes()
 assert hashlib.sha256(original_raw).hexdigest()==SOURCE_SHA
@@ -86,6 +144,7 @@ layout=original['rankn_triwrite60013_layout'].replace('fn rankn_triwrite60013_la
 old='storage(sh_s,sh_source,sh_target,sh_rank,sh_source_pointer,sh_target_pointer,sh_source_shape)'
 assert layout.count(old)==1
 layout=layout.replace(old,'good()',1)
+layout,layout_pruning=layout_prune(layout)
 functions.append(layout)
 
 # Geometry0=metadata-only canonicalization;1=direct;2=contiguous source copy.
@@ -292,6 +351,88 @@ s,source,target,canonical,direct,action,diagonal=f.block('write',args('s','sourc
 f.ret(f.own('visit',s,source,target,canonical,direct,action,diagonal,f.const(1)))
 result(f,'failed',0);functions.append(f.done())
 
+# For contiguous temporary -> target copy_, TensorIterator inserts original axes
+# from inner to outer. On varying positive-stride axes its order is the tuple
+# (target stride, extent, -original axis). Singleton axes contribute no offset.
+# The source is an owned contiguous tensor, so every copied value remains native.
+def copyback_key_less(f,s,target,left,right):
+    shape=f.call('rankn_shape_base',s,target)
+    strides=f.call('rankn_stride_base',s,target)
+    ld=f.op('int.mul.wrap',left,f.const(8));rd=f.op('int.mul.wrap',right,f.const(8))
+    ls=f.call('getw',s,f.op('int.add.wrap',strides,ld));rs=f.call('getw',s,f.op('int.add.wrap',strides,rd))
+    ln=f.call('getw',s,f.op('int.add.wrap',shape,ld));rn=f.call('getw',s,f.op('int.add.wrap',shape,rd))
+    dimension=f.op('bool.or',f.op('compare.lt',ln,rn),
+        f.op('bool.and',f.op('compare.eq',ln,rn),f.op('compare.gt',left,right)))
+    return f.op('bool.or',f.op('compare.lt',ls,rs),
+        f.op('bool.and',f.op('compare.eq',ls,rs),dimension))
+
+f=Function('copyback',args('s','source','target'))
+s,source,target=f.start
+f.jump('pass',[s,source,target,f.const(0)])
+s,source,target,write=f.block('pass',args('s','source','target','write'))
+f.jump('items',[s,source,target,write,f.const(0)])
+s,source,target,write,index=f.block('items',args('s','source','target','write','index'))
+p=f.call('dptr',s,source);count=f.load(s,p,8)
+f.branch(f.op('compare.lt',index,count),'begin',[s,source,target,write,index],'pass_done',[s,source,target,write])
+s,source,target,write,index=f.block('begin',args('s','source','target','write','index'))
+p=f.call('dptr',s,target);rank=f.load(s,p)
+f.jump('axes',[s,source,target,write,index,index,f.const(0),rank])
+s,source,target,write,index,remaining,logical,previous=f.block('axes',args('s','source','target','write','index','remaining','logical','previous'))
+p=f.call('dptr',s,target);rank=f.load(s,p)
+f.jump('scan',[s,source,target,write,index,remaining,logical,previous,f.const(0),rank])
+s,source,target,write,index,remaining,logical,previous,axis,best=f.block('scan',args('s','source','target','write','index','remaining','logical','previous','axis','best'))
+p=f.call('dptr',s,target);rank=f.load(s,p)
+values=[s,source,target,write,index,remaining,logical,previous,axis,best]
+f.branch(f.op('compare.lt',axis,rank),'candidate',values,'selected',[s,source,target,write,index,remaining,logical,best])
+s,source,target,write,index,remaining,logical,previous,axis,best=f.block('candidate',args('s','source','target','write','index','remaining','logical','previous','axis','best'))
+shape=f.call('rankn_shape_base',s,target)
+size=f.call('getw',s,f.op('int.add.wrap',shape,f.op('int.mul.wrap',axis,f.const(8))))
+values=[s,source,target,write,index,remaining,logical,previous,axis,best]
+nextvalues=values[:-2]+[f.op('int.add.wrap',axis,f.const(1)),best]
+f.branch(f.op('compare.gt',size,f.const(1)),'eligible',values,'scan',nextvalues)
+s,source,target,write,index,remaining,logical,previous,axis,best=f.block('eligible',args('s','source','target','write','index','remaining','logical','previous','axis','best'))
+p=f.call('dptr',s,target);rank=f.load(s,p)
+values=[s,source,target,write,index,remaining,logical,previous,axis,best]
+f.branch(f.op('compare.eq',previous,rank),'choose',values,'after_previous',values)
+s,source,target,write,index,remaining,logical,previous,axis,best=f.block('after_previous',args('s','source','target','write','index','remaining','logical','previous','axis','best'))
+allowed=copyback_key_less(f,s,target,previous,axis)
+values=[s,source,target,write,index,remaining,logical,previous,axis,best]
+nextvalues=values[:-2]+[f.op('int.add.wrap',axis,f.const(1)),best]
+f.branch(allowed,'choose',values,'scan',nextvalues)
+s,source,target,write,index,remaining,logical,previous,axis,best=f.block('choose',args('s','source','target','write','index','remaining','logical','previous','axis','best'))
+p=f.call('dptr',s,target);rank=f.load(s,p)
+values=[s,source,target,write,index,remaining,logical,previous,axis,best]
+nextvalues=values[:-2]+[f.op('int.add.wrap',axis,f.const(1)),axis]
+f.branch(f.op('compare.eq',best,rank),'scan',nextvalues,'compare_best',values)
+s,source,target,write,index,remaining,logical,previous,axis,best=f.block('compare_best',args('s','source','target','write','index','remaining','logical','previous','axis','best'))
+earlier=copyback_key_less(f,s,target,axis,best)
+selected=f.emit('u64','select',earlier,axis,best)
+f.jump('scan',[s,source,target,write,index,remaining,logical,previous,f.op('int.add.wrap',axis,f.const(1)),selected])
+s,source,target,write,index,remaining,logical,best=f.block('selected',args('s','source','target','write','index','remaining','logical','best'))
+p=f.call('dptr',s,target);rank=f.load(s,p)
+f.branch(f.op('compare.eq',best,rank),'complete_index',[s,source,target,write,index,remaining,logical],'coordinate',[s,source,target,write,index,remaining,logical,best])
+s,source,target,write,index,remaining,logical,axis=f.block('coordinate',args('s','source','target','write','index','remaining','logical','axis'))
+shape=f.call('rankn_shape_base',s,target);strides=f.call('rankn_stride_base',s,source)
+delta=f.op('int.mul.wrap',axis,f.const(8))
+size=f.call('getw',s,f.op('int.add.wrap',shape,delta))
+stride=f.call('getw',s,f.op('int.add.wrap',strides,delta))
+quotient=f.op('int.div.checked',remaining,size)
+coordinate=f.op('int.sub.wrap',remaining,f.op('int.mul.wrap',quotient,size))
+p=f.call('dptr',s,source);count=f.load(s,p,8)
+position=f.own('advance',logical,coordinate,stride,count)
+f.branch(f.op('compare.ne',position,f.const(0)),'axes',
+    [s,source,target,write,index,quotient,f.op('int.sub.wrap',position,f.const(1)),axis],'corrupt',[s])
+s,source,target,write,index,remaining,logical=f.block('complete_index',args('s','source','target','write','index','remaining','logical'))
+p=f.call('dptr',s,source);count=f.load(s,p,8)
+safe=f.op('bool.and',f.op('compare.eq',remaining,f.const(0)),f.op('compare.lt',logical,count))
+f.branch(safe,'element',[s,source,target,write,index,logical],'corrupt',[s])
+s,source,target,write,index,logical=f.block('element',args('s','source','target','write','index','logical'))
+out=f.call('rankn_triwrite60013_element',s,source,target,logical,f.const(1),f.const(9223372036854775807),write)
+f.branch(f.op('compare.eq',out,f.const(1)),'items',[s,source,target,write,f.op('int.add.wrap',index,f.const(1))],'failed',[])
+s,source,target,write=f.block('pass_done',args('s','source','target','write'))
+f.branch(f.op('compare.eq',write,f.const(0)),'pass',[s,source,target,f.const(1)],'good',[])
+result(f,'good',1);result(f,'failed',0);error(f);functions.append(f.done())
+
 # Temporary is a published native tensor and is released before Version commit.
 f=Function('temporary',args('s','source','target','action','diagonal','copyback'))
 s,source,target,action,diagonal,copyback=f.start
@@ -305,12 +446,9 @@ s,target,action,diagonal,copyback,startnode,node=f.block('publish',args('s','tar
 handle=f.call('rankn_created_result',s,node,startnode)
 f.branch(f.op('compare.ne',handle,f.const(0)),'kind',[s,target,action,diagonal,copyback,node,handle],'failed',[])
 s,target,action,diagonal,copyback,node,handle=f.block('kind',args('s','target','action','diagonal','copyback','node','handle'))
-f.branch(f.op('compare.eq',copyback,f.const(1)),'copyback_preflight',[s,target,node,handle],'source_copy',[s,target,action,diagonal,node,handle])
-s,target,node,handle=f.block('copyback_preflight',args('s','target','node','handle'))
-checked=f.call('rankn_triwrite60013_visit',s,node,target,f.const(1),f.const(9223372036854775807),f.const(0))
-f.branch(f.op('compare.eq',checked,f.const(1)),'copyback_write',[s,target,node,handle],'failed',[])
-s,target,node,handle=f.block('copyback_write',args('s','target','node','handle'))
-out=f.call('rankn_triwrite60013_visit',s,node,target,f.const(1),f.const(9223372036854775807),f.const(1))
+f.branch(f.op('compare.eq',copyback,f.const(1)),'copyback',[s,target,node,handle],'source_copy',[s,target,action,diagonal,node,handle])
+s,target,node,handle=f.block('copyback',args('s','target','node','handle'))
+out=f.own('copyback',s,node,target)
 f.branch(f.op('compare.eq',out,f.const(1)),'drop',[s,handle],'failed',[])
 s,target,action,diagonal,node,handle=f.block('source_copy',args('s','target','action','diagonal','node','handle'))
 out=f.own('execute',s,node,target,f.const(0),f.const(0),action,diagonal)
@@ -368,7 +506,7 @@ kernel=''.join(functions).encode()
 matches=list(re.finditer(rb'^fn ([A-Za-z_][A-Za-z0-9_]*)\([^\n]*\n[\s\S]*?^end\n',kernel,re.M))
 assert b''.join(m[0] for m in matches)==kernel
 names={m[1].decode() for m in matches}
-assert len(matches)==len(names)==len(functions)==14
+assert len(matches)==len(names)==len(functions)==15
 assert all(name.startswith(PREFIX) for name in names)
 calls=set(re.findall(rb'"function":"([A-Za-z_][A-Za-z0-9_]*)"',kernel))
 assert all(name.decode() in names for name in calls if name.decode().startswith(PREFIX))
@@ -378,13 +516,14 @@ HERE.mkdir(parents=True,exist_ok=False)
 (HERE/'emitter.py').write_bytes(EMITTER_RAW)
 proof=dict(schema='heptatorch.triangle-write-overlap.hia-emission.v1',
     status='PASS_COMPLETE_HIA_EMISSION_ONLY',
-    original=dict(path=str(ORIGINAL),bytes=len(original_raw),sha256=SOURCE_SHA),
+    original=dict(path=ORIGINAL.relative_to(REPO).as_posix(),bytes=len(original_raw),sha256=SOURCE_SHA),
     emitter=dict(bytes=len(EMITTER_RAW),sha256=hashlib.sha256(EMITTER_RAW).hexdigest()),
     kernels=dict(bytes=len(kernel),sha256=hashlib.sha256(kernel).hexdigest()),
     functions={m[1].decode():dict(bytes=len(m[0]),sha256=hashlib.sha256(m[0]).hexdigest()) for m in matches},
     dependencies=sorted(name.decode() for name in calls if name.decode() not in names),
     parent_sha256='b7115fe28db4ded7c49e9af18fd78dfde6f8aed69c6598d6fa968528bcbe21dc',
-    parent_functions=2330,expected_composed_functions=2345,
+    parent_functions=2330,expected_composed_functions=2346,
+    layout_pruning=layout_pruning,
     original_kernel_unchanged=True,host_tensor_arithmetic=False,
     original_population_modified=False,native_compiler_executed=False,native_runtime_executed=False,
     actual_torch_comparison=False,all_1008_diagnostic_gaps_closed=False,

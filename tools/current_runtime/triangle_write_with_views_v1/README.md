@@ -1,6 +1,6 @@
 # Combined native triangular overlap writes and true views
 
-This package composes the two independent HIA additions over the exact corrected 2,330-function triangular-write parent. The result is a 2,349-function candidate: fourteen overlap-write functions, their preserved original router, three unchanged true-view functions, and their preserved preceding router. No intermediate 2,345-function native image is reused or needed.
+This package composes the two independent HIA additions over the exact corrected 2,330-function triangular-write parent. The result is a 2,350-function candidate: fifteen overlap-write functions, their preserved original router, three unchanged true-view functions, and their preserved preceding router. No intermediate 2,346-function native image is reused or needed.
 
 ## Source and build contract
 

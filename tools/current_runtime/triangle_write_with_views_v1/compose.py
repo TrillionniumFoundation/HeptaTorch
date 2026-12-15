@@ -9,7 +9,7 @@ import tempfile
 
 HERE = Path(__file__).resolve().parent
 OVERLAP = HERE.parent / "rankn_triangle_write_overlap_v1/compose.py"
-OVERLAP_BLOB = "0907d2ac2686982d09ec8a2d134c424b0357ce05"
+OVERLAP_BLOB = "2e90ab2d3e3f1d1d73f0909c727165d4dd59b788"
 STRIDED = HERE.parent / "rankn_strided_view_v1/compose.py"
 STRIDED_SHA = "647fd70641bcbe12fab7b987005dec96f699af6c4bc6fb80c88c877c42f346a5"
 STRIDED_KERNEL = HERE.parent / "rankn_strided_view_v1/kernels.hepta"
@@ -58,7 +58,7 @@ def compose(parent):
          and inner_report["complete_parent_inverse"] is True
          and inner_report["parent"] == identity(original)
          and inner_report["source"] == identity(middle)
-         and inner_report["functions"] == 2345,
+         and inner_report["functions"] == 2346,
          "complete frozen overlap composition and whole2330 inverse")
 
     strided_original = STRIDED.read_bytes()
@@ -70,9 +70,9 @@ def compose(parent):
         ('PARENT_SHA256 = "c557f392d5e0c56e37fe03296dc1d8cbe579f54ab4a15e1106dafd7283fea60e"',
          'PARENT_SHA256 = "' + sha(middle) + '"'),
         ("PARENT_BYTES = 7224098", "PARENT_BYTES = " + str(len(middle))),
-        ("PARENT_FUNCTIONS = 2322", "PARENT_FUNCTIONS = 2345"),
-        ("and len(after) == 2326", "and len(after) == 2349"),
-        ('"complete common2322 function census"', '"complete overlap2345 function census"'),
+        ("PARENT_FUNCTIONS = 2322", "PARENT_FUNCTIONS = 2346"),
+        ("and len(after) == 2326", "and len(after) == 2350"),
+        ('"complete common2322 function census"', '"complete overlap2346 function census"'),
     )
     derived = strided_original
     for old, new in edits:
@@ -91,7 +91,7 @@ def compose(parent):
     # The intermediate is generated from the full original parent during each
     # readback. It is a value, never an external original input or reused binary.
     with tempfile.TemporaryDirectory(prefix="heptatorch-write-views-") as directory:
-        generated = Path(directory) / "overlap2345.hepta"
+        generated = Path(directory) / "overlap2346.hepta"
         generated.write_bytes(middle)
         source, outer_report = namespace["compose"](generated)
         temporary_key = str(generated.resolve(strict=True))
@@ -106,21 +106,21 @@ def compose(parent):
          and outer_report["complete_parent_inverse"] is True
          and outer_report["parent"] == identity(middle)
          and outer_report["source"] == identity(source)
-         and outer_report["functions"] == 2349,
-         "complete frozen true-view composition and whole2345 inverse")
+         and outer_report["functions"] == 2350,
+         "complete frozen true-view composition and whole2346 inverse")
     after = h.functions(source)
     middle_functions = h.functions(middle)
     added = [*inner_report["added_functions"], *outer_report["added_functions"]]
-    need(len(added) == len(set(added)) == 19
-         and set(after) == set(before) | set(added) and len(after) == 2349,
-         "complete final2349 population and exact19 function addition")
+    need(len(added) == len(set(added)) == 20
+         and set(after) == set(before) | set(added) and len(after) == 2350,
+         "complete final2350 population and exact20 function addition")
     need([name for name in before if before[name] != after[name]] == ["command"],
          "every inherited non-router2330 function byte-identical")
     view_functions = h.functions(strided_kernel)
     need(all(after[name] == body for name, body in view_functions.items()),
          "every complete frozen60014 HIA function preserved")
     need(all(after[name] == middle_functions[name] for name in inner_report["added_functions"]),
-         "all fourteen overlap functions and retained original router unchanged")
+         "all fifteen overlap functions and retained original router unchanged")
     outer_suffix = strided_kernel + after[namespace["FALLBACK"]]
     need(source.endswith(outer_suffix), "exact outer source suffix")
     recovered_middle = h.once(source[:-len(outer_suffix)], namespace["DISPATCH"],
@@ -154,10 +154,10 @@ def compose(parent):
     report = dict(
         schema="heptatorch.triangle-write-with-views.source.v1",
         status="PASS_COMPLETE_SOURCE_INVERSE", parent=identity(original), source=identity(source),
-        parent_functions=2330, functions=2349, complete_parent_inverse=True,
+        parent_functions=2330, functions=2350, complete_parent_inverse=True,
         changed_parent_functions=["command"], unchanged_parent_functions=2329,
         added_functions=added, new_external_dependencies=[], inputs=inputs,
-        intermediate=identity(middle), intermediate_functions=2345,
+        intermediate=identity(middle), intermediate_functions=2346,
         intermediate_is_regenerated_value=True, intermediate_native_build_reused=False,
         overlap_source_admission=inner_report, true_view_source_admission=outer_report,
         true_view_composer_derivation=dict(
