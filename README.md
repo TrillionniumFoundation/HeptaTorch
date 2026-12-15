@@ -23,9 +23,22 @@ previously open successful diagnostic cases now match. The
 [complete native review](reports/triangle_write_with_views_v1/native6660-complete-review.json)
 reinvokes the original comparator for every row, independently recounts every
 outcome, and binds 52,942 frames, 46,753 Owner observations and13,375 rollback
-frames to this same image. Full raw Owner replay and both private-copy integrity
-controls are separate executing stages; their results are not included in this
-native-only review.
+frames to this same image. The complete pure reader now passes all 69,069
+original files and reconstructs 32,681,469,072 logical Owner bytes. Both complete
+private-copy integrity controls reject their single changed physical-data or
+counter file, with the other 69,068 files unchanged. Final source/product
+readback is identical to the pre-execution proof. The
+[complete local qualification](reports/triangle_write_with_views_v1/local-qualification.json)
+binds every actual phase and all five byte-verified saved evidence files.
+
+The same executable also passes the
+[complete original strided216 gates](tests/triangle_write_with_views_strided_v1/README.md):
+216 actual constructions, 42 geometry/lifetime controls, 12 explicit AD refusals,
+2,912 frames and 3,269 whole-Owner observations. Its separate pure reader consumes
+all 5,476 original files and 2,285,109,456 logical Owner bytes. The
+[original results](reports/triangle_write_with_views_v1/strided216-local-qualification.json)
+and [complete archive verification](reports/triangle_write_with_views_v1/strided216-library-verification.json)
+retain the original comparison and lifetime predicates on this exact image.
 
 The [independent combined-image workflow](.github/workflows/hia-triangle-write-overlap.yml)
 rebuilds the pinned toolchain and entire2330 historical parent, cold-builds2350
