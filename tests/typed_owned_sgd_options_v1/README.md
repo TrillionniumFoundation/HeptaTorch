@@ -107,3 +107,20 @@ were retained with full custody. It does not mean every optimizer step
 succeeded, that mode-0 atomic rollback equals a caught PyTorch exception, or
 that the full PyTorch rewrite is complete. Earlier reference168, maximize96,
 weight-decay216, captured96 and their original failures remain unchanged.
+
+## Recorded actual run
+
+The first frozen collector executed all 320 trajectories successfully with a
+real child exit code of 0. It recorded 2,560 optimizer calls, including 164
+actual exceptions. Its 1,520 separate actual-operation witnesses produced
+10,200 comparisons with zero differences. Eighty exceptions retained a
+completed momentum multiply and a Version increment of one. All 12,567
+official installed members matched before and after, and all 211,850,588
+input bytes were rechecked, including the complete official wheel.
+
+The original observations, source and custody files are preserved as the
+17-file Library archive `typed-owned-options-reference320.tar.gz`, SHA256
+`70f63f3c5cf5edec5113d9bdff061e081c6d9564445c3ce76bcb313c1c05d4e2`.
+The full report and actual child receipt are in `records/`; the Library receipt
+identifies the persistent original. Native options qualification is still
+pending at this checkpoint.
