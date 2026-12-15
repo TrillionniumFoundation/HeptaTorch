@@ -7,10 +7,16 @@ HERE = Path(__file__).resolve().parent
 ORIGINAL = HERE.parent / "rankn_triangle_indices_v1/recheck.py"
 ORIGINAL_SHA = "58970eb3579627f593f50917a94b549f597843b4b3354b4913347e4e393ccb4c"
 EDITS = (
-    ('42a223174a489bc6e87850ac3c4601805cc9ba7e5bf9412012e7e89e6be2e450', '86a3f784a62bce204292550267720ae9ab2077222bc7ee89ec3398ad13c6a6f3', 1),
-    ('fce4d606f4ce7e802fa6f20a8f3bf7bb40244b607c1179de6922f14772e4e0b9', '0b48430055a63780ecadce8044844615ce7b2c7cad200f950c1c761e203826aa', 1),
+    ('    parser.add_argument("--output", type=Path, required=True)\n',
+     '    parser.add_argument("--output", type=Path, required=True)\n    parser.add_argument("--native-sha256", required=True)\n', 1),
+    ('    args = parser.parse_args()\n',
+     '    args = parser.parse_args()\n    global NATIVE\n    NATIVE = args.native_sha256\n', 1),
+    ('    need, identity, read = helper.need, helper.identity, helper.read\n',
+     '    need, identity, read = helper.need, helper.identity, helper.read\n    need(len(NATIVE) == 64 and all(c in "0123456789abcdef" for c in NATIVE), "explicit complete expected native identity")\n', 1),
+    ('42a223174a489bc6e87850ac3c4601805cc9ba7e5bf9412012e7e89e6be2e450', 'b7115fe28db4ded7c49e9af18fd78dfde6f8aed69c6598d6fa968528bcbe21dc', 1),
+    ('NATIVE = "fce4d606f4ce7e802fa6f20a8f3bf7bb40244b607c1179de6922f14772e4e0b9"', 'NATIVE = ""', 1),
     ('PASS_TRIANGLE_INDICES_PAIRED_COLD_BUILD_ONLY', 'PASS_TRIANGLE_WRITE_PAIRED_COLD_BUILD_ONLY', 1),
-    (' == 2313', ' == 2329', 3),
+    (' == 2313', ' == 2330', 3),
     ('complete original paired indices build', 'complete original paired triangle write build', 1),
     ('    bind(__file__)\n', '    bind(__file__)\n    bind(ORIGINAL)\n', 1),
     ('heptatorch.triangle-indices.complete-build-recheck.v1', 'heptatorch.triangle-write.complete-build-recheck.v1', 1),
@@ -43,9 +49,11 @@ PARENT_AFTER = '''    parent_result = None
             path = args.output.with_name(args.output.name + ".parent2322." + label + ".bin")
             with path.open("xb") as stream:
                 stream.write(raw)
-            bind(path)
+            need(read(path) == raw, "complete pure parent-reader process stream retained")
         need(process.returncode == 0 and not process.stderr, "complete original common2322 reader process")
-        parent_result = report(parent_output)
+        # These fresh reader outputs are receipts, not original build inputs.
+        # Keep the proof invariant across independent before/after readbacks.
+        parent_result = json.loads(read(parent_output))
         need(parent_result["status"] == "PASS_COMPLETE_TRIANGLE_INTEGRATED_BUILD_RECORD_RECHECK"
              and parent_result["source_sha256"] == "c557f392d5e0c56e37fe03296dc1d8cbe579f54ab4a15e1106dafd7283fea60e"
              and parent_result["native_sha256"] == "e478f549d4523d93fb04b4aaaad94e8a47d3e9551a2bc57d717583cc9971a44d",

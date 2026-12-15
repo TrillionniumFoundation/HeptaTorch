@@ -1,6 +1,6 @@
 # Native triangular writes over common2322
 
-This separate package adds opcode 60013 without modifying frozen predecessor packages. Composition preserves all 2322 original functions, introduces six functions plus a retained original dispatcher, and recovers every byte of the complete original source. It checks the complete dependency closure and proves literal 60013 was absent from the entire parent.
+This separate package adds opcode 60013 without modifying frozen predecessor packages. Composition preserves all 2322 original functions, introduces seven functions plus a retained original dispatcher, and recovers every byte of the complete original source. It checks the complete dependency closure and proves literal 60013 was absent from the entire parent.
 
 The parent is 7,224,098 bytes, SHA256 `c557f392d5e0c56e37fe03296dc1d8cbe579f54ab4a15e1106dafd7283fea60e`. Data loading, signed-diagonal masking and writing run in HIA machine code. Python prepares request fixtures and independently reads raw memory; it does not calculate tensor results.
 
@@ -16,7 +16,7 @@ The bounded contract requires the same dtype and exact shape, ranks 2..64, and d
 
 Separate Storage is accepted. Nonempty shared Storage requires identical offsets and strides on varying axes. Empty tensors do not access data. Other overlapping or cross-alias layouts are explicitly refused. Resize, dtype conversion and AD are outside this initial entry.
 
-All source and destination addresses are checked in a complete first pass before the writing pass. Destination shared Version increases once, including empty tensors. The unchanged original signed mask and raw byte-width loads/stores are reused. The draft normalizes selected Bool bytes; actual inplace/out-self behavior for noncanonical bytes remains a differential question until the independent actual reference arrives.
+All source and destination addresses are checked in a complete first pass before the writing pass. Destination shared Version increases once, including empty tensors. The unchanged original signed mask and raw byte-width loads/stores are reused. The successor keeps selected raw Bool bytes only when source and target are the same Tensor and the HIA geometry predicate follows the fixed Torch batch-contiguity branch; otherwise selected Bool bytes normalize. The bounded population remains unchanged and actual differential qualification is still required.
 
 Errors: malformed/unsupported header or AD/layout 7; missing/stale handle 1; shape/rank mismatch 2; dtype mismatch 5; Version overflow 8; corrupt/bounds metadata 9. The independent native gate must verify complete Owner rollback and successful-prefix frame rollback, not only visible tensor values.
 
@@ -31,3 +31,11 @@ The first real local cold pair passed: 2329 functions, 42 units, 133 products pe
 The independent population fixes 6660 recipes before any new native or actual Torch execution: SHA256 `69f8200e767b15b031165c731d3c3d7d365a7017bf4d838d276e34305cd90994`, with 5580 predefined bounded cases and 1080 predefined overlap diagnostics. All six dtypes, every rank 2..64, both modes/directions, retained views, empty inputs, signed extremes and 576 raw-Bool cases remain in the complete population. Unexpected results must be preserved and fixed in HIA or reported OPEN; cases and denominators must not change to fit results.
 
 No numerical qualification, full predecessor regression, memory-pressure qualification or complete PyTorch rewrite is claimed by the initial cold builds.
+
+## Preserved initial protocol failure and new native branch
+
+The initial 2329-function image passed its cold builds but a real same-frame control found that its successful response returned the request-local handle encoding. The successor reads the target descriptor canonical public handle. The original failed probe and interrupted capture remain preserved; the protocol, fixtures and comparison predicates are unchanged.
+
+The successor has 2330 functions. Its additional native Bool predicate follows the locked upstream `checkTrilTriuBatchContiguous` geometry conditions and exact Tensor identity. This accounts for selected bytes left untouched by an inplace CPU path, including the distinction between contiguity and exact default singleton strides. Official source: https://github.com/pytorch/pytorch/blob/d0f2af8b66b20da4baa50644c0cd3f887a2eae2e/aten/src/ATen/native/TriangularOps.cpp and TriangularOpsUtils.h in the same directory. This source analysis is not a substitute for actual reference comparison.
+
+The recheck CLI additionally requires `--native-sha256` with the complete expected ELF identity. This keeps the reader frozen before compilation; the independent native gate fixes and passes the resulting image identity.

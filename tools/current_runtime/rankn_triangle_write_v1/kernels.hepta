@@ -101,6 +101,102 @@ block unsupported(un_s:mutbuf)
   unsupported_result:u64 = call(un_s,unsupported_status) {"function":"terror"}
   ret(unsupported_result)
 end
+fn rankn_triwrite60013_preserve_bool(s:mutbuf,source:u64,target:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,source:u64,target:u64)
+  same:bool = compare.eq(source,target)
+  dtype:u64 = call(s,source) {"function":"tensor_dtype"}
+  one:u64 = const() {"value":1}
+  is_bool:bool = compare.eq(dtype,one)
+  eligible:bool = bool.and(same,is_bool)
+  branch eligible metadata(s,source) no()
+block metadata(me_s:mutbuf,me_source:u64)
+  pointer:u64 = call(me_s,me_source) {"function":"dptr"}
+  rank:u64 = call(me_s,pointer) {"function":"getw"}
+  shape:u64 = call(me_s,me_source) {"function":"rankn_shape_base"}
+  strides:u64 = call(me_s,me_source) {"function":"rankn_stride_base"}
+  first_expected:u64 = const() {"value":1}
+  initially_contiguous:u64 = const() {"value":1}
+  initially_exact:u64 = const() {"value":1}
+  jump contiguous(me_s,rank,shape,strides,rank,first_expected,initially_contiguous,initially_exact)
+block contiguous(co_s:mutbuf,co_rank:u64,co_shape:u64,co_strides:u64,co_index:u64,co_expected:u64,co_contiguous:u64,co_exact:u64)
+  axis_zero:u64 = const() {"value":0}
+  more_axes:bool = compare.gt(co_index,axis_zero)
+  branch more_axes axis(co_s,co_rank,co_shape,co_strides,co_index,co_expected,co_contiguous,co_exact) classified(co_s,co_rank,co_shape,co_strides,co_contiguous,co_exact)
+block axis(ax_s:mutbuf,ax_rank:u64,ax_shape:u64,ax_strides:u64,ax_index:u64,ax_expected:u64,ax_contiguous:u64,ax_exact:u64)
+  axis_one:u64 = const() {"value":1}
+  selected_axis:u64 = int.sub.wrap(ax_index,axis_one)
+  word_width:u64 = const() {"value":8}
+  axis_delta:u64 = int.mul.wrap(selected_axis,word_width)
+  size_at:u64 = int.add.wrap(ax_shape,axis_delta)
+  stride_at:u64 = int.add.wrap(ax_strides,axis_delta)
+  size:u64 = call(ax_s,size_at) {"function":"getw"}
+  stride:u64 = call(ax_s,stride_at) {"function":"getw"}
+  stride_matches:bool = compare.eq(stride,ax_expected)
+  singleton:bool = compare.eq(size,axis_one)
+  ordinary_match:bool = bool.or(stride_matches,singleton)
+  was_contiguous:bool = compare.eq(ax_contiguous,axis_one)
+  was_exact:bool = compare.eq(ax_exact,axis_one)
+  still_contiguous:bool = bool.and(was_contiguous,ordinary_match)
+  still_exact:bool = bool.and(was_exact,stride_matches)
+  axis_false:u64 = const() {"value":0}
+  next_contiguous:u64 = select(still_contiguous,axis_one,axis_false)
+  next_exact:u64 = select(still_exact,axis_one,axis_false)
+  positive_size:bool = compare.gt(size,axis_false)
+  extent:u64 = select(positive_size,size,axis_one)
+  next_expected:u64 = int.mul.wrap(ax_expected,extent)
+  jump contiguous(ax_s,ax_rank,ax_shape,ax_strides,selected_axis,next_expected,next_contiguous,next_exact)
+block classified(cl_s:mutbuf,cl_rank:u64,cl_shape:u64,cl_strides:u64,cl_contiguous:u64,cl_exact:u64)
+  true_word:u64 = const() {"value":1}
+  is_contiguous:bool = compare.eq(cl_contiguous,true_word)
+  branch is_contiguous exact_result(cl_exact) noncontiguous(cl_s,cl_rank,cl_shape,cl_strides)
+block exact_result(er_exact:u64)
+  ret(er_exact)
+block noncontiguous(nc_s:mutbuf,nc_rank:u64,nc_shape:u64,nc_strides:u64)
+  small_rank:u64 = const() {"value":3}
+  small:bool = compare.le(nc_rank,small_rank)
+  branch small yes() batch_setup(nc_s,nc_rank,nc_shape,nc_strides)
+block batch_setup(bs_s:mutbuf,bs_rank:u64,bs_shape:u64,bs_strides:u64)
+  two:u64 = const() {"value":2}
+  batch_axes:u64 = int.sub.wrap(bs_rank,two)
+  batch_width:u64 = const() {"value":8}
+  rows_delta:u64 = int.mul.wrap(batch_axes,batch_width)
+  rows_at:u64 = int.add.wrap(bs_shape,rows_delta)
+  columns_at:u64 = int.add.wrap(rows_at,batch_width)
+  rows:u64 = call(bs_s,rows_at) {"function":"getw"}
+  columns:u64 = call(bs_s,columns_at) {"function":"getw"}
+  matrix_count:u64 = int.mul.wrap(rows,columns)
+  jump batches(bs_s,bs_shape,bs_strides,batch_axes,matrix_count)
+block batches(ba_s:mutbuf,ba_shape:u64,ba_strides:u64,ba_index:u64,ba_expected:u64)
+  batch_zero:u64 = const() {"value":0}
+  more_batches:bool = compare.gt(ba_index,batch_zero)
+  branch more_batches batch_axis(ba_s,ba_shape,ba_strides,ba_index,ba_expected) yes()
+block batch_axis(bx_s:mutbuf,bx_shape:u64,bx_strides:u64,bx_index:u64,bx_expected:u64)
+  batch_one:u64 = const() {"value":1}
+  batch_axis:u64 = int.sub.wrap(bx_index,batch_one)
+  batch_word:u64 = const() {"value":8}
+  batch_delta:u64 = int.mul.wrap(batch_axis,batch_word)
+  batch_size_at:u64 = int.add.wrap(bx_shape,batch_delta)
+  batch_stride_at:u64 = int.add.wrap(bx_strides,batch_delta)
+  batch_size:u64 = call(bx_s,batch_size_at) {"function":"getw"}
+  batch_stride:u64 = call(bx_s,batch_stride_at) {"function":"getw"}
+  first_axis_zero:u64 = const() {"value":0}
+  is_first:bool = compare.eq(batch_axis,first_axis_zero)
+  broadcast_batch:bool = compare.eq(batch_stride,first_axis_zero)
+  singleton_batch:bool = compare.eq(batch_size,batch_one)
+  trivial_batch:bool = bool.or(broadcast_batch,singleton_batch)
+  skip:bool = bool.and(is_first,trivial_batch)
+  branch skip batches(bx_s,bx_shape,bx_strides,batch_axis,bx_expected) batch_compare(bx_s,bx_shape,bx_strides,batch_axis,bx_expected,batch_size,batch_stride)
+block batch_compare(bc_s:mutbuf,bc_shape:u64,bc_strides:u64,bc_axis:u64,bc_expected:u64,bc_size:u64,bc_stride:u64)
+  batch_matches:bool = compare.eq(bc_stride,bc_expected)
+  next_batch_expected:u64 = int.mul.wrap(bc_expected,bc_size)
+  branch batch_matches batches(bc_s,bc_shape,bc_strides,bc_axis,next_batch_expected) no()
+block yes()
+  preserve:u64 = const() {"value":1}
+  ret(preserve)
+block no()
+  normalize:u64 = const() {"value":0}
+  ret(normalize)
+end
 fn rankn_triwrite60013_element(s:mutbuf,source:u64,target:u64,index:u64,action:u64,diagonal:u64,write:u64) -> (u64) effects(read,write,trap) entry(start)
 block start(s:mutbuf,source:u64,target:u64,index:u64,action:u64,diagonal:u64,write:u64)
   source_available:u64 = call(s,source) {"function":"rankn_clone_common_available"}
@@ -149,7 +245,10 @@ block element(el_s:mutbuf,el_source:u64,el_target:u64,el_index:u64,el_action:u64
   is_bool:bool = compare.eq(dtype,one)
   nonzero:bool = compare.ne(raw,zero)
   canonical:u64 = select(nonzero,one,zero)
-  word:u64 = select(is_bool,canonical,raw)
+  preserve_word:u64 = call(el_s,el_source,el_target) {"function":"rankn_triwrite60013_preserve_bool"}
+  preserve_selected:bool = compare.eq(preserve_word,one)
+  boolean_word:u64 = select(preserve_selected,raw,canonical)
+  word:u64 = select(is_bool,boolean_word,raw)
   two:u64 = const() {"value":2}
   row_axis:u64 = int.sub.wrap(el_rank,two)
   axis_width:u64 = const() {"value":8}
@@ -295,7 +394,11 @@ block tensor(te_r:readbuf,te_o:mutbuf,te_s:mutbuf,te_rec:u64,te_at:u64,te_action
   applied:u64 = call(te_s,te_source,te_target,te_action,diagonal) {"function":"rankn_triwrite60013_tensor"}
   result_zero:u64 = const() {"value":0}
   applied_ok:bool = compare.ne(applied,result_zero)
-  result_handle:u64 = select(applied_ok,te_target_handle,result_zero)
+  result_pointer:u64 = call(te_s,te_target) {"function":"dptr"}
+  public_field:u64 = const() {"value":192}
+  public_at:u64 = int.add.wrap(result_pointer,public_field)
+  canonical_handle:u64 = call(te_s,public_at) {"function":"getw"}
+  result_handle:u64 = select(applied_ok,canonical_handle,result_zero)
   response_end:u64 = call(te_s,te_o,te_at,result_handle,result_zero) {"function":"rankn_triwrite60013_emit_response"}
   ret(response_end)
 block format(fo_s:mutbuf,fo_o:mutbuf,fo_at:u64)

@@ -15,7 +15,7 @@ PARENT_BYTES = 7224098
 PARENT_FUNCTIONS = 2322
 OPCODE = 60013
 NAMES = tuple("rankn_triwrite60013_" + part for part in
-              ("layout", "element", "visit", "tensor", "command", "emit_response"))
+              ("layout", "preserve_bool", "element", "visit", "tensor", "command", "emit_response"))
 FALLBACK = "rankn_triwrite60013_previous_command"
 DISPATCH = b'''fn command(r:readbuf,o:mutbuf,s:mutbuf,rec:u64,at:u64,floor:u64) -> (u64) effects(read,write,trap) entry(start)
 block start(r:readbuf,o:mutbuf,s:mutbuf,rec:u64,at:u64,floor:u64)
@@ -79,7 +79,7 @@ def compose(parent):
     suffix = kernels + previous
     source = h.once(original, original_command, DISPATCH) + suffix
     after = h.functions(source)
-    need(set(after) == set(before) | set(NAMES) | {FALLBACK} and len(after) == 2329,
+    need(set(after) == set(before) | set(NAMES) | {FALLBACK} and len(after) == 2330,
          "exact complete successor function population")
     need([name for name in before if before[name] != after[name]] == ["command"],
          "every inherited non-router function byte-identical")
