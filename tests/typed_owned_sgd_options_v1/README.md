@@ -1,0 +1,109 @@
+# Typed owned SGD: dampening and Nesterov reference v1
+
+This is an independent frozen population for genuine CPU
+`torch.optim.SGD(..., foreach=False, fused=False, differentiable=False)`.
+The population and collector are frozen before the first actual execution.
+This checkpoint does not qualify a native runtime.
+
+Population SHA256:
+`aa6f04cdc268072a88c1de5f96acfe8782f208e6a0674efbe0c3e9ffce3242f0`.
+
+## Population
+
+| Category | Trajectories | Construction |
+| --- | ---: | --- |
+| Normal values and lifetime | 192 | 2 dtypes x 2 ranks x 6 lengths x 8 profiles |
+| IEEE data | 64 | 2 dtypes x 4 lengths x 8 profiles |
+| Alpha boundaries | 48 | 24 dampening, 12 Nesterov momentum, 12 Nesterov learning rate |
+| Mixed groups and duplicate parameters | 16 | 2 failing dtypes x 2 lengths x 2 failure stages x duplicate on/off |
+
+Dtypes are Half and BFloat16. Ranks are 5 and 64. Normal lengths are
+0, 1, 31, 32, 33 and 65; IEEE lengths are 1, 31, 32 and 33.
+Boundary lengths are 0, 1 and 33. Mixed groups use lengths 0 and 33.
+
+All four scalar inputs are first fixed as IEEE F32 bits, then decoded to Python
+floats for actual Torch. There are still six optimizer configuration fields.
+The eight profiles are:
+
+| Profile | Momentum | Dampening | Weight decay | Nesterov | Maximize |
+| --- | ---: | ---: | ---: | --- | --- |
+| damp-quarter | .9 | .25 | 0 | false | false |
+| damp-decimal-decay | .1 | .1 | .1 | false | false |
+| damp-one-maximize | .9 | 1 | .1 | false | true |
+| damp-negative | .9 | -.5 | 0 | false | false |
+| damp-over-one-maximize | .1 | 2 | .1 | false | true |
+| no-momentum-damp-ignored | 0 | 2 | 0 | false | false |
+| nesterov | .9 | +0 | 0 | true | false |
+| nesterov-negative-zero-decay-maximize | .1 | -0 | .1 | true | true |
+
+Normal learning rate is F32 .1. Alpha boundary trajectories independently
+replace one coefficient. Dampening boundaries use Half
+`c77fdf00/c77fdf01/477fe100/477fe101` and BFloat16
+`ff7f0000/ff7f0001/7f7f0000/7f7f0001`.
+The actual `1 - dampening` expression is evaluated by Python in double
+precision. Nesterov momentum and learning-rate boundaries use each dtype's
+largest finite value and the next F32 value.
+
+Every trajectory has four real gradient installations, five defined step
+attempts, three None steps and one `zero_grad(set_to_none=False)`.
+All gradients come from actual backward on an identity `as_strided` view,
+using an offset-1, stride-2 seed. Empty gradients are actual tensors.
+Mixed-group trajectories have an earlier successful group, a failing group,
+a later group, a permanently None parameter, optional repeated occurrences,
+and a BF16 same-group prefix before Half failures. Each group's full
+configuration overrides the defaults.
+
+## Actual evidence contract
+
+The collector retains parameters, every bound gradient, every publicly visible
+momentum buffer and real identity views of parameters and buffers. Every event
+records full raw16 physical and logical data, shape, strides, offset, Version,
+view/base relations, storage alias classes and stable Tensor/Storage identities.
+Optimizer state is read with `state.get`; absent state, an empty dictionary,
+and a committed momentum buffer remain distinct. Actual state-key insertion
+order and exact exception strings/tracebacks are recorded.
+
+For each single-parameter defined step, a separate witness executes actual
+Tensor operations on detached clones: negation, out-of-place weight-decay add,
+first-buffer clone, or a separate multiply and add, optional Nesterov add, and
+parameter add. Each stage records raw16 and Version. This is not a fused
+arithmetic model. Witnesses never modify or replace Torch optimizer execution.
+The optimizer's final parameter, retained buffer, Version deltas and exception
+must agree with these separate actual operations. Mixed groups are observed
+directly without a shadow group model.
+
+This preserves first-clone behavior when dampening is extreme, the completed
+multiply and Version +1 prefix when a later add raises, staged Nesterov
+rounding, duplicate occurrence behavior, None skipping, true empty tensors,
+and retained-object lifetimes. Zeroing duplicates is observed directly and
+does not assume one Version increment per distinct parameter.
+
+No native wire outcome is projected by this reference. Native protocol,
+ownership rollback and exception payload qualification require separate
+execution against a named runtime.
+
+## Reproduce actual reference
+
+Use the pinned venv executable path directly; resolving a symlink can bypass
+the venv. The official wheel is required.
+
+```sh
+/path/to/pinned-venv/bin/python -I -B tests/typed_owned_sgd_options_v1/reference.py \
+  --wheel /path/to/torch-2.15.0+cpu-cp312-cp312-manylinux_2_28_x86_64.whl \
+  --output /new/reference320
+```
+
+The existing `tests/unified_owned_sgd_v1/gate_support.py:supervise` can record
+the actual child exit, stdout and stderr. The collector checks the whole
+209,530,490-byte official wheel, all 12,567 immutable installed members both
+before and after execution, and all complete input bytes and metadata.
+The captured-suite bounded custody helper is pinned to
+`9648e86f93d7bce352e560d5111bf01c520a60105cc928f82da24836c65bd575`.
+The unchanged tensor/snapshot helper is pinned to
+`e69372ae94d2c646d00a33e31522a49180e201b8c3467b210ba628fc0b1a12f4`.
+
+Successful collection means all 320 actual trajectories and their observations
+were retained with full custody. It does not mean every optimizer step
+succeeded, that mode-0 atomic rollback equals a caught PyTorch exception, or
+that the full PyTorch rewrite is complete. Earlier reference168, maximize96,
+weight-decay216, captured96 and their original failures remain unchanged.
