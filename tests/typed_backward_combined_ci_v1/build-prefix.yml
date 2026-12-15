@@ -1,0 +1,179 @@
+      - name: Check out the exact candidate
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - name: Check captured runtime discovery and process isolation
+        run: |
+          python3.12 -I -S -B tests/check_stage_capture.py \
+            --output "$RUNNER_TEMP/hia2043-ci/capture-controls"
+      - name: Check out the fixed HIA toolchain sources
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: f33d8da316de8fdf27b504371f1a5310997ff548
+          path: .toolchain/hepta
+          persist-credentials: false
+          fetch-depth: 1
+          sparse-checkout: |
+            hepta
+            tools
+            examples/hia_bootstrap
+            docs
+      - name: Rebuild the pinned native compiler and 32-MiB linker
+        run: |
+          python3.12 -I -S -B tools/current_runtime/rankn_toolchain/bootstrap.py \
+            --upstream "$GITHUB_WORKSPACE/.toolchain/hepta" \
+            --output "$RUNNER_TEMP/hia2043-ci/toolchain"
+          python3.12 -I -S -B tools/current_runtime/linker_input32_v1/build.py \
+            --upstream "$GITHUB_WORKSPACE/.toolchain/hepta" \
+            --stack-build "$RUNNER_TEMP/hia2043-ci/toolchain/hepta-stack-budget" \
+            --output "$RUNNER_TEMP/hia2043-ci/linker32"
+      - name: Reconstruct complete fixed1907 source and cold-build integrated1923 twice
+        run: |
+          for suffix in cold1 cold2; do
+            parents="$RUNNER_TEMP/hia2043-ci/parents-$suffix"
+            python3.12 -I -S -B tools/current_runtime/rankn_source_pipeline_v1/build.py \
+              --output "$parents/float1660"
+            python3.12 -I -S -B tools/current_runtime/rankn_combined_v1/compose.py \
+              --float-source "$parents/float1660/aggregate.hepta" \
+              --output "$parents/common1877"
+            python3.12 -I -S -B tools/current_runtime/rankn_clone_common_v1/compose.py \
+              --parent "$parents/common1877/aggregate.hepta" \
+              --output "$parents/clone1888"
+            python3.12 -I -S -B tools/current_runtime/scalar_i64_decimal_v1/compose.py \
+              --parent "$parents/clone1888/aggregate.hepta" \
+              --output "$parents/scalar1893"
+            python3.12 -I -S -B tools/current_runtime/rankn_flip_v1/compose.py \
+              --parent "$parents/scalar1893/aggregate.hepta" \
+              --output "$parents/flip1901"
+            python3.12 -I -S -B tools/current_runtime/scalar_float_fill_v1/compose.py \
+              --parent "$parents/flip1901/aggregate.hepta" \
+              --baseline "$parents/scalar1893/aggregate.hepta" \
+              --output "$parents/integrated1907"
+            python3.12 -I -S -B tools/current_runtime/native_extensions_v2/build.py \
+              --parent "$parents/integrated1907/aggregate.hepta" \
+              --compiler "$RUNNER_TEMP/hia2043-ci/toolchain/hepta-stack-budget/native/stack-module-compiler" \
+              --linker "$RUNNER_TEMP/hia2043-ci/linker32/generator-session-linker32" \
+              --output "$RUNNER_TEMP/hia2043-ci/candidate-$suffix"
+          done
+      - name: Compare every actual cold-build native artifact byte for byte
+        run: |
+          python3.12 -I -S -B tests/native_extensions_v2/cold_pair.py --profile integrated1923 \
+            --first "$RUNNER_TEMP/hia2043-ci/candidate-cold1/combined/native" \
+            --second "$RUNNER_TEMP/hia2043-ci/candidate-cold2/combined/native" \
+            --output "$RUNNER_TEMP/hia2043-ci/cold-pair.json"
+      - name: Cold-build all three VJP extensions twice and compare every native artifact
+        run: |
+          for suffix in cold1 cold2; do
+            python3.12 -I -S -B tools/current_runtime/native_extensions_v3/build.py \
+              --parent "$RUNNER_TEMP/hia2043-ci/candidate-$suffix/combined/native/runtime.hepta" \
+              --compiler "$RUNNER_TEMP/hia2043-ci/toolchain/hepta-stack-budget/native/stack-module-compiler" \
+              --linker "$RUNNER_TEMP/hia2043-ci/linker32/generator-session-linker32" \
+              --output "$RUNNER_TEMP/hia2043-ci/vjp-$suffix"
+          done
+          python3.12 -I -S -B tests/native_extensions_v3/cold_pair.py \
+            --first "$RUNNER_TEMP/hia2043-ci/vjp-cold1/combined/native" \
+            --second "$RUNNER_TEMP/hia2043-ci/vjp-cold2/combined/native" \
+            --output "$RUNNER_TEMP/hia2043-ci/vjp-cold-pair.json"
+      - name: Cold-build the common typed AD-view image twice and bind complete source ancestry
+        run: |
+          for suffix in cold1 cold2; do
+            python3.12 -I -S -B tools/current_runtime/rankn_adview_common_v1/build.py \
+              --parent "$RUNNER_TEMP/hia2043-ci/vjp-$suffix/combined/native/runtime.hepta" \
+              --compiler "$RUNNER_TEMP/hia2043-ci/toolchain/hepta-stack-budget/native/stack-module-compiler" \
+              --linker "$RUNNER_TEMP/hia2043-ci/linker32/generator-session-linker32" \
+              --output "$RUNNER_TEMP/hia2043-ci/common-$suffix"
+          done
+          python3.12 -I -S -B tests/rankn_adview_common_v1/cold_pair.py \
+            --first "$RUNNER_TEMP/hia2043-ci/common-cold1/native" \
+            --second "$RUNNER_TEMP/hia2043-ci/common-cold2/native" \
+            --output "$RUNNER_TEMP/hia2043-ci/common-cold-pair.json"
+          python3.12 -I -S -B tests/rankn_adview_common_v1/build_binding.py \
+            --binary "$RUNNER_TEMP/hia2043-ci/common-cold2/native/heptatorch" \
+            --build-report "$RUNNER_TEMP/hia2043-ci/common-cold2/native/build.json" \
+            --output "$RUNNER_TEMP/hia2043-ci/common-admission-before.json"
+      - name: Cold-build the typed live-view VJP candidate twice and bind all native ancestry
+        run: |
+          for suffix in cold1 cold2; do
+            python3.12 -I -S -B tools/current_runtime/typed_view_vjp_common_v1/build.py \
+              --parent "$RUNNER_TEMP/hia2043-ci/common-$suffix/native/runtime.hepta" \
+              --compiler "$RUNNER_TEMP/hia2043-ci/toolchain/hepta-stack-budget/native/stack-module-compiler" \
+              --linker "$RUNNER_TEMP/hia2043-ci/linker32/generator-session-linker32" \
+              --output "$RUNNER_TEMP/hia2043-ci/typed-$suffix"
+          done
+          python3.12 -I -S -B tests/typed_view_vjp_common_v1/build_binding.py \
+            --first "$RUNNER_TEMP/hia2043-ci/typed-cold1/native" \
+            --second "$RUNNER_TEMP/hia2043-ci/typed-cold2/native" \
+            --output "$RUNNER_TEMP/hia2043-ci/typed-admission-before.json"
+      - name: Verify all complete inherited gate source inverses
+        run: |
+          python3.12 -I -S -B tests/common2019_runtime_regressions_v1/verify_migration.py \
+            --repository "$GITHUB_WORKSPACE" \
+            --output "$RUNNER_TEMP/hia2043-ci/original-gate-inverses-before.json"
+      - name: Cold-build every exact213,214,215 child twice and bind all child artifacts
+        run: |
+          for suffix in cold1 cold2; do
+            for family in geometry_common empty_alias zero_stride; do
+              python3.12 -I -S -B "tools/current_runtime/typed_view_vjp_${family}_v1/build.py" \
+                --repository "$GITHUB_WORKSPACE" \
+                --parent "$RUNNER_TEMP/hia2043-ci/typed-$suffix/native/runtime.hepta" \
+                --compiler "$RUNNER_TEMP/hia2043-ci/toolchain/hepta-stack-budget/native/stack-module-compiler" \
+                --linker "$RUNNER_TEMP/hia2043-ci/linker32/generator-session-linker32" \
+                --output "$RUNNER_TEMP/hia2043-ci/child-$family-$suffix"
+            done
+          done
+          for family in geometry_common empty_alias zero_stride; do
+            python3.12 -I -S -B "tests/typed_view_vjp_${family}_v1/build_binding.py" \
+              --first "$RUNNER_TEMP/hia2043-ci/child-$family-cold1/native" \
+              --second "$RUNNER_TEMP/hia2043-ci/child-$family-cold2/native" \
+              --output "$RUNNER_TEMP/hia2043-ci/child-$family-cold-pair.json"
+          done
+      - name: Cold-build combined216 twice and bind all117 artifacts and complete ancestry
+        run: |
+          for suffix in cold1 cold2; do
+            python3.12 -I -S -B tools/current_runtime/typed_view_vjp_combined_v1/build.py \
+              --repository "$GITHUB_WORKSPACE" \
+              --parent "$RUNNER_TEMP/hia2043-ci/typed-$suffix/native/runtime.hepta" \
+              --child213 "$RUNNER_TEMP/hia2043-ci/child-geometry_common-$suffix/native/runtime.hepta" \
+              --child214 "$RUNNER_TEMP/hia2043-ci/child-empty_alias-$suffix/native/runtime.hepta" \
+              --child215 "$RUNNER_TEMP/hia2043-ci/child-zero_stride-$suffix/native/runtime.hepta" \
+              --compiler "$RUNNER_TEMP/hia2043-ci/toolchain/hepta-stack-budget/native/stack-module-compiler" \
+              --linker "$RUNNER_TEMP/hia2043-ci/linker32/generator-session-linker32" \
+              --output "$RUNNER_TEMP/hia2043-ci/combined-$suffix"
+          done
+          python3.12 -I -S -B tests/typed_view_vjp_combined_v1/build_binding.py \
+            --first "$RUNNER_TEMP/hia2043-ci/combined-cold1/native" \
+            --second "$RUNNER_TEMP/hia2043-ci/combined-cold2/native" \
+            --output "$RUNNER_TEMP/hia2043-ci/combined-admission-before.json"
+      - name: Cold-build the corrected automatic220 parent twice and compare all117 artifacts
+        run: |
+          for suffix in cold1 cold2; do
+            python3.12 -I -S -B tools/current_runtime/typed_backward_leaf_v1/build.py \
+              --repository "$GITHUB_WORKSPACE" \
+              --parent "$RUNNER_TEMP/hia2043-ci/typed-$suffix/native/runtime.hepta" \
+              --compiler "$RUNNER_TEMP/hia2043-ci/toolchain/hepta-stack-budget/native/stack-module-compiler" \
+              --linker "$RUNNER_TEMP/hia2043-ci/linker32/generator-session-linker32" \
+              --output "$RUNNER_TEMP/hia2043-ci/backward-$suffix"
+          done
+          python3.12 -I -S -B tools/current_runtime/typed_backward_leaf_v1/artifact_binding.py \
+            --first "$RUNNER_TEMP/hia2043-ci/backward-cold1/native" \
+            --second "$RUNNER_TEMP/hia2043-ci/backward-cold2/native" \
+            --output "$RUNNER_TEMP/hia2043-ci/backward-cold-pair.json"
+      - name: Cold-build combined2043 twice and bind both full input images and every ancestor
+        run: |
+          for suffix in cold1 cold2; do
+            python3.12 -I -S -B tools/current_runtime/typed_backward_combined_v1/build.py \
+              --repository "$GITHUB_WORKSPACE" \
+              --parent "$RUNNER_TEMP/hia2043-ci/combined-$suffix/native/runtime.hepta" \
+              --backward "$RUNNER_TEMP/hia2043-ci/backward-$suffix/native/runtime.hepta" \
+              --parent-reader "$GITHUB_WORKSPACE/tests/typed_view_vjp_combined_v1/build_binding.py" \
+              --backward-reader "$GITHUB_WORKSPACE/tests/typed_backward_leaf_v1/build_binding.py" \
+              --compiler "$RUNNER_TEMP/hia2043-ci/toolchain/hepta-stack-budget/native/stack-module-compiler" \
+              --linker "$RUNNER_TEMP/hia2043-ci/linker32/generator-session-linker32" \
+              --output "$RUNNER_TEMP/hia2043-ci/automatic-$suffix"
+          done
+          python3.12 -I -S -B tests/typed_backward_combined_v1/build_binding.py \
+            --first "$RUNNER_TEMP/hia2043-ci/automatic-cold1/native" \
+            --second "$RUNNER_TEMP/hia2043-ci/automatic-cold2/native" \
+            --output "$RUNNER_TEMP/hia2043-ci/automatic-admission-before.json"
