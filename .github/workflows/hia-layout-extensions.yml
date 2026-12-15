@@ -1,0 +1,185 @@
+name: HIA layout extensions actual Torch comparison
+
+on:
+  push:
+    branches: [main, codex/hia-layout-20261215-c5cb]
+    paths:
+      - .github/workflows/hia-layout-extensions.yml
+      - tools/current_runtime/source2019_v1/**
+      - tools/current_runtime/rankn_expand_v1/**
+      - tools/current_runtime/rankn_repeat_v1/**
+      - tests/rankn_expand_v1/**
+      - tests/rankn_repeat_v1/**
+      - tests/layout_extensions_v1/**
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hia-layout-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  actual-layout-comparison:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    defaults:
+      run:
+        shell: python3.12 -I -S -B tools/strict_private_reference_v1/capture.py {0}
+    env:
+      ATEN_CPU_CAPABILITY: avx2
+      OMP_NUM_THREADS: "1"
+      MKL_NUM_THREADS: "1"
+      OPENBLAS_NUM_THREADS: "1"
+      PYTHONDONTWRITEBYTECODE: "1"
+    steps:
+      - name: Check out text source and immutable oracle anchors
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/*/
+            /tools/
+            /tests/
+            /compatibility/
+            /.github/workflows/hia-layout-extensions.yml
+            /validation/native-modules.json
+            /validation/native-owned-modules.json
+            /validation/native-owned-sessions.json
+            /validation/native-stack-budget.json
+            /validation/owned-module-package.sha256
+            /validation/owned-session-package.sha256
+            /validation/stack-budget-package.sha256
+            !*.gz
+            !*.xz
+            !*.tar
+            !*.zip
+            !*.whl
+            !*.bin
+            !*.o
+            !*.so
+            !*.pdf
+            !*.png
+      - name: Check out the pinned HIA compiler source
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: f33d8da316de8fdf27b504371f1a5310997ff548
+          path: .toolchain/hepta
+          persist-credentials: false
+          fetch-depth: 1
+          sparse-checkout: |
+            hepta
+            tools
+            examples/hia_bootstrap
+            docs
+      - name: Rebuild one pinned compiler and linker
+        run: |
+          evidence_root="$RUNNER_TEMP/hia-layout-ci/evidence"
+          mkdir -p "$evidence_root"
+          git rev-parse HEAD > "$evidence_root/source-commit.txt"
+          python3.12 -I -S -B tools/current_runtime/rankn_toolchain/bootstrap.py \
+            --upstream "$GITHUB_WORKSPACE/.toolchain/hepta" --output "$evidence_root/toolchain"
+          python3.12 -I -S -B tools/current_runtime/linker_input32_v1/build.py \
+            --upstream "$GITHUB_WORKSPACE/.toolchain/hepta" \
+            --stack-build "$evidence_root/toolchain/hepta-stack-budget" --output "$evidence_root/linker32"
+      - name: Build two independent complete expand and repeat images
+        run: |
+          evidence_root="$RUNNER_TEMP/hia-layout-ci/evidence"
+          for suffix in cold1 cold2; do
+            python3.12 -I -S -B tools/current_runtime/source2019_v1/build.py \
+              --output "$evidence_root/source-$suffix"
+            python3.12 -I -S -B tools/current_runtime/rankn_expand_v1/build.py \
+              --parent "$evidence_root/source-$suffix/aggregate.hepta" \
+              --compiler "$evidence_root/toolchain/hepta-stack-budget/native/stack-module-compiler" \
+              --linker "$evidence_root/linker32/generator-session-linker32" \
+              --output "$evidence_root/expand-$suffix"
+            python3.12 -I -S -B tools/current_runtime/rankn_repeat_v1/build.py \
+              --parent "$evidence_root/expand-$suffix/composed/aggregate.hepta" \
+              --compiler "$evidence_root/toolchain/hepta-stack-budget/native/stack-module-compiler" \
+              --linker "$evidence_root/linker32/generator-session-linker32" \
+              --output "$evidence_root/repeat-$suffix"
+          done
+          python3.12 -I -S -B tests/layout_extensions_v1/cold_pair.py \
+            --first "$evidence_root/repeat-cold1/native" --second "$evidence_root/repeat-cold2/native" \
+            --output "$evidence_root/cold-pair-before.json"
+      - name: Install and verify the complete pinned official Torch wheel
+        run: |
+          layout_root="$RUNNER_TEMP/hia-layout-ci"
+          evidence_root="$layout_root/evidence"
+          python3.12 -m venv --copies "$layout_root/reference-env"
+          oracle_python="$layout_root/reference-env/bin/python"
+          oracle_url="$(python3.12 -I -S -B -c 'import json; w=json.load(open("compatibility/pytorch-oracle-lock.json"))["oracle"]["wheel"]; print(w["url"]+"#sha256="+w["sha256"])')"
+          oracle_filename="$(python3.12 -I -S -B -c 'import json; print(json.load(open("compatibility/pytorch-oracle-lock.json"))["oracle"]["wheel"]["filename"])')"
+          "$oracle_python" -I -B -m pip download --no-cache-dir --no-deps \
+            --dest "$layout_root/wheels" "$oracle_url"
+          "$oracle_python" -I -B -m pip install --no-cache-dir --no-compile \
+            --report "$evidence_root/pytorch-install.json" \
+            -r compatibility/pytorch-reference-requirements.txt "$oracle_url"
+          "$oracle_python" -I -B tests/layout_extensions_v1/oracle.py \
+            --wheel "$layout_root/wheels/$oracle_filename" --install-report "$evidence_root/pytorch-install.json" \
+            --output "$evidence_root/oracle-before.json"
+      - name: Collect separate actual Torch expand and repeat observations
+        run: |
+          layout_root="$RUNNER_TEMP/hia-layout-ci"
+          evidence_root="$layout_root/evidence"
+          oracle_python="$layout_root/reference-env/bin/python"
+          oracle_filename="$(python3.12 -I -S -B -c 'import json; print(json.load(open("compatibility/pytorch-oracle-lock.json"))["oracle"]["wheel"]["filename"])')"
+          "$oracle_python" -I -B tests/rankn_expand_v1/reference.py \
+            --wheel "$layout_root/wheels/$oracle_filename" --output "$evidence_root/expand-reference"
+          python3.12 -I -S -B tests/rankn_expand_v1/review.py \
+            --reference "$evidence_root/expand-reference/cases.jsonl" \
+            --output "$evidence_root/expand-reference-review.json"
+          "$oracle_python" -I -B tests/rankn_repeat_v1/reference.py --output "$evidence_root/repeat-reference"
+      - name: Compare both finite suites on the same unchanged combined image
+        run: |
+          evidence_root="$RUNNER_TEMP/hia-layout-ci/evidence"
+          runtime="$evidence_root/repeat-cold2/native/heptatorch"
+          build_report="$evidence_root/repeat-cold2/native/build.json"
+          python3.12 -I -S -B tests/rankn_expand_v1/run.py --runtime "$runtime" \
+            --reference "$evidence_root/expand-reference/cases.jsonl" --output "$evidence_root/expand-native"
+          python3.12 -I -S -B tests/rankn_repeat_v1/native.py --binary "$runtime" --build-report "$build_report" \
+            --reference "$evidence_root/repeat-reference" --output "$evidence_root/repeat-native"
+          python3.12 -I -S -B tests/rankn_repeat_v1/controls.py --binary "$runtime" --build-report "$build_report" \
+            --output "$evidence_root/repeat-controls"
+          python3.12 -I -S -B tests/rankn_expand_v1/integration_repeat.py --runtime "$runtime" \
+            --output "$evidence_root/expand-repeat-integration"
+      - name: Recheck every oracle member and native artifact after comparison
+        run: |
+          layout_root="$RUNNER_TEMP/hia-layout-ci"
+          evidence_root="$layout_root/evidence"
+          oracle_filename="$(python3.12 -I -S -B -c 'import json; print(json.load(open("compatibility/pytorch-oracle-lock.json"))["oracle"]["wheel"]["filename"])')"
+          "$layout_root/reference-env/bin/python" -I -B tests/layout_extensions_v1/oracle.py \
+            --wheel "$layout_root/wheels/$oracle_filename" --install-report "$evidence_root/pytorch-install.json" \
+            --output "$evidence_root/oracle-after.json"
+          python3.12 -I -S -B tests/layout_extensions_v1/final.py --directory "$evidence_root" \
+            --output "$evidence_root/qualification.json"
+      - name: Archive original streams, owner observations and partial failures
+        if: always()
+        shell: bash
+        run: |
+          python3.12 -I -S -B tools/archive_evidence.py --output "$RUNNER_TEMP/hia-layout-evidence" \
+            --root "runner-temp=$RUNNER_TEMP" --root "workspace=$GITHUB_WORKSPACE" \
+            --include runner-temp/hia-layout-ci/evidence \
+            --include runner-temp/combined-ci/stage-processes \
+            --include workspace/.github/workflows/hia-layout-extensions.yml \
+            --include workspace/tools/current_runtime/source2019_v1 \
+            --include workspace/tools/current_runtime/rankn_expand_v1 \
+            --include workspace/tools/current_runtime/rankn_repeat_v1 \
+            --include workspace/tests/layout_extensions_v1 \
+            --include workspace/tests/rankn_expand_v1 \
+            --include workspace/tests/rankn_repeat_v1 \
+            --include workspace/compatibility
+      - name: Upload complete comparison evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: hia-layout-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/hia-layout-evidence
+          if-no-files-found: error
+          compression-level: 6
+          retention-days: 14

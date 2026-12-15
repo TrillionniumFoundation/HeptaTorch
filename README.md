@@ -1,5 +1,20 @@
 # HeptaTorch
 
+## Current layout and typed-chain development (2026-12-15)
+
+Native HIA now includes opt-in rank-N `expand`, `expand_as`, `repeat` and `tile`
+for six CPU dtypes. The combined 2,038-function image has freshly compiled all
+37 units and passed its expand, ownership integration and real allocation
+controls. [Current execution scope and receipts](reports/layout2038_v1/local-validation.json)
+keep actual native execution, analytic comparisons and actual Torch comparison
+separate. The full pinned-Torch workflow is in `hia-layout-extensions.yml`.
+
+The [exact typed-autograd and retained-view-chain recovery](tools/current_runtime/typed_chain2077_recovery_v1/README.md)
+also reconstructs and cold-builds the historical 2,077-function source without
+changing its constructors. New shared-image regression remains required before
+promoting a combination. Whole-PyTorch closure and default runtime selection
+remain as recorded in `compatibility/full-acceptance.json`.
+
 ## Qualified complete original270 regression on HIA2019 (2026-12-15)
 
 The same current2019 image now passes all **270 original cases / 284 frames /

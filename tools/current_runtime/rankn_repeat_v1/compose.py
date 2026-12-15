@@ -63,7 +63,7 @@ def compose(parent):
                 "rankn_descriptor_valid", "rankn_views_admit", "rankn_make_descriptor",
                 "rankn_created_result", "rankn_shape_base", "rankn_stride_base",
                 "rankn_i64_binary_count", "rankn_i64_binary_strides",
-                "rankn_clone_common_available", "rankn_clone_common_store")
+                "rankn_clone_common_available", "rankn_flip_rawbool_store")
     need(len(old) >= 2019 and all(name in old for name in required), "complete HIA2019-compatible parent")
     need(not (set(ADDED) | {FALLBACK}).intersection(old), "fresh repeat helper names")
     need(not any(re.search(rb'(?:selected_opcode|opcode_value):u64 = const\(\) \{"value":226\}', body)
