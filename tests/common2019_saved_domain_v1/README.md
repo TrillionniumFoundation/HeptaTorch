@@ -6,4 +6,4 @@ This independent package adds that missing bounded source-applicability check af
 
 `offsets.py:verify_offsets(snapshot)` can also be used by another original gate after its own full Owner verification. The helper is deliberately separate from dtype/rank/topology checks. Its field-selection controls prove only that the added check reads the intended fields. `source_contract` binds both complete 2019 and800 sources and the entire role/offset functions. No finite result claims all PyTorch contracts.
 
-Current status: source prepared; whole retained-session correction is pending actual execution and publication.
+Current status: all four original retained-session replays, corrected field checks, complete archive readback, both raw publication phases and the complete retained Git-stream proof have passed. See `reports/common2019_saved_domain_v1/qualification.json` and its README for exact finite scope, process authority and preserved failures.
