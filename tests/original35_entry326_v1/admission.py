@@ -215,12 +215,18 @@ def readback(kind, output, inputs):
     rows = [
         ("actual complete source identity", "SOURCE = '" + CANONICAL + "'", "SOURCE = '" + SOURCE + "'"),
         ("actual complete image identity", "IMAGE = '" + OLD_IMAGE + "'", "IMAGE = '" + IMAGE + "'"),
+        ("expose the already verified original process image to unchanged successors",
+         "        self.s=types.SimpleNamespace(pid=receipt['pid'],frames=0)\n",
+         "        self.s=types.SimpleNamespace(pid=receipt['pid'],frames=0,\n"
+         "                                     actual_image_sha256=receipt['actual_proc_exe_sha256'])\n"),
     ]
     current, proof = inverse(original, rows, kind + "_readback_options2317.py")
     path = emit(Path(output) / (kind + "_readback_options2317.py"), current, inputs)
     value = module(path, inputs)
     need(value.SOURCE == SOURCE and value.IMAGE == IMAGE, "original physical classes pin current image")
     proof.update(path=str(path), original_physical_predicates_modified=False,
+                 replay_session_image_source="complete original validated transport.actual_proc_exe_sha256",
+                 new_native_process_identity_inferred=False,
                  original_full47_48_qualifiers_invoked=False)
     return value, proof
 

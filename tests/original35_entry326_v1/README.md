@@ -88,11 +88,12 @@ adapter is applied after current cold admission. The source controls exercise
 wrong counts, wrong source and conflicting image rebinding against those actual
 derived Owner modules. All original snapshot and frame predicates remain.
 
-Each original physical readback module has only its complete SOURCE and IMAGE
-identity constants derived to the current image. Its complete RecordedCase,
-SavedIO, driver constructor, frame decoder, Owner CAS reader, EOF and method-code
-predicates remain unchanged. F64's actual append interface and Half's actual
-non-append interface are handled separately.
+Each original physical readback module derives its complete SOURCE and IMAGE
+identity constants to the current image and exposes one additional replay
+namespace field from the original fully validated process receipt. Its complete
+RecordedCase, SavedIO, driver constructor, frame decoder, Owner CAS reader, EOF
+and method-code predicates remain unchanged. F64's actual append interface and
+Half's actual non-append interface are handled separately.
 
 The original typed-detach parent wrapper files are emitted as exact ordinary
 files, retaining their complete published identities. The original arithmetic,
@@ -247,6 +248,29 @@ The full live and physical replay compare the entire current construction
 proof. Current-image FE success still requires the complete actual predicate.
 
 The existing 52 named source controls and 33 negative controls are retained.
-Each original context now binds 18 actual callable code objects, including
-the separately derived FE predicate, before any compiler or native execution.
+Each original context now binds 19 actual callable code objects, including
+the separately derived FE predicate and physical constructor, before any compiler
+or native execution.
 These source checks alone grant no FE or numerical PASS.
+
+## Original physical replay session interface
+
+Run 49606081164 reached the complete actual F64 entry, including the complete
+FE and data-alias predicates, then failed during its pure physical replay.
+The unchanged alias successor requires actual_image_sha256 on the session;
+the original F64/Half RecordedCase session exposed only pid, frames and exchange.
+
+The current physical-reader derivation declares one additional constructor
+field. It copies receipt['actual_proc_exe_sha256'] into the replay session after
+the unchanged original constructor predicates have validated the entire receipt,
+its selected-image equality, successful native exit, actual PID/start time,
+both EOFs, every request/response/intent/journal frame and every complete Owner
+blob. It uses the retained actual process evidence. No new process is inferred.
+
+This third whole-file edit is inverted exactly together with the two profile
+constants. No receipt, native file, physical stream, original alias method or
+numerical/Owner/transport predicate is changed. The actual derived constructor
+CodeType is bound in the existing source-control group. Pure replay still
+launches zero native children and performs no new process-identity read.
+The complete entry and matrix gates remain candidates until the new execution,
+all original physical replay and final custody checks succeed.

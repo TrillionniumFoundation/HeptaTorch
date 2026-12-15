@@ -279,6 +279,8 @@ def run(build, preparation_path, collection_path, alias_reference, output):
                 if row.get("status") != "PASS":
                     print(json.dumps(dict(stage=kind, actual_child_failure=row), sort_keys=True), flush=True)
                 counts = entry_census(kind, row)
+                print(json.dumps(dict(stage=kind, status="PASS_ACTUAL_ORIGINAL_ENTRY_REPLAY_PENDING", **counts)),
+                      flush=True)
                 live.typed_admission.recheck(live.typed)
                 live.current.recheck()
                 live.alias_physical.recheck()

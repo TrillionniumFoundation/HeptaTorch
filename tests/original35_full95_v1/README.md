@@ -53,8 +53,10 @@ Original historical source predicates remain explicitly historical.
 
 The original Owner observer changes only its two declared function-count
 guards before the original explicit profile binding. The original physical
-readers change only their top-level complete source and image identities.
-All numerical, Owner, frame, public/storage, lifetime, resource, cleanup and
+readers change their top-level complete source and image identities and expose
+one replay-session image field from the original fully validated transport
+receipt. No new process identity is inferred. All numerical, Owner, frame,
+public/storage, lifetime, resource, cleanup and
 physical transport predicate bodies remain unchanged. The complete source
 inverses are retained. The two complete FE Owner helpers also change only their
 top-level source and image identities after their original historical

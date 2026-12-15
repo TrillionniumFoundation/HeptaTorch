@@ -80,6 +80,10 @@ def main():
                 lambda: owner.bind_profile(current.SOURCE, "0" * 64, 2317))
             need((owner.SOURCE, owner.IMAGE) == (current.SOURCE, current.IMAGE),
                  "all invalid profile requests leave the exact admitted namespace unchanged")
+            need(len(physical_proof["edits"]) == 3
+                 and physical_proof["whole_file_inverse_exact"] is True
+                 and physical_proof["new_native_process_identity_inferred"] is False,
+                 "two declared identities and one replay field from the already verified original receipt")
             fe_owner, fe_proof = current.fe_owner(kind, output / "observers", inputs)
             need((fe_owner.SOURCE, fe_owner.IMAGE) == (owner.SOURCE, owner.IMAGE)
                  and fe_proof["whole_file_inverse_exact"] is True
@@ -102,6 +106,7 @@ def main():
                 "Native.create": context.original["native"].Native.create,
                 "Native.view": context.original["native"].Native.view,
                 "Native.finish": context.original["native"].Native.finish,
+                "RecordedCase.__init__": physical.RecordedCase.__init__,
                 "owner.verify_snapshot": owner.verify_snapshot,
                 "owner.verify_frame_boundary": owner.verify_frame_boundary,
                 "fe_owner.verify_fe_promotion_tombstone": fe_owner.verify_fe_promotion_tombstone,
@@ -110,7 +115,7 @@ def main():
             }
             for name, function in actual_methods.items():
                 methods[name] = physical.method_binding(function, bound)
-            accepted(kind + "/all18_actual_original_callable_code_objects", lambda: need(len(methods) == 18, "complete method census"))
+            accepted(kind + "/all19_actual_original_callable_code_objects", lambda: need(len(methods) == 19, "complete method census"))
             # These are the real legacy Inputs classes, not flag-only mocks.
             legacy = physical.Inputs()
             need(not hasattr(legacy, "recheck"), "exact archived no-recheck input interface")

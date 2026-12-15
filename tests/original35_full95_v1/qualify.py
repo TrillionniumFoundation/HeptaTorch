@@ -21,8 +21,8 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 ENTRY = ROOT / "tests/original35_entry326_v1"
 PINS = {
-    "admission.py": "b9fea05b6828ff3fc29956eae5d206758718402afd9fbc6057742d4f611151e5",
-    "qualify.py": "d2cd0694a33d8e9160692fe1a77b906fe75fae51bcb20eaec8511e9e9cc2d0cd",
+    "admission.py": "12ceaf13833af9e5aa95d782adb4f707ea2d67f882e7fe4ed94a587bb8843c0e",
+    "qualify.py": "8a47be3eba80218b1775359593f944c354aca385ca9d60346164bc2b0fc90492",
 }
 CATEGORIES = ("numeric_groups", "boundary_cases", "entry_groups", "allocation_controls")
 COUNTS = {"f64": (33, 12, 1, 2), "half": (26, 16, 1, 4)}
