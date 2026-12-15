@@ -1,0 +1,36 @@
+{
+  "audit_recorded": true,
+  "job": {
+    "args": [
+      "-I",
+      "-S",
+      "-B",
+      "-c",
+      "import ast,hashlib,json,sys,types,traceback\nfrom pathlib import Path\nsource=Path(\"/data/heptatorch-1b03-f64-view-common2019-src-v1\")\nout=Path(\"/data/heptatorch-1b03-f64-view-source-admission-v1\");out.mkdir(exist_ok=False)\nfiles=json.load(sys.stdin)[\"files\"]\ndef bind(path,pin=None):\n raw=Path(path).read_bytes()\n if pin is not None:assert hashlib.sha256(raw).hexdigest()==pin,(str(path),\"sha256\")\n return raw\ndef load(path,name):\n module=types.ModuleType(name);module.__file__=str(path);sys.modules[name]=module\n exec(compile(bind(path),str(path),\"exec\",dont_inherit=True,optimize=0),module.__dict__)\n return module\nresult=dict(status=\"FAIL\",native_executed=False,Torch_executed=False)\ntry:\n for relative,text in files.items():\n  p=source/relative;p.parent.mkdir(parents=True,exist_ok=True);p.write_bytes(text.encode());p.chmod(0o644)\n  assert p.read_bytes()==text.encode()\n  if p.suffix==\".py\":ast.parse(text,filename=str(p))\n adapter=load(source/\"tests/common2019_originalf64view_v1/runner_adapter.py\",\"f64_runner_adapter\")\n original=bind(source/\"tests/common2019_originalf64view_v1/original_run.py\")\n runner=source/\"tests/f64_view/run.py\"\n assert bind(runner)==original\n actual=adapter.adapt(original);runner.write_bytes(actual)\n relation=adapter.verify(original,actual)\n (out/\"runner-inverse.json\").write_text(json.dumps(relation,sort_keys=True,indent=2)+\"\\n\")\n proofmod=load(source/\"tools/current_runtime/f64_view_common2019_v1/source_paths.py\",\"f64_source_proof\")\n current=bind(Path(\"/home/qian-qi/heptatorch-1b03-typed-vjp-src/common216-v2-b/native/runtime.hepta\"),proofmod.SOURCE)\n proof=proofmod.prove(current,bind(source/\"original800/runtime.hepta\",proofmod.ORIGINAL),bind)\n (out/\"source-proof.json\").write_text(json.dumps(proof,sort_keys=True,indent=2)+\"\\n\")\n inventory={}\n for relative in [*files,\"tests/f64_view/run.py\"]:\n  raw=bind(source/relative);inventory[relative]=dict(bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest())\n result=dict(status=\"PASS_COMPLETE_CURRENT_F64_NOAD_SOURCE_ADMISSION\",runner_inverse=relation,source_sha256=proof[\"source_sha256\"],original_source_sha256=proof[\"original_source_sha256\"],whole2019_to800_structural_inverse_exact=proof[\"whole2019_to800_structural_inverse_exact\"],whole800_to2019_structural_roundtrip_exact=proof[\"whole800_to2019_structural_roundtrip_exact\"],original800_to797=True,unchanged_original_functions=proof[\"unchanged_original_functions\"],changed_original_functions=len(proof[\"changed_original_functions\"]),added_functions=len(proof[\"added_functions\"]),producer_inventory=inventory,native_executed=False,Torch_executed=False)\nexcept BaseException as e:\n result[\"error\"]=dict(type=type(e).__name__,message=str(e),traceback=traceback.format_exc())\n(out/\"report.json\").write_text(json.dumps(result,sort_keys=True,indent=2)+\"\\n\")\nprint(json.dumps({k:v for k,v in result.items() if k!=\"producer_inventory\"},sort_keys=True))\nraise SystemExit(0 if result[\"status\"]==\"PASS_COMPLETE_CURRENT_F64_NOAD_SOURCE_ADMISSION\" else 1)\n"
+    ],
+    "created_unix_ms": 1797335501716,
+    "cwd": null,
+    "env_keys": [],
+    "executable": "/usr/bin/python3.12",
+    "execution_mode": "operator",
+    "host": "desktop",
+    "id": "1a2798b4b94-10ced-1d4e1",
+    "idempotency_key": "heptatorch-1b03-originalf64view-current-source-admission-20261215-v1",
+    "launch_error": null,
+    "launch_state": "launched",
+    "remote_job_dir": "/home/qian-qi/.local/state/hepta-runtime-mac-worker/jobs/1a2798b4b94-10ced-1d4e1",
+    "request_digest": "e0bfceb115ea713e1aaf836ae196e17c81553017c6297a1657f09193624a4617",
+    "request_fingerprint": 16194890045019812158,
+    "ssh_target": "desktop-ts",
+    "system_jobctl": false,
+    "unit": "hepta-runtime-job-1a2798b4b94-10ced-1d4e1"
+  },
+  "launch": {
+    "backend": "systemd",
+    "launcher_pid": null,
+    "ok": true,
+    "unit": "hepta-runtime-job-1a2798b4b94-10ced-1d4e1"
+  },
+  "local_record_pending": false,
+  "reused": false
+}
