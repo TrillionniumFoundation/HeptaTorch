@@ -1,0 +1,7 @@
+# Actual HTTP readback for the empty Sum32 evidence file
+
+The previous complete-remote report retained in `desktop-publication-proof-20261215` marked22 files as downloaded. Its downloader did not issue an HTTP request for the one zero-byte `archive-verify.stderr`: that file has `chunks=[]`. The21 nonempty files, their223 actual HTTP requests, all112,061,899 payload bytes, all SHA256/Git-blob identities, and the complete555,161,600-byte decoded tar were already actually verified. The empty file also existed in the verified tar and published Git tree.
+
+This additive correction performs the missing real GET against raw commit `011ad2e4377df65e27184d00517a85efd89eaa55`, without a Range header. The actual response is HTTP200 with zero bytes and EOF. Its SHA256 is `e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855`; its Git blob is `e69de29bb2d1d6434b8b29ae775ad8c2e48c5391`. H job `1a2794d0469-10ced-1d22b` completed with exit0, full durable streams and no timeout.
+
+Together, the retained original evidence and this one additional actual request now cover all22 files with224 HTTP requests. Payload and archive identities are unchanged. The original reader, report,32-case native qualification,626 reference events, all Owner predicates and every raw failure remain unchanged. This folder preserves the exact new producer, complete request, full response headers, empty response body, report and authoritative receipts. This is a transport-proof correction; it does not rerun or change numerical qualification.
