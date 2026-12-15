@@ -1,0 +1,11 @@
+# Original Owned-SGD environment failure: complete preserved archive
+
+Run 49469832408, job 152287104211, attempt 1, head 124e8db1c78f99fb3b34b042f14b968eae9f254a remains failed. The support import returned its actual provenance object, the captured provenance file exists, and all eleven original checks are true. The child failed its exact environment condition before original numerical execution. Original24 and schedule5 observations are unavailable; the rejected environment dictionary was not recorded by that parent.
+
+The full original 3,806,153-byte ZIP is preserved in original-zip-complete-carrier.json as ten complete base64 chunk outputs with every original request/SDK response. Each chunk has an exact index, offset, length, SHA-256 and original local identity. ROOT decoded all ten and verified the entire original ZIP bytes, SHA-256 dac80cbecc520d57c7d5c67cb850dca575209ecf127cfedbe4c6f7c356b9125c and Git blob 712f5e66dedd9f8d18bbe77b9c2d573ac0743206.
+
+The unchanged final receiver verifies the terminal API/run/artifact binding, full log, complete ZIP, every tar member, all source identities and every regular payload. ROOT executed it independently: 152 members, 108 regular payloads totaling 11,068,286 bytes and 30 exact source files passed. The entire 186,059-byte ROOT report is byte-identical to the original report. This is an archive-integrity result; the original CI conclusion remains failure.
+
+The receiver's earlier rejections are retained. One invocation supplied a noncanonical /var/tmp alias; the corrected invocation uses its real canonical parent. A later reader incorrectly assumed lexical directory order; the narrow successor checks the complete unique directory set and retains the original depth-first order. Full before/after sources and inverses are included. No archived metadata is relabeled as a current inode and no source installation is inferred from a compact package.
+
+original-binding.json and original-api-projection.json bind this failed run. The two next-run templates preserve exact source populations of 30 and 99 while all future actual fields remain null. The complete compact archive does not replace the full wheel or installed-body custody required by the successful future numerical workflows.

@@ -2,6 +2,18 @@
 
 完整目标由 [full-acceptance.json](../compatibility/full-acceptance.json) 固定。默认应用仍是已独立验收的 800 函数／15 单元；后继函数数表示内部源码规模，不是已完成的 PyTorch 声明数。当前完整原生声明、导数和系统合同闭合数仍为 **0／2,590、0／688、0／17**。
 
+## Owned-SGD环境记录及原生完整入口（提交批次210）
+
+[原49469832408失败](../evidence/owned-sgd-reference-actual49469832408-v1/README.md)已经真实捕获同一次support import返回值且十一来源检查全真，随后在environment严格相等处失败，原24数值execute未进入。父实现没有记录被拒绝的actual字典，具体变化键仍未知。完整原3806153字节ZIP现由十页实际base64／原SDK载体保存；ROOT整字节重建通过，再执行原接收器，152成员、108正文、11068286字节和30源全部核验，186059字节报告与原件逐字一致。原failure、缺失的24／288观察及此前两次接收器拒绝均保留。
+
+[环境后继](../evidence/owned-sgd-declared-cache-environment-v1/README.md)只显式初始化绝对私有TORCHINDUCTOR_CACHE_DIR，并记录真实clean initial、initialized、import actual和final全过程字典；除了这一个声明赋值，所有字段严格相等。无ATEN_CPU_CAPABILITY赋值、argv伪造、来源条件减项或数值放宽。冻结cache_dir函数支持预初始化的设计依据，但不能证明旧失败未记录的具体键。
+
+ROOT逐份核验19参考＋45原生的64整源、9＋13文本正逆和18＋47 JSON字段正逆，并绑定65依赖到209父树或本次同一参考源。随后实际执行不变的30来源／20模块和99来源／69模块before门，两份完整报告均逐字等于原件。原机制checker的3正18反实际通过，执行的是完整guard AST、原actual_process和冻结cache_dir；配方及wheel回调明确是合成fixture，不能转作官方资格。ROOT首次错误使用-I/-S导致原flags门拒绝的记录保留，后次按真实child的绝对Python与-B运行，源码和判据均未改。
+
+[原生45源完整入口](../evidence/owned-sgd-native-environment-source-v1/README.md)首次发布，工作流自行构建2044／37及117产物，继续原16例和五组64、64、64、64、32步，完整21 native子进程、pure与官方数值对照。原数值、Owner、释放、回滚、十一来源、12567安装正文及预算条件保持，owned-Version例外为零。三个旧workflow共四处新增第九项路径排除，整job和其他YAML不变；编辑这些workflow本身仍会触发其原任务。新实际24／288、16／5及最终比较继续，原283及最新2077／2090统一回归仍开放。
+
+[2077正式SOURCE／双冷构建原运行](../evidence/typed-chain2077-add-layout-cold-actual49472579650-v1/README.md)已真实成功：原run49472579650、job152296346518、head48d9ee8，双38对象和78编译链接过程，120产物逐字一致，新ELF7999488／93f4d052…保持。ROOT已完整读回原API、72621字节日志和未重序列化的整pair JSON；37339382字节ZIP仍仅元数据，ROOT完整产物回放尚未执行。冷构建工作流没有执行ELF或Torch。默认800／15和完整合同0／2590、0／688、0／17不变。
+
 ## 2077正式30／44入口与空view实际闭合（提交批次209）
 
 [正式30份生产源](../evidence/typed-chain2077-add-layout-formal-native-v1/README.md)使用本次运行自己的SOURCE、两次cold、原30官方参考、44原生子进程及完整17字段回放。ROOT独立重建71个输入文件、24603888字节，并把41份继承输入逐一绑定到208当前Git树；原26源码门、69输入／37模块before门和原完整检查器均实际通过。十份整模块正逆闭合，native_core与原参考数值体逐字不变。新20293字节结果只在新bootstrap身份处不同；原生成器输出目录冲突失败与恢复检查均保留。新CI结果与十二个未来绑定继续保持未授予状态。

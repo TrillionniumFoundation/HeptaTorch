@@ -92,3 +92,22 @@ modified. Numerical comparison of the five long native schedules must later
 use the complete original Torch `isclose` predicate at its original tolerances;
 all metadata and Version relations remain exact. This package neither masks
 nor normalizes any observed field.
+
+### Explicit cache initialization after the retained environment failure
+
+The supervisor still spawns the exact original three-variable clean environment.
+The wrapper records that real initial process before importing Torch. It then
+assigns only `TORCHINDUCTOR_CACHE_DIR` to the new result's absolute
+`reference-custody/torchinductor-cache` path and records the initialized process.
+No CPU capability setting is introduced. Import, numerical execution, and the
+final pure reader must preserve the entire initialized process record, including
+every environment key; unexpected additions, removals, or changed values fail.
+Actual post-import and final dictionaries are retained before the relevant checks.
+
+Run 49469832408 passed all eleven original provenance checks, then failed before
+any numerical recipe at the old requirement that the post-import environment
+still equal the initial three-variable environment. That failed wrapper did not
+save the changed environment dictionary, so its precise changed keys remain
+unknown. The frozen official cache helper independently demonstrates a cache-key
+assignment; it does not prove that this was the only side effect in that run.
+This source successor is not a new official-reference or native success.

@@ -7,6 +7,7 @@ object receives the original arguments; sys.orig_argv is never assigned.
 """
 import argparse
 import json
+import os
 from pathlib import Path
 import runpy
 import sys
@@ -120,12 +121,12 @@ def main():
         need(provenance['status']=='PASS'and len(provenance['checks'])==11
              and all(value is True for value in provenance['checks'].values()),'original11 admitted before any recipe')
         actual=custody.actual_process(target)
-        need(actual['argv']==old_orig_argv and actual['environment']==custody.BASE_ENVIRONMENT,
-             'real original process argv and clean environment retained; no synthetic invocation')
+        context['actual_process']=actual
+        need(actual==context['initialized_process'] and actual['argv']==old_orig_argv,
+             'full actual process including its one declared cache initialization survives import unchanged')
         receipt=custody.record_reference(ROOT,capsule,values[0],provenance,False)
         need(receipt['actual_process']==actual,'full original raw custody belongs to the real current reference process')
         state=custody.capture_wheel_entities(ROOT,capsule,actual)
-        context['actual_process']=actual
         context['raw_custody_sha256']=pin(inputs.bind(capsule/'reference-inputs.json'))['sha256']
         try:
             return original_execute(*values,**keywords)
@@ -135,6 +136,21 @@ def main():
     namespace['execute']=capture_then_execute
     namespace['runpy']=types.SimpleNamespace(run_path=capture_support)
     try:
+        initial=custody.actual_process(target)
+        context['initial_process']=initial
+        need(initial['argv']==old_orig_argv and initial['cwd']==str(ROOT)
+             and initial['environment']==custody.BASE_ENVIRONMENT,
+             'the real child starts with the unchanged exact supervised clean environment')
+        cache_path=str(capsule/'torchinductor-cache')
+        expected_environment=dict(custody.BASE_ENVIRONMENT,TORCHINDUCTOR_CACHE_DIR=cache_path)
+        context['environment_initialization']=dict(
+            schema='heptatorch.owned-sgd.declared-cache-initialization.v1',
+            assignments={'TORCHINDUCTOR_CACHE_DIR':cache_path})
+        os.environ['TORCHINDUCTOR_CACHE_DIR']=cache_path
+        initialized=custody.actual_process(target)
+        context['initialized_process']=initialized
+        need(initialized==dict(initial,environment=expected_environment),
+             'only the declared absolute private cache directory changes; no CPU policy or other environment key')
         sys.argv=argv
         target_exit=original_main()
         need(target_exit==0 and context['execute_calls']==1
@@ -145,6 +161,7 @@ def main():
         context.update(status='FAIL_REFERENCE_WRAPPER',error=failure)
         traceback.print_exc(file=sys.stderr)
     finally:
+        context['final_process']=custody.actual_process(target)
         custody.finish_torch_capture(capture)
         namespace['execute']=original_execute
         namespace['runpy']=original_runpy

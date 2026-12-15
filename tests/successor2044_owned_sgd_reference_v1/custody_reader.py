@@ -76,10 +76,18 @@ def read_reference(output,execution,command,budget,table,inputs,*,supervisor_pat
                          '--native-directory',options['--native-directory']]
     need(context['target_main_argv']==expected_target,'complete real target CLI beneath the explicit wrapper')
     actual=context['actual_process']
+    expected_environment=dict(custody.BASE_ENVIRONMENT,
+        TORCHINDUCTOR_CACHE_DIR=str(output/'reference-custody/torchinductor-cache'))
+    need(context['initial_process']==dict(actual,environment=custody.BASE_ENVIRONMENT)
+         and context['initialized_process']==actual and context['final_process']==actual
+         and context['environment_initialization']==dict(
+             schema='heptatorch.owned-sgd.declared-cache-initialization.v1',
+             assignments={'TORCHINDUCTOR_CACHE_DIR':expected_environment['TORCHINDUCTOR_CACHE_DIR']}),
+         'complete clean initial identity and the one declared cache assignment, with no later process mutation')
     need(actual['schema']=='heptatorch.pinned-reference.actual-process.v1'
          and actual['name']=='fixed_reference'and actual['pid']==runner['pid']
          and actual['argv']==command and actual['cwd']==str(ROOT)
-         and actual['environment']==custody.BASE_ENVIRONMENT
+         and actual['environment']==expected_environment
          and actual['flags']==dict(isolated=0,no_site=0,no_user_site=0,ignore_environment=0,dont_write_bytecode=1,optimize=0),
          'actual fixed child PID, original argv, flags, environment and working directory')
     need(actual['python']==file_identity(Path(command[0]),inputs)

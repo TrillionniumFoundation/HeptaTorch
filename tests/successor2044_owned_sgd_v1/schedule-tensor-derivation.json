@@ -1,0 +1,41 @@
+{
+  "Torch_executed": false,
+  "actual_numeric_comparison": "Separate official Torch reader; neither input words nor Version can be normalized.",
+  "after_complete_method": "    def tensor(self, tid, info, *, gradient=False):\n        result = {}\n        if not gradient:\n            meta = list(self.b.words(self.c.one(13, tid)))\n            self.eq(len(meta), 16, 'metadata width')\n            rank = len(info['shape'])\n            self.eq(meta[0], rank, 'rank')\n            self.eq(meta[1], len(info['binary32_words']), 'numel')\n            self.eq(meta[2], int(info['requires_grad']), 'requires_grad')\n            self.eq(meta[3:3+rank], info['shape'], 'shape')\n            self.eq(meta[7:7+rank], info['strides'], 'strides')\n            self.eq(meta[13], info['version'], 'Version counter')\n            self.eq(meta[14], info['storage_offset_bytes'], 'storage offset bytes')\n            self.eq(meta[15], info['storage_bytes'], 'Storage byte size')\n            key = ('incarnation', self.handle_incarnations[tid]) if tid in self.handle_incarnations else ('public', tid)\n            self.identity(self.ref_tensor, info['tensor_identity'], key, 'Tensor')\n            self.identity(self.ref_storage, info['storage_identity'], meta[11], 'Storage')\n            result['metadata'] = meta\n        rec = self.c.one(11 if gradient else 10, tid)\n        expected = info['binary32_words']\n        self.eq(rec['value'], len(expected), 'value count')\n        assert len(rec['payload']) == 4*len(expected)\n        got = list(struct.unpack('<'+'I'*len(expected), rec['payload']))\n        comparison=compare_words(got,expected,self.rtol,self.atol)\n        self.numeric_elements += len(expected)\n        result['binary32_words'] = got\n        result['numeric_comparison'] = comparison\n        return result\n",
+  "before_complete_method": "    def tensor(self, tid, info, *, gradient=False):\n        result = {}\n        if not gradient:\n            meta = list(self.b.words(self.c.one(13, tid)))\n            self.eq(len(meta), 16, 'metadata width')\n            rank = len(info['shape'])\n            self.eq(meta[0], rank, 'rank')\n            self.eq(meta[1], len(info['binary32_words']), 'numel')\n            self.eq(meta[2], int(info['requires_grad']), 'requires_grad')\n            self.eq(meta[3:3+rank], info['shape'], 'shape')\n            self.eq(meta[7:7+rank], info['strides'], 'strides')\n            self.eq(meta[13], info['version'], 'Version counter')\n            self.eq(meta[14], info['storage_offset_bytes'], 'storage offset bytes')\n            self.eq(meta[15], info['storage_bytes'], 'Storage byte size')\n            key = ('incarnation', self.handle_incarnations[tid]) if tid in self.handle_incarnations else ('public', tid)\n            self.identity(self.ref_tensor, info['tensor_identity'], key, 'Tensor')\n            self.identity(self.ref_storage, info['storage_identity'], meta[11], 'Storage')\n            result['metadata'] = meta\n        rec = self.c.one(11 if gradient else 10, tid)\n        expected = info['binary32_words']\n        self.eq(rec['value'], len(expected), 'value count')\n        assert len(rec['payload']) == 4*len(expected)\n        got = list(struct.unpack('<'+'I'*len(expected), rec['payload']))\n        assert got == expected, ('gradient bits' if gradient else 'tensor bits', tid, got, expected)\n        self.c.comparisons += len(expected)\n        result['binary32_words'] = got\n        return result\n",
+  "edits": [
+    {
+      "after": "        comparison=compare_words(got,expected,self.rtol,self.atol)\n",
+      "before": "        assert got == expected, ('gradient bits' if gradient else 'tensor bits', tid, got, expected)\n",
+      "count": 1
+    },
+    {
+      "after": "        result['binary32_words'] = got\n        result['numeric_comparison'] = comparison\n",
+      "before": "        result['binary32_words'] = got\n",
+      "count": 1
+    },
+    {
+      "after": "        self.numeric_elements += len(expected)\n",
+      "before": "        self.c.comparisons += len(expected)\n",
+      "count": 1
+    }
+  ],
+  "metadata_Version_identity_predicates_unchanged": true,
+  "native_executed": false,
+  "numeric_thresholds": {
+    "atol": 5e-06,
+    "rtol": 5e-05
+  },
+  "output": {
+    "bytes": 3421,
+    "git_blob_sha1": "4af632f678b9b6032e5a482328850938dd2cbec4",
+    "sha256": "ecb9ccbfb012fae1d205598606e0280c8e30c094010078901373aba4b4289c9a"
+  },
+  "parent": {
+    "bytes": 38425,
+    "git_blob_sha1": "0fc93b97f720b29f7f6af126fabf8743fc63ed36",
+    "sha256": "ea748d4100b539e0144f032ca301b4886d0f9520c36676c980279e0bbc9bc034"
+  },
+  "schema": "heptatorch.owned-sgd.schedule-tensor-three-edits.v1",
+  "whole_method_inverse": true
+}
