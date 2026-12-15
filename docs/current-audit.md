@@ -8,6 +8,19 @@
 
 
 
+
+## SavedADleaf228真实梯度叶节点源码与自身冷构建（提交批次234）
+
+发布前重新读取main05352fd644bdbd296f0fd7dece4eb9bb5a43a7d0的完整分配说明：228已用于rankn_roll_v1，typed functional SGD移229。当前228路径是独立2115派生原型，不能原编号并入该main。旧d6c census保留；正在选择登记新的扩展编号并做独立后继验收。[原说明与API](../evidence/typed-saved-adleaf228-source-cold-v1/main-wire-allocation-observation.json)同时保存第一次main-lease在写入前拒绝的原记录。
+
+[新HIA路径与当前状态](../tools/current_runtime/typed_saved_adleaf228_v1/STATUS.md)支持普通Float32/no-hooks/非view/rank0..4的requires-grad leaf，保留原node/UID与真实384/392梯度绑定。私有312／总208、原336 census及stale Saved合法释放保持；四个入口/审计体完整委托旧实现，其余2111旧函数和126保护体逐字一致。
+
+ROOT实际执行完整JS生成，2136整源码6748956字节完全相同并逆恢复2115父体；21新增＋四替换的完整声明/effects、外部依赖与25体/380块/1492指令检查通过，最大参数9低于原16。当前26输入15545906字节绑定，24独立源码及aggregate实际全Git回读。[完整原件](../evidence/typed-saved-adleaf228-source-cold-v1/README.md)保留原227冲突、固定217命令＋3族路由与25体namespace/wire/magic整逆。
+
+原完整解析/39分割和自身39新对象＋link实际成功，40工具进程/123产物，ELF8232960字节/3fde3373607de32281bdcd3ec391b57c797ae2aa5b00398a465731c9d9b79732。原8MiB门余155648，1.5GiB AS/64MiB单文件/512MiB空间门不改。九carrier重组4430376字节XZ，186成员/66016279字节原清单及读取报告保留，ROOT核全部成员身份/mode和123绑定而未重新解压/执行。原first/final SDK及流完整，中间44aac1明确null。
+
+创建时source报告null保持；新20native/pure与官方AD叶参考继续单独审阅，正式可移植SOURCE＋双cold＋完整比较待接入。当前有限源码/一次本地cold不计完整SavedVariable或全PyTorch资格，默认800／15，完整合同0／2590、0／688、0／17保持。
+
 ## F64原1124／1175未知后缀独立后继（提交批次233）
 
 [最终15源／44完整正文](../evidence/f64-unknown999-successor-source-v2/README.md)只把两个原未知后缀125改为999；125已有卷积定义，原status7失败保留，严格未知status4与全部Owner／数值／资源门保持。ROOT发现并修正两条指向旧源码目录的归档selector，其余14生产叶逐字不变；完整4／15条归档选择及root标签有序保持。
