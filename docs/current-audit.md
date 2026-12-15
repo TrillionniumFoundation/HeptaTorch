@@ -2,6 +2,14 @@
 
 完整目标由 [full-acceptance.json](../compatibility/full-acceptance.json) 固定。默认应用仍是已独立验收的 800 函数／15 单元；后继函数数表示内部源码规模，不是已完成的 PyTorch 声明数。当前完整原生声明、导数和系统合同闭合数仍为 **0／2,590、0／688、0／17**。
 
+## 30场景独立官方参考接入（提交批次197）
+
+[wire218参考CI](../.github/workflows/typed-view-chain218-reference.yml)加入26个支持域输入和4个独立域外观察，原24行与其后26行版本均保持完整前缀；新增6例为两种dtype与canonical／zero-singleton／positive-singleton叶子布局的完整交叉。真实Tensor.backward使用默认参数，原17字段、Version、物理／逻辑字节及异常保持，不预设参考结果。
+
+ROOT完整核对9个实际创建源码叶和11个当前依赖，实际重跑原检查器762 ms，4,145字节结果逐字一致。5个原观察辅助函数、collect的run／verify和原过程reader全文不变，工作流21处定位正逆完整通过；7个新Python模块的AST仍由实际CI执行。完整私有12567成员安装、原900秒监督、执行前后核验与原始失败归档保留。任一支持域输入出错都会在完整保留观察后使汇总失败；4个域外观察不要求Torch抛错。
+
+[源码、全复核与ROOT结果](../evidence/typed-view-chain218-reference-source-v1/README.md)已封存。新2073源码不改，独立正式冷构建run49444718663的job152202778669已报告全部必需步骤成功，完整原日志和新ELF身份另行接收验核。此批尚无新Torch／native结果，也不把参考采集通过当作HIA兼容通过。完整合同与默认应用边界不变。
+
 ## 2073正式源码检查与双冷构建接入（提交批次196）
 
 [独立CI](../.github/workflows/typed-chain2073-source-cold.yml)现固定28输入和13个Python模块，依次运行原正式parser／partition、两次38新对象加独立link，并完整比较120个物理产物。原工具归档、资源限制、子进程监督和完整回读谓词保留，入口使用绝对路径；新ELF身份必须从实际产物读取。

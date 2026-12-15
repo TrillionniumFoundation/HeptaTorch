@@ -1,0 +1,193 @@
+name: Typed view-chain218 independent30 official reference observations
+
+on:
+  push:
+    branches: [codex/hia-native-20261210-closure]
+    paths:
+      - .github/workflows/typed-view-chain218-reference.yml
+      - tools/ci/typed_view_chain218_v1/reference/collect.py
+      - tools/ci/typed_view_chain218_v1/reference/fixed-inputs.json
+      - tools/ci/typed_view_chain218_v1/reference/reference-observer.py
+      - tools/ci/typed_view_chain218_v1/reference/reference.py
+      - tools/ci/typed_view_chain218_v1/reference/reference_support.py
+      - tools/ci/typed_view_chain218_v1/native/reader_support.py
+      - tools/ci/typed_view_chain218_v1/native/reference_records.py
+      - tools/ci/typed_view_chain218_v1/native/summarize_reference.py
+      - tools/strict_private_reference_v1/capture.py
+      - tools/strict_private_reference_v1/prepare.py
+      - tools/strict_private_reference_v1/private-site-packages.pth
+      - tools/archive_evidence.py
+      - tests/check_stage_capture.py
+      - tests/current_runtime_process.py
+      - tests/pinned_reference_custody.py
+      - tests/rankn_float_copysign_v1/reference_environment.py
+      - compatibility/pytorch-reference-requirements.txt
+      - compatibility/pytorch-oracle-lock.json
+      - compatibility/pytorch-official-wheel-members.json
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: typed-view-chain218-reference-${{ github.ref }}
+  cancel-in-progress: false
+
+# Capture 26 finite view-chain inputs and 4 separate upstream domain observations.
+# No HIA compiler, linker, candidate executable or native comparison runs in this workflow.
+jobs:
+  reference-only-view-chain30:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    defaults:
+      run:
+        shell: python3.12 -I -S -B tools/strict_private_reference_v1/capture.py {0}
+    env:
+      ATEN_CPU_CAPABILITY: avx2
+      OMP_NUM_THREADS: "1"
+      MKL_NUM_THREADS: "1"
+      OPENBLAS_NUM_THREADS: "1"
+    steps:
+      - name: Check out the exact candidate
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - name: Check captured runtime discovery and process isolation
+        run: |
+          python3.12 -I -S -B tests/check_stage_capture.py \
+            --output "$RUNNER_TEMP/typed-view-chain218-reference-ci/capture-controls"
+      - name: Parse and pin all reference sources without imports
+        run: |
+          python3.12 -I -S -B - <<'PY'
+          import ast, hashlib, json
+          from pathlib import Path
+          expected = {"tools/ci/typed_view_chain218_v1/reference/collect.py":[8374,"f64b534ba70dec577fa4b0c2838e5367d26850f27ceb4bc0bf12c7917290625e"],"tools/ci/typed_view_chain218_v1/reference/fixed-inputs.json":[101637,"393166a31479c686efc34588c5feb28b90de2db39f71501a931ee183b07544c6"],"tools/ci/typed_view_chain218_v1/reference/reference-observer.py":[8083,"c8d457d1624faef25a29ee499ab9aef86b482ca3dd14cba845fa3054e239ce94"],"tools/ci/typed_view_chain218_v1/reference/reference.py":[5038,"49faca151959747a4c67adef1cb43f44385951bc883c7c09f761eab9a2771565"],"tools/ci/typed_view_chain218_v1/reference/reference_support.py":[5224,"5278cf84c614073a551f52a9dd4210a1f774bf3bf061e3801965f526c199723f"],"tools/ci/typed_view_chain218_v1/native/reader_support.py":[2671,"e46af51fec5730f84dc72e23d8fcf71fe38f2188e065c75c35973c87417ad191"],"tools/ci/typed_view_chain218_v1/native/reference_records.py":[20898,"6dc8fe6e938bdf8d5917de7d5ccdee06588ff4b1f86889d40ee782c6578d0f8d"],"tools/ci/typed_view_chain218_v1/native/summarize_reference.py":[2446,"464641785d3b5105c08a061120f33675a2ab9eed91b8e3e3df3847232252fd66"]}
+          seen = {}
+          python_count = 0
+          for name, (size, digest) in expected.items():
+              path = Path(name)
+              raw = path.read_bytes()
+              assert len(raw) == size and hashlib.sha256(raw).hexdigest() == digest, name
+              if path.suffix == '.py':
+                  ast.parse(raw, filename=name)
+                  python_count += 1
+              else:
+                  json.loads(raw)
+              seen[name] = {'bytes': len(raw), 'sha256': digest}
+          assert len(seen) == 8 and python_count == 7
+          print(json.dumps({'status': 'PASS_ALL_SOURCE_PINS_AND_AST_WITHOUT_IMPORTS', 'files': seen, 'Python_modules': python_count, 'Torch_imported': False, 'native_executed': False}, sort_keys=True))
+          PY
+      - name: Install fixed official Torch and copy a complete independent interpreter
+        run: |
+          python3.12 -m venv "$RUNNER_TEMP/typed-view-chain218-reference-ci/installed-reference"
+          oracle_python="$RUNNER_TEMP/typed-view-chain218-reference-ci/installed-reference/bin/python"
+          mkdir -p "$RUNNER_TEMP/typed-view-chain218-reference-ci/wheels"
+          "$oracle_python" -I -B -m pip install --disable-pip-version-check --no-cache-dir --no-compile \
+            --require-hashes --report "$RUNNER_TEMP/typed-view-chain218-reference-ci/support-install.json" \
+            -r compatibility/pytorch-reference-requirements.txt
+          oracle_wheel_url="$(python3.12 -I -S -B -c 'import json; from pathlib import Path; wheel=json.loads(Path("compatibility/pytorch-oracle-lock.json").read_bytes())["oracle"]["wheel"]; print(wheel["url"] + "#sha256=" + wheel["sha256"])')"
+          "$oracle_python" -I -B -m pip download --disable-pip-version-check --no-cache-dir \
+            --no-deps --require-hashes --dest "$RUNNER_TEMP/typed-view-chain218-reference-ci/wheels" "$oracle_wheel_url"
+          oracle_wheel="$RUNNER_TEMP/typed-view-chain218-reference-ci/wheels/torch-2.15.0+cpu-cp312-cp312-manylinux_2_28_x86_64.whl"
+          "$oracle_python" -I -B -m pip install --disable-pip-version-check --no-cache-dir --no-compile \
+            --report "$RUNNER_TEMP/typed-view-chain218-reference-ci/torch-install.json" "$oracle_wheel"
+          python3.12 -I -S -B tools/strict_private_reference_v1/prepare.py \
+            --installed-prefix "$RUNNER_TEMP/typed-view-chain218-reference-ci/installed-reference" \
+            --wheel "$oracle_wheel" --output "$RUNNER_TEMP/typed-view-chain218-reference-ci/private-reference" \
+            --manifest "$RUNNER_TEMP/typed-view-chain218-reference-ci/private-copy-manifest.json" \
+            --report "$RUNNER_TEMP/typed-view-chain218-reference-ci/private-preparation.json"
+      - name: Collect 26 chains and 4 independent domain observations under private custody
+        id: original_reference
+        run: |
+          python3.12 -I -S -B tools/ci/typed_view_chain218_v1/reference/collect.py \
+            --repository "$GITHUB_WORKSPACE" \
+            --prefix "$RUNNER_TEMP/typed-view-chain218-reference-ci/private-reference" \
+            --copied-manifest "$RUNNER_TEMP/typed-view-chain218-reference-ci/private-copy-manifest.json" \
+            --output "$RUNNER_TEMP/typed-view-chain218-reference-ci/chain-reference"
+      - name: Report every original case and its exact observed Versions
+        if: ${{ !cancelled() && steps.original_reference.outcome == 'success' }}
+        run: |
+          python3.12 -I -S -B tools/ci/typed_view_chain218_v1/native/summarize_reference.py \
+            --repository "$GITHUB_WORKSPACE" \
+            --reference "$RUNNER_TEMP/typed-view-chain218-reference-ci/chain-reference" \
+            --output "$RUNNER_TEMP/typed-view-chain218-reference-ci/reference-summary"
+      - name: Preserve all original reference and failure records
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3.12 -I -S -B tools/archive_evidence.py \
+            --output "$RUNNER_TEMP/typed-view-chain218-reference-evidence" \
+            --root "runner-temp=$RUNNER_TEMP" --root "workspace=$GITHUB_WORKSPACE" \
+            --include runner-temp/typed-view-chain218-reference-ci \
+            --include runner-temp/combined-ci/stage-processes \
+            --include workspace/.github/workflows/typed-view-chain218-reference.yml \
+            --include workspace/tools/ci/typed_view_chain218_v1/reference/collect.py \
+            --include workspace/tools/ci/typed_view_chain218_v1/reference/fixed-inputs.json \
+            --include workspace/tools/ci/typed_view_chain218_v1/reference/reference-observer.py \
+            --include workspace/tools/ci/typed_view_chain218_v1/reference/reference.py \
+            --include workspace/tools/ci/typed_view_chain218_v1/reference/reference_support.py \
+            --include workspace/tools/ci/typed_view_chain218_v1/native/reader_support.py \
+            --include workspace/tools/ci/typed_view_chain218_v1/native/reference_records.py \
+            --include workspace/tools/ci/typed_view_chain218_v1/native/summarize_reference.py \
+            --include workspace/tools/strict_private_reference_v1 \
+            --include workspace/tools/archive_evidence.py \
+            --include workspace/tests/check_stage_capture.py \
+            --include workspace/tests/current_runtime_process.py \
+            --include workspace/tests/pinned_reference_custody.py \
+            --include workspace/tests/rankn_float_copysign_v1/reference_environment.py \
+            --include workspace/compatibility
+      - name: Upload complete raw evidence
+        id: evidence
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: typed-view-chain218-reference-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/typed-view-chain218-reference-evidence/native-evidence.tar
+            ${{ runner.temp }}/typed-view-chain218-reference-evidence/manifest.json
+            ${{ runner.temp }}/typed-view-chain218-reference-evidence/SHA256SUMS
+          if-no-files-found: error
+          compression-level: 6
+          retention-days: 14
+      - name: Retry a failed evidence upload once
+        id: evidence-retry
+        if: ${{ always() && steps.evidence.outcome == 'failure' }}
+        continue-on-error: true
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: typed-view-chain218-reference-${{ github.run_id }}-${{ github.run_attempt }}-retry
+          path: |
+            ${{ runner.temp }}/typed-view-chain218-reference-evidence/native-evidence.tar
+            ${{ runner.temp }}/typed-view-chain218-reference-evidence/manifest.json
+            ${{ runner.temp }}/typed-view-chain218-reference-evidence/SHA256SUMS
+          if-no-files-found: error
+          compression-level: 6
+          retention-days: 14
+      - name: Require a finalized artifact ID and digest
+        if: always()
+        shell: bash
+        env:
+          PRIMARY_OUTCOME: ${{ steps.evidence.outcome }}
+          PRIMARY_ARTIFACT_ID: ${{ steps.evidence.outputs.artifact-id }}
+          PRIMARY_ARTIFACT_DIGEST: ${{ steps.evidence.outputs.artifact-digest }}
+          RETRY_OUTCOME: ${{ steps.evidence-retry.outcome }}
+          RETRY_ARTIFACT_ID: ${{ steps.evidence-retry.outputs.artifact-id }}
+          RETRY_ARTIFACT_DIGEST: ${{ steps.evidence-retry.outputs.artifact-digest }}
+        run: |
+          set -euo pipefail
+          if [[ "$PRIMARY_OUTCOME" == success && "$PRIMARY_ARTIFACT_ID" =~ ^[1-9][0-9]*$ && "$PRIMARY_ARTIFACT_DIGEST" =~ ^[0-9a-f]{64}$ ]]; then
+            artifact_id="$PRIMARY_ARTIFACT_ID"
+            artifact_digest="$PRIMARY_ARTIFACT_DIGEST"
+          elif [[ "$RETRY_OUTCOME" == success && "$RETRY_ARTIFACT_ID" =~ ^[1-9][0-9]*$ && "$RETRY_ARTIFACT_DIGEST" =~ ^[0-9a-f]{64}$ ]]; then
+            artifact_id="$RETRY_ARTIFACT_ID"
+            artifact_digest="$RETRY_ARTIFACT_DIGEST"
+          else
+            printf 'Execution evidence has no finalized artifact ID and digest.\n' >&2
+            exit 1
+          fi
+          printf 'Typed view-chain218 reference-only evidence: artifact %s, SHA-256 %s.\n' \
+            "$artifact_id" "$artifact_digest" >> "$GITHUB_STEP_SUMMARY"
+          printf 'Scope: 26 finite Half/BF16 view-chain/fan-in cases and 4 separate upstream domain observations under complete before/after12567-member private official Torch custody. Actual Versions, full17 fields, strides and errors remain unmodified. Leaf versus nonleaf convergence, identical operands and ancestor containment are observed directly. No HIA build, candidate/native execution, native comparison or general-autograd compatibility claim is made.\n' >> "$GITHUB_STEP_SUMMARY"
