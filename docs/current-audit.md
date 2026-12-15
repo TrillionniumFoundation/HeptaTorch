@@ -2,6 +2,18 @@
 
 完整目标由 [full-acceptance.json](../compatibility/full-acceptance.json) 固定。默认应用仍是已独立验收的 800 函数／15 单元；后继函数数表示内部源码规模，不是已完成的 PyTorch 声明数。当前完整原生声明、导数和系统合同闭合数仍为 **0／2,590、0／688、0／17**。
 
+## 2077承接原F64完整1124／1175验收入口（提交批次212）
+
+[十五份正式新源](../evidence/f64-view2077-formal-source-v1/README.md)包含十四份独立tools/ci辅助源和一个push workflow，原tests/f64_view只在新stage中按完整77项映射覆写，仓库原件保持。新入口以自己的原Python解析SOURCE、双38对象及120全产物、完整私有官方参考驱动原1124张量案例和1175原生会话，随后完整pure、前后输入重绑及全量与compact原件上传。
+
+原15观察字段／13 raw metadata、84 descriptor words／8张Owner表、852接受／272几何错误、44 Owner控制、三alias链和三分配拒绝恢复族全部保持。十九原协议输入中十七拒绝保持；原Half/BF16的两个wire111输入已由当前2077实际支持，新增严格helper检查同原输入、Storage／Version共享、先释放公开root再保留view、无关表不变和最终完整释放。这两例有独立原生原件及pure，不增加或顶替原1124官方案例，原错误容量预期及其最小修正保留。
+
+作者和独立peer分别从完整三carrier及原binary归档还原87输入并执行原preparer和14774字节完整checker，8249字节结果逐字一致。ROOT整体验证15新正文、当前211树的72原始依赖、86 bootstrap和77 stage映射，三模块10／2／4整逆、pair五处整逆及安装器／workflow完整还原。800→2077祖源明确724不变、76变更、1277新增及两种真实定义顺序；不把旧800或其他组的数值资格转给新运行。
+
+十五个实际发布路径在三个旧workflow中选择交集为零。tests/f64_view是运行时stage，未在仓库增加该tests前缀，因此三旧workflow保持完整原文，没有增加会屏蔽原baseline的排除规则。新87条精确触发路径和18步独立流程保留原预算及contents:read。
+
+完整1124／1175官方／原生／pure结果仍待新入口实际执行。默认800／15及完整合同0／2590、0／688、0／17不变。
+
 ## Typed Saved219源码、冷构建、原生36及2077正式CI成功（提交批次211）
 
 [Typed Saved219源码](../evidence/typed-saved219-source-v1/README.md)在完整2077父体上增加13个HIA函数，仅替换旧command入口和精确role5私有Saved hold审计调用，2075旧函数逐字不变。新160＋16×rank私有格式拥有独立几何，并保留Storage／Version；check和unpack拒绝Version变化，结构检查与release允许已变化Version安全释放。六公开dtype／rank0–64的有界无梯度快照是源码范围，不是完整SavedVariable。ROOT绑定当前210父树并重跑原Node composer，6586178字节聚合体、230440字节完整逆像和2346字节报告三个输出均逐字一致；原source-only报告没有回填后来结果。
