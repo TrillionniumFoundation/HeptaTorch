@@ -1,0 +1,72 @@
+name: Complete private Int32 binary layout source inverses
+on:
+  push:
+    branches:
+      - main
+      - hia/continuation-20261215
+    paths:
+      - .github/workflows/hia-int32-binary-layout-source.yml
+      - tools/current_runtime/rankn_int32_binary_layout_v1/**
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hia-int32-binary-layout-source-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  full-original-source-inverses:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Check out all original source producers
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          fetch-depth: 1
+      - name: Verify every new source byte and parse the full admission code
+        run: |
+          set -euo pipefail
+          python3.12 -I -S -B - <<'PY'
+          import ast, hashlib, json
+          from pathlib import Path
+          pins=json.loads("{\"tools/current_runtime/rankn_int32_binary_layout_v1/kernels.hepta\":{\"bytes\":9710,\"sha256\":\"6e52226dbbd95dd23982c4e2ef7810d463971cbe56881bbb4c49926045437566\"},\"tools/current_runtime/rankn_int32_binary_layout_v1/tensor.hepta\":{\"bytes\":5484,\"sha256\":\"80d92abcb1d1bbd0fb141a2f2b887761c4750f421cb4ab458d3d7fb63cea7171\"},\"tools/current_runtime/rankn_int32_binary_layout_v1/source-edits.json\":{\"bytes\":14437,\"sha256\":\"fd94e04029e56ee9c9a529d01af3ffccfe7ef4fe77a51e8cdf42dce60f85d3c5\"},\"tools/current_runtime/rankn_int32_binary_layout_v1/patch.py\":{\"bytes\":21902,\"sha256\":\"c3f7943b8d35c6388825feb87bea4d9a32beb2422e7fee4b3856a183f3786301\"},\"tools/current_runtime/rankn_int32_binary_layout_v1/README.md\":{\"bytes\":3435,\"sha256\":\"1f815022cca128835ce61e27b56bcf27f5b3c104b4e33f057d3a29928815ea2d\"}}")
+          for name,fact in pins.items():
+              path=Path(name)
+              raw=path.read_bytes()
+              assert len(raw)==fact["bytes"] and hashlib.sha256(raw).hexdigest()==fact["sha256"], name
+              if path.suffix==".py":
+                  ast.parse(raw,filename=name)
+          folder=Path("tools/current_runtime/rankn_int32_binary_layout_v1")
+          assert {p.name for p in folder.glob("*.py")}=={"patch.py"}
+          assert {p.name for p in folder.glob("*.hepta")}=={"kernels.hepta","tensor.hepta"}
+          print("PASS_COMPLETE_INT32_LAYOUT_FIVE_FILE_SOURCE_CENSUS")
+          PY
+      - name: Require four whole original HIA inverses and every original binary unary and new source control
+        run: |
+          set -euo pipefail
+          python3.12 -I -S -B tools/current_runtime/rankn_int32_binary_layout_v1/patch.py --output "$RUNNER_TEMP/int32-binary-layout-source.json"
+          python3.12 -I -S -B - <<'PY'
+          import json, os
+          from pathlib import Path
+          report=json.loads((Path(os.environ["RUNNER_TEMP"])/"int32-binary-layout-source.json").read_bytes())
+          assert report["status"]=="PASS_COMPLETE_INT32_BINARY_LAYOUT_SOURCE_INVERSES"
+          assert report["whole_original_function_inverses"]==4 and report["rejected_source_control_count"]==12
+          assert report["complete_prior_binary_source"]["rejected_source_control_count"]==7
+          assert report["complete_prior_binary_source"]["prior_unary_source_control_count"]==7
+          assert report["original_current_I64_and_F32_bodies_unchanged"]
+          assert report["existing_C_byte_domain_gap_preserved"] and report["full_binary_contract"]=="HOLD"
+          assert report["source_only"] and report["complete_parent_reconstruction_required"]
+          assert not report["parent_reconstructed_by_this_patch"]
+          assert not report["native_executed"] and not report["actual_Torch_executed"] and not report["runtime_qualified"]
+          print("PASS_SOURCE_ONLY_NO_RUNTIME_OR_FULL_BINARY_QUALIFICATION")
+          PY
+      - name: Preserve the complete source input and control receipt
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: int32-binary-layout-source-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/int32-binary-layout-source.json
+          if-no-files-found: error
+          retention-days: 14
