@@ -1,0 +1,688 @@
+name: Complete nested Int32 tril/triu, binary and original triangular AD source and cold-build candidate
+on:
+  push:
+    branches:
+      - main
+      - hia/continuation-20261215
+    paths:
+      - .github/workflows/hia-nested-options-int32-triangle.yml
+      - tools/current_runtime/nested_options_triangle_ad_v1/**
+      - tools/current_runtime/nested_options_binary_triangle_ad_v1/**
+      - tools/current_runtime/nested_options_int32_triangle_v1/**
+      - tests/nested_options_int32_triangle_v1/**
+      - tools/current_runtime/rankn_int32_triangle_v1/**
+      - tests/nested_options_binary_triangle_ad_v1/**
+      - tools/current_runtime/nested_options_int32_binary_v1/**
+      - tests/nested_options_int32_binary_v1/**
+      - tools/current_runtime/rankn_int32_binary_v1/**
+      - tests/nested_options_triangle_ad_v1/**
+      - tools/current_runtime/rankn_triangle_autograd_v1/**
+      - tools/current_runtime/nested_options_int32_unary_v1/**
+      - tools/current_runtime/rankn_int32_unary_v1/**
+      - tools/current_runtime/nested_options_triangle_v1/**
+      - tests/nested_options_int32_unary_v1/**
+      - tests/nested_options_triangle_v1/**
+      - tools/current_runtime/rankn_triangle_v1/**
+      - tools/current_runtime/nested_options_int32_v1/**
+      - tests/nested_options_int32_v1/**
+      - tools/current_runtime/nested_options_logical_v1/**
+      - tests/nested_options_logical_v1/**
+      - tools/current_runtime/nested_dual_options_v1/**
+      - tests/nested_dual_options_v1/**
+      - tools/current_runtime/rankn_triidx32_v1/**
+      - tools/current_runtime/rankn_int32_dataflow_v1/**
+      - tools/current_runtime/rankn_int32_fill_v1/**
+      - tools/current_runtime/triangle_captured_training_v1/**
+      - tools/current_runtime/rankn_triangle_indices_v1/**
+      - tools/current_runtime/triangle_integrated_v1/**
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hia-nested-options-int32-triangle-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  cold-build-and-complete-source-inverses:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
+    env:
+      ATEN_CPU_CAPABILITY: avx2
+      OMP_NUM_THREADS: "1"
+      MKL_NUM_THREADS: "1"
+      OPENBLAS_NUM_THREADS: "1"
+      PYTHONDONTWRITEBYTECODE: "1"
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Check out the complete source constructors and inherited qualification code
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+          filter: blob:none
+          sparse-checkout: |
+            tools
+            tests
+            compatibility
+            validation
+            .github/workflows
+
+      - name: Check out the pinned HIA compiler source
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: f33d8da316de8fdf27b504371f1a5310997ff548
+          path: .toolchain/hepta
+          persist-credentials: false
+          fetch-depth: 1
+          filter: blob:none
+          sparse-checkout: |
+            hepta
+            tools
+            examples/hia_bootstrap
+            docs
+
+      - name: Parse the complete2384 parent and all2388 source and artifact-reader inverses before reconstruction
+        run: |
+          set -euo pipefail
+          python3.12 -I -S -B - <<'PY'
+          import hashlib
+          from pathlib import Path
+          pins = {
+              "tools/current_runtime/nested_options_int32_triangle_v1/compose.py": "b62aa72322b72e1200b265165cef3a6749d98324d49e7555e87488ecb70c498e",
+              "tools/current_runtime/nested_options_int32_triangle_v1/derive.py": "29597099e47ee248ca12289cfb404d441387508097fa788dac533d0d272e5ca5",
+              "tools/current_runtime/nested_options_int32_triangle_v1/build.py": "d99a41635eaf5f4bbb3a82da94373a1c0cef4b4d0fa09ec1b760dcc617ad86f8",
+              "tests/nested_options_int32_triangle_v1/binding.py": "671f230332593430988dba222997c50b5991e544786c97208141371074742e65",
+              "tests/nested_options_int32_triangle_v1/preflight.py": "8b28bcd846f179075b143fbc7a5711331de8ffd7549e9b7426c78c773e47e642",
+              "tools/current_runtime/rankn_int32_triangle_v1/kernels.hepta": "3c0b840ff7380b66d2d2022e08a4b16e29375ef79b06c7bad2d4d6ed9c36d4c8",
+              "tools/current_runtime/rankn_int32_triangle_v1/command.hepta": "763bd2f13a6c5084d4dfb7d09334570d1f35f67c60bfa1055561b1f7a2a17010",
+              "tools/current_runtime/rankn_int32_triangle_v1/source-edits.json": "b6f2d74c3c5c38a48e6859742a4cd8a163924ef779e49b0e515973479fdc939e",
+              "tools/current_runtime/rankn_int32_triangle_v1/patch.py": "5d93c2fdb8ee3c43c8ab6320492070af9a056caba3fcaa134ce34088a58af58c",
+              "tools/current_runtime/rankn_int32_triangle_v1/README.md": "f65a738a11920e70b3bbab7962061bdceca236192c0acacb9fa8bc22d83f04f0",
+              "tools/current_runtime/nested_options_binary_triangle_ad_v1/compose.py": "c1b45f205db6ed89769a73f4478fb929add05b2babaf0c3db67ce6050ed64889",
+              "tools/current_runtime/nested_options_binary_triangle_ad_v1/derive.py": "2a266a5e103412979cd31100599fa10da4eaab5a3e2ad5b76d3cba224eb136b7",
+              "tools/current_runtime/nested_options_binary_triangle_ad_v1/build.py": "6b44ebf5a0f6602b71a9dda956011d0c3d11c2aac8919bd566adcf5bbb091ad3",
+              "tests/nested_options_binary_triangle_ad_v1/binding.py": "e06eeac297dcde3a5a28bbe778948b76aadace82dae10322293ddb3a99a55465",
+              "tests/nested_options_binary_triangle_ad_v1/preflight.py": "609432bf1c272988ce9e2e8ab7dea198c71346ecbec96e9b29d1d29ecacaafed",
+              "tools/current_runtime/nested_options_int32_binary_v1/compose.py": "be480bdd21eb11c04a131c1d08b5796968f632eabbeaf32b36ca3a0f17cbca60",
+              "tools/current_runtime/nested_options_int32_binary_v1/derive.py": "6e5ff2913159328aa43dd5817f4d332b66b882392c84b1fc47d51154b1fae821",
+              "tools/current_runtime/nested_options_int32_binary_v1/build.py": "060d9ceefab816f60909c25b22a389461060354e34d9cc1f65134a2ee6ae456f",
+              "tests/nested_options_int32_binary_v1/binding.py": "0151c54b6130c3b1668cc1ef11a460fec46ec4424866ab41ba6e2d48ff14d4da",
+              "tests/nested_options_int32_binary_v1/preflight.py": "930b97aea068ccf6b174a2c6b42dd193be0fc5ad8d216ae58b27dad35c11a846",
+              "tools/current_runtime/nested_options_triangle_ad_v1/compose.py": "7de33ba3d9891bd6885c72165b3717f129409a48f0175ff8180ca440f0cf29ae",
+              "tools/current_runtime/nested_options_triangle_ad_v1/derive.py": "3c97ed1152df6c3556b75e91bca5bf8b917cbcbb2583fc3acf5f4c8023f2fbc6",
+              "tools/current_runtime/nested_options_triangle_ad_v1/build.py": "1ccd269d295a009b8baf52be0b9869502ea5987a8fb9fee75e12d3c60303e92c",
+              "tests/nested_options_triangle_ad_v1/binding.py": "b9a4bf2d307f5f89787004fb252f4f8c8c0eea3513b8257e9e83a20d55b96ab2",
+              "tests/nested_options_triangle_ad_v1/preflight.py": "a9060c5cd7662cbc59caa01480e52fb238ce8fbdcd3494d586bb1f6b59a826e4",
+              "tools/current_runtime/nested_options_int32_unary_v1/compose.py": "3d2f3bb984f2afd0db97092b58e470c94d9bfb46ae496cb1a327703a57ac466b",
+              "tools/current_runtime/nested_options_int32_unary_v1/derive.py": "1cd9b567b137607e3d2ed589c64e1cad018265b7159b85f93d90afe2b4eade80",
+              "tools/current_runtime/nested_options_int32_unary_v1/build.py": "40ef14fa4dfa64463991a9309370fcf4f4590c016e15b3fd809e2a9acd4fc7d7",
+              "tests/nested_options_int32_unary_v1/binding.py": "cf64ba2d08f7854bbfd43f69e5e171e5348e1fae62e3ccd9dc6b5105aa8e864b",
+              "tests/nested_options_int32_unary_v1/preflight.py": "9b5c873f8b0653a1331135a2a8ce18e7cc17253d200180b3424f7b4e7e30b74b",
+              "tools/current_runtime/nested_options_triangle_v1/compose.py": "6ffbe8eb575933d28fa78b449b77da41940dfcb1f710c6755e3631cfc7bc4265",
+              "tools/current_runtime/nested_options_triangle_v1/derive.py": "8d0782df4e0bea486622d572308797e2473874ba8a48846b91d2ecc15a3618b4",
+              "tools/current_runtime/nested_options_triangle_v1/build.py": "30eb91e705285a64fcdc273c4adaaa5463c89f9dbde503a020c2fab4b76dc7c3",
+              "tests/nested_options_triangle_v1/binding.py": "d3a52cf42ef604eec4395210b5b28af544b5414808ce89a02c50c71b19551759",
+              "tests/nested_options_triangle_v1/preflight.py": "971ce04210e9822d87026ed6a2111d30b1ff494383492b01e78394e064a35548"
+          }
+          for path, expected in pins.items():
+              assert hashlib.sha256(Path(path).read_bytes()).hexdigest() == expected, path
+          print("PASS_COMPLETE_THIRTY_FIVE_PARENT_AND_INT32_TRIANGLE_PRODUCER_PINS")
+          PY
+          python3.12 -I -S -B tests/nested_options_logical_v1/preflight.py --output "$RUNNER_TEMP/hia-nested-options-int32-triangle/evidence/receiving-source-preflight.json"
+          python3.12 -I -S -B tests/nested_options_int32_v1/preflight.py --parent-report "$RUNNER_TEMP/hia-nested-options-int32-triangle/evidence/receiving-source-preflight.json" --output "$RUNNER_TEMP/hia-nested-options-int32-triangle/evidence/int32-source-preflight.json"
+          python3.12 -I -S -B tests/nested_options_triangle_v1/preflight.py --parent-report "$RUNNER_TEMP/hia-nested-options-int32-triangle/evidence/int32-source-preflight.json" --output "$RUNNER_TEMP/hia-nested-options-int32-triangle/evidence/triangle-source-preflight.json"
+          python3.12 -I -S -B tests/nested_options_int32_unary_v1/preflight.py --parent-report "$RUNNER_TEMP/hia-nested-options-int32-triangle/evidence/triangle-source-preflight.json" --output "$RUNNER_TEMP/hia-nested-options-int32-triangle/evidence/unary-source-preflight.json"
+          python3.12 -I -S -B tests/nested_options_triangle_ad_v1/preflight.py --parent-report "$RUNNER_TEMP/hia-nested-options-int32-triangle/evidence/unary-source-preflight.json" --output "$RUNNER_TEMP/hia-nested-options-int32-triangle/evidence/triangle-ad-source-preflight.json"
+          python3.12 -I -S -B tests/nested_options_int32_binary_v1/preflight.py --parent-report "$RUNNER_TEMP/hia-nested-options-int32-triangle/evidence/unary-source-preflight.json" --output "$RUNNER_TEMP/hia-nested-options-int32-triangle/evidence/binary-source-preflight.json"
+          python3.12 -I -S -B tests/nested_options_binary_triangle_ad_v1/preflight.py --binary-report "$RUNNER_TEMP/hia-nested-options-int32-triangle/evidence/binary-source-preflight.json" --ad-report "$RUNNER_TEMP/hia-nested-options-int32-triangle/evidence/triangle-ad-source-preflight.json" --output "$RUNNER_TEMP/hia-nested-options-int32-triangle/evidence/combined-source-preflight.json"
+          python3.12 -I -S -B tests/nested_options_int32_triangle_v1/preflight.py --parent-report "$RUNNER_TEMP/hia-nested-options-int32-triangle/evidence/combined-source-preflight.json" --output "$RUNNER_TEMP/hia-nested-options-int32-triangle/evidence/int32-triangle-source-preflight.json"
+          root="$RUNNER_TEMP/hia-nested-options-int32-triangle"
+          mkdir -p "$root/evidence"
+          git rev-parse HEAD > "$root/evidence/repository-commit.txt"
+          git -C .toolchain/hepta rev-parse HEAD > "$root/evidence/toolchain-commit.txt"
+          python3.12 --version > "$root/evidence/host-python.txt"
+          node --version > "$root/evidence/source-generator-node.txt"
+
+      - name: Rebuild the fixed compiler, input32 linker and independent image16 linker
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/hia-nested-options-int32-triangle"
+          python3.12 -I -S -B tools/current_runtime/rankn_toolchain/bootstrap.py --upstream "$GITHUB_WORKSPACE/.toolchain/hepta" --output "$root/toolchain"
+          python3.12 -I -S -B tools/current_runtime/linker_input32_v1/build.py --upstream "$GITHUB_WORKSPACE/.toolchain/hepta" --stack-build "$root/toolchain/hepta-stack-budget" --output "$root/linker32"
+          python3.12 -I -S -B tools/current_runtime/linker_image16_v1/build.py --upstream "$GITHUB_WORKSPACE/.toolchain/hepta" --stack-build "$root/toolchain/hepta-stack-budget" --output "$root/linker16"
+
+      - name: Reconstruct the complete2384 union, compose Int32 tril/triu2388 and cold-build twice
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/hia-nested-options-int32-triangle"
+          node_path="$(command -v node)"
+          python3.12 -I -S -B tools/current_runtime/nested_options_int32_triangle_v1/build.py --compiler "$root/toolchain/hepta-stack-budget/native/stack-module-compiler" --linker "$root/linker32/generator-session-linker32" --linker-image16 "$root/linker16/generator-session-linker-image16" --node "$node_path" --output "$root/application" --timeout 1800
+          python3.12 -I -S -B tests/nested_options_int32_triangle_v1/binding.py --application "$root/application" --output "$root/evidence/cold-pair.json"
+
+      - name: Require the complete cold-source result and explicit unexecuted numerical scope
+        run: |
+          set -euo pipefail
+          python3.12 -I -S -B - "$RUNNER_TEMP/hia-nested-options-int32-triangle" <<'PY'
+          import json
+          from pathlib import Path
+          import sys
+          root = Path(sys.argv[1])
+          candidate = json.loads((root / "application/candidate.json").read_bytes())
+          source = json.loads((root / "application/int322360/source-admission.json").read_bytes())
+          triangle = json.loads((root / "application/triangle2366/source-admission.json").read_bytes())
+          unary = json.loads((root / "application/unary2371/source-admission.json").read_bytes())
+          triangle_ad = json.loads((root / "application/trianglead2380/source-admission.json").read_bytes())
+          binary = json.loads((root / "application/binary2375/source-admission.json").read_bytes())
+          combined = json.loads((root / "application/binarytrianglead2384/source-admission.json").read_bytes())
+          int32_triangle = json.loads((root / "application/composed/source-admission.json").read_bytes())
+          int32_triangle_preflight = json.loads((root / "evidence/int32-triangle-source-preflight.json").read_bytes())
+          binary_preflight = json.loads((root / "evidence/binary-source-preflight.json").read_bytes())
+          combined_preflight = json.loads((root / "evidence/combined-source-preflight.json").read_bytes())
+          triangle_ad_preflight = json.loads((root / "evidence/triangle-ad-source-preflight.json").read_bytes())
+          unary_preflight = json.loads((root / "evidence/unary-source-preflight.json").read_bytes())
+          triangle_preflight = json.loads((root / "evidence/triangle-source-preflight.json").read_bytes())
+          binding = json.loads((root / "evidence/cold-pair.json").read_bytes())
+          preflight = json.loads((root / "evidence/int32-source-preflight.json").read_bytes())
+          assert candidate["status"] == "PASS_NESTED_OPTIONS_INT32_TRIANGLE_NATIVE_BUILD_ONLY"
+          assert binding["status"] == "PASS_COMPLETE_NESTED_OPTIONS_INT32_TRIANGLE_COLD_PAIR"
+          assert source["status"] == "PASS_COMPLETE_NESTED_OPTIONS_INT32_SOURCE_INVERSES"
+          assert preflight["status"] == "PASS_COMPLETE_SOURCE_AST_AND_INVERSES"
+          assert preflight["own_python_source_count"] == 5
+          assert preflight["explicit_python_source_count"] == 24
+          assert preflight["original_receiving_python_source_count"] == 68
+          assert preflight["literal_hook_negative_controls"] == 3
+          assert preflight["unchanged_scoped_publication_count"] == 3
+          assert len(preflight["complete_dataflow_source_preflight"]["cases"]) == 4
+          assert triangle["functions"] == 2366
+          assert candidate["functions"] == int32_triangle["functions"] == binding["functions"] == 2388
+          assert triangle_ad["functions"] == 2380 and binary["functions"] == 2375
+          assert unary["functions"] == 2371 and triangle_ad["parent"] == unary["source"]
+          assert unary["parent"] == triangle["source"]
+          assert source["functions"] == 2360 and triangle["parent"] == source["source"]
+          assert candidate["repository_source_constructor_files_modified"] is False
+          assert candidate["inherited_factory_paths_extended"] is True
+          assert candidate["native_dataflow_functions_changed"] == 4
+          assert candidate["native_dataflow_literal_edits"] == 5
+          assert candidate["native_fill_changed_functions"] == source["native_fill_changed_functions"] == 1
+          assert candidate["native_fill_private_functions"] == source["native_fill_private_functions"] == 3
+          assert candidate["original_six_dtype_full_same_image_regressions_required"] is True
+          assert "source_constructor_mutation" not in candidate
+          assert source["inherited_factory_paths_extended"] is True
+          assert source["original_six_dtype_full_same_image_regressions_required"] is True
+          assert binding["profile"] == "nestedint32triangle_2388"
+          assert triangle["prefix"] == "hianestedtriangle"
+          assert candidate["prefix"] == int32_triangle["prefix"] == "hianestedint32triangle"
+          assert triangle_ad["prefix"] == "hianestedtrianglead" and binary["prefix"] == "hianestedint32binary"
+          assert unary["prefix"] == "hianestedint32unary"
+          assert source["prefix"] == "hianestedint32"
+          assert candidate["source_sha256"] == int32_triangle["source"]["sha256"] == binding["source_sha256"]
+          assert candidate["native_sha256"] == binding["native_sha256"]
+          assert len(candidate["cold_builds"]) == 2
+          assert candidate["cold_builds"][0]["native"] == candidate["cold_builds"][1]["native"]
+          assert source["parent_functions"] == 2345 and source["unchanged_parent_functions"] == 2331
+          assert len(source["added_functions"]) == 15 and len(source["changed_parent_functions"]) == 14
+          assert source["factory_functions"] == source["dataflow_functions"] == 2357
+          assert len(source["factory_added_functions"]) == 12
+          assert len(source["dataflow_changed_parent_functions"]) == 13
+          assert source["dataflow_unchanged_parent_functions"] == 2332
+          assert len(source["exact_receiving_hook_inverses"]) == 8
+          assert len(source["factory_changed_parent_functions"]) == 9
+          assert source["factory_unchanged_parent_functions"] == 2336
+          assert source["factory_complete_parent_inverse"]
+          assert source["complete_final_dataflow_parent_inverse"]
+          assert source["complete_final_to_original2345_source_inverse"]
+          dataflow = source["complete_final_int32_dataflow_proof"]
+          assert dataflow["parent"] == source["factory_source"]
+          assert dataflow["source"] == source["dataflow_source"] and dataflow["functions"] == 2357
+          assert dataflow["complete_parent_inverse"]
+          assert len(dataflow["changed_functions"]) == 4
+          assert sum(row["edits"] for row in dataflow["changed_bodies"].values()) == 5
+          assert len(dataflow["unchanged_required_helpers"]) == 10
+          assert dataflow["new_functions"] == dataflow["new_opcodes"] == []
+          assert not dataflow["runtime_qualified"]
+          assert source["complete_dataflow_to_factory_source_inverse"]
+          assert source["complete_final_fill_parent_inverse"]
+          assert source["complete_final_fill_to_original2345_source_inverse"]
+          fill = source["complete_final_int32_fill_proof"]
+          assert fill["status"] == "PASS_COMPLETE_INT32_FILL_SOURCE_AND_POLICY_INVERSES"
+          assert fill["parent"] == source["dataflow_source"]
+          assert fill["source"] == source["source"]
+          assert fill["parent_functions"] == 2357 and fill["functions"] == 2360
+          assert fill["complete_parent_inverse"]
+          assert fill["changed_functions"] == ["rankn_fill_tensor"]
+          assert fill["added_functions"] == ["rankn_int32_fill_index_admit",
+              "rankn_int32_fill_legacy_views_admit", "rankn_int32_fill_views_admit"]
+          assert fill["new_opcodes"] == []
+          assert fill["all_other_parent_functions_unchanged"] == 2356
+          assert len(fill["unchanged_original_fill_helper_bodies"]) == 7
+          assert fill["complete_current_view_policy_inverse"]["complete_original_function_inverse"]
+          assert fill["global_index_and_view_admission_unchanged"]
+          assert fill["existing_Int32_scalar_word_policy_unchanged"]
+          assert fill["original_allocation_and_write_preflight_and_version_predicates_preserved"]
+          assert fill["private_Int32_fill_admission"] and fill["dtype_id"] == 7 and fill["dtype_width"] == 4
+          assert fill["admitted_word_maximum"] == 4294967295 and fill["mutation_opcode"] == 163
+          assert not fill["native_executed"] and not fill["runtime_qualified"]
+          assert preflight["complete_prior2357_dataflow_layer_required"]
+          assert preflight["native_fill_changed_functions"] == 1
+          assert preflight["native_fill_private_functions"] == 3
+          fill_static = preflight["complete_fill_source_preflight"]
+          assert fill_static["status"] == "PASS_COMPLETE_INT32_FILL_STATIC_POLICY_INVERSES"
+          assert fill_static["full_private_fixed_policy_inverses"] == 2
+          assert fill_static["whole_existing_fill_function_inverse"]
+          assert fill_static["current_receiving_policy_must_be_copied_from_full_parent"]
+          assert not fill_static["native_executed"] and not fill_static["runtime_qualified"]
+          assert source["complete_parent_inverse"] and source["complete_original_int32_donor_inverse"]
+          assert source["complete_original_indices2313_inverse"]
+          assert source["complete_independent_triangle_source_inverse"]
+          assert source["all_complete_receiving_and_donor_admissions_reexecuted"]
+          assert source["complete_audit_provenance_replayed"]
+          assert len(source["complete_direct_helper_identities"]) == 26
+          assert len(source["complete_unchanged_int32_kernels"]) == 4
+          assert len(source["complete_unchanged_scoped_constructors"]) == 2
+          assert len(source["complete_unchanged_scoped_publication_functions"]) == 3
+          assert len(source["complete_scoped_function_original_inverses"]) == 5
+          assert len(source["complete_count_dependency_closures"]) == 2
+          assert source["no_session_family_selector"]
+          assert source["no_public_I64_triangle_entry_imported"]
+          assert source["no_triangle_autograd_entry_imported"]
+          assert source["complete_original_logical_bodies_before_explicit_dataflow_layer_unchanged"]
+          assert len(source["complete_original_general_dataflow_bodies_before_explicit_patch"]) == 2
+          assert source["all_final_logical_admission_changes_have_complete_original_body_inverses"]
+          assert source["opcode"] == 60015 and source["protocol_version"] == 1
+          assert source["dtype_id"] == 7 and source["dtype_width"] == 4
+          assert source["output_rank"] == 2 and source["output_pair_limit"] == 8388608
+          assert source["general_Int32_constructor_source_admitted"]
+          assert source["Int32_logical_source_admitted"] and source["private_Int32_fill_source_admitted"]
+          assert source["fill_mutation_opcode"] == 163 and not source["Int32_arithmetic_admitted"]
+          assert not source["private_dtype3_admitted"]
+          assert not candidate["native_application_executed"] and not candidate["tests_executed"]
+          assert not source["native_executed"] and not source["actual_Torch_executed"]
+          assert not source["original_receiving_populations_executed_on_this_image"]
+          assert not source["original_Int32_populations_executed_on_this_image"]
+          assert not binding["native_executed"] and not binding["runtime_qualified"]
+          assert not source["old_image_evidence_transferred"] and not source["runtime_qualified"]
+          assert not candidate["old_native_qualification_transferred"] and not candidate["runtime_qualified"]
+          assert not candidate["full_pytorch_rewrite_complete"]
+          assert triangle["status"] == "PASS_COMPLETE_NESTED_OPTIONS_TRIANGLE_SOURCE_INVERSES"
+          assert triangle["parent_functions"] == 2360 and triangle["unchanged_parent_functions"] == 2359
+          assert triangle["changed_parent_functions"] == ["command"]
+          assert len(triangle["added_functions"]) == 6
+          assert len(triangle["unchanged_complete_triangular_kernels"]) == 5
+          assert len(triangle["complete_direct_helper_identities"]) == 21
+          assert len(triangle["complete_original202_dependency_inventory"]) == 202
+          assert triangle["complete_parent_inverse"] and triangle["complete_original_forward2275_inverse"]
+          assert triangle["complete_current_and_original_donor_sources_reexecuted"]
+          assert triangle["complete_current_dispatch_fallthrough_retained"]
+          assert triangle["all_existing_training_nested_AD_logical_Int32_fill_owner_release_bodies_unchanged"]
+          assert triangle["receiver_differences_bound_by_entire_exact_parent_recomposition"]
+          assert triangle["original202_dependencies_claimed_unchanged_in_current_image"] is False
+          assert triangle["no_session_family_selector"] and triangle["inherited_opcode_collisions"] == []
+          assert triangle["opcode"] == 60010 and triangle["protocol_version"] == 1
+          assert triangle["dtype_ids"] == [0, 1, 2, 4, 5, 6] and triangle["rank_bounds"] == [2, 64]
+          assert triangle["no_gradient_only"] and not triangle["triangular_autograd_imported"]
+          assert not triangle["public_I64_indices_imported"]
+          assert candidate["native_triangle_imported_functions"] == triangle["native_triangle_imported_functions"] == 5
+          assert candidate["native_triangle_router_aliases"] == triangle["native_triangle_router_aliases"] == 1
+          assert candidate["native_triangle_changed_existing_functions"] == 1
+          assert candidate["native_triangle_no_gradient_only"] is True
+          assert candidate["original_forward4944_same_image_regression_required"] is True
+          assert triangle["required_same_image_tests"]["original_forward_cases"] == 4944
+          assert triangle["required_same_image_tests"]["original_allocation_sessions"] == 12
+          assert triangle["required_same_image_tests"]["original_forward_autograd_refusals"] == 24
+          assert triangle_preflight["status"] == "PASS_COMPLETE_TRIANGLE_SOURCE_AST_AND_INVERSES"
+          assert triangle_preflight["own_python_source_count"] == 5
+          assert triangle_preflight["rejected_source_control_count"] == 6
+          assert triangle_preflight["frozen_native_functions"] == 5
+          assert triangle_preflight["frozen_direct_helpers"] == 21
+          assert triangle_preflight["original2360_explicit_python_source_count"] == 24
+          assert triangle_preflight["entire_receiving_source_not_yet_composed"]
+          assert not triangle["native_executed"] and not triangle["actual_Torch_executed"]
+          assert not triangle["finite_forward_populations_executed_on_this_image"]
+          assert not triangle["old_image_evidence_transferred"] and not triangle["runtime_qualified"]
+          assert not triangle["full_pytorch_rewrite_complete"]
+          assert unary["status"] == "PASS_COMPLETE_NESTED_OPTIONS_INT32_UNARY_SOURCE_INVERSES"
+          assert unary["parent_functions"] == 2366 and unary["unchanged_parent_functions"] == 2365
+          assert unary["complete_parent_inverse"]
+          assert unary["entire_original2366_and_all_ancestor_admissions_reexecuted"]
+          assert unary["changed_parent_functions"] == ["rankn_i64_unary_command"]
+          assert len(unary["added_functions"]) == 5
+          assert unary["old_I64_unary_implementation_unchanged"]
+          assert unary["original_header_handle_publication_and_error_predicates_retained"]
+          assert unary["original_triangle_training_nested_AD_logical_factory_fill_lifetime_bodies_unchanged"]
+          assert unary["original_four_byte_storage_and_layout_helper_inverses_retained"]
+          assert unary["opcode"] == 157 and unary["protocol_version"] == 1
+          assert unary["actions"] == {"1":"neg","2":"abs","3":"sign","4":"bitwise_not"}
+          assert unary["dtype_id"] == 7 and unary["dtype_width"] == 4 and unary["no_gradient_only"]
+          assert candidate["native_unary_imported_functions"] == unary["native_unary_imported_functions"] == 5
+          assert candidate["native_unary_changed_existing_functions"] == 1
+          assert candidate["native_unary_no_gradient_only"]
+          assert candidate["original_I64_and_Int32_complete_same_image_regressions_required"]
+          native_unary = unary["complete_unary_source_inverse"]
+          assert native_unary["status"] == "PASS_COMPLETE_INT32_UNARY_PARENT_AND_FUNCTION_INVERSES"
+          assert native_unary["parent"] == triangle["source"] and native_unary["source"] == unary["source"]
+          assert native_unary["complete_parent_inverse"] and native_unary["functions"] == 2371
+          assert len(native_unary["whole_original_function_inverses"]) == 5
+          assert len(native_unary["complete_existing_four_byte_helper_inverses"]) == 3
+          assert len(native_unary["original_fixed_helper_identities"]) == 28
+          assert native_unary["entire_private_views_inverse"]["complete_original_function_inverse"]
+          assert native_unary["new_opcodes"] == [] and native_unary["old_I64_implementation_unchanged"]
+          assert unary_preflight["status"] == "PASS_COMPLETE_UNARY_SOURCE_AST_AND_INVERSES"
+          assert unary_preflight["own_python_source_count"] == 5
+          assert unary_preflight["unary_original_function_inverses"] == 5
+          assert unary_preflight["existing_four_byte_helper_inverses"] == 3
+          assert unary_preflight["rejected_unary_source_controls"] == 7
+          assert unary_preflight["entire_receiving_source_not_yet_composed"]
+          assert unary["required_same_image_tests"]["original_I64_inputs"] == 1295
+          assert unary["required_same_image_tests"]["adapted_Int32_inputs"] == 1295
+          assert unary["required_same_image_tests"]["original_I64_operations"] == 5180
+          assert unary["required_same_image_tests"]["adapted_Int32_operations"] == 5180
+          assert unary["required_same_image_tests"]["original_I64_resource_sessions"] == 4
+          assert unary["required_same_image_tests"]["adapted_Int32_resource_sessions"] == 4
+          assert not unary["native_executed"] and not unary["actual_Torch_executed"]
+          assert not unary["finite_populations_executed_on_this_image"]
+          assert not unary["old_image_evidence_transferred"] and not unary["runtime_qualified"]
+          assert not unary["full_pytorch_rewrite_complete"]
+          assert triangle_ad["status"] == "PASS_COMPLETE_NESTED_OPTIONS_TRIANGLE_AD_SOURCE_INVERSES"
+          assert triangle_ad["parent_functions"] == 2371
+          assert triangle_ad["unchanged_parent_functions"] == 2365
+          assert len(triangle_ad["added_functions"]) == 9
+          assert triangle_ad["changed_parent_functions"] == ["command", "partial_apply_node",
+              "gradient_direct", "partial_check_node", "scalar_previous_incoming_mark_preserve_targets",
+              "expm1_previous_incoming_describe"]
+          assert triangle_ad["complete_parent_inverse"]
+          assert triangle_ad["entire_original2371_and_all_ancestor_admissions_reexecuted"]
+          assert triangle_ad["complete_original2314_reconstruction_from_final_functions"]
+          assert triangle_ad["complete_original2314_to2305_inverse"]
+          assert triangle_ad["complete_original2322_integrated_donor_reexecuted"]
+          assert triangle_ad["original2305"]["sha256"] == "9a2cee7868fa343d04dfdccde0afa72ddfad2bf6d2984d1d35f589031ea45572"
+          assert triangle_ad["original2314"]["sha256"] == "5b06e2ed1aaee991b194fd4c8ae0556ecd73105956cee06545ce96c27698c52b"
+          assert triangle_ad["original2322"]["sha256"] == "c557f392d5e0c56e37fe03296dc1d8cbe579f54ab4a15e1106dafd7283fea60e"
+          assert len(triangle_ad["original_generic_graph_hooks_before_identical"]) == 5
+          assert len(triangle_ad["whole_current_fallbacks"]) == 4
+          assert all(row["complete_function_inverse"] for row in triangle_ad["whole_current_fallbacks"].values())
+          assert len(triangle_ad["original_literal_graph_hooks"]) == 2
+          assert all(row["complete_function_inverse"] and row["only_original60011_classifier_added"]
+              for row in triangle_ad["original_literal_graph_hooks"].values())
+          assert len(triangle_ad["complete_direct_helper_identities"]) == 20
+          assert all(row["whole_current_and2323_body_identical"]
+              for row in triangle_ad["complete_direct_helper_identities"].values())
+          assert len(triangle_ad["complete_transitive_helper_closures"]) == 5
+          assert len(triangle_ad["exact_current_dual_and_lifetime_policy_roots"]) == 12
+          assert all(row["whole_current_body_unchanged"]
+              for row in triangle_ad["exact_current_dual_and_lifetime_policy_roots"].values())
+          assert triangle_ad["all_other_training_nested_dual_logical_Int32_factory_fill_unary_bodies_unchanged"]
+          assert triangle_ad["entire_original60010_forward_unchanged"]
+          assert triangle_ad["no_session_family_selector"]
+          assert triangle_ad["selector_census"] == dict(functions=2380, family_callees={},
+              selector_offset_functions=[])
+          assert candidate["native_triangle_ad_imported_functions"] == triangle_ad["native_triangle_ad_imported_functions"] == 5
+          assert candidate["native_triangle_ad_fallback_aliases"] == triangle_ad["native_triangle_ad_fallback_aliases"] == 4
+          assert candidate["native_triangle_ad_changed_existing_functions"] == triangle_ad["native_triangle_ad_changed_existing_functions"] == 6
+          assert candidate["original_triangle_AD906_same_image_regression_required"]
+          assert candidate["mixed_generic57_and_typed217_221_graphs_require_independent_tests"]
+          assert triangle_ad["opcode"] == triangle_ad["graph_code"] == 60011
+          assert triangle_ad["protocol_version"] == 1 and triangle_ad["dtype_id"] == 0
+          assert triangle_ad["dtype"] == "float32" and triangle_ad["rank_bounds"] == [2, 4]
+          assert triangle_ad["signed_diagonal_bits"] == 64
+          assert triangle_ad["actions"] == {"1": "tril", "2": "triu"}
+          assert triangle_ad["backward"] == dict(existing_generic_graph_dispatch=True,
+              original_gradient_entry=57, saved_input_value=False, saved_output_value=False,
+              first_contribution_bits_preserved=True, original_graph_release=True, higher_order_graph=False)
+          required = triangle_ad["required_same_image_tests"]
+          assert required == dict(original_AD_cases=906, original_AD_complete_physical_replay=True,
+              original_AD_resource_and_recovery_gate=True, original_AD_saved_gradient_corruption_control=True,
+              original_forward4944_and_resource12=True, original_backward_driven_training48=True,
+              all_parent_regressions=True, mixed_generic_and_typed_graphs_require_independent_tests=True)
+          assert triangle_ad_preflight["status"] == "PASS_COMPLETE_TRIANGLE_AD_SOURCE_AST_AND_INVERSES"
+          assert triangle_ad_preflight["own_python_source_count"] == 5
+          assert triangle_ad_preflight["frozen_native_functions"] == 5
+          assert triangle_ad_preflight["frozen_dispatchers"] == 4
+          assert triangle_ad_preflight["literal_graph_hooks"] == 2
+          assert triangle_ad_preflight["frozen_direct_helpers"] == 20
+          assert triangle_ad_preflight["rejected_triangle_ad_source_controls"] == 8
+          assert triangle_ad_preflight["entire_receiving_source_not_yet_composed"]
+          assert len(triangle_ad_preflight["complete_builder_derivation"]["edits"]) == 9
+          assert len(triangle_ad_preflight["complete_binding_derivation"]["explicit_edits"]) == 16
+          assert not triangle_ad["native_built"] and not triangle_ad["native_executed"]
+          assert not triangle_ad["actual_Torch_executed"]
+          assert not triangle_ad["finite_original_AD_populations_executed_on_this_image"]
+          assert not triangle_ad["mixed_generic57_and_typed217_221_graphs_qualified"]
+          assert not triangle_ad["public_I64_indices60012_qualified"]
+          assert not triangle_ad["old_image_evidence_transferred"] and not triangle_ad["runtime_qualified"]
+          assert not triangle_ad["full_pytorch_rewrite_complete"]
+          assert binary["status"] == "PASS_COMPLETE_NESTED_OPTIONS_INT32_BINARY_SOURCE_INVERSES"
+          assert binary["parent_functions"] == 2371 and binary["unchanged_parent_functions"] == 2370
+          assert binary["complete_parent_inverse"]
+          assert binary["entire_original2371_and_all_ancestor_admissions_reexecuted"]
+          assert binary["changed_parent_functions"] == ["rankn_i64_default_command"]
+          assert len(binary["added_functions"]) == 4
+          assert binary["old_I64_binary_implementation_unchanged"]
+          assert binary["all_prior_unary_bodies_and_command_unchanged"]
+          assert binary["original_header_handle_publication_and_error_predicates_retained"]
+          assert binary["original_triangle_training_nested_AD_logical_factory_fill_lifetime_bodies_unchanged"]
+          assert binary["original_four_byte_storage_and_layout_helper_inverses_retained"]
+          assert binary["opcode"] == 150 and binary["protocol_version"] == 1
+          assert binary["actions"] == {"1":"add","2":"sub","3":"mul"}
+          assert binary["dtype_id"] == 7 and binary["dtype_width"] == 4 and binary["geometry_width"] == 8
+          assert binary["same_dtype_no_gradient_only"]
+          assert candidate["native_binary_imported_functions"] == binary["native_binary_imported_functions"] == 4
+          assert candidate["native_binary_changed_existing_functions"] == 1
+          assert candidate["native_binary_same_dtype_no_gradient_only"]
+          assert candidate["original_I64_and_Int32_binary_complete_same_image_regressions_required"]
+          native_binary = binary["complete_binary_source_inverse"]
+          assert native_binary["status"] == "PASS_COMPLETE_INT32_BINARY_PARENT_AND_FUNCTION_INVERSES"
+          assert native_binary["parent"] == unary["source"] and native_binary["source"] == binary["source"]
+          assert native_binary["complete_parent_inverse"] and native_binary["functions"] == 2375
+          assert len(native_binary["whole_original_function_inverses"]) == 4
+          assert len(native_binary["complete_existing_four_byte_helper_inverses"]) == 3
+          assert len(native_binary["original_fixed_helper_identities"]) == 33
+          assert native_binary["entire_private_views_inverse"]["complete_original_function_inverse"]
+          assert native_binary["new_opcodes"] == [] and native_binary["old_I64_implementation_unchanged"]
+          assert native_binary["all_prior_unary_bodies_unchanged"]
+          assert binary_preflight["status"] == "PASS_COMPLETE_BINARY_SOURCE_AST_AND_INVERSES"
+          assert binary_preflight["own_python_source_count"] == 5
+          assert binary_preflight["binary_original_function_inverses"] == 4
+          assert binary_preflight["existing_four_byte_helper_inverses"] == 3
+          assert binary_preflight["rejected_binary_source_controls"] == 7
+          assert binary_preflight["retained_unary_source_controls"] == 7
+          assert binary_preflight["entire_receiving_source_not_yet_composed"]
+          assert binary["required_same_image_tests"]["original_I64_fixture_pairs"] == 2559
+          assert binary["required_same_image_tests"]["adapted_Int32_fixture_pairs"] == 2559
+          assert binary["required_same_image_tests"]["original_I64_matrix_operations"] == 7677
+          assert binary["required_same_image_tests"]["adapted_Int32_matrix_operations"] == 7677
+          assert binary["required_same_image_tests"]["both_entire_raw_replay_and_geometry_cases"]
+          assert binary["required_same_image_tests"]["both_real56MiB_resource_failures_and_same_process_recovery"]
+          assert binary["required_same_image_tests"]["all_prior_unary_triangle_and_parent_regressions"]
+          assert not binary["native_executed"] and not binary["actual_Torch_executed"]
+          assert not binary["finite_populations_executed_on_this_image"]
+          assert not binary["old_image_evidence_transferred"] and not binary["runtime_qualified"]
+          assert not binary["full_pytorch_rewrite_complete"]
+          assert binary["parent"] == triangle_ad["parent"] == unary["source"]
+          assert combined["status"] == "PASS_COMPLETE_NESTED_OPTIONS_BINARY_TRIANGLE_AD_SOURCE_INVERSES"
+          assert combined["functions"] == 2384 and combined["common_functions"] == 2371
+          assert combined["binary_parent_functions"] == 2375 and combined["ad_parent_functions"] == 2380
+          assert combined["common"] == unary["source"]
+          assert combined["binary_parent"] == binary["source"] and combined["ad_parent"] == triangle_ad["source"]
+          assert combined["complete_binary_parent_admission"] == binary
+          assert combined["complete_ad_parent_admission"] == triangle_ad
+          assert combined["complete_binary2375_inverse"] and combined["complete_triangleAD2380_inverse"]
+          assert combined["complete_common2371_inverse"] and combined["complete_both_sibling_ancestries_reexecuted"]
+          assert combined["common_source_and_admission_byte_identical"]
+          assert len(combined["added_functions"]) == 13 and len(set(combined["added_functions"])) == 13
+          assert len(combined["changed_common_functions"]) == 7 and len(set(combined["changed_common_functions"])) == 7
+          assert combined["unchanged_common_functions"] == 2364
+          assert len(combined["complete_selected_function_bodies"]) == 2384
+          inverse = combined["complete_sibling_source_inverses"]
+          assert inverse["source"] == combined["source"] and inverse["common"] == unary["source"]
+          assert inverse["binary2375"] == binary["source"] and inverse["triangleAD2380"] == triangle_ad["source"]
+          assert inverse["complete_binary2375_inverse"] and inverse["complete_triangleAD2380_inverse"]
+          assert inverse["complete_common2371_inverse"]
+          assert inverse["complete_both_sibling_function_orders_preserved_in_inverses"]
+          assert inverse["complete_selected_function_bodies"] == combined["complete_selected_function_bodies"]
+          assert set(row["origin"] for row in combined["complete_selected_function_bodies"].values()) == {"binary2375", "triangleAD2380"}
+          assert sum(row["origin"] == "binary2375" for row in combined["complete_selected_function_bodies"].values()) == 5
+          assert len(combined["complete_interacting_call_closures"]) == 16
+          assert combined["no_session_family_selector"]
+          assert combined["selector_census"] == dict(functions=2384, family_callees={}, selector_offset_functions=[])
+          assert combined["binary"] == dict(opcode=150, version=1, actions={"1":"add", "2":"sub", "3":"mul"},
+              dtype_id=7, dtype_width=4, geometry_width=8, rank_bounds=[0,64],
+              same_dtype_no_gradient_only=True, imported_functions=4, changed_existing_functions=1)
+          assert combined["triangle_AD"] == dict(opcode=60011, graph_code=60011, version=1, dtype_id=0,
+              dtype="float32", rank_bounds=[2,4], signed_diagonal_bits=64, original_gradient_entry=57,
+              imported_kernels=5, fallback_aliases=4, changed_existing_functions=6, higher_order_graph=False)
+          assert candidate["complete_binary2375_and_triangleAD2380_source_ancestries_reconstructed"]
+          assert candidate["complete_binary2375_triangleAD2380_and_common2371_inverses_required"]
+          assert set(("unary2371", "binary2375", "trianglead2380", "composed", "native1", "native2")) <= set(candidate["processes"])
+          assert combined_preflight["status"] == "PASS_COMPLETE_BINARY_TRIANGLE_AD_SOURCE_AST_AND_INVERSES"
+          assert combined_preflight["own_python_source_count"] == 5 and combined_preflight["final_functions"] == 2384
+          assert combined_preflight["total_added_functions"] == 13 and combined_preflight["changed_common_functions"] == 7
+          assert combined_preflight["unchanged_common_functions"] == 2364
+          assert combined_preflight["rejected_binary_source_controls"] == 7
+          assert combined_preflight["retained_unary_source_controls"] == 7
+          assert combined_preflight["rejected_triangle_AD_source_controls"] == 8
+          assert combined_preflight["original_both_parent_source_controls_preserved"]
+          assert combined_preflight["complete_native_source_preflight"]["binary_static"] == binary_preflight["complete_native_source_preflight"]
+          assert combined_preflight["complete_native_source_preflight"]["triangle_ad_static"] == triangle_ad_preflight["complete_native_source_preflight"]
+          assert len(combined_preflight["complete_builder_derivation"]["edits"]) == 9
+          assert len(combined_preflight["complete_binding_derivation"]["explicit_edits"]) == 18
+          assert combined_preflight["complete_actual_both_sibling_and_common_inverses_required"]
+          assert combined_preflight["entire_receiving_source_not_yet_composed"]
+          assert not combined["native_built"] and not combined["native_executed"] and not combined["actual_Torch_executed"]
+          assert not combined["finite_populations_executed_on_this_image"]
+          assert not combined["mixed_operation_graphs_qualified"] and not combined["Int32_autograd_qualified"]
+          assert not combined["old_image_evidence_transferred"] and not combined["runtime_qualified"]
+          assert not combined["full_pytorch_rewrite_complete"]
+          assert int32_triangle["status"] == "PASS_COMPLETE_NESTED_OPTIONS_INT32_TRIANGLE_SOURCE_INVERSES"
+          assert int32_triangle["parent_functions"] == 2384 and int32_triangle["unchanged_parent_functions"] == 2383
+          assert int32_triangle["parent"] == combined["source"]
+          assert int32_triangle["complete_parent_inverse"]
+          assert int32_triangle["entire_original2384_and_all_ancestor_admissions_reexecuted"]
+          assert int32_triangle["added_functions"] == ["rankn_int32_triangle_admit","rankn_int32_triangle_lookup",
+              "rankn_int32_triangle_tensor","rankn_int32_triangle_dispatch"]
+          assert int32_triangle["changed_parent_functions"] == ["rankn_triangle60010_command"]
+          assert candidate["native_int32_triangle_imported_functions"] == int32_triangle["native_int32_triangle_imported_functions"] == 4
+          assert candidate["native_int32_triangle_changed_existing_functions"] == 1
+          assert candidate["native_int32_triangle_no_gradient_only"] and candidate["original_triangle_mask_and_fill_unchanged"]
+          assert candidate["complete_union2384_and_all_original_source_ancestries_reconstructed"]
+          assert candidate["original_six_dtype_and_new_Int32_triangle_same_image_regressions_required"]
+          assert int32_triangle["original_six_dtype_implementations_unchanged"]
+          assert int32_triangle["original_mask_and_fill_unchanged"]
+          assert int32_triangle["all_prior_unary_and_binary_bodies_and_commands_unchanged"]
+          assert int32_triangle["original_triangle_AD_training_nested_logical_factory_fill_lifetime_bodies_unchanged"]
+          assert int32_triangle["original_header_handle_publication_and_error_predicates_retained"]
+          assert int32_triangle["original_raw_store_whole_source_inverse_retained"]
+          assert int32_triangle["opcode"] == 60010 and int32_triangle["protocol_version"] == 1
+          assert int32_triangle["actions"] == {"1":"tril","2":"triu"} and int32_triangle["dtype_id"] == 7
+          assert int32_triangle["dtype_width"] == 4 and int32_triangle["geometry_width"] == 8
+          assert int32_triangle["no_gradient_only"] and int32_triangle["rank_bounds"] == [2,64]
+          assert int32_triangle["signed_diagonal_bits"] == 64 and int32_triangle["nonempty_element_limit"] == 16777216
+          native_i32_triangle = int32_triangle["complete_triangle_source_inverse"]
+          assert native_i32_triangle["status"] == "PASS_COMPLETE_INT32_TRIANGLE_PARENT_AND_FUNCTION_INVERSES"
+          assert native_i32_triangle["parent"] == combined["source"] and native_i32_triangle["source"] == int32_triangle["source"]
+          assert native_i32_triangle["functions"] == 2388 and native_i32_triangle["complete_parent_inverse"]
+          assert len(native_i32_triangle["whole_original_function_inverses"]) == 3
+          assert len(native_i32_triangle["complete_original_triangle"]["functions"]) == 5
+          assert len(native_i32_triangle["original_fixed_helper_identities"]) == 32
+          assert len(native_i32_triangle["existing_raw_store_complete_inverse"]["edits"]) == 8
+          assert native_i32_triangle["entire_private_views_inverse"]["complete_original_function_inverse"]
+          assert len(native_i32_triangle["complete_call_closures"]) == 5
+          assert native_i32_triangle["independent_contiguous_output"] and native_i32_triangle["selected_int32_raw_words_preserved"]
+          assert native_i32_triangle["masked_words_are_zero"] and native_i32_triangle["new_opcodes"] == []
+          assert int32_triangle_preflight["status"] == "PASS_COMPLETE_INT32_TRIANGLE_SOURCE_AST_AND_INVERSES"
+          assert int32_triangle_preflight["own_python_source_count"] == 5
+          assert int32_triangle_preflight["parent_functions"] == 2384 and int32_triangle_preflight["final_functions"] == 2388
+          assert int32_triangle_preflight["original_function_inverses"] == 3
+          assert int32_triangle_preflight["complete_original_triangle_functions"] == 5
+          assert int32_triangle_preflight["existing_raw_store_complete_inverse"]
+          assert int32_triangle_preflight["rejected_triangle_source_controls"] == 8
+          assert int32_triangle_preflight["retained_unary_source_controls"] == 7
+          assert int32_triangle_preflight["original_parent_source_controls_preserved"]
+          assert int32_triangle_preflight["complete_actual2384_parent_inverse_required"]
+          assert int32_triangle_preflight["entire_receiving_source_not_yet_composed"]
+          assert int32_triangle_preflight["complete_native_source_preflight"] == int32_triangle["complete_triangle_static_preflight"]
+          assert int32_triangle_preflight["complete_original_native_source_preflight"] == combined_preflight["complete_native_source_preflight"]
+          assert int32_triangle_preflight["complete_builder_derivation"]["previous_builder_derivation"] == combined_preflight["complete_builder_derivation"]
+          assert len(int32_triangle_preflight["complete_builder_derivation"]["edits"]) == 9
+          assert len(int32_triangle_preflight["complete_binding_derivation"]["explicit_edits"]) == 18
+          assert {"binarytrianglead2384","composed","native1","native2"} <= set(candidate["processes"])
+          assert int32_triangle["required_same_image_tests"] == dict(original_six_dtype_forward_inputs=4944,
+              complete_original_forward_physical_replay=True,
+              complete_new_Int32_actual_reference_and_physical_replay=True,
+              original_forward_resource_cases=12,
+              new_Int32_original_resource_failure_and_same_process_recovery=True,
+              complete_original_binary_I64_and_Int32_inputs=5118,
+              complete_original_triangular_AD_inputs=906, complete_original_parent86_stages=True)
+          assert not int32_triangle["native_built"] and not int32_triangle["native_executed"]
+          assert not int32_triangle["actual_Torch_executed"] and not int32_triangle["finite_populations_executed_on_this_image"]
+          assert not int32_triangle["old_image_evidence_transferred"] and not int32_triangle["runtime_qualified"]
+          assert not int32_triangle["full_pytorch_rewrite_complete"]
+          print(binding["status"], binding["source_sha256"], binding["native_sha256"])
+          PY
+
+      - name: Preserve complete source, cold-build and partial failure evidence with native byte readback
+        if: always()
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/hia-nested-options-int32-triangle"
+          mkdir -p "$root/evidence"
+          includes=()
+          for part in application toolchain linker32 linker16 evidence; do
+            if [[ -e "$root/$part" ]]; then
+              includes+=(--include "runner-temp/hia-nested-options-int32-triangle/$part")
+            fi
+          done
+          python3.12 -I -S -B tools/archive_evidence.py --output "$RUNNER_TEMP/hia-nested-options-int32-triangle-archive" --root "runner-temp=$RUNNER_TEMP" --root "workspace=$GITHUB_WORKSPACE" "${includes[@]}" --include workspace/tools --include workspace/tests --include workspace/compatibility --include workspace/validation --include workspace/.github/workflows/hia-nested-options-int32-triangle.yml
+          python3.12 -I -S -B tools/current_runtime/nested_options_logical_v1/archive_check.py --bundle "$RUNNER_TEMP/hia-nested-options-int32-triangle-archive" --root "runner-temp=$RUNNER_TEMP" --root "workspace=$GITHUB_WORKSPACE" --member runner-temp/hia-nested-options-int32-triangle/application/native/heptatorch --member runner-temp/hia-nested-options-int32-triangle/application/cold2/native/heptatorch --member runner-temp/hia-nested-options-int32-triangle/toolchain/hepta-stack-budget/native/stack-module-compiler --member runner-temp/hia-nested-options-int32-triangle/linker16/generator-session-linker-image16 --output "$RUNNER_TEMP/hia-nested-options-int32-triangle-archive/native-member-readback.json"
+
+      - name: Upload the complete source and cold-build artifact
+        id: evidence
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: hia-nested-options-int32-triangle-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/hia-nested-options-int32-triangle-archive
+          if-no-files-found: error
+          compression-level: 6
+          retention-days: 14
+
+      - name: Retry a failed artifact upload once
+        id: evidence-retry
+        if: ${{ always() && steps.evidence.outcome == 'failure' }}
+        continue-on-error: true
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: hia-nested-options-int32-triangle-${{ github.run_id }}-${{ github.run_attempt }}-retry
+          path: ${{ runner.temp }}/hia-nested-options-int32-triangle-archive
+          if-no-files-found: error
+          compression-level: 6
+          retention-days: 14
+
+      - name: Require a finalized artifact identity
+        if: always()
+        env:
+          PRIMARY_OUTCOME: ${{ steps.evidence.outcome }}
+          PRIMARY_ID: ${{ steps.evidence.outputs.artifact-id }}
+          PRIMARY_DIGEST: ${{ steps.evidence.outputs.artifact-digest }}
+          RETRY_OUTCOME: ${{ steps.evidence-retry.outcome }}
+          RETRY_ID: ${{ steps.evidence-retry.outputs.artifact-id }}
+          RETRY_DIGEST: ${{ steps.evidence-retry.outputs.artifact-digest }}
+        run: |
+          set -euo pipefail
+          if [[ "$PRIMARY_OUTCOME" == success && "$PRIMARY_ID" =~ ^[1-9][0-9]*$ && "$PRIMARY_DIGEST" =~ ^[0-9a-f]{64}$ ]]; then
+            artifact_id="$PRIMARY_ID"
+            artifact_digest="$PRIMARY_DIGEST"
+          elif [[ "$RETRY_OUTCOME" == success && "$RETRY_ID" =~ ^[1-9][0-9]*$ && "$RETRY_DIGEST" =~ ^[0-9a-f]{64}$ ]]; then
+            artifact_id="$RETRY_ID"
+            artifact_digest="$RETRY_DIGEST"
+          else
+            printf 'The complete source and cold-build evidence lacks a finalized artifact identity.\n' >&2
+            exit 1
+          fi
+          printf 'Combined binary and triangular AD source and cold-build evidence: artifact %s, SHA-256 %s.\n' "$artifact_id" "$artifact_digest" >> "$GITHUB_STEP_SUMMARY"
+          printf 'Scope requires every prior step: the complete2384 binary and original triangular AD union; both original2375 and2380 siblings and their exact common2371 source; all inherited source controls and inverses; four native private Int32 triangle functions and two command-callee changes; whole-source recovery of the complete2384 parent; complete emitted SSA, call graph, closure bodies and all original lifetime policies; the complete original builders and artifact readers; two independent cold builds with complete native and archive readback. No tensor request or actual Torch reference ran. The full original4944 six-dtype forward cases/resource12, new Int32 full reference/replay/resource tests, original binary2559 per dtype, original AD906/resource/corruption, training48 and all86 parent stages remain mandatory on this image. The original20MiB recovery failure remains open. Mixed generic57/typed217/221 graphs, Int32 autograd and full PyTorch remain unqualified.\n' >> "$GITHUB_STEP_SUMMARY"
