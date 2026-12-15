@@ -28,3 +28,7 @@ python3.12 -I -S -B tests/unified_owned_sgd_stream_v2/run.py --binary FRESH_BUIL
 ```
 
 Every output path must be new. Only the original final status `PASS_UNIFIED_OWNED_SGD16_AND_LONG5_ACTUAL_TORCH`, all 42 successful worker receipts, full raw replay and the separate complete installation/build/source checks close this execution.
+
+## Completed independent image-2191 execution
+
+The later full execution and publication are complete. All 21 native cases and all 42 native/pure-replay workers passed, with fresh actual Torch comparison and complete private-installation, source and build custody. See `evidence/owned-sgd2191-complete/README.md` and its final `native-publication/qualification.json` for the exact image, actual process authorities, original denominators, complete raw archives and all Git publication streams. The source controls above remain a separate historical result.
