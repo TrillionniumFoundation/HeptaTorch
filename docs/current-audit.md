@@ -9,6 +9,16 @@
 
 
 
+## Saved AD叶60001正式SOURCE与双冷构建入口（提交批次240）
+
+[九份正式源](../.github/workflows/typed-saved-adleaf60001-source-cold.yml)提供独立SOURCE、两次39对象冷构建与完整123产物pair入口，固定已登记的2136函数60001候选。完整九模块正逆及build/source/pair的11／9／9个未改helper保持；原8MiB镜像、16参数、3结果、32MiB链接门未提高。
+
+[原SOURCE与完整原件](../evidence/typed-saved-adleaf60001-formal-source-v1/README.md)保留47输入／49输出／39单元的实际SOURCE。ROOT c5ee42→d8161c实际0，未改完整checker重读原物理输入、分区与报告，20180字节结果逐字相同；24 Python AST／8完整shell、父目录显式创建及真实归档CLI全部核验。
+
+ROOT从十份实际Git全体base64重组2403964字节XZ，a634dc实际0，核114原件／58711302字节的完整摘要、mode和原路径物理身份。63当前／拟发布输入42430550字节、九新叶完整绑定；预存6960672字节combined2044归档在本次SOURCE中明确外置，只绑定当前树身份，不虚构再次本地读取。原三checker失败和原SDK完整保留。
+
+本次尚未执行新正式cold、pair、ELF或native／Torch；新push实际结果必须另行验收。同次20例集成继续，既有本地60001、旧228或后续main均不转资格。固定fa1119登记与后续main观察分离。默认800／15和完整0／2590、0／688、0／17保持。
+
 ## Saved AD叶独立60001源码、登记与自身cold/native/pure（提交批次239）
 
 [29份HIA生成／登记源码](../tools/current_runtime/typed_saved_adleaf60001_v1/README.md)将旧228候选的21函数命名空间及25完整函数体、wire与192字节Hold magic明确迁移到60001；2111其他函数逐字不变，原25体整逆保留，无旧wire alias。候选6749142字节／2136函数不继承旧228或main2210／16MiB资格。

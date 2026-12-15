@@ -8,6 +8,7 @@ HeptaTorch 使用 HIA 实现张量、存储、视图、梯度、随机数和参�
 
 | 路径 | 已完成的实际工作 | 尚待完成 |
 | --- | --- | --- |
+| [Saved AD叶60001正式SOURCE＋双cold入口](.github/workflows/typed-saved-adleaf60001-source-cold.yml) | [九源及114完整原件](evidence/typed-saved-adleaf60001-formal-source-v1/README.md)已核。实际SOURCE为2136函数／23371块／92811指令、47输入／49输出／39单元；ROOT原checker实际0且20180字节结果逐字一致，九整逆／29 helper／24 AST／8 shell保持。63当前输入42430550字节绑定，114原件58711302字节全读。 | 新push同次SOURCE＋双39对象／123产物＋pair待实际；后续20例须绑定该次ELF。原8MiB／16参数门不变，固定fa1119登记不授信后续main，默认800／15和完整合同保持。 |
 | [Saved AD叶60001独立HIA候选](tools/current_runtime/typed_saved_adleaf60001_v1/README.md) | 2136函数／25整逆／2111旧体不变，固定fa1119的80源／698路由登记由实际composer消费。自身39对象／123产物及20native/pure实际0；[1009原件94054921字节](evidence/typed-saved-adleaf60001-local-v1/README.md)全读，796 pure输入／全部cold身份绑定，1320帧／4220 Owner／2670×17／5165关系保持。 | 独立60001解决旧候选的编号冲突；后来的main尚未集成或授信，正式SOURCE＋双cold＋同次官方严格比较须独立执行。未转移旧228或main16MiB资格，完整合同仍开放。 |
 | [公共SGD严格流reader v4](tests/public_sgd_return_state_v1/local_five_v4/) | [两处尾逗号拒绝及两处冻结SHA更新](evidence/public-sgd-stream-json-v4/README.md)，其余54源和10父输入不变。原两反例、280547字节合法fixture、完整54764065字节原case1均实际通过，6096帧／12914 Owner／压缩journal逐字保持。 | 新生命周期两字段合同、默认三组正式接线仍待闭合；未重跑native／Torch／UNKNOWN，不转原私有11条件或完整合同资格。 |
 | [公共SGD返回真实状态的五组路径](tests/public_sgd_return_state_v1/README.md) | 原生与pure共288步／27779帧／59414完整Owner；真实固定wheel比较10632值0失败、0 Version例外、八表全回收。[67源及2702完整原件](evidence/public-sgd-return-state-v3/README.md)已全读；ROOT实际源再生成和两整归档911987203字节校验通过。 | 原第五例137保留且原因未定；尾逗号已由独立v4修复，新生命周期字段合同仍待闭合。新默认三组正式接线未闭合，原64866 UNKNOWN；旧283及原11来源条件保持OPEN。 |
