@@ -1,0 +1,157 @@
+{
+  "schema": "heptatorch.int32-dataflow.complete-source-derivations.v1",
+  "files": {
+    "cases": {
+      "original_path": "tests/rankn_tensor/cases.py",
+      "current_path": "tests/rankn_int32_dataflow_v1/cases.py",
+      "original": {
+        "bytes": 3736,
+        "sha256": "9b816817a214ec2f9af90d106e213bdffa03f608578282cdab49aaa3206fd432"
+      },
+      "derived": {
+        "bytes": 4089,
+        "sha256": "d7e885b506fab48569b967314eddeae2da738ab1b7a225fd8f0eaa9003ac0ebe"
+      },
+      "edits": [
+        [
+          "4: (\"float64\", 8), 5: (\"float16\", 2), 6: (\"bfloat16\", 2)}",
+          "4: (\"float64\", 8), 5: (\"float16\", 2), 6: (\"bfloat16\", 2), 7: (\"int32\", 4)}",
+          1
+        ],
+        [
+          "    1: [0, 1, 1, 0],",
+          "    1: [0, 1, 1, 0],\n    7: [0, 1, 0xffffffff, 0x80000000, 0x7fffffff, 0x80000001, 0x7ffffffe, 0xfffffffe],",
+          1
+        ],
+        [
+          "    assert len(rows) == 1656 and len({r[\"id\"] for r in rows}) == len(rows)",
+          "    assert len(rows) == 1932\n    for index, word in enumerate(BITS[7]):\n        row = recipe(7, 0, \"dense\")\n        row.update(id=f\"d7-boundary-{index:02d}\", layout=\"boundary\", physical_hex=word.to_bytes(4, \"little\").hex())\n        rows.append(row)\n    assert len(rows) == 1940 and len({r[\"id\"] for r in rows}) == len(rows)",
+          1
+        ]
+      ]
+    },
+    "reference": {
+      "original_path": "tests/rankn_tensor/reference.py",
+      "current_path": "tests/rankn_int32_dataflow_v1/reference.py",
+      "original": {
+        "bytes": 4789,
+        "sha256": "395aa059d02b1bf7a5c87ab38de42b76631d00c9e77ca5366f35b6f1112fa912"
+      },
+      "derived": {
+        "bytes": 9418,
+        "sha256": "5f0996ad77c5d7b5182e2ae0c22496bc7d097beba22e2c2b5aa0ec0acce29c91"
+      },
+      "edits": [
+        [
+          "import argparse\n",
+          "import argparse\nimport gzip\nimport weakref\n",
+          1
+        ],
+        [
+          "    ap.add_argument(\"--case-limit\", type=int)\n",
+          "    ap.add_argument(\"--wheel\", type=Path, required=True)\n",
+          1
+        ],
+        [
+          "    torch.set_num_threads(1)\n",
+          "    torch.set_num_threads(1)\n    custody_path = Path(__file__).resolve().parents[1] / \"unified_owned_sgd_v1/gate_support.py\"\n    assert hashlib.sha256(custody_path.read_bytes()).hexdigest() == \"1709f322b35d4a55dd06c0a7345ebfe5691a659b1bc00528d4ddedaab1009d49\"\n    custody_spec = importlib.util.spec_from_file_location(\"int32_factory_actual_reference_custody\", custody_path)\n    custody = importlib.util.module_from_spec(custody_spec)\n    custody_spec.loader.exec_module(custody)\n    inputs = custody.Inputs()\n    sources = custody.module(Path(__file__).with_name(\"sources.py\"), \"int32_factory_complete_recipe_sources\", inputs)\n    _, source_proof = sources.proof()\n    for path, pin in source_proof[\"complete_inputs\"].items():\n        inputs.read(path, pin)\n    inputs.read(Path(__file__).resolve())\n    inputs.read(custody_path)\n    checked_torch, helper, anchor, installed_before = custody.actual_torch(inputs, args.wheel.absolute())\n    assert checked_torch is torch\n",
+          1
+        ],
+        [
+          "    if args.case_limit is not None:\n        rows = rows[:args.case_limit]\n",
+          "    assert len(rows) == 1940 and sum(row['dtype'] == 7 for row in rows) == 284\n",
+          1
+        ],
+        [
+          "    args.output.mkdir(parents=True, exist_ok=False)\n",
+          "    args.output.mkdir(parents=True, exist_ok=False)\n    custody.dump(args.output / \"installed-before.json\", installed_before)\n",
+          1
+        ],
+        [
+          "            out.write(json.dumps(dict(input=row, source=observed, alias=alias_observed, copy=copy_observed,\n                                      shared_alias_storage=True, independent_copy_storage=True), sort_keys=True)+\"\\n\")",
+          "            mutation = None\n            if row[\"dtype\"] == 7:\n                def physical_snapshot(tensor):\n                    return dict(snapshot(tensor), physical_hex=bytes(tensor.untyped_storage()).hex())\n                def states(**tensors):\n                    return {name: physical_snapshot(tensor) for name, tensor in tensors.items()}\n                word_indices = (index % 8, (index + 3) % 8, (index + 5) % 8)\n                scalar_words = [module.BITS[7][i] for i in word_indices]\n                scalar_values = [word if word < (1 << 31) else word - (1 << 32) for word in scalar_words]\n                before_mutation = states(source=x, alias=alias, copy=copy)\n                alias.fill_(scalar_values[0])\n                after_first = states(source=x, alias=alias, copy=copy)\n                assert x._version == alias._version == 1 and copy._version == 0\n                copy_after = alias.clone(memory_format=torch.contiguous_format)\n                copied_after_first = physical_snapshot(copy_after)\n                assert copy_after._version == 0 and copy_after.untyped_storage()._cdata not in (\n                    alias.untyped_storage()._cdata, copy.untyped_storage()._cdata)\n                old_source = weakref.ref(x)\n                del x\n                assert old_source() is None\n                alias.fill_(scalar_values[1])\n                after_second = states(alias=alias, copy=copy, copy_after=copy_after)\n                assert alias._version == 2 and copy._version == copy_after._version == 0\n                copy.fill_(scalar_values[2])\n                after_third = states(alias=alias, copy=copy, copy_after=copy_after)\n                assert alias._version == 2 and copy._version == 1 and copy_after._version == 0\n                assert after_first[\"copy\"] == before_mutation[\"copy\"] == after_second[\"copy\"]\n                assert after_second[\"copy_after\"] == after_third[\"copy_after\"] == copied_after_first\n                assert after_second[\"alias\"] == after_third[\"alias\"]\n                mutation = dict(scalar_words=scalar_words, scalar_values=scalar_values,\n                    initial=before_mutation, after_first=after_first, copied_after_first=copied_after_first,\n                    after_second=after_second, after_third=after_third, source_object_reclaimed=True,\n                    actual_successful_fill_calls=3, shared_alias_version=True,\n                    independent_copies_after_original_release=True)\n            out.write(json.dumps(dict(input=row, source=observed, alias=alias_observed, copy=copy_observed,\n                                      shared_alias_storage=True, independent_copy_storage=True,\n                                      **({\"mutation\": mutation} if mutation is not None else {})), sort_keys=True)+\"\\n\")",
+          1
+        ],
+        [
+          "    sources = {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in (Path(__file__), Path(__file__).with_name(\"cases.py\"))}\n",
+          "    packed = gzip.compress(original, compresslevel=9, mtime=0)\n    (args.output / \"observations.jsonl.gz\").write_bytes(packed)\n    installed_after = helper.installed_members(torch, anchor)\n    assert installed_before == installed_after\n    custody.dump(args.output / \"installed-after.json\", installed_after)\n    assert sources.proof()[1] == source_proof\n    inputs.recheck()\n    producer_sources = {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in (Path(__file__), Path(__file__).with_name(\"cases.py\"))}\n",
+          1
+        ],
+        [
+          "    report = dict(status=\"PASS_RANKN_PINNED_TORCH_REFERENCE\", cases=len(rows),\n                  full_matrix=len(rows) == 1656, cases_sha256=module.digest(rows),\n                  observations_sha256=hashlib.sha256(original).hexdigest(), sources=sources,",
+          "    report = dict(schema=\"heptatorch.int32-dataflow.reference.v1\", status=\"PASS_INT32_FACTORY_PINNED_TORCH_REFERENCE\", cases=len(rows),\n                  full_matrix=len(rows) == 1940, original_six_dtype_cases=1656, added_Int32_cases=284,\n                  mutation_cases=284, actual_successful_fill_calls=852, cases_sha256=module.digest(rows),\n                  observations_sha256=hashlib.sha256(original).hexdigest(), sources=producer_sources,\n                  observations=custody.identity(original), observations_archive=custody.identity(packed),\n                  complete_original_recipe_derivation=source_proof,\n                  official_wheel=custody.WHEEL, installed_members=installed_before[\"count\"],\n                  complete_installed_members_unchanged=True, inputs=inputs.records,\n                  full_pytorch_rewrite_complete=False, runtime_qualified=False,",
+          1
+        ]
+      ]
+    },
+    "collector": {
+      "original_path": "tests/rankn_logical_reduce230_v1/collect_reference.py",
+      "current_path": "tests/rankn_int32_dataflow_v1/collect_reference.py",
+      "original": {
+        "bytes": 1240,
+        "sha256": "2fc0deff46fd3fa9d1941c15b11f9d24cd60f50bd5de0dbf56a476833cb5ebb7"
+      },
+      "derived": {
+        "bytes": 1240,
+        "sha256": "2fc0deff46fd3fa9d1941c15b11f9d24cd60f50bd5de0dbf56a476833cb5ebb7"
+      },
+      "edits": []
+    },
+    "predicate": {
+      "original_path": "tests/rankn_tensor/qualify.py",
+      "current_path": null,
+      "original": {
+        "bytes": 23974,
+        "sha256": "ad71b4a04124c06e471c2547ac589cb83160c97473c8d046d465a120f7214ba1"
+      },
+      "derived": {
+        "bytes": 23974,
+        "sha256": "d356bed462d932624f971e3390dd1e26d67237771ff69f9c83c1298c0dcc8fbf"
+      },
+      "edits": [
+        [
+          "(\"bad-dtype7\", \"dtype\", 7, 7)",
+          "(\"bad-dtype8\", \"dtype\", 8, 7)",
+          1
+        ]
+      ]
+    },
+    "observer": {
+      "original_path": "tests/rankn_tensor/observer.py",
+      "current_path": "tests/rankn_int32_logical_v1/observer.py",
+      "original": {
+        "bytes": 6156,
+        "sha256": "59ef9fee5d6cede4f5a42c3bba69fd017d80c208f7037fdd6b4e4933dc244547"
+      },
+      "derived": {
+        "bytes": 6162,
+        "sha256": "b3c2e3b6467041e9dd5985f0a469ba040efdbbdec19388a62fc0f6ddea6a3024"
+      },
+      "edits": [
+        [
+          "WIDTH = {0: 4, 1: 1, 2: 8, 4: 8, 5: 2, 6: 2}",
+          "WIDTH = {0: 4, 1: 1, 2: 8, 4: 8, 5: 2, 6: 2, 7: 4}",
+          1
+        ]
+      ]
+    }
+  },
+  "original_factory_cases": 1656,
+  "extended_factory_cases": 1940,
+  "added_Int32_cartesian_cases": 276,
+  "added_Int32_scalar_boundary_cases": 8,
+  "successful_fill_lifecycles": 284,
+  "actual_successful_fill_calls": 852,
+  "retired_refusal": "raw constructor dtype7 was formerly unsupported; dtype8 remains unsupported",
+  "unchanged_old_refusals": "dtype3, rank65, geometry/span/extent, reserved fields, same-frame allocation rollback",
+  "selected_original_predicates": [
+    "sha",
+    "need",
+    "Test",
+    "numerical_case",
+    "refusal_cases"
+  ],
+  "old_main_and_old_build_admission_executed": false,
+  "native_executed": false,
+  "qualification_transferred": false
+}
