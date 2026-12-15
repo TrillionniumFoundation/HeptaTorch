@@ -116,10 +116,14 @@ def original_pair(repository, root, output, lock):
     need(pair['status'] == 'PASS_FORMAL_SOURCE_AND_TWO_COMPLETE_COLD_BUILDS_ONLY'
          and pair['source'] == SOURCE and pair['functions'] == 2073 and pair['units_per_build'] == 38
          and pair['compile_link_processes'] == 78 and pair['equal_complete_artifacts'] == 120
-         and pair['native'] == ELF and pair['candidate_executed'] is False
+         and pair['native'] == {k: ELF[k] for k in ('bytes','sha256')} and pair['candidate_executed'] is False
          and pair['runtime_qualified'] is False, 'complete independently rechecked fresh pair, no numerical promotion')
     need(len(pair['complete_rechecked_records']) == 426 and len(pair['actual_native_artifact_records']) == 2
          and all(len(r) == 120 for r in pair['actual_native_artifact_records']), 'all426 source/tool rows plus240 native physical files')
+    _, actual_elf = read(root/'first/native/heptatorch', ELF)
+    need(actual_elf['identity'] == ELF
+         and pair['native'] == {k: actual_elf['identity'][k] for k in ('bytes','sha256')},
+         'whole actual ELF bytes/SHA/Git and exact two-field pair identity')
     return pair, row
 
 def reference_read(repository, root, lock):

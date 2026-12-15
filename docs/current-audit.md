@@ -2,6 +2,12 @@
 
 完整目标由 [full-acceptance.json](../compatibility/full-acceptance.json) 固定。默认应用仍是已独立验收的 800 函数／15 单元；后继函数数表示内部源码规模，不是已完成的 PyTorch 声明数。当前完整原生声明、导数和系统合同闭合数仍为 **0／2,590、0／688、0／17**。
 
+## 原2073 pair身份接口修复（提交批次203）
+
+[原运行49457128471](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/49457128471)以202提交运行，SOURCE、双冷构建和30场景官方参考成功，binding失败，native／replay未执行。原pair仅含bytes／SHA256；消费者与另含Git身份的ELF字典直接比较，造成必然拒绝。[本次最小修复](../evidence/typed-chain2073-pair-interface-fix-v1/README.md)严格比较原两字段，并另行完整稳定读取实际ELF验证三字段；只改一个函数及两个依赖身份叶，其余17个CI函数和原pair／26门／30计划保持。
+
+ROOT实际执行原检查器，原398502字节pair触发旧断言拒绝，7974912字节ELF完整核对后新断言通过，多余pair字段仍拒绝。完整2260字节结果逐字一致。此为真实原件上的接口检查，不是整套原生验收。原终态API、132726字节日志和全文正逆全部入库；原180处差异不改计。compact ZIP已下载1944789字节，另一个运输检查拒绝8个原监督器node链接元数据，单独修复继续。
+
 ## 原2073完整基线与2075空分支修正源码（提交批次202）
 
 [正式原2073基线](../.github/workflows/typed-chain2073-native-baseline.yml)接入原SOURCE、两组38对象／120产物、独立30场景官方参考和原计划44原生子进程。原17字段、数值、Owner、释放和拒绝谓词保持。只修正原读取器内层变量遮蔽与三个manifest身份字段；24份其他gate源码保持。原180处差异仍为失败。ROOT重放原完整17,906,745字节review检查器，65 UTF8／37 Python／64锁定输入及五项执行段逆像通过，完整1016字节结果一致；36份旧依赖与当前Git逐一绑定。
