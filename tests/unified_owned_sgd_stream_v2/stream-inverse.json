@@ -1,0 +1,181 @@
+{
+  "schema": "heptatorch.unified-owned-sgd.strict-stream-v2-entire-byte-inverse.v1",
+  "original_commit": "f2dec02a73dd5c9d00f3eda3c33b09a230d31e56",
+  "original_package": "tests/unified_owned_sgd_v1",
+  "new_package": "tests/unified_owned_sgd_stream_v2",
+  "original_adapter": {
+    "bytes": 8550,
+    "git_blob_sha1": "21318b396b919d536e62ef89f253c284186d56d4",
+    "sha256": "b8480f442020e00f0a8ac00119b42a685f8182b30daf3bfc5b79e7f85f28a5d9"
+  },
+  "fixed_adapter": {
+    "bytes": 9492,
+    "git_blob_sha1": "c31d54134ddbdb5f63b81c9e7fbbd53e65864edb",
+    "sha256": "514b118bb2cff49404d0afb14d4022e44014ea7161657b09b2517cc1eb35f012"
+  },
+  "changes": [
+    {
+      "name": "bound_every_yield",
+      "before": "                seen += 1\n                yield json.loads(line)\n",
+      "after": "                seen += 1\n                need(seen <= self.count, \"no extra physical structural row\")\n                yield json.loads(line)\n"
+    },
+    {
+      "name": "exhaust_both_comparison_streams",
+      "before": "    def __eq__(self, other):\n        return isinstance(other, list) and len(self) == len(other) and all(a == b for a, b in zip(self, other))\n",
+      "after": "    def __eq__(self, other):\n        if not isinstance(other, list) or len(self) != len(other):\n            return False\n        left, right, sentinel = iter(self), iter(other), object()\n        equal = True\n        while True:\n            a, b = next(left, sentinel), next(right, sentinel)\n            if a is sentinel and b is sentinel:\n                return equal\n            if a is sentinel or b is sentinel:\n                equal = False\n            elif a != b:\n                equal = False\n"
+    },
+    {
+      "name": "strict_array_separator",
+      "before": "                        tokens.take(\",\")\n                    tokens.take(\"]\")\n",
+      "after": "                        tokens.take(\",\")\n                        need(tokens.peek() not in (\"]\", \"\"), \"original JSON forbids trailing or incomplete array commas\")\n                    tokens.take(\"]\")\n"
+    },
+    {
+      "name": "strict_object_separator",
+      "before": "                tokens.take(\",\")\n            tokens.take(\"}\")\n",
+      "after": "                tokens.take(\",\")\n                need(tokens.peek() not in (\"}\", \"\"), \"original JSON forbids trailing or incomplete object commas\")\n            tokens.take(\"}\")\n"
+    },
+    {
+      "name": "complete_physical_row_count_before_cleanup",
+      "before": "        digest, size = hashlib.sha256(), 0\n        with spool.path.open(\"rb\") as stream:\n            for block in iter(lambda: stream.read(1 << 20), b\"\"):\n                digest.update(block)\n                size += len(block)\n        rows.append(dict(name=spool.path.name, rows=len(spool), bytes=size, sha256=digest.hexdigest(),\n",
+      "after": "        digest, size, physical_rows, last = hashlib.sha256(), 0, 0, b\"\"\n        with spool.path.open(\"rb\") as stream:\n            for block in iter(lambda: stream.read(1 << 20), b\"\"):\n                digest.update(block)\n                size += len(block)\n                physical_rows += block.count(b\"\\n\")\n                last = block[-1:]\n        need(physical_rows == len(spool) and (size == 0 or last == b\"\\n\"),\n             \"all physical structural rows complete before transient cleanup\")\n        rows.append(dict(name=spool.path.name, rows=len(spool), bytes=size, sha256=digest.hexdigest(),\n"
+    }
+  ],
+  "unchanged_original_files": {
+    "file_count": 22,
+    "files": {
+      "captured.py": {
+        "bytes": 11742,
+        "git_blob_sha1": "58a3483c18e9e7cb012350380f6f011a7b0d45c2",
+        "sha256": "59e8b013070d16c77bf9b7298646ee8e479c323b150eef50e72aca54d37a87a6"
+      },
+      "common.py": {
+        "bytes": 3352,
+        "git_blob_sha1": "0f8752fe054cb0c03e9a13b434229344cdaf9296",
+        "sha256": "cec241ff729ec701f5c85d0cb8f71dadc747528f4bb553dd727e2a79a8059c2f"
+      },
+      "compare_schedule5.py": {
+        "bytes": 12332,
+        "git_blob_sha1": "c93be32ce9f660940f6ef9104991b75024fca207",
+        "sha256": "41c70893a8ef43e2e9c2c28aca7d9f9fd66b98e72f12660147fd88bc2a142230"
+      },
+      "controls-original.py": {
+        "bytes": 16092,
+        "git_blob_sha1": "36204dfd21472a24a02d5e0b634c9cba9372d911",
+        "sha256": "43fbb5a3abb62125191266f7eec9d020717ae9f6388c171edbda6957dda255a8"
+      },
+      "failure_capture.py": {
+        "bytes": 4228,
+        "git_blob_sha1": "f605ac8be0b3bc618517f22ee44a5c0c9b4ba77b",
+        "sha256": "5c05af18668e1e7e817197df2cd59bff17bca6f9e5f48a1e2b9a37000c71ff11"
+      },
+      "owner-role-source.json": {
+        "bytes": 19747,
+        "git_blob_sha1": "7b10579f69f8b3866d1e0fbf1b75fc911661ee86",
+        "sha256": "60681514f5e01c0f740ac281aae45d3769884234ca24d1e5e709a002ddb65bc0"
+      },
+      "plan.json": {
+        "bytes": 9686,
+        "git_blob_sha1": "4bcc19a2126d99a955b458862d302907c7807610",
+        "sha256": "899e57decc8244e8f207bd3057814c27470b9e4a697b737326f4ed968b32b1a2"
+      },
+      "record_io.py": {
+        "bytes": 3874,
+        "git_blob_sha1": "df66cf9f81c358da587d2c70b59c7bf356ef85a7",
+        "sha256": "d70d0575cfd740a7ec8707b9208f0eb54acbe0697f0f003e832f5085e612de97"
+      },
+      "reference-fields-derivation.json": {
+        "bytes": 9524,
+        "git_blob_sha1": "3408374fe165767771c8801ee2775fb76e752bbf",
+        "sha256": "98605734e9ea16a110167e49ac2ad99af62e99e9173f635dbb87160daec7d882"
+      },
+      "reference-fields.py": {
+        "bytes": 4451,
+        "git_blob_sha1": "683cafdc32f9ae06697264689794e1a5b67844b1",
+        "sha256": "daf2a287a09f47829961ce8e6552206db68260f99cf547cd6e4bc939022ee943"
+      },
+      "reference-original.py": {
+        "bytes": 30080,
+        "git_blob_sha1": "20a95b57d47d45d3ce223437dbcd04e1d95b7a96",
+        "sha256": "f69340170dc2e55886bca73a8d37265ba2c95a8c793c7633c7e8a22234cfa386"
+      },
+      "reference_schedule5.py": {
+        "bytes": 7507,
+        "git_blob_sha1": "bc5128b202c581f2cd85aa70dc969f822a67d83f",
+        "sha256": "b290658769b80f5784cd375ce603f48ce3fe16ad189c8eb41fdf3186fe98e28e"
+      },
+      "replay-original.py": {
+        "bytes": 38425,
+        "git_blob_sha1": "0fc93b97f720b29f7f6af126fabf8743fc63ed36",
+        "sha256": "ea748d4100b539e0144f032ca301b4886d0f9520c36676c980279e0bbc9bc034"
+      },
+      "replay_record.py": {
+        "bytes": 7626,
+        "git_blob_sha1": "de804dc83bdc16f98a821a4fbae7cccfa41d1012",
+        "sha256": "bc1c6b1cce1670c3b21091d312fe338ea1aa336ea053031a708b3f925b85e519"
+      },
+      "schedule_native.py": {
+        "bytes": 9470,
+        "git_blob_sha1": "87bc917b59252c5c54ce52c34e4b5de817d09c53",
+        "sha256": "b2ca81e02c390bc29aad241613f0fda00567890c9f1ae7dd05ca8d0ffa37967f"
+      },
+      "schedule_tensor.py": {
+        "bytes": 3421,
+        "git_blob_sha1": "4af632f678b9b6032e5a482328850938dd2cbec4",
+        "sha256": "ecb9ccbfb012fae1d205598606e0280c8e30c094010078901373aba4b4289c9a"
+      },
+      "support/arena.py": {
+        "bytes": 7010,
+        "git_blob_sha1": "7aa2fdc71ebb4edb3bd5bd99a04ec60ce4d30579",
+        "sha256": "9efe7ca7aa7a99db8fd4e3799866218a1aa60ea8a81b8f8c4afcec4bd275ad45"
+      },
+      "support/native.py": {
+        "bytes": 11299,
+        "git_blob_sha1": "43e2febb29e8934b90752ac278585158f385f4e1",
+        "sha256": "42b85bd4d24b4e48dd90dc43ba18ef21884dfc1f6da3576a585336b96d49f883"
+      },
+      "support/observer.py": {
+        "bytes": 6156,
+        "git_blob_sha1": "6415e3e76c81a65e166edeacbcdbdfbeb94e8c1e",
+        "sha256": "59ef9fee5d6cede4f5a42c3bba69fd017d80c208f7037fdd6b4e4933dc244547"
+      },
+      "support/wire/owner_client.py": {
+        "bytes": 9780,
+        "git_blob_sha1": "be3c2f608bea3971be3e0bd72a1322f5f64f2106",
+        "sha256": "dee3e4cb25ee1e5e06513e2f33478fbe274d9510ce2aaab9525815c72312946b"
+      },
+      "support/wire/protocol.py": {
+        "bytes": 4215,
+        "git_blob_sha1": "89bae4e52991554e40824eb4abdafe2f6f9a29b7",
+        "sha256": "7a30d7bca140e3a4cc9d63a3e6930b92d2ffd60ad4503895419d8a63e67c8bd9"
+      },
+      "torch_compare.py": {
+        "bytes": 1712,
+        "git_blob_sha1": "28dd58f9ac13506cf547ce747e869f2028d62df7",
+        "sha256": "b14d33b3b8ce494dbc793a26f7aa00a0557f3abdc0e7b5eea355ebfe4110ea25"
+      }
+    },
+    "historical_build_admission_replayed": false,
+    "historical_native_sha256": "061d6502c891b1baf1e0fb7bbdf71d5bec4b58daf3d2d3bad1db3fc5dc8c9a14",
+    "historical_source_contract": {
+      "bytes": 22701,
+      "sha256": "05005a00704ca29e1e5f42f8dd8ad201ff6c4edb069cd4a85a159094b56c61bf"
+    },
+    "historical_source_sha256": "7658d895045f6e1ea2b57c6814a1defffacb865be81cb7f939bc58c187ee069a",
+    "origin": "Exact retained successor2044_owned_sgd_v1 source-contract.json members; copied without modification.",
+    "schema": "heptatorch.unified-owned-sgd.frozen-sources.v1",
+    "total_bytes": 231729
+  },
+  "unchanged_wrappers": [
+    "run.py",
+    "collect.py",
+    "gate_support.py",
+    "worker.py",
+    "reference.py",
+    "reference_input.py",
+    "compare.py"
+  ],
+  "actual_control_process": "1a279679e1e-10ced-1d352",
+  "whole_original_byte_inverse_executed": true,
+  "native_executed": false,
+  "Torch_executed": false
+}
