@@ -9,6 +9,14 @@
 
 
 
+## Saved AD叶20完整官方参考源码（提交批次235）
+
+[九份官方参考源码和完整原件](../evidence/typed-saved-adleaf228-reference-source-v1/README.md)使用真实save_for_backward，并把叶Tensor放入非Tensor tuple；holder唯一实际next_functions边只保有独立trigger。原始Tensor／Storage／Python身份、current requires_grad、真实backward和.grad累加／清空／重建均实测，所有原错误和完整JSONL不改写。末端任一Tensor／holder弱引用存活或Storage未过期即失败。
+
+原checker18989a实际0，20输入／14 Python AST／9 shell；ROOT a91c6c实际0，执行三份原生成器逐字再现全部九生产源，核41完整源体和全八文件／workflow逆。当前30输入9283760字节（九拟发布叶＋原九父源＋十二依赖）绑定；完整21触发路径、14步骤、原四个900秒进程／12567安装体／归档CLI／固定actions保持。
+
+ROOT全解压原native20的424468字节XZ，核823正规原件28022605字节，原20计划对应670检查点、2670×17快照、5165有向关系。这仅确认既有native输入接口；本次未执行Torch或HIA。新push官方20结果与跨实现严格比较仍待实际。原228源码只作完整身份输入，后续main roll228冲突未解决且资格不转移。默认800／15、完整合同0／2590、0／688、0／17保持。
+
 ## SavedADleaf228真实梯度叶节点源码与自身冷构建（提交批次234）
 
 发布前重新读取main05352fd644bdbd296f0fd7dece4eb9bb5a43a7d0的完整分配说明：228已用于rankn_roll_v1，typed functional SGD移229。当前228路径是独立2115派生原型，不能原编号并入该main。旧d6c census保留；正在选择登记新的扩展编号并做独立后继验收。[原说明与API](../evidence/typed-saved-adleaf228-source-cold-v1/main-wire-allocation-observation.json)同时保存第一次main-lease在写入前拒绝的原记录。

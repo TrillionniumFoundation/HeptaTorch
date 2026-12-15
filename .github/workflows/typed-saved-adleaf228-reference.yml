@@ -1,0 +1,274 @@
+name: Typed Saved ADleaf228 independent20 official reference observations
+
+on:
+  push:
+    branches: [codex/hia-native-20261210-closure]
+    paths:
+      - .github/workflows/typed-saved-adleaf228-reference.yml
+      - compatibility/pytorch-official-wheel-members.json
+      - compatibility/pytorch-oracle-lock.json
+      - compatibility/pytorch-reference-requirements.txt
+      - tests/check_stage_capture.py
+      - tests/current_runtime_process.py
+      - tests/pinned_reference_custody.py
+      - tests/rankn_float_copysign_v1/reference_environment.py
+      - tools/archive_evidence.py
+      - tools/ci/typed_saved_adleaf228_reference_v1/reader/reader_support.py
+      - tools/ci/typed_saved_adleaf228_reference_v1/reader/reference_records.py
+      - tools/ci/typed_saved_adleaf228_reference_v1/reader/summarize_reference.py
+      - tools/ci/typed_saved_adleaf228_reference_v1/reference/collect.py
+      - tools/ci/typed_saved_adleaf228_reference_v1/reference/fixed-inputs.json
+      - tools/ci/typed_saved_adleaf228_reference_v1/reference/reference-observer.py
+      - tools/ci/typed_saved_adleaf228_reference_v1/reference/reference.py
+      - tools/ci/typed_saved_adleaf228_reference_v1/reference/reference_support.py
+      - tools/current_runtime/typed_saved_adleaf228_v1/aggregate.hepta
+      - tools/strict_private_reference_v1/capture.py
+      - tools/strict_private_reference_v1/prepare.py
+      - tools/strict_private_reference_v1/private-site-packages.pth
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: typed-saved-adleaf228-reference-${{ github.ref }}
+  cancel-in-progress: false
+
+# Capture all20 frozen F32 AD leaf SavedVariable lifetimes; retain every actual Version, alias, grad binding and error.
+# No HIA compiler, linker, candidate executable or native comparison runs in this workflow.
+jobs:
+  reference-only-typed-saved-adleaf20:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    defaults:
+      run:
+        shell: python3.12 -I -S -B tools/strict_private_reference_v1/capture.py {0}
+    env:
+      ATEN_CPU_CAPABILITY: avx2
+      OMP_NUM_THREADS: "1"
+      MKL_NUM_THREADS: "1"
+      OPENBLAS_NUM_THREADS: "1"
+    steps:
+      - name: Check out the exact candidate
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - name: Check captured runtime discovery and process isolation
+        run: |
+          python3.12 -I -S -B tests/check_stage_capture.py \
+            --output "$RUNNER_TEMP/typed-saved-adleaf228-reference-ci/capture-controls"
+      - name: Parse and pin all reference sources without imports
+        run: |
+          python3.12 -I -S -B - <<'PY'
+          import ast, hashlib, json
+          from pathlib import Path
+          expected = {"tools/ci/typed_saved_adleaf228_reference_v1/reference/fixed-inputs.json":[14316,"77d2d102d32ce405b85bbe2998c5aee6e6b1756237239b96ddb898fa9720cd30"],"tools/ci/typed_saved_adleaf228_reference_v1/reference/reference_support.py":[5224,"5278cf84c614073a551f52a9dd4210a1f774bf3bf061e3801965f526c199723f"],"tools/ci/typed_saved_adleaf228_reference_v1/reader/reader_support.py":[2671,"e46af51fec5730f84dc72e23d8fcf71fe38f2188e065c75c35973c87417ad191"],"tools/ci/typed_saved_adleaf228_reference_v1/reference/reference-observer.py":[14817,"505f1b11197a75e2f14894dda873989c65d49231dc1fb7054d70a6ada8357143"],"tools/ci/typed_saved_adleaf228_reference_v1/reference/reference.py":[5213,"63e2e23d2adc6c3f95d4661e053d6abab15faad6886e432d6a31157d126ba62e"],"tools/ci/typed_saved_adleaf228_reference_v1/reference/collect.py":[8217,"f9ec6e7fa5d7282e236676ff83fd30eb179fee1ba61a0dd64899d1a23779d5ec"],"tools/ci/typed_saved_adleaf228_reference_v1/reader/reference_records.py":[31409,"4891829662ca9fadbb8dc4de097e390c1795f20f6b9c01badb9a9d475fcd66c0"],"tools/ci/typed_saved_adleaf228_reference_v1/reader/summarize_reference.py":[3814,"32012b9747aabb6a72fe5895792b59e27c2021f2b74f4937a5595b3a9c0008b7"],"tools/strict_private_reference_v1/capture.py":[3894,"86b2246d7bdd2c80252f7530268485bd8a13473ddb1e5c00f74fc48c16dbb914"],"tools/strict_private_reference_v1/prepare.py":[8270,"e70dc60dd3d210965db2f912f9a9fe653a844bc41ac28ab629acf94b354a292d"],"tools/strict_private_reference_v1/private-site-packages.pth":[31,"586e739fb2f30a054df7954e630ead1d21d902186fcabb58dfd02eb309dc0f5d"],"tools/archive_evidence.py":[10190,"5c2228a96c9e8fb57cd5b73d983ef0b5b1c36da26293d165deac0049b8e5b796"],"tests/check_stage_capture.py":[4658,"db7358f99bd0eeedbac530b1e905125be73e20bc3aae87614f119cd2a73ee265"],"tests/current_runtime_process.py":[9586,"36e3432deac48085ba0586c85547cee8432d1533c5915238db2439b43dbca523"],"tests/pinned_reference_custody.py":[52536,"fa91a644b8743493ed6ed8f29da966494983cf5eed7300faa715ee4e08c7212e"],"tests/rankn_float_copysign_v1/reference_environment.py":[7644,"04e5f8c06065128f8900708a37ad68c7b027632e937e6ed9b3a1b83541c9d5c1"],"compatibility/pytorch-reference-requirements.txt":[447,"cd49cdce73d64b096d08b346f171d13c29fd1c40b40e3845383b05c9ac4a0b89"],"compatibility/pytorch-oracle-lock.json":[5018,"ca2e54ce65083bbe0ab3d47b6878971271765ab35a9dd70725fa345fceed3944"],"compatibility/pytorch-official-wheel-members.json":[2227036,"0e5377c5bd2767e35bfbcb81346dbc522ad9864e0d2d68b6a3705e0befd042f0"],"tools/current_runtime/typed_saved_adleaf228_v1/aggregate.hepta":[6748956,"00b436448456793d0a463d7e46886f9bd8139a7f3ae593173ed0ed4429294f9b"]}
+          seen = {}
+          python_count = 0
+          for name, (size, digest) in expected.items():
+              path = Path(name)
+              raw = path.read_bytes()
+              assert len(raw) == size and hashlib.sha256(raw).hexdigest() == digest, name
+              if path.suffix == '.py':
+                  ast.parse(raw, filename=name)
+                  python_count += 1
+              elif path.suffix == '.json':
+                  json.loads(raw)
+              seen[name] = {'bytes': len(raw), 'sha256': digest}
+          assert len(seen) == 20 and python_count == 14
+          print(json.dumps({'status': 'PASS_ALL_SOURCE_PINS_AND_AST_WITHOUT_IMPORTS', 'files': seen, 'Python_modules': python_count, 'Torch_imported': False, 'native_executed': False}, sort_keys=True))
+          PY
+      - name: Install fixed official Torch and copy a complete independent interpreter
+        run: |
+          python3.12 -m venv "$RUNNER_TEMP/typed-saved-adleaf228-reference-ci/installed-reference"
+          oracle_python="$RUNNER_TEMP/typed-saved-adleaf228-reference-ci/installed-reference/bin/python"
+          mkdir -p "$RUNNER_TEMP/typed-saved-adleaf228-reference-ci/wheels"
+          "$oracle_python" -I -B -m pip install --disable-pip-version-check --no-cache-dir --no-compile \
+            --require-hashes --report "$RUNNER_TEMP/typed-saved-adleaf228-reference-ci/support-install.json" \
+            -r compatibility/pytorch-reference-requirements.txt
+          oracle_wheel_url="$(python3.12 -I -S -B -c 'import json; from pathlib import Path; wheel=json.loads(Path("compatibility/pytorch-oracle-lock.json").read_bytes())["oracle"]["wheel"]; print(wheel["url"] + "#sha256=" + wheel["sha256"])')"
+          "$oracle_python" -I -B -m pip download --disable-pip-version-check --no-cache-dir \
+            --no-deps --require-hashes --dest "$RUNNER_TEMP/typed-saved-adleaf228-reference-ci/wheels" "$oracle_wheel_url"
+          oracle_wheel="$RUNNER_TEMP/typed-saved-adleaf228-reference-ci/wheels/torch-2.15.0+cpu-cp312-cp312-manylinux_2_28_x86_64.whl"
+          "$oracle_python" -I -B -m pip install --disable-pip-version-check --no-cache-dir --no-compile \
+            --report "$RUNNER_TEMP/typed-saved-adleaf228-reference-ci/torch-install.json" "$oracle_wheel"
+          python3.12 -I -S -B tools/strict_private_reference_v1/prepare.py \
+            --installed-prefix "$RUNNER_TEMP/typed-saved-adleaf228-reference-ci/installed-reference" \
+            --wheel "$oracle_wheel" --output "$RUNNER_TEMP/typed-saved-adleaf228-reference-ci/private-reference" \
+            --manifest "$RUNNER_TEMP/typed-saved-adleaf228-reference-ci/private-copy-manifest.json" \
+            --report "$RUNNER_TEMP/typed-saved-adleaf228-reference-ci/private-preparation.json"
+      - name: Collect20 original SavedVariable lifetimes under private custody
+        id: original_reference
+        run: |
+          python3.12 -I -S -B tools/ci/typed_saved_adleaf228_reference_v1/reference/collect.py \
+            --repository "$GITHUB_WORKSPACE" \
+            --prefix "$RUNNER_TEMP/typed-saved-adleaf228-reference-ci/private-reference" \
+            --copied-manifest "$RUNNER_TEMP/typed-saved-adleaf228-reference-ci/private-copy-manifest.json" \
+            --output "$RUNNER_TEMP/typed-saved-adleaf228-reference-ci/saved-reference"
+      - name: Report every original case and its exact observed Versions
+        if: ${{ !cancelled() && steps.original_reference.outcome == 'success' }}
+        run: |
+          python3.12 -I -S -B tools/ci/typed_saved_adleaf228_reference_v1/reader/summarize_reference.py \
+            --repository "$GITHUB_WORKSPACE" \
+            --reference "$RUNNER_TEMP/typed-saved-adleaf228-reference-ci/saved-reference" \
+            --output "$RUNNER_TEMP/typed-saved-adleaf228-reference-ci/reference-summary"
+      - name: Preserve compact complete original records and sources
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3.12 -I -S -B tools/archive_evidence.py \
+            --output "$RUNNER_TEMP/typed-saved-adleaf228-reference-compact" \
+            --root "runner-temp=$RUNNER_TEMP" --root "workspace=$GITHUB_WORKSPACE" \
+            --include runner-temp/typed-saved-adleaf228-reference-ci/saved-reference \
+            --include runner-temp/typed-saved-adleaf228-reference-ci/reference-summary \
+            --include runner-temp/typed-saved-adleaf228-reference-ci/private-copy-manifest.json \
+            --include runner-temp/typed-saved-adleaf228-reference-ci/private-preparation.json \
+            --include runner-temp/typed-saved-adleaf228-reference-ci/support-install.json \
+            --include runner-temp/typed-saved-adleaf228-reference-ci/torch-install.json \
+            --include runner-temp/combined-ci/stage-processes \
+            --include workspace/.github/workflows/typed-saved-adleaf228-reference.yml \
+            --include workspace/tools/ci/typed_saved_adleaf228_reference_v1 \
+            --include workspace/tools/strict_private_reference_v1 \
+            --include workspace/tools/archive_evidence.py \
+            --include workspace/tests/check_stage_capture.py \
+            --include workspace/tests/current_runtime_process.py \
+            --include workspace/tests/pinned_reference_custody.py \
+            --include workspace/tests/rankn_float_copysign_v1/reference_environment.py \
+            --include workspace/compatibility \
+            --include workspace/tools/current_runtime/typed_saved_adleaf228_v1/aggregate.hepta
+      - name: Preserve all original reference and failure records
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3.12 -I -S -B tools/archive_evidence.py \
+            --output "$RUNNER_TEMP/typed-saved-adleaf228-reference-evidence" \
+            --root "runner-temp=$RUNNER_TEMP" --root "workspace=$GITHUB_WORKSPACE" \
+            --include runner-temp/typed-saved-adleaf228-reference-ci \
+            --include runner-temp/combined-ci/stage-processes \
+            --include workspace/.github/workflows/typed-saved-adleaf228-reference.yml \
+            --include workspace/tools/ci/typed_saved_adleaf228_reference_v1/reference/collect.py \
+            --include workspace/tools/ci/typed_saved_adleaf228_reference_v1/reference/fixed-inputs.json \
+            --include workspace/tools/ci/typed_saved_adleaf228_reference_v1/reference/reference-observer.py \
+            --include workspace/tools/ci/typed_saved_adleaf228_reference_v1/reference/reference.py \
+            --include workspace/tools/ci/typed_saved_adleaf228_reference_v1/reference/reference_support.py \
+            --include workspace/tools/ci/typed_saved_adleaf228_reference_v1/reader/reader_support.py \
+            --include workspace/tools/ci/typed_saved_adleaf228_reference_v1/reader/reference_records.py \
+            --include workspace/tools/ci/typed_saved_adleaf228_reference_v1/reader/summarize_reference.py \
+            --include workspace/tools/strict_private_reference_v1 \
+            --include workspace/tools/archive_evidence.py \
+            --include workspace/tests/check_stage_capture.py \
+            --include workspace/tests/current_runtime_process.py \
+            --include workspace/tests/pinned_reference_custody.py \
+            --include workspace/tests/rankn_float_copysign_v1/reference_environment.py \
+            --include workspace/compatibility \
+            --include workspace/tools/current_runtime/typed_saved_adleaf228_v1/aggregate.hepta
+      - name: Upload complete raw evidence
+        id: evidence
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: typed-saved-adleaf228-reference-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/typed-saved-adleaf228-reference-evidence/native-evidence.tar
+            ${{ runner.temp }}/typed-saved-adleaf228-reference-evidence/manifest.json
+            ${{ runner.temp }}/typed-saved-adleaf228-reference-evidence/SHA256SUMS
+          if-no-files-found: error
+          compression-level: 6
+          retention-days: 14
+      - name: Retry a failed evidence upload once
+        id: evidence-retry
+        if: ${{ always() && steps.evidence.outcome == 'failure' }}
+        continue-on-error: true
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: typed-saved-adleaf228-reference-${{ github.run_id }}-${{ github.run_attempt }}-retry
+          path: |
+            ${{ runner.temp }}/typed-saved-adleaf228-reference-evidence/native-evidence.tar
+            ${{ runner.temp }}/typed-saved-adleaf228-reference-evidence/manifest.json
+            ${{ runner.temp }}/typed-saved-adleaf228-reference-evidence/SHA256SUMS
+          if-no-files-found: error
+          compression-level: 6
+          retention-days: 14
+      - name: Require a finalized artifact ID and digest
+        if: always()
+        shell: bash
+        env:
+          PRIMARY_OUTCOME: ${{ steps.evidence.outcome }}
+          PRIMARY_ARTIFACT_ID: ${{ steps.evidence.outputs.artifact-id }}
+          PRIMARY_ARTIFACT_DIGEST: ${{ steps.evidence.outputs.artifact-digest }}
+          RETRY_OUTCOME: ${{ steps.evidence-retry.outcome }}
+          RETRY_ARTIFACT_ID: ${{ steps.evidence-retry.outputs.artifact-id }}
+          RETRY_ARTIFACT_DIGEST: ${{ steps.evidence-retry.outputs.artifact-digest }}
+        run: |
+          set -euo pipefail
+          if [[ "$PRIMARY_OUTCOME" == success && "$PRIMARY_ARTIFACT_ID" =~ ^[1-9][0-9]*$ && "$PRIMARY_ARTIFACT_DIGEST" =~ ^[0-9a-f]{64}$ ]]; then
+            artifact_id="$PRIMARY_ARTIFACT_ID"
+            artifact_digest="$PRIMARY_ARTIFACT_DIGEST"
+          elif [[ "$RETRY_OUTCOME" == success && "$RETRY_ARTIFACT_ID" =~ ^[1-9][0-9]*$ && "$RETRY_ARTIFACT_DIGEST" =~ ^[0-9a-f]{64}$ ]]; then
+            artifact_id="$RETRY_ARTIFACT_ID"
+            artifact_digest="$RETRY_ARTIFACT_DIGEST"
+          else
+            printf 'Execution evidence has no finalized artifact ID and digest.\n' >&2
+            exit 1
+          fi
+          printf 'Typed SavedOriginal220 reference-only evidence: artifact %s, SHA-256 %s.\n' \
+            "$artifact_id" "$artifact_digest" >> "$GITHUB_STEP_SUMMARY"
+          printf 'Scope: all20 unchanged F32/rank0..4 AD leaf SavedVariable lifetimes under full before/after12567-member private official Torch custody. Real leaf backward, grad accumulation, clear/rebuild, actual Versions, full17 fields, Saved-only retention, stale errors and all directed aliases are recorded. The Saved holder accepts the leaf inside a non-Tensor tuple, so its only graph edge owns an independent trigger. Public unpack is raw, without detach; TensorImpl, Python and Storage identities and gradient bindings remain unnormalized. No HIA build, native execution, native comparison, hooks/nonleaf or general SavedVariable/autograd qualification.\n' >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload compact complete original records
+        id: compact-evidence
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: typed-saved-adleaf228-reference-compact-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/typed-saved-adleaf228-reference-compact/native-evidence.tar
+            ${{ runner.temp }}/typed-saved-adleaf228-reference-compact/manifest.json
+            ${{ runner.temp }}/typed-saved-adleaf228-reference-compact/SHA256SUMS
+          if-no-files-found: error
+          compression-level: 6
+          retention-days: 14
+      - name: Retry a failed compact upload once
+        id: compact-evidence-retry
+        if: ${{ always() && steps.compact-evidence.outcome == 'failure' }}
+        continue-on-error: true
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: typed-saved-adleaf228-reference-compact-${{ github.run_id }}-${{ github.run_attempt }}-retry
+          path: |
+            ${{ runner.temp }}/typed-saved-adleaf228-reference-compact/native-evidence.tar
+            ${{ runner.temp }}/typed-saved-adleaf228-reference-compact/manifest.json
+            ${{ runner.temp }}/typed-saved-adleaf228-reference-compact/SHA256SUMS
+          if-no-files-found: error
+          compression-level: 6
+          retention-days: 14
+      - name: Require a finalized compact artifact ID and digest
+        if: always()
+        shell: bash
+        env:
+          PRIMARY_OUTCOME: ${{ steps.compact-evidence.outcome }}
+          PRIMARY_ARTIFACT_ID: ${{ steps.compact-evidence.outputs.artifact-id }}
+          PRIMARY_ARTIFACT_DIGEST: ${{ steps.compact-evidence.outputs.artifact-digest }}
+          RETRY_OUTCOME: ${{ steps.compact-evidence-retry.outcome }}
+          RETRY_ARTIFACT_ID: ${{ steps.compact-evidence-retry.outputs.artifact-id }}
+          RETRY_ARTIFACT_DIGEST: ${{ steps.compact-evidence-retry.outputs.artifact-digest }}
+        run: |
+          set -euo pipefail
+          if [[ "$PRIMARY_OUTCOME" == success && "$PRIMARY_ARTIFACT_ID" =~ ^[1-9][0-9]*$ && "$PRIMARY_ARTIFACT_DIGEST" =~ ^[0-9a-f]{64}$ ]]; then
+            artifact_id="$PRIMARY_ARTIFACT_ID"
+            artifact_digest="$PRIMARY_ARTIFACT_DIGEST"
+          elif [[ "$RETRY_OUTCOME" == success && "$RETRY_ARTIFACT_ID" =~ ^[1-9][0-9]*$ && "$RETRY_ARTIFACT_DIGEST" =~ ^[0-9a-f]{64}$ ]]; then
+            artifact_id="$RETRY_ARTIFACT_ID"
+            artifact_digest="$RETRY_ARTIFACT_DIGEST"
+          else
+            printf 'Execution evidence has no finalized artifact ID and digest.\n' >&2
+            exit 1
+          fi
+          printf 'Typed SavedOriginal220 compact reference records: artifact %s, SHA-256 %s.\n' \
+            "$artifact_id" "$artifact_digest" >> "$GITHUB_STEP_SUMMARY"
+          printf 'Scope: all20 unchanged F32/rank0..4 AD leaf SavedVariable lifetimes under full before/after12567-member private official Torch custody. Real leaf backward, grad accumulation, clear/rebuild, actual Versions, full17 fields, Saved-only retention, stale errors and all directed aliases are recorded. The Saved holder accepts the leaf inside a non-Tensor tuple, so its only graph edge owns an independent trigger. Public unpack is raw, without detach; TensorImpl, Python and Storage identities and gradient bindings remain unnormalized. No HIA build, native execution, native comparison, hooks/nonleaf or general SavedVariable/autograd qualification.\n' >> "$GITHUB_STEP_SUMMARY"
+          printf 'Compact scope: all original reference records, sources and custody receipts; installed Python/Torch member bodies remain in the separate complete primary artifact.\n' >> "$GITHUB_STEP_SUMMARY"
