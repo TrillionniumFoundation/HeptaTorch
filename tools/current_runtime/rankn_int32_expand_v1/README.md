@@ -52,6 +52,16 @@ to_view_audit, and both private/public node readers are all checked as entire
 functions before the new patch can be applied. Thirteen complete policy bodies
 are retained. No opcode-147 storage alias substitutes for opcode 225.
 
+The current private-base policy includes the already-integrated momentum gateway
+and the existing dual-engine per-node admission. Source admission reconstructs its
+entire 1492-to-1364-byte change from the original dual-training ledger and checks
+the complete current body against the original changes source. It also retains
+and verifies every byte of the original 3117-byte root reader under its existing
+3124-byte tmv_previous_views_base_private alias. Neither the session-family guard
+nor the older reader replaces the current policy. The initial complete2405 cold
+attempt stopped because admission compared the current wrapper with the original
+reader under the same name; this source-admission correction changes no HIA body.
+
 The extension inherits the existing no-gradient admission for these expand
 operations. It adds no Int32 backward, differentiable expand, optimizer, device,
 dtype-conversion or general PyTorch coverage claim.

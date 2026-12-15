@@ -12,7 +12,9 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 CURRENT = HERE.parent
 HEADER = b"hia-asm.v1 hepta.hia.program.v8 heptatorch_runtime\n"
-LEDGER_SHA = "b51c444e4709fc62ce424f3514fd6408fe2a65ace8fc8d8d9b9a741879bc49d2"
+LEDGER_SHA = "3b05ee56b66c4bc524700665c60a44da7818eb67c28051c9c486e9a134189fc2"
+MOMENTUM_COMPOSER_SHA = "e0c251a2d943e44f3ba5c1cd4437fa33bbca6987665502ca4862ae9e96fd385f"
+DUAL_COMPOSER_SHA = "8736e9b1974ef0285fd13afe9b57cdf9b7c01e07e400c09924e1bf02ddffdcfe"
 TRIANGLE_PATCH_SHA = "5d93c2fdb8ee3c43c8ab6320492070af9a056caba3fcaa134ce34088a58af58c"
 PARENTS = (2400,)
 ADDED = ("rankn_int32_expand225_finish", "rankn_int32_expand225_descriptor",
@@ -191,6 +193,71 @@ def static_sources():
              and tuple(primitives.functions(current)) == (name,),
              "complete existing root policy and exact original inverse")
         policies[name] = current
+    momentum_row = ledger["complete_existing_momentum_base_gateway"]
+    need(momentum_row["composer_path"] ==
+             "tools/current_runtime/typed_owned_momentum_view_v1/compose.py"
+         and momentum_row["composer"]["sha256"] == MOMENTUM_COMPOSER_SHA
+         and momentum_row["current_name"] == momentum_row["original_name"]
+             == "rankn_views_base_private"
+         and momentum_row["alias_name"] == "tmv_previous_views_base_private",
+         "the complete current momentum gateway and its retained original root policy")
+    momentum_path = ROOT / momentum_row["composer_path"]
+    capture(momentum_path, momentum_row["composer"])
+    momentum = load(momentum_path, "int32_expand_complete_momentum_gateway_origin")
+    need(momentum.ALIASES == {
+             "rankn_views_base_private":"tmv_previous_views_base_private",
+             "rankn_views_admit":"tmv_previous_views_admit"},
+         "complete original momentum gateway alias map")
+    need(momentum_row["dual_composer_path"] ==
+             "tools/current_runtime/dual_options_training_v1/compose.py"
+         and momentum_row["dual_composer"]["sha256"] == DUAL_COMPOSER_SHA
+         and momentum_row["dual_admission_path"] ==
+             "tools/current_runtime/dual_options_training_v1/admission-edits.json"
+         and momentum_row["dual_changes_path"] ==
+             "tools/current_runtime/dual_options_training_v1/changes.hepta",
+         "exact previously integrated whole dual-training source producers")
+    dual_path = ROOT / momentum_row["dual_composer_path"]
+    capture(dual_path, momentum_row["dual_composer"])
+    dual = load(dual_path, "int32_expand_existing_dual_training_policy_origin")
+    need(dual.EDITS_SHA == momentum_row["dual_admission"]["sha256"]
+         and dual.CHANGES_SHA == momentum_row["dual_changes"]["sha256"]
+         and dual.LOCAL_BASE_CHANGES == {"rankn_views_base_private", "rankn_views_admit"},
+         "whole existing dual composer declares both complete per-node base gateway inverses")
+    dual_ledger = json.loads(capture(ROOT / momentum_row["dual_admission_path"],
+                                    momentum_row["dual_admission"]))
+    dual_record = dual_ledger["functions"][momentum_row["current_name"]]
+    current_record = ledger["complete_retention_and_public_policies"][momentum_row["current_name"]]
+    need(dual_record == momentum_row["dual_admission_record"]
+         and current_record["original"] == dual_record["before"]
+         and current_record["current"] == dual_record["after"]
+         and current_record["edits"] == dual_record["edits"]
+         and dual_record["complete_literal_inverse"] is True,
+         "the entire existing1492-to1364 local-admission inverse is reused unchanged")
+    dual_changes = capture(ROOT / momentum_row["dual_changes_path"], momentum_row["dual_changes"])
+    need(selected(dual_changes, momentum_row["current_name"]) ==
+             policies[momentum_row["current_name"]],
+         "the complete current policy is the exact already-integrated dual HIA body")
+    original_base_source = capture(ROOT / momentum_row["original_path"],
+                                   momentum_row["original_source"])
+    original_base = selected(original_base_source, momentum_row["original_name"])
+    need(original_base == original_base_source
+         and identity(original_base) == momentum_row["original"],
+         "every byte of the original3117 root policy")
+    base_alias = edit(original_base, momentum_row["alias_edits"])
+    need(identity(base_alias) == momentum_row["alias"]
+         and tuple(primitives.functions(base_alias)) == (momentum_row["alias_name"],)
+         and primitives.abi(base_alias) == primitives.abi(original_base)
+         and identity(policies[momentum_row["current_name"]]) == momentum_row["current"]
+         and momentum_row["original_gateway_alias_source_identical"] is True
+         and momentum_row["current_dual_momentum_wrapper_unchanged"] is True
+         and momentum_row["session_family_guard_removed_by_existing_dual_composer"] is True,
+         "full original root-body alias inverse and entire existing momentum wrapper")
+    need(set(primitives.direct(policies[momentum_row["current_name"]])) ==
+         {"tmv_previous_views_base_private", "rankn_previous_private_tensor",
+          "tosgd_typed_node", "tosgd_momentum_valid", "getw"},
+         "complete original-first and momentum-owned fallback dependency census")
+    need(momentum_row["alias_name"] not in originals, "distinct complete preserved root alias")
+    originals[momentum_row["alias_name"]] = base_alias
     foundation = ledger["existing_int32_geometry_foundation"]
     current_foundation = json.loads(capture(ROOT / foundation["path"], foundation["source"]))
     geometry = ledger["complete_retention_and_public_policies"]["rankn_views_geometry_valid"]
@@ -317,6 +384,7 @@ def check_sources():
         added_functions=list(ADDED), changed_functions=list(CHANGED),
         whole_original_function_inverses=5, whole_original_expand_functions=10,
         complete_root_public_release_policies=len(POLICIES),
+        complete_existing_momentum_base_gateway=ledger["complete_existing_momentum_base_gateway"],
         rejected_source_controls=rejected, rejected_source_control_count=14,
         complete_prior_triangle_source=prior, prior_triangle_source_control_count=8,
         source_and_target_int32_dispatch=True, true_root_retained_view=True,
@@ -415,6 +483,7 @@ def apply(parent, parent_functions):
         complete_prior_triangle_dependency=ledger["complete_prior_triangle"],
         complete_root_public_release_policies=ledger["complete_retention_and_public_policies"],
         existing_int32_geometry_foundation=ledger["existing_int32_geometry_foundation"],
+        complete_existing_momentum_base_gateway=ledger["complete_existing_momentum_base_gateway"],
         exact_private_constructor=bodies["tri_ledger"]["complete_private_constructor"],
         entire_private_views_inverse=dict(original=identity(full_original_views),
             derived=identity(full_private_views),

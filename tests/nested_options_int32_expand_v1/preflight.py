@@ -130,6 +130,17 @@ def main():
          and not static["actual_Torch_executed"] and not static["runtime_qualified"]
          and not static["full_pytorch_rewrite_complete"],
          "complete native225 copies, both dtype directions and all unchanged root/Owner/release policies")
+    momentum = static["complete_existing_momentum_base_gateway"]
+    need(momentum["current_name"] == "rankn_views_base_private"
+         and momentum["current"] == dict(bytes=1364,
+             sha256="cda74561542e2c82b91adedee3d3ba8af6b5834efa9020daf41210b5d5071511")
+         and momentum["alias_name"] == "tmv_previous_views_base_private"
+         and momentum["alias"] == dict(bytes=3124,
+             sha256="d33eb1ec207fda405e9e646333c576571a6f6a09625b0cd5d80fc5233a0a3f4c")
+         and momentum["original_gateway_alias_source_identical"]
+         and momentum["current_dual_momentum_wrapper_unchanged"]
+         and momentum["session_family_guard_removed_by_existing_dual_composer"],
+         "entire current dual momentum gateway and complete retained original root alias")
     for receipt in (original_static, reduction_static, static):
         for path, fact in receipt["inputs"].items():
             capture(path, fact)

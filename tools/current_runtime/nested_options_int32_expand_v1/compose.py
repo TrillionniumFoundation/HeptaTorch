@@ -18,7 +18,7 @@ PREFIX = "hianestedint32expand"
 ARGUMENTS = ("parent", "parent_admission")
 MODULES = {
     "nested_options_int32_triangle_reduction_v1/compose.py": "15fe57931dda1e61636c95235dc8505a20d83e61ba63dfa001ec3cca9c676097",
-    "rankn_int32_expand_v1/patch.py": "ba4a30db0893b4e66323b06c80c6cd39b90ef5cc58b8a85327198871ce6f02d5",
+    "rankn_int32_expand_v1/patch.py": "cf012b17e90012abc888716ef2c69f7eec429e49dee2efaf8914797a9e6bb5f0",
     "dual_autograd_v1/compose.py": "556423f7d28ef7beb458bb9f30d80c647f7fcbd4f112f357c4008182b170c5b3",
     "typed_owned_sgd_v1/compose.py": "2b50371656b50df83e5010e1368ed1470f38b18f41ec590fe8b3aea84f942fb4",
     "rankn_roll_actual_v1/compose.py": "2d6264f5215be3e798de296d513810ed1d6bfdda10231f8b4e3b310b4dac2d43",
@@ -118,6 +118,17 @@ def compose(parent, parent_admission):
          and static["source_only"] and not static["native_executed"]
          and not static["actual_Torch_executed"] and not static["runtime_qualified"],
          "all five full inverses, thirteen complete root policies and fourteen altered-source controls")
+    momentum = static["complete_existing_momentum_base_gateway"]
+    need(momentum["current_name"] == "rankn_views_base_private"
+         and momentum["current"] == dict(bytes=1364,
+             sha256="cda74561542e2c82b91adedee3d3ba8af6b5834efa9020daf41210b5d5071511")
+         and momentum["alias_name"] == "tmv_previous_views_base_private"
+         and momentum["alias"] == dict(bytes=3124,
+             sha256="d33eb1ec207fda405e9e646333c576571a6f6a09625b0cd5d80fc5233a0a3f4c")
+         and momentum["original_gateway_alias_source_identical"]
+         and momentum["current_dual_momentum_wrapper_unchanged"]
+         and momentum["session_family_guard_removed_by_existing_dual_composer"],
+         "entire current dual momentum gateway and complete retained original root alias")
     candidate, patch_proof = patch.apply(parent_raw, PARENT_FUNCTIONS)
     need(patch_proof["status"] == "PASS_COMPLETE_INT32_EXPAND_PARENT_AND_FUNCTION_INVERSES"
          and patch_proof["parent"] == identity(parent_raw)
@@ -133,7 +144,8 @@ def compose(parent, parent_admission):
          and patch_proof["source_and_target_int32_dispatch"]
          and patch_proof["storage_version_root_incarnation_and_release_policies_unchanged"]
          and patch_proof["original_non_int32_source_and_target_tensor_unchanged"]
-         and patch_proof["all_prior_triangle_unary_and_parent_numerical_bodies_unchanged"],
+         and patch_proof["all_prior_triangle_unary_and_parent_numerical_bodies_unchanged"]
+         and patch_proof["complete_existing_momentum_base_gateway"] == momentum,
          "exact five-function retained-view extension with every original root/Owner predicate")
     for receipt in (static, patch_proof):
         for path, fact in receipt["inputs"].items():
@@ -154,6 +166,7 @@ def compose(parent, parent_admission):
                              before["rankn_expand225_command"]) == parent_raw,
          "complete2405-to2400 source inverse")
     need(after["command"] == before["command"]
+         and after["tmv_previous_views_base_private"] == before["tmv_previous_views_base_private"]
          and all(after[name] == before[name] for name in patch.POLICIES)
          and all(after[name] == before[name] for name in
                  parent_proof["complete_original_I64_reduction_functions"]),
