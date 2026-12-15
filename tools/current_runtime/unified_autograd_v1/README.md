@@ -1,0 +1,144 @@
+# Unified native autograd, isolated session families
+
+**Experimental composition.** The complete 2166-function source and its native
+ELF were built successfully. The 2071-family branching and IEEE regressions
+passed on that ELF. A new execution of the 2077 Add-chain qualification and the
+new cross-family isolation regression remains pending.
+
+This package combines fixed2071 and fixed2077 while preserving every complete
+parent source. It provides native gateways for two session families:
+
+| Family | Opcodes | Included implementation |
+| --- | --- | --- |
+| 2077 | 168, 217, 218 | Transpose-copy, typed view backward, retained view chains and same-leaf Add |
+| 2071 IEEE | 220, 221 | Typed leaf/chain backward with all Half/BFloat16 raw16 seed values |
+| Unselected | Existing neutral opcodes | Common 2019 shared function bodies |
+
+The intended contract selects a family on the first successful family-specific
+frame. An established Owner retains that family across neutral requests and
+after releasing its tensors. A frame containing both families, or a request
+from the other family in an established session, is refused with status 7.
+Use separate native sessions for the two families. Cross-family graphs,
+shared gradients, and transfer of raw serialized parent Owner states are not
+supported by this version. Each parent's geometry and graph restrictions remain.
+
+## Reconstruct and build
+
+The full original input identities are mandatory:
+
+| Parent | SHA-256 |
+| --- | --- |
+| 2019 | `0fe1797f90f92ea68f64faf1b635b0972cf518cc8cb9cf1981cb370df2fb4eb6` |
+| 2071 | `0056e0583ec9ab91bf9eed9d016abb2fbeee5d3df357bbf34bc4668655f4015f` |
+| 2077 | `faa0fb25d0625c6fd839c2a434516bc1d6817e942b6d0a8a3e6eb138340d98c8` |
+
+The 2071 source is produced by `autograd_v1/build.py`; the 2077 source is
+produced by `typed_chain2077_recovery_v1/build.py`. Generate the authored HIA
+gateways before composing. This is the same deterministic emitter executed
+for the local native build; the emitter and composer are complete source files.
+
+```sh
+python3 -I -S -B tools/current_runtime/unified_autograd_v1/emit.py
+python3 -I -S -B tools/current_runtime/unified_autograd_v1/compose.py \
+  --source2019 /absolute/path/source2019.hepta \
+  --source2071 /absolute/path/source2071.hepta \
+  --source2077 /absolute/path/source2077.hepta \
+  --output /new/output/unified
+
+python3 -I -S -B tools/current_runtime/integrated_is_set_to1317_v1/partition_portable.py \
+  --runtime /new/output/unified/aggregate.hepta \
+  --rng tools/current_runtime/integrated_is_set_to1317_v1/rng03.hepta \
+  --owners tools/current_runtime/integrated_is_set_to1317_v1/owners.hepta \
+  --name unified-autograd2166-v1 --prefix hiaua \
+  --output /new/output/unified/source
+
+python3 -I -S -B tools/current_runtime/linker_input32_v1/portable.py \
+  --manifest /new/output/unified/source/manifest.json \
+  --source-root /new/output/unified/source \
+  --compiler /absolute/path/stack-module-compiler \
+  --linker /absolute/path/generator-session-linker32 \
+  --output /new/output/unified/native
+```
+
+The native compiler SHA-256 is
+`b1c851a0896fa6071f800e1146c3c27d0c6cf85059e9a6281b46d42908a3f59f`;
+the linker SHA-256 is
+`8f3da261f5ef3924460897031a23ed1eb4d69cac9537e8da87a6cea738cf4417`.
+Python constructs and validates HIA source. The resulting application executes
+as a native ELF.
+
+## Composition boundaries
+
+Each parent changes nine common2019 functions. The two changed-name sets
+overlap only at `command`, `tensor_row_release`, and
+`u1542_rankn_adview_base_valid`. Their 52 and 58 added functions have disjoint
+names and remain byte-identical in the new source.
+
+All 15 affected shared functions receive native family gateways. Thirty-five
+complete aliases preserve the common and changed bodies, including the common
+entry and state header. A gateway calls exactly one historical body; it does
+not combine two validators' acceptance results. This keeps the 2071 ordered
+release fix and gradient binding checks separate from the 2077 layout and
+gradient checks. Whole-source inverses recover all three fixed parent
+aggregates byte for byte, with original function order and headers.
+
+The new family selector uses control word 4088. The fixed input sources and
+external Owner/RNG sources have no direct use of that word; their whole-file
+SHA checks prevent silent changes to those inputs. Original initialization
+zeros the entire state and original state migration copies the complete control
+prefix, preserving the selector.
+
+The unchanged `frame_valid` bounds the record count by the actual input and
+the 1 MiB frame limit before the gateway scans the record array. The scan is
+read-only. Entry receives the Owner module's newly allocated trial buffer,
+writes a temporary `256 | family` selector to that trial, and clears the
+temporary bit only after a successful full frame. A failed family frame leaves
+the trial pending. Ordinary refusal drops that trial and returns the original
+Owner. The new state-header wrapper retains every original check and admits
+only committed selectors 0, 217 and 220.
+
+The older targeted-gradient semantic-error commit path is restricted to its
+separate single opcode-142 request. Neutral frames retain that old contract;
+that request cannot also contain a family opcode. These routing and transaction
+boundaries require their new dedicated native regression before being treated
+as qualified behavior.
+
+## Directly observed results
+
+The local build and regressions completed before the execution environment
+went offline:
+
+| Check | Observed result |
+| --- | --- |
+| Whole 2019/2071/2077 source inverses | All byte-identical |
+| Complete source | 6,773,478 bytes, 2166 functions |
+| Source SHA-256 | `0963269a41c157049db9e834388b0923168bb268f20ffde23b5de195d736285e` |
+| Cold compilation | 39 native units, 40 compiler/linker processes |
+| Native ELF | 8,278,016 bytes |
+| ELF SHA-256 | `3cb3caa28ed7941cceef528e494bde508df1726bca38ad50c0675a5b31c7ed7b` |
+| Branching regression | 12 cases, 84 backward calls, 108 complete Owner rollbacks: PASS |
+| IEEE regression | 52 cases, 208 backward calls: PASS |
+| New actual PyTorch reference | Not executed |
+| Recovered 2077 qualification on this ELF | Not executed |
+| New cross-family isolation regression | Not executed |
+
+IEEE coverage includes all 65,536 raw16 values for both dtypes and both
+backward opcodes. The existing native regressions compare arithmetic and
+ownership independently; their success does not transfer historical ancestor
+qualification.
+
+```sh
+python3 -I -S -B tests/typed_backward_branching_v1/run.py \
+  --binary /new/output/unified/native/heptatorch \
+  --output /new/output/branching --repository /absolute/path/HeptaTorch
+python3 -I -S -B tests/typed_backward_ieee_v1/run.py \
+  --binary /new/output/unified/native/heptatorch --output /new/output/ieee
+```
+
+The complete emitter and composer were preserved from their successful local
+write operations when the execution environment became unavailable. The
+generated `gateways.hepta` was not read back after that outage, so this commit
+regenerates it explicitly instead of publishing an unverified reconstruction.
+The temporary native reports were lost when the executor was replaced; the
+results above were read and observed before the outage. No claim of full PyTorch parity or
+closed remaining blockers follows from this composition.
