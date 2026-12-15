@@ -1,0 +1,66 @@
+{
+  "schema": "heptatorch.independent-chain221-stride-semantic-findings.v1",
+  "reviewed_commit": "530f9279681ae9ef5af616e4b6fe8e861f213b3e",
+  "source_sha256": "3b58cab4fad1793e15bbd62815c35ec44884972f6656598db9e404fa7b910604",
+  "status": "SOURCE_REVIEW_NO_CHANGE_REQUIRED",
+  "statements": [
+    {
+      "finding": "The new first-block parameters are the existing leaf and the newly allocated contribution tensor.",
+      "basis": [
+        "tb220_backward: gradient_binding precedes VJP tensor allocation; only missing existing binding branches first(state,leaf,new_tensor).",
+        "u1555_rankn_typed_view_vjp_tensor: output allocation returns a new node before fill and first publication."
+      ]
+    },
+    {
+      "finding": "The copied stride words belong to a fresh geometry Hold, independently of the leaf, view chain and seed.",
+      "basis": [
+        "u1555_rankn_typed_view_vjp_output: alloc(64+16*rank); copy shape; create strides; pass new geometry/hold and source=0 to rankn_make_descriptor.",
+        "rankn_make_descriptor: source=0 takes fresh data allocation and new Version branch, installs its supplied geometry Hold under the new tensor/incarnation.",
+        "rankn_stride_base: for rank>4, resolves each tensor's own geometry Hold and returns geometry+64+8*rank."
+      ]
+    },
+    {
+      "finding": "The only added store targets gradient_stride_base+8*axis and reads the corresponding leaf stride; neither input geometry nor existing gradient layout is written.",
+      "basis": [
+        "Exact source composition/SSA/inverse job1a278b6e494-10ced-1cbb3.",
+        "Only tb221_backward differs from the first221 source; the added block contains exactly one putw and its target derives exclusively from the new gradient."
+      ]
+    },
+    {
+      "finding": "The copy remains inside the allocated stride vector for admitted rank5..64. INT64_MAX stride values are copied as data, never used as pointer displacements in this loop.",
+      "basis": [
+        "Index bound axis<leaf.rank; output rank is copied from leaf.",
+        "Stride area starts at geometry+64+8*rank, and last 8-byte store ends at geometry+64+16*rank.",
+        "tb221_contiguous rejects nonpositive strides and ranks outside5..64."
+      ]
+    },
+    {
+      "finding": "The copy preserves the existing physical element mapping under this admitted contiguous scope.",
+      "basis": [
+        "u1555_rankn_typed_view_vjp_base_contiguous admits only canonical product strides on size>1 axes; size1 axis coordinate is always0.",
+        "Arbitrary positive singleton strides therefore do not change any logical address.",
+        "tb220_grad_valid uses the same contiguous predicate; existing accumulation visits contiguous physical two-byte elements."
+      ]
+    },
+    {
+      "finding": "No extra Version increment is required for this construction step; the original first-publication bump remains exactly once.",
+      "basis": [
+        "The full original first-publication suffix, beginning version_can_bump/bump_version and followed by gradient_reference_retain and leaf binding, is byte-identical.",
+        "The new geometry is completed within the same backward transaction before leaf.grad binding and before the command response.",
+        "The lower-level constructor invokes publish_tensor internally; 'before gradient publication' here means before the leaf binding/external response, not before that internal allocator bookkeeping call."
+      ]
+    },
+    {
+      "finding": "Original accumulated-gradient updates, clear/release and all original220 functions are unchanged.",
+      "basis": [
+        "Full exact corrected220 backward inverse PASS.",
+        "2040 unchanged parent functions and all23 other added221 functions individually unchanged relative to first221.",
+        "The previous independent Hold272/graph-release review still applies because these source bodies are unchanged."
+      ]
+    }
+  ],
+  "actual_runtime_test_executed_by_this_review": false,
+  "native_case_denominator_reduced": false,
+  "runtime_qualification_required": "The exact new2067 image must pass its full148-case numerical/Owner/Version/replay gate and inherited original136 gate. This source review does not supply those results.",
+  "full_pytorch_rewrite_complete": false
+}

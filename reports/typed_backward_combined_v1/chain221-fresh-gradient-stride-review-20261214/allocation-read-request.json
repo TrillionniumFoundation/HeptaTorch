@@ -1,0 +1,13 @@
+{
+  "host": "desktop",
+  "executable": "/usr/bin/python3.12",
+  "args": [
+    "-I",
+    "-S",
+    "-B",
+    "-c",
+    "import hashlib,json,re\nfrom pathlib import Path\np=Path(\"/data/heptatorch-1b03-combined220/common2043-v2-a/native/runtime.hepta\")\nraw=p.read_bytes();assert hashlib.sha256(raw).hexdigest()==\"d2dcab4179fcd712bcffe687687920227e40cc482f738e9a5e70043dc639518b\"\nmatches=list(re.finditer(rb\"^fn ([A-Za-z_][A-Za-z0-9_]*)\\([^\\n]*\\n[\\s\\S]*?^end\\n\",raw,re.M));fs={m[1].decode():m[0] for m in matches}\nnames=[\"u1555_rankn_typed_view_vjp_output\",\"tb220_gradient_valid\",\"tb220_accumulation_pass\"]\nout={name:{\"body\":fs[name].decode(),\"bytes\":len(fs[name]),\"sha256\":hashlib.sha256(fs[name]).hexdigest(),\"calls\":sorted(set(m.decode() for m in re.findall(rb'\"function\":\"([^\"]+)\"',fs[name])))} for name in names}\nassert p.read_bytes()==raw\ntext=json.dumps(out,sort_keys=True,indent=2)+\"\\n\"\ntarget=Path(\"/data/heptatorch-1b03-audit221-strides-v1/allocation-functions.json\")\nwith target.open(\"x\") as f:f.write(text)\nassert target.read_text()==text\nprint(json.dumps({\"status\":\"PASS_EXACT_PARENT_SOURCE_READ_ONLY\",\"path\":str(target),\"bytes\":len(text.encode()),\"sha256\":hashlib.sha256(text.encode()).hexdigest(),\"functions\":list(out)},sort_keys=True))\n"
+  ],
+  "idempotency_key": "heptatorch-1b03-independent221-gradient-allocation-source-v1",
+  "timeout_seconds": 60
+}
