@@ -1,0 +1,13 @@
+{
+  "host": "desktop",
+  "executable": "/usr/bin/python3.12",
+  "args": [
+    "-I",
+    "-S",
+    "-B",
+    "-c",
+    "import hashlib,json,os,shutil,subprocess,sys,time\nfrom pathlib import Path\nroot=Path(\"/data/heptatorch-1b03-originalsum32-run-v1\")\nroot.mkdir(parents=True,exist_ok=False)\nprocess=root/\"process\";process.mkdir()\nsource=Path(\"/data/heptatorch-1b03-originalsum32-src\")\nnative=Path(\"/home/qian-qi/heptatorch-1b03-typed-vjp-src/common216-v2-b/native\")\npin=\"1d921763bdf6b848bfb155420547b9466716cfdf7dadbab2a726f1d9b5f9dbae\"\ndef save(name,value):\n with (process/name).open(\"x\") as f:f.write(json.dumps(value,sort_keys=True,indent=2)+\"\\n\")\ndef ident(path):\n b=path.read_bytes();return dict(bytes=len(b),sha256=hashlib.sha256(b).hexdigest())\nspace=shutil.disk_usage(root)\nsave(\"preflight.json\",dict(data_free_bytes=space.free,data_total_bytes=space.total,minimum_required_free_bytes=4294967296,source_root=str(source),build_directory=str(native),build=ident(native/\"build.json\"),invocation=sys.orig_argv,old_h_job_restarted=False))\nassert space.free>=4294967296,\"four GiB task output budget before any native run\"\nassert ident(native/\"build.json\")[\"sha256\"]==pin,\"exact selected complete2019 build receipt\"\nassert ident(source/\"tests/common2019_originalsum32_v1/run.py\")[\"sha256\"]==\"390c5a2a454b5398f867073ac9a890f6e0882342a6b11e6375a79a61dd99315d\"\ncommand=[\"/usr/bin/python3.12\",\"-I\",\"-S\",\"-B\",str(source/\"tests/common2019_originalsum32_v1/run.py\"),\"--build-directory\",str(native),\"--expected-build-sha256\",pin,\"--output\",str(root/\"qualification\")]\nsave(\"request.json\",dict(argv=command,cwd=str(source),h_timeout_seconds=7200,original_worker_timeout_seconds=3600,original_cases=32,original_reference_events=626))\nstarted=time.monotonic()\nwith (process/\"coordinator.stdout\").open(\"xb\") as out,(process/\"coordinator.stderr\").open(\"xb\") as err:\n completed=subprocess.run(command,cwd=source,stdin=subprocess.DEVNULL,stdout=out,stderr=err,env={\"PATH\":os.defpath,\"LANG\":\"C.UTF-8\",\"LC_ALL\":\"C.UTF-8\"})\nreceipt=dict(argv=command,cwd=str(source),exit_code=completed.returncode,stdout_EOF=True,stderr_EOF=True,elapsed_seconds=time.monotonic()-started,stdout=ident(process/\"coordinator.stdout\"),stderr=ident(process/\"coordinator.stderr\"))\nsave(\"receipt.json\",receipt)\nprint(json.dumps(dict(exit_code=completed.returncode,receipt=str(process/\"receipt.json\"),stdout=receipt[\"stdout\"],stderr=receipt[\"stderr\"]),sort_keys=True),flush=True)\nraise SystemExit(completed.returncode)\n"
+  ],
+  "idempotency_key": "heptatorch-1b03-common2019-originalsum32-full32-v1",
+  "timeout_seconds": 7200
+}
