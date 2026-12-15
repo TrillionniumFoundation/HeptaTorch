@@ -1,5 +1,13 @@
 # 当前 HIA 重写审计
 
+## 2352 同次 Saved20 正式 CI 完整成功（提交批次258）
+
+[原run49611833882/job152782958661](../evidence/combined-main6d117-extensions2352-saved20-ci-v1/README.md)最终SUCCESS。固定ac6fcdb候选在同一次运行完成自身SOURCE、双42对象＋link共86工具、全132产物、native20、完整pure重放、独立官方20、严格17字段及最终来源复核；两artifact均有最终ID和digest。
+
+20例／1320帧／4220 Owner／620控制；比较2670快照／45390字段、5165关系／20660关系字段，difference_count为0。1030梯度观察含830 present和200 absent，梯度快照14110字段。Version／layout／identity不归一。ELF8941568字节／cfc572b04e2f93d4f60e6c4a68ad99fadc2a01f7266ebc8cd64abd61b00dfdff，绑定原2352源5bbef5d。
+
+ROOT全文保存6300166字节日志、终态API与三个完整JSON观测行。首次summary误用final counts的位置断言已保留，按原compare步骤的difference_count修正，未改原件或谓词。compact16664333字节只请求一次下载，内部独立恢复另验；full952653451字节未下载。不向corrected2364或后续main转资格；完整SavedVariable／AD、0／2590、0／688、0／17与默认800／15保持。
+
 ## corrected2364 自身 cold、select144 和 slice264（提交批次257）
 
 [完整原生结果与原件](../tools/current_runtime/select_slice_version_corrected2364_results_v1/README.md)绑定已发布的版本修正整源及同一新ELF。实际新42对象＋link／43工具／132产物完成0；ELF 8,978,432字节，SHA-256 01acaf40512cfbd8bdcfcde6938aa1aaca4a1f5e1b327d799f560db58c2675ca。select72×2完成3288帧／5424 Owner／19584字段，slice132×2完成4824帧／7536 Owner／35904字段，两者原生及完整记录重放均0。所有五阶段原始stdout／stderr完整、无强制清理。
