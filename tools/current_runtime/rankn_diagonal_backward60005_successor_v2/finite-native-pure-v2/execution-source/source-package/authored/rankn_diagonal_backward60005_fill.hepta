@@ -1,0 +1,61 @@
+fn rankn_diagonal_backward60005_fill(s:mutbuf,grad:u64,out:u64,axis1:u64,axis2:u64,offset:u64,length:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,grad:u64,out:u64,axis1:u64,axis2:u64,offset:u64,length:u64)
+  v1:u64 = call(s,out) {"function":"dptr"}
+  v2:u64 = const() {"value":8}
+  v3:u64 = int.add.wrap(v1,v2)
+  v4:u64 = call(s,v3) {"function":"getw"}
+  v5:u64 = const() {"value":0}
+  v6:bool = compare.eq(v4,v5)
+  branch v6 done() zero(s,grad,out,axis1,axis2,offset,length,v4)
+block zero(zero_s:mutbuf,zero_grad:u64,zero_out:u64,zero_axis1:u64,zero_axis2:u64,zero_offset:u64,zero_length:u64,zero_count:u64)
+  v7:u64 = call(zero_s,zero_out) {"function":"dptr"}
+  v8:u64 = call(zero_s,zero_out) {"function":"tensor_dtype"}
+  v9:u64 = call(v8) {"function":"dtype_width"}
+  v10:u64 = const() {"value":16}
+  v11:u64 = int.add.wrap(v7,v10)
+  v12:u64 = call(zero_s,v11) {"function":"getw"}
+  v13:u64 = int.mul.wrap(zero_count,v9)
+  v14:u64 = const() {"value":0}
+  v15:u64 = call(zero_s,v12,v13,v14) {"function":"memory_fill"}
+  v16:u64 = const() {"value":0}
+  v17:bool = compare.eq(zero_length,v16)
+  branch v17 done() iterations(zero_s,zero_grad,zero_out,zero_axis1,zero_axis2,zero_offset,zero_length,zero_count)
+block iterations(iterations_s:mutbuf,iterations_grad:u64,iterations_out:u64,iterations_axis1:u64,iterations_axis2:u64,iterations_offset:u64,iterations_length:u64,iterations_count:u64)
+  v18:u64 = call(iterations_s,iterations_out) {"function":"rankn_shape_base"}
+  v19:u64 = const() {"value":8}
+  v20:u64 = int.mul.wrap(iterations_axis1,v19)
+  v21:u64 = int.add.wrap(v18,v20)
+  v22:u64 = call(iterations_s,v21) {"function":"getw"}
+  v23:u64 = const() {"value":8}
+  v24:u64 = int.mul.wrap(iterations_axis2,v23)
+  v25:u64 = int.add.wrap(v18,v24)
+  v26:u64 = call(iterations_s,v25) {"function":"getw"}
+  v27:u64 = int.div.checked(iterations_count,v22)
+  v28:u64 = int.div.checked(v27,v26)
+  v29:u64 = int.mul.wrap(v28,iterations_length)
+  v30:u64 = call(iterations_s,iterations_grad) {"function":"rankn_clone_common_available"}
+  v31:u64 = const() {"value":0}
+  v32:bool = compare.ne(v30,v31)
+  v33:u64 = const() {"value":0}
+  branch v32 loop(iterations_s,iterations_grad,iterations_out,iterations_axis1,iterations_axis2,iterations_offset,iterations_length,v29,v30,v33) corrupt(iterations_s)
+block loop(loop_s:mutbuf,loop_grad:u64,loop_out:u64,loop_axis1:u64,loop_axis2:u64,loop_offset:u64,loop_length:u64,loop_iterations:u64,loop_available:u64,loop_logical:u64)
+  v34:bool = compare.lt(loop_logical,loop_iterations)
+  branch v34 copy(loop_s,loop_grad,loop_out,loop_axis1,loop_axis2,loop_offset,loop_length,loop_iterations,loop_available,loop_logical) done()
+block copy(copy_s:mutbuf,copy_grad:u64,copy_out:u64,copy_axis1:u64,copy_axis2:u64,copy_offset:u64,copy_length:u64,copy_iterations:u64,copy_available:u64,copy_logical:u64)
+  v35:u64 = call(copy_s,copy_grad,copy_out,copy_axis1,copy_axis2,copy_offset,copy_length,copy_logical,copy_available) {"function":"rankn_diagonal_backward60005_scatter_element"}
+  v36:u64 = const() {"value":1}
+  v37:bool = compare.eq(v35,v36)
+  v38:u64 = const() {"value":1}
+  v39:u64 = int.add.wrap(copy_logical,v38)
+  branch v37 loop(copy_s,copy_grad,copy_out,copy_axis1,copy_axis2,copy_offset,copy_length,copy_iterations,copy_available,v39) failed()
+block done()
+  v40:u64 = const() {"value":1}
+  ret(v40)
+block corrupt(corrupt_s:mutbuf)
+  v41:u64 = const() {"value":9}
+  v42:u64 = call(corrupt_s,v41) {"function":"terror"}
+  ret(v42)
+block failed()
+  v43:u64 = const() {"value":0}
+  ret(v43)
+end

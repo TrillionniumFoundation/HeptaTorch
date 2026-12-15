@@ -1,0 +1,47 @@
+fn rankn_diagonal_backward60005_broadcast(r:readbuf,s:mutbuf,grad:u64,rank:u64,shape:u64,axis1:u64,axis2:u64,length:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(r:readbuf,s:mutbuf,grad:u64,rank:u64,shape:u64,axis1:u64,axis2:u64,length:u64)
+  v1:u64 = call(s,grad) {"function":"dptr"}
+  v2:u64 = call(s,v1) {"function":"getw"}
+  v3:u64 = call(s,grad) {"function":"rankn_shape_base"}
+  v4:u64 = const() {"value":1}
+  v5:u64 = int.sub.wrap(rank,v4)
+  v6:u64 = const() {"value":2}
+  v7:u64 = int.sub.wrap(rank,v6)
+  v8:bool = compare.le(v2,v5)
+  branch v8 loop(r,s,shape,v3,axis1,axis2,length,v7,v5,v2) unsupported(s)
+block loop(loop_r:readbuf,loop_s:mutbuf,loop_shape:u64,loop_gshape:u64,loop_axis1:u64,loop_axis2:u64,loop_length:u64,loop_last:u64,loop_remaining:u64,loop_gremaining:u64)
+  v9:u64 = const() {"value":0}
+  v10:bool = compare.gt(loop_gremaining,v9)
+  branch v10 sizes(loop_r,loop_s,loop_shape,loop_gshape,loop_axis1,loop_axis2,loop_length,loop_last,loop_remaining,loop_gremaining) done()
+block sizes(sizes_r:readbuf,sizes_s:mutbuf,sizes_shape:u64,sizes_gshape:u64,sizes_axis1:u64,sizes_axis2:u64,sizes_length:u64,sizes_last:u64,sizes_remaining:u64,sizes_gremaining:u64)
+  v11:u64 = const() {"value":1}
+  v12:u64 = int.sub.wrap(sizes_remaining,v11)
+  v13:u64 = const() {"value":1}
+  v14:u64 = int.sub.wrap(sizes_gremaining,v13)
+  v15:bool = compare.eq(v12,sizes_last)
+  branch v15 match(sizes_r,sizes_s,sizes_shape,sizes_gshape,sizes_axis1,sizes_axis2,sizes_length,sizes_last,v12,v14,sizes_length) other(sizes_r,sizes_s,sizes_shape,sizes_gshape,sizes_axis1,sizes_axis2,sizes_length,sizes_last,v12,v14)
+block other(other_r:readbuf,other_s:mutbuf,other_shape:u64,other_gshape:u64,other_axis1:u64,other_axis2:u64,other_length:u64,other_last:u64,other_remaining:u64,other_gremaining:u64)
+  v16:u64 = call(other_remaining,other_axis1,other_axis2) {"function":"rankn_diagonal_backward60005_project_axis"}
+  v17:u64 = const() {"value":8}
+  v18:u64 = int.mul.wrap(v16,v17)
+  v19:u64 = int.add.wrap(other_shape,v18)
+  v20:u64 = call(other_r,v19) {"function":"getr"}
+  jump match(other_r,other_s,other_shape,other_gshape,other_axis1,other_axis2,other_length,other_last,other_remaining,other_gremaining,v20)
+block match(match_r:readbuf,match_s:mutbuf,match_shape:u64,match_gshape:u64,match_axis1:u64,match_axis2:u64,match_length:u64,match_last:u64,match_remaining:u64,match_gremaining:u64,match_size:u64)
+  v21:u64 = const() {"value":8}
+  v22:u64 = int.mul.wrap(match_gremaining,v21)
+  v23:u64 = int.add.wrap(match_gshape,v22)
+  v24:u64 = call(match_s,v23) {"function":"getw"}
+  v25:u64 = const() {"value":1}
+  v26:bool = compare.eq(v24,v25)
+  v27:bool = compare.eq(v24,match_size)
+  v28:bool = bool.or(v26,v27)
+  branch v28 loop(match_r,match_s,match_shape,match_gshape,match_axis1,match_axis2,match_length,match_last,match_remaining,match_gremaining) unsupported(match_s)
+block done()
+  v29:u64 = const() {"value":1}
+  ret(v29)
+block unsupported(unsupported_s:mutbuf)
+  v30:u64 = const() {"value":7}
+  v31:u64 = call(unsupported_s,v30) {"function":"terror"}
+  ret(v31)
+end

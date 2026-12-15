@@ -1,5 +1,13 @@
 # 当前 HIA 重写审计
 
+## diagonal 自身264原生与264完整记录重放通过（提交批次267）
+
+[本次完整原件](../evidence/rankn-diagonal-backward60005-successor-native-pure-v2/README.md)使用2379后继自身ELF9023488字节／5358740accc60463131bb624da41ea75785551cf2e3547aa47bb452585586e81。原native job1a27b4736e5-10ced-1e66e与pure job1a27b4a157c-10ced-1e695均实际exit0、完整双流；132配方×2释放顺序，4788帧／7464 Owner／2112快照／35904字段。两档分别3478文件26346942字节与94文件17679670字节，完整90执行源码相同，全部39 Python AST通过。
+
+ROOT从实际Git全文取得两base64载体并核验解码后整档身份，实际执行独立只读checker逐成员检查3572正文、模式与原物理元数据；结果46334字节与原报告逐字相同。3472重放输入、3385原生记录及1870588224回滚比较字节全部绑定。support两处实际身份和supervisor四处名称／锁替换逐项正逆成立，cases/native_core/qualify/replay原体保持。90体完整按原相对路径公开，未把摘要当源码。
+
+原SSH错误、检查器首次AST顺序断言失败、错误路径ENOENT和二进制原始GET失败保留。完整自身cold135原reader及原报告已核，本批两有限档不包含完整cold二进制；独立只读冷档封存继续。直接官方diagonal比较、output初始Version0官方观察、AD图集成及完整声明仍待。默认800／15与完整0／2590、0／688、0／17保持。
+
 ## slice_backward60004 首次直接官方参考入口（提交批次266）
 
 [新入口](../evidence/slice60004-corrected2364-reference-v1/source-preflight/README.md)独立调用锁定官方 `aten.slice_backward.default`，完整六参数，132配方×两种释放顺序，2112快照／35904字段与1920共同公开错误。完整21新生产源及19旧依赖逐全文核验；19依赖与当前闭合Git树逐项相同。ROOT复现98项记录替换，12模板正文精确再生，公共参数表另行全文审阅；原raw17 snapshot、严格逐字段／数值判定和numeric/support原体保持。
