@@ -2,6 +2,16 @@
 
 完整目标由 [full-acceptance.json](../compatibility/full-acceptance.json) 固定。默认应用仍是已独立验收的 800 函数／15 单元；后继函数数表示内部源码规模，不是已完成的 PyTorch 声明数。当前完整原生声明、导数和系统合同闭合数仍为 **0／2,590、0／688、0／17**。
 
+## 2077正式SOURCE与全17独立复核（提交批次208）
+
+[正式12生产源](../.github/workflows/typed-chain2077-add-layout-v1-source-cold.yml)保留11份模块正逆和三段HIA整源还原，build／reader／source／pair各保留11／8／9／9个原helper；原16参数、3返回值和所有资源门不变。精确33输入和34触发路径，后继CI执行两组38对象、120产物、总78工具过程。
+
+[全部源码和ROOT实际记录](../evidence/typed-chain2077-add-layout-formal-source-cold-v1/README.md)含29载体内20399766字节review和21585619字节原SOURCE全部48正文。ROOT原assembler5171字节结果逐字一致，另从33输入重建新SOURCE并运行原完整检查器，真实exit0：2077函数、22721块、89254指令、38分区全部匹配。ROOT新48输出中44正文与原包相同，另外四正文和全部真实物理记录保存在144467字节完整增量包，能恢复每一份新正文。
+
+[ROOT新全17回放](../evidence/typed-chain2077-add-layout-native-v1/full17/README.md)完整校验1082份原文件、48352602字节及成员清单，对原30参考中的26支持场景、500检查点、1766快照逐项比较30022字段和2920组四值关系，零差异。32602字节报告和三字节差异列表均逐字一致；比较器仅调整五处身份／schema，完整正逆通过，原谓词保持。旧2075的119处失败保留。
+
+正式双cold与原30／44准入继续；42仍未获得全17资格，12567安装正文不在小包中。默认800／15及完整合同0／2590、0／688、0／17不变。
+
 ## Owned-SGD真实返回值捕获修复（提交批次207）
 
 [原49460219108失败](../evidence/owned-sgd-reference-actual49460219108-v1/README.md)在首项配方前发生：原支持模块以non-main方式由runpy加载时返回PROVENANCE，封装层却先读一个没有生成的文件。后继只在目标自己的runpy绑定处委托原调用一次，核对原来源、run_name、sys.argv和不变的sys.orig_argv，创建真实返回PROVENANCE的物理副本，并原样返回同一个字典和Torch对象。原数值execute、24项配方、五组288步长序列、十一项来源谓词和完整12567成员custody没有改变。

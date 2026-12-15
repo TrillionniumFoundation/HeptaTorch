@@ -1,0 +1,15 @@
+# Add-layout2077 formal SOURCE and two independent cold builds
+
+This package admits only aggregate faa0fb25d0625c6fd839c2a434516bc1d6817e942b6d0a8a3e6eb138340d98c8 (6,533,180 bytes). The source remains at tools/current_runtime/typed_view_chain218_v1/add_layout2077_v1/generated/aggregate.hepta. The previous2073 and final2075 sources and all recorded failures remain unchanged.
+
+The source policy reconstructs all three complete scope-owned stages: original2073 to metadata draft1, draft1 to final2075 V2, then final2075 V2 to Add-layout2077. The third stage changes exactly one allocator call inside tad218_create_add and inserts tad218_add_layout_compare and tad218_add_output immediately before it. Relative to final2075,2074 bodies remain exact. The direct original2073 inverse contains two replacements,four additions and2071 unchanged complete bodies, with the entire function order and every original signature accounted for. Protected217, Bool normalization and tvjp216 bodies remain exact.
+
+The original fixed parser independently returned2077 functions,22721 blocks and89254 instructions. The original partitioner generated38 units; every complete unit byte and ordering is frozen here and independently matched scope's parser result. Source predictions are not compiler or numerical qualification. All actual SOURCE/cold/ELF/native/reference/pure fields remain null at generation.
+
+The workflow runs formal SOURCE and two independent38-object/one-link builds, then the original complete120-artifact reader. All eight artifact-reader functions and low-level read/toolchain/supervision helpers remain byte-identical. Each build has39 original tool process receipts; the pair has78. No new ELF digest is prefilled. Full source,object,tool,request,log and output physical identities are checked before and after comparison.
+
+All original resource gates remain: isolated CPython3.12 with -I -S -B;1.5GiB address-space,900 CPU seconds,64MiB file ceiling,512MiB initial free-space gate,8MiB ELF ceiling,16 HIA parameters,3 results and original stack/object/link bounds. SOURCE/partition supervision remains60s,cold1800s,and workflow timeout90 minutes.
+
+SOURCE has28 explicit inputs and47 pre-report outputs; each cold build has69 inputs,7 generated control/tool files and120 complete native artifacts. The workflow binds33 full inputs and13 Python modules. The canonical output layout remains source/,first/,second/,pair.json; native inventory paths are relative to each cold root's native/ directory. The pair independently rechecks all current byte/mode/inode/nanosecond records and rejects shared artifact inodes.
+
+This SOURCE/cold workflow executes neither the candidate ELF nor Torch. Original30 official observations,original44 native recipes,all17 fields and complete Owner/refusal/release predicates belong to a separate exact-current-image gate. The known119 sum-layout mismatches in final2075 remain failed historical observations; this source package does not claim their numerical resolution.
