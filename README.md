@@ -8,7 +8,7 @@ HeptaTorch 使用 HIA 实现张量、存储、视图、梯度、随机数和参�
 
 | 路径 | 已完成的实际工作 | 尚待完成 |
 | --- | --- | --- |
-| [select／slice functional Version修复源码](tools/current_runtime/select_slice_version_correction_v1/README.md) | corrected2364整源7358521 B；只删除两make的内部版本递增，其余2362函数不变。ROOT全文核50正文29974149 B和三完整父逆；两core各只改两Version常量，原配方/比较器保持。 | 自身新cold、select144／slice264及独立官方对照结果另行追加；60004初始Version0目前为固定官方源码推论，未声称direct官方通过。 |
+| [select／slice functional Version修复](tools/current_runtime/select_slice_version_correction_v1/README.md) | [corrected2364自身实际结果](tools/current_runtime/select_slice_version_corrected2364_results_v1/README.md)：42对象＋link／132产物；同一新ELF的select144与slice264原生及完整记录重放全部0，分别19584／35904字段。ROOT核62完整Git正文；五档6186文件原件保留。 | 修正后select对原官方记录的严格比较、slice独立官方捕获继续；原504差异失败保留。自动AD和完整声明仍开放。 |
 | [2352同次Saved20完整入口](.github/workflows/combined-main6d117-extensions2352-native20.yml) | [完整原件与独立检查](evidence/combined-main6d117-extensions2352-native20-source-v1/README.md)：268正文／61571718 B、81输入、30 AST／19 shell／34派生／2拒绝，未改原checker实际0；44对象／132原SDK完整重建。 | 新入口须自身SOURCE／双42／全132、native20／pure／官方20；select60003已知Version失败单独修复。 |
 | [2352正式SOURCE＋双冷构建](.github/workflows/combined-main6d117-extensions2352-source-cold.yml) | [run49604498952](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/49604498952)实际success：SOURCE、双42对象＋link、86工具和132产物比较；完整原API与87944 B日志已读。 | 完整artifact另行审阅；Saved20新入口必须完成自己的同次SOURCE/cold/native/pure/官方。 |
 | [select_backward60003官方对照](.github/workflows/select-backward60003-reference.yml) | [原失败](evidence/select-backward60003-original-official-failure-v1/README.md)：run49601898345完成72×2／1152×17及1128错误比较，504处output.version差异；原报告与日志保留。 | 官方严格比较失败，HIA functional输出多一次Version正在修复。旧native/pure模型通过不代替官方结果，自动AD与完整声明仍开放。 |

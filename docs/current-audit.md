@@ -1,5 +1,13 @@
 # 当前 HIA 重写审计
 
+## corrected2364 自身 cold、select144 和 slice264（提交批次257）
+
+[完整原生结果与原件](../tools/current_runtime/select_slice_version_corrected2364_results_v1/README.md)绑定已发布的版本修正整源及同一新ELF。实际新42对象＋link／43工具／132产物完成0；ELF 8,978,432字节，SHA-256 01acaf40512cfbd8bdcfcde6938aa1aaca4a1f5e1b327d799f560db58c2675ca。select72×2完成3288帧／5424 Owner／19584字段，slice132×2完成4824帧／7536 Owner／35904字段，两者原生及完整记录重放均0。所有五阶段原始stdout／stderr完整、无强制清理。
+
+ROOT逐全文读取62个不同Git正文，核对完整字节数、SHA-256及Git身份，并审阅五报告和新资格锁。五档41载体与6186成员190,896,871字节清单保全，含全部当前执行源码和精确原物理记录。执行环境离线后的独立恢复正在接续，未重复运行原native／cold／pure／Torch。
+
+修正后的select与既有独立官方记录严格比较尚待完成；slice初始Version0仍为固定官方源码推论，尚无direct官方捕获。原select504差异失败保留。额外完整前后逆像打包只读session88190终态未收取，明确pending；五个已完成阶段不受该附加档影响。默认800／15和完整0／2590、0／688、0／17保持。
+
 ### 同批交付的实际HIA修复
 
 [corrected2364完整源码](../tools/current_runtime/select_slice_version_correction_v1/README.md)实际8ac3c4438697bec8e94ac1fa8210996486c9d041，7358521 B/ed53cd57c3806cf24de54abe94ca9caeebca480fac75ccd4458dd2824ceec9fb。两个make在fill成功后直接走既有validate，删除内部bump_version；其余2362体、顺序、路由和公开mutation递增保持。ROOT全文核50正文29974149 B，逐函数及整源复核2314/2352/2364三个完整父逆；两个core各仅初始1→0、公开fill后2→1两常量改变，原计划和严格比较器保持。
