@@ -144,6 +144,11 @@ def main():
     composer = load(DIRECTORY / "compose.py", "capacity_source_complete_composer", capture)
     for relative, pin in composer.MODULES.items():
         capture(CURRENT / relative, dict(sha256=pin))
+    _, _, owner_support, _ = composer.owner_support(capture)
+    need(len(owner_support["complete_functions"]) == 10
+         and owner_support["actual_transaction_route"] == ["step", "tensor_step", "step_impl", "entry"]
+         and owner_support["complete_original_owner_unit_unchanged"],
+         "all actual separately compiled Owner transaction functions before reconstruction")
     patch = load(CURRENT / "extent_tail_growth_v1/patch.py", "capacity_source_exact_patch", capture)
     original, replacement, policies, static = patch.source_check()
     for relative, fact in static["complete_inputs"].items():
@@ -203,6 +208,7 @@ def main():
         functions=2366, parent_functions=2366, changed_function="storage_capacity", functions_added=0,
         own_python_source_count=5, original2366_preflight=identity(parent_raw),
         complete_capacity_static_proof=static, complete_builder_derivation=builder_proof,
+        complete_separately_compiled_owner_support=owner_support,
         complete_binding_derivation=binding.BINDING_DERIVATION,
         complete_receiving_gate_files=13, complete_receiving_gate_inverses=gates,
         whole_original_gate_derivations_required=5, original_gate_negative_controls_required=19,

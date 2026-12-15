@@ -27,6 +27,107 @@ MODULES = {
     "typed_owned_sgd_v1/compose.py": "2b50371656b50df83e5010e1368ed1470f38b18f41ec590fe8b3aea84f942fb4",
     "rankn_roll_actual_v1/compose.py": "2d6264f5215be3e798de296d513810ed1d6bfdda10231f8b4e3b310b4dac2d43",
     "integrated_is_set_to1317_v1/rng03.hepta": "7c32981c916bc277e16221cce1c3dd2381ce0018642e21b20836d861cf585865",
+    "integrated_is_set_to1317_v1/owners.hepta": "eaa78a22dd04e10a534c02257a8f196e3bc6f721b86e6cd41fbea1f09f0bee1e",
+    "integrated_is_set_to1317_v1/build_portable.py": "6515caba66bbe7fd7c69573f25a0161603ceb8bb4209c829118e07c85645fead",
+}
+OWNER_UNIT = "integrated_is_set_to1317_v1/owners.hepta"
+PORTABLE_READER = "integrated_is_set_to1317_v1/build_portable.py"
+OWNER_FUNCTIONS = {
+    "make_trial": {
+        "bytes": 1214,
+        "sha256": "ef9304b5e6f8909aa9a9f38bb86db4a001bdac39630cc3c601b75fae501b0643"
+    },
+    "step_impl": {
+        "bytes": 5953,
+        "sha256": "1dd757c7267dd9e88233a00ab4761592acfef568893175225bffd99682f89171"
+    },
+    "close": {
+        "bytes": 118,
+        "sha256": "ee408cc7711a32c08a0588029cd520fb9638c8c4958afb25cce6ed01a64fef21"
+    },
+    "tensor_step": {
+        "bytes": 1069,
+        "sha256": "b49b1976bcef58e247e3c65673fcc224ff082c24a0e01336ab5680bb98a2dc4f"
+    },
+    "cg_error": {
+        "bytes": 351,
+        "sha256": "5a5280ade80c0fb920281bae0aa4d48453b6d67acf2c9e7d622e921431027aaf"
+    },
+    "generator_step": {
+        "bytes": 3427,
+        "sha256": "0e4b14b1973168287faeb87769cdb4eacdd2ec30a1cee0dce2f62df7fed31641"
+    },
+    "mux_request_kind": {
+        "bytes": 632,
+        "sha256": "3d2f94c141f04a67e7b34c31ef44aab015da28043fe578065005494705b452ff"
+    },
+    "mux_refuse_generator": {
+        "bytes": 1106,
+        "sha256": "db5dc4f4173ef9b49665ce14ca2020feb5b5bda2b6643965b7af3991df9b2be5"
+    },
+    "mux_refuse_tensor": {
+        "bytes": 940,
+        "sha256": "7434b28ddcdd0033fd2b8a52eab1860d09cd15c69fe5388f068ac7d9a57b68bc"
+    },
+    "step": {
+        "bytes": 3193,
+        "sha256": "92cd68a9251f39acc50886db9c13f8a2ee09facf8a0fa87f8c7b739a2a44f9b0"
+    }
+}
+OWNER_CALLS = {
+    "make_trial": [
+        "clone_state",
+        "init_state",
+        "object_size"
+    ],
+    "step_impl": [
+        "entry",
+        "frame_valid",
+        "getw",
+        "make_trial",
+        "native_targeted_grad_commit_error",
+        "native_targeted_grad_error_clear_reply",
+        "reply_error",
+        "so_uget",
+        "state_header"
+    ],
+    "close": [],
+    "tensor_step": [
+        "reply_error",
+        "step_impl"
+    ],
+    "cg_error": [
+        "cg_reply"
+    ],
+    "generator_step": [
+        "cg_apply",
+        "cg_error",
+        "cg_mutates",
+        "cg_payload",
+        "cg_read",
+        "cg_reply",
+        "cg_size",
+        "cg_validate"
+    ],
+    "mux_request_kind": [
+        "getr"
+    ],
+    "mux_refuse_generator": [
+        "cg_error",
+        "cg_validate"
+    ],
+    "mux_refuse_tensor": [
+        "frame_valid",
+        "reply_error"
+    ],
+    "step": [
+        "generator_step",
+        "getr",
+        "mux_refuse_generator",
+        "mux_refuse_tensor",
+        "mux_request_kind",
+        "tensor_step"
+    ]
 }
 
 
@@ -62,6 +163,35 @@ def load(path, label):
     need(read(path) == raw, "whole imported producer remains unchanged")
     return value
 
+
+
+def owner_support(capture):
+    """Admit the actual separately compiled Owner unit, including every local body."""
+    raw = capture(CURRENT / OWNER_UNIT, dict(sha256=MODULES[OWNER_UNIT]))
+    portable_path = CURRENT / PORTABLE_READER
+    capture(portable_path, dict(sha256=MODULES[PORTABLE_READER]))
+    portable = load(portable_path, "capacity_exact_portable_owner_unit_reader")
+    need(portable.SUPPORT["owners"] == MODULES[OWNER_UNIT],
+         "unchanged production linker/partition Owner support identity")
+    parsed = portable.parse_source(raw, unit=True)
+    need(parsed["exports"] == ["step", "close"]
+         and tuple(parsed["definitions"]) == tuple(OWNER_FUNCTIONS)
+         and parsed["functions"] == 10,
+         "all ten actual Owner support bodies and both public exports")
+    for name, fact in OWNER_FUNCTIONS.items():
+        need(identity(parsed["definitions"][name]) == fact
+             and sorted(parsed["calls"][name]) == OWNER_CALLS[name],
+             "entire actual Owner body and exact complete call set: " + name)
+    proof = dict(path=OWNER_UNIT, source=identity(raw),
+        complete_functions=OWNER_FUNCTIONS, complete_calls=OWNER_CALLS,
+        exports=parsed["exports"], imported_functions=sorted(parsed["imports"]),
+        complete_unit_parser=identity(read(portable_path)),
+        owner_unit_not_part_of_aggregate_function_count=True,
+        complete_original_owner_unit_unchanged=True,
+        actual_runtime_entry="entry", actual_transaction_route=
+            ["step", "tensor_step", "step_impl", "entry"],
+        complete_trial_constructor_route=["step_impl", "make_trial", "clone_state"])
+    return raw, parsed, proof, portable
 
 def compose(parent, parent_admission):
     paths = {name: Path(path).resolve(strict=True)
@@ -125,14 +255,29 @@ def compose(parent, parent_admission):
         capture(ROOT / relative, fact)
     need(len(policies) == 11 and all(before[name] == body for name, body in policies.items()),
          "all ten complete current pool/layout/allocation policy bodies exactly match the candidate proof")
+    # Owner transaction functions are provided by the separately compiled owners
+    # unit. The complete aggregate owns entry and all allocation/numerical roots.
+    owner_raw, owners, owner_proof, portable = owner_support(capture)
+    need(not (set(owners["definitions"]) & set(before))
+         and not (set(owners["definitions"]) & set(after)),
+         "no Owner support body is hidden in or shadowed by the aggregate")
+    parent_signatures = portable.parse_source(parent_raw)["signatures"]
+    candidate_signatures = portable.parse_source(candidate)["signatures"]
+    for name, signature in owners["imports"].items():
+        need(name in before and name in after
+             and parent_signatures[name] == signature == candidate_signatures[name]
+             and before[name] == after[name],
+             "complete original Owner import resolves to the unchanged runtime ABI/body: " + name)
     retained_roots = (
-        "command", "tensor_step", "step_impl", "make_trial", "clone_state",
-        "so_state_migrate", "so_extent_release", "alloc", "object_size",
-        *recipient.NAMES)
+        "command", "entry", "clone_state", "so_state_migrate",
+        "so_extent_release", "alloc", "object_size", *recipient.NAMES)
     retained = {}
     for name in retained_roots:
-        need(before[name] == after[name], "entire unchanged native transaction/numerical root: " + name)
+        need(name in before and name in after and before[name] == after[name],
+             "entire unchanged native transaction/numerical root: " + name)
         retained[name] = identity(after[name])
+    need(capture(CURRENT / OWNER_UNIT, dict(sha256=MODULES[OWNER_UNIT])) == owner_raw,
+         "entire separately linked Owner transaction unit remains unchanged")
     need(primitives.external(before) == primitives.external(after),
          "no added native external dependency")
     for name, body in after.items():
@@ -158,6 +303,7 @@ def compose(parent, parent_admission):
         added_functions=[], unchanged_parent_functions=2365,
         complete_capacity_patch=capacity, complete_capacity_static_proof=static,
         retained_complete_transaction_and_triangle_bodies=retained,
+        complete_separately_compiled_owner_support=owner_proof,
         complete_call_audit=call_audit,
         original_failure=patch.ORIGINAL_FAILURE,
         allocator_deallocator_and_owner_transaction_bodies_unchanged=True,
