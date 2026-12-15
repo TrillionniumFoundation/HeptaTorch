@@ -1,5 +1,13 @@
 # 当前 HIA 重写审计
 
+## select_scatter60006 自身43冷构建与完整290原件（提交批次268）
+
+[原冷构建](../evidence/rankn-select-scatter60006-own-cold-v1/README.md)唯一exec会话19113实际exit0，43新对象＋link、44原工具过程及135完整产物。新ELF9043968字节／026dab0c3b9a5a09e70b05ca9f990bade63a9fef5c288ed9df2acaa9c569a911，对应此前完整2387源741f0cba。原16参数／16MiB映像／32MiB链接输入门保持，产品和Torch未在cold阶段执行。
+
+ROOT独立取回16载体并重组6260556字节原XZ；全部290文件98350344字节逐成员大小／SHA／Git／模式及原物理身份核验通过，原135产物reader再次返回与原actual_artifact_binding完全相同的结果。build26组27处、reader4组6处替换与完整父逆分别重现。25份原报告／源、五份固定支持源、全部原SDK与原工具传输按完整字节公开；完整8859218字节SDK通过三个原文本片核验，不将两次整GET Transport closed失败改成成功。
+
+外层原监督器972／0双EOF，原完整FIRST／terminal保留。原ad-hoc atime读取和逆像计数假设失败保留。公共finite／pure／官方仍独立进行，六dtype和一般base布局继续；output初始Version0和is_viewfalse仍需官方观察。默认800／15与完整0／2590、0／688、0／17保持。
+
 ## diagonal 自身264原生与264完整记录重放通过（提交批次267）
 
 [本次完整原件](../evidence/rankn-diagonal-backward60005-successor-native-pure-v2/README.md)使用2379后继自身ELF9023488字节／5358740accc60463131bb624da41ea75785551cf2e3547aa47bb452585586e81。原native job1a27b4736e5-10ced-1e66e与pure job1a27b4a157c-10ced-1e695均实际exit0、完整双流；132配方×2释放顺序，4788帧／7464 Owner／2112快照／35904字段。两档分别3478文件26346942字节与94文件17679670字节，完整90执行源码相同，全部39 Python AST通过。

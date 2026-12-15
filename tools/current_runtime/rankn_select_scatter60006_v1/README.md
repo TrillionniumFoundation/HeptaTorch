@@ -17,8 +17,11 @@ The original fixed Python parser/partitioner actually returned success:
 2,387 functions, 25,302 blocks, 103,088 instructions, 43 units. The typed source
 checker examined nine affected bodies (58 blocks, 256 instructions, maximum
 eight block parameters); the original ceiling of 16 remains unchanged.
-Compiler/linker/native/pure/Torch execution has NOT occurred for this candidate.
-Their actual identity slots remain null. No older qualification transfers.
+The candidate's own cold build has now completed: 43 fresh objects plus one link,
+44 original tool processes and all 135 artifacts. The new ELF is 9,043,968 bytes,
+SHA-256 026dab0c3b9a5a09e70b05ca9f990bade63a9fef5c288ed9df2acaa9c569a911.
+Native finite calls, pure replay and direct official comparison remain separate
+validation stages. No older qualification transfers.
 
 ## Public contract and bounded first domain
 
@@ -74,5 +77,14 @@ python3 -I -S -B compose.py --parent inputs/aggregate2379.hepta --output NEW_OUT
 python3 -I -S -B source_gate.py --root PACKAGE_ROOT --output NEW_SOURCE_OUTPUT
 
 The second command consumes the frozen generated-v1 directory and unchanged
-five parser/support/process tools. It invokes SOURCE only. The 43 units need a
-future independent build with the current image16 toolchain and original limits.
+five parser/support/process tools. It invokes SOURCE only. The own43 build used the current image16 toolchain and unchanged original limits.
+Its complete original inputs, tools, 135 artifacts and process records are retained
+in the linked own-cold evidence; a new physical build needs its own source report.
+
+## Complete own-cold originals
+
+[The original cold master and ROOT full review](../../../evidence/rankn-select-scatter60006-own-cold-v1/README.md)
+bind all 290 archived files (98,350,344 bytes). The original process and immutable
+source identities are retained; the resulting executable was not run during cold
+compilation. cold-v1/ contains the exact driver, freezer, lock and reader used by
+that run. Five additional fixed repository support sources are provided unchanged.
