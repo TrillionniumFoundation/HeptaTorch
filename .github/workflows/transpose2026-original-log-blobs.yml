@@ -1,0 +1,36 @@
+name: Preserve original transpose2026 diagnostic log as immutable Git blobs
+
+on:
+  push:
+    branches: [codex/hia-native-20261210-closure]
+    paths:
+      - .github/workflows/transpose2026-original-log-blobs.yml
+      - tools/ci/transpose2026_original_log_blobs_v1/**
+
+permissions:
+  contents: write
+  actions: read
+
+concurrency:
+  group: transpose2026-original-log-blobs-49418759034
+  cancel-in-progress: false
+
+jobs:
+  original-log-blobs:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - name: Check out only the frozen transport sources
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: tools/ci/transpose2026_original_log_blobs_v1
+      - name: Read the completed diagnostic log, verify every original role, and preserve immutable blobs
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          /usr/bin/python3 -I -S -B tools/ci/transpose2026_original_log_blobs_v1/controller.py \
+            --config tools/ci/transpose2026_original_log_blobs_v1/config.json \
+            --config-sha256 eddf81ae759abac0023bc1eaba550a91cd6c7413774e86f45619296e09e96e99 \
+            --original-config tools/ci/transpose2026_original_log_blobs_v1/original-diagnostic-config.json \
+            --output "$RUNNER_TEMP/transpose2026-original-log-blobs-v1"

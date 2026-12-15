@@ -2,6 +2,16 @@
 
 完整目标由 [full-acceptance.json](../compatibility/full-acceptance.json) 固定。默认应用仍是已独立验收的 800 函数／15 单元；后继函数数表示内部源码规模，不是已完成的 PyTorch 声明数。当前完整原生声明、导数和系统合同闭合数仍为 **0／2,590、0／688、0／17**。
 
+## 原四例独立官方比较实际成功与转置原日志传输（提交批次184）
+
+[实际运行49422299094](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/49422299094)，attempt1／job152125603185／head ac06090285ea09878f4198a373aa91a473eb2150，已completed/success。38源码与29个Python AST、37新对象和一次link、原四例原生执行、完整独立私有官方Torch参考、原生记录重放与17字段比较、执行后117产物及38源码回绑、完整归档及上传均成功。原生为118帧／384 Owner；比较保留98检查点／466快照／7922字段及四个形状拒绝控制，差异为零。完整日志列出的108个梯度Version对全部直接相等，首建1、重复2、共享叶子第二路径3、清空后重建1；未调整Version或忽略步长。
+
+[完整原日志、原API与ROOT读取](../evidence/typed-autograd217-version-layout-actual49422299094-v1/README.md)固定93,932字节原日志及实际报告身份。最终artifact16824668055为930,592,898字节，SHA256 125b765c62255d0fd4fd1297b3a4ebac10340bf4d2926842c8f1a5d2e2e1d5ca；大ZIP正文没有另行独立回收，CI的完整记录重放与ROOT的原日志核验分别说明。ROOT初次汇总误把106个原生物理快照当成Version对数，已按原日志更正为108并保留该审阅错误，没有改动产品或测试分母。
+
+原转置诊断[49418759034](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/49418759034)实际success，原2026失败及原2044后续AD skipped仍保持。三次正常完整日志读取均返回Transport closed，不能据此推断产品或诊断失败。[新的完整日志传输](../.github/workflows/transpose2026-original-log-blobs.yml)只读该已完成的固定run／attempt／job，核对所有原始帧、全文及六个选定角色，按有效UTF8边界创建至多1MiB的同仓不可变Git blob并逐体GET读回。只使用正常actions:read／contents:write，不写ref；未知POST只按预计算SHA做GET核对，不重下1.22GB原artifact，不重跑原产品。五件完整源码与独立接收器已全文审阅、整逆复算，实际新运行和具体差异待取得；[完整源码和审阅](../evidence/transpose2026-original-log-blobs-v1/README.md)保留边界。
+
+原四例成功仅授予所执行范围。独立12例原生执行、一般DAG／高阶AD、转置实际差异修复和完整系统集成仍开放；默认800／15及完整合同0／2590、0／688、0／17不变。
+
 ## 新映像的原四例原生与官方比较入口（提交批次183）
 
 [专用CI](../.github/workflows/typed-autograd217-version-layout-native.yml)绑定实际双冷构建成功的c068源码／97fa映像，重新编译37个对象并link，然后执行原四例、完整重放所有原生记录，并与新采集的官方Torch四例逐字段比较。38件完整输入与29个Python模块在执行前校验，全部38源和117件冷构建产物在执行后重新读取；原输入、输出、失败及官方完整安装继续按原封存入口保存。
