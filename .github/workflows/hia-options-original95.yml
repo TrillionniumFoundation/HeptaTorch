@@ -1,0 +1,314 @@
+name: Exact options2317 complete original95 F64 and Half matrices
+on:
+  push:
+    branches:
+      - main
+      - hia/continuation-20261215
+    paths:
+      - .github/workflows/hia-options-original95.yml
+      - tests/original35_entry326_v1/**
+      - tests/original35_full95_v1/**
+      - tests/original35_data_alias_entry_v1/**
+      - tests/original35_data_alias_successor_v1/**
+      - tools/current_runtime/typed_detach_options2317_v1/**
+      - tests/typed_detach_options2317_v1/**
+      - tools/current_runtime/typed_owned_options_training_v1/**
+      - tools/current_runtime/typed_owned_sgd_options_v1/**
+      - tools/current_runtime/rankn_original35_common_v1/original/**
+      - tools/strict_private_reference_v1/**
+      - tests/current_runtime_*_successor.py
+      - tests/current_runtime_*_readback.py
+      - tests/current_runtime_*_fixtures.py
+      - tests/pinned_reference_custody.py
+      - tests/f64_view/**
+      - tests/half_mul/**
+      - tests/half_neg/**
+      - tests/half_addsub/**
+      - tests/half_div/**
+      - tests/wide_neg/**
+      - tests/public_f64_arithmetic/**
+      - tests/public_f64_sqrt_controls/**
+      - tools/current_runtime/canonical927_integration/**
+      - compatibility/pytorch-*
+      - validation/current-f64-48-source/**
+      - validation/current-f64-48-reference/**
+      - validation/current-half47-source/**
+      - validation/current-half47-reference/**
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+concurrency:
+  group: hia-options-original95-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  complete-original-matrices-and-replay:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    env:
+      ATEN_CPU_CAPABILITY: avx2
+      OMP_NUM_THREADS: "1"
+      MKL_NUM_THREADS: "1"
+      OPENBLAS_NUM_THREADS: "1"
+      PYTHONDONTWRITEBYTECODE: "1"
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Check out exact source and the four complete historical packages
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+          filter: blob:none
+          sparse-checkout: |
+            tools
+            tests
+            compatibility
+            validation/current-f64-48-source
+            validation/current-f64-48-reference
+            validation/current-half47-source
+            validation/current-half47-reference
+            .github/workflows
+
+      - name: Bind and compile complete entry driver sources before expensive construction
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/hia-options-original95"
+          mkdir -p "$root/evidence"
+          git rev-parse HEAD > "$root/evidence/repository-commit.txt"
+          python3.12 -I -S -B - "$root/evidence/source-admission.json" <<'PY'
+          import hashlib, importlib.util, json, sys
+          from pathlib import Path
+          pins = {
+              "tests/original35_entry326_v1/prepare.py": "d645ce047e0c65b79a9c42cecd6126fdad3f02daffeb7ed142d6707f3ae0f7d5",
+              "tests/original35_entry326_v1/collect.py": "a42453b226ba61eedf018e473f4cdbfbc9657733378a71611ebc0f66c079c689",
+              "tests/original35_entry326_v1/references.py": "4e8a6bae399e29fbd6a4675ba4f66c6e03d64327a7bcce62e7517023d83e8c58",
+              "tests/original35_entry326_v1/admission.py": "b863eaad9f8f27a63968ae9921e7aaffccaf4275d9a8f5a9ed93060b4fe6d190",
+              "tests/original35_entry326_v1/qualify.py": "7a2c2bc310c1b1e0967d995ffa2a4f40b0377c6d3d014a25b49e7e91c19311c4",
+              "tests/original35_entry326_v1/check.py": "b83ba453b45ef2f77089b8dfa5bf638945041ef1f3c8f8a633a2b36e87cd95cc",
+              "tests/original35_entry326_v1/verify.py": "8c2e8090d37e7d2079f99c18e74334bf2c87e857b3d84c509f710d19558f4ffa",
+              "tests/typed_detach_options2317_v1/check.py": "e3950a0d178900f566f24c41c4aee06c3b23f11114f3078c078590ba47dab252",
+              "tests/original35_full95_v1/plan.py": "4a24b3629e4548d638856c8452f8684220c3ece734d3a9dc824aaa27df19cc15",
+              "tests/original35_full95_v1/qualify.py": "77bfc61f8303d5d03339f1dd8fc60dceae80796cb4ae03edf1d1073286713ddf",
+              "tests/original35_full95_v1/check.py": "13239b3f5d67b069f7143250a4483478b3926e66d7dd00ec61a593f7abedb61f",
+              "tests/original35_full95_v1/launch.py": "b7b89fa1042913e652e78439611c23e49c2ca97a4110de6a6c754f41c6f92938",
+              "tests/original35_full95_v1/verify.py": "cee0883ed3f840d853317e5c04279cdc08ee2f22979b1c3b35d3c51a995a833f"
+          }
+          files = {}
+          for relative, expected in pins.items():
+              path = Path(relative).resolve(strict=True)
+              raw = path.read_bytes()
+              assert hashlib.sha256(raw).hexdigest() == expected
+              compile(raw, str(path), "exec", dont_inherit=True, optimize=0)
+              files[relative] = dict(bytes=len(raw), sha256=expected)
+          path = Path("tests/original35_data_alias_successor_v1/options_build.py").resolve(strict=True)
+          spec = importlib.util.spec_from_file_location("entry326_original_cold_reader", path)
+          reader = importlib.util.module_from_spec(spec)
+          spec.loader.exec_module(reader)
+          inventory = reader.current_inventory()
+          result = dict(status="PASS_EXACT_ORIGINAL326_DRIVER_SOURCES", files=files,
+                        current_build_source_inventory=inventory, native_executed=False, Torch_executed=False)
+          with Path(sys.argv[1]).open("x") as stream:
+              json.dump(result, stream, sort_keys=True, indent=2)
+              stream.write("\n")
+          print(result["status"])
+          PY
+
+      - name: Restore every original source and reference member and reexecute historical source admission
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/hia-options-original95"
+          python3.12 -I -S -B tests/original35_entry326_v1/prepare.py --output "$root/prepared"
+          python3.12 -I -S -B tests/original35_entry326_v1/check.py --preparation "$root/prepared/preparation.json" --output "$root/evidence/source-controls"
+          python3.12 -I -S -B tests/original35_data_alias_successor_v1/source_controls.py --output "$root/evidence/alias-source-controls.json"
+          python3.12 -I -S -B tests/typed_detach_options2317_v1/check.py --output "$root/evidence/typed-source-controls.json"
+          python3.12 -I -S -B tests/original35_full95_v1/check.py --preparation "$root/prepared/preparation.json" --output "$root/evidence/full95-source-controls"
+
+      - name: Check out the pinned HIA compiler source
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: f33d8da316de8fdf27b504371f1a5310997ff548
+          path: .toolchain/hepta
+          persist-credentials: false
+          fetch-depth: 1
+          filter: blob:none
+          sparse-checkout: |
+            hepta
+            tools
+            examples/hia_bootstrap
+            docs
+
+      - name: Rebuild the pinned compiler and both required native linkers
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/hia-options-original95"
+          python3.12 -I -S -B tools/current_runtime/rankn_toolchain/bootstrap.py --upstream "$GITHUB_WORKSPACE/.toolchain/hepta" --output "$root/toolchain"
+          python3.12 -I -S -B tools/current_runtime/linker_input32_v1/build.py --upstream "$GITHUB_WORKSPACE/.toolchain/hepta" --stack-build "$root/toolchain/hepta-stack-budget" --output "$root/linker32"
+          python3.12 -I -S -B tools/current_runtime/linker_image16_v1/build.py --upstream "$GITHUB_WORKSPACE/.toolchain/hepta" --stack-build "$root/toolchain/hepta-stack-budget" --output "$root/linker16"
+
+      - name: Reconstruct the exact options2317 application and bind every cold artifact
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/hia-options-original95"
+          python3.12 -I -S -B tools/current_runtime/typed_owned_options_training_v1/build.py --compiler "$root/toolchain/hepta-stack-budget/native/stack-module-compiler" --linker "$root/linker32/generator-session-linker32" --linker-image16 "$root/linker16/generator-session-linker-image16" --output "$root/application"
+          python3.12 -I -S -B tests/original35_data_alias_successor_v1/options_build.py --build-report "$root/application/native/build.json" --binary "$root/application/native/heptatorch" --output "$root/evidence/cold-build-before.json"
+
+      - name: Install the pinned reference and copy a complete private interpreter
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/hia-options-original95"
+          evidence="$root/evidence"
+          python3.12 -m venv --copies "$root/installed-reference"
+          oracle="$root/installed-reference/bin/python"
+          oracle_url="$(python3.12 -I -S -B -c 'import json; w=json.load(open("compatibility/pytorch-oracle-lock.json"))["oracle"]["wheel"]; print(w["url"]+"#sha256="+w["sha256"])')"
+          "$oracle" -I -B -m pip download --disable-pip-version-check --no-cache-dir --no-deps --require-hashes --dest "$evidence/wheels" "$oracle_url"
+          "$oracle" -I -B -m pip install --disable-pip-version-check --no-cache-dir --no-compile --dry-run --ignore-installed --only-binary=:all: --report "$evidence/dependency-resolution.json" "$oracle_url" -r compatibility/pytorch-reference-requirements.txt
+          python3.12 -I -S -B tools/strict_private_reference_v1/dependencies.py plan --resolution "$evidence/dependency-resolution.json" --requirements "$evidence/reference-support.lock" --output "$evidence/dependency-plan.json"
+          "$oracle" -I -B -m pip install --disable-pip-version-check --no-cache-dir --no-compile --no-deps --require-hashes --force-reinstall --report "$evidence/support-install.json" -r "$evidence/reference-support.lock"
+          "$oracle" -I -B -m pip install --disable-pip-version-check --no-cache-dir --no-compile --no-deps --require-hashes --force-reinstall --report "$evidence/torch-install.json" "$oracle_url"
+          "$oracle" -I -B -m pip check
+          "$oracle" -I -B tools/strict_private_reference_v1/dependencies.py verify --plan "$evidence/dependency-plan.json" --prefix "$root/installed-reference" --output "$evidence/installed-dependencies.json"
+          python3.12 -I -S -B tools/strict_private_reference_v1/prepare.py --installed-prefix "$root/installed-reference" --wheel "$evidence/wheels/torch-2.15.0+cpu-cp312-cp312-manylinux_2_28_x86_64.whl" --output "$root/private-reference" --manifest "$evidence/private-copy-manifest.json" --report "$evidence/private-preparation.json"
+          "$root/private-reference/bin/python3.12" -I -B tools/strict_private_reference_v1/dependencies.py verify --plan "$evidence/dependency-plan.json" --prefix "$root/private-reference" --output "$evidence/private-dependencies-before.json"
+
+      - name: Prepare the original raw-wheel custody from real installation records
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/hia-options-original95"
+          python3.12 -I -S -B - "$root/evidence" <<'PY'
+          from pathlib import Path
+          import sys
+          evidence = Path(sys.argv[1])
+          target = Path("build")
+          target.mkdir(exist_ok=True)
+          for original, name in (("torch-install.json", "pytorch-install.json"),
+                                 ("support-install.json", "pytorch-reference-support-install.json")):
+              raw = (evidence / original).read_bytes()
+              with (target / name).open("xb") as stream:
+                  stream.write(raw)
+              assert (target / name).read_bytes() == raw
+          # The original strict alias custodian requires singly linked wheel
+          # inputs. Give the older shared custodian its own complete byte copy,
+          # so prepare_installed does not hardlink the selected alias wheel.
+          import shutil
+          wheel = evidence / "wheels/torch-2.15.0+cpu-cp312-cp312-manylinux_2_28_x86_64.whl"
+          with wheel.open("rb") as original, (target / "pytorch-reference-wheel.whl").open("xb") as copied:
+              shutil.copyfileobj(original, copied)
+          assert wheel.stat().st_nlink == (target / "pytorch-reference-wheel.whl").stat().st_nlink == 1
+          assert wheel.read_bytes() == (target / "pytorch-reference-wheel.whl").read_bytes()
+          PY
+          "$root/private-reference/bin/python3.12" -I -B tests/pinned_reference_custody.py --prepare-installed --repository "$GITHUB_WORKSPACE" --wheel "$root/evidence/wheels/torch-2.15.0+cpu-cp312-cp312-manylinux_2_28_x86_64.whl" > "$root/evidence/legacy-installed-preparation.json"
+
+      - name: Collect all unchanged shared references with the actual strict collector role
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/hia-options-original95"
+          python3.12 -I -S -B tests/original35_entry326_v1/collect.py --prefix "$root/private-reference" --output "$root/evidence/shared-references"
+
+      - name: Collect the complete fixed3 data-alias reference with private custody
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/hia-options-original95"
+          python3.12 -I -S -B tests/current_data_alias_v1/collect.py --repository "$GITHUB_WORKSPACE" --prefix "$root/private-reference" --wheel "$root/evidence/wheels/torch-2.15.0+cpu-cp312-cp312-manylinux_2_28_x86_64.whl" --copied-manifest "$root/evidence/private-copy-manifest.json" --output "$root/evidence/alias-reference"
+
+      - name: Execute all original326 requests plus all three view companions and complete physical replay
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/hia-options-original95"
+          python3.12 -I -S -B tests/original35_entry326_v1/qualify.py --build "$root/application/native" --preparation "$root/prepared/preparation.json" --references "$root/evidence/shared-references/collection.json" --alias-reference "$root/evidence/alias-reference" --output "$root/evidence/entry326"
+
+      - name: Execute every required fixed3 alias lifetime on the identical image with full physical replay
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/hia-options-original95"
+          python3.12 -I -S -B tests/original35_data_alias_successor_v1/qualify.py --repository "$GITHUB_WORKSPACE" --binary "$root/application/native/heptatorch" --build-report "$root/application/native/build.json" --reference "$root/evidence/alias-reference" --build-admission "$GITHUB_WORKSPACE/tests/original35_data_alias_successor_v1/options_build.py" --build-admission-sha256 239e648dbe4de75c6a8451e726557e40e00948cc6f4b651da63778e6ed2dbeee --output "$root/evidence/alias-lifetimes"
+
+      - name: Recheck complete cold artifacts private dependencies and every finite result
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/hia-options-original95"
+          "$root/private-reference/bin/python3.12" -I -B tools/strict_private_reference_v1/dependencies.py verify --plan "$root/evidence/dependency-plan.json" --prefix "$root/private-reference" --output "$root/evidence/private-dependencies-after.json"
+          python3.12 -I -S -B tests/original35_data_alias_successor_v1/options_build.py --build-report "$root/application/native/build.json" --binary "$root/application/native/heptatorch" --output "$root/evidence/cold-build-after.json"
+          python3.12 -I -S -B tests/original35_entry326_v1/verify.py --root "$root" --output "$root/evidence/qualification.json"
+
+      - name: Execute every remaining original numeric boundary and allocation child and replay all95
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/hia-options-original95"
+          python3.12 -I -S -B tests/original35_full95_v1/launch.py --build "$root/application/native" --preparation "$root/prepared/preparation.json" --references "$root/evidence/shared-references/collection.json" --alias-reference "$root/evidence/alias-reference" --entries "$root/evidence/entry326/report.json" --entry-qualification "$root/evidence/qualification.json" --output "$root/evidence/full95" --execution "$root/evidence/full95-execution"
+
+      - name: Recheck the complete95 worker all original populations and every actual evidence byte
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/hia-options-original95"
+          "$root/private-reference/bin/python3.12" -I -B tools/strict_private_reference_v1/dependencies.py verify --plan "$root/evidence/dependency-plan.json" --prefix "$root/private-reference" --output "$root/evidence/private-dependencies-full95-after.json"
+          python3.12 -I -S -B tests/original35_data_alias_successor_v1/options_build.py --build-report "$root/application/native/build.json" --binary "$root/application/native/heptatorch" --output "$root/evidence/cold-build-full95-after.json"
+          python3.12 -I -S -B tests/original35_full95_v1/verify.py --root "$root" --output "$root/evidence/full95-qualification.json"
+
+      - name: Preserve complete original inputs actual streams all physical records and partial failures
+        if: always()
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/hia-options-original95"
+          mkdir -p "$root/evidence"
+          includes=()
+          for part in application toolchain linker32 linker16 prepared evidence private-reference; do
+            if [[ -e "$root/$part" ]]; then
+              includes+=(--include "runner-temp/hia-options-original95/$part")
+            fi
+          done
+          if [[ -d "$GITHUB_WORKSPACE/build" ]]; then
+            includes+=(--include workspace/build)
+          fi
+          python3.12 -I -S -B tools/archive_evidence.py --output "$RUNNER_TEMP/hia-options-original95-archive" --root "runner-temp=$RUNNER_TEMP" --root "workspace=$GITHUB_WORKSPACE" "${includes[@]}" --include workspace/tools --include workspace/tests --include workspace/compatibility --include workspace/validation --include workspace/.github/workflows/hia-options-original95.yml
+
+      - name: Upload complete source build reference and replay evidence
+        id: evidence
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: hia-options-original95-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/hia-options-original95-archive
+          if-no-files-found: error
+          compression-level: 6
+          retention-days: 14
+
+      - name: Retry a failed evidence upload once
+        id: evidence-retry
+        if: ${{ always() && steps.evidence.outcome == 'failure' }}
+        continue-on-error: true
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: hia-options-original95-${{ github.run_id }}-${{ github.run_attempt }}-retry
+          path: ${{ runner.temp }}/hia-options-original95-archive
+          if-no-files-found: error
+          compression-level: 6
+          retention-days: 14
+
+      - name: Require finalized complete evidence identity
+        if: always()
+        env:
+          PRIMARY_OUTCOME: ${{ steps.evidence.outcome }}
+          PRIMARY_ID: ${{ steps.evidence.outputs.artifact-id }}
+          PRIMARY_DIGEST: ${{ steps.evidence.outputs.artifact-digest }}
+          RETRY_OUTCOME: ${{ steps.evidence-retry.outcome }}
+          RETRY_ID: ${{ steps.evidence-retry.outputs.artifact-id }}
+          RETRY_DIGEST: ${{ steps.evidence-retry.outputs.artifact-digest }}
+        run: |
+          set -euo pipefail
+          if [[ "$PRIMARY_OUTCOME" == success && "$PRIMARY_ID" =~ ^[1-9][0-9]*$ && "$PRIMARY_DIGEST" =~ ^[0-9a-f]{64}$ ]]; then
+            artifact_id="$PRIMARY_ID"
+            artifact_digest="$PRIMARY_DIGEST"
+          elif [[ "$RETRY_OUTCOME" == success && "$RETRY_ID" =~ ^[1-9][0-9]*$ && "$RETRY_DIGEST" =~ ^[0-9a-f]{64}$ ]]; then
+            artifact_id="$RETRY_ID"
+            artifact_digest="$RETRY_DIGEST"
+          else
+            printf 'Complete original95 evidence lacks a finalized artifact identity.\n' >&2
+            exit 1
+          fi
+          printf 'Exact options2317 original95 evidence: artifact %s, SHA-256 %s.\n' "$artifact_id" "$artifact_digest" >> "$GITHUB_STEP_SUMMARY"
+          printf 'Qualification requires every prior gate: complete original F64 48 and Half 47 child populations, all 2,706,390 original numeric input values, all326 original entry requests, every original numerical and Owner predicate, all six allocation failure/recovery controls, three original view companions, every fixed3 alias lifetime, complete physical replay, actual worker custody, and every exact cold artifact. Full Original35 and the full PyTorch rewrite remain unqualified.\n' >> "$GITHUB_STEP_SUMMARY"
