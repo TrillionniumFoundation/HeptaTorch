@@ -1,0 +1,9 @@
+# Complete current source admission for original F64 no-AD1124
+
+Source admission v3 actually exited0 with complete stdout/stderr EOF. The full2019 source is fixed0fe1797f…; all800 predecessor definitions are classified (726 identical,74 changed), all1219 new definitions are retained in the forward roundtrip, and the complete800-entry declaration permutation is pinned rather than assumed unchanged. The complete frozen800 source is restored byte for byte, followed by the unchanged original800→797 inverse and original frozen source-domain proof. This structural inverse is not a claim of whole-runtime semantic equality.
+
+All9 calls outside the aggregate resolve to the9 exact exported definitions in the actual23515B rng03 source7c32981c… and real29384B objectd462d241… from the same build. Full117-artifact and complete ancestry admission remains mandatory in the actual profile. Both the initial order failure and the second missing-support-module assumption failure are retained with complete producer sources and actual process receipts; neither is relabelled PASS.
+
+The derived runner has exactly3 declared edits: its complete profile function and2 runtime identity constants. All5 other original functions,1124 inputs,1175 sessions,19 protocol expectations and numerical/Owner/transport/pure-replay predicates remain unchanged. The complete generated runner SHA is8abb8cf8666c859d68038031efa24b426b2cc34a186d13a9905bac263fc868c5.
+
+The new driver invokes the unchanged process-tree supervisor, retains all original failures and full streams, and rebinds all117 artifacts/ancestors and all17482 private files after execution. It releases the shared private-reference lock after the actual reference child and full private-file readback, before the remaining native work. Actual runtime qualification is pending; scope is rank<=4, F64, no AD.

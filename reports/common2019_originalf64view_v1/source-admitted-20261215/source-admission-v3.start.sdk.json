@@ -1,0 +1,36 @@
+{
+  "audit_recorded": true,
+  "job": {
+    "args": [
+      "-I",
+      "-S",
+      "-B",
+      "-c",
+      "import ast,hashlib,json,sys,types,traceback\nfrom pathlib import Path\ndata=json.load(sys.stdin)\nsource=Path(\"/data/heptatorch-1b03-f64-view-common2019-src-v1\")\nout=Path(\"/data/heptatorch-1b03-f64-view-source-admission-v3\");out.mkdir(exist_ok=False)\nprevious=Path(\"/data/heptatorch-1b03-f64-view-source-admission-v2\")\nsaved=previous/\"exact-producer\";saved.mkdir(exist_ok=False)\ndef bind(path,pin=None):\n b=Path(path).read_bytes()\n if pin is not None:assert hashlib.sha256(b).hexdigest()==pin,(str(path),\"sha256\")\n return b\ndef load(path,name):\n m=types.ModuleType(name);m.__file__=str(path);sys.modules[name]=m\n exec(compile(bind(path),str(path),\"exec\",dont_inherit=True,optimize=0),m.__dict__)\n return m\nfor relative,text in data[\"previous_files\"].items():\n b=bind(source/relative);assert b==text.encode(),relative\n p=saved/relative;p.parent.mkdir(parents=True,exist_ok=True);p.write_bytes(b)\n(saved/\"generated-run.py\").write_bytes(bind(source/\"tests/f64_view/run.py\"))\nfor relative,text in data[\"updated_files\"].items():\n p=source/relative;p.write_bytes(text.encode());p.chmod(0o644)\n if p.suffix==\".py\":ast.parse(text,filename=str(p))\nresult=dict(status=\"FAIL\",native_executed=False,Torch_executed=False)\ntry:\n adapter=load(source/\"tests/common2019_originalf64view_v1/runner_adapter.py\",\"f64_runner_adapter_v3\")\n original=bind(source/\"tests/common2019_originalf64view_v1/original_run.py\",adapter.ORIGINAL_RUN_SHA)\n actual=adapter.adapt(original);(source/\"tests/f64_view/run.py\").write_bytes(actual)\n relation=adapter.verify(original,actual)\n (out/\"runner-inverse.json\").write_text(json.dumps(relation,sort_keys=True,indent=2)+\"\\n\")\n m=load(source/\"tools/current_runtime/f64_view_common2019_v1/source_paths.py\",\"f64_source_proof_v3\")\n build=Path(\"/home/qian-qi/heptatorch-1b03-typed-vjp-src/common216-v2-b/native\")\n proof=m.prove(bind(build/\"runtime.hepta\",m.SOURCE),bind(source/\"original800/runtime.hepta\",m.ORIGINAL),bind,build)\n (out/\"source-proof.json\").write_text(json.dumps(proof,sort_keys=True,indent=2)+\"\\n\")\n inventory={p:dict(bytes=len(bind(source/p)),sha256=hashlib.sha256(bind(source/p)).hexdigest()) for p in set(data[\"previous_files\"])|set(data[\"updated_files\"])|{\"tests/f64_view/run.py\"}}\n result=dict(status=\"PASS_COMPLETE_CURRENT_F64_NOAD_SOURCE_ADMISSION\",runner_inverse=relation,source_sha256=proof[\"source_sha256\"],original_source_sha256=proof[\"original_source_sha256\"],whole2019_to800_structural_inverse_exact=proof[\"whole2019_to800_structural_inverse_exact\"],whole800_to2019_structural_roundtrip_exact=proof[\"whole800_to2019_structural_roundtrip_exact\"],original800_to797=True,complete_declaration_permutation_bound=True,complete_exported_support_binding=proof[\"complete_exported_support_binding\"],unchanged_original_functions=proof[\"unchanged_original_functions\"],changed_original_functions=len(proof[\"changed_original_functions\"]),added_functions=len(proof[\"added_functions\"]),producer_inventory=inventory,native_executed=False,Torch_executed=False)\nexcept BaseException as e:\n result[\"error\"]=dict(type=type(e).__name__,message=str(e),traceback=traceback.format_exc())\n(out/\"report.json\").write_text(json.dumps(result,sort_keys=True,indent=2)+\"\\n\")\nprint(json.dumps({k:v for k,v in result.items() if k!=\"producer_inventory\"},sort_keys=True))\nraise SystemExit(0 if result[\"status\"]==\"PASS_COMPLETE_CURRENT_F64_NOAD_SOURCE_ADMISSION\" else 1)\n"
+    ],
+    "created_unix_ms": 1797335976177,
+    "cwd": null,
+    "env_keys": [],
+    "executable": "/usr/bin/python3.12",
+    "execution_mode": "operator",
+    "host": "desktop",
+    "id": "1a2799288f1-10ced-1d552",
+    "idempotency_key": "heptatorch-1b03-originalf64view-current-source-admission-20261215-v3",
+    "launch_error": null,
+    "launch_state": "launched",
+    "remote_job_dir": "/home/qian-qi/.local/state/hepta-runtime-mac-worker/jobs/1a2799288f1-10ced-1d552",
+    "request_digest": "e79d4225d32800fcc3d2fd1a302b8c7f2051aecba93a4880dffe1349dd21223e",
+    "request_fingerprint": 16689568524328763644,
+    "ssh_target": "desktop-ts",
+    "system_jobctl": false,
+    "unit": "hepta-runtime-job-1a2799288f1-10ced-1d552"
+  },
+  "launch": {
+    "backend": "systemd",
+    "launcher_pid": null,
+    "ok": true,
+    "unit": "hepta-runtime-job-1a2799288f1-10ced-1d552"
+  },
+  "local_record_pending": false,
+  "reused": false
+}

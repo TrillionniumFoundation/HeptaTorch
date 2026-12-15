@@ -77,7 +77,7 @@ def block(body, name):
 def has(body, text):
     require(text.encode() in body, "exact reviewed expression: " + text)
 
-def prove(actual_source, original_source, bind):
+def prove(actual_source, original_source, bind, build):
     bind(Path(__file__).resolve())
     require(type(actual_source) is bytes and sha(actual_source) == SOURCE, "actual whole2019 source")
     require(type(original_source) is bytes and sha(original_source) == ORIGINAL and len(original_source) == 2664217,
@@ -89,13 +89,53 @@ def prove(actual_source, original_source, bind):
     unchanged = [n for n in old if n not in changed]
     added = [n for n in current if n not in old]
     require(len(unchanged) == 726 and len(added) == 1219, "complete structural populations")
-    require([n for n in current if n in old] == list(old), "every original declaration retains original order")
+    permutation = json.loads(bind(Path(__file__).with_name("declaration-permutation.json"),
+        "79e534fce60cc8cd2f28cd572fabdae8a002c7cf4f2d71cec8c86466f107e13b"))
+    require(permutation["schema"] == "heptatorch.common2019.frozen800.complete-declaration-permutation.v1"
+            and permutation["source_sha256"] == SOURCE and permutation["original_source_sha256"] == ORIGINAL
+            and permutation["original_functions"] == 800 and permutation["current_functions"] == 2019,
+            "exact source-bound complete declaration permutation")
+    original_order = list(old)
+    current_original_order = [n for n in current if n in old]
+    order = permutation["original_indices_in_current_order"]
+    require(len(order) == 800 and all(type(i) is int for i in order) and sorted(order) == list(range(800))
+            and permutation["original_order"] == original_order
+            and permutation["current_original_declaration_order"] == current_original_order
+            and [original_order[i] for i in order] == current_original_order,
+            "all800 declarations mapped exactly, without dropping or duplicating any original definition")
     restored = HEADER + b"".join(old[n] if n in changed else current[n] for n in old)
     require(restored == original_source, "whole2019-to800 structural inverse")
     forward = HEADER + b"".join(current[n] if n in added or n in changed else old[n] for n in current)
     require(forward == actual_source, "whole800-to2019 structural roundtrip")
     callees = {n:sorted(set(x.decode() for x in re.findall(rb'"function":"([^"]+)"',b))) for n,b in current.items()}
-    require(all(set(v) <= set(current) for v in callees.values()), "all HIA callees resolve in this image")
+    external = sorted(set().union(*(set(v) for v in callees.values())) - set(current))
+    expected_external = ["cg_putw","rng_next","rng_next64","rng_restore","rng_seed","rng_unit32","rng_unit64","round_bf16","round_f16"]
+    require(external == expected_external, "exact complete nine exported support callees")
+    build = Path(build).resolve(strict=True)
+    build_report = json.loads(bind(build / "build.json"))
+    require(build_report["source_sha256"] == SOURCE
+            and build_report["native_sha256"] == "babf7da52f792343832492dd0e0134bf879a04d29e268cc67dcc3d630268584c",
+            "support unit belongs to the exact current source and native image")
+    support_rows = [row for row in build_report["units"] if row["name"] == "rng03"]
+    require(len(support_rows) == 1, "one actual linked rng03 support unit")
+    support_row = support_rows[0]
+    require(support_row["source_sha256"] == "7c32981c916bc277e16221cce1c3dd2381ce0018642e21b20836d861cf585865"
+            and support_row["functions"] == 18 and support_row["compiler_exit"] == 0,
+            "complete original support source and real compile result")
+    support = bind(build / "rng03.hepta", support_row["source_sha256"])
+    support_functions = list(re.finditer(rb"^fn ([A-Za-z_][A-Za-z0-9_]*)\([^\n]*\n[\s\S]*?^end\n", support, re.M))
+    exports = re.findall(rb"^exports\(([^)]*)\)\n", support, re.M)
+    require(len(support_functions) == 18 and len(exports) == 1
+            and sorted(exports[0].decode().split(",")) == expected_external
+            and set(expected_external) <= {m[1].decode() for m in support_functions},
+            "every external call resolves to a complete actual exported HIA definition")
+    object_paths = [p for p in build.iterdir() if p.is_file() and p.name.startswith("rng03")
+                    and p.stat().st_size == support_row["object_bytes"]]
+    require(len(object_paths) == 1, "one complete actual support object")
+    support_object = bind(object_paths[0], support_row["object_sha256"])
+    support_binding = dict(source=identity(support),object=identity(support_object),
+        object_name=object_paths[0].name,exports=external,functions=18,
+        full_current117_artifact_and_link_binding_required_in_profile=True)
     pins = json.loads(bind(Path(__file__).with_name("function-pins.json")))
     for n,pin in pins.items():
         require(identity(current[n]) == pin["current"], "whole actual reviewed body: " + n)
@@ -200,10 +240,11 @@ def prove(actual_source, original_source, bind):
         source_sha256=SOURCE,original_source_sha256=ORIGINAL,functions=2019,original_functions=800,
         unchanged_original_functions=726,changed_original_functions=changed,added_functions=added,
         whole2019_to800_structural_inverse_exact=True,whole800_to2019_structural_roundtrip_exact=True,
+        complete_original_declaration_permutation=permutation,
         complete_original800_to797_inverse=oldproof,restored_original800_domain_proof=oldroute,
         complete_original_function_inventory={n:dict(original=identity(old[n]),actual=identity(current[n])) for n in old},
         complete_added_function_inventory={n:identity(current[n]) for n in added},
-        reviewed_current_routes=relations,
+        reviewed_current_routes=relations, complete_exported_support_binding=support_binding,
         original_F64_command111_constructor_and_all_arguments_retained=True,F64_width8_offset_limit_retained=True,
         F64_tagged_empty_descriptor_and_Owner_validator_unchanged=True,all8_current_Owner_layout_bodies_equal_frozen800=True,
         inline_private_root_declaration_alias_inverse_exact=True,dtype4_raw_metadata_encoder_unchanged=True,
