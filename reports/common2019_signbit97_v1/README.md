@@ -1,19 +1,23 @@
-# Original Signbit97 on actual current2019 — execution in progress
+# Original Signbit97 on actual current2019 — second strict attempt running
 
-This commit publishes the complete source-preparation and execution code before runtime qualification. It does **not** claim a passing Signbit97 gate.
+The repaired complete original gate is executing as durable job `1a27a62f27e-10ced-1dd3d`. The first attempt remains FAIL. No Signbit97 runtime PASS or additional original35 case is claimed by this source publication.
 
-The six original Signbit producers are recovered byte-for-byte from commit `3bc597535a2ae28accddfaa514e4490d0933196a`. The current2019 overlay changes only the runner's source-admission `profile`; every original main/qualifier body, all97 numeric cases, all13 packet controls, all6 successful and6 failed FE transaction recipes, both actual allocation recoveries, and the original300-second strict-reference deadline are retained. The historical800 source inverse and the entire actual2019 predicate route are proved, including the unshadowed opcode126.
+## Fixed original prerequisite
 
-The prepared repository has503 bound source/resource files. Derivation SHA256: `aed35870c78c6b1fba5bf00fe9902cc456f4bec0910f1bb87143295e182ee272`. Original source-admission proof SHA256: `f289b59eb27e45049ad9754c5de9cc8e327424ca308f29214078d68f9ce9009c`.
+The first actual strict-reference child reached the original capture routine and failed because the compact source package omitted `compatibility/pytorch-reference-requirements.txt`. It executed zero native sessions. Both complete reference-environment checks and the full17,482-file private,12,567-file installed snapshot,117-artifact build/ancestry and all503 source-file before/after checks still passed. The exact failed report, full original streams and authoritative durable failure are retained unchanged here.
 
-The exact original pinned-reference custodian has already prepared all12,567 installed wheel members (751,277,549 bytes) in a private, singly linked snapshot. Its actual supervised child and an independent complete read both passed. This preparation executed no Torch numeric operation or HIA native case. Authority is retained in this directory.
+The new source scope restores the original447-byte file from fixed commit `3bc597535a2ae28accddfaa514e4490d0933196a`, Git blob `ca2a75b08583618df47b76febea18e00bf104e80`, SHA256 `cd49cdce73d64b096d08b346f171d13c29fd1c40b40e3845383b05c9ac4a0b89`. All existing503 file bytes/modes remain unchanged; the repaired scope has504. Derivation SHA256: `34b2ad3807e92a82cc605b2556208ba39ddd6d1c4541cfed9248df2af7e17974`.
 
-Execution `1a27a4bdcaf-10ced-1dc14` is using the complete official NumPy private installation. The driver preserves the full original14,947,197-byte manifest, verifies its official pip record, and explicitly projects the two recorded source-identity schemas for the **unchanged** original full-wheel/independent-inode checker. This projection is a new file, not the original manifest. All17,482 private files, all12,567 snapshot members, all117 current build artifacts and complete source ancestry are bound before and after. No private installation, wheel, original manifest or shared checkout is modified.
+The original custodian has already prepared and independently reread the new complete12,567-member installed snapshot:751,277,549 bytes, unique singly linked files, no Torch numeric operation in preparation. Snapshot inventory SHA256: `c98e0df8ef029b516703f97be6c9be10ff1323b2f781078cdae3471f42c309f2`.
 
-The original controls still exercise historical unknown opcodes125 and127. Their current outcomes will be retained as actual test results; no success is assumed. Any protocol-successor adaptation will be explicit and preserve the full failing run.
+## Unchanged complete gate
 
-Current executing source: `0fe1797f90f92ea68f64faf1b635b0972cf518cc8cb9cf1981cb370df2fb4eb6`.
-Current native image: `babf7da52f792343832492dd0e0134bf879a04d29e268cc67dcc3d630268584c`.
-Whole build: `1d921763bdf6b848bfb155420547b9466716cfdf7dadbab2a726f1d9b5f9dbae`.
+All97 numeric cases,13 packet controls,6 successful and6 failed FE transaction recipes,2 actual allocation recoveries and the106-session denominator remain present. The only source-admission overlay is the runner's profile, backed by the exact full current2019-to-historical800 inverse and unchanged signbit predicate route. Every original main/qualifier body, reference producer, numerical comparison, Owner predicate and300-second strict-reference deadline remains unchanged in this attempt. No local or exploratory reference flag is used.
 
-The original35 denominator remains35 groups/16,365 cases. This preparation adds zero qualified groups or cases. Complete PyTorch native declaration, derivative-contract and subsystem closure remains HOLD.
+The driver binds the entire genuine official NumPy installation manifest and its official pip report, explicitly projects both original source-identity schemas for the unchanged full-wheel/independent-inode checker, and verifies all17,482 private files plus all original build/source/snapshot inputs before and after. The projection is a separate file; the original manifest and installation are never modified.
+
+The initial source-only preparation, original source files and its successful installed-snapshot preparation remain available in the earlier commit and retained files. The original125/127 negative-control operands are still intact in the current execution; their actual complete test outcome will be preserved.
+
+Source `0fe1797f90f92ea68f64faf1b635b0972cf518cc8cb9cf1981cb370df2fb4eb6`; native `babf7da52f792343832492dd0e0134bf879a04d29e268cc67dcc3d630268584c`; complete build `1d921763bdf6b848bfb155420547b9466716cfdf7dadbab2a726f1d9b5f9dbae`.
+
+Original35 remains35 groups/16,365 cases. Complete PyTorch declaration/derivative/subsystem closure remains HOLD.
