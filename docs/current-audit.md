@@ -9,6 +9,14 @@
 
 
 
+## Saved60001＋narrow_copy60002共同2303及自身42对象cold（提交批次248）
+
+[共同实现和全部原件](../evidence/typed-saved-narrow2303-main7fbd-source-v1/README.md)以2296为父，接入六个逐字narrow体并整函数委托原command。候选7187397字节／20dcabfcdd51ff619f20cce4f2eb3c7cbb53264b71904d0a3443a60c5e699c1f；2295父体不变，完整逆回2296和独立2269。实际2303函数／24661块／100102指令／42单元；原typed checker八新改体实际0。ROOT重核所有体、registry逆及14shared-admission因果体，四完整parser/RNG/Owner输入匹配固定main7fbd已核树。
+
+自身42新对象＋link共43工具及outer实际0，双EOF、无forced cleanup；ELF8781824字节／2a153c1cb2546d8a3a06f4df8e61e3a42b035824ed0394b2857688e518c08c49。ROOT只读session90895→dff16a实际0：18原片、213原文件70849796字节、132产物及43完整进程input/stdout/stderr关系全核。16MiB image／32MiB input／8MiB stack和16参数／3结果限制不变。
+
+Saved F32 AD leaf不会进入rank>4／dtype5或6的typed momentum；noAD narrow应拒绝7。共享Owner／Version回滚、两释放顺序、kind3／220／221／family同ELF实测仍开放。原2296首例失败、后继stdout PASS／outer137及原目录丢失保持；旧2276有限结果不转移。默认800／15及完整合同0／2590、0／688、0／17保持。
+
 ## narrow_copy60002独立2276 HIA源码、cold和72×2有限native（提交批次247）
 
 [完整实现与原件](../evidence/rankn-narrow-copy60002-own2276-v1/README.md)发布33份原生产源和完整7105735字节聚合，固定main7fbd的2269父端点，候选SHA256bac325283d202f6c1f65a5fdcce14d8ee56ba09c630028fcb9e5215dca0d8125。2268非dispatcher体逐字不变，原command完整委托，新增七函数／完整父逆。源码2276函数／24379块／98739指令／41单元；CPU六dtype、rank1–64、noAD forward，独立连续Storage和Version。正负dim及start先于length的精确错误顺序保持；Bool连续源原字节和非连续源转连续逻辑0/1分别处理，官方reader不归一化。AD/out/symbolic/sparse/accelerator未实现。

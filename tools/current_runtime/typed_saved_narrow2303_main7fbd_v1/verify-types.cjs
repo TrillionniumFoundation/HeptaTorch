@@ -1,0 +1,13 @@
+"use strict";
+const fs=require("fs"),crypto=require("crypto"),check=require("./typed-ssa-check.js");
+const source=fs.readFileSync(process.argv[2],"utf8"),report=JSON.parse(fs.readFileSync(process.argv[3],"utf8"));
+if(crypto.createHash("sha256").update(source).digest("hex")!==report.source.sha256)throw Error("whole candidate");
+const matches=[...source.matchAll(/^fn (\w+)\([^\n]*\n[\s\S]*?^end\n/gm)],all=Object.fromEntries(matches.map(m=>[m[1],m[0]]));
+if(matches.length!==2303||Object.keys(all).length!==matches.length||"hia-asm.v1 hepta.hia.program.v8 heptatorch_runtime\n"+matches.map(m=>m[0]).join("")!==source)throw Error("whole2303");
+const selected=[...report.replaced,...report.added];
+if(new Set(selected).size!==8||report.replaced.join()!=="command")throw Error("eight changed or new bodies");
+const result=check(all,selected);result.selected=selected;result.source=report.source;
+result.mode="SOURCE_ONLY_ORIGINAL_TYPED_CHECKER";
+fs.writeFileSync(process.argv[4],JSON.stringify(result,null,2)+"\n",{flag:"wx"});
+console.log(JSON.stringify({status:result.errors.length?"FAIL":"PASS",...result.result,error_count:result.errors.length}));
+if(result.errors.length)process.exitCode=1;
