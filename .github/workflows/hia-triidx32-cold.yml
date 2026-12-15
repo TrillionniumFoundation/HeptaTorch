@@ -1,0 +1,125 @@
+name: Native Int32 triangular index cold construction
+on:
+  push:
+    branches: [main, hia/continuation-20261215]
+    paths:
+      - .github/workflows/hia-triidx32-cold.yml
+      - tools/current_runtime/rankn_triidx32_v1/**
+  workflow_dispatch: {}
+permissions:
+  contents: read
+concurrency:
+  group: hia-triidx32-cold-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  complete-cold-source:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    env:
+      PYTHONDONTWRITEBYTECODE: "1"
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+          filter: blob:none
+          sparse-checkout: |
+            tools
+            tests
+            compatibility
+            validation
+            .github/workflows
+      - name: Preflight complete Int32 sources and exact original builder inverse
+        run: |
+          set -euo pipefail
+          python3.12 -I -S -B - <<'PY'
+          import ast, hashlib, importlib.util, json
+          from pathlib import Path
+          root = Path("tools/current_runtime/rankn_triidx32_v1")
+          sources = sorted(root.glob("*.py"))
+          assert {p.name for p in sources} == {"compose.py", "derive.py", "build.py"}
+          for path in sources:
+              compile(path.read_bytes(), str(path), "exec", dont_inherit=True, optimize=0)
+          spec = importlib.util.spec_from_file_location("int32_original_builder_preflight", root / "derive.py")
+          helper = importlib.util.module_from_spec(spec)
+          spec.loader.exec_module(helper)
+          body, proof = helper.derive()
+          assert proof["whole_original_source_inverse"]
+          compile(body, "int32-entire-derived-build", "exec", dont_inherit=True, optimize=0)
+          ledger = json.loads((root / "source-edits.json").read_bytes())
+          assert len(ledger["files"]) == 9 and ledger["new_dtype_id"] == 7 and ledger["new_width"] == 4
+          print("PASS_INT32_COMPLETE_BUILDER_AND_SOURCE_PREFLIGHT_ONLY")
+          PY
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: f33d8da316de8fdf27b504371f1a5310997ff548
+          path: .toolchain/hepta
+          persist-credentials: false
+          fetch-depth: 1
+          filter: blob:none
+          sparse-checkout: |
+            hepta
+            tools
+            examples/hia_bootstrap
+            docs
+      - name: Rebuild the pinned native compiler and both linkers
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/hia-triidx32"
+          mkdir -p "$root/evidence"
+          git rev-parse HEAD > "$root/evidence/repository-commit.txt"
+          python3.12 -I -S -B tools/current_runtime/rankn_toolchain/bootstrap.py --upstream "$GITHUB_WORKSPACE/.toolchain/hepta" --output "$root/toolchain"
+          python3.12 -I -S -B tools/current_runtime/linker_input32_v1/build.py --upstream "$GITHUB_WORKSPACE/.toolchain/hepta" --stack-build "$root/toolchain/hepta-stack-budget" --output "$root/linker32"
+          python3.12 -I -S -B tools/current_runtime/linker_image16_v1/build.py --upstream "$GITHUB_WORKSPACE/.toolchain/hepta" --stack-build "$root/toolchain/hepta-stack-budget" --output "$root/linker16"
+      - name: Reconstruct the complete I64 ancestor and cold-build the Int32 image twice
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/hia-triidx32"
+          python3.12 -I -S -B tools/current_runtime/rankn_triidx32_v1/build.py --compiler "$root/toolchain/hepta-stack-budget/native/stack-module-compiler" --linker "$root/linker32/generator-session-linker32" --linker-image16 "$root/linker16/generator-session-linker-image16" --output "$root/application" --timeout 3600
+          python3.12 -I -S -B - "$root/application" <<'PY'
+          import json, sys
+          from pathlib import Path
+          app = Path(sys.argv[1])
+          report = json.loads((app / "report.json").read_bytes())
+          assert report["status"] == "PASS_INT32_TRIANGLE_INDICES_PAIRED_COLD_BUILD_ONLY"
+          assert report["functions"] == 2320
+          assert report["complete_parent_inverse"] and report["complete_products_identical"]
+          assert report["all_inputs_unchanged"] and not report["native_application_executed"]
+          assert not report["runtime_qualified"] and not report["full_pytorch_rewrite_complete"]
+          print(json.dumps({k: report[k] for k in ("status", "functions", "source", "native_sha256", "paired_artifacts")}))
+          PY
+      - name: Preserve complete sources, cold products, process streams and partial failures
+        if: always()
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/hia-triidx32"
+          mkdir -p "$root/evidence"
+          includes=()
+          for part in toolchain linker32 linker16 application evidence; do
+            if [[ -e "$root/$part" ]]; then
+              includes+=(--include "runner-temp/hia-triidx32/$part")
+            fi
+          done
+          python3.12 -I -S -B tools/archive_evidence.py --output "$RUNNER_TEMP/hia-triidx32-archive" --root "runner-temp=$RUNNER_TEMP" --root "workspace=$GITHUB_WORKSPACE" "${includes[@]}" --include workspace/tools --include workspace/tests --include workspace/compatibility --include workspace/validation --include workspace/.github/workflows/hia-triidx32-cold.yml
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        id: evidence
+        if: always()
+        with:
+          name: hia-triidx32-cold-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/hia-triidx32-archive
+          if-no-files-found: error
+          compression-level: 6
+          retention-days: 14
+      - name: Require finalized cold evidence identity
+        if: always()
+        env:
+          ARTIFACT_ID: ${{ steps.evidence.outputs.artifact-id }}
+          ARTIFACT_DIGEST: ${{ steps.evidence.outputs.artifact-digest }}
+        run: |
+          set -euo pipefail
+          [[ "$ARTIFACT_ID" =~ ^[1-9][0-9]*$ && "$ARTIFACT_DIGEST" =~ ^[0-9a-f]{64}$ ]]
+          printf 'Int32 source/cold evidence: artifact %s, SHA-256 %s. Native differential qualification remains required.\n' "$ARTIFACT_ID" "$ARTIFACT_DIGEST" >> "$GITHUB_STEP_SUMMARY"
