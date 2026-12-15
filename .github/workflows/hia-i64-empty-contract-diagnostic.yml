@@ -1,0 +1,74 @@
+name: Read complete original1396 I64 empty-layout contract evidence
+on:
+  push:
+    branches:
+      - main
+      - hia/continuation-20261215
+    paths:
+      - tools/current_runtime/rankn_i64_empty_contract_diagnostic_v1/read.py
+      - .github/workflows/hia-i64-empty-contract-diagnostic.yml
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hia-i64-empty-contract-diagnostic-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  read-whole-original-contract:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Sparse checkout only the fixed original archive and this reader
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          fetch-depth: 1
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /tools/current_runtime/rankn_i64_empty_contract_diagnostic_v1/read.py
+            /tools/current_runtime/rankn_i64_empty_layout_v1/evidence/archive-manifest.json
+            /tools/current_runtime/rankn_i64_empty_layout_v1/evidence/archive-members.json.gz
+            /tools/current_runtime/rankn_i64_empty_layout_v1/evidence/actual-records.tar.xz.part00
+            /tools/current_runtime/rankn_i64_empty_layout_v1/evidence/actual-records.tar.xz.part01
+            /tools/current_runtime/rankn_i64_empty_layout_v1/evidence/actual-records.tar.xz.part02
+            /tools/current_runtime/rankn_i64_empty_layout_v1/evidence/actual-records.tar.xz.part03
+            /tools/current_runtime/rankn_i64_empty_layout_v1/evidence/corrected-native.json
+            /tools/current_runtime/rankn_i64_empty_layout_v1/evidence/corrected-replay.json
+            /tests/rankn_i64_default_binary/huge_empty_reference.py
+            /tests/rankn_i64_default_binary/collect_huge_empty_reference.py
+            /.github/workflows/hia-i64-empty-contract-diagnostic.yml
+      - name: Admit the whole new reader without importing any retained source
+        run: |
+          set -euo pipefail
+          python3.12 -I -S -B - <<'PY'
+          import ast, hashlib
+          from pathlib import Path
+          path=Path("tools/current_runtime/rankn_i64_empty_contract_diagnostic_v1/read.py")
+          raw=path.read_bytes()
+          assert len(raw)==24650
+          assert hashlib.sha256(raw).hexdigest()=="8f28e9e3b194d4b0ff7823b34631d0a857aa72f4ac13cf18123177c3d4f78c45"
+          tree=ast.parse(raw,filename=str(path))
+          compile(raw,str(path),"exec",dont_inherit=True,optimize=0)
+          allowed={"argparse","gzip","hashlib","io","itertools","json","pathlib","re","struct","tarfile"}
+          imports={alias.name.split(".")[0] for node in ast.walk(tree) if isinstance(node,ast.Import) for alias in node.names}
+          imports|={node.module.split(".")[0] for node in ast.walk(tree) if isinstance(node,ast.ImportFrom)}
+          assert imports==allowed
+          assert isinstance(tree.body[-1],ast.If)
+          assert ast.dump(tree.body[-1],include_attributes=False)==ast.dump(ast.parse('if __name__=="__main__":\n    main()\n').body[0],include_attributes=False)
+          print("PASS_COMPLETE_ORIGINAL1396_READ_ONLY_READER_SOURCE")
+          PY
+      - name: Read every original archive byte and decode original actual I64 B and C
+        run: |
+          set -euo pipefail
+          python3.12 -I -S -B tools/current_runtime/rankn_i64_empty_contract_diagnostic_v1/read.py --evidence tools/current_runtime/rankn_i64_empty_layout_v1/evidence --output "$RUNNER_TEMP/original1396-i64-contract"
+      - name: Upload only read-only original evidence and diagnostic reports
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: original1396-i64-contract-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/original1396-i64-contract
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 30
