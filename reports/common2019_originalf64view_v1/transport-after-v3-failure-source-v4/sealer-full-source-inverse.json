@@ -1,0 +1,61 @@
+{
+  "edits": [
+    {
+      "before": "RAW=TASK/\"raw-publication-v3\"",
+      "after": "RAW=TASK/\"raw-publication-v4\"",
+      "count": 1
+    },
+    {
+      "before": "REMOTE=TASK/\"remote-readback-v3\"",
+      "after": "REMOTE=TASK/\"remote-readback-v4\"",
+      "count": 1
+    },
+    {
+      "before": "OUTPUT=TASK/\"transport-proof-export-v2\"",
+      "after": "OUTPUT=TASK/\"transport-proof-export-v3\"",
+      "count": 1
+    },
+    {
+      "before": "SOURCE_PIN=\"2c1a79b5ae1ffbc7e5dadf60c40309417bbdff1b728c8756535e6b7b268a4e36\"",
+      "after": "SOURCE_PIN=\"a9bc474d117507de9d74d836d93f8c12c5ab0baa18f5979eb6431c9966e7955f\"",
+      "count": 1
+    },
+    {
+      "before": "READER_PIN=\"58a3e1f53d26d74bc09f0f9c7942498fe57dace3766d7159a2c2bde4018e61b9\"",
+      "after": "READER_PIN=\"270ea10b655c62324e91b645469a88c20e3403d53ffcb458a80a3cc92604a9f3\"",
+      "count": 1
+    },
+    {
+      "before": "control-v3/publish_complete_v3.py",
+      "after": "control-v4/publish_complete_v4.py",
+      "count": 2
+    },
+    {
+      "before": "control-v3/readback_complete_v3.py",
+      "after": "control-v4/readback_complete_v4.py",
+      "count": 2
+    },
+    {
+      "before": "authority_root=TASK/\"transport-authority-v3\"",
+      "after": "authority_root=TASK/\"transport-authority-v4\"",
+      "count": 1
+    },
+    {
+      "before": "str(TASK/\"control-v3\"/(\"publish_complete_v3.py\"if phase==\"publication\"else\"readback_complete_v3.py\"))",
+      "after": "str(TASK/\"control-v4\"/(\"publish_complete_v4.py\"if phase==\"publication\"else\"readback_complete_v4.py\"))",
+      "count": 1
+    },
+    {
+      "before": "    observed={x[\"path\"]:x for x in remote[\"files\"]}\n",
+      "after": "    need(pub[\"only_previously_missing_objects_uploaded\"]and pub[\"all_prior_v3_branches_unchanged\"]\n         and pub[\"previous_v3_report_sha256\"]==\"f110e99acc1abdee86d3ebbc95814b22abce9b15e7272b062d3085a3a350194d\"\n         and pub[\"previous_v3_failure_relabelled\"]is False,\"current recovery preserves every actual V3 result\")\n    prior=TASK/\"raw-publication-v3\"\n    prior_raw=bind(prior/\"report.json\");prior_report=json.loads(prior_raw)\n    need(sha(prior_raw)==pub[\"previous_v3_report_sha256\"]and prior_report[\"status\"]==\"PREPARED_COMPLETE_RAW_TREE\"\n         and prior_report[\"error\"]==\"all four independently verified upload branches completed\",\"entire original failed V3 report\")\n    need({x[\"path\"]:{k:x[k]for k in(\"bytes\",\"sha256\",\"git_blob_sha1\")}for x in prior_report[\"staged\"]}\n         =={name:{k:x[k]for k in(\"bytes\",\"sha256\",\"git_blob_sha1\")}for name,x in staged.items()},\n         \"every original347 raw byte is unchanged across recovery\")\n    prior_authority={}\n    for name in(\"launch\",\"authority\",\"complete-streams\"):\n        path=TASK/\"control-v4\"/(\"previous-v3-\"+name+\".sdk.json\")\n        prior_authority[name]=json.loads(bind(path));document(\"retained-failed-v3/\"+name+\".sdk.json\",path)\n    launch,status,streams=(prior_authority[k]for k in(\"launch\",\"authority\",\"complete-streams\"))\n    need(launch[\"launch\"][\"ok\"]and launch[\"job\"][\"host\"]==\"desktop\"\n         and launch[\"job\"][\"executable\"]==\"/usr/bin/python3.12\"\n         and launch[\"job\"][\"args\"]==[\"-I\",\"-S\",\"-B\",str(TASK/\"control-v3/publish_complete_v3.py\"),\"--parent\",pub[\"parent\"]]\n         and launch[\"job\"][\"id\"]==status[\"job_id\"]==streams[\"job_id\"]==\"1a27a9cd468-10ced-1dff1\"\n         and status[\"state\"]==\"failed\"and status[\"exit_code\"]==1 and not status[\"timed_out\"]and not status[\"cancelled\"]\n         and status[\"output_complete\"]and status[\"output_durable\"]and status[\"terminal_publication_confirmed\"]\n         and status[\"log_errors\"]==dict(stdout=None,stderr=None),\"actual V3 failed authority remains failed\")\n    for kind in(\"stdout\",\"stderr\"):\n        s=streams[kind];raw=bytes.fromhex(s[\"bytes_hex\"])\n        need(s[\"offset\"]==0 and s[\"eof\"]and s[\"next_offset\"]==s[\"size\"]==len(raw)\n             ==status[\"log_bytes\"][kind][\"seen\"]==status[\"log_bytes\"][kind][\"stored\"]\n             and status[\"log_synced\"][kind]and not status[\"log_truncated\"][kind],\"all actual original V3 failed process bytes\")\n    need(streams[\"stdout\"][\"size\"]==0 and streams[\"stderr\"][\"size\"]==687,\"entire precise original V3 output\")\n    for path in(prior/\"report.json\",prior/\"prepared.json\",prior/\"shard-plan.json\"):\n        document(\"retained-failed-v3/\"+path.name,path)\n    old_batches=sorted(prior.glob(\"batch-*.json\"));need(len(old_batches)==292,\"all146 original prepared and actual batch receipts\")\n    for path in old_batches:document(\"retained-failed-v3/\"+path.name,path)\n    prior_git=sorted((prior/\"git\").iterdir())\n    need(len(prior_report[\"operations\"])==2294 and len(prior_git)==4588\n         and {p.name for p in prior_git}=={(\"%03d\"%i)+\".\"+k for i in range(2294)for k in(\"stdout\",\"stderr\")},\n         \"all2294 original operations and4588 full Git streams\")\n    for path in prior_git:\n        raw=bind(path);oid=blob(raw);target=PREFIX+\"/retained-failed-v3/git/\"+path.name\n        need({k:identity(raw)[k]for k in(\"bytes\",\"sha256\")}==prior_report[\"operations\"][int(path.stem)][path.suffix[1:]],\n             \"entire original failed Git stream matches its complete receipt\")\n        if oid in known:\n            pin=known[oid];need(identity(raw)=={k:pin[k]for k in(\"bytes\",\"sha256\",\"git_blob_sha1\")},\"complete prior stream equals known original blob\")\n            aliases.append(dict(path=target,source=str(path),published_source=pin[\"path\"],**identity(raw)))\n        else:document(\"retained-failed-v3/git/\"+path.name,path)\n    document(\"retained-failed-v3/publish.py\",TASK/\"control-v3/publish_complete_v3.py\")\n    document(\"retained-failed-v3/all-git-streams-reconstruction.json\",RAW/\"controls/retained-v3-all-git-streams.json\")\n    document(\"publication/only-missing-original-objects.json\",RAW/\"only-missing-original-objects.json\")\n    for label,current_name,old_name,proof_name,old_pin in(\n        (\"publisher\",\"publish_complete_v4.py\",\"publish_complete_v3.py\",\"publisher-source-inverse.json\",\"2c1a79b5ae1ffbc7e5dadf60c40309417bbdff1b728c8756535e6b7b268a4e36\"),\n        (\"reader\",\"readback_complete_v4.py\",\"readback_complete_v3.py\",\"reader-source-inverse.json\",\"58a3e1f53d26d74bc09f0f9c7942498fe57dace3766d7159a2c2bde4018e61b9\")):\n        proof_path=TASK/\"control-v4\"/proof_name;proof=json.loads(bind(proof_path))\n        restored=bind(TASK/\"control-v4\"/current_name).decode()\n        for item in reversed(proof[\"edits\"]):\n            need(restored.count(item[\"after\"])==item[\"count\"],\"whole exact transport inverse edit\")\n            restored=restored.replace(item[\"after\"],item[\"before\"])\n        old_source=bind(TASK/\"control-v3\"/old_name)\n        need(restored.encode()==old_source and sha(old_source)==old_pin,\"whole original transport source recovered exactly\")\n        document(\"publication/\"+label+\"-source-inverse.json\",proof_path)\n        document(\"publication/\"+label+\"-original-source.py\",TASK/\"control-v3\"/old_name)\n    observed={x[\"path\"]:x for x in remote[\"files\"]}\n",
+      "count": 1
+    },
+    {
+      "before": "        all_original_input_files_unchanged=True,inputs=watched,native_executed=False,Torch_executed=False,",
+      "after": "        all_original_input_files_unchanged=True,inputs=watched,native_executed=False,Torch_executed=False,\n        retained_failed_v3_git_streams=len(prior_git),retained_failed_v3_batch_files=len(old_batches),\n        previous_v3_failed_exit_code=1,previous_v3_failure_relabelled=False,whole_current_transport_source_inverses_rechecked=True,",
+      "count": 1
+    }
+  ],
+  "whole_original_source_inverse_required": true,
+  "native_or_transport_execution_claimed": false
+}
