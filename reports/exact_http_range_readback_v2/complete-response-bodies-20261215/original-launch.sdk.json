@@ -1,0 +1,36 @@
+{
+  "audit_recorded": true,
+  "job": {
+    "args": [
+      "-I",
+      "-S",
+      "-B",
+      "-c",
+      "import ast,hashlib,json,shutil,sys,textwrap,types,traceback\nfrom pathlib import Path\np=json.loads(sys.stdin.read());assert sys.orig_argv[-1]==p[\"code\"]\nroot=Path(p[\"output\"]);root.mkdir(exist_ok=False);(root/\"files\").mkdir();(root/\"requests\").mkdir()\ndef ident(b):return dict(bytes=len(b),sha256=hashlib.sha256(b).hexdigest())\nsource=p[\"reader\"].encode();assert ident(source)==dict(bytes=12478,sha256=\"270ea10b655c62324e91b645469a88c20e3403d53ffcb458a80a3cc92604a9f3\")\n(root/\"original-complete-reader.py\").write_bytes(source);(root/\"scope.py\").write_text(p[\"code\"])\ntree=ast.parse(source);main=next(n for n in tree.body if isinstance(n,ast.FunctionDef)and n.name==\"main\")\nfetch=next(n for n in main.body if isinstance(n,ast.FunctionDef)and n.name==\"fetch\")\nlines=source.decode().splitlines(keepends=True);original_fragment=\"\".join(lines[fetch.lineno-1:fetch.end_lineno])\ndedented=textwrap.dedent(original_fragment);assert textwrap.indent(dedented,\"    \")==original_fragment\n(root/\"unchanged-fetch-fragment.py\").write_text(original_fragment)\nns={\"__name__\":\"transport_complete_original_reader\",\"__file__\":str(root/\"original-complete-reader.py\")}\nexec(compile(source,str(root/\"original-complete-reader.py\"),\"exec\",dont_inherit=True,optimize=0),ns)\nns.update(OUTPUT=root,PREFIX=p[\"prefix\"],args=types.SimpleNamespace(commit=p[\"commit\"]))\nexec(compile(ast.fix_missing_locations(ast.Module(body=[fetch],type_ignores=[])),str(root/\"original-complete-reader.py\")+\"::unchanged-fetch\", \"exec\",dont_inherit=True,optimize=0),ns)\nitem=p[\"item\"];before=Path(item[\"source\"]).read_bytes()\nassert ident(before)=={k:item[k]for k in(\"bytes\",\"sha256\")}\nassert hashlib.sha1(b\"blob \"+str(len(before)).encode()+b\"\\0\"+before).hexdigest()==item[\"git_blob_sha1\"]\nassert item[\"path\"]==p[\"prefix\"]+\"/part-000316.xzpart\"\nassert shutil.disk_usage(root).free>1024**3\nreport=dict(status=\"FAIL_SINGLE_COMPLETE_RAW_HTTP_READBACK\",original_reader=ident(source),commit=p[\"commit\"],unchanged_fetch_source_sha256=hashlib.sha256(original_fragment.encode()).hexdigest(),expected=item,scope_only_one_original_blob=True,whole_archive_qualified=False,old_API24_failed=True,old_two_connector_fetch_failures_preserved=True,old_http1_GH_GET_failure_preserved=True,native_executed=False,branch_modified=False)\nstatus=1\ntry:\n result=ns[\"fetch\"]((0,item));report[\"result\"]=result\n assert result[\"status\"]==\"PASS_WHOLE_REMOTE_BLOB\"and ident(Path(result[\"downloaded\"]).read_bytes())==ident(before)\n assert Path(item[\"source\"]).read_bytes()==before and (root/\"original-complete-reader.py\").read_bytes()==source\n report.update(status=\"PASS_SINGLE_ORIGINAL_BLOB_COMPLETE_HTTP_BYTES\",all_remote_bytes_equal_original=Path(result[\"downloaded\"]).read_bytes()==before,all_actual_requests_receipts_and_response_bodies_retained=True,original_source_before_after_unchanged=True,whole_original_fetch_body_unchanged=True)\n status=0\nexcept BaseException as e:report.update(error=repr(e),traceback=traceback.format_exc())\nfinally:ns[\"save\"](root/\"report.json\",report)\nprint(json.dumps({k:report.get(k)for k in(\"status\",\"all_remote_bytes_equal_original\",\"all_actual_requests_receipts_and_response_bodies_retained\",\"error\")},sort_keys=True),flush=True)\nraise SystemExit(status)\n"
+    ],
+    "created_unix_ms": 1797368050315,
+    "cwd": null,
+    "env_keys": [],
+    "executable": "/usr/bin/python3.12",
+    "execution_mode": "operator",
+    "host": "desktop",
+    "id": "1a27b7bf28b-10ced-1e82e",
+    "idempotency_key": "f64-connector316-exact-original-HTTP-fetch-full-body-one-object-v1-20261215",
+    "launch_error": null,
+    "launch_state": "launched",
+    "remote_job_dir": "/home/qian-qi/.local/state/hepta-runtime-mac-worker/jobs/1a27b7bf28b-10ced-1e82e",
+    "request_digest": "902456cb5ee6a110909dfcf15818dbbfa4fb5210d26e6af7b7e84684a1923b3f",
+    "request_fingerprint": 10386522072093729040,
+    "ssh_target": "desktop-ts",
+    "system_jobctl": false,
+    "unit": "hepta-runtime-job-1a27b7bf28b-10ced-1e82e"
+  },
+  "launch": {
+    "backend": "systemd",
+    "launcher_pid": null,
+    "ok": true,
+    "unit": "hepta-runtime-job-1a27b7bf28b-10ced-1e82e"
+  },
+  "local_record_pending": false,
+  "reused": false
+}

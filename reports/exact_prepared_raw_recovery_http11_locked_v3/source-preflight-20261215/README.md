@@ -1,0 +1,7 @@
+# Exact retained raw transport: serial HTTP/1.1 and shared phase lock
+
+This additive publisher restores every original byte of the 18,491-byte `6061e17f…` publisher through eight explicit inverse edits. Source preflight actually passed. It selects HTTP/1.1 and one worker, and holds the existing `/data/heptatorch-1b03-publication-http11.lock` inode across each complete upload phase. The lock is never created or replaced by this tool. Its regular-file, owner, mode, extent, link count and inode checks remain active. Every original blob, complete tree, previous stream, index, lease and remote-ref predicate is retained. The original 1,200-second budget applies to each Git operation after phase-lock acquisition.
+
+F64 noAD1124 and logical192 recovery executions are separate live jobs. This source preflight does not assert that those publications have finished, and no numerical qualification is transferred by the publisher.
+
+The accompanying complete-response evidence retains all actual requests and receipts from two successful twelve-interval HTTP Range readbacks. Each of the 24 complete 524,288-byte response bodies was physically compared with the exact corresponding slice of the already published 6,291,456-byte original blob; the originals remain retained. This is a lossless content-addressed body representation, with explicit offsets and whole-body SHA256, not omitted or sampled response data.

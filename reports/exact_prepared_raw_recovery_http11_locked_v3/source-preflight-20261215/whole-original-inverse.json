@@ -1,0 +1,60 @@
+{
+  "all_original_blob_index_lease_and_ref_checks_preserved": true,
+  "edits": [
+    {
+      "after": "import argparse,concurrent.futures,contextlib,fcntl,hashlib,json,os,re,shutil,stat,subprocess,sys,threading,time,traceback",
+      "before": "import argparse,concurrent.futures,hashlib,json,os,re,shutil,stat,subprocess,sys,threading,time,traceback",
+      "count": 1
+    },
+    {
+      "after": "\n@contextlib.contextmanager\ndef publication_phase(label,out,events):\n    path=Path(\"/data/heptatorch-1b03-publication-http11.lock\")\n    fd=os.open(path,os.O_RDWR|os.O_NOFOLLOW)\n    with os.fdopen(fd,\"r+b\",buffering=0)as stream:\n        original=os.fstat(stream.fileno())\n        key=lambda s:(s.st_dev,s.st_ino,s.st_mode,s.st_size,s.st_nlink,s.st_uid)\n        need(stat.S_ISREG(original.st_mode)and stat.S_IMODE(original.st_mode)==0o600 and original.st_size==0 and original.st_nlink==1 and original.st_uid==os.getuid()and key(path.lstat())==key(original),\"existing ordinary0600 empty shared publication lock\")\n        row=dict(label=label,path=str(path),device=original.st_dev,inode=original.st_ino,wait_started_ns=time.time_ns(),acquired=False,released=False)\n        events.append(row)\n        fcntl.flock(stream.fileno(),fcntl.LOCK_EX)\n        row.update(acquired=True,acquired_ns=time.time_ns())\n        need(key(os.fstat(stream.fileno()))==key(original)==key(path.lstat()),\"same existing lock inode after acquisition\")\n        try:\n            yield\n        finally:\n            row[\"release_started_ns\"]=time.time_ns()\n            try:need(key(os.fstat(stream.fileno()))==key(original)==key(path.lstat()),\"same ordinary lock after complete original phase\")\n            finally:\n                fcntl.flock(stream.fileno(),fcntl.LOCK_UN)\n                row.update(released=True,released_ns=time.time_ns())\n                save(out/(\"publication-lock-%04d.json\"%(len(events)-1)),row)\n\ndef main():\n",
+      "before": "def main():\n",
+      "count": 1
+    },
+    {
+      "after": "\"-c\",\"http.postBuffer=67108864\",\"-c\",\"http.version=HTTP/1.1\"",
+      "before": "\"-c\",\"http.postBuffer=67108864\"",
+      "count": 1
+    },
+    {
+      "after": "operations=[];lock=threading.Lock();publication_lock_events=[]",
+      "before": "operations=[];lock=threading.Lock()",
+      "count": 1
+    },
+    {
+      "after": "prefix=prefix,branch=branch,tree=c[\"expected_tree\"],staged=staged,archive=old[\"archive\"],operations=operations,batch_commits=[],publication_lock_events=publication_lock_events,",
+      "before": "prefix=prefix,branch=branch,tree=c[\"expected_tree\"],staged=staged,archive=old[\"archive\"],operations=operations,batch_commits=[],",
+      "count": 1
+    },
+    {
+      "after": "            for j,item in enumerate(plan[\"items\"]):\n                with publication_phase(\"shard-%02d-object-%04d\"%(number,j),out,publication_lock_events):\n                    need(item[\"path\"]not in seen and item[\"path\"]not in basis,\"only globally missing original object\")\n                    git(\"update-index\",\"--add\",\"--cacheinfo\",\"100644\",item[\"git_blob_sha1\"],item[\"path\"],index=idx)\n                    seen[item[\"path\"]]=item[\"git_blob_sha1\"]\n                    tree=text(\"write-tree\",\"--missing-ok\",index=idx);need(census(tree)==seen,\"complete cumulative branch tree equality\")\n                    commit=git(\"commit-tree\",tree,\"-p\",head,stdin=(\"Retain exact original raw missing object %d in independent shard %d\\n\"%(j,number)).encode(),index=idx).stdout.decode().strip()\n                    row=dict(shard=number,index=j,branch=name,path=item[\"path\"],bytes=item[\"bytes\"],git_blob_sha1=item[\"git_blob_sha1\"],\n                             parent=head,commit=commit,tree=tree,expected_remote=lease,attempts=[],numeric_qualification_transferred=False)\n                    stem=out/(\"shard-%02d-object-%04d\"%(number,j));save(stem.with_suffix(\".prepared.json\"),row)\n                    for attempt in range(4):\n                        need(remote(name)==lease,\"exact prior owned upload ref before every attempt\")\n                        p=git(\"push\",\"--porcelain\",\"--force-with-lease=refs/heads/\"+name+\":\"+(lease or\"\"),\"origin\",commit+\":refs/heads/\"+name,index=idx,check=False)\n                        actual=remote(name);row[\"attempts\"].append(dict(attempt=attempt,push_exit_code=p.returncode,remote_readback=actual))\n                        if actual==commit:break\n                        need(actual==lease,\"no unrelated or unexplained upload ref\")\n                    row.update(push_exit_code=p.returncode,remote_readback=actual);save(stem.with_suffix(\".actual.json\"),row);rows.append(row)\n                    need(actual==commit,\"whole exact missing object commit is reachable\")\n                    head=commit;lease=commit\n",
+      "before": "            for j,item in enumerate(plan[\"items\"]):\n                need(item[\"path\"]not in seen and item[\"path\"]not in basis,\"only globally missing original object\")\n                git(\"update-index\",\"--add\",\"--cacheinfo\",\"100644\",item[\"git_blob_sha1\"],item[\"path\"],index=idx)\n                seen[item[\"path\"]]=item[\"git_blob_sha1\"]\n                tree=text(\"write-tree\",\"--missing-ok\",index=idx);need(census(tree)==seen,\"complete cumulative branch tree equality\")\n                commit=git(\"commit-tree\",tree,\"-p\",head,stdin=(\"Retain exact original raw missing object %d in independent shard %d\\n\"%(j,number)).encode(),index=idx).stdout.decode().strip()\n                row=dict(shard=number,index=j,branch=name,path=item[\"path\"],bytes=item[\"bytes\"],git_blob_sha1=item[\"git_blob_sha1\"],\n                         parent=head,commit=commit,tree=tree,expected_remote=lease,attempts=[],numeric_qualification_transferred=False)\n                stem=out/(\"shard-%02d-object-%04d\"%(number,j));save(stem.with_suffix(\".prepared.json\"),row)\n                for attempt in range(4):\n                    need(remote(name)==lease,\"exact prior owned upload ref before every attempt\")\n                    p=git(\"push\",\"--porcelain\",\"--force-with-lease=refs/heads/\"+name+\":\"+(lease or\"\"),\"origin\",commit+\":refs/heads/\"+name,index=idx,check=False)\n                    actual=remote(name);row[\"attempts\"].append(dict(attempt=attempt,push_exit_code=p.returncode,remote_readback=actual))\n                    if actual==commit:break\n                    need(actual==lease,\"no unrelated or unexplained upload ref\")\n                row.update(push_exit_code=p.returncode,remote_readback=actual);save(stem.with_suffix(\".actual.json\"),row);rows.append(row)\n                need(actual==commit,\"whole exact missing object commit is reachable\")\n                head=commit;lease=commit\n",
+      "count": 1
+    },
+    {
+      "after": "        with publication_phase(\"final-exact-union\",out,publication_lock_events):\n            for attempt in range(4):\n                need(remote(branch)==c[\"final_expected_head\"],\"exact original final branch lease\")\n                p=git(\"push\",\"--porcelain\",\"--force-with-lease=refs/heads/\"+branch+\":\"+c[\"final_expected_head\"],\n                      \"origin\",commit+\":refs/heads/\"+branch,check=False)\n                actual=remote(branch);final[\"attempts\"].append(dict(attempt=attempt,push_exit_code=p.returncode,remote_readback=actual))\n                if actual==commit:break\n                need(actual==c[\"final_expected_head\"],\"no unrelated final branch mutation\")\n            final.update(push_exit_code=p.returncode,remote_readback=actual);save(out/\"final-actual.json\",final)\n            need(actual==commit,\"actual complete union final remote identity\")\n",
+      "before": "        for attempt in range(4):\n            need(remote(branch)==c[\"final_expected_head\"],\"exact original final branch lease\")\n            p=git(\"push\",\"--porcelain\",\"--force-with-lease=refs/heads/\"+branch+\":\"+c[\"final_expected_head\"],\n                  \"origin\",commit+\":refs/heads/\"+branch,check=False)\n            actual=remote(branch);final[\"attempts\"].append(dict(attempt=attempt,push_exit_code=p.returncode,remote_readback=actual))\n            if actual==commit:break\n            need(actual==c[\"final_expected_head\"],\"no unrelated final branch mutation\")\n        final.update(push_exit_code=p.returncode,remote_readback=actual);save(out/\"final-actual.json\",final)\n        need(actual==commit,\"actual complete union final remote identity\")\n",
+      "count": 1
+    },
+    {
+      "after": "c[\"shards\"]==1",
+      "before": "1<=c[\"shards\"]<=8",
+      "count": 1
+    }
+  ],
+  "executed": {
+    "bytes": 20389,
+    "sha256": "58571001883f9df762006b96f5c2d58e31b3103da5f7076169ccd4dbf8ec8eb8"
+  },
+  "existing_shared_lock": "/data/heptatorch-1b03-publication-http11.lock",
+  "native_executed": false,
+  "original": {
+    "bytes": 18491,
+    "sha256": "6061e17fe080c2765db2968f342e5a544411d7c8ee64b21369e1a1c208abc222"
+  },
+  "original_each_git1200_timeout_unchanged": true,
+  "push_executed": false,
+  "serial_workers": 1,
+  "status": "PASS_WHOLE_ORIGINAL_SERIAL_LOCKED_PUBLISHER_INVERSE",
+  "whole_original_source_inverse": true
+}
