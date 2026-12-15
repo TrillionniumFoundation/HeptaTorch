@@ -2,6 +2,16 @@
 
 完整目标由 [full-acceptance.json](../compatibility/full-acceptance.json) 固定。默认应用仍是已独立验收的 800 函数／15 单元；后继函数数表示内部源码规模，不是已完成的 PyTorch 声明数。当前完整原生声明、导数和系统合同闭合数仍为 **0／2,590、0／688、0／17**。
 
+## Owned-SGD两原compact完整恢复与ROOT重组（提交批次216）
+
+[完整57载体与原恢复工具](../evidence/owned-sgd210-original-compact-custody-v1/README.md)保存原210 native／reference两个ZIP及52,181,394／15,770,403字节完整receiver报告。原ZIP分别82,995,008和19,606,943字节，328段原物理读取逐字保留；报告使用无损zlib，未重序列化大整数，也未冒称另建52MB／15MB原始Git blob。
+
+原不变19648字节receiver实际核验native 5312成员／5160正规正文／673899179字节／99来源，以及reference 222成员／168正文／77635794字节／30来源。完整census、过程流及原24与五组288观察检查通过。断连后同原ZIP再次正常取得，两个完整报告与原字节完全一致。早期partial／断连状态在原胶囊保留，后续完成记录独立绑定。
+
+ROOT整读原6905字节reassembler和原receiver，实际在新目录运行原重组器，exit0；57 carrier、四原byte streams、两份解压报告全部匹配，12492字节结果与原件逐字一致。command、first／terminal／完整读取SDK保留。本次未重跑native pure或Torch comparator；compact缺原wheel和12567安装正文，运输通过不授产品新资格。
+
+十三HIA函数、两份原Python及五实际Version序列的完整源因果review保留；显式public state与owned私有state的发布路径不同，4×63＋31是源推导，不冒称旧283记录全量回传。旧283保持OPEN，零Version例外不变；2044资格不转给2090或原35。默认800／15及完整合同0／2590、0／688、0／17不变。
+
 ## 原2077 F64完整验收失败已确认（随提交批次215保全）
 
 [原49486911778](../evidence/f64-view2077-original1124-failure-v1/README.md) attempt1／job152343781186／head015ec392终态failure。ROOT整读原API、全部步骤和127100字节日志；SOURCE、两cold、120完整比较、官方安装成功，原总报告1124例／1175会话／55551帧／391954检查，唯一failures成员packet-controls。失败为wire111 direct-view后接原suffix125时的状态断言；现有日志未给该帧实际状态与Owner正文，不能判断为事务破坏或靠改预期消除。原记录完整保存，后续取原compact做因果定位；未rerun、未宣称完整资格。

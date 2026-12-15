@@ -14,6 +14,6 @@ The independent reference-only run also completed all24 observations and all fiv
 
 The owned-SGD result applies to this exact2044 successor and its16-plus-five contract. The historical283 public explicit-state Version differences remain OPEN_UNCHANGED. Full original35 acceptance,2077/2090 unified regression, default promotion and the complete PyTorch contract are not granted by these runs.
 
-The original API supplies finalized full and compact artifact IDs and hashes. At this publication ROOT has fully read both API/log sets but has not re-read either artifact body. Separate complete original artifact receivers continue; their future results must not be inferred from metadata or logs.
+The initial publication retained complete API/log evidence before artifact recovery. The subsequent [complete compact recovery](../owned-sgd210-original-compact-custody-v1/README.md) now retains both original ZIPs, unchanged whole receiver reports and all 57 carriers. Original receivers checked every member and source; ROOT independently ran the unchanged reassembler and reproduced the complete 12,492-byte report exactly. It did not rerun native/Torch comparisons or recover the omitted full installation.
 
 The earlier failed reference runs remain preserved, including the missing actual environment dictionary and unknown old changed keys. Current successful execution confirms the declared-cache successor under its own strict conditions; it does not retroactively fill missing old observations.
