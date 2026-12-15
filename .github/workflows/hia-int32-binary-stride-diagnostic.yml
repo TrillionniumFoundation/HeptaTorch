@@ -1,0 +1,70 @@
+name: Read exact failed binary2375 empty-stride evidence
+on:
+  push:
+    branches:
+      - main
+      - hia/continuation-20261215
+    paths:
+      - tools/current_runtime/rankn_int32_binary_stride_diagnostic_v1/read.py
+      - .github/workflows/hia-int32-binary-stride-diagnostic.yml
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: hia-int32-binary-stride-diagnostic-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  read-original-failure:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Sparse checkout only this original-artifact reader
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          fetch-depth: 1
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /tools/current_runtime/rankn_int32_binary_stride_diagnostic_v1/read.py
+            /.github/workflows/hia-int32-binary-stride-diagnostic.yml
+      - name: Verify exact reader and parse its complete source
+        run: |
+          set -euo pipefail
+          python3.12 -I -S -B - <<'PY'
+          import ast, hashlib
+          from pathlib import Path
+          path=Path("tools/current_runtime/rankn_int32_binary_stride_diagnostic_v1/read.py")
+          raw=path.read_bytes()
+          assert len(raw)==22946 and hashlib.sha256(raw).hexdigest()=="cff31e855f57b4cc07fce1daf72adb804a41a81a3e121c3baf2580f2a47b9aa5"
+          assert {p.name for p in path.parent.glob("*.py")}=={"read.py"}
+          ast.parse(raw,filename=str(path))
+          print("PASS_ONE_COMPLETE_READ_ONLY_DIAGNOSTIC_SOURCE")
+          PY
+      - name: Download only the exact original failed artifact and official metadata
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          diagnostic_root="$RUNNER_TEMP/hia-int32-binary-stride-diagnostic"
+          mkdir -p "$diagnostic_root"
+          gh api repos/TrillionniumFoundation/HeptaTorch/actions/artifacts/16937632622 > "$diagnostic_root/official-artifact.json"
+          gh api repos/TrillionniumFoundation/HeptaTorch/actions/artifacts/16937632622/zip > "$diagnostic_root/original.zip"
+      - name: Read all original archive paths and exact fresh Torch/native failure bytes
+        run: |
+          set -euo pipefail
+          diagnostic_root="$RUNNER_TEMP/hia-int32-binary-stride-diagnostic"
+          python3.12 -I -S -B tools/current_runtime/rankn_int32_binary_stride_diagnostic_v1/read.py --zip "$diagnostic_root/original.zip" --metadata "$diagnostic_root/official-artifact.json" --output "$diagnostic_root/readback"
+      - name: Upload only the read-only diagnostic evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: binary2375-original-empty-stride-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/hia-int32-binary-stride-diagnostic/readback
+            ${{ runner.temp }}/hia-int32-binary-stride-diagnostic/official-artifact.json
+          if-no-files-found: error
+          compression-level: 6
+          retention-days: 14
