@@ -1,0 +1,9 @@
+# Actual complete 29,920-case boundary215 native qualification
+
+The independent union process `1a278b91a10-10ced-1cbd9` actually exited 0 with all 808 stdout bytes and empty stderr retained through EOF. It accepted exactly 29,920 fixed Half/BFloat16 cases in 484 batches, 448,800 frames, 1,555,840 Owner observations, and 2,004,640 ordered events against the 1999-function opcode215 v2 image identified in `qualification.json`.
+
+The original numerical, complete input-storage-byte and version, Owner, transaction rollback, release-order, native EOF, and full raw replay predicates remain unchanged. Each recovered old complete batch had its entire original native evidence admitted and replayed under new complete source/build/reference custody. Missing or incomplete old batches required fresh native execution. Historical ENOSPC failures and launch-unknown records retain their original status. The first 64 cases are separate from the 29,856 cases in the eight accepted recovery workers; the capture-origin counts in the union report refer to those eight workers.
+
+The fixed denominator is two dtypes, 1,360 ordered bit-pattern pairs per dtype, and 11 layouts. Every one of the 413,440 reduced lanes and 829,600 full-gradient words was checked. This is a finite qualification of the exact source and image in the report. It does not establish all possible inputs or geometry, automatic backward, the later 2019 image, or a complete PyTorch rewrite.
+
+All eight independent raw-publication processes also actually exited 0 and read back their exact final remote commits. Their complete terminal authorities are stored in the adjacent `actual-raw-publication-authorities` directory. The full controls archive and the final multi-parent raw-tree assembly are still being completed; this checkpoint does not claim that final assembly has finished.
