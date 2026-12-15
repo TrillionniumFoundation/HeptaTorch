@@ -1,0 +1,70 @@
+name: Read exact failed F32 public5436 build and CodeType census
+on:
+  push:
+    branches:
+      - main
+      - hia/continuation-20261215
+    paths:
+      - tools/current_runtime/f32_public_ad_census_diagnostic_v1/read.py
+      - .github/workflows/hia-f32-public-ad-census-diagnostic.yml
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: hia-f32-public-ad-census-diagnostic-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  read-original-failure:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Sparse checkout only this original-artifact reader
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          fetch-depth: 1
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /tools/current_runtime/f32_public_ad_census_diagnostic_v1/read.py
+            /.github/workflows/hia-f32-public-ad-census-diagnostic.yml
+      - name: Verify exact reader and parse its complete source
+        run: |
+          set -euo pipefail
+          python3.12 -I -S -B - <<'PY'
+          import ast, hashlib
+          from pathlib import Path
+          path=Path("tools/current_runtime/f32_public_ad_census_diagnostic_v1/read.py")
+          raw=path.read_bytes()
+          assert len(raw)==33021 and hashlib.sha256(raw).hexdigest()=="02b1eea7aa485723dbd100b46536bf089d43f8d95b2a6082573c9223753d0e65"
+          assert {p.name for p in path.parent.glob("*.py")}=={"read.py"}
+          ast.parse(raw,filename=str(path))
+          print("PASS_ONE_COMPLETE_READ_ONLY_DIAGNOSTIC_SOURCE")
+          PY
+      - name: Download only the exact original failed artifact and official metadata
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          diagnostic_root="$RUNNER_TEMP/hia-f32-public-ad-census-diagnostic"
+          mkdir -p "$diagnostic_root"
+          gh api repos/TrillionniumFoundation/HeptaTorch/actions/artifacts/16938653906 > "$diagnostic_root/official-artifact.json"
+          gh api repos/TrillionniumFoundation/HeptaTorch/actions/artifacts/16938653906/zip > "$diagnostic_root/original.zip"
+      - name: Read exact original build failure branch and probe immutable CodeTypes
+        run: |
+          set -euo pipefail
+          diagnostic_root="$RUNNER_TEMP/hia-f32-public-ad-census-diagnostic"
+          python3.12 -I -S -B tools/current_runtime/f32_public_ad_census_diagnostic_v1/read.py --zip "$diagnostic_root/original.zip" --metadata "$diagnostic_root/official-artifact.json" --output "$diagnostic_root/readback"
+      - name: Upload only the read-only diagnostic evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: f32-public5436-original-census-failure-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/hia-f32-public-ad-census-diagnostic/readback
+            ${{ runner.temp }}/hia-f32-public-ad-census-diagnostic/official-artifact.json
+          if-no-files-found: error
+          compression-level: 6
+          retention-days: 14
