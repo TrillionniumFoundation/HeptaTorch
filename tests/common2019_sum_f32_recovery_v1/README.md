@@ -1,0 +1,11 @@
+# Read-only recovery of original Sum17 plus Bool2
+
+The v3 actual run1a27981cf09-10ced-1d46d completed the native original17 cases and two additional Bool observations but its outer fusion classifier failed. The historical transport reader still imported the old800 image identity. This package preserves that original failed authority, complete stdout/stderr and both failed reports, and creates a separate read-only recovery qualification.
+
+Only the historical profile's explicit build-profile import changes. Its whole source reverses exactly, and every original function remains identical. The original historical raw/EOF predicate executes unchanged with the real2019 SOURCE/IMAGE/FUNCTIONS. The original fusion post-native classification branch is extracted verbatim, with only that reader dependency replaced. It rereads the old31 native sessions, keeps both original refusal FAIL records, validates the two independent allowed Bool cases and consumes all33 original raw streams. It starts no native child and no Torch process.
+
+The frozen v3 independent qualifier and Owner reader are reexecuted with a separately named recovered report. Its whole-function inverse records the three explicit dependency/signature changes; all numerical, Owner, case/control denominators and raw-byte comparisons remain unchanged. The current2019 full117-artifact build/source-stage/ancestor/child proof is bound before and after recovery. Every original producer input, old source, fixed reference, native raw file and full Owner CAS is reread and required unchanged. The original failed reports are never overwritten.
+
+Run recover.py with isolated Python(-I -S -B), --repository pointing to the frozen v3 staged repository, --record pointing to its failed outer run, --authority-directory containing the complete original request/terminal/stream envelopes and full stdout/stderr, and --output a new empty directory. --check-source validates only exact source adaptations and executes no native or numerical gate.
+
+A successful new recovery proves the finite original17/31 plus2/33 scope on the fixed2019 source0fe1797f… and ELFbabf7da5…. It does not relabel the old H job as successful, replay a partial session, claim a fresh Torch reference, alter the historical Bool refusal contract, or claim whole PyTorch qualification.
