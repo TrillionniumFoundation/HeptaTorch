@@ -1,4 +1,4 @@
-name: HIA2096 layout differential and original chain regression
+name: HIA2096 chain and HIA2102 unfold differentials
 
 on:
   push:
@@ -8,8 +8,11 @@ on:
       - tools/current_runtime/source2019_v1/**
       - tools/current_runtime/rankn_expand_v1/**
       - tools/current_runtime/rankn_repeat_v1/**
+      - tools/current_runtime/rankn_unfold_v1/**
       - tests/rankn_expand_v1/**
       - tests/rankn_repeat_v1/**
+      - tests/rankn_unfold_v1/**
+      - tests/unfold2102_ci_v1/**
       - tests/layout_extensions_v1/**
       - tests/layout_chain2096_v1/**
       - tests/typed_chain2077_recovery_v1/**
@@ -75,6 +78,8 @@ jobs:
         run: |
           python3.12 -I -S -B tests/layout_chain2096_v1/preflight.py \
             --output "$RUNNER_TEMP/hia-layout-chain2096-ci/evidence/preflight.json"
+          python3.12 -I -S -B tests/unfold2102_ci_v1/preflight.py \
+            --output "$RUNNER_TEMP/hia-layout-chain2096-ci/evidence/unfold-inputs-before.json"
       - name: Recover the one pinned historical source text
         run: |
           python3.12 -I -S -B tools/current_runtime/typed_chain2077_recovery_v1/recover_input.py \
@@ -102,7 +107,7 @@ jobs:
           python3.12 -I -S -B tools/current_runtime/linker_input32_v1/build.py \
             --upstream "$GITHUB_WORKSPACE/.toolchain/hepta" \
             --stack-build "$evidence_root/toolchain/hepta-stack-budget" --output "$evidence_root/linker32"
-      - name: Reconstruct both source chains and cold-build only the two final2096 images
+      - name: Reconstruct both2096 chains and cold-build both2096 and2102 images
         run: |
           evidence_root="$RUNNER_TEMP/hia-layout-chain2096-ci/evidence"
           for suffix in cold1 cold2; do
@@ -121,10 +126,19 @@ jobs:
               --compiler "$evidence_root/toolchain/hepta-stack-budget/native/stack-module-compiler" \
               --linker "$evidence_root/linker32/generator-session-linker32" \
               --output "$evidence_root/repeat-$suffix"
+            python3.12 -I -S -B tools/current_runtime/rankn_unfold_v1/build.py \
+              --parent "$evidence_root/repeat-$suffix/composed/aggregate.hepta" \
+              --compiler "$evidence_root/toolchain/hepta-stack-budget/native/stack-module-compiler" \
+              --linker "$evidence_root/linker32/generator-session-linker32" \
+              --output "$evidence_root/unfold-$suffix"
           done
           python3.12 -I -S -B tests/layout_extensions_v1/cold_pair.py \
             --first "$evidence_root/repeat-cold1/native" --second "$evidence_root/repeat-cold2/native" \
             --output "$evidence_root/cold-pair-before.json"
+          python3.12 -I -S -B tests/unfold2102_ci_v1/cold_pair.py \
+            --first "$evidence_root/unfold-cold1/native" --second "$evidence_root/unfold-cold2/native" \
+            --first-parent "$evidence_root/repeat-cold1/native" --second-parent "$evidence_root/repeat-cold2/native" \
+            --output "$evidence_root/unfold-cold-pair-before.json"
       - name: Resolve, lock and install every actual reference dependency
         run: |
           layout_root="$RUNNER_TEMP/hia-layout-chain2096-ci"
@@ -155,7 +169,7 @@ jobs:
           "$oracle_python" -I -B tests/layout_extensions_v1/oracle.py \
             --wheel "$layout_root/wheels/$oracle_filename" --install-report "$evidence_root/pytorch-install.json" \
             --output "$evidence_root/oracle-before.json"
-      - name: Collect separate actual Torch expand and repeat observations
+      - name: Collect separate actual Torch expand repeat and unfold observations
         run: |
           layout_root="$RUNNER_TEMP/hia-layout-chain2096-ci"
           evidence_root="$layout_root/evidence"
@@ -167,6 +181,8 @@ jobs:
             --reference "$evidence_root/expand-reference/cases.jsonl" \
             --output "$evidence_root/expand-reference-review.json"
           "$oracle_python" -I -B tests/rankn_repeat_v1/reference.py --output "$evidence_root/repeat-reference"
+          "$oracle_python" -I -B tests/rankn_unfold_v1/reference.py \
+            --wheel "$layout_root/wheels/$oracle_filename" --output "$evidence_root/unfold-reference"
       - name: Compare both finite suites on the same unchanged combined image
         run: |
           evidence_root="$RUNNER_TEMP/hia-layout-chain2096-ci/evidence"
@@ -180,6 +196,22 @@ jobs:
             --output "$evidence_root/repeat-controls"
           python3.12 -I -S -B tests/rankn_expand_v1/integration_repeat.py --runtime "$runtime" \
             --output "$evidence_root/expand-repeat-integration"
+      - name: Compare unfold and the complete parent layout suites on the same2102 image
+        run: |
+          evidence_root="$RUNNER_TEMP/hia-layout-chain2096-ci/evidence"
+          runtime="$evidence_root/unfold-cold2/native/heptatorch"
+          build_report="$evidence_root/unfold-cold2/native/build.json"
+          python3.12 -I -S -B tests/rankn_unfold_v1/native.py --runtime "$runtime" \
+            --build-report "$build_report" --reference "$evidence_root/unfold-reference" \
+            --output "$evidence_root/unfold-native"
+          python3.12 -I -S -B tests/rankn_expand_v1/run.py --runtime "$runtime" \
+            --reference "$evidence_root/expand-reference/cases.jsonl" --output "$evidence_root/unfold-parent-expand-native"
+          python3.12 -I -S -B tests/rankn_repeat_v1/native.py --binary "$runtime" --build-report "$build_report" \
+            --reference "$evidence_root/repeat-reference" --output "$evidence_root/unfold-parent-repeat-native"
+          python3.12 -I -S -B tests/rankn_repeat_v1/controls.py --binary "$runtime" --build-report "$build_report" \
+            --output "$evidence_root/unfold-parent-repeat-controls"
+          python3.12 -I -S -B tests/rankn_expand_v1/integration_repeat.py --runtime "$runtime" \
+            --output "$evidence_root/unfold-parent-integration"
       - name: Run the original44 native children against the historical30 Torch records
         run: |
           evidence_root="$RUNNER_TEMP/hia-layout-chain2096-ci/evidence"
@@ -208,6 +240,8 @@ jobs:
             --output "$evidence_root/dependency-import-after.json"
           python3.12 -I -S -B tests/layout_chain2096_v1/final.py --directory "$evidence_root" \
             --output "$evidence_root/qualification.json"
+          python3.12 -I -S -B tests/unfold2102_ci_v1/final.py --directory "$evidence_root" \
+            --output "$evidence_root/unfold-qualification.json"
       - name: Archive original streams, owner observations and partial failures
         if: always()
         shell: bash
@@ -220,8 +254,10 @@ jobs:
             --include workspace/tools/current_runtime/source2019_v1 \
             --include workspace/tools/current_runtime/rankn_expand_v1 \
             --include workspace/tools/current_runtime/rankn_repeat_v1 \
+            --include workspace/tools/current_runtime/rankn_unfold_v1 \
             --include workspace/tests/layout_extensions_v1 \
             --include workspace/tests/layout_chain2096_v1 \
+            --include workspace/tests/unfold2102_ci_v1 \
             --include workspace/tests/typed_chain2077_recovery_v1 \
             --include workspace/tools/current_runtime/typed_chain2077_recovery_v1 \
             --include workspace/tools/current_runtime/layout_chain2096_v1 \
@@ -229,6 +265,7 @@ jobs:
             --include workspace/tools/strict_private_reference_v1/dependencies.py \
             --include workspace/tests/rankn_expand_v1 \
             --include workspace/tests/rankn_repeat_v1 \
+            --include workspace/tests/rankn_unfold_v1 \
             --include workspace/compatibility
       - name: Upload complete comparison evidence
         if: always()
