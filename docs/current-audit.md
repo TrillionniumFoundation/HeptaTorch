@@ -2,6 +2,18 @@
 
 完整目标由 [full-acceptance.json](../compatibility/full-acceptance.json) 固定。默认应用仍是已独立验收的 800 函数／15 单元；后继函数数表示内部源码规模，不是已完成的 PyTorch 声明数。当前完整原生声明、导数和系统合同闭合数仍为 **0／2,590、0／688、0／17**。
 
+## 原Cat4入口与42场景叶子梯度参考探针（提交批次201）
+
+[原Cat4独立入口](../.github/workflows/successor2044-cat4.yml)已按当前7658／061d构建身份接入12份源码与70份固定输入。原packet、transport、cases全文保持，800→2044的20个cat／stack kernel全文一致。3份原成功响应完整比较；第4份原status3保留，容量扩展作为单独控制。预定自身37对象冷构建后执行4子进程／4帧，核对8 Owner／8 EOF及全部117产物。该原packet组没有独立Torch数值参考，新的CI和原生结果仍待执行。
+
+[完整源码复核](../evidence/successor2044-cat4-source-v1/README.md)保留原检查器、完整结果、全部创建／回读SDK及独立peer。ROOT重放检查器22,217ms，完整1,284字节结果逐字相同；peer实际完成21份Python AST与4份请求转换正逆。当前55份依赖包含53份完整UTF8及两份已完整读取并核对Git／SHA256的归档。完整旧输入、原读取器和输出谓词继续保留。
+
+[42场景独立参考](../.github/workflows/typed-view-chain218-leaf-fanin-probe.yml)新增Half／BF16×三种leaf布局×七种汇合图，共30空／12非空，覆盖空直接双分支、空不等深度的两种创建顺序及两种操作数顺序、非空不等深度两种操作数顺序。原30与2073候选未修改，新计划不填写Version、stride或数值答案。原17字段、900秒进程监督、12567项官方环境前后完整检查和物理输出回读继续保留。
+
+[探针完整源码与检查结果](../evidence/typed-view-chain218-leaf-fanin-probe42-source-v1/README.md)记录9份源码251项完整正逆；ROOT实际运行原Python检查器，7份AST、Bash语法、42份配方几何与leaf-LCA检查通过，完整22,179字节结果逐字一致。新探针尚未运行Torch，不能据此判定所有空／不等深度图的梯度布局或Version。
+
+[旧工作流精确触发范围](../evidence/cat4-workflow-trigger-inputs-v1/README.md)仅增加Cat4独立目录这第7项排除，三份旧工作流的全部执行正文保持，1060条真实依赖路径与115项归档选择复核通过。原36单元冷构建因归档确实递归读取version_layout而保持。283处优化器state Version、原生多级view实际差异及剩余原组继续处理；默认800／15和完整合同0／2590、0／688、0／17不变。
+
 ## 原35实际回归与30场景官方参考（提交批次200）
 
 [原35运行49446551338](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/49446551338)／job152209093233／head37d39e6已实际成功。7658／061d自己的37新对象、38工具过程及117产物、73来源、原35例／6344帧／2590274比较、4正18反控制和11官方来源谓词全部通过。[完整原API／209788字节日志与ROOT复算](../evidence/successor2044-original35-actual49446551338-v1/README.md)保留。ROOT得到逐字相同9239字节结果；283处显式state Version差异仍OPEN，没有把有限门改称完整语义吻合。base270与current35两组按各自原门执行305例，余33组／16060例及额外F64视图1124例继续迁移。

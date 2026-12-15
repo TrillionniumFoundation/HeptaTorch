@@ -1,0 +1,7 @@
+# Cat4 独立目录的旧工作流触发边界
+
+只在原6个精确排除目录后追加tests/successor2044_cat4_v1/**，涉及三个旧工作流的四个事件段。ROOT对原188份完整输入、507项pipeline、419项继承库存、1060依赖路径及115归档选择重跑原路线检查；手动触发和全部job／step／资源／归档执行正文逐字不变。
+
+原36单元version-layout冷构建仍原样保留，因为其always归档确实递归读取整个version_layout目录。未使用广泛tests排除或改变旧数值门。原检查器4处目录数／标签适配有完整正逆，结果为PASS_SEVEN_MINIMAL_PATH_EXCLUSIONS_COLD_RETAINED。
+
+修改三个旧工作流本身仍可各触发一次原任务。Cat4与42探针由独立工作流运行，本项静态路由检查不产生数值资格。

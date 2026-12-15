@@ -1,0 +1,11 @@
+# Independent wire218 leaf-fan-in probe42
+
+This new reference-only package preserves original30, original2073 and native44. New observations contain no expected Version, stride or numerical result. Actual original30 showed six nonempty direct-leaf fan-ins with first/recreated Version0 and canonical singleton strides, while other supported rows had Version1; two empty shared-tail cases preserved noncanonical leaf strides. No native result is inferred.
+
+The locked FunctionsManual empty return, InputBuffer storage-uniqueness test, and AccumulateGrad layout contract require separate probes. Population: Half/BF16 × three leaf strides [4,4,2,2,1], [4,0,2,0,1], [4,17,2,9,1] × seven patterns. The patterns are: two direct empty views; empty unequal-depth fan-in crossed with both branch creation orders and both Add operand orders; nonempty unequal-depth fan-in in both operand orders. This yields30 empty and12 nonempty rows. Original30 is neither edited nor rerun by this workflow.
+
+All seven original observer functions need/snapshot/make_tensor/images/relations/group/observe_one and five reader functions record/ordinary_absolute/process/checkpoint_labels/validate_snapshot are byte identical. Full17 fields, original alias/Version facts, complete bytes and exceptions, public/private lifetime sequence, four900-second supervised processes, strict private lock, fixed official installation, full12567 before/after checks, and evidence upload controls remain intact. Ten explicit workflow steps and20 exact input/self triggers use the actual closure branch.
+
+Local stdlib generation, seven Python AST checks, actual guarded recipes(), full42 input geometry and leaf-LCA checks, complete forward/inverse source edits, and bash -n passed. All9 execution leaves were individually created and completely fetched. Preserved earlier local failures include an overlapping42→02 replacement, a unique-ID count still30, and a checker incorrectly counting11 explicit steps. No Torch/HIA/native/CI execution occurred for this new package; all such actuals remain null.
+
+The original30 API/log receiver is independently complete, but its908MB artifact has not been fetched/replayed here. The retained log summary is not a substitute for original full17 observation records. Only ROOT publishes/dispatches the new workflow.
