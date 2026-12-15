@@ -1,5 +1,35 @@
 # HeptaTorch
 
+## Common native forward, autograd and training (2026-12-15)
+
+The common **2322-function HIA image** now passes actual-reference comparisons
+for all 4,944 triangular-forward cases, 1,318 triangular-index cases plus 50
+separate mathematical boundaries, and 906 triangular-autograd cases with 3,624
+backward calls. Complete raw replay binds every frame and whole-Owner state to
+this exact executable. The same image also passes all 492 original training
+cases, 422 original backward/family cases and the 56-case public optimizer
+`step()` gate. The original atomic mode-0 comparison still records 36 open
+namespace differences.
+
+[The common-image qualification](reports/triangle_integrated2322_v1/README.md)
+binds the complete original reports, actual allocation-failure recovery,
+changed-evidence controls and final full build recheck. Both cold builds have
+all 133 products identical. The source is
+`c557f392d5e0c56e37fe03296dc1d8cbe579f54ab4a15e1106dafd7283fea60e`;
+the executable is
+`e478f549d4523d93fb04b4aaaad94e8a47d3e9551a2bc57d717583cc9971a44d`.
+
+The [genuine backward-to-owned-SGD population](tests/triangle_owned_training_v1/README.md)
+now passes all 48 actual four-update trajectories: 192 genuine backward calls,
+192 native updates and 240 no-gradient steps. Every parameter, gradient and
+momentum snapshot matches actual private PyTorch. The
+[F32 public step entry](tests/triangle_owned_training_public_v1/README.md) also
+passes all 432 successful Python `None` returns, full original raw replay and
+a changed-return-claim control. The common image's independent default-history
+CI and full-runtime promotion remain open.
+Whole-PyTorch acceptance remains HOLD; native function counts are composition
+identifiers rather than a coverage percentage.
+
 ## Native triangular indices and common-image CI (2026-12-15)
 
 The new **2313-function HIA image** adds CPU Int64 `tril_indices` and
@@ -13,10 +43,13 @@ preserves every original report and distinguishes mathematical index expectation
 from retained actual references for inherited operations.
 
 [Independent index CI 49585335016](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/49585335016)
-has been submitted for fresh private PyTorch references and full historical
-reconstruction. It separately collects 906 autograd reference recipes. The
-autograd implementation is a distinct source/image under qualification; no
-autograd result is transferred to the index image.
+has completed successfully with fresh private PyTorch references and full
+historical reconstruction. All 1,318 actual index comparisons and 50 separately
+classified mathematical boundaries pass, as do complete native replay, real
+resource recovery, private-environment checks and the complete build reader.
+Its [official record](reports/rankn_triangle_indices2313_v1/independent-ci.json)
+also binds 906 freshly collected autograd reference recipes. Native autograd
+qualification remains a separate execution requirement.
 
 The **2305-function shared triangular/captured-training image** now passes
 [independent CI 49580304161](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/49580304161).

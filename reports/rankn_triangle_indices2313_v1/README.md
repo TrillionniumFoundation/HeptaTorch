@@ -44,11 +44,18 @@ original numerical, exception, state, Owner or image-admission checks. The
 The original 36 atomic-mode0 state differences remain a separate recorded scope.
 
 [Independent CI run 49585335016](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/49585335016)
-reconstructs the full historical parent, cold-builds this successor twice and
-collects new private actual-Torch index observations. It separately collects
-906 autograd recipes; those reference observations alone do not qualify a
-native autograd implementation. The local report does not assert a result for
-this newly submitted CI.
+has completed successfully. It reconstructs the full historical parent,
+cold-builds this successor twice and collects new private actual-Torch index
+observations. All 1,318 actual index comparisons, the 50 separately classified
+mathematical boundaries, complete raw replay, allocation recovery and
+changed-count control pass. Complete private-environment and build rechecks
+also pass. The [official CI record](independent-ci.json) preserves the exact
+commit, all job steps and the official original artifact identity. The original
+local report remains a record of its earlier mathematical-only execution.
+
+The same independent workflow separately collects and fully reads 906 autograd
+recipes. Those actual reference observations alone do not qualify a native
+autograd implementation.
 
 ## Native implementation and scope
 
