@@ -9,6 +9,16 @@
 
 
 
+## Saved AD叶60001：同次20例正式执行入口（提交批次243）
+
+[11份生产源与完整检查](../evidence/typed-saved-adleaf60001-native20-source-v1/README.md)将独立60001源接到自己的SOURCE、两次39对象构建与123产物比较，然后绑定该次真实ELF，执行20例native、原pure reader、官方参考和完整比较。原79完整输入44606679字节、39 AST、19 shell、31份真实UNBOUND生成源及两次拒绝均已实际通过。
+
+ROOT的独立V8变换复现全部31份生成源身份，核11份完整父模块／workflow逆像及7份局部逆像、81精确触发。119份当前原／新输入45636706字节完整绑定，其中11新源。原24 native、3 pure、9官方源及九formal pair helper保持；所有20配方、1320帧、4220 Owner、620控制、2670×17字段、5165有向关系、70 backward／70 grad与真实梯度／Saved弱生命周期判定不变。
+
+草稿中的比较器basename和一项空full16描述字段已修正，原失败和完整逆变换保留。新入口所有实际阶段仍为null，等待自己的push运行；此次ROOT没有新Python／native／Torch执行。原49537591176／152517906299父SOURCE/cold运行已由完整原API和日志确认SUCCESS；原ZIP正文回收继续，两个日志省略物理表不按摘要补齐。父运行和批次242既有记录比较的0差异不转移给新入口。
+
+默认800／15、完整合同0/2590、0/688、0/17和固定main登记边界保持。原H及64866 UNKNOWN不重跑、不取消。
+
 ## 官方AD叶20原始SUCCESS及60001已有记录完整严格比较（提交批次242）
 
 [完整官方原件及60001比较](../evidence/typed-saved-adleaf235-official20-and-60001-comparison-v1/README.md)绑定原push49524736400／job152473214004／attempt1／head e003318a的SUCCESS。API、4946269字节完整log与2621637字节20行原观察保留。ROOT未改V8 receiver实际32181ms，154576字节结果逐字复现，两BOM原行保持。
