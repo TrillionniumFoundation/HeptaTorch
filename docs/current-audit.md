@@ -1,5 +1,15 @@
 # 当前 HIA 重写审计
 
+## 五档完整恢复与独立 CI；新 diagonal SOURCE 实际通过（提交批次260）
+
+[完整原始依据](../evidence/corrected2364-archive-recovery-ci-v1/README.md)记录 desktop 新恢复 job `1a27b1fde7f-10ced-1e552` 实际0、1192／0双流完整，5档6186成员／190896871字节全大小、SHA、Git及模式通过。前次v941响应超时、v947冷索引字段失败保持；新版本仅明确冷索引text.git与finite的text.git_blob_sha1区别，未放松内容检查。新物理元数据明确属于恢复，不冒原执行元数据。
+
+独立 `.github/workflows/corrected2364-archive-recovery.yml` 只恢复固定257提交的48个原正文，不执行编译、HIA、native、pure或Torch。完整6源与2外部原依赖核验；agent与ROOT实际4 AST、2 JSON、11步YAML与6个完整shell语法检查均0。本次发布时CI运行仍待，必须取得原始过程与两个最终artifact ID／digest。五张完整新physical成员表仍在恢复目录，不声称ROOT已逐张取回。
+
+Saved20成功run49611833882的compact原包16664333字节／2a8f581480fa9561b5274327dd786488158f94af9ec8a90fd0be6c35076e8a9a已完整恢复，receiver job `1a27b167873-10ced-1e50a` 实际0并双流完整。原artifact-reference API累计两次；首次超时、过期403及本地403保留，不能沿用批次258时“只请求一次”作为当前总数。包内原件独立审阅继续，旧2352资格不转移。
+
+新diagonal60005原Python SOURCE job `1a27b1a97ab-10ced-1e52a`实际0，563／0双流完整；2379函数、25247块、102837指令、43单元及132公开模型配方通过。此结果绑定23b79aa源，完整SOURCE报告运输与新43对象＋link／135产物自身冷构建继续；尚无新native、pure或独立官方通过。默认800／15与完整0／2590、0／688、0／17保持。
+
 ## diagonal_backward60005 完整新HIA后继与SOURCE入口（提交批次259）
 
 [完整候选和49输入入口](../tools/current_runtime/rankn_diagonal_backward60005_successor_v2/README.md)在corrected2364基础上新增diagonal scatter。完整7403374字节源23b79aa21208882ad4c31f6707b385f0969a31a4／1200a71398286aad743ab10b0c73f5d845669a1ccb7f92c9c317c5d06ac3d62f与旧local-only2379明确不同，不继承其SOURCE结果。

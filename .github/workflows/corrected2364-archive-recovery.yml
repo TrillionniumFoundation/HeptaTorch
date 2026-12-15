@@ -1,0 +1,207 @@
+name: Corrected2364 original archive recovery only
+
+on:
+  push:
+    branches: [codex/hia-native-20261210-closure]
+    paths:
+      - .github/workflows/corrected2364-archive-recovery.yml
+      - tests/current_runtime_process.py
+      - tools/archive_evidence.py
+      - tools/ci/corrected2364_archive_recovery_v1/README.md
+      - tools/ci/corrected2364_archive_recovery_v1/config.json
+      - tools/ci/corrected2364_archive_recovery_v1/recover.py
+      - tools/ci/corrected2364_archive_recovery_v1/run.py
+      - tools/ci/corrected2364_archive_recovery_v1/source-lock.json
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: corrected2364-archive-recovery-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  restore-original-records:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Check out the exact recovery source
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - name: Pin all recovery source and parse without imports
+        run: |
+          set -euo pipefail
+          python3.12 -I -S -B - <<'PY'
+          import ast,hashlib,json
+          from pathlib import Path
+          expected={"tools/ci/corrected2364_archive_recovery_v1/recover.py":[12154,"9123890eff4bbc57f3b9ffbb750ea6ade325e393d847752c76d10b9de79ef335"],"tools/ci/corrected2364_archive_recovery_v1/run.py":[4920,"f8c6f9b195530a41f528835c21785025d5f686139db81731144043bba548d51b"],"tools/ci/corrected2364_archive_recovery_v1/config.json":[16836,"da041b4fd9d4e3464781aa86ad1e31cc4a77069a8df38cfa35874ea9b8f28967"],"tools/ci/corrected2364_archive_recovery_v1/README.md":[2077,"25a93ea19264d92a0a20fd75a533c7e206a5249ec146d83ea9529898753d8ee2"],"tools/ci/corrected2364_archive_recovery_v1/source-lock.json":[1257,"766c4a2d745be24593a076e67e1ece6c17c21943fe639c758dfd158fca483953"],"tests/current_runtime_process.py":[9586,"36e3432deac48085ba0586c85547cee8432d1533c5915238db2439b43dbca523"],"tools/archive_evidence.py":[10190,"5c2228a96c9e8fb57cd5b73d983ef0b5b1c36da26293d165deac0049b8e5b796"]}
+          count=0
+          for name,(size,digest) in expected.items():
+              raw=Path(name).read_bytes()
+              assert len(raw)==size and hashlib.sha256(raw).hexdigest()==digest,name
+              if name.endswith('.py'):
+                  ast.parse(raw,filename=name);count+=1
+              elif name.endswith('.json'):json.loads(raw)
+          assert len(expected)==7 and count==4
+          print(json.dumps({'status':'PASS_RECOVERY_SOURCE_ONLY','files':7,'AST':4,'product_executed':False},sort_keys=True))
+          PY
+      - name: Restore and verify original archives once
+        id: recovery
+        run: |
+          set -euo pipefail
+          python3.12 -I -S -B tools/ci/corrected2364_archive_recovery_v1/run.py \
+            --repository "$GITHUB_WORKSPACE" \
+            --output "$RUNNER_TEMP/corrected2364-archive-recovery-ci" \
+            --source-lock-sha256 766c4a2d745be24593a076e67e1ece6c17c21943fe639c758dfd158fca483953
+      - name: Preserve compact cases and full recovery receipts
+        if: always()
+        run: |
+          set -euo pipefail
+          python3.12 -I -S -B -c 'import hashlib; from pathlib import Path; assert hashlib.sha256(Path("tools/archive_evidence.py").read_bytes()).hexdigest() == "5c2228a96c9e8fb57cd5b73d983ef0b5b1c36da26293d165deac0049b8e5b796"'
+          python3.12 -I -S -B tools/archive_evidence.py \
+            --output "$RUNNER_TEMP/corrected2364-recovery-compact" \
+            --root "tmp=/tmp" --root "runner-temp=$RUNNER_TEMP" --root "workspace=$GITHUB_WORKSPACE" \
+            --include tmp/heptatorch_corrected2364_archive_recovery_ci_v1/reports \
+            --include tmp/heptatorch_corrected2364_archive_recovery_ci_v1/recovery-report.json \
+            --include tmp/heptatorch_corrected2364_archive_recovery_ci_v1/failure.json \
+            --include tmp/heptatorch_corrected2364_archive_recovery_ci_v1/request-config.json \
+            --include tmp/heptatorch_corrected2364_archive_recovery_ci_v1/controller.py \
+            --include tmp/heptatorch_corrected2364_archive_recovery_ci_v1/invocation.json \
+            --include tmp/heptatorch_corrected2364_archive_recovery_ci_v1/stages/select144-execution-v1/native/cases.jsonl \
+            --include tmp/heptatorch_corrected2364_archive_recovery_ci_v1/stages/select144-execution-v1/native/report.json \
+            --include tmp/heptatorch_corrected2364_archive_recovery_ci_v1/stages/select144-execution-v1/execution-source/qualification/source-lock.json \
+            --include tmp/heptatorch_corrected2364_archive_recovery_ci_v1/stages/slice264-execution-v1/native/cases.jsonl \
+            --include tmp/heptatorch_corrected2364_archive_recovery_ci_v1/stages/slice264-execution-v1/native/report.json \
+            --include tmp/heptatorch_corrected2364_archive_recovery_ci_v1/stages/slice264-execution-v1/execution-source/qualification/source-lock.json \
+            --include runner-temp/corrected2364-archive-recovery-ci \
+            --include workspace/tools/ci/corrected2364_archive_recovery_v1 \
+            --include workspace/.github/workflows/corrected2364-archive-recovery.yml \
+            --include workspace/tests/current_runtime_process.py \
+            --include workspace/tools/archive_evidence.py
+      - name: Preserve every recovered original member and stream
+        if: always()
+        run: |
+          set -euo pipefail
+          python3.12 -I -S -B -c 'import hashlib; from pathlib import Path; assert hashlib.sha256(Path("tools/archive_evidence.py").read_bytes()).hexdigest() == "5c2228a96c9e8fb57cd5b73d983ef0b5b1c36da26293d165deac0049b8e5b796"'
+          python3.12 -I -S -B tools/archive_evidence.py \
+            --output "$RUNNER_TEMP/corrected2364-recovery-evidence" \
+            --root "tmp=/tmp" --root "runner-temp=$RUNNER_TEMP" --root "workspace=$GITHUB_WORKSPACE" \
+            --include tmp/heptatorch_corrected2364_archive_recovery_ci_v1 \
+            --include runner-temp/corrected2364-archive-recovery-ci \
+            --include workspace/tools/ci/corrected2364_archive_recovery_v1 \
+            --include workspace/.github/workflows/corrected2364-archive-recovery.yml \
+            --include workspace/tests/current_runtime_process.py \
+            --include workspace/tools/archive_evidence.py
+      - name: Upload complete raw evidence
+        id: evidence
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: corrected2364-recovery-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/corrected2364-recovery-evidence/native-evidence.tar
+            ${{ runner.temp }}/corrected2364-recovery-evidence/manifest.json
+            ${{ runner.temp }}/corrected2364-recovery-evidence/SHA256SUMS
+          if-no-files-found: error
+          compression-level: 6
+          retention-days: 14
+      - name: Retry a failed evidence upload once
+        id: evidence-retry
+        if: ${{ always() && steps.evidence.outcome == 'failure' }}
+        continue-on-error: true
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: corrected2364-recovery-${{ github.run_id }}-${{ github.run_attempt }}-retry
+          path: |
+            ${{ runner.temp }}/corrected2364-recovery-evidence/native-evidence.tar
+            ${{ runner.temp }}/corrected2364-recovery-evidence/manifest.json
+            ${{ runner.temp }}/corrected2364-recovery-evidence/SHA256SUMS
+          if-no-files-found: error
+          compression-level: 6
+          retention-days: 14
+      - name: Require a finalized artifact ID and digest
+        if: always()
+        shell: bash
+        env:
+          PRIMARY_OUTCOME: ${{ steps.evidence.outcome }}
+          PRIMARY_ARTIFACT_ID: ${{ steps.evidence.outputs.artifact-id }}
+          PRIMARY_ARTIFACT_DIGEST: ${{ steps.evidence.outputs.artifact-digest }}
+          RETRY_OUTCOME: ${{ steps.evidence-retry.outcome }}
+          RETRY_ARTIFACT_ID: ${{ steps.evidence-retry.outputs.artifact-id }}
+          RETRY_ARTIFACT_DIGEST: ${{ steps.evidence-retry.outputs.artifact-digest }}
+        run: |
+          set -euo pipefail
+          if [[ "$PRIMARY_OUTCOME" == success && "$PRIMARY_ARTIFACT_ID" =~ ^[1-9][0-9]*$ && "$PRIMARY_ARTIFACT_DIGEST" =~ ^[0-9a-f]{64}$ ]]; then
+            artifact_id="$PRIMARY_ARTIFACT_ID"
+            artifact_digest="$PRIMARY_ARTIFACT_DIGEST"
+          elif [[ "$RETRY_OUTCOME" == success && "$RETRY_ARTIFACT_ID" =~ ^[1-9][0-9]*$ && "$RETRY_ARTIFACT_DIGEST" =~ ^[0-9a-f]{64}$ ]]; then
+            artifact_id="$RETRY_ARTIFACT_ID"
+            artifact_digest="$RETRY_ARTIFACT_DIGEST"
+          else
+            printf 'Execution evidence has no finalized artifact ID and digest.\n' >&2
+            exit 1
+          fi
+          printf 'Corrected2364 complete recovery evidence: artifact %s, SHA-256 %s.\n' \
+            "$artifact_id" "$artifact_digest" >> "$GITHUB_STEP_SUMMARY"
+          printf 'Scope: read-only restoration of original archives and records; no cold, native, pure or Torch execution, and no new numerical qualification.\n' >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload compact complete original records
+        id: compact-evidence
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: corrected2364-recovery-compact-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/corrected2364-recovery-compact/native-evidence.tar
+            ${{ runner.temp }}/corrected2364-recovery-compact/manifest.json
+            ${{ runner.temp }}/corrected2364-recovery-compact/SHA256SUMS
+          if-no-files-found: error
+          compression-level: 6
+          retention-days: 14
+      - name: Retry a failed compact upload once
+        id: compact-evidence-retry
+        if: ${{ always() && steps.compact-evidence.outcome == 'failure' }}
+        continue-on-error: true
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: corrected2364-recovery-compact-${{ github.run_id }}-${{ github.run_attempt }}-retry
+          path: |
+            ${{ runner.temp }}/corrected2364-recovery-compact/native-evidence.tar
+            ${{ runner.temp }}/corrected2364-recovery-compact/manifest.json
+            ${{ runner.temp }}/corrected2364-recovery-compact/SHA256SUMS
+          if-no-files-found: error
+          compression-level: 6
+          retention-days: 14
+      - name: Require a finalized compact artifact ID and digest
+        if: always()
+        shell: bash
+        env:
+          PRIMARY_OUTCOME: ${{ steps.compact-evidence.outcome }}
+          PRIMARY_ARTIFACT_ID: ${{ steps.compact-evidence.outputs.artifact-id }}
+          PRIMARY_ARTIFACT_DIGEST: ${{ steps.compact-evidence.outputs.artifact-digest }}
+          RETRY_OUTCOME: ${{ steps.compact-evidence-retry.outcome }}
+          RETRY_ARTIFACT_ID: ${{ steps.compact-evidence-retry.outputs.artifact-id }}
+          RETRY_ARTIFACT_DIGEST: ${{ steps.compact-evidence-retry.outputs.artifact-digest }}
+        run: |
+          set -euo pipefail
+          if [[ "$PRIMARY_OUTCOME" == success && "$PRIMARY_ARTIFACT_ID" =~ ^[1-9][0-9]*$ && "$PRIMARY_ARTIFACT_DIGEST" =~ ^[0-9a-f]{64}$ ]]; then
+            artifact_id="$PRIMARY_ARTIFACT_ID"
+            artifact_digest="$PRIMARY_ARTIFACT_DIGEST"
+          elif [[ "$RETRY_OUTCOME" == success && "$RETRY_ARTIFACT_ID" =~ ^[1-9][0-9]*$ && "$RETRY_ARTIFACT_DIGEST" =~ ^[0-9a-f]{64}$ ]]; then
+            artifact_id="$RETRY_ARTIFACT_ID"
+            artifact_digest="$RETRY_ARTIFACT_DIGEST"
+          else
+            printf 'Execution evidence has no finalized artifact ID and digest.\n' >&2
+            exit 1
+          fi
+          printf 'Corrected2364 compact recovery records: artifact %s, SHA-256 %s.\n' \
+            "$artifact_id" "$artifact_digest" >> "$GITHUB_STEP_SUMMARY"
+          printf 'Scope: read-only restoration of original archives and records; no cold, native, pure or Torch execution, and no new numerical qualification.\n' >> "$GITHUB_STEP_SUMMARY"
+          printf 'Scope: read-only restoration of original archives and records; no cold, native, pure or Torch execution, and no new numerical qualification.\n' >> "$GITHUB_STEP_SUMMARY"
