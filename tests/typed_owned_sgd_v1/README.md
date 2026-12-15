@@ -42,8 +42,37 @@ reference data, producers and environment receipt were archived as
 `typed-owned-reference168.tar.gz` (2,219,641 bytes,
 SHA-256 `280a78df4119bf0e54d2d89221631014dc3ccdc907c05b90baedcea4e989d184`).
 
-**Native status at this checkpoint: PENDING.** The candidate owned implementation
+**Native status at this checkpoint: PARTIAL.** The 2260-function candidate passed all 24 momentum-zero recipes (120 updates, 72 None steps, 456 exact Owner refusals). All 3,504 recorded Owners were completely read back from CAS. The first nonzero-momentum recipe failed because its real identity view returned status9. The full168 native qualification remains PENDING. The candidate owned implementation
 uses optimizer kind3 on existing opcodes71–79. No native result is inferred from
 a successful actual Torch reference. The first reference scope requires zero
 dampening/weight decay and false Nesterov/maximize; broader optimizer options,
 groups and complete PyTorch support are not claimed.
+
+## Native comparison and full Owner readback
+
+```sh
+python3 -I -S -B tests/typed_owned_sgd_v1/run.py \
+  --binary "$FRESH_NATIVE" --reference "$ACTUAL_REFERENCE" --output "$FRESH_NATIVE_RECORDS"
+python3 -I -S -B tests/typed_owned_sgd_v1/owner_replay.py \
+  --records "$FRESH_NATIVE_RECORDS" --output "$FRESH_READBACK_REPORT"
+```
+
+The native runner reuses only hash-pinned wire, physical Owner readers, CAS and
+the plain-SGD transport methods. It compares every raw16 and metadata field
+against the separately executed reference; it does not implement SGD arithmetic.
+A case has 19 reference events, five defined updates, three None skips, one
+zero-valued-gradient operation and 19 exact complete-Owner refusal checks.
+Initial and final None steps, all public reads, and repeated buffer publication
+must leave the whole Owner unchanged. All eight live-object tables are accounted
+for at every event and final reclamation.
+
+The momentum alias uses opcode159's **identity permutation**. This is restricted
+to the exact identity-view geometry of these recipes; it must match the observed
+identity-as_strided shape, strides, offset, raw bits, Version, real view flag and
+base relationship. Opcode147's storage alias is not used as a substitute for a
+true view. General arbitrary as_strided support is not claimed.
+
+`--case ID` selects an explicit subset and cannot claim complete168.
+`--keep-going` records additional independent numerical/metadata mismatches
+without turning any mismatch into success. Structural/ownership failures stop
+execution with their original frames and whole Owner witnesses preserved.
