@@ -1,0 +1,56 @@
+{
+  "name": "Native Int32 reduction complete source inverses",
+  "on": {
+    "push": {
+      "branches": [
+        "main",
+        "hia/continuation-20261215"
+      ],
+      "paths": [
+        ".github/workflows/hia-int32-reduction-source.yml",
+        "tools/current_runtime/rankn_int32_reduction_v1/**"
+      ]
+    },
+    "workflow_dispatch": {}
+  },
+  "permissions": {
+    "contents": "read"
+  },
+  "concurrency": {
+    "group": "hia-int32-reduction-source-${{ github.ref }}",
+    "cancel-in-progress": false
+  },
+  "jobs": {
+    "source-inverses": {
+      "runs-on": "ubuntu-24.04",
+      "timeout-minutes": 20,
+      "steps": [
+        {
+          "name": "Check out complete reduction sources and all original integer dependencies",
+          "uses": "actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803",
+          "with": {
+            "persist-credentials": false,
+            "fetch-depth": 1,
+            "filter": "blob:none",
+            "sparse-checkout": "tools/current_runtime\n.github/workflows"
+          }
+        },
+        {
+          "name": "Check eight full original inverses, all twelve controls and every prior unary/binary predicate",
+          "run": "set -euo pipefail\npython3.12 -I -S -B - <<'PY'\nimport hashlib\nfrom pathlib import Path\npins = {\n    \"tools/current_runtime/rankn_int32_reduction_v1/kernels.hepta\": \"c165dffd5d0ebb1d65c989b6bfc2ede890e13b934ef756a83aebe7711d4fd214\",\n    \"tools/current_runtime/rankn_int32_reduction_v1/command.hepta\": \"593e4cb82aed8dbb503eb551e0450c2f844b2bd55e7157ebb83de46d47d34f43\",\n    \"tools/current_runtime/rankn_int32_reduction_v1/source-edits.json\": \"6eb381137119d20c6f0c27564739c2d989e06d8b16026f9f4d38fda649c9f277\",\n    \"tools/current_runtime/rankn_int32_reduction_v1/patch.py\": \"53ec703861e91587686877c55bff8d946670e35002c8a44b17abb9c177d9cde8\",\n    \"tools/current_runtime/rankn_int32_reduction_v1/README.md\": \"e00271f66443ef764ce575d3f29d7729180140e8d10d57c90781d9934a09c44c\",\n    \"tools/current_runtime/rankn_int32_reduction_v1/PROTOCOL.md\": \"ab8c4f0192500ff0e8243ed333b031cd2e45f5edfbbc91c73a0b5dcc7daa7cdf\"\n}\nfor path, expected in pins.items():\n    raw = Path(path).read_bytes()\n    assert hashlib.sha256(raw).hexdigest() == expected, path\n    if path.endswith(\".py\"):\n        compile(raw, path, \"exec\", dont_inherit=True, optimize=0)\nassert sorted(p.name for p in Path(\"tools/current_runtime/rankn_int32_reduction_v1/\").glob(\"*.py\")) == [\"patch.py\"]\nprint(\"PASS_COMPLETE_SIX_INT32_REDUCTION_PRODUCER_PINS_AND_SYNTAX\")\nPY\nroot=\"$RUNNER_TEMP/hia-int32-reduction-source\"\nmkdir -p \"$root\"\nset +e\npython3.12 -I -S -B tools/current_runtime/rankn_int32_reduction_v1/patch.py --output \"$root/source.json\" > \"$root/source.stdout\" 2> \"$root/source.stderr\"\nresult=$?\nset -e\nprintf '%s\\n' \"$result\" > \"$root/source.exit\"\ncat \"$root/source.stdout\"\ncat \"$root/source.stderr\" >&2\nif [[ \"$result\" -ne 0 ]]; then\n  exit \"$result\"\nfi\npython3.12 -I -S -B - \"$root/source.json\" <<'PY'\nimport json\nfrom pathlib import Path\nimport sys\nr = json.loads(Path(sys.argv[1]).read_bytes())\nassert r[\"status\"] == \"PASS_COMPLETE_INT32_REDUCTION_SOURCE_INVERSES\"\nassert r[\"kernels\"] == 11 and r[\"eventual_added_functions\"] == 12\nassert r[\"whole_original_function_inverses\"] == 8 and r[\"authored_complete_helpers\"] == 4\nassert r[\"original_I64_complete_functions\"] == 30 and r[\"fixed_parent_helpers\"] == 33\nassert r[\"rejected_source_control_count\"] == 12 and len(set(r[\"rejected_source_controls\"])) == 12\nprior = r[\"prior_binary_source_controls\"]\nassert prior[\"status\"] == \"PASS_COMPLETE_INT32_BINARY_SOURCE_INVERSES\"\nassert prior[\"rejected_source_control_count\"] == prior[\"prior_unary_source_control_count\"] == 7\nassert r[\"complete_original_I64_implementation_preserved\"]\nassert r[\"opcode\"] == 60016 and r[\"version\"] == 1\nassert r[\"full_parent_collision_scan_required_before_composition\"]\nassert r[\"complete_parent_reconstruction_required\"]\nassert r[\"source_only\"] and not r[\"parent_reconstructed_by_this_patch\"]\nassert not r[\"native_executed\"] and not r[\"actual_Torch_executed\"]\nassert not r[\"runtime_qualified\"] and not r[\"full_pytorch_rewrite_complete\"]\nprint(r[\"status\"])\nPY\n"
+        },
+        {
+          "name": "Retain actual complete source preflight receipt",
+          "if": "always()",
+          "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "with": {
+            "name": "hia-int32-reduction-source-${{ github.run_id }}-${{ github.run_attempt }}",
+            "path": "${{ runner.temp }}/hia-int32-reduction-source",
+            "if-no-files-found": "error",
+            "retention-days": 14
+          }
+        }
+      ]
+    }
+  }
+}
