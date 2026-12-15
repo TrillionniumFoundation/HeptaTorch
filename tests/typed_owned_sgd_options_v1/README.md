@@ -124,3 +124,37 @@ The original observations, source and custody files are preserved as the
 The full report and actual child receipt are in `records/`; the Library receipt
 identifies the persistent original. Native options qualification is still
 pending at this checkpoint.
+
+## Native comparison and complete Owner replay
+
+`run.py --binary /fresh/heptatorch --reference /original/reference320
+--output /new/native320` executes the same 320 trajectories through kind-3
+owned SGD and the explicit caught-exception mode. Run it with Python
+`-I -S -B`. An optional repeated `--case ID` selects diagnostic cases and
+cannot claim complete320.
+
+The new runner inherits the entire pinned captured2299 reader, public Tensor
+metadata checks, physical Owner predicates, optimizer allocation checks,
+eight-table census, true momentum-view lifetime checks and complete final
+reclamation. Its parent SHA256 is
+`21d34283924777fde54f7a56c2e2b988b26a1b73ad01a29aa648f7377327d7d0`.
+Only the independent input schedule, gradient round selection, new actual
+event/step schema and new exception projection are implemented in the subclass.
+All 19 events and all 8 step effects are compared with the original reference.
+
+The disclosed exception payload uses original F32 coefficients. Error codes
+1/2 remain weight decay/learning rate; 3/4 identify dampening/Nesterov momentum.
+The location and coefficient projection is checked separately from the genuine
+Torch observations. A successful transport carrying a caught error is never
+counted as an optimizer success. Each actual exception also exercises the old
+mode-0 atomic refusal, whose entire Owner must be unchanged; this deliberately
+does not claim mode-0 exception-side-effect equivalence with PyTorch.
+
+`owner_replay.py --records /new/native320 --output /new/replay.json` reads every
+full Owner through the pinned lossless CAS, verifies all SHA/lengths, and checks
+the exact complete manifest/block census. Optional
+`--negative-control /new/private-damaged-copy` proves corruption refusal without
+changing an original block. The reader is the full captured reader with only
+its description and two result-schema/status labels changed; reversing those
+three replacements reproduces parent SHA256
+`f73bc0cfcc5726419776203e7c89d4ac77dddc0abf4775772cfbced0d9a55566`.
