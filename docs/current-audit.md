@@ -1,5 +1,15 @@
 # 当前 HIA 重写审计
 
+## diagonal 自身43冷构建通过、独立复现CI与恢复CI实际成功（提交批次264）
+
+[diagonal原始冷构建](../tools/current_runtime/rankn_diagonal_backward60005_successor_v2/README.md)唯一job `1a27b3b3fd5-10ced-1e60c`实际exit0、966／0双流完整；43新对象＋link、44工具、135产物与118输入完整绑定。新ELF9023488字节／5358740accc60463131bb624da41ea75785551cf2e3547aa47bb452585586e81。ROOT完整原authority和67843字节报告核验通过；编译器与linker执行，产物程序和Torch未在此阶段执行。public native264／pure及独立官方比较继续独立验收。
+
+[新增独立CI](../tools/ci/diagonal60005_successor_source_cold_v1/README.md)绑定78个完整输入（含69个候选源），创建全新的物理根，并运行原source_gate生成自己的报告；以该新digest调用原f37d cold控制器，不搬用desktop物理SOURCE报告。固定工具从已发布恢复入口取得，要求43／44／135且新ELF与桌面逐字节相同。原16参数／3结果／image16／link32与子过程预算不变。ROOT实际69物化和SOURCE0；全9步骤YAML、5完整shell、2内嵌Python解析通过，含空格目录初始化0，真实source-only报告在最终cold门被正确拒绝。完整CI尚未观察到运行，本地预检不替代完整cold。
+
+[原档恢复CI](../evidence/corrected2364-archive-recovery-ci-v1/README.md)run49626496125／job152835627402在189bc577上实际SUCCESS。ROOT已取完整API与49133字节日志：五档6186文件／190896871字节、原过程exit0与双EOF。full16923942503／88821450字节／9bf14ccd1dba78f32c962abb0b69d4f49260b125d4117fd945a8641f7f132392、compact16922897820／759438字节／eac51245f813e469c8c2e13b8dbbeb9b1b3ec7a1bc7ac836a989673d29fa1aa3均有实际最终ID和digest；未把API元数据写成artifact内容已下载。
+
+corrected2364严格select run49628711243最新仍queued。默认800／15与完整0／2590、0／688、0／17保持；内部函数数、恢复成功与cold通过均不计为完整PyTorch合同完成。
+
 ## diagonal 完整实际 SOURCE 与自身43单元冷构建入口（提交批次263）
 
 [新原报告和cold-source-v2](../tools/current_runtime/rankn_diagonal_backward60005_successor_v2/README.md)完整绑定已发布23b79aa后继。原SOURCE报告67561字节／e3da162eb13c6d4617480444e11b1ab9a9d758384b32cc5373112fc3a8f792a0逐全文取回；49输入、46输出，2379函数／25247块／102837指令／43单元、132公开模型配方实际通过。原物理元数据整数按原正文保存，未重新序列化替换。

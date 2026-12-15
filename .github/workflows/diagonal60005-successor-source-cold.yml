@@ -1,0 +1,173 @@
+name: Independent diagonal60005 SOURCE and own43 cold build
+'on':
+  workflow_dispatch: {}
+  push:
+    branches: [codex/hia-native-20261210-closure]
+    paths:
+      - .github/workflows/diagonal60005-successor-source-cold.yml
+      - tools/ci/diagonal60005_successor_source_cold_v1/**
+      - tools/current_runtime/rankn_diagonal_backward60005_successor_v2/**
+      - tools/ci/corrected2364_archive_recovery_v1/**
+      - tests/current_runtime_process.py
+      - tools/archive_evidence.py
+permissions:
+  contents: read
+concurrency:
+  group: diagonal60005-source-cold-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  independent-cold:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    defaults:
+      run:
+        shell: bash --noprofile --norc -euo pipefail {0}
+    steps:
+      - name: Initialize independent build directories
+        id: paths
+        run: |
+          printf 'DC_WORK=%s\n' "$RUNNER_TEMP/diagonal60005-source-cold" >> "$GITHUB_ENV"
+          printf 'DC_FULL=%s\n' "$RUNNER_TEMP/diagonal60005-source-cold-full" >> "$GITHUB_ENV"
+          printf 'DC_COMPACT=%s\n' "$RUNNER_TEMP/diagonal60005-source-cold-compact" >> "$GITHUB_ENV"
+          printf 'DC_TERMINAL=%s\n' "$RUNNER_TEMP/diagonal60005-source-cold-terminal" >> "$GITHUB_ENV"
+      - name: Checkout the exact workflow head
+        id: checkout
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - name: Run new SOURCE and own43 cold build
+        id: build
+        continue-on-error: true
+        run: |
+          python3.12 -I -S -B tools/ci/diagonal60005_successor_source_cold_v1/run.py \
+            --repository "$GITHUB_WORKSPACE" --output "$DC_WORK" \
+            --source-lock-sha256 3af91dd5a649a67a88ed5e584489b03d162f38e966ad7b2563461116046b1201
+      - name: Preserve full and compact build originals
+        id: archives
+        if: always()
+        continue-on-error: true
+        run: |
+          python3.12 -I -S -B -c 'import hashlib;from pathlib import Path;assert hashlib.sha256(Path("tools/archive_evidence.py").read_bytes()).hexdigest()=="5c2228a96c9e8fb57cd5b73d983ef0b5b1c36da26293d165deac0049b8e5b796"'
+          python3.12 -I -S -B tools/archive_evidence.py --output "$DC_COMPACT" \
+            --root "runner-temp=$RUNNER_TEMP" --root "workspace=$GITHUB_WORKSPACE" --root "tmp=/tmp" \
+            --include runner-temp/diagonal60005-source-cold/report.json \
+            --include runner-temp/diagonal60005-source-cold/failure.json \
+            --include runner-temp/diagonal60005-source-cold/materialization.json \
+            --include runner-temp/diagonal60005-source-cold/processes \
+            --include runner-temp/diagonal60005-source-cold/tool-recovery \
+            --include runner-temp/diagonal60005-source-cold/task/source-execution-v2/report.json \
+            --include runner-temp/diagonal60005-source-cold/task/own-cold-v2/report.json \
+            --include runner-temp/diagonal60005-source-cold/task/own-cold-v2/native/build.json \
+            --include tmp/heptatorch_corrected2364_archive_recovery_ci_v1/recovery-report.json \
+            --include workspace/tools/ci/diagonal60005_successor_source_cold_v1 \
+            --include workspace/.github/workflows/diagonal60005-successor-source-cold.yml
+          python3.12 -I -S -B tools/archive_evidence.py --output "$DC_FULL" \
+            --root "runner-temp=$RUNNER_TEMP" --root "workspace=$GITHUB_WORKSPACE" --root "tmp=/tmp" \
+            --include runner-temp/diagonal60005-source-cold \
+            --include tmp/heptatorch_corrected2364_archive_recovery_ci_v1 \
+            --include workspace/tools/ci/diagonal60005_successor_source_cold_v1 \
+            --include workspace/tools/current_runtime/rankn_diagonal_backward60005_successor_v2 \
+            --include workspace/tools/ci/corrected2364_archive_recovery_v1 \
+            --include workspace/tests/current_runtime_process.py \
+            --include workspace/tools/archive_evidence.py \
+            --include workspace/.github/workflows/diagonal60005-successor-source-cold.yml
+      - name: Upload full original build evidence
+        id: full
+        if: always() && steps.archives.outcome == 'success'
+        continue-on-error: true
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: diagonal60005-source-cold-full-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ env.DC_FULL }}/native-evidence.tar
+            ${{ env.DC_FULL }}/manifest.json
+            ${{ env.DC_FULL }}/SHA256SUMS
+          if-no-files-found: error
+          compression-level: 6
+          retention-days: 30
+      - name: Upload compact original build evidence
+        id: compact
+        if: always() && steps.archives.outcome == 'success'
+        continue-on-error: true
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: diagonal60005-source-cold-compact-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ env.DC_COMPACT }}/native-evidence.tar
+            ${{ env.DC_COMPACT }}/manifest.json
+            ${{ env.DC_COMPACT }}/SHA256SUMS
+          if-no-files-found: error
+          compression-level: 6
+          retention-days: 30
+      - name: Record actual build and artifact outcomes
+        id: terminal_record
+        if: always()
+        env:
+          BUILD_OUTCOME: ${{ steps.build.outcome }}
+          ARCHIVES_OUTCOME: ${{ steps.archives.outcome }}
+          FULL_OUTCOME: ${{ steps.full.outcome }}
+          COMPACT_OUTCOME: ${{ steps.compact.outcome }}
+          FULL_ID: ${{ steps.full.outputs.artifact-id }}
+          FULL_DIGEST: ${{ steps.full.outputs.artifact-digest }}
+          COMPACT_ID: ${{ steps.compact.outputs.artifact-id }}
+          COMPACT_DIGEST: ${{ steps.compact.outputs.artifact-digest }}
+        run: |
+          python3.12 -I -S -B - <<'PY'
+          import json,os
+          from pathlib import Path
+          out=Path(os.environ["DC_TERMINAL"]);out.mkdir()
+          keys=("BUILD_OUTCOME","ARCHIVES_OUTCOME","FULL_OUTCOME","COMPACT_OUTCOME","FULL_ID","FULL_DIGEST","COMPACT_ID","COMPACT_DIGEST")
+          report={"schema":"heptatorch.diagonal60005.source-cold-workflow-terminal.v1","run_id":os.environ["GITHUB_RUN_ID"],"run_attempt":os.environ["GITHUB_RUN_ATTEMPT"],"head":os.environ["GITHUB_SHA"],"actual_outcomes":{k:os.environ.get(k,"") for k in keys},"scope":"new SOURCE and cold only; no result executable or Torch execution"}
+          with (out/"terminal.json").open("x") as stream:stream.write(json.dumps(report,sort_keys=True,indent=2)+"\n")
+          print(json.dumps(report,sort_keys=True))
+          PY
+      - name: Upload terminal record
+        id: terminal
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: diagonal60005-source-cold-terminal-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ env.DC_TERMINAL }}/terminal.json
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 30
+      - name: Require actual new cold success and finalized evidence
+        id: final_gate
+        if: always()
+        env:
+          BUILD_OUTCOME: ${{ steps.build.outcome }}
+          ARCHIVES_OUTCOME: ${{ steps.archives.outcome }}
+          FULL_OUTCOME: ${{ steps.full.outcome }}
+          COMPACT_OUTCOME: ${{ steps.compact.outcome }}
+          TERMINAL_OUTCOME: ${{ steps.terminal.outcome }}
+          FULL_ID: ${{ steps.full.outputs.artifact-id }}
+          FULL_DIGEST: ${{ steps.full.outputs.artifact-digest }}
+          COMPACT_ID: ${{ steps.compact.outputs.artifact-id }}
+          COMPACT_DIGEST: ${{ steps.compact.outputs.artifact-digest }}
+          TERMINAL_ID: ${{ steps.terminal.outputs.artifact-id }}
+          TERMINAL_DIGEST: ${{ steps.terminal.outputs.artifact-digest }}
+        run: |
+          python3.12 -I -S -B - <<'PY'
+          import json,os,re
+          from pathlib import Path
+          for stage in ("BUILD","ARCHIVES","FULL","COMPACT","TERMINAL"):
+              assert os.environ[stage+"_OUTCOME"]=="success",stage
+          for stage in ("FULL","COMPACT","TERMINAL"):
+              assert re.fullmatch(r"[1-9][0-9]*",os.environ[stage+"_ID"]),stage
+              assert re.fullmatch(r"[0-9a-f]{64}",os.environ[stage+"_DIGEST"]),stage
+          r=json.loads((Path(os.environ["DC_WORK"])/"report.json").read_bytes())
+          assert r["status"]=="PASS_DIAGONAL_CI_SOURCE_AND_OWN_COLD" and r["source_only"] is False
+          assert r["cross_host_native_bytes_identical"] and r["all_inputs_unchanged"]
+          assert r["cold_units"]==43 and r["tool_processes"]==44 and r["complete_artifacts"]==135
+          assert r["native"]["pin"]["bytes"]==9023488 and r["native"]["pin"]["sha256"]=="5358740accc60463131bb624da41ea75785551cf2e3547aa47bb452585586e81"
+          assert not r["runtime_qualified"] and not r["result_executable_executed"] and not r["Torch_executed"]
+          with Path(os.environ["GITHUB_STEP_SUMMARY"]).open("a") as summary:
+              summary.write("Independent diagonal SOURCE and 43-unit cold build passed; native image exactly reproduces the observed desktop image.\n")
+              for stage in ("FULL","COMPACT","TERMINAL"):
+                  summary.write(stage+" artifact "+os.environ[stage+"_ID"]+", SHA-256 "+os.environ[stage+"_DIGEST"]+"\n")
+              summary.write("Scope: compilation reproducibility; default runtime and full PyTorch contracts are unchanged.\n")
+          print(json.dumps({"status":"PASS_NEW_SOURCE_COLD_AND_EVIDENCE","units":43,"tool_processes":44,"artifacts":135,"runtime_qualified":False},sort_keys=True))
+          PY
+
