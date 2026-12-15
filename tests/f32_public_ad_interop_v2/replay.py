@@ -19,7 +19,7 @@ exec(compile(_admission_raw, str(_admission_path), "exec", dont_inherit=True, op
 assert _admission_path.read_bytes() == _admission_raw
 
 native = admission.load(HERE / "native.py", "f32_public_interop_native_predicates",
-                        "f2f55d5560d356a0298f3109118b442b84a3306f67c25f80ca61fcfb31b16dc1")
+                        "7fbf7e8a31a6a104b1142bc22fb849777613446eb9a598f9d59291a0a1b79594")
 routing, plan, original = native.routing, native.plan, native.original
 s = native.s
 inventory = routing.original_replay.inventory
@@ -55,7 +55,10 @@ def main():
                    and report["actual_torch_graphs"] == plan.ORIGINAL_CASES,
                    "complete fresh original906 observations and all5436 declared physical trajectories")
     census = routing.predicate_census()
-    admission.need(census == report["original_predicate_code_census"],
+    admission.need(census == report["original_predicate_code_census"]
+                       == report["post_execution_predicate_code_census"]
+                   and report["complete_build_equal_after_execution"] is True
+                   and report["complete_predicate_code_equal_after_execution"] is True,
                    "every actual complete original callable CodeType")
     required = {path.relative_to(ROOT).as_posix() for path in admission.producer_paths()}
     admission.need(set(report["sources"]) == required, "complete current and original producer census")
@@ -116,8 +119,9 @@ def main():
                        == sum(row[key] for row in report["sessions"]),
                        "all complete actual and replayed " + key)
     admission.need(inventory(root) == originals, "every original retained evidence byte unchanged")
-    admission.need(admission.bind(binary, candidate) == build
-                   and routing.predicate_census() == census
+    post_build = admission.bind(binary, candidate)
+    post_census = routing.predicate_census()
+    admission.need(post_build == build and post_census == census
                    and native.reader.read(reference_path, recipes)[1] == reference,
                    "all source, code, source/cold products and actual reference unchanged")
     args.output.mkdir(parents=True, exist_ok=False)
@@ -129,7 +133,9 @@ def main():
         original_inventory=originals, complete_original_files=len(originals),
         complete_original_bytes=sum(row["bytes"] for row in originals.values()),
         complete_owner_bytes_read=sum(row["complete_owner_bytes_read"] for row in sessions),
-        original_predicate_code_census=census, controls=controls,
+        original_predicate_code_census=census, post_execution_predicate_code_census=post_census,
+        complete_build_equal_after_execution=post_build == build,
+        complete_predicate_code_equal_after_execution=post_census == census, controls=controls,
         actual_torch_comparison=True, native_executed_by_reader=False, torch_executed_by_reader=False,
         original_evidence_modified=False, physical_response_projection_used=False,
         original_function_bodies_modified=False, all_inputs_unchanged=True,

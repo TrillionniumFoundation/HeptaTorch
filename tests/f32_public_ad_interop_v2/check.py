@@ -21,7 +21,7 @@ exec(compile(_admission_raw, str(_admission_path), "exec", dont_inherit=True, op
 assert _admission_path.read_bytes() == _admission_raw
 
 routing = admission.load(HERE / "routing.py", "f32_public_interop_source_check_routing",
-                         "4827d68109db4372ca15493b638ad068cde24d37928b27761419320aebdb31d8")
+                         "d61b16a1da9a9384e43a22553e10834ce60aa20b32bfbfbf4303f81a28219eb7")
 plan = routing.plan
 
 
@@ -116,6 +116,8 @@ def main():
                        {key: ledger["original_negative"][key] for key in ("bytes", "sha256")},
                    "entire unchanged original saved-gradient negative gate")
     census = routing.predicate_census()
+    code_stability = routing.code_reference_stability()
+    payload_abi = routing.wire_abi()
     controls = []
 
     def rejected(name, fn):
@@ -137,6 +139,17 @@ def main():
     changed = copy.deepcopy(ledger)
     changed["original_admission"]["sha256"] = "0" * 64
     rejected("changed-original-admission-digest", lambda: admission_inverse(changed))
+    # A fresh import of identical source still creates a distinct Payload class.
+    # Exercise that real historical failure mode without running or simulating a native process.
+    protocol_path = ROOT / "tests/differentiable_view_native_review/protocol.py"
+    foreign = admission.load(protocol_path, "f32_interop_explicit_foreign_Payload_control",
+                             admission.ORIGINAL_PINS[protocol_path.relative_to(ROOT).as_posix()])
+    admission.need(foreign.Payload is not routing.original.s.wire.Payload,
+                   "source-identical independent import has distinct real class identity")
+    rejected("foreign-Payload-rejected-by-original-reader",
+             lambda: routing.original_replay.s.wire.packet([(1, foreign.Payload(b"raw", 4))]))
+    rejected("original-Payload-rejected-by-foreign-reader",
+             lambda: foreign.packet([(1, routing.original.s.wire.Payload(b"raw", 4))]))
     successful_routes = [complete_dry_route(schedule) for schedule in plan.SCHEDULES]
 
     def fresh():
@@ -174,8 +187,10 @@ def main():
             controls.append("changed-CodeType-" + name)
         finally:
             fn.__code__ = code
-    admission.need(len(controls) == len(set(controls)) == 18
-                   and routing.predicate_census() == census, "all18 controls and original CodeTypes restored")
+    admission.need(len(controls) == len(set(controls)) == 20
+                   and routing.predicate_census() == census
+                   and routing.code_reference_stability() == code_stability,
+                   "all20 controls and every typed immutable CodeType field restored")
     coverage = plan.coverage()
     admission.need(coverage["native_cases"] == 5436 and coverage["native_backward_calls"] == 21744
                    and coverage["matrix_sessions"] == 174 and coverage["total_native_sessions"] == 175,
@@ -185,7 +200,8 @@ def main():
         status="PASS_F32_PUBLIC_V2_SAME_GRAPH_SOURCE_AND_ROUTE_ADMISSION",
         admission_inverse=proof, original_negative_source=ledger["original_negative"],
         own_python_source_count=len(parsed), parsed_sources=parsed,
-        original_predicate_code_census=census, coverage=coverage,
+        original_predicate_code_census=census, complete_CodeType_reference_stability=code_stability,
+        coverage=coverage, complete_payload_abi=payload_abi,
         dry_physical_request_routes=successful_routes, rejected_controls=controls,
         rejected_source_and_route_control_count=len(controls), sources=identities,
         every_original_execute_gradient_owner_and_replay_predicate_unchanged=True,

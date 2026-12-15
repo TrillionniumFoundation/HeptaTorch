@@ -1,6 +1,7 @@
 """Route physical requests only; retain every original906 numerical and whole-Owner predicate."""
 import inspect
-import marshal
+import struct
+import types
 
 import hashlib
 import importlib.util
@@ -20,14 +21,124 @@ plan = admission.load(HERE / "plan.py", "f32_public_interop_complete_plan",
                       "0e68e9913aa8c1295d69406e78453251fee5a8bb459a2e370193db81adb9fa39")
 _original_path = ROOT / "tests/rankn_triangle_autograd_v1/native.py"
 _replay_path = ROOT / "tests/rankn_triangle_autograd_v1/replay.py"
-original = admission.load(_original_path, "f32_public_interop_unmodified_native",
-                          admission.ORIGINAL_PINS[_original_path.relative_to(ROOT).as_posix()])
 original_replay = admission.load(_replay_path, "f32_public_interop_unmodified_replay",
                                 admission.ORIGINAL_PINS[_replay_path.relative_to(ROOT).as_posix()])
+# The complete original reader already loads the complete original native module.
+# Reuse that actual module so its producer and packet reader share Payload's class identity.
+original = original_replay.native
+admission.need(Path(original.__file__).resolve(strict=True) == _original_path.resolve(strict=True)
+               and admission.sha(_original_path.read_bytes()) ==
+                   admission.ORIGINAL_PINS[_original_path.relative_to(ROOT).as_posix()]
+               and original.s is original_replay.s
+               and original.s.wire.Payload is original_replay.s.wire.Payload,
+               "live and replay use one complete unchanged original native/transport/Payload module")
+
+
+CODE_FIELDS = {
+    "co_argcount", "co_posonlyargcount", "co_kwonlyargcount", "co_nlocals",
+    "co_stacksize", "co_flags", "co_code", "co_consts", "co_names", "co_varnames",
+    "co_filename", "co_name", "co_qualname", "co_firstlineno", "co_linetable",
+    "co_exceptiontable", "co_freevars", "co_cellvars", "co_lnotab",
+}
+
+
+def code_value(value):
+    """All public immutable CodeType fields; tagged constants retain float/complex bits."""
+    kind=type(value)
+    if kind is types.CodeType:
+        fields={name for name in dir(value) if name.startswith("co_")
+                and not callable(getattr(value,name))}
+        admission.need(fields==CODE_FIELDS, ("complete interpreter CodeType field census",sorted(fields)))
+        return ["code", {name:code_value(getattr(value,name)) for name in sorted(fields)},
+                ["co_lines",code_value(tuple(value.co_lines()))],
+                ["co_positions",code_value(tuple(value.co_positions()))]]
+    if value is None:
+        return ["None"]
+    if value is Ellipsis:
+        return ["Ellipsis"]
+    if kind is bool:
+        return ["bool",value]
+    if kind is int:
+        return ["int",str(value)]
+    if kind is float:
+        return ["float64-bits",struct.pack(">d",value).hex()]
+    if kind is complex:
+        return ["complex128-bits",struct.pack(">dd",value.real,value.imag).hex()]
+    if kind is str:
+        return ["str-utf8-surrogatepass",value.encode("utf-8","surrogatepass").hex()]
+    if kind is bytes:
+        return ["bytes",value.hex()]
+    if kind is tuple:
+        return ["tuple",[code_value(item) for item in value]]
+    if kind is frozenset:
+        return ["frozenset",sorted((code_value(item) for item in value),key=admission.canonical)]
+    raise TypeError(("unrepresented immutable CodeType constant",kind.__module__,kind.__qualname__))
+
+
+def code_identity(code):
+    admission.need(type(code) is types.CodeType, "one complete actual immutable CodeType")
+    return admission.sha(admission.canonical(code_value(code)))
+
+
+def code_reference_stability():
+    """Exercise an actual immutable return held by its caller without changing code."""
+    namespace = {}
+    source = "def produce():\n    return (123456789012345678901, 'ordinary-immutable-output-retained-by-caller')\n"
+    exec(compile(source, "<complete-CodeType-reference-stability>", "exec",
+                 dont_inherit=True, optimize=0), namespace)
+    function = namespace["produce"]
+    code = function.__code__
+    before = code_identity(code)
+    actual = function()
+    admission.need(function.__code__ is code and code_identity(code) == before,
+                   "actual return reference cannot change the complete CodeType value representation")
+    returned_value = code_value(actual)
+    del actual
+    admission.need(function.__code__ is code and code_identity(code) == before,
+                   "actual return release preserves every complete immutable CodeType field")
+    return dict(schema="heptatorch.complete-code-type-value-identity.v1",
+        all_public_immutable_CodeType_fields=sorted(CODE_FIELDS),
+        complete_line_and_position_tables=True,
+        recursive_constant_types_and_float_complex_bits=True,
+        actual_function_return_executed=True, same_actual_CodeType_object=True,
+        complete_value_identity_before_during_after=before, actual_return_value=returned_value,
+        legacy_marshal_reference_flags_are_identity_predicates=False)
+
+
+def wire_abi():
+    """Encode all original raw recipes with the actual shared Payload class and both original packet call sites."""
+    admission.need(original is original_replay.native and original.s is original_replay.s
+                   and original.s.wire.Payload is original_replay.s.wire.Payload,
+                   "one actual complete original producer/reader Payload class")
+    rows, payload_objects, total_bytes = [], 0, 0
+    recipes = original.cases.cases()
+    for row in recipes:
+        commands = [original.s.create(row["input"]),
+                    (202, 1, 1, original.s.wire.reference(1)),
+                    original.s.create(row["seed"])]
+        payloads = [word for command in commands for word in command
+                    if isinstance(word, original.s.wire.Payload)]
+        admission.need(len(payloads) == 4
+                       and all(isinstance(word, original_replay.s.wire.Payload) for word in payloads),
+                       "every actual geometry/data payload is accepted by the unchanged physical reader")
+        live = original.s.wire.packet(commands)
+        retained = original_replay.s.wire.packet(commands)
+        admission.need(live == retained, "complete original packet bytes at both actual serializer call sites")
+        payload_objects += len(payloads)
+        total_bytes += len(live)
+        rows.append(dict(id=row["id"], packet=admission.gate_identity(live)))
+    admission.need(len(rows) == 906 and payload_objects == 3624,
+                   "all original906 input/seed packets and3624 original Payload objects")
+    return dict(status="PASS_COMPLETE_ORIGINAL906_SHARED_PAYLOAD_ABI",
+        cases=len(rows), actual_payload_objects=payload_objects,
+        complete_request_bytes=total_bytes, all_packet_identities_sha256=plan.digest(rows),
+        original_native_module_shared=True, original_Payload_class_shared=True,
+        actual_original_serializers_executed=True, payload_repacking_used=False,
+        native_executed=False, torch_executed=False)
 
 
 def predicate_census():
-    """Bind the actual unmodified callable CodeTypes, including transport and physical decoding."""
+    """Bind every typed immutable CodeType field, including nested constants, line/exception tables and raw float bits."""
     modules = dict(
         native=original, original_replay=original_replay,
         replay_native=original_replay.native,
@@ -46,15 +157,16 @@ def predicate_census():
         functions = {}
         for name, value in vars(module).items():
             if inspect.isfunction(value) and value.__module__ == module.__name__:
-                functions[name] = admission.sha(marshal.dumps(value.__code__))
+                functions[name] = code_identity(value.__code__)
             elif inspect.isclass(value) and value.__module__ == module.__name__:
                 for method_name, method in vars(value).items():
                     if isinstance(method, (classmethod, staticmethod)):
                         method = method.__func__
                     if inspect.isfunction(method):
-                        functions[name + "." + method_name] = admission.sha(marshal.dumps(method.__code__))
+                        functions[name + "." + method_name] = code_identity(method.__code__)
         admission.need(bool(functions), "nonempty complete original callable census")
-        result[label] = dict(path=relative, source_sha256=admission.sha(raw), callables=functions)
+        result[label] = dict(path=relative, source_sha256=admission.sha(raw), callables=functions,
+                             code_identity_schema="heptatorch.complete-code-type-value-identity.v1")
     return result
 
 

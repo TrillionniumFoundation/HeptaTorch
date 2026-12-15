@@ -20,7 +20,7 @@ exec(compile(_admission_raw, str(_admission_path), "exec", dont_inherit=True, op
 assert _admission_path.read_bytes() == _admission_raw
 
 routing = admission.load(HERE / "routing.py", "f32_public_interop_final_original_predicates",
-                         "4827d68109db4372ca15493b638ad068cde24d37928b27761419320aebdb31d8")
+                         "d61b16a1da9a9384e43a22553e10834ce60aa20b32bfbfbf4303f81a28219eb7")
 plan = routing.plan
 
 
@@ -62,17 +62,19 @@ def main():
     launch = admission.load(HERE / "launch.py", "f32_public_interop_complete_stage_plan",
                             "2a2f6bde1ce1cef4659d664bf421ec9d6b10752cd784eca6709ab560e9b0a84c")
     source_check = admission.load(HERE / "check.py", "f32_public_interop_complete_source_readback",
-                                  "dae3c56db6ad1e0d8e78061ff0a57a4dbf7c0e151584ba7c2c03f6f820c01aa1")
+                                  "82ef018ac573bf86973ad01ecc19febf7a7e1fea843df7fca5d8a4c7bc8b6b34")
     preflight = inputs.json(evidence / "interop-source-preflight.json")
     census, coverage = routing.predicate_census(), plan.coverage()
     ledger = inputs.json(HERE / "source-edits.json")
     admission.need(preflight["status"] == "PASS_F32_PUBLIC_V2_SAME_GRAPH_SOURCE_AND_ROUTE_ADMISSION"
                    and preflight["admission_inverse"] == source_check.admission_inverse(ledger)
                    and preflight["original_predicate_code_census"] == census
+                   and preflight["complete_payload_abi"] == routing.wire_abi()
+                   and preflight["complete_CodeType_reference_stability"] == routing.code_reference_stability()
                    and preflight["coverage"] == coverage
                    and preflight["own_python_source_count"] == 9
-                   and preflight["rejected_source_and_route_control_count"] == 18
-                   and len(set(preflight["rejected_controls"])) == 18
+                   and preflight["rejected_source_and_route_control_count"] == 20
+                   and len(set(preflight["rejected_controls"])) == 20
                    and preflight["native_executed"] is False and preflight["torch_executed"] is False,
                    "all original source predicates and complete actual pre-bootstrap route admission")
     for path, fact in preflight["sources"].items():
@@ -130,7 +132,13 @@ def main():
                        == {str(entry): expected_getters for entry in plan.ENTRIES}
                    and native["controls"] == replay["controls"] == plan.CONTROL_TOTALS
                    and native["original_predicate_code_census"]
-                       == replay["original_predicate_code_census"] == census
+                       == native["post_execution_predicate_code_census"]
+                       == replay["original_predicate_code_census"]
+                       == replay["post_execution_predicate_code_census"] == census
+                   and native["complete_build_equal_after_execution"] is True
+                   and native["complete_predicate_code_equal_after_execution"] is True
+                   and replay["complete_build_equal_after_execution"] is True
+                   and replay["complete_predicate_code_equal_after_execution"] is True
                    and replay["native_executed_by_reader"] is False
                    and replay["torch_executed_by_reader"] is False
                    and replay["original_evidence_modified"] is False

@@ -35,7 +35,15 @@ the unpatched receiving parent.
 ## Complete original predicates and actual physical routing
 
 The entire original native.py and replay.py under tests/rankn_triangle_autograd_v1
-are imported unchanged. The driver directly calls original execute, gradients,
+are imported unchanged. The complete original replay module supplies its own
+already-loaded native module to both paths. This preserves one actual Protocol
+Payload class; a second import of identical protocol source would create a distinct
+class and fail the original packet reader's isinstance check. Before bootstrap,
+all906 input/seed packets and3624 real geometry/data Payload objects are encoded
+through both original call sites. No payload is converted or repacked. Two
+source-identical foreign-class controls must fail at the actual serializer.
+
+The driver directly calls original execute, gradients,
 states, compare, controls and empty. Only exact original backward/getter frame
 labels are routed by a shared live/replay mixin.
 
@@ -88,7 +96,7 @@ original180-second negative-reader timeout is preserved.
 
 check.py parses all nine current Python sources, binds all35 predecessor sources,
 proves the whole-source inverse, exercises all six physical routing schedules,
-and requires18 concrete source/routing/actual-CodeType controls to fail. Dry
+and requires20 concrete source/routing/actual-CodeType/Payload-class controls to fail. Dry
 routing controls never count as numerical evidence.
 
 ## Execution
@@ -119,3 +127,29 @@ evidence with byte readback. PASS_COMPLETE_F32_PUBLIC_V2_ORIGINAL906_SIX_ORDERS_
 requires every preceding source, actual-reference, native, physical-reader,
 negative and custody gate. It does not qualify full PyTorch, all parent gates,
 resource recovery or true typed-Half triangular interoperability.
+
+## Stable complete CodeType identity after real execution
+
+The original5436 run49661132669 remains failed at its final host census check;
+its full physical replay and final qualification did not run. Exact artifact
+diagnostic49671618239 established that the complete pre/post build records were
+equal, so the failed conjunction branch was the callable census. The historical
+post-execution census was not saved and is not reconstructed by that diagnostic.
+
+A separate experiment on the frozen original callable objects retained only
+external references to their immutable constants. It changed99 marshal fields;
+releasing those references restored every original marshal value. All actual
+CodeType objects and their19 public immutable fields, co_lines and co_positions
+remained identical. A real function returning its constant tuple independently
+reproduced that representation effect. This is mechanism evidence, not the
+missing historical post-run value or a numerical qualification.
+
+The current census therefore encodes every public immutable CodeType field as
+a typed value, recursively including all nested code and constants, full code,
+line and exception bytes, names, variables, closures, flags and exact float/
+complex bits. Unknown fields/types fail. Reference-count-dependent marshal
+flags are not code identity. The original actual-CodeType replacement controls
+remain. Preflight additionally holds and releases a real returned constant and
+requires the complete value identity to remain equal. Native and replay reports
+now preserve both complete pre/post censuses and separate full-build/code
+comparison results. Every original numerical and Owner predicate is unchanged.

@@ -20,7 +20,7 @@ exec(compile(_admission_raw, str(_admission_path), "exec", dont_inherit=True, op
 assert _admission_path.read_bytes() == _admission_raw
 
 routing = admission.load(HERE / "routing.py", "f32_public_interop_actual_routing",
-                         "4827d68109db4372ca15493b638ad068cde24d37928b27761419320aebdb31d8")
+                         "d61b16a1da9a9384e43a22553e10834ce60aa20b32bfbfbf4303f81a28219eb7")
 plan = routing.plan
 original = routing.original
 s, reader, cases = original.s, original.reader, original.cases
@@ -109,8 +109,12 @@ def main():
             owner_storage=run.cas.report()))
         run = None
         report["post_execution_build"] = admission.bind(binary, candidate)
-        admission.need(report["post_execution_build"] == build
-                       and routing.predicate_census() == census,
+        report["post_execution_predicate_code_census"] = routing.predicate_census()
+        report["complete_build_equal_after_execution"] = report["post_execution_build"] == build
+        report["complete_predicate_code_equal_after_execution"] = \
+            report["post_execution_predicate_code_census"] == census
+        admission.need(report["complete_build_equal_after_execution"]
+                       and report["complete_predicate_code_equal_after_execution"],
                        "entire source, cold products and all original predicate CodeTypes unchanged")
         admission.need(all(s.sha((ROOT / name).read_bytes()) == value
                            for name, value in report["sources"].items()),
