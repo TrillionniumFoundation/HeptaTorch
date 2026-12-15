@@ -253,7 +253,7 @@ def main():
     try:
         for relative, pin in PINNED.items():
             inputs.read(ROOT / relative, dict(sha256=pin))
-        for name in ("binding.py", "ad_regressions.py", "fresh44.py", "run.py"):
+        for name in ("binding.py", "ad_regressions.py", "fresh44.py", "roll4602.py", "run.py"):
             inputs.read(HERE / name)
         copied = inputs.json(manifest)
         supervisor = load(ROOT / "tests/current_runtime_process.py", "dual_actual_process_supervisor")
@@ -280,7 +280,7 @@ def main():
             {"cases": 4602, "planned_cases": 4602, "torch_executed": True,
              "counts.torch_successes": 2820, "counts.torch_errors": 1782}, private=True)
         target = native / "roll4602"
-        stage("native-roll4602", "tests/rankn_roll_actual_v1/native.py",
+        stage("native-roll4602", "tests/dual_roll_actual_v1/roll4602.py",
             ["--runtime", binary, "--build-report", build_report, "--reference", ref, "--output", target],
             target / "report.json", "PASS_NATIVE_ROLL_ACTUAL_DIFFERENTIAL",
             {"cases": 4602, "planned_cases": 4602, "smoke": False, "native_executed": True,
@@ -288,6 +288,27 @@ def main():
              "population_representation_refusals": 0, "actual_accepted_domain_comparisons": 4602,
              "successes": 2820, "argument_refusals": 1782, "independent_root_successes": 2820,
              "native_oom_recovery_executed": True}, image_path="build.native_sha256")
+        adapter_dir = target.with_name(target.name + "-adapter")
+        adapter = inputs.json(adapter_dir / "report.json")
+        need(adapter["status"] == "PASS_ORIGINAL_ROLL_GATE_WITH_EXPLICIT_CAPTURE_INITIALIZATION"
+             and adapter["original_numerical_gate_completed"]
+             and adapter["complete_original_source_inverse"]
+             and adapter["all_original_numerical_and_owner_predicates_unchanged"]
+             and adapter["original_full_owner_gzip_mode_selected"]
+             and not adapter["original_source_modified"],
+             "complete original roll gate with explicit complete-Owner capture initialization")
+        original = inputs.read(adapter_dir / "original-producer.py", adapter["original"])
+        derived = inputs.read(adapter_dir / "derived-producer.py", adapter["derived"])
+        before = b"        self.output = output\n"
+        after = before + b"        self.cas = None\n        self.cas_source = None\n"
+        need(original == inputs.read(ROOT / "tests/rankn_roll_actual_v1/native.py",
+                                      dict(sha256=PINNED["tests/rankn_roll_actual_v1/native.py"]))
+             and original.count(before) == derived.count(after) == 1
+             and derived.replace(after, before, 1) == original,
+             "re-read entire executed roll producer and its exact two-field inverse")
+        inputs.read(ROOT / "tests/rankn_expand_v1/run.py", adapter["support"])
+        inputs.read(HERE / "roll4602.py", adapter["adapter"])
+        report["roll_capture_initialization"] = adapter
         capture = output / "roll-captures"
         stage("roll-captures", "tests/rankn_roll_actual_v1/capture_audit.py",
             ["--native", target, "--binary", binary, "--build-report", build_report,

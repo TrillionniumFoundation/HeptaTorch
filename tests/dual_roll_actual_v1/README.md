@@ -51,6 +51,8 @@ The totals are11652 layout matrix cases,36 layout integration cases and412 AD ca
 
 `fresh44.py` preserves the entire original fresh30/native44 coordinator and numerical predicates through two exact source inverses. The original artifact reader's linker pin changes to the independently pinned image16 linker, and the fresh coordinator imports that explicitly derived reader. The original files and all numerical/Owner assertions stay unchanged.
 
+`roll4602.py` derives the complete frozen roll producer by adding only `cas=None` and `cas_source=None` to its overriding Runner constructor. This explicitly selects its original complete-Owner gzip capture path under the shared expand support. Both original and derived producer texts are retained and their whole-source inverse is checked before execution and by the coordinator. All original numerical, lifetime, ownership and rollback predicates remain unchanged.
+
 ## Evidence and failure behavior
 
 Every stage runs under the pinned `tests/current_runtime_process.py` supervisor. The coordinator retains the original stdout, stderr and process-tree receipts, requires complete EOF and successful exit, and rejects forced cleanup or surviving children. A failed stage remains a failure; partial evidence is retained. The coordinator also prints saved failing child stderr, process receipt fields, child report diagnostics and every recorded failure. During an attempted native stage that has not been admitted, `native_executed` is `null`; separate fields record attempted stages, started gate processes and admitted native gates. This avoids interpreting a failed gate as proof that its native child never ran.
