@@ -47,6 +47,7 @@ def main():
                  "--repository",str(repository),"--build-directory",str(build),
                  "--expected-build-sha256",args.expected_build_sha256,"--output",str(out/"original")]
         save(out/"request.json",dict(argv=command,timeout_seconds=5400))
+        (out/"process").mkdir(exist_ok=False)
         receipt=process.execute(command,out/"process",5400,cwd=repository,mirror_stderr=True)
         save(out/"process-receipt.json",receipt)
         actual_path=out/"original/report.json"
