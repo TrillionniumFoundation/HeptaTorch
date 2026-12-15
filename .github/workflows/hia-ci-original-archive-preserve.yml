@@ -1,0 +1,109 @@
+{
+  "name": "HIA exact indices2313 archive and complete actual reference preservation",
+  "on": {
+    "workflow_dispatch": {},
+    "push": {
+      "branches": [
+        "codex/hia-ci-preserve-*"
+      ],
+      "paths": [
+        ".github/workflows/hia-ci-original-archive-preserve.yml"
+      ]
+    }
+  },
+  "permissions": {
+    "actions": "read"
+  },
+  "jobs": {
+    "preserve": {
+      "runs-on": "ubuntu-24.04",
+      "timeout-minutes": 30,
+      "steps": [
+        {
+          "name": "Verify every original ZIP byte and extract both complete actual reference populations",
+          "env": {
+            "GH_TOKEN": "${{ github.token }}"
+          },
+          "run": "set -euo pipefail\ncurl --fail --silent --show-error --location --proto '=https' --retry 3 --retry-delay 3 --header \"Authorization: Bearer ${GH_TOKEN}\" --header 'Accept: application/vnd.github+json' --header 'X-GitHub-Api-Version: 2022-11-28' 'https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/actions/artifacts/16902632533/zip' --output original.zip\npython3 -I -S -B - <<'PY'\nfrom pathlib import Path\nimport hashlib\nimport json\n\nsource = Path('original.zip')\nexpected_sha256 = '187ef3c0804712503c15cde5e759a3cf6c1a7fff40a59b88909e712676a08680'\nexpected_size = 1572674333\npart_limit = 268435456\nassert source.stat().st_size == expected_size\nparts = Path('parts')\nparts.mkdir()\nrecords, total, full = [], 0, hashlib.sha256()\nwith source.open('rb') as stream:\n    for index in range((expected_size + part_limit - 1) // part_limit):\n        path = parts / f'original-49585335016.zip.part-{index:03d}'\n        digest, size = hashlib.sha256(), 0\n        with path.open('xb') as output:\n            while size < part_limit:\n                block = stream.read(min(1048576, part_limit - size))\n                if not block:\n                    break\n                output.write(block)\n                digest.update(block)\n                full.update(block)\n                size += len(block)\n                total += len(block)\n        assert size > 0\n        records.append(dict(filename=path.name, bytes=size, sha256=digest.hexdigest()))\n    assert stream.read(1) == b''\nassert total == expected_size and full.hexdigest() == expected_sha256\njoined = hashlib.sha256()\nfor record in records:\n    digest, size = hashlib.sha256(), 0\n    with (parts / record['filename']).open('rb') as stream:\n        while block := stream.read(1048576):\n            digest.update(block)\n            joined.update(block)\n            size += len(block)\n    assert digest.hexdigest() == record['sha256'] and size == record['bytes']\nassert joined.hexdigest() == expected_sha256\nmanifest = dict(schema='heptatorch.original-ci-archive.split-preservation.v1',\n    status='PASS_ALL_ORIGINAL_ZIP_BYTES_PRESERVED', source_run_id=49585335016,\n    source_artifact_id=16902632533, original_bytes=total, original_sha256=expected_sha256,\n    parts=records, joined_full_sha256_verified=True, native_or_torch_executed=False)\nwith (parts / 'original-49585335016.manifest.json').open('x') as output:\n    json.dump(manifest, output, sort_keys=True, indent=2)\n    output.write(chr(10))\nprint(json.dumps(manifest, sort_keys=True))\n\nPY\npython3 -I -S -B - <<'PY'\nfrom pathlib import Path\nimport hashlib\nimport json\nimport zipfile\n\noutput = Path('actual-references')\noutput.mkdir()\nprefix = '_temp/hia-triangle-indices/evidence/'\nentries, reports = {}, {}\nexpected_files = {'report.json', 'population.json', 'cases.jsonl.gz',\n                  'installed-before.json', 'installed-after.json', 'maps-before.txt', 'maps-after.txt'}\npopulations = {'indices': (1318, 'PASS_ACTUAL_PINNED_TORCH_TRIANGLE_INDICES_REFERENCE'),\n               'autograd': (906, 'PASS_ACTUAL_PINNED_TORCH_TRIANGLE_AUTOGRAD_REFERENCE')}\n\ndef identity(data):\n    return dict(bytes=len(data), sha256=hashlib.sha256(data).hexdigest())\n\nwith zipfile.ZipFile('original.zip') as archive:\n    names = archive.namelist()\n    assert len(names) == len(set(names))\n\n    def copy(member, relative, expected=None):\n        data = archive.read(member)\n        actual = identity(data)\n        if expected is not None:\n            assert all(actual[key] == expected[key] for key in ('bytes', 'sha256'))\n        destination = output / relative\n        assert not Path(relative).is_absolute() and '..' not in Path(relative).parts\n        if destination.exists():\n            assert destination.read_bytes() == data\n            assert entries[relative]['sha256'] == actual['sha256']\n            return data\n        destination.parent.mkdir(parents=True, exist_ok=True)\n        destination.write_bytes(data)\n        assert identity(destination.read_bytes()) == actual\n        entries[relative] = dict(path=relative, original_member=member, **actual)\n        return data\n\n    for label, (count, status) in populations.items():\n        reference_prefix = prefix + label + '-reference/'\n        actual_files = {name[len(reference_prefix):] for name in names\n                        if name.startswith(reference_prefix) and not name.endswith('/')}\n        assert actual_files == expected_files\n        report = json.loads(archive.read(reference_prefix + 'report.json'))\n        assert report['status'] == status and report['cases'] == report['planned_cases'] == count\n        assert report['actual_torch_executed'] and report['torch_executed'] and not report['native_executed']\n        assert report['sources_before'] == report['sources_after']\n        reports[label] = report\n        for name in sorted(actual_files):\n            expected = report['observations'] if name == 'cases.jsonl.gz' else report['artifacts'].get(name)\n            copy(reference_prefix + name, 'reference/' + label + '/' + name, expected)\n        for relative, expected in sorted(report['sources_before'].items()):\n            assert not Path(relative).is_absolute() and '..' not in Path(relative).parts\n            candidates = sorted((name for name in names if name.endswith('/' + relative)), key=len)\n            selected = next((name for name in candidates if identity(archive.read(name)) == expected), None)\n            assert selected is not None, relative\n            copy(selected, 'source/' + relative, expected)\n    for member in sorted(names):\n        if not member.startswith(prefix) or member.endswith('/'):\n            continue\n        tail = member[len(prefix):]\n        if '/' not in tail:\n            copy(member, 'custody/' + tail)\n\ndef read(name):\n    return json.loads((output / 'custody' / name).read_bytes())\n\nbefore, after = read('private-environment-before.json'), read('private-environment-after.json')\nassert before == after and after['status'] == 'PASS_COMPLETE_PRIVATE_REFERENCE_INSTALLATION'\nfor report in reports.values():\n    assert report['process']['executable'] == after['python'] and report['process']['prefix'] == after['prefix']\nassert reports['indices']['process']['python'] == reports['autograd']['process']['python']\nassert identity((output / 'custody/private-copy-manifest.json').read_bytes())['sha256'] == after['copied_manifest_sha256']\nfirst, last = read('private-dependencies-before.json'), read('private-dependencies-after.json')\nassert first == last and last['status'] == 'PASS_COMPLETE_REFERENCE_DEPENDENCIES_AND_ACTUAL_IMPORT'\nassert identity((output / 'custody/complete-reference-dependencies.json').read_bytes())['sha256'] == last['plan_sha256']\nassert read('autograd-reference-read.json')['cases'] == 906\nqualification = read('qualification.json')\nassert qualification['status'] == 'PASS_COMPLETE_PRIVATE_TRIANGLE_INDICES_NATIVE_REPLAY_AND_AD_REFERENCE'\nassert qualification['autograd_reference']['cases'] == 906 and not qualification['native_autograd_qualified']\nassert qualification['indices']['actual_reference_cases'] == 1318\nmanifest = dict(schema='heptatorch.actual-triangle-references.original-ci-extraction.v1',\n    status='PASS_COMPLETE_ORIGINAL_INDICES1318_AD906_AND_PRIVATE_CUSTODY_BYTES',\n    source_run_id=49585335016, source_artifact_id=16902632533,\n    source_commit='44876618468875bd9620ac8d9dea3e4ad814e9d5',\n    original_zip_bytes=1572674333,\n    original_zip_sha256='187ef3c0804712503c15cde5e759a3cf6c1a7fff40a59b88909e712676a08680',\n    original_member_crc_checked=True, entries=[entries[name] for name in sorted(entries)],\n    references={label:dict(cases=report['cases'], population_sha256=report['population_sha256'],\n        reference_status=report['status'], observed_counts=report['counts'],\n        interpreter=report['process']['executable'], interpreter_identity=report['process']['python'])\n        for label, report in reports.items()},\n    native_ad_qualified=False, native_or_torch_executed_in_extraction=False)\nwith (output / 'manifest.json').open('x') as stream:\n    json.dump(manifest, stream, sort_keys=True, indent=2)\n    stream.write(chr(10))\nprint(json.dumps(dict(status=manifest['status'], files=len(entries),\n    bytes=sum(row['bytes'] for row in entries.values()),\n    populations={label:report['cases'] for label, report in reports.items()}), sort_keys=True))\n\nPY\n"
+        },
+        {
+          "name": "Retain original indices1318 and AD906 references with all producer and private custody bytes",
+          "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "with": {
+            "name": "actual-references-49585335016",
+            "path": "actual-references",
+            "compression-level": 6,
+            "if-no-files-found": "error",
+            "retention-days": 14
+          }
+        },
+        {
+          "name": "Retain complete original ZIP part 000",
+          "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "with": {
+            "name": "original-49585335016-part-000",
+            "path": "parts/original-49585335016.zip.part-000\nparts/original-49585335016.manifest.json",
+            "compression-level": 0,
+            "if-no-files-found": "error",
+            "retention-days": 14
+          }
+        },
+        {
+          "name": "Retain complete original ZIP part 001",
+          "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "with": {
+            "name": "original-49585335016-part-001",
+            "path": "parts/original-49585335016.zip.part-001\nparts/original-49585335016.manifest.json",
+            "compression-level": 0,
+            "if-no-files-found": "error",
+            "retention-days": 14
+          }
+        },
+        {
+          "name": "Retain complete original ZIP part 002",
+          "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "with": {
+            "name": "original-49585335016-part-002",
+            "path": "parts/original-49585335016.zip.part-002\nparts/original-49585335016.manifest.json",
+            "compression-level": 0,
+            "if-no-files-found": "error",
+            "retention-days": 14
+          }
+        },
+        {
+          "name": "Retain complete original ZIP part 003",
+          "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "with": {
+            "name": "original-49585335016-part-003",
+            "path": "parts/original-49585335016.zip.part-003\nparts/original-49585335016.manifest.json",
+            "compression-level": 0,
+            "if-no-files-found": "error",
+            "retention-days": 14
+          }
+        },
+        {
+          "name": "Retain complete original ZIP part 004",
+          "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "with": {
+            "name": "original-49585335016-part-004",
+            "path": "parts/original-49585335016.zip.part-004\nparts/original-49585335016.manifest.json",
+            "compression-level": 0,
+            "if-no-files-found": "error",
+            "retention-days": 14
+          }
+        },
+        {
+          "name": "Retain complete original ZIP part 005",
+          "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "with": {
+            "name": "original-49585335016-part-005",
+            "path": "parts/original-49585335016.zip.part-005\nparts/original-49585335016.manifest.json",
+            "compression-level": 0,
+            "if-no-files-found": "error",
+            "retention-days": 14
+          }
+        }
+      ]
+    }
+  }
+}
