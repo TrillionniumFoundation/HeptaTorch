@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Read selected failure evidence from one exact, digest-pinned failed CI artifact."""
 import argparse
+import ast
 import gzip
 import io
 import hashlib
@@ -10,6 +11,7 @@ import re
 import struct
 from pathlib import Path, PurePosixPath
 import sys
+import types
 import tarfile
 import urllib.parse
 import urllib.request
@@ -47,6 +49,10 @@ SELECTED = {
     PREFIX + "evidence/same-image/native/nested88/gate/native/case-000000/transport/responses.frames.bin": "case000000-responses.frames.bin",
     PREFIX + "application/composed/aggregate.hepta": "nested2330-aggregate.hepta",
     PREFIX + "application/training2307/aggregate.hepta": "dual2307-aggregate.hepta",
+    "workspace/tests/typed_view_vjp_common_v1/support.py": "original-wire-adapter.py",
+    "workspace/tests/typed_view_vjp_common_v1/original/wire/protocol.py": "original-wire-protocol.py",
+    "workspace/tests/typed_view_vjp_common_v1/original/native.py": "original-native-predicates.py",
+    PREFIX + "evidence/same-image/native/nested88/gate/producer/scope.py": "original-coexistence-scope.py",
     PREFIX + "application/candidate.json": "application-candidate.json",
     PREFIX + "application/native/build.json": "application-build.json",
 }
@@ -56,7 +62,8 @@ REQUIRED = {name for name, output in SELECTED.items() if output in (
     "case000000-observations.json", "case000000-owner-objects.json",
     "case000000-events.json", "case000000-requests.frames.bin", "case000000-responses.frames.bin",
     "mixed88-native-report.json", "nested2330-aggregate.hepta", "dual2307-aggregate.hepta",
-    "application-candidate.json", "application-build.json")}
+    "application-candidate.json", "application-build.json", "original-wire-adapter.py",
+    "original-wire-protocol.py", "original-native-predicates.py", "original-coexistence-scope.py")}
 MAX_SELECTED_BYTES = 64 << 20
 
 
@@ -139,6 +146,58 @@ def commands(raw):
     return [list(struct.unpack_from("<8Q", raw, 32 + 64 * i)) for i in range(count)]
 
 
+def original_wire_adapter(selected_output):
+    """Load only complete fixed protocol primitives and the complete original adapter class."""
+    pins = {
+        "original-wire-adapter.py": "5278cf84c614073a551f52a9dd4210a1f774bf3bf061e3801965f526c199723f",
+        "original-wire-protocol.py": "7a30d7bca140e3a4cc9d63a3e6930b92d2ffd60ad4503895419d8a63e67c8bd9",
+        "original-native-predicates.py": "42b85bd4d24b4e48dd90dc43ba18ef21884dfc1f6da3576a585336b96d49f883",
+        "original-coexistence-scope.py": "237ef2df13b26b30259a6781fbede2b91cfe9341dcb33c2bc39b390c7645378d",
+    }
+    sources, facts = {}, {}
+    for name, expected in pins.items():
+        raw = (selected_output / name).read_bytes()
+        need(digest(raw) == expected, "whole exact originally executed protocol/predicate source: " + name)
+        sources[name] = raw.decode()
+        facts[name] = dict(bytes=len(raw), sha256=digest(raw))
+    protocol = sources["original-wire-protocol.py"]
+    nodes = {node.name:node for node in ast.parse(protocol).body
+             if isinstance(node, (ast.FunctionDef, ast.ClassDef))}
+    namespace = dict(struct=struct, MIB=1 << 20)
+    extracted = {}
+    for name in ("Payload", "packet", "parse"):
+        text = ast.get_source_segment(protocol, nodes[name]) + "\n"
+        extracted[name] = dict(bytes=len(text.encode()), sha256=digest(text.encode()))
+        exec(compile(text, "exact-original-protocol:" + name, "exec",
+                     dont_inherit=True, optimize=0), namespace)
+    original = types.SimpleNamespace(**{name:namespace[name] for name in ("Payload","packet","parse")})
+    support = sources["original-wire-adapter.py"]
+    tree = ast.parse(support)
+    mapping = [node.value for node in tree.body if isinstance(node, ast.Assign)
+               and any(isinstance(target, ast.Name) and target.id == "OPCODES" for target in node.targets)]
+    need(len(mapping) == 1, "one original fixed opcode mapping")
+    opcodes = ast.literal_eval(mapping[0])
+    need(opcodes == {163:201, 164:202, 165:211, 166:212}, "complete original legacy-to-native opcode map")
+    classes = [node for node in tree.body if isinstance(node, ast.ClassDef) and node.name == "WireAdapter"]
+    need(len(classes) == 1, "one complete original WireAdapter class")
+    complete_class = ast.get_source_segment(support, classes[0]) + "\n"
+    scope = dict(OPCODES=opcodes)
+    exec(compile(complete_class, "exact-original-WireAdapter", "exec",
+                 dont_inherit=True, optimize=0), scope)
+    adapter = scope["WireAdapter"](original)
+    recorded_scope = sources["original-coexistence-scope.py"]
+    old_request = 'release=(211,1,4,h,0,0,0,0)if opcode==218 else(opcode,1,10,h,0,0,0,0)'
+    need(recorded_scope.count(old_request) == 1,
+         "the actual original coexistence source supplies211 directly to the165-based adapter")
+    proof = dict(complete_sources=facts, complete_original_protocol_primitives=extracted,
+        complete_original_adapter_class=dict(bytes=len(complete_class.encode()), sha256=digest(complete_class.encode())),
+        original_opcode_map=opcodes, original_direct211_release_context=old_request,
+        no_original_source_or_predicate_changed=True)
+    print(json.dumps(dict(diagnostic="complete-original-wire-adapter", **proof,
+        source=complete_class), sort_keys=True), flush=True)
+    return original, adapter, proof
+
+
 def audit_release(outer, members, selected_output):
     """Bind the failed release to entire framed bytes and exact native source."""
     native = json.loads((selected_output / "mixed88-native-report.json").read_bytes())
@@ -178,11 +237,29 @@ def audit_release(outer, members, selected_output):
     command = failed["command_words"][0]
     need(command[:3] == [211, 1, 4] and command[3] != 0 and command[4:] == [0, 0, 0, 0],
          "actual request is the ordinary legacy211 release contract")
-    codes = [row["opcode"] for row in failed["response_records"]]
-    predicate = len(codes) == 1 and codes == [211]
-    need(not predicate, "retained response fails the original unmodified strict predicate")
+    original, adapter, adapter_proof = original_wire_adapter(selected_output)
+    raw_status, raw_records = original.parse(responses[-1])
+    parsed_status, parsed_records = adapter.parse(responses[-1])
+    raw_codes = [row["opcode"] for row in raw_records]
+    parsed_codes = [row["opcode"] for row in parsed_records]
+    need(raw_status == parsed_status == 0 and raw_codes == [211]
+         and raw_records[0]["value"] == 1 and raw_records[0]["payload"] == b"",
+         "the actual native release returned one exact successful211 acknowledgement")
+    need(adapter.packet((tuple(command),)) == requests[-1] and parsed_codes == [165],
+         "complete original adapter leaves direct211 request but maps its native211 response to165")
+    original_predicate = len(parsed_records) == 1 and parsed_codes == [command[0]]
+    need(not original_predicate, "exact original strict predicate fails after original response adaptation")
+    corrected = [165, *command[1:]]
+    corrected_request = adapter.packet((tuple(corrected),))
+    need(corrected_request == requests[-1]
+         and len(parsed_records) == 1 and parsed_codes == [corrected[0]],
+         "logical165 uses identical original native bytes and passes the unchanged strict predicate")
     failed.update(request_hex=requests[-1].hex(), response_hex=responses[-1].hex(),
-                  original_complete_result_count_and_opcode_order_passed=predicate)
+        raw_native_result_count_and_opcode_order_passed=True,
+        original_logical_requested_opcode=command[0], original_adapter_response_opcodes=parsed_codes,
+        original_complete_result_count_and_opcode_order_passed=original_predicate,
+        corrected_logical_request=corrected, corrected_request_bytes_identical=True,
+        corrected_unchanged_strict_result_count_and_opcode_order_passed=True)
     print(json.dumps(dict(diagnostic="exact-original-failed-release-frame", **failed),
                      sort_keys=True), flush=True)
     for row in bound[-5:-1]:
@@ -277,9 +354,12 @@ def audit_release(outer, members, selected_output):
              and complete_bodies["nested2330-aggregate.hepta"][name] == complete_bodies["dual2307-aggregate.hepta"][name]
              for name in common), "selected inherited release/response bodies unchanged between2307 and2330")
     report = dict(schema="heptatorch.nested2330.original-release-frame-readback.v1",
-        status="PASS_EXACT_ORIGINAL_RELEASE_PROTOCOL_FAILURE_READBACK",
+        status="PASS_EXACT_ORIGINAL_ADAPTER_OPCODE_MISMATCH_READBACK",
         original_run=RUN, original_artifact=ARTIFACT, original_case=0,
         original_failed_frame=failed, complete_frames_verified=len(bound),
+        complete_original_wire_adapter_proof=adapter_proof,
+        actual_native211_release_acknowledgement_correct=True,
+        incorrect_direct_native_opcode_supplied_to_legacy_adapter=True,
         original_owner_captures=rows, complete_original_owner_objects_read_back=records,
         original_native_sources=sources, selected_inherited_release_response_functions_unchanged=True,
         no_original_predicate_modified=True, numerical_tests_rerun=False,
