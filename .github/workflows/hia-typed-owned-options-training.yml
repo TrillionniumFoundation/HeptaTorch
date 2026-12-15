@@ -1,0 +1,291 @@
+name: HIA native typed owned SGD options qualification
+'on':
+  push:
+    branches:
+    - main
+    - hia/continuation-20261215
+    paths:
+    - .github/workflows/hia-typed-owned-options-training.yml
+    - tools/current_runtime/autograd_v1/**
+    - tools/current_runtime/unified_autograd_v1/**
+    - tools/current_runtime/typed_chain2077_recovery_v1/**
+    - tools/current_runtime/typed_autograd217_v1/**
+    - tools/current_runtime/typed_view_chain218_v1/**
+    - tools/current_runtime/typed_backward_leaf_v1/**
+    - tools/current_runtime/typed_backward_combined_v1/**
+    - tools/current_runtime/typed_backward_chain_v1/**
+    - tools/current_runtime/typed_backward_ieee_v1/**
+    - tools/current_runtime/layout_autograd_v1/**
+    - tools/current_runtime/rankn_expand_v1/**
+    - tools/current_runtime/rankn_repeat_v1/**
+    - tools/current_runtime/rankn_unfold_v1/**
+    - tools/current_runtime/repeat_empty_guard_v1/**
+    - tests/typed_backward_branching_v1/**
+    - tests/typed_backward_ieee_v1/**
+    - tests/typed_backward_original_finite_v1/**
+    - tests/unified_autograd_isolation_v1/**
+    - tests/unified_autograd_recorded_v1/**
+    - tests/unified_autograd_fresh_v1/**
+    - tests/unified_autograd_v1/**
+    - tests/layout_autograd_v1/**
+    - tests/rankn_expand_v1/**
+    - tests/rankn_repeat_v1/**
+    - tests/repeat_empty_guard_v1/**
+    - tests/rankn_unfold_v1/**
+    - tools/strict_private_reference_v1/**
+    - compatibility/pytorch-*
+    - tools/current_runtime/rankn_toolchain/**
+    - tools/current_runtime/linker_input32_v1/**
+    - tools/current_runtime/integrated_is_set_to1317_v1/**
+    - tools/current_runtime/source2019_v1/**
+    - tools/stack_budget/**
+    - tests/layout_extensions_v1/oracle.py
+    - tests/typed_view_vjp_common_v1/**
+    - tests/rankn_views/owner_cas.py
+    - tools/current_runtime/typed_training_v1/**
+    - tools/current_runtime/typed_sgd229_v1/**
+    - tools/current_runtime/typed_sgd_ieee_v1/**
+    - tools/current_runtime/typed_view_readonly_v1/**
+    - tools/current_runtime/typed_empty_backward_v1/**
+    - tools/current_runtime/linker_image16_v1/**
+    - tools/protocol_extensions_v1/**
+    - tests/typed_sgd_v1/**
+    - tests/typed_training_v1/**
+    - tests/typed_empty_backward_v1/**
+    - tests/unified_owned_sgd_v1/gate_support.py
+    - tools/current_runtime/typed_owned_training_v1/**
+    - tools/current_runtime/typed_owned_sgd_v1/**
+    - tools/current_runtime/typed_owned_momentum_view_v1/**
+    - tools/current_runtime/typed_owned_sgd_maximize_v1/**
+    - tools/current_runtime/typed_owned_sgd_combined_v1/**
+    - tests/typed_owned_training_v1/**
+    - tests/typed_owned_sgd_v1/**
+    - tests/typed_owned_sgd_maximize_v1/**
+    - tests/typed_owned_momentum_view_v1/**
+    - tools/current_runtime/typed_owned_captured_training_v1/**
+    - tools/current_runtime/typed_owned_sgd_weight_decay_v1/**
+    - tools/current_runtime/typed_sgd_alpha_checked_v1/**
+    - tools/current_runtime/typed_owned_sgd_captured_v1/**
+    - tests/typed_owned_captured_training_v1/**
+    - tests/typed_owned_sgd_captured_v1/**
+    - tests/typed_owned_sgd_weight_decay_v1/**
+    - tools/current_runtime/typed_owned_options_training_v1/**
+    - tools/current_runtime/typed_owned_sgd_options_v1/**
+    - tests/typed_owned_sgd_options_v1/**
+    - tests/typed_owned_options_training_v1/**
+  workflow_dispatch: null
+permissions:
+  contents: read
+concurrency:
+  group: hia-typed-owned-options-training-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  cpu-native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    env:
+      ATEN_CPU_CAPABILITY: avx2
+      OMP_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+      OPENBLAS_NUM_THREADS: '1'
+    steps:
+    - name: Check out the complete native source and regression packages
+      uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+      with:
+        persist-credentials: false
+        fetch-depth: 1
+        sparse-checkout-cone-mode: false
+        sparse-checkout: |
+          /*
+          !/*/
+          /tools/
+          /tests/
+          /compatibility/
+          /validation/native-modules.json
+          /validation/native-owned-modules.json
+          /validation/native-owned-sessions.json
+          /validation/native-stack-budget.json
+          /validation/owned-module-package.sha256
+          /validation/owned-session-package.sha256
+          /validation/stack-budget-package.sha256
+          !*.tar
+          !*.tar.gz
+          !*.tar.xz
+          !*.tgz
+          !*.zip
+          !*.whl
+          !*.bin
+          !*.o
+          !*.so
+    - name: Admit the complete mode-zero and integration driver sources
+      run: |
+        python3.12 -I -S -B - "$RUNNER_TEMP/hia-typed-owned-options-training/evidence/driver-admission.json" <<'PY'
+        import hashlib, importlib.util, json, sys
+        from pathlib import Path
+        root = Path.cwd()
+        paths = [
+            "tests/typed_owned_sgd_options_v1/run.py",
+            "tests/typed_owned_sgd_options_v1/run_mode0.py",
+            "tests/typed_owned_sgd_options_v1/owner_replay.py",
+            "tests/typed_owned_sgd_options_v1/owner_replay_mode0.py",
+            "tests/typed_owned_options_training_v1/ancestors.py",
+            "tests/typed_owned_options_training_v1/verify.py",
+        ]
+        result = dict(status="PASS_OPTIONS_DRIVER_SOURCE_ADMISSION", files={}, derived={}, native_executed=False)
+        for relative in paths:
+            path = root / relative
+            raw = path.read_bytes()
+            compile(raw, str(path), "exec", dont_inherit=True, optimize=0)
+            result["files"][relative] = dict(bytes=len(raw), sha256=hashlib.sha256(raw).hexdigest())
+        for name in ("run_mode0.py", "owner_replay_mode0.py"):
+            path = root / "tests/typed_owned_sgd_options_v1" / name
+            spec = importlib.util.spec_from_file_location("source_admission_" + name, path)
+            module = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(module)
+            body, proof = module.derive()
+            assert proof["complete_original_inverse"]
+            compile(body, str(path), "exec", dont_inherit=True, optimize=0)
+            result["derived"][name] = proof
+        output = Path(sys.argv[1])
+        output.parent.mkdir(parents=True, exist_ok=True)
+        with output.open("x") as stream:
+            json.dump(result, stream, sort_keys=True, indent=2)
+            stream.write("\n")
+        print(result["status"])
+        PY
+    - name: Check out the pinned HIA compiler source
+      uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+      with:
+        repository: TrillionniumFoundation/Hepta
+        ref: f33d8da316de8fdf27b504371f1a5310997ff548
+        path: .toolchain/hepta
+        persist-credentials: false
+        fetch-depth: 1
+        sparse-checkout: |
+          hepta
+          tools
+          examples/hia_bootstrap
+          docs
+    - name: Build the native HIA compiler and linker
+      run: |
+        python3.12 -I -S -B tools/current_runtime/rankn_toolchain/bootstrap.py \
+          --upstream "$GITHUB_WORKSPACE/.toolchain/hepta" \
+          --output "$RUNNER_TEMP/hia-typed-owned-options-training/toolchain"
+        python3.12 -I -S -B tools/current_runtime/linker_input32_v1/build.py \
+          --upstream "$GITHUB_WORKSPACE/.toolchain/hepta" \
+          --stack-build "$RUNNER_TEMP/hia-typed-owned-options-training/toolchain/hepta-stack-budget" \
+          --output "$RUNNER_TEMP/hia-typed-owned-options-training/linker32"
+        python3.12 -I -S -B tools/current_runtime/linker_image16_v1/build.py \
+          --upstream "$GITHUB_WORKSPACE/.toolchain/hepta" \
+          --stack-build "$RUNNER_TEMP/hia-typed-owned-options-training/toolchain/hepta-stack-budget" \
+          --output "$RUNNER_TEMP/hia-typed-owned-options-training/linker-image16"
+    - name: Reconstruct and cold-build the complete typed training application
+      run: |
+        python3.12 -I -S -B tools/current_runtime/typed_owned_options_training_v1/build.py \
+          --compiler "$RUNNER_TEMP/hia-typed-owned-options-training/toolchain/hepta-stack-budget/native/stack-module-compiler" \
+          --linker "$RUNNER_TEMP/hia-typed-owned-options-training/linker32/generator-session-linker32" \
+          --linker-image16 "$RUNNER_TEMP/hia-typed-owned-options-training/linker-image16/generator-session-linker-image16" \
+          --output "$RUNNER_TEMP/hia-typed-owned-options-training/application"
+    - name: Install and verify the complete fixed Torch reference environment
+      run: |
+        evidence_root="$RUNNER_TEMP/hia-typed-owned-options-training/evidence"
+        mkdir -p "$evidence_root"
+        python3.12 -m venv --copies "$RUNNER_TEMP/hia-typed-owned-options-training/reference"
+        oracle_python="$RUNNER_TEMP/hia-typed-owned-options-training/reference/bin/python"
+        oracle_url="$(python3.12 -I -S -B -c 'import json; w=json.load(open("compatibility/pytorch-oracle-lock.json"))["oracle"]["wheel"]; print(w["url"]+"#sha256="+w["sha256"])')"
+        oracle_filename="$(python3.12 -I -S -B -c 'import json; print(json.load(open("compatibility/pytorch-oracle-lock.json"))["oracle"]["wheel"]["filename"])')"
+        "$oracle_python" -I -B -m pip download --disable-pip-version-check --no-cache-dir \
+          --no-deps --require-hashes --dest "$RUNNER_TEMP/hia-typed-owned-options-training/wheels" "$oracle_url"
+        "$oracle_python" -I -B -m pip install --disable-pip-version-check --no-cache-dir --no-compile \
+          --dry-run --ignore-installed --only-binary=:all: \
+          --report "$evidence_root/complete-reference-resolution.json" \
+          "$oracle_url" -r compatibility/pytorch-reference-requirements.txt
+        python3.12 -I -S -B tools/strict_private_reference_v1/dependencies.py plan \
+          --resolution "$evidence_root/complete-reference-resolution.json" \
+          --requirements "$evidence_root/complete-reference-dependencies.lock" \
+          --output "$evidence_root/complete-reference-dependencies.json"
+        "$oracle_python" -I -B -m pip install --disable-pip-version-check --no-cache-dir --no-compile \
+          --no-deps --require-hashes --force-reinstall \
+          --report "$evidence_root/pytorch-install.json" \
+          -r "$evidence_root/complete-reference-dependencies.lock" "$oracle_url"
+        "$oracle_python" -I -B -m pip check
+        "$oracle_python" -I -B tools/strict_private_reference_v1/dependencies.py verify \
+          --plan "$evidence_root/complete-reference-dependencies.json" \
+          --prefix "$RUNNER_TEMP/hia-typed-owned-options-training/reference" \
+          --output "$evidence_root/reference-import-before.json"
+        "$oracle_python" -I -B tests/layout_extensions_v1/oracle.py \
+          --wheel "$RUNNER_TEMP/hia-typed-owned-options-training/wheels/$oracle_filename" \
+          --install-report "$evidence_root/pytorch-install.json" \
+          --output "$evidence_root/oracle-before.json"
+    - name: Collect all320 original actual Torch options trajectories under supervision
+      run: |
+        evidence_root="$RUNNER_TEMP/hia-typed-owned-options-training/evidence"
+        oracle_filename="$(python3.12 -I -S -B -c 'import json; print(json.load(open("compatibility/pytorch-oracle-lock.json"))["oracle"]["wheel"]["filename"])')"
+        python3.12 -I -S -B tests/typed_owned_sgd_options_v1/collect.py \
+          --torch-python "$RUNNER_TEMP/hia-typed-owned-options-training/reference/bin/python" \
+          --wheel "$RUNNER_TEMP/hia-typed-owned-options-training/wheels/$oracle_filename" \
+          --output "$evidence_root/options-reference320"
+    - name: Compare the complete original320 population in captured mode
+      run: |
+        evidence_root="$RUNNER_TEMP/hia-typed-owned-options-training/evidence"
+        python3.12 -I -S -B tests/typed_owned_sgd_options_v1/run.py \
+          --binary "$RUNNER_TEMP/hia-typed-owned-options-training/application/native/heptatorch" \
+          --reference "$evidence_root/options-reference320" \
+          --output "$evidence_root/options-native320"
+        python3.12 -I -S -B tests/typed_owned_sgd_options_v1/owner_replay.py \
+          --records "$evidence_root/options-native320" \
+          --output "$evidence_root/options-owner-replay320.json" \
+          --negative-control "$evidence_root/options-corruption-control320"
+    - name: Compare every whole successful original trajectory in atomic mode zero
+      run: |
+        evidence_root="$RUNNER_TEMP/hia-typed-owned-options-training/evidence"
+        python3.12 -I -S -B tests/typed_owned_sgd_options_v1/run_mode0.py \
+          --binary "$RUNNER_TEMP/hia-typed-owned-options-training/application/native/heptatorch" \
+          --reference "$evidence_root/options-reference320" \
+          --output "$evidence_root/options-mode0-native280"
+        python3.12 -I -S -B tests/typed_owned_sgd_options_v1/owner_replay_mode0.py \
+          --records "$evidence_root/options-mode0-native280" \
+          --output "$evidence_root/options-mode0-owner-replay280.json" \
+          --negative-control "$evidence_root/options-mode0-corruption-control280"
+    - name: Execute unchanged captured96 and genuine momentum-view12 on the same image
+      run: |
+        evidence_root="$RUNNER_TEMP/hia-typed-owned-options-training/evidence"
+        oracle_filename="$(python3.12 -I -S -B -c 'import json; print(json.load(open("compatibility/pytorch-oracle-lock.json"))["oracle"]["wheel"]["filename"])')"
+        python3.12 -I -S -B tests/typed_owned_options_training_v1/ancestors.py \
+          --binary "$RUNNER_TEMP/hia-typed-owned-options-training/application/native/heptatorch" \
+          --torch-python "$RUNNER_TEMP/hia-typed-owned-options-training/reference/bin/python" \
+          --wheel "$RUNNER_TEMP/hia-typed-owned-options-training/wheels/$oracle_filename" \
+          --output "$evidence_root/ancestors"
+    - name: Recheck the official wheel members and all private reference imports
+      run: |
+        evidence_root="$RUNNER_TEMP/hia-typed-owned-options-training/evidence"
+        oracle_python="$RUNNER_TEMP/hia-typed-owned-options-training/reference/bin/python"
+        oracle_filename="$(python3.12 -I -S -B -c 'import json; print(json.load(open("compatibility/pytorch-oracle-lock.json"))["oracle"]["wheel"]["filename"])')"
+        "$oracle_python" -I -B tests/layout_extensions_v1/oracle.py \
+          --wheel "$RUNNER_TEMP/hia-typed-owned-options-training/wheels/$oracle_filename" \
+          --install-report "$evidence_root/pytorch-install.json" \
+          --output "$evidence_root/oracle-after.json"
+        "$oracle_python" -I -B tools/strict_private_reference_v1/dependencies.py verify \
+          --plan "$evidence_root/complete-reference-dependencies.json" \
+          --prefix "$RUNNER_TEMP/hia-typed-owned-options-training/reference" \
+          --output "$evidence_root/reference-import-after.json"
+    - name: Require one exact cold image and every complete declared options gate
+      run: |
+        python3.12 -I -S -B tests/typed_owned_options_training_v1/verify.py \
+          --application "$RUNNER_TEMP/hia-typed-owned-options-training/application" \
+          --evidence "$RUNNER_TEMP/hia-typed-owned-options-training/evidence" \
+          --output "$RUNNER_TEMP/hia-typed-owned-options-training/evidence/integration.json"
+    - name: Preserve complete builds observations process streams and partial failures
+      if: always()
+      uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      with:
+        name: hia-typed-owned-options-training-${{ github.run_id }}-${{ github.run_attempt }}
+        path: |
+          ${{ runner.temp }}/hia-typed-owned-options-training/application
+          ${{ runner.temp }}/hia-typed-owned-options-training/toolchain
+          ${{ runner.temp }}/hia-typed-owned-options-training/linker32
+          ${{ runner.temp }}/hia-typed-owned-options-training/linker-image16
+          ${{ runner.temp }}/hia-typed-owned-options-training/evidence
+        if-no-files-found: error
+        compression-level: 6
+        retention-days: 14
