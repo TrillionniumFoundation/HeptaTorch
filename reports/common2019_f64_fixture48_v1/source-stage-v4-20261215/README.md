@@ -1,0 +1,7 @@
+# F64 48 source candidate; native qualification pending
+
+The actual isolated current source contains 611 files and the separate historical800 source contains 560 files. The complete source census is retained here, together with both real reference-admission failures. The original 33 numeric, 12 boundary, 1 entry and 2 allocation recipes and original full physical reader remain unchanged apart from the documented source/image/wrapper identity derivation.
+
+Reference context now names the actual wide405, arithmetic2541 and view188 producer populations independently. The original `half_logical/run.py` present only in the native repository is separately byte and mode bound; it cannot be imported from an absent actual producer path. The full original FE ownership verifier retains its exact code object and closure. Its two identity globals are bound to the current2019 image only after the complete current source and 117-artifact plus two-report admission.
+
+This checkpoint proves source construction and full inverses only. Native48 remains pending. The separate full same-image1124/1175 view replay prerequisite is running and its previous PASS is not substituted for new readback. The latest v3 preflight stopped at a cross-copy support-file mode comparison before any native child. This real attempt remains failed; its complete report is retained at the source location and will be included in the next checkpoint.

@@ -10,7 +10,7 @@ COMMON=("typed_relu","half_neg","wide_neg","half_mul","half_addsub","half_div","
 SUPPORT=("tests/pytorch_oracle.py","tests/pinned_reference_custody.py","tests/current_runtime_half_div_controls.py","tests/current_runtime_typed_relu_controls.py")
 SPECS={
  "wide":(COHORT,COMMON,SUPPORT,"wide_neg.run"),
- "arithmetic":(ARITHMETIC,("public_f64_arithmetic",)+COMMON,SUPPORT,"public_f64_arithmetic.run"),
+ "arithmetic":(ARITHMETIC,("public_f64_arithmetic","numeric_predicates","half_logical"),SUPPORT[:2],"public_f64_arithmetic.run"),
  "view":(VIEW,("f64_view","numeric_predicates","half_logical"),SUPPORT[:2],"f64_view.evidence")}
 ALL_PACKAGES=("public_f64_arithmetic","f64_view")+COMMON
 ALL_EXACT=tuple(Path(p).stem for p in SUPPORT)
@@ -77,12 +77,20 @@ def actual_reference(repository,inputs,family):
  need(family in SPECS and sys.dont_write_bytecode and not sys.flags.optimize,"fixed scoped source and enabled complete predicates")
  actual,packages,support,entry=SPECS[family];actual=actual.resolve(strict=True)
  need(actual!=repository,"reference producer is explicitly separate from actual native source")
- inputs.bind(Path(__file__).resolve());common={}
+ inputs.bind(Path(__file__).resolve());common={};current_only={}
  for package in packages:
   a,b=actual/"tests"/package,repository/"tests"/package
   left={str(p.relative_to(a))for p in a.rglob("*")if p.is_file()or p.is_symlink()}
   right={str(p.relative_to(b))for p in b.rglob("*")if p.is_file()or p.is_symlink()}
-  need(left==right and left,"complete producer package census")
+  extra={"run.py"}if package=="half_logical"and family in("wide","arithmetic")else set()
+  need(bool(left)and right==left|extra and not left&extra,
+       "whole exact producer package and separately named native-only runner census")
+  for name in sorted(extra):
+   relative=Path("tests")/package/name;path=repository/relative
+   data=inputs.bind(path,"f358bc08f4d35ad48c16ebd024f2341fb4bde8a8f58cab2746635912a0fc7199")
+   need(len(data)==9964 and rows(inputs)[str(path)]["mode"]==0o644,
+        "whole original current-only Half-logical runner, never a producer source")
+   current_only[str(relative)]=dict(rows(inputs)[str(path)])
   for name in sorted(left):
    relative=Path("tests")/package/name;x,y=actual/relative,repository/relative
    need(inputs.bind(x)==inputs.bind(y)and same_contents(inputs,x,y),"whole physical source copies agree")
@@ -94,7 +102,10 @@ def actual_reference(repository,inputs,family):
  exact=tuple(Path(p).stem for p in support)
  proof=dict(schema="heptatorch.current2019.f6448.actual-reference-context.v1",family=family,
   actual_reference_repository=str(actual),current_native_repository=str(repository),
-  whole_producer_copies=common,original_ROOT_argv_PID_source_inventory_and_reference_predicates_unchanged=True,
+  whole_producer_copies=common,current_only_nonproducer_sources=current_only,
+  actual_producer_package_population_complete=True,
+  absent_arithmetic_cohort_packages_not_used_as_reference_sources=True,
+  original_ROOT_argv_PID_source_inventory_and_reference_predicates_unchanged=True,
   separate_original_physical_identity_rechecks_preserved=True,all_scoped_module_objects_restored=False)
  with source_context(actual,packages,exact)as internal:
   reader=importlib.import_module(entry)

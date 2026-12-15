@@ -46,6 +46,35 @@ def bind_derived(inputs):
   changed,proof=derive.derive(inputs.bind(original),kind)
   need(inputs.bind(HERE/name)==changed,"complete generated constructor/physical-reader inverse");proofs[kind]=proof
  return proofs
+def current_fe_owner(successor,repository,inputs):
+ path=repository/"tests/current_runtime_f64_arithmetic_fe_owner.py";data=inputs.bind(path)
+ need(hashlib.sha1(b"blob "+str(len(data)).encode()+b"\0"+data).hexdigest()
+      =="3ac0ef52272576e589cd7954c2c660d015d04cde",
+      "whole frozen original FE84-word/eight-table helper")
+ original=successor.fe_owner
+ need(Path(original.__file__).resolve()==path
+      and original.SOURCE=="aab2e736ff0ef4a282ff73fb1a69a95d2ceeea5260bbdada0af5b30cc16dcd3c"
+      and original.IMAGE=="083a92ad78977396f6d2cacff7b7f559cec4871dfcfb67624db48b6f8d64c3d5",
+      "explicit historical FE helper identity before current namespace binding")
+ previous=original.verify_fe_promotion_tombstone
+ namespace=dict(previous.__globals__,SOURCE=SOURCE,IMAGE=IMAGE)
+ current=types.FunctionType(previous.__code__,namespace,previous.__name__,
+                            previous.__defaults__,previous.__closure__)
+ current.__kwdefaults__=previous.__kwdefaults__
+ need(current.__code__ is previous.__code__ and current.__closure__==previous.__closure__,
+      "every original FE numeric/84-word/eight-table predicate code retained")
+ value=types.ModuleType("f6448_complete_original_FE_owner_current2019")
+ value.__dict__.update(original.__dict__,SOURCE=SOURCE,IMAGE=IMAGE,
+                       verify_fe_promotion_tombstone=current)
+ successor.fe_owner=value
+ return dict(schema="heptatorch.current2019.f6448.original-FE-owner-identity.v1",
+  original_helper_sha256=sha(data),original_helper_git_blob_sha1="3ac0ef52272576e589cd7954c2c660d015d04cde",
+  historical_SOURCE=original.SOURCE,historical_IMAGE=original.IMAGE,
+  actual_SOURCE=SOURCE,actual_IMAGE=IMAGE,
+  current_binding_occurs_only_after_full_source_and117_artifact_admission=True,
+  original_verify_code_object_and_closure_unchanged=True,
+  full84word_and_all8table_predicates_unchanged=True,original_helper_module_not_mutated=True)
+
 class StrictInputs:
  def __init__(self,original):self.original,self.bind=original,original.bind
  def recheck(self):
@@ -79,6 +108,7 @@ def deferred_view_adapter(base,repository,reader_directory,binding):
    need(built["source_sha256"]==SOURCE and built["native_sha256"]==IMAGE
         and built["functions"]==2019 and len(built["units"])==37,
         "the complete actual build report, never a historical-count substitute")
+   fe_proof=current_fe_owner(self.public_f64_arithmetic_successor,repository,inputs)
    with reference_context.actual_reference(repository,inputs,"view")as(evidence,proof):
     observed=evidence.read_reference(Path(binding["root"]).resolve(strict=True),
       Path(binding["execution"]).resolve(strict=True),StrictInputs(inputs))
@@ -97,7 +127,7 @@ def deferred_view_adapter(base,repository,reader_directory,binding):
    active.__dict__.update(self.current_controls.__dict__)
    active.entry_controls=self.public_f64_arithmetic_successor.wrap_entry(self.current_controls.entry_controls)
    sys.modules["controls"]=active;self._view_binding_done=True
-   self._current_source_proof.update(public_f64_view_successor=successor.proof,
+   self._current_source_proof.update(current2019_FE_owner_identity=fe_proof,public_f64_view_successor=successor.proof,
      actual_view_reference_context=proof,arithmetic24_is_preserved_predecessor_scoped_contract=True,
      retained_refusals=61,actual_numeric_successors=24,actual_view_successors=2,
      unchanged_other_refusal_expectations=59,view_binding_completed_after_current_cold_admission=True,
