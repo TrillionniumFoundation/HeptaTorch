@@ -74,6 +74,22 @@ only the named F32 gate on that exact image; a different image must execute
 the same complete gate again. The original explicit-state283 gap remains
 open, and neither original35 nor private-reference custody is claimed.
 
+## Completed combined2269 observation
+
+`observed-2269-complete.json` records the entire gate executed again on source
+`184a9f2dca5a07c1d460b1caf53c24eff8679903fddcec64e6d1712f622f2839`
+and ELF `57fe4026215d8a24b922610c697a07c1e6396948adea6fdd783570284d29c126`.
+All 21 new native workers, 21 separate full pure replays and the final actual
+Torch comparator completed with exit 0. The complete population again
+contained 288 long-schedule steps, 16,138 frames, 33,099 whole Owner captures,
+3,736 numeric queries and 10,632 compared values. All 413 coordinator inputs
+and all official installed members were rechecked. The 4,919-member archive
+retains this image's complete raw capture and the actual reference. Its
+manifest, complete-byte readback and Library identity are in the observation.
+
+No 2260 native acceptance was transferred to 2269. This F32 regression is
+separate from the typed kind3 momentum/maximize populations on the same ELF.
+
 ## Run
 
 Use an existing complete cold build, including every file named by its input
