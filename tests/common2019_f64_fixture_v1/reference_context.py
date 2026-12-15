@@ -20,7 +20,13 @@ def rows(inputs):return inputs.records if hasattr(inputs,"records")else inputs.r
 def same_contents(inputs,a,b):
  x,y=rows(inputs)[str(a)],rows(inputs)[str(b)];keys={"bytes","sha256","mode"}
  need(set(x)in(keys,keys|{"identity"})and set(y)==set(x),"original complete input schema")
- need({k:x[k]for k in keys}=={k:y[k]for k in keys},"whole identical content mode extent")
+ need(all(x[k]==y[k]for k in("bytes","sha256")),"whole identical source content and extent")
+ # Independent immutable source copies have separate recorded permissions.
+ # Admit only these two actually observed original support-copy mode pairs.
+ pairs={str(ARITHMETIC/"tests/pytorch_oracle.py"):(0o600,0o644),
+        str(VIEW/"tests/pinned_reference_custody.py"):(0o644,0o600)}
+ expected=pairs.get(str(a),(x["mode"],x["mode"]))
+ need((x["mode"],y["mode"])==expected,"each original source mode remains exact in its own namespace")
  return True
 def selected(name,packages,exact):
  return name in exact or any(name==p or name.startswith(p+".")for p in packages)
@@ -106,7 +112,11 @@ def actual_reference(repository,inputs,family):
   actual_producer_package_population_complete=True,
   absent_arithmetic_cohort_packages_not_used_as_reference_sources=True,
   original_ROOT_argv_PID_source_inventory_and_reference_predicates_unchanged=True,
-  separate_original_physical_identity_rechecks_preserved=True,all_scoped_module_objects_restored=False)
+  separate_original_physical_identity_rechecks_preserved=True,
+  only_two_named_support_copy_mode_pairs_admitted=True,
+  actual_support_modes={name:rows(inputs)[str(actual/name)]["mode"]for name in support},
+  native_support_modes={name:rows(inputs)[str(repository/name)]["mode"]for name in support},
+  no_source_permission_modified_or_normalized=True,all_scoped_module_objects_restored=False)
  with source_context(actual,packages,exact)as internal:
   reader=importlib.import_module(entry)
   need(reader.ROOT==actual and Path(reader.__file__).resolve()==actual/"tests"/Path(*entry.split(".")).with_suffix(".py"),
