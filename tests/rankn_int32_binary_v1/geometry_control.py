@@ -5,6 +5,7 @@ import hashlib
 import importlib.util
 import json
 import math
+import re
 from pathlib import Path
 import struct
 import traceback
@@ -12,6 +13,18 @@ import traceback
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 PROFILE_FUNCTIONS = 2375
+CONSTRUCTOR_HELPERS = {
+    "rankn_wire_geometry_count": {
+        "path": "tools/current_runtime/rankn_empty_tensor_v1/after/rankn_wire_geometry_count.hepta",
+        "bytes": 8865,
+        "sha256": "227e4875734acccd002bfeaaa5bb5ce18e051aded79ebfa6e88cb1ea5f9b11e0"
+    },
+    "rankn_geometry_count": {
+        "path": "tools/current_runtime/rankn_empty_tensor_v1/after/rankn_geometry_count.hepta",
+        "bytes": 8843,
+        "sha256": "9332b01baeb2b0c07f2b3b925342bfd2e48cf22fc254727cac2d2e1282375d7c"
+    }
+}
 
 
 def module(path, name):
@@ -95,6 +108,8 @@ def main():
         paths = [Path(__file__).resolve(), HERE / "build_binding.py", protocol, protocol.with_name("owner_client.py")]
         paths += [test_root / name for name in ("qualify.py", "cases.py", "observer.py")]
         paths.append(ROOT / "tests/rankn_int32_logical_v1/observer.py")
+        paths += [ROOT / fact["path"] for fact in CONSTRUCTOR_HELPERS.values()]
+        paths.append(args.build_report.resolve().parent.parent / "composed/aggregate.hepta")
         report["inputs"] = {str(p): sha(p.read_bytes()) for p in paths}
         qualify = module(test_root / "qualify.py", "rankn_default_geometry_support")
         wire = module(protocol, "rankn_default_geometry_wire")
@@ -105,6 +120,21 @@ def main():
         need(build["functions"] == PROFILE_FUNCTIONS and build["cold_build"],
              "complete2375 source and both cold images admitted by the full receiving reader")
         report["build"] = build
+        source_path = args.build_report.resolve().parent.parent / "composed/aggregate.hepta"
+        source_raw = source_path.read_bytes()
+        need(sha(source_raw) == build["source_sha256"], "entire current native source is the admitted cold-build source")
+        source_text = source_raw.decode("utf-8")
+        helper_identities = {}
+        for name, fact in CONSTRUCTOR_HELPERS.items():
+            frozen = (ROOT / fact["path"]).read_bytes()
+            matches = re.findall(r"^fn " + re.escape(name) + r"\([^\n]*\n[\s\S]*?^end\n", source_text, re.M)
+            need(len(matches) == 1 and matches[0].encode() == frozen
+                 and len(frozen) == fact["bytes"] and sha(frozen) == fact["sha256"],
+                 "complete current native constructor helper equals the frozen prefix-overflow policy: " + name)
+            helper_identities[name] = dict(bytes=len(frozen), sha256=sha(frozen))
+        report["current_constructor_policy"] = dict(
+            rule="u64-prefix-overflow-before-trailing-zero", source_sha256=sha(source_raw),
+            complete_native_helpers=helper_identities)
         active = qualify.Test(wire, args.binary.resolve(), args.output / "native")
         report["native_executed"] = True
         fixtures = [
@@ -124,6 +154,43 @@ def main():
              row([], 3), [0, 262144, 262144, 262144, 262144], [1, 0, 0, 0, 0], 0),
         ]
         for label, left_row, right_row, out_shape, out_strides, status in fixtures:
+            if label == "trailing-zero-representable-C-strides":
+                need(left_row == row([262144, 262144, 262144, 262144, 0], -2)
+                     and status == 0 and out_shape == left_row["shape"],
+                     "unchanged original trailing-zero fixture and its recorded legacy operation expectation")
+                right = active.one(active.create_command(right_row), label=label+"-create-right")["value"]
+                original_right = active.check_tensor(right, expected(right_row), label+"-right", readonly=True)
+                before_state = active.owner(label+"-construction-before")
+                before_memory = observer.Memory(before_state["bytes"])
+                original_regions = regions(before_memory, right)
+                active.one(active.create_command(left_row), error=2, label=label+"-create-left")
+                after_state = active.owner(label+"-construction-after")
+                need(before_state == after_state,
+                     "prefix-overflow constructor refusal preserves every committed Owner byte and pointer")
+                after_memory = observer.Memory(after_state["bytes"])
+                need(regions(after_memory, right) == original_regions,
+                     "every surviving right-operand region remains byte-identical")
+                surviving_right = active.check_tensor(right, expected(right_row), label+"-right-after", readonly=True)
+                need(surviving_right == original_right,
+                     "all surviving scalar metadata, storage, version and values remain unchanged")
+                active.release(right, label+"-release-right")
+                final = observer.Memory(active.owner(label+"-all-released")["bytes"])
+                need(final.live_tensor_count() == 0 and final.geometry_holds() == {}
+                     and all(dead(final, kind, token) for kind, token in
+                         ((1, right), (2, original_right["storage"]), (3, original_right["version_handle"]))),
+                     "failed-input case releases the valid right Tensor, Storage and Version owners")
+                report["cases"].append(dict(
+                    id=label, status="PASS", left=left_row, right=right_row,
+                    output_shape=out_shape, mathematical_count=math.prod(out_shape),
+                    mathematical_output_strides=out_strides, legacy_expected_operation_status=status,
+                    input_construction_status="error", expected_input_construction_status=2,
+                    actual_input_construction_status=2, complete_owner_rollback=True,
+                    input_construction_before_sha256=sha(before_state["bytes"]),
+                    input_construction_after_sha256=sha(after_state["bytes"]),
+                    input_construction_owner_bytes=before_state["length"],
+                    valid_right_operand_unchanged=True, all_case_owners_released=True,
+                    actions=[]))
+                continue
             handles = []
             tensors = []
             for side, recipe in (("left", left_row), ("right", right_row)):
@@ -183,8 +250,10 @@ def main():
         active.finish()
         report.update(status="PASS_GEOMETRY_BOUNDARIES", frames=active.session.frames,
                       rollback_bytes=active.rollback_bytes, readonly_bytes=active.readonly_bytes,
-                      input_immutability_successes=12, complete_rollback_refusals=9,
-                      empty_result_owner_reclamations=12, temporary_permutation_hold_checks=12)
+                      input_immutability_successes=9, complete_rollback_refusals=9,
+                      empty_result_owner_reclamations=9, temporary_permutation_hold_checks=9,
+                      input_construction_refusals=1, executed_operator_actions=18,
+                      current_constructor_prefix_overflow_refusal_checked=True)
         active = None
         for path, digest in report["inputs"].items():
             need(sha(Path(path).read_bytes()) == digest, "executed inputs unchanged")

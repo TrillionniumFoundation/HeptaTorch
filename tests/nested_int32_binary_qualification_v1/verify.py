@@ -11,9 +11,9 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 BINDING = ROOT / "tests/nested_options_int32_binary_v1/binding.py"
 BINDING_SHA = "0151c54b6130c3b1668cc1ef11a460fec46ec4424866ab41ba6e2d48ff14d4da"
-CHECK_SHA = "8c2fe5a9862dc74fc2fb2cf3d8137377309bbf878d1f13d1c8cc23cac1db2747"
-BINARY_EXECUTE_SHA = "19f27c4523b0c4e3b3da75fd4d0416f3ce16ff5908595d0f887f582618152814"
-ENTRY_SHA = "7f131bcd44fea799339ef2714c804f8b87359d780dce554d7ea544a76c680cfd"
+CHECK_SHA = "b0a2fc0a1e1846c70d168fbbcdd9fb2c9463d311f7cdbbaf60f4507dd9faca4a"
+BINARY_EXECUTE_SHA = "a44e201271e89ae9c384ec6275d4b825d8049917610bad6267cde43183dc35c5"
+ENTRY_SHA = "573aa328bb118bb68fe88b14ed328156ee801649e5860c4085326cc2a1a25034"
 
 
 def need(ok, reason):
@@ -183,10 +183,13 @@ def main():
          and integration["native_binary_input_pairs"] == integration["fresh_binary_input_pairs"] == 5118
          and integration["native_binary_matrix_calls"] == 15354
          and integration["original_geometry_cases"] == 14 and integration["fresh_huge_empty_cases"] == 12
+         and integration["geometry_operator_actions"] == 36
+         and integration["native_input_construction_refusals"] == integration["matching_reference_input_construction_refusals"] == 2
+         and integration["current_constructor_policy"] == integration["complete_source_preflight"]["complete_source_proof"]["current_constructor_policy"]
          and integration["actual_native_child_processes"] == 166
          and integration["actual_allocation_failures"] == integration["same_process_recovery_results"] == 6
          and integration["actual_address_limit_bytes"] == 56 << 20
-         and integration["all_original_I64_numerical_and_Owner_bodies_preserved"]
+         and integration["all_original_I64_matrix_and_nonmain_Owner_bodies_preserved"]
          and integration["original_full2559_and7677_populations_preserved"]
          and integration["original_full64bit_geometry_and_all_huge_empty_fixtures_preserved"]
          and integration["complete_original_Int32_source_inverses_rechecked"]
@@ -289,9 +292,12 @@ def main():
         complete_original_entry_receipts=original_entries, complete_final_pure_entry_receipts=final_pure_entries,
         native_input_pairs=5118, fresh_reference_input_cases=5130, fresh_reference_input_pairs=5118,
         binary_matrix_calls=15354, original_geometry_cases=14, fresh_huge_empty_cases=12,
+        geometry_operator_actions=36,native_input_construction_refusals=2,
+        matching_reference_input_construction_refusals=2,
+        current_constructor_policy=integration["current_constructor_policy"],
         actual_native_child_processes=166, actual_allocation_failures=6, same_process_recovery_results=6,
         actual_resource_limit_bytes=56 << 20, complete_inputs=inputs.recheck(),
-        original_I64_numerical_and_Owner_bodies_preserved=True,
+        original_I64_matrix_and_nonmain_Owner_bodies_preserved=True,
         every_original_main_frame_and_archived_Owner_replayed=True,
         huge_empty_receipt_comparisons_completed=True,
         huge_empty_native_domain_gaps_retained=True, default_layout_compatibility_universal=False,

@@ -62,7 +62,12 @@ def main():
     need(control["status"] == "PASS_GEOMETRY_BOUNDARIES"
          and control["native_executed"] is True and control["torch_executed"] is False
          and control["build"] == build and build["functions"] == 2375
-         and control["inputs_unchanged"], "fresh complete2375 geometry execution and entire cold/source admission")
+         and control["inputs_unchanged"] and control["input_construction_refusals"] == 1
+         and control["executed_operator_actions"] == 18
+         and control["current_constructor_prefix_overflow_refusal_checked"]
+         and control["current_constructor_policy"]["rule"] == "u64-prefix-overflow-before-trailing-zero"
+         and control["current_constructor_policy"]["source_sha256"] == build["source_sha256"],
+         "fresh complete2375 geometry execution, current constructor policy and entire cold/source admission")
     for path, digest in control["inputs"].items():
         need(sha(Path(path).read_bytes()) == digest, "every complete executed geometry producer remains unchanged")
     native = {key(case["left"]): case for case in control["cases"]}
@@ -74,11 +79,20 @@ def main():
              "same scalar right operand")
         entry = dict(id=row["id"], native_case_id=actual["id"], input=row["input"], actions=[])
         if row["construction_status"] == "error":
-            need(not row["results"] and all(a["actual_status"] == 0 for a in actual["actions"]),
-                 "Torch construction failure versus native zero-aware input domain")
-            entry.update(classification="input_construction_domain_difference",
+            need(actual["id"] == "trailing-zero-representable-C-strides"
+                 and not row["results"] and actual["actions"] == []
+                 and actual["input_construction_status"] == "error"
+                 and actual["expected_input_construction_status"] == actual["actual_input_construction_status"] == 2
+                 and actual["legacy_expected_operation_status"] == 0
+                 and actual["complete_owner_rollback"]
+                 and actual["input_construction_before_sha256"] == actual["input_construction_after_sha256"]
+                 and actual["input_construction_owner_bytes"] > 0
+                 and actual["valid_right_operand_unchanged"] and actual["all_case_owners_released"],
+                 "both current native and actual Torch reject the same overflowing input before an operator can run")
+            entry.update(classification="matching_input_construction_refusal",
                          torch_exception_type=row["exception_type"], torch_message=row["message"],
-                         native_output_strides=[a["output"]["strides"] for a in actual["actions"]])
+                         native_input_construction_status=actual["actual_input_construction_status"],
+                         complete_native_Owner_rollback=True)
             construction += 1
         else:
             need(len(row["results"]) == 3, "three actual Torch operations")
@@ -111,6 +125,8 @@ def main():
     result = dict(status="PASS_INT32_HUGE_EMPTY_RECEIPT_COMPARISON_WITH_EXPLICIT_GAPS", cases=compared,
                   matching_empty_operations=matched, both_reject_operations=rejected,
                   native_narrower_domain_operations=narrower, torch_input_construction_failures=construction,
+                  matching_native_input_construction_refusals=construction,
+                  current_constructor_policy_verified=True,
                   default_layout_compatibility_universal=False, runtime_executed_here=False,
                   native_control_frames_replayed_here=False, original_torch_process_verified=True,
                   observations_sha256=sha(raw), native_control_report_sha256=sha(control_raw),

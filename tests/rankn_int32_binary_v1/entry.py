@@ -99,6 +99,8 @@ def run_entry(dtype,entry,binary,build_path,reference,native,output):
             need(actual["status"] == "PASS_GEOMETRY_BOUNDARIES"
                  and actual["native_executed"] and not actual["torch_executed"]
                  and actual["inputs_unchanged"] and len(actual["cases"]) == 7
+                 and actual["input_construction_refusals"] == 1 and actual["executed_operator_actions"] == 18
+                 and actual["current_constructor_prefix_overflow_refusal_checked"]
                  and actual["build"] == context["build"],
                  "all seven original geometry controls ran on the same complete receiving source and ELF")
             arguments = ["--reference",reference,"--native-control",native / "report.json",
@@ -151,7 +153,8 @@ def run_entry(dtype,entry,binary,build_path,reference,native,output):
         complete_original_native_files_read=len(inventory) if inventory is not None else 0,
         reference_inventory=source.identity(reference_raw),complete_original_reference_files_read=len(inputs_before),
         original_I64_admission_explicitly_migrated=True,all_twelve_original_binary_build_fields_preserved=True,
-        original_numeric_Owner_protocol_alias_and_resource_predicates_preserved=True,
+        original_main_numeric_Owner_protocol_alias_and_resource_predicates_preserved=True,
+        current_constructor_policy=proof["current_constructor_policy"],
         native_executed=actual_native,actual_Torch_executed=False,
         geometry_comparison_is_receipt_comparison=entry == "huge-comparison",
         geometry_transport_independently_replayed_here=False,

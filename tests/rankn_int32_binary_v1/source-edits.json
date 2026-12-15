@@ -435,8 +435,8 @@
         "sha256": "47ef1d8858d6e2aa4836224aa0e3ea2ac629793e2468c688f9708121c7526440"
       },
       "derived": {
-        "bytes": 11413,
-        "sha256": "ed609dc42e5089a96d43c70e5fa1f57ed8e8af5430c5b6a029c40a97d8799d0e"
+        "bytes": 16356,
+        "sha256": "1d1decb3f91b17dcc4dd4dd0dd3d6a72a799144f68557a225a0ed788f01dc571"
       },
       "edits": [
         {
@@ -453,6 +453,36 @@
           "before": "need(build[\"source_sha256\"] == SOURCE and build[\"native_sha256\"] == IMAGE\n             and build[\"functions\"] == 1383, \"exact 1383 candidate source and image\")",
           "after": "need(build[\"functions\"] == PROFILE_FUNCTIONS and build[\"cold_build\"],\n             \"complete2375 source and both cold images admitted by the full receiving reader\")",
           "count": 1
+        },
+        {
+          "before": "import math\n",
+          "after": "import math\nimport re\n",
+          "count": 1
+        },
+        {
+          "before": "PROFILE_FUNCTIONS = 2375\n",
+          "after": "PROFILE_FUNCTIONS = 2375\nCONSTRUCTOR_HELPERS = {\n    \"rankn_wire_geometry_count\": {\n        \"path\": \"tools/current_runtime/rankn_empty_tensor_v1/after/rankn_wire_geometry_count.hepta\",\n        \"bytes\": 8865,\n        \"sha256\": \"227e4875734acccd002bfeaaa5bb5ce18e051aded79ebfa6e88cb1ea5f9b11e0\"\n    },\n    \"rankn_geometry_count\": {\n        \"path\": \"tools/current_runtime/rankn_empty_tensor_v1/after/rankn_geometry_count.hepta\",\n        \"bytes\": 8843,\n        \"sha256\": \"9332b01baeb2b0c07f2b3b925342bfd2e48cf22fc254727cac2d2e1282375d7c\"\n    }\n}\n",
+          "count": 1
+        },
+        {
+          "before": "        report[\"inputs\"] = {str(p): sha(p.read_bytes()) for p in paths}\n",
+          "after": "        paths += [ROOT / fact[\"path\"] for fact in CONSTRUCTOR_HELPERS.values()]\n        paths.append(args.build_report.resolve().parent.parent / \"composed/aggregate.hepta\")\n        report[\"inputs\"] = {str(p): sha(p.read_bytes()) for p in paths}\n",
+          "count": 1
+        },
+        {
+          "before": "        report[\"build\"] = build\n",
+          "after": "        report[\"build\"] = build\n        source_path = args.build_report.resolve().parent.parent / \"composed/aggregate.hepta\"\n        source_raw = source_path.read_bytes()\n        need(sha(source_raw) == build[\"source_sha256\"], \"entire current native source is the admitted cold-build source\")\n        source_text = source_raw.decode(\"utf-8\")\n        helper_identities = {}\n        for name, fact in CONSTRUCTOR_HELPERS.items():\n            frozen = (ROOT / fact[\"path\"]).read_bytes()\n            matches = re.findall(r\"^fn \" + re.escape(name) + r\"\\([^\\n]*\\n[\\s\\S]*?^end\\n\", source_text, re.M)\n            need(len(matches) == 1 and matches[0].encode() == frozen\n                 and len(frozen) == fact[\"bytes\"] and sha(frozen) == fact[\"sha256\"],\n                 \"complete current native constructor helper equals the frozen prefix-overflow policy: \" + name)\n            helper_identities[name] = dict(bytes=len(frozen), sha256=sha(frozen))\n        report[\"current_constructor_policy\"] = dict(\n            rule=\"u64-prefix-overflow-before-trailing-zero\", source_sha256=sha(source_raw),\n            complete_native_helpers=helper_identities)\n",
+          "count": 1
+        },
+        {
+          "before": "        for label, left_row, right_row, out_shape, out_strides, status in fixtures:\n            handles = []\n",
+          "after": "        for label, left_row, right_row, out_shape, out_strides, status in fixtures:\n            if label == \"trailing-zero-representable-C-strides\":\n                need(left_row == row([262144, 262144, 262144, 262144, 0], -2)\n                     and status == 0 and out_shape == left_row[\"shape\"],\n                     \"unchanged original trailing-zero fixture and its recorded legacy operation expectation\")\n                right = active.one(active.create_command(right_row), label=label+\"-create-right\")[\"value\"]\n                original_right = active.check_tensor(right, expected(right_row), label+\"-right\", readonly=True)\n                before_state = active.owner(label+\"-construction-before\")\n                before_memory = observer.Memory(before_state[\"bytes\"])\n                original_regions = regions(before_memory, right)\n                active.one(active.create_command(left_row), error=2, label=label+\"-create-left\")\n                after_state = active.owner(label+\"-construction-after\")\n                need(before_state == after_state,\n                     \"prefix-overflow constructor refusal preserves every committed Owner byte and pointer\")\n                after_memory = observer.Memory(after_state[\"bytes\"])\n                need(regions(after_memory, right) == original_regions,\n                     \"every surviving right-operand region remains byte-identical\")\n                surviving_right = active.check_tensor(right, expected(right_row), label+\"-right-after\", readonly=True)\n                need(surviving_right == original_right,\n                     \"all surviving scalar metadata, storage, version and values remain unchanged\")\n                active.release(right, label+\"-release-right\")\n                final = observer.Memory(active.owner(label+\"-all-released\")[\"bytes\"])\n                need(final.live_tensor_count() == 0 and final.geometry_holds() == {}\n                     and all(dead(final, kind, token) for kind, token in\n                         ((1, right), (2, original_right[\"storage\"]), (3, original_right[\"version_handle\"]))),\n                     \"failed-input case releases the valid right Tensor, Storage and Version owners\")\n                report[\"cases\"].append(dict(\n                    id=label, status=\"PASS\", left=left_row, right=right_row,\n                    output_shape=out_shape, mathematical_count=math.prod(out_shape),\n                    mathematical_output_strides=out_strides, legacy_expected_operation_status=status,\n                    input_construction_status=\"error\", expected_input_construction_status=2,\n                    actual_input_construction_status=2, complete_owner_rollback=True,\n                    input_construction_before_sha256=sha(before_state[\"bytes\"]),\n                    input_construction_after_sha256=sha(after_state[\"bytes\"]),\n                    input_construction_owner_bytes=before_state[\"length\"],\n                    valid_right_operand_unchanged=True, all_case_owners_released=True,\n                    actions=[]))\n                continue\n            handles = []\n",
+          "count": 1
+        },
+        {
+          "before": "                      input_immutability_successes=9, complete_rollback_refusals=12,\n                      empty_result_owner_reclamations=9, temporary_permutation_hold_checks=9)",
+          "after": "                      input_immutability_successes=6, complete_rollback_refusals=12,\n                      empty_result_owner_reclamations=6, temporary_permutation_hold_checks=6,\n                      input_construction_refusals=1, executed_operator_actions=18,\n                      current_constructor_prefix_overflow_refusal_checked=True)",
+          "count": 1
         }
       ]
     },
@@ -463,8 +493,8 @@
         "sha256": "47ef1d8858d6e2aa4836224aa0e3ea2ac629793e2468c688f9708121c7526440"
       },
       "derived": {
-        "bytes": 11548,
-        "sha256": "c943e2045468a2eafe673fb9e2d94852942a87b93ec3e48fda3c8a1e97fd2dbe"
+        "bytes": 16488,
+        "sha256": "33a32216d8ded04cafadb97957834893aef7d342472f1f7d2f5320e90f7a7cac"
       },
       "edits": [
         {
@@ -526,6 +556,36 @@
           "before": "input_immutability_successes=9, complete_rollback_refusals=12,\n                      empty_result_owner_reclamations=9, temporary_permutation_hold_checks=9",
           "after": "input_immutability_successes=12, complete_rollback_refusals=9,\n                      empty_result_owner_reclamations=12, temporary_permutation_hold_checks=12",
           "count": 1
+        },
+        {
+          "before": "import math\n",
+          "after": "import math\nimport re\n",
+          "count": 1
+        },
+        {
+          "before": "PROFILE_FUNCTIONS = 2375\n",
+          "after": "PROFILE_FUNCTIONS = 2375\nCONSTRUCTOR_HELPERS = {\n    \"rankn_wire_geometry_count\": {\n        \"path\": \"tools/current_runtime/rankn_empty_tensor_v1/after/rankn_wire_geometry_count.hepta\",\n        \"bytes\": 8865,\n        \"sha256\": \"227e4875734acccd002bfeaaa5bb5ce18e051aded79ebfa6e88cb1ea5f9b11e0\"\n    },\n    \"rankn_geometry_count\": {\n        \"path\": \"tools/current_runtime/rankn_empty_tensor_v1/after/rankn_geometry_count.hepta\",\n        \"bytes\": 8843,\n        \"sha256\": \"9332b01baeb2b0c07f2b3b925342bfd2e48cf22fc254727cac2d2e1282375d7c\"\n    }\n}\n",
+          "count": 1
+        },
+        {
+          "before": "        report[\"inputs\"] = {str(p): sha(p.read_bytes()) for p in paths}\n",
+          "after": "        paths += [ROOT / fact[\"path\"] for fact in CONSTRUCTOR_HELPERS.values()]\n        paths.append(args.build_report.resolve().parent.parent / \"composed/aggregate.hepta\")\n        report[\"inputs\"] = {str(p): sha(p.read_bytes()) for p in paths}\n",
+          "count": 1
+        },
+        {
+          "before": "        report[\"build\"] = build\n",
+          "after": "        report[\"build\"] = build\n        source_path = args.build_report.resolve().parent.parent / \"composed/aggregate.hepta\"\n        source_raw = source_path.read_bytes()\n        need(sha(source_raw) == build[\"source_sha256\"], \"entire current native source is the admitted cold-build source\")\n        source_text = source_raw.decode(\"utf-8\")\n        helper_identities = {}\n        for name, fact in CONSTRUCTOR_HELPERS.items():\n            frozen = (ROOT / fact[\"path\"]).read_bytes()\n            matches = re.findall(r\"^fn \" + re.escape(name) + r\"\\([^\\n]*\\n[\\s\\S]*?^end\\n\", source_text, re.M)\n            need(len(matches) == 1 and matches[0].encode() == frozen\n                 and len(frozen) == fact[\"bytes\"] and sha(frozen) == fact[\"sha256\"],\n                 \"complete current native constructor helper equals the frozen prefix-overflow policy: \" + name)\n            helper_identities[name] = dict(bytes=len(frozen), sha256=sha(frozen))\n        report[\"current_constructor_policy\"] = dict(\n            rule=\"u64-prefix-overflow-before-trailing-zero\", source_sha256=sha(source_raw),\n            complete_native_helpers=helper_identities)\n",
+          "count": 1
+        },
+        {
+          "before": "        for label, left_row, right_row, out_shape, out_strides, status in fixtures:\n            handles = []\n",
+          "after": "        for label, left_row, right_row, out_shape, out_strides, status in fixtures:\n            if label == \"trailing-zero-representable-C-strides\":\n                need(left_row == row([262144, 262144, 262144, 262144, 0], -2)\n                     and status == 0 and out_shape == left_row[\"shape\"],\n                     \"unchanged original trailing-zero fixture and its recorded legacy operation expectation\")\n                right = active.one(active.create_command(right_row), label=label+\"-create-right\")[\"value\"]\n                original_right = active.check_tensor(right, expected(right_row), label+\"-right\", readonly=True)\n                before_state = active.owner(label+\"-construction-before\")\n                before_memory = observer.Memory(before_state[\"bytes\"])\n                original_regions = regions(before_memory, right)\n                active.one(active.create_command(left_row), error=2, label=label+\"-create-left\")\n                after_state = active.owner(label+\"-construction-after\")\n                need(before_state == after_state,\n                     \"prefix-overflow constructor refusal preserves every committed Owner byte and pointer\")\n                after_memory = observer.Memory(after_state[\"bytes\"])\n                need(regions(after_memory, right) == original_regions,\n                     \"every surviving right-operand region remains byte-identical\")\n                surviving_right = active.check_tensor(right, expected(right_row), label+\"-right-after\", readonly=True)\n                need(surviving_right == original_right,\n                     \"all surviving scalar metadata, storage, version and values remain unchanged\")\n                active.release(right, label+\"-release-right\")\n                final = observer.Memory(active.owner(label+\"-all-released\")[\"bytes\"])\n                need(final.live_tensor_count() == 0 and final.geometry_holds() == {}\n                     and all(dead(final, kind, token) for kind, token in\n                         ((1, right), (2, original_right[\"storage\"]), (3, original_right[\"version_handle\"]))),\n                     \"failed-input case releases the valid right Tensor, Storage and Version owners\")\n                report[\"cases\"].append(dict(\n                    id=label, status=\"PASS\", left=left_row, right=right_row,\n                    output_shape=out_shape, mathematical_count=math.prod(out_shape),\n                    mathematical_output_strides=out_strides, legacy_expected_operation_status=status,\n                    input_construction_status=\"error\", expected_input_construction_status=2,\n                    actual_input_construction_status=2, complete_owner_rollback=True,\n                    input_construction_before_sha256=sha(before_state[\"bytes\"]),\n                    input_construction_after_sha256=sha(after_state[\"bytes\"]),\n                    input_construction_owner_bytes=before_state[\"length\"],\n                    valid_right_operand_unchanged=True, all_case_owners_released=True,\n                    actions=[]))\n                continue\n            handles = []\n",
+          "count": 1
+        },
+        {
+          "before": "                      input_immutability_successes=12, complete_rollback_refusals=9,\n                      empty_result_owner_reclamations=12, temporary_permutation_hold_checks=12)",
+          "after": "                      input_immutability_successes=9, complete_rollback_refusals=9,\n                      empty_result_owner_reclamations=9, temporary_permutation_hold_checks=9,\n                      input_construction_refusals=1, executed_operator_actions=18,\n                      current_constructor_prefix_overflow_refusal_checked=True)",
+          "count": 1
         }
       ]
     },
@@ -536,8 +596,8 @@
         "sha256": "753c310873867e53b747218f6c724935644af1d7ebbea02b34dc1715ab154e2d"
       },
       "derived": {
-        "bytes": 7373,
-        "sha256": "d54cc56ae8175c64725fbb1de33e3bd227bf021083d8d2fc2752cde66d4943ad"
+        "bytes": 8650,
+        "sha256": "e2c5d11cee8c01757da7cdb9c76faacfd050d50b5853c70c750f3c23d46cd47f"
       },
       "edits": [
         {
@@ -564,6 +624,21 @@
           "before": "root.parent / \"collect_huge_empty_reference.py\"",
           "after": "Path(__file__).resolve().parents[1] / \"rankn_i64_default_binary/collect_huge_empty_reference.py\"",
           "count": 1
+        },
+        {
+          "before": "            need(not row[\"results\"] and all(a[\"actual_status\"] == 0 for a in actual[\"actions\"]),\n                 \"Torch construction failure versus native zero-aware input domain\")\n            entry.update(classification=\"input_construction_domain_difference\",\n                         torch_exception_type=row[\"exception_type\"], torch_message=row[\"message\"],\n                         native_output_strides=[a[\"output\"][\"strides\"] for a in actual[\"actions\"]])\n",
+          "after": "            need(actual[\"id\"] == \"trailing-zero-representable-C-strides\"\n                 and not row[\"results\"] and actual[\"actions\"] == []\n                 and actual[\"input_construction_status\"] == \"error\"\n                 and actual[\"expected_input_construction_status\"] == actual[\"actual_input_construction_status\"] == 2\n                 and actual[\"legacy_expected_operation_status\"] == 0\n                 and actual[\"complete_owner_rollback\"]\n                 and actual[\"input_construction_before_sha256\"] == actual[\"input_construction_after_sha256\"]\n                 and actual[\"input_construction_owner_bytes\"] > 0\n                 and actual[\"valid_right_operand_unchanged\"] and actual[\"all_case_owners_released\"],\n                 \"both current native and actual Torch reject the same overflowing input before an operator can run\")\n            entry.update(classification=\"matching_input_construction_refusal\",\n                         torch_exception_type=row[\"exception_type\"], torch_message=row[\"message\"],\n                         native_input_construction_status=actual[\"actual_input_construction_status\"],\n                         complete_native_Owner_rollback=True)\n",
+          "count": 1
+        },
+        {
+          "before": "         and control[\"inputs_unchanged\"], \"fresh complete2375 geometry execution and entire cold/source admission\")\n",
+          "after": "         and control[\"inputs_unchanged\"] and control[\"input_construction_refusals\"] == 1\n         and control[\"executed_operator_actions\"] == 18\n         and control[\"current_constructor_prefix_overflow_refusal_checked\"]\n         and control[\"current_constructor_policy\"][\"rule\"] == \"u64-prefix-overflow-before-trailing-zero\"\n         and control[\"current_constructor_policy\"][\"source_sha256\"] == build[\"source_sha256\"],\n         \"fresh complete2375 geometry execution, current constructor policy and entire cold/source admission\")\n",
+          "count": 1
+        },
+        {
+          "before": "                  native_narrower_domain_operations=narrower, torch_input_construction_failures=construction,\n",
+          "after": "                  native_narrower_domain_operations=narrower, torch_input_construction_failures=construction,\n                  matching_native_input_construction_refusals=construction,\n                  current_constructor_policy_verified=True,\n",
+          "count": 1
         }
       ]
     },
@@ -574,8 +649,8 @@
         "sha256": "753c310873867e53b747218f6c724935644af1d7ebbea02b34dc1715ab154e2d"
       },
       "derived": {
-        "bytes": 7323,
-        "sha256": "aa1763acb891a10b5e19e074a8dcaf189725c16494a5ac5890f7f61bd1c89150"
+        "bytes": 8600,
+        "sha256": "28a5d1d9bc59ca4dbc190abfd99b25b2413b7ab92ba50ec7ae7c06f6ead61fd5"
       },
       "edits": [
         {
@@ -631,6 +706,21 @@
         {
           "before": "PASS_HUGE_EMPTY_RECEIPT_COMPARISON_WITH_EXPLICIT_GAPS",
           "after": "PASS_INT32_HUGE_EMPTY_RECEIPT_COMPARISON_WITH_EXPLICIT_GAPS",
+          "count": 1
+        },
+        {
+          "before": "            need(not row[\"results\"] and all(a[\"actual_status\"] == 0 for a in actual[\"actions\"]),\n                 \"Torch construction failure versus native zero-aware input domain\")\n            entry.update(classification=\"input_construction_domain_difference\",\n                         torch_exception_type=row[\"exception_type\"], torch_message=row[\"message\"],\n                         native_output_strides=[a[\"output\"][\"strides\"] for a in actual[\"actions\"]])\n",
+          "after": "            need(actual[\"id\"] == \"trailing-zero-representable-C-strides\"\n                 and not row[\"results\"] and actual[\"actions\"] == []\n                 and actual[\"input_construction_status\"] == \"error\"\n                 and actual[\"expected_input_construction_status\"] == actual[\"actual_input_construction_status\"] == 2\n                 and actual[\"legacy_expected_operation_status\"] == 0\n                 and actual[\"complete_owner_rollback\"]\n                 and actual[\"input_construction_before_sha256\"] == actual[\"input_construction_after_sha256\"]\n                 and actual[\"input_construction_owner_bytes\"] > 0\n                 and actual[\"valid_right_operand_unchanged\"] and actual[\"all_case_owners_released\"],\n                 \"both current native and actual Torch reject the same overflowing input before an operator can run\")\n            entry.update(classification=\"matching_input_construction_refusal\",\n                         torch_exception_type=row[\"exception_type\"], torch_message=row[\"message\"],\n                         native_input_construction_status=actual[\"actual_input_construction_status\"],\n                         complete_native_Owner_rollback=True)\n",
+          "count": 1
+        },
+        {
+          "before": "         and control[\"inputs_unchanged\"], \"fresh complete2375 geometry execution and entire cold/source admission\")\n",
+          "after": "         and control[\"inputs_unchanged\"] and control[\"input_construction_refusals\"] == 1\n         and control[\"executed_operator_actions\"] == 18\n         and control[\"current_constructor_prefix_overflow_refusal_checked\"]\n         and control[\"current_constructor_policy\"][\"rule\"] == \"u64-prefix-overflow-before-trailing-zero\"\n         and control[\"current_constructor_policy\"][\"source_sha256\"] == build[\"source_sha256\"],\n         \"fresh complete2375 geometry execution, current constructor policy and entire cold/source admission\")\n",
+          "count": 1
+        },
+        {
+          "before": "                  native_narrower_domain_operations=narrower, torch_input_construction_failures=construction,\n",
+          "after": "                  native_narrower_domain_operations=narrower, torch_input_construction_failures=construction,\n                  matching_native_input_construction_refusals=construction,\n                  current_constructor_policy_verified=True,\n",
           "count": 1
         }
       ]
@@ -714,7 +804,6 @@
     ]
   },
   "original_I64_repository_sources_unchanged": true,
-  "original_I64_numerical_and_Owner_bodies_preserved": true,
   "original_I64_admission_explicitly_migrated": true,
   "source_wire_words_remain64bit": true,
   "source_singleton_and_empty_maximum_geometry_stride_remains_I64_MAX": true,
@@ -802,6 +891,38 @@
     "tests/rankn_int32_unary_v1/source-edits.json": {
       "bytes": 14224,
       "sha256": "927ceef82f6dbb0b404c228c0867d3e62906db754a5d316890d2ca1ff60be68f"
+    },
+    "tools/current_runtime/rankn_empty_tensor_v1/after/rankn_wire_geometry_count.hepta": {
+      "bytes": 8865,
+      "sha256": "227e4875734acccd002bfeaaa5bb5ce18e051aded79ebfa6e88cb1ea5f9b11e0"
+    },
+    "tools/current_runtime/rankn_empty_tensor_v1/after/rankn_geometry_count.hepta": {
+      "bytes": 8843,
+      "sha256": "9332b01baeb2b0c07f2b3b925342bfd2e48cf22fc254727cac2d2e1282375d7c"
+    }
+  },
+  "original_I64_matrix_and_nonmain_Owner_bodies_preserved": true,
+  "current_constructor_policy": {
+    "rule": "u64-prefix-overflow-before-trailing-zero",
+    "migrated_fixture": "trailing-zero-representable-C-strides",
+    "original_expected_operation_status": 0,
+    "expected_input_construction_status": 2,
+    "fixtures_per_dtype": 7,
+    "operator_actions_per_dtype": 18,
+    "input_construction_refusals_per_dtype": 1,
+    "current_Int32_successful_empty_outputs": 9,
+    "current_I64_successful_empty_outputs": 6,
+    "native_helpers": {
+      "rankn_wire_geometry_count": {
+        "path": "tools/current_runtime/rankn_empty_tensor_v1/after/rankn_wire_geometry_count.hepta",
+        "bytes": 8865,
+        "sha256": "227e4875734acccd002bfeaaa5bb5ce18e051aded79ebfa6e88cb1ea5f9b11e0"
+      },
+      "rankn_geometry_count": {
+        "path": "tools/current_runtime/rankn_empty_tensor_v1/after/rankn_geometry_count.hepta",
+        "bytes": 8843,
+        "sha256": "9332b01baeb2b0c07f2b3b925342bfd2e48cf22fc254727cac2d2e1282375d7c"
+      }
     }
   }
 }

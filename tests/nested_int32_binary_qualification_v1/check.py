@@ -13,8 +13,8 @@ import types
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
-DERIVE_SHA = "961e4e8be43ee87000f9e9168cc705c2cf1e2fbd43f88eb3267c1d560e8efa97"
-BINARY_EXECUTE_SHA = "19f27c4523b0c4e3b3da75fd4d0416f3ce16ff5908595d0f887f582618152814"
+DERIVE_SHA = "346d6022035fc52b228972dc9f5081d8f278916afa37a3fcbf54e2b762e2788d"
+BINARY_EXECUTE_SHA = "a44e201271e89ae9c384ec6275d4b825d8049917610bad6267cde43183dc35c5"
 ORIGINAL_WORKFLOW_SHA = "617e1ac2cfdefc8d018e18b4ce261329753df499bce7208029a81aed23fb9d7c"
 WORKFLOW = ROOT / ".github/workflows/hia-int32-binary2375.yml"
 OWN_PYTHON = {"derive.py","run.py","check.py","verify.py"}

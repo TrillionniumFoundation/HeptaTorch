@@ -8,7 +8,7 @@ import types
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
-LEDGER_SHA = "af3fe48af78e66b0e1a3c2b95e769444f6b48cb62518341b9a7f3a70d6a46b1c"
+LEDGER_SHA = "c302aae8a46139ed22b480f2dc85da26efc180399aa6598fdf7d0a90b1703a8a"
 ORIGINAL_SHA = "e15b0700f8686b3b5ab3fe7703c214a66c4aba3e65cddaba448e9cc69f1ac8ec"
 
 

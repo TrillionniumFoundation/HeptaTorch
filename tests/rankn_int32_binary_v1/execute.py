@@ -7,9 +7,9 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 PINS = {
-    "sources.py": "bbdab9e27a9c89bf6aa9322ed9ed9f0c4fac6cc1f594c6919d297eb3de774b20",
+    "sources.py": "71e97feeedac522a4ee6bad3ce105e03c0825c145679110bd9afcab364c7592c",
     "preflight.py": "757014bafcc6177791595d51756a5e4b849dd18f576c3eb3fdfa8b362643289c",
-    "entry.py": "7f131bcd44fea799339ef2714c804f8b87359d780dce554d7ea544a76c680cfd",
+    "entry.py": "573aa328bb118bb68fe88b14ed328156ee801649e5860c4085326cc2a1a25034",
     "build_binding.py": "5be7e37c416be1247fa673e0757691696e0d5aea050a357801f8a9cd88ff06e8"
 }
 REQUIRED = {
@@ -113,6 +113,8 @@ def execute(stage,inputs,application,prefix,wheel,binary,baseline,references,nat
              and receipt["complete_receiving_source_and_cold_admission"] == context["inverse"]
              and receipt["cold_pair"] == context["cold"]
              and receipt["complete_original_source_proof"] == proof
+             and receipt["current_constructor_policy"] == proof["current_constructor_policy"]
+             and receipt["original_main_numeric_Owner_protocol_alias_and_resource_predicates_preserved"]
              and receipt["original_output_report"] == source.identity((directory / "report.json").read_bytes())
              and receipt["native_executed"] == (entry in ("native","geometry"))
              and not receipt["actual_Torch_executed"] and not receipt["old_image_evidence_transferred"]
@@ -215,23 +217,42 @@ def execute(stage,inputs,application,prefix,wheel,binary,baseline,references,nat
         need([row["id"] for row in huge_rows] == [row[0] for row in huge_source.CASES]
              and len(huge_rows) == 6,"all six original huge-empty constructions in their original order")
         huge_common = ["--dtype",dtype,"--binary",binary,"--build-report",build_path,"--reference",huge_ref]
-        successes,failures = (9,12) if original else (12,9)
+        successes,failures = (6,12) if original else (9,9)
         geometric = selected("native-"+label+"-geometry","tests/rankn_int32_binary_v1/entry.py",
             ["--entry","geometry",*huge_common,"--output",geometry],geometry / "report.json",
             "PASS_GEOMETRY_BOUNDARIES",
             dict(native_executed=True,torch_executed=False,inputs_unchanged=True,
                  input_immutability_successes=successes,complete_rollback_refusals=failures,
-                 empty_result_owner_reclamations=successes,temporary_permutation_hold_checks=successes),
+                 empty_result_owner_reclamations=successes,temporary_permutation_hold_checks=successes,
+                 input_construction_refusals=1,executed_operator_actions=18,
+                 current_constructor_prefix_overflow_refusal_checked=True),
             image_path="build.native_sha256",count=("cases",7))
         geometry_admission = entry_receipt(geometry,dtype,"geometry",geometric)
-        need(sum(len(row["actions"]) for row in geometric["cases"]) == 21
-             and geometric["build"] == view,"all three actions for all seven original geometry fixtures")
+        need(sum(len(row["actions"]) for row in geometric["cases"]) == 18
+             and geometric["build"] == view,"all three operations for six constructible original geometry fixtures")
+        constructor = geometric["current_constructor_policy"]
+        need(constructor["rule"] == proof["current_constructor_policy"]["rule"]
+             and constructor["source_sha256"] == baseline["source_sha256"]
+             and constructor["complete_native_helpers"] == {
+                 name:{key:fact[key] for key in ("bytes","sha256")}
+                 for name,fact in proof["current_constructor_policy"]["native_helpers"].items()},
+             "entire actual composed constructor bodies bind the explicit current input domain")
+        refused_inputs = [row for row in geometric["cases"] if row.get("input_construction_status") == "error"]
+        need(len(refused_inputs) == 1
+             and refused_inputs[0]["id"] == proof["current_constructor_policy"]["migrated_fixture"]
+             and refused_inputs[0]["actions"] == []
+             and refused_inputs[0]["expected_input_construction_status"] == refused_inputs[0]["actual_input_construction_status"] == 2
+             and refused_inputs[0]["complete_owner_rollback"]
+             and refused_inputs[0]["input_construction_before_sha256"] == refused_inputs[0]["input_construction_after_sha256"]
+             and refused_inputs[0]["valid_right_operand_unchanged"] and refused_inputs[0]["all_case_owners_released"],
+             "one complete constructor refusal and surviving-operand lifetime check per dtype")
         compare_status = "PASS_HUGE_EMPTY_RECEIPT_COMPARISON_WITH_EXPLICIT_GAPS" if original else "PASS_INT32_HUGE_EMPTY_RECEIPT_COMPARISON_WITH_EXPLICIT_GAPS"
         compared = selected("compare-"+label+"-huge","tests/rankn_int32_binary_v1/entry.py",
             ["--entry","huge-comparison",*huge_common,"--native",geometry,"--output",comparison_output],
             comparison_output / "report.json",compare_status,
             dict(matching_empty_operations=6 if original else 9,both_reject_operations=3,
                  native_narrower_domain_operations=6 if original else 3,torch_input_construction_failures=1,
+                 matching_native_input_construction_refusals=1,current_constructor_policy_verified=True,
                  default_layout_compatibility_universal=False,runtime_executed_here=False,
                  native_control_frames_replayed_here=False,original_torch_process_verified=True),
             count=("cases",6))
@@ -256,8 +277,11 @@ def execute(stage,inputs,application,prefix,wheel,binary,baseline,references,nat
         build=view,complete_source_preflight=preflight,populations=populations,
         native_binary_input_pairs=5118,fresh_binary_input_pairs=5118,native_binary_matrix_calls=15354,
         original_geometry_cases=14,fresh_huge_empty_cases=12,actual_native_child_processes=166,
+        geometry_operator_actions=36,native_input_construction_refusals=2,
+        matching_reference_input_construction_refusals=2,
+        current_constructor_policy=proof["current_constructor_policy"],
         actual_allocation_failures=6,same_process_recovery_results=6,
-        actual_address_limit_bytes=56 << 20,all_original_I64_numerical_and_Owner_bodies_preserved=True,
+        actual_address_limit_bytes=56 << 20,all_original_I64_matrix_and_nonmain_Owner_bodies_preserved=True,
         original_full2559_and7677_populations_preserved=True,
         original_full64bit_geometry_and_all_huge_empty_fixtures_preserved=True,
         complete_original_Int32_source_inverses_rechecked=True,

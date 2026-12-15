@@ -8,7 +8,7 @@ import types
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
-LEDGER_SHA = "e1694273273c169672eab4c7d5fec865fe72f57eeb765546a6f1f6b3f58cd8c6"
+LEDGER_SHA = "64f8699e1f60f8096545eec5990495fa3abb08aae45af4f0855e78a18fc3a7f3"
 
 
 def need(ok, reason):
@@ -137,12 +137,36 @@ def check(inputs=None):
     ledger = json.loads(ledger_raw)
     need(ledger["schema"] == "heptatorch.int32-binary.complete-numerical-producer-derivations.v1"
          and ledger["original_I64_repository_sources_unchanged"]
-         and ledger["original_I64_numerical_and_Owner_bodies_preserved"]
+         and ledger["original_I64_matrix_and_nonmain_Owner_bodies_preserved"]
          and ledger["original_I64_admission_explicitly_migrated"]
          and ledger["source_wire_words_remain64bit"]
          and ledger["source_singleton_and_empty_maximum_geometry_stride_remains_I64_MAX"]
          and not ledger["old_I64_numerical_qualification_transferred"],
          "explicit complete original and Int32 numerical scope")
+    need(ledger["current_constructor_policy"] == {
+        "rule": "u64-prefix-overflow-before-trailing-zero",
+        "migrated_fixture": "trailing-zero-representable-C-strides",
+        "original_expected_operation_status": 0,
+        "expected_input_construction_status": 2,
+        "fixtures_per_dtype": 7,
+        "operator_actions_per_dtype": 18,
+        "input_construction_refusals_per_dtype": 1,
+        "current_Int32_successful_empty_outputs": 9,
+        "current_I64_successful_empty_outputs": 6,
+        "native_helpers": {
+            "rankn_wire_geometry_count": {
+                "path": "tools/current_runtime/rankn_empty_tensor_v1/after/rankn_wire_geometry_count.hepta",
+                "bytes": 8865,
+                "sha256": "227e4875734acccd002bfeaaa5bb5ce18e051aded79ebfa6e88cb1ea5f9b11e0"
+            },
+            "rankn_geometry_count": {
+                "path": "tools/current_runtime/rankn_empty_tensor_v1/after/rankn_geometry_count.hepta",
+                "bytes": 8843,
+                "sha256": "9332b01baeb2b0c07f2b3b925342bfd2e48cf22fc254727cac2d2e1282375d7c"
+            }
+        }
+    },
+         "exact current input-construction migration and unchanged original fixture population")
     expected = set(ledger["required_python"])
     need(len(expected) == len(ledger["required_python"]) == 20
          and {p.name for p in HERE.glob("*.py")} == expected,"all twenty complete Python producers")
@@ -178,8 +202,11 @@ def check(inputs=None):
         complete_original_I64_sources=originals,complete_producer_derivations=derivations,
         complete_observer_inverse=observed,inherited_complete_observer_and_wire_source_proof=inherited,
         receiving_binding=binder,complete_inputs=records,
-        original_I64_numerical_and_Owner_bodies_preserved=True,
-        original_protocol_Owner_resource_and_huge_geometry_predicates_preserved=True,
+        current_constructor_policy=ledger["current_constructor_policy"],
+        original_geometry_fixture_bodies_preserved=True,
+        input_constructor_refusal_and_complete_Owner_rollback_required=True,
+        original_I64_matrix_and_nonmain_Owner_bodies_preserved=True,
+        original_protocol_Owner_resource_and_nonmigrated_geometry_predicates_preserved=True,
         numerical_qualification_transferred=False,native_executed=False,actual_Torch_executed=False)
 
 

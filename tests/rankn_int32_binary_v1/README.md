@@ -6,8 +6,13 @@ population again on the same newly built image. Source admission requires the
 entire native2375 composition, every actual build artifact and both independent
 cold builds through `tests/nested_options_int32_binary_v1/binding.py`.
 
-This is a source package awaiting actual CI execution. JavaScript whole-source
-reconstruction is an authoring check. It is not a Python, native or Torch result.
+Run [49638301032](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/49638301032)
+completed the original Int32 2,559-pair matrix and its complete raw/Owner replay,
+then failed when the old trailing-zero geometry fixture expected construction
+to succeed. The current native constructor rejects prefix-count overflow before
+that trailing zero. This revision explicitly migrates that input-construction
+expectation and requires a new complete twelve-stage execution. Whole-source
+reconstruction is an authoring check; this revision has no numerical verdict yet.
 
 ## Preserved populations
 
@@ -24,6 +29,8 @@ reconstruction is an authoring check. It is not a Python, native or Torch result
 | Real allocation failures under the original 56 MiB limit | 3 | 3 |
 | Same-process recovered add/sub/mul outputs | 3 | 3 |
 | Separate original native geometry fixtures | 7 | 7 |
+| Operator actions on the six constructible geometry fixtures | 18 | 18 |
+| Complete input-construction refusal and Owner rollback checks | 1 | 1 |
 | Separate actual Torch huge-empty construction fixtures | 6 | 6 |
 
 The entire original I64 main matrix, independent arithmetic/raw-frame replay,
@@ -76,15 +83,26 @@ stride boundary: the original fixture labelled
 required to succeed; the next original fixture still exceeds the signed byte
 stride domain. Fixture names preserve the original population identifiers.
 
+The unchanged fixture `trailing-zero-representable-C-strides` has four leading
+262,144 dimensions followed by zero. Its prefix product reaches 2^72 before
+zero is encountered. The entire current native wire and state geometry helpers
+are matched to their fixed source bodies, and their identities are bound to the
+complete current cold-built source. This input must be refused at construction
+with status 2. The gate creates the valid scalar right operand first, then checks
+every committed Owner byte, the complete surviving operand regions and values,
+and reclamation of its Tensor, Storage and Version after the refusal. No binary
+operation is reported for an input that was not constructed. The frozen original
+fixture body and its former operation expectation remain in the derivation proof.
+
 The six actual Torch huge-empty inputs are collected afresh without cloning or
-layout conversion. The receipt comparison preserves the original explicit
-domain-gap classifications. The required I64 comparison remains six matching
-operations, three shared refusals, six narrower-native-domain operations and
-one Torch construction failure. The expected Int32 comparison is nine matching
-operations, three shared refusals, three narrower-native-domain operations and
-one construction failure. Native geometry predicates and complete transport
-are retained. This separate comparison does not claim independent semantic
-replay of the geometry transport.
+layout conversion. The comparison requires that the same input is refused by
+actual Torch and the current native constructor. Both dtypes therefore have one
+matching input-construction refusal. The I64 operation comparison still requires
+six matches, three shared refusals and six narrower-native-domain operations;
+Int32 still requires nine matches, three shared refusals and three narrower
+operations. All other geometry fixture bodies and predicates remain unchanged.
+The complete transport is retained; this separate comparison does not claim an
+independent semantic replay of the geometry transport.
 
 ## Source and execution admission
 

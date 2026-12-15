@@ -22,9 +22,12 @@ Each dtype has six stages:
    results through the complete original pure replay program.
 4. Capture all six original huge-empty Torch constructions, including the
    retained construction and operation failures.
-5. Execute all seven original native geometry fixtures and all21 actions.
+5. Execute all seven original native geometry fixtures: eighteen operator
+   actions on six constructible inputs and one prefix-overflow input-construction
+   refusal, with full Owner rollback and surviving-operand reclamation.
 6. Compare the complete fresh huge-empty observations to that exact geometry
-   execution, preserving the original finite-domain classifications.
+   execution, requiring the matching input-construction refusal and retaining
+   all other finite-domain classifications.
 
 The coordinator also runs the complete original private-environment gate
 before and after all twelve stages. All fourteen outer processes must finish
@@ -34,6 +37,8 @@ execution. The pure readers are not counted as native executions.
 
 The main matrices contain5118 input pairs and15354 operation pairs. There are
 another14 native geometry fixtures and12 actual huge-empty reference inputs.
+Those geometry fixtures require36 operator actions and two complete constructor
+refusals, each matched to the fresh actual Torch input-construction failure.
 The main native runs use82 processes per dtype, plus one geometry process per
 dtype:166 native child processes. The original56MiB resource runs must show
 all six real allocation failures and six successful results after recovery.
@@ -45,9 +50,9 @@ successful operations,25 read-only transactions,172 complete physical matrix
 witnesses and12 complete physical lifecycle witnesses. The complete pure
 original replay programs enforce these exact totals.
 
-The huge-empty comparison keeps the original distinction between matching
-results, both-side rejection, native byte-stride domain restrictions and
-Torch input-construction restrictions. Its Int329 matches/3 both-refused/
+The huge-empty comparison distinguishes matching operation results, shared
+operation rejection, native byte-stride restrictions and matching current
+native/Torch input-construction refusal. Its Int329 matches/3 both-refused/
 3 native-narrower operations and I646 matches/3 both-refused/6 native-narrower
 operations are finite recorded classifications. Each dtype retains one Torch
 input-construction failure. This package does not claim universal default
@@ -107,5 +112,11 @@ workflow sources. The original archive reader rehashes full native member
 payloads and compares their modes. Artifact upload and its single retry both
 require an official finalized artifact identity.
 
-The files in this change are source-only until the actual workflow passes.
-Source reconstruction and cold compilation alone are not a numerical result.
+Run [49638301032](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/49638301032)
+retains its original failure verdict. Its Int32 main matrix and complete replay
+passed, then its old trailing-zero constructor expectation failed. The current
+revision keeps every original fixture and both complete main matrices, explicitly
+migrates that one constructor expectation for each dtype, and requires all twelve
+stages again. It compares both complete constructor helper bodies against the
+actual composed source. Source reconstruction and cold compilation alone do not
+qualify this revised numerical package.
