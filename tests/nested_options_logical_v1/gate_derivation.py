@@ -10,7 +10,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 ORIGINAL = ROOT / "tools/ci/cross_family2230_v1/run.py"
 ORIGINAL_SHA = "c0ef51143f6afd178a1a466eea6fd355888a3ede6d1af9d2d180992a0469c341"
-DERIVED_SHA = "2904b9c6507efc10e3b8bc0f8070ed9a0b655228ff18820cb1c1d534618ee01d"
+DERIVED_SHA = "2691bdfe82b001fe1a5b0cf6cf37b512a399839a5cd12ac7abaae254320e709d"
 EDITS = [
     [
         "\"\"\"Run every original mixed88 numerical/Owner predicate on the fresh CI cold pair.\"\"\"",
@@ -59,7 +59,7 @@ EDITS = [
     ],
     [
         "  report.update(status=\"FAIL\",error_type=type(error).__name__,error=str(error),traceback=traceback.format_exc());raise",
-        "  report.update(status=\"FAIL\",error_type=type(error).__name__,error=str(error),traceback=traceback.format_exc())\n  for path in sorted(out.rglob(\"runner.stderr\")):\n   raw=read(path)\n   for number,line in enumerate(raw.decode(\"utf-8\",errors=\"backslashreplace\").splitlines(),1):\n    print(json.dumps(dict(diagnostic=\"nested-child-stderr\",path=str(path),line=number,text=line)),flush=True)\n  raise",
+        "  report.update(status=\"FAIL\",error_type=type(error).__name__,error=str(error),traceback=traceback.format_exc())\n  for path in sorted(out.rglob(\"runner.stderr\")):\n   raw=read(path)\n   for number,line in enumerate(raw.decode(\"utf-8\",errors=\"backslashreplace\").splitlines(),1):\n    print(json.dumps(dict(diagnostic=\"nested-child-stderr\",path=str(path),line=number,text=line)),file=sys.stderr,flush=True)\n  raise",
         1
     ]
 ]

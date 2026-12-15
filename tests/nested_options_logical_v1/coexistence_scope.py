@@ -56,9 +56,14 @@ def execute_case(f,run,row):
             result=run.call((request,),label=label+"-successful-empty-gradient-query",readonly=True)
             need(len(result)==1 and result[0]["value"]==0 and not result[0]["payload"],
                  "both legacy gradient entries inspect the same unbound leaf beside the mixed graph")
-            need(run.owner(label+"-successful-query-owner",True)==before,
-                 "complete Owner unchanged after each successful legacy gradient query")
-            rollback_before=before
+            after_query=run.owner(label+"-successful-query-owner",True)
+            need(after_query["length"]==before["length"] and after_query["bytes"]==before["bytes"]
+                 and after_query["live"]==before["live"]==1,
+                 "entire live Owner bytes and length unchanged by the successful read-only query")
+            # A successful frame may commit an identical Owner at a new address.
+            # The subsequent refused frame must retain this exact committed Owner,
+            # including its current pointer, not the previous successful frame's pointer.
+            rollback_before=after_query
             run.counts["coexistence_empty_grad_queries"]+=1
         else:
             g=spec["views"][0]
