@@ -1,0 +1,5 @@
+# Complete local object ancestry for proof publication
+
+An isolated bare Git repository with no remotes confirmed that the raw v3 object directory and shared repository alone do not contain the retained first-batch commit or first archive blob: the two exact object probes returned128 and1. Adding the retained raw v2 object directory made both probes return0. The complete actual probe process exited0; this verifies local object availability only, not native functionality. The first probe using the shared repository context actually timed out after30seconds and its failed process, complete streams and exact program are retained.
+
+The independent proof publisher v4 adds this required retained object directory to its explicit alternate chain, and uses new output and source filenames. Those are the only three whole-file inverse edits from v3. The actual source AST/write/read/inverse process exited0. No raw archive, numerical gate, native source, old failed operation or qualification result changes. The complete proof publisher itself has not executed at this checkpoint.
