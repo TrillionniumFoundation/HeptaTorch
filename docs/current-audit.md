@@ -2,6 +2,18 @@
 
 完整目标由 [full-acceptance.json](../compatibility/full-acceptance.json) 固定。默认应用仍是已独立验收的 800 函数／15 单元；后继函数数表示内部源码规模，不是已完成的 PyTorch 声明数。当前完整原生声明、导数和系统合同闭合数仍为 **0／2,590、0／688、0／17**。
 
+## Typed Saved219源码、冷构建、原生36及2077正式CI成功（提交批次211）
+
+[Typed Saved219源码](../evidence/typed-saved219-source-v1/README.md)在完整2077父体上增加13个HIA函数，仅替换旧command入口和精确role5私有Saved hold审计调用，2075旧函数逐字不变。新160＋16×rank私有格式拥有独立几何，并保留Storage／Version；check和unpack拒绝Version变化，结构检查与release允许已变化Version安全释放。六公开dtype／rank0–64的有界无梯度快照是源码范围，不是完整SavedVariable。ROOT绑定当前210父树并重跑原Node composer，6586178字节聚合体、230440字节完整逆像和2346字节报告三个输出均逐字一致；原source-only报告没有回填后来结果。
+
+[自身2090冷构建](../evidence/typed-saved219-cold-local-v1/README.md)实际成功：正式解析2090函数、22845块、90104指令，新38对象与一链接共39过程，120产物，ELF8056832字节／f1d2815b…；原8MiB栈和16参数门保持。ROOT完整拉取九个base64载体并重建4325380字节原xz，完整读取182成员／64518292字节；122个native目录文件与归档逐字相等，再实际执行原完整120-artifact reader，结果与原绑定完全一致。此冷构建及回读没有执行数值子进程或Torch。
+
+[原生固定36例](../evidence/typed-saved219-native36-local-v1/README.md)在该自身ELF上自然退出0：1332帧、4032 Owner、540拒绝／回滚、756份17字段快照、396别名关系。原pure回放解码504份不同Owner正文／327143232字节；独立peer完整重建所有原请求、响应、八表、生命周期和原谓词，ROOT再次执行该完整reader，14748字节报告逐字一致。原789成员／15348318字节归档完整保留，辅助文件LF修正、peer自身误判及原诊断单例也保留。原36在Saved存活时至少仍有一个Tensor，旧协议只测四个拒绝入口且requires_grad均0；额外sole-Saved、旧46–56正例隔离和AD拒绝独立继续。官方Saved观察及17字段跨实现对照仍未执行，历史283不受此结果影响。
+
+[三个旧workflow的第十路径排除](../evidence/typed-saved219-legacy-path-exclusion-v1/README.md)共四处新增!tests/typed_saved219_v1/**，旧九项、整job和其他YAML逐字／语义保持，原完整checker实际0；ROOT另外与当前210父树完整绑定。编辑workflow本身仍可能触发原任务。
+
+[正式2077原运行49476072020](../evidence/typed-chain2077-native-actual49476072020-v1/README.md)已实际SUCCESS：attempt1、job152307851095、head89917308。SOURCE、双38、120完整产物、私有官方30参考、十二实际绑定、44原生、全17字段pure和after全部成功。26支持生命周期＋4域观察＋14原生控制共44子进程，736帧、2554 Owner、688快照；完整pure保持32155104回滚字节。ROOT完整读取132247字节API和169823字节原日志，并保留45264字节未重序列化的原关键JSON记录。948346005字节full与2940236字节compact在本段仅作完整API元数据，ROOT尚未回收或回放正文，后续继续该运输边界。正式有限2077成功不移交2090／F64／SGD或完整autograd，默认800／15及0／2590、0／688、0／17均保持。
+
 ## Owned-SGD环境记录及原生完整入口（提交批次210）
 
 [原49469832408失败](../evidence/owned-sgd-reference-actual49469832408-v1/README.md)已经真实捕获同一次support import返回值且十一来源检查全真，随后在environment严格相等处失败，原24数值execute未进入。父实现没有记录被拒绝的actual字典，具体变化键仍未知。完整原3806153字节ZIP现由十页实际base64／原SDK载体保存；ROOT整字节重建通过，再执行原接收器，152成员、108正文、11068286字节和30源全部核验，186059字节报告与原件逐字一致。原failure、缺失的24／288观察及此前两次接收器拒绝均保留。
