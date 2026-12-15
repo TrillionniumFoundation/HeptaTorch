@@ -6,6 +6,15 @@
 
 
 
+
+## SavedOriginal220官方16完整原件与读取器（提交批次232）
+
+[完整原件与重放](../evidence/typed-saved-original220-reference-complete-v1/README.md)固定原49506904238／152411263479／03dcee513的SUCCESS。整3079431字节ZIP、124成员／94正规正文20407159字节全部核读；原reader558eb0实际0，ROOT独立064952又核完整ZIP/TAR/全部正文并实际调用原validate_observation，两次均不执行Torch或HIA产品。
+
+原16例／304检查点／392×17快照／160×4关系／128 Saved／80 public unpack／32真实Version异常保留。原449169字节JSONL的16完整行与原job日志和重放stdout逐字相等；32原输入字节不变，整个summary/proof除明确新物理metadata外相同。两释放序、Saved-only存储及最后weak释放均为原实际观察。ROOT核3reader当前树31826字节，并重算2115独立peer的28全文源／11生产体／整逆一致。
+
+原空间不足写入失败及路径变化保留；ROOT首次9725字节preflight因实际多一个尾LF拒绝，随后固定实际9726字节源码才执行通过。primary909608695字节及私有12567安装正文未取回，不计HIA比较/backward/完整SavedVariable资格。2115同次比较待自身结果；默认800／15、完整合同0／2590、0／688、0／17保持。
+
 ## F64原第65帧失败完整原件诊断（提交批次231）
 
 [完整原日志／API／27角色／只读解码源与实际结果](../evidence/f64-original-packet65-full-diagnosis-v1/README.md)保存原49486911778的FAIL。只读恢复49502512061实际成功，原解码与独立恢复均exit0，完整104029字节结果一致。全部65帧、53 Owner、12个699024字节正文共8388288字节核验；末帧111＋125真实返回status7／零records，原严格要求4保持，Owner回滚一致但无失败后maps观察。
