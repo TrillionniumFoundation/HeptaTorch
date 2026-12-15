@@ -104,9 +104,11 @@ def generate(parent):
     good=f.cmp("eq",f.op("bit.or",f.get(s,p,424),f.get(s,p,432)),f.c(0))
     for parent_node in (left,right):
         pp=f.call("dptr",s,parent_node)
-        edges=f.get(s,pp,88);refs=f.get(s,pp,208)
-        good=f.both(good,f.cmp("ge",edges,minimum),f.cmp("ge",refs,edges),
-                    f.cmp("eq",f.op("bit.or",f.get(s,pp,424),f.get(s,pp,432)),f.c(0)))
+        refs=f.get(s,pp,208)
+        zero_roles=f.op("bit.or",f.get(s,pp,88),f.get(s,pp,600))
+        zero_roles=f.op("bit.or",zero_roles,f.get(s,pp,424))
+        zero_roles=f.op("bit.or",zero_roles,f.get(s,pp,432))
+        good=f.both(good,f.cmp("ge",refs,minimum),f.cmp("eq",zero_roles,f.c(0)))
     f.ret(f.val("u64","select",good,f.c(1),f.c(0)));additions.append(f.finish())
 
     # Add is terminal in this scope: its full body requires incoming refs208=0.

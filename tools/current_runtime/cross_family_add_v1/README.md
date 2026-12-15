@@ -3,13 +3,28 @@
 This opt-in successor adds a real two-parent Add node to the exact qualified
 2230 mixed-view image. It uses opcode **2301**, wire version 1, and Owner family
 **224**. The inherited opcode2300 / family223 path remains complete and unchanged
-behind exact aliases. The 2,280-function source has 6,996,565 bytes and SHA-256
-91bab619a4947b9d04203e29448d50c5b64d7099823a788c07b3967504ddd790.
+behind exact aliases. The 2,280-function source has 6,996,791 bytes and SHA-256
+784fbc8e557298783b9a75fa573fbcc689388a56da650ba465527e44cea25fd9.
 
 Complete source composition and typed SSA checks have actually succeeded.
-This commit does **not** qualify the new native numerical behavior. Its first
-cold build is running independently; fixed-Torch collection, new physical gates,
-full raw replay and all original88 same-image regressions remain required.
+This commit does **not** qualify the new native numerical behavior. The corrected
+independent cold build succeeded with ELF SHA-256
+eaf0dbc76105e8b92471b04dcbcf3588ad2a3f9f61d27740573953d12509becd
+(8,531,968 bytes, 41 units). The complete original2230 reader and all527 parent2191
+artifacts were checked before and after. The first image remains preserved.
+
+The first image passed an actual four-topology development probe: Half/BFloat16,
+shared/two distinct leaves, 12 backwards and late frame rollbacks, continuing
+backward after public views/leaves were released, and public gradients surviving
+final graph destruction. This is development evidence, not full qualification.
+
+The fresh fixed-Torch92 collector has actually succeeded with complete17482-file
+private custody before/after: 64 supported inputs, 28 declared native boundaries,
+452 planned backward events, 476 attempts, 9,852 full17 snapshots /167,484 fields.
+The new native physical gate, complete raw replay, a second corrected cold build,
+and all original88 same-image regressions remain open. Actual allocation-failure
+and resource-restoration tests are a separate required gate; malformed late
+commands do not satisfy that requirement.
 
 ## Observed blocker
 
@@ -43,8 +58,9 @@ leaf commit in the same frame.
 First-gradient Version follows the original217 policy: direct distinct-branch
 fan-in at a leaf uses Version0; a common view tail, including duplicate-parent
 Add, uses Version1. Distinct-leaf branches use their view-tail policies. These
-implementation decisions still require fresh-Torch comparison; they are not
-inferred from successful220 qualification.
+implementation decisions are now confirmed by all64 fresh supported reference
+rows (all16 direct shared-leaf rows start at0, all48 other rows at1 for each leaf).
+The new native full-reference comparison is still pending.
 
 The Add descriptor has a separate complete two-parent branch. Its destructor uses
 the full frozen ordered-release body: release its Tensor/geometry with both
@@ -103,3 +119,24 @@ existing partial extension registry covers225..229. The reviewed selectors do
 not allocate2301 or family224. That partial registry is not treated as proof of
 repository-wide opcode coverage. The exact source dispatcher is independently
 checked during composition.
+
+## Preserved development correction
+
+The first Add public-state validator used a leaf-only incoming counter for view
+parents. The corrected helper requires each view's real node-reference count
+(+208) to cover one edge, or two for a duplicate parent, while leaf-only counters
+(+88/+600) and steady-state GC queue fields remain zero. All UID, geometry,
+metadata and complete-chain checks remain. An actual complete-source comparison
+proves only this one new function changed; all other2,279 functions and the whole
+first2280 source inverse are preserved. The development custom query did not
+exercise this general gateway, so its successful result is not a gateway test.
+
+The reference syntax preflight and both first independent-model validation
+failures are retained; the reference corpus is not edited to satisfy a model.
+
+The independent integer reverse-topological model now passes all64 supported
+actual gradients and all92 complete records. Its two initial relation-key order
+failures were observer-model bookkeeping errors: JSON-sorted role order, then
+the deliberately right-leaf-first priming case. Both failures, exact prior model
+sources and the complete mismatch diagnosis remain preserved. No actual Torch
+input, output, numerical predicate or Version was changed.

@@ -5,7 +5,7 @@ from pathlib import Path
 HERE=Path(__file__).resolve().parent
 PREVIOUS=HERE.parent/"cross_family_views_v3"
 PREVIOUS_SHA="700724231b3f8379ac50ccdf6230a0302c9594bb12b24f8b41d0da6901c7824f"
-SOURCE="91bab619a4947b9d04203e29448d50c5b64d7099823a788c07b3967504ddd790"
+SOURCE="784fbc8e557298783b9a75fa573fbcc689388a56da650ba465527e44cea25fd9"
 def need(ok,message):
     if not ok:raise ValueError(message)
 def sha(raw):return hashlib.sha256(raw).hexdigest()

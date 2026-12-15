@@ -1,0 +1,5 @@
+# Terminal Add92 actual reference and physical gate under development
+
+Fixed recipes: 92 = 64 supported + 28 declared native boundaries. The raw canonical recipe file is generated from cases.rows(),195136 B/SHA2560c19ef4ae428521eb35126d6cff3814f80e37cf662b7a2a166bfb38823782e5a. Actual fixed Torch has completed452 planned backward events/476 attempts,9852 full17 snapshots/167484 fields with full17482 private custody. model.py independently checks all64 supported reverse-topological finite gradients and all92 record populations. Unsupported native boundaries remain explicitly independent of Torch success.
+
+The full new native physical gate, full pure replay, original88 same-image regression and actual allocation-failure recovery remain open. collect_exact.py is the exact already executed outer producer: its H invocation passes its complete source as argv[1], and stdin is the JSON map of cases.py/reference.py/snapshot.py. It reexecutes a whole-original-producer inverse before any collection. The complete producer requests and reports are in reports/cross_family_add_v1/checkpoint2. No native qualification is claimed by this package yet.
