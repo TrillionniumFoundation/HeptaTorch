@@ -1,0 +1,25 @@
+{
+  "request": {
+    "cmd": "python3 - <<'PY'\nfrom pathlib import Path\nimport json,zipfile,tarfile,hashlib,os,stat\nsrc=Path('/workspace/scratch/96be4b2d4f31/root_recovery_v973/three-ci-compact-v1107');out=Path('/tmp/heptatorch_runtime_three_ci_peer_v1108')\nout.mkdir(exist_ok=False)\ndef pin(b):return dict(bytes=len(b),sha256=hashlib.sha256(b).hexdigest(),git_blob_sha1=hashlib.sha1(b'blob '+str(len(b)).encode()+b'\\0'+b).hexdigest())\nmanifest={}\nfor label in ('select','diagonal-cold','slice'):\n dest=out/label;dest.mkdir();records={}\n with zipfile.ZipFile(src/(label+'.zip'))as z:\n  zm={}\n  for i in z.infolist():\n   b=z.read(i);zm[i.filename]=dict(**pin(b),CRC=i.CRC,external_attr=i.external_attr)\n   if '.tar' not in i.filename:\n    p=dest/i.filename;p.write_bytes(b)\n  t=next(n for n in z.namelist()if '.tar'in n)\n  with z.open(t)as stream,tarfile.open(fileobj=stream,mode='r|*')as tf:\n   for m in tf:\n    q=Path(m.name);assert not q.is_absolute()and'..'not in q.parts and str(q)==m.name and m.name not in records\n    row=dict(type=m.type.decode('ascii'),mode=m.mode,uid=m.uid,gid=m.gid,size=m.size,mtime=m.mtime,pax_headers=m.pax_headers,linkname=m.linkname)\n    if m.isfile():\n     f=tf.extractfile(m);b=f.read(m.size+1);assert len(b)==m.size and not f.read(1)\n     row['identity']=pin(b);p=dest/'members'/q;p.parent.mkdir(parents=True,exist_ok=True)\n     with p.open('xb')as w:w.write(b)\n     os.chmod(p,m.mode)\n    elif m.isdir():assert m.size==0\n    elif m.issym():assert m.size==0\n    else:raise ValueError('unsupported tar type')\n    records[m.name]=row\n manifest[label]=dict(zip_members=zm,tar_member_count=len(records),regular_files=sum(x['type']=='0'for x in records.values()),member_bytes=sum(x['size']for x in records.values()),members=records,symlinks_created=False,historical_metadata_restored=False)\n b=(json.dumps(manifest[label],sort_keys=True,indent=2)+'\\n').encode();(dest/'complete-member-index.json').write_bytes(b)\n print(label,json.dumps(dict(index=pin(b),entries=len(records),regular_files=manifest[label]['regular_files'],bytes=manifest[label]['member_bytes'])))\n(out/'local-inspection.json').write_text(json.dumps({k:{x:v[x]for x in ('zip_members','tar_member_count','regular_files','member_bytes','symlinks_created','historical_metadata_restored')}for k,v in manifest.items()},sort_keys=True,indent=2)+'\\n')\nPY",
+    "workdir": "/",
+    "shell": "/bin/bash",
+    "login": false,
+    "yield_time_ms": 1000,
+    "max_output_tokens": 4000
+  },
+  "first": {
+    "chunk_id": "f9e453",
+    "wall_time_seconds": 1.000703211,
+    "session_id": 29673,
+    "original_token_count": 0,
+    "output": ""
+  },
+  "terminal": {
+    "chunk_id": "d2cf66",
+    "wall_time_seconds": 0.000021553,
+    "exit_code": 0,
+    "original_token_count": 174,
+    "output": "select {\"index\": {\"bytes\": 101213, \"sha256\": \"730307d6c989252b12c25d9f857918e2bb70f746da3e1cec813f817d3899683c\", \"git_blob_sha1\": \"db6c974269a6c1165fef75cccc1da14186234478\"}, \"entries\": 212, \"regular_files\": 212, \"bytes\": 10966031}\ndiagonal-cold {\"index\": {\"bytes\": 15411, \"sha256\": \"47d1bebce5c9b2825a2418546245a4b1f984b25c986a655e4b7da047446f6243\", \"git_blob_sha1\": \"d2d2dc754bbd1688cc17d39a31b9e4e333aa1019\"}, \"entries\": 31, \"regular_files\": 24, \"bytes\": 530140}\nslice {\"index\": {\"bytes\": 98302, \"sha256\": \"bfce6020f639613b4cefc3a728597e017b1a649c7d2978e42195c77f16de233b\", \"git_blob_sha1\": \"627f0a64b2cbcd750ad8dc892438bf188d523be7\"}, \"entries\": 211, \"regular_files\": 156, \"bytes\": 79331043}\n"
+  },
+  "no_product_execution": true
+}

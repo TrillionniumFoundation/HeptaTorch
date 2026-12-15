@@ -1,5 +1,13 @@
 # 当前 HIA 重写审计
 
+## 三项原始 CI 完成及独立 compact 审阅（提交批次273）
+
+[完整原 API、日志与审阅](../evidence/three-original-ci-success-v1/README.md)确认 corrected2364 select 严格对照、diagonal60005 SOURCE／own43、slice60004 首次直接官方三原 run 均 success。select144 的19584字段／1128共同公开错误／432关系零差异，原504 Version失败保留；slice264 的35904字段／1920共同错误／792关系零差异，20712数值元素逐位相同。diagonal 在新物理根完成SOURCE、43对象／44工具／135产物，9023488字节 ELF 与桌面535874逐字相同。
+
+新只读peer会话45274实际0，完整读取三个compact的454条目／392普通文件／90827214字节和18可用过程回执。select原严格核心全部144行实际重放；slice全部官方行和17467安装清单前后表核验，原inventory reader两表实际通过；diagonal完整报告与135身份集合绑定。compact缺少的Owner、4033 native、安装正文、135二进制与44工具流均未补造或计算为重新准入；完整full artifacts仍为独立待审范围。首次reader把43均分类core的失败及41core＋2support修正完整保留。
+
+这些结果对应各自固定映像，不转移给combined2393或其他后继。新diagonal直接官方对照独立进行。默认800／15与完整0／2590、0／688、0／17保持。
+
 ## 六dtype select_scatter60006 自身43构建与356原生／pure（提交批次272）
 
 [完整实现和当前状态](../tools/current_runtime/rankn_select_scatter60006_sixdtype_v2/STATUS.md)只替换2387父体中的base_admit与tensor，扩展同dtype F32、Bool、I64、F64、F16、BF16；2385旧体、2387 ABI及路由保持。规范stride、offset0、满storage、numel≤262144、noAD和精确src形状条件保持。6组generator与9组SOURCE改动的完整正逆通过；24完整callee未变。SOURCE原过程0：25302块／103094指令／43单元。
