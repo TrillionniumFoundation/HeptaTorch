@@ -1,0 +1,5 @@
+# Actual terminal-Add2281 and unchanged mixed88
+
+The two independent complete desktop supervisors succeeded. Add92 retains all 92 original inputs (64 supported and 28 explicit native boundaries), 452 successful backward steps, 452 late rollback checks, 6,668 frames, 22,056 Owner observations and 164,152 snapshot fields. Its pure replay consumed every one of 3,075 physical raw files. Original mixed88 retains all 88 inputs, 500 backward steps and 500 late rollback checks, with all 2,675 raw files consumed. Both bind the complete current build, full parent builds and actual private reference before and after.
+
+The 2280 failed full92 run remains unchanged in checkpoint4 and its durable host directory. Its independent mixed88 PASS is included here under a separate prior2280 directory and is not transferred to 2281. The 2281 production source is unchanged from 91def66fa210128ad1e8bcd8c10fa62946dae745. This checkpoint publishes complete final small receipts and all H stdout/stderr; the larger physical archives will be published separately. Real allocator failures remain a separate open gate.
