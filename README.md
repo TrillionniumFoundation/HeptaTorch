@@ -62,6 +62,8 @@ results are not transferred.
 | Live32 | All 32 original historical trajectories, 2,132 frames and 4,264 complete Owner comparisons | [Live32](tests/triangle_write_views_live32_v1/observed-local2350.json) |
 | Bool27 | 27 original numerical cases, 36 native sessions, 6,099 frames and 12,198 full Owner endpoints | [Bool27](reports/triangle_write_views_original_historical_v2/bool27-index.json) |
 | Integral24 | 24 original numerical cases, 260 reference events, 29 native sessions and 29,008 full Owner endpoints | [Integral24](reports/triangle_write_views_original_historical_v2/integral24-index.json) |
+| Resource7 | Seven original resource cases, three actual OOM recoveries, 378 frames and every original captured Owner/resource predicate | [Resource7](reports/triangle_write_views_original_resource7_v1/local-index.json) |
+| Base270 | 270 fresh actual PyTorch cases and 270 native sessions; 13,076 compared values, 284 frames and 568 complete Owner snapshots | [Base270](reports/triangle_write_views_base270_v1/observed-original270.json) |
 
 Sum32's independent reader consumes 19,247 complete Owner files and
 13,419,163,248 logical Owner bytes, including all 128,830 frame endpoints and
@@ -97,7 +99,17 @@ checks all 26,666 original archive members and all 7,393 explicitly bound inputs
 including the recorded system-Node copy mapping, after saving all 13 parts.
 Whole-PyTorch acceptance and full original35 promotion remain **HOLD**.
 
-## Direct-leaf strided autograd reference (2026-12-15)
+## HIA direct-leaf strided autograd (2026-12-15)
+
+The new **2394-function HIA candidate** implements F32 direct-contiguous-leaf
+strided autograd through native opcode60015. Both cold builds contain all136
+products with identical bytes across43 compilation units. The
+[complete image admission](tests/rankn_strided_autograd_build_v1/README.md)
+checks356 bound files, nine reports,272 paired products and88 native compile/link
+processes for source `896cacbabece358c5d29f19b4e779f5ec45877cacedd846ca1c3dcbd419f00b3`
+and executable `7e9295ced3f48f46d6d7dcb6c18749dbc0b2904c9063403fac5d919aa3329b4c`.
+The unextended2350 image is rejected by this admission. Full2088 native
+differential qualification and inherited runtime regression remain separate gates.
 
 The new [fixed F32 rank5–64 reference](tests/rankn_strided_autograd_v1/REFERENCE.md)
 has completed2,088 actual PyTorch view constructions,8,352 backward calls and
@@ -107,6 +119,9 @@ environment checks pass before and after execution. The population retains
 overlap, zero strides, empty tensors and views outside the leaf's logical span.
 These are actual reference observations for the new HIA implementation;
 native strided-autograd qualification remains a separate execution gate.
+The [complete saved reference and Library readback](reports/rankn_strided_autograd_v1/reference-library-preservation.json)
+retain all actual observations and processes, with an explicit pinned dependency
+on the separately saved full private PyTorch environment.
 
 ## Common native forward, autograd and training (2026-12-15)
 
