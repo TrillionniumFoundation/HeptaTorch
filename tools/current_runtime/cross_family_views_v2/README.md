@@ -1,0 +1,13 @@
+# Mixed-view gradient role repair
+
+The first 2228-function mixed-view image built twice with the independently verified image16 linker, but its first real backward returned status 9. Both mixed constructors had succeeded. The immutable failure is retained here.
+
+The shared canonical helper required the AD header's requires-grad word to be 1. Both existing gradient validators correctly require the gradient to remain a noAD Tensor (requires-grad 0). The stable post-backward intersection therefore rejected every freshly bound valid gradient. This repair adds two complete derived functions: gradient canonical geometry uses the complete original `tb220_grad_valid` role validator before the identical rank/dtype/count/shape/stride checks; gradient exact-Storage uses that role-specific helper. Only the final call in `cross217220_gradient_contract` changes. Leaf/view predicates and both existing gradient validators are unchanged. A whole 2228 byte inverse, a complete 2191 reconstruction, and typed SSA validation pass.
+
+New source: 2230 functions, 6,895,060 bytes, SHA256 `16a403eb229abe0663c7f04af34319eb0cf736fb00fdaf9702860498208a0a9c`. Two independent cold builds produced the same 8,413,184-byte ELF `440b1cbb10b07503a9975d3bcf76681c84ca2159b3fdef428fa270501b0b36b5`. Both preserve the complete 527-file parent custody and all original compiler/object/stack/process checks. The full 126-artifact cross-build reader is a separate remaining gate.
+
+The exact initial three development scenarios were rerun with only output paths and the native image pin changed, with a complete producer inverse. Mixed 217→220, 220→217, and two branches sharing one leaf completed 16 + 16 + 20 frames, including repeated accumulation and public gradient reads after parent and leaf releases. These are development observations, not full Owner/replay qualification.
+
+The independently collected 88-case fixed private Torch reference also completed: 80 supported-domain cases, 8 explicitly labelled native-domain refusals, 500 supported backward steps, 6,924 full17 snapshots, 117,708 fields, and complete before/after custody of all 17,482 private files. The untouched collector records Torch's actual success on four stale-view cases separately from the bounded native refusal. Native88, full Owner/replay, depth8→9 controls, and inherited regressions remain open.
+
+The original 8 MiB linker refusal, first 2228 native failure, original reference labels, original execution reports, and all large raw artifacts remain preserved. No mainline or frozen source was overwritten. This commit makes no complete-PyTorch or mixed multi-parent Add claim.
