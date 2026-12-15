@@ -214,13 +214,30 @@ jobs:
           "$oracle_python" -I -B -m pip download --disable-pip-version-check --no-cache-dir \
             --no-deps --require-hashes --dest "$root/wheels" "$oracle_wheel_url"
           "$oracle_python" -I -B -m pip install --disable-pip-version-check --no-cache-dir --no-compile \
+            --dry-run --ignore-installed --report "$root/complete-reference-resolution.json" \
+            "$oracle_wheel_url" -r compatibility/pytorch-reference-requirements.txt
+          "$oracle_python" -I -S -B tools/strict_private_reference_v1/dependencies.py plan \
+            --resolution "$root/complete-reference-resolution.json" \
+            --requirements "$root/complete-reference-dependencies.lock" \
+            --output "$root/complete-reference-dependencies.json"
+          "$oracle_python" -I -B -m pip install --disable-pip-version-check --no-cache-dir --no-compile \
+            --no-deps --require-hashes --force-reinstall \
+            --report "$root/complete-support-install.json" -r "$root/complete-reference-dependencies.lock"
+          "$oracle_python" -I -B -m pip install --disable-pip-version-check --no-cache-dir --no-compile \
             --no-deps --require-hashes --force-reinstall \
             --report "$GITHUB_WORKSPACE/build/pytorch-install.json" "$oracle_wheel_url"
+          "$oracle_python" -I -B -m pip check
+          "$oracle_python" -I -B tools/strict_private_reference_v1/dependencies.py verify \
+            --plan "$root/complete-reference-dependencies.json" --prefix "$root/installed-reference" \
+            --output "$root/installed-reference-import.json"
           oracle_wheel="$root/wheels/torch-2.15.0+cpu-cp312-cp312-manylinux_2_28_x86_64.whl"
           python3.12 -I -S -B tools/strict_private_reference_v1/prepare.py \
             --installed-prefix "$root/installed-reference" --wheel "$oracle_wheel" \
             --output "$root/private-reference" \
             --manifest "$root/private-copy-manifest.json" --report "$root/private-preparation.json"
+          "$root/private-reference/bin/python3.12" -I -B tools/strict_private_reference_v1/dependencies.py verify \
+            --plan "$root/complete-reference-dependencies.json" --prefix "$root/private-reference" \
+            --output "$root/private-reference-import.json"
           "$root/private-reference/bin/python3.12" -I -B tests/common2019_base270_v1/reference.py \
             --prefix "$root/private-reference" --manifest "$root/private-copy-manifest.json" \
             --output "$root/reference-before.json"

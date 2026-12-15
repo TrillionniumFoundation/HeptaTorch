@@ -30,6 +30,22 @@ changing its constructors. New shared-image regression remains required before
 promoting a combination. Whole-PyTorch closure and default runtime selection
 remain as recorded in `compatibility/full-acceptance.json`.
 
+## Qualified complete original Live32 regression on HIA2019 (2026-12-15)
+
+The same 2,019-function image passes all **32 original training sessions /
+2,132 frames / 17,455 exact binary32 comparisons**, including all four
+partial backward prefixes and the original uniform refusal. The full original
+numeric, structural Owner and transport reader passed; the complete private
+Torch installation remained byte-identical before and after execution.
+
+The [qualification](reports/common2019_live32_v1/qualification-2019-original-live32.md)
+and [complete raw archive](evidence/common2019-live32-complete/complete.tar.xz)
+retain 21,806 original files / 122,205,155 bytes. All 21,807 tar members
+were read back, with actual native, archive and publication authorities.
+Independent CI run [49500408061](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/49500408061)
+is still running. This finite result binds the 2019 image; newer layout and
+automatic-backward images require their own original-suite execution.
+
 ## Qualified complete original270 regression on HIA2019 (2026-12-15)
 
 The same current2019 image now passes all **270 original cases / 284 frames /
@@ -40,8 +56,11 @@ passes unchanged; the entire private reference is identical before and after.
 The [qualification and exact scope](reports/common2019_base270_v1/qualification-2019-original270.md)
 and [complete raw evidence](evidence/common2019-original270-complete/complete.tar.xz)
 are committed:2,865 original files /35,771,345 bytes, all2,866 tar members read
-back, with the actual execution and publication authorities retained. A dedicated
-independent rebuild CI is running and is not yet marked qualified.
+back, with the actual execution and publication authorities retained. The first
+independent CI failed its Torch import because a support dependency was absent.
+The corrected hashed dependency installation is running in
+[49500385955](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/49500385955)
+and is not yet marked qualified.
 
 Original35 and original270 are now qualified on this exact image. The full
 35-group /16,365-case corpus and separate F64 views remain open. The default
