@@ -1,0 +1,9 @@
+# Join414 and spatial344: complete installed snapshots and original native launches
+
+Both separate snapshot-v3 executions finished with exit 0, complete durable stdout, stderr EOF, and zero stderr bytes. Each validated all 12,567 installed members (751,277,549 bytes) against the pinned official wheel. Private installation bytes and the existing shared-lock identity were preserved. The full snapshot inventories remain at their pinned physical paths and are not claimed published by this checkpoint.
+
+Original snapshot-v1 jobs timed out waiting for the former exclusive lock and are retained. Snapshot-v2 launches have unknown historical execution; their exact unobserved requests were retired and fenced. The complete prior-attempt authority is retained without recategorizing either unknown launch as a successful or failed workload. Snapshot-v3 used new directories after checking the v2 workload directories were absent.
+
+The original join414 and spatial344 workloads are now launched through the pinned, unchanged process supervisor. Their original reference budget is 300 seconds and native driver budget is 1800 seconds each. The enclosing custody driver has a separately recorded 10800-second outer limit. Full 508/514 source inputs, all 117 current2019 build artifacts, all 17482 private files, and all 12567 installed members are checked before and after execution. The supplied sources preserve original main, qualification, numerical and Owner predicates; only already-audited admission and bounded unknown-opcode inputs are adapted.
+
+This commit records preparation and launch, not a native PASS. Main regression increments from these two groups remain zero until complete original native/physical qualification and remote raw evidence publication succeed. Full PyTorch rewrite closure remains unclaimed.
