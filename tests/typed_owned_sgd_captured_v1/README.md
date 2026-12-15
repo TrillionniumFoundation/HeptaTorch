@@ -1,9 +1,19 @@
-# Captured typed SGD exceptions: oracle source checkpoint
+# Captured typed SGD exceptions: fixed actual reference and native comparison
 
-**Execution status: PENDING.** The executor disconnected while reference.py was
-being written. No actual Torch process for this 96-case population has started,
-and no native captured-exception comparison has been run. These sources are
-saved for a fresh execution after recovery.
+**Actual reference: complete. Native96: pending a production fix.** After the
+executor recovered, the unchanged collector completed all 96 cases in the
+fixed actual Torch process: 72 caught RuntimeErrors and 24 all-None controls.
+All 12,567 immutable installed members agreed before/after; the complete
+209,530,490-byte official wheel and every bound input were rechecked. The
+reference report and separate process receipt are retained under `records/`.
+
+The first native2298-r2 run exposed a real empty-state publication bug:
+opcode76 reports the correct `{}` after a caught error, but opcode77 returns
+transport status1 instead of a read-only successful None result. This remains
+a failing test. Four independent cases without an empty momentum state have
+completed exact native/actual comparison (601 frames), followed by all 1,060
+Owner readbacks and rejection of a damaged private CAS copy. A partial run is
+not a completed 96-case qualification.
 
 The independent input digest is
 `cbffdc485f7550144b767974e33e8179b4f45470d913704e88dfc0485f1832b2`.
@@ -42,8 +52,12 @@ Value0 represents a caught RuntimeError, with eight words
 `[1,1,1,error_code,group_index,local_occurrence,dtype,original_f32_coefficient]`.
 Error code1 denotes weight-decay alpha and code2 denotes learning-rate alpha.
 The actual reference projects this declared ABI separately from its observed
-Torch data; it does not claim that the native API has executed. Native wiring
-and the native comparison runner are still pending.
+Torch data; the projection is not a native execution. The separate `run.py`
+executes this ABI, compares every observed tensor/state transition, and checks
+the Python decoder's RuntimeError class and exact `c10::Half`/`c10::BFloat16`
+message. Original mode0 errors and a later protocol error still require full
+Owner rollback, including the original pointer. None/read-only operations
+require equal complete Owner bytes and length, as in the frozen helper.
 
 The original mode0 transaction contract and the original 216/24/16/LR16
 populations remain unchanged. Empty state exposed through opcode76 is intended
@@ -64,4 +78,38 @@ an exact full-function AST inverse check. All seven file metadata checks,
 whole-file byte counts and hashes, original CPU AVX2 setup, and actual Torch
 execution remain required. Source files and all input bytes are rechecked.
 
-This checkpoint is not a completed compatibility gate.
+## Native comparison and complete evidence readback
+
+```sh
+python3 -I -S -B tests/typed_owned_sgd_captured_v1/run.py \
+  --binary "$FRESH_ELF" --reference "$FRESH_REFERENCE96" --output "$FRESH_NATIVE96"
+python3 -I -S -B tests/typed_owned_sgd_captured_v1/owner_replay.py \
+  --records "$FRESH_NATIVE96" --output "$FRESH_OWNER_REPORT" \
+  --negative-control "$FRESH_PRIVATE_CORRUPTION_COPY"
+```
+
+The runner supports repeatable `--case` selections, reports every unexecuted
+case, and sets `complete96` only for the complete frozen population. It compares
+all raw16 storage and logical bytes, rank/geometry, versions, true view roots,
+retained identity and alias classes, every public group/state inventory, the
+entire optimizer allocation, and the complete eight-table ownership census.
+Uncommitted temporary buffers must be absent after a caught error. The final
+release must leave only explicitly accounted descriptor arena pages.
+
+The native state-key order check appends newly visible keys in group occurrence
+order for this population; it does not claim a general public state iteration
+API. State views use identity permutation with exact identity-as_strided
+geometry; general as_strided support is not implied.
+
+Two initial reader assumptions were corrected using the inherited wire
+contract, without changing any frozen Torch input or observation. Opcode74's
+header value is the group's parameter count. A stale mode0 optimizer reports
+status1; a stale mode1 request follows the original unclassified-handler path
+and reports status7. Both stale paths are now tested with complete rollback.
+The earlier failed reader traces remain preserved independently from the real
+opcode77 production failure.
+
+Dependencies are the pinned original functional SGD transport/lifecycle class,
+branching physical Owner reader, lossless CAS implementation, and their complete
+declared dependencies; the actual decoder/protocol and all producers are
+bound and rechecked. No arithmetic model or synthetic Torch fallback is used.
