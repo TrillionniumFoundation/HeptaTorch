@@ -1,0 +1,11 @@
+# select_scatter60006: first HIA source and original SOURCE records
+
+The new complete candidate has 2,387 functions in 7,420,722 bytes. It implements the ordinary public `aten.select_scatter(self, src, dim, index)` path for CPU Float32 with a canonical, full-storage base. The exact source domain and wire record are documented in the [product package](../../tools/current_runtime/rankn_select_scatter60006_v1/README.md).
+
+[The source master](source-master.json) and [complete review](sealed-source-v1/complete-review.json) bind all product files and reproduction dependencies. Root independently regenerated the whole HIA aggregate and original inverse, checked all 2,378 preserved parent bodies, all nine new/changed authored bodies and the maximum eight block parameters. The [root source review](root-source-review.json) records the bounded public semantics and keeps output Version/view metadata as candidates pending official observation.
+
+The original partition child exited 0 with 209-byte stdout and empty stderr: 2,387 functions, 25,302 blocks, 103,088 instructions, 43 units. Root decoded the complete original archive and read every one of its 50 files / 15,256,456 bytes against its size, SHA-256, Git identity and mode. See the [full archive review](root-archive-review.json), [original report](source-v1/report.json), [original child receipt](source-v1/process/runner.json) and [complete carrier](sealed-source-v1/complete-source.tar.xz.base64.txt).
+
+The original outer SOURCE exec first/terminal SDK objects were lost when V8 state reset. [The exact observation boundary](execution-boundary.json) preserves this gap; the original inner child receipt, both streams, SOURCE report and all generated outputs remain complete. No process was rerun to manufacture missing original receipts. The local patch writer's extra terminal newline in ten fresh dependency copies was removed only after exact source identity checks; the [before/after record](materialization-correction.json) remains unchanged.
+
+Own cold compilation, finite public runtime/Owner replay, pure replay, independent official comparison, additional dtypes/layouts, automatic AD and full declaration coverage retain separate gates. This source publication does not transfer the parent diagonal's numerical results. Default800/15 and complete-contract0/2590,0/688,0/17 remain unchanged.

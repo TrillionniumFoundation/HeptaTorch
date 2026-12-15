@@ -1,0 +1,46 @@
+fn rankn_select_scatter60006_fill(s:mutbuf,src:u64,out:u64,axis:u64,selected:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,src:u64,out:u64,axis:u64,selected:u64)
+  v1:u64 = call(s,out) {"function":"dptr"}
+  v2:u64 = const() {"value":8}
+  v3:u64 = int.add.wrap(v1,v2)
+  v4:u64 = call(s,v3) {"function":"getw"}
+  v5:u64 = const() {"value":0}
+  v6:bool = compare.eq(v4,v5)
+  branch v6 done() prepare(s,src,out,axis,selected,v4)
+block prepare(pr_s:mutbuf,pr_src:u64,pr_out:u64,pr_axis:u64,pr_index:u64,pr_count:u64)
+  v7:u64 = call(pr_s,pr_out) {"function":"rankn_shape_base"}
+  v8:u64 = const() {"value":8}
+  v9:u64 = int.mul.wrap(pr_axis,v8)
+  v10:u64 = int.add.wrap(v7,v9)
+  v11:u64 = call(pr_s,v10) {"function":"getw"}
+  v12:u64 = const() {"value":0}
+  v13:bool = compare.gt(v11,v12)
+  branch v13 available(pr_s,pr_src,pr_out,pr_axis,pr_index,pr_count,v11) corrupt(pr_s)
+block available(av_s:mutbuf,av_src:u64,av_out:u64,av_axis:u64,av_index:u64,av_count:u64,av_size:u64)
+  v14:u64 = int.div.checked(av_count,av_size)
+  v15:u64 = call(av_s,av_src) {"function":"rankn_clone_common_available"}
+  v16:u64 = const() {"value":0}
+  v17:bool = compare.ne(v15,v16)
+  v18:u64 = const() {"value":0}
+  branch v17 loop(av_s,av_src,av_out,av_axis,av_index,v14,v15,v18) failed()
+block loop(lo_s:mutbuf,lo_src:u64,lo_out:u64,lo_axis:u64,lo_index:u64,lo_total:u64,lo_available:u64,lo_i:u64)
+  v19:bool = compare.lt(lo_i,lo_total)
+  branch v19 copy(lo_s,lo_src,lo_out,lo_axis,lo_index,lo_total,lo_available,lo_i) done()
+block copy(cp_s:mutbuf,cp_src:u64,cp_out:u64,cp_axis:u64,cp_index:u64,cp_total:u64,cp_available:u64,cp_i:u64)
+  v20:u64 = call(cp_s,cp_src,cp_out,cp_axis,cp_index,cp_i,cp_available) {"function":"rankn_select_backward60003_scatter_element"}
+  v21:u64 = const() {"value":1}
+  v22:u64 = int.add.wrap(cp_i,v21)
+  v23:u64 = const() {"value":1}
+  v24:bool = compare.eq(v20,v23)
+  branch v24 loop(cp_s,cp_src,cp_out,cp_axis,cp_index,cp_total,cp_available,v22) failed()
+block done()
+  v25:u64 = const() {"value":1}
+  ret(v25)
+block corrupt(corrupt_s:mutbuf)
+  v26:u64 = const() {"value":9}
+  v27:u64 = call(corrupt_s,v26) {"function":"terror"}
+  ret(v27)
+block failed()
+  v28:u64 = const() {"value":0}
+  ret(v28)
+end

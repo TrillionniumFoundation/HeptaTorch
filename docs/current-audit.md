@@ -1,5 +1,15 @@
 # 当前 HIA 重写审计
 
+## select_scatter60006 首域HIA与完整原SOURCE（提交批次265）
+
+[新源码](../tools/current_runtime/rankn_select_scatter60006_v1/README.md)以已发布2379为父，完整7420722字节／741f0cba373884735f6324eac63e0288c57783d8df207b858312662baf735d5b，2387函数；8个新增及顶层command替换，保留2378非command旧体与完整旧分派。ROOT实际调用composer逐字再生完整候选、9个体、整逆及构建前报告；独立完整父逆成立，新改体58块／最大8参数，原16门未变。
+
+公共操作先复制完整base，再覆盖所选坐标；base限CPU F32、rank1..64、规范stride、offset0与完整storage，src要求精确selected shape，支持合法非负strided/zero-stride/offset/shared-storage输入。负dim/index正规化，空selected轴拒绝。一般base布局、dtype转换与AD仍为实现域缺口，不能记为PyTorch本身拒绝；Version0及is_view保持候选直至官方实测。
+
+[原SOURCE档案](../evidence/rankn-select-scatter60006-source-v1/README.md)完整50文件／15256456字节已由ROOT独立逐成员读回核大小、SHA、Git及模式；原分区子过程exit0、209／0双EOF，2387／25302／103088／43通过。原外层exec首次与终态SDK未在V8重置前封存，保留null，原child runner、双流和全报告仍完整；没有重跑来填补缺失原始回执。复制工具引入十份新本地副本的尾LF纠正与原读截断记录也原样保留。
+
+本次发布source-only，自身cold、finite、pure、独立官方、六dtype和一般布局继续。diagonal独立SOURCE/cold CI49634023742已被Actions接纳queued；其264 native与pure结果正在完整归档审阅，未授予60006。默认800／15及完整0／2590、0／688、0／17保持。
+
 ## diagonal 自身43冷构建通过、独立复现CI与恢复CI实际成功（提交批次264）
 
 [diagonal原始冷构建](../tools/current_runtime/rankn_diagonal_backward60005_successor_v2/README.md)唯一job `1a27b3b3fd5-10ced-1e60c`实际exit0、966／0双流完整；43新对象＋link、44工具、135产物与118输入完整绑定。新ELF9023488字节／5358740accc60463131bb624da41ea75785551cf2e3547aa47bb452585586e81。ROOT完整原authority和67843字节报告核验通过；编译器与linker执行，产物程序和Torch未在此阶段执行。public native264／pure及独立官方比较继续独立验收。
