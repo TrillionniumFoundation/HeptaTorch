@@ -32,14 +32,23 @@ also preserved. The [execution records and accepted boundaries](tests/dual_autog
 cover cross-entry gradient clear/rebind, retained public gradients, complete
 reference release and whole-Owner transaction rollback.
 
-The new runs use the stated historical fixed-Torch records and independent
-raw16 expectations; a fresh Torch run and the full legacy training corpus on
-this successor remain separate gates. The candidate keeps the existing
-per-engine restrictions and does not change default runtime selection.
+The same executable now also passes the [complete 284-case original backward
+regression](tests/dual_autograd_regression_v1/README.md): 1,174 backward calls,
+2,026 complete-Owner rollbacks and 12,362 frames. The [32 original training
+trajectories](tests/legacy_live32_successor_v1/README.md) were freshly rerun as
+well: all 2,132 responses and 2,958,269,568 bytes of committed Owner state
+match the archived fixed-Torch-qualified golden records exactly. These seven
+gates total **444 actual native children and 17,740 frames** on this ELF.
+Historical Torch records and independent raw16 expectations remain explicit;
+these regressions do not claim a fresh Torch execution or full legacy-corpus
+qualification. Per-engine restrictions and default selection remain unchanged.
 
-A [new source-built linker](reports/linker_image16_v1/README.md) has passed
-complete two-build comparison of 440 artifacts. Its 16 MiB image capacity
-is being checked with real applications beyond the original 8 MiB limit.
+The [source-built 16 MiB linker](reports/linker_image16_v1/README.md) passes
+complete two-build comparison of 440 artifacts. It reproduces the existing
+2,154 image byte for byte and successfully links a genuinely compiled
+9,084,928-byte HIA capacity application that the old 8 MiB tool refuses.
+That larger application passes 36 numerical/layout cases and 180 Owner checks;
+38 linker processes cover the declared protocol and capacity controls.
 
 ## Native typed backward integration (2026-12-15)
 
