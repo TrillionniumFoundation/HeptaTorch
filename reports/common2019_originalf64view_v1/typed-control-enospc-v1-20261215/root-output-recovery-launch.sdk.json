@@ -1,0 +1,36 @@
+{
+  "audit_recorded": true,
+  "job": {
+    "args": [
+      "-I",
+      "-S",
+      "-B",
+      "-c",
+      "from pathlib import Path\nimport hashlib,json,os,shutil,stat,sys,time\nbase=Path('/home/qian-qi/heptatorch-1b03-f64-evidence-v1')\nbase.mkdir(parents=True,exist_ok=True)\ncontrol=base/'typed-controls-recovery-v2';control.mkdir(exist_ok=False)\npayload=json.load(sys.stdin)\nfor name,raw in payload['evidence'].items():\n p=control/name\n p.write_text(raw)\ndef sha(raw):return hashlib.sha256(raw).hexdigest()\ndef stable(p):\n a=p.lstat()\n if not stat.S_ISREG(a.st_mode) or a.st_nlink!=1:raise AssertionError(('ordinary single-link file',str(p)))\n h=hashlib.sha256();total=0\n with p.open('rb')as f:\n  while b:=f.read(1024*1024):h.update(b);total+=len(b)\n z=p.lstat()\n key=lambda s:(s.st_dev,s.st_ino,s.st_mode,s.st_size,s.st_mtime_ns,s.st_ctime_ns,s.st_nlink)\n if key(a)!=key(z)or total!=a.st_size:raise AssertionError(('stable bytes',str(p)))\n return dict(bytes=total,sha256=h.hexdigest(),mode=stat.S_IMODE(a.st_mode),device=a.st_dev,inode=a.st_ino,mtime_ns=a.st_mtime_ns,ctime_ns=a.st_ctime_ns)\ndef dump(name,v):(control/name).write_text(json.dumps(v,indent=2,sort_keys=True,allow_nan=False)+'\\n')\nfree=shutil.disk_usage(base).free\nrequired=16000000000\nif free<required:raise AssertionError(('root output budget',free,required))\npins={\n'contract.py':'392b8916a04746c83d64131d76b3d9063eb629e08997678810cea6b046ae2af1',\n'reference.py':'a27e5a9be73e39657de25a135e6fb0994c292f4d58b01cc052ca85d3f15865dc',\n'reference_reader.py':'e467916745cd0ba2c8ea4ca9bb02ae081b75005e919839d4c8096958264a3537',\n'run.py':'097d3f924da7a0f255dd2ce075423cd10fd4fab522817ea111712ce887fb81e8'}\nsrc=Path('/data/heptatorch-1b03-f64-typed-controls-src-v1/tests/common2019_f64_typed_controls_v1')\nsources={k:stable(src/k)for k in pins}\nif any(sources[k]['sha256']!=pin for k,pin in pins.items()):raise AssertionError('all four frozen successor sources')\ndump('source-before.json',sources)\nold=Path('/data/heptatorch-1b03-f64-typed-controls-run-v1')\nfailed={str(p.relative_to(old)):stable(p)for p in sorted(old.rglob('*'))if p.is_file()}\nif failed['report.json']['bytes']!=0 or failed['retained-original-failed-session-replay.json']['bytes']!=0:raise AssertionError('unchanged ENOSPC evidence')\ndump('enospc-v1-complete-file-inventory.json',failed)\nprefix=Path('/data/heptatorch-1b03-f64-reference-official-numpy-v1/private')\nmp=Path('/data/heptatorch-1b03-f64-reference-official-numpy-target-v3/private-installation-manifest.json')\nraw=mp.read_bytes()\nif sha(raw)!='1bc42a8aace60150295862f442593fea47e5d136f2f1023e8a4a96efcf372166':raise AssertionError('complete actual-install manifest')\npins_private=json.loads(raw)\npaths={str(p.relative_to(prefix)):p for p in prefix.rglob('*')if p.is_file()or p.is_symlink()}\nif len(paths)!=17482 or set(paths)!=set(pins_private)|{'strict-oracle.lock'}:raise AssertionError('complete private census')\nt=time.monotonic();observed={}\nfor name,p in sorted(paths.items()):\n v=stable(p);pin=pins_private[name]if name!='strict-oracle.lock'else dict(bytes=0,sha256=sha(b''),mode=420)\n if any(v[k]!=pin[k]for k in ('bytes','sha256','mode')):raise AssertionError(('exact private input',name))\n observed[name]=v\ndump('complete-private-preread.json',observed)\nif mp.read_bytes()!=raw:raise AssertionError('same manifest after reread')\nif sources!={k:stable(src/k)for k in pins}:raise AssertionError('whole producer stays fixed')\nif failed!={str(p.relative_to(old)):stable(p)for p in sorted(old.rglob('*'))if p.is_file()}:raise AssertionError('old failure files stay fixed')\nargv=payload['argv']\nif argv[-2:]!=['--output',str(base/'typed-controls-run-v2')]:raise AssertionError('fresh root output')\ndump('preread-report.json',dict(status='PASS_COMPLETE_UNCHANGED_PRIVATE_PREREAD',numeric_qualification=False,source_unchanged=True,old_enospc_v1_unchanged=True,output_filesystem=str(base),actual_available_before=free,minimum_required=required,files=len(observed),bytes=sum(v['bytes']for v in observed.values()),elapsed_seconds=time.monotonic()-t,next_argv=argv))\nos.execv(argv[0],argv)\n"
+    ],
+    "created_unix_ms": 1797342012184,
+    "cwd": null,
+    "env_keys": [],
+    "executable": "/usr/bin/python3.12",
+    "execution_mode": "operator",
+    "host": "desktop",
+    "id": "1a279eea318-10ced-1d88e",
+    "idempotency_key": "f64-typed-controls-root-recovery-v2-20261215",
+    "launch_error": null,
+    "launch_state": "launched",
+    "remote_job_dir": "/home/qian-qi/.local/state/hepta-runtime-mac-worker/jobs/1a279eea318-10ced-1d88e",
+    "request_digest": "2408ea60aa626037565565e7c138053e3ce3f88219ced6dfd0a6a9e686d9a4c7",
+    "request_fingerprint": 2596582886075424823,
+    "ssh_target": "desktop-ts",
+    "system_jobctl": false,
+    "unit": "hepta-runtime-job-1a279eea318-10ced-1d88e"
+  },
+  "launch": {
+    "backend": "systemd",
+    "launcher_pid": null,
+    "ok": true,
+    "unit": "hepta-runtime-job-1a279eea318-10ced-1d88e"
+  },
+  "local_record_pending": false,
+  "reused": false
+}
