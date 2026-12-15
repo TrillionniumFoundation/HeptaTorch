@@ -1,5 +1,16 @@
 # 当前 HIA 重写审计
 
+## main2398＋Saved/scatter完整2478整合与便携cold CI（提交批次276）
+
+[新2478候选及完整父关系](../tools/current_runtime/combined_main_db84_scatter2478_v1/README.md)固定main689bc重建2394、db84布局/Version补丁2398与root2393，不追随未审主线。原2474合并只有command共同修改，保留主线2390体及扩展79新体，只把Saved旧fallback完整接到main command。后继2478仅改两个strided体、追加四个原主线体；2472旧体、所有2474 ABI、24 Saved/audit体及14 scatter体保持。
+
+ROOT全取6份完整HIA源码，并独立逐字恢复prior2474/current main2398/root2393，全部2478函数pin和继承ABI一致；59完整原输入正文亦全核。原SOURCE实际0：2478函数、25969块、107422指令、44单元；171原文件125791368字节完整归档。自身44 cold另行进行，不能从2393或2398资格推导新映像成功。原35组16365及F64view/Generator、共存Owner回归仍为默认迁移必要条件。
+
+[便携combined2393 CI](../.github/workflows/combined-scatter2393-source-cold.yml)保留原25源及其lock、43 reader和cold controller；新33静态体独立物化，新26 SOURCE身份产生54输出，再创建绑定当前SOURCE的17输入cold锁。新的source-only28990实际0，全部54输出与预检共76文件15689058字节封存；root全核9嵌入正文、10/19整逆和两份实际Git父体，并绑定41当前依赖。9步workflow/YAML实解析通过，43条精确push路径，必须完整cold成功和三个artifact完成才通过。全cold要求43新对象/44工具/135产物及ca894全字节相同，仍不运行产品或Torch。
+
+默认800/15、0/2590、0/688、0/17完整合同状态保持。历史SOURCE外层SDK缺口、初次生成错误和全部原回执保持原状。
+
+
 ## 六dtype select_scatter60006 首次直接官方入口（提交批次275）
 
 [完整生产源与原预检](../evidence/select-scatter60006-sixdtype-reference-v1/source-preflight/README.md)以已通过直接官方diagonal的原17步链为完整父，新增55叶、14现有依赖，总69输入；ROOT核验63嵌入生产正文、68辅助正文、17完整模块前后逆及17实际Git父体，14依赖与当前2528445工作树一致。原工具结果实际重生成69体全等，45 Python AST／17步骤／13 shell／3内嵌Python通过；原before和47体staging通过。

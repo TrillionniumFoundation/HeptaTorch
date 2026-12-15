@@ -8,6 +8,8 @@ HeptaTorch 使用 HIA 实现张量、存储、视图、梯度、随机数和参�
 
 | 路径 | 已完成的实际工作 | 尚待完成 |
 | --- | --- | --- |
+| [主线＋Saved＋scatter整合2478](tools/current_runtime/combined_main_db84_scatter2478_v1/README.md) | [完整源码整合与ROOT独立回验](evidence/combined-main-db84-scatter2478-source-v1/root-publication-v1/README.md)：2398主线＋原2393扩展，两父整逆及6完整源核验；2478函数／25969块／107422指令／44单元SOURCE通过。24 Saved和14 scatter体保持。 | 自身44冷构建、原35组及新增同进程共存验证继续；默认800／15保持。 |
+| [combined2393便携SOURCE＋own43 CI](.github/workflows/combined-scatter2393-source-cold.yml) | 新4生产体、41当前依赖、完整10／19 edit整逆通过；隔离source-only实际0，26输入／54输出及76原件完整保存。 | 远端全CI必须重新SOURCE、生成17输入cold锁并独立构建43对象／135产物；完整执行结果待实际运行。 |
 | [六dtype select_scatter60006 直接官方入口](.github/workflows/select-scatter60006-sixdtype-reference.yml) | [完整69输入及实际预检](evidence/select-scatter60006-sixdtype-reference-v1/source-preflight/README.md)：55新叶／14当前依赖、17模块整逆、45 AST／17步骤／13 shell通过；5741原文件恢复、全部356 native／Owner／pure记录准入实际0。 | 新CI独立捕获并严格比较72828字段／23648关系值，2388共同错误与48域外观察分列；Bool／NaN／±0／Version无归一化，结果待实际运行。 |
 | [合并2393：六dtype select_scatter＋F32 slice_scatter](tools/current_runtime/combined_scatter2393_v1/README.md) | 完整两父整合，26锁定源、SOURCE／自身43冷构建成功；新ca894 ELF独立select356＋slice102原生／pure均0，共458生命周期。全部原档、gate、源逆与过程已保存。 | 组合正式SOURCE／cold CI、直接官方scatter和AD整合继续；默认800／15保持。 |
 | [六dtype select_scatter60006：源码／own43／native356／pure](tools/current_runtime/rankn_select_scatter60006_sixdtype_v2/STATUS.md) | 两个HIA体扩展至F32／Bool／I64／F64／F16／BF16，2385旧体与ABI保持；自身75cf ELF。356生命周期／7200帧／10964 Owner／72828字段通过；ROOT完整pure与5462原档成员全核。 | 直接官方Version／is_view／Bool02ff与NaN／±0原字节继续；canonical满storage／同dtype／noAD域保持，组合后继已独立完成自身458生命周期。 |
