@@ -224,6 +224,17 @@ def main():
    need(bind(out/"native.json")==recorded_raw,"native success record unchanged")
    result.update(actual_counts=dict(counts),**totals,complete_raw_reconstruction=True,actual_control_records_revalidated=True,
     native_report=dict(bytes=len(recorded_raw),sha256=sha(recorded_raw)),raw_files=len(files),os_control_file_count=len(control_files))
+  expected_names={"case-"+str(row["spec"]["index"]).zfill(6)for row in selected}
+  need(set(resources)==expected_names and {c["name"]for c in children}==expected_names,"exact selected child and resource key populations")
+  if a.mode=="replay":need(set(recorded["resources"])==expected_names,"no ignored native resource entries")
+  for name,body in zip(X.REFERENCE_FILES,(observations,reference_report,recipes)):
+   need(bind(raw_root/name)==body,"complete captured reference file equals independently bound original actual reference")
+  expected_proc_files={
+   "case-"+str(row["spec"]["index"]).zfill(6)+"/"+label+"-"+stage+"."+field
+   for row in selected if row["spec"]["implementation_domain"]=="supported"
+   for label in TARGETS for stage in("before","limited","refused","restored")
+   for field in("stat","status","limits","maps")}
+  need(set(control_files)==expected_proc_files,"exact supported-case target stage and proc-field file population")
   faults=sum(len(x)for x in resources.values());need(faults==expected_faults,"all exact real refusals and identical-command recoveries")
   need(build_binding.bind_current(a.build_report,a.binary)==build,"complete native build and all ancestor inputs unchanged")
   need(reference_binding.bind(a.reference)==reference,"complete original92 reference and private custody unchanged")

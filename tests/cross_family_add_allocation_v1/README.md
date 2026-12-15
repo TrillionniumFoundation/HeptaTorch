@@ -16,4 +16,4 @@ The fixed baseline supervised report SHA256 is 63c33f2af40c9f6134b21d312f7a7722c
 
 ## Source checkpoint
 
-The actual probe job has started. No successful resource qualification is claimed by this checkpoint. The complete original process supervisor and its 3,600-second per-phase budget remain unchanged. The default runtime entry is unchanged.
+The probe completed successfully: one original case, 93 frames, 303 Owner observations, all 2,550 reference fields, two actual allocation refusals and two identical-command recoveries, followed by the complete separate original raw replay. The full original92 run is active. Version 2 adds explicit raw-reference byte equality, exact resource-key population and exact supported-case/target/stage/proc-field file population checks from independent review. The complete original process supervisor and its 3,600-second per-phase budget remain unchanged. The default runtime entry is unchanged.
