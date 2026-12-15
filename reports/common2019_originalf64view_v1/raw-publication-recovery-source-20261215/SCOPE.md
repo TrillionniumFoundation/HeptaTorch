@@ -1,0 +1,7 @@
+# Bounded recovery of the complete F64 raw publication
+
+The 1,124-case/1,175-session qualification and complete archive remain unchanged. The second 96 MiB Git batch returned HTTP 408. The exact remote branch remains at the first completed batch, 521000ec0837e91072466ba798fdcf50b0979471; the failed publication H process actually exited 1. The complete original report, all 1,059 Git operations and both full streams are retained. No failed operation is relabelled successful.
+
+The new source requires that exact failed report and its actual terminal authority, independently rereads all 335 original raw objects, and builds an explicit whole-byte reconstruction of every previous Git stream. It uploads remaining blobs through four isolated branches using 12 MiB target batches, retaining unsplit original metadata blobs up to 48 MiB. Every attempt has a complete stream and exact lease/readback; at most three attempts per batch are permitted. The final branch moves only when the four complete shard populations exactly equal the intended complete tree and all original bytes remain unchanged. No shared checkout or main branch is modified.
+
+The remote reader changes only its publication and output directories. Its exact whole previous source inverse has actually passed. Every raw blob, every HTTP byte (including empty-file HTTP requests), and the whole decoded original tar remain required. Source syntax and physical write/read have passed; recovery publication and remote readback have not yet executed at this checkpoint.
