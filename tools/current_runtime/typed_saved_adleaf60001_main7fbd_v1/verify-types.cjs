@@ -1,0 +1,17 @@
+"use strict";
+const fs=require('fs'),crypto=require('crypto'),check=require('./typed-ssa-check.js');
+const source=fs.readFileSync(process.argv[2], 'utf8');
+const report=JSON.parse(fs.readFileSync(process.argv[3], 'utf8'));
+const hash=crypto.createHash('sha256').update(source).digest('hex');
+if(hash!==report.source.sha256)throw Error('whole candidate binding');
+const matches=[...source.matchAll(/^fn (\w+)\([^\n]*\n[\s\S]*?^end\n/gm)];
+const all=Object.fromEntries(matches.map(m=>[m[1],m[0]]));
+if(matches.length!==report.functions||Object.keys(all).length!==matches.length)throw Error('complete census');
+if('hia-asm.v1 hepta.hia.program.v8 heptatorch_runtime\n'+matches.map(m=>m[0]).join('')!==source)throw Error('complete extent');
+const selected=[...report.replaced,...report.added];
+if(new Set(selected).size!==25)throw Error('25 complete changed or added bodies');
+const result=check(all,selected);
+result.selected=selected;result.source=report.source;result.mode='SOURCE_ONLY_ORIGINAL_TYPED_CHECKER';
+fs.writeFileSync(process.argv[4],JSON.stringify(result,null,2)+'\n',{flag:'wx'});
+console.log(JSON.stringify({status:result.errors.length?'FAIL':'PASS',...result.result,error_count:result.errors.length}));
+if(result.errors.length)process.exitCode=1;

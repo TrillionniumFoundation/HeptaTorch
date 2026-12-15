@@ -9,6 +9,18 @@
 
 
 
+## 固定main2275＋Saved60001的2296函数、42对象cold及原20首例失败（提交批次246）
+
+[完整源码及原件](../evidence/typed-saved-adleaf60001-main7fbd-source-v1/README.md)发布12份生产源，以固定main7fbd4dc0的weight_decay2275为父。候选7169339字节／39cc470e7cbead686035b2f109b0c2ed9a8e246fb94c637ca1039f7ee3041acb。2271旧函数逐字不变、四整替换、21新增；16原Saved体不变、五兼容适配。ROOT逐一核全部2275父体、32保护体及两向整聚合逆，216源1811418字节和四构建源28606字节经完整直接Git树绑定固定main，独立60001父输入另绑当前工作树。
+
+原16阶段／173输入构造、composer、parser/partition、typed SSA、102源完整路由与82函数语义检查均有实际0终态。候选2296函数／24620块／99869指令／42单元；25新改体387块／1512指令／392call／538branch／0错误。459历史路由体保持，live302→305。60001不切换family，220/221与kind3保护体不改；独立roll228仍不在此端点内。
+
+自身cold42新对象＋link实际0，新ELF8765440字节／fa18db015fe4d86abc330b6493ca85adb4b203d5cfa23f688ef3afa373cc8c62。实际用固定main16MiB linker63ccc847，16参数／三返回／32MiB输入／8MiB栈门和旧60001的8MiB路径不改。原outer15.183秒／961+0双EOF、无强清。213原件70763569字节／18实际Git片全保留；ROOT session3867→ce0127退出0，逐体核132产物和43原进程全部输入／stdout／stderr，未执行新ELF或Torch。
+
+随后同映像原20单次失败：首例foreign-219-2原期望9、实际4，outer1／child0，后19未执行。69原件1143675字节、原配方和期望、first／terminal、堆栈及60840字节压缩包保留。固定main19当前体／18父体逐字证明219无handler走原默认4；220三action属于tb220路径，Saved kind5不能匹配Tensor kind1，源码推导精确1。后者仍需实际验证，原失败不改为通过，不能接受状态集合或删除原帧。
+
+第二cold、明确协议后继的全部native／pure／官方17字段、family／220/221／kind3共存继续。原阶段null保持时间边界，cold成功和原20失败分别记载。默认800／15与完整合同0/2590、0/688、0/17保持，原H和64866 UNKNOWN未重放。
+
 ## 原F64后继1124／1175成功及完整compact复核（提交批次245）
 
 [原完整运行与压缩包](../evidence/f64-unknown233-original-success-v1/README.md)绑定原push49520215406／152457421206／attempt1／head118b4651。原CI全部21步除约定重试skip外成功；正式SOURCE2077／38、双cold78工具／120产物、1124参考／1175native、55560帧／391993检查及严格物理比较均实际SUCCESS。852官方接受／272几何拒绝、30198 Owner读取、八表／84描述词、17旧拒绝和两项明确wire111后继保持。
