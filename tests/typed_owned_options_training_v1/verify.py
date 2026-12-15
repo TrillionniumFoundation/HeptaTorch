@@ -273,7 +273,7 @@ def main():
     for directory in (mode1_dir, mode0_dir, evidence / "ancestors", reference_dir):
         files = sorted(path for path in directory.rglob("*") if path.is_file())
         need(files and not any(path.is_symlink() for path in files), "complete ordinary evidence tree")
-        tree_census[str(directory)] = [str(path.relative_to(directory)) for path in files]
+        tree_census[str(directory)] = sorted(str(path.relative_to(directory)) for path in files)
         for path in files:
             matches(path, identity(path))
     for path in (native_path, source_path, Path(__file__).resolve()):
