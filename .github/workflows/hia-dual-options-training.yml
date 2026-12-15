@@ -1,0 +1,232 @@
+name: Combined dual autograd, layout and SGD training
+on:
+  push:
+    branches:
+      - main
+      - hia/continuation-20261215
+    paths:
+      - .github/workflows/hia-dual-options-training.yml
+      - tools/current_runtime/dual_options_training_v1/**
+      - tests/dual_options_training_v1/**
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hia-dual-options-training-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  cold-build-and-complete-published-populations:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    env:
+      ATEN_CPU_CAPABILITY: avx2
+      OMP_NUM_THREADS: "1"
+      MKL_NUM_THREADS: "1"
+      OPENBLAS_NUM_THREADS: "1"
+      PYTHONDONTWRITEBYTECODE: "1"
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Check out current complete constructors and original numerical gates
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+          filter: blob:none
+          sparse-checkout: |
+            tools
+            tests
+            compatibility
+            validation
+            .github/workflows
+
+      - name: Check out the pinned HIA compiler source
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: f33d8da316de8fdf27b504371f1a5310997ff548
+          path: .toolchain/hepta
+          persist-credentials: false
+          fetch-depth: 1
+          filter: blob:none
+          sparse-checkout: |
+            hepta
+            tools
+            examples/hia_bootstrap
+            docs
+
+      - name: Parse every new Python entry point before expensive reconstruction
+        run: |
+          set -euo pipefail
+          python3.12 -I -S -B - <<'PY'
+          import ast
+          from pathlib import Path
+          files = sorted(Path("tools/current_runtime/dual_options_training_v1").glob("*.py"))
+          files += sorted(Path("tests/dual_options_training_v1").glob("*.py"))
+          expected = {
+              Path("tools/current_runtime/dual_options_training_v1/compose.py"),
+              Path("tools/current_runtime/dual_options_training_v1/build.py"),
+              Path("tools/current_runtime/dual_options_training_v1/derive.py"),
+              Path("tests/dual_options_training_v1/binding.py"),
+              Path("tests/dual_options_training_v1/cases.py"),
+              Path("tests/dual_options_training_v1/reference.py"),
+              Path("tests/dual_options_training_v1/coupled.py"),
+              Path("tests/dual_options_training_v1/training.py"),
+              Path("tests/dual_options_training_v1/inherit.py"),
+              Path("tests/dual_options_training_v1/ad_regressions.py"),
+              Path("tests/dual_options_training_v1/fresh44.py"),
+              Path("tests/dual_options_training_v1/roll4602.py"),
+              Path("tests/dual_options_training_v1/run.py"),
+          }
+          assert len(files) == len(expected) and set(files) == expected
+          for path in files:
+              ast.parse(path.read_bytes(), filename=str(path))
+              print("Parsed", path)
+          import importlib.util
+          path = Path("tools/current_runtime/dual_options_training_v1/derive.py")
+          spec = importlib.util.spec_from_file_location("full_combined_builder_preflight", path)
+          module = importlib.util.module_from_spec(spec)
+          spec.loader.exec_module(module)
+          body, proof = module.derive()
+          assert proof["complete_original_source_inverse"]
+          ast.parse(body, filename=str(path) + ":complete-derived-body")
+          print("Verified entire original builder inverse and parsed complete combined builder")
+          PY
+          root="$RUNNER_TEMP/hia-dual-options-training"
+          mkdir -p "$root/evidence"
+          git rev-parse HEAD > "$root/evidence/repository-commit.txt"
+          git -C .toolchain/hepta rev-parse HEAD > "$root/evidence/toolchain-commit.txt"
+          python3.12 --version > "$root/evidence/host-python.txt"
+          node --version > "$root/evidence/source-generator-node.txt"
+
+      - name: Rebuild the fixed compiler, input32 linker and independent image16 linker
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/hia-dual-options-training"
+          python3.12 -I -S -B tools/current_runtime/rankn_toolchain/bootstrap.py --upstream "$GITHUB_WORKSPACE/.toolchain/hepta" --output "$root/toolchain"
+          python3.12 -I -S -B tools/current_runtime/linker_input32_v1/build.py --upstream "$GITHUB_WORKSPACE/.toolchain/hepta" --stack-build "$root/toolchain/hepta-stack-budget" --output "$root/linker32"
+          python3.12 -I -S -B tools/current_runtime/linker_image16_v1/build.py --upstream "$GITHUB_WORKSPACE/.toolchain/hepta" --stack-build "$root/toolchain/hepta-stack-budget" --output "$root/linker16"
+
+      - name: Reconstruct complete dual and options donors, compose one image, then cold-build twice
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/hia-dual-options-training"
+          node_path="$(command -v node)"
+          python3.12 -I -S -B tools/current_runtime/dual_options_training_v1/build.py --compiler "$root/toolchain/hepta-stack-budget/native/stack-module-compiler" --linker "$root/linker32/generator-session-linker32" --linker-image16 "$root/linker16/generator-session-linker-image16" --node "$node_path" --output "$root/application" --timeout 1800
+          python3.12 -I -S -B tests/dual_options_training_v1/binding.py --application "$root/application" --output "$root/evidence/cold-pair-before.json"
+
+      - name: Install the pinned reference and copy a complete private interpreter
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/hia-dual-options-training"
+          evidence="$root/evidence"
+          python3.12 -m venv --copies "$root/installed-reference"
+          oracle="$root/installed-reference/bin/python"
+          oracle_url="$(python3.12 -I -S -B -c 'import json; w=json.load(open("compatibility/pytorch-oracle-lock.json"))["oracle"]["wheel"]; print(w["url"]+"#sha256="+w["sha256"])')"
+          "$oracle" -I -B -m pip download --disable-pip-version-check --no-cache-dir --no-deps --require-hashes --dest "$evidence/wheels" "$oracle_url"
+          "$oracle" -I -B -m pip install --disable-pip-version-check --no-cache-dir --no-compile --dry-run --ignore-installed --only-binary=:all: --report "$evidence/dependency-resolution.json" "$oracle_url" -r compatibility/pytorch-reference-requirements.txt
+          python3.12 -I -S -B tools/strict_private_reference_v1/dependencies.py plan --resolution "$evidence/dependency-resolution.json" --requirements "$evidence/reference-support.lock" --output "$evidence/dependency-plan.json"
+          "$oracle" -I -B -m pip install --disable-pip-version-check --no-cache-dir --no-compile --no-deps --require-hashes --force-reinstall --report "$evidence/support-install.json" -r "$evidence/reference-support.lock"
+          "$oracle" -I -B -m pip install --disable-pip-version-check --no-cache-dir --no-compile --no-deps --require-hashes --force-reinstall --report "$evidence/torch-install.json" "$oracle_url"
+          "$oracle" -I -B -m pip check
+          "$oracle" -I -B tools/strict_private_reference_v1/dependencies.py verify --plan "$evidence/dependency-plan.json" --prefix "$root/installed-reference" --output "$evidence/installed-dependencies.json"
+          python3.12 -I -S -B tools/strict_private_reference_v1/prepare.py --installed-prefix "$root/installed-reference" --wheel "$evidence/wheels/torch-2.15.0+cpu-cp312-cp312-manylinux_2_28_x86_64.whl" --output "$root/private-reference" --manifest "$evidence/private-copy-manifest.json" --report "$evidence/private-preparation.json"
+          "$root/private-reference/bin/python3.12" -I -B tools/strict_private_reference_v1/dependencies.py verify --plan "$evidence/dependency-plan.json" --prefix "$root/private-reference" --output "$evidence/private-dependencies-before.json"
+
+      - name: Execute coupled88 and every original training, layout and AD population on the same image
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/hia-dual-options-training"
+          python3.12 -I -S -B tests/dual_options_training_v1/run.py --application "$root/application" --prefix "$root/private-reference" --manifest "$root/evidence/private-copy-manifest.json" --output "$root/evidence/same-image" --timeout 5400
+
+      - name: Recheck reference dependencies and every cold build artifact after execution
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/hia-dual-options-training"
+          "$root/private-reference/bin/python3.12" -I -B tools/strict_private_reference_v1/dependencies.py verify --plan "$root/evidence/dependency-plan.json" --prefix "$root/private-reference" --output "$root/evidence/private-dependencies-after.json"
+          python3.12 -I -S -B tests/dual_options_training_v1/binding.py --application "$root/application" --output "$root/evidence/cold-pair-after.json"
+          python3.12 -I -S -B - "$root/evidence" <<'PY'
+          import json
+          from pathlib import Path
+          import sys
+          evidence = Path(sys.argv[1])
+          before = json.loads((evidence / "cold-pair-before.json").read_bytes())
+          after = json.loads((evidence / "cold-pair-after.json").read_bytes())
+          assert before == after, "complete cold-build custody changed during execution"
+          report = json.loads((evidence / "same-image/report.json").read_bytes())
+          assert report["status"] == "PASS_DUAL_OPTIONS_SAME_IMAGE_TRAINING_LAYOUT_AND_AD_POPULATIONS"
+          assert report["source_sha256"] == before["source_sha256"]
+          assert report["native_sha256"] == before["native_sha256"]
+          assert report["complete_private_reference_custody_before_and_after"]
+          assert report["complete_builds_and_source_inverses_unchanged"]
+          assert report["native_case_total_excluding_controls"] == 13496
+          assert report["fresh_reference_cases"] == 12712
+          assert report["native_training_cases"] == 1396
+          assert report["fresh_training_reference_cases"] == 1104
+          assert report["training"]["same_group_mixed_sgd_steps"] == 408
+          assert report["training"]["shared_leaf_mixed_sgd_steps"] == 40
+          assert report["training"]["both_engine_orders_in_one_owner_and_optimizer_executed"]
+          assert not report["general_autograd_qualified"]
+          assert not report["full_pytorch_rewrite_complete"]
+          print(report["status"], report["source_sha256"], report["native_sha256"])
+          PY
+
+      - name: Preserve all source, toolchain, application, complete execution and partial failure evidence
+        if: always()
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/hia-dual-options-training"
+          mkdir -p "$root/evidence"
+          python3.12 -I -S -B tools/archive_evidence.py --output "$RUNNER_TEMP/hia-dual-options-training-archive" --root "runner-temp=$RUNNER_TEMP" --root "workspace=$GITHUB_WORKSPACE" --include runner-temp/hia-dual-options-training/application --include runner-temp/hia-dual-options-training/toolchain --include runner-temp/hia-dual-options-training/linker32 --include runner-temp/hia-dual-options-training/linker16 --include runner-temp/hia-dual-options-training/evidence --include workspace/tools --include workspace/tests --include workspace/compatibility --include workspace/validation --include workspace/.github/workflows/hia-dual-options-training.yml
+
+      - name: Upload the complete execution artifact
+        id: evidence
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: hia-dual-options-training-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/hia-dual-options-training-archive
+          if-no-files-found: error
+          compression-level: 6
+          retention-days: 14
+
+      - name: Retry a failed artifact upload once
+        id: evidence-retry
+        if: ${{ always() && steps.evidence.outcome == 'failure' }}
+        continue-on-error: true
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: hia-dual-options-training-${{ github.run_id }}-${{ github.run_attempt }}-retry
+          path: ${{ runner.temp }}/hia-dual-options-training-archive
+          if-no-files-found: error
+          compression-level: 6
+          retention-days: 14
+
+      - name: Require a finalized artifact identity
+        if: always()
+        env:
+          PRIMARY_OUTCOME: ${{ steps.evidence.outcome }}
+          PRIMARY_ID: ${{ steps.evidence.outputs.artifact-id }}
+          PRIMARY_DIGEST: ${{ steps.evidence.outputs.artifact-digest }}
+          RETRY_OUTCOME: ${{ steps.evidence-retry.outcome }}
+          RETRY_ID: ${{ steps.evidence-retry.outputs.artifact-id }}
+          RETRY_DIGEST: ${{ steps.evidence-retry.outputs.artifact-digest }}
+        run: |
+          set -euo pipefail
+          if [[ "$PRIMARY_OUTCOME" == success && "$PRIMARY_ID" =~ ^[1-9][0-9]*$ && "$PRIMARY_DIGEST" =~ ^[0-9a-f]{64}$ ]]; then
+            artifact_id="$PRIMARY_ID"
+            artifact_digest="$PRIMARY_DIGEST"
+          elif [[ "$RETRY_OUTCOME" == success && "$RETRY_ID" =~ ^[1-9][0-9]*$ && "$RETRY_DIGEST" =~ ^[0-9a-f]{64}$ ]]; then
+            artifact_id="$RETRY_ID"
+            artifact_digest="$RETRY_DIGEST"
+          else
+            printf 'The complete execution evidence lacks a finalized artifact identity.\n' >&2
+            exit 1
+          fi
+          printf 'Combined dual training evidence: artifact %s, SHA-256 %s.\n' "$artifact_id" "$artifact_digest" >> "$GITHUB_STEP_SUMMARY"
+          printf 'Scope requires all previous steps to pass: two complete combined cold builds; coupled88 with both engine orders and shared leaves; all original native training1308; layout11652, integration36 and AD412; fresh reference12712; complete captured/options/mode0 Owner rereads and corruption controls; original layout controls; complete private reference custody. Legacy mode0 exception-side-effect and nested2230 scope are not transferred; full PyTorch and general autograd remain unqualified.\n' >> "$GITHUB_STEP_SUMMARY"
