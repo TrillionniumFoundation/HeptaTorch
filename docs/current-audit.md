@@ -9,6 +9,17 @@
 
 
 
+## 固定主线2352完整整合与自身cold（提交批次253）
+
+[十二产品源和完整原件](../evidence/combined-main6d117-extensions2352-source-v1/README.md)以固定6d117完整2313为父，加入生产60003 v2的Saved／narrow／select扩展。四整函数替换、39新增；2309旧体和38新增体逐字，唯一新增fallback使用完整当前main command仅改声明名，保留60012／60010。2275共有ABI、2313主线ABI及两份完整父逆保持。原解析分区为2352函数／25070块／101906赋值指令／42单元。
+
+ROOT独立53b841→783cb4实际0，未改composer逐字重现五份完整输出；12个审计helper、68个Owner函数156原体及46原档26984444 B全核。首次运输mode过强断言原exit1和全逆保持；实际46个mode均0600，后继完整记录原模式而未改任何HIA。
+
+自身42新对象＋链接／43工具实际0，原外层17.1046秒、双EOF、无强制清理；27前置／50 portable输入和原限额保持。新ELF8941568 B／cfc572b04e2f93d4f60e6c4a68ad99fadc2a01f7266ebc8cd64abd61b00dfdff。ROOT a87c2e→74f4f4实际0，读全部20载体、222正文97189533 B及23508125 B无损原运输SDK，原769 B接收结果逐字一致；原42-unit reader进一步绑定132完整产物与实际ELF。ROOT没有重新编译或运行产品。
+
+新正式SOURCE／双cold与本次ELF的Saved20、narrow144、select、主线算子、共享Owner／Version和官方比较继续。原source-lock保留创建时null，后续资格单独追加；默认800／15和完整0／2590、0／688、0／17保持。后来的main推进不自动授信本候选。
+
+
 ## 共同2303同映像验收与独立2296正式CI成功（提交批次252）
 
 [共同2303完整结果](../evidence/typed-saved-narrow2303-common-qualification-v1/README.md)绑定原7187397 B源码与自身8781824 B ELF／2a153c1c…。Saved20原生和pure实际0，1320帧／4220 Owner／620控制／2670×17字段及5165四向关系保持；原官方20比较0差异，真实.grad与1030项梯度观察全部保留。narrow72×2原生和pure实际0，2160帧／3168 Owner／1152×17字段；原官方strict比较0差异、0 Version例外，432 Storage关系／720错误类别／288释放检查保持。

@@ -1,0 +1,66 @@
+{
+  "helpers": {
+    "abi": {
+      "bytes": 104,
+      "sha256": "f2f7346299c20f4cbe3bedb200e260b0d4c18bc2f7975f9a43a8a46e0bfa8ebf",
+      "text": "def abi(body):\n    d=declaration(body);return {k:d[k] for k in (\"parameter_types\",\"returns\",\"effects\")}\n"
+    },
+    "calls": {
+      "bytes": 68,
+      "sha256": "882898396701f2280bd9e7f44a98d0c447466771046b514f2a77bab277be19b3",
+      "text": "def calls(body):return [m[1].decode() for m in CALL.finditer(body)]\n"
+    },
+    "closure": {
+      "bytes": 251,
+      "sha256": "9548d806385cca1b6afa26b025d6e8125a5a29df902d3669bcd03cf6457d7384",
+      "text": "def closure(fs,root):\n    todo=[root];seen=set();ext=set()\n    while todo:\n        n=todo.pop()\n        if n in seen:continue\n        if n not in fs:ext.add(n);continue\n        seen.add(n);todo.extend(calls(fs[n]))\n    return sorted(seen),sorted(ext)\n"
+    },
+    "declaration": {
+      "bytes": 482,
+      "sha256": "52b61cecdd76e5d51ff47f40817eec52b225a58483b742d4d572098d79db36d3",
+      "text": "def declaration(body):\n    m=SIG.match(body);need(m is not None,\"complete declaration\")\n    params=[tuple(x.decode().split(\":\")) for x in m[2].split(b\",\") if x]\n    need(all(len(x)==2 for x in params),\"all parameters typed\")\n    return dict(line=m[0].decode(),name=m[1].decode(),parameter_names=[x[0] for x in params],parameter_types=[x[1] for x in params],returns=[x.decode() for x in m[3].split(b\",\") if x],effects=[x.decode() for x in m[4].split(b\",\") if x],entry=m[5].decode())\n"
+    },
+    "external": {
+      "bytes": 83,
+      "sha256": "9997598a1bde4536585bf5383c6c5c505461d6afa9999aa920a15e5bc0488ae5",
+      "text": "def external(fs):return sorted({n for b in fs.values() for n in calls(b)}-set(fs))\n"
+    },
+    "need": {
+      "bytes": 58,
+      "sha256": "50af507fbf1d393aa8f234a9db77814b58e0857d5bcf3c2e496a91943ec478f7",
+      "text": "def need(ok,why):\n    if not ok:raise AssertionError(why)\n"
+    },
+    "pin": {
+      "bytes": 157,
+      "sha256": "98efee63d3398a77bd4564f3dcf67a144133fb8e570b7c041077e85e901b36e4",
+      "text": "def pin(raw):\n    return dict(bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest(),git=hashlib.sha1(b\"blob \"+str(len(raw)).encode()+b\"\\0\"+raw).hexdigest())\n"
+    },
+    "read": {
+      "bytes": 399,
+      "sha256": "f2b20a90fcedcacbdfc7dca329958c1d663fd4f4e405108c82cfb9cb9104c6c8",
+      "text": "def read(path):\n    path=Path(path);a=path.lstat()\n    need(stat.S_ISREG(a.st_mode) and a.st_nlink==1,\"ordinary single-link input \"+str(path))\n    raw=path.read_bytes();b=path.lstat();fields=(\"st_dev\",\"st_ino\",\"st_mode\",\"st_nlink\",\"st_size\",\"st_mtime_ns\",\"st_ctime_ns\")\n    need(all(getattr(a,f)==getattr(b,f) for f in fields) and len(raw)==a.st_size,\"stable whole input \"+str(path))\n    return raw\n"
+    },
+    "spine": {
+      "bytes": 367,
+      "sha256": "6c87833bb8d459b913959c66caeedf31ed4593d8419bfb9143350643cf626a6e",
+      "text": "def spine(fs,ws):\n    n=\"command\";seen=set();rows=[]\n    while n in ws:\n        need(n not in seen,\"acyclic fallback\");seen.add(n)\n        rows.append(dict(function=n,body=pin(fs[n]),**ws[n]));n=ws[n][\"fallback\"]\n    return dict(verified_outer_spine=rows,state_or_legacy_dispatch=n,state_or_legacy_body=pin(fs[n]),remaining_dispatch_not_numerically_interpreted=True)\n"
+    },
+    "split": {
+      "bytes": 262,
+      "sha256": "51176e821cfb0c0264c6ab2fffa8c1a024e4c49b6fe2758516dc6f6f6ff45277",
+      "text": "def split(raw):\n    rows=list(FN.finditer(raw));out={m[1].decode():m[0] for m in rows}\n    need(len(rows)==len(out)==len(re.findall(rb\"^fn \",raw,re.M)),\"unique complete names\")\n    need(HEADER+b\"\".join(out.values())==raw,\"complete source extent\")\n    return out\n"
+    },
+    "structure": {
+      "bytes": 990,
+      "sha256": "c824285773ce08ecd1d9ee5840c82e59e1ac1a8e934a97f7ef8eccaad1cd7fca",
+      "text": "def structure(body):\n    rows=list(BLOCK.finditer(body));blocks={m[1].decode():len(m[2].split(b\",\")) if m[2] else 0 for m in rows}\n    need(len(rows)==len(blocks),\"unique blocks\");edges=0\n    for line in body.splitlines():\n        if line.startswith((b\"  branch \",b\"  jump \")):\n            ts=list(re.finditer(rb\"(\\w+)\\(([^()]*)\\)\",line))\n            need(len(ts)==(2 if line.startswith(b\"  branch \") else 1),\"complete branch/jump\")\n            for m in ts:\n                need(m[1].decode() in blocks and blocks[m[1].decode()]==(len(m[2].split(b\",\")) if m[2] else 0),\"branch target arity\");edges+=1\n    d=declaration(body);maximum=max(blocks.values(),default=0)\n    need(maximum<=16 and len(d[\"parameter_types\"])<=16 and len(d[\"returns\"])<=3,\"original backend bounds\")\n    return dict(blocks=len(blocks),edges=edges,max_block_parameters=maximum,function_parameters=len(d[\"parameter_types\"]),results=len(d[\"returns\"]),instruction_lines=sum(x.startswith(b\"  \") for x in body.splitlines()))\n"
+    },
+    "wrapper": {
+      "bytes": 1835,
+      "sha256": "5ab1cc0c2d5425b5ae28431ea9ae5968ab5e237bfbafed1c5b3f5e50df933648",
+      "text": "def wrapper(body):\n    \"\"\"Only classify exact three-block opcode wrappers, all six args forwarded.\n    Other bodies remain explicit opaque complete inputs; no partial regex credit.\n    \"\"\"\n    d=declaration(body)\n    if abi(body)!=dict(parameter_types=[\"readbuf\",\"mutbuf\",\"mutbuf\",\"u64\",\"u64\",\"u64\"],returns=[\"u64\"],effects=[\"read\",\"write\",\"trap\"]):return None\n    blocks={m[1].decode():(m[2].decode(),m[3].decode().splitlines()) for m in BLOCK.finditer(body)}\n    if len(blocks)!=3 or d[\"entry\"] not in blocks:return None\n    ps,lines=blocks[d[\"entry\"]];ns=[p.split(\":\")[0] for p in ps.split(\",\")]\n    if ns!=d[\"parameter_names\"] or len(lines)!=4:return None\n    rd=re.fullmatch(r'  (\\w+):u64 = call\\((\\w+),(\\w+)\\) \\{\"function\":\"getr\"\\}',lines[0])\n    co=re.fullmatch(r'  (\\w+):u64 = const\\(\\) \\{\"value\":([0-9]+)\\}',lines[1])\n    eq=re.fullmatch(r'  (\\w+):bool = compare.eq\\((\\w+),(\\w+)\\)',lines[2])\n    br=re.fullmatch(r'  branch (\\w+) (\\w+)\\(([^()]*)\\) (\\w+)\\(([^()]*)\\)',lines[3])\n    if not all((rd,co,eq,br)):return None\n    if [rd[2],rd[3]]!=[ns[0],ns[3]] or {eq[2],eq[3]}!={rd[1],co[1]}:return None\n    if br[1]!=eq[1] or br[3].split(\",\")!=ns or br[5].split(\",\")!=ns:return None\n    targets=[]\n    for label in (br[2],br[4]):\n        if label not in blocks:return None\n        ps,ins=blocks[label];parts=[p.split(\":\") for p in ps.split(\",\")]\n        if [p[1] for p in parts]!=d[\"parameter_types\"] or len(ins)!=2:return None\n        ca=re.fullmatch(r'  (\\w+):u64 = call\\(([^()]*)\\) \\{\"function\":\"(\\w+)\"\\}',ins[0]);rt=re.fullmatch(r'  ret\\((\\w+)\\)',ins[1])\n        if not ca or not rt or ca[1]!=rt[1] or ca[2].split(\",\")!=[p[0] for p in parts]:return None\n        targets.append(ca[3])\n    return dict(opcode=int(co[2]),handler=targets[0],fallback=targets[1],whole_body_recognized=True,all_six_arguments_forwarded_in_order=True)\n"
+    }
+  },
+  "source": "/workspace/scratch/96be4b2d4f31/scope_main6d117_audit_v1/audit.py",
+  "source_sha256": "2e44271b7898b62efbac9f041930fc472011df1ee2f72f28895698fe00d2043a"
+}

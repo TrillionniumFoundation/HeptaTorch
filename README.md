@@ -8,6 +8,7 @@ HeptaTorch 使用 HIA 实现张量、存储、视图、梯度、随机数和参�
 
 | 路径 | 已完成的实际工作 | 尚待完成 |
 | --- | --- | --- |
+| [固定主线＋Saved／narrow／select的2352整合](tools/current_runtime/combined_main6d117_extensions2352_v1/README.md) | [完整源码与自身cold](evidence/combined-main6d117-extensions2352-source-v1/README.md)：4整替换＋39新增、2309旧体／2313 ABI保持、两父整逆；ROOT五源逐字复现。自身42新对象＋link／132产物实际0，ELF8941568 B；ROOT222正文97189533 B及全部132产物全核。 | 正式SOURCE／第二cold、同映像Saved20／narrow144／select60003、主线算子／共存与官方比较继续；后续main不自动合入，默认800／15与完整合同保持。 |
 | [main2296同次Saved20完整入口](.github/workflows/typed-saved-adleaf60001-main2296-native20.yml) | [原run49579909879实际SUCCESS](evidence/typed-saved-narrow2303-common-qualification-v1/README.md)：SOURCE、双42／全132pair、native20、pure、官方20、完整17字段／关系／梯度与来源复核全部通过。完整API和6298045字节原日志已核。 | compact完整正文与独立receiver复现后续验收；资格限于f649c9e的2296入口，不授予共同2303、2352或完整PyTorch合同。 |
 | [main2296 Saved60001正式SOURCE＋双42入口](.github/workflows/typed-saved-adleaf60001-main2296-source-cold.yml) | [13叶和完整147正文](evidence/typed-saved-adleaf60001-main2296-formal-source-v1/README.md)：原SOURCE49输入／48生成／51输出实际0，独立53输入／16 AST／8 shell检查结果逐字复现；ROOT147正文61158912字节恢复0。两个image16标准路径按原字节补齐。 | 新入口须实际SOURCE＋两次42对象／43进程／全132产物pair；同次native20／pure／官方门继续接入。旧2136、2296单次cold及2303资格不转移。 |
 | [narrow_copy60002独立官方参考CI](.github/workflows/narrow-copy60002-reference.yml) | [原run49572840056实际SUCCESS](evidence/typed-saved-narrow2303-common-qualification-v1/README.md)：官方72×2、1152快照／19584字段。ROOT重组完整26387108字节ZIP、核113正文37780365字节，原恢复报告逐字一致。共同2303严格比较0差异。 | compact省略安装二进制正文；独立官方运行不代替共同2303同次正式CI。2276自身比较与完整合同仍独立开放。 |

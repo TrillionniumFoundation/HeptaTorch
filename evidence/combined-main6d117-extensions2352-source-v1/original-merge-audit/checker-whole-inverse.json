@@ -1,0 +1,28 @@
+{
+  "schema": "heptatorch.readonly-checker-shared-release-correction.v1",
+  "reason": "First read-only checker incorrectly required every operation dependency also defined in main to be byte-identical. All three operation closures intentionally use the explicitly transplanted saved_release wrapper. Corrected exactly this classification; input sources and proposed merge map unchanged.",
+  "original_failure": {
+    "chunk_id": "05a436",
+    "wall_time_seconds": 2.2227665,
+    "exit_code": 1,
+    "original_token_count": 173,
+    "output": "Traceback (most recent call last):\n  File \"/workspace/scratch/96be4b2d4f31/scope_main6d117_audit_v1/audit.py\", line 248, in <module>\n    if __name__==\"__main__\":main()\n                            ^^^^^^\n  File \"/workspace/scratch/96be4b2d4f31/scope_main6d117_audit_v1/audit.py\", line 168, in main\n    need(all(mainfs[n]==v2[n] for n in common),name+\" all shared direct operation helpers are whole-body identical\")\n  File \"/workspace/scratch/96be4b2d4f31/scope_main6d117_audit_v1/audit.py\", line 24, in need\n    if not ok:raise AssertionError(why)\n              ^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: saved_adleaf60001_command all shared direct operation helpers are whole-body identical\n"
+  },
+  "edits": [
+    {
+      "before": "        need(all(mainfs[n]==v2[n] for n in common),name+\" all shared direct operation helpers are whole-body identical\")",
+      "after": "        changed_shared=sorted(n for n in common if mainfs[n]!=v2[n])\n        need(changed_shared==[\"saved_release\"],name+\" exact transplanted shared release helper\")\n        unchanged_shared=sorted(set(common)-set(changed_shared))\n        need(all(mainfs[n]==v2[n] for n in unchanged_shared),name+\" other shared direct operation helpers are whole-body identical\")"
+    },
+    {
+      "before": "        closure_rows[name]=dict(defined=defined,external=ext,shared_with_main=common,main_changed_dependencies=changes,whole_body_pins={n:pin(v2[n]) for n in defined})",
+      "after": "        closure_rows[name]=dict(defined=defined,external=ext,shared_with_main=common,unchanged_shared_dependencies=unchanged_shared,transplanted_shared_dependencies=changed_shared,main_changed_dependencies=changes,whole_body_pins={n:pin(v2[n]) for n in defined})"
+    },
+    {
+      "before": "        \"operation_closures\":{k:dict(defined=len(v[\"defined\"]),external=v[\"external\"],main_changed_dependencies=v[\"main_changed_dependencies\"],unchanged_shared_dependencies=len(v[\"shared_with_main\"])) for k,v in closure_rows.items()},",
+      "after": "        \"operation_closures\":{k:dict(defined=len(v[\"defined\"]),external=v[\"external\"],main_changed_dependencies=v[\"main_changed_dependencies\"],unchanged_shared_dependencies=len(v[\"unchanged_shared_dependencies\"]),transplanted_shared_dependencies=v[\"transplanted_shared_dependencies\"]) for k,v in closure_rows.items()},"
+    }
+  ],
+  "whole_before_file": "audit-before-shared-closure-classification.py",
+  "whole_after_file": "audit.py",
+  "applies_only_to_readonly_audit_checker": true
+}
