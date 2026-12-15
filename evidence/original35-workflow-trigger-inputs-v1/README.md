@@ -1,0 +1,5 @@
+# Original35 trigger scope
+
+Only `!tests/successor2044_original35_v1/**` is appended to three old workflows, at four path blocks. All execution bytes and self/manual triggers remain. ROOT reran the complete original188-source checker in3580 ms: the507-input pipeline,49 complete Python files,419 inherited inputs,45 projectors and1060-path union retain every old route; all115 archive selectors exclude the new subtree. The original cold workflow reads its whole version-layout directory and is intentionally unchanged. Self-triggering means these three changed workflows still run once for this publication.
+
+The original full input is [original-inputs.json](../legacy-workflow-trigger-inputs-v1/original-inputs.json), Git98e47244a2839cfccf4744e9811dc847068f1a44 /3681791 bytes /SHA2564650a4b877e7abc1fd5cae9d4286ad4977fb06ec2eac8d56f8d772e45fdfeca1. Whole old-to-new and current-to-new inverses are in patch.json. check.js, result.json and checker-derivation.json preserve the actual V8 check. This source-route proof does not claim YAML, Python or native execution.

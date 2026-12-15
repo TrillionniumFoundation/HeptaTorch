@@ -2,6 +2,16 @@
 
 完整目标由 [full-acceptance.json](../compatibility/full-acceptance.json) 固定。默认应用仍是已独立验收的 800 函数／15 单元；后继函数数表示内部源码规模，不是已完成的 PyTorch 声明数。当前完整原生声明、导数和系统合同闭合数仍为 **0／2,590、0／688、0／17**。
 
+## 原35生命周期后继接入与状态差异保留（提交批次198）
+
+[原35独立CI](../.github/workflows/successor2044-original35.yml)现绑定15源码／73输入，在7658／061d自己的37新对象、38工具过程及117产物上执行。完整6,344帧、2,590,274数值比较、4正／18反控制、11项原官方来源谓词、70 wire文件及70 Owner日志保留。6个原reader函数与原worker全文不变；新的物理reader重复检查全部84-word快照和8张表。
+
+ROOT实际重跑原检查器9,959 ms，1,071字节结果与独立peer逐字一致；当前55依赖和3个补读直接树的完整Git hash已核对。82指定HIA体、53原查询／释放依赖中的48不变体、19不变构造体及7整体关系／8编辑都保持显式身份；旧800只用于源码逆像，新映像身份不回写。[完整源码、peer、ROOT和状态模式复核](../evidence/successor2044-original35-source-v1/README.md)已保留。
+
+原门要求283处显式优化器state Version差异仍在、direct parameter差异为0、全项目HOLD。源码推导五个SGD模式为native n对Torch2(n−1)，产生4×63＋31＝283；历史summary确认总数，但未新解压全部283原行，不能声称逐行实测。已公开state不允许通过回拨counter伪装Torch lazy state；真正owned-SGD入口另行验证。Saved生命周期与元数据差异也保持OPEN。
+
+[旧工作流触发修正](../evidence/original35-workflow-trigger-inputs-v1/README.md)仅追加该新测试目录，1,060依赖路由及115归档选择完整复核，三个旧执行体均未变。此批尚无current35新Python AST或原生／参考结果；base270成功不转授。默认800／15、完整合同0／2590、0／688、0／17不变。
+
 ## 30场景独立官方参考接入（提交批次197）
 
 [wire218参考CI](../.github/workflows/typed-view-chain218-reference.yml)加入26个支持域输入和4个独立域外观察，原24行与其后26行版本均保持完整前缀；新增6例为两种dtype与canonical／zero-singleton／positive-singleton叶子布局的完整交叉。真实Tensor.backward使用默认参数，原17字段、Version、物理／逻辑字节及异常保持，不预设参考结果。
