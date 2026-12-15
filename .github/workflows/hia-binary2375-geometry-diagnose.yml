@@ -1,0 +1,68 @@
+name: Read exact binary2375 huge-empty construction failure
+on:
+  push:
+    branches:
+      - main
+      - hia/continuation-20261215
+    paths:
+      - .github/workflows/hia-binary2375-geometry-diagnose.yml
+      - tools/diagnostics/binary2375_geometry49638301032.py
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: hia-binary2375-geometry-diagnostic-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  inspect-exact-binary2375-failure:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Check out the exact artifact and failed-case reader
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+          filter: blob:none
+          sparse-checkout: |
+            tools/diagnostics
+            .github/workflows
+
+      - name: Verify complete diagnostic producer and syntax
+        run: |
+          set -euo pipefail
+          python3.12 -I -S -B - <<'PY'
+          import hashlib
+          from pathlib import Path
+          path = Path("tools/diagnostics/binary2375_geometry49638301032.py")
+          raw = path.read_bytes()
+          assert hashlib.sha256(raw).hexdigest() == "439307f8e08cdea0c57f78483981f71e546cea1541a2053f296ec74048af034c"
+          compile(raw, str(path), "exec", dont_inherit=True, optimize=0)
+          print("PASS_COMPLETE_EXACT_BINARY2375_DIAGNOSTIC_PRODUCER")
+          PY
+
+      - name: Read the whole failed binary artifact and all six original huge-empty observations
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python3.12 -I -S -B tools/diagnostics/binary2375_geometry49638301032.py --output "$RUNNER_TEMP/hia-binary2375-geometry-diagnostic"
+
+      - name: Preserve complete original failure bytes and read-only diagnostic
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: hia-binary2375-geometry-diagnostic-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/hia-binary2375-geometry-diagnostic/selected
+          if-no-files-found: error
+          compression-level: 6
+          retention-days: 14
+
+      - name: Record exact diagnostic scope
+        if: success()
+        run: |
+          printf '%s\n' 'Read original binary2375 run49638301032, artifact16929008243 and its complete ZIP/TAR identity. Traverse all67180 original members; retain the complete original native geometry failure, all six fresh huge-empty Torch observations, complete successful and failed process streams, and the actual current geometry helpers from the exact source. Compare the recorded trailing-zero input construction behavior and preserve absent or failed outcomes without substituting new execution. This consumer runs neither Torch nor the native image and never requalifies the original failed workflow.' >> "$GITHUB_STEP_SUMMARY"
