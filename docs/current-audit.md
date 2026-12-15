@@ -2,6 +2,12 @@
 
 完整目标由 [full-acceptance.json](../compatibility/full-acceptance.json) 固定。默认应用仍是已独立验收的 800 函数／15 单元；后继函数数表示内部源码规模，不是已完成的 PyTorch 声明数。当前完整原生声明、导数和系统合同闭合数仍为 **0／2,590、0／688、0／17**。
 
+## 原36集成归档接口修复（提交批次227）
+
+[完整失败及修复证据](../evidence/typed-saved2090-native36-archive-fix-v1/README.md)保留原run49503631640／job152400091482：步骤3–17全部SUCCESS，但两归档调用--path不符合真实--root／--include接口，exit2，最终FAILURE且artifact为空。SOURCE／双cold／官方36／native36／纯读／比较的阶段成功不替代完整原件验收。
+
+只更换两个完整归档块，保留61／79项原选择、全部产品代码与57输入锁、always和上传判据；显式shell:bash使归档不再包含自身未完成的capture。原检查器6c6ed3 exit0，旧命令各exit2、修后各exit0，合成目录97／91成员全部字节／mode／link核验。ROOT完整前后逆像及四源当前树绑定通过，完整原日志／API／checker／结果保存。新push全流程仍待运行；默认800／15和完整合同0／2590、0／688、0／17保持。
+
 ## 原270例迁入同次2090正式构建（提交批次226）
 
 [十源与完整审阅](../evidence/inherited270-saved2090-source-v1/README.md)接入自身SOURCE／双38／78进程／120产物，真实pair之后才生成十份运行源。ROOT核77输入／41589475字节、800原ABI、四Owner初始化原体，以及三helper7／14／11、workflow13和四正式命令完整正逆。原270／284帧／14拒绝／11来源条件、五物理读取函数和整个admit_build保持。
