@@ -1,0 +1,64 @@
+fn rankn_repeat226_shape(s:mutbuf,r:readbuf,srank:u64,sshape:u64,orank:u64,payload:u64,count:u64,oshape:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,r:readbuf,srank:u64,sshape:u64,orank:u64,payload:u64,count:u64,oshape:u64)
+  source_leading:u64 = int.sub.wrap(orank,srank)
+  repeat_leading:u64 = int.sub.wrap(orank,count)
+  first:u64 = const() {"value":0}
+  jump axis(s,r,sshape,orank,payload,oshape,source_leading,repeat_leading,first)
+block axis(ax_s:mutbuf,ax_r:readbuf,ax_sshape:u64,ax_rank:u64,ax_payload:u64,ax_oshape:u64,ax_slead:u64,ax_rlead:u64,ax_axis:u64)
+  more:bool = compare.lt(ax_axis,ax_rank)
+  branch more source_axis(ax_s,ax_r,ax_sshape,ax_rank,ax_payload,ax_oshape,ax_slead,ax_rlead,ax_axis) done()
+block source_axis(sa_s:mutbuf,sa_r:readbuf,sa_sshape:u64,sa_rank:u64,sa_payload:u64,sa_oshape:u64,sa_slead:u64,sa_rlead:u64,sa_axis:u64)
+  source_one:u64 = const() {"value":1}
+  padded:bool = compare.lt(sa_axis,sa_slead)
+  branch padded factor(sa_s,sa_r,sa_sshape,sa_rank,sa_payload,sa_oshape,sa_slead,sa_rlead,sa_axis,source_one) source_size(sa_s,sa_r,sa_sshape,sa_rank,sa_payload,sa_oshape,sa_slead,sa_rlead,sa_axis)
+block source_size(ss_s:mutbuf,ss_r:readbuf,ss_shape:u64,ss_rank:u64,ss_payload:u64,ss_oshape:u64,ss_slead:u64,ss_rlead:u64,ss_axis:u64)
+  source_axis_index:u64 = int.sub.wrap(ss_axis,ss_slead)
+  source_width:u64 = const() {"value":8}
+  source_delta:u64 = int.mul.wrap(source_axis_index,source_width)
+  source_at:u64 = int.add.wrap(ss_shape,source_delta)
+  source_size:u64 = call(ss_s,source_at) {"function":"getw"}
+  jump factor(ss_s,ss_r,ss_shape,ss_rank,ss_payload,ss_oshape,ss_slead,ss_rlead,ss_axis,source_size)
+block factor(fa_s:mutbuf,fa_r:readbuf,fa_sshape:u64,fa_rank:u64,fa_payload:u64,fa_oshape:u64,fa_slead:u64,fa_rlead:u64,fa_axis:u64,fa_size:u64)
+  factor_one:u64 = const() {"value":1}
+  implicit:bool = compare.lt(fa_axis,fa_rlead)
+  branch implicit dimension(fa_s,fa_r,fa_sshape,fa_rank,fa_payload,fa_oshape,fa_slead,fa_rlead,fa_axis,fa_size,factor_one) read_factor(fa_s,fa_r,fa_sshape,fa_rank,fa_payload,fa_oshape,fa_slead,fa_rlead,fa_axis,fa_size)
+block read_factor(rf_s:mutbuf,rf_r:readbuf,rf_sshape:u64,rf_rank:u64,rf_payload:u64,rf_oshape:u64,rf_slead:u64,rf_rlead:u64,rf_axis:u64,rf_size:u64)
+  factor_index:u64 = int.sub.wrap(rf_axis,rf_rlead)
+  factor_width:u64 = const() {"value":8}
+  factor_delta:u64 = int.mul.wrap(factor_index,factor_width)
+  factor_at:u64 = int.add.wrap(rf_payload,factor_delta)
+  repetition:u64 = call(rf_r,factor_at) {"function":"getr"}
+  symint_heap_begin:u64 = const() {"value":9223372036854775808}
+  symint_inline_negative_begin:u64 = const() {"value":13835058055282163712}
+  symint_negative:bool = compare.ge(repetition,symint_heap_begin)
+  symint_below_inline:bool = compare.lt(repetition,symint_inline_negative_begin)
+  symint_heap_concrete:bool = bool.and(symint_negative,symint_below_inline)
+  branch symint_heap_concrete error(rf_s) dimension(rf_s,rf_r,rf_sshape,rf_rank,rf_payload,rf_oshape,rf_slead,rf_rlead,rf_axis,rf_size,repetition)
+block dimension(di_s:mutbuf,di_r:readbuf,di_sshape:u64,di_rank:u64,di_payload:u64,di_oshape:u64,di_slead:u64,di_rlead:u64,di_axis:u64,di_size:u64,di_factor:u64)
+  dimension_zero:u64 = const() {"value":0}
+  empty_source:bool = compare.eq(di_size,dimension_zero)
+  branch empty_source write(di_s,di_r,di_sshape,di_rank,di_payload,di_oshape,di_slead,di_rlead,di_axis,dimension_zero) bound(di_s,di_r,di_sshape,di_rank,di_payload,di_oshape,di_slead,di_rlead,di_axis,di_size,di_factor)
+block bound(bo_s:mutbuf,bo_r:readbuf,bo_sshape:u64,bo_rank:u64,bo_payload:u64,bo_oshape:u64,bo_slead:u64,bo_rlead:u64,bo_axis:u64,bo_size:u64,bo_factor:u64)
+  maximum_dimension:u64 = const() {"value":262144}
+  factor_limit:u64 = int.div.checked(maximum_dimension,bo_size)
+  allowed:bool = compare.le(bo_factor,factor_limit)
+  branch allowed multiply(bo_s,bo_r,bo_sshape,bo_rank,bo_payload,bo_oshape,bo_slead,bo_rlead,bo_axis,bo_size,bo_factor) error(bo_s)
+block multiply(mu_s:mutbuf,mu_r:readbuf,mu_sshape:u64,mu_rank:u64,mu_payload:u64,mu_oshape:u64,mu_slead:u64,mu_rlead:u64,mu_axis:u64,mu_size:u64,mu_factor:u64)
+  dimension_value:u64 = int.mul.wrap(mu_size,mu_factor)
+  jump write(mu_s,mu_r,mu_sshape,mu_rank,mu_payload,mu_oshape,mu_slead,mu_rlead,mu_axis,dimension_value)
+block write(wr_s:mutbuf,wr_r:readbuf,wr_sshape:u64,wr_rank:u64,wr_payload:u64,wr_oshape:u64,wr_slead:u64,wr_rlead:u64,wr_axis:u64,wr_size:u64)
+  write_width:u64 = const() {"value":8}
+  write_delta:u64 = int.mul.wrap(wr_axis,write_width)
+  write_at:u64 = int.add.wrap(wr_oshape,write_delta)
+  written:u64 = call(wr_s,write_at,wr_size) {"function":"putw"}
+  advance:u64 = const() {"value":1}
+  next_axis:u64 = int.add.wrap(wr_axis,advance)
+  jump axis(wr_s,wr_r,wr_sshape,wr_rank,wr_payload,wr_oshape,wr_slead,wr_rlead,next_axis)
+block done()
+  success:u64 = const() {"value":1}
+  ret(success)
+block error(er_s:mutbuf)
+  status:u64 = const() {"value":2}
+  refused:u64 = call(er_s,status) {"function":"terror"}
+  ret(refused)
+end
