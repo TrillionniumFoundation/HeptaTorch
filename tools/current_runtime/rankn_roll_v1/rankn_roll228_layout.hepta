@@ -1,0 +1,34 @@
+fn rankn_roll228_layout(b_start_s:mutbuf,b_start_rank:u64,b_start_shape:u64,b_start_strides:u64,b_start_format:u64) -> (u64) effects(read,write,trap) entry(b_start)
+block b_start(b_start_s:mutbuf,b_start_rank:u64,b_start_shape:u64,b_start_strides:u64,b_start_format:u64)
+  b_start_zero:u64 = const() {"value":0}
+  b_start_contiguous:bool = compare.eq(b_start_format,b_start_zero)
+  b_start_one:u64 = const() {"value":1}
+  branch b_start_contiguous b_contiguous(b_start_s,b_start_rank,b_start_shape,b_start_strides) b_loop(b_start_s,b_start_rank,b_start_shape,b_start_strides,b_start_zero,b_start_one)
+block b_contiguous(b_contiguous_s:mutbuf,b_contiguous_rank:u64,b_contiguous_shape:u64,b_contiguous_strides:u64)
+  b_contiguous_result:u64 = call(b_contiguous_s,b_contiguous_rank,b_contiguous_shape,b_contiguous_strides) {"function":"rankn_i64_binary_strides"}
+  ret(b_contiguous_result)
+block b_loop(b_loop_s:mutbuf,b_loop_rank:u64,b_loop_shape:u64,b_loop_strides:u64,b_loop_index:u64,b_loop_step:u64)
+  b_loop_more:bool = compare.lt(b_loop_index,b_loop_rank)
+  branch b_loop_more b_axis(b_loop_s,b_loop_rank,b_loop_shape,b_loop_strides,b_loop_index,b_loop_step) b_done()
+block b_axis(b_axis_s:mutbuf,b_axis_rank:u64,b_axis_shape:u64,b_axis_strides:u64,b_axis_index:u64,b_axis_step:u64)
+  b_axis_zero:u64 = const() {"value":0}
+  b_axis_one:u64 = const() {"value":1}
+  b_axis_first:bool = compare.eq(b_axis_index,b_axis_zero)
+  b_axis_last:u64 = int.sub.wrap(b_axis_rank,b_axis_one)
+  b_axis_final:bool = compare.eq(b_axis_index,b_axis_last)
+  b_axis_reversed:u64 = int.sub.wrap(b_axis_rank,b_axis_index)
+  b_axis_rest:u64 = select(b_axis_final,b_axis_zero,b_axis_reversed)
+  b_axis_axis:u64 = select(b_axis_first,b_axis_one,b_axis_rest)
+  b_axis_width:u64 = const() {"value":8}
+  b_axis_delta:u64 = int.mul.wrap(b_axis_axis,b_axis_width)
+  b_axis_stride_at:u64 = int.add.wrap(b_axis_strides,b_axis_delta)
+  b_axis_stored:u64 = call(b_axis_s,b_axis_stride_at,b_axis_step) {"function":"putw"}
+  b_axis_size_at:u64 = int.add.wrap(b_axis_shape,b_axis_delta)
+  b_axis_size:u64 = call(b_axis_s,b_axis_size_at) {"function":"getw"}
+  b_axis_next_step:u64 = int.mul.wrap(b_axis_step,b_axis_size)
+  b_axis_next:u64 = int.add.wrap(b_axis_index,b_axis_one)
+  jump b_loop(b_axis_s,b_axis_rank,b_axis_shape,b_axis_strides,b_axis_next,b_axis_next_step)
+block b_done()
+  b_done_one:u64 = const() {"value":1}
+  ret(b_done_one)
+end

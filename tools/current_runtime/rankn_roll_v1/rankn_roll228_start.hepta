@@ -1,0 +1,35 @@
+fn rankn_roll228_start(b_start_s:mutbuf,b_start_extent:u64,b_start_shift:u64) -> (u64) effects(read,write,trap) entry(b_start)
+block b_start(b_start_s:mutbuf,b_start_extent:u64,b_start_shift:u64)
+  b_start_zero:u64 = const() {"value":0}
+  b_start_empty:bool = compare.eq(b_start_extent,b_start_zero)
+  branch b_start_empty b_encode(b_start_zero) b_sign(b_start_s,b_start_extent,b_start_shift)
+block b_sign(b_sign_s:mutbuf,b_sign_extent:u64,b_sign_shift:u64)
+  b_sign_sign:u64 = const() {"value":9223372036854775808}
+  b_sign_negative:bool = compare.ge(b_sign_shift,b_sign_sign)
+  branch b_sign_negative b_negative(b_sign_s,b_sign_extent,b_sign_shift) b_positive(b_sign_extent,b_sign_shift)
+block b_negative(b_negative_s:mutbuf,b_negative_extent:u64,b_negative_shift:u64)
+  b_negative_zero:u64 = const() {"value":0}
+  b_negative_magnitude:u64 = int.sub.wrap(b_negative_zero,b_negative_shift)
+  b_negative_maximum:u64 = const() {"value":9223372036854775807}
+  b_negative_limit:u64 = int.sub.wrap(b_negative_maximum,b_negative_extent)
+  b_negative_bounded:bool = compare.le(b_negative_magnitude,b_negative_limit)
+  branch b_negative_bounded b_left(b_negative_extent,b_negative_magnitude) b_error(b_negative_s)
+block b_left(b_left_extent:u64,b_left_magnitude:u64)
+  b_left_start:u64 = int.rem.checked(b_left_magnitude,b_left_extent)
+  jump b_encode(b_left_start)
+block b_positive(b_positive_extent:u64,b_positive_shift:u64)
+  b_positive_relative:u64 = int.rem.checked(b_positive_shift,b_positive_extent)
+  b_positive_zero:u64 = const() {"value":0}
+  b_positive_unchanged:bool = compare.eq(b_positive_relative,b_positive_zero)
+  b_positive_difference:u64 = int.sub.wrap(b_positive_extent,b_positive_relative)
+  b_positive_start:u64 = select(b_positive_unchanged,b_positive_zero,b_positive_difference)
+  jump b_encode(b_positive_start)
+block b_encode(b_encode_start:u64)
+  b_encode_one:u64 = const() {"value":1}
+  b_encode_encoded:u64 = int.add.wrap(b_encode_start,b_encode_one)
+  ret(b_encode_encoded)
+block b_error(b_error_s:mutbuf)
+  b_error_status:u64 = const() {"value":7}
+  b_error_refused:u64 = call(b_error_s,b_error_status) {"function":"terror"}
+  ret(b_error_refused)
+end

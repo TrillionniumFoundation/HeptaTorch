@@ -1,0 +1,49 @@
+fn rankn_roll228_offset(b_start_s:mutbuf,b_start_source:u64,b_start_index:u64,b_start_axis:u64,b_start_start:u64,b_start_flat:u64,b_start_available:u64) -> (u64) effects(read,write,trap) entry(b_start)
+block b_start(b_start_s:mutbuf,b_start_source:u64,b_start_index:u64,b_start_axis:u64,b_start_start:u64,b_start_flat:u64,b_start_available:u64)
+  b_start_pointer:u64 = call(b_start_s,b_start_source) {"function":"dptr"}
+  b_start_rank:u64 = call(b_start_s,b_start_pointer) {"function":"getw"}
+  b_start_shape:u64 = call(b_start_s,b_start_source) {"function":"rankn_shape_base"}
+  b_start_strides:u64 = call(b_start_s,b_start_source) {"function":"rankn_stride_base"}
+  b_start_zero:u64 = const() {"value":0}
+  b_start_flattened:bool = compare.ne(b_start_flat,b_start_zero)
+  b_start_one:u64 = const() {"value":1}
+  branch b_start_flattened b_flat(b_start_s,b_start_pointer,b_start_rank,b_start_shape,b_start_strides,b_start_index,b_start_start,b_start_available) b_inner(b_start_s,b_start_rank,b_start_shape,b_start_strides,b_start_index,b_start_axis,b_start_start,b_start_available,b_start_rank,b_start_one)
+block b_flat(b_flat_s:mutbuf,b_flat_pointer:u64,b_flat_rank:u64,b_flat_shape:u64,b_flat_strides:u64,b_flat_index:u64,b_flat_start:u64,b_flat_available:u64)
+  b_flat_eight:u64 = const() {"value":8}
+  b_flat_count_at:u64 = int.add.wrap(b_flat_pointer,b_flat_eight)
+  b_flat_count:u64 = call(b_flat_s,b_flat_count_at) {"function":"getw"}
+  b_flat_shifted:u64 = int.add.wrap(b_flat_index,b_flat_start)
+  b_flat_wrapped:u64 = int.rem.checked(b_flat_shifted,b_flat_count)
+  jump b_offset(b_flat_s,b_flat_rank,b_flat_shape,b_flat_strides,b_flat_wrapped,b_flat_available)
+block b_inner(b_inner_s:mutbuf,b_inner_rank:u64,b_inner_shape:u64,b_inner_strides:u64,b_inner_index:u64,b_inner_axis:u64,b_inner_start:u64,b_inner_available:u64,b_inner_remaining:u64,b_inner_inner:u64)
+  b_inner_one:u64 = const() {"value":1}
+  b_inner_stop:u64 = int.add.wrap(b_inner_axis,b_inner_one)
+  b_inner_more:bool = compare.gt(b_inner_remaining,b_inner_stop)
+  branch b_inner_more b_product(b_inner_s,b_inner_rank,b_inner_shape,b_inner_strides,b_inner_index,b_inner_axis,b_inner_start,b_inner_available,b_inner_remaining,b_inner_inner) b_coordinate(b_inner_s,b_inner_rank,b_inner_shape,b_inner_strides,b_inner_index,b_inner_axis,b_inner_start,b_inner_available,b_inner_inner)
+block b_product(b_product_s:mutbuf,b_product_rank:u64,b_product_shape:u64,b_product_strides:u64,b_product_index:u64,b_product_axis:u64,b_product_start:u64,b_product_available:u64,b_product_remaining:u64,b_product_inner:u64)
+  b_product_one:u64 = const() {"value":1}
+  b_product_current:u64 = int.sub.wrap(b_product_remaining,b_product_one)
+  b_product_width:u64 = const() {"value":8}
+  b_product_delta:u64 = int.mul.wrap(b_product_current,b_product_width)
+  b_product_at:u64 = int.add.wrap(b_product_shape,b_product_delta)
+  b_product_extent:u64 = call(b_product_s,b_product_at) {"function":"getw"}
+  b_product_next_inner:u64 = int.mul.wrap(b_product_inner,b_product_extent)
+  jump b_inner(b_product_s,b_product_rank,b_product_shape,b_product_strides,b_product_index,b_product_axis,b_product_start,b_product_available,b_product_current,b_product_next_inner)
+block b_coordinate(b_coordinate_s:mutbuf,b_coordinate_rank:u64,b_coordinate_shape:u64,b_coordinate_strides:u64,b_coordinate_index:u64,b_coordinate_axis:u64,b_coordinate_start:u64,b_coordinate_available:u64,b_coordinate_inner:u64)
+  b_coordinate_width:u64 = const() {"value":8}
+  b_coordinate_delta:u64 = int.mul.wrap(b_coordinate_axis,b_coordinate_width)
+  b_coordinate_at:u64 = int.add.wrap(b_coordinate_shape,b_coordinate_delta)
+  b_coordinate_extent:u64 = call(b_coordinate_s,b_coordinate_at) {"function":"getw"}
+  b_coordinate_outer:u64 = int.div.checked(b_coordinate_index,b_coordinate_inner)
+  b_coordinate_coordinate:u64 = int.rem.checked(b_coordinate_outer,b_coordinate_extent)
+  b_coordinate_shifted:u64 = int.add.wrap(b_coordinate_coordinate,b_coordinate_start)
+  b_coordinate_wrapped:u64 = int.rem.checked(b_coordinate_shifted,b_coordinate_extent)
+  b_coordinate_previous:u64 = int.mul.wrap(b_coordinate_coordinate,b_coordinate_inner)
+  b_coordinate_replacement:u64 = int.mul.wrap(b_coordinate_wrapped,b_coordinate_inner)
+  b_coordinate_remaining:u64 = int.sub.wrap(b_coordinate_index,b_coordinate_previous)
+  b_coordinate_mapped:u64 = int.add.wrap(b_coordinate_remaining,b_coordinate_replacement)
+  jump b_offset(b_coordinate_s,b_coordinate_rank,b_coordinate_shape,b_coordinate_strides,b_coordinate_mapped,b_coordinate_available)
+block b_offset(b_offset_s:mutbuf,b_offset_rank:u64,b_offset_shape:u64,b_offset_strides:u64,b_offset_index:u64,b_offset_available:u64)
+  b_offset_encoded:u64 = call(b_offset_s,b_offset_rank,b_offset_shape,b_offset_strides,b_offset_index,b_offset_available) {"function":"rankn_checked_linear_offset"}
+  ret(b_offset_encoded)
+end

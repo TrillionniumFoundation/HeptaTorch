@@ -1,0 +1,90 @@
+fn rankn_roll228_single(b_start_s:mutbuf,b_start_source:u64,b_start_axis:u64,b_start_start:u64,b_start_flat:u64) -> (u64) effects(read,write,trap) entry(b_start)
+block b_start(b_start_s:mutbuf,b_start_source:u64,b_start_axis:u64,b_start_start:u64,b_start_flat:u64)
+  b_start_pointer:u64 = call(b_start_s,b_start_source) {"function":"dptr"}
+  b_start_rank:u64 = call(b_start_s,b_start_pointer) {"function":"getw"}
+  b_start_eight:u64 = const() {"value":8}
+  b_start_at:u64 = int.add.wrap(b_start_pointer,b_start_eight)
+  b_start_count:u64 = call(b_start_s,b_start_at) {"function":"getw"}
+  b_start_zero:u64 = const() {"value":0}
+  b_start_empty:bool = compare.eq(b_start_count,b_start_zero)
+  b_start_explicit:bool = compare.eq(b_start_flat,b_start_zero)
+  b_start_clone:bool = bool.and(b_start_empty,b_start_explicit)
+  branch b_start_clone b_clone(b_start_s,b_start_source) b_choose(b_start_s,b_start_source,b_start_axis,b_start_start,b_start_flat,b_start_rank,b_start_count)
+block b_clone(b_clone_s:mutbuf,b_clone_source:u64)
+  b_clone_zero:u64 = const() {"value":0}
+  b_clone_result:u64 = call(b_clone_s,b_clone_source,b_clone_source,b_clone_zero) {"function":"rankn_clone_common_tensor"}
+  ret(b_clone_result)
+block b_choose(b_choose_s:mutbuf,b_choose_source:u64,b_choose_axis:u64,b_choose_start:u64,b_choose_flat:u64,b_choose_rank:u64,b_choose_count:u64)
+  b_choose_zero:u64 = const() {"value":0}
+  b_choose_flattened:bool = compare.ne(b_choose_flat,b_choose_zero)
+  b_choose_one:u64 = const() {"value":1}
+  branch b_choose_flattened b_allocate(b_choose_s,b_choose_source,b_choose_axis,b_choose_start,b_choose_flat,b_choose_one,b_choose_count,b_choose_zero) b_format(b_choose_s,b_choose_source,b_choose_axis,b_choose_start,b_choose_flat,b_choose_rank,b_choose_count)
+block b_format(b_format_s:mutbuf,b_format_source:u64,b_format_axis:u64,b_format_start:u64,b_format_flat:u64,b_format_rank:u64,b_format_count:u64)
+  b_format_format:u64 = call(b_format_s,b_format_source,b_format_axis,b_format_start) {"function":"rankn_roll228_format"}
+  jump b_allocate(b_format_s,b_format_source,b_format_axis,b_format_start,b_format_flat,b_format_rank,b_format_count,b_format_format)
+block b_allocate(b_allocate_s:mutbuf,b_allocate_source:u64,b_allocate_axis:u64,b_allocate_start:u64,b_allocate_flat:u64,b_allocate_rank:u64,b_allocate_count:u64,b_allocate_format:u64)
+  b_allocate_header:u64 = const() {"value":64}
+  b_allocate_axis_bytes:u64 = const() {"value":16}
+  b_allocate_arrays:u64 = int.mul.wrap(b_allocate_rank,b_allocate_axis_bytes)
+  b_allocate_bytes:u64 = int.add.wrap(b_allocate_header,b_allocate_arrays)
+  b_allocate_geometry:u64 = call(b_allocate_s,b_allocate_bytes) {"function":"alloc"}
+  b_allocate_zero:u64 = const() {"value":0}
+  b_allocate_status:u64 = call(b_allocate_s,b_allocate_zero) {"function":"getw"}
+  b_allocate_ready:bool = compare.eq(b_allocate_status,b_allocate_zero)
+  branch b_allocate_ready b_geometry(b_allocate_s,b_allocate_source,b_allocate_axis,b_allocate_start,b_allocate_flat,b_allocate_rank,b_allocate_count,b_allocate_format,b_allocate_geometry) b_zero()
+block b_geometry(b_geometry_s:mutbuf,b_geometry_source:u64,b_geometry_axis:u64,b_geometry_start:u64,b_geometry_flat:u64,b_geometry_rank:u64,b_geometry_count:u64,b_geometry_format:u64,b_geometry_geometry:u64)
+  b_geometry_field:u64 = const() {"value":80}
+  b_geometry_hold:u64 = call(b_geometry_s,b_geometry_field) {"function":"getw"}
+  b_geometry_header:u64 = const() {"value":64}
+  b_geometry_shape:u64 = int.add.wrap(b_geometry_geometry,b_geometry_header)
+  b_geometry_zero:u64 = const() {"value":0}
+  b_geometry_flattened:bool = compare.ne(b_geometry_flat,b_geometry_zero)
+  branch b_geometry_flattened b_flat_shape(b_geometry_s,b_geometry_source,b_geometry_axis,b_geometry_start,b_geometry_flat,b_geometry_rank,b_geometry_count,b_geometry_format,b_geometry_geometry,b_geometry_hold,b_geometry_shape) b_shape(b_geometry_s,b_geometry_source,b_geometry_axis,b_geometry_start,b_geometry_flat,b_geometry_rank,b_geometry_count,b_geometry_format,b_geometry_geometry,b_geometry_hold,b_geometry_shape)
+block b_flat_shape(b_flat_shape_s:mutbuf,b_flat_shape_source:u64,b_flat_shape_axis:u64,b_flat_shape_start:u64,b_flat_shape_flat:u64,b_flat_shape_rank:u64,b_flat_shape_count:u64,b_flat_shape_format:u64,b_flat_shape_geometry:u64,b_flat_shape_hold:u64,b_flat_shape_shape:u64)
+  b_flat_shape_stored_size:u64 = call(b_flat_shape_s,b_flat_shape_shape,b_flat_shape_count) {"function":"putw"}
+  b_flat_shape_eight:u64 = const() {"value":8}
+  b_flat_shape_strides:u64 = int.add.wrap(b_flat_shape_shape,b_flat_shape_eight)
+  b_flat_shape_stride:u64 = call(b_flat_shape_s,b_flat_shape_source) {"function":"rankn_roll228_flat_stride"}
+  b_flat_shape_stored_stride:u64 = call(b_flat_shape_s,b_flat_shape_strides,b_flat_shape_stride) {"function":"putw"}
+  jump b_descriptor(b_flat_shape_s,b_flat_shape_source,b_flat_shape_axis,b_flat_shape_start,b_flat_shape_flat,b_flat_shape_rank,b_flat_shape_count,b_flat_shape_format,b_flat_shape_geometry,b_flat_shape_hold)
+block b_shape(b_shape_s:mutbuf,b_shape_source:u64,b_shape_axis:u64,b_shape_start:u64,b_shape_flat:u64,b_shape_rank:u64,b_shape_count:u64,b_shape_format:u64,b_shape_geometry:u64,b_shape_hold:u64,b_shape_shape:u64)
+  b_shape_original:u64 = call(b_shape_s,b_shape_source) {"function":"rankn_shape_base"}
+  b_shape_eight:u64 = const() {"value":8}
+  b_shape_bytes:u64 = int.mul.wrap(b_shape_rank,b_shape_eight)
+  b_shape_copied:u64 = call(b_shape_s,b_shape_original,b_shape_shape,b_shape_bytes) {"function":"rankn_copy_same_buffer_bytes"}
+  b_shape_strides:u64 = int.add.wrap(b_shape_shape,b_shape_bytes)
+  b_shape_written:u64 = call(b_shape_s,b_shape_rank,b_shape_shape,b_shape_strides,b_shape_format) {"function":"rankn_roll228_layout"}
+  b_shape_zero:u64 = const() {"value":0}
+  b_shape_success:bool = compare.ne(b_shape_written,b_shape_zero)
+  branch b_shape_success b_descriptor(b_shape_s,b_shape_source,b_shape_axis,b_shape_start,b_shape_flat,b_shape_rank,b_shape_count,b_shape_format,b_shape_geometry,b_shape_hold) b_zero()
+block b_descriptor(b_descriptor_s:mutbuf,b_descriptor_source:u64,b_descriptor_axis:u64,b_descriptor_start:u64,b_descriptor_flat:u64,b_descriptor_rank:u64,b_descriptor_count:u64,b_descriptor_format:u64,b_descriptor_geometry:u64,b_descriptor_hold:u64)
+  b_descriptor_dtype:u64 = call(b_descriptor_s,b_descriptor_source) {"function":"tensor_dtype"}
+  b_descriptor_zero:u64 = const() {"value":0}
+  b_descriptor_output:u64 = call(b_descriptor_s,b_descriptor_dtype,b_descriptor_rank,b_descriptor_count,b_descriptor_count,b_descriptor_zero,b_descriptor_geometry,b_descriptor_hold,b_descriptor_zero) {"function":"rankn_make_descriptor"}
+  b_descriptor_made:bool = compare.ne(b_descriptor_output,b_descriptor_zero)
+  branch b_descriptor_made b_empty(b_descriptor_s,b_descriptor_source,b_descriptor_output,b_descriptor_axis,b_descriptor_start,b_descriptor_flat,b_descriptor_count,b_descriptor_format) b_zero()
+block b_empty(b_empty_s:mutbuf,b_empty_source:u64,b_empty_output:u64,b_empty_axis:u64,b_empty_start:u64,b_empty_flat:u64,b_empty_count:u64,b_empty_format:u64)
+  b_empty_zero:u64 = const() {"value":0}
+  b_empty_empty:bool = compare.eq(b_empty_count,b_empty_zero)
+  branch b_empty_empty b_validate(b_empty_s,b_empty_output) b_fill(b_empty_s,b_empty_source,b_empty_output,b_empty_axis,b_empty_start,b_empty_flat,b_empty_format)
+block b_fill(b_fill_s:mutbuf,b_fill_source:u64,b_fill_output:u64,b_fill_axis:u64,b_fill_start:u64,b_fill_flat:u64,b_fill_format:u64)
+  b_fill_raw:u64 = call(b_fill_s,b_fill_source,b_fill_axis,b_fill_start,b_fill_flat,b_fill_format) {"function":"rankn_roll228_rawbool"}
+  b_fill_filled:u64 = call(b_fill_s,b_fill_source,b_fill_output,b_fill_axis,b_fill_start,b_fill_flat,b_fill_raw) {"function":"rankn_roll228_fill"}
+  b_fill_one:u64 = const() {"value":1}
+  b_fill_success:bool = compare.eq(b_fill_filled,b_fill_one)
+  branch b_fill_success b_validate(b_fill_s,b_fill_output) b_zero()
+block b_validate(b_validate_s:mutbuf,b_validate_output:u64)
+  b_validate_valid:u64 = call(b_validate_s,b_validate_output) {"function":"rankn_descriptor_valid"}
+  b_validate_one:u64 = const() {"value":1}
+  b_validate_success:bool = compare.eq(b_validate_valid,b_validate_one)
+  branch b_validate_success b_done(b_validate_output) b_error(b_validate_s)
+block b_done(b_done_output:u64)
+  ret(b_done_output)
+block b_error(b_error_s:mutbuf)
+  b_error_status:u64 = const() {"value":9}
+  b_error_refused:u64 = call(b_error_s,b_error_status) {"function":"terror"}
+  ret(b_error_refused)
+block b_zero()
+  b_zero_zero:u64 = const() {"value":0}
+  ret(b_zero_zero)
+end

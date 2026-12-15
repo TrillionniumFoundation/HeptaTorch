@@ -1,0 +1,34 @@
+fn rankn_roll228_shape_admit(b_start_s:mutbuf,b_start_source:u64) -> (u64) effects(read,write,trap) entry(b_start)
+block b_start(b_start_s:mutbuf,b_start_source:u64)
+  b_start_pointer:u64 = call(b_start_s,b_start_source) {"function":"dptr"}
+  b_start_rank:u64 = call(b_start_s,b_start_pointer) {"function":"getw"}
+  b_start_shape:u64 = call(b_start_s,b_start_source) {"function":"rankn_shape_base"}
+  b_start_one:u64 = const() {"value":1}
+  jump b_loop(b_start_s,b_start_shape,b_start_rank,b_start_one)
+block b_loop(b_loop_s:mutbuf,b_loop_shape:u64,b_loop_remaining:u64,b_loop_step:u64)
+  b_loop_one:u64 = const() {"value":1}
+  b_loop_more:bool = compare.gt(b_loop_remaining,b_loop_one)
+  branch b_loop_more b_axis(b_loop_s,b_loop_shape,b_loop_remaining,b_loop_step) b_yes()
+block b_axis(b_axis_s:mutbuf,b_axis_shape:u64,b_axis_remaining:u64,b_axis_step:u64)
+  b_axis_one:u64 = const() {"value":1}
+  b_axis_current:u64 = int.sub.wrap(b_axis_remaining,b_axis_one)
+  b_axis_width:u64 = const() {"value":8}
+  b_axis_delta:u64 = int.mul.wrap(b_axis_current,b_axis_width)
+  b_axis_at:u64 = int.add.wrap(b_axis_shape,b_axis_delta)
+  b_axis_size:u64 = call(b_axis_s,b_axis_at) {"function":"getw"}
+  b_axis_zero:u64 = const() {"value":0}
+  b_axis_empty:bool = compare.eq(b_axis_size,b_axis_zero)
+  b_axis_factor:u64 = select(b_axis_empty,b_axis_one,b_axis_size)
+  b_axis_maximum:u64 = const() {"value":9223372036854775807}
+  b_axis_limit:u64 = int.div.checked(b_axis_maximum,b_axis_factor)
+  b_axis_valid:bool = compare.le(b_axis_step,b_axis_limit)
+  b_axis_next_step:u64 = int.mul.wrap(b_axis_step,b_axis_factor)
+  branch b_axis_valid b_loop(b_axis_s,b_axis_shape,b_axis_current,b_axis_next_step) b_error(b_axis_s)
+block b_yes()
+  b_yes_yes:u64 = const() {"value":1}
+  ret(b_yes_yes)
+block b_error(b_error_s:mutbuf)
+  b_error_status:u64 = const() {"value":7}
+  b_error_refused:u64 = call(b_error_s,b_error_status) {"function":"terror"}
+  ret(b_error_refused)
+end

@@ -1,0 +1,51 @@
+fn rankn_roll228_wrap(b_start_s:mutbuf,b_start_source:u64,b_start_root:u64) -> (u64) effects(read,write,trap) entry(b_start)
+block b_start(b_start_s:mutbuf,b_start_source:u64,b_start_root:u64)
+  b_start_pointer:u64 = call(b_start_s,b_start_source) {"function":"dptr"}
+  b_start_rank:u64 = call(b_start_s,b_start_pointer) {"function":"getw"}
+  b_start_header:u64 = const() {"value":64}
+  b_start_axis_bytes:u64 = const() {"value":16}
+  b_start_arrays:u64 = int.mul.wrap(b_start_rank,b_start_axis_bytes)
+  b_start_bytes:u64 = int.add.wrap(b_start_header,b_start_arrays)
+  b_start_geometry:u64 = call(b_start_s,b_start_bytes) {"function":"alloc"}
+  b_start_zero:u64 = const() {"value":0}
+  b_start_status:u64 = call(b_start_s,b_start_zero) {"function":"getw"}
+  b_start_ready:bool = compare.eq(b_start_status,b_start_zero)
+  branch b_start_ready b_shape(b_start_s,b_start_source,b_start_root,b_start_rank,b_start_geometry) b_zero()
+block b_shape(b_shape_s:mutbuf,b_shape_source:u64,b_shape_root:u64,b_shape_rank:u64,b_shape_geometry:u64)
+  b_shape_field:u64 = const() {"value":80}
+  b_shape_hold:u64 = call(b_shape_s,b_shape_field) {"function":"getw"}
+  b_shape_original:u64 = call(b_shape_s,b_shape_source) {"function":"rankn_shape_base"}
+  b_shape_header:u64 = const() {"value":64}
+  b_shape_shape:u64 = int.add.wrap(b_shape_geometry,b_shape_header)
+  b_shape_width:u64 = const() {"value":8}
+  b_shape_bytes:u64 = int.mul.wrap(b_shape_rank,b_shape_width)
+  b_shape_copied:u64 = call(b_shape_s,b_shape_original,b_shape_shape,b_shape_bytes) {"function":"rankn_copy_same_buffer_bytes"}
+  b_shape_strides:u64 = int.add.wrap(b_shape_shape,b_shape_bytes)
+  b_shape_one:u64 = const() {"value":1}
+  b_shape_rank1:bool = compare.eq(b_shape_rank,b_shape_one)
+  branch b_shape_rank1 b_rank1(b_shape_s,b_shape_source,b_shape_root,b_shape_rank,b_shape_geometry,b_shape_hold,b_shape_strides) b_contiguous(b_shape_s,b_shape_root,b_shape_rank,b_shape_geometry,b_shape_hold,b_shape_shape,b_shape_strides)
+block b_rank1(b_rank1_s:mutbuf,b_rank1_source:u64,b_rank1_root:u64,b_rank1_rank:u64,b_rank1_geometry:u64,b_rank1_hold:u64,b_rank1_strides:u64)
+  b_rank1_stride:u64 = call(b_rank1_s,b_rank1_source) {"function":"rankn_roll228_flat_stride"}
+  b_rank1_written:u64 = call(b_rank1_s,b_rank1_strides,b_rank1_stride) {"function":"putw"}
+  jump b_descriptor(b_rank1_s,b_rank1_root,b_rank1_rank,b_rank1_geometry,b_rank1_hold)
+block b_contiguous(b_contiguous_s:mutbuf,b_contiguous_root:u64,b_contiguous_rank:u64,b_contiguous_geometry:u64,b_contiguous_hold:u64,b_contiguous_shape:u64,b_contiguous_strides:u64)
+  b_contiguous_written:u64 = call(b_contiguous_s,b_contiguous_rank,b_contiguous_shape,b_contiguous_strides) {"function":"rankn_i64_binary_strides"}
+  b_contiguous_one:u64 = const() {"value":1}
+  b_contiguous_complete:bool = compare.eq(b_contiguous_written,b_contiguous_one)
+  branch b_contiguous_complete b_descriptor(b_contiguous_s,b_contiguous_root,b_contiguous_rank,b_contiguous_geometry,b_contiguous_hold) b_zero()
+block b_descriptor(b_descriptor_s:mutbuf,b_descriptor_root:u64,b_descriptor_rank:u64,b_descriptor_geometry:u64,b_descriptor_hold:u64)
+  b_descriptor_output:u64 = call(b_descriptor_s,b_descriptor_root,b_descriptor_rank,b_descriptor_geometry,b_descriptor_hold) {"function":"rankn_shape_views_descriptor"}
+  b_descriptor_zero:u64 = const() {"value":0}
+  b_descriptor_made:bool = compare.ne(b_descriptor_output,b_descriptor_zero)
+  branch b_descriptor_made b_release(b_descriptor_s,b_descriptor_root,b_descriptor_output) b_zero()
+block b_release(b_release_s:mutbuf,b_release_root:u64,b_release_output:u64)
+  b_release_released:u64 = call(b_release_s,b_release_root) {"function":"rankn_roll228_drop"}
+  b_release_one:u64 = const() {"value":1}
+  b_release_complete:bool = compare.eq(b_release_released,b_release_one)
+  branch b_release_complete b_done(b_release_output) b_zero()
+block b_done(b_done_output:u64)
+  ret(b_done_output)
+block b_zero()
+  b_zero_zero:u64 = const() {"value":0}
+  ret(b_zero_zero)
+end

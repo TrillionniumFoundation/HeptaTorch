@@ -1,0 +1,47 @@
+fn rankn_roll228_contiguous(b_start_s:mutbuf,b_start_source:u64,b_start_axis:u64,b_start_extent:u64) -> (u64) effects(read,write,trap) entry(b_start)
+block b_start(b_start_s:mutbuf,b_start_source:u64,b_start_axis:u64,b_start_extent:u64)
+  b_start_pointer:u64 = call(b_start_s,b_start_source) {"function":"dptr"}
+  b_start_rank:u64 = call(b_start_s,b_start_pointer) {"function":"getw"}
+  b_start_eight:u64 = const() {"value":8}
+  b_start_count_at:u64 = int.add.wrap(b_start_pointer,b_start_eight)
+  b_start_count:u64 = call(b_start_s,b_start_count_at) {"function":"getw"}
+  b_start_zero:u64 = const() {"value":0}
+  b_start_empty:bool = compare.eq(b_start_count,b_start_zero)
+  b_start_selected:bool = compare.lt(b_start_axis,b_start_rank)
+  b_start_zero_extent:bool = compare.eq(b_start_extent,b_start_zero)
+  b_start_empty_slice:bool = bool.and(b_start_selected,b_start_zero_extent)
+  b_start_trivial:bool = bool.or(b_start_empty,b_start_empty_slice)
+  branch b_start_trivial b_yes() b_prepare(b_start_s,b_start_source,b_start_axis,b_start_extent,b_start_rank)
+block b_prepare(b_prepare_s:mutbuf,b_prepare_source:u64,b_prepare_axis:u64,b_prepare_extent:u64,b_prepare_rank:u64)
+  b_prepare_shape:u64 = call(b_prepare_s,b_prepare_source) {"function":"rankn_shape_base"}
+  b_prepare_strides:u64 = call(b_prepare_s,b_prepare_source) {"function":"rankn_stride_base"}
+  b_prepare_one:u64 = const() {"value":1}
+  jump b_loop(b_prepare_s,b_prepare_shape,b_prepare_strides,b_prepare_axis,b_prepare_extent,b_prepare_rank,b_prepare_one)
+block b_loop(b_loop_s:mutbuf,b_loop_shape:u64,b_loop_strides:u64,b_loop_axis:u64,b_loop_extent:u64,b_loop_remaining:u64,b_loop_step:u64)
+  b_loop_zero:u64 = const() {"value":0}
+  b_loop_more:bool = compare.ne(b_loop_remaining,b_loop_zero)
+  branch b_loop_more b_read(b_loop_s,b_loop_shape,b_loop_strides,b_loop_axis,b_loop_extent,b_loop_remaining,b_loop_step) b_yes()
+block b_read(b_read_s:mutbuf,b_read_shape:u64,b_read_strides:u64,b_read_axis:u64,b_read_extent:u64,b_read_remaining:u64,b_read_step:u64)
+  b_read_one:u64 = const() {"value":1}
+  b_read_current:u64 = int.sub.wrap(b_read_remaining,b_read_one)
+  b_read_width:u64 = const() {"value":8}
+  b_read_delta:u64 = int.mul.wrap(b_read_current,b_read_width)
+  b_read_size_at:u64 = int.add.wrap(b_read_shape,b_read_delta)
+  b_read_original:u64 = call(b_read_s,b_read_size_at) {"function":"getw"}
+  b_read_selected:bool = compare.eq(b_read_current,b_read_axis)
+  b_read_size:u64 = select(b_read_selected,b_read_extent,b_read_original)
+  b_read_singleton:bool = compare.eq(b_read_size,b_read_one)
+  branch b_read_singleton b_loop(b_read_s,b_read_shape,b_read_strides,b_read_axis,b_read_extent,b_read_current,b_read_step) b_stride(b_read_s,b_read_shape,b_read_strides,b_read_axis,b_read_extent,b_read_current,b_read_step,b_read_delta,b_read_size)
+block b_stride(b_stride_s:mutbuf,b_stride_shape:u64,b_stride_strides:u64,b_stride_axis:u64,b_stride_extent:u64,b_stride_current:u64,b_stride_step:u64,b_stride_delta:u64,b_stride_size:u64)
+  b_stride_stride_at:u64 = int.add.wrap(b_stride_strides,b_stride_delta)
+  b_stride_stride:u64 = call(b_stride_s,b_stride_stride_at) {"function":"getw"}
+  b_stride_exact:bool = compare.eq(b_stride_stride,b_stride_step)
+  b_stride_next_step:u64 = int.mul.wrap(b_stride_step,b_stride_size)
+  branch b_stride_exact b_loop(b_stride_s,b_stride_shape,b_stride_strides,b_stride_axis,b_stride_extent,b_stride_current,b_stride_next_step) b_no()
+block b_yes()
+  b_yes_yes:u64 = const() {"value":1}
+  ret(b_yes_yes)
+block b_no()
+  b_no_no:u64 = const() {"value":0}
+  ret(b_no_no)
+end

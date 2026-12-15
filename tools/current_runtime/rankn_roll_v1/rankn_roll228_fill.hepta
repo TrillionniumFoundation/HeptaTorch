@@ -1,0 +1,45 @@
+fn rankn_roll228_fill(b_start_s:mutbuf,b_start_source:u64,b_start_output:u64,b_start_axis:u64,b_start_start:u64,b_start_flat:u64,b_start_raw:u64) -> (u64) effects(read,write,trap) entry(b_start)
+block b_start(b_start_s:mutbuf,b_start_source:u64,b_start_output:u64,b_start_axis:u64,b_start_start:u64,b_start_flat:u64,b_start_raw:u64)
+  b_start_available:u64 = call(b_start_s,b_start_source) {"function":"rankn_clone_common_available"}
+  b_start_zero:u64 = const() {"value":0}
+  b_start_ready:bool = compare.ne(b_start_available,b_start_zero)
+  branch b_start_ready b_metadata(b_start_s,b_start_source,b_start_output,b_start_axis,b_start_start,b_start_flat,b_start_raw,b_start_available) b_error(b_start_s)
+block b_metadata(b_metadata_s:mutbuf,b_metadata_source:u64,b_metadata_output:u64,b_metadata_axis:u64,b_metadata_start:u64,b_metadata_flat:u64,b_metadata_raw:u64,b_metadata_available:u64)
+  b_metadata_pointer:u64 = call(b_metadata_s,b_metadata_source) {"function":"dptr"}
+  b_metadata_field16:u64 = const() {"value":16}
+  b_metadata_data_at:u64 = int.add.wrap(b_metadata_pointer,b_metadata_field16)
+  b_metadata_data:u64 = call(b_metadata_s,b_metadata_data_at) {"function":"getw"}
+  b_metadata_field8:u64 = const() {"value":8}
+  b_metadata_count_at:u64 = int.add.wrap(b_metadata_pointer,b_metadata_field8)
+  b_metadata_count:u64 = call(b_metadata_s,b_metadata_count_at) {"function":"getw"}
+  b_metadata_zero:u64 = const() {"value":0}
+  jump b_loop(b_metadata_s,b_metadata_source,b_metadata_output,b_metadata_axis,b_metadata_start,b_metadata_flat,b_metadata_raw,b_metadata_available,b_metadata_data,b_metadata_count,b_metadata_zero)
+block b_loop(b_loop_s:mutbuf,b_loop_source:u64,b_loop_output:u64,b_loop_axis:u64,b_loop_start:u64,b_loop_flat:u64,b_loop_raw:u64,b_loop_available:u64,b_loop_data:u64,b_loop_count:u64,b_loop_index:u64)
+  b_loop_more:bool = compare.lt(b_loop_index,b_loop_count)
+  branch b_loop_more b_offset(b_loop_s,b_loop_source,b_loop_output,b_loop_axis,b_loop_start,b_loop_flat,b_loop_raw,b_loop_available,b_loop_data,b_loop_count,b_loop_index) b_done()
+block b_offset(b_offset_s:mutbuf,b_offset_source:u64,b_offset_output:u64,b_offset_axis:u64,b_offset_start:u64,b_offset_flat:u64,b_offset_raw:u64,b_offset_available:u64,b_offset_data:u64,b_offset_count:u64,b_offset_index:u64)
+  b_offset_encoded:u64 = call(b_offset_s,b_offset_source,b_offset_index,b_offset_axis,b_offset_start,b_offset_flat,b_offset_available) {"function":"rankn_roll228_offset"}
+  b_offset_zero:u64 = const() {"value":0}
+  b_offset_valid:bool = compare.ne(b_offset_encoded,b_offset_zero)
+  branch b_offset_valid b_element(b_offset_s,b_offset_source,b_offset_output,b_offset_axis,b_offset_start,b_offset_flat,b_offset_raw,b_offset_available,b_offset_data,b_offset_count,b_offset_index,b_offset_encoded) b_error(b_offset_s)
+block b_element(b_element_s:mutbuf,b_element_source:u64,b_element_output:u64,b_element_axis:u64,b_element_start:u64,b_element_flat:u64,b_element_raw:u64,b_element_available:u64,b_element_data:u64,b_element_count:u64,b_element_index:u64,b_element_encoded:u64)
+  b_element_one:u64 = const() {"value":1}
+  b_element_relative:u64 = int.sub.wrap(b_element_encoded,b_element_one)
+  b_element_dtype:u64 = call(b_element_s,b_element_source) {"function":"tensor_dtype"}
+  b_element_width:u64 = call(b_element_dtype) {"function":"dtype_width"}
+  b_element_delta:u64 = int.mul.wrap(b_element_relative,b_element_width)
+  b_element_at:u64 = int.add.wrap(b_element_data,b_element_delta)
+  b_element_word:u64 = call(b_element_s,b_element_at,b_element_width) {"function":"typed_load"}
+  b_element_stored:u64 = call(b_element_s,b_element_output,b_element_index,b_element_word,b_element_raw) {"function":"rankn_flip_rawbool_store"}
+  b_element_zero:u64 = const() {"value":0}
+  b_element_complete:bool = compare.ne(b_element_stored,b_element_zero)
+  b_element_next:u64 = int.add.wrap(b_element_index,b_element_one)
+  branch b_element_complete b_loop(b_element_s,b_element_source,b_element_output,b_element_axis,b_element_start,b_element_flat,b_element_raw,b_element_available,b_element_data,b_element_count,b_element_next) b_error(b_element_s)
+block b_done()
+  b_done_one:u64 = const() {"value":1}
+  ret(b_done_one)
+block b_error(b_error_s:mutbuf)
+  b_error_status:u64 = const() {"value":9}
+  b_error_refused:u64 = call(b_error_s,b_error_status) {"function":"terror"}
+  ret(b_error_refused)
+end

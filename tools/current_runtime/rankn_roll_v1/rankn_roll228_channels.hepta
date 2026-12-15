@@ -1,0 +1,59 @@
+fn rankn_roll228_channels(b_start_s:mutbuf,b_start_source:u64,b_start_axis:u64,b_start_extent:u64) -> (u64) effects(read,write,trap) entry(b_start)
+block b_start(b_start_s:mutbuf,b_start_source:u64,b_start_axis:u64,b_start_extent:u64)
+  b_start_pointer:u64 = call(b_start_s,b_start_source) {"function":"dptr"}
+  b_start_rank:u64 = call(b_start_s,b_start_pointer) {"function":"getw"}
+  b_start_four:u64 = const() {"value":4}
+  b_start_five:u64 = const() {"value":5}
+  b_start_rank4:bool = compare.eq(b_start_rank,b_start_four)
+  b_start_rank5:bool = compare.eq(b_start_rank,b_start_five)
+  b_start_allowed:bool = bool.or(b_start_rank4,b_start_rank5)
+  branch b_start_allowed b_prepare(b_start_s,b_start_source,b_start_axis,b_start_extent,b_start_rank) b_no()
+block b_prepare(b_prepare_s:mutbuf,b_prepare_source:u64,b_prepare_axis:u64,b_prepare_extent:u64,b_prepare_rank:u64)
+  b_prepare_shape:u64 = call(b_prepare_s,b_prepare_source) {"function":"rankn_shape_base"}
+  b_prepare_strides:u64 = call(b_prepare_s,b_prepare_source) {"function":"rankn_stride_base"}
+  b_prepare_width:u64 = const() {"value":8}
+  b_prepare_channel_at:u64 = int.add.wrap(b_prepare_strides,b_prepare_width)
+  b_prepare_channel_stride:u64 = call(b_prepare_s,b_prepare_channel_at) {"function":"getw"}
+  b_prepare_zero:u64 = const() {"value":0}
+  b_prepare_nonzero:bool = compare.ne(b_prepare_channel_stride,b_prepare_zero)
+  branch b_prepare_nonzero b_loop(b_prepare_s,b_prepare_shape,b_prepare_strides,b_prepare_axis,b_prepare_extent,b_prepare_rank,b_prepare_channel_stride,b_prepare_zero,b_prepare_zero) b_no()
+block b_loop(b_loop_s:mutbuf,b_loop_shape:u64,b_loop_strides:u64,b_loop_axis:u64,b_loop_extent:u64,b_loop_rank:u64,b_loop_cstride:u64,b_loop_index:u64,b_loop_lower:u64)
+  b_loop_more:bool = compare.lt(b_loop_index,b_loop_rank)
+  branch b_loop_more b_axis(b_loop_s,b_loop_shape,b_loop_strides,b_loop_axis,b_loop_extent,b_loop_rank,b_loop_cstride,b_loop_index,b_loop_lower) b_yes()
+block b_axis(b_axis_s:mutbuf,b_axis_shape:u64,b_axis_strides:u64,b_axis_axis:u64,b_axis_extent:u64,b_axis_rank:u64,b_axis_cstride:u64,b_axis_index:u64,b_axis_lower:u64)
+  b_axis_zero:u64 = const() {"value":0}
+  b_axis_one:u64 = const() {"value":1}
+  b_axis_first:bool = compare.eq(b_axis_index,b_axis_zero)
+  b_axis_last:u64 = int.sub.wrap(b_axis_rank,b_axis_one)
+  b_axis_final:bool = compare.eq(b_axis_index,b_axis_last)
+  b_axis_reversed:u64 = int.sub.wrap(b_axis_rank,b_axis_index)
+  b_axis_rest:u64 = select(b_axis_final,b_axis_zero,b_axis_reversed)
+  b_axis_current:u64 = select(b_axis_first,b_axis_one,b_axis_rest)
+  b_axis_width:u64 = const() {"value":8}
+  b_axis_delta:u64 = int.mul.wrap(b_axis_current,b_axis_width)
+  b_axis_size_at:u64 = int.add.wrap(b_axis_shape,b_axis_delta)
+  b_axis_original:u64 = call(b_axis_s,b_axis_size_at) {"function":"getw"}
+  b_axis_selected:bool = compare.eq(b_axis_current,b_axis_axis)
+  b_axis_size:u64 = select(b_axis_selected,b_axis_extent,b_axis_original)
+  b_axis_stride_at:u64 = int.add.wrap(b_axis_strides,b_axis_delta)
+  b_axis_stride:u64 = call(b_axis_s,b_axis_stride_at) {"function":"getw"}
+  b_axis_nonempty:bool = compare.ne(b_axis_size,b_axis_zero)
+  b_axis_ordered:bool = compare.ge(b_axis_stride,b_axis_lower)
+  b_axis_valid:bool = bool.and(b_axis_nonempty,b_axis_ordered)
+  branch b_axis_valid b_ambiguity(b_axis_s,b_axis_shape,b_axis_strides,b_axis_axis,b_axis_extent,b_axis_rank,b_axis_cstride,b_axis_index,b_axis_lower,b_axis_current,b_axis_size,b_axis_stride) b_no()
+block b_ambiguity(b_ambiguity_s:mutbuf,b_ambiguity_shape:u64,b_ambiguity_strides:u64,b_ambiguity_axis:u64,b_ambiguity_extent:u64,b_ambiguity_rank:u64,b_ambiguity_cstride:u64,b_ambiguity_index:u64,b_ambiguity_lower:u64,b_ambiguity_current:u64,b_ambiguity_size:u64,b_ambiguity_stride:u64)
+  b_ambiguity_zero:u64 = const() {"value":0}
+  b_ambiguity_batch:bool = compare.eq(b_ambiguity_current,b_ambiguity_zero)
+  b_ambiguity_same:bool = compare.eq(b_ambiguity_lower,b_ambiguity_cstride)
+  b_ambiguity_ambiguous:bool = bool.and(b_ambiguity_batch,b_ambiguity_same)
+  b_ambiguity_one:u64 = const() {"value":1}
+  b_ambiguity_next:u64 = int.add.wrap(b_ambiguity_index,b_ambiguity_one)
+  b_ambiguity_new_lower:u64 = int.mul.wrap(b_ambiguity_stride,b_ambiguity_size)
+  branch b_ambiguity_ambiguous b_no() b_loop(b_ambiguity_s,b_ambiguity_shape,b_ambiguity_strides,b_ambiguity_axis,b_ambiguity_extent,b_ambiguity_rank,b_ambiguity_cstride,b_ambiguity_next,b_ambiguity_new_lower)
+block b_yes()
+  b_yes_yes:u64 = const() {"value":1}
+  ret(b_yes_yes)
+block b_no()
+  b_no_no:u64 = const() {"value":0}
+  ret(b_no_no)
+end

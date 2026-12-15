@@ -1,0 +1,42 @@
+fn rankn_roll228_rawbool(b_start_s:mutbuf,b_start_source:u64,b_start_axis:u64,b_start_start:u64,b_start_flat:u64,b_start_format:u64) -> (u64) effects(read,write,trap) entry(b_start)
+block b_start(b_start_s:mutbuf,b_start_source:u64,b_start_axis:u64,b_start_start:u64,b_start_flat:u64,b_start_format:u64)
+  b_start_zero:u64 = const() {"value":0}
+  b_start_flattened:bool = compare.ne(b_start_flat,b_start_zero)
+  branch b_start_flattened b_flat(b_start_s,b_start_source,b_start_start) b_explicit(b_start_s,b_start_source,b_start_axis,b_start_start,b_start_format)
+block b_flat(b_flat_s:mutbuf,b_flat_source:u64,b_flat_start:u64)
+  b_flat_zero:u64 = const() {"value":0}
+  b_flat_nonzero:bool = compare.ne(b_flat_start,b_flat_zero)
+  b_flat_none:u64 = const() {"value":18446744073709551615}
+  b_flat_contiguous:u64 = call(b_flat_s,b_flat_source,b_flat_none,b_flat_zero) {"function":"rankn_roll228_contiguous"}
+  b_flat_one:u64 = const() {"value":1}
+  b_flat_dense:bool = compare.eq(b_flat_contiguous,b_flat_one)
+  b_flat_raw:bool = bool.and(b_flat_nonzero,b_flat_dense)
+  b_flat_result:u64 = select(b_flat_raw,b_flat_one,b_flat_zero)
+  ret(b_flat_result)
+block b_explicit(b_explicit_s:mutbuf,b_explicit_source:u64,b_explicit_axis:u64,b_explicit_start:u64,b_explicit_format:u64)
+  b_explicit_zero:u64 = const() {"value":0}
+  b_explicit_axis_zero:bool = compare.eq(b_explicit_axis,b_explicit_zero)
+  b_explicit_regular:bool = compare.eq(b_explicit_format,b_explicit_zero)
+  b_explicit_potential:bool = bool.and(b_explicit_axis_zero,b_explicit_regular)
+  branch b_explicit_potential b_rank(b_explicit_s,b_explicit_source,b_explicit_axis,b_explicit_start) b_no()
+block b_rank(b_rank_s:mutbuf,b_rank_source:u64,b_rank_axis:u64,b_rank_start:u64)
+  b_rank_pointer:u64 = call(b_rank_s,b_rank_source) {"function":"dptr"}
+  b_rank_rank:u64 = call(b_rank_s,b_rank_pointer) {"function":"getw"}
+  b_rank_one:u64 = const() {"value":1}
+  b_rank_rank1:bool = compare.eq(b_rank_rank,b_rank_one)
+  b_rank_zero:u64 = const() {"value":0}
+  b_rank_no_shift:bool = compare.eq(b_rank_start,b_rank_zero)
+  b_rank_skipped:bool = bool.and(b_rank_rank1,b_rank_no_shift)
+  branch b_rank_skipped b_no() b_slices(b_rank_s,b_rank_source,b_rank_axis,b_rank_start)
+block b_slices(b_slices_s:mutbuf,b_slices_source:u64,b_slices_axis:u64,b_slices_start:u64)
+  b_slices_shape:u64 = call(b_slices_s,b_slices_source) {"function":"rankn_shape_base"}
+  b_slices_size:u64 = call(b_slices_s,b_slices_shape) {"function":"getw"}
+  b_slices_tail:u64 = int.sub.wrap(b_slices_size,b_slices_start)
+  b_slices_first:u64 = call(b_slices_s,b_slices_source,b_slices_axis,b_slices_tail) {"function":"rankn_roll228_contiguous"}
+  b_slices_second:u64 = call(b_slices_s,b_slices_source,b_slices_axis,b_slices_start) {"function":"rankn_roll228_contiguous"}
+  b_slices_both:u64 = bit.and(b_slices_first,b_slices_second)
+  ret(b_slices_both)
+block b_no()
+  b_no_zero:u64 = const() {"value":0}
+  ret(b_no_zero)
+end

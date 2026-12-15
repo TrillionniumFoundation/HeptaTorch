@@ -1,0 +1,50 @@
+fn rankn_roll228_tensor(b_start_r:readbuf,b_start_s:mutbuf,b_start_source:u64,b_start_payload:u64,b_start_nshifts:u64,b_start_ndims:u64) -> (u64) effects(read,write,trap) entry(b_start)
+block b_start(b_start_r:readbuf,b_start_s:mutbuf,b_start_source:u64,b_start_payload:u64,b_start_nshifts:u64,b_start_ndims:u64)
+  b_start_admitted:u64 = call(b_start_r,b_start_s,b_start_source,b_start_payload,b_start_nshifts,b_start_ndims) {"function":"rankn_roll228_admit"}
+  b_start_one:u64 = const() {"value":1}
+  b_start_allowed:bool = compare.eq(b_start_admitted,b_start_one)
+  branch b_start_allowed b_choose(b_start_r,b_start_s,b_start_source,b_start_payload,b_start_nshifts,b_start_ndims) b_zero()
+block b_choose(b_choose_r:readbuf,b_choose_s:mutbuf,b_choose_source:u64,b_choose_payload:u64,b_choose_nshifts:u64,b_choose_ndims:u64)
+  b_choose_zero:u64 = const() {"value":0}
+  b_choose_flat:bool = compare.eq(b_choose_ndims,b_choose_zero)
+  branch b_choose_flat b_flat(b_choose_r,b_choose_s,b_choose_source,b_choose_payload) b_loop(b_choose_r,b_choose_s,b_choose_source,b_choose_payload,b_choose_nshifts,b_choose_zero,b_choose_source)
+block b_flat(b_flat_r:readbuf,b_flat_s:mutbuf,b_flat_source:u64,b_flat_payload:u64)
+  b_flat_shift:u64 = call(b_flat_r,b_flat_payload) {"function":"getr"}
+  b_flat_pointer:u64 = call(b_flat_s,b_flat_source) {"function":"dptr"}
+  b_flat_width:u64 = const() {"value":8}
+  b_flat_at:u64 = int.add.wrap(b_flat_pointer,b_flat_width)
+  b_flat_count:u64 = call(b_flat_s,b_flat_at) {"function":"getw"}
+  b_flat_encoded:u64 = call(b_flat_s,b_flat_count,b_flat_shift) {"function":"rankn_roll228_start"}
+  b_flat_one:u64 = const() {"value":1}
+  b_flat_start:u64 = int.sub.wrap(b_flat_encoded,b_flat_one)
+  b_flat_zero:u64 = const() {"value":0}
+  b_flat_root:u64 = call(b_flat_s,b_flat_source,b_flat_zero,b_flat_start,b_flat_one) {"function":"rankn_roll228_single"}
+  b_flat_made:bool = compare.ne(b_flat_root,b_flat_zero)
+  branch b_flat_made b_wrap(b_flat_s,b_flat_source,b_flat_root) b_zero()
+block b_wrap(b_wrap_s:mutbuf,b_wrap_source:u64,b_wrap_root:u64)
+  b_wrap_output:u64 = call(b_wrap_s,b_wrap_source,b_wrap_root) {"function":"rankn_roll228_wrap"}
+  ret(b_wrap_output)
+block b_loop(b_loop_r:readbuf,b_loop_s:mutbuf,b_loop_source:u64,b_loop_payload:u64,b_loop_nshifts:u64,b_loop_index:u64,b_loop_current:u64)
+  b_loop_more:bool = compare.lt(b_loop_index,b_loop_nshifts)
+  branch b_loop_more b_copy(b_loop_r,b_loop_s,b_loop_source,b_loop_payload,b_loop_nshifts,b_loop_index,b_loop_current) b_done(b_loop_current)
+block b_copy(b_copy_r:readbuf,b_copy_s:mutbuf,b_copy_source:u64,b_copy_payload:u64,b_copy_nshifts:u64,b_copy_index:u64,b_copy_current:u64)
+  b_copy_output:u64 = call(b_copy_r,b_copy_s,b_copy_current,b_copy_payload,b_copy_nshifts,b_copy_index) {"function":"rankn_roll228_wire_single"}
+  b_copy_zero:u64 = const() {"value":0}
+  b_copy_made:bool = compare.ne(b_copy_output,b_copy_zero)
+  branch b_copy_made b_release_gate(b_copy_r,b_copy_s,b_copy_source,b_copy_payload,b_copy_nshifts,b_copy_index,b_copy_current,b_copy_output) b_zero()
+block b_release_gate(b_release_gate_r:readbuf,b_release_gate_s:mutbuf,b_release_gate_source:u64,b_release_gate_payload:u64,b_release_gate_nshifts:u64,b_release_gate_index:u64,b_release_gate_current:u64,b_release_gate_output:u64)
+  b_release_gate_intermediate:bool = compare.ne(b_release_gate_current,b_release_gate_source)
+  b_release_gate_one:u64 = const() {"value":1}
+  b_release_gate_next:u64 = int.add.wrap(b_release_gate_index,b_release_gate_one)
+  branch b_release_gate_intermediate b_release(b_release_gate_r,b_release_gate_s,b_release_gate_source,b_release_gate_payload,b_release_gate_nshifts,b_release_gate_next,b_release_gate_current,b_release_gate_output) b_loop(b_release_gate_r,b_release_gate_s,b_release_gate_source,b_release_gate_payload,b_release_gate_nshifts,b_release_gate_next,b_release_gate_output)
+block b_release(b_release_r:readbuf,b_release_s:mutbuf,b_release_source:u64,b_release_payload:u64,b_release_nshifts:u64,b_release_index:u64,b_release_current:u64,b_release_output:u64)
+  b_release_released:u64 = call(b_release_s,b_release_current) {"function":"rankn_roll228_drop"}
+  b_release_one:u64 = const() {"value":1}
+  b_release_complete:bool = compare.eq(b_release_released,b_release_one)
+  branch b_release_complete b_loop(b_release_r,b_release_s,b_release_source,b_release_payload,b_release_nshifts,b_release_index,b_release_output) b_zero()
+block b_done(b_done_output:u64)
+  ret(b_done_output)
+block b_zero()
+  b_zero_zero:u64 = const() {"value":0}
+  ret(b_zero_zero)
+end
