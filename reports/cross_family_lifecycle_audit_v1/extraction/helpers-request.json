@@ -1,0 +1,16 @@
+{
+  "host": "desktop",
+  "executable": "/usr/bin/python3.12",
+  "args": [
+    "-I",
+    "-S",
+    "-B",
+    "-c",
+    "import hashlib,json,re\nfrom pathlib import Path\nbase=Path(\"/data/heptatorch-1b03-cross-family-audit-v1\")\nsource_index=json.loads((base/\"index.json\").read_text())\nout=base/\"helpers\";out.mkdir(exist_ok=False)\nresult={}\nfor family in (\"2071\",\"2077\"):\n info=source_index[\"sources\"][family];raw=Path(info[\"path\"]).read_bytes();assert hashlib.sha256(raw).hexdigest()==info[\"sha256\"]\n fs={m[1].decode():m[0] for m in re.finditer(rb\"^fn ([A-Za-z_][A-Za-z_0-9]*)\\([^\\n]* entry\\([A-Za-z_][A-Za-z_0-9]*\\)\\n.*?^end\\n\",raw,re.M|re.S)}\n assert len(fs)==info[\"functions\"],(family,len(fs))\n prefixes=(\"tb220_\",\"tb221_\") if family==\"2071\" else (\"typed_autograd217_\",\"tad218_\")\n folder=out/family;folder.mkdir()\n selected={name:body for name,body in fs.items() if name.startswith(prefixes)}\n result[family]={}\n for name,body in selected.items():\n  (folder/(name+\".hepta\")).write_bytes(body)\n  result[family][name]=dict(bytes=len(body),sha256=hashlib.sha256(body).hexdigest())\n assert hashlib.sha256(Path(info[\"path\"]).read_bytes()).hexdigest()==info[\"sha256\"]\n(out/\"index.json\").write_text(json.dumps(result,indent=2,sort_keys=True)+\"\\n\")\nprint(json.dumps(result,sort_keys=True))\n"
+  ],
+  "idempotency_key": "heptatorch-1b03-cross-family-private-helpers-extract-v1",
+  "timeout_seconds": 600,
+  "cpu_quota_percent": 100,
+  "memory_max_bytes": 2147483648,
+  "nice": 10
+}
