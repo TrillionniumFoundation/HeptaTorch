@@ -1,0 +1,55 @@
+name: Read original nested training failure evidence
+on:
+  push:
+    branches:
+      - main
+      - hia/continuation-20261215
+    paths:
+      - .github/workflows/hia-nested-options-diagnose.yml
+      - tools/diagnostics/nested_options_artifact49594501111.py
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: hia-nested-options-original-failure-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  read-exact-failed-run:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Check out the read-only artifact inspector
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+          filter: blob:none
+          sparse-checkout: |
+            tools/diagnostics
+            .github/workflows
+
+      - name: Verify exact original artifact and print selected failure evidence
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python3.12 -I -S -B tools/diagnostics/nested_options_artifact49594501111.py --output "$RUNNER_TEMP/hia-nested-options-original-failure"
+
+      - name: Retain selected original streams and verification receipt
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: hia-nested-options-original-failure-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/hia-nested-options-original-failure/selected
+          if-no-files-found: error
+          compression-level: 6
+          retention-days: 14
+
+      - name: Record diagnostic scope
+        if: success()
+        run: |
+          printf '%s\n' 'Verified and read original failed run 49594501111, artifact 16908558765, SHA-256 3b8abf8b90267608623aac1aaceedfc9ae8c72e84a7f1a6972184b0b298cca65. This workflow only diagnoses retained evidence; it does not re-run numerical tests or requalify the failed run.' >> "$GITHUB_STEP_SUMMARY"
