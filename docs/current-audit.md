@@ -2,6 +2,18 @@
 
 完整目标由 [full-acceptance.json](../compatibility/full-acceptance.json) 固定。默认应用仍是已独立验收的 800 函数／15 单元；后继函数数表示内部源码规模，不是已完成的 PyTorch 声明数。当前完整原生声明、导数和系统合同闭合数仍为 **0／2,590、0／688、0／17**。
 
+## Bool转置复制最小HIA修复与新冷构建（提交批次186）
+
+新候选 [transpose_copy168_bool2044_v1](../tools/current_runtime/transpose_copy168_bool2044_v1/README.md) 为6,413,558字节、SHA256 `7658d895045f6e1ea2b57c6814a1defffacb865be81cb7f939bc58c187ee069a`。只将 `rankn_transpose_copy_dense` 的新输出Bool字节规范为0或1；输入原字节、非Bool路径、空张量早返回、geometry/Version/Owner路径均保留。两份完整聚合的正逆与2,043个其他函数逐字相等已经双路复核，其中包括此前已实际通过官方参考的自动梯度caller。相同轴的非空Bool仍走复制路径，因此也规范新输出。原480处官方差异及原72计划均保留。
+
+[双冷构建工作流](../.github/workflows/transpose2044-bool-copy-cold.yml)使用原固定工具链和资源限制，分别生成37新对象及一次link，逐字比较117件完整产物及独立文件身份。15件源码、11个Python模块的实际语法检查和HIA正式解析仍由新CI执行。工作流只使用自身及18件明确输入作为push触发；所有执行步骤保留完整来源逆像。**新ELF身份尚未知；未预填旧ELF，也未宣称新原生或数值通过。** [完整源码、构建来源与独立复核](../evidence/transpose2044-bool-copy-source-v1/README.md)记录这一边界。
+
+新原生门保留72配方、144生命周期、16协议控制和全部17字段比较。整数坐标模型只调整Bool新输出预期；原计划与原官方参考不修改。V8独立坐标枚举重现72个旧模型并确认恰10个非空Bool输出变化、其余62个不变；这只是模型检查。`freeze_entry.py`必须接收新冷构建实际ELF的SHA与长度，且只绑定三个身份常量；后续同一新映像必须再通过转置和原4+独立12自动梯度检查。
+
+独立12首跑 [49428975748](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/49428975748) 在step4的Python AST阶段发现replay.py第155行 `__debug__and` 缺少空格；源码复查也发现derive.py第69行同型错误。derive、cold、native12、replay12和执行后回绑均未运行，不能记为原生或数值失败/成功。已保存原日志、API和实际失败，两处词法修正正在推进；12/168/588/564/9588分母和完整官方原行不变。原四例工作流在同一185提交上再次实际完成success（49428975568／job152148797293），新的12结果仍待取得。
+
+默认800／15及完整合同0／2590、0／688、0／17保持不变。
+
 ## 独立十二例原生入口与转置Bool真实失败定位（提交批次185）
 
 [新的12例工作流](../.github/workflows/typed-autograd217-boundary12.yml)固定40件输入，先实际解析28个Python模块并完整重建15件运行源码，再为c068源码／97fa映像做一次37对象冷构建和link，执行12个原生生命周期并完整回放原始帧、Owner、8表和17字段。计划分母为168帧／588 Owner／168检查点／564快照／9588字段；实际新结果尚待取得。此前成功官方运行49412348185的12条完整JSON原行保持420122字节，ROOT对原530031字节日志逐字复算相等。新门执行独立derived目录，恰有15件运行源码，不把仓库其他来源记录混入运行集合；不会重新执行原四例或新Torch。所有原始结果、失败、40源和117产物执行后重读，并完整封存。[源全文、最小census修正和独立审阅](../evidence/typed-autograd217-boundary12-ci-v1/README.md)固定全部输入与完整正逆。
