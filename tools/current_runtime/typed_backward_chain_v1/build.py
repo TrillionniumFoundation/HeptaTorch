@@ -11,8 +11,8 @@ import types
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
-SOURCE_SHA = "3b58cab4fad1793e15bbd62815c35ec44884972f6656598db9e404fa7b910604"
-COMPOSER_SHA = "d5b514d1e314f895e57097e0461bd159731d9dfbec721723b7b8104f03cdac57"
+SOURCE_SHA = "3ccf2f4fe3d65179213d76ce161c9f3be2df52baffc017bbac2ec763f18f5296"
+COMPOSER_SHA = "32ff9c7b50db1669056c02f490c1b3f41cc34a30d573cb852508dccb9ea87823"
 PREFIX = "hiatback221"
 PINNED = {
     "tests/typed_backward_combined_v1/build_binding.py": "e1a415409fe79cf39254e6e8ec4d66ff7933136d7487ebc94603be98f75cfe18",
@@ -55,7 +55,7 @@ def current_inventory(repository):
     result = {str(p): identity(p) for p in sorted(paths)}
     for name, pin in PINNED.items():
         need(result[str(repository / name)]["sha256"] == pin, "fixed complete build dependency")
-    need(result[str(HERE / "compose.py")]["sha256"] == COMPOSER_SHA, "entire fixed2067 composer")
+    need(result[str(HERE / "compose.py")]["sha256"] == COMPOSER_SHA, "entire fixed2069 composer")
     return result
 
 def main():
@@ -91,31 +91,33 @@ def main():
                        cwd=repository, check=True)
     run(HERE / "compose.py", ["--parent", parent, "--output", output / "composed"])
     admission = json.loads((output / "composed/source-admission.json").read_bytes())
-    need(admission["functions"] == 2067 and admission["source_sha256"] == SOURCE_SHA
-         and admission["complete_parent_inverse"] and admission["unchanged_parent_functions"] == 2040,
-         "complete exact2067 source and whole2043 inverse")
+    need(admission["functions"] == 2069 and admission["source_sha256"] == SOURCE_SHA
+         and admission["complete_parent_inverse"] and admission["unchanged_parent_functions"] == 2039
+         and admission["complete_previous_source_inverse"]
+         and admission["previous_source_inverse"]["sha256"] == "3b58cab4fad1793e15bbd62815c35ec44884972f6656598db9e404fa7b910604",
+         "complete exact2069 source and whole2043 inverse")
     run(partition / "partition_portable.py", ["--runtime", output / "composed/aggregate.hepta",
         "--rng", partition / "rng03.hepta", "--owners", partition / "owners.hepta",
-        "--name", "typed-backward-chain2067-v1", "--prefix", PREFIX, "--output", output / "source"])
+        "--name", "typed-backward-chain2069-v1", "--prefix", PREFIX, "--output", output / "source"])
     run(repository / "tools/current_runtime/linker_input32_v1/portable.py", [
         "--manifest", output / "source/manifest.json", "--source-root", output / "source",
         "--compiler", native_tools["compiler"], "--linker", native_tools["linker"],
         "--output", output / "native"])
     report = json.loads((output / "native/build.json").read_bytes())
-    need(report["status"] == "PASS_NATIVE_BUILD_ONLY" and report["functions"] == 2067
+    need(report["status"] == "PASS_NATIVE_BUILD_ONLY" and report["functions"] == 2069
          and report["units_planned"] == 38 and report["source_sha256"] == SOURCE_SHA
          and report["objects_reused"] is False and report["all_inputs_unchanged"] is True,
-         "fresh complete 2067-function, 38-unit native build")
+         "fresh complete 2069-function, 38-unit native build")
     need(current_inventory(repository) == inventory, "all complete authoring and build sources unchanged")
     need(reader.bind_current(parent.parent / "build.json", parent.parent / "heptatorch") == parent_binding,
          "complete actual common2043 ancestry unchanged")
     artifact_name = "tests/native_extensions_v3/cold_pair.py"
-    artifacts_reader = load(HERE / "artifact_binding.py", "118901dfa974a4e21c7e5131750da8240e9cd386cd0aab326d8024c6cec9ce92", "complete_38_unit_artifact_reader")
+    artifacts_reader = load(HERE / "artifact_binding.py", "5625e696bb5ca77f86535eb17da264f4ae8afe412cac6b8ab1b0234a99826bcf", "complete_38_unit_artifact_reader")
     artifact_derivation = artifacts_reader.basis_check(repository)
-    artifacts = artifacts_reader.bind(output / "native", 2067, PREFIX)
+    artifacts = artifacts_reader.bind(output / "native", 2069, PREFIX)
     need(len(artifacts["artifacts"]) == 120, "every actual source, object, stream and native tool")
     result = dict(schema="heptatorch.typed-backward-chain.cold-build.v1", status="PASS_NATIVE_BUILD_ONLY",
-        source_sha256=SOURCE_SHA, native_sha256=report["native_sha256"], functions=2067, units=38,
+        source_sha256=SOURCE_SHA, native_sha256=report["native_sha256"], functions=2069, units=38,
         repository=str(repository), source_files=inventory, source_admission=admission,
         parent_build_directory=str(parent.parent), parent_binding=parent_binding,
         complete_native_artifacts=artifacts, artifact_reader_derivation=artifact_derivation,

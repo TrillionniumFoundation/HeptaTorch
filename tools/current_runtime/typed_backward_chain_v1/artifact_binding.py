@@ -17,7 +17,7 @@ import sys
 
 COMPILER_SHA = "b1c851a0896fa6071f800e1146c3c27d0c6cf85059e9a6281b46d42908a3f59f"
 LINKER_SHA = "8f3da261f5ef3924460897031a23ed1eb4d69cac9537e8da87a6cea738cf4417"
-PROFILES = {"typed2067": (2067, "hiatback221")}
+PROFILES = {"typed2069": (2069, "hiatback221")}
 CHUNK_BYTES = 1 << 20
 
 
@@ -173,7 +173,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ("first", "second", "output"):
         parser.add_argument("--" + name, type=Path, required=True)
-    parser.add_argument("--profile", choices=tuple(PROFILES), default="typed2067")
+    parser.add_argument("--profile", choices=tuple(PROFILES), default="typed2069")
     args = parser.parse_args()
     functions, prefix = PROFILES[args.profile]
     need(__debug__ and sys.flags.isolated and sys.flags.no_site and sys.dont_write_bytecode,
@@ -195,14 +195,14 @@ def main():
 if __name__ == "__main__":
     main()
 
-# BEGIN_TYPED2067_ARTIFACT_DERIVATION
+# BEGIN_TYPED2069_ARTIFACT_DERIVATION
 ORIGINAL_READER_SHA = "4c61a53e3a53efc3733301f20a7d5a6cdbbfb10eb53d7c62c9e3e21f2d737b58"
-DECLARED_EDITS = [["PROFILES = {\"integrated1952\": (1952, \"hiavjp210\")}","PROFILES = {\"typed2067\": (2067, \"hiatback221\")}",1],["report[\"units_planned\"] == 36","report[\"units_planned\"] == 38",1],["range(34)","range(36)",1],["len(report[\"processes\"]) == 37","len(report[\"processes\"]) == 39",1],["struct.pack(\"<3Q\", 36, 4, 0)","struct.pack(\"<3Q\", 38, 4, 0)",1],["units=36","units=38",2],["36-unit","38-unit",1],["default=\"integrated1952\"","default=\"typed2067\"",1]]
+DECLARED_EDITS = [["PROFILES = {\"integrated1952\": (1952, \"hiavjp210\")}","PROFILES = {\"typed2069\": (2069, \"hiatback221\")}",1],["report[\"units_planned\"] == 36","report[\"units_planned\"] == 38",1],["range(34)","range(36)",1],["len(report[\"processes\"]) == 37","len(report[\"processes\"]) == 39",1],["struct.pack(\"<3Q\", 36, 4, 0)","struct.pack(\"<3Q\", 38, 4, 0)",1],["units=36","units=38",2],["36-unit","38-unit",1],["default=\"integrated1952\"","default=\"typed2069\"",1]]
 def basis_check(repository):
     original = read(Path(repository) / "tests/native_extensions_v3/cold_pair.py")
     need(identity(original)["sha256"] == ORIGINAL_READER_SHA, "complete frozen 36-unit artifact reader")
     own = read(Path(__file__).resolve())
-    current = own.split(b"\n# BEGIN_TYPED2067_ARTIFACT_DERIVATION\n", 1)[0]
+    current = own.split(b"\n# BEGIN_TYPED2069_ARTIFACT_DERIVATION\n", 1)[0]
     for before, after, count in reversed(DECLARED_EDITS):
         need(current.count(after.encode()) == count, "exact declared 38-unit artifact adaptation")
         current = current.replace(after.encode(), before.encode())

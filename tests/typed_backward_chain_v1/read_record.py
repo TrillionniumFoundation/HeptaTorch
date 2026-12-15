@@ -12,7 +12,7 @@ def main():
  producer=X.producer_inventory();report_identity=support.identity(root/"report.json");report=json.loads((root/"report.json").read_bytes())
  support.need(report["schema"]=="heptatorch.typed-backward221.native148.v1"and report["status"]=="PASS_COMPLETE_TYPED_BACKWARD148_NATIVE"
      and report["native_sha256"]==report["build"]["native_sha256"] and report["source_sha256"]==build_binding.SOURCE_SHA and report["producers"]==producer,"exact qualified148 record")
- support.need(report["build"]["functions"]==2067 and report["build"]["complete_build_custody_rechecked"]and report["build"]["all_external_build_inputs_rechecked"]
+ support.need(report["build"]["functions"]==2069 and report["build"]["complete_build_custody_rechecked"]and report["build"]["all_external_build_inputs_rechecked"]
      and report["build"]["complete_parent_and_original_source_inverses_rechecked"]and report["reference"]["original_cases"]==148 and report["reference"]["wheel_members"]==12567
      and report["reference"]["complete_fresh_reference_custody"],"full complete build and actual reference custody")
  f=gate.framework(a.original_package);original=f.replay

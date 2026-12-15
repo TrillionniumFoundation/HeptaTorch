@@ -10,6 +10,7 @@ import stat
 HERE=Path(__file__).resolve().parent
 PARENT_SHA="d2dcab4179fcd712bcffe687687920227e40cc482f738e9a5e70043dc639518b"
 PARENT_FUNCTIONS=2043
+PREVIOUS_SOURCE_SHA="3b58cab4fad1793e15bbd62815c35ec44884972f6656598db9e404fa7b910604"
 PREFIX="tb221_"
 FUNCTION=re.compile(rb"^fn ([A-Za-z_][A-Za-z0-9_]*)\([^\n]*\n[\s\S]*?^end\n",re.M)
 CALL=re.compile(rb'("function"\s*:\s*")([A-Za-z_][A-Za-z0-9_]*)(")')
@@ -156,11 +157,50 @@ def compose(parent):
     need(inverse==before[old],"entire response inverse")
     added[new]=body
     edits[new]=dict(original=old,before=identity(before[old]),after=identity(body),complete_inverse=True)
+    old="dtype_original_graph_node_release";new="tb221_graph_node_release_ordered"
+    release_before=b"block b6(v37:mutbuf,v38:u64,v39:u64)\n"
+    release_after=b'''block b6(er0:mutbuf,er1:u64,er2:u64)
+  er3:u64 = const() {"value":200}
+  er4:u64 = int.add.wrap(er2,er3)
+  er5:u64 = call(er0,er4) {"function":"getw"}
+  er6:u64 = const() {"value":208}
+  er7:u64 = int.add.wrap(er2,er6)
+  er8:u64 = call(er0,er7) {"function":"getw"}
+  er9:u64 = bit.or(er5,er8)
+  er10:u64 = const() {"value":0}
+  er11:bool = compare.eq(er9,er10)
+  branch er11 release_tensor_before_parent(er0,er1,er2) release_order_error(er0)
+block release_tensor_before_parent(er12:mutbuf,er13:u64,er14:u64)
+  er15:u64 = call(er12,er13) {"function":"tensor_row_release"}
+  er16:u64 = const() {"value":1}
+  er17:bool = compare.eq(er15,er16)
+  branch er17 released_tensor_parent_edges_live(er12,er13,er14) release_order_error(er12)
+block release_order_error(er18:mutbuf)
+  er19:u64 = const() {"value":9}
+  er20:u64 = call(er18,er19) {"function":"terror"}
+  ret(er20)
+block released_tensor_parent_edges_live(v37:mutbuf,v38:u64,v39:u64)
+'''
+    later_before=b'  v99:u64 = call(v84,v85) {"function":"tensor_row_release"}\n'
+    later_after=b'  v99:u64 = const() {"value":1}\n'
+    body=rename(once(once(before[old],release_before,release_after),later_before,later_after),old,new)
+    inverse=rename(once(once(body,later_after,later_before),release_after,release_before),new,old)
+    need(inverse==before[old],"whole graph-node-release inverse with one checked pre-edge tensor release")
+    added[new]=body
+    edits[new]=dict(original=old,before=identity(before[old]),after=identity(body),complete_inverse=True,
+        explicit_replacements=[dict(before=release_before.decode(),after=release_after.decode()),
+            dict(before=later_before.decode(),after=later_after.decode())],
+        complete_live_tensor_validation_before_any_parent_edge_release=True,
+        public_and_incoming_references_must_both_be_zero=True,
+        parent_edge_saved_state_and_all_four_graph_owned_hold_release_bodies_unchanged=True,
+        post_tensor_release_parent_readers={name:dict(**identity(before[name]),body=before[name].decode())
+            for name in ("gradient_parent_count","graph_parent_at","graph_edge_enabled")})
     changed={}
     for name,alias in (
         ("u1542_rankn_adview_or_original_descriptor_valid","tb221_previous_descriptor_valid"),
         ("tensor_row_release","tb221_previous_tensor_row_release"),
         ("command","tb221_previous_command"),
+        ("dtype_original_graph_node_release","tb221_previous_graph_node_release"),
     ):
         added[alias]=rename(before[name],name,alias)
         need(rename(added[alias],alias,name)==before[name],"complete unchanged old shared body")
@@ -173,23 +213,45 @@ block start(s:mutbuf,node:u64)
 end
 '''
     changed["command"]=DISPATCH
-    need(len(added)==24 and len(changed)==3 and not set(added).intersection(before),"exact24 additions and3 shared gateways")
+    changed["dtype_original_graph_node_release"]=b'''fn dtype_original_graph_node_release(s:mutbuf,node:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,node:u64)
+  metadata:u64 = call(s,node) {"function":"tb221_metadata"}
+  zero:u64 = const() {"value":0}
+  tagged:bool = compare.ne(metadata,zero)
+  branch tagged ordered(s,node) previous(s,node)
+block ordered(os:mutbuf,on:u64)
+  result:u64 = call(os,on) {"function":"tb221_graph_node_release_ordered"}
+  ret(result)
+block previous(ps:mutbuf,pn:u64)
+  original_result:u64 = call(ps,pn) {"function":"tb221_previous_graph_node_release"}
+  ret(original_result)
+end
+'''
+    need(len(added)==26 and len(changed)==4 and not set(added).intersection(before),"exact26 additions and4 shared gateways")
     candidate=raw
     for name,body in changed.items():candidate=once(candidate,before[name],body)
     tail=b"".join(added.values());candidate+=tail
     after=functions(candidate)
-    need(len(after)==2067 and set(after)==set(before)|set(added),"entire2067 function population")
-    need({n for n in before if before[n]!=after[n]}==set(changed),"all2040 other parent bodies unchanged")
+    need(len(after)==2069 and set(after)==set(before)|set(added),"entire2069 function population")
+    need({n for n in before if before[n]!=after[n]}==set(changed),"all2039 other parent bodies unchanged")
     need(external(before)==external(after),"no new external runtime dependency")
     for name,body in {**changed,**added}.items():
         need(list(functions(body))==[name],"one complete HIA function");check_ssa(name,body)
     inverse=candidate[:-len(tail)]
     for name in changed:inverse=once(inverse,changed[name],before[name])
     need(inverse==raw,"complete byte-for-byte inverse of the entire2043 source")
+    previous=candidate
+    for name in ("tb221_graph_node_release_ordered","tb221_previous_graph_node_release"):
+        previous=once(previous,added[name],b"")
+    previous=once(previous,changed["dtype_original_graph_node_release"],before["dtype_original_graph_node_release"])
+    need(sha(previous)==PREVIOUS_SOURCE_SHA and len(functions(previous))==2067,
+         "entire exact previous2067 inverse; all old221 bodies, live validation and numerical paths unchanged")
     report=dict(schema="heptatorch.typed-backward-chain.source.v1",status="PASS_SOURCE_COMPOSITION_ONLY",
         parent_source_path=str(parent),parent_source=identity(raw),parent_functions=PARENT_FUNCTIONS,
         source_sha256=sha(candidate),source_bytes=len(candidate),functions=len(after),
         complete_parent_inverse=True,parent_inverse=identity(inverse),
+        complete_previous_source_inverse=True,previous_source_inverse=identity(previous),
+        previous_function_count=2067,previous_function_population={name:identity(body) for name,body in functions(previous).items()},
         unchanged_parent_functions=len(before)-len(changed),changed_functions=sorted(changed),
         added_functions=sorted(added),new_external_dependencies=[],
         parent_function_population={name:identity(body) for name,body in before.items()},
@@ -197,7 +259,8 @@ end
         shared_full_closures={name:dict(before=before[name].decode(),after=changed[name].decode(),
             before_identity=identity(before[name]),after_identity=identity(changed[name]),
             previous_alias={"command":"tb221_previous_command","tensor_row_release":"tb221_previous_tensor_row_release",
-                "u1542_rankn_adview_or_original_descriptor_valid":"tb221_previous_descriptor_valid"}[name])
+                "u1542_rankn_adview_or_original_descriptor_valid":"tb221_previous_descriptor_valid",
+                "dtype_original_graph_node_release":"tb221_previous_graph_node_release"}[name])
             for name in changed},
         derived_whole_body_inverses=edits,
         added_population={name:dict(**identity(body),
@@ -214,7 +277,9 @@ end
             real_leaf_gradient_binding=True,public_gradient_can_outlive_graph=True,
             fresh_gradient_preserves_complete_leaf_stride_vector=True,
             intermediate_tensors_privately_held_until_last_graph_edge_releases=True,
-            graph_owned_metadata_hold_bytes=64,graph_owned_metadata_descriptor_offset=272),
+            graph_owned_metadata_hold_bytes=64,graph_owned_metadata_descriptor_offset=272,
+            last_tagged_view_tensor_released_before_its_parent_edges=True,
+            normal_live_descriptor_and_chain_validation_unchanged=True),
         ssa_unique_definitions_and_all_branch_arities_checked=True,
         runtime_qualified=False,automatic_backward_qualified=False,full_pytorch_rewrite_complete=False)
     return candidate,report

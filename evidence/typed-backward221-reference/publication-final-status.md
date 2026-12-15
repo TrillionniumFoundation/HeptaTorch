@@ -1,0 +1,3 @@
+# Complete reference publication final status
+
+The exact original prepared commit64dc10cceba426ca6a6e68ad8ac7d69f6dedaf8e was pushed and read back from the original remote with the original empty branch lease. H job1a278ce0f84-10ced-1cd26 is authoritatively succeeded/exit0 with complete durable stdout/stderr. All eight original staged blob identities, the shared941 HEAD and index were rechecked unchanged. The earlier failed publication receipt remains unchanged. Commit9863e69c95355804a89d9818c7c4eb1242537aba merged those exact remote archive objects into the gates branch. Publication is complete; these are reference/custody and earlier-attempt bytes, not the later2067 native execution archive.

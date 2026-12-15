@@ -1,16 +1,16 @@
 #!/usr/bin/env python3
-"""Independent complete2067 build/source/120-artifact and2043 ancestry binding."""
+"""Independent complete2069 build/source/120-artifact and2043 ancestry binding."""
 import json
 from pathlib import Path
 import sys
 HERE=Path(__file__).resolve().parent
 sys.path.insert(0,str(HERE))
 import support
-SOURCE_SHA="3b58cab4fad1793e15bbd62815c35ec44884972f6656598db9e404fa7b910604"
+SOURCE_SHA="3ccf2f4fe3d65179213d76ce161c9f3be2df52baffc017bbac2ec763f18f5296"
 NATIVE_SHA=None  # Exact ELF comes from the fully rebound complete source-cold artifacts, never a parent ELF.
-BUILDER_SHA="62a04c7f5ca46bcae3ec0f91f04a591f6f92c07849fbc15a89d3ba74a78ae1b8"
-COMPOSER_SHA="d5b514d1e314f895e57097e0461bd159731d9dfbec721723b7b8104f03cdac57"
-ARTIFACT_SHA="118901dfa974a4e21c7e5131750da8240e9cd386cd0aab326d8024c6cec9ce92"
+BUILDER_SHA="200fb9021b57a868c9d4ca28d4651e0f0e517f974adc36077ea697c87d8eb317"
+COMPOSER_SHA="32ff9c7b50db1669056c02f490c1b3f41cc34a30d573cb852508dccb9ea87823"
+ARTIFACT_SHA="5625e696bb5ca77f86535eb17da264f4ae8afe412cac6b8ab1b0234a99826bcf"
 PARENT_READER_SHA="e1a415409fe79cf39254e6e8ec4d66ff7933136d7487ebc94603be98f75cfe18"
 def fixed(path,pin,name):
     support.need(support.identity(path)["sha256"]==pin,"whole frozen dependency: "+str(path))
@@ -25,7 +25,7 @@ def bind_current(build_report,binary):
     support.need(NATIVE_SHA is None or native_sha==NATIVE_SHA,"selected exact complete source-cold ELF")
     support.need(candidate["schema"]=="heptatorch.typed-backward-chain.cold-build.v1"and candidate["status"]=="PASS_NATIVE_BUILD_ONLY"
                  and candidate["source_sha256"]==SOURCE_SHA and candidate["native_sha256"]==native_sha
-                 and candidate["functions"]==2067 and candidate["units"]==38,"exact2067 complete candidate")
+                 and candidate["functions"]==2069 and candidate["units"]==38,"exact2069 complete candidate")
     repository=Path(candidate["repository"]).resolve(strict=True)
     builders=[Path(p)for p in candidate["source_files"]if p.endswith("/tools/current_runtime/typed_backward_chain_v1/build.py")]
     support.need(len(builders)==1,"one complete exact native builder")
@@ -43,14 +43,16 @@ def bind_current(build_report,binary):
     source,admission=composer.compose(parent_path/"runtime.hepta")
     support.need(source==(native/"runtime.hepta").read_bytes()and support.sha(source)==SOURCE_SHA
                  and admission==candidate["source_admission"]and admission["complete_parent_inverse"]
-                 and admission["unchanged_parent_functions"]==2040,"entire actual HIA and full2043 byte inverse")
+                 and admission["unchanged_parent_functions"]==2039 and admission["complete_previous_source_inverse"]
+                 and admission["previous_source_inverse"]["sha256"]=="3b58cab4fad1793e15bbd62815c35ec44884972f6656598db9e404fa7b910604",
+                 "entire actual HIA, full2043 inverse and whole prior2067 inverse")
     artifacts=fixed(package/"artifact_binding.py",ARTIFACT_SHA,"typed221_complete120_artifacts")
-    derivation=artifacts.basis_check(repository);actual=artifacts.bind(native,2067,"hiatback221")
+    derivation=artifacts.basis_check(repository);actual=artifacts.bind(native,2069,"hiatback221")
     support.need(actual==candidate["complete_native_artifacts"]and len(actual["artifacts"])==120
                  and derivation==candidate["artifact_reader_derivation"]and derivation["complete_inverse"],"all actual120 native/source/object/stream/tool artifacts")
     support.need(support.identity(binary)["sha256"]==native_sha and builder.current_inventory(repository)==inventory
                  and support.identity(candidate_path)==candidate_identity,"complete executable/input/candidate custody unchanged")
-    return dict(source_sha256=SOURCE_SHA,native_sha256=native_sha,functions=2067,units=38,
+    return dict(source_sha256=SOURCE_SHA,native_sha256=native_sha,functions=2069,units=38,
         candidate=candidate_identity,build_report=support.identity(report_path),complete_native_artifacts=actual,
         source_files=inventory,source_admission=admission,parent_binding=parent,artifact_reader_derivation=derivation,
         complete_build_custody_rechecked=True,all_external_build_inputs_rechecked=True,
@@ -65,9 +67,9 @@ def pair(first,second):
     outer=json.loads((first.parent/"candidate.json").read_bytes())
     builders=[Path(x)for x in outer["source_files"]if x.endswith("/tools/current_runtime/typed_backward_chain_v1/build.py")]
     module=fixed(builders[0].parent/"artifact_binding.py",ARTIFACT_SHA,"typed221_pair_all120")
-    raw_pair=module.check(first,second,2067,"hiatback221")
+    raw_pair=module.check(first,second,2069,"hiatback221")
     support.need(raw_pair["compared_files"]==120 and raw_pair["actual_artifacts_compared_byte_for_byte"]and raw_pair["shared_artifact_inodes_rejected"],"all120 actual independent artifact bytes")
-    return dict(schema="heptatorch.typed-backward221.complete-cold-pair.v1",status="PASS_COMPLETE2067_SOURCE_COLD_PAIR",
+    return dict(schema="heptatorch.typed-backward221.complete-cold-pair.v1",status="PASS_COMPLETE2069_SOURCE_COLD_PAIR",
         first=a,second=b,complete_raw_pair=raw_pair,source_sha256=SOURCE_SHA,native_sha256=a["native_sha256"],
         source_cold_identity_not_runtime_qualification=True,native_executed=False,full_pytorch_rewrite_complete=False)
 if __name__=="__main__":

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run the entire frozen136 automatic-backward gate on the exact chain2067 image."""
+"""Run the entire frozen136 automatic-backward gate on the exact chain2069 image."""
 import argparse
 import hashlib
 import json
@@ -73,10 +73,10 @@ ORIGINAL_FILES = {
         "git_blob_sha1": "7819cb36166f646b5b1223e0bd0fa7aa16efaee4"
     }
 }
-READER_SHA = "68b4847b301a4a827fe86dea402d21b312eacba4cebeeb77684b842936c9edee"
+READER_SHA = "3a32b6fcb04d81a3a3d581aaf98de598eef143207da1daa0e27a28252b46b36d"
 SUPERVISOR_SHA = "36e3432deac48085ba0586c85547cee8432d1533c5915238db2439b43dbca523"
 OLD_COUNT = b'report["build"]["functions"]==2012'
-NEW_COUNT = b'report["build"]["functions"]==2067'
+NEW_COUNT = b'report["build"]["functions"]==2069'
 
 def need(ok,message):
     if not ok:
@@ -115,13 +115,13 @@ def main():
         parser.add_argument("--"+name,type=Path,required=True)
     args=parser.parse_args()
     need(__debug__ and sys.flags.isolated and sys.flags.no_site and sys.flags.dont_write_bytecode,
-         "isolated complete2067 inherited136 adapter")
+         "isolated complete2069 inherited136 adapter")
     for name in ("original220","original_package","binary","build_report","reference","supervisor"):
         setattr(args,name,getattr(args,name).resolve(strict=True))
     original=whole_original(args.original220)
     reader=read(HERE/"build_binding.py")
     need(identity(reader)["sha256"]==READER_SHA and len(READER_SHA)==64,
-         "entire fixed complete2067 build reader")
+         "entire fixed complete2069 build reader")
     need(identity(read(args.supervisor))["sha256"]==SUPERVISOR_SHA,"whole original process supervisor")
     out=args.output.resolve()
     need(not out.is_relative_to(HERE) and not out.is_relative_to(args.original220),
@@ -129,14 +129,14 @@ def main():
     out.mkdir(parents=True,exist_ok=False)
     producer=out/"adapted-producer"
     producer.mkdir()
-    admitted=types.ModuleType("chain2067_complete_actual_cold_admission")
+    admitted=types.ModuleType("chain2069_complete_actual_cold_admission")
     admitted.__file__=str(HERE/"build_binding.py")
     exec(compile(reader,admitted.__file__,"exec",dont_inherit=True,optimize=0),admitted.__dict__)
     image=admitted.bind_current(args.build_report,args.binary)
-    need(image["functions"]==2067 and image["complete_build_custody_rechecked"]
+    need(image["functions"]==2069 and image["complete_build_custody_rechecked"]
          and image["all_external_build_inputs_rechecked"]
          and image["complete_parent_and_original_source_inverses_rechecked"],
-         "whole actual2067 source/native120 artifacts and entire2043 ancestry")
+         "whole actual2069 source/native120 artifacts and entire2043 ancestry")
     actual_elf=image["native_sha256"]
     need(len(actual_elf)==64 and all(c in "0123456789abcdef" for c in actual_elf),
          "actual complete cold ELF identity")
@@ -162,7 +162,7 @@ def main():
             stream.write(body)
     inventory={n:identity(b) for n,b in changed.items()}
     need(all(read(producer/n)==body for n,body in changed.items()),"complete exact staged adapter")
-    proof=dict(schema="heptatorch.chain2067.inherited136-adaptation.v1",
+    proof=dict(schema="heptatorch.chain2069.inherited136-adaptation.v1",
         original_commit=ORIGINAL_COMMIT,original_files={n:dict(**identity(b),git_blob_sha1=ORIGINAL_FILES[n]["git_blob_sha1"]) for n,b in original.items()},
         adapted_files=inventory,
         original_complete_build_reader=identity(reader),replaced_build_reader=identity(selected_reader),
@@ -179,7 +179,7 @@ def main():
         "--reference",str(args.reference),"--original-package",str(args.original_package),
         "--supervisor",str(args.supervisor),"--output",str(out/"actual")]
     dump(out/"request.json",dict(argv=command,cwd=str(args.supervisor.parents[1])))
-    result=dict(schema="heptatorch.chain2067.inherited136.v1",status="RUNNING",
+    result=dict(schema="heptatorch.chain2069.inherited136.v1",status="RUNNING",
         adaptation=identity(read(out/"adaptation.json")),original_cases=136,
         original_supported=120,original_refused=16,numerical_acceptance_inherited=False)
     try:
@@ -198,7 +198,7 @@ def main():
              and read(HERE/"build_binding.py")==reader
              and all(read(producer/n)==body for n,body in changed.items()),
              "all complete original and adapted producer bytes unchanged")
-        result.update(status="PASS_COMPLETE2067_INHERITED_AUTOMATIC136_AND_PHYSICAL_REPLAY",
+        result.update(status="PASS_COMPLETE2069_INHERITED_AUTOMATIC136_AND_PHYSICAL_REPLAY",
             source_sha256=observed["source_sha256"],native_sha256=observed["native_sha256"],
             actual_counts=observed["actual_counts"],frames=observed["frames"],
             owner_observations=observed["owner_observations"],ordered_events=observed["ordered_events"],
@@ -207,7 +207,7 @@ def main():
             scope="one op44 edge; finite seed; positive injective nonempty view; strict contiguous leaf; retain_graph=True",
             inherited_gate_uses_opcode220=True,full_pytorch_rewrite_complete=False)
     except BaseException as error:
-        result.update(status="FAIL_COMPLETE2067_INHERITED136",error_type=type(error).__name__,error=str(error))
+        result.update(status="FAIL_COMPLETE2069_INHERITED136",error_type=type(error).__name__,error=str(error))
         raise
     finally:
         dump(out/"report.json",result)
