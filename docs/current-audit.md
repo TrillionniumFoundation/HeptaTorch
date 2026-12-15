@@ -9,6 +9,16 @@
 
 
 
+## Saved AD叶20原始native／pure与ROOT全回放（提交批次236）
+
+[完整原件与27份源码](../evidence/typed-saved-adleaf228-native20-v1/README.md)保留原20native实际0、原pure实际0，以及原823正文／28022605字节。真实2136 ELF8232960字节绑定自身123 cold产物；20例／1320帧／4220 Owner／620控制，2670×17字段／5165有向关系，426404640字节解码Owner、41941440只读比较、433394880回滚比较均保留。
+
+ROOT逐体读全原归档、全部27源及68／77正文的两次失败档案，核整个cold报告和123产物身份；随后实际用未改pure reader重放所有帧／Owner／Saved／版本／八表／回滚／最终释放。a7342b实际0，新结果除明确的新物理输入观测外与原完整pure逻辑相等。当前28输入7138523字节绑定，27新源码实际Git全读。ROOT首次恢复因ENOSPC在pure之前失败，其原SDK保持；仅换有容量的新目录重做只读恢复，未跑HIA或Torch。
+
+两项原失败分别为getter既存token重复观察误算acquire、低rank叶误用高rank201 fill；现使用实际acquisition计数及既有wire100，grad拒绝5／mutation／stale Saved拒绝6未削弱，所有观测alias保持。两次修正整逆通过；三次native的HIA源码和ELF完全相同。
+
+官方20参考入口已于235单独推送，其实际输出和严格比较仍待闭合。main将228分配给roll，后继登记／独立构建与执行继续，不转旧资格。默认800／15与完整合同0／2590、0／688、0／17保持。
+
 ## Saved AD叶20完整官方参考源码（提交批次235）
 
 [九份官方参考源码和完整原件](../evidence/typed-saved-adleaf228-reference-source-v1/README.md)使用真实save_for_backward，并把叶Tensor放入非Tensor tuple；holder唯一实际next_functions边只保有独立trigger。原始Tensor／Storage／Python身份、current requires_grad、真实backward和.grad累加／清空／重建均实测，所有原错误和完整JSONL不改写。末端任一Tensor／holder弱引用存活或Storage未过期即失败。
