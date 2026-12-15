@@ -12,6 +12,7 @@ FUNCTIONS = 2019
 UNITS = 37
 READER = "tests/typed_view_vjp_combined_v1/build_binding.py"
 READER_SHA = "14a5f6d453f120ab366374f6b85bc3260b6b262e289767cf5e25c23dbd7150d5"
+BUILDER_SHA = "2717e80b4e6c045f05b86c65aa9956a815ae7d7c62ab147a872582e3482ee7e0"
 
 
 def need(ok, message):
@@ -57,8 +58,11 @@ def admit(directory, expected, bind):
     outer_path = directory.parent / "candidate.json"
     outer_raw = bind(outer_path)
     outer = json.loads(outer_raw)
-    repository = Path(outer["repository"]).resolve(strict=True)
-    reader_path = repository / READER
+    builders = [Path(path).resolve(strict=True) for path in outer["source_files"]
+                if path.endswith("/tools/current_runtime/typed_view_vjp_combined_v1/build.py")]
+    need(len(builders) == 1, "one exact complete2019 builder in the original source inventory")
+    bind(builders[0], BUILDER_SHA)
+    reader_path = builders[0].parents[3] / READER
     reader = load(reader_path, READER_SHA, "sum32_complete2019_build_reader", bind)
     need((reader.SOURCE_SHA, reader.NATIVE_SHA, reader.FUNCTIONS) == (SOURCE_SHA, NATIVE_SHA, FUNCTIONS),
          "the exact unchanged qualified2019 reader")
@@ -110,7 +114,7 @@ def build_binding(directory, expected, out, bind):
         schema="heptatorch.common2019.original-sum32.complete-build-bridge.v1",
         source_sha256=SOURCE_SHA, native_sha256=NATIVE_SHA, functions=FUNCTIONS, units=UNITS,
         complete_native_artifacts=117, actual_build_sha256=expected,
-        reader=str(Path(json.loads(stable(directory.parent / "candidate.json"))["repository"]) / READER),
+        reader_locator="tests reader beside the one SHA-bound original2019 builder",
         reader_sha256=READER_SHA, complete_existing2019_admission=before,
         descriptor_bytes=672, state_format="HTSINT02", backing_format="HTOSIN02",
         native_executed=False, runtime_qualified=False, old_PASS_transferred=False))
