@@ -54,3 +54,7 @@ Owner adapter's `full_transition_recomputed=False` remains unchanged; this
 package does not relabel that limit as a stronger independent transition
 reconstruction. No finite17-case result implies whole PyTorch API coverage.
 No native PASS is claimed by source admission or preparation alone.
+
+## Preserved first actual attempt and isolated adapter repair
+
+The first actual common2019 attempt (H 1a2795ddceb-10ced-1d2f2) remains failed with full native streams and partial captures. Its first command never reached the executable: the additional source-domain check rejected the original valid zero-length initial Owner, whose decoded tables and nodes are empty. The repair admits only that exact original initial state after the unchanged complete Owner verifier. Allocated Owners retain the original string table keys and all original checks. The pure reader also consumes and verifies each complete XZ record for the zero-length initial snapshot. A second adapter defect registered the current build profile under the generic name `profile`; the runner and reader now use unique names so the unchanged historical validator loads its own original profile. No original numerical, Owner, refusal, resource, source-inverse or denominator predicate changes. All original sessions must execute again in a new output; no partial failed session is reused.

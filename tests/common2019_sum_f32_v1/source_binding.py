@@ -232,6 +232,12 @@ def restore_canonical(source, bind):
 def verify_observed_domain(snapshot):
     """Additional bounded-source applicability after the original full Owner read."""
     need(isinstance(snapshot,dict) and isinstance(snapshot.get("nodes"),dict), "complete captured Owner")
+    empty_owner = snapshot.get("length") == 0
+    if empty_owner:
+        need(snapshot.get("pointer") == 0 and snapshot.get("full_sha256") == hashlib.sha256(b"").hexdigest()
+             and snapshot.get("tables") == {} and snapshot["nodes"] == {}
+             and snapshot.get("header") == dict(epoch=0,incarnation=0,keep=0,next=1,pool=0,resize_epoch=0,slots=0)
+             and snapshot.get("sum_plan_raw_hex") == "", "exact original zero-length initial Owner")
     operations, dtypes, ranks, public = set(), set(), set(), set()
     live = 0
     for node in snapshot["nodes"].values():
@@ -243,14 +249,15 @@ def verify_observed_domain(snapshot):
              and node[25] in (0,1), "actual finite Sum rank/dtype/graph/public-count source domain")
         operations.add(node[5]);dtypes.add(node[72]);ranks.add(node[0]);public.add(node[25])
     maximum_offset = 0
-    for kind in ("1","4"):
-        for row in snapshot["tables"][kind]:
+    if not empty_owner:
+        for kind in ("1","4"):
+            for row in snapshot["tables"][kind]:
+                if row[1]:
+                    need(0 <= row[4] <= 1073741824, "original inline Tensor/Saved byte-offset domain")
+                    maximum_offset = max(maximum_offset,row[4])
+        for row in snapshot["tables"]["6"]:
             if row[1]:
-                need(0 <= row[4] <= 1073741824, "original inline Tensor/Saved byte-offset domain")
-                maximum_offset = max(maximum_offset,row[4])
-    for row in snapshot["tables"]["6"]:
-        if row[1]:
-            need(row[4] in (0,1,2,3), "no new rankN geometry Hold in original Sum corpus")
-    return dict(live_nodes=live,graph_operations=sorted(operations),dtypes=sorted(dtypes),
+                need(row[4] in (0,1,2,3), "no new rankN geometry Hold in original Sum corpus")
+    return dict(empty_owner=empty_owner,live_nodes=live,graph_operations=sorted(operations),dtypes=sorted(dtypes),
         ranks=sorted(ranks),public_counts=sorted(public),maximum_byte_offset=maximum_offset,
         original_full_owner_read_retained=True,original_snapshot_mutated=False)

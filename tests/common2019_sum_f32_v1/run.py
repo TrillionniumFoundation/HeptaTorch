@@ -9,7 +9,7 @@ import traceback
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import adapter as A
-import profile as P
+P = A.load(HERE / "profile.py", "sumf32_current2019_run_profile")
 import read_record as R
 
 

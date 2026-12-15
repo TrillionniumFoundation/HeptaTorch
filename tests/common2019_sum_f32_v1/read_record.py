@@ -11,7 +11,7 @@ import traceback
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import adapter as A
-import profile as P
+P = A.load(HERE / "profile.py", "sumf32_current2019_read_profile")
 
 
 def dump(path, value):
@@ -70,11 +70,13 @@ def qualify_fusion(record, custody):
     _, owner, _ = owner_adapter.make_observer(A.ROOT, custody, P.SOURCE, P.IMAGE)
     owner_cache, seen_owner_paths = {}, set()
     for index, row in enumerate(captures["captures"]):
-        A.need(row["index"] == index and row["raw_bytes"] > 0
+        A.need(row["index"] == index and row["raw_bytes"] >= 0
                and len(row["raw_sha256"]) == 64
                and row["domain"]["original_full_owner_read_retained"] is True
                and row["domain"]["original_snapshot_mutated"] is False,
                "each complete original Owner observation retains its applicability check")
+        A.need((row["raw_bytes"] == 0) is row["domain"]["empty_owner"],
+               "original zero-length initial Owner is preserved explicitly")
         observed = row["owner_reference"]
         A.need(set(observed) == {"label", "frame", "pointer", "length", "sha256", "verified_summary"}
                and observed["label"] == row["label"] and observed["length"] == row["raw_bytes"]
