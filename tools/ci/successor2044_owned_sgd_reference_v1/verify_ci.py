@@ -94,7 +94,8 @@ def main():
                 changed.append(name)
             else:
                 need(row['before']==row['after'],'all other whole source bodies unchanged')
-        need(changed==['admission.py','reference_runner.py'],'only separate namespace entry surfaces')
+        need(changed==['admission.py','custody_reader.py','reference_runner.py'],
+             'separate namespace entry and transparent capture of actual returned original provenance')
         specification=inputs.json(HERE/'plan.json')
         for row in specification['schedule_original_sources'].values():
             inputs.bind(HERE/row['file'],{k:row[k]for k in ('bytes','sha256','git_blob_sha1')})

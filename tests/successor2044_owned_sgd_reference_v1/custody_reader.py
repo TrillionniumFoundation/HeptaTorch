@@ -110,6 +110,20 @@ def read_reference(output,execution,command,budget,table,inputs,*,supervisor_pat
     report=inputs.json(report_path)
     report_provenance=inputs.json(report_path.with_name(report_path.stem+'-provenance.json'))
     need(report['oracle_provenance']==report_provenance,'actual original provenance record and numerical receipt')
+    support_path=ROOT/'tests/pytorch_oracle.py'
+    provenance_path=report_path.with_name(report_path.stem+'-provenance.json')
+    expected_import=dict(schema='heptatorch.owned-sgd.returned-support-provenance.v1',calls=1,returned=True,
+        source_path=str(support_path),source=pin(inputs.bind(support_path,table['repository_inputs']['tests/pytorch_oracle.py'])),
+        run_name={'original24':'optimizer_object_probe_support',
+            'schedule5':'owned_sgd_schedule5_original_support',
+            'compare5':'owned_sgd_comparison_original_support'}[phase],
+        actual_support_argv=[str(support_path),'/dev/null',str(provenance_path),
+            str(ROOT/'compatibility/pytorch-oracle-lock.json')],
+        actual_original_argv=command,provenance_path=str(provenance_path),
+        provenance_file=pin(inputs.bind(provenance_path)),
+        provenance_origin='actual_returned_PROVENANCE_captured_by_wrapper')
+    need(context['support_import']==expected_import,
+         'one actual original support import and a complete physical copy of its returned provenance')
     capsule=output/'reference-custody'
     receipt=inputs.json(capsule/'reference-inputs.json',context['raw_custody_sha256'])
     need(receipt['actual_process']==actual,'original raw installation receipt real process identity')

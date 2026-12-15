@@ -2,6 +2,14 @@
 
 完整目标由 [full-acceptance.json](../compatibility/full-acceptance.json) 固定。默认应用仍是已独立验收的 800 函数／15 单元；后继函数数表示内部源码规模，不是已完成的 PyTorch 声明数。当前完整原生声明、导数和系统合同闭合数仍为 **0／2,590、0／688、0／17**。
 
+## Owned-SGD真实返回值捕获修复（提交批次207）
+
+[原49460219108失败](../evidence/owned-sgd-reference-actual49460219108-v1/README.md)在首项配方前发生：原支持模块以non-main方式由runpy加载时返回PROVENANCE，封装层却先读一个没有生成的文件。后继只在目标自己的runpy绑定处委托原调用一次，核对原来源、run_name、sys.argv和不变的sys.orig_argv，创建真实返回PROVENANCE的物理副本，并原样返回同一个字典和Torch对象。原数值execute、24项配方、五组288步长序列、十一项来源谓词和完整12567成员custody没有改变。
+
+[完整来源及ROOT复核](../evidence/owned-sgd-return-capture-fix-v1/README.md)包含六处改动、十三份逐字不变源、十处文本与二十处JSON完整正逆和完整失败原件。ROOT把19份新源及11份原依赖与当前206完整Git树逐一绑定，再重建独立30文件快照，原检查器实际0且3050693字节结果逐字一致；正式before门实际0，20份Python AST与十个原观察helper保持。ROOT另执行原capture_support完整AST的三阶段标准库合成fixture：委托调用一次、返回对象身份不变、重复调用在委托前拒绝。这是机制检查，不是官方Torch或原生数值资格。
+
+修复工作流随本批推送，新24／288实际结果由后继运行提供。原失败、原283处显式state Version差异及16配方原生对照保持OPEN；默认800／15和完整合同0／2590、0／688、0／17不变。
+
 ## 2077 HIA前向布局与2075完整原生入口（提交批次206）
 
 2077只新增两个HIA helper并替换Add分配调用，2074个旧函数保持原字节。实现锁定TensorIterator的共同连续、同stride非重叠稠密，以及左操作数优先的不确定比较插入排序。ROOT从6533180字节候选逆构2075父体，再执行原composer，完整候选、94326字节逆像和1450字节报告逐字一致。原shape预算沿每条chain把非空extent乘积限制在262144；仅在新输出stride向量中暂存低六位排序轴与高位stride，最大编码16777279。原算术、strided store、反向、Version和Owner保持，输入不被用作临时存储。
