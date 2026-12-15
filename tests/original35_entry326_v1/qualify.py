@@ -155,6 +155,13 @@ def methods(context, owner, components, typed, alias, physical, bound):
         "alias.observe": alias.observe,
         "alias.frame": alias.frame,
     }
+    boundary = alias.current.library.physical
+    for name in ("decode", "data_aliased", "released", "dense", "recheck"):
+        selected["alias_owner_boundary." + name] = getattr(boundary, name)
+    for name in ("data_aliased", "released", "dense"):
+        selected["original_alias_physical." + name] = getattr(boundary.physical, name)
+    selected["fixed3_owner.decode_owner"] = boundary.owner.decode_owner
+    selected["fixed3_owner.verify_snapshot"] = boundary.owner.verify_snapshot
     for label, component in components.items():
         for name in ("observe", "prepare_entry", "wrap_entry", "exchange", "exchange_fe",
                      "single_success", "fe_success", "success", "unary", "view"):
@@ -259,7 +266,7 @@ def run(build, preparation_path, collection_path, alias_reference, output):
                 physical, physical_proof = current.readback(kind, output / "observers", inputs)
                 bound = physical.Bound(inputs)
                 live = current.successors(kind, context.source, context.controls.entry_controls, build, built,
-                    references, alias_reference, parents, entry_integration, inputs)
+                    references, alias_reference, parents, entry_integration, inputs, original_owner=owner)
                 bindings = methods(context, owner, live.components, live.typed, live.alias, physical, bound)
                 args = types.SimpleNamespace(build_directory=build, expected_native_sha256=IMAGE)
                 name = ("explicit-dtype-raw-and-noAD-boundaries" if kind == "f64"
@@ -272,6 +279,7 @@ def run(build, preparation_path, collection_path, alias_reference, output):
                 counts = entry_census(kind, row)
                 live.typed_admission.recheck(live.typed)
                 live.current.recheck()
+                live.alias_physical.recheck()
                 original_inventory = inventory(directory)
 
                 recorded = physical.RecordedCase(directory, row, context.original["native"], owner, bound)
@@ -279,7 +287,7 @@ def run(build, preparation_path, collection_path, alias_reference, output):
                 saved = physical.SavedIO(recorded, driver)
                 controls = saved.controls(context.controls)
                 replay = current.successors(kind, context.source, controls["entry_controls"], build, built,
-                    references, alias_reference, parents, entry_integration, inputs)
+                    references, alias_reference, parents, entry_integration, inputs, original_owner=owner)
                 replay_bindings = methods(context, owner, replay.components, replay.typed, replay.alias, physical, bound)
                 need(bindings == replay_bindings, "identical complete original callable sources in both passes")
                 details = replay.execute(driver)
@@ -298,6 +306,7 @@ def run(build, preparation_path, collection_path, alias_reference, output):
                          "retain the actual original Half physical-directory interface")
                 replay.typed_admission.recheck(replay.typed)
                 replay.current.recheck()
+                replay.alias_physical.recheck()
                 bound.recheck()
                 need(inventory(directory) == original_inventory, "every retained actual evidence byte and mode unchanged")
 

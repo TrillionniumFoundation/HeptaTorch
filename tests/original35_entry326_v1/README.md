@@ -192,3 +192,33 @@ physical records, complete installed snapshots and partial failure output are
 archived. Upload must produce a finalized artifact ID and digest. Source-only
 controls and a successful upload never substitute for an earlier failed native
 or reference step.
+
+
+## Original Owner and fixed3 snapshot boundary
+
+Run 49594300303 retained a real F64 child failure at the alias slot:
+the original F64 observer's snapshot was sent directly to the separately
+bound fixed3 Owner checker, whose schema/profile labels differ. Its native
+transport and complete typed-detach lifetime had succeeded; the failed
+whole-entry result remains failed.
+
+The current bridge keeps all five alias successor methods and every fixed3
+physical predicate unchanged. It independently decodes the same complete raw
+Owner bytes with both actual readers and runs both complete invariant checkers.
+Every decoded field other than the two explicit schema/profile role labels
+must be identical. It does not relabel a snapshot. The original snapshot,
+raw bytes, pointer and complete source/ELF identities remain required.
+
+Only the actual entry successor instance receives a physical-argument boundary.
+All original modules and the separate fixed3 lifecycle recipe remain intact.
+Creation, release and dense-descriptor checks use the fixed3 reader's independent
+decoding; the entire original snapshot is verified before each use. Live and
+physical replay compare the complete endpoint census and both snapshot hashes.
+
+Source controls now total 52, including 33 negative controls. The added controls
+exercise both real archived Owner decoders and real fixed3 checker modules,
+all ten actual boundary/physical/Owner callable sources, and rejection of
+changed profile, raw digest, pointer, bytes or selected image. Those source-only
+controls use a valid empty Owner and grant no native or nonempty-state PASS.
+The actual gate must still validate every complete original326 request and
+all required lifetimes on the real image.

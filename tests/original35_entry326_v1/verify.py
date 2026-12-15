@@ -40,8 +40,8 @@ def main():
         inputs.bind(ROOT / relative, pin["sha256"], pin["bytes"])
     controls = document(evidence / "source-controls/report.json")
     need(controls["status"] == "PASS_COMPLETE_ORIGINAL326_OBSERVER_SOURCE_AND_INTERFACE_CONTROLS_ONLY"
-         and controls["controls_executed"] == len(controls["controls"]) == 38
-         and controls["negative_controls"] == 23 and controls["all_inputs_unchanged"] is True
+         and controls["controls_executed"] == len(controls["controls"]) == 52
+         and controls["negative_controls"] == 33 and controls["all_inputs_unchanged"] is True
          and all(row["passed"] for row in controls["controls"]), "every declared real interface and inverse control")
     alias_controls = document(evidence / "alias-source-controls.json")
     need(alias_controls["status"] == "PASS_EXACT_ALIAS_ENTRY_SOURCE_CONTROLS_ONLY"

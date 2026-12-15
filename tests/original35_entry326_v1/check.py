@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Exercise real archived observer interfaces and exact source derivations only."""
 import argparse
+import copy
 import hashlib
 import importlib.util
 import json
@@ -114,13 +115,52 @@ def main():
             need((hasattr(case_path, "appends")) is (kind == "f64"),
                  "real F64 append and Half non-append readback interfaces")
             accepted(kind + "/actual_recorded_directory_ABI", lambda: True)
+            alias_module = current.module(ROOT / "tests/original35_data_alias_successor_v1/successor.py", inputs)
+            fixed = alias_module.dependencies(ROOT)
+            fixed_owner, fixed_proof = fixed.support.bound_owner(current.SOURCE, current.IMAGE, 2317)
+            physical_library = fixed.support.frozen_modules()
+            fixture = types.SimpleNamespace(owner=fixed_owner, owner_derivation=fixed_proof,
+                                            library=physical_library)
+            boundary = current.AliasOwnerBoundary(owner, fixture, inputs)
+            original_empty = owner.decode_owner(b"", 0)
+            decoded = accepted(kind + "/two_actual_original_owner_decoders",
+                lambda: boundary.decode(original_empty, b""))
+            need(decoded == fixed_owner.decode_owner(b"", 0) and original_empty == owner.decode_owner(b"", 0)
+                 and boundary.recheck()["endpoints"][0]["bytes"] == 0,
+                 "both real complete original decoders and invariant checkers; no metadata relabeling")
+            boundary_methods = {}
+            for name in ("decode", "data_aliased", "released", "dense", "recheck"):
+                boundary_methods["boundary." + name] = physical.method_binding(getattr(boundary, name), bound)
+            for name in ("data_aliased", "released", "dense"):
+                boundary_methods["fixed3_physical." + name] = physical.method_binding(
+                    getattr(boundary.physical, name), bound)
+            for name in ("decode_owner", "verify_snapshot"):
+                boundary_methods["fixed3_owner." + name] = physical.method_binding(getattr(fixed_owner, name), bound)
+            accepted(kind + "/all10_actual_owner_boundary_callable_sources",
+                     lambda: need(len(boundary_methods) == 10, "complete unchanged physical and dual-decoder method census"))
+            changed = copy.deepcopy(original_empty)
+            changed["profile"] += "-changed"
+            refused(kind + "/foreign_original_snapshot_profile", lambda: boundary.decode(changed, b""))
+            changed = copy.deepcopy(original_empty)
+            changed["full_sha256"] = "0" * 64
+            refused(kind + "/forged_original_snapshot_digest", lambda: boundary.decode(changed, b""))
+            changed = copy.deepcopy(original_empty)
+            changed["pointer"] = 1
+            refused(kind + "/different_empty_owner_pointer", lambda: boundary.decode(changed, b""))
+            refused(kind + "/different_complete_owner_bytes", lambda: boundary.decode(original_empty, b"x"))
+            wrong_owner, wrong_proof = fixed.support.bound_owner(current.SOURCE, "0" * 64, 2317)
+            wrong_fixture = types.SimpleNamespace(owner=wrong_owner, owner_derivation=wrong_proof,
+                                                  library=physical_library)
+            refused(kind + "/conflicting_fixed3_owner_image",
+                     lambda: current.AliasOwnerBoundary(owner, wrong_fixture, inputs))
             bound.recheck()
             rows[kind] = dict(original_source_admission=context.source_proof,
                 complete_original_reference_report=hashlib.sha256(inputs.bind(context.reference_directory / "report.json")).hexdigest(),
                 complete_original_reference_predicates_reexecuted=True,
                 original_reference_is_historical=True, original_comparison_inverse=context.comparison,
                 owner=owner_proof, physical=physical_proof, actual_methods=methods,
-                actual_legacy_custody=custody, native_executed=False)
+                actual_legacy_custody=custody, snapshot_boundary=boundary.proof,
+                snapshot_boundary_method_bindings=boundary_methods, native_executed=False)
     original = inputs.bind(ROOT / "tests/pinned_reference_custody.py", references.PINS["tests/pinned_reference_custody.py"])
     derived, role = accepted("complete_view_actual_collector_role_inverse", lambda: references.derive(original))
     need(role["changed_functions"] == ["read"] and len(role["edits"]) == 4,

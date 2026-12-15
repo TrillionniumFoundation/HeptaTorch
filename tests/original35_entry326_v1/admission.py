@@ -6,6 +6,7 @@ source forward/inverse reader. Current cold admission covers every actual
 object, source unit, tool process, coordinator stage and executable byte.
 """
 import ast
+import copy
 import hashlib
 import importlib
 import json
@@ -248,8 +249,91 @@ def reference_pair(references, name):
                 execution=Path(row["execution"]).resolve(strict=True))
 
 
+class AliasOwnerBoundary:
+    """Decode the same physical bytes under both complete original Owner readers.
+
+    F64's original snapshot metadata is a different observer schema/profile
+    from the fixed3 reader. No snapshot is relabeled. Both complete decoders
+    and invariant checkers run, and every non-profile field must agree.
+    """
+    def __init__(self, original_owner, current, inputs):
+        self.original_owner = original_owner
+        self.current = current
+        self.owner = current.owner
+        self.physical = current.library.physical
+        need(original_owner.SOURCE == self.owner.SOURCE == SOURCE
+             and original_owner.IMAGE == self.owner.IMAGE == IMAGE,
+             "both complete Owner readers bind the same admitted current source and image")
+        original_path = Path(original_owner.__file__).resolve(strict=True)
+        inputs.bind(original_path)
+        self.cache = {}
+        self.proof = dict(schema="heptatorch.original326.two-owner-raw-decoding.v1",
+            original_owner=dict(path=str(original_path), **inputs.rows[str(original_path)]),
+            original_profile=dict(schema=original_owner.SCHEMA, profile=original_owner.PROFILE),
+            fixed3_profile=dict(schema=self.owner.SCHEMA, profile=self.owner.PROFILE),
+            fixed3_owner_derivation=current.owner_derivation,
+            original_snapshot_relabelled=False, original_alias_methods_modified=False,
+            original_alias_physical_predicates_modified=False,
+            complete_original_and_fixed3_owner_predicates_required=True,
+            complete_non_profile_snapshot_equality_required=True, endpoints=[])
+        # Keep every original module and recipe intact. Only this successor
+        # instance receives an explicit physical-argument boundary.
+        current.library = types.SimpleNamespace(**{**current.library.__dict__, "physical": self})
+
+    def decode(self, snapshot, raw):
+        need(type(raw) is bytes and snapshot["length"] == len(raw)
+             and snapshot["full_sha256"] == sha(raw)
+             and snapshot["source_sha256"] == SOURCE and snapshot["native_sha256"] == IMAGE,
+             "complete actual original Owner bytes and selected image")
+        original = self.original_owner.decode_owner(raw, snapshot["pointer"])
+        need(original == snapshot, "entire original snapshot independently redecoded from its exact raw bytes")
+        self.original_owner.verify_snapshot(original)
+        fixed = self.owner.decode_owner(raw, snapshot["pointer"])
+        self.owner.verify_snapshot(fixed)
+        need(set(original) == set(fixed)
+             and all(original[key] == fixed[key] for key in original if key not in ("schema", "profile")),
+             "every complete decoded field agrees except the two explicit observer-role labels")
+        key = (sha(raw), snapshot["pointer"])
+        value = (copy.deepcopy(original), copy.deepcopy(fixed), raw)
+        if key in self.cache:
+            need(self.cache[key] == value, "one immutable pair of complete decodings for each exact raw endpoint")
+        else:
+            self.cache[key] = value
+            self.proof["endpoints"].append(dict(raw_sha256=key[0], pointer=key[1], bytes=len(raw),
+                original_snapshot_sha256=sha(encoded(original)), fixed3_snapshot_sha256=sha(encoded(fixed)),
+                both_complete_owner_predicates_executed=True,
+                every_non_profile_field_equal=True, snapshot_metadata_modified=False))
+        return fixed
+
+    def data_aliased(self, owner, before, raw_before, after, raw_after, source, result, dtype):
+        need(owner is self.owner, "the exact separately admitted fixed3 Owner module")
+        return self.physical.data_aliased(owner, self.decode(before, raw_before), raw_before,
+            self.decode(after, raw_after), raw_after, source, result, dtype)
+
+    def released(self, owner, before, raw_before, after, raw_after, token, dtype):
+        need(owner is self.owner, "the exact separately admitted fixed3 Owner module")
+        return self.physical.released(owner, self.decode(before, raw_before), raw_before,
+            self.decode(after, raw_after), raw_after, token, dtype)
+
+    def dense(self, owner, snapshot, token, dtype):
+        need(owner is self.owner, "the exact separately admitted fixed3 Owner module")
+        key = (snapshot["full_sha256"], snapshot["pointer"])
+        need(key in self.cache and self.cache[key][0] == snapshot,
+             "dense descriptor request uses a fully verified retained raw endpoint")
+        fixed = self.decode(snapshot, self.cache[key][2])
+        return self.physical.dense(owner, fixed, token, dtype)
+
+    def recheck(self):
+        before = copy.deepcopy(self.proof)
+        for original, fixed, raw in list(self.cache.values()):
+            need(self.decode(original, raw) == fixed, "complete original and fixed3 raw decodings remain unchanged")
+        need(self.proof == before and len(self.proof["endpoints"]) == len(self.cache),
+             "entire dual-reader endpoint census unchanged")
+        return self.proof
+
+
 def successors(kind, source, original_entry, build, built, references, alias_reference,
-               parents, entry_integration, inputs):
+               parents, entry_integration, inputs, *, original_owner):
     """Compose original initializers and numerical methods with current admission.
 
     The old1466 typed initializer is superseded explicitly by the complete2317
@@ -307,10 +391,12 @@ def successors(kind, source, original_entry, build, built, references, alias_ref
     alias_current = alias_module.Current(ROOT, build / "build.json", build / "heptatorch", alias_reference,
         ROOT / "tests/original35_data_alias_successor_v1/options_build.py",
         PINS["tests/original35_data_alias_successor_v1/options_build.py"])
+    alias_physical = AliasOwnerBoundary(original_owner, alias_current, inputs)
     alias = alias_module.Successor(alias_current)
+    alias.proof["snapshot_boundary"] = alias_physical.proof
     execute = entry_integration.prepare_entry(kind, outer.wrap_entry, original_entry, alias)
     return types.SimpleNamespace(execute=execute, typed=typed, typed_admission=typed_admission,
-        alias=alias, components=components, current=alias_current,
+        alias=alias, alias_physical=alias_physical, components=components, current=alias_current,
         construction=dict(old1466_native_admission_replaced_explicitly=True,
             current2317_complete_native_admission=typed_admission.source_contract(typed),
             original_base_initializers_executed=True, original_numerical_predicates_modified=False,
