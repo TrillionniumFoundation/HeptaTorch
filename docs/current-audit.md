@@ -2,6 +2,16 @@
 
 完整目标由 [full-acceptance.json](../compatibility/full-acceptance.json) 固定。默认应用仍是已独立验收的 800 函数／15 单元；后继函数数表示内部源码规模，不是已完成的 PyTorch 声明数。当前完整原生声明、导数和系统合同闭合数仍为 **0／2,590、0／688、0／17**。
 
+## Saved额外13＋独立6控制与2077原compact完整回放（提交批次214）
+
+[Saved额外控制](../evidence/typed-saved219-controls19-local-v1/README.md)补足原36没有覆盖的仅Saved存活、最后Saved释放和旧46–56／新219混合隔离。原19在第14个真实AD输入上得到9、原harness预期7，因此原运行仍FAILED；已有十二保活＋一混合例完整完成。源码确认rank-N严格lookup在requires_grad处返回9，独立六例只修正harness状态及使用已有AD leaf/view释放入口，原六配方不变，前十三和原36未重跑。
+
+ROOT匹配完整2090中的十一因果函数、当前树十四份原36源码、六处controller整逆和四处pure整逆，随后独立还原205＋92个原文件并实际执行原恢复器／pure。两者exit0；150帧、472 Owner、112份case-local Owner正文／65009232解码字节、123物理检查点、19572672只读字节和20271696回滚字节完整复验。新299输入身份如实记录，除这些新路径／物理身份外，完整报告逐字段等于原件。第14失败的3帧／8 Owner及缺失的终态仍保留，不算成功；完整SavedVariable、autograd和283合同继续。
+
+[原2077第209批compact](../evidence/typed-chain2077-native209-compact-root-v1/README.md)已由ROOT从两原carrier重建2940236字节ZIP，原assembler和原最终receiver均exit0；119745字节完整报告与原件逐字一致。192 TAR头含158文件／34929277正文、23目录、11元数据symlink；每个完整正文及原纳秒、尾部均核。原reference_records函数体不变，通过显式archive Path／Inputs回放原32份历史物理事实、23参考文件、30例／536检查点／1874快照／31858字段，完整原proof相等。原API22步骤、68 JSON日志、11完整外层进程、44子进程及pure／after报告全部交叉绑定。两次receiver错误及最窄更正保留。
+
+本次未重跑产品。948346005字节full的native Owner、冷构建正文及12567安装正文仍未由compact取得；不冒称本地重放完整44 raw Owner或安装正文custody。默认800／15及完整合同0／2590、0／688、0／17不变。
+
 ## Saved219官方独立36入口与Owned-SGD两原CI成功（提交批次213）
 
 [九份Saved官方执行源](../evidence/typed-saved219-reference-source-v1/README.md)保持原36完整配方、五个原观察helper、17字段和四向关系。通过真正MulBackward的_saved_other观察SavedVariable，公开unpack显式detach；因此该门只针对已声明detached219语义，未授予原始SavedVariable TensorImpl身份、autograd元数据／hooks／forward AD等完整合同。原始saved身份、Version变化返回或异常以及弱引用释放全部按实际记录，不按native预填。

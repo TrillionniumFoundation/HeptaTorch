@@ -17,3 +17,7 @@ The official plan contains 26 supported lifetimes and four independent domain ob
 At this publication ROOT has completely read the API and log, but has not re-read or replayed either artifact body. Full948MB artifact metadata is not claimed as a transported complete archive or locally replayed installation custody. Compact recovery continues separately.
 
 This success applies to the exact formal2077 finite30/44 scope. It does not qualify Saved2090, F64 legacy1124/1175, Owned-SGD, generic autograd or all PyTorch declarations. Default800/15 and full-contract counters 0/2590, 0/688 and 0/17 remain unchanged.
+
+## Subsequent ROOT compact recovery
+
+The original compact artifact has now been fully reconstructed and independently read by ROOT; both original assembler and receiver exited0 and the119,745-byte complete result is byte-identical. See [complete compact recovery](../typed-chain2077-native209-compact-root-v1/README.md). All30 original reference rows and31,858 fields are replayed. The historical metadata-only paragraph above describes the earlier publication. The948MB full artifact, raw native Owner bodies and installed12567 bodies remain outside this compact recovery.
