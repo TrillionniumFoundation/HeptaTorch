@@ -1,0 +1,15 @@
+# Original indexed F32 331: complete current2019 source admission
+
+The exact original indexed F32 group at `3bc597535a2ae28accddfaa514e4490d0933196a` contains **331 cases / 334 sessions**, including 193 actual autograd cases, 56 protocol controls and three real allocation-failure/recovery cases. Its complete original `main`, `qualify`, `reference`, cases and Observer bodies remain unchanged. The original reference timeout remains 300 seconds and the native coordinator budget remains 1,800 seconds.
+
+The staged 508-file source population passes the complete original profile after a whole current2019-to800 source inverse. All seven indexed core function bodies, including gather, indexed_add, forward input/location helpers, backward and bind_alias, match the original 800-function source byte for byte. The candidate source is `0fe1797f90f92ea68f64faf1b635b0972cf518cc8cb9cf1981cb370df2fb4eb6`; the ELF is `babf7da52f792343832492dd0e0134bf879a04d29e268cc67dcc3d630268584c`. The complete source proof and literal forward/inverse adapter edits are retained here.
+
+Two obsolete invalid-opcode operands use 65535 instead of 125, which now denotes an assigned native operation. The original expected error 4, complete Owner/mapping rollback predicates and every native check/require AST remain unchanged. This change is bound to the already observed and independently replayed 20-frame protocol observation, rather than inferred from an opcode number.
+
+The first preparation attempt failed before any native or Torch operation because the inherited Index866 source cohort did not contain the five original indexed F32 module files. Version 2 adds exactly those five fixed-Git original files plus one source helper; all 502 inherited source files remain unchanged. The failed attempt and its entire actual stdout/stderr are preserved under `previous-source-preparation-v1`.
+
+Source preparation H job `1a27ad1e3a6-10ced-1e259` completed with exit 0 and full stdout/stderr EOF. Its derivation is 152191 bytes, SHA-256 `7a4e0c2150473ff0fdb369e7453192c5c9178831f4d78b13681b09be0ceeb08d`; its source proof is 67989 bytes, SHA-256 `a7804561d297e567e9076caa253c7a0fe304a28b96c3a5271fa57411ce536410`.
+
+The unchanged original snapshot preparer independently copied and verified all **12,567 official wheel files / 751,277,549 bytes**, preserving exact content and modes with unique single-link inodes. Snapshot H job `1a27ad781c8-10ced-1e297` completed with exit 0 and complete streams. Its report and exact original preparer invocation are retained under `installed-snapshot`.
+
+The full original native/custody execution has been launched as H job `1a27ada575c-10ced-1e2c2`. This source checkpoint does **not** claim the pending run has passed and adds zero original35 qualified cases. All default indexed F32 entry points and canonical runtime source remain unchanged in this Git tree; the adapted complete originals are retained below `adapted` for the isolated 508-file execution cohort. Full contract closure remains 0/2,590 declarations, 0/688 derivatives and 0/17 subsystems.
