@@ -28,6 +28,11 @@ files, numerical, metadata and Owner predicates remain unchanged. Streamed JSON
 matched all 605285 bytes of a real original case before the reset; the complete
 streaming gate still requires validation. All 42 worker receipts are retained.
 
+Native/pure Python observers additionally enforce RLIMIT_AS=768 MiB. Their native
+children keep the original 64 MiB limit; the separate actual-Torch processes do
+not inherit the observer cap. Memory exhaustion fails the worker and cannot
+produce a passing gate. The complete streaming run remains pending.
+
 Reference collection verifies the complete official Torch2.15.0+cpu wheel and
 12567 immutable installed members before/after. Shared-support venvs are allowed;
 complete_private_reference_custody and original_qualification_replayed stay false.

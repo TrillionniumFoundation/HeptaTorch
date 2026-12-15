@@ -3,6 +3,7 @@
 import argparse
 import json
 from pathlib import Path
+import resource
 import struct
 import sys
 import traceback
@@ -24,6 +25,10 @@ def main():
     args = parser.parse_args()
     need(__debug__ and sys.flags.isolated and sys.flags.no_site and sys.flags.dont_write_bytecode,
          "unoptimized isolated native/pure worker")
+    # This controller never imports Torch. Bound its own address space without
+    # changing the original native child's independent 64 MiB limit.
+    observer_limit = 768 << 20
+    resource.setrlimit(resource.RLIMIT_AS, (observer_limit, observer_limit))
     output = args.output.absolute()
     output.mkdir(parents=True, exist_ok=False)
     inputs = StreamInputs(args.case_directory, output / "transient-structural")
@@ -47,6 +52,7 @@ def main():
     directory = args.case_directory.absolute()
     report = dict(status="RUNNING", phase=args.phase, group=args.group, index=args.index,
                   case=observed["case"], selected_new_native_sha256=args.expected_native_sha,
+                  observer_address_limit_bytes=observer_limit,
                   process=dict(argv=sys.orig_argv), native_executed=args.phase == "native", Torch_executed=False)
     try:
         replay = None
