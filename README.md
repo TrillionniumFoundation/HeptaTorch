@@ -20,9 +20,13 @@ the executable is
 `e478f549d4523d93fb04b4aaaad94e8a47d3e9551a2bc57d717583cc9971a44d`.
 
 The [genuine backward-to-owned-SGD population](tests/triangle_owned_training_v1/README.md)
-is frozen at 48 four-update trajectories. Its actual private-PyTorch reference
-CI and native comparison are separately recorded as they finish. The common
-image's independent default-history CI and full-runtime promotion remain open.
+now passes all 48 actual four-update trajectories: 192 genuine backward calls,
+192 native updates and 240 no-gradient steps. Every parameter, gradient and
+momentum snapshot matches actual private PyTorch. The
+[F32 public step entry](tests/triangle_owned_training_public_v1/README.md) also
+passes all 432 successful Python `None` returns, full original raw replay and
+a changed-return-claim control. The common image's independent default-history
+CI and full-runtime promotion remain open.
 Whole-PyTorch acceptance remains HOLD; native function counts are composition
 identifiers rather than a coverage percentage.
 

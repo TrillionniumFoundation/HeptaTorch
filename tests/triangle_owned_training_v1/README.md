@@ -87,3 +87,20 @@ The native runner explicitly records capture-only versus actual-reference mode.
 The pure reader requires the same mode and replays the complete original native
 semantic checks over every retained frame and Owner. All final Tensor and
 optimizer ownership is reclaimed, including stale-handle refusal checks.
+
+## Completed actual comparison
+
+All 48 trajectories now pass the actual fixed PyTorch comparison on the common
+2322 ELF, without changing HIA, the frozen population or numerical predicates.
+Every parameter, genuine gradient and momentum snapshot matches in physical
+and logical bytes, layout, Version and required identity relationships. Complete
+pure replay and both changed-gradient/count controls also pass. The native
+record is bound to SHA-256
+`4f80c0d97e293148f29f948bc27ec3016b1d9f1bd73122d96fc5f111c84fc5c4`.
+
+The [separate public F32 step gate](../triangle_owned_training_public_v1/README.md)
+additionally executes 432 actual `step()` calls returning Python `None` and
+48 stale-handle controls while preserving every original Tensor/state predicate.
+Its own complete pure replay and changed-return-claim control pass. This adds
+public return-value qualification without changing the original low-level
+mode-0 report or its acknowledgment semantics.
