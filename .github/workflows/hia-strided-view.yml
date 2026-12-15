@@ -1,0 +1,147 @@
+{
+  "name": "HIA native true-view2326 complete private construction and lifetime qualification",
+  "on": {
+    "push": {
+      "branches": [
+        "main",
+        "codex/hia-strided-view-*"
+      ],
+      "paths": [
+        ".github/workflows/hia-strided-view.yml",
+        "tools/current_runtime/rankn_strided_view_v1/**",
+        "tests/rankn_strided_view_v1/**",
+        "tests/rankn_triangle_write_v1/cases.py",
+        "tests/rankn_triangle_write_v1/reference.py",
+        "tests/rankn_triangle_write_v1/reference_rows.py",
+        "tests/rankn_triangle_write_v1/observed_rows.py"
+      ]
+    },
+    "workflow_dispatch": {}
+  },
+  "permissions": {
+    "contents": "read"
+  },
+  "concurrency": {
+    "group": "hia-strided-view-${{ github.ref }}",
+    "cancel-in-progress": false
+  },
+  "jobs": {
+    "complete-original-true-view-qualification": {
+      "runs-on": "ubuntu-24.04",
+      "timeout-minutes": 60,
+      "defaults": {
+        "run": {
+          "shell": "python3.12 -I -S -B tools/strict_private_reference_v1/capture.py {0}"
+        }
+      },
+      "env": {
+        "ATEN_CPU_CAPABILITY": "avx2",
+        "OMP_NUM_THREADS": "1",
+        "MKL_NUM_THREADS": "1",
+        "OPENBLAS_NUM_THREADS": "1",
+        "PYTHONDONTWRITEBYTECODE": "1"
+      },
+      "steps": [
+        {
+          "name": "Check out the frozen true-view source, full original predicates and reference custody",
+          "uses": "actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803",
+          "with": {
+            "persist-credentials": false,
+            "fetch-depth": 1,
+            "filter": "blob:none",
+            "sparse-checkout-cone-mode": false,
+            "sparse-checkout": "/*\n!/*/\n/tools/\n/tests/\n/compatibility/\n/validation/native-modules.json\n/validation/native-owned-modules.json\n/validation/native-owned-sessions.json\n/validation/native-stack-budget.json\n/validation/owned-module-package.sha256\n/validation/owned-session-package.sha256\n/validation/stack-budget-package.sha256\n!*.tar\n!*.tar.gz\n!*.tar.xz\n!*.tgz\n!*.zip\n!*.whl\n!*.bin\n!*.o\n!*.so\n/.github/workflows/hia-strided-view.yml\n"
+          }
+        },
+        {
+          "name": "Parse every new Python source and every complete workflow shell before builds",
+          "run": "python3.12 -I -S -B - <<'PY'\nimport ast,json,subprocess\nfrom pathlib import Path\nworkflow=Path('.github/workflows/hia-strided-view.yml')\ndata=json.loads(workflow.read_bytes())\nfor path in list(Path('tools/current_runtime/rankn_strided_view_v1').glob('*.py'))+list(Path('tests/rankn_strided_view_v1').glob('*.py')):\n    ast.parse(path.read_bytes(),filename=str(path))\nfor job in data['jobs'].values():\n    for step in job['steps']:\n        if 'run' in step:\n            result=subprocess.run(['bash','-n'],input=step['run'].encode(),stdout=subprocess.PIPE,stderr=subprocess.PIPE)\n            assert result.returncode==0 and not result.stderr,(step['name'],result.stderr)\nprint('All complete Python sources and workflow shell bodies parsed')\nPY\n"
+        },
+        {
+          "name": "Check out the pinned HIA compiler source",
+          "uses": "actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803",
+          "with": {
+            "repository": "TrillionniumFoundation/Hepta",
+            "ref": "f33d8da316de8fdf27b504371f1a5310997ff548",
+            "path": ".toolchain/hepta",
+            "persist-credentials": false,
+            "fetch-depth": 1,
+            "filter": "blob:none",
+            "sparse-checkout": "hepta\ntools\nexamples/hia_bootstrap\ndocs\n"
+          }
+        },
+        {
+          "name": "Rebuild native HIA compiler and both pinned linkers",
+          "run": "python3.12 -I -S -B tools/current_runtime/rankn_toolchain/bootstrap.py \\\n  --upstream \"$GITHUB_WORKSPACE/.toolchain/hepta\" \\\n  --output \"$RUNNER_TEMP/hia-strided-view/toolchain\"\npython3.12 -I -S -B tools/current_runtime/linker_input32_v1/build.py \\\n  --upstream \"$GITHUB_WORKSPACE/.toolchain/hepta\" \\\n  --stack-build \"$RUNNER_TEMP/hia-strided-view/toolchain/hepta-stack-budget\" \\\n  --output \"$RUNNER_TEMP/hia-strided-view/linker32\"\npython3.12 -I -S -B tools/current_runtime/linker_image16_v1/build.py \\\n  --upstream \"$GITHUB_WORKSPACE/.toolchain/hepta\" \\\n  --stack-build \"$RUNNER_TEMP/hia-strided-view/toolchain/hepta-stack-budget\" \\\n  --output \"$RUNNER_TEMP/hia-strided-view/linker-image16\"\n"
+        },
+        {
+          "name": "Reconstruct the complete historical parent chain and cold-build true-view2326 twice",
+          "run": "root=\"$RUNNER_TEMP/hia-strided-view\"\npython3.12 -I -S -B tools/current_runtime/rankn_strided_view_v1/build.py \\\n  --compiler \"$root/toolchain/hepta-stack-budget/native/stack-module-compiler\" \\\n  --linker \"$root/linker32/generator-session-linker32\" \\\n  --linker-image16 \"$root/linker-image16/generator-session-linker-image16\" \\\n  --output \"$root/application\"\n"
+        },
+        {
+          "name": "Install all locked dependencies and prepare a complete independent reference interpreter",
+          "run": "evidence_root=\"$RUNNER_TEMP/hia-strided-view/evidence\"\nmkdir -p \"$evidence_root\"\npython3.12 -m venv --copies \"$RUNNER_TEMP/hia-strided-view/reference\"\noracle_python=\"$RUNNER_TEMP/hia-strided-view/reference/bin/python\"\noracle_url=\"$(python3.12 -I -S -B -c 'import json; w=json.load(open(\"compatibility/pytorch-oracle-lock.json\"))[\"oracle\"][\"wheel\"]; print(w[\"url\"]+\"#sha256=\"+w[\"sha256\"])')\"\noracle_filename=\"$(python3.12 -I -S -B -c 'import json; print(json.load(open(\"compatibility/pytorch-oracle-lock.json\"))[\"oracle\"][\"wheel\"][\"filename\"])')\"\n\"$oracle_python\" -I -B -m pip download --disable-pip-version-check --no-cache-dir \\\n  --no-deps --require-hashes --dest \"$RUNNER_TEMP/hia-strided-view/wheels\" \"$oracle_url\"\n\"$oracle_python\" -I -B -m pip install --disable-pip-version-check --no-cache-dir --no-compile \\\n  --dry-run --ignore-installed --only-binary=:all: \\\n  --report \"$evidence_root/complete-reference-resolution.json\" \\\n  \"$oracle_url\" -r compatibility/pytorch-reference-requirements.txt\npython3.12 -I -S -B tools/strict_private_reference_v1/dependencies.py plan \\\n  --resolution \"$evidence_root/complete-reference-resolution.json\" \\\n  --requirements \"$evidence_root/complete-reference-dependencies.lock\" \\\n  --output \"$evidence_root/complete-reference-dependencies.json\"\n\"$oracle_python\" -I -B -m pip install --disable-pip-version-check --no-cache-dir --no-compile \\\n  --no-deps --require-hashes --force-reinstall \\\n  --report \"$evidence_root/pytorch-install.json\" \\\n  -r \"$evidence_root/complete-reference-dependencies.lock\" \"$oracle_url\"\n\"$oracle_python\" -I -B -m pip check\n\"$oracle_python\" -I -B tools/strict_private_reference_v1/dependencies.py verify \\\n  --plan \"$evidence_root/complete-reference-dependencies.json\" \\\n  --prefix \"$RUNNER_TEMP/hia-strided-view/reference\" \\\n  --output \"$evidence_root/reference-import-before.json\"\n\"$oracle_python\" -I -B tests/layout_extensions_v1/oracle.py \\\n  --wheel \"$RUNNER_TEMP/hia-strided-view/wheels/$oracle_filename\" \\\n  --install-report \"$evidence_root/pytorch-install.json\" \\\n  --output \"$evidence_root/oracle-before.json\"\n\nroot=\"$RUNNER_TEMP/hia-strided-view\"\npython3.12 -I -S -B tools/strict_private_reference_v1/prepare.py \\\n  --installed-prefix \"$root/reference\" --wheel \"$root/wheels/$oracle_filename\" \\\n  --output \"$root/private-reference\" --manifest \"$evidence_root/private-copy-manifest.json\" \\\n  --report \"$evidence_root/private-preparation.json\"\n\"$root/private-reference/bin/python3.12\" -I -B tools/strict_private_reference_v1/dependencies.py verify \\\n  --plan \"$evidence_root/complete-reference-dependencies.json\" --prefix \"$root/private-reference\" \\\n  --output \"$evidence_root/private-dependencies-before.json\"\n\"$root/private-reference/bin/python3.12\" -I -B tests/rankn_float_copysign_v1/reference_environment.py \\\n  --prefix \"$root/private-reference\" --wheel \"$root/private-reference/pytorch-reference-wheel.whl\" \\\n  --copied-manifest \"$evidence_root/private-copy-manifest.json\" \\\n  --output \"$evidence_root/private-environment-before.json\"\n"
+        },
+        {
+          "name": "Observe all 6660 bounded and overlapping writes in actual fixed private PyTorch and read every row",
+          "run": "root=\"$RUNNER_TEMP/hia-strided-view\"\n\"$root/private-reference/bin/python3.12\" -I -B tests/rankn_triangle_write_v1/reference.py \\\n  --wheel \"$root/private-reference/pytorch-reference-wheel.whl\" \\\n  --output \"$root/evidence/write-reference\"\npython3.12 -I -S -B tests/rankn_triangle_write_v1/reference_rows.py \\\n  --reference \"$root/evidence/write-reference\" --output \"$root/evidence/write-reference-read.json\"\n"
+        },
+        {
+          "name": "Compare all 216 actual constructions and execute every original root lifetime and rollback control",
+          "run": "root=\"$RUNNER_TEMP/hia-strided-view\"\npython3.12 -I -S -B tests/rankn_strided_view_v1/native.py \\\n  --runtime \"$root/application/native-first/heptatorch\" \\\n  --build-report \"$root/application/report.json\" \\\n  --reference \"$root/evidence/write-reference\" \\\n  --output \"$root/evidence/strided-native\"\n"
+        },
+        {
+          "name": "Read every native frame, complete Owner and original construction without native or Torch execution",
+          "run": "root=\"$RUNNER_TEMP/hia-strided-view\"\npython3.12 -I -S -B tests/rankn_strided_view_v1/replay.py \\\n  --native \"$root/evidence/strided-native\" \\\n  --runtime \"$root/application/native-first/heptatorch\" \\\n  --build-report \"$root/application/report.json\" \\\n  --reference \"$root/evidence/write-reference\" \\\n  --output \"$root/evidence/strided-replay\"\n"
+        },
+        {
+          "name": "Recheck complete private Python and dependencies after all actual references",
+          "run": "root=\"$RUNNER_TEMP/hia-strided-view\"\nevidence=\"$root/evidence\"\n\"$root/private-reference/bin/python3.12\" -I -B tools/strict_private_reference_v1/dependencies.py verify \\\n  --plan \"$evidence/complete-reference-dependencies.json\" --prefix \"$root/private-reference\" \\\n  --output \"$evidence/private-dependencies-after.json\"\n\"$root/private-reference/bin/python3.12\" -I -B tests/rankn_float_copysign_v1/reference_environment.py \\\n  --prefix \"$root/private-reference\" --wheel \"$root/private-reference/pytorch-reference-wheel.whl\" \\\n  --copied-manifest \"$evidence/private-copy-manifest.json\" \\\n  --output \"$evidence/private-environment-after.json\"\n"
+        },
+        {
+          "name": "Bind all actual write outcomes and complete unchanged private interpreter custody",
+          "run": "root=\"$RUNNER_TEMP/hia-strided-view\"\npython3.12 -I -S -B tests/rankn_triangle_write_v1/reference_custody.py \\\n  --evidence \"$root/evidence\" --output \"$root/evidence/qualification.json\"\n"
+        },
+        {
+          "name": "Recheck every complete historical and paired build after all native and pure gates",
+          "run": "root=\"$RUNNER_TEMP/hia-strided-view\"\npython3.12 -I -S -B tools/current_runtime/rankn_strided_view_v1/recheck.py \\\n  --build-report \"$root/application/report.json\" \\\n  --native-sha256 0fc22cbd83caa927ac38bf68eb82d3e012b5ef5d01847af8ec4ec6e4136e9840 \\\n  --output \"$root/evidence/strided-build-after.json\"\n"
+        },
+        {
+          "name": "Bind fresh actual custody, full original observations and unchanged native build",
+          "run": "root=\"$RUNNER_TEMP/hia-strided-view\"\npython3.12 -I -S -B tests/rankn_strided_view_v1/ci_report.py \\\n  --application \"$root/application\" --evidence \"$root/evidence\" \\\n  --output \"$root/evidence/strided-ci-qualification.json\"\n"
+        },
+        {
+          "name": "Stage every original reference and complete bound input for native differential work",
+          "id": "stage-reference",
+          "run": "python3.12 -I -S -B - <<'STAGE'\nfrom pathlib import Path\nimport os,hashlib,json,shutil\nroot=Path(os.environ['RUNNER_TEMP'])/'hia-strided-view'\nevidence=root/'evidence'\nrepo=Path(os.environ['GITHUB_WORKSPACE'])\noutput=root/'complete-reference'\noutput.mkdir(exist_ok=False)\nqualification=evidence/'qualification.json'\nreport=json.loads(qualification.read_bytes())\ninputs=dict(report['inputs'])\ndata=qualification.read_bytes()\ninputs[str(qualification)]={'bytes':len(data),'sha256':hashlib.sha256(data).hexdigest()}\nmanifest=[]\nfor original, expected in sorted(inputs.items()):\n    source=Path(original).resolve(strict=True)\n    if source.is_relative_to(evidence):\n        relative=Path('evidence')/source.relative_to(evidence)\n    elif source.is_relative_to(repo):\n        relative=Path('source')/source.relative_to(repo)\n    else:\n        raise ValueError('unexpected complete reference input outside its frozen source and evidence roots')\n    destination=output/relative\n    destination.parent.mkdir(parents=True,exist_ok=True)\n    content=source.read_bytes()\n    identity={'bytes':len(content),'sha256':hashlib.sha256(content).hexdigest()}\n    if any(identity[key]!=expected[key] for key in identity):\n        raise ValueError('complete source changed before staging')\n    with destination.open('xb') as stream:stream.write(content)\n    if destination.read_bytes()!=content or source.read_bytes()!=content:\n        raise ValueError('complete staged original byte mismatch')\n    manifest.append(dict(original=original,path=relative.as_posix(),**identity))\nwith (output/'manifest.json').open('x') as stream:\n    json.dump(dict(schema='heptatorch.triangle-write.complete-reference-bundle.v1',\n        files=manifest,complete_files=len(manifest),bytes=sum(row['bytes'] for row in manifest),\n        qualification=inputs[str(qualification)],all_complete_original_inputs_copied=True),stream,sort_keys=True,indent=2)\n    stream.write('\\n')\nprint(json.dumps(dict(complete_files=len(manifest),bytes=sum(row['bytes'] for row in manifest))))\nSTAGE\n"
+        },
+        {
+          "name": "Preserve the complete actual reference and custody bundle",
+          "if": "steps.stage-reference.outcome == 'success'",
+          "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "with": {
+            "name": "hia-triangle-write-complete-reference-${{ github.run_id }}-${{ github.run_attempt }}",
+            "path": "${{ runner.temp }}/hia-strided-view/complete-reference",
+            "if-no-files-found": "error",
+            "compression-level": 6,
+            "retention-days": 14,
+            "include-hidden-files": true
+          }
+        },
+        {
+          "name": "Preserve all complete history, paired builds, actual references, native observations and process streams",
+          "if": "always()",
+          "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "with": {
+            "name": "hia-strided-view-${{ github.run_id }}-${{ github.run_attempt }}",
+            "path": "${{ runner.temp }}/hia-strided-view/application\n${{ runner.temp }}/hia-strided-view/toolchain\n${{ runner.temp }}/hia-strided-view/linker32\n${{ runner.temp }}/hia-strided-view/linker-image16\n${{ runner.temp }}/hia-strided-view/evidence\n${{ runner.temp }}/combined-ci/stage-processes\n${{ github.workspace }}/tools\n${{ github.workspace }}/tests\n${{ github.workspace }}/compatibility\n${{ github.workspace }}/.github/workflows/hia-strided-view.yml\n",
+            "if-no-files-found": "error",
+            "compression-level": 6,
+            "retention-days": 14,
+            "include-hidden-files": true
+          }
+        }
+      ]
+    }
+  }
+}
