@@ -1,0 +1,70 @@
+fn rankn_repeat226_offset(s:mutbuf,source:u64,output:u64,index:u64,available:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,source:u64,output:u64,index:u64,available:u64)
+  source_pointer:u64 = call(s,source) {"function":"dptr"}
+  source_rank:u64 = call(s,source_pointer) {"function":"getw"}
+  output_pointer:u64 = call(s,output) {"function":"dptr"}
+  output_rank:u64 = call(s,output_pointer) {"function":"getw"}
+  source_shape:u64 = call(s,source) {"function":"rankn_shape_base"}
+  source_strides:u64 = call(s,source) {"function":"rankn_stride_base"}
+  output_shape:u64 = call(s,output) {"function":"rankn_shape_base"}
+  leading:u64 = int.sub.wrap(output_rank,source_rank)
+  one:u64 = const() {"value":1}
+  maximum:u64 = int.sub.wrap(available,one)
+  zero:u64 = const() {"value":0}
+  jump axis(s,source_shape,source_strides,output_shape,leading,output_rank,index,zero,maximum)
+block axis(ax_s:mutbuf,ax_sshape:u64,ax_strides:u64,ax_oshape:u64,ax_leading:u64,ax_rank:u64,ax_index:u64,ax_offset:u64,ax_maximum:u64)
+  axis_zero:u64 = const() {"value":0}
+  remaining:bool = compare.ne(ax_rank,axis_zero)
+  branch remaining dimension(ax_s,ax_sshape,ax_strides,ax_oshape,ax_leading,ax_rank,ax_index,ax_offset,ax_maximum) finish(ax_index,ax_offset)
+block dimension(di_s:mutbuf,di_sshape:u64,di_strides:u64,di_oshape:u64,di_leading:u64,di_rank:u64,di_index:u64,di_offset:u64,di_maximum:u64)
+  dimension_one:u64 = const() {"value":1}
+  current:u64 = int.sub.wrap(di_rank,dimension_one)
+  dimension_width:u64 = const() {"value":8}
+  delta:u64 = int.mul.wrap(current,dimension_width)
+  size_at:u64 = int.add.wrap(di_oshape,delta)
+  size:u64 = call(di_s,size_at) {"function":"getw"}
+  dimension_zero:u64 = const() {"value":0}
+  nonempty:bool = compare.ne(size,dimension_zero)
+  branch nonempty coordinate(di_s,di_sshape,di_strides,di_oshape,di_leading,current,di_index,di_offset,di_maximum,size) absent()
+block coordinate(co_s:mutbuf,co_sshape:u64,co_strides:u64,co_oshape:u64,co_leading:u64,co_axis:u64,co_index:u64,co_offset:u64,co_maximum:u64,co_size:u64)
+  coord:u64 = int.rem.checked(co_index,co_size)
+  next_index:u64 = int.div.checked(co_index,co_size)
+  padded:bool = compare.lt(co_axis,co_leading)
+  branch padded axis(co_s,co_sshape,co_strides,co_oshape,co_leading,co_axis,next_index,co_offset,co_maximum) source_coordinate(co_s,co_sshape,co_strides,co_oshape,co_leading,co_axis,next_index,co_offset,co_maximum,coord)
+block source_coordinate(sc_s:mutbuf,sc_shape:u64,sc_strides:u64,sc_oshape:u64,sc_leading:u64,sc_axis:u64,sc_index:u64,sc_offset:u64,sc_maximum:u64,sc_coord:u64)
+  source_axis:u64 = int.sub.wrap(sc_axis,sc_leading)
+  source_width:u64 = const() {"value":8}
+  source_delta:u64 = int.mul.wrap(source_axis,source_width)
+  source_size_at:u64 = int.add.wrap(sc_shape,source_delta)
+  source_size:u64 = call(sc_s,source_size_at) {"function":"getw"}
+  source_zero:u64 = const() {"value":0}
+  valid_source:bool = compare.ne(source_size,source_zero)
+  branch valid_source source_offset(sc_s,sc_shape,sc_strides,sc_oshape,sc_leading,sc_axis,sc_index,sc_offset,sc_maximum,sc_coord,source_delta,source_size) absent()
+block source_offset(so_s:mutbuf,so_shape:u64,so_strides:u64,so_oshape:u64,so_leading:u64,so_axis:u64,so_index:u64,so_offset:u64,so_maximum:u64,so_coord:u64,so_delta:u64,so_size:u64)
+  relative_coord:u64 = int.rem.checked(so_coord,so_size)
+  stride_at:u64 = int.add.wrap(so_strides,so_delta)
+  stride:u64 = call(so_s,stride_at) {"function":"getw"}
+  offset_zero:u64 = const() {"value":0}
+  no_contribution:bool = compare.eq(relative_coord,offset_zero)
+  branch no_contribution axis(so_s,so_shape,so_strides,so_oshape,so_leading,so_axis,so_index,so_offset,so_maximum) bound(so_s,so_shape,so_strides,so_oshape,so_leading,so_axis,so_index,so_offset,so_maximum,relative_coord,stride)
+block bound(bo_s:mutbuf,bo_shape:u64,bo_strides:u64,bo_oshape:u64,bo_leading:u64,bo_axis:u64,bo_index:u64,bo_offset:u64,bo_maximum:u64,bo_coord:u64,bo_stride:u64)
+  remaining_bytes:u64 = int.sub.wrap(bo_maximum,bo_offset)
+  stride_limit:u64 = int.div.checked(remaining_bytes,bo_coord)
+  bounded:bool = compare.le(bo_stride,stride_limit)
+  branch bounded accumulate(bo_s,bo_shape,bo_strides,bo_oshape,bo_leading,bo_axis,bo_index,bo_offset,bo_maximum,bo_coord,bo_stride) absent()
+block accumulate(ac_s:mutbuf,ac_shape:u64,ac_strides:u64,ac_oshape:u64,ac_leading:u64,ac_axis:u64,ac_index:u64,ac_offset:u64,ac_maximum:u64,ac_coord:u64,ac_stride:u64)
+  contribution:u64 = int.mul.wrap(ac_coord,ac_stride)
+  new_offset:u64 = int.add.wrap(ac_offset,contribution)
+  jump axis(ac_s,ac_shape,ac_strides,ac_oshape,ac_leading,ac_axis,ac_index,new_offset,ac_maximum)
+block finish(fi_index:u64,fi_offset:u64)
+  finish_zero:u64 = const() {"value":0}
+  exhausted:bool = compare.eq(fi_index,finish_zero)
+  branch exhausted encode(fi_offset) absent()
+block encode(en_offset:u64)
+  encode_one:u64 = const() {"value":1}
+  encoded:u64 = int.add.wrap(en_offset,encode_one)
+  ret(encoded)
+block absent()
+  missing:u64 = const() {"value":0}
+  ret(missing)
+end
