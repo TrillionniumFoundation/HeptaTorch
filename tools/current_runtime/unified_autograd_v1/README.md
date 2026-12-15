@@ -170,3 +170,7 @@ before combining their results into a broader claim.
 A fresh cold build of the exact guarded2191 source and7e9d7b59 native image passes the original284-case regression and all64 fresh actual-Torch cases. The reference interpreter, support files and all12,567 immutable wheel members are independently checked; all17,482 installed files remain byte- and mode-identical before and after. The complete7,255-file raw archive and process/publisher records have been pushed.
 
 See [the complete build and348-case report](../../../reports/unified2191_autograd348_v1/README.md). The original local reports retain their original scope fields. The new report adds an independent complete private-installation execution and does not claim that the earlier collector performed that custody check. Cross-family autograd, full PyTorch contracts and other gate populations retain their separate status.
+
+## Fresh Torch30, native44 and layout/autograd6 on guarded2191
+
+The same cold-built `7e9d7b59…` image now passes all44 native cases against a newly executed30-case Torch reference, plus all6 layout/autograd interleaving cases. The independent supervisor checks all17,482 private installation files before and after; the original collector's narrower custody fields remain unchanged. All2,480 original files and40 publication streams are preserved. See [the complete qualification](../../../reports/unified2191_fresh44_mixed6_v1/README.md). This finite result does not qualify cross-family autograd or the separate full-layout population.
