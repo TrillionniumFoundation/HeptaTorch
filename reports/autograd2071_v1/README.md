@@ -27,6 +27,14 @@ wire frames. It checks published gradient identity, repeated accumulation,
 clear/rebind, private parents, continued use after a sibling is released, and
 gradient survival after graph release.
 
+The maintained IEEE regression also passed all 52 scenarios and 208 actual
+backward calls over 952 wire frames. Four exhaustive cases each cover all
+65,536 Half/BFloat16 bit patterns for opcode 220 or 221. Forty boundary cases
+check offset/strided seeds and scalar/vector accumulation boundaries. Eight
+additional cases preserve the exact inputs that previously refused NaN/Inf,
+and now require successful gradients. A missing-Torch negative control fails
+before executing native cases; the actual-reference path has no model fallback.
+
 These local results use independent exact arithmetic and native ownership
 observations. The local environment has no fixed Torch installation. The
 `hia-autograd.yml` workflow bootstraps the pinned native compiler and linker,
@@ -38,6 +46,8 @@ from this local receipt.
 
 Build with [autograd_v1](../../tools/current_runtime/autograd_v1/README.md), then
 run the [branching regression](../../tests/typed_backward_branching_v1/README.md).
+The [IEEE regression](../../tests/typed_backward_ieee_v1/README.md) supplies the
+special-value and explicit migration population.
 The [IEEE implementation](../../tools/current_runtime/typed_backward_ieee_v1/README.md)
 documents the special-value rules and the explicit successor expectations for
 the eight previously refused NaN/infinity cases. The original frozen corpora
