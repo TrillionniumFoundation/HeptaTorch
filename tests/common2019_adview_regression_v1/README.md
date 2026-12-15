@@ -1,0 +1,3 @@
+# Complete original AD-view4 regression on common2019
+
+The runner preserves every original four-case numerical, alias, Version, ownership, reclamation and rollback predicate. It selects the complete combined216 build reader and frozen source/ELF identities. All72 original frames,88 full snapshots,1,496 snapshot fields and68 raw files must pass both native execution and complete physical replay. The exact whole-source inverse to the frozen common1988 runner is verified by `../common2019_runtime_regressions_v1/verify_migration.py` and its migration manifest. The complete original48 fill population is the disjoint union of fill44 and this AD4 gate, executed on one selected native image.

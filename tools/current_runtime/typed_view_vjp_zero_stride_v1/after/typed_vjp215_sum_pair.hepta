@@ -1,0 +1,20 @@
+fn typed_vjp215_sum_pair(left:u64,right:u64,dtype:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(left:u64,right:u64,dtype:u64)
+  first_float:u64 = call(left,dtype) {"function":"half_mul_to_f32"}
+  second_float:u64 = call(right,dtype) {"function":"half_mul_to_f32"}
+  positive_zero:u64 = const() {"value":0}
+  addition:u64 = const() {"value":1}
+  prefer_first:u64 = const() {"value":0}
+  first_accumulator:u64 = call(positive_zero,first_float,addition,prefer_first) {"function":"half_addsub_f32"}
+  second_accumulator:u64 = call(first_accumulator,second_float,addition,prefer_first) {"function":"half_addsub_f32"}
+  final_accumulator:u64 = call(positive_zero,second_accumulator,addition,prefer_first) {"function":"half_addsub_f32"}
+  half_type:u64 = const() {"value":5}
+  is_half:bool = compare.eq(dtype,half_type)
+  branch is_half half_result(final_accumulator) bf16_result(final_accumulator,dtype)
+block half_result(hv:u64)
+  half_word:u64 = call(hv) {"function":"round_f16"}
+  ret(half_word)
+block bf16_result(bv:u64,bt:u64)
+  bf16_word:u64 = call(bv,bt) {"function":"rankn_as_strided_vjp_overlap_cast"}
+  ret(bf16_word)
+end

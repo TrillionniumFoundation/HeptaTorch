@@ -1,0 +1,45 @@
+fn typed_vjp215_expanded_axis(s:mutbuf,view:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,view:u64)
+  pointer:u64 = call(s,view) {"function":"dptr"}
+  rank:u64 = call(s,pointer) {"function":"getw"}
+  shape:u64 = call(s,view) {"function":"rankn_shape_base"}
+  strides:u64 = call(s,view) {"function":"rankn_stride_base"}
+  zero:u64 = const() {"value":0}
+  jump loop(s,rank,shape,strides,zero,zero)
+block loop(ls:mutbuf,lr:u64,lshape:u64,lstrides:u64,index:u64,found:u64)
+  more:bool = compare.lt(index,lr)
+  branch more axis(ls,lr,lshape,lstrides,index,found) done(found)
+block axis(as:mutbuf,ar:u64,ashape:u64,astrides:u64,ai:u64,af:u64)
+  word:u64 = const() {"value":8}
+  delta:u64 = int.mul.wrap(ai,word)
+  shape_at:u64 = int.add.wrap(ashape,delta)
+  stride_at:u64 = int.add.wrap(astrides,delta)
+  extent:u64 = call(as,shape_at) {"function":"getw"}
+  stride:u64 = call(as,stride_at) {"function":"getw"}
+  aone:u64 = const() {"value":1}
+  azero:u64 = const() {"value":0}
+  varying:bool = compare.gt(extent,aone)
+  repeated:bool = compare.eq(stride,azero)
+  expanded:bool = bool.and(varying,repeated)
+  branch expanded check(as,ar,ashape,astrides,ai,af,extent) advance(as,ar,ashape,astrides,ai,af)
+block check(cs:mutbuf,cr:u64,cshape:u64,cstrides:u64,ci:u64,cf:u64,ce:u64)
+  czero:u64 = const() {"value":0}
+  ctwo:u64 = const() {"value":2}
+  first:bool = compare.eq(cf,czero)
+  pair:bool = compare.eq(ce,ctwo)
+  admitted:bool = bool.and(first,pair)
+  branch admitted remember(cs,cr,cshape,cstrides,ci) failed()
+block remember(rs:mutbuf,rr:u64,rshape:u64,rstrides:u64,ri:u64)
+  rone:u64 = const() {"value":1}
+  encoded:u64 = int.add.wrap(ri,rone)
+  jump advance(rs,rr,rshape,rstrides,ri,encoded)
+block advance(ns:mutbuf,nr:u64,nshape:u64,nstrides:u64,ni:u64,nf:u64)
+  none:u64 = const() {"value":1}
+  next:u64 = int.add.wrap(ni,none)
+  jump loop(ns,nr,nshape,nstrides,next,nf)
+block done(df:u64)
+  ret(df)
+block failed()
+  rejected:u64 = const() {"value":0}
+  ret(rejected)
+end

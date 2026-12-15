@@ -1,0 +1,7 @@
+# Typed multilevel op44 backward221 — staged qualification
+
+The fixed corpus contains148 whole inputs:132 admitted native-domain recipes and16 declared refusals. Both Half and BFloat16 cover every rank5–64 through three real immediate parent edges; additional complete depth1,2,4,8,32,64 cases exercise long chains. All supported cases repeat backward, clear and replace gradients where declared, release every intermediate public view, perform another backward through the retained private parent descriptors, release the public leaf, and backpropagate again before complete reclamation.
+
+Reference collection always executes every input on actual fixed official Torch2.15.0+cpu. It records17-field images, complete Storage/Version relations, every visible function-parent chain, and all Python weak-reference lifetimes. Complete installed-wheel custody runs before and after under the original private-interpreter lock. The independent integer IEEE model composes each parent-edge inverse and models2-byte repeated gradient accumulation, including finite-input overflow to positive and negative infinity.
+
+This checkpoint publishes the immutable input/reference producer, model and source-cold build route. The native physical chain gate is still being implemented; neither this source checkpoint nor its build/reference-only workflow claims native numerical qualification. The prior220/2043 runtime results do not confer221 PASS.
