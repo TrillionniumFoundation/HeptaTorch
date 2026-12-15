@@ -281,12 +281,18 @@ def trace_original_cases(selected):
                 # The original12 gate is still run unchanged in the other twelve sessions.
                 dtype, action = row["dtype"], row["action"]
                 width, word = resource.DTYPES[dtype]
-                shape = [1] * 62 + [row["recovery_side"]] * 2
-                value = dict(dtype=dtype, shape=shape, strides=[0] * 64, offset=0,
+                shapes = [[1] * 62 + [row["large_side"]] * 2,
+                          [1] * 62 + [row["recovery_side"]] * 2]
+                values = [dict(dtype=dtype, shape=shape, strides=[0] * 64, offset=0,
                     storage_elements=1, physical_hex=word.to_bytes(width, "little").hex())
-                handle = runner.call([resource.s.create(value)], "fresh-small-source")[0]["value"]
-                before = runner.memory("fresh-source-before")
-                witness = resource.s.observer.source_witness(before, handle)
+                    for shape in shapes]
+                handles = [reply["value"] for reply in runner.call(
+                    [resource.s.create(value) for value in values], "fresh-identical-two-sources")]
+                handle, shape = handles[1], shapes[1]
+                before = runner.memory("fresh-sources-before")
+                witnesses = {h: resource.s.observer.source_witness(before, h) for h in handles}
+                resource.s.need(set(before.owned_tokens()) == set(handles),
+                                "same exact two-source Tensor population as original case")
                 replies = runner.call([resource.native.command(handle, action, row["diagonal"]),
                     (147, 1, 2, resource.s.wire.reference(1)),
                     (147, 1, 3, resource.s.wire.reference(1))], "fresh-small-recovery")
@@ -301,9 +307,15 @@ def trace_original_cases(selected):
                     physical_hex=(expected_word * count).hex(), logical_hex=(expected_word * count).hex())
                 checked = resource.native.check_output(memory, replies[0]["value"], expected,
                     replies[1], replies[2])
-                resource.s.need(resource.s.observer.source_witness(memory, handle) == witness,
-                                "complete fresh-control source unchanged")
-                runner.call([(147, 1, 5, handle), (147, 1, 5, replies[0]["value"])], "fresh-release-all")
+                resource.s.need(set(memory.owned_tokens()) == {*handles, replies[0]["value"]},
+                                "fresh control publishes exactly one recovered Tensor")
+                for h, witness in witnesses.items():
+                    resource.s.need(resource.s.observer.source_witness(memory, h) == witness,
+                                    "complete fresh-control source unchanged")
+                for field, index in (("storage", 27), ("version_handle", 28), ("geometry_hold", 13)):
+                    resource.s.need(checked[field] not in {w["node"][index] for w in witnesses.values()},
+                                    "fresh recovery has independent " + field)
+                runner.call([(147, 1, 5, h) for h in (*handles, replies[0]["value"])], "fresh-release-all")
                 runner.memory("fresh-all-reclaimed").population([], [])
                 result["observation"] = dict(status="SUCCESS", elements=count,
                                             dtype=checked["dtype"])
