@@ -57,7 +57,7 @@ def inventory(directory):
     result = {}
     for path in sorted(directory.rglob("*")):
         need(not path.is_symlink(), "ordinary build product: " + str(path))
-        if path.is_file() and path.name != "build.json":
+        if path.is_file() and path.relative_to(directory).as_posix() != "build.json":
             result[path.relative_to(directory).as_posix()] = identity(path)
     return result
 
@@ -225,6 +225,10 @@ def main():
             need(set(products) == required, "exact complete cold product inventory: " + label)
             builds[label] = {"path": str(directory), "native_sha256": native["native_sha256"],
                              "units": native["units_planned"], "artifacts": products}
+            print(json.dumps({"stage": label, "status": native["status"], "functions": count,
+                              "units": native["units_planned"], "source_sha256": source["sha256"],
+                              "native_sha256": native["native_sha256"],
+                              "complete_artifacts": len(products)}, sort_keys=True), flush=True)
         need(builds["native-first"]["artifacts"] == builds["native-second"]["artifacts"],
              "every complete source, object, tool, linker request and native image must reproduce")
         for filename, expected in report["inputs"].items():

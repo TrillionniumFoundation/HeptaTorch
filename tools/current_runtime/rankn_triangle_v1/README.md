@@ -47,11 +47,20 @@ without saturating or wrapping an addition involving the diagonal.
 
 Logical input coordinates use the parent's checked rank-N offset
 iterator. The output shape is copied and its strides are reconstructed
-as contiguous C order. Complete selected words are copied without
-numerical conversion; all discarded words are zero. Empty tensors
+as contiguous C order. Selected numerical words are copied without conversion. Selected Bool
+bytes are normalized to 0 or 1; all discarded words are zero. Empty tensors
 bypass element iteration. The public lookup rejects gradients before
 allocation, so this forward path never silently drops an autograd
 relationship.
+
+The fixed Torch [triangular kernel](https://github.com/pytorch/pytorch/blob/d0f2af8b66b20da4baa50644c0cd3f887a2eae2e/aten/src/ATen/native/TriangularOps.cpp)
+loads retained values through `c10::load`. Its
+[Bool specialization](https://github.com/pytorch/pytorch/blob/d0f2af8b66b20da4baa50644c0cd3f887a2eae2e/torch/headeronly/util/Load.h)
+converts an unsigned-byte load to Bool. The HIA path therefore uses the
+inherited checked store's Bool normalization, while all other selected
+dtypes retain their original words. This source-guided correction is
+subject to the independent actual-Torch population, including raw Bool
+bytes and both signed64 diagonal extremes.
 
 The default runtime and whole-PyTorch acceptance are unchanged. This
 extension adds no claimed full native-schema, derivative or subsystem

@@ -49,12 +49,13 @@ must not change the other.
 
 For a logical row `i` and column `j`, `tril` retains the input word
 when `j - i <= diagonal`; `triu` retains it when
-`j - i >= diagonal`. A retained element copies its complete raw word;
-a discarded element receives an all-zero word. There is no floating
-point arithmetic, conversion, NaN canonicalization or signed-zero
-conversion in the HIA path. Raw Bool bytes are copied as supplied when
-selected; their comparison with the actual fixed Torch implementation
-is part of the separate differential gate.
+`j - i >= diagonal`. A retained numerical element copies its complete raw word; a discarded
+element receives an all-zero word. There is no floating point arithmetic,
+conversion, NaN canonicalization or signed-zero conversion in this path.
+Selected Bool elements are normalized by truth value: zero remains 0 and
+any nonzero raw byte becomes 1. This follows the fixed Torch triangular
+kernel's use of `c10::load<bool>`, whose byte load explicitly converts to
+Bool. The independent actual-Torch gate checks the complete output bytes.
 
 The implementation compares signed values by flipping the sign bit in
 the unsigned order. It never evaluates `i + diagonal` or negates the
