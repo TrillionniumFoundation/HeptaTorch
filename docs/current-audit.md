@@ -2,6 +2,14 @@
 
 完整目标由 [full-acceptance.json](../compatibility/full-acceptance.json) 固定。默认应用仍是已独立验收的 800 函数／15 单元；后继函数数表示内部源码规模，不是已完成的 PyTorch 声明数。当前完整原生声明、导数和系统合同闭合数仍为 **0／2,590、0／688、0／17**。
 
+## Bool新候选实际双冷构建成功（提交批次188）
+
+[实际run49430117073](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/49430117073)／job152152736557／attempt1／head4c1b0cb5f569b7ff26ef995abbd579e28a11c6c5已completed/success。15件源码身份和11件Python AST、两次独立37对象构建及link、117完整产物逐字比较及独立inode/receipt绑定、归档上传全部实际成功。新ELF为**7,864,320字节**，SHA256 **061d6502c891b1baf1e0fb7bbdf71d5bec4b58daf3d2d3bad1db3fc5dc8c9a14**；这是新7658d895源码的实测映像，不能与旧97fa映像互换。
+
+[完整日志、原API、117件pair结果及ROOT核验](../evidence/transpose2044-bool-copy-cold-actual49430117073-v1/README.md)固定实际证据。ROOT读取完整62,190字节原日志及所有报告身份，CI执行了物理构建和全部117件字节比较；35,067,848字节ZIP及完整二进制正文没有由ROOT另行下载。实际artifact16828651184的SHA256为b364a416f7d84cbba91abfb734692183a9403c1327a681acf66b53aef87666b6。这个结果不包含新native或Torch执行；后续转置144次以及4+12自动梯度必须绑定061d6502映像取得自己的结果。
+
+独立12的两处词法修正已在187提交，新的实际run49430378184正在独立执行。原AST失败与所有原转置差异保留。默认800／15和完整合同0／2590、0／688、0／17不变。
+
 ## 独立十二例语法阻断最小修复（提交批次187）
 
 针对实际失败49428975748，`boundary12/replay.py`第155行及`derive.py`第69行各补一个空格，将`__debug__and`修为`__debug__ and`。同步更新source-contract内唯一replay身份、derive的contract身份，以及工作流40件输入表中的三个身份和执行前后两个清单摘要。除此之外，整包20件其余文件、原四例、HIA c068源码、97fa映像、原始420122字节官方观察和12／168／588／564／9588分母逐字不变。ROOT按当前186树核对所有原端点，完整正逆和40件清单已经实际复算。
