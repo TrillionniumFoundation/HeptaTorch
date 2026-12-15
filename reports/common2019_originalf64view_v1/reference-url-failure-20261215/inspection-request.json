@@ -1,0 +1,13 @@
+{
+  "host": "desktop",
+  "executable": "/usr/bin/python3.12",
+  "args": [
+    "-I",
+    "-S",
+    "-B",
+    "-c",
+    "import json,os,time\nfrom pathlib import Path\nr=Path(\"/data/heptatorch-1b03-originalf64view-run-v1\")\nanswer={\"monotonic\":time.monotonic(),\"exists\":r.exists(),\"files\":{}}\nfor rel in [\"report.json\",\"initial.json\",\"processes/runner.json\",\"processes/runner.stdout\",\"processes/runner.stderr\",\"processes/original.process.json\",\"original/report.json\",\"original/reference-execution/process.json\",\"original/reference/report.json\"]:\n p=r/rel\n if p.exists():\n  row={\"bytes\":p.stat().st_size,\"mtime_ns\":p.stat().st_mtime_ns}\n  if p.suffix==\".json\" and p.stat().st_size<200000:\n   value=json.loads(p.read_bytes())\n   row[\"summary\"]={k:value.get(k) for k in [\"status\",\"exit_code\",\"started\",\"stdout_EOF\",\"stderr_EOF\",\"failures\",\"error\",\"cases\",\"native_sessions\",\"frames\",\"checks\",\"elapsed_seconds\"] if k in value}\n  elif p.suffix in [\".stdout\",\".stderr\"]:\n   with p.open(\"rb\") as stream:\n    stream.seek(max(0,p.stat().st_size-5000));row[\"tail\"]=stream.read().decode(errors=\"replace\")\n  answer[\"files\"][rel]=row\noriginal=r/\"original\"\nif original.exists():\n d=sorted(p.name for p in original.iterdir() if p.is_dir())\n answer[\"original_directories\"]=len(d);answer[\"last_names\"]=d[-12:]\n answer[\"observations\"]=sum(1 for p in original.glob(\"*/observation.json\"))\nfor q in [Path(\"/\"),Path(\"/data\")]:\n v=os.statvfs(q);answer[str(q)+\"_available_bytes\"]=v.f_bavail*v.f_frsize\nprint(json.dumps(answer,sort_keys=True))\n"
+  ],
+  "idempotency_key": "heptatorch-1b03-f64view-progress-v3-20261215",
+  "timeout_seconds": 60
+}
