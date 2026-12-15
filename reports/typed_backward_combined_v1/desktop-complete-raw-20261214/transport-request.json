@@ -1,0 +1,13 @@
+{
+  "host": "desktop",
+  "idempotency_key": "heptatorch-1b03-combined2043-immutable-archive-transport-parts-v1",
+  "executable": "/usr/bin/python3.12",
+  "args": [
+    "-I",
+    "-S",
+    "-B",
+    "-c",
+    "import base64,hashlib,json,stat\nfrom pathlib import Path\nsource=Path(\"/data/heptatorch-1b03-combined220-evidence-v1/complete2043-desktop-builds-and-raw.tar.xz\")\ndest=Path(\"/data/heptatorch-1b03-combined220-transfer-v1\")\nbefore=source.stat();raw=source.read_bytes()\nassert len(raw)==16402412 and hashlib.sha256(raw).hexdigest()==\"da35b1d5e6ae05f692924be149757add60d0a986cf88cf0d946d6541160142d6\"\ndest.mkdir(parents=True,exist_ok=False)\nrows=[]\nfor n,start in enumerate(range(0,len(raw),45000)):\n block=raw[start:start+45000];encoded=base64.b64encode(block)\n p=dest/(\"part-%04d.b64\"%n)\n with p.open(\"xb\") as f:f.write(encoded)\n p.chmod(0o600);assert p.read_bytes()==encoded\n rows.append([n,len(block),len(encoded),hashlib.sha256(block).hexdigest(),hashlib.sha256(encoded).hexdigest()])\nmanifest={\"schema\":\"heptatorch.immutable-archive-transfer.v1\",\"source\":str(source),\"bytes\":len(raw),\"sha256\":hashlib.sha256(raw).hexdigest(),\"git_blob_sha1\":hashlib.sha1(b\"blob \"+str(len(raw)).encode()+b\"\\0\"+raw).hexdigest(),\"decoded_chunk_bytes\":45000,\"rows_fields\":[\"index\",\"decoded_bytes\",\"encoded_bytes\",\"decoded_sha256\",\"encoded_sha256\"],\"rows\":rows}\nbody=(json.dumps(manifest,separators=(\",\",\":\"),sort_keys=True)+\"\\n\").encode()\nassert len(body)<=65536\n(dest/\"manifest.json\").write_bytes(body)\nassert source.read_bytes()==raw and source.stat()==before\nprint(json.dumps({\"status\":\"PASS_EXACT_ARCHIVE_TRANSFER_PARTS_WRITTEN\",\"root\":str(dest),\"parts\":len(rows),\"manifest_bytes\":len(body),\"manifest_sha256\":hashlib.sha256(body).hexdigest(),\"archive_bytes\":len(raw),\"archive_sha256\":manifest[\"sha256\"],\"source_bytes_and_metadata_unchanged\":True,\"runtime_reexecuted\":False},sort_keys=True))\n"
+  ],
+  "timeout_seconds": 120
+}
