@@ -1,0 +1,36 @@
+{
+  "audit_recorded": true,
+  "job": {
+    "args": [
+      "-I",
+      "-S",
+      "-B",
+      "-c",
+      "import base64,hashlib,json,os,stat,sys,time\nfrom pathlib import Path\np=json.loads(sys.stdin.read())\nassert sys.orig_argv[-1]==p[\"code\"],\"executed source identity\"\nroot=Path(p[\"output\"]);root.mkdir(exist_ok=False)\n(root/\"encode.py\").write_text(p[\"code\"],encoding=\"utf-8\");(root/\"encode.py\").chmod(0o400)\ndef ident(q):\n s=q.stat()\n assert stat.S_ISREG(s.st_mode) and s.st_nlink==1,\"regular single-link input\"\n return f\"{s.st_dev}:{s.st_ino}:{s.st_size}:{s.st_mtime_ns}:{s.st_ctime_ns}\"\nsource=Path(p[\"source\"]);before=ident(source);assert before==p[\"expected_version\"]\nb=source.read_bytes();assert len(b)==p[\"bytes\"]\nassert hashlib.sha256(b).hexdigest()==p[\"sha256\"]\nassert hashlib.sha1(b\"blob \"+str(len(b)).encode()+b\"\\0\"+b).hexdigest()==p[\"git_blob_sha1\"]\nrows=[];reconstructed=bytearray()\nfor i,start in enumerate(range(0,len(b),49152)):\n raw=b[start:start+49152];enc=base64.b64encode(raw)\n assert len(enc)<=65536 and base64.b64decode(enc,validate=True)==raw\n target=root/f\"chunk-{i:06d}.b64\";target.write_bytes(enc);target.chmod(0o400)\n assert target.read_bytes()==enc\n reconstructed.extend(base64.b64decode(enc,validate=True))\n rows.append(dict(index=i,path=str(target),offset=start,raw_bytes=len(raw),raw_sha256=hashlib.sha256(raw).hexdigest(),bytes=len(enc),sha256=hashlib.sha256(enc).hexdigest()))\nassert bytes(reconstructed)==b\nassert base64.b64decode(b\"\".join(Path(r[\"path\"]).read_bytes() for r in rows),validate=True)==b\nafter=ident(source);assert before==after\nr=dict(status=\"PASS_BOUNDED_BASE64_REPRESENTATION_EXACT_SOURCE_BYTES\",source=str(source),source_identity=before,bytes=len(b),sha256=p[\"sha256\"],git_blob_sha1=p[\"git_blob_sha1\"],chunk_bytes=49152,chunks=rows,source_before_after_equal=True,all_chunks_full_decode_equal=True,complete_concatenation_full_bytes_equal=True,network_uploaded=False,branch_modified=False,created_unix_ns=time.time_ns())\nq=root/\"manifest.json\";q.write_text(json.dumps(r,sort_keys=True,indent=2)+\"\\n\",encoding=\"utf-8\");q.chmod(0o400)\nprint(json.dumps(dict(status=r[\"status\"],manifest=str(q),manifest_bytes=q.stat().st_size,manifest_sha256=hashlib.sha256(q.read_bytes()).hexdigest(),chunks=len(rows),bytes=len(b),sha256=p[\"sha256\"],git_blob_sha1=p[\"git_blob_sha1\"]),sort_keys=True))\n"
+    ],
+    "created_unix_ms": 1797367040755,
+    "cwd": null,
+    "env_keys": [],
+    "executable": "/usr/bin/python3.12",
+    "execution_mode": "operator",
+    "host": "desktop",
+    "id": "1a27b6c8af3-10ced-1e7d6",
+    "idempotency_key": "f64-blob316-bounded-base64-49152-fullsource-identical-20261215-v1",
+    "launch_error": null,
+    "launch_state": "launched",
+    "remote_job_dir": "/home/qian-qi/.local/state/hepta-runtime-mac-worker/jobs/1a27b6c8af3-10ced-1e7d6",
+    "request_digest": "df81db8806e1626a2724b68f9adbd7438b54e4ccc159720754153deb8743dacd",
+    "request_fingerprint": 16105395119731073642,
+    "ssh_target": "desktop-ts",
+    "system_jobctl": false,
+    "unit": "hepta-runtime-job-1a27b6c8af3-10ced-1e7d6"
+  },
+  "launch": {
+    "backend": "systemd",
+    "launcher_pid": null,
+    "ok": true,
+    "unit": "hepta-runtime-job-1a27b6c8af3-10ced-1e7d6"
+  },
+  "local_record_pending": false,
+  "reused": false
+}
