@@ -1,0 +1,11 @@
+# Stable gradient contracts and transient GC roles
+
+This is a static review of the complete fixed2071 and2077 parents. The full source SHA256, selected whole-function hashes and call edges are in index.json; the complete read-only extraction request and actual H authority/streams are retained. It does not qualify mixed-family native execution.
+
+Both parents have byte-identical finish_command, graph_collect_since, gradient_gc_enqueue, node_release and gradient_unbind. finish_command converts newly created count200==2 records to zero and then invokes graph_collect_since. The collector scans unreferenced nodes, queues eligible release work and drains the original queue. Word424 is the GC next link; word432 marks queue membership. retained_gc_enqueue_original writes those fields; graph_collect_since clears both before calling the destructor. These are not ordinary grad_get publication flags.
+
+The strict shared-gradient intersection deliberately excludes nonzero416/424/432. It must be applied at stable shared-leaf binding/accumulation boundaries, not globally to every intermediate or queued object. The only complete parent functions containing word416 and writes are partial_mark, gradient_cycle_push, gradient_cycle_check, dtype_original_gradient_audit and history_push. The narrow tad218 chain implementation does not itself write that scratch field; typed_autograd217_accumulate invokes its gradient validator with scratch=0.
+
+Reference retain first increments node references208, then gradient references400. Reference release decrements400, then node references208. A global equality gate inserted between those two steps would reject a legal transition. Preserve the original transactional order and validate the stable endpoints.
+
+217 and218 call finish_command at their internal floor;220 and221 return through the unchanged entry-level graph_collect_since path. A successor needs per-node private-gradient/binding and ordered teardown dispatch while retaining these shared cleanup mechanisms. Returning217 or220 from existing_view_contract is structural classification only: strict freshness remains a separate backward check, and absent Hold metadata is not creator provenance.

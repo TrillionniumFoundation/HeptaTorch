@@ -1,0 +1,16 @@
+{
+  "host": "desktop",
+  "executable": "/usr/bin/python3.12",
+  "args": [
+    "-I",
+    "-S",
+    "-B",
+    "-c",
+    "import hashlib,json,pathlib,re\npairs={\"2071\":(\"/data/heptatorch-1b03-autograd2071-build-v1/fresh/stages/ieee2071/aggregate.hepta\",\"0056e0583ec9ab91bf9eed9d016abb2fbeee5d3df357bbf34bc4668655f4015f\"),\"2077\":(\"/data/heptatorch-1b03-unified2191-build-v1/fresh/source2077/add2077/aggregate.hepta\",\"faa0fb25d0625c6fd839c2a434516bc1d6817e942b6d0a8a3e6eb138340d98c8\")}\noutput=pathlib.Path(\"/data/heptatorch-1b03-cross-family-audit-v1/gradient-gc\");output.mkdir(exist_ok=False);summary={}\nfor tag,(source,pin) in pairs.items():\n raw=pathlib.Path(source).read_bytes();assert hashlib.sha256(raw).hexdigest()==pin\n functions={m[1].decode():m[0] for m in re.finditer(rb\"^fn (\\w+)\\([^\\n]*\\n[\\s\\S]*?^end\\n\",raw,re.M)}\n assert functions\n selected=set([\"finish_command\",\"command\",\"entry\",\"gradient_reference_retain\",\"gradient_reference_release\",\"gradient_unbind\",\"dtype_original_graph_node_release\",\"tensor_row_release\"])\n pending=[\"finish_command\"]\n for depth in range(4):\n  following=[]\n  for name in pending:\n   selected.add(name)\n   for target in re.findall(rb'\"function\":\"(\\w+)\"',functions[name]):\n    target=target.decode()\n    if target in functions and target not in selected and target not in (\"putw\",\"getw\",\"dptr\",\"terror\"):\n     selected.add(target);following.append(target)\n  pending=following\n records={}\n for name in sorted(selected):\n  body=functions[name];p=output/tag/(name+\".hepta\");p.parent.mkdir(exist_ok=True);p.write_bytes(body)\n  records[name]={\"bytes\":len(body),\"sha256\":hashlib.sha256(body).hexdigest(),\"calls\":[v.decode() for v in re.findall(rb'\"function\":\"(\\w+)\"',body)]}\n role=[]\n for name,body in functions.items():\n  if b'\"value\":416}' in body and (b'{\"function\":\"putw\"}' in body or b'{\"function\":\"tad218_put\"}' in body):role.append(name)\n summary[tag]={\"source\":source,\"source_sha256\":pin,\"functions\":records,\"functions_with_416_and_writes\":role}\n assert pathlib.Path(source).read_bytes()==raw\n(output/\"index.json\").write_text(json.dumps(summary,indent=2,sort_keys=True)+\"\\n\")\nprint(json.dumps(summary,sort_keys=True))\n"
+  ],
+  "idempotency_key": "heptatorch-1b03-crossfamily-gradient-gc-static-v1",
+  "timeout_seconds": 300,
+  "cpu_quota_percent": 50,
+  "memory_max_bytes": 536870912,
+  "nice": 10
+}
