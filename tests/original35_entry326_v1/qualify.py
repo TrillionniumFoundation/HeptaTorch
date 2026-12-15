@@ -96,7 +96,10 @@ def original_context(kind, preparation, current, inputs):
     with bridge.original_modules() as (originals, old_run, startup):
         adapter = adapter_type(originals, old_run, startup)
         manifest = adapter.bind_package(inputs)
-        source_proof = adapter.candidate_admission(ROOT, inputs)
+        # The original physical qualifiers compare JSON-shaped complete proof
+        # records. Preserve every field while admitting the tuple/list encoding
+        # of the retained preparation report through the same ordinary() ABI.
+        source_proof = ordinary(adapter.candidate_admission(ROOT, inputs))
         need(manifest == fixture.READER
              and source_proof == preparation["kinds"][kind]["historical_source_admission"],
              "complete identical original historical source predicates and reader package")
