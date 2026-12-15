@@ -1683,3 +1683,33 @@ The complete original multiplication312, add/subtraction1006 and division1196 gr
 ### Original Forward462 qualification on the fixed current2019 image
 
 The original `forward_nograd` group is now fully published and qualified for HIA source `0fe1797f90f92ea68f64faf1b635b0972cf518cc8cb9cf1981cb370df2fb4eb6` and native image `babf7da52f792343832492dd0e0134bf879a04d29e268cc67dcc3d630268584c`: 462 cases, 465 native sessions, 12,108 frames, 48,630 assertions, 3,609 complete Owner snapshots, 243 autograd cases, 37 protocol controls and 3 real allocation recoveries. Original native, independent physical replay and Tensor/Saved offset gates passed within their original budgets. All 83 remote evidence files (226,419,384 bytes) were read completely through 477 actual HTTP responses. The 36 XZ parts rejoin exactly; all 6,561 decoded TAR members and the 6,560 original file payloads (442,868,473 bytes), modes and physical identities were verified. [Qualification and complete remote-byte proof](reports/common2019_forward462_v1/publication-proof-v2/qualification.json) records this one original-35 group on this exact image. Qualifications of other HIA images remain separate; the full PyTorch contract denominator is unchanged.
+
+### Add2281: actual entry allocation refusal and complete remote recovery
+
+The fixed 2,281-function image `57329d5a9792f9823943f136e8727f89ba7fa26723f5ccf741c324f1e3c0e10a`
+passes all 92 original Add cases with the unchanged original gate and an independent
+pure replay. Its 64 supported cases add 128 actual operating-system allocation
+refusals and 128 identical-command recoveries. All 6,796 frames, 22,568 complete
+Owner observations and 164,152 observed fields are retained, including the original
+452 backward checks and 452 late rollback checks. Both original phase budgets
+remain 3,600 seconds.
+
+The 23 remote raw files (21,886,220 bytes) were read completely through 61 actual
+HTTP responses. The recovered archive reconstructs 7,029 original paths
+(972,601,066 bytes), verifies all 4,052 content-addressed payloads and all 17,498
+declared external inputs, and decodes to the original 633,569,280-byte TAR.
+The 1,570,424-byte readback proof was also read back completely after publication.
+The [entry-allocation qualification](reports/cross_family_add_v2/allocation-entry-v1/publication-proof-v1/qualification.json)
+records this closed transaction-entry-or-Owner-clone scope.
+
+A separate [growth mechanism probe](reports/cross_family_add_v2/allocation-growth-probe-v1/qualification.json)
+passes one complete original case with a successful old-size clone followed by an
+actual `ENOMEM` at the larger `make_trial` allocation. It verifies complete Owner
+rollback and identical-command recovery. A metadata-only export build has exactly
+the same code bytes and original relocations, identifying caller offset 190 and
+the actual syscall return address. The complete 92-case internal-growth matrix
+and its independent pure replay remain pending.
+
+These additions credit zero groups or cases toward the original 35-group
+regression matrix. Full PyTorch contract denominators remain 2,590 declarations,
+688 derivatives and 17 subsystems; no complete contract is closed by this supplement.
