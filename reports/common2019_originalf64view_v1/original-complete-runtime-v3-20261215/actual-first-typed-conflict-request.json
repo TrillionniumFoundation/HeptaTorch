@@ -1,0 +1,13 @@
+{
+  "host": "desktop",
+  "executable": "/usr/bin/python3.12",
+  "args": [
+    "-I",
+    "-S",
+    "-B",
+    "-c",
+    "import hashlib,json,struct,sys\nfrom pathlib import Path\nROOT=Path(\"/data/heptatorch-1b03-f64-view-common2019-official-numpy-src-v2\")\nCASE=Path(\"/data/heptatorch-1b03-originalf64view-run-v3/original/packet-controls\")\nOUT=Path(\"/data/heptatorch-1b03-f64-typed-refusal-diagnostic-v1\")\nsys.path.insert(0,str(ROOT/\"tests\"))\nfrom half_logical import native as physical\nfrom numeric_predicates.run import Inputs\ninputs=Inputs();wire=physical.load_wire(ROOT,inputs.bind)\nrequests=physical.split_frames(inputs.bind(CASE/\"raw/requests.frames.bin\"),b\"HTOWNR01\")\nresponses=physical.split_frames(inputs.bind(CASE/\"raw/responses.frames.bin\"),b\"HTOWNS01\")\ntransport=json.loads(inputs.bind(CASE/\"raw/transport.json\"))\nassert len(requests)==len(responses)==transport[\"frames\"] and len(requests)>=2\ncreate,view=requests[-2:]\nassert create[:8]==view[:8]==b\"HTORCH03\"\nassert struct.unpack_from(\"<Q\",create,8)[0]==struct.unpack_from(\"<Q\",view,8)[0]==1\nassert struct.unpack_from(\"<2Q\",create,32)==(97,5)\ns1,r1=wire.parse(responses[-2]);s2,r2=wire.parse(responses[-1])\nassert s1==s2==0 and [r[\"opcode\"] for r in r1]==[97] and [r[\"opcode\"] for r in r2]==[111]\nassert struct.unpack_from(\"<2Q\",view,32)==(111,r1[0][\"value\"])\nassert r2[0][\"value\"]!=r1[0][\"value\"]\nassert create[160:]==b\"\\0\\0\"\nassert struct.unpack_from(\"<10Q\",view,96)==(1,1,0,0,0,1,0,0,0,0)\noriginal=json.loads(inputs.bind(CASE/\"observation.json\"))\nassert original[\"status\"]==\"FAIL\" and original[\"error\"][\"message\"]==\"original Half/BF16 direct-view refusal retained\"\ninputs.recheck()\nreport=dict(status=\"OBSERVED_ACTUAL_FIRST_TYPED_REFUSAL_CONFLICT\",native_executed=False,Torch_executed=False,\n original_native_transport_pid=transport[\"pid\"],whole_original_frames=len(requests),actual_dtype=5,\n actual_constructor_status=s1,actual_direct_view_status=s2,old_expected_direct_view_status=7,\n complete_literal_input_hex=create.hex(),complete_literal_view_request_hex=view.hex(),\n complete_constructor_response_hex=responses[-2].hex(),complete_direct_view_response_hex=responses[-1].hex(),\n original_failed_record_preserved=True,second_dtype_reached_by_original_control=False,\n complete_typed_Owner_and_data_successor_qualified=False,checked_inputs=inputs.records)\nOUT.mkdir(exist_ok=False);(OUT/\"report.json\").write_text(json.dumps(report,sort_keys=True,indent=2)+\"\\n\")\nprint(json.dumps({k:v for k,v in report.items() if k!=\"checked_inputs\"},sort_keys=True))\n"
+  ],
+  "idempotency_key": "heptatorch-f64-actual-original-half-refusal-raw-frame-diagnostic-v1",
+  "timeout_seconds": 120
+}
