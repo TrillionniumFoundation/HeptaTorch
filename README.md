@@ -64,6 +64,7 @@ results are not transferred.
 | Integral24 | 24 original numerical cases, 260 reference events, 29 native sessions and 29,008 full Owner endpoints | [Integral24](reports/triangle_write_views_original_historical_v2/integral24-index.json) |
 | Resource7 | Seven original resource cases, three actual OOM recoveries, 378 frames and every original captured Owner/resource predicate | [Resource7](reports/triangle_write_views_original_resource7_v1/local-index.json) |
 | Base270 | 270 fresh actual PyTorch cases and 270 native sessions; 13,076 compared values, 284 frames and 568 complete Owner snapshots | [Base270](reports/triangle_write_views_base270_v1/observed-original270.json) |
+| Logical147 | 147 original cases, 150 native sessions, 3,141 frames, 6,396 assertions and 273 complete captured Owners; includes two actual OOM recoveries | [Logical147](reports/triangle_write_views_original_logical147_v1/local-index.json) |
 
 Sum32's independent reader consumes 19,247 complete Owner files and
 13,419,163,248 logical Owner bytes, including all 128,830 frame endpoints and
@@ -74,7 +75,14 @@ These numerical executions retain the explicit provided2330 parent route.
 The separate complete default-parent reconstruction above has now verified the
 same source and executable. Bool27 and Integral24 preserve their exact historical
 dtype-refusal failures under the unchanged original outer contract. The complete
-original35 corpus and default-runtime promotion remain unfinished.
+original35 corpus and default-runtime promotion remain unfinished. The separate
+[current35 execution](reports/triangle_write_views_current35_v1/observed-current35.json)
+has also passed all35 fresh actual PyTorch cases,6,344 frames,2,590,274 numerical
+comparisons and its unchanged original report and Owner checks. Its additional
+independent journal reader remains a separate pending gate. The
+[Resource7/Logical147 raw archive](reports/triangle_write_views_original_resource7_v1/resource-logical-library-readback.json)
+and [current35 raw archive](reports/triangle_write_views_current35_v1/complete-library-receipt.json)
+have completed full Library byte readback.
 
 The [independent combined-image workflow](.github/workflows/hia-triangle-write-overlap.yml)
 rebuilds the pinned toolchain and entire2330 historical parent, cold-builds2350
@@ -108,8 +116,17 @@ products with identical bytes across43 compilation units. The
 checks356 bound files, nine reports,272 paired products and88 native compile/link
 processes for source `896cacbabece358c5d29f19b4e779f5ec45877cacedd846ca1c3dcbd419f00b3`
 and executable `7e9295ced3f48f46d6d7dcb6c18749dbc0b2904c9063403fac5d919aa3329b4c`.
-The unextended2350 image is rejected by this admission. Full2088 native
-differential qualification and inherited runtime regression remain separate gates.
+The unextended2350 image is rejected by this admission. The new native implementation
+has now completed all2,088 fixed cases and8,352 actual backward calls with zero
+differential mismatches. Its original132 processes produce58,635 frames,
+85,664 complete Owner observations and22,993 full rollback checks. The independent
+reader consumes all113,381 original files and59,881,191,936 logical Owner bytes;
+both deliberately changed evidence copies are rejected by the unchanged reader.
+The [complete native qualification](reports/rankn_strided_autograd_v1/local-qualification.json)
+retains the exact population, raw process EOFs and all original predicates.
+This qualifies canonical contiguous F32 leaves at ranks5–64. Chained differentiable
+views, noncanonical singleton-axis gradient layouts, additional dtypes and the
+inherited full-runtime regression remain open.
 
 The new [fixed F32 rank5–64 reference](tests/rankn_strided_autograd_v1/REFERENCE.md)
 has completed2,088 actual PyTorch view constructions,8,352 backward calls and
@@ -117,8 +134,8 @@ has completed2,088 actual PyTorch view constructions,8,352 backward calls and
 after a third call with `retain_graph=False`. Complete raw replay and private
 environment checks pass before and after execution. The population retains
 overlap, zero strides, empty tensors and views outside the leaf's logical span.
-These are actual reference observations for the new HIA implementation;
-native strided-autograd qualification remains a separate execution gate.
+These actual reference observations are compared against the separately executed
+native HIA gate above; neither side uses host-computed substitute gradients.
 The [complete saved reference and Library readback](reports/rankn_strided_autograd_v1/reference-library-preservation.json)
 retain all actual observations and processes, with an explicit pinned dependency
 on the separately saved full private PyTorch environment.
