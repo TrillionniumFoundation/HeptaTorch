@@ -1,5 +1,15 @@
 # 当前 HIA 重写审计
 
+## diagonal 完整实际 SOURCE 与自身43单元冷构建入口（提交批次263）
+
+[新原报告和cold-source-v2](../tools/current_runtime/rankn_diagonal_backward60005_successor_v2/README.md)完整绑定已发布23b79aa后继。原SOURCE报告67561字节／e3da162eb13c6d4617480444e11b1ab9a9d758384b32cc5373112fc3a8f792a0逐全文取回；49输入、46输出，2379函数／25247块／102837指令／43单元、132公开模型配方实际通过。原物理元数据整数按原正文保存，未重新序列化替换。
+
+冷入口14502字节／2436d305绑定该原报告digest与24输入锁，执行前重新读取全49输入和46输出并核对原物理身份；随后调用原分区器与image16构建器，要求自身43对象＋link、44工具与135完整产物。6个原helper和16参数／3返回值／image16／link32／512MiB容量／120秒分区／2100秒构建预算保持。ROOT执行21处完整正逆和原helper逐字检查，实际controller AST通过。
+
+24个cold输入中，6路径与SOURCE49重叠，15份额外固定repo支撑已由ROOT逐全文核验，3份新cold入口文件另行精确绑定。ROOT首次把21个固定依赖都当成SOURCE49子集的断言失败已保留，按真实6＋15＋3结构分别验证；没有放松任何产品或启动检查。只有原件create-only物化并核验后才能首发新cold；本次源码发布不声明编译／新ELF／native／pure／官方结果。默认800／15与完整0／2590、0／688、0／17保持。
+
+262修复后的select严格比较工作流已被Actions接纳，run49628711243处于queued；首失败49627887205仍是零job配置失败，严格比较未执行。
+
 ## select CI 作业前上下文修复（提交批次262）
 
 261推送触发run49627887205，实际completed/failure且jobs=0，比较器没有执行。检查发现作业级env三次使用`${{ runner.temp }}`，与[GitHub官方上下文范围](https://docs.github.com/en/actions/reference/workflows-and-actions/contexts#context-availability)不符。工具未提供check annotation正文，故记录的是真实零job失败与独立确认的源码缺陷，不虚构服务端错误消息。
