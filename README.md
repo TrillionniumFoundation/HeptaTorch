@@ -1,5 +1,29 @@
 # HeptaTorch
 
+## Native rank-N triangular operators (2026-12-15)
+
+The new HIA `tril`/`triu` extension passes all **4,944 frozen actual-Torch
+comparisons** on its exact newly built native image: 4,836 successful outputs
+and 108 rank refusals. Its six-dtype, rank2–64 scope includes strided, aliased
+and empty inputs and both signed64 diagonal extremes. Every result has
+independent contiguous Storage and Version state.
+
+The complete execution includes 36,145 frames, 34,367 whole-Owner observations
+and 4,978 rollback frames. The separate pure reader checks all 74,604 retained
+files and reconstructs 24,023,357,808 logical Owner bytes. Two application cold
+builds have all 130 artifacts identical; every bound build input is rechecked
+after execution. The first CI exposed a real noncanonical-Bool normalization
+bug. Its original failure is retained, and the correction passes the unchanged
+population and predicates.
+
+[The qualification and original reports](reports/rankn_triangle2275_v1/README.md)
+bind the complete HIA source to `b7e8290af670f764eadc12eb4359f164e88edb7b1e4eedce4bd90d1809e3f611`
+and the executable to `31c78c6eaf7506bf0b3b5e3e7422d4aa7ecafa2ae0445dd36d1033a66d508e32`.
+This **triangular2275** image differs from the **SGD weight-decay2275** image
+below. It is an opt-in extension of the complete2269 training source; its
+ancestor training regression, backward/out/in-place variants and default
+promotion have separate gates. Whole-PyTorch acceptance remains HOLD.
+
 ## Current HIA training integration (2026-12-15)
 
 The combined **2269-function HIA application** passes complete declared typed

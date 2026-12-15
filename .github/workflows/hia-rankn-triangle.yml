@@ -1,0 +1,112 @@
+{
+  "name": "HIA native rank-N triangular operators",
+  "on": {
+    "push": {
+      "branches": [
+        "main",
+        "codex/hia-rankn-triangle-*"
+      ],
+      "paths": [
+        ".github/workflows/hia-rankn-triangle.yml",
+        "tools/current_runtime/rankn_triangle_v1/**",
+        "tests/rankn_triangle_v1/**"
+      ]
+    },
+    "workflow_dispatch": {}
+  },
+  "permissions": {
+    "contents": "read"
+  },
+  "concurrency": {
+    "group": "hia-rankn-triangle-${{ github.ref }}",
+    "cancel-in-progress": false
+  },
+  "jobs": {
+    "native-reference-and-complete-replay": {
+      "runs-on": "ubuntu-24.04",
+      "timeout-minutes": 120,
+      "defaults": {
+        "run": {
+          "shell": "python3.12 -I -S -B tools/strict_private_reference_v1/capture.py {0}"
+        }
+      },
+      "env": {
+        "ATEN_CPU_CAPABILITY": "avx2",
+        "OMP_NUM_THREADS": "1",
+        "MKL_NUM_THREADS": "1",
+        "OPENBLAS_NUM_THREADS": "1",
+        "PYTHONDONTWRITEBYTECODE": "1"
+      },
+      "steps": [
+        {
+          "name": "Check out complete native sources and independent triangular gates",
+          "uses": "actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803",
+          "with": {
+            "persist-credentials": false,
+            "fetch-depth": 1,
+            "filter": "blob:none",
+            "sparse-checkout-cone-mode": false,
+            "sparse-checkout": "/*\n!/*/\n/tools/\n/tests/\n/compatibility/\n/validation/native-modules.json\n/validation/native-owned-modules.json\n/validation/native-owned-sessions.json\n/validation/native-stack-budget.json\n/validation/owned-module-package.sha256\n/validation/owned-session-package.sha256\n/validation/stack-budget-package.sha256\n!*.tar\n!*.tar.gz\n!*.tar.xz\n!*.tgz\n!*.zip\n!*.whl\n!*.bin\n!*.o\n!*.so\n"
+          }
+        },
+        {
+          "name": "Check out the pinned HIA compiler source",
+          "uses": "actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803",
+          "with": {
+            "repository": "TrillionniumFoundation/Hepta",
+            "ref": "f33d8da316de8fdf27b504371f1a5310997ff548",
+            "path": ".toolchain/hepta",
+            "persist-credentials": false,
+            "fetch-depth": 1,
+            "filter": "blob:none",
+            "sparse-checkout": "hepta\ntools\nexamples/hia_bootstrap\ndocs\n"
+          }
+        },
+        {
+          "name": "Rebuild native HIA compiler and both pinned linkers",
+          "run": "python3.12 -I -S -B tools/current_runtime/rankn_toolchain/bootstrap.py \\\n  --upstream \"$GITHUB_WORKSPACE/.toolchain/hepta\" \\\n  --output \"$RUNNER_TEMP/hia-rankn-triangle/toolchain\"\npython3.12 -I -S -B tools/current_runtime/linker_input32_v1/build.py \\\n  --upstream \"$GITHUB_WORKSPACE/.toolchain/hepta\" \\\n  --stack-build \"$RUNNER_TEMP/hia-rankn-triangle/toolchain/hepta-stack-budget\" \\\n  --output \"$RUNNER_TEMP/hia-rankn-triangle/linker32\"\npython3.12 -I -S -B tools/current_runtime/linker_image16_v1/build.py \\\n  --upstream \"$GITHUB_WORKSPACE/.toolchain/hepta\" \\\n  --stack-build \"$RUNNER_TEMP/hia-rankn-triangle/toolchain/hepta-stack-budget\" \\\n  --output \"$RUNNER_TEMP/hia-rankn-triangle/linker-image16\"\n"
+        },
+        {
+          "name": "Reconstruct parent2269 and cold-build every triangular object and native image twice",
+          "run": "root=\"$RUNNER_TEMP/hia-rankn-triangle\"\npython3.12 -I -S -B tools/current_runtime/rankn_triangle_v1/build.py \\\n  --compiler \"$root/toolchain/hepta-stack-budget/native/stack-module-compiler\" \\\n  --linker \"$root/linker32/generator-session-linker32\" \\\n  --linker-image16 \"$root/linker-image16/generator-session-linker-image16\" \\\n  --output \"$root/application\"\n"
+        },
+        {
+          "name": "Install all locked dependencies and prepare a complete independent reference interpreter",
+          "run": "evidence_root=\"$RUNNER_TEMP/hia-rankn-triangle/evidence\"\nmkdir -p \"$evidence_root\"\npython3.12 -m venv --copies \"$RUNNER_TEMP/hia-rankn-triangle/reference\"\noracle_python=\"$RUNNER_TEMP/hia-rankn-triangle/reference/bin/python\"\noracle_url=\"$(python3.12 -I -S -B -c 'import json; w=json.load(open(\"compatibility/pytorch-oracle-lock.json\"))[\"oracle\"][\"wheel\"]; print(w[\"url\"]+\"#sha256=\"+w[\"sha256\"])')\"\noracle_filename=\"$(python3.12 -I -S -B -c 'import json; print(json.load(open(\"compatibility/pytorch-oracle-lock.json\"))[\"oracle\"][\"wheel\"][\"filename\"])')\"\n\"$oracle_python\" -I -B -m pip download --disable-pip-version-check --no-cache-dir \\\n  --no-deps --require-hashes --dest \"$RUNNER_TEMP/hia-rankn-triangle/wheels\" \"$oracle_url\"\n\"$oracle_python\" -I -B -m pip install --disable-pip-version-check --no-cache-dir --no-compile \\\n  --dry-run --ignore-installed --only-binary=:all: \\\n  --report \"$evidence_root/complete-reference-resolution.json\" \\\n  \"$oracle_url\" -r compatibility/pytorch-reference-requirements.txt\npython3.12 -I -S -B tools/strict_private_reference_v1/dependencies.py plan \\\n  --resolution \"$evidence_root/complete-reference-resolution.json\" \\\n  --requirements \"$evidence_root/complete-reference-dependencies.lock\" \\\n  --output \"$evidence_root/complete-reference-dependencies.json\"\n\"$oracle_python\" -I -B -m pip install --disable-pip-version-check --no-cache-dir --no-compile \\\n  --no-deps --require-hashes --force-reinstall \\\n  --report \"$evidence_root/pytorch-install.json\" \\\n  -r \"$evidence_root/complete-reference-dependencies.lock\" \"$oracle_url\"\n\"$oracle_python\" -I -B -m pip check\n\"$oracle_python\" -I -B tools/strict_private_reference_v1/dependencies.py verify \\\n  --plan \"$evidence_root/complete-reference-dependencies.json\" \\\n  --prefix \"$RUNNER_TEMP/hia-rankn-triangle/reference\" \\\n  --output \"$evidence_root/reference-import-before.json\"\n\"$oracle_python\" -I -B tests/layout_extensions_v1/oracle.py \\\n  --wheel \"$RUNNER_TEMP/hia-rankn-triangle/wheels/$oracle_filename\" \\\n  --install-report \"$evidence_root/pytorch-install.json\" \\\n  --output \"$evidence_root/oracle-before.json\"\n\nroot=\"$RUNNER_TEMP/hia-rankn-triangle\"\npython3.12 -I -S -B tools/strict_private_reference_v1/prepare.py \\\n  --installed-prefix \"$root/reference\" --wheel \"$root/wheels/$oracle_filename\" \\\n  --output \"$root/private-reference\" --manifest \"$evidence_root/private-copy-manifest.json\" \\\n  --report \"$evidence_root/private-preparation.json\"\n\"$root/private-reference/bin/python3.12\" -I -B tools/strict_private_reference_v1/dependencies.py verify \\\n  --plan \"$evidence_root/complete-reference-dependencies.json\" --prefix \"$root/private-reference\" \\\n  --output \"$evidence_root/private-dependencies-before.json\"\n\"$root/private-reference/bin/python3.12\" -I -B tests/rankn_float_copysign_v1/reference_environment.py \\\n  --prefix \"$root/private-reference\" --wheel \"$root/private-reference/pytorch-reference-wheel.whl\" \\\n  --copied-manifest \"$evidence_root/private-copy-manifest.json\" \\\n  --output \"$evidence_root/private-environment-before.json\"\n"
+        },
+        {
+          "name": "Run every frozen triangular recipe against actual fixed PyTorch",
+          "run": "root=\"$RUNNER_TEMP/hia-rankn-triangle\"\n\"$root/private-reference/bin/python3.12\" -I -B tests/rankn_triangle_v1/reference.py \\\n  --wheel \"$root/private-reference/pytorch-reference-wheel.whl\" --output \"$root/evidence/reference\"\n"
+        },
+        {
+          "name": "Run every native HIA case and retain complete protocol and Owner observations",
+          "run": "root=\"$RUNNER_TEMP/hia-rankn-triangle\"\npython3.12 -I -S -B tests/rankn_triangle_v1/native.py \\\n  --runtime \"$root/application/native-first/heptatorch\" \\\n  --build-report \"$root/application/native-first/build.json\" \\\n  --reference \"$root/evidence/reference\" --output \"$root/evidence/native\"\n"
+        },
+        {
+          "name": "Replay every native observation without launching HIA or Torch",
+          "run": "root=\"$RUNNER_TEMP/hia-rankn-triangle\"\npython3.12 -I -S -B tests/rankn_triangle_v1/replay.py \\\n  --native \"$root/evidence/native\" --reference \"$root/evidence/reference\" \\\n  --runtime \"$root/application/native-first/heptatorch\" \\\n  --build-report \"$root/application/native-first/build.json\" \\\n  --output \"$root/evidence/replay\"\n"
+        },
+        {
+          "name": "Recheck every private Python and support file, original wheel member and import",
+          "run": "root=\"$RUNNER_TEMP/hia-rankn-triangle\"\nevidence=\"$root/evidence\"\n\"$root/private-reference/bin/python3.12\" -I -B tools/strict_private_reference_v1/dependencies.py verify \\\n  --plan \"$evidence/complete-reference-dependencies.json\" --prefix \"$root/private-reference\" \\\n  --output \"$evidence/private-dependencies-after.json\"\n\"$root/private-reference/bin/python3.12\" -I -B tests/rankn_float_copysign_v1/reference_environment.py \\\n  --prefix \"$root/private-reference\" --wheel \"$root/private-reference/pytorch-reference-wheel.whl\" \\\n  --copied-manifest \"$evidence/private-copy-manifest.json\" \\\n  --output \"$evidence/private-environment-after.json\"\n"
+        },
+        {
+          "name": "Rebind all source inputs, original process streams and paired cold products after execution",
+          "run": "root=\"$RUNNER_TEMP/hia-rankn-triangle\"\npython3.12 -I -S -B tools/current_runtime/rankn_triangle_v1/recheck.py \\\n  --application \"$root/application\" --output \"$root/evidence/build-after.json\"\n"
+        },
+        {
+          "name": "Preserve complete original builds, observations and partial failures",
+          "if": "always()",
+          "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "with": {
+            "name": "hia-rankn-triangle-${{ github.run_id }}-${{ github.run_attempt }}",
+            "path": "${{ runner.temp }}/hia-rankn-triangle/application\n${{ runner.temp }}/hia-rankn-triangle/toolchain\n${{ runner.temp }}/hia-rankn-triangle/linker32\n${{ runner.temp }}/hia-rankn-triangle/linker-image16\n${{ runner.temp }}/hia-rankn-triangle/evidence\n${{ runner.temp }}/combined-ci/stage-processes\n${{ github.workspace }}/tools/current_runtime/rankn_triangle_v1\n${{ github.workspace }}/tests/rankn_triangle_v1\n",
+            "if-no-files-found": "error",
+            "compression-level": 6,
+            "retention-days": 14
+          }
+        }
+      ]
+    }
+  }
+}
