@@ -15,8 +15,8 @@ class Memory(gradient_observer.Memory):
         p.update(role="AD-base",graph_incoming=n[11],total_incoming=n[26],viewinfo_incoming=n[75]);return p
     def view(self,token,*,public=None,base_public=None):
         p=self._ad_layout(token);n=p["descriptor"]
-        need(all(n[i]==0 for i in VIEW_ZERO_WORDS if i not in(11,26,34)),"all unassigned view/gradient/scratch words zero")
-        need(n[25]in(0,1)and n[26]==n[11]and(n[25]or n[26]),"real public or graph-owned intermediate Tensor")
+        need(all(n[i]==0 for i in VIEW_ZERO_WORDS if i not in(26,34)),"all unassigned view/gradient/scratch words zero")
+        need(n[25]in(0,1)and n[11]==0 and(n[25]or n[26]),"real public or graph-owned intermediate Tensor")
         if public is not None:need(n[25]==int(public),"exact public intermediate wrapper flag")
         need(n[5]==44 and n[9]==n[51]==n[83]==1,"real immediate op44 edge and independently retained ViewInfo")
         hold=self.row(6,n[34]);storage,raw=self.storage(hold[2])
