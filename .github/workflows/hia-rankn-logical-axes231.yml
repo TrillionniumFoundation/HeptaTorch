@@ -1,0 +1,375 @@
+name: HIA logical axes231, complete230 and original options320
+'on':
+  push:
+    branches:
+    - main
+    - hia/continuation-20261215
+    paths:
+    - .github/workflows/hia-rankn-logical-axes231.yml
+    - tools/current_runtime/rankn_logical_reduce230_v1/**
+    - tools/current_runtime/rankn_logical_axes231_v1/**
+    - tools/current_runtime/typed_owned_sgd_options_v1/**
+    - tests/rankn_logical_reduce230_v1/**
+    - tests/rankn_logical_axes231_v1/**
+    - tests/typed_owned_sgd_options_v1/**
+    - tools/current_runtime/autograd_v1/**
+    - tools/current_runtime/unified_autograd_v1/**
+    - tools/current_runtime/typed_chain2077_recovery_v1/**
+    - tools/current_runtime/typed_autograd217_v1/**
+    - tools/current_runtime/typed_view_chain218_v1/**
+    - tools/current_runtime/typed_backward_leaf_v1/**
+    - tools/current_runtime/typed_backward_combined_v1/**
+    - tools/current_runtime/typed_backward_chain_v1/**
+    - tools/current_runtime/typed_backward_ieee_v1/**
+    - tools/current_runtime/layout_autograd_v1/**
+    - tools/current_runtime/rankn_expand_v1/**
+    - tools/current_runtime/rankn_repeat_v1/**
+    - tools/current_runtime/rankn_unfold_v1/**
+    - tools/current_runtime/repeat_empty_guard_v1/**
+    - tests/typed_backward_branching_v1/**
+    - tests/typed_backward_ieee_v1/**
+    - tests/typed_backward_original_finite_v1/**
+    - tests/unified_autograd_isolation_v1/**
+    - tests/unified_autograd_recorded_v1/**
+    - tests/unified_autograd_fresh_v1/**
+    - tests/unified_autograd_v1/**
+    - tests/layout_autograd_v1/**
+    - tests/rankn_expand_v1/**
+    - tests/rankn_repeat_v1/**
+    - tests/repeat_empty_guard_v1/**
+    - tests/rankn_unfold_v1/**
+    - tools/strict_private_reference_v1/**
+    - compatibility/pytorch-*
+    - tools/current_runtime/rankn_toolchain/**
+    - tools/current_runtime/linker_input32_v1/**
+    - tools/current_runtime/integrated_is_set_to1317_v1/**
+    - tools/current_runtime/source2019_v1/**
+    - tools/stack_budget/**
+    - tests/layout_extensions_v1/oracle.py
+    - tests/typed_view_vjp_common_v1/**
+    - tests/rankn_views/owner_cas.py
+    - tools/current_runtime/typed_training_v1/**
+    - tools/current_runtime/typed_sgd229_v1/**
+    - tools/current_runtime/typed_sgd_ieee_v1/**
+    - tools/current_runtime/typed_view_readonly_v1/**
+    - tools/current_runtime/typed_empty_backward_v1/**
+    - tools/current_runtime/linker_image16_v1/**
+    - tools/protocol_extensions_v1/**
+    - tests/typed_sgd_v1/**
+    - tests/typed_training_v1/**
+    - tests/typed_empty_backward_v1/**
+    - tests/unified_owned_sgd_v1/gate_support.py
+    - tools/current_runtime/typed_owned_training_v1/**
+    - tools/current_runtime/typed_owned_sgd_v1/**
+    - tools/current_runtime/typed_owned_momentum_view_v1/**
+    - tools/current_runtime/typed_owned_sgd_maximize_v1/**
+    - tools/current_runtime/typed_owned_sgd_combined_v1/**
+    - tests/typed_owned_training_v1/**
+    - tests/typed_owned_sgd_v1/**
+    - tests/typed_owned_sgd_maximize_v1/**
+    - tests/typed_owned_momentum_view_v1/**
+    - tools/current_runtime/typed_owned_captured_training_v1/**
+    - tools/current_runtime/typed_owned_sgd_weight_decay_v1/**
+    - tools/current_runtime/typed_sgd_alpha_checked_v1/**
+    - tools/current_runtime/typed_owned_sgd_captured_v1/**
+    - tests/typed_owned_captured_training_v1/**
+    - tests/typed_owned_sgd_captured_v1/**
+    - tests/typed_owned_sgd_weight_decay_v1/**
+  workflow_dispatch: null
+permissions:
+  contents: read
+concurrency:
+  group: hia-rankn-logical-axes231-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  cpu-native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    env:
+      ATEN_CPU_CAPABILITY: avx2
+      OMP_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+      OPENBLAS_NUM_THREADS: '1'
+    steps:
+    - name: Check out the complete native source and regression packages
+      uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+      with:
+        persist-credentials: false
+        fetch-depth: 1
+        sparse-checkout-cone-mode: false
+        sparse-checkout: |
+          /*
+          !/*/
+          /.github/workflows/hia-rankn-logical230.yml
+          /.github/workflows/hia-rankn-logical-axes231.yml
+          /tools/
+          /tests/
+          /compatibility/
+          /validation/native-modules.json
+          /validation/native-owned-modules.json
+          /validation/native-owned-sessions.json
+          /validation/native-stack-budget.json
+          /validation/owned-module-package.sha256
+          /validation/owned-session-package.sha256
+          /validation/stack-budget-package.sha256
+          !*.tar
+          !*.tar.gz
+          !*.tar.xz
+          !*.tgz
+          !*.zip
+          !*.whl
+          !*.bin
+          !*.o
+          !*.so
+    - name: Parse all candidate and preserved Python sources and reject wrong native arities
+      run: |
+        python3.12 -I -S -B - <<'PY'
+        import ast
+        import hashlib
+        import importlib.util
+        import json
+        import os
+        from pathlib import Path
+        roots = (
+            (Path("tools/current_runtime/rankn_logical_reduce230_v1"),3),
+            (Path("tests/rankn_logical_reduce230_v1"),6),
+            (Path("tools/current_runtime/rankn_logical_axes231_v1"),3),
+            (Path("tests/rankn_logical_axes231_v1"),7))
+        records = {}
+        for root,count in roots:
+            files = sorted(root.glob("*.py"))
+            if len(files) != count:
+                raise RuntimeError("complete source population required: "+str(root))
+            for path in files:
+                raw = path.read_bytes()
+                ast.parse(raw,filename=str(path),mode="exec")
+                records[str(path)] = dict(bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest())
+        def fixture(name,parameters,body):
+            return (f"fn {name}({parameters}) -> (u64) effects(read,write,trap) entry(start)\n"
+                    f"block start({parameters})\n"+body+"end\n").encode()
+        two = fixture("two","a:u64,b:u64","  ret(a)\n")
+        zero = fixture("zero","","  v0:u64 = const() {\"value\":0}\n  ret(v0)\n")
+        declarations = {"two":two,"zero":zero}
+        def caller(target,arguments):
+            return fixture("caller","","  v0:u64 = const() {\"value\":0}\n"
+                f"  v1:u64 = call({arguments}) "+'{"function":"'+target+'"}\n  ret(v1)\n')
+        arities = {}
+        for root,_ in (roots[0],roots[2]):
+            path = root/"compose.py"
+            spec = importlib.util.spec_from_file_location("arity_preflight_"+root.name,path)
+            composer = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(composer)
+            if composer.signatures(declarations) != {"two":["a:u64","b:u64"],"zero":[]}:
+                raise RuntimeError("parameter list must stop before return/effects/entry parentheses")
+            for target_name,arguments in (("two","v0,v0"),("zero","")):
+                composer.check_body("caller",caller(target_name,arguments),declarations)
+            rejected = 0
+            for target_name,arguments in (("two",""),("two","v0"),("two","v0,v0,v0"),("zero","v0")):
+                try:
+                    composer.check_body("caller",caller(target_name,arguments),declarations)
+                except ValueError as error:
+                    if "complete native call arity:" not in str(error):
+                        raise
+                    rejected += 1
+                else:
+                    raise RuntimeError("incorrect native call arity was admitted")
+            if rejected != 4:
+                raise RuntimeError("every missing/extra-argument regression must reject")
+            arities[str(path)] = dict(valid=2,invalid_rejected=4)
+        output = Path(os.environ["RUNNER_TEMP"])/"hia-rankn-logical-axes231/evidence/ast-preflight.json"
+        output.parent.mkdir(parents=True,exist_ok=True)
+        output.write_text(json.dumps(dict(status="PASS_AST_AND_ARITY_PREFLIGHT",files=records,
+            python_source_count=len(records),arity_regressions=arities,native_executed=False),
+            indent=2,sort_keys=True)+"\n")
+        print(json.dumps(dict(status="PASS_AST_AND_ARITY_PREFLIGHT",python_source_count=len(records))))
+        PY
+    - name: Check out the pinned HIA compiler source
+      uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+      with:
+        repository: TrillionniumFoundation/Hepta
+        ref: f33d8da316de8fdf27b504371f1a5310997ff548
+        path: .toolchain/hepta
+        persist-credentials: false
+        fetch-depth: 1
+        sparse-checkout: |
+          hepta
+          tools
+          examples/hia_bootstrap
+          docs
+    - name: Build the native HIA compiler and linker
+      run: |
+        python3.12 -I -S -B tools/current_runtime/rankn_toolchain/bootstrap.py \
+          --upstream "$GITHUB_WORKSPACE/.toolchain/hepta" \
+          --output "$RUNNER_TEMP/hia-rankn-logical-axes231/toolchain"
+        python3.12 -I -S -B tools/current_runtime/linker_input32_v1/build.py \
+          --upstream "$GITHUB_WORKSPACE/.toolchain/hepta" \
+          --stack-build "$RUNNER_TEMP/hia-rankn-logical-axes231/toolchain/hepta-stack-budget" \
+          --output "$RUNNER_TEMP/hia-rankn-logical-axes231/linker32"
+        python3.12 -I -S -B tools/current_runtime/linker_image16_v1/build.py \
+          --upstream "$GITHUB_WORKSPACE/.toolchain/hepta" \
+          --stack-build "$RUNNER_TEMP/hia-rankn-logical-axes231/toolchain/hepta-stack-budget" \
+          --output "$RUNNER_TEMP/hia-rankn-logical-axes231/linker-image16"
+    - name: Reconstruct and cold-build the complete typed training application
+      run: |
+        python3.12 -I -S -B tools/current_runtime/typed_owned_captured_training_v1/build.py \
+          --compiler "$RUNNER_TEMP/hia-rankn-logical-axes231/toolchain/hepta-stack-budget/native/stack-module-compiler" \
+          --linker "$RUNNER_TEMP/hia-rankn-logical-axes231/linker32/generator-session-linker32" \
+          --linker-image16 "$RUNNER_TEMP/hia-rankn-logical-axes231/linker-image16/generator-session-linker-image16" \
+          --output "$RUNNER_TEMP/hia-rankn-logical-axes231/application"
+    - name: Compose exact options2317 and logical2322 then cold-build complete axes2332
+      run: |
+        logical_root="$RUNNER_TEMP/hia-rankn-logical-axes231"
+        python3.12 -I -S -B tools/current_runtime/typed_owned_sgd_options_v1/compose.py \
+          --parent "$logical_root/application/native/runtime.hepta" \
+          --output "$logical_root/options2317"
+        python3.12 -I -S -B tools/current_runtime/rankn_logical_reduce230_v1/compose.py \
+          --parent "$logical_root/options2317/aggregate.hepta" \
+          --output "$logical_root/logical2322"
+        python3.12 -I -S -B tools/current_runtime/rankn_logical_axes231_v1/build.py \
+          --parent-source "$logical_root/logical2322/aggregate.hepta" \
+          --compiler "$logical_root/toolchain/hepta-stack-budget/native/stack-module-compiler" \
+          --linker-image16 "$logical_root/linker-image16/generator-session-linker-image16" \
+          --output "$logical_root/axes2332"
+    - name: Install and verify the complete fixed Torch reference environment
+      run: |
+        evidence_root="$RUNNER_TEMP/hia-rankn-logical-axes231/evidence"
+        mkdir -p "$evidence_root"
+        python3.12 -m venv --copies "$RUNNER_TEMP/hia-rankn-logical-axes231/reference"
+        oracle_python="$RUNNER_TEMP/hia-rankn-logical-axes231/reference/bin/python"
+        oracle_url="$(python3.12 -I -S -B -c 'import json; w=json.load(open("compatibility/pytorch-oracle-lock.json"))["oracle"]["wheel"]; print(w["url"]+"#sha256="+w["sha256"])')"
+        oracle_filename="$(python3.12 -I -S -B -c 'import json; print(json.load(open("compatibility/pytorch-oracle-lock.json"))["oracle"]["wheel"]["filename"])')"
+        "$oracle_python" -I -B -m pip download --disable-pip-version-check --no-cache-dir \
+          --no-deps --require-hashes --dest "$RUNNER_TEMP/hia-rankn-logical-axes231/wheels" "$oracle_url"
+        "$oracle_python" -I -B -m pip install --disable-pip-version-check --no-cache-dir --no-compile \
+          --dry-run --ignore-installed --only-binary=:all: \
+          --report "$evidence_root/complete-reference-resolution.json" \
+          "$oracle_url" -r compatibility/pytorch-reference-requirements.txt
+        python3.12 -I -S -B tools/strict_private_reference_v1/dependencies.py plan \
+          --resolution "$evidence_root/complete-reference-resolution.json" \
+          --requirements "$evidence_root/complete-reference-dependencies.lock" \
+          --output "$evidence_root/complete-reference-dependencies.json"
+        "$oracle_python" -I -B -m pip install --disable-pip-version-check --no-cache-dir --no-compile \
+          --no-deps --require-hashes --force-reinstall \
+          --report "$evidence_root/pytorch-install.json" \
+          -r "$evidence_root/complete-reference-dependencies.lock" "$oracle_url"
+        "$oracle_python" -I -B -m pip check
+        "$oracle_python" -I -B tools/strict_private_reference_v1/dependencies.py verify \
+          --plan "$evidence_root/complete-reference-dependencies.json" \
+          --prefix "$RUNNER_TEMP/hia-rankn-logical-axes231/reference" \
+          --output "$evidence_root/reference-import-before.json"
+        "$oracle_python" -I -B tests/layout_extensions_v1/oracle.py \
+          --wheel "$RUNNER_TEMP/hia-rankn-logical-axes231/wheels/$oracle_filename" \
+          --install-report "$evidence_root/pytorch-install.json" \
+          --output "$evidence_root/oracle-before.json"
+    - name: Collect actual Torch axis forms and normalized-axis refusals
+      run: |
+        logical_root="$RUNNER_TEMP/hia-rankn-logical-axes231"
+        oracle_filename="$(python3.12 -I -S -B -c 'import json; print(json.load(open("compatibility/pytorch-oracle-lock.json"))["oracle"]["wheel"]["filename"])')"
+        python3.12 -I -S -B tests/rankn_logical_axes231_v1/collect_reference.py \
+          --python "$logical_root/reference/bin/python" \
+          --wheel "$logical_root/wheels/$oracle_filename" \
+          --output "$logical_root/evidence/axis-reference"
+    - name: Execute all native dimension forms and replay every retained Owner
+      run: |
+        logical_root="$RUNNER_TEMP/hia-rankn-logical-axes231"
+        python3.12 -I -S -B tests/rankn_logical_axes231_v1/native.py \
+          --build "$logical_root/axes2332" \
+          --reference "$logical_root/evidence/axis-reference" \
+          --output "$logical_root/evidence/axis-native"
+        python3.12 -I -S -B tests/rankn_logical_axes231_v1/replay.py \
+          --build "$logical_root/axes2332" \
+          --reference "$logical_root/evidence/axis-reference" \
+          --native "$logical_root/evidence/axis-native" \
+          --output "$logical_root/evidence/axis-replay"
+    - name: Collect actual logical reductions and requires-grad leaf/view observations
+      run: |
+        logical_root="$RUNNER_TEMP/hia-rankn-logical-axes231"
+        oracle_filename="$(python3.12 -I -S -B -c 'import json; print(json.load(open("compatibility/pytorch-oracle-lock.json"))["oracle"]["wheel"]["filename"])')"
+        python3.12 -I -S -B tests/rankn_logical_reduce230_v1/collect_reference.py \
+          --python "$logical_root/reference/bin/python" \
+          --wheel "$logical_root/wheels/$oracle_filename" \
+          --output "$logical_root/evidence/logical-reference"
+    - name: Execute all logical inputs and replay complete retained native evidence
+      run: |
+        logical_root="$RUNNER_TEMP/hia-rankn-logical-axes231"
+        python3.12 -I -S -B tests/rankn_logical_axes231_v1/compat230.py --mode native \
+          --build "$logical_root/axes2332" \
+          --reference "$logical_root/evidence/logical-reference" \
+          --output "$logical_root/evidence/logical-native"
+        python3.12 -I -S -B tests/rankn_logical_axes231_v1/compat230.py --mode replay \
+          --build "$logical_root/axes2332" \
+          --reference "$logical_root/evidence/logical-reference" \
+          --native "$logical_root/evidence/logical-native" \
+          --output "$logical_root/evidence/logical-replay"
+    - name: Collect all original actual Torch options320 observations afresh
+      run: |
+        logical_root="$RUNNER_TEMP/hia-rankn-logical-axes231"
+        oracle_filename="$(python3.12 -I -S -B -c 'import json; print(json.load(open("compatibility/pytorch-oracle-lock.json"))["oracle"]["wheel"]["filename"])')"
+        python3.12 -I -S -B tests/typed_owned_sgd_options_v1/collect.py \
+          --torch-python "$logical_root/reference/bin/python" \
+          --wheel "$logical_root/wheels/$oracle_filename" \
+          --output "$logical_root/evidence/options-reference320"
+    - name: Run unchanged original options320 and read every complete Owner on new2332
+      run: |
+        logical_root="$RUNNER_TEMP/hia-rankn-logical-axes231"
+        python3.12 -I -S -B tests/typed_owned_sgd_options_v1/run.py \
+          --binary "$logical_root/axes2332/native/heptatorch" \
+          --reference "$logical_root/evidence/options-reference320" \
+          --output "$logical_root/evidence/options-native320"
+        python3.12 -I -S -B tests/typed_owned_sgd_options_v1/owner_replay.py \
+          --records "$logical_root/evidence/options-native320" \
+          --negative-control "$logical_root/evidence/options-owner-negative-control" \
+          --output "$logical_root/evidence/options-owner-replay.json"
+    - name: Recheck the official wheel members and private reference imports
+      run: |
+        evidence_root="$RUNNER_TEMP/hia-rankn-logical-axes231/evidence"
+        oracle_python="$RUNNER_TEMP/hia-rankn-logical-axes231/reference/bin/python"
+        oracle_filename="$(python3.12 -I -S -B -c 'import json; print(json.load(open("compatibility/pytorch-oracle-lock.json"))["oracle"]["wheel"]["filename"])')"
+        "$oracle_python" -I -B tests/layout_extensions_v1/oracle.py \
+          --wheel "$RUNNER_TEMP/hia-rankn-logical-axes231/wheels/$oracle_filename" \
+          --install-report "$evidence_root/pytorch-install.json" \
+          --output "$evidence_root/oracle-after.json"
+        "$oracle_python" -I -B tools/strict_private_reference_v1/dependencies.py verify \
+          --plan "$evidence_root/complete-reference-dependencies.json" \
+          --prefix "$RUNNER_TEMP/hia-rankn-logical-axes231/reference" \
+          --output "$evidence_root/reference-import-after.json"
+    - name: Require one complete new image and both full finite populations
+      run: |
+        logical_root="$RUNNER_TEMP/hia-rankn-logical-axes231"
+        python3.12 -I -S -B tests/rankn_logical_axes231_v1/compat230.py --mode final \
+          --build "$logical_root/axes2332" \
+          --reference "$logical_root/evidence/logical-reference" \
+          --native "$logical_root/evidence/logical-native" \
+          --replay "$logical_root/evidence/logical-replay" \
+          --options-reference "$logical_root/evidence/options-reference320" \
+          --options-native "$logical_root/evidence/options-native320" \
+          --options-replay "$logical_root/evidence/options-owner-replay.json" \
+          --output "$logical_root/evidence/legacy-integration-gate.json"
+    - name: Require the complete axis population plus every inherited logical and options predicate
+      run: |
+        logical_root="$RUNNER_TEMP/hia-rankn-logical-axes231"
+        python3.12 -I -S -B tests/rankn_logical_axes231_v1/final_gate.py \
+          --build "$logical_root/axes2332" \
+          --reference "$logical_root/evidence/axis-reference" \
+          --native "$logical_root/evidence/axis-native" \
+          --replay "$logical_root/evidence/axis-replay" \
+          --legacy-gate "$logical_root/evidence/legacy-integration-gate.json" \
+          --output "$logical_root/evidence/integration-gate.json"
+    - name: Archive full evidence and partial failures with original file modes
+      if: always()
+      run: |
+        python3.12 -I -S -B tools/current_runtime/rankn_logical_axes231_v1/archive.py \
+          --root "$RUNNER_TEMP/hia-rankn-logical-axes231" \
+          --repository "$GITHUB_WORKSPACE" \
+          --output "$RUNNER_TEMP/hia-rankn-logical-axes231-artifact/evidence.tar.gz"
+    - name: Preserve the mode-preserving native evidence archive
+      if: always()
+      uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      with:
+        name: hia-rankn-logical-axes231-${{ github.run_id }}-${{ github.run_attempt }}
+        path: |
+          ${{ runner.temp }}/hia-rankn-logical-axes231-artifact/evidence.tar.gz
+          ${{ runner.temp }}/hia-rankn-logical-axes231-artifact/evidence.tar.gz.json
+        if-no-files-found: error
+        compression-level: 0
+        retention-days: 14
