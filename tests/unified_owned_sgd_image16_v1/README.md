@@ -54,6 +54,26 @@ complete comparator; it does not replace a successful full coordinator run.
 Both initial and final identities still consume every byte. The complete
 native21 gate is run again with the fixed adapter.
 
+## Completed 2260 observation
+
+`observed-2260-complete.json` records a full fresh coordinator run on source
+`f2e8090e6bc1ca5fe3ef21f9bae708970acc9ea2a08a919f539f0742458394ae`
+and ELF `b903642821d2fc0aad64cf15c07ef2e83b6abbe33a9f40701a9903d4cddcd02f`.
+The coordinator and actual Torch child both exited 0. All 21 native cases and
+21 separate full pure replays passed, including the five complete schedules
+with 288 total long-schedule steps, 16,138 frames and 33,099 full Owner captures.
+The final original Torch comparator passed 3,736 numeric queries and 10,632
+values. All 413 coordinator inputs and all 12,567 official installed members
+were rechecked. The complete 4,922-member archive retains every raw frame and
+Owner record, the actual reference, exact producer files and selected source
+and executable. Its full manifest, SHA256 and persistent Library identity
+are recorded in the observation.
+
+The earlier killed runs remain separately preserved. This result qualifies
+only the named F32 gate on that exact image; a different image must execute
+the same complete gate again. The original explicit-state283 gap remains
+open, and neither original35 nor private-reference custody is claimed.
+
 ## Run
 
 Use an existing complete cold build, including every file named by its input
