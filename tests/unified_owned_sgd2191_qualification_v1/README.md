@@ -1,0 +1,11 @@
+# Independent full qualification of original owned SGD21 on fresh2191
+
+This package records the outer coordinator used for the actual desktop execution in `/data/heptatorch-1b03-owned-sgd2191-v1`. It wraps the frozen original16 plus long5 gate, with all 288 updates and the complete 300-prefix case, without changing any numerical, metadata, Version, Owner, rollback, lifetime or resource-limit predicate.
+
+The source stage passed in actual process `1a2796ea618-10ced-1d393`: all 554 independent source files, all 527 original fresh-build files, the complete original build reader and all twelve original release-role bodies were checked. The image is source `e2b12e49e87003c589273d0649976d02c10ed267cb635949dc3925a141ee315d`, ELF `7e9d7b59fb7c4da0d5eba593da4ee8758b85cac98f495a202c88d4cfce443c18`, 2,191 functions, forty units and forty-one compiler/linker processes.
+
+`qualify.py --phase reference` captures the fresh actual fixed-Torch original24 and five long schedules. `--phase native` runs the complete 21 native cases and their separate pure replays, then the original actual Torch isclose traversal. Both phases use the exact original process-tree supervisor and the complete private-reference custodian. They preserve the original reports' false historical/private-custody fields and add separate before/after proof for all 17,482 private files, including file bytes, modes and physical identities. The source and complete build inventories are also checked before and after.
+
+The actual source/control stage does not qualify the numerical gate. The complete native21 status is pending until all 42 worker receipts, every raw replay, the actual Torch comparisons and both full custody brackets pass. This package does not inherit the separate typed SGD120 gate or any other image's acceptance.
+
+The bootstrap accepts exact previously retrieved Git bodies on stdin and preserves the complete original v1 package. The outer coordinator accepts its full source and authoritative predecessor process receipts on stdin. All output roots are create-only. The original observer address-space bound is 768 MiB, the native child bound remains 64 MiB, and the original ten-second native read budget is unchanged.
