@@ -93,8 +93,9 @@ the venv. The official wheel is required.
   --output /new/reference320
 ```
 
-The existing `tests/unified_owned_sgd_v1/gate_support.py:supervise` can record
-the actual child exit, stdout and stderr. The collector checks the whole
+The existing `tests/unified_owned_sgd_v1/gate_support.py:supervise` must record
+the actual child exit, stdout and stderr when the result will be consumed by
+`run.py`; the native reader requires its `capture-process.json`. The collector checks the whole
 209,530,490-byte official wheel, all 12,567 immutable installed members both
 before and after execution, and all complete input bytes and metadata.
 The captured-suite bounded custody helper is pinned to
@@ -158,3 +159,13 @@ changing an original block. The reader is the full captured reader with only
 its description and two result-schema/status labels changed; reversing those
 three replacements reproduces parent SHA256
 `f73bc0cfcc5726419776203e7c89d4ac77dddc0abf4775772cfbced0d9a55566`.
+
+## Interrupted native attempt
+
+The first case on options2317 passed 178 frames and 22 complete Owner rollback
+checks. The subsequent full run was last observed at 65 completed cases before
+the execution host disconnected with HTTP 502 and its process session could
+not be recovered. Its final exit and complete320 result were not observed; no
+full native qualification or final Owner replay is claimed. The original
+320-case actual reference remains fully preserved in Library. A fresh full
+native run is required unless the original final evidence is recovered.
