@@ -1,71 +1,29 @@
-# Typed multilevel view backward, opcode 221
+# Bounded native multilevel typed backward (221)
 
-This native HIA extension starts from the complete fixed 2043-function source
-`d2dcab4179fcd712bcffe687687920227e40cc482f738e9a5e70043dc639518b`.
-Its initial 2,067-function composition is
-`9cf77ddb76d73679d8cfe2c43897425cce6c28a810b8f56702242af97db4a137`.
-Source composition and SSA checks have actually completed. This source-stage
-commit does not claim native execution or numerical/lifetime qualification.
+This package extends the exact 2043-function combined parent with a true op44 parent chain. It keeps the complete parent source inverse and all original 220 functions unchanged. It adds 24 functions and changes only the dispatcher, descriptor fallback and tagged Tensor-release gateway. The resulting source contains 2067 functions and partitions into 38 units (36 runtime units plus two auxiliary units), with 120 complete native artifacts.
 
-## Native scope
+## Current exact source
 
-Half and BFloat16, ranks 5–64, nonempty contiguous positive-stride nested view
-intervals, one through 64 real op44 edges, and `retain_graph=True`. The leaf has
-zero storage offset, exact two-byte-per-element Storage, and at most 262,144
-elements. An explicit noAD seed has the root's complete dtype and shape, separate
-Storage and Version, and finite logical values. Repeated leaf accumulation keeps
-the existing 220 conversion, rounding and finite-overflow-to-infinity semantics.
+- Parent HIA: `d2dcab4179fcd712bcffe687687920227e40cc482f738e9a5e70043dc639518b`.
+- Current HIA: `3b58cab4fad1793e15bbd62815c35ec44884972f6656598db9e404fa7b910604` (6,475,044 bytes).
+- Composer: `d5b514d1e314f895e57097e0461bd159731d9dfbec721723b7b8104f03cdac57`.
+- Complete cold builder: `62a04c7f5ca46bcae3ec0f91f04a591f6f92c07849fbc15a89d3ba74a78ae1b8`.
+- Complete 38-unit artifact reader: `118901dfa974a4e21c7e5131750da8240e9cd386cd0aab326d8024c6cec9ce92`.
 
-Each view has an actual immediate parent in descriptor field 48. ViewInfo 640
-retains the same ultimate leaf independently. A graph-owned 64-byte Hold in the
-existing 272 slot records a marker, schema version, self node/incarnation,
-immediate parent node/incarnation, depth, and leaf node. The original graph
-release path owns and releases this Hold. Every backward traverses each actual
-parent, checks incarnation ordering and exact depth, and verifies shared
-Storage/Version, each saved creation Version and every nested visible interval.
-The contiguous injective domain allows the validated composition of these
-inverse maps to scatter directly into the leaf's zero-initialized gradient.
+A source/SSA/whole-inverse pass is not runtime qualification. At this publication the current-source cold builds and numerical native gates are still pending. The earlier source compiled to an ELF, but its outer build failed because the original draft incorrectly expected 37 units; that failed attempt is preserved and is not qualified.
 
-An intermediate view with no public handle but a live graph edge retains its
-private Tensor and geometry until that last graph edge releases it. This is
-explicit internal ownership; it does not claim that PyTorch retains the Python
-Tensor wrapper. Public lookup still rejects released wrappers. The existing
-leaf gradient binding and public gradient retain/release operations allow a
-gradient to outlive leaf and graph release.
+## Bounded contract
 
-## Wire actions
+Opcode 221 accepts Half and BFloat16 leaves and views with rank 5 through 64, nonempty positive-stride contiguous nested visible intervals, maximum leaf size 262144, and chain depth 1 through 64. The leaf has offset zero and exactly its logical 2-byte data allocation. The independent seed has the same dtype, shape and number of elements and finite values. Only retained-graph backward is admitted. Repeated accumulation may overflow to signed infinity; finite seeds do not imply finite accumulated gradients.
 
-All commands start `[221, 1, action, handle, word4, word5, 0, 0]`.
+Each view records its actual immediate parent in descriptor byte 48, while its independently retained ViewInfo still identifies the ultimate leaf at byte 640. A graph-owned 64-byte Hold in byte 272 records the tag, self/parent incarnations, depth and leaf. Every backward validates every actual edge, incarnation, shared Storage/Version and nested visible interval. Publicly released intermediate Tensors keep their geometry while a real incoming edge exists; the existing graph collector reclaims them and the metadata Holds at the final edge release.
 
-| Action | Operation | word4 | word5 |
-| --- | --- | --- | --- |
-| 1 | Backward from a view root through every parent | Seed handle | 1 |
-| 2 | Publish a leaf's gradient, or return zero if absent | 0 | 0 |
-| 3 | Clear a leaf's gradient binding | 0 | 0 |
-| 4 | Query a published gradient | 0 | 0 |
-| 5 | Read its complete logical raw16 values | 0 | 0 |
-| 6 | Release a published gradient | 0 | 0 |
-| 7 | Create an op44 view of a leaf or existing 221 view | Geometry payload offset | Payload bytes |
-| 8 | Query a leaf or 221 view | 0 | 0 |
-| 9 | Read its complete logical raw16 values | 0 | 0 |
-| 10 | Release a leaf or 221 view public handle | 0 | 0 |
+The 220 gradient binding, Version bump, two-byte accumulation, clear, public retention and release bodies are retained through complete inverse derivations. The 221 first-publication path additionally copies the complete leaf stride vector into the fresh private gradient geometry before its first Version bump and binding. This preserves large positive singleton strides, as observed in all 132 supported fresh reference cases and 2132 gradient snapshots. The only source-body difference from the first 221 source is `tb221_backward`; the full corrected 220 body is still recovered byte for byte by the declared inverse.
 
-Action 7 uses the existing complete rankN geometry wire representation and
-bounds checker. Existing input/leaf constructors remain available. Transaction
-failure continues through the original whole-Owner rollback mechanism.
+The source does not implement low ranks 0 through 4, arbitrary operators, unrestricted view geometry, non-retained graph execution, optimizers, or complete PyTorch training. Every finite runtime claim needs actual native execution and full physical replay on this exact current source.
 
-## Composition custody
+## Build and qualification
 
-The composer adds 24 functions and replaces three shared entry bodies:
-descriptor admission, Tensor-row release and command dispatch. Each original
-shared body is retained verbatim under an explicit alias. Every other 2043
-function body is unchanged. The composer reconstructs the entire original
-source byte for byte and checks complete inverses for all derived layout,
-alias, VJP, backward, release and response functions. The metadata and incoming
-references excluded from the original zero-field layout are checked by the
-new bounded parent traversal.
+Run `build.py` with `--parent` pointing to a complete actual common2043 `native/runtime.hepta`, the fixed compiler and linker, a repository containing every fixed source dependency, and a new `--output`. The builder fully binds the current 2043 parent and all ancestors before and after the cold compilation. It checks every one of the 120 complete current artifacts. Use `tests/typed_backward_chain_v1/build_binding.py` to compare two independent outputs and rebind their complete ancestry.
 
-Low ranks 0–4, noncontiguous or overlapping view intervals, empty tensors,
-nonfinite seeds, other operators and retain_graph=False require later scopes.
-The separate twelve-case Torch design observation is not an installation-custody
-reference or this implementation's runtime qualification.
+The test package executes all 148 fresh cases, every late transaction rollback, all 17 snapshot fields, all real parent/metadata Holds, gradient accumulation/clear, private intermediate/leaf lifetimes, final reclamation and complete original raw replay. Its separate `run_original136.py` reruns the entire original 220 numerical and physical gate on the same current image without changing original inputs or numerical predicates.

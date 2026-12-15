@@ -137,11 +137,18 @@ def compose(parent):
     offset_before=b'  b4:u64 = const() {"value":48}\n'
     offset_after=b'  b4:u64 = const() {"value":640}\n'
     body=once(body,offset_before,offset_after)
-    inverse=rename(calls(once(body,offset_after,offset_before),{v:k for k,v in mapping.items()}),new,old)
+    layout_before=b"block first(b55:mutbuf,b56:u64,b57:u64)\n"
+    layout_after=("block first(lg0:mutbuf,lg1:u64,lg2:u64)\n  lg3:u64 = call(lg0,lg1) {\"function\":\"dptr\"}\n  lg4:u64 = call(lg0,lg3) {\"function\":\"getw\"}\n  lg5:u64 = call(lg0,lg1) {\"function\":\"rankn_stride_base\"}\n  lg6:u64 = call(lg0,lg2) {\"function\":\"rankn_stride_base\"}\n  lg7:u64 = const() {\"value\":0}\n  jump grad_layout_loop(lg0,lg1,lg2,lg4,lg5,lg6,lg7)\nblock grad_layout_loop(lg8:mutbuf,lg9:u64,lg10:u64,lg11:u64,lg12:u64,lg13:u64,lg14:u64)\n  lg15:bool = compare.lt(lg14,lg11)\n  branch lg15 grad_layout_axis(lg8,lg9,lg10,lg11,lg12,lg13,lg14) first_layout_ready(lg8,lg9,lg10)\nblock grad_layout_axis(lg16:mutbuf,lg17:u64,lg18:u64,lg19:u64,lg20:u64,lg21:u64,lg22:u64)\n  lg23:u64 = const() {\"value\":8}\n  lg24:u64 = int.mul.wrap(lg22,lg23)\n  lg25:u64 = int.add.wrap(lg20,lg24)\n  lg26:u64 = int.add.wrap(lg21,lg24)\n  lg27:u64 = call(lg16,lg25) {\"function\":\"getw\"}\n  lg28:u64 = call(lg16,lg26,lg27) {\"function\":\"putw\"}\n  lg29:u64 = call(lg16,lg26) {\"function\":\"getw\"}\n  lg30:bool = compare.eq(lg27,lg29)\n  branch lg30 grad_layout_next(lg16,lg17,lg18,lg19,lg20,lg21,lg22) error9(lg16)\nblock grad_layout_next(lg31:mutbuf,lg32:u64,lg33:u64,lg34:u64,lg35:u64,lg36:u64,lg37:u64)\n  lg38:u64 = const() {\"value\":1}\n  lg39:u64 = int.add.wrap(lg37,lg38)\n  jump grad_layout_loop(lg31,lg32,lg33,lg34,lg35,lg36,lg39)\nblock first_layout_ready(b55:mutbuf,b56:u64,b57:u64)\n").encode()
+    body=once(body,layout_before,layout_after)
+    inverse_body=once(body,layout_after,layout_before)
+    inverse=rename(calls(once(inverse_body,offset_after,offset_before),{v:k for k,v in mapping.items()}),new,old)
     need(inverse==before[old],"whole corrected220 binding/accumulation/version/backward inverse")
     added[new]=body
     edits[new]=dict(original=old,callee_mapping=mapping,
-        explicit_replacements=[dict(before=offset_before.decode(),after=offset_after.decode())],
+        explicit_replacements=[dict(before=offset_before.decode(),after=offset_after.decode()),
+            dict(before=layout_before.decode(),after=layout_after.decode())],
+        fresh_gradient_stride_vector_matches_exact_leaf=True,
+        all_geometry_writes_before_gradient_publication=True,
         before=identity(before[old]),after=identity(body),complete_inverse=True)
     old="tb220_emit_response";new="tb221_emit_response"
     body=once(rename(before[old],old,new),b'{"value":220}',b'{"value":221}')
@@ -205,6 +212,7 @@ end
             real_parent_edges=True,all_parent_incarnations_checked=True,
             all_creation_versions_checked_before_backward=True,
             real_leaf_gradient_binding=True,public_gradient_can_outlive_graph=True,
+            fresh_gradient_preserves_complete_leaf_stride_vector=True,
             intermediate_tensors_privately_held_until_last_graph_edge_releases=True,
             graph_owned_metadata_hold_bytes=64,graph_owned_metadata_descriptor_offset=272),
         ssa_unique_definitions_and_all_branch_arities_checked=True,

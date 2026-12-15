@@ -1,0 +1,11 @@
+# Actual 221 progress and preserved failures
+
+The current exact source is `3b58cab4fad1793e15bbd62815c35ec44884972f6656598db9e404fa7b910604`, 2067 functions / 38 units / 120 artifacts. Both current-source complete cold builds are in progress. No current221 native numerical pass is claimed by these source and reference records.
+
+The first cold attempt failed on a missing sparse dependency before compilation. The next attempt compiled the first221 source into an actual ELF but failed the outer draft's incorrect37-unit expectation: the real partition contains38 units. Both failures remain failed. The revised complete artifact reader proves its full inverse to the original36-unit reader while checking all120 actual files.
+
+The first complete148 reference collection and its four actual supervised children passed, including both full private-installation scans. The following model-reader child failed on relation-pair orientation after JSON sorted object keys. A new independent reader fixed that declared order without changing any actual reference byte. Its next failure exposed two real noncanonical leaf/gradient singleton-stride cases. The all148 diagnostic checks every row; all132 supported cases and all2132 gradient snapshots preserve their exact leaf strides. All148 then pass the unchanged mathematical and full17 predicates with the exact leaf-layout reconstruction.
+
+The native221 first-gradient path now copies the leaf strides into its fresh private geometry before Version publication. Its full2043 source inverse and corrected220 backward inverse pass; the only body changed from first221 is tb221_backward. The first source-composition child succeeded, while its outer diagnostic coordinator failed on an overescaped unused regex; that failure is retained. A separate full source reconstruction and exact delta readback succeeded, with a distinct authoritative job.
+
+The final preparation job actually passed AST checks, the real38-unit partition, complete148 fresh-reference/model binding, frozen original transport admission, complete gradient-decoder method inverse, and complete120-artifact-reader inverse. These remain source/reference checks. The evidence here contains exact small process and readback receipts; full reference and native raw archives are separate pending deliverables.

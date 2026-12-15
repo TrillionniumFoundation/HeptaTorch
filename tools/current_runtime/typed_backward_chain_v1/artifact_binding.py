@@ -87,11 +87,11 @@ def bind(directory, functions, prefix):
     need(report["schema"] == "heptatorch.complete-runtime-build.v1"
          and report["status"] == "PASS_NATIVE_BUILD_ONLY"
          and report["functions"] == report["complete_core_bodies_matched"] == functions
-         and report["units_planned"] == 37 and report["objects_reused"] is False
+         and report["units_planned"] == 38 and report["objects_reused"] is False
          and report["all_inputs_unchanged"] is True,
-         "complete fresh declared-profile, 37-unit native build receipt")
-    need([unit["name"] for unit in report["units"]] == ["rng03", *(f"{prefix}_{number:02d}" for number in range(35)), "owners"]
-         and len(report["processes"]) == 38, "every original unit and linker process")
+         "complete fresh declared-profile, 38-unit native build receipt")
+    need([unit["name"] for unit in report["units"]] == ["rng03", *(f"{prefix}_{number:02d}" for number in range(36)), "owners"]
+         and len(report["processes"]) == 39, "every original unit and linker process")
     artifacts = {}
 
     def artifact(name):
@@ -119,7 +119,7 @@ def bind(directory, functions, prefix):
         process(receipt, name, source, obj, stderr)
         objects.append(obj)
     request = artifact("link.request.bin")
-    expected = b"HIACGS01" + struct.pack("<3Q", 37, 4, 0) + b"step"
+    expected = b"HIACGS01" + struct.pack("<3Q", 38, 4, 0) + b"step"
     expected += b"".join(struct.pack("<Q", len(obj)) + obj for obj in objects)
     need(request == expected, "complete link request contains every actual object in order")
     native = artifact("heptatorch")
@@ -143,7 +143,7 @@ def bind(directory, functions, prefix):
          == {"stack-module-compiler", "stack-linker-session"}, "exact native tool population")
     return dict(build_report=identity(report_raw), manifest=identity(manifest),
         source_sha256=report["source_sha256"], native_sha256=report["native_sha256"],
-        functions=functions, units=37, artifacts=artifacts)
+        functions=functions, units=38, artifacts=artifacts)
 
 
 def check(first, second, functions, prefix):
@@ -158,7 +158,7 @@ def check(first, second, functions, prefix):
         compared[name] = value
     need(bind(first, functions, prefix) == a and bind(second, functions, prefix) == b, "both complete selected build artifact sets unchanged")
     return dict(schema="heptatorch.native-extensions.cold-pair.v3",
-        status="PASS_COMPLETE_NATIVE_ARTIFACT_BYTE_IDENTITY", functions=functions, units=37,
+        status="PASS_COMPLETE_NATIVE_ARTIFACT_BYTE_IDENTITY", functions=functions, units=38,
         source_sha256=a["source_sha256"], native_sha256=a["native_sha256"],
         first=dict(directory=str(first), build_report=a["build_report"], manifest=a["manifest"]),
         second=dict(directory=str(second), build_report=b["build_report"], manifest=b["manifest"]),
@@ -197,15 +197,15 @@ if __name__ == "__main__":
 
 # BEGIN_TYPED2067_ARTIFACT_DERIVATION
 ORIGINAL_READER_SHA = "4c61a53e3a53efc3733301f20a7d5a6cdbbfb10eb53d7c62c9e3e21f2d737b58"
-DECLARED_EDITS = [["PROFILES = {\"integrated1952\": (1952, \"hiavjp210\")}","PROFILES = {\"typed2067\": (2067, \"hiatback221\")}",1],["report[\"units_planned\"] == 36","report[\"units_planned\"] == 37",1],["range(34)","range(35)",1],["len(report[\"processes\"]) == 37","len(report[\"processes\"]) == 38",1],["struct.pack(\"<3Q\", 36, 4, 0)","struct.pack(\"<3Q\", 37, 4, 0)",1],["units=36","units=37",2],["36-unit","37-unit",1],["default=\"integrated1952\"","default=\"typed2067\"",1]]
+DECLARED_EDITS = [["PROFILES = {\"integrated1952\": (1952, \"hiavjp210\")}","PROFILES = {\"typed2067\": (2067, \"hiatback221\")}",1],["report[\"units_planned\"] == 36","report[\"units_planned\"] == 38",1],["range(34)","range(36)",1],["len(report[\"processes\"]) == 37","len(report[\"processes\"]) == 39",1],["struct.pack(\"<3Q\", 36, 4, 0)","struct.pack(\"<3Q\", 38, 4, 0)",1],["units=36","units=38",2],["36-unit","38-unit",1],["default=\"integrated1952\"","default=\"typed2067\"",1]]
 def basis_check(repository):
     original = read(Path(repository) / "tests/native_extensions_v3/cold_pair.py")
     need(identity(original)["sha256"] == ORIGINAL_READER_SHA, "complete frozen 36-unit artifact reader")
     own = read(Path(__file__).resolve())
     current = own.split(b"\n# BEGIN_TYPED2067_ARTIFACT_DERIVATION\n", 1)[0]
     for before, after, count in reversed(DECLARED_EDITS):
-        need(current.count(after.encode()) == count, "exact declared 37-unit artifact adaptation")
+        need(current.count(after.encode()) == count, "exact declared 38-unit artifact adaptation")
         current = current.replace(after.encode(), before.encode())
     need(current == original, "whole original artifact gate inverse; all other predicates preserved")
     return dict(original=identity(original), current=identity(own), complete_inverse=True, edits=DECLARED_EDITS,
-                runtime_units=35, auxiliary_units=2, total_units=37, artifacts=117)
+                runtime_units=36, auxiliary_units=2, total_units=38, artifacts=120)

@@ -103,4 +103,3 @@ class Memory(adview_observer.Memory):
             need(seen["storage"]!=grad["storage"]and seen["version_handle"]!=grad["version_handle"],"independent actual gradient Storage and Version")
         seen.update(gradient_node=node[48],gradient_incarnation=node[49],gradient_present=bool(node[45]))
         return seen
-

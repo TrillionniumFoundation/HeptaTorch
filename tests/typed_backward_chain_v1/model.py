@@ -65,7 +65,7 @@ def add(left,right,dtype):
         f,e,_=FORMATS[dtype];return(sign<<(f+e))|(((1<<e)-1)<<f)
     return encode(n,dtype,sign)
 def grad_snapshot(spec,words,version):
-    b=spec["base"];g=cases.descriptor(b["dtype"],b["shape"],cases.strides(b["shape"]),0,words)
+    b=spec["base"];g=cases.descriptor(b["dtype"],b["shape"],b["strides"],0,words)
     return snapshot(g,"grad",version)
 
 def input_images(spec):
@@ -106,7 +106,7 @@ def scatter(spec):
 def relation_map(images,seed_alias):
     def group(n):return 0 if n=="base"or n.startswith("v")or(n=="seed"and seed_alias)else 1 if n=="seed"else 2 if n=="grad0"else 3
     return {a+"--"+b:dict(same_tensor=False,same_storage=group(a)==group(b),left_version=images[a]["version"],right_version=images[b]["version"])
-        for a,b in itertools.combinations(images,2)}
+        for a,b in itertools.combinations([n for n in ("base",*("v"+str(i)for i in range(64)),"seed","grad0","grad1")if n in images],2)}
 
 def compare_images(actual,expected,label):
     need(set(actual)==set(expected),(label,"whole role census",set(actual),set(expected)))

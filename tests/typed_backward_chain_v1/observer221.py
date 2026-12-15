@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Complete physical221 chain ownership; unchanged220 gradient decoder is inherited."""
-import math,struct
+import math,struct,hashlib,inspect
+from pathlib import Path
 import gradient_observer
 from adview_observer import BASE_ZERO_WORDS,VIEW_ZERO_WORDS
 from observer import need
@@ -13,6 +14,23 @@ class Memory(gradient_observer.Memory):
         need(n[25]!=0 or n[26]!=0,"private leaf has real incoming owners")
         if public is not None:need(n[25]==int(public),"exact public leaf wrapper flag")
         p.update(role="AD-base",graph_incoming=n[11],total_incoming=n[26],viewinfo_incoming=n[75]);return p
+    def gradient(self,token,*,public=None):
+        seen=self._gradient_layout(token);node=self.node(seen["node"]);row=self.row(1,token)
+        allowed={0,1,2,8,12,13,14,15,16,17,24,25,26,27,28,30,38,40,50,72}
+        need(all(node[i]==0 for i in range(84)if i not in allowed),"every unassigned gradient descriptor word is zero")
+        need(5<=seen["rank"]<=64 and seen["dtype"]in(5,6)and seen["width"]==2 and 0<seen["numel"]<=262144,"bounded typed gradient shape")
+        need(node[8]==seen["node"]and node[40]!=0 and node[26]==node[50]and node[50]in(0,1),"real gradient root/incarnation and exact binding retain count")
+        need(node[25]!=0 or node[50]==1,"private gradient is actually owned by leaf binding")
+        if public is not None:need(node[25]==int(public),"exact gradient wrapper lifetime")
+        stride=1
+        for size,step in zip(reversed(seen["shape"]),reversed(seen["strides"])):
+            need((step==stride if size!=1 else 0<step<(1<<63)),"complete positive contiguous gradient stride vector");stride*=size
+        need(seen["offset"]==0 and seen["storage_bytes"]==2*seen["numel"],"exact raw16 gradient allocation")
+        storage,_=self.storage(node[27]);version=self.row(3,node[28])
+        need(row[2:5]==(node[27],node[28],0)and node[2]==TAG+storage[2]and version[3]>0,"full Tensor/Storage/Version/pointer binding")
+        seen.update(role="typed-gradient",public_count=node[25],gradient_references=node[50],total_incoming=node[26],descriptor=list(node))
+        return seen
+
     def view(self,token,*,public=None,base_public=None):
         p=self._ad_layout(token);n=p["descriptor"]
         need(all(n[i]==0 for i in VIEW_ZERO_WORDS if i not in(26,34)),"all unassigned view/gradient/scratch words zero")
@@ -33,3 +51,18 @@ class Memory(gradient_observer.Memory):
             attr_version=n[82],graph_parent=n[6],graph_edge_live=n[9],viewinfo_live=n[83],
             graph_incoming=n[11],total_incoming=n[26],chain_hold=n[34],chain_storage=hold[2],chain_words=list(words),depth=words[6])
         return p
+
+# The original220 decoder remains a complete unmodified producer file.
+# Only this new221 subclass admits positive noncanonical singleton strides;
+# every actual output still has to equal all17 fresh reference fields exactly.
+def gradient_decoder_admission():
+    raw=Path(gradient_observer.__file__).read_bytes()
+    need(len(raw)==6923 and hashlib.sha1(b"blob "+str(len(raw)).encode()+bytes([0])+raw).hexdigest()=="e8d140ead052bb3874ec9e15f94d8e265b1fd281","whole frozen original220 gradient decoder")
+    old=inspect.getsource(gradient_observer.Memory.gradient)
+    new=inspect.getsource(Memory.gradient)
+    before="need(step==stride,\"complete contiguous gradient stride vector\")"
+    after="need((step==stride if size!=1 else 0<step<(1<<63)),\"complete positive contiguous gradient stride vector\")"
+    need(old.count(before)==new.count(after)==1,"one declared exact gradient-layout predicate extension")
+    need(new.replace(after,before)==old,"entire original gradient method inverse; every other ownership predicate unchanged")
+    return dict(original_decoder_sha256=hashlib.sha256(raw).hexdigest(),original_method_sha256=hashlib.sha256(old.encode()).hexdigest(),current_method_sha256=hashlib.sha256(new.encode()).hexdigest(),complete_method_inverse=True,exact_full17_reference_comparison_required=True)
+GRADIENT_DECODER_ADMISSION=gradient_decoder_admission()

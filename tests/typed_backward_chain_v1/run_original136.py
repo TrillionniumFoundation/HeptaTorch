@@ -73,7 +73,7 @@ ORIGINAL_FILES = {
         "git_blob_sha1": "7819cb36166f646b5b1223e0bd0fa7aa16efaee4"
     }
 }
-READER_SHA = "347055396bd39c9ddebbaa0248ac0b032aa57dadbeeff5e9b06d4da60f8f94e2"
+READER_SHA = "68b4847b301a4a827fe86dea402d21b312eacba4cebeeb77684b842936c9edee"
 SUPERVISOR_SHA = "36e3432deac48085ba0586c85547cee8432d1533c5915238db2439b43dbca523"
 OLD_COUNT = b'report["build"]["functions"]==2012'
 NEW_COUNT = b'report["build"]["functions"]==2067'
@@ -136,7 +136,7 @@ def main():
     need(image["functions"]==2067 and image["complete_build_custody_rechecked"]
          and image["all_external_build_inputs_rechecked"]
          and image["complete_parent_and_original_source_inverses_rechecked"],
-         "whole actual2067 source/native117 artifacts and entire2043 ancestry")
+         "whole actual2067 source/native120 artifacts and entire2043 ancestry")
     actual_elf=image["native_sha256"]
     need(len(actual_elf)==64 and all(c in "0123456789abcdef" for c in actual_elf),
          "actual complete cold ELF identity")
