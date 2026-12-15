@@ -1,0 +1,94 @@
+name: HIA2019 reproducible source and native build
+
+on:
+  push:
+    branches:
+      - main
+      - codex/hia-native-build-20261215-c5cb
+    paths:
+      - .github/workflows/hia-source2019.yml
+      - tools/current_runtime/source2019_v1/**
+      - tools/current_runtime/rankn_expand_v1/**
+      - tests/rankn_expand_v1/**
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hia-source2019-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  native-source-build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      ATEN_CPU_CAPABILITY: avx2
+      OMP_NUM_THREADS: "1"
+      MKL_NUM_THREADS: "1"
+      OPENBLAS_NUM_THREADS: "1"
+    steps:
+      - name: Check out source and fixed tool manifests
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/*/
+            /tools/
+            /tests/
+            /compatibility/
+            /validation/native-modules.json
+            /validation/owned-module-package.sha256
+            /validation/owned-session-package.sha256
+            /validation/stack-budget-package.sha256
+            !*.tar
+            !*.tar.gz
+            !*.tar.xz
+            !*.tgz
+            !*.zip
+            !*.whl
+            !*.bin
+            !*.o
+            !*.so
+      - name: Check out the pinned HIA compiler source
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: f33d8da316de8fdf27b504371f1a5310997ff548
+          path: .toolchain/hepta
+          persist-credentials: false
+          fetch-depth: 1
+          sparse-checkout: |
+            hepta
+            tools
+            examples/hia_bootstrap
+            docs
+      - name: Rebuild the pinned native compiler and linker
+        run: |
+          python3.12 -I -S -B tools/current_runtime/rankn_toolchain/bootstrap.py \
+            --upstream "$GITHUB_WORKSPACE/.toolchain/hepta" \
+            --output "$RUNNER_TEMP/hia-source2019/toolchain"
+          python3.12 -I -S -B tools/current_runtime/linker_input32_v1/build.py \
+            --upstream "$GITHUB_WORKSPACE/.toolchain/hepta" \
+            --stack-build "$RUNNER_TEMP/hia-source2019/toolchain/hepta-stack-budget" \
+            --output "$RUNNER_TEMP/hia-source2019/linker32"
+      - name: Reconstruct every source stage and cold-build all 37 native units
+        run: |
+          python3.12 -I -S -B tools/current_runtime/source2019_v1/build.py \
+            --compiler "$RUNNER_TEMP/hia-source2019/toolchain/hepta-stack-budget/native/stack-module-compiler" \
+            --linker "$RUNNER_TEMP/hia-source2019/linker32/generator-session-linker32" \
+            --output "$RUNNER_TEMP/hia-source2019/application"
+      - name: Preserve source admissions, tool bootstrap and raw compiler streams
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: hia-source2019-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/hia-source2019
+          if-no-files-found: error
+          compression-level: 6
+          retention-days: 14
+
