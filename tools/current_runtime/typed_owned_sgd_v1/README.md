@@ -98,8 +98,11 @@ relationship as `208 = 88 + 600 + 312`. Private momentum state requires
 independent parameter and state Storage/Version identities. Audit scratch 336
 is bounded by 312 and remains subject to the inherited final audit and clear.
 
-Publishing a buffer creates a normal public retained handle. Read and release
-it using rank-n opcode 147 actions 2, 3 and 5. It may outlive its optimizer.
+Publishing a buffer creates a normal public handle. Repeating opcode 77 is
+idempotent: it returns the same token without an additional public reference.
+Read and release it using rank-n opcode 147 actions 2, 3 and 5. Opcode 147 action
+6 creates a distinct Tensor alias with shared Storage and Version. A published
+buffer or such an alias may outlive its optimizer.
 Releasing a parameter's public handle does not remove the optimizer's private
 ownership; opcode 75 can publish it again. A stale public handle remains stale.
 Every command frame retains the existing complete-Owner rollback boundary.
@@ -126,3 +129,17 @@ fixture that relied solely on algorithm kind 3 being unknown requires a named
 successor migration; the original fixture and assertion must remain intact.
 No historical F32 qualification is claimed by this checkpoint.
 
+
+A further six native-only cases exercise two optimizers sharing one parameter,
+idempotent buffer publication, a distinct shared-storage buffer alias, private
+updates after public parameter release, zero-valued gradients, sequential
+optimizer drops and complete eight-table reclamation. Their 240 frames are
+recorded separately in `ownership-observation.json`.
+
+`kind3-migration.json` binds four actual native parent/candidate observations.
+Algorithm kind 3 changes from refusal to success for the declared typed domain;
+F32 parameters with kind 3 remain refused, unknown kind 4 remains refused, and
+an old kind-0 F32 create/None-step/drop smoke still succeeds. The 19 locally
+restored original F32 producer files contain one opcode-71 construction site,
+explicitly using kind 0. This bounded audit does not claim to enumerate every
+historical fixture or to rerun the complete original 16-plus-5 qualification.
