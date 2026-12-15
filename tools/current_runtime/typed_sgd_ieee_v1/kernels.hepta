@@ -1,0 +1,75 @@
+fn tsgd229_value(b0:u64,b1:u64,b2:u64,b3:u64,b4:u64,b5:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(b0:u64,b1:u64,b2:u64,b3:u64,b4:u64,b5:u64)
+  b6:u64 = call(b0,b3) {"function":"half_mul_to_f32"}
+  b7:u64 = call(b1,b3) {"function":"half_mul_to_f32"}
+  b8:bool = compare.lt(b4,b5)
+  branch b8 vector(b6,b7,b2,b3) scalar(b6,b7,b2,b3)
+block vector(b9:u64,b10:u64,b11:u64,b12:u64)
+  b13:u64 = call(b10,b11,b9) {"function":"tsgd_ieee_fma32"}
+  b14:u64 = const() {"value":0}
+  b15:u64 = const() {"value":65535}
+  b16:u64 = call(b13,b14,b12,b15) {"function":"half_mul_cast"}
+  ret(b16)
+block scalar(b17:u64,b18:u64,b19:u64,b20:u64)
+  b21:u64 = const() {"value":0}
+  b22:u64 = call(b18,b19,b21) {"function":"half_mul_f32"}
+  b23:u64 = const() {"value":0}
+  b24:u64 = const() {"value":32704}
+  b25:u64 = call(b22,b23,b20,b24) {"function":"half_mul_cast"}
+  b26:u64 = call(b25,b20) {"function":"half_mul_to_f32"}
+  b27:u64 = const() {"value":1}
+  b28:u64 = const() {"value":0}
+  b29:u64 = call(b17,b26,b27,b28) {"function":"half_addsub_f32"}
+  b30:u64 = const() {"value":0}
+  b31:u64 = const() {"value":32704}
+  b32:u64 = call(b29,b30,b20,b31) {"function":"half_mul_cast"}
+  ret(b32)
+end
+fn tsgd_ieee_readable_word(b0:u64,b1:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(b0:u64,b1:u64)
+  b2:u64 = const() {"value":5}
+  b3:bool = compare.eq(b1,b2)
+  b4:u64 = const() {"value":6}
+  b5:bool = compare.eq(b1,b4)
+  b6:bool = bool.or(b3,b5)
+  b7:u64 = const() {"value":65535}
+  b8:bool = compare.le(b0,b7)
+  b9:bool = bool.and(b6,b8)
+  b10:u64 = const() {"value":1}
+  b11:u64 = const() {"value":0}
+  b12:u64 = select(b9,b10,b11)
+  ret(b12)
+end
+fn tsgd_ieee_fma32(b0:u64,b1:u64,b2:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(b0:u64,b1:u64,b2:u64)
+  b3:u64 = const() {"value":2147483647}
+  b4:u64 = const() {"value":2139095040}
+  b5:u64 = bit.and(b0,b3)
+  b6:bool = compare.gt(b5,b4)
+  branch b6 nan(b0) second(b0,b1,b2)
+block second(b7:u64,b8:u64,b9:u64)
+  b10:u64 = const() {"value":2147483647}
+  b11:u64 = bit.and(b8,b10)
+  b12:u64 = const() {"value":2139095040}
+  b13:bool = compare.gt(b11,b12)
+  branch b13 nan(b8) third(b7,b8,b9)
+block third(b14:u64,b15:u64,b16:u64)
+  b17:u64 = const() {"value":2147483647}
+  b18:u64 = bit.and(b16,b17)
+  b19:u64 = const() {"value":2139095040}
+  b20:bool = compare.gt(b18,b19)
+  branch b20 nan(b16) calculate(b14,b15,b16)
+block nan(b21:u64)
+  b22:u64 = const() {"value":4194304}
+  b23:u64 = bit.or(b21,b22)
+  ret(b23)
+block calculate(b24:u64,b25:u64,b26:u64)
+  b27:u64 = call(b24,b25,b26) {"function":"fmaf"}
+  b28:u64 = const() {"value":2147483647}
+  b29:u64 = bit.and(b27,b28)
+  b30:u64 = const() {"value":2139095040}
+  b31:bool = compare.gt(b29,b30)
+  b32:u64 = const() {"value":4290772992}
+  b33:u64 = select(b31,b32,b27)
+  ret(b33)
+end
