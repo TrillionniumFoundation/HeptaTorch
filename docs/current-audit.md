@@ -9,6 +9,19 @@
 
 
 
+## 共同2303同映像验收与独立2296正式CI成功（提交批次252）
+
+[共同2303完整结果](../evidence/typed-saved-narrow2303-common-qualification-v1/README.md)绑定原7187397 B源码与自身8781824 B ELF／2a153c1c…。Saved20原生和pure实际0，1320帧／4220 Owner／620控制／2670×17字段及5165四向关系保持；原官方20比较0差异，真实.grad与1030项梯度观察全部保留。narrow72×2原生和pure实际0，2160帧／3168 Owner／1152×17字段；原官方strict比较0差异、0 Version例外，432 Storage关系／720错误类别／288释放检查保持。
+
+同一ELF的16组共存native和pure实际0，1088帧／3314 Owner／72次八表审计，覆盖family／220／221／kind-3及Saved与optimizer的生命周期组合。三份原预期失败完整保留，修正私有引用、确切错误9与既有momentum的Version预期，HIA与ELF不变。ROOT九原档完整读取实际0，共9045正文94011799 B、26载体、全部成员与原执行流。Saved pure仅来源字面值改变，其一在函数内；narrow只在同一个reference函数替换两条准入读取，原4706 B main及全部数值判断保持。ROOT两个过强断言的原exit1及完整修正亦保留。
+
+原官方narrow run49572840056为success。ROOT79d3ec→b7882c实际0，从32载体恢复26387108 B原ZIP，核113正文37780365 B／157 payload项／37527历史全清单／144观察；原86967 B报告逐字相同。compact没有wheel、私有解释器与安装体二进制，不虚称恢复。Saved与narrow均为独立官方记录比较，未转为共同2303同次正式CI。
+
+另确认提交f649c9e的2296正式run49579909879／job152668136714／attempt1整体success：SOURCE、双42及全132产物pair、native20、pure、官方20、17字段／关系／梯度及最终custody全部success。完整API与6298045 B原日志已读；完整compact及receiver复现由后续批次验收，不授予共同2303或新2352资格。
+
+共同2303第二cold与正式同次入口、60003 v2及更新主线整合继续独立执行。main的正向推进只作控制面观察，不等于合入或语义授信。默认800／15、完整0／2590、0／688、0／17及原H／64866 UNKNOWN保持。
+
+
 ## main2296 同次 Saved20完整验证入口（提交批次251）
 
 [十一生产叶及完整原件](../evidence/typed-saved-adleaf60001-main2296-native20-source-v1/README.md)将原20配方接入新2296 SOURCE及双42对象门。ROOT以原5089字节恢复器实际还原194份全文58639409字节，原60018字节恢复结果逐字一致；原生成器、19525字节检查器和前后完整来源清单共五实际进程均0。实际82输入／31 AST／19 shell／34派生及两项UNBOUND拒绝，当前84路径33883984字节全部绑定，十一新叶之外的七十三份既有来源逐字保持。

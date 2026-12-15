@@ -1,0 +1,204 @@
+{
+  "schema": "heptatorch.saved60001.same2303.original20-source-inverse.v1",
+  "parent_source_review": "8cad5950bfe604c64904b4cc481cd76700ae1b6c",
+  "own2303_cold": {
+    "bytes": 14198,
+    "sha256": "3a6bb653d8e194662e208e6b2397b114310b9da762a914aac406b7664e3980bd",
+    "git_blob_sha1": "e3bc0ecc70536a3d3c37f20bd958565fffc5b09a"
+  },
+  "qualify": {
+    "before": "#!/usr/bin/env python3\n\"\"\"Finite wire60001 AD leaf native capture. Official Torch observations remain independent.\"\"\"\nimport argparse,hashlib,importlib.util,json,os,resource,stat,sys,traceback\nfrom pathlib import Path\nHERE=Path(__file__).resolve().parent\nSOURCE=(7169339, '39cc470e7cbead686035b2f109b0c2ed9a8e246fb94c637ca1039f7ee3041acb')\nELF=(8765440, 'fa18db015fe4d86abc330b6493ca85adb4b203d5cfa23f688ef3afa373cc8c62')\nCOLD=(36554, '011ecbb563feb7f5801ae04e7722c71531fdfe148a062306ee3f40660a9f037f')\nINPUTS=(14316, '77d2d102d32ce405b85bbe2998c5aee6e6b1756237239b96ddb898fa9720cd30')\ndef need(ok,message):\n if not ok:raise AssertionError(message)\ndef identity(raw):return dict(bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest())\ndef physical(s):return [s.st_dev,s.st_ino,s.st_size,s.st_mode,s.st_mtime_ns,s.st_ctime_ns,s.st_nlink]\ndef read(path):\n path=Path(path);a=path.lstat();need(stat.S_ISREG(a.st_mode)and a.st_nlink==1,'regular single-link input '+str(path))\n raw=path.read_bytes();b=path.lstat();need(physical(a)==physical(b)and len(raw)==a.st_size,'stable complete input '+str(path))\n return raw,dict(**identity(raw),path=str(path),physical=physical(a),mode=stat.S_IMODE(a.st_mode))\ndef exact(path,pin):\n raw,row=read(path);need((row['bytes'],row['sha256'])==tuple(pin),'exact input '+str(path));return raw,row\ndef put(path,value):\n raw=(json.dumps(value,sort_keys=True,indent=2,allow_nan=False)+'\\n').encode()\n with Path(path).open('xb')as f:f.write(raw)\n return identity(raw)\ndef source_bind():\n manifest=json.loads((HERE.parent/'source-manifest.json').read_bytes())\n names=set()\n for p in HERE.parent.rglob('*'):\n  mode=p.lstat().st_mode\n  if stat.S_ISDIR(mode):continue\n  need(stat.S_ISREG(mode)and p.lstat().st_nlink==1,'source census accepts only directories/regular single links')\n  names.add(p.relative_to(HERE.parent).as_posix())\n need(names==set(manifest['files'])|{'source-manifest.json'},'complete test source census')\n result={}\n for name,pin in manifest['files'].items():\n  _,row=exact(HERE.parent/name,(pin['bytes'],pin['sha256']));result[name]=row\n return result\ndef bind(build):\n build=Path(build).resolve(strict=True);report_raw,report_info=exact(build/'report.json',COLD)\n report=json.loads(report_raw);need(report['status']=='PASS_OWN_MAIN2296_COLD_ONLY','actual own2296 cold terminal')\n need((report['source_units'],report['tool_processes'],report['complete_artifacts'])==(42,43,132),'complete own cold denominator')\n binding=report['actual_artifact_binding']\n need(binding['functions']==2296 and binding['units']==42 and len(binding['artifacts'])==132,'actual frozen full artifact binder')\n actual={}\n for name,pin in binding['artifacts'].items():\n  path=build/'native'/name\n  need(not Path(name).is_absolute()and '..'not in Path(name).parts,'relative artifact')\n  raw,row=exact(path,(pin['bytes'],pin['sha256']));actual[name]=row\n  if name=='heptatorch':need(row['mode']==0o500 and (len(raw),row['sha256'])==ELF,'exact own new native executable')\n  if name=='runtime.hepta':need((len(raw),row['sha256'])==SOURCE,'exact own new source')\n for name,key in [('build.json','build_report'),('manifest.json','manifest')]:\n  pin=binding[key];_,row=exact(build/'native'/name,(pin['bytes'],pin['sha256']));actual[name]=row\n build_report=json.loads((build/'native/build.json').read_bytes())\n need(build_report['linker_sha256']=='63ccc847f9e0ae61f2642922d8023e3e75d71ae5a37d66d7a994ee009947fc68'\n      and build_report['limits']['image_bytes']==16777216 and build_report['limits']['parameters']==16\n      and build_report['limits']['results']==3,'fixed main image16 and original parameter gate')\n policy_raw,policy=read(build/'complete-inputs/source-report.json');p=json.loads(policy_raw)\n need(p['functions']==2296 and p['preserved_parent_functions']==2271 and p['complete_main_inverse']is True\n      and p['complete_original_saved21_inverse']is True,'complete current main and originalSaved source inverses')\n need((p['source']['bytes'],p['source']['sha256'])==SOURCE,'source policy binds own candidate')\n return build/'native/heptatorch',dict(report=report_info,policy=policy,artifacts=actual,\n   historical_cold_report=json.loads(report_raw),current_physical_observation=True,\n   historical_inode_is_not_fabricated_from_restored_files=True)\ndef module(path,name):\n spec=importlib.util.spec_from_file_location(name,path);m=importlib.util.module_from_spec(spec);sys.modules[name]=m\n spec.loader.exec_module(m);return m\ndef main():\n parser=argparse.ArgumentParser();parser.add_argument('--build',required=True);parser.add_argument('--output',required=True)\n parser.add_argument('--only-index',type=int);args=parser.parse_args()\n need(__debug__ and sys.flags.isolated and sys.flags.no_site and sys.dont_write_bytecode,'isolated stdlib runner without bytecode')\n resource.setrlimit(resource.RLIMIT_CORE,(0,0));resource.setrlimit(resource.RLIMIT_AS,(2<<30,2<<30))\n resource.setrlimit(resource.RLIMIT_CPU,(1800,1800));resource.setrlimit(resource.RLIMIT_FSIZE,(64<<20,64<<20))\n out=Path(args.output).resolve();need(not out.exists(),'fresh output only')\n need(os.statvfs(out.parent).f_bavail*os.statvfs(out.parent).f_frsize>=512<<20,'unchanged512MiB output capacity')\n sources=source_bind();binary,before=bind(args.build);raw,_=exact(HERE.parent/'fixed-inputs.json',INPUTS);plan=json.loads(raw)\n need(plan['case_count']==len(plan['cases'])==20 and len({r['case_id']for r in plan['cases']})==20,'entire independent20 plan')\n selected=plan['cases']if args.only_index is None else[plan['cases'][args.only_index]]\n if args.only_index is not None:need(0<=args.only_index<20,'explicit diagnostic index')\n out.mkdir();(out/'source').mkdir()\n for name in sorted(sources):\n  target=out/'source'/name;target.parent.mkdir(parents=True,exist_ok=True)\n  with target.open('xb')as f:f.write((HERE.parent/name).read_bytes())\n with (out/'source/source-manifest.json').open('xb')as f:f.write((HERE.parent/'source-manifest.json').read_bytes())\n put(out/'preflight.json',dict(sources=sources,build=before,original_case_count=20,selected_case_ids=[r['case_id']for r in selected]))\n core=module(HERE/'adleaf_core.py','adleaf60001_core');parts=core.framework();rows=[];errors=[]\n for row in selected:\n  active=None\n  try:\n   active=core.ADLeafRun(parts,binary,out/row['case_id'],row,release_order=plan['release_order'][row['case_id']])\n   result=active.execute();put(out/row['case_id']/'case.json',result);rows.append(result)\n  except BaseException:\n   failure=dict(case_id=row['case_id'],traceback=traceback.format_exc())\n   if active is not None:\n    try:failure['child_exit_after_failure']=active.failure()\n    except BaseException:failure['capture_failure']=traceback.format_exc()\n   errors.append(failure);put(out/('failure-'+row['case_id']+'.json'),failure)\n   break\n _,after=bind(args.build);need(before==after,'all132 artifacts/build metadata physically unchanged')\n need(source_bind()==sources,'complete frozen test sources physically unchanged')\n report=dict(schema='heptatorch.saved-adleaf60001.native-finite20.v1',\n  status='PASS_NATIVE_ADLEAF_OWNER_ONLY'if len(rows)==len(selected)and not errors else'FAILED',\n  original_plan_cases=20,selected_case_ids=[r['case_id']for r in selected],completed_cases=len(rows),errors=errors,\n  frames=sum(r['frames']for r in rows),owners=sum(r['owners']for r in rows),\n  snapshots=sum(len(t['snapshots'])for r in rows for t in r['timeline']),\n  snapshot_fields=sum(17*len(t['snapshots'])for r in rows for t in r['timeline']),\n  alias_relations=sum(len(t['relations'])for r in rows for t in r['timeline']),\n  controls=sum(len(r['controls'])for r in rows),readonly_bytes=sum(r['readonly_bytes']for r in rows),\n  rollback_bytes=sum(r['rollback_bytes']for r in rows),build=before,\n  complete_plan_run=args.only_index is None,Torch_executed=False,full_SavedVariable_qualification=False,\n  process_no_forced_cleanup=all(r['child_exit']==0 for r in rows)and not errors)\n put(out/'report.json',report)\n print(json.dumps({k:v for k,v in report.items()if k!='build'},sort_keys=True,allow_nan=False),flush=True)\n return 0 if report['status'].startswith('PASS_')else 1\nif __name__=='__main__':raise SystemExit(main())\n",
+    "after": "#!/usr/bin/env python3\n\"\"\"Finite wire60001 AD leaf native capture. Official Torch observations remain independent.\"\"\"\nimport argparse,hashlib,importlib.util,json,os,resource,stat,sys,traceback\nfrom pathlib import Path\nHERE=Path(__file__).resolve().parent\nSOURCE=(7187397, '20dcabfcdd51ff619f20cce4f2eb3c7cbb53264b71904d0a3443a60c5e699c1f')\nELF=(8781824, '2a153c1cb2546d8a3a06f4df8e61e3a42b035824ed0394b2857688e518c08c49')\nCOLD=(37251, '4f8265b869c2b3738ae6b30b12b3e4e5b3dd2ec32b60b21e2165ceccf50ab0ef')\nINPUTS=(14316, '77d2d102d32ce405b85bbe2998c5aee6e6b1756237239b96ddb898fa9720cd30')\ndef need(ok,message):\n if not ok:raise AssertionError(message)\ndef identity(raw):return dict(bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest())\ndef physical(s):return [s.st_dev,s.st_ino,s.st_size,s.st_mode,s.st_mtime_ns,s.st_ctime_ns,s.st_nlink]\ndef read(path):\n path=Path(path);a=path.lstat();need(stat.S_ISREG(a.st_mode)and a.st_nlink==1,'regular single-link input '+str(path))\n raw=path.read_bytes();b=path.lstat();need(physical(a)==physical(b)and len(raw)==a.st_size,'stable complete input '+str(path))\n return raw,dict(**identity(raw),path=str(path),physical=physical(a),mode=stat.S_IMODE(a.st_mode))\ndef exact(path,pin):\n raw,row=read(path);need((row['bytes'],row['sha256'])==tuple(pin),'exact input '+str(path));return raw,row\ndef put(path,value):\n raw=(json.dumps(value,sort_keys=True,indent=2,allow_nan=False)+'\\n').encode()\n with Path(path).open('xb')as f:f.write(raw)\n return identity(raw)\ndef source_bind():\n manifest=json.loads((HERE.parent/'source-manifest.json').read_bytes())\n names=set()\n for p in HERE.parent.rglob('*'):\n  mode=p.lstat().st_mode\n  if stat.S_ISDIR(mode):continue\n  need(stat.S_ISREG(mode)and p.lstat().st_nlink==1,'source census accepts only directories/regular single links')\n  names.add(p.relative_to(HERE.parent).as_posix())\n need(names==set(manifest['files'])|{'source-manifest.json'},'complete test source census')\n result={}\n for name,pin in manifest['files'].items():\n  _,row=exact(HERE.parent/name,(pin['bytes'],pin['sha256']));result[name]=row\n return result\ndef bind(build):\n build=Path(build).resolve(strict=True);report_raw,report_info=exact(build/'report.json',COLD)\n report=json.loads(report_raw);need(report['status']=='PASS_OWN_MAIN2303_COLD_ONLY','actual own2303 cold terminal')\n need((report['source_units'],report['tool_processes'],report['complete_artifacts'])==(42,43,132),'complete own cold denominator')\n binding=report['actual_artifact_binding']\n need(binding['functions']==2303 and binding['units']==42 and len(binding['artifacts'])==132,'actual frozen full artifact binder')\n actual={}\n for name,pin in binding['artifacts'].items():\n  path=build/'native'/name\n  need(not Path(name).is_absolute()and '..'not in Path(name).parts,'relative artifact')\n  raw,row=exact(path,(pin['bytes'],pin['sha256']));actual[name]=row\n  if name=='heptatorch':need(row['mode']==0o500 and (len(raw),row['sha256'])==ELF,'exact own new native executable')\n  if name=='runtime.hepta':need((len(raw),row['sha256'])==SOURCE,'exact own new source')\n for name,key in [('build.json','build_report'),('manifest.json','manifest')]:\n  pin=binding[key];_,row=exact(build/'native'/name,(pin['bytes'],pin['sha256']));actual[name]=row\n build_report=json.loads((build/'native/build.json').read_bytes())\n need(build_report['linker_sha256']=='63ccc847f9e0ae61f2642922d8023e3e75d71ae5a37d66d7a994ee009947fc68'\n      and build_report['limits']['image_bytes']==16777216 and build_report['limits']['parameters']==16\n      and build_report['limits']['results']==3,'fixed main image16 and original parameter gate')\n policy_raw,policy=exact(build/'complete-inputs/source-report.json',(503550,'3a4b37676525c6247a1f5ae3c4933f5a428b8e147de0f52d46ce103a0906e027'));p=json.loads(policy_raw)\n need(p['functions']==2303 and len(p['preserved2295'])==2295 and p['parent2296_complete_inverse']is True\n      and p['independent2276_complete_inverse_to2269']is True,'complete2296 parent and independent60002 source inverses')\n need((p['source']['bytes'],p['source']['sha256'])==SOURCE,'source policy binds own candidate')\n return build/'native/heptatorch',dict(report=report_info,policy=policy,artifacts=actual,\n   historical_cold_report=json.loads(report_raw),current_physical_observation=True,\n   historical_inode_is_not_fabricated_from_restored_files=True)\ndef module(path,name):\n spec=importlib.util.spec_from_file_location(name,path);m=importlib.util.module_from_spec(spec);sys.modules[name]=m\n spec.loader.exec_module(m);return m\ndef main():\n parser=argparse.ArgumentParser();parser.add_argument('--build',required=True);parser.add_argument('--output',required=True)\n parser.add_argument('--only-index',type=int);args=parser.parse_args()\n need(__debug__ and sys.flags.isolated and sys.flags.no_site and sys.dont_write_bytecode,'isolated stdlib runner without bytecode')\n resource.setrlimit(resource.RLIMIT_CORE,(0,0));resource.setrlimit(resource.RLIMIT_AS,(2<<30,2<<30))\n resource.setrlimit(resource.RLIMIT_CPU,(1800,1800));resource.setrlimit(resource.RLIMIT_FSIZE,(64<<20,64<<20))\n out=Path(args.output).resolve();need(not out.exists(),'fresh output only')\n need(os.statvfs(out.parent).f_bavail*os.statvfs(out.parent).f_frsize>=512<<20,'unchanged512MiB output capacity')\n sources=source_bind();binary,before=bind(args.build);raw,_=exact(HERE.parent/'fixed-inputs.json',INPUTS);plan=json.loads(raw)\n need(plan['case_count']==len(plan['cases'])==20 and len({r['case_id']for r in plan['cases']})==20,'entire independent20 plan')\n selected=plan['cases']if args.only_index is None else[plan['cases'][args.only_index]]\n if args.only_index is not None:need(0<=args.only_index<20,'explicit diagnostic index')\n out.mkdir();(out/'source').mkdir()\n for name in sorted(sources):\n  target=out/'source'/name;target.parent.mkdir(parents=True,exist_ok=True)\n  with target.open('xb')as f:f.write((HERE.parent/name).read_bytes())\n with (out/'source/source-manifest.json').open('xb')as f:f.write((HERE.parent/'source-manifest.json').read_bytes())\n put(out/'preflight.json',dict(sources=sources,build=before,original_case_count=20,selected_case_ids=[r['case_id']for r in selected]))\n core=module(HERE/'adleaf_core.py','adleaf60001_core');parts=core.framework();rows=[];errors=[]\n for row in selected:\n  active=None\n  try:\n   active=core.ADLeafRun(parts,binary,out/row['case_id'],row,release_order=plan['release_order'][row['case_id']])\n   result=active.execute();put(out/row['case_id']/'case.json',result);rows.append(result)\n  except BaseException:\n   failure=dict(case_id=row['case_id'],traceback=traceback.format_exc())\n   if active is not None:\n    try:failure['child_exit_after_failure']=active.failure()\n    except BaseException:failure['capture_failure']=traceback.format_exc()\n   errors.append(failure);put(out/('failure-'+row['case_id']+'.json'),failure)\n   break\n _,after=bind(args.build);need(before==after,'all132 artifacts/build metadata physically unchanged')\n need(source_bind()==sources,'complete frozen test sources physically unchanged')\n report=dict(schema='heptatorch.saved-adleaf60001.native-finite20.v1',\n  status='PASS_NATIVE_ADLEAF_OWNER_ONLY'if len(rows)==len(selected)and not errors else'FAILED',\n  original_plan_cases=20,selected_case_ids=[r['case_id']for r in selected],completed_cases=len(rows),errors=errors,\n  frames=sum(r['frames']for r in rows),owners=sum(r['owners']for r in rows),\n  snapshots=sum(len(t['snapshots'])for r in rows for t in r['timeline']),\n  snapshot_fields=sum(17*len(t['snapshots'])for r in rows for t in r['timeline']),\n  alias_relations=sum(len(t['relations'])for r in rows for t in r['timeline']),\n  controls=sum(len(r['controls'])for r in rows),readonly_bytes=sum(r['readonly_bytes']for r in rows),\n  rollback_bytes=sum(r['rollback_bytes']for r in rows),build=before,\n  complete_plan_run=args.only_index is None,Torch_executed=False,full_SavedVariable_qualification=False,\n  process_no_forced_cleanup=all(r['child_exit']==0 for r in rows)and not errors)\n put(out/'report.json',report)\n print(json.dumps({k:v for k,v in report.items()if k!='build'},sort_keys=True,allow_nan=False),flush=True)\n return 0 if report['status'].startswith('PASS_')else 1\nif __name__=='__main__':raise SystemExit(main())\n",
+    "before_pin": {
+      "bytes": 8149,
+      "sha256": "43693945af573adfc8c35da61a99f481a4388e9d190ebb667f511a157b504d22"
+    },
+    "after_pin": {
+      "bytes": 8231,
+      "sha256": "7f08c7ae3b32ec7b3f11b02cd28bf6de273ceb54f13d935e5fdafe66239f45f3",
+      "git_blob_sha1": "100f8b0b3fce307a8df95313c5f2891b3f83b6f5"
+    },
+    "edits": [
+      {
+        "before": "SOURCE=(7169339, '39cc470e7cbead686035b2f109b0c2ed9a8e246fb94c637ca1039f7ee3041acb')",
+        "after": "SOURCE=(7187397, '20dcabfcdd51ff619f20cce4f2eb3c7cbb53264b71904d0a3443a60c5e699c1f')",
+        "count": 1
+      },
+      {
+        "before": "ELF=(8765440, 'fa18db015fe4d86abc330b6493ca85adb4b203d5cfa23f688ef3afa373cc8c62')",
+        "after": "ELF=(8781824, '2a153c1cb2546d8a3a06f4df8e61e3a42b035824ed0394b2857688e518c08c49')",
+        "count": 1
+      },
+      {
+        "before": "COLD=(36554, '011ecbb563feb7f5801ae04e7722c71531fdfe148a062306ee3f40660a9f037f')",
+        "after": "COLD=(37251, '4f8265b869c2b3738ae6b30b12b3e4e5b3dd2ec32b60b21e2165ceccf50ab0ef')",
+        "count": 1
+      },
+      {
+        "before": "need(report['status']=='PASS_OWN_MAIN2296_COLD_ONLY','actual own2296 cold terminal')",
+        "after": "need(report['status']=='PASS_OWN_MAIN2303_COLD_ONLY','actual own2303 cold terminal')",
+        "count": 1
+      },
+      {
+        "before": "binding['functions']==2296",
+        "after": "binding['functions']==2303",
+        "count": 1
+      },
+      {
+        "before": "policy_raw,policy=read(build/'complete-inputs/source-report.json');p=json.loads(policy_raw)\n need(p['functions']==2296 and p['preserved_parent_functions']==2271 and p['complete_main_inverse']is True\n      and p['complete_original_saved21_inverse']is True,'complete current main and originalSaved source inverses')",
+        "after": "policy_raw,policy=exact(build/'complete-inputs/source-report.json',(503550,'3a4b37676525c6247a1f5ae3c4933f5a428b8e147de0f52d46ce103a0906e027'));p=json.loads(policy_raw)\n need(p['functions']==2303 and len(p['preserved2295'])==2295 and p['parent2296_complete_inverse']is True\n      and p['independent2276_complete_inverse_to2269']is True,'complete2296 parent and independent60002 source inverses')",
+        "count": 1
+      }
+    ],
+    "complete_inverse": true
+  },
+  "manifest": {
+    "before": "{\n  \"files\": {\n    \"adleaf-native-whole-inverse.json\": {\n      \"bytes\": 26424,\n      \"git_blob_sha1\": \"a10fa08ee3a3177d4738c4ae161f06287ba39dea\",\n      \"sha256\": \"a8bce7602f7a73a20b266eff62928332ec1a75ee4fed135caeb70bed1dcaa292\"\n    },\n    \"current-main-protocol-proof.json\": {\n      \"bytes\": 165499,\n      \"git_blob_sha1\": \"d68481b4fe14aec2555b370361b60d4879ac76c1\",\n      \"sha256\": \"e9cee97dbfb0911433551c8632d6f973be657c1ab032e0bdb92d1f981e463d9d\"\n    },\n    \"decoder-whole-inverse.json\": {\n      \"bytes\": 7152,\n      \"git_blob_sha1\": \"c352cea091986403d763953e20cf1a3fd0d36d92\",\n      \"sha256\": \"a63dca4fce04f5c46d75e0b9b2d470ffe474ff7bb00e7cec81313677800439ad\"\n    },\n    \"fixed-inputs.json\": {\n      \"bytes\": 14316,\n      \"git_blob_sha1\": \"a4dc8d555e200b0094add93c44dfcb4c2736b4c6\",\n      \"sha256\": \"77d2d102d32ce405b85bbe2998c5aee6e6b1756237239b96ddb898fa9720cd30\"\n    },\n    \"gradient-publication-observer-inverse.json\": {\n      \"bytes\": 43349,\n      \"git_blob_sha1\": \"cf44589ff9bd9e905bca8fd59911fafc6b64dfbc\",\n      \"sha256\": \"ce01555dc19cdaad6c59fdc470f1f03a2a3b92e172425446b17765c06b8f4843\"\n    },\n    \"lowrank-fill-interface-inverse.json\": {\n      \"bytes\": 67407,\n      \"git_blob_sha1\": \"277d02f78d96b5f99d1f939ee36924ba4c5290ca\",\n      \"sha256\": \"bac031bf652162fa12f8bb38bd497ae5606bb10a10031ea6ede6af699489b30c\"\n    },\n    \"main-binding-whole-inverse.json\": {\n      \"bytes\": 21095,\n      \"git_blob_sha1\": \"4b8dad1d221e8c301695fd6de88260fed0da6584\",\n      \"sha256\": \"38b785dae28fd0e98e769eb19a4d372274eff60d1472548355d864e5bd8b4d2d\"\n    },\n    \"main-protocol-whole-inverse.json\": {\n      \"bytes\": 35367,\n      \"git_blob_sha1\": \"d2ca986c6a93238b1de6f921016375bc94f1e05c\",\n      \"sha256\": \"1b356f3524bfa83e37028d32ec529394e95677d6ec102577c97307f28dc39541\"\n    },\n    \"native/adleaf_core.py\": {\n      \"bytes\": 16887,\n      \"git_blob_sha1\": \"c38ef4ed2b5bb88b82664d05586c242cf98103ef\",\n      \"sha256\": \"62664b09dd69bfe415c1e5412936bfcc2438ecb2ce728ba3415decd25b464ff0\"\n    },\n    \"native/original_core.py\": {\n      \"bytes\": 15188,\n      \"git_blob_sha1\": \"7ef10fdba05cb9fe695b41dd82517eae9cb2a404\",\n      \"sha256\": \"c966732a07a970a1a6b9b83d44378f3e7f41d20099af47a1138c3058cf0f8328\"\n    },\n    \"native/original_qualify.py\": {\n      \"bytes\": 7625,\n      \"git_blob_sha1\": \"8bcb22718260d5ad91fe1cddd10f09df98bd3643\",\n      \"sha256\": \"cf16d1fdcbc8ee860392f13cee9a0677223e19fa068ba1ce03e7ab36f2540c94\"\n    },\n    \"native/original_qualify220.py\": {\n      \"bytes\": 7700,\n      \"git_blob_sha1\": \"cd2855083ca0c51e17d6a3f5c7a6436723a8a837\",\n      \"sha256\": \"f02c65237904ecd3b87be90bebe5e51fb33f2e3a8b1fd99c049fcb07c50335d3\"\n    },\n    \"native/original_saved_core.py\": {\n      \"bytes\": 14112,\n      \"git_blob_sha1\": \"2c05668cbc839057b74e1cb4747ee88eac189d49\",\n      \"sha256\": \"de6cdf202e9095e2bfac8c2f71ab37f9e111a22485ac6f62277284565408a344\"\n    },\n    \"native/qualify.py\": {\n      \"bytes\": 8149,\n      \"git_blob_sha1\": \"0188cbe58a620cf9d6c511ba034ab2a8e5693ef4\",\n      \"sha256\": \"43693945af573adfc8c35da61a99f481a4388e9d190ebb667f511a157b504d22\"\n    },\n    \"native/support/arena.py\": {\n      \"bytes\": 7010,\n      \"git_blob_sha1\": \"7aa2fdc71ebb4edb3bd5bd99a04ec60ce4d30579\",\n      \"sha256\": \"9efe7ca7aa7a99db8fd4e3799866218a1aa60ea8a81b8f8c4afcec4bd275ad45\"\n    },\n    \"native/support/native.py\": {\n      \"bytes\": 11299,\n      \"git_blob_sha1\": \"43e2febb29e8934b90752ac278585158f385f4e1\",\n      \"sha256\": \"42b85bd4d24b4e48dd90dc43ba18ef21884dfc1f6da3576a585336b96d49f883\"\n    },\n    \"native/support/observer.py\": {\n      \"bytes\": 6156,\n      \"git_blob_sha1\": \"6415e3e76c81a65e166edeacbcdbdfbeb94e8c1e\",\n      \"sha256\": \"59ef9fee5d6cede4f5a42c3bba69fd017d80c208f7037fdd6b4e4933dc244547\"\n    },\n    \"native/support/wire/owner_client.py\": {\n      \"bytes\": 9780,\n      \"git_blob_sha1\": \"be3c2f608bea3971be3e0bd72a1322f5f64f2106\",\n      \"sha256\": \"dee3e4cb25ee1e5e06513e2f33478fbe274d9510ce2aaab9525815c72312946b\"\n    },\n    \"native/support/wire/protocol.py\": {\n      \"bytes\": 4215,\n      \"git_blob_sha1\": \"89bae4e52991554e40824eb4abdafe2f6f9a29b7\",\n      \"sha256\": \"7a30d7bca140e3a4cc9d63a3e6930b92d2ffd60ad4503895419d8a63e67c8bd9\"\n    },\n    \"original-fixed36.json\": {\n      \"bytes\": 30781,\n      \"git_blob_sha1\": \"678ef38758acb7d6a83db1042a998e0e1be060fd\",\n      \"sha256\": \"6d703b6b849e014bd71e793b3cd791a8e1719ef6f97a07335a0237153fa9d3b2\"\n    },\n    \"original-process.py\": {\n      \"bytes\": 9586,\n      \"git_blob_sha1\": \"d4341ebeaea9423433f92b1ea19807445a843724\",\n      \"sha256\": \"36e3432deac48085ba0586c85547cee8432d1533c5915238db2439b43dbca523\"\n    },\n    \"original-run-native220.py\": {\n      \"bytes\": 3883,\n      \"git_blob_sha1\": \"44c8dcd8776618a1c9d99aefc177b9837f63f3b5\",\n      \"sha256\": \"75f3a8519fe18feccdc2c95b2e782206f0bea0922be0b3088d30c5a4f4363edc\"\n    },\n    \"qualify-whole-inverse.json\": {\n      \"bytes\": 18596,\n      \"git_blob_sha1\": \"d9459bd3ac94b411ec274ea333013e9a175897cb\",\n      \"sha256\": \"175336d0353e8529dc1b43ae385086daf3fdb3869020bf29958d5e1cde05dc15\"\n    },\n    \"run-native-supervised.py\": {\n      \"bytes\": 3883,\n      \"git_blob_sha1\": \"f2e972058576b89e0e23b1c6a86fb060ea1ce26c\",\n      \"sha256\": \"f1bfeb9739779f1c554d2a797839a0e8c754ec915044ffb360264c2bb1e92f1a\"\n    },\n    \"supervisor-whole-inverse.json\": {\n      \"bytes\": 8142,\n      \"git_blob_sha1\": \"1f80cb9404df8e21080619bb26d49d801f876a6b\",\n      \"sha256\": \"cb9b1902482a58ac4814fa699c81c14285cf51ef826a16d7d8483ffbfbaced9a\"\n    },\n    \"support-lineage.json\": {\n      \"bytes\": 1673,\n      \"git_blob_sha1\": \"81bdf065bb6dc24f664836f929a5ac0f2589ac37\",\n      \"sha256\": \"28627f19d48954f2ddcf8540ada2ad983c4f57b176087cf22cd9a4a74b93cd95\"\n    }\n  },\n  \"schema\": \"heptatorch.saved-adleaf60001.native-sources.v1\"\n}\n",
+    "after": "{\n  \"files\": {\n    \"adleaf-native-whole-inverse.json\": {\n      \"bytes\": 26424,\n      \"git_blob_sha1\": \"a10fa08ee3a3177d4738c4ae161f06287ba39dea\",\n      \"sha256\": \"a8bce7602f7a73a20b266eff62928332ec1a75ee4fed135caeb70bed1dcaa292\"\n    },\n    \"current-main-protocol-proof.json\": {\n      \"bytes\": 165499,\n      \"git_blob_sha1\": \"d68481b4fe14aec2555b370361b60d4879ac76c1\",\n      \"sha256\": \"e9cee97dbfb0911433551c8632d6f973be657c1ab032e0bdb92d1f981e463d9d\"\n    },\n    \"decoder-whole-inverse.json\": {\n      \"bytes\": 7152,\n      \"git_blob_sha1\": \"c352cea091986403d763953e20cf1a3fd0d36d92\",\n      \"sha256\": \"a63dca4fce04f5c46d75e0b9b2d470ffe474ff7bb00e7cec81313677800439ad\"\n    },\n    \"fixed-inputs.json\": {\n      \"bytes\": 14316,\n      \"git_blob_sha1\": \"a4dc8d555e200b0094add93c44dfcb4c2736b4c6\",\n      \"sha256\": \"77d2d102d32ce405b85bbe2998c5aee6e6b1756237239b96ddb898fa9720cd30\"\n    },\n    \"gradient-publication-observer-inverse.json\": {\n      \"bytes\": 43349,\n      \"git_blob_sha1\": \"cf44589ff9bd9e905bca8fd59911fafc6b64dfbc\",\n      \"sha256\": \"ce01555dc19cdaad6c59fdc470f1f03a2a3b92e172425446b17765c06b8f4843\"\n    },\n    \"lowrank-fill-interface-inverse.json\": {\n      \"bytes\": 67407,\n      \"git_blob_sha1\": \"277d02f78d96b5f99d1f939ee36924ba4c5290ca\",\n      \"sha256\": \"bac031bf652162fa12f8bb38bd497ae5606bb10a10031ea6ede6af699489b30c\"\n    },\n    \"main-binding-whole-inverse.json\": {\n      \"bytes\": 21095,\n      \"git_blob_sha1\": \"4b8dad1d221e8c301695fd6de88260fed0da6584\",\n      \"sha256\": \"38b785dae28fd0e98e769eb19a4d372274eff60d1472548355d864e5bd8b4d2d\"\n    },\n    \"main-protocol-whole-inverse.json\": {\n      \"bytes\": 35367,\n      \"git_blob_sha1\": \"d2ca986c6a93238b1de6f921016375bc94f1e05c\",\n      \"sha256\": \"1b356f3524bfa83e37028d32ec529394e95677d6ec102577c97307f28dc39541\"\n    },\n    \"native/adleaf_core.py\": {\n      \"bytes\": 16887,\n      \"git_blob_sha1\": \"c38ef4ed2b5bb88b82664d05586c242cf98103ef\",\n      \"sha256\": \"62664b09dd69bfe415c1e5412936bfcc2438ecb2ce728ba3415decd25b464ff0\"\n    },\n    \"native/original_core.py\": {\n      \"bytes\": 15188,\n      \"git_blob_sha1\": \"7ef10fdba05cb9fe695b41dd82517eae9cb2a404\",\n      \"sha256\": \"c966732a07a970a1a6b9b83d44378f3e7f41d20099af47a1138c3058cf0f8328\"\n    },\n    \"native/original_qualify.py\": {\n      \"bytes\": 7625,\n      \"git_blob_sha1\": \"8bcb22718260d5ad91fe1cddd10f09df98bd3643\",\n      \"sha256\": \"cf16d1fdcbc8ee860392f13cee9a0677223e19fa068ba1ce03e7ab36f2540c94\"\n    },\n    \"native/original_qualify220.py\": {\n      \"bytes\": 7700,\n      \"git_blob_sha1\": \"cd2855083ca0c51e17d6a3f5c7a6436723a8a837\",\n      \"sha256\": \"f02c65237904ecd3b87be90bebe5e51fb33f2e3a8b1fd99c049fcb07c50335d3\"\n    },\n    \"native/original_saved_core.py\": {\n      \"bytes\": 14112,\n      \"git_blob_sha1\": \"2c05668cbc839057b74e1cb4747ee88eac189d49\",\n      \"sha256\": \"de6cdf202e9095e2bfac8c2f71ab37f9e111a22485ac6f62277284565408a344\"\n    },\n    \"native/qualify.py\": {\n      \"bytes\": 8231,\n      \"sha256\": \"7f08c7ae3b32ec7b3f11b02cd28bf6de273ceb54f13d935e5fdafe66239f45f3\",\n      \"git_blob_sha1\": \"100f8b0b3fce307a8df95313c5f2891b3f83b6f5\"\n    },\n    \"native/support/arena.py\": {\n      \"bytes\": 7010,\n      \"git_blob_sha1\": \"7aa2fdc71ebb4edb3bd5bd99a04ec60ce4d30579\",\n      \"sha256\": \"9efe7ca7aa7a99db8fd4e3799866218a1aa60ea8a81b8f8c4afcec4bd275ad45\"\n    },\n    \"native/support/native.py\": {\n      \"bytes\": 11299,\n      \"git_blob_sha1\": \"43e2febb29e8934b90752ac278585158f385f4e1\",\n      \"sha256\": \"42b85bd4d24b4e48dd90dc43ba18ef21884dfc1f6da3576a585336b96d49f883\"\n    },\n    \"native/support/observer.py\": {\n      \"bytes\": 6156,\n      \"git_blob_sha1\": \"6415e3e76c81a65e166edeacbcdbdfbeb94e8c1e\",\n      \"sha256\": \"59ef9fee5d6cede4f5a42c3bba69fd017d80c208f7037fdd6b4e4933dc244547\"\n    },\n    \"native/support/wire/owner_client.py\": {\n      \"bytes\": 9780,\n      \"git_blob_sha1\": \"be3c2f608bea3971be3e0bd72a1322f5f64f2106\",\n      \"sha256\": \"dee3e4cb25ee1e5e06513e2f33478fbe274d9510ce2aaab9525815c72312946b\"\n    },\n    \"native/support/wire/protocol.py\": {\n      \"bytes\": 4215,\n      \"git_blob_sha1\": \"89bae4e52991554e40824eb4abdafe2f6f9a29b7\",\n      \"sha256\": \"7a30d7bca140e3a4cc9d63a3e6930b92d2ffd60ad4503895419d8a63e67c8bd9\"\n    },\n    \"original-fixed36.json\": {\n      \"bytes\": 30781,\n      \"git_blob_sha1\": \"678ef38758acb7d6a83db1042a998e0e1be060fd\",\n      \"sha256\": \"6d703b6b849e014bd71e793b3cd791a8e1719ef6f97a07335a0237153fa9d3b2\"\n    },\n    \"original-process.py\": {\n      \"bytes\": 9586,\n      \"git_blob_sha1\": \"d4341ebeaea9423433f92b1ea19807445a843724\",\n      \"sha256\": \"36e3432deac48085ba0586c85547cee8432d1533c5915238db2439b43dbca523\"\n    },\n    \"original-run-native220.py\": {\n      \"bytes\": 3883,\n      \"git_blob_sha1\": \"44c8dcd8776618a1c9d99aefc177b9837f63f3b5\",\n      \"sha256\": \"75f3a8519fe18feccdc2c95b2e782206f0bea0922be0b3088d30c5a4f4363edc\"\n    },\n    \"qualify-whole-inverse.json\": {\n      \"bytes\": 18596,\n      \"git_blob_sha1\": \"d9459bd3ac94b411ec274ea333013e9a175897cb\",\n      \"sha256\": \"175336d0353e8529dc1b43ae385086daf3fdb3869020bf29958d5e1cde05dc15\"\n    },\n    \"run-native-supervised.py\": {\n      \"bytes\": 3883,\n      \"git_blob_sha1\": \"f2e972058576b89e0e23b1c6a86fb060ea1ce26c\",\n      \"sha256\": \"f1bfeb9739779f1c554d2a797839a0e8c754ec915044ffb360264c2bb1e92f1a\"\n    },\n    \"supervisor-whole-inverse.json\": {\n      \"bytes\": 8142,\n      \"git_blob_sha1\": \"1f80cb9404df8e21080619bb26d49d801f876a6b\",\n      \"sha256\": \"cb9b1902482a58ac4814fa699c81c14285cf51ef826a16d7d8483ffbfbaced9a\"\n    },\n    \"support-lineage.json\": {\n      \"bytes\": 1673,\n      \"git_blob_sha1\": \"81bdf065bb6dc24f664836f929a5ac0f2589ac37\",\n      \"sha256\": \"28627f19d48954f2ddcf8540ada2ad983c4f57b176087cf22cd9a4a74b93cd95\"\n    }\n  },\n  \"schema\": \"heptatorch.saved-adleaf60001.native-sources.v1\"\n}\n",
+    "before_pin": {
+      "bytes": 5679,
+      "sha256": "3a92f4754071dfc393583e36b775070b98b2ab456997db08077626b3b7e4842f"
+    },
+    "after_pin": {
+      "bytes": 5679,
+      "sha256": "007a743516be91a47b5a5b52d3a41f4bc98ed9dc83ee0c6250ee3baec2092494",
+      "git_blob_sha1": "ce40ae624c562353447db5e26103e6f9afe6fde2"
+    },
+    "only_changed_row": "native/qualify.py"
+  },
+  "preserved25": {
+    "adleaf-native-whole-inverse.json": {
+      "bytes": 26424,
+      "sha256": "a8bce7602f7a73a20b266eff62928332ec1a75ee4fed135caeb70bed1dcaa292",
+      "git_blob_sha1": "a10fa08ee3a3177d4738c4ae161f06287ba39dea"
+    },
+    "current-main-protocol-proof.json": {
+      "bytes": 165499,
+      "sha256": "e9cee97dbfb0911433551c8632d6f973be657c1ab032e0bdb92d1f981e463d9d",
+      "git_blob_sha1": "d68481b4fe14aec2555b370361b60d4879ac76c1"
+    },
+    "decoder-whole-inverse.json": {
+      "bytes": 7152,
+      "sha256": "a63dca4fce04f5c46d75e0b9b2d470ffe474ff7bb00e7cec81313677800439ad",
+      "git_blob_sha1": "c352cea091986403d763953e20cf1a3fd0d36d92"
+    },
+    "fixed-inputs.json": {
+      "bytes": 14316,
+      "sha256": "77d2d102d32ce405b85bbe2998c5aee6e6b1756237239b96ddb898fa9720cd30",
+      "git_blob_sha1": "a4dc8d555e200b0094add93c44dfcb4c2736b4c6"
+    },
+    "gradient-publication-observer-inverse.json": {
+      "bytes": 43349,
+      "sha256": "ce01555dc19cdaad6c59fdc470f1f03a2a3b92e172425446b17765c06b8f4843",
+      "git_blob_sha1": "cf44589ff9bd9e905bca8fd59911fafc6b64dfbc"
+    },
+    "lowrank-fill-interface-inverse.json": {
+      "bytes": 67407,
+      "sha256": "bac031bf652162fa12f8bb38bd497ae5606bb10a10031ea6ede6af699489b30c",
+      "git_blob_sha1": "277d02f78d96b5f99d1f939ee36924ba4c5290ca"
+    },
+    "main-binding-whole-inverse.json": {
+      "bytes": 21095,
+      "sha256": "38b785dae28fd0e98e769eb19a4d372274eff60d1472548355d864e5bd8b4d2d",
+      "git_blob_sha1": "4b8dad1d221e8c301695fd6de88260fed0da6584"
+    },
+    "main-protocol-whole-inverse.json": {
+      "bytes": 35367,
+      "sha256": "1b356f3524bfa83e37028d32ec529394e95677d6ec102577c97307f28dc39541",
+      "git_blob_sha1": "d2ca986c6a93238b1de6f921016375bc94f1e05c"
+    },
+    "native/adleaf_core.py": {
+      "bytes": 16887,
+      "sha256": "62664b09dd69bfe415c1e5412936bfcc2438ecb2ce728ba3415decd25b464ff0",
+      "git_blob_sha1": "c38ef4ed2b5bb88b82664d05586c242cf98103ef"
+    },
+    "native/original_core.py": {
+      "bytes": 15188,
+      "sha256": "c966732a07a970a1a6b9b83d44378f3e7f41d20099af47a1138c3058cf0f8328",
+      "git_blob_sha1": "7ef10fdba05cb9fe695b41dd82517eae9cb2a404"
+    },
+    "native/original_qualify.py": {
+      "bytes": 7625,
+      "sha256": "cf16d1fdcbc8ee860392f13cee9a0677223e19fa068ba1ce03e7ab36f2540c94",
+      "git_blob_sha1": "8bcb22718260d5ad91fe1cddd10f09df98bd3643"
+    },
+    "native/original_qualify220.py": {
+      "bytes": 7700,
+      "sha256": "f02c65237904ecd3b87be90bebe5e51fb33f2e3a8b1fd99c049fcb07c50335d3",
+      "git_blob_sha1": "cd2855083ca0c51e17d6a3f5c7a6436723a8a837"
+    },
+    "native/original_saved_core.py": {
+      "bytes": 14112,
+      "sha256": "de6cdf202e9095e2bfac8c2f71ab37f9e111a22485ac6f62277284565408a344",
+      "git_blob_sha1": "2c05668cbc839057b74e1cb4747ee88eac189d49"
+    },
+    "native/support/arena.py": {
+      "bytes": 7010,
+      "sha256": "9efe7ca7aa7a99db8fd4e3799866218a1aa60ea8a81b8f8c4afcec4bd275ad45",
+      "git_blob_sha1": "7aa2fdc71ebb4edb3bd5bd99a04ec60ce4d30579"
+    },
+    "native/support/native.py": {
+      "bytes": 11299,
+      "sha256": "42b85bd4d24b4e48dd90dc43ba18ef21884dfc1f6da3576a585336b96d49f883",
+      "git_blob_sha1": "43e2febb29e8934b90752ac278585158f385f4e1"
+    },
+    "native/support/observer.py": {
+      "bytes": 6156,
+      "sha256": "59ef9fee5d6cede4f5a42c3bba69fd017d80c208f7037fdd6b4e4933dc244547",
+      "git_blob_sha1": "6415e3e76c81a65e166edeacbcdbdfbeb94e8c1e"
+    },
+    "native/support/wire/owner_client.py": {
+      "bytes": 9780,
+      "sha256": "dee3e4cb25ee1e5e06513e2f33478fbe274d9510ce2aaab9525815c72312946b",
+      "git_blob_sha1": "be3c2f608bea3971be3e0bd72a1322f5f64f2106"
+    },
+    "native/support/wire/protocol.py": {
+      "bytes": 4215,
+      "sha256": "7a30d7bca140e3a4cc9d63a3e6930b92d2ffd60ad4503895419d8a63e67c8bd9",
+      "git_blob_sha1": "89bae4e52991554e40824eb4abdafe2f6f9a29b7"
+    },
+    "original-fixed36.json": {
+      "bytes": 30781,
+      "sha256": "6d703b6b849e014bd71e793b3cd791a8e1719ef6f97a07335a0237153fa9d3b2",
+      "git_blob_sha1": "678ef38758acb7d6a83db1042a998e0e1be060fd"
+    },
+    "original-process.py": {
+      "bytes": 9586,
+      "sha256": "36e3432deac48085ba0586c85547cee8432d1533c5915238db2439b43dbca523",
+      "git_blob_sha1": "d4341ebeaea9423433f92b1ea19807445a843724"
+    },
+    "original-run-native220.py": {
+      "bytes": 3883,
+      "sha256": "75f3a8519fe18feccdc2c95b2e782206f0bea0922be0b3088d30c5a4f4363edc",
+      "git_blob_sha1": "44c8dcd8776618a1c9d99aefc177b9837f63f3b5"
+    },
+    "qualify-whole-inverse.json": {
+      "bytes": 18596,
+      "sha256": "175336d0353e8529dc1b43ae385086daf3fdb3869020bf29958d5e1cde05dc15",
+      "git_blob_sha1": "d9459bd3ac94b411ec274ea333013e9a175897cb"
+    },
+    "run-native-supervised.py": {
+      "bytes": 3883,
+      "sha256": "f1bfeb9739779f1c554d2a797839a0e8c754ec915044ffb360264c2bb1e92f1a",
+      "git_blob_sha1": "f2e972058576b89e0e23b1c6a86fb060ea1ce26c"
+    },
+    "supervisor-whole-inverse.json": {
+      "bytes": 8142,
+      "sha256": "cb9b1902482a58ac4814fa699c81c14285cf51ef826a16d7d8483ffbfbaced9a",
+      "git_blob_sha1": "1f80cb9404df8e21080619bb26d49d801f876a6b"
+    },
+    "support-lineage.json": {
+      "bytes": 1673,
+      "sha256": "28627f19d48954f2ddcf8540ada2ad983c4f57b176087cf22cd9a4a74b93cd95",
+      "git_blob_sha1": "81bdf065bb6dc24f664836f929a5ac0f2589ac37"
+    }
+  },
+  "all_case_bodies_unchanged": true,
+  "original20_inputs": {
+    "bytes": 14316,
+    "sha256": "77d2d102d32ce405b85bbe2998c5aee6e6b1756237239b96ddb898fa9720cd30",
+    "git_blob_sha1": "a4dc8d555e200b0094add93c44dfcb4c2736b4c6"
+  },
+  "old2296_outer137_not_replayed": true,
+  "actual_new_native": null
+}
