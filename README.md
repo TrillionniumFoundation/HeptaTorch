@@ -15,20 +15,30 @@ separate these native checks from the fixed-Torch differential run in
 [`hia-autograd.yml`](.github/workflows/hia-autograd.yml). The default runtime
 and whole-PyTorch acceptance are still tracked by the existing project gates.
 
-## Current layout and typed-chain development (2026-12-15)
+## Layout operations and typed-chain integration (2026-12-15)
 
-Native HIA now includes opt-in rank-N `expand`, `expand_as`, `repeat` and `tile`
-for six CPU dtypes. The combined 2,038-function image has freshly compiled all
-37 units and passed its expand, ownership integration and real allocation
-controls. [Current execution scope and receipts](reports/layout2038_v1/local-validation.json)
-keep actual native execution, analytic comparisons and actual Torch comparison
-separate. The full pinned-Torch workflow is in `hia-layout-extensions.yml`.
+Native HIA now implements opt-in rank-N `expand`, `expand_as`, `repeat`,
+`tile` and sliding-window `unfold` for six CPU dtypes. The newest layout
+program has 2,102 functions in 38 freshly compiled units. Its complete
+1,800-case unfold population passes, together with inherited expand, raw-Bool
+interaction and actual allocation/recovery controls: **13,998 frames and
+12,807 complete Owner observations**. The [implementation and protocol](tools/current_runtime/rankn_unfold_v1/README.md)
+and [same-image execution scope](reports/unfold2102_v1/README.md) record the exact domains.
 
-The [exact typed-autograd and retained-view-chain recovery](tools/current_runtime/typed_chain2077_recovery_v1/README.md)
-also reconstructs and cold-builds the historical 2,077-function source without
-changing its constructors. New shared-image regression remains required before
-promoting a combination. Whole-PyTorch closure and default runtime selection
-remain as recorded in `compatibility/full-acceptance.json`.
+The [2,096-function parent](tools/current_runtime/layout_chain2096_v1/README.md)
+combines expand/repeat with the exact recovered typed-autograd chain. It
+passes the entire 2,004-case repeat population, all 44 original typed-chain
+native children, and an [independent complete raw capture replay](tests/typed_chain2077_recovery_v1/README-replay.md).
+A subsequent compiler/linker rebuild from pinned HIA source reproduced all
+[120 complete application artifacts](reports/layout2096_v1/source-toolchain-rebuild.json)
+byte for byte. These per-image results retain their own source and ELF pins.
+
+Local new-operator comparisons use analytic expectations. The original
+typed-chain gate uses its complete frozen historical Torch observations.
+Fresh pinned-Torch comparison remains a separate CI gate; neither source
+composition nor older-image acceptance supplies that result. Whole-PyTorch
+closure and default runtime selection remain recorded in
+`compatibility/full-acceptance.json`.
 
 ## Qualified complete original Live32 regression on HIA2019 (2026-12-15)
 

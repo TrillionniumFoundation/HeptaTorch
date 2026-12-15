@@ -46,3 +46,19 @@ a complete 117-file cold-build comparison recorded in
 
 The default runtime and the repository-wide full-contract closure counters
 are unchanged. These are finite CPU implementation and integration results.
+
+## Subsequent complete source-toolchain rebuild
+
+The compiler and 32 MiB input linker were subsequently rebuilt from pinned
+Hepta commit `f33d8da316de8fdf27b504371f1a5310997ff548`. Both fresh tool bodies
+match their fixed identities. Using those newly built tools, another complete
+38-unit application build reproduced the source, every object, link request,
+and final executable. The unchanged complete artifact reader compared all
+120 files byte for byte and rejected shared artifact inodes.
+
+`source-toolchain-rebuild.json` binds the full bootstrap, linker and cold-pair
+receipts included here. This closes the earlier dependence on copied compiler
+and linker binaries for reproduction. The bootstrap still uses a Python/GNU
+ld host seed; full upstream toolchain qualification is a separate gate. The
+comparison itself launches no application or Torch child, and the earlier
+actual numerical reports keep their original execution facts.
