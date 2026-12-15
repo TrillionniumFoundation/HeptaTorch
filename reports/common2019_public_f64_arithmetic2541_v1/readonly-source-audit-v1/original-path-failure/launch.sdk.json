@@ -1,0 +1,36 @@
+{
+  "audit_recorded": true,
+  "job": {
+    "args": [
+      "-I",
+      "-S",
+      "-B",
+      "-c",
+      "import hashlib,json,re,sys,types\nfrom pathlib import Path\np=json.load(sys.stdin);source_path=Path(\"/home/qian-qi/heptatorch-1b03-typed-vjp-src/common216-v2-b/native/runtime.hepta\");old_path=Path(\"/home/qian-qi/heptatorch-1b03-public192-current2019-src-v2/tools/current_runtime/source/runtime.hepta\")\ndef sha(raw):return hashlib.sha256(raw).hexdigest()\ndef read(path,pin):\n a=path.stat();raw=path.read_bytes();b=path.stat();assert(a.st_dev,a.st_ino,a.st_size,a.st_mtime_ns,a.st_ctime_ns)==(b.st_dev,b.st_ino,b.st_size,b.st_mtime_ns,b.st_ctime_ns)and sha(raw)==pin;return raw\nsource=read(source_path,\"0fe1797f90f92ea68f64faf1b635b0972cf518cc8cb9cf1981cb370df2fb4eb6\");old=read(old_path,\"aab2e736ff0ef4a282ff73fb1a69a95d2ceeea5260bbdada0af5b30cc16dcd3c\")\ndef functions(raw,count):\n matches=list(re.finditer(rb\"^fn ([A-Za-z_][A-Za-z_0-9]*)\\\\([^\\\\n]* entry\\\\([A-Za-z_][A-Za-z_0-9]*\\\\)\\\\n.*?^end\\\\n\",raw,re.M|re.S));result={m[1].decode():m[0]for m in matches};assert len(matches)==len(result)==count;assert raw[:matches[0].start()]+b\"\".join(result.values())==raw;return result\n# Use the exact archived parser expression, avoiding a synthesized numeric evaluator.\npattern=rb\"^fn ([A-Za-z_][A-Za-z_0-9]*)\\([^\\n]* entry\\([A-Za-z_][A-Za-z_0-9]*\\)\\n.*?^end\\n\"\ndef split(raw,count):\n matches=list(re.finditer(pattern,raw,re.M|re.S));result={m[1].decode():m[0]for m in matches};assert len(matches)==len(result)==count and raw[:matches[0].start()]+b\"\".join(result.values())==raw;return result\nactual=split(source,2019);original=split(old,800)\ndef calls(body):\n names=[]\n for line in body.splitlines():\n  if b\" = call(\"in line:\n   data=json.loads(line[line.index(b\"{\"):]);assert set(data)=={\"function\"};names.append(data[\"function\"])\n  else:assert b'{\"function\":'not in line\n assert len(names)==len(re.findall(rb\"\\\\bcall\\\\(\",body));return set(names)\ndef callset(body):\n rows=[line for line in body.splitlines()if b\" = call(\"in line];names=set()\n for line in rows:\n  data=json.loads(line[line.index(b\"{\"):]);assert set(data)=={\"function\"};names.add(data[\"function\"])\n assert sum(b\" = call(\"in line for line in body.splitlines())==body.count(b\"call(\")\n return names\ndef closure(mapping,name):\n seen=set();outside=set();todo=[name]\n while todo:\n  current=todo.pop()\n  if current in seen:continue\n  if current not in mapping:outside.add(current);continue\n  seen.add(current);todo.extend(callset(mapping[current]))\n return seen,outside\nprior,old_external=closure(original,\"public_f64_binary\");now,new_external=closure(actual,\"public_f64_binary\")\nchanged=sorted(n for n in now&original.keys()if actual[n]!=original[n]);same={n:sha(actual[n])for n in sorted(now&original.keys())if actual[n]==original[n]}\nassert actual[\"public_f64_binary\"]==original[\"public_f64_binary\"]\nassert sha(p[\"routes\"].encode())==\"75cffaf9d44a16b22e582a5141d74d86f995f5c4dd3d48cc77d3298bb5d834f9\"\nh=types.ModuleType(\"fixed_readonly_actual_hia_routes\");h.__file__=\"source_request/command_routes.py\";exec(compile(p[\"routes\"],h.__file__,\"exec\",dont_inherit=True,optimize=0),h.__dict__)\ncases=types.ModuleType(\"complete_original_literal_public2541_inputs\");cases.__file__=\"source_request/cases.py\";exec(compile(p[\"cases\"],cases.__file__,\"exec\",dont_inherit=True,optimize=0),cases.__dict__)\nassert len(cases.CASES)==2541\npairs=sorted({(cases.dtype(x[\"left\"]),cases.dtype(x[\"right\"]))for x in cases.CASES});routes=[]\nfor pair in pairs:\n for op in (1,2,3,4):\n  args=((\"state\",),op,(\"left\",),(\"right\",))\n  def reader(target,operands):\n   if target!=\"tensor_dtype\":return False,None\n   assert operands in ((args[0],args[2]),(args[0],args[3]));return True,pair[0]if operands[1]==args[2]else pair[1]\n  new=h.trace(actual[\"public_f64_binary\"],args,reader);prior_trace=h.trace(original[\"public_f64_binary\"],args,reader)\n  assert new==prior_trace;routes.append({\"dtype_pair\":pair,\"operation\":op,\"target\":new[0],\"arguments\":new[1],\"path\":new[2]})\nreport={\"status\":\"PASS_READONLY_ACTUAL2019_PUBLIC2541_DEPENDENCY_AND_ROUTE_AUDIT\",\"native_executed\":False,\"Torch_executed\":False,\"runtime_qualification_transferred\":False,\"complete_source_sha256\":sha(source),\"complete_original800_sha256\":sha(old),\"case_source_sha256\":sha(p[\"cases\"].encode()),\"case_count\":len(cases.CASES),\"case_sha256\":cases.CASE_SHA256,\"group_counts\":cases.GROUP_COUNTS,\"literal_dtype_pairs\":pairs,\"all_current_and_old_whole_dispatch_bodies_equal\":True,\"all_literal_pair_route_traces_equal\":True,\"routes\":routes,\"original_dependency_count\":len(prior),\"actual_dependency_count\":len(now),\"changed_dependencies\":changed,\"unchanged_dependencies\":same,\"old_external\":sorted(old_external),\"actual_external\":sorted(new_external),\"new_dependency_names\":sorted(now-original.keys()),\"fault_opcode125_sites\":p[\"run\"].count(\"(125,\")+p[\"run\"].count(\"'<8Q',125,\"),\"original_gate_source_sha256\":sha(p[\"run\"].encode())}\nassert read(source_path,sha(source))==source and read(old_path,sha(old))==old\nprint(json.dumps(report,sort_keys=True))\n"
+    ],
+    "created_unix_ms": 1797356542495,
+    "cwd": null,
+    "env_keys": [],
+    "executable": "/usr/bin/python3.12",
+    "execution_mode": "operator",
+    "host": "desktop",
+    "id": "1a27acc5a1f-10ced-1e222",
+    "idempotency_key": "public2541-readonly-original-current-complete-bodies-and-literal-routes-v1-20261215",
+    "launch_error": null,
+    "launch_state": "launched",
+    "remote_job_dir": "/home/qian-qi/.local/state/hepta-runtime-mac-worker/jobs/1a27acc5a1f-10ced-1e222",
+    "request_digest": "bee873897f454407752140b115245806a68cb296023d8fcfe7380ac2acc45d32",
+    "request_fingerprint": 13756372096186139655,
+    "ssh_target": "desktop-ts",
+    "system_jobctl": false,
+    "unit": "hepta-runtime-job-1a27acc5a1f-10ced-1e222"
+  },
+  "launch": {
+    "backend": "systemd",
+    "launcher_pid": null,
+    "ok": true,
+    "unit": "hepta-runtime-job-1a27acc5a1f-10ced-1e222"
+  },
+  "local_record_pending": false,
+  "reused": false
+}

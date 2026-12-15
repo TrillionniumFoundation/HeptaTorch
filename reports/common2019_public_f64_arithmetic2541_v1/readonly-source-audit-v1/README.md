@@ -1,0 +1,7 @@
+# Original public-F64 arithmetic2541: actual current2019 source preparation
+
+This is a read-only source audit, not native or Torch qualification. It read and rechecked the complete actual current2019 source and the explicitly retained original800 source. All 2,541 unchanged literal inputs cover seven dtype pairs; the complete `public_f64_binary` body is identical, and all 28 pair/operation dispatch traces match the original body. The dependency census is 175 original functions and 204 current functions, including 166 byte-identical inherited bodies and eleven explicitly listed changed dependencies. These shared ownership and scalar paths still require the bounded actual-domain proof and every original runtime predicate; this audit does not declare universal behavioral equivalence.
+
+The original gate contains three unknown-opcode fault sites using 125, now registered in current2019. A later independent adapter must use a truly unknown opcode at those three sites while preserving status4, all82 controls and four actual allocation refusals/recoveries. No adapter or numerical test is executed here.
+
+The first read-only attempt used an absent canonical source path and actually exited1 before any route analysis. Its request, full streams and authority are retained. The second attempt changed only that path to the existing `original800/runtime.hepta`, and actually exited0. The complete 26,692-byte stdout is retained as both the report and two unmodified SDK pages. No production, frozen gate, private reference or shared checkout was changed.
