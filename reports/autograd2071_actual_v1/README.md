@@ -50,18 +50,51 @@ unchanged; the retained before/after inventories have identical SHA256
 `1c1ca769d12e7ec6ed26fb14f6c125753dc89d109fc5b3eaea4f2498ffcab28a`.
 The original custody checker and original wheel anchor remain unchanged.
 
-## Scope and the running successor gate
+## Complete original finite successor regression
 
-This checkpoint qualifies the 64 stated actual-Torch cases on the exact
-2071 image. Its independent complete 284-case frozen successor gate is
-running in H job `1a2791f3453-10ced-1cf83`; no result is inferred from
-that job before its terminal report. The earlier complete local284 result
-on main remains separate evidence.
+The independent H job `1a2791f3453-10ced-1cf83` completed with authoritative
+exit 0, durable finalized output and both complete H-stream EOFs. Its original
+284 cases ran on the exact freshly built 2071 executable above: 136 leaf and
+148 chain cases, including 252 finite inputs, 24 retained refusals and the
+eight explicit nonfinite migrations. The complete result contains 1,174
+backward calls, 17,428 full 17-image checks, 2,026 transaction rollbacks and
+12,362 frames; all 284 cases reclaim their Owners. The original gate inputs,
+case order, expected values and assertions remain unchanged. These 284
+cases use their frozen original expectations; the separate 64-case group
+above uses actual Torch.
 
-The complete raw archive is being prepared for publication; the report
-identities and all actual process receipts above are already retained.
-Independent CI and cross-family layout/unified-image gates keep their own
-acceptance requirements. Canonical runtime selection and the whole-project
-denominators remain unchanged: 2,590 declarations, 688 derivative contracts
-and 17 complete subsystems. This finite qualification does not close an
-entire PyTorch declaration, derivative contract or subsystem.
+The native process took 803.689 seconds, exited 0 with complete stream EOFs,
+empty stderr and no forced cleanup. Its complete 161,321-byte native report
+has SHA256 `1a751cbbb8f3cc35da16d303c87dcaabe86e5f0cacf92fe121878a72bca0115e`.
+All 408 source files, 193 fresh build files and fixed external inputs remained
+unchanged throughout. The original earlier local result remains separate.
+
+## Complete raw publication
+
+Commit [`91061dd3`](https://github.com/TrillionniumFoundation/HeptaTorch/commit/91061dd3a0262ff1c6af78cf7d2b07289b7c9d4f)
+contains the complete source/build/native/reference archive at
+`evidence/autograd2071-complete/complete.tar.xz`, its exact file inventory
+and archive receipt. The archive is 21,236,528 bytes, SHA256
+`9988df10081686579075bfef9fe6a0fc3f8c23f53248d7d6272b5ba81d3c2879`.
+Its 6,842 original files total 235,139,692 bytes. Every one of the 6,843 tar
+members was read back completely and compared, including the file inventory.
+Complete source, fresh compiler/linker outputs, all native and actual-reference
+observations, process streams, private reference inventories and prior launch
+reconciliation evidence are retained.
+
+H publisher job `1a2793a3b7f-10ced-1d11e` exited 0 and read back the exact
+remote branch commit. Its 18 Git commands and all 36 stdout/stderr streams
+(951 bytes) were independently read in full and matched with their recorded
+identities. Official GitHub metadata confirms all three exact blob identities
+and sizes. Publication used a private object directory and index; the shared
+checkout HEAD and index remained unchanged. A second whole remote archive
+download is not claimed.
+
+## Qualification scope
+
+The complete checkpoint is 284 original finite successor cases plus 64
+actual-Torch cases on this exact 2071 image. Independent CI and the later
+unified image keep their separate acceptance records. Canonical runtime
+selection and the whole-project targets remain 2,590 declarations, 688
+derivative contracts and 17 complete subsystems. The complete-declaration,
+complete-derivative and complete-subsystem closure counters remain zero.
