@@ -1,6 +1,6 @@
 # slice_scatter60007 — current source and cold-build status
 
-The current HIA candidate has **2,393 functions** and adds the public CPU Float32 `aten.slice_scatter` operation to the fixed 2,387-function parent. The original SOURCE and its independent **43-object cold build both passed**. Public native lifecycles, pure replay, and direct official PyTorch comparison are separate pending stages.
+The current HIA candidate has **2,393 functions** and adds the public CPU Float32 `aten.slice_scatter` operation to the fixed 2,387-function parent. The original SOURCE and its independent **43-object cold build both passed**. Its own public native102 and complete pure replay have now also passed; direct official PyTorch comparison remains pending.
 
 The complete original [source README](README.md), source lock, original reports, and source master remain unchanged. That README describes the original source-only stage; this file records the subsequent cold result without changing its frozen inputs.
 
@@ -8,7 +8,7 @@ The complete original [source README](README.md), source lock, original reports,
 
 The result starts as a new complete copy of the canonical full-storage base. Only the selected slice is overwritten from src. Empty slices leave the copied base unchanged. Src must have exactly the slice's rank and shape; no broadcasting is accepted in this initial implementation. Optional start/end, negative dimensions and bounds, positive step, nonnegative-stride src views, offsets, shared input storage, and zero-stride src are represented through the ordinary public input path.
 
-Both inputs have an independent F32 check before `rankn_select_scatter60006_base_admit`. Extending that shared helper to the separate six-dtype select_scatter candidate does not itself broaden this slice_scatter dtype gate. Root has not yet authored or qualified the combined source.
+Both inputs have an independent F32 check before `rankn_select_scatter60006_base_admit`. Extending that shared helper to the separate six-dtype select_scatter candidate does not itself broaden this slice_scatter dtype gate. The separate combined2393 successor now has its own source, cold build and new-image select356/slice102 native-pure results; [its README](../combined_scatter2393_v1/README.md) records the independent identities.
 
 The finite base domain is CPU F32 without autograd, rank 1–64, exact canonical strides, offset zero, full storage, and at most 262,144 elements. Signed stride, address and round-up arithmetic limits remain implementation-domain limits, separate from public argument errors. Output Version and `_is_view()` await direct official observation.
 
@@ -43,4 +43,8 @@ Root also reconstructed the complete cold archive and read **286 files / 97,036,
 - [Root cold read-only checker](cold-evidence/root-checker.py)
 - [Root actual checker process](cold-evidence/root-processes.json)
 
-Public native/pure/official results remain pending and are not inherited from select_scatter60006, slice_backward60004, or the source parent. Default 800/15 and complete-contract counts 0/2590, 0/688 and 0/17 remain unchanged.
+## Original image native102 and complete replay
+
+The independent original native session56765 and pure session31497 both completed exit0 with complete streams and empty stderr. They cover37 accepted recipes and14 separate controls, each in two release orders:102 lifecycles,1890 frames,2810 Owner records,1186 snapshots,20162 fields,1588 directed relations and1501 complete native output files. The original1,567-member archive contains5,813,788 bytes. [The complete master](finite-evidence-v1/master.json) preserves all51 gate/source bodies, original process records, reports and lossless carriers. Its earlier archive-reader KeyError and the corrected reader are preserved without altering native/pure records.
+
+This result belongs only to the original7ac3/2dbac393 image. The combined successor has its own102 execution and1,555-member archive even though complete public case rows are byte-identical. Direct official Version/nonview and numeric comparison remain open. Default800/15 and complete-contract counts0/2590,0/688,0/17 remain unchanged.

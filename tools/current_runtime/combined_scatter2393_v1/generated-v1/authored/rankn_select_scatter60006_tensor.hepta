@@ -1,0 +1,80 @@
+fn rankn_select_scatter60006_tensor(s:mutbuf,base:u64,src:u64,dim:u64,index:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,base:u64,src:u64,dim:u64,index:u64)
+  v1:u64 = call(s,base) {"function":"dptr"}
+  v2:u64 = call(s,v1) {"function":"getw"}
+  v3:u64 = const() {"value":0}
+  v4:bool = compare.gt(v2,v3)
+  branch v4 dtype(s,base,src,dim,index,v2) shape_error(s)
+block dtype(dt_s:mutbuf,dt_base:u64,dt_src:u64,dt_dim:u64,dt_index:u64,dt_rank:u64)
+  v5:u64 = call(dt_s,dt_base) {"function":"tensor_dtype"}
+  v6:u64 = call(dt_s,dt_src) {"function":"tensor_dtype"}
+  v7:u64 = const() {"value":6}
+  v8:bool = compare.le(v5,v7)
+  v9:u64 = const() {"value":3}
+  v10:bool = compare.ne(v5,v9)
+  v11:bool = bool.and(v8,v10)
+  v12:bool = compare.eq(v5,v6)
+  v13:bool = bool.and(v12,v11)
+  branch v13 base_domain(dt_s,dt_base,dt_src,dt_dim,dt_index,dt_rank) unsupported(dt_s)
+block base_domain(ba_s:mutbuf,ba_base:u64,ba_src:u64,ba_dim:u64,ba_index:u64,ba_rank:u64)
+  v14:u64 = call(ba_s,ba_base) {"function":"rankn_select_scatter60006_base_admit"}
+  v15:u64 = const() {"value":1}
+  v16:bool = compare.eq(v14,v15)
+  branch v16 dimension(ba_s,ba_base,ba_src,ba_dim,ba_index,ba_rank) failed()
+block dimension(di_s:mutbuf,di_base:u64,di_src:u64,di_dim:u64,di_index:u64,di_rank:u64)
+  v17:u64 = call(di_s,di_rank,di_dim) {"function":"rankn_i64_dim_normalize"}
+  v18:u64 = const() {"value":0}
+  v19:bool = compare.ne(v17,v18)
+  branch v19 index(di_s,di_base,di_src,di_index,v17) failed()
+block index(in_s:mutbuf,in_base:u64,in_src:u64,in_index:u64,in_axis1:u64)
+  v20:u64 = const() {"value":1}
+  v21:u64 = int.sub.wrap(in_axis1,v20)
+  v22:u64 = call(in_s,in_base) {"function":"rankn_shape_base"}
+  v23:u64 = const() {"value":8}
+  v24:u64 = int.mul.wrap(v21,v23)
+  v25:u64 = int.add.wrap(v22,v24)
+  v26:u64 = call(in_s,v25) {"function":"getw"}
+  v27:u64 = const() {"value":9223372036854775808}
+  v28:bool = compare.ge(in_index,v27)
+  v29:u64 = int.add.wrap(in_index,v26)
+  v30:u64 = select(v28,v29,in_index)
+  v31:bool = compare.lt(v30,v26)
+  branch v31 shape(in_s,in_base,in_src,v21,v30) shape_error(in_s)
+block shape(sh_s:mutbuf,sh_base:u64,sh_src:u64,sh_axis:u64,sh_index:u64)
+  v32:u64 = call(sh_s,sh_base,sh_src,sh_axis) {"function":"rankn_select_scatter60006_shape_match"}
+  v33:u64 = const() {"value":1}
+  v34:bool = compare.eq(v32,v33)
+  branch v34 clone(sh_s,sh_base,sh_src,sh_axis,sh_index) failed()
+block clone(cl_s:mutbuf,cl_base:u64,cl_src:u64,cl_axis:u64,cl_index:u64)
+  v35:u64 = call(cl_s,cl_base) {"function":"rankn_copy_contiguous"}
+  v36:u64 = const() {"value":0}
+  v37:bool = compare.ne(v35,v36)
+  branch v37 fill(cl_s,cl_src,v35,cl_axis,cl_index) failed()
+block fill(fi_s:mutbuf,fi_src:u64,fi_out:u64,fi_axis:u64,fi_index:u64)
+  v38:u64 = call(fi_s,fi_src,fi_out,fi_axis,fi_index) {"function":"rankn_select_scatter60006_fill"}
+  v39:u64 = const() {"value":1}
+  v40:bool = compare.eq(v38,v39)
+  branch v40 validate(fi_s,fi_out) failed()
+block validate(va_s:mutbuf,va_out:u64)
+  v41:u64 = call(va_s,va_out) {"function":"rankn_descriptor_valid"}
+  v42:u64 = const() {"value":1}
+  v43:bool = compare.eq(v41,v42)
+  branch v43 done(va_out) corrupt(va_s)
+block done(do_out:u64)
+  ret(do_out)
+block shape_error(shape_error_s:mutbuf)
+  v44:u64 = const() {"value":2}
+  v45:u64 = call(shape_error_s,v44) {"function":"terror"}
+  ret(v45)
+block unsupported(unsupported_s:mutbuf)
+  v46:u64 = const() {"value":7}
+  v47:u64 = call(unsupported_s,v46) {"function":"terror"}
+  ret(v47)
+block corrupt(corrupt_s:mutbuf)
+  v48:u64 = const() {"value":9}
+  v49:u64 = call(corrupt_s,v48) {"function":"terror"}
+  ret(v49)
+block failed()
+  v50:u64 = const() {"value":0}
+  ret(v50)
+end

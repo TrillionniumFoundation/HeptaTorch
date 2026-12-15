@@ -1,0 +1,50 @@
+fn rankn_slice_scatter60007_fill(s:mutbuf,src:u64,out:u64,axis:u64,start:u64,step:u64,length:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,src:u64,out:u64,axis:u64,start:u64,step:u64,length:u64)
+  v1:u64 = call(s,out) {"function":"dptr"}
+  v2:u64 = const() {"value":8}
+  v3:u64 = int.add.wrap(v1,v2)
+  v4:u64 = call(s,v3) {"function":"getw"}
+  v5:u64 = const() {"value":0}
+  v6:bool = compare.eq(v4,v5)
+  v7:u64 = const() {"value":0}
+  v8:bool = compare.eq(length,v7)
+  v9:bool = bool.or(v6,v8)
+  branch v9 done() prepare(s,src,out,axis,start,step,length,v4)
+block prepare(pr_s:mutbuf,pr_src:u64,pr_out:u64,pr_axis:u64,pr_start:u64,pr_step:u64,pr_length:u64,pr_count:u64)
+  v10:u64 = call(pr_s,pr_out) {"function":"rankn_shape_base"}
+  v11:u64 = const() {"value":8}
+  v12:u64 = int.mul.wrap(pr_axis,v11)
+  v13:u64 = int.add.wrap(v10,v12)
+  v14:u64 = call(pr_s,v13) {"function":"getw"}
+  v15:u64 = const() {"value":0}
+  v16:bool = compare.gt(v14,v15)
+  branch v16 available(pr_s,pr_src,pr_out,pr_axis,pr_start,pr_step,pr_length,pr_count,v14) corrupt(pr_s)
+block available(av_s:mutbuf,av_src:u64,av_out:u64,av_axis:u64,av_start:u64,av_step:u64,av_length:u64,av_count:u64,av_size:u64)
+  v17:u64 = int.div.checked(av_count,av_size)
+  v18:u64 = int.mul.wrap(v17,av_length)
+  v19:u64 = call(av_s,av_src) {"function":"rankn_clone_common_available"}
+  v20:u64 = const() {"value":0}
+  v21:bool = compare.ne(v19,v20)
+  v22:u64 = const() {"value":0}
+  branch v21 loop(av_s,av_src,av_out,av_axis,av_start,av_step,av_length,v18,v19,v22) failed()
+block loop(lo_s:mutbuf,lo_src:u64,lo_out:u64,lo_axis:u64,lo_start:u64,lo_step:u64,lo_length:u64,lo_total:u64,lo_available:u64,lo_i:u64)
+  v23:bool = compare.lt(lo_i,lo_total)
+  branch v23 copy(lo_s,lo_src,lo_out,lo_axis,lo_start,lo_step,lo_length,lo_total,lo_available,lo_i) done()
+block copy(cp_s:mutbuf,cp_src:u64,cp_out:u64,cp_axis:u64,cp_start:u64,cp_step:u64,cp_length:u64,cp_total:u64,cp_available:u64,cp_i:u64)
+  v24:u64 = call(cp_s,cp_src,cp_out,cp_axis,cp_start,cp_step,cp_length,cp_i,cp_available) {"function":"rankn_slice_backward60004_scatter_element"}
+  v25:u64 = const() {"value":1}
+  v26:u64 = int.add.wrap(cp_i,v25)
+  v27:u64 = const() {"value":1}
+  v28:bool = compare.eq(v24,v27)
+  branch v28 loop(cp_s,cp_src,cp_out,cp_axis,cp_start,cp_step,cp_length,cp_total,cp_available,v26) failed()
+block done()
+  v29:u64 = const() {"value":1}
+  ret(v29)
+block corrupt(corrupt_s:mutbuf)
+  v30:u64 = const() {"value":9}
+  v31:u64 = call(corrupt_s,v30) {"function":"terror"}
+  ret(v31)
+block failed()
+  v32:u64 = const() {"value":0}
+  ret(v32)
+end

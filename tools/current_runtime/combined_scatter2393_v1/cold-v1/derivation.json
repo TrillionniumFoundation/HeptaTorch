@@ -1,0 +1,628 @@
+{
+  "after": "#!/usr/bin/env python3\n\"\"\"Build only combined2393 six-dtype select_scatter and Float32 slice_scatter with the fixed image16 tool.\n\nThe complete new SOURCE report is bound before the original partition and image16\nportable builder are invoked unchanged. This does not execute the new runtime.\n\"\"\"\nimport argparse\nimport hashlib\nimport json\nimport os\nfrom pathlib import Path\nimport re\nimport stat\nimport sys\nimport types\n\nROOT = Path(__file__).resolve().parents[1]\nREPO = ROOT / 'repository'\nOUT = ROOT / 'own-cold-v1'\nSOURCE = '08133c683273462ef095fa0bbdb82dbd076fa7a50527ba4eb4a9b2dae41dd892'\nMANIFEST = '490b818de9e4142a5ce45e764caaf877d5735fe21e4138ac99cef62d623c3ad1'\nPREFIX = 'combined_scatter2393_v1'\nSOURCE_LOCK = '5480d6ab096ae6c2ef882a516b22ebc75a88d8d212246f4e95f036c83f5b1aae'\nFIXED = {\n 'tools/current_runtime/linker_image16_v1/portable.py': '2e7ab60d526a2f201af23ab7f7ea1486c2f971b23cb75f7aeb2692219988171d',\n 'tools/current_runtime/linker_image16_v1/native-lock.json': '90d5519167fe7b80102fd1cb36024d53a926f415b8b0154754f0a9014d98ec38',\n 'tools/current_runtime/linker_input32_v1/portable.py': 'ce3a497d236630c1d819158bba6bf8831afe14c84460ae5b31382018cbc0d21a',\n 'tools/current_runtime/integrated_is_set_to1317_v1/build_portable.py': '6515caba66bbe7fd7c69573f25a0161603ceb8bb4209c829118e07c85645fead',\n 'tools/current_runtime/integrated_is_set_to1317_v1/partition_portable.py': 'ecade981c0a02e9f4588a8491e84da01d9b8a2a674372b53a9b64461caea52de',\n 'tools/current_runtime/integrated_is_set_to1317_v1/rng03.hepta': '7c32981c916bc277e16221cce1c3dd2381ce0018642e21b20836d861cf585865',\n 'tools/current_runtime/integrated_is_set_to1317_v1/owners.hepta': 'eaa78a22dd04e10a534c02257a8f196e3bc6f721b86e6cd41fbea1f09f0bee1e',\n 'tools/stack_budget/inspect_stack.py': '71b72260014417db72ffcebd80c86543e257c80d76cdd6c878b41feaa117cf92',\n 'tests/current_runtime_process.py': '36e3432deac48085ba0586c85547cee8432d1533c5915238db2439b43dbca523',\n 'tests/native_extensions_v3/cold_pair.py': '4c61a53e3a53efc3733301f20a7d5a6cdbbfb10eb53d7c62c9e3e21f2d737b58',\n}\nTOOLS = {\n 'stack-module-compiler': 'b1c851a0896fa6071f800e1146c3c27d0c6cf85059e9a6281b46d42908a3f59f',\n 'generator-session-linker-image16': '63ccc847f9e0ae61f2642922d8023e3e75d71ae5a37d66d7a994ee009947fc68',\n}\n\n\ndef need(value, message):\n    if not value:\n        raise ValueError(message)\n\n\ndef pin(raw):\n    return dict(bytes=len(raw), sha256=hashlib.sha256(raw).hexdigest(),\n                git_blob_sha1=hashlib.sha1(b'blob '+str(len(raw)).encode()+b'\\0'+raw).hexdigest())\n\n\ndef signature(s):\n    return (s.st_dev,s.st_ino,s.st_mode,s.st_size,s.st_mtime_ns,s.st_ctime_ns,s.st_nlink)\n\n\ndef read(path, expected=None):\n    path=Path(path)\n    before=path.lstat()\n    need(stat.S_ISREG(before.st_mode) and before.st_nlink==1, 'single-link ordinary file '+str(path))\n    raw=path.read_bytes()\n    need(signature(path.lstat())==signature(before) and len(raw)==before.st_size, 'stable complete input '+str(path))\n    need(expected is None or pin(raw)['sha256']==expected, 'exact complete input identity '+str(path))\n    return raw\n\n\ndef dump(path, value):\n    raw=(json.dumps(value,sort_keys=True,indent=2,allow_nan=False)+'\\n').encode()\n    with Path(path).open('xb') as stream:\n        stream.write(raw)\n    need(read(path)==raw, 'complete report readback')\n    return pin(raw)\n\n\ndef module(path, name):\n    raw=read(path)\n    result=types.ModuleType(name)\n    result.__file__=str(path)\n    exec(compile(raw,str(path),'exec',dont_inherit=True,optimize=0),result.__dict__)\n    return result\n\n\ndef main():\n    parser=argparse.ArgumentParser(description=__doc__)\n    parser.add_argument('--source-report-sha256',required=True)\n    parser.add_argument('--cold-source-lock-sha256',required=True)\n    args=parser.parse_args()\n    need(re.fullmatch(r'[0-9a-f]{64}',args.source_report_sha256)\n         and re.fullmatch(r'[0-9a-f]{64}',args.cold_source_lock_sha256),\n         'explicit actual SOURCE and frozen cold-source lock digests')\n    need(__debug__ and sys.flags.isolated and sys.flags.no_site and sys.flags.dont_write_bytecode,\n         'isolated Python with original assertions')\n    need(not OUT.exists(), 'new independent output')\n    OUT.parent.resolve(strict=True)\n    capacity=os.statvfs(OUT.parent)\n    need(capacity.f_bavail*capacity.f_frsize>=512*1024**2, 'unchanged local512MiB minimum capacity')\n    bound={}\n    def bind(path, expected=None):\n        raw=read(path,expected)\n        if path in bound:\n            need(bound[path]==raw,'unchanged repeated input')\n        bound[path]=raw\n        return raw\n    for name,expected in FIXED.items():\n        bind(REPO/name,expected)\n    for name,expected in TOOLS.items():\n        bind(ROOT/'tools'/name,expected)\n    source_lock=json.loads(bind(ROOT/'source-lock.json',SOURCE_LOCK))\n    need(source_lock['schema']=='heptatorch.combined-scatter2393.source-lock.v1'\n         and len(source_lock['files'])==25 and source_lock['source_only']\n         and source_lock['cold'] is None and source_lock['native'] is None\n         and source_lock['official'] is None,'complete frozen combined SOURCE25')\n    for relative,expected in source_lock['files'].items():\n        path=Path(relative)\n        need(not path.is_absolute() and str(path)==relative and '..' not in path.parts,'normalized SOURCE path')\n        raw=bind(ROOT/path,expected['sha256'])\n        need(pin(raw)==expected,'all complete SOURCE bytes/SHA/Git')\n    aggregate=ROOT/'generated-v1/aggregate.hepta'\n    need(pin(bound[aggregate])==source_lock['candidate']==dict(bytes=7436812,sha256=SOURCE,\n         git_blob_sha1='bc4be021d402e40c36e74bd778346fd2c09c0ec4'),'whole combined2393 source identity')\n    source_root=ROOT/'source-actual-v1'\n    bind(source_root/'partition/manifest.json',MANIFEST)\n    source_report_raw=bind(source_root/'report.json',args.source_report_sha256)\n    source_report=json.loads(source_report_raw)\n    partition=source_report['partition']\n    need(source_report['schema']=='heptatorch.combined-scatter2393.actual-source.v1'\n         and source_report['status']=='PASS_SOURCE_ONLY'\n         and source_report['candidate']==pin(bound[aggregate])\n         and source_report['parents']==source_lock['parents']\n         and source_report['source_lock']==pin(bound[ROOT/'source-lock.json'])\n         and partition['functions']==2393 and partition['blocks']==25343\n         and partition['instructions']==103322 and partition['units_planned']==43\n         and partition['complete_core_bodies_matched']==2393\n         and source_report['whole_parent_inverses']\n         and not source_report['parent_qualifications_transferred']\n         and source_report['qualification']==dict(cold=None,native=None,pure=None,official=None)\n         and not source_report['native_executed'] and not source_report['Torch_executed']\n         and not source_report['compiler_executed'],'actual combined SOURCE success only')\n    expected_source_inputs=set(source_lock['files'])|{'source-lock.json'}\n    need(set(source_report['inputs'])==expected_source_inputs\n         and len(expected_source_inputs)==26,'all original combined SOURCE26 inputs')\n    for relative,record in source_report['inputs'].items():\n        path=ROOT/relative\n        need({k:record[k]for k in ('bytes','sha256','git_blob_sha1')}==pin(bound[path]),\n             'actual SOURCE input bytes')\n        info=path.lstat()\n        actual=[info.st_dev,info.st_ino,info.st_mode,info.st_nlink,info.st_size,info.st_mtime_ns,info.st_ctime_ns]\n        need(actual==record['physical'],'actual SOURCE input physical identity unchanged')\n    actual_source_files=set()\n    for path in source_root.rglob('*'):\n        info=path.lstat()\n        if stat.S_ISDIR(info.st_mode):\n            continue\n        need(stat.S_ISREG(info.st_mode) and info.st_nlink==1,'SOURCE exact regular census')\n        actual_source_files.add(str(path.relative_to(source_root)))\n    need(len(source_report['outputs'])==53\n         and actual_source_files==set(source_report['outputs'])|{'report.json'},'all54 original SOURCE files')\n    for relative,record in source_report['outputs'].items():\n        path=Path(relative)\n        need(not path.is_absolute() and str(path)==relative and '..' not in path.parts,\n             'normalized original SOURCE output path')\n        raw=bind(source_root/path,record['sha256'])\n        need(pin(raw)=={k:record[k]for k in ('bytes','sha256','git_blob_sha1')},\n             'complete actual SOURCE output')\n        info=(source_root/path).lstat()\n        actual=[info.st_dev,info.st_ino,info.st_mode,info.st_nlink,info.st_size,info.st_mtime_ns,info.st_ctime_ns]\n        need(actual==record['physical'],'actual SOURCE output physical identity unchanged')\n    original_source_processes=source_report['original_processes']\n    need([p['name']for p in original_source_processes]==['typed','partition'],\n         'exact two original SOURCE processes')\n    for process in original_source_processes:\n        name=process['name'];receipt=process['receipt']\n        directory=source_root/'processes'/name\n        need(json.loads(bound[directory/'runner.json'])==receipt,'complete original SOURCE process body')\n        need(receipt['exit_code']==0 and receipt['stdout_EOF']\n             and receipt['stderr_EOF'] and receipt['stderr_bytes']==0\n             and not any(receipt.get(k)for k in\n                 ('forced_cleanup','execution_error','cleanup_errors','running_descendants_after_cleanup')),\n             'whole original SOURCE child terminal')\n        for stream in ('stdout','stderr'):\n            raw=bound[directory/('runner.'+stream)]\n            need(len(raw)==receipt[stream+'_bytes']\n                 and pin(raw)['sha256']==receipt[stream+'_sha256'],'full SOURCE stream')\n    cold_lock=json.loads(bind(ROOT/'cold-v1/lock.json',args.cold_source_lock_sha256))\n    need(cold_lock['schema']=='heptatorch.combined-scatter2393.frozen-cold-source.v1'\n         and len(cold_lock['files'])==17,'complete own cold17 source lock')\n    for relative,expected in cold_lock['files'].items():\n        path=Path(relative)\n        need(not path.is_absolute() and str(path)==relative and '..' not in path.parts,'normalized cold source path')\n        raw=bind(ROOT/path,expected['sha256'])\n        need(pin(raw)==expected,'whole frozen cold input')\n    need(Path(__file__).resolve(strict=True)==ROOT/'cold-v1/build.py'\n         and read(Path(__file__))==bound[ROOT/'cold-v1/build.py'],\n         'exact invoked cold controller')\n    OUT.mkdir()\n    report=dict(schema='heptatorch.combined-scatter2393.own-cold.v1',status='STARTED',\n                source=pin(bound[aggregate]), fixed_main='6d117db685b11021665edcd9c877fc85bae251b6',\n                source_functions=2393,source_units=43,tool_processes=44,complete_artifacts=135,\n                actual_SOURCE=pin(source_report_raw),argv=sys.argv,orig_argv=sys.orig_argv,\n                prior_candidate_qualification_inherited=False,\n                compiler_executed=False,linker_executed=False,result_executable_executed=False,\n                torch_executed=False,runtime_qualified=False,qualification_transferred=False,\n                capacity_free_bytes=capacity.f_bavail*capacity.f_frsize,processes=[])\n    try:\n        for path,raw in bound.items():\n            relative=path.relative_to(ROOT)\n            frozen=OUT/'complete-inputs'/relative\n            frozen.parent.mkdir(parents=True,exist_ok=True)\n            with frozen.open('xb') as stream:\n                stream.write(raw)\n            need(read(frozen)==raw,'whole input frozen')\n        supervisor=module(REPO/'tests/current_runtime_process.py','original_combined_scatter2393_process_supervisor')\n        def child(name, argv, timeout):\n            directory=OUT/'processes'/name\n            directory.mkdir(parents=True,exist_ok=False)\n            receipt=supervisor.execute(argv,directory,timeout,cwd=REPO)\n            report['processes'].append(dict(name=name,directory=str(directory),receipt=receipt))\n            need(receipt.get('exit_code')==0 and receipt['stdout_EOF'] and receipt['stderr_EOF']\n                 and not receipt.get('forced_cleanup') and not receipt.get('execution_error')\n                 and not receipt.get('cleanup_errors') and not receipt.get('running_descendants_after_cleanup')\n                 and receipt['stderr_bytes']==0, 'complete successful original process '+name)\n        base=REPO/'tools/current_runtime/integrated_is_set_to1317_v1'\n        child('partition',[sys.executable,'-I','-S','-B',str(base/'partition_portable.py'),\n             '--runtime',str(aggregate),'--rng',str(base/'rng03.hepta'),\n             '--owners',str(base/'owners.hepta'),'--name','combined-scatter2393-sixdtype-f32-v1',\n             '--prefix',PREFIX,'--output',str(OUT/'partition')],120)\n        manifest=read(OUT/'partition/manifest.json',MANIFEST)\n        need(manifest==bound[source_root/'partition/manifest.json'],'all43 freshly repartitioned unit pins')\n        report['compiler_stage_attempted']=True\n        child('native',[sys.executable,'-I','-S','-B',str(REPO/'tools/current_runtime/linker_image16_v1/portable.py'),\n             '--manifest',str(OUT/'partition/manifest.json'),'--source-root',str(OUT/'partition'),\n             '--compiler',str(ROOT/'tools/stack-module-compiler'),\n             '--linker',str(ROOT/'tools/generator-session-linker-image16'),\n             '--output',str(OUT/'native')],2100)\n        build_raw=read(OUT/'native/build.json')\n        build=json.loads(build_raw)\n        need(build['status']=='PASS_NATIVE_BUILD_ONLY' and build['source_sha256']==SOURCE\n             and build['functions']==build['complete_core_bodies_matched']==2393\n             and build['blocks']==25343 and build['instructions']==103322\n             and build['units_planned']==43 and len(build['processes'])==44\n             and not build['objects_reused'] and build['all_inputs_unchanged'], 'complete own fresh43 build')\n        report['compiler_executed']=True\n        need(build['limits']['parameters']==16 and build['limits']['results']==3\n             and build['limits']['image_bytes']==16777216 and build['limits']['link_bytes']==33554432\n             and build['linker_sha256']==TOOLS['generator-session-linker-image16']\n             and build['linker_image16_derivation']['complete_original_source_inverse'], 'fixed main image16 ownership')\n        report['linker_executed']=True\n        reader=module(ROOT/'cold-v1/artifacts43.py','whole_combined_scatter2393_artifact_reader')\n        actual=reader.module(REPO).bind(OUT/'native',2393,PREFIX)\n        need(actual['units']==43 and len(actual['artifacts'])==135,'full135 actual objects and streams')\n        for path,expected in build['inputs'].items():\n            need({k:pin(read(path))[k]for k in ('bytes','sha256')}==expected,'every physical builder input rechecked')\n        for path,raw in bound.items():\n            need(read(path)==raw,'every original input unchanged after build')\n        native=read(OUT/'native/heptatorch')\n        need(pin(native)['sha256']==build['native_sha256'] and len(native)==build['native_bytes']\n             and len(native)<=16777216,'complete own native image')\n        report.update(status='PASS_OWN_COMBINED_SCATTER2393_COLD_ONLY',native=pin(native),build_report=pin(build_raw),\n                      actual_artifact_binding=actual,all_inputs_unchanged=True,\n                      artifact_reader_proof=reader.proof(REPO))\n    except BaseException as error:\n        report.update(status='FAIL_OWN_COMBINED_SCATTER2393_COLD',error_type=type(error).__name__,error=str(error))\n        raise\n    finally:\n        report['inputs']={str(path):pin(raw) for path,raw in bound.items()}\n        dump(OUT/'report.json',report)\n    print(json.dumps({k:report[k]for k in ('status','source','native','source_units','tool_processes','complete_artifacts','runtime_qualified')},sort_keys=True))\n\n\nif __name__=='__main__':\n    main()\n",
+  "after_identity": {
+    "bytes": 15896,
+    "git_blob_sha1": "1c6cd2ab6c52188e02013763d60955fe011ea1c3",
+    "sha256": "10004563184c1e9fb9a2a0d336a2162aa9a3228c302b3cc218069b02e25146d2"
+  },
+  "before": "#!/usr/bin/env python3\n\"\"\"Build only slice_scatter60007 Float32 with the fixed image16 tool.\n\nThe complete new SOURCE report is bound before the original partition and image16\nportable builder are invoked unchanged. This does not execute the new runtime.\n\"\"\"\nimport argparse\nimport hashlib\nimport json\nimport os\nfrom pathlib import Path\nimport re\nimport stat\nimport sys\nimport types\n\nROOT = Path(__file__).resolve().parents[1]\nREPO = ROOT / 'repository'\nOUT = ROOT / 'own-cold-v1'\nSOURCE = '943f9cae27d9798a520ec6b5ff8839f921a8d6837a919640f263d4b480982266'\nMANIFEST = 'aeaeb0e6a5d003bbeb9ea39aca3ace6227b4cef2b7950574a2818713d6bd4d21'\nPREFIX = 'slice_scatter60007_f32_v1'\nSOURCE_LOCK = '25b3e290e48b4cf596d0019a424d7eef5816705506bdaa9364802b38de9f582d'\nFIXED = {\n 'tools/current_runtime/linker_image16_v1/portable.py': '2e7ab60d526a2f201af23ab7f7ea1486c2f971b23cb75f7aeb2692219988171d',\n 'tools/current_runtime/linker_image16_v1/native-lock.json': '90d5519167fe7b80102fd1cb36024d53a926f415b8b0154754f0a9014d98ec38',\n 'tools/current_runtime/linker_input32_v1/portable.py': 'ce3a497d236630c1d819158bba6bf8831afe14c84460ae5b31382018cbc0d21a',\n 'tools/current_runtime/integrated_is_set_to1317_v1/build_portable.py': '6515caba66bbe7fd7c69573f25a0161603ceb8bb4209c829118e07c85645fead',\n 'tools/current_runtime/integrated_is_set_to1317_v1/partition_portable.py': 'ecade981c0a02e9f4588a8491e84da01d9b8a2a674372b53a9b64461caea52de',\n 'tools/current_runtime/integrated_is_set_to1317_v1/rng03.hepta': '7c32981c916bc277e16221cce1c3dd2381ce0018642e21b20836d861cf585865',\n 'tools/current_runtime/integrated_is_set_to1317_v1/owners.hepta': 'eaa78a22dd04e10a534c02257a8f196e3bc6f721b86e6cd41fbea1f09f0bee1e',\n 'tools/stack_budget/inspect_stack.py': '71b72260014417db72ffcebd80c86543e257c80d76cdd6c878b41feaa117cf92',\n 'tests/current_runtime_process.py': '36e3432deac48085ba0586c85547cee8432d1533c5915238db2439b43dbca523',\n 'tests/native_extensions_v3/cold_pair.py': '4c61a53e3a53efc3733301f20a7d5a6cdbbfb10eb53d7c62c9e3e21f2d737b58',\n}\nTOOLS = {\n 'stack-module-compiler': 'b1c851a0896fa6071f800e1146c3c27d0c6cf85059e9a6281b46d42908a3f59f',\n 'generator-session-linker-image16': '63ccc847f9e0ae61f2642922d8023e3e75d71ae5a37d66d7a994ee009947fc68',\n}\n\n\ndef need(value, message):\n    if not value:\n        raise ValueError(message)\n\n\ndef pin(raw):\n    return dict(bytes=len(raw), sha256=hashlib.sha256(raw).hexdigest(),\n                git_blob_sha1=hashlib.sha1(b'blob '+str(len(raw)).encode()+b'\\0'+raw).hexdigest())\n\n\ndef signature(s):\n    return (s.st_dev,s.st_ino,s.st_mode,s.st_size,s.st_mtime_ns,s.st_ctime_ns,s.st_nlink)\n\n\ndef read(path, expected=None):\n    path=Path(path)\n    before=path.lstat()\n    need(stat.S_ISREG(before.st_mode) and before.st_nlink==1, 'single-link ordinary file '+str(path))\n    raw=path.read_bytes()\n    need(signature(path.lstat())==signature(before) and len(raw)==before.st_size, 'stable complete input '+str(path))\n    need(expected is None or pin(raw)['sha256']==expected, 'exact complete input identity '+str(path))\n    return raw\n\n\ndef dump(path, value):\n    raw=(json.dumps(value,sort_keys=True,indent=2,allow_nan=False)+'\\n').encode()\n    with Path(path).open('xb') as stream:\n        stream.write(raw)\n    need(read(path)==raw, 'complete report readback')\n    return pin(raw)\n\n\ndef module(path, name):\n    raw=read(path)\n    result=types.ModuleType(name)\n    result.__file__=str(path)\n    exec(compile(raw,str(path),'exec',dont_inherit=True,optimize=0),result.__dict__)\n    return result\n\n\ndef main():\n    parser=argparse.ArgumentParser(description=__doc__)\n    parser.add_argument('--source-report-sha256',required=True)\n    parser.add_argument('--cold-source-lock-sha256',required=True)\n    args=parser.parse_args()\n    need(re.fullmatch(r'[0-9a-f]{64}',args.source_report_sha256)\n         and re.fullmatch(r'[0-9a-f]{64}',args.cold_source_lock_sha256),\n         'explicit actual SOURCE and frozen cold-source lock digests')\n    need(__debug__ and sys.flags.isolated and sys.flags.no_site and sys.flags.dont_write_bytecode,\n         'isolated Python with original assertions')\n    need(not OUT.exists(), 'new independent output')\n    OUT.parent.resolve(strict=True)\n    capacity=os.statvfs(OUT.parent)\n    need(capacity.f_bavail*capacity.f_frsize>=512*1024**2, 'unchanged local512MiB minimum capacity')\n    bound={}\n    def bind(path, expected=None):\n        raw=read(path,expected)\n        if path in bound:\n            need(bound[path]==raw,'unchanged repeated input')\n        bound[path]=raw\n        return raw\n    for name,expected in FIXED.items():\n        bind(REPO/name,expected)\n    for name,expected in TOOLS.items():\n        bind(ROOT/'tools'/name,expected)\n    source_lock=json.loads(bind(ROOT/'source-lock.json',SOURCE_LOCK))\n    need(source_lock['schema']=='heptatorch.slice-scatter60007.source-lock.v1'\n         and len(source_lock['files'])==28,'complete frozen new SOURCE28')\n    for relative,expected in source_lock['files'].items():\n        path=Path(relative)\n        need(not path.is_absolute() and str(path)==relative and '..' not in path.parts,'normalized SOURCE path')\n        raw=bind(ROOT/path,expected['sha256'])\n        need(pin(raw)==expected,'all complete SOURCE bytes/SHA/Git')\n    aggregate=ROOT/'generated-v1/aggregate.hepta'\n    need(pin(bound[aggregate])==dict(bytes=7436579,sha256=SOURCE,\n         git_blob_sha1='7ac3fec4bf85fe420970b1afba351545be4e5c09'),'own slice_scatter60007 complete identity')\n    source_root=ROOT/'source-actual-v1'\n    bind(source_root/'partition/manifest.json',MANIFEST)\n    source_report_raw=bind(source_root/'report.json',args.source_report_sha256)\n    source_report=json.loads(source_report_raw)\n    partition=source_report['partition']\n    need(source_report['schema']=='heptatorch.slice-scatter60007.own-source.v1'\n         and source_report['status']=='PASS_SOURCE_ONLY'\n         and source_report['candidate']==pin(bound[aggregate])\n         and partition['functions']==2393 and partition['blocks']==25343\n         and partition['instructions']==103316 and partition['units_planned']==43\n         and partition['complete_core_bodies_matched']==2393\n         and source_report['composer_inverse']\n         and source_report['unchanged_noncommand']==2386\n         and not source_report['native_executed'] and not source_report['Torch_executed']\n         and not source_report['compiler_executed'],'actual independent SOURCE success only')\n    expected_source_inputs={\n        'compose.py','source_gate.py','inputs/parent2387.hepta',\n        'generated-v1/aggregate.hepta','generated-v1/whole-inverse.json','generated-v1/source-report.json',\n        'repository/tests/current_runtime_process.py',\n        'repository/tools/current_runtime/integrated_is_set_to1317_v1/build_portable.py',\n        'repository/tools/current_runtime/integrated_is_set_to1317_v1/partition_portable.py',\n        'repository/tools/current_runtime/integrated_is_set_to1317_v1/rng03.hepta',\n        'repository/tools/current_runtime/integrated_is_set_to1317_v1/owners.hepta',\n    }\n    expected_source_inputs.update('generated-v1/authored/'+name+'.hepta' for name in (\n        'command','rankn_slice_scatter60007_command','rankn_slice_scatter60007_emit_response',\n        'rankn_slice_scatter60007_fill','rankn_slice_scatter60007_previous_command',\n        'rankn_slice_scatter60007_shape_match','rankn_slice_scatter60007_tensor'))\n    need(set(source_report['inputs'])==expected_source_inputs\n         and len(expected_source_inputs)==18,'all actual SOURCE18 inputs')\n    for relative,record in source_report['inputs'].items():\n        path=ROOT/relative\n        need({k:record[k]for k in ('bytes','sha256','git_blob_sha1')}==pin(bound[path]),\n             'actual SOURCE input bytes')\n        info=path.lstat()\n        actual=[info.st_dev,info.st_ino,info.st_mode,info.st_nlink,info.st_size,info.st_mtime_ns,info.st_ctime_ns]\n        need(actual==record['physical'],'actual SOURCE input physical identity unchanged')\n    actual_source_files=set()\n    for path in source_root.rglob('*'):\n        info=path.lstat()\n        if stat.S_ISDIR(info.st_mode):\n            continue\n        need(stat.S_ISREG(info.st_mode) and info.st_nlink==1,'SOURCE exact regular census')\n        actual_source_files.add(str(path.relative_to(source_root)))\n    need(len(source_report['outputs'])==49\n         and actual_source_files==set(source_report['outputs'])|{'report.json'},'all50 SOURCE files')\n    for relative,record in source_report['outputs'].items():\n        path=Path(relative)\n        need(not path.is_absolute() and str(path)==relative and '..' not in path.parts,\n             'normalized original SOURCE output path')\n        raw=bind(source_root/path,record['sha256'])\n        need(pin(raw)=={k:record[k]for k in ('bytes','sha256','git_blob_sha1')},\n             'complete actual SOURCE output')\n        info=(source_root/path).lstat()\n        actual=[info.st_dev,info.st_ino,info.st_mode,info.st_nlink,info.st_size,info.st_mtime_ns,info.st_ctime_ns]\n        need(actual==record['physical'],'actual SOURCE output physical identity unchanged')\n    original_source_process=source_report['original_process']\n    need(json.loads(bound[source_root/'process/runner.json'])==original_source_process,\n         'exact original SOURCE process body')\n    need(original_source_process['exit_code']==0 and original_source_process['stdout_EOF']\n         and original_source_process['stderr_EOF'] and original_source_process['stderr_bytes']==0\n         and not any(original_source_process.get(k) for k in\n             ('forced_cleanup','execution_error','cleanup_errors','running_descendants_after_cleanup')),\n         'whole original SOURCE child terminal')\n    for stream in ('stdout','stderr'):\n        raw=bound[source_root/('process/runner.'+stream)]\n        need(len(raw)==original_source_process[stream+'_bytes']\n             and pin(raw)['sha256']==original_source_process[stream+'_sha256'],'full SOURCE stream')\n    cold_lock=json.loads(bind(ROOT/'cold-v1/lock.json',args.cold_source_lock_sha256))\n    need(cold_lock['schema']=='heptatorch.slice-scatter60007.frozen-cold-source.v1'\n         and len(cold_lock['files'])==17,'complete own cold17 source lock')\n    for relative,expected in cold_lock['files'].items():\n        path=Path(relative)\n        need(not path.is_absolute() and str(path)==relative and '..' not in path.parts,'normalized cold source path')\n        raw=bind(ROOT/path,expected['sha256'])\n        need(pin(raw)==expected,'whole frozen cold input')\n    need(Path(__file__).resolve(strict=True)==ROOT/'cold-v1/build.py'\n         and read(Path(__file__))==bound[ROOT/'cold-v1/build.py'],\n         'exact invoked cold controller')\n    OUT.mkdir()\n    report=dict(schema='heptatorch.slice-scatter60007.own-cold.v1',status='STARTED',\n                source=pin(bound[aggregate]), fixed_main='6d117db685b11021665edcd9c877fc85bae251b6',\n                source_functions=2393,source_units=43,tool_processes=44,complete_artifacts=135,\n                actual_SOURCE=pin(source_report_raw),argv=sys.argv,orig_argv=sys.orig_argv,\n                prior_candidate_qualification_inherited=False,\n                compiler_executed=False,linker_executed=False,result_executable_executed=False,\n                torch_executed=False,runtime_qualified=False,qualification_transferred=False,\n                capacity_free_bytes=capacity.f_bavail*capacity.f_frsize,processes=[])\n    try:\n        for path,raw in bound.items():\n            relative=path.relative_to(ROOT)\n            frozen=OUT/'complete-inputs'/relative\n            frozen.parent.mkdir(parents=True,exist_ok=True)\n            with frozen.open('xb') as stream:\n                stream.write(raw)\n            need(read(frozen)==raw,'whole input frozen')\n        supervisor=module(REPO/'tests/current_runtime_process.py','original_slice_scatter60007_process_supervisor')\n        def child(name, argv, timeout):\n            directory=OUT/'processes'/name\n            directory.mkdir(parents=True,exist_ok=False)\n            receipt=supervisor.execute(argv,directory,timeout,cwd=REPO)\n            report['processes'].append(dict(name=name,directory=str(directory),receipt=receipt))\n            need(receipt.get('exit_code')==0 and receipt['stdout_EOF'] and receipt['stderr_EOF']\n                 and not receipt.get('forced_cleanup') and not receipt.get('execution_error')\n                 and not receipt.get('cleanup_errors') and not receipt.get('running_descendants_after_cleanup')\n                 and receipt['stderr_bytes']==0, 'complete successful original process '+name)\n        base=REPO/'tools/current_runtime/integrated_is_set_to1317_v1'\n        child('partition',[sys.executable,'-I','-S','-B',str(base/'partition_portable.py'),\n             '--runtime',str(aggregate),'--rng',str(base/'rng03.hepta'),\n             '--owners',str(base/'owners.hepta'),'--name','slice-scatter60007-f32-v1',\n             '--prefix',PREFIX,'--output',str(OUT/'partition')],120)\n        manifest=read(OUT/'partition/manifest.json',MANIFEST)\n        need(manifest==bound[source_root/'partition/manifest.json'],'all43 freshly repartitioned unit pins')\n        report['compiler_stage_attempted']=True\n        child('native',[sys.executable,'-I','-S','-B',str(REPO/'tools/current_runtime/linker_image16_v1/portable.py'),\n             '--manifest',str(OUT/'partition/manifest.json'),'--source-root',str(OUT/'partition'),\n             '--compiler',str(ROOT/'tools/stack-module-compiler'),\n             '--linker',str(ROOT/'tools/generator-session-linker-image16'),\n             '--output',str(OUT/'native')],2100)\n        build_raw=read(OUT/'native/build.json')\n        build=json.loads(build_raw)\n        need(build['status']=='PASS_NATIVE_BUILD_ONLY' and build['source_sha256']==SOURCE\n             and build['functions']==build['complete_core_bodies_matched']==2393\n             and build['blocks']==25343 and build['instructions']==103316\n             and build['units_planned']==43 and len(build['processes'])==44\n             and not build['objects_reused'] and build['all_inputs_unchanged'], 'complete own fresh43 build')\n        report['compiler_executed']=True\n        need(build['limits']['parameters']==16 and build['limits']['results']==3\n             and build['limits']['image_bytes']==16777216 and build['limits']['link_bytes']==33554432\n             and build['linker_sha256']==TOOLS['generator-session-linker-image16']\n             and build['linker_image16_derivation']['complete_original_source_inverse'], 'fixed main image16 ownership')\n        report['linker_executed']=True\n        reader=module(ROOT/'cold-v1/artifacts43.py','whole_slice_scatter60007_artifact_reader')\n        actual=reader.bind(OUT/'native',2393,PREFIX,REPO)\n        need(actual['units']==43 and len(actual['artifacts'])==135,'full135 actual objects and streams')\n        for path,expected in build['inputs'].items():\n            need({k:pin(read(path))[k]for k in ('bytes','sha256')}==expected,'every physical builder input rechecked')\n        for path,raw in bound.items():\n            need(read(path)==raw,'every original input unchanged after build')\n        native=read(OUT/'native/heptatorch')\n        need(pin(native)['sha256']==build['native_sha256'] and len(native)==build['native_bytes']\n             and len(native)<=16777216,'complete own native image')\n        report.update(status='PASS_OWN_SLICE_SCATTER60007_COLD_ONLY',native=pin(native),build_report=pin(build_raw),\n                      actual_artifact_binding=actual,all_inputs_unchanged=True,\n                      artifact_reader_proof=reader.proof(REPO))\n    except BaseException as error:\n        report.update(status='FAIL_OWN_SLICE_SCATTER60007_COLD',error_type=type(error).__name__,error=str(error))\n        raise\n    finally:\n        report['inputs']={str(path):pin(raw) for path,raw in bound.items()}\n        dump(OUT/'report.json',report)\n    print(json.dumps({k:report[k]for k in ('status','source','native','source_units','tool_processes','complete_artifacts','runtime_qualified')},sort_keys=True))\n\n\nif __name__=='__main__':\n    main()\n",
+  "before_identity": {
+    "bytes": 16104,
+    "git_blob_sha1": "f601a718d2c13cea08be82fde36840abf4e612e2",
+    "sha256": "687d83d9a319736c63f840adda81f8a8729080c7e8412a4f787512e7f29e087e"
+  },
+  "compiler_executed": false,
+  "dependency_copies": [
+    {
+      "existing_file_unchanged": true,
+      "identity": {
+        "bytes": 9586,
+        "git_blob_sha1": "d4341ebeaea9423433f92b1ea19807445a843724",
+        "sha256": "36e3432deac48085ba0586c85547cee8432d1533c5915238db2439b43dbca523"
+      },
+      "new_copy": false,
+      "path": "repository/tests/current_runtime_process.py"
+    },
+    {
+      "existing_file_unchanged": false,
+      "identity": {
+        "bytes": 9857,
+        "git_blob_sha1": "30f02306a24beff1b8a9219f9baa1801bb0d6924",
+        "sha256": "4c61a53e3a53efc3733301f20a7d5a6cdbbfb10eb53d7c62c9e3e21f2d737b58"
+      },
+      "new_copy": true,
+      "path": "repository/tests/native_extensions_v3/cold_pair.py"
+    },
+    {
+      "existing_file_unchanged": true,
+      "identity": {
+        "bytes": 18770,
+        "git_blob_sha1": "756e9c48354559a6409340f8c488c0372f64db6e",
+        "sha256": "6515caba66bbe7fd7c69573f25a0161603ceb8bb4209c829118e07c85645fead"
+      },
+      "new_copy": false,
+      "path": "repository/tools/current_runtime/integrated_is_set_to1317_v1/build_portable.py"
+    },
+    {
+      "existing_file_unchanged": true,
+      "identity": {
+        "bytes": 19708,
+        "git_blob_sha1": "7b6681a65640bdf984fa0870c093929270ca3b47",
+        "sha256": "eaa78a22dd04e10a534c02257a8f196e3bc6f721b86e6cd41fbea1f09f0bee1e"
+      },
+      "new_copy": false,
+      "path": "repository/tools/current_runtime/integrated_is_set_to1317_v1/owners.hepta"
+    },
+    {
+      "existing_file_unchanged": true,
+      "identity": {
+        "bytes": 6372,
+        "git_blob_sha1": "3c017e8d94bf7176293b85f3b6cede61ee9d26b7",
+        "sha256": "ecade981c0a02e9f4588a8491e84da01d9b8a2a674372b53a9b64461caea52de"
+      },
+      "new_copy": false,
+      "path": "repository/tools/current_runtime/integrated_is_set_to1317_v1/partition_portable.py"
+    },
+    {
+      "existing_file_unchanged": true,
+      "identity": {
+        "bytes": 23515,
+        "git_blob_sha1": "bd552c2a9b063d5b4f77b20571647cb2273adeb8",
+        "sha256": "7c32981c916bc277e16221cce1c3dd2381ce0018642e21b20836d861cf585865"
+      },
+      "new_copy": false,
+      "path": "repository/tools/current_runtime/integrated_is_set_to1317_v1/rng03.hepta"
+    },
+    {
+      "existing_file_unchanged": false,
+      "identity": {
+        "bytes": 1029,
+        "git_blob_sha1": "a5974ca69a5be6ad7e48571df7030a71f22c9d57",
+        "sha256": "90d5519167fe7b80102fd1cb36024d53a926f415b8b0154754f0a9014d98ec38"
+      },
+      "new_copy": true,
+      "path": "repository/tools/current_runtime/linker_image16_v1/native-lock.json"
+    },
+    {
+      "existing_file_unchanged": false,
+      "identity": {
+        "bytes": 3844,
+        "git_blob_sha1": "63ee738629af5c9b6006dcdb0f1db87173128165",
+        "sha256": "2e7ab60d526a2f201af23ab7f7ea1486c2f971b23cb75f7aeb2692219988171d"
+      },
+      "new_copy": true,
+      "path": "repository/tools/current_runtime/linker_image16_v1/portable.py"
+    },
+    {
+      "existing_file_unchanged": false,
+      "identity": {
+        "bytes": 18771,
+        "git_blob_sha1": "8c11537ed7997530e15f955215b0c0eb1ea2922f",
+        "sha256": "ce3a497d236630c1d819158bba6bf8831afe14c84460ae5b31382018cbc0d21a"
+      },
+      "new_copy": true,
+      "path": "repository/tools/current_runtime/linker_input32_v1/portable.py"
+    },
+    {
+      "existing_file_unchanged": false,
+      "identity": {
+        "bytes": 4962,
+        "git_blob_sha1": "1212da145674c3dd3f2afcd319d02a38b5cf9bc6",
+        "sha256": "71b72260014417db72ffcebd80c86543e257c80d76cdd6c878b41feaa117cf92"
+      },
+      "new_copy": true,
+      "path": "repository/tools/stack_budget/inspect_stack.py"
+    },
+    {
+      "existing_file_unchanged": false,
+      "identity": {
+        "bytes": 450560,
+        "git_blob_sha1": "aa20ac8c3487aeb17e253f8e15ceb249e583dd11",
+        "sha256": "63ccc847f9e0ae61f2642922d8023e3e75d71ae5a37d66d7a994ee009947fc68"
+      },
+      "new_copy": true,
+      "path": "tools/generator-session-linker-image16"
+    },
+    {
+      "existing_file_unchanged": false,
+      "identity": {
+        "bytes": 729088,
+        "git_blob_sha1": "01d3813aa24ccd16f3892956aee27f532477df8b",
+        "sha256": "b1c851a0896fa6071f800e1146c3c27d0c6cf85059e9a6281b46d42908a3f59f"
+      },
+      "new_copy": true,
+      "path": "tools/stack-module-compiler"
+    }
+  ],
+  "edits": [
+    {
+      "after": "combined_scatter2393",
+      "before": "slice_scatter60007",
+      "count": 11
+    },
+    {
+      "after": "combined-scatter2393",
+      "before": "slice-scatter60007",
+      "count": 5
+    },
+    {
+      "after": "COMBINED_SCATTER2393",
+      "before": "SLICE_SCATTER60007",
+      "count": 2
+    },
+    {
+      "after": "combined_scatter2393_v1",
+      "before": "combined_scatter2393_f32_v1",
+      "count": 1
+    },
+    {
+      "after": "combined-scatter2393-sixdtype-f32-v1",
+      "before": "combined-scatter2393-f32-v1",
+      "count": 1
+    },
+    {
+      "after": "Build only combined2393 six-dtype select_scatter and Float32 slice_scatter",
+      "before": "Build only combined_scatter2393 Float32",
+      "count": 1
+    },
+    {
+      "after": "08133c683273462ef095fa0bbdb82dbd076fa7a50527ba4eb4a9b2dae41dd892",
+      "before": "943f9cae27d9798a520ec6b5ff8839f921a8d6837a919640f263d4b480982266",
+      "count": 1
+    },
+    {
+      "after": "490b818de9e4142a5ce45e764caaf877d5735fe21e4138ac99cef62d623c3ad1",
+      "before": "aeaeb0e6a5d003bbeb9ea39aca3ace6227b4cef2b7950574a2818713d6bd4d21",
+      "count": 1
+    },
+    {
+      "after": "5480d6ab096ae6c2ef882a516b22ebc75a88d8d212246f4e95f036c83f5b1aae",
+      "before": "25b3e290e48b4cf596d0019a424d7eef5816705506bdaa9364802b38de9f582d",
+      "count": 1
+    },
+    {
+      "after": "103322",
+      "before": "103316",
+      "count": 2
+    },
+    {
+      "after": "    source_lock=json.loads(bind(ROOT/'source-lock.json',SOURCE_LOCK))\n    need(source_lock['schema']=='heptatorch.combined-scatter2393.source-lock.v1'\n         and len(source_lock['files'])==25 and source_lock['source_only']\n         and source_lock['cold'] is None and source_lock['native'] is None\n         and source_lock['official'] is None,'complete frozen combined SOURCE25')\n    for relative,expected in source_lock['files'].items():\n        path=Path(relative)\n        need(not path.is_absolute() and str(path)==relative and '..' not in path.parts,'normalized SOURCE path')\n        raw=bind(ROOT/path,expected['sha256'])\n        need(pin(raw)==expected,'all complete SOURCE bytes/SHA/Git')\n    aggregate=ROOT/'generated-v1/aggregate.hepta'\n    need(pin(bound[aggregate])==source_lock['candidate']==dict(bytes=7436812,sha256=SOURCE,\n         git_blob_sha1='bc4be021d402e40c36e74bd778346fd2c09c0ec4'),'whole combined2393 source identity')\n    source_root=ROOT/'source-actual-v1'\n    bind(source_root/'partition/manifest.json',MANIFEST)\n    source_report_raw=bind(source_root/'report.json',args.source_report_sha256)\n    source_report=json.loads(source_report_raw)\n    partition=source_report['partition']\n    need(source_report['schema']=='heptatorch.combined-scatter2393.actual-source.v1'\n         and source_report['status']=='PASS_SOURCE_ONLY'\n         and source_report['candidate']==pin(bound[aggregate])\n         and source_report['parents']==source_lock['parents']\n         and source_report['source_lock']==pin(bound[ROOT/'source-lock.json'])\n         and partition['functions']==2393 and partition['blocks']==25343\n         and partition['instructions']==103322 and partition['units_planned']==43\n         and partition['complete_core_bodies_matched']==2393\n         and source_report['whole_parent_inverses']\n         and not source_report['parent_qualifications_transferred']\n         and source_report['qualification']==dict(cold=None,native=None,pure=None,official=None)\n         and not source_report['native_executed'] and not source_report['Torch_executed']\n         and not source_report['compiler_executed'],'actual combined SOURCE success only')\n    expected_source_inputs=set(source_lock['files'])|{'source-lock.json'}\n    need(set(source_report['inputs'])==expected_source_inputs\n         and len(expected_source_inputs)==26,'all original combined SOURCE26 inputs')\n    for relative,record in source_report['inputs'].items():\n        path=ROOT/relative\n        need({k:record[k]for k in ('bytes','sha256','git_blob_sha1')}==pin(bound[path]),\n             'actual SOURCE input bytes')\n        info=path.lstat()\n        actual=[info.st_dev,info.st_ino,info.st_mode,info.st_nlink,info.st_size,info.st_mtime_ns,info.st_ctime_ns]\n        need(actual==record['physical'],'actual SOURCE input physical identity unchanged')\n    actual_source_files=set()\n    for path in source_root.rglob('*'):\n        info=path.lstat()\n        if stat.S_ISDIR(info.st_mode):\n            continue\n        need(stat.S_ISREG(info.st_mode) and info.st_nlink==1,'SOURCE exact regular census')\n        actual_source_files.add(str(path.relative_to(source_root)))\n    need(len(source_report['outputs'])==53\n         and actual_source_files==set(source_report['outputs'])|{'report.json'},'all54 original SOURCE files')\n    for relative,record in source_report['outputs'].items():\n        path=Path(relative)\n        need(not path.is_absolute() and str(path)==relative and '..' not in path.parts,\n             'normalized original SOURCE output path')\n        raw=bind(source_root/path,record['sha256'])\n        need(pin(raw)=={k:record[k]for k in ('bytes','sha256','git_blob_sha1')},\n             'complete actual SOURCE output')\n        info=(source_root/path).lstat()\n        actual=[info.st_dev,info.st_ino,info.st_mode,info.st_nlink,info.st_size,info.st_mtime_ns,info.st_ctime_ns]\n        need(actual==record['physical'],'actual SOURCE output physical identity unchanged')\n    original_source_processes=source_report['original_processes']\n    need([p['name']for p in original_source_processes]==['typed','partition'],\n         'exact two original SOURCE processes')\n    for process in original_source_processes:\n        name=process['name'];receipt=process['receipt']\n        directory=source_root/'processes'/name\n        need(json.loads(bound[directory/'runner.json'])==receipt,'complete original SOURCE process body')\n        need(receipt['exit_code']==0 and receipt['stdout_EOF']\n             and receipt['stderr_EOF'] and receipt['stderr_bytes']==0\n             and not any(receipt.get(k)for k in\n                 ('forced_cleanup','execution_error','cleanup_errors','running_descendants_after_cleanup')),\n             'whole original SOURCE child terminal')\n        for stream in ('stdout','stderr'):\n            raw=bound[directory/('runner.'+stream)]\n            need(len(raw)==receipt[stream+'_bytes']\n                 and pin(raw)['sha256']==receipt[stream+'_sha256'],'full SOURCE stream')\n",
+      "before": "    source_lock=json.loads(bind(ROOT/'source-lock.json',SOURCE_LOCK))\n    need(source_lock['schema']=='heptatorch.combined-scatter2393.source-lock.v1'\n         and len(source_lock['files'])==28,'complete frozen new SOURCE28')\n    for relative,expected in source_lock['files'].items():\n        path=Path(relative)\n        need(not path.is_absolute() and str(path)==relative and '..' not in path.parts,'normalized SOURCE path')\n        raw=bind(ROOT/path,expected['sha256'])\n        need(pin(raw)==expected,'all complete SOURCE bytes/SHA/Git')\n    aggregate=ROOT/'generated-v1/aggregate.hepta'\n    need(pin(bound[aggregate])==dict(bytes=7436579,sha256=SOURCE,\n         git_blob_sha1='7ac3fec4bf85fe420970b1afba351545be4e5c09'),'own combined_scatter2393 complete identity')\n    source_root=ROOT/'source-actual-v1'\n    bind(source_root/'partition/manifest.json',MANIFEST)\n    source_report_raw=bind(source_root/'report.json',args.source_report_sha256)\n    source_report=json.loads(source_report_raw)\n    partition=source_report['partition']\n    need(source_report['schema']=='heptatorch.combined-scatter2393.own-source.v1'\n         and source_report['status']=='PASS_SOURCE_ONLY'\n         and source_report['candidate']==pin(bound[aggregate])\n         and partition['functions']==2393 and partition['blocks']==25343\n         and partition['instructions']==103322 and partition['units_planned']==43\n         and partition['complete_core_bodies_matched']==2393\n         and source_report['composer_inverse']\n         and source_report['unchanged_noncommand']==2386\n         and not source_report['native_executed'] and not source_report['Torch_executed']\n         and not source_report['compiler_executed'],'actual independent SOURCE success only')\n    expected_source_inputs={\n        'compose.py','source_gate.py','inputs/parent2387.hepta',\n        'generated-v1/aggregate.hepta','generated-v1/whole-inverse.json','generated-v1/source-report.json',\n        'repository/tests/current_runtime_process.py',\n        'repository/tools/current_runtime/integrated_is_set_to1317_v1/build_portable.py',\n        'repository/tools/current_runtime/integrated_is_set_to1317_v1/partition_portable.py',\n        'repository/tools/current_runtime/integrated_is_set_to1317_v1/rng03.hepta',\n        'repository/tools/current_runtime/integrated_is_set_to1317_v1/owners.hepta',\n    }\n    expected_source_inputs.update('generated-v1/authored/'+name+'.hepta' for name in (\n        'command','rankn_combined_scatter2393_command','rankn_combined_scatter2393_emit_response',\n        'rankn_combined_scatter2393_fill','rankn_combined_scatter2393_previous_command',\n        'rankn_combined_scatter2393_shape_match','rankn_combined_scatter2393_tensor'))\n    need(set(source_report['inputs'])==expected_source_inputs\n         and len(expected_source_inputs)==18,'all actual SOURCE18 inputs')\n    for relative,record in source_report['inputs'].items():\n        path=ROOT/relative\n        need({k:record[k]for k in ('bytes','sha256','git_blob_sha1')}==pin(bound[path]),\n             'actual SOURCE input bytes')\n        info=path.lstat()\n        actual=[info.st_dev,info.st_ino,info.st_mode,info.st_nlink,info.st_size,info.st_mtime_ns,info.st_ctime_ns]\n        need(actual==record['physical'],'actual SOURCE input physical identity unchanged')\n    actual_source_files=set()\n    for path in source_root.rglob('*'):\n        info=path.lstat()\n        if stat.S_ISDIR(info.st_mode):\n            continue\n        need(stat.S_ISREG(info.st_mode) and info.st_nlink==1,'SOURCE exact regular census')\n        actual_source_files.add(str(path.relative_to(source_root)))\n    need(len(source_report['outputs'])==49\n         and actual_source_files==set(source_report['outputs'])|{'report.json'},'all50 SOURCE files')\n    for relative,record in source_report['outputs'].items():\n        path=Path(relative)\n        need(not path.is_absolute() and str(path)==relative and '..' not in path.parts,\n             'normalized original SOURCE output path')\n        raw=bind(source_root/path,record['sha256'])\n        need(pin(raw)=={k:record[k]for k in ('bytes','sha256','git_blob_sha1')},\n             'complete actual SOURCE output')\n        info=(source_root/path).lstat()\n        actual=[info.st_dev,info.st_ino,info.st_mode,info.st_nlink,info.st_size,info.st_mtime_ns,info.st_ctime_ns]\n        need(actual==record['physical'],'actual SOURCE output physical identity unchanged')\n    original_source_process=source_report['original_process']\n    need(json.loads(bound[source_root/'process/runner.json'])==original_source_process,\n         'exact original SOURCE process body')\n    need(original_source_process['exit_code']==0 and original_source_process['stdout_EOF']\n         and original_source_process['stderr_EOF'] and original_source_process['stderr_bytes']==0\n         and not any(original_source_process.get(k) for k in\n             ('forced_cleanup','execution_error','cleanup_errors','running_descendants_after_cleanup')),\n         'whole original SOURCE child terminal')\n    for stream in ('stdout','stderr'):\n        raw=bound[source_root/('process/runner.'+stream)]\n        need(len(raw)==original_source_process[stream+'_bytes']\n             and pin(raw)['sha256']==original_source_process[stream+'_sha256'],'full SOURCE stream')\n",
+      "count": 1
+    },
+    {
+      "after": "actual=reader.module(REPO).bind(OUT/'native',2393,PREFIX)",
+      "before": "actual=reader.bind(OUT/'native',2393,PREFIX,REPO)",
+      "count": 1
+    }
+  ],
+  "exact_reader_file_unchanged": {
+    "bytes": 4253,
+    "git_blob_sha1": "76be45977c133634f6001b662cd6ef913bcdcac5",
+    "sha256": "56ad1e38ad9e338fc50c203a86079c12e5a55bd411a5bf665b0ac85e9cfd7db0"
+  },
+  "native_executed": false,
+  "original25_sources_and_source_lock_physical_unchanged": {
+    "compose.py": {
+      "identity": {
+        "bytes": 8931,
+        "git_blob_sha1": "76efc80d60b33ba95e682fcc3632b01834a47d5c",
+        "sha256": "fe4491e4360bcb3aba57c1a5843e747802145e2249808d99823e2d29b86f19b1"
+      },
+      "physical": [
+        39,
+        12570,
+        33188,
+        1,
+        8931,
+        1797369753626110315,
+        1797369753626110315
+      ]
+    },
+    "generated-v1/aggregate.hepta": {
+      "identity": {
+        "bytes": 7436812,
+        "git_blob_sha1": "bc4be021d402e40c36e74bd778346fd2c09c0ec4",
+        "sha256": "08133c683273462ef095fa0bbdb82dbd076fa7a50527ba4eb4a9b2dae41dd892"
+      },
+      "physical": [
+        39,
+        12575,
+        33188,
+        1,
+        7436812,
+        1797369772612464616,
+        1797369772612464616
+      ]
+    },
+    "generated-v1/authored/command.hepta": {
+      "identity": {
+        "bytes": 911,
+        "git_blob_sha1": "9e1da721cd58944ace679ea9f2ca91e96fcf4ebd",
+        "sha256": "157130b678540cbd51804bbffaa6bc9bc733a615151864f5425f5e07c9692a7b"
+      },
+      "physical": [
+        39,
+        12578,
+        33188,
+        1,
+        911,
+        1797369772619976808,
+        1797369772619976808
+      ]
+    },
+    "generated-v1/authored/rankn_select_scatter60006_base_admit.hepta": {
+      "identity": {
+        "bytes": 4036,
+        "git_blob_sha1": "ce69460fabca079131eaa705d46a02e8ad337388",
+        "sha256": "f4bfbb00afbe1ac89a36d091736e74a9eba8eaa609e0f8fd55c4db334581698e"
+      },
+      "physical": [
+        39,
+        12579,
+        33188,
+        1,
+        4036,
+        1797369772620029923,
+        1797369772620029923
+      ]
+    },
+    "generated-v1/authored/rankn_select_scatter60006_tensor.hepta": {
+      "identity": {
+        "bytes": 3689,
+        "git_blob_sha1": "5a72dffdd4fb19e42f6890d54e462fb411982e91",
+        "sha256": "bb9a59c9909266f23796546ac654ef129953eeb3de3fa74ac44549ec110f9885"
+      },
+      "physical": [
+        39,
+        12580,
+        33188,
+        1,
+        3689,
+        1797369772620054142,
+        1797369772620054142
+      ]
+    },
+    "generated-v1/authored/rankn_slice_scatter60007_command.hepta": {
+      "identity": {
+        "bytes": 4501,
+        "git_blob_sha1": "33bab05a063f9e7988a11cd17d61ab41a367e196",
+        "sha256": "f4da1e3a1f8cfb3596a9a17b873403004fccd290eff396b46f0ca503d3555f24"
+      },
+      "physical": [
+        39,
+        12584,
+        33188,
+        1,
+        4501,
+        1797369772620202563,
+        1797369772620202563
+      ]
+    },
+    "generated-v1/authored/rankn_slice_scatter60007_emit_response.hepta": {
+      "identity": {
+        "bytes": 895,
+        "git_blob_sha1": "c5e01566eb0f7afb8d5041383c5ceb81c0e9f3ad",
+        "sha256": "e696c74792c8ec968d2cd2d9ed6ba2a264606a53df00266d35c2782627534e57"
+      },
+      "physical": [
+        39,
+        12585,
+        33188,
+        1,
+        895,
+        1797369772620226160,
+        1797369772620226160
+      ]
+    },
+    "generated-v1/authored/rankn_slice_scatter60007_fill.hepta": {
+      "identity": {
+        "bytes": 2612,
+        "git_blob_sha1": "8d714d9906ddefdfb599086c6558c421a8113e2b",
+        "sha256": "772bc5ec8876c486428917c323f9e37ff8f50bd13792d88c2170e244846322ef"
+      },
+      "physical": [
+        39,
+        12582,
+        33188,
+        1,
+        2612,
+        1797369772620129815,
+        1797369772620129815
+      ]
+    },
+    "generated-v1/authored/rankn_slice_scatter60007_previous_command.hepta": {
+      "identity": {
+        "bytes": 947,
+        "git_blob_sha1": "6a11ecd66461de4fd300b51d9b794290203d157e",
+        "sha256": "6eff7a7091a337301ef3d4fb249c8c40b2c13c6b1f07c40d4e557d13c53cd047"
+      },
+      "physical": [
+        39,
+        12586,
+        33188,
+        1,
+        947,
+        1797369772620244129,
+        1797369772620244129
+      ]
+    },
+    "generated-v1/authored/rankn_slice_scatter60007_shape_match.hepta": {
+      "identity": {
+        "bytes": 1581,
+        "git_blob_sha1": "41b440d9813e64cae1ed93d5873c45e1518095ea",
+        "sha256": "1e5f636bf3a6a23d89cb7e6dac4aa7ece6726321cc022c314bd95722cb5564d1"
+      },
+      "physical": [
+        39,
+        12581,
+        33188,
+        1,
+        1581,
+        1797369772620108818,
+        1797369772620108818
+      ]
+    },
+    "generated-v1/authored/rankn_slice_scatter60007_tensor.hepta": {
+      "identity": {
+        "bytes": 5323,
+        "git_blob_sha1": "a613689f77dcdca12711c54763f21368422fd0f0",
+        "sha256": "d005d7f3a4c6ed53b680a88fd91a7807b85bb4b3a4e759ecb7883d95eb980105"
+      },
+      "physical": [
+        39,
+        12583,
+        33188,
+        1,
+        5323,
+        1797369772620148641,
+        1797369772620148641
+      ]
+    },
+    "generated-v1/source-report.json": {
+      "identity": {
+        "bytes": 3508,
+        "git_blob_sha1": "a119bdb01f2659a3e29770f8103579f48c889cd1",
+        "sha256": "75e50c14752311faa7b09d3c4de93390a754fc358cc18510cf5fe2ab3bcb3e34"
+      },
+      "physical": [
+        39,
+        12577,
+        33188,
+        1,
+        3508,
+        1797369772619943972,
+        1797369772619943972
+      ]
+    },
+    "generated-v1/whole-inverse.json": {
+      "identity": {
+        "bytes": 711890,
+        "git_blob_sha1": "cbd403df3a6b14a865e825b33efb75d7cf14b043",
+        "sha256": "2ebe79f293e2c23b74dcd174a8e885d87f8c8aee74ecc163a259c1d23e41dcd8"
+      },
+      "physical": [
+        39,
+        12576,
+        33188,
+        1,
+        711890,
+        1797369772619463878,
+        1797369772619463878
+      ]
+    },
+    "inputs/ancestor2387.hepta": {
+      "identity": {
+        "bytes": 7420722,
+        "git_blob_sha1": "17a1ae4f7099c4878c27105e604e8715aa3c6bff",
+        "sha256": "741f0cba373884735f6324eac63e0288c57783d8df207b858312662baf735d5b"
+      },
+      "physical": [
+        39,
+        18794,
+        33188,
+        1,
+        7420722,
+        1797370164299022082,
+        1797370164299022082
+      ]
+    },
+    "inputs/select_scatter2387.hepta": {
+      "identity": {
+        "bytes": 7420955,
+        "git_blob_sha1": "806a554770ce3d90a588411eabe1efc9856610fc",
+        "sha256": "a3db78b30af433974d357309e38810144ea5c16c607f892eff353436f8073df0"
+      },
+      "physical": [
+        39,
+        18795,
+        33188,
+        1,
+        7420955,
+        1797370164337860153,
+        1797370164337860153
+      ]
+    },
+    "inputs/slice_scatter2393.hepta": {
+      "identity": {
+        "bytes": 7436579,
+        "git_blob_sha1": "7ac3fec4bf85fe420970b1afba351545be4e5c09",
+        "sha256": "943f9cae27d9798a520ec6b5ff8839f921a8d6837a919640f263d4b480982266"
+      },
+      "physical": [
+        39,
+        18796,
+        33188,
+        1,
+        7436579,
+        1797370164493000167,
+        1797370164493000167
+      ]
+    },
+    "repository/tests/current_runtime_process.py": {
+      "identity": {
+        "bytes": 9586,
+        "git_blob_sha1": "d4341ebeaea9423433f92b1ea19807445a843724",
+        "sha256": "36e3432deac48085ba0586c85547cee8432d1533c5915238db2439b43dbca523"
+      },
+      "physical": [
+        39,
+        18799,
+        33188,
+        1,
+        9586,
+        1797370164520481617,
+        1797370164520481617
+      ]
+    },
+    "repository/tools/current_runtime/integrated_is_set_to1317_v1/build_portable.py": {
+      "identity": {
+        "bytes": 18770,
+        "git_blob_sha1": "756e9c48354559a6409340f8c488c0372f64db6e",
+        "sha256": "6515caba66bbe7fd7c69573f25a0161603ceb8bb4209c829118e07c85645fead"
+      },
+      "physical": [
+        39,
+        18804,
+        33188,
+        1,
+        18770,
+        1797370164521307846,
+        1797370164521307846
+      ]
+    },
+    "repository/tools/current_runtime/integrated_is_set_to1317_v1/owners.hepta": {
+      "identity": {
+        "bytes": 19708,
+        "git_blob_sha1": "7b6681a65640bdf984fa0870c093929270ca3b47",
+        "sha256": "eaa78a22dd04e10a534c02257a8f196e3bc6f721b86e6cd41fbea1f09f0bee1e"
+      },
+      "physical": [
+        39,
+        18806,
+        33188,
+        1,
+        19708,
+        1797370164522015468,
+        1797370164522015468
+      ]
+    },
+    "repository/tools/current_runtime/integrated_is_set_to1317_v1/partition_portable.py": {
+      "identity": {
+        "bytes": 6372,
+        "git_blob_sha1": "3c017e8d94bf7176293b85f3b6cede61ee9d26b7",
+        "sha256": "ecade981c0a02e9f4588a8491e84da01d9b8a2a674372b53a9b64461caea52de"
+      },
+      "physical": [
+        39,
+        18803,
+        33188,
+        1,
+        6372,
+        1797370164521012623,
+        1797370164521012623
+      ]
+    },
+    "repository/tools/current_runtime/integrated_is_set_to1317_v1/rng03.hepta": {
+      "identity": {
+        "bytes": 23515,
+        "git_blob_sha1": "bd552c2a9b063d5b4f77b20571647cb2273adeb8",
+        "sha256": "7c32981c916bc277e16221cce1c3dd2381ce0018642e21b20836d861cf585865"
+      },
+      "physical": [
+        39,
+        18805,
+        33188,
+        1,
+        23515,
+        1797370164521737421,
+        1797370164521737421
+      ]
+    },
+    "review/check_typed.js": {
+      "identity": {
+        "bytes": 4663,
+        "git_blob_sha1": "136dfca0e9953c31a797a1a7084733b560fde9fd",
+        "sha256": "181d1787ed14003d3c9cf5521c803a10deac906eff573324b2b8041327c13615"
+      },
+      "physical": [
+        39,
+        18808,
+        33188,
+        1,
+        4663,
+        1797370164522250391,
+        1797370164522250391
+      ]
+    },
+    "review/run_typed.cjs": {
+      "identity": {
+        "bytes": 2531,
+        "git_blob_sha1": "f4174364a038769a2ff57f7542d538ca41e6d12b",
+        "sha256": "a9806979f0d1bb163ace52c7f91f6ec2dfb53c26af0811c08480a6d6380f2489"
+      },
+      "physical": [
+        39,
+        18809,
+        33188,
+        1,
+        2531,
+        1797370164522492874,
+        1797370164522492874
+      ]
+    },
+    "review/typed-runner-inverse.json": {
+      "identity": {
+        "bytes": 6448,
+        "git_blob_sha1": "9face5b0049f2c4167fb452f91e46ec0ffaadc70",
+        "sha256": "dd335091ed8af1b61e478547a6b9ca7440fe457e6ef778a9540e7ac8322a8db0"
+      },
+      "physical": [
+        39,
+        18810,
+        33188,
+        1,
+        6448,
+        1797370164522923966,
+        1797370164522923966
+      ]
+    },
+    "source-lock.json": {
+      "identity": {
+        "bytes": 6829,
+        "git_blob_sha1": "00d692178815238a76cd4ed63facd404acfe4e88",
+        "sha256": "5480d6ab096ae6c2ef882a516b22ebc75a88d8d212246f4e95f036c83f5b1aae"
+      },
+      "physical": [
+        39,
+        18811,
+        33188,
+        1,
+        6829,
+        1797370164709930304,
+        1797370164709930304
+      ]
+    },
+    "source_gate.py": {
+      "identity": {
+        "bytes": 8483,
+        "git_blob_sha1": "78fed0f2592d2d4d033fa41e5ec6e2c39d8d3c88",
+        "sha256": "acc363112f33ea2274739eb2ab5b80d5e95770e34afe2a0b89878bffd3264b3e"
+      },
+      "physical": [
+        39,
+        18782,
+        33188,
+        1,
+        8483,
+        1797370093660987822,
+        1797370093660987822
+      ]
+    }
+  },
+  "reader_entry": "original unchanged43 module(repository).bind(directory,2393,combined_scatter2393_v1)",
+  "reader_predicates_unchanged": true,
+  "schema": "heptatorch.combined-scatter2393.cold-source-inverse.v1",
+  "whole_inverse": true,
+  "wrapper_image_identity_rebound_only_by_explicit_new_controller_constants": true
+}
