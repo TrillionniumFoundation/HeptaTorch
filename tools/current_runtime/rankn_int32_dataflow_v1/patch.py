@@ -9,8 +9,8 @@ import stat
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 CURRENT = ROOT / "tools/current_runtime"
-PARENT_FUNCTIONS = 2354
-LEDGER_SHA = "8fa63d26d1db32417244d66ebdc562ea2facdcfb5b90f7034fd7fc0ac4531833"
+PARENT_FUNCTIONS = 2357
+LEDGER_SHA = "d3ccc8bbc06a0d9ac4bb3c78d9c4566f9894080be9717d69634a0302f917198d"
 KERNEL_SHA = "5c56680f4b297cbcdd004bf5cc000efc5ec93b9cf0751cecdf027b31635ee7de"
 MODULES = {
     "dual_autograd_v1/compose.py": "556423f7d28ef7beb458bb9f30d80c647f7fcbd4f112f357c4008182b170c5b3",

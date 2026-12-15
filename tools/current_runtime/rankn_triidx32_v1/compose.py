@@ -12,14 +12,15 @@ HERE = Path(__file__).resolve().parent
 CURRENT = HERE.parent
 PARENT = "42a223174a489bc6e87850ac3c4601805cc9ba7e5bf9412012e7e89e6be2e450"
 PARENT_FUNCTIONS = 2313
-FUNCTIONS = 2320
+FUNCTIONS = 2323
 OPCODE = 60015
 LEDGER_SHA = "3dc5fd1bba55ce991e30e72f444168914738a0af2fddd18e9d8515aeb0112048"
 KERNEL_SHA = "d4fc2d931ba14ec1c6e9ed33a6479ff06ce48822c24468a6878e1543260681bc"
-SCOPED_SHA = "9eeb19fd160e8254f3d317fd7f5db2ccf737ed135bcb41da72103c7923ca0f3f"
+SCOPED_SHA = "d740a907524b6e501834d21850ff335bb20b73fb1a8c91b56d2ec3103efa65c2"
 NAMES = ("rankn_triidx32_fill", "rankn_triidx32_tensor", "rankn_triidx32_command",
          "rankn_triidx32_emit_response")
-SCOPED = ("rankn_triidx32_typed_descriptor", "rankn_triidx32_make_descriptor")
+SCOPED = ("rankn_triidx32_typed_descriptor", "rankn_triidx32_make_descriptor",
+          "rankn_triidx32_valid", "rankn_triidx32_retained_publish", "rankn_triidx32_publish")
 FALLBACK = "rankn_triidx32_previous_command"
 
 
@@ -79,7 +80,7 @@ def compose(parent):
     added, private = previous.functions(kernels), previous.functions(scoped)
     need(tuple(added) == NAMES and b"".join(added.values()) == kernels
          and tuple(private) == SCOPED and b"".join(private.values()) == scoped,
-         "entire four authored kernels and two scoped original constructors")
+         "entire four authored kernels and five scoped original constructor/publication functions")
     need(tuple(previous.functions(router)) == ("command",), "one whole new dispatcher")
     need(not (set(NAMES) | set(SCOPED) | {FALLBACK}) & set(before), "all new names vacant")
     collisions = [name for name, body in before.items() if ("command" in name or "dispatch" in name)
@@ -90,8 +91,51 @@ def compose(parent):
     scoped_make = before["rankn_make_descriptor"].replace(
         b"fn rankn_make_descriptor(", b"fn rankn_triidx32_make_descriptor(", 1).replace(
         b'{"function":"typed_descriptor"}', b'{"function":"rankn_triidx32_typed_descriptor"}', 1)
-    need(scoped == scoped_typed + scoped_make,
-         "whole original constructors preserved except explicit private names and call")
+    scoped_make = scoped_make.replace(
+        b'{"function":"publish_tensor"}', b'{"function":"rankn_triidx32_publish"}', 1)
+    scoped_valid = before["valid"].replace(
+        b"fn valid(", b"fn rankn_triidx32_valid(", 1)
+    scoped_retained = before["retained_publish_original"].replace(
+        b"fn retained_publish_original(", b"fn rankn_triidx32_retained_publish(", 1).replace(
+        b'{"function":"valid"}', b'{"function":"rankn_triidx32_valid"}', 1)
+    scoped_publish = before["publish_tensor"].replace(
+        b"fn publish_tensor(", b"fn rankn_triidx32_publish(", 1).replace(
+        b'{"function":"valid"}', b'{"function":"rankn_triidx32_valid"}', 1).replace(
+        b'{"function":"retained_publish_original"}',
+        b'{"function":"rankn_triidx32_retained_publish"}', 1)
+    need(scoped == scoped_typed + scoped_make + scoped_valid + scoped_retained + scoped_publish,
+         "all complete original constructors and both publication layers preserved except private names and calls")
+    publication_originals = {
+        "valid": (692, "c000e0c516eb395221d6421ce5acac12d1357c46bfa3822ec2fbaefbb9598f94"),
+        "retained_publish_original": (5203, "c3b5236da6ac77640c81cc6f6a4a1778a7bb1f5bee3bec15215ac5d0690198b0"),
+        "publish_tensor": (1732, "70d58608335c6ef51adb51cc3258dd35034ff9aafa036756c4b10297fd1dc227"),
+    }
+    for name, (size, expected) in publication_originals.items():
+        need(identity(before[name]) == dict(bytes=size, sha256=expected),
+             "complete actual2313 publication function: " + name)
+    scoped_inverses = {}
+    for old_name, new_name, edits in (
+        ("typed_descriptor", "rankn_triidx32_typed_descriptor", ()),
+        ("rankn_make_descriptor", "rankn_triidx32_make_descriptor", (
+            (b'{"function":"typed_descriptor"}', b'{"function":"rankn_triidx32_typed_descriptor"}'),
+            (b'{"function":"publish_tensor"}', b'{"function":"rankn_triidx32_publish"}'))),
+        ("valid", "rankn_triidx32_valid", ()),
+        ("retained_publish_original", "rankn_triidx32_retained_publish", (
+            (b'{"function":"valid"}', b'{"function":"rankn_triidx32_valid"}'),)),
+        ("publish_tensor", "rankn_triidx32_publish", (
+            (b'{"function":"valid"}', b'{"function":"rankn_triidx32_valid"}'),
+            (b'{"function":"retained_publish_original"}', b'{"function":"rankn_triidx32_retained_publish"}'))),
+    ):
+        all_edits = ((("fn " + old_name + "(").encode(), ("fn " + new_name + "(").encode()),) + edits
+        restored = private[new_name]
+        for original_part, current_part in reversed(all_edits):
+            need(restored.count(current_part) == 1, "one complete private inverse: " + new_name)
+            restored = restored.replace(current_part, original_part, 1)
+        need(restored == before[old_name], "every original private function byte recovered: " + old_name)
+        scoped_inverses[new_name] = dict(original_name=old_name,
+            original=identity(before[old_name]), derived=identity(private[new_name]),
+            edits=[dict(before=a.decode(), after=b.decode(), count=1) for a,b in all_edits],
+            complete_original_function_inverse=True)
     changed, proofs = parent_raw, {}
     for name, row in ledger["files"].items():
         body = before[name]
@@ -118,7 +162,7 @@ def compose(parent):
     candidate = changed.replace(before["command"], router, 1) + tail
     after = previous.functions(candidate)
     need(len(after) == FUNCTIONS and set(after) == set(before) | set(NAMES) | set(SCOPED) | {FALLBACK},
-         "exact complete2320 function inventory")
+         "exact complete2323 function inventory")
     changed_names = {n for n in before if before[n] != after[n]}
     need(changed_names == set(ledger["files"]) | {"command"},
          "all other inherited functions byte-identical")
@@ -141,7 +185,8 @@ def compose(parent):
                  "rankn_triidx60012_span", "rankn_triidx60012_fill", "rankn_triidx60012_tensor",
                  "rankn_triidx60012_command", "rankn_triidx60012_emit_response",
                  "rankn_created_result", "rankn_flip_rawbool_store", "rankn_make_descriptor",
-                 "scalar_previous_typed_descriptor", "typed_load", "typed_store", "rankn_read_values"):
+                 "scalar_previous_typed_descriptor", "typed_load", "typed_store", "rankn_read_values",
+                 "publish_tensor", "retained_publish_original", "retained_row", "rankn_previous_valid"):
         need(after[name] == before[name], "unchanged complete existing constructor/storage helper: " + name)
     capture(Path(__file__).resolve())
     for path, fact in captured.items():
@@ -152,7 +197,10 @@ def compose(parent):
         complete_parent_inverse=True, changed_parent_functions=sorted(changed_names),
         unchanged_parent_functions=PARENT_FUNCTIONS-len(changed_names),
         added_functions=[*NAMES,*SCOPED,FALLBACK], type_hook_inverses=proofs,
-        complete_original_scoped_constructors_preserved=True, opcode=OPCODE, version=1,
+        complete_original_scoped_constructors_preserved=True, scoped_function_inverses=scoped_inverses,
+        complete_original_publication_predicates_preserved=True,
+        complete_original_publication_layers=2, global_legacy_valid_dtype7_refusal_preserved=True,
+        opcode=OPCODE, version=1,
         dtype_id=7, dtype_width=4, output_rank=2, output_pair_limit=8388608,
         coordinate_counters="explicit 32-bit wrap; signed64 comparisons match pinned CPU index_t",
         original_I64_opcode60012_source_unchanged=True, legacy_dtype7_factories_refused=True,

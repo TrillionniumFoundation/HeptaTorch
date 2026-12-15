@@ -95,6 +95,16 @@ def check():
     build_body, build_proof = builder.derive()
     ast.parse(build_body, filename="complete-original-cold-builder:int32")
     need(build_proof["whole_original_source_inverse"], "complete original two-cold-build source")
+    composer = load(current / "compose.py", "int32_current_source_function_count")
+    bound_verifier = ast.parse(read(HERE / "verify.py"))
+    bindings = [node for node in ast.walk(bound_verifier)
+        if isinstance(node, ast.Compare) and len(node.ops) == len(node.comparators) == 1
+        and isinstance(node.ops[0], ast.Eq) and isinstance(node.left, ast.Subscript)
+        and isinstance(node.left.value, ast.Name) and node.left.value.id == "value"
+        and isinstance(node.left.slice, ast.Constant) and node.left.slice.value == "functions"]
+    need(len(bindings) == 1 and isinstance(bindings[0].comparators[0], ast.Constant)
+         and bindings[0].comparators[0].value == composer.FUNCTIONS,
+         "the fixed numerical source/ELF binding must match the complete candidate function count")
     for path in current.iterdir():
         if path.is_file():
             read(path)

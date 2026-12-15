@@ -35,9 +35,10 @@ the complete receiving-source inverse. Every other receiving function remains
 byte-identical and in its original order.
 
 The source-only entry checks both original and derived SSA for all four
-functions. Its receiving patch helper requires the entire2354 function
+functions. Its receiving patch helper requires the entire2357 function
 population, exact Int32 storage and legacy-guard bodies, the original truth
-helper, and unchanged complete callable signatures/effects. The full
+helper, all three complete scoped publication helpers, and unchanged complete
+callable signatures/effects. The full
 receiving composer must separately reconstruct every ancestor and re-run
 its complete original inverse before applying this layer.
 

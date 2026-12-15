@@ -5,7 +5,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 ORIGINAL = HERE.parent / "rankn_triangle_indices_v1/build.py"
 ORIGINAL_SHA = "549508e11f4fc523a0ff6dfd2ff15f4eda682d646f5967ed1928e1b45f944e37"
-DERIVED_SHA = "ff41c9fac5912fd4efb2fde8292adee7481bf20fb179c801b321ce1d00169207"
+DERIVED_SHA = "5cac13ab9faa601535b66f124e372bb47ac07d6d0f9f4df61980d862846773b6"
 EDITS = [
     [
         "\"\"\"Compose the fixed shared 2305 parent and cold-build native triangular indices twice.\"\"\"",
@@ -53,11 +53,11 @@ EDITS = [
     ],
     [
         "admission[\"functions\"] == count and count > 2305",
-        "admission[\"functions\"] == count and count == 2320"
+        "admission[\"functions\"] == count and count == 2323"
     ],
     [
         "\"--owners\", partition / \"owners.hepta\", \"--name\", \"rankn-triangle-indices2305-v1\",",
-        "\"--owners\", partition / \"owners.hepta\", \"--name\", \"rankn-int32-triangle-indices2320-v1\","
+        "\"--owners\", partition / \"owners.hepta\", \"--name\", \"rankn-int32-triangle-indices2323-v1\","
     ],
     [
         "\"--prefix\", \"hiatriidx\",",
