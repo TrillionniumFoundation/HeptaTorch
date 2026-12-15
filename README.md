@@ -8,6 +8,7 @@ HeptaTorch 使用 HIA 实现张量、存储、视图、梯度、随机数和参�
 
 | 路径 | 已完成的实际工作 | 尚待完成 |
 | --- | --- | --- |
+| [默认270组真实返回状态入口](.github/workflows/public-sgd-default270-v1.yml) | [24份生产源和完整原检查](evidence/public-sgd-default270-source-v1/README.md)：原267程序／281帧／14拒绝保持，三SGD消费者接真实状态。原170输入／109 AST／17 shell实际通过；ROOT核43283816字节当前输入、24完整正文及19＋1＋4＋1整逆。 | 需自身实际2090 SOURCE＋双38／120、270原生子进程、官方63值与完整pure重放；原64866 UNKNOWN和283失败保持，0 Version例外。其他34组、F64、默认替代及完整合同不转移。 |
 | [Saved AD叶60001同次20例正式入口](.github/workflows/typed-saved-adleaf60001-native20.yml) | [11源和全部原检查](evidence/typed-saved-adleaf60001-native20-source-v1/README.md)：原79输入44606679字节／39 AST／19 shell／31生成源／2拒绝实际通过；ROOT再复现31源、11整逆＋7局部逆及81触发，119输入45636706字节绑定。原20例数值、Owner、Version及梯度比较保持。 | 新入口须自身实际SOURCE＋双39／123＋ELF＋native20／pure／官方20严格比较；父cold及已有0差异记录不转移。主线合入、默认替代和完整合同保持开放。 |
 | [官方AD叶20实际结果与60001严格比较](evidence/typed-saved-adleaf235-official20-and-60001-comparison-v1/README.md) | 原49524736400／152473214004实际SUCCESS。ROOT重放125成员／95正文和未改原reader，原proof逐字一致；再恢复823 native原件并全800输入重放，20例／45390字段／5165四向关系／1030梯度观测0差异。全部1320帧／4220 Owner／620控制保持。 | 这是已有独立记录的有限跨实现比较；新同次SOURCE＋双39／123＋ELF正式整合须自身运行。未本地恢复12567安装正文、未请求909MB primary，不转完整SavedVariable或PyTorch资格。 |
 | [公共SGD生命周期v2官方参考入口](.github/workflows/public-sgd-owned-state-reference-v2.yml) | [25份独立源及完整原件](evidence/public-sgd-owned-state-reference-v2/README.md)：旧八字段体不变，新十字段与十二项Tensor原记录严格校验。ROOT实际重生成22源逐字一致，2合法＋18拒绝、36物理输入／24 AST／15步骤／11 shell通过；60当前输入3044199字节及三精确触发器排除通过。 | 新官方24＋五组288步／591快照与独立pure待push实际；不归一Version／身份／Saved异常。默认三组消费者另行接入，原283和64866 UNKNOWN保持，未转完整合同资格。 |
