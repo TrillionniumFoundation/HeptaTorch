@@ -1,0 +1,9 @@
+# Complete88 physical gate in progress
+
+The complete original88 reference (80 supported/8 native-domain boundaries) passed the independent integer IEEE/full17 model, including every mixed-parent edge map, 500 supported backward steps, 6924 actual full17 snapshots, and the stale-view reference-success rows. The actual authority and full model output are retained here.
+
+The new physical gate uses an explicit whole-source derivation of the unchanged221 gate. Original full Owner witnesses, all eight tables, complete Tensor/Storage/Version/geometry and raw-byte comparisons, first gradient publication, accumulation Version, clear, late rollback and final release predicates remain. New graph closure follows each declared immediate parent, admits only the exact two creator tags, requires canonical singleton strides, verifies shared-leaf reference counts, and checks both217/220 depth8→9 refusals. Old217/218/220/221 session guard refusals remain.
+
+The first full88 coordinator H1a279e7b8b1-10ced-1d852 failed with actual ENOSPC while saving the complete before-build binding, before launching native88. Its original report and authoritative exit120 are preserved. No native failure is inferred. The source files and existing /data artifacts remain unchanged. A new independent root-filesystem coordinator, H1a279ea3432-10ced-1d866, uses the same producers/image/reference and explicit ≥12GiB initial plus ≥8GiB per-case capacity guards.
+
+At this source commit the native88 and pure replay are pending. Full126 cold-artifact, parent527, complete source inverses, and fixed private17482 reference readers execute before and after native. All original execution and Owner producers are included under frozen/ and byte pinned. No original148 inputs or labels are changed. No final runtime qualification or whole-PyTorch completion is claimed.

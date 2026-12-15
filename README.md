@@ -1,5 +1,52 @@
 # HeptaTorch
 
+## Shared triangular and captured-training image (2026-12-15)
+
+The **2305-function HIA image** combines the corrected six-dtype rank-N
+`tril`/`triu` implementation with captured optimizer state handling. On one
+exact new source and executable, all 4,944 triangular cases, all 120 original
+functional SGD cases, all 96 original captured-exception cases, and 12 real
+allocation-failure/recovery sessions pass. The unchanged captured gate checks
+960 reference events and 72 caught exceptions, including their partial state
+effects; its complete Owner replay reads 23,596 snapshots.
+
+Both declared local build routes produce identical source and native artifacts.
+The final post-execution reader checks 1,020 complete files and 28 original
+reports. [The shared-image record](reports/triangle_captured2305_v1/README.md)
+retains the exact inputs, raw gate reports, and remaining acceptance work.
+Its independent full-history cold CI and remaining original training gates
+are being completed separately.
+
+The independent **triangular2275** CI has also completed successfully, including
+fresh actual-Torch references, all 4,944 native cases, complete raw replay, and
+private-environment/build rechecks. [Run 49565876832](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/49565876832)
+and its [full original-byte record](reports/rankn_triangle2275_v1/independent-ci.json)
+retain all 77,193 archive members. Whole-PyTorch acceptance remains HOLD.
+
+## Native rank-N triangular operators (2026-12-15)
+
+The new HIA `tril`/`triu` extension passes all **4,944 frozen actual-Torch
+comparisons** on its exact newly built native image: 4,836 successful outputs
+and 108 rank refusals. Its six-dtype, rank2–64 scope includes strided, aliased
+and empty inputs and both signed64 diagonal extremes. Every result has
+independent contiguous Storage and Version state.
+
+The complete execution includes 36,145 frames, 34,367 whole-Owner observations
+and 4,978 rollback frames. The separate pure reader checks all 74,604 retained
+files and reconstructs 24,023,357,808 logical Owner bytes. Two application cold
+builds have all 130 artifacts identical; every bound build input is rechecked
+after execution. The first CI exposed a real noncanonical-Bool normalization
+bug. Its original failure is retained, and the correction passes the unchanged
+population and predicates.
+
+[The qualification and original reports](reports/rankn_triangle2275_v1/README.md)
+bind the complete HIA source to `b7e8290af670f764eadc12eb4359f164e88edb7b1e4eedce4bd90d1809e3f611`
+and the executable to `31c78c6eaf7506bf0b3b5e3e7422d4aa7ecafa2ae0445dd36d1033a66d508e32`.
+This **triangular2275** image differs from the **SGD weight-decay2275** image
+below. It is an opt-in extension of the complete2269 training source; its
+ancestor training regression, backward/out/in-place variants and default
+promotion have separate gates. Whole-PyTorch acceptance remains HOLD.
+
 ## Current HIA training integration (2026-12-15)
 
 The combined **2269-function HIA application** passes complete declared typed
@@ -1306,3 +1353,7 @@ The [three-suite index](reports/common2019_reductions68_v1/qualification.json) l
 ### Guarded2191 complete layout — independent CI passed
 
 [Official run 49546739070](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/49546739070) succeeded on `a597432953ba9bbc162b9f19ee2729b184806814`: two complete cold builds, 7050 native matrix cases, 6912 fresh actual Torch references, full Owner replay, original controls, isolation8 and integration36. Both new builds reproduce ELF `7e9d7b59fb7c4da0d5eba593da4ee8758b85cac98f495a202c88d4cfce443c18`. The finalized artifact is `16885238581` (1255686067 bytes), with its exact official digest and complete job log retained in [the independent CI record](reports/unified2191_layout_ci_v1/README.md). This bounded gate adds no original35 cases and leaves mixed 217/220 autograd and full PyTorch parity as separate gates.
+
+## Original Cat4, metadata10 and AsStrided16 on current2019
+
+All **30 original cases across three groups** passed on the exact 2019-function image `babf7da52f792343832492dd0e0134bf879a04d29e268cc67dcc3d630268584c`: 2,715 native frames, complete original numerical/metadata/Owner readers and all 117 build artifacts rechecked before and after. The original 16 AsStrided cases include 10,272 assertions and 21,892 exact words. [The qualification](reports/common2019_original30_v1/README.md) retains all six inverse-checked admission adaptations and [1,939 original evidence files](evidence/common2019-original30-complete), including the actual Git publication streams and preparation failures. These original35 groups use fixed historical observed references; fresh Torch and independent CI are separate gates.
