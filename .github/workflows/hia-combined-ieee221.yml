@@ -1,0 +1,233 @@
+name: Complete current2345 IEEE221 successor domain across all148 original slots
+on:
+  push:
+    branches:
+      - main
+      - hia/continuation-20261215
+    paths:
+      - .github/workflows/hia-combined-ieee221.yml
+      - tests/combined_ieee221_v1/**
+      - tests/typed_backward_chain_v1/**
+      - tests/typed_backward_ieee_v1/**
+      - tests/combined_legacy221_v1/build_bridge.py
+      - tests/combined_legacy221_v1/source-lock.json
+      - tests/nested_options_logical_v1/binding.py
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hia-combined-ieee221-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  cold-build-and-complete-current148:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    env:
+      ATEN_CPU_CAPABILITY: avx2
+      OMP_NUM_THREADS: "1"
+      MKL_NUM_THREADS: "1"
+      OPENBLAS_NUM_THREADS: "1"
+      PYTHONDONTWRITEBYTECODE: "1"
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Check out current complete constructors and original numerical gates
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+          filter: blob:none
+          sparse-checkout: |
+            tools
+            tests
+            compatibility
+            validation
+            .github/workflows
+
+      - name: Check out the pinned HIA compiler source
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: f33d8da316de8fdf27b504371f1a5310997ff548
+          path: .toolchain/hepta
+          persist-credentials: false
+          fetch-depth: 1
+          filter: blob:none
+          sparse-checkout: |
+            hepta
+            tools
+            examples/hia_bootstrap
+            docs
+
+      - name: Verify every adapter and full original source inverse before reconstruction
+        run: |
+          set -euo pipefail
+          python3.12 -I -S -B - <<'PY'
+          import hashlib
+          from pathlib import Path
+          pins = {
+              "tests/combined_ieee221_v1/support.py": "dc49dcdd092f1a749c9f7a31ebb3bd6fd5f58295415432df792b220210d567c0",
+              "tests/combined_ieee221_v1/source-edits.json": "26d91edbaa7f3fa64116785685656854b64279ce57b2b47bec2aed11162eba88",
+              "tests/combined_ieee221_v1/derive.py": "dce4fec6ec86ec4f2da4e73717e1e31945f1caa3eeccfc0e3768bf7c07b236ec",
+              "tests/combined_ieee221_v1/prepare.py": "bb29bac53dfa5f52bad62374cd3226a6038b2dee8314eb207a643882a275c4d5",
+              "tests/combined_ieee221_v1/run.py": "e65cccc80727ac0ecbf4591acb7b72e1a85594adf7f23ed3498b513e91b75603",
+              "tests/combined_ieee221_v1/check.py": "36e439505fecfe76bd30a1083118b91aada79516f7f921c8c47bf96563179651"
+          }
+          for name, expected in pins.items():
+              raw = Path(name).read_bytes()
+              assert hashlib.sha256(raw).hexdigest() == expected, name
+              if name.endswith(".py"):
+                  compile(raw, name, "exec", dont_inherit=True, optimize=0)
+          print("PASS_COMPLETE_CURRENT_IEEE221_ADAPTER_IDENTITIES")
+          PY
+          python3.12 -I -S -B tests/nested_options_logical_v1/preflight.py --output "$RUNNER_TEMP/hia-combined-ieee221/evidence/source-preflight.json"
+          python3.12 -I -S -B tests/combined_ieee221_v1/check.py --output "$RUNNER_TEMP/hia-combined-ieee221/evidence/current-domain-source-controls.json"
+          python3.12 -I -S -B tests/combined_ieee221_v1/prepare.py --source-only
+          root="$RUNNER_TEMP/hia-combined-ieee221"
+          mkdir -p "$root/evidence"
+          git rev-parse HEAD > "$root/evidence/repository-commit.txt"
+          git -C .toolchain/hepta rev-parse HEAD > "$root/evidence/toolchain-commit.txt"
+          python3.12 --version > "$root/evidence/host-python.txt"
+          node --version > "$root/evidence/source-generator-node.txt"
+
+      - name: Rebuild the fixed compiler, input32 linker and independent image16 linker
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/hia-combined-ieee221"
+          python3.12 -I -S -B tools/current_runtime/rankn_toolchain/bootstrap.py --upstream "$GITHUB_WORKSPACE/.toolchain/hepta" --output "$root/toolchain"
+          python3.12 -I -S -B tools/current_runtime/linker_input32_v1/build.py --upstream "$GITHUB_WORKSPACE/.toolchain/hepta" --stack-build "$root/toolchain/hepta-stack-budget" --output "$root/linker32"
+          python3.12 -I -S -B tools/current_runtime/linker_image16_v1/build.py --upstream "$GITHUB_WORKSPACE/.toolchain/hepta" --stack-build "$root/toolchain/hepta-stack-budget" --output "$root/linker16"
+
+      - name: Reconstruct every nested, training and logical donor, compose2345, then cold-build twice
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/hia-combined-ieee221"
+          node_path="$(command -v node)"
+          python3.12 -I -S -B tools/current_runtime/nested_options_logical_v1/build.py --compiler "$root/toolchain/hepta-stack-budget/native/stack-module-compiler" --linker "$root/linker32/generator-session-linker32" --linker-image16 "$root/linker16/generator-session-linker-image16" --node "$node_path" --output "$root/application" --timeout 1800
+          python3.12 -I -S -B tests/nested_options_logical_v1/binding.py --application "$root/application" --output "$root/evidence/cold-pair-before.json"
+
+      - name: Install the pinned reference and copy a complete private interpreter
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/hia-combined-ieee221"
+          evidence="$root/evidence"
+          python3.12 -m venv --copies "$root/installed-reference"
+          oracle="$root/installed-reference/bin/python"
+          oracle_url="$(python3.12 -I -S -B -c 'import json; w=json.load(open("compatibility/pytorch-oracle-lock.json"))["oracle"]["wheel"]; print(w["url"]+"#sha256="+w["sha256"])')"
+          "$oracle" -I -B -m pip download --disable-pip-version-check --no-cache-dir --no-deps --require-hashes --dest "$evidence/wheels" "$oracle_url"
+          "$oracle" -I -B -m pip install --disable-pip-version-check --no-cache-dir --no-compile --dry-run --ignore-installed --only-binary=:all: --report "$evidence/dependency-resolution.json" "$oracle_url" -r compatibility/pytorch-reference-requirements.txt
+          python3.12 -I -S -B tools/strict_private_reference_v1/dependencies.py plan --resolution "$evidence/dependency-resolution.json" --requirements "$evidence/reference-support.lock" --output "$evidence/dependency-plan.json"
+          "$oracle" -I -B -m pip install --disable-pip-version-check --no-cache-dir --no-compile --no-deps --require-hashes --force-reinstall --report "$evidence/support-install.json" -r "$evidence/reference-support.lock"
+          "$oracle" -I -B -m pip install --disable-pip-version-check --no-cache-dir --no-compile --no-deps --require-hashes --force-reinstall --report "$evidence/torch-install.json" "$oracle_url"
+          "$oracle" -I -B -m pip check
+          "$oracle" -I -B tools/strict_private_reference_v1/dependencies.py verify --plan "$evidence/dependency-plan.json" --prefix "$root/installed-reference" --output "$evidence/installed-dependencies.json"
+          python3.12 -I -S -B tools/strict_private_reference_v1/prepare.py --installed-prefix "$root/installed-reference" --wheel "$evidence/wheels/torch-2.15.0+cpu-cp312-cp312-manylinux_2_28_x86_64.whl" --output "$root/private-reference" --manifest "$evidence/private-copy-manifest.json" --report "$evidence/private-preparation.json"
+          "$root/private-reference/bin/python3.12" -I -B tools/strict_private_reference_v1/dependencies.py verify --plan "$evidence/dependency-plan.json" --prefix "$root/private-reference" --output "$evidence/private-dependencies-before.json"
+
+      - name: Execute complete current148 with fresh actual Torch and all original physical predicates
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/hia-combined-ieee221"
+          python3.12 -I -S -B tests/combined_ieee221_v1/run.py --application "$root/application" --prefix "$root/private-reference" --manifest "$root/evidence/private-copy-manifest.json" --output "$root/evidence/current148"
+
+      - name: Recheck every cold artifact and complete private installation after all148 physical replays
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/hia-combined-ieee221"
+          "$root/private-reference/bin/python3.12" -I -B tools/strict_private_reference_v1/dependencies.py verify --plan "$root/evidence/dependency-plan.json" --prefix "$root/private-reference" --output "$root/evidence/private-dependencies-after.json"
+          python3.12 -I -S -B tests/nested_options_logical_v1/binding.py --application "$root/application" --output "$root/evidence/cold-pair-after.json"
+          python3.12 -I -S -B - "$root/evidence" <<'PY'
+          import json
+          from pathlib import Path
+          import sys
+          evidence = Path(sys.argv[1])
+          before = json.loads((evidence / "cold-pair-before.json").read_bytes())
+          after = json.loads((evidence / "cold-pair-after.json").read_bytes())
+          assert before == after, "complete cold-build custody changed during execution"
+          report = json.loads((evidence / "current148/report.json").read_bytes())
+          assert report["status"] == "PASS_CURRENT2345_IEEE221_ALL148_WITH_COMPLETE_RAW_REPLAY"
+          assert report["source_sha256"] == before["source_sha256"] == "f68cb81800bde1054ef55720ff374e2f8def42c2c3ec6873570325fb924a1923"
+          assert report["native_sha256"] == before["native_sha256"] == "5a8da3841523a23e05d8b93ff69320146ff3d2c3d49c459316461cd89a165c12"
+          assert report["complete_private_reference_custody_before_and_after"]
+          assert report["complete_builds_and_source_inverses_unchanged"]
+          assert report["current_cases"] == 148
+          assert report["current_admitted"] == 136 and report["current_refusals"] == 12
+          assert report["ieee_successor_indices"] == [135, 136, 143, 144]
+          assert report["complete_native148_children"] and report["complete_raw_replay148"]
+          assert report["complete_fresh_private_reference148"]
+          assert report["whole_original_native_gate_unchanged"] and report["whole_actual_reference_unchanged"]
+          assert report["full_original19_sources_preserved"]
+          assert report["complete_physical_predicates_for_all_four_ieee_successors"]
+          counts = report["actual_counts"]
+          expected = {"backwards": 726, "late_rollbacks": 726, "private_leaf_backwards": 198,
+              "private_chain_backwards": 136, "gradients_created": 182, "clears": 46,
+              "domain_refusals": 12, "format_refusals": 444, "tensors_retired": 1110,
+              "views_created": 630, "create_rollbacks": 630, "create_refusals": 446,
+              "private_intermediates_retained": 482, "chain_holds_reclaimed": 630}
+          assert {key: counts[key] for key in expected} == expected
+          assert report["historical_all148_status"] == "FAIL"
+          assert not report["historical_failure_requalified"] and not report["original2069_qualification_transferred"]
+          assert not report["full_pytorch_rewrite_complete"]
+          print(report["status"], report["source_sha256"], report["native_sha256"])
+          PY
+
+      - name: Preserve all source, toolchain, application, complete execution and partial failure evidence
+        if: always()
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/hia-combined-ieee221"
+          mkdir -p "$root/evidence"
+          python3.12 -I -S -B tools/archive_evidence.py --output "$RUNNER_TEMP/hia-combined-ieee221-archive" --root "runner-temp=$RUNNER_TEMP" --root "workspace=$GITHUB_WORKSPACE" --include runner-temp/hia-combined-ieee221/application --include runner-temp/hia-combined-ieee221/toolchain --include runner-temp/hia-combined-ieee221/linker32 --include runner-temp/hia-combined-ieee221/linker16 --include runner-temp/hia-combined-ieee221/evidence --include workspace/tools --include workspace/tests --include workspace/compatibility --include workspace/validation --include workspace/.github/workflows/hia-combined-ieee221.yml
+          python3.12 -I -S -B tools/current_runtime/nested_options_logical_v1/archive_check.py --bundle "$RUNNER_TEMP/hia-combined-ieee221-archive" --root "runner-temp=$RUNNER_TEMP" --root "workspace=$GITHUB_WORKSPACE" --member runner-temp/hia-combined-ieee221/application/native/heptatorch --member runner-temp/hia-combined-ieee221/application/cold2/native/heptatorch --member runner-temp/hia-combined-ieee221/toolchain/hepta-stack-budget/native/stack-module-compiler --member runner-temp/hia-combined-ieee221/linker16/generator-session-linker-image16 --output "$RUNNER_TEMP/hia-combined-ieee221-archive/native-member-readback.json"
+
+      - name: Upload the complete execution artifact
+        id: evidence
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: hia-combined-ieee221-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/hia-combined-ieee221-archive
+          if-no-files-found: error
+          compression-level: 6
+          retention-days: 14
+
+      - name: Retry a failed artifact upload once
+        id: evidence-retry
+        if: ${{ always() && steps.evidence.outcome == 'failure' }}
+        continue-on-error: true
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: hia-combined-ieee221-${{ github.run_id }}-${{ github.run_attempt }}-retry
+          path: ${{ runner.temp }}/hia-combined-ieee221-archive
+          if-no-files-found: error
+          compression-level: 6
+          retention-days: 14
+
+      - name: Require a finalized artifact identity
+        if: always()
+        env:
+          PRIMARY_OUTCOME: ${{ steps.evidence.outcome }}
+          PRIMARY_ID: ${{ steps.evidence.outputs.artifact-id }}
+          PRIMARY_DIGEST: ${{ steps.evidence.outputs.artifact-digest }}
+          RETRY_OUTCOME: ${{ steps.evidence-retry.outcome }}
+          RETRY_ID: ${{ steps.evidence-retry.outputs.artifact-id }}
+          RETRY_DIGEST: ${{ steps.evidence-retry.outputs.artifact-digest }}
+        run: |
+          set -euo pipefail
+          if [[ "$PRIMARY_OUTCOME" == success && "$PRIMARY_ID" =~ ^[1-9][0-9]*$ && "$PRIMARY_DIGEST" =~ ^[0-9a-f]{64}$ ]]; then
+            artifact_id="$PRIMARY_ID"
+            artifact_digest="$PRIMARY_DIGEST"
+          elif [[ "$RETRY_OUTCOME" == success && "$RETRY_ID" =~ ^[1-9][0-9]*$ && "$RETRY_DIGEST" =~ ^[0-9a-f]{64}$ ]]; then
+            artifact_id="$RETRY_ID"
+            artifact_digest="$RETRY_DIGEST"
+          else
+            printf 'The complete execution evidence lacks a finalized artifact identity.\n' >&2
+            exit 1
+          fi
+          printf 'Complete exact2345 current IEEE221 evidence: artifact %s, SHA-256 %s.\n' "$artifact_id" "$artifact_digest" >> "$GITHUB_STEP_SUMMARY"
+          printf 'Scope requires every previous step: complete exact2345 cold builds and source inverses; all148 original slots with all144 unaffected recipes/plans and four explicit inherited IEEE2071 successors at135/136/143/144;136 accepted and12 native refusals; fresh actual Torch146 successes plus2 shape errors;726 backwards and full late Owner rollbacks;630 original retained views and depth65 refusal; all148 complete physical raw replays and complete source/installation custody before and after. The original all148 legacy expectation and its run49626333798 FAIL remain unchanged. This is a separate current-domain qualification and does not qualify the parent54-stage matrix or full PyTorch.\n' >> "$GITHUB_STEP_SUMMARY"
