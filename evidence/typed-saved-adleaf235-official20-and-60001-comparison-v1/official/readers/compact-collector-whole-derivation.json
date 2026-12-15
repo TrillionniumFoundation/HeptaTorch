@@ -1,0 +1,285 @@
+{
+  "before": "#!/usr/bin/env python3\n\"\"\"Read the fixed original F64 compact ZIP/TAR; execute no archived code.\"\"\"\nimport collections\nfrom decimal import Decimal\nimport hashlib\nimport io\nimport json\nimport os\nfrom pathlib import Path,PurePosixPath\nimport shutil\nimport stat\nimport tarfile\nimport zipfile\n\nROOT=Path(__file__).resolve().parent\nARCHIVE=ROOT/'compact.zip'\nOUT=ROOT/'compact-readback-v2'\nZIP_SIZE=11001042\nZIP_SHA='5c50156f01862041ebd5cd44159c202f1f4e9d175e14773057db78c7756dd391'\nTAR_SIZE=73697280\nTAR_SHA='0e0a0b8cef4c95d0f2f665743abfedc855e0c9d9e77b4a9263ec3c46a8c3d2d1'\nMANIFEST_SHA='92547855bb1ac241ccac8842089a03866db040671940e5926bb8bce0f598263c'\n\ndef unique(pairs):\n    out={}\n    for k,v in pairs:\n        if k in out:raise AssertionError('duplicate JSON member '+k)\n        out[k]=v\n    return out\ndef parse(raw):\n    return json.loads(raw,object_pairs_hook=unique,\n        parse_constant=lambda x:(_ for _ in ()).throw(AssertionError('nonfinite '+x)))\ndef pin(raw):\n    return dict(bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest(),\n        git_blob_sha1=hashlib.sha1(b'blob '+str(len(raw)).encode()+b'\\0'+raw).hexdigest())\ndef physical(p):\n    s=p.lstat()\n    return dict(device=s.st_dev,inode=s.st_ino,size=s.st_size,mode=stat.S_IMODE(s.st_mode),\n        nlink=s.st_nlink,mtime_ns=s.st_mtime_ns,ctime_ns=s.st_ctime_ns)\ndef filepin(p):\n    s=p.lstat();assert stat.S_ISREG(s.st_mode) and s.st_nlink==1\n    h=hashlib.sha256();g=hashlib.sha1(b'blob '+str(s.st_size).encode()+b'\\0');n=0\n    with p.open('rb') as f:\n        for b in iter(lambda:f.read(1<<20),b''):h.update(b);g.update(b);n+=len(b)\n    assert n==s.st_size\n    return dict(bytes=n,sha256=h.hexdigest(),git_blob_sha1=g.hexdigest())\ndef put(p,raw):\n    p.parent.mkdir(parents=True,exist_ok=True,mode=0o700)\n    fd=os.open(p,os.O_WRONLY|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW,0o600)\n    with os.fdopen(fd,'wb') as f:f.write(raw);f.flush();os.fsync(f.fileno())\n    assert p.read_bytes()==raw\ndef safe(name):\n    p=PurePosixPath(name)\n    assert name and not p.is_absolute() and p.as_posix()==name\n    assert all(x not in ('','.','..') for x in p.parts)\n    assert p.parts[0] in ('runner-temp','workspace')\n    return p\nclass CountHash:\n    def __init__(self,stream):\n        self.stream=stream;self.sha=hashlib.sha256();self.size=0\n    def read(self,n=-1):\n        assert 0<=n<=1<<20\n        b=self.stream.read(n);self.size+=len(b)\n        assert self.size<=TAR_SIZE\n        self.sha.update(b);return b\n\nbefore=physical(ARCHIVE);zp=filepin(ARCHIVE)\nassert zp['bytes']==ZIP_SIZE and zp['sha256']==ZIP_SHA\nassert not OUT.exists()\nOUT.mkdir(mode=0o700)\nsource=OUT/'regular'\nsource.mkdir(mode=0o700)\nassert shutil.disk_usage(OUT).free>=2*70832157+32*(1<<20)\nactual=[];seen=set();kinds=collections.Counter()\nwith zipfile.ZipFile(ARCHIVE) as z:\n    infos=z.infolist()\n    assert len(infos)==3 and {i.filename for i in infos}=={'native-evidence.tar','manifest.json','SHA256SUMS'}\n    for i in infos:\n        assert not i.flag_bits&1 and not i.is_dir()\n        assert i.compress_type==zipfile.ZIP_DEFLATED\n    assert z.getinfo('native-evidence.tar').file_size==TAR_SIZE\n    assert z.getinfo('manifest.json').file_size==553790 and z.getinfo('SHA256SUMS').file_size==166\n    manifest_raw=z.read('manifest.json');checksums=z.read('SHA256SUMS')\n    assert hashlib.sha256(manifest_raw).hexdigest()==MANIFEST_SHA\n    assert checksums==(TAR_SHA+'  native-evidence.tar\\n'+MANIFEST_SHA+'  manifest.json\\n').encode()\n    manifest=parse(manifest_raw)\n    assert manifest['schema']=='heptatorch-evidence-archive-v1'\n    assert manifest['qualification']=='transport-only' and manifest['missing_inputs']==[]\n    assert manifest['archive']==dict(path='native-evidence.tar',sha256=TAR_SHA,size=TAR_SIZE)\n    rows=manifest['members']\n    assert len(rows)==1577 and len({r['path'] for r in rows})==1577\n    expected={r['path']:r for r in rows}\n    assert collections.Counter(r['kind'] for r in rows)=={'file':1531,'directory':35,'symlink':11}\n    assert sum(r.get('size',0) for r in rows)==70832157\n    for r in rows:safe(r['path'])\n    with z.open('native-evidence.tar') as raw:\n        stream=CountHash(raw)\n        with tarfile.open(fileobj=stream,mode='r|',bufsize=65536) as tar:\n            for member in tar:\n                name=member.name;parts=safe(name)\n                assert name not in seen and name in expected;seen.add(name)\n                r=expected[name]\n                assert member.uid==r['uid'] and member.gid==r['gid']\n                assert member.mode==int(r['mode'],8)\n                mtime=Decimal(member.pax_headers.get('mtime',str(member.mtime)))\n                assert mtime*Decimal(10**9)==r['mtime_ns']\n                assert set(member.pax_headers).issubset({'mtime','path','linkpath'})\n                kind='file' if member.isfile() else 'directory' if member.isdir() else 'symlink' if member.issym() else 'INVALID'\n                assert kind==r['kind'];kinds[kind]+=1\n                if kind=='file':\n                    assert member.size==r['size']\n                    f=tar.extractfile(member);assert f is not None\n                    p=source.joinpath(*parts.parts)\n                    p.parent.mkdir(parents=True,exist_ok=True,mode=0o700)\n                    fd=os.open(p,os.O_WRONLY|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW,0o600)\n                    h=hashlib.sha256();g=hashlib.sha1(b'blob '+str(member.size).encode()+b'\\0');n=0\n                    with os.fdopen(fd,'wb') as out:\n                        for b in iter(lambda:f.read(1<<20),b''):\n                            n+=len(b);assert n<=member.size;h.update(b);g.update(b);out.write(b)\n                        out.flush();os.fsync(out.fileno())\n                    assert n==member.size and h.hexdigest()==r['sha256']\n                    after=filepin(p)\n                    assert after==dict(bytes=n,sha256=h.hexdigest(),git_blob_sha1=g.hexdigest())\n                    actual.append(dict(path=name,kind=kind,original=r,\n                        identity=after,local_physical=physical(p)))\n                elif kind=='symlink':\n                    assert member.size==0 and member.linkname==r['target']\n                    assert hashlib.sha256(member.linkname.encode()).hexdigest()==r['target_sha256']\n                    assert r['target']=='/usr/local/bin/node'\n                    actual.append(dict(path=name,kind=kind,original=r,link_created=False,target_followed=False))\n                else:\n                    assert member.size==0\n                    actual.append(dict(path=name,kind=kind,original=r,directory_metadata_only=True))\n            while True:\n                b=tar.fileobj.read(65536)\n                if not b:break\n                assert not any(b)\n        assert stream.size==TAR_SIZE and stream.sha.hexdigest()==TAR_SHA\n    assert seen==set(expected)\n    put(OUT/'manifest.json',manifest_raw)\n    put(OUT/'SHA256SUMS',checksums)\nassert physical(ARCHIVE)==before and filepin(ARCHIVE)==zp\nassert kinds=={'file':1531,'directory':35,'symlink':11}\nreport=dict(schema='heptatorch.f64-original1124-unknown-v2.compact-transport.v1',\n    status='PASS_ALL_ORIGINAL_COMPACT_BYTES_AND_MEMBER_METADATA',\n    run_id=49520215406,job_id=152457421206,attempt=1,head='118b4651060630d3369852977fda26500062dd3a',\n    artifact_id=16874301188,ZIP=zp,ZIP_physical=before,\n    tar=dict(bytes=TAR_SIZE,sha256=TAR_SHA),manifest=pin(manifest_raw),checksums=pin(checksums),\n    logical_members=1577,regular_files=1531,regular_bytes=70832157,directories=35,symlinks=11,\n    all_member_metadata_and_full_bytes=True,exact_PAX_nanoseconds=True,\n    symlinks_created=False,symlink_targets_followed=False,\n    regular_root=str(source),complete_records=actual,requested_inputs=manifest['requested_inputs'],\n    original_metadata_is_evidence=True,local_physical_metadata_is_new=True,\n    primary_artifact_download='UNKNOWN; not replayed',native_executed=False,Torch_executed=False,\n    original_native_physical_main_locally_replayed=False,\n    limitations=['Compact omits the complete native session recordings, actual ELF/cold bodies and private installed body population.',\n        'Full raw native physical-main qualification was performed in the original successful CI; this local result only verifies the archived compact transport.'])\nbody=(json.dumps(report,sort_keys=True,indent=2,allow_nan=False)+'\\n').encode()\nput(OUT/'transport-result.json',body)\nprint(json.dumps({k:report[k] for k in ('status','run_id','artifact_id','logical_members','regular_files','regular_bytes','directories','symlinks','native_executed','Torch_executed')},sort_keys=True))\nprint(json.dumps(dict(result=pin(body),path=str(OUT/'transport-result.json')),sort_keys=True))\n",
+  "after": "#!/usr/bin/env python3\n\"\"\"Read the fixed original Saved ADleaf20 compact ZIP/TAR; execute no archived code.\"\"\"\nimport collections\nfrom decimal import Decimal\nimport hashlib\nimport io\nimport json\nimport os\nfrom pathlib import Path,PurePosixPath\nimport shutil\nimport stat\nimport tarfile\nimport zipfile\n\nROOT=Path(__file__).resolve().parent\nARCHIVE=ROOT/'compact.zip'\nOUT=ROOT/'compact-readback-v1'\nZIP_SIZE=3323858\nZIP_SHA='1cabed5c52e006c2d72a32f708d7393722a06ccc6b6924e7e8746d43072e9460'\nTAR_SIZE=29470720\nTAR_SHA='17b65953c8222099fe8c389b9e9a92b1ccf320403de7e274e889f1ff3f5a4555'\nMANIFEST_SHA='6c35b21ceb29e4fe03928677578f0d482e0baa042809a4fc1ea6843f0ad1e9da'\n\ndef unique(pairs):\n    out={}\n    for k,v in pairs:\n        if k in out:raise AssertionError('duplicate JSON member '+k)\n        out[k]=v\n    return out\ndef parse(raw):\n    return json.loads(raw,object_pairs_hook=unique,\n        parse_constant=lambda x:(_ for _ in ()).throw(AssertionError('nonfinite '+x)))\ndef pin(raw):\n    return dict(bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest(),\n        git_blob_sha1=hashlib.sha1(b'blob '+str(len(raw)).encode()+b'\\0'+raw).hexdigest())\ndef physical(p):\n    s=p.lstat()\n    return dict(device=s.st_dev,inode=s.st_ino,size=s.st_size,mode=stat.S_IMODE(s.st_mode),\n        nlink=s.st_nlink,mtime_ns=s.st_mtime_ns,ctime_ns=s.st_ctime_ns)\ndef filepin(p):\n    s=p.lstat();assert stat.S_ISREG(s.st_mode) and s.st_nlink==1\n    h=hashlib.sha256();g=hashlib.sha1(b'blob '+str(s.st_size).encode()+b'\\0');n=0\n    with p.open('rb') as f:\n        for b in iter(lambda:f.read(1<<20),b''):h.update(b);g.update(b);n+=len(b)\n    assert n==s.st_size\n    return dict(bytes=n,sha256=h.hexdigest(),git_blob_sha1=g.hexdigest())\ndef put(p,raw):\n    p.parent.mkdir(parents=True,exist_ok=True,mode=0o700)\n    fd=os.open(p,os.O_WRONLY|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW,0o600)\n    with os.fdopen(fd,'wb') as f:f.write(raw);f.flush();os.fsync(f.fileno())\n    assert p.read_bytes()==raw\ndef safe(name):\n    p=PurePosixPath(name)\n    assert name and not p.is_absolute() and p.as_posix()==name\n    assert all(x not in ('','.','..') for x in p.parts)\n    assert p.parts[0] in ('runner-temp','workspace')\n    return p\nclass CountHash:\n    def __init__(self,stream):\n        self.stream=stream;self.sha=hashlib.sha256();self.size=0\n    def read(self,n=-1):\n        assert 0<=n<=1<<20\n        b=self.stream.read(n);self.size+=len(b)\n        assert self.size<=TAR_SIZE\n        self.sha.update(b);return b\n\nbefore=physical(ARCHIVE);zp=filepin(ARCHIVE)\nassert zp['bytes']==ZIP_SIZE and zp['sha256']==ZIP_SHA\nassert not OUT.exists()\nOUT.mkdir(mode=0o700)\nsource=OUT/'regular'\nsource.mkdir(mode=0o700)\nassert shutil.disk_usage(OUT).free>=2*29256203+32*(1<<20)\nactual=[];seen=set();kinds=collections.Counter()\nwith zipfile.ZipFile(ARCHIVE) as z:\n    infos=z.infolist()\n    assert len(infos)==3 and {i.filename for i in infos}=={'native-evidence.tar','manifest.json','SHA256SUMS'}\n    for i in infos:\n        assert not i.flag_bits&1 and not i.is_dir()\n        assert i.compress_type==zipfile.ZIP_DEFLATED\n    assert z.getinfo('native-evidence.tar').file_size==TAR_SIZE\n    assert z.getinfo('manifest.json').file_size==39574 and z.getinfo('SHA256SUMS').file_size==166\n    manifest_raw=z.read('manifest.json');checksums=z.read('SHA256SUMS')\n    assert hashlib.sha256(manifest_raw).hexdigest()==MANIFEST_SHA\n    assert checksums==(TAR_SHA+'  native-evidence.tar\\n'+MANIFEST_SHA+'  manifest.json\\n').encode()\n    manifest=parse(manifest_raw)\n    assert manifest['schema']=='heptatorch-evidence-archive-v1'\n    assert manifest['qualification']=='transport-only' and manifest['missing_inputs']==[]\n    assert manifest['archive']==dict(path='native-evidence.tar',sha256=TAR_SHA,size=TAR_SIZE)\n    rows=manifest['members']\n    assert len(rows)==125 and len({r['path'] for r in rows})==125\n    expected={r['path']:r for r in rows}\n    assert collections.Counter(r['kind'] for r in rows)=={'file':95,'directory':25,'symlink':5}\n    assert sum(r.get('size',0) for r in rows)==29256203\n    for r in rows:safe(r['path'])\n    with z.open('native-evidence.tar') as raw:\n        stream=CountHash(raw)\n        with tarfile.open(fileobj=stream,mode='r|',bufsize=65536) as tar:\n            for member in tar:\n                name=member.name;parts=safe(name)\n                assert name not in seen and name in expected;seen.add(name)\n                r=expected[name]\n                assert member.uid==r['uid'] and member.gid==r['gid']\n                assert member.mode==int(r['mode'],8)\n                mtime=Decimal(member.pax_headers.get('mtime',str(member.mtime)))\n                assert mtime*Decimal(10**9)==r['mtime_ns']\n                assert set(member.pax_headers).issubset({'mtime','path','linkpath'})\n                kind='file' if member.isfile() else 'directory' if member.isdir() else 'symlink' if member.issym() else 'INVALID'\n                assert kind==r['kind'];kinds[kind]+=1\n                if kind=='file':\n                    assert member.size==r['size']\n                    f=tar.extractfile(member);assert f is not None\n                    p=source.joinpath(*parts.parts)\n                    p.parent.mkdir(parents=True,exist_ok=True,mode=0o700)\n                    fd=os.open(p,os.O_WRONLY|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW,0o600)\n                    h=hashlib.sha256();g=hashlib.sha1(b'blob '+str(member.size).encode()+b'\\0');n=0\n                    with os.fdopen(fd,'wb') as out:\n                        for b in iter(lambda:f.read(1<<20),b''):\n                            n+=len(b);assert n<=member.size;h.update(b);g.update(b);out.write(b)\n                        out.flush();os.fsync(out.fileno())\n                    assert n==member.size and h.hexdigest()==r['sha256']\n                    after=filepin(p)\n                    assert after==dict(bytes=n,sha256=h.hexdigest(),git_blob_sha1=g.hexdigest())\n                    actual.append(dict(path=name,kind=kind,original=r,\n                        identity=after,local_physical=physical(p)))\n                elif kind=='symlink':\n                    assert member.size==0 and member.linkname==r['target']\n                    assert hashlib.sha256(member.linkname.encode()).hexdigest()==r['target_sha256']\n                    assert r['target']=='/usr/local/bin/node'\n                    actual.append(dict(path=name,kind=kind,original=r,link_created=False,target_followed=False))\n                else:\n                    assert member.size==0\n                    actual.append(dict(path=name,kind=kind,original=r,directory_metadata_only=True))\n            while True:\n                b=tar.fileobj.read(65536)\n                if not b:break\n                assert not any(b)\n        assert stream.size==TAR_SIZE and stream.sha.hexdigest()==TAR_SHA\n    assert seen==set(expected)\n    put(OUT/'manifest.json',manifest_raw)\n    put(OUT/'SHA256SUMS',checksums)\nassert physical(ARCHIVE)==before and filepin(ARCHIVE)==zp\nassert kinds=={'file':95,'directory':25,'symlink':5}\nreport=dict(schema='heptatorch.saved-adleaf235-original20.compact-transport.v1',\n    status='PASS_ALL_ORIGINAL_COMPACT_BYTES_AND_MEMBER_METADATA',\n    run_id=49524736400,job_id=152473214004,attempt=1,head='e003318a37ae98edb2ff3b70a00e0931d3bd7b3a',\n    artifact_id=16877146291,ZIP=zp,ZIP_physical=before,\n    tar=dict(bytes=TAR_SIZE,sha256=TAR_SHA),manifest=pin(manifest_raw),checksums=pin(checksums),\n    logical_members=125,regular_files=95,regular_bytes=29256203,directories=25,symlinks=5,\n    all_member_metadata_and_full_bytes=True,exact_PAX_nanoseconds=True,\n    symlinks_created=False,symlink_targets_followed=False,\n    regular_root=str(source),complete_records=actual,requested_inputs=manifest['requested_inputs'],\n    original_metadata_is_evidence=True,local_physical_metadata_is_new=True,\n    primary_artifact_download='NOT_REQUESTED; full wheel and private installed bodies omitted from compact',native_executed=False,Torch_executed=False,\n    original_reference_reader_locally_replayed=False,\n    limitations=['Compact omits the official wheel and private installed body population; complete original reference records are present.',\n        'This collector verifies only archived compact bytes and metadata; original reference-reader replay is a separate step.'])\nbody=(json.dumps(report,sort_keys=True,indent=2,allow_nan=False)+'\\n').encode()\nput(OUT/'transport-result.json',body)\nprint(json.dumps({k:report[k] for k in ('status','run_id','artifact_id','logical_members','regular_files','regular_bytes','directories','symlinks','native_executed','Torch_executed')},sort_keys=True))\nprint(json.dumps(dict(result=pin(body),path=str(OUT/'transport-result.json')),sort_keys=True))\n",
+  "edits": [
+    {
+      "before_sha256": "8ced8e042374fa7e4853541cbc9a326622369b14a14bf80aecc31d174c364c65",
+      "after_sha256": "06752415068be03fc43b165ccb6c42b0e07381ab81875104c429d1af30e40368",
+      "spans": [
+        {
+          "offset": 35,
+          "before": "fixed original F64 compact",
+          "after": "fixed original Saved ADleaf20 compact"
+        }
+      ]
+    },
+    {
+      "before_sha256": "06752415068be03fc43b165ccb6c42b0e07381ab81875104c429d1af30e40368",
+      "after_sha256": "0abe54f0233c1aba3b465eee52b2c20059ba342146d04cea2bcdb97adfde4dfc",
+      "spans": [
+        {
+          "offset": 375,
+          "before": "compact-readback-v2",
+          "after": "compact-readback-v1"
+        }
+      ]
+    },
+    {
+      "before_sha256": "0abe54f0233c1aba3b465eee52b2c20059ba342146d04cea2bcdb97adfde4dfc",
+      "after_sha256": "b148c65be0247356ff0f219c26740d66ff845345bb12f13a6fb72c526282091d",
+      "spans": [
+        {
+          "offset": 405,
+          "before": "11001042",
+          "after": "3323858"
+        }
+      ]
+    },
+    {
+      "before_sha256": "b148c65be0247356ff0f219c26740d66ff845345bb12f13a6fb72c526282091d",
+      "after_sha256": "9adae5a272831a72010596cb05fd4bf5fcb8f98c39d37c20602af8924e1d54f4",
+      "spans": [
+        {
+          "offset": 422,
+          "before": "5c50156f01862041ebd5cd44159c202f1f4e9d175e14773057db78c7756dd391",
+          "after": "1cabed5c52e006c2d72a32f708d7393722a06ccc6b6924e7e8746d43072e9460"
+        }
+      ]
+    },
+    {
+      "before_sha256": "9adae5a272831a72010596cb05fd4bf5fcb8f98c39d37c20602af8924e1d54f4",
+      "after_sha256": "005df62555373865bd93e086398c4d087c1186a6e3ca779c0384a545e6010632",
+      "spans": [
+        {
+          "offset": 497,
+          "before": "73697280",
+          "after": "29470720"
+        }
+      ]
+    },
+    {
+      "before_sha256": "005df62555373865bd93e086398c4d087c1186a6e3ca779c0384a545e6010632",
+      "after_sha256": "2afbe1dd9f89bffefe4e8e9593129fb1148eb650f66bbd4776337253fc09b96e",
+      "spans": [
+        {
+          "offset": 515,
+          "before": "0e0a0b8cef4c95d0f2f665743abfedc855e0c9d9e77b4a9263ec3c46a8c3d2d1",
+          "after": "17b65953c8222099fe8c389b9e9a92b1ccf320403de7e274e889f1ff3f5a4555"
+        }
+      ]
+    },
+    {
+      "before_sha256": "2afbe1dd9f89bffefe4e8e9593129fb1148eb650f66bbd4776337253fc09b96e",
+      "after_sha256": "9b8547c168376609b5b579d1df41b291d4b382708a8e1add2abf087c39897c66",
+      "spans": [
+        {
+          "offset": 595,
+          "before": "92547855bb1ac241ccac8842089a03866db040671940e5926bb8bce0f598263c",
+          "after": "6c35b21ceb29e4fe03928677578f0d482e0baa042809a4fc1ea6843f0ad1e9da"
+        }
+      ]
+    },
+    {
+      "before_sha256": "9b8547c168376609b5b579d1df41b291d4b382708a8e1add2abf087c39897c66",
+      "after_sha256": "8c9e75316edb63b631491e588c77af9df5902ae33852e3a1e683082e4103f3cd",
+      "spans": [
+        {
+          "offset": 3186,
+          "before": "553790",
+          "after": "39574"
+        }
+      ]
+    },
+    {
+      "before_sha256": "8c9e75316edb63b631491e588c77af9df5902ae33852e3a1e683082e4103f3cd",
+      "after_sha256": "2d15df8090d8418373146ea4aaf3aab0d2716ff03b2bfa906ea3a11e8254971b",
+      "spans": [
+        {
+          "offset": 3805,
+          "before": "1577",
+          "after": "125"
+        },
+        {
+          "offset": 3845,
+          "before": "1577",
+          "after": "125"
+        },
+        {
+          "offset": 7436,
+          "before": "1577",
+          "after": "125"
+        }
+      ]
+    },
+    {
+      "before_sha256": "2d15df8090d8418373146ea4aaf3aab0d2716ff03b2bfa906ea3a11e8254971b",
+      "after_sha256": "d3dc60b3dfa713d81bb2eac93404d50cd1c073acf26c00ae5bdbfc0192653c83",
+      "spans": [
+        {
+          "offset": 3955,
+          "before": "1531",
+          "after": "95"
+        },
+        {
+          "offset": 6977,
+          "before": "1531",
+          "after": "95"
+        },
+        {
+          "offset": 7450,
+          "before": "1531",
+          "after": "95"
+        }
+      ]
+    },
+    {
+      "before_sha256": "d3dc60b3dfa713d81bb2eac93404d50cd1c073acf26c00ae5bdbfc0192653c83",
+      "after_sha256": "fadff6dc245af91a181fa5fa89555e4875a5e125ebac68370b7e10cb115651e9",
+      "spans": [
+        {
+          "offset": 2709,
+          "before": "70832157",
+          "after": "29256203"
+        },
+        {
+          "offset": 4034,
+          "before": "70832157",
+          "after": "29256203"
+        },
+        {
+          "offset": 7467,
+          "before": "70832157",
+          "after": "29256203"
+        }
+      ]
+    },
+    {
+      "before_sha256": "fadff6dc245af91a181fa5fa89555e4875a5e125ebac68370b7e10cb115651e9",
+      "after_sha256": "425cdfb183f4ad88b1279edc52e86e18b0341a16d17b068be9fcd2e0c9211394",
+      "spans": [
+        {
+          "offset": 3958,
+          "before": "'directory':35,'symlink':11",
+          "after": "'directory':25,'symlink':5"
+        },
+        {
+          "offset": 6979,
+          "before": "'directory':35,'symlink':11",
+          "after": "'directory':25,'symlink':5"
+        }
+      ]
+    },
+    {
+      "before_sha256": "425cdfb183f4ad88b1279edc52e86e18b0341a16d17b068be9fcd2e0c9211394",
+      "after_sha256": "87df2d2625a4322939220e8bacd2b6240c4570d56fff040a316c8f91d695f511",
+      "spans": [
+        {
+          "offset": 7474,
+          "before": "directories=35,symlinks=11",
+          "after": "directories=25,symlinks=5"
+        }
+      ]
+    },
+    {
+      "before_sha256": "87df2d2625a4322939220e8bacd2b6240c4570d56fff040a316c8f91d695f511",
+      "after_sha256": "c37e1c0777d537aafdf599fd9a5f5eb0a700e9868552dee54db196ff20d0d11b",
+      "spans": [
+        {
+          "offset": 7027,
+          "before": "heptatorch.f64-original1124-unknown-v2.compact-transport.v1",
+          "after": "heptatorch.saved-adleaf235-original20.compact-transport.v1"
+        }
+      ]
+    },
+    {
+      "before_sha256": "c37e1c0777d537aafdf599fd9a5f5eb0a700e9868552dee54db196ff20d0d11b",
+      "after_sha256": "a9a31a856d487e3ad9e60fe071b97bde53f4275c3bbd845d84b06a2620fd495f",
+      "spans": [
+        {
+          "offset": 7165,
+          "before": "49520215406",
+          "after": "49524736400"
+        }
+      ]
+    },
+    {
+      "before_sha256": "a9a31a856d487e3ad9e60fe071b97bde53f4275c3bbd845d84b06a2620fd495f",
+      "after_sha256": "b78ef05e00ac284f9035f6bb66da56779c0647aead16a87d785e5828d7054e4d",
+      "spans": [
+        {
+          "offset": 7184,
+          "before": "152457421206",
+          "after": "152473214004"
+        }
+      ]
+    },
+    {
+      "before_sha256": "b78ef05e00ac284f9035f6bb66da56779c0647aead16a87d785e5828d7054e4d",
+      "after_sha256": "65e7013bd67d237daeaee0567a639ee4c83609f15dabd875e841f4f8c15eafc6",
+      "spans": [
+        {
+          "offset": 7213,
+          "before": "118b4651060630d3369852977fda26500062dd3a",
+          "after": "e003318a37ae98edb2ff3b70a00e0931d3bd7b3a"
+        }
+      ]
+    },
+    {
+      "before_sha256": "65e7013bd67d237daeaee0567a639ee4c83609f15dabd875e841f4f8c15eafc6",
+      "after_sha256": "b0821d9e1d88c59699cdd6acade6566b842e38be57b1f3ca24064f7728b4fd57",
+      "spans": [
+        {
+          "offset": 7272,
+          "before": "16874301188",
+          "after": "16877146291"
+        }
+      ]
+    },
+    {
+      "before_sha256": "b0821d9e1d88c59699cdd6acade6566b842e38be57b1f3ca24064f7728b4fd57",
+      "after_sha256": "7836eaacc82b66a61e4509263b673fb1c8981d48c3d6b9d255f33437d692c418",
+      "spans": [
+        {
+          "offset": 7811,
+          "before": "primary_artifact_download='UNKNOWN; not replayed'",
+          "after": "primary_artifact_download='NOT_REQUESTED; full wheel and private installed bodies omitted from compact'"
+        }
+      ]
+    },
+    {
+      "before_sha256": "7836eaacc82b66a61e4509263b673fb1c8981d48c3d6b9d255f33437d692c418",
+      "after_sha256": "58b5f27b01bbd1ffd215f69db9ba2f035872ecc7ca934ede560c86e8e85985bf",
+      "spans": [
+        {
+          "offset": 7963,
+          "before": "original_native_physical_main_locally_replayed=False",
+          "after": "original_reference_reader_locally_replayed=False"
+        }
+      ]
+    },
+    {
+      "before_sha256": "58b5f27b01bbd1ffd215f69db9ba2f035872ecc7ca934ede560c86e8e85985bf",
+      "after_sha256": "cba3d60c8946c080b301e4d34cd86ca9062e9a193c3524429cf9a7e4a4f3ea8d",
+      "spans": [
+        {
+          "offset": 8031,
+          "before": "Compact omits the complete native session recordings, actual ELF/cold bodies and private installed body population.",
+          "after": "Compact omits the official wheel and private installed body population; complete original reference records are present."
+        }
+      ]
+    },
+    {
+      "before_sha256": "cba3d60c8946c080b301e4d34cd86ca9062e9a193c3524429cf9a7e4a4f3ea8d",
+      "after_sha256": "1443a42c78b69d68540d6813081f00d05d86ad821545ca774b77060035fa84d1",
+      "spans": [
+        {
+          "offset": 8163,
+          "before": "Full raw native physical-main qualification was performed in the original successful CI; this local result only verifies the archived compact transport.",
+          "after": "This collector verifies only archived compact bytes and metadata; original reference-reader replay is a separate step."
+        }
+      ]
+    }
+  ],
+  "whole_inverse": true,
+  "prior_prewrite_failure": "inverse count 95: global replacement-count inverse collided with unrelated digits; no file or Git write, replaced with exact recorded offset spans."
+}

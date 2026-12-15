@@ -9,6 +9,18 @@
 
 
 
+## 官方AD叶20原始SUCCESS及60001已有记录完整严格比较（提交批次242）
+
+[完整官方原件及60001比较](../evidence/typed-saved-adleaf235-official20-and-60001-comparison-v1/README.md)绑定原push49524736400／job152473214004／attempt1／head e003318a的SUCCESS。API、4946269字节完整log与2621637字节20行原观察保留。ROOT未改V8 receiver实际32181ms，154576字节结果逐字复现，两BOM原行保持。
+
+ROOT 264e13→523968实际0，读原3323858字节ZIP的125逻辑成员／95正规正文29256203字节，五link仅核目标不创建或追随。未改31409字节reader经同一明确两根归档适配器重读33原件，原完整proof与20完整摘要逐字段相等。官方20成功、670检查点／2670×17字段／5165有向关系／200 Saved／80 public／70 backward／70 grad；错误与最终释放失败均0。
+
+ROOT另恢复自身60001原823正文28030727字节，6697f3→4bbf9b实际0。原pure完整读1320帧／4220 Owner／620控制，完整比较800输入再次读回，差异0。完整逻辑字段与原报告相同，仅如实记录新物理输入身份。额外1030梯度观察、2380 backward叶字段、1190公开grad字段及同时身份／Storage关系保持；原误差／Version／Saved拒绝／UID与八表释放谓词未放宽。
+
+57当前源8749404字节绑定。两次ROOT初始恢复因本地carrier JSON文本与远端精确文本不同，在任何reader／比较子进程前失败；两原SDK及源保留。随后逐字恢复实际远端carrier并核三重完整身份后仅重新进行只读恢复／比较，两个driver各只变一个ROOT路径，完整28609字节比较器及所有语义函数不变。
+
+本批闭合已有自身60001记录与原官方20的有限跨实现比较。原私有12567成员报告和四个900秒进程已重绑，安装正文和wheel不在compact；909873529字节primary未请求。新同次SOURCE／双39／123／pair／ELF与正式20集成仍须独立运行，原H／64866 UNKNOWN不重跑；不计完整SavedVariable、全autograd或0／2590、0／688、0／17合同资格，默认800／15保持。
+
 ## 公共SGD生命周期v2严格合同与独立官方入口（提交批次241）
 
 [完整25源](../tests/public_sgd_owned_state_reference_v2/README.md)保留原八字段observations全文，并另建v2十字段合同。原24数值probe、五组288步计划／seed及完整生命周期execute不变。新reader逐体检查十二字段Tensor／binary32／Version／原身份、Saved完整结果及弱释放原布尔值；要求576步级＋15初始／销毁快照，不将这些计划数当作实际观察。
