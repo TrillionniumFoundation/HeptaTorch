@@ -76,7 +76,10 @@ def bind_current(repository, candidate, build, build_sha, inputs):
                    "generator131_original_full_partition_parser", inputs)
     manifest_raw = inputs.bind(build / "manifest.json", MANIFEST)
     manifest = json.loads(manifest_raw, object_pairs_hook=builder.unique_object)
-    runtime, units, summary = builder.check_sources(manifest, build, inputs.bind)
+    source_root = build.parent / "source"
+    need(inputs.bind(source_root / "manifest.json", MANIFEST) == manifest_raw,
+         "original source manifest equals the actual native copied manifest")
+    runtime, units, summary = builder.check_sources(manifest, source_root, inputs.bind)
     need(summary["source_sha256"] == SOURCE and summary["functions"] == 2019
          and summary["complete_core_bodies_matched"] == 2019 and summary["units_planned"] == 37,
          "all current native source bodies and all37 partitions")
