@@ -16,8 +16,8 @@ BASE = dict(bytes=6837493, sha256="e2b12e49e87003c589273d0649976d02c10ed267cb635
 TRAINING = dict(bytes=7205603, sha256="1d5ea872f0d76a484ebfbffaec91534f512e6d07fa2b64469ce9439237e83820")
 FUNCTIONS = 2307
 PREFIX = "hiadualoptions"
-EDITS_SHA = "deb5e99d1b36c47c9ae29af136bc36ca7919728fd91a3319ab36dd1263a091b5"
-CHANGES_SHA = "8227670ff8badc9987df2a731e082d9d1b2fdce89229da6590a854eb78dec9a2"
+EDITS_SHA = "95c5cfd838ca739beba9268d748413f5be7e3b2af169fdd8359be79bf19a26fd"
+CHANGES_SHA = "bdd1baa4aaa45f24a3decace2a90b4349f92745ed3f8f122e7da5c1ef286a6cc"
 MODULES = {
     "dual_roll_actual_v1/compose.py": "4404fba19268211f800709cb9fe7c001e452d3d7a808aaf5092a358e92633e3c",
     "dual_autograd_v1/compose.py": "556423f7d28ef7beb458bb9f30d80c647f7fcbd4f112f357c4008182b170c5b3",
@@ -36,9 +36,10 @@ GLUE = {
     "tosgd_previous_base_valid": "u1542_rankn_adview_base_valid",
     "tosgd_previous_descriptor_valid": "rankn_descriptor_valid",
 }
+LOCAL_BASE_CHANGES = {"rankn_views_base_private", "rankn_views_admit"}
 LOCAL_VALIDATORS = {
     "tosgd_parameter_valid", "tosgd_private_tensor", "tosgd_owned_gate", "tosgd_descriptor_extension",
-}
+} | LOCAL_BASE_CHANGES
 OCCURRENCES = {
     "tosgd_max_previous_occurrence", "tosgd_max_occurrence", "tosgd_wd_occurrence",
     "tosgd_try_plain_occurrence", "tosgd_try_max_occurrence", "tosgd_try_wd_occurrence",
@@ -89,7 +90,7 @@ def load(path, name):
 
 def derive_admission(functions, ledger):
     need(ledger["schema"] == "heptatorch.dual-options-training.admission-edits.v1"
-         and set(ledger["functions"]) == LOCAL_CHANGES, "exact twelve local admission edits")
+         and set(ledger["functions"]) == LOCAL_CHANGES, "exact fourteen local admission edits, including both momentum-view base hooks")
     output, proofs = {}, {}
     for name, row in ledger["functions"].items():
         original = functions[name]
@@ -189,7 +190,8 @@ def compose(parent, parent_admission, base, training):
     need(family_callers == OCCURRENCES | {"tsgd229_step", "tosgd_family"},
          "entire nine-function dependency on the former session-family word")
     indirect = {name for name, body in merged.items() if b'"function":"tosgd_family"' in body}
-    need(indirect == LOCAL_VALIDATORS, "all four indirect session-family checks accounted for")
+    need(indirect == LOCAL_VALIDATORS,
+         "all six indirect session-family checks accounted for: " + repr(sorted(indirect)))
     ledger_raw = capture(HERE / "admission-edits.json", dict(sha256=EDITS_SHA))
     local, admission_proofs = derive_admission(t, json.loads(ledger_raw))
     authored = capture(HERE / "changes.hepta", dict(sha256=CHANGES_SHA))
@@ -203,16 +205,24 @@ def compose(parent, parent_admission, base, training):
          "complete dual order plus the full ordered training extension")
     need(not any(name.startswith(("ua2019_", "ua2071_", "ua2077_", "ua_")) for name in merged),
          "no isolated-family runtime functions copied into the candidate")
-    need(not any(b'"function":"ua_family"' in body or b'"function":"tosgd_family"' in body
-                 or re.search(rb'const\(\) \{"value":4088\}', body) for body in merged.values()),
-         "no session selector reads, writes or undeclared compatibility shim")
+    remaining_family_callees = {
+        name: sorted(set(primitives.direct(body)) & {"ua_family", "tosgd_family"})
+        for name, body in merged.items()
+        if set(primitives.direct(body)) & {"ua_family", "tosgd_family"}}
+    remaining_selector_offset_functions = sorted(
+        name for name, body in merged.items() if re.search(rb'const\(\) \{"value":4088\}', body))
+    need(not remaining_family_callees and not remaining_selector_offset_functions,
+         "no session selector reads, writes or undeclared compatibility shim: "
+         + repr((remaining_family_callees, remaining_selector_offset_functions)))
     need({name for name in d if merged[name] != d[name]} == TRAINING_CHANGED,
          "all other complete dual and corrected-layout bodies unchanged")
-    need(all(merged[name] == t[name] for name in TRAINING_CHANGED),
-         "all fourteen published training hooks preserved as whole bodies")
+    need(all(merged[name] == t[name] for name in TRAINING_CHANGED - LOCAL_BASE_CHANGES),
+         "all twelve non-admission training hooks preserved as whole bodies")
+    need(LOCAL_BASE_CHANGES <= set(admission_proofs),
+         "both complete momentum-view base hooks have explicit full-body admission inverses")
     modified_added = {name for name in additions if name in merged and merged[name] != t[name]}
-    need(modified_added == LOCAL_CHANGES | set(GLUE),
-         "only twelve local admissions and three explicit prior-body aliases differ")
+    need(modified_added == (LOCAL_CHANGES - LOCAL_BASE_CHANGES) | set(GLUE),
+         "only twelve added-function admissions and three explicit prior-body aliases differ")
     for name in PROTECTED_TRAINING:
         need(merged[name] == t[name], "protected entire training numeric/state/Owner body: " + name)
     for name in ("entry", "state_header", "gradient_binding", "gradient_reference_retain",
@@ -225,24 +235,24 @@ def compose(parent, parent_admission, base, training):
     dual_inverse = HEADER + b"".join(d[name] if name in changes else merged[name] for name in d)
     need(dual_inverse == parent_raw, "entire corrected dual2182 parent recovered byte for byte")
     # Recover every training extension from the emitted candidate. Only the
-    # three declared previous-body grafts, twelve reversible admission edits
+    # three declared previous-body grafts, fourteen reversible admission bodies
     # and removed redundant helper need an explicit inverse. Unmodified
     # isolated-base policies come from the separately pinned common base.
     recovered = {}
     for name in t:
-        if name in b:
-            recovered[name] = merged[name] if name in changes else b[name]
-        elif name == "tosgd_family":
-            recovered[name] = removed
-        elif name in GLUE:
-            recovered[name] = primitives.rename(b[GLUE[name]], GLUE[name], name)
-        elif name in admission_proofs:
+        if name in admission_proofs:
             body = merged[name]
             for edit in reversed(admission_proofs[name]["edits"]):
                 before, after = edit["before"].encode(), edit["after"].encode()
                 need(body.count(after) == 1, "whole candidate training-admission inverse")
                 body = body.replace(after, before, 1)
             recovered[name] = body
+        elif name in b:
+            recovered[name] = merged[name] if name in changes else b[name]
+        elif name == "tosgd_family":
+            recovered[name] = removed
+        elif name in GLUE:
+            recovered[name] = primitives.rename(b[GLUE[name]], GLUE[name], name)
         else:
             recovered[name] = merged[name]
     training_inverse = HEADER + b"".join(recovered.values())
@@ -269,6 +279,12 @@ def compose(parent, parent_admission, base, training):
         complete_training_base_inverse=True, complete_dual_parent_admission_reexecuted=True,
         shared_function_conflicts=sorted(CONFLICTS), complete_previous_body_grafts=glue_proofs,
         local_admission_inverses=admission_proofs,
+        local_base_admission_functions=sorted(LOCAL_BASE_CHANGES),
+        original_training_hooks_unchanged=sorted(TRAINING_CHANGED - LOCAL_BASE_CHANGES),
+        session_family_callee_census=dict(original_direct_callers=sorted(family_callers),
+            original_indirect_callers=sorted(indirect), remaining_family_callees=remaining_family_callees,
+            remaining_selector_offset_functions=remaining_selector_offset_functions,
+            removed_family_accessors=["tosgd_family"], complete_functions_examined=len(merged)),
         unchanged_training_numeric_state_and_Owner_functions={
             name: identity(merged[name]) for name in sorted(PROTECTED_TRAINING)},
         no_session_family_selector=True, no_constant_family_compatibility_shim=True,
