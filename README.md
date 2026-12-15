@@ -8,6 +8,7 @@ HeptaTorch 使用 HIA 实现张量、存储、视图、梯度、随机数和参�
 
 | 路径 | 已完成的实际工作 | 尚待完成 |
 | --- | --- | --- |
+| [slice60004 首次直接官方比较](.github/workflows/slice-backward60004-corrected2364-reference.yml) | [完整21新源／19依赖及原预检](evidence/slice60004-corrected2364-reference-v1/source-preflight/README.md)：ROOT核40全文、98替换、原raw17和严格数值判定；26 AST／17步骤／13 shell通过。直接调用锁定PyTorch公共六参数算子。 | 实际官方264生命周期、35904字段及1920共同错误比较待CI；Version例外0、无字节归一化，域外观察不计等价。 |
 | [select_scatter60006 首域HIA](tools/current_runtime/rankn_select_scatter60006_v1/README.md) | [完整新源与原SOURCE](evidence/rankn-select-scatter60006-source-v1/README.md)：2387函数，8新增＋分派替换；2378旧体／完整父逆保持；43分区子过程0。ROOT整源重生成、全部50原输出／15256456 B核验。 | 自身cold／finite／pure／官方、六dtype与一般布局继续；仅CPU F32规范满storage首域。原外层exec SDK缺失已显式保留，不能补造。 |
 | [diagonal独立SOURCE＋cold CI](.github/workflows/diagonal60005-successor-source-cold.yml) | [新入口](tools/ci/diagonal60005_successor_source_cold_v1/README.md)逐项绑定78输入，重新物化69项、使用新物理根的SOURCE报告；本地SOURCE实际0、9步YAML／5 shell通过，source-only结果不能通过最终cold门。 | 新CI须实际复编43单元／135产物，并与桌面9023488 B ELF逐字节一致及完成三项artifact；完整CI尚待。 |
 | [corrected2364 select 严格比较CI](.github/workflows/select60003-corrected2364-recomparison.yml) | [完整新入口](evidence/select60003-corrected2364-recomparison-v1/README.md)：32正文，9070 B原比较主逻辑与入口、四依赖和原逐帧循环保持；source-only实际0，34输入／20 AST通过；首CI因作业前配置问题未产生job，已修复runner目录绑定并实际通过9步YAML／5 shell及路径设置。 | 修复后的CI实际严格比较继续：新native144对原官方144、全部19584字段／1128公开错误；原504差异失败保留，Version与数值容差仍为0。 |

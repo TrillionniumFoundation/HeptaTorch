@@ -1,5 +1,13 @@
 # 当前 HIA 重写审计
 
+## slice_backward60004 首次直接官方参考入口（提交批次266）
+
+[新入口](../evidence/slice60004-corrected2364-reference-v1/source-preflight/README.md)独立调用锁定官方 `aten.slice_backward.default`，完整六参数，132配方×两种释放顺序，2112快照／35904字段与1920共同公开错误。完整21新生产源及19旧依赖逐全文核验；19依赖与当前闭合Git树逐项相同。ROOT复现98项记录替换，12模板正文精确再生，公共参数表另行全文审阅；原raw17 snapshot、严格逐字段／数值判定和numeric/support原体保持。
+
+本地source-only检查实际通过40正文、26 Python AST、17 YAML步骤、13完整shell与3内嵌Python；原264 native记录和4033成员清单元数据被审阅，但新完整4033原件admission和官方执行尚未发生。两次检查器开发失败保留。CI将先恢复全部原件，独立捕获官方公共行为并比较；Version例外0、数值容差0、无字节归一化。rank65和step×stride域外观察分别264，均不声称等价；step边界不存在旧native帧，native_status保持null。
+
+本发布不替代官方运行结果。corrected2364 slice使用自己的ELF及原native/pure记录；原select504 Version差异仍是历史失败。默认800／15与完整0／2590、0／688、0／17保持。
+
 ## select_scatter60006 首域HIA与完整原SOURCE（提交批次265）
 
 [新源码](../tools/current_runtime/rankn_select_scatter60006_v1/README.md)以已发布2379为父，完整7420722字节／741f0cba373884735f6324eac63e0288c57783d8df207b858312662baf735d5b，2387函数；8个新增及顶层command替换，保留2378非command旧体与完整旧分派。ROOT实际调用composer逐字再生完整候选、9个体、整逆及构建前报告；独立完整父逆成立，新改体58块／最大8参数，原16门未变。
