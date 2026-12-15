@@ -222,9 +222,8 @@ def momentum_update():
     s, momentum, gradient, mu, damping, capture = f.req(
         f.cmp("eq", match, f.c(1)), [s, momentum, gradient, mu, damping, capture],
         bad="error9", badargs=[s])
-    can = f.call("version_can_bump", s, momentum, f.c(2))
-    s, momentum, gradient, mu, damping, capture = f.req(
-        f.cmp("eq", can, f.c(1)), [s, momentum, gradient, mu, damping, capture])
+    # Each operation admits its own one-step Version increment. A captured add
+    # alpha failure occurs after the completed multiply, even near the counter cap.
     multiplied = f.call(OP + "multiply", s, momentum, mu)
     s, momentum, gradient, damping, capture = f.req(
         f.cmp("eq", multiplied, f.c(1)), [s, momentum, gradient, damping, capture])
