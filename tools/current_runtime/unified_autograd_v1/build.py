@@ -20,6 +20,8 @@ PINS = {
     "source2077": (2077, "faa0fb25d0625c6fd839c2a434516bc1d6817e942b6d0a8a3e6eb138340d98c8"),
     "expand2030": (2030, "043e70e3561614e59b8af45d724d5ae57b0ff3e893d1c3c84e83df647900f718"),
     "layout2038": (2038, "35bbfce96fc2472860289fc44b91a77fc07b5161bc7757ff8927c57a3b627927"),
+    "unfold2191": (2191, "8e7e82e4afb7c3b7ad501ea654b72fb1a203ea7a5a157f8db3262912f1b1b4cf"),
+    "repeat_guard2191": (2191, "e2b12e49e87003c589273d0649976d02c10ed267cb635949dc3925a141ee315d"),
 }
 TOOLS = {
     "compiler": "b1c851a0896fa6071f800e1146c3c27d0c6cf85059e9a6281b46d42908a3f59f",
@@ -223,7 +225,21 @@ def main():
         unfold = child_report("unfold2191", output / "unfold2191/source-admission.json",
                               "PASS_COMPLETE_SOURCE_INVERSE")
         need(unfold["complete_parent_inverse"], "complete layout parent inverse after unfold composition")
-        final = admit("unfold2191", output / "unfold2191/aggregate.hepta", 2191)
+        unguarded = admit("unfold2191", output / "unfold2191/aggregate.hepta", 2191)
+        guard_package = CURRENT / "repeat_empty_guard_v1"
+        bind_package("repeat_empty_guard_v1")
+        for name in ("SymInt.h", "SymIntArrayRef.h", "LICENSE"):
+            bind(guard_package / "upstream" / name)
+        run("repeat_guard2191", guard_package / "compose.py",
+            ["--parent", unguarded, "--output", output / "repeat_guard2191"])
+        guard = child_report("repeat_guard2191", output / "repeat_guard2191/source-admission.json",
+                             "PASS_COMPLETE_SOURCE_INVERSE")
+        need(guard["complete_parent_inverse"] and guard["complete_helper_inverse"]
+             and guard["changed_parent_functions"] == ["rankn_repeat226_shape"]
+             and guard["unchanged_parent_functions"] == 2190
+             and guard["added_functions"] == [],
+             "sole repeat guard change with complete unified parent and helper inverses")
+        final = admit("repeat_guard2191", output / "repeat_guard2191/aggregate.hepta", 2191)
 
         partition = CURRENT / "integrated_is_set_to1317_v1"
         for path in (partition / "partition_portable.py", partition / "build_portable.py",
@@ -240,7 +256,7 @@ def main():
         build = child_report("native", output / "native/build.json", "PASS_NATIVE_BUILD_ONLY")
         native = identity(output / "native/heptatorch")
         need(build["functions"] == 2191 and build["units_planned"] == 40
-             and build["source_sha256"] == report["sources"]["unfold2191"]["sha256"]
+             and build["source_sha256"] == report["sources"]["repeat_guard2191"]["sha256"]
              and not build["objects_reused"] and build["all_inputs_unchanged"]
              and build["native_sha256"] == native["sha256"], "complete cold 40-unit native application")
         for path, expected in report["inputs"].items():
@@ -254,7 +270,8 @@ def main():
         report.update(status="PASS_UNIFIED_NATIVE_BUILD_ONLY", native_application_built=True,
                       native_path=str(output / "native/heptatorch"), native=native, functions=2191,
                       units=40, final_compile_link_processes=41, all_inputs_unchanged=True,
-                      source_constructor_mutation=False)
+                      source_constructor_mutation=False, repeat_symint_guard_applied=True,
+                      final_source_stage="repeat_guard2191")
     except BaseException as exc:
         report.update(status="FAIL_UNIFIED_BUILD", error_type=type(exc).__name__, error=str(exc))
         raise
