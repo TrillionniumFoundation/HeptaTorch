@@ -13,10 +13,13 @@ preserves every original report and distinguishes mathematical index expectation
 from retained actual references for inherited operations.
 
 [Independent index CI 49585335016](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/49585335016)
-has been submitted for fresh private PyTorch references and full historical
-reconstruction. It separately collects 906 autograd reference recipes. The
-autograd implementation is a distinct source/image under qualification; no
-autograd result is transferred to the index image.
+has completed successfully with fresh private PyTorch references and full
+historical reconstruction. All 1,318 actual index comparisons and 50 separately
+classified mathematical boundaries pass, as do complete native replay, real
+resource recovery, private-environment checks and the complete build reader.
+Its [official record](reports/rankn_triangle_indices2313_v1/independent-ci.json)
+also binds 906 freshly collected autograd reference recipes. Native autograd
+qualification remains a separate execution requirement.
 
 The **2305-function shared triangular/captured-training image** now passes
 [independent CI 49580304161](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/49580304161).

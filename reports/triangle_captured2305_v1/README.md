@@ -106,9 +106,15 @@ The [official CI record](independent-ci.json) retains every official job step,
 the complete original log identity and the original artifact digest. The original
 artifact is 1,744,370,850 bytes, SHA-256
 `32150b5a85abb9faeef989075f2dc172e054e3fd8d6fd7d4068c7444405673bf`.
-Its byte-preservation workflow is tracked separately from the successful numerical
-qualification. Owned276 and the public optimizer frontend have separate local
-results; this CI does not claim to recollect those populations.
+The complete original ZIP has now been reassembled and all 101,396 members,
+4,091,199,986 uncompressed bytes, SHA-256 values and CRCs have been read. Seven
+exact original byte parts, the complete member ledger, reconstruction script,
+manifest and original job log are saved to Library. All eleven saved files were
+independently materialized and compared in full, and the reconstruction script
+was actually run over all seven parts. The [full Library receipt](independent-ci-library-receipt.json)
+retains every file identity and digest. Owned276 and the public optimizer
+frontend have separate local results; this CI does not claim to recollect those
+populations.
 
 ## Public owned optimizer step
 
