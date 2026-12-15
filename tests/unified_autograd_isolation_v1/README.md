@@ -58,16 +58,17 @@ Wire220 repeated gradient publication is read-only, and the suite checks complet
 
 ## Actual execution and regression evidence
 
-The exact same final runner was executed against both the original 2185 binary and the corrected 2185 binary:
+The exact same final runner was executed against the original 2185, corrected 2185, and final 2191 binaries:
 
 | Executable | Native result |
 | --- | --- |
 | Original 2185, SHA-256 98dae4c747c642b4932366d1e0a169a8e35e5f9427400dd3b8a635ec56b27d32 | Expected regression failure: an empty wire217 gradient query changed the selector from 0 to 217 |
 | Corrected 2185, SHA-256 64cb3046131ba3bcf62d4493d570c747fa836c3dfaef99ca8144a0b58c79d6c6 | Complete suite passed |
+| Final 2191, SHA-256 921fb218c9dd28708f8a69d08c3923a009a7fce0188e426194ca8f539e3d819c | Complete suite passed |
 
 The failure record preserves the complete Owner both before and after the failed read-only assertion. Both images contain 699024 bytes. Their only changed byte is offset 4088, proving the selector write directly. The old executable is not reported as passing the strengthened gate.
 
-The corrected executable reports PASS_NATIVE_AUTOGRAD_SESSION_ISOLATION with complete8: true:
+Each corrected executable reports PASS_NATIVE_AUTOGRAD_SESSION_ISOLATION with complete8: true:
 
 - 8 cases and 536 actual native frames.
 - 200 complete-Owner refused transactions.
@@ -78,7 +79,7 @@ The corrected executable reports PASS_NATIVE_AUTOGRAD_SESSION_ISOLATION with com
 - 8 modern-view positive controls and 16 complete graph reclamations.
 - 8 balanced wire217 public-wrapper acquire/release pairs.
 
-The records directory preserves the original failing and passing reports and compressed archives of their complete native records. receipt.json binds those reports, archives and the identical runner by length and SHA-256. Archives include request/response frames, complete compressed Owner observations, per-case calls and events, and producer copies. They do not embed the executable or replace a fresh cold build.
+The records directory preserves the original failing and both passing reports and compressed archives of their complete native records. receipt.json binds those reports, archives and the identical runner by length and SHA-256. Archives include request/response frames, complete compressed Owner observations, per-case calls and events, and producer copies. They do not embed the executable or replace a fresh cold build.
 
 This implementation-specific protocol regression does not run Torch, replay the original 44/30 qualification, or provide a positive control for opcode168. It does not establish cross-family graph interoperability or completion of the PyTorch contract. Those limits are explicit report fields.
 
