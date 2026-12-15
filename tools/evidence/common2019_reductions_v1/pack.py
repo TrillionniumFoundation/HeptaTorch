@@ -49,6 +49,7 @@ def main():
     for item in plan["required_reports"]:
         data=Path(item["path"]).read_bytes();report=json.loads(data)
         need(report["status"]==item["status"],"retain exact original success or failure status")
+        if "sha256" in item:need(hashlib.sha256(data).hexdigest()==item["sha256"],"exact required report pin")
         required.append(dict(item,bytes=len(data),sha256=hashlib.sha256(data).hexdigest()))
     a.output.mkdir(parents=True,exist_ok=False);dump(a.output/"plan.json",plan)
     original=load("archive_evidence.py").pack(a.output/"original-tar",plan["roots"],plan["includes"])
