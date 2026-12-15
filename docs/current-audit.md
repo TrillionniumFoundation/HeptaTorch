@@ -2,6 +2,12 @@
 
 完整目标由 [full-acceptance.json](../compatibility/full-acceptance.json) 固定。默认应用仍是已独立验收的 800 函数／15 单元；后继函数数表示内部源码规模，不是已完成的 PyTorch 声明数。当前完整原生声明、导数和系统合同闭合数仍为 **0／2,590、0／688、0／17**。
 
+## 原270例迁入同次2090正式构建（提交批次226）
+
+[十源与完整审阅](../evidence/inherited270-saved2090-source-v1/README.md)接入自身SOURCE／双38／78进程／120产物，真实pair之后才生成十份运行源。ROOT核77输入／41589475字节、800原ABI、四Owner初始化原体，以及三helper7／14／11、workflow13和四正式命令完整正逆。原270／284帧／14拒绝／11来源条件、五物理读取函数和整个admit_build保持。
+
+静态ae1ec7和真实只读argv子进程均实际0，39＋5 AST；YAML bd2fc0实际0，20步骤／16 shell。私有Torch调用真实cold Python读取完整构建，原argv／解释器身份和1800秒限制保持，生成十源后前后重绑87输入。原19099 UNKNOWN和检查器失败保留。完整与compact归档使用真实CLI，分别要求最终ID／digest。新产品及数值实际待自己的push CI，其他34组、F64、283和完整合同独立开放；默认800／15与0／2590、0／688、0／17保持。
+
 ## Owned2090正式SOURCE父目录修复（提交批次225）
 
 [原失败及最窄修复](../evidence/owned-sgd2090-formal-parent-fix-v1/README.md)完整保留。原run49504298857在正式SOURCE输出父目录的strict resolve处失败；输入127和隔离通过，后续所有产品阶段未执行。本次只在同一个SOURCE步骤前独占mkdir精确formal目录，50801→50863字节，完整反向删除恢复原workflow全部字节。原23步骤、126固定源、动态第127项workflow采样、SOURCE路径约束和所有数值／Owner／Version条件保持。
