@@ -38,6 +38,100 @@ def identity(path):
     return dict(bytes=size, sha256=digest.hexdigest(), mode=stat.S_IMODE(after.st_mode))
 
 
+
+def same_complete_bytes(left, right):
+    """Compare the two explicitly selected regular files through both EOFs."""
+    total = 0
+    with left.open("rb") as a, right.open("rb") as b:
+        while True:
+            first, second = a.read(1 << 20), b.read(1 << 20)
+            need(first == second, "explicit original and captured input bytes differ")
+            if not first:
+                break
+            total += len(first)
+    return total
+
+
+def bound_physical_path(path, external_copies):
+    original = Path(path).resolve(strict=True)
+    alias = external_copies.get(str(original))
+    return original if alias is None else Path(alias["captured_path"])
+
+
+def capture_declared_external_inputs(groups, roots, files, external_copies):
+    """Copy only full, explicitly declared inputs outside the retained roots.
+
+    Destination names derive from the original path, never from a search for
+    equal content. Both copies are compared in full and retain their modes.
+    """
+    declared = {}
+    for label, rows in groups:
+        need(isinstance(rows, dict), "complete declared input mapping")
+        for name, pin in rows.items():
+            need(isinstance(name, str) and isinstance(pin, dict)
+                 and {"bytes", "sha256"} <= set(pin)
+                 and set(pin) <= {"path", "bytes", "sha256", "mode"},
+                 "understood whole input identity")
+            original = Path(name)
+            need(original.is_absolute() and not original.is_symlink()
+                 and str(original.resolve(strict=True)) == name,
+                 "explicit canonical ordinary original input path")
+            need("path" not in pin or pin["path"] == name,
+                 "declared original path agrees with its mapping key")
+            current = identity(original)
+            need(current["bytes"] == pin["bytes"] and current["sha256"] == pin["sha256"]
+                 and ("mode" not in pin or current["mode"] == pin["mode"]),
+                 "complete declared input bytes and mode before capture")
+            if name in files:
+                need(files[name] == current, "complete retained input is unchanged")
+                continue
+            need(all(original != root and not original.is_relative_to(root)
+                     for root in roots.values()),
+                 "an omitted in-tree file cannot be disguised as an external input")
+            row = declared.setdefault(name, dict(identity=current, declared_by=[]))
+            need(row["identity"] == current, "all declarations bind the same complete original input")
+            if label not in row["declared_by"]:
+                row["declared_by"].append(label)
+    for name, declaration in sorted(declared.items()):
+        need(name not in external_copies, "one explicit external mapping per original path")
+        original = Path(name)
+        pin = declaration["identity"]
+        destination = roots["external-bound-inputs"] / hashlib.sha256(name.encode()).hexdigest() / original.name
+        destination.parent.mkdir(parents=True, exist_ok=False)
+        before = identity(original)
+        need(before == pin, "whole original remains unchanged immediately before copying")
+        digest, total = hashlib.sha256(), 0
+        with original.open("rb") as source_stream, destination.open("xb") as captured_stream:
+            while True:
+                block = source_stream.read(1 << 20)
+                if not block:
+                    break
+                need(captured_stream.write(block) == len(block), "complete external input write")
+                digest.update(block)
+                total += len(block)
+        os.chmod(destination, pin["mode"])
+        need(dict(bytes=total, sha256=digest.hexdigest(), mode=pin["mode"]) == pin
+             and identity(original) == identity(destination) == pin
+             and same_complete_bytes(original, destination) == pin["bytes"]
+             and identity(original) == identity(destination) == pin,
+             "full stable original/copy bytes, mode and both EOFs")
+        files[str(destination)] = pin
+        external_copies[name] = dict(original_path=name, captured_path=str(destination),
+                                    **pin, declared_by=sorted(declaration["declared_by"]))
+
+
+def recheck_external_copies(external_copies, files):
+    for name, row in external_copies.items():
+        original, captured = Path(name), Path(row["captured_path"])
+        expected = {key: row[key] for key in ("bytes", "sha256", "mode")}
+        need(row["original_path"] == name and str(captured) in files
+             and files[str(captured)] == expected
+             and identity(original) == identity(captured) == expected
+             and same_complete_bytes(original, captured) == expected["bytes"]
+             and identity(original) == identity(captured) == expected,
+             "all explicit external originals and physical artifact copies are unchanged")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ("repository", "fixed-original", "upstream", "work-root", "output"):
@@ -61,7 +155,10 @@ def main():
         "original-build-workflow": repo / ".github/workflows/hia-original76-integrated2322.yml",
         "fixed-original-checkout": old, "fixed-hepta-checkout": upstream,
     }
+    roots["external-bound-inputs"] = work / "external-bound-inputs"
+    roots["external-bound-inputs"].mkdir(parents=True, exist_ok=False)
     files, links, missing = {}, {}, []
+    external_copies = {}
     report = dict(schema="heptatorch.integrated2322.original-sum32.ci-complete-file-inventory.v1",
         status="RUNNING", workflow_pipeline_status=args.pipeline_status,
         roots={key: str(value) for key, value in roots.items()},
@@ -73,7 +170,7 @@ def main():
         full_pytorch_rewrite_complete=False)
 
     def read(path, pin=None):
-        path = Path(path).resolve(strict=True)
+        path = bound_physical_path(path, external_copies)
         need(str(path) in files, "every consumed file belongs to this complete artifact census: " + str(path))
         row = identity(path)
         need(row == files[str(path)] and (pin is None or row["sha256"] == pin), "unchanged full inventoried file")
@@ -92,7 +189,7 @@ def main():
             if "path" in pin:
                 need(pin["path"] == path, "complete bound " + label + " original path")
             if "mode" in pin:
-                need(pin["mode"] == files[path]["mode"], "complete bound " + label + " original mode")
+                need(pin["mode"] == files[str(bound_physical_path(path, external_copies))]["mode"], "complete bound " + label + " original mode")
             need(set(pin) <= {"path", "bytes", "sha256", "mode"}, "complete understood input identity fields")
 
     try:
@@ -178,6 +275,15 @@ def main():
                 and config["build_directory"] == str(work / "application/native-first"),
                 "both native and pure select the first complete same-run cold image")
             need(before == after == final, "entire input and report census unchanged across all three fresh build readers")
+            capture_declared_external_inputs([
+                ("final.inputs", final["inputs"]),
+                ("recursive-parent.complete_file_inventory", final["parent_result"]["complete_file_inventory"]),
+                ("suite.inputs", suite["inputs"]),
+                ("native.checked_inputs", native["checked_inputs"]),
+                ("pure.inputs", replay["inputs"]),
+                ("preparation.inputs", preparation["inputs"]),
+                ("preflight.inputs", preflight["inputs"]),
+            ], roots, files, external_copies)
             contract = ci_admission.validate_default(final, paired, read)
             need(contract == suite["default_parent_admission"], "same complete default parent route and all products")
             for rows, label in ((suite["inputs"], "suite"), (native["checked_inputs"], "native"),
@@ -190,6 +296,7 @@ def main():
             need(native_files == actual_native and len(actual_native) == replay["complete_native_files"]
                 and sum(row["bytes"] for row in actual_native.values()) == replay["complete_native_bytes"],
                 "every retained original native file is identical to the complete pure replay census")
+            recheck_external_copies(external_copies, files)
             report.update(status="PASS_ORIGINAL_SUM32_CI_AND_COMPLETE_FILE_INVENTORY",
                 source_sha256=source.admission.SOURCE, native_sha256=source.admission.IMAGE,
                 cases=32, events=626, native_frames=native["frames"], native_assertions=native["assertions"],
@@ -206,7 +313,11 @@ def main():
                       message=str(error), traceback=traceback.format_exc()))
         raise
     finally:
-        report.update(files=files, symlinks=links, missing_roots=missing,
+        report.update(external_input_copies=external_copies,
+            external_input_copy_count=len(external_copies),
+            external_input_copy_policy="explicit-original-path-full-bytes-and-mode",
+            originals_inferred_from_matching_hashes=False,
+            files=files, symlinks=links, missing_roots=missing,
             complete_files=len(files), complete_file_bytes=sum(row["bytes"] for row in files.values()))
         source.dump(output / "report.json", report)
     print(json.dumps({key: report[key] for key in ("status", "workflow_pipeline_status",
