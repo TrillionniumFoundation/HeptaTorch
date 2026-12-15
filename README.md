@@ -1,27 +1,48 @@
 # HeptaTorch
 
-## Shared triangular and captured-training image (2026-12-15)
+## Native triangular indices and common-image CI (2026-12-15)
 
-The **2305-function HIA image** combines the corrected six-dtype rank-N
-`tril`/`triu` implementation with captured optimizer state handling. On one
-exact new source and executable, all 4,944 triangular cases, all 120 original
-functional SGD cases, all 96 original captured-exception cases, and 12 real
-allocation-failure/recovery sessions pass. The unchanged captured gate checks
-960 reference events and 72 caught exceptions, including their partial state
-effects; its complete Owner replay reads 23,596 snapshots.
+The new **2313-function HIA image** adds CPU Int64 `tril_indices` and
+`triu_indices` with constant-time counting and output-proportional coordinate
+generation. On this exact image, all 1,368 declared local index cases, all
+4,944 inherited triangular comparisons and all 492 original training cases
+complete successfully, with full recorded Owner and transport replay. Index
+allocation pressure includes six actual failures and same-child recovery.
+[The complete local record](reports/rankn_triangle_indices2313_v1/README.md)
+preserves every original report and distinguishes mathematical index expectations
+from retained actual references for inherited operations.
 
-Both declared local build routes produce identical source and native artifacts.
-The final post-execution reader checks 1,020 complete files and 28 original
-reports. [The shared-image record](reports/triangle_captured2305_v1/README.md)
-retains the exact inputs, raw gate reports, and remaining acceptance work.
-Its independent full-history cold CI and remaining original training gates
-are being completed separately.
+[Independent index CI 49585335016](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/49585335016)
+has been submitted for fresh private PyTorch references and full historical
+reconstruction. It separately collects 906 autograd reference recipes. The
+autograd implementation is a distinct source/image under qualification; no
+autograd result is transferred to the index image.
 
-The independent **triangular2275** CI has also completed successfully, including
-fresh actual-Torch references, all 4,944 native cases, complete raw replay, and
-private-environment/build rechecks. [Run 49565876832](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/49565876832)
-and its [full original-byte record](reports/rankn_triangle2275_v1/independent-ci.json)
-retain all 77,193 archive members. Whole-PyTorch acceptance remains HOLD.
+The **2305-function shared triangular/captured-training image** now passes
+[independent CI 49580304161](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/49580304161).
+The workflow rebuilds the pinned HIA compiler and both linkers, reconstructs
+the complete historical parent, cold-builds the application twice, and runs
+fresh private-PyTorch references for all 4,944 triangular, 120 functional SGD
+and 96 captured-exception cases. Native execution, full raw replay, twelve
+allocation/recovery sessions, negative controls, complete private-environment
+rechecks and all ancestor build records pass. Its source and ELF exactly match
+the qualified local image. The [independent record](reports/triangle_captured2305_v1/independent-ci.json)
+retains official job/artifact identities and the full original job log.
+
+The same 2305 image also passes the original owned momentum/maximize/view276
+local gate. The [public owned optimizer step entry](tests/typed_owned_sgd_pytorch_v1/README.md)
+automatically returns None or raises the captured RuntimeError while preserving
+the native partial state. All 56 declared frontend cases and 224 actual-reference
+events match. The low-level atomic-mode0 contract and its 36 historical state
+differences remain explicitly recorded. [Shared-image results](reports/triangle_captured2305_v1/README.md)
+bind those separate native executions and their complete Owner observations.
+
+The earlier **triangular2275** independent CI remains
+[successful](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/49565876832),
+with all 77,193 original archive members preserved in its
+[byte-exact evidence record](reports/rankn_triangle2275_v1/independent-ci.json).
+Function counts identify native compositions; whole-PyTorch acceptance remains
+HOLD under the full contract ledger.
 
 ## Native rank-N triangular operators (2026-12-15)
 
@@ -1371,3 +1392,4 @@ The full original Generator131 group now passes on the fixed common2019 source `
 The original 485-case numeric-predicate group now passes on the exact common2019 source `0fe1797f90f92ea68f64faf1b635b0972cf518cc8cb9cf1981cb370df2fb4eb6` / ELF `babf7da52f792343832492dd0e0134bf879a04d29e268cc67dcc3d630268584c`: 496 native sessions, 11,244 frames, 42,645 assertions and 3,615 complete Owner snapshots. All 56 packet controls, five successful and five failed same-frame transactions, and five real allocation-refusal/recovery pairs passed the original and independent pure readers. Full 117-artifact/source ancestry and 17,482-file private custody match before and after.
 
 [The qualification](reports/common2019_numeric485_v1/README.md) explicitly records the single unknown-control location change from opcode125 to 65535, with the original error4 and complete rollback predicates retained. [All 14,042 original files / 261,830,505 bytes](evidence/common2019-numeric485-complete), both earlier failed attempts and every Git publication stream are preserved. This adds one original35 group / 485 cases on this image; it does not qualify a later runtime or independent CI.
+
