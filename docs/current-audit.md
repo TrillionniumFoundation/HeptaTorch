@@ -2,6 +2,16 @@
 
 完整目标由 [full-acceptance.json](../compatibility/full-acceptance.json) 固定。默认应用仍是已独立验收的 800 函数／15 单元；后继函数数表示内部源码规模，不是已完成的 PyTorch 声明数。当前完整原生声明、导数和系统合同闭合数仍为 **0／2,590、0／688、0／17**。
 
+## SavedOriginal220原始Tensor身份官方16入口（提交批次223）
+
+[九份官方参考执行源](../evidence/typed-saved-original220-reference-source-v1/README.md)复用完整18487字节native16配方及两释放次序。构造原输入根时沿用旧constructor；public unpack直接读取_saved_other，不再显式detach。原始TensorImpl／Storage／Python id保留为各自运行内的实际观察，未规定跨runtime地址相等；同一对象／别名／Version关系另保留原有方向与全部字段。
+
+新观察器保留两个Saved-only阶段、完整十九公共生命周期checkpoint、所有五次public unpack和八次Saved事件，过期Version的返回或完整异常type／message／traceback原样保存。原900秒四过程、strict lock、12567完整安装before／after、原实际argv和原全源码custody均保持；异常与完整JSONL仍写入报告和独立compact。原219／36、native220原件与默认运行时未改。
+
+原checker b1903b exit0：20全文输入、14 Python AST＋1 inline、9 shell、14步骤、六模块完整正逆及native19 checkpoint逐一对应通过。ROOT将25已存在源／原生计划／core／上游SavedVariable正文和九新源全部绑定当前树，共34／9266383字节，并逐步重算六整逆的每个完整前后摘要及精确逆区间。两个原generator失败及全部修正保留。
+
+16例／304检查点／392×17字段／160关系／128Saved事件／80public accesses是计划分母，不是执行结果。新原push官方观察、完整custody和native严格配对仍待运行；完整SavedVariable／autograd恢复、更多AD/view域不由本入口授予。默认800／15，完整合同0／2590、0／688、0／17保持。
+
 ## SavedOriginal220原生16及ROOT完整纯回放（提交批次222）
 
 [完整18执行源、8纯读及原记录](../evidence/typed-saved-original220-native16-local-v1/README.md)已绑定原2115 HIA和自身8159232字节ELF／9fb81c8a57e1e2825c7e93dae4ccf84193a7b85fb397aa1bfa1ce90e212d5414。原监督执行实际0／6.234秒，双流EOF且无强制清理；16原始配方完成776帧、2472完整Owner、336拒绝／回滚控制、392×17字段和160有方向关系。所有公开引用释放后，两Saved仍保持原Tensor；重新公开使用同一节点和UID，stale Version拒绝检查／unpack，Saved释放与GC的两个晚失败场景保留完整回滚，两个最终释放次序均通过。
