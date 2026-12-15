@@ -1,0 +1,5 @@
+# Complete original unary gates on current2019
+
+The driver accepts one original family: half_neg (371), wide_neg (405), or typed_relu (776). Each runs the unchanged original main and qualification methods with a 1,200 second original native limit, repeats all raw physical predicates independently, and rebinds all 117 artifacts, complete source ancestry, actual shared4066 references and the full private installation before and after. The isolated source namespace is common2019_half_unary_v4; the explicit additional eleven-pair oracle has actually completed all provenance/raw/custody checks. Its 22 formerly unsupported original unary requests are separately checked numerically and physically. Existing failing attempts remain immutable.
+
+The driver is supplied as explicit source to the durable process, with complete preparation/cohort/additional-reference authorities in its input; it is deliberately outside the frozen 581-file producer tree. New outputs use run-v2. The launch records here do not establish terminal native qualification.
