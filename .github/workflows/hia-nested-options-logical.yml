@@ -1,0 +1,236 @@
+name: Combined nested views, training and six-dtype logical reductions
+on:
+  push:
+    branches:
+      - main
+      - hia/continuation-20261215
+    paths:
+      - .github/workflows/hia-nested-options-logical.yml
+      - tools/current_runtime/nested_options_logical_v1/**
+      - tests/nested_options_logical_v1/**
+      - tools/current_runtime/nested_dual_options_v1/**
+      - tests/nested_dual_options_v1/**
+      - tools/current_runtime/rankn_logical_reduce230_v1/**
+      - tests/rankn_logical_reduce230_v1/**
+      - tools/current_runtime/rankn_logical_axes231_v1/**
+      - tests/rankn_logical_axes231_v1/**
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hia-nested-options-logical-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  cold-build-and-complete-published-populations:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    env:
+      ATEN_CPU_CAPABILITY: avx2
+      OMP_NUM_THREADS: "1"
+      MKL_NUM_THREADS: "1"
+      OPENBLAS_NUM_THREADS: "1"
+      PYTHONDONTWRITEBYTECODE: "1"
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Check out current complete constructors and original numerical gates
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+          filter: blob:none
+          sparse-checkout: |
+            tools
+            tests
+            compatibility
+            validation
+            .github/workflows
+
+      - name: Check out the pinned HIA compiler source
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: f33d8da316de8fdf27b504371f1a5310997ff548
+          path: .toolchain/hepta
+          persist-credentials: false
+          fetch-depth: 1
+          filter: blob:none
+          sparse-checkout: |
+            hepta
+            tools
+            examples/hia_bootstrap
+            docs
+
+      - name: Parse every new Python entry point before expensive reconstruction
+        run: |
+          set -euo pipefail
+          python3.12 -I -S -B tests/nested_options_logical_v1/preflight.py --output "$RUNNER_TEMP/hia-nested-options-logical/evidence/source-preflight.json"
+          root="$RUNNER_TEMP/hia-nested-options-logical"
+          mkdir -p "$root/evidence"
+          git rev-parse HEAD > "$root/evidence/repository-commit.txt"
+          git -C .toolchain/hepta rev-parse HEAD > "$root/evidence/toolchain-commit.txt"
+          python3.12 --version > "$root/evidence/host-python.txt"
+          node --version > "$root/evidence/source-generator-node.txt"
+
+      - name: Rebuild the fixed compiler, input32 linker and independent image16 linker
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/hia-nested-options-logical"
+          python3.12 -I -S -B tools/current_runtime/rankn_toolchain/bootstrap.py --upstream "$GITHUB_WORKSPACE/.toolchain/hepta" --output "$root/toolchain"
+          python3.12 -I -S -B tools/current_runtime/linker_input32_v1/build.py --upstream "$GITHUB_WORKSPACE/.toolchain/hepta" --stack-build "$root/toolchain/hepta-stack-budget" --output "$root/linker32"
+          python3.12 -I -S -B tools/current_runtime/linker_image16_v1/build.py --upstream "$GITHUB_WORKSPACE/.toolchain/hepta" --stack-build "$root/toolchain/hepta-stack-budget" --output "$root/linker16"
+
+      - name: Reconstruct every nested, training and logical donor, compose2345, then cold-build twice
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/hia-nested-options-logical"
+          node_path="$(command -v node)"
+          python3.12 -I -S -B tools/current_runtime/nested_options_logical_v1/build.py --compiler "$root/toolchain/hepta-stack-budget/native/stack-module-compiler" --linker "$root/linker32/generator-session-linker32" --linker-image16 "$root/linker16/generator-session-linker-image16" --node "$node_path" --output "$root/application" --timeout 1800
+          python3.12 -I -S -B tests/nested_options_logical_v1/binding.py --application "$root/application" --output "$root/evidence/cold-pair-before.json"
+
+      - name: Install the pinned reference and copy a complete private interpreter
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/hia-nested-options-logical"
+          evidence="$root/evidence"
+          python3.12 -m venv --copies "$root/installed-reference"
+          oracle="$root/installed-reference/bin/python"
+          oracle_url="$(python3.12 -I -S -B -c 'import json; w=json.load(open("compatibility/pytorch-oracle-lock.json"))["oracle"]["wheel"]; print(w["url"]+"#sha256="+w["sha256"])')"
+          "$oracle" -I -B -m pip download --disable-pip-version-check --no-cache-dir --no-deps --require-hashes --dest "$evidence/wheels" "$oracle_url"
+          "$oracle" -I -B -m pip install --disable-pip-version-check --no-cache-dir --no-compile --dry-run --ignore-installed --only-binary=:all: --report "$evidence/dependency-resolution.json" "$oracle_url" -r compatibility/pytorch-reference-requirements.txt
+          python3.12 -I -S -B tools/strict_private_reference_v1/dependencies.py plan --resolution "$evidence/dependency-resolution.json" --requirements "$evidence/reference-support.lock" --output "$evidence/dependency-plan.json"
+          "$oracle" -I -B -m pip install --disable-pip-version-check --no-cache-dir --no-compile --no-deps --require-hashes --force-reinstall --report "$evidence/support-install.json" -r "$evidence/reference-support.lock"
+          "$oracle" -I -B -m pip install --disable-pip-version-check --no-cache-dir --no-compile --no-deps --require-hashes --force-reinstall --report "$evidence/torch-install.json" "$oracle_url"
+          "$oracle" -I -B -m pip check
+          "$oracle" -I -B tools/strict_private_reference_v1/dependencies.py verify --plan "$evidence/dependency-plan.json" --prefix "$root/installed-reference" --output "$evidence/installed-dependencies.json"
+          python3.12 -I -S -B tools/strict_private_reference_v1/prepare.py --installed-prefix "$root/installed-reference" --wheel "$evidence/wheels/torch-2.15.0+cpu-cp312-cp312-manylinux_2_28_x86_64.whl" --output "$root/private-reference" --manifest "$evidence/private-copy-manifest.json" --report "$evidence/private-preparation.json"
+          "$root/private-reference/bin/python3.12" -I -B tools/strict_private_reference_v1/dependencies.py verify --plan "$evidence/dependency-plan.json" --prefix "$root/private-reference" --output "$evidence/private-dependencies-before.json"
+
+      - name: Execute every original nested, training, dual and logical population on the same image
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/hia-nested-options-logical"
+          python3.12 -I -S -B tests/nested_options_logical_v1/run.py --application "$root/application" --prefix "$root/private-reference" --manifest "$root/evidence/private-copy-manifest.json" --output "$root/evidence/same-image" --timeout 5400
+
+      - name: Recheck reference dependencies and every cold build artifact after execution
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/hia-nested-options-logical"
+          "$root/private-reference/bin/python3.12" -I -B tools/strict_private_reference_v1/dependencies.py verify --plan "$root/evidence/dependency-plan.json" --prefix "$root/private-reference" --output "$root/evidence/private-dependencies-after.json"
+          python3.12 -I -S -B tests/nested_options_logical_v1/binding.py --application "$root/application" --output "$root/evidence/cold-pair-after.json"
+          python3.12 -I -S -B - "$root/evidence" <<'PY'
+          import json
+          from pathlib import Path
+          import sys
+          evidence = Path(sys.argv[1])
+          before = json.loads((evidence / "cold-pair-before.json").read_bytes())
+          after = json.loads((evidence / "cold-pair-after.json").read_bytes())
+          assert before == after, "complete cold-build custody changed during execution"
+          report = json.loads((evidence / "same-image/report.json").read_bytes())
+          assert report["status"] == "PASS_NESTED_OPTIONS_LOGICAL_SAME_IMAGE_ALL_POPULATIONS"
+          assert report["source_sha256"] == before["source_sha256"]
+          assert report["native_sha256"] == before["native_sha256"]
+          assert report["complete_private_reference_custody_before_and_after"]
+          assert report["complete_builds_and_source_inverses_unchanged"]
+          assert report["native_case_total_excluding_controls"] == 14456
+          assert report["fresh_reference_cases"] == 13777
+          assert report["native_training_cases"] == 1484
+          assert report["fresh_training_reference_cases"] == 1192
+          assert report["training"]["same_group_mixed_sgd_steps"] == 408
+          assert report["training"]["shared_leaf_mixed_sgd_steps"] == 40
+          assert report["training"]["both_engine_orders_in_one_owner_and_optimizer_executed"]
+          nested = report["nested_integration"]
+          assert nested["additional_native_cases"] == nested["additional_fresh_reference_cases"] == 176
+          assert nested["new_legacy_coexistence_successes"] == nested["new_legacy_coexistence_late_rollbacks"] == 352
+          assert nested["nested_training_backwards"] == 888 and nested["nested_training_views"] == 1776
+          assert nested["nested_training_extra_owner_rollbacks"] == 2664
+          assert nested["original_independent_engine_coupled88_retained"]
+          assert nested["complete_mixed_graph_raw_replay"] and nested["complete_training_physical_owner_readback"]
+          assert not nested["original_mode223_family_refusal_qualification_transferred"]
+          assert report["functions"] == before["functions"] == 2345
+          assert report["profile"] == before["profile"] == "nestedlogical2345"
+          assert report["all_required_gates_completed"] and not report["failures"]
+          assert report["required_gate_count"] == 54
+          assert report["receiving_native_case_total_excluding_controls"] == 13672
+          assert report["receiving_fresh_reference_cases"] == 12888
+          logical = report["logical_integration"]
+          assert len(logical["required"]) == 8
+          assert logical["detached_logical_cases"] == 489 and logical["logical_grad_input_cases"] == 5
+          assert logical["logical_reduction_results"] == 1497
+          assert logical["axis_cases"] == 285 and logical["axis_grad_input_cases"] == 5
+          assert logical["axis_reduction_results"] == 12030 and logical["axis_grad_reduction_results"] == 530
+          assert logical["axis_alias_results"] == 30 and logical["normalized_axis_refusals"] == 105
+          assert logical["native_logical_input_cases"] == logical["fresh_logical_input_cases"] == 784
+          assert logical["fresh_logical_reference_cases"] == 889 and logical["fresh_axis_refusal_cases"] == 105
+          assert logical["original_options_cases"] == 320 and logical["original_options_mismatches"] == 0
+          assert logical["both_complete_original_final_gates_passed"]
+          assert logical["every_original_numeric_owner_graph_lifetime_refusal_population_preserved"]
+          assert logical["original_options320_reused_only_from_this_same_fresh_image"]
+          assert logical["source_sha256"] == before["source_sha256"]
+          assert logical["native"] == before["complete_current_build"]["artifacts"]["heptatorch"]
+          assert not logical["old_image_qualification_transferred"]
+          assert not report["general_autograd_qualified"]
+          assert not report["full_pytorch_rewrite_complete"]
+          print(report["status"], report["source_sha256"], report["native_sha256"])
+          PY
+
+      - name: Preserve all source, toolchain, application, complete execution and partial failure evidence
+        if: always()
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/hia-nested-options-logical"
+          mkdir -p "$root/evidence"
+          python3.12 -I -S -B tools/archive_evidence.py --output "$RUNNER_TEMP/hia-nested-options-logical-archive" --root "runner-temp=$RUNNER_TEMP" --root "workspace=$GITHUB_WORKSPACE" --include runner-temp/hia-nested-options-logical/application --include runner-temp/hia-nested-options-logical/toolchain --include runner-temp/hia-nested-options-logical/linker32 --include runner-temp/hia-nested-options-logical/linker16 --include runner-temp/hia-nested-options-logical/evidence --include workspace/tools --include workspace/tests --include workspace/compatibility --include workspace/validation --include workspace/.github/workflows/hia-nested-options-logical.yml
+          python3.12 -I -S -B tools/current_runtime/nested_options_logical_v1/archive_check.py --bundle "$RUNNER_TEMP/hia-nested-options-logical-archive" --root "runner-temp=$RUNNER_TEMP" --root "workspace=$GITHUB_WORKSPACE" --member runner-temp/hia-nested-options-logical/application/native/heptatorch --member runner-temp/hia-nested-options-logical/application/cold2/native/heptatorch --member runner-temp/hia-nested-options-logical/toolchain/hepta-stack-budget/native/stack-module-compiler --member runner-temp/hia-nested-options-logical/linker16/generator-session-linker-image16 --output "$RUNNER_TEMP/hia-nested-options-logical-archive/native-member-readback.json"
+
+      - name: Upload the complete execution artifact
+        id: evidence
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: hia-nested-options-logical-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/hia-nested-options-logical-archive
+          if-no-files-found: error
+          compression-level: 6
+          retention-days: 14
+
+      - name: Retry a failed artifact upload once
+        id: evidence-retry
+        if: ${{ always() && steps.evidence.outcome == 'failure' }}
+        continue-on-error: true
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: hia-nested-options-logical-${{ github.run_id }}-${{ github.run_attempt }}-retry
+          path: ${{ runner.temp }}/hia-nested-options-logical-archive
+          if-no-files-found: error
+          compression-level: 6
+          retention-days: 14
+
+      - name: Require a finalized artifact identity
+        if: always()
+        env:
+          PRIMARY_OUTCOME: ${{ steps.evidence.outcome }}
+          PRIMARY_ID: ${{ steps.evidence.outputs.artifact-id }}
+          PRIMARY_DIGEST: ${{ steps.evidence.outputs.artifact-digest }}
+          RETRY_OUTCOME: ${{ steps.evidence-retry.outcome }}
+          RETRY_ID: ${{ steps.evidence-retry.outputs.artifact-id }}
+          RETRY_DIGEST: ${{ steps.evidence-retry.outputs.artifact-digest }}
+        run: |
+          set -euo pipefail
+          if [[ "$PRIMARY_OUTCOME" == success && "$PRIMARY_ID" =~ ^[1-9][0-9]*$ && "$PRIMARY_DIGEST" =~ ^[0-9a-f]{64}$ ]]; then
+            artifact_id="$PRIMARY_ID"
+            artifact_digest="$PRIMARY_DIGEST"
+          elif [[ "$RETRY_OUTCOME" == success && "$RETRY_ID" =~ ^[1-9][0-9]*$ && "$RETRY_DIGEST" =~ ^[0-9a-f]{64}$ ]]; then
+            artifact_id="$RETRY_ID"
+            artifact_digest="$RETRY_DIGEST"
+          else
+            printf 'The complete execution evidence lacks a finalized artifact identity.\n' >&2
+            exit 1
+          fi
+          printf 'Combined nested, training and logical evidence: artifact %s, SHA-256 %s.\n' "$artifact_id" "$artifact_digest" >> "$GITHUB_STEP_SUMMARY"
+          printf 'Scope requires all previous steps to pass: two complete2345 cold builds; all receiving native13672/fresh12888 cases and their complete training, nested graph, Owner, raw-replay, layout, AD and private-reference predicates; additional489+5 all-axis logical cases,285+5 axis cases,12030+530+30 axis outputs and105 normalized-axis refusals; both complete original logical/options final gates on this same image; complete native14456/fresh13777 counts with refusal cases stated separately; sequential complete archive byte/mode/native-member readback. Full PyTorch and general autograd remain unqualified.\n' >> "$GITHUB_STEP_SUMMARY"
