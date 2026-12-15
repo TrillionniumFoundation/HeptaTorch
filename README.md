@@ -17,8 +17,15 @@ returned destination identity, shared Version changes, and no additional public
 retain. The [initial local record](reports/triangle_write_with_views_v1/initial-local2350.json)
 binds those observations and the complete355-file paired-build readback. This
 public protocol gate contains no numerical oracle. The unchanged full **6660-case
-actual-reference differential** is running separately; its result is not yet
-qualified by this initial record.
+actual-reference differential** has now passed: 6,588 successful writes and72
+reference-matched refusals, with zero bounded or diagnostic differences. All1,008
+previously open successful diagnostic cases now match. The
+[complete native review](reports/triangle_write_with_views_v1/native6660-complete-review.json)
+reinvokes the original comparator for every row, independently recounts every
+outcome, and binds 52,942 frames, 46,753 Owner observations and13,375 rollback
+frames to this same image. Full raw Owner replay and both private-copy integrity
+controls are separate executing stages; their results are not included in this
+native-only review.
 
 The [independent combined-image workflow](.github/workflows/hia-triangle-write-overlap.yml)
 rebuilds the pinned toolchain and entire2330 historical parent, cold-builds2350
