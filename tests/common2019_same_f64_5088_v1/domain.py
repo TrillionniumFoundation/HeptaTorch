@@ -11,7 +11,7 @@ class Domain:
  def __init__(self,memory_class):
   self.Memory=memory_class;self.owners=0;self.nodes=0
   self.dtypes=set();self.ranks=set();self.operations=set();self.public=set()
-  self.maximum_offset=0;self.empty=0
+  self.maximum_offset=0;self.empty=0;self.tensor_rows=0;self.saved_rows=0
  def observe(self,owner):
   raw=owner["bytes"];self.owners+=1
   need(owner["length"]==len(raw),"whole actual Owner size")
@@ -32,7 +32,7 @@ class Domain:
         and node[25] in (0,1),"actual original F32/private3/F64 rank and graph source domain")
    self.nodes+=1;self.ranks.add(node[0]);self.dtypes.add(node[72])
    self.operations.add(node[5]);self.public.add(node[25])
-  for kind in (1,4,6):
+  for kind in (1,5,6):
    for slot in range(memory.slots):
     at=139264+128+((kind-1)*memory.slots+slot)*64
     row=struct.unpack_from("<8Q",raw,at)
@@ -40,14 +40,19 @@ class Domain:
     if kind==6:
      need(row[4] in (0,1,2,3),"no new rankN/typed Hold role in original same-F64 corpus")
     else:
-     need(row[4]<=1073741824,"all actual Tensor/Saved offsets remain in original inline domain")
-     self.maximum_offset=max(self.maximum_offset,row[4])
+     offset=row[4] if kind==1 else row[5]
+     if kind==1:self.tensor_rows+=1
+     else:self.saved_rows+=1
+     need(offset<=1073741824,"all actual Tensor/Saved offsets remain in original inline domain")
+     self.maximum_offset=max(self.maximum_offset,offset)
  def report(self):
   return dict(schema="heptatorch.same-f645088.original-observed-source-domain.v1",
    owner_snapshots=self.owners,live_descriptor_observations=self.nodes,
    empty_initial_owners=self.empty,dtypes=sorted(self.dtypes),ranks=sorted(self.ranks),
    graph_operations=sorted(self.operations),public_counts=sorted(self.public),
    maximum_Tensor_or_Saved_byte_offset=self.maximum_offset,
+   Tensor_kind1_row4_observations=self.tensor_rows,Saved_kind5_row5_observations=self.saved_rows,
+   actual_kind_to_offset_word={"Tensor1":4,"Saved5":5},Weak_kind4_not_mislabelled_as_Saved=True,
    all_original84_descriptor_words_read=True,all_original_complete_Owner_replay_predicates_retained=True,
    expected_numerical_values_computed=False,native_executed=False,Torch_executed=False)
 def qualified_replay(runner,report,repository,build,build_sha,output,inputs):

@@ -1,7 +1,7 @@
 """Execute the complete original same-F645088 on actual common2019."""
 import contextlib,fcntl,hashlib,importlib.util,json,os,stat,sys,traceback
 from pathlib import Path
-ROOT=Path("/home/qian-qi/heptatorch-1b03-samef64-current2019-src-v3")
+ROOT=Path("/home/qian-qi/heptatorch-1b03-samef64-current2019-src-v4")
 REPO=ROOT/"repository"
 OUT=Path("/home/qian-qi/heptatorch-1b03-samef64-current2019-run-v1")
 BUILD=Path("/home/qian-qi/heptatorch-1b03-typed-vjp-src/common216-v2-b/native")
@@ -9,7 +9,7 @@ BUILD_SHA="1d921763bdf6b848bfb155420547b9466716cfdf7dadbab2a726f1d9b5f9dbae"
 PREFIX=Path("/data/heptatorch-1b03-original35/private-v2")
 MANIFEST=Path("/data/heptatorch-1b03-original35/private-copy-manifest-v2.json")
 PYTHON=PREFIX/"bin/python3.12"
-STAGE_SHA="6e40bcd4f697239d0a78e5ebf47712c61b4f2ec64ed8c616688dd0ab55a281df"
+STAGE_SHA="a251e44cd21d9d2e549977f0b311ff6b5a332495e7ce2a843fc732a4857e3d54"
 def need(ok,label):
  if not ok:raise ValueError(label)
 def sha(raw):return hashlib.sha256(raw).hexdigest()
