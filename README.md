@@ -1,5 +1,45 @@
 # HeptaTorch
 
+## Current HIA training integration (2026-12-15)
+
+The combined **2269-function HIA application** now passes the complete declared
+typed training integration on one exact native image. The required populations
+include all 120 functional SGD cases, 168 owned momentum cases, 96 maximize
+cases, 12 genuine momentum-view lifetimes and the original backward/family
+regressions. The owned populations perform 1,320 updates and 5,016 exact
+transaction rollbacks; all 38,544 owned snapshots are read back in full.
+The original F32 owned-SGD16 and long5 gate also passed a new complete execution
+on this same image, including 288 long-schedule steps and both state expansions.
+
+| Image | Completed scoped execution | Retained qualification |
+| --- | --- | --- |
+| 2210 | Typed functional training/backward integration and all 32 original Sum32 cases | [Training integration](tools/current_runtime/typed_training_v1/complete-integration2210.json), [Sum32 result](tests/typed_training_sum32_v1/observed2210.json) |
+| 2269 | Complete owned momentum/maximize integration, view lifetimes and F32 owned SGD21 | [Combined gate](tests/typed_owned_training_v1/README.md), [F32 result](tests/unified_owned_sgd_image16_v1/observed-2269-complete.json) |
+| 2275 | All 216 frozen weight-decay cases and six grouped/duplicate-parameter cases | [Weight-decay scope and open boundaries](tests/typed_owned_sgd_weight_decay_v1/README.md), [Grouped cases](tests/typed_owned_sgd_weight_decay_groups_v1/README.md) |
+
+The [cold-build coordinator](tools/current_runtime/typed_owned_training_v1/README.md)
+reproduces the 2269 image through 41 fresh compilation units and 42 compiler/linker
+processes. The [integration gate](tests/typed_owned_training_v1/observed-integration2269.json)
+retains its complete ancestor predicates, independently checks the actual Torch
+inputs, and rehashes every distinct owned-memory object. All 29,618 files of its
+complete execution archive were read back. Four negative controls reject a
+missing case, an alias substituted for a true view, a corrupt block and an
+unqualified private-reference claim. The separate
+[owned-training workflow](.github/workflows/hia-typed-owned-training.yml)
+rebuilds the application and runs its references in a private environment;
+local observed-reference results do not assert a completed CI run.
+
+Weight decay still has explicitly retained overflow boundaries: the strict
+pre-narrowing scalar range check and PyTorch's observable empty optimizer state
+after an exception require successor qualification. Same-image inherited layout
+and full original 35-group execution also continue. The
+[2269 Sum32 gate](tests/typed_owned_training_sum32_v1/README.md) performs its
+own complete execution; the 2210 result is not transferred to it.
+
+Whole-PyTorch acceptance remains [HOLD](compatibility/full-acceptance.json),
+covering 2,590 complete native declarations, 688 derivative contracts and 17 full
+subsystems. These scoped CPU results do not promote the repository default.
+
 ## Unified HIA autograd and actual Torch layout regression (2026-12-15)
 
 The [unified 2,191-function native application](reports/unified2191_v1/README.md)
