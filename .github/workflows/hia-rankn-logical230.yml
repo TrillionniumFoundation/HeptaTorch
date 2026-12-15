@@ -135,10 +135,42 @@ jobs:
                 records[str(path)] = dict(bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest())
         if len(records) != 9:
             raise RuntimeError("the complete nine-file candidate Python source population is required")
+        import importlib.util
+        spec = importlib.util.spec_from_file_location(
+            "logical230_arity_preflight",
+            Path("tools/current_runtime/rankn_logical_reduce230_v1/compose.py"))
+        composer = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(composer)
+        def fixture(name,parameters,body):
+            return (f"fn {name}({parameters}) -> (u64) effects(read,write,trap) entry(start)\n"
+                    f"block start({parameters})\n"+body+"end\n").encode()
+        two = fixture("two","a:u64,b:u64","  ret(a)\n")
+        zero = fixture("zero","","  v0:u64 = const() {\"value\":0}\n  ret(v0)\n")
+        declarations = {"two":two,"zero":zero}
+        if composer.signatures(declarations) != {"two":["a:u64","b:u64"],"zero":[]}:
+            raise RuntimeError("parameter-list parser must stop before return/effects/entry parentheses")
+        def caller(target,arguments):
+            return fixture("caller","","  v0:u64 = const() {\"value\":0}\n"
+                f"  v1:u64 = call({arguments}) "+'{"function":"'+target+'"}\n  ret(v1)\n')
+        for target_name,arguments in (("two","v0,v0"),("zero","")):
+            composer.check_body("caller",caller(target_name,arguments),declarations)
+        rejected = 0
+        for target_name,arguments in (("two",""),("two","v0"),("two","v0,v0,v0"),("zero","v0")):
+            try:
+                composer.check_body("caller",caller(target_name,arguments),declarations)
+            except ValueError as error:
+                if "complete native call arity:" not in str(error):
+                    raise
+                rejected += 1
+            else:
+                raise RuntimeError("incorrect native call arity was admitted")
+        if rejected != 4:
+            raise RuntimeError("all missing/extra-argument regressions must reject")
         output = Path(os.environ["RUNNER_TEMP"])/"hia-rankn-logical230/evidence/ast-preflight.json"
         output.parent.mkdir(parents=True,exist_ok=True)
         output.write_text(json.dumps(dict(status="PASS_AST_PREFLIGHT",files=records,
-                                         python_source_count=len(records),native_executed=False),
+                                         python_source_count=len(records),native_executed=False,
+                                         valid_arity_cases=2,invalid_arity_rejections=rejected),
                                      indent=2,sort_keys=True)+"\n")
         print(json.dumps(dict(status="PASS_AST_PREFLIGHT",python_source_count=len(records))))
         PY

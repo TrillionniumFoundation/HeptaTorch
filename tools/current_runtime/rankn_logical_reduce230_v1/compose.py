@@ -57,8 +57,8 @@ def functions(raw, header=False):
 
 
 def signatures(bodies):
-    return {name: re.match(rb"fn \w+\(([^\n]*)\)", body)[1].decode().split(",")
-            if re.match(rb"fn \w+\(([^\n]*)\)", body)[1] else []
+    return {name: re.match(rb"fn \w+\(([^)\n]*)\)", body)[1].decode().split(",")
+            if re.match(rb"fn \w+\(([^)\n]*)\)", body)[1] else []
             for name, body in bodies.items()}
 
 
@@ -80,7 +80,7 @@ def check_body(name, body, all_bodies):
         target = match[2].decode()
         # The complete parent external-import set is checked separately.
         if target in all_bodies:
-            expected = re.match(rb"fn \w+\(([^\n]*)\)", all_bodies[target])[1]
+            expected = re.match(rb"fn \w+\(([^)\n]*)\)", all_bodies[target])[1]
             count = len(expected.split(b",")) if expected else 0
             need((len(match[1].split(b",")) if match[1] else 0) == count,
                  "complete native call arity: " + name + " -> " + target)

@@ -53,6 +53,8 @@ def main():
                     if (root/name).is_file() and not (root/name).is_symlink()}
     expected = {}
     def retain(info):
+        # gettarinfo carries file-type bits; tar headers preserve permission bits.
+        info.mode = stat.S_IMODE(info.mode)
         need(info.name not in expected and not info.name.startswith("/")
              and ".." not in Path(info.name).parts,"unique contained archive entry")
         if info.name in binary_paths and info.islnk():

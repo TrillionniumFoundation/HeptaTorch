@@ -53,6 +53,13 @@ def main():
     def save():
         (output / "report.json").write_text(json.dumps(report, sort_keys=True, indent=2) + "\n")
 
+    def failed_child(label, receipt, stderr):
+        limit = 16384
+        print(json.dumps(dict(stage=label,receipt=receipt,
+              stderr_prefix=stderr[:limit].decode("utf-8",errors="backslashreplace"),
+              stderr_prefix_limit=limit,stderr_truncated=len(stderr)>limit,
+              complete_streams_retained=True),sort_keys=True),file=sys.stderr,flush=True)
+
     def run(label, argv):
         started = time.time()
         process = subprocess.Popen([str(x) for x in argv], cwd=ROOT, stdout=subprocess.PIPE,
@@ -74,6 +81,7 @@ def main():
                 process_group_killed=True, stdout_EOF=True, stderr_EOF=True,
                 stdout_bytes=len(stdout), stderr_bytes=len(stderr)))
             save()
+            failed_child(label,report["processes"][-1],stderr)
             raise
         (output / (label + ".stdout")).write_bytes(result.stdout)
         (output / (label + ".stderr")).write_bytes(result.stderr)
@@ -81,6 +89,8 @@ def main():
             started_epoch=started, ended_epoch=time.time(), exit_code=result.returncode,
             stdout=digest(output / (label + ".stdout")), stderr=digest(output / (label + ".stderr"))))
         save()
+        if result.returncode != 0:
+            failed_child(label,report["processes"][-1],result.stderr)
         need(result.returncode == 0, "failed child " + label + "; retained complete process streams")
 
     save()
