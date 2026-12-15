@@ -16,3 +16,11 @@ Both groups use the exact 2019-function image `babf7da52f792343832492dd0e0134bf8
 The outer driver verifies all 518 source files, all 375 reference members, and the complete build and its ancestry before and after execution. Its physical reading and process supervision helpers are complete unchanged functions from the earlier BF16 driver. The two original inner budgets remain 1200 and 600 seconds; the surrounding durable H tasks have separate 7200 and 5400 second envelopes for source/build binding and independent replay.
 
 Actual launches are retained in `execution-v1`: Half264 H `1a27b5acf3a-10ced-1e743` and Half12 H `1a27b5ae4c9-10ced-1e744`. Completion and raw publication remain pending at this checkpoint. No original35 completed-group count or full PyTorch contract count is increased here.
+
+## Retained first wrapper failure and exact correction
+
+The two original v1 launches both exited 1 before loading the native runner. Their actual preparation-status input still contained a `Promise.allSettled` fulfilled-result envelope, while the wrapper expected the original tool result. The complete two 618-byte stderr streams and both authoritative failed states are preserved in `execution-v1`; neither is reported as a native numerical failure or a successful test.
+
+The v2 authority input extracts exactly that original envelope's `value`. All original status and stream fields remain identical. The driver changes only the isolated output suffix from `run-v1` to `run-v2`; its complete inverse to the first driver is checked. The real preflight H `1a27b60fa9e-10ced-1e77f` exited 0, executed the unchanged authority decoder on the corrected input, and verified that both failed output directories contain only their two initial wrapper files and no native output.
+
+Actual v2 launches are Half264 H `1a27b613cf4-10ced-1e782` and Half12 H `1a27b616dfb-10ced-1e786`. All four original test modules, all 375 reference members, all denominators and the original 1200/600 second suite budgets remain unchanged. The v2 executions are pending at this checkpoint.
