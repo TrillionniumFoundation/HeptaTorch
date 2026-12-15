@@ -1,0 +1,9 @@
+# Original mixed public F64 arithmetic2541: current2019 source preparation
+
+This independent package preserves the original2541 inputs and original82 protocol controls, including all four genuine allocation failures and identical recoveries. The original reference producer, numeric predicates, complete Owner comparisons, main function and full physical qualifier remain unchanged. The explicit runner derivation replaces only source admission and the three unknown-opcode125 suffixes with65535, preserving status4 and rollback assertions. Opcode125 is already a registered operation in this current runtime.
+
+The source relation retains the entire2019-to800 inverse and the original800-to775-to773-to771 assertions as historical source proofs. It independently traces all seven literal dtype pairs and four operations through the actual current dispatcher. The same-source5088 support is retained with thirteen declared inverse edits. Its prior narrow dtype cohort is expanded only for this original2541 input population. This is textual source admission; it is not universal behavior equivalence.
+
+The extra Owner applicability scan runs after the unchanged full Replay.owner. Tensor offset is table1 word4; Saved offset is table5 word5. Weak table4 is excluded from Saved interpretation. The original complete84-word, transaction, physical-stream, numerical and allocation predicates remain mandatory.
+
+Actual source-only validation H1a27add1411-10ced-1e2dd exited0 with full durable streams: the complete original runner inverse, both complete support inverses, all AST parses and14 synthetic metadata controls passed. These controls are not native tensor cases. Current full-build/source preflight, fresh actual Torch2541, native2541 and physical replay remain pending. No numeric qualification is transferred from the sibling5088 or the earlier readonly audit.

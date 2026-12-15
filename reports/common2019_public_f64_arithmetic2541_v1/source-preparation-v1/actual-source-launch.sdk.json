@@ -1,0 +1,36 @@
+{
+  "audit_recorded": true,
+  "job": {
+    "args": [
+      "-I",
+      "-S",
+      "-B",
+      "-c",
+      "import ast,hashlib,json,os,stat,struct,sys,types\nfrom pathlib import Path\np=json.load(sys.stdin);root=Path(p[\"root\"])\ndef need(ok,message):\n if not ok:raise ValueError(message)\ndef sha(raw):return hashlib.sha256(raw).hexdigest()\ndef dump(path,value):\n with path.open(\"x\")as f:f.write(json.dumps(value,sort_keys=True,indent=2,allow_nan=False)+\"\\n\")\nneed(__debug__ and sys.flags.isolated and sys.flags.no_site and sys.flags.dont_write_bytecode,\"isolated source validation\")\nneed(not root.exists(),\"new own source preparation only\");root.mkdir()\nfor name,text in p[\"files\"].items():\n q=root/name;q.parent.mkdir(parents=True,exist_ok=True);q.write_bytes(text.encode())\n ast.parse(text,filename=str(q))\ndump(root/\"request.json\",p)\ndef mod(name,filename):\n m=types.ModuleType(name);m.__file__=str(root/filename)\n exec(compile(p[\"files\"][filename],m.__file__,\"exec\",dont_inherit=True,optimize=0),m.__dict__);return m\nderive=mod(\"public2541_source_derivation\",\"package/derive.py\")\nderived,proof=derive.derive_run(p[\"files\"][\"originals/run.py\"].encode())\n(root/\"derived-run.py\").write_bytes(derived);dump(root/\"original-run-inverse.json\",proof)\ninverses={}\nfor label,current,original,edits in (\n (\"source-binding\",\"package/source_binding.py\",\"originals/same5088-source_binding.py\",p[\"source_edits\"]),\n (\"observed-domain\",\"package/domain.py\",\"originals/same5088-domain.py\",p[\"domain_edits\"])):\n inverse=p[\"files\"][current]\n for e in reversed(edits):\n  need(e[\"count\"]==1 and inverse.count(e[\"after\"])==1,\"complete inverse multiplicity\")\n  inverse=inverse.replace(e[\"after\"],e[\"before\"],1)\n need(inverse==p[\"files\"][original],\"entire predecessor source recovered\")\n inverses[label]=dict(original_sha256=sha(inverse.encode()),current_sha256=sha(p[\"files\"][current].encode()),edits=edits,whole_inverse_exact=True)\ndump(root/\"support-source-inverses.json\",inverses)\nnative=p[\"files\"][\"originals/half-logical-native.py\"];tree=ast.parse(native)\nnode=next(n for n in tree.body if isinstance(n,ast.ClassDef)and n.name==\"Memory\")\nmemory_text=\"\".join(native.splitlines(True)[node.lineno-1:node.end_lineno])\nenv={\"struct\":struct,\"BASE\":139264,\"MASK\":(1<<64)-1,\"require\":need}\nexec(compile(memory_text,str(root/\"originals/half-logical-native.py\")+\"#Memory\",\"exec\",dont_inherit=True,optimize=0),env)\nMemory=env[\"Memory\"];domain=mod(\"public2541_domain_source_controls\",\"package/domain.py\")\nBASE=139264;slots=4;pool=2048;start=BASE+144+552*slots\ndef blank():\n raw=bytearray(start+pool)\n raw[64:72]=b\"HTSINT02\";raw[BASE:BASE+8]=b\"HTOSIN02\"\n for off,val in ((8,2),(4096,1<<63),(BASE+8,2),(BASE+16,slots),(BASE+24,pool),(BASE+48,1)):\n  struct.pack_into(\"<Q\",raw,off,val)\n for word,value in ((0,2),(5,0),(25,1),(38,1),(72,4)):\n  struct.pack_into(\"<Q\",raw,start+672+word*8,value)\n return raw\ndef row(raw,kind,field,value):\n at=BASE+128+(kind-1)*slots*64\n struct.pack_into(\"<Q\",raw,at+8,1);struct.pack_into(\"<Q\",raw,at+field*8,value)\ndef descriptor(raw,field,value):struct.pack_into(\"<Q\",raw,start+672+field*8,value)\ncontrols=[]\ndef check(name,raw,accepted):\n tracker=domain.Domain(Memory);error=None\n try:tracker.observe({\"bytes\":bytes(raw),\"length\":len(raw),\"pointer\":0 if not raw else 1})\n except ValueError as e:error=str(e)\n need((error is None)==accepted,\"synthetic source-domain control \"+name)\n controls.append(dict(name=name,accepted=accepted,error=error,report=tracker.report()))\ncheck(\"exact-empty-owner\",b\"\",True)\ncheck(\"original-inline-rank-and-F64-domain\",blank(),True)\nx=blank();row(x,4,4,(1<<63)-1);check(\"Weak-word4-is-not-Saved-offset\",x,True)\nx=blank();row(x,5,4,(1<<63)-1);row(x,5,5,64);check(\"Saved-word4-is-not-byte-offset\",x,True)\nx=blank();row(x,1,4,1073741824);row(x,5,5,1073741824);check(\"inclusive-original-one-GiB-offsets\",x,True)\nx=blank();row(x,1,4,1073741825);check(\"Tensor-table1-word4-over-limit-rejected\",x,False)\nx=blank();row(x,5,5,1073741825);check(\"Saved-table5-word5-over-limit-rejected\",x,False)\nx=blank();row(x,6,4,256);check(\"rankN-Hold-role-rejected\",x,False)\nfor name,field,value in ((\"new-typed-dtype\",72,5),(\"extended-rank\",0,5),(\"new-graph-operation\",5,81),(\"encoded-public-count\",25,2)):\n x=blank();descriptor(x,field,value);check(name+\"-rejected\",x,False)\nx=blank();descriptor(x,38,0);descriptor(x,0,65);check(\"dead-descriptor-not-treated-as-live\",x,True)\ncheck(\"truncated-full-owner-rejected\",blank()[:-1],False)\ndump(root/\"domain-controls.json\",dict(status=\"PASS_SYNTHETIC_SOURCE_DOMAIN_CONTROLS\",controls=controls,control_count=len(controls),\n original_Memory_class_sha256=sha(memory_text.encode()),synthetic_metadata_only=True,native_executed=False,Torch_executed=False,\n original_complete_Owner_and_numeric_predicates_not_executed=True))\ninventory={}\nfor name,text in p[\"files\"].items():\n raw=(root/name).read_bytes();need(raw==text.encode(),\"every staged source remains exact\")\n inventory[name]=dict(bytes=len(raw),sha256=sha(raw),git_blob_sha1=hashlib.sha1(b\"blob \"+str(len(raw)).encode()+bytes([0])+raw).hexdigest())\nreport=dict(status=\"PASS_SOURCE_ONLY_PUBLIC2541_DERIVATION_AND_DOMAIN_CONTROLS\",native_executed=False,Torch_executed=False,\n current_complete_build_binding_not_executed=True,full_current_source_inverse_not_executed=True,\n files=inventory,source_inverse=proof,original_cases=2541,original_protocol_controls=82,original_allocation_recoveries=4,\n synthetic_domain_controls=len(controls),previous_source_binding_whole_inverse_exact=True,\n prior_domain_wrong_Saved_table4_not_executed=True,exact_current_offset_fields={\"Tensor\":[1,4],\"Saved\":[5,5]},\n shared_private_prefix_modified=False)\ndump(root/\"report.json\",report)\nprint(json.dumps({\"status\":report[\"status\"],\"original_cases\":2541,\"original_protocol_controls\":82,\n \"synthetic_domain_controls\":len(controls),\"report_sha256\":sha((root/\"report.json\").read_bytes()),\n \"files\":inventory},sort_keys=True))\n"
+    ],
+    "created_unix_ms": 1797357638673,
+    "cwd": null,
+    "env_keys": [],
+    "executable": "/usr/bin/python3.12",
+    "execution_mode": "operator",
+    "host": "desktop",
+    "id": "1a27add1411-10ced-1e2dd",
+    "idempotency_key": "public2541-independent-source-derivation-and-correct-tensor-saved-domain-controls-v1-20261215",
+    "launch_error": null,
+    "launch_state": "launched",
+    "remote_job_dir": "/home/qian-qi/.local/state/hepta-runtime-mac-worker/jobs/1a27add1411-10ced-1e2dd",
+    "request_digest": "d39ceb74c42dac6e896b7ddc482f19cb92fa4bbcc8e53c4fb2cca836c51685e9",
+    "request_fingerprint": 15248321325109718126,
+    "ssh_target": "desktop-ts",
+    "system_jobctl": false,
+    "unit": "hepta-runtime-job-1a27add1411-10ced-1e2dd"
+  },
+  "launch": {
+    "backend": "systemd",
+    "launcher_pid": null,
+    "ok": true,
+    "unit": "hepta-runtime-job-1a27add1411-10ced-1e2dd"
+  },
+  "local_record_pending": false,
+  "reused": false
+}
