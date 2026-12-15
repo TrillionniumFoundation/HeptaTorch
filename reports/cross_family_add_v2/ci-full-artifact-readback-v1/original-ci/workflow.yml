@@ -1,0 +1,257 @@
+"name": "Add2281 complete cold rebuild and both original gates"
+"on":
+  "push":
+    "branches":
+      - "main"
+      - "codex/hia-cross-family-add-ci-1b03-20261215"
+    "paths":
+      - ".github/workflows/hia-cross-family-add2281.yml"
+      - "tools/ci/cross_family_add_ci_v1/**"
+      - "!tools/ci/cross_family_add_ci_v1/**/*.md"
+      - "!tools/ci/cross_family_add_ci_v1/evidence/**"
+  "workflow_dispatch": {}
+"permissions":
+  "contents": "read"
+"concurrency":
+  "group": "hia-cross-family-add2281-${{ github.ref }}"
+  "cancel-in-progress": false
+"jobs":
+  "complete-add92-and-inherited88-on-eight-cold-builds":
+    "runs-on": "ubuntu-24.04"
+    "timeout-minutes": 300
+    "defaults":
+      "run":
+        "shell": "python3.12 -I -S -B tools/ci/cross_family_add_ci_v1/capture.py {0}"
+    "env":
+      "ATEN_CPU_CAPABILITY": "avx2"
+      "OMP_NUM_THREADS": "1"
+      "MKL_NUM_THREADS": "1"
+      "OPENBLAS_NUM_THREADS": "1"
+      "PYTHONDONTWRITEBYTECODE": "1"
+    "steps":
+      -
+        "name": "Check out the exact qualification helpers"
+        "uses": "actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803"
+        "with":
+          "persist-credentials": false
+          "fetch-depth": 1
+          "sparse-checkout": |-
+            tools/ci/cross_family_add_ci_v1
+            .github/workflows
+          "filter": "blob:none"
+      -
+        "name": "Check out the already qualified complete parent CI helpers"
+        "uses": "actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803"
+        "with":
+          "ref": "90898bb13f3bcbfd540e56eca3f68304ad0a57f1"
+          "path": "parent_ci"
+          "persist-credentials": false
+          "fetch-depth": 1
+          "sparse-checkout": "tools/ci/cross_family2230_v1"
+          "filter": "blob:none"
+      -
+        "name": "Check out the fixed bootstrap and source constructors"
+        "uses": "actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803"
+        "with":
+          "ref": "adfc57a00296a053633b4cb16ab9113978d3e09a"
+          "path": "bootstrap"
+          "persist-credentials": false
+          "fetch-depth": 1
+          "sparse-checkout-cone-mode": false
+          "sparse-checkout": |-
+            /*
+            !/*/
+            /tools/
+            /tests/
+            /compatibility/
+            /validation/
+            !*.gz
+            !*.xz
+            !*.tar
+            !*.zip
+            !*.whl
+            !*.bin
+            !*.o
+            !*.so
+            !*.pdf
+            !*.png
+          "filter": "blob:none"
+      -
+        "name": "Check out the exact two-part source evidence archive"
+        "uses": "actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803"
+        "with":
+          "ref": "0934d27f4d89d4fb93862722b5b016df8f02ccc0"
+          "path": "original"
+          "persist-credentials": false
+          "fetch-depth": 1
+          "sparse-checkout": "evidence/unified2191-layout-complete"
+          "filter": "blob:none"
+      -
+        "name": "Check out the pinned HIA compiler source"
+        "uses": "actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803"
+        "with":
+          "repository": "TrillionniumFoundation/Hepta"
+          "ref": "f33d8da316de8fdf27b504371f1a5310997ff548"
+          "path": "upstream"
+          "persist-credentials": false
+          "fetch-depth": 1
+          "sparse-checkout": |-
+            hepta
+            tools
+            examples/hia_bootstrap
+            docs
+          "filter": "blob:none"
+      -
+        "name": "Verify every original archive member and recover source inputs"
+        "run": |-
+          evidence="$RUNNER_TEMP/hia-cross-family-add2281-ci/evidence"
+          python3.12 -I -S -B parent_ci/tools/ci/cross_family2230_v1/recover.py --archive-root "$GITHUB_WORKSPACE/original/evidence/unified2191-layout-complete" --output "$evidence/recovered"
+          git rev-parse HEAD > "$evidence/qualification-commit.txt"
+          git -C bootstrap rev-parse HEAD > "$evidence/bootstrap-commit.txt"
+          git -C original rev-parse HEAD > "$evidence/archive-commit.txt"
+          git -C parent_ci rev-parse HEAD > "$evidence/parent-ci-commit.txt"
+      -
+        "name": "Rebuild the fixed compiler and two image16 native linkers"
+        "run": |-
+          evidence="$RUNNER_TEMP/hia-cross-family-add2281-ci/evidence"
+          python3.12 -I -S -B bootstrap/tools/current_runtime/rankn_toolchain/bootstrap.py --upstream "$GITHUB_WORKSPACE/upstream" --output "$evidence/toolchain"
+          python3.12 -I -S -B bootstrap/tools/current_runtime/linker_input32_v1/build.py --upstream "$GITHUB_WORKSPACE/upstream" --stack-build "$evidence/toolchain/hepta-stack-budget" --output "$evidence/linker32"
+          for suffix in a b; do
+            python3.12 -I -S -B bootstrap/tools/current_runtime/linker_image16_v1/build.py --upstream "$GITHUB_WORKSPACE/upstream" --stack-build "$evidence/toolchain/hepta-stack-budget" --output "$evidence/image16-$suffix"
+          done
+          python3.12 -I -S -B bootstrap/tools/current_runtime/linker_image16_v1/cold_pair.py --first "$evidence/image16-a" --second "$evidence/image16-b" --output "$evidence/image16-pair-before.json"
+      -
+        "name": "Cold-build both complete2191 parents and both depth2230 successors"
+        "run": |-
+          evidence="$RUNNER_TEMP/hia-cross-family-add2281-ci/evidence"
+          for suffix in cold1 cold2; do
+            python3.12 -I -S -B bootstrap/tools/current_runtime/source2019_v1/build.py --output "$evidence/source2019-$suffix"
+            python3.12 -I -S -B "$evidence/recovered/source/tools/current_runtime/unified_autograd_v1/build.py" --compiler "$evidence/toolchain/hepta-stack-budget/native/stack-module-compiler" --linker "$evidence/linker32/generator-session-linker32" --source2019 "$evidence/source2019-$suffix/aggregate.hepta" --original1572 "$evidence/recovered/historical/original1572.hepta" --output "$evidence/$suffix" --timeout 1800
+          done
+          python3.12 -I -S -B parent_ci/tools/ci/cross_family2230_v1/parent_bind.py --first "$evidence/cold1" --second "$evidence/cold2" --source "$evidence/recovered/source" --output "$evidence/parent-pair-before.json"
+          python3.12 -I -S -B parent_ci/tools/ci/cross_family2230_v1/inventory.py --binding "$evidence/parent-pair-before.json" --output "$evidence/parent-inventory.json"
+          python3.12 -I -S -B bootstrap/tools/current_runtime/cross_family_views_v1/compose.py --parent "$evidence/cold2/native/runtime.hepta" --output "$evidence/mixed-build/composed2228"
+          python3.12 -I -S -B bootstrap/tools/current_runtime/cross_family_views_v2/compose.py --parent "$evidence/cold2/native/runtime.hepta" --first "$evidence/mixed-build/composed2228/aggregate.hepta" --output "$evidence/mixed-build/composed2230-role"
+          python3.12 -I -S -B bootstrap/tools/current_runtime/cross_family_views_v3/compose.py --parent "$evidence/cold2/native/runtime.hepta" --current "$evidence/mixed-build/composed2230-role/aggregate.hepta" --output "$evidence/mixed-build/composed"
+          for suffix in a b; do
+            python3.12 -I -S -B parent_ci/tools/ci/cross_family2230_v1/build.py --repository "$GITHUB_WORKSPACE/bootstrap" --runtime "$evidence/mixed-build/composed/aggregate.hepta" --parent-build "$evidence/cold2" --parent-inventory "$evidence/parent-inventory.json" --support "$GITHUB_WORKSPACE/bootstrap" --compiler "$evidence/toolchain/hepta-stack-budget/native/stack-module-compiler" --linker "$evidence/image16-$suffix/generator-session-linker-image16" --output "$evidence/mixed-build/cold-$suffix"
+          done
+      -
+        "name": "Cold-build both original2280 parents and both fixed2281 successors"
+        "run": |-
+          evidence="$RUNNER_TEMP/hia-cross-family-add2281-ci/evidence"
+          python3.12 -I -S -B bootstrap/tools/current_runtime/cross_family_add_v1/compose.py --ancestor "$evidence/cold2/native/runtime.hepta" --parent "$evidence/mixed-build/composed/aggregate.hepta" --output "$evidence/add2280-build/composed"
+          python3.12 -I -S -B bootstrap/tools/current_runtime/cross_family_add_v2/compose.py --ancestor "$evidence/cold2/native/runtime.hepta" --parent "$evidence/add2280-build/composed/aggregate.hepta" --output "$evidence/add2281-build/composed"
+          for suffix in a b; do
+            python3.12 -I -S -B tools/ci/cross_family_add_ci_v1/build.py --repository "$GITHUB_WORKSPACE/bootstrap" --runtime "$evidence/add2280-build/composed/aggregate.hepta" --parent-build "$evidence/cold2" --parent-inventory "$evidence/parent-inventory.json" --support "$GITHUB_WORKSPACE/bootstrap" --compiler "$evidence/toolchain/hepta-stack-budget/native/stack-module-compiler" --linker "$evidence/image16-$suffix/generator-session-linker-image16" --output "$evidence/add2280-build/cold-$suffix"
+            python3.12 -I -S -B tools/ci/cross_family_add_ci_v1/build_gc.py --repository "$GITHUB_WORKSPACE/bootstrap" --runtime "$evidence/add2281-build/composed/aggregate.hepta" --parent-build "$evidence/cold2" --parent-inventory "$evidence/parent-inventory.json" --support "$GITHUB_WORKSPACE/bootstrap" --compiler "$evidence/toolchain/hepta-stack-budget/native/stack-module-compiler" --linker "$evidence/image16-$suffix/generator-session-linker-image16" --output "$evidence/add2281-build/cold-$suffix"
+          done
+      -
+        "name": "Install the pinned official reference and copy a complete private interpreter"
+        "run": |-
+          root="$RUNNER_TEMP/hia-cross-family-add2281-ci"
+          evidence="$root/evidence"
+          python3.12 -m venv --copies "$root/installed-reference"
+          oracle="$root/installed-reference/bin/python"
+          oracle_url="$(python3.12 -I -S -B -c 'import json; w=json.load(open("bootstrap/compatibility/pytorch-oracle-lock.json"))["oracle"]["wheel"]; print(w["url"]+"#sha256="+w["sha256"])')"
+          "$oracle" -I -B -m pip download --disable-pip-version-check --no-cache-dir --no-deps --require-hashes --dest "$evidence/wheels" "$oracle_url"
+          "$oracle" -I -B -m pip install --disable-pip-version-check --no-cache-dir --no-compile --dry-run --ignore-installed --only-binary=:all: --report "$evidence/dependency-resolution.json" "$oracle_url" -r bootstrap/compatibility/pytorch-reference-requirements.txt
+          python3.12 -I -S -B bootstrap/tools/strict_private_reference_v1/dependencies.py plan --resolution "$evidence/dependency-resolution.json" --requirements "$evidence/reference-support.lock" --output "$evidence/dependency-plan.json"
+          "$oracle" -I -B -m pip install --disable-pip-version-check --no-cache-dir --no-compile --no-deps --require-hashes --force-reinstall --report "$evidence/support-install.json" -r "$evidence/reference-support.lock"
+          "$oracle" -I -B -m pip install --disable-pip-version-check --no-cache-dir --no-compile --no-deps --require-hashes --force-reinstall --report "$evidence/torch-install.json" "$oracle_url"
+          "$oracle" -I -B -m pip check
+          "$oracle" -I -B bootstrap/tools/strict_private_reference_v1/dependencies.py verify --plan "$evidence/dependency-plan.json" --prefix "$root/installed-reference" --output "$evidence/installed-dependencies.json"
+          python3.12 -I -S -B "$evidence/recovered/source/tools/strict_private_reference_v1/prepare.py" --installed-prefix "$root/installed-reference" --wheel "$evidence/wheels/torch-2.15.0+cpu-cp312-cp312-manylinux_2_28_x86_64.whl" --output "$root/private-reference" --manifest "$evidence/private-copy-manifest.json" --report "$evidence/private-preparation.json"
+          "$root/private-reference/bin/python3.12" -I -B bootstrap/tools/strict_private_reference_v1/dependencies.py verify --plan "$evidence/dependency-plan.json" --prefix "$root/private-reference" --output "$evidence/private-dependencies-before.json"
+      -
+        "name": "Bind the new private environment and collect all88 fresh Torch references"
+        "run": |-
+          root="$RUNNER_TEMP/hia-cross-family-add2281-ci"
+          evidence="$root/evidence"
+          "$root/private-reference/bin/python3.12" -I -B "$evidence/recovered/source/tests/common2019_base270_v1/reference.py" --prefix "$root/private-reference" --manifest "$evidence/private-copy-manifest.json" --output "$evidence/private-initial.json"
+          python3.12 -I -S -B parent_ci/tools/ci/cross_family2230_v1/configure.py --repository "$GITHUB_WORKSPACE/bootstrap" --source "$evidence/recovered/source" --build-root "$evidence/mixed-build" --parent-inventory "$evidence/parent-inventory.json" --prefix "$root/private-reference" --manifest "$evidence/private-copy-manifest.json" --reference-output "$evidence/reference88" --output "$evidence/gate-source" --evidence "$evidence"
+          python3.12 -I -S -B parent_ci/tools/ci/cross_family2230_v1/bind.py --gate "$evidence/gate-source" --build-root "$evidence/mixed-build" --output "$evidence/mixed-pair-before.json"
+          python3.12 -I -S -B "$evidence/reference-driver.py" < "$evidence/reference-payload.json"
+      -
+        "name": "Preserve all original Add92 and inherited88 custody and collect fresh92 references"
+        "run": |-
+          root="$RUNNER_TEMP/hia-cross-family-add2281-ci"
+          evidence="$root/evidence"
+          python3.12 -I -S -B tools/ci/cross_family_add_ci_v1/configure.py --repository "$GITHUB_WORKSPACE/bootstrap" --source "$evidence/recovered/source" --parent-gate "$evidence/gate-source" --mixed-build-root "$evidence/mixed-build" --add-build-root "$evidence/add2280-build" --gc-build-root "$evidence/add2281-build" --parent-inventory "$evidence/parent-inventory.json" --prefix "$root/private-reference" --manifest "$evidence/private-copy-manifest.json" --reference-output "$evidence/reference92" --output "$evidence/add-gate-source" --inherited-output "$evidence/inherited-gate-source" --evidence "$evidence"
+          python3.12 -I -S -B tools/ci/cross_family_add_ci_v1/bind.py --gate "$evidence/add-gate-source" --build-root "$evidence/add2281-build" --output "$evidence/add-pair-before.json"
+          python3.12 -I -S -B tools/ci/cross_family_add_ci_v1/bind.py --gate "$evidence/inherited-gate-source" --build-root "$evidence/add2281-build" --output "$evidence/inherited-pair-before.json"
+          python3.12 -I -S -B tools/ci/cross_family_add_ci_v1/collect.py --gate "$evidence/add-gate-source" < "$evidence/add-reference-payload.json"
+      -
+        "name": "Execute all92 Add and all88 inherited native cases with complete original raw replay"
+        "run": |-
+          evidence="$RUNNER_TEMP/hia-cross-family-add2281-ci/evidence"
+          python3.12 -I -S -B tools/ci/cross_family_add_ci_v1/run.py --cases 92 --gate "$evidence/add-gate-source" --build-root "$evidence/add2281-build" --reference "$evidence/reference92" --original-package "$GITHUB_WORKSPACE/bootstrap/tests/typed_view_vjp_common_v1" --supervisor "$evidence/recovered/source/tests/current_runtime_process.py" --output "$evidence/add92"
+          python3.12 -I -S -B tools/ci/cross_family_add_ci_v1/run.py --cases 88 --gate "$evidence/inherited-gate-source" --build-root "$evidence/add2281-build" --reference "$evidence/reference88" --original-package "$GITHUB_WORKSPACE/bootstrap/tests/typed_view_vjp_common_v1" --supervisor "$evidence/recovered/source/tests/current_runtime_process.py" --output "$evidence/inherited88"
+      -
+        "name": "Rebind every original source and all eight complete native builds"
+        "run": |-
+          root="$RUNNER_TEMP/hia-cross-family-add2281-ci"
+          evidence="$root/evidence"
+          python3.12 -I -S -B parent_ci/tools/ci/cross_family2230_v1/parent_bind.py --first "$evidence/cold1" --second "$evidence/cold2" --source "$evidence/recovered/source" --baseline "$evidence/parent-pair-before.json" --output "$evidence/parent-pair-after.json"
+          python3.12 -I -S -B bootstrap/tools/current_runtime/linker_image16_v1/cold_pair.py --first "$evidence/image16-a" --second "$evidence/image16-b" --output "$evidence/image16-pair-after.json"
+          python3.12 -I -S -B parent_ci/tools/ci/cross_family2230_v1/bind.py --gate "$evidence/gate-source" --build-root "$evidence/mixed-build" --baseline "$evidence/mixed-pair-before.json" --output "$evidence/mixed-pair-after.json"
+          "$root/private-reference/bin/python3.12" -I -B bootstrap/tools/strict_private_reference_v1/dependencies.py verify --plan "$evidence/dependency-plan.json" --prefix "$root/private-reference" --output "$evidence/private-dependencies-after.json"
+          python3.12 -I -S -B tools/ci/cross_family_add_ci_v1/bind.py --gate "$evidence/add-gate-source" --build-root "$evidence/add2281-build" --baseline "$evidence/add-pair-before.json" --output "$evidence/add-pair-after.json"
+          python3.12 -I -S -B tools/ci/cross_family_add_ci_v1/bind.py --gate "$evidence/inherited-gate-source" --build-root "$evidence/add2281-build" --baseline "$evidence/inherited-pair-before.json" --output "$evidence/inherited-pair-after.json"
+          python3.12 -I -S -B tools/ci/cross_family_add_ci_v1/final.py --root "$evidence" --repository "$GITHUB_WORKSPACE/bootstrap" --output "$evidence/qualification.json"
+      -
+        "name": "Preserve every source build capture and partial failure"
+        "if": "always()"
+        "shell": "bash"
+        "run": |-
+          set -euo pipefail
+          python3.12 -I -S -B bootstrap/tools/archive_evidence.py --output "$RUNNER_TEMP/hia-cross-family-add2281-evidence" --root "runner-temp=$RUNNER_TEMP" --root "workspace=$GITHUB_WORKSPACE" --include runner-temp/hia-cross-family-add2281-ci/evidence --include runner-temp/combined-ci/stage-processes --include workspace/parent_ci/tools/ci/cross_family2230_v1 --include workspace/tools/ci/cross_family_add_ci_v1 --include workspace/.github/workflows/hia-cross-family-add2281.yml --include workspace/bootstrap/tools --include workspace/bootstrap/tests --include workspace/upstream/hepta --include workspace/upstream/tools --include workspace/upstream/examples/hia_bootstrap --include workspace/upstream/docs --include workspace/bootstrap/compatibility --include workspace/bootstrap/validation/native-modules.json --include workspace/bootstrap/validation/owned-module-package.sha256 --include workspace/bootstrap/validation/owned-session-package.sha256 --include workspace/bootstrap/validation/stack-budget-package.sha256
+      -
+        "name": "Upload the complete original execution artifact"
+        "id": "evidence"
+        "if": "always()"
+        "continue-on-error": true
+        "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02"
+        "with":
+          "name": "hia-cross-family-add2281-${{ github.run_id }}-${{ github.run_attempt }}"
+          "path": "${{ runner.temp }}/hia-cross-family-add2281-evidence"
+          "if-no-files-found": "error"
+          "compression-level": 6
+          "retention-days": 14
+      -
+        "name": "Retry a failed artifact upload once"
+        "id": "evidence-retry"
+        "if": "${{ always() && steps.evidence.outcome == 'failure' }}"
+        "continue-on-error": true
+        "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02"
+        "with":
+          "name": "hia-cross-family-add2281-${{ github.run_id }}-${{ github.run_attempt }}-retry"
+          "path": "${{ runner.temp }}/hia-cross-family-add2281-evidence"
+          "if-no-files-found": "error"
+          "compression-level": 6
+          "retention-days": 14
+      -
+        "name": "Require the finalized artifact identity"
+        "if": "always()"
+        "shell": "bash"
+        "env":
+          "PRIMARY_OUTCOME": "${{ steps.evidence.outcome }}"
+          "PRIMARY_ID": "${{ steps.evidence.outputs.artifact-id }}"
+          "PRIMARY_DIGEST": "${{ steps.evidence.outputs.artifact-digest }}"
+          "RETRY_OUTCOME": "${{ steps.evidence-retry.outcome }}"
+          "RETRY_ID": "${{ steps.evidence-retry.outputs.artifact-id }}"
+          "RETRY_DIGEST": "${{ steps.evidence-retry.outputs.artifact-digest }}"
+        "run": |-
+          set -euo pipefail
+          if [[ "$PRIMARY_OUTCOME" == success && "$PRIMARY_ID" =~ ^[1-9][0-9]*$ && "$PRIMARY_DIGEST" =~ ^[0-9a-f]{64}$ ]]; then
+            artifact_id="$PRIMARY_ID"
+            artifact_digest="$PRIMARY_DIGEST"
+          elif [[ "$RETRY_OUTCOME" == success && "$RETRY_ID" =~ ^[1-9][0-9]*$ && "$RETRY_DIGEST" =~ ^[0-9a-f]{64}$ ]]; then
+            artifact_id="$RETRY_ID"
+            artifact_digest="$RETRY_DIGEST"
+          else
+            printf 'Complete execution evidence lacks a finalized artifact identity.\n' >&2
+            exit 1
+          fi
+          printf 'Add2281 complete evidence: artifact %s, SHA-256 %s.\n' "$artifact_id" "$artifact_digest" >> "$GITHUB_STEP_SUMMARY"
+          printf 'Scope: eight cold native builds across2191/2230/2280/2281, two rebuilt image16 linkers, fresh92 Add and88 inherited actual references and native sessions on the same2281 image, complete original raw replay. Every prior step must succeed.\n' >> "$GITHUB_STEP_SUMMARY"
