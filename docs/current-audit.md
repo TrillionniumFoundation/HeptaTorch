@@ -9,6 +9,18 @@
 
 
 
+## Saved AD叶独立60001源码、登记与自身cold/native/pure（提交批次239）
+
+[29份HIA生成／登记源码](../tools/current_runtime/typed_saved_adleaf60001_v1/README.md)将旧228候选的21函数命名空间及25完整函数体、wire与192字节Hold magic明确迁移到60001；2111其他函数逐字不变，原25体整逆保留，无旧wire alias。候选6749142字节／2136函数不继承旧228或main2210／16MiB资格。
+
+注册正式消费完整固定fa1119的80源／九树／698路由，以及原225–229登记。compose-registered完整重生成aggregate、整inverse及注册报告。后来fbf6／cd328只作并发main观察，未合入或授信；实际合并需重新审查。
+
+[完整原件](../evidence/typed-saved-adleaf60001-local-v1/README.md)保留自身39新对象＋link／40工具进程／123产物实际0，ELF8232960／30ddae7a…，原8MiB和16参数门不变。自身20native及pure实际0，1320帧／4220 Owner／620控制／2670×17字段／5165关系；426404640解码Owner、41941440只读与433394880回滚字节全部保留。
+
+ROOT910ece→e05beb实际0，生成注册源码全三文件逐字一致，读全186 cold＋823 native原件共94054921字节，核每体完整SHA/Git/mode。原全部123 cold产物与native前后完整build report相等；796 pure原输入逐体绑定该归档，原native报告／preflight／runner全文绑定。84当前／拟提交输入27493327字节，56新源码及28当前父体通过；三native整模块＋完整23文件manifest重生成、pure整模块逆保持，20旧native体不变。
+
+完整7821684字节原API由五份实际Git片重组核验，保留原两次Transport closed，不虚构整blob读取成功。ROOT未运行cold／native／Torch或新的产品pure。正式SOURCE／双cold与同次参考接线另行闭合，官方20原运行与本地候选比较不能互相转资格。默认800／15与完整0／2590、0／688、0／17保持。
+
 ## 公共SGD流读取器严格尾逗号修复（提交批次238）
 
 [v4完整67源](../tests/public_sgd_return_state_v1/local_five_v4/)只在原结构数组／外层对象两个逗号后增加闭合符拒绝，并更新run_one_bounded与原完整checker中各一处冻结SHA。三整模块完整正逆、其他54 Python体及10父JSON/README体保持；v3原体和两完整失败fixture保留。

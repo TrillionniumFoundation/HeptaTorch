@@ -1,0 +1,10 @@
+"use strict";
+const fs=require('node:fs'),crypto=require('node:crypto'),assert=require('node:assert/strict');
+const typed=require('./parent228/typed-ssa-check.js');
+const t=fs.readFileSync(__dirname+'/generated-v1/aggregate.hepta','utf8'),inv=JSON.parse(fs.readFileSync(__dirname+'/generated-v1/whole-inverse.json','utf8'));
+assert.equal(crypto.createHash('sha256').update(t).digest('hex'),inv.candidate.sha256);
+const bodies=Object.fromEntries([...t.matchAll(/^fn (\w+)\([^\n]*\n[\s\S]*?^end\n/gm)].map(m=>[m[1],m[0]]));
+assert.equal(Object.keys(bodies).length,2136);
+const check=typed(bodies,inv.whole_functions.map(r=>r.after_name));assert.deepEqual(check.errors,[]);assert(check.result.max_block_parameters<=16);
+const result={schema:'heptatorch.saved-adleaf60001.typed-source-check.v1',status:'PASS_TYPED_SOURCE_ONLY',source:inv.candidate,functions:2136,changed_functions:25,typed:check.result,compiler_executed:false,native_executed:false};
+fs.writeFileSync(__dirname+'/typed-source-result.json',JSON.stringify(result,null,2)+'\n',{flag:'wx'});process.stdout.write(JSON.stringify(result)+'\n');
