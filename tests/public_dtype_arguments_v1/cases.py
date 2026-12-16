@@ -142,6 +142,10 @@ def actual_parse_refusal(row,code,key=None):
         raise ValueError("an actual public parse refusal is required")
     expected = dict(kind="raised",exception=dict(module="builtins",name="TypeError",
         message=message,args=[dict(kind="str",value=message)]))
+    if row["outcome"] != expected:
+        print(json.dumps(dict(diagnostic="complete-actual-parser-refusal-mismatch",
+            code=code, key=key, expected=expected, complete_actual_record=row),
+            sort_keys=True, separators=(",",":"), allow_nan=False), flush=True)
     need(row["outcome"] == expected,"complete actual Torch parser refusal and literal error fields")
     need(row["dispatch_events"] == [],"argument rejection precedes all override and mode callbacks")
     return expected
