@@ -9,9 +9,9 @@ import types
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
-LEDGER_SHA = "d0c6c6e09a2fb9d28540d99a7760b3eabdbd11f844b750cdd79bfc8844eaa4cc"
+LEDGER_SHA = "a0fd56eaf6b1433cc685911557b4b1768ba4db5560b1078e4391e3923c8d5a97"
 CORE_SOURCE = ROOT / "tests/canonical_leaf2483_bitwise_v1/sources.py"
-CORE_SOURCE_IDENTITY = {"bytes":27129,"sha256":"b8ff37336ebf55d2ea42eebc555f0b80ff5d35124bccca13f90c84ea3a66e298"}
+CORE_SOURCE_IDENTITY = {"bytes":32885,"sha256":"90381968a8884dd84b0db649e667e9552c3f20accbea16f686a263399c3891df"}
 
 
 def need(ok, reason):

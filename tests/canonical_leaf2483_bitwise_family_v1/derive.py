@@ -8,7 +8,7 @@ import types
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
-SOURCE_SHA = "bf7f7f859e0f2ef6407441ee02c9360352cfe75d79794e30a8e94581cb15865c"
+SOURCE_SHA = "228fbe8376f4ace928e1d08fe37767134ed178368ea1bd4bee04674d044ab06b"
 COMPILE_FILENAME = str(ROOT / "tests/canonical_leaf2483_bitwise_family_v1/run.py") + ":complete-bitwise-canonical2483-family"
 
 

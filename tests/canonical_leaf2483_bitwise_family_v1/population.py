@@ -8,7 +8,7 @@ from types import SimpleNamespace
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 CORE = ROOT / "tests/canonical_leaf2483_bitwise_v1"
-SOURCE_SHA = "b8ff37336ebf55d2ea42eebc555f0b80ff5d35124bccca13f90c84ea3a66e298"
+SOURCE_SHA = "90381968a8884dd84b0db649e667e9552c3f20accbea16f686a263399c3891df"
 DTYPES = ("int32", "i64")
 REQUIRED = {kind + "-" + dtype + "-bitwise" for dtype in DTYPES
             for kind in ("reference", "native", "replay")}

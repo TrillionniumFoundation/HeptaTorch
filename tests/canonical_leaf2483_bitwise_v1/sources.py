@@ -12,7 +12,7 @@ import types
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
-LEDGER_SHA = "4625fea6e906337fcad8ce122b06ed20a222c029d5b6425c20ed2f84ad0c5cee"
+LEDGER_SHA = "8e70b9eaeb9d4cc4643ad14cc6f4e4672ef4e9bf92f3f3913e736c5d6a148fa8"
 
 
 def need(ok, reason):
@@ -229,6 +229,127 @@ def matrix_sources(modules):
                 added_I32_native_frames=21, mathematical_native_or_Torch_execution=False)
 
 
+def receiving_definitions(raw):
+    """Visit every AST container; only function/class nodes create name scopes."""
+    lines, result = raw.splitlines(keepends=True), {}
+    def visit(node, prefix):
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            name = ".".join((*prefix, node.name))
+            need(name not in result, "unique complete receiving function")
+            result[name] = b"".join(lines[node.lineno - 1:node.end_lineno])
+            prefix = (*prefix, node.name)
+        elif isinstance(node, ast.ClassDef):
+            prefix = (*prefix, node.name)
+        for child in ast.iter_child_nodes(node):
+            visit(child, prefix)
+    visit(ast.parse(raw), ())
+    return result
+
+
+def receiving_apply(original, item):
+    need(identity(original) == item["original"], "the entire original producer identity")
+    current, positions = original, []
+    for edit in item["edits"]:
+        before, after, count = edit["before"].encode(), edit["after"].encode(), edit["count"]
+        need(before != after and type(count) is int and count > 0 and current.count(before) == count,
+             "each explicit complete source context and positive multiplicity")
+        cursor = 0
+        for _ in range(count):
+            offset = current.index(before, cursor)
+            positions.append((offset, before, after))
+            current = current[:offset] + after + current[offset + len(before):]
+            cursor = offset + len(after)
+    restored = current
+    for offset, before, after in reversed(positions):
+        need(restored[offset:offset + len(after)] == after, "whole positional inverse context")
+        restored = restored[:offset] + before + restored[offset + len(after):]
+    need(restored == original and identity(current) == item["derived"],
+         "the complete original source is restored and exact target reached")
+    before_definitions, after_definitions = receiving_definitions(original), receiving_definitions(current)
+    retained = {}
+    for name in item["preserved_complete_functions"]:
+        need(name in before_definitions and before_definitions[name] == after_definitions[name],
+             "entire original callable source preserved: " + name)
+        retained[name] = identity(before_definitions[name])
+    compile(current, "<complete-binary-family-derived-source>", "exec", dont_inherit=True, optimize=0)
+    return current, retained
+
+
+def receiving_definition_controls(raw_current):
+    fixture = b"""def outer():
+    for item in (0,):
+        def in_for():
+            return 1
+    try:
+        def in_try():
+            return 2
+    except Exception:
+        def in_except():
+            return 3
+    else:
+        def in_else():
+            return 4
+    finally:
+        def in_finally():
+            return 5
+    with manager():
+        def in_with():
+            return 6
+    if condition:
+        def in_if():
+            return 7
+    match subject:
+        case 0:
+            def in_match():
+                return 8
+    class Nested:
+        if condition:
+            async def method():
+                return 9
+    def sibling():
+        return 10
+"""
+    expected = {"outer", "outer.in_for", "outer.in_try", "outer.in_except",
+                "outer.in_else", "outer.in_finally", "outer.in_with", "outer.in_if",
+                "outer.in_match", "outer.Nested.method", "outer.sibling"}
+    need(set(receiving_definitions(fixture)) == expected,
+         "all AST statement containers with only actual lexical callable/class scopes")
+    targets = (
+        ("tests/canonical_leaf2483_bitwise_v1/replay.py", "main.owner"),
+        ("tests/canonical_leaf2483_i64_bitwise_v1/replay.py", "main.owner"),
+        ("tests/canonical_leaf2483_bitwise_v1/wire.py", "main.owner"),
+        ("tests/canonical_leaf2483_bitwise_v1/wire.py", "main.stage"),
+    )
+    rejected = []
+    for path, name in targets:
+        raw = raw_current[path]
+        functions = receiving_definitions(raw)
+        need(name in functions and "main.owner.stage" not in functions,
+             "actual nested Owner reader and later sibling have their true AST scopes")
+        body = functions[name]
+        need(raw.count(body) == 1 and b"return " in body,
+             "one entire actual nested reader for each source control")
+        changed_body = body.replace(b"return ", b"return 1 or ", 1)
+        changed = raw.replace(body, changed_body)
+        item = dict(original=identity(raw), derived=identity(changed),
+                    edits=[dict(before=body.decode(), after=changed_body.decode(), count=1)],
+                    preserved_complete_functions=[name])
+        try:
+            receiving_apply(raw, item)
+        except AssertionError as error:
+            need(str(error) == "complete bitwise2469 source: entire original callable source preserved: " + name,
+                 "the actual whole nested callable assertion rejects its changed body")
+            rejected.append(dict(path=path, name=name, original=identity(body),
+                                 changed=identity(changed_body), rejected=True))
+        else:
+            raise AssertionError("changed nested Owner reader admitted: " + path + ":" + name)
+    need(len(rejected) == 4, "all four real nested reader corruption controls reject")
+    return dict(complete_AST_container_fixture=identity(fixture),
+                complete_fixture_functions=sorted(expected),
+                complete_actual_nested_reader_controls=rejected,
+                original_49_source_controls_remain_separate=True)
+
+
 def receiving_check(inputs=None):
     need(not sys.flags.optimize, "all complete source assertions execute")
     records = {}
@@ -279,10 +400,10 @@ def receiving_check(inputs=None):
     for path, item in ledger["files"].items():
         original = read(ROOT / item["path"], item["original"])
         current = read(ROOT / path, item["derived"])
-        derived, retained = apply(original, item)
+        derived, retained = receiving_apply(original, item)
         need(derived == current, "every current byte follows its complete original derivation")
         inverse = literal_inverse(original, current, item)
-        before_defs, after_defs = definitions(original), definitions(current)
+        before_defs, after_defs = receiving_definitions(original), receiving_definitions(current)
         changed = [name for name in before_defs if before_defs[name] != after_defs.get(name)]
         added = [name for name in after_defs if name not in before_defs]
         need(changed == item["changed_complete_functions"] and added == item["added_complete_functions"],
@@ -292,14 +413,15 @@ def receiving_check(inputs=None):
             restored=inverse, complete_unchanged_functions=retained,
             changed_complete_functions=changed, added_complete_functions=added)
         rejected(path + ":original-full-byte", lambda original=original, item=item:
-                 apply(original + b"\n", item))
+                 receiving_apply(original + b"\n", item))
         wrong_target = dict(item, derived=dict(item["derived"], bytes=item["derived"]["bytes"] + 1))
         rejected(path + ":derived-complete-extent", lambda original=original, item=wrong_target:
-                 apply(original, item))
+                 receiving_apply(original, item))
         if item["edits"]:
             wrong = dict(item, edits=[dict(row) for row in item["edits"]])
             wrong["edits"][0]["count"] += 1
-            rejected(path + ":exact-context-count", lambda original=original, item=wrong: apply(original, item))
+            rejected(path + ":exact-context-count", lambda original=original, item=wrong: receiving_apply(original, item))
+    receiving_controls = receiving_definition_controls(raw_current)
     originals = {path: identity(read(ROOT / path, fact))
                  for path, fact in ledger["original_I64_sources"].items()}
     need(len(originals) == 8, "all eight entire original I64 bitwise producers remain")
@@ -344,6 +466,7 @@ def receiving_check(inputs=None):
         complete_original_I64_sources=originals, complete_live_callable_census=callables,
         original_four_byte_support_source_proof=inherited,
         complete_census_helpers=helper, complete_source_rejections=negatives,
+        complete_receiving_definition_controls=receiving_controls,
         complete_source_rejection_count=len(negatives), complete_input_recipe_census=matrix,
         receiving_binding=binding, populations=ledger["populations"], complete_inputs=records,
         original_56MiB_native_resource_limit_unchanged=True,
@@ -375,7 +498,7 @@ def receiving_inverse(original, current, item):
     need(result == original, "entire receiving positional inverse")
     literal_inverse(original, current, item)
     if item["current_path"].endswith(".py"):
-        old, new = definitions(original), definitions(current)
+        old, new = receiving_definitions(original), receiving_definitions(current)
         for name in item["preserved_complete_functions"]:
             need(old[name] == new[name], "complete preserved receiving callable: " + name)
     return dict(original=item["original"], current=item["derived"],

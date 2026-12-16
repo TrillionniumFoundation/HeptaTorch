@@ -18,19 +18,19 @@ OWN_PYTHON = set(["sources.py","derive.py","run.py","population.py","entry.py","
 PINS = {
     "sources.py": {
         "bytes": 14965,
-        "sha256": "bf7f7f859e0f2ef6407441ee02c9360352cfe75d79794e30a8e94581cb15865c"
+        "sha256": "228fbe8376f4ace928e1d08fe37767134ed178368ea1bd4bee04674d044ab06b"
     },
     "derive.py": {
         "bytes": 4333,
-        "sha256": "095f0d5ea00485d4e59204b4a4f7c42074de4221bc408d2a9e43c57929418325"
+        "sha256": "cade7f5f73f7d2d65e3856edfc58c00bf7a240fc817de18f7cf5e813dbfc8c08"
     },
     "run.py": {
         "bytes": 621,
-        "sha256": "e6b5007c19795c1ce27f4375314cf707016ab6a92648291fc6338b3a9fe96ec7"
+        "sha256": "f4069e57ca0fc050f8c3ff6603e21e5ca74cd3a65adc543cfd03c6408627bb08"
     },
     "population.py": {
         "bytes": 8793,
-        "sha256": "3932ccf54488166468c14d5ddcb306c74c8840fbd118dac4a18b809ef6100d8f"
+        "sha256": "a0f38214f027272601b3eaa36e6b46419af5c9f15fe23b62a1c0d789eaee2c80"
     },
     "entry.py": {
         "bytes": 8861,
@@ -54,7 +54,7 @@ PINS = {
     },
     "source-edits.json": {
         "bytes": 79621,
-        "sha256": "d0c6c6e09a2fb9d28540d99a7760b3eabdbd11f844b750cdd79bfc8844eaa4cc"
+        "sha256": "a0fd56eaf6b1433cc685911557b4b1768ba4db5560b1078e4391e3923c8d5a97"
     }
 }
 PARENT_CHECK = ROOT / "tests/union2469_bitwise_qualification_v1/check.py"
