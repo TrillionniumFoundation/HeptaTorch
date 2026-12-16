@@ -1,0 +1,9 @@
+# Original BF16 copy280 on the fixed current2019 image
+
+The complete unchanged original 280-case entry passed in a fresh run, together with its original physical replay and an independent complete replay. Native observations cover 280 sessions, 6,088 frames, 23,096 assertions, 1,960 Owner snapshots, and 1,312,796 exact bitwise elements. The original 1,200-second suite budget and 300-second reference budget remained unchanged. Full original reference collection and outer installation custody were executed; historical inner provenance fields remain unchanged.
+
+The additional finite-offset supplement is now independently complete: durable job 1a27b6a333e-10ced-1e7cf succeeded with exit 0, complete 295-byte stdout and empty stderr. It reexecuted all original numerical and physical replay predicates and consumed 3,516 physical inputs, all 1,960 ordered Owner observations, and all 1,120 unique Owner CAS files. It observed 3,040 live Tensor rows and no live Saved or Weak rows; maximum Tensor offset was 8 and maximum Saved offset was 0. Additional facts concern Tensor table 1 word 4 and Saved table 5 word 5 only. This does not claim a new complete eight-table Owner verifier, nor execution or runtime qualification of another test domain. No native process or Torch process ran inside this supplemental replay.
+
+All 507 source files and all 117 build artifacts with their complete ancestor bindings were checked before and after the supplement. Report SHA256: 9601b25cfa82f03573ce835cd2f05d6ae4809a0841ee28c9de9e739b6c15ea92. Source image remains 2019 functions / 37 units, source 0fe1797f90f92ea68f64faf1b635b0972cf518cc8cb9cf1981cb370df2fb4eb6 and ELF babf7da52f792343832492dd0e0134bf879a04d29e268cc67dcc3d630268584c.
+
+The full raw archive and its remote publication are pending. This checkpoint does not count as mainline original-suite closure. Complete PyTorch contracts closed remains 0; the full rewrite remains incomplete.

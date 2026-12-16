@@ -1,0 +1,21 @@
+# BF16 copy280 on current2019: complete original native and physical gates passed
+
+The full original **280 cases / 280 native sessions** have now passed actual fixed-Torch collection, native execution and both complete original physical replays: **6,088 frames, 23,096 assertions, 1,312,796 exact bitwise element comparisons and 1,960 complete Owner captures**. The original 70 literal inputs, two output formats and two commands are retained. No numerical, Owner, Version, storage, lifetime or protocol assertion was changed.
+
+The unique durable execution `1a27b0dad38-10ced-1e4c8` completed **succeeded / exit 0**, with all 1,087 stdout bytes, empty stderr and confirmed durable terminal publication. Its original gate subprocess completed in **809.999913 seconds within the unchanged 1,200-second suite budget**; the original reference subprocess budget remains 300 seconds. The final complete driver is 16,631 bytes, SHA256 `e62df7d5b3f785fc0f128747130c7ba88894f9dd1ae2d1b712e67f5b3b7b2bce`.
+
+All **507 bound source/resource files**, all **117 native artifacts and complete ancestry**, all **17,482 private installation files**, and all **12,567 official installed snapshot members** matched before and after. Both original strict custody processes actually exited 0. The frozen driver released its exclusive reference lock and closed the handle after these final checks. The complete original 13 test/dependency files remain exact Git bytes from `3bc597535a2ae28accddfaa514e4490d0933196a`.
+
+The image remains source `0fe1797f90f92ea68f64faf1b635b0972cf518cc8cb9cf1981cb370df2fb4eb6`, ELF `babf7da52f792343832492dd0e0134bf879a04d29e268cc67dcc3d630268584c`, 2,019 functions / 37 units. The whole 2019-to-800 inverse records source ancestry only. It does not transfer Sum's observed role domain or any historical runtime PASS.
+
+See the [actual final driver](actual-v1/driver-report.json), [independent complete replay](actual-v1/independent-physical-qualification.json), [all original native stdout](actual-v1/original-native-stdout.txt), [authoritative terminal status](actual-v1/authority/external-status.json) and [full durable H stdout](actual-v1/authority/stdout.log). Earlier pending text is retained unchanged in [the precompletion record](retained-runtime-pending-readme.md). Null provenance/mapping summary fields in the original inner report remain null; the new outer full-installation custody result is recorded separately.
+
+This checkpoint publishes the complete actual numerical/physical result. Full raw archive sealing, publication and any additional observed role-domain supplement are still separate work. It does not yet update main's original35 accounting. No independent GitHub Actions qualification, new AD case, separate protocol/OOM control or later-image result is claimed. Full PyTorch completion remains **HOLD**, with **0 complete contracts closed** and fixed denominators **2,590 / 688 / 17**. Canonical test entry points and production HIA are unchanged.
+
+## Additional finite-offset observation in progress
+
+H `1a27b6a333e-10ced-1e7cf` separately rereads the complete original BF16 physical gate and all of its original predicates, then accounts for every original Owner observation. It uses the unchanged original Half `Memory` header/extent decoder, decodes all eight physical tables, and checks only the additional finite offsets in live Tensor table 1 word 4 and Saved table 5 word 5. Weak table 4 is counted without being misidentified as Saved.
+
+This supplements the existing original Owner checks; it is expressly not a new complete Owner verifier and borrows no qualification from Sum or Half47. It does not execute Torch or the native image. Its seven field-selection controls, all original raw bytes, before/after source and full 117-artifact binding, and the original replay result are retained separately. No supplemental PASS is claimed until that actual process completes.
+
+A draft never executed originally confused the transport's scalar `live` flag with table counts. Reading the actual original `owners.json` resolved that before launch; the executed v2 preserves the flag verbatim and derives table counts independently. Both source versions and the exact small edit record remain available.
