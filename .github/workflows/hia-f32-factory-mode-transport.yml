@@ -1,0 +1,243 @@
+name: Build explicit per-call F32 factory mode wire with complete2454 HIA source
+on:
+  push:
+    branches:
+      - main
+      - hia/continuation-20261215
+    paths:
+      - .github/workflows/hia-f32-factory-mode-transport.yml
+      - tools/current_runtime/f32_factory_explicit_modes_v1/**
+      - tools/current_runtime/f32_factory_mode_transport_v1/**
+      - reports/f32_factory_explicit_modes_v1/original2440.hepta
+      - reports/f32_factory_explicit_modes_v1/complete-candidate2452.hepta
+      - reports/f32_factory_mode_transport_v1/complete-candidate2454.hepta
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hia-f32-factory-mode-transport-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  complete-two-cold-builds:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    env:
+      PYTHONDONTWRITEBYTECODE: "1"
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Check out complete constructor and fixed native build tools
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+          filter: blob:none
+          sparse-checkout: |
+            tools
+            tests
+            compatibility
+            validation
+            .github/workflows
+            reports/f32_factory_explicit_modes_v1
+            reports/f32_factory_mode_transport_v1
+
+      - name: Check out the exact HIA compiler source
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: f33d8da316de8fdf27b504371f1a5310997ff548
+          path: .toolchain/hepta
+          persist-credentials: false
+          fetch-depth: 1
+          filter: blob:none
+          sparse-checkout: |
+            hepta
+            tools
+            examples/hia_bootstrap
+            docs
+
+      - name: Execute every source inverse before the native bootstrap
+        run: |
+          set -euo pipefail
+          python3.12 -I -S -B - <<'PY'
+          import ast, hashlib, json, os
+          from pathlib import Path
+          pins = {"tools/current_runtime/integrated_is_set_to1317_v1/partition_portable.py":{"bytes":6372,"sha256":"ecade981c0a02e9f4588a8491e84da01d9b8a2a674372b53a9b64461caea52de"},"tools/current_runtime/integrated_is_set_to1317_v1/build_portable.py":{"bytes":18770,"sha256":"6515caba66bbe7fd7c69573f25a0161603ceb8bb4209c829118e07c85645fead"},"tools/current_runtime/integrated_is_set_to1317_v1/rng03.hepta":{"bytes":23515,"sha256":"7c32981c916bc277e16221cce1c3dd2381ce0018642e21b20836d861cf585865"},"tools/current_runtime/integrated_is_set_to1317_v1/owners.hepta":{"bytes":19708,"sha256":"eaa78a22dd04e10a534c02257a8f196e3bc6f721b86e6cd41fbea1f09f0bee1e"},"tools/current_runtime/linker_input32_v1/portable.py":{"bytes":18771,"sha256":"ce3a497d236630c1d819158bba6bf8831afe14c84460ae5b31382018cbc0d21a"},"tools/current_runtime/linker_image16_v1/portable.py":{"bytes":3844,"sha256":"2e7ab60d526a2f201af23ab7f7ea1486c2f971b23cb75f7aeb2692219988171d"},"tools/current_runtime/f32_factory_explicit_modes_v1/compose.py":{"bytes":32042,"sha256":"2b37939c63b875b545bdd1a918b0b25a74bc64b995164bce4fe69ce9806aa4a5"},"tools/current_runtime/f32_factory_explicit_modes_v1/changes.hepta":{"bytes":86837,"sha256":"6acfdee62ed171c5b9ef1684c677d12215f9be09262a32717db90041c5349d22"},"tools/current_runtime/f32_factory_explicit_modes_v1/source-edits.json":{"bytes":794263,"sha256":"f89e90790ca2c2fa333b3de916f34944efb1036ca9991e4ada5dd16f401e03a1"},"tools/current_runtime/linker_image16_v1/native-lock.json":{"bytes":1029,"sha256":"90d5519167fe7b80102fd1cb36024d53a926f415b8b0154754f0a9014d98ec38"},"tools/stack_budget/inspect_stack.py":{"bytes":4962,"sha256":"71b72260014417db72ffcebd80c86543e257c80d76cdd6c878b41feaa117cf92"},"tools/current_runtime/f32_factory_explicit_modes_v1/build.py":{"bytes":14815,"sha256":"677f7161ce08e8cda0ee6677daacff49ba3431b84553bdde07f50c6d7c93e646"},"tools/current_runtime/f32_factory_explicit_modes_v1/archive.py":{"bytes":5023,"sha256":"4f9385afd5254cc2bea60f23752b450a937f4d1736e94a30d7f8c33bda8fd9a5"},"reports/f32_factory_explicit_modes_v1/original2440.hepta":{"bytes":7567571,"sha256":"c335cab06305999c256f3dc69bb75bcdb61d8e4cceaf84765aa754a4e7f7fc9e"},"reports/f32_factory_explicit_modes_v1/complete-candidate2452.hepta":{"bytes":7653654,"sha256":"8383f0c7d5ce8d3075f41dc0ab4414ab8dd575b3367dbbe71ddb48bf3f87f3cd"},"tools/current_runtime/f32_factory_mode_transport_v1/compose.py":{"bytes":22752,"sha256":"0cd5d3f52382c696ab56ea0a332c44d9398a16f52e611fe4c2f76ac61aee24a8"},"tools/current_runtime/f32_factory_mode_transport_v1/changes.hepta":{"bytes":7549,"sha256":"53342c1531668475e534282e46654b7930686bc9d633cbb92303ea7bf4412294"},"tools/current_runtime/f32_factory_mode_transport_v1/source-edits.json":{"bytes":272172,"sha256":"99e3822bcde7052e97b91311a7c7068e2b7f36959835b7cc345e65e41a71a168"},"tools/current_runtime/f32_factory_mode_transport_v1/build.py":{"bytes":18269,"sha256":"0456ddba2cc56aaef71527f5fd422372520fa83137fd465b44e24bf426cbfd7a"},"tools/current_runtime/f32_factory_mode_transport_v1/build-edits.json":{"bytes":35381,"sha256":"14c14380bf5d5e511525c8a8e4541ad36cb404febd6f0aaed07c67ad61e764bc"},"reports/f32_factory_mode_transport_v1/complete-candidate2454.hepta":{"bytes":7659142,"sha256":"34f2f0db30150564b197f834841b85e131e6f729de03b1103ba9dd7fc0362314"},".github/workflows/hia-f32-factory-explicit-modes.yml":{"bytes":9127,"sha256":"fcc614da5e03062866c6927d43e87882f416e8f673581517ecaae007b6378433"}}
+          pin_bytes = {}
+          for relative, expected in pins.items():
+              raw = Path(relative).read_bytes()
+              assert dict(bytes=len(raw), sha256=hashlib.sha256(raw).hexdigest()) == expected, relative
+              pin_bytes[relative] = raw
+              if relative.endswith(".py"):
+                  ast.parse(raw, filename=relative)
+                  compile(raw, relative, "exec", dont_inherit=True, optimize=0)
+          root = Path(os.environ["RUNNER_TEMP"]) / "hia-f32-factory-mode-transport"
+          receipt_dir = root / "source-inverses"
+          receipt_dir.mkdir(parents=True, exist_ok=False)
+          identity = lambda raw: dict(bytes=len(raw), sha256=hashlib.sha256(raw).hexdigest())
+          facts = {}
+          for label, original_path, current_path, ledger_path, schema in (
+              ("build", "tools/current_runtime/f32_factory_explicit_modes_v1/build.py",
+               "tools/current_runtime/f32_factory_mode_transport_v1/build.py",
+               "tools/current_runtime/f32_factory_mode_transport_v1/build-edits.json",
+               "heptatorch.f32-factory-mode-transport.cold-builder-source-inverse.v1"),
+              ("workflow", ".github/workflows/hia-f32-factory-explicit-modes.yml",
+               ".github/workflows/hia-f32-factory-mode-transport.yml",
+               "tools/current_runtime/f32_factory_mode_transport_v1/workflow-edits.json",
+               "heptatorch.f32-factory-mode-transport.cold-workflow-source-inverse.v1")):
+              original, current = Path(original_path).read_bytes(), Path(current_path).read_bytes()
+              ledger_raw = Path(ledger_path).read_bytes()
+              ledger = json.loads(ledger_raw)
+              assert ledger["schema"] == schema
+              assert ledger["original_path"] == original_path and ledger["current_path"] == current_path
+              assert identity(original) == ledger["original"] == pins[original_path]
+              assert identity(current) == ledger["derived"] and ledger["original_text"].encode() == original
+              forward, history = original, []
+              for edit in ledger["edits"]:
+                  before, after = edit["before"].encode(), edit["after"].encode()
+                  count = edit["count"]
+                  assert before and after and before != after and type(count) is int and count > 0
+                  assert forward.count(before) == count
+                  positions, start = [], 0
+                  for index in range(count):
+                      at = forward.index(before, start)
+                      positions.append(at + index * (len(after) - len(before)))
+                      start = at + len(before)
+                  forward = forward.replace(before, after)
+                  history.append((positions, before, after, count))
+              assert forward == current
+              positional, global_inverse = current, current
+              for positions, before, after, count in reversed(history):
+                  for at in reversed(positions):
+                      assert positional[at:at + len(after)] == after
+                      positional = positional[:at] + before + positional[at + len(after):]
+                  assert global_inverse.count(after) == count
+                  global_inverse = global_inverse.replace(after, before)
+              assert positional == global_inverse == original
+              assert Path(original_path).read_bytes() == original
+              assert Path(current_path).read_bytes() == current and Path(ledger_path).read_bytes() == ledger_raw
+              for role, raw in (("original", original), ("current", current), ("ledger", ledger_raw)):
+                  target = receipt_dir / (label + "-" + role + ".txt")
+                  target.write_bytes(raw)
+                  target.chmod(0o400)
+                  assert target.read_bytes() == raw
+              facts[label] = dict(original_path=original_path, current_path=current_path,
+                  ledger_path=ledger_path, original=identity(original), current=identity(current),
+                  ledger=identity(ledger_raw), complete_forward=True, complete_position_inverse=True,
+                  complete_global_inverse=True, edits=len(ledger["edits"]))
+          (receipt_dir / "pins").mkdir()
+          complete_pins = {}
+          for relative, raw in pin_bytes.items():
+              assert Path(relative).read_bytes() == raw and identity(raw) == pins[relative]
+              target = receipt_dir / "pins" / (pins[relative]["sha256"] + ".bin")
+              if target.exists():
+                  assert target.read_bytes() == raw
+              else:
+                  target.write_bytes(raw)
+                  target.chmod(0o400)
+              complete_pins[relative] = dict(snapshot=str(target.relative_to(root)), **pins[relative])
+          source_receipt = dict(schema="heptatorch.f32-factory-mode-transport.cold-source-inverses.v1",
+              status="PASS_COMPLETE_ORIGINAL_COLD_BUILDER_AND_WORKFLOW_INVERSES",
+              files=facts, complete_pins=complete_pins, native_executed=False, runtime_qualified=False)
+          (receipt_dir / "report.json").write_text(json.dumps(source_receipt, sort_keys=True, indent=2)+"\n")
+          print("PASS_COMPLETE_FIXED_F32_MODE_BUILD_INPUTS")
+          PY
+          factory_root="$RUNNER_TEMP/hia-f32-factory-mode-transport"
+          mkdir -p "$factory_root"
+          python3.12 -I -S -B tools/current_runtime/f32_factory_explicit_modes_v1/compose.py \
+            --parent reports/f32_factory_explicit_modes_v1/original2440.hepta \
+            --rng tools/current_runtime/integrated_is_set_to1317_v1/rng03.hepta \
+            --owners tools/current_runtime/integrated_is_set_to1317_v1/owners.hepta \
+            --output "$factory_root/source-check"
+          cmp reports/f32_factory_explicit_modes_v1/complete-candidate2452.hepta "$factory_root/source-check/aggregate.hepta"
+          python3.12 -I -S -B tools/current_runtime/f32_factory_mode_transport_v1/compose.py \
+            --parent reports/f32_factory_explicit_modes_v1/original2440.hepta \
+            --rng tools/current_runtime/integrated_is_set_to1317_v1/rng03.hepta \
+            --owners tools/current_runtime/integrated_is_set_to1317_v1/owners.hepta \
+            --output "$factory_root/wire-source-check"
+          cmp reports/f32_factory_mode_transport_v1/complete-candidate2454.hepta "$factory_root/wire-source-check/aggregate.hepta"
+
+      - name: Reproduce the fixed native compiler and separately pinned image16 linker
+        run: |
+          set -euo pipefail
+          factory_root="$RUNNER_TEMP/hia-f32-factory-mode-transport"
+          python3.12 -I -S -B tools/current_runtime/rankn_toolchain/bootstrap.py \
+            --upstream "$GITHUB_WORKSPACE/.toolchain/hepta" --output "$factory_root/toolchain"
+          python3.12 -I -S -B tools/current_runtime/linker_image16_v1/build.py \
+            --upstream "$GITHUB_WORKSPACE/.toolchain/hepta" \
+            --stack-build "$factory_root/toolchain/hepta-stack-budget" --output "$factory_root/linker16"
+
+      - name: Compile all44 source units and link the full2454 runtime twice
+        run: |
+          set -euo pipefail
+          factory_root="$RUNNER_TEMP/hia-f32-factory-mode-transport"
+          python3.12 -I -S -B tools/current_runtime/f32_factory_mode_transport_v1/build.py \
+            --parent reports/f32_factory_explicit_modes_v1/original2440.hepta \
+            --compiler "$factory_root/toolchain/hepta-stack-budget/native/stack-module-compiler" \
+            --linker "$factory_root/linker16/generator-session-linker-image16" \
+            --output "$factory_root/application"
+
+      - name: Require both complete cold products and preserve the unexecuted numerical scope
+        run: |
+          set -euo pipefail
+          python3.12 -I -S -B - <<'PY'
+          import hashlib, json, os
+          from pathlib import Path
+          root = Path(os.environ["RUNNER_TEMP"]) / "hia-f32-factory-mode-transport"
+          report = json.loads((root / "application/candidate.json").read_bytes())
+          assert report["status"] == "PASS_COMPLETE2454_EXPLICIT_FACTORY_MODE_WIRE_TWO_COLD_BUILDS_ONLY"
+          assert report["functions"] == 2454 and report["complete_object_count"] == 44
+          assert report["schema"] == "heptatorch.f32-factory-mode-transport.cold-build.v1"
+          assert report["profile"] == "f32-factory-mode-transport2454-v1"
+          assert report["mode_parent_functions"] == 2452 and report["parent_functions"] == 2440
+          assert report["mode_parent_source"] == dict(bytes=7653654, sha256="8383f0c7d5ce8d3075f41dc0ab4414ab8dd575b3367dbbe71ddb48bf3f87f3cd")
+          assert report["wire_record"]["opcode"] == report["wire_record"]["actual_response_opcode"] == 60012
+          assert (report["wire_record"]["version"],report["wire_record"]["action"],report["wire_record"]["words"],report["wire_record"]["bytes"]) == (1,1,8,64)
+          assert report["native_tool_processes"] == 90 and len(report["cold_builds"]) == 2
+          assert report["all_inputs_unchanged"] is report["complete_objects_and_native_reproduced"] is True
+          assert report["native_runtime_executed"] is report["actual_Torch_executed"] is False
+          assert report["runtime_qualified"] is report["full_pytorch_rewrite_complete"] is False
+          assert report["public_qualification"] == "HOLD"
+          first = (root / "application/cold-a/heptatorch").read_bytes()
+          second = (root / "application/cold-b/heptatorch").read_bytes()
+          assert first == second
+          assert dict(bytes=len(first), sha256=hashlib.sha256(first).hexdigest()) == report["native"]
+          assert (root / "application/composed/aggregate.hepta").read_bytes() == Path("reports/f32_factory_mode_transport_v1/complete-candidate2454.hepta").read_bytes()
+          source_receipt = json.loads((root / "source-inverses/report.json").read_bytes())
+          assert source_receipt["status"] == "PASS_COMPLETE_ORIGINAL_COLD_BUILDER_AND_WORKFLOW_INVERSES"
+          for relative, fact in source_receipt["complete_pins"].items():
+              raw = Path(relative).read_bytes()
+              assert dict(bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest()) == {key:fact[key] for key in ("bytes","sha256")}
+              assert (root / fact["snapshot"]).read_bytes() == raw
+              assert (root / fact["snapshot"]).stat().st_mode & 0o777 == 0o400
+          for label, fact in source_receipt["files"].items():
+              for role, field in (("original","original_path"),("current","current_path"),("ledger","ledger_path")):
+                  raw = Path(fact[field]).read_bytes()
+                  assert dict(bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest()) == fact[role]
+                  assert (root / "source-inverses" / (label+"-"+role+".txt")).read_bytes() == raw
+          print(json.dumps({key: report[key] for key in
+              ("status", "functions", "native", "complete_object_count", "native_tool_processes",
+               "default_flags", "runtime_qualified", "public_qualification")}, sort_keys=True))
+          PY
+
+      - name: Preserve and reread every complete build artifact byte
+        if: always()
+        run: |
+          set -euo pipefail
+          python3.12 -I -S -B tools/current_runtime/f32_factory_explicit_modes_v1/archive.py \
+            --root "$RUNNER_TEMP/hia-f32-factory-mode-transport" \
+            --output "$RUNNER_TEMP/hia-f32-factory-mode-transport-archive"
+
+      - name: Upload complete source construction and two cold-build evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: f32-factory-mode-transport2454-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/hia-f32-factory-mode-transport-archive
+          if-no-files-found: error
+          compression-level: 6
+          retention-days: 14

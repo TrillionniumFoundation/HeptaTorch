@@ -1,0 +1,336 @@
+{
+  "schema": "heptatorch.f32-factory-mode-transport.cold-builder-source-inverse.v1",
+  "status": "PASS_COMPLETE_COLD_BUILDER_SOURCE_DERIVATION_ONLY",
+  "original_commit": "6310bdf300c1919e8c6174b5a550248090674f01",
+  "original_path": "tools/current_runtime/f32_factory_explicit_modes_v1/build.py",
+  "current_path": "tools/current_runtime/f32_factory_mode_transport_v1/build.py",
+  "original_blob": "861001c688e4492362e9a1a9ea9d77c61cd40178",
+  "original": {
+    "bytes": 14815,
+    "sha256": "677f7161ce08e8cda0ee6677daacff49ba3431b84553bdde07f50c6d7c93e646"
+  },
+  "derived": {
+    "bytes": 18269,
+    "sha256": "0456ddba2cc56aaef71527f5fd422372520fa83137fd465b44e24bf426cbfd7a"
+  },
+  "original_text": "#!/usr/bin/env python3\n\"\"\"Build the complete explicit-mode HIA source twice with the fixed native tools.\"\"\"\nimport argparse\nimport hashlib\nimport json\nimport os\nfrom pathlib import Path\nimport signal\nimport stat\nimport subprocess\nimport sys\nimport time\nimport traceback\n\nHERE = Path(__file__).resolve().parent\nROOT = HERE.parents[2]\nPINS = {\n    \"tools/current_runtime/integrated_is_set_to1317_v1/partition_portable.py\": {\n        \"bytes\": 6372,\n        \"sha256\": \"ecade981c0a02e9f4588a8491e84da01d9b8a2a674372b53a9b64461caea52de\"\n    },\n    \"tools/current_runtime/integrated_is_set_to1317_v1/build_portable.py\": {\n        \"bytes\": 18770,\n        \"sha256\": \"6515caba66bbe7fd7c69573f25a0161603ceb8bb4209c829118e07c85645fead\"\n    },\n    \"tools/current_runtime/integrated_is_set_to1317_v1/rng03.hepta\": {\n        \"bytes\": 23515,\n        \"sha256\": \"7c32981c916bc277e16221cce1c3dd2381ce0018642e21b20836d861cf585865\"\n    },\n    \"tools/current_runtime/integrated_is_set_to1317_v1/owners.hepta\": {\n        \"bytes\": 19708,\n        \"sha256\": \"eaa78a22dd04e10a534c02257a8f196e3bc6f721b86e6cd41fbea1f09f0bee1e\"\n    },\n    \"tools/current_runtime/linker_input32_v1/portable.py\": {\n        \"bytes\": 18771,\n        \"sha256\": \"ce3a497d236630c1d819158bba6bf8831afe14c84460ae5b31382018cbc0d21a\"\n    },\n    \"tools/current_runtime/linker_image16_v1/portable.py\": {\n        \"bytes\": 3844,\n        \"sha256\": \"2e7ab60d526a2f201af23ab7f7ea1486c2f971b23cb75f7aeb2692219988171d\"\n    },\n    \"tools/current_runtime/f32_factory_explicit_modes_v1/compose.py\": {\n        \"bytes\": 32042,\n        \"sha256\": \"2b37939c63b875b545bdd1a918b0b25a74bc64b995164bce4fe69ce9806aa4a5\"\n    },\n    \"tools/current_runtime/f32_factory_explicit_modes_v1/changes.hepta\": {\n        \"bytes\": 86837,\n        \"sha256\": \"6acfdee62ed171c5b9ef1684c677d12215f9be09262a32717db90041c5349d22\"\n    },\n    \"tools/current_runtime/f32_factory_explicit_modes_v1/source-edits.json\": {\n        \"bytes\": 794263,\n        \"sha256\": \"f89e90790ca2c2fa333b3de916f34944efb1036ca9991e4ada5dd16f401e03a1\"\n    },\n    \"tools/current_runtime/linker_image16_v1/native-lock.json\": {\n        \"bytes\": 1029,\n        \"sha256\": \"90d5519167fe7b80102fd1cb36024d53a926f415b8b0154754f0a9014d98ec38\"\n    },\n    \"tools/stack_budget/inspect_stack.py\": {\n        \"bytes\": 4962,\n        \"sha256\": \"71b72260014417db72ffcebd80c86543e257c80d76cdd6c878b41feaa117cf92\"\n    }\n}\nPARENT = {\"bytes\": 7567571, \"sha256\": \"c335cab06305999c256f3dc69bb75bcdb61d8e4cceaf84765aa754a4e7f7fc9e\"}\nCURRENT = {\"bytes\": 7653654, \"sha256\": \"8383f0c7d5ce8d3075f41dc0ab4414ab8dd575b3367dbbe71ddb48bf3f87f3cd\"}\nCOMPILER = \"b1c851a0896fa6071f800e1146c3c27d0c6cf85059e9a6281b46d42908a3f59f\"\nLINKER = \"63ccc847f9e0ae61f2642922d8023e3e75d71ae5a37d66d7a994ee009947fc68\"\nPREFIX = \"hiaf32explicitfactorymodes\"\nPROFILE = \"f32-factory-explicit-modes2452-v1\"\n\n\ndef need(ok, message):\n    if not ok:\n        raise ValueError(message)\n\n\ndef identity(raw):\n    return dict(bytes=len(raw), sha256=hashlib.sha256(raw).hexdigest())\n\n\ndef read(path):\n    need(path.is_file() and not path.is_symlink(), \"regular nonsymlink input: \" + str(path))\n    before = path.stat()\n    raw = path.read_bytes()\n    after = path.stat()\n    fields = (\"st_dev\", \"st_ino\", \"st_size\", \"st_mtime_ns\", \"st_ctime_ns\")\n    need(all(getattr(before, key) == getattr(after, key) for key in fields),\n         \"complete stable input read: \" + str(path))\n    return raw\n\n\ndef write_json(path, value):\n    temporary = path.with_name(path.name + \".tmp\")\n    temporary.write_text(json.dumps(value, indent=2, sort_keys=True, allow_nan=False) + \"\\n\")\n    temporary.replace(path)\n\n\ndef main():\n    parser = argparse.ArgumentParser(description=__doc__)\n    for name in (\"parent\", \"compiler\", \"linker\", \"output\"):\n        parser.add_argument(\"--\" + name, type=Path, required=True)\n    args = parser.parse_args()\n    need(__debug__ and sys.flags.isolated and sys.flags.no_site and sys.dont_write_bytecode,\n         \"complete host invocation requires -I -S -B and assertions\")\n    need(sys.implementation.name == \"cpython\" and sys.version_info[:2] == (3, 12),\n         \"fixed CPython3.12 host\")\n    output = args.output.absolute()\n    need(output == output.resolve() and not output.exists(), \"fresh canonical output directory\")\n    parent, compiler, linker = (path.resolve(strict=True) for path in\n                                (args.parent, args.compiler, args.linker))\n    output.mkdir(parents=True, exist_ok=False)\n    (output / \"processes\").mkdir()\n    (output / \"inputs\").mkdir()\n    inputs, snapshots, processes = {}, {}, []\n    report = dict(schema=\"heptatorch.f32-factory-explicit-modes.cold-build.v1\", status=\"FAIL\",\n        profile=PROFILE, processes=processes, compiler_sha256=COMPILER, linker_sha256=LINKER,\n        source=CURRENT, original_source=PARENT, functions=2452, parent_functions=2440,\n        full_pytorch_rewrite_complete=False, public_qualification=\"HOLD\",\n        native_runtime_executed=False, actual_Torch_executed=False,\n        historical_runtime_or_objects_reused=False, numerical_qualification_transferred=False)\n    report_path = output / \"candidate.json\"\n\n    def save():\n        write_json(report_path, report)\n\n    def bind(path, expected=None):\n        raw = read(path)\n        fact = identity(raw)\n        need(expected is None or fact == expected, \"complete input identity: \" + str(path))\n        need(path not in inputs or inputs[path] == raw, \"bound complete input changed\")\n        inputs[path] = raw\n        relative = \"inputs/\" + fact[\"sha256\"] + \".bin\"\n        target = output / relative\n        if target.exists():\n            need(read(target) == raw, \"whole duplicate snapshot\")\n        else:\n            target.write_bytes(raw)\n            target.chmod(0o400)\n        snapshots[str(path)] = dict(path=relative, mode=stat.S_IMODE(path.stat().st_mode), **fact)\n        return raw\n\n    def execute(label, argv, timeout):\n        destination = output / \"processes\" / label\n        destination.mkdir(exist_ok=False)\n        row = dict(label=label, argv=list(map(str, argv)), cwd=str(ROOT),\n                   timeout_seconds=timeout, started=False, stdout_EOF=False, stderr_EOF=False)\n        processes.append(row)\n        save()\n        started = time.monotonic_ns()\n        process = None\n        stdout, stderr = b\"\", b\"\"\n        try:\n            process = subprocess.Popen(row[\"argv\"], cwd=ROOT, stdin=subprocess.DEVNULL,\n                stdout=subprocess.PIPE, stderr=subprocess.PIPE, start_new_session=True)\n            row.update(started=True, pid=process.pid)\n            try:\n                stdout, stderr = process.communicate(timeout=timeout)\n                row[\"timed_out\"] = False\n            except subprocess.TimeoutExpired:\n                row[\"timed_out\"] = True\n                os.killpg(process.pid, signal.SIGKILL)\n                stdout, stderr = process.communicate()\n            row.update(exit_code=process.returncode, stdout_EOF=True, stderr_EOF=True)\n        finally:\n            row.update(elapsed_ns=time.monotonic_ns() - started,\n                       stdout=identity(stdout), stderr=identity(stderr))\n            (destination / \"stdout.bin\").write_bytes(stdout)\n            (destination / \"stderr.bin\").write_bytes(stderr)\n            write_json(destination / \"process.json\", row)\n            save()\n        need(row.get(\"exit_code\") == 0 and not row.get(\"timed_out\") and not stderr,\n             \"complete supervised build stage: \" + label)\n        print(json.dumps(dict(stage=label, status=\"PASS_COMPLETE_BUILD_PROCESS\",\n                              elapsed_ns=row[\"elapsed_ns\"]), sort_keys=True), flush=True)\n\n    try:\n        bind(Path(__file__).resolve())\n        bind(Path(sys.executable).resolve())\n        for relative, expected in PINS.items():\n            bind(ROOT / relative, expected)\n        bind(parent, PARENT)\n        compiler_raw, linker_raw = bind(compiler), bind(linker)\n        need(identity(compiler_raw)[\"sha256\"] == COMPILER and identity(linker_raw)[\"sha256\"] == LINKER,\n             \"same exact native compiler and independent image16 linker\")\n        common = [sys.executable, \"-I\", \"-S\", \"-B\"]\n        execute(\"compose\", [*common, HERE / \"compose.py\", \"--parent\", parent,\n            \"--rng\", ROOT / \"tools/current_runtime/integrated_is_set_to1317_v1/rng03.hepta\",\n            \"--owners\", ROOT / \"tools/current_runtime/integrated_is_set_to1317_v1/owners.hepta\",\n            \"--output\", output / \"composed\"], 600)\n        source = read(output / \"composed/aggregate.hepta\")\n        proof_raw = read(output / \"composed/source-admission.json\")\n        proof = json.loads(proof_raw)\n        need(identity(source) == CURRENT and proof[\"source\"] == CURRENT\n             and proof[\"original_source\"] == PARENT and proof[\"functions\"] == 2452\n             and proof[\"unchanged_original_functions\"] == 2439\n             and proof[\"changed_original_functions\"] == [\"backward_command\"]\n             and len(proof[\"added_functions\"]) == 12\n             and proof[\"status\"] == \"PASS_COMPLETE_F32_EXPLICIT_FACTORY_MODE_SOURCE_AND_INVERSES\"\n             and proof[\"complete_whole_source_inverse\"][\"complete_forward\"] is True\n             and proof[\"complete_whole_source_inverse\"][\"complete_position_inverse\"] is True\n             and proof[\"complete_whole_source_inverse\"][\"complete_global_inverse\"] is True,\n             \"entire executed source constructor and original body inverses\")\n        execute(\"partition\", [*common,\n            ROOT / \"tools/current_runtime/integrated_is_set_to1317_v1/partition_portable.py\",\n            \"--runtime\", output / \"composed/aggregate.hepta\",\n            \"--rng\", ROOT / \"tools/current_runtime/integrated_is_set_to1317_v1/rng03.hepta\",\n            \"--owners\", ROOT / \"tools/current_runtime/integrated_is_set_to1317_v1/owners.hepta\",\n            \"--name\", PROFILE, \"--prefix\", PREFIX, \"--output\", output / \"source\"], 600)\n        manifest_raw = read(output / \"source/manifest.json\")\n        manifest = json.loads(manifest_raw)\n        need(len(manifest[\"units\"]) == 44 and manifest[\"runtime\"][\"sha256\"] == CURRENT[\"sha256\"],\n             \"all44 complete independently compiled source units\")\n        cold, objects, images = [], [], []\n        for label in (\"cold-a\", \"cold-b\"):\n            execute(label, [*common, ROOT / \"tools/current_runtime/linker_image16_v1/portable.py\",\n                \"--manifest\", output / \"source/manifest.json\", \"--source-root\", output / \"source\",\n                \"--compiler\", compiler, \"--linker\", linker, \"--output\", output / label], 7200)\n            raw = read(output / label / \"build.json\")\n            actual = json.loads(raw)\n            need(actual[\"schema\"] == \"heptatorch.complete-runtime-build.v1\"\n                 and actual[\"status\"] == \"PASS_NATIVE_BUILD_ONLY\"\n                 and actual[\"all_inputs_unchanged\"] is True\n                 and actual[\"objects_reused\"] is False\n                 and actual[\"result_executable_executed\"] is False\n                 and actual[\"functions\"] == 2452 and actual[\"units_planned\"] == 44\n                 and actual[\"source_sha256\"] == CURRENT[\"sha256\"]\n                 and actual[\"compiler_sha256\"] == COMPILER and actual[\"linker_sha256\"] == LINKER\n                 and actual[\"link_exit\"] == 0 and len(actual[\"units\"]) == 44\n                 and len(actual[\"processes\"]) == 45\n                 and all(row[\"exit_code\"] == 0 and row[\"stdout_EOF\"] is True\n                         and row[\"stderr_EOF\"] is True and row[\"stderr_bytes\"] == 0\n                         and not row.get(\"timed_out\", False) for row in actual[\"processes\"]),\n                 \"all44 complete cold compiles plus native link preserve every original process gate\")\n            image = read(output / label / \"heptatorch\")\n            need(identity(image) == dict(bytes=actual[\"native_bytes\"], sha256=actual[\"native_sha256\"])\n                 and stat.S_IMODE((output / label / \"heptatorch\").stat().st_mode) == 0o500,\n                 \"actual entire native image and original executable mode\")\n            complete_objects = []\n            for entry, unit in zip(manifest[\"units\"], actual[\"units\"]):\n                raw_source = read(output / \"source\" / entry[\"path\"])\n                obj = read(output / label / (entry[\"name\"] + \".o\"))\n                need(entry[\"name\"] == unit[\"name\"] and identity(raw_source)[\"sha256\"] ==\n                     entry[\"sha256\"] == unit[\"source_sha256\"]\n                     and identity(obj) == dict(bytes=unit[\"object_bytes\"], sha256=unit[\"object_sha256\"]),\n                     \"every actual complete source and native object\")\n                complete_objects.append(obj)\n            objects.append(complete_objects)\n            images.append(image)\n            cold.append(actual)\n            report.setdefault(\"cold_builds\", []).append(dict(label=label, report=identity(raw),\n                source_sha256=actual[\"source_sha256\"], native=identity(image),\n                units=actual[\"units\"], stack=actual[\"stack\"], limits=actual[\"limits\"]))\n            save()\n        need(objects[0] == objects[1] and images[0] == images[1]\n             and cold[0][\"units\"] == cold[1][\"units\"] and cold[0][\"stack\"] == cold[1][\"stack\"]\n             and cold[0][\"limits\"] == cold[1][\"limits\"],\n             \"all44 whole objects, both whole native images and complete stack records reproduce\")\n        need(read(output / \"source/manifest.json\") == manifest_raw\n             and read(output / \"composed/source-admission.json\") == proof_raw\n             and read(output / \"composed/aggregate.hepta\") == source,\n             \"complete source and admission outputs unchanged after both cold builds\")\n        for path, raw in inputs.items():\n            need(read(path) == raw and read(output / snapshots[str(path)][\"path\"]) == raw,\n                 \"every whole input and snapshot unchanged\")\n        report.update(status=\"PASS_COMPLETE2452_EXPLICIT_FACTORY_MODES_TWO_COLD_BUILDS_ONLY\",\n            all_inputs_unchanged=True, complete_inputs=snapshots, complete_source_admission=identity(proof_raw),\n            manifest=identity(manifest_raw), native=identity(images[0]), complete_object_count=44,\n            complete_objects_and_native_reproduced=True, native_tool_processes=90,\n            complete_original_portable_source_object_stack_and_process_predicates_executed=True,\n            default_flags=proof[\"default_flags\"], runtime_qualified=False)\n    except BaseException:\n        report[\"traceback\"] = traceback.format_exc()\n        raise\n    finally:\n        report[\"complete_inputs\"] = snapshots\n        save()\n    print(json.dumps({key: report[key] for key in\n        (\"status\", \"functions\", \"native\", \"complete_object_count\", \"native_tool_processes\",\n         \"default_flags\", \"runtime_qualified\", \"public_qualification\")}, sort_keys=True))\n\n\nif __name__ == \"__main__\":\n    main()\n",
+  "edits": [
+    {
+      "before": "\"\"\"Build the complete explicit-mode HIA source twice with the fixed native tools.\"\"\"",
+      "after": "\"\"\"Build the complete explicit per-call mode-wire2454 source twice with the fixed native tools.\"\"\"",
+      "count": 1,
+      "positions_before": [
+        23
+      ],
+      "positions_after": [
+        23
+      ],
+      "input": {
+        "bytes": 14815,
+        "sha256": "677f7161ce08e8cda0ee6677daacff49ba3431b84553bdde07f50c6d7c93e646"
+      },
+      "output": {
+        "bytes": 14829,
+        "sha256": "7b6371c4c82855953a2163c062e58e3f27c37d7fdf13f92927ef230788a73270"
+      }
+    },
+    {
+      "before": "PINS = {\n    \"tools/current_runtime/integrated_is_set_to1317_v1/partition_portable.py\": {\n        \"bytes\": 6372,\n        \"sha256\": \"ecade981c0a02e9f4588a8491e84da01d9b8a2a674372b53a9b64461caea52de\"\n    },\n    \"tools/current_runtime/integrated_is_set_to1317_v1/build_portable.py\": {\n        \"bytes\": 18770,\n        \"sha256\": \"6515caba66bbe7fd7c69573f25a0161603ceb8bb4209c829118e07c85645fead\"\n    },\n    \"tools/current_runtime/integrated_is_set_to1317_v1/rng03.hepta\": {\n        \"bytes\": 23515,\n        \"sha256\": \"7c32981c916bc277e16221cce1c3dd2381ce0018642e21b20836d861cf585865\"\n    },\n    \"tools/current_runtime/integrated_is_set_to1317_v1/owners.hepta\": {\n        \"bytes\": 19708,\n        \"sha256\": \"eaa78a22dd04e10a534c02257a8f196e3bc6f721b86e6cd41fbea1f09f0bee1e\"\n    },\n    \"tools/current_runtime/linker_input32_v1/portable.py\": {\n        \"bytes\": 18771,\n        \"sha256\": \"ce3a497d236630c1d819158bba6bf8831afe14c84460ae5b31382018cbc0d21a\"\n    },\n    \"tools/current_runtime/linker_image16_v1/portable.py\": {\n        \"bytes\": 3844,\n        \"sha256\": \"2e7ab60d526a2f201af23ab7f7ea1486c2f971b23cb75f7aeb2692219988171d\"\n    },\n    \"tools/current_runtime/f32_factory_explicit_modes_v1/compose.py\": {\n        \"bytes\": 32042,\n        \"sha256\": \"2b37939c63b875b545bdd1a918b0b25a74bc64b995164bce4fe69ce9806aa4a5\"\n    },\n    \"tools/current_runtime/f32_factory_explicit_modes_v1/changes.hepta\": {\n        \"bytes\": 86837,\n        \"sha256\": \"6acfdee62ed171c5b9ef1684c677d12215f9be09262a32717db90041c5349d22\"\n    },\n    \"tools/current_runtime/f32_factory_explicit_modes_v1/source-edits.json\": {\n        \"bytes\": 794263,\n        \"sha256\": \"f89e90790ca2c2fa333b3de916f34944efb1036ca9991e4ada5dd16f401e03a1\"\n    },\n    \"tools/current_runtime/linker_image16_v1/native-lock.json\": {\n        \"bytes\": 1029,\n        \"sha256\": \"90d5519167fe7b80102fd1cb36024d53a926f415b8b0154754f0a9014d98ec38\"\n    },\n    \"tools/stack_budget/inspect_stack.py\": {\n        \"bytes\": 4962,\n        \"sha256\": \"71b72260014417db72ffcebd80c86543e257c80d76cdd6c878b41feaa117cf92\"\n    }\n}",
+      "after": "PINS = {\n    \"tools/current_runtime/integrated_is_set_to1317_v1/partition_portable.py\": {\n        \"bytes\": 6372,\n        \"sha256\": \"ecade981c0a02e9f4588a8491e84da01d9b8a2a674372b53a9b64461caea52de\"\n    },\n    \"tools/current_runtime/integrated_is_set_to1317_v1/build_portable.py\": {\n        \"bytes\": 18770,\n        \"sha256\": \"6515caba66bbe7fd7c69573f25a0161603ceb8bb4209c829118e07c85645fead\"\n    },\n    \"tools/current_runtime/integrated_is_set_to1317_v1/rng03.hepta\": {\n        \"bytes\": 23515,\n        \"sha256\": \"7c32981c916bc277e16221cce1c3dd2381ce0018642e21b20836d861cf585865\"\n    },\n    \"tools/current_runtime/integrated_is_set_to1317_v1/owners.hepta\": {\n        \"bytes\": 19708,\n        \"sha256\": \"eaa78a22dd04e10a534c02257a8f196e3bc6f721b86e6cd41fbea1f09f0bee1e\"\n    },\n    \"tools/current_runtime/linker_input32_v1/portable.py\": {\n        \"bytes\": 18771,\n        \"sha256\": \"ce3a497d236630c1d819158bba6bf8831afe14c84460ae5b31382018cbc0d21a\"\n    },\n    \"tools/current_runtime/linker_image16_v1/portable.py\": {\n        \"bytes\": 3844,\n        \"sha256\": \"2e7ab60d526a2f201af23ab7f7ea1486c2f971b23cb75f7aeb2692219988171d\"\n    },\n    \"tools/current_runtime/f32_factory_explicit_modes_v1/compose.py\": {\n        \"bytes\": 32042,\n        \"sha256\": \"2b37939c63b875b545bdd1a918b0b25a74bc64b995164bce4fe69ce9806aa4a5\"\n    },\n    \"tools/current_runtime/f32_factory_explicit_modes_v1/changes.hepta\": {\n        \"bytes\": 86837,\n        \"sha256\": \"6acfdee62ed171c5b9ef1684c677d12215f9be09262a32717db90041c5349d22\"\n    },\n    \"tools/current_runtime/f32_factory_explicit_modes_v1/source-edits.json\": {\n        \"bytes\": 794263,\n        \"sha256\": \"f89e90790ca2c2fa333b3de916f34944efb1036ca9991e4ada5dd16f401e03a1\"\n    },\n    \"tools/current_runtime/linker_image16_v1/native-lock.json\": {\n        \"bytes\": 1029,\n        \"sha256\": \"90d5519167fe7b80102fd1cb36024d53a926f415b8b0154754f0a9014d98ec38\"\n    },\n    \"tools/stack_budget/inspect_stack.py\": {\n        \"bytes\": 4962,\n        \"sha256\": \"71b72260014417db72ffcebd80c86543e257c80d76cdd6c878b41feaa117cf92\"\n    },\n    \"tools/current_runtime/f32_factory_mode_transport_v1/compose.py\": {\n        \"bytes\": 22752,\n        \"sha256\": \"0cd5d3f52382c696ab56ea0a332c44d9398a16f52e611fe4c2f76ac61aee24a8\"\n    },\n    \"tools/current_runtime/f32_factory_mode_transport_v1/changes.hepta\": {\n        \"bytes\": 7549,\n        \"sha256\": \"53342c1531668475e534282e46654b7930686bc9d633cbb92303ea7bf4412294\"\n    },\n    \"tools/current_runtime/f32_factory_mode_transport_v1/source-edits.json\": {\n        \"bytes\": 272172,\n        \"sha256\": \"99e3822bcde7052e97b91311a7c7068e2b7f36959835b7cc345e65e41a71a168\"\n    },\n    \"tools/current_runtime/f32_factory_explicit_modes_v1/build.py\": {\n        \"bytes\": 14815,\n        \"sha256\": \"677f7161ce08e8cda0ee6677daacff49ba3431b84553bdde07f50c6d7c93e646\"\n    }\n}",
+      "count": 1,
+      "positions_before": [
+        347
+      ],
+      "positions_after": [
+        347
+      ],
+      "input": {
+        "bytes": 14829,
+        "sha256": "7b6371c4c82855953a2163c062e58e3f27c37d7fdf13f92927ef230788a73270"
+      },
+      "output": {
+        "bytes": 15589,
+        "sha256": "bf426ce2b2ba56e3171ca94dfa6fa5ac8570c63f2a017dff11d1a4f962590cb5"
+      }
+    },
+    {
+      "before": "CURRENT = {\"bytes\": 7653654, \"sha256\": \"8383f0c7d5ce8d3075f41dc0ab4414ab8dd575b3367dbbe71ddb48bf3f87f3cd\"}",
+      "after": "MODE_PARENT = {\"bytes\": 7653654, \"sha256\": \"8383f0c7d5ce8d3075f41dc0ab4414ab8dd575b3367dbbe71ddb48bf3f87f3cd\"}\nCURRENT = {\"bytes\": 7659142, \"sha256\": \"34f2f0db30150564b197f834841b85e131e6f729de03b1103ba9dd7fc0362314\"}",
+      "count": 1,
+      "positions_before": [
+        3256
+      ],
+      "positions_after": [
+        3256
+      ],
+      "input": {
+        "bytes": 15589,
+        "sha256": "bf426ce2b2ba56e3171ca94dfa6fa5ac8570c63f2a017dff11d1a4f962590cb5"
+      },
+      "output": {
+        "bytes": 15700,
+        "sha256": "71ed7f5a7e955aba83d583e16dfd8ed6563258d72b3b0edb0dc7e15fe637deab"
+      }
+    },
+    {
+      "before": "PREFIX = \"hiaf32explicitfactorymodes\"",
+      "after": "PREFIX = \"hiaf32factorymodetransport\"",
+      "count": 1,
+      "positions_before": [
+        3628
+      ],
+      "positions_after": [
+        3628
+      ],
+      "input": {
+        "bytes": 15700,
+        "sha256": "71ed7f5a7e955aba83d583e16dfd8ed6563258d72b3b0edb0dc7e15fe637deab"
+      },
+      "output": {
+        "bytes": 15700,
+        "sha256": "92fa5c512e8f182ed00c0b4308293b7317c55ba734f2baac5b1a11d60ce3d03d"
+      }
+    },
+    {
+      "before": "PROFILE = \"f32-factory-explicit-modes2452-v1\"",
+      "after": "PROFILE = \"f32-factory-mode-transport2454-v1\"",
+      "count": 1,
+      "positions_before": [
+        3666
+      ],
+      "positions_after": [
+        3666
+      ],
+      "input": {
+        "bytes": 15700,
+        "sha256": "92fa5c512e8f182ed00c0b4308293b7317c55ba734f2baac5b1a11d60ce3d03d"
+      },
+      "output": {
+        "bytes": 15700,
+        "sha256": "bbca2c13a7f4cb8d6e68d9fe12642983c5011f1860b7009fd4f39d2010ee4206"
+      }
+    },
+    {
+      "before": "schema=\"heptatorch.f32-factory-explicit-modes.cold-build.v1\"",
+      "after": "schema=\"heptatorch.f32-factory-mode-transport.cold-build.v1\"",
+      "count": 1,
+      "positions_before": [
+        5458
+      ],
+      "positions_after": [
+        5458
+      ],
+      "input": {
+        "bytes": 15700,
+        "sha256": "bbca2c13a7f4cb8d6e68d9fe12642983c5011f1860b7009fd4f39d2010ee4206"
+      },
+      "output": {
+        "bytes": 15700,
+        "sha256": "b2592c1c9efd1d417c2cfa5fe315c25c71ab450b5d5d7a799f2aa7e7dbf04163"
+      }
+    },
+    {
+      "before": "        source=CURRENT, original_source=PARENT, functions=2452, parent_functions=2440,\n",
+      "after": "        source=CURRENT, original_source=PARENT, functions=2454, parent_functions=2440,\n        mode_parent_source=MODE_PARENT, mode_parent_functions=2452,\n",
+      "count": 1,
+      "positions_before": [
+        5629
+      ],
+      "positions_after": [
+        5629
+      ],
+      "input": {
+        "bytes": 15700,
+        "sha256": "b2592c1c9efd1d417c2cfa5fe315c25c71ab450b5d5d7a799f2aa7e7dbf04163"
+      },
+      "output": {
+        "bytes": 15768,
+        "sha256": "6c1230a34921476eb1c6fa123130b44aaa33e0fce16be7f3dd96d981e95fe87b"
+      }
+    },
+    {
+      "before": "        need(identity(source) == CURRENT and proof[\"source\"] == CURRENT\n             and proof[\"original_source\"] == PARENT and proof[\"functions\"] == 2452\n             and proof[\"unchanged_original_functions\"] == 2439\n             and proof[\"changed_original_functions\"] == [\"backward_command\"]\n             and len(proof[\"added_functions\"]) == 12\n             and proof[\"status\"] == \"PASS_COMPLETE_F32_EXPLICIT_FACTORY_MODE_SOURCE_AND_INVERSES\"\n             and proof[\"complete_whole_source_inverse\"][\"complete_forward\"] is True\n             and proof[\"complete_whole_source_inverse\"][\"complete_position_inverse\"] is True\n             and proof[\"complete_whole_source_inverse\"][\"complete_global_inverse\"] is True,\n             \"entire executed source constructor and original body inverses\")\n",
+      "after": "        mode_proof = proof[\"complete_factory_mode_source_admission\"]\n        need(mode_proof[\"source\"] == MODE_PARENT\n             and mode_proof[\"original_source\"] == PARENT and mode_proof[\"functions\"] == 2452\n             and mode_proof[\"unchanged_original_functions\"] == 2439\n             and mode_proof[\"changed_original_functions\"] == [\"backward_command\"]\n             and len(mode_proof[\"added_functions\"]) == 12\n             and mode_proof[\"status\"] == \"PASS_COMPLETE_F32_EXPLICIT_FACTORY_MODE_SOURCE_AND_INVERSES\"\n             and mode_proof[\"complete_whole_source_inverse\"][\"complete_forward\"] is True\n             and mode_proof[\"complete_whole_source_inverse\"][\"complete_position_inverse\"] is True\n             and mode_proof[\"complete_whole_source_inverse\"][\"complete_global_inverse\"] is True,\n             \"entire executed original2452 source constructor and all original body inverses\")\n        need(identity(source) == CURRENT and proof[\"source\"] == CURRENT\n             and proof[\"original_source\"] == PARENT and proof[\"parent_source\"] == MODE_PARENT\n             and proof[\"functions\"] == 2454 and proof[\"parent_functions\"] == 2440\n             and proof[\"mode_parent_functions\"] == 2452\n             and proof[\"unchanged_original_functions\"] == 2438\n             and proof[\"unchanged_mode_parent_functions\"] == 2451\n             and proof[\"changed_original_functions\"] == [\"backward_command\", \"command\"]\n             and proof[\"added_functions\"] == mode_proof[\"added_functions\"] +\n                 [\"f32_factory_modes_previous_command\", \"f32_factory_modes_wire_backward\"]\n             and len(proof[\"added_functions\"]) == 14\n             and proof[\"status\"] == \"PASS_COMPLETE_F32_EXPLICIT_FACTORY_MODE_WIRE_SOURCE_AND_INVERSES\"\n             and proof[\"schema\"] == \"heptatorch.f32-factory-mode-transport.source-admission.v1\"\n             and proof[\"constructor\"] == PINS[\"tools/current_runtime/f32_factory_mode_transport_v1/compose.py\"]\n             and proof[\"complete_mode_parent_constructor\"] == PINS[\"tools/current_runtime/f32_factory_explicit_modes_v1/compose.py\"]\n             and proof[\"complete_wire_bodies\"] == PINS[\"tools/current_runtime/f32_factory_mode_transport_v1/changes.hepta\"]\n             and all(proof[key][field] is True\n                     for key in (\"complete_wire_source_inverse\", \"complete_whole_source_inverse\")\n                     for field in (\"complete_forward\", \"complete_position_inverse\", \"complete_global_inverse\"))\n             and proof[\"wire_record\"] == dict(words=8, bytes=64, opcode=60012, version=1, action=1,\n                 fields=[\"opcode\", \"version\", \"action\", \"public_handle\", \"optional_seed_handle\",\n                         \"retain_graph\", \"deterministic_algorithms\", \"fill_uninitialized_memory\"],\n                 boolean_words=[5, 6, 7], actual_response_opcode=60012)\n             and all(proof[key] is True for key in (\n                 \"unchanged_original_entry_frame_Owner_transaction_and_post_command_sync\",\n                 \"unchanged_original221_handlers\", \"original_Owner_layout_unchanged\",\n                 \"no_new_Owner_mode_state\", \"no_new_allocator_or_Version_writes\")),\n             \"entire executed2454 wire source, full2452 and2440 inverses and explicit per-call protocol\")\n",
+      "count": 1,
+      "positions_before": [
+        9559
+      ],
+      "positions_after": [
+        9559
+      ],
+      "input": {
+        "bytes": 15768,
+        "sha256": "6c1230a34921476eb1c6fa123130b44aaa33e0fce16be7f3dd96d981e95fe87b"
+      },
+      "output": {
+        "bytes": 18231,
+        "sha256": "cc3d0a837a2735ecf8be9c7ef383f15191525a755141d2657e5e33ec99029452"
+      }
+    },
+    {
+      "before": "and actual[\"functions\"] == 2452 and actual[\"units_planned\"] == 44",
+      "after": "and actual[\"functions\"] == 2454 and actual[\"units_planned\"] == 44",
+      "count": 1,
+      "positions_before": [
+        14369
+      ],
+      "positions_after": [
+        14369
+      ],
+      "input": {
+        "bytes": 18231,
+        "sha256": "cc3d0a837a2735ecf8be9c7ef383f15191525a755141d2657e5e33ec99029452"
+      },
+      "output": {
+        "bytes": 18231,
+        "sha256": "394b6da9f94b44bb0e45051f47b39683b02eb686e371b6fa27c0ea1edc8c488d"
+      }
+    },
+    {
+      "before": "status=\"PASS_COMPLETE2452_EXPLICIT_FACTORY_MODES_TWO_COLD_BUILDS_ONLY\"",
+      "after": "status=\"PASS_COMPLETE2454_EXPLICIT_FACTORY_MODE_WIRE_TWO_COLD_BUILDS_ONLY\"",
+      "count": 1,
+      "positions_before": [
+        17253
+      ],
+      "positions_after": [
+        17253
+      ],
+      "input": {
+        "bytes": 18231,
+        "sha256": "394b6da9f94b44bb0e45051f47b39683b02eb686e371b6fa27c0ea1edc8c488d"
+      },
+      "output": {
+        "bytes": 18235,
+        "sha256": "04f014671187d334c1ffeee75c6aa9c27d7c013f972a325e4062ba8cd8a066c7"
+      }
+    },
+    {
+      "before": "            default_flags=proof[\"default_flags\"], runtime_qualified=False)",
+      "after": "            default_flags=proof[\"default_flags\"], wire_record=proof[\"wire_record\"], runtime_qualified=False)",
+      "count": 1,
+      "positions_before": [
+        17721
+      ],
+      "positions_after": [
+        17721
+      ],
+      "input": {
+        "bytes": 18235,
+        "sha256": "04f014671187d334c1ffeee75c6aa9c27d7c013f972a325e4062ba8cd8a066c7"
+      },
+      "output": {
+        "bytes": 18269,
+        "sha256": "0456ddba2cc56aaef71527f5fd422372520fa83137fd465b44e24bf426cbfd7a"
+      }
+    }
+  ],
+  "complete_original_function_inventory": [
+    "need",
+    "identity",
+    "read",
+    "write_json",
+    "main",
+    "save",
+    "bind",
+    "execute"
+  ],
+  "complete_unchanged_functions": [
+    {
+      "name": "need",
+      "bytes": 72,
+      "sha256": "bb3f7ff1e3116562b6f5df3a01682ea54e9a843aa823d6bf4b34b4ed04147281"
+    },
+    {
+      "name": "identity",
+      "bytes": 91,
+      "sha256": "cef32d23dd2dc9f52e1f0fb4fe9c703aae05b20218b9c76565f368b5763f1b28"
+    },
+    {
+      "name": "read",
+      "bytes": 406,
+      "sha256": "ca02b3e6417e206b94604bdfdbd150569f6ff98fe94d733558e44b3b771e48e9"
+    },
+    {
+      "name": "write_json",
+      "bytes": 202,
+      "sha256": "291b06ff905087fa1859ef1d8baec95ca6f22673a764561ac4e2ddc0904bb893"
+    },
+    {
+      "name": "save",
+      "bytes": 56,
+      "sha256": "e67705e0dc012b9c525fdd2d2f7834a1ea556bf2a1520a85e8d5a3b43738d6bc"
+    },
+    {
+      "name": "bind",
+      "bytes": 680,
+      "sha256": "dd829b6993af55de2491acd5960105092835e480663618fab354ab0f355f0879"
+    },
+    {
+      "name": "execute",
+      "bytes": 1762,
+      "sha256": "8549f18eb9d3598b6f8da2176ead30ba91be92677e66f7a383a01366d5df6124"
+    }
+  ],
+  "complete_changed_functions": [
+    "main"
+  ],
+  "preservation": {
+    "all_original_eleven_pinned_inputs_retained": true,
+    "new_pinned_inputs": 4,
+    "outer_stage_labels": [
+      "compose",
+      "partition",
+      "cold-a",
+      "cold-b"
+    ],
+    "outer_stage_deadlines_seconds": [
+      600,
+      600,
+      7200,
+      7200
+    ],
+    "complete_units_per_build": 44,
+    "native_compiles_per_build": 44,
+    "native_links_per_build": 1,
+    "native_tool_processes": 90,
+    "complete_input_snapshots_modes_and_stable_reads_preserved": true,
+    "complete_native_source_object_stack_and_process_predicates_preserved": true,
+    "both_entire_images_and_all88_object_copies_still_required": true,
+    "no_native_limit_or_supervisor_relaxation": true,
+    "complete_original2452_source_admission_retained_inside_wire_admission": true,
+    "original2440_source_and_whole_mode_and_wire_inverses_still_required": true,
+    "original_archive_helper_used_unchanged": true,
+    "native_numerical_runtime_execution_added": false
+  },
+  "source_contract": {
+    "original2440": {
+      "bytes": 7567571,
+      "sha256": "c335cab06305999c256f3dc69bb75bcdb61d8e4cceaf84765aa754a4e7f7fc9e"
+    },
+    "mode_parent2452": {
+      "bytes": 7653654,
+      "sha256": "8383f0c7d5ce8d3075f41dc0ab4414ab8dd575b3367dbbe71ddb48bf3f87f3cd"
+    },
+    "current2454": {
+      "bytes": 7659142,
+      "sha256": "34f2f0db30150564b197f834841b85e131e6f729de03b1103ba9dd7fc0362314"
+    },
+    "profile": "f32-factory-mode-transport2454-v1",
+    "prefix": "hiaf32factorymodetransport",
+    "schema": "heptatorch.f32-factory-mode-transport.cold-build.v1",
+    "status": "PASS_COMPLETE2454_EXPLICIT_FACTORY_MODE_WIRE_TWO_COLD_BUILDS_ONLY"
+  },
+  "complete_forward": true,
+  "complete_position_inverse": true,
+  "complete_global_inverse": true,
+  "validation": {
+    "whole_string_replay_executed_in": "JavaScript",
+    "Python_executed": false,
+    "native_executed": false,
+    "Torch_executed": false
+  },
+  "public_qualification": "HOLD",
+  "runtime_qualified": false,
+  "old2452_cold_or_numerical_qualification_transferred": false
+}
