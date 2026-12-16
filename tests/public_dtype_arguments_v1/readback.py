@@ -172,7 +172,7 @@ def cold(directory,scalar_parent,shared_parent,expected,application,inputs,build
             "--sha256",sha(library_raw),"--call-adapter",adapter["path"],
             "--call-adapter-sha256",adapter["sha256"],"--output",str(bridge_output)]
     need(row["actual_argv"] == argv,"entire actual isolated Python/native bridge command without oracle input")
-    raw = shared_reader.owned(running,row["actual"],inputs,builder,argv,directory,600,upstream)
+    raw = shared_reader.owned(running,row["actual"],inputs,builder,argv,directory,180,upstream)
     need(row["actual_stdout"] == cases.identity(raw),"entire actual public observation stdout")
     conclusion = modules["compare"].bridge(bridge_output,library,inspection,reference_rows,
         primary,cases,modules["loader"],capture,inputs,adapter)

@@ -118,8 +118,8 @@ The dedicated workflow preserves the entire frozen shared workflow through
 whole-source inversion, including both compiler chains, all eight original
 gate steps and mode-preserving archive readback. It prepares the public CPython
 development headers before the gates. Every added or changed source is pinned,
-checked out and fully archived. The capture child retains its 600-second host
-observation deadline; all original native, compiler and process-owner budgets
+checked out and fully archived. The capture child uses the supported 180-second host
+qualification budget; all original native, compiler and process-owner budgets
 remain. Qualification requires every complete original and new actual gate,
 the final pure reader and full archive. A source-only review or archived failed
 run does not qualify the runtime.

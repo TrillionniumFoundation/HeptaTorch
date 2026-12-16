@@ -283,7 +283,7 @@ def run(args):
                     "--call-adapter-sha256",adapter["sha256"],"--output",str(bridge_output)]
             receipt = owner.run_owned(argv,cwd=str(cold),env=environment,
                 stdout_path=running / "stdout.raw",stderr_path=running / "stderr.raw",
-                receipt_path=running / "owner.json",qualification_seconds=600)
+                receipt_path=running / "owner.json",qualification_seconds=180)
             observed = completed(receipt,running)
             conclusion = compare.bridge(bridge_output,library,library_inspection,
                 actual_rows,primary,cases,loader,capture,inputs,adapter)
