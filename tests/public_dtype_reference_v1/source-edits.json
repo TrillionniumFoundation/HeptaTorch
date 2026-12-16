@@ -1,0 +1,365 @@
+{
+  "schema": "heptatorch.public-dtype.reference-source.v1",
+  "original": {
+    "path": "tests/typed_triangle60011_version_probe_v1/observe.py",
+    "bytes": 31798,
+    "sha256": "fec1cb33909d14a93e43ba28d3f672b2a386d629bb9063c5bc5e3bf8d022de63"
+  },
+  "current": {
+    "path": "tests/public_dtype_reference_v1/observe.py",
+    "bytes": 25915,
+    "sha256": "40b20cfee741cedff1e1dff71972892e7e0d217ebac302ea61ab4ce07dd5656b"
+  },
+  "edits": [
+    {
+      "label": "purpose",
+      "before": "\"\"\"Fresh actual Torch observation of typed triangle gradient Versions; no native execution.\"\"\"",
+      "after": "\"\"\"Fresh actual Torch observation of the complete public dtype call domain; no native execution.\"\"\"",
+      "count": 1,
+      "positions": [
+        23
+      ]
+    },
+    {
+      "label": "producer-status",
+      "before": "PASS_ACTUAL_TORCH_TYPED_TRIANGLE_VERSION_OBSERVATION48",
+      "after": "PASS_ACTUAL_TORCH_PUBLIC_DTYPE_OBSERVATION30186",
+      "count": 1,
+      "positions": [
+        960
+      ]
+    },
+    {
+      "label": "collector-status",
+      "before": "PASS_FRESH_SUPERVISED_TYPED_TRIANGLE_VERSION_OBSERVATION48",
+      "after": "PASS_FRESH_SUPERVISED_PUBLIC_DTYPE_OBSERVATION30186",
+      "count": 2,
+      "positions": [
+        19359,
+        20617
+      ]
+    },
+    {
+      "label": "reader-status",
+      "before": "PASS_COMPLETE_PRIVATE_ACTUAL_TYPED_TRIANGLE_VERSION_OBSERVATION48",
+      "after": "PASS_COMPLETE_PRIVATE_ACTUAL_PUBLIC_DTYPE_OBSERVATION30186",
+      "count": 1,
+      "positions": [
+        30608
+      ]
+    },
+    {
+      "label": "failure-status",
+      "before": "FAIL_ACTUAL_TORCH_TYPED_TRIANGLE_VERSION_OBSERVATION",
+      "after": "FAIL_ACTUAL_TORCH_PUBLIC_DTYPE_OBSERVATION",
+      "count": 1,
+      "positions": [
+        16779
+      ]
+    },
+    {
+      "label": "producer-schema",
+      "before": "heptatorch.typed-triangle.version-observation.v1",
+      "after": "heptatorch.public-dtype.observation.v1",
+      "count": 1,
+      "positions": [
+        11387
+      ]
+    },
+    {
+      "label": "current-source-path",
+      "before": "tests/typed_triangle60011_version_probe_v1/observe.py",
+      "after": "tests/public_dtype_reference_v1/observe.py",
+      "count": 1,
+      "positions": [
+        1492
+      ]
+    },
+    {
+      "label": "complete-case-source-paths",
+      "before": "         \"tests/public_dtype_reference_v1/observe.py\")",
+      "after": "         \"tests/public_dtype_reference_v1/observe.py\", \"tests/public_dtype_reference_v1/cases.py\",\n         \"tools/current_runtime/public_dtype_rules_v1/domain.json\")",
+      "count": 1,
+      "positions": [
+        1482
+      ]
+    },
+    {
+      "label": "replace-complete-graph-recipes-with-public-call-module",
+      "before": "def recipes():\n    return [dict(index=index, dtype=dtype, graph=graph, action=action, count=count, ieee=ieee,\n                 original_public_graph_has_identity=graph != \"direct\",\n                 backward_targets=[\"triangle\", \"triangle\", \"compat\", \"triangle\",\n                                   \"triangle\", \"compat\", \"triangle\", \"triangle\"],\n                 retain_graph=[True] * 8, clear_after_backward=3)\n            for index, (dtype, graph, action, count, ieee) in enumerate(itertools.product(\n                (5, 6), (\"direct\", \"identity\", \"nested3\"), (1, 2), (6, 33), (False, True)))]\n\n\ndef contiguous(shape):\n    result, stride = [0] * len(shape), 1\n    for index in range(len(shape) - 1, -1, -1):\n        result[index] = stride\n        stride *= shape[index]\n    return result\n\n\ndef values(dtype, count, shift, ieee):\n    finite = [0x3c00, 0xbc00, 0x7bff, 0xfbff, 1, 0x8001, 0, 0x8000] if dtype == 5 else \\\n             [0x3f80, 0xbf80, 0x7f7f, 0xff7f, 1, 0x8001, 0, 0x8000]\n    special = [0x7c01, 0xfe02, 0x7e03, 0xfc00, 0x7c00, 0, 0x8000, 0x7bff] if dtype == 5 else \\\n              [0x7f81, 0xffc2, 0x7fc3, 0xff80, 0x7f80, 0, 0x8000, 0x7f7f]\n    pool = special if ieee else finite\n    return [pool[(index + shift) % len(pool)] for index in range(count)]\n\n\ndef descriptor(dtype, shape, words):\n    return dict(dtype=dtype, width=2, shape=shape, strides=contiguous(shape),\n                offset=0, storage_elements=len(words), physical_hex=struct.pack(\"<\" + \"H\" * len(words), *words).hex())\n\n\ndef actual(torch, helper, recipe):\n    dtype, count = recipe[\"dtype\"], recipe[\"count\"]\n    dims = [1, 1, 1, 2, 3] if count == 6 else [1, 1, 1, 3, 11]\n    base_count = count + 6 if recipe[\"graph\"] == \"nested3\" else count\n    base_dims = [1, 1, 1, 1, base_count] if base_count != count else dims\n    base_recipe = descriptor(dtype, base_dims, values(dtype, base_count, 2, False))\n    root, external = helper.make_tensor(torch, base_recipe)\n    root.requires_grad_(True)\n    source = root\n    explicit = []\n    if recipe[\"graph\"] == \"identity\":\n        source = torch.as_strided(root, dims, contiguous(dims), 0)\n        explicit.append(source)\n    elif recipe[\"graph\"] == \"nested3\":\n        for index in range(3):\n            shape = dims if index == 2 else [1, 1, 1, 1, base_count - 2 * (index + 1)]\n            source = torch.as_strided(source, shape, contiguous(shape), index + 1)\n            explicit.append(source)\n    compat = torch.as_strided(root, base_dims, contiguous(base_dims), 0)\n    function = torch.tril if recipe[\"action\"] == 1 else torch.triu\n    target = function(source, diagonal=0)\n    seed_recipes = [descriptor(dtype, dims, values(dtype, count, shift, recipe[\"ieee\"])) for shift in (0, 4)]\n    seed_recipes.append(descriptor(dtype, base_dims, values(dtype, base_count, 1, recipe[\"ieee\"])))\n    made = [helper.make_tensor(torch, item) for item in seed_recipes]\n    seeds, seed_external = [item[0] for item in made], [item[1] for item in made]\n    del made\n\n    def snapshot(value):\n        result = helper.snapshot(value, dtype, value)\n        result[\"identity\"] = helper.identity(value, value)\n        result[\"identity\"][\"is_leaf\"] = value.is_leaf\n        return result\n\n    initial = dict(root=snapshot(root), source=snapshot(source), triangle=snapshot(target),\n                   compat=snapshot(compat), explicit_views=[snapshot(value) for value in explicit],\n                   seeds=[snapshot(value) for value in seeds])\n    gradients, old, new, old_frozen = [], None, None, None\n    for index, name in enumerate(recipe[\"backward_targets\"]):\n        if index == 4:\n            old_frozen = snapshot(old)\n            root.grad = None\n            need(root.grad is None, \"actual clear removes public leaf binding\")\n        current = compat if name == \"compat\" else target\n        seed = seeds[2] if name == \"compat\" else seeds[index % 2]\n        current.backward(seed, retain_graph=True, create_graph=False)\n        gradient = root.grad\n        need(gradient is not None, \"every actual backward binds a leaf gradient\")\n        if index == 0:\n            old = gradient\n        if index == 4:\n            new = gradient\n            need(new is not old, \"actual clear creates a distinct gradient while old remains held\")\n        need(gradient is (old if index < 4 else new), \"same actual gradient object during each accumulation epoch\")\n        if old_frozen is not None:\n            need(snapshot(old) == old_frozen, \"old retained gradient never changes after clear\")\n        gradients.append(dict(index=index, target=name, retain_graph=True, gradient=snapshot(gradient),\n                              old_after_clear=None if old_frozen is None else snapshot(old)))\n        need(dict(root=snapshot(root), source=snapshot(source), triangle=snapshot(target),\n                  compat=snapshot(compat), explicit_views=[snapshot(value) for value in explicit],\n                  seeds=[snapshot(value) for value in seeds]) == initial,\n             \"all public forward and seed bytes, Versions and identities remain unchanged\")\n    need(bytes(external).hex() == base_recipe[\"physical_hex\"]\n         and [bytes(value).hex() for value in seed_external] == [value[\"physical_hex\"] for value in seed_recipes],\n         \"all actual external backing bytes unchanged\")\n    return dict(recipe=recipe, input=base_recipe, seed_recipes=seed_recipes, initial=initial,\n                backwards=gradients, gradient_versions=[row[\"gradient\"][\"version\"] for row in gradients],\n                first_gradient_version=gradients[0][\"gradient\"][\"version\"],\n                rebound_gradient_version=gradients[4][\"gradient\"][\"version\"],\n                direct_graph_was_not_rewritten=recipe[\"graph\"] != \"direct\" or source is root,\n                native_executed=False, actual_torch_executed=True)\n\n\n",
+      "after": "def case_module():\n    return load(HERE / \"cases.py\", \"public_dtype_observation_cases\", \"b0ef84cc68f1a32cdf3cdb70f81759591d931d8d6195718f22aa3c70dc83bf40\")\n\n\ndef recipes():\n    return case_module().recipes()\n\n\n",
+      "count": 1,
+      "positions": [
+        5140
+      ]
+    },
+    {
+      "label": "complete-planned-public-recipes",
+      "before": "native_executed=False, actual_torch_executed=False, planned_cases=48)",
+      "after": "native_executed=False, actual_torch_executed=False, planned_cases=len(recipes()))",
+      "count": 1,
+      "positions": [
+        5977
+      ]
+    },
+    {
+      "label": "pinned-call-module",
+      "before": "helper = load(HELPER, \"typed_triangle_actual_storage_helper\", HELPER_SHA)",
+      "after": "helper = load(HELPER, \"typed_triangle_actual_storage_helper\", HELPER_SHA)\n        cases = case_module()",
+      "count": 1,
+      "positions": [
+        6092
+      ]
+    },
+    {
+      "label": "complete-public-call-observation-in-place-of-graphs",
+      "before": "        rows = []\n        with torch.enable_grad():\n            for recipe in recipes():\n                result[\"current_case\"] = recipe\n                row = actual(torch, helper, recipe)\n                rows.append(row)\n                print(canonical(dict(actual_case=recipe, gradient_versions=row[\"gradient_versions\"],\n                    first_gradient_version=row[\"first_gradient_version\"],\n                    rebound_gradient_version=row[\"rebound_gradient_version\"],\n                    raw16_gradients=[value[\"gradient\"][\"logical_hex\"] for value in row[\"backwards\"]],\n                    direct_graph_was_not_rewritten=row[\"direct_graph_was_not_rewritten\"])), flush=True)\n        dump(output / \"observations.json\", rows)\n",
+      "after": "        census = cases.dtype_census(torch)\n        dump(output / \"dtype-census-before.json\", census)\n        rows = []\n        with (output / \"observations.jsonl\").open(\"x\") as durable:\n            for recipe in cases.recipes():\n                result[\"current_case\"] = recipe\n                row = cases.actual(torch, recipe)\n                rows.append(row)\n                durable.write(canonical(row) + \"\\n\")\n                durable.flush()\n                if len(rows) % 256 == 0 or len(rows) == len(recipes()):\n                    print(canonical(dict(observed_cases=len(rows), last_recipe=recipe)), flush=True)\n        dump(output / \"observations.json\", rows)\n        census_after = cases.dtype_census(torch)\n        need(census == census_after, \"all actual dtype objects/properties/methods unchanged\")\n        dump(output / \"dtype-census-after.json\", census_after)\n        summary = cases.validate_rows(rows, census)\n",
+      "count": 1,
+      "positions": [
+        8958
+      ]
+    },
+    {
+      "label": "complete-public-observation-result",
+      "before": "        need(len(rows) == 48 and all(len(row[\"backwards\"]) == 8 for row in rows),\n             \"entire48 actual graphs and384 successive backwards\")\n        result.update(status=SUCCESS, cases=48, backwards=384, immutable_installed_members=12567,\n            observations=identity(output / \"observations.json\"),\n            artifacts={name: identity(output / name) for name in\n                       (\"installed-before.json\", \"installed-after.json\", \"maps-before.txt\", \"maps-after.txt\")},\n            first_gradient_versions=[dict(recipe=row[\"recipe\"], first=row[\"first_gradient_version\"],\n                 after_clear=row[\"rebound_gradient_version\"], all_versions=row[\"gradient_versions\"]) for row in rows],\n            no_expected_gradient_Version_was_assumed=True, native_qualified=False,\n            hidden_native_identity_not_inserted_in_public_Torch_graph=True)\n",
+      "after": "        need(len(rows) == 30186 and summary[\"complete_pair_calls\"] == 29768,\n             \"every complete public dtype pair/form and parser/override/mode case\")\n        result.update(status=SUCCESS, cases=len(rows), plain_mode_restoration_calls=2 * len(rows),\n            immutable_installed_members=12567, population=summary,\n            observations=identity(output / \"observations.json\"),\n            artifacts={name: identity(output / name) for name in\n                       (\"installed-before.json\", \"installed-after.json\", \"maps-before.txt\", \"maps-after.txt\",\n                        \"dtype-census-before.json\", \"dtype-census-after.json\", \"observations.jsonl\")},\n            no_expected_numeric_or_error_values_assumed=True, native_qualified=False,\n            public_frontend_qualified=False, complete_dtype_Tensor_arithmetic_qualified=False)\n",
+      "count": 1,
+      "positions": [
+        10554
+      ]
+    },
+    {
+      "label": "producer-print",
+      "before": "print(canonical({key: result[key] for key in (\"status\", \"cases\", \"backwards\", \"first_gradient_versions\")}), flush=True)",
+      "after": "print(canonical({key: result[key] for key in (\"status\", \"cases\", \"population\", \"plain_mode_restoration_calls\")}), flush=True)",
+      "count": 1,
+      "positions": [
+        11733
+      ]
+    },
+    {
+      "label": "collector-population",
+      "before": "report[\"status\"] == SUCCESS and report[\"cases\"] == 48 and report[\"backwards\"] == 384",
+      "after": "report[\"status\"] == SUCCESS and report[\"cases\"] == 30186\n         and report[\"plain_mode_restoration_calls\"] == 60372",
+      "count": 1,
+      "positions": [
+        13205
+      ]
+    },
+    {
+      "label": "collector-print",
+      "before": "print(canonical(dict(status=result[\"status\"], cases=48, backwards=384,\n                         first_gradient_versions=report[\"first_gradient_versions\"])), flush=True)",
+      "after": "print(canonical(dict(status=result[\"status\"], cases=30186,\n                         population=report[\"population\"])), flush=True)",
+      "count": 1,
+      "positions": [
+        14571
+      ]
+    },
+    {
+      "label": "evidence-directory",
+      "before": "\"version-observation\"",
+      "after": "\"dtype-observation\"",
+      "count": 1,
+      "positions": [
+        14943
+      ]
+    },
+    {
+      "label": "single-complete-recipe-materialization",
+      "before": "        rows = []\n        with (output / \"observations.jsonl\").open(\"x\") as durable:\n            for recipe in cases.recipes():",
+      "after": "        rows = []\n        planned = cases.recipes()\n        with (output / \"observations.jsonl\").open(\"x\") as durable:\n            for recipe in planned:",
+      "count": 1,
+      "positions": [
+        9059
+      ]
+    },
+    {
+      "label": "bounded-progress-bookkeeping",
+      "before": "len(rows) == len(recipes())",
+      "after": "len(rows) == len(planned)",
+      "count": 1,
+      "positions": [
+        9472
+      ]
+    },
+    {
+      "label": "reader-public-scope",
+      "before": "    need(report[\"status\"] == SUCCESS and report[\"cases\"] == report[\"planned_cases\"] == 48\n         and report[\"backwards\"] == 384 and report[\"actual_torch_executed\"] is True\n         and report[\"native_executed\"] is False and report[\"native_qualified\"] is False\n         and report[\"no_expected_gradient_Version_was_assumed\"] is True\n         and report[\"hidden_native_identity_not_inserted_in_public_Torch_graph\"] is True,\n         \"actual observation scope without invented native or Version qualification\")\n",
+      "after": "    need(report[\"status\"] == SUCCESS and report[\"cases\"] == report[\"planned_cases\"] == 30186\n         and report[\"plain_mode_restoration_calls\"] == 60372\n         and report[\"actual_torch_executed\"] is True\n         and report[\"native_executed\"] is False and report[\"native_qualified\"] is False\n         and report[\"no_expected_numeric_or_error_values_assumed\"] is True\n         and report[\"public_frontend_qualified\"] is False\n         and report[\"complete_dtype_Tensor_arithmetic_qualified\"] is False,\n         \"actual public dtype observation without invented native/frontend qualification\")\n",
+      "count": 1,
+      "positions": [
+        15965
+      ]
+    },
+    {
+      "label": "reader-full-public-artifacts",
+      "before": "need(set(report[\"artifacts\"]) == {\"installed-before.json\", \"installed-after.json\", \"maps-before.txt\", \"maps-after.txt\"},",
+      "after": "need(set(report[\"artifacts\"]) == {\"installed-before.json\", \"installed-after.json\", \"maps-before.txt\", \"maps-after.txt\",\n                                      \"dtype-census-before.json\", \"dtype-census-after.json\", \"observations.jsonl\"},",
+      "count": 1,
+      "positions": [
+        16921
+      ]
+    },
+    {
+      "label": "reader-full-public-results",
+      "before": "    reader = load(ROOT / \"tests/rankn_triangle_autograd_v1/reference_rows.py\",\n                  \"typed_triangle_full_snapshot_reader\", \"ac102a3659ea180deae055c9a93837ec98fb52024cf144d04eb4004b893bc1df\")\n    rows = inputs.json(observed / \"observations.json\")\n    need([row[\"recipe\"] for row in rows] == recipes() and len(rows) == 48, \"all original actual recipes\")\n    summaries = []\n    for recipe, row in zip(recipes(), rows):\n        need(row[\"actual_torch_executed\"] is True and row[\"native_executed\"] is False\n             and row[\"direct_graph_was_not_rewritten\"] is True, \"actual unmodified public Torch graph\")\n        initial = row[\"initial\"]\n        need(len(initial[\"explicit_views\"]) == {\"direct\": 0, \"identity\": 1, \"nested3\": 3}[recipe[\"graph\"]]\n             and len(initial[\"seeds\"]) == 3, \"actual declared view depth and seeds\")\n        all_initial = [initial[name] for name in (\"root\", \"source\", \"triangle\", \"compat\")]\n        all_initial += initial[\"explicit_views\"] + initial[\"seeds\"]\n        for value in all_initial:\n            reader.validate_snapshot(value)\n            need(value[\"dtype\"] == recipe[\"dtype\"], \"complete actual half/BFloat16 snapshot\")\n        need((initial[\"source\"][\"identity\"][\"tensor_impl\"] == initial[\"root\"][\"identity\"][\"tensor_impl\"])\n             == (recipe[\"graph\"] == \"direct\"), \"direct source is the actual leaf; other sources are actual explicit views\")\n        need(initial[\"triangle\"][\"identity\"][\"storage_impl\"] != initial[\"source\"][\"identity\"][\"storage_impl\"],\n             \"actual triangle output owns distinct Storage\")\n        need(all(row[\"input\"][key] == initial[\"root\"][key] for key in\n                 (\"dtype\", \"shape\", \"strides\", \"offset\", \"width\", \"physical_hex\"))\n             and all(all(seed[key] == actual_seed[key] for key in\n                         (\"dtype\", \"shape\", \"strides\", \"offset\", \"width\", \"physical_hex\"))\n                     for seed, actual_seed in zip(row[\"seed_recipes\"], initial[\"seeds\"])),\n             \"complete actual inputs equal original raw recipes\")\n        need(len(row[\"backwards\"]) == 8, \"all actual eight backward observations\")\n        identities = []\n        for index, step in enumerate(row[\"backwards\"]):\n            need(step[\"index\"] == index and step[\"target\"] == recipe[\"backward_targets\"][index]\n                 and step[\"retain_graph\"] is True, \"entire original operation order\")\n            gradient = step[\"gradient\"]\n            reader.validate_snapshot(gradient)\n            need(gradient[\"dtype\"] == recipe[\"dtype\"] and gradient[\"shape\"] == initial[\"root\"][\"shape\"]\n                 and gradient[\"strides\"] == initial[\"root\"][\"strides\"]\n                 and gradient[\"offset\"] == 0 and gradient[\"storage_bytes\"] == 2 * gradient[\"numel\"],\n                 \"complete actual raw16 leaf-gradient layout\")\n            identities.append(gradient[\"identity\"][\"tensor_impl\"])\n            if index >= 4:\n                need(step[\"old_after_clear\"] == row[\"backwards\"][3][\"gradient\"],\n                     \"every complete retained old gradient observation unchanged after clear\")\n            else:\n                need(step[\"old_after_clear\"] is None, \"no synthetic earlier clear\")\n        need(len(set(identities[:4])) == len(set(identities[4:])) == 1 and identities[0] != identities[4],\n             \"same actual Tensor within epochs, distinct actual gradient after clear\")\n        versions = [step[\"gradient\"][\"version\"] for step in row[\"backwards\"]]\n        need(versions == row[\"gradient_versions\"] and versions[0] == row[\"first_gradient_version\"]\n             and versions[4] == row[\"rebound_gradient_version\"],\n             \"reported versions are the literal complete actual snapshot values\")\n        summaries.append(dict(recipe=recipe, first=versions[0], after_clear=versions[4], all_versions=versions))\n    need(summaries == report[\"first_gradient_versions\"], \"all complete actual Version observations exactly reproduced\")\n\n",
+      "after": "    cases = case_module()\n    rows = inputs.json(observed / \"observations.json\")\n    census = inputs.json(observed / \"dtype-census-before.json\")\n    need(census == inputs.json(observed / \"dtype-census-after.json\"),\n         \"all complete dtype objects/properties/methods unchanged\")\n    durable = inputs.read(observed / \"observations.jsonl\")\n    need(durable.endswith(b\"\\n\")\n         and [json.loads(line) for line in durable.splitlines()] == rows,\n         \"every durable actual public-call row exactly equals the complete final population\")\n    summary = cases.validate_rows(rows, census)\n    need(summary == report[\"population\"], \"complete actual public observation summary reproduced\")\n\n",
+      "count": 1,
+      "positions": [
+        19000
+      ]
+    },
+    {
+      "label": "reader-summary-population",
+      "before": "        cases=48, backwards=384, actual_observations=summaries,",
+      "after": "        cases=30186, plain_mode_restoration_calls=60372, population=summary,",
+      "count": 1,
+      "positions": [
+        22357
+      ]
+    },
+    {
+      "label": "reader-open-scope",
+      "before": "        no_expected_Version_assumed=True, actual_torch_executed_by_reader=False,",
+      "after": "        no_expected_numeric_or_error_values_assumed=True, actual_torch_executed_by_reader=False,\n        public_frontend_qualified=False, complete_dtype_Tensor_arithmetic_qualified=False,",
+      "count": 1,
+      "positions": [
+        22613
+      ]
+    },
+    {
+      "label": "reader-print",
+      "before": "print(canonical({key: result[key] for key in (\"status\", \"cases\", \"backwards\", \"actual_observations\")}), flush=True)",
+      "after": "print(canonical({key: result[key] for key in (\"status\", \"cases\", \"population\")}), flush=True)",
+      "count": 1,
+      "positions": [
+        22996
+      ]
+    },
+    {
+      "label": "complete-two-version-source-drivers",
+      "before": "         \"tools/current_runtime/public_dtype_rules_v1/domain.json\")",
+      "after": "         \"tools/current_runtime/public_dtype_rules_v1/domain.json\",\n         \"tests/public_dtype_reference_v1/upstream.py\",\n         \"tests/public_dtype_reference_v1/upstream-source-agreement.json\")",
+      "count": 1,
+      "positions": [
+        1581
+      ]
+    },
+    {
+      "label": "full-upstream-source-reader",
+      "before": "def recipes():\n    return case_module().recipes()\n\n\n",
+      "after": "def recipes():\n    return case_module().recipes()\n\n\ndef source_module():\n    return load(HERE / \"upstream.py\", \"public_dtype_source_custody\", \"1dcb136071d274b961c6cde66707fbd9fea72e40b1c65d425749dd1deba65ece\")\n\n\n",
+      "count": 1,
+      "positions": [
+        5429
+      ]
+    },
+    {
+      "label": "actual-child-binds-two-source-versions",
+      "before": "        cases = case_module()\n        selected = args.lock.resolve(strict=True)",
+      "after": "        cases = case_module()\n        source_reader = source_module()\n        source_directory = args.source_evidence.resolve(strict=True)\n        source_versions = source_reader.verify(source_directory)\n        need(source_versions[\"wheel_git_commit\"] == GIT, \"actual wheel Git matches separately captured source version\")\n        result[\"source_evidence_directory\"] = str(source_directory)\n        result[\"source_versions_before\"] = source_versions\n        selected = args.lock.resolve(strict=True)",
+      "count": 1,
+      "positions": [
+        6457
+      ]
+    },
+    {
+      "label": "actual-child-source-recheck",
+      "before": "        result[\"wheel_after\"] = identity(args.wheel)\n",
+      "after": "        result[\"wheel_after\"] = identity(args.wheel)\n        result[\"source_versions_after\"] = source_reader.verify(source_directory)\n        need(result[\"source_versions_before\"] == result[\"source_versions_after\"],\n             \"both complete upstream versions remain unchanged through actual calls\")\n",
+      "count": 1,
+      "positions": [
+        11062
+      ]
+    },
+    {
+      "label": "collector-entire-source-custody",
+      "before": "    supervisor = load(PROCESS, \"typed_triangle_version_supervisor\", PROCESS_SHA)\n",
+      "after": "    supervisor = load(PROCESS, \"typed_triangle_version_supervisor\", PROCESS_SHA)\n    source_directory = (output.parent / \"upstream-source\").resolve(strict=True)\n    source_proof = source_module().verify(source_directory, inputs)\n",
+      "count": 1,
+      "positions": [
+        13763
+      ]
+    },
+    {
+      "label": "actual-child-exact-source-argv",
+      "before": "            \"--lock\", str(lock), \"--output\", str(output / \"observed\")]",
+      "after": "            \"--lock\", str(lock), \"--source-evidence\", str(source_directory),\n            \"--output\", str(output / \"observed\")]",
+      "count": 1,
+      "positions": [
+        14074
+      ]
+    },
+    {
+      "label": "collector-source-proof-equality",
+      "before": "    rows = inputs.json(output / \"observed/observations.json\")\n",
+      "after": "    need(report[\"source_versions_before\"] == report[\"source_versions_after\"] == source_proof\n         and report[\"source_evidence_directory\"] == str(source_directory),\n         \"actual private observer used the same complete dual-source evidence\")\n    rows = inputs.json(output / \"observed/observations.json\")\n",
+      "count": 1,
+      "positions": [
+        15114
+      ]
+    },
+    {
+      "label": "reader-entire-two-source-custody",
+      "before": "    process = report[\"process\"]\n",
+      "after": "    source_directory = (evidence / \"upstream-source\").resolve(strict=True)\n    source_proof = source_module().verify(source_directory, inputs)\n    need(report[\"source_versions_before\"] == report[\"source_versions_after\"] == source_proof\n         and report[\"source_evidence_directory\"] == str(source_directory)\n         and source_proof[\"wheel_git_commit\"] == GIT,\n         \"all actual public results bind both complete source versions and exact wheel Git\")\n    process = report[\"process\"]\n",
+      "count": 1,
+      "positions": [
+        19954
+      ]
+    },
+    {
+      "label": "explicit-child-source-CLI",
+      "before": "(\"python\", \"wheel\", \"lock\", \"evidence\")",
+      "after": "(\"python\", \"wheel\", \"lock\", \"evidence\", \"source-evidence\")",
+      "count": 1,
+      "positions": [
+        25123
+      ]
+    },
+    {
+      "label": "reader-exact-public-entrypoint",
+      "before": "    cases = case_module()\n    rows = inputs.json(observed / \"observations.json\")",
+      "after": "    expected_argv = [process[\"executable\"], \"-I\", \"-B\", str(SELF), \"observe\",\n        \"--wheel\", str(Path(process[\"prefix\"]) / \"pytorch-reference-wheel.whl\"),\n        \"--lock\", str(Path(process[\"prefix\"]) / \"strict-oracle.lock\"),\n        \"--source-evidence\", str(source_directory), \"--output\", str(observed)]\n    need(receipt[\"argv\"] == process[\"argv\"] == expected_argv,\n         \"exact actual private public-call entrypoint, source custody, lock and output argv\")\n    cases = case_module()\n    rows = inputs.json(observed / \"observations.json\")",
+      "count": 1,
+      "positions": [
+        20870
+      ]
+    }
+  ],
+  "whole_inverse_required": true,
+  "unchanged_helpers": [
+    "need",
+    "canonical",
+    "sha",
+    "identity",
+    "dump",
+    "load",
+    "Inputs",
+    "completed"
+  ],
+  "scope": "Replace only graph observation/reader with complete public dtype calls; preserve entire original private-source, installation, lock, process and dependency custody",
+  "files": {
+    "tests/public_dtype_reference_v1/cases.py": {
+      "bytes": 20424,
+      "sha256": "b0ef84cc68f1a32cdf3cdb70f81759591d931d8d6195718f22aa3c70dc83bf40"
+    },
+    "tests/public_dtype_reference_v1/upstream.py": {
+      "bytes": 6651,
+      "sha256": "1dcb136071d274b961c6cde66707fbd9fea72e40b1c65d425749dd1deba65ece"
+    },
+    "tests/public_dtype_reference_v1/upstream-source-agreement.json": {
+      "bytes": 8192,
+      "sha256": "38f7a2378261ddc12b406478022895b7e039e2474b4f2026ed8e2c35c4eded23"
+    },
+    "tools/current_runtime/public_dtype_rules_v1/domain.json": {
+      "bytes": 11537,
+      "sha256": "3de92979559283c0b6ff2add04ea89f61263137477c667ccd89ebeb38bcd76e1"
+    }
+  },
+  "old_private_custody_not_weakened": true,
+  "planned_calls": 30186,
+  "native_executed": false,
+  "Torch_executed": false
+}
