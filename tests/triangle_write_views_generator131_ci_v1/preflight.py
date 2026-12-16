@@ -1,0 +1,86 @@
+#!/usr/bin/env python3
+"""Execute full source inverses and syntax checks without substituting a runtime PASS."""
+import argparse
+import ast
+import hashlib
+import json
+from pathlib import Path
+import re
+import subprocess
+import sys
+import types
+
+HERE = Path(__file__).resolve().parent
+
+
+def need(ok, message):
+    if not ok:
+        raise ValueError(message)
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
+    p.add_argument("--repository", type=Path, required=True)
+    p.add_argument("--workflow", type=Path, required=True)
+    p.add_argument("--output", type=Path, required=True)
+    args = p.parse_args()
+    need(__debug__ and sys.flags.isolated and sys.flags.no_site and sys.dont_write_bytecode,
+         "isolated source-only complete preflight")
+    repo = args.repository.resolve(strict=True)
+    need(not args.output.exists(), "fresh preflight report")
+    raw = (HERE / "derive.py").read_bytes()
+    module = types.ModuleType("generator131_ci_preflight_derive")
+    module.__file__ = str(HERE / "derive.py")
+    exec(compile(raw, module.__file__, "exec", dont_inherit=True, optimize=0), module.__dict__)
+    generated, inverse = module.derive(repo)
+    package = args.output.parent / "preflight-derived-package"
+    module.write(repo, package)
+    coordinator = types.ModuleType("generator131_ci_preflight_original_outer")
+    coordinator.__file__ = str(package / "coordinator.py")
+    exec(compile(generated["coordinator.py"], coordinator.__file__, "exec", dont_inherit=True, optimize=0), coordinator.__dict__)
+    unused, outer_inverse, pure = coordinator.derive_run(repo)
+    files = {}
+    for path in sorted(HERE.glob("*.py")):
+        value = path.read_bytes()
+        compile(ast.parse(value, filename=str(path)), str(path), "exec", dont_inherit=True, optimize=0)
+        files[str(path)] = dict(bytes=len(value), sha256=hashlib.sha256(value).hexdigest())
+    for name, value in generated.items():
+        compile(ast.parse(value, filename=name), name, "exec", dont_inherit=True, optimize=0)
+    workflow_raw = args.workflow.read_bytes()
+    workflow = json.loads(workflow_raw)
+    shells, inline = [], []
+    for job in workflow["jobs"].values():
+        for step in job["steps"]:
+            if "run" not in step:
+                continue
+            body = step["run"]
+            need(not any(line.startswith("+") for line in body.splitlines()), "no residual patch prefix in executable run body")
+            result = subprocess.run(["bash", "-n"], input=body.encode(), stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+            need(result.returncode == 0 and not result.stdout and not result.stderr, "entire workflow Bash syntax: " + step["name"])
+            shells.append(dict(name=step["name"], bytes=len(body.encode()), sha256=hashlib.sha256(body.encode()).hexdigest()))
+            for found in re.finditer(r"python3\.12 -I -S -B - <<'([A-Z_]+)'\n(.*?)^\1$", body, re.S | re.M):
+                compile(ast.parse(found.group(2), filename=step["name"]), step["name"], "exec", dont_inherit=True, optimize=0)
+                inline.append(step["name"])
+    need(shells and workflow["concurrency"]["cancel-in-progress"] is False, "complete explicit single-run workflow without cancelling other work")
+    for name in ("stage.py", "ci_report.py", "derive.py"):
+        result = subprocess.run([sys.executable, "-I", "-S", "-B", str(HERE / name), "--help"],
+                                stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        need(result.returncode == 0 and result.stdout and not result.stderr, "actual complete CLI import: " + name)
+    report = dict(schema="heptatorch.generator2350.default-ci.preflight.v1",
+        status="PASS_COMPLETE_ORIGINAL131_SOURCE_INVERSES_AND_WORKFLOW_PREFLIGHT_ONLY", sources=files,
+        generated_python_files=len(generated), original_source_inverses=inverse, outer_source_inverse=outer_inverse,
+        original_entire_pure_block=dict(bytes=len(pure), sha256=hashlib.sha256(pure).hexdigest()),
+        workflow=dict(bytes=len(workflow_raw), sha256=hashlib.sha256(workflow_raw).hexdigest()),
+        complete_bash_bodies=shells, inline_python_bodies=inline, actual_CLI_help_imports=3,
+        actual_HIA_executed=False, actual_Torch_executed=False, independent_CI_qualified=False)
+    args.output.parent.mkdir(parents=True, exist_ok=True)
+    with args.output.open("x") as stream:
+        json.dump(report, stream, sort_keys=True, indent=2, allow_nan=False)
+        stream.write("\n")
+    print(json.dumps(dict(status=report["status"], python_files=len(files), generated_files=len(generated),
+                         bash_bodies=len(shells), inline_python_bodies=len(inline)), sort_keys=True))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
