@@ -1,0 +1,9 @@
+# Actual F32 zero-factory mode observations
+
+This independent reference workflow executes eight unchanged original lifecycle720 graphs: rank2 contiguous and empty views, each of the four original graph patterns, the original six backward calls, clear/rebind, public gradient lifetimes and full eighteen phases. The original population indices are 0,12,24,36,192,204,216,228. Each graph runs under all four actual public settings of deterministic algorithms and fill-uninitialized-memory:32 graphs,192 backwards and576 phases.
+
+The producer records both flags and warn-only state before, during and after each graph and restores the exact prior state using the real public setters. It calls the complete frozen original reference.observe function, retaining all raw observations and checking its actual CodeType objects and full source unchanged. It separately observes public empty() initial Version, empty().zero_() and zeros(), without reading uninitialized nondeterministic bytes. It assumes no expected gradient Version.
+
+The complete31,798-byte original private-reference probe is reconstructed and inverted by source-edits.json. Workflow-edits.json records the whole14,063-byte original workflow inverse. Full original official wheel, immutable installed members, private interpreter, dependencies, actual process identity, lock, both stream EOFs and unchanged-input requirements remain. The pure reader verifies all original32 graph recipes, every snapshot and lifecycle phase, actual modes and complete private custody. No HIA source or native image is built or qualified.
+
+The retained original lifecycle720 receipt did not measure these process flags. Default false/true is a pinned-source inference; this new process records actual settings. Original720 and its Version2-versus1 failure remain frozen. Passing this observation does not complete a native fix or the full PyTorch rewrite.
