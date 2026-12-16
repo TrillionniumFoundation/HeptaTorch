@@ -1,0 +1,51 @@
+# Complete original graph gates on cumulative2537
+
+This profile selects the exact cumulative eleven-stage HIA image and retains
+the complete original numerical, Owner, lifetime, rollback and raw replay
+predicates. It does not transfer an ancestor's execution result.
+
+| Identity | Value |
+| --- | --- |
+| HIA functions | 2,537 |
+| HIA source SHA-256 | `a0e88058fc6add7ac038038602f1f4602372fe08f3efab0f330eaa66b6c9712a` |
+| Native ELF SHA-256 | `1c521aca5d469d6589d88cfcfd8f53051f372f3a45ddd562fcdff6d5f7909d42` |
+| Complete native compilation units | 45 |
+| Source composition stages | 11 |
+| Added functions relative to original2414 | 123 |
+| Changed original2414 functions | 16 |
+
+`admission.py` derives the entire preceding admission with a checked byte-for-byte
+inverse. It reexecutes every source composer, including the intermediate2506 and
+2527 stages, checks the original paired2414 ancestry, and reads all actual native
+objects, requests, compiler/linker streams and the final image. The original
+artifact and process predicates are unchanged. Both successor builder derivations
+are included in the bound producer census.
+
+`derive.py` preserves the complete preceding adapter, execution and pure replay
+bodies. Only the selected image labels and final function count change. The
+underlying original gate transformations also retain their checked inverses and
+AST restrictions.
+
+| Original population | Cases | Backward successes | Prefix rollbacks |
+| --- | ---: | ---: | ---: |
+| chain1032 | 1,032 | 4,128 | 7,476 |
+| direct2088 | 2,088 | 8,352 | 12,528 |
+| layout112 | 112 | 448 | 672 |
+| version60 | 60 | 240 | 420 |
+| Total | 3,292 | 13,168 | 21,096 |
+
+These are the complete required populations, not newly claimed execution results.
+`controls.py` retains the separate original protocol and lifetime controls; its
+counts are never merged into the 3,292 numerical cases.
+
+## Current evidence
+
+`preflight-v1.json` records an actual complete admission of the independently cold
+built cumulative CLI image and successful import/inverse checks for all eight
+native/replay profiles plus the separate controls. That admission took59.86seconds
+and produced a4,022,114-byte full build proof. No native numerical population was
+executed by this preflight. Complete same-image native execution and raw replay
+remain required before any graph population is qualified on2537.
+
+The runtime remains an explicit Linux x86-64 CPU profile. This profile does not
+change the default runtime or close the full PyTorch rewrite.
