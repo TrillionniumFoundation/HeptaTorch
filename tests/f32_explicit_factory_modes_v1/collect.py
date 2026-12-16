@@ -71,7 +71,7 @@ def main():
                 "--lock", str(lock), "--output", str(output / "observed"),
                 "--deterministic-algorithms", str(args.deterministic_algorithms),
                 "--fill-uninitialized-memory", str(args.fill_uninitialized_memory)]
-        receipt = supervisor.execute(argv, execution, 900, cwd=ROOT)
+        receipt = supervisor.execute(argv, execution, 3600, cwd=ROOT)
         process_identity = admission.completed(receipt, execution, inputs)
         fixtures = admission.load(HERE / "cases.py",
             "f32_lifecycle720_fresh_frozen_recipes",

@@ -76,8 +76,8 @@ PINS = {
         "sha256": "a466978d1690d58ac24624a2b3cca3520e4fdff743519ad511123f35ff33dc07"
     },
     "tests/f32_explicit_factory_modes_v1/collect.py": {
-        "bytes": 6954,
-        "sha256": "b8755a4ea48bbe7a3b1c9049ca7b6d420f184c79c9eee576d90a0281fbcd3473"
+        "bytes": 6955,
+        "sha256": "ae5e1602dfd9cd7dc460e6b37b9ab131a24af66eaac6536bf571e9e1c69c6fd0"
     },
     "tests/f32_explicit_factory_modes_v1/reference_custody.py": {
         "bytes": 10846,
@@ -92,8 +92,8 @@ PINS = {
         "sha256": "a92996b839f7bdcdab93600be83c29c0da9c73d1d73fb007b9aafb8bf297f904"
     },
     "tests/f32_explicit_factory_modes_v1/qualification-edits.json": {
-        "bytes": 16443,
-        "sha256": "71df8c43315031419ba6a7e819c12d4588587612611c912985ac42ae093839c6"
+        "bytes": 16673,
+        "sha256": "be4e09d90b1cb21c9f4363d9c786fb87575eced0b6c2cfa1be1baf11d1f48ced"
     },
     "tests/f32_explicit_wire_modes_v1/adapter.py": {
         "bytes": 10535,

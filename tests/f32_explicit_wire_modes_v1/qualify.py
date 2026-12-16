@@ -12,17 +12,17 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 _admission_path = HERE / "admission.py"
 _admission_raw = _admission_path.read_bytes()
-assert hashlib.sha256(_admission_raw).hexdigest() == "6bcfb5f198805ad21e721736e7d8d1f11a8c841d7feaa39957565c2ddbb86c1e"
+assert hashlib.sha256(_admission_raw).hexdigest() == "ab926164159baee5706f548bf0def1b866c163f8d972a37e7ab0023fe6072d1c"
 _admission_spec = importlib.util.spec_from_file_location("f32_modes_complete_final_admission", _admission_path)
 admission = importlib.util.module_from_spec(_admission_spec)
 exec(compile(_admission_raw, str(_admission_path), "exec", dont_inherit=True, optimize=0), admission.__dict__)
 assert _admission_path.read_bytes() == _admission_raw
 native_module = admission.load(HERE / "native.py", "f32_modes_complete_final_native",
-    "8a2e4202bc0e08a432a42ba90924fb1278897d23877000445950f3135b0590d2")
+    "a8ea8a71b76fb61b14202fc9b53c79824f48e78395ed8526d784c89598f45965")
 replay_module = admission.load(HERE / "replay.py", "f32_modes_complete_final_replay",
-    "b0e1a1f86a4430854d4c2dca5a85f79a4f1601b07c5c711b3a11d9693c5fa36e")
+    "62eaae1f92db92ac9d0d801f718de25aba5f3fc38bbb428ef48ac21af4177091")
 launch = admission.load(HERE / "launch.py", "f32_modes_complete_final_plan",
-    "49e29273690fb178f237ce5723d20736f4eff303f86042d9e628a4e6b04d56ea")
+    "865e44f2dbbff79ad589ee358329901ce805e517a78b6cfc3f4f7b426f6cb12b")
 custody_module = admission.load(ROOT / "tests/f32_explicit_factory_modes_v1/reference_custody.py", "f32_modes_complete_final_custody",
     "b4353a5df4832b8accaa9623fca7c29e6e8d19846e1d9e22420bad9f2ebe6bdd")
 lifecycle, fixtures, reader, derive = native_module.lifecycle, native_module.cases, native_module.reader, native_module.derive

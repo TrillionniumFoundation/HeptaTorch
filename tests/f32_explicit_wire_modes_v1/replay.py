@@ -12,14 +12,14 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 _admission_path = HERE / "admission.py"
 _admission_raw = _admission_path.read_bytes()
-assert hashlib.sha256(_admission_raw).hexdigest() == "6bcfb5f198805ad21e721736e7d8d1f11a8c841d7feaa39957565c2ddbb86c1e"
+assert hashlib.sha256(_admission_raw).hexdigest() == "ab926164159baee5706f548bf0def1b866c163f8d972a37e7ab0023fe6072d1c"
 _admission_spec = importlib.util.spec_from_file_location("capacity2409_F32_lifecycle_exact_admission", _admission_path)
 admission = importlib.util.module_from_spec(_admission_spec)
 exec(compile(_admission_raw, str(_admission_path), "exec", dont_inherit=True, optimize=0), admission.__dict__)
 assert _admission_path.read_bytes() == _admission_raw
 
 native = admission.lifecycle.admission.load(HERE / "native.py", "f32_lifecycle_all_recorded_predicates",
-                        "8a2e4202bc0e08a432a42ba90924fb1278897d23877000445950f3135b0590d2")
+                        "a8ea8a71b76fb61b14202fc9b53c79824f48e78395ed8526d784c89598f45965")
 lifecycle, s, reader = native.lifecycle, native.s, native.reader
 inventory, json_lines = lifecycle.original_replay.inventory, lifecycle.original_replay.json_lines
 adapter = native.adapter
