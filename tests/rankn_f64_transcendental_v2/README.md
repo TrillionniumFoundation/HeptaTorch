@@ -1,0 +1,11 @@
+# Rank-N F64 math: all 285 original recipes on the exact2449 image
+
+This successor executes all seven actions on every original F64 recipe: 1,995 calls, including 1,140 exp/log/sigmoid/tanh calls and 855 neg/abs/sign calls. All original ranks 0 through 64, geometry, padding, offsets, overlap, zero stride, empty inputs and special words are retained.
+
+The three huge-empty recipes are accepted by the current image. The frozen v1 test incorrectly inherited a historical constructor-refusal expectation: its first 282 mathematical and lifecycle sessions passed, and its final three constructor assertions failed. That original FAIL and all raw records remain unchanged. This separate successor runs the normal full mathematical, metadata, input-preservation, independent-ownership, input-release-survival and final-resource-reclamation path on those three cases too. No original recipe is excluded. The complete source edits are invertible to the frozen v1 source.
+
+The HIA image and numerical contract are unchanged. Nonzero finite new-math values require at most 2 ULP. Zero and infinity require the entire word. Both sides must produce NaN together; payload, sign and quiet-bit differences are reported separately. Legacy actions require exact words. Each result must match the complete actual private Torch output metadata.
+
+Fresh actual private Torch observes all 1,995 calls with the whole private installation and official wheel checked before and after under the existing exclusive oracle lock. Sixty-five original2448 sessions retain all 260 old-action-refusal observations. Version, reserved-word, invalid-action, invalid-handle and late-unknown-opcode controls remain. Each frame retains both full physical Owner endpoints. Independent pure replay uses the original separate wire encoder, reads every physical Owner manifest and raw compressed block, and forbids native or Torch process execution. The exact2449 paired build is completely rechecked before and after execution and during replay.
+
+Source preparation and paired cold-build admission do not establish numerical qualification. Qualification requires the complete actual native run and complete physical replay. This bounded noAD extension does not qualify the full PyTorch rewrite.
