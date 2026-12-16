@@ -23,7 +23,7 @@ PINS = {
     "tools/current_runtime/nested_options_int32_public_ad_direct_layout_v1/compose.py": "ce87cd2d5a4ff8c9f9687cd9a40ee346a0262fa6a2e1f367af75b05b282c29d3",
     "tools/current_runtime/nested_options_int32_public_ad_direct_layout_v1/derive.py": "c459e09950b51921c57c05a43415a3ca984e6d816441b45448dc165a82309035",
     "tools/current_runtime/nested_options_int32_public_ad_direct_layout_v1/build.py": "483e21adf6143eca6325c8284c3b0a75e7e705cc695fbc2d69b213d4ed143489",
-    "tests/nested_options_int32_public_ad_direct_layout_v1/binding.py": "42b59c2c83313ead9145ef8e504d83c4f3962e56d2d35696cccd9b9e8a1a273d",
+    "tests/nested_options_int32_public_ad_direct_layout_v1/binding.py": "6c8979d276c00e6f39537f15195f739824e6fca466bfe45259d749afd667c21b",
     "tools/current_runtime/nested_options_int32_public_ad_acquire_v1/compose.py": "e91b5cdd3e4915b5bdfd246296977c72c4b664c81dda9ef672914c1b5b38c303",
     "tools/current_runtime/nested_options_int32_public_ad_acquire_v1/derive.py": "37c9c2357a987fecdba6b74089be982b47b1b69c988f38f26a33762e7b381a9e",
     "tools/current_runtime/nested_options_int32_public_ad_acquire_v1/build.py": "2f8c0e9c21c6ac36454c1d9d210785ff8d78d2c33b0331fbc9a14230c3319313",
@@ -302,9 +302,25 @@ def main():
          and canonical(original_proof) == canonical(builder_proof["previous_builder_derivation"]),
          "all original builder bytes and its whole derivation preserved")
     binding = load(HERE / "binding.py", "direct_layout2461_whole_artifact_reader")
+    constructor_pin_nodes = [
+        node for node in ast.walk(ast.parse(binding._derived))
+        if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
+        and isinstance(node.func.value, ast.Name) and node.func.value.id == "inputs"
+        and node.func.attr == "read" and len(node.args) == 2
+        and isinstance(node.args[0], ast.Name) and node.args[0].id == "direct2461_composer_path"
+        and isinstance(node.args[1], ast.Call) and isinstance(node.args[1].func, ast.Name)
+        and node.args[1].func.id == "dict"]
+    need(len(constructor_pin_nodes) == 1 and not constructor_pin_nodes[0].args[1].args
+         and {part.arg for part in constructor_pin_nodes[0].args[1].keywords} == {"bytes", "sha256"}
+         and len(constructor_pin_nodes[0].args[1].keywords) == 2,
+         "exact one complete embedded constructor identity in the whole derived reader")
+    constructor_pin = {part.arg: ast.literal_eval(part.value)
+                       for part in constructor_pin_nodes[0].args[1].keywords}
+    need(constructor_pin == identity(capture(DIRECTORY / "compose.py")),
+         "embedded constructor byte length and SHA both match the actual complete source before cold build")
     inverse = binding.BINDING_DERIVATION
     need(identity(binding._derived) == dict(bytes=74337,
-             sha256="8127e2dcf8e3b110482981b002b275bc3945189094718c1897cb91f7f53a4726")
+             sha256="1d7fffad6682ed7ca28bbe8d44c5a31dcc0069ee0cbbe9e652776e797f49c86d")
          and identity(binding._original_bytes) == dict(bytes=61104,
              sha256="8201e7d5565f3f9ba92cee6d3e72727527593616ada155772dab732374460359")
          and binding._inverse == binding._original_bytes
@@ -358,6 +374,8 @@ def main():
         complete_original_acquire2440_preflight_identity=identity(parent_raw),
         complete_original1420_workflow_inverse=workflow_proof,
         complete_builder_derivation=builder_proof, complete_binding_derivation=inverse,
+        complete_embedded_constructor_identity=constructor_pin,
+        embedded_constructor_identity_verified_before_cold=True,
         complete_native_source_preflight=static,
         complete_frozen_HIA_source_framing=frozen_source_framing,
         complete_original_helper_definitions=helper_identities, complete_original_helper_definition_count=13,

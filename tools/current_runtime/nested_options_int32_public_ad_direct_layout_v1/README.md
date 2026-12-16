@@ -41,7 +41,7 @@ The original clone capacity planner, all four private binary-layout helpers, Int
 
 The cold driver is a **whole41502-byte parent builder** derivation through15 explicit edits, including complete original source stages and two fresh independent builds. Its current complete body is43772 bytes / SHA256 `7d8a6b59ca7fe1aaaa5160862c35691d93278a1202508c7c92770219ada87c2a`.
 
-The binding derives the **whole61104-byte parent reader** through29 explicit edits. Its complete current body is74337 bytes / SHA256 `8127e2dcf8e3b110482981b002b275bc3945189094718c1897cb91f7f53a4726`. Both positioned and actual global inverses restore the whole parent. The thirteen original source/process/artifact helper definitions remain byte-identical.
+The binding derives the **whole61104-byte parent reader** through29 explicit edits. Its complete current body is74337 bytes / SHA256 `1d7fffad6682ed7ca28bbe8d44c5a31dcc0069ee0cbbe9e652776e797f49c86d`. Both positioned and actual global inverses restore the whole parent. The thirteen original source/process/artifact helper definitions remain byte-identical.
 
 The artifact API remains:
 
@@ -83,3 +83,7 @@ These corrections are source-admission changes. The new corrected run must estab
 At package submission only source construction and hosted JavaScript whole-source inverse/identity checks have been performed. Python preflight, HIA compilation and native numerical execution must be established by their actual CI results.
 
 Source/cold success does not transfer the original numerical qualifications. The new image still requires the complete unaffected3104 typed matrix with explicit four-case domain migration, fresh direct-only layout/IEEE/clear/rebind/retained-gradient tests, complete physical Owner replay, exact720 public references,5436 F32 mixed graphs and the original forward4944/resource12 and AD906/3624/resource12 suites. The original20MiB/128MiB resource boundaries and all whole-Owner rollback predicates are unchanged. These finite gates do not establish a complete PyTorch rewrite.
+
+### Embedded constructor length correction
+
+The complete2461 constructor is27109 bytes after the frozen-input framing repair. The receiving artifact reader now binds both that complete length and its unchanged SHA256. The source preflight reads the exact literal identity from the whole derived reader AST and verifies both fields before a cold build. This correction changes no HIA, constructor byte, numerical population, resource limit, Owner predicate, or original strict source parser. All29 reader inverses and28 workflow inverses remain complete. It is a source correction; the current cold run and all later same-image gates retain their actual status.

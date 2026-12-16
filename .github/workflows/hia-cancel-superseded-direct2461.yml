@@ -1,0 +1,43 @@
+{
+  "name": "Cancel exact superseded direct2461 cold build with inconsistent reader length",
+  "on": {
+    "push": {
+      "branches": [
+        "hia/continuation-20261215"
+      ],
+      "paths": [
+        ".github/workflows/hia-cancel-superseded-direct2461.yml"
+      ]
+    }
+  },
+  "permissions": {
+    "contents": "read",
+    "actions": "write"
+  },
+  "jobs": {
+    "cancel": {
+      "runs-on": "ubuntu-24.04",
+      "timeout-minutes": 5,
+      "steps": [
+        {
+          "name": "Verify the exact run and stop its known inconsistent reader build",
+          "env": {
+            "GH_TOKEN": "${{ github.token }}"
+          },
+          "run": "set -euo pipefail\npython3.12 -I -S -B - <<'PY'\nimport json\nimport os\nfrom pathlib import Path\nimport urllib.request\nbase = \"https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/actions/runs/49728933748\"\nheaders = {\"Accept\": \"application/vnd.github+json\",\n           \"Authorization\": \"Bearer \" + os.environ[\"GH_TOKEN\"],\n           \"X-GitHub-Api-Version\": \"2022-11-28\"}\nout = Path(os.environ[\"RUNNER_TEMP\"]) / \"cancel-superseded-direct2461\"\nout.mkdir(parents=True, exist_ok=False)\ndef request(url, method=\"GET\"):\n    req = urllib.request.Request(url, data=b\"\" if method == \"POST\" else None,\n                                 headers=headers, method=method)\n    with urllib.request.urlopen(req, timeout=30) as response:\n        return response.status, response.read()\ncode, raw = request(base)\nassert code == 200\nbefore = json.loads(raw)\nassert before[\"id\"] == 49728933748\nassert before[\"head_sha\"] == \"9002304cec49025da3e2b9d08e6e6dee4a005b55\"\nassert before[\"head_branch\"] == \"hia/continuation-20261215\"\nassert before[\"path\"] == \".github/workflows/hia-nested-options-int32-public-ad-direct-layout.yml\"\nassert before[\"workflow_id\"] == 456070935\n(out / \"official-before.json\").write_bytes(raw)\nif before[\"status\"] == \"completed\":\n    result = dict(status=\"EXACT_SUPERSEDED_RUN_ALREADY_COMPLETED\", cancellation_requested=False,\n                  conclusion=before[\"conclusion\"])\nelse:\n    assert before[\"status\"] in (\"queued\", \"in_progress\", \"requested\", \"waiting\", \"pending\")\n    code, response = request(base + \"/cancel\", \"POST\")\n    assert code == 202\n    (out / \"official-cancel-response.bin\").write_bytes(response)\n    result = dict(status=\"CANCEL_REQUEST_ACCEPTED_FOR_EXACT_SUPERSEDED_RUN\",\n                  cancellation_requested=True, response_status=code)\ncode, raw = request(base)\nassert code == 200\nafter = json.loads(raw)\nassert after[\"id\"] == before[\"id\"] and after[\"head_sha\"] == before[\"head_sha\"]\n(out / \"official-after.json\").write_bytes(raw)\nresult.update(run_id=before[\"id\"], head_sha=before[\"head_sha\"],\n    reason=\"The frozen reader declares 25437 bytes for the actual 27109-byte constructor; the corrected source/reader workflow supersedes this run.\",\n    observed_status_after=after[\"status\"], observed_conclusion_after=after[\"conclusion\"],\n    unrelated_runs_touched=False, native_qualification_claimed=False)\n(out / \"receipt.json\").write_text(json.dumps(result, sort_keys=True, indent=2)+\"\\n\")\nprint(json.dumps(result, sort_keys=True))\nPY\n"
+        },
+        {
+          "name": "Preserve the exact official before/after response and bounded cancellation receipt",
+          "if": "always()",
+          "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "with": {
+            "name": "cancel-superseded-direct2461-${{ github.run_id }}",
+            "path": "${{ runner.temp }}/cancel-superseded-direct2461",
+            "if-no-files-found": "error",
+            "retention-days": 14
+          }
+        }
+      ]
+    }
+  }
+}
