@@ -1,0 +1,98 @@
+{
+  "schema": "heptatorch.unified2629.publication-attempts.v1",
+  "original_reports_modified": false,
+  "first": {
+    "terminal": {
+      "at_unix_ms": 1797446522808,
+      "audit_recorded": true,
+      "automatic_retry": false,
+      "cancelled": false,
+      "exit_code": 1,
+      "job_id": "1a280293f16-10ced-22029",
+      "launch_nonce": "c4a3e07cc0d79c049a797b7a837e42e4",
+      "log_bytes": {
+        "stderr": {
+          "seen": 90,
+          "stored": 90
+        },
+        "stdout": {
+          "seen": 0,
+          "stored": 0
+        }
+      },
+      "log_errors": {
+        "stderr": null,
+        "stdout": null
+      },
+      "log_synced": {
+        "stderr": true,
+        "stdout": true
+      },
+      "log_truncated": {
+        "stderr": false,
+        "stdout": false
+      },
+      "output_complete": true,
+      "output_durable": true,
+      "state": "failed",
+      "terminal_publication_confirmed": true,
+      "terminal_publication_protocol": 1,
+      "timed_out": false
+    },
+    "stdout": "",
+    "stderr": "Traceback (most recent call last):\n  File \"<string>\", line 11, in <module>\nAssertionError\n",
+    "source": "import ast,base64,hashlib,importlib.util,json,lzma,pathlib,sys\nq=json.load(sys.stdin);out=pathlib.Path(sys.argv[1]);out.mkdir(exist_ok=False)\nC=pathlib.Path('/data/heptatorch-26f138-unified-clone-retained2629-candidate01');R=pathlib.Path('/data/heptatorch-26f138-unified-clone-retained2629-reader-v1')\ndef ident(b):return {'bytes':len(b),'sha256':hashlib.sha256(b).hexdigest()}\ndef dump(n,v):(out/n).write_text(json.dumps(v,sort_keys=True,indent=2,allow_nan=False)+'\\n')\npaths={'paired-build-original.json':C/'paired-v1/report.json','complete-source-original.json':C/'paired-v1/composed/source-admission.json','partition-original.json':C/'paired-v1/source/partition.json','native-first-build-original.json':C/'paired-v1/native-first/build.json','native-second-build-original.json':C/'paired-v1/native-second/build.json','complete-build-reader-original.json':R/'complete-build-recheck-v1.json','cold-source-stage-original.json':C/'source-stage.json','reader-source-stage-original.json':R/'source-stage.json'}\nfor n in ('compose','partition','native-first','native-second'):paths['process-'+n+'-original.json']=C/'paired-v1/processes'/n/'process.json'\nfor label,d in [('stage16-vml','/data/heptatorch-26f138-unified-shared-vml-source-v1'),('stage17-protocol','/data/heptatorch-26f138-unified-logical-retained-source-v1'),('stage18-clone','/data/heptatorch-26f138-unified-clone-retained-source-v1')]:paths[label+'-source-original.json']=pathlib.Path(d)/'composed-v1/source-admission.json'\nrecords={};files=[]\nfor name,path in paths.items():\n before=path.stat();raw=path.read_bytes();assert path.stat()==before and before.st_size==len(raw);obj=json.loads(raw);packed=lzma.compress(raw,format=lzma.FORMAT_XZ,preset=6);d=lzma.LZMADecompressor();assert d.decompress(packed)==raw and d.eof and not d.unused_data\n encoded=base64.b64encode(packed);parts=[]\n for index,offset in enumerate(range(0,len(encoded),49152)):\n  key=name+'.xz.base64-part'+str(index).zfill(3);b=encoded[offset:offset+49152]+b'\\n';(out/key).write_bytes(b);pin={'name':key,**ident(b)};parts.append(pin);files.append(pin)\n records[name]={'original_path':str(path),**ident(raw),'status':obj.get('status'),'xz_bytes':len(packed),'xz_sha256':hashlib.sha256(packed).hexdigest(),'parts':parts,'original_physical':{n:getattr(before,n) for n in ('st_dev','st_ino','st_mode','st_size','st_mtime_ns','st_ctime_ns','st_nlink')}}\n assert path.read_bytes()==raw and path.stat()==before\nindex={'schema':'heptatorch.unified-clone-retained.complete-build-originals.v1','records':records,'native_source_sha256':'f1ba50912c3c28fce27fbc88eaa1748b37e877623a4f36e8522d7a03cf4674b0','native_sha256':'2226d7758eb6f025c7513e53d03bbc211a85c9851cd1590bddfe1dfa0f6f0519','runtime_qualified':False,'full_native_products_and_failures_retained_at_original_paths':True,'archive_contains_native_products':False}\ndump('evidence-index.json',index)\nfor n,v in q['terminal'].items():dump(n+'-tool-terminal-receipt.json',v)\n(out/'read_originals.py').write_text(q['reader']);ast.parse(q['reader']);compile(q['reader'],'read_originals.py','exec')\nfor p in sorted(out.iterdir()):\n if p.is_file() and not any(r['name']==p.name for r in files):files.append({'name':p.name,**ident(p.read_bytes())})\ndump('publication-files.json',files)\ns=importlib.util.spec_from_file_location('complete_originals',out/'read_originals.py');m=importlib.util.module_from_spec(s);s.loader.exec_module(m);verified=m.read(out);assert len(verified['records'])==len(paths);dump('complete-decoding-readback.json',verified)\nfor n,pin in records.items():p=pathlib.Path(pin['original_path']);assert ident(p.read_bytes())=={k:pin[k] for k in ('bytes','sha256')} and all(getattr(p.stat(),k)==v for k,v in pin['original_physical'].items())\nallfiles=[{'name':p.name,**ident(p.read_bytes())} for p in sorted(out.iterdir()) if p.is_file()];dump('transfer-manifest.json',{'files':allfiles,'complete_original_records':len(paths),'complete_original_bytes':sum(v['bytes'] for v in records.values()),'complete_encoded_bytes':sum(v['bytes'] for v in allfiles),'status':'PASS_COMPLETE_ORIGINALS_AND_FULL_XZ_DECODE','Library_saved':False})\nprint(json.dumps({'status':'PASS_COMPLETE_ORIGINALS_AND_FULL_XZ_DECODE','directory':str(out),'records':len(paths),'original_bytes':sum(v['bytes'] for v in records.values()),'encoded_files':len(allfiles),'encoded_bytes':sum(v['bytes'] for v in allfiles)},sort_keys=True))\n"
+  },
+  "second": {
+    "terminal": {
+      "at_unix_ms": 1797446620983,
+      "audit_recorded": true,
+      "automatic_retry": false,
+      "cancelled": false,
+      "exit_code": 0,
+      "job_id": "1a2802a921c-10ced-22039",
+      "launch_nonce": "1a70c1348263954483b93d99a2c9f5ad",
+      "log_bytes": {
+        "stderr": {
+          "seen": 0,
+          "stored": 0
+        },
+        "stdout": {
+          "seen": 235,
+          "stored": 235
+        }
+      },
+      "log_errors": {
+        "stderr": null,
+        "stdout": null
+      },
+      "log_synced": {
+        "stderr": true,
+        "stdout": true
+      },
+      "log_truncated": {
+        "stderr": false,
+        "stdout": false
+      },
+      "output_complete": true,
+      "output_durable": true,
+      "state": "succeeded",
+      "terminal_publication_confirmed": true,
+      "terminal_publication_protocol": 1,
+      "timed_out": false
+    },
+    "source": "import ast,base64,hashlib,importlib.util,json,lzma,pathlib,sys\nq=json.load(sys.stdin);out=pathlib.Path(sys.argv[1]);out.mkdir(exist_ok=False)\nC=pathlib.Path('/data/heptatorch-26f138-unified-clone-retained2629-candidate01');R=pathlib.Path('/data/heptatorch-26f138-unified-clone-retained2629-reader-v1')\ndef ident(b):return {'bytes':len(b),'sha256':hashlib.sha256(b).hexdigest()}\ndef dump(n,v):(out/n).write_text(json.dumps(v,sort_keys=True,indent=2,allow_nan=False)+'\\n')\npaths={'paired-build-original.json':C/'paired-v1/report.json','complete-source-original.json':C/'paired-v1/composed/source-admission.json','partition-original.json':C/'paired-v1/source/partition.json','native-first-build-original.json':C/'paired-v1/native-first/build.json','native-second-build-original.json':C/'paired-v1/native-second/build.json','complete-build-reader-original.json':R/'complete-build-recheck-v1.json','cold-source-stage-original.json':C/'source-stage.json','reader-source-stage-original.json':R/'source-stage.json'}\nfor n in ('compose','partition','native-first','native-second'):paths['process-'+n+'-original.json']=C/'paired-v1/processes'/n/'process.json'\nfor label,d in [('stage16-vml','/data/heptatorch-26f138-unified-shared-vml-source-v1'),('stage17-protocol','/data/heptatorch-26f138-unified-logical-retained-source-v1'),('stage18-clone','/data/heptatorch-26f138-unified-clone-retained-source-v1')]:paths[label+'-source-original.json']=pathlib.Path(d)/'composed-v1/source-admission.json'\nrecords={};files=[]\nfor name,path in paths.items():\n before=path.stat();raw=path.read_bytes();after=path.stat();assert all(getattr(after,n)==getattr(before,n) for n in ('st_dev','st_ino','st_mode','st_size','st_mtime_ns','st_ctime_ns','st_nlink')) and before.st_size==len(raw);obj=json.loads(raw);packed=lzma.compress(raw,format=lzma.FORMAT_XZ,preset=6);d=lzma.LZMADecompressor();assert d.decompress(packed)==raw and d.eof and not d.unused_data\n encoded=base64.b64encode(packed);parts=[]\n for index,offset in enumerate(range(0,len(encoded),49152)):\n  key=name+'.xz.base64-part'+str(index).zfill(3);b=encoded[offset:offset+49152]+b'\\n';(out/key).write_bytes(b);pin={'name':key,**ident(b)};parts.append(pin);files.append(pin)\n records[name]={'original_path':str(path),**ident(raw),'status':obj.get('status'),'xz_bytes':len(packed),'xz_sha256':hashlib.sha256(packed).hexdigest(),'parts':parts,'original_physical':{n:getattr(before,n) for n in ('st_dev','st_ino','st_mode','st_size','st_mtime_ns','st_ctime_ns','st_nlink')}}\n assert path.read_bytes()==raw and all(getattr(path.stat(),n)==getattr(before,n) for n in ('st_dev','st_ino','st_mode','st_size','st_mtime_ns','st_ctime_ns','st_nlink'))\nindex={'schema':'heptatorch.unified-clone-retained.complete-build-originals.v1','records':records,'native_source_sha256':'f1ba50912c3c28fce27fbc88eaa1748b37e877623a4f36e8522d7a03cf4674b0','native_sha256':'2226d7758eb6f025c7513e53d03bbc211a85c9851cd1590bddfe1dfa0f6f0519','runtime_qualified':False,'full_native_products_and_failures_retained_at_original_paths':True,'archive_contains_native_products':False}\ndump('evidence-index.json',index)\nfor n,v in q['terminal'].items():dump(n+'-tool-terminal-receipt.json',v)\n(out/'read_originals.py').write_text(q['reader']);ast.parse(q['reader']);compile(q['reader'],'read_originals.py','exec')\nfor p in sorted(out.iterdir()):\n if p.is_file() and not any(r['name']==p.name for r in files):files.append({'name':p.name,**ident(p.read_bytes())})\ndump('publication-files.json',files)\ns=importlib.util.spec_from_file_location('complete_originals',out/'read_originals.py');m=importlib.util.module_from_spec(s);s.loader.exec_module(m);verified=m.read(out);assert len(verified['records'])==len(paths);dump('complete-decoding-readback.json',verified)\nfor n,pin in records.items():p=pathlib.Path(pin['original_path']);assert ident(p.read_bytes())=={k:pin[k] for k in ('bytes','sha256')} and all(getattr(p.stat(),k)==v for k,v in pin['original_physical'].items())\nallfiles=[{'name':p.name,**ident(p.read_bytes())} for p in sorted(out.iterdir()) if p.is_file()];dump('transfer-manifest.json',{'files':allfiles,'complete_original_records':len(paths),'complete_original_bytes':sum(v['bytes'] for v in records.values()),'complete_encoded_bytes':sum(v['bytes'] for v in allfiles),'status':'PASS_COMPLETE_ORIGINALS_AND_FULL_XZ_DECODE','Library_saved':False})\nprint(json.dumps({'status':'PASS_COMPLETE_ORIGINALS_AND_FULL_XZ_DECODE','directory':str(out),'records':len(paths),'original_bytes':sum(v['bytes'] for v in records.values()),'encoded_files':len(allfiles),'encoded_bytes':sum(v['bytes'] for v in allfiles)},sort_keys=True))\n",
+    "edits": [
+      [
+        "before=path.stat();raw=path.read_bytes();assert path.stat()==before and before.st_size==len(raw);",
+        "before=path.stat();raw=path.read_bytes();after=path.stat();assert all(getattr(after,n)==getattr(before,n) for n in ('st_dev','st_ino','st_mode','st_size','st_mtime_ns','st_ctime_ns','st_nlink')) and before.st_size==len(raw);"
+      ],
+      [
+        "assert path.read_bytes()==raw and path.stat()==before",
+        "assert path.read_bytes()==raw and all(getattr(path.stat(),n)==getattr(before,n) for n in ('st_dev','st_ino','st_mode','st_size','st_mtime_ns','st_ctime_ns','st_nlink'))"
+      ]
+    ],
+    "complete_original_source_inverse": true
+  },
+  "change": "Replace stat_result equality (including access time) by exact dev/inode/mode/size/mtime_ns/ctime_ns/link-count stability. Full bytes and original predicates remain unchanged."
+}
