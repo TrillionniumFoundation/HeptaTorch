@@ -1,0 +1,9 @@
+# Complete public F64 arithmetic2541 on common2662
+
+All 2,541 original numerical cases completed on source 7297311e3b25100760c316b68fc5a7d5d0247bb0157f2239eac9ab0885165853 and ELF 631187656ed6e9cc1e592199cb1d3bfbb1020912a57a74de3919b4b92809d5de. The actual native run and separate process-free replay both passed: 80,200 frames, 304,449 assertions, 22,960 Owner observations, 82 original protocol controls, and four actual allocation refusals with identical-request recovery.
+
+This archive preserves every selected source, preflight, complete native request/response/Owner file, same actual reference and original reference process, independent pure report, supervisor stream and outer terminal. It restores 31,831 original files (176,326,441 bytes), including 10,070 fully decompressed retained Owner archives containing 7,062,240,352 logical bytes. The original producer did not retain both Owner endpoints for every frame; this archive preserves that original boundary.
+
+The actual prior Torch reference is fully rechecked at SHA256 93de3f7c0101a8e3963c9526a144418f831d93e631237dfd8a10b72fbd8805b0. No fresh Torch execution is claimed by this successor. Only the separately declared unknown opcode operand changes from125 to u64max; original arithmetic values, tolerances, metadata, Owner and error comparisons remain unchanged. External installed wheels and parent build lineages retain their explicit complete bindings.
+
+Run `python3 -I -S -B restore.py --output /path/to/new-directory` with all four archive parts present. The portable restoration reads no original execution paths by default. Root additionally performed a complete restore from actual fetched Git bytes while every original /data tree was forbidden. Full PyTorch acceptance remains HOLD; this finite image-specific result closes no complete declaration or subsystem.
