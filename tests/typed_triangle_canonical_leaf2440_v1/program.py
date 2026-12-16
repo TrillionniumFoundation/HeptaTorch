@@ -12,7 +12,7 @@ ROOT = HERE.parents[1]
 REFERENCE_DIR = HERE.parent / "typed_triangle60011_v2"
 _path = HERE / "native_admission.py"
 _raw = _path.read_bytes()
-if hashlib.sha256(_raw).hexdigest() != "5ee7181a0b808dd421b443a066c0fa818e5ce167e36f5b8c71bcdddea7ba6ac0":
+if hashlib.sha256(_raw).hexdigest() != "c4aa615b77dcdb12194ed2ff47b306cf4f607798cb1e416672404a03b117bf72":
     raise ValueError("complete native2440 source/cold/transport admission")
 _spec = importlib.util.spec_from_file_location("typed2440_complete_native_admission", _path)
 admission = importlib.util.module_from_spec(_spec)

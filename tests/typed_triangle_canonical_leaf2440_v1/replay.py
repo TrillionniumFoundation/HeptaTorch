@@ -13,7 +13,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 _path = HERE / "program.py"
 _raw = _path.read_bytes()
-if hashlib.sha256(_raw).hexdigest() != "42f986ba6e9e4d8049a4431c29dacb2278103d8c3a53351323b0ab3c1915f4d9":
+if hashlib.sha256(_raw).hexdigest() != "531930918b4f48091d3eb7a9d194b6ba772e2914e3da039ceaeaba46cf633e25":
     raise ValueError("complete unchanged typed3104 numerical and physical program")
 _spec = importlib.util.spec_from_file_location("typed3104_complete_actual_program", _path)
 program = importlib.util.module_from_spec(_spec)

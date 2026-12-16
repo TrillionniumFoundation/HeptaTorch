@@ -17,7 +17,7 @@ HERE = FIX_HERE
 ROOT = HERE.parents[1]
 _path = HERE / "native.py"
 _raw = _path.read_bytes()
-if hashlib.sha256(_raw).hexdigest() != "4d64d3f7aa73e34e7515c2bda0ee984c37554daa1b821b4d35c87cb3a94766da":
+if hashlib.sha256(_raw).hexdigest() != "3db3665c5c5437944ef6cb76758adae560cc187ce44af77e42fa29c1a6bedc1e":
     raise ValueError("whole current typed3104 native producer")
 _spec = importlib.util.spec_from_file_location("typed3104_complete_auxiliary_native", _path)
 core_native = importlib.util.module_from_spec(_spec)
@@ -143,7 +143,7 @@ def main():
     for name, value in reports.items():
         need(value["status"] == STATUSES[name] and value["build"] == build,
              "each complete successful gate names the identical actual source, cold products and ELF")
-    launcher = admission.load(FIX_HERE / "launch.py", "typed3104_entire_corrected_actual_launch_plan", "e9c58275c69e03baf458ffd504146844d1dab3761219d0e1dffeb325b4436708")
+    launcher = admission.load(FIX_HERE / "launch.py", "typed3104_entire_corrected_actual_launch_plan", "8337514fe994ffad27d2def4766c01287097a07d48ba44cd95259313c8c375c7")
     source_fix = launcher.fix_source.bind(inputs)
     actual_launcher = program.predicates.assert_actual_module(launcher)
     actual_source_guard = program.predicates.assert_actual_module(launcher.fix_source)
@@ -222,7 +222,7 @@ def main():
                  readback["actual_predicates_before"] == readback["actual_predicates_after"],
              "every complete auxiliary numerical/physical result, exact real child and actual predicate")
         filename = family + ".py"
-        expected_sha = "cf724737b2e6df2b76ff53fc5c92a62c1f31ed886848d042e11b0633742f33f0" if family == "negative" else "dac8cac4a5c5390cf75925bddb7b1f289580e2cbb437f0d270127cce52f42098"
+        expected_sha = "00ac865a1f70f251589a278a18bb2436c92b82ed181b2aad8052c29e10dda494" if family == "negative" else "d9d174ba9e894707a98e6cb91887142312fd399487587e59ba02f6103744c984"
         module = admission.load(HERE / filename, "typed3104_complete_final_" + family, expected_sha)
         current_census = dict(program=module.program.predicate_census(module.program),
             core_native=module.program.predicates.assert_actual_module(module.core_native),

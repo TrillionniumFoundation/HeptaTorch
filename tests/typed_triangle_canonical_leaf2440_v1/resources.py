@@ -16,7 +16,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 _path = HERE / "native.py"
 _raw = _path.read_bytes()
-if hashlib.sha256(_raw).hexdigest() != "4d64d3f7aa73e34e7515c2bda0ee984c37554daa1b821b4d35c87cb3a94766da":
+if hashlib.sha256(_raw).hexdigest() != "3db3665c5c5437944ef6cb76758adae560cc187ce44af77e42fa29c1a6bedc1e":
     raise ValueError("whole current typed3104 native producer")
 _spec = importlib.util.spec_from_file_location("typed3104_complete_auxiliary_native", _path)
 core_native = importlib.util.module_from_spec(_spec)

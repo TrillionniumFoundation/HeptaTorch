@@ -14,7 +14,7 @@ ORIGINAL_FIX_HERE = FIX_HERE.parent / "typed_triangle_launch_v2"
 ROOT = HERE.parents[1]
 _PATH = HERE / "native_admission.py"
 _RAW = _PATH.read_bytes()
-if hashlib.sha256(_RAW).hexdigest() != "5ee7181a0b808dd421b443a066c0fa818e5ce167e36f5b8c71bcdddea7ba6ac0":
+if hashlib.sha256(_RAW).hexdigest() != "c4aa615b77dcdb12194ed2ff47b306cf4f607798cb1e416672404a03b117bf72":
     raise ValueError("whole typed2440 source and process admission")
 _SPEC = importlib.util.spec_from_file_location("typed3104_complete_supervision_admission", _PATH)
 admission = importlib.util.module_from_spec(_SPEC)
