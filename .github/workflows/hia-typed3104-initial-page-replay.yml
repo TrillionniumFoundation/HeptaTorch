@@ -1,0 +1,74 @@
+name: Replay exact typed3104 saved initial Owner with complete reader correction
+on:
+  push:
+    branches:
+      - main
+      - hia/continuation-20261215
+    paths:
+      - tools/diagnostics/typed3104_initial_page49776797928.py
+      - .github/workflows/hia-typed3104-initial-page-replay.yml
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: hia-typed3104-initial-page-replay-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  read-original-owner:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - name: Sparse checkout the replay and two complete frozen row readers
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /tools/diagnostics/typed3104_initial_page49776797928.py
+            /tests/rankn_views/observer.py
+            /tests/rankn_tensor/observer.py
+            /.github/workflows/hia-typed3104-initial-page-replay.yml
+      - name: Verify all complete current pure-reader sources
+        run: |
+          set -euo pipefail
+          python3.12 -I -S -B - <<'PY'
+          import ast, hashlib
+          from pathlib import Path
+          pins = {"tools/diagnostics/typed3104_initial_page49776797928.py":[12312,"2d1ca20440e066d9c256db6a9638103d8f24e006e589736675b980f2753ca457"],"tests/rankn_views/observer.py":[13429,"8af3e34c5612c7663446b378952912f98735b151099928ae8b0f373bbbec2881"],"tests/rankn_tensor/observer.py":[6156,"59ef9fee5d6cede4f5a42c3bba69fd017d80c208f7037fdd6b4e4933dc244547"]}
+          for name, (length, digest) in pins.items():
+              raw = Path(name).read_bytes()
+              assert len(raw) == length and hashlib.sha256(raw).hexdigest() == digest, name
+              ast.parse(raw, filename=name)
+              compile(raw, name, "exec", dont_inherit=True, optimize=0)
+          print("PASS_COMPLETE_TYPED3104_INITIAL_PAGE_REPLAY_SOURCES")
+          PY
+      - name: Download the exact saved original-Owner diagnostic and official metadata
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          diagnostic_root="$RUNNER_TEMP/hia-typed3104-initial-page-replay"
+          mkdir -p "$diagnostic_root"
+          gh api repos/TrillionniumFoundation/HeptaTorch/actions/artifacts/16987184230 > "$diagnostic_root/official-artifact.json"
+          gh api repos/TrillionniumFoundation/HeptaTorch/actions/artifacts/16987184230/zip > "$diagnostic_root/original.zip"
+      - name: Replay the exact saved initial Owner through both complete readers
+        run: |
+          set -euo pipefail
+          diagnostic_root="$RUNNER_TEMP/hia-typed3104-initial-page-replay"
+          python3.12 -I -S -B tools/diagnostics/typed3104_initial_page49776797928.py --zip "$diagnostic_root/original.zip" --metadata "$diagnostic_root/official-artifact.json" --output "$diagnostic_root/readback"
+      - name: Upload the exact saved-Owner replay result and original metadata
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: typed3104-saved-initial-owner-replay-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/hia-typed3104-initial-page-replay/readback
+            ${{ runner.temp }}/hia-typed3104-initial-page-replay/official-artifact.json
+          if-no-files-found: error
+          compression-level: 6
+          retention-days: 14
