@@ -33,6 +33,8 @@ BUDGET_SOURCE_PATHS = (
     ".github/workflows/hia-typed-triangle-reference.yml",
     "reports/typed_triangle60011_v2/reference-source-review.json",
 )
+ORIGINAL_BINDING = ROOT / "tests/nested_options_int32_public_ad_acquire_v1/binding.py"
+ORIGINAL_BINDING_SHA = "fb00274a69bf6e23fa81ac1a94d8b75da0aa318f9f41748a644e2c821ea89df1"
 BINDING = ROOT / "tests/public_leaf_canonical_handle_v1/admission.py"
 BINDING_SHA = "3279294f6c4dc2f0850ffc8b6ac4053f2afe30df73fa234638eb9faaef735af7"
 PAIRED_COMMON = BINDING.parent / "common.py"
@@ -108,7 +110,7 @@ def current_binding():
 
 def producer_paths():
     paired = current_binding()
-    return sorted({*reference.producer_paths(), BINDING, PAIRED_COMMON,
+    return sorted({*reference.producer_paths(), ORIGINAL_BINDING, BINDING, PAIRED_COMMON,
                    Path(paired.BUILDER.__file__).resolve(strict=True),
                    *(ROOT / name for name in paired.BUILDER.PINS),
                    ROOT / "reports/f32_factory_explicit_modes_v1/original2440.hepta",
@@ -125,7 +127,8 @@ def source_inventory(inputs):
     result = {}
     for path in producer_paths():
         relative = path.relative_to(ROOT).as_posix()
-        expected = (BINDING_SHA if path == BINDING else
+        expected = (ORIGINAL_BINDING_SHA if path == ORIGINAL_BINDING else
+                    BINDING_SHA if path == BINDING else
                     PAIRED_COMMON_SHA if path == PAIRED_COMMON else
                     ORIGINAL_PAGE_ADMISSION_SHA if path == ORIGINAL_PAGE_DIR / "native_admission.py" else
                     ORIGINAL_PINS.get(relative))
