@@ -35,10 +35,10 @@ jobs:
           persist-credentials: false
           fetch-depth: 1
           filter: blob:none
-          sparse-checkout-cone-mode: false
+          sparse-checkout-cone-mode: true
           sparse-checkout: |
-            /tests/clone2413_original5850_readback_v1/
-            /.github/workflows/hia-clone2413-original5850-readback.yml
+            tests/clone2413_original5850_readback_v1
+            .github/workflows
 
       - name: Bind every current source and stage the complete consumer outside both original trees
         run: |
@@ -98,8 +98,8 @@ jobs:
                   "sha256": "de25c56ba5c191834a8c7af0f1e464f2c0a049d7bda3097ad22fe81f1a146bde"
               },
               "README.md": {
-                  "bytes": 5197,
-                  "sha256": "3b47d0e75eb84f4dee5c444d584f167694eed8fc32ed7139d29f72c242b4bf83"
+                  "bytes": 7171,
+                  "sha256": "e73b185e11ddd92a518c613dbdebdfe0f341c7b46af196a5c1656f06d85dc770"
               }
           }
           source = root / "tests/clone2413_original5850_readback_v1"
@@ -161,6 +161,27 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = 3dea3b6685d8b2f0cb7af0806266e84fc163eedf
+          python3.12 -I -S -B - <<'PY'
+          import json
+          import subprocess
+          expected = [
+              "tools", "tests", "compatibility", "validation", ".github/workflows",
+              "reports/clone2413_triangle_v1", "reports/clone2413_triangle_autograd_v1",
+              "reports/clone2413_triangle_qualification_v1",
+              "reports/capacity2409_triangle_autograd_v1/diagnostic49687143762",
+          ]
+          flags = {key: subprocess.check_output(["git", "config", "--bool", key],
+                                               text=True).strip()
+                   for key in ("core.sparseCheckout", "core.sparseCheckoutCone")}
+          assert flags == {"core.sparseCheckout": "true", "core.sparseCheckoutCone": "true"}
+          actual = subprocess.check_output(["git", "sparse-checkout", "list"],
+                                           text=True).splitlines()
+          assert len(actual) == len(expected) and sorted(actual) == sorted(expected)
+          print(json.dumps(dict(status="PASS_EXACT_ORIGINAL_CONE_CHECKOUT",
+              configuration=flags, complete_directories=actual,
+              directory_selection_matches_original=True,
+              archive_census_exclusions_added=False), sort_keys=True))
+          PY
           python3.12 -I -S -B "$RUNNER_TEMP/hia-clone5850-current-consumer/check.py" \
             --output "$RUNNER_TEMP/hia-clone5850-readback-results"
 

@@ -92,3 +92,34 @@ directory; it creates the complete source preflight and real derived
 files. Run read.py with --zip, --metadata and the same --output.
 The GitHub workflow performs this sequence and archives all new evidence
 without overwriting the retained original trees.
+
+## Exact sparse-checkout recovery boundary
+
+The original producer run `49713170190` remains **FAIL**. Recovery run
+`49745720235` also stopped before its six pure consumers. The focused successor
+`49749081750` recorded the complete discrepancy: all 188,962 archived members
+were present, with no missing member, but 14 additional paths appeared under
+`workspace/reports/common2019_original30_v1/executed/overlay`. These consist of
+six already tracked historical files and their eight parent directories. The
+remaining eleven selected roots matched their complete archived censuses.
+
+The current workflow initially used a non-cone checkout, then requested a cone
+checkout in the same Git repository. The pinned checkout action implements the
+latter with `git sparse-checkout set` without `--cone`. Git 2.56.1 preserves an
+already enabled checkout's previous cone setting when that option is absent.
+The resulting non-cone `tools` and `tests` patterns also selected the historical
+overlay's nested directories. The earlier suspicion that importing a Python
+reader generated those files is withdrawn: the tracked tree and the pinned
+Git/action implementations establish the checkout-mode cause.
+
+The corrected workflow starts with cone directory selection. Before any
+source preflight or retained-archive restoration it requires both actual Git
+sparse settings to be true and the complete nine-directory list to equal the
+original producer selection. All archive code is unchanged, including the
+strict `actual == set(expected)` test for all 188,962 paths, every original
+file's bytes and SHA-256, mode, nanosecond timestamp, and hardlink relationships.
+No additional path is filtered, deleted, ignored or added to the evidence
+denominator. No numerical, Owner, resource, custody, timeout or source-inverse
+predicate changes in this correction. The next actual run must still complete
+the restoration and all six pure consumers before it can qualify this exact
+retained image.
