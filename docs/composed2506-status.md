@@ -49,6 +49,7 @@ and separate controls retain their original predicates.
 | Chained layouts | Complete 1,692 cases, 3,816 view constructions, 6,768 backward calls, 1,692 gradient clears, 822 alias mutations, 13,098 prefix rollbacks and 13,098 stale refusals; zero mismatches; complete pure raw replay | [Successful hosted layout job](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/49807103956/job/153454006041) |
 | Four original graph populations | All 112 + 1,032 + 60 + 2,088 cases, each with fresh actual references and complete native/raw replay | [Four successful hosted jobs](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/49809436989) |
 | Current35 training | 35 original cases, 6,344 frames, 2,590,274 comparisons, eleven provenance checks, four positive and eighteen negative controls | [Complete same-image result](../tests/rankn_extensions_current35_v3/result-v1.json) |
+| Original Bool27 and Integral24 groups | 51 numerical cases, 65 sessions, 20,603 frames, 41,206 complete Owner endpoint checks and 949 rollbacks; original dtype-failure classifications retained | [Complete original-group qualification](../tests/rankn_extensions_legacy_v1/qualification-v1.md) |
 | Additional graph protocol controls | 39 frames, 49 complete Owner observations and 22 rollbacks, with separate pure raw replay | [Separate controls](../tests/rankn_extensions_autograd_v3/controls-result-v1.json) |
 
 The four graph populations total **3,292 cases, 13,168 backward calls,
@@ -122,10 +123,14 @@ declarations and 17 complete subsystem contracts still require their full
 backend, dtype, layout, shape and API qualifications.
 
 Current35 is one group in the original800 image's complete35-group,
-16,365-case baseline. The remaining historical groups require their own
-same-image execution and complete original readers. Their finite gates are
-being migrated independently, with original dtype-failure classifications
-and resource controls preserved.
+16,365-case baseline. Bool27 and Integral24 have now independently completed
+their original native gates and full pure Owner readers on2506. Their four
+historical dtype-contract failures per group remain visible in the original
+reports, and the original outer historical qualifiers are unchanged. These
+three groups account for 86 original cases; the other32 historical groups
+and16,279 cases require their own same-image execution and complete readers.
+The interrupted Integral24 attempt remains recorded separately from the
+fresh full successful run.
 
 Other open areas include full frontend/dispatch behavior, general and
 higher-order differentiation, serialization, accelerator backends,

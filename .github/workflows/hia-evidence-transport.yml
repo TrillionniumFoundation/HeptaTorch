@@ -1,0 +1,205 @@
+{
+  "name": "Transport six existing HIA2506 artifacts as verified raw ZIP parts",
+  "on": {
+    "push": {
+      "branches": [
+        "main"
+      ],
+      "paths": [
+        ".github/workflows/hia-evidence-transport.yml",
+        "tools/ci/artifact_transport_v1.py",
+        "tools/ci/artifact-transport-requests-v1.json",
+        "tools/ci/artifact-transport-v1.md"
+      ]
+    },
+    "workflow_dispatch": {}
+  },
+  "permissions": {
+    "actions": "read",
+    "contents": "read"
+  },
+  "concurrency": {
+    "group": "hia-existing-artifact-transport-${{ github.ref }}",
+    "cancel-in-progress": false
+  },
+  "jobs": {
+    "transport": {
+      "name": "Verified existing artifact ${{ matrix.request }}",
+      "runs-on": "ubuntu-24.04",
+      "timeout-minutes": 45,
+      "strategy": {
+        "fail-fast": false,
+        "matrix": {
+          "request": [
+            "core",
+            "layout1692",
+            "chain1032",
+            "direct2088",
+            "layout112",
+            "version60"
+          ]
+        }
+      },
+      "defaults": {
+        "run": {
+          "shell": "bash"
+        }
+      },
+      "steps": [
+        {
+          "name": "Check out only the fixed transport inputs",
+          "uses": "actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803",
+          "with": {
+            "persist-credentials": false,
+            "fetch-depth": 1,
+            "sparse-checkout-cone-mode": false,
+            "sparse-checkout": "/tools/ci/artifact_transport_v1.py\n/tools/ci/artifact-transport-requests-v1.json\n/tools/ci/artifact-transport-v1.md\n/.github/workflows/hia-evidence-transport.yml"
+          }
+        },
+        {
+          "name": "Check the small offline ZIP, CRC and exact reassembly fixture",
+          "run": "python3 -I -S -B tools/ci/artifact_transport_v1.py --self-test --output \"$FIXTURE_DIR\"",
+          "env": {
+            "FIXTURE_DIR": "${{ runner.temp }}/hia-artifact-transport-fixture-${{ matrix.request }}"
+          }
+        },
+        {
+          "name": "Read and split the exact existing artifact without rerunning numerical gates",
+          "id": "transport",
+          "run": "python3 -I -S -B tools/ci/artifact_transport_v1.py --request \"$TRANSPORT_REQUEST\" --requests tools/ci/artifact-transport-requests-v1.json --output \"$TRANSPORT_DIR\"",
+          "env": {
+            "GITHUB_TOKEN": "${{ github.token }}",
+            "TRANSPORT_REQUEST": "${{ matrix.request }}",
+            "TRANSPORT_DIR": "${{ runner.temp }}/hia-existing-artifact-${{ matrix.request }}"
+          }
+        },
+        {
+          "name": "Upload independently verified raw ZIP part 01",
+          "id": "part1",
+          "if": "${{ always() && steps.transport.outcome == 'success' && fromJSON(steps.transport.outputs.part_count || '0') >= 1 }}",
+          "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "with": {
+            "name": "hia-existing-${{ matrix.request }}-${{ github.run_id }}-${{ github.run_attempt }}-part-01",
+            "path": "${{ runner.temp }}/hia-existing-artifact-${{ matrix.request }}/parts/part-01",
+            "if-no-files-found": "error",
+            "compression-level": 0,
+            "retention-days": 30
+          }
+        },
+        {
+          "name": "Upload independently verified raw ZIP part 02",
+          "id": "part2",
+          "if": "${{ always() && steps.transport.outcome == 'success' && fromJSON(steps.transport.outputs.part_count || '0') >= 2 }}",
+          "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "with": {
+            "name": "hia-existing-${{ matrix.request }}-${{ github.run_id }}-${{ github.run_attempt }}-part-02",
+            "path": "${{ runner.temp }}/hia-existing-artifact-${{ matrix.request }}/parts/part-02",
+            "if-no-files-found": "error",
+            "compression-level": 0,
+            "retention-days": 30
+          }
+        },
+        {
+          "name": "Upload independently verified raw ZIP part 03",
+          "id": "part3",
+          "if": "${{ always() && steps.transport.outcome == 'success' && fromJSON(steps.transport.outputs.part_count || '0') >= 3 }}",
+          "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "with": {
+            "name": "hia-existing-${{ matrix.request }}-${{ github.run_id }}-${{ github.run_attempt }}-part-03",
+            "path": "${{ runner.temp }}/hia-existing-artifact-${{ matrix.request }}/parts/part-03",
+            "if-no-files-found": "error",
+            "compression-level": 0,
+            "retention-days": 30
+          }
+        },
+        {
+          "name": "Upload independently verified raw ZIP part 04",
+          "id": "part4",
+          "if": "${{ always() && steps.transport.outcome == 'success' && fromJSON(steps.transport.outputs.part_count || '0') >= 4 }}",
+          "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "with": {
+            "name": "hia-existing-${{ matrix.request }}-${{ github.run_id }}-${{ github.run_attempt }}-part-04",
+            "path": "${{ runner.temp }}/hia-existing-artifact-${{ matrix.request }}/parts/part-04",
+            "if-no-files-found": "error",
+            "compression-level": 0,
+            "retention-days": 30
+          }
+        },
+        {
+          "name": "Upload independently verified raw ZIP part 05",
+          "id": "part5",
+          "if": "${{ always() && steps.transport.outcome == 'success' && fromJSON(steps.transport.outputs.part_count || '0') >= 5 }}",
+          "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "with": {
+            "name": "hia-existing-${{ matrix.request }}-${{ github.run_id }}-${{ github.run_attempt }}-part-05",
+            "path": "${{ runner.temp }}/hia-existing-artifact-${{ matrix.request }}/parts/part-05",
+            "if-no-files-found": "error",
+            "compression-level": 0,
+            "retention-days": 30
+          }
+        },
+        {
+          "name": "Upload independently verified raw ZIP part 06",
+          "id": "part6",
+          "if": "${{ always() && steps.transport.outcome == 'success' && fromJSON(steps.transport.outputs.part_count || '0') >= 6 }}",
+          "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "with": {
+            "name": "hia-existing-${{ matrix.request }}-${{ github.run_id }}-${{ github.run_attempt }}-part-06",
+            "path": "${{ runner.temp }}/hia-existing-artifact-${{ matrix.request }}/parts/part-06",
+            "if-no-files-found": "error",
+            "compression-level": 0,
+            "retention-days": 30
+          }
+        },
+        {
+          "name": "Upload independently verified raw ZIP part 07",
+          "id": "part7",
+          "if": "${{ always() && steps.transport.outcome == 'success' && fromJSON(steps.transport.outputs.part_count || '0') >= 7 }}",
+          "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "with": {
+            "name": "hia-existing-${{ matrix.request }}-${{ github.run_id }}-${{ github.run_attempt }}-part-07",
+            "path": "${{ runner.temp }}/hia-existing-artifact-${{ matrix.request }}/parts/part-07",
+            "if-no-files-found": "error",
+            "compression-level": 0,
+            "retention-days": 30
+          }
+        },
+        {
+          "name": "Upload independently verified raw ZIP part 08",
+          "id": "part8",
+          "if": "${{ always() && steps.transport.outcome == 'success' && fromJSON(steps.transport.outputs.part_count || '0') >= 8 }}",
+          "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "with": {
+            "name": "hia-existing-${{ matrix.request }}-${{ github.run_id }}-${{ github.run_attempt }}-part-08",
+            "path": "${{ runner.temp }}/hia-existing-artifact-${{ matrix.request }}/parts/part-08",
+            "if-no-files-found": "error",
+            "compression-level": 0,
+            "retention-days": 30
+          }
+        },
+        {
+          "name": "Require every independent part upload identity",
+          "if": "${{ always() && steps.transport.outcome == 'success' }}",
+          "run": "python3 -I -S -B - <<'PYRECEIPT'\nimport hashlib, json, os, re\nfrom pathlib import Path\nout = Path(os.environ[\"TRANSPORT_DIR\"])\nreport = json.loads((out / \"report.json\").read_text())\nmanifest_raw = (out / \"transport-manifest.json\").read_bytes()\nmanifest = json.loads(manifest_raw)\nassert report[\"status\"] == \"PASS_EXACT_ORIGINAL_ZIP_CRC_AND_ALL_RAW_PARTS_REASSEMBLED\"\nassert len(manifest_raw) == report[\"manifest\"][\"bytes\"]\nassert hashlib.sha256(manifest_raw).hexdigest() == report[\"manifest\"][\"sha256\"]\nids, digests = json.loads(os.environ[\"UPLOAD_IDS\"]), json.loads(os.environ[\"UPLOAD_DIGESTS\"])\nrows = []\nfor index, part in enumerate(manifest[\"parts\"]):\n    assert ids[index].isdigit() and int(ids[index]) > 0, \"every required part has a finalized artifact ID\"\n    assert re.fullmatch(r\"[0-9a-f]{64}\", digests[index]), \"every required part has a finalized artifact digest\"\n    rows.append(dict(part=part, artifact_id=int(ids[index]), uploaded_artifact_sha256=digests[index]))\nassert len(rows) == report[\"part_count\"] == manifest[\"part_count\"]\nresult = dict(schema=\"heptatorch.existing-artifact-transport-uploads.v1\",\n              status=\"PASS_ALL_VERIFIED_PART_ARTIFACTS_FINALIZED\", source=manifest[\"source\"],\n              manifest=report[\"manifest\"], parts=rows, numerical_tests_executed=False,\n              original_artifact_modified=False, numerical_qualification_added=False)\n(out / \"uploaded-parts.json\").write_text(json.dumps(result, indent=2, sort_keys=True)+\"\\n\")\nprint(json.dumps(dict(status=result[\"status\"], parts=len(rows), source_artifact_id=manifest[\"source\"][\"artifact_id\"])))\nPYRECEIPT",
+          "env": {
+            "TRANSPORT_DIR": "${{ runner.temp }}/hia-existing-artifact-${{ matrix.request }}",
+            "UPLOAD_IDS": "[\"${{ steps.part1.outputs.artifact-id }}\",\"${{ steps.part2.outputs.artifact-id }}\",\"${{ steps.part3.outputs.artifact-id }}\",\"${{ steps.part4.outputs.artifact-id }}\",\"${{ steps.part5.outputs.artifact-id }}\",\"${{ steps.part6.outputs.artifact-id }}\",\"${{ steps.part7.outputs.artifact-id }}\",\"${{ steps.part8.outputs.artifact-id }}\"]",
+            "UPLOAD_DIGESTS": "[\"${{ steps.part1.outputs.artifact-digest }}\",\"${{ steps.part2.outputs.artifact-digest }}\",\"${{ steps.part3.outputs.artifact-digest }}\",\"${{ steps.part4.outputs.artifact-digest }}\",\"${{ steps.part5.outputs.artifact-digest }}\",\"${{ steps.part6.outputs.artifact-digest }}\",\"${{ steps.part7.outputs.artifact-digest }}\",\"${{ steps.part8.outputs.artifact-digest }}\"]"
+          }
+        },
+        {
+          "name": "Preserve transport metadata, report and offline fixture even on failure",
+          "if": "${{ always() }}",
+          "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "with": {
+            "name": "hia-existing-${{ matrix.request }}-${{ github.run_id }}-${{ github.run_attempt }}-receipt",
+            "path": "${{ runner.temp }}/hia-existing-artifact-${{ matrix.request }}/request.json\n${{ runner.temp }}/hia-existing-artifact-${{ matrix.request }}/metadata.json\n${{ runner.temp }}/hia-existing-artifact-${{ matrix.request }}/report.json\n${{ runner.temp }}/hia-existing-artifact-${{ matrix.request }}/transport-manifest.json\n${{ runner.temp }}/hia-existing-artifact-${{ matrix.request }}/uploaded-parts.json\n${{ runner.temp }}/hia-artifact-transport-fixture-${{ matrix.request }}/report.json",
+            "if-no-files-found": "warn",
+            "compression-level": 0,
+            "retention-days": 30
+          }
+        }
+      ]
+    }
+  }
+}
