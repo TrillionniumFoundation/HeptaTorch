@@ -8,6 +8,7 @@ import re
 import stat
 import sys
 import tarfile
+import types
 import zipfile
 
 ARTIFACT = dict(id=16969967216, run_id=49730913966, job_id=153197656719,
@@ -74,14 +75,9 @@ class DigestReader:
         return raw
 
 
-def complete_functions(raw):
-    pattern = re.compile(rb"^fn ([A-Za-z_][A-Za-z0-9_]*)\([^\n]*\n[\s\S]*?^end\n", re.M)
-    matches = list(pattern.finditer(raw))
-    functions = {match[1].decode(): match[0] for match in matches}
-    need(matches and len(matches) == len(functions) == len(re.findall(rb"^fn ", raw, re.M)),
-         "every selected function is unique and whole")
-    return functions
-
+def complete_functions(raw, source_parser, unit=False):
+    parsed = source_parser.parse_source(raw, unit=unit)
+    return parsed["definitions"]
 
 def main():
     need(__debug__ and sys.flags.isolated and sys.flags.no_site and sys.dont_write_bytecode,
@@ -201,9 +197,34 @@ def main():
                          value.st_mtime_ns, value.st_ctime_ns)
     need(key(before) == key(args.zip.stat()), "entire original downloaded archive unchanged")
     need(set(SELECTED) <= set(selected), "all exact compile failure inputs and streams present")
+    args.output.mkdir()
+    selected_dir = args.output / "selected"
+    selected_dir.mkdir()
+    for name, raw in selected.items():
+        path = selected_dir / safe(name)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with path.open("xb") as stream:
+            stream.write(raw)
+    with (args.output / "native-member-readback.json").open("xb") as stream:
+        stream.write(native_readback)
+    early_input = selected[NATIVE + UNIT + ".hepta"]
+    early_stderr = selected[NATIVE + UNIT + ".stderr"]
+    print(json.dumps(dict(record="complete-archive-verified-original-compiler-stderr", unit=UNIT,
+        **identity(early_stderr), utf8=early_stderr.decode("utf-8", errors="backslashreplace"),
+        hex=early_stderr.hex()), sort_keys=True, allow_nan=False), flush=True)
+    print(json.dumps(dict(record="complete-archive-verified-original-compiler-input", unit=UNIT,
+        **identity(early_input), utf8=early_input.decode("utf-8")), sort_keys=True, allow_nan=False), flush=True)
     for name, pin in SOURCES.items():
         need(identity(selected["workspace/" + name])["sha256"] == pin,
              "whole original frozen source producer: " + name)
+    parser_path = "workspace/tools/current_runtime/linker_input32_v1/portable.py"
+    parser_raw = selected[parser_path]
+    source_parser = types.ModuleType("exact_original_complete_portable_source_parser")
+    source_parser.__file__ = str(Path(parser_path).resolve())
+    exec(compile(parser_raw, parser_path, "exec", dont_inherit=True, optimize=0), source_parser.__dict__)
+    need(source_parser.__name__ != "__main__"
+         and source_parser.COMPILER == "b1c851a0896fa6071f800e1146c3c27d0c6cf85059e9a6281b46d42908a3f59f",
+         "whole original portable module imported only for its unchanged strict source parser")
     build = json.loads(selected[NATIVE + "build.json"])
     need(build["schema"] == "heptatorch.complete-runtime-build.v1"
          and build["status"] == "FAIL" and build["error"] == FAILURE
@@ -223,7 +244,7 @@ def main():
          and identity(source)["sha256"] == build["source_sha256"] == manifest["runtime"]["sha256"]
          and manifest["runtime"]["functions"] == 2461,
          "every complete runtime copy equals the actually checked compiler source")
-    functions = complete_functions(source)
+    functions = complete_functions(source, source_parser)
     header = b"hia-asm.v1 hepta.hia.program.v8 heptatorch_runtime\n"
     need(len(functions) == 2461 and source == header + b"".join(functions.values()),
          "every byte of the complete actual2461 HIA aggregate parsed without omission")
@@ -239,7 +260,7 @@ def main():
         name = entry["name"]
         raw = selected[NATIVE + name + ".hepta"]
         need(identity(raw)["sha256"] == entry["sha256"], "complete actually submitted unit identity: " + name)
-        definitions = complete_functions(raw)
+        definitions = complete_functions(raw, source_parser, unit=True)
         if name not in ("rng03", "owners"):
             for function, body in definitions.items():
                 need(function not in matched and functions.get(function) == body,
@@ -282,7 +303,7 @@ def main():
     need(ROOT + "application/native/heptatorch" not in index
          and ROOT + "application/cold2/native/heptatorch" not in index,
          "the failed run has neither completed cold binary; no numerical qualification")
-    failed_functions = complete_functions(unit_raw)
+    failed_functions = complete_functions(unit_raw, source_parser, unit=True)
     function_rows = {}
     for name, body in failed_functions.items():
         first_line = body.splitlines()[0].decode("utf-8")
@@ -315,6 +336,8 @@ def main():
         actual_source=identity(source), actual_runtime_functions=len(functions),
         actual_planned_units=len(entries), complete_unit_census=unit_rows,
         all_original2461_partition_bodies_equal_complete_runtime=True,
+        complete_original_portable_source_parser=identity(parser_raw),
+        original_whole_unit_import_export_ABI_and_limits_parser_unmodified=True,
         exact_original_tools=tools,
         complete_frozen_sources={name: identity(selected["workspace/" + name]) for name in SOURCES},
         whole_original_manifest=identity(manifest_raw),
@@ -324,16 +347,6 @@ def main():
         HIA_source_edited=False, original_limits_or_predicates_edited=False,
         original_failure_reclassified_as_build_pass=False,
         runtime_qualified=False, full_pytorch_rewrite_complete=False)
-    args.output.mkdir()
-    selected_dir = args.output / "selected"
-    selected_dir.mkdir()
-    for name, raw in selected.items():
-        path = selected_dir / safe(name)
-        path.parent.mkdir(parents=True, exist_ok=True)
-        with path.open("xb") as stream:
-            stream.write(raw)
-    with (args.output / "native-member-readback.json").open("xb") as stream:
-        stream.write(native_readback)
     dump(args.output / "diagnostic.json", report)
     print(json.dumps(report, sort_keys=True, allow_nan=False))
     print(json.dumps(dict(record="complete-original-failed-compiler-input", unit=UNIT,
