@@ -168,6 +168,15 @@ PROFILES = {
             2414, "140cd0bc26e87a1a740aa3d4707cfd4c018ecd0a90ed821a2114cbedf7307dc7",
             "chain2414", True, 5,
         ),
+        Profile(
+            "extensions2537", "tools/current_runtime/rankn_extensions_v6/build.py",
+            "Cumulative six-dtype mixed comparisons with Bool outputs and all preceding features.",
+            2537, "a0e88058fc6add7ac038038602f1f4602372fe08f3efab0f330eaa66b6c9712a",
+            "1c521aca5d469d6589d88cfcfd8f53051f372f3a45ddd562fcdff6d5f7909d42",
+            "PASS_NATIVE_BUILD_ONLY", False, 3600,
+            2414, "140cd0bc26e87a1a740aa3d4707cfd4c018ecd0a90ed821a2114cbedf7307dc7",
+            "chain2414", True, 6,
+        ),
     )
 }
 
@@ -337,15 +346,17 @@ def completed_result(plan):
     integrity_field = "all_bound_inputs_unchanged" if plan.profile.extension_base else "all_inputs_unchanged"
     if report.get("functions") != plan.profile.functions or report.get(integrity_field) is not True:
         raise ValueError("original function census or input recheck differs")
-    if plan.profile.extension_generation in (2, 3, 4, 5):
+    if plan.profile.extension_generation in (2, 3, 4, 5, 6):
         features = ["rounding", "join_promotion", "legacy_f64_rounding",
                     "readonly_validation", "arg_reduce", "to_copy"]
         if plan.profile.extension_generation >= 3:
             features.extend(["logical_reduce", "chained_layout"])
         if plan.profile.extension_generation >= 4:
             features.append("clone_autograd")
-        if plan.profile.extension_generation == 5:
+        if plan.profile.extension_generation >= 5:
             features.append("minmax")
+        if plan.profile.extension_generation == 6:
+            features.append("mixed_compare")
         expected_schema = "heptatorch.rankn-extensions.build.v" + str(plan.profile.extension_generation)
         if (report.get("schema") != expected_schema
                 or report.get("requested_features") != features):

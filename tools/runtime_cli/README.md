@@ -24,6 +24,7 @@ acceptance remain the existing separate gates.
 | `extensions2484` | 2,484 | `tools/current_runtime/rankn_extensions_v3/build.py` | One cold build, six-dtype any/all and disjoint chained-layout AD with all prior extensions |
 | `extensions2506` | 2,506 | `tools/current_runtime/rankn_extensions_v4/build.py` | One cold build, differentiable F32 clone on the complete logical/layout runtime |
 | `extensions2527` | 2,527 | `tools/current_runtime/rankn_extensions_v5/build.py` | One cold build, six-dtype minimum/maximum after all nine preceding stages |
+| `extensions2537` | 2,537 | `tools/current_runtime/rankn_extensions_v6/build.py` | One cold build, six mixed-dtype comparisons with noAD Bool outputs after all ten preceding stages |
 
 Print full source identities, known executable identities, required immediate
 parent identities, tool hashes and output paths:
@@ -108,6 +109,7 @@ source cannot be used directly as the parent of strided2398 or chain2414.
 | `extensions2484` | chain2414 |
 | `extensions2506` | chain2414 |
 | `extensions2527` | chain2414 |
+| `extensions2537` | chain2414 |
 
 The extension profiles select their base and repair arguments explicitly. For
 the 2,431-function image, this invokes the integrated builder with
@@ -154,7 +156,16 @@ linker, process and before/after input checks remain active. Use
 The recorded source and ELF identities identify the cold-built candidate;
 its numerical and lifetime qualification remains a separate execution gate.
 
-Common2019 and all six extension profiles support source construction without
+Extensions2537 selects all eleven stages and appends native eq/ne/lt/le/gt/ge
+at60023. It retains rank-zero promotion across the six dtypes and returns
+Bool outputs while preserving admitted floating input gradient state.
+The new builder reverses completely to the frozen v5 body and its original
+v4 source; all ancestry, compiler, linker and complete input checks remain.
+Use `--profile extensions2537` with the same exact2414 parent and tools.
+The original independent native build is pinned in the profile. Full
+numerical and ownership qualification is recorded separately for this image.
+
+Common2019 and all seven extension profiles support source construction without
 native tools. Common2019 and extensions2035 can reconstruct their sources:
 
 ```sh
@@ -162,7 +173,7 @@ python3.12 -I -S -B tools/runtime_cli/build.py \
   --profile common2019 --source-only --output /new/common2019-source
 ```
 
-For source-only extensions2431, extensions2455, extensions2484, extensions2506 or extensions2527, supply the exact complete chain2414 parent:
+For source-only extensions2431, extensions2455, extensions2484, extensions2506, extensions2527 or extensions2537, supply the exact complete chain2414 parent:
 
 ```sh
 python3.12 -I -S -B tools/runtime_cli/build.py \
@@ -178,7 +189,7 @@ are refused before a build starts. Incorrect or nonexecutable native tools and
 incorrect supplied parent bytes also fail before any output is created.
 
 Omitting `--timeout` uses 900 seconds for common2019/extensions2035 and
-1,800 seconds for the paired builders. Extensions2431, extensions2455, extensions2484, extensions2506 and extensions2527 explicitly forward
+1,800 seconds for the paired builders. Extensions2431, extensions2455, extensions2484, extensions2506, extensions2527 and extensions2537 explicitly forward
 3,600 seconds to allow its complete historical reconstruction. An explicit positive
 `--timeout` is forwarded unchanged. The launcher adds no outer build deadline.
 Original builder failures keep their exit status and retained output.
@@ -189,7 +200,7 @@ The original `report.json` stays in the output root. Common2019 writes source to
 `aggregate.hepta` and its image to `native/heptatorch`; the paired profiles write
 source to `composed/aggregate.hepta` and images to `native-first/heptatorch` and
 `native-second/heptatorch`.
-The six extension profiles retain their original `build.json`, with source at
+The seven extension profiles retain their original `build.json`, with source at
 `aggregate.hepta` and the executable at `native/heptatorch`. The first integrated
 builder records the completed legacy repair under its selection key. The
 launcher accepts that original format only after hashing the complete stage
