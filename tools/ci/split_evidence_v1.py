@@ -83,6 +83,12 @@ def split(archive, output, part_bytes=MAX_PART_BYTES):
     need(all(path.is_file() for path in inputs.values()), "all three original packaging files are required")
     output = output.resolve()
     need(not output.exists(), "fresh split output directory required")
+    with inputs["verification"].open("rb") as stream:
+        verification_raw = stream.read(2 * BLOCK + 1)
+    need(len(verification_raw) <= 2 * BLOCK, "bounded original packaging verification")
+    verification = json.loads(verification_raw)
+    need(not output.is_relative_to(Path(verification["root"]).resolve()),
+         "split output must remain outside the original evidence input tree")
     output.mkdir(parents=True, exist_ok=False)
     report = dict(schema="heptatorch.complete-evidence-split-report.v1", status="RUNNING",
                   original_inputs_deleted=False, native_or_Torch_executed=False,
@@ -92,7 +98,8 @@ def split(archive, output, part_bytes=MAX_PART_BYTES):
     try:
         before = {key: stable(path) for key, path in inputs.items()}
         need(before["verification"]["bytes"] <= 2 * BLOCK, "bounded original packaging verification")
-        verification = json.loads(inputs["verification"].read_bytes())
+        need(inputs["verification"].read_bytes() == verification_raw,
+             "original packaging verification unchanged since destination preflight")
         need(verification["schema"] == "heptatorch.complete-evidence-tar.v1"
              and verification["status"] == "PASS_COMPLETE_EVIDENCE_TAR_READBACK"
              and verification["all_original_paths_bytes_modes_and_links_retained"] is True
@@ -100,8 +107,6 @@ def split(archive, output, part_bytes=MAX_PART_BYTES):
              and verification["original_inputs_unchanged"] is True
              and verification["numerical_qualification_added_by_packaging"] is False,
              "original complete packager PASS is required")
-        need(not output.is_relative_to(Path(verification["root"]).resolve()),
-             "split output must remain outside the original evidence input tree")
         for role in ("archive", "manifest"):
             need({key: before[role][key] for key in ("bytes", "sha256")}
                  == {key: verification[role][key] for key in ("bytes", "sha256")},

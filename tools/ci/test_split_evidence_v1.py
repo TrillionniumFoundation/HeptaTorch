@@ -84,6 +84,17 @@ def main():
         joined.extend((directory / row["filename"]).read_bytes())
     assert bytes(joined) == archive.read_bytes()
     refusals = {}
+    original_spec = importlib.util.spec_from_file_location("original_pax_fixture_inventory", PACKAGER)
+    original_module = importlib.util.module_from_spec(original_spec)
+    original_spec.loader.exec_module(original_module)
+    tree_before = original_module.inventory(files, [])
+    invalid_output = files / "rejected-output"
+    rejected = run("output-inside-original-tree", [SPLITTER, "--archive", archive,
+                   "--output", invalid_output, "--part-bytes", 1024], 1)
+    assert b"split output must remain outside the original evidence input tree" in rejected.stderr
+    assert not invalid_output.exists() and original_module.inventory(files, []) == tree_before
+    refusals["output-inside-original-tree"] = dict(original_raw_tree_bytes_modes_links_unchanged=True,
+                                                  invalid_output_created=False)
 
     def corrupt_source(role):
         directory = output / ("corrupt-" + role)
@@ -139,7 +150,7 @@ def main():
     assert original == {key: identity(path) for key, path in source_paths.items()}
     assert module.verify_parts(positive, report["parts"], original["archive"], 1024) == report["complete_reassembly"]
     result = dict(schema="heptatorch.evidence-split.offline-fixture.v1",
-        status="PASS_SMALL_ORIGINAL_PAX_AND_FIVE_CORRUPTION_LIMIT_CONTROLS",
+        status="PASS_SMALL_ORIGINAL_PAX_AND_SIX_CORRUPTION_LIMIT_CONTROLS",
         source_files=original, part_count=report["part_count"], part_bytes_limit=1024,
         four_exact_members_per_part=True, all_part_manifests_identical=True,
         concatenated_bytes_equal_original_archive=True, original_packager_executed=True,

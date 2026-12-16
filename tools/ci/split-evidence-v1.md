@@ -18,7 +18,8 @@ The original metadata must be adjacent to the archive:
 - `evidence.tar.gz.manifest.jsonl.gz`
 - `evidence.tar.gz.verification.json`
 
-The output must be fresh and outside the original evidence input tree. The
+The output must be fresh and outside the original evidence input tree. An
+unsafe destination is refused before creating any directory or report. The
 default raw part limit is 96 MiB and the complete archive must fit at most eight
 parts. `--part-bytes` permits a smaller limit for offline fixtures, while
 retaining the same eight-part maximum.
@@ -43,8 +44,8 @@ The successful root `report.json` status is
 `PASS_COMPLETE_EVIDENCE_SPLIT_AND_REASSEMBLY`. It includes `part_count` and the
 complete split-manifest identity. If `GITHUB_OUTPUT` is set, success also emits
 `part_count` and `split_manifest_sha256`. Upload each existing part directory as
-a separate artifact. The failure report remains available, and original inputs
-are never deleted or rewritten.
+a separate artifact. Failures after an admissible output has been created
+retain their report. Original inputs are never deleted or rewritten.
 
 Reconstruction requires the identical complete index in every downloaded part,
 complete per-part hashes, and the exact offsets. Concatenating the numbered raw
@@ -62,6 +63,8 @@ python3 -I -S -B tools/ci/test_split_evidence_v1.py \
 The fixture invokes the actual packager on a small PAX source containing a colon
 filename, distinct modes, empty entries and a symbolic link. It verifies full
 reassembly, all four members per part, and unchanged originals. Separate
-controls refuse changed archive bytes, changed original manifest bytes, a
-failed packager record, a population over eight parts, and a changed raw output
-part. Complete process output and every failed fixture are retained.
+controls refuse a destination inside the original input tree, changed archive
+bytes, changed original manifest bytes, a failed packager record, a population
+over eight parts, and a changed raw output part. The destination refusal also
+checks that the complete original raw tree is unchanged. Complete process
+output and every failed fixture are retained.
