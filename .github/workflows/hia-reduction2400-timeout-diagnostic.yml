@@ -1,0 +1,70 @@
+name: Read exact failed reduction2400 supervised timeout and complete progress
+on:
+  push:
+    branches:
+      - main
+      - hia/continuation-20261215
+    paths:
+      - tools/diagnostics/reduction2400_timeout49683573366.py
+      - .github/workflows/hia-reduction2400-timeout-diagnostic.yml
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: hia-reduction2400-timeout-diagnostic-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  read-original-progress:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Sparse checkout only the complete original-artifact reader
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /tools/diagnostics/reduction2400_timeout49683573366.py
+            /.github/workflows/hia-reduction2400-timeout-diagnostic.yml
+      - name: Verify exact reader bytes and parse its entire source
+        run: |
+          set -euo pipefail
+          python3.12 -I -S -B - <<'PY'
+          import ast, hashlib
+          from pathlib import Path
+          path=Path("tools/diagnostics/reduction2400_timeout49683573366.py")
+          raw=path.read_bytes()
+          assert len(raw)==18833 and hashlib.sha256(raw).hexdigest()=="740c688ea305b9f3761e789c712f35c0cf39833468a450c6300f40e62365db77"
+          ast.parse(raw,filename=str(path))
+          print("PASS_COMPLETE_ORIGINAL_REDUCTION2400_TIMEOUT_DIAGNOSTIC_SOURCE")
+          PY
+      - name: Download the exact original failed artifact and official metadata
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          diagnostic_root="$RUNNER_TEMP/hia-reduction2400-timeout-diagnostic"
+          mkdir -p "$diagnostic_root"
+          gh api repos/TrillionniumFoundation/HeptaTorch/actions/artifacts/16958020406 > "$diagnostic_root/official-artifact.json"
+          gh api repos/TrillionniumFoundation/HeptaTorch/actions/artifacts/16958020406/zip > "$diagnostic_root/original.zip"
+      - name: Verify every original archive byte and all retained numerical progress and process records
+        run: |
+          set -euo pipefail
+          diagnostic_root="$RUNNER_TEMP/hia-reduction2400-timeout-diagnostic"
+          python3.12 -I -S -B tools/diagnostics/reduction2400_timeout49683573366.py --zip "$diagnostic_root/original.zip" --metadata "$diagnostic_root/official-artifact.json" --output "$diagnostic_root/readback"
+      - name: Upload only the read-only diagnostic evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: reduction2400-original-supervised-timeout-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/hia-reduction2400-timeout-diagnostic/readback
+            ${{ runner.temp }}/hia-reduction2400-timeout-diagnostic/official-artifact.json
+          if-no-files-found: error
+          compression-level: 6
+          retention-days: 14
