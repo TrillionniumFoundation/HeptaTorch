@@ -252,7 +252,7 @@ def main():
         files=len(seen),original_bytes=sum(row["bytes"] for row in member_facts.values()),
         all_members=member_facts,independently_pinned_member_locations=located,
         reference_suffix_matches=[name for name in selected
-            if name=="reference-huge/observations.jsonl" or name.endswith("/reference-huge/observations.jsonl")],
+            if name=="reference-huge/reference/observations.jsonl" or name.endswith("/reference-huge/reference/observations.jsonl")],
         selected_paths=sorted(selected),retained_native_or_reference_executed=False)
     dump(args.output/"archive-walk-checkpoint.json",checkpoint)
     print(json.dumps(dict(status=checkpoint["status"],files=len(seen),
@@ -285,11 +285,11 @@ def main():
          and replay["original_native_execution_verified"]
          and replay["all_frames_and_owners_replayed"] and not replay["runtime_executed_here"],
          "the full retained original replay is bound to exactly these files")
-    ref_raw = read("reference-huge/observations.jsonl",REFERENCE_SHA)
-    reference_raw = read("reference-huge/report.json",native["reference"]["report_sha256"])
-    process_raw = read("reference-huge/process.json",native["reference"]["process_sha256"])
+    ref_raw = read("reference-huge/reference/observations.jsonl",REFERENCE_SHA)
+    reference_raw = read("reference-huge/reference/report.json",native["reference"]["report_sha256"])
+    process_raw = read("reference-huge/reference/process.json",native["reference"]["process_sha256"])
     reference,process = json.loads(reference_raw),json.loads(process_raw)
-    stdout,stderr = read("reference-huge/process.stdout"),read("reference-huge/process.stderr")
+    stdout,stderr = read("reference-huge/reference/process.stdout"),read("reference-huge/reference/process.stderr")
     need(reference["status"]=="PASS_RANKN_HUGE_EMPTY_ORIGINAL_TORCH_CAPTURE"
          and reference["observations_sha256"]==REFERENCE_SHA
          and reference["torch_version"]=="2.15.0+cpu"
