@@ -43,11 +43,15 @@ independent geometry transport replays.
 The full original31542-byte coordinator is derived using exactly seven explicit
 edits and reversed byte for byte. Its complete2413 derived body is
 21963 bytes, SHA-256
-`962179f0a626739b774e7c164bfab8776a5f8b442e6c8a6d596520d1291fbdca`.
+`523911f666905a7da89a5015667320334bbfd34a994534cb49885d683b62b4d3`.
 All nine original complete helpers, including nested stage supervision,
 cleanup, diagnostics and private custody, remain byte-identical. Python
 preflight compares all live and compiled callable structures and rejects all
-eleven original coordinator alteration controls.
+eleven original coordinator alteration controls. Preflight also imports the actual
+run.py launcher under a non-main module name, executes its exact constructor pin
+check, and compares its entire constructor derivation and live callable source.
+The launcher CLI is not invoked by this preflight. This catches a stale wrapper
+pin before compiler or native work; it does not alter any population predicate.
 
 The numerical core keeps its strict twenty-Python-file census, all fifteen
 ultimate-source inverses, twenty-one full frozen2379 receiver inverses,

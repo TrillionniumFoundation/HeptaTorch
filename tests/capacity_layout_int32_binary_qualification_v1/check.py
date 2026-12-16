@@ -87,6 +87,21 @@ def check():
     binary = load(binary_path,"binary2413_whole_numerical_population_preflight",BINARY_EXECUTE_SHA)
     numerical = binary.source_check()
     source = load(ROOT / "tests/capacity_layout_int32_binary_v1/sources.py","binary2413_code_comparison")
+    launcher = load(HERE / "run.py","binary2413_actual_nonmain_launcher_preflight")
+    need(launcher.__name__ != "__main__"
+         and launcher.path.resolve(strict=True) == (HERE / "derive.py").resolve(strict=True)
+         and launcher.raw == (HERE / "derive.py").read_bytes()
+         and identity(launcher.raw)["sha256"] == DERIVE_SHA
+         and launcher.helper.derive() == (original,derived,proof),
+         "the actual run.py entry admits this exact complete constructor without invoking its CLI")
+    launcher_constructor_code = source.live_code(launcher.helper,HERE / "derive.py")
+    need(launcher_constructor_code["source"] == identity(launcher.raw)
+         and launcher_constructor_code["entire_callable_CodeTypes_equal"],
+         "every actually imported launcher-constructor callable equals its complete physical source")
+    launcher_proof = dict(
+        entry=identity((HERE / "run.py").read_bytes()),
+        constructor=identity(launcher.raw),constructor_code=launcher_constructor_code,
+        complete_driver_inverse_equal=True,entry_imported_without_main=True,native_invoked=False)
     need(numerical["Python_sources"] == 20
          and numerical["complete_source_proof"]["complete_original_inverse_count"] == 15
          and len(numerical["source_controls_rejected"]) == 32
@@ -288,6 +303,7 @@ def check():
         own_python_sources=sorted(OWN_PYTHON),own_python_source_count=4,
         numerical_python_source_count=20,total_new_python_source_count=24,
         driver_source_inverse=proof,complete_original_function_code_checks=comparable,
+        complete_actual_run_entry_source_admission=launcher_proof,
         actual_top_level_callable_checks=actual,source_controls_rejected=rejected,
         complete_JSON_receipt_value_comparison=dict(original_tuple_recipe_count=6,
             all_fields_compared=True,integer_bits_preserved=True,
