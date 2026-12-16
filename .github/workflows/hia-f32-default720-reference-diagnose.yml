@@ -1,0 +1,98 @@
+name: Diagnose saved default720 reference process without executing retained programs
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [hia/continuation-20261215]
+    paths:
+      - tools/diagnostics/f32_default720_reference49822051243.py
+      - .github/workflows/hia-f32-default720-reference-diagnose.yml
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: f32-default720-reference-saved-diagnostic-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  saved-reference-process:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      PYTHONDONTWRITEBYTECODE: "1"
+    steps:
+      - name: Check out the trusted saved-data diagnostic
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          path: reader
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /tools/diagnostics/f32_default720_reference49822051243.py
+      - name: Check out every exact original reader and producer source
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: f7b29ee62c43f3462381ad9b8c37ddcb6dec5920
+          path: original
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /tests/f32_explicit_factory_modes_v1/collect.py
+            /tests/f32_explicit_factory_modes_v1/admission.py
+            /tests/f32_explicit_factory_modes_v1/reference.py
+            /tests/f32_explicit_factory_modes_v1/reference_rows.py
+            /tests/capacity_f32_public_ad_interop_v2/admission.py
+            /tests/current_runtime_process.py
+            /tools/current_runtime/f32_factory_explicit_modes_v1/archive.py
+            /.github/workflows/hia-f32-explicit-factory-default720.yml
+            /tests/public_dtype_sysv_v1/reference.py
+      - name: Bind complete source bytes and Python syntax before reading saved data
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3.12 -I -S -B - <<'PY'
+          import ast, hashlib, json
+          from pathlib import Path
+          source = Path("reader/tools/diagnostics/f32_default720_reference49822051243.py")
+          raw = source.read_bytes()
+          assert len(raw) == 24693
+          assert hashlib.sha256(raw).hexdigest() == "3544eb6fd995c049a75ea931949822862c32862639d8c396d8bb4497640d0e16"
+          ast.parse(raw, filename=str(source))
+          pins = json.loads(r'''{"tests/f32_explicit_factory_modes_v1/collect.py":{"bytes":6954,"sha256":"b8755a4ea48bbe7a3b1c9049ca7b6d420f184c79c9eee576d90a0281fbcd3473"},"tests/f32_explicit_factory_modes_v1/admission.py":{"bytes":28127,"sha256":"8f8c20d1819aca13ee444a470e613e86fd27e45b5f37fbff43395ee57322bead"},"tests/f32_explicit_factory_modes_v1/reference.py":{"bytes":23229,"sha256":"bf288824e3ccf3b02ad96fdb30d1c61f47d377f99bfb21df65336875ca28abaa"},"tests/f32_explicit_factory_modes_v1/reference_rows.py":{"bytes":26700,"sha256":"2c33e8d83b23e2a0a777e35550659b78875b3d8ec0dac376daab6487c196d765"},"tests/capacity_f32_public_ad_interop_v2/admission.py":{"bytes":15553,"sha256":"f2517ca3b8681f1b56b27699964b4e77de0e16ad50b45fc5220be2880f4828ec"},"tests/current_runtime_process.py":{"bytes":9586,"sha256":"36e3432deac48085ba0586c85547cee8432d1533c5915238db2439b43dbca523"},"tools/current_runtime/f32_factory_explicit_modes_v1/archive.py":{"bytes":5023,"sha256":"4f9385afd5254cc2bea60f23752b450a937f4d1736e94a30d7f8c33bda8fd9a5"},".github/workflows/hia-f32-explicit-factory-default720.yml":{"bytes":22600,"sha256":"dfb77eedd9d205cd26e044949040a352c4a9e744e253bb7b43397bd86c8fd57a"},"tests/public_dtype_sysv_v1/reference.py":{"bytes":25160,"sha256":"32dfe59f514d14982ba6b73a1d66edbfc2b8db86e5015b8f6d05aa26164712c5"}}''')
+          for relative, expected in pins.items():
+              path = Path("original") / relative
+              body = path.read_bytes()
+              assert {"bytes":len(body),"sha256":hashlib.sha256(body).hexdigest()} == expected
+              if relative.endswith(".py"):
+                  ast.parse(body, filename=str(path))
+          target = Path("original/tools/diagnostics/f32_default720_reference49822051243.py")
+          target.parent.mkdir(parents=True, exist_ok=True)
+          with target.open("xb") as stream:
+              stream.write(raw)
+          assert target.read_bytes() == raw
+          print(json.dumps({"status":"PASS_COMPLETE_FROZEN_DIAGNOSTIC_SOURCES","fixed_sources":len(pins),"retained_code_executed":False},sort_keys=True))
+          PY
+      - name: Verify every original ZIP and TAR byte and print the complete actual child receipt
+        working-directory: original
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3.12 -I -S -B tools/diagnostics/f32_default720_reference49822051243.py \
+            --output "$RUNNER_TEMP/f32-default720-reference49822051243"
+      - name: Preserve complete original streams and independently verified archive inventory
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: f32-default720-reference-diagnostic-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/f32-default720-reference49822051243/artifact-metadata.json
+            ${{ runner.temp }}/f32-default720-reference49822051243/archive-readback.json
+            ${{ runner.temp }}/f32-default720-reference49822051243/diagnostic.json
+            ${{ runner.temp }}/f32-default720-reference49822051243/manifest.json
+            ${{ runner.temp }}/f32-default720-reference49822051243/reference-member-inventory.json
+            ${{ runner.temp }}/f32-default720-reference49822051243/selected
+          if-no-files-found: error
+          retention-days: 14
+          compression-level: 6
