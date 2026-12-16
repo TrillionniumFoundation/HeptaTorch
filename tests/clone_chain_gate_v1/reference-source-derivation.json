@@ -1,0 +1,176 @@
+{
+  "actual_executed": false,
+  "files": {
+    "actual_probe.py": {
+      "complete_original_inverse": true,
+      "derived": {
+        "bytes": 12213,
+        "sha256": "9f3d2d499b4b7a66eab6b33f147270e18131cf0534eab9d75b08cd65479adbe5"
+      },
+      "edits": [
+        {
+          "after": "import warnings\nimport gc\nimport weakref\n",
+          "before": "import warnings\n",
+          "count": 1
+        },
+        {
+          "after": "    views, clones = [], []\n",
+          "before": "    clones = []\n",
+          "count": 1
+        },
+        {
+          "after": "tensors = [leaf, *views, *clones]",
+          "before": "tensors = [leaf, *clones]",
+          "count": 1
+        },
+        {
+          "after": "    view_constructions = []\n    for index, geometry in enumerate(recipe['views']):\n        entry = dict(index=index, before=state())\n        source = views[-1] if views else leaf\n        try:\n            views.append(source.as_strided(geometry['shape'], geometry['strides'], geometry['offset']))\n        except (RuntimeError, ValueError, TypeError, IndexError, OverflowError) as error:\n            entry.update(status='error', exception_type=type(error).__name__, message=str(error))\n        else:\n            entry['status'] = 'success'\n        entry['after'] = state()\n        view_constructions.append(entry)\n        if entry['status'] == 'error':\n            break\n    need(len(views) == len(recipe['views']), 'every fixed actual view prefix constructed')\n    constructions = []\n",
+          "before": "    constructions = []\n",
+          "count": 1
+        },
+        {
+          "after": "source = clones[-1] if clones else views[-1] if views else leaf",
+          "before": "source = leaf if not clones else clones[-1]",
+          "count": 1
+        },
+        {
+          "after": "enumerate([leaf, *views, *clones])",
+          "before": "enumerate([leaf, *clones])",
+          "count": 1
+        },
+        {
+          "after": "            if index == recipe['clear_gradients_after_backward']:\n                cleared_before = state(seed)\n                for cleared in [leaf, *views, *clones]:\n                    cleared.grad = None\n                cleared = None\n                entry['clear_gradient'] = dict(status='success', before=cleared_before, after=state(seed))\n            backward.append(entry)\n",
+          "before": "            backward.append(entry)\n",
+          "count": 1
+        },
+        {
+          "after": "    final = state()\n    weak = [weakref.ref(item) for item in [leaf, *views, *clones]]\n    source = value = None\n    order = list(range(len(weak)))\n    if recipe['release_order'] == 'output-first':\n        order.reverse()\n    releases = []\n    for index in order:\n        before = [ref() is not None for ref in weak]\n        if index == 0:\n            leaf = None\n        elif index <= len(views):\n            views[index - 1] = None\n        else:\n            clones[index - 1 - len(views)] = None\n        gc.collect()\n        releases.append(dict(index=index, python_wrappers_before=before,\n                             python_wrappers_after=[ref() is not None for ref in weak]))\n    return dict(id=recipe['id'], recipe=recipe, actual_torch_executed=True, native_executed=False,\n        view_constructions=view_constructions, constructions=constructions, retention=retention,\n        backward=backward, final=final, releases=releases,\n        native_owner_release_census_is_separate_from_python_wrapper_lifetimes=True)\n",
+          "before": "    return dict(id=recipe['id'], recipe=recipe, actual_torch_executed=True, native_executed=False,\n        constructions=constructions, retention=retention, backward=backward, final=state())\n",
+          "count": 1
+        },
+        {
+          "after": "need(len(recipes) == 168 and cases.coverage(recipes)['clone_depths'] == [2, 3, 9], 'entire fixed chain168 input population')",
+          "before": "need(len(recipes) == 2 and [len(row['leaf']['shape']) for row in recipes] == [5, 64], 'explicit minimal input population')",
+          "count": 1
+        },
+        {
+          "after": "counts = dict(cases=0, view_success=0, view_error=0, construction_success=0, construction_error=0, backward_success=0, backward_error=0)",
+          "before": "counts = dict(cases=0, construction_success=0, construction_error=0, backward_success=0, backward_error=0)",
+          "count": 1
+        },
+        {
+          "after": "                    for event in row['view_constructions']:\n                        counts['view_' + event['status']] += 1\n                    for event in row['constructions']:\n",
+          "before": "                    for event in row['constructions']:\n",
+          "count": 1
+        },
+        {
+          "after": "CLONE_CHAIN_GATE",
+          "before": "CLONE_CHAIN_PROBE",
+          "count": 2
+        },
+        {
+          "after": "Record the complete fixed clone-chain population",
+          "before": "Record two actual clone chains",
+          "count": 1
+        }
+      ],
+      "original": {
+        "bytes": 10036,
+        "sha256": "57458a8fa59d60be4f2b11aa46e72e04db2edcb9b9e97f8a067d1270bf77ea3e"
+      }
+    },
+    "read_actual.py": {
+      "complete_original_inverse": true,
+      "derived": {
+        "bytes": 6869,
+        "sha256": "8cd8bee4e5e708fa37c0e55804989b43edfc035feff472cc7fe7e34d4bbde7b0"
+      },
+      "edits": [
+        {
+          "after": "CLONE_CHAIN_GATE",
+          "before": "CLONE_CHAIN_PROBE",
+          "count": 2
+        },
+        {
+          "after": "need(len(rows) == len(recipes) == 168, 'complete fixed chain168 population')",
+          "before": "need(len(rows) == len(recipes) == 2, 'complete minimal fixed population')",
+          "count": 1
+        },
+        {
+          "after": "counts = dict(cases=0, view_success=0, view_error=0, construction_success=0, construction_error=0, backward_success=0, backward_error=0)",
+          "before": "counts = dict(cases=0, construction_success=0, construction_error=0, backward_success=0, backward_error=0)",
+          "count": 1
+        },
+        {
+          "after": "len(value['shape']) in (5, 16, 64)",
+          "before": "len(value['shape']) in (5, 64)",
+          "count": 1
+        },
+        {
+          "after": "need(len(row['constructions']) == recipe['clone_depth'] and len(row['backward']) == 4\n             and len(row['view_constructions']) == len(recipe['views'])\n             and len(row['retention']) == 1 + len(recipe['views']) + recipe['clone_depth']\n             and len(row['releases']) == len(row['retention']),\n             'all actual view and clone nodes, retained gradients, backward and release events')",
+          "before": "need(len(row['constructions']) == 2 and len(row['backward']) == 4 and len(row['retention']) == 3,\n             'both actual clones, all retained nodes, and all four backward events')",
+          "count": 1
+        },
+        {
+          "after": "        for event in row['view_constructions']:\n            counts['view_' + event['status']] += 1\n        for event in row['constructions']:\n",
+          "before": "        for event in row['constructions']:\n",
+          "count": 1
+        },
+        {
+          "after": "coverage = cases.coverage(recipes)\n    need(counts == report['counts'] and counts['cases'] == 168\n         and counts['construction_success'] + counts['construction_error'] == coverage['clone_constructions']\n         and counts['view_success'] + counts['view_error'] == coverage['view_constructions']\n         and counts['backward_success'] + counts['backward_error'] == coverage['backward_calls'],\n         'every actual chain observation independently counted without expected gradient arithmetic')",
+          "before": "need(counts == report['counts'] and counts == dict(cases=2, construction_success=4,\n         construction_error=0, backward_success=8, backward_error=0), 'all actual chain observations independently counted')",
+          "count": 1
+        }
+      ],
+      "original": {
+        "bytes": 6216,
+        "sha256": "14b3ffa97484ab95a3eb8b40f93f6cb9b35169205218079169f994b6d7f30a6d"
+      }
+    },
+    "supervise_reference.py": {
+      "complete_original_inverse": true,
+      "derived": {
+        "bytes": 7306,
+        "sha256": "f64329218dcbc314c554347ee7afc9394d14c696dff83d6ee4049f7c6d53a51c"
+      },
+      "edits": [
+        {
+          "after": "clone_chain_gate_v1",
+          "before": "clone_chain_probe_v1",
+          "count": 1
+        },
+        {
+          "after": "actual['counts']['cases'] == pure['counts']['cases'] == 168",
+          "before": "actual['counts']['cases'] == pure['counts']['cases'] == 2",
+          "count": 1
+        },
+        {
+          "after": "all fixed168 original clone-chain recipes",
+          "before": "all minimal original clone-chain recipes",
+          "count": 1
+        },
+        {
+          "after": "CLONE_CHAIN_GATE",
+          "before": "CLONE_CHAIN_PROBE",
+          "count": 2
+        },
+        {
+          "after": "clone-chain-gate.private-reference",
+          "before": "clone-chain-probe.private-reference",
+          "count": 1
+        },
+        {
+          "after": "Run all168 actual clone-chain observations",
+          "before": "Run two actual clone-chain probes",
+          "count": 1
+        }
+      ],
+      "original": {
+        "bytes": 7298,
+        "sha256": "b10ad64ee822fffe9e4500ab7f17789a45214e2384c7b1f67d0a89ac9afd8753"
+      }
+    }
+  },
+  "native_executed": false,
+  "status": "PASS_COMPLETE_CHAIN168_REFERENCE_SOURCE_INVERSES"
+}
