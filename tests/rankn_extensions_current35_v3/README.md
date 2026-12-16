@@ -42,8 +42,48 @@ admission; every original byte remains recoverable through the full inverse.
 45-unit build and its complete preserved build proof, followed by the original
 source-contract reader. It rechecks 6,511 complete inputs and the actual 16/97
 closures. This verifies admission dimensions only. A fresh Current35 execution
-and subsequent raw replay/control reports are still required to qualify this
-exact image; the failed first attempt and prior runtime images supply no PASS.
+and subsequent raw replay/control reports qualify this exact image as recorded
+below; the failed first attempt and prior runtime images supply no PASS.
+
+## Observed qualification
+
+`result-v1.json` records the complete successful fresh second attempt against
+the exact CLI-built source and ELF above. All original numerical and control
+expectations remain unchanged.
+
+| Observation | Actual result |
+| --- | ---: |
+| Complete Current35 cases | 35 |
+| Native request/response frames | 6,344 |
+| Numerical comparisons | 2,590,274 |
+| Reference provenance checks | 11 |
+| Original positive / negative Owner controls | 4 / 18 |
+| Preserved explicit optimizer-state Version differences | 283 |
+| Canonical snapshots / endpoint checks replayed | 6,322 / 12,688 |
+
+The full before/after build proofs are byte-identical. They recheck 3,109
+complete inputs, all nine source inverses, 141 native artifacts and the original
+paired 2414 ancestry. The selected candidate remains a single fresh 45-unit
+build. The independent private reference retains all 17,737 copied files and
+12,567 immutable official wheel members; its complete before/after proofs also
+match byte for byte.
+
+Pure replay reads every captured frame and complete recorded 84-word
+descriptor/table structure, including the 12 refusal frames. It launches neither
+Torch nor HIA. Both subsequent corruption controls use a complete private copy
+of all 244 original files, 60,281,539 bytes per copy. Changing a live node's
+reference count is rejected by the original `node-reference-count` rule even
+after its digest and journal links are updated. Removing the final frame is
+rejected by the original complete population check. Both expected child exits
+are 1 with empty stderr; all original records and private copies remain
+unchanged during rejection.
+
+The original first attempt remains a pre-numerical admission failure. Its
+source-only preflight, full successful build proofs and exact refusal are
+retained separately from the fresh successful execution. The original default
+graph-retention difference, optimizer Version differences and Saved metadata
+limitation remain open. This finite Current35 qualification does not qualify
+the separate complete historical 35-group corpus.
 
 ## Execution
 

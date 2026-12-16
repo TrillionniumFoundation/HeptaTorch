@@ -74,6 +74,15 @@ ancestor release/backward. Its counts are not added to the 3,292 Torch cases;
 it neither reruns the 1,032-case population nor claims native allocation-failure
 coverage.
 
+`controls-result-v1.json` records an actual independent run on the exact CLI
+image above: 39 frames, 49 complete Owner observations and 22 rollback frames
+passed. The original control function then replayed from all 34,252,176 logical
+Owner bytes and the complete raw request/response streams. All graph resources
+were reclaimed under the original lifetime predicate. The complete nine-stage source and 45-unit build proofs
+match before and after execution and match the independently retained full
+admission probe. This finite protocol result executes no Torch numerical cases
+and supplies no runtime qualification for the four populations above.
+
 The original finite CPU F32 rank-5-through-64, bounded view-chain and seed domain
 remains unchanged. Mixed general graphs, higher-order differentiation, complete
 dtype/operator coverage and full PyTorch parity are outside these gates.
