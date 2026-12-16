@@ -1,0 +1,84 @@
+#ifndef HEPTATORCH_PUBLIC_DTYPE_RULES_V1_H
+#define HEPTATORCH_PUBLIC_DTYPE_RULES_V1_H
+#include <stdint.h>
+
+/* Public ScalarType identifiers. These are NOT private Tensor wire dtypes.
+ * In particular public DOUBLE=7; the Tensor wire's Int32 tag is also 7.
+ * Passing a private Tensor tag here without this explicit mapping is invalid.
+ */
+enum heptatorch_scalar_type_v1 {
+    HEPTATORCH_SCALAR_BYTE = 0,
+    HEPTATORCH_SCALAR_CHAR = 1,
+    HEPTATORCH_SCALAR_SHORT = 2,
+    HEPTATORCH_SCALAR_INT = 3,
+    HEPTATORCH_SCALAR_LONG = 4,
+    HEPTATORCH_SCALAR_HALF = 5,
+    HEPTATORCH_SCALAR_FLOAT = 6,
+    HEPTATORCH_SCALAR_DOUBLE = 7,
+    HEPTATORCH_SCALAR_COMPLEXHALF = 8,
+    HEPTATORCH_SCALAR_COMPLEXFLOAT = 9,
+    HEPTATORCH_SCALAR_COMPLEXDOUBLE = 10,
+    HEPTATORCH_SCALAR_BOOL = 11,
+    HEPTATORCH_SCALAR_QINT8 = 12,
+    HEPTATORCH_SCALAR_QUINT8 = 13,
+    HEPTATORCH_SCALAR_QINT32 = 14,
+    HEPTATORCH_SCALAR_BFLOAT16 = 15,
+    HEPTATORCH_SCALAR_QUINT4X2 = 16,
+    HEPTATORCH_SCALAR_QUINT2X4 = 17,
+    HEPTATORCH_SCALAR_BITS1X8 = 18,
+    HEPTATORCH_SCALAR_BITS2X4 = 19,
+    HEPTATORCH_SCALAR_BITS4X2 = 20,
+    HEPTATORCH_SCALAR_BITS8 = 21,
+    HEPTATORCH_SCALAR_BITS16 = 22,
+    HEPTATORCH_SCALAR_FLOAT8_E5M2 = 23,
+    HEPTATORCH_SCALAR_FLOAT8_E4M3FN = 24,
+    HEPTATORCH_SCALAR_FLOAT8_E5M2FNUZ = 25,
+    HEPTATORCH_SCALAR_FLOAT8_E4M3FNUZ = 26,
+    HEPTATORCH_SCALAR_UINT16 = 27,
+    HEPTATORCH_SCALAR_UINT32 = 28,
+    HEPTATORCH_SCALAR_UINT64 = 29,
+    HEPTATORCH_SCALAR_UINT1 = 30,
+    HEPTATORCH_SCALAR_UINT2 = 31,
+    HEPTATORCH_SCALAR_UINT3 = 32,
+    HEPTATORCH_SCALAR_UINT4 = 33,
+    HEPTATORCH_SCALAR_UINT5 = 34,
+    HEPTATORCH_SCALAR_UINT6 = 35,
+    HEPTATORCH_SCALAR_UINT7 = 36,
+    HEPTATORCH_SCALAR_INT1 = 37,
+    HEPTATORCH_SCALAR_INT2 = 38,
+    HEPTATORCH_SCALAR_INT3 = 39,
+    HEPTATORCH_SCALAR_INT4 = 40,
+    HEPTATORCH_SCALAR_INT5 = 41,
+    HEPTATORCH_SCALAR_INT6 = 42,
+    HEPTATORCH_SCALAR_INT7 = 43,
+    HEPTATORCH_SCALAR_FLOAT8_E8M0FNU = 44,
+    HEPTATORCH_SCALAR_FLOAT4_E2M1FN_X2 = 45,
+    HEPTATORCH_SCALAR_BCOMPLEX32 = 46
+};
+
+enum heptatorch_dtype_error_v1 {
+    HEPTATORCH_DTYPE_SUCCESS = 0,
+    HEPTATORCH_DTYPE_INVALID_IDENTIFIER = 1,
+    HEPTATORCH_DTYPE_QUANTIZED_PROMOTION = 2,
+    HEPTATORCH_DTYPE_BITS_PROMOTION = 3,
+    HEPTATORCH_DTYPE_FLOAT8_PROMOTION = 4,
+    HEPTATORCH_DTYPE_UNSIGNED_PROMOTION = 5,
+    HEPTATORCH_DTYPE_LEFT_TABLE_ASSERTION = 6,
+    HEPTATORCH_DTYPE_RIGHT_TABLE_ASSERTION = 7
+};
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+/* Exact two-u64 SysV scalar functions, emitted by the native HIA compiler.
+ * Success has high32==0 and low32 == bool (can_cast) or public dtype ID
+ * (promote_types). Errors have high32 in the enum above and low32==0.
+ * These functions allocate no Tensor/Owner and never import PyTorch.
+ * Error-message formatting and Python argument parsing are separate layers.
+ */
+uint64_t heptatorch_can_cast(uint64_t from_type, uint64_t to_type);
+uint64_t heptatorch_promote_types(uint64_t left_type, uint64_t right_type);
+#ifdef __cplusplus
+}
+#endif
+#endif
