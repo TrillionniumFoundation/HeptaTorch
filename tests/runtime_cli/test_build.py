@@ -53,8 +53,8 @@ class RuntimeCLITest(unittest.TestCase):
         self.assertIsNone(value["default_profile"])
         self.assertEqual([p["name"] for p in value["profiles"]],
                          ["common2019", "current2322", "strided2398", "chain2414",
-                          "extensions2035", "extensions2431", "extensions2455", "extensions2484"])
-        self.assertEqual([p["functions"] for p in value["profiles"]], [2019, 2322, 2398, 2414, 2035, 2431, 2455, 2484])
+                          "extensions2035", "extensions2431", "extensions2455", "extensions2484", "extensions2506"])
+        self.assertEqual([p["functions"] for p in value["profiles"]], [2019, 2322, 2398, 2414, 2035, 2431, 2455, 2484, 2506])
         self.assertEqual(value["profiles"][3]["native_sha256"],
                          "862c6a44dcf6797e2dbba84ad310c10bdcae0b79001d7c1609498c6b319f7a80")
         self.assertTrue(all(p["native_identity_recorded"] for p in value["profiles"]))
@@ -130,8 +130,20 @@ class RuntimeCLITest(unittest.TestCase):
         self.assertEqual(large["parent_mode"], "provided_exact_2414")
         self.assertEqual(len(large["executables"]), 1)
 
+        for profile, generation in (("extensions2455", 2), ("extensions2484", 3), ("extensions2506", 4)):
+            with self.subTest(profile=profile):
+                cumulative = self.plan("--profile", profile, "--compiler", "compiler",
+                                       "--linker-image16", "image16", "--parent", "exact2414.hepta",
+                                       "--output", profile)
+                self.assertEqual(cumulative["argv"][4], str(ROOT / "tools/current_runtime" /
+                                 ("rankn_extensions_v" + str(generation)) / "build.py"))
+                self.assertNotIn("--legacy-f64-rounding", cumulative["argv"])
+                self.assertNotIn("--linker", cumulative["argv"])
+                self.assertEqual(cumulative["parent_mode"], "provided_exact_2414")
+                self.assertEqual(cumulative["argv"][-2:], ["--timeout", "3600"])
+
     def test_extension_source_only_is_explicit_and_checks_parent_identity(self):
-        for name in ("extensions2035", "extensions2431", "extensions2455", "extensions2484"):
+        for name in ("extensions2035", "extensions2431", "extensions2455", "extensions2484", "extensions2506"):
             with self.subTest(profile=name):
                 value = self.plan("--profile", name, "--source-only", "--parent", "parent.hepta",
                                   "--output", name)
