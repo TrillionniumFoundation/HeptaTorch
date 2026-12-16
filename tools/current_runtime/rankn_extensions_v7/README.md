@@ -31,6 +31,22 @@ That source-only record makes no native compilation or numerical-runtime
 qualification claim. Complete compilation and runtime gates have separate
 records when executed.
 
+`native-cli-readback-v1.json` records the completed twelve-stage CLI cold build
+and its independent standalone counterpart. Both complete source files match
+the SHA-256 above, and both 9,523,200-byte executables have SHA-256
+`7ac28346edef60e064a6ededc3ecc3c9b4088d5590473dedb879b06eddce62b5`.
+Each build compiled 46 fresh units and completed all 47 compiler/linker processes;
+every original input, object and full stream was read back. The CLI additionally
+checked all 152 bound inputs and all 14 complete outer source/build processes.
+It completed in 37.92 seconds under continuous resource supervision, with
+168,935,424 peak allocated output bytes and no resource violation.
+
+The source-only plan had estimated 45 units. The new source crossed a partition
+boundary, so the actual count is 46. The earlier auxiliary readback rejection
+of that outdated estimate remains a separate record; neither the HIA source nor
+the formal numerical producers changed. These are build results. The complete
+logical-operator numerical and ownership gate has its own execution record.
+
 Run a full build from a complete original2414 parent with fresh output:
 
 ```sh
