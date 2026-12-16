@@ -1,5 +1,46 @@
 # HeptaTorch
 
+## Current integration status (2026-12-16)
+
+The current continuation keeps full PyTorch acceptance at **HOLD**: **0/2590
+public native declarations, 0/688 derivative declarations, and 0/17 complete
+subsystems** are qualified under the full acceptance contract. Internal HIA
+function totals and dedicated native test populations are recorded separately.
+
+The **2454-function explicit F32 wire image** has now passed the original
+**720-graph population in each of four immutable execution modes**. Across the
+four independent jobs, this is 2,880 actual graph executions, 17,280 committed
+native backward operations, 8,640 rolled-back backward requests, and 51,840
+complete lifetime phases. Each mode used a fresh reference process, complete
+physical replay, and the original changed-gradient rejection control. The
+[same-image four-mode record](reports/f32_explicit_wire_modes_v1/success49853788745/complete-four-mode-facts.json)
+binds the exact source, native executable, full logs, and finalized artifacts.
+These results apply to the explicit 60012-v1-action1 interface.
+
+The **25-function native dtype property image** also passed its complete
+property runtime: 688,976 native foreign calls, comprising 592,576 inherited
+calls and 96,400 new property calls. All 329 property observations include the
+280 returned values and 49 complete errors. Its independent reader replays this
+same population and is not counted as additional execution. The
+[complete property result](reports/dtype_properties_runtime_v1/success49856551390/facts.json)
+keeps the public Python dtype object layer unqualified until that separate
+implementation and lifetime suite pass.
+
+The corrected **2468** and **2469** combined images each completed two independent
+44-unit cold builds. The
+[2468 cold record](reports/nested_options_int32_public_ad_direct_layout_compare_bitwise_v1/success49818327899/facts.json)
+and [2469 cold record](reports/union2469_bitwise_family_v1/cold-success49818328009/facts.json)
+establish construction and complete source admission; application numerical
+qualification remains a separate gate.
+
+The canonical leaf-handle fix has dedicated **2440 paired** and **2483 binary
+family** workflows. Their results must be obtained on their own executables;
+the earlier successes above do not qualify the successor images. The full
+3104-case typed receiver, 2483 reduction families, and public dtype object layer
+are being integrated independently. The
+[root evidence review](reports/integration_actual_20261216_28h/root-review.json)
+records the exact scope of the completed runs.
+
 ## Combined native triangular writes and true views (2026-12-15)
 
 The **2350-function HIA candidate** now cold-builds twice from the exact retained
