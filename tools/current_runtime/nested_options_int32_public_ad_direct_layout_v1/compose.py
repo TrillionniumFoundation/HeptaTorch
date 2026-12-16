@@ -66,12 +66,12 @@ MODULES = {
         "sha256": "36169e793b51de035f2589c15d5a144b0333d9f15070ec42e313eae0838e6e57"
     },
     "typed_triangle60011_direct_layout_v1/source-edits.json": {
-        "bytes": 30487,
-        "sha256": "99a6a2af8a4d82b9234bdb9dfd89d722896e7c047d2a99aa8f1737ed643cd2b4"
+        "bytes": 57886,
+        "sha256": "afd5a463b75798e362d9bdec69e62b2dc9bdf02c807e1a80433194a82df01c7e"
     },
     "typed_triangle60011_direct_layout_v1/patch.py": {
-        "bytes": 31295,
-        "sha256": "bcb554d5abd051f3d043dc72e8a2db6af42da64d228c1f1e31461ab235d986ee"
+        "bytes": 38249,
+        "sha256": "0176571bd3d81c2fc9ac74348387e849b2a343994356c9dc663112637c385853"
     },
     "typed_triangle60011_direct_layout_v1/README.md": {
         "bytes": 6537,
@@ -181,6 +181,20 @@ def check_sources():
          and not extension["native_built"] and not extension["native_executed"]
          and not extension["runtime_qualified"],
          "all complete nine original-function and twelve clone inverses, without native execution")
+    frozen_source_framing = extension["complete_frozen_HIA_source_framing"]
+    need(frozen_source_framing["schema"] == "heptatorch.typed-direct-layout.frozen-source-framing.v1"
+         and frozen_source_framing["complete_pinned_inputs"] == 19
+         and frozen_source_framing["HIA_inputs"] == len(frozen_source_framing["sources"]) == 11
+         and frozen_source_framing["other_complete_inputs"] == 8
+         and frozen_source_framing["exact_frozen_range_inputs"] == 4
+         and frozen_source_framing["strict_original_parser_inputs"] == 7
+         and frozen_source_framing["whole_source_inverses"]
+         and frozen_source_framing["original_strict_aggregate_parser_unchanged"]
+         and frozen_source_framing["original_function_bytes_changed"] is False
+         and all(row["whole_source_inverse"] and row["original_strict_parser_unchanged"]
+                 and row["all_original_function_bytes_unchanged"]
+                 for row in frozen_source_framing["sources"].values()),
+         "all frozen headers, declarations, function bodies and separators retain exact source coverage")
     for report, key in ((previous, "inputs"), (extension, "complete_inputs")):
         for path, fact in report[key].items():
             capture(path, fact)
@@ -192,6 +206,7 @@ def check_sources():
         functions=FUNCTIONS, parent_functions=PARENT_FUNCTIONS,
         complete_original_acquire2440_source_controls=previous,
         complete_direct_layout_source_controls=extension,
+        complete_frozen_HIA_source_framing=frozen_source_framing,
         changed_parent_functions=list(CHANGED), added_functions=list(ADDED),
         complete_original2440_source_inverse_still_required=True,
         complete_original_clone_planner_and_Owner10_19_preserved=True,
@@ -349,6 +364,11 @@ def compose(parent, parent_admission):
                  if re.search(rb'const\(\) \{"value":4088\}', body)]
     need(not family and not selectors, "no session-family selector reintroduced")
     static = check_sources()
+    need(canonical(extension["complete_frozen_HIA_source_framing"]) ==
+             canonical(static["complete_frozen_HIA_source_framing"])
+         and extension["complete_Owner_support"]["complete_source_framing"] ==
+             extension["complete_frozen_HIA_source_framing"]["sources"]["integrated_is_set_to1317_v1/owners.hepta"],
+         "independent complete frozen input and Owner framing checks agree")
     for path, fact in static["inputs"].items():
         capture(path, fact)
     old_required = original["required_same_image_tests"]
@@ -385,6 +405,7 @@ def compose(parent, parent_admission):
         parent_functions=PARENT_FUNCTIONS, parent=identity(raw),
         complete_original_acquire2440_source_admission=original,
         complete_direct_layout_source_admission=extension,
+        complete_frozen_HIA_source_framing=extension["complete_frozen_HIA_source_framing"],
         complete_original2440_and_every_ancestor_constructor_reexecuted=True,
         complete_original2440_admission_equal_without_omitting_fields=True,
         complete_parent_inverse=True, complete_parent_inverse_identity=identity(inverse),

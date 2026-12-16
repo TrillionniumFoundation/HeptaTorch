@@ -41,7 +41,7 @@ The original clone capacity planner, all four private binary-layout helpers, Int
 
 The cold driver is a **whole41502-byte parent builder** derivation through15 explicit edits, including complete original source stages and two fresh independent builds. Its current complete body is43772 bytes / SHA256 `7d8a6b59ca7fe1aaaa5160862c35691d93278a1202508c7c92770219ada87c2a`.
 
-The binding derives the **whole61104-byte parent reader** through29 explicit edits. Its complete current body is74035 bytes / SHA256 `6ce2497a20dc9e337c53ed303e2729de2db056cf3c5c2fc467c292f81def59a6`. Both positioned and actual global inverses restore the whole parent. The thirteen original source/process/artifact helper definitions remain byte-identical.
+The binding derives the **whole61104-byte parent reader** through29 explicit edits. Its complete current body is74337 bytes / SHA256 `8127e2dcf8e3b110482981b002b275bc3945189094718c1897cb91f7f53a4726`. Both positioned and actual global inverses restore the whole parent. The thirteen original source/process/artifact helper definitions remain byte-identical.
 
 The artifact API remains:
 
@@ -64,9 +64,19 @@ Every final planner unit is independently derived from the complete source and b
 
 `.github/workflows/hia-nested-options-int32-public-ad-direct-layout.yml` preserves the complete original205972-byte acquire workflow through28 exact edits. Its whole inverse is in `workflow-edits.json`.
 
-All1420 original source/cold assertions remain, with explicit intermediate-source bindings for the parent and new current checks for2461. The resulting workflow has1615 assertion statements and153 explicit pin entries covering148 distinct files. All140 original entries covering135 distinct files remain unchanged; thirteen new files are added. It retains the pinned compiler, input32/image16 linkers, original six source refusal controls, seven clone controls, all21561 allocator scalar checks, source/process/artifact validation, full archive readback and finalized upload identity. All required source, workflow and historical diagnostic directories remain in checkout and archive closure.
+All1420 original source/cold assertions remain, with explicit intermediate-source bindings for the parent and new current checks for2461. The resulting workflow has1647 assertion statements and153 explicit pin entries covering148 distinct files. All140 original entries covering135 distinct files remain unchanged; thirteen new files are added. It retains the pinned compiler, input32/image16 linkers, original six source refusal controls, seven clone controls, all21561 allocator scalar checks, source/process/artifact validation, full archive readback and finalized upload identity. All required source, workflow and historical diagnostic directories remain in checkout and archive closure.
 
 The new preflight has exactly five Python producers, seventeen fixed input pins and the original thirteen whole helper comparisons. It imports and compares the complete original parent preflight; the full historical source-control and allocator tests are executed by the inherited workflow before the new layer.
+
+## Exact frozen-source framing correction
+
+The first CI run,49725874207/job153180131989 at commit4fd29d067f5d5fbbe170a93daf3b0b198c80edde, failed in source preflight before compiler or native execution. The unchanged strict aggregate parser rejected an original one-byte LF between complete functions in `typed_backward_leaf_v1/kernels.hepta`. The complete official failure log is115773 bytes / SHA256 `f1b7f6d4fe90ad9c0ec01b3dbe52f7b64a13754e21ee96ed3af71270479fa24a`. Its finalized artifact16965946830 is1693470890 bytes / SHA256 `a95f5147bc6719908719b0572ccc2c97693438708bfb423585edff7a1d587c0f`; that failed run remains a failure.
+
+All19 frozen native-source inputs have been audited. Seven of the eleven HIA inputs already satisfy the original parser. Four need explicit frozen framing: the leaf and chain kernel files each contain fourteen exact LF separators, the Owner unit has its complete1705-byte header/exports/nineteen external declarations, and the RNG unit has its complete153-byte header/exports. The source ledger records every full function range, body identity and intervening byte for those four files.
+
+The correction checks each complete function with the unchanged strict parser, checks the concatenated complete function stream, and restores every exact original framing byte to reproduce the whole original file. All eleven whole input identities and their complete coverage are required. It leaves the two new native HIA files, the original strict aggregate parser, all thirty native replacement/addition bodies and all prior inverse predicates unchanged. Owner ten-definition/nineteen-import body and ABI checks remain mandatory. The binder and workflow independently require the same full framing proof.
+
+These corrections are source-admission changes. The new corrected run must establish Python preflight and cold compilation; no native or numerical success is inferred from this source review.
 
 ## Qualification boundary
 

@@ -84,8 +84,8 @@ FRAGMENTS = {
         "sha256": "36169e793b51de035f2589c15d5a144b0333d9f15070ec42e313eae0838e6e57"
     },
     "source-edits.json": {
-        "bytes": 30487,
-        "sha256": "99a6a2af8a4d82b9234bdb9dfd89d722896e7c047d2a99aa8f1737ed643cd2b4"
+        "bytes": 57886,
+        "sha256": "afd5a463b75798e362d9bdec69e62b2dc9bdf02c807e1a80433194a82df01c7e"
     }
 }
 MODULES = {
@@ -322,14 +322,95 @@ def rename(raw, old, new):
     return replace(raw, ("fn " + old + "(").encode(), ("fn " + new + "(").encode())
 
 
-def fixed_originals(raws, parser):
+def frozen_functions(raw, relative, parser, layouts):
+    """Recover exact frozen bodies while retaining every original framing byte."""
+    need(type(raw) is bytes and type(relative) is str and relative in layouts,
+         "one declared whole frozen HIA input")
+    declared = layouts[relative]
+    fact = identity(raw)
+    pin = MODULES["tools/current_runtime/" + relative]
+    need(fact == declared["whole"] and all(fact[k] == v for k, v in pin.items()),
+         "whole frozen input and original module identity: " + relative)
+    if declared["mode"] == "strict_original_parser":
+        need(set(declared) == {"mode", "whole", "functions", "canonical", "prefix", "suffix"},
+             "complete strict-parser framing record")
+        bodies = parser.functions(raw)
+        canonical = b"".join(bodies.values())
+        prefix, suffix = declared["prefix"].encode(), declared["suffix"].encode()
+        need(prefix + canonical + suffix == raw,
+             "complete original strict input including exact original header")
+        framing_bytes = len(prefix) + len(suffix)
+    else:
+        need(declared["mode"] == "exact_frozen_ranges"
+             and set(declared) == {"mode", "whole", "functions", "canonical",
+                                  "function_ranges", "separators"}
+             and type(declared["function_ranges"]) is list
+             and type(declared["separators"]) is list
+             and len(declared["function_ranges"]) == declared["functions"]
+             and len(declared["separators"]) == declared["functions"] + 1,
+             "complete fixed function ranges and every intervening byte")
+        bodies, pieces, position, framing_bytes = {}, [], 0, 0
+        for index, row in enumerate(declared["function_ranges"]):
+            gap = declared["separators"][index]
+            need(set(gap) == {"begin", "end", "text"}
+                 and type(gap["begin"]) is int and type(gap["end"]) is int
+                 and type(gap["text"]) is str
+                 and gap["begin"] == position and gap["end"] == row["begin"]
+                 and position <= gap["end"] <= len(raw),
+                 "exact original framing interval")
+            separator = gap["text"].encode()
+            need(raw[position:gap["end"]] == separator
+                 and len(separator) == gap["end"] - position,
+                 "all original header, exports, external declarations or separators retained")
+            pieces.append(separator)
+            framing_bytes += len(separator)
+            need(set(row) == {"name", "begin", "end", "bytes", "sha256"}
+                 and type(row["name"]) is str and row["name"] not in bodies
+                 and type(row["begin"]) is int and type(row["end"]) is int
+                 and 0 <= row["begin"] < row["end"] <= len(raw)
+                 and row["bytes"] == row["end"] - row["begin"],
+                 "ordered complete frozen function interval")
+            body = raw[row["begin"]:row["end"]]
+            need(identity(body) == {key: row[key] for key in ("bytes", "sha256")},
+                 "every byte of each complete frozen function")
+            one = parser.functions(body)
+            need(list(one) == [row["name"]] and one[row["name"]] == body,
+                 "unchanged strict parser admits exactly one complete original function")
+            bodies[row["name"]] = body
+            pieces.append(body)
+            position = row["end"]
+        tail = declared["separators"][-1]
+        need(set(tail) == {"begin", "end", "text"}
+             and type(tail["begin"]) is int and type(tail["end"]) is int
+             and type(tail["text"]) is str
+             and tail["begin"] == position and tail["end"] == len(raw)
+             and raw[position:] == tail["text"].encode(),
+             "complete final source extent and original suffix")
+        pieces.append(tail["text"].encode())
+        framing_bytes += len(pieces[-1])
+        need(b"".join(pieces) == raw,
+             "complete byte-for-byte frozen input inverse with no skipped source bytes")
+        canonical = b"".join(bodies.values())
+        need(parser.functions(canonical) == bodies,
+             "original strict parser admits the complete ordered canonical function stream")
+    need(len(bodies) == declared["functions"]
+         and identity(canonical) == declared["canonical"]
+         and len(canonical) + framing_bytes == len(raw),
+         "every complete original function and exact source-framing census")
+    return bodies, dict(mode=declared["mode"], whole=fact,
+        functions=len(bodies), canonical=identity(canonical), framing_bytes=framing_bytes,
+        whole_source_inverse=True, original_strict_parser_unchanged=True,
+        all_original_function_bytes_unchanged=True)
+
+
+def fixed_originals(raws, parser, framed):
     """Recover whole actual borrowed bodies from complete pinned original producers."""
-    bodies = parser.functions(raws["typed_backward_leaf_v1/kernels.hepta"])
-    bodies.update(parser.functions(raws["typed_backward_chain_v1/kernels.hepta"]))
-    bodies.update(parser.functions(raws["typed_empty_backward_v1/changes.hepta"]))
-    bodies.update(parser.functions(raws["typed_triangle60011_v2/kernels.hepta"]))
-    bodies.update(parser.functions(raws["typed_triangle60011_v2/gateways.hepta"]))
-    bodies.update(parser.functions(raws["typed_triangle60011_direct_v1/changes.hepta"]))
+    bodies = dict(framed["typed_backward_leaf_v1/kernels.hepta"])
+    bodies.update(framed["typed_backward_chain_v1/kernels.hepta"])
+    bodies.update(framed["typed_empty_backward_v1/changes.hepta"])
+    bodies.update(framed["typed_triangle60011_v2/kernels.hepta"])
+    bodies.update(framed["typed_triangle60011_v2/gateways.hepta"])
+    bodies.update(framed["typed_triangle60011_direct_v1/changes.hepta"])
     prior_ledger = json.loads(raws["typed_triangle60011_v2/source-edits.json"])
     for target in ("tt60011_command217", "tt60011_command221"):
         rows = [row for row in prior_ledger["complete_parent_clones"] if row["destination"] == target]
@@ -343,7 +424,7 @@ def fixed_originals(raws, parser):
              "complete fixed original version3 command inverse")
         bodies[target] = current
 
-    base = parser.functions(raws["tensor_unified_leaf_where1524_v1/runtime-inactive.hepta"])
+    base = framed["tensor_unified_leaf_where1524_v1/runtime-inactive.hepta"]
     need(len(base) == 1524, "all frozen original1524 functions present")
     retained = rename(base["retained_publish_original"], "retained_publish_original", "tb220_retained_publish")
     retained = replace(retained, b'"function":"valid"', b'"function":"tb220_gradient_valid"')
@@ -367,7 +448,7 @@ def fixed_originals(raws, parser):
          "whole original public-count decrement and final graph collection retained")
     bodies["tb220_drop_gradient"] = current_drop
 
-    empty = parser.functions(raws["typed_empty_backward_v1/kernels.hepta"])["te_empty_output"]
+    empty = framed["typed_empty_backward_v1/kernels.hepta"]["te_empty_output"]
     expanded = (b'  te_zero:u64 = const() {"value":0}\n'
                 b'  te_is_zero:bool = compare.eq(av74,te_zero)\n'
                 b'  te_factor:u64 = select(te_is_zero,av67,av74)\n'
@@ -415,7 +496,31 @@ def prepare():
     parent_path = "tools/current_runtime/nested_options_int32_public_ad_acquire_v1/compose.py"
     need(ledger["required_complete_parent_constructor"] == dict(path=parent_path, **MODULES[parent_path]),
          "complete fixed acquire2440 constructor identity")
-    originals = fixed_originals(raws, parser)
+    framing = ledger["complete_frozen_HIA_source_framing"]
+    parser_path = "tools/current_runtime/dual_autograd_v1/compose.py"
+    need(framing["schema"] == "heptatorch.typed-direct-layout.frozen-source-framing.v1"
+         and framing["complete_pinned_inputs"] == len(raws) == 19
+         and framing["HIA_inputs"] == 11 and framing["other_complete_inputs"] == 8
+         and framing["exact_frozen_range_inputs"] == 4
+         and framing["original_strict_parser"] == dict(path=parser_path, **MODULES[parser_path])
+         and framing["original_strict_aggregate_parser_unchanged"] is True
+         and framing["original_function_bytes_changed"] is False
+         and set(framing["sources"]) == {name for name in raws if name.endswith(".hepta")},
+         "all19 complete inputs and all11 exact frozen HIA source layouts")
+    framed, framing_proofs = {}, {}
+    for relative, layout in framing["sources"].items():
+        framed[relative], framing_proofs[relative] = frozen_functions(
+            raws[relative], relative, parser, framing["sources"])
+    need(sum(row["mode"] == "exact_frozen_ranges" for row in framing_proofs.values()) == 4
+         and sum(row["mode"] == "strict_original_parser" for row in framing_proofs.values()) == 7,
+         "four explicit frozen fragment layouts and seven unchanged strict-parser inputs")
+    framing_proof = dict(schema=framing["schema"],
+        complete_pinned_inputs=19, HIA_inputs=11, other_complete_inputs=8,
+        exact_frozen_range_inputs=4, strict_original_parser_inputs=7,
+        original_strict_parser=framing["original_strict_parser"], sources=framing_proofs,
+        whole_source_inverses=True, original_strict_aggregate_parser_unchanged=True,
+        original_function_bytes_changed=False)
+    originals = fixed_originals(raws, parser, framed)
     inverse_proofs, clone_proofs = {}, {}
     need([row["name"] for row in ledger["complete_function_inverses"]] == list(CHANGED),
          "each changed body has one ordered whole-source inverse")
@@ -488,17 +593,18 @@ def prepare():
          "actual locked Torch layout observations are distinct from new native qualification")
     for path, fact in inputs.items():
         need(identity(read(path)) == fact, "all complete source inputs unchanged")
-    return inputs, capture, parser, ssa, audit, changed, additions, originals, ledger, inverse_proofs, clone_proofs
+    return inputs, capture, parser, ssa, audit, changed, additions, originals, ledger, inverse_proofs, clone_proofs, framing_proof
 
 
 def check_sources():
-    inputs, capture, parser, ssa, audit, changed, added, originals, ledger, inverse_proofs, clone_proofs = prepare()
+    inputs, capture, parser, ssa, audit, changed, added, originals, ledger, inverse_proofs, clone_proofs, framing_proof = prepare()
     capture(HERE / "patch.py")
     return dict(schema="heptatorch.typed-triangle60011-direct-layout.source-preflight.v1",
         status="PASS_COMPLETE2461_DIRECT_LAYOUT_SOURCE_INVERSES",
         functions=FUNCTIONS, parent_functions=PARENT_FUNCTIONS,
         changed_functions=list(CHANGED), added_functions=list(ADDED),
         complete_function_inverses=inverse_proofs, complete_parent_clones=clone_proofs,
+        complete_frozen_HIA_source_framing=framing_proof,
         complete_original_backward_regions=ledger["preserved_original_backward_regions"],
         complete_inputs=inputs, contract=ledger["contract"], whole_final_parent_and_call_audit_executed=False,
         source_only=True, Python_source_preflight_executed=True,
@@ -507,7 +613,12 @@ def check_sources():
 
 
 def owner_support(before, after, raw, parser):
-    definitions = parser.functions(raw)
+    ledger_raw = read(HERE / "source-edits.json")
+    need(identity(ledger_raw) == FRAGMENTS["source-edits.json"],
+         "complete fixed source-framing ledger for original Owner unit")
+    layouts = json.loads(ledger_raw)["complete_frozen_HIA_source_framing"]["sources"]
+    definitions, framing = frozen_functions(raw,
+        "integrated_is_set_to1317_v1/owners.hepta", parser, layouts)
     imports = list(re.finditer(rb"^fn (\w+)\([^\n]* external\(\)$", raw, re.M))
     need(len(definitions) == 10 and len(imports) == 19,
          "all10 frozen Owner bodies and all19 real aggregate imports")
@@ -520,7 +631,8 @@ def owner_support(before, after, raw, parser):
              "whole real Owner import body and ABI retained: " + name)
         imported[name] = identity(after[name])
     return dict(unit=identity(raw), definitions={name: identity(body) for name, body in definitions.items()},
-                aggregate_imports=imported, whole_transaction_unit_unchanged=True)
+                aggregate_imports=imported, complete_source_framing=framing,
+                whole_transaction_unit_unchanged=True)
 
 
 def apply(parent, whole_parent_identity):
@@ -532,7 +644,7 @@ def apply(parent, whole_parent_identity):
          and whole_parent_identity["sha256"] == PARENT_SHA
          and identity(parent) == whole_parent_identity,
          "exact actual complete acquire2440 parent required")
-    inputs, capture, parser, ssa, audit, changed, added, originals, ledger, inverse_proofs, clone_proofs = prepare()
+    inputs, capture, parser, ssa, audit, changed, added, originals, ledger, inverse_proofs, clone_proofs, framing_proof = prepare()
     before = parser.functions(parent)
     need(len(before) == PARENT_FUNCTIONS and HEADER + b"".join(before.values()) == parent
          and not set(ADDED).intersection(before)
@@ -594,6 +706,7 @@ def apply(parent, whole_parent_identity):
         changed_parent_functions=list(CHANGED), added_functions=list(ADDED),
         unchanged_parent_functions=PARENT_FUNCTIONS - len(CHANGED),
         complete_function_inverses=inverse_proofs, complete_parent_clones=clone_proofs,
+        complete_frozen_HIA_source_framing=framing_proof,
         complete_original_backward_regions=ledger["preserved_original_backward_regions"],
         retained_complete_native_policies=retained, complete_Owner_support=owners,
         complete_native_call_audit=calls, complete_direct_dependencies=dependencies,

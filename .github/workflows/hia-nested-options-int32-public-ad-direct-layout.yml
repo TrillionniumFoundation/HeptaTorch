@@ -399,15 +399,15 @@ jobs:
           import hashlib
           from pathlib import Path
           pins = {
-              "tools/current_runtime/nested_options_int32_public_ad_direct_layout_v1/compose.py": "a5077be00724e75c0e7c500012fc3fb49bc178a5dcd6bff8e41e230a53f0fa77",
+              "tools/current_runtime/nested_options_int32_public_ad_direct_layout_v1/compose.py": "ce87cd2d5a4ff8c9f9687cd9a40ee346a0262fa6a2e1f367af75b05b282c29d3",
               "tools/current_runtime/nested_options_int32_public_ad_direct_layout_v1/derive.py": "c459e09950b51921c57c05a43415a3ca984e6d816441b45448dc165a82309035",
               "tools/current_runtime/nested_options_int32_public_ad_direct_layout_v1/build.py": "483e21adf6143eca6325c8284c3b0a75e7e705cc695fbc2d69b213d4ed143489",
-              "tests/nested_options_int32_public_ad_direct_layout_v1/binding.py": "18005326657047c210f6e9142f47b79481d9abb87950dfd1fa5231fb470674cf",
-              "tests/nested_options_int32_public_ad_direct_layout_v1/preflight.py": "16dcd3e81e65586b65e7de28ba4df45cfc55aaa68080069ab35d0a42fa3e0f1e",
+              "tests/nested_options_int32_public_ad_direct_layout_v1/binding.py": "42b59c2c83313ead9145ef8e504d83c4f3962e56d2d35696cccd9b9e8a1a273d",
+              "tests/nested_options_int32_public_ad_direct_layout_v1/preflight.py": "fda9d10d1ac4b7483cbb20f43a1268a2be12742e48ba04ca3de3c5a8c504dd64",
               "tools/current_runtime/typed_triangle60011_direct_layout_v1/kernels.hepta": "b34c4a6ba5fe8ccfbe38506bac2783f24ab71fcbcc25e3652e0975c145868f95",
               "tools/current_runtime/typed_triangle60011_direct_layout_v1/changes.hepta": "36169e793b51de035f2589c15d5a144b0333d9f15070ec42e313eae0838e6e57",
-              "tools/current_runtime/typed_triangle60011_direct_layout_v1/source-edits.json": "99a6a2af8a4d82b9234bdb9dfd89d722896e7c047d2a99aa8f1737ed643cd2b4",
-              "tools/current_runtime/typed_triangle60011_direct_layout_v1/patch.py": "bcb554d5abd051f3d043dc72e8a2db6af42da64d228c1f1e31461ab235d986ee",
+              "tools/current_runtime/typed_triangle60011_direct_layout_v1/source-edits.json": "afd5a463b75798e362d9bdec69e62b2dc9bdf02c807e1a80433194a82df01c7e",
+              "tools/current_runtime/typed_triangle60011_direct_layout_v1/patch.py": "0176571bd3d81c2fc9ac74348387e849b2a343994356c9dc663112637c385853",
               "tools/current_runtime/typed_triangle60011_direct_layout_v1/README.md": "494579096e7e1fbffba7fb413cc0007ec041515e3fdd0fa98ef65d99d0b2350b",
               ".github/workflows/hia-nested-options-int32-public-ad-acquire.yml": "5f1da438c66fd95784dec3d9d2d62abb1905bc40a8931fcf7a09a4ec4372e205",
               "tests/typed_triangle60011_layout_probe_v1/observe.py": "5e6f6d14bfcfbec4ba90ae92110bd12a2901e4299804894ea34667f2d4726afc",
@@ -2223,6 +2223,58 @@ jobs:
           direct_rng = Path("tools/current_runtime/integrated_is_set_to1317_v1/rng03.hepta").read_bytes()
           assert direct_calls.audit(direct_layout_after, direct_calls.functions(direct_rng)) == direct_extension["complete_native_call_audit"]
           assert direct_extension["complete_native_call_audit"] == direct_layout_union["complete_native_call_audit"]
+          direct_framing = direct_extension["complete_frozen_HIA_source_framing"]
+          assert direct_framing == direct_layout_union["complete_frozen_HIA_source_framing"]
+          assert direct_framing == direct_layout_preflight["complete_frozen_HIA_source_framing"]
+          assert direct_framing == direct_layout_union["complete_static_preflight"]["complete_frozen_HIA_source_framing"]
+          assert direct_framing["schema"] == "heptatorch.typed-direct-layout.frozen-source-framing.v1"
+          assert direct_framing["complete_pinned_inputs"] == 19
+          assert direct_framing["HIA_inputs"] == len(direct_framing["sources"]) == 11
+          assert direct_framing["other_complete_inputs"] == 8
+          assert direct_framing["exact_frozen_range_inputs"] == 4 and direct_framing["strict_original_parser_inputs"] == 7
+          assert direct_framing["whole_source_inverses"] and direct_framing["original_strict_aggregate_parser_unchanged"]
+          assert direct_framing["original_function_bytes_changed"] is False
+          direct_framing_ledger = direct_layout_ledger["complete_frozen_HIA_source_framing"]
+          assert set(direct_framing["sources"]) == set(direct_framing_ledger["sources"])
+          assert direct_framing["original_strict_parser"] == direct_framing_ledger["original_strict_parser"]
+          direct_strict_path = Path(direct_framing["original_strict_parser"]["path"])
+          assert whole_identity(direct_strict_path.read_bytes()) == {key: direct_framing["original_strict_parser"][key] for key in ("bytes","sha256")}
+          for direct_relative, direct_frame in direct_framing["sources"].items():
+              direct_original = (Path("tools/current_runtime") / direct_relative).read_bytes()
+              direct_declared = direct_framing_ledger["sources"][direct_relative]
+              assert whole_identity(direct_original) == direct_frame["whole"] == direct_declared["whole"]
+              assert direct_frame["whole_source_inverse"] and direct_frame["all_original_function_bytes_unchanged"]
+              assert direct_frame["original_strict_parser_unchanged"] and direct_frame["mode"] == direct_declared["mode"]
+              if direct_frame["mode"] == "strict_original_parser":
+                  direct_original_functions = direct_primitives.functions(direct_original)
+                  direct_canonical = b"".join(direct_original_functions.values())
+                  assert direct_declared["prefix"].encode() + direct_canonical + direct_declared["suffix"].encode() == direct_original
+              else:
+                  assert direct_frame["mode"] == "exact_frozen_ranges"
+                  direct_parts, direct_original_functions, direct_position = [], {}, 0
+                  assert len(direct_declared["separators"]) == len(direct_declared["function_ranges"]) + 1
+                  for direct_i, direct_row in enumerate(direct_declared["function_ranges"]):
+                      direct_gap = direct_declared["separators"][direct_i]
+                      assert direct_gap["begin"] == direct_position and direct_gap["end"] == direct_row["begin"]
+                      assert direct_original[direct_position:direct_gap["end"]] == direct_gap["text"].encode()
+                      direct_body = direct_original[direct_row["begin"]:direct_row["end"]]
+                      assert whole_identity(direct_body) == {key: direct_row[key] for key in ("bytes","sha256")}
+                      assert direct_primitives.functions(direct_body) == {direct_row["name"]:direct_body}
+                      assert direct_row["name"] not in direct_original_functions
+                      direct_original_functions[direct_row["name"]] = direct_body
+                      direct_parts.extend((direct_gap["text"].encode(),direct_body))
+                      direct_position = direct_row["end"]
+                  direct_tail = direct_declared["separators"][-1]
+                  assert direct_tail["begin"] == direct_position and direct_tail["end"] == len(direct_original)
+                  assert direct_original[direct_position:] == direct_tail["text"].encode()
+                  direct_parts.append(direct_tail["text"].encode())
+                  assert b"".join(direct_parts) == direct_original
+                  direct_canonical = b"".join(direct_original_functions.values())
+                  assert direct_primitives.functions(direct_canonical) == direct_original_functions
+              assert len(direct_original_functions) == direct_frame["functions"] == direct_declared["functions"]
+              assert whole_identity(direct_canonical) == direct_frame["canonical"] == direct_declared["canonical"]
+              assert len(direct_canonical) + direct_frame["framing_bytes"] == len(direct_original)
+          assert direct_owners["complete_source_framing"] == direct_framing["sources"]["integrated_is_set_to1317_v1/owners.hepta"]
           assert direct_layout_union["no_session_family_selector"]
           assert direct_layout_union["selector_census"] == dict(functions=2461,family_callees={},selector_offset_functions=[])
           direct_contract = direct_extension["native_contract"]
@@ -2294,7 +2346,7 @@ jobs:
           assert direct_layout_preflight["complete_binding_derivation"] == artifact_inverse["int32_public_ad_direct_layout_binding_derivation"]
           assert len(direct_layout_preflight["complete_binding_derivation"]["explicit_edits"]) == 29
           assert direct_layout_preflight["complete_binding_derivation"]["original_sha256"] == "8201e7d5565f3f9ba92cee6d3e72727527593616ada155772dab732374460359"
-          assert direct_layout_preflight["complete_binding_derivation"]["derived_sha256"] == "6ce2497a20dc9e337c53ed303e2729de2db056cf3c5c2fc467c292f81def59a6"
+          assert direct_layout_preflight["complete_binding_derivation"]["derived_sha256"] == "8127e2dcf8e3b110482981b002b275bc3945189094718c1897cb91f7f53a4726"
           assert direct_layout_preflight["complete_original_helper_definition_count"] == len(direct_layout_preflight["complete_original_helper_definitions"]) == 13
           assert direct_layout_preflight["complete_original1420_workflow_inverse"]["whole_original_workflow_inverse"]
           assert direct_layout_preflight["complete_original1420_workflow_inverse"]["original_assertion_count"] == 1420

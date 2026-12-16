@@ -20,10 +20,10 @@ OWN = [
     "tests/nested_options_int32_public_ad_direct_layout_v1/preflight.py"
 ]
 PINS = {
-    "tools/current_runtime/nested_options_int32_public_ad_direct_layout_v1/compose.py": "a5077be00724e75c0e7c500012fc3fb49bc178a5dcd6bff8e41e230a53f0fa77",
+    "tools/current_runtime/nested_options_int32_public_ad_direct_layout_v1/compose.py": "ce87cd2d5a4ff8c9f9687cd9a40ee346a0262fa6a2e1f367af75b05b282c29d3",
     "tools/current_runtime/nested_options_int32_public_ad_direct_layout_v1/derive.py": "c459e09950b51921c57c05a43415a3ca984e6d816441b45448dc165a82309035",
     "tools/current_runtime/nested_options_int32_public_ad_direct_layout_v1/build.py": "483e21adf6143eca6325c8284c3b0a75e7e705cc695fbc2d69b213d4ed143489",
-    "tests/nested_options_int32_public_ad_direct_layout_v1/binding.py": "18005326657047c210f6e9142f47b79481d9abb87950dfd1fa5231fb470674cf",
+    "tests/nested_options_int32_public_ad_direct_layout_v1/binding.py": "42b59c2c83313ead9145ef8e504d83c4f3962e56d2d35696cccd9b9e8a1a273d",
     "tools/current_runtime/nested_options_int32_public_ad_acquire_v1/compose.py": "e91b5cdd3e4915b5bdfd246296977c72c4b664c81dda9ef672914c1b5b38c303",
     "tools/current_runtime/nested_options_int32_public_ad_acquire_v1/derive.py": "37c9c2357a987fecdba6b74089be982b47b1b69c988f38f26a33762e7b381a9e",
     "tools/current_runtime/nested_options_int32_public_ad_acquire_v1/build.py": "2f8c0e9c21c6ac36454c1d9d210785ff8d78d2c33b0331fbc9a14230c3319313",
@@ -31,8 +31,8 @@ PINS = {
     "tests/nested_options_int32_public_ad_acquire_v1/preflight.py": "56456c8991a9a6c3faddfe99d5bc3d7919cb20e1d97c7488848b0957329189ef",
     "tools/current_runtime/typed_triangle60011_direct_layout_v1/kernels.hepta": "b34c4a6ba5fe8ccfbe38506bac2783f24ab71fcbcc25e3652e0975c145868f95",
     "tools/current_runtime/typed_triangle60011_direct_layout_v1/changes.hepta": "36169e793b51de035f2589c15d5a144b0333d9f15070ec42e313eae0838e6e57",
-    "tools/current_runtime/typed_triangle60011_direct_layout_v1/source-edits.json": "99a6a2af8a4d82b9234bdb9dfd89d722896e7c047d2a99aa8f1737ed643cd2b4",
-    "tools/current_runtime/typed_triangle60011_direct_layout_v1/patch.py": "bcb554d5abd051f3d043dc72e8a2db6af42da64d228c1f1e31461ab235d986ee",
+    "tools/current_runtime/typed_triangle60011_direct_layout_v1/source-edits.json": "afd5a463b75798e362d9bdec69e62b2dc9bdf02c807e1a80433194a82df01c7e",
+    "tools/current_runtime/typed_triangle60011_direct_layout_v1/patch.py": "0176571bd3d81c2fc9ac74348387e849b2a343994356c9dc663112637c385853",
     "tools/current_runtime/typed_triangle60011_direct_layout_v1/README.md": "494579096e7e1fbffba7fb413cc0007ec041515e3fdd0fa98ef65d99d0b2350b",
     ".github/workflows/hia-nested-options-int32-public-ad-acquire.yml": "5f1da438c66fd95784dec3d9d2d62abb1905bc40a8931fcf7a09a4ec4372e205",
     "tests/typed_triangle60011_layout_probe_v1/observe.py": "5e6f6d14bfcfbec4ba90ae92110bd12a2901e4299804894ea34667f2d4726afc",
@@ -239,6 +239,22 @@ def main():
          and extension["source_only"] and not extension["native_built"]
          and not extension["native_executed"] and not extension["runtime_qualified"],
          "all30 whole authored/derived bodies with exact nine parent and twelve complete-clone inverses")
+    frozen_source_framing = extension["complete_frozen_HIA_source_framing"]
+    need(frozen_source_framing["schema"] == "heptatorch.typed-direct-layout.frozen-source-framing.v1"
+         and frozen_source_framing["complete_pinned_inputs"] == 19
+         and frozen_source_framing["HIA_inputs"] == len(frozen_source_framing["sources"]) == 11
+         and frozen_source_framing["other_complete_inputs"] == 8
+         and frozen_source_framing["exact_frozen_range_inputs"] == 4
+         and frozen_source_framing["strict_original_parser_inputs"] == 7
+         and frozen_source_framing["whole_source_inverses"]
+         and frozen_source_framing["original_strict_aggregate_parser_unchanged"]
+         and frozen_source_framing["original_function_bytes_changed"] is False
+         and all(row["whole_source_inverse"] and row["original_strict_parser_unchanged"]
+                 and row["all_original_function_bytes_unchanged"]
+                 for row in frozen_source_framing["sources"].values()),
+         "all frozen headers, declarations, function bodies and separators retain exact source coverage")
+    need(frozen_source_framing == static["complete_frozen_HIA_source_framing"],
+         "complete receiving composer preserves the same exact frozen-input proof")
     contract = extension["contract"]
     need(contract == static["native_contract"]
          and contract["leaf_enable_opcode"] == 202 and contract["leaf_enable_version"] == 1
@@ -287,8 +303,8 @@ def main():
          "all original builder bytes and its whole derivation preserved")
     binding = load(HERE / "binding.py", "direct_layout2461_whole_artifact_reader")
     inverse = binding.BINDING_DERIVATION
-    need(identity(binding._derived) == dict(bytes=74035,
-             sha256="6ce2497a20dc9e337c53ed303e2729de2db056cf3c5c2fc467c292f81def59a6")
+    need(identity(binding._derived) == dict(bytes=74337,
+             sha256="8127e2dcf8e3b110482981b002b275bc3945189094718c1897cb91f7f53a4726")
          and identity(binding._original_bytes) == dict(bytes=61104,
              sha256="8201e7d5565f3f9ba92cee6d3e72727527593616ada155772dab732374460359")
          and binding._inverse == binding._original_bytes
@@ -343,6 +359,7 @@ def main():
         complete_original1420_workflow_inverse=workflow_proof,
         complete_builder_derivation=builder_proof, complete_binding_derivation=inverse,
         complete_native_source_preflight=static,
+        complete_frozen_HIA_source_framing=frozen_source_framing,
         complete_original_helper_definitions=helper_identities, complete_original_helper_definition_count=13,
         original_rejected_source_controls=parent["original_rejected_source_controls"],
         clone_rejected_source_controls=parent["clone_rejected_source_controls"],
