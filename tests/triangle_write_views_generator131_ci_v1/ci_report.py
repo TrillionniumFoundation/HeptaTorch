@@ -23,6 +23,12 @@ def need(ok, rule):
         raise ValueError(rule)
 
 
+def json_bytes(value):
+    """The complete JSON contract preserves every key, sequence and primitive type."""
+    return json.dumps(value, sort_keys=True, separators=(",", ":"),
+                      ensure_ascii=False, allow_nan=False).encode("utf-8")
+
+
 class Reader:
     def __init__(self):
         self.inputs = {}
@@ -103,7 +109,7 @@ def main_check(args, result, reader):
         path = generated / name
         reader.bind(path, dict(bytes=len(expected), sha256=hashlib.sha256(expected).hexdigest()))
         need(path.read_bytes() == expected, "entire explicit CI source regenerates")
-    need(reader.value(generated / "complete-source-inverses.json") == source_inverse,
+    need(json_bytes(reader.value(generated / "complete-source-inverses.json")) == json_bytes(source_inverse),
          "every original whole-source inverse is reproduced")
     coordinator = load(generated / "coordinator.py", "generator131_final_ci_original_outer")
     original, outer_inverse, unused = coordinator.module(repository)

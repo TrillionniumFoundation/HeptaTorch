@@ -26,6 +26,39 @@ def need(ok, message):
         raise ValueError(message)
 
 
+
+def check_json_source_contract(package, inverse):
+    path = HERE / "ci_report.py"
+    raw = path.read_bytes()
+    checker = types.ModuleType("generator131_complete_json_contract_preflight")
+    checker.__file__ = str(path)
+    exec(compile(raw, str(path), "exec", dont_inherit=True, optimize=0), checker.__dict__)
+    serialized = json.loads((package / "complete-source-inverses.json").read_bytes())
+    expected = checker.json_bytes(inverse)
+    need(checker.json_bytes(serialized) == expected, "every complete inverse field survives its actual JSON boundary")
+    need(len(inverse["original_inputs"]) == 11
+         and all(isinstance(pair, tuple) and len(pair) == 2 for pair in inverse["original_inputs"].values()),
+         "all eleven complete source pairs use the declared tuple-to-JSON-array boundary")
+    controls = {}
+    for name in ("changed-input-sha256", "changed-boolean-to-integer", "extra-proof-field"):
+        changed = json.loads(json.dumps(serialized, allow_nan=False))
+        if name == "changed-input-sha256":
+            key = next(iter(changed["original_inputs"]))
+            old = changed["original_inputs"][key][1]
+            changed["original_inputs"][key][1] = ("0" if old[0] != "0" else "1") + old[1:]
+        elif name == "changed-boolean-to-integer":
+            need(changed["original_4035_persistent_frames_preserved"] is True, "original boolean scope claim")
+            changed["original_4035_persistent_frames_preserved"] = 1
+        else:
+            changed["unqualified_extra_field"] = True
+        controls[name] = checker.json_bytes(changed) != expected
+        need(controls[name], "complete canonical JSON rejects " + name)
+    need(path.read_bytes() == raw, "whole final checker source unchanged during source-only admission")
+    return dict(producer=dict(bytes=len(raw), sha256=hashlib.sha256(raw).hexdigest()),
+        complete_contract_sha256=hashlib.sha256(expected).hexdigest(), complete_original_source_pairs=11,
+        actual_serialized_and_regenerated_contracts_equal=True, integrity_controls=controls,
+        all_fields_and_primitive_types_preserved=True, native_or_Torch_executed=False)
+
 def main():
     p = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     p.add_argument("--repository", type=Path, required=True)
@@ -50,6 +83,7 @@ def main():
     generated, inverse = module.derive(repo)
     package = args.output.parent / "preflight-derived-package"
     module.write(repo, package)
+    json_source_contract = check_json_source_contract(package, inverse)
     coordinator = types.ModuleType("generator131_ci_preflight_original_outer")
     coordinator.__file__ = str(package / "coordinator.py")
     exec(compile(generated["coordinator.py"], coordinator.__file__, "exec", dont_inherit=True, optimize=0), coordinator.__dict__)
@@ -85,6 +119,7 @@ def main():
         status="PASS_COMPLETE_ORIGINAL131_SOURCE_INVERSES_AND_WORKFLOW_PREFLIGHT_ONLY", sources=files,
         generated_python_files=len(generated), original_source_inverses=inverse, outer_source_inverse=outer_inverse,
         complete_fixture_archive_and_manifest_inputs=fixture_inputs,
+        complete_JSON_source_inverse_contract=json_source_contract,
         original_entire_pure_block=dict(bytes=len(pure), sha256=hashlib.sha256(pure).hexdigest()),
         workflow=dict(bytes=len(workflow_raw), sha256=hashlib.sha256(workflow_raw).hexdigest()),
         complete_bash_bodies=shells, inline_python_bodies=inline, actual_CLI_help_imports=3,
