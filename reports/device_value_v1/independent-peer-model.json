@@ -1,0 +1,1863 @@
+{
+  "schema": "heptatorch.device-value.independent-peer-model.v1",
+  "scope": "Static JavaScript interpretation of all22 complete HIA scalar functions against a separate oracle from the frozen upstream sources; no native/Python/Torch execution.",
+  "handoff": {
+    "blob": "ded2e9dc851219c546da7c309225a2025bbb68f2",
+    "bytes": 314651,
+    "sha256": "5437acbbd7b1a19a88916289b61f68f5c3dd95b1c310f9b5d60ccb2518049186"
+  },
+  "root_authoring_JS_used": false,
+  "root_pure_JS_model_used": false,
+  "root_example_results_used_as_oracle": false,
+  "scripts": {
+    "machine": "function deviceIndependentMachine(text) {\n  const M = (1n << 64n) - 1n;\n  const parameter = x => {\n    if (x === \"\") return [];\n    return x.split(\",\").map(y => {\n      const m = /^([A-Za-z_]\\w*):(u64|bool)$/.exec(y);\n      if (!m) throw Error(\"parameter: \" + y);\n      return { name: m[1], type: m[2] };\n    });\n  };\n  const target = x => {\n    const m = /^([A-Za-z_]\\w*)\\(([^()]*)\\)$/.exec(x);\n    if (!m) throw Error(\"target: \" + x);\n    return { name: m[1], args: m[2] ? m[2].split(\",\") : [] };\n  };\n  const functions = {};\n  let current = null, block = null;\n  const lines = text.split(\"\\n\");\n  for (let number = 0; number < lines.length; number++) {\n    const line = lines[number];\n    if (!line) { if (number !== lines.length - 1) throw Error(\"undeclared blank\"); continue; }\n    let m;\n    if ((m = /^fn ([A-Za-z_]\\w*)\\(([^()]*)\\) -> \\((u64)\\) effects\\(trap\\) entry\\(([A-Za-z_]\\w*)\\)$/.exec(line))) {\n      if (current || functions[m[1]]) throw Error(\"function boundary\");\n      current = { name: m[1], parameters: parameter(m[2]), result: m[3], entry: m[4], blocks: {} };\n      functions[current.name] = current; block = null;\n    } else if ((m = /^block ([A-Za-z_]\\w*)\\(([^()]*)\\)$/.exec(line))) {\n      if (!current || (block && !block.end) || current.blocks[m[1]]) throw Error(\"block boundary\");\n      block = { name: m[1], parameters: parameter(m[2]), instructions: [], end: null };\n      current.blocks[block.name] = block;\n    } else if (line === \"end\") {\n      if (!current || !block || !block.end) throw Error(\"end\");\n      current = null; block = null;\n    } else if ((m = /^  ([A-Za-z_]\\w*):(u64|bool) = ([a-z.]+)\\(([^()]*)\\)(?: (.*))?$/.exec(line))) {\n      if (!block || block.end) throw Error(\"instruction outside body\");\n      const args = m[4] ? m[4].split(\",\") : [];\n      let extra = null;\n      if (m[3] === \"const\") {\n        const c = /^\\{\"value\":([0-9]+)\\}$/.exec(m[5] || \"\");\n        if (!c || BigInt(c[1]) > M) throw Error(\"exact uint64 constant\");\n        extra = c[1];\n      } else if (m[3] === \"call\") {\n        const c = /^\\{\"function\":\"([A-Za-z_]\\w*)\"\\}$/.exec(m[5] || \"\");\n        if (!c) throw Error(\"exact internal call\");\n        extra = c[1];\n      } else if (m[5]) throw Error(\"unsupported attributes\");\n      block.instructions.push({ name: m[1], type: m[2], op: m[3], args, extra, line: number + 1 });\n    } else if ((m = /^  branch ([A-Za-z_]\\w*) ([A-Za-z_]\\w*\\([^()]*\\)) ([A-Za-z_]\\w*\\([^()]*\\))$/.exec(line))) {\n      if (!block || block.end) throw Error(\"branch placement\");\n      block.end = { kind: \"branch\", condition: m[1], yes: target(m[2]), no: target(m[3]) };\n    } else if ((m = /^  ret\\(([A-Za-z_]\\w*)\\)$/.exec(line))) {\n      if (!block || block.end) throw Error(\"return placement\");\n      block.end = { kind: \"return\", value: m[1] };\n    } else throw Error(\"unrecognized source line \" + (number + 1) + \": \" + line);\n  }\n  if (current) throw Error(\"unclosed function\");\n  const seenBlocks = new Set(), seenEdges = new Set(), seenCalls = new Set();\n  const allBlocks = [], allEdges = [], allCalls = [], constantValues = [];\n  const compiled = {}, memo = new Map();\n  let publicCalls = 0, interpretedCalls = 0, cacheHits = 0;\n  const shift = (a,b,left) => {\n    if (b < 0n || b > 63n) throw Error(\"checked shift count\");\n    return left ? ((a << b) & M) : a >> b;\n  };\n  const divide = (a,b) => { if (b === 0n) throw Error(\"checked division\"); return a / b; };\n  const hitBlock = n => { seenBlocks.add(n); };\n  const hitEdge = n => { seenEdges.add(n); };\n  const hitCall = n => { seenCalls.add(n); };\n  const invoke = (name,args) => {\n    const key = name + \":\" + args.join(\",\");\n    if (memo.has(key)) { cacheHits++; return memo.get(key); }\n    interpretedCalls++;\n    const v = compiled[name](args);\n    if (typeof v !== \"bigint\" || v < 0n || v > M) throw Error(\"return type/range: \" + name);\n    memo.set(key,v); return v;\n  };\n  for (const f of Object.values(functions)) {\n    if (!f.blocks[f.entry] || JSON.stringify(f.parameters) !== JSON.stringify(f.blocks[f.entry].parameters)) throw Error(\"entry signature\");\n    let code = 'let label = ' + JSON.stringify(f.entry) + '; for (let jumps = 0; jumps < 1024; jumps++) { switch (label) {';\n    const declared = new Set();\n    for (const b of Object.values(f.blocks)) {\n      allBlocks.push(f.name + \".\" + b.name);\n      const types = {};\n      for (const p of b.parameters) { if (types[p.name]) throw Error(\"duplicate block parameter\"); types[p.name] = p.type; }\n      const type = n => { if (!types[n]) throw Error(\"undefined SSA \" + f.name + \".\" + b.name + \":\" + n); return types[n]; };\n      const requireTypes = (args,wanted) => { if (args.length !== wanted.length || args.some((v,i)=>type(v)!==wanted[i])) throw Error(\"operand types in \" + f.name + \".\" + b.name); };\n      code += 'case ' + JSON.stringify(b.name) + ': { hitBlock(' + JSON.stringify(f.name + \".\" + b.name) + ');';\n      if (b.parameters.length) code += 'const [' + b.parameters.map(p=>p.name).join(\",\") + '] = args;';\n      for (const x of b.instructions) {\n        if (types[x.name] || declared.has(x.name)) throw Error(\"redefined assignment \" + x.name);\n        declared.add(x.name);\n        let expression;\n        if (x.op === \"const\") {\n          if (x.args.length || x.type !== \"u64\") throw Error(\"constant signature\");\n          constantValues.push(x.extra); expression = x.extra + \"n\";\n        } else if (x.op === \"call\") {\n          const callee = functions[x.extra];\n          if (!callee) throw Error(\"external call \" + x.extra);\n          requireTypes(x.args,callee.parameters.map(p=>p.type));\n          if (x.type !== callee.result) throw Error(\"call result\");\n          const callId = f.name + \".\" + b.name + \":\" + x.line + \"->\" + x.extra;\n          allCalls.push(callId); code += 'hitCall(' + JSON.stringify(callId) + ');';\n          expression = 'invoke(' + JSON.stringify(x.extra) + ',[' + x.args.join(\",\") + '])';\n        } else if (x.op === \"select\") {\n          requireTypes(x.args,[\"bool\",x.type,x.type]);\n          expression = '(' + x.args[0] + '?' + x.args[1] + ':' + x.args[2] + ')';\n        } else if (x.op.startsWith(\"compare.\")) {\n          requireTypes(x.args,[\"u64\",\"u64\"]);\n          if (x.type !== \"bool\") throw Error(\"comparison result\");\n          const ops = {eq:\"===\",ne:\"!==\",lt:\"<\",le:\"<=\",gt:\">\",ge:\">=\"};\n          const op = ops[x.op.slice(8)]; if (!op) throw Error(\"comparison\");\n          expression = '(' + x.args[0] + op + x.args[1] + ')';\n        } else if (x.op === \"bool.and\" || x.op === \"bool.or\") {\n          requireTypes(x.args,[\"bool\",\"bool\"]); if (x.type !== \"bool\") throw Error(\"boolean result\");\n          expression = '(' + x.args.join(x.op===\"bool.and\"?\"&&\":\"||\") + ')';\n        } else {\n          requireTypes(x.args,[\"u64\",\"u64\"]); if (x.type !== \"u64\") throw Error(\"integer result\");\n          const a=x.args[0],b=x.args[1],ops={\"bit.and\":\"&\",\"bit.or\":\"|\",\"int.add.wrap\":\"+\",\"int.sub.wrap\":\"-\",\"int.mul.wrap\":\"*\"};\n          if (x.op in ops) expression = '((' + a + ops[x.op] + b + ')&M)';\n          else if (x.op === \"int.shr.checked\" || x.op === \"int.shl.checked\") expression = 'shift(' + a + ',' + b + ',' + (x.op===\"int.shl.checked\") + ')';\n          else if (x.op === \"int.div.checked\") expression = 'divide(' + a + ',' + b + ')';\n          else throw Error(\"unsupported op \" + x.op);\n        }\n        types[x.name]=x.type; code+='const '+x.name+'='+expression+';';\n      }\n      if (b.end.kind === \"return\") {\n        if (type(b.end.value)!==f.result) throw Error(\"return contract\");\n        code+='return '+b.end.value+';';\n      } else {\n        if (type(b.end.condition)!==\"bool\") throw Error(\"branch condition\");\n        for (const t of [b.end.yes,b.end.no]) {\n          const dest=f.blocks[t.name]; if(!dest) throw Error(\"undefined target\");\n          requireTypes(t.args,dest.parameters.map(p=>p.type));\n          allEdges.push(f.name+\".\"+b.name+\"->\"+t.name);\n        }\n        const [a,z]=[b.end.yes,b.end.no];\n        code+='if('+b.end.condition+'){hitEdge('+JSON.stringify(f.name+\".\"+b.name+\"->\"+a.name)+');args=['+a.args.join(\",\")+'];label='+JSON.stringify(a.name)+';}else{hitEdge('+JSON.stringify(f.name+\".\"+b.name+\"->\"+z.name)+');args=['+z.args.join(\",\")+'];label='+JSON.stringify(z.name)+';}break;';\n      }\n      code+='}';\n    }\n    code+='default:throw Error(\"missing label\");}}throw Error(\"control flow limit\");';\n    compiled[f.name]=new Function(\"invoke\",\"shift\",\"divide\",\"M\",\"hitBlock\",\"hitEdge\",\"hitCall\",\"args\",code).bind(null,invoke,shift,divide,M,hitBlock,hitEdge,hitCall);\n  }\n  return {\n    call(name,...args) {\n      const f=functions[name]; if(!f||args.length!==f.parameters.length)throw Error(\"foreign arity\");\n      args=args.map((x,i)=>{const v=typeof x===\"bigint\"?x:BigInt(x);if(v<0n||v>M||f.parameters[i].type!==\"u64\")throw Error(\"foreign uint64\");return v;});\n      publicCalls++; return invoke(name,args);\n    },\n    facts() {\n      return {functions:Object.keys(functions),blocks:allBlocks.length,edges:allEdges.length,calls:allCalls.length,constants:constantValues.length,\n        seenBlocks:[...seenBlocks].sort(),seenEdges:[...seenEdges].sort(),seenCalls:[...seenCalls].sort(),\n        missingBlocks:allBlocks.filter(x=>!seenBlocks.has(x)),missingEdges:allEdges.filter(x=>!seenEdges.has(x)),missingCalls:allCalls.filter(x=>!seenCalls.has(x)),\n        publicCalls,interpretedCalls,cacheHits,memoEntries:memo.size};\n    },\n    parsed:functions\n  };\n}",
+    "oracle": "function deviceIndependentOracle(upstream) {\n  const M=(1n<<64n)-1n;\n  const enumText=upstream[\"torch/headeronly/core/DeviceType.h\"];\n  const enumBody=/enum class DeviceType : int8_t \\{([\\s\\S]*?)\\n\\};/.exec(enumText)[1];\n  const enums={};\n  for(const m of enumBody.matchAll(/^  ([A-Za-z_]\\w*) = ([0-9]+),/gm)) if(m[1]!==\"COMPILE_TIME_MAX_DEVICE_TYPES\")enums[m[1]]=Number(m[2]);\n  const names=[];\n  const cpp=upstream[\"c10/core/DeviceType.cpp\"];\n  for(const m of cpp.matchAll(/case DeviceType::([A-Za-z_]\\w*):\\s*return lower_case \\? \"([^\"]+)\" : \"([^\"]+)\";/g)){\n    names[enums[m[1]]]={lower:m[2],upper:m[3]};\n  }\n  const fallback=/name_registered \\? privateuse1_backend_name : \"([^\"]+)\"/.exec(cpp)[1];\n  names[enums.PrivateUse1]={lower:fallback.toLowerCase(),upper:fallback.toUpperCase()};\n  const parses={};\n  for(const m of upstream[\"c10/core/Device.cpp\"].matchAll(/\\{\"([^\"]+)\", DeviceType::([A-Za-z_]\\w*)\\}/g))parses[m[1]]=enums[m[2]];\n  const noStrides=[...upstream[\"c10/core/Device.h\"].matchAll(/type_ != DeviceType::([A-Za-z_]\\w*)/g)].map(m=>enums[m[1]]);\n  if(names.length!==21||names.some(x=>!x)||Object.keys(parses).length!==20||parses.metal!==undefined)throw Error(\"whole independent upstream name census\");\n  const E=n=>BigInt(n)<<32n;\n  const valid=d=>(d&~((31n<<16n)|255n))===0n&&(d>>16n)<21n;\n  const descriptor=(t,i)=>(BigInt(t)<<16n)|(i&255n);\n  const parse=bytes=>{\n    if(!bytes.length)return E(2);\n    const text=String.fromCharCode(...bytes);\n    const m=/^([A-Za-z_]+)(?::(0|[1-9][0-9]*))?$/.exec(text);\n    if(!m||m[0].length!==text.length)return E(3);\n    if(m[2]!==undefined&&BigInt(m[2])>2147483647n)return E(4);\n    if(!Object.prototype.hasOwnProperty.call(parses,m[1]))return E(5);\n    return descriptor(parses[m[1]],m[2]===undefined?255n:BigInt(m[2]));\n  };\n  const parts=(t,i,mode)=>t>=21n?E(1):mode>2n?E(8):(mode===1n&&i>=(1n<<63n))?E(7):descriptor(t,mode===2n?255n:i);\n  const explicit=(d,i,p)=>!valid(d)?E(10):p>1n?E(8):(d&255n)!==255n?E(6):parts(d>>16n,i,p===0n?2n:1n);\n  const value=d=>{\n    const t=Number(d>>16n),b=Number(d&255n),i=b<128?b:b-256,n=names[t];\n    const str=n.lower+(b===255?\"\":\":\"+String(i));\n    const repr=\"device(type='\"+n.lower+\"'\"+(b===255?\"\":\", index=\"+String(i<0?65536+i:i))+\")\";\n    return {t,b,i,str,repr,lower:n.lower,upper:n.upper};\n  };\n  const property=(d,op)=>{\n    if(!valid(d))return E(10);\n    const a=value(d),v=[BigInt(a.t),BigInt(a.i)&M,BigInt(a.b!==255),d,BigInt(!noStrides.includes(a.t)),BigInt(a.str.length),BigInt(a.repr.length),BigInt(a.lower.length),BigInt(a.t===enums.MKLDNN)];\n    return op<9n?v[Number(op)]:E(11);\n  };\n  const format=(d,style,offset)=>{\n    if(!valid(d))return E(10);\n    if(style>3n)return E(11);\n    const a=value(d),s=[a.str,a.repr,a.lower,a.upper][Number(style)];\n    return offset<BigInt(s.length)?BigInt(s.charCodeAt(Number(offset))):E(12);\n  };\n  const compare=(a,b,op)=>!valid(a)||!valid(b)?E(10):op===0n?BigInt(a===b):op===1n?BigInt(a!==b):op<=5n?E(14):E(11);\n  return {M,E,names,enums,parses,noStrides,valid,descriptor,parse,parts,explicit,value,property,format,compare};\n}",
+    "descriptors": "function deviceIndependentSemanticChecks(machine, oracle) {\n  const counts={descriptors:0,parts:0,properties:0,formatted_bytes:0,format_boundaries:0,comparisons:0};\n  const rows=[];\n  const equal=(name,args,expected)=>{\n    const actual=machine.call(name,...args);\n    if(actual!==expected)throw Error(JSON.stringify({name,args:args.map(String),actual:String(actual),expected:String(expected)}));\n  };\n  for(let t=0;t<21;t++){\n    for(let b=0;b<256;b++){\n      const d=oracle.descriptor(t,BigInt(b)),a=oracle.value(d);\n      counts.descriptors++;\n      for(const mode of [0n,1n]){equal(\"heptatorch_device_from_parts\",[BigInt(t),BigInt(b),mode],d);counts.parts++;}\n      for(let op=0;op<9;op++){equal(\"heptatorch_device_property\",[d,BigInt(op)],oracle.property(d,BigInt(op)));counts.properties++;}\n      for(let style=0;style<4;style++){\n        const str=[a.str,a.repr,a.lower,a.upper][style];\n        for(let i=0;i<str.length;i++){equal(\"heptatorch_device_format_byte\",[d,BigInt(style),BigInt(i)],BigInt(str.charCodeAt(i)));counts.formatted_bytes++;}\n        for(const i of [BigInt(str.length),BigInt(str.length+1),oracle.M]){\n          equal(\"heptatorch_device_format_byte\",[d,BigInt(style),i],oracle.E(12));counts.format_boundaries++;\n        }\n      }\n      const peers=[d,oracle.descriptor(t,BigInt((b+1)%256)),oracle.descriptor((t+1)%21,BigInt(b))];\n      for(const other of peers)for(let op=0;op<8;op++){\n        equal(\"heptatorch_device_compare\",[d,other,BigInt(op)],oracle.compare(d,other,BigInt(op)));counts.comparisons++;\n      }\n      if(t===1&&[0,127,128,129,254,255].includes(b))rows.push({type:t,index_bits:b,index:a.i,str:a.str,repr:a.repr,hash:String(d)});\n    }\n  }\n  return {counts,boundary_examples:rows,all_equal:true};\n}",
+    "parser": "function deviceIndependentParserChecks(machine, oracle) {\n  const inputs=new Map(),picked=[];\n  const add=(s,label=null)=>{const bytes=typeof s===\"string\"?Array.from(s,x=>x.charCodeAt(0)):s;const key=bytes.join(\",\");if(!inputs.has(key))inputs.set(key,{bytes,label});else if(label)inputs.get(key).label=label;};\n  const critical=[\"\",\"cpu\",\"cpu:1\",\"cuda:127\",\"cuda:128\",\"cuda:254\",\"cuda:255\",\"cuda:256\",\"cuda:511\",\"cuda:512\",\"cuda:2147483646\",\"cuda:2147483647\",\"cuda:2147483648\",\"cuda:2147483648x\",\"bogus:2147483648\",\"bogus:2147483648x\",\"metal\",\"metal:0\",\"metal:2147483648\",\"Metal\",\"cuda:00\",\"cuda:01\",\"cuda:000000000000000000000000000000000000000000000000000\",\"cuda:0x\",\"cuda:-1\",\"cuda:+1\",\"cuda:1 \",\"cuda:1\\n\",\"cuda:\\n\",\"cpu\\n\",\":2147483648\",\"cuda:\",\"_\", \"CPU\"];\n  for(const s of critical)add(s,\"priority:\"+JSON.stringify(s));\n  for(const name of Object.keys(oracle.parses)){\n    add(name);\n    for(let n=0;n<1024;n++)add(name+\":\"+n);\n    for(const n of [\"32767\",\"32768\",\"65535\",\"65536\",\"2147483646\",\"2147483647\",\"2147483648\",\"2147483649\",\"9999999999\",\"9223372036854775807\",\"9223372036854775808\",\"18446744073709551615\",\"9\".repeat(100)])add(name+\":\"+n);\n    for(const suffix of [\"\",\"X\",\"_\",\"2\",\":\",\":0\",\":00\",\":-1\",\":+1\",\": 1\",\":1.0\",\":1e2\",\"::0\",\"\\0\",\"\\n\",\" \",\"/cpu\"]){\n      add(name+suffix);add(name.toUpperCase()+suffix);add(\"unknown_\"+name+suffix);\n    }\n    for(let n=1;n<name.length;n++)add(name.slice(0,n));\n  }\n  const prefixes=[\"\",\"c\",\"cuda\",\"cuda:\",\"cuda:0\",\"cuda:1\",\"cuda:214748364\",\"cuda:2147483647\",\"cuda:2147483648\",\"bad_\",\"bad_:2147483648\",\"cuda:0x\"];\n  for(const prefix of prefixes)for(let b=0;b<256;b++)add([...Array.from(prefix,x=>x.charCodeAt(0)),b]);\n  for(const n of [14,15,16,31,255,1024])for(const suffix of [\"\",\":0\",\":2147483648\",\":2147483648x\"])add(\"a\".repeat(n)+suffix);\n  for(const bytes of [[0],[195,169],[99,117,100,97,58,239,188,145],[255,58,49],[99,112,117,0,58,49]])add(bytes,\"nonASCII-or-NUL:\"+bytes.join(\",\"));\n  const outcomes={};let prefixChecks=0;\n  for(const {bytes,label}of inputs.values()){\n    let state=0n;\n    for(let n=0;n<bytes.length;n++){\n      state=machine.call(\"heptatorch_device_parse_step\",state,BigInt(bytes[n]));\n      if(label){\n        const actual=machine.call(\"heptatorch_device_parse_finish\",state),expected=oracle.parse(bytes.slice(0,n+1));\n        if(actual!==expected)throw Error(JSON.stringify({kind:\"prefix\",bytes:bytes.slice(0,n+1),actual:String(actual),expected:String(expected)}));\n        prefixChecks++;\n      }\n    }\n    const actual=machine.call(\"heptatorch_device_parse_finish\",state),expected=oracle.parse(bytes);\n    if(actual!==expected)throw Error(JSON.stringify({kind:\"parse\",bytes,actual:String(actual),expected:String(expected)}));\n    const status=Number(actual>>32n);outcomes[status]=(outcomes[status]||0)+1;\n    if(label)picked.push({label,bytes,result:String(actual),status,descriptor:status===0?oracle.value(actual):null});\n  }\n  return {unique_strings:inputs.size,complete_outcomes:outcomes,incremental_prefix_checks:prefixChecks,critical_results:picked,all_equal:true};\n}",
+    "foreign": "function deviceIndependentForeignChecks(machine, oracle) {\n  const counts={parts:0,explicit:0,descriptor_validation:0,properties:0,formats:0,comparisons:0,parser_byte_controls:0,parser_state_controls:0};\n  const check=(n,args,want,kind)=>{const got=machine.call(n,...args);counts[kind]++;if(got!==want)throw Error(JSON.stringify({n,args:args.map(String),got:String(got),want:String(want)}));return got;};\n  const boundaries=[0n,1n,2n,127n,128n,254n,255n,256n,257n,511n,512n,65535n,65536n,2147483647n,2147483648n,4294967295n,4294967296n,(1n<<63n)-1n,1n<<63n,oracle.M-127n,oracle.M];\n  const types=[...Array.from({length:22},(_,i)=>BigInt(i)),31n,32n,127n,128n,255n,256n,1n<<63n,oracle.M];\n  const modes=[0n,1n,2n,3n,4n,oracle.M];\n  for(const t of types)for(const i of boundaries)for(const mode of modes)\n    check(\"heptatorch_device_from_parts\",[t,i,mode],oracle.parts(t,i,mode),\"parts\");\n  const descriptors=new Set();\n  for(let t=0;t<21;t++)for(const b of [0n,1n,127n,128n,254n,255n])descriptors.add(String(oracle.descriptor(t,b)));\n  for(let t=21;t<=255;t++)for(const b of [0n,128n,255n])descriptors.add(String((BigInt(t)<<16n)|b));\n  for(let bit=8;bit<64;bit++)if(bit<16||bit>=21)for(const t of [0,1,20])descriptors.add(String(oracle.descriptor(t,255n)|(1n<<BigInt(bit))));\n  descriptors.add(String(oracle.M));descriptors.add(String(1n<<63n));\n  for(let v=0;v<65536;v++){\n    const d=BigInt(v);\n    check(\"htdevice_valid_descriptor\",[d],BigInt(oracle.valid(d)),\"descriptor_validation\");\n  }\n  for(const text of descriptors){\n    const d=BigInt(text);\n    check(\"htdevice_valid_descriptor\",[d],BigInt(oracle.valid(d)),\"descriptor_validation\");\n    for(const op of [0n,1n,2n,3n,4n,5n,6n,7n,8n,9n,10n,oracle.M])\n      check(\"heptatorch_device_property\",[d,op],oracle.property(d,op),\"properties\");\n    for(const style of [0n,1n,2n,3n,4n,oracle.M])for(const offset of [0n,1n,12n,13n,31n,32n,63n,64n,255n,1n<<63n,oracle.M])\n      check(\"heptatorch_device_format_byte\",[d,style,offset],oracle.format(d,style,offset),\"formats\");\n    for(const i of boundaries)for(const present of [0n,1n,2n,oracle.M])\n      check(\"heptatorch_device_explicit_index\",[d,i,present],oracle.explicit(d,i,present),\"explicit\");\n    for(const other of [0n,255n,65791n,oracle.M])for(const op of [0n,1n,2n,3n,4n,5n,6n,oracle.M])\n      check(\"heptatorch_device_compare\",[d,other,op],oracle.compare(d,other,op),\"comparisons\");\n  }\n  const BYTE=(1n<<63n)|9n,STATE=(1n<<63n)|13n;\n  const reachable=[0n];\n  for(const s of [\"cpu\",\"cuda:0\",\"cuda:127\",\"cuda:2147483648\",\"bad_:0\",\"cuda:00\"]){\n    let state=0n;for(const c of s){state=machine.call(\"heptatorch_device_parse_step\",state,BigInt(c.charCodeAt(0)));reachable.push(state);}\n  }\n  for(const state of reachable)for(const byte of [256n,257n,65535n,1n<<63n,oracle.M]){\n    const next=check(\"heptatorch_device_parse_step\",[state,byte],BYTE,\"parser_byte_controls\");\n    check(\"heptatorch_device_parse_finish\",[next],oracle.E(9),\"parser_byte_controls\");\n  }\n  const invalid=new Set([String(BYTE),String(STATE),String(oracle.M)]);\n  for(const state of reachable)for(const bit of [60n,61n,62n,63n])invalid.add(String(state|(1n<<bit)));\n  for(const raw of invalid){\n    const state=BigInt(raw),expected=state===BYTE?BYTE:STATE,status=state===BYTE?9:13;\n    check(\"heptatorch_device_parse_finish\",[state],oracle.E(status),\"parser_state_controls\");\n    for(const byte of [0n,48n,58n,97n,255n,256n,oracle.M]){\n      const next=check(\"heptatorch_device_parse_step\",[state,byte],expected,\"parser_state_controls\");\n      check(\"heptatorch_device_parse_finish\",[next],oracle.E(status),\"parser_state_controls\");\n    }\n  }\n  const overloadExamples=[];\n  for(const text of [\"cuda\",\"cuda:127\",\"cuda:128\",\"cuda:255\",\"cuda:256\",\"cuda:511\",\"cuda:2147483647\"]){\n    const d=oracle.parse(Array.from(text,x=>x.charCodeAt(0)));\n    for(const [index,present]of [[0n,0n],[2n,1n],[oracle.M,1n]]){\n      const result=check(\"heptatorch_device_explicit_index\",[d,index,present],oracle.explicit(d,index,present),\"explicit\");\n      overloadExamples.push({text,index:String(index),present:String(present),result:String(result),status:Number(result>>32n)});\n    }\n  }\n  return {counts,unique_descriptor_controls:descriptors.size,reachable_parser_states:reachable.length,unique_reserved_state_controls:invalid.size,overload_examples:overloadExamples,all_equal:true,raw_controls_are_ABI_controls_not_Torch_observations:true};\n}",
+    "sensitivity": "function deviceIndependentMutationChecks(source,machineFactory,oracle) {\n  const definitions=Object.fromEntries([...source.matchAll(/^fn ([A-Za-z_]\\w*)\\([^\\n]*\\n[\\s\\S]*?^end\\n/gm)].map(m=>[m[1],m[0]]));\n  const S=x=>Array.from(x,c=>c.charCodeAt(0));\n  const parse=(m,s)=>{let state=0n;for(const b of S(s))state=m.call(\"heptatorch_device_parse_step\",state,BigInt(b));return m.call(\"heptatorch_device_parse_finish\",state);};\n  const cases=[\n    {name:\"DeviceIndex low8 rather than low7\",fn:\"heptatorch_device_from_parts\",before:'v29:u64 = const() {\"value\":255}',after:'v29:u64 = const() {\"value\":127}',probe:m=>m.call(\"heptatorch_device_from_parts\",1n,128n,1n),expected:oracle.parts(1n,128n,1n)},\n    {name:\"syntax before overflow\",fn:\"heptatorch_device_parse_finish\",before:\"branch v31 bad_syntax() overflow(v15,v19,v23)\",after:\"branch v25 bad_syntax() overflow(v15,v19,v23)\",probe:m=>parse(m,\"cuda:2147483648x\"),expected:oracle.parse(S(\"cuda:2147483648x\"))},\n    {name:\"Metal does not enter the string parser\",fn:\"htdevice_name_type\",before:'v2:u64 = const() {\"value\":21474836480}',after:'v2:u64 = const() {\"value\":11}',probe:m=>parse(m,\"metal\"),expected:oracle.parse(S(\"metal\"))},\n    {name:\"negative repr uses uint16 cast\",fn:\"htdevice_repr_byte\",before:'v104:u64 = const() {\"value\":65280}',after:'v104:u64 = const() {\"value\":0}',probe:m=>m.call(\"heptatorch_device_format_byte\",65664n,1n,26n),expected:oracle.format(65664n,1n,26n)},\n    {name:\"offset at full length is rejected\",fn:\"heptatorch_device_format_byte\",before:\"v41:bool = compare.lt(v15,v26)\",after:\"v41:bool = compare.le(v15,v26)\",probe:m=>m.call(\"heptatorch_device_format_byte\",65791n,2n,4n),expected:oracle.format(65791n,2n,4n)},\n    {name:\"explicit index checks has_index after narrowing\",fn:\"heptatorch_device_explicit_index\",before:\"v19:bool = compare.ne(v17,v18)\",after:\"v19:bool = compare.eq(v17,v18)\",probe:m=>m.call(\"heptatorch_device_explicit_index\",65791n,2n,1n),expected:oracle.explicit(65791n,2n,1n)},\n    {name:\"index property retains signed int8\",fn:\"heptatorch_device_property\",before:\"v21:u64 = select(v18,v20,v11)\",after:\"v21:u64 = select(v18,v11,v20)\",probe:m=>m.call(\"heptatorch_device_property\",65664n,1n),expected:oracle.property(65664n,1n)},\n    {name:\"reserved descriptor bits reject\",fn:\"htdevice_valid_descriptor\",before:'v1:u64 = const() {\"value\":18446744073707519744}',after:'v1:u64 = const() {\"value\":0}',probe:m=>m.call(\"heptatorch_device_property\",256n,0n),expected:oracle.property(256n,0n)}\n  ];\n  return cases.map(c=>{\n    const before=definitions[c.fn];\n    if(before.split(c.before).length!==2||source.split(before).length!==2)throw Error(\"unique full mutation\");\n    const changed=source.replace(before,before.replace(c.before,c.after));\n    const actual=c.probe(machineFactory(changed));\n    if(actual===c.expected)throw Error(\"mutation not detected: \"+c.name);\n    return {name:c.name,function:c.fn,before:c.before,after:c.after,expected:String(c.expected),mutated:String(actual),detected:true,production_source_modified:false};\n  });\n}"
+  },
+  "upstream_semantic_table": {
+    "enums": {
+      "CPU": 0,
+      "CUDA": 1,
+      "MKLDNN": 2,
+      "OPENGL": 3,
+      "OPENCL": 4,
+      "IDEEP": 5,
+      "HIP": 6,
+      "FPGA": 7,
+      "MAIA": 8,
+      "XLA": 9,
+      "Vulkan": 10,
+      "Metal": 11,
+      "XPU": 12,
+      "MPS": 13,
+      "Meta": 14,
+      "HPU": 15,
+      "VE": 16,
+      "Lazy": 17,
+      "IPU": 18,
+      "MTIA": 19,
+      "PrivateUse1": 20
+    },
+    "names": [
+      {
+        "lower": "cpu",
+        "upper": "CPU"
+      },
+      {
+        "lower": "cuda",
+        "upper": "CUDA"
+      },
+      {
+        "lower": "mkldnn",
+        "upper": "MKLDNN"
+      },
+      {
+        "lower": "opengl",
+        "upper": "OPENGL"
+      },
+      {
+        "lower": "opencl",
+        "upper": "OPENCL"
+      },
+      {
+        "lower": "ideep",
+        "upper": "IDEEP"
+      },
+      {
+        "lower": "hip",
+        "upper": "HIP"
+      },
+      {
+        "lower": "fpga",
+        "upper": "FPGA"
+      },
+      {
+        "lower": "maia",
+        "upper": "MAIA"
+      },
+      {
+        "lower": "xla",
+        "upper": "XLA"
+      },
+      {
+        "lower": "vulkan",
+        "upper": "VULKAN"
+      },
+      {
+        "lower": "metal",
+        "upper": "METAL"
+      },
+      {
+        "lower": "xpu",
+        "upper": "XPU"
+      },
+      {
+        "lower": "mps",
+        "upper": "MPS"
+      },
+      {
+        "lower": "meta",
+        "upper": "META"
+      },
+      {
+        "lower": "hpu",
+        "upper": "HPU"
+      },
+      {
+        "lower": "ve",
+        "upper": "VE"
+      },
+      {
+        "lower": "lazy",
+        "upper": "LAZY"
+      },
+      {
+        "lower": "ipu",
+        "upper": "IPU"
+      },
+      {
+        "lower": "mtia",
+        "upper": "MTIA"
+      },
+      {
+        "lower": "privateuseone",
+        "upper": "PRIVATEUSEONE"
+      }
+    ],
+    "parserNames": {
+      "cpu": 0,
+      "cuda": 1,
+      "ipu": 18,
+      "xpu": 12,
+      "mkldnn": 2,
+      "opengl": 3,
+      "opencl": 4,
+      "ideep": 5,
+      "hip": 6,
+      "ve": 16,
+      "fpga": 7,
+      "maia": 8,
+      "xla": 9,
+      "lazy": 17,
+      "vulkan": 10,
+      "mps": 13,
+      "meta": 14,
+      "hpu": 15,
+      "mtia": 19,
+      "privateuseone": 20
+    },
+    "noStrides": [
+      18,
+      9,
+      17
+    ]
+  },
+  "results": {
+    "descriptor": {
+      "counts": {
+        "descriptors": 5376,
+        "parts": 10752,
+        "properties": 48384,
+        "formatted_bytes": 258376,
+        "format_boundaries": 64512,
+        "comparisons": 129024
+      },
+      "boundary_examples": [
+        {
+          "type": 1,
+          "index_bits": 0,
+          "index": 0,
+          "str": "cuda:0",
+          "repr": "device(type='cuda', index=0)",
+          "hash": "65536"
+        },
+        {
+          "type": 1,
+          "index_bits": 127,
+          "index": 127,
+          "str": "cuda:127",
+          "repr": "device(type='cuda', index=127)",
+          "hash": "65663"
+        },
+        {
+          "type": 1,
+          "index_bits": 128,
+          "index": -128,
+          "str": "cuda:-128",
+          "repr": "device(type='cuda', index=65408)",
+          "hash": "65664"
+        },
+        {
+          "type": 1,
+          "index_bits": 129,
+          "index": -127,
+          "str": "cuda:-127",
+          "repr": "device(type='cuda', index=65409)",
+          "hash": "65665"
+        },
+        {
+          "type": 1,
+          "index_bits": 254,
+          "index": -2,
+          "str": "cuda:-2",
+          "repr": "device(type='cuda', index=65534)",
+          "hash": "65790"
+        },
+        {
+          "type": 1,
+          "index_bits": 255,
+          "index": -1,
+          "str": "cuda",
+          "repr": "device(type='cuda')",
+          "hash": "65791"
+        }
+      ],
+      "all_equal": true
+    },
+    "parser": {
+      "unique_strings": 24861,
+      "complete_outcomes": {
+        "0": 20626,
+        "2": 1,
+        "3": 3587,
+        "4": 178,
+        "5": 469
+      },
+      "incremental_prefix_checks": 346,
+      "critical_results": [
+        {
+          "label": "priority:\"\"",
+          "bytes": [],
+          "result": "8589934592",
+          "status": 2,
+          "descriptor": null
+        },
+        {
+          "label": "priority:\"cpu\"",
+          "bytes": [
+            99,
+            112,
+            117
+          ],
+          "result": "255",
+          "status": 0,
+          "descriptor": {
+            "t": 0,
+            "b": 255,
+            "i": -1,
+            "str": "cpu",
+            "repr": "device(type='cpu')",
+            "lower": "cpu",
+            "upper": "CPU"
+          }
+        },
+        {
+          "label": "priority:\"cpu:1\"",
+          "bytes": [
+            99,
+            112,
+            117,
+            58,
+            49
+          ],
+          "result": "1",
+          "status": 0,
+          "descriptor": {
+            "t": 0,
+            "b": 1,
+            "i": 1,
+            "str": "cpu:1",
+            "repr": "device(type='cpu', index=1)",
+            "lower": "cpu",
+            "upper": "CPU"
+          }
+        },
+        {
+          "label": "priority:\"cuda:127\"",
+          "bytes": [
+            99,
+            117,
+            100,
+            97,
+            58,
+            49,
+            50,
+            55
+          ],
+          "result": "65663",
+          "status": 0,
+          "descriptor": {
+            "t": 1,
+            "b": 127,
+            "i": 127,
+            "str": "cuda:127",
+            "repr": "device(type='cuda', index=127)",
+            "lower": "cuda",
+            "upper": "CUDA"
+          }
+        },
+        {
+          "label": "priority:\"cuda:128\"",
+          "bytes": [
+            99,
+            117,
+            100,
+            97,
+            58,
+            49,
+            50,
+            56
+          ],
+          "result": "65664",
+          "status": 0,
+          "descriptor": {
+            "t": 1,
+            "b": 128,
+            "i": -128,
+            "str": "cuda:-128",
+            "repr": "device(type='cuda', index=65408)",
+            "lower": "cuda",
+            "upper": "CUDA"
+          }
+        },
+        {
+          "label": "priority:\"cuda:254\"",
+          "bytes": [
+            99,
+            117,
+            100,
+            97,
+            58,
+            50,
+            53,
+            52
+          ],
+          "result": "65790",
+          "status": 0,
+          "descriptor": {
+            "t": 1,
+            "b": 254,
+            "i": -2,
+            "str": "cuda:-2",
+            "repr": "device(type='cuda', index=65534)",
+            "lower": "cuda",
+            "upper": "CUDA"
+          }
+        },
+        {
+          "label": "priority:\"cuda:255\"",
+          "bytes": [
+            99,
+            117,
+            100,
+            97,
+            58,
+            50,
+            53,
+            53
+          ],
+          "result": "65791",
+          "status": 0,
+          "descriptor": {
+            "t": 1,
+            "b": 255,
+            "i": -1,
+            "str": "cuda",
+            "repr": "device(type='cuda')",
+            "lower": "cuda",
+            "upper": "CUDA"
+          }
+        },
+        {
+          "label": "priority:\"cuda:256\"",
+          "bytes": [
+            99,
+            117,
+            100,
+            97,
+            58,
+            50,
+            53,
+            54
+          ],
+          "result": "65536",
+          "status": 0,
+          "descriptor": {
+            "t": 1,
+            "b": 0,
+            "i": 0,
+            "str": "cuda:0",
+            "repr": "device(type='cuda', index=0)",
+            "lower": "cuda",
+            "upper": "CUDA"
+          }
+        },
+        {
+          "label": "priority:\"cuda:511\"",
+          "bytes": [
+            99,
+            117,
+            100,
+            97,
+            58,
+            53,
+            49,
+            49
+          ],
+          "result": "65791",
+          "status": 0,
+          "descriptor": {
+            "t": 1,
+            "b": 255,
+            "i": -1,
+            "str": "cuda",
+            "repr": "device(type='cuda')",
+            "lower": "cuda",
+            "upper": "CUDA"
+          }
+        },
+        {
+          "label": "priority:\"cuda:512\"",
+          "bytes": [
+            99,
+            117,
+            100,
+            97,
+            58,
+            53,
+            49,
+            50
+          ],
+          "result": "65536",
+          "status": 0,
+          "descriptor": {
+            "t": 1,
+            "b": 0,
+            "i": 0,
+            "str": "cuda:0",
+            "repr": "device(type='cuda', index=0)",
+            "lower": "cuda",
+            "upper": "CUDA"
+          }
+        },
+        {
+          "label": "priority:\"cuda:2147483646\"",
+          "bytes": [
+            99,
+            117,
+            100,
+            97,
+            58,
+            50,
+            49,
+            52,
+            55,
+            52,
+            56,
+            51,
+            54,
+            52,
+            54
+          ],
+          "result": "65790",
+          "status": 0,
+          "descriptor": {
+            "t": 1,
+            "b": 254,
+            "i": -2,
+            "str": "cuda:-2",
+            "repr": "device(type='cuda', index=65534)",
+            "lower": "cuda",
+            "upper": "CUDA"
+          }
+        },
+        {
+          "label": "priority:\"cuda:2147483647\"",
+          "bytes": [
+            99,
+            117,
+            100,
+            97,
+            58,
+            50,
+            49,
+            52,
+            55,
+            52,
+            56,
+            51,
+            54,
+            52,
+            55
+          ],
+          "result": "65791",
+          "status": 0,
+          "descriptor": {
+            "t": 1,
+            "b": 255,
+            "i": -1,
+            "str": "cuda",
+            "repr": "device(type='cuda')",
+            "lower": "cuda",
+            "upper": "CUDA"
+          }
+        },
+        {
+          "label": "priority:\"cuda:2147483648\"",
+          "bytes": [
+            99,
+            117,
+            100,
+            97,
+            58,
+            50,
+            49,
+            52,
+            55,
+            52,
+            56,
+            51,
+            54,
+            52,
+            56
+          ],
+          "result": "17179869184",
+          "status": 4,
+          "descriptor": null
+        },
+        {
+          "label": "priority:\"cuda:2147483648x\"",
+          "bytes": [
+            99,
+            117,
+            100,
+            97,
+            58,
+            50,
+            49,
+            52,
+            55,
+            52,
+            56,
+            51,
+            54,
+            52,
+            56,
+            120
+          ],
+          "result": "12884901888",
+          "status": 3,
+          "descriptor": null
+        },
+        {
+          "label": "priority:\"bogus:2147483648\"",
+          "bytes": [
+            98,
+            111,
+            103,
+            117,
+            115,
+            58,
+            50,
+            49,
+            52,
+            55,
+            52,
+            56,
+            51,
+            54,
+            52,
+            56
+          ],
+          "result": "17179869184",
+          "status": 4,
+          "descriptor": null
+        },
+        {
+          "label": "priority:\"bogus:2147483648x\"",
+          "bytes": [
+            98,
+            111,
+            103,
+            117,
+            115,
+            58,
+            50,
+            49,
+            52,
+            55,
+            52,
+            56,
+            51,
+            54,
+            52,
+            56,
+            120
+          ],
+          "result": "12884901888",
+          "status": 3,
+          "descriptor": null
+        },
+        {
+          "label": "priority:\"metal\"",
+          "bytes": [
+            109,
+            101,
+            116,
+            97,
+            108
+          ],
+          "result": "21474836480",
+          "status": 5,
+          "descriptor": null
+        },
+        {
+          "label": "priority:\"metal:0\"",
+          "bytes": [
+            109,
+            101,
+            116,
+            97,
+            108,
+            58,
+            48
+          ],
+          "result": "21474836480",
+          "status": 5,
+          "descriptor": null
+        },
+        {
+          "label": "priority:\"metal:2147483648\"",
+          "bytes": [
+            109,
+            101,
+            116,
+            97,
+            108,
+            58,
+            50,
+            49,
+            52,
+            55,
+            52,
+            56,
+            51,
+            54,
+            52,
+            56
+          ],
+          "result": "17179869184",
+          "status": 4,
+          "descriptor": null
+        },
+        {
+          "label": "priority:\"Metal\"",
+          "bytes": [
+            77,
+            101,
+            116,
+            97,
+            108
+          ],
+          "result": "21474836480",
+          "status": 5,
+          "descriptor": null
+        },
+        {
+          "label": "priority:\"cuda:00\"",
+          "bytes": [
+            99,
+            117,
+            100,
+            97,
+            58,
+            48,
+            48
+          ],
+          "result": "12884901888",
+          "status": 3,
+          "descriptor": null
+        },
+        {
+          "label": "priority:\"cuda:01\"",
+          "bytes": [
+            99,
+            117,
+            100,
+            97,
+            58,
+            48,
+            49
+          ],
+          "result": "12884901888",
+          "status": 3,
+          "descriptor": null
+        },
+        {
+          "label": "priority:\"cuda:000000000000000000000000000000000000000000000000000\"",
+          "bytes": [
+            99,
+            117,
+            100,
+            97,
+            58,
+            48,
+            48,
+            48,
+            48,
+            48,
+            48,
+            48,
+            48,
+            48,
+            48,
+            48,
+            48,
+            48,
+            48,
+            48,
+            48,
+            48,
+            48,
+            48,
+            48,
+            48,
+            48,
+            48,
+            48,
+            48,
+            48,
+            48,
+            48,
+            48,
+            48,
+            48,
+            48,
+            48,
+            48,
+            48,
+            48,
+            48,
+            48,
+            48,
+            48,
+            48,
+            48,
+            48,
+            48,
+            48,
+            48,
+            48,
+            48,
+            48,
+            48,
+            48
+          ],
+          "result": "12884901888",
+          "status": 3,
+          "descriptor": null
+        },
+        {
+          "label": "priority:\"cuda:0x\"",
+          "bytes": [
+            99,
+            117,
+            100,
+            97,
+            58,
+            48,
+            120
+          ],
+          "result": "12884901888",
+          "status": 3,
+          "descriptor": null
+        },
+        {
+          "label": "priority:\"cuda:-1\"",
+          "bytes": [
+            99,
+            117,
+            100,
+            97,
+            58,
+            45,
+            49
+          ],
+          "result": "12884901888",
+          "status": 3,
+          "descriptor": null
+        },
+        {
+          "label": "priority:\"cuda:+1\"",
+          "bytes": [
+            99,
+            117,
+            100,
+            97,
+            58,
+            43,
+            49
+          ],
+          "result": "12884901888",
+          "status": 3,
+          "descriptor": null
+        },
+        {
+          "label": "priority:\"cuda:1 \"",
+          "bytes": [
+            99,
+            117,
+            100,
+            97,
+            58,
+            49,
+            32
+          ],
+          "result": "12884901888",
+          "status": 3,
+          "descriptor": null
+        },
+        {
+          "label": "priority:\"cuda:1\\n\"",
+          "bytes": [
+            99,
+            117,
+            100,
+            97,
+            58,
+            49,
+            10
+          ],
+          "result": "12884901888",
+          "status": 3,
+          "descriptor": null
+        },
+        {
+          "label": "priority:\"cuda:\\n\"",
+          "bytes": [
+            99,
+            117,
+            100,
+            97,
+            58,
+            10
+          ],
+          "result": "12884901888",
+          "status": 3,
+          "descriptor": null
+        },
+        {
+          "label": "priority:\"cpu\\n\"",
+          "bytes": [
+            99,
+            112,
+            117,
+            10
+          ],
+          "result": "12884901888",
+          "status": 3,
+          "descriptor": null
+        },
+        {
+          "label": "priority:\":2147483648\"",
+          "bytes": [
+            58,
+            50,
+            49,
+            52,
+            55,
+            52,
+            56,
+            51,
+            54,
+            52,
+            56
+          ],
+          "result": "12884901888",
+          "status": 3,
+          "descriptor": null
+        },
+        {
+          "label": "priority:\"cuda:\"",
+          "bytes": [
+            99,
+            117,
+            100,
+            97,
+            58
+          ],
+          "result": "12884901888",
+          "status": 3,
+          "descriptor": null
+        },
+        {
+          "label": "priority:\"_\"",
+          "bytes": [
+            95
+          ],
+          "result": "21474836480",
+          "status": 5,
+          "descriptor": null
+        },
+        {
+          "label": "priority:\"CPU\"",
+          "bytes": [
+            67,
+            80,
+            85
+          ],
+          "result": "21474836480",
+          "status": 5,
+          "descriptor": null
+        },
+        {
+          "label": "nonASCII-or-NUL:0",
+          "bytes": [
+            0
+          ],
+          "result": "12884901888",
+          "status": 3,
+          "descriptor": null
+        },
+        {
+          "label": "nonASCII-or-NUL:195,169",
+          "bytes": [
+            195,
+            169
+          ],
+          "result": "12884901888",
+          "status": 3,
+          "descriptor": null
+        },
+        {
+          "label": "nonASCII-or-NUL:99,117,100,97,58,239,188,145",
+          "bytes": [
+            99,
+            117,
+            100,
+            97,
+            58,
+            239,
+            188,
+            145
+          ],
+          "result": "12884901888",
+          "status": 3,
+          "descriptor": null
+        },
+        {
+          "label": "nonASCII-or-NUL:255,58,49",
+          "bytes": [
+            255,
+            58,
+            49
+          ],
+          "result": "12884901888",
+          "status": 3,
+          "descriptor": null
+        },
+        {
+          "label": "nonASCII-or-NUL:99,112,117,0,58,49",
+          "bytes": [
+            99,
+            112,
+            117,
+            0,
+            58,
+            49
+          ],
+          "result": "12884901888",
+          "status": 3,
+          "descriptor": null
+        }
+      ],
+      "all_equal": true
+    },
+    "foreign": {
+      "counts": {
+        "parts": 3780,
+        "explicit": 82089,
+        "descriptor_validation": 66513,
+        "properties": 11724,
+        "formats": 64482,
+        "comparisons": 31264,
+        "parser_byte_controls": 460,
+        "parser_state_controls": 1785
+      },
+      "unique_descriptor_controls": 977,
+      "reachable_parser_states": 46,
+      "unique_reserved_state_controls": 119,
+      "overload_examples": [
+        {
+          "text": "cuda",
+          "index": "0",
+          "present": "0",
+          "result": "65791",
+          "status": 0
+        },
+        {
+          "text": "cuda",
+          "index": "2",
+          "present": "1",
+          "result": "65538",
+          "status": 0
+        },
+        {
+          "text": "cuda",
+          "index": "18446744073709551615",
+          "present": "1",
+          "result": "30064771072",
+          "status": 7
+        },
+        {
+          "text": "cuda:127",
+          "index": "0",
+          "present": "0",
+          "result": "25769803776",
+          "status": 6
+        },
+        {
+          "text": "cuda:127",
+          "index": "2",
+          "present": "1",
+          "result": "25769803776",
+          "status": 6
+        },
+        {
+          "text": "cuda:127",
+          "index": "18446744073709551615",
+          "present": "1",
+          "result": "25769803776",
+          "status": 6
+        },
+        {
+          "text": "cuda:128",
+          "index": "0",
+          "present": "0",
+          "result": "25769803776",
+          "status": 6
+        },
+        {
+          "text": "cuda:128",
+          "index": "2",
+          "present": "1",
+          "result": "25769803776",
+          "status": 6
+        },
+        {
+          "text": "cuda:128",
+          "index": "18446744073709551615",
+          "present": "1",
+          "result": "25769803776",
+          "status": 6
+        },
+        {
+          "text": "cuda:255",
+          "index": "0",
+          "present": "0",
+          "result": "65791",
+          "status": 0
+        },
+        {
+          "text": "cuda:255",
+          "index": "2",
+          "present": "1",
+          "result": "65538",
+          "status": 0
+        },
+        {
+          "text": "cuda:255",
+          "index": "18446744073709551615",
+          "present": "1",
+          "result": "30064771072",
+          "status": 7
+        },
+        {
+          "text": "cuda:256",
+          "index": "0",
+          "present": "0",
+          "result": "25769803776",
+          "status": 6
+        },
+        {
+          "text": "cuda:256",
+          "index": "2",
+          "present": "1",
+          "result": "25769803776",
+          "status": 6
+        },
+        {
+          "text": "cuda:256",
+          "index": "18446744073709551615",
+          "present": "1",
+          "result": "25769803776",
+          "status": 6
+        },
+        {
+          "text": "cuda:511",
+          "index": "0",
+          "present": "0",
+          "result": "65791",
+          "status": 0
+        },
+        {
+          "text": "cuda:511",
+          "index": "2",
+          "present": "1",
+          "result": "65538",
+          "status": 0
+        },
+        {
+          "text": "cuda:511",
+          "index": "18446744073709551615",
+          "present": "1",
+          "result": "30064771072",
+          "status": 7
+        },
+        {
+          "text": "cuda:2147483647",
+          "index": "0",
+          "present": "0",
+          "result": "65791",
+          "status": 0
+        },
+        {
+          "text": "cuda:2147483647",
+          "index": "2",
+          "present": "1",
+          "result": "65538",
+          "status": 0
+        },
+        {
+          "text": "cuda:2147483647",
+          "index": "18446744073709551615",
+          "present": "1",
+          "result": "30064771072",
+          "status": 7
+        }
+      ],
+      "all_equal": true,
+      "raw_controls_are_ABI_controls_not_Torch_observations": true
+    },
+    "sensitivity": [
+      {
+        "name": "DeviceIndex low8 rather than low7",
+        "function": "heptatorch_device_from_parts",
+        "before": "v29:u64 = const() {\"value\":255}",
+        "after": "v29:u64 = const() {\"value\":127}",
+        "expected": "65664",
+        "mutated": "65536",
+        "detected": true,
+        "production_source_modified": false
+      },
+      {
+        "name": "syntax before overflow",
+        "function": "heptatorch_device_parse_finish",
+        "before": "branch v31 bad_syntax() overflow(v15,v19,v23)",
+        "after": "branch v25 bad_syntax() overflow(v15,v19,v23)",
+        "expected": "12884901888",
+        "mutated": "17179869184",
+        "detected": true,
+        "production_source_modified": false
+      },
+      {
+        "name": "Metal does not enter the string parser",
+        "function": "htdevice_name_type",
+        "before": "v2:u64 = const() {\"value\":21474836480}",
+        "after": "v2:u64 = const() {\"value\":11}",
+        "expected": "21474836480",
+        "mutated": "721151",
+        "detected": true,
+        "production_source_modified": false
+      },
+      {
+        "name": "negative repr uses uint16 cast",
+        "function": "htdevice_repr_byte",
+        "before": "v104:u64 = const() {\"value\":65280}",
+        "after": "v104:u64 = const() {\"value\":0}",
+        "expected": "54",
+        "mutated": "49",
+        "detected": true,
+        "production_source_modified": false
+      },
+      {
+        "name": "offset at full length is rejected",
+        "function": "heptatorch_device_format_byte",
+        "before": "v41:bool = compare.lt(v15,v26)",
+        "after": "v41:bool = compare.le(v15,v26)",
+        "expected": "51539607552",
+        "mutated": "0",
+        "detected": true,
+        "production_source_modified": false
+      },
+      {
+        "name": "explicit index checks has_index after narrowing",
+        "function": "heptatorch_device_explicit_index",
+        "before": "v19:bool = compare.ne(v17,v18)",
+        "after": "v19:bool = compare.eq(v17,v18)",
+        "expected": "65538",
+        "mutated": "25769803776",
+        "detected": true,
+        "production_source_modified": false
+      },
+      {
+        "name": "index property retains signed int8",
+        "function": "heptatorch_device_property",
+        "before": "v21:u64 = select(v18,v20,v11)",
+        "after": "v21:u64 = select(v18,v11,v20)",
+        "expected": "18446744073709551488",
+        "mutated": "128",
+        "detected": true,
+        "production_source_modified": false
+      },
+      {
+        "name": "reserved descriptor bits reject",
+        "function": "htdevice_valid_descriptor",
+        "before": "v1:u64 = const() {\"value\":18446744073707519744}",
+        "after": "v1:u64 = const() {\"value\":0}",
+        "expected": "42949672960",
+        "mutated": "0",
+        "detected": true,
+        "production_source_modified": false
+      }
+    ],
+    "coverage": {
+      "blocks": {
+        "covered": 62,
+        "total": 62,
+        "missing": []
+      },
+      "edges": {
+        "covered": 40,
+        "total": 40,
+        "missing": []
+      },
+      "calls": {
+        "covered": 55,
+        "total": 55,
+        "missing": []
+      },
+      "functions": 22,
+      "exact_uint64_constants": 569,
+      "total_model_entry_requests": 1017287
+    }
+  },
+  "machine_censuses": {
+    "semantic": {
+      "functions": [
+        "htdevice_type_name_length",
+        "htdevice_type_name_byte",
+        "htdevice_name_mask",
+        "htdevice_name_type",
+        "htdevice_decimal_length",
+        "htdevice_decimal_byte",
+        "htdevice_valid_descriptor",
+        "htdevice_index_magnitude",
+        "htdevice_str_length",
+        "htdevice_repr_length",
+        "htdevice_str_byte",
+        "htdevice_repr_byte",
+        "htdevice_parse_name",
+        "htdevice_parse_index_start",
+        "htdevice_parse_index_rest",
+        "heptatorch_device_parse_step",
+        "heptatorch_device_parse_finish",
+        "heptatorch_device_from_parts",
+        "heptatorch_device_explicit_index",
+        "heptatorch_device_property",
+        "heptatorch_device_format_byte",
+        "heptatorch_device_compare"
+      ],
+      "blocks": 62,
+      "edges": 40,
+      "calls": 55,
+      "constants": 569,
+      "seenBlocks": [
+        "heptatorch_device_compare.operation",
+        "heptatorch_device_compare.start",
+        "heptatorch_device_format_byte.start",
+        "heptatorch_device_format_byte.style",
+        "heptatorch_device_format_byte.value",
+        "heptatorch_device_from_parts.index",
+        "heptatorch_device_from_parts.mode",
+        "heptatorch_device_from_parts.start",
+        "heptatorch_device_from_parts.valid",
+        "heptatorch_device_property.start",
+        "heptatorch_device_property.value",
+        "htdevice_decimal_byte.start",
+        "htdevice_decimal_length.start",
+        "htdevice_index_magnitude.start",
+        "htdevice_repr_byte.start",
+        "htdevice_repr_length.start",
+        "htdevice_str_byte.start",
+        "htdevice_str_length.start",
+        "htdevice_type_name_byte.start",
+        "htdevice_type_name_length.start",
+        "htdevice_valid_descriptor.start"
+      ],
+      "seenEdges": [
+        "heptatorch_device_compare.start->operation",
+        "heptatorch_device_format_byte.start->style",
+        "heptatorch_device_format_byte.style->value",
+        "heptatorch_device_from_parts.index->valid",
+        "heptatorch_device_from_parts.mode->index",
+        "heptatorch_device_from_parts.start->mode",
+        "heptatorch_device_property.start->value"
+      ],
+      "seenCalls": [
+        "heptatorch_device_compare.start:1389->htdevice_valid_descriptor",
+        "heptatorch_device_compare.start:1392->htdevice_valid_descriptor",
+        "heptatorch_device_format_byte.start:1342->htdevice_valid_descriptor",
+        "heptatorch_device_format_byte.value:1359->htdevice_type_name_length",
+        "heptatorch_device_format_byte.value:1360->htdevice_str_length",
+        "heptatorch_device_format_byte.value:1361->htdevice_repr_length",
+        "heptatorch_device_format_byte.value:1368->htdevice_str_byte",
+        "heptatorch_device_format_byte.value:1369->htdevice_repr_byte",
+        "heptatorch_device_format_byte.value:1375->htdevice_type_name_byte",
+        "heptatorch_device_property.start:1269->htdevice_valid_descriptor",
+        "heptatorch_device_property.value:1302->htdevice_str_length",
+        "heptatorch_device_property.value:1303->htdevice_repr_length",
+        "heptatorch_device_property.value:1304->htdevice_type_name_length",
+        "htdevice_decimal_byte.start:680->htdevice_decimal_length",
+        "htdevice_repr_byte.start:823->htdevice_type_name_length",
+        "htdevice_repr_byte.start:880->htdevice_type_name_byte",
+        "htdevice_repr_byte.start:924->htdevice_decimal_length",
+        "htdevice_repr_byte.start:927->htdevice_decimal_byte",
+        "htdevice_repr_length.start:768->htdevice_type_name_length",
+        "htdevice_repr_length.start:774->htdevice_decimal_length",
+        "htdevice_str_byte.start:791->htdevice_type_name_length",
+        "htdevice_str_byte.start:793->htdevice_type_name_byte",
+        "htdevice_str_byte.start:803->htdevice_index_magnitude",
+        "htdevice_str_byte.start:804->htdevice_decimal_byte",
+        "htdevice_str_length.start:745->htdevice_type_name_length",
+        "htdevice_str_length.start:746->htdevice_index_magnitude",
+        "htdevice_str_length.start:747->htdevice_decimal_length",
+        "htdevice_type_name_byte.start:241->htdevice_type_name_length"
+      ],
+      "missingBlocks": [
+        "htdevice_name_mask.start",
+        "htdevice_name_type.start",
+        "htdevice_parse_name.start",
+        "htdevice_parse_index_start.start",
+        "htdevice_parse_index_rest.start",
+        "heptatorch_device_parse_step.start",
+        "heptatorch_device_parse_step.invalid_state",
+        "heptatorch_device_parse_step.byte",
+        "heptatorch_device_parse_step.bad_byte",
+        "heptatorch_device_parse_step.phase",
+        "heptatorch_device_parse_step.name",
+        "heptatorch_device_parse_step.other",
+        "heptatorch_device_parse_step.first",
+        "heptatorch_device_parse_step.remaining",
+        "heptatorch_device_parse_step.rest",
+        "heptatorch_device_parse_step.syntax",
+        "heptatorch_device_parse_finish.start",
+        "heptatorch_device_parse_finish.invalid",
+        "heptatorch_device_parse_finish.empty",
+        "heptatorch_device_parse_finish.zero",
+        "heptatorch_device_parse_finish.syntax",
+        "heptatorch_device_parse_finish.bad_syntax",
+        "heptatorch_device_parse_finish.overflow",
+        "heptatorch_device_parse_finish.bad_overflow",
+        "heptatorch_device_parse_finish.type",
+        "heptatorch_device_parse_finish.unknown",
+        "heptatorch_device_parse_finish.descriptor",
+        "heptatorch_device_from_parts.bad_type",
+        "heptatorch_device_from_parts.bad_mode",
+        "heptatorch_device_from_parts.negative",
+        "heptatorch_device_explicit_index.start",
+        "heptatorch_device_explicit_index.bad_descriptor",
+        "heptatorch_device_explicit_index.mode",
+        "heptatorch_device_explicit_index.bad_mode",
+        "heptatorch_device_explicit_index.indexed",
+        "heptatorch_device_explicit_index.indexed_type",
+        "heptatorch_device_explicit_index.valid",
+        "heptatorch_device_property.bad_descriptor",
+        "heptatorch_device_format_byte.bad_descriptor",
+        "heptatorch_device_format_byte.bad_style",
+        "heptatorch_device_compare.invalid"
+      ],
+      "missingEdges": [
+        "heptatorch_device_parse_step.start->invalid_state",
+        "heptatorch_device_parse_step.start->byte",
+        "heptatorch_device_parse_step.byte->bad_byte",
+        "heptatorch_device_parse_step.byte->phase",
+        "heptatorch_device_parse_step.phase->name",
+        "heptatorch_device_parse_step.phase->other",
+        "heptatorch_device_parse_step.other->first",
+        "heptatorch_device_parse_step.other->remaining",
+        "heptatorch_device_parse_step.remaining->rest",
+        "heptatorch_device_parse_step.remaining->syntax",
+        "heptatorch_device_parse_finish.start->invalid",
+        "heptatorch_device_parse_finish.start->empty",
+        "heptatorch_device_parse_finish.empty->zero",
+        "heptatorch_device_parse_finish.empty->syntax",
+        "heptatorch_device_parse_finish.syntax->bad_syntax",
+        "heptatorch_device_parse_finish.syntax->overflow",
+        "heptatorch_device_parse_finish.overflow->bad_overflow",
+        "heptatorch_device_parse_finish.overflow->type",
+        "heptatorch_device_parse_finish.type->descriptor",
+        "heptatorch_device_parse_finish.type->unknown",
+        "heptatorch_device_from_parts.start->bad_type",
+        "heptatorch_device_from_parts.mode->bad_mode",
+        "heptatorch_device_from_parts.index->negative",
+        "heptatorch_device_explicit_index.start->bad_descriptor",
+        "heptatorch_device_explicit_index.start->mode",
+        "heptatorch_device_explicit_index.mode->bad_mode",
+        "heptatorch_device_explicit_index.mode->indexed",
+        "heptatorch_device_explicit_index.indexed->indexed_type",
+        "heptatorch_device_explicit_index.indexed->valid",
+        "heptatorch_device_property.start->bad_descriptor",
+        "heptatorch_device_format_byte.start->bad_descriptor",
+        "heptatorch_device_format_byte.style->bad_style",
+        "heptatorch_device_compare.start->invalid"
+      ],
+      "missingCalls": [
+        "htdevice_name_mask.start:252->htdevice_type_name_byte",
+        "htdevice_name_mask.start:263->htdevice_type_name_byte",
+        "htdevice_name_mask.start:274->htdevice_type_name_byte",
+        "htdevice_name_mask.start:285->htdevice_type_name_byte",
+        "htdevice_name_mask.start:296->htdevice_type_name_byte",
+        "htdevice_name_mask.start:307->htdevice_type_name_byte",
+        "htdevice_name_mask.start:318->htdevice_type_name_byte",
+        "htdevice_name_mask.start:329->htdevice_type_name_byte",
+        "htdevice_name_mask.start:340->htdevice_type_name_byte",
+        "htdevice_name_mask.start:351->htdevice_type_name_byte",
+        "htdevice_name_mask.start:362->htdevice_type_name_byte",
+        "htdevice_name_mask.start:373->htdevice_type_name_byte",
+        "htdevice_name_mask.start:384->htdevice_type_name_byte",
+        "htdevice_name_mask.start:395->htdevice_type_name_byte",
+        "htdevice_name_mask.start:406->htdevice_type_name_byte",
+        "htdevice_name_mask.start:417->htdevice_type_name_byte",
+        "htdevice_name_mask.start:428->htdevice_type_name_byte",
+        "htdevice_name_mask.start:439->htdevice_type_name_byte",
+        "htdevice_name_mask.start:450->htdevice_type_name_byte",
+        "htdevice_name_mask.start:461->htdevice_type_name_byte",
+        "htdevice_parse_name.start:959->htdevice_name_mask",
+        "heptatorch_device_parse_step.name:1098->htdevice_parse_name",
+        "heptatorch_device_parse_step.first:1105->htdevice_parse_index_start",
+        "heptatorch_device_parse_step.rest:1112->htdevice_parse_index_rest",
+        "heptatorch_device_parse_finish.type:1173->htdevice_name_type",
+        "heptatorch_device_explicit_index.start:1233->htdevice_valid_descriptor",
+        "heptatorch_device_explicit_index.valid:1264->heptatorch_device_from_parts"
+      ],
+      "publicCalls": 511048,
+      "interpretedCalls": 908256,
+      "cacheHits": 3818584,
+      "memoEntries": 908256
+    },
+    "parser": {
+      "functions": [
+        "htdevice_type_name_length",
+        "htdevice_type_name_byte",
+        "htdevice_name_mask",
+        "htdevice_name_type",
+        "htdevice_decimal_length",
+        "htdevice_decimal_byte",
+        "htdevice_valid_descriptor",
+        "htdevice_index_magnitude",
+        "htdevice_str_length",
+        "htdevice_repr_length",
+        "htdevice_str_byte",
+        "htdevice_repr_byte",
+        "htdevice_parse_name",
+        "htdevice_parse_index_start",
+        "htdevice_parse_index_rest",
+        "heptatorch_device_parse_step",
+        "heptatorch_device_parse_finish",
+        "heptatorch_device_from_parts",
+        "heptatorch_device_explicit_index",
+        "heptatorch_device_property",
+        "heptatorch_device_format_byte",
+        "heptatorch_device_compare"
+      ],
+      "blocks": 62,
+      "edges": 40,
+      "calls": 55,
+      "constants": 569,
+      "seenBlocks": [
+        "heptatorch_device_parse_finish.bad_overflow",
+        "heptatorch_device_parse_finish.bad_syntax",
+        "heptatorch_device_parse_finish.descriptor",
+        "heptatorch_device_parse_finish.empty",
+        "heptatorch_device_parse_finish.overflow",
+        "heptatorch_device_parse_finish.start",
+        "heptatorch_device_parse_finish.syntax",
+        "heptatorch_device_parse_finish.type",
+        "heptatorch_device_parse_finish.unknown",
+        "heptatorch_device_parse_finish.zero",
+        "heptatorch_device_parse_step.byte",
+        "heptatorch_device_parse_step.first",
+        "heptatorch_device_parse_step.name",
+        "heptatorch_device_parse_step.other",
+        "heptatorch_device_parse_step.phase",
+        "heptatorch_device_parse_step.remaining",
+        "heptatorch_device_parse_step.rest",
+        "heptatorch_device_parse_step.start",
+        "heptatorch_device_parse_step.syntax",
+        "htdevice_name_mask.start",
+        "htdevice_name_type.start",
+        "htdevice_parse_index_rest.start",
+        "htdevice_parse_index_start.start",
+        "htdevice_parse_name.start",
+        "htdevice_type_name_byte.start",
+        "htdevice_type_name_length.start"
+      ],
+      "seenEdges": [
+        "heptatorch_device_parse_finish.empty->syntax",
+        "heptatorch_device_parse_finish.empty->zero",
+        "heptatorch_device_parse_finish.overflow->bad_overflow",
+        "heptatorch_device_parse_finish.overflow->type",
+        "heptatorch_device_parse_finish.start->empty",
+        "heptatorch_device_parse_finish.syntax->bad_syntax",
+        "heptatorch_device_parse_finish.syntax->overflow",
+        "heptatorch_device_parse_finish.type->descriptor",
+        "heptatorch_device_parse_finish.type->unknown",
+        "heptatorch_device_parse_step.byte->phase",
+        "heptatorch_device_parse_step.other->first",
+        "heptatorch_device_parse_step.other->remaining",
+        "heptatorch_device_parse_step.phase->name",
+        "heptatorch_device_parse_step.phase->other",
+        "heptatorch_device_parse_step.remaining->rest",
+        "heptatorch_device_parse_step.remaining->syntax",
+        "heptatorch_device_parse_step.start->byte"
+      ],
+      "seenCalls": [
+        "heptatorch_device_parse_finish.type:1173->htdevice_name_type",
+        "heptatorch_device_parse_step.first:1105->htdevice_parse_index_start",
+        "heptatorch_device_parse_step.name:1098->htdevice_parse_name",
+        "heptatorch_device_parse_step.rest:1112->htdevice_parse_index_rest",
+        "htdevice_name_mask.start:252->htdevice_type_name_byte",
+        "htdevice_name_mask.start:263->htdevice_type_name_byte",
+        "htdevice_name_mask.start:274->htdevice_type_name_byte",
+        "htdevice_name_mask.start:285->htdevice_type_name_byte",
+        "htdevice_name_mask.start:296->htdevice_type_name_byte",
+        "htdevice_name_mask.start:307->htdevice_type_name_byte",
+        "htdevice_name_mask.start:318->htdevice_type_name_byte",
+        "htdevice_name_mask.start:329->htdevice_type_name_byte",
+        "htdevice_name_mask.start:340->htdevice_type_name_byte",
+        "htdevice_name_mask.start:351->htdevice_type_name_byte",
+        "htdevice_name_mask.start:362->htdevice_type_name_byte",
+        "htdevice_name_mask.start:373->htdevice_type_name_byte",
+        "htdevice_name_mask.start:384->htdevice_type_name_byte",
+        "htdevice_name_mask.start:395->htdevice_type_name_byte",
+        "htdevice_name_mask.start:406->htdevice_type_name_byte",
+        "htdevice_name_mask.start:417->htdevice_type_name_byte",
+        "htdevice_name_mask.start:428->htdevice_type_name_byte",
+        "htdevice_name_mask.start:439->htdevice_type_name_byte",
+        "htdevice_name_mask.start:450->htdevice_type_name_byte",
+        "htdevice_name_mask.start:461->htdevice_type_name_byte",
+        "htdevice_parse_name.start:959->htdevice_name_mask",
+        "htdevice_type_name_byte.start:241->htdevice_type_name_length"
+      ],
+      "missingBlocks": [
+        "htdevice_decimal_length.start",
+        "htdevice_decimal_byte.start",
+        "htdevice_valid_descriptor.start",
+        "htdevice_index_magnitude.start",
+        "htdevice_str_length.start",
+        "htdevice_repr_length.start",
+        "htdevice_str_byte.start",
+        "htdevice_repr_byte.start",
+        "heptatorch_device_parse_step.invalid_state",
+        "heptatorch_device_parse_step.bad_byte",
+        "heptatorch_device_parse_finish.invalid",
+        "heptatorch_device_from_parts.start",
+        "heptatorch_device_from_parts.bad_type",
+        "heptatorch_device_from_parts.mode",
+        "heptatorch_device_from_parts.bad_mode",
+        "heptatorch_device_from_parts.index",
+        "heptatorch_device_from_parts.negative",
+        "heptatorch_device_from_parts.valid",
+        "heptatorch_device_explicit_index.start",
+        "heptatorch_device_explicit_index.bad_descriptor",
+        "heptatorch_device_explicit_index.mode",
+        "heptatorch_device_explicit_index.bad_mode",
+        "heptatorch_device_explicit_index.indexed",
+        "heptatorch_device_explicit_index.indexed_type",
+        "heptatorch_device_explicit_index.valid",
+        "heptatorch_device_property.start",
+        "heptatorch_device_property.bad_descriptor",
+        "heptatorch_device_property.value",
+        "heptatorch_device_format_byte.start",
+        "heptatorch_device_format_byte.bad_descriptor",
+        "heptatorch_device_format_byte.style",
+        "heptatorch_device_format_byte.bad_style",
+        "heptatorch_device_format_byte.value",
+        "heptatorch_device_compare.start",
+        "heptatorch_device_compare.invalid",
+        "heptatorch_device_compare.operation"
+      ],
+      "missingEdges": [
+        "heptatorch_device_parse_step.start->invalid_state",
+        "heptatorch_device_parse_step.byte->bad_byte",
+        "heptatorch_device_parse_finish.start->invalid",
+        "heptatorch_device_from_parts.start->bad_type",
+        "heptatorch_device_from_parts.start->mode",
+        "heptatorch_device_from_parts.mode->bad_mode",
+        "heptatorch_device_from_parts.mode->index",
+        "heptatorch_device_from_parts.index->negative",
+        "heptatorch_device_from_parts.index->valid",
+        "heptatorch_device_explicit_index.start->bad_descriptor",
+        "heptatorch_device_explicit_index.start->mode",
+        "heptatorch_device_explicit_index.mode->bad_mode",
+        "heptatorch_device_explicit_index.mode->indexed",
+        "heptatorch_device_explicit_index.indexed->indexed_type",
+        "heptatorch_device_explicit_index.indexed->valid",
+        "heptatorch_device_property.start->bad_descriptor",
+        "heptatorch_device_property.start->value",
+        "heptatorch_device_format_byte.start->bad_descriptor",
+        "heptatorch_device_format_byte.start->style",
+        "heptatorch_device_format_byte.style->bad_style",
+        "heptatorch_device_format_byte.style->value",
+        "heptatorch_device_compare.start->operation",
+        "heptatorch_device_compare.start->invalid"
+      ],
+      "missingCalls": [
+        "htdevice_decimal_byte.start:680->htdevice_decimal_length",
+        "htdevice_str_length.start:745->htdevice_type_name_length",
+        "htdevice_str_length.start:746->htdevice_index_magnitude",
+        "htdevice_str_length.start:747->htdevice_decimal_length",
+        "htdevice_repr_length.start:768->htdevice_type_name_length",
+        "htdevice_repr_length.start:774->htdevice_decimal_length",
+        "htdevice_str_byte.start:791->htdevice_type_name_length",
+        "htdevice_str_byte.start:793->htdevice_type_name_byte",
+        "htdevice_str_byte.start:803->htdevice_index_magnitude",
+        "htdevice_str_byte.start:804->htdevice_decimal_byte",
+        "htdevice_repr_byte.start:823->htdevice_type_name_length",
+        "htdevice_repr_byte.start:880->htdevice_type_name_byte",
+        "htdevice_repr_byte.start:924->htdevice_decimal_length",
+        "htdevice_repr_byte.start:927->htdevice_decimal_byte",
+        "heptatorch_device_explicit_index.start:1233->htdevice_valid_descriptor",
+        "heptatorch_device_explicit_index.valid:1264->heptatorch_device_from_parts",
+        "heptatorch_device_property.start:1269->htdevice_valid_descriptor",
+        "heptatorch_device_property.value:1302->htdevice_str_length",
+        "heptatorch_device_property.value:1303->htdevice_repr_length",
+        "heptatorch_device_property.value:1304->htdevice_type_name_length",
+        "heptatorch_device_format_byte.start:1342->htdevice_valid_descriptor",
+        "heptatorch_device_format_byte.value:1359->htdevice_type_name_length",
+        "heptatorch_device_format_byte.value:1360->htdevice_str_length",
+        "heptatorch_device_format_byte.value:1361->htdevice_repr_length",
+        "heptatorch_device_format_byte.value:1368->htdevice_str_byte",
+        "heptatorch_device_format_byte.value:1369->htdevice_repr_byte",
+        "heptatorch_device_format_byte.value:1375->htdevice_type_name_byte",
+        "heptatorch_device_compare.start:1389->htdevice_valid_descriptor",
+        "heptatorch_device_compare.start:1392->htdevice_valid_descriptor"
+      ],
+      "publicCalls": 244097,
+      "interpretedCalls": 72758,
+      "cacheHits": 238099,
+      "memoEntries": 72758
+    },
+    "foreign": {
+      "functions": [
+        "htdevice_type_name_length",
+        "htdevice_type_name_byte",
+        "htdevice_name_mask",
+        "htdevice_name_type",
+        "htdevice_decimal_length",
+        "htdevice_decimal_byte",
+        "htdevice_valid_descriptor",
+        "htdevice_index_magnitude",
+        "htdevice_str_length",
+        "htdevice_repr_length",
+        "htdevice_str_byte",
+        "htdevice_repr_byte",
+        "htdevice_parse_name",
+        "htdevice_parse_index_start",
+        "htdevice_parse_index_rest",
+        "heptatorch_device_parse_step",
+        "heptatorch_device_parse_finish",
+        "heptatorch_device_from_parts",
+        "heptatorch_device_explicit_index",
+        "heptatorch_device_property",
+        "heptatorch_device_format_byte",
+        "heptatorch_device_compare"
+      ],
+      "blocks": 62,
+      "edges": 40,
+      "calls": 55,
+      "constants": 569,
+      "seenBlocks": [
+        "heptatorch_device_compare.invalid",
+        "heptatorch_device_compare.operation",
+        "heptatorch_device_compare.start",
+        "heptatorch_device_explicit_index.bad_descriptor",
+        "heptatorch_device_explicit_index.bad_mode",
+        "heptatorch_device_explicit_index.indexed",
+        "heptatorch_device_explicit_index.indexed_type",
+        "heptatorch_device_explicit_index.mode",
+        "heptatorch_device_explicit_index.start",
+        "heptatorch_device_explicit_index.valid",
+        "heptatorch_device_format_byte.bad_descriptor",
+        "heptatorch_device_format_byte.bad_style",
+        "heptatorch_device_format_byte.start",
+        "heptatorch_device_format_byte.style",
+        "heptatorch_device_format_byte.value",
+        "heptatorch_device_from_parts.bad_mode",
+        "heptatorch_device_from_parts.bad_type",
+        "heptatorch_device_from_parts.index",
+        "heptatorch_device_from_parts.mode",
+        "heptatorch_device_from_parts.negative",
+        "heptatorch_device_from_parts.start",
+        "heptatorch_device_from_parts.valid",
+        "heptatorch_device_parse_finish.invalid",
+        "heptatorch_device_parse_finish.start",
+        "heptatorch_device_parse_step.bad_byte",
+        "heptatorch_device_parse_step.byte",
+        "heptatorch_device_parse_step.first",
+        "heptatorch_device_parse_step.invalid_state",
+        "heptatorch_device_parse_step.name",
+        "heptatorch_device_parse_step.other",
+        "heptatorch_device_parse_step.phase",
+        "heptatorch_device_parse_step.remaining",
+        "heptatorch_device_parse_step.rest",
+        "heptatorch_device_parse_step.start",
+        "heptatorch_device_property.bad_descriptor",
+        "heptatorch_device_property.start",
+        "heptatorch_device_property.value",
+        "htdevice_decimal_byte.start",
+        "htdevice_decimal_length.start",
+        "htdevice_index_magnitude.start",
+        "htdevice_name_mask.start",
+        "htdevice_parse_index_rest.start",
+        "htdevice_parse_index_start.start",
+        "htdevice_parse_name.start",
+        "htdevice_repr_byte.start",
+        "htdevice_repr_length.start",
+        "htdevice_str_byte.start",
+        "htdevice_str_length.start",
+        "htdevice_type_name_byte.start",
+        "htdevice_type_name_length.start",
+        "htdevice_valid_descriptor.start"
+      ],
+      "seenEdges": [
+        "heptatorch_device_compare.start->invalid",
+        "heptatorch_device_compare.start->operation",
+        "heptatorch_device_explicit_index.indexed->indexed_type",
+        "heptatorch_device_explicit_index.indexed->valid",
+        "heptatorch_device_explicit_index.mode->bad_mode",
+        "heptatorch_device_explicit_index.mode->indexed",
+        "heptatorch_device_explicit_index.start->bad_descriptor",
+        "heptatorch_device_explicit_index.start->mode",
+        "heptatorch_device_format_byte.start->bad_descriptor",
+        "heptatorch_device_format_byte.start->style",
+        "heptatorch_device_format_byte.style->bad_style",
+        "heptatorch_device_format_byte.style->value",
+        "heptatorch_device_from_parts.index->negative",
+        "heptatorch_device_from_parts.index->valid",
+        "heptatorch_device_from_parts.mode->bad_mode",
+        "heptatorch_device_from_parts.mode->index",
+        "heptatorch_device_from_parts.start->bad_type",
+        "heptatorch_device_from_parts.start->mode",
+        "heptatorch_device_parse_finish.start->invalid",
+        "heptatorch_device_parse_step.byte->bad_byte",
+        "heptatorch_device_parse_step.byte->phase",
+        "heptatorch_device_parse_step.other->first",
+        "heptatorch_device_parse_step.other->remaining",
+        "heptatorch_device_parse_step.phase->name",
+        "heptatorch_device_parse_step.phase->other",
+        "heptatorch_device_parse_step.remaining->rest",
+        "heptatorch_device_parse_step.start->byte",
+        "heptatorch_device_parse_step.start->invalid_state",
+        "heptatorch_device_property.start->bad_descriptor",
+        "heptatorch_device_property.start->value"
+      ],
+      "seenCalls": [
+        "heptatorch_device_compare.start:1389->htdevice_valid_descriptor",
+        "heptatorch_device_compare.start:1392->htdevice_valid_descriptor",
+        "heptatorch_device_explicit_index.start:1233->htdevice_valid_descriptor",
+        "heptatorch_device_explicit_index.valid:1264->heptatorch_device_from_parts",
+        "heptatorch_device_format_byte.start:1342->htdevice_valid_descriptor",
+        "heptatorch_device_format_byte.value:1359->htdevice_type_name_length",
+        "heptatorch_device_format_byte.value:1360->htdevice_str_length",
+        "heptatorch_device_format_byte.value:1361->htdevice_repr_length",
+        "heptatorch_device_format_byte.value:1368->htdevice_str_byte",
+        "heptatorch_device_format_byte.value:1369->htdevice_repr_byte",
+        "heptatorch_device_format_byte.value:1375->htdevice_type_name_byte",
+        "heptatorch_device_parse_step.first:1105->htdevice_parse_index_start",
+        "heptatorch_device_parse_step.name:1098->htdevice_parse_name",
+        "heptatorch_device_parse_step.rest:1112->htdevice_parse_index_rest",
+        "heptatorch_device_property.start:1269->htdevice_valid_descriptor",
+        "heptatorch_device_property.value:1302->htdevice_str_length",
+        "heptatorch_device_property.value:1303->htdevice_repr_length",
+        "heptatorch_device_property.value:1304->htdevice_type_name_length",
+        "htdevice_decimal_byte.start:680->htdevice_decimal_length",
+        "htdevice_name_mask.start:252->htdevice_type_name_byte",
+        "htdevice_name_mask.start:263->htdevice_type_name_byte",
+        "htdevice_name_mask.start:274->htdevice_type_name_byte",
+        "htdevice_name_mask.start:285->htdevice_type_name_byte",
+        "htdevice_name_mask.start:296->htdevice_type_name_byte",
+        "htdevice_name_mask.start:307->htdevice_type_name_byte",
+        "htdevice_name_mask.start:318->htdevice_type_name_byte",
+        "htdevice_name_mask.start:329->htdevice_type_name_byte",
+        "htdevice_name_mask.start:340->htdevice_type_name_byte",
+        "htdevice_name_mask.start:351->htdevice_type_name_byte",
+        "htdevice_name_mask.start:362->htdevice_type_name_byte",
+        "htdevice_name_mask.start:373->htdevice_type_name_byte",
+        "htdevice_name_mask.start:384->htdevice_type_name_byte",
+        "htdevice_name_mask.start:395->htdevice_type_name_byte",
+        "htdevice_name_mask.start:406->htdevice_type_name_byte",
+        "htdevice_name_mask.start:417->htdevice_type_name_byte",
+        "htdevice_name_mask.start:428->htdevice_type_name_byte",
+        "htdevice_name_mask.start:439->htdevice_type_name_byte",
+        "htdevice_name_mask.start:450->htdevice_type_name_byte",
+        "htdevice_name_mask.start:461->htdevice_type_name_byte",
+        "htdevice_parse_name.start:959->htdevice_name_mask",
+        "htdevice_repr_byte.start:823->htdevice_type_name_length",
+        "htdevice_repr_byte.start:880->htdevice_type_name_byte",
+        "htdevice_repr_byte.start:924->htdevice_decimal_length",
+        "htdevice_repr_byte.start:927->htdevice_decimal_byte",
+        "htdevice_repr_length.start:768->htdevice_type_name_length",
+        "htdevice_repr_length.start:774->htdevice_decimal_length",
+        "htdevice_str_byte.start:791->htdevice_type_name_length",
+        "htdevice_str_byte.start:793->htdevice_type_name_byte",
+        "htdevice_str_byte.start:803->htdevice_index_magnitude",
+        "htdevice_str_byte.start:804->htdevice_decimal_byte",
+        "htdevice_str_length.start:745->htdevice_type_name_length",
+        "htdevice_str_length.start:746->htdevice_index_magnitude",
+        "htdevice_str_length.start:747->htdevice_decimal_length",
+        "htdevice_type_name_byte.start:241->htdevice_type_name_length"
+      ],
+      "missingBlocks": [
+        "htdevice_name_type.start",
+        "heptatorch_device_parse_step.syntax",
+        "heptatorch_device_parse_finish.empty",
+        "heptatorch_device_parse_finish.zero",
+        "heptatorch_device_parse_finish.syntax",
+        "heptatorch_device_parse_finish.bad_syntax",
+        "heptatorch_device_parse_finish.overflow",
+        "heptatorch_device_parse_finish.bad_overflow",
+        "heptatorch_device_parse_finish.type",
+        "heptatorch_device_parse_finish.unknown",
+        "heptatorch_device_parse_finish.descriptor"
+      ],
+      "missingEdges": [
+        "heptatorch_device_parse_step.remaining->syntax",
+        "heptatorch_device_parse_finish.start->empty",
+        "heptatorch_device_parse_finish.empty->zero",
+        "heptatorch_device_parse_finish.empty->syntax",
+        "heptatorch_device_parse_finish.syntax->bad_syntax",
+        "heptatorch_device_parse_finish.syntax->overflow",
+        "heptatorch_device_parse_finish.overflow->bad_overflow",
+        "heptatorch_device_parse_finish.overflow->type",
+        "heptatorch_device_parse_finish.type->descriptor",
+        "heptatorch_device_parse_finish.type->unknown"
+      ],
+      "missingCalls": [
+        "heptatorch_device_parse_finish.type:1173->htdevice_name_type"
+      ],
+      "publicCalls": 262142,
+      "interpretedCalls": 265221,
+      "cacheHits": 269545,
+      "memoEntries": 265221
+    }
+  },
+  "source_unchanged": true,
+  "refs_updated": false,
+  "runtime_qualification": false,
+  "public_qualification": "HOLD"
+}
