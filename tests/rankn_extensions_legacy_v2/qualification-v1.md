@@ -87,3 +87,23 @@ application. It qualifies this one complete17-case original group on2537; it doe
 not transfer the three previously qualified2506 groups to2537, establish the
 remaining31 groups'16,262 cases, qualify all35 groups on one image, promote the
 default runtime, or complete the full PyTorch rewrite.
+
+## Persistent execution checkpoint
+
+The complete F32 execution and captured reference checkpoint is
+`HeptaTorch_Legacy2537_F32_17_Execution_20261216.tar.gz`: 18,949,330 bytes,
+SHA-256 `d401a1dff04c69ecc708d009044fa18b0991257a27192fe4e0406788e86ed48a`.
+It contains 3,169 original files and 131,138,186 original bytes across 3,302
+PAX entries. Every member's bytes, mode and link target, the full gzip
+CRC/EOF, and the complete source inventory before and after packaging passed
+readback. The archive, independent member index and verification record were
+also downloaded from Library and compared in full, including their returned
+Library version attributes. The complete paired build ancestry remains an
+external dependency with its original hashes retained in the checkpoint.
+
+After these checks, the archived raw execution directory was reclaimed.
+The original 17-case qualification, historical dtype failures, supervisor,
+reference inputs and every one of the ten preexecution producer files retain
+their original identities. `persistent_checkpoint` in the JSON record gives
+the archive, index and verification hashes independently of the numerical
+qualification.
