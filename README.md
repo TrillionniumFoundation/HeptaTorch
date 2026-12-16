@@ -71,6 +71,7 @@ evidence; prior image results are not transferred.
 | Metadata10 | All ten original metadata recipes, 791 frames, 814 assertions and 176 complete captured Owner archives | [Metadata10](reports/triangle_write_views_original_metadata10_v1/local-index.json) |
 | HalfLogical264 | All 264 original cases, 5,484 frames, 23,260 assertions, 52 packet controls and six actual allocation recoveries | [HalfLogical264](reports/triangle_write_views_original_half_logical_v1/local-index.json) |
 | HalfTransactions12 | All 12 original cases, 180 frames, 666 assertions and 12 complete mapping snapshots across six refused transactions | [HalfTransactions12](reports/triangle_write_views_original_half_logical_v1/local-index.json) |
+| Generator131 | All 24 actual reference, 11 native, 59 ABI and 37 dispatch cases; 4,035 persistent frames; independent replay of all 49,487 original files | [Generator131](reports/triangle_write_views_original_generator131_v1/actual-qualification.json) |
 
 Sum32's independent reader consumes 19,247 complete Owner files and
 13,419,163,248 logical Owner bytes, including all 128,830 frame endpoints and
@@ -147,6 +148,19 @@ reader binds 357 files, nine reports, 272 products and 88 native processes to
 source `99e4dcf62a115bd1fc757d97c4250f712562e8f523f0a11d7cdb93724412bb5d`
 and ELF `28239c489fee5664dc6d66b98a3b5a4641585228ca3787ede28e8fa8bb8aab95`.
 This local qualification uses the explicit `provided_exact_2394` build route.
+
+The [independent default2398 CI](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/49742668118)
+has now succeeded at source commit `e4ea73b4a6227f464f04b61dcf9303f30f861630`.
+All 36 official steps completed successfully, including the full historical
+parent and tool reconstruction, both cold images, all 2,260 fresh actual cases
+and 9,040 backward calls, every original complete Owner reader, six integrity
+controls and both resource gates. The final default-build reader checks 2,043
+files and 51 reports; the joint qualification binds 4,038 complete files.
+[The official observation](reports/rankn_strided_autograd_fix_ci_v1/independent-complete-ci.json)
+and [complete reference preservation](reports/rankn_strided_autograd_fix_ci_v1/complete-reference-library-receipt.json)
+record the actual results. Full native/build/control archive preservation is
+tracked separately by the 33-part workflow.
+
 
 The same image passes [four original allocation recoveries](reports/rankn_strided_autograd_resources_v4/local-qualification.json).
 A separate [matched clone resource contrast](reports/rankn_strided_autograd_resources_v5/local-qualification.json)

@@ -20,7 +20,32 @@ and session
 `f771d0835a72c5d995a81566a4c2cb335efd321dcc489d02de59f597cc136dd0`.
 Their complete original paired reader must establish all 423 build inputs,
 108 artifacts, 20 native tool processes and 53 byte-identical non-report pairs.
-The original 59 application ABI cases still have to execute.
+The original 59 application ABI cases execute on this exact current image.
+
+## Actual qualification on the exact image
+
+The [complete actual qualification](../../../reports/triangle_write_views_original_generator131_v1/actual-qualification.json)
+has passed all original 131 cases: 24 actual Torch reference cases, 11 native
+Generator cases, 59 ABI cases and 37 persistent dispatch/session cases. The
+original complete reader verifies 4,035 persistent frames. A second independent
+reader consumes every one of the 49,487 original files (394,218,450 bytes) and
+requires exact equality with the first complete pure result. The original 842
+source-stage files and all 17,482 private interpreter files remain unchanged.
+
+The separate `saved_domain.py` supplement reexecutes the whole original131
+reader and the unchanged original Tensor/Saved row scanner, with only four
+counted source-contract substitutions for this image. It checks Tensor kind1
+and Saved kind5 fields while preserving the frozen original domain check.
+The 13 captured Tensor Owner observations contain 13 live Tensor rows and zero
+live Saved or Weak rows; this finite population establishes no nonempty Saved
+coverage. All 42,711 complete bound inputs pass unchanged-byte readback.
+[Durable process receipts](../../../reports/triangle_write_views_original_generator131_v1/durable-process-receipts.json)
+record three successful terminal executions with complete outputs.
+
+This is the explicit provided-parent local qualification. Independent CI and
+full original35 promotion remain separate open gates. Complete original evidence
+archiving follows the full current-reader input inventories; historical report
+files retain their original bytes and historical paths.
 
 ## Explicit immutable inputs
 
