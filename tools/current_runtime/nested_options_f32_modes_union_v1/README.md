@@ -1,10 +1,11 @@
 # Complete 2483 F32 mode and wire source union
 
-This package reconstructs the complete 2469 native source from the fixed actual
-2440 source, reconstructs the complete explicit factory-mode and opcode 60012
-2454 source, and combines their disjoint changes. It produces source and a full
-source proof. It does not build or execute a native image, execute Torch, or
-transfer a previous cold-build or numerical verdict.
+The compose.py constructor reconstructs the complete 2469 native source from
+the fixed actual 2440 source, reconstructs the complete explicit factory-mode
+and opcode 60012 2454 source, and combines their disjoint changes. It produces
+source and a full source proof. The separate build.py route compiles the complete
+combined source twice with the fixed native tools and records both cold builds.
+Numerical qualification requires separate execution on that resulting image.
 
 ## Inputs and exact output
 
@@ -60,7 +61,7 @@ The report schema is heptatorch.nested-options-f32-modes-union.source.v1, with
 status PASS_COMPLETE2483_F32_MODE_UNION_SOURCE_AND_INVERSES. It contains the
 complete constructor identity, input_paths, input_identities, all fixed and
 transitively captured source inputs, all original native branch admissions,
-both full source inverses, complete linked dependency graph, and full
+all three full source inverses, complete linked dependency graph, and full
 deterministic partition identities.
 
 Every source read is complete and checked again. The source ledger pins both
@@ -117,6 +118,38 @@ identities. The executable constructor reruns the original planner and its
 complete unit parser, then compares every result. A count of sixty-five
 definitions must not be substituted for the native declared-function bound;
 imports are included in the latter.
+
+## Two complete cold builds
+
+The workflow .github/workflows/hia-nested-options-f32-modes-union.yml runs the
+complete old source controls, verifies both new whole-file source inverses,
+reproduces the fixed compiler and image16 linker, then invokes:
+
+    python3.12 -I -S -B tools/current_runtime/nested_options_f32_modes_union_v1/build.py \
+      --parent reports/nested_options_f32_modes_union_v1/original2469.hepta \
+      --donor reports/f32_factory_mode_transport_v1/complete-candidate2454.hepta \
+      --common reports/f32_factory_explicit_modes_v1/original2440.hepta \
+      --compiler PATH_TO_FIXED_COMPILER \
+      --linker PATH_TO_FIXED_IMAGE16_LINKER \
+      --output FRESH_NATIVE_OUTPUT
+
+The builder binds forty-two fixed source inputs and every additional complete
+input in the current constructor proof. It stores their complete immutable
+snapshots. The standalone partition must reproduce every one of the forty-four
+unit byte strings. Each cold build independently compiles all forty-four units
+and links a fresh image. Both sets of complete objects, both images, all stack
+records and all original process/resource predicates must agree.
+
+The host source composition stage has a 7,200-second ceiling; standalone
+partition remains 600 seconds and each complete cold build remains 7,200 seconds.
+The original per-compiler/per-link limits are retained by the unchanged portable
+build layer. The workflow archives and rereads the whole resulting directory.
+
+A successful builder emits
+PASS_COMPLETE2483_F32_MODE_UNION_TWO_COLD_BUILDS_ONLY in candidate.json.
+This status covers construction and compilation. Actual application execution
+and all current same-image numerical gates remain separate requirements.
+The new workflow is awaiting its first actual Actions result.
 
 ## Qualification scope
 
