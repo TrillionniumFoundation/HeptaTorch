@@ -1,0 +1,154 @@
+{
+  "schema": "heptatorch.f32-default-current-protocol.protected-source-segment-metadata-fix.v1",
+  "status": "SOURCE_METADATA_CORRECTED_ACTUAL_REEXECUTION_REQUIRED",
+  "base_commit": "28d163c4413e3f793b54c1ecb49f9bbbdbf642ed",
+  "failed_run": 49858829117,
+  "failed_head": "a6fc865e9bf38d30113ae4cae9761547772947c2",
+  "unchanged_actual_definition_extractor": {
+    "path": "tests/acquire2440_f32_public_ad_lifecycle_v4/derive.py",
+    "bytes": 19710,
+    "sha256": "9fbcd2d1ef06af47167f6b2e64928db98c8f4b81b69a977be9a7840c7f54a722",
+    "definition": "definitions uses ast.get_source_segment on each complete top-level definition."
+  },
+  "corrected_complete_protected_segments": [
+    {
+      "file": "negative.py",
+      "name": "main",
+      "before": {
+        "bytes": 4012,
+        "sha256": "bd5e96d6c804f7fe4da1681047a97182d84814bd0638b8896979d2fbbcee2cd7"
+      },
+      "after": {
+        "bytes": 4011,
+        "sha256": "97b396fdc2ed439963a35c956464b01ca7bf406920575c2cd474bfac9b4f8989"
+      },
+      "complete_segment": "def main():\n    parser = argparse.ArgumentParser(description=__doc__)\n    for name in (\"native\", \"runtime\", \"build-report\", \"output\"):\n        parser.add_argument(\"--\" + name, type=Path, required=True)\n    mode = parser.add_mutually_exclusive_group(required=True)\n    mode.add_argument(\"--reference\", type=Path)\n    mode.add_argument(\"--capture-only\", action=\"store_true\")\n    args = parser.parse_args()\n    need(__debug__ and sys.flags.isolated and sys.flags.no_site and sys.flags.dont_write_bytecode,\n         \"use Python -I -S -B with assertions enabled\")\n    original = args.native.resolve(strict=True)\n    before = replay.inventory(original)\n    args.output.mkdir(parents=True, exist_ok=False)\n    private = args.output / \"changed-evidence\"\n    shutil.copytree(original, private, symlinks=False)\n    need(replay.inventory(private) == before, \"whole private copy starts with every original byte\")\n    target = private / \"cases.jsonl\"\n    lines = target.read_bytes().splitlines()\n    first = json.loads(lines[0])\n    gradient = first[\"backward\"][0][\"gradients\"][\"root\"]\n    need(gradient is not None and gradient[\"numel\"] > 0, \"fixed first actual gradient has bytes\")\n    raw = bytearray.fromhex(gradient[\"logical_hex\"])\n    raw[0] ^= 1\n    gradient[\"logical_hex\"] = raw.hex()\n    # The immutable raw response and entire Owner remain unchanged. Only the\n    # serialized claim is changed, which the pure reader must reconstruct.\n    lines[0] = replay.native.reader.canonical(first).encode()\n    target.write_bytes(b\"\\n\".join(lines) + b\"\\n\")\n    changed = replay.inventory(private)\n    need(set(changed) == set(before) and\n         {name for name in before if before[name] != changed[name]} == {\"cases.jsonl\"},\n         \"exactly one private file changed; no transport, Owner, build or producer modification\")\n    argv = [sys.executable, \"-I\", \"-S\", \"-B\", str(HERE / \"replay.py\"),\n            \"--native\", str(private), \"--runtime\", str(args.runtime.resolve(strict=True)),\n            \"--build-report\", str(args.build_report.resolve(strict=True)),\n            \"--output\", str(args.output / \"refused-reader-output\")]\n    if args.capture_only:\n        argv.append(\"--capture-only\")\n    else:\n        argv.extend((\"--reference\", str(args.reference.resolve(strict=True))))\n    result = subprocess.run(argv, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,\n                            stderr=subprocess.PIPE, timeout=1800, check=False)\n    (args.output / \"reader.stdout.bin\").write_bytes(result.stdout)\n    (args.output / \"reader.stderr.bin\").write_bytes(result.stderr)\n    reason = b\"all raw-owner, graph, gradient and numerical observations replay exactly\"\n    need(result.returncode == 1 and reason in result.stderr,\n         \"actual unchanged reader rejects the altered gradient for the intended comparison\")\n    need(replay.inventory(private) == changed, \"reader left the private evidence unchanged\")\n    need(replay.inventory(original) == before, \"every complete original file remains byte-identical\")\n    report = dict(schema=\"heptatorch.triangle-autograd.integrity-control.v1\",\n        status=\"PASS_CHANGED_GRADIENT_REJECTED\", changed_file=\"cases.jsonl\",\n        complete_original_files=len(before), unchanged_private_files=len(before) - 1,\n        original_inventory=before, changed_file_before=before[\"cases.jsonl\"],\n        changed_file_after=changed[\"cases.jsonl\"], reader_argv=argv,\n        reader_exit_code=result.returncode, expected_stderr_fragment=reason.decode(),\n        stdout=replay.native.reader.identity(args.output / \"reader.stdout.bin\"),\n        stderr=replay.native.reader.identity(args.output / \"reader.stderr.bin\"),\n        original_evidence_unchanged=True, other_private_files_unchanged=True,\n        native_executed=False, torch_executed=False, full_pytorch_rewrite_complete=False)\n    (args.output / \"report.json\").write_text(json.dumps(report, sort_keys=True, indent=2) + \"\\n\")\n    print(replay.native.reader.canonical({k: v for k, v in report.items() if k != \"original_inventory\"}))",
+      "terminal_LF_removed_from_metadata_only": true
+    },
+    {
+      "file": "qualify.py",
+      "name": "complete_inventory",
+      "before": {
+        "bytes": 894,
+        "sha256": "401488a7c8949870a88bd82a7d5d97a389b166d1532908d309a5f9ad88d08801"
+      },
+      "after": {
+        "bytes": 893,
+        "sha256": "e47420198a769da0886be8d762d79dce02502c5db1ed0ceebbc6dcb42ceebcfa"
+      },
+      "complete_segment": "def complete_inventory(inputs, root, rows, count, byte_count):\n    root = Path(root).resolve(strict=True)\n    present = []\n    for path in sorted(root.rglob(\"*\")):\n        admission.need(not path.is_symlink(), \"no complete evidence symlink redirection\")\n        if path.is_file():\n            present.append(path.relative_to(root).as_posix())\n    admission.need(sorted(rows) == present and len(rows) == count\n                   and sum(row[\"bytes\"] for row in rows.values()) == byte_count,\n                   \"every physical evidence file and exact complete byte census\")\n    for relative, fact in rows.items():\n        admission.need(set(fact) == {\"bytes\", \"sha256\"}, \"complete original file identity\")\n        path = (root / relative).resolve(strict=True)\n        admission.need(path.is_relative_to(root), \"bounded complete physical evidence\")\n        inputs.read(path, fact)\n    return rows",
+      "terminal_LF_removed_from_metadata_only": true
+    },
+    {
+      "file": "qualify.py",
+      "name": "workspace_phase_census",
+      "before": {
+        "bytes": 6690,
+        "sha256": "3b135651d746604ef4f3017e592bc69a6e0afab2a1748c5cf8914da9299c6479"
+      },
+      "after": {
+        "bytes": 6689,
+        "sha256": "f19fcd6e0f08842165833ec7ab1546252c634c0003cb80d83190b16d4d1bfcb5"
+      },
+      "complete_segment": "def workspace_phase_census(lines, recipes):\n    \"\"\"Read every retained workspace byte and its complete reverse owners after full physical replay.\"\"\"\n    counter = __import__(\"collections\").Counter\n    phases, allocations, physical_bytes = 0, 0, 0\n    admission.need(len(lines) == len(recipes) == 720, \"all complete retained native720 case rows\")\n    for raw, recipe in zip(lines, recipes):\n        value = json.loads(raw)\n        admission.need(value[\"id\"] == recipe[\"id\"]\n                       and [phase[\"label\"] for phase in value[\"phases\"]] == fixtures.phase_names(recipe),\n                       \"all exact native case identities and all eighteen lifetime phases\")\n        for phase in value[\"phases\"]:\n            resources = phase[\"complete_resource_ownership\"]\n            nodes = {int(index): tuple(words) for index, words in phase[\"complete_nodes\"].items()}\n            tables = {int(kind): {int(token): tuple(words) for token, words in rows.items()}\n                      for kind, rows in phase[\"complete_tables\"].items()}\n            admission.need(set(tables) == set(range(1, 9))\n                           and resources[\"schema\"] == \"heptatorch.f32-lifecycle-complete-workspace-ownership.v3\"\n                           and all(resources[key] is True for key in (\n                               \"all_complete_resource_sets_equal\", \"all_complete_reference_counts_equal\",\n                               \"every_private_workspace_has_exact_reverse_owner\",\n                               \"original_Version_and_other_table_and_geometry_predicates_preserved\")),\n                           \"complete v3 resource record and all eight retained Owner tables\")\n            expected_nodes = {str(index) for index, node in nodes.items() if node[20] or node[32]}\n            admission.need(set(resources[\"workspaces\"]) == expected_nodes,\n                           \"every and only actual descriptor workspace has its retained ownership observation\")\n            buffer_owners, storage_owners, workspace_refs = {}, {}, counter()\n            for key, workspace in resources[\"workspaces\"].items():\n                index, node = int(key), nodes[int(key)]\n                handle, token = workspace[\"buffer_handle\"], workspace[\"storage_handle\"]\n                hold, storage = tables[6][handle], tables[2][token]\n                payload = bytes.fromhex(workspace[\"physical_hex\"])\n                admission.need(node[38] == node[4] == 1 and node[72] == 0\n                               and workspace[\"descriptor\"] == index\n                               and workspace[\"incarnation\"] == node[40]\n                               and workspace[\"pointer\"] == node[20] == (1 << 63) + storage[2]\n                               and handle == node[32] and hold[2] == token\n                               and list(hold) == workspace[\"complete_buffer_row\"]\n                               and list(storage) == workspace[\"complete_storage_row\"]\n                               and hold[3:] == (1, 0, 0, 0, 0)\n                               and storage[3] == len(payload) == workspace[\"physical_bytes\"] == 4 * node[1]\n                               and storage[4] == (len(payload) + 15) // 16 * 16\n                               and storage[2] % 16 == 0 and storage[6:] == (1, 0)\n                               and admission.sha(payload) == workspace[\"physical_sha256\"]\n                               and str(handle) not in buffer_owners and str(token) not in storage_owners,\n                               \"all retained descriptor/Buffer/Storage fields, exact pointer, bytes and unique reverse owners\")\n                buffer_owners[str(handle)], storage_owners[str(token)] = index, index\n                workspace_refs[token] += 1\n                allocations += 1\n                physical_bytes += len(payload)\n            data_refs = counter(row[2] for row in tables[1].values())\n            version_refs = counter(row[3] for row in tables[1].values())\n            complete_refs = data_refs + workspace_refs\n            pages = set(resources[\"descriptor_page_Storages\"])\n            buffers = set(resources[\"descriptor_page_Buffers\"])\n            admission.need(len(pages) == len(resources[\"descriptor_page_Storages\"])\n                           and len(buffers) == len(resources[\"descriptor_page_Buffers\"]) == len(pages)\n                           and not pages.intersection(complete_refs)\n                           and not buffers.intersection(map(int, buffer_owners))\n                           and {tables[6][token][2] for token in buffers} == pages\n                           and all(tables[6][token][3:] == (1, 0, 0, 0, 0) for token in buffers)\n                           and all(tables[2][token][3:] == (172032, 172032, 1, 1, 0) for token in pages),\n                           \"all complete permanent descriptor-page resource pairs remain distinct\")\n            admission.need(resources[\"Buffer_to_descriptor\"] == buffer_owners\n                           and resources[\"Storage_to_workspace_descriptor\"] == storage_owners\n                           and resources[\"data_Storage_references\"] == {str(t): c for t, c in data_refs.items()}\n                           and resources[\"workspace_Storage_references\"] == {str(t): c for t, c in workspace_refs.items()}\n                           and resources[\"complete_Storage_references\"] == {str(t): c for t, c in complete_refs.items()}\n                           and resources[\"complete_Version_references\"] == {str(t): c for t, c in version_refs.items()}\n                           and set(tables[2]) == set(complete_refs) | pages\n                           and set(tables[3]) == set(version_refs)\n                           and set(tables[6]) == set(map(int, buffer_owners)) | buffers\n                           and all(tables[2][token][5:] == (count, 1, 0) for token, count in complete_refs.items())\n                           and all(tables[3][token][3:] == (count, 0, 0, 0, 0) for token, count in version_refs.items())\n                           and all(not tables[kind] for kind in (4, 5, 7, 8)),\n                           \"complete retained Storage/Version/Buffer populations and every strong owner equal exactly\")\n            phases += 1\n    admission.need(phases == 12960, \"all12960 native lifecycle phases have the full workspace-aware resource census\")\n    return dict(complete_phases=phases, actual_workspace_observations=allocations,\n        complete_workspace_payload_bytes=physical_bytes,\n        every_actual_descriptor_Buffer_Storage_reverse_owner_checked=True,\n        all_complete_resource_sets_and_reference_counts_equal=True,\n        all_retained_workspace_bytes_hashed=True, original_Version_and_reclamation_predicates_preserved=True)",
+      "terminal_LF_removed_from_metadata_only": true
+    }
+  ],
+  "complete_old_and_current_function_equality_still_required": true,
+  "all_six_Python_entry_modules_byte_identical_to_failed_commit": true,
+  "negative_py_all4521_bytes_unchanged": true,
+  "all_HIA_source_unchanged": true,
+  "numeric_input_or_expected_value_or_refusal_or_resource_or_timeout_changes": false,
+  "all_five_source_derivations": [
+    {
+      "path": "tests/f32_default_current_protocol_v1/native.py",
+      "original": {
+        "bytes": 8596,
+        "sha256": "f7c3be83e039ebf079ddfbbc8ad51b80ab5545b9270cf292ba36d5856cccf615"
+      },
+      "current": {
+        "bytes": 8784,
+        "sha256": "647a2acf39a550198a81e7db1e0126d60d98eed35e57dcac629cb34dd43e9e3e"
+      },
+      "edits": 9,
+      "complete_forward_position_global_inverse": true
+    },
+    {
+      "path": "tests/f32_default_current_protocol_v1/replay.py",
+      "original": {
+        "bytes": 9863,
+        "sha256": "aa3fc8ea30428a6bc3742c8caeb04a4187c0d5e8f4ee6806594b89940b2d1045"
+      },
+      "current": {
+        "bytes": 9866,
+        "sha256": "99b01c8bccf862779b6dfa581db81c90ed2894782d454c27ff1c3224f4af254c"
+      },
+      "edits": 8,
+      "complete_forward_position_global_inverse": true
+    },
+    {
+      "path": "tests/f32_default_current_protocol_v1/negative.py",
+      "original": {
+        "bytes": 4521,
+        "sha256": "a466978d1690d58ac24624a2b3cca3520e4fdff743519ad511123f35ff33dc07"
+      },
+      "current": {
+        "bytes": 4521,
+        "sha256": "a466978d1690d58ac24624a2b3cca3520e4fdff743519ad511123f35ff33dc07"
+      },
+      "edits": 0,
+      "complete_forward_position_global_inverse": true
+    },
+    {
+      "path": "tests/f32_default_current_protocol_v1/launch.py",
+      "original": {
+        "bytes": 5407,
+        "sha256": "c7bba94a4855bfe4cff3c673c0fae858e4fc3d2677b30e557ba11b08ee42d7b3"
+      },
+      "current": {
+        "bytes": 5437,
+        "sha256": "9735d03fd9351485452ae20d50bb087acd5e706183cde3dcf6e7655c2964f332"
+      },
+      "edits": 7,
+      "complete_forward_position_global_inverse": true
+    },
+    {
+      "path": "tests/f32_default_current_protocol_v1/qualify.py",
+      "original": {
+        "bytes": 27236,
+        "sha256": "a92996b839f7bdcdab93600be83c29c0da9c73d1d73fb007b9aafb8bf297f904"
+      },
+      "current": {
+        "bytes": 27860,
+        "sha256": "34255a84f8f6e5a4507a51fb7ad71cf0e3ea45e41aa5371470c1810770cfeb66"
+      },
+      "edits": 18,
+      "complete_forward_position_global_inverse": true
+    }
+  ],
+  "original_qualification_ledger": {
+    "bytes": 15758,
+    "sha256": "c71ae0aa750c0424b3d2ddff373dbd92775bc731a13c6afb1c22387ea5f34c72"
+  },
+  "corrected_qualification_ledger": {
+    "bytes": 15758,
+    "sha256": "3c771690e9bec8d51692f0442eef7efa7b79b30a4f8f4157599459ec00da0876"
+  },
+  "original_workflow": {
+    "bytes": 48174,
+    "sha256": "9ddfa6424ada455ac67d33c44922e91ca6559bee3bafb49c01398d166327a0b0"
+  },
+  "current_workflow": {
+    "bytes": 48174,
+    "sha256": "e7f1dfe5520c9d7e699b02bc4b72071fc95bfe3d9d757b69623ca89d6382fef9"
+  },
+  "workflow_change": "Only the complete qualification-ledger SHA in the existing8-source pin map.",
+  "complete_workflow_nine_original_edits_reconstructed": true,
+  "complete_workflow_forward_position_global_inverse_rechecked": true,
+  "all_eight_current_full_source_pins_rechecked": true,
+  "historical_failure_report": "reports/f32_default_current_protocol_v1/failure49858829117/facts.json",
+  "runtime_qualified": false,
+  "new_CI_required": true,
+  "public_qualification": "HOLD",
+  "full_PyTorch_rewrite_complete": false
+}
