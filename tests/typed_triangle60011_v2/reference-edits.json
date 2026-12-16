@@ -1,0 +1,390 @@
+{
+  "schema": "heptatorch.typed-triangle60011-v2.reference-whole-source-derivation.v1",
+  "whole_source_inverses": [
+    {
+      "source": "tests/typed_triangle60011_v2/original/cases3040.py",
+      "source_identity": {
+        "bytes": 9045,
+        "sha256": "142f8d273b904fc1180fde8cdbd2bed855e85ae42d76ceda12d56f3a6770674a"
+      },
+      "target": "tests/typed_triangle60011_v2/cases.py",
+      "target_identity": {
+        "bytes": 11459,
+        "sha256": "85fc2beb1cd5210aeab412f9079d472498de5bf7e4b69f7692758153e8e9af3c"
+      },
+      "edits": [
+        {
+          "before": "\"\"\"Fixed3040 actual typed triangle VJP recipes; no runtime or Torch imports.\"\"\"",
+          "after": "\"\"\"Fixed3104 actual typed triangle VJP recipes; preserve original3040 and add64 same-leaf first-binding orders.\"\"\"",
+          "count": 1
+        },
+        {
+          "before": "TOTAL = 3040\n",
+          "after": "TOTAL = 3104\nCORE_TOTAL = 3040\n",
+          "count": 1
+        },
+        {
+          "before": "SESSIONS = 190\n",
+          "after": "SESSIONS = 194\n",
+          "count": 1
+        },
+        {
+          "before": "    assert len(result) == TOTAL and [row[\"index\"] for row in result] == list(range(TOTAL))\n",
+          "after": "    assert len(result) == CORE_TOTAL\n    for dtype in (5, 6):\n        for action in (1, 2):\n            for singleton_layout in (\"canonical\", \"noncanonical\"):\n                for first in (\"direct\", \"view\"):\n                    for rank in (5, 64):\n                        for ieee in (False, True):\n                            count, matrix = (6, (2, 3)) if rank == 5 else (33, (3, 11))\n                            row = make(len(result), \"shared-first-binding\", dtype, rank, \"leaf\", action, 0,\n                                count=count, matrix=matrix, triangle_depth=2 if rank == 5 else 1,\n                                ieee=ieee, seed_factor=2)\n                            if singleton_layout == \"noncanonical\":\n                                row[\"input\"][\"strides\"][0] = (1 << 63) - 1\n                                row[\"input\"][\"strides\"][1] = 7\n                            row[\"singleton_layout\"] = singleton_layout\n                            row[\"first_binding_order\"] = first + \"-then-\" + (\"view\" if first == \"direct\" else \"direct\")\n                            row[\"compat_triangle\"] = dict(name=\"compat_triangle\", action=3 - action, diagonal=\"0\")\n                            row[\"backward_targets\"] = (\n                                [\"result\", \"view_triangle\", \"compat\", \"result\",\n                                 \"view_triangle\", \"compat\", \"result\", \"view_triangle\"]\n                                if first == \"direct\" else\n                                [\"view_triangle\", \"result\", \"compat\", \"view_triangle\",\n                                 \"result\", \"compat\", \"view_triangle\", \"result\"])\n                            result.append(row)\n    assert len(result) == TOTAL and [row[\"index\"] for row in result] == list(range(TOTAL))\n",
+          "count": 1
+        },
+        {
+          "before": "            (\"rank\", \"depth\", \"ieee-vector-boundary\", \"all65536\")} == dict(\n                rank=2880, depth=96, **{\"ieee-vector-boundary\": 40, \"all65536\": 24})",
+          "after": "            (\"rank\", \"depth\", \"ieee-vector-boundary\", \"all65536\", \"shared-first-binding\")} == dict(\n                rank=2880, depth=96, **{\"ieee-vector-boundary\": 40, \"all65536\": 24, \"shared-first-binding\": 64})",
+          "count": 1
+        },
+        {
+          "before": "    return [\"root\", \"compat\", *(view[\"name\"] for view in row[\"views\"]),\n            *(triangle[\"name\"] for triangle in row[\"triangles\"])]",
+          "after": "    return [\"root\", \"compat\", *(view[\"name\"] for view in row[\"views\"]),\n            *(triangle[\"name\"] for triangle in row[\"triangles\"]),\n            *([\"compat_triangle\"] if \"compat_triangle\" in row else [])]",
+          "count": 1
+        },
+        {
+          "before": "\ndef phase_names(row):\n",
+          "after": "\ndef target_name(row, index):\n    target = row[\"backward_targets\"][index]\n    assert target in (\"result\", \"compat\", \"view_triangle\")\n    return result_name(row) if target == \"result\" else \"compat\" if target == \"compat\" else \"compat_triangle\"\n\n\ndef terminal_names(row):\n    return [result_name(row), *([\"compat_triangle\"] if \"compat_triangle\" in row else [])]\n\n\ndef phase_names(row):\n",
+          "count": 1
+        },
+        {
+          "before": "        exhaustive_cases=24, exhaustive_seed_patterns_each_case=65536,\n",
+          "after": "        exhaustive_cases=24, exhaustive_seed_patterns_each_case=65536,\n        complete_original3040_recipes_preserved=True, same_leaf_first_binding_cases=64,\n        same_leaf_direct_then_view=32, same_leaf_view_then_direct=32,\n        same_leaf_positive_noncanonical_singleton_cases=32,\n",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "source": "tests/f32_public_ad_lifecycle_v3/reference.py",
+      "source_identity": {
+        "bytes": 20177,
+        "sha256": "f1c0a6e767d2cbb80642e73bb3ebf3838e51a1bbb655de6ab09f444877f71490"
+      },
+      "target": "tests/typed_triangle60011_v2/reference.py",
+      "target_identity": {
+        "bytes": 20826,
+        "sha256": "1e37a39725aba067175bbe7bc20936b3faf37eaee037acb145b1f05cdced53f9"
+      },
+      "edits": [
+        {
+          "before": "def tensor_state(value, source):\n    result = custody.snapshot(value, 0, source)\n    result[\"identity\"] = custody.identity(value, source)\n    result[\"identity\"][\"is_leaf\"] = value.is_leaf\n    return result\n\n\n",
+          "after": "def tensor_state(value, source):\n    dtype = 5 if str(value.dtype) == \"torch.float16\" else 6 if str(value.dtype) == \"torch.bfloat16\" else None\n    need(dtype is not None, \"every actual Tensor uses the declared raw16 dtype\")\n    result = custody.snapshot(value, dtype, source)\n    result[\"identity\"] = custody.identity(value, source)\n    result[\"identity\"][\"is_leaf\"] = value.is_leaf\n    return result\n\n\n",
+          "count": 1
+        },
+        {
+          "before": "def build_lifecycle_graph(torch, row, graph):\n    geometry = row[\"view\"]\n    if row[\"pattern\"] == \"triangle_view_triangle\":\n        graph[\"pre\"] = torch.tril(graph[\"root\"], diagonal=1)\n        source = graph[\"pre\"]\n    else:\n        source = graph[\"root\"]\n    if row[\"pattern\"] == \"nested_view_triangle\":\n        graph[\"view_outer\"] = torch.as_strided(source, geometry[\"shape\"],\n                                              geometry[\"strides\"], geometry[\"offset\"])\n        source = graph[\"view_outer\"]\n    graph[\"view_a\"] = torch.as_strided(source, geometry[\"shape\"],\n                                      geometry[\"strides\"], geometry[\"offset\"])\n    if row[\"pattern\"] == \"shared_leaf\":\n        graph[\"a\"] = torch.tril(graph[\"view_a\"], diagonal=0)\n        graph[\"view_b\"] = torch.as_strided(graph[\"root\"], geometry[\"shape\"],\n                                          geometry[\"strides\"], geometry[\"offset\"])\n        graph[\"b\"] = torch.triu(graph[\"view_b\"], diagonal=1)\n        graph[\"result\"] = graph[\"a\"] + graph[\"b\"]\n    else:\n        graph[\"result\"] = torch.tril(graph[\"view_a\"], diagonal=0)\n    need(tuple(graph) == fixtures.graph_names(row), \"complete distinct actual graph construction\")\n    need(len({int(value._cdata) for value in graph.values()}) == len(graph),\n         \"every declared graph role is a distinct actual Tensor\")\n    graph[\"result\"].retain_grad()\n    return graph\n\n\n",
+          "after": "def build_lifecycle_graph(torch, row, graph):\n    geometry = row[\"compat_view\"]\n    graph[\"compat\"] = torch.as_strided(graph[\"root\"], geometry[\"shape\"], geometry[\"strides\"], geometry[\"offset\"])\n    source = graph[\"root\"]\n    for geometry in row[\"views\"]:\n        name = geometry[\"name\"]\n        graph[name] = torch.as_strided(source, geometry[\"shape\"], geometry[\"strides\"], geometry[\"offset\"])\n        source = graph[name]\n    for triangle in row[\"triangles\"]:\n        function = torch.tril if triangle[\"action\"] == 1 else torch.triu\n        graph[triangle[\"name\"]] = function(source, diagonal=int(triangle[\"diagonal\"]))\n        source = graph[triangle[\"name\"]]\n    if \"compat_triangle\" in row:\n        triangle = row[\"compat_triangle\"]\n        function = torch.tril if triangle[\"action\"] == 1 else torch.triu\n        graph[triangle[\"name\"]] = function(graph[\"compat\"], diagonal=int(triangle[\"diagonal\"]))\n    need(list(graph) == fixtures.graph_names(row), \"every declared actual graph role in its fixed order\")\n    need(len({int(value._cdata) for value in graph.values()}) == len(graph),\n         \"each explicit public graph role is a distinct actual Tensor\")\n    need(row[\"kind\"] != \"leaf\" or not row[\"views\"],\n         \"direct public Torch graphs contain no native internal identity bridge\")\n    return graph\n\n",
+          "count": 1
+        },
+        {
+          "before": "def observe(torch, row):\n    import gc\n    import weakref\n    root, external = custody.make_tensor(torch, row[\"input\"])\n    root.requires_grad_(True)\n    graph = dict(root=root)\n    del root\n    seed, seed_external = custody.make_tensor(torch, row[\"seed\"])\n    before = tensor_state(graph[\"root\"], graph[\"root\"])\n    seed_before = tensor_state(seed, seed)\n    item = dict(id=row[\"id\"], recipe=row, recipe_sha256=fixtures.digest(row),\n        input_before=before, seed_before=seed_before,\n        actual_torch_executed=True, native_executed=False)\n    old_public, new_public = [], []\n    old_weak = new_weak = None\n    phases, backwards = [], []\n    current_phase = \"construction\"\n    old_frozen = None\n\n    def state(value):\n        return None if value is None else tensor_state(value, value)\n\n    def phase(label):\n        root_visible = \"root\" in graph\n        if root_visible:\n            root_gradient, root_observer = graph[\"root\"].grad, \"public-root-grad\"\n        elif new_public:\n            root_gradient, root_observer = new_public[0], \"retained-public-gradient\"\n        else:\n            root_gradient, root_observer = None, \"unobservable-without-public-reference\"\n        result_gradient = graph[\"result\"].grad if \"result\" in graph else None\n        values = dict(label=label, public_forward={name: state(value) for name, value in graph.items()},\n            seed=state(seed), gradients=dict(root=state(root_gradient), result=state(result_gradient)),\n            root_gradient_observer=root_observer,\n            old_public_gradient=state(old_public[0]) if old_public else None,\n            new_public_gradient=state(new_public[0]) if new_public else None,\n            old_public_references=len(old_public), new_public_references=len(new_public),\n            old_public_references_are_same_object=all(value is old_public[0] for value in old_public),\n            new_public_references_are_same_object=all(value is new_public[0] for value in new_public),\n            old_python_weak_alive=old_weak is not None and old_weak() is not None,\n            new_python_weak_alive=new_weak is not None and new_weak() is not None,\n            root_public=root_visible, result_public=\"result\" in graph,\n            source_external_hex=bytes(external).hex(), seed_external_hex=bytes(seed_external).hex())\n        need(values[\"source_external_hex\"] == row[\"input\"][\"physical_hex\"]\n             and values[\"seed_external_hex\"] == row[\"seed\"][\"physical_hex\"],\n             \"every actual lifetime phase preserves all original external source and seed bytes\")\n        need(values[\"old_public_references_are_same_object\"]\n             and values[\"new_public_references_are_same_object\"],\n             \"all three real Python exports refer to the same actual gradient object\")\n        if old_frozen is not None and old_public:\n            need(values[\"old_public_gradient\"] == old_frozen,\n                 \"cleared gradient retained by the caller never changes during later backwards\")\n        phases.append(values)\n        return values\n\n    def backward(index):\n        nonlocal old_weak, new_weak\n        graph[\"result\"].backward(seed, retain_graph=row[\"keeps\"][index], create_graph=False)\n        if index == 0:\n            need(graph[\"root\"].grad is not None, \"actual first leaf gradient exists\")\n            old_public.extend(graph[\"root\"].grad for _ in range(3))\n            old_weak = weakref.ref(old_public[0])\n        elif index == 3:\n            need(graph[\"root\"].grad is not None and old_weak() is not graph[\"root\"].grad,\n                 \"clear causes a distinct actual leaf gradient while the old public object lives\")\n            new_public.extend(graph[\"root\"].grad for _ in range(3))\n            new_weak = weakref.ref(new_public[0])\n        observed = phase(f\"backward-{index}\")\n        backwards.append(dict(index=index, retain_graph=row[\"keeps\"][index], status=\"success\",\n            phase=observed[\"label\"], gradients=observed[\"gradients\"],\n            root_gradient_observer=observed[\"root_gradient_observer\"],\n            public_root_released=index >= 4, public_intermediates_released=index >= 5))\n\n    try:\n        build_lifecycle_graph(torch, row, graph)\n        initial = {name: state(value) for name, value in graph.items()}\n        need(initial[\"root\"] == before and graph[\"root\"].is_leaf\n             and graph[\"root\"].requires_grad, \"actual original dense leaf is unchanged\")\n        view_sources = {}\n        for name in (\"view_outer\", \"view_a\", \"view_b\"):\n            if name not in graph:\n                continue\n            immediate = \"root\"\n            if name == \"view_a\" and row[\"pattern\"] == \"triangle_view_triangle\":\n                immediate = \"pre\"\n            elif name == \"view_a\" and row[\"pattern\"] == \"nested_view_triangle\":\n                immediate = \"view_outer\"\n            ultimate = \"pre\" if row[\"pattern\"] == \"triangle_view_triangle\" else \"root\"\n            need(graph[name]._base is graph[ultimate]\n                 and graph[name].untyped_storage()._cdata == graph[ultimate].untyped_storage()._cdata\n                 and graph[name].requires_grad and not graph[name].is_leaf,\n                 \"actual differentiable view keeps the exact ultimate base and Storage\")\n            view_sources[name] = dict(immediate=immediate, ultimate=ultimate)\n        phase(\"constructed\")\n        for index in range(3):\n            current_phase = f\"backward-{index}\"\n            backward(index)\n        old_frozen = state(old_public[0])\n        current_phase = \"cleared-root\"\n        graph[\"root\"].grad = None\n        need(graph[\"root\"].grad is None and old_weak() is old_public[0],\n             \"actual clear removes the leaf binding and preserves all caller-held old gradient exports\")\n        phase(\"cleared-root\")\n        current_phase = \"backward-3\"\n        backward(3)\n        for index in range(3):\n            current_phase = f\"old-public-release-{index}\"\n            old_public.pop()\n            gc.collect()\n            need((old_weak() is not None) == bool(old_public),\n                 \"old actual gradient lives exactly until its final caller reference is released\")\n            phase(current_phase)\n        current_phase = \"root-public-release\"\n        del graph[\"root\"]\n        gc.collect()\n        phase(current_phase)\n        current_phase = \"backward-4\"\n        backward(4)\n        current_phase = \"intermediate-public-release\"\n        names = [name for name in graph if name != \"result\"]\n        if row[\"lifetime\"] == \"graph_first\":\n            names.reverse()\n        for name in names:\n            del graph[name]\n        gc.collect()\n        phase(current_phase)\n        current_phase = \"backward-5\"\n        backward(5)\n        final_new = state(new_public[0])\n        order = [(\"new\", index) for index in range(3)]\n        order = order + [(\"graph\", 0)] if row[\"lifetime\"] == \"public_grad_first\" else [(\"graph\", 0)] + order\n        for kind, index in order:\n            if kind == \"new\":\n                current_phase = f\"new-public-release-{index}\"\n                new_public.pop()\n            else:\n                current_phase = \"graph-public-release\"\n                graph.clear()\n            gc.collect()\n            observed = phase(current_phase)\n            if new_public:\n                need(observed[\"new_public_gradient\"] == final_new,\n                     \"new gradient data, geometry, identity and Version survive every graph/public release\")\n        current_phase = \"seed-release\"\n        seed = None\n        gc.collect()\n        phase(current_phase)\n        need(not graph and not old_public and not new_public\n             and old_weak() is None and new_weak() is None,\n             \"all actual caller-held gradient objects reclaimed after graph and exports die\")\n        need([value[\"label\"] for value in phases] == fixtures.phase_names(row)\n             and len(backwards) == 6, \"entire actual eighteen-phase six-backward lifecycle\")\n        item.update(external_input_after_hex=bytes(external).hex(),\n            external_seed_after_hex=bytes(seed_external).hex(),\n            outcome=dict(status=\"success\", initial_tensors=initial, view_sources=view_sources,\n                phases=phases, backward=backwards, successful_backward_calls=6,\n                all_eighteen_lifetime_phases_observed=True,\n                old_gradient_weak_expired_after_final_public_release=True,\n                all_gradient_objects_expired_after_complete_cleanup=True,\n                actual_python_reference_counts_not_native_Cpp_refcounts=True,\n                native_transaction_rollback_not_executed_by_Torch=True))\n    except (RuntimeError, IndexError, ValueError, TypeError, OverflowError, AssertionError) as exc:\n        item.update(outcome=dict(status=\"error\", exception_type=type(exc).__name__,\n            exception_module=type(exc).__module__, message=str(exc), phase=current_phase,\n            completed_phases=phases, backward=backwards))\n    return item\n\n",
+          "after": "def observe(torch, row):\n    import gc\n    import weakref\n    root, external = custody.make_tensor(torch, row[\"input\"])\n    root.requires_grad_(True)\n    graph = dict(root=root)\n    del root\n    made = [custody.make_tensor(torch, recipe) for recipe in (*row[\"seeds\"], row[\"compat_seed\"])]\n    seeds, backing = [item[0] for item in made], [item[1] for item in made]\n    del made\n    before = tensor_state(graph[\"root\"], graph[\"root\"])\n    seed_before = [tensor_state(value, value) for value in seeds]\n    item = dict(id=row[\"id\"], recipe=row, recipe_sha256=fixtures.digest(row),\n        input_before=before, seeds_before=seed_before,\n        actual_torch_executed=True, native_executed=False)\n    old_public, new_public = [], []\n    old_weak = new_weak = None\n    phases, backwards = [], []\n    current_phase = \"construction\"\n    old_frozen = None\n    initial = {}\n\n    def state(value):\n        return None if value is None else tensor_state(value, value)\n\n    def phase(label):\n        if \"root\" in graph:\n            gradient, observed_by = graph[\"root\"].grad, \"public-root-grad\"\n        elif new_public:\n            gradient, observed_by = new_public[0], \"retained-public-gradient\"\n        else:\n            gradient, observed_by = None, \"unobservable-without-public-reference\"\n        current_graph = {name: state(value) for name, value in graph.items()}\n        need(all(value == initial[name] for name, value in current_graph.items()),\n             \"every remaining public graph Tensor preserves complete forward bytes, Version and identity\")\n        values = dict(label=label, public_forward=current_graph,\n            seeds=[state(value) for value in seeds], gradient=state(gradient),\n            root_gradient_observer=observed_by,\n            old_public_gradient=state(old_public[0]) if old_public else None,\n            new_public_gradient=state(new_public[0]) if new_public else None,\n            old_public_retained=bool(old_public), new_public_retained=bool(new_public),\n            old_python_weak_alive=old_weak is not None and old_weak() is not None,\n            new_python_weak_alive=new_weak is not None and new_weak() is not None,\n            root_public=\"root\" in graph, public_terminal_graphs=[name for name in fixtures.terminal_names(row) if name in graph],\n            source_external_hex=bytes(external).hex(),\n            seed_external_hex=[bytes(value).hex() for value in backing])\n        need(values[\"source_external_hex\"] == row[\"input\"][\"physical_hex\"]\n             and values[\"seed_external_hex\"] == [value[\"physical_hex\"] for value in (*row[\"seeds\"], row[\"compat_seed\"])],\n             \"all actual external source and seed bytes unchanged at every lifetime phase\")\n        need(all(value is None or value == seed_before[index] for index, value in enumerate(values[\"seeds\"])),\n             \"all actual surviving complete seed snapshots unchanged\")\n        if old_frozen is not None and old_public:\n            need(values[\"old_public_gradient\"] == old_frozen,\n                 \"caller-retained old gradient never changes after clear\")\n        phases.append(values)\n        return values\n\n    def backward(index):\n        nonlocal old_weak, new_weak\n        target = fixtures.target_name(row, index)\n        graph[target].backward(seeds[row[\"seed_indices\"][index]],\n                               retain_graph=bool(row[\"keeps\"][index]), create_graph=False)\n        if index == 0:\n            need(graph[\"root\"].grad is not None, \"first actual root gradient exists\")\n            old_public.append(graph[\"root\"].grad)\n            old_weak = weakref.ref(old_public[0])\n        elif index == 4:\n            need(graph[\"root\"].grad is not None and graph[\"root\"].grad is not old_public[0],\n                 \"actual clear causes a distinct root gradient while the old gradient remains held\")\n            new_public.append(graph[\"root\"].grad)\n            new_weak = weakref.ref(new_public[0])\n        if \"root\" in graph:\n            need(graph[\"root\"].grad is (old_public[0] if index < 4 else new_public[0]),\n                 \"every actual accumulation preserves the current gradient object\")\n        observed = phase(f\"backward-{index}\")\n        backwards.append(dict(index=index, target=target, retain_graph=True, status=\"success\",\n            phase=observed[\"label\"], gradient=observed[\"gradient\"],\n            root_gradient_observer=observed[\"root_gradient_observer\"],\n            public_root_released=index >= 6, public_intermediates_released=index >= 7))\n\n    try:\n        build_lifecycle_graph(torch, row, graph)\n        initial = {name: state(value) for name, value in graph.items()}\n        need(initial[\"root\"] == before and graph[\"root\"].is_leaf and graph[\"root\"].requires_grad,\n             \"the entire original actual public leaf is unchanged\")\n        view_sources = {}\n        for name in [\"compat\", *(value[\"name\"] for value in row[\"views\"])]:\n            need(graph[name]._base is graph[\"root\"]\n                 and graph[name].untyped_storage()._cdata == graph[\"root\"].untyped_storage()._cdata\n                 and graph[name].requires_grad and not graph[name].is_leaf,\n                 \"each actual explicit identity/legacy/mixed view shares the exact root and Storage\")\n            index = next((i for i, value in enumerate(row[\"views\"]) if value[\"name\"] == name), None)\n            immediate = \"root\" if index is None or index == 0 else row[\"views\"][index - 1][\"name\"]\n            view_sources[name] = dict(immediate=immediate, ultimate=\"root\")\n        phase(\"constructed\")\n        for index in range(4):\n            current_phase = f\"backward-{index}\"\n            backward(index)\n        old_frozen = state(old_public[0])\n        current_phase = \"cleared-root\"\n        graph[\"root\"].grad = None\n        need(graph[\"root\"].grad is None and old_weak() is old_public[0],\n             \"actual clear unbinds the leaf and preserves the caller-held old gradient\")\n        phase(current_phase)\n        for index in (4, 5):\n            current_phase = f\"backward-{index}\"\n            backward(index)\n        current_phase = \"old-gradient-release\"\n        old_public.clear()\n        gc.collect()\n        need(old_weak() is None, \"cleared old gradient expires after its sole public export is dropped\")\n        phase(current_phase)\n        current_phase = \"root-public-release\"\n        del graph[\"root\"]\n        gc.collect()\n        phase(current_phase)\n        current_phase = \"backward-6\"\n        backward(6)\n        current_phase = \"intermediate-public-release\"\n        names = [name for name in graph if name not in fixtures.terminal_names(row)]\n        if row[\"reverse_intermediates\"]:\n            names.reverse()\n        for name in names:\n            del graph[name]\n        gc.collect()\n        phase(current_phase)\n        current_phase = \"backward-7\"\n        backward(7)\n        final_new = state(new_public[0])\n        order = (\"new\", \"graph\") if row[\"lifetime\"] == \"gradient_first\" else (\"graph\", \"new\")\n        for action in order:\n            if action == \"new\":\n                current_phase = \"new-gradient-release\"\n                new_public.clear()\n            else:\n                current_phase = \"graph-public-release\"\n                graph.clear()\n            gc.collect()\n            observed = phase(current_phase)\n            if new_public:\n                need(observed[\"new_public_gradient\"] == final_new,\n                     \"caller-held new gradient preserves all bytes, Version and layout after graph release\")\n        current_phase = \"seeds-release\"\n        seeds[:] = [None, None, None]\n        gc.collect()\n        phase(current_phase)\n        need(not graph and not old_public and not new_public and old_weak() is None and new_weak() is None,\n             \"all actual caller gradient objects expire after complete cleanup\")\n        need([value[\"label\"] for value in phases] == fixtures.phase_names(row)\n             and len(backwards) == fixtures.BACKWARDS == 8,\n             \"the complete actual sixteen-phase eight-backward lifetime\")\n        item.update(external_input_after_hex=bytes(external).hex(),\n            external_seeds_after_hex=[bytes(value).hex() for value in backing],\n            outcome=dict(status=\"success\", initial_tensors=initial, view_sources=view_sources,\n                phases=phases, backward=backwards, successful_backward_calls=8,\n                all_sixteen_lifetime_phases_observed=True,\n                old_gradient_weak_expired_after_public_release=True,\n                all_gradient_objects_expired_after_complete_cleanup=True,\n                actual_python_references_not_native_protocol_public_counts=True,\n                no_native_identity_added_to_actual_public_graph=True,\n                native_transaction_rollback_not_executed_by_Torch=True))\n    except (RuntimeError, IndexError, ValueError, TypeError, OverflowError, AssertionError) as exc:\n        item.update(outcome=dict(status=\"error\", exception_type=type(exc).__name__,\n            exception_module=type(exc).__module__, message=str(exc), phase=current_phase,\n            completed_phases=phases, backward=backwards))\n    return item\n\n",
+          "count": 1
+        },
+        {
+          "before": "\"\"\"Actual fixed CPU Torch F32 view, clear, gradient-export and private-graph lifetimes.\"\"\"",
+          "after": "\"\"\"Actual fixed CPU Torch complete3104 raw16 triangle, shared-leaf and private-graph lifetimes.\"\"\"",
+          "count": 1
+        },
+        {
+          "before": "SCHEMA = \"heptatorch.f32-public-ad-v2.lifecycle-reference.v1\"",
+          "after": "SCHEMA = \"heptatorch.typed-triangle60011-v2.lifecycle-reference.v1\"",
+          "count": 1
+        },
+        {
+          "before": "SUCCESS = \"PASS_ACTUAL_PINNED_TORCH_F32_V2_LIFECYCLE720_REFERENCE\"",
+          "after": "SUCCESS = \"PASS_ACTUAL_PINNED_TORCH_TYPED_TRIANGLE_LIFECYCLE3104_REFERENCE\"",
+          "count": 1
+        },
+        {
+          "before": "\"tests/f32_public_ad_lifecycle_v3/cases.py\"",
+          "after": "\"tests/typed_triangle60011_v2/cases.py\"",
+          "count": 1
+        },
+        {
+          "before": "\"tests/f32_public_ad_lifecycle_v3/reference.py\"",
+          "after": "\"tests/typed_triangle60011_v2/reference.py\"",
+          "count": 1
+        },
+        {
+          "before": "\"tests/f32_public_ad_lifecycle_v3/reference_rows.py\"",
+          "after": "\"tests/typed_triangle60011_v2/reference_rows.py\"",
+          "count": 1
+        },
+        {
+          "before": "        \"tests/rankn_triangle_autograd_v1/cases.py\",",
+          "after": "        \"tests/typed_triangle60011_v2/model.py\",\n        \"tests/typed_backward_ieee_v1/scenarios.py\",\n        \"tests/rankn_triangle_autograd_v1/cases.py\",",
+          "count": 1
+        },
+        {
+          "before": "        report.update(status=SUCCESS,counts=counts,immutable_installed_members=12567,",
+          "after": "        need(counts == dict(success=fixtures.TOTAL, error=0, backward_success=fixtures.BACKWARDS * fixtures.TOTAL, backward_error=0),\n             \"every complete declared actual typed trajectory and all24832 backwards succeeded\")\n        report.update(status=SUCCESS,counts=counts,immutable_installed_members=12567,",
+          "count": 1
+        },
+        {
+          "before": "status=\"FAIL_ACTUAL_PINNED_TORCH_F32_V2_LIFECYCLE720_REFERENCE\"",
+          "after": "status=\"FAIL_ACTUAL_PINNED_TORCH_TYPED_TRIANGLE_LIFECYCLE3104_REFERENCE\"",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "source": "tests/f32_public_ad_lifecycle_v3/reference_rows.py",
+      "source_identity": {
+        "bytes": 23857,
+        "sha256": "b908fb9dcdd74ab0ccdc9cff429c36aba87f06b24d96e35ee4b19a529b099ca4"
+      },
+      "target": "tests/typed_triangle60011_v2/reference_rows.py",
+      "target_identity": {
+        "bytes": 17098,
+        "sha256": "d778d99971c054cb4f45125881ded418cb0e48c6eba18dc2ca165e7fdeadd1e0"
+      },
+      "edits": [
+        {
+          "before": "\"\"\"Pure reader for all720 actual F32 v2 view/clear/private-graph lifetimes.\"\"\"",
+          "after": "\"\"\"Pure complete streaming reader for3104 actual Half/BFloat16 public triangle lifetimes.\"\"\"",
+          "count": 1
+        },
+        {
+          "before": "    \"tests/f32_public_ad_lifecycle_v3/cases.py\",\n    \"tests/f32_public_ad_lifecycle_v3/reference.py\",\n    \"tests/f32_public_ad_lifecycle_v3/reference_rows.py\",",
+          "after": "    \"tests/typed_triangle60011_v2/cases.py\",\n    \"tests/typed_triangle60011_v2/reference.py\",\n    \"tests/typed_triangle60011_v2/reference_rows.py\",\n    \"tests/typed_triangle60011_v2/model.py\",\n    \"tests/typed_backward_ieee_v1/scenarios.py\",",
+          "count": 1
+        },
+        {
+          "before": "def read(reference_dir,recipes):",
+          "after": "class Rows:\n    \"\"\"Repeatable complete streaming reader; large raw16 populations never accumulate in memory.\"\"\"\n    def __init__(self, directory, recipes, expected, model):\n        self.directory, self.recipes = directory, recipes\n        self.expected, self.model = expected, model\n\n    def __len__(self):\n        return len(self.recipes)\n\n    def __iter__(self):\n        path = self.directory / \"cases.jsonl.gz\"\n        need(identity(path) == self.expected, \"complete original observation bytes before streaming\")\n        seen = set()\n        count = 0\n        with gzip.open(path, \"rt\", encoding=\"utf-8\") as stream:\n            for line in stream:\n                need(bool(line.strip()) and count < len(self.recipes),\n                     \"no empty or surplus observed records\")\n                row = json.loads(line)\n                recipe = self.recipes[count]\n                need(row[\"id\"] not in seen and row[\"id\"] == recipe[\"id\"],\n                     \"complete unique observed population in original input order\")\n                self.model.validate_row(recipe, row, validate_snapshot)\n                seen.add(row[\"id\"])\n                count += 1\n                yield row\n        need(count == len(self.recipes) and len(seen) == count,\n             \"complete observed population without missing records\")\n        need(identity(path) == self.expected,\n             \"complete original observation bytes remain unchanged after streaming\")\n\n\ndef observed_controls(model, recipe, original):\n    \"\"\"Reject mutations of an actual complete small observed row; preserve its original bytes.\"\"\"\n    import copy\n    before = canonical(original)\n    model.validate_row(recipe, original, validate_snapshot)\n\n    def phases(row):\n        return {value[\"label\"]: value for value in row[\"outcome\"][\"phases\"]}\n\n    def first_values(row):\n        phase = phases(row)[\"backward-0\"]\n        return (phase[\"gradient\"], phase[\"old_public_gradient\"],\n                row[\"outcome\"][\"backward\"][0][\"gradient\"])\n\n    def corrupt_bits(row):\n        for value in first_values(row):\n            for field in (\"physical_hex\", \"logical_hex\"):\n                raw = bytearray.fromhex(value[field])\n                raw[0] ^= 1\n                value[field] = raw.hex()\n\n    def corrupt_version(row):\n        for value in first_values(row):\n            value[\"version\"] += 1\n            value[\"identity\"][\"version\"] += 1\n\n    def corrupt_layout(row):\n        for value in first_values(row):\n            value[\"strides\"][0] += 1\n\n    controls = (\n        (\"complete_first_raw16_changed\", corrupt_bits),\n        (\"complete_first_Version_changed\", corrupt_version),\n        (\"positive_singleton_gradient_layout_changed\", corrupt_layout),\n        (\"one_lifetime_phase_missing\", lambda r: r[\"outcome\"][\"phases\"].pop(3)),\n        (\"actual_target_changed\", lambda r: r[\"outcome\"][\"backward\"][0].update(target=\"compat\")),\n        (\"clear_still_bound\", lambda r: phases(r)[\"cleared-root\"].update(\n            gradient=copy.deepcopy(phases(r)[\"backward-3\"][\"gradient\"]))),\n        (\"old_export_lifetime_lost\", lambda r: phases(r)[\"backward-0\"].update(old_public_retained=False)),\n        (\"surplus_public_forward_role\", lambda r: phases(r)[\"constructed\"][\"public_forward\"].update(\n            surplus=copy.deepcopy(r[\"input_before\"]))),\n        (\"source_backing_changed\", lambda r: phases(r)[\"constructed\"].update(source_external_hex=\"00\")),\n        (\"new_gradient_reuses_old_Tensor_identity\", lambda r:\n            phases(r)[\"backward-4\"][\"new_public_gradient\"][\"identity\"].update(\n                tensor_impl=phases(r)[\"backward-0\"][\"old_public_gradient\"][\"identity\"][\"tensor_impl\"])),\n        (\"seed_aliases_root_Storage\", lambda r: r[\"seeds_before\"][0][\"identity\"].update(\n            storage_impl=r[\"input_before\"][\"identity\"][\"storage_impl\"])),\n        (\"new_object_not_reclaimed\", lambda r: r[\"outcome\"][\"phases\"][-1].update(new_python_weak_alive=True)),\n    )\n    outcomes = []\n    for name, mutate in controls:\n        changed = copy.deepcopy(original)\n        mutate(changed)\n        try:\n            model.validate_row(recipe, changed, validate_snapshot)\n        except ValueError as error:\n            outcomes.append(dict(name=name, rejected=True, exception_type=type(error).__name__, message=str(error)))\n        else:\n            raise ValueError(\"actual complete observed-row corruption accepted: \" + name)\n    need(len(outcomes) == 12 and canonical(original) == before,\n         \"all12 actual complete-observation corruptions rejected without altering the original\")\n    model.validate_row(recipe, original, validate_snapshot)\n    return dict(status=\"PASS_COMPLETE_OBSERVED_TYPED3104_NEGATIVE_CONTROLS\",\n                rejected=len(outcomes), controls=outcomes, original_unchanged=True)\n\ndef read(reference_dir,recipes):",
+          "count": 1
+        },
+        {
+          "before": "\"heptatorch.f32-public-ad-v2.lifecycle-reference.v1\"",
+          "after": "\"heptatorch.typed-triangle60011-v2.lifecycle-reference.v1\"",
+          "count": 1
+        },
+        {
+          "before": "\"PASS_ACTUAL_PINNED_TORCH_F32_V2_LIFECYCLE720_REFERENCE\"",
+          "after": "\"PASS_ACTUAL_PINNED_TORCH_TYPED_TRIANGLE_LIFECYCLE3104_REFERENCE\"",
+          "count": 1
+        },
+        {
+          "before": "    rows=[]\n    with gzip.open(directory/\"cases.jsonl.gz\",\"rt\",encoding=\"utf-8\") as stream:\n        for line in stream:\n            need(bool(line.strip()),\"no empty observation records\")\n            rows.append(json.loads(line))\n    need(len(rows)==len(recipes) and len({row[\"id\"] for row in rows})==len(rows),\n         \"complete unique observations without duplicate or missing rows\")\n    counts=dict(success=0,error=0,backward_success=0,backward_error=0)\n    def state(value):\n        validate_snapshot(value)\n        need(value[\"dtype\"] == 0, \"only actual F32 graph observations\")\n        meta = value[\"identity\"]\n        need(all(type(meta[key]) is int and meta[key] > 0 for key in (\"tensor_impl\", \"storage_impl\")),\n             \"actual Tensor and Storage implementation identities\")\n        need(all(type(meta[key]) is bool for key in\n                 (\"is_leaf\", \"is_view\", \"base_is_input\", \"requires_grad\")), \"actual graph identity flags\")\n        need(meta[\"version\"] == value[\"version\"]\n             and (meta[\"grad_fn\"] is None or isinstance(meta[\"grad_fn\"], str)), \"actual Version and grad function\")\n    def exception(value):\n        need(all(isinstance(value.get(key),str) for key in\n                 (\"exception_type\", \"exception_module\", \"message\")), \"complete literal actual exception\")\n    spec=importlib.util.spec_from_file_location(\"f32_lifecycle_complete_reference_population\",HERE/\"cases.py\")\n    fixtures=importlib.util.module_from_spec(spec)\n    spec.loader.exec_module(fixtures)\n    need(recipes==fixtures.cases() and len(recipes)==720\n         and digest(recipes)==fixtures.POPULATION,\"complete frozen720 lifecycle recipe population\")\n    phases_observed=0\n    for recipe,row in zip(recipes,rows):\n        need(row[\"id\"]==recipe[\"id\"] and row[\"recipe\"]==recipe\n             and row[\"recipe_sha256\"]==digest(recipe),\"exact input identity and order\")\n        need(row[\"actual_torch_executed\"] is True and row[\"native_executed\"] is False,\n             \"actual independent Torch lifecycle row\")\n        for operand in (\"input\",\"seed\"):\n            initial=row[operand+\"_before\"]\n            state(initial)\n            need(all(initial[key]==recipe[operand][key] for key in\n                     (\"dtype\",\"shape\",\"strides\",\"offset\",\"width\",\"physical_hex\")),\n                 \"actual operand equals all original raw recipe fields\")\n            need(row[\"external_\"+operand+\"_after_hex\"]==recipe[operand][\"physical_hex\"],\n                 \"all complete external bytes survive the actual lifetime\")\n        root,seed=row[\"input_before\"],row[\"seed_before\"]\n        need(root[\"identity\"][\"requires_grad\"] is True and root[\"identity\"][\"is_leaf\"] is True\n             and root[\"identity\"][\"is_view\"] is False and root[\"identity\"][\"grad_fn\"] is None,\n             \"actual independent F32 leaf\")\n        need(seed[\"identity\"][\"requires_grad\"] is False and seed[\"identity\"][\"is_leaf\"] is True\n             and seed[\"identity\"][\"grad_fn\"] is None,\"actual first-order seed\")\n        outcome=row[\"outcome\"]\n        need(outcome[\"status\"]==\"success\",\"all fixed lifecycle recipes require actual success\")\n        counts[\"success\"]+=1\n        initial=outcome[\"initial_tensors\"]\n        names=fixtures.graph_names(recipe)\n        need(set(initial)==set(names) and initial[\"root\"]==root,\n             \"entire distinct forward-role population and actual original leaf\")\n        need(len({value[\"identity\"][\"tensor_impl\"] for value in initial.values()})==len(initial),\n             \"each named forward role is a distinct actual Tensor implementation\")\n        expected_views={}\n        for name in names:\n            value=initial[name]\n            state(value)\n            need(value[\"identity\"][\"requires_grad\"] is True,\n                 \"every actual forward Tensor participates in this graph\")\n            if name.startswith(\"view_\"):\n                immediate=\"root\"\n                if name==\"view_a\" and recipe[\"pattern\"]==\"triangle_view_triangle\":\n                    immediate=\"pre\"\n                elif name==\"view_a\" and recipe[\"pattern\"]==\"nested_view_triangle\":\n                    immediate=\"view_outer\"\n                ultimate=\"pre\" if recipe[\"pattern\"]==\"triangle_view_triangle\" else \"root\"\n                expected_views[name]=dict(immediate=immediate,ultimate=ultimate)\n                need(value[\"identity\"][\"is_view\"] is True\n                     and value[\"identity\"][\"is_leaf\"] is False\n                     and value[\"identity\"][\"grad_fn\"] is not None\n                     and all(value[key]==recipe[\"view\"][key] for key in (\"shape\",\"strides\",\"offset\"))\n                     and value[\"physical_hex\"]==initial[ultimate][\"physical_hex\"]\n                     and value[\"storage_bytes\"]==initial[ultimate][\"storage_bytes\"]\n                     and value[\"version\"]==initial[ultimate][\"version\"]\n                     and value[\"identity\"][\"storage_impl\"]==initial[ultimate][\"identity\"][\"storage_impl\"],\n                     \"complete actual true-view geometry, bytes, Version and ultimate Storage\")\n            else:\n                need(value[\"identity\"][\"is_view\"] is False,\"all non-view roles are independent Tensors\")\n                if name!=\"root\":\n                    need(value[\"identity\"][\"is_leaf\"] is False\n                         and value[\"identity\"][\"grad_fn\"] is not None,\n                         \"actual nonleaf triangular/add graph result\")\n        independent=[initial[name][\"identity\"][\"storage_impl\"] for name in names\n                     if not name.startswith(\"view_\")]\n        need(len(independent)==len(set(independent))\n             and outcome[\"view_sources\"]==expected_views,\n             \"complete independent Storage population and explicit immediate/ultimate view parents\")\n        phases=outcome[\"phases\"]\n        need([value[\"label\"] for value in phases]==fixtures.phase_names(recipe)\n             and len(phases)==18,\"entire ordered actual lifetime observations\")\n        by_label={value[\"label\"]:value for value in phases}\n        old_id=new_id=old_storage=new_storage=None\n        old_frozen=by_label[\"backward-2\"][\"old_public_gradient\"]\n        final_new=by_label[\"backward-5\"][\"new_public_gradient\"]\n        public=set(names)\n        old_count=new_count=0\n        old_started=new_started=False\n        seed_live=True\n        for phase in phases:\n            label=phase[\"label\"]\n            if label==\"backward-0\":\n                old_count=3\n                old_started=True\n            elif label==\"backward-3\":\n                new_count=3\n                new_started=True\n            elif label.startswith(\"old-public-release-\"):\n                old_count-=1\n            elif label.startswith(\"new-public-release-\"):\n                new_count-=1\n            elif label==\"root-public-release\":\n                public.remove(\"root\")\n            elif label==\"intermediate-public-release\":\n                public={\"result\"}\n            elif label==\"graph-public-release\":\n                public=set()\n            elif label==\"seed-release\":\n                seed_live=False\n            need(set(phase[\"public_forward\"])==public\n                 and all(phase[\"public_forward\"][name]==initial[name] for name in public),\n                 \"all still-public forward bytes, identities, geometry and Versions remain unchanged\")\n            need(phase[\"root_public\"]==(\"root\" in public)\n                 and phase[\"result_public\"]==(\"result\" in public)\n                 and phase[\"seed\"]==(seed if seed_live else None),\n                 \"actual public graph/seed lifetime census\")\n            need(phase[\"source_external_hex\"]==recipe[\"input\"][\"physical_hex\"]\n                 and phase[\"seed_external_hex\"]==recipe[\"seed\"][\"physical_hex\"],\n                 \"all external source/seed bytes observed at every lifetime phase\")\n            need(phase[\"old_public_references\"]==old_count\n                 and phase[\"new_public_references\"]==new_count\n                 and 0<=old_count<=3 and 0<=new_count<=3\n                 and phase[\"old_public_references_are_same_object\"] is True\n                 and phase[\"new_public_references_are_same_object\"] is True,\n                 \"three real caller references to each actual gradient object\")\n            need(type(phase[\"old_python_weak_alive\"]) is bool\n                 and type(phase[\"new_python_weak_alive\"]) is bool\n                 and phase[\"old_python_weak_alive\"]==bool(old_count),\n                 \"cleared old object remains alive exactly while caller references remain\")\n            if new_count:\n                need(phase[\"new_python_weak_alive\"] is True,\"actual held new gradient remains alive\")\n            if not old_started:\n                need(phase[\"old_python_weak_alive\"] is False,\"no old gradient before its actual creation\")\n            if not new_started:\n                need(phase[\"new_python_weak_alive\"] is False,\"no new gradient before its actual creation\")\n            observer=\"public-root-grad\" if \"root\" in public else \\\n                     \"retained-public-gradient\" if new_count else \"unobservable-without-public-reference\"\n            need(phase[\"root_gradient_observer\"]==observer,\n                 \"private leaf values use actual surviving caller references, not invented Python wrappers\")\n            need(set(phase[\"gradients\"])=={\"root\",\"result\"},\"complete named gradient population\")\n            root_gradient=phase[\"gradients\"][\"root\"]\n            result_gradient=phase[\"gradients\"][\"result\"]\n            need((root_gradient is None)==\n                 (label in (\"constructed\",\"cleared-root\") or observer==\"unobservable-without-public-reference\"),\n                 \"literal actual observable leaf gradient None/bound state\")\n            need((result_gradient is None)==(\"result\" not in public or label==\"constructed\"),\n                 \"literal actual retained-result gradient None/bound state\")\n            for role,gradient in phase[\"gradients\"].items():\n                if gradient is not None:\n                    state(gradient)\n                    need(gradient[\"shape\"]==initial[role][\"shape\"]\n                         and gradient[\"identity\"][\"requires_grad\"] is False\n                         and gradient[\"identity\"][\"is_leaf\"] is True\n                         and gradient[\"identity\"][\"is_view\"] is False\n                         and gradient[\"identity\"][\"grad_fn\"] is None,\n                         \"complete actual first-order gradient geometry and graph identity\")\n            for kind,count in ((\"old\",old_count),(\"new\",new_count)):\n                gradient=phase[kind+\"_public_gradient\"]\n                need((gradient is None)==(count==0),\"complete actual held-gradient None state\")\n                if gradient is None:\n                    continue\n                state(gradient)\n                need(gradient[\"shape\"]==initial[\"root\"][\"shape\"]\n                     and gradient[\"identity\"][\"requires_grad\"] is False\n                     and gradient[\"identity\"][\"is_leaf\"] is True\n                     and gradient[\"identity\"][\"is_view\"] is False\n                     and gradient[\"identity\"][\"grad_fn\"] is None,\n                     \"complete actual caller-held first-order leaf gradient\")\n                tensor_id=gradient[\"identity\"][\"tensor_impl\"]\n                storage_id=gradient[\"identity\"][\"storage_impl\"]\n                if kind==\"old\":\n                    if old_id is None:\n                        old_id,old_storage=tensor_id,storage_id\n                    need((tensor_id,storage_id)==(old_id,old_storage),\n                         \"old actual leaf gradient keeps its Tensor and Storage across all exports\")\n                    if label not in (\"backward-0\",\"backward-1\"):\n                        need(gradient==old_frozen,\"every old export is frozen after clear and through later backwards\")\n                else:\n                    if new_id is None:\n                        new_id,new_storage=tensor_id,storage_id\n                    need((tensor_id,storage_id)==(new_id,new_storage)\n                         and tensor_id!=old_id and storage_id!=old_storage,\n                         \"clear/rebind creates a distinct actual gradient while old exports are live\")\n                    need(root_gradient==gradient,\"private/public root observation uses that same actual new object\")\n                    if label.startswith(\"new-public-release-\") or label==\"graph-public-release\":\n                        need(gradient==final_new,\"new exported bytes and Version survive all final release orders\")\n            if old_count and not new_started and label!=\"cleared-root\":\n                need(root_gradient==phase[\"old_public_gradient\"],\n                     \"all initial exports and bound root gradient are the same actual object\")\n            phases_observed+=1\n        need(not public and old_count==new_count==0 and not seed_live\n             and phases[-1][\"old_python_weak_alive\"] is False\n             and phases[-1][\"new_python_weak_alive\"] is False,\n             \"complete actual graph/seed/old/new public-object cleanup\")\n        attempts=outcome[\"backward\"]\n        need(len(attempts)==6 and outcome[\"successful_backward_calls\"]==6,\n             \"all six real backward calls\")\n        for index,(attempt,retain) in enumerate(zip(attempts,recipe[\"keeps\"])):\n            label=f\"backward-{index}\"\n            need(attempt==dict(index=index,retain_graph=retain,status=\"success\",\n                 phase=label,gradients=by_label[label][\"gradients\"],\n                 root_gradient_observer=by_label[label][\"root_gradient_observer\"],\n                 public_root_released=index>=4,public_intermediates_released=index>=5),\n                 \"entire literal real backward observation agrees with its full lifetime phase\")\n            counts[\"backward_success\"]+=1\n        need(all(outcome[key] is True for key in (\n             \"all_eighteen_lifetime_phases_observed\",\n             \"old_gradient_weak_expired_after_final_public_release\",\n             \"all_gradient_objects_expired_after_complete_cleanup\",\n             \"actual_python_reference_counts_not_native_Cpp_refcounts\",\n             \"native_transaction_rollback_not_executed_by_Torch\")),\n             \"explicit actual-object observations and bounded host/native distinction\")\n    need(counts==dict(success=720,error=0,backward_success=4320,backward_error=0)\n         and phases_observed==12960,\"entire720 numerical lifetime population and4320 real backwards\")\n    need(counts==report[\"counts\"],\"all actual outcome counts\")\n    # Recheck bytes after the whole reader, including all streamed observations.\n    need(identity(directory/\"report.json\")==report_identity\n         and {name:identity(ROOT/name) for name in SOURCES}==sources\n         and {name:identity(directory/name) for name in ARTIFACTS}==artifacts\n         and identity(directory/\"cases.jsonl.gz\")==report[\"observations\"],\n         \"reference artifacts and sources remain unchanged throughout readback\")\n    provenance=dict(status=\"PASS_COMPLETE_ACTUAL_TORCH_F32_V2_LIFECYCLE720_REFERENCE_READBACK\",\n        reference_report=report_identity,observations=report[\"observations\"],\n        population_sha256=report[\"population_sha256\"],cases=len(rows),counts=counts,\n        lifetime_phases=phases_observed,coverage=fixtures.coverage(recipes),\n        immutable_installed_members=12567,sources=sources,artifacts=artifacts,\n        torch_version=VERSION,torch_git=GIT,wheel=WHEEL,\n        actual_torch_executed_by_reader=False,native_executed_by_reader=False,\n        second_independent_numerical_oracle_claimed=False,\n        complete_python_support_custody=report[\"complete_python_support_custody\"],\n        whole_pytorch_contract_qualified=False)\n    return rows,provenance\n\n",
+          "after": "    spec=importlib.util.spec_from_file_location(\"typed_triangle_complete_reference_population\",HERE/\"cases.py\")\n    fixtures=importlib.util.module_from_spec(spec)\n    spec.loader.exec_module(fixtures)\n    need(identity(HERE/\"cases.py\") == dict(bytes=11459, sha256=\"85fc2beb1cd5210aeab412f9079d472498de5bf7e4b69f7692758153e8e9af3c\"),\n         \"complete exact3104 reference recipes\")\n    model_path=HERE/\"model.py\"\n    model_identity=identity(model_path)\n    need(model_identity == dict(bytes=20306, sha256=\"569a9a43a1699252cb9e8bd09a4999db37dff3b3dcb4e148b8bfbb5ef29ff371\"),\n         \"complete independent raw16, layout and lifetime mathematical reader\")\n    spec=importlib.util.spec_from_file_location(\"typed_triangle_complete_reference_model\",model_path)\n    model=importlib.util.module_from_spec(spec)\n    spec.loader.exec_module(model)\n    need(identity(model_path)==model_identity,\n         \"entire independent reader source unchanged after import\")\n    need(recipes==fixtures.cases() and len(recipes)==fixtures.TOTAL==3104,\n         \"complete fixed3104 public graph and same-leaf input population\")\n    pure_controls=model.controls(validate_snapshot)\n    rows=Rows(directory,recipes,report[\"observations\"],model)\n    counts=dict(success=0,error=0,backward_success=0,backward_error=0)\n    phases_observed=0\n    negative=None\n    first_bindings={}\n    facts_digest=hashlib.sha256()\n    for index,row in enumerate(rows):\n        recipe=recipes[index]\n        proof=model.validate_row(recipe,row,validate_snapshot)\n        if index==0:\n            negative=observed_controls(model,recipe,row)\n        counts[\"success\"]+=1\n        counts[\"backward_success\"]+=proof[\"backwards\"]\n        phases_observed+=proof[\"phases\"]\n        facts_digest.update((canonical(proof)+\"\\n\").encode())\n        if recipe[\"category\"]==\"shared-first-binding\":\n            first_bindings[recipe[\"id\"]]=dict(\n                first_binding_order=recipe[\"first_binding_order\"],\n                singleton_layout=recipe[\"singleton_layout\"],\n                gradient_versions=proof[\"gradient_versions\"],\n                first_binding_strides=proof[\"first_binding_strides\"])\n    need(counts==dict(success=3104,error=0,backward_success=24832,backward_error=0)\n         and phases_observed==49664 and len(first_bindings)==64\n         and negative[\"rejected\"]==12,\n         \"entire3104 actual numerical lifetime population,24832 backwards and64 first-layout/order comparisons\")\n    need(counts==report[\"counts\"],\"all actual outcome counts\")\n    # Recheck bytes after the whole reader, including all streamed observations.\n    need(identity(directory/\"report.json\")==report_identity\n         and {name:identity(ROOT/name) for name in SOURCES}==sources\n         and {name:identity(directory/name) for name in ARTIFACTS}==artifacts\n         and identity(directory/\"cases.jsonl.gz\")==report[\"observations\"],\n         \"reference artifacts and sources remain unchanged throughout readback\")\n    provenance=dict(status=\"PASS_COMPLETE_ACTUAL_TORCH_TYPED_TRIANGLE_LIFECYCLE3104_REFERENCE_READBACK\",\n        reference_report=report_identity,observations=report[\"observations\"],\n        population_sha256=report[\"population_sha256\"],cases=len(rows),counts=counts,\n        lifetime_phases=phases_observed,coverage=fixtures.coverage(recipes),\n        immutable_installed_members=12567,sources=sources,artifacts=artifacts,\n        torch_version=VERSION,torch_git=GIT,wheel=WHEEL,\n        all_complete_observed_rows_validated=True, actual_rows_streamed=True,\n        complete_math_layout_lifetime_proofs_sha256=facts_digest.hexdigest(),\n        complete_first_binding_comparisons=first_bindings,\n        observed_corruption_controls=negative,pure_model_controls=pure_controls,\n        actual_torch_executed_by_reader=False,native_executed_by_reader=False,\n        second_independent_numerical_oracle_claimed=False,\n        complete_python_support_custody=report[\"complete_python_support_custody\"],\n        whole_pytorch_contract_qualified=False)\n    return rows,provenance\n\n",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "source": "tests/f32_public_ad_lifecycle_v3/collect.py",
+      "source_identity": {
+        "bytes": 6357,
+        "sha256": "9f162a6f664f93b4cc60fbb5408ecd9297f7ca2d230f8add51b9b3cd8795785d"
+      },
+      "target": "tests/typed_triangle60011_v2/collect.py",
+      "target_identity": {
+        "bytes": 6403,
+        "sha256": "2a9f1e0d122bebaf354598894457ab1afceb745aa9b9e0017dfd43d22118eac2"
+      },
+      "edits": [
+        {
+          "before": "\"\"\"Fresh actual720 F32 view/clear/private-graph lifetimes in the complete private interpreter.\"\"\"",
+          "after": "\"\"\"Fresh complete3104 typed public graph lifetimes in the complete private interpreter.\"\"\"",
+          "count": 1
+        },
+        {
+          "before": "HERE / \"admission.py\"",
+          "after": "HERE / \"reference_admission.py\"",
+          "count": 1
+        },
+        {
+          "before": "fe7d47201c832decf9a3095a0513bd2e63bddbf094e9056b1f285694d6da0e8b",
+          "after": "b5fa0c40d973926c880dc520c8f8f5c67d875a81031e96393f4957114eaef8de",
+          "count": 1
+        },
+        {
+          "before": "f32_lifecycle720",
+          "after": "typed_triangle3104",
+          "count": 4
+        },
+        {
+          "before": "    gate = admission.current_binding()\n    inputs = gate.Inputs()",
+          "after": "    inputs = admission.Inputs()",
+          "count": 1
+        },
+        {
+          "before": "gate.identity(",
+          "after": "admission.byte_identity(",
+          "count": 4
+        },
+        {
+          "before": "\"heptatorch.f32-public-ad-v2.lifecycle-reference-collection.v1\"",
+          "after": "\"heptatorch.typed-triangle60011-v2.lifecycle-reference-collection.v1\"",
+          "count": 1
+        },
+        {
+          "before": "supervisor.execute(argv, execution, 900, cwd=ROOT)",
+          "after": "supervisor.execute(argv, execution, 3600, cwd=ROOT)",
+          "count": 1
+        },
+        {
+          "before": "49d8e8a8abd6017f6fa0c3c94158948187f185e74c063d0eed389bab4d9b7242",
+          "after": "85fc2beb1cd5210aeab412f9079d472498de5bf7e4b69f7692758153e8e9af3c",
+          "count": 1
+        },
+        {
+          "before": "b908fb9dcdd74ab0ccdc9cff429c36aba87f06b24d96e35ee4b19a529b099ca4",
+          "after": "d778d99971c054cb4f45125881ded418cb0e48c6eba18dc2ca165e7fdeadd1e0",
+          "count": 1
+        },
+        {
+          "before": "actual[\"cases\"] == 720",
+          "after": "actual[\"cases\"] == 3104",
+          "count": 1
+        },
+        {
+          "before": "dict(success=720, error=0, backward_success=4320, backward_error=0)",
+          "after": "dict(success=3104, error=0, backward_success=24832, backward_error=0)",
+          "count": 1
+        },
+        {
+          "before": "fixtures.digest(recipes) == fixtures.POPULATION",
+          "after": "fixtures.digest(recipes) == actual[\"population_sha256\"]",
+          "count": 1
+        },
+        {
+          "before": "\"all720 lifecycle outcomes,4320 actual backwards and entire fixed wheel\"",
+          "after": "\"all3104 lifecycle outcomes,24832 actual backwards and entire fixed wheel\"",
+          "count": 1
+        },
+        {
+          "before": "PASS_FRESH_PRIVATE_ACTUAL_F32_V2_LIFECYCLE720_REFERENCE",
+          "after": "PASS_FRESH_PRIVATE_ACTUAL_TYPED_TRIANGLE_LIFECYCLE3104_REFERENCE",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "source": "tests/f32_public_ad_lifecycle_v3/reference_custody.py",
+      "source_identity": {
+        "bytes": 10286,
+        "sha256": "9b6cbd7a806246c08703826cc270aac787eb85e84c2684ad2b5e3d3238250092"
+      },
+      "target": "tests/typed_triangle60011_v2/reference_custody.py",
+      "target_identity": {
+        "bytes": 10748,
+        "sha256": "328c85fff080cd9d1114742c73b3f354416b2f55182e10e37fb7be44fed5261e"
+      },
+      "edits": [
+        {
+          "before": "\"\"\"Bind all720 actual F32 lifetimes to the complete unchanged private interpreter.\"\"\"",
+          "after": "\"\"\"Bind all3104 actual typed public graph lifetimes to the complete unchanged private interpreter.\"\"\"",
+          "count": 1
+        },
+        {
+          "before": "f32_lifecycle720",
+          "after": "typed_triangle3104",
+          "count": 3
+        },
+        {
+          "before": "lifecycle-reference/observed",
+          "after": "typed-reference/observed",
+          "count": 1
+        },
+        {
+          "before": "report[\"cases\"] == 720",
+          "after": "report[\"cases\"] == 3104",
+          "count": 1
+        },
+        {
+          "before": "PASS_ACTUAL_PINNED_TORCH_F32_V2_LIFECYCLE720_REFERENCE",
+          "after": "PASS_ACTUAL_PINNED_TORCH_TYPED_TRIANGLE_LIFECYCLE3104_REFERENCE",
+          "count": 1
+        },
+        {
+          "before": "PASS_COMPLETE_ACTUAL_TORCH_F32_V2_LIFECYCLE720_REFERENCE_READBACK",
+          "after": "PASS_COMPLETE_ACTUAL_TORCH_TYPED_TRIANGLE_LIFECYCLE3104_REFERENCE_READBACK",
+          "count": 1
+        },
+        {
+          "before": "dict(success=720, error=0, backward_success=4320, backward_error=0)",
+          "after": "dict(success=3104, error=0, backward_success=24832, backward_error=0)",
+          "count": 1
+        },
+        {
+          "before": "    need(totals[\"cases\"] == 720 and totals[\"patterns\"] ==\n         dict(view_triangle=180, triangle_view_triangle=180, nested_view_triangle=180, shared_leaf=180)\n         and totals[\"layouts\"] == dict(contiguous=144, transposed=144, gapped=144, zero=144, empty=144)\n         and totals[\"dtype_ids\"] == [0] and totals[\"ranks\"] == [2, 3, 4]\n         and totals[\"actual_reference_backwards\"] == 4320\n         and totals[\"full_native_lifetime_phases\"] == provenance[\"lifetime_phases\"] == 12960\n         and totals == provenance[\"coverage\"] == report[\"coverage\"]\n         and fixtures.digest(recipes) == fixtures.POPULATION,\n         \"entire actual720 lifetime input population; all eighteen phases per case\")\n",
+          "after": "    need(totals[\"cases\"] == 3104 and totals[\"native_sessions\"] == 194\n         and totals[\"ranks\"] == list(range(5, 65)) and totals[\"dtypes\"] == [5, 6]\n         and totals[\"parent_kinds\"] == [\"leaf\", \"legacy221\", \"legacy218\", \"mixed\"]\n         and totals[\"backward_calls\"] == 24832\n         and totals[\"new_typed_backward_calls\"] == 18624\n         and totals[\"original221_backward_calls\"] == 6208\n         and totals[\"actual_lifetime_phases\"] == provenance[\"lifetime_phases\"] == 49664\n         and totals[\"same_leaf_first_binding_cases\"] == 64\n         and totals[\"same_leaf_positive_noncanonical_singleton_cases\"] == 32\n         and len(provenance[\"complete_first_binding_comparisons\"]) == 64\n         and provenance[\"observed_corruption_controls\"][\"rejected\"] == 12\n         and totals == provenance[\"coverage\"] == report[\"coverage\"]\n         and fixtures.digest(recipes) == report[\"population_sha256\"],\n         \"entire actual3104 input population, sixteen phases and both first-binding orders\")\n",
+          "count": 1
+        },
+        {
+          "before": "HERE / \"admission.py\"",
+          "after": "HERE / \"reference_admission.py\"",
+          "count": 2
+        },
+        {
+          "before": "fe7d47201c832decf9a3095a0513bd2e63bddbf094e9056b1f285694d6da0e8b",
+          "after": "b5fa0c40d973926c880dc520c8f8f5c67d875a81031e96393f4957114eaef8de",
+          "count": 1
+        },
+        {
+          "before": "    gate = admission.current_binding()\n    process_inputs = gate.Inputs()",
+          "after": "    process_inputs = admission.Inputs()",
+          "count": 1
+        },
+        {
+          "before": "PASS_FRESH_PRIVATE_ACTUAL_F32_V2_LIFECYCLE720_REFERENCE",
+          "after": "PASS_FRESH_PRIVATE_ACTUAL_TYPED_TRIANGLE_LIFECYCLE3104_REFERENCE",
+          "count": 1
+        },
+        {
+          "before": "need(again == rows and rebound == provenance, \"all observations remain unchanged after custody binding\")",
+          "after": "need(len(again) == len(rows) and rebound == provenance\n         and all(left == right for left, right in zip(rows, again, strict=True)),\n         \"all complete streamed observations remain unchanged after custody binding\")",
+          "count": 1
+        },
+        {
+          "before": "heptatorch.f32-public-ad-v2.complete-lifecycle-reference-custody.v1",
+          "after": "heptatorch.typed-triangle60011-v2.complete-lifecycle-reference-custody.v1",
+          "count": 1
+        },
+        {
+          "before": "status=\"PASS_COMPLETE_PRIVATE_ACTUAL_F32_V2_LIFECYCLE720_REFERENCE\", cases=720",
+          "after": "status=\"PASS_COMPLETE_PRIVATE_ACTUAL_TYPED_TRIANGLE_LIFECYCLE3104_REFERENCE\", cases=3104",
+          "count": 1
+        }
+      ]
+    }
+  ],
+  "exact_probe_helpers": {
+    "source": "tests/typed_triangle60011_version_probe_v1/observe.py",
+    "source_identity": {
+      "bytes": 31798,
+      "sha256": "fec1cb33909d14a93e43ba28d3f672b2a386d629bb9063c5bc5e3bf8d022de63"
+    },
+    "target": "tests/typed_triangle60011_v2/reference_admission.py",
+    "names": [
+      "need",
+      "canonical",
+      "sha",
+      "identity",
+      "dump",
+      "load",
+      "Inputs",
+      "completed"
+    ],
+    "complete_contiguous_bodies_identity": {
+      "bytes": 3489,
+      "sha256": "eefca91467c0c216aafa345c22cf39f22a01a37d0bd0a37a9948b1cc1e1fa7cf"
+    }
+  },
+  "current_maths_and_source_identities": {
+    "model.py": {
+      "bytes": 20306,
+      "sha256": "569a9a43a1699252cb9e8bd09a4999db37dff3b3dcb4e148b8bfbb5ef29ff371"
+    },
+    "reference_admission.py": {
+      "bytes": 5638,
+      "sha256": "b5fa0c40d973926c880dc520c8f8f5c67d875a81031e96393f4957114eaef8de"
+    }
+  },
+  "source_only": true,
+  "actual_reference_required": true,
+  "native_qualification_transferred": false
+}
