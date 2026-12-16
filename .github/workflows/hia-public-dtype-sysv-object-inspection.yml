@@ -1,0 +1,110 @@
+name: Read complete actual SysV objects and raw foreign calls
+on:
+  push:
+    branches: [main, hia/continuation-20261215]
+    paths:
+      - .github/workflows/hia-public-dtype-sysv-object-inspection.yml
+      - tools/current_runtime/public_dtype_sysv_inspection_v1/**
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: hia-public-dtype-sysv-object-inspection-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  complete-original-object-readback:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      PYTHONDONTWRITEBYTECODE: "1"
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Check out exact current pure readers without the retained runtime
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /.github/workflows/hia-public-dtype-sysv-object-inspection.yml
+            /tools/current_runtime/public_dtype_sysv_inspection_v1/read.py
+            /tests/public_dtype_sysv_v1/reference.py
+            /tests/public_dtype_sysv_v1/elf.py
+            /tests/public_dtype_sysv_v1/cases.py
+            /tools/current_runtime/public_dtype_rules_v1/exports.hepta
+
+      - name: Bind and parse every complete read-only input
+        run: |
+          set -euo pipefail
+          python3.12 -I -S -B - <<'PY'
+          import ast, hashlib, json
+          from pathlib import Path
+          pins = {
+              "tools/current_runtime/public_dtype_sysv_inspection_v1/read.py": "e72e99443f62765de6f6aa0fa13098556d9990b65012653ee06ceb2409d27a4b",
+              "tests/public_dtype_sysv_v1/reference.py": "32dfe59f514d14982ba6b73a1d66edbfc2b8db86e5015b8f6d05aa26164712c5",
+              "tests/public_dtype_sysv_v1/elf.py": "0d15d5ec87d6274b008582cc6925fffb0bc88e4e4f797761319aec67796e787b",
+              "tests/public_dtype_sysv_v1/cases.py": "98ce32bc73e77c9e62b7ba3f8f0c2bb9e242ef4059834b8b25ffb209114fbc1f",
+              "tools/current_runtime/public_dtype_rules_v1/exports.hepta": "d701a35c9f4c057ff81c6cd8a9c13f0609ef3f5766d436962a8d903290b3f919",
+          }
+          for path, expected in pins.items():
+              raw = Path(path).read_bytes()
+              assert hashlib.sha256(raw).hexdigest() == expected, path
+              if path.endswith(".py"):
+                  ast.parse(raw, filename=path)
+                  compile(raw, path, "exec", dont_inherit=True, optimize=0)
+          print(json.dumps(dict(status="PASS_COMPLETE_ACTUAL_SYSV_INSPECTION_SOURCE",
+              complete_inputs=len(pins), retained_code_executed=False), sort_keys=True))
+          PY
+
+      - name: Read the exact full original ZIP and all1372 TAR members then inspect actual objects
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          python3.12 -I -S -B tools/current_runtime/public_dtype_sysv_inspection_v1/read.py \
+            --output "$RUNNER_TEMP/hia-public-dtype-sysv-object-inspection"
+
+      - name: Retain complete current input sources alongside original ZIP and object data
+        if: always()
+        run: |
+          set -euo pipefail
+          python3.12 -I -S -B - <<'PY'
+          import hashlib, json, os
+          from pathlib import Path
+          output = Path(os.environ["RUNNER_TEMP"]) / "hia-public-dtype-sysv-object-inspection"
+          output.mkdir(parents=True, exist_ok=True)
+          paths = [
+              ".github/workflows/hia-public-dtype-sysv-object-inspection.yml",
+              "tools/current_runtime/public_dtype_sysv_inspection_v1/read.py",
+              "tests/public_dtype_sysv_v1/reference.py",
+              "tests/public_dtype_sysv_v1/elf.py",
+              "tests/public_dtype_sysv_v1/cases.py",
+              "tools/current_runtime/public_dtype_rules_v1/exports.hepta",
+          ]
+          rows = {}
+          for path in paths:
+              raw = Path(path).read_bytes()
+              target = output / "current-sources" / path
+              target.parent.mkdir(parents=True, exist_ok=True)
+              target.write_bytes(raw)
+              assert target.read_bytes() == raw
+              rows[path] = dict(bytes=len(raw), sha256=hashlib.sha256(raw).hexdigest())
+          (output / "current-source-identities.json").write_text(json.dumps(rows,sort_keys=True)+"\n")
+          PY
+
+      - name: Upload complete original bytes and read-only inspection
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: hia-public-dtype-sysv-object-inspection-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/hia-public-dtype-sysv-object-inspection
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
