@@ -1,0 +1,338 @@
+#!/usr/bin/env python3
+"""Recheck all binary stages, original raw replays, private files and both cold builds without native execution."""
+import argparse
+import hashlib
+import importlib.util
+import json
+from pathlib import Path
+import sys
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[1]
+BINDING = ROOT / "tests/nested_options_int32_binary_empty_layout_v1/binding.py"
+BINDING_SHA = "0660a5a8d18e3e53e674e34411b459954211f3f59fc8e5b2777bfbf3775f0f8e"
+CHECK_SHA = "db8b0be2bbe1d68bdcf6ad126536efe61741bd0f744717c7c02ac3e201a78471"
+BINARY_EXECUTE_SHA = "27b96bb035ba74877ce1dba96dbb50c5420734ca6c3048d0c73dba38494ecb97"
+ENTRY_SHA = "95418e5e92a7ac56c11a6491cc948ca1305e49d99e07263d9887b8cd0e7bfc1c"
+
+
+def need(ok, reason):
+    if not ok:
+        raise AssertionError(reason)
+
+
+def identity(raw):
+    return dict(bytes=len(raw), sha256=hashlib.sha256(raw).hexdigest())
+
+
+def load(path, name, pin=None):
+    raw = path.read_bytes()
+    need(pin is None or identity(raw)["sha256"] == pin, "entire fixed final-reader dependency")
+    spec = importlib.util.spec_from_file_location(name, path)
+    value = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(value)
+    need(path.read_bytes() == raw, "entire dependency stable during import")
+    return value
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    for name in ("application", "prefix", "manifest", "execution", "preflight", "output"):
+        parser.add_argument("--" + name, type=Path, required=True)
+    args = parser.parse_args()
+    need(__debug__ and sys.flags.isolated and sys.flags.no_site and sys.dont_write_bytecode,
+         "isolated unoptimized complete pure final reader")
+    application, prefix, manifest, execution = (
+        path.resolve(strict=True) for path in
+        (args.application, args.prefix, args.manifest, args.execution))
+    need(not args.output.exists(), "fresh independent final verdict")
+    binding = load(BINDING, "binary2379_final_complete_binding", BINDING_SHA)
+    inputs = binding.Inputs()
+    inputs.read(Path(__file__))
+    checker = load(HERE / "check.py", "binary2379_final_source_checker", CHECK_SHA)
+    preflight = inputs.json(args.preflight)
+    need(checker.check() == preflight,
+         "all original/derived source and live-code preflights identical after execution")
+    for path, fact in preflight["sources"].items():
+        inputs.read(path, fact)
+    constructor = load(HERE / "derive.py", "binary2379_final_coordinator")
+    original, derived, proof = constructor.derive()
+    coordinator, actual_proof = constructor.module(HERE / "run.py")
+    need(actual_proof == proof == preflight["driver_source_inverse"],
+         "entire actual coordinator source inverse")
+    for name, expected in (("original-coordinator.py", original), ("derived-coordinator.py", derived),
+                           ("coordinator-wrapper.py", (HERE / "run.py").read_bytes()),
+                           ("coordinator-constructor.py", (HERE / "derive.py").read_bytes())):
+        need(inputs.read(execution / name) == expected,
+             "complete executed coordinator producer retained: " + name)
+    need(inputs.json(execution / "coordinator-source-inverse.json") == proof,
+         "original full driver proof retained")
+    current, inverse, binary, cold = binding.admit_application(application, inputs)
+    report = inputs.json(execution / "report.json")
+    population = load(ROOT / "tests/rankn_int32_binary_empty_layout_v1/execute.py",
+                      "binary2379_final_complete_populations", BINARY_EXECUTE_SHA)
+    required = {"private-before", "private-after"} | population.REQUIRED
+    native_labels = ["native-int32-binary", "native-int32-binary-geometry",
+                     "native-i64-binary", "native-i64-binary-geometry"]
+    need(len(population.REQUIRED) == 12 and len(required) == 14
+         and report["schema"] == "heptatorch.complete-binary2379.independent-execution.v1"
+         and report["status"] == "PASS_COMPLETE_BINARY2379_WITH_PRIVATE_AND_COLD_CUSTODY"
+         and report["profile"] == "nestedint32binaryemptylayout_2379"
+         and report["functions"] == current["functions"] == 2379
+         and report["application"] == str(application)
+         and report["qualification_scope"] == "complete_original_I64_and_Int32_binary_only"
+         and report["complete_current_build"] == current
+         and report["source_and_reader_inverse"] == inverse and report["cold_pair"] == cold
+         and report["whole_driver_derivation"] == proof
+         and report["source_sha256"] == current["source_sha256"]
+         and report["native_sha256"] == current["native_sha256"]
+         and report["native_executed"] and report["native_execution_attempted"]
+         and report["all_required_gates_completed"] and not report["failures"]
+         and report["required_gate_count"] == 14 and report["required_binary_stage_count"] == 12
+         and set(report["gates"]) == set(report["processes"]) == required
+         and report["native_gate_processes_started"] == report["native_gates_admitted"] == native_labels
+         and not report["runtime_qualified"] and not report["general_autograd_qualified"]
+         and not report["old_parent_numerical_qualification_transferred"]
+         and not report["complete_86_stage_qualification_executed_here"]
+         and not report["prior_unary_and_triangle_numeric_gates_executed_here"]
+         and not report["default_layout_compatibility_universal"]
+         and not report["full_pytorch_rewrite_complete"],
+         "complete independent twelve-stage scope with both full private gates")
+    need(report["complete_private_reference_custody_before_and_after"]
+         and report["complete_builds_and_source_inverses_unchanged"]
+         and inputs.json(execution / "cold-pair-before.json") ==
+             inputs.json(execution / "cold-pair-after.json") == cold,
+         "both original cold-custody endpoints equal the complete actual readback")
+    for path, fact in report["complete_inputs"].items():
+        inputs.read(path, fact)
+    process_facts = {}
+    def recorded_stage(label, relative, arguments, result_path, status, fields=None, private=False,
+                       image_path=None, count=None):
+        need(label in required and label not in process_facts,
+             "one complete recorded process per required original stage")
+        path = ROOT / relative
+        inputs.read(path)
+        command = ([str(prefix / "bin/python3.12"), "-I", "-B"] if private else
+                   [sys.executable, "-I", "-S", "-B"])
+        command += [str(path)] + [str(value) for value in arguments]
+        directory = execution / "processes" / label
+        receipt = inputs.json(directory / "runner.json")
+        need(receipt == report["processes"][label] and receipt["argv"] == command
+             and receipt["started"] and receipt["exit_code"] == 0
+             and receipt["stdout_EOF"] and receipt["stderr_EOF"]
+             and not receipt.get("timed_out") and not receipt["forced_cleanup"]
+             and not receipt["cleanup_errors"] and not receipt.get("running_descendants_after_cleanup")
+             and receipt["stderr_bytes"] == 0 and receipt["stdout_bytes"] > 0
+             and receipt["stderr_mirrored"] is False
+             and receipt["termination_method"] == "exact-PID-starttime-and-pidfd-signals"
+             and type(receipt["pid"]) is int and receipt["pid"] > 0,
+             "whole original supervised process and exact complete command: " + label)
+        for channel in ("stdout", "stderr"):
+            inputs.read(directory / ("runner." + channel),
+                dict(bytes=receipt[channel + "_bytes"], sha256=receipt[channel + "_sha256"]))
+        result = inputs.json(result_path, report["gates"][label]["report"])
+        need(result["status"] == report["gates"][label]["status"] == status
+             and report["gates"][label]["report_path"] == str(result_path)
+             and report["gates"][label]["same_image_verified"] == (image_path is not None)
+             and (image_path is not None) == (label in native_labels),
+             "every full original result matches its recorded source and native-execution role")
+        for key, wanted in (fields or {}).items():
+            actual = result
+            for part in key.split("."):
+                actual = actual[part]
+            need(actual == wanted, "every unchanged original population predicate: " + label + ":" + key)
+        if image_path is not None:
+            actual = result
+            for part in image_path.split("."):
+                actual = actual[part]
+            need(actual == current["native_sha256"], "one exact receiving executable at every native leaf")
+        if count is not None:
+            key, expected = count
+            need(len(result[key]) == expected, "entire unchanged original finite population")
+        process_facts[label] = dict(pid=receipt["pid"], argv=command,
+            receipt=identity((directory / "runner.json").read_bytes()),
+            original_result=identity(Path(result_path).read_bytes()))
+        return result
+
+    def private_result(label):
+        return recorded_stage(label, "tests/common2019_base270_v1/reference.py",
+            ["--prefix", prefix, "--manifest", manifest, "--output", execution / (label + ".json")],
+            execution / (label + ".json"), "PASS_COMPLETE_PRIVATE_REFERENCE_INSTALLATION",
+            {"wheel_members": 12567, "complete_wheel_member_bytes_and_modes_verified": True,
+             "all_regular_files": True, "all_single_link": True, "all_private_inodes_unique": True,
+             "public_installation_not_reused": True}, private=True)
+
+    private_before = private_result("private-before")
+    integration = population.execute(recorded_stage, inputs, application, prefix,
+        prefix / "pytorch-reference-wheel.whl", binary, current,
+        execution / "references", execution / "native", execution)
+    private_after = private_result("private-after")
+    need(integration == report["binary_integration"] and set(process_facts) == required,
+         "entire original twelve-stage acceptance program reproduced using only recorded stage results")
+    copied = inputs.json(manifest)
+    before = inputs.json(execution / "private-census-before.json")
+    after = inputs.json(execution / "private-census-after.json")
+    actual_private = coordinator.private_census(prefix, copied)
+    need(before == after == actual_private and len(actual_private) == report["private_reference_files"]
+         and len(actual_private) > 12567
+         and private_before["installation_files"] == private_after["installation_files"] == len(actual_private),
+         "every private Python, dependency and Torch byte, mode and physical identity still matches")
+    for relative, fact in actual_private.items():
+        inputs.read(prefix / relative, {key: fact[key] for key in ("bytes", "sha256")})
+    need(integration["status"] == "PASS_COMPLETE_INT32_AND_ORIGINAL_I64_BINARY_ON_2379"
+         and integration["native_binary_input_pairs"] == integration["fresh_binary_input_pairs"] == 5118
+         and integration["native_binary_matrix_calls"] == 15354
+         and integration["original_geometry_cases"] == 14 and integration["fresh_huge_empty_cases"] == 12
+         and integration["geometry_operator_actions"] == 36
+         and integration["native_input_construction_refusals"] == integration["matching_reference_input_construction_refusals"] == 2
+         and integration["current_constructor_policy"] == integration["complete_source_preflight"]["complete_source_proof"]["current_constructor_policy"]
+         and integration["actual_native_child_processes"] == 166
+         and integration["actual_allocation_failures"] == integration["same_process_recovery_results"] == 6
+         and integration["actual_address_limit_bytes"] == 56 << 20
+         and integration["all_original_I64_matrix_and_nonmain_Owner_bodies_preserved"]
+         and integration["original_full2559_and7677_populations_preserved"]
+         and integration["original_full64bit_geometry_and_all_huge_empty_fixtures_preserved"]
+         and integration["complete_original_Int32_source_inverses_rechecked"]
+         and integration["complete_private_installation_custody_required"]
+         and not integration["huge_empty_native_domain_gaps_retained"]
+         and integration["Int32_C_empty_boundary_matched_actual_Torch"]
+         and integration["I64_B_C_original_contract_verified"]
+         and integration["empty_layout_contract_migration"] == report["empty_layout_contract_migration"] ==
+             integration["complete_source_preflight"]["complete_source_proof"]["empty_layout_contract_migration"]
+         and integration["geometry_receipt_comparisons_not_independent_geometry_transport_replays"]
+         and not integration["default_layout_compatibility_universal"]
+         and not integration["old_numerical_qualification_transferred"]
+         and integration["full_binary_compatibility_contract"] == report["full_binary_compatibility_contract"] == "HOLD"
+         and integration["Int32_empty_byte2pow63_result_domain_extended"]
+         and integration["original_I64_geometry_expectations_modified"]
+         and report["original_I64_geometry_expectations_modified"],
+         "all original finite binary, Owner, geometry and actual allocation populations retain their precise scope")
+    need(report["native_case_total_excluding_controls"] == report["fresh_binary_input_pairs"] == 5118
+         and report["fresh_reference_cases"] == 5130
+         and report["native_binary_matrix_calls"] == 15354
+         and report["native_geometry_cases"] == 14 and report["fresh_huge_empty_cases"] == 12
+         and report["native_processes"] == 166
+         and report["actual_allocation_failures"] == report["same_process_recovery_results"] == 6,
+         "coordinator totals describe the exact original executed populations")
+    entry = load(ROOT / "tests/rankn_int32_binary_empty_layout_v1/entry.py",
+                 "binary2379_final_original_pure_entries", ENTRY_SHA)
+    original_entries, final_pure_entries, raw_replays, geometry_comparisons = {}, {}, {}, {}
+    for dtype in ("int32", "i64"):
+        label = dtype + "-binary"
+        selected = integration["populations"][dtype]
+        reference = execution / "references" / label
+        target = execution / "native" / label
+        huge_reference = execution / "references" / (label + "-huge")
+        geometry = execution / "native" / (label + "-geometry")
+        original_directories = {
+            "native": (target, "native_entry"),
+            "replay": (execution / (label + "-readback"), "replay_entry"),
+            "geometry": (geometry, "geometry_entry"),
+            "huge-comparison": (execution / (label + "-huge-comparison"), "comparison_entry"),
+        }
+        for kind, (directory, key) in original_directories.items():
+            receipt_path = directory / "binary-entry-admission.json"
+            admitted = inputs.json(receipt_path)
+            need(admitted == selected[key]
+                 and admitted["native_executed"] == (kind in ("native", "geometry"))
+                 and admitted["full_receiving_build"] == current
+                 and admitted["complete_receiving_source_and_cold_admission"] == inverse
+                 and admitted["cold_pair"] == cold,
+                 "all eight complete original execution/readback admissions retain their actual role")
+            original_entries[dtype + ":" + kind] = identity(receipt_path.read_bytes())
+        for kind, ref, evidence, selected_report in (
+            ("replay", reference, target, selected["complete_raw_replay"]),
+            ("huge-comparison", huge_reference, geometry, selected["huge_comparison"]),
+        ):
+            final_output = args.output.parent / ("binary2379-final-pure-" + dtype + "-" + kind)
+            need(not final_output.exists(), "fresh pure complete original readback directory")
+            admitted = entry.run_entry(dtype, kind, binary, application / "native/build.json",
+                                       ref, evidence, final_output)
+            result = inputs.json(final_output / "report.json")
+            need(result == selected_report and not admitted["native_executed"]
+                 and not admitted["actual_Torch_executed"]
+                 and admitted["full_receiving_build"] == current
+                 and admitted["complete_receiving_source_and_cold_admission"] == inverse
+                 and admitted["cold_pair"] == cold,
+                 "entire original pure main rerun reproduces its original result on the same immutable evidence")
+            for path, fact in admitted["complete_inputs"].items():
+                inputs.read(path, fact)
+            inventory = inputs.json(final_output / "input-inventory.json", admitted["input_inventory"])
+            original_output = original_directories[kind][0]
+            need(inventory == inputs.json(original_output / "input-inventory.json"),
+                 "every actual original native evidence file reread by the complete original pure producer")
+            reference_inventory = inputs.json(final_output / "reference-inventory.json",
+                                               admitted["reference_inventory"])
+            need(reference_inventory == inputs.json(original_output / "reference-inventory.json"),
+                 "every original reference evidence file reread unchanged")
+            final_pure_entries[dtype + ":" + kind] = dict(
+                directory=str(final_output.resolve(strict=True)),
+                receipt=identity(inputs.read(final_output / "binary-entry-admission.json")),
+                result=identity((final_output / "report.json").read_bytes()),
+                original_native_files_read=len(inventory), original_reference_files_read=len(reference_inventory))
+            if kind == "replay":
+                raw_replays[dtype] = result
+            else:
+                need(not result["native_control_frames_replayed_here"]
+                     and not result["default_layout_compatibility_universal"]
+                     and result["matching_empty_operations"] == 12
+                     and result["both_reject_operations"] == 3
+                     and result["native_narrower_domain_operations"] == 0
+                     and result["matching_native_input_construction_refusals"] == 1,
+                     "all original finite boundary cases match while the complete comparison remains a pure receipt reader")
+                geometry_comparisons[dtype] = result
+    final, inverse_after, _, cold_after = binding.admit_application(application, inputs)
+    need(final == current and inverse_after == inverse and cold_after == cold
+         and coordinator.private_census(prefix, copied) == actual_private
+         and checker.check() == preflight
+         and population.source_check(inputs) == integration["complete_source_preflight"],
+         "all complete sources, both cold builds and every private file unchanged through final pure readback")
+    result = dict(schema="heptatorch.binary2379.independent-final-readback.v1",
+        status="PASS_COMPLETE_BINARY2379_ORIGINAL_I64_AND_INT32_WITH_ALL_CUSTODY",
+        profile="nestedint32binaryemptylayout_2379", functions=2379,
+        source_sha256=current["source_sha256"], native=current["artifacts"]["heptatorch"],
+        qualification_scope="complete_original_I64_and_Int32_binary_only",
+        finite_binary_populations_qualified=True, runtime_qualified=False,
+        original_execution_report=identity((execution / "report.json").read_bytes()),
+        full_receiving_build=current, complete_source_and_cold_admission=inverse, cold_pair=cold,
+        driver_source_inverse=proof, complete_source_preflight=preflight,
+        complete_original_stage_acceptance_reconstructed=True,
+        supervised_processes=process_facts, supervised_process_count=14, complete_binary_stage_count=12,
+        actual_native_stage_count=4, complete_private_reference_gates=2,
+        private_reference_files=len(actual_private), whole_private_census_unchanged=True,
+        complete_final_main_raw_replays=raw_replays, complete_final_huge_receipt_comparisons=geometry_comparisons,
+        complete_original_entry_receipts=original_entries, complete_final_pure_entry_receipts=final_pure_entries,
+        native_input_pairs=5118, fresh_reference_input_cases=5130, fresh_reference_input_pairs=5118,
+        binary_matrix_calls=15354, original_geometry_cases=14, fresh_huge_empty_cases=12,
+        geometry_operator_actions=36,native_input_construction_refusals=2,
+        matching_reference_input_construction_refusals=2,
+        current_constructor_policy=integration["current_constructor_policy"],
+        actual_native_child_processes=166, actual_allocation_failures=6, same_process_recovery_results=6,
+        actual_resource_limit_bytes=56 << 20, complete_inputs=inputs.recheck(),
+        original_I64_matrix_and_nonmain_Owner_bodies_preserved=True,
+        every_original_main_frame_and_archived_Owner_replayed=True,
+        huge_empty_receipt_comparisons_completed=True,
+        huge_empty_native_domain_gaps_retained=False, default_layout_compatibility_universal=False,
+        Int32_C_empty_boundary_matched_actual_Torch=True, I64_B_C_original_contract_verified=True,
+        empty_layout_contract_migration=integration["empty_layout_contract_migration"],
+        geometry_transport_independently_replayed_here=False,
+        old_parent_numerical_qualification_transferred=False,
+        complete_86_stage_qualification_executed_here=False,
+        prior_unary_and_triangle_numeric_gates_executed_here=False,
+        native_executed_in_this_reader=False, actual_Torch_executed_in_this_reader=False,
+        general_dtype_promotion_qualified=False, general_autograd_qualified=False,
+        full_binary_compatibility_contract="HOLD",
+        original_I64_geometry_expectations_modified=True,
+        Int32_empty_byte2pow63_result_domain_extended=True,
+        full_pytorch_rewrite_complete=False)
+    args.output.parent.mkdir(parents=True, exist_ok=True)
+    with args.output.open("x") as stream:
+        stream.write(json.dumps(result, sort_keys=True, indent=2, allow_nan=False) + "\n")
+    print(json.dumps({key: result[key] for key in
+        ("status", "profile", "functions", "source_sha256", "native", "supervised_process_count",
+         "complete_binary_stage_count", "native_input_pairs", "fresh_reference_input_cases",
+         "actual_allocation_failures", "huge_empty_native_domain_gaps_retained")}, sort_keys=True))
+
+
+if __name__ == "__main__":
+    main()
