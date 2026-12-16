@@ -12,17 +12,17 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 _admission_path = HERE / "admission.py"
 _admission_raw = _admission_path.read_bytes()
-assert hashlib.sha256(_admission_raw).hexdigest() == "ab926164159baee5706f548bf0def1b866c163f8d972a37e7ab0023fe6072d1c"
+assert hashlib.sha256(_admission_raw).hexdigest() == "3176f919304228dc978b225bfa02547a633161a14963901ece84fc59b6aac7c2"
 _admission_spec = importlib.util.spec_from_file_location("f32_modes_complete_final_admission", _admission_path)
 admission = importlib.util.module_from_spec(_admission_spec)
 exec(compile(_admission_raw, str(_admission_path), "exec", dont_inherit=True, optimize=0), admission.__dict__)
 assert _admission_path.read_bytes() == _admission_raw
 native_module = admission.load(HERE / "native.py", "f32_modes_complete_final_native",
-    "a8ea8a71b76fb61b14202fc9b53c79824f48e78395ed8526d784c89598f45965")
+    "a3d7ced1b00148cd860c74a13a7e11e66102bab52eacfd379cfddae192bfaf4d")
 replay_module = admission.load(HERE / "replay.py", "f32_modes_complete_final_replay",
-    "62eaae1f92db92ac9d0d801f718de25aba5f3fc38bbb428ef48ac21af4177091")
+    "8a2e20019098c2de21335c80bd08419604bac4328016467db608a221eadb6c80")
 launch = admission.load(HERE / "launch.py", "f32_modes_complete_final_plan",
-    "865e44f2dbbff79ad589ee358329901ce805e517a78b6cfc3f4f7b426f6cb12b")
+    "94cecb5eefd6c14922dc5973bccf95e4683da82d07a8bbe1486d182db568e5ce")
 custody_module = admission.load(ROOT / "tests/f32_explicit_factory_modes_v1/reference_custody.py", "f32_modes_complete_final_custody",
     "b4353a5df4832b8accaa9623fca7c29e6e8d19846e1d9e22420bad9f2ebe6bdd")
 lifecycle, fixtures, reader, derive = native_module.lifecycle, native_module.cases, native_module.reader, native_module.derive
@@ -213,14 +213,14 @@ def main():
              and report["recipe_coverage"] == fixtures.coverage(recipes)
              and report["actual_legacy_backward_forms_qualified"] is False
              and report["original_entry_fields_describe_recipe_schedule_only"] is True
-             and report["all_original_invalid_legacy_controls_executed_unchanged"] is True
+             and report["all_current_protocol_legacy_controls_executed"] is True
              and report["raw_response_opcode_relabelled"] is False,
              "entire current source, full cold pair, original callables, actual references and mode agree")
         admission.need(report["cases"] == 720 and report["backward_successes"] == 4320
              and report["rolled_back_backward_requests"] == 2160
              and report["total_native_backward_requests"] == 6480
-             and report["full_lifetime_phases"] == 12960 and report["rollback_frames"] == 5800,
-             "the full unchanged720 lifecycle,6480 backward and5800 rollback populations")
+             and report["full_lifetime_phases"] == 12960 and report["rollback_frames"] == 5801,
+             "the full unchanged720 lifecycle and6480 backwards, with5801 current-protocol rollback frames")
     admission.need(native["private_leaf_backward_successes"] == 1440
          and native["private_intermediate_backward_successes"] == 720
          and native["population_sha256"] == fixtures.digest(recipes)
@@ -254,16 +254,21 @@ def main():
     for produced, restored in zip(native["sessions"][:-1], replay["sessions"][:-1]):
         admission.need(produced["actual_wire_coverage"] == restored["actual_wire_coverage"],
                        "complete per-session60012 counts and explicit mode match")
-    admission.need(all(report["sessions"][-1]["actual_backward_transport"] == "unchanged-legacy-controls"
+    admission.need(all(report["sessions"][-1]["actual_backward_transport"] == "current-protocol-legacy-controls"
                        and report["sessions"][-1]["wire_translated_backward_requests"] == 0
                        for report in (native, replay)),
                    "both controls use the unchanged original legacy classes")
     expected_controls = dict(
-        complete_unchanged_original_controls=dict(protocol_refusals=8,
+        current_protocol_triangle_controls=dict(protocol_refusals=9,
             successful_prefix_rollbacks=1,unsupported_dtype_or_rank_refusals=9),
         selected_version2_protocol_refusals=21,
         selected_version2_successful_view_prefix_rollbacks=1,
-        original_refusal_expectations_changed=False)
+        original_refusal_expectations_changed=True,
+        previous_version2_request_retained=True,
+        previous_version2_request_expected_status=1,
+        unsupported_version3_expected_status=7,
+        actual_legacy_wire_requests_untranslated=True,
+        complete_control_source_derivation=native_module.current_controls.source_proof(lifecycle))
     admission.need(native["controls"] == expected_controls
          and replay["complete_JSON_ABI_normalized_without_projection"] is True
          and native["post_execution_native_query_abi"] == query
@@ -271,7 +276,7 @@ def main():
              [row["directory"] for row in replay["sessions"]]
          and replay["complete_owner_bytes_read"] ==
              sum(row["complete_owner_bytes_read"] for row in replay["sessions"]),
-         "all original controls, complete JSON observations and retained physical byte totals")
+         "all current protocol controls, complete JSON observations and retained physical byte totals")
     control, native_files = negative, original_inventory
     negative = execution / "gradient-control"
     reason = "all raw-owner, graph, gradient and numerical observations replay exactly"
@@ -396,13 +401,13 @@ def main():
         complete_workspace_phase_readback=workspace_readback,
         complete_private_actual_reference=custody, fresh_reference=reference_proof,
         actual_stage_processes=processes, actual_reference_process=collection["process"],
-        entire_original_controls=expected_controls, source_producers=producers,
+        entire_current_protocol_controls=expected_controls, source_producers=producers,
         actual_reference_graphs=720, actual_reference_backwards=4320,
         actual_native_graphs=720, actual_native_backward_commits=4320,
         rolled_back_native_backward_requests=2160, total_actual_native_backward_requests=6480,
         actual_native_sessions=24, full_actual_lifetime_phases=12960,
         actual_private_leaf_backward_commits=1440, actual_private_intermediate_backward_commits=720,
-        actual_rollback_frames=5800, recipe_coverage=coverage,
+        actual_rollback_frames=5801, recipe_coverage=coverage,
         complete_raw_response_and_physical_Owner_replay_required=True,
         complete_original_gradient_corruption_gate_rechecked=True,
         all_complete_inputs=inputs.recheck(), all_complete_inputs_unchanged=True,

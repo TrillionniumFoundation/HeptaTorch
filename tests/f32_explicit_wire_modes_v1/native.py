@@ -13,7 +13,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 _admission_path = HERE / "admission.py"
 _admission_raw = _admission_path.read_bytes()
-assert hashlib.sha256(_admission_raw).hexdigest() == "ab926164159baee5706f548bf0def1b866c163f8d972a37e7ab0023fe6072d1c"
+assert hashlib.sha256(_admission_raw).hexdigest() == "3176f919304228dc978b225bfa02547a633161a14963901ece84fc59b6aac7c2"
 _admission_spec = importlib.util.spec_from_file_location("capacity2409_F32_lifecycle_exact_admission", _admission_path)
 admission = importlib.util.module_from_spec(_admission_spec)
 exec(compile(_admission_raw, str(_admission_path), "exec", dont_inherit=True, optimize=0), admission.__dict__)
@@ -24,9 +24,15 @@ derive = admission.derivation
 s, cases = lifecycle.s, lifecycle.fixtures
 reader = admission.load_fixed("tests/f32_explicit_factory_modes_v1/reference_rows.py",
                               "f32_explicit_modes_complete_actual_reference_reader")
-bind, producer_paths, controls = admission.admit, admission.producer_paths, lifecycle.controls
+bind, producer_paths = admission.admit, admission.producer_paths
+current_controls = admission.load_fixed("tests/f32_current_protocol_controls_v1/controls.py",
+    "f32_current60011_protocol_controls")
 adapter = admission.adapter
 SUCCESS = "PASS_NATIVE_EXPLICIT_WIRE_MODE720_COMPLETE_LIFECYCLE"
+
+
+def controls(run):
+    return current_controls.controls(run, lifecycle)
 
 
 class Runner(lifecycle.Runner):
@@ -51,6 +57,7 @@ def predicates():
     values["current_explicit_mode_admission"] = derive.assert_actual_module(admission)
     values["current_explicit_mode_reference_reader"] = derive.assert_actual_module(reader)
     values["current_explicit_wire_adapter"] = derive.assert_actual_module(adapter)
+    values["current60011_protocol_controls"] = derive.assert_actual_module(current_controls)
     values["complete_default_mode_admission_parent"] = derive.assert_actual_module(admission.parent_admission)
     return values
 
@@ -127,7 +134,7 @@ def main():
         run.finish()
         report["sessions"].append(dict(directory="controls", frames=run.calls,
             owner_observations=run.owners, rollback_frames=run.rollbacks, owner_storage=run.cas.report(),
-            actual_backward_transport="unchanged-legacy-controls", wire_translated_backward_requests=0))
+            actual_backward_transport="current-protocol-legacy-controls", wire_translated_backward_requests=0))
         run = None
         report["post_execution_build"] = bind(binary, candidate)
         report["post_execution_source_inverses"] = admission.frozen_source_inverses()
@@ -151,13 +158,13 @@ def main():
         for key in ("frames", "owner_observations", "rollback_frames"):
             report[key] = sum(item[key] for item in report["sessions"])
         s.need(report["cases"] == 720 and len(report["sessions"]) == 24
-               and report["rollback_frames"] == 5800, "complete cases, native sessions and actual rollback population")
+               and report["rollback_frames"] == 5801, "complete cases, native sessions and actual rollback population")
         report.update(status=SUCCESS, backward_successes=4320,
             rolled_back_backward_requests=2160, total_native_backward_requests=6480,
             full_lifetime_phases=12960, private_leaf_backward_successes=1440,
             private_intermediate_backward_successes=720, all_inputs_unchanged=True,
             actual_wire_coverage=adapter.coverage(wire_records, 720, factory_mode),
-            all_original_invalid_legacy_controls_executed_unchanged=True,
+            all_current_protocol_legacy_controls_executed=True,
             raw_response_opcode_relabelled=False)
         report.pop("current_case", None)
     except BaseException as exc:

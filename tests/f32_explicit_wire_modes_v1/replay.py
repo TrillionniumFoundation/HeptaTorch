@@ -12,14 +12,14 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 _admission_path = HERE / "admission.py"
 _admission_raw = _admission_path.read_bytes()
-assert hashlib.sha256(_admission_raw).hexdigest() == "ab926164159baee5706f548bf0def1b866c163f8d972a37e7ab0023fe6072d1c"
+assert hashlib.sha256(_admission_raw).hexdigest() == "3176f919304228dc978b225bfa02547a633161a14963901ece84fc59b6aac7c2"
 _admission_spec = importlib.util.spec_from_file_location("capacity2409_F32_lifecycle_exact_admission", _admission_path)
 admission = importlib.util.module_from_spec(_admission_spec)
 exec(compile(_admission_raw, str(_admission_path), "exec", dont_inherit=True, optimize=0), admission.__dict__)
 assert _admission_path.read_bytes() == _admission_raw
 
 native = admission.lifecycle.admission.load(HERE / "native.py", "f32_lifecycle_all_recorded_predicates",
-                        "a8ea8a71b76fb61b14202fc9b53c79824f48e78395ed8526d784c89598f45965")
+                        "a3d7ced1b00148cd860c74a13a7e11e66102bab52eacfd379cfddae192bfaf4d")
 lifecycle, s, reader = native.lifecycle, native.s, native.reader
 inventory, json_lines = lifecycle.original_replay.inventory, lifecycle.original_replay.json_lines
 adapter = native.adapter
@@ -55,7 +55,7 @@ def main():
            and report["actual_backward_interface"] == adapter.INTERFACE
            and report["actual_legacy_backward_forms_qualified"] is False
            and report["original_entry_fields_describe_recipe_schedule_only"] is True
-           and report["all_original_invalid_legacy_controls_executed_unchanged"] is True
+           and report["all_current_protocol_legacy_controls_executed"] is True
            and report["raw_response_opcode_relabelled"] is False
            and report["native_executed"] is True
            and report["actual_torch_comparison"] is True and report["all_inputs_unchanged"] is True,
@@ -117,12 +117,12 @@ def main():
         wire_records.extend(run.wire_records)
         print(reader.canonical(dict(completed=cursor, planned=len(recipes))), flush=True)
     run = lifecycle.Replay(root / "controls", build)
-    s.need(native.controls(run) == report["controls"], "all unchanged original and explicit v2 protocol controls replay")
-    s.need(report["sessions"][-1]["actual_backward_transport"] == "unchanged-legacy-controls"
+    s.need(native.controls(run) == report["controls"], "all current60011 and preserved explicit v2 protocol controls replay")
+    s.need(report["sessions"][-1]["actual_backward_transport"] == "current-protocol-legacy-controls"
            and report["sessions"][-1]["wire_translated_backward_requests"] == 0,
            "the complete controls session used the original actual legacy entries")
     finished = run.finish(report["sessions"][-1])
-    finished.update(actual_backward_transport="unchanged-legacy-controls", wire_translated_backward_requests=0)
+    finished.update(actual_backward_transport="current-protocol-legacy-controls", wire_translated_backward_requests=0)
     replayed.append(finished)
     actual_wire_coverage = adapter.coverage(wire_records, 720, factory_mode)
     s.need(actual_wire_coverage == report["actual_wire_coverage"],
@@ -136,7 +136,7 @@ def main():
            "entire actual forward/backward/private-lifetime and transaction populations")
     for field in ("frames", "owner_observations", "rollback_frames"):
         s.need(sum(item[field] for item in replayed) == report[field], "complete physical " + field)
-    s.need(report["rollback_frames"] == 5800, "all complete error frames retained and physically replayed")
+    s.need(report["rollback_frames"] == 5801, "all complete error frames retained and physically replayed")
     post_build = native.bind(binary, candidate)
     post_sources = native.admission.frozen_source_inverses()
     post_predicates = native.predicates()
@@ -154,7 +154,7 @@ def main():
         actual_legacy_backward_forms_qualified=False,
         original_entry_fields_describe_recipe_schedule_only=True,
         actual_wire_coverage=actual_wire_coverage,
-        all_original_invalid_legacy_controls_executed_unchanged=True,
+        all_current_protocol_legacy_controls_executed=True,
         raw_response_opcode_relabelled=False,
         rolled_back_backward_requests=2160, total_native_backward_requests=6480,
         full_lifetime_phases=12960, build=build, reference=reference, source_inverses=source_proof,

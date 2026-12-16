@@ -11,6 +11,14 @@ import sys
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 PINS = {
+    "tests/f32_current_protocol_controls_v1/controls.py": {
+        "bytes": 11065,
+        "sha256": "43306aa41a6f4cefa7ade8ff7f51db501151ee461f36be295f63d255290f87e8"
+    },
+    "tests/f32_current_protocol_controls_v1/source-edits.json": {
+        "bytes": 4033,
+        "sha256": "00fb02b5a9f990a6af947c2653431763eec2d499fce53c4936947ab417e466ed"
+    },
     "tests/acquire2440_f32_public_ad_lifecycle_v4/lifecycle.py": {
         "bytes": 66340,
         "sha256": "edb35e752bc3c0ea522cbd8a2858e3ef04108ba60d0222786abbfff61daa2bab"
