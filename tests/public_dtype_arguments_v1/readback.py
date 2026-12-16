@@ -148,7 +148,7 @@ def cold(directory,scalar_parent,shared_parent,expected,application,inputs,build
              "whole actual compiled caller executable and exact source identity")
         running = directory / ("dynamic-"+extension)
         call_argv = [str(executable),str(library),str(application / "requests.raw"),str(running / "loader")]
-        need(row["actual_argv"] == call_argv and row["actual_calls"] == 134684,
+        need(row["actual_argv"] == call_argv and row["actual_calls"] == 134688,
              "actual typed five-symbol caller command and complete two-load population")
         raw = shared_reader.owned(running,row["actual"],inputs,builder,call_argv,directory,15,upstream)
         phases = cases.decode(raw,requests)
@@ -160,18 +160,22 @@ def cold(directory,scalar_parent,shared_parent,expected,application,inputs,build
         need(same(mapping,row["loader"]),"all actual C/C++ dlsym/dladdr/maps/lifetime fields preserved")
         observed.append(phases)
     need(observed[0] == observed[1],"all C and C++ actual words agree in both real reload phases")
+    adapter_readback = modules["host_adapter"].verify(directory,expected["call_adapter"],
+        inputs,builder,shared_reader,upstream)
+    adapter = adapter_readback["binary"]
     capture = modules["capture"]
     running = directory / "bridge-process"
     bridge_output = directory / "bridge"
     row = expected["bridge"]
     python = Path(sys.executable).resolve(strict=True)
     argv = [str(python),"-I","-S","-B",str(HERE / "capture.py"),"--library",str(library),
-            "--sha256",sha(library_raw),"--output",str(bridge_output)]
+            "--sha256",sha(library_raw),"--call-adapter",adapter["path"],
+            "--call-adapter-sha256",adapter["sha256"],"--output",str(bridge_output)]
     need(row["actual_argv"] == argv,"entire actual isolated Python/native bridge command without oracle input")
     raw = shared_reader.owned(running,row["actual"],inputs,builder,argv,directory,600,upstream)
     need(row["actual_stdout"] == cases.identity(raw),"entire actual public observation stdout")
     conclusion = modules["compare"].bridge(bridge_output,library,inspection,reference_rows,
-        primary,cases,modules["loader"],capture,inputs)
+        primary,cases,modules["loader"],capture,inputs,adapter)
     need(same(conclusion,row["qualification"])
          and conclusion["observed_report"]["pid"] == row["actual"]["qualification_pid"],
          "all public/raw/Owner/source predicates rerun on the same actual process and original reference")
@@ -181,14 +185,16 @@ def cold(directory,scalar_parent,shared_parent,expected,application,inputs,build
          and all(set(item) == {"completed","native_calls"} and type(item["native_calls"]) is int
                  and item["native_calls"] > 0 for item in stdout[:-1])
          and stdout[-1] == dict(status="OBSERVED_COMPLETE30186_PUBLIC_DTYPE_BRIDGE_CALLS_WITH_NATIVE_TRACE",
-                               completed=30186,actual_native_calls=361862),
+                               completed=30186,actual_native_calls=361866),
          "all actual durable progress and the complete terminal observation record")
     return dict(directory=str(directory),library=str(library),library_identity=cases.identity(library_raw),
         object_identity=cases.identity(object_raw),foreign_phases=observed,
         bridge_qualification=conclusion,native_trace=cases.identity(inputs.read(bridge_output / "native-calls.raw")),
         invalid_object_controls=41,no_space_controls=6,exact_capacity_controls=1,
-        flat_native_calls=50,owned_processes=8,foreign_scalar_calls=269368,
-        actual_bridge_native_calls=361862,complete_public_cases=30186)
+        flat_native_calls=50,owned_processes=9,foreign_scalar_calls=269376,
+        actual_host_adapter_compile_processes=1,actual_host_adapter_controls=6,
+        host_call_adapter=adapter_readback,host_assisted_C_API_infrastructure=True,
+        actual_bridge_native_calls=361866,complete_public_cases=30186)
 
 
 def qualify(args):
@@ -210,7 +216,7 @@ def qualify(args):
     for path,fact in checked["inputs"].items():
         inputs.read(path,fact)
     modules = {}
-    for name in ("cases","controls","loader","compare","capture","parent"):
+    for name in ("cases","controls","loader","compare","capture","parent","host_adapter"):
         modules[name] = builder.module(HERE / (name+".py"),"argument_pure_"+name,inputs)
     modules["elf"] = builder.module(ROOT / "tests/public_dtype_shared_linker_v1/elf.py","argument_pure_ELF",inputs)
     modules["old_elf"] = builder.module(ROOT / "tests/public_dtype_sysv_v1/elf.py","argument_pure_static",inputs)
@@ -225,16 +231,17 @@ def qualify(args):
          and report["pure_HIA_CPython_frontend_qualified"] is report["public_API_total_qualified"] is False
          and report["production_registry_changed"] is False,
          "complete bounded native/host candidate scope and actual runtime producer status")
-    counts = dict(actual_foreign_scalar_calls=538736,actual_bridge_native_calls=723724,
+    counts = dict(actual_foreign_scalar_calls=538752,actual_bridge_native_calls=723732,
         actual_public_bridge_cases=60372,actual_plain_before_after_calls=120744,
         actual_foreign_dlopen_calls=8,actual_bridge_dlopen_calls=2,
         actual_foreign_dlclose_calls=8,actual_bridge_dlclose_calls=2,
         actual_foreign_dlsym_export_calls=40,actual_bridge_dlsym_export_calls=10,
         actual_missing_symbol_refusals=8,cold_builds=2,actual_flat_native_calls=100,
-        actual_owned_stage_invocations=16,actual_invalid_object_controls=82,
+        actual_owned_stage_invocations=18,actual_host_adapter_compile_processes=2,
+        actual_host_adapter_controls=12,actual_invalid_object_controls=82,
         actual_no_space_controls=12,actual_exact_capacity_controls=2)
     need(all(type(report[key]) is int and report[key] == value for key,value in counts.items())
-         and report["foreign_calls_planned"] == 538736 and report["bridge_native_calls_planned"] == 723724
+         and report["foreign_calls_planned"] == 538752 and report["bridge_native_calls_planned"] == 723732
          and report["foreign_languages"] == ["C11","C++17"] and len(report["cold"]) == 2,
          "entire exact two-cold five-export, process, foreign and public population")
     need(all(report[key] is True for key in (
@@ -242,12 +249,16 @@ def qualify(args):
         "original_actual_reference30186_whole_archive_requalified",
         "production_shared_bytes_from_HIA_only","host_test_callers_use_system_compilers",
         "B0_Python_GNU_ld_dependency_retained","Python_object_callback_layer_explicit",
+        "host_assisted_C_API_infrastructure","host_call_adapters_use_system_compilers",
         "all_complete_inputs_unchanged"))
         and all(report[key] is False for key in (
             "production_host_ELF_writer_used","production_host_linker_used_after_B0",
             "wheel_internal_assert_build_pathname_reproduced","complete_dtype_property_API_qualified",
             "full_PyTorch_qualified")),
         "explicit implementation dependencies and all unresolved public-front-end boundaries retained")
+    need(report["production_shared_scope"] == "HIA five-export dtype library only"
+         and report["native_loader_counter_scope"] == "HIA five-export dtype library only",
+         "HIA-only production byte claims are distinct from the explicit host call adapter")
     need(same(report["source_preflight"],checked),"all current complete source predicates retained")
     for path,fact in report["inputs"].items():
         inputs.read(path,fact)
@@ -289,9 +300,13 @@ def qualify(args):
     need(wire == inputs.read(application / "requests.raw")
          and same(requests,inputs.json(application / "requests.json"))
          and population == report["population"] and population["raw_ABI_controls"] == 522
-         and population["total_native_calls_per_load"] == 67342,
+         and population["total_native_calls_per_load"] == 67344,
          "complete actual-reference foreign fixture regenerated from the unchanged original data")
 
+    trace_population = modules["compare"].population(rows,primary,cases)
+    need(same(trace_population,report["complete_trace_population"])
+         and trace_population["actual_native_calls"]*2 == counts["actual_bridge_native_calls"],
+         "complete trace census is independently derived again from every actual reference row")
     source = inputs.read(CORE / "exports.hepta")
     verified = []
     for name,scalar_parent,shared_parent,declared in zip(("first","second"),(first,second),
@@ -299,6 +314,11 @@ def qualify(args):
         verified.append(cold(application / name,scalar_parent,shared_parent,declared,
             application,inputs,builder,modules,upstream,source,requests,rows,primary))
     left,right = verified
+    need(inputs.read(left["host_call_adapter"]["binary"]["path"]) ==
+         inputs.read(right["host_call_adapter"]["binary"]["path"])
+         and inputs.read(left["host_call_adapter"]["source"]["path"]) ==
+             inputs.read(right["host_call_adapter"]["source"]["path"]),
+         "both independently compiled host call adapters have equal complete source and binary bytes")
     need(left["object_identity"] == right["object_identity"]
          and left["library_identity"] == right["library_identity"]
          and left["foreign_phases"] == right["foreign_phases"]
@@ -316,7 +336,10 @@ def qualify(args):
          and sum(row["owned_processes"] for row in verified) == counts["actual_owned_stage_invocations"]
          and sum(row["invalid_object_controls"] for row in verified) == counts["actual_invalid_object_controls"]
          and sum(row["no_space_controls"] for row in verified) == counts["actual_no_space_controls"]
-         and sum(row["exact_capacity_controls"] for row in verified) == counts["actual_exact_capacity_controls"],
+         and sum(row["exact_capacity_controls"] for row in verified) == counts["actual_exact_capacity_controls"]
+         and sum(row["actual_host_adapter_compile_processes"] for row in verified) ==
+             counts["actual_host_adapter_compile_processes"]
+         and sum(row["actual_host_adapter_controls"] for row in verified) == counts["actual_host_adapter_controls"],
          "every native, foreign, public, refusal and resource denominator joins actual records")
     need(same(checker.check(upstream),checked),"complete source preflight unchanged after full pure readback")
     result = dict(schema="heptatorch.public-dtype.arguments.qualification.v1",
@@ -326,7 +349,10 @@ def qualify(args):
         actual_original_reference=actual_reference,actual_primary_records=str(application / "actual-primary-rows.json"),
         population=population,actual_cold_libraries=[dict(path=row["library"],**row["library_identity"])
                                                    for row in verified],
-        complete_cold_readback=verified,source_preflight=checked,
+        complete_cold_readback=verified,source_preflight=checked,complete_trace_population=trace_population,
+        host_assisted_C_API_infrastructure=True,host_call_adapters_use_system_compilers=True,
+        production_shared_scope="HIA five-export dtype library only",
+        native_loader_counter_scope="HIA five-export dtype library only",
         all_raw_words_public_rows_loader_maps_and_owned_processes_revalidated=True,
         all_complete_inputs_unchanged=True,original_shared53824_and_scalar26912_retained=True,
         original_actual_reference30186_retained=True,Python_object_callback_layer_explicit=True,

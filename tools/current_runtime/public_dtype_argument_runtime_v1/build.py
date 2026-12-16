@@ -71,6 +71,7 @@ def run(args):
         loader = base.module(TESTS / "loader.py","argument_full_loader_reader",inputs)
         compare = base.module(TESTS / "compare.py","argument_full_bridge_reader",inputs)
         capture = base.module(TESTS / "capture.py","argument_original_capture_receiver",inputs)
+        host_adapter = base.module(TESTS / "host_adapter.py","argument_host_call_infrastructure",inputs)
         parent = base.module(TESTS / "parent.py","argument_whole_shared_parent",inputs)
         elf = base.module(ROOT / "tests/public_dtype_shared_linker_v1/elf.py","argument_generic_ELF",inputs)
         old_elf = base.module(ROOT / "tests/public_dtype_sysv_v1/elf.py","argument_static_ELF",inputs)
@@ -89,7 +90,7 @@ def run(args):
                      "arguments-fixture-before-original-pure.json"):
             inputs.read(reference / name)
         wire,requests,population = cases.fixtures(actual_rows,primary)
-        need(population["raw_ABI_controls"] == 522 and population["total_native_calls_per_load"] == 67342,
+        need(population["raw_ABI_controls"] == 522 and population["total_native_calls_per_load"] == 67344,
              "entire fixed actual-public and independent raw argument matrix")
         (output / "requests.raw").write_bytes(wire)
         base.dump(output / "requests.json",requests)
@@ -97,8 +98,11 @@ def run(args):
         base.dump(output / "actual-primary-rows.json",primary)
         for name in ("requests.raw","requests.json","actual-reference-rows.json","actual-primary-rows.json"):
             inputs.read(output / name)
+        trace_population = compare.population(actual_rows,primary,cases)
         report.update(actual_reference_before=reference_before,population=population,
-            source_preflight=checked,foreign_calls_planned=67342*8,bridge_native_calls_planned=361862*2)
+            complete_trace_population=trace_population,source_preflight=checked,
+            foreign_calls_planned=len(requests)*8,
+            bridge_native_calls_planned=trace_population["actual_native_calls"]*2)
         source = inputs.read(CORE / "exports.hepta")
         need(len(source) == 27326 and sha(source) ==
              "b0c506234ea05fe1b2ff0837557afe2624c3d6d71b1147cdafb444e774c32fd3",
@@ -263,28 +267,38 @@ def run(args):
                     executable=dict(path=str(caller),**cases.identity(caller_raw)),
                     source=dict(path=str(cold / ("caller."+extension)),**cases.identity(caller_source)),
                     actual=actual,actual_argv=call_argv,actual_raw=cases.identity(observed),
-                    actual_calls=134684,phases_sha256=sha(struct.pack("<"+"Q"*len(phases[0]),*phases[0])),
+                    actual_calls=len(requests)*2,phases_sha256=sha(struct.pack("<"+"Q"*len(phases[0]),*phases[0])),
                     loader=mapping))
                 save()
+            candidate["call_adapter"] = host_adapter.build(cold,inputs,base,owner,environment,completed)
+            adapter = candidate["call_adapter"]["binary"]
+            save()
             running = cold / "bridge-process"
             running.mkdir()
             bridge_output = cold / "bridge"
             python = Path(sys.executable).resolve(strict=True)
             inputs.read(python)
             argv = [str(python),"-I","-S","-B",str(TESTS / "capture.py"),"--library",str(library),
-                    "--sha256",sha(library_raw),"--output",str(bridge_output)]
+                    "--sha256",sha(library_raw),"--call-adapter",adapter["path"],
+                    "--call-adapter-sha256",adapter["sha256"],"--output",str(bridge_output)]
             receipt = owner.run_owned(argv,cwd=str(cold),env=environment,
                 stdout_path=running / "stdout.raw",stderr_path=running / "stderr.raw",
                 receipt_path=running / "owner.json",qualification_seconds=600)
             observed = completed(receipt,running)
             conclusion = compare.bridge(bridge_output,library,library_inspection,
-                actual_rows,primary,cases,loader,capture,inputs)
+                actual_rows,primary,cases,loader,capture,inputs,adapter)
             need(conclusion["observed_report"]["pid"] == receipt["qualification_pid"],
                  "actual full public observation is bound to its complete owned child")
             candidate["bridge"] = dict(actual=receipt,actual_argv=argv,
                 actual_stdout=cases.identity(observed),qualification=conclusion)
             save()
         left,right = report["cold"]
+        need(inputs.read(left["call_adapter"]["binary"]["path"]) ==
+             inputs.read(right["call_adapter"]["binary"]["path"])
+             and inputs.read(left["call_adapter"]["source"]["path"]) ==
+                 inputs.read(right["call_adapter"]["source"]["path"])
+             and left["call_adapter"]["profile"] == right["call_adapter"]["profile"],
+             "both independently host-compiled call adapters have equal complete bytes and profiles")
         for name in ("public-dtype-arguments.o","libheptatorch_dtype_arguments.so",
                      "caller.c","caller.cpp","heptatorch_dtype.h","heptatorch_dtype_arguments.h",
                      "bridge/native-calls.raw"):
@@ -294,7 +308,9 @@ def run(args):
             need(len(cold["processes"]) == 3 and len(cold["native_cases"]) == 49
                  and len(cold["callers"]) == 2
                  and cold["callers"][0]["phases_sha256"] == cold["callers"][1]["phases_sha256"]
-                 and cold["bridge"]["qualification"]["actual_native_calls"] == 361862,
+                 and cold["bridge"]["qualification"]["actual_native_calls"] == 361866
+                 and cold["call_adapter"]["actual_host_compile_processes"] == 1
+                 and cold["bridge"]["qualification"]["actual_host_adapter_controls"] == 6,
                  "entire two-language/raw-object/native-bridge population per cold")
         need(left["callers"][0]["phases_sha256"] == right["callers"][0]["phases_sha256"],
              "all real foreign result words equal across complete independent cold chains")
@@ -321,16 +337,20 @@ def run(args):
         report["complete_retained_artifact_paths"] = retained
         report.update(status="PASS_COMPLETE_NATIVE_DTYPE_ARGUMENT_RUNTIME_AND_BOUNDED_PUBLIC_BRIDGE",
             native_compiler_executed=True,actual_argument_SysV_qualified=True,
-            actual_thin_Python_bridge_qualified=True,actual_foreign_scalar_calls=538736,
-            actual_bridge_native_calls=723724,actual_public_bridge_cases=60372,
+            actual_thin_Python_bridge_qualified=True,actual_foreign_scalar_calls=538752,
+            actual_bridge_native_calls=723732,actual_public_bridge_cases=60372,
             actual_plain_before_after_calls=120744,actual_foreign_dlopen_calls=8,
             actual_bridge_dlopen_calls=2,actual_foreign_dlclose_calls=8,actual_bridge_dlclose_calls=2,
             actual_foreign_dlsym_export_calls=40,actual_bridge_dlsym_export_calls=10,
             actual_missing_symbol_refusals=8,cold_builds=2,foreign_languages=["C11","C++17"],
-            actual_flat_native_calls=100,actual_owned_stage_invocations=16,
+            actual_flat_native_calls=100,actual_owned_stage_invocations=18,
+            actual_host_adapter_compile_processes=2,actual_host_adapter_controls=12,
             actual_invalid_object_controls=82,actual_no_space_controls=12,actual_exact_capacity_controls=2,
             original_shared53824_and_scalar26912_gates_before_and_after=True,
             original_actual_reference30186_whole_archive_requalified=True,
+            host_assisted_C_API_infrastructure=True,host_call_adapters_use_system_compilers=True,
+            production_shared_scope="HIA five-export dtype library only",
+            native_loader_counter_scope="HIA five-export dtype library only",
             production_shared_bytes_from_HIA_only=True,production_host_ELF_writer_used=False,
             production_host_linker_used_after_B0=False,host_test_callers_use_system_compilers=True,
             B0_Python_GNU_ld_dependency_retained=True,Python_object_callback_layer_explicit=True,

@@ -226,6 +226,7 @@ def fixtures(rows,primary):
          "all primary expected values originate in independent actual Torch calls")
     result,accounting = [],dict(original_scalar=0,public_bind=0,public_finish=0,
         public_keyword=0,Python_call_rejected_before_binding=0,public_refusal_rows=0,
+        nonstring_keyword_rows_bound=0,
         actual_primary_reference_rows=4418,actual_public_reference_rows=30186)
     def add(label,symbol,args,word,index,kind):
         need(type(symbol) is int and 0 <= symbol < 5 and len(args) == ARITIES[symbol]
@@ -248,11 +249,9 @@ def fixtures(rows,primary):
         npos,nkw = len(args),len(kwargs)
         if any(key["kind"] != "str" for key,value in kwargs):
             need(recipe["kind"] == "arity-keywords" and recipe["shape"] == "nonstring-key",
-                 "only two original Python nonstring-key calls reject before public entry")
-            actual_parse_refusal(row,26)
-            accounting["Python_call_rejected_before_binding"] += 1
-            continue
-        named = {key["value"]:value for key,value in kwargs}
+                 "both original nonstring-key calls retain their actual native binding order")
+            accounting["nonstring_keyword_rows_bound"] += 1
+        named = {key["value"]:value for key,value in kwargs if key["kind"] == "str"}
         request = (api,npos,nkw,tag(args[0]) if npos else MISSING,
             tag(args[1]) if npos > 1 else MISSING,
             tag(named[names[0]]) if names[0] in named else MISSING,
@@ -270,7 +269,8 @@ def fixtures(rows,primary):
         if code == 8:
             for key,value in kwargs:
                 key_text = key["value"]
-                kind = 1 if key_text == names[0] else 2 if key_text == names[1] else 3
+                kind = (4 if key["kind"] != "str" else
+                        1 if key_text == names[0] else 2 if key_text == names[1] else 3)
                 word = keyword_expected(npos,kind)
                 add(label+"-keyword-"+str(accounting["public_keyword"]),3,(npos,kind),
                     word,recipe["index"],"actual-public-keyword")
@@ -300,10 +300,12 @@ def fixtures(rows,primary):
     result.extend(controls)
     accounting["raw_ABI_controls"] = len(controls)
     accounting["total_native_calls_per_load"] = len(result)
-    need(accounting["original_scalar"] == 6728 and accounting["public_bind"] == 30184
+    need(accounting["original_scalar"] == 6728 and accounting["public_bind"] == 30186
          and accounting["public_finish"] == 29902 and accounting["public_keyword"] == 6
-         and accounting["Python_call_rejected_before_binding"] == 2
-         and accounting["public_refusal_rows"] == 288,
+         and accounting["Python_call_rejected_before_binding"] == 0
+         and accounting["nonstring_keyword_rows_bound"] == 2
+         and accounting["public_refusal_rows"] == 290
+         and accounting["total_native_calls_per_load"] == 67344,
          "all original scalar cases and complete original public binding/refusal populations")
     wire = b"HIADARG1"+struct.pack("<Q",len(result))
     wire += b"".join(struct.pack("<9Q",row["symbol"],*(row["args"]+[0]*(7-len(row["args"]))),

@@ -16,8 +16,8 @@ CORE = ROOT / "tools/current_runtime/public_dtype_arguments_v1"
 BUILD = ROOT / "tools/current_runtime/public_dtype_argument_runtime_v1/build.py"
 BRIDGE = ROOT / "tools/public_dtype_bridge_v1/bridge.py"
 FILES = ("parent.py","cases.py","caller.c","loader.py","controls.py","capture.py",
-         "compare.py","readback.py","check.py")
-LEDGER_SHA = "fc54b5919aaee59ee1be28b4f193fd439ea5cd6a77274baccfa28fd795af2dd1"
+         "compare.py","readback.py","host_adapter.py","check.py")
+LEDGER_SHA = "a355878846557c4e07206651970f0a55f7595a21321caec1376b335d7bf7228a"
 
 
 def need(ok, reason):
@@ -147,6 +147,38 @@ def check(upstream=None):
     for group in ("current","original","native_sources"):
         for path,fact in ledger[group].items():
             read(ROOT / path,fact)
+    corrections = ledger["complete_call_interface_corrections"]
+    need(ledger["call_interface_base_commit"] == "9a0a8ec38be630794b43fc5b74333fa7badb7538"
+         and len(corrections) == 7,
+         "complete frozen source inverse for every existing adapter correction file")
+    for path,record in corrections.items():
+        original = record["original_text"].encode("utf-8")
+        current = read(ROOT / path,record["current"])
+        need(identity(original) == record["original"]
+             and inverse(original,record["edits"]) == current
+             and record["whole_inverse"] is True,
+             "every original source byte recovered across the host call-interface correction: "+path)
+        for name,fact in record["unchanged_definitions"].items():
+            need(definition(original,name) == definition(current,name)
+                 and identity(definition(current,name)) == fact,
+                 "complete original functional/control predicate unchanged: "+path+"/"+name)
+    need(ledger["planned_foreign_calls_per_load"] == 67344
+         and ledger["planned_foreign_calls"] == 538752
+         and ledger["planned_public_cases"] == 60372
+         and ledger["planned_bridge_native_calls"] == 723732,
+         "full corrected binding and native trace populations remain explicit")
+    checker_inverse_path = HERE / "host-adapter-check-edits.json"
+    checker_inverse = json.loads(read(checker_inverse_path))
+    original_checker = checker_inverse["original_text"].encode("utf-8")
+    need(checker_inverse["schema"] == "heptatorch.public-dtype.host-adapter-check-source-inverse.v1"
+         and checker_inverse["base_commit"] == ledger["call_interface_base_commit"]
+         and checker_inverse["path"] == Path(__file__).resolve().relative_to(ROOT).as_posix()
+         and checker_inverse["original"] == dict(bytes=23063,sha256="f8dfc38e3e6659d1789eb71f968642b7232e8dc7fdd95787abd60f591a8679eb")
+         and identity(original_checker) == checker_inverse["original"]
+         and checker_inverse["current"] == identity(read(Path(__file__)))
+         and inverse(original_checker,checker_inverse["edits"]) == read(Path(__file__))
+         and checker_inverse["whole_inverse"] is True,
+         "the complete checker correction inverse is independently bound and archived without a hash cycle")
     old_path = ROOT / "tests/public_dtype_shared_linker_v1/check.py"
     old = module(old_path,read(old_path),"argument_complete_original_source_gate")
     inherited = old.check(upstream)
@@ -160,7 +192,7 @@ def check(upstream=None):
          and {path.name for path in BUILD.parent.glob("*.py")} == {"build.py"}
          and {path.name for path in BRIDGE.parent.glob("*.py")} == {"bridge.py"}
          and {path.name for path in CORE.glob("*.py")} == {"compose.py"},
-         "exact10 new runtime Python files and unchanged single core composer")
+         "exact11 runtime Python files and unchanged single core composer")
     direct = {HERE / "capture.py",HERE / "readback.py",HERE / "check.py",BUILD}
     paths = [HERE / name for name in FILES if name.endswith(".py")]+[BUILD,BRIDGE]
     for path in paths:
@@ -177,7 +209,7 @@ def check(upstream=None):
                 and node.func.id == "main" for node in ast.walk(guards[0])),
                 "every directly executed subprocess invokes its actual main")
     modules = {name:module(HERE / (name+".py"),read(HERE / (name+".py")),
-        "argument_source_"+name) for name in ("parent","cases","controls","loader","capture","compare","readback")}
+        "argument_source_"+name) for name in ("parent","cases","controls","loader","capture","compare","readback","host_adapter")}
     builder = module(BUILD,read(BUILD),"argument_source_complete_producer")
     bridge = module(BRIDGE,read(BRIDGE),"argument_source_thin_bridge")
     composer = module(CORE / "compose.py",read(CORE / "compose.py"),"argument_native_full_source")
@@ -263,6 +295,17 @@ def check(upstream=None):
          and len(bridge._VALUES) == 47 and len(bridge._IDS) == 47,
          "complete47 public dtype IDs, names, aliases and five actual ABI signatures")
     host_controls = source_bridge_controls(bridge,cases)
+    adapter_source = read(capture.CALL_ADAPTER_SOURCE,capture.CALL_ADAPTER_SOURCE_PIN)
+    need(adapter_source == read(modules["host_adapter"].SOURCE)
+         and identity(read(BRIDGE)) == capture.BRIDGE_PIN
+         and b"#define Py_LIMITED_API 0x030C0000" in adapter_source
+         and b"METH_VARARGS | METH_KEYWORDS" in adapter_source
+         and b"PyObject_CallFunctionObjArgs(" in adapter_source
+         and b"PyInit__heptatorch_dtype_call_adapter" in adapter_source,
+         "complete pinned documented CPython host transport and ordinary extension interface")
+    need(ledger["scope"]["host_assisted_C_API_infrastructure"] is True
+         and ledger["scope"]["pure_HIA_CPython_frontend"] is False,
+         "host extension transport never transfers pure-HIA frontend qualification")
     caller = read(HERE / "caller.c").decode()
     need("typedef uint64_t (*function7)(uint64_t,uint64_t,uint64_t,uint64_t,uint64_t,uint64_t,uint64_t);" in caller
          and "dlopen(library,RTLD_LOCAL|RTLD_NOW)" in caller
@@ -293,9 +336,13 @@ def check(upstream=None):
         complete_observation_inverse=observation_proof,complete_control_inverse=control_proof,
         whole_original_flat_owner_maps=ledger["whole_original_flat_owner_maps"],
         original_execution_loop=ledger["complete_original_execution_loop"],
-        current_Python_files=10,actual_export_arities=[2,2,7,2,3],
+        current_Python_files=11,actual_export_arities=[2,2,7,2,3],
         raw_ABI_controls=522,source_raw_decoder_controls=refused,synthetic_host_interface_controls=host_controls,
         original_public_recipes=30186,original_scalar_requests=6728,
+        complete_call_interface_inverses=len(corrections),
+        complete_checker_source_inverse=identity(read(checker_inverse_path)),
+        call_adapter_source=identity(adapter_source),host_assisted_C_API_infrastructure=True,
+        host_adapter_compiled=False,host_adapter_executed=False,
         workflow=workflow,inputs=inputs,native_executed=False,Torch_executed=False,
         shared_library_executed=False,public_API_total_qualified=False,
         pure_HIA_CPython_frontend_qualified=False,production_registry_changed=False)
@@ -327,7 +374,9 @@ def workflow_check(read,ledger):
     expected.update({path:fact["sha256"] for path,fact in ledger["native_sources"].items()})
     expected["tests/public_dtype_arguments_v1/check.py"] = identity(read(Path(__file__)))["sha256"]
     expected["tests/public_dtype_arguments_v1/source-edits.json"] = identity(read(HERE / "source-edits.json"))["sha256"]
-    need(declared == expected and len(declared) == 19,"every new actual source, ABI and receiving ledger pin")
+    expected["tests/public_dtype_arguments_v1/host-adapter-check-edits.json"] = identity(
+        read(HERE / "host-adapter-check-edits.json"))["sha256"]
+    need(declared == expected and len(declared) == 23,"every new actual source, ABI and receiving ledger pin")
     for path,digest in declared.items():
         read(ROOT / path,dict(sha256=digest))
     for label in (
@@ -364,8 +413,11 @@ def workflow_check(read,ledger):
          and text.count('            --output "$RUNNER_TEMP/hia-public-dtype-arguments/qualification.json"') == 1
          and '          includes += ["runner-temp/hia-public-dtype-arguments"]' in text,
          "whole new actual producer, pure reader and retained evidence directory are reachable")
+    need(text.count("      - name: Prepare documented CPython host call adapter headers\n") == 1
+         and "sudo apt-get install -y --no-install-recommends python3.12-dev" in text,
+         "public host extension headers are prepared before both independent adapter compilations")
     return dict(whole_original_inverse=True,workflow=identity(current),
-        original_scalar_pins=39,original_shared_pins=9,current_pins=19,
+        original_scalar_pins=39,original_shared_pins=9,current_pins=23,
         whole_original_steps=8,required_paths=len(required),
         checkout_and_archive_complete=True,whole_ledger=identity(read(edits_path)))
 

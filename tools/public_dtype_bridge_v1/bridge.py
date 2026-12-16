@@ -3,17 +3,19 @@
 
 The native library owns argument/status decisions and the complete ScalarType
 rules. This host module owns Python objects, exception text, callbacks and mode
-stack lifetime. It is not a CPython extension or a qualified all-HIA frontend.
+stack lifetime. A documented host-assisted CPython call adapter preserves raw
+call objects. Neither host component is a qualified all-HIA frontend.
 """
 import builtins as _b
 import ctypes as _ct
 import _ctypes
 import hashlib as _hashlib
+import importlib.util as _util
 import os as _os
 from pathlib import Path as _Path
 import struct as _struct
 import threading as _threading
-from types import SimpleNamespace as _Namespace
+from types import SimpleNamespace as _Namespace, BuiltinFunctionType as _BuiltinFunction
 
 _ROWS = [[0,"uint8","","Byte"],[1,"int8","","Char"],[2,"int16","short","Short"],[3,"int32","int","Int"],[4,"int64","long","Long"],[5,"float16","half","Half"],[6,"float32","float","Float"],[7,"float64","double","Double"],[8,"complex32","chalf","ComplexHalf"],[9,"complex64","cfloat","ComplexFloat"],[10,"complex128","cdouble","ComplexDouble"],[11,"bool","","Bool"],[12,"qint8","","QInt8"],[13,"quint8","","QUInt8"],[14,"qint32","","QInt32"],[15,"bfloat16","","BFloat16"],[16,"quint4x2","","QUInt4x2"],[17,"quint2x4","","QUInt2x4"],[18,"bits1x8","","Bits1x8"],[19,"bits2x4","","Bits2x4"],[20,"bits4x2","","Bits4x2"],[21,"bits8","","Bits8"],[22,"bits16","","Bits16"],[23,"float8_e5m2","","Float8_e5m2"],[24,"float8_e4m3fn","","Float8_e4m3fn"],[25,"float8_e5m2fnuz","","Float8_e5m2fnuz"],[26,"float8_e4m3fnuz","","Float8_e4m3fnuz"],[27,"uint16","","UInt16"],[28,"uint32","","UInt32"],[29,"uint64","","UInt64"],[30,"uint1","bit","UInt1"],[31,"uint2","","UInt2"],[32,"uint3","","UInt3"],[33,"uint4","","UInt4"],[34,"uint5","","UInt5"],[35,"uint6","","UInt6"],[36,"uint7","","UInt7"],[37,"int1","","Int1"],[38,"int2","","Int2"],[39,"int3","","Int3"],[40,"int4","","Int4"],[41,"int5","","Int5"],[42,"int6","","Int6"],[43,"int7","","Int7"],[44,"float8_e8m0fnu","","Float8_e8m0fnu"],[45,"float4_e2m1fn_x2","","Float4_e2m1fn_x2"],[46,"bcomplex32","","BComplex32"]]
 _SYMBOLS = ("heptatorch_can_cast","heptatorch_promote_types","heptatorch_dtype_bind",
@@ -305,22 +307,52 @@ def _entry(native,api,function,args,kwargs):
     return _VALUES[value]
 
 
-def load(library,*,sha256=None,trace=None):
-    """Load an explicit HIA library and return the bounded two-API namespace."""
+def _load_call_adapter(path,expected_sha256):
+    path = _Path(path).resolve(strict=True)
+    before = path.stat()
+    raw = path.read_bytes()
+    fields = ("st_dev","st_ino","st_size","st_mode","st_mtime_ns","st_ctime_ns","st_nlink")
+    if not path.is_file() or _hashlib.sha256(raw).hexdigest() != expected_sha256:
+        raise RuntimeError("whole host-assisted CPython call adapter identity mismatch")
+    specification = _util.spec_from_file_location("_heptatorch_dtype_call_adapter",path)
+    if specification is None or specification.loader is None:
+        raise RuntimeError("documented CPython extension loader required")
+    adapter = _util.module_from_spec(specification)
+    specification.loader.exec_module(adapter)
+    after = path.stat()
+    if (any(getattr(before,key) != getattr(after,key) for key in fields)
+            or path.read_bytes() != raw or adapter.API_VERSION != 1
+            or adapter.CALL_CONVENTION != "METH_VARARGS|METH_KEYWORDS"):
+        raise RuntimeError("complete host call adapter changed during ordinary extension loading")
+    return adapter,dict(path=str(path),bytes=len(raw),sha256=expected_sha256,
+        API_version=1,calling_convention=adapter.CALL_CONVENTION,
+        documented_CPython_Limited_API=True,host_assisted_C_API_infrastructure=True,
+        raw_call_objects_forwarded_positionally=True,native_dtype_decisions_in_adapter=False,
+        pure_HIA_CPython_frontend_qualified=False)
+
+
+def load(library,*,call_adapter,call_adapter_sha256,sha256=None,trace=None):
+    """Load the HIA library and explicit host call adapter for the bounded namespace."""
+    adapter,adapter_identity = _load_call_adapter(call_adapter,call_adapter_sha256)
     native = _Native(library,sha256,trace)
-    namespace = _Namespace(dtype=dtype,_native=native,
-        overrides=_Namespace(TorchFunctionMode=TorchFunctionMode),
-        _C=_Namespace(DisableTorchFunction=DisableTorchFunction))
-    for number,primary,alias,enum_name in _ROWS:
-        setattr(namespace,primary,_VALUES[number])
-        if alias:
-            setattr(namespace,alias,_VALUES[number])
-    def can_cast(*args,**kwargs):
-        return _entry(native,0,can_cast,args,kwargs)
-    def promote_types(*args,**kwargs):
-        return _entry(native,1,promote_types,args,kwargs)
-    for function in (can_cast,promote_types):
-        function.__module__ = "torch"
-        function.__qualname__ = function.__name__
-        setattr(namespace,function.__name__,function)
-    return namespace
+    try:
+        namespace = _Namespace(dtype=dtype,_native=native,
+            overrides=_Namespace(TorchFunctionMode=TorchFunctionMode),
+            _C=_Namespace(DisableTorchFunction=DisableTorchFunction),
+            _call_adapter=adapter,_call_adapter_identity=adapter_identity)
+        for number,primary,alias,enum_name in _ROWS:
+            setattr(namespace,primary,_VALUES[number])
+            if alias:
+                setattr(namespace,alias,_VALUES[number])
+        context = adapter.bind(_entry,native)
+        namespace._call_context = context
+        for name in ("can_cast","promote_types"):
+            function = getattr(context,name)
+            if (type(function) is not _BuiltinFunction or function.__name__ != name
+                    or function.__qualname__ != name or function.__module__ != "torch"):
+                raise RuntimeError("documented builtin call adapter has the exact bounded public name")
+            setattr(namespace,name,function)
+        return namespace
+    except BaseException:
+        native.close()
+        raise

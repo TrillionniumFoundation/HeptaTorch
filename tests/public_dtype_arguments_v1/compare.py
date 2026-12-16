@@ -37,11 +37,9 @@ def result_word(bound,keyword_error,mode,primary):
 def invocation(arguments,api,mode,cases,primary):
     """All staged native operations implied by one exact frozen public invocation."""
     args,kwargs = arguments["args"],arguments["kwargs"]
-    if any(key["kind"] != "str" for key,value in kwargs):
-        return []
     names = ("from_","to") if api == 0 else ("type1","type2")
     npos,nkw = len(args),len(kwargs)
-    named = {key["value"]:value for key,value in kwargs}
+    named = {key["value"]:value for key,value in kwargs if key["kind"] == "str"}
     result = []
     def bind(values):
         value = cases.binding_expected(values)
@@ -65,7 +63,8 @@ def invocation(arguments,api,mode,cases,primary):
     if bound >> 32 == 8:
         for key,value in kwargs:
             name = key["value"]
-            kind = 1 if name == names[0] else 2 if name == names[1] else 3
+            kind = (4 if key["kind"] != "str" else
+                    1 if name == names[0] else 2 if name == names[1] else 3)
             keyword_error = cases.keyword_expected(npos,kind)
             result.append((3,(npos,kind),keyword_error))
             if keyword_error:
@@ -88,6 +87,33 @@ def trace_plan(reference,cases,primary):
     after = invocation(ordinary,api,0,cases,primary)
     need(len(before) == len(after) == 4,"full ordinary native pre/post calls")
     return before+middle+after
+
+
+def population(references,primary_rows,cases):
+    """Derive the complete call census from all authenticated actual records."""
+    need(len(references) == 30186 and len(primary_rows) == 4418,
+         "full original records before deriving the native call population")
+    primary = {tuple(row["request"]):row["packed"] for row in primary_rows}
+    need(len(primary) == 4418,"all independent primary pair outcomes")
+    by_symbol,nonstring = [0]*5,[]
+    for index,row in enumerate(references):
+        need(row["recipe"]["index"] == index,"complete ordered public trace census")
+        plan = trace_plan(row,cases,primary)
+        for symbol,args,value in plan:
+            by_symbol[symbol] += 1
+        if any(key["kind"] != "str" for key,value in row["arguments"]["kwargs"]):
+            middle = invocation(row["arguments"],
+                0 if row["recipe"]["function"] == "can_cast" else 1,0,cases,primary)
+            need(len(middle) == 2 and all(item[0] == 2 for item in middle)
+                 and middle[-1][2] == 17<<32 and len(plan) == 10,
+                 "both actual nonstring-key cases make both required-argument binding calls")
+            nonstring.append(dict(index=index,native_calls=len(middle),whole_trace_calls=len(plan)))
+    need(by_symbol == [0,0,271570,6,90290] and sum(by_symbol) == 361866
+         and len(nonstring) == 2,
+         "complete derived per-export call census includes both original nonstring rows")
+    return dict(public_rows=len(references),ordinary_before_after_calls=2*len(references),
+        actual_native_calls=sum(by_symbol),by_export=dict(zip(cases.SYMBOLS,by_symbol)),
+        nonstring_keyword_rows=nonstring,all_original_public_rows_planned=True)
 
 
 def check_exception(outcome,exception_type,message):
@@ -135,10 +161,13 @@ def outcome(reference,actual,primary):
     return dict(mode_address=None,internal_diagnostic=None)
 
 
-def bridge(directory,library,inspection,references,primary_rows,cases,loader,capture,inputs):
+def bridge(directory,library,inspection,references,primary_rows,cases,loader,capture,inputs,call_adapter):
     directory = Path(directory).resolve(strict=True)
     library = Path(library).resolve(strict=True)
     report = inputs.json(directory / "report.json")
+    adapter_path = Path(call_adapter["path"]).resolve(strict=True)
+    need(call_adapter == dict(path=str(adapter_path),**cases.identity(inputs.read(adapter_path))),
+         "entire independently compiled host adapter binary")
     source,proof = capture.derive()
     need(report["schema"] == "heptatorch.public-dtype.arguments.bridge-observation.v1"
          and report["status"] == "OBSERVED_COMPLETE30186_PUBLIC_DTYPE_BRIDGE_CALLS_WITH_NATIVE_TRACE"
@@ -148,6 +177,10 @@ def bridge(directory,library,inspection,references,primary_rows,cases,loader,cap
          and report["expected_values_loaded_by_candidate"] is False
          and report["public_API_qualified"] is False and report["production_registry_changed"] is False
          and report["all_complete_source_inputs_unchanged"] is True
+         and report["host_assisted_C_API_infrastructure"] is True
+         and report["call_adapter_source"] == capture.CALL_ADAPTER_SOURCE_PIN
+         and report["call_adapter_binary"] == call_adapter
+         and report["native_loader_counter_scope"] == "HIA five-export dtype library only"
          and same(report["source_inverse"],proof) and report["bridge_source"] == capture.BRIDGE_PIN,
          "entire actual observation report retains its explicit host/native scope")
     need(report["library"] == str(library) and report["native_full_library"] == cases.identity(inputs.read(library))
@@ -158,13 +191,26 @@ def bridge(directory,library,inspection,references,primary_rows,cases,loader,cap
          and type(report["started_ns"]) is type(report["finished_ns"]) is int
          and report["finished_ns"] >= report["started_ns"]
          and report["argv"] == [str(capture.Path(capture.__file__).resolve()),"--library",str(library),
-             "--sha256",report["native_full_library"]["sha256"],"--output",str(directory)],
+             "--sha256",report["native_full_library"]["sha256"],
+             "--call-adapter",str(adapter_path),"--call-adapter-sha256",call_adapter["sha256"],
+             "--output",str(directory)],
          "full actual isolated bridge process identity, argv and ordered lifetime")
     for path,fact in report["inputs"].items():
         inputs.read(path,fact)
     need(set(report["inputs"]) == {str(Path(capture.__file__).resolve()),str(capture.REFERENCE.resolve()),
-        str(capture.BRIDGE.resolve()),str(library),report["Python_executable"]},
-         "candidate input census contains exact five ordinary source/image/interpreter inputs and no oracle")
+        str(capture.BRIDGE.resolve()),str(capture.CALL_ADAPTER_SOURCE.resolve()),
+        str(adapter_path),str(library),report["Python_executable"]},
+         "candidate input census contains exact seven source/image/interpreter inputs and no oracle")
+    need(report["call_adapter_load"] == dict(**call_adapter,API_version=1,
+        calling_convention="METH_VARARGS|METH_KEYWORDS",documented_CPython_Limited_API=True,
+        host_assisted_C_API_infrastructure=True,raw_call_objects_forwarded_positionally=True,
+        native_dtype_decisions_in_adapter=False,pure_HIA_CPython_frontend_qualified=False),
+        "complete ordinary extension load receipt retains its exact host-only scope")
+    labels = [name+":"+label for name in ("can_cast","promote_types")
+        for label in ("raw-nonstring-objects","empty-call-objects","exception-identity")]
+    need(report["call_adapter_controls"] == dict(controls=labels,native_dtype_calls=0,
+        host_assisted_C_API_infrastructure=True,pure_HIA_CPython_frontend_qualified=False),
+        "all six actual host transport controls retain their separate non-HIA denominator")
     raw_rows = inputs.read(directory / "rows.jsonl.gz")
     raw_trace = inputs.read(directory / "native-calls.raw")
     need(report["rows"] == cases.identity(raw_rows) and report["trace"] == cases.identity(raw_trace),
@@ -173,6 +219,7 @@ def bridge(directory,library,inspection,references,primary_rows,cases,loader,cap
          "entire authenticated original public and primary reference populations")
     primary = {tuple(row["request"]):row["packed"] for row in primary_rows}
     need(len(primary) == 4418,"unique original actual dtype pair outcomes")
+    expected_population = population(references,primary_rows,cases)
     original,_ = cases.originals()
     recipes = original.recipes()
     need([row["recipe"] for row in references] == recipes,
@@ -220,13 +267,15 @@ def bridge(directory,library,inspection,references,primary_rows,cases,loader,cap
             kind = actual["recipe"]["kind"]
             kinds[kind] = kinds.get(kind,0)+1
             index += 1
-    need(index == 30186 and cursor == 361862 and len(raw_trace) == cursor*88
-         and by_symbol == [0,0,271566,6,90290]
+    need(index == 30186 and cursor == 361866 and len(raw_trace) == cursor*88
+         and by_symbol == [0,0,271570,6,90290]
+         and cursor == expected_population["actual_native_calls"]
+         and dict(zip(cases.SYMBOLS,by_symbol)) == expected_population["by_export"]
          and kinds == original.counts(recipes)
          and len(mode_rows) == 8 and len(internal_rows) > 0,
          "complete actual public/native populations, all plain endpoints and every process-specific exception")
     close = report["native_close"]
-    need(close == dict(actual_native_calls=361862,by_export=dict(zip(cases.SYMBOLS,by_symbol)),
+    need(close == dict(actual_native_calls=361866,by_export=dict(zip(cases.SYMBOLS,by_symbol)),
         library=str(library),library_sha256=report["native_full_library"]["sha256"],
         trace=str(directory / "native-calls.raw"),actual_dlopen_calls=1,
         actual_dlclose_calls=1,actual_dlsym_export_calls=5),
@@ -235,8 +284,11 @@ def bridge(directory,library,inspection,references,primary_rows,cases,loader,cap
     need(capture.derive() == (source,proof),"entire original source receiving inverse unchanged")
     return dict(schema="heptatorch.public-dtype.arguments.bridge-readback.v1",
         status="PASS_COMPLETE30186_NATIVE_ARGUMENT_BRIDGE_AND_FULL_RAW_TRACE",
-        actual_public_cases=30186,ordinary_before_after_calls=60372,actual_native_calls=361862,
+        actual_public_cases=30186,ordinary_before_after_calls=60372,actual_native_calls=361866,
         by_export=close["by_export"],groups=kinds,full_reference_rows_preserved=True,
+        complete_trace_population=expected_population,host_assisted_C_API_infrastructure=True,
+        call_adapter_binary=call_adapter,actual_host_adapter_controls=len(labels),
+        native_loader_counter_scope="HIA five-export dtype library only",
         full_native_rows_preserved=True,full_native_trace_preserved=True,
         all_parse_callback_order_and_value_fields_equal=True,
         all_mode_repr_addresses_explicitly_bound=mode_rows,
