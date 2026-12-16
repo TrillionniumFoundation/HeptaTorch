@@ -7,8 +7,8 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 PINS = {
-    "sources.py": "a297f808437e41ee9643a5fbf996cd2cca5960f3cfb912810919858e50f14fb6",
-    "preflight.py": "05b526dd062e395645c752eed157dcc76fa7e47d7b9f843fdef7522c5b29ef46",
+    "sources.py": "b7e31b58b12b693ebe761c29c45343cfeaa440b2fe79065f44b38706be9d7d13",
+    "preflight.py": "c375fd07763ed49451dfed5f4096d544ea473cdc756cb591b961c2327b750526",
     "entry.py": "660738b07a3e5d1726cd52e68558e8edf3e1887e272d7ba02b52605395b79e3c",
     "build_binding.py": "800809b9aa470999ec3d58a0378b1dc2017d0a7d8adecbbe038fd4370d284b1b"
 }

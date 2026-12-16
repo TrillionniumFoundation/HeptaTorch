@@ -161,6 +161,41 @@ def check(inputs=None):
         for name in names:
             loaded, record = adapter.program(family, name, context)
             entries[family + "-" + name] = record
+    current_functions = proof["receiving_binding"]["functions"]
+    source.need(current_functions == 2440, "the final complete receiving image function count")
+    all_raw, all_record = source.virtual("all-native")
+    expected_guard = ast.parse(
+        'need(build_binding["functions"] == ' + str(current_functions) +
+        ', "expected complete ' + str(current_functions) + '-function candidate")').body[0]
+    def all_binding_guard(raw):
+        tree = ast.parse(raw)
+        mains = [node for node in tree.body if isinstance(node,ast.FunctionDef) and node.name == "main"]
+        source.need(len(mains) == 1,"one whole original I64 all-reduction main")
+        matches = [node for node in mains[0].body
+                   if ast.dump(node,include_attributes=False) ==
+                      ast.dump(expected_guard,include_attributes=False)]
+        source.need(len(matches) == 1,"actual full virtual I64 body admits the final receiving function count")
+        return matches[0]
+    actual_guard = all_binding_guard(all_raw)
+    guard_program = compile(ast.Module(body=[actual_guard],type_ignores=[]),
+                            "complete-original-I64-receiving-guard","exec",dont_inherit=True,optimize=0)
+    exec(guard_program,dict(need=source.need,build_binding=dict(functions=current_functions)))
+    image_guard_counterexamples = []
+    stale_guard = all_raw.replace(
+        b'need(build_binding["functions"] == 2440, "expected complete 2440-function candidate")',
+        b'need(build_binding["functions"] == 2413, "expected complete 2413-function candidate")')
+    for label,call in (
+        ("stale-full-virtual-2413-guard",lambda:all_binding_guard(stale_guard)),
+        ("old-2413-binding-against-actual-guard",
+         lambda:exec(guard_program,dict(need=source.need,build_binding=dict(functions=2413))))):
+        try:
+            call()
+        except AssertionError:
+            image_guard_counterexamples.append(label)
+        else:
+            raise AssertionError("stale I64 receiving image admitted: "+label)
+    source.need(len(image_guard_counterexamples) == 2,
+                "both stale executed-source and stale receiving-binding regressions refused")
     current = {}
     for name in ("cases.py", "arithmetic.py", "native_support.py", "numerical.py", "raw_reader.py",
                  "controls.py", "reference_reader.py", "native.py", "resources.py", "i64.py", "entry.py"):
@@ -175,6 +210,9 @@ def check(inputs=None):
         complete_source_counterexamples=negative, negative_controls=len(negative),
         complete_receiving_counterexamples=receiving_negative, receiving_negative_controls=24,
         complete_CLI_main_guards=cli, CLI_guard_counterexamples=guard_counterexamples,
+        complete_I64_all_virtual_source=all_record,actual_I64_receiving_guard_line=actual_guard.lineno,
+        current_receiving_functions=current_functions,I64_receiving_guard_counterexamples=image_guard_counterexamples,
+        I64_receiving_guard_controls=2,original_I64_main_executed_by_source_preflight=False,
         original_native_processes=576, new_native_processes=100, total_native_processes=676,
         native_executed=False, actual_Torch_executed=False, numerical_qualification_transferred=False)
 
