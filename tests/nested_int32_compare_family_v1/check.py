@@ -22,8 +22,8 @@ PINS = {
         "sha256": "c65565287cafa4458a7b8344a97e2ee32f0aa65389cb504837a93cf051d6a27d"
     },
     "support-edits.json": {
-        "bytes": 19020,
-        "sha256": "41ca32a671a1a4ae00b277493ba25a7652c1b150981feaed1b7dcecc12ad7d49"
+        "bytes": 19066,
+        "sha256": "bbc090e10b70f3dbd39787ae9519b642059733f24c52f93ac522de1cc0b13a95"
     },
     "sources.py": {
         "bytes": 13344,
@@ -165,9 +165,21 @@ def check():
         receiving_support, preserved_support = source.apply(original_support, item)
         need(receiving_support == physical[name],
              "the entire actual support producer equals its exact admitted derivation: " + name)
+        before_lines = original_support.splitlines(keepends=True)
+        after_lines = receiving_support.splitlines(keepends=True)
+        before_classes = {node.name: b"".join(before_lines[node.lineno - 1:node.end_lineno])
+                          for node in ast.walk(ast.parse(original_support)) if isinstance(node, ast.ClassDef)}
+        after_classes = {node.name: b"".join(after_lines[node.lineno - 1:node.end_lineno])
+                         for node in ast.walk(ast.parse(receiving_support)) if isinstance(node, ast.ClassDef)}
+        preserved_classes = {}
+        for class_name in item.get("preserved_complete_classes", []):
+            need(class_name in before_classes and before_classes[class_name] == after_classes.get(class_name),
+                 "entire original class and every method preserved: " + name + ":" + class_name)
+            preserved_classes[class_name] = identity(before_classes[class_name])
         support_paths.add(path)
         support_facts[name] = dict(original=item["original"],derived=item["derived"],
-            preserved_complete_functions=preserved_support,complete_original_source_inverse=True)
+            preserved_complete_functions=preserved_support, preserved_complete_classes=preserved_classes,
+            complete_original_source_inverse=True)
     modules = {"sources.py": source, "derive.py": constructor, "population.py": population}
     actual_codes = {}
     for name in sorted(OWN_PYTHON - {"run.py", "check.py"}):
