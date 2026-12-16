@@ -1,0 +1,115 @@
+name: Read complete actual HIA shared libraries and loader records
+on:
+  push:
+    branches: [main, hia/continuation-20261215]
+    paths:
+      - .github/workflows/hia-public-dtype-shared-inspection.yml
+      - tools/current_runtime/public_dtype_shared_inspection_v1/**
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: hia-public-dtype-shared-inspection-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  complete-original-shared-readback:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      PYTHONDONTWRITEBYTECODE: "1"
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Check out exact current pure readers without the retained runtime
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /.github/workflows/hia-public-dtype-shared-inspection.yml
+            /tools/current_runtime/public_dtype_shared_inspection_v1/read.py
+            /tests/public_dtype_sysv_v1/reference.py
+            /tests/public_dtype_sysv_v1/elf.py
+            /tests/public_dtype_sysv_v1/cases.py
+            /tests/public_dtype_sysv_v1/readback.py
+            /tools/current_runtime/public_dtype_sysv_v1/build.py
+            /tests/public_dtype_shared_linker_v1/elf.py
+            /tests/public_dtype_shared_linker_v1/cases.py
+            /tests/public_dtype_shared_linker_v1/readback.py
+            /tools/current_runtime/public_dtype_shared_linker_v1/build.py
+            /tools/current_runtime/public_dtype_shared_linker_v1/linker.hepta
+            /tools/current_runtime/public_dtype_shared_linker_v1/source-contract.json
+            /tools/current_runtime/public_dtype_rules_v1/exports.hepta
+            /tools/current_runtime/public_dtype_rules_v1/heptatorch_dtype.h
+            /tools/current_runtime/public_dtype_rules_v1/domain.json
+            /tools/current_runtime/public_dtype_sysv_inspection_v1/read.py
+
+      - name: Bind and parse every complete read-only input
+        run: |
+          set -euo pipefail
+          python3.12 -I -S -B - <<'PY'
+          import ast, hashlib, importlib.util, json
+          from pathlib import Path
+          pins = {"tests/public_dtype_sysv_v1/reference.py":"32dfe59f514d14982ba6b73a1d66edbfc2b8db86e5015b8f6d05aa26164712c5","tests/public_dtype_sysv_v1/elf.py":"0d15d5ec87d6274b008582cc6925fffb0bc88e4e4f797761319aec67796e787b","tests/public_dtype_sysv_v1/cases.py":"98ce32bc73e77c9e62b7ba3f8f0c2bb9e242ef4059834b8b25ffb209114fbc1f","tests/public_dtype_sysv_v1/readback.py":"fa3a54344c90cc0c90cb3d4662b4cf86ecdf8876bfd96855b47e9fd36aea4b55","tools/current_runtime/public_dtype_sysv_v1/build.py":"c439f8354c0c2f94f2b3d32d0f7d8590ca5047c5ee5806db47861840c8adf19f","tests/public_dtype_shared_linker_v1/elf.py":"c537c544a8e003edd3ee168b3ad6e3bcb1cfa90121107b83fcd5d8d4e6b35f0a","tests/public_dtype_shared_linker_v1/cases.py":"e5d2d99046a0b94095635e65032c2da373dbaa6b2d707fe7bb46032c47727d3d","tests/public_dtype_shared_linker_v1/readback.py":"b6dff93eee4379dce9e6f64a842c8c2fdd1ba689b623b703656ce3d65035e68f","tools/current_runtime/public_dtype_shared_linker_v1/build.py":"70c4d7bee0e94929f12dd55a6aedeb019ba9ca88fff4c2574b5a62b252fd2fbf","tools/current_runtime/public_dtype_shared_linker_v1/linker.hepta":"458b174010db1108cafcf7ec546c8ba8a7c30de2a81724246eb2ca4332ba5a11","tools/current_runtime/public_dtype_shared_linker_v1/source-contract.json":"9738691e7cf695171218cab1f1a617e1e097b12f6d228bfca43aa175dc88afe8","tools/current_runtime/public_dtype_rules_v1/exports.hepta":"d701a35c9f4c057ff81c6cd8a9c13f0609ef3f5766d436962a8d903290b3f919","tools/current_runtime/public_dtype_rules_v1/heptatorch_dtype.h":"5a2d4ce54b793612f57b7be911c07e6bfef4a7919c532b35e6330a347e23bbbe","tools/current_runtime/public_dtype_rules_v1/domain.json":"3de92979559283c0b6ff2add04ea89f61263137477c667ccd89ebeb38bcd76e1","tools/current_runtime/public_dtype_sysv_inspection_v1/read.py":"93b3ba7b3b7a63cc9e1658aeb4d228eb891b7250528577594cad7dcc00313408","tools/current_runtime/public_dtype_shared_inspection_v1/read.py":"c7da568d41ff119c02317f19ddf5c1f5b2a00c6a05ffcde44ee61e0ad18cd330"}
+          for path, expected in pins.items():
+              raw = Path(path).read_bytes()
+              assert hashlib.sha256(raw).hexdigest() == expected, path
+              if path.endswith(".py"):
+                  ast.parse(raw, filename=path)
+                  compile(raw, path, "exec", dont_inherit=True, optimize=0)
+          reader = Path("tools/current_runtime/public_dtype_shared_inspection_v1/read.py")
+          spec = importlib.util.spec_from_file_location("complete_current_shared_inspection",reader)
+          module = importlib.util.module_from_spec(spec)
+          exec(compile(reader.read_bytes(),str(reader),"exec",dont_inherit=True,optimize=0),module.__dict__)
+          bodies, proof = module.source_check()
+          assert len(bodies) == 4 and proof["archive_walk_edits"] == 4
+          assert len(pins) == proof["complete_inputs"] == 16
+          assert sum(row["edits"] for row in proof["helper_inverses"]) == 12
+          print(json.dumps(proof,sort_keys=True,allow_nan=False))
+          PY
+
+      - name: Read the whole shared ZIP and all2179 members then verify both libraries and all raw records
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          python3.12 -I -S -B tools/current_runtime/public_dtype_shared_inspection_v1/read.py \
+            --output "$RUNNER_TEMP/hia-public-dtype-shared-inspection"
+
+      - name: Retain every current source alongside the original ZIP and complete shared-library data
+        if: always()
+        run: |
+          set -euo pipefail
+          python3.12 -I -S -B - <<'PY'
+          import hashlib, json, os
+          from pathlib import Path
+          output = Path(os.environ["RUNNER_TEMP"]) / "hia-public-dtype-shared-inspection"
+          output.mkdir(parents=True, exist_ok=True)
+          paths = [".github/workflows/hia-public-dtype-shared-inspection.yml","tools/current_runtime/public_dtype_shared_inspection_v1/read.py","tests/public_dtype_sysv_v1/reference.py","tests/public_dtype_sysv_v1/elf.py","tests/public_dtype_sysv_v1/cases.py","tests/public_dtype_sysv_v1/readback.py","tools/current_runtime/public_dtype_sysv_v1/build.py","tests/public_dtype_shared_linker_v1/elf.py","tests/public_dtype_shared_linker_v1/cases.py","tests/public_dtype_shared_linker_v1/readback.py","tools/current_runtime/public_dtype_shared_linker_v1/build.py","tools/current_runtime/public_dtype_shared_linker_v1/linker.hepta","tools/current_runtime/public_dtype_shared_linker_v1/source-contract.json","tools/current_runtime/public_dtype_rules_v1/exports.hepta","tools/current_runtime/public_dtype_rules_v1/heptatorch_dtype.h","tools/current_runtime/public_dtype_rules_v1/domain.json","tools/current_runtime/public_dtype_sysv_inspection_v1/read.py"]
+          rows = {}
+          for path in paths:
+              raw = Path(path).read_bytes()
+              target = output / "current-sources" / path
+              target.parent.mkdir(parents=True, exist_ok=True)
+              target.write_bytes(raw)
+              assert target.read_bytes() == raw
+              rows[path] = dict(bytes=len(raw), sha256=hashlib.sha256(raw).hexdigest())
+          (output / "current-source-identities.json").write_text(json.dumps(rows,sort_keys=True)+"\n")
+          PY
+
+      - name: Upload complete original bytes and read-only inspection
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: hia-public-dtype-shared-inspection-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/hia-public-dtype-shared-inspection
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
