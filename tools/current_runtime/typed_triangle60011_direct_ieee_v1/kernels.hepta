@@ -1,0 +1,68 @@
+fn tdl60011_layout_accumulation_pass(a_s:mutbuf,a_gradient:u64,a_contribution:u64,a_write:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(a_s:mutbuf,a_gradient:u64,a_contribution:u64,a_write:u64)
+  a_same:u64 = call(a_s,a_gradient,a_contribution) {"function":"tdl60011_same_layout"}
+  a_one:u64 = const() {"value":1}
+  a_matches:bool = compare.eq(a_same,a_one)
+  branch a_matches inherited(a_s,a_gradient,a_contribution,a_write) mapped(a_s,a_gradient,a_contribution,a_write)
+block inherited(i_s:mutbuf,i_gradient:u64,i_contribution:u64,i_write:u64)
+  i_result:u64 = call(i_s,i_gradient,i_contribution,i_write) {"function":"tb_ieee_accumulation_pass"}
+  ret(i_result)
+block mapped(s:mutbuf,gradient:u64,contribution:u64,write:u64)
+  gp:u64 = call(s,gradient) {"function":"dptr"}
+  cp:u64 = call(s,contribution) {"function":"dptr"}
+  count_field:u64 = const() {"value":8}
+  count_at:u64 = int.add.wrap(gp,count_field)
+  count:u64 = call(s,count_at) {"function":"getw"}
+  dtype_field:u64 = const() {"value":576}
+  dtype_at:u64 = int.add.wrap(gp,dtype_field)
+  dtype:u64 = call(s,dtype_at) {"function":"getw"}
+  data_field:u64 = const() {"value":16}
+  gradient_at:u64 = int.add.wrap(gp,data_field)
+  gradient_data:u64 = call(s,gradient_at) {"function":"getw"}
+  contribution_at:u64 = int.add.wrap(cp,data_field)
+  contribution_data:u64 = call(s,contribution_at) {"function":"getw"}
+  zero:u64 = const() {"value":0}
+  inner:u64 = call(s,gradient,gradient,contribution,zero) {"function":"rankn_half_arithmetic_inner_extent"}
+  inner_valid:bool = compare.gt(inner,zero)
+  branch inner_valid loop(s,count,dtype,gradient,contribution,inner,write,zero) failed()
+block loop(ls:mutbuf,ln:u64,ldtype:u64,lgradient:u64,lcontribution:u64,linner:u64,lwrite:u64,li:u64)
+  more:bool = compare.lt(li,ln)
+  branch more element(ls,ln,ldtype,lgradient,lcontribution,linner,lwrite,li) done()
+block element(es:mutbuf,en:u64,edtype:u64,egradient:u64,econtribution:u64,einner:u64,ewrite:u64,ei:u64)
+  left:u64 = call(es,egradient,egradient,ei,en) {"function":"rankn_half_arithmetic_load"}
+  right:u64 = call(es,econtribution,egradient,ei,en) {"function":"rankn_half_arithmetic_load"}
+  position:u64 = call(es,egradient,ei,einner) {"function":"rankn_half_arithmetic_position"}
+  addition:u64 = const() {"value":1}
+  scalar_rhs:u64 = const() {"value":0}
+  priority:u64 = call(edtype,addition,addition,addition,position,einner,scalar_rhs) {"function":"rankn_half_arithmetic_priority"}
+  lanes:u64 = const() {"value":32}
+  groups:u64 = int.div.checked(einner,lanes)
+  vector_extent:u64 = int.mul.wrap(groups,lanes)
+  vector:bool = compare.lt(position,vector_extent)
+  vector_nan:u64 = const() {"value":65535}
+  scalar_nan:u64 = const() {"value":32704}
+  nan_word:u64 = select(vector,vector_nan,scalar_nan)
+  value:u64 = call(addition,left,right,edtype,nan_word,priority) {"function":"rankn_half_arithmetic_value"}
+  status:u64 = call(es,scalar_rhs) {"function":"getw"}
+  healthy:bool = compare.eq(status,scalar_rhs)
+  branch healthy maybe_store(es,en,edtype,egradient,econtribution,einner,ewrite,ei,ei,value) failed()
+block maybe_store(ms:mutbuf,mn:u64,mdtype:u64,mgradient:u64,mcontribution:u64,minner:u64,mwrite:u64,mi:u64,maddress:u64,mvalue:u64)
+  no_write:u64 = const() {"value":0}
+  selected:bool = compare.ne(mwrite,no_write)
+  branch selected store(ms,mn,mdtype,mgradient,mcontribution,minner,mwrite,mi,maddress,mvalue) next(ms,mn,mdtype,mgradient,mcontribution,minner,mwrite,mi)
+block store(ss:mutbuf,sn:u64,sdtype:u64,sgradient:u64,scontribution:u64,sinner:u64,swrite:u64,si:u64,saddress:u64,svalue:u64)
+  stored:u64 = call(ss,sgradient,saddress,svalue) {"function":"rankn_half_unary_store"}
+  one_written:u64 = const() {"value":1}
+  stored_ok:bool = compare.eq(stored,one_written)
+  branch stored_ok next(ss,sn,sdtype,sgradient,scontribution,sinner,swrite,si) failed()
+block next(ns:mutbuf,nn:u64,ndtype:u64,ngradient:u64,ncontribution:u64,ninner:u64,nwrite:u64,ni:u64)
+  one_step:u64 = const() {"value":1}
+  next_index:u64 = int.add.wrap(ni,one_step)
+  jump loop(ns,nn,ndtype,ngradient,ncontribution,ninner,nwrite,next_index)
+block done()
+  succeeded:u64 = const() {"value":1}
+  ret(succeeded)
+block failed()
+  refused:u64 = const() {"value":0}
+  ret(refused)
+end
