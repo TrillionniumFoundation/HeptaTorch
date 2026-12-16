@@ -18,6 +18,8 @@ acceptance remain the existing separate gates.
 | `current2322` | 2,322 | `tools/current_runtime/triangle_integrated_v1/build.py` | Two complete cold builds, common triangular/autograd/training image |
 | `strided2398` | 2,398 | `tools/current_runtime/rankn_strided_autograd_fix_v1/build.py` | Two complete cold builds, direct-leaf strided autograd fixes |
 | `chain2414` | 2,414 | `tools/current_runtime/rankn_strided_chained_autograd_fix_v1/build.py` | Two complete cold builds, bounded chained graph lifetime candidate |
+| `extensions2035` | 2,035 | `tools/current_runtime/rankn_extensions_v1/build.py` | One cold build, rank-N rounding and mixed-dtype joins on common2019 |
+| `extensions2431` | 2,431 | `tools/current_runtime/rankn_extensions_v1/build.py` | One cold build, both rank-N extensions and the legacy F64 repair on chain2414 |
 
 Print full source identities, known executable identities, required immediate
 parent identities, tool hashes and output paths:
@@ -96,12 +98,43 @@ source cannot be used directly as the parent of strided2398 or chain2414.
 | `current2322` | common2305 |
 | `strided2398` | strided2394 |
 | `chain2414` | chained2409 |
+| `extensions2035` | common2019 |
+| `extensions2431` | chain2414 |
 
-Only common2019 supports source construction without native tools:
+The extension profiles select their base and repair arguments explicitly. For
+the 2,431-function image, this invokes the integrated builder with
+`--base chain2414 --legacy-f64-rounding`:
+
+```sh
+python3.12 -I -S -B tools/runtime_cli/build.py \
+  --profile extensions2431 \
+  --compiler /tools/stack-module-compiler \
+  --linker /tools/generator-session-linker32 \
+  --linker-image16 /tools/generator-session-linker-image16 \
+  --output /new/extensions2431
+```
+
+Supplying the exact `--parent /build/chain2414/composed/aggregate.hepta` avoids
+rebuilding that parent and makes input32 optional. The 2,035-function profile
+requires the compiler and input32 linker, and accepts its exact common2019
+parent or reconstructs that base. Both select complete measured source and
+executable identities; a different stage selection is rejected on readback.
+
+Common2019 and both extension profiles support source construction without
+native tools. Common2019 and extensions2035 can reconstruct their sources:
 
 ```sh
 python3.12 -I -S -B tools/runtime_cli/build.py \
   --profile common2019 --source-only --output /new/common2019-source
+```
+
+For source-only extensions2431, supply the exact complete chain2414 parent:
+
+```sh
+python3.12 -I -S -B tools/runtime_cli/build.py \
+  --profile extensions2431 --source-only \
+  --parent /build/chain2414/composed/aggregate.hepta \
+  --output /new/extensions2431-source
 ```
 
 Unsupported options are refused explicitly. In particular, common2019 does not
@@ -110,8 +143,9 @@ accept `--parent` or `--linker-image16`, and the paired profiles do not support
 are refused before a build starts. Incorrect or nonexecutable native tools and
 incorrect supplied parent bytes also fail before any output is created.
 
-Omitting `--timeout` preserves the original per-stage defaults: 900 seconds for
-common2019, 1,800 seconds for the paired builders. An explicit positive
+Omitting `--timeout` uses 900 seconds for common2019/extensions2035 and
+1,800 seconds for the paired builders. Extensions2431 explicitly forwards
+3,600 seconds to allow its complete historical reconstruction. An explicit positive
 `--timeout` is forwarded unchanged. The launcher adds no outer build deadline.
 Original builder failures keep their exit status and retained output.
 
@@ -121,6 +155,11 @@ The original `report.json` stays in the output root. Common2019 writes source to
 `aggregate.hepta` and its image to `native/heptatorch`; the paired profiles write
 source to `composed/aggregate.hepta` and images to `native-first/heptatorch` and
 `native-second/heptatorch`.
+The two extension profiles retain their original `build.json`, with source at
+`aggregate.hepta` and the executable at `native/heptatorch`. The first integrated
+builder records the completed legacy repair under its selection key. The
+launcher accepts that original format only after hashing the complete stage
+source and source-admission record and matching both recorded identities.
 
 After the original program succeeds, the launcher reads its report, hashes the
 complete actual source and images, checks the selected fixed identities and

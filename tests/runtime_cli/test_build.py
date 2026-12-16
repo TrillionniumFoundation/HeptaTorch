@@ -52,11 +52,12 @@ class RuntimeCLITest(unittest.TestCase):
         value = json.loads(result.stdout)
         self.assertIsNone(value["default_profile"])
         self.assertEqual([p["name"] for p in value["profiles"]],
-                         ["common2019", "current2322", "strided2398", "chain2414"])
-        self.assertEqual([p["functions"] for p in value["profiles"]], [2019, 2322, 2398, 2414])
-        self.assertEqual(value["profiles"][-1]["native_sha256"],
+                         ["common2019", "current2322", "strided2398", "chain2414",
+                          "extensions2035", "extensions2431"])
+        self.assertEqual([p["functions"] for p in value["profiles"]], [2019, 2322, 2398, 2414, 2035, 2431])
+        self.assertEqual(value["profiles"][3]["native_sha256"],
                          "862c6a44dcf6797e2dbba84ad310c10bdcae0b79001d7c1609498c6b319f7a80")
-        self.assertTrue(value["profiles"][-1]["native_identity_recorded"])
+        self.assertTrue(all(p["native_identity_recorded"] for p in value["profiles"]))
         self.assertEqual(sorted(self.directory.iterdir()), before)
 
     def test_source_only_from_unrelated_directory(self):
@@ -113,6 +114,37 @@ class RuntimeCLITest(unittest.TestCase):
         self.assertEqual(value["argv"][4], str(self.directory / "other checkout/tools/current_runtime/source2019_v1/build.py"))
         self.assertEqual(list(self.directory.iterdir()), [])
 
+    def test_extension_selection_routes_fixed_base_repair_and_tools(self):
+        small = self.plan("--profile", "extensions2035", "--compiler", "compiler",
+                          "--linker", "input32", "--output", "small")
+        self.assertIn("common2019", small["argv"])
+        self.assertNotIn("--legacy-f64-rounding", small["argv"])
+        self.assertTrue(small["report"].endswith("/small/build.json"))
+        large = self.plan("--profile", "extensions2431", "--compiler", "compiler",
+                          "--linker-image16", "image16", "--parent", "exact2414.hepta",
+                          "--output", "large")
+        self.assertIn("chain2414", large["argv"])
+        self.assertIn("--legacy-f64-rounding", large["argv"])
+        self.assertNotIn("--linker", large["argv"])
+        self.assertEqual(large["argv"][-2:], ["--timeout", "3600"])
+        self.assertEqual(large["parent_mode"], "provided_exact_2414")
+        self.assertEqual(len(large["executables"]), 1)
+
+    def test_extension_source_only_is_explicit_and_checks_parent_identity(self):
+        for name in ("extensions2035", "extensions2431"):
+            with self.subTest(profile=name):
+                value = self.plan("--profile", name, "--source-only", "--parent", "parent.hepta",
+                                  "--output", name)
+                self.assertIn("--source-only", value["argv"])
+                self.assertEqual(value["executables"], [])
+                parent = self.directory / "parent.hepta"
+                parent.write_text("incorrect complete parent\n")
+                result = self.run_cli("--profile", name, "--source-only", "--parent", parent,
+                                      "--output", name)
+                self.assertEqual(result.returncode, 2)
+                self.assertIn("fixed parent identity differs", result.stderr)
+                self.assertFalse((self.directory / name).exists())
+
     def test_interpreter_symlink_path_preserves_environment_selection(self):
         interpreter = self.directory / "environment python"
         interpreter.symlink_to(sys.executable)
@@ -136,6 +168,9 @@ class RuntimeCLITest(unittest.TestCase):
             ("--profile", "strided2398", "--compiler", "compiler", "--linker-image16", "image16", "--output", "output", "--dry-run"),
             ("--profile", "common2019", "--source-only", "--output", "output", "--timeout", "0", "--dry-run"),
             ("--list", "--profile", "common2019"),
+            ("--profile", "extensions2431", "--source-only", "--output", "output", "--dry-run"),
+            ("--profile", "extensions2431", "--compiler", "compiler", "--linker-image16", "image16", "--output", "output", "--dry-run"),
+            ("--profile", "extensions2035", "--compiler", "compiler", "--linker-image16", "image16", "--output", "output", "--dry-run"),
         ]
         for arguments in cases:
             with self.subTest(arguments=arguments):
@@ -167,10 +202,10 @@ class RuntimeCLITest(unittest.TestCase):
         self.assertEqual(sentinel.read_text(), "keep this exact output\n")
         self.assertEqual(list(output.iterdir()), [sentinel])
 
-    def fixture_result(self, paired=False):
+    def fixture_result(self, paired=False, extension=False):
         source = b"native source fixture\n"
         image = b"native image fixture\n"
-        original = CLI.PROFILES["current2322" if paired else "common2019"]
+        original = CLI.PROFILES["extensions2431" if extension else "current2322" if paired else "common2019"]
         profile = replace(original, source_sha256=hashlib.sha256(source).hexdigest(),
                           native_sha256=hashlib.sha256(image).hexdigest())
         output = self.directory / "built"
@@ -189,7 +224,14 @@ class RuntimeCLITest(unittest.TestCase):
                       complete_products_identical=paired, native_application_built=True,
                       native_application_executed=False, torch_executed=False,
                       runtime_qualified=False, full_pytorch_rewrite_complete=False)
-        (output / "report.json").write_text(json.dumps(report))
+        if extension:
+            report.update(base=profile.extension_base, parent_functions=profile.parent_functions,
+                          parent_sha256=profile.parent_sha256, legacy_f64_rounding=profile.legacy_f64_rounding,
+                          all_bound_inputs_unchanged=True,
+                          native=dict(bytes=len(image), sha256=profile.native_sha256))
+            report.pop("native_sha256")
+            report.pop("all_inputs_unchanged")
+        (output / profile.report_path).write_text(json.dumps(report))
         plan = CLI.Plan(profile, ROOT, (), output, False, (), profile.default_stage_timeout)
         return plan, report
 
@@ -220,6 +262,37 @@ class RuntimeCLITest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "build-only scope"):
             CLI.completed_result(plan)
 
+    def test_extension_result_checks_selected_base_and_complete_native_identity(self):
+        plan, report = self.fixture_result(extension=True)
+        self.assertEqual(CLI.completed_result(plan)["profile"], "extensions2431")
+        for field, incorrect in (("base", "common2019"), ("legacy_f64_rounding", False),
+                                 ("parent_sha256", "0" * 64)):
+            changed = dict(report, **{field: incorrect})
+            (plan.output / plan.profile.report_path).write_text(json.dumps(changed))
+            with self.assertRaisesRegex(ValueError, "extension base or repair selection"):
+                CLI.completed_result(plan)
+        (plan.output / plan.profile.report_path).write_text(json.dumps(report))
+        (plan.output / plan.profile.executable_paths[0]).write_bytes(b"different complete image")
+        with self.assertRaisesRegex(ValueError, "complete native image"):
+            CLI.completed_result(plan)
+
+    def test_original_extension_stage_format_requires_complete_physical_records(self):
+        plan, report = self.fixture_result(extension=True)
+        directory = plan.output / "legacy_f64_rounding"
+        directory.mkdir()
+        (directory / "aggregate.hepta").write_bytes((plan.output / plan.profile.source_path).read_bytes())
+        admission = directory / "source-admission.json"
+        admission.write_text('{"fixture":true}\n')
+        report["legacy_f64_rounding"] = {
+            "source": CLI.identity(directory / "aggregate.hepta"),
+            "admission": CLI.identity(admission),
+        }
+        (plan.output / plan.profile.report_path).write_text(json.dumps(report))
+        self.assertEqual(CLI.completed_result(plan)["profile"], "extensions2431")
+        admission.write_text('{"fixture":"changed"}\n')
+        with self.assertRaisesRegex(ValueError, "legacy F64 stage differs"):
+            CLI.completed_result(plan)
+
     def test_original_builder_help_accepts_the_registered_argument_surface(self):
         for profile in CLI.PROFILES.values():
             with self.subTest(profile=profile.name):
@@ -228,9 +301,12 @@ class RuntimeCLITest(unittest.TestCase):
                 self.assertEqual(result.returncode, 0, result.stderr)
                 for flag in ("--output", "--compiler", "--linker", "--timeout"):
                     self.assertIn(flag, result.stdout)
-                if profile.paired:
+                if profile.uses_image16:
                     self.assertIn("--linker-image16", result.stdout)
                     self.assertIn("--parent", result.stdout)
+                if profile.extension_base:
+                    for flag in ("--base", "--source-only", "--legacy-f64-rounding"):
+                        self.assertIn(flag, result.stdout)
                 self.assertEqual(list(self.directory.iterdir()), [])
 
 

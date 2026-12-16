@@ -32,6 +32,16 @@ class Profile:
     default_stage_timeout: int
     parent_functions: int | None = None
     parent_sha256: str | None = None
+    extension_base: str | None = None
+    legacy_f64_rounding: bool = False
+
+    @property
+    def report_path(self):
+        return "build.json" if self.extension_base else "report.json"
+
+    @property
+    def uses_image16(self):
+        return self.paired or self.extension_base == "chain2414"
 
     @property
     def source_path(self):
@@ -54,10 +64,13 @@ class Profile:
             "native_identity_recorded": self.native_sha256 is not None,
             "application_cold_builds": 2 if self.paired else 1,
             "source_only_supported": not self.paired,
+            "source_only_requires_parent": self.extension_base == "chain2414",
+            "extension_base": self.extension_base,
+            "legacy_f64_rounding": self.legacy_f64_rounding,
             "default_stage_timeout_seconds": self.default_stage_timeout,
             "provided_parent_functions": self.parent_functions,
             "provided_parent_sha256": self.parent_sha256,
-            "report_path": "report.json",
+            "report_path": self.report_path,
             "source_path": self.source_path,
             "executable_paths": list(self.executable_paths),
             "successful_build_status": self.build_status,
@@ -99,6 +112,24 @@ PROFILES = {
             "PASS_STRIDED_CHAINED_AUTOGRAD_FIX_PAIRED_COLD_BUILD_ONLY", True, 1800,
             2409, "ac218a0df6566a5c494a69177b67f2ba8577a3afc87cf0de744500f639d0396e",
         ),
+        Profile(
+            "extensions2035", "tools/current_runtime/rankn_extensions_v1/build.py",
+            "Rank-N F32/F64 rounding and six-dtype cat/stack on common2019.",
+            2035, "f6e1717ea1c350e843e800a4283362e6fcb73a3d99375fad1894b7f673cbedc2",
+            "10f8f5001a0d4f67c67c0fa7c97de98c5431a4a37547e402a0ce5baefcc5d8b3",
+            "PASS_NATIVE_BUILD_ONLY", False, 900,
+            2019, "0fe1797f90f92ea68f64faf1b635b0972cf518cc8cb9cf1981cb370df2fb4eb6",
+            "common2019", False,
+        ),
+        Profile(
+            "extensions2431", "tools/current_runtime/rankn_extensions_v1/build.py",
+            "Rank-N extensions and legacy F64 repair on chained strided autograd.",
+            2431, "dc258cc425df77e2a85122d61dd75effc034ec8f6b7ce1867ee2e7d8ec942f4d",
+            "2acb37d9f07fd59990bb00a5f7a0a1837e814d7a4704445641807c46ea0a36c2",
+            "PASS_NATIVE_BUILD_ONLY", False, 3600,
+            2414, "140cd0bc26e87a1a740aa3d4707cfd4c018ecd0a90ed821a2114cbedf7307dc7",
+            "chain2414", True,
+        ),
     )
 }
 
@@ -127,7 +158,7 @@ class Plan:
                 if parent else "reconstruct_with_original_builder"
             ),
             "stage_timeout_seconds": self.stage_timeout,
-            "report": str(self.output / "report.json"),
+            "report": str(self.output / self.profile.report_path),
             "source": str(self.output / self.profile.source_path),
             "executables": [] if self.source_only else [
                 str(self.output / p) for p in self.profile.executable_paths
@@ -149,10 +180,10 @@ def parser():
     result.add_argument("--output", type=Path, help="Fresh output directory for the original builder.")
     result.add_argument("--compiler", type=Path, help="Pinned native module compiler.")
     result.add_argument("--linker", type=Path, help="Pinned input32 linker for common2019 or ancestry.")
-    result.add_argument("--linker-image16", type=Path, help="Pinned image16 linker for paired profiles.")
-    result.add_argument("--parent", type=Path, help="Exact immediate parent HIA source for a paired profile.")
+    result.add_argument("--linker-image16", type=Path, help="Pinned image16 linker for larger profiles.")
+    result.add_argument("--parent", type=Path, help="Exact parent HIA source named by the selected profile.")
     result.add_argument("--source-only", action="store_true",
-                        help="Reconstruct common2019 source without invoking native tools.")
+                        help="Compose common2019 or extension source without native tools; extensions2431 needs its exact parent.")
     result.add_argument("--dry-run", action="store_true",
                         help="Print argv and paths without creating output, checking inputs or executing code.")
     result.add_argument("--timeout", type=int,
@@ -179,28 +210,38 @@ def make_plan(args, caller=None):
         raise ValueError("--timeout must be positive")
     if args.source_only:
         if profile.paired:
-            raise ValueError("--source-only is supported only by common2019")
+            raise ValueError("--source-only is not supported by " + profile.name)
         if any(getattr(args, name) is not None for name in
-               ("compiler", "linker", "linker_image16", "parent")):
-            raise ValueError("--source-only does not accept compiler, linker or parent arguments")
+               ("compiler", "linker", "linker_image16")):
+            raise ValueError("--source-only does not accept native tools")
+        if profile.extension_base == "chain2414" and args.parent is None:
+            raise ValueError("source-only extensions2431 requires its exact --parent")
     elif args.compiler is None:
         raise ValueError("--compiler is required for a native build")
-    if profile.paired:
-        if args.linker_image16 is None:
+    if args.parent is not None and profile.parent_sha256 is None:
+        raise ValueError(profile.name + " does not accept --parent")
+    if profile.uses_image16:
+        if not args.source_only and args.linker_image16 is None:
             raise ValueError("--linker-image16 is required for " + profile.name)
-        if args.parent is None and args.linker is None:
+        if not args.source_only and args.parent is None and args.linker is None:
             raise ValueError("--linker is required to reconstruct the parent; or supply its exact --parent")
     else:
-        if args.parent is not None or args.linker_image16 is not None:
-            raise ValueError("common2019 does not accept --parent or --linker-image16")
+        if args.linker_image16 is not None:
+            raise ValueError(profile.name + " does not accept --linker-image16")
         if not args.source_only and args.linker is None:
-            raise ValueError("--linker is required for a common2019 native build")
+            raise ValueError("--linker is required for " + profile.name)
     repository = absolute(args.repo_root or ROOT, caller)
     output = absolute(args.output, caller)
     # A virtual environment may select its environment through the executable's
     # symlink location. Preserve that path while still making it absolute.
     interpreter = absolute(args.python or sys.executable, caller, resolve_symlinks=False)
     command = [str(interpreter), "-I", "-S", "-B", str(repository / profile.builder)]
+    if profile.extension_base:
+        command.extend(["--base", profile.extension_base])
+        if profile.legacy_f64_rounding:
+            command.append("--legacy-f64-rounding")
+        if args.source_only:
+            command.append("--source-only")
     inputs = []
     for name in ("compiler", "linker", "linker_image16", "parent"):
         value = getattr(args, name)
@@ -209,8 +250,8 @@ def make_plan(args, caller=None):
             inputs.append((name, path))
             command.extend(["--" + name.replace("_", "-"), str(path)])
     command.extend(["--output", str(output)])
-    if args.timeout is not None:
-        command.extend(["--timeout", str(args.timeout)])
+    if args.timeout is not None or profile.extension_base == "chain2414":
+        command.extend(["--timeout", str(args.timeout if args.timeout is not None else profile.default_stage_timeout)])
     return Plan(profile, repository, tuple(command), output, args.source_only,
                 tuple(inputs), args.timeout if args.timeout is not None else profile.default_stage_timeout)
 
@@ -248,14 +289,33 @@ def check_inputs(plan):
 
 def completed_result(plan):
     """Read the original receipt and actual products; add no qualification claim."""
-    report_path = plan.output / "report.json"
+    report_path = plan.output / plan.profile.report_path
     with report_path.open(encoding="utf-8") as stream:
         report = json.load(stream)
-    expected_status = "PASS_COMPLETE_SOURCE_BUILD_ONLY" if plan.source_only else plan.profile.build_status
+    source_status = "PASS_SOURCE_BUILD_ONLY" if plan.profile.extension_base else "PASS_COMPLETE_SOURCE_BUILD_ONLY"
+    expected_status = source_status if plan.source_only else plan.profile.build_status
     if report.get("status") != expected_status:
         raise ValueError("original build report did not succeed: " + str(report.get("status")))
-    if report.get("functions") != plan.profile.functions or report.get("all_inputs_unchanged") is not True:
+    integrity_field = "all_bound_inputs_unchanged" if plan.profile.extension_base else "all_inputs_unchanged"
+    if report.get("functions") != plan.profile.functions or report.get(integrity_field) is not True:
         raise ValueError("original function census or input recheck differs")
+    legacy_selection = report.get("legacy_f64_rounding")
+    if plan.profile.extension_base and isinstance(legacy_selection, dict):
+        # The first integrated builder records the completed stage under the
+        # selection key. Admit that original format only after checking both
+        # complete physical stage files against the recorded identities.
+        directory = plan.output / "legacy_f64_rounding"
+        stage = {"source": identity(directory / "aggregate.hepta"),
+                 "admission": identity(directory / "source-admission.json")}
+        if legacy_selection != stage:
+            raise ValueError("legacy F64 stage differs from its complete physical files")
+        legacy_selection = True
+    if plan.profile.extension_base and (
+            report.get("base") != plan.profile.extension_base
+            or report.get("parent_sha256") != plan.profile.parent_sha256
+            or report.get("parent_functions") != plan.profile.parent_functions
+            or legacy_selection is not plan.profile.legacy_f64_rounding):
+        raise ValueError("extension base or repair selection differs from the fixed profile")
     source_path = plan.output / plan.profile.source_path
     source = identity(source_path)
     if source["sha256"] != plan.profile.source_sha256 or report.get("source") != source:
@@ -273,7 +333,9 @@ def completed_result(plan):
             product = identity(path)
             if not os.access(path, os.X_OK):
                 raise ValueError("built image is not executable: " + str(path))
-            if product["sha256"] != report.get("native_sha256"):
+            report_matches = (report.get("native") == product if plan.profile.extension_base
+                              else product["sha256"] == report.get("native_sha256"))
+            if not report_matches:
                 raise ValueError("complete native image differs from the original build report")
             if plan.profile.native_sha256 is not None and product["sha256"] != plan.profile.native_sha256:
                 raise ValueError("complete native image differs from the selected fixed profile")
