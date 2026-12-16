@@ -57,9 +57,11 @@ The full52319-byte2468 builder is recovered from the56495-byte current builder t
 
 The current preflight executes after the unchanged complete2468 and2462 preflights. It retains both full reports and rereads every recorded input. It verifies the actual AST assignment of the final reader's builder path, rejects the obsolete parent pointer, checks all six embedded source-length/SHA pairs and rejects wrong launcher dependencies. Seven new admission locals are checked against the whole previous reader's namespace. All twenty-one derivation variables must exist.
 
-The complete314742-byte2468 workflow is restored from the current349967-byte workflow by42 positive edits. Its2096 original assertions remain represented with explicit historical source scope; the current workflow contains2306 assertions. All185 original distinct fixed source hashes remain unchanged. The added block results in197 distinct hashes and212 occurrences. It preserves both full parent source gates and the original compiler, input32 linker, image16 linker, archive and artifact-readback contracts.
+The complete314849-byte2468 workflow is restored from the current350074-byte workflow by51 positive edits. Its2097 original assertions remain represented with explicit historical source scope; the current workflow contains2307 assertions. All185 original distinct fixed source hashes remain unchanged. The added block results in197 distinct hashes and212 occurrences. It preserves both full parent source gates and the original compiler, input32 linker, image16 linker, archive and artifact-readback contracts.
 
 The retained2468 CFG block reads the actual `union2468` source. A separate final block reads2469, recovers all four complete source parents, checks both full closures, exact Owner bodies and actual current cold identities. Original source and compiler failures remain failures.
+
+The actual2468 final-reader failure in run49772115260 is retained as FAIL. This receiver carries its precise source-scope correction: final candidate/binder identity binds `sources.composed`, while intermediate2465 identity binds `sources.union2465`. The complete parent gained one explicit assertion; the whole parent preflight, literal bytes/SHA pins and current assertion labels are updated together. The later full2468 CFG and final2469 source/image checks remain complete. This changes no HIA, numerical predicate, native/compiler deadline or full population, and it does not transfer the saved2468 image's qualification to2469.
 
 ## Required numerical work
 

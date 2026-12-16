@@ -65,7 +65,7 @@ OLD_WORKFLOW = ROOT / ".github/workflows/hia-typed-triangle-int32-binary-family.
 WORKFLOW = ROOT / ".github/workflows/hia-union2469-bitwise-family.yml"
 OLD_WORKFLOW_SHA = "48aa1a829484c00d1f88398cfabdcbe9dab3e7cc32b30e70408f4d719b0a57a7"
 COLD_WORKFLOW = ROOT / ".github/workflows/hia-nested-options-int32-public-ad-direct-ieee-compare-bitwise.yml"
-COLD_IDENTITY = {"bytes":349967,"sha256":"cdbb3ff3f03198e07f80824bcedbbc8eb5c7fe693ad4538a18ef85b724da6885"}
+COLD_IDENTITY = {"bytes":350074,"sha256":"d8016756e7e627c8b85c045cdb452ec9822b837c2d79e7991bf3e173ceb66ac5"}
 OLD_ROOT = "hia-nested-options-int32-public-ad-direct-ieee-compare-bitwise"
 NEW_ROOT = "hia-union2469-bitwise-family"
 

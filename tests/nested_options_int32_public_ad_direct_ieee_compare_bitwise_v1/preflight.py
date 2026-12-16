@@ -84,8 +84,8 @@ PINS = {
         "sha256": "198e692ab4eefc5ce2f43207f2e0b9ef9ad6b70c5ce0322dff148701b93452cf"
     },
     ".github/workflows/hia-nested-options-int32-public-ad-direct-layout-compare-bitwise.yml": {
-        "bytes": 314742,
-        "sha256": "bf02d7241d7083ff50181bbdb9d8d94466b992c2313a64a3774ced7d4f5aea56"
+        "bytes": 314849,
+        "sha256": "a9d55d8e880ccaf988a29b89b59289136c73643ad8e72aede501865f938349d9"
     }
 }
 
@@ -247,18 +247,18 @@ def workflow_inverse(capture):
          and ledger["original_path"] == original_path.relative_to(ROOT).as_posix()
          and ledger["current_path"] == current_path.relative_to(ROOT).as_posix()
          and ledger["original"] == identity(original) and ledger["current"] == identity(current)
-         and ledger["original_assertion_count"] == 2096
+         and ledger["original_assertion_count"] == 2097
          and ledger["all_original_source_toolchain_cold_artifact_predicates_preserved"]
          and ledger["both_complete_frozen_parent_preflights_executed"]
          and ledger["only_current_final_image_cold_built_twice"]
          and ledger["current_actual_builder_pointer_and_complete_source_pins_checked"]
          and not ledger["numerical_qualification_transferred"],
-         "full2096-predicate parent workflow, both unchanged source gates and current cold scope")
+         "full2097-predicate parent workflow, both unchanged source gates and current cold scope")
     need(derive_bytes(original, ledger["edits"]) == current,
          "every current workflow byte restores the entire old2468 workflow by both inverses")
     assertions = lambda raw: sum(line.lstrip().startswith(b"assert ") for line in raw.splitlines())
-    need(assertions(original) == 2096 and assertions(current) == ledger["current_assertion_count"]
-         and assertions(current) > 2096, "complete old and added assertion populations counted from real source")
+    need(assertions(original) == 2097 and assertions(current) == ledger["current_assertion_count"]
+         and assertions(current) > 2097, "complete old and added assertion populations counted from real source")
     for path in (
         b"tests/nested_options_int32_public_ad_direct_layout_compare_bitwise_v1/preflight.py",
         b"tests/nested_options_int32_public_ad_direct_ieee_v1/preflight.py",
@@ -277,7 +277,7 @@ def workflow_inverse(capture):
          and len(wrapper["edits"]) == 4 and derive_bytes(old_launcher, wrapper["edits"]) == launcher,
          "entire old2468 launcher retained by all four positive source inverses")
     return dict(original=identity(original), current=identity(current), ledger=identity(ledger_raw),
-        exact_positive_edits=len(ledger["edits"]), original_assertion_count=2096,
+        exact_positive_edits=len(ledger["edits"]), original_assertion_count=2097,
         current_assertion_count=assertions(current), whole_original_workflow_inverse=True,
         whole_original_launcher_inverse=True, both_entire_parent_preflight_invocations_preserved=True,
         all_source_and_evidence_paths_covered_by_checkout_and_archive=True,
@@ -382,7 +382,7 @@ def main():
          and (parent["final_functions"], parent["parent_functions"], parent["bitwise_functions"],
               parent["common_functions"]) == (2468,2465,2443,2440)
          and parent["own_python_source_count"] == 5 and parent["fixed_source_input_count"] == 23
-         and parent["complete_original1975_workflow_inverse"]["current_assertion_count"] == 2096
+         and parent["complete_original1975_workflow_inverse"]["current_assertion_count"] == 2097
          and parent["complete_original1975_workflow_inverse"]["whole_original_workflow_inverse"]
          and parent["actual_builder_pointer_binding_count"] == 2
          and parent["current_builder_coordinator_proof_verified_before_cold"]
@@ -608,7 +608,7 @@ def main():
         changed_original_common_functions=6,added_original_common_functions=8,unchanged_original_common_functions=2455,
         complete_original2468_preflight=parent,complete_original2468_preflight_identity=identity(parent_raw),
         complete_original2462_preflight=ieee_report,complete_original2462_preflight_identity=identity(ieee_raw),
-        complete_original2096_workflow_inverse=workflow_proof,
+        complete_original2097_workflow_inverse=workflow_proof,
         complete_native_source_preflight=static,complete_CFG_source_controls=cfg_controls,
         complete_actual_compiler_AB=actual_AB,complete_builder_derivation=builder_proof,
         complete_binding_derivation=inverse,complete_actual_launcher_controls=launcher,
@@ -624,7 +624,7 @@ def main():
         complete_defined_reader_derivation_names=inherited_names,new_reader_variable_names=new_names,
         all_original_source_control_populations_reexecuted_without_reduction=True,
         complete_both_parent_preflights_retained_without_field_omission=True,
-        complete_original2096_source_cold_predicates_preserved_by_whole_inverse=True,
+        complete_original2097_source_cold_predicates_preserved_by_whole_inverse=True,
         complete_both_parents_corrected2461_and_frozen2461_inverses_required=True,
         strict_original_mathematical_patch_and_CFG_parent_domains_unmodified=True,
         original_same_layout_IEEE_body_preserved=True,
