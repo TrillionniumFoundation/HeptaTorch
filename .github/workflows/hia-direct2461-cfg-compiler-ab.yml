@@ -1,0 +1,76 @@
+name: Reproduce exact2461 compiler refusal and isolated unreachable-block corrections
+on:
+  push:
+    branches:
+      - main
+      - hia/continuation-20261215
+    paths:
+      - tools/diagnostics/direct2461_compile49730913966.py
+      - tools/diagnostics/direct2461_cfg_compiler_ab.py
+      - .github/workflows/hia-direct2461-cfg-compiler-ab.yml
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: hia-direct2461-cfg-compiler-ab-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  compile-original-and-isolated-CFG-corrections:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Sparse checkout the full original verifier and explicit compiler experiment
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /tools/diagnostics/direct2461_compile49730913966.py
+            /tools/diagnostics/direct2461_cfg_compiler_ab.py
+            /.github/workflows/hia-direct2461-cfg-compiler-ab.yml
+      - name: Verify exact reader bytes and parse its entire source
+        run: |
+          set -euo pipefail
+          python3.12 -I -S -B - <<'PY'
+          import ast, hashlib
+          from pathlib import Path
+          path=Path("tools/diagnostics/direct2461_compile49730913966.py")
+          raw=path.read_bytes()
+          assert len(raw)==22219 and hashlib.sha256(raw).hexdigest()=="f3c522cfe8cc0c8a7ce8d53489ab99d9b75daf8676f46c16eebbfd55aae2460f"
+          ast.parse(raw,filename=str(path))
+          path=Path("tools/diagnostics/direct2461_cfg_compiler_ab.py")
+          raw=path.read_bytes()
+          assert len(raw)==18537 and hashlib.sha256(raw).hexdigest()=="b40462345f04ed558d3cf1a139df184514c581cc7f021dc826a7583f8843ad69"
+          ast.parse(raw,filename=str(path))
+          print("PASS_WHOLE_ORIGINAL_READER_AND_EXPLICIT_COMPILER_AB_SOURCES")
+          PY
+      - name: Download the exact original failed artifact and official metadata
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          diagnostic_root="$RUNNER_TEMP/hia-direct2461-cfg-compiler-ab"
+          mkdir -p "$diagnostic_root"
+          gh api repos/TrillionniumFoundation/HeptaTorch/actions/artifacts/16969967216 > "$diagnostic_root/official-artifact.json"
+          gh api repos/TrillionniumFoundation/HeptaTorch/actions/artifacts/16969967216/zip > "$diagnostic_root/original.zip"
+      - name: Verify the complete original artifact and replay its exact compiler on five isolated variants
+        run: |
+          set -euo pipefail
+          diagnostic_root="$RUNNER_TEMP/hia-direct2461-cfg-compiler-ab"
+          python3.12 -I -S -B tools/diagnostics/direct2461_cfg_compiler_ab.py --zip "$diagnostic_root/original.zip" --metadata "$diagnostic_root/official-artifact.json" --output "$diagnostic_root/readback"
+      - name: Upload original readback and every actual compiler input, output and process receipt
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: direct2461-exact-compiler-CFG-AB-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/hia-direct2461-cfg-compiler-ab/readback
+            ${{ runner.temp }}/hia-direct2461-cfg-compiler-ab/official-artifact.json
+          if-no-files-found: error
+          compression-level: 6
+          retention-days: 14
