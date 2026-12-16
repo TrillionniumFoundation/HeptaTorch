@@ -8,10 +8,26 @@ minimum/maximum, copy, clone and logical-reduction entry points are retained.
 
 ## Current qualification
 
-The implementation and fixed test producers are prepared. The full standalone
-native cold build, formal 1,269-case actual reference and final cumulative native
-gate are pending. Source verification and exploratory Torch observations do not
-count as native numerical qualification.
+The complete fixed gate **passed on the final cumulative CLI image**: all
+1,269 fixtures and 3,807 actual Torch/native calls, comprising 3,792 successful
+Bool results and 15 expected broadcast errors. It compared 1,514,514 result
+elements and checked 93 graph-input cases, 36 inline F32 leaves, 60 retained
+views, 27 same-input cases and nine extra output-first calls.
+
+All 37 protocol/transaction refusals, 30 retained historical gradient-domain
+refusals, 1,274 stale-input rollbacks, 15 genuine allocation failures and 15
+smaller recovery calls passed. The 82 native sessions completed with exit zero,
+full stream EOF and empty stderr: 12,153 frames and 16,363 complete Owner
+observations. The formal actual reference took 97.96 seconds; the complete
+native process took 137.32 seconds and allocated 157,138,944 output bytes.
+See [the compact qualification](evidence/result-v1.json).
+
+The two independent cold builds produced exactly the same source and ELF.
+The actual deterministic partition contains **46 fresh units**. An auxiliary
+receipt initially assumed 45 and refused after the complete native binder had
+passed; that original read-only refusal remains preserved. Its successor checks
+all 46 exact unit names. No HIA, compiler input, formal numerical or Owner
+predicate changed to obtain these results.
 
 The exploratory oracle completed 916 fixtures, 2,748 primary logical calls and
 5,496 additional actual diagnostic calls. Every primary result matched the
@@ -35,6 +51,8 @@ refusal remains a separate record.
 | --- | --- |
 | Complete parent source, 2,537 functions | `a0e88058fc6add7ac038038602f1f4602372fe08f3efab0f330eaa66b6c9712a` |
 | Complete logical source, 2,544 functions | `7d753bcc23893c884c6a1ffc38a533808037e7b8ec74ba2e854dcb502087f97e` |
+| Complete native ELF, 9,523,200 bytes | `7ac28346edef60e064a6ededc3ecc3c9b4088d5590473dedb879b06eddce62b5` |
+| Formal actual observation gzip | `8ffe3401e66fa321118b7c1bb80c91e6cce24f15c9568586306aea5b5302b1c3` |
 | Ordered 1,269-case population | `4cb1888649db12ca9d8886e4f73048eefdb8b6d7ad982361fd340371d723d90c` |
 | Complete original 1,125-case population | `562a43998f8da7a4548927520cc94649b593d9aa60d6b3d4f3acefd1b23b2eaf` |
 | Exploratory actual observation gzip | `f917cc26cf21ea96749c39d7d251c496e6003d8a8682b96bc17a119470d7c11a` |
@@ -176,7 +194,23 @@ predicate.
 
 ## Scope of evidence
 
-This is a bounded CPU extension. A passing result will establish these fixed
+This is a bounded CPU extension. The recorded result establishes these fixed
 three logical operations and their declared native input, ownership and error
 populations on the exact image identified above. It does not establish complete
 PyTorch compatibility or transfer older runtime qualifications to this image.
+
+## Stored evidence and persistence
+
+After the gate, every one of the 12,153 stored request and response frame body
+hashes was checked through complete wire EOF. The unchanged Owner CAS reader
+reconstructed all 9,087 unique owners and all 22,439 blocks, checking gzip EOF,
+every raw block hash and each complete Owner hash. The 16,363 observations cover
+11,572,347,440 cumulative raw Owner bytes. This is complete stored-byte integrity
+readback, without a claim of a second independent numerical semantic replay.
+
+The complete checkpoint is being packaged as
+`HeptaTorch_LogicalBinary2544_CompleteCheckpoint_20261216.tar.gz`.
+Raw execution, actual reference, both cold builds, source proofs, original
+preflight and auxiliary receipt refusals, and both resource-producer revisions
+remain retained until complete PAX/readback and Library persistence finish.
+Public receipts will contain archive identities without private Library IDs.
