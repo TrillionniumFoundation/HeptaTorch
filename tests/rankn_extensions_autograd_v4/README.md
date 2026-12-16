@@ -34,7 +34,8 @@ AST restrictions.
 | version60 | 60 | 240 | 420 |
 | Total | 3,292 | 13,168 | 21,096 |
 
-These are the complete required populations, not newly claimed execution results.
+All four complete populations now have new execution records on this exact image:
+the local version60 run and the three hosted runs described below.
 `controls.py` retains the separate original protocol and lifetime controls; its
 counts are never merged into the 3,292 numerical cases.
 
@@ -63,9 +64,27 @@ observations, 720 rollback frames and 2,222,896,320 logical Owner bytes, preserv
 all 3,451 original raw files. Complete build bindings agree before and after the
 run and replay. The outer process completed in 311.08 seconds with empty stderr.
 
-The other three complete graph populations remain to be qualified on2537:
-chain1032, direct2088 and layout112, totaling 3,232 numerical cases. The separate
-protocol controls are not counted toward either numerical population total.
+`hosted-graphs-result-v1.json` records all three completed jobs in
+[run 49832011592](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/49832011592),
+at source commit `45a0ab9990a9284e0e219e11d763ee91570646e7`. Each job rebuilt the
+complete ancestry and all eleven stages, collected a fresh actual Torch reference,
+executed its entire original native population and completed the original pure
+raw replay. The three populations total 3,232 cases, 12,928 backward successes,
+3,232 gradient clears, 20,676 prefix rollbacks and 18,476 stale refusals, with zero
+actual mismatches. Their source and native image identities match the table above.
+
+All three jobs also completed the full original PAX archive readback, split and
+ordered reassembly checks, and uploaded 20 data parts plus three receipts. The
+official completed job records and complete logs were independently reread. All
+three receipt ZIPs were downloaded and rehashed, every member was read through
+its CRC check, and all 201,220 manifest entries were read to gzip EOF. The full
+archives and data parts have not yet been recovered locally or placed in durable
+Library custody. [The hosted evidence record](../../docs/composed2537-hosted-graphs.md)
+keeps that remaining transport work distinct from the completed native gates.
+
+Together with the separate local version60 result, all 3,292 original graph cases,
+13,168 backward successes and 21,096 prefix rollbacks have new same-image results.
+The separate protocol controls are not counted toward either numerical total.
 
 The runtime remains an explicit Linux x86-64 CPU profile. This profile does not
 change the default runtime or close the full PyTorch rewrite.
