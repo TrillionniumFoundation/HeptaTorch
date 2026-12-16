@@ -98,7 +98,8 @@ def main():
              and manifest["qualification"] == "transport-only" and manifest["missing_inputs"] == []
              and manifest["archive"]["path"] == "native-evidence.tar"
              and manifest["archive"]["sha256"] == TAR_SHA
-             and set(manifest["source_roots"]) == {"runner-temp", "workspace"},
+             and set(manifest["source_roots"]) == {"runner-temp", "workspace", "upstream"}
+             and manifest["source_roots"]["upstream"] == manifest["source_roots"]["workspace"] + "/upstream",
              "exact original complete successful archive and source roots")
         for root in manifest["source_roots"].values():
             path = PurePosixPath(root)
@@ -192,7 +193,8 @@ def main():
             if path.startswith(prefix):
                 name = label + "/" + path[len(prefix):]
                 transport.relative(name)
-                matches.append(name)
+                if name in records:
+                    matches.append(name)
         need(len(matches) == 1 and matches[0] in records, "one complete original absolute path mapping")
         return matches[0]
     qualification = json.loads(retained[PREFIX + "qualification.json"])
