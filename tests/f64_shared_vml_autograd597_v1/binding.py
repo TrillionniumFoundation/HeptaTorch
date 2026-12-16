@@ -1,0 +1,90 @@
+"""Whole frozen observer, AD597 reference, and paired2474 source admission."""
+import hashlib
+import importlib.util
+import json
+from pathlib import Path
+import sys
+
+HERE = Path(__file__).resolve().parent
+SOURCE = '13697c1c0314010b4b54f5db1616b3bc882e15026032212b662d6f61b31d0cbc'
+IMAGE = 'bc84201ce00c9bf1c91727ce09f46271667aa6f2f295ae50945d9d485fbfa497'
+OBSERVER_BINDING = '36e9c8911da66e2278bbfee770a9ce1b5ec9c75aa96baec3c44a8218b8f6ab5d'
+CONTRACT = '107340cbecbbf68eb1abe0c1af9ca0559eecae6ce8fb0e3fc83c7e4e96b7d5a1'
+COMPARE = '4666ec0af1285a8d119acdf5287cd976a5c01b629321487ac86ef3b8001b83ad'
+ADMISSION = '09a8c285014a2bb3f145fb5b2fdc23f1f4ea0aefb116cb2d0af060665ceb8a6d'
+BASE = None
+
+def need(condition, message):
+    if not condition:
+        raise ValueError(message)
+
+def identity(raw):
+    return dict(bytes=len(raw), sha256=hashlib.sha256(raw).hexdigest())
+
+def json_bytes(value):
+    return (json.dumps(value, sort_keys=True, indent=2, allow_nan=False) + '\n').encode()
+
+def save(path, value):
+    with Path(path).open('xb') as stream:
+        stream.write(json_bytes(value))
+
+def module(path, name, inputs=None, expected=None):
+    path = Path(path).resolve(strict=True)
+    raw = inputs.bind(path, expected) if inputs is not None else path.read_bytes()
+    need(expected is None or identity(raw)['sha256'] == expected, 'whole fixed module: ' + str(path))
+    spec = importlib.util.spec_from_file_location(name, path)
+    value = importlib.util.module_from_spec(spec)
+    sys.modules[name] = value
+    exec(compile(raw, str(path), 'exec'), value.__dict__)
+    return value
+
+def initialize(observer_source):
+    global BASE
+    BASE = module(Path(observer_source) / 'binding.py', 'f64ad2474_frozen_observer_binding', expected=OBSERVER_BINDING)
+    return BASE.Inputs()
+
+def census(directory, inputs):
+    return BASE.census(directory, inputs)
+
+def configure(args, inputs):
+    repository = args.repository.resolve(strict=True)
+    observer = args.observer_source.resolve(strict=True)
+    reference_source = args.reference_source.resolve(strict=True)
+    BASE.bind_sources(repository, inputs)
+    for directory in (HERE, reference_source):
+        for path in sorted(directory.iterdir()):
+            need(path.is_file() and not path.is_symlink(), 'complete flat frozen source directory')
+            inputs.bind(path)
+    original = BASE.native_module(repository, inputs)
+    # The original EveryFrame wrapper only calls binding.identity; its entire
+    # frozen body is loaded, including original Live/Replay inheritance.
+    population = module(reference_source / 'population.py', 'f64ad597_frozen_population', inputs)
+    compare = module(reference_source / 'compare.py', 'compare', inputs, COMPARE)
+    original_engine = module(observer / 'engine.py', 'f64ad2474_frozen_every_frame', inputs)
+    contract = json.loads(inputs.bind(reference_source / 'contract.json', CONTRACT))
+    fixed = population.read()
+    need(population.summary(fixed)['cases'] == 597, 'complete frozen 597 population')
+    reader = module(HERE / 'admission.py', 'f64ad2474_complete_build_reader', inputs, ADMISSION)
+    build, proof = admit(args.build_report, args.source_package, reader, inputs)
+    return dict(original=original, sessions=original_engine.session_classes(original), population=population,
+                fixed=fixed, compare=compare, contract=contract, reader=reader, build=build, proof=proof,
+                repository=repository, observer_source=observer, reference_source=reference_source)
+
+def admit(build_report, source_package, reader, inputs):
+    proof = reader.recheck(Path(build_report), Path(source_package))
+    need(proof['status'] == 'PASS_COMPLETE_F64_SHARED_VML_TANH_BUILD_RECORD_RECHECK'
+         and proof['source_sha256'] == SOURCE and proof['native_sha256'] == IMAGE
+         and proof['counts'] == dict(native_products=284, native_processes=92, coordinator_processes=4),
+         'entire exact paired2474 cold build and parent inverse')
+    for path, pin in proof['inputs'].items():
+        need(identity(inputs.bind(path, pin['sha256'])) == {k: pin[k] for k in ('bytes', 'sha256')},
+             'whole bound build input')
+    top = json.loads(inputs.bind(build_report))
+    need(top['parent_mode'] == 'provided_exact_2475', 'exact provided2474 parent')
+    build = Path(top['builds']['native-first']['path']).resolve(strict=True)
+    native = json.loads(inputs.bind(build / 'build.json'))
+    need(native['functions'] == 2475 and len(native['units']) == 45
+         and native['source_sha256'] == SOURCE and native['native_sha256'] == IMAGE,
+         'same actual image2474 metadata')
+    inputs.bind(build / 'heptatorch', IMAGE)
+    return build, proof
