@@ -220,6 +220,37 @@ def check():
     need(recovered.encode() == old_raw,"the entire complete2379 cold workflow is restored byte for byte")
     original_assertions = len(re.findall(r"(?m)^\s*assert\b",old_raw.decode()))
     need(original_assertions == 344,"all344 original source/cold assertions survive the full numerical workflow")
+    receipt_reader = load(HERE / "verify.py","complete_binary_json_receipt_reader")
+    receipt_code = source.live_code(receipt_reader,HERE / "verify.py")
+    original_rows = numerical["huge_empty_inputs_preserved"]
+    need(len(original_rows) == 6 and all(type(row) is tuple for row in original_rows),
+         "the six complete original huge-empty recipes retain their actual tuple representation")
+    recorded_numerical = json.loads(receipt_reader.json_record(numerical))
+    need(numerical != recorded_numerical
+         and all(type(row) is list for row in recorded_numerical["huge_empty_inputs_preserved"])
+         and receipt_reader.json_record(numerical) == receipt_reader.json_record(recorded_numerical),
+         "the entire fresh preflight equals its recorded JSON value without discarding any field")
+    json_rejected = []
+    def reject_json_change(label,left,right):
+        need(receipt_reader.json_record(left) != receipt_reader.json_record(right),
+             "changed complete recorded JSON value must be rejected: "+label)
+        json_rejected.append(label)
+    changed = copy.deepcopy(recorded_numerical)
+    del changed["huge_empty_inputs_preserved"]
+    reject_json_change("removed-complete-field",numerical,changed)
+    changed = copy.deepcopy(recorded_numerical)
+    changed["huge_empty_inputs_preserved"][1][1][1] += 1
+    reject_json_change("changed-original-geometry-value",numerical,changed)
+    changed = copy.deepcopy(recorded_numerical)
+    changed["complete_frozen2378_source_preflight"]["huge_empty_inputs_preserved"][2][2][4] += 1
+    reject_json_change("changed-complete-inherited-geometry-value",numerical,changed)
+    wide = {"value":(1 << 63)-1}
+    need(json.loads(receipt_reader.json_record(wide)) == wide,
+         "all signed64bit integer bits survive the actual Python JSON round trip")
+    reject_json_change("changed-integer-beyond-binary64-precision",wide,{"value":(1 << 63)-2})
+    reject_json_change("changed-boolean-to-integer",{"native_executed":True},{"native_executed":1})
+    need(len(json_rejected) == len(set(json_rejected)) == 5,
+         "all five complete JSON field/value/inherited/integer/type counterexamples rejected")
     paths = {HERE / name for name in (*sorted(OWN_PYTHON),"source-edits.json","README.md")}
     paths |= {ROOT / proof["original_path"],old_path,WORKFLOW}
     paths |= {Path(path) for path in numerical["complete_source_proof"]["complete_inputs"]}
@@ -233,6 +264,9 @@ def check():
         numerical_python_source_count=20,total_new_python_source_count=24,
         driver_source_inverse=proof,complete_original_function_code_checks=comparable,
         actual_top_level_callable_checks=actual,source_controls_rejected=rejected,
+        complete_JSON_receipt_value_comparison=dict(original_tuple_recipe_count=6,
+            all_fields_compared=True,integer_bits_preserved=True,
+            rejected_counterexamples=json_rejected,complete_reader_callable_CodeTypes=receipt_code),
         numerical_source_preflight=numerical,preserved_complete_cold_workflow_steps=preserved_steps,
         original_native_archive_readback_retained=True,sources=sources,
         complete_original_cold_workflow_inverse=True,original_cold_workflow_assertions=344,

@@ -11,7 +11,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 BINDING = ROOT / "tests/nested_options_int32_binary_empty_layout_v1/binding.py"
 BINDING_SHA = "0660a5a8d18e3e53e674e34411b459954211f3f59fc8e5b2777bfbf3775f0f8e"
-CHECK_SHA = "7fa8fc214cb7c8134affb6c9b45a9ffa385a7d16c03ad814e77ebc5d2e5faf4a"
+CHECK_SHA = "660e6963b9798070275115fa225424cc815201f8a90d220a540e1e84b76d8dd1"
 BINARY_EXECUTE_SHA = "27b96bb035ba74877ce1dba96dbb50c5420734ca6c3048d0c73dba38494ecb97"
 ENTRY_SHA = "95418e5e92a7ac56c11a6491cc948ca1305e49d99e07263d9887b8cd0e7bfc1c"
 
@@ -35,6 +35,11 @@ def load(path, name, pin=None):
     return value
 
 
+def json_record(value):
+    """Compare every recorded JSON value; original tuples are serialized as arrays."""
+    return json.dumps(value,sort_keys=True,separators=(",",":"),allow_nan=False)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ("application", "prefix", "manifest", "execution", "preflight", "output"):
@@ -51,7 +56,7 @@ def main():
     inputs.read(Path(__file__))
     checker = load(HERE / "check.py", "binary2379_final_source_checker", CHECK_SHA)
     preflight = inputs.json(args.preflight)
-    need(checker.check() == preflight,
+    need(json_record(checker.check()) == json_record(preflight),
          "all original/derived source and live-code preflights identical after execution")
     for path, fact in preflight["sources"].items():
         inputs.read(path, fact)
@@ -167,7 +172,7 @@ def main():
         prefix / "pytorch-reference-wheel.whl", binary, current,
         execution / "references", execution / "native", execution)
     private_after = private_result("private-after")
-    need(integration == report["binary_integration"] and set(process_facts) == required,
+    need(json_record(integration) == json_record(report["binary_integration"]) and set(process_facts) == required,
          "entire original twelve-stage acceptance program reproduced using only recorded stage results")
     copied = inputs.json(manifest)
     before = inputs.json(execution / "private-census-before.json")
@@ -284,7 +289,7 @@ def main():
     final, inverse_after, _, cold_after = binding.admit_application(application, inputs)
     need(final == current and inverse_after == inverse and cold_after == cold
          and coordinator.private_census(prefix, copied) == actual_private
-         and checker.check() == preflight
+         and json_record(checker.check()) == json_record(preflight)
          and population.source_check(inputs) == integration["complete_source_preflight"],
          "all complete sources, both cold builds and every private file unchanged through final pure readback")
     result = dict(schema="heptatorch.binary2379.independent-final-readback.v1",
