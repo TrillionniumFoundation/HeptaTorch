@@ -1,0 +1,92 @@
+name: Read exact failed typed3104 reference artifact without executing retained code
+on:
+  push:
+    branches:
+      - main
+      - hia/continuation-20261215
+    paths:
+      - .github/workflows/hia-typed3104-reference-failure-diagnostic.yml
+      - tools/current_runtime/typed3104_reference_failure_diagnostic_v1/read.py
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: hia-typed3104-reference-failure-diagnostic-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  read-original-artifact:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - name: Check out only the read-only reader and its exact workflow
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /tools/current_runtime/typed3104_reference_failure_diagnostic_v1/read.py
+            /.github/workflows/hia-typed3104-reference-failure-diagnostic.yml
+
+      - name: Bind and parse the complete original-artifact reader
+        run: |
+          set -euo pipefail
+          python3.12 -I -S -B - <<'PY'
+          import ast
+          import hashlib
+          from pathlib import Path
+          path = Path("tools/current_runtime/typed3104_reference_failure_diagnostic_v1/read.py")
+          raw = path.read_bytes()
+          assert len(raw) == 19337
+          assert hashlib.sha256(raw).hexdigest() == "8221f510eebfb41986148e73915d8c4692b53111ba0507605d3b76d4a2f24966"
+          ast.parse(raw, filename=str(path))
+          compile(raw, str(path), "exec", dont_inherit=True, optimize=0)
+          PY
+
+      - name: Verify all original ZIP tar member bytes and inspect retained receipt and actual observation prefix
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python3.12 -I -S -B tools/current_runtime/typed3104_reference_failure_diagnostic_v1/read.py \
+            --output "$RUNNER_TEMP/typed3104-reference-failure-diagnostic"
+
+      - name: Preserve the complete read-only report and selected original evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: typed3104-reference-failure-readback-${{ github.run_id }}
+          if-no-files-found: error
+          retention-days: 14
+          compression-level: 1
+          path: |
+            ${{ runner.temp }}/typed3104-reference-failure-diagnostic/*.json
+            ${{ runner.temp }}/typed3104-reference-failure-diagnostic/SHA256SUMS
+            ${{ runner.temp }}/typed3104-reference-failure-diagnostic/selected/
+
+      - name: Require the complete read-only result without changing the original failed verdict
+        run: |
+          set -euo pipefail
+          python3.12 -I -S -B - "$RUNNER_TEMP/typed3104-reference-failure-diagnostic/report.json" <<'PY'
+          import json
+          import sys
+          from pathlib import Path
+          value = json.loads(Path(sys.argv[1]).read_bytes())
+          assert value["status"] == "PASS_READ_ONLY_EXACT_FAILED_TYPED3104_REFERENCE_ARTIFACT"
+          assert value["original_run_conclusion"] == "failure"
+          assert value["original_failure_reclassified"] is False
+          assert value["native_executed"] is value["Torch_executed"] is value["retained_producer_imported"] is False
+          assert value["archive"]["members"] == 18827
+          assert value["zip"] == dict(bytes=839094233, sha256="aa8d09d69b3ebe636d2ec6917dbb2eeb16bf3ba89a2636918a50640ff5f1cb49")
+          assert value["actual_observation_prefix"]["completed_reference_qualification"] is False
+          print(json.dumps(dict(status=value["status"], original_run_conclusion=value["original_run_conclusion"],
+              receipt=value["actual_runner"], retained_complete_lines=value["actual_observation_prefix"]["complete_original_lines"],
+              recorded_counts=value["actual_observation_prefix"]["counts"],
+              gzip_eof=value["actual_observation_prefix"]["gzip_eof"],
+              reference_or_native_qualification=False), sort_keys=True))
+          PY

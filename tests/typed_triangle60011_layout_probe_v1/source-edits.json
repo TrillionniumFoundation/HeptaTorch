@@ -1,0 +1,154 @@
+{
+  "schema": "heptatorch.typed-triangle-layout-probe.source-edits.v1",
+  "original_path": "tests/typed_triangle60011_version_probe_v1/observe.py",
+  "current_path": "tests/typed_triangle60011_layout_probe_v1/observe.py",
+  "original": {
+    "bytes": 31798,
+    "sha256": "fec1cb33909d14a93e43ba28d3f672b2a386d629bb9063c5bc5e3bf8d022de63"
+  },
+  "current": {
+    "bytes": 34140,
+    "sha256": "5e6f6d14bfcfbec4ba90ae92110bd12a2901e4299804894ea34667f2d4726afc"
+  },
+  "edits": [
+    {
+      "before": "def recipes():\n    return [dict(index=index, dtype=dtype, graph=graph, action=action, count=count, ieee=ieee,\n                 original_public_graph_has_identity=graph != \"direct\",\n                 backward_targets=[\"triangle\", \"triangle\", \"compat\", \"triangle\",\n                                   \"triangle\", \"compat\", \"triangle\", \"triangle\"],\n                 retain_graph=[True] * 8, clear_after_backward=3)\n            for index, (dtype, graph, action, count, ieee) in enumerate(itertools.product(\n                (5, 6), (\"direct\", \"identity\", \"nested3\"), (1, 2), (6, 33), (False, True)))]",
+      "after": "def recipes():\n    layouts = (\"contiguous_exact\", \"contiguous_offset\", \"dense_permuted\", \"dense_permuted_offset\",\n               \"positive_holes\", \"zero_row\", \"zero_all\", \"positive_overlap\")\n    return [dict(index=index, dtype=dtype, graph=graph, action=action, count=6 if rank == 5 else 33,\n                 rank=rank, layout=layout, ieee=rank == 64,\n                 original_public_graph_has_identity=graph != \"direct\",\n                 backward_targets=[\"triangle\", \"triangle\", \"compat\", \"triangle\",\n                                   \"triangle\", \"compat\", \"triangle\", \"triangle\"],\n                 retain_graph=[True] * 8, clear_after_backward=3)\n            for index, (dtype, rank, layout, graph, action) in enumerate(itertools.product(\n                (5, 6), (5, 64), layouts, (\"direct\", \"identity\", \"nested3\"), (1, 2)))]\n\n\n",
+      "count": 1
+    },
+    {
+      "before": "def actual(torch, helper, recipe):\n",
+      "after": "def leaf_recipe(recipe):\n    rank, count = recipe[\"rank\"], recipe[\"count\"]\n    rows, columns = (2, 3) if count == 6 else (3, 11)\n    shape = [1] * (rank - 2) + [rows, columns]\n    strides = contiguous(shape)\n    layout = recipe[\"layout\"]\n    offset, extra = 0, 0\n    if layout in (\"contiguous_offset\", \"dense_permuted_offset\", \"positive_holes\",\n                  \"zero_row\", \"zero_all\", \"positive_overlap\"):\n        offset, extra = 3, 5\n    if layout in (\"dense_permuted\", \"dense_permuted_offset\"):\n        strides[-2:] = [1, rows]\n    elif layout == \"positive_holes\":\n        strides[-2:] = [2 * columns + 1, 2]\n    elif layout == \"zero_row\":\n        strides[-2:] = [0, 1]\n    elif layout == \"zero_all\":\n        strides = [0] * rank\n    elif layout == \"positive_overlap\":\n        strides[-2:] = [1, 1]\n    need(layout in {item[\"layout\"] for item in recipes()}, \"exact declared layout\")\n    storage_elements = offset + 1 + sum((size - 1) * stride for size, stride in zip(shape, strides)) + extra\n    words = values(recipe[\"dtype\"], storage_elements, 2, False)\n    result = descriptor(recipe[\"dtype\"], shape, words)\n    result.update(strides=strides, offset=offset, storage_elements=storage_elements)\n    need(len(shape) == rank and rows * columns == count and all(stride >= 0 for stride in strides)\n         and 0 < count <= 262144 and storage_elements > offset,\n         \"whole generated nonnegative-stride raw16 recipe\")\n    return result\n\n\ndef actual(torch, helper, recipe):\n",
+      "count": 1
+    },
+    {
+      "before": "    dtype, count = recipe[\"dtype\"], recipe[\"count\"]\n    dims = [1, 1, 1, 2, 3] if count == 6 else [1, 1, 1, 3, 11]\n    base_count = count + 6 if recipe[\"graph\"] == \"nested3\" else count\n    base_dims = [1, 1, 1, 1, base_count] if base_count != count else dims\n    base_recipe = descriptor(dtype, base_dims, values(dtype, base_count, 2, False))\n    root, external = helper.make_tensor(torch, base_recipe)\n    root.requires_grad_(True)\n    source = root\n    explicit = []\n    if recipe[\"graph\"] == \"identity\":\n        source = torch.as_strided(root, dims, contiguous(dims), 0)\n        explicit.append(source)\n    elif recipe[\"graph\"] == \"nested3\":\n        for index in range(3):\n            shape = dims if index == 2 else [1, 1, 1, 1, base_count - 2 * (index + 1)]\n            source = torch.as_strided(source, shape, contiguous(shape), index + 1)\n            explicit.append(source)\n    compat = torch.as_strided(root, base_dims, contiguous(base_dims), 0)\n",
+      "after": "    dtype, count = recipe[\"dtype\"], recipe[\"count\"]\n    base_recipe = leaf_recipe(recipe)\n    dims = base_dims = base_recipe[\"shape\"]\n    base_count = count\n    root, external = helper.make_tensor(torch, base_recipe)\n    root.requires_grad_(True)\n    need(root.is_leaf and root.grad_fn is None and root.grad is None,\n         \"the actual supplied nonnegative-stride Tensor is the true initial leaf\")\n    source = root\n    explicit = []\n    for index in range({\"direct\": 0, \"identity\": 1, \"nested3\": 3}[recipe[\"graph\"]]):\n        source = torch.as_strided(source, dims, base_recipe[\"strides\"], base_recipe[\"offset\"])\n        explicit.append(source)\n    compat = torch.as_strided(root, base_dims, base_recipe[\"strides\"], base_recipe[\"offset\"])\n",
+      "count": 1
+    },
+    {
+      "before": "    result = dict(schema=\"heptatorch.typed-triangle.version-observation.v1\", status=\"RUNNING\",",
+      "after": "    result = dict(schema=\"heptatorch.typed-triangle.layout-observation.v1\", status=\"RUNNING\",",
+      "count": 1
+    },
+    {
+      "before": "                    raw16_gradients=[value[\"gradient\"][\"logical_hex\"] for value in row[\"backwards\"]],",
+      "after": "                    raw16_gradients=[value[\"gradient\"][\"logical_hex\"] for value in row[\"backwards\"]],\n                    gradient_layouts=[{key: value[\"gradient\"][key] for key in\n                        (\"shape\", \"strides\", \"offset\", \"storage_bytes\", \"numel\")} for value in row[\"backwards\"]],",
+      "count": 1
+    },
+    {
+      "before": "            need(gradient[\"dtype\"] == recipe[\"dtype\"] and gradient[\"shape\"] == initial[\"root\"][\"shape\"]\n                 and gradient[\"strides\"] == initial[\"root\"][\"strides\"]\n                 and gradient[\"offset\"] == 0 and gradient[\"storage_bytes\"] == 2 * gradient[\"numel\"],\n                 \"complete actual raw16 leaf-gradient layout\")\n",
+      "after": "            need(gradient[\"dtype\"] == recipe[\"dtype\"] and gradient[\"shape\"] == initial[\"root\"][\"shape\"]\n                 and gradient[\"offset\"] == 0 and gradient[\"storage_bytes\"] == 2 * gradient[\"numel\"]\n                 and gradient[\"identity\"][\"storage_impl\"] != initial[\"root\"][\"identity\"][\"storage_impl\"],\n                 \"complete actual raw16 gradient with independent Storage; layout was observed, not assumed\")\n",
+      "count": 1
+    },
+    {
+      "before": "        need(len(row[\"backwards\"]) == 8, \"all actual eight backward observations\")",
+      "after": "        need(row[\"input\"] == leaf_recipe(recipe), \"all complete raw layout recipes independently regenerated\")\n        need(len(row[\"backwards\"]) == 8, \"all actual eight backward observations\")",
+      "count": 1
+    },
+    {
+      "before": "        summaries.append(dict(recipe=recipe, first=versions[0], after_clear=versions[4], all_versions=versions))",
+      "after": "        summaries.append(dict(recipe=recipe, first=versions[0], after_clear=versions[4], all_versions=versions,\n            first_layout={key: row[\"backwards\"][0][\"gradient\"][key] for key in\n                          (\"shape\", \"strides\", \"offset\", \"storage_bytes\", \"numel\")}))",
+      "count": 1
+    },
+    {
+      "before": "                 after_clear=row[\"rebound_gradient_version\"], all_versions=row[\"gradient_versions\"]) for row in rows],",
+      "after": "                 after_clear=row[\"rebound_gradient_version\"], all_versions=row[\"gradient_versions\"],\n                 first_layout={key: row[\"backwards\"][0][\"gradient\"][key] for key in\n                               (\"shape\", \"strides\", \"offset\", \"storage_bytes\", \"numel\")}) for row in rows],",
+      "count": 1
+    },
+    {
+      "before": "VERSION_OBSERVATION",
+      "after": "LAYOUT_OBSERVATION",
+      "count": 5
+    },
+    {
+      "before": "LAYOUT_OBSERVATION48",
+      "after": "LAYOUT_OBSERVATION192",
+      "count": 4
+    },
+    {
+      "before": "tests/typed_triangle60011_version_probe_v1/observe.py",
+      "after": "tests/typed_triangle60011_layout_probe_v1/observe.py",
+      "count": 1
+    },
+    {
+      "before": "         \"tests/typed_triangle60011_layout_probe_v1/observe.py\")",
+      "after": "         \"tests/typed_triangle60011_layout_probe_v1/observe.py\",\n         \"tests/typed_triangle60011_layout_probe_v1/source-edits.json\",\n         \"tests/typed_triangle60011_version_probe_v1/observe.py\")",
+      "count": 1
+    },
+    {
+      "before": "planned_cases=48",
+      "after": "planned_cases=192",
+      "count": 1
+    },
+    {
+      "before": "len(rows) == 48",
+      "after": "len(rows) == 192",
+      "count": 2
+    },
+    {
+      "before": "[\"cases\"] == 48",
+      "after": "[\"cases\"] == 192",
+      "count": 1
+    },
+    {
+      "before": "[\"planned_cases\"] == 48",
+      "after": "[\"planned_cases\"] == 192",
+      "count": 1
+    },
+    {
+      "before": "[\"backwards\"] == 384",
+      "after": "[\"backwards\"] == 1536",
+      "count": 2
+    },
+    {
+      "before": "cases=48, backwards=384",
+      "after": "cases=192, backwards=1536",
+      "count": 3
+    },
+    {
+      "before": "\"entire48 actual graphs and384 successive backwards\"",
+      "after": "\"entire192 actual graphs and1536 successive backwards\"",
+      "count": 1
+    },
+    {
+      "before": "\"\"\"Fresh actual Torch observation of typed triangle gradient Versions; no native execution.\"\"\"",
+      "after": "\"\"\"Fresh actual Torch raw16 direct-leaf layouts and gradient Versions; no native execution.\"\"\"",
+      "count": 1
+    }
+  ],
+  "whole_original_inverse": true,
+  "retained_contracts": [
+    "complete process/EOF/lock receipts",
+    "all original private interpreter and immutable member checks",
+    "eight actual backwards and clear epochs",
+    "complete raw16/logical/physical snapshots",
+    "same actual leaf identity and public view distinction"
+  ],
+  "new_scope": {
+    "cases": 192,
+    "backwards": 1536,
+    "dtypes": [
+      5,
+      6
+    ],
+    "ranks": [
+      5,
+      64
+    ],
+    "layouts": 8,
+    "public_graphs": [
+      "direct",
+      "identity",
+      "nested3"
+    ],
+    "actions": [
+      "tril",
+      "triu"
+    ],
+    "expected_gradient_versions_assumed": false,
+    "expected_gradient_strides_assumed": false
+  },
+  "native_executed": false,
+  "python_executed": false
+}
