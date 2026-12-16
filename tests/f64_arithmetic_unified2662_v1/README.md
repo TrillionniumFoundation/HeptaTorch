@@ -1,0 +1,5 @@
+# Common2662 public2541 and same5088 arithmetic gates
+
+These gates bind source 7297311e3b25100760c316b68fc5a7d5d0247bb0157f2239eac9ab0885165853 and ELF 631187656ed6e9cc1e592199cb1d3bfbb1020912a57a74de3919b4b92809d5de. Every original arithmetic case, comparator, Owner rule, error assertion and resource refusal/recovery remains unchanged. The already versioned u64max unknown suffix is retained. Complete inverse recipes preserve each source predecessor.
+
+The same already observed actual PyTorch reference corpus is fully re-read, including its actual PID/argv, 11 provenance checks, source/interpreter bytes and all result blobs. Reference values are not generated again. Private installation custody is checked before and after admission using the original custodian. New native sessions and independent no-process pure replay use the common image. The common 20-layer source reader checks all 1891 inputs, nine original reports and both 160-product cold builds. Source preparation alone does not establish numerical qualification or the 35-group join. All prior failures retain their identities.
