@@ -1,0 +1,81 @@
+name: Read exact2440 empty-view first-gradient Version failure
+on:
+  push:
+    branches:
+      - main
+      - hia/continuation-20261215
+    paths:
+      - tools/diagnostics/f32_lifecycle720_empty49736713624.py
+      - .github/workflows/hia-f32-lifecycle720-empty-diagnostic.yml
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: hia-f32-lifecycle720-empty-diagnostic-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  read-original-owner:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - name: Sparse checkout only the complete original-artifact reader
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /tools/diagnostics/f32_lifecycle720_empty49736713624.py
+            /tools/diagnostics/f32_lifecycle720_public49696808928.py
+            /.github/workflows/hia-f32-lifecycle720-empty-diagnostic.yml
+      - name: Verify exact reader bytes and parse its entire source
+        run: |
+          set -euo pipefail
+          python3.12 -I -S -B - <<'PY'
+          import ast, hashlib
+          from pathlib import Path
+          pins = {
+            "tools/diagnostics/f32_lifecycle720_empty49736713624.py": (48908, "427d5702a049c17b07454cc8f0c06d3b80fcad6d60e715542d0152ff184a03a9"),
+            "tools/diagnostics/f32_lifecycle720_public49696808928.py": (39554, "0c3f8e298359157799cb8fc215994d834e29d1be3bbed082793f881d2822f14c"),
+          }
+          for name, (length, digest) in pins.items():
+              raw=Path(name).read_bytes()
+              assert len(raw)==length and hashlib.sha256(raw).hexdigest()==digest
+              ast.parse(raw,filename=name)
+          path=Path("tools/diagnostics/f32_lifecycle720_empty49736713624.py").resolve()
+          raw=path.read_bytes()
+          namespace={"__name__": "complete_current_pure_reader_source_check", "__file__": str(path)}
+          exec(compile(raw,str(path),"exec",dont_inherit=True,optimize=0),namespace)
+          proof=namespace["validate_inheritance"]()
+          assert proof["complete_transport_inverse"] and proof["complete_helper_bytes_equal"]
+          print("PASS_COMPLETE_ORIGINAL2440_EMPTY_VIEW_DIAGNOSTIC_SOURCE")
+          PY
+      - name: Download the exact original failed artifact and official metadata
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          diagnostic_root="$RUNNER_TEMP/hia-f32-lifecycle720-empty-diagnostic"
+          mkdir -p "$diagnostic_root"
+          gh api repos/TrillionniumFoundation/HeptaTorch/actions/artifacts/16982223557 > "$diagnostic_root/official-artifact.json"
+          gh api repos/TrillionniumFoundation/HeptaTorch/actions/artifacts/16982223557/zip > "$diagnostic_root/original.zip"
+      - name: Verify every original archive byte and decode retained physical frames and Owners
+        run: |
+          set -euo pipefail
+          diagnostic_root="$RUNNER_TEMP/hia-f32-lifecycle720-empty-diagnostic"
+          python3.12 -I -S -B tools/diagnostics/f32_lifecycle720_empty49736713624.py --zip "$diagnostic_root/original.zip" --metadata "$diagnostic_root/official-artifact.json" --output "$diagnostic_root/readback"
+      - name: Upload only the read-only diagnostic evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: f32-lifecycle720-empty-first-gradient-failure-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/hia-f32-lifecycle720-empty-diagnostic/readback
+            ${{ runner.temp }}/hia-f32-lifecycle720-empty-diagnostic/official-artifact.json
+          if-no-files-found: error
+          compression-level: 6
+          retention-days: 14
