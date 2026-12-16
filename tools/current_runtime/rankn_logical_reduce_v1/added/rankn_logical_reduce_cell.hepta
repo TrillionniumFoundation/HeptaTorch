@@ -1,0 +1,41 @@
+fn rankn_logical_reduce_cell(s:mutbuf,source:u64,action:u64,inner:u64,extent:u64,index:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,source:u64,action:u64,inner:u64,extent:u64,index:u64)
+  outer:u64 = int.div.checked(index,inner)
+  within:u64 = int.rem.checked(index,inner)
+  outer_extent:u64 = int.mul.wrap(outer,extent)
+  row_start:u64 = int.mul.wrap(outer_extent,inner)
+  first:u64 = int.add.wrap(row_start,within)
+  dtype:u64 = call(s,source) {"function":"tensor_dtype"}
+  zero:u64 = const() {"value":0}
+  one:u64 = const() {"value":1}
+  two:u64 = const() {"value":2}
+  all:bool = compare.eq(action,two)
+  identity:u64 = select(all,one,zero)
+  jump loop(s,source,action,inner,extent,first,dtype,zero,identity)
+block loop(lo_s:mutbuf,lo_source:u64,lo_action:u64,lo_inner:u64,lo_extent:u64,lo_first:u64,lo_dtype:u64,lo_index:u64,lo_acc:u64)
+  more:bool = compare.lt(lo_index,lo_extent)
+  branch more read(lo_s,lo_source,lo_action,lo_inner,lo_extent,lo_first,lo_dtype,lo_index,lo_acc) done(lo_acc)
+block read(re_s:mutbuf,re_source:u64,re_action:u64,re_inner:u64,re_extent:u64,re_first:u64,re_dtype:u64,re_index:u64,re_acc:u64)
+  relative:u64 = int.mul.wrap(re_index,re_inner)
+  linear:u64 = int.add.wrap(re_first,relative)
+  word:u64 = call(re_s,re_source,linear) {"function":"rankn_arg_reduce_read"}
+  re_zero:u64 = const() {"value":0}
+  error:u64 = call(re_s,re_zero) {"function":"getw"}
+  valid:bool = compare.eq(error,re_zero)
+  branch valid combine(re_s,re_source,re_action,re_inner,re_extent,re_first,re_dtype,re_index,re_acc,word) failed()
+block combine(co_s:mutbuf,co_source:u64,co_action:u64,co_inner:u64,co_extent:u64,co_first:u64,co_dtype:u64,co_index:u64,co_acc:u64,co_word:u64)
+  truth:u64 = call(co_word,co_dtype) {"function":"logical_truth"}
+  any_word:u64 = bit.or(co_acc,truth)
+  all_word:u64 = bit.and(co_acc,truth)
+  all_action:u64 = const() {"value":2}
+  choose_all:bool = compare.eq(co_action,all_action)
+  combined:u64 = select(choose_all,all_word,any_word)
+  co_one:u64 = const() {"value":1}
+  next:u64 = int.add.wrap(co_index,co_one)
+  jump loop(co_s,co_source,co_action,co_inner,co_extent,co_first,co_dtype,next,combined)
+block done(do_acc:u64)
+  ret(do_acc)
+block failed()
+  failure:u64 = const() {"value":0}
+  ret(failure)
+end
