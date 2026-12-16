@@ -6,6 +6,32 @@ population against the actual cumulative 2455 HIA executable. It retains the
 checks, four positive Owner controls, 18 negative Owner controls and the
 original 283 explicitly reported optimizer-state Version differences.
 
+## Recorded qualification
+
+`result-v1.json` records the actual successful run, full before/after build and
+private-reference custody, complete recorded Owner/wire replay, and both
+corrupted-copy controls. All 35 cases and 2,590,274 comparisons passed on the
+exact image below. The before/after proofs cover all six source compositions,
+3,060 complete build/source inputs and 138 native artifacts. The candidate
+remains one fresh build with rechecked paired ancestry.
+
+The pure reader replayed all 6,344 frames, 6,322 unique complete structural
+snapshots and 12,688 endpoint checks. It checked 160,530,104 canonical snapshot
+bytes and every original request/response byte. The two integrity controls each
+copied all 244 original files (59,663,290 bytes). A changed live-node reference
+count, with its canonical digest and journal links recomputed, was rejected by
+the original node-reference-count rule. A removed final frame was rejected by
+the original complete-population rule. Both readers exited with the expected
+failure, preserved the original records, and launched neither Torch nor HIA.
+
+Earlier operational waiting and free-space refusals remain separately recorded.
+The final continuation executed only the unstarted integrity/control phases;
+it did not rerun a completed Current35 native population or its successful raw
+replay. The original graph-retention, optimizer Version and public Saved
+metadata limitations remain explicit in the result.
+
+## Exact image and retained predicates
+
 The selected source is
 `b2b8a09c6c7bc492788425907b16a2a6b908717d3882a39351f68b256103ad3e`;
 the native image is
