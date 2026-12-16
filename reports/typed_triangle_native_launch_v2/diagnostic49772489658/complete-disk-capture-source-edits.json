@@ -1,0 +1,131 @@
+{
+  "schema": "heptatorch.typed3104.disk-capture.full-source-edits.v1",
+  "original": {
+    "head": "8ae38f292da69f8983003c5e2b3588fd78195961",
+    "path": "tools/diagnostics/typed3104_page49744537836.py",
+    "bytes": 45230,
+    "sha256": "84063123cec168a331f48fc3111a38585385a71f6394a701453c904ea1f46f91"
+  },
+  "current": {
+    "bytes": 50602,
+    "sha256": "5df65b628779c179ff8c3c12a5a9d791f468aaf80094f3ba9316eb3d3589de48"
+  },
+  "edits": [
+    {
+      "before": "\ndef validate_inheritance():\n",
+      "after": "\nclass SelectedFiles:\n    \"\"\"Keep every selected original byte on disk under its exact archive name.\"\"\"\n    def __init__(self, root):\n        self.root = root\n        self.root.mkdir(parents=True, exist_ok=False)\n        self.paths, self.facts = {}, {}\n\n    def __iter__(self):\n        return iter(self.facts)\n\n    def __contains__(self, name):\n        return name in self.facts\n\n    def target(self, name):\n        return self.root.joinpath(*safe(name).parts)\n\n    def begin(self, name):\n        need(name not in self.paths, \"selected original member written once\")\n        path = self.target(name)\n        path.parent.mkdir(parents=True, exist_ok=True)\n        self.paths[name] = path\n        return path.open(\"xb\")\n\n    def file_identity(self, name):\n        path = self.paths[name]\n        before = path.lstat()\n        need(stat.S_ISREG(before.st_mode), \"selected retained ordinary file\")\n        with path.open(\"rb\") as stream:\n            digest = DigestReader(stream)\n            while digest.read(1 << 20):\n                pass\n        after = path.lstat()\n        keys = (\"st_dev\", \"st_ino\", \"st_mode\", \"st_size\", \"st_mtime_ns\", \"st_ctime_ns\", \"st_nlink\")\n        need(all(getattr(before, key) == getattr(after, key) for key in keys)\n             and digest.size == before.st_size, \"complete selected file unchanged during full read\")\n        return dict(bytes=digest.size, sha256=digest.digest.hexdigest())\n\n    def finish(self, name, fact):\n        need(name in self.paths and name not in self.facts\n             and self.file_identity(name) == fact, \"complete disk capture equals exact original member\")\n        self.facts[name] = dict(fact)\n\n    def alias(self, name, original):\n        need(name not in self.paths and original in self.facts,\n             \"selected hardlink has one complete retained source\")\n        path = self.target(name)\n        path.parent.mkdir(parents=True, exist_ok=True)\n        path.hardlink_to(self.paths[original])\n        self.paths[name] = path\n        self.finish(name, self.facts[original])\n\n    def open(self, name):\n        need(name in self.facts, \"complete selected original file is retained\")\n        return self.paths[name].open(\"rb\")\n\n    def __getitem__(self, name):\n        with self.open(name) as stream:\n            raw = stream.read()\n        need(identity(raw) == self.facts[name], \"every selected byte read equals original member\")\n        return raw\n\n    def identities(self):\n        result = {}\n        for name, fact in self.facts.items():\n            need(self.file_identity(name) == fact,\n                 \"entire selected original member rechecked after diagnostic use\")\n            result[name] = dict(fact)\n        return result\n\n\ndef validate_inheritance():\n",
+      "count": 1
+    },
+    {
+      "before": "TRANSPORT_EDITS = [\n    [\n        \"def main():\\n\",\n        \"def main():\\n    inheritance = validate_inheritance()\\n\"\n    ],\n    [\n        \"actual complete2388 HIA source retained by exact digest\",\n        \"actual complete2440 HIA source retained by exact digest\"\n    ],\n    [\n        \"        wanted.update(name for name, row in index.items()\\n                      if name.startswith(NATIVE + \\\"batch-\\\") and row[\\\"kind\\\"] == \\\"file\\\")\\n\",\n        \"        batch_names = sorted({name.split(NATIVE, 1)[1].split(\\\"/\\\", 1)[0]\\n                              for name in index if name.startswith(NATIVE + \\\"batch-\\\")})\\n        need(batch_names, \\\"actual retained native batches exist\\\")\\n        last_batch = NATIVE + batch_names[-1] + \\\"/\\\"\\n        wanted.update(name for name, row in index.items()\\n                      if row[\\\"kind\\\"] == \\\"file\\\" and\\n                      (name.startswith(last_batch) or\\n                       name.startswith(NATIVE + \\\"batch-\\\") and name.rsplit(\\\"/\\\", 1)[-1] in\\n                       (\\\"frames.jsonl\\\", \\\"owner-witnesses.jsonl\\\", \\\"transport.json\\\",\\n                        \\\"requests.frames.bin\\\", \\\"responses.frames.bin\\\")))\\n\"\n    ],\n    [\n        \"all47882 original members visited\",\n        \"all67012 original members visited\"\n    ]\n]",
+      "after": "TRANSPORT_EDITS = [\n    [\n        \"def main():\\n\",\n        \"def main():\\n    inheritance = validate_inheritance()\\n\"\n    ],\n    [\n        \"actual complete2388 HIA source retained by exact digest\",\n        \"actual complete2440 HIA source retained by exact digest\"\n    ],\n    [\n        \"        wanted.update(name for name, row in index.items()\\n                      if name.startswith(NATIVE + \\\"batch-\\\") and row[\\\"kind\\\"] == \\\"file\\\")\\n\",\n        \"        batch_names = sorted({name.split(NATIVE, 1)[1].split(\\\"/\\\", 1)[0]\\n                              for name in index if name.startswith(NATIVE + \\\"batch-\\\")})\\n        need(batch_names, \\\"actual retained native batches exist\\\")\\n        last_batch = NATIVE + batch_names[-1] + \\\"/\\\"\\n        wanted.update(name for name, row in index.items()\\n                      if row[\\\"kind\\\"] == \\\"file\\\" and\\n                      (name.startswith(last_batch) or\\n                       name.startswith(NATIVE + \\\"batch-\\\") and name.rsplit(\\\"/\\\", 1)[-1] in\\n                       (\\\"frames.jsonl\\\", \\\"owner-witnesses.jsonl\\\", \\\"transport.json\\\",\\n                        \\\"requests.frames.bin\\\", \\\"responses.frames.bin\\\")))\\n\"\n    ],\n    [\n        \"all47882 original members visited\",\n        \"all67012 original members visited\"\n    ],\n    [\n        \"    need(not args.output.exists(), \\\"fresh independent diagnostic directory\\\")\\n\",\n        \"    need(not args.output.exists(), \\\"fresh independent diagnostic directory\\\")\\n    args.output.mkdir(parents=True, exist_ok=False)\\n\"\n    ],\n    [\n        \"    selected, seen, regular_hashes, captured_bytes = {}, set(), {}, 0\\n\",\n        \"    selected = SelectedFiles(args.output / \\\"selected\\\")\\n    seen, regular_hashes, captured_bytes = set(), {}, 0\\n\"\n    ],\n    [\n        \"                        chunks = []\\n                        while True:\\n                            chunk = read.read(1 << 20)\\n                            if not chunk:\\n                                break\\n                            if info.name in wanted:\\n                                chunks.append(chunk)\\n                                captured_bytes += len(chunk)\\n                                need(info.size <= 96 << 20 and captured_bytes <= 512 << 20,\\n                                     \\\"bounded selected original evidence\\\")\\n\",\n        \"                        sink = selected.begin(info.name) if info.name in wanted else None\\n                        try:\\n                            while True:\\n                                chunk = read.read(1 << 20)\\n                                if not chunk:\\n                                    break\\n                                if sink is not None:\\n                                    sink.write(chunk)\\n                                    captured_bytes += len(chunk)\\n                                    need(captured_bytes <= TAR[\\\"bytes\\\"],\\n                                         \\\"selected original regular bytes bounded by exact complete TAR extent\\\")\\n                        finally:\\n                            if sink is not None:\\n                                sink.close()\\n\"\n    ],\n    [\n        \"                        if info.name in wanted:\\n                            selected[info.name] = b\\\"\\\".join(chunks)\\n\",\n        \"                        if info.name in wanted:\\n                            selected.finish(info.name, fact)\\n\"\n    ],\n    [\n        \"                selected[name] = selected[at]\\n\",\n        \"                selected.alias(name, at)\\n\"\n    ]\n]",
+      "count": 1
+    },
+    {
+      "before": "    need(not args.output.exists(), \"fresh independent diagnostic directory\")\n",
+      "after": "    need(not args.output.exists(), \"fresh independent diagnostic directory\")\n    args.output.mkdir(parents=True, exist_ok=False)\n",
+      "count": 1
+    },
+    {
+      "before": "    selected, seen, regular_hashes, captured_bytes = {}, set(), {}, 0\n",
+      "after": "    selected = SelectedFiles(args.output / \"selected\")\n    seen, regular_hashes, captured_bytes = set(), {}, 0\n",
+      "count": 1
+    },
+    {
+      "before": "                        chunks = []\n                        while True:\n                            chunk = read.read(1 << 20)\n                            if not chunk:\n                                break\n                            if info.name in wanted:\n                                chunks.append(chunk)\n                                captured_bytes += len(chunk)\n                                need(info.size <= 96 << 20 and captured_bytes <= 512 << 20,\n                                     \"bounded selected original evidence\")\n",
+      "after": "                        sink = selected.begin(info.name) if info.name in wanted else None\n                        try:\n                            while True:\n                                chunk = read.read(1 << 20)\n                                if not chunk:\n                                    break\n                                if sink is not None:\n                                    sink.write(chunk)\n                                    captured_bytes += len(chunk)\n                                    need(captured_bytes <= TAR[\"bytes\"],\n                                         \"selected original regular bytes bounded by exact complete TAR extent\")\n                        finally:\n                            if sink is not None:\n                                sink.close()\n",
+      "count": 1
+    },
+    {
+      "before": "                        if info.name in wanted:\n                            selected[info.name] = b\"\".join(chunks)\n",
+      "after": "                        if info.name in wanted:\n                            selected.finish(info.name, fact)\n",
+      "count": 1
+    },
+    {
+      "before": "                selected[name] = selected[at]\n",
+      "after": "                selected.alias(name, at)\n",
+      "count": 1
+    },
+    {
+      "before": "         and ref_report[\"observations\"] == identity(selected[REFERENCE + \"cases.jsonl.gz\"]),\n",
+      "after": "         and ref_report[\"observations\"] == selected.facts[REFERENCE + \"cases.jsonl.gz\"],\n",
+      "count": 1
+    },
+    {
+      "before": "    with gzip.GzipFile(fileobj=io.BytesIO(selected[REFERENCE + \"cases.jsonl.gz\"]), mode=\"rb\") as stream:\n",
+      "after": "    with selected.open(REFERENCE + \"cases.jsonl.gz\") as packed_reference, \\\n            gzip.GzipFile(fileobj=packed_reference, mode=\"rb\") as stream:\n",
+      "count": 1
+    },
+    {
+      "before": "    args.output.mkdir(parents=True, exist_ok=False)\n    frames_output = args.output / \"decoded-frames\"\n",
+      "after": "    frames_output = args.output / \"decoded-frames\"\n",
+      "count": 1
+    },
+    {
+      "before": "    dump(args.output / \"selected-member-identities.json\",\n         {name: identity(raw) for name, raw in selected.items()})\n",
+      "after": "    selected_identities = selected.identities()\n    dump(args.output / \"selected-member-identities.json\", selected_identities)\n",
+      "count": 1
+    },
+    {
+      "before": "    retained = args.output / \"selected\"\n    for name, raw in selected.items():\n        path = retained.joinpath(*safe(name).parts)\n        path.parent.mkdir(parents=True, exist_ok=True)\n        with path.open(\"xb\") as stream:\n            stream.write(raw)\n",
+      "after": "    need(set(selected_identities) == set(wanted),\n         \"every selected original payload retained on disk through final independent readback\")\n",
+      "count": 1
+    },
+    {
+      "before": "        every_original_member_byte_mode_uid_gid_and_link_verified=True,\n",
+      "after": "        every_original_member_byte_mode_uid_gid_and_link_verified=True,\n        selected_original_files=len(selected_identities), selected_regular_bytes=captured_bytes,\n        selected_payloads_spooled_to_disk=True, complete_selected_payloads_rehashed_after_use=True,\n",
+      "count": 1
+    }
+  ],
+  "workflow_edits": [
+    {
+      "before": "(45230, \"84063123cec168a331f48fc3111a38585385a71f6394a701453c904ea1f46f91\")",
+      "after": "(50602, \"5df65b628779c179ff8c3c12a5a9d791f468aaf80094f3ba9316eb3d3589de48\")",
+      "count": 1
+    }
+  ],
+  "all_12454_frozen_helper_bytes_unchanged": true,
+  "original_transport_bytes": 7361,
+  "current_transport_bytes": 8276,
+  "transport_edits": [
+    [
+      "def main():\n",
+      "def main():\n    inheritance = validate_inheritance()\n"
+    ],
+    [
+      "actual complete2388 HIA source retained by exact digest",
+      "actual complete2440 HIA source retained by exact digest"
+    ],
+    [
+      "        wanted.update(name for name, row in index.items()\n                      if name.startswith(NATIVE + \"batch-\") and row[\"kind\"] == \"file\")\n",
+      "        batch_names = sorted({name.split(NATIVE, 1)[1].split(\"/\", 1)[0]\n                              for name in index if name.startswith(NATIVE + \"batch-\")})\n        need(batch_names, \"actual retained native batches exist\")\n        last_batch = NATIVE + batch_names[-1] + \"/\"\n        wanted.update(name for name, row in index.items()\n                      if row[\"kind\"] == \"file\" and\n                      (name.startswith(last_batch) or\n                       name.startswith(NATIVE + \"batch-\") and name.rsplit(\"/\", 1)[-1] in\n                       (\"frames.jsonl\", \"owner-witnesses.jsonl\", \"transport.json\",\n                        \"requests.frames.bin\", \"responses.frames.bin\")))\n"
+    ],
+    [
+      "all47882 original members visited",
+      "all67012 original members visited"
+    ],
+    [
+      "    need(not args.output.exists(), \"fresh independent diagnostic directory\")\n",
+      "    need(not args.output.exists(), \"fresh independent diagnostic directory\")\n    args.output.mkdir(parents=True, exist_ok=False)\n"
+    ],
+    [
+      "    selected, seen, regular_hashes, captured_bytes = {}, set(), {}, 0\n",
+      "    selected = SelectedFiles(args.output / \"selected\")\n    seen, regular_hashes, captured_bytes = set(), {}, 0\n"
+    ],
+    [
+      "                        chunks = []\n                        while True:\n                            chunk = read.read(1 << 20)\n                            if not chunk:\n                                break\n                            if info.name in wanted:\n                                chunks.append(chunk)\n                                captured_bytes += len(chunk)\n                                need(info.size <= 96 << 20 and captured_bytes <= 512 << 20,\n                                     \"bounded selected original evidence\")\n",
+      "                        sink = selected.begin(info.name) if info.name in wanted else None\n                        try:\n                            while True:\n                                chunk = read.read(1 << 20)\n                                if not chunk:\n                                    break\n                                if sink is not None:\n                                    sink.write(chunk)\n                                    captured_bytes += len(chunk)\n                                    need(captured_bytes <= TAR[\"bytes\"],\n                                         \"selected original regular bytes bounded by exact complete TAR extent\")\n                        finally:\n                            if sink is not None:\n                                sink.close()\n"
+    ],
+    [
+      "                        if info.name in wanted:\n                            selected[info.name] = b\"\".join(chunks)\n",
+      "                        if info.name in wanted:\n                            selected.finish(info.name, fact)\n"
+    ],
+    [
+      "                selected[name] = selected[at]\n",
+      "                selected.alias(name, at)\n"
+    ]
+  ],
+  "original_failure_predicates_unchanged": true,
+  "large_original_selected_files_spooled_without_truncation": true,
+  "native_execution_performed": false
+}

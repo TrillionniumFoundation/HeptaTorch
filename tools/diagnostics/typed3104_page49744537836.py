@@ -75,6 +75,26 @@ TRANSPORT_EDITS = [
     [
         "all47882 original members visited",
         "all67012 original members visited"
+    ],
+    [
+        "    need(not args.output.exists(), \"fresh independent diagnostic directory\")\n",
+        "    need(not args.output.exists(), \"fresh independent diagnostic directory\")\n    args.output.mkdir(parents=True, exist_ok=False)\n"
+    ],
+    [
+        "    selected, seen, regular_hashes, captured_bytes = {}, set(), {}, 0\n",
+        "    selected = SelectedFiles(args.output / \"selected\")\n    seen, regular_hashes, captured_bytes = set(), {}, 0\n"
+    ],
+    [
+        "                        chunks = []\n                        while True:\n                            chunk = read.read(1 << 20)\n                            if not chunk:\n                                break\n                            if info.name in wanted:\n                                chunks.append(chunk)\n                                captured_bytes += len(chunk)\n                                need(info.size <= 96 << 20 and captured_bytes <= 512 << 20,\n                                     \"bounded selected original evidence\")\n",
+        "                        sink = selected.begin(info.name) if info.name in wanted else None\n                        try:\n                            while True:\n                                chunk = read.read(1 << 20)\n                                if not chunk:\n                                    break\n                                if sink is not None:\n                                    sink.write(chunk)\n                                    captured_bytes += len(chunk)\n                                    need(captured_bytes <= TAR[\"bytes\"],\n                                         \"selected original regular bytes bounded by exact complete TAR extent\")\n                        finally:\n                            if sink is not None:\n                                sink.close()\n"
+    ],
+    [
+        "                        if info.name in wanted:\n                            selected[info.name] = b\"\".join(chunks)\n",
+        "                        if info.name in wanted:\n                            selected.finish(info.name, fact)\n"
+    ],
+    [
+        "                selected[name] = selected[at]\n",
+        "                selected.alias(name, at)\n"
     ]
 ]
 
@@ -325,6 +345,76 @@ def canonical(value):
     return json.dumps(value, sort_keys=True, separators=(",", ":"), allow_nan=False).encode()
 
 
+class SelectedFiles:
+    """Keep every selected original byte on disk under its exact archive name."""
+    def __init__(self, root):
+        self.root = root
+        self.root.mkdir(parents=True, exist_ok=False)
+        self.paths, self.facts = {}, {}
+
+    def __iter__(self):
+        return iter(self.facts)
+
+    def __contains__(self, name):
+        return name in self.facts
+
+    def target(self, name):
+        return self.root.joinpath(*safe(name).parts)
+
+    def begin(self, name):
+        need(name not in self.paths, "selected original member written once")
+        path = self.target(name)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        self.paths[name] = path
+        return path.open("xb")
+
+    def file_identity(self, name):
+        path = self.paths[name]
+        before = path.lstat()
+        need(stat.S_ISREG(before.st_mode), "selected retained ordinary file")
+        with path.open("rb") as stream:
+            digest = DigestReader(stream)
+            while digest.read(1 << 20):
+                pass
+        after = path.lstat()
+        keys = ("st_dev", "st_ino", "st_mode", "st_size", "st_mtime_ns", "st_ctime_ns", "st_nlink")
+        need(all(getattr(before, key) == getattr(after, key) for key in keys)
+             and digest.size == before.st_size, "complete selected file unchanged during full read")
+        return dict(bytes=digest.size, sha256=digest.digest.hexdigest())
+
+    def finish(self, name, fact):
+        need(name in self.paths and name not in self.facts
+             and self.file_identity(name) == fact, "complete disk capture equals exact original member")
+        self.facts[name] = dict(fact)
+
+    def alias(self, name, original):
+        need(name not in self.paths and original in self.facts,
+             "selected hardlink has one complete retained source")
+        path = self.target(name)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.hardlink_to(self.paths[original])
+        self.paths[name] = path
+        self.finish(name, self.facts[original])
+
+    def open(self, name):
+        need(name in self.facts, "complete selected original file is retained")
+        return self.paths[name].open("rb")
+
+    def __getitem__(self, name):
+        with self.open(name) as stream:
+            raw = stream.read()
+        need(identity(raw) == self.facts[name], "every selected byte read equals original member")
+        return raw
+
+    def identities(self):
+        result = {}
+        for name, fact in self.facts.items():
+            need(self.file_identity(name) == fact,
+                 "entire selected original member rechecked after diagnostic use")
+            result[name] = dict(fact)
+        return result
+
+
 def validate_inheritance():
     repository = Path(__file__).resolve().parents[2]
     old = (repository / MOTHER).read_bytes()
@@ -432,6 +522,7 @@ def main():
         parser.add_argument("--" + name, type=Path, required=True)
     args = parser.parse_args()
     need(not args.output.exists(), "fresh independent diagnostic directory")
+    args.output.mkdir(parents=True, exist_ok=False)
     before = args.zip.stat()
     need(stat.S_ISREG(before.st_mode) and before.st_size == ARTIFACT["bytes"], "exact original ZIP extent")
     with args.zip.open("rb") as stream:
@@ -445,7 +536,8 @@ def main():
          and metadata["workflow_run"]["id"] == ARTIFACT["run_id"]
          and metadata["workflow_run"]["head_sha"] == ARTIFACT["head_sha"],
          "exact official producer/run/head artifact identity")
-    selected, seen, regular_hashes, captured_bytes = {}, set(), {}, 0
+    selected = SelectedFiles(args.output / "selected")
+    seen, regular_hashes, captured_bytes = set(), {}, 0
     with zipfile.ZipFile(args.zip) as zipped:
         infos = zipped.infolist()
         bundle = {"native-evidence.tar", "manifest.json", "SHA256SUMS", "native-member-readback.json"}
@@ -508,22 +600,26 @@ def main():
                         payload = tar.extractfile(info)
                         need(payload is not None, "whole original file stream")
                         read = DigestReader(payload)
-                        chunks = []
-                        while True:
-                            chunk = read.read(1 << 20)
-                            if not chunk:
-                                break
-                            if info.name in wanted:
-                                chunks.append(chunk)
-                                captured_bytes += len(chunk)
-                                need(info.size <= 96 << 20 and captured_bytes <= 512 << 20,
-                                     "bounded selected original evidence")
+                        sink = selected.begin(info.name) if info.name in wanted else None
+                        try:
+                            while True:
+                                chunk = read.read(1 << 20)
+                                if not chunk:
+                                    break
+                                if sink is not None:
+                                    sink.write(chunk)
+                                    captured_bytes += len(chunk)
+                                    need(captured_bytes <= TAR["bytes"],
+                                         "selected original regular bytes bounded by exact complete TAR extent")
+                        finally:
+                            if sink is not None:
+                                sink.close()
                         fact = dict(bytes=read.size, sha256=read.digest.hexdigest())
                         need(fact == dict(bytes=row["size"], sha256=row["sha256"]),
                              "every original regular file SHA-256 and extent: " + info.name)
                         regular_hashes[info.name] = fact
                         if info.name in wanted:
-                            selected[info.name] = b"".join(chunks)
+                            selected.finish(info.name, fact)
             while stream.read(1 << 20):
                 pass
             need(stream.size == TAR["bytes"] and stream.digest.hexdigest() == TAR["sha256"],
@@ -542,7 +638,7 @@ def main():
                  "every hardlink has exact full resolved content identity")
             if name in wanted:
                 need(at in selected, "selected hardlink payload retained")
-                selected[name] = selected[at]
+                selected.alias(name, at)
         native_readback = zipped.read("native-member-readback.json")
     key = lambda value: (value.st_dev, value.st_ino, value.st_mode, value.st_size,
                          value.st_mtime_ns, value.st_ctime_ns)
@@ -611,10 +707,11 @@ def main():
          and ref_report["cases"] == 3104 and ref_report["population_sha256"] == POPULATION
          and ref_report["actual_torch_executed"] is True and ref_report["native_executed"] is False
          and ref_report["counts"] == dict(success=3104, error=0, backward_success=24832, backward_error=0)
-         and ref_report["observations"] == identity(selected[REFERENCE + "cases.jsonl.gz"]),
+         and ref_report["observations"] == selected.facts[REFERENCE + "cases.jsonl.gz"],
          "complete original actual Torch3104/24832 reference receipt")
     reference_rows, failure_reference, actual_rows = [], None, 0
-    with gzip.GzipFile(fileobj=io.BytesIO(selected[REFERENCE + "cases.jsonl.gz"]), mode="rb") as stream:
+    with selected.open(REFERENCE + "cases.jsonl.gz") as packed_reference, \
+            gzip.GzipFile(fileobj=packed_reference, mode="rb") as stream:
         for number, line in enumerate(stream):
             need(number < 3104 and line.endswith(b"\n") and len(line) <= 128 << 20,
                  "complete bounded original reference row")
@@ -647,7 +744,6 @@ def main():
     need(batch_names == expected_batches and last_batch == NATIVE + expected_batches[-1] + "/"
          and [row["directory"] for row in report["sessions"]] == expected_batches[:-1],
          "all completed native sessions and exact partially completed failure batch")
-    args.output.mkdir(parents=True, exist_ok=False)
     frames_output = args.output / "decoded-frames"
     frames_output.mkdir()
     all_batch_facts = {}
@@ -705,20 +801,16 @@ def main():
     dump(args.output / "failed-case-actual-Torch-observation.json", failure_reference)
     dump(args.output / "completed-native-records.json", completed)
     dump(args.output / "complete-manifest.json", manifest)
-    dump(args.output / "selected-member-identities.json",
-         {name: identity(raw) for name, raw in selected.items()})
+    selected_identities = selected.identities()
+    dump(args.output / "selected-member-identities.json", selected_identities)
     dump(args.output / "complete2440-function-identities.json",
          {name: identity(raw) for name, raw in functions.items()})
     function_dir = args.output / "complete-native-functions"
     function_dir.mkdir()
     for name in policy_names:
         (function_dir / (name + ".hepta")).write_bytes(functions[name])
-    retained = args.output / "selected"
-    for name, raw in selected.items():
-        path = retained.joinpath(*safe(name).parts)
-        path.parent.mkdir(parents=True, exist_ok=True)
-        with path.open("xb") as stream:
-            stream.write(raw)
+    need(set(selected_identities) == set(wanted),
+         "every selected original payload retained on disk through final independent readback")
     (args.output / "original-native-member-readback.json").write_bytes(native_readback)
     result = dict(schema="heptatorch.typed3104.descriptor-page-original-diagnostic.v1",
         status="PASS_COMPLETE_ORIGINAL_TYPED3104_PAGE_FAILURE_READBACK",
@@ -726,6 +818,8 @@ def main():
         original_failure=report["message"], original_supervisor=receipt,
         full_original_members=len(seen), full_original_regular_files=len(regular_hashes),
         every_original_member_byte_mode_uid_gid_and_link_verified=True,
+        selected_original_files=len(selected_identities), selected_regular_bytes=captured_bytes,
+        selected_payloads_spooled_to_disk=True, complete_selected_payloads_rehashed_after_use=True,
         source=identity(source), actual_native=dict(bytes=9187328, sha256=BINARY_SHA),
         actual_functions=len(functions), all3104_actual_reference_rows_read=True,
         actual_reference_backwards=24832, actual_reference_phases=49664,
