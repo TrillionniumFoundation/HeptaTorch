@@ -262,8 +262,8 @@ def qualify(args):
     need(same(report["source_preflight"],checked),"all current complete source predicates retained")
     for path,fact in report["inputs"].items():
         inputs.read(path,fact)
-    retained = sorted(path.relative_to(application).as_posix() for path in application.rglob("*")
-        if path.is_file() and path != application / "report.json" and not path.name.endswith(".tmp"))
+    retained = [path.relative_to(application).as_posix() for path in sorted(application.rglob("*"))
+        if path.is_file() and path != application / "report.json" and not path.name.endswith(".tmp")]
     need(retained == report["complete_retained_artifact_paths"],
          "every original/new source, object, library, child, raw word, map and observation file retained")
     for phase in ("before","after"):

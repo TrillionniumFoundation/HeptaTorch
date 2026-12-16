@@ -17,7 +17,7 @@ BUILD = ROOT / "tools/current_runtime/public_dtype_argument_runtime_v1/build.py"
 BRIDGE = ROOT / "tools/public_dtype_bridge_v1/bridge.py"
 FILES = ("parent.py","cases.py","caller.c","loader.py","controls.py","capture.py",
          "compare.py","readback.py","host_adapter.py","check.py")
-LEDGER_SHA = "04af8b84237f7742a4cf0ed3bed2850e1f3553fd8936a9b00f2f800936af350a"
+LEDGER_SHA = "d13c9a0419de49c8e229b0f216ba2e2ca82f1695c682ec94d1fa0db29e342ff7"
 
 
 def need(ok, reason):
