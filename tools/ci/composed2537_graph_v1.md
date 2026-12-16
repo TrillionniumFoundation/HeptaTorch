@@ -39,3 +39,29 @@ The complete control-only qualification is published separately in
 `tests/rankn_extensions_autograd_v4/controls-result-v1.json`. The presence of this
 runner and its plan does not itself assert numerical execution. The default
 runtime and full PyTorch completion status remain unchanged.
+
+## Hosted execution and complete evidence parts
+
+`.github/workflows/hia-composed2537-graphs.yml` executes the remaining original
+chain1032, direct2088 and layout112 populations in three independent hosted jobs.
+Each job reconstructs the pinned HIA toolchain and complete build ancestry,
+cold-builds the exact2537 image, and collects its own complete actual reference.
+The already completed local version60 qualification is recorded in
+`tests/rankn_extensions_autograd_v4/version60-result-v1.json`; it is not repeated
+by this hosted matrix.
+
+Every job first packs its complete original evidence paths and modes in the
+fully read-back PAX archive. `split_evidence_v1.py` then divides that exact archive
+into at most eight raw pieces of at most 96 MiB each, checks each piece and the
+complete ordered reassembly, and preserves the original member index,
+verification and common split manifest in every part. Each part is uploaded as
+its own artifact. The workflow preserves the complete original archive if
+preparing the part transport fails. Packing and transport never add numerical
+qualification.
+
+`composed2537-graph-preflight-v1.json` records checked shell syntax, the three
+matrix populations, all eight upload branches, and an actual execution of the
+workflow's split-and-output step on a small original PAX fixture. The independent
+fixture also rejected five corrupt or over-limit inputs while retaining all
+originals. Successful job reports and the subsequent complete artifact readback
+are required to close the hosted populations.
