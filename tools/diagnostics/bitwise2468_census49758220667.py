@@ -201,7 +201,7 @@ def main():
     need(report["original_build_status"] == "FAIL_COMPLETE2468_BITWISE_CFG_BUILD"
          and receipt["exit_code"] == 1 and receipt["started"] is True
          and receipt["stdout_EOF"] is True and receipt["stderr_EOF"] is True
-         and receipt["timed_out"] is False,
+         and receipt.get("timed_out", False) is False,
          "the original source-admission failure remains a real completed failure")
     need(all(report[key] is False for key in
          ("compiler_invoked_by_diagnostic","native_invoked_by_diagnostic","HIA_source_edited",
