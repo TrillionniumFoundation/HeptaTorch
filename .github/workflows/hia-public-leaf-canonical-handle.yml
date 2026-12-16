@@ -1,0 +1,179 @@
+name: Compare canonical public leaf handles on two fresh complete2440 cold pairs
+on:
+  push:
+    branches:
+      - main
+      - hia/continuation-20261215
+    paths:
+      - .github/workflows/hia-public-leaf-canonical-handle.yml
+      - tools/current_runtime/public_leaf_canonical_handle_v1/**
+      - tests/public_leaf_canonical_handle_v1/**
+      - reports/public_leaf_canonical_handle_v1/candidate2440.hepta
+      - reports/f32_factory_explicit_modes_v1/original2440.hepta
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hia-public-leaf-canonical-handle-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  paired-canonical-leaf2440:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    env:
+      PYTHONDONTWRITEBYTECODE: "1"
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Check out complete constructor and fixed native build tools
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+          filter: blob:none
+          sparse-checkout: |
+            tools
+            tests
+            compatibility
+            validation
+            .github/workflows
+            reports/f32_factory_explicit_modes_v1
+            reports/f32_factory_mode_transport_v1
+            reports/public_leaf_canonical_handle_v1
+
+      - name: Check out the exact HIA compiler source
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: f33d8da316de8fdf27b504371f1a5310997ff548
+          path: .toolchain/hepta
+          persist-credentials: false
+          fetch-depth: 1
+          filter: blob:none
+          sparse-checkout: |
+            hepta
+            tools
+            examples/hia_bootstrap
+            docs
+
+      - name: Verify all exact paired sources and replay complete source inverses
+        run: |
+          set -euo pipefail
+          leaf_root="$RUNNER_TEMP/hia-public-leaf-canonical-handle"
+          mkdir -p "$leaf_root"
+          python3.12 -I -S -B - <<'PY'
+          import ast, hashlib
+          from pathlib import Path
+          pins = {"tools/current_runtime/integrated_is_set_to1317_v1/partition_portable.py":{"bytes":6372,"sha256":"ecade981c0a02e9f4588a8491e84da01d9b8a2a674372b53a9b64461caea52de"},"tools/current_runtime/integrated_is_set_to1317_v1/build_portable.py":{"bytes":18770,"sha256":"6515caba66bbe7fd7c69573f25a0161603ceb8bb4209c829118e07c85645fead"},"tools/current_runtime/integrated_is_set_to1317_v1/rng03.hepta":{"bytes":23515,"sha256":"7c32981c916bc277e16221cce1c3dd2381ce0018642e21b20836d861cf585865"},"tools/current_runtime/integrated_is_set_to1317_v1/owners.hepta":{"bytes":19708,"sha256":"eaa78a22dd04e10a534c02257a8f196e3bc6f721b86e6cd41fbea1f09f0bee1e"},"tools/current_runtime/linker_input32_v1/portable.py":{"bytes":18771,"sha256":"ce3a497d236630c1d819158bba6bf8831afe14c84460ae5b31382018cbc0d21a"},"tools/current_runtime/linker_image16_v1/portable.py":{"bytes":3844,"sha256":"2e7ab60d526a2f201af23ab7f7ea1486c2f971b23cb75f7aeb2692219988171d"},"tools/current_runtime/linker_image16_v1/native-lock.json":{"bytes":1029,"sha256":"90d5519167fe7b80102fd1cb36024d53a926f415b8b0154754f0a9014d98ec38"},"tools/stack_budget/inspect_stack.py":{"bytes":4962,"sha256":"71b72260014417db72ffcebd80c86543e257c80d76cdd6c878b41feaa117cf92"},"tools/current_runtime/public_leaf_canonical_handle_v1/compose.py":{"bytes":10773,"sha256":"cb35defe0d2926719255deb0699402a3430ca64e59219c03e0358da5cf600f95"},"tools/current_runtime/public_leaf_canonical_handle_v1/source-edits.json":{"bytes":28465,"sha256":"428851e9c096d15551438f1003a7fb83f5d92b7f77d7cf9dd5d30fcefa62452c"},"tools/current_runtime/public_leaf_canonical_handle_v1/leaf_enable.hepta":{"bytes":1590,"sha256":"d276b12b6394866333f1031572d235fadabfab341c527f916f9623e09fe7f4cb"},"tools/current_runtime/public_leaf_canonical_handle_v1/build.py":{"bytes":18237,"sha256":"0802d0b58b2e85844a570bd727c8cb3900f32bc4e58c203f1994be5cc9ed154a"},"tools/current_runtime/public_leaf_canonical_handle_v1/build-edits.json":{"bytes":75206,"sha256":"4e4e891345906c6c57a7ddc039a9ae619b29244d8278b6fb0d3b984b2c196253"},"tools/current_runtime/public_leaf_canonical_handle_v1/archive.py":{"bytes":5133,"sha256":"9bd9faab21d0c67062ed59de76f45372e766ac46f7c0e7e03817836afcd1c06b"},"tools/current_runtime/public_leaf_canonical_handle_v1/archive-edits.json":{"bytes":7889,"sha256":"2fe638e810ff57471aeecb7803b661d079a23b314b10c38d47ea5d2fb5181bbc"},"tests/public_leaf_canonical_handle_v1/common.py":{"bytes":6961,"sha256":"88a50503bdc7c8e224d932347b695557f57d982c33a0c9d02e83205903ba7777"},"tests/public_leaf_canonical_handle_v1/cases.py":{"bytes":15756,"sha256":"94328eeea291cfc8288dc902eb32f946af41a32b06ee10cc4f8cbbb75af46e1a"},"tests/public_leaf_canonical_handle_v1/admission.py":{"bytes":21402,"sha256":"3279294f6c4dc2f0850ffc8b6ac4053f2afe30df73fa234638eb9faaef735af7"},"tests/public_leaf_canonical_handle_v1/native.py":{"bytes":11236,"sha256":"cb34bfb4b6eab3fef2211875cfb6efab786552c5e05a31790eebfafefeb9fc05"},"tests/public_leaf_canonical_handle_v1/replay.py":{"bytes":14717,"sha256":"40be96dc740b5a3b029d8d81ef00b21c632b9306e81c47d9819a71f8abbecf0e"},"tests/public_leaf_canonical_handle_v1/helper-edits.json":{"bytes":35485,"sha256":"b91f66d74a439323ea8a0644e1c71cbff5b18a8ab418de82cbcbf74307f13c91"},"tests/differentiable_view_native_review/protocol.py":{"bytes":4215,"sha256":"7a30d7bca140e3a4cc9d63a3e6930b92d2ffd60ad4503895419d8a63e67c8bd9"},"tests/differentiable_view_native_review/owner_client.py":{"bytes":9780,"sha256":"dee3e4cb25ee1e5e06513e2f33478fbe274d9510ce2aaab9525815c72312946b"},"tests/rankn_views/owner_cas.py":{"bytes":3583,"sha256":"7399f07c393af45599670e59d6aa2aaa755743a489f36e022e65157c20dcb68b"},"tests/rankn_clone_fill_v1/physical.py":{"bytes":2360,"sha256":"b94d0c9eedabe175795365d49a72ec51631e19335009d40da3a055ea262652d4"},"tests/rankn_views/observer.py":{"bytes":13429,"sha256":"8af3e34c5612c7663446b378952912f98735b151099928ae8b0f373bbbec2881"},"tests/rankn_tensor/observer.py":{"bytes":6156,"sha256":"59ef9fee5d6cede4f5a42c3bba69fd017d80c208f7037fdd6b4e4933dc244547"},"tools/current_runtime/f32_factory_mode_transport_v1/build.py":{"bytes":18269,"sha256":"0456ddba2cc56aaef71527f5fd422372520fa83137fd465b44e24bf426cbfd7a"},"tools/current_runtime/f32_factory_explicit_modes_v1/archive.py":{"bytes":5023,"sha256":"4f9385afd5254cc2bea60f23752b450a937f4d1736e94a30d7f8c33bda8fd9a5"},".github/workflows/hia-f32-factory-mode-transport.yml":{"bytes":17527,"sha256":"b21e7416b5cb9c91ae03f3b607c00f1bdc183f5cd7111e49e7a915f780393620"},"reports/f32_factory_explicit_modes_v1/original2440.hepta":{"bytes":7567571,"sha256":"c335cab06305999c256f3dc69bb75bcdb61d8e4cceaf84765aa754a4e7f7fc9e"},"reports/public_leaf_canonical_handle_v1/candidate2440.hepta":{"bytes":7567779,"sha256":"56eb22d233e4d5da359a7fc218612d0d2d5c78284f4026f5c62b6185897c497e"},"tests/typed_triangle_initial_page_v1/native.py":{"bytes":11399,"sha256":"ae27451387ec7c0cb5741a83e06b787ca57e1381fdeba3ce3a59dc1fe7bbda54"},"tests/rankn_triangle_autograd_v1/replay.py":{"bytes":12558,"sha256":"8eced79baaec0f4c015d25d5d23446d8322d1ca89147117a75c90e2e96888945"},"tests/public_leaf_canonical_handle_v1/check.py":{"bytes":14495,"sha256":"beb61f51b9a0a1e204fd1c47c9c4d8304c181cfe3d85f05098e59842f149e6af"}}
+          for relative, expected in pins.items():
+              raw = Path(relative).read_bytes()
+              assert dict(bytes=len(raw), sha256=hashlib.sha256(raw).hexdigest()) == expected, relative
+              if relative.endswith(".py"):
+                  ast.parse(raw, filename=relative)
+                  compile(raw, relative, "exec", dont_inherit=True, optimize=0)
+          print("PASS_ALL_COMPLETE_PAIRED_PRODUCER_BYTES")
+          PY
+          python3.12 -I -S -B tests/public_leaf_canonical_handle_v1/check.py \
+            --output "$leaf_root/source-preflight.json"
+
+      - name: Reproduce the fixed native compiler and separately pinned image16 linker
+        run: |
+          set -euo pipefail
+          factory_root="$RUNNER_TEMP/hia-public-leaf-canonical-handle"
+          python3.12 -I -S -B tools/current_runtime/rankn_toolchain/bootstrap.py \
+            --upstream "$GITHUB_WORKSPACE/.toolchain/hepta" --output "$factory_root/toolchain"
+          python3.12 -I -S -B tools/current_runtime/linker_image16_v1/build.py \
+            --upstream "$GITHUB_WORKSPACE/.toolchain/hepta" \
+            --stack-build "$factory_root/toolchain/hepta-stack-budget" --output "$factory_root/linker16"
+
+      - name: Cold-build every complete original2440 unit twice
+        run: |
+          set -euo pipefail
+          leaf_root="$RUNNER_TEMP/hia-public-leaf-canonical-handle"
+          python3.12 -I -S -B tools/current_runtime/public_leaf_canonical_handle_v1/build.py \
+            --profile 2440 --side parent \
+            --parent reports/f32_factory_explicit_modes_v1/original2440.hepta \
+            --compiler "$leaf_root/toolchain/hepta-stack-budget/native/stack-module-compiler" \
+            --linker "$leaf_root/linker16/generator-session-linker-image16" \
+            --output "$leaf_root/parent-build"
+
+      - name: Cold-build every complete corrected2440 unit twice
+        run: |
+          set -euo pipefail
+          leaf_root="$RUNNER_TEMP/hia-public-leaf-canonical-handle"
+          python3.12 -I -S -B tools/current_runtime/public_leaf_canonical_handle_v1/build.py \
+            --profile 2440 --side candidate \
+            --parent reports/f32_factory_explicit_modes_v1/original2440.hepta \
+            --compiler "$leaf_root/toolchain/hepta-stack-budget/native/stack-module-compiler" \
+            --linker "$leaf_root/linker16/generator-session-linker-image16" \
+            --output "$leaf_root/candidate-build"
+
+      - name: Execute both actual images against the identical public leaf contract
+        run: |
+          set -euo pipefail
+          leaf_root="$RUNNER_TEMP/hia-public-leaf-canonical-handle"
+          python3.12 -I -S -B tests/public_leaf_canonical_handle_v1/native.py \
+            --parent-build "$leaf_root/parent-build" --candidate-build "$leaf_root/candidate-build" \
+            --preflight "$leaf_root/source-preflight.json" --output "$leaf_root/native"
+
+      - name: Independently replay every whole paired frame Owner and cold product
+        run: |
+          set -euo pipefail
+          leaf_root="$RUNNER_TEMP/hia-public-leaf-canonical-handle"
+          python3.12 -I -S -B tests/public_leaf_canonical_handle_v1/replay.py \
+            --native "$leaf_root/native" \
+            --parent-build "$leaf_root/parent-build" --candidate-build "$leaf_root/candidate-build" \
+            --preflight "$leaf_root/source-preflight.json" --output "$leaf_root/complete-paired-final.json"
+
+      - name: Require the complete actual paired result and independent final replay
+        run: |
+          set -euo pipefail
+          python3.12 -I -S -B - <<'PY'
+          import json, os
+          from pathlib import Path
+          root = Path(os.environ["RUNNER_TEMP"]) / "hia-public-leaf-canonical-handle"
+          final = json.loads((root / "complete-paired-final.json").read_bytes())
+          assert final["schema"] == "heptatorch.public-leaf-canonical-handle.paired-final.v1"
+          assert final["status"] == "PASS_COMPLETE_ACTUAL_PAIRED_LEAF_CONTRACT_AND_PURE_REPLAY"
+          assert final["qualification_scope"] == "complete_fixed2440_leaf_return_contract_only"
+          paired = final["paired_contract"]
+          assert paired["actual_native_children"] == 2 and paired["primary_cases"] == 320
+          assert paired["fixed_admission_controls"] == 32
+          assert paired["parent_contract_passes"] == 60 and paired["parent_contract_counterexamples"] == 100
+          assert paired["candidate_contract_passes"] == 160 and paired["candidate_contract_counterexamples"] == 0
+          assert paired["parent_counterexamples_reclassified_as_pass"] is False
+          proof = final["complete_admission"]
+          assert proof["complete_objects_read"] == 176 and proof["native_compile_link_processes"] == 180
+          assert proof["unchanged_source_and_object_units"] == 43
+          assert proof["changed_source_and_object_units"] == ["hiapublicleafcanonical_19"]
+          assert set(final["complete_raw_replays"]) == set(proof["sides"]) == {"parent", "candidate"}
+          assert all(final[key] is False for key in
+              ("native_executed_by_reader", "Torch_executed_by_reader",
+               "parent_counterexamples_reclassified_as_pass", "historical_failed_run_reclassified",
+               "full_typed3104_executed", "general_public_leaf_qualification", "runtime_qualified"))
+          assert final["public_qualification"] == "HOLD"
+          print(json.dumps(dict(status=final["status"], **paired, runtime_qualified=False,
+                                public_qualification="HOLD"), sort_keys=True))
+          PY
+
+      - name: Preserve and reread every complete paired artifact byte
+        if: always()
+        run: |
+          set -euo pipefail
+          python3.12 -I -S -B tools/current_runtime/public_leaf_canonical_handle_v1/archive.py \
+            --root "$RUNNER_TEMP/hia-public-leaf-canonical-handle" \
+            --output "$RUNNER_TEMP/hia-public-leaf-canonical-handle-archive"
+
+      - name: Upload all four cold images actual paired frames and pure readback
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: public-leaf-canonical2440-paired-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/hia-public-leaf-canonical-handle-archive
+          if-no-files-found: error
+          compression-level: 6
+          retention-days: 14

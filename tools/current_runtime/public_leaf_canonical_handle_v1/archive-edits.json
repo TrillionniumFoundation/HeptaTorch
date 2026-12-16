@@ -1,0 +1,69 @@
+{
+  "schema": "heptatorch.public-leaf-canonical-handle.archive-source-inverse.v1",
+  "original_path": "tools/current_runtime/f32_factory_explicit_modes_v1/archive.py",
+  "current_path": "tools/current_runtime/public_leaf_canonical_handle_v1/archive.py",
+  "original_git_blob": "193337ebd69167344cb77b57dff2ec60293079e1",
+  "original": {
+    "bytes": 5023,
+    "sha256": "4f9385afd5254cc2bea60f23752b450a937f4d1736e94a30d7f8c33bda8fd9a5"
+  },
+  "derived": {
+    "bytes": 5133,
+    "sha256": "9bd9faab21d0c67062ed59de76f45372e766ac46f7c0e7e03817836afcd1c06b"
+  },
+  "original_text": "#!/usr/bin/env python3\n\"\"\"Preserve complete build output and reread every archived member.\"\"\"\nimport argparse\nimport hashlib\nimport json\nimport os\nfrom pathlib import Path\nimport stat\nimport tarfile\n\n\ndef need(ok, reason):\n    if not ok:\n        raise ValueError(reason)\n\n\ndef identity(path):\n    before = path.stat()\n    digest, length = hashlib.sha256(), 0\n    with path.open(\"rb\") as stream:\n        for block in iter(lambda: stream.read(1 << 20), b\"\"):\n            digest.update(block)\n            length += len(block)\n    after = path.stat()\n    need(all(getattr(before, key) == getattr(after, key)\n             for key in (\"st_dev\", \"st_ino\", \"st_size\", \"st_mtime_ns\", \"st_ctime_ns\")),\n         \"file changed during whole read\")\n    return dict(bytes=length, sha256=digest.hexdigest())\n\n\ndef main():\n    parser = argparse.ArgumentParser(description=__doc__)\n    parser.add_argument(\"--root\", type=Path, required=True)\n    parser.add_argument(\"--output\", type=Path, required=True)\n    args = parser.parse_args()\n    root, destination = args.root.resolve(strict=True), args.output.absolute()\n    need(root.is_dir() and destination == destination.resolve() and not destination.exists(),\n         \"existing root and fresh canonical archive destination\")\n    need(destination != root and root not in destination.parents,\n         \"archive output is outside the original build tree\")\n    destination.mkdir(parents=True)\n    entries = {}\n    for path in sorted(root.rglob(\"*\")):\n        name = path.relative_to(root).as_posix()\n        before = path.lstat()\n        if stat.S_ISDIR(before.st_mode):\n            entries[name] = dict(kind=\"directory\", mode=stat.S_IMODE(before.st_mode))\n        elif stat.S_ISLNK(before.st_mode):\n            entries[name] = dict(kind=\"symlink\", mode=stat.S_IMODE(before.st_mode),\n                                 target=os.readlink(path))\n        else:\n            need(stat.S_ISREG(before.st_mode), \"ordinary file: \" + name)\n            entries[name] = dict(kind=\"file\", mode=stat.S_IMODE(before.st_mode), **identity(path))\n    archive = destination / \"complete-build.tar\"\n    with tarfile.open(archive, \"w\", format=tarfile.PAX_FORMAT, dereference=False) as bundle:\n        for name in entries:\n            bundle.inodes.clear()\n            bundle.add(root / name, arcname=name, recursive=False)\n    seen = set()\n    with tarfile.open(archive, \"r:\") as bundle:\n        for member in bundle:\n            name = member.name.rstrip(\"/\") if member.isdir() else member.name\n            need(name in entries and name not in seen, \"complete unique member: \" + name)\n            seen.add(name)\n            expected = entries[name]\n            need(member.mode == expected[\"mode\"], \"exact original mode: \" + name)\n            if expected[\"kind\"] == \"directory\":\n                need(member.isdir(), \"directory type\")\n            elif expected[\"kind\"] == \"symlink\":\n                need(member.issym() and member.linkname == expected[\"target\"], \"symlink type and target\")\n            else:\n                need(member.isfile() and member.size == expected[\"bytes\"], \"regular full file\")\n                digest, length = hashlib.sha256(), 0\n                with bundle.extractfile(member) as stream:\n                    for block in iter(lambda: stream.read(1 << 20), b\"\"):\n                        digest.update(block)\n                        length += len(block)\n                need(dict(bytes=length, sha256=digest.hexdigest()) ==\n                     {key: expected[key] for key in (\"bytes\", \"sha256\")}, \"all archived file bytes: \" + name)\n    need(seen == set(entries), \"all original members retained exactly once\")\n    for name, expected in entries.items():\n        path = root / name\n        need(stat.S_IMODE(path.lstat().st_mode) == expected[\"mode\"], \"original mode unchanged\")\n        if expected[\"kind\"] == \"file\":\n            need(not path.is_symlink() and identity(path) ==\n                 {key: expected[key] for key in (\"bytes\", \"sha256\")}, \"all original file bytes unchanged\")\n        elif expected[\"kind\"] == \"symlink\":\n            need(path.is_symlink() and os.readlink(path) == expected[\"target\"], \"original symlink unchanged\")\n        else:\n            need(path.is_dir() and not path.is_symlink(), \"original directory unchanged\")\n    need({path.relative_to(root).as_posix() for path in root.rglob(\"*\")} == set(entries),\n         \"whole original inventory unchanged\")\n    report = dict(schema=\"heptatorch.f32-explicit-modes.complete-build-archive.v1\",\n        status=\"PASS_COMPLETE_BUILD_ARCHIVE_MEMBER_BYTES\", members=entries,\n        original_root=str(root), archive=identity(archive),\n        original_files_unchanged=True, native_runtime_executed=False, numerical_qualification=False)\n    (destination / \"manifest.json\").write_text(json.dumps(report, sort_keys=True, indent=2) + \"\\n\")\n    print(json.dumps(dict(status=report[\"status\"], complete_members=len(entries),\n                          archive=report[\"archive\"]), sort_keys=True))\n\n\nif __name__ == \"__main__\":\n    main()\n",
+  "edits": [
+    {
+      "before": "schema=\"heptatorch.f32-explicit-modes.complete-build-archive.v1\"",
+      "after": "schema=\"heptatorch.public-leaf-canonical-handle.complete-paired-archive.v1\"",
+      "count": 1
+    },
+    {
+      "before": "        original_files_unchanged=True, native_runtime_executed=False, numerical_qualification=False)",
+      "after": "        original_files_unchanged=True, archive_writer_native_executed=False,\n        archived_native_reports_not_reclassified=True, numerical_qualification=False,\n        public_qualification=\"HOLD\")",
+      "count": 1
+    }
+  ],
+  "complete_inverse": [
+    {
+      "before": "schema=\"heptatorch.f32-explicit-modes.complete-build-archive.v1\"",
+      "after": "schema=\"heptatorch.public-leaf-canonical-handle.complete-paired-archive.v1\"",
+      "count": 1,
+      "positions_before": [
+        4427
+      ],
+      "positions_after": [
+        4427
+      ],
+      "input": {
+        "bytes": 5023,
+        "sha256": "4f9385afd5254cc2bea60f23752b450a937f4d1736e94a30d7f8c33bda8fd9a5"
+      },
+      "output": {
+        "bytes": 5034,
+        "sha256": "415f8c5980cfebebad06abd5b6605996124be86a3f871621de7fa13eb1044cbc"
+      }
+    },
+    {
+      "before": "        original_files_unchanged=True, native_runtime_executed=False, numerical_qualification=False)",
+      "after": "        original_files_unchanged=True, archive_writer_native_executed=False,\n        archived_native_reports_not_reclassified=True, numerical_qualification=False,\n        public_qualification=\"HOLD\")",
+      "count": 1,
+      "positions_before": [
+        4640
+      ],
+      "positions_after": [
+        4640
+      ],
+      "input": {
+        "bytes": 5034,
+        "sha256": "415f8c5980cfebebad06abd5b6605996124be86a3f871621de7fa13eb1044cbc"
+      },
+      "output": {
+        "bytes": 5133,
+        "sha256": "9bd9faab21d0c67062ed59de76f45372e766ac46f7c0e7e03817836afcd1c06b"
+      }
+    }
+  ],
+  "complete_archive_walk_write_reread_mode_inventory_predicates_unchanged": true,
+  "host_only": true
+}
