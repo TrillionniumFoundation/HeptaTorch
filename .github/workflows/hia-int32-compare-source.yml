@@ -1,0 +1,56 @@
+{
+  "name": "Native Int32 six comparisons complete original source inverses",
+  "on": {
+    "push": {
+      "branches": [
+        "main",
+        "hia/continuation-20261215"
+      ],
+      "paths": [
+        ".github/workflows/hia-int32-compare-source.yml",
+        "tools/current_runtime/rankn_int32_compare_v1/**"
+      ]
+    },
+    "workflow_dispatch": {}
+  },
+  "permissions": {
+    "contents": "read"
+  },
+  "concurrency": {
+    "group": "hia-int32-compare-source-${{ github.ref }}",
+    "cancel-in-progress": false
+  },
+  "jobs": {
+    "source-inverses": {
+      "runs-on": "ubuntu-24.04",
+      "timeout-minutes": 20,
+      "steps": [
+        {
+          "name": "Check out complete comparison sources and original unary and layout dependencies",
+          "uses": "actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803",
+          "with": {
+            "persist-credentials": false,
+            "fetch-depth": 1,
+            "filter": "blob:none",
+            "sparse-checkout": "tools/current_runtime\n.github/workflows"
+          }
+        },
+        {
+          "name": "Parse every new Python source and execute complete original inverses and all source controls",
+          "run": "set -euo pipefail\npython3.12 -I -S -B - <<'PY'\nimport ast\nimport hashlib\nfrom pathlib import Path\npins = {\n    \"tools/current_runtime/rankn_int32_compare_v1/kernels.hepta\": \"fa646523bf0cac28e01161a0948c0a4a856bee47fe9b6bf31c73786be8f82097\",\n    \"tools/current_runtime/rankn_int32_compare_v1/command.hepta\": \"b2f79542c62b9ad2e0b5f7dd841f652868bb41a3134cf61914ad35d656510263\",\n    \"tools/current_runtime/rankn_int32_compare_v1/source-edits.json\": \"24cbd1872d52bad87015084cc68ae572da424a6f48b53780c83d07c40451d12d\",\n    \"tools/current_runtime/rankn_int32_compare_v1/patch.py\": \"0beb86f328997ec2156ebe507ee422920092572d88d4456402fd15f339702c26\",\n    \"tools/current_runtime/rankn_int32_compare_v1/README.md\": \"f86549d1099b26a72504b8b5d0fc43c17e54fe36615d63e48580c3c7288785c5\",\n    \"tools/current_runtime/rankn_int32_compare_v1/PROTOCOL.md\": \"852d9f6e7bb01b525058e088e4e5d14500586a182ef55f0bebb65fb6152e7005\"\n}\nassert len(pins) == 6\nfor name, expected in pins.items():\n    path = Path(name)\n    assert path.is_file() and not path.is_symlink() and path.stat().st_nlink == 1\n    raw = path.read_bytes()\n    assert hashlib.sha256(raw).hexdigest() == expected, name\n    if path.suffix == \".py\":\n        ast.parse(raw, filename=name)\n        compile(raw, name, \"exec\", dont_inherit=True, optimize=0)\nPY\npython3.12 -I -S -B tools/current_runtime/rankn_int32_compare_v1/patch.py --output \"$RUNNER_TEMP/hia-int32-compare-source/source.json\"\npython3.12 -I -S -B - \"$RUNNER_TEMP/hia-int32-compare-source/source.json\" <<'PY'\nimport hashlib\nimport json\nfrom pathlib import Path\nimport sys\nr = json.loads(Path(sys.argv[1]).read_bytes())\nassert r[\"schema\"] == \"heptatorch.int32-compare.static-source.v1\"\nassert r[\"status\"] == \"PASS_COMPLETE_INT32_COMPARE_SOURCE_INVERSES\"\nassert r[\"parent_functions\"] == 2440 and r[\"functions\"] == 2444\nassert r[\"parent_profile\"] == \"nestedint32publicadacquire_2440\"\nassert r[\"whole_original_function_inverses\"] == 4 and r[\"complete_original_I64_bodies\"] == 12\nassert r[\"complete_existing_layout_and_constructor_bodies\"] == 7\nassert r[\"existing_four_byte_available_inverse\"] and r[\"fixed_parent_helpers\"] == 19\nassert r[\"rejected_source_control_count\"] == len(r[\"rejected_source_controls\"]) == 9\nassert r[\"added_functions\"] == [\"rankn_int32_compare_combine\", \"rankn_int32_compare_fill\",\n                              \"rankn_int32_compare_tensor\", \"rankn_int32_compare_dispatch\"]\nassert r[\"changed_functions\"] == [\"rankn_i64_compare_command\"] and r[\"new_opcodes\"] == []\nprior = r[\"complete_prior_unary_source\"]\nassert prior[\"status\"] == \"PASS_COMPLETE_INT32_UNARY_SOURCE_INVERSES\"\nassert prior[\"rejected_source_control_count\"] == 7\nassert prior[\"whole_original_function_inverses\"] == 5\nassert prior[\"existing_four_byte_helper_inverses\"] == 3\nassert r[\"old_I64_math_and_layout_unchanged\"] and r[\"complete_parent_reconstruction_required\"]\nassert r[\"source_only\"] and not r[\"parent_reconstructed_by_this_patch\"]\nassert not any(r[k] for k in (\"native_executed\", \"actual_Torch_executed\",\n                             \"runtime_qualified\", \"full_pytorch_rewrite_complete\"))\nfor path, fact in r[\"inputs\"].items():\n    raw = Path(path).read_bytes()\n    assert dict(bytes=len(raw), sha256=hashlib.sha256(raw).hexdigest()) == fact, path\nprint(r[\"status\"], \"original-I6412/layout7/helpers19/new-source-controls9/old-unary-controls7\")\nPY\n"
+        },
+        {
+          "name": "Retain the complete source-only preflight receipt",
+          "if": "always()",
+          "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "with": {
+            "name": "hia-int32-compare-source-${{ github.run_id }}-${{ github.run_attempt }}",
+            "path": "${{ runner.temp }}/hia-int32-compare-source",
+            "if-no-files-found": "error",
+            "retention-days": 14
+          }
+        }
+      ]
+    }
+  }
+}
