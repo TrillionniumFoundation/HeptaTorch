@@ -1,0 +1,273 @@
+name: Pure retained clone2413 original5850 and resource24 recovery
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, hia/continuation-20261215]
+    paths:
+      - 'tests/clone2413_original5850_readback_v1/**'
+      - '.github/workflows/hia-clone2413-original5850-readback.yml'
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: clone5850-retained-readback-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  complete-retained-readback:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    env:
+      PYTHONDONTWRITEBYTECODE: "1"
+      OMP_NUM_THREADS: "1"
+      MKL_NUM_THREADS: "1"
+      OPENBLAS_NUM_THREADS: "1"
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Check out the current pure consumer
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /tests/clone2413_original5850_readback_v1/
+            /.github/workflows/hia-clone2413-original5850-readback.yml
+
+      - name: Bind every current source and stage the complete consumer outside both original trees
+        run: |
+          set -euo pipefail
+          python3.12 -I -S -B - "$GITHUB_WORKSPACE" "$RUNNER_TEMP/hia-clone5850-current-consumer" <<'PY'
+          import ast
+          import hashlib
+          import json
+          from pathlib import Path
+          import sys
+          root, output = (Path(value).resolve() for value in sys.argv[1:])
+          assert not output.exists() and not output.is_relative_to(root)
+          assert not output.is_relative_to(Path("/home/runner/work/_temp/hia-clone2413-triangle-resources"))
+          fixed = {
+              "archive.py": {
+                  "bytes": 16228,
+                  "sha256": "71352d603aaf6d4ade2671b6219b33700faac83414fffd0a99a3482b93d45dc1"
+              },
+              "predicates.py": {
+                  "bytes": 10041,
+                  "sha256": "61878df4df968fa6969812c17e4477628003ff23f18eb7e4d1bb2ee4eeaf17f2"
+              },
+              "source-edits.json": {
+                  "bytes": 9703,
+                  "sha256": "114dc2a6468ce2fda9379a3a1922a0da91d198fd56c8d463c8e59931ff92dc3d"
+              },
+              "sources.py": {
+                  "bytes": 17591,
+                  "sha256": "6b24e0883bda98ebab66ab259eb4d0fbf7d85d0056b99c923823ec199db8cc67"
+              },
+              "api.py": {
+                  "bytes": 17163,
+                  "sha256": "78ae28adcee56044e584f6f205ad88b45ffcba7acc5b3d6587364968b72f0b16"
+              },
+              "negative.py": {
+                  "bytes": 1434,
+                  "sha256": "d47f4efcc0e582186e71da136ce115b9afd91ac5d7aaa81f1cfb073a1f98447e"
+              },
+              "forward.py": {
+                  "bytes": 1447,
+                  "sha256": "fb7ca2edba93782a9534191659c4340183e2226fc50359f8c8990c550becdcf1"
+              },
+              "autograd.py": {
+                  "bytes": 1453,
+                  "sha256": "a3c072fc6bdabc53e89ee1395d9967bd9f6bf682fee521f85c1484ce9e7fe062"
+              },
+              "join.py": {
+                  "bytes": 1361,
+                  "sha256": "b37d2d78afbe5f00245e7736f47654f65bb20d115b8dedc5f3a43b2dfdf4e575"
+              },
+              "check.py": {
+                  "bytes": 4458,
+                  "sha256": "7af92755712ef4deb0abc457de11cf8bc9732e9e2b1164ba5bdee5b26beb4b1c"
+              },
+              "read.py": {
+                  "bytes": 10409,
+                  "sha256": "c7bff40354cbb49765f8eca901e84538fde7a3bbdebfb79c4a4ff03c4221cece"
+              },
+              "README.md": {
+                  "bytes": 5197,
+                  "sha256": "3b47d0e75eb84f4dee5c444d584f167694eed8fc32ed7139d29f72c242b4bf83"
+              }
+          }
+          source = root / "tests/clone2413_original5850_readback_v1"
+          assert {path.name for path in source.iterdir()} == set(fixed)
+          output.mkdir()
+          for name, expected in fixed.items():
+              path = source / name
+              assert path.is_file() and not path.is_symlink()
+              raw = path.read_bytes()
+              assert len(raw) == expected["bytes"]
+              assert hashlib.sha256(raw).hexdigest() == expected["sha256"]
+              if name.endswith(".py"):
+                  compile(ast.parse(raw), str(path), "exec", dont_inherit=True, optimize=0)
+              (output / name).write_bytes(raw)
+              assert path.read_bytes() == raw == (output / name).read_bytes()
+          original = root / ".github/workflows/hia-clone2413-original5850-readback.yml"
+          raw = original.read_bytes()
+          (output / "workflow.yml").write_bytes(raw)
+          assert original.read_bytes() == (output / "workflow.yml").read_bytes() == raw
+          print(json.dumps(dict(status="PASS_COMPLETE_CURRENT_CLONE5850_CONSUMER_SOURCES",
+              complete_package_files=len(fixed)+1, native_executed=False, Torch_executed=False), sort_keys=True))
+          PY
+
+      - name: Restore the exact original producer checkout and original sparse selection
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: 3dea3b6685d8b2f0cb7af0806266e84fc163eedf
+          persist-credentials: false
+          fetch-depth: 1
+          filter: blob:none
+          sparse-checkout-cone-mode: true
+          sparse-checkout: |
+            tools
+            tests
+            compatibility
+            validation
+            .github/workflows
+            reports/clone2413_triangle_v1
+            reports/clone2413_triangle_autograd_v1
+            reports/clone2413_triangle_qualification_v1
+            reports/capacity2409_triangle_autograd_v1/diagnostic49687143762
+
+      - name: Restore the same pinned original HIA source for complete read-only source inverses
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: f33d8da316de8fdf27b504371f1a5310997ff548
+          path: .toolchain/hepta
+          persist-credentials: false
+          fetch-depth: 1
+          filter: blob:none
+          sparse-checkout: |
+            hepta
+            tools
+            examples/hia_bootstrap
+            docs
+
+      - name: Reproduce all four whole source inverses and actual CodeType replacement refusals
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = 3dea3b6685d8b2f0cb7af0806266e84fc163eedf
+          python3.12 -I -S -B "$RUNNER_TEMP/hia-clone5850-current-consumer/check.py" \
+            --output "$RUNNER_TEMP/hia-clone5850-readback-results"
+
+      - name: Download only the exact official failed-producer artifact and complete metadata
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir "$RUNNER_TEMP/hia-clone5850-retained-input"
+          gh api repos/TrillionniumFoundation/HeptaTorch/actions/artifacts/16967703480 \
+            > "$RUNNER_TEMP/hia-clone5850-retained-input/metadata.json"
+          python3.12 -I -S -B - "$RUNNER_TEMP/hia-clone5850-retained-input/metadata.json" <<'PY'
+          import json
+          from pathlib import Path
+          import sys
+          row = json.loads(Path(sys.argv[1]).read_bytes())
+          assert row["id"] == 16967703480 and row["size_in_bytes"] == 2501254249
+          assert row["digest"] == "sha256:fa5dcf024452774254c0dbc8357de5daf59050e4003b668f1e64e23ba8ac223f"
+          assert row["workflow_run"]["id"] == 49713170190
+          assert row["workflow_run"]["head_sha"] == "3dea3b6685d8b2f0cb7af0806266e84fc163eedf"
+          assert row["expired"] is False
+          PY
+          gh api repos/TrillionniumFoundation/HeptaTorch/actions/artifacts/16967703480/zip \
+            > "$RUNNER_TEMP/hia-clone5850-retained-input/original-artifact.zip"
+
+      - name: Restore all188962 members and finish complete5850 custody qualifiers and the real pure gradient rejection
+        run: |
+          set -euo pipefail
+          python3.12 -I -S -B "$RUNNER_TEMP/hia-clone5850-current-consumer/read.py" \
+            --zip "$RUNNER_TEMP/hia-clone5850-retained-input/original-artifact.zip" \
+            --metadata "$RUNNER_TEMP/hia-clone5850-retained-input/metadata.json" \
+            --output "$RUNNER_TEMP/hia-clone5850-readback-results"
+
+      - name: Require the complete original join and preserved failed-producer identity
+        run: |
+          set -euo pipefail
+          python3.12 -I -S -B - "$RUNNER_TEMP/hia-clone5850-readback-results" <<'PY'
+          import hashlib
+          import json
+          from pathlib import Path
+          import sys
+          root = Path(sys.argv[1]).resolve(strict=True)
+          row = json.loads((root / "report.json").read_bytes())
+          join = json.loads((root / "complete-original5850-resource24.json").read_bytes())
+          assert row["status"] == "PASS_COMPLETE_RETAINED_CLONE2413_ORIGINAL5850_AND_RESOURCE24"
+          assert join["status"] == "PASS_RECOVERED_CLONE2413_COMPLETE_ORIGINAL5850_AND_RESOURCE24"
+          assert (row["actual_original_inputs"], row["actual_original_backward_comparisons"],
+                  row["actual_original_native_sessions"], row["actual_original_resource_sessions"]) == (5850, 3624, 210, 24)
+          assert row["original_producer_run"] == join["original_producer_run"] == 49713170190
+          assert row["original_producer_conclusion"] == join["original_producer_conclusion"] == "failure"
+          assert row["original_failure_reclassified"] is join["original_producer_failure_reclassified"] is False
+          assert row["actual_native_execution"] is row["actual_Torch_execution"] is row["compiler_executed"] is False
+          assert row["original_reports_rewritten"] is row["any_other_image_qualification_transferred"] is False
+          assert row["current_pure_processes_completed"] == len(row["stages"]) == 6
+          assert [stage["name"] for stage in row["stages"]] == [
+              "forward-custody", "autograd-custody", "gradient-control", "forward", "autograd", "join"]
+          assert all(stage["timeout_seconds"] == 2400 for stage in row["stages"])
+          assert row["new_gradient_reader_inner_timeout_seconds"] == 1800
+          assert row["new_gradient_reader_outer_timeout_seconds"] == 2400
+          assert row["original_native_resource_limits"] == [20 << 20, 128 << 20]
+          assert row["all_bound_complete_inputs_unchanged"] is row["current_sources_archive_and_metadata_unchanged"] is True
+          assert row["complete_original_after"]["members"] == 188962
+          assert row["complete_original_after"]["every_original_member_unchanged"] is True
+          assert row["complete_original_after"]["every_original_hardlink_preserved"] is True
+          assert row["complete_original_after"]["original_mode_and_mtime_ns_restored"] is True
+          control = json.loads((root / "gradient-control/report.json").read_bytes())
+          assert control["status"] == "PASS_CHANGED_GRADIENT_REJECTED" and control["reader_exit_code"] == 1
+          assert control["expected_stderr_fragment"] == "all raw-owner, graph, gradient and numerical observations replay exactly"
+          assert control["original_evidence_unchanged"] is control["other_private_files_unchanged"] is True
+          assert control["native_executed"] is control["torch_executed"] is False
+          assert join["original_resource_limits_and_populations_unchanged"] is True
+          assert join["full_reference_and_raw_Owner_and_saved_count_and_gradient_controls_completed"] is True
+          assert join["same_complete_native_image_and_two_cold_builds_bound"] is True
+          assert join["full_Owner_clone_and_original_rollback_predicates_preserved"] is True
+          assert join["source_sha256"] == "74b4dbd2960db22d76bccaff91a7997281e6a7583a41d2905e0d9657012eada9"
+          assert join["native_sha256"] == "ef8ef6ae13780a6c6bb8d38d20e8941e3a2b84f1eccbd03cc4bb8c98a646e01b"
+          assert row["whole_pytorch_rewrite_complete"] is False
+          print(json.dumps(dict(status=row["status"], original_run_conclusion="failure",
+              actual_original_inputs=5850, actual_original_backward_comparisons=3624,
+              actual_original_native_sessions=210, actual_original_resource_sessions=24,
+              new_pure_consumer_processes=6, native_or_Torch_executed=False,
+              complete_owner_bytes_read=join["complete_owner_bytes_read"],
+              numerical=join["numerical"], resources=join["resources"]), sort_keys=True))
+          PY
+
+      - name: Preserve all current sources and complete new success or failure evidence
+        if: always()
+        id: evidence
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: clone5850-retained-complete-readback-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/hia-clone5850-current-consumer
+            ${{ runner.temp }}/hia-clone5850-readback-results
+            ${{ runner.temp }}/hia-clone5850-retained-input/metadata.json
+          if-no-files-found: error
+          include-hidden-files: true
+          compression-level: 6
+          retention-days: 14
+
+      - name: Retain the actual finalized new artifact identity
+        if: always()
+        env:
+          ARTIFACT_ID: ${{ steps.evidence.outputs.artifact-id }}
+          ARTIFACT_DIGEST: ${{ steps.evidence.outputs.artifact-digest }}
+        run: |
+          set -euo pipefail
+          test -n "$ARTIFACT_ID"
+          test -n "$ARTIFACT_DIGEST"
+          printf 'Clone5850 retained readback artifact %s, SHA-256 %s. Original run49713170190 remains failure.\n' "$ARTIFACT_ID" "$ARTIFACT_DIGEST" >> "$GITHUB_STEP_SUMMARY"
