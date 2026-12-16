@@ -18,9 +18,13 @@ on the CLI-built2506 executable.
 argument vectors, stdout, stderr, timeout state, elapsed time and exit status.
 It changes no original case, numerical, ownership, provenance or resource
 predicate. Every failure keeps its original process streams and partial output.
-The workflow uploads all retained outputs, including the official wheel, cold
-build ancestry and raw observations. The installed reference prefix is omitted
-from that artifact; full installation retention is not claimed.
+The workflow packs all retained outputs, including the official wheel, cold
+build ancestry and raw observations, into a PAX tar archive. Complete byte,
+mode, path and symlink-target readback and gzip CRC verification precede upload.
+This preserves original Linux names, including the colons in clone resource
+logs that GitHub's direct file uploader rejects. No original evidence file is
+renamed or omitted to satisfy that uploader. The installed reference prefix is
+omitted from the archive; full installation retention is not claimed.
 
 `--plan` checks the supplied complete source/ELF identities and prints all
 selected commands without creating an output tree, launching Torch or executing

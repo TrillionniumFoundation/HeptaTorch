@@ -6,6 +6,7 @@ on:
     paths:
       - .github/workflows/hia-composed2506.yml
       - tools/ci/composed2506_v1.py
+      - tools/ci/package_evidence_v1.py
       - tools/current_runtime/rankn_extensions_v4/build.py
       - tools/current_runtime/rankn_clone_composed_v1/compose.py
       - tools/current_runtime/rankn_clone_composed_v1/source-lock.json
@@ -158,15 +159,20 @@ jobs:
             --wheel "${wheels[0]}" \
             --reference-lock "$GITHUB_WORKSPACE/build/strict-oracle.lock" \
             --output "$RUNNER_TEMP/hia2506/gates"
-      - name: Preserve every process stream, cold product and raw observation
+      - name: Pack and verify every original Linux evidence path and mode
+        if: always()
+        run: |
+          python3.12 -I -S -B tools/ci/package_evidence_v1.py \
+            --root "$RUNNER_TEMP/hia2506" \
+            --exclude oracle \
+            --output "$RUNNER_TEMP/hia2506-artifact/evidence.tar.gz"
+      - name: Preserve the complete verified archive and its manifest
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: hia-composed2506-${{ matrix.group }}-${{ github.run_id }}-${{ github.run_attempt }}
-          path: |
-            ${{ runner.temp }}/hia2506
-            !${{ runner.temp }}/hia2506/oracle
+          path: ${{ runner.temp }}/hia2506-artifact
           if-no-files-found: error
           include-hidden-files: true
-          compression-level: 6
+          compression-level: 0
           retention-days: 14
