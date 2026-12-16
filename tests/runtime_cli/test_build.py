@@ -45,7 +45,7 @@ class RuntimeCLITest(unittest.TestCase):
         self.assertFalse(Path(value["output"]).exists())
         return value
 
-    def test_listing_has_no_implicit_default_or_new_image_claim(self):
+    def test_listing_has_explicit_profiles_and_recorded_image_identities(self):
         before = sorted(self.directory.iterdir())
         result = self.run_cli("--list")
         self.assertEqual(result.returncode, 0, result.stderr)
@@ -54,8 +54,9 @@ class RuntimeCLITest(unittest.TestCase):
         self.assertEqual([p["name"] for p in value["profiles"]],
                          ["common2019", "current2322", "strided2398", "chain2414"])
         self.assertEqual([p["functions"] for p in value["profiles"]], [2019, 2322, 2398, 2414])
-        self.assertIsNone(value["profiles"][-1]["native_sha256"])
-        self.assertFalse(value["profiles"][-1]["native_identity_recorded"])
+        self.assertEqual(value["profiles"][-1]["native_sha256"],
+                         "862c6a44dcf6797e2dbba84ad310c10bdcae0b79001d7c1609498c6b319f7a80")
+        self.assertTrue(value["profiles"][-1]["native_identity_recorded"])
         self.assertEqual(sorted(self.directory.iterdir()), before)
 
     def test_source_only_from_unrelated_directory(self):

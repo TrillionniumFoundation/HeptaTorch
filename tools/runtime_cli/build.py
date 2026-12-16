@@ -95,7 +95,8 @@ PROFILES = {
             "chain2414", "tools/current_runtime/rankn_strided_chained_autograd_fix_v1/build.py",
             "Bounded chained F32 strided graph lifetime repair candidate.",
             2414, "140cd0bc26e87a1a740aa3d4707cfd4c018ecd0a90ed821a2114cbedf7307dc7",
-            None, "PASS_STRIDED_CHAINED_AUTOGRAD_FIX_PAIRED_COLD_BUILD_ONLY", True, 1800,
+            "862c6a44dcf6797e2dbba84ad310c10bdcae0b79001d7c1609498c6b319f7a80",
+            "PASS_STRIDED_CHAINED_AUTOGRAD_FIX_PAIRED_COLD_BUILD_ONLY", True, 1800,
             2409, "ac218a0df6566a5c494a69177b67f2ba8577a3afc87cf0de744500f639d0396e",
         ),
     )

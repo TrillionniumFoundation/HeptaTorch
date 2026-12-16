@@ -26,13 +26,13 @@ parent identities, tool hashes and output paths:
 python3.12 -I -S -B tools/runtime_cli/build.py --list
 ```
 
-Function counts identify these source compositions, not a PyTorch coverage
-percentage. The chain2414 source identity is fixed, but this registry has no
-independently recorded expected executable hash for it. Its `native_sha256` is
-therefore `null`. A successful chain build must still reproduce both native
-products and bind them to its original complete build report; the launcher
-reports their actual hash without modifying the registry or claiming numerical
-qualification.
+Function counts identify these source compositions; they do not measure
+PyTorch API coverage. A complete local reconstruction of the historical
+ancestry and two cold chain2414 builds produced the same 136 products in each
+build. The registered executable SHA-256 is
+`862c6a44dcf6797e2dbba84ad310c10bdcae0b79001d7c1609498c6b319f7a80`.
+The launcher checks this identity and the original complete build report.
+Numerical and graph-lifetime qualification remains a separate execution gate.
 
 ## Plan before building
 
