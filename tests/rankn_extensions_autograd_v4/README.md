@@ -43,9 +43,19 @@ counts are never merged into the 3,292 numerical cases.
 `preflight-v1.json` records an actual complete admission of the independently cold
 built cumulative CLI image and successful import/inverse checks for all eight
 native/replay profiles plus the separate controls. That admission took59.86seconds
-and produced a4,022,114-byte full build proof. No native numerical population was
-executed by this preflight. Complete same-image native execution and raw replay
-remain required before any graph population is qualified on2537.
+and produced a 4,022,114-byte full build proof. No native numerical population was
+executed by this preflight.
+
+`controls-result-v1.json` records a new actual same-image execution and complete
+pure replay of the separate protocol controls: 39 frames, 49 Owner observations,
+22 rollback frames and 34,252,176 complete logical Owner bytes. All public
+intermediate handles and Owners were reclaimed. The outer process exited 0 with
+complete streams and empty stderr. All 197 bound producer files and both complete
+build admissions were unchanged. These controls do not qualify the numerical
+graph populations or allocation failure behavior.
+
+Complete same-image native execution and raw replay remain required before any
+of the four graph populations is qualified on2537.
 
 The runtime remains an explicit Linux x86-64 CPU profile. This profile does not
 change the default runtime or close the full PyTorch rewrite.
