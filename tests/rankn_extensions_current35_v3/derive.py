@@ -80,6 +80,18 @@ def derive(name):
              "the whole current contract with freshly regenerated16/97 read-only closures", 1)
         edit(b"b'new[\"units\"] == 44'", b"b'new[\"units\"] == 45'",
              "actual unit count only on the derived side of the original full verifier inverse", 1)
+    elif name == "adapter":
+        edit(b'len(admitted["units"]) == 44', b'len(admitted["units"]) == 45',
+             "the actual45-unit build in the complete original binding body", 1)
+        edit(b"all44 freshly compiled native units", b"all45 freshly compiled native units",
+             "actual bound unit-count diagnostic", 1)
+        edit(b"built = dict(admitted, units=44, units_planned=44,",
+             b"built = dict(admitted, units=45, units_planned=45,",
+             "propagate the actual45-unit count to all original downstream predicates", 1)
+        edit(b"b\"FUNCTIONS, UNITS = 2506, 44\"", b"b\"FUNCTIONS, UNITS = 2506, 45\"",
+             "actual unit dimension in the derived complete original report admission", 1)
+        edit(b"b'contract[\"units\"] == 44'", b"b'contract[\"units\"] == 45'",
+             "actual unit dimension in the derived original source-contract reader", 1)
     elif name == "supervise":
         edit(previous.CHECKER_SHA.encode(), CHECKER_SHA.encode(),
              "the complete nine-stage build and paired2414 ancestry rechecker", 1)

@@ -31,9 +31,19 @@ binds 92 added functions and 16 changed original functions. The read-only 2434
 repair remains an explicit unchanged intermediate stage. The selected final
 aggregate is the one built through the unified `extensions2506` CLI profile.
 
-The source-only profile and actual-contract preflight has passed. A fresh
-Current35 execution and subsequent raw replay/control reports are still
-required to qualify this exact image; prior images do not supply that result.
+The first complete attempt stopped before any Torch or native numerical case:
+its full 45-unit before/after build proofs passed, while the inherited binding
+still required 44 units. `first-attempt-v1.json` preserves that refusal and its
+original source-only preflight. The explicit profile derivation now updates all
+five remaining unit-count sites in the binding, source reader and report
+admission; every original byte remains recoverable through the full inverse.
+
+`preflight-v2.json` records execution of the corrected binding against the real
+45-unit build and its complete preserved build proof, followed by the original
+source-contract reader. It rechecks 6,511 complete inputs and the actual 16/97
+closures. This verifies admission dimensions only. A fresh Current35 execution
+and subsequent raw replay/control reports are still required to qualify this
+exact image; the failed first attempt and prior runtime images supply no PASS.
 
 ## Execution
 
