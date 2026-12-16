@@ -1,0 +1,296 @@
+name: Qualify complete720 F32 lifetimes on the explicit default factory-mode image
+on:
+  push:
+    branches:
+      - main
+      - hia/continuation-20261215
+    paths:
+      - .github/workflows/hia-f32-explicit-factory-default720.yml
+      - tools/current_runtime/f32_factory_explicit_modes_v1/**
+      - tests/f32_explicit_factory_modes_v1/**
+      - reports/f32_factory_explicit_modes_v1/qualification-workflow-edits.json
+      - reports/f32_factory_explicit_modes_v1/original2440.hepta
+      - reports/f32_factory_explicit_modes_v1/complete-candidate2452.hepta
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hia-f32-explicit-factory-default720-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  complete-default720:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    env:
+      PYTHONDONTWRITEBYTECODE: "1"
+      ATEN_CPU_CAPABILITY: avx2
+      OMP_NUM_THREADS: "1"
+      MKL_NUM_THREADS: "1"
+      OPENBLAS_NUM_THREADS: "1"
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Check out complete constructor and fixed native build tools
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+          filter: blob:none
+          sparse-checkout: |
+            tools
+            tests
+            compatibility
+            validation
+            .github/workflows
+            reports
+
+      - name: Check out the exact HIA compiler source
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: f33d8da316de8fdf27b504371f1a5310997ff548
+          path: .toolchain/hepta
+          persist-credentials: false
+          fetch-depth: 1
+          filter: blob:none
+          sparse-checkout: |
+            hepta
+            tools
+            examples/hia_bootstrap
+            docs
+
+      - name: Execute every source inverse before the native bootstrap
+        run: |
+          set -euo pipefail
+          python3.12 -I -S -B - <<'PY'
+          import ast, hashlib
+          from pathlib import Path
+          pins = {"tools/current_runtime/integrated_is_set_to1317_v1/partition_portable.py":{"bytes":6372,"sha256":"ecade981c0a02e9f4588a8491e84da01d9b8a2a674372b53a9b64461caea52de"},"tools/current_runtime/integrated_is_set_to1317_v1/build_portable.py":{"bytes":18770,"sha256":"6515caba66bbe7fd7c69573f25a0161603ceb8bb4209c829118e07c85645fead"},"tools/current_runtime/integrated_is_set_to1317_v1/rng03.hepta":{"bytes":23515,"sha256":"7c32981c916bc277e16221cce1c3dd2381ce0018642e21b20836d861cf585865"},"tools/current_runtime/integrated_is_set_to1317_v1/owners.hepta":{"bytes":19708,"sha256":"eaa78a22dd04e10a534c02257a8f196e3bc6f721b86e6cd41fbea1f09f0bee1e"},"tools/current_runtime/linker_input32_v1/portable.py":{"bytes":18771,"sha256":"ce3a497d236630c1d819158bba6bf8831afe14c84460ae5b31382018cbc0d21a"},"tools/current_runtime/linker_image16_v1/portable.py":{"bytes":3844,"sha256":"2e7ab60d526a2f201af23ab7f7ea1486c2f971b23cb75f7aeb2692219988171d"},"tools/current_runtime/f32_factory_explicit_modes_v1/compose.py":{"bytes":32042,"sha256":"2b37939c63b875b545bdd1a918b0b25a74bc64b995164bce4fe69ce9806aa4a5"},"tools/current_runtime/f32_factory_explicit_modes_v1/changes.hepta":{"bytes":86837,"sha256":"6acfdee62ed171c5b9ef1684c677d12215f9be09262a32717db90041c5349d22"},"tools/current_runtime/f32_factory_explicit_modes_v1/source-edits.json":{"bytes":794263,"sha256":"f89e90790ca2c2fa333b3de916f34944efb1036ca9991e4ada5dd16f401e03a1"},"tools/current_runtime/linker_image16_v1/native-lock.json":{"bytes":1029,"sha256":"90d5519167fe7b80102fd1cb36024d53a926f415b8b0154754f0a9014d98ec38"},"tools/stack_budget/inspect_stack.py":{"bytes":4962,"sha256":"71b72260014417db72ffcebd80c86543e257c80d76cdd6c878b41feaa117cf92"},"tools/current_runtime/f32_factory_explicit_modes_v1/build.py":{"bytes":14815,"sha256":"677f7161ce08e8cda0ee6677daacff49ba3431b84553bdde07f50c6d7c93e646"},"tools/current_runtime/f32_factory_explicit_modes_v1/archive.py":{"bytes":5023,"sha256":"4f9385afd5254cc2bea60f23752b450a937f4d1736e94a30d7f8c33bda8fd9a5"},"reports/f32_factory_explicit_modes_v1/original2440.hepta":{"bytes":7567571,"sha256":"c335cab06305999c256f3dc69bb75bcdb61d8e4cceaf84765aa754a4e7f7fc9e"},"reports/f32_factory_explicit_modes_v1/complete-candidate2452.hepta":{"bytes":7653654,"sha256":"8383f0c7d5ce8d3075f41dc0ab4414ab8dd575b3367dbbe71ddb48bf3f87f3cd"}}
+          for relative, expected in pins.items():
+              raw = Path(relative).read_bytes()
+              assert dict(bytes=len(raw), sha256=hashlib.sha256(raw).hexdigest()) == expected, relative
+              if relative.endswith(".py"):
+                  ast.parse(raw, filename=relative)
+                  compile(raw, relative, "exec", dont_inherit=True, optimize=0)
+          print("PASS_COMPLETE_FIXED_F32_MODE_BUILD_INPUTS")
+          PY
+          factory_root="$RUNNER_TEMP/hia-f32-explicit-factory-default720"
+          mkdir -p "$factory_root"
+          python3.12 -I -S -B tools/current_runtime/f32_factory_explicit_modes_v1/compose.py \
+            --parent reports/f32_factory_explicit_modes_v1/original2440.hepta \
+            --rng tools/current_runtime/integrated_is_set_to1317_v1/rng03.hepta \
+            --owners tools/current_runtime/integrated_is_set_to1317_v1/owners.hepta \
+            --output "$factory_root/source-check"
+          cmp reports/f32_factory_explicit_modes_v1/complete-candidate2452.hepta "$factory_root/source-check/aggregate.hepta"
+
+      - name: Bind all complete lifecycle sources and original runtime predicates before execution
+        run: |
+          set -euo pipefail
+          python3.12 -I -S -B - <<'PY'
+          import ast, hashlib, importlib.util, json, os
+          from pathlib import Path
+          root = Path(os.environ["RUNNER_TEMP"]) / "hia-f32-explicit-factory-default720"
+          evidence = root / "evidence"
+          evidence.mkdir(parents=True, exist_ok=False)
+          pins = {"tests/f32_explicit_factory_modes_v1/admission.py":{"bytes":28127,"sha256":"8f8c20d1819aca13ee444a470e613e86fd27e45b5f37fbff43395ee57322bead"},"tests/f32_explicit_factory_modes_v1/native.py":{"bytes":8596,"sha256":"f7c3be83e039ebf079ddfbbc8ad51b80ab5545b9270cf292ba36d5856cccf615"},"tests/f32_explicit_factory_modes_v1/replay.py":{"bytes":9863,"sha256":"aa3fc8ea30428a6bc3742c8caeb04a4187c0d5e8f4ee6806594b89940b2d1045"},"tests/f32_explicit_factory_modes_v1/negative.py":{"bytes":4521,"sha256":"a466978d1690d58ac24624a2b3cca3520e4fdff743519ad511123f35ff33dc07"},"tests/f32_explicit_factory_modes_v1/collect.py":{"bytes":6954,"sha256":"b8755a4ea48bbe7a3b1c9049ca7b6d420f184c79c9eee576d90a0281fbcd3473"},"tests/f32_explicit_factory_modes_v1/reference_custody.py":{"bytes":10846,"sha256":"b4353a5df4832b8accaa9623fca7c29e6e8d19846e1d9e22420bad9f2ebe6bdd"},"tests/f32_explicit_factory_modes_v1/launch.py":{"bytes":5407,"sha256":"c7bba94a4855bfe4cff3c673c0fae858e4fc3d2677b30e557ba11b08ee42d7b3"},"tests/f32_explicit_factory_modes_v1/qualify.py":{"bytes":27236,"sha256":"a92996b839f7bdcdab93600be83c29c0da9c73d1d73fb007b9aafb8bf297f904"},"tests/f32_explicit_factory_modes_v1/qualification-edits.json":{"bytes":16443,"sha256":"71df8c43315031419ba6a7e819c12d4588587612611c912985ac42ae093839c6"},"tests/f32_explicit_factory_modes_v1/cases.py":{"bytes":5649,"sha256":"49d8e8a8abd6017f6fa0c3c94158948187f185e74c063d0eed389bab4d9b7242"},"tests/f32_explicit_factory_modes_v1/reference.py":{"bytes":23229,"sha256":"bf288824e3ccf3b02ad96fdb30d1c61f47d377f99bfb21df65336875ca28abaa"},"tests/f32_explicit_factory_modes_v1/reference_rows.py":{"bytes":26700,"sha256":"2c33e8d83b23e2a0a777e35550659b78875b3d8ec0dac376daab6487c196d765"},"tests/f32_explicit_factory_modes_v1/reference-edits.json":{"bytes":81622,"sha256":"eb85b531a84655720479ab8f84f6382b679a03f2417672eb2df80dda69a8169f"},"tools/strict_private_reference_v1/prepare.py":{"bytes":8270,"sha256":"e70dc60dd3d210965db2f912f9a9fe653a844bc41ac28ab629acf94b354a292d"},"tools/strict_private_reference_v1/dependencies.py":{"bytes":8480,"sha256":"e30f36a815b25bf96c54fee4b5cde19fc9151aa129c2b2c47388433471ba1e6c"},"tests/rankn_float_copysign_v1/reference_environment.py":{"bytes":7644,"sha256":"04e5f8c06065128f8900708a37ad68c7b027632e937e6ed9b3a1b83541c9d5c1"}}
+          snapshots = evidence / "qualification-source"
+          snapshots.mkdir()
+          for relative, expected in pins.items():
+              raw = Path(relative).read_bytes()
+              assert dict(bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest()) == expected, relative
+              if relative.endswith(".py"):
+                  ast.parse(raw,filename=str(Path(relative).resolve()))
+              else:
+                  json.loads(raw)
+              target = snapshots / relative
+              target.parent.mkdir(parents=True,exist_ok=True)
+              target.write_bytes(raw)
+              assert target.read_bytes() == raw
+          parent_path = Path(".github/workflows/hia-f32-factory-explicit-modes.yml")
+          current_path = Path(".github/workflows/hia-f32-explicit-factory-default720.yml")
+          ledger_path = Path("reports/f32_factory_explicit_modes_v1/qualification-workflow-edits.json")
+          original, current, ledger_raw = parent_path.read_bytes(), current_path.read_bytes(), ledger_path.read_bytes()
+          assert dict(bytes=len(original),sha256=hashlib.sha256(original).hexdigest()) == dict(
+              bytes=9127,sha256="fcc614da5e03062866c6927d43e87882f416e8f673581517ecaae007b6378433")
+          ledger = json.loads(ledger_raw)
+          assert ledger["schema"] == "heptatorch.f32-explicit-factory-default.workflow-source-inverse.v1"
+          assert ledger["original_path"] == parent_path.as_posix() and ledger["current_path"] == current_path.as_posix()
+          assert ledger["original_text"].encode() == original
+          forward = original
+          for edit in ledger["edits"]:
+              before, after, count = edit["before"].encode(), edit["after"].encode(), edit["count"]
+              assert before and after and before != after and type(count) is int and count > 0
+              assert forward.count(before) == count
+              forward = forward.replace(before,after)
+          assert forward == current
+          inverse = current
+          for edit in reversed(ledger["edits"]):
+              before, after, count = edit["before"].encode(), edit["after"].encode(), edit["count"]
+              assert inverse.count(after) == count
+              inverse = inverse.replace(after,before)
+          assert inverse == original
+          for source,raw in ((parent_path,original),(current_path,current),(ledger_path,ledger_raw)):
+              target = snapshots / source
+              target.parent.mkdir(parents=True,exist_ok=True)
+              target.write_bytes(raw)
+              assert target.read_bytes() == source.read_bytes() == raw
+          path = Path("tests/f32_explicit_factory_modes_v1/admission.py").resolve()
+          spec = importlib.util.spec_from_file_location("complete_f32_default_source_admission",path)
+          admission = importlib.util.module_from_spec(spec)
+          spec.loader.exec_module(admission)
+          proof = admission.frozen_source_inverses()
+          actual = {}
+          for name in ("admission.py","native.py","replay.py","negative.py","collect.py","reference_custody.py","launch.py","qualify.py"):
+              relative = "tests/f32_explicit_factory_modes_v1/" + name
+              module = admission.load(Path(relative).resolve(),"complete_default_source_"+name.replace(".","_"),pins[relative]["sha256"])
+              actual[name] = admission.derivation.assert_actual_module(module)
+          def definitions(path):
+              text = path.read_text()
+              return {node.name:ast.get_source_segment(text,node) for node in ast.parse(text).body
+                      if isinstance(node,(ast.FunctionDef,ast.ClassDef))}
+          old = definitions(Path("tests/acquire2440_f32_public_ad_lifecycle_v4/qualify.py"))
+          new = definitions(Path("tests/f32_explicit_factory_modes_v1/qualify.py"))
+          for name in ("complete_inventory","workspace_phase_census"):
+              assert old[name] == new[name]
+          for relative,expected in pins.items():
+              raw = Path(relative).read_bytes()
+              assert dict(bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest()) == expected
+              assert (snapshots / relative).read_bytes() == raw
+          report = dict(status="PASS_COMPLETE_EXPLICIT_FACTORY_DEFAULT720_SOURCE_ONLY",
+              complete_sources=pins, complete_source_inverses=proof, complete_actual_CodeTypes=actual,
+              native_executed=False,Torch_executed=False,public_qualification="HOLD")
+          (evidence/"qualification-source-preflight.json").write_text(json.dumps(report,sort_keys=True,indent=2)+"\n")
+          print(json.dumps(dict(status=report["status"],complete_sources=len(pins),complete_modules=len(actual),
+                               native_executed=False,Torch_executed=False),sort_keys=True))
+          PY
+
+      - name: Reproduce the fixed native compiler and separately pinned image16 linker
+        run: |
+          set -euo pipefail
+          factory_root="$RUNNER_TEMP/hia-f32-explicit-factory-default720"
+          python3.12 -I -S -B tools/current_runtime/rankn_toolchain/bootstrap.py \
+            --upstream "$GITHUB_WORKSPACE/.toolchain/hepta" --output "$factory_root/toolchain"
+          python3.12 -I -S -B tools/current_runtime/linker_image16_v1/build.py \
+            --upstream "$GITHUB_WORKSPACE/.toolchain/hepta" \
+            --stack-build "$factory_root/toolchain/hepta-stack-budget" --output "$factory_root/linker16"
+
+      - name: Compile all44 source units and link the full2452 runtime twice
+        run: |
+          set -euo pipefail
+          factory_root="$RUNNER_TEMP/hia-f32-explicit-factory-default720"
+          python3.12 -I -S -B tools/current_runtime/f32_factory_explicit_modes_v1/build.py \
+            --parent reports/f32_factory_explicit_modes_v1/original2440.hepta \
+            --compiler "$factory_root/toolchain/hepta-stack-budget/native/stack-module-compiler" \
+            --linker "$factory_root/linker16/generator-session-linker-image16" \
+            --output "$factory_root/application"
+
+      - name: Require both complete cold products and preserve the unexecuted numerical scope
+        run: |
+          set -euo pipefail
+          python3.12 -I -S -B - <<'PY'
+          import hashlib, json, os
+          from pathlib import Path
+          root = Path(os.environ["RUNNER_TEMP"]) / "hia-f32-explicit-factory-default720"
+          report = json.loads((root / "application/candidate.json").read_bytes())
+          assert report["status"] == "PASS_COMPLETE2452_EXPLICIT_FACTORY_MODES_TWO_COLD_BUILDS_ONLY"
+          assert report["functions"] == 2452 and report["complete_object_count"] == 44
+          assert report["native_tool_processes"] == 90 and len(report["cold_builds"]) == 2
+          assert report["all_inputs_unchanged"] is report["complete_objects_and_native_reproduced"] is True
+          assert report["native_runtime_executed"] is report["actual_Torch_executed"] is False
+          assert report["runtime_qualified"] is report["full_pytorch_rewrite_complete"] is False
+          assert report["public_qualification"] == "HOLD"
+          first = (root / "application/cold-a/heptatorch").read_bytes()
+          second = (root / "application/cold-b/heptatorch").read_bytes()
+          assert first == second
+          assert dict(bytes=len(first), sha256=hashlib.sha256(first).hexdigest()) == report["native"]
+          assert (root / "application/composed/aggregate.hepta").read_bytes() == Path("reports/f32_factory_explicit_modes_v1/complete-candidate2452.hepta").read_bytes()
+          print(json.dumps({key: report[key] for key in
+              ("status", "functions", "native", "complete_object_count", "native_tool_processes",
+               "default_flags", "runtime_qualified", "public_qualification")}, sort_keys=True))
+          PY
+
+      - name: Install the pinned reference and copy a complete private interpreter for default720
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/hia-f32-explicit-factory-default720"
+          evidence="$root/evidence"
+          python3.12 -m venv --copies "$root/installed-reference"
+          oracle="$root/installed-reference/bin/python"
+          oracle_url="$(python3.12 -I -S -B -c 'import json; w=json.load(open("compatibility/pytorch-oracle-lock.json"))["oracle"]["wheel"]; print(w["url"]+"#sha256="+w["sha256"])')"
+          "$oracle" -I -B -m pip download --disable-pip-version-check --no-cache-dir --no-deps --require-hashes --dest "$evidence/wheels" "$oracle_url"
+          "$oracle" -I -B -m pip install --disable-pip-version-check --no-cache-dir --no-compile --dry-run --ignore-installed --only-binary=:all: --report "$evidence/dependency-resolution.json" "$oracle_url" -r compatibility/pytorch-reference-requirements.txt
+          python3.12 -I -S -B tools/strict_private_reference_v1/dependencies.py plan --resolution "$evidence/dependency-resolution.json" --requirements "$evidence/reference-support.lock" --output "$evidence/complete-reference-dependencies.json"
+          "$oracle" -I -B -m pip install --disable-pip-version-check --no-cache-dir --no-compile --no-deps --require-hashes --force-reinstall --report "$evidence/support-install.json" -r "$evidence/reference-support.lock"
+          "$oracle" -I -B -m pip install --disable-pip-version-check --no-cache-dir --no-compile --no-deps --require-hashes --force-reinstall --report "$evidence/torch-install.json" "$oracle_url"
+          "$oracle" -I -B -m pip check
+          "$oracle" -I -B tools/strict_private_reference_v1/dependencies.py verify --plan "$evidence/complete-reference-dependencies.json" --prefix "$root/installed-reference" --output "$evidence/installed-dependencies.json"
+          python3.12 -I -S -B tools/strict_private_reference_v1/prepare.py --installed-prefix "$root/installed-reference" --wheel "$evidence/wheels/torch-2.15.0+cpu-cp312-cp312-manylinux_2_28_x86_64.whl" --output "$root/private-reference" --manifest "$evidence/private-copy-manifest.json" --report "$evidence/private-preparation.json"
+          "$root/private-reference/bin/python3.12" -I -B tools/strict_private_reference_v1/dependencies.py verify --plan "$evidence/complete-reference-dependencies.json" --prefix "$root/private-reference" --output "$evidence/private-dependencies-before.json"
+
+      - name: Bind the whole independent private environment before actual Torch
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/hia-f32-explicit-factory-default720"
+          python3.12 -I -S -B tests/rankn_float_copysign_v1/reference_environment.py \
+            --prefix "$root/private-reference" --wheel "$root/private-reference/pytorch-reference-wheel.whl" \
+            --copied-manifest "$root/evidence/private-copy-manifest.json" --output "$root/evidence/private-environment-before.json"
+
+      - name: Collect every original720 lifecycle under explicit actual default01 flags
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/hia-f32-explicit-factory-default720"
+          python3.12 -I -S -B tests/f32_explicit_factory_modes_v1/collect.py \
+            --python "$root/private-reference/bin/python3.12" --wheel "$root/private-reference/pytorch-reference-wheel.whl" \
+            --deterministic-algorithms 0 --fill-uninitialized-memory 1 --output "$root/evidence/lifecycle-reference"
+
+      - name: Execute the whole720 native population complete physical replay and original corruption gate
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/hia-f32-explicit-factory-default720"
+          python3.12 -I -S -B tests/f32_explicit_factory_modes_v1/launch.py \
+            --runtime "$root/application/cold-a/heptatorch" --build-report "$root/application/candidate.json" \
+            --reference "$root/evidence/lifecycle-reference/observed" --output "$root/evidence/lifecycle-qualification"
+
+      - name: Recheck the whole private interpreter and dependencies after all native stages
+        if: always()
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/hia-f32-explicit-factory-default720"
+          "$root/private-reference/bin/python3.12" -I -B tools/strict_private_reference_v1/dependencies.py verify \
+            --plan "$root/evidence/complete-reference-dependencies.json" --prefix "$root/private-reference" \
+            --output "$root/evidence/private-dependencies-after.json"
+          python3.12 -I -S -B tests/rankn_float_copysign_v1/reference_environment.py \
+            --prefix "$root/private-reference" --wheel "$root/private-reference/pytorch-reference-wheel.whl" \
+            --copied-manifest "$root/evidence/private-copy-manifest.json" --output "$root/evidence/private-environment-after.json"
+
+      - name: Require the complete actual reference custody and every native evidence byte
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/hia-f32-explicit-factory-default720"
+          python3.12 -I -S -B tests/f32_explicit_factory_modes_v1/reference_custody.py \
+            --evidence "$root/evidence" --reference "$root/evidence/lifecycle-reference/observed" \
+            --deterministic-algorithms 0 --fill-uninitialized-memory 1 --output "$root/evidence/lifecycle-reference-custody.json"
+          python3.12 -I -S -B tests/f32_explicit_factory_modes_v1/qualify.py \
+            --application "$root/application" --evidence "$root/evidence" --output "$root/evidence/complete-qualification"
+
+      - name: Preserve and reread every complete build artifact byte
+        if: always()
+        run: |
+          set -euo pipefail
+          python3.12 -I -S -B tools/current_runtime/f32_factory_explicit_modes_v1/archive.py \
+            --root "$RUNNER_TEMP/hia-f32-explicit-factory-default720" \
+            --output "$RUNNER_TEMP/hia-f32-explicit-factory-default720-archive"
+
+      - name: Upload complete source construction and two cold-build evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: f32-explicit-factory-default720-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/hia-f32-explicit-factory-default720-archive
+          if-no-files-found: error
+          compression-level: 6
+          retention-days: 14
