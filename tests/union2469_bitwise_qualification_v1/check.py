@@ -18,19 +18,19 @@ OWN_PYTHON = set(["sources.py","derive.py","run.py","population.py","entry.py","
 PINS = {
     "sources.py": {
         "bytes": 14927,
-        "sha256": "2763ed333eb7c376f7c18e7fdf4eb0147ccb6c30adef58537d5b5cbc62c5e8e3"
+        "sha256": "32e1038cd73e1a134d504f689ad2bc7d01964a4885e83849ba27c2ad965e4da7"
     },
     "derive.py": {
         "bytes": 4309,
-        "sha256": "2dc7c70bf82b22392838d96588901bd4d15aa65efbfdfce1de8fd495350fddf3"
+        "sha256": "e31c414de20f3773484b0a8324d5048142c153e4c6ac9d5dda37c59a5b413cbf"
     },
     "run.py": {
         "bytes": 621,
-        "sha256": "3217571f3c71abbba96518a80ae5e8d9a1ee2ced0ee47620e658d3e49b9e5a08"
+        "sha256": "371bbde9db05586193df9a761d0cc5b1b2bde63a8feab23dc944c6d967418743"
     },
     "population.py": {
         "bytes": 8725,
-        "sha256": "392d0cb9cd426ad5557528cb01f3f7359436b129d65dc9086da3e522e9c7162f"
+        "sha256": "85326a20f19bdf140e670f23d712f4740baa5f693d8f3c49579079986537e4d5"
     },
     "entry.py": {
         "bytes": 8821,
@@ -38,7 +38,7 @@ PINS = {
     },
     "verify.py": {
         "bytes": 22329,
-        "sha256": "7b6eb28cf6945c1bf34ca1a44b8f0b3fc7b999e54056b0d7dde79a4f29857018"
+        "sha256": "98d306306c205291f25bed7a956251895086c3b383424c8b3a396253dac4ab3d"
     },
     "custody.py": {
         "bytes": 6173,
@@ -54,7 +54,7 @@ PINS = {
     },
     "source-edits.json": {
         "bytes": 71446,
-        "sha256": "6cac88233b1d0a97e3022f03df1be11f4ca487e39243e8d6be939246aed5edf1"
+        "sha256": "634bf41b1f2e33f3583a2e961ecbbb20227a13cad138edb4ba08e6335a21c2f9"
     }
 }
 PARENT_CHECK = ROOT / "tests/typed_triangle_int32_binary_family_v1/check.py"
@@ -65,7 +65,7 @@ OLD_WORKFLOW = ROOT / ".github/workflows/hia-typed-triangle-int32-binary-family.
 WORKFLOW = ROOT / ".github/workflows/hia-union2469-bitwise-family.yml"
 OLD_WORKFLOW_SHA = "48aa1a829484c00d1f88398cfabdcbe9dab3e7cc32b30e70408f4d719b0a57a7"
 COLD_WORKFLOW = ROOT / ".github/workflows/hia-nested-options-int32-public-ad-direct-ieee-compare-bitwise.yml"
-COLD_IDENTITY = {"bytes":347874,"sha256":"18a6a408a9cf4d08426bd1606ae1aae44351864692e1ffd210d8890f1d612b26"}
+COLD_IDENTITY = {"bytes":349967,"sha256":"cdbb3ff3f03198e07f80824bcedbbc8eb5c7fe693ad4538a18ef85b724da6885"}
 OLD_ROOT = "hia-nested-options-int32-public-ad-direct-ieee-compare-bitwise"
 NEW_ROOT = "hia-union2469-bitwise-family"
 

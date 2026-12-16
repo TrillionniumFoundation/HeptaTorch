@@ -9,9 +9,9 @@ import types
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
-LEDGER_SHA = "6cac88233b1d0a97e3022f03df1be11f4ca487e39243e8d6be939246aed5edf1"
+LEDGER_SHA = "634bf41b1f2e33f3583a2e961ecbbb20227a13cad138edb4ba08e6335a21c2f9"
 CORE_SOURCE = ROOT / "tests/rankn_int32_bitwise_v1/sources.py"
-CORE_SOURCE_IDENTITY = {"bytes":21212,"sha256":"5c5b0e06fcb678c733dd15feaee61347cf8bdb3e104512557fb0759df9c1855d"}
+CORE_SOURCE_IDENTITY = {"bytes":21212,"sha256":"6e28f0d38b56311b567aed6d17995f18ebc486a58779a0bd339ae57d404ad6ae"}
 
 
 def need(ok, reason):

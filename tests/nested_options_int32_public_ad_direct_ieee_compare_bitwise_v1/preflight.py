@@ -7,6 +7,7 @@ import importlib.util
 import json
 from pathlib import Path
 import sys
+import types
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
@@ -27,16 +28,16 @@ PINS = {
         "sha256": "cff0b44b4a5ba6d98720d3be24bb6257403e7b3c6910e7621f413d9285ee1ac9"
     },
     "tools/current_runtime/nested_options_int32_public_ad_direct_ieee_compare_bitwise_v1/derive.py": {
-        "bytes": 11712,
-        "sha256": "47b4f4bdc0066b2ce410a2fb5f7d8e83e49e54bd5dbeeebea666339c8f0592d0"
+        "bytes": 14776,
+        "sha256": "f77a3ebbf56dd54112bb4001b00e6f1217d67d3eb9ca4fbbfa0b9e285a19c601"
     },
     "tools/current_runtime/nested_options_int32_public_ad_direct_ieee_compare_bitwise_v1/build.py": {
         "bytes": 966,
-        "sha256": "7440f349289d29ae7367d8d44ee6d57876b05d316deda5c56b34b0195b1659ec"
+        "sha256": "b84254fb7e6f07e6d327a4de7351e281178c91564fa8bc1c8307c27f17d4d9d5"
     },
     "tests/nested_options_int32_public_ad_direct_ieee_compare_bitwise_v1/binding.py": {
-        "bytes": 26487,
-        "sha256": "1819b1281e8dc37b7ee368c7ca23e074259ca32d771aef700eab2200c2f67c61"
+        "bytes": 29685,
+        "sha256": "c7a78c896e1be93079784dd586da1c75b10cf3575c6db9a04adaa6252af365cb"
     },
     "tools/current_runtime/nested_options_int32_public_ad_direct_layout_compare_bitwise_v1/compose.py": {
         "bytes": 26810,
@@ -146,6 +147,95 @@ def derive_bytes(original, edits):
     need(global_inverse == original, "whole original source restored by literal global inverse")
     return current
 
+
+def source_budget_controls(old_body,body,builder_proof):
+    edits = builder_proof["edits"]
+    original2469 = derive_bytes(old_body,edits[:11])
+    need(identity(original2469) == dict(bytes=55470,
+             sha256="a370fb6d589d1c87183a2bd6f5e7eab342c4d98b3dfa4bd285c41bd22dd151ab")
+         and builder_proof["complete_original2469_host_budget_builder_inverse"]
+         and builder_proof["complete_original2469_builder"] == identity(original2469)
+         and len(edits) == 12 and derive_bytes(original2469,edits[11:]) == body,
+         "the complete original timed-out2469 builder is retained by one exact scoped host-budget inverse")
+    scope = builder_proof["complete_final_source_composition_budget"]
+    need(scope == dict(
+             stage="composed",source_program="nested_options_int32_public_ad_direct_ieee_compare_bitwise_v1/compose.py",
+             minimum_host_seconds=7200,original_default_process_seconds=1800,
+             original_timeout_restored_in_finally=True,
+             exact_original_stage_argv_and_all_source_predicates_unchanged=True,
+             all_other_source_native_compiler_and_resource_deadlines_unchanged=True,
+             original_timed_out_run=49772115422),
+         "only the final Python source composer receives the explicit host floor")
+    edit = edits[-1]
+    need(edit["count"] == 1 and edit["after"] in body.decode()
+         and edit["before"] in original2469.decode(),
+         "the admitted entire timeout block is physically present in the current complete builder")
+    original_lines = edit["before"].splitlines(keepends=True)
+    current_lines = edit["after"].splitlines(keepends=True)
+    need(all(not line.strip() or line.startswith("        ") for line in original_lines + current_lines),
+         "complete original/current timeout statements retain their exact main scope")
+    original_block = "".join(line[8:] if line.startswith("        ") else line for line in original_lines)
+    current_block = "".join(line[8:] if line.startswith("        ") else line for line in current_lines)
+    original_tree,current_tree = ast.parse(original_block),ast.parse(current_block)
+    before_calls = [node for node in ast.walk(original_tree) if isinstance(node,ast.Call)
+                    and isinstance(node.func,ast.Name) and node.func.id == "stage"]
+    after_calls = [node for node in ast.walk(current_tree) if isinstance(node,ast.Call)
+                   and isinstance(node.func,ast.Name) and node.func.id == "stage"]
+    need(len(before_calls) == len(after_calls) == 1
+         and ast.dump(before_calls[0],include_attributes=False) ==
+             ast.dump(after_calls[0],include_attributes=False),
+         "the entire original composed invocation and every original argument remain exact")
+    code = compile(current_tree,"<complete2469-actual-host-budget-block>","exec",
+                   dont_inherit=True,optimize=0)
+    controls = []
+    for original_timeout in (1800,9000):
+        for stage_raises in (False,True):
+            arguments = types.SimpleNamespace(timeout=original_timeout)
+            captured = []
+            marker = object()
+            def stage(*values):
+                captured.append(dict(timeout_seconds=arguments.timeout,label=values[0],
+                    package=values[1],arguments=[str(value) for value in values[2]],
+                    functions=values[3],expected=values[4]))
+                if stage_raises:
+                    raise ValueError("injected-final-source-failure")
+                return marker
+            namespace = dict(args=arguments,report={},HERE=DIRECTORY,
+                ieee2469_parent=ROOT / "control-parent2468",
+                ieee2469_sibling=ROOT / "control-sibling2462",
+                output=ROOT / "control-application",FUNCTIONS=2469,stage=stage)
+            observed_exception = None
+            try:
+                exec(code,namespace)
+            except ValueError as error:
+                observed_exception = str(error)
+            need(observed_exception == ("injected-final-source-failure" if stage_raises else None)
+                 and arguments.timeout == original_timeout and len(captured) == 1
+                 and captured[0]["timeout_seconds"] == max(original_timeout,7200)
+                 and captured[0]["label"] == "composed"
+                 and captured[0]["package"] == "nested_options_int32_public_ad_direct_ieee_compare_bitwise_v1"
+                 and captured[0]["functions"] == 2469
+                 and captured[0]["expected"] == "PASS_COMPLETE2469_IEEE_COMPARE_BITWISE_SOURCE_INVERSES"
+                 and (stage_raises or namespace["corrected"] is marker),
+                 "both actual success and exception paths restore the original subsequent/compiler deadline")
+            budget = namespace["report"]["final_source_composition_budget"]
+            need(budget["original_process_timeout_seconds"] == original_timeout
+                 and budget["source_process_timeout_seconds"] == max(original_timeout,7200)
+                 and budget["restored_process_timeout_seconds"] == original_timeout
+                 and budget["restored_in_finally"] is True
+                 and budget["source_program"] == str((DIRECTORY / "compose.py").resolve(strict=True)),
+                 "the full actual report records the extended source budget and restored native budget")
+            controls.append(dict(original_timeout_seconds=original_timeout,
+                injected_exception=stage_raises,complete_stage_call=captured[0],report=budget))
+    return dict(complete_original2469_builder=identity(original2469),
+        complete_current_builder=identity(body),complete_original_scope=scope,
+        entire_current_timeout_block=identity(current_block.encode()),
+        complete_original_stage_call_unchanged=True,restoration_controls=controls,
+        original_1800_second_native_compiler_default_unchanged=True,
+        original20_128_24_56MiB_and_all_native_request_limits_unchanged=True,
+        original_failed_run=49772115422,source_control_only=True,
+        actual_native_or_Torch_executed=False)
+
 def workflow_inverse(capture):
     original_path = ROOT / ".github/workflows/hia-nested-options-int32-public-ad-direct-layout-compare-bitwise.yml"
     current_path = ROOT / ".github/workflows/hia-nested-options-int32-public-ad-direct-ieee-compare-bitwise.yml"
@@ -198,7 +288,7 @@ def launcher_controls(build_raw, derive_raw, parent_derive_raw):
     tree = ast.parse(build_raw)
     targets = [node for node in tree.body if isinstance(node, ast.Assert)
                and "hexdigest" in ast.dump(node.test, include_attributes=False)]
-    expected = ast.parse('assert hashlib.sha256(raw).hexdigest() == "47b4f4bdc0066b2ce410a2fb5f7d8e83e49e54bd5dbeeebea666339c8f0592d0"').body[0]
+    expected = ast.parse('assert hashlib.sha256(raw).hexdigest() == "f77a3ebbf56dd54112bb4001b00e6f1217d67d3eb9ca4fbbfa0b9e285a19c601"').body[0]
     need(len(targets) == 1 and ast.dump(targets[0], include_attributes=False) ==
          ast.dump(expected, include_attributes=False), "actual launcher guard binds entire current derive")
     statement = compile(ast.Module(body=targets, type_ignores=[]),
@@ -388,14 +478,15 @@ def main():
     need(identity(old_body) == dict(bytes=52319,
              sha256="33af453022599395419795e752496500450d922e813453cb201aa90b1f693458")
          and canonical(old_proof) == canonical(parent["complete_builder_derivation"])
-         and identity(body) == dict(bytes=55470,
-             sha256="a370fb6d589d1c87183a2bd6f5e7eab342c4d98b3dfa4bd285c41bd22dd151ab")
+         and identity(body) == dict(bytes=56495,
+             sha256="2191bebe2ac1e9a6242c1d69f45d286fd4c32909f9b12a2888c81349bfd24cdf")
          and builder_proof["complete_original_source_inverse"]
          and builder_proof["complete_literal_and_position_inverses"]
-         and len(builder_proof["edits"]) == 11
+         and len(builder_proof["edits"]) == 12
          and derive_bytes(old_body,builder_proof["edits"]) == body
          and canonical(builder_proof["previous_builder_derivation"]) == canonical(old_proof),
-         "all original52319 builder bytes and all current55470 bytes linked by both full eleven-edit inverses")
+         "all original52319 builder bytes and all current56495 bytes linked by both full twelve-edit inverses")
+    host_budget = source_budget_controls(old_body,body,builder_proof)
     for key in (
         "complete_original2468_builder_and_every_ancestor_reexecuted",
         "complete_original2468_and_mapped2462_source_and_admission_inverses_required",
@@ -415,11 +506,11 @@ def main():
     inverse = binding.BINDING_DERIVATION
     need(identity(binding._original_bytes) == dict(bytes=115314,
              sha256="e32189853c30281ab9a1898f1cb1bd76247af6a50f87cbe97a25a13051b58795")
-         and identity(binding._derived) == dict(bytes=128993,
-             sha256="55beba4d1efb8cf949cc6eb40ddfe958363fbce9c81377fe0e0d616b033d3f5f")
+         and identity(binding._derived) == dict(bytes=131231,
+             sha256="cdceb7c2385b8ea818c9cc2ee6132f61fa15eb4c6809881194b89eccdb648fc1")
          and binding._inverse == binding._literal_inverse == binding._original_bytes
          and inverse["complete_original_source_inverse"] and inverse["complete_literal_and_position_inverses"]
-         and len(inverse["explicit_edits"]) == 31
+         and len(inverse["explicit_edits"]) == 34
          and derive_bytes(binding._original_bytes,inverse["explicit_edits"]) == binding._derived
          and canonical(binding.INT32_PUBLIC_AD_DIRECT_LAYOUT_COMPARE_BITWISE_BINDING_DERIVATION) ==
              canonical(parent["complete_binding_derivation"])
@@ -427,7 +518,7 @@ def main():
              {"functions":2469,"prefix":"hianestedint32publicaddirectieeecomparebitwise"}}
          and composer.ARGUMENTS == ("parent","parent_admission","ieee_parent","ieee_admission")
          and not inverse["numerical_qualification_transferred"],
-         "entire original115314 reader, all current128993 bytes and explicit four-input artifact-first admission")
+         "entire original115314 reader, all current131231 bytes and explicit four-input artifact-first admission")
     for key in (
         "complete_original115314_byte2468_artifact_reader_reexecuted",
         "complete_original2468_and2462_admissions_reexecuted_without_omitting_fields",
@@ -498,8 +589,8 @@ def main():
     old_names = {node.id for node in ast.walk(ast.parse(binding._original_bytes)) if isinstance(node,ast.Name)}
     current_names = {node.id for node in ast.walk(ast.parse(binding._derived)) if isinstance(node,ast.Name)}
     new_names = sorted(name for name in current_names if name.startswith("ieee2469_"))
-    need(len(new_names) == 6 and not set(new_names) & old_names,
-         "all six actual new admission locals are disjoint from the entire original reader")
+    need(len(new_names) == 7 and not set(new_names) & old_names,
+         "all seven actual new admission locals are disjoint from the entire original reader")
     launcher = launcher_controls(capture(DIRECTORY / "build.py"),
         capture(DIRECTORY / "derive.py"),capture(PARENT_DIRECTORY / "derive.py"))
     need(canonical(composer.check_sources()) == canonical(static),
@@ -521,6 +612,9 @@ def main():
         complete_native_source_preflight=static,complete_CFG_source_controls=cfg_controls,
         complete_actual_compiler_AB=actual_AB,complete_builder_derivation=builder_proof,
         complete_binding_derivation=inverse,complete_actual_launcher_controls=launcher,
+        complete_final_source_composition_budget=host_budget,
+        original_source_timeout_failure_preserved=True,
+        source_budget_restoration_success_and_exception_controls=4,
         complete_actual_builder_pointer_bindings=pointers,actual_builder_pointer_binding_count=2,
         current_builder_coordinator_proof_verified_before_cold=True,
         obsolete_parent_builder_pointer_rejected_before_cold=rejected_pointer,

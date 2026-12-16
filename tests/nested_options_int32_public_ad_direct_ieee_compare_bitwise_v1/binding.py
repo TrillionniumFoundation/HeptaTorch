@@ -189,6 +189,21 @@ _edits = [
     "        actual_compiler_unit_AB_not_transferred_to_this_image=True,\n",
     "        actual_compiler_unit_AB_not_transferred_to_this_image=True,\n        complete_current2469_both_parent_source_inverses_reexecuted=True,\n        complete_current2469_corrected_and_original2461_inverses_reexecuted=True,\n        complete_original2468_source_admission=identity(read(application / \"union2468/source-admission.json\")),\n        complete_original2462_source_admission=identity(read(application / \"ieee2462/source-admission.json\")),\n        current_dense_bound_operand_layout_IEEE_source_present_without_numerical_transfer=True,\n",
     1
+  ],
+  [
+    "    builder_path = ROOT / \"tools/current_runtime/nested_options_int32_public_ad_direct_ieee_compare_bitwise_v1/derive.py\"\n",
+    "    ieee2469_host_budget = candidate[\"final_source_composition_budget\"]\n    need(set(ieee2469_host_budget) == {\n             \"schema\",\"stage\",\"original_process_timeout_seconds\",\"source_process_timeout_seconds\",\n             \"source_timeout_floor_seconds\",\"original_default_process_timeout_seconds\",\"source_program\",\n             \"original_failed_run\",\"restored_in_finally\",\"restored_process_timeout_seconds\"}\n         and ieee2469_host_budget[\"schema\"] == \"heptatorch.complete2469.final-source-composition-host-budget.v1\"\n         and ieee2469_host_budget[\"stage\"] == \"composed\"\n         and type(ieee2469_host_budget[\"original_process_timeout_seconds\"]) is int\n         and ieee2469_host_budget[\"original_process_timeout_seconds\"] > 0\n         and ieee2469_host_budget[\"source_timeout_floor_seconds\"] == 7200\n         and ieee2469_host_budget[\"original_default_process_timeout_seconds\"] == 1800\n         and ieee2469_host_budget[\"source_process_timeout_seconds\"] ==\n             max(ieee2469_host_budget[\"original_process_timeout_seconds\"],7200)\n         and ieee2469_host_budget[\"restored_process_timeout_seconds\"] ==\n             ieee2469_host_budget[\"original_process_timeout_seconds\"]\n         and ieee2469_host_budget[\"restored_in_finally\"] is True\n         and ieee2469_host_budget[\"original_failed_run\"] == 49772115422\n         and ieee2469_host_budget[\"source_program\"] == str(ROOT /\n             \"tools/current_runtime/nested_options_int32_public_ad_direct_ieee_compare_bitwise_v1/compose.py\")\n         and candidate[\"processes\"][\"composed\"][\"argv\"][4] == ieee2469_host_budget[\"source_program\"],\n         \"only the complete final Python composer has the explicit host budget and all other deadlines were restored\")\n    builder_path = ROOT / \"tools/current_runtime/nested_options_int32_public_ad_direct_ieee_compare_bitwise_v1/derive.py\"\n",
+    1
+  ],
+  [
+    "             \"actual complete successful source/build process\")\n",
+    "             \"actual complete successful source/build process\")\n        need(receipt[\"timeout_seconds\"] ==\n             (ieee2469_host_budget[\"source_process_timeout_seconds\"] if label == \"composed\"\n              else ieee2469_host_budget[\"original_process_timeout_seconds\"]),\n             \"every actual source/compiler process receipt keeps its exact scoped host deadline\")\n",
+    1
+  ],
+  [
+    "        current_dense_bound_operand_layout_IEEE_source_present_without_numerical_transfer=True,\n",
+    "        current_dense_bound_operand_layout_IEEE_source_present_without_numerical_transfer=True,\n        final_source_composition_host_budget=ieee2469_host_budget,\n        complete_all_source_and_native_process_deadlines_reread=True,\n        original_compiler_and_resource_deadlines_unchanged=True,\n",
+    1
   ]
 ]
 _derived = _original_bytes
@@ -212,8 +227,8 @@ for _before,_after,_count in reversed(_edits):
     assert _literal_inverse.count(_b) == _count
     _literal_inverse = _literal_inverse.replace(_b,_a)
 assert _inverse == _literal_inverse == _original_bytes
-assert len(_derived) == 128993 and _hashlib.sha256(_derived).hexdigest() == \
-    "55beba4d1efb8cf949cc6eb40ddfe958363fbce9c81377fe0e0d616b033d3f5f"
+assert len(_derived) == 131231 and _hashlib.sha256(_derived).hexdigest() == \
+    "cdceb7c2385b8ea818c9cc2ee6132f61fa15eb4c6809881194b89eccdb648fc1"
 BINDING_DERIVATION = dict(
     original_sha256=_hashlib.sha256(_original_bytes).hexdigest(),
     derived_sha256=_hashlib.sha256(_derived).hexdigest(),
@@ -237,6 +252,9 @@ BINDING_DERIVATION = dict(
     current_operand_layout_source_present_without_numerical_qualification=True,
     all_original104_3104_comparison_bitwise_clone_5436_720_and_resource_populations_required=True,
     original_failed_builds_and_original_failed_model_history_preserved=True,
+    final_source_composition_host_budget_explicitly_reread=True,
+    every_actual_native_and_other_source_deadline_preserved=True,
+    original_failed_host_timeout_not_reclassified=True,
     numerical_qualification_transferred=False)
 exec(compile(_derived,str(_previous_path) + ":complete-direct-ieee-compare-bitwise2469-admission",
              "exec",dont_inherit=True,optimize=0),globals())

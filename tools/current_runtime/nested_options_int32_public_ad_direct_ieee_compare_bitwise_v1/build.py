@@ -8,7 +8,7 @@ import types
 HERE = Path(__file__).resolve().parent
 path = HERE / "derive.py"
 raw = path.read_bytes()
-assert hashlib.sha256(raw).hexdigest() == "47b4f4bdc0066b2ce410a2fb5f7d8e83e49e54bd5dbeeebea666339c8f0592d0"
+assert hashlib.sha256(raw).hexdigest() == "f77a3ebbf56dd54112bb4001b00e6f1217d67d3eb9ca4fbbfa0b9e285a19c601"
 spec = importlib.util.spec_from_file_location("ieee2469_whole_cold_builder_derivation", path)
 adapter = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(adapter)

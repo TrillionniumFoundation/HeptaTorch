@@ -10,7 +10,7 @@ import sys
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 BINDING = ROOT / "tests/nested_options_int32_public_ad_direct_ieee_compare_bitwise_v1/binding.py"
-BINDING_SHA = "1819b1281e8dc37b7ee368c7ca23e074259ca32d771aef700eab2200c2f67c61"
+BINDING_SHA = "c7a78c896e1be93079784dd586da1c75b10cf3575c6db9a04adaa6252af365cb"
 CHECK_SHA = "52962c19b382f3111d3eb2dadd3018987e87c244e470db2039bac95f77ae320e"
 ENTRY_SHA = "79aa8ec71c265ddbc407cd514557a3774d4e98a924e8ccddb7696e6bb3985582"
 

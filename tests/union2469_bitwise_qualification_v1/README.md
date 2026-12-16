@@ -31,3 +31,7 @@ The final join verifies both independent complete pure verdicts, the entire HIA 
 ## Remaining scope
 
 This is a finite bitwise gate. Comparison, binary arithmetic, direct-layout AD, training, general promotion and the remaining2469 populations require their own current-image qualification. The earlier240-minute binary workflow cancellation remains a cancellation. Neither source-only checks nor a cold build complete the PyTorch rewrite. No original numerical expectation, native transport timeout or56MiB resource threshold is relaxed here.
+
+## Final pure source-composition host budget
+
+The complete2469 cold stage now retains and explicitly diagnoses original run49772115422:49 source stages passed before the final Python composer timed out at1800 seconds; neither final ELF nor any numerical result existed. Only that final pure source process receives a7200-second minimum, with its original process timeout restored in `finally` before any compiler/native stage. The actual candidate and full artifact reader record and verify both budgets and every process receipt. All original source mathematics, all bitwise cases, all native/compiler/resource deadlines and56MiB resource gates are unchanged. This family workflow retains its existing360-minute job caps and all thirteen current cold/source blocks. The original failed run and original whole builder/workflow remain inverse-preserved; no old result is reclassified.

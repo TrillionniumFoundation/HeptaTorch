@@ -8,7 +8,7 @@ import types
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
-SOURCE_SHA = "2763ed333eb7c376f7c18e7fdf4eb0147ccb6c30adef58537d5b5cbc62c5e8e3"
+SOURCE_SHA = "32e1038cd73e1a134d504f689ad2bc7d01964a4885e83849ba27c2ad965e4da7"
 COMPILE_FILENAME = str(ROOT / "tests/typed_triangle_int32_binary_family_v1/run.py") + ":complete-bitwise2469-family"
 
 

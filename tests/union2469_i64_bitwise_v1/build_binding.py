@@ -17,7 +17,7 @@ def need(condition, message):
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 BINDING_PATH = ROOT / "tests/nested_options_int32_public_ad_direct_ieee_compare_bitwise_v1/binding.py"
-BINDING_IDENTITY = dict(bytes=26487, sha256="1819b1281e8dc37b7ee368c7ca23e074259ca32d771aef700eab2200c2f67c61")
+BINDING_IDENTITY = dict(bytes=29685, sha256="c7a78c896e1be93079784dd586da1c75b10cf3575c6db9a04adaa6252af365cb")
 BUILD_KEYS = ("report_path", "report_sha256", "source_sha256", "manifest_sha256", "functions",
               "objects", "compiler_sha256", "linker_sha256", "native_sha256", "cold_build")
 _CONTEXTS = {}

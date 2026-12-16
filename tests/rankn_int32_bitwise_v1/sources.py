@@ -12,7 +12,7 @@ import types
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
-LEDGER_SHA = "4673c33e41b274d40c121e0a8a4c2cb851f6e28a646e2dd7db28744b6de480e8"
+LEDGER_SHA = "a52877b23d7d23ff0c4aad5eaf35cea9214002a16d1f669e8de09dd76cc0ce80"
 
 
 def need(ok, reason):
