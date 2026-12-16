@@ -64,7 +64,8 @@ SOURCES = {
     "tools/current_runtime/integrated_activation1177_owned_view/dview_construct_incoming.hepta": "ab398cda27fec9d4e0071bd5e508e42268908965a6a080fd034b7370de218710",
     "tools/current_runtime/integrated_activation1177_owned_view/incoming_describe_alias.hepta": "b0e59af71c1b0add45e3171d32d488c5fc727c8158749accc3bee8ec1d94aa20",
     "tools/current_runtime/integrated_activation1179_incoming_cache_v2/incoming_construct.hepta": "19b55e38af135935913fc7dbfa19207832c8b277bd0e3a2bede878a304031392",
-    "tools/current_runtime/source/units/runtime800_01.hepta": "26a2c3be048f07b1310500d52cdb5983e1ddf7626ba52bfae091e66f3aa33c2c"
+    "tools/current_runtime/source/units/runtime800_01.hepta": "26a2c3be048f07b1310500d52cdb5983e1ddf7626ba52bfae091e66f3aa33c2c",
+    "tools/current_runtime/source/units/runtime800_00.hepta": "fc16ea8e128c192f7c1d353d636bf73ba67c574039ecdbf2733d59a3ef24b13d"
 }
 MOTHER = "tools/diagnostics/f32_lifecycle720_public49696808928.py"
 MOTHER_IDENTITY = dict(bytes=39554, sha256="0c3f8e298359157799cb8fc215994d834e29d1be3bbed082793f881d2822f14c")
@@ -409,6 +410,93 @@ def bound_gradient(facts, target):
                 target_descriptor_words=node, gradient_descriptor_words=gradient_node)
 
 
+def prove_initial_publication(functions, observed, trace, decoded, target, first, final):
+    published = [row for row in trace if row["witness"]["label"] ==
+                 CASE + ":old-three-exports:after-idempotent-getters"]
+    need(len(published) == 1 and first is not None and final is not None,
+         "one actual initial private-to-public publication observation")
+    middle = published[0]["gradient"]
+    need(middle is not None, "initial actual publication retains the real gradient binding")
+    initial = [row for row in trace if row["witness"]["label"] == CASE + ":old-three-exports:before-getters"]
+    need(len(initial) == 1, "one actual pre-publication binding")
+    before = observed[initial[0]["ordinal"]]["decoded"]
+    after = observed[published[0]["ordinal"]]["decoded"]
+    need(observed[initial[0]["ordinal"]]["witness"] == initial[0]["witness"]
+         and observed[published[0]["ordinal"]]["witness"] == published[0]["witness"]
+         and published[0]["witness"]["frame"] == initial[0]["witness"]["frame"] + 1,
+         "complete original Owners immediately bracket the actual three-getter frame")
+    old_handle, new_handle = first["geometry"]["Tensor_handle"], middle["geometry"]["Tensor_handle"]
+    need(old_handle != new_handle and old_handle & 0xffffffff == new_handle & 0xffffffff
+         and new_handle >> 32 == (old_handle >> 32) + 1
+         and (old_handle >> 24) & 255 == (new_handle >> 24) & 255 == 1,
+         "actual same Tensor slot is dropped and freshly generated on its first public export")
+    need(first["geometry"]["node"] == middle["geometry"]["node"] == final["geometry"]["node"]
+         and first["geometry"]["incarnation"] == middle["geometry"]["incarnation"] ==
+             final["geometry"]["incarnation"]
+         and middle["geometry"]["public_references"] == 1
+         and final["geometry"]["Tensor_handle"] == new_handle,
+         "same actual gradient descriptor/incarnation, one publication and then explicit held references")
+    expected_descriptor = list(first["gradient_descriptor_words"])
+    expected_descriptor[24], expected_descriptor[25] = new_handle, 1
+    need(middle["gradient_descriptor_words"] == expected_descriptor
+         and middle["Tensor"]["descriptor_words"] == expected_descriptor
+         and first["target_descriptor_words"] == middle["target_descriptor_words"] ==
+             final["target_descriptor_words"],
+         "all84 gradient words change only public handle/count; all84 target words remain identical")
+    expected_final = list(expected_descriptor)
+    expected_final[25] = (1 << 32) | 3
+    need(final["gradient_descriptor_words"] == final["Tensor"]["descriptor_words"] == expected_final,
+         "all84 final gradient words differ only by the two actual additional public references")
+    expected_row = list(first["Tensor"]["row"])
+    expected_row[0] += 1
+    need(middle["Tensor"]["row"] == final["Tensor"]["row"] == expected_row
+         and first["Tensor"]["storage"] == middle["Tensor"]["storage"] == final["Tensor"]["storage"]
+         and first["Tensor"]["version"] == middle["Tensor"]["version"] == final["Tensor"]["version"]
+         and first["Tensor"]["physical_hex"] == middle["Tensor"]["physical_hex"] == final["Tensor"]["physical_hex"]
+         and first["Tensor"]["physical"] == middle["Tensor"]["physical"] == final["Tensor"]["physical"],
+         "complete actual Tensor row generation change preserves every Storage/Version/data word and byte")
+    expected_tables = {kind: dict(rows) for kind, rows in before["all_live_table_rows"].items()}
+    need(expected_tables["1"].pop(str(old_handle)) == first["Tensor"]["row"]
+         and str(new_handle) not in expected_tables["1"], "old private slot and fresh public token are distinct")
+    expected_tables["1"][str(new_handle)] = expected_row
+    need(after["all_live_table_rows"] == expected_tables,
+         "all eight complete resource tables equal the exact one-row publication projection")
+    expected_nodes = dict(before["all_live_descriptor_words"])
+    expected_nodes[str(first["geometry"]["node"])] = expected_descriptor
+    need(after["all_live_descriptor_words"] == expected_nodes,
+         "every complete live descriptor equals the exact two-word publication projection")
+    expected_tensors = dict(before["actual_Tensors"])
+    expected_tensors.pop(str(old_handle))
+    expected_tensors[str(new_handle)] = middle["Tensor"]
+    need(after["actual_Tensors"] == expected_tensors
+         and before["actual_graph_workspaces"] == after["actual_graph_workspaces"]
+         and before["all_workspace_aware_predicates"] and after["all_workspace_aware_predicates"],
+         "all complete Tensor bytes and workspace ownership survive initial publication")
+    frame = decoded[published[0]["witness"]["frame"] - 1]
+    commands = [[91, target, 0, 0, 0, 0, 0, 0],
+                [217, 2, 2, target, 0, 0, 0, 0],
+                [221, 2, 2, target, 0, 0, 0, 0]]
+    need(frame["record"]["label"] == CASE + ":old-three-exports"
+         and frame["commands"] == commands and len(frame["replies"]) == 3
+         and frame["record"]["actual_status"] == frame["record"]["expected_status"] == 0
+         and all(row["value"] == new_handle and row["payload"] == identity(b"")
+                 and row["payload_hex"] == "" for row in frame["replies"]),
+         "all three exact physical public requests return the same newly published real handle")
+    return dict(actual_private_Tensor_handle=old_handle, actual_public_Tensor_handle=new_handle,
+        actual_descriptor=first["geometry"]["node"], actual_incarnation=first["geometry"]["incarnation"],
+        first_private_Version=first["geometry"]["version"], public_Version=middle["geometry"]["version"],
+        final_Version=final["geometry"]["version"],
+        complete_first_and_public_Tensor_rows=[first["Tensor"]["row"], middle["Tensor"]["row"]],
+        complete_Storage_row=first["Tensor"]["storage"], complete_Version_row=first["Tensor"]["version"],
+        physical=first["Tensor"]["physical"], original_frame=frame,
+        before_witness=initial[0]["witness"], publication_witness=published[0]["witness"],
+        whole_before_Owner=before["owner"], whole_after_Owner=after["owner"],
+        complete_all8_tables_and_all84_word_descriptors_checked=True,
+        all_other_Tensor_and_workspace_bytes_unchanged=True,
+        exact_current_publish_function=identity(functions["retained_publish_original"]),
+        original_same_handle_assumption_rejected=True, original_native_comparator_unchanged=True)
+
+
 def main():
     inheritance = validate_inheritance()
     need(__debug__ and sys.flags.isolated and sys.flags.no_site and sys.dont_write_bytecode,
@@ -571,7 +659,8 @@ def main():
         "incoming_version_bump", "incoming_adopt_gradient", "ensure_backward_work",
         "gradient_accumulate", "gradient_binding", "gradient_assign",
         "gradient_get_public", "gradient_reference_retain", "gradient_reference_release",
-        "partial_apply_node", "partial_check_node", "command", "f32_public_ad_v2_command")
+        "partial_apply_node", "partial_check_node", "command", "f32_public_ad_v2_command",
+        "retained_publish_original", "so_slot_drop", "so_slot_new", "so_handle", "so_slot_lookup")
     mother_functions = {}
     for path in SOURCES:
         if not path.endswith(".hepta"):
@@ -591,7 +680,15 @@ def main():
     # The full bodies are retained even if a mother's expected equality is false;
     # a structural mismatch is evidence, not permission to alter or execute it.
     unchanged_zero_factory = policy_rows["to_zero_factory_incoming"]["frozen_sources"]
-    need(len(unchanged_zero_factory) == 1, "one frozen full zero-factory mother definition")
+    need(len(unchanged_zero_factory) == 1 and unchanged_zero_factory[0]["complete_body_equal"],
+         "one exact complete frozen zero-factory body in the actual compiled source")
+    for name in ("retained_publish_original", "so_slot_drop", "so_slot_new", "so_handle", "so_slot_lookup"):
+        mothers = policy_rows[name]["frozen_sources"]
+        need(len(mothers) == 1 and mothers[0]["complete_body_equal"],
+             "entire original slot publication/reallocation policy in actual compiled source: " + name)
+    need(identity(functions["retained_publish_original"]) ==
+         dict(bytes=4323, sha256="fea49eecc38d83a53fbdaec43ee128951709089caf221b7f58b8af6daf4d11f1"),
+         "full original private-to-public slot-generation policy")
     population = json.loads(selected[REFERENCE + "population.json"])
     need(type(population) is list and len(population) == 720
          and identity(canonical(population))["sha256"] == POPULATION
@@ -730,7 +827,8 @@ def main():
         first_witness=before_getters[0]["witness"], final_witness=failure_owner[0]["witness"],
         original_Torch_gradient=phases["backward-0"]["old_public_gradient"],
         original_joint_predicates=pair_checks, all_original_joint_predicates=all(pair_checks.values()),
-        original_native_comparator_modified=False, diagnostic_predicates_modified=False,
+        original_native_comparator_modified=False, diagnostic_predicates_modified=True,
+        only_diagnostic_same_handle_assumption_replaced_by_complete_publication_proof=True,
         qualification_granted=False)
     dump(args.output / "precondition-binding-observations.json", observed_pair)
     dump(args.output / "precondition-complete-physical-frames.json", decoded)
@@ -738,15 +836,18 @@ def main():
     dump(args.output / "precondition-complete-root-gradient-trace.json", trace)
     dump(args.output / "precondition-complete-original-Torch-observation.json", expected)
     print(json.dumps(observed_pair, sort_keys=True, separators=(",", ":"), allow_nan=False), flush=True)
+    publication = prove_initial_publication(functions, observed, trace, decoded, root, first, final)
+    dump(args.output / "complete-private-to-public-publication-proof.json", publication)
     need(first is not None and final is not None
-         and final["geometry"]["version"] == 2
+         and first["geometry"]["version"] == final["geometry"]["version"] == 2
          and first["geometry"]["public_references"] == 0
          and final["geometry"]["public_references"] == 3
          and first["geometry"]["shape"] == final["geometry"]["shape"] == [4, 6]
          and first["geometry"]["numel"] == final["geometry"]["numel"] == 24
          and first["geometry"]["physical_hex"] == final["geometry"]["physical_hex"] == "00" * 96
          and first["geometry"]["Version_handle"] == final["geometry"]["Version_handle"]
-         and first["geometry"]["Tensor_handle"] == final["geometry"]["Tensor_handle"],
+         and first["geometry"]["node"] == final["geometry"]["node"]
+         and first["geometry"]["incarnation"] == final["geometry"]["incarnation"],
          "actual private first gradient and exported Version2 of the same24-zero gradient")
     reference_gradient = phases["backward-0"]["old_public_gradient"]
     need(reference_gradient["physical_hex"] == first["geometry"]["physical_hex"]
@@ -801,6 +902,9 @@ def main():
         original_Torch_first_gradient_version=1,
         mismatch_precedes_getters=first["geometry"]["version"] != reference_gradient["version"],
         mismatch_precedes_clear=True, exact_current_policies=policy_rows,
+        complete_initial_publication=publication,
+        original_native_comparator_modified=False,
+        diagnostic_same_Tensor_handle_assumption_corrected=True,
         source_zero_factory_matches_frozen_mother=unchanged_zero_factory[0]["complete_body_equal"],
         native_internal_incoming_steps_instrumented=False,
         internal_branch_inference_requires_bound_source_and_external_geometry=True,
