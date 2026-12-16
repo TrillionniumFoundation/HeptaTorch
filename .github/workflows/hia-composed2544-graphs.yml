@@ -1,0 +1,268 @@
+name: Fixed HIA2544 complete original graph populations
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/hia-composed2544-graphs.yml
+      - tools/ci/composed2544_graph_v1.py
+      - tools/ci/package_evidence_v1.py
+      - tools/ci/split_evidence_v1.py
+      - tools/ci/test_split_evidence_v1.py
+      - tools/current_runtime/rankn_extensions_v7/derive.py
+      - tools/current_runtime/rankn_extensions_v7/build.py
+      - tests/rankn_extensions_autograd_v5/*.py
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hia-composed2544-graphs-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  fixed-native-gates:
+    name: Exact2544 ${{ matrix.population }} complete actual Torch and raw replay
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        population: [chain1032, direct2088, layout112]
+    env:
+      HIA_POPULATION: ${{ matrix.population }}
+      ATEN_CPU_CAPABILITY: avx2
+      MKL_CBWR: COMPATIBLE
+      OMP_NUM_THREADS: "1"
+      MKL_NUM_THREADS: "1"
+      OPENBLAS_NUM_THREADS: "1"
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Check out original HIA sources and fixed gate inputs
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/*/
+            /tools/
+            /tests/
+            /compatibility/
+            /validation/native-modules.json
+            /validation/native-owned-modules.json
+            /validation/native-owned-sessions.json
+            /validation/native-stack-budget.json
+            /validation/owned-module-package.sha256
+            /validation/owned-session-package.sha256
+            /validation/stack-budget-package.sha256
+            !*.tar
+            !*.tar.gz
+            !*.tar.xz
+            !*.tgz
+            !*.zip
+            !*.whl
+            !*.bin
+            !*.o
+            !*.so
+      - name: Check out the pinned HIA compiler source
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: f33d8da316de8fdf27b504371f1a5310997ff548
+          path: .toolchain/hepta
+          persist-credentials: false
+          fetch-depth: 1
+          sparse-checkout: |
+            hepta
+            tools
+            examples/hia_bootstrap
+            docs
+      - name: Rebuild the fixed HIA compiler and both linkers
+        run: |
+          python3.12 -I -S -B tools/current_runtime/rankn_toolchain/bootstrap.py \
+            --upstream "$GITHUB_WORKSPACE/.toolchain/hepta" \
+            --output "$RUNNER_TEMP/hia2544/toolchain"
+          python3.12 -I -S -B tools/current_runtime/linker_input32_v1/build.py \
+            --upstream "$GITHUB_WORKSPACE/.toolchain/hepta" \
+            --stack-build "$RUNNER_TEMP/hia2544/toolchain/hepta-stack-budget" \
+            --output "$RUNNER_TEMP/hia2544/linker32"
+          python3.12 -I -S -B tools/current_runtime/linker_image16_v1/build.py \
+            --upstream "$GITHUB_WORKSPACE/.toolchain/hepta" \
+            --stack-build "$RUNNER_TEMP/hia2544/toolchain/hepta-stack-budget" \
+            --output "$RUNNER_TEMP/hia2544/linker16"
+      - name: Reconstruct the complete ancestry and cold-build all twelve stages
+        run: |
+          python3.12 -I -S -B tools/runtime_cli/build.py \
+            --profile extensions2544 \
+            --compiler "$RUNNER_TEMP/hia2544/toolchain/hepta-stack-budget/native/stack-module-compiler" \
+            --linker "$RUNNER_TEMP/hia2544/linker32/generator-session-linker32" \
+            --linker-image16 "$RUNNER_TEMP/hia2544/linker16/generator-session-linker-image16" \
+            --output "$RUNNER_TEMP/hia2544/application"
+      - name: Retain the complete official wheel and install its pinned reference
+        run: |
+          python3.12 -m venv "$RUNNER_TEMP/hia2544/oracle"
+          mkdir -p "$RUNNER_TEMP/hia2544/wheels" build
+          touch build/strict-oracle.lock
+          python3.12 - <<'PY' > "$RUNNER_TEMP/hia2544/torch-requirement.txt"
+          import json
+          with open("compatibility/pytorch-oracle-lock.json") as stream:
+              wheel = json.load(stream)["oracle"]["wheel"]
+          print(wheel["url"] + "#sha256=" + wheel["sha256"])
+          PY
+          "$RUNNER_TEMP/hia2544/oracle/bin/python" -m pip download --no-deps \
+            --dest "$RUNNER_TEMP/hia2544/wheels" -r "$RUNNER_TEMP/hia2544/torch-requirement.txt"
+          "$RUNNER_TEMP/hia2544/oracle/bin/python" -m pip install \
+            --report "$RUNNER_TEMP/hia2544/oracle-install.json" \
+            -r "$RUNNER_TEMP/hia2544/torch-requirement.txt" \
+            -r compatibility/pytorch-reference-requirements.txt
+      - name: Execute the entire original graph population and complete pure raw replay
+        run: |
+          wheels=("$RUNNER_TEMP/hia2544/wheels/"*.whl)
+          [[ ${#wheels[@]} -eq 1 ]]
+          [[ -f "${wheels[0]}" ]]
+          python3.12 -I -S -B tools/ci/composed2544_graph_v1.py \
+            --population "$HIA_POPULATION" \
+            --application "$RUNNER_TEMP/hia2544/application" \
+            --reference-python "$RUNNER_TEMP/hia2544/oracle/bin/python" \
+            --wheel "${wheels[0]}" \
+            --reference-lock "$GITHUB_WORKSPACE/build/strict-oracle.lock" \
+            --output "$RUNNER_TEMP/hia2544/gates"
+      - name: Pack and verify every original Linux evidence path and mode
+        id: pack
+        if: always()
+        run: |
+          python3.12 -I -S -B tools/ci/package_evidence_v1.py \
+            --root "$RUNNER_TEMP/hia2544" \
+            --exclude oracle \
+            --output "$RUNNER_TEMP/hia2544-artifact/evidence.tar.gz"
+      - name: Split the complete verified archive and read every part back
+        id: split
+        if: always() && steps.pack.outcome == 'success'
+        run: |
+          python3.12 -I -S -B tools/ci/split_evidence_v1.py \
+            --archive "$RUNNER_TEMP/hia2544-artifact/evidence.tar.gz" \
+            --output "$RUNNER_TEMP/hia2544-parts"
+          python3.12 -I -S -B - <<'PYOUT'
+          import json, os
+          from pathlib import Path
+          directory = Path(os.environ["RUNNER_TEMP"]) / "hia2544-parts"
+          report = json.loads((directory / "report.json").read_bytes())
+          assert report["status"] == "PASS_COMPLETE_EVIDENCE_SPLIT_AND_REASSEMBLY"
+          parts = sorted(path for path in directory.glob("part-*") if path.is_dir())
+          assert 1 <= len(parts) <= 8
+          assert [part.name for part in parts] == [f"part-{i:02d}" for i in range(1, len(parts) + 1)]
+          assert all((part / f"archive.{part.name}.bin").is_file() for part in parts)
+          with open(os.environ["GITHUB_OUTPUT"], "a") as stream:
+              stream.write(f"parts={len(parts)}\n")
+          PYOUT
+      - name: Preserve verified evidence part 01
+        if: always() && steps.split.outputs.parts >= 1
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: hia-composed2544-graphs-${{ matrix.population }}-${{ github.run_id }}-${{ github.run_attempt }}-part-01
+          path: ${{ runner.temp }}/hia2544-parts/part-01
+          if-no-files-found: error
+          include-hidden-files: true
+          compression-level: 0
+          retention-days: 30
+      - name: Preserve verified evidence part 02
+        if: always() && steps.split.outputs.parts >= 2
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: hia-composed2544-graphs-${{ matrix.population }}-${{ github.run_id }}-${{ github.run_attempt }}-part-02
+          path: ${{ runner.temp }}/hia2544-parts/part-02
+          if-no-files-found: error
+          include-hidden-files: true
+          compression-level: 0
+          retention-days: 30
+      - name: Preserve verified evidence part 03
+        if: always() && steps.split.outputs.parts >= 3
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: hia-composed2544-graphs-${{ matrix.population }}-${{ github.run_id }}-${{ github.run_attempt }}-part-03
+          path: ${{ runner.temp }}/hia2544-parts/part-03
+          if-no-files-found: error
+          include-hidden-files: true
+          compression-level: 0
+          retention-days: 30
+      - name: Preserve verified evidence part 04
+        if: always() && steps.split.outputs.parts >= 4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: hia-composed2544-graphs-${{ matrix.population }}-${{ github.run_id }}-${{ github.run_attempt }}-part-04
+          path: ${{ runner.temp }}/hia2544-parts/part-04
+          if-no-files-found: error
+          include-hidden-files: true
+          compression-level: 0
+          retention-days: 30
+      - name: Preserve verified evidence part 05
+        if: always() && steps.split.outputs.parts >= 5
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: hia-composed2544-graphs-${{ matrix.population }}-${{ github.run_id }}-${{ github.run_attempt }}-part-05
+          path: ${{ runner.temp }}/hia2544-parts/part-05
+          if-no-files-found: error
+          include-hidden-files: true
+          compression-level: 0
+          retention-days: 30
+      - name: Preserve verified evidence part 06
+        if: always() && steps.split.outputs.parts >= 6
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: hia-composed2544-graphs-${{ matrix.population }}-${{ github.run_id }}-${{ github.run_attempt }}-part-06
+          path: ${{ runner.temp }}/hia2544-parts/part-06
+          if-no-files-found: error
+          include-hidden-files: true
+          compression-level: 0
+          retention-days: 30
+      - name: Preserve verified evidence part 07
+        if: always() && steps.split.outputs.parts >= 7
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: hia-composed2544-graphs-${{ matrix.population }}-${{ github.run_id }}-${{ github.run_attempt }}-part-07
+          path: ${{ runner.temp }}/hia2544-parts/part-07
+          if-no-files-found: error
+          include-hidden-files: true
+          compression-level: 0
+          retention-days: 30
+      - name: Preserve verified evidence part 08
+        if: always() && steps.split.outputs.parts >= 8
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: hia-composed2544-graphs-${{ matrix.population }}-${{ github.run_id }}-${{ github.run_attempt }}-part-08
+          path: ${{ runner.temp }}/hia2544-parts/part-08
+          if-no-files-found: error
+          include-hidden-files: true
+          compression-level: 0
+          retention-days: 30
+      - name: Preserve original archive identities and split receipts
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: hia-composed2544-graphs-${{ matrix.population }}-${{ github.run_id }}-${{ github.run_attempt }}-receipt
+          path: |
+            ${{ runner.temp }}/hia2544-artifact/*.manifest.jsonl.gz
+            ${{ runner.temp }}/hia2544-artifact/*.verification.json
+            ${{ runner.temp }}/hia2544-artifact/*.failure.json
+            ${{ runner.temp }}/hia2544-parts/report.json
+            ${{ runner.temp }}/hia2544-parts/failure.json
+            ${{ runner.temp }}/hia2544-parts/part-01/split-manifest.json
+          if-no-files-found: error
+          include-hidden-files: true
+          compression-level: 0
+          retention-days: 30
+      - name: Preserve the original complete archive if part transport preparation fails
+        if: always() && steps.pack.outcome == 'success' && steps.split.outcome != 'success'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: hia-composed2544-graphs-${{ matrix.population }}-${{ github.run_id }}-${{ github.run_attempt }}-complete-fallback
+          path: ${{ runner.temp }}/hia2544-artifact
+          if-no-files-found: error
+          include-hidden-files: true
+          compression-level: 0
+          retention-days: 30
