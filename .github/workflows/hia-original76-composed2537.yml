@@ -1,0 +1,331 @@
+{
+  "name": "Complete original76 on cold HIA2537",
+  "on": {
+    "push": {
+      "branches": [
+        "main"
+      ],
+      "paths": [
+        ".github/workflows/hia-original76-composed2537.yml",
+        "tools/ci/composed2537_original76_v1.py",
+        "tests/rankn_extensions_legacy_v3/*.py",
+        "tools/ci/split_evidence16_v1.py",
+        "tools/ci/split_evidence_v1.py"
+      ]
+    },
+    "workflow_dispatch": {}
+  },
+  "permissions": {
+    "contents": "read"
+  },
+  "concurrency": {
+    "group": "hia-original76-composed2537-${{ github.ref }}",
+    "cancel-in-progress": false
+  },
+  "jobs": {
+    "complete-original76": {
+      "name": "Exact2537 complete original76 and captured-Owner replay",
+      "runs-on": "ubuntu-24.04",
+      "timeout-minutes": 120,
+      "env": {
+        "ATEN_CPU_CAPABILITY": "avx2",
+        "MKL_CBWR": "COMPATIBLE",
+        "OMP_NUM_THREADS": "1",
+        "MKL_NUM_THREADS": "1",
+        "OPENBLAS_NUM_THREADS": "1"
+      },
+      "defaults": {
+        "run": {
+          "shell": "bash"
+        }
+      },
+      "steps": [
+        {
+          "name": "Check out exact2537 producers and all fixed original76 inputs",
+          "uses": "actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803",
+          "with": {
+            "persist-credentials": "false",
+            "fetch-depth": "1",
+            "sparse-checkout-cone-mode": "false",
+            "sparse-checkout": "/*\n!/*/\n/tools/\n/tests/\n/compatibility/\n/validation/native-modules.json\n/validation/native-owned-modules.json\n/validation/native-owned-sessions.json\n/validation/native-stack-budget.json\n/validation/owned-module-package.sha256\n/validation/owned-session-package.sha256\n/validation/stack-budget-package.sha256\n!*.tar\n!*.tar.gz\n!*.tar.xz\n!*.tgz\n!*.zip\n!*.whl\n!*.bin\n!*.o\n!*.so\n/.github/workflows/hia-original76-composed2537.yml\n/validation/current-runtime-baseline/complete.tar.xz\n/validation/current-runtime-baseline/manifest.json\n/validation/current-runtime76-reference/complete.tar.xz\n/validation/current-runtime76-reference/manifest.json\n/continuation/20261117/evidence/root-sum-integral-original76-reviewed-intent-v1.json\n/continuation/20261117/evidence/root-sum-integral-native24-reviewed-intent-v2.json\n",
+            "filter": "blob:none"
+          }
+        },
+        {
+          "name": "Check out the pinned HIA compiler source",
+          "uses": "actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803",
+          "with": {
+            "repository": "TrillionniumFoundation/Hepta",
+            "ref": "f33d8da316de8fdf27b504371f1a5310997ff548",
+            "path": ".toolchain/hepta",
+            "persist-credentials": "false",
+            "fetch-depth": "1",
+            "sparse-checkout": "hepta\ntools\nexamples/hia_bootstrap\ndocs\n"
+          }
+        },
+        {
+          "name": "Retain the exact workflow and coordinator before any build",
+          "run": "python3.12 -I -S -B - <<'PYSOURCE'\nimport hashlib, json, os, shutil\nfrom pathlib import Path\nroot = Path(os.environ['RUNNER_TEMP']) / 'hia2537original76' / 'initial-producers'\nrepo = Path(os.environ['GITHUB_WORKSPACE'])\nroot.mkdir(parents=True, exist_ok=False)\nrows = {}\nfor relative in ('.github/workflows/hia-original76-composed2537.yml',\n                 'tools/ci/composed2537_original76_v1.py',\n                 'tools/ci/composed2537-original76.md',\n                 'tools/ci/package_evidence_v1.py', 'tools/ci/split_evidence_v1.py',\n                 'tools/ci/split_evidence16_v1.py'):\n    source, target = repo / relative, root / relative\n    raw = source.read_bytes()\n    target.parent.mkdir(parents=True, exist_ok=True)\n    shutil.copy2(source, target)\n    assert target.read_bytes() == raw\n    rows[relative] = dict(bytes=len(raw), sha256=hashlib.sha256(raw).hexdigest())\n(root / 'manifest.json').write_text(json.dumps(rows, indent=2, sort_keys=True) + '\\n')\nPYSOURCE\n"
+        },
+        {
+          "name": "Rebuild the fixed HIA compiler and both linkers",
+          "run": "python3.12 -I -S -B tools/current_runtime/rankn_toolchain/bootstrap.py \\\n  --upstream \"$GITHUB_WORKSPACE/.toolchain/hepta\" \\\n  --output \"$RUNNER_TEMP/hia2537original76/toolchain\"\npython3.12 -I -S -B tools/current_runtime/linker_input32_v1/build.py \\\n  --upstream \"$GITHUB_WORKSPACE/.toolchain/hepta\" \\\n  --stack-build \"$RUNNER_TEMP/hia2537original76/toolchain/hepta-stack-budget\" \\\n  --output \"$RUNNER_TEMP/hia2537original76/linker32\"\npython3.12 -I -S -B tools/current_runtime/linker_image16_v1/build.py \\\n  --upstream \"$GITHUB_WORKSPACE/.toolchain/hepta\" \\\n  --stack-build \"$RUNNER_TEMP/hia2537original76/toolchain/hepta-stack-budget\" \\\n  --output \"$RUNNER_TEMP/hia2537original76/linker16\"\n"
+        },
+        {
+          "name": "Reconstruct the complete ancestry and cold-build all eleven stages",
+          "run": "python3.12 -I -S -B tools/runtime_cli/build.py \\\n  --profile extensions2537 \\\n  --compiler \"$RUNNER_TEMP/hia2537original76/toolchain/hepta-stack-budget/native/stack-module-compiler\" \\\n  --linker \"$RUNNER_TEMP/hia2537original76/linker32/generator-session-linker32\" \\\n  --linker-image16 \"$RUNNER_TEMP/hia2537original76/linker16/generator-session-linker-image16\" \\\n  --output \"$RUNNER_TEMP/hia2537original76/application\"\n"
+        },
+        {
+          "name": "Execute every original76 case and the complete captured-Owner reader",
+          "run": "python3.12 -I -S -B tools/ci/composed2537_original76_v1.py \\\n  --application \"$RUNNER_TEMP/hia2537original76/application\" \\\n  --output \"$RUNNER_TEMP/hia2537original76/gates\"\n"
+        },
+        {
+          "name": "Pack and verify every original Linux evidence path and mode",
+          "id": "pack",
+          "if": "always()",
+          "run": "python3.12 -I -S -B tools/ci/package_evidence_v1.py \\\n  --root \"$RUNNER_TEMP/hia2537original76\" \\\n  --output \"$RUNNER_TEMP/hia2537original76-artifact/evidence.tar.gz\"\n"
+        },
+        {
+          "name": "Split the complete verified archive and read every part back",
+          "id": "split",
+          "if": "always() && steps.pack.outcome == 'success'",
+          "run": "python3.12 -I -S -B tools/ci/split_evidence16_v1.py \\\n  --archive \"$RUNNER_TEMP/hia2537original76-artifact/evidence.tar.gz\" \\\n  --output \"$RUNNER_TEMP/hia2537original76-parts\"\npython3.12 -I -S -B - <<'PYOUT'\nimport json, os\nfrom pathlib import Path\ndirectory = Path(os.environ[\"RUNNER_TEMP\"]) / \"hia2537original76-parts\"\nreport = json.loads((directory / \"report.json\").read_bytes())\nassert report[\"status\"] == \"PASS_COMPLETE_EVIDENCE_SPLIT_AND_REASSEMBLY\"\nparts = sorted(path for path in directory.glob(\"part-*\") if path.is_dir())\nassert 1 <= len(parts) <= 16\nassert [part.name for part in parts] == [f\"part-{i:02d}\" for i in range(1, len(parts) + 1)]\nassert all((part / f\"archive.{part.name}.bin\").is_file() for part in parts)\nwith open(os.environ[\"GITHUB_OUTPUT\"], \"a\") as stream:\n    stream.write(f\"parts={len(parts)}\\n\")\nPYOUT\n"
+        },
+        {
+          "name": "Preserve verified complete evidence part 01",
+          "if": "always() && steps.split.outputs.parts >= 1",
+          "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "with": {
+            "name": "hia-original76-composed2537-${{ github.run_id }}-${{ github.run_attempt }}-part-01",
+            "path": "${{ runner.temp }}/hia2537original76-parts/part-01",
+            "if-no-files-found": "error",
+            "include-hidden-files": "true",
+            "compression-level": "0",
+            "retention-days": "30"
+          }
+        },
+        {
+          "name": "Preserve verified complete evidence part 02",
+          "if": "always() && steps.split.outputs.parts >= 2",
+          "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "with": {
+            "name": "hia-original76-composed2537-${{ github.run_id }}-${{ github.run_attempt }}-part-02",
+            "path": "${{ runner.temp }}/hia2537original76-parts/part-02",
+            "if-no-files-found": "error",
+            "include-hidden-files": "true",
+            "compression-level": "0",
+            "retention-days": "30"
+          }
+        },
+        {
+          "name": "Preserve verified complete evidence part 03",
+          "if": "always() && steps.split.outputs.parts >= 3",
+          "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "with": {
+            "name": "hia-original76-composed2537-${{ github.run_id }}-${{ github.run_attempt }}-part-03",
+            "path": "${{ runner.temp }}/hia2537original76-parts/part-03",
+            "if-no-files-found": "error",
+            "include-hidden-files": "true",
+            "compression-level": "0",
+            "retention-days": "30"
+          }
+        },
+        {
+          "name": "Preserve verified complete evidence part 04",
+          "if": "always() && steps.split.outputs.parts >= 4",
+          "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "with": {
+            "name": "hia-original76-composed2537-${{ github.run_id }}-${{ github.run_attempt }}-part-04",
+            "path": "${{ runner.temp }}/hia2537original76-parts/part-04",
+            "if-no-files-found": "error",
+            "include-hidden-files": "true",
+            "compression-level": "0",
+            "retention-days": "30"
+          }
+        },
+        {
+          "name": "Preserve verified complete evidence part 05",
+          "if": "always() && steps.split.outputs.parts >= 5",
+          "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "with": {
+            "name": "hia-original76-composed2537-${{ github.run_id }}-${{ github.run_attempt }}-part-05",
+            "path": "${{ runner.temp }}/hia2537original76-parts/part-05",
+            "if-no-files-found": "error",
+            "include-hidden-files": "true",
+            "compression-level": "0",
+            "retention-days": "30"
+          }
+        },
+        {
+          "name": "Preserve verified complete evidence part 06",
+          "if": "always() && steps.split.outputs.parts >= 6",
+          "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "with": {
+            "name": "hia-original76-composed2537-${{ github.run_id }}-${{ github.run_attempt }}-part-06",
+            "path": "${{ runner.temp }}/hia2537original76-parts/part-06",
+            "if-no-files-found": "error",
+            "include-hidden-files": "true",
+            "compression-level": "0",
+            "retention-days": "30"
+          }
+        },
+        {
+          "name": "Preserve verified complete evidence part 07",
+          "if": "always() && steps.split.outputs.parts >= 7",
+          "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "with": {
+            "name": "hia-original76-composed2537-${{ github.run_id }}-${{ github.run_attempt }}-part-07",
+            "path": "${{ runner.temp }}/hia2537original76-parts/part-07",
+            "if-no-files-found": "error",
+            "include-hidden-files": "true",
+            "compression-level": "0",
+            "retention-days": "30"
+          }
+        },
+        {
+          "name": "Preserve verified complete evidence part 08",
+          "if": "always() && steps.split.outputs.parts >= 8",
+          "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "with": {
+            "name": "hia-original76-composed2537-${{ github.run_id }}-${{ github.run_attempt }}-part-08",
+            "path": "${{ runner.temp }}/hia2537original76-parts/part-08",
+            "if-no-files-found": "error",
+            "include-hidden-files": "true",
+            "compression-level": "0",
+            "retention-days": "30"
+          }
+        },
+        {
+          "name": "Preserve verified complete evidence part 09",
+          "if": "always() && steps.split.outputs.parts >= 9",
+          "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "with": {
+            "name": "hia-original76-composed2537-${{ github.run_id }}-${{ github.run_attempt }}-part-09",
+            "path": "${{ runner.temp }}/hia2537original76-parts/part-09",
+            "if-no-files-found": "error",
+            "include-hidden-files": "true",
+            "compression-level": "0",
+            "retention-days": "30"
+          }
+        },
+        {
+          "name": "Preserve verified complete evidence part 10",
+          "if": "always() && steps.split.outputs.parts >= 10",
+          "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "with": {
+            "name": "hia-original76-composed2537-${{ github.run_id }}-${{ github.run_attempt }}-part-10",
+            "path": "${{ runner.temp }}/hia2537original76-parts/part-10",
+            "if-no-files-found": "error",
+            "include-hidden-files": "true",
+            "compression-level": "0",
+            "retention-days": "30"
+          }
+        },
+        {
+          "name": "Preserve verified complete evidence part 11",
+          "if": "always() && steps.split.outputs.parts >= 11",
+          "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "with": {
+            "name": "hia-original76-composed2537-${{ github.run_id }}-${{ github.run_attempt }}-part-11",
+            "path": "${{ runner.temp }}/hia2537original76-parts/part-11",
+            "if-no-files-found": "error",
+            "include-hidden-files": "true",
+            "compression-level": "0",
+            "retention-days": "30"
+          }
+        },
+        {
+          "name": "Preserve verified complete evidence part 12",
+          "if": "always() && steps.split.outputs.parts >= 12",
+          "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "with": {
+            "name": "hia-original76-composed2537-${{ github.run_id }}-${{ github.run_attempt }}-part-12",
+            "path": "${{ runner.temp }}/hia2537original76-parts/part-12",
+            "if-no-files-found": "error",
+            "include-hidden-files": "true",
+            "compression-level": "0",
+            "retention-days": "30"
+          }
+        },
+        {
+          "name": "Preserve verified complete evidence part 13",
+          "if": "always() && steps.split.outputs.parts >= 13",
+          "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "with": {
+            "name": "hia-original76-composed2537-${{ github.run_id }}-${{ github.run_attempt }}-part-13",
+            "path": "${{ runner.temp }}/hia2537original76-parts/part-13",
+            "if-no-files-found": "error",
+            "include-hidden-files": "true",
+            "compression-level": "0",
+            "retention-days": "30"
+          }
+        },
+        {
+          "name": "Preserve verified complete evidence part 14",
+          "if": "always() && steps.split.outputs.parts >= 14",
+          "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "with": {
+            "name": "hia-original76-composed2537-${{ github.run_id }}-${{ github.run_attempt }}-part-14",
+            "path": "${{ runner.temp }}/hia2537original76-parts/part-14",
+            "if-no-files-found": "error",
+            "include-hidden-files": "true",
+            "compression-level": "0",
+            "retention-days": "30"
+          }
+        },
+        {
+          "name": "Preserve verified complete evidence part 15",
+          "if": "always() && steps.split.outputs.parts >= 15",
+          "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "with": {
+            "name": "hia-original76-composed2537-${{ github.run_id }}-${{ github.run_attempt }}-part-15",
+            "path": "${{ runner.temp }}/hia2537original76-parts/part-15",
+            "if-no-files-found": "error",
+            "include-hidden-files": "true",
+            "compression-level": "0",
+            "retention-days": "30"
+          }
+        },
+        {
+          "name": "Preserve verified complete evidence part 16",
+          "if": "always() && steps.split.outputs.parts >= 16",
+          "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "with": {
+            "name": "hia-original76-composed2537-${{ github.run_id }}-${{ github.run_attempt }}-part-16",
+            "path": "${{ runner.temp }}/hia2537original76-parts/part-16",
+            "if-no-files-found": "error",
+            "include-hidden-files": "true",
+            "compression-level": "0",
+            "retention-days": "30"
+          }
+        },
+        {
+          "name": "Preserve original archive identities and split receipts",
+          "if": "always()",
+          "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "with": {
+            "name": "hia-original76-composed2537-${{ github.run_id }}-${{ github.run_attempt }}-receipt",
+            "path": "${{ runner.temp }}/hia2537original76-artifact/*.manifest.jsonl.gz\n${{ runner.temp }}/hia2537original76-artifact/*.verification.json\n${{ runner.temp }}/hia2537original76-artifact/*.failure.json\n${{ runner.temp }}/hia2537original76-parts/report.json\n${{ runner.temp }}/hia2537original76-parts/failure.json\n${{ runner.temp }}/hia2537original76-parts/part-01/split-manifest.json\n",
+            "if-no-files-found": "error",
+            "include-hidden-files": "true",
+            "compression-level": "0",
+            "retention-days": "30"
+          }
+        },
+        {
+          "name": "Preserve the original complete archive if part transport preparation fails",
+          "if": "always() && steps.pack.outcome == 'success' && steps.split.outcome != 'success'",
+          "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "with": {
+            "name": "hia-original76-composed2537-${{ github.run_id }}-${{ github.run_attempt }}-complete-fallback",
+            "path": "${{ runner.temp }}/hia2537original76-artifact",
+            "if-no-files-found": "error",
+            "include-hidden-files": "true",
+            "compression-level": "0",
+            "retention-days": "30"
+          }
+        }
+      ]
+    }
+  }
+}
