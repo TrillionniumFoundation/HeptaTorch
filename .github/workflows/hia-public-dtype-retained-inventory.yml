@@ -1,0 +1,161 @@
+name: Diagnose the complete saved dtype inventory from failed run49824833286
+on:
+  push:
+    branches:
+      - main
+      - hia/continuation-20261215
+    paths:
+      - .github/workflows/hia-public-dtype-retained-inventory.yml
+      - tools/diagnostics/public_dtype_retained_paths49824833286.py
+      - reports/public_dtype_retained_paths_v1/inventory-source-inverses.json
+      - reports/public_dtype_retained_paths_v1/inventory-README.md
+      - reports/public_dtype_retained_paths_v1/inventory-workflow-edits.json
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: hia-public-dtype-retained-inventory-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  saved-data-only:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      PYTHONDONTWRITEBYTECODE: "1"
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Check out every fixed current inventory source and complete original job record
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /.github/workflows/hia-public-dtype-retained-inventory.yml
+            /tests/typed_triangle_int32_binary_family_v1/transport.py
+            /tests/public_dtype_sysv_v1/reference.py
+            /tests/public_dtype_arguments_v1/readback.py
+            /tests/public_dtype_arguments_v1/source-edits.json
+            /tests/public_dtype_arguments_v1/check.py
+            /tests/public_dtype_arguments_v1/host-adapter-check-edits.json
+            /.github/workflows/hia-public-dtype-arguments.yml
+            /tests/public_dtype_arguments_v1/workflow-edits.json
+            /tools/current_runtime/public_dtype_argument_runtime_v1/build.py
+            /reports/public_dtype_retained_paths_v1/job153516834350.log
+            /reports/public_dtype_retained_paths_v1/jobs.json
+            /reports/public_dtype_retained_paths_v1/artifacts.json
+            /tools/diagnostics/public_dtype_retained_paths49824833286.py
+            /reports/public_dtype_retained_paths_v1/inventory-source-inverses.json
+            /reports/public_dtype_retained_paths_v1/inventory-README.md
+            /reports/public_dtype_retained_paths_v1/inventory-workflow-edits.json
+
+      - name: Bind all complete sources and full diagnostic and workflow inverses
+        run: |
+          set -euo pipefail
+          python3.12 -I -S -B - <<'PY'
+          import ast, hashlib, importlib.util, json
+          from pathlib import Path
+          pins = json.loads(r'''{"tests/typed_triangle_int32_binary_family_v1/transport.py":{"bytes":24508,"sha256":"77fb3b15477234f8d15a0cbbfda03fb6ff37c06ef72c5501aaa0b42cf0762421"},"tests/public_dtype_sysv_v1/reference.py":{"bytes":25160,"sha256":"32dfe59f514d14982ba6b73a1d66edbfc2b8db86e5015b8f6d05aa26164712c5"},"tests/public_dtype_arguments_v1/readback.py":{"bytes":26372,"sha256":"f380a429df4cf5d9d9394cc3cf21122654540154c0e53d9a299860f5741779d2"},"tests/public_dtype_arguments_v1/source-edits.json":{"bytes":199546,"sha256":"d13c9a0419de49c8e229b0f216ba2e2ca82f1695c682ec94d1fa0db29e342ff7"},"tests/public_dtype_arguments_v1/check.py":{"bytes":35482,"sha256":"245703af46cf7c7a6137fd24f9547bc88f7c7c3c7a988f7a40abd8e4e73ac84a"},"tests/public_dtype_arguments_v1/host-adapter-check-edits.json":{"bytes":49434,"sha256":"438baee7788b025ae19851709308721771768ef3440e6254e7bfc0e7ed3d71ad"},".github/workflows/hia-public-dtype-arguments.yml":{"bytes":30334,"sha256":"d2b2568b9fe2dd8c843af7901444054d1ca36e52f97a56e5aa1a96f5036f5e93"},"tests/public_dtype_arguments_v1/workflow-edits.json":{"bytes":32978,"sha256":"d5636ba828832e407b1bf68536254c09fcb37b0286bbda5e7ba795e7d72cc5b9"},"tools/current_runtime/public_dtype_argument_runtime_v1/build.py":{"bytes":24624,"sha256":"c9a3ad10e239b60a7b4e4585b6ff245520aaf1be0aaecf66fc5f198f0eef5545"},"reports/public_dtype_retained_paths_v1/job153516834350.log":{"bytes":104159,"sha256":"7aa218d33a260510f23398caf277b6553fb170562fd3bfb2627998dde5dc25be"},"reports/public_dtype_retained_paths_v1/jobs.json":{"bytes":5791,"sha256":"03f43492a58cee7b3e62d4ff5eac361daaf69a5345f3db6d5330a3bfbe945163"},"reports/public_dtype_retained_paths_v1/artifacts.json":{"bytes":790,"sha256":"671fc7de7568cf9cf12d4d944b0edebaa75151c6b4bb9c9657e48d84d2095d1f"},"tools/diagnostics/public_dtype_retained_paths49824833286.py":{"bytes":46105,"sha256":"bf1cde79bbd958c8bb067fe6f6688bc53d1cdf19b495a58f31023cec13cfb8bd"},"reports/public_dtype_retained_paths_v1/inventory-source-inverses.json":{"bytes":129779,"sha256":"c6c90155ae08d7b5d1cdd2f73b42bde33e680b0b7ce8b6b52f6ea63a53938414"},"reports/public_dtype_retained_paths_v1/inventory-README.md":{"bytes":5016,"sha256":"d746abf4bdd845b23b3131dc8e70981bab44c7cc16da6cfb142910d3acf5b1dd"}}''')
+          def fact(raw):
+              return dict(bytes=len(raw), sha256=hashlib.sha256(raw).hexdigest())
+          for relative, expected in pins.items():
+              raw = Path(relative).read_bytes()
+              assert fact(raw) == expected, relative
+              if relative.endswith(".py"):
+                  ast.parse(raw, filename=relative)
+                  compile(raw, relative, "exec", dont_inherit=True, optimize=0)
+          workflow_path = Path(".github/workflows/hia-public-dtype-retained-inventory.yml")
+          ledger_path = Path("reports/public_dtype_retained_paths_v1/inventory-workflow-edits.json")
+          ledger = json.loads(ledger_path.read_bytes())
+          original = ledger["original_text"].encode()
+          current = workflow_path.read_bytes()
+          assert ledger["schema"] == "heptatorch.public-dtype.saved-inventory.workflow-inverse.v1"
+          assert ledger["original"] == fact(original) == dict(bytes=8618, sha256="73fc16305ec75a1b17be233d43b95a4d3b73fb9467dd4758ca237cb7c12757af")
+          assert ledger["original_path"] == ".github/workflows/hia-public-dtype-mismatch-diagnose.yml"
+          assert ledger["current_path"] == str(workflow_path) and ledger["current"] == fact(current)
+          derived, positions = original, []
+          for edit in ledger["edits"]:
+              before, after = edit["before"].encode(), edit["after"].encode()
+              assert edit["count"] == 1 and derived.count(before) == 1
+              position = derived.index(before)
+              positions.append(position)
+              derived = derived[:position] + after + derived[position + len(before):]
+          assert derived == current
+          positioned, global_reverse = current, current
+          for edit, position in reversed(list(zip(ledger["edits"], positions))):
+              before, after = edit["before"].encode(), edit["after"].encode()
+              assert positioned[position:position + len(after)] == after and global_reverse.count(after) == 1
+              positioned = positioned[:position] + before + positioned[position + len(after):]
+              global_reverse = global_reverse.replace(after, before)
+          assert positioned == global_reverse == original
+          path = Path("tools/diagnostics/public_dtype_retained_paths49824833286.py").resolve()
+          spec = importlib.util.spec_from_file_location("fixed_saved_dtype_inventory_diagnostic", path)
+          value = importlib.util.module_from_spec(spec)
+          exec(compile(path.read_bytes(), str(path), "exec", dont_inherit=True, optimize=0), value.__dict__)
+          assert value.fixed_sources()
+          proof = value.package_source()
+          for row in value.DERIVATIONS:
+              value.module(row["path"], "complete_inventory_helper_" + str(len(value.SOURCE_DERIVATIONS)), derived=True)
+          assert len(value.SOURCE_DERIVATIONS) == 2
+          assert not any(name == "torch" or name.startswith("torch.") for name in __import__("sys").modules)
+          print(json.dumps(dict(status="PASS_COMPLETE_SAVED_INVENTORY_SOURCES_AND_WHOLE_INVERSES",
+              sources=len(pins), diagnostic_source=proof, workflow_source=fact(current),
+              workflow_inverse=fact(ledger_path.read_bytes()), native_executed=False,
+              actual_Torch_executed=False), sort_keys=True))
+          PY
+
+      - name: Authenticate every saved artifact byte and diagnose all retained path differences
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python3.12 -I -S -B tools/diagnostics/public_dtype_retained_paths49824833286.py \
+            --output "$RUNNER_TEMP/hia-public-dtype-retained-inventory49824833286"
+
+      - name: Require complete inventory diagnosis while preserving the failed original reader
+        run: |
+          set -euo pipefail
+          python3.12 -I -S -B - <<'PY'
+          import json, os
+          from pathlib import Path
+          root = Path(os.environ["RUNNER_TEMP"]) / "hia-public-dtype-retained-inventory49824833286"
+          report = json.loads((root / "diagnostic.json").read_bytes())
+          inventory = json.loads((root / "complete-retained-inventory.json").read_bytes())
+          assert report["status"] == "PASS_COMPLETE_SAVED_RETAINED_INVENTORY_ORDER_DIAGNOSTIC"
+          assert inventory["status"] == "CONFIRMED_COMPLETE_INVENTORY_ORDER_ONLY"
+          assert report["original_job_conclusion"] == report["original_reader_conclusion"] == "failure"
+          assert report["original_failure_reclassified"] is False
+          assert report["complete_live_reader_recheck"] == "NOT_EXECUTED"
+          assert report["archived_code_executed"] is report["native_executed"] is report["actual_Torch_executed"] is False
+          assert inventory["complete_recorded_producer_order"] == inventory["complete_evaluated_producer_order"]
+          assert inventory["complete_recorded_producer_order"] == inventory["complete_evaluated_corrected_reader_order"]
+          assert inventory["complete_recorded_producer_order"] != inventory["complete_evaluated_original_reader_order"]
+          assert inventory["missing_recorded_paths"] == inventory["unrecorded_actual_paths"] == []
+          assert inventory["recorded_duplicate_paths"] == {}
+          assert inventory["every_corrected_reader_order_difference"] == inventory["every_producer_order_difference"] == []
+          assert inventory["every_recorded_input_identity_difference"] == []
+          assert report["original_physical_inodes_not_relabelled"] is True
+          print(json.dumps(dict(status=report["status"], recorded_paths=report["recorded_paths"],
+              actual_retained_files=report["actual_retained_files"],
+              old_order_differences=report["original_reader_order_differences"],
+              fixed_order_differences=report["corrected_reader_order_differences"],
+              original_reader="failure", complete_live_reader_recheck="NOT_EXECUTED",
+              native_executed=False, actual_Torch_executed=False), sort_keys=True))
+          PY
+
+      - name: Preserve the whole original artifact and every complete inventory difference
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: public-dtype-retained-inventory49824833286-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/hia-public-dtype-retained-inventory49824833286
+          if-no-files-found: error
+          compression-level: 6
+          retention-days: 14
