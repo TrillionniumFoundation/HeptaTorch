@@ -1,0 +1,9 @@
+# Actual typed triangle first-gradient Version observation
+
+The complete private-Torch probe passed at commit `683c120721698544736aec451c3149292a6f97bb`, run `49698852782`, job `153090858385`. It executed 48 original public graphs and 384 backwards across Half/BFloat16, tril/triu, six/33 elements and finite/IEEE inputs. Each graph also accumulates through a compatibility identity view into the same leaf and clears/rebinds once.
+
+The 16 direct-leaf graphs produced Versions `[0,1,2,3,0,1,2,3]`. The 32 user-identity or nested-three-view graphs produced `[1,2,3,4,1,2,3,4]`. The actual direct graph contains no inserted identity. The complete raw16 snapshot evidence remains in the finalized artifact; the complete observed per-case Version arrays are retained in the official log and observation report.
+
+The frozen typed60011 draft's internal identity and unconditional view first-binding path therefore require a native semantics successor. This conclusion combines the actual reference observation with a separate source review. This workflow did not execute a HIA image, and it does not qualify a native fix, noncontiguous direct-leaf layouts, typed resource behavior or the full PyTorch contract.
+
+The official log is preserved byte-for-byte (170,575 UTF8 bytes, SHA256 `60906d3f0fcd0c915b72941ad7b91557c2a0a9e5285a3c76a0ff8393d55bde3d`). `official-status-records.json` retains the original JSON record text without numeric reserialization. Final job and artifact API records are in `official-metadata.json`. The finalized artifact is `16954896145`, ZIP 467,373,116 bytes, SHA256 `d6e63861504292c445470a7c33f2eab6cd5d8a99216b60da68f3896c03307f6b`; the reported TAR SHA256 is `235c79dc598b2aad5d83844de7a223df509204c2891e09ba2ea46862a463694e`, with 18,811 members and no missing requested inputs. Its archive status is transport-only. Publication reads the official log and API metadata; it does not independently download or execute the retained archive.
