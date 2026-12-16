@@ -1,0 +1,173 @@
+name: Read saved2468 complete source and cold images with corrected final scope
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, hia/continuation-20261215]
+    paths:
+      - tools/diagnostics/complete2468_final_binding49772115260.py
+      - .github/workflows/hia-complete2468-final-binding-recheck.yml
+      - reports/nested_options_int32_public_ad_direct_layout_compare_bitwise_v1/final-binding49772115260/source-inverses.json
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  saved2468-pure-final:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
+    steps:
+      - name: Check out the independently reviewed pure diagnostic sources
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+          filter: blob:none
+          sparse-checkout: |
+            tools/diagnostics
+            tests/typed_triangle_int32_binary_family_v1
+            tests/public_dtype_sysv_v1
+            reports/nested_options_int32_public_ad_direct_layout_compare_bitwise_v1/final-binding49772115260
+
+      - name: Preserve complete fixed readers outside the immutable failed-head checkout
+        run: |
+          set -euo pipefail
+          python3.12 -I -S -B - "$GITHUB_WORKSPACE" "$RUNNER_TEMP/complete2468-final-reader-source" <<'PY'
+          import ast
+          import hashlib
+          import json
+          import os
+          from pathlib import Path
+          import stat
+          import sys
+          root, output = map(Path, sys.argv[1:])
+          assert sys.version_info[:2] == (3,12) and __debug__ and sys.flags.isolated and sys.flags.no_site and sys.dont_write_bytecode
+          assert root.resolve(strict=True) == root and not output.exists()
+          pins = {
+              "tests/typed_triangle_int32_binary_family_v1/transport.py": {
+                  "bytes": 24508,
+                  "sha256": "77fb3b15477234f8d15a0cbbfda03fb6ff37c06ef72c5501aaa0b42cf0762421"
+              },
+              "tests/public_dtype_sysv_v1/reference.py": {
+                  "bytes": 25160,
+                  "sha256": "32dfe59f514d14982ba6b73a1d66edbfc2b8db86e5015b8f6d05aa26164712c5"
+              },
+              "tools/diagnostics/complete2468_final_binding49772115260.py": {
+                  "bytes": 39240,
+                  "sha256": "6542ea610d850f37d37fd3ee816cdf303a4a704d730af57a8ac227d40c5c04a6"
+              },
+              "reports/nested_options_int32_public_ad_direct_layout_compare_bitwise_v1/final-binding49772115260/source-inverses.json": {
+                  "bytes": 11279,
+                  "sha256": "a7bdf14f695f02e2f70e9e36a347e2d3838253a91353ec055553a2d2da635a1d"
+              }
+          }
+          output.mkdir(parents=True)
+          facts = {}
+          for relative, expected in pins.items():
+              path = root / relative
+              raw = path.read_bytes()
+              assert stat.S_ISREG(path.lstat().st_mode)
+              assert dict(bytes=len(raw), sha256=hashlib.sha256(raw).hexdigest()) == expected
+              if relative.endswith(".py"):
+                  ast.parse(raw, filename=str(path))
+              elif relative.endswith(".json"):
+                  json.loads(raw)
+              target = output / relative
+              target.parent.mkdir(parents=True, exist_ok=True)
+              with target.open("xb") as stream:
+                  stream.write(raw)
+              os.chmod(target, 0o444)
+              assert target.read_bytes() == raw and path.read_bytes() == raw
+              facts[relative] = expected
+          (output / "fixed-source-census.json").write_text(json.dumps(facts, sort_keys=True, indent=2)+"\n")
+          print(json.dumps({"status":"PASS_FIXED_SAVED2468_READER_SOURCE_ONLY", "complete_sources":facts,
+                            "native_executed":False,"compiler_executed":False},sort_keys=True))
+          PY
+
+      - name: Check out the exact immutable source commit that produced the failed original artifact
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: 3bf9508c3e7a1a4feb3bb5bdf4da4ae3ff41bfa0
+          persist-credentials: false
+          fetch-depth: 1
+          filter: blob:none
+          sparse-checkout: |
+            tools
+            tests
+            compatibility
+            validation
+            .github/workflows
+            reports/f32_public_ad_lifecycle_v3/public-reference49704851847
+            reports/nested_options_int32_public_ad_direct_layout_v1/compile49730913966
+
+      - name: Check out the original pinned compiler source as data for complete external-input custody
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: f33d8da316de8fdf27b504371f1a5310997ff548
+          path: .toolchain/hepta
+          persist-credentials: false
+          fetch-depth: 1
+          filter: blob:none
+          sparse-checkout: |
+            hepta
+            tools
+            examples/hia_bootstrap
+            docs
+
+      - name: Save the exact trusted checkout catalog independently of the retained archive
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "3bf9508c3e7a1a4feb3bb5bdf4da4ae3ff41bfa0"
+          test "$(git -C .toolchain/hepta rev-parse HEAD)" = "f33d8da316de8fdf27b504371f1a5310997ff548"
+          git rev-parse HEAD > "$RUNNER_TEMP/complete2468-final-reader-source/checkout-head.txt"
+          git ls-files --stage -z > "$RUNNER_TEMP/complete2468-final-reader-source/checkout-catalog.raw"
+          git -C .toolchain/hepta rev-parse HEAD > "$RUNNER_TEMP/complete2468-final-reader-source/compiler-source-head.txt"
+          python3.12 -I -S -B - "$RUNNER_TEMP/complete2468-final-reader-source" <<'PY'
+          import hashlib
+          import json
+          from pathlib import Path
+          import sys
+          root = Path(sys.argv[1])
+          values = {}
+          for name in ("checkout-head.txt","checkout-catalog.raw","compiler-source-head.txt"):
+              raw = (root/name).read_bytes()
+              assert raw
+              values[name] = dict(bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest())
+          assert (root/"checkout-head.txt").read_bytes() == b"3bf9508c3e7a1a4feb3bb5bdf4da4ae3ff41bfa0\n"
+          assert (root/"compiler-source-head.txt").read_bytes() == b"f33d8da316de8fdf27b504371f1a5310997ff548\n"
+          print(json.dumps({"status":"PASS_COMPLETE_TRUSTED_CHECKOUT_CATALOG","catalogs":values},sort_keys=True))
+          PY
+
+      - name: Recheck every saved artifact byte and execute all complete corrected source and two-cold readers
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python3.12 -I -S -B "$RUNNER_TEMP/complete2468-final-reader-source/tools/diagnostics/complete2468_final_binding49772115260.py" --repository "$GITHUB_WORKSPACE" --catalog "$RUNNER_TEMP/complete2468-final-reader-source/checkout-catalog.raw" --checkout-head "$RUNNER_TEMP/complete2468-final-reader-source/checkout-head.txt" --output "$RUNNER_TEMP/complete2468-final-recheck49772115260"
+
+      - name: Upload complete original archive and pure-reader evidence even after a diagnostic failure
+        if: always()
+        id: evidence
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: complete2468-final-binding-recheck-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/complete2468-final-reader-source
+            ${{ runner.temp }}/complete2468-final-recheck49772115260
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
+
+      - name: Record exact evidence identity without changing the original failed verdict
+        if: always()
+        env:
+          ARTIFACT_ID: ${{ steps.evidence.outputs.artifact-id }}
+          ARTIFACT_SHA: ${{ steps.evidence.outputs.artifact-digest }}
+        run: |
+          set -euo pipefail
+          test -n "$ARTIFACT_ID"
+          test -n "$ARTIFACT_SHA"
+          printf 'Saved original2468 final-reader evidence: artifact %s, SHA-256 %s.\n' "$ARTIFACT_ID" "$ARTIFACT_SHA" >> "$GITHUB_STEP_SUMMARY"
+          printf 'This workflow reads the exact original49772115260 artifact and complete fixed source. It preserves that original FAIL. No native/compiler/Torch or numerical population is executed, and no new image is built. The complete original binder, both cold artifact sets, the single explicit final/intermediate scope correction, and the original final CFG source checks are all required for a successful recheck.\n' >> "$GITHUB_STEP_SUMMARY"
