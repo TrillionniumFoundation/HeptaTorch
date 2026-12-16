@@ -1,0 +1,231 @@
+name: Actual private Torch typed triangle gradient Version observation
+on:
+  push:
+    branches:
+      - main
+      - hia/continuation-20261215
+    paths:
+      - .github/workflows/hia-typed-triangle-version-probe.yml
+      - tests/typed_triangle60011_version_probe_v1/**
+      - tests/rankn_expand_v1/reference.py
+      - tests/rankn_triangle_autograd_v1/reference_rows.py
+      - tests/pinned_reference_custody.py
+      - tests/current_runtime_process.py
+      - tools/strict_private_reference_v1/**
+      - tests/rankn_float_copysign_v1/reference_environment.py
+      - tests/layout_extensions_v1/oracle.py
+      - compatibility/**
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hia-typed-triangle-version-probe-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  complete-actual-version-observation:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      ATEN_CPU_CAPABILITY: avx2
+      OMP_NUM_THREADS: "1"
+      MKL_NUM_THREADS: "1"
+      OPENBLAS_NUM_THREADS: "1"
+      PYTHONDONTWRITEBYTECODE: "1"
+    defaults:
+      run:
+        shell: bash
+    steps:
+
+      - name: Check out the exact producers and complete private-reference helpers
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /.github/workflows/hia-typed-triangle-version-probe.yml
+            /tests/typed_triangle60011_version_probe_v1/
+            /tests/rankn_expand_v1/reference.py
+            /tests/rankn_triangle_autograd_v1/reference_rows.py
+            /tests/pinned_reference_custody.py
+            /tests/current_runtime_process.py
+            /tests/rankn_float_copysign_v1/reference_environment.py
+            /tests/layout_extensions_v1/oracle.py
+            /tools/strict_private_reference_v1/
+            /tools/archive_evidence.py
+            /compatibility/
+
+      - name: Bind complete source identities and parse every Python producer
+        run: |
+          set -euo pipefail
+          python3.12 -I -S -B - <<'PY'
+          import ast, hashlib, json
+          from pathlib import Path
+          pins = {"tests/current_runtime_process.py":"36e3432deac48085ba0586c85547cee8432d1533c5915238db2439b43dbca523","tools/strict_private_reference_v1/prepare.py":"e70dc60dd3d210965db2f912f9a9fe653a844bc41ac28ab629acf94b354a292d","tools/strict_private_reference_v1/dependencies.py":"e30f36a815b25bf96c54fee4b5cde19fc9151aa129c2b2c47388433471ba1e6c","tests/rankn_float_copysign_v1/reference_environment.py":"04e5f8c06065128f8900708a37ad68c7b027632e937e6ed9b3a1b83541c9d5c1","tests/layout_extensions_v1/oracle.py":"d6bc53798ee258018e752466a9567ae44aa804bcd38b1e0e5cec805c6a02c566","compatibility/pytorch-oracle-lock.json":"ca2e54ce65083bbe0ab3d47b6878971271765ab35a9dd70725fa345fceed3944","compatibility/pytorch-reference-requirements.txt":"cd49cdce73d64b096d08b346f171d13c29fd1c40b40e3845383b05c9ac4a0b89","tools/archive_evidence.py":"5c2228a96c9e8fb57cd5b73d983ef0b5b1c36da26293d165deac0049b8e5b796","tests/rankn_expand_v1/reference.py":"37946d1ecd281a439c4e7cba8a5ad14beb0af687fb708b9416851ca28417dccd","tests/rankn_triangle_autograd_v1/reference_rows.py":"ac102a3659ea180deae055c9a93837ec98fb52024cf144d04eb4004b893bc1df","tests/pinned_reference_custody.py":"fa91a644b8743493ed6ed8f29da966494983cf5eed7300faa715ee4e08c7212e","tests/typed_triangle60011_version_probe_v1/observe.py":"fec1cb33909d14a93e43ba28d3f672b2a386d629bb9063c5bc5e3bf8d022de63"}
+          for name, expected in pins.items():
+              raw = Path(name).read_bytes()
+              assert hashlib.sha256(raw).hexdigest() == expected, name
+              if name.endswith('.py'):
+                  ast.parse(raw, filename=name)
+                  compile(raw, name, 'exec', dont_inherit=True, optimize=0)
+          print(json.dumps(dict(status='PASS_COMPLETE_TYPED_TRIANGLE_VERSION_PRODUCER_SOURCE',
+              complete_pinned_files=len(pins), native_executed=False), sort_keys=True))
+          PY
+
+      - name: Prepare and verify every private Python support file, locked dependency and original wheel member
+        run: |
+          set -euo pipefail
+          evidence_root="$RUNNER_TEMP/hia-typed-triangle-version-probe/evidence"
+          mkdir -p "$evidence_root"
+          python3.12 -m venv --copies "$RUNNER_TEMP/hia-typed-triangle-version-probe/reference"
+          oracle_python="$RUNNER_TEMP/hia-typed-triangle-version-probe/reference/bin/python"
+          oracle_url="$(python3.12 -I -S -B -c 'import json; w=json.load(open("compatibility/pytorch-oracle-lock.json"))["oracle"]["wheel"]; print(w["url"]+"#sha256="+w["sha256"])')"
+          oracle_filename="$(python3.12 -I -S -B -c 'import json; print(json.load(open("compatibility/pytorch-oracle-lock.json"))["oracle"]["wheel"]["filename"])')"
+          "$oracle_python" -I -B -m pip download --disable-pip-version-check --no-cache-dir \
+            --no-deps --require-hashes --dest "$RUNNER_TEMP/hia-typed-triangle-version-probe/wheels" "$oracle_url"
+          "$oracle_python" -I -B -m pip install --disable-pip-version-check --no-cache-dir --no-compile \
+            --dry-run --ignore-installed --only-binary=:all: \
+            --report "$evidence_root/complete-reference-resolution.json" \
+            "$oracle_url" -r compatibility/pytorch-reference-requirements.txt
+          python3.12 -I -S -B tools/strict_private_reference_v1/dependencies.py plan \
+            --resolution "$evidence_root/complete-reference-resolution.json" \
+            --requirements "$evidence_root/complete-reference-dependencies.lock" \
+            --output "$evidence_root/complete-reference-dependencies.json"
+          "$oracle_python" -I -B -m pip install --disable-pip-version-check --no-cache-dir --no-compile \
+            --no-deps --require-hashes --force-reinstall \
+            --report "$evidence_root/pytorch-install.json" \
+            -r "$evidence_root/complete-reference-dependencies.lock" "$oracle_url"
+          "$oracle_python" -I -B -m pip check
+          "$oracle_python" -I -B tools/strict_private_reference_v1/dependencies.py verify \
+            --plan "$evidence_root/complete-reference-dependencies.json" \
+            --prefix "$RUNNER_TEMP/hia-typed-triangle-version-probe/reference" \
+            --output "$evidence_root/reference-import-before.json"
+          "$oracle_python" -I -B tests/layout_extensions_v1/oracle.py \
+            --wheel "$RUNNER_TEMP/hia-typed-triangle-version-probe/wheels/$oracle_filename" \
+            --install-report "$evidence_root/pytorch-install.json" \
+            --output "$evidence_root/oracle-before.json"
+          
+          root="$RUNNER_TEMP/hia-typed-triangle-version-probe"
+          python3.12 -I -S -B tools/strict_private_reference_v1/prepare.py \
+            --installed-prefix "$root/reference" --wheel "$root/wheels/$oracle_filename" \
+            --output "$root/private-reference" --manifest "$evidence_root/private-copy-manifest.json" \
+            --report "$evidence_root/private-preparation.json"
+          "$root/private-reference/bin/python3.12" -I -B tools/strict_private_reference_v1/dependencies.py verify \
+            --plan "$evidence_root/complete-reference-dependencies.json" --prefix "$root/private-reference" \
+            --output "$evidence_root/private-dependencies-before.json"
+          "$root/private-reference/bin/python3.12" -I -B tests/rankn_float_copysign_v1/reference_environment.py \
+            --prefix "$root/private-reference" --wheel "$root/private-reference/pytorch-reference-wheel.whl" \
+            --copied-manifest "$evidence_root/private-copy-manifest.json" \
+            --output "$evidence_root/private-environment-before.json"
+
+
+      - name: Observe all48 actual public graphs and384 backwards in a fresh supervised private process
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/hia-typed-triangle-version-probe"
+          python3.12 -I -S -B tests/typed_triangle60011_version_probe_v1/observe.py collect \
+            --python "$root/private-reference/bin/python3.12" \
+            --wheel "$root/private-reference/pytorch-reference-wheel.whl" \
+            --output "$root/evidence/version-observation"
+
+      - name: Recheck the complete private interpreter and dependencies after all48 actual public-graph observations
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/hia-typed-triangle-version-probe"
+          evidence="$root/evidence"
+          "$root/private-reference/bin/python3.12" -I -B tools/strict_private_reference_v1/dependencies.py verify \
+            --plan "$evidence/complete-reference-dependencies.json" --prefix "$root/private-reference" \
+            --output "$evidence/private-dependencies-after.json"
+          "$root/private-reference/bin/python3.12" -I -B tests/rankn_float_copysign_v1/reference_environment.py \
+            --prefix "$root/private-reference" --wheel "$root/private-reference/pytorch-reference-wheel.whl" \
+            --copied-manifest "$evidence/private-copy-manifest.json" \
+            --output "$evidence/private-environment-after.json"
+
+
+      - name: Reproduce every actual snapshot and bind full process and private-installation custody
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/hia-typed-triangle-version-probe"
+          python3.12 -I -S -B tests/typed_triangle60011_version_probe_v1/observe.py qualify \
+            --evidence "$root/evidence" --output "$root/evidence/version-observation-custody.json"
+
+      - name: Preserve all actual observations, full private interpreter and exact producers
+        if: always()
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/hia-typed-triangle-version-probe"
+          mkdir -p "$root/evidence"
+          includes=()
+          for part in private-reference evidence; do
+            if [[ -e "$root/$part" ]]; then
+              includes+=(--include "runner-temp/hia-typed-triangle-version-probe/$part")
+            fi
+          done
+          python3.12 -I -S -B tools/archive_evidence.py \
+            --output "$RUNNER_TEMP/hia-typed-triangle-version-probe-archive" \
+            --root "runner-temp=$RUNNER_TEMP" --root "workspace=$GITHUB_WORKSPACE" \
+            "${includes[@]}" \
+            --include workspace/.github/workflows/hia-typed-triangle-version-probe.yml \
+            --include workspace/tests/typed_triangle60011_version_probe_v1 \
+            --include workspace/tests/rankn_expand_v1/reference.py \
+            --include workspace/tests/rankn_triangle_autograd_v1/reference_rows.py \
+            --include workspace/tests/pinned_reference_custody.py \
+            --include workspace/tests/current_runtime_process.py \
+            --include workspace/tests/rankn_float_copysign_v1/reference_environment.py \
+            --include workspace/tests/layout_extensions_v1/oracle.py \
+            --include workspace/tools/strict_private_reference_v1 \
+            --include workspace/tools/archive_evidence.py \
+            --include workspace/compatibility
+
+      - name: Upload all complete actual observations and private custody
+        id: evidence
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: hia-typed-triangle-version-probe-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/hia-typed-triangle-version-probe-archive
+          if-no-files-found: error
+          compression-level: 6
+          retention-days: 14
+
+      - name: Retry a failed artifact upload once
+        id: evidence-retry
+        if: ${{ always() && steps.evidence.outcome == 'failure' }}
+        continue-on-error: true
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: hia-typed-triangle-version-probe-${{ github.run_id }}-${{ github.run_attempt }}-retry
+          path: ${{ runner.temp }}/hia-typed-triangle-version-probe-archive
+          if-no-files-found: error
+          compression-level: 6
+          retention-days: 14
+
+      - name: Require a finalized artifact identity
+        if: always()
+        env:
+          PRIMARY_OUTCOME: ${{ steps.evidence.outcome }}
+          PRIMARY_ID: ${{ steps.evidence.outputs.artifact-id }}
+          PRIMARY_DIGEST: ${{ steps.evidence.outputs.artifact-digest }}
+          RETRY_OUTCOME: ${{ steps.evidence-retry.outcome }}
+          RETRY_ID: ${{ steps.evidence-retry.outputs.artifact-id }}
+          RETRY_DIGEST: ${{ steps.evidence-retry.outputs.artifact-digest }}
+        run: |
+          set -euo pipefail
+          if [[ "$PRIMARY_OUTCOME" == success && "$PRIMARY_ID" =~ ^[1-9][0-9]*$ && "$PRIMARY_DIGEST" =~ ^[0-9a-f]{64}$ ]]; then
+            artifact_id="$PRIMARY_ID"
+            artifact_digest="$PRIMARY_DIGEST"
+          elif [[ "$RETRY_OUTCOME" == success && "$RETRY_ID" =~ ^[1-9][0-9]*$ && "$RETRY_DIGEST" =~ ^[0-9a-f]{64}$ ]]; then
+            artifact_id="$RETRY_ID"
+            artifact_digest="$RETRY_DIGEST"
+          else
+            printf 'The complete actual observation evidence lacks a finalized artifact identity.\n' >&2
+            exit 1
+          fi
+          printf 'Actual typed triangle Version observation: artifact %s, SHA-256 %s.\n' "$artifact_id" "$artifact_digest" >> "$GITHUB_STEP_SUMMARY"
+          printf 'Scope requires every prior step: both actual Half/BFloat16 dtypes, direct leaf and explicit identity/nested3 views, tril/triu, six and33 elements, finite and IEEE words; all48 original public graphs and384 actual backwards, literal grad Versions and raw16 snapshots, complete old-gradient preservation after clear, original private interpreter and all immutable members/dependencies before/after, exact fresh-process receipt. No expected first Version is assumed, no direct Torch identity is inserted, and no native program is built, executed or qualified.\n' >> "$GITHUB_STEP_SUMMARY"
+
