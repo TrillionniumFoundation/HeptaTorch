@@ -1,0 +1,102 @@
+name: Check complete native dtype argument source
+on:
+  push:
+    branches: [main, hia/continuation-20261215]
+    paths:
+      - .github/workflows/hia-public-dtype-arguments-source.yml
+      - tools/current_runtime/public_dtype_arguments_v1/**
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hia-public-dtype-arguments-source-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  complete-source-only:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      PYTHONDONTWRITEBYTECODE: "1"
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Check out the exact native source and complete frozen type-rule parents
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /.github/workflows/hia-public-dtype-arguments-source.yml
+            /tools/current_runtime/public_dtype_arguments_v1/arguments.hepta
+            /tools/current_runtime/public_dtype_arguments_v1/exports.hepta
+            /tools/current_runtime/public_dtype_arguments_v1/heptatorch_dtype_arguments.h
+            /tools/current_runtime/public_dtype_arguments_v1/source-contract.json
+            /tools/current_runtime/public_dtype_arguments_v1/compose.py
+            /tools/current_runtime/public_dtype_arguments_v1/README.md
+            /tools/current_runtime/public_dtype_rules_v1/kernels.hepta
+            /tools/current_runtime/public_dtype_rules_v1/exports.hepta
+            /tools/current_runtime/public_dtype_rules_v1/heptatorch_dtype.h
+            /tools/current_runtime/public_dtype_rules_v1/domain.json
+
+      - name: Validate every complete source identity and Python entry before composition
+        run: |
+          set -euo pipefail
+          python3.12 -I -S -B - <<'PY'
+          import ast, hashlib, json
+          from pathlib import Path
+          pins = {"tools/current_runtime/public_dtype_arguments_v1/arguments.hepta":{"bytes":9150,"sha256":"68406aad9fbef4e13360edc1ebff34ba680897cbec47314e77ccd7109289d5e5"},"tools/current_runtime/public_dtype_arguments_v1/exports.hepta":{"bytes":27326,"sha256":"b0c506234ea05fe1b2ff0837557afe2624c3d6d71b1147cdafb444e774c32fd3"},"tools/current_runtime/public_dtype_arguments_v1/heptatorch_dtype_arguments.h":{"bytes":3309,"sha256":"b9acbd42f08bed869fc03cd72fabb44e767fb42036e56f33901ff60eef52231c"},"tools/current_runtime/public_dtype_arguments_v1/source-contract.json":{"bytes":10080,"sha256":"38948614360d8f723a8eadbf0de6f6313b6df11a19d997b00e3b9506b149f86d"},"tools/current_runtime/public_dtype_arguments_v1/compose.py":{"bytes":9685,"sha256":"93cc709ac1ec559fce24c3cf99c6d60bb13d230d6b808e68054724d1f51bce1c"},"tools/current_runtime/public_dtype_arguments_v1/README.md":{"bytes":3868,"sha256":"6b679ec50e4d4db927272fdc2db284af2e1a9e27a4534ea2768dcd40b3d49f87"},"tools/current_runtime/public_dtype_rules_v1/kernels.hepta":{"bytes":17985,"sha256":"6812dcbd69b573f86e5b2669f11d234d059caddfabb8ad640a42bc854dc427f2"},"tools/current_runtime/public_dtype_rules_v1/exports.hepta":{"bytes":18101,"sha256":"d701a35c9f4c057ff81c6cd8a9c13f0609ef3f5766d436962a8d903290b3f919"},"tools/current_runtime/public_dtype_rules_v1/heptatorch_dtype.h":{"bytes":3025,"sha256":"5a2d4ce54b793612f57b7be911c07e6bfef4a7919c532b35e6330a347e23bbbe"},"tools/current_runtime/public_dtype_rules_v1/domain.json":{"bytes":11537,"sha256":"3de92979559283c0b6ff2add04ea89f61263137477c667ccd89ebeb38bcd76e1"}}
+          for path, expected in pins.items():
+              raw = Path(path).read_bytes()
+              assert dict(bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest()) == expected, path
+              if path.endswith(".py"):
+                  tree = ast.parse(raw,filename=path)
+                  compile(raw,path,"exec",dont_inherit=True,optimize=0)
+                  guards = [node for node in tree.body if isinstance(node,ast.If)
+                            and ast.dump(node.test) == ast.dump(ast.parse('__name__ == "__main__"',mode="eval").body)]
+                  assert len(guards) == 1
+          print(json.dumps(dict(status="PASS_COMPLETE_NATIVE_ARGUMENT_INPUTS_ONLY",
+              whole_sources=len(pins),native_executed=False,public_API_qualified=False),sort_keys=True))
+          PY
+
+      - name: Recover the full original type-rule source and check all16 native bodies
+        run: |
+          set -euo pipefail
+          python3.12 -I -S -B tools/current_runtime/public_dtype_arguments_v1/compose.py \
+            --output "$RUNNER_TEMP/hia-public-dtype-arguments-source"
+
+      - name: Retain the complete actual source inputs and source-only report
+        if: always()
+        run: |
+          set -euo pipefail
+          python3.12 -I -S -B - <<'PY'
+          import hashlib, json, os
+          from pathlib import Path
+          output = Path(os.environ["RUNNER_TEMP"]) / "hia-public-dtype-arguments-source"
+          output.mkdir(parents=True,exist_ok=True)
+          paths = [".github/workflows/hia-public-dtype-arguments-source.yml","tools/current_runtime/public_dtype_arguments_v1/arguments.hepta","tools/current_runtime/public_dtype_arguments_v1/exports.hepta","tools/current_runtime/public_dtype_arguments_v1/heptatorch_dtype_arguments.h","tools/current_runtime/public_dtype_arguments_v1/source-contract.json","tools/current_runtime/public_dtype_arguments_v1/compose.py","tools/current_runtime/public_dtype_arguments_v1/README.md","tools/current_runtime/public_dtype_rules_v1/kernels.hepta","tools/current_runtime/public_dtype_rules_v1/exports.hepta","tools/current_runtime/public_dtype_rules_v1/heptatorch_dtype.h","tools/current_runtime/public_dtype_rules_v1/domain.json"]
+          facts = {}
+          for path in paths:
+              raw = Path(path).read_bytes()
+              target = output / "sources" / path
+              target.parent.mkdir(parents=True,exist_ok=True)
+              target.write_bytes(raw)
+              assert target.read_bytes() == raw
+              facts[path] = dict(bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest())
+          (output / "source-identities.json").write_text(json.dumps(facts,sort_keys=True)+"\n")
+          PY
+
+      - name: Upload original and candidate source evidence without a runtime claim
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: hia-public-dtype-arguments-source-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/hia-public-dtype-arguments-source
+          if-no-files-found: error
+          compression-level: 6
+          retention-days: 14
