@@ -1,0 +1,148 @@
+# Private layout and memory-format objects over the real HIA value core
+
+This is a new, independent CPython transport and complete object qualification
+route. It consumes the two layout/memory-format exports of the existing
+37-function, eleven-export HIA library. The old 30 dtype functions, all previous
+native sources and all previous Python namespaces remain unchanged.
+
+The source package has not been compiled or executed. Successful metadata
+qualification or successful independent PyTorch observation does not qualify
+these new objects. The new workflow must build and execute the entire inherited
+route on its own two fresh images, then pass the complete new producer and pure
+reader.
+
+## Actual value decisions and host transport
+
+The C extension uses the documented **full CPython 3.12 C API**, on Linux x86-64
+in the main interpreter. It does not claim the Limited or Stable ABI. Two
+immutable, non-instantiable and non-subclassable static types implement
+`torch.layout` and `torch.memory_format`. Static layout types are required to
+preserve the real inherited `object.__reduce__` path. A heap-type substitute has
+different reduction semantics and is not used.
+
+The extension has no primary-name, alias-name, enumerator-result or property
+answer table. Actual HIA callbacks provide family counts, every primary/alias
+byte, every representation byte, reducer kind and registration position.
+`create(backend)` builds the complete two-family context;
+`values(context)` returns the two exact canonical tuples; `owner(value)`
+returns the actual owning context. The frozen HIA core produces twelve unique
+values and thirteen public bindings. Native registration position controls
+insertion order independently of enumerator order.
+
+Each singleton owns its context, and the context owns its backend and canonical
+tuples. Public CPython GC traversal follows those edges. Shared static types
+contain no context/backend pointer. A live instance or bound reducer keeps its
+actual image alive; a bare type or unbound descriptor does not retain a
+particular context. Two simultaneous contexts share types but have separate
+values, native handles, journals and serialization caches.
+
+The memory-format type has its real `METH_NOARGS __reduce__`, returning the
+qualified representation through HIA. Layout has no custom reduce or
+reduce-ex slot. The ordinary layout copyreg registration delegates to the
+receiver's actual context. The entire admitted official serialization source
+is compiled, but only its unchanged `_get_layout` CodeType is instantiated.
+All nineteen CodeType fields and nested constant bits are retained. No Torch
+module is executed by this candidate.
+
+Ordinary copy, deepcopy and pickle run within an explicit main-thread private
+module scope. It preserves the official initializer's public `torch.torch`
+self binding and restores the two module entries and copyreg entry in
+`finally`, including nested contexts and exceptions. There is no custom
+protocol-specific success or error table. Complete observed exceptions and
+pickle bytes are compared unchanged.
+
+## Complete population and independent expectations
+
+The fixed fresh reference contains all 7,043 original Python requests and all
+24 C++ enum/alias/count observations. The input-only selector runs all 6,773
+non-factory requests, including every comparison, constructor/type error,
+attribute, representation, copy/deepcopy, reduce, reduce-ex, pickle and layout
+cache request. All 270 factory requests remain in the authenticated reference;
+they receive zero candidate credit because Tensor/factory backends are outside
+this object implementation.
+
+The original complete observer function bodies and nested CodeTypes are used
+unchanged. The candidate receives no reference outcomes. The pure reader
+reconstructs the expected values from the entire independent reference,
+rejoins all 547 metadata words, and compares every selected raw row.
+
+All arguments, Unicode text, UTF-8 bytes, exception fields, warning records,
+pickle bytes, metadata, snapshots, native return words and loader records are
+retained. Only declared process-local object/hash relations, ordinary callable
+addresses and source-path identity across **whole byte-identical** Python
+files are compared relationally. Original addresses and hashes remain in raw
+records. Exception messages, returned text and serialized bytes are never
+rewritten. Every mismatch is retained in the complete per-cold
+`object-readback.json` before the producer fails.
+
+## New ownership and host controls
+
+Each cold image receives an independent extension compilation with complete
+compiler/interpreter/source/header/dependency/binary receipts. The original
+120-second compile and 180-second capture limits are unchanged.
+
+In addition to the complete inherited dtype controls, each new capture has:
+
+- Six actual partial-construction failures, preserving the original exception
+  identity and exact native callback prefix.
+- Three wrong host-context/input refusals with no native value calls.
+- Four surviving-owner modes: layout value, memory-format value, bound
+  memory-format reducer and context-specific layout getter.
+- Three backend-independent modes: the two static types and the unbound
+  memory-format reducer descriptor.
+- Two simultaneous isolated contexts, including nested module/copyreg scopes
+  and exception restoration.
+
+These nine additional lifetime contexts do not replace the old dtype
+six-partial/two-host/four-owner controls. One capture records eleven actual
+image loads and closes, and twenty-seven symbol lookups: its main value and
+foreign dtype contexts plus the nine additional contexts. Each actual address
+is checked against its complete ELF image and maps. Every raw journal is
+consumed through EOF.
+
+## Producer and independent pure reader
+
+The physical entry is `tests/public_layout_memory_format_v1/run.py`. Both
+modes require:
+
+```text
+--upstream --first --second --shared --reference
+--native-reference --property-reference --object-reference
+--layout-reference --native-production --output
+```
+
+The producer uses a fresh output directory. The independent pure mode also
+requires `--application <complete saved object output> --verify-only`; its
+output must be a fresh file outside that application.
+
+The producer and final reader invoke the whole original eleven-export
+qualification. The producer repeats that complete gate before and after the
+new captures. Both image paths, full cold records, original dtype argument and
+object controls, source admission, private reference files and all original
+process receipts remain required. The independent pure mode does not load the
+extension, execute a native image, unpickle retained bytes or rerun Torch.
+
+Two complete captures execute 13,546 primary object requests, eighteen
+additional lifetime contexts, twelve partial-construction failures and six
+wrong-host refusals. They add exactly four supervised processes: two extension
+compilers and two capture children. Native callback totals are calculated from
+the actual complete raw journals. The inherited 857,056 foreign scalar calls
+remain a separate population; producer reports and repeated pure readback are
+not additional executions.
+
+Source admission retains five whole-source derivations with twenty-five exact
+edits and complete forward, positioned and global inverses. It checks all
+protected old definitions, the live declared CodeTypes and the real
+`contextlib.contextmanager` wrapper/closure. The entire old source gate,
+independent reference source gate, original workflow and their frozen support
+inputs remain required.
+
+## Scope
+
+A successful new run would qualify this complete bounded, host-assisted
+CPython object transport on the actual two fresh images. It would not qualify
+Tensor/factory behavior, general Torch namespace installation, subinterpreters,
+immortal refcounts, identical GC tracking, an entirely HIA CPython
+implementation, the production runtime registry or full PyTorch acceptance.
+No Owner header, slot, Tensor or resource policy is changed. Failed runs remain
+failed even if their archive upload succeeds.
