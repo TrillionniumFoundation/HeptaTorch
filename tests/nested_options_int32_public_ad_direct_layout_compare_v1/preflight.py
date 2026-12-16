@@ -23,7 +23,7 @@ PINS = {
     "tools/current_runtime/nested_options_int32_public_ad_direct_layout_compare_v1/compose.py": "64ec59129753a23c31a50044dc596da26794c212dcc3c5502f838e475a7e5f79",
     "tools/current_runtime/nested_options_int32_public_ad_direct_layout_compare_v1/derive.py": "7fc279822833fc8152cbd44147725725c4b7e49d2e36583ea89460fdb642c078",
     "tools/current_runtime/nested_options_int32_public_ad_direct_layout_compare_v1/build.py": "88df7cef31af661734190efd8dc9175314e4e4cf8c7ed6166b135782acf5cd9c",
-    "tests/nested_options_int32_public_ad_direct_layout_compare_v1/binding.py": "afcaea3397990b481aec1359db694368038e624b62e44b0a813dd1b7c13d60f6",
+    "tests/nested_options_int32_public_ad_direct_layout_compare_v1/binding.py": "128c505c8ef4af0e96dfe9f60caffc4414167d82e91dba76356d04dcb2e22eb7",
     "tools/current_runtime/nested_options_int32_public_ad_direct_layout_v1/compose.py": "ce87cd2d5a4ff8c9f9687cd9a40ee346a0262fa6a2e1f367af75b05b282c29d3",
     "tools/current_runtime/nested_options_int32_public_ad_direct_layout_v1/derive.py": "c459e09950b51921c57c05a43415a3ca984e6d816441b45448dc165a82309035",
     "tools/current_runtime/nested_options_int32_public_ad_direct_layout_v1/build.py": "483e21adf6143eca6325c8284c3b0a75e7e705cc695fbc2d69b213d4ed143489",
@@ -221,6 +221,56 @@ def embedded_constructor_pins(raw, capture):
     return found
 
 
+
+def actual_builder_pointer(raw, expected_path, expected_body, expected_proof, capture):
+    tree = ast.parse(raw)
+    functions = [node for node in tree.body
+                 if isinstance(node, ast.FunctionDef) and node.name == "admit_application"]
+    need(len(functions) == 1, "one complete actual artifact admission function")
+    assignments = [node for node in ast.walk(functions[0]) if isinstance(node, ast.Assign)]
+    pointers = [node for node in assignments
+                if any(isinstance(target, ast.Name) and target.id == "builder_path" for target in node.targets)]
+    relative = expected_path.relative_to(ROOT).as_posix()
+    expected_pointer = ast.parse("builder_path = ROOT / " + repr(relative)).body[0]
+    need(len(pointers) == 1
+         and ast.dump(pointers[0], include_attributes=False) == ast.dump(expected_pointer, include_attributes=False),
+         "actual unique builder_path points to the current full receiving derive source")
+    loaders = [node for node in assignments
+               if any(isinstance(target, ast.Name) and target.id == "builder" for target in node.targets)]
+    need(len(loaders) == 1 and isinstance(loaders[0].value, ast.Call)
+         and isinstance(loaders[0].value.func, ast.Name) and loaders[0].value.func.id == "load"
+         and len(loaders[0].value.args) == 2 and not loaders[0].value.keywords
+         and ast.dump(loaders[0].value.args[0], include_attributes=False) ==
+             ast.dump(ast.parse("builder_path", mode="eval").body, include_attributes=False),
+         "the actual builder module loads exactly the validated pointer")
+    expected_derivation = ast.parse("_, builder_proof = builder.derive()").body[0]
+    derivations = [node for node in assignments
+                   if any(isinstance(target, ast.Tuple) and any(
+                       isinstance(part, ast.Name) and part.id == "builder_proof" for part in target.elts)
+                       for target in node.targets)]
+    need(len(derivations) == 1
+         and ast.dump(derivations[0], include_attributes=False) == ast.dump(expected_derivation, include_attributes=False),
+         "the actual compared builder proof is the complete returned derive result")
+    expected_comparison = ast.parse('candidate["coordinator_derivation"] == builder_proof', mode="eval").body
+    comparisons = [node for node in ast.walk(functions[0]) if isinstance(node, ast.Call)
+                   and isinstance(node.func, ast.Name) and node.func.id == "need"
+                   and node.args and ast.dump(node.args[0], include_attributes=False) ==
+                       ast.dump(expected_comparison, include_attributes=False)]
+    need(len(comparisons) == 1,
+         "the complete candidate coordinator proof is directly compared without omitting any field")
+    actual_path = (ROOT / pointers[0].value.right.value).resolve(strict=True)
+    need(actual_path == expected_path.resolve(strict=True), "actual builder source resolves to the receiving layer")
+    actual_source = capture(actual_path)
+    actual = load(actual_path, "direct_compare2465_ast_selected_complete_builder")
+    current_body, current_proof = actual.derive()
+    need(current_body == expected_body and canonical(current_proof) == canonical(expected_proof),
+         "the selected builder returns exactly the complete candidate coordinator source and proof")
+    return dict(path=str(actual_path), source=identity(actual_source), complete_builder=identity(current_body),
+        complete_builder_proof=identity(canonical(current_proof)),
+        unique_actual_pointer_and_load_and_derive_verified=True,
+        exact_unprojected_candidate_coordinator_proof_comparison=True)
+
+
 def main():
     need(__debug__ and sys.flags.isolated and sys.flags.no_site and sys.dont_write_bytecode,
          "isolated unoptimized preflight without site or bytecode")
@@ -388,12 +438,12 @@ def main():
          "the entire original comparison builder and twelve whole-source edits remain preserved")
     binding = load(HERE / "binding.py", "direct_compare2465_complete_current_artifact_reader")
     inverse = binding.BINDING_DERIVATION
-    need(identity(binding._derived) == dict(bytes=88708,
-             sha256="8d56d69fb9be9d33f53e42b91a28fe34e1283e51de3c3a5178491739ae888c4d")
+    need(identity(binding._derived) == dict(bytes=88716,
+             sha256="7c14d4b650ee31e21d67397b9425087c1ad66dda8aeea827f0c90787dd26d1db")
          and identity(binding._original_bytes) == dict(bytes=74337,
              sha256="1d7fffad6682ed7ca28bbe8d44c5a31dcc0069ee0cbbe9e652776e797f49c86d")
          and binding._inverse == binding._original_bytes
-         and inverse["complete_original_source_inverse"] and len(inverse["explicit_edits"]) == 21
+         and inverse["complete_original_source_inverse"] and len(inverse["explicit_edits"]) == 22
          and derive_bytes(binding._original_bytes, inverse["explicit_edits"]) == binding._derived
          and canonical(binding.INT32_PUBLIC_AD_DIRECT_LAYOUT_BINDING_DERIVATION) ==
              canonical(left["complete_binding_derivation"])
@@ -418,6 +468,28 @@ def main():
          and canonical(comparison_binding.BINDING_DERIVATION) ==
              canonical(right["complete_binding_derivation"]),
          "the complete original comparison reader's full source inverse remains independently bound")
+    builder_pointers = {}
+    for label, raw, path, expected_body, expected_proof in (
+        ("union2465", binding._derived, DIRECTORY / "derive.py", body, builder_proof),
+        ("direct2461", binding._original_bytes,
+         CURRENT / "nested_options_int32_public_ad_direct_layout_v1/derive.py",
+         original_builder, original_builder_proof),
+        ("compare2444", comparison_binding._derived,
+         CURRENT / "nested_options_int32_compare_v1/derive.py",
+         comparison_builder_body, comparison_builder_proof),
+    ):
+        builder_pointers[label] = actual_builder_pointer(raw, path, expected_body, expected_proof, capture)
+    current_pointer = b'    builder_path = ROOT / "tools/current_runtime/nested_options_int32_public_ad_direct_layout_compare_v1/derive.py"\n'
+    obsolete_pointer = b'    builder_path = ROOT / "tools/current_runtime/nested_options_int32_public_ad_direct_layout_v1/derive.py"\n'
+    need(binding._derived.count(current_pointer) == 1, "one actual current2465 builder pointer")
+    pointer_rejected = False
+    try:
+        actual_builder_pointer(binding._derived.replace(current_pointer, obsolete_pointer),
+            DIRECTORY / "derive.py", body, builder_proof, capture)
+    except (ValueError, AssertionError):
+        pointer_rejected = True
+    need(pointer_rejected and set(builder_pointers) == {"union2465", "direct2461", "compare2444"},
+         "the exact obsolete parent pointer is refused before either cold build")
     helper_identities = {}
     for label, original, current, names in (
         ("builder", original_builder, body,
@@ -475,6 +547,10 @@ def main():
         complete_comparison_builder_derivation=comparison_builder_proof,
         complete_comparison_source_reader_derivation=comparison_binding.BINDING_DERIVATION,
         complete_native_source_preflight=static, complete_actual_launcher_controls=launcher,
+        complete_actual_builder_pointer_bindings=builder_pointers,
+        actual_builder_pointer_binding_count=len(builder_pointers),
+        current_builder_coordinator_proof_verified_before_cold=True,
+        obsolete_parent_builder_pointer_rejected_before_cold=pointer_rejected,
         complete_embedded_source_identities=embedded_pins,
         embedded_source_identity_count=len(embedded_pins),
         all_embedded_source_bytes_and_SHA_verified_before_cold=True,

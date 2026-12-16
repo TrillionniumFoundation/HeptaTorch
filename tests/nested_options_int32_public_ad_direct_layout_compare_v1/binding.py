@@ -135,6 +135,11 @@ _edits = [
     "profile=\"nestedint32publicaddirectlayoutcompare_2465\", functions=2461",
     "profile=\"nestedint32publicaddirectlayoutcompare_2465\", functions=2465",
     1
+  ],
+  [
+    "    builder_path = ROOT / \"tools/current_runtime/nested_options_int32_public_ad_direct_layout_v1/derive.py\"\n",
+    "    builder_path = ROOT / \"tools/current_runtime/nested_options_int32_public_ad_direct_layout_compare_v1/derive.py\"\n",
+    1
   ]
 ]
 _derived = _original_bytes
@@ -152,7 +157,7 @@ _inverse = _derived
 for _at, _a, _b in reversed(_positions):
     assert _inverse[_at:_at+len(_b)] == _b
     _inverse = _inverse[:_at] + _a + _inverse[_at+len(_b):]
-assert _inverse == _original_bytes and _hashlib.sha256(_derived).hexdigest() == "8d56d69fb9be9d33f53e42b91a28fe34e1283e51de3c3a5178491739ae888c4d"
+assert _inverse == _original_bytes and _hashlib.sha256(_derived).hexdigest() == "7c14d4b650ee31e21d67397b9425087c1ad66dda8aeea827f0c90787dd26d1db"
 BINDING_DERIVATION = dict(
     original_sha256=_hashlib.sha256(_original_bytes).hexdigest(),
     derived_sha256=_hashlib.sha256(_derived).hexdigest(),
