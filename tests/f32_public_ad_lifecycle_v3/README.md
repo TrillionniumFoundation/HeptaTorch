@@ -1,0 +1,165 @@
+# Workspace observer v3: complete720 on standalone2388
+
+This independent namespace retains every frozen v2 source file and its original failed run. It changes the resource observer after exact artifact readback identified a real F32 descriptor workspace at node words20 and32. Every workspace must have its own Buffer and Storage reverse owner, exact native pointer, four bytes per element, aligned capacity, complete unexpired rows and exact combined data/workspace strong-reference counts. All old Version, other-table, graph, public/private lifetime, numerical, rollback and reclamation predicates remain in force.
+
+The numerical plan remains720 cases,4320 actual Torch backwards,4320 committed native backwards,2160 rolled-back backwards,12960 phases,24 native sessions and5800 rollback frames. The original27 source/CodeType/Payload controls are retained; two additional actual CodeType replacement controls and27 corruptions of complete Owner byte fixtures are required. Four positive byte fixtures cover independent, zero-length, shared data/workspace Storage and fully reclaimed populations. These synthetic decoder fixtures are source controls, not native qualification.
+
+The complete old v2 gate is recovered byte-for-byte from workspace-edits.json, including all older six-source inverses and the complete original cold/source binding. Source admission binds the entire exact 2388 aggregate and nine whole workspace construction/adoption/release functions. Both pure replay and final qualification retain all workspace bytes and complete reverse-ownership observations.
+
+Original run49681685982 failed in its actual first constructed case; diagnostic49691428604 later decoded its exact eight retained frames and found the omitted48-byte workspace. Capacity run49683022908 failed at the same assertion, but its actual case identity is not inferred from that diagnostic. Neither original FAIL is changed to PASS, and this v3 gate needs its own full native execution and retained replay. No Half/BFloat16 VJP or resource-limit qualification is transferred.
+
+The following original v2 implementation notes are retained with commands redirected to this independent namespace. All stated pending requirements remain pending until the complete new gate passes.
+
+# Explicit F32 public AD v2: 720 complete object lifetimes
+
+This separate numerical and physical gate binds the exact `f32publicad_2388`
+source and both complete cold builds. It exposes the existing generic F32 graph
+engine through entries 57, 217 version 2 and 221 version 2. It does not extend
+the original Half or BFloat16 typed VJP engine.
+
+Source admission, a cold build and old-image results are insufficient. Final
+qualification requires fresh actual Torch observations, every native case,
+complete physical replay, the unchanged saved-gradient corruption control,
+complete private interpreter custody and final source/build readback.
+
+## Complete fixed population
+
+| Dimension | Required values |
+| --- | --- |
+| Rank | 2, 3, 4 |
+| View layout | contiguous, transposed, gapped, zero stride, empty |
+| Graph | view → triangle; triangle → view → triangle; nested view → view → triangle; two branches sharing one leaf |
+| Entry order | All six permutations of 57, 217v2 and 221v2 |
+| Final release order | Public gradient exports first; graph first |
+
+The product is **720 cases**: 180 per graph family, 144 per layout and 360 per
+final release order. The 180 nested-view cases explicitly extend the original
+three-family 540-case design without removing its recipes. Every root and seed
+is a frozen finite dyadic F32 recipe made by the original full raw-input
+constructor. The full ordered population SHA-256 is
+`c79abf651b88edb92b3e933a306d248c951d768000d0894db57fcdc69c048d8b`.
+
+Each case commits six backwards in its entry order repeated twice, with retain
+flags `true,true,true,true,true,false`. This is **4,320 commits**, 1,440 through
+each entry. One additional atomic frame executes three backwards, clears the
+root gradient, exports a gradient and creates a view before a selected-version
+format error. The original complete Owner, pointer and absence of partial
+replies must be unchanged. Those 2,160 rolled-back requests make **6,480 actual
+native backward requests**.
+
+The run has 23 batches of at most 32 cases and one complete control session.
+All 18 original protocol/domain/prefix failures remain, with 21 selected-v2
+format refusals and one successful-view-prefix rollback added. Including
+per-case failed and stale-handle frames, exactly **5,800 complete rollback
+frames** must be physically replayed.
+
+## Actual reference and eighteen boundaries
+
+The pinned CPU Torch process constructs actual graphs, retains the actual
+result gradient and runs all six real backwards. It records full physical and
+logical Tensor bytes, geometry, Versions, actual TensorImpl and StorageImpl
+identities, real Python-held gradient references and weak-reference cleanup.
+It computes no host VJP model and uses no native result as expected data.
+
+The eighteen phases cover construction; three backwards; root-gradient clear;
+a fresh binding after backward four; each of three old-gradient releases; root
+public-wrapper release; backward five through the private leaf; release of all
+public intermediates; backward six through the private graph; both final
+graph/gradient release orders; and seed release.
+
+This is **12,960 complete boundaries**, **1,440 backwards after root public
+release**, and **720 backwards after intermediate public release**. The old
+cleared gradient must keep its exact values and Version while held. Its new
+replacement must be a distinct actual object and survive until its binding
+and final public reference disappear.
+
+Python weak-reference lifetime is not equated with native descriptor counts.
+The reference explicitly identifies observations made through a retained real
+gradient after its root Python wrapper is gone. An unobservable root gradient
+is not interpreted as a native absent binding. For nested as_strided it records
+the actual operand, ._base and Storage relationship; it does not infer Torch's
+internal edge representation from these observations.
+
+Empty views are positive cases. An unexpected rejection, overlapping-view VJP
+difference, dropped private leaf binding or premature graph release is a
+failure.
+
+## Complete physical and wire predicates
+
+The original native and replay module is loaded once. Both paths therefore
+share the actual `Protocol.Payload` class; no foreign Payload conversion or
+synthetic response projection is used. Preflight serializes all720 initial
+input/seed/view requests through both original packet call sites, covering
+**3,600 actual Payload objects**. Two controls require real serializers to
+reject objects from a separate source-identical Protocol class.
+
+Original Runner.call/owner/finish, Replay.call/owner/finish and the numerical
+comparator remain unchanged. The observer extends admission explicitly to
+zero-public-count descriptors and triangle parents whose Tensor row is gone
+while their graph descriptor remains live. Default original public and
+live-parent checks remain.
+
+Every phase checks actual descriptor incarnations, complete 84-word nodes,
+public counts, Tensor/Storage/Version populations, geometry, gradient bindings,
+shared view roots, internal edges, byte extents, Versions and reclamation.
+A rowless private graph descriptor is recorded as such; no synthetic data
+Tensor or Storage is invented. Data bytes are decoded only for real live rows.
+
+Public objects are checked through original metadata/data and both221v2
+metadata/value interfaces. Rank-N replies are decoded in their actual shape:
+word11 is a retention flag, not a base handle. The entire real query function
+and its source closure are bound to the admitted image. All three gradient
+getters must export the same object, with three real references and exact
+one-at-a-time release.
+
+Pure replay runs the identical predicate program against every original
+request, actual raw reply, Owner witness, CAS manifest/block and transport EOF.
+Whole JSON representation is normalized before complete-record equality; no
+fields are discarded. Neither native ELF nor Torch runs in that reader.
+
+## Complete source and private custody
+
+Six predecessor files have literal full-source forward/reverse proofs:
+observer, actual reference producer, complete reference reader, supervised
+collector, private custody reader and unchanged original corruption program.
+The original reference main changes only its explicit failure-status literal.
+Its real private lock, Python/PID/argv, official wheel, installed-member census,
+memory maps, source and artifact checks remain. The full original private
+installation/dependency block is byte-identical. The corruption program
+including its inner180-second timeout is unchanged.
+
+The source gate compiles all15 current Python files, binds whole actual
+function/method CodeTypes and nested constants, proves six full source
+inverses, and exercises27 source, actual-code and real-Payload refusal controls.
+Code identity records all19 immutable public CodeType fields, the complete
+line and position tables, and recursively typed constants. It distinguishes
+bool from int, both zero signs, NaN sign/payload bits, both complex components,
+surrogate strings, raw bytes, ordered tuples and unordered frozensets. Nested
+CodeTypes include the same complete fields. Unknown fields or constant types
+are refused. CPython marshal reference flags are not code-content identity.
+
+Preflight exercises real retained/released immutable function returns, raw
+floating-point payloads and a real nested CodeType replacement. The seven
+existing actual function/method replacement controls remain. Native and pure
+replay preserve their full before/after callable censuses and complete build
+identities separately; the final reader requires every comparison and typed
+constant control to reproduce. No dry operation is counted as numerical evidence.
+
+Native and final readers bind the full source constructor, parent inverses,
+independently reconstructed source, every artifact, both cold builds, actual
+child receipts and producer inventories. An ELF hash alone is insufficient.
+
+## Execution and scope
+
+The dedicated workflow is
+`.github/workflows/hia-f32-public-ad-lifecycle-v2.yml`. It checks source/ABI
+before bootstrap, rebuilds the pinned compiler and linkers, builds both2388
+images, prepares the complete private reference environment, collects720 fresh
+cases, runs native/replay/control under supervision, rechecks private custody,
+and invokes `qualify.py`. Complete partial evidence is archived on failure.
+
+Final status is `PASS_COMPLETE_F32_PUBLIC_V2_LIFECYCLE720`. This does not
+transfer the separate5436 same-graph qualification, rerun all old217v1/221v1
+populations, qualify the original12 resource sessions or every receiving-parent
+population. True Half/BFloat16 typed VJP traversal of60011 and full PyTorch
+coverage remain separate requirements.
