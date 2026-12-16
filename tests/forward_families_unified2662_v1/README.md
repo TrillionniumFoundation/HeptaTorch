@@ -1,0 +1,7 @@
+# Five original forward and index families on common2662
+
+This exact-image successor preserves all 2,417 cases and 2,431 native sessions. Forward, join, spatial, F32 indexing and typed index-select retain every original numerical, metadata, allocation, lifetime and rollback predicate. Unknown suffixes remain the explicit unassigned u64 maximum. Original fixed-Torch producers and all eleven normalized provenance predicates are unchanged.
+
+Admission replays both cold builds and all twenty common source layers. Source 7297311e3b25100760c316b68fc5a7d5d0247bb0157f2239eac9ab0885165853 and ELF 631187656ed6e9cc1e592199cb1d3bfbb1020912a57a74de3919b4b92809d5de are fixed explicitly. No older-image numerical result is transferred. The spatial source continues to omit its convenience reference_custody field; the complete original strict reference reader is rerun and its full custody is retained directly. The other four families still require exact equality with their original recorded custody. This explicit source transition preserves the old KeyError failure and all original mathematical comparisons.
+
+Run prepare.py, then each separate run.py using its fixed admission configuration. Every whole native population is followed by independent complete raw replay, all original source/evidence input rechecks and full paired-build replay after execution. Actual outcomes alone qualify this bounded image. Full PyTorch acceptance remains HOLD.
