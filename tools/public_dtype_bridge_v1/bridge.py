@@ -175,6 +175,8 @@ def _classify(value,overloaded):
 
 def _type_name(value):
     kind = _b.type(value)
+    if value is dtype:
+        return "type"
     if kind is dtype:
         return "torch.dtype"
     return kind.__name__

@@ -17,7 +17,7 @@ BUILD = ROOT / "tools/current_runtime/public_dtype_argument_runtime_v1/build.py"
 BRIDGE = ROOT / "tools/public_dtype_bridge_v1/bridge.py"
 FILES = ("parent.py","cases.py","caller.c","loader.py","controls.py","capture.py",
          "compare.py","readback.py","host_adapter.py","check.py")
-LEDGER_SHA = "fb167d6be53c5b2646134e320c6637abf79742eb880a413af37e496c61ef7c2a"
+LEDGER_SHA = "04af8b84237f7742a4cf0ed3bed2850e1f3553fd8936a9b00f2f800936af350a"
 
 
 def need(ok, reason):
@@ -104,6 +104,10 @@ def source_bridge_controls(bridge,cases):
     refusal("missing-both",(),{},"can_cast() missing 2 required positional argument: \"from_\", \"to\"",2)
     refusal("missing-second",(value,),{},"can_cast() missing 1 required positional arguments: \"to\"",3)
     refusal("invalid-first",(None,value),{},"can_cast(): argument 'from_' (position 1) must be torch.dtype, not NoneType",2)
+    refusal("dtype-class-positional",(bridge.dtype,value),{},
+        "can_cast(): argument 'from_' (position 1) must be torch.dtype, not type",2)
+    refusal("dtype-class-keyword",(),{"from_":value,"to":bridge.dtype},
+        "can_cast(): argument 'to' must be torch.dtype, not type",3)
     refusal("duplicate-first",(value,value),{"from_":value},"can_cast() got multiple values for argument 'from_'",5)
     refusal("unknown-key",(value,value),{"unknown":value},"can_cast() got an unexpected keyword argument 'unknown'",5)
     class Callback:
@@ -125,8 +129,124 @@ def source_bridge_controls(bridge,cases):
         need(can_cast(value,value) == "mode","synthetic mode dispatch")
     need(bridge._stack() == [] and bridge._TLS.disabled == 0,"full synthetic host state restored")
     accepted.append("mode-lifetime")
-    need(len(accepted) == 8,"all independent host interface source controls")
+    need(len(accepted) == 10,"all original eight host interface controls and two dtype-class refusals")
     return accepted
+
+
+def metaclass_evidence(read,ledger):
+    """Read the confirmed historical mismatch; never relax a live comparison."""
+    evidence = ledger["confirmed_metaclass_evidence"]
+    need(evidence["diagnostic_run"] == 49810039768
+         and evidence["diagnostic_job"] == 153464357944
+         and evidence["diagnostic_head"] == "d3c66b47caf2ed41819b171597a0c0c0f56f5f0f"
+         and evidence["original_failed_run"] == 49802957356
+         and evidence["original_failure_reclassified"] is False,
+         "exact actual saved-data diagnostic and unchanged original failure")
+    paths = evidence["files"]
+    need(set(paths) == {"log","jobs","records"} and len(set(paths.values())) == 3,
+         "three complete historical evidence files")
+    raw = {key:read(ROOT / path,ledger["current"][path]) for key,path in paths.items()}
+    records_file,jobs = json.loads(raw["records"]),json.loads(raw["jobs"])
+    parsed = []
+    for line in raw["log"].decode("utf-8-sig").splitlines():
+        payload = re.sub(r"^\d{4}-\d\d-\d\dT[^\s]+\s+","",line)
+        if payload.startswith("{"):
+            parsed.append(json.loads(payload))
+    need(records_file == dict(schema="heptatorch.public-dtype.metaclass-mismatch-evidence.v1",
+         diagnostic_run=49810039768,diagnostic_job=153464357944,
+         source_log=identity(raw["log"]),records=parsed) and len(parsed) == 20,
+         "every complete JSON record is losslessly derived from the entire retained job log")
+    need(jobs["total_count"] == len(jobs["jobs"]) == 1,
+         "one actual saved-data diagnostic job")
+    job = jobs["jobs"][0]
+    need(job["id"] == 153464357944 and job["run_id"] == 49810039768
+         and job["head_sha"] == evidence["diagnostic_head"]
+         and job["status"] == "completed" and job["conclusion"] == "success"
+         and len(job["steps"]) == 8
+         and all(step["status"] == "completed" and step["conclusion"] == "success"
+                 for step in job["steps"]),
+         "complete successful diagnostic job and every original step")
+    indices = list(range(29856,29864))+list(range(29984,29992))
+    need(evidence["all_mismatch_indices"] == indices
+         and parsed[0] == dict(actual_Torch_executed=False,native_executed=False,sources=17,
+             status="PASS_FIXED_DIAGNOSTIC_SOURCES_AND_TWO_COMPLETE_HELPER_INVERSES")
+         and parsed[1] == dict(actual_native_trace_calls=361866,actual_public_rows=30186,
+             all_mismatch_indices=indices,cold="first",event="ALL_ARCHIVED_PUBLIC_ROWS_COMPARED",
+             failures_by_predicate={"compare.outcome":16},global_trace_rejections=[],mismatch_count=16),
+         "complete30186 rows and361866 recorded calls have exactly16 outcome-only failures")
+    historical = []
+    trace_calls = 0
+    for index,record in zip(indices,parsed[2:18]):
+        need(set(record) == {"event","data"} and record["event"] == "COMPLETE_GENUINE_MISMATCH",
+             "one complete genuine historical mismatch record")
+        row = record["data"]
+        actual,reference = row["complete_actual"],row["complete_reference"]
+        recipe = reference["recipe"]
+        need(row["index"] == recipe["index"] == index and row["cold"] == "first"
+             and recipe["kind"] == "bad-value"
+             and recipe["function"] == ("can_cast" if index < 29984 else "promote_types")
+             and ((recipe["left"] == "bad:dtype-class" and recipe["right"] == "dtype:int64")
+                  or (recipe["left"] == "dtype:float32" and recipe["right"] == "bad:dtype-class")),
+             "the original invalid dtype-class recipes are retained in order")
+        left_bad = recipe["left"] == "bad:dtype-class"
+        position = 1 if left_bad else 2
+        names = ("from_","to") if recipe["function"] == "can_cast" else ("type1","type2")
+        positional = recipe["form"] == "positional" or (left_bad and recipe["form"] == "mixed")
+        suffix = (" (position "+str(position)+")") if positional else ""
+        message = (recipe["function"]+"(): argument '"+names[position-1]+"'"+suffix+
+                   " must be torch.dtype, not type")
+        historical_message = message[:-4]+"_DTypeMeta"
+        reference_outcome = dict(kind="raised",exception=dict(module="builtins",name="TypeError",
+            message=message,args=[dict(kind="str",value=message)]))
+        actual_outcome = dict(kind="raised",exception=dict(module="builtins",name="TypeError",
+            message=historical_message,args=[dict(kind="str",value=historical_message)]))
+        need(reference["outcome"] == reference_outcome
+             and actual["outcome"] == actual_outcome
+             and reference["actual_torch_executed"] is True and reference["native_executed"] is False
+             and actual["actual_torch_executed"] is False and actual["native_executed"] is True,
+             "both complete literal TypeError records and their original execution attribution")
+        extent = actual["native_trace_extent"]
+        historical_actual = dict(reference,actual_torch_executed=False,native_executed=True,
+            native_trace_extent=extent,outcome=actual_outcome)
+        need(canonical(actual) == canonical(historical_actual)
+             and row["rejected_predicates"] == [dict(predicate="compare.outcome",
+                exception_type="ValueError",
+                message="complete actual public value or literal exception differs from frozen Torch")]
+             and row["all_differing_native_calls"] == [],
+             "no other complete public row field or native call differs in the saved failure")
+        words = row["complete_expected_trace_words"]
+        need(words == row["complete_actual_trace_words_at_expected_interval"]
+             == row["complete_actual_declared_interval_words"]
+             and set(extent) == {"first","after"}
+             and extent["after"]-extent["first"] == len(words) == (10 if left_bad else 11)
+             and all(len(call) == 11 and call[0] == index and call[1] == extent["first"]+offset
+                 and all(type(word) is int and 0 <= word < 2**64 for word in call)
+                 for offset,call in enumerate(words)),
+             "every complete native trace word and original interval boundary is retained")
+        trace = b"".join(struct.pack("<11Q",*call) for call in words)
+        status = (19 if positional else 20) if left_bad else (21 if positional else 22)
+        need(trace.hex() == row["raw_trace_actual_declared_interval_hex"]
+             == row["raw_trace_expected_interval_hex"]
+             and any(call[-1] == status << 32 for call in words),
+             "both entire raw intervals and the original native argument-error status agree")
+        trace_calls += len(words)
+        historical.append(dict(index=index,native_type_error_status=status,trace_calls=len(words),
+            reference_outcome=reference_outcome,actual_failed_outcome=actual_outcome))
+    need(trace_calls == 168
+         and parsed[18] == dict(actual_Torch_executed=False,actual_reference_rows=30186,
+             all_mismatch_indices={"first":indices},completed_cold_populations=["first"],
+             native_executed=False,original_verdict="FAIL_COMPLETE_PUBLIC_DTYPE_ARGUMENT_RUNTIME",
+             retained_code_executed=False,status="PASS_COMPLETE_FAILED_ARTIFACT_AND_ALL_ROW_DIAGNOSTICS",
+             total_mismatches=16)
+         and parsed[19] == dict(original_verdict="FAIL_COMPLETE_PUBLIC_DTYPE_ARGUMENT_RUNTIME",
+             populations=[dict(cases=30186,cold="first",indices=indices,mismatches=16,trace_calls=361866)],
+             status="PASS_COMPLETE_FAILED_ARTIFACT_AND_ALL_ROW_DIAGNOSTICS"),
+         "the diagnostic enumerates the complete first cold and never changes the failed runtime verdict")
+    return dict(status="PASS_COMPLETE_CONFIRMED_DTYPE_CLASS_DIAGNOSTIC_DATA_ONLY",
+        whole_files={key:identity(value) for key,value in raw.items()},
+        complete_job_response=jobs,complete_diagnostic_records=parsed,confirmed_rows=historical,
+        original_failed_run=49802957356,original_failure_reclassified=False,
+        current_runtime_executed=False,current_runtime_qualified=False)
 
 
 def check(upstream=None):
@@ -325,6 +445,7 @@ def check(upstream=None):
             need(not modules["readback"].same({"v":True},{"v":1}),"boolean and integer fields remain distinct")
         else:
             need(not modules["readback"].same({"a":1},{"b":1}),"no source or report field is discarded")
+    confirmed_metaclass = metaclass_evidence(read,ledger)
     workflow = workflow_check(read,ledger)
     need("torch" not in sys.modules and not any(name.startswith("torch.") for name in sys.modules),
          "source preflight cannot import or execute Torch")
@@ -341,6 +462,7 @@ def check(upstream=None):
         original_public_recipes=30186,original_scalar_requests=6728,
         complete_call_interface_inverses=len(corrections),
         complete_checker_source_inverse=identity(read(checker_inverse_path)),
+        confirmed_metaclass_diagnostic=confirmed_metaclass,
         call_adapter_source=identity(adapter_source),host_assisted_C_API_infrastructure=True,
         host_adapter_compiled=False,host_adapter_executed=False,
         workflow=workflow,inputs=inputs,native_executed=False,Torch_executed=False,
@@ -376,7 +498,7 @@ def workflow_check(read,ledger):
     expected["tests/public_dtype_arguments_v1/source-edits.json"] = identity(read(HERE / "source-edits.json"))["sha256"]
     expected["tests/public_dtype_arguments_v1/host-adapter-check-edits.json"] = identity(
         read(HERE / "host-adapter-check-edits.json"))["sha256"]
-    need(declared == expected and len(declared) == 23,"every new actual source, ABI and receiving ledger pin")
+    need(declared == expected and len(declared) == 26,"every new actual source, ABI and receiving ledger pin")
     for path,digest in declared.items():
         read(ROOT / path,dict(sha256=digest))
     for label in (
@@ -417,7 +539,7 @@ def workflow_check(read,ledger):
          and "sudo apt-get install -y --no-install-recommends python3.12-dev" in text,
          "public host extension headers are prepared before both independent adapter compilations")
     return dict(whole_original_inverse=True,workflow=identity(current),
-        original_scalar_pins=39,original_shared_pins=9,current_pins=23,
+        original_scalar_pins=39,original_shared_pins=9,current_pins=26,
         whole_original_steps=8,required_paths=len(required),
         checkout_and_archive_complete=True,whole_ledger=identity(read(edits_path)))
 

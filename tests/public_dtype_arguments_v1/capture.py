@@ -21,7 +21,7 @@ CALL_ADAPTER_SOURCE = ROOT / "tools/public_dtype_bridge_v1/call_adapter.c"
 CALL_ADAPTER_SOURCE_PIN = dict(bytes=4818,sha256="11fc326e8bdfa5531109a16963a8a5aec185877e77fcab0d348c7198d506c8fe")
 REFERENCE_PIN = dict(bytes=20424,sha256="b0ef84cc68f1a32cdf3cdb70f81759591d931d8d6195718f22aa3c70dc83bf40")
 DERIVED_PIN = dict(bytes=20432,sha256="81c19339b6c990d409643aa9f80bae79d065226641c38ab65085a56eb8dda083")
-BRIDGE_PIN = dict(bytes=17075,sha256="2f6e966445edc2d9e94c61116b151d345c411b9c5754da2fb41106d707bb5920")
+BRIDGE_PIN = dict(bytes=17120,sha256="03b60c8e2f6a9d63698b17dc36eef79b6c7f3a762fe57bfadfd9053117c5365b")
 EDITS = [
     ("    from torch.overrides import TorchFunctionMode\n",
      "    TorchFunctionMode = torch.overrides.TorchFunctionMode\n"),

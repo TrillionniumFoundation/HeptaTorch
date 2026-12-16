@@ -110,8 +110,9 @@ difference is explicit. These existing boundaries are unchanged by the adapter.
 
 Exact exception text across all cases, the full dtype property/method API,
 arbitrary Tensor dispatch, an HIA-authored CPython extension and complete public
-API replacement remain open. The source preflight retains eight synthetic
-host-interface controls without loading a native library or Torch. They remain
+API replacement remain open. The source preflight retains all eight original synthetic
+host-interface controls and adds two dtype-class error controls without loading
+a native library or Torch. They remain
 separate from the actual adapter controls and native results.
 
 The dedicated workflow preserves the entire frozen shared workflow through
@@ -123,3 +124,41 @@ qualification budget; all original native, compiler and process-owner budgets
 remain. Qualification requires every complete original and new actual gate,
 the final pure reader and full archive. A source-only review or archived failed
 run does not qualify the runtime.
+
+## Exact dtype-class argument errors
+
+The transitional namespace uses a private metaclass to reject ordinary dtype
+construction. Frozen Torch's dtype class has the ordinary metaclass `type`.
+When that class itself is passed as an invalid dtype argument, the bridge now
+reports `type` instead of exposing its private `_DTypeMeta` implementation
+name. The change is restricted to the exact emulated dtype class; other Python
+type names, native binding decisions and complete exception records are retained.
+
+The source preflight exercises a positional first-argument refusal and a keyword
+second-argument refusal through the existing bridge entry. These two source-only
+controls do not contribute to any native or public-case denominator. All sixteen
+original dtype-class recipes remain within the complete 30,186-row actual capture
+and strict comparison. No comparator, recipe, exception field, native function,
+foreign caller, process budget or actual-call population is changed.
+
+Saved-data diagnostic run 49810039768, job 153464357944, read all 30,186 saved
+public rows and all 361,866 native trace calls from the failed first cold. It
+reported exactly sixteen outcome mismatches at rows 29856--29863 and
+29984--29991, with no global trace rejection. Every mismatch is one of the
+original dtype-class recipes. The complete literal exception message and its
+single string argument differ only in the reported type name; all remaining
+row fields and every native trace word agree after retaining the original
+execution-attribution fields.
+
+The complete job log, the complete run-job response and all twenty losslessly
+parsed JSON records are retained under
+`reports/public_dtype_metaclass_diagnostic_v1/`. The source preflight binds all
+three files, re-parses the entire log, checks every full mismatch record and raw
+trace interval, and retains the full diagnostic records in its source-only
+report. These checks describe the recorded historical failure. They do not
+modify the strict live comparator or substitute for a subsequent complete run.
+The full log retains its original UTF-8 byte-order mark.
+
+Run 49802957356 remains a failed run at the complete outcome comparison. This
+source correction does not reclassify that failure or qualify a new native or
+public schema; qualification requires the entire subsequent actual workflow.
