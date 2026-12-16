@@ -1,0 +1,70 @@
+name: Read exact bitwise diagnostic artifact with compact original-parent census
+on:
+  push:
+    branches:
+      - main
+      - hia/continuation-20261215
+    paths:
+      - tools/diagnostics/bitwise2468_census49758220667.py
+      - .github/workflows/hia-bitwise2468-census-readback.yml
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: hia-bitwise2468-census-readback-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  read-exact-diagnostic-census:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Sparse checkout only the complete original-artifact reader
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /tools/diagnostics/bitwise2468_census49758220667.py
+            /.github/workflows/hia-bitwise2468-census-readback.yml
+      - name: Verify exact reader bytes and parse its entire source
+        run: |
+          set -euo pipefail
+          python3.12 -I -S -B - <<'PY'
+          import ast, hashlib
+          from pathlib import Path
+          path=Path("tools/diagnostics/bitwise2468_census49758220667.py")
+          raw=path.read_bytes()
+          assert len(raw)==14913 and hashlib.sha256(raw).hexdigest()=="ef65d93ef63ad63204455f93bdc04f514435cfe517a988fddd8099edde77d96c"
+          ast.parse(raw,filename=str(path))
+          print("PASS_COMPLETE_EXACT_BITWISE_DIAGNOSTIC_CENSUS_READER_SOURCE")
+          PY
+      - name: Download the exact retained diagnostic artifact and official metadata
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          diagnostic_root="$RUNNER_TEMP/hia-bitwise2468-census-readback"
+          mkdir -p "$diagnostic_root"
+          gh api repos/TrillionniumFoundation/HeptaTorch/actions/artifacts/16979643456 > "$diagnostic_root/official-artifact.json"
+          gh api repos/TrillionniumFoundation/HeptaTorch/actions/artifacts/16979643456/zip > "$diagnostic_root/original.zip"
+      - name: Read every diagnostic ZIP member and independently verify all actual parent bodies
+        run: |
+          set -euo pipefail
+          diagnostic_root="$RUNNER_TEMP/hia-bitwise2468-census-readback"
+          python3.12 -I -S -B tools/diagnostics/bitwise2468_census49758220667.py --zip "$diagnostic_root/original.zip" --metadata "$diagnostic_root/official-artifact.json" --output "$diagnostic_root/readback"
+      - name: Upload only the read-only diagnostic evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: bitwise2468-complete-parent-census-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/hia-bitwise2468-census-readback/readback
+            ${{ runner.temp }}/hia-bitwise2468-census-readback/official-artifact.json
+          if-no-files-found: error
+          compression-level: 6
+          retention-days: 14
