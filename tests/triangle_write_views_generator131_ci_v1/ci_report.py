@@ -197,6 +197,28 @@ def main_check(args, result, reader):
          and stage["source_census"] == source_census and stage["actual_original131_executed"] is False
          and stage["actual_complete_abi_pair"] == pair_before,
          "source-only stage and complete build admission did not substitute runtime qualification")
+    install = stage["actual_pip_install_report"]
+    install_original = evidence / "pytorch-install.json"
+    install_staged = repository / "build/pytorch-install.json"
+    original_pin = reader.bind(install_original, {key: install["source"][key]
+                               for key in ("bytes", "sha256", "mode", "physical")})
+    staged_pin = reader.bind(install_staged, {key: install["staged"][key]
+                             for key in ("bytes", "sha256", "mode", "physical")})
+    need(install["source"] == dict(path=str(install_original), **original_pin,
+                                  physical=reader.physical[str(install_original)])
+         and install["staged"] == dict(path=str(install_staged), **staged_pin,
+                                      physical=reader.physical[str(install_staged)])
+         and install["whole_original_bytes_and_mode_preserved"] is True
+         and original_pin == staged_pin
+         and install_original.read_bytes() == install_staged.read_bytes(),
+         "same actual pip installation report and physical identities retained before source freezing")
+    need(stage["copied_source_files"]["build/pytorch-install.json"] == staged_pin
+         and source_census["files"]["repository/build/pytorch-install.json"] == staged_pin
+         and str(install_staged) in raw_native["inputs"]
+         and all(raw_native["inputs"][str(install_staged)][key] == value
+                 for key, value in staged_pin.items()),
+         "the unchanged original oracle actually bound the same frozen installation report")
+    result["pytorch_install_report_binding"] = install
     reader.full_map(stage["inputs"])
     need(original.source_census(source) == source_census, "full immutable stage still unchanged at the final gate")
     result.update(status="PASS_INDEPENDENT_DEFAULT2350_FRESH_PRIVATE_ORIGINAL131_AND_COMPLETE_PURE_CI",

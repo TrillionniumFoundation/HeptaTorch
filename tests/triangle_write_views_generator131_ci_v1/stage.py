@@ -104,6 +104,51 @@ def copy_sources(repository, destination, inputs):
     return rows
 
 
+def physical_identity(path):
+    value = Path(path).lstat()
+    return {key: getattr(value, key) for key in
+            ("st_dev", "st_ino", "st_mode", "st_nlink", "st_size", "st_mtime_ns", "st_ctime_ns")}
+
+
+def verify_install_report(record):
+    values = []
+    for key in ("source", "staged"):
+        expected = record[key]
+        path = Path(expected["path"])
+        need(physical_identity(path) == expected["physical"]
+             and identity(path) == {field: expected[field] for field in ("bytes", "sha256", "mode")}
+             and physical_identity(path) == expected["physical"],
+             "the whole installation report and all seven physical fields remain unchanged")
+        values.append(raw(path))
+    need(values[0] == values[1], "the same complete installation report remains independently copied")
+
+
+def copy_install_report(path, repository, inputs):
+    source = Path(path).resolve(strict=True)
+    source_physical = physical_identity(source)
+    value = inputs.bind(source)
+    document = json.loads(value)
+    need(isinstance(document, dict) and isinstance(document.get("install"), list)
+         and document["install"], "complete actual pip installation report")
+    source_pin = identity(source)
+    need(physical_identity(source) == source_physical, "stable original installation report")
+    target = repository / "build/pytorch-install.json"
+    target.parent.mkdir(parents=True, exist_ok=True)
+    with target.open("xb") as stream:
+        stream.write(value)
+    target.chmod(source_pin["mode"])
+    target_pin = identity(target)
+    need(raw(source) == raw(target) == value and source_pin == target_pin
+         and (source.stat().st_dev, source.stat().st_ino) !=
+             (target.stat().st_dev, target.stat().st_ino),
+         "complete independently copied original installation report")
+    result = dict(source=dict(path=str(source), physical=source_physical, **source_pin),
+                  staged=dict(path=str(target), physical=physical_identity(target), **target_pin),
+                  whole_original_bytes_and_mode_preserved=True)
+    verify_install_report(result)
+    return result
+
+
 def freeze(root):
     files = {}
     for path in sorted(root.rglob("*")):
@@ -128,6 +173,10 @@ def execute(args, report):
     copied = root / "repository"
     inputs = Inputs()
     report["copied_source_files"] = copy_sources(repository, copied, inputs)
+    need(args.sources_only or args.install_report is not None, "actual same-run pip installation report required")
+    if args.install_report is not None:
+        report["actual_pip_install_report"] = copy_install_report(args.install_report, copied, inputs)
+        report["copied_source_files"]["build/pytorch-install.json"] = identity(copied / "build/pytorch-install.json")
     sys.path.insert(0, str(copied / "tests"))
     helper = load(copied / "tests/triangle_write_views_generator131_ci_v1/derive.py", "generator131_ci_source_deriver")
     generated = copied / "tests" / GENERATED
@@ -151,6 +200,8 @@ def execute(args, report):
     report["source_census"] = freeze(root)
     report["inputs"] = inputs.rows
     report["all_inputs_unchanged"] = inputs.unchanged()
+    if "actual_pip_install_report" in report:
+        verify_install_report(report["actual_pip_install_report"])
     report["immutable_source_root"] = str(root)
     report["native_or_Torch_qualification_transferred"] = False
     report["actual_original131_executed"] = False
@@ -160,7 +211,7 @@ def execute(args, report):
 
 def admit(args, root, repository, generated, inputs, report):
     required = ("application", "build_recheck", "abi_first", "abi_second", "abi_pair_report",
-                "upstream", "stack", "support", "private_prefix", "copied_manifest", "private_before")
+                "upstream", "stack", "support", "private_prefix", "copied_manifest", "private_before", "install_report")
     need(all(getattr(args, key) is not None for key in required), "all same-run full admission paths are explicit")
     paths = {key: Path(getattr(args, key)).resolve(strict=True) for key in required}
     build = paths["application"] / "native-first"
@@ -224,7 +275,7 @@ def main():
         parser.add_argument("--" + name, type=Path, required=True)
     parser.add_argument("--sources-only", action="store_true")
     for name in ("application", "build-recheck", "abi-first", "abi-second", "abi-pair-report",
-                 "upstream", "stack", "support", "private-prefix", "copied-manifest", "private-before"):
+                 "upstream", "stack", "support", "private-prefix", "copied-manifest", "private-before", "install-report"):
         parser.add_argument("--" + name, type=Path)
     args = parser.parse_args()
     need(__debug__ and sys.flags.isolated and sys.flags.no_site and sys.dont_write_bytecode,
