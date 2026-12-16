@@ -1,0 +1,669 @@
+{
+  "schema": "heptatorch.f32-explicit-factory-modes.reference-source-inverse.v1",
+  "status": "PASS_SOURCE_CONSTRUCTION_AND_COMPLETE_INVERSES_ONLY",
+  "parent_commit": "9596f8e67d12ac01dfa3f0633584f91b574395c2",
+  "files": [
+    {
+      "path": "tests/f32_explicit_factory_modes_v1/cases.py",
+      "original_path": "tests/acquire2440_f32_public_ad_lifecycle_v4/cases.py",
+      "original_blob": "d50e3159c45ecbe84f37e2576eac595a6f82cf4a",
+      "original": {
+        "bytes": 5649,
+        "sha256": "49d8e8a8abd6017f6fa0c3c94158948187f185e74c063d0eed389bab4d9b7242"
+      },
+      "derived": {
+        "bytes": 5649,
+        "sha256": "49d8e8a8abd6017f6fa0c3c94158948187f185e74c063d0eed389bab4d9b7242"
+      },
+      "original_text": "\"\"\"Fixed720 real F32 v2 view/clear/public-gradient and private-graph lifetimes.\"\"\"\nimport hashlib\nimport importlib.util\nimport itertools\nimport json\nfrom pathlib import Path\n\nHERE = Path(__file__).resolve().parent\nROOT = HERE.parents[1]\n_ORIGINAL = ROOT / \"tests/rankn_triangle_autograd_v1/cases.py\"\n_ORIGINAL_SHA = \"07946baf32345e4b7cc0099eda118a406dae92863d98390cee44da5330d16e80\"\n_original_bytes = _ORIGINAL.read_bytes()\nassert hashlib.sha256(_original_bytes).hexdigest() == _ORIGINAL_SHA\n_spec = importlib.util.spec_from_file_location(\"f32_v2_lifecycle_unchanged_raw_recipes\", _ORIGINAL)\n_original = importlib.util.module_from_spec(_spec)\nexec(compile(_original_bytes, str(_ORIGINAL), \"exec\", dont_inherit=True, optimize=0), _original.__dict__)\nassert _ORIGINAL.read_bytes() == _original_bytes\n\nPOPULATION = \"c79abf651b88edb92b3e933a306d248c951d768000d0894db57fcdc69c048d8b\"\nENTRIES = (57, 217, 221)\nSCHEDULES = tuple(itertools.permutations(ENTRIES))\nLAYOUTS = (\"contiguous\", \"transposed\", \"gapped\", \"zero\", \"empty\")\nPATTERNS = (\"view_triangle\", \"triangle_view_triangle\", \"nested_view_triangle\", \"shared_leaf\")\nLIFETIMES = (\"public_grad_first\", \"graph_first\")\nKEEPS = (True, True, True, True, True, False)\n\n\ndef digest(value):\n    raw = json.dumps(value, sort_keys=True, separators=(\",\", \":\"), allow_nan=False).encode()\n    return hashlib.sha256(raw).hexdigest()\n\n\ndef cases():\n    result = []\n    for rank in (2, 3, 4):\n        for layout in LAYOUTS:\n            for pattern in PATTERNS:\n                for index, schedule in enumerate(SCHEDULES):\n                    for lifetime in LIFETIMES:\n                        base_shape = [2] * (rank - 2) + ([7, 11] if layout == \"gapped\" else [4, 6])\n                        view_shape = [2] * (rank - 2) + [3, 4]\n                        strides = _original.contiguous(base_shape)\n                        offset = base_shape[-1] + 1\n                        if layout == \"transposed\":\n                            view_shape[-2], view_shape[-1] = view_shape[-1], view_shape[-2]\n                            strides[-2], strides[-1] = strides[-1], strides[-2]\n                        elif layout == \"gapped\":\n                            strides[-2] *= 2\n                            strides[-1] *= 2\n                        elif layout == \"zero\":\n                            strides = [0] * rank\n                        elif layout == \"empty\":\n                            view_shape[-2] = 0\n                            offset = 1\n                        seed_layout = \"contiguous\" if layout == \"empty\" else layout\n                        result.append(dict(\n                            id=f\"f32-v2-life-r{rank}-{layout}-{pattern}-\" +\n                                \"-\".join(str(entry) for entry in schedule) + \"-\" + lifetime,\n                            rank=rank, layout=layout, pattern=pattern,\n                            entry_order=list(schedule), lifetime=lifetime,\n                            input=_original.recipe(base_shape, \"contiguous\", rank, finite=True),\n                            view=dict(shape=view_shape, strides=strides, offset=offset),\n                            seed=_original.recipe(view_shape, seed_layout, rank + index, finite=True),\n                            keeps=list(KEEPS)))\n    assert len(result) == len({row[\"id\"] for row in result}) == 720\n    assert digest(result) == POPULATION\n    return result\n\n\ndef graph_names(row):\n    if row[\"pattern\"] == \"view_triangle\":\n        return (\"root\", \"view_a\", \"result\")\n    if row[\"pattern\"] == \"triangle_view_triangle\":\n        return (\"root\", \"pre\", \"view_a\", \"result\")\n    if row[\"pattern\"] == \"nested_view_triangle\":\n        return (\"root\", \"view_outer\", \"view_a\", \"result\")\n    assert row[\"pattern\"] == \"shared_leaf\"\n    return (\"root\", \"view_a\", \"a\", \"view_b\", \"b\", \"result\")\n\n\ndef phase_names(row):\n    names = [\"constructed\", \"backward-0\", \"backward-1\", \"backward-2\",\n             \"cleared-root\", \"backward-3\"]\n    names += [f\"old-public-release-{i}\" for i in range(3)]\n    names += [\"root-public-release\", \"backward-4\", \"intermediate-public-release\", \"backward-5\"]\n    releases = [f\"new-public-release-{i}\" for i in range(3)]\n    names += releases + [\"graph-public-release\"] if row[\"lifetime\"] == \"public_grad_first\" else \\\n             [\"graph-public-release\"] + releases\n    names += [\"seed-release\"]\n    assert len(names) == len(set(names)) == 18\n    return names\n\n\ndef coverage(rows):\n    assert len(rows) == 720 and digest(rows) == POPULATION\n    return dict(cases=720, population_sha256=POPULATION, dtype_ids=[0], ranks=[2, 3, 4],\n        layouts={name: sum(row[\"layout\"] == name for row in rows) for name in LAYOUTS},\n        patterns={name: sum(row[\"pattern\"] == name for row in rows) for name in PATTERNS},\n        public_release_orders={name: sum(row[\"lifetime\"] == name for row in rows) for name in LIFETIMES},\n        entry_orders=[list(row) for row in SCHEDULES],\n        successful_backward_commits=4320, native_rolled_back_backward_requests=2160,\n        total_native_backward_requests=6480, actual_reference_backwards=4320,\n        successful_backwards_per_entry={str(entry): 1440 for entry in ENTRIES},\n        rolled_back_backwards_per_entry={str(entry): 720 for entry in ENTRIES},\n        full_native_lifetime_phases=12960,\n        reference_requires_actual_tensor_operations=True,\n        source_input_and_seed_bytes_are_finite_dyadic=True,\n        private_root_and_private_intermediate_backward_required=True,\n        raw_reference_physical_and_logical_bytes_required=True,\n        empty_view_success_is_required_not_remapped_to_refusal=True,\n        native_graph_or_gradient_simulator_used=False)\n",
+      "edits": [],
+      "complete_original_function_inventory": [
+        "digest",
+        "cases",
+        "graph_names",
+        "phase_names",
+        "coverage"
+      ],
+      "complete_unchanged_functions": [
+        {
+          "name": "digest",
+          "bytes": 155,
+          "sha256": "afdd6e7a554160ac603fa550b01df93ab5d4ac656a99b5bd2f2916ff68a40182"
+        },
+        {
+          "name": "cases",
+          "bytes": 2012,
+          "sha256": "b49ce16af2fd9bdb3ec99dac837a42e948a28691e695bc5ede83cd6706a902a1"
+        },
+        {
+          "name": "graph_names",
+          "bytes": 420,
+          "sha256": "df2312dab1e3fcba78c86069350f9273faeca799be6f0a5387faaf5944e1fdba"
+        },
+        {
+          "name": "phase_names",
+          "bytes": 592,
+          "sha256": "2e8ddddce58863bab36db89dafbb3f1ee6c96195f3099986fb2101137d817c31"
+        },
+        {
+          "name": "coverage",
+          "bytes": 1250,
+          "sha256": "043146ba4934941843b34ffc95fe6912d419a1ba6006203fc67201f1269fc408"
+        }
+      ],
+      "complete_changed_functions": [],
+      "added_functions": [],
+      "whole_forward": true,
+      "whole_position_inverse": true,
+      "whole_global_inverse": true
+    },
+    {
+      "path": "tests/f32_explicit_factory_modes_v1/reference.py",
+      "original_path": "tests/acquire2440_f32_public_ad_lifecycle_v4/reference.py",
+      "original_blob": "fb21ab3c9ec468efc098e8cc4d02629d38d26658",
+      "original": {
+        "bytes": 20213,
+        "sha256": "e5eba8309d693cb30be9b66e86938e780cba8609547c30488e8864bcb7769067"
+      },
+      "derived": {
+        "bytes": 23229,
+        "sha256": "bf288824e3ccf3b02ad96fdb30d1c61f47d377f99bfb21df65336875ca28abaa"
+      },
+      "original_text": "#!/usr/bin/env python3\n\"\"\"Actual fixed CPU Torch F32 view, clear, gradient-export and private-graph lifetimes.\"\"\"\nimport argparse\nimport fcntl\nimport gzip\nimport hashlib\nimport importlib.util\nimport json\nimport os\nfrom pathlib import Path\nimport platform\nimport sys\nimport time\nimport traceback\n\nHERE = Path(__file__).resolve().parent\nROOT = HERE.parents[1]\nHELPER = ROOT / \"tests/rankn_expand_v1/reference.py\"\nHELPER_SHA = \"37946d1ecd281a439c4e7cba8a5ad14beb0af687fb708b9416851ca28417dccd\"\nSCHEMA = \"heptatorch.f32-public-ad-v2.lifecycle-reference.v1\"\nSUCCESS = \"PASS_ACTUAL_PINNED_TORCH_F32_V2_LIFECYCLE720_REFERENCE\"\n\ndef need(ok, message):\n    if not ok:\n        raise ValueError(message)\n\ndef load(path, name):\n    spec = importlib.util.spec_from_file_location(name, path)\n    module = importlib.util.module_from_spec(spec)\n    sys.modules[name] = module\n    spec.loader.exec_module(module)\n    return module\n\nneed(hashlib.sha256(HELPER.read_bytes()).hexdigest() == HELPER_SHA,\n     \"complete unchanged raw-storage and installed-member helper\")\ncustody = load(HELPER, \"triangle_independent_storage_custody\")\nfixtures = load(HERE / \"cases.py\", \"triangle_independent_inputs\")\ncanonical, identity = custody.canonical, custody.file_identity\n\ndef dump(path, value):\n    with path.open(\"x\") as stream:\n        stream.write(canonical(value) + \"\\n\")\n\ndef source_identities():\n    names = (\n        \"tests/acquire2440_f32_public_ad_lifecycle_v4/cases.py\",\n        \"tests/acquire2440_f32_public_ad_lifecycle_v4/reference.py\",\n        \"tests/acquire2440_f32_public_ad_lifecycle_v4/reference_rows.py\",\n        \"tests/rankn_triangle_autograd_v1/cases.py\",\n        \"tests/rankn_triangle_v1/cases.py\",\n        \"tests/rankn_expand_v1/reference.py\",\n        \"compatibility/pytorch-oracle-lock.json\",\n        \"compatibility/pytorch-official-wheel-members.json\",\n    )\n    return {name: identity(ROOT / name) for name in names}\n\ndef tensor_state(value, source):\n    result = custody.snapshot(value, 0, source)\n    result[\"identity\"] = custody.identity(value, source)\n    result[\"identity\"][\"is_leaf\"] = value.is_leaf\n    return result\n\n\ndef graph_state(tensors):\n    return {name: tensor_state(value, tensors[\"root\"]) for name, value in tensors.items()}\n\n\ndef grad_state(tensors, seed):\n    result = {}\n    for name, value in tensors.items():\n        gradient = value.grad\n        result[name] = None if gradient is None else tensor_state(gradient, seed)\n    return result\n\n\ndef build_lifecycle_graph(torch, row, graph):\n    geometry = row[\"view\"]\n    if row[\"pattern\"] == \"triangle_view_triangle\":\n        graph[\"pre\"] = torch.tril(graph[\"root\"], diagonal=1)\n        source = graph[\"pre\"]\n    else:\n        source = graph[\"root\"]\n    if row[\"pattern\"] == \"nested_view_triangle\":\n        graph[\"view_outer\"] = torch.as_strided(source, geometry[\"shape\"],\n                                              geometry[\"strides\"], geometry[\"offset\"])\n        source = graph[\"view_outer\"]\n    graph[\"view_a\"] = torch.as_strided(source, geometry[\"shape\"],\n                                      geometry[\"strides\"], geometry[\"offset\"])\n    if row[\"pattern\"] == \"shared_leaf\":\n        graph[\"a\"] = torch.tril(graph[\"view_a\"], diagonal=0)\n        graph[\"view_b\"] = torch.as_strided(graph[\"root\"], geometry[\"shape\"],\n                                          geometry[\"strides\"], geometry[\"offset\"])\n        graph[\"b\"] = torch.triu(graph[\"view_b\"], diagonal=1)\n        graph[\"result\"] = graph[\"a\"] + graph[\"b\"]\n    else:\n        graph[\"result\"] = torch.tril(graph[\"view_a\"], diagonal=0)\n    need(tuple(graph) == fixtures.graph_names(row), \"complete distinct actual graph construction\")\n    need(len({int(value._cdata) for value in graph.values()}) == len(graph),\n         \"every declared graph role is a distinct actual Tensor\")\n    graph[\"result\"].retain_grad()\n    return graph\n\n\ndef observe(torch, row):\n    import gc\n    import weakref\n    root, external = custody.make_tensor(torch, row[\"input\"])\n    root.requires_grad_(True)\n    graph = dict(root=root)\n    del root\n    seed, seed_external = custody.make_tensor(torch, row[\"seed\"])\n    before = tensor_state(graph[\"root\"], graph[\"root\"])\n    seed_before = tensor_state(seed, seed)\n    item = dict(id=row[\"id\"], recipe=row, recipe_sha256=fixtures.digest(row),\n        input_before=before, seed_before=seed_before,\n        actual_torch_executed=True, native_executed=False)\n    old_public, new_public = [], []\n    old_weak = new_weak = None\n    phases, backwards = [], []\n    current_phase = \"construction\"\n    old_frozen = None\n\n    def state(value):\n        return None if value is None else tensor_state(value, value)\n\n    def phase(label):\n        root_visible = \"root\" in graph\n        if root_visible:\n            root_gradient, root_observer = graph[\"root\"].grad, \"public-root-grad\"\n        elif new_public:\n            root_gradient, root_observer = new_public[0], \"retained-public-gradient\"\n        else:\n            root_gradient, root_observer = None, \"unobservable-without-public-reference\"\n        result_gradient = graph[\"result\"].grad if \"result\" in graph else None\n        values = dict(label=label, public_forward={name: state(value) for name, value in graph.items()},\n            seed=state(seed), gradients=dict(root=state(root_gradient), result=state(result_gradient)),\n            root_gradient_observer=root_observer,\n            old_public_gradient=state(old_public[0]) if old_public else None,\n            new_public_gradient=state(new_public[0]) if new_public else None,\n            old_public_references=len(old_public), new_public_references=len(new_public),\n            old_public_references_are_same_object=all(value is old_public[0] for value in old_public),\n            new_public_references_are_same_object=all(value is new_public[0] for value in new_public),\n            old_python_weak_alive=old_weak is not None and old_weak() is not None,\n            new_python_weak_alive=new_weak is not None and new_weak() is not None,\n            root_public=root_visible, result_public=\"result\" in graph,\n            source_external_hex=bytes(external).hex(), seed_external_hex=bytes(seed_external).hex())\n        need(values[\"source_external_hex\"] == row[\"input\"][\"physical_hex\"]\n             and values[\"seed_external_hex\"] == row[\"seed\"][\"physical_hex\"],\n             \"every actual lifetime phase preserves all original external source and seed bytes\")\n        need(values[\"old_public_references_are_same_object\"]\n             and values[\"new_public_references_are_same_object\"],\n             \"all three real Python exports refer to the same actual gradient object\")\n        if old_frozen is not None and old_public:\n            need(values[\"old_public_gradient\"] == old_frozen,\n                 \"cleared gradient retained by the caller never changes during later backwards\")\n        phases.append(values)\n        return values\n\n    def backward(index):\n        nonlocal old_weak, new_weak\n        graph[\"result\"].backward(seed, retain_graph=row[\"keeps\"][index], create_graph=False)\n        if index == 0:\n            need(graph[\"root\"].grad is not None, \"actual first leaf gradient exists\")\n            old_public.extend(graph[\"root\"].grad for _ in range(3))\n            old_weak = weakref.ref(old_public[0])\n        elif index == 3:\n            need(graph[\"root\"].grad is not None and old_weak() is not graph[\"root\"].grad,\n                 \"clear causes a distinct actual leaf gradient while the old public object lives\")\n            new_public.extend(graph[\"root\"].grad for _ in range(3))\n            new_weak = weakref.ref(new_public[0])\n        observed = phase(f\"backward-{index}\")\n        backwards.append(dict(index=index, retain_graph=row[\"keeps\"][index], status=\"success\",\n            phase=observed[\"label\"], gradients=observed[\"gradients\"],\n            root_gradient_observer=observed[\"root_gradient_observer\"],\n            public_root_released=index >= 4, public_intermediates_released=index >= 5))\n\n    try:\n        build_lifecycle_graph(torch, row, graph)\n        initial = {name: state(value) for name, value in graph.items()}\n        need(initial[\"root\"] == before and graph[\"root\"].is_leaf\n             and graph[\"root\"].requires_grad, \"actual original dense leaf is unchanged\")\n        view_sources = {}\n        for name in (\"view_outer\", \"view_a\", \"view_b\"):\n            if name not in graph:\n                continue\n            immediate = \"root\"\n            if name == \"view_a\" and row[\"pattern\"] == \"triangle_view_triangle\":\n                immediate = \"pre\"\n            elif name == \"view_a\" and row[\"pattern\"] == \"nested_view_triangle\":\n                immediate = \"view_outer\"\n            ultimate = \"pre\" if row[\"pattern\"] == \"triangle_view_triangle\" else \"root\"\n            need(graph[name]._base is graph[ultimate]\n                 and graph[name].untyped_storage()._cdata == graph[ultimate].untyped_storage()._cdata\n                 and graph[name].requires_grad and not graph[name].is_leaf,\n                 \"actual differentiable view keeps the exact ultimate base and Storage\")\n            view_sources[name] = dict(immediate=immediate, ultimate=ultimate)\n        phase(\"constructed\")\n        for index in range(3):\n            current_phase = f\"backward-{index}\"\n            backward(index)\n        old_frozen = state(old_public[0])\n        current_phase = \"cleared-root\"\n        graph[\"root\"].grad = None\n        need(graph[\"root\"].grad is None and old_weak() is old_public[0],\n             \"actual clear removes the leaf binding and preserves all caller-held old gradient exports\")\n        phase(\"cleared-root\")\n        current_phase = \"backward-3\"\n        backward(3)\n        for index in range(3):\n            current_phase = f\"old-public-release-{index}\"\n            old_public.pop()\n            gc.collect()\n            need((old_weak() is not None) == bool(old_public),\n                 \"old actual gradient lives exactly until its final caller reference is released\")\n            phase(current_phase)\n        current_phase = \"root-public-release\"\n        del graph[\"root\"]\n        gc.collect()\n        phase(current_phase)\n        current_phase = \"backward-4\"\n        backward(4)\n        current_phase = \"intermediate-public-release\"\n        names = [name for name in graph if name != \"result\"]\n        if row[\"lifetime\"] == \"graph_first\":\n            names.reverse()\n        for name in names:\n            del graph[name]\n        gc.collect()\n        phase(current_phase)\n        current_phase = \"backward-5\"\n        backward(5)\n        final_new = state(new_public[0])\n        order = [(\"new\", index) for index in range(3)]\n        order = order + [(\"graph\", 0)] if row[\"lifetime\"] == \"public_grad_first\" else [(\"graph\", 0)] + order\n        for kind, index in order:\n            if kind == \"new\":\n                current_phase = f\"new-public-release-{index}\"\n                new_public.pop()\n            else:\n                current_phase = \"graph-public-release\"\n                graph.clear()\n            gc.collect()\n            observed = phase(current_phase)\n            if new_public:\n                need(observed[\"new_public_gradient\"] == final_new,\n                     \"new gradient data, geometry, identity and Version survive every graph/public release\")\n        current_phase = \"seed-release\"\n        seed = None\n        gc.collect()\n        phase(current_phase)\n        need(not graph and not old_public and not new_public\n             and old_weak() is None and new_weak() is None,\n             \"all actual caller-held gradient objects reclaimed after graph and exports die\")\n        need([value[\"label\"] for value in phases] == fixtures.phase_names(row)\n             and len(backwards) == 6, \"entire actual eighteen-phase six-backward lifecycle\")\n        item.update(external_input_after_hex=bytes(external).hex(),\n            external_seed_after_hex=bytes(seed_external).hex(),\n            outcome=dict(status=\"success\", initial_tensors=initial, view_sources=view_sources,\n                phases=phases, backward=backwards, successful_backward_calls=6,\n                all_eighteen_lifetime_phases_observed=True,\n                old_gradient_weak_expired_after_final_public_release=True,\n                all_gradient_objects_expired_after_complete_cleanup=True,\n                actual_python_reference_counts_not_native_Cpp_refcounts=True,\n                native_transaction_rollback_not_executed_by_Torch=True))\n    except (RuntimeError, IndexError, ValueError, TypeError, OverflowError, AssertionError) as exc:\n        item.update(outcome=dict(status=\"error\", exception_type=type(exc).__name__,\n            exception_module=type(exc).__module__, message=str(exc), phase=current_phase,\n            completed_phases=phases, backward=backwards))\n    return item\n\ndef main():\n    parser = argparse.ArgumentParser(description=__doc__)\n    mode = parser.add_mutually_exclusive_group(required=True)\n    mode.add_argument(\"--output\", type=Path)\n    mode.add_argument(\"--emit-cases\", type=Path)\n    parser.add_argument(\"--wheel\", type=Path)\n    parser.add_argument(\"--lock\", type=Path)\n    args = parser.parse_args()\n    rows = fixtures.cases()\n    if args.emit_cases is not None:\n        args.emit_cases.parent.mkdir(parents=True, exist_ok=True)\n        dump(args.emit_cases, rows)\n        print(canonical(dict(status=\"INPUT_RECIPES_ONLY\", coverage=fixtures.coverage(rows),\n            population_sha256=fixtures.digest(rows), artifact=identity(args.emit_cases), torch_executed=False)))\n        return\n    need(args.wheel is not None, \"actual execution requires the complete original --wheel\")\n    need(sys.flags.isolated and sys.flags.dont_write_bytecode and not sys.flags.optimize,\n         \"use Python -I -B without optimization\")\n    need(sys.version_info[:2] == (3,12) and platform.python_implementation() == \"CPython\"\n         and sys.platform == \"linux\" and platform.machine() == \"x86_64\",\n         \"fixed Linux x86-64 CPython3.12 reference profile\")\n    output = args.output.absolute()\n    need(output == output.resolve(), \"canonical output path\")\n    output.mkdir(parents=True, exist_ok=False)\n    report = dict(schema=SCHEMA, status=\"RUNNING\", actual_torch_executed=False,\n        torch_executed=False, native_executed=False, planned_cases=len(rows), cases=0,\n        population_sha256=fixtures.digest(rows), coverage=fixtures.coverage(rows),\n        whole_pytorch_contract_qualified=False, full_pytorch_rewrite_complete=False,\n        custody_scope=\"complete official wheel and all immutable installed members before/after; actual process maps\",\n        complete_python_support_custody=\"requires separate unchanged private-environment supervisor\")\n    lock, started = None, time.monotonic()\n    try:\n        if args.lock is not None:\n            selected = args.lock.resolve(strict=True)\n            lock = selected.open(\"rb\")\n            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)\n            info = os.fstat(lock.fileno())\n            report[\"lock\"] = dict(path=str(selected), device=info.st_dev, inode=info.st_ino,\n                operation=\"LOCK_EX|LOCK_NB\", held_before_torch_import=True)\n        report[\"sources_before\"] = source_identities()\n        report[\"wheel_before\"] = identity(args.wheel)\n        need(report[\"wheel_before\"] == custody.WHEEL, \"entire original fixed official CPU wheel\")\n        anchor_path = ROOT / \"compatibility/pytorch-official-wheel-members.json\"\n        need(identity(anchor_path)[\"sha256\"] == custody.ANCHOR, \"complete immutable member anchor\")\n        anchor = json.loads(anchor_path.read_bytes())\n        need(anchor[\"wheel\"][\"sha256\"] == custody.WHEEL[\"sha256\"]\n             and len(anchor[\"members\"]) == 13337, \"original complete member census\")\n        dump(output / \"population.json\", rows)\n        for name in (\"OMP_NUM_THREADS\", \"MKL_NUM_THREADS\", \"OPENBLAS_NUM_THREADS\"):\n            os.environ[name] = \"1\"\n        os.environ[\"ATEN_CPU_CAPABILITY\"] = \"avx2\"\n        need(\"torch\" not in sys.modules, \"Torch import occurs after input admission\")\n        import torch\n        need(str(torch.__version__) == custody.VERSION and torch.version.git_version == custody.GIT,\n             \"exact Torch version and source commit\")\n        need(all(getattr(torch.version,k,None) is None for k in (\"cuda\",\"hip\",\"xpu\")),\n             \"CPU-only reference\")\n        torch.set_num_threads(1)\n        torch.set_num_interop_threads(1)\n        need(torch.backends.cpu.get_cpu_capability() == \"AVX2\", \"actual AVX2 dispatch\")\n        before = custody.installed_members(torch, anchor)\n        dump(output / \"installed-before.json\", before)\n        library = str(Path(before[\"root\"]) / \"torch/lib/libtorch_cpu.so\")\n        maps_before = Path(\"/proc/self/maps\").read_text()\n        need(library in maps_before, \"verified libtorch_cpu actually mapped\")\n        (output / \"maps-before.txt\").write_text(maps_before)\n        report[\"process\"] = dict(pid=os.getpid(), executable=str(Path(sys.executable).resolve()),\n            python=identity(sys.executable), python_version=sys.version, argv=sys.orig_argv,\n            prefix=sys.prefix, base_prefix=sys.base_prefix, sys_path=list(sys.path),\n            torch_version=str(torch.__version__), torch_git=torch.version.git_version,\n            cpu_capability=torch.backends.cpu.get_cpu_capability(),\n            threads=torch.get_num_threads(), interop_threads=torch.get_num_interop_threads(),\n            flags={k:getattr(sys.flags,k) for k in\n                   (\"isolated\",\"ignore_environment\",\"no_user_site\",\"dont_write_bytecode\",\"optimize\")})\n        counts = dict(success=0, error=0, backward_success=0, backward_error=0)\n        with gzip.open(output / \"cases.jsonl.gz\", \"wt\", encoding=\"utf-8\") as stream:\n            with torch.enable_grad():\n                for row in rows:\n                    report[\"current_case\"] = row[\"id\"]\n                    report[\"actual_torch_executed\"] = report[\"torch_executed\"] = True\n                    observed = observe(torch,row)\n                    stream.write(canonical(observed) + \"\\n\")\n                    counts[observed[\"outcome\"][\"status\"]] += 1\n                    for step in observed[\"outcome\"].get(\"backward\", []):\n                        counts[\"backward_\" + step[\"status\"]] += 1\n                    report[\"cases\"] += 1\n                    if report[\"cases\"] % 128 == 0:\n                        stream.flush()\n                        print(canonical(dict(completed=report[\"cases\"], planned=len(rows))), flush=True)\n        after = custody.installed_members(torch,anchor)\n        dump(output / \"installed-after.json\",after)\n        need(before == after,\"complete immutable installation unchanged\")\n        maps_after = Path(\"/proc/self/maps\").read_text()\n        need(library in maps_after,\"same verified libtorch_cpu mapped after execution\")\n        (output / \"maps-after.txt\").write_text(maps_after)\n        report[\"sources_after\"],report[\"wheel_after\"] = source_identities(),identity(args.wheel)\n        need(report[\"sources_before\"] == report[\"sources_after\"]\n             and report[\"wheel_before\"] == report[\"wheel_after\"],\n             \"full producer inputs and original wheel unchanged\")\n        need(report[\"cases\"] == len(rows),\"complete planned actual population\")\n        report.update(status=SUCCESS,counts=counts,immutable_installed_members=12567,\n            observations=identity(output / \"cases.jsonl.gz\"),\n            artifacts={name:identity(output / name) for name in\n                       (\"population.json\",\"installed-before.json\",\"installed-after.json\",\n                        \"maps-before.txt\",\"maps-after.txt\")})\n        report.pop(\"current_case\",None)\n    except BaseException as exc:\n        report.update(status=\"FAIL_ACTUAL_PINNED_TORCH_F32_V2_LIFECYCLE720_REFERENCE\",\n            exception_type=type(exc).__name__,message=str(exc),traceback=traceback.format_exc())\n        raise\n    finally:\n        report[\"elapsed_seconds\"] = time.monotonic()-started\n        dump(output / \"report.json\",report)\n        if lock is not None:\n            lock.close()\n    print(canonical({k:report[k] for k in\n        (\"status\",\"cases\",\"counts\",\"population_sha256\",\"actual_torch_executed\",\"native_executed\")}))\n\nif __name__ == \"__main__\":\n    main()\n",
+      "edits": [
+        {
+          "before": "tests/acquire2440_f32_public_ad_lifecycle_v4/cases.py",
+          "after": "tests/f32_explicit_factory_modes_v1/cases.py",
+          "count": 1,
+          "positions": [
+            1396
+          ],
+          "before_identity": {
+            "bytes": 20213,
+            "sha256": "e5eba8309d693cb30be9b66e86938e780cba8609547c30488e8864bcb7769067"
+          },
+          "after_identity": {
+            "bytes": 20204,
+            "sha256": "9d88b66f80ec325625eefd5686dde07d09e99d093aca749ce81c7a8ff56d6dbf"
+          }
+        },
+        {
+          "before": "tests/acquire2440_f32_public_ad_lifecycle_v4/reference.py",
+          "after": "tests/f32_explicit_factory_modes_v1/reference.py",
+          "count": 1,
+          "positions": [
+            1452
+          ],
+          "before_identity": {
+            "bytes": 20204,
+            "sha256": "9d88b66f80ec325625eefd5686dde07d09e99d093aca749ce81c7a8ff56d6dbf"
+          },
+          "after_identity": {
+            "bytes": 20195,
+            "sha256": "80abd9b28566baebf37bfa206080290f8f8a3061bdc83c9802368b953d20dad1"
+          }
+        },
+        {
+          "before": "tests/acquire2440_f32_public_ad_lifecycle_v4/reference_rows.py",
+          "after": "tests/f32_explicit_factory_modes_v1/reference_rows.py",
+          "count": 1,
+          "positions": [
+            1512
+          ],
+          "before_identity": {
+            "bytes": 20195,
+            "sha256": "80abd9b28566baebf37bfa206080290f8f8a3061bdc83c9802368b953d20dad1"
+          },
+          "after_identity": {
+            "bytes": 20186,
+            "sha256": "9b38703cd029fd10dea4351c69ade411ef3f7b1461f49045077fde836feadc9e"
+          }
+        },
+        {
+          "before": "SCHEMA = \"heptatorch.f32-public-ad-v2.lifecycle-reference.v1\"",
+          "after": "SCHEMA = \"heptatorch.f32-explicit-factory-modes.lifecycle-reference.v1\"",
+          "count": 1,
+          "positions": [
+            491
+          ],
+          "before_identity": {
+            "bytes": 20186,
+            "sha256": "9b38703cd029fd10dea4351c69ade411ef3f7b1461f49045077fde836feadc9e"
+          },
+          "after_identity": {
+            "bytes": 20196,
+            "sha256": "82bdb3f4916f91d91f38271890f32693127011922f386869a66732dc53be7934"
+          }
+        },
+        {
+          "before": "SUCCESS = \"PASS_ACTUAL_PINNED_TORCH_F32_V2_LIFECYCLE720_REFERENCE\"",
+          "after": "SUCCESS = \"PASS_ACTUAL_PINNED_TORCH_F32_EXPLICIT_FACTORY_MODE_LIFECYCLE720_REFERENCE\"",
+          "count": 1,
+          "positions": [
+            563
+          ],
+          "before_identity": {
+            "bytes": 20196,
+            "sha256": "82bdb3f4916f91d91f38271890f32693127011922f386869a66732dc53be7934"
+          },
+          "after_identity": {
+            "bytes": 20215,
+            "sha256": "e21aefa619816a113125cb78574f9fa4d008bc4210d688775e3c9b5d9b396bc4"
+          }
+        },
+        {
+          "before": "def main():\n",
+          "after": "def factory_flags(torch):\n    flags = dict(deterministic_algorithms=torch.are_deterministic_algorithms_enabled(),\n                 fill_uninitialized_memory=torch.utils.deterministic.fill_uninitialized_memory,\n                 warn_only=torch.is_deterministic_algorithms_warn_only_enabled())\n    need(all(type(value) is bool for value in flags.values()), \"all three actual mode values are literal booleans\")\n    return flags\n\n\ndef observe_with_factory_modes(torch, row, requested):\n    need(set(requested) == {\"deterministic_algorithms\", \"fill_uninitialized_memory\", \"warn_only\"}\n         and all(type(value) is bool for value in requested.values())\n         and requested[\"warn_only\"] is False, \"one explicit exact factory-mode pair\")\n    before = factory_flags(torch)\n    try:\n        torch.use_deterministic_algorithms(requested[\"deterministic_algorithms\"], warn_only=False)\n        torch.utils.deterministic.fill_uninitialized_memory = requested[\"fill_uninitialized_memory\"]\n        active_before = factory_flags(torch)\n        need(active_before == requested, \"actual public setters established both requested flags\")\n        observed = observe(torch, row)\n        active_after = factory_flags(torch)\n        need(active_after == requested, \"the complete original graph preserved both actual flags\")\n    finally:\n        torch.use_deterministic_algorithms(before[\"deterministic_algorithms\"], warn_only=before[\"warn_only\"])\n        torch.utils.deterministic.fill_uninitialized_memory = before[\"fill_uninitialized_memory\"]\n        restored = factory_flags(torch)\n        need(restored == before, \"both actual flags and warn-only state restored after the entire graph\")\n    observed[\"factory_mode\"] = dict(before=before, requested=requested,\n        active_before=active_before, active_after=active_after, restored=restored)\n    return observed\n\n\ndef main():\n",
+          "count": 1,
+          "positions": [
+            12778
+          ],
+          "before_identity": {
+            "bytes": 20215,
+            "sha256": "e21aefa619816a113125cb78574f9fa4d008bc4210d688775e3c9b5d9b396bc4"
+          },
+          "after_identity": {
+            "bytes": 22064,
+            "sha256": "06fa60788b17c23a24710928c19a20e35de842f513d30fa17a4389c725387317"
+          }
+        },
+        {
+          "before": "    parser.add_argument(\"--lock\", type=Path)\n",
+          "after": "    parser.add_argument(\"--lock\", type=Path)\n    parser.add_argument(\"--deterministic-algorithms\", type=int, choices=(0, 1))\n    parser.add_argument(\"--fill-uninitialized-memory\", type=int, choices=(0, 1))\n",
+          "count": 1,
+          "positions": [
+            14899
+          ],
+          "before_identity": {
+            "bytes": 22064,
+            "sha256": "06fa60788b17c23a24710928c19a20e35de842f513d30fa17a4389c725387317"
+          },
+          "after_identity": {
+            "bytes": 22225,
+            "sha256": "5643f5a5e78b6ce5d62bb443b0ebfb56b8c081c34cb985608f0d4b6120c41c09"
+          }
+        },
+        {
+          "before": "    need(args.wheel is not None, \"actual execution requires the complete original --wheel\")\n",
+          "after": "    need(args.wheel is not None, \"actual execution requires the complete original --wheel\")\n    need(args.deterministic_algorithms is not None and args.fill_uninitialized_memory is not None,\n         \"actual execution requires both explicit factory-mode arguments\")\n    requested_mode = dict(deterministic_algorithms=bool(args.deterministic_algorithms),\n        fill_uninitialized_memory=bool(args.fill_uninitialized_memory), warn_only=False)\n",
+          "count": 1,
+          "positions": [
+            15522
+          ],
+          "before_identity": {
+            "bytes": 22225,
+            "sha256": "5643f5a5e78b6ce5d62bb443b0ebfb56b8c081c34cb985608f0d4b6120c41c09"
+          },
+          "after_identity": {
+            "bytes": 22576,
+            "sha256": "d145a0f62cfc2acd2ef7d753215ddf44dc155160484f8e927a4f662320c69884"
+          }
+        },
+        {
+          "before": "        complete_python_support_custody=\"requires separate unchanged private-environment supervisor\")\n",
+          "after": "        complete_python_support_custody=\"requires separate unchanged private-environment supervisor\",\n        requested_factory_mode=requested_mode,\n        mode_scope=\"explicit public flags around every complete original lifecycle graph\")\n",
+          "count": 1,
+          "positions": [
+            16928
+          ],
+          "before_identity": {
+            "bytes": 22576,
+            "sha256": "d145a0f62cfc2acd2ef7d753215ddf44dc155160484f8e927a4f662320c69884"
+          },
+          "after_identity": {
+            "bytes": 22714,
+            "sha256": "0c6dc8e17b89f5abd048650374f9021cda507f11594faa1b2729de4e46e2f59e"
+          }
+        },
+        {
+          "before": "        counts = dict(success=0, error=0, backward_success=0, backward_error=0)\n",
+          "after": "        report[\"factory_mode_initial\"] = factory_flags(torch)\n        counts = dict(success=0, error=0, backward_success=0, backward_error=0)\n",
+          "count": 1,
+          "positions": [
+            20039
+          ],
+          "before_identity": {
+            "bytes": 22714,
+            "sha256": "0c6dc8e17b89f5abd048650374f9021cda507f11594faa1b2729de4e46e2f59e"
+          },
+          "after_identity": {
+            "bytes": 22776,
+            "sha256": "09bcd24eb2791c5ff50c57999c9566a527d39bc1c6936a4fe8a28ce9edbfb984"
+          }
+        },
+        {
+          "before": "                    observed = observe(torch,row)\n",
+          "after": "                    observed = observe_with_factory_modes(torch, row, requested_mode)\n                    need(observed[\"factory_mode\"][\"before\"] == report[\"factory_mode_initial\"],\n                         \"every whole graph begins with the same restored actual flags\")\n",
+          "count": 1,
+          "positions": [
+            20478
+          ],
+          "before_identity": {
+            "bytes": 22776,
+            "sha256": "09bcd24eb2791c5ff50c57999c9566a527d39bc1c6936a4fe8a28ce9edbfb984"
+          },
+          "after_identity": {
+            "bytes": 22996,
+            "sha256": "3602f9c0bb6b047e8046aee51071a09e69a2ee3a987e238219fb8dacd2a99a62"
+          }
+        },
+        {
+          "before": "        after = custody.installed_members(torch,anchor)\n",
+          "after": "        report[\"factory_mode_final\"] = factory_flags(torch)\n        need(report[\"factory_mode_final\"] == report[\"factory_mode_initial\"],\n             \"complete720 graphs leave every original actual mode restored\")\n        after = custody.installed_members(torch,anchor)\n",
+          "count": 1,
+          "positions": [
+            21247
+          ],
+          "before_identity": {
+            "bytes": 22996,
+            "sha256": "3602f9c0bb6b047e8046aee51071a09e69a2ee3a987e238219fb8dacd2a99a62"
+          },
+          "after_identity": {
+            "bytes": 23210,
+            "sha256": "66dc62c02356951f98dce5766dc60c7808b56f95dfd0fadad82d0690f373debc"
+          }
+        },
+        {
+          "before": "status=\"FAIL_ACTUAL_PINNED_TORCH_F32_V2_LIFECYCLE720_REFERENCE\"",
+          "after": "status=\"FAIL_ACTUAL_PINNED_TORCH_F32_EXPLICIT_FACTORY_MODE_LIFECYCLE720_REFERENCE\"",
+          "count": 1,
+          "positions": [
+            22680
+          ],
+          "before_identity": {
+            "bytes": 23210,
+            "sha256": "66dc62c02356951f98dce5766dc60c7808b56f95dfd0fadad82d0690f373debc"
+          },
+          "after_identity": {
+            "bytes": 23229,
+            "sha256": "bf288824e3ccf3b02ad96fdb30d1c61f47d377f99bfb21df65336875ca28abaa"
+          }
+        }
+      ],
+      "complete_original_function_inventory": [
+        "need",
+        "load",
+        "dump",
+        "source_identities",
+        "tensor_state",
+        "graph_state",
+        "grad_state",
+        "build_lifecycle_graph",
+        "observe",
+        "main"
+      ],
+      "complete_unchanged_functions": [
+        {
+          "name": "need",
+          "bytes": 72,
+          "sha256": "bb3f7ff1e3116562b6f5df3a01682ea54e9a843aa823d6bf4b34b4ed04147281"
+        },
+        {
+          "name": "load",
+          "bytes": 220,
+          "sha256": "7314cb7956b60a585bd925c2bf736bff76fe1615e712ef49e96c01a3257d1515"
+        },
+        {
+          "name": "dump",
+          "bytes": 104,
+          "sha256": "cba0a37e38af00b07a9ab9a258dbca1d3701b16eb8757e32a8733b4dd1f65490"
+        },
+        {
+          "name": "tensor_state",
+          "bytes": 206,
+          "sha256": "a94997522331fad9955bd11ed717cf05784670373bae5d0902e120dd75f3e23e"
+        },
+        {
+          "name": "graph_state",
+          "bytes": 117,
+          "sha256": "27b9ee3c358b3c630e2c49c4b2fdb771c141de42153df67c8d0ad3e2b37c6613"
+        },
+        {
+          "name": "grad_state",
+          "bytes": 217,
+          "sha256": "caacd757e70357325fda04af41665ed54f9f371b3393b97f5a472fa00e2a6903"
+        },
+        {
+          "name": "build_lifecycle_graph",
+          "bytes": 1389,
+          "sha256": "4ed31f4ef0b97c684f63744f11401307c360d41a3f3f36d015425a9b076be596"
+        },
+        {
+          "name": "observe",
+          "bytes": 8923,
+          "sha256": "9c23a0111ea60f6f08a8748379ff9e01d610d328f82e330faddee2ee75c0d35b"
+        }
+      ],
+      "complete_changed_functions": [
+        "source_identities",
+        "main"
+      ],
+      "added_functions": [
+        "factory_flags",
+        "observe_with_factory_modes"
+      ],
+      "whole_forward": true,
+      "whole_position_inverse": true,
+      "whole_global_inverse": true
+    },
+    {
+      "path": "tests/f32_explicit_factory_modes_v1/reference_rows.py",
+      "original_path": "tests/acquire2440_f32_public_ad_lifecycle_v4/reference_rows.py",
+      "original_blob": "d3a5001b3ef25a1a88c093f50a59bd6a3840b7bd",
+      "original": {
+        "bytes": 23893,
+        "sha256": "a73a4bba938bf10e79580ae8edc5dae36064ed124b22cdeab5f978e0b160bd7f"
+      },
+      "derived": {
+        "bytes": 26700,
+        "sha256": "2c33e8d83b23e2a0a777e35550659b78875b3d8ec0dac376daab6487c196d765"
+      },
+      "original_text": "\"\"\"Pure reader for all720 actual F32 v2 view/clear/private-graph lifetimes.\"\"\"\nimport gzip\nimport hashlib\nimport importlib.util\nimport itertools\nimport json\nimport math\nfrom pathlib import Path\nimport stat\n\nHERE=Path(__file__).resolve().parent\nROOT=HERE.parents[1]\nANCHOR_SHA=\"0e5377c5bd2767e35bfbcb81346dbc522ad9864e0d2d68b6a3705e0befd042f0\"\nWHEEL=dict(bytes=209530490,sha256=\"0955c7e3446326293f48af18fad67872fa31dee5a36a87690eb9e5be8b465be3\")\nVERSION=\"2.15.0+cpu\"\nGIT=\"d0f2af8b66b20da4baa50644c0cd3f887a2eae2e\"\nSOURCES=(\n    \"tests/acquire2440_f32_public_ad_lifecycle_v4/cases.py\",\n    \"tests/acquire2440_f32_public_ad_lifecycle_v4/reference.py\",\n    \"tests/acquire2440_f32_public_ad_lifecycle_v4/reference_rows.py\",\n    \"tests/rankn_triangle_autograd_v1/cases.py\",\n    \"tests/rankn_triangle_v1/cases.py\",\n    \"tests/rankn_expand_v1/reference.py\",\n    \"compatibility/pytorch-oracle-lock.json\",\n    \"compatibility/pytorch-official-wheel-members.json\"\n)\nARTIFACTS=(\"population.json\",\"installed-before.json\",\"installed-after.json\",\n           \"maps-before.txt\",\"maps-after.txt\")\n\ndef need(ok,message):\n    if not ok:\n        raise ValueError(message)\n\ndef canonical(value):\n    return json.dumps(value,sort_keys=True,separators=(\",\",\":\"),allow_nan=False)\n\ndef digest(value):\n    return hashlib.sha256(canonical(value).encode()).hexdigest()\n\ndef identity(path):\n    path=Path(path).resolve(strict=True)\n    before=path.stat()\n    need(stat.S_ISREG(before.st_mode),\"ordinary retained file\")\n    size,state=0,hashlib.sha256()\n    with path.open(\"rb\") as stream:\n        for block in iter(lambda:stream.read(1<<20),b\"\"):\n            size+=len(block)\n            state.update(block)\n    after=path.stat()\n    fields=(\"st_dev\",\"st_ino\",\"st_size\",\"st_mtime_ns\",\"st_ctime_ns\",\"st_mode\")\n    need(all(getattr(before,key)==getattr(after,key) for key in fields)\n         and size==before.st_size,\"file changed during complete read\")\n    return dict(bytes=size,sha256=state.hexdigest())\n\ndef load_json(path):\n    with path.open(\"r\",encoding=\"utf-8\") as stream:\n        return json.load(stream)\n\ndef validate_snapshot(snapshot):\n    fields=(\"dtype\",\"shape\",\"strides\",\"offset\",\"numel\",\"width\",\"storage_bytes\",\n            \"logical_hex\",\"physical_hex\",\"version\")\n    need(all(key in snapshot for key in fields),\"complete observed Tensor snapshot\")\n    shape,strides=snapshot[\"shape\"],snapshot[\"strides\"]\n    need(len(shape)==len(strides) and all(type(n) is int and n>=0 for n in shape)\n         and all(type(s) is int and s>=0 for s in strides),\"observed nonnegative geometry\")\n    width=snapshot[\"width\"]\n    need(snapshot[\"dtype\"] in (0,1,2,4,5,6)\n         and width=={0:4,1:1,2:8,4:8,5:2,6:2}[snapshot[\"dtype\"]],\"observed dtype width\")\n    need(type(snapshot[\"offset\"]) is int and snapshot[\"offset\"]>=0\n         and type(snapshot[\"version\"]) is int and snapshot[\"version\"]>=0,\n         \"observed offset and Version\")\n    physical=bytes.fromhex(snapshot[\"physical_hex\"])\n    logical=bytes.fromhex(snapshot[\"logical_hex\"])\n    need(len(physical)==snapshot[\"storage_bytes\"]\n         and snapshot[\"numel\"]==math.prod(shape)\n         and len(logical)==snapshot[\"numel\"]*width,\"complete physical and logical byte counts\")\n    rebuilt=bytearray()\n    if snapshot[\"numel\"]:\n        for coordinate in itertools.product(*(range(n) for n in shape)):\n            at=width*(snapshot[\"offset\"]+sum(i*s for i,s in zip(coordinate,strides)))\n            need(0<=at and at+width<=len(physical),\"observed address is inside complete Storage\")\n            rebuilt.extend(physical[at:at+width])\n    need(bytes(rebuilt)==logical,\"observed logical bytes equal full observed physical projection\")\n\ndef read(reference_dir,recipes):\n    \"\"\"Return (ordered observed rows, provenance); execute neither Torch nor HIA.\"\"\"\n    directory=Path(reference_dir).resolve(strict=True)\n    report_identity=identity(directory/\"report.json\")\n    report=load_json(directory/\"report.json\")\n    need(report[\"schema\"]==\"heptatorch.f32-public-ad-v2.lifecycle-reference.v1\"\n         and report[\"status\"]==\"PASS_ACTUAL_PINNED_TORCH_F32_V2_LIFECYCLE720_REFERENCE\",\n         \"completed actual Torch reference\")\n    need(report[\"actual_torch_executed\"] is True and report[\"torch_executed\"] is True\n         and report[\"native_executed\"] is False\n         and report[\"whole_pytorch_contract_qualified\"] is False\n         and report[\"full_pytorch_rewrite_complete\"] is False,\n         \"actual reference execution and bounded scope\")\n    need(report[\"cases\"]==report[\"planned_cases\"]==len(recipes)\n         and report[\"population_sha256\"]==digest(recipes),\"complete exact input population\")\n    need(set(report[\"sources_before\"])==set(SOURCES)\n         and report[\"sources_before\"]==report[\"sources_after\"],\"exact source census and stable sources\")\n    sources={name:identity(ROOT/name) for name in SOURCES}\n    need(sources==report[\"sources_before\"],\"complete reference sources match the current fixed reader\")\n    need(sources[\"tests/rankn_expand_v1/reference.py\"][\"sha256\"]==\n         \"37946d1ecd281a439c4e7cba8a5ad14beb0af687fb708b9416851ca28417dccd\",\n         \"unchanged complete raw-storage/custody helper\")\n    need(sources[\"compatibility/pytorch-official-wheel-members.json\"][\"sha256\"]==ANCHOR_SHA,\n         \"independently pinned official member anchor\")\n    need(report[\"wheel_before\"]==report[\"wheel_after\"]==WHEEL,\n         \"exact complete original wheel before and after\")\n    need(set(report[\"artifacts\"])==set(ARTIFACTS),\"complete required retained artifact census\")\n    artifacts={name:identity(directory/name) for name in ARTIFACTS}\n    need(artifacts==report[\"artifacts\"]\n         and identity(directory/\"cases.jsonl.gz\")==report[\"observations\"],\"all retained original bytes\")\n    need(load_json(directory/\"population.json\")==recipes,\"all stored input recipes and original order\")\n    before=load_json(directory/\"installed-before.json\")\n    after=load_json(directory/\"installed-after.json\")\n    need(before==after and before[\"count\"]==report[\"immutable_installed_members\"]==12567,\n         \"complete official immutable installation before and after\")\n    anchor=load_json(ROOT/\"compatibility/pytorch-official-wheel-members.json\")\n    need(len(anchor[\"members\"])==13337 and anchor[\"wheel\"][\"sha256\"]==WHEEL[\"sha256\"],\n         \"complete original official member population\")\n    rewritten=anchor[\"captured_core_members\"][\"original-wheel-RECORD\"]\n    expected={name:{key:row[key] for key in (\"bytes\",\"sha256\")}\n              for name,row in anchor[\"members\"].items()\n              if row[\"kind\"]==\"file\" and name!=rewritten}\n    need(len(expected)==12567 and before[\"members\"]==expected,\n         \"every original immutable installed member matches its independent anchor\")\n    mapped_library=str(Path(before[\"root\"])/\"torch/lib/libtorch_cpu.so\")\n    need(all(mapped_library in (directory/name).read_text()\n             for name in (\"maps-before.txt\",\"maps-after.txt\")),\n         \"the verified actual libtorch_cpu mapping before and after\")\n    process=report[\"process\"]\n    need(process[\"torch_version\"]==VERSION and process[\"torch_git\"]==GIT\n         and process[\"cpu_capability\"]==\"AVX2\"\n         and process[\"threads\"]==process[\"interop_threads\"]==1,\"fixed actual execution profile\")\n    need(all(process[\"flags\"][key]==1 for key in\n             (\"isolated\",\"ignore_environment\",\"no_user_site\",\"dont_write_bytecode\"))\n         and process[\"flags\"][\"optimize\"]==0,\"original isolated unoptimized reference process\")\n    rows=[]\n    with gzip.open(directory/\"cases.jsonl.gz\",\"rt\",encoding=\"utf-8\") as stream:\n        for line in stream:\n            need(bool(line.strip()),\"no empty observation records\")\n            rows.append(json.loads(line))\n    need(len(rows)==len(recipes) and len({row[\"id\"] for row in rows})==len(rows),\n         \"complete unique observations without duplicate or missing rows\")\n    counts=dict(success=0,error=0,backward_success=0,backward_error=0)\n    def state(value):\n        validate_snapshot(value)\n        need(value[\"dtype\"] == 0, \"only actual F32 graph observations\")\n        meta = value[\"identity\"]\n        need(all(type(meta[key]) is int and meta[key] > 0 for key in (\"tensor_impl\", \"storage_impl\")),\n             \"actual Tensor and Storage implementation identities\")\n        need(all(type(meta[key]) is bool for key in\n                 (\"is_leaf\", \"is_view\", \"base_is_input\", \"requires_grad\")), \"actual graph identity flags\")\n        need(meta[\"version\"] == value[\"version\"]\n             and (meta[\"grad_fn\"] is None or isinstance(meta[\"grad_fn\"], str)), \"actual Version and grad function\")\n    def exception(value):\n        need(all(isinstance(value.get(key),str) for key in\n                 (\"exception_type\", \"exception_module\", \"message\")), \"complete literal actual exception\")\n    spec=importlib.util.spec_from_file_location(\"f32_lifecycle_complete_reference_population\",HERE/\"cases.py\")\n    fixtures=importlib.util.module_from_spec(spec)\n    spec.loader.exec_module(fixtures)\n    need(recipes==fixtures.cases() and len(recipes)==720\n         and digest(recipes)==fixtures.POPULATION,\"complete frozen720 lifecycle recipe population\")\n    phases_observed=0\n    for recipe,row in zip(recipes,rows):\n        need(row[\"id\"]==recipe[\"id\"] and row[\"recipe\"]==recipe\n             and row[\"recipe_sha256\"]==digest(recipe),\"exact input identity and order\")\n        need(row[\"actual_torch_executed\"] is True and row[\"native_executed\"] is False,\n             \"actual independent Torch lifecycle row\")\n        for operand in (\"input\",\"seed\"):\n            initial=row[operand+\"_before\"]\n            state(initial)\n            need(all(initial[key]==recipe[operand][key] for key in\n                     (\"dtype\",\"shape\",\"strides\",\"offset\",\"width\",\"physical_hex\")),\n                 \"actual operand equals all original raw recipe fields\")\n            need(row[\"external_\"+operand+\"_after_hex\"]==recipe[operand][\"physical_hex\"],\n                 \"all complete external bytes survive the actual lifetime\")\n        root,seed=row[\"input_before\"],row[\"seed_before\"]\n        need(root[\"identity\"][\"requires_grad\"] is True and root[\"identity\"][\"is_leaf\"] is True\n             and root[\"identity\"][\"is_view\"] is False and root[\"identity\"][\"grad_fn\"] is None,\n             \"actual independent F32 leaf\")\n        need(seed[\"identity\"][\"requires_grad\"] is False and seed[\"identity\"][\"is_leaf\"] is True\n             and seed[\"identity\"][\"grad_fn\"] is None,\"actual first-order seed\")\n        outcome=row[\"outcome\"]\n        need(outcome[\"status\"]==\"success\",\"all fixed lifecycle recipes require actual success\")\n        counts[\"success\"]+=1\n        initial=outcome[\"initial_tensors\"]\n        names=fixtures.graph_names(recipe)\n        need(set(initial)==set(names) and initial[\"root\"]==root,\n             \"entire distinct forward-role population and actual original leaf\")\n        need(len({value[\"identity\"][\"tensor_impl\"] for value in initial.values()})==len(initial),\n             \"each named forward role is a distinct actual Tensor implementation\")\n        expected_views={}\n        for name in names:\n            value=initial[name]\n            state(value)\n            need(value[\"identity\"][\"requires_grad\"] is True,\n                 \"every actual forward Tensor participates in this graph\")\n            if name.startswith(\"view_\"):\n                immediate=\"root\"\n                if name==\"view_a\" and recipe[\"pattern\"]==\"triangle_view_triangle\":\n                    immediate=\"pre\"\n                elif name==\"view_a\" and recipe[\"pattern\"]==\"nested_view_triangle\":\n                    immediate=\"view_outer\"\n                ultimate=\"pre\" if recipe[\"pattern\"]==\"triangle_view_triangle\" else \"root\"\n                expected_views[name]=dict(immediate=immediate,ultimate=ultimate)\n                need(value[\"identity\"][\"is_view\"] is True\n                     and value[\"identity\"][\"is_leaf\"] is False\n                     and value[\"identity\"][\"grad_fn\"] is not None\n                     and all(value[key]==recipe[\"view\"][key] for key in (\"shape\",\"strides\",\"offset\"))\n                     and value[\"physical_hex\"]==initial[ultimate][\"physical_hex\"]\n                     and value[\"storage_bytes\"]==initial[ultimate][\"storage_bytes\"]\n                     and value[\"version\"]==initial[ultimate][\"version\"]\n                     and value[\"identity\"][\"storage_impl\"]==initial[ultimate][\"identity\"][\"storage_impl\"],\n                     \"complete actual true-view geometry, bytes, Version and ultimate Storage\")\n            else:\n                need(value[\"identity\"][\"is_view\"] is False,\"all non-view roles are independent Tensors\")\n                if name!=\"root\":\n                    need(value[\"identity\"][\"is_leaf\"] is False\n                         and value[\"identity\"][\"grad_fn\"] is not None,\n                         \"actual nonleaf triangular/add graph result\")\n        independent=[initial[name][\"identity\"][\"storage_impl\"] for name in names\n                     if not name.startswith(\"view_\")]\n        need(len(independent)==len(set(independent))\n             and outcome[\"view_sources\"]==expected_views,\n             \"complete independent Storage population and explicit immediate/ultimate view parents\")\n        phases=outcome[\"phases\"]\n        need([value[\"label\"] for value in phases]==fixtures.phase_names(recipe)\n             and len(phases)==18,\"entire ordered actual lifetime observations\")\n        by_label={value[\"label\"]:value for value in phases}\n        old_id=new_id=old_storage=new_storage=None\n        old_frozen=by_label[\"backward-2\"][\"old_public_gradient\"]\n        final_new=by_label[\"backward-5\"][\"new_public_gradient\"]\n        public=set(names)\n        old_count=new_count=0\n        old_started=new_started=False\n        seed_live=True\n        for phase in phases:\n            label=phase[\"label\"]\n            if label==\"backward-0\":\n                old_count=3\n                old_started=True\n            elif label==\"backward-3\":\n                new_count=3\n                new_started=True\n            elif label.startswith(\"old-public-release-\"):\n                old_count-=1\n            elif label.startswith(\"new-public-release-\"):\n                new_count-=1\n            elif label==\"root-public-release\":\n                public.remove(\"root\")\n            elif label==\"intermediate-public-release\":\n                public={\"result\"}\n            elif label==\"graph-public-release\":\n                public=set()\n            elif label==\"seed-release\":\n                seed_live=False\n            need(set(phase[\"public_forward\"])==public\n                 and all(phase[\"public_forward\"][name]==initial[name] for name in public),\n                 \"all still-public forward bytes, identities, geometry and Versions remain unchanged\")\n            need(phase[\"root_public\"]==(\"root\" in public)\n                 and phase[\"result_public\"]==(\"result\" in public)\n                 and phase[\"seed\"]==(seed if seed_live else None),\n                 \"actual public graph/seed lifetime census\")\n            need(phase[\"source_external_hex\"]==recipe[\"input\"][\"physical_hex\"]\n                 and phase[\"seed_external_hex\"]==recipe[\"seed\"][\"physical_hex\"],\n                 \"all external source/seed bytes observed at every lifetime phase\")\n            need(phase[\"old_public_references\"]==old_count\n                 and phase[\"new_public_references\"]==new_count\n                 and 0<=old_count<=3 and 0<=new_count<=3\n                 and phase[\"old_public_references_are_same_object\"] is True\n                 and phase[\"new_public_references_are_same_object\"] is True,\n                 \"three real caller references to each actual gradient object\")\n            need(type(phase[\"old_python_weak_alive\"]) is bool\n                 and type(phase[\"new_python_weak_alive\"]) is bool\n                 and phase[\"old_python_weak_alive\"]==bool(old_count),\n                 \"cleared old object remains alive exactly while caller references remain\")\n            if new_count:\n                need(phase[\"new_python_weak_alive\"] is True,\"actual held new gradient remains alive\")\n            if not old_started:\n                need(phase[\"old_python_weak_alive\"] is False,\"no old gradient before its actual creation\")\n            if not new_started:\n                need(phase[\"new_python_weak_alive\"] is False,\"no new gradient before its actual creation\")\n            observer=\"public-root-grad\" if \"root\" in public else \\\n                     \"retained-public-gradient\" if new_count else \"unobservable-without-public-reference\"\n            need(phase[\"root_gradient_observer\"]==observer,\n                 \"private leaf values use actual surviving caller references, not invented Python wrappers\")\n            need(set(phase[\"gradients\"])=={\"root\",\"result\"},\"complete named gradient population\")\n            root_gradient=phase[\"gradients\"][\"root\"]\n            result_gradient=phase[\"gradients\"][\"result\"]\n            need((root_gradient is None)==\n                 (label in (\"constructed\",\"cleared-root\") or observer==\"unobservable-without-public-reference\"),\n                 \"literal actual observable leaf gradient None/bound state\")\n            need((result_gradient is None)==(\"result\" not in public or label==\"constructed\"),\n                 \"literal actual retained-result gradient None/bound state\")\n            for role,gradient in phase[\"gradients\"].items():\n                if gradient is not None:\n                    state(gradient)\n                    need(gradient[\"shape\"]==initial[role][\"shape\"]\n                         and gradient[\"identity\"][\"requires_grad\"] is False\n                         and gradient[\"identity\"][\"is_leaf\"] is True\n                         and gradient[\"identity\"][\"is_view\"] is False\n                         and gradient[\"identity\"][\"grad_fn\"] is None,\n                         \"complete actual first-order gradient geometry and graph identity\")\n            for kind,count in ((\"old\",old_count),(\"new\",new_count)):\n                gradient=phase[kind+\"_public_gradient\"]\n                need((gradient is None)==(count==0),\"complete actual held-gradient None state\")\n                if gradient is None:\n                    continue\n                state(gradient)\n                need(gradient[\"shape\"]==initial[\"root\"][\"shape\"]\n                     and gradient[\"identity\"][\"requires_grad\"] is False\n                     and gradient[\"identity\"][\"is_leaf\"] is True\n                     and gradient[\"identity\"][\"is_view\"] is False\n                     and gradient[\"identity\"][\"grad_fn\"] is None,\n                     \"complete actual caller-held first-order leaf gradient\")\n                tensor_id=gradient[\"identity\"][\"tensor_impl\"]\n                storage_id=gradient[\"identity\"][\"storage_impl\"]\n                if kind==\"old\":\n                    if old_id is None:\n                        old_id,old_storage=tensor_id,storage_id\n                    need((tensor_id,storage_id)==(old_id,old_storage),\n                         \"old actual leaf gradient keeps its Tensor and Storage across all exports\")\n                    if label not in (\"backward-0\",\"backward-1\"):\n                        need(gradient==old_frozen,\"every old export is frozen after clear and through later backwards\")\n                else:\n                    if new_id is None:\n                        new_id,new_storage=tensor_id,storage_id\n                    need((tensor_id,storage_id)==(new_id,new_storage)\n                         and tensor_id!=old_id and storage_id!=old_storage,\n                         \"clear/rebind creates a distinct actual gradient while old exports are live\")\n                    need(root_gradient==gradient,\"private/public root observation uses that same actual new object\")\n                    if label.startswith(\"new-public-release-\") or label==\"graph-public-release\":\n                        need(gradient==final_new,\"new exported bytes and Version survive all final release orders\")\n            if old_count and not new_started and label!=\"cleared-root\":\n                need(root_gradient==phase[\"old_public_gradient\"],\n                     \"all initial exports and bound root gradient are the same actual object\")\n            phases_observed+=1\n        need(not public and old_count==new_count==0 and not seed_live\n             and phases[-1][\"old_python_weak_alive\"] is False\n             and phases[-1][\"new_python_weak_alive\"] is False,\n             \"complete actual graph/seed/old/new public-object cleanup\")\n        attempts=outcome[\"backward\"]\n        need(len(attempts)==6 and outcome[\"successful_backward_calls\"]==6,\n             \"all six real backward calls\")\n        for index,(attempt,retain) in enumerate(zip(attempts,recipe[\"keeps\"])):\n            label=f\"backward-{index}\"\n            need(attempt==dict(index=index,retain_graph=retain,status=\"success\",\n                 phase=label,gradients=by_label[label][\"gradients\"],\n                 root_gradient_observer=by_label[label][\"root_gradient_observer\"],\n                 public_root_released=index>=4,public_intermediates_released=index>=5),\n                 \"entire literal real backward observation agrees with its full lifetime phase\")\n            counts[\"backward_success\"]+=1\n        need(all(outcome[key] is True for key in (\n             \"all_eighteen_lifetime_phases_observed\",\n             \"old_gradient_weak_expired_after_final_public_release\",\n             \"all_gradient_objects_expired_after_complete_cleanup\",\n             \"actual_python_reference_counts_not_native_Cpp_refcounts\",\n             \"native_transaction_rollback_not_executed_by_Torch\")),\n             \"explicit actual-object observations and bounded host/native distinction\")\n    need(counts==dict(success=720,error=0,backward_success=4320,backward_error=0)\n         and phases_observed==12960,\"entire720 numerical lifetime population and4320 real backwards\")\n    need(counts==report[\"counts\"],\"all actual outcome counts\")\n    # Recheck bytes after the whole reader, including all streamed observations.\n    need(identity(directory/\"report.json\")==report_identity\n         and {name:identity(ROOT/name) for name in SOURCES}==sources\n         and {name:identity(directory/name) for name in ARTIFACTS}==artifacts\n         and identity(directory/\"cases.jsonl.gz\")==report[\"observations\"],\n         \"reference artifacts and sources remain unchanged throughout readback\")\n    provenance=dict(status=\"PASS_COMPLETE_ACTUAL_TORCH_F32_V2_LIFECYCLE720_REFERENCE_READBACK\",\n        reference_report=report_identity,observations=report[\"observations\"],\n        population_sha256=report[\"population_sha256\"],cases=len(rows),counts=counts,\n        lifetime_phases=phases_observed,coverage=fixtures.coverage(recipes),\n        immutable_installed_members=12567,sources=sources,artifacts=artifacts,\n        torch_version=VERSION,torch_git=GIT,wheel=WHEEL,\n        actual_torch_executed_by_reader=False,native_executed_by_reader=False,\n        second_independent_numerical_oracle_claimed=False,\n        complete_python_support_custody=report[\"complete_python_support_custody\"],\n        whole_pytorch_contract_qualified=False)\n    return rows,provenance\n\ndef main():\n    import argparse\n    parser=argparse.ArgumentParser(description=__doc__)\n    parser.add_argument(\"--reference\",type=Path,required=True)\n    parser.add_argument(\"--output\",type=Path,required=True)\n    args=parser.parse_args()\n    spec=importlib.util.spec_from_file_location(\"triangle_frozen_rows\",HERE/\"cases.py\")\n    fixtures=importlib.util.module_from_spec(spec)\n    spec.loader.exec_module(fixtures)\n    rows,provenance=read(args.reference,fixtures.cases())\n    args.output.parent.mkdir(parents=True,exist_ok=True)\n    with args.output.open(\"x\") as stream:\n        stream.write(canonical(provenance)+\"\\n\")\n    print(canonical(dict(status=provenance[\"status\"],cases=len(rows),counts=provenance[\"counts\"])))\n\nif __name__==\"__main__\":\n    main()\n",
+      "edits": [
+        {
+          "before": "tests/acquire2440_f32_public_ad_lifecycle_v4/cases.py",
+          "after": "tests/f32_explicit_factory_modes_v1/cases.py",
+          "count": 1,
+          "positions": [
+            528
+          ],
+          "before_identity": {
+            "bytes": 23893,
+            "sha256": "a73a4bba938bf10e79580ae8edc5dae36064ed124b22cdeab5f978e0b160bd7f"
+          },
+          "after_identity": {
+            "bytes": 23884,
+            "sha256": "81ca0ab1979c54f521ba68d5c766ca2129f16d7cfcffe2c306039fb34913362b"
+          }
+        },
+        {
+          "before": "tests/acquire2440_f32_public_ad_lifecycle_v4/reference.py",
+          "after": "tests/f32_explicit_factory_modes_v1/reference.py",
+          "count": 1,
+          "positions": [
+            580
+          ],
+          "before_identity": {
+            "bytes": 23884,
+            "sha256": "81ca0ab1979c54f521ba68d5c766ca2129f16d7cfcffe2c306039fb34913362b"
+          },
+          "after_identity": {
+            "bytes": 23875,
+            "sha256": "f7f4bd0100035e9dc44dda709ef4cc4dc7c3497d71fe4b239a09282a9f2bee5b"
+          }
+        },
+        {
+          "before": "tests/acquire2440_f32_public_ad_lifecycle_v4/reference_rows.py",
+          "after": "tests/f32_explicit_factory_modes_v1/reference_rows.py",
+          "count": 1,
+          "positions": [
+            636
+          ],
+          "before_identity": {
+            "bytes": 23875,
+            "sha256": "f7f4bd0100035e9dc44dda709ef4cc4dc7c3497d71fe4b239a09282a9f2bee5b"
+          },
+          "after_identity": {
+            "bytes": 23866,
+            "sha256": "c98cb3bb3762976bd0f65ea4608c7a0178a2614589e2a5d2902c77221e191b27"
+          }
+        },
+        {
+          "before": "def read(reference_dir,recipes):\n",
+          "after": "def read(reference_dir,recipes,expected_mode):\n",
+          "count": 1,
+          "positions": [
+            3633
+          ],
+          "before_identity": {
+            "bytes": 23866,
+            "sha256": "c98cb3bb3762976bd0f65ea4608c7a0178a2614589e2a5d2902c77221e191b27"
+          },
+          "after_identity": {
+            "bytes": 23880,
+            "sha256": "d497fd14078e5d593aa20a1d9c6614c6f50ae3506ccdfd508ad9a0076eb523b3"
+          }
+        },
+        {
+          "before": "    directory=Path(reference_dir).resolve(strict=True)\n",
+          "after": "    need(set(expected_mode) == {\"deterministic_algorithms\", \"fill_uninitialized_memory\", \"warn_only\"}\n         and all(type(value) is bool for value in expected_mode.values())\n         and expected_mode[\"warn_only\"] is False, \"caller supplies the exact expected public mode pair\")\n    directory=Path(reference_dir).resolve(strict=True)\n",
+          "count": 1,
+          "positions": [
+            3765
+          ],
+          "before_identity": {
+            "bytes": 23880,
+            "sha256": "d497fd14078e5d593aa20a1d9c6614c6f50ae3506ccdfd508ad9a0076eb523b3"
+          },
+          "after_identity": {
+            "bytes": 24161,
+            "sha256": "060f7d4d6e3c9858b2b0ec75a057df5be842b3f6bf671fa76df8b65ba8b0d613"
+          }
+        },
+        {
+          "before": "report[\"schema\"]==\"heptatorch.f32-public-ad-v2.lifecycle-reference.v1\"",
+          "after": "report[\"schema\"]==\"heptatorch.f32-explicit-factory-modes.lifecycle-reference.v1\"",
+          "count": 1,
+          "positions": [
+            4210
+          ],
+          "before_identity": {
+            "bytes": 24161,
+            "sha256": "060f7d4d6e3c9858b2b0ec75a057df5be842b3f6bf671fa76df8b65ba8b0d613"
+          },
+          "after_identity": {
+            "bytes": 24171,
+            "sha256": "f4d4d8ec1bc143700cf6b3c41ec650eda3a71134a5464c326e4c55d38dae4b86"
+          }
+        },
+        {
+          "before": "report[\"status\"]==\"PASS_ACTUAL_PINNED_TORCH_F32_V2_LIFECYCLE720_REFERENCE\"",
+          "after": "report[\"status\"]==\"PASS_ACTUAL_PINNED_TORCH_F32_EXPLICIT_FACTORY_MODE_LIFECYCLE720_REFERENCE\"",
+          "count": 1,
+          "positions": [
+            4304
+          ],
+          "before_identity": {
+            "bytes": 24171,
+            "sha256": "f4d4d8ec1bc143700cf6b3c41ec650eda3a71134a5464c326e4c55d38dae4b86"
+          },
+          "after_identity": {
+            "bytes": 24190,
+            "sha256": "38bc4962f1a92afb7175a04dc17077ac8a9f67d1410b0d821edde55d5ab6a327"
+          }
+        },
+        {
+          "before": "    rows=[]\n",
+          "after": "    mode_keys = {\"deterministic_algorithms\", \"fill_uninitialized_memory\", \"warn_only\"}\n    def flags(value):\n        need(type(value) is dict and set(value) == mode_keys\n             and all(type(item) is bool for item in value.values()),\n             \"complete literal actual public-mode receipt\")\n        return value\n    need(flags(report[\"requested_factory_mode\"]) == expected_mode\n         and flags(report[\"factory_mode_initial\"]) == flags(report[\"factory_mode_final\"])\n         and report[\"mode_scope\"] == \"explicit public flags around every complete original lifecycle graph\",\n         \"actual requested pair and complete restoration agree with the independent caller\")\n    argv = process[\"argv\"]\n    need(type(argv) is list and all(type(item) is str for item in argv)\n         and len(argv) > 3 and argv[1:3] == [\"-I\", \"-B\"]\n         and argv[3] == str((HERE / \"reference.py\").resolve()),\n         \"actual private process invokes the physical new reference source\")\n    for option, key in ((\"--deterministic-algorithms\", \"deterministic_algorithms\"),\n                        (\"--fill-uninitialized-memory\", \"fill_uninitialized_memory\")):\n        need(argv.count(option) == 1 and argv.index(option) + 1 < len(argv)\n             and argv[argv.index(option) + 1] == str(int(expected_mode[key])),\n             \"actual argv carries each expected factory-mode flag exactly once\")\n    rows=[]\n",
+          "count": 1,
+          "positions": [
+            7761
+          ],
+          "before_identity": {
+            "bytes": 24190,
+            "sha256": "38bc4962f1a92afb7175a04dc17077ac8a9f67d1410b0d821edde55d5ab6a327"
+          },
+          "after_identity": {
+            "bytes": 25572,
+            "sha256": "3104edf71576358de3bc91cb735f81168f6ed8b5a8d0f7071b4fe02b7ad889c0"
+          }
+        },
+        {
+          "before": "    for recipe,row in zip(recipes,rows):\n",
+          "after": "    for recipe,row in zip(recipes,rows):\n        mode = row[\"factory_mode\"]\n        need(type(mode) is dict and set(mode) ==\n             {\"before\", \"requested\", \"active_before\", \"active_after\", \"restored\"}\n             and flags(mode[\"before\"]) == flags(mode[\"restored\"]) == report[\"factory_mode_initial\"]\n             and flags(mode[\"requested\"]) == flags(mode[\"active_before\"]) ==\n                 flags(mode[\"active_after\"]) == expected_mode,\n             \"each whole original graph ran under the exact pair and restored all prior flags\")\n",
+          "count": 1,
+          "positions": [
+            10826
+          ],
+          "before_identity": {
+            "bytes": 25572,
+            "sha256": "3104edf71576358de3bc91cb735f81168f6ed8b5a8d0f7071b4fe02b7ad889c0"
+          },
+          "after_identity": {
+            "bytes": 26074,
+            "sha256": "bda7675d0edfc46c8437ea2fcefddc73ec94fbafd9b223d8d7ae4ba5897b632e"
+          }
+        },
+        {
+          "before": "status=\"PASS_COMPLETE_ACTUAL_TORCH_F32_V2_LIFECYCLE720_REFERENCE_READBACK\"",
+          "after": "status=\"PASS_COMPLETE_ACTUAL_TORCH_F32_EXPLICIT_FACTORY_MODE_LIFECYCLE720_REFERENCE_READBACK\"",
+          "count": 1,
+          "positions": [
+            24565
+          ],
+          "before_identity": {
+            "bytes": 26074,
+            "sha256": "bda7675d0edfc46c8437ea2fcefddc73ec94fbafd9b223d8d7ae4ba5897b632e"
+          },
+          "after_identity": {
+            "bytes": 26093,
+            "sha256": "c5f3dc7090c94a41b98446728531ddde4b89510b00a25741606c4d100ce58c25"
+          }
+        },
+        {
+          "before": "        lifetime_phases=phases_observed,coverage=fixtures.coverage(recipes),\n",
+          "after": "        lifetime_phases=phases_observed,coverage=fixtures.coverage(recipes),\n        requested_factory_mode=expected_mode, actual_mode_receipts=len(rows),\n        complete_original_mode_restoration=True,\n        factory_mode_initial=report[\"factory_mode_initial\"], factory_mode_final=report[\"factory_mode_final\"],\n",
+          "count": 1,
+          "positions": [
+            24823
+          ],
+          "before_identity": {
+            "bytes": 26093,
+            "sha256": "c5f3dc7090c94a41b98446728531ddde4b89510b00a25741606c4d100ce58c25"
+          },
+          "after_identity": {
+            "bytes": 26330,
+            "sha256": "e5792fd8d9359ea5e33dc2436d0cb73bfc6a038f2e929e199ea33feae16825e5"
+          }
+        },
+        {
+          "before": "    parser.add_argument(\"--output\",type=Path,required=True)\n",
+          "after": "    parser.add_argument(\"--output\",type=Path,required=True)\n    parser.add_argument(\"--deterministic-algorithms\",type=int,choices=(0,1),required=True)\n    parser.add_argument(\"--fill-uninitialized-memory\",type=int,choices=(0,1),required=True)\n",
+          "count": 1,
+          "positions": [
+            25721
+          ],
+          "before_identity": {
+            "bytes": 26330,
+            "sha256": "e5792fd8d9359ea5e33dc2436d0cb73bfc6a038f2e929e199ea33feae16825e5"
+          },
+          "after_identity": {
+            "bytes": 26513,
+            "sha256": "cefbeba546259bfcfa29ae913215216135bc72bc483d28477e87333c70e0c474"
+          }
+        },
+        {
+          "before": "    rows,provenance=read(args.reference,fixtures.cases())\n",
+          "after": "    expected_mode=dict(deterministic_algorithms=bool(args.deterministic_algorithms),\n        fill_uninitialized_memory=bool(args.fill_uninitialized_memory),warn_only=False)\n    rows,provenance=read(args.reference,fixtures.cases(),expected_mode)\n",
+          "count": 1,
+          "positions": [
+            26170
+          ],
+          "before_identity": {
+            "bytes": 26513,
+            "sha256": "cefbeba546259bfcfa29ae913215216135bc72bc483d28477e87333c70e0c474"
+          },
+          "after_identity": {
+            "bytes": 26700,
+            "sha256": "2c33e8d83b23e2a0a777e35550659b78875b3d8ec0dac376daab6487c196d765"
+          }
+        }
+      ],
+      "complete_original_function_inventory": [
+        "need",
+        "canonical",
+        "digest",
+        "identity",
+        "load_json",
+        "validate_snapshot",
+        "read",
+        "main"
+      ],
+      "complete_unchanged_functions": [
+        {
+          "name": "need",
+          "bytes": 71,
+          "sha256": "20798923cedb011cc6073fb190dcd9e2854d030c2ff36260ce2a84b48bb9ba8c"
+        },
+        {
+          "name": "canonical",
+          "bytes": 103,
+          "sha256": "1c9a1e3c16974b524df4cafe2271bb38aa5561fba21d137f389cf9e620c360e0"
+        },
+        {
+          "name": "digest",
+          "bytes": 84,
+          "sha256": "2b686af939b58b99c3005e3656ea8bdc7cb6b55dcf09ff55f80dad5ceff7f164"
+        },
+        {
+          "name": "identity",
+          "bytes": 634,
+          "sha256": "107d33bcf7ed4811f51ef31055e1d42b72a34b98c04b1c9ae8b58ed4b42199e8"
+        },
+        {
+          "name": "load_json",
+          "bytes": 106,
+          "sha256": "b7c44f92a1789de3cb2ab955183e7760dbdd99a424dc51ac7e9e48acc6ebdbf6"
+        },
+        {
+          "name": "validate_snapshot",
+          "bytes": 1577,
+          "sha256": "e6a2608d288e78ea100b945580e4846190731c70c5ad779a63fde26fede85d78"
+        }
+      ],
+      "complete_changed_functions": [
+        "read",
+        "main"
+      ],
+      "added_functions": [],
+      "whole_forward": true,
+      "whole_position_inverse": true,
+      "whole_global_inverse": true
+    }
+  ],
+  "complete_original_cases_byte_identical": true,
+  "complete_original_reference_observe_and_graph_functions_byte_identical": true,
+  "complete_original_reference_math_and_lifetime_predicates_preserved": true,
+  "source_identity_names_are_new_physical_files": true,
+  "modified_source_executed_under_original_file": false,
+  "actual_population": {
+    "cases": 720,
+    "backward_calls": 4320,
+    "lifetime_phases": 12960,
+    "population_sha256": "c79abf651b88edb92b3e933a306d248c951d768000d0894db57fcdc69c048d8b"
+  },
+  "mode_pairs": [
+    [
+      false,
+      false
+    ],
+    [
+      false,
+      true
+    ],
+    [
+      true,
+      false
+    ],
+    [
+      true,
+      true
+    ]
+  ],
+  "mode_scope": "one complete original720 population per separately supervised actual reference process",
+  "changes": "Three physical source namespace paths; new writer/reader schemas and statuses; explicit public mode CLI and per-whole-graph before/requested/active-before/active-after/restored receipts; independent reader expected-mode/actual-argv admission. Original numerical graph and lifetime bodies are complete and unchanged.",
+  "validation": {
+    "method": "Complete JavaScript string/hash and forward/position/global inverse replay of the full received source files; complete ordinary source read",
+    "python_executed": false,
+    "torch_executed": false,
+    "native_executed": false,
+    "ast_or_codetype_execution_claimed": false
+  },
+  "qualification": {
+    "original_failed720_reclassified": false,
+    "historical_results_transferred": false,
+    "whole_pytorch_contract_qualified": false,
+    "public_qualification": "HOLD",
+    "runtime_qualification": "NOT_RUN"
+  }
+}
