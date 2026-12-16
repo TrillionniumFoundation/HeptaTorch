@@ -1,0 +1,57 @@
+fn rankn_arg_reduce_tensor(b0_s:mutbuf,b0_source:u64,b0_action:u64,b0_mode:u64,b0_dim:u64,b0_keep:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(b0_s:mutbuf,b0_source:u64,b0_action:u64,b0_mode:u64,b0_dim:u64,b0_keep:u64)
+  b0_dtype:u64 = call(b0_s,b0_source) {"function":"tensor_dtype"}
+  b0_zero:u64 = const() {"value":0}
+  b0_two:u64 = const() {"value":2}
+  b0_four:u64 = const() {"value":4}
+  b0_six:u64 = const() {"value":6}
+  b0_f32:bool = compare.eq(b0_dtype,b0_zero)
+  b0_i64:bool = compare.eq(b0_dtype,b0_two)
+  b0_high_low:bool = compare.ge(b0_dtype,b0_four)
+  b0_high_high:bool = compare.le(b0_dtype,b0_six)
+  b0_high:bool = bool.and(b0_high_low,b0_high_high)
+  b0_low:bool = bool.or(b0_f32,b0_i64)
+  b0_admitted:bool = bool.or(b0_low,b0_high)
+  branch b0_admitted mode_gate(b0_s,b0_source,b0_action,b0_mode,b0_dim,b0_keep) format(b0_s)
+block mode_gate(b1_ms:mutbuf,b1_mn:u64,b1_ma:u64,b1_mm:u64,b1_md:u64,b1_mk:u64)
+  b1_one:u64 = const() {"value":1}
+  b1_selected:bool = compare.eq(b1_mm,b1_one)
+  branch b1_selected dimension(b1_ms,b1_mn,b1_ma,b1_mm,b1_md,b1_mk) flattened(b1_ms,b1_mn,b1_ma,b1_mm,b1_mk)
+block flattened(b2_fs:mutbuf,b2_fsrc:u64,b2_fa:u64,b2_fm:u64,b2_fk:u64)
+  b2_p:u64 = call(b2_fs,b2_fsrc) {"function":"dptr"}
+  b2_eight:u64 = const() {"value":8}
+  b2_at:u64 = int.add.wrap(b2_p,b2_eight)
+  b2_count:u64 = call(b2_fs,b2_at) {"function":"getw"}
+  b2_zero:u64 = const() {"value":0}
+  jump nonempty(b2_fs,b2_fsrc,b2_fa,b2_fm,b2_zero,b2_count,b2_fk)
+block dimension(b3_ds:mutbuf,b3_dn:u64,b3_da:u64,b3_dm:u64,b3_dd:u64,b3_dk:u64)
+  b3_p:u64 = call(b3_ds,b3_dn) {"function":"dptr"}
+  b3_rank:u64 = call(b3_ds,b3_p) {"function":"getw"}
+  b3_encoded:u64 = call(b3_ds,b3_rank,b3_dd) {"function":"rankn_i64_dim_normalize"}
+  b3_zero:u64 = const() {"value":0}
+  b3_valid:bool = compare.ne(b3_encoded,b3_zero)
+  branch b3_valid extent(b3_ds,b3_dn,b3_da,b3_dm,b3_encoded,b3_dk) failed()
+block extent(b4_es:mutbuf,b4_en:u64,b4_ea:u64,b4_em:u64,b4_ee:u64,b4_ek:u64)
+  b4_one:u64 = const() {"value":1}
+  b4_axis:u64 = int.sub.wrap(b4_ee,b4_one)
+  b4_extent:u64 = call(b4_es,b4_en,b4_axis) {"function":"rankn_i64_dim_extent"}
+  jump nonempty(b4_es,b4_en,b4_ea,b4_em,b4_axis,b4_extent,b4_ek)
+block nonempty(b5_ns:mutbuf,b5_nn:u64,b5_na:u64,b5_nm:u64,b5_naxis:u64,b5_nextent:u64,b5_nk:u64)
+  b5_zero:u64 = const() {"value":0}
+  b5_present:bool = compare.ne(b5_nextent,b5_zero)
+  branch b5_present allocate(b5_ns,b5_nn,b5_na,b5_nm,b5_naxis,b5_nextent,b5_nk) empty(b5_ns)
+block allocate(b6_als:mutbuf,b6_aln:u64,b6_ala:u64,b6_alm:u64,b6_alaxis:u64,b6_alextent:u64,b6_alk:u64)
+  b6_output:u64 = call(b6_als,b6_aln,b6_ala,b6_alm,b6_alaxis,b6_alextent,b6_alk) {"function":"rankn_arg_reduce_allocate"}
+  ret(b6_output)
+block format(b7_fos:mutbuf)
+  b7_status:u64 = const() {"value":7}
+  b7_refused:u64 = call(b7_fos,b7_status) {"function":"terror"}
+  ret(b7_refused)
+block empty(b8_ems:mutbuf)
+  b8_status:u64 = const() {"value":2}
+  b8_refused:u64 = call(b8_ems,b8_status) {"function":"terror"}
+  ret(b8_refused)
+block failed()
+  b9_zero:u64 = const() {"value":0}
+  ret(b9_zero)
+end

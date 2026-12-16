@@ -1,0 +1,38 @@
+fn rankn_arg_reduce_cell(b0_s:mutbuf,b0_source:u64,b0_action:u64,b0_inner:u64,b0_extent:u64,b0_index:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(b0_s:mutbuf,b0_source:u64,b0_action:u64,b0_inner:u64,b0_extent:u64,b0_index:u64)
+  b0_outer:u64 = int.div.checked(b0_index,b0_inner)
+  b0_within:u64 = int.rem.checked(b0_index,b0_inner)
+  b0_outer_extent:u64 = int.mul.wrap(b0_outer,b0_extent)
+  b0_row_start:u64 = int.mul.wrap(b0_outer_extent,b0_inner)
+  b0_first:u64 = int.add.wrap(b0_row_start,b0_within)
+  b0_dtype:u64 = call(b0_s,b0_source) {"function":"tensor_dtype"}
+  b0_zero:u64 = const() {"value":0}
+  jump loop(b0_s,b0_source,b0_action,b0_inner,b0_extent,b0_first,b0_dtype,b0_zero,b0_zero,b0_zero)
+block loop(b1_ls:mutbuf,b1_ln:u64,b1_la:u64,b1_li:u64,b1_le:u64,b1_lf:u64,b1_ld:u64,b1_lp:u64,b1_lb:u64,b1_lbi:u64)
+  b1_more:bool = compare.lt(b1_lp,b1_le)
+  branch b1_more read(b1_ls,b1_ln,b1_la,b1_li,b1_le,b1_lf,b1_ld,b1_lp,b1_lb,b1_lbi) done(b1_lbi)
+block read(b2_rs:mutbuf,b2_rn:u64,b2_ra:u64,b2_ri:u64,b2_re:u64,b2_rf:u64,b2_rd:u64,b2_rp:u64,b2_rb:u64,b2_rbi:u64)
+  b2_relative:u64 = int.mul.wrap(b2_rp,b2_ri)
+  b2_linear:u64 = int.add.wrap(b2_rf,b2_relative)
+  b2_value:u64 = call(b2_rs,b2_rn,b2_linear) {"function":"rankn_arg_reduce_read"}
+  b2_zero:u64 = const() {"value":0}
+  b2_error:u64 = call(b2_rs,b2_zero) {"function":"getw"}
+  b2_valid:bool = compare.eq(b2_error,b2_zero)
+  branch b2_valid choose(b2_rs,b2_rn,b2_ra,b2_ri,b2_re,b2_rf,b2_rd,b2_rp,b2_rb,b2_rbi,b2_value) failure()
+block choose(b3_cs:mutbuf,b3_cn:u64,b3_ca:u64,b3_ci:u64,b3_ce:u64,b3_cf:u64,b3_cd:u64,b3_cp:u64,b3_cb:u64,b3_cbi:u64,b3_cv:u64)
+  b3_zero:u64 = const() {"value":0}
+  b3_first:bool = compare.eq(b3_cp,b3_zero)
+  b3_better:u64 = call(b3_cd,b3_ca,b3_cv,b3_cb) {"function":"rankn_arg_reduce_better"}
+  b3_improves:bool = compare.ne(b3_better,b3_zero)
+  b3_select_value:bool = bool.or(b3_first,b3_improves)
+  b3_next_best:u64 = select(b3_select_value,b3_cv,b3_cb)
+  b3_next_best_index:u64 = select(b3_select_value,b3_cp,b3_cbi)
+  b3_one:u64 = const() {"value":1}
+  b3_next:u64 = int.add.wrap(b3_cp,b3_one)
+  jump loop(b3_cs,b3_cn,b3_ca,b3_ci,b3_ce,b3_cf,b3_cd,b3_next,b3_next_best,b3_next_best_index)
+block done(b4_index:u64)
+  ret(b4_index)
+block failure()
+  b5_failed:u64 = const() {"value":0}
+  ret(b5_failed)
+end
