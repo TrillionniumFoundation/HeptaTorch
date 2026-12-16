@@ -34,6 +34,7 @@ class Profile:
     parent_sha256: str | None = None
     extension_base: str | None = None
     legacy_f64_rounding: bool = False
+    extension_generation: int = 1
 
     @property
     def report_path(self):
@@ -67,6 +68,7 @@ class Profile:
             "source_only_requires_parent": self.extension_base == "chain2414",
             "extension_base": self.extension_base,
             "legacy_f64_rounding": self.legacy_f64_rounding,
+            "extension_generation": self.extension_generation,
             "default_stage_timeout_seconds": self.default_stage_timeout,
             "provided_parent_functions": self.parent_functions,
             "provided_parent_sha256": self.parent_sha256,
@@ -130,6 +132,15 @@ PROFILES = {
             2414, "140cd0bc26e87a1a740aa3d4707cfd4c018ecd0a90ed821a2114cbedf7307dc7",
             "chain2414", True,
         ),
+        Profile(
+            "extensions2455", "tools/current_runtime/rankn_extensions_v2/build.py",
+            "Cumulative read-only validation, argmin/argmax and six-dtype copying with prior extensions.",
+            2455, "b2b8a09c6c7bc492788425907b16a2a6b908717d3882a39351f68b256103ad3e",
+            "f8834c96f65d67bae52c71a3bb9ea92e12877e8ba1ab5a846539cc7e90afdacb",
+            "PASS_NATIVE_BUILD_ONLY", False, 3600,
+            2414, "140cd0bc26e87a1a740aa3d4707cfd4c018ecd0a90ed821a2114cbedf7307dc7",
+            "chain2414", True, 2,
+        ),
     )
 }
 
@@ -183,7 +194,7 @@ def parser():
     result.add_argument("--linker-image16", type=Path, help="Pinned image16 linker for larger profiles.")
     result.add_argument("--parent", type=Path, help="Exact parent HIA source named by the selected profile.")
     result.add_argument("--source-only", action="store_true",
-                        help="Compose common2019 or extension source without native tools; extensions2431 needs its exact parent.")
+                        help="Compose common2019 or extension source without native tools; chain-based extensions need their exact parent.")
     result.add_argument("--dry-run", action="store_true",
                         help="Print argv and paths without creating output, checking inputs or executing code.")
     result.add_argument("--timeout", type=int,
@@ -215,7 +226,7 @@ def make_plan(args, caller=None):
                ("compiler", "linker", "linker_image16")):
             raise ValueError("--source-only does not accept native tools")
         if profile.extension_base == "chain2414" and args.parent is None:
-            raise ValueError("source-only extensions2431 requires its exact --parent")
+            raise ValueError("source-only " + profile.name + " requires its exact --parent")
     elif args.compiler is None:
         raise ValueError("--compiler is required for a native build")
     if args.parent is not None and profile.parent_sha256 is None:
@@ -238,7 +249,7 @@ def make_plan(args, caller=None):
     command = [str(interpreter), "-I", "-S", "-B", str(repository / profile.builder)]
     if profile.extension_base:
         command.extend(["--base", profile.extension_base])
-        if profile.legacy_f64_rounding:
+        if profile.legacy_f64_rounding and profile.extension_generation == 1:
             command.append("--legacy-f64-rounding")
         if args.source_only:
             command.append("--source-only")
@@ -299,6 +310,21 @@ def completed_result(plan):
     integrity_field = "all_bound_inputs_unchanged" if plan.profile.extension_base else "all_inputs_unchanged"
     if report.get("functions") != plan.profile.functions or report.get(integrity_field) is not True:
         raise ValueError("original function census or input recheck differs")
+    if plan.profile.extension_generation == 2:
+        features = ["rounding", "join_promotion", "legacy_f64_rounding",
+                    "readonly_validation", "arg_reduce", "to_copy"]
+        if (report.get("schema") != "heptatorch.rankn-extensions.build.v2"
+                or report.get("requested_features") != features):
+            raise ValueError("cumulative feature selection differs from the fixed profile")
+        for name in features:
+            directory = plan.output / name
+            stage = {"source": identity(directory / "aggregate.hepta"),
+                     "admission": identity(directory / "source-admission.json")}
+            if report.get(name) != stage:
+                raise ValueError("complete cumulative source stage differs: " + name)
+        for path, expected in report.get("inputs", {}).items():
+            if identity(Path(path)) != expected:
+                raise ValueError("complete cumulative build input changed: " + path)
     legacy_selection = report.get("legacy_f64_rounding")
     if plan.profile.extension_base and isinstance(legacy_selection, dict):
         # The first integrated builder records the completed stage under the

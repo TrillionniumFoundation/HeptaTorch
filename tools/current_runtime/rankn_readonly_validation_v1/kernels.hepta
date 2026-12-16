@@ -1,0 +1,21 @@
+fn rankn_readonly_version_at_least(rv_state:mutbuf,rv_node:u64,rv_saved:u64) -> (bool) effects(read,write,trap) entry(start)
+block start(rv_state:mutbuf,rv_node:u64,rv_saved:u64)
+  rv_descriptor:u64 = call(rv_state,rv_node) {"function":"dptr"}
+  rv_handle_offset:u64 = const() {"value":224}
+  rv_handle_address:u64 = int.add.wrap(rv_descriptor,rv_handle_offset)
+  rv_handle:u64 = call(rv_state,rv_handle_address) {"function":"getw"}
+  rv_live:u64 = call(rv_state,rv_handle) {"function":"so_version_live"}
+  rv_zero:u64 = const() {"value":0}
+  rv_missing:bool = compare.eq(rv_live,rv_zero)
+  branch rv_missing absent() present(rv_state,rv_live,rv_saved)
+block absent()
+  rv_absent_zero:u64 = const() {"value":0}
+  rv_false:bool = compare.ne(rv_absent_zero,rv_absent_zero)
+  ret(rv_false)
+block present(rv_present_state:mutbuf,rv_version:u64,rv_present_saved:u64)
+  rv_counter_offset:u64 = const() {"value":16}
+  rv_counter_address:u64 = int.add.wrap(rv_version,rv_counter_offset)
+  rv_counter:u64 = call(rv_present_state,rv_counter_address) {"function":"so_uget"}
+  rv_result:bool = compare.le(rv_present_saved,rv_counter)
+  ret(rv_result)
+end

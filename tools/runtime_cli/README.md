@@ -20,6 +20,7 @@ acceptance remain the existing separate gates.
 | `chain2414` | 2,414 | `tools/current_runtime/rankn_strided_chained_autograd_fix_v1/build.py` | Two complete cold builds, bounded chained graph lifetime candidate |
 | `extensions2035` | 2,035 | `tools/current_runtime/rankn_extensions_v1/build.py` | One cold build, rank-N rounding and mixed-dtype joins on common2019 |
 | `extensions2431` | 2,431 | `tools/current_runtime/rankn_extensions_v1/build.py` | One cold build, both rank-N extensions and the legacy F64 repair on chain2414 |
+| `extensions2455` | 2,455 | `tools/current_runtime/rankn_extensions_v2/build.py` | One cold build, read-only validation, argmin/argmax and typed copying with all prior extensions |
 
 Print full source identities, known executable identities, required immediate
 parent identities, tool hashes and output paths:
@@ -100,6 +101,7 @@ source cannot be used directly as the parent of strided2398 or chain2414.
 | `chain2414` | chained2409 |
 | `extensions2035` | common2019 |
 | `extensions2431` | chain2414 |
+| `extensions2455` | chain2414 |
 
 The extension profiles select their base and repair arguments explicitly. For
 the 2,431-function image, this invokes the integrated builder with
@@ -120,7 +122,9 @@ requires the compiler and input32 linker, and accepts its exact common2019
 parent or reconstructs that base. Both select complete measured source and
 executable identities; a different stage selection is rejected on readback.
 
-Common2019 and both extension profiles support source construction without
+Extensions2455 uses the second integrated builder with all six source stages fixed. Select the same native tools and exact 2414 parent, replacing the profile in the example with `extensions2455`. The second builder always includes the legacy repair and therefore does not accept a separate repair flag. Readback additionally checks every complete composition stage and bound producer input. Its [five complete same-image suites](../../tests/rankn_extensions_v2/README.md) have new execution records; whole-image graph and training qualification remain separate.
+
+Common2019 and all three extension profiles support source construction without
 native tools. Common2019 and extensions2035 can reconstruct their sources:
 
 ```sh
@@ -128,7 +132,7 @@ python3.12 -I -S -B tools/runtime_cli/build.py \
   --profile common2019 --source-only --output /new/common2019-source
 ```
 
-For source-only extensions2431, supply the exact complete chain2414 parent:
+For source-only extensions2431 or extensions2455, supply the exact complete chain2414 parent:
 
 ```sh
 python3.12 -I -S -B tools/runtime_cli/build.py \
@@ -144,7 +148,7 @@ are refused before a build starts. Incorrect or nonexecutable native tools and
 incorrect supplied parent bytes also fail before any output is created.
 
 Omitting `--timeout` uses 900 seconds for common2019/extensions2035 and
-1,800 seconds for the paired builders. Extensions2431 explicitly forwards
+1,800 seconds for the paired builders. Extensions2431 and extensions2455 explicitly forward
 3,600 seconds to allow its complete historical reconstruction. An explicit positive
 `--timeout` is forwarded unchanged. The launcher adds no outer build deadline.
 Original builder failures keep their exit status and retained output.
@@ -155,7 +159,7 @@ The original `report.json` stays in the output root. Common2019 writes source to
 `aggregate.hepta` and its image to `native/heptatorch`; the paired profiles write
 source to `composed/aggregate.hepta` and images to `native-first/heptatorch` and
 `native-second/heptatorch`.
-The two extension profiles retain their original `build.json`, with source at
+The three extension profiles retain their original `build.json`, with source at
 `aggregate.hepta` and the executable at `native/heptatorch`. The first integrated
 builder records the completed legacy repair under its selection key. The
 launcher accepts that original format only after hashing the complete stage
