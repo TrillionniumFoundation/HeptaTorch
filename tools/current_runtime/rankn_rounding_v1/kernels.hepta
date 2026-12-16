@@ -1,0 +1,212 @@
+fn rankn_f32_unary_value(action:u64,word:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(action:u64,word:u64)
+  three:u64 = const() {"value":3}
+  inherited:bool = compare.le(action,three)
+  branch inherited previous(action,word) rounding(action,word)
+block previous(pa:u64,pw:u64)
+  old:u64 = call(pa,pw) {"function":"rankn_rounding_previous_f32_value"}
+  ret(old)
+block rounding(ra:u64,rw:u64)
+  operation_bias:u64 = const() {"value":15}
+  operation:u64 = int.add.wrap(ra,operation_bias)
+  result:u64 = call(rw,operation) {"function":"rankn_rounding_f32_word"}
+  ret(result)
+end
+fn rankn_rounding_previous_f32_value(action:u64,word:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(action:u64,word:u64)
+  sign_bit:u64 = const() {"value":2147483648}
+  negated:u64 = bit.xor(word,sign_bit)
+  one:u64 = const() {"value":1}
+  is_neg:bool = compare.eq(action,one)
+  branch is_neg negative(negated) absolute_gate(action,word,sign_bit)
+block negative(ne_word:u64)
+  ret(ne_word)
+block absolute_gate(ag_action:u64,ag_word:u64,ag_sign:u64)
+  magnitude_mask:u64 = const() {"value":2147483647}
+  magnitude:u64 = bit.and(ag_word,magnitude_mask)
+  two:u64 = const() {"value":2}
+  is_abs:bool = compare.eq(ag_action,two)
+  branch is_abs absolute(magnitude) signed_unit(ag_word,ag_sign,magnitude)
+block absolute(ab_magnitude:u64)
+  ret(ab_magnitude)
+block signed_unit(su_word:u64,su_sign:u64,su_magnitude:u64)
+  zero:u64 = const() {"value":0}
+  infinity:u64 = const() {"value":2139095040}
+  positive_unit:u64 = const() {"value":1065353216}
+  negative_unit:u64 = const() {"value":3212836864}
+  sign_word:u64 = bit.and(su_word,su_sign)
+  is_negative:bool = compare.ne(sign_word,zero)
+  unit:u64 = select(is_negative,negative_unit,positive_unit)
+  is_zero:bool = compare.eq(su_magnitude,zero)
+  is_nan:bool = compare.gt(su_magnitude,infinity)
+  zero_result:bool = bool.or(is_zero,is_nan)
+  result:u64 = select(zero_result,zero,unit)
+  ret(result)
+end
+fn rankn_rounding_f32_word(word:u64,operation:u64) -> (u64) effects(read,write,trap) entry(inspect)
+block inspect(word:u64,operation:u64)
+  magnitude_mask:u64 = const() {"value":2147483647}
+  mag:u64 = bit.and(word,magnitude_mask)
+  inf:u64 = const() {"value":2139095040}
+  nan:bool = compare.gt(mag,inf)
+  branch nan quiet(word) finite_or_inf(word,operation,mag)
+block quiet(wq:u64)
+  quiet_mask:u64 = const() {"value":4194304}
+  q:u64 = bit.or(wq,quiet_mask)
+  ret(q)
+block finite_or_inf(wf:u64,of:u64,mf:u64)
+  all_integral_at:u64 = const() {"value":1258291200}
+  integral:bool = compare.ge(mf,all_integral_at)
+  branch integral unchanged(wf) small(wf,of,mf)
+block unchanged(wu:u64)
+  ret(wu)
+block small(ws:u64,os:u64,ms:u64)
+  one:u64 = const() {"value":1065353216}
+  below_one:bool = compare.lt(ms,one)
+  branch below_one below(ws,os) mask(ws,os,ms)
+block below(wb:u64,ob:u64)
+  signmask:u64 = const() {"value":2147483648}
+  signedzero:u64 = bit.and(wb,signmask)
+  jump adjust(wb,ob,signedzero)
+block mask(wm:u64,om:u64,mm:u64)
+  frac_bits:u64 = const() {"value":23}
+  exponent:u64 = int.shr.checked(mm,frac_bits)
+  boundary:u64 = const() {"value":150}
+  fractional:u64 = int.sub.wrap(boundary,exponent)
+  all_ones:u64 = const() {"value":4294967295}
+  keep:u64 = int.shl.checked(all_ones,fractional)
+  chopped:u64 = bit.and(wm,keep)
+  jump adjust(wm,om,chopped)
+block adjust(wa:u64,oa:u64,ta:u64)
+  one_word:u64 = const() {"value":1065353216}
+  floor_op:u64 = const() {"value":20}
+  ceil_op:u64 = const() {"value":21}
+  sign_at:u64 = const() {"value":2147483648}
+  za:u64 = const() {"value":0}
+  sign:u64 = bit.and(wa,sign_at)
+  neg:bool = compare.ne(sign,za)
+  pos:bool = compare.eq(sign,za)
+  floor:bool = compare.eq(oa,floor_op)
+  ceil:bool = compare.eq(oa,ceil_op)
+  down:bool = bool.and(neg,floor)
+  up:bool = bool.and(pos,ceil)
+  directional:bool = bool.or(up,down)
+  discarded:bool = compare.ne(wa,ta)
+  step:bool = bool.and(directional,discarded)
+  signed_one:u64 = bit.or(sign,one_word)
+  branch step advance(ta,signed_one) unchanged(ta)
+block advance(tn:u64,dn:u64)
+  result:u64 = call(tn,dn) {"function":"addf"}
+  ret(result)
+end
+fn rankn_f64_unary_value(action:u64,word:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(action:u64,word:u64)
+  three:u64 = const() {"value":3}
+  inherited:bool = compare.le(action,three)
+  branch inherited previous(action,word) rounding(action,word)
+block previous(pa:u64,pw:u64)
+  old:u64 = call(pa,pw) {"function":"rankn_rounding_previous_f64_value"}
+  ret(old)
+block rounding(ra:u64,rw:u64)
+  operation_bias:u64 = const() {"value":15}
+  operation:u64 = int.add.wrap(ra,operation_bias)
+  result:u64 = call(rw,operation) {"function":"rankn_rounding_f64_word"}
+  rounding_magnitude_mask:u64 = const() {"value":9223372036854775807}
+  rounding_magnitude:u64 = bit.and(result,rounding_magnitude_mask)
+  rounding_infinity:u64 = const() {"value":9218868437227405312}
+  rounding_nan:bool = compare.gt(rounding_magnitude,rounding_infinity)
+  rounding_quiet_mask:u64 = const() {"value":2251799813685248}
+  rounding_quiet:u64 = bit.or(result,rounding_quiet_mask)
+  rounding_result:u64 = select(rounding_nan,rounding_quiet,result)
+  ret(rounding_result)
+end
+fn rankn_rounding_previous_f64_value(action:u64,word:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(action:u64,word:u64)
+  sign_bit:u64 = const() {"value":9223372036854775808}
+  negated:u64 = bit.xor(word,sign_bit)
+  one:u64 = const() {"value":1}
+  is_neg:bool = compare.eq(action,one)
+  branch is_neg negative(negated) absolute_gate(action,word,sign_bit)
+block negative(ne_word:u64)
+  ret(ne_word)
+block absolute_gate(ag_action:u64,ag_word:u64,ag_sign:u64)
+  magnitude_mask:u64 = const() {"value":9223372036854775807}
+  magnitude:u64 = bit.and(ag_word,magnitude_mask)
+  two:u64 = const() {"value":2}
+  is_abs:bool = compare.eq(ag_action,two)
+  branch is_abs absolute(magnitude) signed_unit(ag_word,ag_sign,magnitude)
+block absolute(ab_magnitude:u64)
+  ret(ab_magnitude)
+block signed_unit(su_word:u64,su_sign:u64,su_magnitude:u64)
+  zero:u64 = const() {"value":0}
+  infinity:u64 = const() {"value":9218868437227405312}
+  positive_unit:u64 = const() {"value":4607182418800017408}
+  negative_unit:u64 = const() {"value":13830554455654793216}
+  sign_word:u64 = bit.and(su_word,su_sign)
+  is_negative:bool = compare.ne(sign_word,zero)
+  unit:u64 = select(is_negative,negative_unit,positive_unit)
+  is_zero:bool = compare.eq(su_magnitude,zero)
+  is_nan:bool = compare.gt(su_magnitude,infinity)
+  zero_result:bool = bool.or(is_zero,is_nan)
+  result:u64 = select(zero_result,zero,unit)
+  ret(result)
+end
+fn rankn_rounding_f64_word(word:u64,operation:u64) -> (u64) effects(read,write,trap) entry(inspect)
+block inspect(word:u64,operation:u64)
+  magnitude_mask:u64 = const() {"value":9223372036854775807}
+  mag:u64 = bit.and(word,magnitude_mask)
+  inf:u64 = const() {"value":9218868437227405312}
+  nan:bool = compare.gt(mag,inf)
+  branch nan quiet(word,operation) finite_or_inf(word,operation,mag)
+block quiet(wq:u64,oq:u64)
+  quiet_mask:u64 = const() {"value":2251799813685248}
+  q:u64 = bit.or(wq,quiet_mask)
+  trunc_op:u64 = const() {"value":19}
+  preserve:bool = compare.eq(oq,trunc_op)
+  nan_result:u64 = select(preserve,wq,q)
+  ret(nan_result)
+block finite_or_inf(wf:u64,of:u64,mf:u64)
+  all_integral_at:u64 = const() {"value":4841369599423283200}
+  integral:bool = compare.ge(mf,all_integral_at)
+  branch integral unchanged(wf) small(wf,of,mf)
+block unchanged(wu:u64)
+  ret(wu)
+block small(ws:u64,os:u64,ms:u64)
+  one:u64 = const() {"value":4607182418800017408}
+  below_one:bool = compare.lt(ms,one)
+  branch below_one below(ws,os) mask(ws,os,ms)
+block below(wb:u64,ob:u64)
+  signmask:u64 = const() {"value":9223372036854775808}
+  signedzero:u64 = bit.and(wb,signmask)
+  jump adjust(wb,ob,signedzero)
+block mask(wm:u64,om:u64,mm:u64)
+  frac_bits:u64 = const() {"value":52}
+  exponent:u64 = int.shr.checked(mm,frac_bits)
+  boundary:u64 = const() {"value":1075}
+  fractional:u64 = int.sub.wrap(boundary,exponent)
+  all_ones:u64 = const() {"value":18446744073709551615}
+  keep:u64 = int.shl.checked(all_ones,fractional)
+  chopped:u64 = bit.and(wm,keep)
+  jump adjust(wm,om,chopped)
+block adjust(wa:u64,oa:u64,ta:u64)
+  one_word:u64 = const() {"value":4607182418800017408}
+  floor_op:u64 = const() {"value":20}
+  ceil_op:u64 = const() {"value":21}
+  sign_at:u64 = const() {"value":9223372036854775808}
+  za:u64 = const() {"value":0}
+  sign:u64 = bit.and(wa,sign_at)
+  neg:bool = compare.ne(sign,za)
+  pos:bool = compare.eq(sign,za)
+  floor:bool = compare.eq(oa,floor_op)
+  ceil:bool = compare.eq(oa,ceil_op)
+  down:bool = bool.and(neg,floor)
+  up:bool = bool.and(pos,ceil)
+  directional:bool = bool.or(up,down)
+  discarded:bool = compare.ne(wa,ta)
+  step:bool = bool.and(directional,discarded)
+  signed_one:u64 = bit.or(sign,one_word)
+  branch step advance(ta,signed_one) unchanged(ta)
+block advance(tn:u64,dn:u64)
+  result:u64 = call(tn,dn) {"function":"add64"}
+  ret(result)
+end
