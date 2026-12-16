@@ -1,0 +1,21 @@
+fn rankn_join_tensor(r:readbuf,s:mutbuf,list:u64,count:u64,dim:u64,action:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(r:readbuf,s:mutbuf,list:u64,count:u64,dim:u64,action:u64)
+  base:u64 = call(r,s,list,count,action) {"function":"rankn_join_promoted_base"}
+  zero:u64 = const() {"value":0}
+  admitted:bool = compare.ne(base,zero)
+  branch admitted dtype(r,s,list,count,dim,action) failed()
+block dtype(dt_r:readbuf,dt_s:mutbuf,dt_list:u64,dt_count:u64,dt_dim:u64,dt_action:u64)
+  tag:u64 = call(dt_r,dt_s,dt_list,dt_count) {"function":"rankn_join_promoted_dtype"}
+  mixed_bit:u64 = const() {"value":256}
+  mixed:bool = compare.ge(tag,mixed_bit)
+  branch mixed promoted(dt_r,dt_s,dt_list,dt_count,dt_dim,dt_action) original(dt_r,dt_s,dt_list,dt_count,dt_dim,dt_action)
+block original(or_r:readbuf,or_s:mutbuf,or_list:u64,or_count:u64,or_dim:u64,or_action:u64)
+  old_result:u64 = call(or_r,or_s,or_list,or_count,or_dim,or_action) {"function":"rankn_join_promoted_original_tensor"}
+  ret(old_result)
+block promoted(pr_r:readbuf,pr_s:mutbuf,pr_list:u64,pr_count:u64,pr_dim:u64,pr_action:u64)
+  new_result:u64 = call(pr_r,pr_s,pr_list,pr_count,pr_dim,pr_action) {"function":"rankn_join_promoted_tensor"}
+  ret(new_result)
+block failed()
+  failure:u64 = const() {"value":0}
+  ret(failure)
+end
