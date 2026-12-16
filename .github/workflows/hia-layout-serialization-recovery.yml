@@ -1,0 +1,62 @@
+{
+  "name": "Recover complete original layout serialization observations",
+  "on": {
+    "push": {
+      "branches": [
+        "main",
+        "hia/continuation-20261215"
+      ],
+      "paths": [
+        ".github/workflows/hia-layout-serialization-recovery.yml",
+        "tools/layout_serialization_recovery_v1/**"
+      ]
+    },
+    "workflow_dispatch": {}
+  },
+  "permissions": {
+    "contents": "read",
+    "actions": "read"
+  },
+  "concurrency": {
+    "group": "layout-original-serialization-recovery-${{ github.ref }}",
+    "cancel-in-progress": false
+  },
+  "jobs": {
+    "recover": {
+      "runs-on": "ubuntu-24.04",
+      "timeout-minutes": 60,
+      "steps": [
+        {
+          "name": "Checkout exact diagnostic sources",
+          "uses": "actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803",
+          "with": {
+            "persist-credentials": false,
+            "sparse-checkout": "tools/layout_serialization_recovery_v1\n.github/workflows/hia-layout-serialization-recovery.yml",
+            "sparse-checkout-cone-mode": false
+          }
+        },
+        {
+          "name": "Read every original ZIP and TAR byte before exposing actual reference rows",
+          "env": {
+            "GITHUB_TOKEN": "${{ github.token }}"
+          },
+          "run": "set -euo pipefail\nprintf '%s  %s\\n' 'aa12836dea87bf1795f351d9a044844fc8370d61d2ab8e9f140c398de2facefd' 'tools/layout_serialization_recovery_v1/recover.py' 'e6bb73ec7a5cca0b24c53df89b562142d7e159b16479cf3ef262469deac9b6f5' 'tools/layout_serialization_recovery_v1/source-contract.json' | sha256sum -c -\npython3 -I -S -B tools/layout_serialization_recovery_v1/recover.py --output \"$RUNNER_TEMP/layout-original-serialization/evidence\" --zip \"$RUNNER_TEMP/layout-original-serialization/download.zip\"\n"
+        },
+        {
+          "name": "Archive the full original observation stream and diagnostic evidence",
+          "id": "evidence",
+          "if": "always()",
+          "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "with": {
+            "name": "layout-original-serialization-${{ github.run_id }}-${{ github.run_attempt }}",
+            "path": "${{ runner.temp }}/layout-original-serialization/evidence\ntools/layout_serialization_recovery_v1\n.github/workflows/hia-layout-serialization-recovery.yml",
+            "include-hidden-files": true,
+            "if-no-files-found": "error",
+            "retention-days": 30,
+            "compression-level": 6
+          }
+        }
+      ]
+    }
+  }
+}
