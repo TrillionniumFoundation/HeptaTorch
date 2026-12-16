@@ -3,8 +3,11 @@
 The fixed Linux x86-64 CPU image has passed its complete hosted core,
 layout and four graph populations, plus the local Current35 training gate
 and complete raw-state replay. The six hosted jobs completed successfully
-and uploaded all original evidence. Their independent local artifact
-readback is tracked separately from the successful execution.
+and uploaded all original evidence. All six original artifacts have now
+also completed independent local reconstruction and full member readback;
+the exact transport parts and complete recovery records are saved in the
+owner's Library. The [recovery record](composed2506-hosted-recovery.md)
+keeps this custody result separate from numerical execution.
 
 The number 2506 counts HIA functions in this composition. It is not a
 count of completed PyTorch API contracts.
@@ -95,12 +98,19 @@ preserved in the [original upload-failure record](../tools/ci/composed2506-uploa
 The later jobs preserve original names inside a fully verified PAX/gzip
 archive and all six uploads succeeded.
 
-The completed original ZIPs are 558–686 MB. Large direct connector downloads
-returned transport errors while a small artifact download succeeded.
-A separate read-only transport step splits the exact original ZIP bytes;
-it does not rerun or modify numerical tests. Until their reconstruction and
-independent full member readback complete locally, that custody step remains
-open. The full decoded completion logs have already been saved separately.
+The six original ZIPs total 3,766,891,422 bytes. After the direct connector
+rejected large downloads, a read-only transport job split their exact raw
+bytes into 40 separately uploaded parts. All 40 wrappers were retrieved,
+verified and saved in the owner's Library. Each original ZIP was rebuilt
+to its fixed complete size and SHA-256; the independent reader verified all
+432,180 archived entries and 426,083 complete regular-file streams, including
+repeated build inputs across artifacts. All six readbacks passed. The
+[complete recovery record](composed2506-hosted-recovery.md) and
+[public receipt](../tools/ci/composed2506-hosted-recovery-v1.json) bind the
+original identities, every transport part, complete report bindings and
+saved private reconstruction indexes. This closes the evidence custody step
+without rerunning numerical tests or changing their scope. The original
+connector errors and decoded completion logs remain preserved.
 
 ## The minimum/maximum successor
 

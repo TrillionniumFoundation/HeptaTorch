@@ -83,3 +83,17 @@ from the compact repository record.
 This closes the original finite minimum/maximum gate on exact2537. The
 operator retains its existing CPU, six-dtype, rank0–64, noAD input scope.
 Other images and the complete PyTorch API require their own qualifications.
+
+## Persistent checkpoint
+
+`HeptaTorch_Minmax2537_CompleteExecution_20261216.tar.gz` preserves the entire
+execution, original actual reference and complete current2537 CLI build:
+50,287,353 bytes, SHA-256
+`4baf1e2c00459541ed5ac99fbac085cf318ba2e1d0d48618de5b9d0578f6e780`.
+All 22,238 files and 213,439,888 original bytes passed complete PAX member,
+mode/link, gzip CRC/EOF, independent index and source-before/after checks.
+The archive, independent index and verification record were saved to Library;
+the full local bytes and every returned Library attribute were checked after
+upload. No second download is claimed. The older global paired build remains
+external with its original input pins. Archived raw execution files were
+reclaimed after these checks, with the small original reports retained.
