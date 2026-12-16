@@ -1,0 +1,91 @@
+name: Check complete native F32 explicit-public-acquire source
+on:
+  push:
+    branches:
+      - main
+      - hia/continuation-20261215
+    paths:
+      - tools/current_runtime/f32_public_acquire_v1/**
+      - .github/workflows/hia-f32-public-acquire-source.yml
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hia-f32-public-acquire-source-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  complete-source-inverse:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Check out all complete fixed source producers and exact original failure evidence
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+          sparse-checkout: |
+            tools/current_runtime
+            reports/f32_public_ad_lifecycle_v3/public-reference49704851847
+            .github/workflows
+      - name: Verify the full fixed component and native SSA with the complete original inverse
+        run: |
+          set -euo pipefail
+          python3.12 -I -S -B - <<'PY'
+          import ast, hashlib, importlib.util, json, os
+          from pathlib import Path
+          root = Path.cwd().resolve(strict=True)
+          source = root / "tools/current_runtime/f32_public_acquire_v1/patch.py"
+          raw = source.read_bytes()
+          assert len(raw) == 20967
+          assert hashlib.sha256(raw).hexdigest() == "b6a6406ba10ebb51c565958e7edb97b5c88e5cabadec5d87fa37c1a514c696a8"
+          ast.parse(raw, filename=str(source))
+          spec = importlib.util.spec_from_file_location("complete_explicit_public_acquire_source", source)
+          module = importlib.util.module_from_spec(spec)
+          exec(compile(raw, str(source), "exec", dont_inherit=True, optimize=0), module.__dict__)
+          assert source.read_bytes() == raw
+          proof = module.check_sources()
+          assert proof["status"] == "PASS_COMPLETE_F32_EXPLICIT_PUBLIC_ACQUIRE_SOURCE_INVERSES"
+          assert proof["functions"] == proof["parent_functions"] == 2440
+          assert proof["changed_functions"] == ["f32_public_ad_v2_command"] and proof["added_functions"] == []
+          assert proof["complete_function_inverses"]["f32_public_ad_v2_command"]["complete_function_inverse"]
+          assert proof["complete_function_inverses"]["f32_public_ad_v2_command"]["explicit_edits"] == 2
+          assert set(proof["complete_typed_outer_and_F32_fallback"]) == {"command", "tt60011_previous_command"}
+          assert proof["native_contract"]["opcode"] == 221 and proof["native_contract"]["version"] == 2
+          assert proof["native_contract"]["action"] == 12
+          assert proof["native_contract"]["old_action11_refusal_unchanged"]
+          assert proof["actual_original_failure"]["actual_public_count"] == 1
+          assert proof["actual_original_failure"]["original_expected_count"] == 3
+          assert proof["actual_original_failure"]["original_exact_three_predicate_preserved_false"]
+          assert proof["source_only"] and not proof["complete_parent_generation_executed"]
+          assert not any(proof[name] for name in ("native_built", "native_executed", "actual_Torch_executed",
+              "old_numerical_or_resource_qualification_transferred", "runtime_qualified", "full_pytorch_rewrite_complete"))
+          output = Path(os.environ["RUNNER_TEMP"]) / "hia-f32-public-acquire-source"
+          output.mkdir(exist_ok=False)
+          for name, expected in proof["complete_inputs"].items():
+              path = Path(name).resolve(strict=True)
+              body = path.read_bytes()
+              assert dict(bytes=len(body), sha256=hashlib.sha256(body).hexdigest()) == expected
+              copied = output / "sources" / path.relative_to(root)
+              copied.parent.mkdir(parents=True, exist_ok=True)
+              copied.write_bytes(body)
+              assert copied.read_bytes() == body and path.read_bytes() == body
+          wf = root / ".github/workflows/hia-f32-public-acquire-source.yml"
+          copied_wf = output / "sources/.github/workflows/hia-f32-public-acquire-source.yml"
+          copied_wf.parent.mkdir(parents=True, exist_ok=True)
+          copied_wf.write_bytes(wf.read_bytes())
+          (output / "complete-source-proof.json").write_text(json.dumps(proof, sort_keys=True, indent=2) + "\n")
+          print(json.dumps({key: proof[key] for key in ("status", "functions", "parent_functions",
+              "changed_functions", "added_functions", "source_only", "native_executed")}, sort_keys=True))
+          PY
+      - name: Retain all complete admitted source bytes and the source-only result
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: hia-f32-public-acquire-source-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/hia-f32-public-acquire-source
+          if-no-files-found: error
+          compression-level: 6
+          retention-days: 14
