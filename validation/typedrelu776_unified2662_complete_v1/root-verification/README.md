@@ -1,0 +1,5 @@
+# Complete shared2662 typed ReLU evidence readback
+
+Root fetched all nine immutable package objects and restored all 10,669 original files (95,122,312 bytes), comparing every complete file and mode with the unchanged original run. The archive reader also decompressed and checked every one of 3,177 captured Owner bodies, representing 2,257,499,408 logical bytes. Root's durable verification process completed with exit 0, 533 bytes of stdout, empty stderr, and both EOFs.
+
+The actual source and image are fixed shared2662. The underlying completed suite includes 776 ReLU sessions, 15 explicitly observed unary successors, 90 protocol controls, four actual allocation refusals and four identical-request recoveries. Its original qualifier and complete pure replay agree. The added F64 AD leaf check is native structural evidence; it does not claim a Torch autograd differential. All original failures and prior image qualifications retain their own identities. This finite qualification does not establish the joined 35-group suite or full PyTorch compatibility.

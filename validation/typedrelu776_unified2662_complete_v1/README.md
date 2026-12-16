@@ -1,0 +1,13 @@
+# Complete actual typed ReLU 776 on unified2662
+
+All 10669 original source, preflight, reference, native, process, full physical qualification, private-environment comparison, and independent pure files are retained: 95,122,312 original bytes with original file modes. This is a new actual execution against source `7297311e3b25100760c316b68fc5a7d5d0247bb0157f2239eac9ab0885165853` and ELF `631187656ed6e9cc1e592199cb1d3bfbb1020912a57a74de3919b4b92809d5de`. The full 20-layer source proof and all 1,891 paired-build input files were read before and after; their records are byte-identical.
+
+The original 776 cases pass with 22,167 frames, 76,484 assertions, 5,768 Owner snapshots, and 559,749 bitwise ReLU elements. The unchanged original ReLU observation and numerical predicates are reused. Four actual allocation refusals and four identical-request recoveries, all 90 protocol controls, and eight explicitly versioned unknown-u64max rollback suffix controls are retained. Fifteen separately observed Torch unary controls on the original F64/Half/BF16 input words are included. One two-word F64 AD factory control checks native raw bits and leaf structure only; it is not an additional Torch numerical claim.
+
+Both actual reference executions are fresh and retain complete original supervisor records and streams. Their reports have SHA256 `3a275f87b0e4c50df2599153aa4e0d9b02e35242db79ab22dd1342c1e86582d3` and `57c5219bdce46fad05ce0120f042798f39baf926c89b496d3833bc1745687781`. The fixed private installation and official immutable wheel members were read before and after. External installation and common build files are fully bound in the reports and remain separately retained; this archive does not duplicate those shared dependencies.
+
+The independent pure reader launches no native or Torch process and reads all 10,586 original native/reference/process files. All 3,177 captured Owner archives are fully decompressed, totalling 2,257,499,408 logical bytes. Not every protocol frame has both Owner endpoints; missing observations are not inferred. The restore reader independently checks every archived file, every complete captured Owner body, and the exact scoped report relationships.
+
+The observed durable suite job is `1a2807f6315-10ced-22352`: authoritative succeeded, exit zero, complete durable untruncated 39,791-byte stdout, empty stderr, and both physical EOFs. Original failed and unobserved runs remain unchanged. No prior-image PASS is transferred, no default runtime promotion or all35 qualification is claimed, and full PyTorch coverage remains HOLD.
+
+Restore every complete original with `python3 -I -S -B restore.py --output /absolute/fresh/path`.
