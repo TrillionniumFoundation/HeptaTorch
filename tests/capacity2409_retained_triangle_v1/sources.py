@@ -201,10 +201,19 @@ def check():
     need(counts == scope.EXPAND_REFERENCE_COUNTS == review.COUNTS,
          "all planned geometry domains before any actual Torch observation")
     need(review.self_test()["examples"] == 18, "all original source-rule edge controls")
+    shared_reader = module(HERE / "expand_replay.py", "retained_expand_actual_shared_serializer")
+    shared_abi = shared_reader.shared_payload_abi()
+    need(shared_abi["status"] == "PASS_COMPLETE_EXPAND3997_SHARED_PAYLOAD_ABI"
+         and shared_abi["cases"] == 3997
+         and shared_abi["source_identical_foreign_Payload_controls"] == ["producer", "physical-reader"]
+         and shared_abi["complete_shared_transport_source"]["complete_original_source_inverse"] is True
+         and shared_abi["payload_conversion_used"] is False,
+         "complete actual packet population, unchanged physical reader and both original class refusals")
     result = dict(schema="heptatorch.int32-retained-triangle.source-preflight.v1",
         status="PASS_COMPLETE_INT32_RETAINED_TRIANGLE_SOURCE_PREFLIGHT",
         functions=2409, profile=scope.PROFILE, own_files=scope.OWN_FILES,
         own_python_source_count=18, original_source_inverses=original_to_current,
+        complete_shared_payload_abi=shared_abi,
         original4944_receiving_inverses=receiving, actual_original_callable_code_checks=checked_code,
         rejected_source_control_count=len(rejected), rejected_source_controls=rejected,
         triangle_cases=804, triangle_coverage=coverage,

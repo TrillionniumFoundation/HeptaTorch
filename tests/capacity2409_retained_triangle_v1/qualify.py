@@ -226,6 +226,10 @@ def main():
     triangle_physical = physical(inputs, root / "native-triangle", root / "replay-triangle",
                                  triangle, triangle_replay, 27, 804)
     expanded, expanded_replay = reports["native-expand"], reports["replay-expand"]
+    need(expanded_replay["complete_shared_payload_abi"] == source["complete_shared_payload_abi"]
+         and source["complete_shared_payload_abi"]["status"] == "PASS_COMPLETE_EXPAND3997_SHARED_PAYLOAD_ABI"
+         and source["complete_shared_payload_abi"]["cases"] == 3997,
+         "pure replay used the entire original reader with the actual shared producer/support/Payload module")
     need(expanded["cases"] == expanded_replay["cases"] == 3997
          and expanded["successes"] == expanded_replay["successes"] == 3772
          and expanded["argument_refusals"] == expanded_replay["argument_refusals"] == 225

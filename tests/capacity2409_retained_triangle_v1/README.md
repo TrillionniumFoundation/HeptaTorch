@@ -37,6 +37,12 @@ The true-view observer retains its full physical decoder. Its original underlyin
 
 Each native gate archives every actual comparison producer. Each pure reader reconstructs every request, response, complete Owner and CAS block, executes all original numerical and lifetime comparisons against the retained bytes, and records a complete evidence-file inventory. Reader stages execute neither HIA nor Torch. Actual native process starts and completed native gates are counted separately so a failed child is not reported as never having executed.
 
+## Retained failure and complete shared serializer
+
+The earlier 2405 run 49668452485 completed all 804 native triangle inputs and their full physical replay, then all 3,997 native expand inputs. Its expansion replay failed because two independent module loads created different Python Payload classes. That run remains a failure; its complete official log and artifact identity are retained in reports/capacity2409_retained_triangle_v1/original49668452485.
+
+This receiving layer keeps every original numerical, transport, Owner and CAS definition unchanged. The expansion reader applies one complete, reversible module-import substitution to the complete physical reader so it uses the actual expansion producer's native and support modules. The original packet serializer handles the original Payload objects directly. Preflight exercises all 3,997 complete packet recipes and both source-identical foreign-class refusals. The final reader requires this same ABI proof from the successful complete physical replay. This source repair does not qualify the current native image; all original resource and numerical stages still have to pass.
+
 ## Actual reference custody
 
 Both new references execute under the complete copied private CPython3.12 installation and the fixed official CPU Torch wheel. The original producers establish AVX2 and one-thread settings before Torch import, acquire the private lock, read every immutable wheel member before and after execution, and retain process identity, real argv, installed manifests and actual library mappings.
