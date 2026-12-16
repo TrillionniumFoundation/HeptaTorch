@@ -706,6 +706,38 @@ def main():
          "actual no-gradient construction and complete post-backward pre-getter Owner")
     first = before_getters[0]["gradient"]
     final = failure_owner[0]["gradient"]
+    # Persist literal original observations before any inferred combined predicate.
+    # These records remain available even when one of the old assumptions fails.
+    pair_checks = dict(
+        first_binding_present=first is not None,
+        final_binding_present=final is not None,
+        final_Version2=final is not None and final["geometry"]["version"] == 2,
+        first_public0=first is not None and first["geometry"]["public_references"] == 0,
+        final_public3=final is not None and final["geometry"]["public_references"] == 3,
+        both_shape4x6=first is not None and final is not None and
+            first["geometry"]["shape"] == final["geometry"]["shape"] == [4, 6],
+        both_numel24=first is not None and final is not None and
+            first["geometry"]["numel"] == final["geometry"]["numel"] == 24,
+        both_physical96_zero_bytes=first is not None and final is not None and
+            first["geometry"]["physical_hex"] == final["geometry"]["physical_hex"] == "00" * 96,
+        same_Version_handle=first is not None and final is not None and
+            first["geometry"]["Version_handle"] == final["geometry"]["Version_handle"],
+        same_Tensor_handle=first is not None and final is not None and
+            first["geometry"]["Tensor_handle"] == final["geometry"]["Tensor_handle"])
+    observed_pair = dict(status="OBSERVED_ORIGINAL_PRE_AND_POST_GETTER_BINDING_BEFORE_PREDICATES",
+        original_FAILURE_preserved=True, source_sha256=SOURCE_SHA, native_sha256=BINARY_SHA,
+        case_index=192, case_id=CASE, first=first, final=final,
+        first_witness=before_getters[0]["witness"], final_witness=failure_owner[0]["witness"],
+        original_Torch_gradient=phases["backward-0"]["old_public_gradient"],
+        original_joint_predicates=pair_checks, all_original_joint_predicates=all(pair_checks.values()),
+        original_native_comparator_modified=False, diagnostic_predicates_modified=False,
+        qualification_granted=False)
+    dump(args.output / "precondition-binding-observations.json", observed_pair)
+    dump(args.output / "precondition-complete-physical-frames.json", decoded)
+    dump(args.output / "precondition-complete-whole-Owners.json", observed)
+    dump(args.output / "precondition-complete-root-gradient-trace.json", trace)
+    dump(args.output / "precondition-complete-original-Torch-observation.json", expected)
+    print(json.dumps(observed_pair, sort_keys=True, separators=(",", ":"), allow_nan=False), flush=True)
     need(first is not None and final is not None
          and final["geometry"]["version"] == 2
          and first["geometry"]["public_references"] == 0
