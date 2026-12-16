@@ -1,0 +1,55 @@
+fn heptatorch_native_can_cast(from:u64,to:u64) -> (u64) effects(trap) entry(start)
+block start(from:u64,to:u64)
+  limit:u64 = const() {"value":48}
+  from_valid:bool = compare.lt(from,limit)
+  to_valid:bool = compare.lt(to,limit)
+  valid:bool = bool.and(from_valid,to_valid)
+  branch valid admitted(from,to) invalid()
+block invalid()
+  error:u64 = const() {"value":4294967296}
+  ret(error)
+block admitted(source:u64,target:u64)
+  source_complex:u64 = call(source) {"function":"htdtype_is_complex"}
+  target_complex:u64 = call(target) {"function":"htdtype_is_complex"}
+  source_float:u64 = call(source) {"function":"htdtype_is_floating"}
+  target_integral:u64 = call(target) {"function":"htdtype_is_integral"}
+  zero:u64 = const() {"value":0}
+  one:u64 = const() {"value":1}
+  bool_type:u64 = const() {"value":11}
+  from_complex:bool = compare.eq(source_complex,one)
+  noncomplex_target:bool = compare.eq(target_complex,zero)
+  complex_rejected:bool = bool.and(from_complex,noncomplex_target)
+  from_float:bool = compare.eq(source_float,one)
+  integral_target:bool = compare.eq(target_integral,one)
+  integral_rejected:bool = bool.and(from_float,integral_target)
+  nonbool_source:bool = compare.ne(source,bool_type)
+  bool_target:bool = compare.eq(target,bool_type)
+  bool_rejected:bool = bool.and(nonbool_source,bool_target)
+  rejected1:bool = bool.or(complex_rejected,integral_rejected)
+  rejected:bool = bool.or(rejected1,bool_rejected)
+  result:u64 = select(rejected,zero,one)
+  ret(result)
+end
+fn heptatorch_native_promote_types(left:u64,right:u64) -> (u64) effects(trap) entry(start)
+block start(left:u64,right:u64)
+  limit:u64 = const() {"value":48}
+  left_valid:bool = compare.lt(left,limit)
+  right_valid:bool = compare.lt(right,limit)
+  valid:bool = bool.and(left_valid,right_valid)
+  branch valid admitted(left,right) invalid()
+block invalid()
+  invalid_error:u64 = const() {"value":4294967296}
+  ret(invalid_error)
+block admitted(a:u64,b:u64)
+  undefined:u64 = const() {"value":47}
+  left_undefined:bool = compare.eq(a,undefined)
+  right_undefined:bool = compare.eq(b,undefined)
+  either_undefined:bool = bool.or(left_undefined,right_undefined)
+  branch either_undefined unsupported() materialized(a,b)
+block unsupported()
+  unsupported_error:u64 = const() {"value":12884901888}
+  ret(unsupported_error)
+block materialized(x:u64,y:u64)
+  result:u64 = call(x,y) {"function":"heptatorch_promote_types"}
+  ret(result)
+end
