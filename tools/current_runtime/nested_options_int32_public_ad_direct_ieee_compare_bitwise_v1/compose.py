@@ -30,7 +30,7 @@ ORIGINAL2461 = dict(bytes=7613085,
     sha256="78e70d3f0b61012d60907f804f0eb89edf9e35b926eebc6f83dd085bf947399f")
 MODULES = {
     "nested_options_int32_public_ad_direct_layout_compare_bitwise_v1/compose.py":
-        dict(bytes=26810, sha256="c1ca366ed60f0c6f67dfd0153f59bf23007154ebb29d8ef53c4d976ff18f155f"),
+        dict(bytes=26810, sha256="8a36da4de14f350f16d7a97e122f28faa59097918d9e7fef19627422d12d6d5e"),
     "nested_options_int32_public_ad_direct_ieee_v1/compose.py":
         dict(bytes=30658, sha256="6a2c5546e3e4ab5620a393eccc6e4faf6257c18838846a537916355808353097"),
     "typed_triangle60011_direct_ieee_v1/patch.py":

@@ -22,7 +22,7 @@ ADDED = ("rankn_int32_bitwise_fill", "rankn_int32_bitwise_tensor", "rankn_int32_
 CFG_CHANGED = ("tdl60011_contains", "tdl60011_descriptor_valid")
 MODULES = {
     "nested_options_int32_public_ad_direct_layout_compare_bitwise_base_v1/compose.py":
-        dict(bytes=38888, sha256="05e6318b9960a988c0b32d680157bdb95f5e279ff4222b3b0feb5e99253a9b14"),
+        dict(bytes=38888, sha256="f453cfd10266be14f39fe026e02fe150a245cd080f69ff90fd28c3b5419d38d0"),
     "typed_triangle60011_direct_cfg_v1/patch.py":
         dict(bytes=15950, sha256="6748297a0e540bd8cd8d00141213d4ae674a0e1d8412fe800be5628fc65a3a21"),
     "typed_triangle60011_direct_cfg_v1/changes.hepta":

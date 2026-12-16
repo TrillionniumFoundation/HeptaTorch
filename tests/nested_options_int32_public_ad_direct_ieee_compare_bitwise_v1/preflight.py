@@ -24,7 +24,7 @@ OWN = [
 PINS = {
     "tools/current_runtime/nested_options_int32_public_ad_direct_ieee_compare_bitwise_v1/compose.py": {
         "bytes": 36602,
-        "sha256": "5f256845efb84945ed23815729bdfa4effa5ed2d369ccd2d841fa9a8889a4eff"
+        "sha256": "cff0b44b4a5ba6d98720d3be24bb6257403e7b3c6910e7621f413d9285ee1ac9"
     },
     "tools/current_runtime/nested_options_int32_public_ad_direct_ieee_compare_bitwise_v1/derive.py": {
         "bytes": 11712,
@@ -36,11 +36,11 @@ PINS = {
     },
     "tests/nested_options_int32_public_ad_direct_ieee_compare_bitwise_v1/binding.py": {
         "bytes": 26487,
-        "sha256": "d1eb2502f78d45713e94c92b6c29258071bce57e8b1af80ffcfc3109cebc53d0"
+        "sha256": "1819b1281e8dc37b7ee368c7ca23e074259ca32d771aef700eab2200c2f67c61"
     },
     "tools/current_runtime/nested_options_int32_public_ad_direct_layout_compare_bitwise_v1/compose.py": {
         "bytes": 26810,
-        "sha256": "c1ca366ed60f0c6f67dfd0153f59bf23007154ebb29d8ef53c4d976ff18f155f"
+        "sha256": "8a36da4de14f350f16d7a97e122f28faa59097918d9e7fef19627422d12d6d5e"
     },
     "tools/current_runtime/nested_options_int32_public_ad_direct_layout_compare_bitwise_v1/derive.py": {
         "bytes": 15144,
@@ -52,11 +52,11 @@ PINS = {
     },
     "tests/nested_options_int32_public_ad_direct_layout_compare_bitwise_v1/binding.py": {
         "bytes": 43266,
-        "sha256": "cd11f4eb8cef89e3042ebd2d5809f988e9d92de4b23c456891a127a6549b24e6"
+        "sha256": "a5122935f827417f9b46a1032de6c0642a7989bf70e91556eb8e6d34693e9933"
     },
     "tests/nested_options_int32_public_ad_direct_layout_compare_bitwise_v1/preflight.py": {
         "bytes": 50197,
-        "sha256": "a7e56c4c60eebf26f11c2715388cbd62100fb3486f2fb4989b0c658f3ee463fb"
+        "sha256": "135630e12185c58e526340657191d20d8ff088d065117c7a8abdc39014555714"
     },
     "tools/current_runtime/nested_options_int32_public_ad_direct_ieee_v1/compose.py": {
         "bytes": 30658,
@@ -84,7 +84,7 @@ PINS = {
     },
     ".github/workflows/hia-nested-options-int32-public-ad-direct-layout-compare-bitwise.yml": {
         "bytes": 314742,
-        "sha256": "ca319a3d3a257603ec0b881fcc7b2b4df87599db0a72bf1535da083552b1f2ba"
+        "sha256": "bf02d7241d7083ff50181bbdb9d8d94466b992c2313a64a3774ced7d4f5aea56"
     }
 }
 
@@ -414,9 +414,9 @@ def main():
     binding = load(HERE / "binding.py","ieee2469_complete_current_artifact_reader")
     inverse = binding.BINDING_DERIVATION
     need(identity(binding._original_bytes) == dict(bytes=115314,
-             sha256="e1678636346bd1750f887c6839c99d5510b276f01aea5c8f5624b4badd463c50")
+             sha256="e32189853c30281ab9a1898f1cb1bd76247af6a50f87cbe97a25a13051b58795")
          and identity(binding._derived) == dict(bytes=128993,
-             sha256="2e26645a6164e472e662b56b66b167b14d88a33e1e4aa0460e17dead259e3826")
+             sha256="55beba4d1efb8cf949cc6eb40ddfe958363fbce9c81377fe0e0d616b033d3f5f")
          and binding._inverse == binding._literal_inverse == binding._original_bytes
          and inverse["complete_original_source_inverse"] and inverse["complete_literal_and_position_inverses"]
          and len(inverse["explicit_edits"]) == 31

@@ -15,7 +15,7 @@ HEADER = b"hia-asm.v1 hepta.hia.program.v8 heptatorch_runtime\n"
 PARENT_SHA = "c335cab06305999c256f3dc69bb75bcdb61d8e4cceaf84765aa754a4e7f7fc9e"
 PARENT_FUNCTIONS = 2440
 FUNCTIONS = 2443
-LEDGER_SHA = "a5522b763db00cb30c949e84cef750854661722b74454b1b134fe0366d906b6a"
+LEDGER_SHA = "1645c1bc0a286fb0f713a77182f52f69f23934f8a7c669b4a059c3801580f2f0"
 PREVIOUS_SHA = "732332e5406d8fbae1c271b9f537633e2eeb9d6ef7abcc22a620d2d9846a9623"
 ADDED = ("rankn_int32_bitwise_fill", "rankn_int32_bitwise_tensor", "rankn_int32_bitwise_dispatch")
 CHANGED = ("rankn_i64_bitwise_command",)
@@ -84,6 +84,59 @@ def edit(original, edits):
         inverse = inverse[:position] + old + inverse[position + len(new):]
     need(inverse == original, "every byte of the complete original function restored")
     return current
+
+
+def combined_fallback(ledger, current, capture, primitives):
+    row = ledger["current_combined_fallback_source"]
+    name = row["name"]
+    need(name == "rankn_i64_bitwise_previous_command"
+         and row["original_path"] == "tools/current_runtime/rankn_i64_bitwise_v1/added/" + name + ".hepta"
+         and row["both_complete_function_inverses_required"]
+         and row["all_other_current_parent_function_checks_retained"]
+         and row["no_native_body_changed"],
+         "one explicit historical dispatcher source mapping; no parent-check exception")
+    old = capture(ROOT / row["original_path"], row["original"])
+    need(name in current and current[name] == old
+         and ledger["original_sources"][row["original_path"]] == row["original"],
+         "the whole original standalone component fallback is retained and identified")
+    inputs = {}
+    raw = {}
+    for key in ("complete_preceding_dispatcher", "complete_composition", "complete_component_order"):
+        fact = row[key]
+        raw[key] = capture(ROOT / fact["path"], {key:fact[key] for key in ("bytes", "sha256")})
+        inputs[fact["path"]] = identity(raw[key])
+    need(row["complete_preceding_dispatcher"]["path"] ==
+             "tools/current_runtime/rankn_i64_unary_v1/after/command.hepta"
+         and row["complete_composition"]["path"] == "tools/current_runtime/rankn_kernels_v1/compose.py"
+         and row["complete_component_order"]["path"] == "tools/current_runtime/rankn_kernels_v1/components.json",
+         "the complete frozen combined1434-to1466 dispatcher producer and preceding unary command")
+    order = json.loads(raw["complete_component_order"])
+    need(order["schema"] == "heptatorch.rankn-kernel-components.v1"
+         and [part["opcode"] for part in order["components"]] == [156, 157, 158]
+         and order["components"][-1]["previous_dispatcher"] == name
+         and order["components"][-2]["previous_dispatcher"] == "rankn_i64_unary_previous_command",
+         "the exact original composition order and full preceding component")
+    unary = raw["complete_preceding_dispatcher"]
+    declarations = primitives.functions(unary)
+    need(tuple(declarations) == ("command",) and b"".join(declarations.values()) == unary,
+         "the entire canonical preceding outer dispatcher")
+    mapped = edit(old, row["original_to_current_edits"])
+    repeated = edit(unary, row["preceding_to_current_edits"])
+    need(mapped == repeated and identity(mapped) == row["current"]
+         and row["current"] == dict(bytes=782,
+             sha256="5179a72e7378a388a11353b47675df40bdc1f82a94ef0eee864a9e6d95516818")
+         and primitives.abi(mapped) == primitives.abi(old) == primitives.abi(unary)
+         and set(primitives.direct(mapped)) ==
+             {"getr", "rankn_i64_unary_command", "rankn_i64_unary_previous_command"},
+         "two complete byte inverses bind the exact current opcode157 fallback and unchanged ABI")
+    return mapped, dict(name=name, original_standalone=row["original"],
+        complete_preceding_dispatcher=identity(unary), current=identity(mapped),
+        original_to_current_edits=row["original_to_current_edits"],
+        preceding_to_current_edits=row["preceding_to_current_edits"],
+        complete_original_standalone_inverse=True, complete_preceding_dispatcher_inverse=True,
+        complete_original_combination_sources=inputs,
+        all_other_current_parent_function_checks_retained=True,
+        actual_parent_body_still_compared_in_full=True, native_function_modified=False)
 
 
 def validate_native(kernels, command, ledger, originals, primitives, ssa):
@@ -211,6 +264,8 @@ def static_sources():
     for name, body in byte_helpers.items():
         need(not re.search(rb"\b(?:float|f32|f64)\.", body), "full existing four-byte helper is raw storage only")
         retain(name, body)
+    fallback, fallback_inverse = combined_fallback(ledger, current, capture, primitives)
+    current[ledger["current_combined_fallback_source"]["name"]] = fallback
     need(current["rankn_int32_binary_permuted_strides"] == previous_data["gateway"]
          and current["rankn_int32_binary_empty_permuted_strides"] == previous_data["kernels"]
          and current["rankn_i64_empty_normalize_strides"] == previous_data["normalizer"]
@@ -233,6 +288,7 @@ def static_sources():
         need(identity(read(path)) == fact, "all complete source inputs remain unchanged")
     return ledger, dict(primitives=primitives, ssa=ssa, calls=calls, originals=originals,
         current=current, kernels=kernels, command=command, added=added, changed=changed,
+        combined_fallback_source_inverse=fallback_inverse,
         whole_original_function_inverses=proofs, complete_previous_source_check=prior_check), inputs
 
 
@@ -281,6 +337,7 @@ def check_sources():
         added_functions=list(ADDED), changed_functions=list(CHANGED), new_opcodes=[],
         whole_original_function_inverses=data["whole_original_function_inverses"],
         complete_current_parent_function_identities={name:identity(body) for name, body in data["current"].items()},
+        complete_combined_fallback_source_inverse=data["combined_fallback_source_inverse"],
         original_fixed_helper_identities=ledger["original_fixed_helper_identities"],
         complete_previous_source_check=data["complete_previous_source_check"],
         rejected_source_controls=rejected, rejected_source_control_count=11,
@@ -372,6 +429,7 @@ def apply(parent, parent_identity):
         same_dtype_no_gradient_only=True,
         whole_original_function_inverses=data["whole_original_function_inverses"],
         complete_current_parent_function_identities={name:identity(body) for name, body in data["current"].items()},
+        complete_combined_fallback_source_inverse=data["combined_fallback_source_inverse"],
         original_fixed_helper_identities=ledger["original_fixed_helper_identities"],
         complete_call_audit=audit, complete_actual_outer_command_closure=sorted(reached),
         complete_static_source_check=static, current_corrected_Int32_binary_and_empty_layout_reused=True,

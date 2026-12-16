@@ -23,7 +23,7 @@ OWN = [
 PINS = {
     "tools/current_runtime/nested_options_int32_public_ad_direct_layout_compare_bitwise_v1/compose.py": {
         "bytes": 26810,
-        "sha256": "c1ca366ed60f0c6f67dfd0153f59bf23007154ebb29d8ef53c4d976ff18f155f"
+        "sha256": "8a36da4de14f350f16d7a97e122f28faa59097918d9e7fef19627422d12d6d5e"
     },
     "tools/current_runtime/nested_options_int32_public_ad_direct_layout_compare_bitwise_v1/derive.py": {
         "bytes": 15144,
@@ -35,7 +35,7 @@ PINS = {
     },
     "tests/nested_options_int32_public_ad_direct_layout_compare_bitwise_v1/binding.py": {
         "bytes": 43266,
-        "sha256": "cd11f4eb8cef89e3042ebd2d5809f988e9d92de4b23c456891a127a6549b24e6"
+        "sha256": "a5122935f827417f9b46a1032de6c0642a7989bf70e91556eb8e6d34693e9933"
     },
     "tools/current_runtime/nested_options_int32_public_ad_direct_layout_compare_v1/compose.py": {
         "bytes": 41350,
@@ -58,12 +58,12 @@ PINS = {
         "sha256": "54d0484a67d2a7e24d58b049274d4293136dc4f93457c32de21d47314c467ba7"
     },
     "tools/current_runtime/rankn_int32_bitwise_v1/patch.py": {
-        "bytes": 25169,
-        "sha256": "d1546572b14aa13d3ac3e3a197f3cf9b89fb9723ee98ed505725e4b13e440784"
+        "bytes": 29102,
+        "sha256": "ffb19400dad6f6218d5efdfde704e0a5763f5db9a492d6dc710a12ab2e199ba1"
     },
     "tools/current_runtime/rankn_int32_bitwise_v1/source-edits.json": {
-        "bytes": 13435,
-        "sha256": "a5522b763db00cb30c949e84cef750854661722b74454b1b134fe0366d906b6a"
+        "bytes": 15313,
+        "sha256": "1645c1bc0a286fb0f713a77182f52f69f23934f8a7c669b4a059c3801580f2f0"
     },
     "tools/current_runtime/rankn_int32_bitwise_v1/kernels.hepta": {
         "bytes": 11427,
@@ -74,8 +74,8 @@ PINS = {
         "sha256": "cdb8c55bbda3a3a7717c72acdc9c2a41f2eab71b50c7844d0c6ce3e42f78d2e7"
     },
     "tools/current_runtime/rankn_int32_bitwise_v1/README.md": {
-        "bytes": 4049,
-        "sha256": "0abdfe3ff368277bfa597b02b180ffcc2a762464de8f9e09f124766289c06bde"
+        "bytes": 6078,
+        "sha256": "b8c82a42eb7aafe5abfddf035e1c3d3b638487c802fb9c6071ad978bf9d189a2"
     },
     "tools/current_runtime/rankn_int32_bitwise_v1/PROTOCOL.md": {
         "bytes": 3206,
@@ -87,7 +87,7 @@ PINS = {
     },
     "tools/current_runtime/nested_options_int32_public_ad_direct_layout_compare_bitwise_base_v1/compose.py": {
         "bytes": 38888,
-        "sha256": "05e6318b9960a988c0b32d680157bdb95f5e279ff4222b3b0feb5e99253a9b14"
+        "sha256": "f453cfd10266be14f39fe026e02fe150a245cd080f69ff90fd28c3b5419d38d0"
     },
     "tools/current_runtime/typed_triangle60011_direct_cfg_v1/patch.py": {
         "bytes": 15950,
@@ -543,7 +543,7 @@ def main():
     binding = load(HERE / "binding.py", "bitwise2468_complete_current_artifact_reader")
     inverse = binding.BINDING_DERIVATION
     need(identity(binding._derived) == dict(bytes=115314,
-             sha256="e1678636346bd1750f887c6839c99d5510b276f01aea5c8f5624b4badd463c50")
+             sha256="e32189853c30281ab9a1898f1cb1bd76247af6a50f87cbe97a25a13051b58795")
          and identity(binding._original_bytes) == dict(bytes=88716,
              sha256="7c14d4b650ee31e21d67397b9425087c1ad66dda8aeea827f0c90787dd26d1db")
          and binding._inverse == binding._original_bytes
@@ -574,7 +574,7 @@ def main():
              {"functions": 2468, "prefix": "hianestedint32publicaddirectlayoutcomparebitwise"}},
          "entire corrected88716-byte artifact-first parent reader and all new source/cold predicates")
     need(identity(binding._intermediate) == dict(bytes=103791,
-             sha256="4c8cb5395fca8dca299067d496614cb8ba33f4b610601dc452ca42d2136511ad")
+             sha256="ac1f042f55999ce66037537749c17e9945db8d04798264e454f69e40735deaf5")
          and binding._intermediate_inverse == binding._intermediate
          and derive_bytes(binding._original_bytes, inverse["explicit_edits"][:27]) == binding._intermediate
          and derive_bytes(binding._intermediate, inverse["explicit_edits"][27:]) == binding._derived

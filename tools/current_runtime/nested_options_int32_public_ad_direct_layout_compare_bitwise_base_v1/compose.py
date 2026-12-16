@@ -33,12 +33,12 @@ MODULES = {
         "sha256": "e91b5cdd3e4915b5bdfd246296977c72c4b664c81dda9ef672914c1b5b38c303"
     },
     "rankn_int32_bitwise_v1/patch.py": {
-        "bytes": 25169,
-        "sha256": "d1546572b14aa13d3ac3e3a197f3cf9b89fb9723ee98ed505725e4b13e440784"
+        "bytes": 29102,
+        "sha256": "ffb19400dad6f6218d5efdfde704e0a5763f5db9a492d6dc710a12ab2e199ba1"
     },
     "rankn_int32_bitwise_v1/source-edits.json": {
-        "bytes": 13435,
-        "sha256": "a5522b763db00cb30c949e84cef750854661722b74454b1b134fe0366d906b6a"
+        "bytes": 15313,
+        "sha256": "1645c1bc0a286fb0f713a77182f52f69f23934f8a7c669b4a059c3801580f2f0"
     }
 }
 

@@ -37,3 +37,13 @@ The original I64 bitwise population remains mandatory: 2559 pairs, 7677 action c
 An earlier 172-pair physical subset is not the complete new matrix. Historical I64 evidence and completed tests for another image cannot qualify this candidate.
 
 Full PyTorch rewrite acceptance remains HOLD. Native execution, Python API equivalence, device support and training qualification are not established by these source files.
+
+## Combined fallback source admission
+
+The standalone1434-to1440 bitwise component captured an opcode154 fallback. The later complete1434-to1466 composition installs the preceding opcode157 unary dispatcher under the same fallback function name. The source ledger now records both whole-function inverses: three exact replacements recover the original788-byte standalone body, and a declaration-only rename recovers the complete755-byte preceding unary dispatcher. The resulting current fallback is782 bytes, SHA-2565179a72e7378a388a11353b47675df40bdc1f82a94ef0eee864a9e6d95516818.
+
+The patch still requires the exact c335 parent and compares every current function body in full. This admission correction changes no HIA function, native instruction, opcode, numerical predicate or resource bound. All twelve original function containers, four numerical derivations, thirty-three fixed helpers and eleven original source controls remain required. The full composition producer and component order are additional fixed inputs.
+
+Run 49748414547 remains a failed 2468 source-admission run. The original full-artifact diagnostic 49758220667 and its completed, unfiltered census readback 49767670918 verified all 29,157 original archive members and the complete 2,440-function c335 parent. Exactly one of the 26 current-parent contract bodies differed from the standalone expectation: the actual 782-byte combined fallback above. All 33 fixed helpers and all four original numerical derivation bodies matched. Both complete fallback inverses reproduced every actual byte. The complete official log, API, census and original failure remain under reports/nested_options_int32_public_ad_direct_layout_compare_bitwise_v1/failure49748414547/census49767670918/.
+
+This evidence confirms the source-admission correction. It is not a cold-build or numerical pass. The unchanged HIA producers, corrected source admission, complete 2468 and 2469 cold builds, and every required same-image population still need their own successful executions.
