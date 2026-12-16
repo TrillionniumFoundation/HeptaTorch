@@ -1,0 +1,39 @@
+fn rankn_to_copy_element(s:mutbuf,source:u64,output:u64,index:u64,run:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,source:u64,output:u64,index:u64,run:u64)
+  input_encoded:u64 = call(s,source,index) {"function":"rankn_to_copy_offset"}
+  zero:u64 = const() {"value":0}
+  input_valid:bool = compare.ne(input_encoded,zero)
+  branch input_valid destination(s,source,output,index,run,input_encoded) corrupt(s)
+block destination(de_s:mutbuf,de_source:u64,de_output:u64,de_index:u64,de_run:u64,de_input_encoded:u64)
+  output_encoded:u64 = call(de_s,de_output,de_index) {"function":"rankn_to_copy_offset"}
+  de_zero:u64 = const() {"value":0}
+  output_valid:bool = compare.ne(output_encoded,de_zero)
+  branch output_valid copy(de_s,de_source,de_output,de_run,de_input_encoded,output_encoded) corrupt(de_s)
+block copy(co_s:mutbuf,co_source:u64,co_output:u64,co_run:u64,co_input_encoded:u64,co_output_encoded:u64)
+  input_p:u64 = call(co_s,co_source) {"function":"dptr"}
+  output_p:u64 = call(co_s,co_output) {"function":"dptr"}
+  source_dtype:u64 = call(co_s,co_source) {"function":"tensor_dtype"}
+  target_dtype:u64 = call(co_s,co_output) {"function":"tensor_dtype"}
+  input_width:u64 = call(source_dtype) {"function":"dtype_width"}
+  output_width:u64 = call(target_dtype) {"function":"dtype_width"}
+  one:u64 = const() {"value":1}
+  input_index:u64 = int.sub.wrap(co_input_encoded,one)
+  output_index:u64 = int.sub.wrap(co_output_encoded,one)
+  input_delta:u64 = int.mul.wrap(input_index,input_width)
+  output_delta:u64 = int.mul.wrap(output_index,output_width)
+  data_field:u64 = const() {"value":16}
+  input_data_at:u64 = int.add.wrap(input_p,data_field)
+  output_data_at:u64 = int.add.wrap(output_p,data_field)
+  input_data:u64 = call(co_s,input_data_at) {"function":"getw"}
+  output_data:u64 = call(co_s,output_data_at) {"function":"getw"}
+  input_address:u64 = int.add.wrap(input_data,input_delta)
+  output_address:u64 = int.add.wrap(output_data,output_delta)
+  word:u64 = call(co_s,input_address,input_width) {"function":"typed_load"}
+  converted:u64 = call(co_s,word,source_dtype,target_dtype,co_run,output_index) {"function":"rankn_to_copy_value"}
+  written:u64 = call(co_s,output_address,output_width,converted) {"function":"typed_store"}
+  ret(written)
+block corrupt(cr_s:mutbuf)
+  error:u64 = const() {"value":9}
+  refused:u64 = call(cr_s,error) {"function":"terror"}
+  ret(refused)
+end
