@@ -248,7 +248,8 @@ def check():
          and receiving_preflight["source_proof"]["complete_receiving_inverse_count"] == 24
          and receiving_preflight["negative_controls"] == len(receiving_preflight["complete_source_counterexamples"]) == 12
          and receiving_preflight["receiving_negative_controls"] == len(receiving_preflight["complete_receiving_counterexamples"]) == 24
-         and len(receiving_preflight["complete_CLI_main_guards"]) == 3
+         and len(receiving_preflight["complete_CLI_main_guards"]) == 16
+         and len(receiving_preflight["CLI_guard_counterexamples"]) == 3
          and receiving_preflight["I64_receiving_guard_controls"] == len(receiving_preflight["I64_receiving_guard_counterexamples"]) == 2
          and receiving_preflight["current_receiving_functions"] == 2483
          and receiving_preflight["total_native_processes"] == 676
