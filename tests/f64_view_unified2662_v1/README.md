@@ -1,0 +1,5 @@
+# Original F64 view1124 on common2662
+
+The complete 1,124 tensor cases and 1,175 native sessions are unchanged. The entire native comparison source is byte-identical to the explicit2629 v2 controls, including the two typed-view structural successes and the public F64 AD leaf structural success. All sixteen refusals, lifetime, all84-word/all8-table Owner, allocation and recovery predicates remain exact. These native structure controls are not additional Torch numerical observations. Original failures remain preserved.
+
+The actual image is source 7297311e3b25100760c316b68fc5a7d5d0247bb0157f2239eac9ab0885165853 and ELF 631187656ed6e9cc1e592199cb1d3bfbb1020912a57a74de3919b4b92809d5de. Both original cold builds, 51 units and all twenty source layers are completely read before and after testing. Every original fixed-Torch reference is freshly produced under unchanged eleven-predicate custody. The independent raw reader reruns all original comparisons without executing HIA or Torch. No older-image result transfers. This source alone is not numerical qualification; full PyTorch acceptance remains HOLD.
