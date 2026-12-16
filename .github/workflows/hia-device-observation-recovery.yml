@@ -1,0 +1,62 @@
+{
+  "name": "Recover complete original DEVICE argument observations",
+  "on": {
+    "push": {
+      "branches": [
+        "main",
+        "hia/continuation-20261215"
+      ],
+      "paths": [
+        ".github/workflows/hia-device-observation-recovery.yml",
+        "tools/device_observation_recovery_v1/**"
+      ]
+    },
+    "workflow_dispatch": {}
+  },
+  "permissions": {
+    "contents": "read",
+    "actions": "read"
+  },
+  "concurrency": {
+    "group": "device-original-observation-recovery-${{ github.ref }}",
+    "cancel-in-progress": false
+  },
+  "jobs": {
+    "recover": {
+      "runs-on": "ubuntu-24.04",
+      "timeout-minutes": 60,
+      "steps": [
+        {
+          "name": "Checkout exact diagnostic source and complete reader inverse",
+          "uses": "actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803",
+          "with": {
+            "persist-credentials": false,
+            "sparse-checkout": "tools/device_observation_recovery_v1\n.github/workflows/hia-device-observation-recovery.yml",
+            "sparse-checkout-cone-mode": false
+          }
+        },
+        {
+          "name": "Read every original ZIP and TAR byte and every actual primary row",
+          "env": {
+            "GITHUB_TOKEN": "${{ github.token }}"
+          },
+          "run": "set -euo pipefail\nprintf '%s  %s\\n' '78630a02a8b27517c97d319ad13981b5baeeab136a3b8ea685f1148771929d2d' 'tools/device_observation_recovery_v1/recover.py' | sha256sum -c -\nprintf '%s  %s\\n' 'a94cdd4c37d4aa4df303ab4c712849b69443e9e0990a02b42139f58947dd2c36' 'tools/device_observation_recovery_v1/source-contract.json' | sha256sum -c -\nprintf '%s  %s\\n' '14042130e05bd5dde2c4a2eedee957c5a7f6e9df1c6bba54a3354285f9443221' 'tools/device_observation_recovery_v1/source-edits.json' | sha256sum -c -\npython3 -I -S -B tools/device_observation_recovery_v1/recover.py --output \"$RUNNER_TEMP/device-original-observations/evidence\" --zip \"$RUNNER_TEMP/device-original-observations/download.zip\"\n"
+        },
+        {
+          "name": "Retain the complete original observation stream and all diagnostic evidence",
+          "id": "evidence",
+          "if": "always()",
+          "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "with": {
+            "name": "device-original-observations-${{ github.run_id }}-${{ github.run_attempt }}",
+            "path": "${{ runner.temp }}/device-original-observations/evidence\ntools/device_observation_recovery_v1\n.github/workflows/hia-device-observation-recovery.yml",
+            "include-hidden-files": true,
+            "if-no-files-found": "error",
+            "retention-days": 30,
+            "compression-level": 6
+          }
+        }
+      ]
+    }
+  }
+}

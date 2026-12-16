@@ -1,0 +1,168 @@
+{
+  "schema": "complete-original-diagnostic-reader-derivation-v1",
+  "original_path": "tools/layout_serialization_recovery_v1/recover.py",
+  "original_head": "0cc34746c662e6cfbd7348ac14ae0b463b9da72b",
+  "original": {
+    "bytes": 19747,
+    "sha256": "aa12836dea87bf1795f351d9a044844fc8370d61d2ab8e9f140c398de2facefd"
+  },
+  "derived": {
+    "bytes": 19710,
+    "sha256": "78630a02a8b27517c97d319ad13981b5baeeab136a3b8ea685f1148771929d2d"
+  },
+  "edits": [
+    {
+      "before": "\"\"\"Read the complete original artifact and expose authenticated actual serialization rows.\"\"\"",
+      "after": "\"\"\"Read the complete original DEVICE artifact and expose input-selected actual rows.\"\"\"",
+      "count": 1,
+      "positions_before": [
+        23
+      ],
+      "positions_after": [
+        23
+      ],
+      "input": {
+        "bytes": 19747,
+        "sha256": "aa12836dea87bf1795f351d9a044844fc8370d61d2ab8e9f140c398de2facefd"
+      },
+      "output": {
+        "bytes": 19741,
+        "sha256": "b7e07a6cc29180f0653f6065ba16c1173a5d94a276125f0267621923f6678f94"
+      }
+    },
+    {
+      "before": "\"original layout serialization recovery: \"",
+      "after": "\"original device observation recovery: \"",
+      "count": 1,
+      "positions_before": [
+        434
+      ],
+      "positions_after": [
+        434
+      ],
+      "input": {
+        "bytes": 19741,
+        "sha256": "b7e07a6cc29180f0653f6065ba16c1173a5d94a276125f0267621923f6678f94"
+      },
+      "output": {
+        "bytes": 19739,
+        "sha256": "5cabbbf90a55ddabe6fedf9786da8667275b2a58d5bc8845004d52d3a904fc37"
+      }
+    },
+    {
+      "before": "\"HeptaTorch-original-layout-serialization-recovery\"",
+      "after": "\"HeptaTorch-original-device-observation-recovery\"",
+      "count": 1,
+      "positions_before": [
+        5557
+      ],
+      "positions_after": [
+        5557
+      ],
+      "input": {
+        "bytes": 19739,
+        "sha256": "5cabbbf90a55ddabe6fedf9786da8667275b2a58d5bc8845004d52d3a904fc37"
+      },
+      "output": {
+        "bytes": 19737,
+        "sha256": "cbb71030926d21b561f9ef58f3997476bc3fe8b314b47a4199045974e933f1d8"
+      }
+    },
+    {
+      "before": "and set(manifest[\"source_roots\"]) == {\"runner-temp\", \"workspace\"},",
+      "after": "and set(manifest[\"source_roots\"]) == set(contract[\"source_roots\"]),",
+      "count": 1,
+      "positions_before": [
+        7769
+      ],
+      "positions_after": [
+        7769
+      ],
+      "input": {
+        "bytes": 19737,
+        "sha256": "cbb71030926d21b561f9ef58f3997476bc3fe8b314b47a4199045974e933f1d8"
+      },
+      "output": {
+        "bytes": 19738,
+        "sha256": "15913b8c531364741b1542c5ebd97f1afb6c3c1b5be69607912edf90d1064b3a"
+      }
+    },
+    {
+      "before": "\"complete original archive manifest and both original roots\"",
+      "after": "\"complete original archive manifest and all original roots\"",
+      "count": 1,
+      "positions_before": [
+        7846
+      ],
+      "positions_after": [
+        7846
+      ],
+      "input": {
+        "bytes": 19738,
+        "sha256": "15913b8c531364741b1542c5ebd97f1afb6c3c1b5be69607912edf90d1064b3a"
+      },
+      "output": {
+        "bytes": 19737,
+        "sha256": "988e57d20b607cb33949743065c50f89ddbf42ca66df735d99a554d3dcaae9a0"
+      }
+    },
+    {
+      "before": "def serialization_rows(contract, output, archive_proof):\n    raw = (output / \"complete-original-python-rows.jsonl\").read_bytes()\n    need(identity(raw) == archive_proof[\"selected_identity\"] and raw.endswith(b\"\\n\"),\n         \"unchanged complete original line-delimited observation stream\")\n    lines = raw.splitlines(keepends=True)\n    need(len(lines) == contract[\"primary_rows\"] and all(line.endswith(b\"\\n\") for line in lines),\n         \"all 7043 primary observations with their original final newlines\")\n    selected, indices = [], set()\n    counts, pickle_counts = Counter(), Counter()\n    operations = {\"copy\", \"deepcopy\", \"copyreg_reduce\", \"reduce\", \"reduce_ex\", \"pickle_roundtrip\"}\n    for line_number, line in enumerate(lines, 1):\n        row = parse_json(line)\n        need(row[\"index\"] == row[\"request\"][\"index\"] and row[\"index\"] not in indices,\n             \"one unmodified primary row for every unique original request\")\n        indices.add(row[\"index\"])\n        operation, outcome = row[\"request\"][\"operation\"], row[\"outcome\"][\"kind\"]\n        counts[(operation, outcome)] += 1\n        if operation == \"pickle_roundtrip\":\n            pickle_counts[outcome] += 1\n        if operation in operations:\n            selected.append(dict(status=\"ORIGINAL_LAYOUT_SERIALIZATION_ROW\",\n                original_member=contract[\"rows_member\"], complete_source=identity(raw),\n                original_line_number=line_number, original_line=identity(line),\n                raw_json=line.decode(\"ascii\"), operation=operation, outcome=outcome))\n    need(sum(pickle_counts.values()) == contract[\"pickle_rows\"]\n         and dict(pickle_counts) == {\"returned\": contract[\"pickle_returned\"],\n                                    \"raised\": contract[\"pickle_raised\"]},\n         \"all 104 actual pickle results including every successful and failed outcome\")\n    with (output / \"complete-original-serialization-rows.jsonl\").open(\"xb\") as stream:\n        for row in selected:\n            stream.write((json.dumps(row, sort_keys=True, separators=(\",\", \":\")) + \"\\n\").encode(\"ascii\"))\n    result = dict(primary_rows=len(lines), serialization_rows=len(selected),\n                  pickle_rows=sum(pickle_counts.values()), pickle_outcomes=dict(pickle_counts),\n                  all_primary_operation_outcomes=[dict(operation=key[0], outcome=key[1], count=value)\n                      for key, value in sorted(counts.items())],\n                  complete_primary_stream=identity(raw),\n                  complete_serialization_stream=identity(\n                      (output / \"complete-original-serialization-rows.jsonl\").read_bytes()))\n    write_json(output / \"complete-row-census.json\", result)\n    # Only after the entire archive, all member hashes and the complete row census pass.\n    for row in selected:\n        print(json.dumps(row, sort_keys=True, separators=(\",\", \":\")), flush=True)\n    return result\n\n\n",
+      "after": "def device_rows(contract, output, archive_proof):\n    raw = (output / \"complete-original-python-rows.jsonl\").read_bytes()\n    source_identity = identity(raw)\n    need(source_identity == archive_proof[\"selected_identity\"] and raw.endswith(b\"\\n\"),\n         \"unchanged complete original device observation stream\")\n    lines = raw.splitlines(keepends=True)\n    need(len(lines) == contract[\"primary_rows\"] and all(line.endswith(b\"\\n\") for line in lines),\n         \"all 43688 original primary observations with their complete final newlines\")\n    requested = contract[\"selected_original_request_indices\"]\n    need(len(requested) == len(set(requested)) == 134, \"134 unique input-only selected indices\")\n    wanted, selected, indices = set(requested), [], set()\n    counts, outcomes = Counter(), Counter()\n    for line_number, line in enumerate(lines, 1):\n        row = parse_json(line)\n        need(row[\"index\"] == row[\"request\"][\"index\"] and row[\"index\"] not in indices,\n             \"one unmodified primary row for every unique original request\")\n        indices.add(row[\"index\"])\n        operation, outcome = row[\"request\"][\"operation\"], row[\"outcome\"][\"kind\"]\n        counts[(operation, outcome)] += 1\n        outcomes[outcome] += 1\n        if row[\"index\"] in wanted:\n            selected.append(dict(status=\"ORIGINAL_DEVICE_VALUE_ROW\",\n                original_member=contract[\"rows_member\"], complete_source=source_identity,\n                original_line_number=line_number, original_request_index=row[\"index\"],\n                original_line=identity(line), raw_json=line.decode(\"ascii\"),\n                operation=operation, outcome=outcome))\n    need(dict(outcomes) == contract[\"primary_outcomes\"], \"all original successful and failed primary outcomes\")\n    need({row[\"original_request_index\"] for row in selected} == wanted\n         and len(selected) == len(requested), \"every requested input retained independently of its result\")\n    with (output / \"complete-original-selected-device-rows.jsonl\").open(\"xb\") as stream:\n        for row in selected:\n            stream.write((json.dumps(row, sort_keys=True, separators=(\",\", \":\")) + \"\\n\").encode(\"ascii\"))\n    result = dict(primary_rows=len(lines), selected_input_rows=len(selected),\n                  primary_outcomes=dict(outcomes), selected_indices=requested,\n                  all_primary_operation_outcomes=[dict(operation=key[0], outcome=key[1], count=value)\n                      for key, value in sorted(counts.items())],\n                  complete_primary_stream=source_identity,\n                  complete_selected_stream=identity(\n                      (output / \"complete-original-selected-device-rows.jsonl\").read_bytes()))\n    write_json(output / \"complete-row-census.json\", result)\n    for row in selected:\n        print(json.dumps(row, sort_keys=True, separators=(\",\", \":\")), flush=True)\n    return result\n\n\n",
+      "count": 1,
+      "positions_before": [
+        14016
+      ],
+      "positions_after": [
+        14016
+      ],
+      "input": {
+        "bytes": 19737,
+        "sha256": "988e57d20b607cb33949743065c50f89ddbf42ca66df735d99a554d3dcaae9a0"
+      },
+      "output": {
+        "bytes": 19725,
+        "sha256": "3a32d74390774a2c530e09f469eeadf4185deb7182c1b3d606e75490cb3be102"
+      }
+    },
+    {
+      "before": "census = serialization_rows(contract, output, archive_proof)",
+      "after": "census = device_rows(contract, output, archive_proof)",
+      "count": 1,
+      "positions_before": [
+        18932
+      ],
+      "positions_after": [
+        18932
+      ],
+      "input": {
+        "bytes": 19725,
+        "sha256": "3a32d74390774a2c530e09f469eeadf4185deb7182c1b3d606e75490cb3be102"
+      },
+      "output": {
+        "bytes": 19718,
+        "sha256": "ab4e0a4b7fc10e9260f6cf024386dc90b96f2925c8a47b7a35ee8f8d6fe8c2e8"
+      }
+    },
+    {
+      "before": "\"PASS_COMPLETE_ORIGINAL_LAYOUT_SERIALIZATION_ROWS_RECOVERED\"",
+      "after": "\"PASS_COMPLETE_ORIGINAL_DEVICE_INPUT_ROWS_RECOVERED\"",
+      "count": 1,
+      "positions_before": [
+        19011
+      ],
+      "positions_after": [
+        19011
+      ],
+      "input": {
+        "bytes": 19718,
+        "sha256": "ab4e0a4b7fc10e9260f6cf024386dc90b96f2925c8a47b7a35ee8f8d6fe8c2e8"
+      },
+      "output": {
+        "bytes": 19710,
+        "sha256": "78630a02a8b27517c97d319ad13981b5baeeab136a3b8ea685f1148771929d2d"
+      }
+    }
+  ],
+  "original_complete_source": "#!/usr/bin/env python3\n\"\"\"Read the complete original artifact and expose authenticated actual serialization rows.\"\"\"\nimport argparse\nfrom collections import Counter\nfrom decimal import Decimal\nimport hashlib\nimport json\nimport os\nfrom pathlib import Path, PurePosixPath\nimport re\nimport tarfile\nimport urllib.error\nimport urllib.parse\nimport urllib.request\nimport zipfile\n\n\ndef need(ok, reason):\n    if not ok:\n        raise AssertionError(\"original layout serialization recovery: \" + reason)\n\n\ndef identity(raw):\n    return dict(bytes=len(raw), sha256=hashlib.sha256(raw).hexdigest())\n\n\ndef normalized(value):\n    need(type(value) is str and value and \"\\0\" not in value, \"nonempty complete path text\")\n    parsed = PurePosixPath(value)\n    need(not parsed.is_absolute() and str(parsed) == value\n         and not any(part in (\"\", \".\", \"..\") for part in parsed.parts),\n         \"one normalized relative archive path\")\n    return parsed\n\n\nclass WholeStream:\n    def __init__(self, stream):\n        self.stream = stream\n        self.digest = hashlib.sha256()\n        self.size = 0\n\n    def read(self, count=-1):\n        value = self.stream.read(count)\n        self.digest.update(value)\n        self.size += len(value)\n        return value\n\n    def finish(self):\n        while self.read(1 << 20):\n            pass\n        return dict(bytes=self.size, sha256=self.digest.hexdigest())\n\n\ndef header_matches(info, row):\n    expected = normalized(row[\"path\"])\n    need(info.name.rstrip(\"/\") == str(expected) and info.mode == int(row[\"mode\"], 8)\n         and info.uid == row[\"uid\"] and info.gid == row[\"gid\"]\n         and not getattr(info, \"sparse\", None)\n         and set(info.pax_headers) <= {\"path\", \"linkpath\", \"mtime\"},\n         \"all original TAR names, modes, ownership and ordinary PAX metadata\")\n    timestamp = Decimal(info.pax_headers.get(\"mtime\", str(info.mtime))) * 1_000_000_000\n    need(timestamp == row[\"mtime_ns\"], \"every exact original nanosecond timestamp\")\n    if row[\"kind\"] == \"directory\":\n        need(info.type == tarfile.DIRTYPE and info.size == 0, \"exact empty directory header\")\n    elif row[\"kind\"] == \"symlink\":\n        need(info.type == tarfile.SYMTYPE and info.size == 0 and info.linkname == row[\"target\"],\n             \"entire symlink target and zero payload\")\n    elif \"hardlink_to\" in row:\n        need(info.type == tarfile.LNKTYPE and info.size == 0 and info.linkname == row[\"hardlink_to\"],\n             \"entire prior hardlink target and zero inline payload\")\n    else:\n        need(info.type == tarfile.REGTYPE and info.size == row[\"size\"],\n             \"complete regular-file extent from the original manifest\")\n\n\ndef parse_tar(archive, manifest, members, visitor=None):\n    seen = []\n    with archive.open(\"native-evidence.tar\", \"r\") as zipped:\n        stream = WholeStream(zipped)\n        with tarfile.open(fileobj=stream, mode=\"r|\") as tar:\n            for info in tar:\n                name = info.name.rstrip(\"/\")\n                need(len(seen) < len(members) and name == manifest[\"members\"][len(seen)][\"path\"],\n                     \"every TAR member appears once in its entire original order\")\n                row = members[name]\n                header_matches(info, row)\n                source = tar.extractfile(info) if row[\"kind\"] == \"file\" and \"hardlink_to\" not in row else None\n                digest, size = hashlib.sha256(), 0\n                sink = visitor(\"begin\", row, None) if visitor is not None else None\n                try:\n                    if source is not None:\n                        while block := source.read(1 << 20):\n                            digest.update(block)\n                            size += len(block)\n                            if sink is not None:\n                                sink.write(block)\n                        need(size == row[\"size\"] and digest.hexdigest() == row[\"sha256\"],\n                             \"every original ordinary file completely read and hashed through EOF\")\n                    if visitor is not None:\n                        visitor(\"end\", row, sink)\n                finally:\n                    if source is not None:\n                        source.close()\n                    if sink is not None:\n                        sink.close()\n                seen.append(name)\n        whole = stream.finish()\n    need(seen == list(members) and whole == dict(bytes=manifest[\"archive\"][\"size\"],\n                                               sha256=manifest[\"archive\"][\"sha256\"]),\n         \"entire TAR, all headers, padding, data and trailing bytes through ZIP CRC/EOF\")\n    return whole\n\n\ndef no_duplicate_keys(pairs):\n    result = {}\n    for key, value in pairs:\n        need(key not in result, \"no duplicate JSON keys\")\n        result[key] = value\n    return result\n\n\ndef parse_json(raw):\n    return json.loads(raw.decode(\"utf-8\"), object_pairs_hook=no_duplicate_keys,\n                      parse_constant=lambda value: (_ for _ in ()).throw(ValueError(value)))\n\n\ndef write_json(path, value):\n    path.write_text(json.dumps(value, indent=2, sort_keys=True) + \"\\n\", encoding=\"utf-8\")\n\n\nclass NoRedirect(urllib.request.HTTPRedirectHandler):\n    def redirect_request(self, request, fp, code, message, headers, target):\n        return None\n\n\ndef api_request(contract, suffix, token):\n    url = \"https://api.github.com/repos/\" + contract[\"repository\"] + suffix\n    request = urllib.request.Request(url, headers={\n        \"Authorization\": \"Bearer \" + token,\n        \"Accept\": \"application/vnd.github+json\",\n        \"X-GitHub-Api-Version\": \"2022-11-28\",\n        \"User-Agent\": \"HeptaTorch-original-layout-serialization-recovery\"})\n    return urllib.request.build_opener(NoRedirect).open(request, timeout=180)\n\n\ndef api_json(contract, suffix, token, destination):\n    with api_request(contract, suffix, token) as response:\n        need(response.status == 200, \"complete official metadata response\")\n        raw = response.read((32 << 20) + 1)\n        need(len(raw) <= 32 << 20 and not response.read(1), \"bounded whole metadata through EOF\")\n    destination.write_bytes(raw)\n    return parse_json(raw)\n\n\ndef download(contract, token, destination):\n    try:\n        response = api_request(contract, \"/actions/artifacts/\" + str(contract[\"artifact_id\"]) + \"/zip\", token)\n    except urllib.error.HTTPError as error:\n        need(error.code in (301, 302, 303, 307, 308), \"official artifact download redirect\")\n        target = error.headers.get(\"Location\", \"\")\n        error.close()\n        parsed = urllib.parse.urlsplit(target)\n        need(parsed.scheme == \"https\" and parsed.hostname and not parsed.username\n             and not parsed.password and not parsed.fragment, \"one authenticated HTTPS artifact redirect\")\n        # The API credential is deliberately absent from the signed storage request.\n        response = urllib.request.build_opener(NoRedirect).open(\n            urllib.request.Request(target, headers={\"User-Agent\": \"HeptaTorch-artifact-recovery\"}),\n            timeout=180)\n    digest, size = hashlib.sha256(), 0\n    with response, destination.open(\"xb\") as output:\n        need(response.status == 200, \"successful artifact bytes response\")\n        while block := response.read(1 << 20):\n            size += len(block)\n            need(size <= contract[\"zip\"][\"bytes\"], \"no bytes beyond the fixed original ZIP extent\")\n            digest.update(block)\n            output.write(block)\n    actual = dict(bytes=size, sha256=digest.hexdigest())\n    need(actual == contract[\"zip\"], \"all original ZIP bytes and fixed complete SHA-256 through EOF\")\n    return actual\n\n\ndef member_table(manifest, contract):\n    need(manifest[\"schema\"] == \"heptatorch-evidence-archive-v1\"\n         and manifest[\"qualification\"] == \"transport-only\"\n         and manifest[\"missing_inputs\"] == []\n         and set(manifest[\"source_roots\"]) == {\"runner-temp\", \"workspace\"},\n         \"complete original archive manifest and both original roots\")\n    need(manifest[\"archive\"][\"path\"] == \"native-evidence.tar\"\n         and manifest[\"archive\"][\"sha256\"] == contract[\"tar_sha256\"]\n         and type(manifest[\"archive\"][\"size\"]) is int\n         and 0 < manifest[\"archive\"][\"size\"] <= 8 << 30\n         and len(manifest[\"members\"]) == contract[\"members\"],\n         \"fixed complete original TAR identity and all members\")\n    members = {}\n    digest_pattern = re.compile(r\"[0-9a-f]{64}\\Z\")\n    for row in manifest[\"members\"]:\n        path = str(normalized(row[\"path\"]))\n        need(path not in members and normalized(path).parts[0] in manifest[\"source_roots\"],\n             \"unique original member below one original root\")\n        need(re.fullmatch(r\"[0-7]{4}\", row[\"mode\"]) is not None\n             and type(row[\"uid\"]) is int and type(row[\"gid\"]) is int\n             and type(row[\"mtime_ns\"]) is int, \"exact file mode and integer ownership/time\")\n        kind = row[\"kind\"]\n        need(kind in (\"directory\", \"symlink\", \"file\"), \"only original archive member types\")\n        if kind == \"file\":\n            need(type(row[\"size\"]) is int and row[\"size\"] >= 0\n                 and digest_pattern.fullmatch(row[\"sha256\"]) is not None,\n                 \"complete regular-file size and digest\")\n            if \"hardlink_to\" in row:\n                target = str(normalized(row[\"hardlink_to\"]))\n                need(target in members and members[target][\"kind\"] == \"file\"\n                     and members[target][\"sha256\"] == row[\"sha256\"]\n                     and members[target][\"size\"] == row[\"size\"],\n                     \"hardlink refers to an entire previously authenticated file\")\n        elif kind == \"symlink\":\n            need(type(row[\"target\"]) is str and \"\\0\" not in row[\"target\"]\n                 and hashlib.sha256(os.fsencode(row[\"target\"])).hexdigest() == row[\"target_sha256\"],\n                 \"entire symbolic target text and its digest without following it\")\n        members[path] = row\n    for path, expected in contract[\"source_pins\"].items():\n        need(path in members and members[path][\"kind\"] == \"file\"\n             and dict(bytes=members[path][\"size\"], sha256=members[path][\"sha256\"]) == expected,\n             \"whole source snapshot matches the independently fetched actual run head: \" + path)\n    selected = contract[\"rows_member\"]\n    need(selected in members and members[selected][\"kind\"] == \"file\",\n         \"one complete original Python observation stream\")\n    return members\n\n\nclass MultipleFiles:\n    def __init__(self, destinations):\n        self.streams = []\n        for destination in destinations:\n            destination.parent.mkdir(parents=True, exist_ok=True)\n            self.streams.append(destination.open(\"xb\"))\n\n    def write(self, block):\n        for stream in self.streams:\n            stream.write(block)\n\n    def close(self):\n        for stream in self.streams:\n            stream.close()\n\n\ndef complete_archive(zip_path, contract, output):\n    with zipfile.ZipFile(zip_path, \"r\") as archive:\n        infos = archive.infolist()\n        wanted = {\"native-evidence.tar\", \"manifest.json\", \"SHA256SUMS\"}\n        need(len(infos) == 3 and {info.filename for info in infos} == wanted\n             and all(info.orig_filename == info.filename and not info.is_dir()\n                     and not (info.flag_bits & 1) for info in infos),\n             \"the three complete original ZIP members, without duplicates or encrypted names\")\n        need(archive.getinfo(\"manifest.json\").file_size <= 256 << 20\n             and archive.getinfo(\"SHA256SUMS\").file_size <= 1024,\n             \"whole bounded original metadata members\")\n        manifest_raw, sums = archive.read(\"manifest.json\"), archive.read(\"SHA256SUMS\")\n        manifest = parse_json(manifest_raw)\n        members = member_table(manifest, contract)\n        need(sums == (contract[\"tar_sha256\"] + \"  native-evidence.tar\\n\"\n                      + hashlib.sha256(manifest_raw).hexdigest() + \"  manifest.json\\n\").encode(\"ascii\"),\n             \"both original exact checksum lines\")\n        need(archive.getinfo(\"native-evidence.tar\").file_size == manifest[\"archive\"][\"size\"],\n             \"ZIP records the entire original TAR extent\")\n        (output / \"original-manifest.json\").write_bytes(manifest_raw)\n        (output / \"original-SHA256SUMS\").write_bytes(sums)\n        destinations = {contract[\"rows_member\"]: output / \"complete-original-python-rows.jsonl\"}\n        for path in contract[\"source_pins\"]:\n            destinations[path] = output / \"original-sources\" / Path(path.removeprefix(\"workspace/\"))\n        by_terminal = {}\n        for path, destination in destinations.items():\n            terminal = path\n            while \"hardlink_to\" in members[terminal]:\n                terminal = members[terminal][\"hardlink_to\"]\n            by_terminal.setdefault(terminal, []).append(destination)\n        visited = []\n        def visitor(event, row, sink):\n            if event == \"begin\" and row[\"path\"] in by_terminal:\n                visited.append(row[\"path\"])\n                return MultipleFiles(by_terminal[row[\"path\"]])\n            return None\n        whole = parse_tar(archive, manifest, members, visitor)\n        need(set(visited) == set(by_terminal), \"every requested entire member was read\")\n    for path, destination in destinations.items():\n        raw = destination.read_bytes()\n        need(identity(raw) == dict(bytes=members[path][\"size\"], sha256=members[path][\"sha256\"]),\n             \"every independently materialized selected file rehashed in full\")\n    return dict(archive=whole, members=len(members), source_files=len(contract[\"source_pins\"]),\n                selected_files=len(destinations), selected_member=contract[\"rows_member\"],\n                selected_identity=dict(bytes=members[contract[\"rows_member\"]][\"size\"],\n                                       sha256=members[contract[\"rows_member\"]][\"sha256\"]),\n                all_regular_members_read_through_eof=True, all_links_checked_without_following=True,\n                zip_crc_and_whole_tar_through_eof=True,\n                manifest=identity(manifest_raw), checksums=identity(sums))\n\n\ndef serialization_rows(contract, output, archive_proof):\n    raw = (output / \"complete-original-python-rows.jsonl\").read_bytes()\n    need(identity(raw) == archive_proof[\"selected_identity\"] and raw.endswith(b\"\\n\"),\n         \"unchanged complete original line-delimited observation stream\")\n    lines = raw.splitlines(keepends=True)\n    need(len(lines) == contract[\"primary_rows\"] and all(line.endswith(b\"\\n\") for line in lines),\n         \"all 7043 primary observations with their original final newlines\")\n    selected, indices = [], set()\n    counts, pickle_counts = Counter(), Counter()\n    operations = {\"copy\", \"deepcopy\", \"copyreg_reduce\", \"reduce\", \"reduce_ex\", \"pickle_roundtrip\"}\n    for line_number, line in enumerate(lines, 1):\n        row = parse_json(line)\n        need(row[\"index\"] == row[\"request\"][\"index\"] and row[\"index\"] not in indices,\n             \"one unmodified primary row for every unique original request\")\n        indices.add(row[\"index\"])\n        operation, outcome = row[\"request\"][\"operation\"], row[\"outcome\"][\"kind\"]\n        counts[(operation, outcome)] += 1\n        if operation == \"pickle_roundtrip\":\n            pickle_counts[outcome] += 1\n        if operation in operations:\n            selected.append(dict(status=\"ORIGINAL_LAYOUT_SERIALIZATION_ROW\",\n                original_member=contract[\"rows_member\"], complete_source=identity(raw),\n                original_line_number=line_number, original_line=identity(line),\n                raw_json=line.decode(\"ascii\"), operation=operation, outcome=outcome))\n    need(sum(pickle_counts.values()) == contract[\"pickle_rows\"]\n         and dict(pickle_counts) == {\"returned\": contract[\"pickle_returned\"],\n                                    \"raised\": contract[\"pickle_raised\"]},\n         \"all 104 actual pickle results including every successful and failed outcome\")\n    with (output / \"complete-original-serialization-rows.jsonl\").open(\"xb\") as stream:\n        for row in selected:\n            stream.write((json.dumps(row, sort_keys=True, separators=(\",\", \":\")) + \"\\n\").encode(\"ascii\"))\n    result = dict(primary_rows=len(lines), serialization_rows=len(selected),\n                  pickle_rows=sum(pickle_counts.values()), pickle_outcomes=dict(pickle_counts),\n                  all_primary_operation_outcomes=[dict(operation=key[0], outcome=key[1], count=value)\n                      for key, value in sorted(counts.items())],\n                  complete_primary_stream=identity(raw),\n                  complete_serialization_stream=identity(\n                      (output / \"complete-original-serialization-rows.jsonl\").read_bytes()))\n    write_json(output / \"complete-row-census.json\", result)\n    # Only after the entire archive, all member hashes and the complete row census pass.\n    for row in selected:\n        print(json.dumps(row, sort_keys=True, separators=(\",\", \":\")), flush=True)\n    return result\n\n\ndef main():\n    parser = argparse.ArgumentParser()\n    parser.add_argument(\"--output\", type=Path, required=True)\n    parser.add_argument(\"--zip\", type=Path, required=True)\n    args = parser.parse_args()\n    contract_path = Path(__file__).with_name(\"source-contract.json\")\n    contract_raw = contract_path.read_bytes()\n    contract = parse_json(contract_raw)\n    output, zip_path = args.output.absolute(), args.zip.absolute()\n    need(not output.exists() and not zip_path.exists(), \"fresh diagnostic destinations\")\n    output.mkdir(parents=True)\n    zip_path.parent.mkdir(parents=True, exist_ok=True)\n    (output / \"source-contract.json\").write_bytes(contract_raw)\n    (output / \"reader-source.py\").write_bytes(Path(__file__).read_bytes())\n    token = os.environ.pop(\"GITHUB_TOKEN\")\n    run = api_json(contract, \"/actions/runs/\" + str(contract[\"run_id\"]), token,\n                   output / \"official-original-run.json\")\n    artifact = api_json(contract, \"/actions/artifacts/\" + str(contract[\"artifact_id\"]), token,\n                        output / \"official-original-artifact.json\")\n    need(run[\"id\"] == contract[\"run_id\"] and run[\"head_sha\"] == contract[\"run_head\"]\n         and run[\"path\"] == contract[\"workflow_path\"]\n         and run[\"status\"] == \"completed\" and run[\"conclusion\"] == \"success\",\n         \"the original actual successful reference workflow and exact commit\")\n    need(artifact[\"id\"] == contract[\"artifact_id\"] and not artifact[\"expired\"]\n         and artifact[\"size_in_bytes\"] == contract[\"zip\"][\"bytes\"]\n         and artifact[\"digest\"] == \"sha256:\" + contract[\"zip\"][\"sha256\"]\n         and artifact[\"workflow_run\"][\"id\"] == contract[\"run_id\"]\n         and artifact[\"workflow_run\"][\"head_sha\"] == contract[\"run_head\"],\n         \"official artifact metadata agrees with the complete fixed original ZIP identity\")\n    zip_proof = download(contract, token, zip_path)\n    del token\n    archive_proof = complete_archive(zip_path, contract, output)\n    write_json(output / \"complete-archive-readback.json\", archive_proof)\n    census = serialization_rows(contract, output, archive_proof)\n    result = dict(status=\"PASS_COMPLETE_ORIGINAL_LAYOUT_SERIALIZATION_ROWS_RECOVERED\",\n                  qualification=\"original-reference-observation-recovery-only\",\n                  original_run=contract[\"run_id\"], original_head=contract[\"run_head\"],\n                  artifact_id=contract[\"artifact_id\"], zip=zip_proof, archive=archive_proof,\n                  actual_rows=census, candidate_completion_credit=0,\n                  public_native_declarations_qualified=0,\n                  public_derivatives_qualified=0, public_subsystems_qualified=0)\n    write_json(output / \"recovery-result.json\", result)\n    print(json.dumps(result, sort_keys=True, separators=(\",\", \":\")), flush=True)\n\n\nif __name__ == \"__main__\":\n    main()\n"
+}
