@@ -8,7 +8,7 @@ import types
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
-LEDGER_SHA = "a7a605c77e07caebfa7b928e17da4ae03c4d415a2c921daedfab795967bbd652"
+LEDGER_SHA = "f5de32d3060565301fd74c8890e37507c67626d4b0e2c3dc8b939eb91271e00e"
 
 
 def need(ok, reason):
@@ -234,6 +234,20 @@ def check(inputs=None):
          and completion["all_original_function_bodies_preserved"]
          and not completion["numerical_predicates_modified"],
          "whole original entry preserved with only its missing command-line main guard appended")
+    repair = ledger["authored_reference_reader_repair"]
+    repaired_reader = read(ROOT / repair["path"], repair["derived"])
+    need(repair["path"] == "tests/rankn_int32_reduction_v1/reference_reader.py"
+         and repair["original_ref"] == "259320b25fafa590ac21b6fbd978164d9c678c05"
+         and repair["original"] == dict(bytes=7525, sha256="5dd2d16cac51c1c625d73d0502f7b5e7c4f1abb2c2603abdb873c09f2a7c25a4")
+         and repair["complete_original_source_inverse"]
+         and repair["original_reference_numeric_Owner_and_process_predicates_preserved"]
+         and repair["request_loop_unchanged"]
+         and repair["filename_census_binding_separated_from_request_loop"],
+         "explicit full-source repair of the observed reference filename binding")
+    original_reader = transform(repaired_reader, [
+        dict(before=item["after"], after=item["before"], count=item["count"])
+        for item in reversed(repair["edits"])])
+    reference_reader_inverse = verify_derivation(original_reader, repaired_reader, repair)
     observer = ledger["observer"]
     observer_inverse = verify_derivation(read(ROOT / observer["original_path"], observer["original"]),
         read(ROOT / observer["path"], observer["derived"]), observer)
@@ -253,6 +267,7 @@ def check(inputs=None):
         complete_inputs=records, populations=ledger["populations"],
         original_protocol_Owner_resource_reader_controls_preserved=True,
         complete_entrypoint_source_inverse=completion,
+        complete_reference_reader_source_inverse=reference_reader_inverse,
         numerical_qualification_transferred=False, native_executed=False, actual_Torch_executed=False)
 
 

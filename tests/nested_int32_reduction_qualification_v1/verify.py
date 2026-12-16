@@ -11,8 +11,8 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 BINDING = ROOT / "tests/nested_options_int32_triangle_reduction_v1/binding.py"
 BINDING_SHA = "ba6947715734df196300d654b63801c7897241ef1706ba8ca9b35980c64dac10"
-CHECK_SHA = "f85b77d158580ef8bab6d3bdfa163b3e8e8957517aa51ccf4ab033e76660aaf4"
-REDUCTION_EXECUTE_SHA = "506da4337130276d20a820c6ca871f65cbbacccb22f265c4d6b51e5477bcde15"
+CHECK_SHA = "33a3ca2aa96526c81ed8a50aedc4ab75dca91f80efddf17a0f1fa5e6ff4f5fc0"
+REDUCTION_EXECUTE_SHA = "6f551b5b290e5d6dc7ca19239307981ce8d90409439ec636939a266dc4b9ccaf"
 
 
 def need(ok, reason):

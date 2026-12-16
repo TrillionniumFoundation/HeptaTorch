@@ -34,9 +34,9 @@ def fact(path):
 
 def read(directory):
     directory = Path(directory).resolve(strict=True)
-    expected = {"observations.jsonl", "unsupported.json", "maps-before.txt", "maps-after.txt",
+    expected_files = {"observations.jsonl", "unsupported.json", "maps-before.txt", "maps-after.txt",
                 "report.json", "process.json", "process.stdout", "process.stderr"}
-    need({p.name for p in directory.iterdir()} == expected
+    need({p.name for p in directory.iterdir()} == expected_files
          and all(p.is_file() and not p.is_symlink() for p in directory.iterdir()), "complete original reference file census")
     report = json.loads((directory / "report.json").read_text())
     receipt = json.loads((directory / "process.json").read_text())
@@ -118,5 +118,5 @@ def read(directory):
          "all 39 actual rejected Torch overloads")
     need((success, empty, invalid) == (321811, 3464, 2060), "complete independently validated fresh matrix")
     return rows, report, oracle, dict(
-        files={name: fact(directory / name) for name in sorted(expected)}, process=receipt,
+        files={name: fact(directory / name) for name in sorted(expected_files)}, process=receipt,
         unsupported_overloads=overloads, full_matrix_validated=True, native_executed=False)
