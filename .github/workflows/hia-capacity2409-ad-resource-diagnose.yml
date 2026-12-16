@@ -1,0 +1,68 @@
+name: Diagnose exact capacity2409 AD resource query failure
+on:
+  push:
+    branches:
+      - main
+      - hia/continuation-20261215
+    paths:
+      - .github/workflows/hia-capacity2409-ad-resource-diagnose.yml
+      - tools/diagnostics/capacity2409_ad_resource49677131068.py
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: hia-capacity2409-ad-resource-diagnostic-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  inspect-exact-resource-failure:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Check out the exact artifact and resource inspector
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+          filter: blob:none
+          sparse-checkout: |
+            tools/diagnostics
+            .github/workflows
+
+      - name: Verify complete diagnostic producer and syntax
+        run: |
+          set -euo pipefail
+          python3.12 -I -S -B - <<'PY'
+          import hashlib
+          from pathlib import Path
+          path = Path("tools/diagnostics/capacity2409_ad_resource49677131068.py")
+          raw = path.read_bytes()
+          assert hashlib.sha256(raw).hexdigest() == "17ec73f96e3cb8af14cb78512a2572277bb8eb94db4b8d0f0a5ae9b394fba01e"
+          compile(raw, str(path), "exec", dont_inherit=True, optimize=0)
+          print("PASS_COMPLETE_EXACT_RESOURCE_DIAGNOSTIC_PRODUCER")
+          PY
+
+      - name: Read exact failed artifact and trace all original20/128MiB AD calls
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python3.12 -I -S -B tools/diagnostics/capacity2409_ad_resource49677131068.py --output "$RUNNER_TEMP/hia-capacity2409-ad-resource-diagnostic"
+
+      - name: Preserve exact failed AD evidence and both original-budget observations
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: hia-capacity2409-ad-resource-diagnostic-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/hia-capacity2409-ad-resource-diagnostic/selected
+          if-no-files-found: error
+          compression-level: 6
+          retention-days: 14
+
+      - name: Record exact diagnostic scope
+        if: success()
+        run: |
+          printf '%s\n' 'Read exact failed run49677131068 / artifact16944234535 and original capacity2409 source/ELF. All906 original numerical inputs and their complete raw replay passed; the resource gate failed at no-partial-gradients (actual3, expected0), and remains failed. This diagnostic runs all twelve original AD resource cases with their unchanged six20MiB and six128MiB limits, numerical, Owner and transport predicates. Complete proc and physical Owner snapshots bracket every call. Two separately named fresh-process controls omit failed requests, with or without the medium graph. They diagnose allocation pressure and do not qualify the runtime.' >> "$GITHUB_STEP_SUMMARY"
