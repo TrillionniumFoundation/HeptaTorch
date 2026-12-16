@@ -1,0 +1,74 @@
+name: Read exact current2440 source from successful retained diagnostic
+on:
+  push:
+    branches:
+      - main
+      - hia/continuation-20261215
+    paths:
+      - tools/diagnostics/current2440_source16987184230.py
+      - .github/workflows/hia-current2440-source-extraction.yml
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: hia-current2440-source-extraction-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  read-current-source:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Sparse checkout the current read-only source extractor
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /tools/diagnostics/current2440_source16987184230.py
+            /.github/workflows/hia-current2440-source-extraction.yml
+      - name: Verify every reader source byte before reading the artifact
+        run: |
+          set -euo pipefail
+          python3.12 -I -S -B - <<'PY'
+          import ast, hashlib
+          from pathlib import Path
+          path = Path("tools/diagnostics/current2440_source16987184230.py")
+          raw = path.read_bytes()
+          assert len(raw) == 22767 and hashlib.sha256(raw).hexdigest() == "05e8b9152dbe59a98978db4bc261efd785bf580ee38cc7ec987db75039fe5cb3"
+          ast.parse(raw, filename=str(path))
+          print("PASS_COMPLETE_CURRENT2440_SOURCE_EXTRACTOR_BYTES")
+          PY
+      - name: Download the exact successful diagnostic and all official identities
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          source_readback="$RUNNER_TEMP/hia-current2440-source-readback"
+          mkdir -p "$source_readback"
+          gh api repos/TrillionniumFoundation/HeptaTorch/actions/artifacts/16987184230 > "$source_readback/official-artifact.json"
+          gh api repos/TrillionniumFoundation/HeptaTorch/actions/runs/49776797928 > "$source_readback/official-run.json"
+          gh api repos/TrillionniumFoundation/HeptaTorch/actions/runs/49776797928/jobs > "$source_readback/official-jobs.json"
+          gh api repos/TrillionniumFoundation/HeptaTorch/actions/artifacts/16987184230/zip > "$source_readback/diagnostic.zip"
+      - name: Verify all sixty retained files and export every actual source byte
+        run: |
+          set -euo pipefail
+          source_readback="$RUNNER_TEMP/hia-current2440-source-readback"
+          python3.12 -I -S -B tools/diagnostics/current2440_source16987184230.py --zip "$source_readback/diagnostic.zip" --metadata "$source_readback/official-artifact.json" --run "$source_readback/official-run.json" --jobs "$source_readback/official-jobs.json" --output "$source_readback/readback"
+      - name: Retain complete source and current audit inputs without executing retained code
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: current2440-source-inputs-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/hia-current2440-source-readback/readback
+            ${{ runner.temp }}/hia-current2440-source-readback/official-artifact.json
+            ${{ runner.temp }}/hia-current2440-source-readback/official-run.json
+            ${{ runner.temp }}/hia-current2440-source-readback/official-jobs.json
+          if-no-files-found: error
+          compression-level: 6
+          retention-days: 14
