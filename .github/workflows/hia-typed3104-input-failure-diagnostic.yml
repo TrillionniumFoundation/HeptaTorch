@@ -1,0 +1,270 @@
+name: Decode complete saved typed3104 input leaf failure
+on:
+  push:
+    branches:
+      - main
+      - hia/continuation-20261215
+    paths:
+      - .github/workflows/hia-typed3104-input-failure-diagnostic.yml
+      - tools/diagnostics/typed3104_input49804650246.py
+      - reports/typed3104_input49804650246/source-inverses.json
+      - reports/typed3104_input49804650246/download-source.json
+      - reports/typed3104_input49804650246/workflow-contract.json
+      - reports/typed3104_input49804650246/README.md
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: hia-typed3104-input-failure-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  complete-saved-data:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      PYTHONDONTWRITEBYTECODE: "1"
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Check out complete current diagnostic and fixed original source
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /.github/workflows/hia-typed3104-input-failure-diagnostic.yml
+            /tools/diagnostics/typed3104_input49804650246.py
+            /tools/diagnostics/typed3104_page49744537836.py
+            /tests/public_dtype_sysv_v1/reference.py
+            /reports/typed3104_input49804650246/
+
+      - name: Verify complete source inverses and original failed job provenance
+        run: |
+          set -euo pipefail
+          python3.12 -I -S -B - <<'PY'
+          import ast, hashlib, importlib.util, json, os, stat, sys
+          from pathlib import Path
+          pins = {"tools/diagnostics/typed3104_input49804650246.py":{"bytes":51723,"sha256":"0e9437110b244b06bbbb2bc5c44cfcb52ec458e4c1d01da70732e4858c09384a"},"reports/typed3104_input49804650246/source-inverses.json":{"bytes":84207,"sha256":"2dac148ff43cbddf2033ebd004fe9be4bdb51fd060116053406bd54768a092a5"},"reports/typed3104_input49804650246/download-source.json":{"bytes":1470,"sha256":"6f1ec2cab139e86bddd72616ad23c657d204e9f9e174e387077904f9174d4fe1"},"reports/typed3104_input49804650246/job153445443070.log":{"bytes":393135,"sha256":"366d3d994272badacb6e2dbeafb5bdf8f650867519ea2911660cfeb68adfee62"},"reports/typed3104_input49804650246/run.json":{"bytes":15101,"sha256":"2d60feaedf84a27cdd856506e8ff6f9b65d506e99e686eda90e24031b8023eb7"},"reports/typed3104_input49804650246/jobs.json":{"bytes":5469,"sha256":"b28e2ed4dfdd64eee6758e656c36acdc8fff145b274b53573a7f98beb7dfd239"},"reports/typed3104_input49804650246/artifacts.json":{"bytes":903,"sha256":"b96f9a08e8c79608996ac720abde3e92e3e62c69cd6ff191e32887bcedba115f"},"reports/typed3104_input49804650246/README.md":{"bytes":3174,"sha256":"4d8facc53fe6371b88c51ad1895d45db6639f0525e11b08608d6492d9436eadc"},"tools/diagnostics/typed3104_page49744537836.py":{"bytes":50602,"sha256":"5df65b628779c179ff8c3c12a5a9d791f468aaf80094f3ba9316eb3d3589de48"},"tests/public_dtype_sysv_v1/reference.py":{"bytes":25160,"sha256":"32dfe59f514d14982ba6b73a1d66edbfc2b8db86e5015b8f6d05aa26164712c5"}}
+          def identity(raw):
+              return dict(bytes=len(raw), sha256=hashlib.sha256(raw).hexdigest())
+          originals = {}
+          for name, expected in pins.items():
+              path = Path(name)
+              before = path.lstat()
+              assert stat.S_ISREG(before.st_mode), name
+              raw = path.read_bytes()
+              assert identity(raw) == expected and path.read_bytes() == raw, name
+              originals[name] = raw
+              if name.endswith(".py"):
+                  ast.parse(raw, filename=name)
+                  compile(raw, name, "exec", dont_inherit=True, optimize=0)
+          workflow = Path(".github/workflows/hia-typed3104-input-failure-diagnostic.yml")
+          contract_path = Path("reports/typed3104_input49804650246/workflow-contract.json")
+          contract_raw = contract_path.read_bytes()
+          contract = json.loads(contract_raw)
+          assert contract["schema"] == "heptatorch.typed3104.input-failure.workflow-contract.v1"
+          assert contract["workflow"] == identity(workflow.read_bytes())
+          assert contract["fixed_source_pins"] == pins
+          assert contract["permissions"] == {"contents":"read","actions":"read"}
+          assert contract["native_executed"] is contract["archived_code_executed"] is False
+          report_root = Path("reports/typed3104_input49804650246")
+          run = json.loads(originals[str(report_root / "run.json")])
+          jobs = json.loads(originals[str(report_root / "jobs.json")])
+          artifacts = json.loads(originals[str(report_root / "artifacts.json")])
+          assert run["id"] == 49804650246 and run["status"] == "completed" and run["conclusion"] == "failure"
+          assert run["head_sha"] == "6ab21f1f335e43ba27e36dd1dc3d230d1fc77d45"
+          assert len(jobs["jobs"]) == 1 and jobs["jobs"][0]["id"] == 153445443070
+          assert jobs["jobs"][0]["conclusion"] == "failure"
+          assert len(artifacts["artifacts"]) == 1
+          artifact = artifacts["artifacts"][0]
+          assert artifact["id"] == 17018306704 and artifact["size_in_bytes"] == 3252896883
+          assert artifact["digest"] == "sha256:d9401cf9f8d62b60dd77f1f7c0b37964b53d17bdf7889ed908246180735b05a4"
+          assert artifact["workflow_run"]["id"] == run["id"] and artifact["workflow_run"]["head_sha"] == run["head_sha"]
+          log = originals[str(report_root / "job153445443070.log")]
+          assert b"ValueError: one real input becomes the same public requires-grad leaf" in log
+          path = Path("tools/diagnostics/typed3104_input49804650246.py").resolve()
+          raw = originals[path.relative_to(Path.cwd()).as_posix()]
+          spec = importlib.util.spec_from_file_location("complete_saved_typed3104_input_diagnostic", path)
+          diagnostic = importlib.util.module_from_spec(spec)
+          exec(compile(raw, str(path), "exec", dont_inherit=True, optimize=0), diagnostic.__dict__)
+          proof = diagnostic.validate_inheritance()
+          assert proof["complete_original_archive_reader_retained"]
+          assert len(proof["unchanged_complete_helpers"]) == 14
+          assert not any(name == "torch" or name.startswith("torch.") for name in sys.modules)
+          root = Path(os.environ["RUNNER_TEMP"]) / "hia-typed3104-input49804650246"
+          root.mkdir(parents=True, exist_ok=False)
+          originals[str(workflow)] = workflow.read_bytes()
+          originals[str(contract_path)] = contract_raw
+          for name, raw in originals.items():
+              target = root / "current-source" / name
+              target.parent.mkdir(parents=True, exist_ok=True)
+              target.write_bytes(raw)
+              assert target.read_bytes() == raw and Path(name).read_bytes() == raw
+          (root / "source-preflight.json").write_text(json.dumps(dict(
+              schema="heptatorch.typed3104.input-failure.source-preflight.v1",
+              status="PASS_COMPLETE_CURRENT_DIAGNOSTIC_SOURCE_AND_ORIGINAL_FAILURE",
+              complete_source_proof=proof, fixed_source_pins=pins,
+              workflow=identity(workflow.read_bytes()), workflow_contract=identity(contract_raw),
+              original_run=49804650246, original_job=153445443070,
+              original_conclusion="failure", archived_code_executed=False,
+              native_executed=False, Torch_executed=False), sort_keys=True) + "\n")
+          print(json.dumps(dict(status="PASS_COMPLETE_CURRENT_DIAGNOSTIC_SOURCE_AND_ORIGINAL_FAILURE",
+              whole_source_inverse=True, unchanged_helpers=14, source_pins=len(pins),
+              original_conclusion="failure", native_executed=False), sort_keys=True))
+          PY
+
+      - name: Download only the complete exact fixed failed artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python3.12 -I -S -B - <<'PY'
+          import ast, hashlib, importlib.util, json, os
+          from pathlib import Path
+          def identity(raw):
+              return dict(bytes=len(raw), sha256=hashlib.sha256(raw).hexdigest())
+          ledger_path = Path("reports/typed3104_input49804650246/download-source.json")
+          ledger_raw = ledger_path.read_bytes()
+          ledger = json.loads(ledger_raw)
+          assert ledger["schema"] == "heptatorch.typed3104.input-failure.download-source.v1"
+          path = Path(ledger["original_path"]).resolve()
+          original = path.read_bytes()
+          assert identity(original) == ledger["original"]
+          derived = original
+          positions = []
+          for edit in ledger["edits"]:
+              before, after = edit["before"].encode(), edit["after"].encode()
+              assert edit["count"] == 1 and derived.count(before) == 1
+              at = derived.index(before)
+              positions.append(at)
+              derived = derived[:at] + after + derived[at + len(before):]
+          assert identity(derived) == ledger["derived"]
+          positioned, global_reverse = derived, derived
+          for edit, at in reversed(list(zip(ledger["edits"], positions))):
+              before, after = edit["before"].encode(), edit["after"].encode()
+              assert positioned[at:at + len(after)] == after and global_reverse.count(after) == 1
+              positioned = positioned[:at] + before + positioned[at + len(after):]
+              global_reverse = global_reverse.replace(after, before)
+          assert positioned == global_reverse == original
+          def definition(raw):
+              tree = ast.parse(raw)
+              matches = [node for node in tree.body if isinstance(node, ast.FunctionDef) and node.name == "download"]
+              assert len(matches) == 1
+              node = matches[0]
+              return b"".join(raw.splitlines(keepends=True)[node.lineno - 1:node.end_lineno])
+          assert definition(original) == definition(derived)
+          assert identity(definition(derived)) == ledger["complete_original_download_function"]
+          spec = importlib.util.spec_from_file_location("fixed_typed3104_artifact_download_only", path)
+          helper = importlib.util.module_from_spec(spec)
+          exec(compile(derived, str(path), "exec", dont_inherit=True, optimize=0), helper.__dict__)
+          assert helper.ARTIFACT == ledger["archive"]
+          root = Path(os.environ["RUNNER_TEMP"]) / "hia-typed3104-input49804650246"
+          directory = root / "download"
+          directory.mkdir(exist_ok=False)
+          metadata = helper.download(directory)
+          assert path.read_bytes() == original and ledger_path.read_bytes() == ledger_raw
+          proof = dict(schema=ledger["schema"], original=ledger["original"], derived=ledger["derived"],
+              complete_original_download_function=ledger["complete_original_download_function"],
+              complete_module_forward_and_inverse=True, only_download_invoked=True,
+              original_qualifier_not_invoked=True, downloaded_artifact=metadata,
+              archived_code_executed=False, native_executed=False, Torch_executed=False)
+          (root / "download-source-proof.json").write_text(json.dumps(proof, sort_keys=True) + "\n")
+          print(json.dumps(dict(status="PASS_COMPLETE_FIXED_FAILED_ARTIFACT_DOWNLOAD",
+              artifact_id=metadata["id"], bytes=metadata["size_in_bytes"], digest=metadata["digest"],
+              original_failed_run=49804650246, only_download_invoked=True), sort_keys=True))
+          PY
+
+      - name: Read every original archive byte and decode the complete actual failed input frame
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/hia-typed3104-input49804650246"
+          python3.12 -I -S -B tools/diagnostics/typed3104_input49804650246.py \
+            --zip "$root/download/artifact.zip" --metadata "$root/download/artifact-metadata.json" \
+            --output "$root/inspection"
+
+      - name: Require exact saved failure readback without reclassifying the original run
+        run: |
+          set -euo pipefail
+          python3.12 -I -S -B - <<'PY'
+          import hashlib, json, os
+          from pathlib import Path
+          root = Path(os.environ["RUNNER_TEMP"]) / "hia-typed3104-input49804650246"
+          report = json.loads((root / "inspection/diagnosis.json").read_bytes())
+          failed = json.loads((root / "inspection/failed-input-frame.json").read_bytes())
+          assert report["schema"] == "heptatorch.typed3104.input-leaf-original-diagnostic.v1"
+          assert report["status"] == "PASS_COMPLETE_ORIGINAL_TYPED3104_INPUT_REPLY_FAILURE_READBACK"
+          assert report["original_status"] == "FAIL_NATIVE_ACQUIRE2440_TYPED_TRIANGLE3104"
+          assert report["original_failure"] == "one real input becomes the same public requires-grad leaf"
+          assert report["full_original_members"] == 67303 and report["actual_functions"] == 2440
+          assert report["all3104_actual_reference_rows_read"] is True
+          assert report["actual_reference_backwards"] == 24832 and report["actual_reference_phases"] == 49664
+          assert report["exact_failed_input"] == failed and failed["original_predicate_result"] is False
+          assert report["original_public_leaf_predicate_preserved"] is report["original_FAILURE_preserved"] is True
+          assert report["before_allocation_owner_not_relabelled_as_after_creation"] is True
+          assert report["original_failure_relabelled"] is report["retained_code_imported"] is False
+          assert report["retained_code_executed"] is report["native_executed"] is report["Torch_imported"] is False
+          assert report["numerical_qualification_granted"] is report["full_pytorch_rewrite_complete"] is False
+          for name, key in (("failed-input-request.bin","complete_request"),("failed-input-response.bin","complete_response")):
+              raw = (root / "inspection" / name).read_bytes()
+              assert dict(bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest()) == failed["original_complete_frame"][key]
+          print(json.dumps(dict(status=report["status"], original_status=report["original_status"],
+              completed_native_cases=report["completed_native_cases"], failure_case=report["failure_case"],
+              failure_frame=failed["frame"], actual_predicates=failed["actual_predicates"],
+              actual_input_token=failed["actual_input_token"], actual_requires_grad_value=failed["actual_requires_grad_value"],
+              actual_reply_payload_bytes=failed["actual_reply_payload_bytes"],
+              numerical_qualification_granted=False, native_executed=False), sort_keys=True))
+          PY
+
+      - name: Preserve the complete original ZIP and every decoded source and data byte
+        id: evidence
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: typed3104-input49804650246-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/hia-typed3104-input49804650246
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
+
+      - name: Retry a failed complete evidence upload once
+        id: evidence-retry
+        if: ${{ always() && steps.evidence.outcome == 'failure' }}
+        continue-on-error: true
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: typed3104-input49804650246-${{ github.run_id }}-${{ github.run_attempt }}-retry
+          path: ${{ runner.temp }}/hia-typed3104-input49804650246
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
+
+      - name: Require a finalized complete evidence artifact
+        if: always()
+        env:
+          PRIMARY_OUTCOME: ${{ steps.evidence.outcome }}
+          PRIMARY_ID: ${{ steps.evidence.outputs.artifact-id }}
+          PRIMARY_DIGEST: ${{ steps.evidence.outputs.artifact-digest }}
+          RETRY_OUTCOME: ${{ steps.evidence-retry.outcome }}
+          RETRY_ID: ${{ steps.evidence-retry.outputs.artifact-id }}
+          RETRY_DIGEST: ${{ steps.evidence-retry.outputs.artifact-digest }}
+        run: |
+          set -euo pipefail
+          if [[ "$PRIMARY_OUTCOME" == success && "$PRIMARY_ID" =~ ^[1-9][0-9]*$ && "$PRIMARY_DIGEST" =~ ^[0-9a-f]{64}$ ]]; then
+            artifact_id="$PRIMARY_ID"
+            artifact_digest="$PRIMARY_DIGEST"
+          elif [[ "$RETRY_OUTCOME" == success && "$RETRY_ID" =~ ^[1-9][0-9]*$ && "$RETRY_DIGEST" =~ ^[0-9a-f]{64}$ ]]; then
+            artifact_id="$RETRY_ID"
+            artifact_digest="$RETRY_DIGEST"
+          else
+            printf 'The complete saved-data diagnostic lacks a finalized artifact identity.\n' >&2
+            exit 1
+          fi
+          printf 'Complete saved typed3104 input diagnostic: artifact %s, SHA-256 %s. Original run49804650246 remains failed; no new native or Torch qualification.\n' "$artifact_id" "$artifact_digest" >> "$GITHUB_STEP_SUMMARY"
