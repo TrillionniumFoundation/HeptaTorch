@@ -208,9 +208,33 @@ every raw block hash and each complete Owner hash. The 16,363 observations cover
 11,572,347,440 cumulative raw Owner bytes. This is complete stored-byte integrity
 readback, without a claim of a second independent numerical semantic replay.
 
-The complete checkpoint is being packaged as
-`HeptaTorch_LogicalBinary2544_CompleteCheckpoint_20261216.tar.gz`.
-Raw execution, actual reference, both cold builds, source proofs, original
-preflight and auxiliary receipt refusals, and both resource-producer revisions
-remain retained until complete PAX/readback and Library persistence finish.
-Public receipts will contain archive identities without private Library IDs.
+The complete checkpoint and its independent index are saved in the private
+Library. Public receipts identify their exact contents without exposing private
+Library IDs:
+
+| File | Bytes | SHA256 |
+| --- | ---: | --- |
+| `HeptaTorch_LogicalBinary2544_CompleteCheckpoint_20261216.tar.gz` | 73,296,812 | `84842c9870ddee41e46e945151cc0d25f44e88ce23a40c60c35d3d4ac3475400` |
+| `HeptaTorch_LogicalBinary2544_CompleteCheckpoint_20261216_Index.zip` | 3,469,933 | `8d3a7865c9be41b24f14fc946f4810f92ab9c08983030cd089941595e619de63` |
+
+The PAX checkpoint contains all 32,871 files and 321 directories in its recorded
+source roots, totaling 318,557,823 original file bytes. It includes the complete
+native raw execution, actual reference, both cold builds, all 152 cumulative
+build inputs, source proofs, original preflight and auxiliary receipt refusals,
+both resource-producer revisions, and all three independent root readback
+attempts. The first two root attempts retain their original auxiliary wiring
+failures; the final attempt checked all 82 sessions and the complete reference,
+wire and Owner bytes successfully.
+
+Every archive member's bytes, mode and identity were checked, together with the
+complete member census, single gzip member, CRC and EOF. Library creation
+acknowledgements, every returned xattr, the saved file IDs, and the full archive
+and index hashes were then checked again. A second complete archive and original
+source-tree readback passed before any cache was removed.
+
+Only the closed native raw directory and the local archive cache were retired
+after persistence. All original reports, inputs, cases, 60 captured producers
+and outer process streams remain in a separate 67-file local copy. The complete
+actual reference, both native builds, index, manifests and persistence receipts
+remain available locally. This cache retirement does not change the recorded
+qualification or any frozen production or test source.
