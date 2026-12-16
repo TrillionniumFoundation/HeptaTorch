@@ -1,0 +1,36 @@
+"""Read the complete actual original188 reference in its own actual-parent module namespace."""
+import argparse,hashlib,importlib.util,json,sys
+from pathlib import Path
+def need(ok,message):
+    if not ok:raise ValueError(message)
+def identity(raw):return dict(bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest())
+def main():
+    p=argparse.ArgumentParser(allow_abbrev=False)
+    p.add_argument('--admission-config',type=Path,required=True)
+    p.add_argument('--reference',type=Path,required=True)
+    p.add_argument('--execution',type=Path,required=True)
+    p.add_argument('--output',type=Path,required=True)
+    a=p.parse_args()
+    need(__debug__ and sys.flags.isolated and sys.flags.no_site and sys.flags.dont_write_bytecode,'isolated original188 reader')
+    cfg=json.loads(a.admission_config.read_bytes())
+    package=Path(cfg['repository'])/'tests/f64_view_unified2629_v1'
+    path=package/'entry.py';spec=importlib.util.spec_from_file_location('strict_actual_parent_entry',path)
+    entry=importlib.util.module_from_spec(spec);spec.loader.exec_module(entry)
+    profile,driver,proof=entry.install(a.admission_config)
+    inputs=driver.Inputs();profile.bind_producers(inputs.bind)
+    inputs.bind(Path(__file__).resolve());inputs.bind(Path(sys.executable).resolve())
+    from f64_view.evidence import read_reference
+    reference=read_reference(a.reference,a.execution,inputs)
+    need(reference['strict_reference_qualified'] is True,'complete original188 strict reader accepted')
+    inputs.recheck()
+    value=dict(schema='heptatorch.public192.actual-parent-reference-read.v1',
+        status='PASS_COMPLETE_ORIGINAL188_ACTUAL_PARENT_READ',
+        report=reference['report'],report_sha256=reference['report_sha256'],custody=reference['custody'],
+        strict_reference_qualified=True,root=str(reference['root']),execution=str(reference['execution']),
+        inputs=inputs.records,actual_parent_profile=str(a.admission_config.resolve()),
+        whole_source_inverse=proof,all_inputs_unchanged=True,
+        native_executed=False,Torch_executed=False)
+    raw=(json.dumps(value,indent=2,sort_keys=True,allow_nan=False)+'\n').encode()
+    with a.output.open('xb') as f:f.write(raw)
+    print(json.dumps(dict(status=value['status'],reference_cases=188,complete_files=len(inputs.records),output=identity(raw))))
+if __name__=='__main__':main()
