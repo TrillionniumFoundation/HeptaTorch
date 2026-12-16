@@ -88,3 +88,21 @@ The checked candidate includes all 268 blocks in the thirteen new or replaced fu
 The source ledger records all 486 complete per-function edits and their forward, positional-inverse, and global-literal-inverse replay, plus the complete two-edit aggregate transformation and both whole-file inverses. All 51 direct boundary callees remain byte-identical. All 676 complete transitive dependencies in the affected backward closure remain available. Both complete support files are unchanged.
 
 These checks were performed on complete source strings in JavaScript. Python execution, native compilation/linking, compiler stack/resource acceptance, the complete 720-case numerical rerun, and actual four-mode native/reference comparison remain pending. Any future qualification must retain the original full case denominators, original Owner/publication predicates, exact complete artifact custody, and declared process budgets. No ancestral PASS is transferred to this candidate.
+
+## Two independent native builds
+
+The additive `build.py` driver runs the complete constructor again, partitions the resulting aggregate with the unchanged 1,317-era portable partitioner, and invokes the complete image16 portable builder twice in separate fresh directories. It uses the same pinned native compiler, linker, parameter/object limits, per-tool 120-second timeout, and native stack inspector as the existing complete-runtime route.
+
+```sh
+python3.12 -I -S -B tools/current_runtime/f32_factory_explicit_modes_v1/build.py \
+  --parent reports/f32_factory_explicit_modes_v1/original2440.hepta \
+  --compiler /absolute/path/to/stack-module-compiler \
+  --linker /absolute/path/to/generator-session-linker-image16 \
+  --output /absolute/path/to/fresh-application
+```
+
+Each build compiles all 44 objects and links its own executable. The driver compares every byte of both sets of 44 objects and both final executables, retains both complete original build reports, and rechecks all bound source/tool inputs and their saved copies. Source construction and partitioning each have a 600-second outer budget; each complete cold build has 7,200 seconds. The original native subprocess limit remains 120 seconds per invocation.
+
+The workflow `hia-f32-factory-explicit-modes.yml` rebuilds the exact fixed toolchain, performs those two builds, and stores a complete TAR with an independently reread byte/mode/member inventory. Its source preflight checks all 15 fixed source inputs before bootstrapping. Its own construction does not execute the resulting runtime or Torch. A successful build report therefore cannot resolve the outstanding 720-case or four-mode numerical obligations.
+
+The initial builder review identified two missing outer snapshots for the linker lock and stack inspector. The final driver includes both complete pinned files. The independent review is `reports/f32_factory_explicit_modes_v1/cold-builder-peer-review.json`.
