@@ -21,14 +21,16 @@ def main():
  parser=argparse.ArgumentParser(description=__doc__,allow_abbrev=False)
  for name in ("repository","build-report","private-prefix","copied-manifest","output"):
   parser.add_argument("--"+name,type=Path,required=True)
+ parser.add_argument("--build-repository",type=Path,required=True)
  args=parser.parse_args()
  base.need(__debug__ and sys.flags.isolated and sys.flags.no_site and sys.flags.dont_write_bytecode,
   "all original assertions with isolated host imports")
  repo,paired,prefix,manifest=(p.resolve(strict=True) for p in
   (args.repository,args.build_report,args.private_prefix,args.copied_manifest))
+ builder=args.build_repository.resolve(strict=True)
  out=args.output.absolute()
  base.need(not out.exists() and all(not out.is_relative_to(p) and not p.is_relative_to(out)
-  for p in (repo,paired.parent,prefix)),"fresh outputs outside all complete inputs")
+  for p in (repo,builder,paired.parent,prefix)),"fresh outputs outside all complete inputs")
  out.mkdir(parents=True,exist_ok=False)
  for name in ("producers","derivations","processes"):(out/name).mkdir()
  binding_path=repo/"tests/current_runtime_original35/binding.py"
@@ -46,7 +48,7 @@ def main():
    producers[str(path)]=base.identity(raw);copy=out/"producers"/name
    with copy.open("xb") as stream:stream.write(raw)
    base.need(inputs.bind(copy)==raw,"whole original producer snapshot")
-  for name in ("entry.py","read.py","run.py","README.md","read-source-inverse.json","original-half-logical-reader.py"):
+  for name in ("entry.py","read.py","run.py","README.md","read-source-inverse.json","original-half-logical-reader.py","run-build-repository-inverse.json"):
    producer(HERE/name,"numeric485-"+name)
   producer(entry.IMAGE_PATH,"exact2350-image.py",entry.IMAGE_SHA)
   producer(image.BASE_PATH,"original2322-profile.py",image.BASE_SHA)
@@ -78,7 +80,8 @@ def main():
     and not receipt["running_descendants_after_cleanup"] and not receipt["terminated_process_groups"],
     "complete process exit and both EOFs: "+label)
   flags=[sys.executable,"-I","-S","-B"]
-  checker=repo/"tools/current_runtime/triangle_write_with_views_v1/recheck.py";inputs.bind(checker)
+  checker=builder/"tools/current_runtime/triangle_write_with_views_v1/recheck.py"
+  inputs.bind(checker,"cbbf0104cfa9f2474470d5b14d65e82d5c0fb3b382fe89c5ff5d3aa86708b905")
   recheck=flags+[checker,"--build-report",paired,"--source-sha256",image.SOURCE,"--native-sha256",image.IMAGE]
   before_path=out/"complete-build-before.json"
   run("complete-build-before",recheck+["--output",before_path],600)
