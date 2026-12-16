@@ -6,11 +6,13 @@ layout selection, allocation and ownership changes execute in native HIA.
 The Python files compose and verify source; they do not evaluate tensors at
 runtime.
 
-The candidate has **2,527 functions**. Its first complete 45-unit cold build
-and a 12-case, 24-call differential diagnostic against actual pinned Torch
-passed. The complete 1,029-case numerical and allocation-failure gate is
-separate; a source inverse or successful compiler invocation does not qualify
-that population.
+The candidate has **2,527 functions**. Two independent complete 45-unit cold
+builds produced identical source and ELF bytes. The complete actual-Torch
+differential gate passed **1,029 cases, 2,058 calls and 598,784 compared
+elements**, plus all protocol, gradient-domain, ownership and eight real
+allocation-failure checks. A separate 12-case diagnostic is also preserved.
+These results qualify the declared CPU forward population; they do not add
+backward or establish full PyTorch compatibility.
 
 ## Protocol and domain
 

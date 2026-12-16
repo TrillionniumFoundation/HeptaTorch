@@ -7,14 +7,18 @@ case generator and inherited helpers. Expected result bytes, output layouts,
 dtype promotion and domain errors come from an executed pinned Torch process.
 The native harness never imports Torch or supplies a host tensor model.
 
-The first cold-built 2,527-function image passed a selected 12-case/24-query
-diagnostic: 1,142 compared elements, 22 successes, two actual broadcast
-refusals, 98 frames and 133 full Owner observations. It covered all six dtypes,
-rank-zero promotion, mixed stride-two geometry, two conversion temporaries,
-F16 vector/tail NaNs, same-input aliases, rank-64 retained views, empty
-outputs, signed I64 values and all 256 raw Bool bytes. That result does not
-claim the complete population or allocation-failure gate has passed. The
-complete gate is executed separately without case-selection options.
+The complete gate passed on the cumulative CLI's cold-built 2,527-function
+image: **598,784 compared elements, 8,471 frames and 11,505 complete Owner
+observations across 67 clean sessions**. All 2,058 actual queries, 33
+protocol/transaction refusals, 12 gradient-domain refusals, 1,033 stale-input
+rollbacks, eight real allocation failures and eight smaller recovery calls
+passed. The source and native image remained unchanged throughout execution.
+
+The earlier independent cold build also passed a selected 12-case/24-query
+diagnostic with 1,142 compared elements. Its complete records remain separate
+from the full run. The full gate has no case-selection options and was
+actually executed on the final CLI image; no earlier result was transferred
+as qualification.
 
 ## Fixed population
 
@@ -101,6 +105,30 @@ cases use batches of 16 so the source and handle populations are bounded.
 `converted_operands` counts conversions on successful calls;
 `conversion_candidate_operands` records the per-case dtype difference count,
 including shapes rejected before any allocation.
+
+## Execution evidence
+
+`evidence/result-v1.json` records compact identities and exact scope. The full
+actual reference is `/tmp/HeptaTorch-minmax2527-reference-v1` and the full
+native execution is `/tmp/HeptaTorch-minmax2527-native-v1`. The supervisor
+preserves complete outer streams, resource checks, all original producer
+identities and phase outcomes at
+`/tmp/HeptaTorch-minmax2527-full-supervision-v1`. These paths identify the
+original execution, not portable repository inputs. Complete checkpoints
+retain the raw streams, all 6,220 unique Owner images and their 15,135
+compressed blocks; the 11,505 observations represent 8,075,301,264 cumulative
+uncompressed bytes. Archive persistence receipts are recorded separately
+from numerical qualification.
+
+The complete checkpoint is
+`HeptaTorch_Minmax2527_CompleteCheckpoint_20261216.tar.gz`, 63,505,777 bytes,
+SHA-256 `21122bcd5ca0650fa8eed1679532d4081452409f7bb293d0aac86dccd36ea34e`.
+It includes both complete cold builds, the exact parent, all original
+reference/native streams, the initial diagnostic, the original 37-file
+producer snapshot, exploratory probes and both parser-diagnostic attempts.
+All 22,723 files were read back with exact bytes/modes/hashes; the directory
+census, gzip CRC/EOF and unchanged original trees also passed. Its full
+manifest and readback receipt are separate checkpoint files.
 
 Failures preserve their fresh execution directory and traceback. Correcting
 a source or harness defect requires a new attempt; expected output bits are
