@@ -1,0 +1,15 @@
+## Explicit host reader budget after the retained original failure
+
+Run49701615033 completed all 5436 native trajectories and the complete physical reader, then failed because the original corruption-control subprocess retained a 180-second host timeout. The official completion interval from native to the successful whole reader was 821.4140763 seconds; it is a log-stage interval, not a claimed private child receipt. The failed run stays failed.
+
+This receiver changes only that pure-host reader timeout from 180 to 1800 seconds and its outer supervised control budget from 900 to 2400 seconds. All native requests, native session deadlines,20MiB/128MiB resource boundaries and all negative numerical/Owner/byte predicates remain unchanged. The entire original4520-byte program is recovered by the one literal inverse. The preflight records the current4521-byte source; final qualification reads the real outer runner receipt and requires its declared 2400-second timeout, exact argv, completed EOFs and absence of cleanup. Source review is not successful negative execution. The older immutable documents below retain their historical180-second claims.
+
+# Complete5436 F32 same-graph regressions on explicit-acquire2440
+
+This receiver runs every original906 triangular AD input in each of the six engine orders, for5436 inputs,21744 actual backward calls,174 matrix sessions and the original18 controls in one additional session (175 total). It preserves all original numerical comparisons, gradient/Storage/Version checks, complete Owner transactions, full physical replay, same actual Payload class, all19 immutable CodeType fields, all20 source/route controls, the original4520-byte saved-gradient corruption gate and its180-second timeout.
+
+The target is `nestedint32publicadacquire_2440`. Admission uses the complete current `tests/nested_options_int32_public_ad_acquire_v1/binding.py`, including full original typed2440 and acquire source reconstruction, all ancestor proofs and both current cold builds. Its first return is the complete artifact proof; the candidate is read separately through the same Inputs reader. Old clone2413 and capacity source files are frozen provenance, never substituted for the current executable.
+
+All13 previous clone gate files are recovered in full through `acquire-edits.json`, including all unchanged earlier inverse ledgers. The complete original7946-byte admission is also recovered directly by the source ledger. Every older source inverse is reexecuted through the unchanged frozen predecessor. The new directory has9 Python producers and14 declared complete files. No physical native response is projected, no original numeric/Owner/replay body is removed, and no old numerical qualification transfers.
+
+The explicit acquire native extension changes no original getter or math body; this regression matrix itself gains no new native operation. It is an independently executed compatibility obligation alongside the new720 explicit-owned-reference successor. At source preparation, Python/HIA/native/Torch execution of this receiver remains pending. Full PyTorch remains unqualified.
