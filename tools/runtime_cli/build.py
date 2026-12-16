@@ -141,6 +141,15 @@ PROFILES = {
             2414, "140cd0bc26e87a1a740aa3d4707cfd4c018ecd0a90ed821a2114cbedf7307dc7",
             "chain2414", True, 2,
         ),
+        Profile(
+            "extensions2484", "tools/current_runtime/rankn_extensions_v3/build.py",
+            "Cumulative six-dtype logical reductions and disjoint chained-layout AD with all prior extensions.",
+            2484, "3930f8d2a08965187edef78577bb2fe2ca81b458db8a6a618ac321d006d1f1a6",
+            "8cb576ed678d6d27c56667c3abfd5b8136c5797bbba566e02df5cc72108ea919",
+            "PASS_NATIVE_BUILD_ONLY", False, 3600,
+            2414, "140cd0bc26e87a1a740aa3d4707cfd4c018ecd0a90ed821a2114cbedf7307dc7",
+            "chain2414", True, 3,
+        ),
     )
 }
 
@@ -310,10 +319,13 @@ def completed_result(plan):
     integrity_field = "all_bound_inputs_unchanged" if plan.profile.extension_base else "all_inputs_unchanged"
     if report.get("functions") != plan.profile.functions or report.get(integrity_field) is not True:
         raise ValueError("original function census or input recheck differs")
-    if plan.profile.extension_generation == 2:
+    if plan.profile.extension_generation in (2, 3):
         features = ["rounding", "join_promotion", "legacy_f64_rounding",
                     "readonly_validation", "arg_reduce", "to_copy"]
-        if (report.get("schema") != "heptatorch.rankn-extensions.build.v2"
+        if plan.profile.extension_generation == 3:
+            features.extend(["logical_reduce", "chained_layout"])
+        expected_schema = "heptatorch.rankn-extensions.build.v" + str(plan.profile.extension_generation)
+        if (report.get("schema") != expected_schema
                 or report.get("requested_features") != features):
             raise ValueError("cumulative feature selection differs from the fixed profile")
         for name in features:
