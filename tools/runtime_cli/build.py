@@ -177,6 +177,15 @@ PROFILES = {
             2414, "140cd0bc26e87a1a740aa3d4707cfd4c018ecd0a90ed821a2114cbedf7307dc7",
             "chain2414", True, 6,
         ),
+        Profile(
+            "extensions2544", "tools/current_runtime/rankn_extensions_v7/build.py",
+            "Cumulative six-dtype logical AND/OR/XOR with Bool outputs and all preceding features.",
+            2544, "7d753bcc23893c884c6a1ffc38a533808037e7b8ec74ba2e854dcb502087f97e",
+            "7ac28346edef60e064a6ededc3ecc3c9b4088d5590473dedb879b06eddce62b5",
+            "PASS_NATIVE_BUILD_ONLY", False, 3600,
+            2414, "140cd0bc26e87a1a740aa3d4707cfd4c018ecd0a90ed821a2114cbedf7307dc7",
+            "chain2414", True, 7,
+        ),
     )
 }
 
@@ -346,7 +355,7 @@ def completed_result(plan):
     integrity_field = "all_bound_inputs_unchanged" if plan.profile.extension_base else "all_inputs_unchanged"
     if report.get("functions") != plan.profile.functions or report.get(integrity_field) is not True:
         raise ValueError("original function census or input recheck differs")
-    if plan.profile.extension_generation in (2, 3, 4, 5, 6):
+    if plan.profile.extension_generation in (2, 3, 4, 5, 6, 7):
         features = ["rounding", "join_promotion", "legacy_f64_rounding",
                     "readonly_validation", "arg_reduce", "to_copy"]
         if plan.profile.extension_generation >= 3:
@@ -355,8 +364,10 @@ def completed_result(plan):
             features.append("clone_autograd")
         if plan.profile.extension_generation >= 5:
             features.append("minmax")
-        if plan.profile.extension_generation == 6:
+        if plan.profile.extension_generation >= 6:
             features.append("mixed_compare")
+        if plan.profile.extension_generation == 7:
+            features.append("logical_binary")
         expected_schema = "heptatorch.rankn-extensions.build.v" + str(plan.profile.extension_generation)
         if (report.get("schema") != expected_schema
                 or report.get("requested_features") != features):
