@@ -275,7 +275,7 @@ def workflow(get):
     need(len(preserved) == 30 and preserved == ledger["preserved_complete_steps"]
          and all(before[name] == after[name] for name in preserved),
          "all30 unaugmented original execution/receipt/upload steps remain complete and byte-identical")
-    hits = re.findall(r"^          object_runtime_pins = (.+)$", current.decode(), re.M)
+    hits = re.findall(r"^          object_runtime_pins = (.+)$", after[new_names[0]], re.M)
     need(len(hits) == 1, "one complete actual object workflow pin dictionary")
     pins = json.loads(hits[0])
     expected = {path: fact for path, fact in PINS.items()}
