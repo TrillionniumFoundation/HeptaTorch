@@ -1,0 +1,38 @@
+fn u1524_rankn_leaf_enable(s:mutbuf,handle:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,handle:u64)
+  node:u64 = call(s,handle) {"function":"rankn_previous_public_node"}
+  zero0:u64 = const() {"value":0}
+  missing0:bool = compare.eq(node,zero0)
+  branch missing0 failed() existing(s,handle,node)
+block existing(s1:mutbuf,handle1:u64,node1:u64)
+  current1:u64 = call(s1,node1) {"function":"u1524_rankn_leaf_descriptor_valid"}
+  one1:u64 = const() {"value":1}
+  enabled1:bool = compare.eq(current1,one1)
+  branch enabled1 done(s1,node1) fresh(s1,handle1,node1)
+block fresh(s2:mutbuf,handle2:u64,node2:u64)
+  zero2:u64 = const() {"value":0}
+  ready2:u64 = call(s2,node2,zero2) {"function":"u1524_rankn_leaf_state_valid"}
+  one2:u64 = const() {"value":1}
+  valid2:bool = compare.eq(ready2,one2)
+  branch valid2 publish(s2,handle2,node2) rejected(s2)
+block publish(s3:mutbuf,handle3:u64,node3:u64)
+  p3:u64 = call(s3,node3) {"function":"dptr"}
+  off32:u64 = const() {"value":32}
+  at32:u64 = int.add.wrap(p3,off32)
+  one3:u64 = const() {"value":1}
+  written3:u64 = call(s3,at32,one3) {"function":"putw"}
+  jump done(s3,node3)
+block rejected(s4:mutbuf)
+  status5:u64 = const() {"value":5}
+  error4:u64 = call(s4,status5) {"function":"terror"}
+  ret(error4)
+block done(s5:mutbuf,node5:u64)
+  pointer5:u64 = call(s5,node5) {"function":"dptr"}
+  offset5:u64 = const() {"value":192}
+  address5:u64 = int.add.wrap(pointer5,offset5)
+  canonical5:u64 = call(s5,address5) {"function":"getw"}
+  ret(canonical5)
+block failed()
+  zero5:u64 = const() {"value":0}
+  ret(zero5)
+end
