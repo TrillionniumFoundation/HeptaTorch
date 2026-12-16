@@ -12,8 +12,8 @@ import sys
 HERE = Path(__file__).resolve().parent
 FIXED = {
     "archive.py": {
-        "bytes": 16228,
-        "sha256": "71352d603aaf6d4ade2671b6219b33700faac83414fffd0a99a3482b93d45dc1"
+        "bytes": 17239,
+        "sha256": "2f1945ff77298a653c03f0aa91ba0f8d0bff9c460b0c7d8a8d16341ad2ee923d"
     },
     "predicates.py": {
         "bytes": 10041,

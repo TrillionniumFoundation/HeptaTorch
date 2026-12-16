@@ -16,8 +16,8 @@ _spec = importlib.util.spec_from_file_location("clone5850_actual_readback_API", 
 api = importlib.util.module_from_spec(_spec)
 exec(compile(_raw, str(_path), "exec", dont_inherit=True, optimize=0), api.__dict__)
 assert _path.read_bytes() == _raw
-CHECK = dict(bytes=4458, sha256="7af92755712ef4deb0abc457de11cf8bc9732e9e2b1164ba5bdee5b26beb4b1c")
-ARCHIVE = dict(bytes=16228, sha256="71352d603aaf6d4ade2671b6219b33700faac83414fffd0a99a3482b93d45dc1")
+CHECK = dict(bytes=4458, sha256="319018765e4db6941835e960d0440c6f14b81824b6e6ed72c451f20a37b9f4d4")
+ARCHIVE = dict(bytes=17239, sha256="2f1945ff77298a653c03f0aa91ba0f8d0bff9c460b0c7d8a8d16341ad2ee923d")
 STATUSES = {
     "forward-custody": "PASS_COMPLETE_PRIVATE_ACTUAL_TRIANGLE4944_REFERENCE",
     "autograd-custody": "PASS_COMPLETE_PRIVATE_ACTUAL_TRIANGLE_AUTOGRAD906_REFERENCE",

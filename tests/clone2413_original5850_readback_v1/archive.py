@@ -109,7 +109,19 @@ def recheck(manifest):
             for child in dirs + files:
                 path = Path(directory) / child
                 actual.add(name + "/" + path.relative_to(root).as_posix())
-    need(actual == set(expected), "exact restored census without new or missing evidence")
+    need(actual == set(expected), "exact restored census without new or missing evidence: " +
+         json.dumps(dict(expected_count=len(expected), actual_count=len(actual),
+                         missing=sorted(set(expected) - actual),
+                         unexpected=sorted(actual - set(expected)),
+                         per_requested_root={prefix: dict(
+                             expected_count=sum(name == prefix or name.startswith(prefix + "/") for name in expected),
+                             actual_count=sum(name == prefix or name.startswith(prefix + "/") for name in actual),
+                             missing=sorted(name for name in set(expected) - actual
+                                            if name == prefix or name.startswith(prefix + "/")),
+                             unexpected=sorted(name for name in actual - set(expected)
+                                               if name == prefix or name.startswith(prefix + "/")))
+                             for prefix in REQUESTED}),
+                    sort_keys=True, separators=(",", ":"), allow_nan=False))
     files, total = 0, 0
     for name, row in expected.items():
         path = target(name)
