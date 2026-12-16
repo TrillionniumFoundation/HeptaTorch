@@ -26,6 +26,7 @@ def need(ok, rule):
 class Reader:
     def __init__(self):
         self.inputs = {}
+        self.physical = {}
 
     def bind(self, value, expected=None):
         path = Path(value)
@@ -42,11 +43,18 @@ class Reader:
         fields = lambda s: (s.st_dev, s.st_ino, s.st_mode, s.st_nlink, s.st_size, s.st_mtime_ns, s.st_ctime_ns)
         need(fields(before) == fields(after) and size == before.st_size, "complete stable input through EOF")
         pin = dict(bytes=size, sha256=digest.hexdigest(), mode=stat.S_IMODE(before.st_mode))
+        physical = {key: getattr(after, key) for key in
+            ("st_dev", "st_ino", "st_mode", "st_nlink", "st_size", "st_mtime_ns", "st_ctime_ns")}
         if expected is not None:
-            need(set(expected) <= {"bytes", "sha256", "mode"}
-                 and all(pin[key] == value for key, value in expected.items()), "whole expected input: " + str(path))
+            available = dict(pin, physical=physical)
+            need(set(expected) <= set(available)
+                 and all(available[key] == value for key, value in expected.items()),
+                 "whole expected input including original ABI physical identity: " + str(path))
         need(str(path) not in self.inputs or self.inputs[str(path)] == pin, "same full file identity throughout")
+        need(str(path) not in self.physical or self.physical[str(path)] == physical,
+             "same original physical input identity throughout")
         self.inputs[str(path)] = pin
+        self.physical[str(path)] = physical
         return pin
 
     def value(self, path):
@@ -299,6 +307,7 @@ def main():
         result.update(status="FAIL", error=traceback.format_exc(), independent_CI_qualified=False)
         exit_code = 1
     result["inputs"] = reader.inputs
+    result["physical_inputs"] = reader.physical
     result["complete_bound_files"] = len(reader.inputs)
     args.output.parent.mkdir(parents=True, exist_ok=True)
     with args.output.open("x") as stream:
