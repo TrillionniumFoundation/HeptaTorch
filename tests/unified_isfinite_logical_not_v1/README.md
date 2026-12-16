@@ -14,8 +14,8 @@ The runtime source and build procedure are in
 | `logical_not` native | Passed: all 731 inputs and 731 calls, 156,332 compared elements |
 | `logical_not` independent pure replay | Passed: all 7,452 native files and 32 reference files, 5,091 frames and 7,739 Owner observations |
 | Floating classification native | Passed: all 262 inputs, 786 calls and 435,456 compared elements |
-| Historical F32 gradient-input classification refusals | Adapter frozen; this result records execution as pending |
-| Floating classification and gradient-refusal pure replay | Adapter frozen; this result records execution as pending |
+| Historical F32 gradient-input classification refusals | Passed on this one image: all ten graph inputs and thirty refusal calls |
+| Floating classification and gradient-refusal pure replay | Passed: 786 numerical calls plus thirty refusals, all 2,476 frames and 3,594 Owner observations |
 
 The actual source is
 `86b3f0c46811e6d310c669276334eb8c5b7090202ab9bef7e44a59cadb46fdc8`;
@@ -63,7 +63,16 @@ output caps. The former shared-`/tmp` profile was not executed by these runs.
 The resource-only source substitutions are fully reversible and retain the
 original numerical and physical-state predicates.
 
-No other runtime's numerical qualification is transferred. The focused
-retained-graph coexistence gate, common F64 autograd coverage, typed protocol
-60027, and the original full 35-group baseline require their own actual runs.
+`evidence/native-progress-v1.json` preserves the earlier observation when the
+last two stages were pending. `evidence/finite-completion-v1.json` records their
+subsequent actual execution and independent physical replay, covering
+2,512,292,256 logical Owner bytes. The old paired baseline was not reexecuted
+or counted as an additional current image.
+
+No other runtime's numerical qualification is transferred. The separate focused
+retained-graph coexistence gate reached a real refusal on its third case after
+two cases passed; its complete failed attempt is recorded in
+`tests/unified_retained_unary_coexistence_v1/STATUS.md`. Common F64 autograd
+coverage, typed protocol 60027, and the original full 35-group baseline require
+their own actual runs.
 The full PyTorch rewrite and its global operator/system admission remain open.
