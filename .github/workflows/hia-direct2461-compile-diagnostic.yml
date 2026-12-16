@@ -1,0 +1,70 @@
+name: Read exact failed2461 compiler unit and complete original source
+on:
+  push:
+    branches:
+      - main
+      - hia/continuation-20261215
+    paths:
+      - tools/diagnostics/direct2461_compile49730913966.py
+      - .github/workflows/hia-direct2461-compile-diagnostic.yml
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: hia-direct2461-compile-diagnostic-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  read-original-compiler-failure:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Sparse checkout only the complete original-artifact reader
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /tools/diagnostics/direct2461_compile49730913966.py
+            /.github/workflows/hia-direct2461-compile-diagnostic.yml
+      - name: Verify exact reader bytes and parse its entire source
+        run: |
+          set -euo pipefail
+          python3.12 -I -S -B - <<'PY'
+          import ast, hashlib
+          from pathlib import Path
+          path=Path("tools/diagnostics/direct2461_compile49730913966.py")
+          raw=path.read_bytes()
+          assert len(raw)==21023 and hashlib.sha256(raw).hexdigest()=="d8a725a323515ee0e478447ff15840494888d4ff7e0ea4b00db72cc100e4c9c9"
+          ast.parse(raw,filename=str(path))
+          print("PASS_COMPLETE_ORIGINAL2461_COMPILER_FAILURE_DIAGNOSTIC_SOURCE")
+          PY
+      - name: Download the exact original failed artifact and official metadata
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          diagnostic_root="$RUNNER_TEMP/hia-direct2461-compile-diagnostic"
+          mkdir -p "$diagnostic_root"
+          gh api repos/TrillionniumFoundation/HeptaTorch/actions/artifacts/16969967216 > "$diagnostic_root/official-artifact.json"
+          gh api repos/TrillionniumFoundation/HeptaTorch/actions/artifacts/16969967216/zip > "$diagnostic_root/original.zip"
+      - name: Verify every original archive byte and read retained compiler input and stderr
+        run: |
+          set -euo pipefail
+          diagnostic_root="$RUNNER_TEMP/hia-direct2461-compile-diagnostic"
+          python3.12 -I -S -B tools/diagnostics/direct2461_compile49730913966.py --zip "$diagnostic_root/original.zip" --metadata "$diagnostic_root/official-artifact.json" --output "$diagnostic_root/readback"
+      - name: Upload only the read-only diagnostic evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: direct2461-original-compiler-failure-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/hia-direct2461-compile-diagnostic/readback
+            ${{ runner.temp }}/hia-direct2461-compile-diagnostic/official-artifact.json
+          if-no-files-found: error
+          compression-level: 6
+          retention-days: 14
