@@ -24,7 +24,6 @@ jobs:
     timeout-minutes: 45
     env:
       HEPTATORCH_CAPSULE_PACKAGE: artifacts/current_runtime/unified_sqrt_l9_2662_v1
-      HEPTATORCH_CI_ROOT: ${{ runner.temp }}/heptatorch-unified2662-portable
     steps:
       - name: Fetch the pinned capsule from this commit
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -42,8 +41,10 @@ jobs:
           python3 -I -S -B - <<'PY'
           import hashlib, json, os, platform, sys
           from pathlib import Path
-          root = Path(os.environ['HEPTATORCH_CI_ROOT'])
+          root = Path(os.environ['RUNNER_TEMP']) / 'heptatorch-unified2662-portable'
           root.mkdir(parents=True, exist_ok=False)
+          with open(os.environ['GITHUB_ENV'], 'a') as environment:
+              environment.write('HEPTATORCH_CI_ROOT=' + str(root) + '\n')
           package = Path(os.environ['HEPTATORCH_CAPSULE_PACKAGE'])
           manifest = (package / 'capsule-manifest.json').read_bytes()
           report = {
@@ -88,7 +89,7 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: hia-shared2662-portable-${{ github.run_id }}-${{ github.run_attempt }}
-          path: ${{ env.HEPTATORCH_CI_ROOT }}/
+          path: ${{ runner.temp }}/heptatorch-unified2662-portable/
           if-no-files-found: error
           retention-days: 14
           compression-level: 6
