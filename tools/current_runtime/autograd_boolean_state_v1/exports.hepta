@@ -1,0 +1,94 @@
+hia-asm.v1 hepta.hia.program.v8 heptatorch_autograd_boolean_state
+exports(heptatorch_autograd_state_default,heptatorch_autograd_state_get,heptatorch_autograd_state_set,heptatorch_autograd_guard_open,heptatorch_autograd_guard_close)
+fn heptatorch_autograd_state_default() -> (u64) effects(trap) entry(start)
+block start()
+  state:u64 = const() {"value":45}
+  ret(state)
+end
+fn heptatorch_autograd_state_get(state:u64,field:u64) -> (u64) effects(trap) entry(start)
+block start(state:u64,field:u64)
+  state_limit:u64 = const() {"value":64}
+  field_limit:u64 = const() {"value":6}
+  valid_state:bool = compare.lt(state,state_limit)
+  valid_field:bool = compare.lt(field,field_limit)
+  valid:bool = bool.and(valid_state,valid_field)
+  branch valid admitted(state,field) invalid()
+block invalid()
+  error:u64 = const() {"value":18446744073709551615}
+  ret(error)
+block admitted(word:u64,index:u64)
+  one:u64 = const() {"value":1}
+  shifted:u64 = int.shr.checked(word,index)
+  result:u64 = bit.and(shifted,one)
+  ret(result)
+end
+fn heptatorch_autograd_state_set(state:u64,field:u64,enabled:u64) -> (u64) effects(trap) entry(start)
+block start(state:u64,field:u64,enabled:u64)
+  state_limit:u64 = const() {"value":64}
+  field_limit:u64 = const() {"value":6}
+  bool_limit:u64 = const() {"value":2}
+  valid_state:bool = compare.lt(state,state_limit)
+  valid_field:bool = compare.lt(field,field_limit)
+  valid_enabled:bool = compare.lt(enabled,bool_limit)
+  state_field:bool = bool.and(valid_state,valid_field)
+  valid:bool = bool.and(state_field,valid_enabled)
+  branch valid admitted(state,field,enabled) invalid()
+block invalid()
+  error:u64 = const() {"value":18446744073709551615}
+  ret(error)
+block admitted(word:u64,index:u64,value:u64)
+  one:u64 = const() {"value":1}
+  mask:u64 = int.shl.checked(one,index)
+  removed:u64 = bit.and(word,mask)
+  remaining:u64 = int.sub.wrap(word,removed)
+  inserted:u64 = int.shl.checked(value,index)
+  result:u64 = bit.or(remaining,inserted)
+  ret(result)
+end
+fn heptatorch_autograd_guard_open(state:u64,field:u64,enabled:u64) -> (u64) effects(trap) entry(start)
+block start(state:u64,field:u64,enabled:u64)
+  entered:u64 = call(state,field,enabled) {"function":"heptatorch_autograd_state_set"}
+  error:u64 = const() {"value":18446744073709551615}
+  valid:bool = compare.ne(entered,error)
+  branch valid admitted(state,field,entered) invalid()
+block invalid()
+  error:u64 = const() {"value":18446744073709551615}
+  ret(error)
+block admitted(original:u64,index:u64,changed:u64)
+  previous:u64 = call(original,index) {"function":"heptatorch_autograd_state_get"}
+  previous_shift:u64 = const() {"value":6}
+  field_shift:u64 = const() {"value":7}
+  marker:u64 = const() {"value":1024}
+  saved:u64 = int.shl.checked(previous,previous_shift)
+  tagged:u64 = int.shl.checked(index,field_shift)
+  record0:u64 = bit.or(changed,saved)
+  record1:u64 = bit.or(record0,tagged)
+  record:u64 = bit.or(record1,marker)
+  ret(record)
+end
+fn heptatorch_autograd_guard_close(current:u64,record:u64) -> (u64) effects(trap) entry(start)
+block start(current:u64,record:u64)
+  state_limit:u64 = const() {"value":64}
+  token_min:u64 = const() {"value":1024}
+  token_limit:u64 = const() {"value":2048}
+  valid_state:bool = compare.lt(current,state_limit)
+  has_marker:bool = compare.ge(record,token_min)
+  no_high_bits:bool = compare.lt(record,token_limit)
+  token_range:bool = bool.and(has_marker,no_high_bits)
+  valid:bool = bool.and(valid_state,token_range)
+  branch valid decode(current,record) invalid()
+block invalid()
+  error:u64 = const() {"value":18446744073709551615}
+  ret(error)
+block decode(word:u64,token:u64)
+  field_shift:u64 = const() {"value":7}
+  previous_shift:u64 = const() {"value":6}
+  field_mask:u64 = const() {"value":7}
+  one:u64 = const() {"value":1}
+  field_shifted:u64 = int.shr.checked(token,field_shift)
+  field:u64 = bit.and(field_shifted,field_mask)
+  saved_shifted:u64 = int.shr.checked(token,previous_shift)
+  saved:u64 = bit.and(saved_shifted,one)
+  result:u64 = call(word,field,saved) {"function":"heptatorch_autograd_state_set"}
+  ret(result)
+end
