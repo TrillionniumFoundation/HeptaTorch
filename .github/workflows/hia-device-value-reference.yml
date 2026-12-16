@@ -1,0 +1,286 @@
+name: Independent actual release C10 and private Torch device-value reference
+on:
+  push:
+    branches:
+      - main
+      - hia/continuation-20261215
+    paths:
+      - tests/device_value_reference_v1/**
+      - tools/device_value_reference_v1/**
+      - tests/dtype_properties_v1/**
+      - tests/dtype_native_domain_v1/**
+      - tests/dtype_native_domain_qualification_v1/reference.py
+      - .github/workflows/hia-public-dtype-reference.yml
+      - .github/workflows/hia-device-value-reference.yml
+      - tests/public_dtype_reference_v1/**
+      - tools/current_runtime/public_dtype_rules_v1/**
+      - tests/rankn_expand_v1/reference.py
+      - tests/rankn_triangle_autograd_v1/reference_rows.py
+      - tests/pinned_reference_custody.py
+      - tests/current_runtime_process.py
+      - tools/strict_private_reference_v1/**
+      - tests/rankn_float_copysign_v1/reference_environment.py
+      - tests/layout_extensions_v1/oracle.py
+      - compatibility/**
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hia-device-value-reference-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  complete-actual-device-observation:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      ATEN_CPU_CAPABILITY: avx2
+      OMP_NUM_THREADS: "1"
+      MKL_NUM_THREADS: "1"
+      OPENBLAS_NUM_THREADS: "1"
+      PYTHONDONTWRITEBYTECODE: "1"
+    defaults:
+      run:
+        shell: bash
+    steps:
+
+      - name: Check out the exact producers and complete private-reference helpers
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /.github/workflows/hia-public-dtype-reference.yml
+            /tests/device_value_reference_v1/
+            /tools/device_value_reference_v1/
+            /tests/dtype_properties_v1/
+            /tests/dtype_native_domain_v1/
+            /tests/dtype_native_domain_qualification_v1/reference.py
+            /.github/workflows/hia-device-value-reference.yml
+            /tests/public_dtype_reference_v1/
+            /tests/typed_triangle60011_version_probe_v1/observe.py
+            /.github/workflows/hia-typed-triangle-version-probe.yml
+            /tools/current_runtime/public_dtype_rules_v1/
+            /tests/rankn_expand_v1/reference.py
+            /tests/rankn_triangle_autograd_v1/reference_rows.py
+            /tests/pinned_reference_custody.py
+            /tests/current_runtime_process.py
+            /tests/rankn_float_copysign_v1/reference_environment.py
+            /tests/layout_extensions_v1/oracle.py
+            /tools/strict_private_reference_v1/
+            /tools/archive_evidence.py
+            /compatibility/
+
+      - name: Bind complete source identities and parse every Python producer
+        run: |
+          set -euo pipefail
+          python3.12 -I -S -B - <<'PY'
+          import ast, hashlib, json
+          from pathlib import Path
+          pins = {".github/workflows/hia-public-dtype-reference.yml":{"bytes":15908,"sha256":"dd4373f2bfacbe2332e21a99836d528f1f1e1e2998295fac0ecf013069e1caaf"},"compatibility/pytorch-official-wheel-members.json":{"bytes":2227036,"sha256":"0e5377c5bd2767e35bfbcb81346dbc522ad9864e0d2d68b6a3705e0befd042f0"},"compatibility/pytorch-oracle-lock.json":{"bytes":5018,"sha256":"ca2e54ce65083bbe0ab3d47b6878971271765ab35a9dd70725fa345fceed3944"},"compatibility/pytorch-reference-requirements.txt":{"bytes":447,"sha256":"cd49cdce73d64b096d08b346f171d13c29fd1c40b40e3845383b05c9ac4a0b89"},"tests/current_runtime_process.py":{"bytes":9586,"sha256":"36e3432deac48085ba0586c85547cee8432d1533c5915238db2439b43dbca523"},"tests/device_value_reference_v1/README.md":{"bytes":7288,"sha256":"2778cac24b073d23ee46df4b739abfea9d4c9aca3ff0eeec4584d21871cffa34"},"tests/device_value_reference_v1/cases.py":{"bytes":6877,"sha256":"19e52903598582226a569d53e9c66f2e9872a6b3e9bdcf5542ac353a48c2ce59"},"tests/device_value_reference_v1/collect.py":{"bytes":19264,"sha256":"dbee6258aaa1498ddd35d97b2af482a8a95f68928da4dda928513b85070b7dba"},"tests/device_value_reference_v1/common.py":{"bytes":5265,"sha256":"af8fa79e5b584679f42e31cbb3b420887b647f7dab4e46c1d28f4735c290168f"},"tests/device_value_reference_v1/cpp_readback.py":{"bytes":18610,"sha256":"444a18062aa107d5af8fd6a079ed8fcc590fb4b5a113ddf76eaf0518c3641b2c"},"tests/device_value_reference_v1/cpp_rows.py":{"bytes":6311,"sha256":"a03de17ada4ea99f47bb435d44e63c497f3efa95beda36e6685f539bba754795"},"tests/device_value_reference_v1/output-contract.json":{"bytes":7499,"sha256":"a3b1bc530cff0d18b317da7f6dbb439ebaeedf41040e29f0e58682b9d23cef57"},"tests/device_value_reference_v1/readback.py":{"bytes":9579,"sha256":"651fbd10dd4e57e9ef807e3476c9510213aa5015ac4c21f528393cae84ad93b3"},"tests/device_value_reference_v1/reference-contract.json":{"bytes":15362,"sha256":"65223a5e8c7e01e9adc0e47621c10c3d8dabac36401f474f5c8870ed36dce670"},"tests/device_value_reference_v1/reference.py":{"bytes":20023,"sha256":"78ee49006828e6c12ebe9026459bd7d649957a9e1ab94e51382e30d0f8318a17"},"tests/device_value_reference_v1/reference_rows.py":{"bytes":13529,"sha256":"001a0901f4fbda005968678f1438c1322579c2f01c8811ab0c2e454e1191e229"},"tests/device_value_reference_v1/source-edits.json":{"bytes":212116,"sha256":"769329dedaa5b6193cf364a66c5c4faecdcbe9a420516fbf310478c9254725ff"},"tests/device_value_reference_v1/sources.py":{"bytes":8738,"sha256":"0bf48d51f04338a34aa458bd660b6c1702a84f4b3f4051ac1745d799abab3920"},"tests/device_value_reference_v1/subset.py":{"bytes":2189,"sha256":"22a9bbdc871eb184ace98de18a39c1510e53cdc97c26c7a06a8a57f9e129ce92"},"tests/device_value_reference_v1/upstream-source-agreement.json":{"bytes":2886,"sha256":"c70b071c30bfceae26ed8e51bcd8388e27df6b9b28361329888ce602b212d62d"},"tests/device_value_reference_v1/upstream.py":{"bytes":8699,"sha256":"47be4428266d5f1f38004c4bd146c64830bf6e87a5cd247dc9cb4d7ac98ca7c8"},"tests/dtype_native_domain_qualification_v1/reference.py":{"bytes":19895,"sha256":"a980e565b4aa7ec13f566dc5fd8de8ce1ee57a5b9db5e93779c5102e89e6fb70"},"tests/dtype_native_domain_v1/CMakeLists.txt":{"bytes":1751,"sha256":"ab1798b23030aad4ac447a469a5a63d4621674a5692d8d053475a372bd22a406"},"tests/dtype_native_domain_v1/reference-contract.json":{"bytes":9175,"sha256":"7b2b3bda8866ab7456f6db5b499894ebe0221116332100ab00231cfba709d0e2"},"tests/dtype_native_domain_v1/reference.cpp":{"bytes":8002,"sha256":"dc6161edbde4a65443920fa865ebb109313273907be6b398f4d87a849d435c22"},"tests/dtype_native_domain_v1/reference.py":{"bytes":23509,"sha256":"0e7a11760f04a6384979266c02ad3db623385744904657f14c3fb40b2d062448"},"tests/dtype_properties_v1/cases.py":{"bytes":2366,"sha256":"21db4467669d7ba6ef8b3dbf84d6c3cf663722bd3a4f067f68ab9d2381b8f498"},"tests/dtype_properties_v1/collect.py":{"bytes":18351,"sha256":"4431b6ab3013fa40dda167bb7e9656242297eb05f06fcb8338a76ed55e819f9e"},"tests/dtype_properties_v1/common.py":{"bytes":5265,"sha256":"af8fa79e5b584679f42e31cbb3b420887b647f7dab4e46c1d28f4735c290168f"},"tests/dtype_properties_v1/reference-contract.json":{"bytes":14762,"sha256":"c1cee74a067dcba3902c1f87b5a9afa433c27b7acbbb98a63ff4ec6bc71709b1"},"tests/dtype_properties_v1/reference.py":{"bytes":15817,"sha256":"ff6553cfd7b98df67a2ef87001f13aee74606dbc812da1bd1057cb18ff108f34"},"tests/dtype_properties_v1/reference_rows.py":{"bytes":10627,"sha256":"a0848e069d65fea87799ddc6ef7c2c8eca4a9b08ca6f4bfb711af1708d5d722d"},"tests/dtype_properties_v1/upstream-source-agreement.json":{"bytes":8080,"sha256":"d9184e088486c48fddf607326f683e3d1c8641c30838e1bbe14335cfa75f5c2d"},"tests/dtype_properties_v1/upstream.py":{"bytes":8655,"sha256":"182279f76ab9f25d25e0c62e49cfe0dfdce6fc4d6704a36a7ebf4e617e4e554a"},"tests/layout_extensions_v1/oracle.py":{"bytes":4610,"sha256":"d6bc53798ee258018e752466a9567ae44aa804bcd38b1e0e5cec805c6a02c566"},"tests/pinned_reference_custody.py":{"bytes":52536,"sha256":"fa91a644b8743493ed6ed8f29da966494983cf5eed7300faa715ee4e08c7212e"},"tests/public_dtype_reference_v1/cases.py":{"bytes":20424,"sha256":"b0ef84cc68f1a32cdf3cdb70f81759591d931d8d6195718f22aa3c70dc83bf40"},"tests/public_dtype_reference_v1/check.py":{"bytes":22716,"sha256":"d4b27fb1c7f48ddb83b6de77bd7bdae6e549aabbfff29b70793e9d3c7d695786"},"tests/public_dtype_reference_v1/observe.py":{"bytes":25915,"sha256":"40b20cfee741cedff1e1dff71972892e7e0d217ebac302ea61ab4ce07dd5656b"},"tests/public_dtype_reference_v1/source-edits.json":{"bytes":30249,"sha256":"eb5a9176668efa214b4357f3b6f70c61a131a5b2cd69a06f0bcf490f259c0111"},"tests/public_dtype_reference_v1/upstream-source-agreement.json":{"bytes":8192,"sha256":"38f7a2378261ddc12b406478022895b7e039e2474b4f2026ed8e2c35c4eded23"},"tests/public_dtype_reference_v1/upstream.py":{"bytes":6651,"sha256":"1dcb136071d274b961c6cde66707fbd9fea72e40b1c65d425749dd1deba65ece"},"tests/rankn_expand_v1/reference.py":{"bytes":19646,"sha256":"37946d1ecd281a439c4e7cba8a5ad14beb0af687fb708b9416851ca28417dccd"},"tests/rankn_float_copysign_v1/reference_environment.py":{"bytes":7644,"sha256":"04e5f8c06065128f8900708a37ad68c7b027632e937e6ed9b3a1b83541c9d5c1"},"tests/rankn_triangle_autograd_v1/reference_rows.py":{"bytes":14821,"sha256":"ac102a3659ea180deae055c9a93837ec98fb52024cf144d04eb4004b893bc1df"},"tests/typed_triangle60011_version_probe_v1/observe.py":{"bytes":31798,"sha256":"fec1cb33909d14a93e43ba28d3f672b2a386d629bb9063c5bc5e3bf8d022de63"},"tools/archive_evidence.py":{"bytes":10190,"sha256":"5c2228a96c9e8fb57cd5b73d983ef0b5b1c36da26293d165deac0049b8e5b796"},"tools/current_runtime/public_dtype_rules_v1/domain.json":{"bytes":11537,"sha256":"3de92979559283c0b6ff2add04ea89f61263137477c667ccd89ebeb38bcd76e1"},"tools/device_value_reference_v1/CMakeLists.txt":{"bytes":1986,"sha256":"b21624192472b1abfcc2bec7ecd076d64b84d9c317ab17cb8243b6aa8ed711a6"},"tools/device_value_reference_v1/collect.py":{"bytes":20200,"sha256":"31bc95a1962cf1f487709e6af7b47bc946bec8851695de7364f16bf6956891b2"},"tools/device_value_reference_v1/reference.cpp":{"bytes":10833,"sha256":"94dea05e415a06e35dd606daa370759ff5d90a1a63f3342f85f70c0e15048673"},"tools/device_value_reference_v1/run.py":{"bytes":6821,"sha256":"b598b743d4fa01c19d072ca0b09fc2716baefb45e61f71fdcf7abf0d77809f22"},"tools/strict_private_reference_v1/dependencies.py":{"bytes":8480,"sha256":"e30f36a815b25bf96c54fee4b5cde19fc9151aa129c2b2c47388433471ba1e6c"},"tools/strict_private_reference_v1/prepare.py":{"bytes":8270,"sha256":"e70dc60dd3d210965db2f912f9a9fe653a844bc41ac28ab629acf94b354a292d"},"tools/strict_private_reference_v1/private-site-packages.pth":{"bytes":31,"sha256":"586e739fb2f30a054df7954e630ead1d21d902186fcabb58dfd02eb309dc0f5d"},"tests/device_value_reference_v1/check.py":{"bytes":19368,"sha256":"730625960fc37fbf027921b45318d0df7f5029f9969d3a757f846e24f70e57a5"}}
+          for name, expected in pins.items():
+              raw = Path(name).read_bytes()
+              assert dict(bytes=len(raw), sha256=hashlib.sha256(raw).hexdigest()) == expected, name
+              if name.endswith('.py'):
+                  ast.parse(raw, filename=name)
+                  compile(raw, name, 'exec', dont_inherit=True, optimize=0)
+          print(json.dumps(dict(status='PASS_COMPLETE_DEVICE_VALUE_REFERENCE_PRODUCER_SOURCES',
+              complete_pinned_files=len(pins), actual_reference_executed=False, HIA_executed=False),
+              sort_keys=True, separators=(',', ':')))
+          PY
+
+      - name: Replay all original source and workflow inverses before real device observations
+        run: |
+          set -euo pipefail
+          python3.12 -I -S -B tests/device_value_reference_v1/check.py \
+            --output "$RUNNER_TEMP/hia-device-value-reference/evidence/device-value-source-preflight.json"
+
+      - name: Capture both fixed upstream versions with all38 original and seven complete device pairs
+        run: |
+          set -euo pipefail
+          python3.12 -I -S -B tests/device_value_reference_v1/upstream.py \
+            --output "$RUNNER_TEMP/hia-device-value-reference/evidence/device-value-upstream-source"
+
+      - name: Prepare and verify every private Python support file, locked dependency and original wheel member
+        run: |
+          set -euo pipefail
+          evidence_root="$RUNNER_TEMP/hia-device-value-reference/evidence"
+          mkdir -p "$evidence_root"
+          python3.12 -m venv --copies "$RUNNER_TEMP/hia-device-value-reference/reference"
+          oracle_python="$RUNNER_TEMP/hia-device-value-reference/reference/bin/python"
+          oracle_url="$(python3.12 -I -S -B -c 'import json; w=json.load(open("compatibility/pytorch-oracle-lock.json"))["oracle"]["wheel"]; print(w["url"]+"#sha256="+w["sha256"])')"
+          oracle_filename="$(python3.12 -I -S -B -c 'import json; print(json.load(open("compatibility/pytorch-oracle-lock.json"))["oracle"]["wheel"]["filename"])')"
+          "$oracle_python" -I -B -m pip download --disable-pip-version-check --no-cache-dir \
+            --no-deps --require-hashes --dest "$RUNNER_TEMP/hia-device-value-reference/wheels" "$oracle_url"
+          "$oracle_python" -I -B -m pip install --disable-pip-version-check --no-cache-dir --no-compile \
+            --dry-run --ignore-installed --only-binary=:all: \
+            --report "$evidence_root/complete-reference-resolution.json" \
+            "$oracle_url" -r compatibility/pytorch-reference-requirements.txt
+          python3.12 -I -S -B tools/strict_private_reference_v1/dependencies.py plan \
+            --resolution "$evidence_root/complete-reference-resolution.json" \
+            --requirements "$evidence_root/complete-reference-dependencies.lock" \
+            --output "$evidence_root/complete-reference-dependencies.json"
+          "$oracle_python" -I -B -m pip install --disable-pip-version-check --no-cache-dir --no-compile \
+            --no-deps --require-hashes --force-reinstall \
+            --report "$evidence_root/pytorch-install.json" \
+            -r "$evidence_root/complete-reference-dependencies.lock" "$oracle_url"
+          "$oracle_python" -I -B -m pip check
+          "$oracle_python" -I -B tools/strict_private_reference_v1/dependencies.py verify \
+            --plan "$evidence_root/complete-reference-dependencies.json" \
+            --prefix "$RUNNER_TEMP/hia-device-value-reference/reference" \
+            --output "$evidence_root/reference-import-before.json"
+          "$oracle_python" -I -B tests/layout_extensions_v1/oracle.py \
+            --wheel "$RUNNER_TEMP/hia-device-value-reference/wheels/$oracle_filename" \
+            --install-report "$evidence_root/pytorch-install.json" \
+            --output "$evidence_root/oracle-before.json"
+          
+          root="$RUNNER_TEMP/hia-device-value-reference"
+          python3.12 -I -S -B tools/strict_private_reference_v1/prepare.py \
+            --installed-prefix "$root/reference" --wheel "$root/wheels/$oracle_filename" \
+            --output "$root/private-reference" --manifest "$evidence_root/private-copy-manifest.json" \
+            --report "$evidence_root/private-preparation.json"
+          "$root/private-reference/bin/python3.12" -I -B tools/strict_private_reference_v1/dependencies.py verify \
+            --plan "$evidence_root/complete-reference-dependencies.json" --prefix "$root/private-reference" \
+            --output "$evidence_root/private-dependencies-before.json"
+          "$root/private-reference/bin/python3.12" -I -B tests/rankn_float_copysign_v1/reference_environment.py \
+            --prefix "$root/private-reference" --wheel "$root/private-reference/pytorch-reference-wheel.whl" \
+            --copied-manifest "$evidence_root/private-copy-manifest.json" \
+            --output "$evidence_root/private-environment-before.json"
+
+
+      - name: Collect every actual C10 and Python device observation in four supervised reference children
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/hia-device-value-reference"
+          python3.12 -I -S -B tools/device_value_reference_v1/run.py \
+            --prefix "$root/private-reference" \
+            --wheel "$root/private-reference/pytorch-reference-wheel.whl" \
+            --copied-manifest "$root/evidence/private-copy-manifest.json" \
+            --source-evidence "$root/evidence/device-value-upstream-source" \
+            --output "$root/evidence/device-value-reference" \
+            --cmake "$(command -v cmake)" --cxx "$(command -v g++)"
+
+      - name: Recheck the complete private interpreter and dependencies after both actual device collectors
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/hia-device-value-reference"
+          evidence="$root/evidence"
+          "$root/private-reference/bin/python3.12" -I -B tools/strict_private_reference_v1/dependencies.py verify \
+            --plan "$evidence/complete-reference-dependencies.json" --prefix "$root/private-reference" \
+            --output "$evidence/private-dependencies-after.json"
+          "$root/private-reference/bin/python3.12" -I -B tests/rankn_float_copysign_v1/reference_environment.py \
+            --prefix "$root/private-reference" --wheel "$root/private-reference/pytorch-reference-wheel.whl" \
+            --copied-manifest "$evidence/private-copy-manifest.json" \
+            --output "$evidence/private-environment-after.json"
+
+
+      - name: Independently reread all5376 descriptors,1784 parser requests and43688 Python rows
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/hia-device-value-reference"
+          python3.12 -I -S -B tools/device_value_reference_v1/run.py \
+            --prefix "$root/private-reference" \
+            --wheel "$root/private-reference/pytorch-reference-wheel.whl" \
+            --copied-manifest "$root/evidence/private-copy-manifest.json" \
+            --source-evidence "$root/evidence/device-value-upstream-source" \
+            --output "$root/evidence/device-value-reference" \
+            --cmake "$(command -v cmake)" --cxx "$(command -v g++)" \
+            --verify-only --readback-output "$root/evidence/device-value-final-readback.json"
+
+      - name: Recheck every complete source and workflow inverse after the full pure readback
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/hia-device-value-reference"
+          python3.12 -I -S -B tests/device_value_reference_v1/check.py \
+            --output "$root/evidence/device-value-source-final.json"
+          cmp "$root/evidence/device-value-source-preflight.json" "$root/evidence/device-value-source-final.json"
+
+      - name: Preserve all actual observations, full private interpreter and exact producers
+        if: always()
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/hia-device-value-reference"
+          mkdir -p "$root/evidence"
+          includes=()
+          for part in reference wheels private-reference evidence; do
+            if [[ -e "$root/$part" ]]; then
+              includes+=(--include "runner-temp/hia-device-value-reference/$part")
+            fi
+          done
+          python3.12 -I -S -B tools/archive_evidence.py \
+            --output "$RUNNER_TEMP/hia-device-value-reference-archive" \
+            --root "runner-temp=$RUNNER_TEMP" --root "workspace=$GITHUB_WORKSPACE" \
+            "${includes[@]}" \
+            --include workspace/.github/workflows/hia-device-value-reference.yml \
+            --include workspace/tests/public_dtype_reference_v1 \
+            --include workspace/tests/typed_triangle60011_version_probe_v1/observe.py \
+            --include workspace/.github/workflows/hia-typed-triangle-version-probe.yml \
+            --include workspace/tools/current_runtime/public_dtype_rules_v1 \
+            --include workspace/tests/rankn_expand_v1/reference.py \
+            --include workspace/tests/rankn_triangle_autograd_v1/reference_rows.py \
+            --include workspace/tests/pinned_reference_custody.py \
+            --include workspace/tests/current_runtime_process.py \
+            --include workspace/tests/rankn_float_copysign_v1/reference_environment.py \
+            --include workspace/tests/layout_extensions_v1/oracle.py \
+            --include workspace/tools/strict_private_reference_v1 \
+            --include workspace/tools/archive_evidence.py \
+            --include workspace/compatibility \
+            --include workspace/.github/workflows/hia-public-dtype-reference.yml \
+            --include workspace/tests/device_value_reference_v1 \
+            --include workspace/tools/device_value_reference_v1 \
+            --include workspace/tests/dtype_properties_v1 \
+            --include workspace/tests/dtype_native_domain_v1 \
+            --include workspace/tests/dtype_native_domain_qualification_v1/reference.py
+
+      - name: Upload all complete actual observations and private custody
+        id: evidence
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: hia-device-value-reference-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/hia-device-value-reference-archive
+          if-no-files-found: error
+          compression-level: 6
+          retention-days: 14
+
+      - name: Retry a failed artifact upload once
+        id: evidence-retry
+        if: ${{ always() && steps.evidence.outcome == 'failure' }}
+        continue-on-error: true
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: hia-device-value-reference-${{ github.run_id }}-${{ github.run_attempt }}-retry
+          path: ${{ runner.temp }}/hia-device-value-reference-archive
+          if-no-files-found: error
+          compression-level: 6
+          retention-days: 14
+
+      - name: Require a finalized artifact identity
+        if: always()
+        env:
+          PRIMARY_OUTCOME: ${{ steps.evidence.outcome }}
+          PRIMARY_ID: ${{ steps.evidence.outputs.artifact-id }}
+          PRIMARY_DIGEST: ${{ steps.evidence.outputs.artifact-digest }}
+          RETRY_OUTCOME: ${{ steps.evidence-retry.outcome }}
+          RETRY_ID: ${{ steps.evidence-retry.outputs.artifact-id }}
+          RETRY_DIGEST: ${{ steps.evidence-retry.outputs.artifact-digest }}
+        run: |
+          set -euo pipefail
+          if [[ "$PRIMARY_OUTCOME" == success && "$PRIMARY_ID" =~ ^[1-9][0-9]*$ && "$PRIMARY_DIGEST" =~ ^[0-9a-f]{64}$ ]]; then
+            artifact_id="$PRIMARY_ID"
+            artifact_digest="$PRIMARY_DIGEST"
+          elif [[ "$RETRY_OUTCOME" == success && "$RETRY_ID" =~ ^[1-9][0-9]*$ && "$RETRY_DIGEST" =~ ^[0-9a-f]{64}$ ]]; then
+            artifact_id="$RETRY_ID"
+            artifact_digest="$RETRY_DIGEST"
+          else
+            printf 'The complete actual observation evidence lacks a finalized artifact identity.\n' >&2
+            exit 1
+          fi
+          printf 'Actual device-value reference: artifact %s, SHA-256 %s.\n' "$artifact_id" "$artifact_digest" >> "$GITHUB_STEP_SUMMARY"
+          printf 'Scope requires every prior step: all5376 release C10 descriptors, all1784 complete raw-byte parser requests, all43688 public Python call recipes, every actual device snapshot/error/warning, all45 fixed source pairs, full private interpreter and installed official headers/libraries, original four supervised reference children and complete independent pure readback. Raw C++ bytes and Python Unicode remain separate. Reader replay adds no reference calls. All frontend-only observations have zero candidate completion credit. No HIA, device-value candidate, public argument-dispatch, context/registration or whole frontend qualification is asserted.\n' >> "$GITHUB_STEP_SUMMARY"
+
