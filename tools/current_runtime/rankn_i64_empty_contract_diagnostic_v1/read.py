@@ -239,9 +239,28 @@ def main():
                 need(selected_bytes<=64<<20,"bounded selected original observations")
                 selected[member.name] = b"".join(payload)
     need(seen==set(entries),"all16292 complete original files read once")
+    targets={
+        "reference":REFERENCE_SHA,
+        "reference_report":"50fa9e5c52b108504d82ff5639a30dcf12b28b521398f4d48fc6cb0dc3f38064",
+        "reference_process":"2aa066def006a26b19b0deb422664cbbfc8e1259b6d9f54442eb74e30126a51f",
+        "native_report":NATIVE_REPORT_SHA,"native_elf":BINARY_SHA,"native_source":SOURCE_SHA,
+    }
+    located={key:[dict(path=name,**fact) for name,fact in member_facts.items()
+                  if fact["sha256"]==pin] for key,pin in targets.items()}
+    checkpoint=dict(status="PASS_ENTIRE_FIXED_ORIGINAL1396_ARCHIVE_BYTES_HASH_AND_MODES",
+        manifest=identity(manifest_raw),archive=identity(archive),index=identity(index_raw),
+        files=len(seen),original_bytes=sum(row["bytes"] for row in member_facts.values()),
+        all_members=member_facts,independently_pinned_member_locations=located,
+        reference_suffix_matches=[name for name in selected
+            if name=="reference-huge/observations.jsonl" or name.endswith("/reference-huge/observations.jsonl")],
+        selected_paths=sorted(selected),retained_native_or_reference_executed=False)
+    dump(args.output/"archive-walk-checkpoint.json",checkpoint)
+    print(json.dumps(dict(status=checkpoint["status"],files=len(seen),
+        independently_pinned_member_locations=located,
+        reference_suffix_matches=checkpoint["reference_suffix_matches"]),sort_keys=True),flush=True)
     def find(suffix):
         names = [name for name in selected if name==suffix or name.endswith("/"+suffix)]
-        need(len(names)==1,"one complete original evidence member: "+suffix)
+        need(len(names)==1,"one complete original evidence member: "+suffix+"; matches="+json.dumps(names,sort_keys=True))
         return names[0],selected[names[0]]
     def read(suffix,expected=None):
         name,raw = find(suffix)
@@ -392,7 +411,7 @@ def main():
             decoded[name].append(dict(action=action,operation_frame=operation["frame"],
                 query_frame=query["frame"],Owner=owner,snapshot=snapshot,
                 actual_Torch_snapshot=expected["original"],complete_Owner_witness=witness))
-    args.output.mkdir(parents=True)
+    args.output.mkdir(parents=True,exist_ok=True)
     for name,raw in selected.items():
         if name.endswith(("/heptatorch","/runtime.hepta","/aggregate.hepta")):
             continue
