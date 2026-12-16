@@ -13,8 +13,8 @@ import types
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
-DERIVE_SHA = "3e5723b1bd1033fd28dc7a64f4946613a366270a1845d0e3c1d0c1fa3bc77865"
-BINARY_EXECUTE_SHA = "8b4cd509202eb00719c938f46e93dd38eb687aa93efaa16e09d43b93c8538ac5"
+DERIVE_SHA = "39a4c2f653b77ece5baef9461f564be5367f893ea71572bc8d7db4aaccb2341a"
+BINARY_EXECUTE_SHA = "bca6620e741558a0458c4c82ac11d2917f87dbc7cef35fc19e664498286434a3"
 ORIGINAL_WORKFLOW_SHA = "a2cecb7e0fd67f41222e4f25b9148120c8f535286849f5606f8b7e92cf7ed664"
 WORKFLOW = ROOT / ".github/workflows/hia-capacity-layout-int32-binary.yml"
 OWN_PYTHON = {"derive.py","run.py","check.py","verify.py"}

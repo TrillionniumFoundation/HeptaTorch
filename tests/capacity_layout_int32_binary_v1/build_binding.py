@@ -40,17 +40,23 @@ def context(application):
     for path, fact in source_proof["complete_inputs"].items():
         inputs.read(path, fact)
     current, inverse, binary, cold = binding.admit_application(application, inputs)
-    need(current["schema"] == "heptatorch.nested-options-int32-public-ad-capacity-layout.cold-build.v1"
-         and current["native_private_binary_layout_functions"] == 4
-         and current["native_private_binary_layout_changed_functions"] == 1
-         and current["private_binary_layout_tensor_callee_edits"] == 1
-         and current["unchanged_capacity2409_parent_functions"] == 2408
-         and current["complete_capacity2409_and_empty2379_and_common2375_sources_reconstructed"]
-         and current["complete_original_capacity_planner_and_Owner10_19_unchanged"]
-         and current["original_I64_F32_layout_and_whole_nonempty_suffix_unchanged"]
-         and current["empty_C_extension_source_present"]
-         and not current["original2379_or_capacity2409_numerical_qualification_transferred"],
+    candidate = inputs.json(application / "candidate.json")
+    need(candidate["schema"] == "heptatorch.nested-options-int32-public-ad-capacity-layout.cold-build.v1"
+         and candidate["native_private_binary_layout_functions"] == 4
+         and candidate["native_private_binary_layout_changed_functions"] == 1
+         and candidate["private_binary_layout_tensor_callee_edits"] == 1
+         and candidate["unchanged_capacity2409_parent_functions"] == 2408
+         and candidate["complete_capacity2409_and_empty2379_and_common2375_sources_reconstructed"]
+         and candidate["complete_original_capacity_planner_and_Owner10_19_unchanged"]
+         and candidate["original_I64_F32_layout_and_whole_nonempty_suffix_unchanged"]
+         and candidate["empty_C_extension_source_present"]
+         and not candidate["original2379_or_capacity2409_numerical_qualification_transferred"],
          "entire2413 capacity and four-function binary layout source proof; no parent numeric transfer")
+    need(candidate["functions"] == current["functions"] == 2413
+         and candidate["units"] == current["units"]
+         and candidate["source_sha256"] == current["source_sha256"] == cold["source_sha256"]
+         and candidate["native_sha256"] == current["native_sha256"] == cold["native_sha256"],
+         "complete candidate matches the admitted primary artifact and both cold builds")
     build_path = application / "native/build.json"
     report = inputs.json(build_path, current["build_report"])
     need(binary == application / "native/heptatorch"

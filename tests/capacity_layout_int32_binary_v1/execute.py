@@ -10,7 +10,7 @@ PINS = {
     "sources.py": "04d70120b58ad09562812badf4c86fa7a844af1f30bf61026db9b897e1d72a7a",
     "preflight.py": "0161d26e643e8288db44637d334b123e4716788449aada3938e16179f6a89e32",
     "entry.py": "451521b55d28937785ab8e2b42cfbebb450fca5906ea147843245a4b0a25c210",
-    "build_binding.py": "1373fcab4820e06c15949ac445348cb01bde6922dc47d0dc008ff3bf7b414b3d"
+    "build_binding.py": "6e11868f37f07d7ce7a0cb8a4a5056bb436c5704c38d00fa69688bfce57261f6"
 }
 REQUIRED = {
     "reference-int32-binary","native-int32-binary","replay-int32-binary",
