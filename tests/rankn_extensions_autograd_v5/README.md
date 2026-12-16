@@ -73,3 +73,45 @@ It does not execute the selected runtime. The final proof keeps
 `runtime_qualified`, `native_executed`, and `full_pytorch_rewrite_complete` false.
 No previous numerical, autograd, training, or Owner replay result is transferred
 to 2544 by this adapter.
+
+## Actual complete build admission, 2026-12-16
+
+[build-admission-v1.json](build-admission-v1.json) records a separate, actual full
+execution against the selected 2544 CLI build. Its status is
+`PASS_COMPLETE_EXACT2544_ADMISSION_AND_ALL_BOUND_INPUT_READBACK`. The earlier
+source-only proof above is retained unchanged.
+
+This execution reran the complete original paired 2414 reader and regenerated
+all twelve source compositions. It checked all 46 native units, 47 original
+compiler/linker process records, 144 native artifacts, and the fourteen outer
+build stages. The final source restored the original population outside the
+sixteen declared changed functions and contained exactly 130 disjoint additions.
+The selected candidate is one build; the original paired-build ancestry remains
+part of its complete admission.
+
+An external controller streamed every byte of 4,068 inputs before and after
+the admission: 1,595,808,581 unique input bytes in each complete pass. All 203
+producer identities, the entire input census, and all input modes stayed equal.
+The full admission returned in 61.50 seconds with exit code zero, complete empty
+stdout and stderr, and no remaining nested readers. The measured peak process
+group RSS was 637,767,680 bytes. The plan and controller were saved before the
+execution and retained the original paired-reader timeout and all original
+source, artifact, process, and inverse predicates.
+
+The complete admission report, original and final input manifests, producer
+manifests, process streams, controller, and preflight are retained. The audit ZIP
+contains twenty original evidence files (7,509,855 bytes) and a 5,325-byte member
+manifest: twenty-one ZIP entries and 7,515,180 total uncompressed bytes. Every
+member's bytes, mode and CRC, and the unchanged original evidence files, were
+checked. The archive and its verification record were
+actually saved to Library; their local full hashes and all returned attributes
+were then checked. The published record includes their exact identities. The
+Library bytes were not separately downloaded again. The large, bound build and
+toolchain inputs remain in place and are not duplicated inside this small audit
+archive.
+
+This result qualifies the complete build admission. It executes no native
+runtime, Torch population, or compiler. Numerical, graph, training, and replay
+results require their own actual executions on the selected image; this record
+keeps `runtime_qualified`, `default_runtime_promotion_qualified`, and
+`full_pytorch_rewrite_complete` false.
