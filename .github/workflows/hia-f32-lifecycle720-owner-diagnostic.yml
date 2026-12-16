@@ -1,0 +1,70 @@
+name: Read exact failed F32 lifecycle720 Owner resource census
+on:
+  push:
+    branches:
+      - main
+      - hia/continuation-20261215
+    paths:
+      - tools/diagnostics/f32_lifecycle720_owner49681685982.py
+      - .github/workflows/hia-f32-lifecycle720-owner-diagnostic.yml
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: hia-f32-lifecycle720-owner-diagnostic-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  read-original-owner:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Sparse checkout only the complete original-artifact reader
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /tools/diagnostics/f32_lifecycle720_owner49681685982.py
+            /.github/workflows/hia-f32-lifecycle720-owner-diagnostic.yml
+      - name: Verify exact reader bytes and parse its entire source
+        run: |
+          set -euo pipefail
+          python3.12 -I -S -B - <<'PY'
+          import ast, hashlib
+          from pathlib import Path
+          path=Path("tools/diagnostics/f32_lifecycle720_owner49681685982.py")
+          raw=path.read_bytes()
+          assert len(raw)==29524 and hashlib.sha256(raw).hexdigest()=="7c3611f9235cdd7f010655169faf0f6e75ec1d15e1b1eff4e37828f8dd38d5a4"
+          ast.parse(raw,filename=str(path))
+          print("PASS_COMPLETE_ORIGINAL720_OWNER_DIAGNOSTIC_SOURCE")
+          PY
+      - name: Download the exact original failed artifact and official metadata
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          diagnostic_root="$RUNNER_TEMP/hia-f32-lifecycle720-owner-diagnostic"
+          mkdir -p "$diagnostic_root"
+          gh api repos/TrillionniumFoundation/HeptaTorch/actions/artifacts/16947862594 > "$diagnostic_root/official-artifact.json"
+          gh api repos/TrillionniumFoundation/HeptaTorch/actions/artifacts/16947862594/zip > "$diagnostic_root/original.zip"
+      - name: Verify every original archive byte and decode retained physical frames and Owners
+        run: |
+          set -euo pipefail
+          diagnostic_root="$RUNNER_TEMP/hia-f32-lifecycle720-owner-diagnostic"
+          python3.12 -I -S -B tools/diagnostics/f32_lifecycle720_owner49681685982.py --zip "$diagnostic_root/original.zip" --metadata "$diagnostic_root/official-artifact.json" --output "$diagnostic_root/readback"
+      - name: Upload only the read-only diagnostic evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: f32-lifecycle720-original-owner-failure-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/hia-f32-lifecycle720-owner-diagnostic/readback
+            ${{ runner.temp }}/hia-f32-lifecycle720-owner-diagnostic/official-artifact.json
+          if-no-files-found: error
+          compression-level: 6
+          retention-days: 14
