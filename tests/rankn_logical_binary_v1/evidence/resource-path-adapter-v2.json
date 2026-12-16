@@ -1,0 +1,111 @@
+{
+  "actual_resource_path_accounting_check": {
+    "actual_output_device_observed": true,
+    "bytes": 1255,
+    "hardlinked_inode_counted_once": true,
+    "outside_output_sibling_excluded": true,
+    "sha256": "20750c2b98d3af13a57cb14afe9a9c6acaa7afccc43b35502da6f6eecd5a3299"
+  },
+  "all_other_nine_producers_unchanged": true,
+  "allowed_changes": [
+    "resource function uses actual parsed output filesystem and counts only this native output",
+    "initial and progress/final calls receive args.output"
+  ],
+  "budget": {
+    "initial_memory_available_bytes": 2000000000,
+    "initial_output_free_bytes": 1400000000,
+    "minimum_output_free_bytes": 786432000,
+    "minimum_tmp_free_bytes": 734003200,
+    "native_output_cap_bytes": 314572800,
+    "separate_build_cap_bytes": 94371840,
+    "separate_reference_cap_bytes": 41943040
+  },
+  "cases_unchanged": true,
+  "complete_v1_derived_source_restores": true,
+  "current_derived_source_sha256": "62ad4e430631b37d0829bec281b8efcff58662d068a822c1914d32372df8a0eb",
+  "current_run_sha256": "17cb9e2d6e8a6ed0d984b6d2675bba161dd226506a9a21c5af8a0129a364bf8c",
+  "edits": [
+    {
+      "after": "def resource_snapshot(output, *, initial=False):\n    output = Path(output).absolute()\n    filesystem = output\n    while not filesystem.exists():\n        filesystem = filesystem.parent\n    disk = os.statvfs(filesystem)\n    free = disk.f_bavail * disk.f_frsize\n    temporary = os.statvfs(\"/tmp\")\n    tmp_free = temporary.f_bavail * temporary.f_frsize\n    mem = int(next(line.split()[1] for line in Path(\"/proc/meminfo\").read_text().splitlines()\n                   if line.startswith(\"MemAvailable:\"))) * 1024\n    seen, allocated = set(), 0\n    paths = [output] if output.is_file() else output.rglob(\"*\") if output.is_dir() else ()\n    for path in paths:\n        if not path.is_file():\n            continue\n        st = path.stat(); identity = (st.st_dev, st.st_ino)\n        if identity not in seen:\n            allocated += st.st_blocks * 512; seen.add(identity)\n    observed = dict(output_path=str(output), output_filesystem_path=str(filesystem),\n                    output_filesystem_device=filesystem.stat().st_dev,\n                    output_free_bytes=free, tmp_free_bytes=tmp_free,\n                    mem_available_bytes=mem, native_output_allocated_bytes=allocated,\n                    maximum_native_output_bytes=300 * (1 << 20))\n    if free < (1400000000 if initial else 750 * (1 << 20)) or mem < (2000000000 if initial else 0) or tmp_free < 700 * (1 << 20) or allocated > 300 * (1 << 20):\n        raise RuntimeError((\"declared actual-output execution budget\", observed))\n    return observed",
+      "before": "def resource_snapshot(*, initial=False):\n    disk = os.statvfs(\"/tmp\")\n    free = disk.f_bavail * disk.f_frsize\n    mem = int(next(line.split()[1] for line in Path(\"/proc/meminfo\").read_text().splitlines()\n                   if line.startswith(\"MemAvailable:\"))) * 1024\n    seen, allocated = set(), 0\n    for root in Path(\"/tmp\").glob(\"HeptaTorch-logical-binary*\"):\n        paths = [root] if root.is_file() else root.rglob(\"*\")\n        for path in paths:\n            if not path.is_file():\n                continue\n            st = path.stat(); identity = (st.st_dev, st.st_ino)\n            if identity not in seen:\n                allocated += st.st_blocks * 512; seen.add(identity)\n    if free < (1400000000 if initial else 750 * (1 << 20)) or mem < (2000000000 if initial else 0) or allocated > 300 * (1 << 20):\n        raise RuntimeError((\"declared execution budget\", dict(tmp_free_bytes=free, mem_available_bytes=mem,\n                            all_logical_binary_allocated_bytes=allocated, maximum_allocated_bytes=300 * (1 << 20))))\n    return dict(tmp_free_bytes=free, mem_available_bytes=mem, all_logical_binary_allocated_bytes=allocated)",
+      "occurrences": 1
+    },
+    {
+      "after": "resource_snapshot(args.output, initial=True)",
+      "before": "resource_snapshot(initial=True)",
+      "occurrences": 1
+    },
+    {
+      "after": "resource_snapshot(args.output)",
+      "before": "resource_snapshot()",
+      "occurrences": 2
+    }
+  ],
+  "exact_effective_main_source_inverse": true,
+  "formal_reference_started": false,
+  "frozen_v2_manifest_sha256": "4254fad0108d54fd58f6adaff9574312e23fa2777f82a0cbfee144b263214c6a",
+  "frozen_v2_producers": [
+    {
+      "bytes": 2245,
+      "path": "tests/rankn_logical_binary_v1/binding.py",
+      "sha256": "ad7c3b7b8c98dca38d4e8b58f1d61652ac6a88afdd7dfc1715d6b56e84dcc06f"
+    },
+    {
+      "bytes": 2960,
+      "path": "tests/rankn_logical_binary_v1/cases.py",
+      "sha256": "e7171880d40d7188bb2c58c15a92bcc68ce75fc058520aa7ffdcf3803753d3a5"
+    },
+    {
+      "bytes": 2563,
+      "path": "tests/rankn_logical_binary_v1/collect_reference.py",
+      "sha256": "65b7936231464bc1027aeebba36e51db9421fc69c2bade53a21a8aaf3380435e"
+    },
+    {
+      "bytes": 1741,
+      "path": "tests/rankn_logical_binary_v1/controls.py",
+      "sha256": "9c759d9b290f9e02ac9fa2eb5e3aac7c35c15b515b9df83ed3ec685f60ab403d"
+    },
+    {
+      "bytes": 1719,
+      "path": "tests/rankn_logical_binary_v1/gradient.py",
+      "sha256": "5ef440f2f3e12e903c0ea322897837016d0c1962d91c10c973efc8256ebf9c8a"
+    },
+    {
+      "bytes": 4285,
+      "path": "tests/rankn_logical_binary_v1/inputs-lock.json",
+      "sha256": "ec420b3af86dd86332f201176524b4625fec6c44c3080eca0b9887429fbb5d12"
+    },
+    {
+      "bytes": 1725,
+      "path": "tests/rankn_logical_binary_v1/native.py",
+      "sha256": "0434cdf8e6e49dfb747058854ebe74af1abbc7b3eeeb063ceaf4c1bb0fcbf7ee"
+    },
+    {
+      "bytes": 961,
+      "path": "tests/rankn_logical_binary_v1/observer.py",
+      "sha256": "71733cba3fbd2a61c0c4cd1c6a47f7bcfdc7546cecab5912634a64c1bb97d45b"
+    },
+    {
+      "bytes": 1808,
+      "path": "tests/rankn_logical_binary_v1/reference.py",
+      "sha256": "992194dd1d30f980f556bb726512d6ca56dd37a56ff764293c7ff048db699cb3"
+    },
+    {
+      "bytes": 5236,
+      "path": "tests/rankn_logical_binary_v1/run.py",
+      "sha256": "17cb9e2d6e8a6ed0d984b6d2675bba161dd226506a9a21c5af8a0129a364bf8c"
+    }
+  ],
+  "native_compilation_started": false,
+  "native_failure_reclassified": false,
+  "native_gate_started": false,
+  "new_resource_function_sha256": "cb1cd8dad49972f82e9c5a3c7dd0a8bd3a88dbca3f1e1b5edfdedd14cd579bda",
+  "numerical_reference_owner_and_control_predicates_changed": false,
+  "original_resource_function_sha256": "f7bb11e31e8b1bd1ddc5ad7b40f554ec00d2d2f77f8728c3e3582b8275b7bdd3",
+  "parser_already_exposes_output": true,
+  "previous_derived_source_sha256": "dc9e8f44f2bbd746989f07f2509b551952b8e759375ac116a4affdacd4b923c0",
+  "previous_run_sha256": "d1c1c97325c3b9b479231ba830197b21135fcd7baf2d5d61e2d4870b31320e35",
+  "resource_parameter_sites": 3,
+  "schema": "heptatorch.rankn-logical-binary.resource-path-adapter.v2",
+  "status": "PASS_RESOURCE_ONLY_COMPLETE_INVERSE"
+}
