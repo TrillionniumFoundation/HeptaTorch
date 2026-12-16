@@ -497,6 +497,59 @@ def prove_initial_publication(functions, observed, trace, decoded, target, first
         original_same_handle_assumption_rejected=True, original_native_comparator_unchanged=True)
 
 
+def bind_actual_publication_policy(actual, mother, count_body):
+    """Bind the real protocol-aware body and recover the complete frozen policy."""
+    need(identity(mother) == dict(bytes=4323,
+         sha256="fea49eecc38d83a53fbdaec43ee128951709089caf221b7f58b8af6daf4d11f1"),
+         "complete frozen4323 publication mother")
+    need(identity(actual) == dict(bytes=5203,
+         sha256="c3b5236da6ac77640c81cc6f6a4a1778a7bb1f5bee3bec15215ac5d0690198b0"),
+         "complete actual compiled5203 protocol-aware publication policy")
+    need(identity(count_body) == dict(bytes=626,
+         sha256="c8ae50b421c06628547930e8d99b0cb02a099923bfc7a98f00563b6353371621"),
+         "complete actual public-count decoder used by the actual policy")
+    edits = [
+    [
+        "  branch v28 b5(v19,v20,v21) b15(v19,v21)\n",
+        "  branch v28 b5(v19,v20,v21) protocol_nonzero(v19,v21,v26)\n"
+    ],
+    [
+        "block b5(v29:mutbuf,v30:u64,v31:u64)\n",
+        "block protocol_nonzero(pns:mutbuf,pnp:u64,pnr:u64)\n  pntwo:u64 = const() {\"value\":2}\n  pnold:bool = compare.le(pnr,pntwo)\n  branch pnold b15(pns,pnp) protocol_existing(pns,pnp,pnr)\nblock protocol_existing(pes:mutbuf,pep:u64,per:u64)\n  pec:u64 = call(per) {\"function\":\"native_softmin_protocol_public_count\"}\n  pez:u64 = const() {\"value\":0}\n  pebad:bool = compare.eq(pec,pez)\n  branch pebad protocol_invalid(pes) b15(pes,pep)\nblock protocol_invalid(pis:mutbuf)\n  pie:u64 = const() {\"value\":9}\n  pir:u64 = call(pis,pie) {\"function\":\"terror\"}\n  ret(pir)\nblock b5(v29:mutbuf,v30:u64,v31:u64)\n"
+    ],
+    [
+        "  v164:u64 = call(v158,v162,v163) {\"function\":\"putw\"}\n",
+        "  previous_public_word:u64 = call(v158,v162) {\"function\":\"getw\"}\n  previous_public_count:u64 = call(previous_public_word) {\"function\":\"native_softmin_protocol_public_count\"}\n  already_public:bool = compare.ge(previous_public_count,v163)\n  public_word:u64 = select(already_public,previous_public_word,v163)\n  v164:u64 = call(v158,v162,public_word) {\"function\":\"putw\"}\n"
+    ]
+]
+    derived = mother
+    for before, after in edits:
+        before, after = before.encode("utf-8"), after.encode("utf-8")
+        need(derived.count(before) == 1, "unique complete publication policy derivation")
+        derived = derived.replace(before, after)
+    need(derived == actual, "all actual publication bytes derived by exactly three explicit edits")
+    for before, after in reversed(edits):
+        before, after = before.encode("utf-8"), after.encode("utf-8")
+        need(derived.count(after) == 1, "unique complete publication policy inverse")
+        derived = derived.replace(after, before)
+    need(derived == mother, "every frozen publication byte recovered from the actual function")
+    begin, end = b"block b5(", b"block b15("
+    old_private = mother[mother.index(begin):mother.index(end)]
+    current_private = actual[actual.index(begin):actual.index(end)]
+    need(current_private == old_private and identity(current_private) == dict(bytes=3029,
+         sha256="1f965b4ed3ee8212743e9ba14ee13eb6b3aab42d350e32bb7584bb7d92169827"),
+         "entire private drop/new/Storage/Version/descriptor rebinding path unchanged")
+    return dict(actual=identity(actual), frozen_mother=identity(mother),
+        complete_actual_public_count_decoder=identity(count_body),
+        complete_private_reallocation_region=identity(current_private),
+        explicit_whole_function_edits=len(edits), complete_forward_and_inverse=True,
+        existing_public_reference_protocol_preserved=True,
+        private_zero_public_count_still_routes_to_complete_original_reallocation=True,
+        initial_publication_sets_actual_public_count_one=True,
+        mathematical_or_Owner_predicates_changed=False,
+        original_native_FAILURE_preserved=True)
+
+
 def main():
     inheritance = validate_inheritance()
     need(__debug__ and sys.flags.isolated and sys.flags.no_site and sys.dont_write_bytecode,
@@ -660,7 +713,8 @@ def main():
         "gradient_accumulate", "gradient_binding", "gradient_assign",
         "gradient_get_public", "gradient_reference_retain", "gradient_reference_release",
         "partial_apply_node", "partial_check_node", "command", "f32_public_ad_v2_command",
-        "retained_publish_original", "so_slot_drop", "so_slot_new", "so_handle", "so_slot_lookup")
+        "retained_publish_original", "native_softmin_protocol_public_count",
+        "so_slot_drop", "so_slot_new", "so_handle", "so_slot_lookup")
     mother_functions = {}
     for path in SOURCES:
         if not path.endswith(".hepta"):
@@ -682,13 +736,17 @@ def main():
     unchanged_zero_factory = policy_rows["to_zero_factory_incoming"]["frozen_sources"]
     need(len(unchanged_zero_factory) == 1 and unchanged_zero_factory[0]["complete_body_equal"],
          "one exact complete frozen zero-factory body in the actual compiled source")
-    for name in ("retained_publish_original", "so_slot_drop", "so_slot_new", "so_handle", "so_slot_lookup"):
+    for name in ("so_slot_drop", "so_slot_new", "so_handle", "so_slot_lookup"):
         mothers = policy_rows[name]["frozen_sources"]
         need(len(mothers) == 1 and mothers[0]["complete_body_equal"],
              "entire original slot publication/reallocation policy in actual compiled source: " + name)
-    need(identity(functions["retained_publish_original"]) ==
-         dict(bytes=4323, sha256="fea49eecc38d83a53fbdaec43ee128951709089caf221b7f58b8af6daf4d11f1"),
-         "full original private-to-public slot-generation policy")
+    publication_mothers = mother_functions.get("retained_publish_original", [])
+    need(len(publication_mothers) == 1,
+         "one complete frozen predecessor publication body retained in the original archive")
+    publication_source = bind_actual_publication_policy(
+        functions["retained_publish_original"], publication_mothers[0][1],
+        functions["native_softmin_protocol_public_count"])
+    dump(args.output / "complete-actual-publication-source-inverse.json", publication_source)
     population = json.loads(selected[REFERENCE + "population.json"])
     need(type(population) is list and len(population) == 720
          and identity(canonical(population))["sha256"] == POPULATION
@@ -903,6 +961,7 @@ def main():
         mismatch_precedes_getters=first["geometry"]["version"] != reference_gradient["version"],
         mismatch_precedes_clear=True, exact_current_policies=policy_rows,
         complete_initial_publication=publication,
+        complete_actual_publication_source_inverse=publication_source,
         original_native_comparator_modified=False,
         diagnostic_same_Tensor_handle_assumption_corrected=True,
         source_zero_factory_matches_frozen_mother=unchanged_zero_factory[0]["complete_body_equal"],
@@ -926,7 +985,9 @@ def main():
         mismatch_before_getters=facts["mismatch_precedes_getters"], before_clear=True,
         source=identity(source), native=facts["native"],
         zero_factory_full_source_equal=facts["source_zero_factory_matches_frozen_mother"],
-        complete_current_policies=policy_rows, original_FAILURE_preserved=True,
+        complete_current_policies=policy_rows,
+        complete_actual_publication_source_inverse=publication_source,
+        original_FAILURE_preserved=True,
         native_executed_by_diagnostic=False, numerical_qualification_granted=False),
         sort_keys=True), flush=True)
 
