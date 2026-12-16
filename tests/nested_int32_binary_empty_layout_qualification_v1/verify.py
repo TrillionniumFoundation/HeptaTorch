@@ -11,7 +11,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 BINDING = ROOT / "tests/nested_options_int32_binary_empty_layout_v1/binding.py"
 BINDING_SHA = "0660a5a8d18e3e53e674e34411b459954211f3f59fc8e5b2777bfbf3775f0f8e"
-CHECK_SHA = "db8b0be2bbe1d68bdcf6ad126536efe61741bd0f744717c7c02ac3e201a78471"
+CHECK_SHA = "7fa8fc214cb7c8134affb6c9b45a9ffa385a7d16c03ad814e77ebc5d2e5faf4a"
 BINARY_EXECUTE_SHA = "27b96bb035ba74877ce1dba96dbb50c5420734ca6c3048d0c73dba38494ecb97"
 ENTRY_SHA = "95418e5e92a7ac56c11a6491cc948ca1305e49d99e07263d9887b8cd0e7bfc1c"
 

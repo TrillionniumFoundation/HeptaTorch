@@ -70,7 +70,7 @@ comparisons rather than an independent replay of geometry transport.
 original source in reverse and compares nine complete original helpers,
 including nested stage supervision, diagnostics and private custody.
 The full new derived driver is 21955 bytes with SHA-256
-`7a08e4ee9f520c65dfad32bda746fcf324d153eef2a14b1b5ef6bbfa4aa53b44`.
+`3287aae4fe9326ae54719b66b82c247dcbb1b15d25e0ffe56684449b9587fc6c`.
 
 Preflight keeps the four-file coordinator Python census and the complete
 twenty-file numerical census, all 15 ultimate-source inverses, all 21
@@ -80,8 +80,10 @@ also retains all 11 independent coordinator mutation controls. The
 original main source, Owner and resource acceptance logic is preserved.
 
 The numerical workflow retains the entire published2379 cold workflow.
-All six original source/build steps remain byte-identical apart from the
-explicit runner-root rename, and all 344 original assertions remain.
+All six original source/build steps retain their complete bodies apart
+from the explicit runner-root rename and one additional cone-checkout
+directory for the pinned historical decode report. The 344 original
+assertions remain. Checkout and archival both retain that report.
 The checker removes exactly the four added numerical/private steps and
 reverses every explicit scalar edit to recover the complete original
 workflow byte for byte. All source pins cover complete physical files.

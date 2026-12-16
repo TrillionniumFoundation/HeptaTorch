@@ -145,6 +145,11 @@ def check():
     preserved_steps = {}
     for name,block in list(old_steps.items())[:6]:
         expected = block.replace("hia-nested-options-int32-binary-empty-layout","hia-int32-binary2379")
+        if name == "Check out the complete source constructors and inherited qualification code":
+            sparse_before = "            .github/workflows\n"
+            sparse_after = sparse_before + "            reports/rankn_i64_empty_contract_diagnostic_v1\n"
+            need(expected.count(sparse_before) == 1,"one original cone-checkout dependency insertion")
+            expected = expected.replace(sparse_before,sparse_after)
         need(current_steps[name] == expected,"complete original cold/source workflow step retained: "+name)
         preserved_steps[name] = identity(expected.encode())
     archive_lines = [line for line in old_raw.decode().splitlines()
@@ -201,6 +206,11 @@ def check():
     {
         "before": "Private Int32 binary empty-layout source and cold-build evidence: artifact %s, SHA-256 %s.",
         "after": "Complete2379 binary private source numerical and cold evidence: artifact %s, SHA-256 %s.",
+        "count": 1
+    },
+    {
+        "before": "            .github/workflows\n",
+        "after": "            .github/workflows\n            reports/rankn_i64_empty_contract_diagnostic_v1\n",
         "count": 1
     }
 ]):
