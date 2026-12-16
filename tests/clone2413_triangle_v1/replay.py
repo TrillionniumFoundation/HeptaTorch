@@ -6,7 +6,7 @@ from pathlib import Path as _Path
 
 _path = _Path(__file__).resolve().with_name("derive.py")
 _raw = _path.read_bytes()
-assert _hashlib.sha256(_raw).hexdigest() == "8e310f29749e945089c11037309b1b3c558873ea9f676cb03dc4fa884d706a37"
+assert _hashlib.sha256(_raw).hexdigest() == "29888d0de2bb9ab86d13d4eba0a1d42c07791cfc9f34ba82057d3b60097759c0"
 _spec = _util.spec_from_file_location("triangle2409_whole_replay_deriver", _path)
 _deriver = _util.module_from_spec(_spec)
 exec(compile(_raw, str(_path), "exec", dont_inherit=True, optimize=0), _deriver.__dict__)

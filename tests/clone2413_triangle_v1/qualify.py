@@ -57,9 +57,9 @@ def main():
     for path in admission.producer_paths():
         inputs.read(path)
     launch = admission.load(HERE / "launch.py", "triangle2409_complete_original_stage_plan",
-        "b00ec8c6afbbca946bbbb8c6f62747b6044a5c93b836857da67ecd81dce48f5c")
+        "b5e0bc1daf352f02e36ad7b13ebf7ccebc5ded12fda8584201acd361380209f2")
     deriver = admission.load(HERE / "derive.py", "triangle2409_complete_gate_source_inverses",
-        "8e310f29749e945089c11037309b1b3c558873ea9f676cb03dc4fa884d706a37")
+        "29888d0de2bb9ab86d13d4eba0a1d42c07791cfc9f34ba82057d3b60097759c0")
     proofs = {name: deriver.derive(name)[1] for name in deriver.PARENTS}
     preflight = inputs.json(evidence / "forward-source-preflight.json")
     admission.need(preflight["status"] == "PASS_COMPLETE_ORIGINAL_TRIANGLE_GATE_SOURCE_ADMISSION"
@@ -67,6 +67,13 @@ def main():
                    and preflight["original_cases"] == 4944
                    and preflight["original_resource_cases"] == 12
                    and preflight["original_ad_refusals"] == 24
+                   and preflight["actual_original_callable_code_checks"] == 26
+                   and preflight["rejected_source_control_count"] == 19
+                   and preflight["original_count_control_main_preserved_except_host_timeout"]
+                   and preflight["count_control_host_reader_timeout_seconds"] == 1200
+                   and preflight["count_control_host_supervisor_timeout_seconds"] == 1500
+                   and preflight["count_control_actual_main_timeout_inverse"]["original"] ==
+                       preflight["count_control_actual_main_timeout_inverse"]["restored"]
                    and preflight["native_executed"] is False
                    and preflight["torch_executed"] is False,
                    "entire actual pre-bootstrap source admission and original populations")

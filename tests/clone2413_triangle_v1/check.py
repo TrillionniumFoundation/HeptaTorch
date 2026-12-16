@@ -28,7 +28,7 @@ def module(path, name, expected=None):
 admission = module(HERE / "admission.py", "triangle2409_source_admission",
     "67be9b7ecfbe069b57a240e808904cefc85c78aa0f6e58745ee1ff2d37c98125")
 deriver = module(HERE / "derive.py", "triangle2409_source_deriver",
-    "8e310f29749e945089c11037309b1b3c558873ea9f676cb03dc4fa884d706a37")
+    "29888d0de2bb9ab86d13d4eba0a1d42c07791cfc9f34ba82057d3b60097759c0")
 
 
 def encoded(value):
@@ -100,6 +100,7 @@ def main():
     admission.need(admission.sha(ledger_raw) == deriver.LEDGER_SHA, "entire frozen source-edit ledger")
     ledger = json.loads(ledger_raw)
     proofs, modules, actual_code_count, rejected = {}, {}, 0, []
+    timeout_main_proof = None
 
     def reject(label, call):
         try:
@@ -124,6 +125,34 @@ def main():
         for definition in proof["unchanged_complete_definitions"]:
             actual_code_count += actual_definition(getattr(previous, definition),
                 getattr(current, definition), name + ":" + definition)
+        if name == "counts_control.py":
+            old_code, actual_code = previous.main.__code__, current.main.__code__
+            admission.need(len(old_code.co_consts) == len(actual_code.co_consts)
+                           and proof["complete_count_main_preserved_except_host_timeout"]
+                           and proof["original_negative_count_reader_timeout_seconds"] == 120
+                           and proof["receiving_negative_count_reader_timeout_seconds"] == 1200
+                           and not proof["complete_original_main_unchanged"],
+                           "only the explicit host count-reader timeout differs from the original main")
+            changed_constants = [at for at, (left, right) in
+                enumerate(zip(old_code.co_consts, actual_code.co_consts))
+                if type(left) is int and left == 120 and type(right) is int and right == 1200]
+            admission.need(len(changed_constants) == 1,
+                           "one actual main CodeType constant changes from120 to1200")
+            restored_constants = list(actual_code.co_consts)
+            at = changed_constants[0]
+            restored_constants[at] = old_code.co_consts[at]
+            restored = types.FunctionType(
+                actual_code.replace(co_consts=tuple(restored_constants)), current.main.__globals__)
+            actual_code_count += actual_definition(previous.main, restored,
+                "counts_control.py:main:complete-single-timeout-inverse")
+            timeout_main_proof = dict(
+                original=admission.sha(json.dumps(encoded(old_code), sort_keys=True).encode()),
+                actual=admission.sha(json.dumps(encoded(actual_code), sort_keys=True).encode()),
+                restored=admission.sha(json.dumps(encoded(restored.__code__), sort_keys=True).encode()),
+                changed_constant_index=at, original_seconds=120, current_seconds=1200,
+                whole_original_callable_comparison_retained=True,
+                all_original_callable_comparison_fields_and_nested_constants_preserved=True,
+                actual_main_invoked=False)
         spec = ledger["entries"][name]
         reject(name + ":whole-original-one-byte-corruption",
                lambda name=name, original=original, spec=spec:
@@ -144,6 +173,16 @@ def main():
                        lambda name=name, original=original, changed=changed:
                            deriver.apply(name, original, changed))
     admission.need(len(rejected) == 19, "all nineteen whole-source rejection controls")
+    admission.need(actual_code_count == 26 and timeout_main_proof is not None
+                   and timeout_main_proof["original"] == timeout_main_proof["restored"],
+                   "the actual changed count main preserves the complete original callable after one literal inverse")
+    launcher = module(HERE / "launch.py", "triangle2413_actual_host_budget_plan")
+    host_plan = launcher.plan(Path("runtime"), Path("candidate.json"), Path("reference"), Path("output"))
+    admission.need([row[0] for row in host_plan] ==
+                       ["native", "replay", "resource-native", "resource-replay", "counts-control"]
+                   and [row[4] for row in host_plan] == [2400, 2400, 1200, 1200, 1500]
+                   and host_plan[-1][4] > timeout_main_proof["current_seconds"],
+                   "only the bounded host count-control supervisor grows; all actual native and resource budgets stay fixed")
 
     native, replay, resource = modules["native.py"], modules["replay.py"], modules["verify.py"]
     recipes = native.cases.cases()
@@ -196,6 +235,10 @@ def main():
         original_producer_count=len(original_paths), current_producer_count=len(current_paths),
         every_original_numerical_owner_resource_main_body_preserved=True,
         complete_reference_private_custody_body_preserved=True,
+        count_control_actual_main_timeout_inverse=timeout_main_proof,
+        original_count_control_main_preserved_except_host_timeout=True,
+        count_control_host_reader_timeout_seconds=1200,
+        count_control_host_supervisor_timeout_seconds=1500,
         sources=sources, native_executed=False, torch_executed=False,
         numerical_qualification_transferred=False, full_pytorch_rewrite_complete=False)
     admission.need(all(source_identity(path) == fact for path, fact in sources.items()),

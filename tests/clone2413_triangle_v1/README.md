@@ -5,7 +5,7 @@ This independent receiving namespace uses only the complete
 fresh cold builds through
 `tests/nested_options_int32_public_ad_clone_v1/binding.py`.
 It preserves every original 4944 recipe, complete native comparison,
-physical Owner reader, resource case, expected result and original timeout.
+physical Owner reader, resource case, expected result and every native execution timeout.
 All4944 original six-dtype inputs,24 AD refusals and12 original20MiB resource sessions remain required.
 
 The separate old capacity2409 forward success does not qualify this new image.
@@ -24,6 +24,27 @@ private-reference or Owner predicates changes.
 The following whole previous document is retained as historical predecessor
 documentation. Its earlier image names, commands and partial evidence do not
 describe qualification of the new clone2413 image.
+
+## Complete count-reader host budget correction
+
+The original clone2413 run49697090144 failed when the unchanged complete
+negative reader exceeded its120-second host budget. Its immediately preceding
+successful complete resource replay required271.56 seconds and read all12
+sessions,96 frames,132 Owner observations and57,668,160 full Owner bytes.
+The original failure remains a failure; this budget edit is not a numerical PASS.
+
+The receiving control now has exactly one inverse-recorded source change:
+the pure `subprocess.run` deadline is1200 seconds. Its enclosing counts-control
+supervisor allows1500 seconds. No native memory limit, native computation
+deadline, resource fixture or outcome is changed. The complete36-to35 mutation,
+unchanged private evidence copy, all original12-session replay and exact error
+message remain mandatory. Preflight still compares the actual control main
+CodeType to the entire original after reversing only that one integer constant;
+all19 original source rejection controls and the original callable count remain.
+
+The following frozen predecessor documentation describes its original deadline.
+Its120-second statement is historical; the sole current host-budget migration
+above and the whole source ledgers define this receiver.
 
 ## Complete frozen predecessor document
 

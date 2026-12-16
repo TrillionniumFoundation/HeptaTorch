@@ -35,7 +35,7 @@ def plan(binary, candidate, reference, output):
             "PASS_COMPLETE_TRIANGLE_RESOURCE_REPLAY", 1200),
         ("counts-control", "counts_control.py", common +
             ["--native", str(output / "resource-native"), "--output", str(output / "counts-control")],
-            "PASS_CHANGED_COUNT_REJECTED", 300),
+            "PASS_CHANGED_COUNT_REJECTED", 1500),
     )
 
 

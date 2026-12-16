@@ -6,7 +6,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
-LEDGER_SHA = "d226e88e136f503e81b7a3ffb1586e08a8cceafeaf197833031b78c5e83e8839"
+LEDGER_SHA = "0c8fa51a67718b402558afdf50424d764a87ed06b3c2e6349dbf9a02e5b9bf8a"
 PARENTS = {
     "native.py": {
         "path": "tests/rankn_triangle_v1/native.py",
@@ -33,8 +33,8 @@ PARENTS = {
         "path": "tests/rankn_triangle_resources_v1/counts_control.py",
         "sha256": "531ec6572727e6ca7fe0984a4fd5f47093450463ee267b93d1e66e7c44018346",
         "bytes": 3182,
-        "derived_sha256": "531ec6572727e6ca7fe0984a4fd5f47093450463ee267b93d1e66e7c44018346",
-        "derived_bytes": 3182
+        "derived_sha256": "85b5dbc834ba7d2b0de91f7fad22ec80586d62cb34f7e9788a059a38a17a5a27",
+        "derived_bytes": 3183
     },
     "reference_custody.py": {
         "path": "tests/triangle_owned_training_v1/reference_custody.py",
@@ -48,7 +48,7 @@ ALLOWED_CHANGED_FUNCTIONS = {
     "native.py": {"bind", "producer_paths"},
     "replay.py": set(),
     "verify.py": set(),
-    "counts_control.py": set(),
+    "counts_control.py": {"main"},
     "reference_custody.py": {"main"},
 }
 CUSTODY_SPAN_SHA = "9efd25e71ba8325bb38324d8aced099bd1b6da215cb69bd4a50964cd77206913"
@@ -113,7 +113,16 @@ def apply(name, original, specification):
          "all unmodified complete functions/classes and main bodies")
     changed = sorted(key for key in before if before[key] != after[key])
     need(set(changed) == allowed, "only the explicitly enumerated full functions change")
-    if name != "reference_custody.py":
+    if name == "counts_control.py":
+        old_call = "process = subprocess.run(command, stdin=subprocess.DEVNULL, capture_output=True, timeout=120)"
+        new_call = "process = subprocess.run(command, stdin=subprocess.DEVNULL, capture_output=True, timeout=1200)"
+        need(specification["edits"] == [dict(
+                 label="complete-pure-reader-host-budget-after-actual271-second-replay",
+                 before="    " + old_call + "\n", after="    " + new_call + "\n", count=1)]
+             and after["main"].count(new_call) == 1
+             and after["main"].replace(new_call, old_call, 1) == before["main"],
+             "only the pure reader host deadline changes; the entire original count-error main is restored")
+    elif name != "reference_custody.py":
         need(before["main"] == after["main"], "entire original CLI, loops, totals and output behavior")
     else:
         start = b'    before = read(evidence / "private-environment-before.json")'
@@ -131,11 +140,14 @@ def apply(name, original, specification):
         unchanged_complete_definitions=sorted(set(before) - allowed),
         changed_complete_definitions=changed,
         complete_original_numeric_gate=name != "reference_custody.py",
-        complete_original_main_unchanged=name != "reference_custody.py",
+        complete_original_main_unchanged=name not in ("reference_custody.py", "counts_control.py"),
+        complete_count_main_preserved_except_host_timeout=name == "counts_control.py",
         numerical_expectation_changes=False if name != "reference_custody.py" else None,
         custody_population_adaptation_only=name == "reference_custody.py",
         complete_private_custody_span_sha256=CUSTODY_SPAN_SHA if name == "reference_custody.py" else None,
         original_negative_count_reader_timeout_seconds=120 if name == "counts_control.py" else None,
+        receiving_negative_count_reader_timeout_seconds=1200 if name == "counts_control.py" else None,
+        negative_count_reader_timeout_is_host_only=True if name == "counts_control.py" else None,
         native_executed=False, torch_executed=False)
 
 
