@@ -1,0 +1,9 @@
+# Complete new original33 F64 reference
+
+All 197 source, reference, process, private-environment comparison and independent pure files are retained, byte for byte and with original modes: 59683868 bytes before compression. The actual original719 producer observed all 33 numerical groups, 12 boundary groups, and the original OOM recovery values using 1,798,174 original numerical inputs. The unchanged original Reference reader accepted the new report.
+
+The original reference report remains in its original719 namespace. Its new SHA256 is `fc5d56c2dc84ebd48b0a77c1a4f2fc72ea6b75fc7c1755b8eb38401e9605e10b`. This is a new actual execution with external process custody. The original producer does not embed PID or argv; the archive retains the real supervisor receipt, complete streams, and exact interpreter, env wrapper, producer, supervisor and coordinator snapshots. All 17,481 private installation files and 12,567 official immutable wheel members were read before/after and independently rechecked by pure reading. The external installation and original source dependencies are fully bound in the reports and are not duplicated inside this archive.
+
+The historical `b1dafeed270b4dd226c349dece9d7f6213c2dabd34681685d97ec13c068e9b11` reference and its missing historical argv/interpreter evidence are untouched. Neither old native qualification nor a newly executed native F64_48 gate is claimed here. Full PyTorch coverage remains HOLD.
+
+Both actual collector and independent pure controller jobs report succeeded, exit zero, complete durable output and both physical EOFs. The pure reader covers 194 complete actual reference files and 17,809 bound inputs; it executes no native binary or Torch. The original source, all reports and actual raw blobs can be restored with `python3 -I -S -B restore.py --output /absolute/fresh/path`.
