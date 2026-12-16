@@ -746,7 +746,6 @@ def main():
     publication_source = bind_actual_publication_policy(
         functions["retained_publish_original"], publication_mothers[0][1],
         functions["native_softmin_protocol_public_count"])
-    dump(args.output / "complete-actual-publication-source-inverse.json", publication_source)
     population = json.loads(selected[REFERENCE + "population.json"])
     need(type(population) is list and len(population) == 720
          and identity(canonical(population))["sha256"] == POPULATION
@@ -800,6 +799,7 @@ def main():
          "real empty output view on nonempty24-element root and original expected first Version1")
     args.output.mkdir(parents=True, exist_ok=False)
     (args.output / "native-functions").mkdir()
+    dump(args.output / "complete-actual-publication-source-inverse.json", publication_source)
     for name in policy_names:
         (args.output / "native-functions" / (name + ".hepta")).write_bytes(functions[name])
     # Preserve all completed-case transport/Owner witness bytes. Only the failed
