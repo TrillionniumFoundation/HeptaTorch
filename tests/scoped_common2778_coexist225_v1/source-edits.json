@@ -1,0 +1,966 @@
+{
+  "schema": "heptatorch.main2817.coexist225.application-source-edits.v1",
+  "scope": "explicit_main2817_five_object_lifetime_and_scoped_protocol_only",
+  "base": "114c77f7a717181b97e8186d2a54ebdf0d3c259a",
+  "derived": {
+    "common.py": {
+      "original_path": "tests/public_leaf_canonical_handle_v1/common.py",
+      "original": {
+        "bytes": 6961,
+        "sha256": "88a50503bdc7c8e224d932347b695557f57d982c33a0c9d02e83205903ba7777"
+      },
+      "original_text": "\"\"\"Pinned ordinary transport, strict leaf reader and complete-file custody helpers.\"\"\"\nimport hashlib\nimport importlib.util\nimport json\nimport os\nfrom pathlib import Path\nimport stat\n\nHERE = Path(__file__).resolve().parent\nROOT = HERE.parents[1]\nFIXED = {\n    \"tests/differentiable_view_native_review/protocol.py\": (4215, \"7a30d7bca140e3a4cc9d63a3e6930b92d2ffd60ad4503895419d8a63e67c8bd9\"),\n    \"tests/differentiable_view_native_review/owner_client.py\": (9780, \"dee3e4cb25ee1e5e06513e2f33478fbe274d9510ce2aaab9525815c72312946b\"),\n    \"tests/rankn_views/owner_cas.py\": (3583, \"7399f07c393af45599670e59d6aa2aaa755743a489f36e022e65157c20dcb68b\"),\n    \"tests/rankn_clone_fill_v1/physical.py\": (2360, \"b94d0c9eedabe175795365d49a72ec51631e19335009d40da3a055ea262652d4\"),\n    \"tests/rankn_views/observer.py\": (13429, \"8af3e34c5612c7663446b378952912f98735b151099928ae8b0f373bbbec2881\"),\n    \"tests/rankn_tensor/observer.py\": (6156, \"59ef9fee5d6cede4f5a42c3bba69fd017d80c208f7037fdd6b4e4933dc244547\"),\n}\nSTAT_FIELDS = (\"st_dev\", \"st_ino\", \"st_mode\", \"st_size\", \"st_mtime_ns\", \"st_ctime_ns\", \"st_nlink\")\n\n\ndef need(ok, reason):\n    if not ok:\n        raise AssertionError(reason)\n\n\ndef identity(raw):\n    return dict(bytes=len(raw), sha256=hashlib.sha256(raw).hexdigest())\n\n\ndef canonical(value):\n    return json.dumps(value, sort_keys=True, separators=(\",\", \":\"), allow_nan=False)\n\n\ndef write_json(path, value):\n    path.write_text(json.dumps(value, sort_keys=True, indent=2, allow_nan=False) + \"\\n\")\n\n\nclass Inputs:\n    def __init__(self):\n        self.raw, self.facts = {}, {}\n\n    def read(self, path, expected=None):\n        path = Path(path).absolute()\n        need(path == path.resolve(strict=True) and path.is_file() and not path.is_symlink(),\n             \"ordinary canonical complete input: \" + str(path))\n        with path.open(\"rb\") as stream:\n            before = os.fstat(stream.fileno())\n            raw = stream.read()\n            after = os.fstat(stream.fileno())\n        fields = {key:getattr(before, key) for key in STAT_FIELDS}\n        need(stat.S_ISREG(before.st_mode) and len(raw) == before.st_size\n             and fields == {key:getattr(after, key) for key in STAT_FIELDS}\n             and fields == {key:getattr(path.stat(), key) for key in STAT_FIELDS},\n             \"entire input inode and bytes stable: \" + str(path))\n        fact = identity(raw)\n        if isinstance(expected, str):\n            need(fact[\"sha256\"] == expected, \"complete pinned digest: \" + str(path))\n        elif expected is not None:\n            need(fact == expected, \"complete pinned bytes and digest: \" + str(path))\n        need(path not in self.raw or (self.raw[path] == raw and self.facts[str(path)][\"stat\"] == fields),\n             \"previous complete input and inode unchanged: \" + str(path))\n        self.raw[path] = raw\n        self.facts[str(path)] = dict(**fact, mode=stat.S_IMODE(before.st_mode), stat=fields)\n        return raw\n\n    def json(self, path):\n        return json.loads(self.read(path))\n\n    def finish(self):\n        for path, raw in list(self.raw.items()):\n            need(self.read(path) == raw, \"all complete inputs unchanged\")\n        return self.facts\n\n\ndef load(path, name, expected=None):\n    inputs = Inputs()\n    raw = inputs.read(path, expected)\n    spec = importlib.util.spec_from_file_location(name, path)\n    result = importlib.util.module_from_spec(spec)\n    exec(compile(raw, str(path), \"exec\", dont_inherit=True, optimize=0), result.__dict__)\n    inputs.finish()\n    return result\n\n\ndef framework():\n    inputs = Inputs()\n    for path, (length, digest) in FIXED.items():\n        inputs.read(ROOT / path, dict(bytes=length, sha256=digest))\n    wire = load(ROOT / \"tests/differentiable_view_native_review/protocol.py\", \"leaf_original_wire\")\n    physical = load(ROOT / \"tests/rankn_clone_fill_v1/physical.py\", \"leaf_original_strict_reader\")\n    observer = physical.reader()\n    cas = load(ROOT / \"tests/rankn_views/owner_cas.py\", \"leaf_original_owner_cas\")\n    inputs.finish()\n    return wire, observer, cas\n\n\ndef source_inventory():\n    paths = [HERE / name for name in (\"common.py\", \"cases.py\", \"admission.py\", \"native.py\", \"replay.py\", \"check.py\", \"helper-edits.json\")]\n    tool = ROOT / \"tools/current_runtime/public_leaf_canonical_handle_v1\"\n    paths += [tool / name for name in (\"compose.py\", \"leaf_enable.hepta\", \"source-edits.json\",\n                                      \"build.py\", \"build-edits.json\", \"archive.py\", \"archive-edits.json\")]\n    paths += [ROOT / path for path in FIXED]\n    inputs = Inputs()\n    result = {path.relative_to(ROOT).as_posix():identity(inputs.read(path)) for path in paths}\n    inputs.finish()\n    return result\n\n\ndef snapshot_sources(output):\n    facts = source_inventory()\n    root = output / \"producer\"\n    root.mkdir(exist_ok=False)\n    for relative, fact in facts.items():\n        raw = Inputs().read(ROOT / relative, fact)\n        target = root / relative\n        target.parent.mkdir(parents=True, exist_ok=True)\n        target.write_bytes(raw)\n        target.chmod(0o400)\n        need(Inputs().read(target, fact) == raw, \"complete actual producer snapshot\")\n    return facts\n\n\ndef inventory(root):\n    inputs, result = Inputs(), {}\n    for path in sorted(root.rglob(\"*\"), key=lambda item:item.as_posix()):\n        need(not path.is_symlink(), \"no evidence symlink\")\n        if path.is_file():\n            raw = inputs.read(path)\n            result[path.relative_to(root).as_posix()] = dict(**identity(raw), mode=stat.S_IMODE(path.stat().st_mode))\n    inputs.finish()\n    return result\n\n\ndef preflight(path):\n    report = json.loads(Inputs().read(path))\n    need(report[\"schema\"] == \"heptatorch.public-leaf-canonical-handle.paired-source-preflight.v1\"\n         and report[\"status\"] == \"PASS_COMPLETE_PAIRED_SOURCE_PREFLIGHT\"\n         and report[\"sources\"] == source_inventory()\n         and report[\"Python_syntax_compiled\"] is True\n         and report[\"native_executed\"] is False and report[\"runtime_qualified\"] is False,\n         \"complete current producer source and syntax admission\")\n    checker_path = HERE / \"check.py\"\n    checker = load(checker_path, \"leaf_repeated_whole_source_check\", report[\"sources\"][checker_path.relative_to(ROOT).as_posix()])\n    expected = checker.check()\n    need(set(report) == set(expected) | {\"complete_pins\"}\n         and all(report[key] == value for key,value in expected.items()),\n         \"all complete source inverses and syntax predicates independently rerun\")\n    for relative,fact in report[\"complete_pins\"].items():\n        raw = Inputs().read(ROOT / relative, {key:fact[key] for key in (\"bytes\",\"sha256\")})\n        snapshot = Path(path).parent / fact[\"snapshot\"]\n        need(Inputs().read(snapshot) == raw and stat.S_IMODE(snapshot.stat().st_mode) == 0o400,\n             \"complete source-preflight snapshot bytes and mode\")\n    need(set(report[\"complete_pins\"]) == set(expected[\"pins\"]), \"entire source-preflight input census\")\n    return report\n",
+      "current_path": "tests/scoped_common2778_coexist225_v1/common.py",
+      "current": {
+        "bytes": 14848,
+        "sha256": "6ee44df1f504c408b2993cf02a5826aacbf8bcc6dff4ed7a0324687ebe5a6e01"
+      },
+      "edits": [
+        {
+          "name": "complete fixed namespace/import/input declarations",
+          "before": "\"\"\"Pinned ordinary transport, strict leaf reader and complete-file custody helpers.\"\"\"\nimport hashlib\nimport importlib.util\nimport json\nimport os\nfrom pathlib import Path\nimport stat\n\nHERE = Path(__file__).resolve().parent\nROOT = HERE.parents[1]\nFIXED = {\n    \"tests/differentiable_view_native_review/protocol.py\": (4215, \"7a30d7bca140e3a4cc9d63a3e6930b92d2ffd60ad4503895419d8a63e67c8bd9\"),\n    \"tests/differentiable_view_native_review/owner_client.py\": (9780, \"dee3e4cb25ee1e5e06513e2f33478fbe274d9510ce2aaab9525815c72312946b\"),\n    \"tests/rankn_views/owner_cas.py\": (3583, \"7399f07c393af45599670e59d6aa2aaa755743a489f36e022e65157c20dcb68b\"),\n    \"tests/rankn_clone_fill_v1/physical.py\": (2360, \"b94d0c9eedabe175795365d49a72ec51631e19335009d40da3a055ea262652d4\"),\n    \"tests/rankn_views/observer.py\": (13429, \"8af3e34c5612c7663446b378952912f98735b151099928ae8b0f373bbbec2881\"),\n    \"tests/rankn_tensor/observer.py\": (6156, \"59ef9fee5d6cede4f5a42c3bba69fd017d80c208f7037fdd6b4e4933dc244547\"),\n}\nSTAT_FIELDS = (\"st_dev\", \"st_ino\", \"st_mode\", \"st_size\", \"st_mtime_ns\", \"st_ctime_ns\", \"st_nlink\")\n\n\n",
+          "after": "\"\"\"Complete original transport and whole-file custody for the main2817 application gate.\"\"\"\nimport ast\nimport hashlib\nimport importlib.util\nimport json\nimport os\nfrom pathlib import Path\nimport stat\nimport sys\nimport types\n\nHERE = Path(__file__).resolve().parent\nROOT = HERE.parents[1]\nFIXED = {\n    \"tests/rankn_expand_v1/run.py\": {\n        \"bytes\": 15155,\n        \"sha256\": \"46fc0e34d248edc292291507efd775c2204178b46f866dffa332d6eeca105bab\"\n    },\n    \"tests/rankn_expand_v1/fixed_cases.py\": {\n        \"bytes\": 4487,\n        \"sha256\": \"fe5ef6e001fa683905daa89af648309a2c7261383c323093bbb07d0aee027a2f\"\n    },\n    \"tests/differentiable_view_native_review/protocol.py\": {\n        \"bytes\": 4215,\n        \"sha256\": \"7a30d7bca140e3a4cc9d63a3e6930b92d2ffd60ad4503895419d8a63e67c8bd9\"\n    },\n    \"tests/differentiable_view_native_review/owner_client.py\": {\n        \"bytes\": 9780,\n        \"sha256\": \"dee3e4cb25ee1e5e06513e2f33478fbe274d9510ce2aaab9525815c72312946b\"\n    },\n    \"tests/rankn_views/owner_cas.py\": {\n        \"bytes\": 3583,\n        \"sha256\": \"7399f07c393af45599670e59d6aa2aaa755743a489f36e022e65157c20dcb68b\"\n    },\n    \"tests/rankn_views/observer.py\": {\n        \"bytes\": 13429,\n        \"sha256\": \"8af3e34c5612c7663446b378952912f98735b151099928ae8b0f373bbbec2881\"\n    },\n    \"tests/rankn_tensor/observer.py\": {\n        \"bytes\": 6156,\n        \"sha256\": \"59ef9fee5d6cede4f5a42c3bba69fd017d80c208f7037fdd6b4e4933dc244547\"\n    },\n    \"tests/current_runtime_process.py\": {\n        \"bytes\": 9586,\n        \"sha256\": \"36e3432deac48085ba0586c85547cee8432d1533c5915238db2439b43dbca523\"\n    }\n}\nMODEL_INPUTS = {\n    \"descriptor\": {\n        \"path\": \"tools/current_runtime/scoped_common2778_coexist225_v1/descriptor-model.json\",\n        \"bytes\": 210770,\n        \"sha256\": \"a9176d0dcb4550a8ee8d26c8499c5d45ea66822d4a24bb03c242099030cee1ea\"\n    },\n    \"release\": {\n        \"path\": \"tools/current_runtime/scoped_common2778_coexist225_v1/release-model.json\",\n        \"bytes\": 1535373,\n        \"sha256\": \"d5521b2175425609ff9f62b49c75b3734a5ed87e356727e2425084363ed3ea3f\"\n    },\n    \"state\": {\n        \"path\": \"tools/current_runtime/scoped_common2778_coexist225_v1/source-model-state.json\",\n        \"bytes\": 4903230,\n        \"sha256\": \"73967dd17210c0be1713bbd231c577df0c3ce6c09fbe5b38d7be00383bf83855\"\n    },\n    \"legacy\": {\n        \"path\": \"tools/current_runtime/scoped_common2778_coexist225_v1/legacy-release-model.json\",\n        \"bytes\": 24238,\n        \"sha256\": \"0c77ce979058da1a09d98c909d28675d90f50f1b8e96237de8597f8f6e006acb\"\n    }\n}\nLOCAL_NAMES = (\"common.py\", \"cases.py\", \"binding.py\", \"native.py\", \"replay.py\",\n    \"check.py\", \"run.py\", \"qualification.py\", \"application-controls.json\",\n    \"contract.json\", \"source-edits.json\", \"README.md\")\nSTAT_FIELDS = (\"st_dev\", \"st_ino\", \"st_mode\", \"st_size\", \"st_mtime_ns\", \"st_ctime_ns\", \"st_nlink\")\n\n\n",
+          "count": 1,
+          "input": {
+            "bytes": 6961,
+            "sha256": "88a50503bdc7c8e224d932347b695557f57d982c33a0c9d02e83205903ba7777"
+          },
+          "output": {
+            "bytes": 8704,
+            "sha256": "75b817b10a8d35077a25a79023f5a21b1835c9aa003136800ea9f01152bf667a"
+          },
+          "positions_before": [
+            0
+          ],
+          "positions_after": [
+            0
+          ]
+        },
+        {
+          "name": "whole original Runner/transport module receiver",
+          "before": "def framework():\n    inputs = Inputs()\n    for path, (length, digest) in FIXED.items():\n        inputs.read(ROOT / path, dict(bytes=length, sha256=digest))\n    wire = load(ROOT / \"tests/differentiable_view_native_review/protocol.py\", \"leaf_original_wire\")\n    physical = load(ROOT / \"tests/rankn_clone_fill_v1/physical.py\", \"leaf_original_strict_reader\")\n    observer = physical.reader()\n    cas = load(ROOT / \"tests/rankn_views/owner_cas.py\", \"leaf_original_owner_cas\")\n    inputs.finish()\n    return wire, observer, cas\n",
+          "after": "def framework():\n    inputs = Inputs()\n    for relative, fact in FIXED.items():\n        inputs.read(ROOT / relative, fact)\n    original = load(ROOT / \"tests/rankn_expand_v1/run.py\", \"main2817_original_runner\",\n                    FIXED[\"tests/rankn_expand_v1/run.py\"])\n    cas = load(ROOT / \"tests/rankn_views/owner_cas.py\", \"main2817_original_owner_cas\",\n               FIXED[\"tests/rankn_views/owner_cas.py\"])\n    supervisor = load(ROOT / \"tests/current_runtime_process.py\", \"main2817_original_supervisor\",\n                      FIXED[\"tests/current_runtime_process.py\"])\n    inputs.finish()\n    return original, original.wire, cas, supervisor\n",
+          "count": 1,
+          "input": {
+            "bytes": 8704,
+            "sha256": "75b817b10a8d35077a25a79023f5a21b1835c9aa003136800ea9f01152bf667a"
+          },
+          "output": {
+            "bytes": 8828,
+            "sha256": "eaac5cea68bea789def537682475cacc826f555bd749eea404be6c53802ce3bb"
+          },
+          "positions_before": [
+            5256
+          ],
+          "positions_after": [
+            5256
+          ]
+        },
+        {
+          "name": "complete source dependency inventory",
+          "before": "def source_inventory():\n    paths = [HERE / name for name in (\"common.py\", \"cases.py\", \"admission.py\", \"native.py\", \"replay.py\", \"check.py\", \"helper-edits.json\")]\n    tool = ROOT / \"tools/current_runtime/public_leaf_canonical_handle_v1\"\n    paths += [tool / name for name in (\"compose.py\", \"leaf_enable.hepta\", \"source-edits.json\",\n                                      \"build.py\", \"build-edits.json\", \"archive.py\", \"archive-edits.json\")]\n    paths += [ROOT / path for path in FIXED]\n    inputs = Inputs()\n    result = {path.relative_to(ROOT).as_posix():identity(inputs.read(path)) for path in paths}\n    inputs.finish()\n    return result\n",
+          "after": "def source_inventory():\n    inputs = Inputs()\n    result = {}\n    for relative, fact in FIXED.items():\n        result[relative] = identity(inputs.read(ROOT / relative, fact))\n    for fact in MODEL_INPUTS.values():\n        result[fact[\"path\"]] = identity(inputs.read(ROOT / fact[\"path\"],\n            {key:fact[key] for key in (\"bytes\", \"sha256\")}))\n    contract = inputs.json(HERE / \"contract.json\")\n    for relative, fact in contract[\"fixed_inputs\"].items():\n        current = identity(inputs.read(ROOT / relative, fact))\n        need(relative not in result or result[relative] == current,\n             \"one exact identity for each complete fixed application dependency\")\n        result[relative] = current\n    for name in LOCAL_NAMES:\n        path = HERE / name\n        result[path.relative_to(ROOT).as_posix()] = identity(inputs.read(path))\n    inputs.finish()\n    return result\n",
+          "count": 1,
+          "input": {
+            "bytes": 8828,
+            "sha256": "eaac5cea68bea789def537682475cacc826f555bd749eea404be6c53802ce3bb"
+          },
+          "output": {
+            "bytes": 9070,
+            "sha256": "c538beb059df58d893b1f681115be691560bf6cc2bfae2056b5f2816c0ce433b"
+          },
+          "positions_before": [
+            5904
+          ],
+          "positions_after": [
+            5904
+          ]
+        },
+        {
+          "name": "whole preflight and added custody/source CodeType helpers",
+          "before": "def preflight(path):\n    report = json.loads(Inputs().read(path))\n    need(report[\"schema\"] == \"heptatorch.public-leaf-canonical-handle.paired-source-preflight.v1\"\n         and report[\"status\"] == \"PASS_COMPLETE_PAIRED_SOURCE_PREFLIGHT\"\n         and report[\"sources\"] == source_inventory()\n         and report[\"Python_syntax_compiled\"] is True\n         and report[\"native_executed\"] is False and report[\"runtime_qualified\"] is False,\n         \"complete current producer source and syntax admission\")\n    checker_path = HERE / \"check.py\"\n    checker = load(checker_path, \"leaf_repeated_whole_source_check\", report[\"sources\"][checker_path.relative_to(ROOT).as_posix()])\n    expected = checker.check()\n    need(set(report) == set(expected) | {\"complete_pins\"}\n         and all(report[key] == value for key,value in expected.items()),\n         \"all complete source inverses and syntax predicates independently rerun\")\n    for relative,fact in report[\"complete_pins\"].items():\n        raw = Inputs().read(ROOT / relative, {key:fact[key] for key in (\"bytes\",\"sha256\")})\n        snapshot = Path(path).parent / fact[\"snapshot\"]\n        need(Inputs().read(snapshot) == raw and stat.S_IMODE(snapshot.stat().st_mode) == 0o400,\n             \"complete source-preflight snapshot bytes and mode\")\n    need(set(report[\"complete_pins\"]) == set(expected[\"pins\"]), \"entire source-preflight input census\")\n    return report\n",
+          "after": "def preflight(path):\n    path = Path(path).resolve(strict=True)\n    report = Inputs().json(path)\n    need(report[\"schema\"] == \"heptatorch.main2817.coexist225.application-source-preflight.v1\"\n         and report[\"status\"] == \"PASS_COMPLETE_MAIN2817_APPLICATION_SOURCE_AND_COLD_ADMISSION\"\n         and report[\"application_sources\"] == source_inventory()\n         and report[\"native_application_executed\"] is False,\n         \"complete current application source and cold admission\")\n    checker_path = HERE / \"check.py\"\n    checker = load(checker_path, \"main2817_repeated_application_source_check\",\n                   report[\"application_sources\"][checker_path.relative_to(ROOT).as_posix()])\n    expected = checker.source_check()\n    need(report[\"complete_application_source_check\"] == expected,\n         \"every original transport/fixture source predicate and complete new CodeType repeated\")\n    need(report[\"cold_root\"] == str(Path(report[\"cold_root\"]).resolve(strict=True))\n         and report[\"runtime\"] == str(Path(report[\"cold_root\"]) / \"native-pair/a/native/heptatorch\"),\n         \"exact same-job complete cold and selected production runtime paths\")\n    return report\n\n\ndef models():\n    inputs, result = Inputs(), {}\n    for name, fact in MODEL_INPUTS.items():\n        result[name] = json.loads(inputs.read(ROOT / fact[\"path\"],\n            {key:fact[key] for key in (\"bytes\", \"sha256\")}))\n    result[\"controls\"] = inputs.json(HERE / \"application-controls.json\")\n    inputs.finish()\n    return result\n\n\ndef application_module(name, preflight, role):\n    path = HERE / (name + \".py\")\n    relative = path.relative_to(ROOT).as_posix()\n    return load(path, role, preflight[\"application_sources\"][relative])\n\n\ndef complete_receipt(directory, argv, timeout, cwd, inputs=None):\n    inputs = Inputs() if inputs is None else inputs\n    directory = Path(directory).resolve(strict=True)\n    report = inputs.json(directory / \"runner.json\")\n    need(report[\"argv\"] == [str(value) for value in argv]\n         and report[\"timeout_seconds\"] == timeout\n         and report[\"started\"] is True and report[\"exit_code\"] == 0\n         and report.get(\"timed_out\", False) is False\n         and report[\"stdout_EOF\"] is report[\"stderr_EOF\"] is True\n         and report[\"forced_cleanup\"] is False\n         and not report.get(\"execution_error\")\n         and report[\"cleanup_errors\"] == []\n         and report[\"running_descendants_after_cleanup\"] == []\n         and report[\"terminated_process_groups\"] == []\n         and report[\"termination_method\"] == \"exact-PID-starttime-and-pidfd-signals\",\n         \"whole original supervised process completed with both EOFs and no cleanup\")\n    for name in (\"stdout\", \"stderr\"):\n        raw = inputs.read(directory / (\"runner.\" + name))\n        need(identity(raw) == dict(bytes=report[name+\"_bytes\"],\n                                  sha256=report[name+\"_sha256\"]),\n             \"complete actual unfiltered supervised stream\")\n    known = report[\"tracked_processes\"]\n    roots = [row for row in known if row[\"pid\"] == report[\"pid\"]]\n    need(len(roots) == 1 and roots[0][\"start_ticks\"] > 0\n         and roots[0][\"session\"] == roots[0][\"process_group\"] == report[\"pid\"],\n         \"exact original supervisor root PID incarnation and owned session\")\n    need(len({(row[\"pid\"],row[\"start_ticks\"]) for row in known}) == len(known),\n         \"unique complete supervised process incarnations\")\n    need(Path(cwd).resolve(strict=True) == ROOT,\n         \"whole preserved process wrapper uses the physical repository cwd\")\n    return report\n\n\ndef source_snapshot(root, expected):\n    inputs = Inputs()\n    selected = {}\n    for relative, fact in expected.items():\n        live = inputs.read(ROOT / relative, fact)\n        copied = Path(root) / \"producer\" / relative\n        raw = inputs.read(copied, fact)\n        need(raw == live and stat.S_IMODE(copied.stat().st_mode) == 0o400,\n             \"every full producer source snapshot equals the fixed current source\")\n        selected[relative] = fact\n    files = {path.relative_to(Path(root)/\"producer\").as_posix()\n             for path in (Path(root)/\"producer\").rglob(\"*\") if path.is_file()}\n    need(files == set(expected), \"complete producer source snapshot census\")\n    inputs.finish()\n    return selected\n\n\ndef code_value(code):\n    fields = (\"co_argcount\", \"co_posonlyargcount\", \"co_kwonlyargcount\", \"co_nlocals\",\n              \"co_stacksize\", \"co_flags\", \"co_code\", \"co_names\", \"co_varnames\",\n              \"co_filename\", \"co_name\", \"co_qualname\", \"co_firstlineno\", \"co_linetable\",\n              \"co_exceptiontable\", \"co_freevars\", \"co_cellvars\")\n    return (tuple(getattr(code, name) for name in fields),\n            tuple(code_value(value) if isinstance(value, types.CodeType) else value\n                  for value in code.co_consts))\n\n\ndef actual_code(module, path, raw):\n    compiled = compile(raw, str(path), \"exec\", dont_inherit=True, optimize=0)\n    expected = {}\n    def collect(code):\n        if code.co_name != \"<module>\":\n            key = (code.co_qualname, code.co_firstlineno, code.co_name)\n            expected.setdefault(key, []).append(code_value(code))\n        for value in code.co_consts:\n            if isinstance(value, types.CodeType):\n                collect(value)\n    collect(compiled)\n    observed = {}\n    for name, value in vars(module).items():\n        if isinstance(value, types.FunctionType) and value.__module__ == module.__name__:\n            observed[name] = value.__code__\n        elif isinstance(value, type) and value.__module__ == module.__name__:\n            for method_name, method in vars(value).items():\n                if isinstance(method, (staticmethod, classmethod)):\n                    method = method.__func__\n                if isinstance(method, types.FunctionType):\n                    observed[name+\".\"+method_name] = method.__code__\n    tree = ast.parse(raw, filename=str(path))\n    declared = []\n    for node in tree.body:\n        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):\n            declared.append(node.name)\n        elif isinstance(node, ast.ClassDef):\n            declared.extend(node.name+\".\"+method.name for method in node.body\n                            if isinstance(method, (ast.FunctionDef, ast.AsyncFunctionDef)))\n    need(set(observed) == set(declared), \"every actual complete module/class function is accounted\")\n    for code in observed.values():\n        key = (code.co_qualname, code.co_firstlineno, code.co_name)\n        need(code_value(code) in expected.get(key, []),\n             \"entire actual CodeType including every nested code object equals complete physical source\")\n    return dict(path=str(path), source=identity(raw), actual_functions=sorted(observed),\n                every_complete_actual_code_object_equal=True)\n\n\ndef actual_modules(modules, preflight):\n    inputs, records = Inputs(), {}\n    for role, module in modules.items():\n        path = Path(module.__file__).resolve(strict=True)\n        relative = path.relative_to(ROOT).as_posix()\n        raw = inputs.read(path, preflight[\"application_sources\"][relative])\n        records[role] = actual_code(module, path, raw)\n    inputs.finish()\n    return records\n",
+          "count": 1,
+          "input": {
+            "bytes": 9070,
+            "sha256": "c538beb059df58d893b1f681115be691560bf6cc2bfae2056b5f2816c0ce433b"
+          },
+          "output": {
+            "bytes": 14848,
+            "sha256": "6ee44df1f504c408b2993cf02a5826aacbf8bcc6dff4ed7a0324687ebe5a6e01"
+          },
+          "positions_before": [
+            7666
+          ],
+          "positions_after": [
+            7666
+          ]
+        }
+      ],
+      "preserved_complete_definitions": [
+        {
+          "original_name": "need",
+          "current_name": "need",
+          "identity": {
+            "bytes": 74,
+            "sha256": "39848be2d8044420ad95be942f6e22421fe7036243e74ae8a771cc8b58ccc03d"
+          },
+          "body": "def need(ok, reason):\n    if not ok:\n        raise AssertionError(reason)\n"
+        },
+        {
+          "original_name": "identity",
+          "current_name": "identity",
+          "identity": {
+            "bytes": 91,
+            "sha256": "cef32d23dd2dc9f52e1f0fb4fe9c703aae05b20218b9c76565f368b5763f1b28"
+          },
+          "body": "def identity(raw):\n    return dict(bytes=len(raw), sha256=hashlib.sha256(raw).hexdigest())\n"
+        },
+        {
+          "original_name": "canonical",
+          "current_name": "canonical",
+          "identity": {
+            "bytes": 107,
+            "sha256": "2a2f546dbd38a7985a1b983f66ad663051c47a020b48a8e08e42c5fe3440c89b"
+          },
+          "body": "def canonical(value):\n    return json.dumps(value, sort_keys=True, separators=(\",\", \":\"), allow_nan=False)\n"
+        },
+        {
+          "original_name": "write_json",
+          "current_name": "write_json",
+          "identity": {
+            "bytes": 118,
+            "sha256": "de0ac49cc0d4cab97194581f4e6414201b67c8477761a8294bfb2867b7f98fe5"
+          },
+          "body": "def write_json(path, value):\n    path.write_text(json.dumps(value, sort_keys=True, indent=2, allow_nan=False) + \"\\n\")\n"
+        },
+        {
+          "original_name": "Inputs",
+          "current_name": "Inputs",
+          "identity": {
+            "bytes": 1677,
+            "sha256": "16beb7544803b4845e33bf8cec7d679b0ef8ea02dacc912da21ca2c1c2b4b4c7"
+          },
+          "body": "class Inputs:\n    def __init__(self):\n        self.raw, self.facts = {}, {}\n\n    def read(self, path, expected=None):\n        path = Path(path).absolute()\n        need(path == path.resolve(strict=True) and path.is_file() and not path.is_symlink(),\n             \"ordinary canonical complete input: \" + str(path))\n        with path.open(\"rb\") as stream:\n            before = os.fstat(stream.fileno())\n            raw = stream.read()\n            after = os.fstat(stream.fileno())\n        fields = {key:getattr(before, key) for key in STAT_FIELDS}\n        need(stat.S_ISREG(before.st_mode) and len(raw) == before.st_size\n             and fields == {key:getattr(after, key) for key in STAT_FIELDS}\n             and fields == {key:getattr(path.stat(), key) for key in STAT_FIELDS},\n             \"entire input inode and bytes stable: \" + str(path))\n        fact = identity(raw)\n        if isinstance(expected, str):\n            need(fact[\"sha256\"] == expected, \"complete pinned digest: \" + str(path))\n        elif expected is not None:\n            need(fact == expected, \"complete pinned bytes and digest: \" + str(path))\n        need(path not in self.raw or (self.raw[path] == raw and self.facts[str(path)][\"stat\"] == fields),\n             \"previous complete input and inode unchanged: \" + str(path))\n        self.raw[path] = raw\n        self.facts[str(path)] = dict(**fact, mode=stat.S_IMODE(before.st_mode), stat=fields)\n        return raw\n\n    def json(self, path):\n        return json.loads(self.read(path))\n\n    def finish(self):\n        for path, raw in list(self.raw.items()):\n            need(self.read(path) == raw, \"all complete inputs unchanged\")\n        return self.facts\n"
+        },
+        {
+          "original_name": "Inputs.__init__",
+          "current_name": "Inputs.__init__",
+          "identity": {
+            "bytes": 62,
+            "sha256": "d6052ba8dc8cb07419c37beaadc96a25654b5e5fd2da7f930b2358ef0cfbcfeb"
+          },
+          "body": "    def __init__(self):\n        self.raw, self.facts = {}, {}\n"
+        },
+        {
+          "original_name": "Inputs.read",
+          "current_name": "Inputs.read",
+          "identity": {
+            "bytes": 1358,
+            "sha256": "558f6321ac6668d42ca4ea2ae9c6f5df08ea7cbfa73fcd83bb0a805dcd3af1ee"
+          },
+          "body": "    def read(self, path, expected=None):\n        path = Path(path).absolute()\n        need(path == path.resolve(strict=True) and path.is_file() and not path.is_symlink(),\n             \"ordinary canonical complete input: \" + str(path))\n        with path.open(\"rb\") as stream:\n            before = os.fstat(stream.fileno())\n            raw = stream.read()\n            after = os.fstat(stream.fileno())\n        fields = {key:getattr(before, key) for key in STAT_FIELDS}\n        need(stat.S_ISREG(before.st_mode) and len(raw) == before.st_size\n             and fields == {key:getattr(after, key) for key in STAT_FIELDS}\n             and fields == {key:getattr(path.stat(), key) for key in STAT_FIELDS},\n             \"entire input inode and bytes stable: \" + str(path))\n        fact = identity(raw)\n        if isinstance(expected, str):\n            need(fact[\"sha256\"] == expected, \"complete pinned digest: \" + str(path))\n        elif expected is not None:\n            need(fact == expected, \"complete pinned bytes and digest: \" + str(path))\n        need(path not in self.raw or (self.raw[path] == raw and self.facts[str(path)][\"stat\"] == fields),\n             \"previous complete input and inode unchanged: \" + str(path))\n        self.raw[path] = raw\n        self.facts[str(path)] = dict(**fact, mode=stat.S_IMODE(before.st_mode), stat=fields)\n        return raw\n"
+        },
+        {
+          "original_name": "Inputs.json",
+          "current_name": "Inputs.json",
+          "identity": {
+            "bytes": 69,
+            "sha256": "981f26dfd8ec2db84bcff4f1dfa8665da69a5172e18a3fe0aeb804c2ec47063b"
+          },
+          "body": "    def json(self, path):\n        return json.loads(self.read(path))\n"
+        },
+        {
+          "original_name": "Inputs.finish",
+          "current_name": "Inputs.finish",
+          "identity": {
+            "bytes": 171,
+            "sha256": "cdace71ef916f871f38860cee6166b573c059c488929d10e596454fec017cc8c"
+          },
+          "body": "    def finish(self):\n        for path, raw in list(self.raw.items()):\n            need(self.read(path) == raw, \"all complete inputs unchanged\")\n        return self.facts\n"
+        },
+        {
+          "original_name": "load",
+          "current_name": "load",
+          "identity": {
+            "bytes": 338,
+            "sha256": "ce6f4c3deca1959095ef9fe62f1d1cb316738df5211ba537900af4cc15d8a55c"
+          },
+          "body": "def load(path, name, expected=None):\n    inputs = Inputs()\n    raw = inputs.read(path, expected)\n    spec = importlib.util.spec_from_file_location(name, path)\n    result = importlib.util.module_from_spec(spec)\n    exec(compile(raw, str(path), \"exec\", dont_inherit=True, optimize=0), result.__dict__)\n    inputs.finish()\n    return result\n"
+        },
+        {
+          "original_name": "snapshot_sources",
+          "current_name": "snapshot_sources",
+          "identity": {
+            "bytes": 468,
+            "sha256": "b1e0604da1b05f03ba733f47b792f209c2c9af98f0ef061239a37d8975394880"
+          },
+          "body": "def snapshot_sources(output):\n    facts = source_inventory()\n    root = output / \"producer\"\n    root.mkdir(exist_ok=False)\n    for relative, fact in facts.items():\n        raw = Inputs().read(ROOT / relative, fact)\n        target = root / relative\n        target.parent.mkdir(parents=True, exist_ok=True)\n        target.write_bytes(raw)\n        target.chmod(0o400)\n        need(Inputs().read(target, fact) == raw, \"complete actual producer snapshot\")\n    return facts\n"
+        },
+        {
+          "original_name": "inventory",
+          "current_name": "inventory",
+          "identity": {
+            "bytes": 407,
+            "sha256": "a5b6bb196530d9886b6847fd404916dfc8c8ad16b28ca429cebb180d5d353f46"
+          },
+          "body": "def inventory(root):\n    inputs, result = Inputs(), {}\n    for path in sorted(root.rglob(\"*\"), key=lambda item:item.as_posix()):\n        need(not path.is_symlink(), \"no evidence symlink\")\n        if path.is_file():\n            raw = inputs.read(path)\n            result[path.relative_to(root).as_posix()] = dict(**identity(raw), mode=stat.S_IMODE(path.stat().st_mode))\n    inputs.finish()\n    return result\n"
+        }
+      ],
+      "original_definitions": {
+        "need": {
+          "bytes": 74,
+          "sha256": "39848be2d8044420ad95be942f6e22421fe7036243e74ae8a771cc8b58ccc03d"
+        },
+        "identity": {
+          "bytes": 91,
+          "sha256": "cef32d23dd2dc9f52e1f0fb4fe9c703aae05b20218b9c76565f368b5763f1b28"
+        },
+        "canonical": {
+          "bytes": 107,
+          "sha256": "2a2f546dbd38a7985a1b983f66ad663051c47a020b48a8e08e42c5fe3440c89b"
+        },
+        "write_json": {
+          "bytes": 118,
+          "sha256": "de0ac49cc0d4cab97194581f4e6414201b67c8477761a8294bfb2867b7f98fe5"
+        },
+        "Inputs": {
+          "bytes": 1677,
+          "sha256": "16beb7544803b4845e33bf8cec7d679b0ef8ea02dacc912da21ca2c1c2b4b4c7"
+        },
+        "Inputs.__init__": {
+          "bytes": 62,
+          "sha256": "d6052ba8dc8cb07419c37beaadc96a25654b5e5fd2da7f930b2358ef0cfbcfeb"
+        },
+        "Inputs.read": {
+          "bytes": 1358,
+          "sha256": "558f6321ac6668d42ca4ea2ae9c6f5df08ea7cbfa73fcd83bb0a805dcd3af1ee"
+        },
+        "Inputs.json": {
+          "bytes": 69,
+          "sha256": "981f26dfd8ec2db84bcff4f1dfa8665da69a5172e18a3fe0aeb804c2ec47063b"
+        },
+        "Inputs.finish": {
+          "bytes": 171,
+          "sha256": "cdace71ef916f871f38860cee6166b573c059c488929d10e596454fec017cc8c"
+        },
+        "load": {
+          "bytes": 338,
+          "sha256": "ce6f4c3deca1959095ef9fe62f1d1cb316738df5211ba537900af4cc15d8a55c"
+        },
+        "framework": {
+          "bytes": 522,
+          "sha256": "82d2dc746c10c8733f9d83e60dbd0e731df7ffcca7e2ca700e909360593f9e2e"
+        },
+        "source_inventory": {
+          "bytes": 639,
+          "sha256": "c34db4fdc59d1fa78d6c0e0e3349ea4b6788dc9a83de631be9c782583e7892b9"
+        },
+        "snapshot_sources": {
+          "bytes": 468,
+          "sha256": "b1e0604da1b05f03ba733f47b792f209c2c9af98f0ef061239a37d8975394880"
+        },
+        "inventory": {
+          "bytes": 407,
+          "sha256": "a5b6bb196530d9886b6847fd404916dfc8c8ad16b28ca429cebb180d5d353f46"
+        },
+        "preflight": {
+          "bytes": 1404,
+          "sha256": "b4cc95ff4212b4986319d4f00ac316232f08bd19a8f12fc5a05c64c79995f84f"
+        }
+      },
+      "current_definitions": {
+        "need": {
+          "bytes": 74,
+          "sha256": "39848be2d8044420ad95be942f6e22421fe7036243e74ae8a771cc8b58ccc03d"
+        },
+        "identity": {
+          "bytes": 91,
+          "sha256": "cef32d23dd2dc9f52e1f0fb4fe9c703aae05b20218b9c76565f368b5763f1b28"
+        },
+        "canonical": {
+          "bytes": 107,
+          "sha256": "2a2f546dbd38a7985a1b983f66ad663051c47a020b48a8e08e42c5fe3440c89b"
+        },
+        "write_json": {
+          "bytes": 118,
+          "sha256": "de0ac49cc0d4cab97194581f4e6414201b67c8477761a8294bfb2867b7f98fe5"
+        },
+        "Inputs": {
+          "bytes": 1677,
+          "sha256": "16beb7544803b4845e33bf8cec7d679b0ef8ea02dacc912da21ca2c1c2b4b4c7"
+        },
+        "Inputs.__init__": {
+          "bytes": 62,
+          "sha256": "d6052ba8dc8cb07419c37beaadc96a25654b5e5fd2da7f930b2358ef0cfbcfeb"
+        },
+        "Inputs.read": {
+          "bytes": 1358,
+          "sha256": "558f6321ac6668d42ca4ea2ae9c6f5df08ea7cbfa73fcd83bb0a805dcd3af1ee"
+        },
+        "Inputs.json": {
+          "bytes": 69,
+          "sha256": "981f26dfd8ec2db84bcff4f1dfa8665da69a5172e18a3fe0aeb804c2ec47063b"
+        },
+        "Inputs.finish": {
+          "bytes": 171,
+          "sha256": "cdace71ef916f871f38860cee6166b573c059c488929d10e596454fec017cc8c"
+        },
+        "load": {
+          "bytes": 338,
+          "sha256": "ce6f4c3deca1959095ef9fe62f1d1cb316738df5211ba537900af4cc15d8a55c"
+        },
+        "framework": {
+          "bytes": 646,
+          "sha256": "29f3cb8787d94cdef48cbae230ae8783c6a6b1ab4022576c502cdc7432ccf465"
+        },
+        "source_inventory": {
+          "bytes": 881,
+          "sha256": "fba81cc8c8f168536750c560affc93987b18e1d0fc3fc0211779288e47bf74da"
+        },
+        "snapshot_sources": {
+          "bytes": 468,
+          "sha256": "b1e0604da1b05f03ba733f47b792f209c2c9af98f0ef061239a37d8975394880"
+        },
+        "inventory": {
+          "bytes": 407,
+          "sha256": "a5b6bb196530d9886b6847fd404916dfc8c8ad16b28ca429cebb180d5d353f46"
+        },
+        "preflight": {
+          "bytes": 1173,
+          "sha256": "3dc134869e6081184f12ca5461a91fa805e160e0f5c88a7c0e84201ed2893fff"
+        },
+        "models": {
+          "bytes": 331,
+          "sha256": "bfa935e2c8d9d93bb8242f10df6cbf9cd39b6c9806f47978763e5dd1c943481f"
+        },
+        "application_module": {
+          "bytes": 201,
+          "sha256": "3f40cb092b4c9f5a8a81c36ccf8b65603bc6fbf9bbe98f9a4f000eaf1240ffed"
+        },
+        "complete_receipt": {
+          "bytes": 1837,
+          "sha256": "150952cbb358eaf3cb9f31fe5610043e089e3f846bdfb29933ee13a944378c56"
+        },
+        "source_snapshot": {
+          "bytes": 716,
+          "sha256": "5d538ebf3cc003361e21af90836afc55229696f1937ad3de820bad73b2b34060"
+        },
+        "code_value": {
+          "bytes": 533,
+          "sha256": "484736aa4b32350ba3b06edf525bbb11c28d3381673c522fe2823871d2b35b53"
+        },
+        "actual_code": {
+          "bytes": 1980,
+          "sha256": "6249e88c73065d7fbea6a9502cf21abd47e0d7a8a0564a24411b693bc005671a"
+        },
+        "actual_code.collect": {
+          "bytes": 318,
+          "sha256": "d24ea79dc34b50145d4987ccc4e03c4074311bf01bbf49f427e36e3eb326bcdb"
+        },
+        "actual_modules": {
+          "bytes": 397,
+          "sha256": "8af19df510ff02465a6059f9a740be2482f6588ad49ef4b34dcb6cb42a6e14f2"
+        }
+      }
+    },
+    "native.py": {
+      "original_path": "tests/public_leaf_canonical_handle_v1/native.py",
+      "original": {
+        "bytes": 11236,
+        "sha256": "cb34bfb4b6eab3fef2211875cfb6efab786552c5e05a31790eebfafefeb9fc05"
+      },
+      "original_text": "#!/usr/bin/env python3\n\"\"\"Execute original and corrected cold images against the same actual leaf-return contract.\"\"\"\nimport argparse\nimport hashlib\nimport json\nimport os\nfrom pathlib import Path\nimport signal\nimport stat\nimport sys\nimport time\nimport traceback\nimport importlib.util\n\nHERE = Path(__file__).resolve().parent\n_path = HERE / \"common.py\"\n_raw = _path.read_bytes()\nif hashlib.sha256(_raw).hexdigest() != \"88a50503bdc7c8e224d932347b695557f57d982c33a0c9d02e83205903ba7777\":\n    raise AssertionError(\"whole common producer\")\n_spec = importlib.util.spec_from_file_location(\"leaf_native_common\", _path)\ncommon = importlib.util.module_from_spec(_spec)\nexec(compile(_raw, str(_path), \"exec\", dont_inherit=True, optimize=0), common.__dict__)\ncases = common.load(HERE / \"cases.py\", \"leaf_native_cases\", \"94328eeea291cfc8288dc902eb32f946af41a32b06ee10cc4f8cbbb75af46e1a\")\nadmission = common.load(HERE / \"admission.py\", \"leaf_native_admission\", \"3279294f6c4dc2f0850ffc8b6ac4053f2afe30df73fa234638eb9faaef735af7\")\nneed = common.need\nwire, cas = cases.wire, cases.cas\n\n\nclass Native:\n    def __init__(self, binary, output):\n        self.output = output\n        output.mkdir(parents=True, exist_ok=False)\n        self.session = wire.Session(binary, directory=output / \"transport\")\n        self.writer = cas.Writer(output / \"owner-cas\")\n        self.witnesses = (output / \"owner-witnesses.jsonl\").open(\"x\")\n        self.frames = (output / \"frames.jsonl\").open(\"x\")\n        self.calls = self.owners = self.rollbacks = 0\n        try:\n            self.call([], \"initialize\")\n        except BaseException:\n            self.abort()\n            raise\n\n    def owner(self, label):\n        state = self.session.owner()\n        digest = self.writer.put(state[\"bytes\"])\n        row = dict(label=label, frame=self.calls, sha256=digest, length=state[\"length\"],\n                   pointer=state[\"pointer\"], live=state[\"live\"], pid=self.session.pid)\n        self.witnesses.write(common.canonical(row) + \"\\n\")\n        self.witnesses.flush()\n        self.owners += 1\n        return state\n\n    def call(self, commands, label, expected=0, observe=False):\n        before = self.owner(label + \":before\") if self.calls else None\n        request = wire.packet(commands)\n        response = self.session.exchange(request)\n        actual, replies = wire.parse(response)\n        self.calls += 1\n        after = self.owner(label + \":after\")\n        record = dict(label=label, frame=self.calls, expected_status=expected,\n            observe_contract=observe, actual_status=actual,\n            request_sha256=common.identity(request)[\"sha256\"],\n            response_sha256=common.identity(response)[\"sha256\"])\n        if actual:\n            need(before is not None and before == after and replies == [],\n                 (label, \"actual failed transaction preserves full Owner/pointer and exports no partial result\"))\n            self.rollbacks += 1\n            record[\"owner_unchanged\"] = True\n        else:\n            need(len(replies) == len(commands)\n                 and [r[\"opcode\"] for r in replies] == [c[0] for c in commands],\n                 \"all ordered raw response records retain original opcodes\")\n        self.frames.write(common.canonical(record) + \"\\n\")\n        self.frames.flush()\n        need(observe or actual == expected, (label, \"actual transaction status\", actual, expected))\n        return dict(**record, replies=replies, before=before, after=after)\n\n    def finish(self):\n        self.session.finish()\n        self.frames.close()\n        self.witnesses.close()\n        return dict(frames=self.calls, owner_observations=self.owners,\n            rollback_frames=self.rollbacks, owner_storage=self.writer.report(),\n            pid=self.session.pid, native_sha256=self.session.binary_sha256,\n            exit_code=self.session.exit_code, stdout_EOF=True, stderr_EOF=True)\n\n    def abort(self):\n        self.session.close_input()\n        try:\n            self.session.finish()\n        except BaseException:\n            if self.session.poll() is None:\n                os.kill(self.session.pid, signal.SIGKILL)\n                os.waitpid(self.session.pid, 0)\n        self.frames.close()\n        self.witnesses.close()\n\n\ndef actual_process(run, binary, label):\n    session = run.session\n    need(session.poll() is None and session.input is not None, \"actual native child alive before stdin EOF\")\n    executable = Path(\"/proc\") / str(session.pid) / \"exe\"\n    selected = os.readlink(executable)\n    need(selected == str(binary), \"actual executed child image is the selected complete2440 native file\")\n    state, count = hashlib.sha256(), 0\n    with executable.open(\"rb\") as stream:\n        before = os.fstat(stream.fileno())\n        need(stat.S_ISREG(before.st_mode), \"actual process executable is an ordinary file\")\n        for block in iter(lambda: stream.read(1 << 20), b\"\"):\n            state.update(block)\n            count += len(block)\n        after = os.fstat(stream.fileno())\n    fields = (\"st_dev\", \"st_ino\", \"st_mode\", \"st_size\", \"st_mtime_ns\", \"st_ctime_ns\", \"st_nlink\")\n    need(all(getattr(before, key) == getattr(after, key) for key in fields) and count == before.st_size,\n         \"entire actual process ELF identity stable throughout read\")\n    actual = dict(bytes=count, sha256=state.hexdigest())\n    need(actual == common.identity(common.Inputs().read(binary)) and actual[\"sha256\"] == session.binary_sha256,\n         \"every byte of the actual mapped executable equals the fully admitted cold image\")\n    maps = (Path(\"/proc\") / str(session.pid) / \"maps\").read_bytes()\n    limits = (Path(\"/proc\") / str(session.pid) / \"limits\").read_bytes()\n    need(str(binary).encode() in maps, \"selected exact native file is mapped in this actual process\")\n    for name, raw in ((\"maps\", maps), (\"limits\", limits)):\n        (run.output / (label + \".\" + name)).write_bytes(raw)\n    return dict(pid=session.pid, frame=run.calls, stdin_open=True, process_alive=True,\n        selected_executable=selected, actual_proc_exe=actual,\n        original_transport_executable_sha256=session.binary_sha256,\n        actual_proc_file_stat={key:getattr(before,key) for key in fields},\n        maps=common.identity(maps), limits=common.identity(limits))\n\n\n\ndef pair_contract(sides):\n    need(set(sides) == {\"parent\",\"candidate\"}, \"both actual native sides\")\n    for side in (\"parent\",\"candidate\"):\n        result = sides[side][\"result\"]\n        need(result[\"primary_cases\"] == 160 and result[\"fixed_admission_controls\"] == 16\n             and result[\"recipes\"] == cases.recipes(), \"every actual case and guard retained\")\n    baseline = sides[\"parent\"][\"result\"]\n    current = sides[\"candidate\"][\"result\"]\n    need(current[\"contract_passes\"] == 160 and current[\"contract_counterexamples\"] == [],\n         \"all current actual canonical leaf success contracts\")\n    affected = {\"same_frame_ref1\",\"repeated_ref1\",\"chain_ref2\",\"nonfirst_ordinal\",\"existing_chain\"}\n    expected = [row[\"id\"] for row in baseline[\"cases\"] if row[\"scenario\"] in affected]\n    need(len(expected) == 100 and baseline[\"contract_counterexamples\"] == expected\n         and baseline[\"contract_passes\"] == 60,\n         \"exact original-source actual counterexamples; identical contract was not relaxed\")\n    need([r[\"id\"] for r in baseline[\"cases\"]] == [r[\"id\"] for r in current[\"cases\"]],\n         \"same complete fixed input/scenario ordering\")\n    return dict(actual_native_children=2, primary_cases=320, fixed_admission_controls=32,\n        parent_contract_passes=60, parent_contract_counterexamples=100,\n        candidate_contract_passes=160, candidate_contract_counterexamples=0,\n        parent_counterexamples_reclassified_as_pass=False, same_expected_contract=True,\n        all_failed_frames_preserve_whole_owner_and_pointer=True,\n        all_direct_repeated_recovery_and_original_admission_controls_pass=True)\n\n\ndef main():\n    parser = argparse.ArgumentParser(description=__doc__)\n    for name in (\"parent-build\",\"candidate-build\",\"preflight\",\"output\"):\n        parser.add_argument(\"--\" + name, type=Path, required=True)\n    args = parser.parse_args()\n    need(__debug__ and sys.flags.isolated and sys.flags.no_site and sys.dont_write_bytecode,\n         \"isolated complete host invocation\")\n    root = args.output.absolute()\n    need(root == root.resolve() and not root.exists(), \"fresh complete native output\")\n    preflight = common.preflight(args.preflight.resolve(strict=True))\n    builds = {\"parent\":args.parent_build.resolve(strict=True), \"candidate\":args.candidate_build.resolve(strict=True)}\n    proof = admission.admit(builds[\"parent\"], builds[\"candidate\"])\n    root.mkdir(parents=True, exist_ok=False)\n    sources = common.snapshot_sources(root)\n    sides = {}\n    report = dict(schema=\"heptatorch.public-leaf-canonical-handle.paired-native.v1\",\n        status=\"FAIL\", source_preflight=preflight, admission=proof, sources=sources,\n        sides=sides, native_executed=True, actual_Torch_executed=False,\n        saved_failure_cause_confirmed=False, old_run49804650246_reclassified=False,\n        full_typed3104_executed=False, runtime_qualified=False, public_qualification=\"HOLD\")\n    active = None\n    try:\n        for side in (\"parent\",\"candidate\"):\n            binary = builds[side] / \"cold-a/heptatorch\"\n            active = Native(binary, root / side)\n            before = actual_process(active, binary, \"before\")\n            result = cases.run_all(active)\n            after = actual_process(active, binary, \"after\")\n            execution = active.finish()\n            active = None\n            need(before[\"pid\"] == after[\"pid\"] == execution[\"pid\"]\n                 and before[\"actual_proc_exe\"] == after[\"actual_proc_exe\"] == proof[\"sides\"][side][\"native\"],\n                 \"same entire admitted executable in actual child before and after every case\")\n            sides[side] = dict(result=result, execution=execution,\n                actual_process_before=before, actual_process_after=after,\n                actual_executed_cold_image=\"cold-a\", identical_cold_b_image_admitted=True)\n            common.write_json(root / side / \"result.json\", sides[side])\n            common.write_json(root / \"report.json\", report)\n        report[\"paired_contract\"] = pair_contract(sides)\n        report[\"post_execution_admission\"] = admission.admit(builds[\"parent\"], builds[\"candidate\"])\n        need(report[\"post_execution_admission\"] == proof and common.source_inventory() == sources,\n             \"complete source, four cold images, all objects and actual inputs unchanged after execution\")\n        need(common.preflight(args.preflight.resolve(strict=True)) == preflight, \"complete preflight unchanged\")\n        report[\"status\"] = \"PASS_ACTUAL_PAIRED_CANONICAL_LEAF_CONTRACT_ONLY\"\n        report[\"side_inventories\"] = {side:common.inventory(root / side) for side in sides}\n    except BaseException:\n        report[\"traceback\"] = traceback.format_exc()\n        raise\n    finally:\n        if active is not None:\n            active.abort()\n        common.write_json(root / \"report.json\", report)\n    print(common.canonical(dict(status=report[\"status\"], **report[\"paired_contract\"],\n        runtime_qualified=False, public_qualification=\"HOLD\")))\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "current_path": "tests/scoped_common2778_coexist225_v1/native.py",
+      "current": {
+        "bytes": 15798,
+        "sha256": "bef01f541f75b208e26c59b6ef3414726ffa2f9558cc35481c026a85dcad0dad"
+      },
+      "edits": [
+        {
+          "name": "whole module header and retained original Runner subclass",
+          "before": "#!/usr/bin/env python3\n\"\"\"Execute original and corrected cold images against the same actual leaf-return contract.\"\"\"\nimport argparse\nimport hashlib\nimport json\nimport os\nfrom pathlib import Path\nimport signal\nimport stat\nimport sys\nimport time\nimport traceback\nimport importlib.util\n\nHERE = Path(__file__).resolve().parent\n_path = HERE / \"common.py\"\n_raw = _path.read_bytes()\nif hashlib.sha256(_raw).hexdigest() != \"88a50503bdc7c8e224d932347b695557f57d982c33a0c9d02e83205903ba7777\":\n    raise AssertionError(\"whole common producer\")\n_spec = importlib.util.spec_from_file_location(\"leaf_native_common\", _path)\ncommon = importlib.util.module_from_spec(_spec)\nexec(compile(_raw, str(_path), \"exec\", dont_inherit=True, optimize=0), common.__dict__)\ncases = common.load(HERE / \"cases.py\", \"leaf_native_cases\", \"94328eeea291cfc8288dc902eb32f946af41a32b06ee10cc4f8cbbb75af46e1a\")\nadmission = common.load(HERE / \"admission.py\", \"leaf_native_admission\", \"3279294f6c4dc2f0850ffc8b6ac4053f2afe30df73fa234638eb9faaef735af7\")\nneed = common.need\nwire, cas = cases.wire, cases.cas\n\n\n",
+          "after": "#!/usr/bin/env python3\n\"\"\"Execute one exact main2817 application case in one fresh production process.\"\"\"\nimport argparse\nimport hashlib\nimport importlib.util\nimport json\nimport os\nfrom pathlib import Path\nimport signal\nimport stat\nimport struct\nimport sys\nimport traceback\n\nHERE = Path(__file__).resolve().parent\n_path = HERE / \"common.py\"\n_raw = _path.read_bytes()\nif hashlib.sha256(_raw).hexdigest() != \"6ee44df1f504c408b2993cf02a5826aacbf8bcc6dff4ed7a0324687ebe5a6e01\":\n    raise AssertionError(\"complete main2817 application common source\")\n_spec = importlib.util.spec_from_file_location(\"main2817_native_common\", _path)\ncommon = importlib.util.module_from_spec(_spec)\nexec(compile(_raw, str(_path), \"exec\", dont_inherit=True, optimize=0), common.__dict__)\nneed = common.need\ns = common\nORIGINAL, WIRE, CAS, SUPERVISOR = common.framework()\n\n\nclass TrackedRunner(ORIGINAL.Runner):\n    \"\"\"The entire original Runner is inherited; each original Owner read adds live.\"\"\"\n    def __init__(self, runtime, output, execution_state):\n        self.live_witnesses = (output / \"owner-live-witnesses.jsonl\").open(\"x\")\n        try:\n            super().__init__(runtime, output, owner_cas=True)\n        except BaseException:\n            if hasattr(self, \"session\") and self.session.frames >= 1:\n                execution_state[\"native_executed\"] = True\n                execution_state[\"failed_initialization_execution_evidence\"] = dict(\n                    complete_transport_responses=self.session.frames,\n                    original_initialization_predicates_completed=False)\n            try:\n                if hasattr(self, \"session\"):\n                    self.session.close_input()\n                    try:\n                        self.session.finish()\n                    except BaseException:\n                        if self.session.poll() is None:\n                            os.kill(self.session.pid, signal.SIGKILL)\n                            os.waitpid(self.session.pid, 0)\n            except BaseException:\n                execution_state.setdefault(\"cleanup_failures\",[]).append(traceback.format_exc())\n            for name in (\"frames\", \"witnesses\", \"live_witnesses\"):\n                stream = getattr(self, name, None)\n                if stream is not None:\n                    try:\n                        stream.close()\n                    except BaseException:\n                        execution_state.setdefault(\"cleanup_failures\",[]).append(traceback.format_exc())\n            raise\n\n    def owner(self, label):\n        state = super().owner(label)\n        row = dict(label=label, frame=self.calls, sha256=common.identity(state[\"bytes\"])[\"sha256\"],\n                   length=state[\"length\"], pointer=state[\"pointer\"], pid=self.session.pid,\n                   live=state[\"live\"])\n        self.live_witnesses.write(json.dumps(row, sort_keys=True) + \"\\n\")\n        self.live_witnesses.flush()\n        return state\n\n\n",
+          "count": 1,
+          "input": {
+            "bytes": 11236,
+            "sha256": "cb34bfb4b6eab3fef2211875cfb6efab786552c5e05a31790eebfafefeb9fc05"
+          },
+          "output": {
+            "bytes": 13090,
+            "sha256": "8e7458abc07136f7935bbcdff892e1525b3562a3960ea8d2a2ff1c7968f8e5de"
+          },
+          "positions_before": [
+            0
+          ],
+          "positions_after": [
+            0
+          ]
+        },
+        {
+          "name": "whole production wrapper and complete raw/Owner adapter",
+          "before": "class Native:\n    def __init__(self, binary, output):\n        self.output = output\n        output.mkdir(parents=True, exist_ok=False)\n        self.session = wire.Session(binary, directory=output / \"transport\")\n        self.writer = cas.Writer(output / \"owner-cas\")\n        self.witnesses = (output / \"owner-witnesses.jsonl\").open(\"x\")\n        self.frames = (output / \"frames.jsonl\").open(\"x\")\n        self.calls = self.owners = self.rollbacks = 0\n        try:\n            self.call([], \"initialize\")\n        except BaseException:\n            self.abort()\n            raise\n\n    def owner(self, label):\n        state = self.session.owner()\n        digest = self.writer.put(state[\"bytes\"])\n        row = dict(label=label, frame=self.calls, sha256=digest, length=state[\"length\"],\n                   pointer=state[\"pointer\"], live=state[\"live\"], pid=self.session.pid)\n        self.witnesses.write(common.canonical(row) + \"\\n\")\n        self.witnesses.flush()\n        self.owners += 1\n        return state\n\n    def call(self, commands, label, expected=0, observe=False):\n        before = self.owner(label + \":before\") if self.calls else None\n        request = wire.packet(commands)\n        response = self.session.exchange(request)\n        actual, replies = wire.parse(response)\n        self.calls += 1\n        after = self.owner(label + \":after\")\n        record = dict(label=label, frame=self.calls, expected_status=expected,\n            observe_contract=observe, actual_status=actual,\n            request_sha256=common.identity(request)[\"sha256\"],\n            response_sha256=common.identity(response)[\"sha256\"])\n        if actual:\n            need(before is not None and before == after and replies == [],\n                 (label, \"actual failed transaction preserves full Owner/pointer and exports no partial result\"))\n            self.rollbacks += 1\n            record[\"owner_unchanged\"] = True\n        else:\n            need(len(replies) == len(commands)\n                 and [r[\"opcode\"] for r in replies] == [c[0] for c in commands],\n                 \"all ordered raw response records retain original opcodes\")\n        self.frames.write(common.canonical(record) + \"\\n\")\n        self.frames.flush()\n        need(observe or actual == expected, (label, \"actual transaction status\", actual, expected))\n        return dict(**record, replies=replies, before=before, after=after)\n\n    def finish(self):\n        self.session.finish()\n        self.frames.close()\n        self.witnesses.close()\n        return dict(frames=self.calls, owner_observations=self.owners,\n            rollback_frames=self.rollbacks, owner_storage=self.writer.report(),\n            pid=self.session.pid, native_sha256=self.session.binary_sha256,\n            exit_code=self.session.exit_code, stdout_EOF=True, stderr_EOF=True)\n\n    def abort(self):\n        self.session.close_input()\n        try:\n            self.session.finish()\n        except BaseException:\n            if self.session.poll() is None:\n                os.kill(self.session.pid, signal.SIGKILL)\n                os.waitpid(self.session.pid, 0)\n        self.frames.close()\n        self.witnesses.close()\n\n\n",
+          "after": "class Native:\n    def __init__(self, runtime, output, execution_state):\n        self.output = output\n        output.mkdir(parents=True, exist_ok=False)\n        self.runner = TrackedRunner(runtime, output, execution_state)\n        # The entire original initialization exchange and response predicates\n        # have completed. Later custody failures never erase that execution.\n        execution_state[\"native_executed\"] = True\n        self.session = self.runner.session\n        self.frames, self.witnesses = self.runner.frames, self.runner.witnesses\n        try:\n            self.requests = (output / \"transport/requests.frames.bin\").open(\"rb\")\n            self.responses = (output / \"transport/responses.frames.bin\").open(\"rb\")\n            self.wire = WIRE\n            self.initialized = False\n            need(TrackedRunner.call is ORIGINAL.Runner.call\n                 and TrackedRunner.finish is ORIGINAL.Runner.finish,\n                 \"entire original call, rollback, response and completion methods inherited\")\n            for name in (\"put\", \"report\"):\n                need(common.code_value(getattr(type(self.runner.cas), name).__code__)\n                     == common.code_value(getattr(CAS.Writer, name).__code__),\n                     \"complete actual original Owner CAS method CodeType\")\n        except BaseException:\n            try:\n                self.abort()\n            except BaseException:\n                execution_state.setdefault(\"cleanup_failures\",[]).append(traceback.format_exc())\n            for stream in (getattr(self,\"requests\",None),getattr(self,\"responses\",None),\n                           self.runner.live_witnesses,self.frames,self.witnesses):\n                if stream is not None:\n                    try:\n                        stream.close()\n                    except BaseException:\n                        execution_state.setdefault(\"cleanup_failures\",[]).append(traceback.format_exc())\n            raise\n\n    @staticmethod\n    def frame(stream, magic):\n        head = stream.read(16)\n        s.need(len(head) == 16, \"complete outer transport header\")\n        got_magic, length = struct.unpack(\"<8sQ\", head)\n        s.need(got_magic == magic and 32 <= length <= 1 << 20,\n               \"exact outer transport framing\")\n        body = stream.read(length)\n        s.need(len(body) == length, \"complete framed transport body\")\n        return body\n\n    def initialize(self):\n        need(not self.initialized and self.runner.calls == 1,\n             \"one original Runner initialization request\")\n        request = self.frame(self.requests, b\"HTOWNR01\")\n        response = self.frame(self.responses, b\"HTOWNS01\")\n        status, replies = WIRE.parse(response)\n        need(request == WIRE.packet([]) and status == 0 and replies == [],\n             \"whole original empty initialization frame\")\n        after = self.runner.owner(\"initialize:observed-after\")\n        self.initialized = True\n        return dict(request=request, response=response, after=after)\n\n    def call(self, commands, label, expected=0):\n        need(self.initialized, \"original public initialization precedes every case frame\")\n        before = self.runner.owner(label + \":observed-before\")\n        replies = self.runner.call(commands, label, expected)\n        after = self.runner.owner(label + \":observed-after\")\n        request = self.frame(self.requests, b\"HTOWNR01\")\n        response = self.frame(self.responses, b\"HTOWNS01\")\n        need(request == WIRE.packet(commands) and WIRE.parse(response) == (expected, replies),\n             \"every complete actual native frame agrees with the unchanged original Runner\")\n        return dict(request=request, response=response, before=before, after=after, replies=replies)\n\n    def finish(self):\n        self.runner.finish()\n        need(self.requests.read() == self.responses.read() == b\"\",\n             \"both full recorded frame streams end exactly at the consumed public frames\")\n        self.requests.close()\n        self.responses.close()\n        self.runner.live_witnesses.close()\n        return dict(frames=self.runner.calls, owner_observations=self.runner.owners,\n            rollback_frames=self.runner.rollbacks, owner_storage=self.runner.cas.report(),\n            pid=self.session.pid, native_sha256=self.session.binary_sha256,\n            exit_code=self.session.exit_code, stdout_EOF=True, stderr_EOF=True)\n\n    def abort(self):\n        self.session.close_input()\n        try:\n            self.session.finish()\n        except BaseException:\n            if self.session.poll() is None:\n                os.kill(self.session.pid, signal.SIGKILL)\n                os.waitpid(self.session.pid, 0)\n        self.frames.close()\n        self.witnesses.close()\n\n\n",
+          "count": 1,
+          "input": {
+            "bytes": 13090,
+            "sha256": "8e7458abc07136f7935bbcdff892e1525b3562a3960ea8d2a2ff1c7968f8e5de"
+          },
+          "output": {
+            "bytes": 14669,
+            "sha256": "2511fe7a94af3c4a3446b0fb28dcbd8093e88e2bdaac3ec767ae65e89f3d9db2"
+          },
+          "positions_before": [
+            2923
+          ],
+          "positions_after": [
+            2923
+          ]
+        },
+        {
+          "name": "whole process proof, explicit application CLI and actual report",
+          "before": "def actual_process(run, binary, label):\n    session = run.session\n    need(session.poll() is None and session.input is not None, \"actual native child alive before stdin EOF\")\n    executable = Path(\"/proc\") / str(session.pid) / \"exe\"\n    selected = os.readlink(executable)\n    need(selected == str(binary), \"actual executed child image is the selected complete2440 native file\")\n    state, count = hashlib.sha256(), 0\n    with executable.open(\"rb\") as stream:\n        before = os.fstat(stream.fileno())\n        need(stat.S_ISREG(before.st_mode), \"actual process executable is an ordinary file\")\n        for block in iter(lambda: stream.read(1 << 20), b\"\"):\n            state.update(block)\n            count += len(block)\n        after = os.fstat(stream.fileno())\n    fields = (\"st_dev\", \"st_ino\", \"st_mode\", \"st_size\", \"st_mtime_ns\", \"st_ctime_ns\", \"st_nlink\")\n    need(all(getattr(before, key) == getattr(after, key) for key in fields) and count == before.st_size,\n         \"entire actual process ELF identity stable throughout read\")\n    actual = dict(bytes=count, sha256=state.hexdigest())\n    need(actual == common.identity(common.Inputs().read(binary)) and actual[\"sha256\"] == session.binary_sha256,\n         \"every byte of the actual mapped executable equals the fully admitted cold image\")\n    maps = (Path(\"/proc\") / str(session.pid) / \"maps\").read_bytes()\n    limits = (Path(\"/proc\") / str(session.pid) / \"limits\").read_bytes()\n    need(str(binary).encode() in maps, \"selected exact native file is mapped in this actual process\")\n    for name, raw in ((\"maps\", maps), (\"limits\", limits)):\n        (run.output / (label + \".\" + name)).write_bytes(raw)\n    return dict(pid=session.pid, frame=run.calls, stdin_open=True, process_alive=True,\n        selected_executable=selected, actual_proc_exe=actual,\n        original_transport_executable_sha256=session.binary_sha256,\n        actual_proc_file_stat={key:getattr(before,key) for key in fields},\n        maps=common.identity(maps), limits=common.identity(limits))\n\n\n\ndef pair_contract(sides):\n    need(set(sides) == {\"parent\",\"candidate\"}, \"both actual native sides\")\n    for side in (\"parent\",\"candidate\"):\n        result = sides[side][\"result\"]\n        need(result[\"primary_cases\"] == 160 and result[\"fixed_admission_controls\"] == 16\n             and result[\"recipes\"] == cases.recipes(), \"every actual case and guard retained\")\n    baseline = sides[\"parent\"][\"result\"]\n    current = sides[\"candidate\"][\"result\"]\n    need(current[\"contract_passes\"] == 160 and current[\"contract_counterexamples\"] == [],\n         \"all current actual canonical leaf success contracts\")\n    affected = {\"same_frame_ref1\",\"repeated_ref1\",\"chain_ref2\",\"nonfirst_ordinal\",\"existing_chain\"}\n    expected = [row[\"id\"] for row in baseline[\"cases\"] if row[\"scenario\"] in affected]\n    need(len(expected) == 100 and baseline[\"contract_counterexamples\"] == expected\n         and baseline[\"contract_passes\"] == 60,\n         \"exact original-source actual counterexamples; identical contract was not relaxed\")\n    need([r[\"id\"] for r in baseline[\"cases\"]] == [r[\"id\"] for r in current[\"cases\"]],\n         \"same complete fixed input/scenario ordering\")\n    return dict(actual_native_children=2, primary_cases=320, fixed_admission_controls=32,\n        parent_contract_passes=60, parent_contract_counterexamples=100,\n        candidate_contract_passes=160, candidate_contract_counterexamples=0,\n        parent_counterexamples_reclassified_as_pass=False, same_expected_contract=True,\n        all_failed_frames_preserve_whole_owner_and_pointer=True,\n        all_direct_repeated_recovery_and_original_admission_controls_pass=True)\n\n\ndef main():\n    parser = argparse.ArgumentParser(description=__doc__)\n    for name in (\"parent-build\",\"candidate-build\",\"preflight\",\"output\"):\n        parser.add_argument(\"--\" + name, type=Path, required=True)\n    args = parser.parse_args()\n    need(__debug__ and sys.flags.isolated and sys.flags.no_site and sys.dont_write_bytecode,\n         \"isolated complete host invocation\")\n    root = args.output.absolute()\n    need(root == root.resolve() and not root.exists(), \"fresh complete native output\")\n    preflight = common.preflight(args.preflight.resolve(strict=True))\n    builds = {\"parent\":args.parent_build.resolve(strict=True), \"candidate\":args.candidate_build.resolve(strict=True)}\n    proof = admission.admit(builds[\"parent\"], builds[\"candidate\"])\n    root.mkdir(parents=True, exist_ok=False)\n    sources = common.snapshot_sources(root)\n    sides = {}\n    report = dict(schema=\"heptatorch.public-leaf-canonical-handle.paired-native.v1\",\n        status=\"FAIL\", source_preflight=preflight, admission=proof, sources=sources,\n        sides=sides, native_executed=True, actual_Torch_executed=False,\n        saved_failure_cause_confirmed=False, old_run49804650246_reclassified=False,\n        full_typed3104_executed=False, runtime_qualified=False, public_qualification=\"HOLD\")\n    active = None\n    try:\n        for side in (\"parent\",\"candidate\"):\n            binary = builds[side] / \"cold-a/heptatorch\"\n            active = Native(binary, root / side)\n            before = actual_process(active, binary, \"before\")\n            result = cases.run_all(active)\n            after = actual_process(active, binary, \"after\")\n            execution = active.finish()\n            active = None\n            need(before[\"pid\"] == after[\"pid\"] == execution[\"pid\"]\n                 and before[\"actual_proc_exe\"] == after[\"actual_proc_exe\"] == proof[\"sides\"][side][\"native\"],\n                 \"same entire admitted executable in actual child before and after every case\")\n            sides[side] = dict(result=result, execution=execution,\n                actual_process_before=before, actual_process_after=after,\n                actual_executed_cold_image=\"cold-a\", identical_cold_b_image_admitted=True)\n            common.write_json(root / side / \"result.json\", sides[side])\n            common.write_json(root / \"report.json\", report)\n        report[\"paired_contract\"] = pair_contract(sides)\n        report[\"post_execution_admission\"] = admission.admit(builds[\"parent\"], builds[\"candidate\"])\n        need(report[\"post_execution_admission\"] == proof and common.source_inventory() == sources,\n             \"complete source, four cold images, all objects and actual inputs unchanged after execution\")\n        need(common.preflight(args.preflight.resolve(strict=True)) == preflight, \"complete preflight unchanged\")\n        report[\"status\"] = \"PASS_ACTUAL_PAIRED_CANONICAL_LEAF_CONTRACT_ONLY\"\n        report[\"side_inventories\"] = {side:common.inventory(root / side) for side in sides}\n    except BaseException:\n        report[\"traceback\"] = traceback.format_exc()\n        raise\n    finally:\n        if active is not None:\n            active.abort()\n        common.write_json(root / \"report.json\", report)\n    print(common.canonical(dict(status=report[\"status\"], **report[\"paired_contract\"],\n        runtime_qualified=False, public_qualification=\"HOLD\")))\n\n\nif __name__ == \"__main__\":\n    main()\n",
+          "after": "def actual_process(run, binary, label):\n    session = run.session\n    need(session.poll() is None and session.input is not None, \"actual native child alive before stdin EOF\")\n    executable = Path(\"/proc\") / str(session.pid) / \"exe\"\n    selected = os.readlink(executable)\n    need(selected == str(binary), \"actual executed child image is the selected complete2817 native file\")\n    state, count = hashlib.sha256(), 0\n    with executable.open(\"rb\") as stream:\n        before = os.fstat(stream.fileno())\n        need(stat.S_ISREG(before.st_mode), \"actual process executable is an ordinary file\")\n        for block in iter(lambda: stream.read(1 << 20), b\"\"):\n            state.update(block)\n            count += len(block)\n        after = os.fstat(stream.fileno())\n    fields = (\"st_dev\", \"st_ino\", \"st_mode\", \"st_size\", \"st_mtime_ns\", \"st_ctime_ns\", \"st_nlink\")\n    need(all(getattr(before, key) == getattr(after, key) for key in fields) and count == before.st_size,\n         \"entire actual process ELF identity stable throughout read\")\n    actual = dict(bytes=count, sha256=state.hexdigest())\n    need(actual == common.identity(common.Inputs().read(binary)) and actual[\"sha256\"] == session.binary_sha256,\n         \"every byte of the actual mapped executable equals the fully admitted cold image\")\n    maps = (Path(\"/proc\") / str(session.pid) / \"maps\").read_bytes()\n    limits = (Path(\"/proc\") / str(session.pid) / \"limits\").read_bytes()\n    need(str(binary).encode() in maps, \"selected exact native file is mapped in this actual process\")\n    for name, raw in ((\"maps\", maps), (\"limits\", limits)):\n        (run.output / (label + \".\" + name)).write_bytes(raw)\n    return dict(pid=session.pid, frame=run.calls, stdin_open=True, process_alive=True,\n        selected_executable=selected, actual_proc_exe=actual,\n        original_transport_executable_sha256=session.binary_sha256,\n        actual_proc_file_stat={key:getattr(before,key) for key in fields},\n        maps=common.identity(maps), limits=common.identity(limits))\n\n\n\n\ndef host_identity():\n    executable = Path(sys.executable).resolve(strict=True)\n    return dict(pid=os.getpid(), process=SUPERVISOR.process_row(os.getpid()),\n        argv=list(sys.argv), cwd=str(Path.cwd().resolve(strict=True)),\n        executable_path=str(executable), executable=common.identity(common.Inputs().read(executable)),\n        isolated=sys.flags.isolated, no_site=sys.flags.no_site,\n        dont_write_bytecode=sys.dont_write_bytecode, version=list(sys.version_info[:3]))\n\n\ndef main():\n    parser = argparse.ArgumentParser(description=__doc__)\n    for name in (\"runtime\", \"preflight\", \"output\"):\n        parser.add_argument(\"--\" + name, type=Path, required=True)\n    parser.add_argument(\"--case-index\", type=int, required=True)\n    args = parser.parse_args()\n    need(__debug__ and sys.flags.isolated and sys.flags.no_site and sys.dont_write_bytecode\n         and sys.version_info[:2] == (3,12), \"whole isolated fixed CPython3.12 host invocation\")\n    preflight_path = args.preflight.resolve(strict=True)\n    preflight = common.preflight(preflight_path)\n    runtime = args.runtime.resolve(strict=True)\n    need(str(runtime) == preflight[\"runtime\"], \"exact selected complete cold-a production image\")\n    binary_inputs = common.Inputs()\n    binary_inputs.read(runtime, preflight[\"runtime_identity\"])\n    need(binary_inputs.facts[str(runtime)][\"stat\"] == preflight[\"runtime_stat\"],\n         \"complete currently admitted production inode\")\n    output = args.output.absolute()\n    need(output == output.resolve() and not output.exists(), \"fresh complete native case output\")\n    output.mkdir(parents=True, exist_ok=False)\n    cases = common.application_module(\"cases\", preflight, \"main2817_native_cases\")\n    models = common.models()\n    specifications = cases.population(models)\n    need(0 <= args.case_index < len(specifications), \"exact finite application case index\")\n    specification = specifications[args.case_index]\n    active_modules = dict(common=common,cases=cases,native=sys.modules[__name__],\n        original_runner=ORIGINAL,wire=WIRE,owner_transport=WIRE.transport,\n        owner_cas=CAS,supervisor=SUPERVISOR)\n    code_before = common.actual_modules(active_modules, preflight)\n    source_before = common.source_inventory()\n    host = host_identity()\n    need(host[\"cwd\"] == str(common.ROOT), \"actual isolated case executes in the full source root\")\n    report = dict(schema=\"heptatorch.main2817.coexist225.native-case.v1\", status=\"FAIL\",\n        specification=specification, preflight=common.identity(common.Inputs().read(preflight_path)),\n        preflight_path=str(preflight_path), runtime=str(runtime),\n        runtime_identity=preflight[\"runtime_identity\"], application_sources=source_before,\n        actual_code_before=code_before, host=host, native_executed=False,\n        actual_PyTorch_executed=False, complete_3104_qualified=False,\n        triangle_and_backward_qualified=False, public_qualification=\"HOLD\")\n    active = None\n    try:\n        active = Native(runtime, output / \"observed\", report)\n        before = actual_process(active.runner, runtime, \"before\")\n        incarnation_before = SUPERVISOR.process_row(active.session.pid)\n        need(incarnation_before[\"ppid\"] == os.getpid()\n             and incarnation_before[\"start_ticks\"] > 0,\n             \"observed production process is this exact worker's actual direct child\")\n        result = cases.execute_case(active, specification, models)\n        after = actual_process(active.runner, runtime, \"after\")\n        incarnation_after = SUPERVISOR.process_row(active.session.pid)\n        need(all(incarnation_before[key] == incarnation_after[key]\n                 for key in (\"ppid\", \"start_ticks\", \"session\", \"process_group\")),\n             \"same exact native process incarnation for every application frame\")\n        execution = active.finish()\n        active = None\n        need(before[\"pid\"] == after[\"pid\"] == execution[\"pid\"]\n             and before[\"actual_proc_exe\"] == after[\"actual_proc_exe\"] == preflight[\"runtime_identity\"]\n             and result[\"frames\"] == execution[\"frames\"],\n             \"all actual application frames belong to the same complete admitted ELF\")\n        report.update(result=result,execution=execution,\n            actual_process_before=before,actual_process_after=after,\n            native_incarnation_before=incarnation_before,native_incarnation_after=incarnation_after)\n        report[\"actual_code_after\"] = common.actual_modules(active_modules, preflight)\n        need(report[\"actual_code_after\"] == code_before\n             and common.source_inventory() == source_before\n             and common.preflight(preflight_path) == preflight,\n             \"every complete actual source/code/preflight remains unchanged after application\")\n        binary_inputs.finish()\n        report[\"observed_inventory\"] = common.inventory(output / \"observed\")\n        report[\"status\"] = \"PASS_COMPLETE_SELECTED_MAIN2817_NATIVE_APPLICATION_CASE\"\n    except BaseException:\n        report[\"traceback\"] = traceback.format_exc()\n        raise\n    finally:\n        try:\n            if active is not None:\n                try:\n                    active.abort()\n                except BaseException:\n                    report.setdefault(\"cleanup_failures\",[]).append(traceback.format_exc())\n                for stream in (active.requests,active.responses,active.runner.live_witnesses,\n                               active.frames,active.witnesses):\n                    try:\n                        stream.close()\n                    except BaseException:\n                        report.setdefault(\"cleanup_failures\",[]).append(traceback.format_exc())\n        finally:\n            common.write_json(output / \"report.json\", report)\n    print(common.canonical(dict(status=report[\"status\"],index=args.case_index,\n        kind=specification[\"kind\"],frames=report[\"execution\"][\"frames\"],\n        owner_observations=report[\"execution\"][\"owner_observations\"],\n        rollback_frames=report[\"execution\"][\"rollback_frames\"],\n        native_pid=report[\"execution\"][\"pid\"],public_qualification=\"HOLD\")))\n\n\nif __name__ == \"__main__\":\n    main()\n",
+          "count": 1,
+          "input": {
+            "bytes": 14669,
+            "sha256": "2511fe7a94af3c4a3446b0fb28dcbd8093e88e2bdaac3ec767ae65e89f3d9db2"
+          },
+          "output": {
+            "bytes": 15798,
+            "sha256": "bef01f541f75b208e26c59b6ef3414726ffa2f9558cc35481c026a85dcad0dad"
+          },
+          "positions_before": [
+            7641
+          ],
+          "positions_after": [
+            7641
+          ]
+        }
+      ],
+      "preserved_complete_definitions": [
+        {
+          "original_name": "Native.abort",
+          "current_name": "Native.abort",
+          "identity": {
+            "bytes": 342,
+            "sha256": "2c5d71636e0b224a3774e606b50b71f6638c59af8e8b40ca46f8afbd8bd6f343"
+          },
+          "body": "    def abort(self):\n        self.session.close_input()\n        try:\n            self.session.finish()\n        except BaseException:\n            if self.session.poll() is None:\n                os.kill(self.session.pid, signal.SIGKILL)\n                os.waitpid(self.session.pid, 0)\n        self.frames.close()\n        self.witnesses.close()\n"
+        }
+      ],
+      "original_definitions": {
+        "Native": {
+          "bytes": 3137,
+          "sha256": "65c87c057859bbe5077ae80687665e709799b6eaf71d7f9eaca9bb01e3a0a288"
+        },
+        "Native.__init__": {
+          "bytes": 559,
+          "sha256": "df819bed0db64a040cf6bac9284c9865022aebacddb0394abc146c64fb1628aa"
+        },
+        "Native.owner": {
+          "bytes": 426,
+          "sha256": "5ccc7cae6f585dcf1dc76499dc235236f16c326a0ea27387528a874821748f0c"
+        },
+        "Native.call": {
+          "bytes": 1374,
+          "sha256": "6002e3c8cca19aa5e8753760c96c8e2ac66cb5c9ece6fc4bf54127ba54a938e2"
+        },
+        "Native.finish": {
+          "bytes": 418,
+          "sha256": "4a844d50314a9455e7c4838a91763d097bc1bd10adbd61c47fc31442a04ff649"
+        },
+        "Native.abort": {
+          "bytes": 342,
+          "sha256": "2c5d71636e0b224a3774e606b50b71f6638c59af8e8b40ca46f8afbd8bd6f343"
+        },
+        "actual_process": {
+          "bytes": 2018,
+          "sha256": "ef5c8792a299938b7d2a244a6543be55dceafa70b362ec196c720032ec15c99b"
+        },
+        "pair_contract": {
+          "bytes": 1627,
+          "sha256": "73ea4bf261e19f2347079f1ba032a577c7d10f0f82e838ea838f8e875d325798"
+        },
+        "main": {
+          "bytes": 3338,
+          "sha256": "915ad470ae66262f71a0087447cf39e94fe88b091ecf97bb462d42c1f95330ff"
+        }
+      },
+      "current_definitions": {
+        "TrackedRunner": {
+          "bytes": 2074,
+          "sha256": "b1f81b58fb0ee7519abc39cd6990f83a72a7a67b91ca1a77a043befae839c077"
+        },
+        "TrackedRunner.__init__": {
+          "bytes": 1522,
+          "sha256": "d1d35cc547f0a092f7e5e50e21380d05607b705f345f7dcd73fbb3bc48b20005"
+        },
+        "TrackedRunner.owner": {
+          "bytes": 426,
+          "sha256": "4bd8f1bbd18806a9ae003f52a9eddd0bef4dccec14c54db721305d63e5cf73f2"
+        },
+        "Native": {
+          "bytes": 4716,
+          "sha256": "42ebd035722832a553f4a480796e69f9e04dd67e9e66d6d105e33423b4598612"
+        },
+        "Native.__init__": {
+          "bytes": 1934,
+          "sha256": "77f94e74fb9c41318a52643b813eea510c7f867ef09e1708896890703cfa9148"
+        },
+        "Native.frame": {
+          "bytes": 438,
+          "sha256": "783efedd251157be3ebeddbd6fb61762d4aad3d11c489c39a7868eedd3c7cd5a"
+        },
+        "Native.initialize": {
+          "bytes": 607,
+          "sha256": "1e2cb96ee95cbc7f783e246f6336a1d3424dbed6c7b25df8322e0c29f99006c1"
+        },
+        "Native.call": {
+          "bytes": 731,
+          "sha256": "1dcb941ef37dae323eebc7b2a1e9575163a357baeb6fb38f13c01e14e5977ab8"
+        },
+        "Native.finish": {
+          "bytes": 645,
+          "sha256": "d67f75705d0d5852324c787bdb8f12beb76b8ee6f50be3c42131435b0a34eeb1"
+        },
+        "Native.abort": {
+          "bytes": 342,
+          "sha256": "2c5d71636e0b224a3774e606b50b71f6638c59af8e8b40ca46f8afbd8bd6f343"
+        },
+        "actual_process": {
+          "bytes": 2018,
+          "sha256": "ab83d5cad7c9ea1412a26ebcd0b515020cdafca72a7e55b81edc2a7052605abf"
+        },
+        "host_identity": {
+          "bytes": 485,
+          "sha256": "538a0892eea24793fc88ade214e2b5eb1058877e8c9d5088a7f982a999df46f5"
+        },
+        "main": {
+          "bytes": 5608,
+          "sha256": "6a358334d5538aaae5f5422cd739a461ed4d6dc96a9ac55857d8772a41be93ef"
+        }
+      }
+    },
+    "replay.py": {
+      "original_path": "tests/public_leaf_canonical_handle_v1/replay.py",
+      "original": {
+        "bytes": 14717,
+        "sha256": "40be96dc740b5a3b029d8d81ef00b21c632b9306e81c47d9819a71f8abbecf0e"
+      },
+      "original_text": "#!/usr/bin/env python3\n\"\"\"Purely replay every complete paired request, response, Owner and original cold-build predicate.\"\"\"\nimport argparse\nimport hashlib\nimport importlib.util\nimport json\nfrom pathlib import Path\nimport stat\nimport struct\nimport sys\n\nHERE = Path(__file__).resolve().parent\n_path = HERE / \"common.py\"\n_raw = _path.read_bytes()\nif hashlib.sha256(_raw).hexdigest() != \"88a50503bdc7c8e224d932347b695557f57d982c33a0c9d02e83205903ba7777\":\n    raise AssertionError(\"complete common reader\")\n_spec = importlib.util.spec_from_file_location(\"leaf_replay_common\", _path)\ncommon = importlib.util.module_from_spec(_spec)\nexec(compile(_raw, str(_path), \"exec\", dont_inherit=True, optimize=0), common.__dict__)\nnative = common.load(HERE / \"native.py\", \"leaf_frozen_native_predicates\", \"cb34bfb4b6eab3fef2211875cfb6efab786552c5e05a31790eebfafefeb9fc05\")\ncases, admission, wire, cas = native.cases, native.admission, native.wire, native.cas\nneed = common.need\ns = common\n\n\ndef json_lines(path):\n    return [json.loads(line) for line in path.read_bytes().splitlines() if line.strip()]\n\n\n\nclass Replay:\n    def __init__(self, directory, expected):\n        self.output = directory\n        self.frames = json_lines(directory / \"frames.jsonl\")\n        self.witnesses = json_lines(directory / \"owner-witnesses.jsonl\")\n        self.transport = json.loads((directory / \"transport/transport.json\").read_bytes())\n        self.requests = (directory / \"transport/requests.frames.bin\").open(\"rb\")\n        self.responses = (directory / \"transport/responses.frames.bin\").open(\"rb\")\n        self.reader = cas.Reader(directory / \"owner-cas\")\n        self.calls = self.owners = self.rollbacks = self.logical_bytes = 0\n        need(self.transport[\"exit_code\"] == 0 and self.transport[\"responses_before_stdin_eof\"] is True\n             and self.transport[\"executable_sha256\"] == expected[\"native_sha256\"]\n             and self.transport[\"pid\"] == expected[\"pid\"] > 0\n             and self.transport[\"frames\"] == len(self.frames) == len(self.transport[\"rows\"]),\n             \"entire actual completed native transport and selected ELF\")\n        for index,row in enumerate(self.transport[\"rows\"],1):\n            need(row[\"frame\"] == index and row[\"pid\"] == expected[\"pid\"] and row[\"stdin_open\"] is True,\n                 \"every actual response completed before stdin EOF\")\n        self.call([], \"initialize\")\n\n    def owner(self,label):\n        need(self.owners < len(self.witnesses), \"every required complete Owner observation exists\")\n        row = self.witnesses[self.owners]\n        need(row[\"label\"] == label and row[\"frame\"] == self.calls\n             and row[\"pid\"] == self.transport[\"pid\"] and row[\"live\"] == 1,\n             \"actual whole Owner observation at exact command boundary\")\n        raw = self.reader.get(row[\"sha256\"],row[\"length\"])\n        need(common.identity(raw) == dict(bytes=row[\"length\"],sha256=row[\"sha256\"])\n             and (row[\"pointer\"] == 0) == (row[\"length\"] == 0), \"entire actual Owner and pointer extent\")\n        self.owners += 1\n        self.logical_bytes += len(raw)\n        return dict(pointer=row[\"pointer\"],length=row[\"length\"],bytes=raw,live=row[\"live\"])\n\n    @staticmethod\n    def frame(stream, magic):\n        head = stream.read(16)\n        s.need(len(head) == 16, \"complete outer transport header\")\n        got_magic, length = struct.unpack(\"<8sQ\", head)\n        s.need(got_magic == magic and 32 <= length <= 1 << 20,\n               \"exact outer transport framing\")\n        body = stream.read(length)\n        s.need(len(body) == length, \"complete framed transport body\")\n        return body\n\n\n    def call(self,commands,label,expected=0,observe=False):\n        need(self.calls < len(self.frames), \"required complete actual frame exists\")\n        before = self.owner(label + \":before\") if self.calls else None\n        request = wire.packet(commands)\n        need(self.frame(self.requests,b\"HTOWNR01\") == request, \"whole original request regenerated from exact recipe\")\n        response = self.frame(self.responses,b\"HTOWNS01\")\n        actual,replies = wire.parse(response)\n        self.calls += 1\n        after = self.owner(label + \":after\")\n        record = dict(label=label,frame=self.calls,expected_status=expected,observe_contract=observe,\n            actual_status=actual,request_sha256=common.identity(request)[\"sha256\"],\n            response_sha256=common.identity(response)[\"sha256\"])\n        if actual:\n            need(before is not None and before == after and replies == [],\n                 \"all original failed transaction bytes and pointer roll back without partial replies\")\n            self.rollbacks += 1\n            record[\"owner_unchanged\"] = True\n        else:\n            need(len(replies) == len(commands)\n                 and [reply[\"opcode\"] for reply in replies] == [command[0] for command in commands],\n                 \"every original ordered raw response without host value projection\")\n        need(self.frames[self.calls-1] == record\n             and self.transport[\"rows\"][self.calls-1][\"response_bytes\"] == len(response),\n             \"entire actual frame receipt and outer response length\")\n        need(observe or actual == expected, (label,\"actual recorded transaction status\",actual,expected))\n        return dict(**record,replies=replies,before=before,after=after)\n\n\n    def finish(self,expected):\n        need(self.calls == len(self.frames) == expected[\"frames\"]\n             and self.owners == len(self.witnesses) == expected[\"owner_observations\"]\n             and self.rollbacks == expected[\"rollback_frames\"],\n             \"all actual frames and every complete Owner observation consumed\")\n        need(self.requests.read() == self.responses.read() == b\"\", \"complete transport EOF without suffix\")\n        self.requests.close();self.responses.close()\n        owner_paths = list((self.output / \"owner-cas/owners\").iterdir())\n        block_paths = list((self.output / \"owner-cas/blocks\").iterdir())\n        need(all(path.is_file() and path.suffix == \".json\" for path in owner_paths)\n             and all(path.is_file() and path.suffix == \".gz\" for path in block_paths),\n             \"entire actual CAS file population\")\n        need(self.reader.used_owners == {path.stem for path in owner_paths}\n             and self.reader.used_blocks == {path.stem for path in block_paths},\n             \"every retained complete Owner manifest and compressed block actually decoded\")\n        storage = dict(schema=\"heptatorch.whole-owner-cas.v1\",block_bytes=65536,\n            unique_blocks=len(block_paths),unique_owners=len(owner_paths),\n            actual_observations=self.owners,cumulative_raw_bytes=self.logical_bytes,\n            stored_compressed_block_bytes=sum(path.stat().st_size for path in block_paths),\n            full_raw_owner_bytes_retained=True)\n        need(expected[\"owner_storage\"] == storage and expected[\"exit_code\"] == 0\n             and expected[\"stdout_EOF\"] is expected[\"stderr_EOF\"] is True,\n             \"complete actual Owner writer population and terminal process evidence\")\n        return dict(frames=self.calls,owner_observations=self.owners,rollback_frames=self.rollbacks,\n            complete_owner_bytes_read=self.logical_bytes,complete_owner_storage=storage,\n            all_requests_and_responses_replayed=True,all_owner_manifests_and_blocks_read=True)\n\n\ndef process_evidence(directory,actual,binary,build,execution,label):\n    need(actual[\"pid\"] == execution[\"pid\"] and actual[\"stdin_open\"] is actual[\"process_alive\"] is True\n         and actual[\"selected_executable\"] == str(binary)\n         and actual[\"actual_proc_exe\"] == build[\"native\"]\n         and actual[\"original_transport_executable_sha256\"] == build[\"native\"][\"sha256\"]\n         and actual[\"actual_proc_file_stat\"] == {key:getattr(binary.stat(),key) for key in common.STAT_FIELDS},\n         \"complete recorded actual process inode and selected whole executable\")\n    need(label in (\"before\",\"after\"), \"explicit actual process observation role\")\n    need(actual[\"frame\"] == (1 if label == \"before\" else execution[\"frames\"]),\n         \"actual executable observation at complete first/final frame\")\n    maps = common.Inputs().read(directory / (label + \".maps\"))\n    limits = common.Inputs().read(directory / (label + \".limits\"))\n    need(actual[\"maps\"] == common.identity(maps) and actual[\"limits\"] == common.identity(limits)\n         and str(binary).encode() in maps, \"every byte of actual process mapping and limits evidence\")\n    return dict(pid=actual[\"pid\"],frame=actual[\"frame\"],actual_proc_exe=actual[\"actual_proc_exe\"],\n                maps=actual[\"maps\"],limits=actual[\"limits\"])\n\n\ndef main():\n    parser = argparse.ArgumentParser(description=__doc__)\n    for name in (\"native\",\"parent-build\",\"candidate-build\",\"preflight\",\"output\"):\n        parser.add_argument(\"--\" + name,type=Path,required=True)\n    args = parser.parse_args()\n    need(__debug__ and sys.flags.isolated and sys.flags.no_site and sys.dont_write_bytecode,\n         \"complete isolated pure reader invocation\")\n    directory = args.native.resolve(strict=True)\n    builds = {\"parent\":args.parent_build.resolve(strict=True),\"candidate\":args.candidate_build.resolve(strict=True)}\n    output = args.output.absolute()\n    need(output == output.resolve() and not output.exists()\n         and all(root != output and root not in output.parents for root in [directory,*builds.values()]),\n         \"fresh final report outside all admitted evidence\")\n    inventory = common.inventory(directory)\n    report = json.loads(common.Inputs().read(directory / \"report.json\"))\n    fields = {\"schema\",\"status\",\"source_preflight\",\"admission\",\"sources\",\"sides\",\"native_executed\",\n        \"actual_Torch_executed\",\"saved_failure_cause_confirmed\",\"old_run49804650246_reclassified\",\n        \"full_typed3104_executed\",\"runtime_qualified\",\"public_qualification\",\"paired_contract\",\n        \"post_execution_admission\",\"side_inventories\"}\n    need(set(report) == fields\n         and report[\"schema\"] == \"heptatorch.public-leaf-canonical-handle.paired-native.v1\"\n         and report[\"status\"] == \"PASS_ACTUAL_PAIRED_CANONICAL_LEAF_CONTRACT_ONLY\"\n         and report[\"native_executed\"] is True\n         and all(report[key] is False for key in (\"actual_Torch_executed\",\"saved_failure_cause_confirmed\",\n             \"old_run49804650246_reclassified\",\"full_typed3104_executed\",\"runtime_qualified\"))\n         and report[\"public_qualification\"] == \"HOLD\", \"exact actual paired native scope and final fields\")\n    preflight = common.preflight(args.preflight.resolve(strict=True))\n    need(preflight == report[\"source_preflight\"], \"same complete source preflight\")\n    proof = admission.admit(builds[\"parent\"],builds[\"candidate\"])\n    need(proof == report[\"admission\"] == report[\"post_execution_admission\"],\n         \"all original source/build predicates independently replayed on the same four complete images\")\n    sources = common.source_inventory()\n    need(sources == report[\"sources\"], \"every complete current actual producer source\")\n    expected_sources = {}\n    for relative,fact in sources.items():\n        snapshot = directory / \"producer\" / relative\n        need(common.Inputs().read(snapshot,fact) == common.Inputs().read(common.ROOT / relative,fact),\n             \"same entire original producer file and archived byte copy\")\n        expected_sources[relative] = dict(**fact,mode=0o400)\n    need(common.inventory(directory / \"producer\") == expected_sources, \"complete producer snapshot census\")\n    results, consumed, processes = {}, {}, {}\n    need(set(report[\"sides\"]) == set(report[\"side_inventories\"]) == {\"parent\",\"candidate\"},\n         \"both complete actual side result populations\")\n    for side in (\"parent\",\"candidate\"):\n        actual = report[\"sides\"][side]\n        child_directory = directory / side\n        need(actual == json.loads(common.Inputs().read(child_directory / \"result.json\"))\n             and set(actual) == {\"result\",\"execution\",\"actual_process_before\",\"actual_process_after\",\n                                  \"actual_executed_cold_image\",\"identical_cold_b_image_admitted\"}\n             and actual[\"actual_executed_cold_image\"] == \"cold-a\"\n             and actual[\"identical_cold_b_image_admitted\"] is True\n             and common.inventory(child_directory) == report[\"side_inventories\"][side],\n             \"complete side result and same-byte evidence census\")\n        replay = Replay(child_directory,actual[\"execution\"])\n        result = cases.run_all(replay)\n        need(result == actual[\"result\"], \"every complete original case and control result regenerated\")\n        consumed[side] = replay.finish(actual[\"execution\"])\n        processes[side] = {label:process_evidence(child_directory,actual[\"actual_process_\" + label],\n            builds[side] / \"cold-a/heptatorch\",proof[\"sides\"][side],actual[\"execution\"],label)\n            for label in (\"before\",\"after\")}\n        results[side] = actual\n    need(results[\"parent\"][\"execution\"][\"pid\"] != results[\"candidate\"][\"execution\"][\"pid\"],\n         \"two separate actual native children\")\n    paired = native.pair_contract(results)\n    need(paired == report[\"paired_contract\"] and common.inventory(directory) == inventory\n         and common.source_inventory() == sources\n         and common.preflight(args.preflight.resolve(strict=True)) == preflight,\n         \"all original complete evidence, sources and exact paired outcome unchanged\")\n    need(admission.admit(builds[\"parent\"],builds[\"candidate\"]) == proof,\n         \"full source and cold reader inputs unchanged after every archived native record\")\n    final = dict(schema=\"heptatorch.public-leaf-canonical-handle.paired-final.v1\",\n        status=\"PASS_COMPLETE_ACTUAL_PAIRED_LEAF_CONTRACT_AND_PURE_REPLAY\",\n        qualification_scope=\"complete_fixed2440_leaf_return_contract_only\",\n        complete_admission=proof,complete_source_preflight=preflight,complete_sources=sources,\n        original_execution_report=common.identity(common.Inputs().read(directory / \"report.json\")),\n        complete_execution_inventory=inventory,complete_raw_replays=consumed,\n        complete_actual_process_evidence=processes,paired_contract=paired,\n        native_executed_by_reader=False,Torch_executed_by_reader=False,\n        parent_counterexamples_reclassified_as_pass=False,\n        historical_failed_run_reclassified=False,full_typed3104_executed=False,\n        general_public_leaf_qualification=False,runtime_qualified=False,public_qualification=\"HOLD\")\n    output.parent.mkdir(parents=True,exist_ok=True)\n    common.write_json(output,final)\n    print(common.canonical(dict(status=final[\"status\"],**paired,runtime_qualified=False,public_qualification=\"HOLD\")))\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "current_path": "tests/scoped_common2778_coexist225_v1/replay.py",
+      "current": {
+        "bytes": 27265,
+        "sha256": "e0908b34ea848896974be2ebd89ae7812cc8b1a6f0a3de4a5232017b742ee4d2"
+      },
+      "edits": [
+        {
+          "name": "whole independent pure import and source admission header",
+          "before": "#!/usr/bin/env python3\n\"\"\"Purely replay every complete paired request, response, Owner and original cold-build predicate.\"\"\"\nimport argparse\nimport hashlib\nimport importlib.util\nimport json\nfrom pathlib import Path\nimport stat\nimport struct\nimport sys\n\nHERE = Path(__file__).resolve().parent\n_path = HERE / \"common.py\"\n_raw = _path.read_bytes()\nif hashlib.sha256(_raw).hexdigest() != \"88a50503bdc7c8e224d932347b695557f57d982c33a0c9d02e83205903ba7777\":\n    raise AssertionError(\"complete common reader\")\n_spec = importlib.util.spec_from_file_location(\"leaf_replay_common\", _path)\ncommon = importlib.util.module_from_spec(_spec)\nexec(compile(_raw, str(_path), \"exec\", dont_inherit=True, optimize=0), common.__dict__)\nnative = common.load(HERE / \"native.py\", \"leaf_frozen_native_predicates\", \"cb34bfb4b6eab3fef2211875cfb6efab786552c5e05a31790eebfafefeb9fc05\")\ncases, admission, wire, cas = native.cases, native.admission, native.wire, native.cas\nneed = common.need\ns = common\n\n\n",
+          "after": "#!/usr/bin/env python3\n\"\"\"Independently replay every actual main2817 frame and complete retained Owner.\"\"\"\nimport argparse\nimport hashlib\nimport importlib.util\nimport json\nimport os\nfrom pathlib import Path\nimport re\nimport stat\nimport struct\nimport sys\nimport types\n\nHERE = Path(__file__).resolve().parent\n_path = HERE / \"common.py\"\n_raw = _path.read_bytes()\nif hashlib.sha256(_raw).hexdigest() != \"6ee44df1f504c408b2993cf02a5826aacbf8bcc6dff4ed7a0324687ebe5a6e01\":\n    raise AssertionError(\"complete main2817 application common source\")\n_spec = importlib.util.spec_from_file_location(\"main2817_replay_common\", _path)\ncommon = importlib.util.module_from_spec(_spec)\nexec(compile(_raw, str(_path), \"exec\", dont_inherit=True, optimize=0), common.__dict__)\nneed = common.need\ns = common\nORIGINAL, wire, cas, SUPERVISOR = common.framework()\n\n\n",
+          "count": 1,
+          "input": {
+            "bytes": 14717,
+            "sha256": "40be96dc740b5a3b029d8d81ef00b21c632b9306e81c47d9819a71f8abbecf0e"
+          },
+          "output": {
+            "bytes": 14582,
+            "sha256": "9cd49c9a4611d847d58bd513b935ba1b582c2379891ad9bdda9bb259301d334a"
+          },
+          "positions_before": [
+            0
+          ],
+          "positions_after": [
+            0
+          ]
+        },
+        {
+          "name": "whole full-frame/Owner/raw-stream replay",
+          "before": "\n\n\nclass Replay:\n    def __init__(self, directory, expected):\n        self.output = directory\n        self.frames = json_lines(directory / \"frames.jsonl\")\n        self.witnesses = json_lines(directory / \"owner-witnesses.jsonl\")\n        self.transport = json.loads((directory / \"transport/transport.json\").read_bytes())\n        self.requests = (directory / \"transport/requests.frames.bin\").open(\"rb\")\n        self.responses = (directory / \"transport/responses.frames.bin\").open(\"rb\")\n        self.reader = cas.Reader(directory / \"owner-cas\")\n        self.calls = self.owners = self.rollbacks = self.logical_bytes = 0\n        need(self.transport[\"exit_code\"] == 0 and self.transport[\"responses_before_stdin_eof\"] is True\n             and self.transport[\"executable_sha256\"] == expected[\"native_sha256\"]\n             and self.transport[\"pid\"] == expected[\"pid\"] > 0\n             and self.transport[\"frames\"] == len(self.frames) == len(self.transport[\"rows\"]),\n             \"entire actual completed native transport and selected ELF\")\n        for index,row in enumerate(self.transport[\"rows\"],1):\n            need(row[\"frame\"] == index and row[\"pid\"] == expected[\"pid\"] and row[\"stdin_open\"] is True,\n                 \"every actual response completed before stdin EOF\")\n        self.call([], \"initialize\")\n\n    def owner(self,label):\n        need(self.owners < len(self.witnesses), \"every required complete Owner observation exists\")\n        row = self.witnesses[self.owners]\n        need(row[\"label\"] == label and row[\"frame\"] == self.calls\n             and row[\"pid\"] == self.transport[\"pid\"] and row[\"live\"] == 1,\n             \"actual whole Owner observation at exact command boundary\")\n        raw = self.reader.get(row[\"sha256\"],row[\"length\"])\n        need(common.identity(raw) == dict(bytes=row[\"length\"],sha256=row[\"sha256\"])\n             and (row[\"pointer\"] == 0) == (row[\"length\"] == 0), \"entire actual Owner and pointer extent\")\n        self.owners += 1\n        self.logical_bytes += len(raw)\n        return dict(pointer=row[\"pointer\"],length=row[\"length\"],bytes=raw,live=row[\"live\"])\n\n    @staticmethod\n    def frame(stream, magic):\n        head = stream.read(16)\n        s.need(len(head) == 16, \"complete outer transport header\")\n        got_magic, length = struct.unpack(\"<8sQ\", head)\n        s.need(got_magic == magic and 32 <= length <= 1 << 20,\n               \"exact outer transport framing\")\n        body = stream.read(length)\n        s.need(len(body) == length, \"complete framed transport body\")\n        return body\n\n\n    def call(self,commands,label,expected=0,observe=False):\n        need(self.calls < len(self.frames), \"required complete actual frame exists\")\n        before = self.owner(label + \":before\") if self.calls else None\n        request = wire.packet(commands)\n        need(self.frame(self.requests,b\"HTOWNR01\") == request, \"whole original request regenerated from exact recipe\")\n        response = self.frame(self.responses,b\"HTOWNS01\")\n        actual,replies = wire.parse(response)\n        self.calls += 1\n        after = self.owner(label + \":after\")\n        record = dict(label=label,frame=self.calls,expected_status=expected,observe_contract=observe,\n            actual_status=actual,request_sha256=common.identity(request)[\"sha256\"],\n            response_sha256=common.identity(response)[\"sha256\"])\n        if actual:\n            need(before is not None and before == after and replies == [],\n                 \"all original failed transaction bytes and pointer roll back without partial replies\")\n            self.rollbacks += 1\n            record[\"owner_unchanged\"] = True\n        else:\n            need(len(replies) == len(commands)\n                 and [reply[\"opcode\"] for reply in replies] == [command[0] for command in commands],\n                 \"every original ordered raw response without host value projection\")\n        need(self.frames[self.calls-1] == record\n             and self.transport[\"rows\"][self.calls-1][\"response_bytes\"] == len(response),\n             \"entire actual frame receipt and outer response length\")\n        need(observe or actual == expected, (label,\"actual recorded transaction status\",actual,expected))\n        return dict(**record,replies=replies,before=before,after=after)\n\n\n    def finish(self,expected):\n        need(self.calls == len(self.frames) == expected[\"frames\"]\n             and self.owners == len(self.witnesses) == expected[\"owner_observations\"]\n             and self.rollbacks == expected[\"rollback_frames\"],\n             \"all actual frames and every complete Owner observation consumed\")\n        need(self.requests.read() == self.responses.read() == b\"\", \"complete transport EOF without suffix\")\n        self.requests.close();self.responses.close()\n        owner_paths = list((self.output / \"owner-cas/owners\").iterdir())\n        block_paths = list((self.output / \"owner-cas/blocks\").iterdir())\n        need(all(path.is_file() and path.suffix == \".json\" for path in owner_paths)\n             and all(path.is_file() and path.suffix == \".gz\" for path in block_paths),\n             \"entire actual CAS file population\")\n        need(self.reader.used_owners == {path.stem for path in owner_paths}\n             and self.reader.used_blocks == {path.stem for path in block_paths},\n             \"every retained complete Owner manifest and compressed block actually decoded\")\n        storage = dict(schema=\"heptatorch.whole-owner-cas.v1\",block_bytes=65536,\n            unique_blocks=len(block_paths),unique_owners=len(owner_paths),\n            actual_observations=self.owners,cumulative_raw_bytes=self.logical_bytes,\n            stored_compressed_block_bytes=sum(path.stat().st_size for path in block_paths),\n            full_raw_owner_bytes_retained=True)\n        need(expected[\"owner_storage\"] == storage and expected[\"exit_code\"] == 0\n             and expected[\"stdout_EOF\"] is expected[\"stderr_EOF\"] is True,\n             \"complete actual Owner writer population and terminal process evidence\")\n        return dict(frames=self.calls,owner_observations=self.owners,rollback_frames=self.rollbacks,\n            complete_owner_bytes_read=self.logical_bytes,complete_owner_storage=storage,\n            all_requests_and_responses_replayed=True,all_owner_manifests_and_blocks_read=True)\n\n\n",
+          "after": "\n\nclass Replay:\n    def __init__(self, directory, expected):\n        self.output = directory\n        self.frames = json_lines(directory / \"frames.jsonl\")\n        self.witnesses = json_lines(directory / \"owner-witnesses.jsonl\")\n        self.live_witnesses = json_lines(directory / \"owner-live-witnesses.jsonl\")\n        self.transport = common.Inputs().json(directory / \"transport/transport.json\")\n        self.requests = (directory / \"transport/requests.frames.bin\").open(\"rb\")\n        self.responses = (directory / \"transport/responses.frames.bin\").open(\"rb\")\n        self.reader = cas.Reader(directory / \"owner-cas\")\n        self.calls = self.owners = self.rollbacks = self.logical_bytes = 0\n        self.initialized = False\n        self.wire = wire\n        need(set(self.transport) == {\"pid\",\"frames\",\"executable_sha256\",\"rows\",\"exit_code\",\n                                     \"responses_before_stdin_eof\"}\n             and self.transport[\"exit_code\"] == 0\n             and self.transport[\"responses_before_stdin_eof\"] is True\n             and self.transport[\"executable_sha256\"] == expected[\"native_sha256\"]\n             and self.transport[\"pid\"] == expected[\"pid\"] > 0\n             and self.transport[\"frames\"] == len(self.frames) == len(self.transport[\"rows\"])\n             and len(self.live_witnesses) == len(self.witnesses),\n             \"entire completed actual native transport and both full Owner witness streams\")\n        for index,row in enumerate(self.transport[\"rows\"],1):\n            need(set(row) == {\"frame\",\"pid\",\"response_bytes\",\"stdin_open\"}\n                 and row[\"frame\"] == index and row[\"pid\"] == expected[\"pid\"]\n                 and row[\"stdin_open\"] is True and type(row[\"response_bytes\"]) is int,\n                 \"every actual response completed before stdin EOF\")\n\n    def owner(self, label):\n        need(self.owners < len(self.witnesses), \"every required complete Owner observation exists\")\n        original, row = self.witnesses[self.owners], self.live_witnesses[self.owners]\n        need(set(original) == {\"label\",\"frame\",\"sha256\",\"length\",\"pointer\",\"pid\"}\n             and set(row) == set(original) | {\"live\"}\n             and {key:value for key,value in row.items() if key != \"live\"} == original\n             and row[\"label\"] == label and row[\"frame\"] == self.calls\n             and row[\"pid\"] == self.transport[\"pid\"]\n             and all(type(row[key]) is int for key in (\"frame\",\"length\",\"pointer\",\"pid\",\"live\"))\n             and row[\"live\"] == 1 and row[\"pointer\"] > 0 and row[\"length\"] > 0\n             and isinstance(row[\"sha256\"],str)\n             and re.fullmatch(\"[0-9a-f]{64}\",row[\"sha256\"]) is not None,\n             \"exact original Owner observation plus the same read's actual live flag\")\n        raw = self.reader.get(row[\"sha256\"],row[\"length\"])\n        need(common.identity(raw) == dict(bytes=row[\"length\"],sha256=row[\"sha256\"]),\n             \"every byte of the full retained Owner without slicing\")\n        self.owners += 1\n        self.logical_bytes += len(raw)\n        return dict(pointer=row[\"pointer\"],length=row[\"length\"],bytes=raw,live=row[\"live\"])\n\n    @staticmethod\n    def frame(stream, magic):\n        head = stream.read(16)\n        s.need(len(head) == 16, \"complete outer transport header\")\n        got_magic, length = struct.unpack(\"<8sQ\", head)\n        s.need(got_magic == magic and 32 <= length <= 1 << 20,\n               \"exact outer transport framing\")\n        body = stream.read(length)\n        s.need(len(body) == length, \"complete framed transport body\")\n        return body\n\n\n    def exchange(self, commands, label, expected):\n        need(self.calls < len(self.frames), \"required complete actual frame exists\")\n        failure_before = self.owner(label + \":before\") if expected else None\n        request = wire.packet(commands)\n        need(self.frame(self.requests,b\"HTOWNR01\") == request,\n             \"whole original request regenerated from the exact complete recipe\")\n        response = self.frame(self.responses,b\"HTOWNS01\")\n        actual,replies = wire.parse(response)\n        self.calls += 1\n        record = dict(label=label,frame=self.calls,expected_status=expected,actual_status=actual,\n            request_sha256=common.identity(request)[\"sha256\"],\n            response_sha256=common.identity(response)[\"sha256\"])\n        if expected:\n            failure_after = self.owner(label + \":after\")\n            record[\"owner_unchanged\"] = failure_before == failure_after\n            self.rollbacks += 1\n            need(failure_before == failure_after and replies == [],\n                 \"whole original failed transaction Owner pointer/length/live/bytes unchanged\")\n        else:\n            need(len(replies) == len(commands)\n                 and [reply[\"opcode\"] for reply in replies] == [command[0] for command in commands],\n                 \"every original ordered response without host value projection\")\n        need(actual == expected and self.frames[self.calls-1] == record\n             and self.transport[\"rows\"][self.calls-1] == dict(frame=self.calls,\n                 pid=self.transport[\"pid\"],response_bytes=len(response),stdin_open=True),\n             \"entire actual original Runner frame and native response receipt\")\n        return dict(request=request,response=response,replies=replies)\n\n    def initialize(self):\n        need(not self.initialized and self.calls == 0, \"one complete actual initialization\")\n        result = self.exchange([], \"initialize\", 0)\n        need(result[\"request\"] == wire.packet([]) and result[\"replies\"] == [],\n             \"complete original empty initialization\")\n        result[\"after\"] = self.owner(\"initialize:observed-after\")\n        self.initialized = True\n        return result\n\n    def call(self, commands, label, expected=0):\n        need(self.initialized, \"actual initialization precedes every application frame\")\n        before = self.owner(label + \":observed-before\")\n        result = self.exchange(commands,label,expected)\n        after = self.owner(label + \":observed-after\")\n        result.update(before=before,after=after)\n        return result\n\n    def finish(self, expected):\n        need(set(expected) == {\"frames\",\"owner_observations\",\"rollback_frames\",\"owner_storage\",\n                              \"pid\",\"native_sha256\",\"exit_code\",\"stdout_EOF\",\"stderr_EOF\"}\n             and self.calls == len(self.frames) == expected[\"frames\"]\n             and self.owners == len(self.witnesses) == len(self.live_witnesses)\n                 == expected[\"owner_observations\"]\n             and self.rollbacks == expected[\"rollback_frames\"],\n             \"all actual frames and every complete original/added Owner observation consumed\")\n        need(self.requests.read() == self.responses.read() == b\"\",\n             \"both complete transport streams end without a suffix\")\n        self.requests.close()\n        self.responses.close()\n        owner_paths = list((self.output / \"owner-cas/owners\").iterdir())\n        block_paths = list((self.output / \"owner-cas/blocks\").iterdir())\n        need(all(path.is_file() and not path.is_symlink() and path.suffix == \".json\"\n                 for path in owner_paths)\n             and all(path.is_file() and not path.is_symlink() and path.suffix == \".gz\"\n                     for path in block_paths),\n             \"entire actual CAS file population\")\n        need(self.reader.used_owners == {path.stem for path in owner_paths}\n             and self.reader.used_blocks == {path.stem for path in block_paths},\n             \"every complete retained Owner manifest and compressed block actually decoded\")\n        storage = dict(schema=\"heptatorch.whole-owner-cas.v1\",block_bytes=65536,\n            unique_blocks=len(block_paths),unique_owners=len(owner_paths),\n            actual_observations=self.owners,cumulative_raw_bytes=self.logical_bytes,\n            stored_compressed_block_bytes=sum(path.stat().st_size for path in block_paths),\n            full_raw_owner_bytes_retained=True)\n        need(expected[\"owner_storage\"] == storage and expected[\"exit_code\"] == 0\n             and expected[\"pid\"] == self.transport[\"pid\"]\n             and expected[\"native_sha256\"] == self.transport[\"executable_sha256\"]\n             and expected[\"stdout_EOF\"] is expected[\"stderr_EOF\"] is True,\n             \"whole actual Owner writer census and terminal native process evidence\")\n        return dict(frames=self.calls,owner_observations=self.owners,rollback_frames=self.rollbacks,\n            complete_owner_bytes_read=self.logical_bytes,complete_owner_storage=storage,\n            all_requests_and_responses_replayed=True,all_owner_manifests_and_blocks_read=True,\n            whole_live_pointer_and_extent_verified=True)\n\n\n",
+          "count": 1,
+          "input": {
+            "bytes": 14582,
+            "sha256": "9cd49c9a4611d847d58bd513b935ba1b582c2379891ad9bdda9bb259301d334a"
+          },
+          "output": {
+            "bytes": 17003,
+            "sha256": "b3034b064378646e145a02749a59776c1cd30927dbdd6b3b2024beeee88b05ea"
+          },
+          "positions_before": [
+            951
+          ],
+          "positions_after": [
+            951
+          ]
+        },
+        {
+          "name": "whole 136-case independent receipt/population/pure CLI",
+          "before": "\n\ndef main():\n    parser = argparse.ArgumentParser(description=__doc__)\n    for name in (\"native\",\"parent-build\",\"candidate-build\",\"preflight\",\"output\"):\n        parser.add_argument(\"--\" + name,type=Path,required=True)\n    args = parser.parse_args()\n    need(__debug__ and sys.flags.isolated and sys.flags.no_site and sys.dont_write_bytecode,\n         \"complete isolated pure reader invocation\")\n    directory = args.native.resolve(strict=True)\n    builds = {\"parent\":args.parent_build.resolve(strict=True),\"candidate\":args.candidate_build.resolve(strict=True)}\n    output = args.output.absolute()\n    need(output == output.resolve() and not output.exists()\n         and all(root != output and root not in output.parents for root in [directory,*builds.values()]),\n         \"fresh final report outside all admitted evidence\")\n    inventory = common.inventory(directory)\n    report = json.loads(common.Inputs().read(directory / \"report.json\"))\n    fields = {\"schema\",\"status\",\"source_preflight\",\"admission\",\"sources\",\"sides\",\"native_executed\",\n        \"actual_Torch_executed\",\"saved_failure_cause_confirmed\",\"old_run49804650246_reclassified\",\n        \"full_typed3104_executed\",\"runtime_qualified\",\"public_qualification\",\"paired_contract\",\n        \"post_execution_admission\",\"side_inventories\"}\n    need(set(report) == fields\n         and report[\"schema\"] == \"heptatorch.public-leaf-canonical-handle.paired-native.v1\"\n         and report[\"status\"] == \"PASS_ACTUAL_PAIRED_CANONICAL_LEAF_CONTRACT_ONLY\"\n         and report[\"native_executed\"] is True\n         and all(report[key] is False for key in (\"actual_Torch_executed\",\"saved_failure_cause_confirmed\",\n             \"old_run49804650246_reclassified\",\"full_typed3104_executed\",\"runtime_qualified\"))\n         and report[\"public_qualification\"] == \"HOLD\", \"exact actual paired native scope and final fields\")\n    preflight = common.preflight(args.preflight.resolve(strict=True))\n    need(preflight == report[\"source_preflight\"], \"same complete source preflight\")\n    proof = admission.admit(builds[\"parent\"],builds[\"candidate\"])\n    need(proof == report[\"admission\"] == report[\"post_execution_admission\"],\n         \"all original source/build predicates independently replayed on the same four complete images\")\n    sources = common.source_inventory()\n    need(sources == report[\"sources\"], \"every complete current actual producer source\")\n    expected_sources = {}\n    for relative,fact in sources.items():\n        snapshot = directory / \"producer\" / relative\n        need(common.Inputs().read(snapshot,fact) == common.Inputs().read(common.ROOT / relative,fact),\n             \"same entire original producer file and archived byte copy\")\n        expected_sources[relative] = dict(**fact,mode=0o400)\n    need(common.inventory(directory / \"producer\") == expected_sources, \"complete producer snapshot census\")\n    results, consumed, processes = {}, {}, {}\n    need(set(report[\"sides\"]) == set(report[\"side_inventories\"]) == {\"parent\",\"candidate\"},\n         \"both complete actual side result populations\")\n    for side in (\"parent\",\"candidate\"):\n        actual = report[\"sides\"][side]\n        child_directory = directory / side\n        need(actual == json.loads(common.Inputs().read(child_directory / \"result.json\"))\n             and set(actual) == {\"result\",\"execution\",\"actual_process_before\",\"actual_process_after\",\n                                  \"actual_executed_cold_image\",\"identical_cold_b_image_admitted\"}\n             and actual[\"actual_executed_cold_image\"] == \"cold-a\"\n             and actual[\"identical_cold_b_image_admitted\"] is True\n             and common.inventory(child_directory) == report[\"side_inventories\"][side],\n             \"complete side result and same-byte evidence census\")\n        replay = Replay(child_directory,actual[\"execution\"])\n        result = cases.run_all(replay)\n        need(result == actual[\"result\"], \"every complete original case and control result regenerated\")\n        consumed[side] = replay.finish(actual[\"execution\"])\n        processes[side] = {label:process_evidence(child_directory,actual[\"actual_process_\" + label],\n            builds[side] / \"cold-a/heptatorch\",proof[\"sides\"][side],actual[\"execution\"],label)\n            for label in (\"before\",\"after\")}\n        results[side] = actual\n    need(results[\"parent\"][\"execution\"][\"pid\"] != results[\"candidate\"][\"execution\"][\"pid\"],\n         \"two separate actual native children\")\n    paired = native.pair_contract(results)\n    need(paired == report[\"paired_contract\"] and common.inventory(directory) == inventory\n         and common.source_inventory() == sources\n         and common.preflight(args.preflight.resolve(strict=True)) == preflight,\n         \"all original complete evidence, sources and exact paired outcome unchanged\")\n    need(admission.admit(builds[\"parent\"],builds[\"candidate\"]) == proof,\n         \"full source and cold reader inputs unchanged after every archived native record\")\n    final = dict(schema=\"heptatorch.public-leaf-canonical-handle.paired-final.v1\",\n        status=\"PASS_COMPLETE_ACTUAL_PAIRED_LEAF_CONTRACT_AND_PURE_REPLAY\",\n        qualification_scope=\"complete_fixed2440_leaf_return_contract_only\",\n        complete_admission=proof,complete_source_preflight=preflight,complete_sources=sources,\n        original_execution_report=common.identity(common.Inputs().read(directory / \"report.json\")),\n        complete_execution_inventory=inventory,complete_raw_replays=consumed,\n        complete_actual_process_evidence=processes,paired_contract=paired,\n        native_executed_by_reader=False,Torch_executed_by_reader=False,\n        parent_counterexamples_reclassified_as_pass=False,\n        historical_failed_run_reclassified=False,full_typed3104_executed=False,\n        general_public_leaf_qualification=False,runtime_qualified=False,public_qualification=\"HOLD\")\n    output.parent.mkdir(parents=True,exist_ok=True)\n    common.write_json(output,final)\n    print(common.canonical(dict(status=final[\"status\"],**paired,runtime_qualified=False,public_qualification=\"HOLD\")))\n\n\nif __name__ == \"__main__\":\n    main()\n",
+          "after": "\n\ndef host_identity():\n    executable = Path(sys.executable).resolve(strict=True)\n    return dict(pid=os.getpid(), process=SUPERVISOR.process_row(os.getpid()),\n        argv=list(sys.argv), cwd=str(Path.cwd().resolve(strict=True)),\n        executable_path=str(executable), executable=common.identity(common.Inputs().read(executable)),\n        isolated=sys.flags.isolated, no_site=sys.flags.no_site,\n        dont_write_bytecode=sys.dont_write_bytecode, version=list(sys.version_info[:3]))\n\n\ndef evidence_inventory(root):\n    result = {}\n    for path in sorted(Path(root).rglob(\"*\"),key=lambda value:value.as_posix()):\n        need(not path.is_symlink(), \"no archived execution symlink\")\n        if path.is_file():\n            inputs = common.Inputs()\n            inputs.read(path)\n            result[path.relative_to(root).as_posix()] = inputs.facts[str(path)]\n    return result\n\n\ndef host_evidence(host, receipt, argv):\n    roots = [row for row in receipt[\"tracked_processes\"] if row[\"pid\"] == receipt[\"pid\"]]\n    need(len(roots) == 1 and host[\"pid\"] == receipt[\"pid\"]\n         and host[\"argv\"] == [str(value) for value in argv[4:]]\n         and host[\"cwd\"] == str(common.ROOT)\n         and host[\"isolated\"] == host[\"no_site\"] == 1\n         and host[\"dont_write_bytecode\"] is True\n         and host[\"version\"][:2] == [3,12]\n         and host[\"executable_path\"] == str(Path(sys.executable).resolve(strict=True))\n         and host[\"executable\"] == common.identity(common.Inputs().read(Path(sys.executable).resolve(strict=True))),\n         \"whole actual isolated CPython host, original argv and original supervisor receipt\")\n    need(all(host[\"process\"][name] == roots[0][name]\n             for name in (\"ppid\",\"process_group\",\"session\",\"start_ticks\"))\n         and host[\"process\"][\"start_ticks\"] > 0,\n         \"same actual host PID incarnation at supervised creation and process observation\")\n    return dict(pid=host[\"pid\"],process=host[\"process\"],executable=host[\"executable\"],\n                complete_argv=host[\"argv\"])\n\n\ndef worker_argv(runtime, index, preflight_path, output):\n    return [sys.executable,\"-I\",\"-S\",\"-B\",str(HERE / \"native.py\"),\n        \"--runtime\",str(runtime),\"--case-index\",str(index),\n        \"--preflight\",str(preflight_path),\"--output\",str(output)]\n\n\ndef read_case(directory, item, specification, preflight, preflight_path, cases, models,\n              expected_native_code, timeout):\n    index = specification[\"index\"]\n    need(set(item) == {\"index\",\"specification\",\"output\",\"supervision\",\"report\",\"receipt\"}\n         and item[\"index\"] == index and item[\"specification\"] == specification\n         and item[\"output\"] == \"cases/\"+format(index,\"03d\")\n         and item[\"supervision\"] == \"processes/case-\"+format(index,\"03d\"),\n         \"complete fixed producer case, receipt and evidence path contract\")\n    output = directory / item[\"output\"]\n    supervision = directory / item[\"supervision\"]\n    inputs = common.Inputs()\n    report_raw = inputs.read(output / \"report.json\",item[\"report\"])\n    report = json.loads(report_raw)\n    fields = {\"schema\",\"status\",\"specification\",\"preflight\",\"preflight_path\",\"runtime\",\n        \"runtime_identity\",\"application_sources\",\"actual_code_before\",\"host\",\n        \"native_executed\",\"actual_PyTorch_executed\",\"complete_3104_qualified\",\n        \"triangle_and_backward_qualified\",\"public_qualification\",\"result\",\"execution\",\n        \"actual_process_before\",\"actual_process_after\",\"native_incarnation_before\",\n        \"native_incarnation_after\",\"actual_code_after\",\"observed_inventory\"}\n    need(set(report) == fields\n         and report[\"schema\"] == \"heptatorch.main2817.coexist225.native-case.v1\"\n         and report[\"status\"] == \"PASS_COMPLETE_SELECTED_MAIN2817_NATIVE_APPLICATION_CASE\"\n         and report[\"specification\"] == specification\n         and report[\"preflight\"] == common.identity(inputs.read(preflight_path))\n         and report[\"preflight_path\"] == str(preflight_path)\n         and report[\"runtime\"] == preflight[\"runtime\"]\n         and report[\"runtime_identity\"] == preflight[\"runtime_identity\"]\n         and report[\"application_sources\"] == preflight[\"application_sources\"]\n         and report[\"actual_code_before\"] == report[\"actual_code_after\"] == expected_native_code,\n         \"every actual complete native report, source identity and live CodeType\")\n    argv = worker_argv(Path(preflight[\"runtime\"]),index,preflight_path,output)\n    receipt = common.complete_receipt(supervision,argv,timeout,common.ROOT,inputs)\n    need(receipt == item[\"receipt\"], \"complete actual retained worker receipt\")\n    host = host_evidence(report[\"host\"],receipt,argv)\n    summary = dict(status=report[\"status\"],index=index,kind=specification[\"kind\"],\n        frames=report[\"execution\"][\"frames\"],\n        owner_observations=report[\"execution\"][\"owner_observations\"],\n        rollback_frames=report[\"execution\"][\"rollback_frames\"],\n        native_pid=report[\"execution\"][\"pid\"],public_qualification=\"HOLD\")\n    need(inputs.read(supervision / \"runner.stdout\") == (common.canonical(summary)+\"\\n\").encode()\n         and inputs.read(supervision / \"runner.stderr\") == b\"\",\n         \"entire unfiltered worker stdout and stderr; no selected JSON projection\")\n    observed = output / \"observed\"\n    need({path.name for path in output.iterdir()} == {\"report.json\",\"observed\"}\n         and common.inventory(observed) == report[\"observed_inventory\"],\n         \"complete actual worker directory and every retained evidence identity\")\n    for relative, fact in report[\"observed_inventory\"].items():\n        raw = inputs.read(observed / relative,{key:fact[key] for key in (\"bytes\",\"sha256\")})\n        need(stat.S_IMODE((observed / relative).stat().st_mode) == fact[\"mode\"],\n             \"complete retained evidence mode\")\n    replay = Replay(observed,report[\"execution\"])\n    result = cases.execute_case(replay,specification,models)\n    need(result == report[\"result\"],\n         \"all complete case/control outcomes regenerated from actual raw frames and full Owner bytes\")\n    consumed = replay.finish(report[\"execution\"])\n    processes = {label:process_evidence(observed,report[\"actual_process_\"+label],\n        Path(preflight[\"runtime\"]),dict(native=preflight[\"runtime_identity\"]),\n        report[\"execution\"],label) for label in (\"before\",\"after\")}\n    for label in (\"before\",\"after\"):\n        incarnation = report[\"native_incarnation_\"+label]\n        need(set(incarnation) == {\"state\",\"ppid\",\"process_group\",\"session\",\"start_ticks\"}\n             and incarnation[\"ppid\"] == host[\"pid\"]\n             and incarnation[\"session\"] == incarnation[\"process_group\"] == host[\"pid\"],\n             \"recorded production child belongs to the complete actual worker session\")\n    tracked = [row for row in receipt[\"tracked_processes\"]\n               if row[\"pid\"] == report[\"execution\"][\"pid\"]]\n    for row in tracked:\n        need(all(row[name] == report[\"native_incarnation_before\"][name]\n                 for name in (\"ppid\",\"process_group\",\"session\",\"start_ticks\")),\n             \"every supervisor observation of the native child matches its exact actual incarnation\")\n    # A short-lived child need not overlap the supervisor's polling instant.\n    # Its actual parent/starttime, complete mapped ELF, original waitpid result,\n    # transport EOFs and every byte of both streams remain mandatory above.\n    need(common.inventory(observed) == report[\"observed_inventory\"],\n         \"whole actual worker evidence unchanged after full raw replay\")\n    inputs.finish()\n    return report,dict(index=index,kind=specification[\"kind\"],report=common.identity(report_raw),\n        full_raw_replay=consumed,complete_actual_process_evidence=processes,\n        complete_host_evidence=host,complete_supervised_receipt=receipt,\n        observed_inventory=report[\"observed_inventory\"])\n\n\ndef read(directory, cold_root, preflight_path):\n    directory = Path(directory).resolve(strict=True)\n    cold_root = Path(cold_root).resolve(strict=True)\n    preflight_path = Path(preflight_path).resolve(strict=True)\n    need(directory == cold_root / \"native-pair/application/native\",\n         \"same-job application evidence under the six complete cold archive roots\")\n    inventory = evidence_inventory(directory)\n    inputs = common.Inputs()\n    execution_raw = inputs.read(directory / \"report.json\")\n    execution = json.loads(execution_raw)\n    fields = {\"schema\",\"status\",\"cold_root\",\"preflight_path\",\"preflight\",\n        \"application_sources\",\"producer_host\",\"complete_cold_admission\",\n        \"post_execution_cold_admission\",\"cases\",\"complete_population\",\"actual_code_before\",\n        \"actual_code_after\",\"native_executed\",\"actual_Torch_executed\",\n        \"complete_3104_qualified\",\"triangle_and_backward_qualified\",\"public_qualification\"}\n    need(set(execution) == fields\n         and execution[\"schema\"] == \"heptatorch.main2817.coexist225.native-execution.v1\"\n         and execution[\"status\"] == \"PASS_COMPLETE_MAIN2817_NATIVE_APPLICATION_POPULATION\"\n         and execution[\"cold_root\"] == str(cold_root)\n         and execution[\"preflight_path\"] == str(preflight_path)\n         and execution[\"preflight\"] == common.identity(inputs.read(preflight_path))\n         and execution[\"native_executed\"] is True\n         and execution[\"actual_Torch_executed\"] is False\n         and execution[\"complete_3104_qualified\"] is False\n         and execution[\"triangle_and_backward_qualified\"] is False\n         and execution[\"public_qualification\"] == \"HOLD\",\n         \"whole actual producer report and bounded qualification scope\")\n    preflight = common.preflight(preflight_path)\n    need(preflight[\"cold_root\"] == str(cold_root)\n         and execution[\"application_sources\"] == preflight[\"application_sources\"],\n         \"same full source and physical cold admission\")\n    binding = common.application_module(\"binding\",preflight,\"main2817_replay_binding\")\n    cases = common.application_module(\"cases\",preflight,\"main2817_replay_cases\")\n    qualification = common.application_module(\"qualification\",preflight,\"main2817_replay_qualification\")\n    native = common.application_module(\"native\",preflight,\"main2817_compiled_native_source_only\")\n    producer = common.application_module(\"run\",preflight,\"main2817_compiled_producer_source_only\")\n    proof = binding.admit(cold_root)\n    need(proof == preflight[\"complete_cold_admission\"]\n         == execution[\"complete_cold_admission\"] == execution[\"post_execution_cold_admission\"],\n         \"complete original source, two cold builds, toolchain, every file and EOF receipt repeated\")\n    sources = common.source_inventory()\n    need(sources == execution[\"application_sources\"]\n         and common.source_snapshot(directory,sources) == sources,\n         \"all complete producer source snapshots match current immutable source bytes and modes\")\n    models = common.models()\n    specifications = cases.population(models)\n    contract = inputs.json(HERE / \"contract.json\")\n    need(contract[\"worker_timeout_seconds\"] == contract[\"pure_timeout_seconds\"] == 7200\n         and contract[\"outer_application_timeout_seconds\"] == 7200,\n         \"one bounded application stage with unchanged original per-frame and process-exit timeouts\")\n    native_code = common.actual_modules(dict(common=native.common,cases=cases,native=native,\n        original_runner=native.ORIGINAL,wire=native.WIRE,owner_transport=native.WIRE.transport,\n        owner_cas=native.CAS,supervisor=native.SUPERVISOR),preflight)\n    producer_code = common.actual_modules(producer.modules(preflight),preflight)\n    need(execution[\"actual_code_before\"] == execution[\"actual_code_after\"] == producer_code,\n         \"every complete actual producer CodeType equals the fixed compiled source\")\n    need({path.name for path in directory.iterdir()} == {\"report.json\",\"producer\",\"cases\",\"processes\"}\n         and {path.name for path in (directory/\"cases\").iterdir()}\n             == {format(index,\"03d\") for index in range(136)}\n         and {path.name for path in (directory/\"processes\").iterdir()}\n             == {\"case-\"+format(index,\"03d\") for index in range(136)}\n         and len(execution[\"cases\"]) == len(specifications) == 136,\n         \"all and only 136 complete actual native cases and process receipts\")\n    own_modules = dict(common=common,replay=types.SimpleNamespace(**globals()),cases=cases,binding=binding,\n        qualification=qualification,original_runner=ORIGINAL,wire=wire,\n        owner_transport=wire.transport,owner_cas=cas,supervisor=SUPERVISOR)\n    actual_code = common.actual_modules(own_modules,preflight)\n    reader_host = host_identity()\n    need(reader_host[\"process\"][\"ppid\"] == execution[\"producer_host\"][\"pid\"]\n         and reader_host[\"process\"][\"start_ticks\"] >= execution[\"producer_host\"][\"process\"][\"start_ticks\"] > 0,\n         \"actual independent pure process is a fresh child of the original application producer\")\n    reports, replays = [], []\n    for specification,item in zip(specifications,execution[\"cases\"]):\n        report,replayed = read_case(directory,item,specification,preflight,preflight_path,\n            cases,models,native_code,contract[\"worker_timeout_seconds\"])\n        need(report[\"host\"][\"process\"][\"ppid\"] == execution[\"producer_host\"][\"pid\"]\n             and report[\"host\"][\"process\"][\"start_ticks\"] >= execution[\"producer_host\"][\"process\"][\"start_ticks\"],\n             \"every original worker is a fresh actual child of the recorded producer\")\n        reports.append(report)\n        replays.append(replayed)\n    population = qualification.evaluate(cases,models,reports)\n    need(population == execution[\"complete_population\"],\n         \"entire actual population independently regenerated without double-counting replay\")\n    need(evidence_inventory(directory) == inventory\n         and common.source_inventory() == sources\n         and common.preflight(preflight_path) == preflight\n         and binding.admit(cold_root) == proof\n         and common.actual_modules(own_modules,preflight) == actual_code,\n         \"all complete input bytes, modes, inodes, source gates, cold files and code unchanged\")\n    inputs.finish()\n    return dict(schema=\"heptatorch.main2817.coexist225.application-final.v1\",\n        status=\"PASS_COMPLETE_MAIN2817_APPLICATION_RAW_REPLAY_AND_CUSTODY\",\n        qualification_scope=\"explicit_main2817_five_object_lifetime_and_scoped_protocol_only\",\n        complete_population=population,complete_cold_admission=proof,\n        complete_source_preflight=preflight,complete_application_sources=sources,\n        original_execution_report=common.identity(execution_raw),\n        complete_execution_inventory=inventory,complete_raw_replays=replays,\n        complete_actual_reader_code=actual_code,reader_host=reader_host,\n        native_executed_by_reader=False,Torch_executed_by_reader=False,\n        complete_3104_qualified=False,triangle_and_backward_qualified=False,\n        public_qualification=\"HOLD\")\n\n\ndef main():\n    parser = argparse.ArgumentParser(description=__doc__)\n    for name in (\"execution\",\"cold-root\",\"preflight\",\"output\"):\n        parser.add_argument(\"--\"+name,type=Path,required=True)\n    args = parser.parse_args()\n    need(__debug__ and sys.flags.isolated and sys.flags.no_site and sys.dont_write_bytecode\n         and sys.version_info[:2] == (3,12), \"whole isolated pure CPython3.12 invocation\")\n    directory = args.execution.resolve(strict=True)\n    cold_root = args.cold_root.resolve(strict=True)\n    output = args.output.absolute()\n    need(output == output.resolve() and not output.exists()\n         and output == directory.parent / \"complete-final.json\"\n         and directory not in output.parents,\n         \"fresh independent pure report outside all retained native case evidence\")\n    final = read(directory,cold_root,args.preflight)\n    output.parent.mkdir(parents=True,exist_ok=True)\n    common.write_json(output,final)\n    print(common.canonical(dict(status=final[\"status\"],\n        complete_native_process_count=final[\"complete_population\"][\"complete_native_process_count\"],\n        formal_release_calls=final[\"complete_population\"][\"formal_release_calls\"],\n        cleanup_release_calls=final[\"complete_population\"][\"cleanup_release_calls\"],\n        actual_population=final[\"complete_population\"][\"actual_population\"],\n        native_executed_by_reader=False,public_qualification=\"HOLD\")))\n\n\nif __name__ == \"__main__\":\n    main()\n",
+          "count": 1,
+          "input": {
+            "bytes": 17003,
+            "sha256": "b3034b064378646e145a02749a59776c1cd30927dbdd6b3b2024beeee88b05ea"
+          },
+          "output": {
+            "bytes": 27265,
+            "sha256": "e0908b34ea848896974be2ebd89ae7812cc8b1a6f0a3de4a5232017b742ee4d2"
+          },
+          "positions_before": [
+            10923
+          ],
+          "positions_after": [
+            10923
+          ]
+        }
+      ],
+      "preserved_complete_definitions": [
+        {
+          "original_name": "json_lines",
+          "current_name": "json_lines",
+          "identity": {
+            "bytes": 111,
+            "sha256": "c0729471c7053b71e3b28de658e58ed089c530be7321f355f8c9efa8832b1b58"
+          },
+          "body": "def json_lines(path):\n    return [json.loads(line) for line in path.read_bytes().splitlines() if line.strip()]\n"
+        },
+        {
+          "original_name": "Replay.frame",
+          "current_name": "Replay.frame",
+          "identity": {
+            "bytes": 438,
+            "sha256": "783efedd251157be3ebeddbd6fb61762d4aad3d11c489c39a7868eedd3c7cd5a"
+          },
+          "body": "    @staticmethod\n    def frame(stream, magic):\n        head = stream.read(16)\n        s.need(len(head) == 16, \"complete outer transport header\")\n        got_magic, length = struct.unpack(\"<8sQ\", head)\n        s.need(got_magic == magic and 32 <= length <= 1 << 20,\n               \"exact outer transport framing\")\n        body = stream.read(length)\n        s.need(len(body) == length, \"complete framed transport body\")\n        return body\n"
+        },
+        {
+          "original_name": "process_evidence",
+          "current_name": "process_evidence",
+          "identity": {
+            "bytes": 1293,
+            "sha256": "3b92b19326c48b755b7422d7d44a855ff365d8e22837046f0b648206e72d55fc"
+          },
+          "body": "def process_evidence(directory,actual,binary,build,execution,label):\n    need(actual[\"pid\"] == execution[\"pid\"] and actual[\"stdin_open\"] is actual[\"process_alive\"] is True\n         and actual[\"selected_executable\"] == str(binary)\n         and actual[\"actual_proc_exe\"] == build[\"native\"]\n         and actual[\"original_transport_executable_sha256\"] == build[\"native\"][\"sha256\"]\n         and actual[\"actual_proc_file_stat\"] == {key:getattr(binary.stat(),key) for key in common.STAT_FIELDS},\n         \"complete recorded actual process inode and selected whole executable\")\n    need(label in (\"before\",\"after\"), \"explicit actual process observation role\")\n    need(actual[\"frame\"] == (1 if label == \"before\" else execution[\"frames\"]),\n         \"actual executable observation at complete first/final frame\")\n    maps = common.Inputs().read(directory / (label + \".maps\"))\n    limits = common.Inputs().read(directory / (label + \".limits\"))\n    need(actual[\"maps\"] == common.identity(maps) and actual[\"limits\"] == common.identity(limits)\n         and str(binary).encode() in maps, \"every byte of actual process mapping and limits evidence\")\n    return dict(pid=actual[\"pid\"],frame=actual[\"frame\"],actual_proc_exe=actual[\"actual_proc_exe\"],\n                maps=actual[\"maps\"],limits=actual[\"limits\"])\n"
+        }
+      ],
+      "original_definitions": {
+        "json_lines": {
+          "bytes": 111,
+          "sha256": "c0729471c7053b71e3b28de658e58ed089c530be7321f355f8c9efa8832b1b58"
+        },
+        "Replay": {
+          "bytes": 6253,
+          "sha256": "e81d82d7c182bf84c7677782da4d799967a51dee7b60131500bd5d1612bc5fd4"
+        },
+        "Replay.__init__": {
+          "bytes": 1285,
+          "sha256": "4bf19e94b4b145cbaea0b0ed9bd593251da185fb85354b8e42501a8ddc1f5428"
+        },
+        "Replay.owner": {
+          "bytes": 788,
+          "sha256": "7ec166eb0034f9d59e55ffce63950352ffd25c1cbe58bd373d137bc7c3875819"
+        },
+        "Replay.frame": {
+          "bytes": 438,
+          "sha256": "783efedd251157be3ebeddbd6fb61762d4aad3d11c489c39a7868eedd3c7cd5a"
+        },
+        "Replay.call": {
+          "bytes": 1709,
+          "sha256": "2acb71aba68846b00f90de43ea26ed84c527bfa7b8363f8ba6fc9aea0e78dac5"
+        },
+        "Replay.finish": {
+          "bytes": 2013,
+          "sha256": "a27a37c0c4ca748c01e79b7c066550d1f0b588bd36247e2bff41a9e43d79d7f3"
+        },
+        "process_evidence": {
+          "bytes": 1293,
+          "sha256": "3b92b19326c48b755b7422d7d44a855ff365d8e22837046f0b648206e72d55fc"
+        },
+        "main": {
+          "bytes": 6038,
+          "sha256": "62ade38d96fe38b121932c30345321756233a95a03f68f340bdcf1cebc8cb9eb"
+        }
+      },
+      "current_definitions": {
+        "json_lines": {
+          "bytes": 111,
+          "sha256": "c0729471c7053b71e3b28de658e58ed089c530be7321f355f8c9efa8832b1b58"
+        },
+        "Replay": {
+          "bytes": 8675,
+          "sha256": "ae08028ecddab4e99117af0415cf3dcd148367140921c9965c7f0658a0e22ff4"
+        },
+        "Replay.__init__": {
+          "bytes": 1780,
+          "sha256": "788505332dcaa8defebb72d5a80a94e2a9212b844625f68daa7623cd3ea4fc44"
+        },
+        "Replay.owner": {
+          "bytes": 1313,
+          "sha256": "b36f9457f4af2bd591973036b3125cb5a37f76ae9378cde790d2d89823c60ee0"
+        },
+        "Replay.frame": {
+          "bytes": 438,
+          "sha256": "783efedd251157be3ebeddbd6fb61762d4aad3d11c489c39a7868eedd3c7cd5a"
+        },
+        "Replay.exchange": {
+          "bytes": 1735,
+          "sha256": "73ed5fd8c1a5cdf8ac30632379595049cdb7ec39ffea753d5b6cc14158ae37ae"
+        },
+        "Replay.initialize": {
+          "bytes": 425,
+          "sha256": "84d58ad8f72c6de256f851367000656bf2365edf5ab38eb91b7d396891f00418"
+        },
+        "Replay.call": {
+          "bytes": 375,
+          "sha256": "493f49b7ba4b8244319e39df5505ef2c6e72b7fdd213cbcc8bf125a1de0e369a"
+        },
+        "Replay.finish": {
+          "bytes": 2588,
+          "sha256": "dbc314b9e8635a9162aca631d7985070f8248feca05a9442763adfb7ad769013"
+        },
+        "process_evidence": {
+          "bytes": 1293,
+          "sha256": "3b92b19326c48b755b7422d7d44a855ff365d8e22837046f0b648206e72d55fc"
+        },
+        "host_identity": {
+          "bytes": 485,
+          "sha256": "538a0892eea24793fc88ade214e2b5eb1058877e8c9d5088a7f982a999df46f5"
+        },
+        "evidence_inventory": {
+          "bytes": 388,
+          "sha256": "744a2f3d53784548438e1d7fd1f7b07cf8aee441671e776b2821847c90b0b762"
+        },
+        "host_evidence": {
+          "bytes": 1142,
+          "sha256": "0e2e07b6d0e2f5007ef8dbe1cdb1fa5b1cff3456993e9f2d1f28f0e6c3b0dce6"
+        },
+        "worker_argv": {
+          "bytes": 250,
+          "sha256": "85eb9990477a80f6b652c5780c877df6b3fe97a77f557c90a6e6390d95cd7133"
+        },
+        "read_case": {
+          "bytes": 5529,
+          "sha256": "5c405497bb8e134b75b57dae02aff1fb87e8d9afc12c907612a485ac3d77a0fa"
+        },
+        "read": {
+          "bytes": 7075,
+          "sha256": "a264375293ce5193454d00e6961207bc860fcfcb77446b7a4c9b950d5d8779c7"
+        },
+        "main": {
+          "bytes": 1419,
+          "sha256": "b907ba9d6dcb6c62b82aeffef43e0bbb19b896f1458629a09cb543792b758992"
+        }
+      }
+    }
+  },
+  "cross_source_preserved_definitions": [
+    {
+      "original_path": "tests/public_leaf_canonical_handle_v1/replay.py",
+      "current_path": "tests/scoped_common2778_coexist225_v1/native.py",
+      "original_name": "Replay.frame",
+      "current_name": "Native.frame",
+      "identity": {
+        "bytes": 438,
+        "sha256": "783efedd251157be3ebeddbd6fb61762d4aad3d11c489c39a7868eedd3c7cd5a"
+      },
+      "body": "    @staticmethod\n    def frame(stream, magic):\n        head = stream.read(16)\n        s.need(len(head) == 16, \"complete outer transport header\")\n        got_magic, length = struct.unpack(\"<8sQ\", head)\n        s.need(got_magic == magic and 32 <= length <= 1 << 20,\n               \"exact outer transport framing\")\n        body = stream.read(length)\n        s.need(len(body) == length, \"complete framed transport body\")\n        return body\n"
+    }
+  ],
+  "authored_files": {
+    "cases.py": {
+      "identity": {
+        "bytes": 16590,
+        "sha256": "fff5a2ce0fc7fb48efdf7d70e7c3ea46f5ee20a9f6bbd09f1c6991b70a04ec7e"
+      },
+      "definitions": {
+        "need": {
+          "bytes": 80,
+          "sha256": "cfcd5d59c1604ddfd6fcfa65b02b08a1712bd3ab48797149caba70b4d2bc784a"
+        },
+        "identity": {
+          "bytes": 91,
+          "sha256": "cef32d23dd2dc9f52e1f0fb4fe9c703aae05b20218b9c76565f368b5763f1b28"
+        },
+        "owner_fact": {
+          "bytes": 545,
+          "sha256": "292df48dfdcc6caf231b8ec183b0e512b186220a110a5fbec79ae98a60951707"
+        },
+        "state_equals": {
+          "bytes": 280,
+          "sha256": "711f66032b1cfc7d526b5cb87377267b3f4e972d585a41f239551859ef324109"
+        },
+        "validate_models": {
+          "bytes": 4313,
+          "sha256": "cc8ea64605133015ede347b9a43dd2c69c4cdc46db32a4fec600eb3427cb29a7"
+        },
+        "population": {
+          "bytes": 586,
+          "sha256": "76f730e2e6a8ce8444beb39ca5d71bc1767c21eccf3494bae6b3c1cd39386655"
+        },
+        "counts": {
+          "bytes": 2019,
+          "sha256": "e3ebb1440101063e782ce975df70fecc98f2ff74f029417eb6de81843e85d097"
+        },
+        "execute_case": {
+          "bytes": 8186,
+          "sha256": "84191b3ce629a25892d631b6c64e00e77ab07e52f537278b4158d6e00594c7b5"
+        },
+        "execute_case.frame": {
+          "bytes": 2383,
+          "sha256": "ac1d3a5903ebc4ad476e90822a6a3eedb428cf74296eb48eec5820af782f55fe"
+        },
+        "execute_case.geometry": {
+          "bytes": 246,
+          "sha256": "e6734bb43ea0bd931ce37a8537dded9141a76b4868256f05604dfed306c25537"
+        },
+        "execute_case.release": {
+          "bytes": 556,
+          "sha256": "50a00abd36c51419b4ddaeb1d7f20d4b71d649609070e15b9b9fdb34b9b9b476"
+        }
+      }
+    },
+    "application-controls.json": {
+      "identity": {
+        "bytes": 64544,
+        "sha256": "8d41128ffbdbd64c29b348f47969cb4311ced33dff1e72b361b0c94095e33b2f"
+      }
+    },
+    "binding.py": {
+      "identity": {
+        "bytes": 13036,
+        "sha256": "031fc758c085aac23312c362ba883501c283b5f0774487a6096f07d3038184fc"
+      },
+      "definitions": {
+        "source_inputs": {
+          "bytes": 841,
+          "sha256": "677c0c91f78e0dbd28f9eb8a3ca9f3079a05794c41aaf069573dea4a600d8b0c"
+        },
+        "admit": {
+          "bytes": 10193,
+          "sha256": "da0ac9c5a95be542612806000b2a4e2444bb6949bf0d21b8943077594f72438d"
+        }
+      }
+    },
+    "qualification.py": {
+      "identity": {
+        "bytes": 8931,
+        "sha256": "a2d97ed07d13132aa7e25805e28a35a07baf32ff0c9393f239e7fd48a4f3c3b9"
+      },
+      "definitions": {
+        "need": {
+          "bytes": 74,
+          "sha256": "39848be2d8044420ad95be942f6e22421fe7036243e74ae8a771cc8b58ccc03d"
+        },
+        "evaluate": {
+          "bytes": 8748,
+          "sha256": "b14ddb635af7d9cb7a17c5d1d8af7ebb9238d0afd0b216905d066a517cd2d687"
+        }
+      }
+    },
+    "run.py": {
+      "identity": {
+        "bytes": 12970,
+        "sha256": "09de3a54409d6283760f4bf13fcc0dca4884cb3407467d4d00276cfc788f88ff"
+      },
+      "definitions": {
+        "host_identity": {
+          "bytes": 485,
+          "sha256": "538a0892eea24793fc88ade214e2b5eb1058877e8c9d5088a7f982a999df46f5"
+        },
+        "modules": {
+          "bytes": 597,
+          "sha256": "5fc226b2ecc4a8aaab637ffb2d242d2c894fa1a7639f7e65e3098941d7794a3f"
+        },
+        "produce": {
+          "bytes": 4557,
+          "sha256": "168cc55bc753f3cae97acb712f992b14c34e40566bc0c88aad5b97c842fb6648"
+        },
+        "main": {
+          "bytes": 6478,
+          "sha256": "c6e02b068722f2ca765e2721b125e35cfddb019666d8bddc2470a6da1c49086d"
+        }
+      }
+    },
+    "check.py": {
+      "identity": {
+        "bytes": 16797,
+        "sha256": "945f0fe8babe1a5b409698b9af03c96855db64e1098a839f6500d17de2c7b107"
+      },
+      "definitions": {
+        "qualified": {
+          "bytes": 658,
+          "sha256": "335db8201c4fd6e446164da2f5c4a7398d9e27fb59b84c581a6a2824bc982f27"
+        },
+        "qualified.visit": {
+          "bytes": 528,
+          "sha256": "e87550b742332bd19a9ec2e4233400499d4258381ae18ba0572ed274f998becd"
+        },
+        "positions": {
+          "bytes": 235,
+          "sha256": "5a0c38680db6e1ef6f2e732a9c489e27932762b17c7c02d060beb98a9390c7ac"
+        },
+        "inverse": {
+          "bytes": 3307,
+          "sha256": "93c9a50317979c837b25e41afea30f98ac35eaa979596e30f5e609673d474a5f"
+        },
+        "source_controls": {
+          "bytes": 3311,
+          "sha256": "6b9e495869991309e14821c379183d4a8f03c24c670b551ee4585971a16c3299"
+        },
+        "source_check": {
+          "bytes": 6626,
+          "sha256": "35eb8ba03e84d62d0d5b27df7177e560c8e5be4852a2b5ec08a15e63771aedc7"
+        },
+        "main": {
+          "bytes": 1865,
+          "sha256": "9bae40fbc4cfb0605b30c7cac361556faf44c9cb147fd5ef87074cde182f0a05"
+        }
+      }
+    },
+    "README.md": {
+      "identity": {
+        "bytes": 8748,
+        "sha256": "0edaa2ed1712c74a7564ef3763a3775ea44033d8a274db60a4866524f4f221ee"
+      }
+    }
+  },
+  "immutable_original_transport_files": {
+    "tests/rankn_expand_v1/run.py": {
+      "bytes": 15155,
+      "sha256": "46fc0e34d248edc292291507efd775c2204178b46f866dffa332d6eeca105bab"
+    },
+    "tests/rankn_expand_v1/fixed_cases.py": {
+      "bytes": 4487,
+      "sha256": "fe5ef6e001fa683905daa89af648309a2c7261383c323093bbb07d0aee027a2f"
+    },
+    "tests/differentiable_view_native_review/protocol.py": {
+      "bytes": 4215,
+      "sha256": "7a30d7bca140e3a4cc9d63a3e6930b92d2ffd60ad4503895419d8a63e67c8bd9"
+    },
+    "tests/differentiable_view_native_review/owner_client.py": {
+      "bytes": 9780,
+      "sha256": "dee3e4cb25ee1e5e06513e2f33478fbe274d9510ce2aaab9525815c72312946b"
+    },
+    "tests/rankn_views/owner_cas.py": {
+      "bytes": 3583,
+      "sha256": "7399f07c393af45599670e59d6aa2aaa755743a489f36e022e65157c20dcb68b"
+    },
+    "tests/rankn_views/observer.py": {
+      "bytes": 13429,
+      "sha256": "8af3e34c5612c7663446b378952912f98735b151099928ae8b0f373bbbec2881"
+    },
+    "tests/rankn_tensor/observer.py": {
+      "bytes": 6156,
+      "sha256": "59ef9fee5d6cede4f5a42c3bba69fd017d80c208f7037fdd6b4e4933dc244547"
+    },
+    "tests/current_runtime_process.py": {
+      "bytes": 9586,
+      "sha256": "36e3432deac48085ba0586c85547cee8432d1533c5915238db2439b43dbca523"
+    }
+  },
+  "native_executed": false,
+  "models_executed_here": false,
+  "original_parents_unchanged": true
+}
