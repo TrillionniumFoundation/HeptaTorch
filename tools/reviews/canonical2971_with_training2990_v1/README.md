@@ -1,0 +1,5 @@
+# Independent review of the actual 3,056-function combined source
+
+The complete 9,998,305-byte source was independently read and matched SHA-256 7103ec39d86ad66a9ec271491e272d0b25b9dfdbdd4cfee385a4a546aaeb5397. All 57 canonical added function bodies were compared with the complete fixed 313,290-byte delta. Three full backward/node aliases invert by declaration name only. The old clone validator's entire 122-function dependency closure remains byte-identical, and no old 2,990-function body is missing.
+
+The actual node selector validates geometry before reading the operation. The canonical fallback in the old inner step remains inside its operation-17 branch. The complete canonical general backward dispatches matmul at each edge; the combined chain runs the original matmul preflight at each relevant hop. The outer operation-3/6/51 step stays byte-identical. These selected body checks found no source-level routing blocker. They do not establish numerical, lifetime or full runtime qualification; actual gates remain separate.
