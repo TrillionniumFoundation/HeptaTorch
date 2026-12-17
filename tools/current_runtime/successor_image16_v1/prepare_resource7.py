@@ -161,7 +161,8 @@ def prepare(admission_path, admission_sha, seed_manifest_path, seed_manifest_sha
     for filename, name in (("observer_domains.py", "constructor_observer"),
                            ("resource_owner_sources.py", "complete_owner"),
                            ("resource_source_entries.py", "complete_resource_source"),
-                           ("resource_process_sources.py", "complete_original_process_identity")):
+                           ("resource_process_sources.py", "complete_original_process_identity"),
+                           ("resource_backward_sources.py", "complete_original_backward_source_geometry")):
         helper = load(HERE / filename, inputs, "resource7_explicit_stage_" + name)
         stages[name] = helper.apply(derived, records, rewrite)
         preparer.verify_derivations(originals, derived, records)
@@ -322,6 +323,7 @@ def prepare(admission_path, admission_sha, seed_manifest_path, seed_manifest_sha
          and complete37["full_resource7_qualification_complete"] is False,
          "complete37 conditional source admission still grants no numerical or family qualification")
     complete37_raw = encoded(complete37)
+    need(complete37 == json.loads(complete37_raw), "the entire original37 source proof has the same complete JSON representation")
     complete37_path = output / "complete-original37-conditional-source.json.gz"
     compressed37 = gzip.compress(complete37_raw, compresslevel=6, mtime=0)
     write(complete37_path, compressed37)
@@ -332,6 +334,27 @@ def prepare(admission_path, admission_sha, seed_manifest_path, seed_manifest_sha
         original_obligations=37, explicit_complete_relations=10, entire_original_bodies=27,
         full_source_proof_executed=True, all_original_recipe_source_checks_retained=True,
         family_trace_pending=True, native_execution_performed=False, numerical_qualification_transferred=False)
+    backward_helper = load(candidate / "tools/current_runtime/successor_image16_v1/resource_backward_integration.py",
+                           inputs, "resource7_written_complete_original24_backward_preflight")
+    backward_record, _ = backward_helper.source_record(candidate, Path(profile["build_directory"]) / "runtime.hepta", inputs.bind)
+    backward_source = backward_record["complete_source_proof"]
+    need(backward_source["complete_24_obligations"]["function_count"] == 24
+         and backward_source["complete_24_obligations"]["byte_identical_functions"] == 21
+         and len(backward_source["complete_24_obligations"]["changed_functions"]) == 3
+         and backward_source["complete_runtime_graph_join_executed_here"] is False,
+         "all original24 backward obligations remain conditional on complete actual geometry observations")
+    backward_raw = encoded(backward_record)
+    need(backward_record == json.loads(backward_raw), "the entire backward source proof has the same complete JSON representation")
+    backward_gzip = gzip.compress(backward_raw, compresslevel=6, mtime=0)
+    backward_path = output / "complete-original24-backward-conditional-source.json.gz"
+    write(backward_path, backward_gzip)
+    need(gzip.decompress(inputs.bind(backward_path, sha(backward_gzip))) == backward_raw,
+         "the complete original24 backward source proof survives full gzip CRC/EOF readback")
+    backward_preflight = dict(path=str(backward_path), gzip_bytes=len(backward_gzip), gzip_sha256=sha(backward_gzip),
+        json_bytes=len(backward_raw), json_sha256=sha(backward_raw), original_obligations=24,
+        entire_original_bodies=21, explicit_complete_relations=3, full_source_proof_executed=True,
+        all_original_recipe_source_checks_retained=True, every_original_geometry_observation_required=True,
+        complete_runtime_graph_join_pending=True, native_execution_performed=False, numerical_qualification_transferred=False)
     inputs.recheck()
     report = dict(schema="heptatorch.original7.actual-image16-execution-preparation.v1",
         status="PREPARED_COMPLETE_ORIGINAL7_WITH_ALL206_INVERSES_ONLY",
@@ -346,6 +369,7 @@ def prepare(admission_path, admission_sha, seed_manifest_path, seed_manifest_sha
         entire_actual_source_inverse=inverse, original_explicit_compatibility_entry=compatibility,
         complete_fresh_helper_inputs=fresh_helper_inputs, all_inputs_unchanged=True, inputs=inputs.records,
         complete_original37_source_preflight=preflight,
+        complete_original24_backward_source_preflight=backward_preflight,
         actual_numerical_execution_performed=False, original7_qualified=False,
         complete_independent_native_process_capture_prepared=True,
         complete_case_and_original_process_population_join_prepared=True,

@@ -24,7 +24,7 @@ CONSUMER = 'f382cf2ef3532900280de6ede89c19f035c394975fbb311a33331d97ac2e5cf6'
 WATCH_PROFILE = 'bde1b00c10c9158ea298a77442df413f636672e56d300935a1632298be029528'
 PROCESS_IDENTITY = 'e7bcf597971aed6fb788a210c21acbc016ea07815ecd649a9fe0bb39a747a81b'
 PROCESS_JOIN = '4c05ab4e1dac06893772c3df2f8fec3b60e5c22b09096c8cc79969fdc1426a0e'
-PREPARER = '5798be33de2f31cab3b89fcc924f61e4996eb24b61b46493651f2b0af6fa8a74'
+PREPARER = '182157257e16d06fa824f07bcb3586359396c19db3823fe1f851328c64c05b7e'
 CASES = {
     'r4': ['entry_guards_and_relative_tokens', 'saved_scalar_and_temporary_lifetime',
            'result_allocation_oom_recovery'],
@@ -157,6 +157,16 @@ def run(args):
              preparation['original_files'], preparation['explicit_derivations'], preparation['unchanged_files'],
              preparation['original_resource_source_files'], preparation['original_resource_cases'])
             == (SOURCE, NATIVE, 2831, 54, 206, 51, 155, 194, 7), 'complete original input and actual runtime population')
+    backward_preflight = preparation['complete_original24_backward_source_preflight']
+    require((backward_preflight['original_obligations'], backward_preflight['entire_original_bodies'],
+             backward_preflight['explicit_complete_relations']) == (24,21,3)
+            and backward_preflight['full_source_proof_executed'] is True
+            and backward_preflight['all_original_recipe_source_checks_retained'] is True
+            and backward_preflight['every_original_geometry_observation_required'] is True
+            and backward_preflight['complete_runtime_graph_join_pending'] is True
+            and backward_preflight['native_execution_performed'] is False
+            and backward_preflight['numerical_qualification_transferred'] is False,
+            'all original24 source obligations remain conditional until complete actual geometry replay')
     for path, row in preparation['inputs'].items():
         inputs.bind(Path(path), row['sha256'])
         require(inputs.records[path] == row, 'all original source preparation physical inputs unchanged')
