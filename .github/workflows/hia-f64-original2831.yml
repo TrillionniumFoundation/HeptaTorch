@@ -1,0 +1,133 @@
+name: Complete original F64 and 1175 independent family observations
+
+on:
+  workflow_dispatch: {}
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/hia-f64-original2831.yml
+      - tools/ci/f64_original2831_v1/**
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: hia-f64-original2831-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  complete-original-F64:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    steps:
+      - name: Read the fixed F64 controller and unchanged original consumers
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          path: driver
+          persist-credentials: false
+          fetch-depth: 1
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /.github/workflows/hia-f64-original2831.yml
+            /tools/ci/f64_original2831_v1/
+            /tests/f64_hosted_chain_v1/
+            /tools/ci/package_evidence_v1.py
+            /tools/ci/typed_leaf_hole2894_v1/environment.py
+            /tools/strict_private_reference_v1/dependencies.py
+            /artifacts/current_runtime/typed_leaf_hole2894_v1/python3.12.xz
+            /tools/current_runtime/successor_admission/run_f64.py
+            /tools/current_runtime/successor_admission/profile.py
+            /tools/current_runtime/successor_admission/prepare_reference.py
+            /tools/current_runtime/successor_admission/prepare_reference_independent.py
+            /tools/current_runtime/successor_image16_v1/prepare_f64_process_identity.py
+            /tools/current_runtime/successor_image16_v1/full35_standard_process_sources.py
+            /tools/current_runtime/successor_image16_v1/full35_standard_process_identity.py
+            /tools/current_runtime/successor_image16_v1/resource_process_identity.py
+            /tools/current_runtime/successor_image16_v1/f64_process_family_binding.py
+            /reports/original33_image16_v1/hosted50133186540/complete-artifact-readback-v1/read_complete_originals.py
+            /compatibility/pytorch-oracle-lock.json
+            /compatibility/upstream-lock.json
+            /compatibility/pytorch-reference-requirements.txt
+            /tests/f64_view/qualify.py
+      - name: Select the exact original hosted Python path
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: "3.12.16"
+      - name: Verify every complete controller and original input
+        run: >-
+          python -I -S -B driver/tools/ci/f64_original2831_v1/run.py
+          --repository driver
+          --output "${{ runner.temp }}/f64-original2831-inputs-${{ github.run_id }}-${{ github.run_attempt }}"
+          --check-inputs
+      - name: Retain the original disk floor on this disposable hosted runner
+        run: |
+          python -I -S -B - <<'PY'
+          import json, os, shutil, subprocess
+          target = os.environ["RUNNER_TEMP"]
+          required = 22 * (1 << 30)
+          before = shutil.disk_usage(target).free
+          removed = False
+          if before < required:
+              assert os.environ.get("RUNNER_ENVIRONMENT") == "github-hosted"
+              subprocess.run(["sudo", "rm", "-rf", "/usr/local/lib/android",
+                              "/usr/share/dotnet", "/opt/ghc", "/usr/local/.ghcup"], check=True)
+              removed = True
+          after = shutil.disk_usage(target).free
+          print(json.dumps(dict(available_before=before, available_after=after,
+                                original_floor=20*(1<<30), separate_reserve=2*(1<<30),
+                                disposable_hosted_SDK_cleanup=removed), sort_keys=True))
+          assert after >= required, "Original 20 GiB floor plus 2 GiB reserve are never reduced"
+          PY
+      - name: Download the completed original33 artifact once
+        env:
+          HEPTATORCH_ARTIFACT_TOKEN: ${{ github.token }}
+        run: >-
+          python -I -S -B driver/tools/ci/f64_original2831_v1/download_original.py
+          --output "${{ runner.temp }}/f64-original2831-actual-${{ github.run_id }}-${{ github.run_attempt }}/input-download"
+      - name: Restore all original inputs and execute the complete observed F64 chain
+        run: >-
+          python -I -S -B driver/tools/ci/f64_original2831_v1/run.py
+          --repository driver
+          --output "${{ runner.temp }}/f64-original2831-actual-${{ github.run_id }}-${{ github.run_attempt }}"
+      - name: Preserve all actual original files and modes including failures
+        id: preserve
+        if: always()
+        run: >-
+          python -I -S -B driver/tools/ci/f64_original2831_v1/preserve.py
+          --repository driver
+          --root "${{ runner.temp }}/f64-original2831-actual-${{ github.run_id }}-${{ github.run_attempt }}"
+          --output "${{ runner.temp }}/f64-original2831-archive-${{ github.run_id }}-${{ github.run_attempt }}"
+      - name: Retain complete input preflight
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: f64-original2831-inputs-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/f64-original2831-inputs-${{ github.run_id }}-${{ github.run_attempt }}/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 30
+      - name: Retain every full attempt archive
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: f64-original2831-complete-originals-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/f64-original2831-archive-${{ github.run_id }}-${{ github.run_attempt }}/
+          include-hidden-files: true
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 30
+      - name: Retain raw originals if the complete packager encountered a failure
+        if: always() && steps.preserve.outcome != 'success'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: f64-original2831-packaging-failure-raw-originals-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/f64-original2831-actual-${{ github.run_id }}-${{ github.run_attempt }}/
+            /home/runner/work/_temp/original33-actual-50133186540-1/
+            /home/runner/work/HeptaTorch/HeptaTorch/producer/
+          include-hidden-files: true
+          if-no-files-found: warn
+          compression-level: 6
+          retention-days: 30
