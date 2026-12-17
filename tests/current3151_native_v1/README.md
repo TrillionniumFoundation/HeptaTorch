@@ -1,0 +1,9 @@
+# Complete3151 shared native admission
+
+This package extends the frozen current3150 admission through one complete source transformation. It binds the actual3151 candidate, its exact3150 parent and all nine earlier source arguments to both complete cold product trees. The full original readers retain their object, archive, link, input, output, process, PID and stream predicates. Seven complete paired-builder derivations and both relevant complete launcher derivations are checked.
+
+The original numerical consumer root remains tests/unified3131_sgd_saved_v2. Call adapter.install() before importing numerical modules. The public admission API remains arguments(parser), configure(args), source_paths(args=None), capture_map(args=None), profile(args), bind(args) and bind_with_profile(args). The new CLI adds --parent3147; --parent-source is now the actual3150 aggregate. Every captured producer path remains its real absolute path; no source-root projection is used.
+
+Actual Primary source admission passed with186 source paths,26 production files and9 complete builder/launcher inverses. Actual observe_build.py --help also exited0. The first source check failed because its explicit image constants still named3150/3147. Its entire checker, derivation, lock and actual process output are retained under evidence/initial-source-failure-v1. The succeeding checker requires the exact3151/3150 identities and preserves the old source gates through the recorded full inverse.
+
+The frozen execution-lock.json is intentionally unobserved and is rejected by profile(). Only a separate successful full observe_build invocation may create an observed execution lock. No cold readback, native numerical execution or Torch execution is conferred by the source-only result. The original source and cold evidence remain distinct from all later numerical populations.
