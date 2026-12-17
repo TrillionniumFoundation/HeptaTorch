@@ -1,0 +1,80 @@
+{
+  "schema": "heptatorch.half47-original1559-publisher-whole-source-inverse.v1",
+  "basis": {
+    "bytes": 12194,
+    "sha256": "0f99dcae7103b5312bcb3878975742a5e2b036afb02ddfd802596c5d097b4e88",
+    "blob": "a33bb4d4a5ded1c0014bdb1ac1ef54a83a95a571"
+  },
+  "derived": {
+    "bytes": 17421,
+    "sha256": "10e9582d6a68abd0f13c2d7c1af2e99ce681193fd552ec026034553a87cc2875",
+    "blob": "08717c268c4146544b43d56d24311468e18cef1a"
+  },
+  "changes": [
+    {
+      "before": "import importlib.util\n",
+      "after": "import importlib.util\nimport inspect\n",
+      "count": 1
+    },
+    {
+      "before": "CAPTURE=Path('/data/heptatorch-half47-lowrank8-v5-v6-complete-capture-v1')",
+      "after": "CAPTURE=Path('/data/heptatorch-half47-v8-complete-original-r55-v1')",
+      "count": 1
+    },
+    {
+      "before": "REPO_ROOT='reports/half47_lowrank8_common2662_v6_complete'",
+      "after": "REPO_ROOT='reports/half47_v8_original47_all239_complete_originals_r55_v1'",
+      "count": 1
+    },
+    {
+      "before": "        capture=json.loads(C.read(CAPTURE/'run/report.json'))\n        need(capture['status']=='PASS_ALL_V5_FAILURE_AND_V6_NATIVE8_PURE_ORIGINALS_CAPTURED_AND_PACKET_RESTORED'\n             and capture['complete_original_files']==559 and capture['complete_original_bytes']==90402502\n             and capture['prior_v5_remains_failed'] is True\n             and capture['original47_qualified'] is False and capture['original239_qualified'] is False,\n             'complete existing physical capture scope and old failure preserved')\n        population=C.physical_files(CAPTURE)\n        selected={name:path for name,path in population.items() if not name.startswith('run/restored/')}\n        originals={str(path):C.identity(path) for path in selected.values()}\n        restored=json.loads(C.read(CAPTURE/'run/restored-restore-report.json'))\n        need(restored['files']==559 and restored['logical_bytes']==90402502\n             and restored['qualification_replayed'] is False and restored['original_absolute_paths_read'] is False,\n             'whole previous reconstruction scope; duplicate tree is not a new unique original')\n",
+      "after": "        capture_raw=C.read(CAPTURE/'report.json',dict(bytes=18859,sha256='5c218bbe71b7a6bdae7c72e468ce6c867eb46df00c2bb27c489e724168ada176'))\n        capture=json.loads(capture_raw)\n        need(capture['status']=='PASS_ALL_FOUR_ORIGINAL_HALF47_239_DIRECTORIES_CAPTURED_AND_PHYSICALLY_RESTORED'\n             and capture['original_file_paths']==1559 and capture['logical_bytes']==131131274\n             and capture['original47']==47 and capture['original239']==239\n             and capture['new_native_executed'] is False and capture['new_Torch_executed'] is False\n             and capture['original_qualification_reexecuted'] is False and capture['qualification_transferred'] is False,\n             'whole completed original47/239 four-directory capture')\n        labels={'original-execution','frozen-source60','original-math-source146','actual-alias-reference8'}\n        need(set(capture['packets'])==labels and len(capture['stages'])==8,'exact four original packet and eight actual stage census')\n        exclusions={};reconstructed={}\n        for label,row in capture['packets'].items():\n            package=CAPTURE/(label+'-package')\n            packet_raw=C.read(package/'packet.json',C.simple(row['packet']));packet=json.loads(packet_raw)\n            need(git_pin(packet_raw)==row['packet'] and packet['archive']==row['archive']\n                 and packet['files']==row['manifest'] and packet['file_count']==row['files']\n                 and packet['logical_bytes']==row['logical_bytes'],'every complete original packet identity')\n            files_raw=C.read(package/'files.json',C.simple(row['manifest']));files=json.loads(files_raw)\n            need(git_pin(files_raw)==row['manifest'] and len(files['files'])==row['files']\n                 and files['file_count']==row['files'] and files['logical_bytes']==row['logical_bytes']\n                 and files['original_root']==row['original_root'],'all complete original member records')\n            archive_path=package/'complete.tar.xz';archive=C.identity(archive_path)\n            need(C.simple(archive)==C.simple(row['archive']),'whole original compressed archive identity')\n            offset=0;sha=hashlib.sha256();git=hashlib.sha1(('blob '+str(archive['bytes'])+'\\0').encode())\n            need({p.relative_to(package).as_posix() for p in (package/'parts').iterdir()}=={x['path'] for x in packet['parts']},'all and only original compressed parts')\n            with archive_path.open('rb') as original_archive:\n                for part in packet['parts']:\n                    encoded=C.read(package/C.safe(part['path']),C.simple(part))\n                    need(git_pin(encoded)=={k:part[k] for k in ('bytes','sha256','blob')},'whole original encoded segment')\n                    block=base64.b64decode(b''.join(encoded.split()),validate=True)\n                    need(git_pin(block)==part['raw'] and original_archive.read(len(block))==block,'every original segment equals the corresponding entire archive bytes')\n                    offset+=len(block);sha.update(block);git.update(block)\n                need(original_archive.read(1)==b'','complete original archive EOF')\n            need(dict(bytes=offset,sha256=sha.hexdigest(),blob=git.hexdigest())==row['archive'],'whole archive reconstructed from unchanged original parts')\n            restore_raw=C.read(CAPTURE/('restored-'+label+'-restore-report.json'),C.simple(row['restore_report']));restored=json.loads(restore_raw)\n            need(git_pin(restore_raw)==row['restore_report']\n                 and restored['status']=='PASS_ALL_SELECTED_ORIGINAL_BYTES_AND_MODES_RESTORED_WITHOUT_ORIGINAL_PATH'\n                 and restored['files']==row['files'] and restored['logical_bytes']==row['logical_bytes']\n                 and restored['packet']==row['packet'] and restored['audit']==dict(process_attempts=0,original_path_read_attempts=0)\n                 and restored['original_qualification_reexecuted'] is False,'entire original physical restoration and strict zero-read/process audit')\n            exclusions[archive_path.relative_to(CAPTURE).as_posix()]=dict(original=archive,represented_byte_for_byte_by_original_parts=True)\n            reconstructed['restored-'+label+'/']=dict(files=row['files'],bytes=row['logical_bytes'],restore_report=row['restore_report'])\n        for stage in capture['stages']:\n            folder=CAPTURE/(stage['label']+'-authority');receipt_raw=C.read(folder/'runner.json',C.simple(stage['receipt']))\n            receipt=json.loads(receipt_raw)\n            need(git_pin(receipt_raw)==stage['receipt'] and receipt==stage['actual']\n                 and C.complete_receipt(receipt,receipt['argv']),'whole authoritative original capture/restore process')\n            for channel in ('stdout','stderr'):\n                C.read(folder/('runner.'+channel),dict(bytes=receipt[channel+'_bytes'],sha256=receipt[channel+'_sha256']))\n        population=C.physical_files(CAPTURE)\n        selected={name:path for name,path in population.items()\n                  if name not in exclusions and not any(name.startswith(prefix) for prefix in reconstructed)}\n        need(set(exclusions)<=set(population),'exact four compressed duplicate files exist')\n        originals={str(path):C.identity(path) for path in selected.values()}\n",
+      "count": 1
+    },
+    {
+      "before": "            if original['bytes']<=393216:",
+      "after": "            if original['bytes']<=1048576:",
+      "count": 1
+    },
+    {
+      "before": "        selection=dict(schema='heptatorch.Half47.complete559-capture-Git-transport.v1',\n            original_capture_root=str(CAPTURE),selected_files=len(rows),files=rows,\n            original_packet_files=559,original_packet_logical_bytes=90402502,\n            original_packet_compressed_bytes=8040644,\n            original_packet_compressed_sha256='b4a794167f3760e9a86098cba0ff794c81edcdb911b34fe5ff881f09d1ac5cf4',\n            unchanged_packet_manifest_sha256='2b7357f519d1776fae35a6b0fc5c62817d4bbf084fb4eff59f7a595cb6a51a58',\n            excluded_only_reconstructed_duplicate=dict(root=str(CAPTURE/'run/restored'),\n                files=559,bytes=90402502,reproduced_by_exact_selected_immutable_packet=True),\n            raw_segment_size=393216,original_modes_preserved=True,native_reexecuted=False,\n            Torch_executed=False,qualification_replayed=False)\n",
+      "after": "        selection=dict(schema='heptatorch.Half47.complete1559-four-root-Git-transport.v1',\n            original_capture_root=str(CAPTURE),selected_files=len(rows),files=rows,\n            original_packet_files=1559,original_packet_logical_bytes=131131274,\n            original_packets=capture['packets'],original_complete_capture_report=git_pin(capture_raw),\n            excluded_reconstructed_duplicate_trees=reconstructed,\n            excluded_compressed_duplicate_files=exclusions,\n            original_archive_parts_consumed_through_EOF_and_equal_archives=True,\n            source_packet_restoration_uses_original_parts_without_duplicate_tar_file=True,\n            raw_segment_size=393216,maximum_direct_utf8_bytes=1048576,\n            original_modes_preserved=True,native_reexecuted=False,Torch_executed=False,\n            qualification_replayed=False,original47_denominator=47,original239_denominator=239)\n",
+      "count": 1
+    },
+    {
+      "before": "        gh=Path('/usr/bin/gh').resolve(strict=True);inputs[str(gh)]=C.identity(gh)\n",
+      "after": "        local_rows=[dict(path=REPO_ROOT+'/'+relative,local_path=str(value['path']),**value['pin'],\n                        mode='100644',physical_mode=value['identity']['mode'],full_GET_verified=False)\n                    for relative,value in sorted(objects.items())]\n        C.save(out/'prepared-local-map.json',dict(schema='heptatorch.complete-prepared-local-publication-map.v1',\n            files=local_rows,physical_selection=git_pin(C.encode(selection)),all_complete_original_bytes_prepared=True,\n            main_ref_changed=False,actual_POST_GET_completed=False))\n        print(json.dumps(dict(event='COMPLETE_LOCAL_PUBLICATION_PREPARED',files=len(local_rows),\n            prepared_map=C.identity(out/'prepared-local-map.json'))),flush=True)\n        gh=Path('/usr/bin/gh').resolve(strict=True);inputs[str(gh)]=C.identity(gh)\n",
+      "count": 1
+    },
+    {
+      "before": "            receipt=process.execute(command,directory,300,cwd=out,mirror_stdout=False,\n",
+      "after": "            inspect.signature(process.execute).bind(command,directory,300,cwd=out,mirror_stdout=False,\n                mirror_stderr=False,inherit_environment=True)\n            receipt=process.execute(command,directory,300,cwd=out,mirror_stdout=False,\n",
+      "count": 1
+    },
+    {
+      "before": "            complete_capture_scope='559 full originals / 90402502B / old v5 failure and v6 native8+pure8',",
+      "after": "            complete_capture_scope='1559 full original files / 131131274B / original47 and all239 complete native+pure qualification',",
+      "count": 1
+    },
+    {
+      "before": "            original_packet_manifest_sha256=selection['unchanged_packet_manifest_sha256'],",
+      "after": "            original_packet_manifests={label:row['manifest'] for label,row in capture['packets'].items()},",
+      "count": 1
+    },
+    {
+      "before": "            original47_qualified=False,original239_qualified=False,actual_Torch_comparison_completed=False,",
+      "after": "            original47_qualified=True,original239_qualified=True,original_denominators=dict(original47=47,original239=239),qualification_not_reexecuted_or_transferred=True,",
+      "count": 1
+    }
+  ],
+  "whole_inverse": true,
+  "only_immutable_Git_blobs": true,
+  "original_POST_full_GET_logic_unchanged": true,
+  "original_gh_process9872_unchanged": true,
+  "full_original_capture_bound": {
+    "bytes": 18859,
+    "sha256": "5c218bbe71b7a6bdae7c72e468ce6c867eb46df00c2bb27c489e724168ada176",
+    "blob": "db6140db3f471fac076db3598ecad1f321511bd4"
+  },
+  "archive_duplicates_omitted_only_after_full_parts_equal_original": true
+}

@@ -1,0 +1,11 @@
+# Complete original Half47 and all239 physical evidence publisher
+
+The original common2662 run 1a283fe3bc6-774e-1f75 passed the original 47 cases and all 239 controls, including the explicit sqrt and alias/view successors. The new capture job 1a284611b3c-774e-23b5 preserved all four completed original directories: 1,559 file paths and 131,131,274 bytes. Each original packet was separately physically restored with every original mode and byte, zero original-path reads, and zero child processes. No native, Torch, or qualification was reexecuted during capture.
+
+This publisher is a complete forward/inverse successor of the original559 immutable-only publisher. It checks the entire original capture report, all four packet manifests, every original compressed part against its corresponding archive bytes, all four independent restore results, and all eight capture/restore process receipts and complete streams. It excludes only the four reconstructed duplicate trees and the four duplicate complete.tar.xz files. Every compressed archive byte remains present in its unchanged original base64 parts; the original restore.py consumes those parts directly.
+
+The direct UTF8 object limit is one MiB so the unchanged 524,289-byte original base64 parts and 851,744-byte manifest are uploaded directly. The original393,216-byte binary-segment fallback remains unchanged. All actual source and transport modes are recorded in physical-selection.json. A complete prepared-local-map is saved before the first network action.
+
+The existing authenticated gh command uses the original9872 process supervisor with inherited environment, full PID/argv/receipt/stream checks and an explicit call-signature check. No credentials are read, printed, changed or replaced. Every object is created once, fully GET-read and compared by every byte, SHA256, GitSHA1 and length. Any real transport/API failure is preserved and stops this identity; it does not trigger alternate credentials or a numerical rerun. No ref is changed.
+
+After full Git materialization, the unchanged original restore script at files/source/restore.py can restore each files/<label>-package using its exact packet SHA256. Those are complete independent restorations of the original physical roots. The scope is the finite common2662 original47/239 qualification, not full PyTorch completeness or a newer image.
