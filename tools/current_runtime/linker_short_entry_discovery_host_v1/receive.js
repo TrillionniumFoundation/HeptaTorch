@@ -256,11 +256,11 @@ function createShortEntryDiscoveryHost(kit) {
   function decode(logRaw) {
     need(typeof logRaw==="string"&&utf8.encode(logRaw).length>0
       &&utf8.encode(logRaw).length<=config.maximum_log_bytes,"whole original bounded receiving log");
-    for(const line of logRaw.replace(/^\uFEFF/,"").split("\n")) {
+    for(const line of logRaw.replace(/^\uFEFF(?=[0-9]{4}-[0-9]{2}-[0-9]{2}T\S+Z )/gm,"").split("\n")) {
       const value=line.replace(/^[0-9]{4}-[0-9]{2}-[0-9]{2}T\S+Z /,"");
       need(!value.trimStart().startsWith("{")||value.startsWith("{"),"no hidden JSON byte envelope");
     }
-    const rows=records(logRaw),known=new Set(config.members),envelopes=[],sequence=[],missing=[];
+    const rows=records(logRaw.replace(/^\uFEFF(?=[0-9]{4}-[0-9]{2}-[0-9]{2}T\S+Z )/gm,"")),known=new Set(config.members),envelopes=[],sequence=[],missing=[];
     let encoded=0;
     for(const row of rows) {
       const value=row.value;

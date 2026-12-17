@@ -4,8 +4,8 @@ async function loadShortEntryDiscoveryHost(readText) {
   const {identity}=new Function(identitySource)();
   const PINS = {
   "tools/current_runtime/linker_short_entry_discovery_host_v1/receive.js": {
-    "bytes": 40013,
-    "sha256": "9d5e6944a7c454a16934cd60f19f317ea39315979790d25efb296e648cb52c00"
+    "bytes": 40111,
+    "sha256": "f7ed90cfbbc5f420af60a5d657c43cb035ee031be7ddb9b3ee78a8e953df82da"
   },
   "tools/current_runtime/linker_short_entry_discovery_host_v1/collect.js": {
     "bytes": 4729,
@@ -32,8 +32,8 @@ async function loadShortEntryDiscoveryHost(readText) {
     "sha256": "8830a593b9653d7ff48192fcb965198ee317c3e116be7ba8a8d09e62b28416eb"
   },
   "tools/current_runtime/linker_short_entry_discovery_host_v1/source-edits.json": {
-    "bytes": 116796,
-    "sha256": "51de137b137adaecddc0970f634da006a0ada7d6dc7a26690d8d75cbd1b89771"
+    "bytes": 121563,
+    "sha256": "328ed23ab9865e75e839f3a01812806634ae264a2bcb07ae427d3015ac36843d"
   },
   "tools/current_runtime/linker_short_entry_v1/entry-guard.hepta": {
     "bytes": 1813,

@@ -29,3 +29,9 @@ The finite peer controls cover all 72 synthetic positions, 71 exact byte streams
 The first actual collection saved whole official metadata while the fixed discovery job was in progress. Its original raw identities and encoded storage receipts are retained under actual-in-progress. It requested no job log at that point.
 
 Public qualification remains HOLD. Full PyTorch replacement, all operators, devices and end-to-end numerical qualification are not established by this receiving tool.
+
+## Completed original discovery receipt
+
+The complete official job succeeded. The actual log contains a single BOM before an ISO timestamp both at its start and at line 1386, where a required compressed chunk begins. The parsing view now handles exactly this carrier marker. The retained original log and every stream byte remain unchanged. A second BOM at the required chunk is rejected. The original records helper and all original byte, chunk, integer, source, process and archive checks remain intact.
+
+The completed collection independently received and saved all 71 streams (8,836,663 original bytes), plus complete official metadata and the complete original 2,603,567-byte job log. All 78 saved evidence objects were fetched again and compared byte for byte after decoding their explicit base64 envelopes. The two 450,560-byte candidate ELF streams both have SHA256 78ea59b28c5bcaff9820c8c8c692180c6d482dc7493a700eb491427144235ea3. Encoded evidence is under reports/linker_short_entry_discovery_host_v1/actual-completed/. These are real received bytes; no candidate was executed by this host and no application or full-PyTorch qualification follows.
