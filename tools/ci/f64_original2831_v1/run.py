@@ -326,9 +326,30 @@ def run(args):
             source = reference_source(repository, candidate, output, lock, inputs)
             report["actual_Torch_import_executed"] = None
             stage(supervisor, output, report, "04-fresh-fixed-reference-environment", [*flags,
-                str(repository / "tools/ci/typed_leaf_hole2894_v1/environment.py"), "--repository", str(source),
+                str(repository / "tools/ci/fixed_python312_reference_v1/environment.py"), "--repository", str(source),
                 "--prefix", str(output / "reference-prefix"), "--output", str(output / "reference-environment")], 7500, repository)
-            environment = json.loads(inputs.bind(output / "reference-environment/report.json"))
+            environment_raw = inputs.bind(output / "reference-environment/report.json")
+            environment = json.loads(environment_raw)
+            bootstrap_path = output / "reference-environment-bootstrap-admission/report.json"
+            bootstrap_raw = inputs.bind(bootstrap_path)
+            bootstrap = json.loads(bootstrap_raw)
+            need(bootstrap["schema"] == "heptatorch.fixed-python312.system-base.v1"
+                 and bootstrap["status"] == "PASS_FRESH_FIXED_REFERENCE_FROM_SYSTEM_BASE_AND_INHERITED_IMPORT"
+                 and bootstrap["actual_ctypes_import_executed"] is True
+                 and bootstrap["actual_Torch_import_executed"] is True
+                 and bootstrap["actual_original_installation_processes"] == 7
+                 and bootstrap["all_inputs_unchanged"] is True
+                 and bootstrap["original_controller_executable_unchanged"] is True
+                 and bootstrap["original_environment_source_unchanged"] is True
+                 and bootstrap["numerical_population_qualified"] is False
+                 and bootstrap["native_HIA_executed"] is False
+                 and bootstrap["preflight_only"] is False
+                 and bootstrap["original_report"] == dict(
+                     path=str(output / "reference-environment/report.json"),
+                     bytes=len(environment_raw), sha256=sha(environment_raw)),
+                 "complete compatible fixed Python bootstrap and unchanged original installer report")
+            report["reference_bootstrap_admission"] = dict(path=str(bootstrap_path),
+                bytes=len(bootstrap_raw), sha256=sha(bootstrap_raw), status=bootstrap["status"])
             need(environment["status"] == "PASS_FRESH_FIXED_REFERENCE_ENVIRONMENT_AND_ACTUAL_IMPORT"
                  and environment["actual_Torch_import_executed"] is True
                  and environment["python_identity"] == lock["reference_python"]
