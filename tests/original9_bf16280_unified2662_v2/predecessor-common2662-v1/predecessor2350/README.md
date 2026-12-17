@@ -1,0 +1,11 @@
+# Original BF16 copy280 on exact2350
+
+This independent package executes the complete fixed original BF16 gate:70 literal input recipes, both original copy commands108/109 and both memory formats, for280 native sessions. The case data, actual Torch reference collector, bitwise comparator, reference reader and whole original qualifier remain unchanged. Exact NaN payloads, signed zero, subnormals, complete metadata, source preservation, independent Tensor/Storage/Version identities and source-release lifetimes remain mandatory.
+
+Only the original driver's dynamic build-admission loader is derived. Its two original calls to the800-image qualifier route to the independently validated2350 profile. Every other original function is byte-identical, with a complete source inverse enforced before execution. The original qualification source is still pinned and retained. The selected2350 source and ELF, both cold build products, all process streams and the complete inverse back to800 original functions are checked; this gate does not transfer any historical PASS.
+
+The outer coordinator takes explicit source and build-producer repositories. A full original build reader runs before and after. Actual reference collection and native execution run under the shared private-reference lock with the complete unchanged private-environment custodian before and after. The fixed official wheel, all installed member bytes/modes and interpreter/dependency copy records are mandatory.
+
+The independent pure reader blocks process creation and Torch imports, executes the complete original BF16 qualifier again, and reads every file in the native/reference trees, every request/response, every captured Owner XZ through EOF, and every full original bound input. It checks the complete file census before and after and preserves the original comparison of every BF16 bit. It does not infer Owner observations that the original collector did not retain.
+
+All outputs are fresh siblings outside frozen source, build and private-reference roots. On failure the original records, complete process receipts and unchanged comparisons remain preserved. Source publication and preflight alone do not claim runtime qualification, all35 promotion or a complete PyTorch rewrite.
