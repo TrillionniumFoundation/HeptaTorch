@@ -1,0 +1,66 @@
+{
+  "schema": "heptatorch.common2711.hosted-resource-coordinator-inverse.v1",
+  "original_unreferenced_review_commit": "b113cb81ad7c3f6722628e4dfebf077c19692650",
+  "original_sha256": "2d55055329f8f26a7e3d61a8ce8670dc526c8388514c9e5a9a667eab28a212ac",
+  "derived_sha256": "ce03ea21b8de58e5c39596c4982ac8c70aa5689e004606c49ab0759426bb44a8",
+  "edits": [
+    {
+      "before": "\ndef fixed_inputs():\n",
+      "after": "\ndef resource_limits():\n    return dict(schema=\"heptatorch.common2711.fresh-hosted-resource.v1\",\n        group=\"complete-cold-and-fresh-clone2711\", startup_disk_bytes=8*(1 << 30),\n        disk_reserve_bytes=2*(1 << 30), startup_memory_bytes=3*(1 << 30),\n        memory_reserve_bytes=2*(1 << 30), group_output_cap_bytes=4*(1 << 30),\n        stop_before_group_bytes=7*(1 << 29), sample_interval_seconds=2,\n        original_local_resource_profiles_modified=False,\n        native_numeric_Owner_or_rollback_predicates_modified=False,\n        complete_fresh_installation_in_output_accounting=True)\n\n\ndef resource_module(lock):\n    path = ROOT / lock[\"resource_supervisor_path\"]\n    need(identity(path) == lock[\"resource_supervisor\"],\n         \"entire independently reviewed shared hosted resource supervisor\")\n    return load(path, \"fresh2711_complete_shared_hosted_resource_observer\")\n\n\ndef fixed_inputs():\n",
+      "occurrences": 1
+    },
+    {
+      "before": "    probe, full = gate_modules()\n    unobserved = GATES / \"execution-lock.json\"",
+      "after": "    need(identity(ROOT / lock[\"resource_supervisor_path\"]) == lock[\"resource_supervisor\"],\n         \"complete fixed resource supervisor source\")\n    probe, full = gate_modules()\n    unobserved = GATES / \"execution-lock.json\"",
+      "occurrences": 1
+    },
+    {
+      "before": "    paths.add(WORKFLOW)\n",
+      "after": "    paths.add(WORKFLOW)\n    paths.add(ROOT / lock[\"resource_supervisor_path\"])\n",
+      "occurrences": 1
+    },
+    {
+      "before": "        fresh_official_wheel_url=old_lock[\"official_wheel_url\"],\n",
+      "after": "        fresh_official_wheel_url=old_lock[\"official_wheel_url\"], hosted_resource_profile=resource_limits(),\n",
+      "occurrences": 1
+    },
+    {
+      "before": "    save(output / \"plan.json\", plan)\n    need(not (GATES / \"execution-lock.json\").exists()",
+      "after": "    save(output / \"plan.json\", plan)\n    resources, limits = resource_module(lock), resource_limits()\n    resource_observations = []\n    initial_resources = resources.observation(output, output)\n    save(output / \"resource-startup.json\", dict(profile=limits, observation=initial_resources))\n    need(resources.violation(initial_resources, limits, startup=True) is None,\n         \"explicit fresh hosted8GiB disk/3GiB memory startup and full output bound\")\n    resource_observations.append(dict(stage=\"startup\", observation=initial_resources))\n    need(not (GATES / \"execution-lock.json\").exists()",
+      "occurrences": 1
+    },
+    {
+      "before": "    supervisor = load(ROOT / \"tests/current_runtime_process.py\", \"fresh2711_original_complete_process_supervisor\")\n    processes, bound, reference_before = [], None, {}\n",
+      "after": "    processes, bound, reference_before = [], None, {}\n    (output / \"requests\").mkdir()\n",
+      "occurrences": 1
+    },
+    {
+      "before": "            stage = dict(planned, argv=list(planned[\"argv\"]))\n",
+      "after": "            stage = dict(planned, argv=list(planned[\"argv\"]))\n            if stage[\"name\"] == \"create-fresh-oracle\":\n                # Standard POSIX venv otherwise creates lib64 -> lib even with --copies.\n                # An explicit empty regular directory keeps the entire owned output enumerable.\n                lib64 = output / \"fresh-oracle/lib64\"\n                lib64.mkdir(parents=True, exist_ok=False)\n                save(output / \"fresh-oracle-preparation.json\", dict(\n                    precreated_regular_directory=str(lib64), symlinks_created=False,\n                    original_venv_copies_option_retained=True, installed_Torch_files_modified=False))\n",
+      "occurrences": 1
+    },
+    {
+      "before": "            directory = output / \"processes\" / stage[\"name\"]\n            directory.mkdir(parents=True, exist_ok=False)\n            save(directory / \"request.json\", stage)\n            receipt = supervisor.execute(stage[\"argv\"], directory, stage[\"timeout_seconds\"], cwd=ROOT)\n            save(directory / \"process.json\", receipt)\n",
+      "after": "            directory = output / \"processes\" / stage[\"name\"]\n            save(output / \"requests\" / (stage[\"name\"] + \".json\"), stage)\n            current_resources = resources.observation(output, output)\n            resource_observations.append(dict(stage=stage[\"name\"] + \":before\", observation=current_resources))\n            save(output / \"resource-observations.json\", resource_observations)\n            need(resources.violation(current_resources, limits) is None,\n                 \"continuous hosted disk/memory and complete-execution bound before every stage\")\n            receipt = resources.execute(stage[\"argv\"], directory, stage[\"timeout_seconds\"],\n                                        output, output, limits)\n            save(directory / \"request.json\", stage)\n            save(directory / \"process.json\", receipt)\n",
+      "occurrences": 1
+    },
+    {
+      "before": "            complete_process(receipt, directory)\n",
+      "after": "            complete_process(receipt, directory)\n            current_resources = resources.observation(output, output)\n            resource_observations.append(dict(stage=stage[\"name\"] + \":after\", observation=current_resources))\n            save(output / \"resource-observations.json\", resource_observations)\n            stage_resources = json.loads((directory / \"resource-report.json\").read_bytes())\n            need(receipt.get(\"resource_violation\") is None\n                 and stage_resources[\"actual_process_resource_violation\"] is None\n                 and stage_resources[\"final_resource_violation\"] is None\n                 and stage_resources[\"profile\"] == limits\n                 and resources.violation(current_resources, limits) is None,\n                 \"complete2s sampled original process resource proof and final stage bounds\")\n",
+      "occurrences": 1
+    },
+    {
+      "before": "            full_fresh_oracle_retained_in_evidence=True,\n",
+      "after": "            full_fresh_oracle_retained_in_evidence=True, hosted_resource_profile=limits,\n            hosted_resource_observations=resource_observations,\n            complete_stage_resource_reports={row[\"name\"]: identity(output / \"processes\" / row[\"name\"]\n                / \"resource-report.json\") for row in processes},\n",
+      "occurrences": 1
+    },
+    {
+      "before": "            completed_processes=processes, input_before=before, outputs_deleted=False))\n",
+      "after": "            completed_processes=processes, input_before=before, outputs_deleted=False,\n            hosted_resource_profile=limits, resource_observations=resource_observations))\n",
+      "occurrences": 1
+    }
+  ],
+  "complete_original_coordinator_inverse": true,
+  "original_27_production_and_gate_files_unchanged": true,
+  "shared_original_process_insertion_separately_checked": true
+}
