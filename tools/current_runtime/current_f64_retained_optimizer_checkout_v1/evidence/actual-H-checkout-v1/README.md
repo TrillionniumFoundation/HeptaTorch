@@ -1,0 +1,5 @@
+# Actual complete current3150 checkout build
+
+The unique H job `1a285ec5915-774e-3059` completed successfully in 477.90280233696103 seconds. The entry reconstructed all ancestors from the fixed repository containers, rechecked all 260 locked inputs, and performed the complete cold pair. Both native images and all 184 products agree with the independently built current3150 image `2c33bbec623237e92577044791b1cea9a32e67277a1156dd8e3d1bd5b8520676`.
+
+This directory preserves the original complete 31,601-byte outer report, 159,428-byte paired report, all 3,210 stdout bytes and the empty stderr. The six complete original native SDK payloads were independently paged to EOF and SHA-256 checked; the paired report was reconstructed from three stable-version binary reads and its complete hash agrees with the original outer receipt. All five source/build stages exited zero with both streams complete. Source construction and compilation do not grant the separate numerical or full PyTorch qualifications. The complete build tree and larger ancestor source-admission reports remain at the recorded H output directory; no Library custody of those larger files is claimed here.
