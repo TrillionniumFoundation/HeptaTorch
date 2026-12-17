@@ -1,0 +1,36 @@
+{
+  "audit_recorded": true,
+  "job": {
+    "args": [
+      "-I",
+      "-S",
+      "-B",
+      "-c",
+      "from pathlib import Path\nimport json,sys,hashlib,subprocess,time,struct,importlib.util,collections,gzip\nroot=Path('/data/heptatorch-family-word-watchpoint-c10d-v4/actual2831-probe-v2');root.mkdir(exist_ok=False);payload=json.load(sys.stdin)\nfor row in payload['files']:\n raw=row['content'].encode();assert len(raw)==row['bytes']and hashlib.sha256(raw).hexdigest()==row['sha256'];(root/row['name']).write_bytes(raw)\nd=json.loads((root/'actual-probe-identity-derivation.json').read_bytes());restored=(root/'original_transport_probe_with_identity.py').read_text()\nfor change in reversed(d['modifications']):\n assert restored.count(change['new'])==1;restored=restored.replace(change['new'],change['old'])\nassert restored.encode()==(root/'original_transport_probe.py').read_bytes()\nprofile=root/'profile.json';profile.write_text(json.dumps(payload['profile'],sort_keys=True,indent=2)+'\\n')\nmonitor=Path('/data/heptatorch-family-word-watchpoint-c10d-v4/watchpoint.py');consumer=monitor.with_name('family_observation.py')\nassert hashlib.sha256(monitor.read_bytes()).hexdigest()=='82281a62b19b422e3b3b55a4e4634741cb7bbf1193274a1cd91590389bcecc2d'\nassert hashlib.sha256(consumer.read_bytes()).hexdigest()=='e111aaffbe5df4060ab6330ee0f65aad9531015bdeb956f1e15526e68e5516c0'\nnative=Path('/data/heptatorch-view2831-c10d/cold-desktop-v1/native/heptatorch');raw=native.read_bytes()\nassert len(raw)==10674176 and hashlib.sha256(raw).hexdigest()==payload['profile']['native_sha256']\noriginal_argv=[sys.executable,'-I','-S','-B',str(root/'original_transport_probe_with_identity.py'),'--binary',str(native),'--wire-directory',str(root),'--output',str(root/'original-probe')]\nargv=[sys.executable,'-I','-S','-B',str(monitor),'--profile',str(profile),'--output',str(root/'monitor'),'--',*original_argv]\n(root/'request.json').write_text(json.dumps({'argv':argv,'source_only':False,'original35_qualification':False},indent=2)+'\\n')\nstart=time.monotonic();p=subprocess.run(argv,capture_output=True,timeout=150)\n(root/'stdout.log').write_bytes(p.stdout);(root/'stderr.log').write_bytes(p.stderr)\nterminal={'argv':argv,'exit_code':p.returncode,'elapsed_seconds':time.monotonic()-start,'stdout_bytes':len(p.stdout),'stderr_bytes':len(p.stderr),'stdout_sha256':hashlib.sha256(p.stdout).hexdigest(),'stderr_sha256':hashlib.sha256(p.stderr).hexdigest(),'stdout_EOF':True,'stderr_EOF':True}\n(root/'terminal.json').write_text(json.dumps(terminal,indent=2)+'\\n');sys.stdout.buffer.write(p.stdout);sys.stdout.buffer.flush();sys.stderr.buffer.write(p.stderr);sys.stderr.buffer.flush();assert p.returncode==0 and not p.stderr\noriginal=json.loads((root/'original-probe/report.json').read_bytes());assert original['status']=='PASS_SIX_FRAME_ORIGINAL_TRANSPORT_PROBE_ONLY' and original['frames']==6\ntransport=json.loads((root/'original-probe/original-transport/transport.json').read_bytes());assert transport['pid']==original['native_pid'] and transport['exit_code']==0 and transport['frames']==6\nbirth=(root/'original-probe/native-birth-stat.txt').read_text();fields=birth.rsplit(')',1)[1].split();expected=original['native_process_identity']\nassert int(birth.split('(',1)[0])==expected['pid']==transport['pid'] and int(fields[19])==expected['start_ticks'] and expected['image_sha256']==transport['executable_sha256']==payload['profile']['native_sha256'] and expected['exit_code']==transport['exit_code']\nwire_raw=(root/'original-probe/original-transport/requests.frames.bin').read_bytes();offset=0;counts=collections.Counter();wires=[]\nwhile offset<len(wire_raw):\n magic,size=struct.unpack_from('<8sQ',wire_raw,offset);assert magic==b'HTOWNR01' and 32<=size<=1048576;offset+=16;body=wire_raw[offset:offset+size];assert len(body)==size;offset+=size;sha=hashlib.sha256(body).hexdigest();counts[sha]+=1;wires.append(dict(bytes=size,sha256=sha))\nassert offset==len(wire_raw) and len(wires)==6;expected.update(minimum_entry_calls=6,wire_sha256_counts=dict(counts))\n(root/'independent-native-processes.json').write_text(json.dumps([expected],sort_keys=True,indent=2)+'\\n')\nspec=importlib.util.spec_from_file_location('family_complete_probe',consumer);module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module)\nverified=module.verify_trace(root/'monitor',profile_path=profile,observer_source_path=monitor,expected_root_argv=original_argv,expected_root_cwd=None,expected_native_processes=[expected])\n(root/'independent-family-consumer.json').write_text(json.dumps(verified,sort_keys=True,indent=2)+'\\n')\ntraced=json.loads((root/'monitor/report.json').read_bytes())\nsummary=dict(status='PASS_ACTUAL2831_SIX_ORIGINAL_REQUESTS_COMPLETE_V4_FAMILY_JOIN',original_requests=6,raw_owner_snapshots=len(original['complete_owner_byte_observations']),complete_entry_calls=verified['complete_frames'],hardware_write_events=verified['complete_hardware_write_events'],original_native_identity=expected,observed_returns=[dict(frame=f['frame'],wire_sha256=f['wire_sha256'],reply_header_status=f['reply_header_status'],return_packet_word=f['return_packet_word'],family=f['final_family'])for f in traced['frames']],whole_original_driver_inverse=True,original_client_protocol_assertions_unchanged=True,original35_qualification=False,universal_source_noninterference_proved=False)\n(root/'summary.json').write_text(json.dumps(summary,sort_keys=True,indent=2)+'\\n');print(json.dumps({k:v for k,v in summary.items()if k not in ['observed_returns','original_native_identity']}),flush=True)\nfor row in payload['files']:assert (root/row['name']).read_bytes()==row['content'].encode()\n"
+    ],
+    "created_unix_ms": 1797510867825,
+    "cwd": "/data",
+    "env_keys": [],
+    "executable": "/usr/bin/python3.12",
+    "execution_mode": "operator",
+    "host": "desktop",
+    "id": "1a283ff2b71-774e-1f82",
+    "idempotency_key": "root-actual2831-six-original-requests-v4-independent-birth-wire-join-v1",
+    "launch_error": null,
+    "launch_state": "launched",
+    "remote_job_dir": "/home/qian-qi/.local/state/hepta-runtime-mac-worker/jobs/1a283ff2b71-774e-1f82",
+    "request_digest": "5903344ad2cd18cc0588b288fd13a77520ece2ca8d61bc4a6b5e43d32f753d8b",
+    "request_fingerprint": 6414027790274599116,
+    "ssh_target": "desktop-ts",
+    "system_jobctl": false,
+    "unit": "hepta-runtime-job-1a283ff2b71-774e-1f82"
+  },
+  "launch": {
+    "backend": "systemd",
+    "launcher_pid": null,
+    "ok": true,
+    "unit": "hepta-runtime-job-1a283ff2b71-774e-1f82"
+  },
+  "local_record_pending": false,
+  "reused": false
+}
