@@ -262,7 +262,7 @@ PROFILES = {
                 ("view", "f1f3d01ae9885cd89d89bcf522117760e3a85c2935045fcc382927489145e2f6"),
             ),
             complete_reader=("tests/typed_clone_view_common2765_v1/binding.py",
-                             "74b21303c57b4fa9caa1119af77893a84ee76ed0ce27c9fc6b26ea3f40acb982"),
+                             "27cfdf714e4f9259b3acd826d98b155f940ac94869d093c812493512596a3d10"),
         ),
     )
 }

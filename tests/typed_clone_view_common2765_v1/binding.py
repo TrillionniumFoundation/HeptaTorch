@@ -272,7 +272,11 @@ def bind(report_path, binary, parent_source=None, ancestor_source=None, view_sou
         if explicit is not None:
             need(Path(explicit).resolve(strict=True) == actual, "explicit " + label + " agrees with actual builder input")
     parent_raw, ancestor_raw, view_raw = read(parent), read(ancestor), read(view)
-    composer = load(COMPOSER, "typedview2776_complete_three_source_composer")
+    actual_composer = Path(top["composer"]["path"]).resolve(strict=True)
+    actual_checker = actual_composer.parent / "basis-source-checker.py"
+    need(record_identity(top["source_checker"], actual_checker, "actual composition checker")
+         == fixed["source_checker"], "fixed full actual checker before loading the original composer")
+    composer = load(actual_composer, "typedview2776_complete_three_source_composer")
     source, admission = composer.compose(parent, ancestor, view)
     need(admission == saved_admission
          and read(build_root / "composed/source-admission.json") == admission_raw,
