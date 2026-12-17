@@ -1,0 +1,54 @@
+{
+  "schema": "heptatorch.rankn-graph-guard48.source-derivation.v1",
+  "original_probe": {
+    "bytes": 9115,
+    "sha256": "8302b56b3b4bd5a60a9eb10add3ab1eb0b9a392a253ed14de0fbeb835e44f883",
+    "git_blob": "0903cf1b92b9e2db85f70c17c89301cc04bc0bc1"
+  },
+  "derived_probe_git_blob": "38402970fec62dfb49df794d664fc84d5af7c392",
+  "probe_edits": [
+    {
+      "before": "    try:\n        need(o.one((53,))['value'] == 1, 'original complete Owner audit before inputs')\n",
+      "after": "    def guard_scope(token, scope_seed, scope_name):\n        before_tensor = o.tensor(token)\n        need(o.tensor(scope_seed)['shape'] == before_tensor['shape'],\n             'negative partial seed has the actual root shape')\n        for label, command in (\n                ('partial-retain0', (58, token, scope_seed, 0)),\n                ('partial-retain1', (58, token, scope_seed, 1)),\n                ('fill-no-grad', (201, 1, 1, token, 0, 1, 0, 0))):\n            before_owner = o.after['bytes']\n            status, results = o.issue(O.wire.packet([command]), scope_name + '-' + label)\n            need(status == 7 and results == [], 'explicit bounded graph-domain refusal')\n            need(o.after['bytes'] == before_owner, 'every complete Owner byte rolled back')\n            row.setdefault('guard_refusals', []).append(dict(\n                scope=scope_name, operation=label, status=status,\n                before=pin(before_owner), after=pin(o.after['bytes']),\n                complete_Owner_rollback_verified=True))\n            need(o.tensor(token) == before_tensor, 'entire guarded Tensor unchanged')\n        need(o.one((53,))['value'] == 1, 'complete Owner audit after negative guards')\n    try:\n        need(o.one((53,))['value'] == 1, 'original complete Owner audit before inputs')\n",
+      "count": 1
+    },
+    {
+      "before": "                need(o.one((53,))['value'] == 1, 'complete Owner after successful graph operation')\n",
+      "after": "                need(o.one((53,))['value'] == 1, 'complete Owner after successful graph operation')\n                if (spec['name'].endswith(('_tanh_matmul', '_sigmoid_matmul')) or\n                        (spec['name'].endswith('_matmul_matmul') and operation['name'] == 'y')):\n                    scope_seed = seed\n                    if operation['kind'] == 'unary':\n                        literal_seed = {**spec['inputs'][operation['a']], 'requires': 0}\n                        scope_seed = create('guard-seed-' + operation['name'], literal_seed)\n                        O.P.literal(literal_seed, o.tensor(scope_seed))\n                    guard_scope(token, scope_seed, operation['kind'] + '-root')\n                    if operation['kind'] == 'matmul':\n                        suffix = o.one((170, 1, 15, token))['value']\n                        need(suffix != 0, 'actual extra unary suffix for transitive boundary')\n                        handles.append(suffix)\n                        guard_scope(suffix, seed, 'suffix-over-two-matmul' if spec['name'].endswith('_matmul_matmul') else 'suffix-over-prefix-matmul')\n                        release(suffix)\n                        need(o.tensor(token) == observed['tensor'],\n                             'whole original matmul restored after extra suffix release')\n                    if scope_seed != seed:\n                        release(scope_seed)\n",
+      "count": 1
+    }
+  ],
+  "comparator_basis_git_blob": "23e0006cbd0c2a31fe1a32608ce41220f5fe000f",
+  "comparator_derived_git_blob": "8e677d72ca32888c9dcd80ac80eedf3006a914a2",
+  "comparator_edits": [
+    {
+      "before": "N / \"summary.json\"",
+      "after": "N / \"guard16_after_fenced35c4-summary.json\"",
+      "count": 1
+    },
+    {
+      "before": "\"probe16/",
+      "after": "\"guard16_after_fenced35c4/",
+      "count": 5
+    },
+    {
+      "before": "heptatorch.rankn-nonleaf-f64.strict-fixed-reference-join.v3",
+      "after": "heptatorch.rankn-prefix-guard16_after_fenced35c4.strict-fixed-reference-join.v1",
+      "count": 1
+    }
+  ],
+  "complete_source_inverses": true,
+  "case_bytes_unchanged": true,
+  "original_observer_assertions_preserved": true,
+  "expected_negative_refusals": 48,
+  "negative_scopes": [
+    "prefix-unary",
+    "matmul-with-prefix",
+    "unary-suffix-over-prefix-matmul",
+    "two-matmul-root",
+    "unary-suffix-over-two-matmul"
+  ],
+  "native_executed": false,
+  "independent_scope": "3268 guard48 v2 after exact future fence of original launch_unknown 35c4",
+  "historical_35c4_outcome": "unknown"
+}
