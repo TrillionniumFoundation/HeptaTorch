@@ -1,0 +1,232 @@
+{
+  "schema": "heptatorch.complete-original-job-log-receiver.root-whole-review.v1",
+  "base": "3052705b5d1d7c7181f501308dd1b3e05aa40b5c",
+  "complete_files": [
+    {
+      "path": "tools/complete_original_job_logs_v1/capture.py",
+      "bytes": 16977,
+      "sha256": "e9f27a509860f60295a7dce375d85f0a12c354a50f3905a0c2a2be0189517027"
+    },
+    {
+      "path": "tools/complete_original_job_logs_v1/source-contract.json",
+      "bytes": 13906,
+      "sha256": "6f3297728101a0ff800243f7c8e1e714bb6e5e312b4203c57162400895ae9256"
+    },
+    {
+      "path": "tools/complete_original_job_logs_v1/source-edits.json",
+      "bytes": 15020,
+      "sha256": "d3bec6ce98c064c3cd80c727494e34c3dfd4aed8fcfd1302081cffce18381255"
+    },
+    {
+      "path": "tools/complete_original_job_logs_v1/README.md",
+      "bytes": 2514,
+      "sha256": "06ddcff1b46076093fa52f424c66fafff4ef4c5fc096708d5c0ef8d897ad2f43"
+    },
+    {
+      "path": ".github/workflows/hia-complete-original-job-logs.yml",
+      "bytes": 12787,
+      "sha256": "2a24e90be9796c30cc709276869a0ba540bf93c7b32da2eaf81e0360d92ac482"
+    }
+  ],
+  "complete_fixed_emitter": {
+    "bytes": 38994,
+    "sha256": "fa14d3996a93bcc75df2e765d27bd65eb7ea41883937269284800ff7054b9b29"
+  },
+  "complete_original_definitions": {
+    "identity": "def identity(raw):\n    return dict(bytes=len(raw), sha256=hashlib.sha256(raw).hexdigest())\n",
+    "binary_chunks": "def binary_chunks(member, raw, role):\n    \"\"\"Transmit every original byte as one complete zlib stream, never as parsed numerical results.\"\"\"\n    compressed = zlib.compress(raw, 9)\n    decoder = zlib.decompressobj()\n    restored = decoder.decompress(compressed, len(raw) + 1)\n    if not decoder.eof or decoder.unused_data or decoder.unconsumed_tail:\n        raise ValueError(\"whole original report zlib EOF\")\n    restored += decoder.flush()\n    if restored != raw:\n        raise ValueError(\"whole original report roundtrip\")\n    encoded = base64.b64encode(compressed).decode(\"ascii\")\n    count = (len(encoded) + 16383) // 16384\n    return [dict(status=\"COMPLETE_ORIGINAL_BINARY_ZLIB_CHUNK\", original_member=member,\n        role=role, complete_identity=identity(raw), compressed_identity=identity(compressed),\n        encoding=\"base64-zlib\", chunk_index=index, chunk_count=count, text_offset=offset,\n        chunk_text_sha256=identity(encoded[offset:offset + 16384].encode(\"ascii\"))[\"sha256\"],\n        complete_zlib_EOF_and_byte_roundtrip=True,\n        encoded=encoded[offset:offset + 16384])\n        for index, offset in enumerate(range(0, len(encoded), 16384))]\n"
+  },
+  "whole_original_definition_comparison": true,
+  "complete_source_refinement_inverses": {
+    "input": {
+      "bytes": 16292,
+      "sha256": "5ca352a7c56d822906a218634bcabc17fbc224bd8ccb52c8de0a07d6ee17cc37"
+    },
+    "output": {
+      "bytes": 16977,
+      "sha256": "e9f27a509860f60295a7dce375d85f0a12c354a50f3905a0c2a2be0189517027"
+    },
+    "edits": [
+      {
+        "old": "        raw, http = fetch(prefix + \"/actions/jobs/\" + str(target[\"job\"]) + \"/logs\",\n                          token, contract[\"maximum_log_bytes\"], redirects=True)\n        need(bool(raw), \"nonempty entire original failed-job log\")\n        run_after, _ = fetch(prefix + \"/actions/runs/\" + str(target[\"run\"]) + \"/attempts/\" + str(target[\"attempt\"]),\n                             token, contract[\"maximum_metadata_bytes\"])\n        job_after, _ = fetch(prefix + \"/actions/jobs/\" + str(target[\"job\"]),\n                             token, contract[\"maximum_metadata_bytes\"])\n        bind_original(parse_json(run_after), parse_json(job_after), target, contract[\"repository\"])\n        name = target[\"name\"]\n        metadata_files = {}\n        for filename, value in ((\"run.before.json\", run_raw), (\"job.before.json\", job_raw),\n                                (\"run.after.json\", run_after), (\"job.after.json\", job_after)):\n            metadata_files[name + \"/\" + filename] = save(output / name / filename, value)\n        member = name + \"/original-job.log\"\n        complete = save(output / member, raw)\n",
+        "new": "        name = target[\"name\"]\n        metadata_files = {}\n        for filename, value in ((\"run.before.json\", run_raw), (\"job.before.json\", job_raw)):\n            metadata_files[name + \"/\" + filename] = save(output / name / filename, value)\n        raw, http = fetch(prefix + \"/actions/jobs/\" + str(target[\"job\"]) + \"/logs\",\n                          token, contract[\"maximum_log_bytes\"], redirects=True)\n        need(bool(raw), \"nonempty entire original failed-job log\")\n        member = name + \"/original-job.log\"\n        complete = save(output / member, raw)\n        run_after, _ = fetch(prefix + \"/actions/runs/\" + str(target[\"run\"]) + \"/attempts/\" + str(target[\"attempt\"]),\n                             token, contract[\"maximum_metadata_bytes\"])\n        metadata_files[name + \"/run.after.json\"] = save(output / name / \"run.after.json\", run_after)\n        job_after, _ = fetch(prefix + \"/actions/jobs/\" + str(target[\"job\"]),\n                             token, contract[\"maximum_metadata_bytes\"])\n        metadata_files[name + \"/job.after.json\"] = save(output / name / \"job.after.json\", job_after)\n        bind_original(parse_json(run_after), parse_json(job_after), target, contract[\"repository\"])\n",
+        "count": 1,
+        "input": {
+          "bytes": 16292,
+          "sha256": "5ca352a7c56d822906a218634bcabc17fbc224bd8ccb52c8de0a07d6ee17cc37"
+        },
+        "output": {
+          "bytes": 16400,
+          "sha256": "3f692169781161205c04352edc0ae6bd289046691f8ba66f75edfa8adcbb985e"
+        }
+      },
+      {
+        "old": "\n                    complete_encoded_characters=total_encoded_characters,\n",
+        "new": "\n                    complete_original_log_encoded_characters=total_encoded_characters,\n",
+        "count": 1,
+        "input": {
+          "bytes": 16400,
+          "sha256": "3f692169781161205c04352edc0ae6bd289046691f8ba66f75edfa8adcbb985e"
+        },
+        "output": {
+          "bytes": 16413,
+          "sha256": "1167cc3360823bbad17824de46d19189041ca9b0e5172b1d77b8069c090de36a"
+        }
+      },
+      {
+        "old": "    manifest_identity = save(output / \"complete-original-logs.json\", manifest_raw)\n    print(json.dumps(dict(status=\"COMPLETE_ORIGINAL_FAILED_JOB_LOG_CENSUS\",",
+        "new": "    manifest_identity = save(output / \"complete-original-logs.json\", manifest_raw)\n    manifest_chunks = binary_chunks(\"complete-original-logs.json\", manifest_raw,\n                                    \"complete-original-failed-job-log-manifest\")\n    manifest_encoded_characters = sum(len(row[\"encoded\"]) for row in manifest_chunks)\n    all_encoded_characters = total_encoded_characters + manifest_encoded_characters\n    print(json.dumps(dict(status=\"COMPLETE_ORIGINAL_FAILED_JOB_LOG_CENSUS\",",
+        "count": 1,
+        "input": {
+          "bytes": 16413,
+          "sha256": "1167cc3360823bbad17824de46d19189041ca9b0e5172b1d77b8069c090de36a"
+        },
+        "output": {
+          "bytes": 16745,
+          "sha256": "2cbdef8059ab01fe71fb2ff96f2da6b142f98d3022b4e90bad5b8e2c6e87d6dc"
+        }
+      },
+      {
+        "old": "\n                          complete_encoded_characters=total_encoded_characters,\n",
+        "new": "\n                          complete_original_log_encoded_characters=total_encoded_characters,\n                          complete_manifest_encoded_characters=manifest_encoded_characters,\n                          complete_encoded_characters=all_encoded_characters,\n",
+        "count": 1,
+        "input": {
+          "bytes": 16745,
+          "sha256": "2cbdef8059ab01fe71fb2ff96f2da6b142f98d3022b4e90bad5b8e2c6e87d6dc"
+        },
+        "output": {
+          "bytes": 16928,
+          "sha256": "c5072ef05fd3be0728db08f0dba6b96ddbdf1654f0c3a05a9fabd71e8b8f9f93"
+        }
+      },
+      {
+        "old": "    need(total_encoded_characters <= contract[\"maximum_encoded_stdout_characters\"],\n         \"all original bytes saved; complete stdout transport needs partitioning\")\n    for row in binary_chunks(\"complete-original-logs.json\", manifest_raw,\n                             \"complete-original-failed-job-log-manifest\"):",
+        "new": "    need(all_encoded_characters <= contract[\"maximum_encoded_stdout_characters\"],\n         \"all original bytes saved; complete log and manifest stdout transport needs partitioning\")\n    for row in manifest_chunks:",
+        "count": 1,
+        "input": {
+          "bytes": 16928,
+          "sha256": "c5072ef05fd3be0728db08f0dba6b96ddbdf1654f0c3a05a9fabd71e8b8f9f93"
+        },
+        "output": {
+          "bytes": 16826,
+          "sha256": "238552466190c6ba27fce6c05bba04a394caab0e90ea8de5a611e9404c31897e"
+        }
+      },
+      {
+        "old": "                          complete_chunks=len(pending), native_or_Torch_executed=False,",
+        "new": "                          complete_chunks=len(pending),\n                          complete_manifest_chunks=len(manifest_chunks),\n                          complete_encoded_characters=all_encoded_characters, native_or_Torch_executed=False,",
+        "count": 1,
+        "input": {
+          "bytes": 16826,
+          "sha256": "238552466190c6ba27fce6c05bba04a394caab0e90ea8de5a611e9404c31897e"
+        },
+        "output": {
+          "bytes": 16977,
+          "sha256": "e9f27a509860f60295a7dce375d85f0a12c354a50f3905a0c2a2be0189517027"
+        }
+      }
+    ],
+    "whole_forward_equal": true,
+    "whole_inverse_equal": true,
+    "reason": "Peer review: count every manifest and log chunk against encoded stdout bound; save complete before metadata and received log bytes before after-metadata requests."
+  },
+  "earlier_source_refinement_inverses": {
+    "current": {
+      "bytes": 16292,
+      "sha256": "5ca352a7c56d822906a218634bcabc17fbc224bd8ccb52c8de0a07d6ee17cc37"
+    },
+    "intermediate": {
+      "bytes": 16058,
+      "sha256": "4be1c1f330d242d967a1732b470177cae7cf23375913d504dba263811798a775"
+    },
+    "original": {
+      "bytes": 15266,
+      "sha256": "cb3528ebbed38a9fd3be109fa59eaa534dc35e16fec5cd258baca7b155726935"
+    },
+    "exact_edits": 4,
+    "whole_forward_equal": true,
+    "whole_inverse_equal": true
+  },
+  "source_literal_pins": {
+    "tools/complete_original_job_logs_v1/capture.py": {
+      "bytes": 16977,
+      "sha256": "e9f27a509860f60295a7dce375d85f0a12c354a50f3905a0c2a2be0189517027"
+    },
+    "tools/complete_original_job_logs_v1/source-contract.json": {
+      "bytes": 13906,
+      "sha256": "6f3297728101a0ff800243f7c8e1e714bb6e5e312b4203c57162400895ae9256"
+    },
+    "tools/complete_original_job_logs_v1/source-edits.json": {
+      "bytes": 15020,
+      "sha256": "d3bec6ce98c064c3cd80c727494e34c3dfd4aed8fcfd1302081cffce18381255"
+    },
+    "tools/complete_original_job_logs_v1/README.md": {
+      "bytes": 2514,
+      "sha256": "06ddcff1b46076093fa52f424c66fafff4ef4c5fc096708d5c0ef8d897ad2f43"
+    },
+    "tools/explicit2492_companion_failure_recovery_v1/recover.py": {
+      "bytes": 38994,
+      "sha256": "fa14d3996a93bcc75df2e765d27bd65eb7ea41883937269284800ff7054b9b29"
+    }
+  },
+  "all_fixed_pins_whole_verified": true,
+  "complete_sparse_source_coverage": true,
+  "all_complete_original_targets": [
+    {
+      "name": "native16",
+      "run": 50107916794,
+      "job": 154496840254,
+      "head": "cec9cf407c128da3c10651d56e9b0acbaa96cddb",
+      "complete_step_count": 25,
+      "failed_steps": [
+        13
+      ],
+      "full_run_response": {
+        "bytes": 13780,
+        "sha256": "ac34b73a4d46bdf66902a88c35a1577dabb84d7e0e8050b068153cf26834cb63"
+      },
+      "full_jobs_response": {
+        "bytes": 6400,
+        "sha256": "0381ba39ba43b530af3de48df22e561347e61a2a7c03287548b39267bd48148b"
+      }
+    },
+    {
+      "name": "native8",
+      "run": 50103440246,
+      "job": 154480867407,
+      "head": "307cdedf3d8b4d02f7d1432a6c341af83e3dfe59",
+      "complete_step_count": 24,
+      "failed_steps": [
+        12
+      ],
+      "full_run_response": {
+        "bytes": 13778,
+        "sha256": "4898cd7d2701ced23534effb454df3f9bbc321ad56b0aad38d635fb422453fda"
+      },
+      "full_jobs_response": {
+        "bytes": 6160,
+        "sha256": "2c90b189da6fc31cdfa06017399535a2dd38186491a61300be7bf40942698543"
+      }
+    }
+  ],
+  "whole_original_finalizer_unchanged": true,
+  "read_only_workflow": {
+    "jobs": 1,
+    "steps": 6,
+    "minutes": 30,
+    "permissions": {
+      "contents": "read",
+      "actions": "read"
+    }
+  },
+  "encoding_budget_covers_complete_logs_and_manifest": true,
+  "before_metadata_and_logs_saved_before_after_network_requests": true,
+  "root_interpreter": "hosted JavaScript",
+  "actual_Python_execution": false,
+  "actual_HTTP_control_execution": false,
+  "actual_Python_and_full_transport_validation": "new actual Actions source gate and receiver required",
+  "native_or_Torch_executed": false,
+  "original_failures_reclassified": false,
+  "application_qualified": false,
+  "full_PyTorch_rewrite_complete": false
+}

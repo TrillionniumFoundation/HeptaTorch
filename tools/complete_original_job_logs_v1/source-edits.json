@@ -1,0 +1,145 @@
+{
+  "schema": "heptatorch.complete-original-job-log-receiver.whole-copied-definitions.v1",
+  "original_helper": {
+    "path": "tools/explicit2492_companion_failure_recovery_v1/recover.py",
+    "identity": {
+      "bytes": 38994,
+      "sha256": "fa14d3996a93bcc75df2e765d27bd65eb7ea41883937269284800ff7054b9b29"
+    }
+  },
+  "complete_original_definitions": {
+    "identity": "def identity(raw):\n    return dict(bytes=len(raw), sha256=hashlib.sha256(raw).hexdigest())\n",
+    "binary_chunks": "def binary_chunks(member, raw, role):\n    \"\"\"Transmit every original byte as one complete zlib stream, never as parsed numerical results.\"\"\"\n    compressed = zlib.compress(raw, 9)\n    decoder = zlib.decompressobj()\n    restored = decoder.decompress(compressed, len(raw) + 1)\n    if not decoder.eof or decoder.unused_data or decoder.unconsumed_tail:\n        raise ValueError(\"whole original report zlib EOF\")\n    restored += decoder.flush()\n    if restored != raw:\n        raise ValueError(\"whole original report roundtrip\")\n    encoded = base64.b64encode(compressed).decode(\"ascii\")\n    count = (len(encoded) + 16383) // 16384\n    return [dict(status=\"COMPLETE_ORIGINAL_BINARY_ZLIB_CHUNK\", original_member=member,\n        role=role, complete_identity=identity(raw), compressed_identity=identity(compressed),\n        encoding=\"base64-zlib\", chunk_index=index, chunk_count=count, text_offset=offset,\n        chunk_text_sha256=identity(encoded[offset:offset + 16384].encode(\"ascii\"))[\"sha256\"],\n        complete_zlib_EOF_and_byte_roundtrip=True,\n        encoded=encoded[offset:offset + 16384])\n        for index, offset in enumerate(range(0, len(encoded), 16384))]\n"
+  },
+  "complete_current_source": {
+    "bytes": 16977,
+    "sha256": "e9f27a509860f60295a7dce375d85f0a12c354a50f3905a0c2a2be0189517027"
+  },
+  "entire_copied_definitions_byte_identical": true,
+  "original_native_sources_modified": false,
+  "original_workflows_reexecuted": false,
+  "scope": "Only complete original GitHub job logs are read; original native failure remains unchanged.",
+  "complete_HTTP_content_encoding_derivation": {
+    "original_source_identity": {
+      "bytes": 15266,
+      "sha256": "cb3528ebbed38a9fd3be109fa59eaa534dc35e16fec5cd258baca7b155726935"
+    },
+    "current_source_identity": {
+      "bytes": 16058,
+      "sha256": "4be1c1f330d242d967a1732b470177cae7cf23375913d504dba263811798a775"
+    },
+    "original_complete_definition": "def read_complete_response(response, maximum):\n    need(response.headers.get(\"Content-Encoding\", \"identity\").lower() == \"identity\",\n         \"unencoded complete original HTTP body\")\n    declared = response.headers.get(\"Content-Length\")\n    if declared is not None:\n        need(declared.isdigit() and int(declared) <= maximum, \"bounded declared whole HTTP extent\")\n    chunks, size = [], 0\n    while True:\n        raw = response.read(min(1024 * 1024, maximum + 1 - size))\n        if not raw:\n            break\n        chunks.append(raw)\n        size += len(raw)\n        need(size <= maximum, \"whole original HTTP body exceeds explicit bound\")\n    result = b\"\".join(chunks)\n    need(declared is None or len(result) == int(declared), \"complete declared HTTP EOF\")\n    return result, dict(complete_EOF=True, declared_bytes=None if declared is None else int(declared))\n",
+    "current_complete_definition": "def read_complete_response(response, maximum):\n    encoding = response.headers.get(\"Content-Encoding\", \"identity\").lower()\n    need(encoding in (\"identity\", \"gzip\", \"deflate\"), \"one complete original HTTP content encoding\")\n    declared = response.headers.get(\"Content-Length\")\n    if declared is not None:\n        need(declared.isdigit() and int(declared) <= maximum, \"bounded declared whole HTTP extent\")\n    chunks, size = [], 0\n    while True:\n        chunk = response.read(min(1024 * 1024, maximum + 1 - size))\n        if not chunk:\n            break\n        chunks.append(chunk)\n        size += len(chunk)\n        need(size <= maximum, \"whole original HTTP body exceeds explicit bound\")\n    wire = b\"\".join(chunks)\n    need(declared is None or len(wire) == int(declared), \"complete declared HTTP EOF\")\n    if encoding == \"identity\":\n        result = wire\n    else:\n        decoder = zlib.decompressobj(31 if encoding == \"gzip\" else 15)\n        result = decoder.decompress(wire, maximum + 1)\n        need(len(result) <= maximum and decoder.eof\n             and not decoder.unused_data and not decoder.unconsumed_tail,\n             \"complete bounded original HTTP decoding, checksum and EOF\")\n        tail = decoder.flush()\n        need(len(result) + len(tail) <= maximum, \"complete bounded decoder flush\")\n        result += tail\n    return result, dict(complete_EOF=True, declared_bytes=None if declared is None else int(declared),\n                        content_encoding=encoding, complete_HTTP_wire=identity(wire),\n                        complete_decoded_body=identity(result),\n                        complete_decoding_and_checksum_verified=True)\n",
+    "forward_equal": true,
+    "whole_global_inverse_equal": true
+  },
+  "immutable_attempt_and_exact_type_refinement": {
+    "input": {
+      "bytes": 16058,
+      "sha256": "4be1c1f330d242d967a1732b470177cae7cf23375913d504dba263811798a775"
+    },
+    "output": {
+      "bytes": 16292,
+      "sha256": "5ca352a7c56d822906a218634bcabc17fbc224bd8ccb52c8de0a07d6ee17cc37"
+    },
+    "original_complete_binding": "def bind_original(run, job, target, repository):\n    need(run.get(\"id\") == target[\"run\"] and run.get(\"run_attempt\") == target[\"attempt\"]\n         and run.get(\"head_sha\") == target[\"head\"] and run.get(\"path\") == target[\"workflow\"]\n         and run.get(\"status\") == target[\"expected_run_status\"]\n         and run.get(\"conclusion\") == target[\"expected_run_conclusion\"]\n         and run.get(\"repository\", {}).get(\"full_name\") == repository,\n         \"exact immutable original failed run, attempt, head, workflow and repository\")\n    need(job_core(job) == target[\"expected_job\"],\n         \"entire exact original job identity and complete original step outcomes\")\n    need([step[\"number\"] for step in job[\"steps\"] if step[\"conclusion\"] == \"failure\"]\n         == target[\"actual_failed_step_numbers\"], \"unchanged complete original failure steps\")\n",
+    "current_complete_binding": "def bind_original(run, job, target, repository):\n    need(all(type(run.get(key)) is int for key in (\"id\", \"run_attempt\")),\n         \"exact integer original run identity fields\")\n    need(run.get(\"id\") == target[\"run\"] and run.get(\"run_attempt\") == target[\"attempt\"]\n         and run.get(\"head_sha\") == target[\"head\"] and run.get(\"path\") == target[\"workflow\"]\n         and run.get(\"status\") == target[\"expected_run_status\"]\n         and run.get(\"conclusion\") == target[\"expected_run_conclusion\"]\n         and run.get(\"repository\", {}).get(\"full_name\") == repository,\n         \"exact immutable original failed run, attempt, head, workflow and repository\")\n    need(dump(job_core(job)) == dump(target[\"expected_job\"]),\n         \"entire exact original job identity, field types and complete original step outcomes\")\n    need([step[\"number\"] for step in job[\"steps\"] if step[\"conclusion\"] == \"failure\"]\n         == target[\"actual_failed_step_numbers\"], \"unchanged complete original failure steps\")\n",
+    "original_endpoint": "prefix + \"/actions/runs/\" + str(target[\"run\"]),",
+    "current_endpoint": "prefix + \"/actions/runs/\" + str(target[\"run\"]) + \"/attempts/\" + str(target[\"attempt\"]),",
+    "endpoint_occurrences": 2,
+    "whole_inverse_equal": true
+  },
+  "complete_manifest_budget_and_failure_preservation": {
+    "input": {
+      "bytes": 16292,
+      "sha256": "5ca352a7c56d822906a218634bcabc17fbc224bd8ccb52c8de0a07d6ee17cc37"
+    },
+    "output": {
+      "bytes": 16977,
+      "sha256": "e9f27a509860f60295a7dce375d85f0a12c354a50f3905a0c2a2be0189517027"
+    },
+    "edits": [
+      {
+        "old": "        raw, http = fetch(prefix + \"/actions/jobs/\" + str(target[\"job\"]) + \"/logs\",\n                          token, contract[\"maximum_log_bytes\"], redirects=True)\n        need(bool(raw), \"nonempty entire original failed-job log\")\n        run_after, _ = fetch(prefix + \"/actions/runs/\" + str(target[\"run\"]) + \"/attempts/\" + str(target[\"attempt\"]),\n                             token, contract[\"maximum_metadata_bytes\"])\n        job_after, _ = fetch(prefix + \"/actions/jobs/\" + str(target[\"job\"]),\n                             token, contract[\"maximum_metadata_bytes\"])\n        bind_original(parse_json(run_after), parse_json(job_after), target, contract[\"repository\"])\n        name = target[\"name\"]\n        metadata_files = {}\n        for filename, value in ((\"run.before.json\", run_raw), (\"job.before.json\", job_raw),\n                                (\"run.after.json\", run_after), (\"job.after.json\", job_after)):\n            metadata_files[name + \"/\" + filename] = save(output / name / filename, value)\n        member = name + \"/original-job.log\"\n        complete = save(output / member, raw)\n",
+        "new": "        name = target[\"name\"]\n        metadata_files = {}\n        for filename, value in ((\"run.before.json\", run_raw), (\"job.before.json\", job_raw)):\n            metadata_files[name + \"/\" + filename] = save(output / name / filename, value)\n        raw, http = fetch(prefix + \"/actions/jobs/\" + str(target[\"job\"]) + \"/logs\",\n                          token, contract[\"maximum_log_bytes\"], redirects=True)\n        need(bool(raw), \"nonempty entire original failed-job log\")\n        member = name + \"/original-job.log\"\n        complete = save(output / member, raw)\n        run_after, _ = fetch(prefix + \"/actions/runs/\" + str(target[\"run\"]) + \"/attempts/\" + str(target[\"attempt\"]),\n                             token, contract[\"maximum_metadata_bytes\"])\n        metadata_files[name + \"/run.after.json\"] = save(output / name / \"run.after.json\", run_after)\n        job_after, _ = fetch(prefix + \"/actions/jobs/\" + str(target[\"job\"]),\n                             token, contract[\"maximum_metadata_bytes\"])\n        metadata_files[name + \"/job.after.json\"] = save(output / name / \"job.after.json\", job_after)\n        bind_original(parse_json(run_after), parse_json(job_after), target, contract[\"repository\"])\n",
+        "count": 1,
+        "input": {
+          "bytes": 16292,
+          "sha256": "5ca352a7c56d822906a218634bcabc17fbc224bd8ccb52c8de0a07d6ee17cc37"
+        },
+        "output": {
+          "bytes": 16400,
+          "sha256": "3f692169781161205c04352edc0ae6bd289046691f8ba66f75edfa8adcbb985e"
+        }
+      },
+      {
+        "old": "\n                    complete_encoded_characters=total_encoded_characters,\n",
+        "new": "\n                    complete_original_log_encoded_characters=total_encoded_characters,\n",
+        "count": 1,
+        "input": {
+          "bytes": 16400,
+          "sha256": "3f692169781161205c04352edc0ae6bd289046691f8ba66f75edfa8adcbb985e"
+        },
+        "output": {
+          "bytes": 16413,
+          "sha256": "1167cc3360823bbad17824de46d19189041ca9b0e5172b1d77b8069c090de36a"
+        }
+      },
+      {
+        "old": "    manifest_identity = save(output / \"complete-original-logs.json\", manifest_raw)\n    print(json.dumps(dict(status=\"COMPLETE_ORIGINAL_FAILED_JOB_LOG_CENSUS\",",
+        "new": "    manifest_identity = save(output / \"complete-original-logs.json\", manifest_raw)\n    manifest_chunks = binary_chunks(\"complete-original-logs.json\", manifest_raw,\n                                    \"complete-original-failed-job-log-manifest\")\n    manifest_encoded_characters = sum(len(row[\"encoded\"]) for row in manifest_chunks)\n    all_encoded_characters = total_encoded_characters + manifest_encoded_characters\n    print(json.dumps(dict(status=\"COMPLETE_ORIGINAL_FAILED_JOB_LOG_CENSUS\",",
+        "count": 1,
+        "input": {
+          "bytes": 16413,
+          "sha256": "1167cc3360823bbad17824de46d19189041ca9b0e5172b1d77b8069c090de36a"
+        },
+        "output": {
+          "bytes": 16745,
+          "sha256": "2cbdef8059ab01fe71fb2ff96f2da6b142f98d3022b4e90bad5b8e2c6e87d6dc"
+        }
+      },
+      {
+        "old": "\n                          complete_encoded_characters=total_encoded_characters,\n",
+        "new": "\n                          complete_original_log_encoded_characters=total_encoded_characters,\n                          complete_manifest_encoded_characters=manifest_encoded_characters,\n                          complete_encoded_characters=all_encoded_characters,\n",
+        "count": 1,
+        "input": {
+          "bytes": 16745,
+          "sha256": "2cbdef8059ab01fe71fb2ff96f2da6b142f98d3022b4e90bad5b8e2c6e87d6dc"
+        },
+        "output": {
+          "bytes": 16928,
+          "sha256": "c5072ef05fd3be0728db08f0dba6b96ddbdf1654f0c3a05a9fabd71e8b8f9f93"
+        }
+      },
+      {
+        "old": "    need(total_encoded_characters <= contract[\"maximum_encoded_stdout_characters\"],\n         \"all original bytes saved; complete stdout transport needs partitioning\")\n    for row in binary_chunks(\"complete-original-logs.json\", manifest_raw,\n                             \"complete-original-failed-job-log-manifest\"):",
+        "new": "    need(all_encoded_characters <= contract[\"maximum_encoded_stdout_characters\"],\n         \"all original bytes saved; complete log and manifest stdout transport needs partitioning\")\n    for row in manifest_chunks:",
+        "count": 1,
+        "input": {
+          "bytes": 16928,
+          "sha256": "c5072ef05fd3be0728db08f0dba6b96ddbdf1654f0c3a05a9fabd71e8b8f9f93"
+        },
+        "output": {
+          "bytes": 16826,
+          "sha256": "238552466190c6ba27fce6c05bba04a394caab0e90ea8de5a611e9404c31897e"
+        }
+      },
+      {
+        "old": "                          complete_chunks=len(pending), native_or_Torch_executed=False,",
+        "new": "                          complete_chunks=len(pending),\n                          complete_manifest_chunks=len(manifest_chunks),\n                          complete_encoded_characters=all_encoded_characters, native_or_Torch_executed=False,",
+        "count": 1,
+        "input": {
+          "bytes": 16826,
+          "sha256": "238552466190c6ba27fce6c05bba04a394caab0e90ea8de5a611e9404c31897e"
+        },
+        "output": {
+          "bytes": 16977,
+          "sha256": "e9f27a509860f60295a7dce375d85f0a12c354a50f3905a0c2a2be0189517027"
+        }
+      }
+    ],
+    "whole_forward_equal": true,
+    "whole_inverse_equal": true,
+    "reason": "Peer review: count every manifest and log chunk against encoded stdout bound; save complete before metadata and received log bytes before after-metadata requests."
+  }
+}
