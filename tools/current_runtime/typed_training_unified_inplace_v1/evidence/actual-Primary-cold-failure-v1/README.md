@@ -1,0 +1,5 @@
+# Original Primary cold attempt
+
+This is the complete retained failed first cold attempt for the 3,056-function unified source. The exact process ran for 8.058573015001457 seconds and was stopped by the unchanged memory reserve guard. The minimum sampled available host memory was 2,122,911,744 bytes, below the original 2,147,483,648-byte reserve. The process exited -9 after exact PID/starttime/pidfd cleanup; both output streams reached EOF and no descendant remained. All 30 complete pinned inputs were unchanged before and after. Source composition and the 58-unit partition plan completed, but no native or numerical qualification is granted by this attempt.
+
+The resource policy remains 900,000,000-byte startup disk, 512 MiB running disk reserve, 2 GiB startup and running memory reserve, 128 MiB output cap with a 120 MiB stop threshold, and a 600-second deadline. The complete original controller and its whole-file inverse are retained. The independently located desktop cold request is published in the sibling `actual-H-cold-v1` directory; publication of that request is preparation only.
