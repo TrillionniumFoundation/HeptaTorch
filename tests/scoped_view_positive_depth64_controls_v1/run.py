@@ -10,8 +10,8 @@ import traceback
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 COMMON_SHA = "61af65226fd3bb66666c4fc8921ef86d62e8bbf7b316417d8570579b61fc86f7"
-CONSTRUCT_SHA = "c565507a31eefe7de2b494204ce9d03e3dec582156791e13273ef58834e5463f"
-PARENT_BOUNDARIES_SHA = "cab95260c2a76ef86b2d3a7b4efbeae8bece7787a1c4ea342b1230ffee456ae5"
+CONSTRUCT_SHA = "6878118d22a5c9c54e770ea17a3b5d222719a756cae61e4e6ea57c8133ae6ee0"
+PARENT_BOUNDARIES_SHA = "1cb0f55ea1841a24915f6a8635af3ce13c5e6ab3d9a9ae2053b26391e5c93d9b"
 _raw = (HERE / "common.py").read_bytes()
 if hashlib.sha256(_raw).hexdigest() != COMMON_SHA:
     raise AssertionError("whole boundary coordinator common source")

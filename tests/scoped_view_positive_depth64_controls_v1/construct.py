@@ -10,7 +10,7 @@ import sys
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 COMMON_SHA = "61af65226fd3bb66666c4fc8921ef86d62e8bbf7b316417d8570579b61fc86f7"
-LEDGER_SHA = "58868a48bfe0c8d91a7534f175285981b6903b4c8262dcf724b7dfac97f843db"
+LEDGER_SHA = "d5efcf842bd53df773542177498be91e134577a5603d2cd7893835d62391ac96"
 _raw = (HERE / "common.py").read_bytes()
 if hashlib.sha256(_raw).hexdigest() != COMMON_SHA:
     raise AssertionError("whole constructor common source")

@@ -40,7 +40,7 @@ def main():
          profile=profile, repository_root=str(ROOT)), "one current complete producer profile")
     total, supported, refused = profiles[profile]
     reference_reader = common.load(HERE / "reference_custody.py", "scope_collection_pure_custody",
-        "ed383decd37ca612dce642dacd91c37299c429af275d9d4817874d886edf3e03")
+        "e5e283f44a80a8f44aea2b02142561e234581bf08514dbd0c0836c5d4d9a0439")
     custody = reference_reader.custody_module()
     inputs = common.Inputs()
     python, wheel, lock = prefix / "bin/python3.12", prefix / "pytorch-reference-wheel.whl", prefix / "strict-oracle.lock"
