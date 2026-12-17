@@ -1,0 +1,75 @@
+{
+  "name": "HIA linker original hosted artifact readback",
+  "on": {
+    "workflow_dispatch": {},
+    "push": {
+      "branches": [
+        "main"
+      ],
+      "paths": [
+        ".github/workflows/hia-linker-bitmap-readback.yml",
+        "tools/ci/linker_bitmap_readback_v1/**"
+      ]
+    }
+  },
+  "permissions": {
+    "contents": "read",
+    "actions": "read"
+  },
+  "concurrency": {
+    "group": "hia-linker-bitmap-readback-${{ github.ref }}",
+    "cancel-in-progress": false
+  },
+  "jobs": {
+    "read-complete-originals": {
+      "runs-on": "ubuntu-24.04",
+      "timeout-minutes": 15,
+      "steps": [
+        {
+          "name": "Read exact independent reader sources",
+          "uses": "actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+          "with": {
+            "path": "reader",
+            "persist-credentials": false,
+            "fetch-depth": 1,
+            "filter": "blob:none",
+            "sparse-checkout-cone-mode": false,
+            "sparse-checkout": "/.github/workflows/hia-linker-bitmap-readback.yml\n/tools/ci/linker_bitmap_readback_v1/\n"
+          }
+        },
+        {
+          "name": "Select Python for the pure byte reader",
+          "uses": "actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065",
+          "with": {
+            "python-version": "3.12"
+          }
+        },
+        {
+          "name": "Fetch exact completed original run and ZIP",
+          "env": {
+            "GH_TOKEN": "${{ github.token }}",
+            "GH_PROMPT_DISABLED": "1"
+          },
+          "run": "python -I -S -B reader/tools/ci/linker_bitmap_readback_v1/download_original.py --output \"${{ runner.temp }}/bitmap-original-readback-${{ github.run_id }}-${{ github.run_attempt }}\""
+        },
+        {
+          "name": "Read every original byte and all ten native receipts",
+          "run": "python -I -S -B reader/tools/ci/linker_bitmap_readback_v1/read_complete_originals.py --artifact \"${{ runner.temp }}/bitmap-original-readback-${{ github.run_id }}-${{ github.run_attempt }}/original-artifact.zip\" --output \"${{ runner.temp }}/bitmap-original-readback-${{ github.run_id }}-${{ github.run_attempt }}/complete-readback.json\""
+        },
+        {
+          "name": "Retain whole original ZIP, authorities, and full independent result",
+          "if": "always()",
+          "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "with": {
+            "name": "bitmap-original-readback-${{ github.run_id }}-${{ github.run_attempt }}",
+            "path": "${{ runner.temp }}/bitmap-original-readback-${{ github.run_id }}-${{ github.run_attempt }}/",
+            "include-hidden-files": true,
+            "if-no-files-found": "error",
+            "compression-level": 0,
+            "retention-days": 30
+          }
+        }
+      ]
+    }
+  }
+}
