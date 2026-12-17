@@ -1,0 +1,26 @@
+{
+  "complete_legacy_parser": {
+    "bytes": 39821,
+    "sha256": "e3c55f505491986f13e8bdaa90986a43e4b4cba378c2fa8a93e937e99b598f3d"
+  },
+  "complete_original_emit": "#!/usr/bin/env python3\n\"\"\"Add bounded legacy opcode3 access to the already implemented F64 rank-N suffix graph.\"\"\"\nimport hashlib\nPREFIX = \"ranknf64legacy3_\"\ndef pin(value):\n    raw = value.encode() if isinstance(value,str) else value\n    return dict(bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest())\ndef emit(B,old):\n    B.PREFIX=PREFIX\n    F,args,result=B.Function,B.args,B.result\n    new,replaced,inverses={},{},[]\n    def wrap(name,f):\n        alias=PREFIX+\"previous_\"+name\n        before=\"fn \"+name+\"(\"\n        after=\"fn \"+alias+\"(\"\n        original=old[name]\n        if original.count(before)!=1 or after in original or alias in old:\n            raise ValueError(\"whole unique fallback \"+name)\n        preserved=original.replace(before,after,1)\n        body=f.done().replace(\"fn \"+f.name+\"(\",before,1)\n        if alias not in body or preserved.replace(after,before,1)!=original:\n            raise ValueError(\"whole fallback inverse \"+name)\n        new[alias]=preserved\n        replaced[name]=body\n        inverses.append(dict(name=name,alias=alias,original=pin(original),derived=pin(body),\n            complete_original=original,whole_fallback_inverse=True))\n    f=F(\"argument_dispatch\",args(\"s\",\"opcode\",\"position\",\"handle\"))\n    s,opcode,position,handle=f.start\n    selected=f.op(\"bool.and\",f.op(\"compare.eq\",opcode,f.const(3)),\n                               f.op(\"compare.eq\",position,f.const(1)))\n    f.branch(selected,\"lookup\",[s,opcode,position,handle],\"previous\",[s,opcode,position,handle])\n    s,opcode,position,handle=f.block(\"lookup\",args(\"s\",\"opcode\",\"position\",\"handle\"))\n    node=f.call(\"rankn_previous_public_node\",s,handle)\n    f.branch(f.op(\"compare.ne\",node,f.const(0)),\"graph\",[s,opcode,position,handle,node],\"zero\",[])\n    s,opcode,position,handle,node=f.block(\"graph\",args(\"s\",\"opcode\",\"position\",\"handle\",\"node\"))\n    accepted=f.call(\"ranknf64suffix_graph\",s,node)\n    f.branch(f.op(\"compare.eq\",accepted,f.const(1)),\"done\",[node],\"previous\",[s,opcode,position,handle])\n    node,=f.block(\"done\",args(\"node\"));f.ret(node)\n    s,opcode,position,handle=f.block(\"previous\",args(\"s\",\"opcode\",\"position\",\"handle\"))\n    f.ret(f.own(\"previous_command_argument\",s,opcode,position,handle))\n    result(f,\"zero\",0);wrap(\"command_argument\",f)\n    f=F(\"unary_dispatch\",args(\"s\",\"operation\",\"node\"))\n    s,operation,node=f.start\n    selected=f.op(\"bool.or\",f.op(\"compare.eq\",operation,f.const(14)),\n                              f.op(\"compare.eq\",operation,f.const(15)))\n    f.branch(selected,\"graph\",[s,operation,node],\"previous\",[s,operation,node])\n    s,operation,node=f.block(\"graph\",args(\"s\",\"operation\",\"node\"))\n    accepted=f.call(\"ranknf64suffix_graph\",s,node)\n    f.branch(f.op(\"compare.eq\",accepted,f.const(1)),\"make\",[s,operation,node],\"previous\",[s,operation,node])\n    s,operation,node=f.block(\"make\",args(\"s\",\"operation\",\"node\"))\n    f.ret(f.call(\"ranknf64suffix_make\",s,node,operation))\n    s,operation,node=f.block(\"previous\",args(\"s\",\"operation\",\"node\"))\n    f.ret(f.own(\"previous_unary\",s,operation,node))\n    wrap(\"unary\",f)\n    return new,replaced,inverses\n",
+  "derived_emit": {
+    "bytes": 3095,
+    "sha256": "7f3d116431060e66c660c54de4fc262617feea5f19f9c79e369a235baff32c58"
+  },
+  "exact_edit": {
+    "after": "f.op(\"compare.eq\",position,f.const(2))",
+    "before": "f.op(\"compare.eq\",position,f.const(1))",
+    "count": 1
+  },
+  "first_experiment_h_evidence": "efa7ebd26bc8861e62d5d79aca8c151335d51025",
+  "first_experiment_new_legacy_cases": 0,
+  "first_experiment_qualified_cases": 6,
+  "original_source_index": {
+    "bytes": 1616,
+    "sha256": "b742bac292598bc5cf87df4defe02ac77d91f49190e74c494552b41edb6cec2c"
+  },
+  "whole_inverse": true,
+  "wire_operation_position": 1,
+  "wire_tensor_position": 2
+}

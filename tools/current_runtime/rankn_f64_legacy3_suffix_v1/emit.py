@@ -27,7 +27,7 @@ def emit(B,old):
     f=F("argument_dispatch",args("s","opcode","position","handle"))
     s,opcode,position,handle=f.start
     selected=f.op("bool.and",f.op("compare.eq",opcode,f.const(3)),
-                               f.op("compare.eq",position,f.const(1)))
+                               f.op("compare.eq",position,f.const(2)))
     f.branch(selected,"lookup",[s,opcode,position,handle],"previous",[s,opcode,position,handle])
     s,opcode,position,handle=f.block("lookup",args("s","opcode","position","handle"))
     node=f.call("rankn_previous_public_node",s,handle)
