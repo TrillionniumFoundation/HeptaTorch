@@ -1,0 +1,54 @@
+{
+  "schema": "heptatorch.f64.unary-input.source-authoring-whole-inverse.v1",
+  "basis": {
+    "bytes": 39030,
+    "sha256": "3c1abf3e96465b7d89b99f2d6e93fcee9dbe62eb873f544421d1f261ca17fcc3",
+    "blob": "0dece4c4c4db210c638541263177e8a2bde52731"
+  },
+  "derived": {
+    "bytes": 42031,
+    "sha256": "824df6ea4d5c7d29808378e997fe0b5faaa8342ba178ce9378c4f5f00ac59839",
+    "blob": "484fc7210029eaeb8624583dfd78feb2833996fa"
+  },
+  "edits": [
+    {
+      "before": "\"\"\"Emit native F64 matmul VJPs over clone-only input DAGs; Python edits source only.\"\"\"",
+      "after": "\"\"\"Emit native F64 matmul VJPs over unary/clone input DAGs; Python edits source only.\"\"\"",
+      "count": 1
+    },
+    {
+      "before": "f.branch(eq(f,f.load(s,p,40),0),\"done\",[n],\"clone\",[s,n])\n    s,n=f.block(\"clone\",args(\"s\",\"node\"))",
+      "after": "f.branch(eq(f,f.load(s,p,40),0),\"done\",[n],\"unary_parent\",[s,p])\n    s,p=f.block(\"unary_parent\",args(\"s\",\"p\"));f.jump(\"loop\",[s,f.load(s,p,48)])\n    s,n=f.block(\"clone\",args(\"s\",\"node\"))",
+      "count": 1
+    },
+    {
+      "before": "    f=F(\"preflight\",args(\"s\",\"node\"));s,n=f.start;",
+      "after": "    # Check every SavedTensor before any VJP allocation or gradient mutation.\n    f=F(\"input_preflight\",args(\"s\",\"node\"));s,n=f.start;f.jump(\"loop\",[s,n])\n    s,n=f.block(\"loop\",args(\"s\",\"node\"))\n    supported=f.op(\"bool.or\",eq(f,f.call(PFX+\"previous_f64ad_node_valid\",s,n),1),eq(f,f.own(\"clone_valid\",s,n),1))\n    f.branch(supported,\"kind\",[s,n],\"unsupported\",[s])\n    s,n=f.block(\"kind\",args(\"s\",\"node\"));p=f.call(\"dptr\",s,n);op=f.load(s,p,40)\n    f.branch(eq(f,op,0),\"yes\",[],\"edge\",[s,p,op])\n    s,p,op=f.block(\"edge\",args(\"s\",\"p\",\"operation\"));parent=f.load(s,p,48)\n    f.branch(eq(f,op,17),\"loop\",[s,parent],\"saved\",[s,p,op,parent])\n    s,p,op,parent=f.block(\"saved\",args(\"s\",\"p\",\"operation\",\"parent\"))\n    f.branch(eq(f,f.load(s,p,328),0),\"check\",[s,p,op,parent],\"freed\",[s])\n    s,p,op,parent=f.block(\"check\",args(\"s\",\"p\",\"operation\",\"parent\"))\n    token=f.choose(eq(f,op,13),f.load(s,p,280),f.load(s,p,296))\n    f.branch(eq(f,f.call(\"graph_saved_check\",s,token),1),\"loop\",[s,parent],\"zero\",[])\n    result(f,\"yes\",1);result(f,\"zero\",0);error(f,\"unsupported\",7);error(f,\"freed\",5);add(f)\n    f=F(\"preflight\",args(\"s\",\"node\"));s,n=f.start;",
+      "count": 1
+    },
+    {
+      "before": "    s,p=f.block(\"second\",args(\"s\",\"p\"));t=f.load(s,p,288);f.branch(eq(f,t,0),\"yes\",[],\"second_check\",[s,t])\n    s,t=f.block(\"second_check\",args(\"s\",\"token\"));f.ret(f.call(\"graph_saved_check\",s,t))\n",
+      "after": "    s,p=f.block(\"second\",args(\"s\",\"p\"));t=f.load(s,p,288);f.branch(eq(f,t,0),\"inputs\",[s,p],\"second_check\",[s,p,t])\n    s,p,t=f.block(\"second_check\",args(\"s\",\"p\",\"token\"))\n    f.branch(eq(f,f.call(\"graph_saved_check\",s,t),1),\"inputs\",[s,p],\"zero\",[])\n    s,p=f.block(\"inputs\",args(\"s\",\"p\"));l=f.load(s,p,48);r=f.load(s,p,56)\n    f.branch(eq(f,f.own(\"input_preflight\",s,l),1),\"right_input\",[s,r],\"zero\",[])\n    s,r=f.block(\"right_input\",args(\"s\",\"right\"));f.ret(f.own(\"input_preflight\",s,r))\n",
+      "count": 1
+    },
+    {
+      "before": "f=F(\"shared_sum\",args(\"s\",\"node\",\"left\",\"right\"));s,n,l,r=f.start\n    f.branch(f.op(\"compare.le\",f.load(s,f.call(\"dptr\",s,n)),f.const(2)),\"begin\",[s,l,r],\"out_of_place\",[s,n,l,r])",
+      "after": "f=F(\"shared_sum\",args(\"s\",\"node\",\"left\",\"right\",\"owned\"));s,n,l,r,owned=f.start\n    f.branch(eq(f,owned,1),\"begin\",[s,l,r],\"out_of_place\",[s,n,l,r])",
+      "count": 1
+    },
+    {
+      "before": "    # Two descending cursors merge at their first shared node. Every retained\n    # clone and every original leaf accumulates once per backward traversal.\n    f=F(\"input_backward\",args(\"s\",\"left\",\"right\",\"lg\",\"rg\",\"retain\"));s,l,r,lg,rg,retain=f.start\n    l=f.choose(nz(f,lg),l,f.const(0));r=f.choose(nz(f,rg),r,f.const(0))\n    f.jump(\"loop\",[s,l,r,lg,rg,retain])\n    s,l,r,lg,rg,retain=f.block(\"loop\",args(\"s\",\"left\",\"right\",\"lg\",\"rg\",\"retain\"))\n    f.branch(eq(f,f.op(\"bit.or\",l,r),0),\"yes\",[],\"same\",[s,l,r,lg,rg,retain])\n    s,l,r,lg,rg,retain=f.block(\"same\",args(\"s\",\"left\",\"right\",\"lg\",\"rg\",\"retain\"))\n    f.branch(f.op(\"compare.eq\",l,r),\"merge\",[s,l,lg,rg,retain],\"order\",[s,l,r,lg,rg,retain])\n    s,l,lg,rg,retain=f.block(\"merge\",args(\"s\",\"node\",\"lg\",\"rg\",\"retain\"));g=f.own(\"shared_sum\",s,l,lg,rg)\n    f.branch(nz(f,g),\"loop\",[s,l,f.const(0),g,f.const(0),retain],\"zero\",[])\n    s,l,r,lg,rg,retain=f.block(\"order\",args(\"s\",\"left\",\"right\",\"lg\",\"rg\",\"retain\"))\n    left=f.op(\"compare.gt\",l,r);n=f.choose(left,l,r);g=f.choose(left,lg,rg);side=f.choose(left,f.const(0),f.const(1))\n    p=f.call(\"dptr\",s,n)\n    f.branch(eq(f,f.load(s,p,40),0),\"leaf\",[s,l,r,lg,rg,retain,n,g,side],\"clone\",[s,l,r,lg,rg,retain,n,g,side])\n    s,l,r,lg,rg,retain,n,g,side=f.block(\"leaf\",args(\"s\",\"left\",\"right\",\"lg\",\"rg\",\"retain\",\"node\",\"gradient\",\"side\"))\n    f.branch(eq(f,f.own(\"leaf_accumulate\",s,n,g),1),\"next\",[s,l,r,lg,rg,retain,side,f.const(0)],\"zero\",[])\n    s,l,r,lg,rg,retain,n,g,side=f.block(\"clone\",args(\"s\",\"left\",\"right\",\"lg\",\"rg\",\"retain\",\"node\",\"gradient\",\"side\"))\n    parent=f.own(\"clone_step\",s,n,g,retain)\n    f.branch(nz(f,parent),\"next\",[s,l,r,lg,rg,retain,side,parent],\"zero\",[])\n    s,l,r,lg,rg,retain,side,parent=f.block(\"next\",args(\"s\",\"left\",\"right\",\"lg\",\"rg\",\"retain\",\"side\",\"parent\"))\n    left=eq(f,side,0);l=f.choose(left,parent,l);r=f.choose(left,r,parent)\n    f.jump(\"loop\",[s,l,r,lg,rg,retain])\n    result(f,\"yes\",1);result(f,\"zero\",0);add(f)\n",
+      "after": "    # Reverse topological cursors carry contribution ownership and arrival order.\n    # Unary VJPs allocate exclusive buffers; clone VJPs preserve the input buffer.\n    # The first arriving contribution determines InputBuffer's in-place choice.\n    f=F(\"input_backward\",args(\"s\",\"left\",\"right\",\"lg\",\"rg\",\"retain\"));s,l,r,lg,rg,retain=f.start\n    lo=f.choose(f.op(\"compare.le\",f.load(s,f.call(\"dptr\",s,l)),f.const(2)),f.const(1),f.const(0))\n    ro=f.choose(f.op(\"compare.le\",f.load(s,f.call(\"dptr\",s,r)),f.const(2)),f.const(1),f.const(0))\n    l=f.choose(nz(f,lg),l,f.const(0));r=f.choose(nz(f,rg),r,f.const(0))\n    f.jump(\"loop\",[s,l,r,lg,rg,retain,lo,ro,f.const(2)])\n    s,l,r,lg,rg,retain,lo,ro,last=f.block(\"loop\",args(\"s\",\"left\",\"right\",\"lg\",\"rg\",\"retain\",\"lo\",\"ro\",\"last\"))\n    f.branch(eq(f,f.op(\"bit.or\",l,r),0),\"yes\",[],\"same\",[s,l,r,lg,rg,retain,lo,ro,last])\n    s,l,r,lg,rg,retain,lo,ro,last=f.block(\"same\",args(\"s\",\"left\",\"right\",\"lg\",\"rg\",\"retain\",\"lo\",\"ro\",\"last\"))\n    f.branch(f.op(\"compare.eq\",l,r),\"merge\",[s,l,lg,rg,retain,lo,ro,last],\"order\",[s,l,r,lg,rg,retain,lo,ro])\n    s,l,lg,rg,retain,lo,ro,last=f.block(\"merge\",args(\"s\",\"node\",\"lg\",\"rg\",\"retain\",\"lo\",\"ro\",\"last\"))\n    right_first=eq(f,last,0);first=f.choose(right_first,rg,lg);second=f.choose(right_first,lg,rg);owned=f.choose(right_first,ro,lo)\n    g=f.own(\"shared_sum\",s,l,first,second,owned)\n    f.branch(nz(f,g),\"loop\",[s,l,f.const(0),g,f.const(0),retain,f.const(1),f.const(0),f.const(2)],\"zero\",[])\n    s,l,r,lg,rg,retain,lo,ro=f.block(\"order\",args(\"s\",\"left\",\"right\",\"lg\",\"rg\",\"retain\",\"lo\",\"ro\"))\n    left=f.op(\"compare.gt\",l,r);n=f.choose(left,l,r);g=f.choose(left,lg,rg);owned=f.choose(left,lo,ro);side=f.choose(left,f.const(0),f.const(1))\n    p=f.call(\"dptr\",s,n);op=f.load(s,p,40)\n    f.branch(eq(f,op,0),\"leaf\",[s,l,r,lg,rg,retain,lo,ro,n,g,side],\"edge\",[s,l,r,lg,rg,retain,lo,ro,n,g,owned,side,op])\n    s,l,r,lg,rg,retain,lo,ro,n,g,side=f.block(\"leaf\",args(\"s\",\"left\",\"right\",\"lg\",\"rg\",\"retain\",\"lo\",\"ro\",\"node\",\"gradient\",\"side\"))\n    f.branch(eq(f,f.own(\"leaf_accumulate\",s,n,g),1),\"next\",[s,l,r,lg,rg,retain,lo,ro,side,f.const(0),f.const(0),f.const(0)],\"zero\",[])\n    s,l,r,lg,rg,retain,lo,ro,n,g,owned,side,op=f.block(\"edge\",args(\"s\",\"left\",\"right\",\"lg\",\"rg\",\"retain\",\"lo\",\"ro\",\"node\",\"gradient\",\"owned\",\"side\",\"operation\"))\n    f.branch(eq(f,op,17),\"capture\",[s,l,r,lg,rg,retain,lo,ro,n,g,side,g,owned],\"unary\",[s,l,r,lg,rg,retain,lo,ro,n,g,side])\n    s,l,r,lg,rg,retain,lo,ro,n,g,side=f.block(\"unary\",args(\"s\",\"left\",\"right\",\"lg\",\"rg\",\"retain\",\"lo\",\"ro\",\"node\",\"gradient\",\"side\"))\n    next_gradient=f.call(\"f64ad_step\",s,n,g)\n    f.branch(nz(f,next_gradient),\"capture\",[s,l,r,lg,rg,retain,lo,ro,n,g,side,next_gradient,f.const(1)],\"zero\",[])\n    s,l,r,lg,rg,retain,lo,ro,n,g,side,next_gradient,next_owned=f.block(\"capture\",args(\"s\",\"left\",\"right\",\"lg\",\"rg\",\"retain\",\"lo\",\"ro\",\"node\",\"gradient\",\"side\",\"next_gradient\",\"next_owned\"))\n    parent=f.own(\"clone_step\",s,n,g,retain)\n    f.branch(nz(f,parent),\"next\",[s,l,r,lg,rg,retain,lo,ro,side,parent,next_gradient,next_owned],\"zero\",[])\n    s,l,r,lg,rg,retain,lo,ro,side,parent,g,owned=f.block(\"next\",args(\"s\",\"left\",\"right\",\"lg\",\"rg\",\"retain\",\"lo\",\"ro\",\"side\",\"parent\",\"gradient\",\"owned\"))\n    left=eq(f,side,0);l=f.choose(left,parent,l);r=f.choose(left,r,parent)\n    lg=f.choose(left,g,lg);rg=f.choose(left,rg,g);lo=f.choose(left,owned,lo);ro=f.choose(left,ro,owned)\n    f.jump(\"loop\",[s,l,r,lg,rg,retain,lo,ro,side])\n    result(f,\"yes\",1);result(f,\"zero\",0);add(f)\n",
+      "count": 1
+    },
+    {
+      "before": "scope=\"F64 low-rank matmul with clone-only input DAGs ending in original leaves, including common clone ancestors, shared leaves, batch broadcasting, retained intermediate gradients and unary/clone output tails. Other input operation kinds remain explicitly refused. Actual same-image qualification is required.\"",
+      "after": "scope=\"F64 low-rank matmul with exp/log/sigmoid/tanh/clone input DAGs ending in original leaves. SavedTensor preflight precedes gradient mutation; reverse-topological merging carries gradient ownership and arrival order. Other operand graph kinds are explicitly refused. Actual same-image qualification is required.\"",
+      "count": 1
+    }
+  ],
+  "complete_inverse": true,
+  "native_executed": false,
+  "actual_metadata_qualified": false,
+  "first_arrival_ownership_pending_actual_reference": true
+}
