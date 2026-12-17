@@ -95,7 +95,9 @@ def main():
             out / "processes/compose"))
         aggregate = (out / "composed/aggregate.hepta").read_bytes()
         (out / "aggregate.hepta").write_bytes(aggregate)
-        composition = json.loads((out / "composed/source-admission.json").read_bytes())
+        admission_raw = (out / "composed/source-admission.json").read_bytes()
+        (out / "source-admission.json").write_bytes(admission_raw)
+        composition = json.loads(admission_raw)
         need(composition["status"] == "PASS_COMPLETE_THREE_COMPONENT_COMMON2711_SOURCE_INVERSES"
              and composition["functions"] == 2757 and composition["complete_parent_source_inverse"] is True,
              "entire combined production source inverse")
@@ -133,7 +135,7 @@ def main():
             "parent": record(args.parent),
             "components": {name: record(getattr(args, name)) for name in ("typed", "gcd", "f64")},
             "source": record(out / "aggregate.hepta"),
-            "source_admission": record(out / "composed/source-admission.json"),
+            "source_admission": record(out / "source-admission.json"),
             "native": record(out / "native/heptatorch"),
             "native_build": record(out / "native/build.json"),
             "builder": record(Path(__file__).resolve()), "composer": record(HERE / "compose.py"),
