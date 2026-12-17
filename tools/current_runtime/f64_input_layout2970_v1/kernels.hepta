@@ -1,0 +1,337 @@
+fn f64mmad2806_right_contract(start_s:mutbuf,start_node:u64,start_gradient:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(start_s:mutbuf,start_node:u64,start_gradient:u64)
+  v1:u64 = const() {"value":0}
+  v2:bool = compare.eq(start_gradient,v1)
+  branch v2 zero() inspect(start_s,start_node,start_gradient)
+block inspect(inspect_s:mutbuf,inspect_node:u64,inspect_gradient:u64)
+  v3:u64 = call(inspect_s,inspect_node) {"function":"dptr"}
+  v4:u64 = const() {"value":48}
+  v5:u64 = int.add.wrap(v3,v4)
+  v6:u64 = call(inspect_s,v5) {"function":"getw"}
+  v7:u64 = const() {"value":56}
+  v8:u64 = int.add.wrap(v3,v7)
+  v9:u64 = call(inspect_s,v8) {"function":"getw"}
+  v10:u64 = call(inspect_s,inspect_node) {"function":"f64mmad2806_fold_route"}
+  v11:u64 = const() {"value":2}
+  v12:bool = compare.eq(v10,v11)
+  v13:u64 = const() {"value":1}
+  v14:u64 = call(inspect_s,v6,v9,v13) {"function":"matmul_copy_side"}
+  v15:u64 = const() {"value":1}
+  v16:bool = compare.eq(v14,v15)
+  v17:bool = bool.and(v12,v16)
+  branch v17 allocate(inspect_s,v9,inspect_gradient) unchanged(inspect_gradient)
+block allocate(allocate_s:mutbuf,allocate_node:u64,allocate_gradient:u64)
+  v18:u64 = call(allocate_s,allocate_node) {"function":"f64ad_empty_like"}
+  v19:u64 = const() {"value":0}
+  v20:bool = compare.ne(v18,v19)
+  branch v20 layout(allocate_s,allocate_gradient,v18) zero()
+block layout(layout_s:mutbuf,layout_gradient:u64,layout_copy:u64)
+  layout_result:u64 = call(layout_s,layout_copy) {"function":"trainingf64_right_gradient_layout"}
+  layout_one:u64 = const() {"value":1}
+  layout_valid:bool = compare.eq(layout_result,layout_one)
+  branch layout_valid begin(layout_s,layout_gradient,layout_copy) zero()
+block begin(begin_s:mutbuf,begin_gradient:u64,begin_copy:u64)
+  v21:u64 = call(begin_s,begin_copy) {"function":"dptr"}
+  v22:u64 = const() {"value":8}
+  v23:u64 = int.add.wrap(v21,v22)
+  v24:u64 = call(begin_s,v23) {"function":"getw"}
+  v25:u64 = const() {"value":0}
+  jump loop(begin_s,begin_gradient,begin_copy,v24,v25)
+block loop(loop_s:mutbuf,loop_gradient:u64,loop_copy:u64,loop_count:u64,loop_i:u64)
+  v26:bool = compare.lt(loop_i,loop_count)
+  branch v26 copy(loop_s,loop_gradient,loop_copy,loop_count,loop_i) finish(loop_copy)
+block copy(copy_s:mutbuf,copy_gradient:u64,copy_copy:u64,copy_count:u64,copy_i:u64)
+  v27:u64 = call(copy_s,copy_copy,copy_i) {"function":"taddr"}
+  v28:u64 = const() {"value":8}
+  v29:u64 = call(copy_s,copy_gradient,copy_i) {"function":"tget"}
+  v30:u64 = call(copy_s,v27,v28,v29) {"function":"typed_store"}
+  v31:u64 = const() {"value":1}
+  v32:u64 = int.add.wrap(copy_i,v31)
+  jump loop(copy_s,copy_gradient,copy_copy,copy_count,v32)
+block finish(finish_copy:u64)
+  ret(finish_copy)
+block unchanged(unchanged_gradient:u64)
+  ret(unchanged_gradient)
+block zero()
+  v36:u64 = const() {"value":0}
+  ret(v36)
+end
+fn f64mmad2806_leaf_accumulate(start_s:mutbuf,start_node:u64,start_gradient:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(start_s:mutbuf,start_node:u64,start_gradient:u64)
+  zero_value:u64 = const() {"value":0}
+  absent:bool = compare.eq(start_gradient,zero_value)
+  branch absent previous(start_s,start_node,start_gradient) enabled(start_s,start_node,start_gradient)
+block enabled(enabled_s:mutbuf,enabled_node:u64,enabled_gradient:u64)
+  pointer:u64 = call(enabled_s,enabled_node) {"function":"dptr"}
+  requires_offset:u64 = const() {"value":32}
+  requires_address:u64 = int.add.wrap(pointer,requires_offset)
+  requires:u64 = call(enabled_s,requires_address) {"function":"getw"}
+  one_value:u64 = const() {"value":1}
+  needed:bool = compare.eq(requires,one_value)
+  branch needed binding(enabled_s,enabled_node,enabled_gradient) previous(enabled_s,enabled_node,enabled_gradient)
+block binding(binding_s:mutbuf,binding_node:u64,binding_gradient:u64)
+  bound:u64 = call(binding_s,binding_node) {"function":"gradient_binding"}
+  zero_binding:u64 = const() {"value":0}
+  first:bool = compare.eq(bound,zero_binding)
+  branch first shape(binding_s,binding_node,binding_gradient) previous(binding_s,binding_node,binding_gradient)
+block shape(shape_s:mutbuf,shape_node:u64,shape_gradient:u64)
+  matched:u64 = call(shape_s,shape_node,shape_gradient) {"function":"gradient_shape_matches"}
+  one_match:u64 = const() {"value":1}
+  shape_valid:bool = compare.eq(matched,one_match)
+  branch shape_valid layout(shape_s,shape_node,shape_gradient) previous(shape_s,shape_node,shape_gradient)
+block layout(layout_s:mutbuf,layout_node:u64,layout_gradient:u64)
+  obeys:u64 = call(layout_s,layout_node,layout_gradient) {"function":"trainingf64_input_layout_matches"}
+  one_layout:u64 = const() {"value":1}
+  layout_valid:bool = compare.eq(obeys,one_layout)
+  branch layout_valid previous(layout_s,layout_node,layout_gradient) copy(layout_s,layout_node,layout_gradient)
+block copy(copy_s:mutbuf,copy_node:u64,copy_gradient:u64)
+  copied:u64 = call(copy_s,copy_node,copy_gradient) {"function":"f64ad_seed"}
+  zero_copy:u64 = const() {"value":0}
+  created:bool = compare.ne(copied,zero_copy)
+  branch created previous(copy_s,copy_node,copied) zero()
+block previous(previous_s:mutbuf,previous_node:u64,previous_gradient:u64)
+  result:u64 = call(previous_s,previous_node,previous_gradient) {"function":"trainingf64_layout_previous_leaf_accumulate"}
+  ret(result)
+block zero()
+  failed:u64 = const() {"value":0}
+  ret(failed)
+end
+fn f64mmad2806_input_backward(start_s:mutbuf,start_left:u64,start_right:u64,start_lg:u64,start_rg:u64,start_retain:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(start_s:mutbuf,start_left:u64,start_right:u64,start_lg:u64,start_rg:u64,start_retain:u64)
+  v1:u64 = call(start_s,start_left) {"function":"dptr"}
+  v2:u64 = call(start_s,v1) {"function":"getw"}
+  v3:u64 = const() {"value":2}
+  v4:bool = compare.le(v2,v3)
+  v5:u64 = const() {"value":1}
+  v6:u64 = const() {"value":0}
+  v7:u64 = select(v4,v5,v6)
+  v8:u64 = call(start_s,start_right) {"function":"dptr"}
+  v9:u64 = call(start_s,v8) {"function":"getw"}
+  v10:u64 = const() {"value":2}
+  v11:bool = compare.le(v9,v10)
+  v12:u64 = const() {"value":1}
+  v13:u64 = const() {"value":0}
+  v14:u64 = select(v11,v12,v13)
+  v15:u64 = const() {"value":0}
+  v16:bool = compare.ne(start_lg,v15)
+  v17:u64 = const() {"value":0}
+  v18:u64 = select(v16,start_left,v17)
+  v19:u64 = const() {"value":0}
+  v20:bool = compare.ne(start_rg,v19)
+  v21:u64 = const() {"value":0}
+  v22:u64 = select(v20,start_right,v21)
+  v23:u64 = const() {"value":2}
+  jump loop(start_s,v18,v22,start_lg,start_rg,start_retain,v7,v14,v23)
+block loop(loop_s:mutbuf,loop_left:u64,loop_right:u64,loop_lg:u64,loop_rg:u64,loop_retain:u64,loop_lo:u64,loop_ro:u64,loop_last:u64)
+  v24:u64 = bit.or(loop_left,loop_right)
+  v25:u64 = const() {"value":0}
+  v26:bool = compare.eq(v24,v25)
+  branch v26 yes() same(loop_s,loop_left,loop_right,loop_lg,loop_rg,loop_retain,loop_lo,loop_ro,loop_last)
+block same(same_s:mutbuf,same_left:u64,same_right:u64,same_lg:u64,same_rg:u64,same_retain:u64,same_lo:u64,same_ro:u64,same_last:u64)
+  v27:bool = compare.eq(same_left,same_right)
+  branch v27 merge(same_s,same_left,same_lg,same_rg,same_retain,same_lo,same_ro,same_last) order(same_s,same_left,same_right,same_lg,same_rg,same_retain,same_lo,same_ro)
+block merge(merge_s:mutbuf,merge_node:u64,merge_lg:u64,merge_rg:u64,merge_retain:u64,merge_lo:u64,merge_ro:u64,merge_last:u64)
+  v28:u64 = const() {"value":0}
+  v29:bool = compare.eq(merge_last,v28)
+  v30:u64 = select(v29,merge_rg,merge_lg)
+  v31:u64 = select(v29,merge_lg,merge_rg)
+  v32:u64 = select(v29,merge_ro,merge_lo)
+  v33:u64 = call(merge_s,merge_node,v30,v31,v32) {"function":"trainingf64_owned_shared_sum"}
+  v34:u64 = const() {"value":0}
+  v35:bool = compare.ne(v33,v34)
+  v36:u64 = const() {"value":0}
+  v37:u64 = const() {"value":0}
+  v38:u64 = const() {"value":1}
+  v39:u64 = const() {"value":0}
+  v40:u64 = const() {"value":2}
+  branch v35 loop(merge_s,merge_node,v36,v33,v37,merge_retain,v38,v39,v40) zero()
+block order(order_s:mutbuf,order_left:u64,order_right:u64,order_lg:u64,order_rg:u64,order_retain:u64,order_lo:u64,order_ro:u64)
+  v41:bool = compare.gt(order_left,order_right)
+  v42:u64 = select(v41,order_left,order_right)
+  v43:u64 = select(v41,order_lg,order_rg)
+  v44:u64 = select(v41,order_lo,order_ro)
+  v45:u64 = const() {"value":0}
+  v46:u64 = const() {"value":1}
+  v47:u64 = select(v41,v45,v46)
+  v48:u64 = call(order_s,v42) {"function":"dptr"}
+  v49:u64 = const() {"value":40}
+  v50:u64 = int.add.wrap(v48,v49)
+  v51:u64 = call(order_s,v50) {"function":"getw"}
+  v52:u64 = const() {"value":0}
+  v53:bool = compare.eq(v51,v52)
+  branch v53 leaf(order_s,order_left,order_right,order_lg,order_rg,order_retain,order_lo,order_ro,v42,v43,v47) edge(order_s,order_left,order_right,order_lg,order_rg,order_retain,order_lo,order_ro,v42,v43,v44,v47,v51)
+block leaf(leaf_s:mutbuf,leaf_left:u64,leaf_right:u64,leaf_lg:u64,leaf_rg:u64,leaf_retain:u64,leaf_lo:u64,leaf_ro:u64,leaf_node:u64,leaf_gradient:u64,leaf_side:u64)
+  v54:u64 = call(leaf_s,leaf_node,leaf_gradient) {"function":"f64mmad2806_leaf_accumulate"}
+  v55:u64 = const() {"value":1}
+  v56:bool = compare.eq(v54,v55)
+  v57:u64 = const() {"value":0}
+  v58:u64 = const() {"value":0}
+  v59:u64 = const() {"value":0}
+  branch v56 next(leaf_s,leaf_left,leaf_right,leaf_lg,leaf_rg,leaf_retain,leaf_lo,leaf_ro,leaf_side,v57,v58,v59) zero()
+block edge(edge_s:mutbuf,edge_left:u64,edge_right:u64,edge_lg:u64,edge_rg:u64,edge_retain:u64,edge_lo:u64,edge_ro:u64,edge_node:u64,edge_gradient:u64,edge_owned:u64,edge_side:u64,edge_operation:u64)
+  v60:u64 = const() {"value":17}
+  v61:bool = compare.eq(edge_operation,v60)
+  branch v61 capture(edge_s,edge_left,edge_right,edge_lg,edge_rg,edge_retain,edge_lo,edge_ro,edge_node,edge_gradient,edge_side,edge_gradient,edge_owned) unary(edge_s,edge_left,edge_right,edge_lg,edge_rg,edge_retain,edge_lo,edge_ro,edge_node,edge_gradient,edge_side)
+block unary(unary_s:mutbuf,unary_left:u64,unary_right:u64,unary_lg:u64,unary_rg:u64,unary_retain:u64,unary_lo:u64,unary_ro:u64,unary_node:u64,unary_gradient:u64,unary_side:u64)
+  v62:u64 = call(unary_s,unary_node,unary_gradient) {"function":"trainingf64_input_layout_step"}
+  v63:u64 = const() {"value":0}
+  v64:bool = compare.ne(v62,v63)
+  v65:u64 = const() {"value":1}
+  branch v64 capture(unary_s,unary_left,unary_right,unary_lg,unary_rg,unary_retain,unary_lo,unary_ro,unary_node,unary_gradient,unary_side,v62,v65) zero()
+block capture(capture_s:mutbuf,capture_left:u64,capture_right:u64,capture_lg:u64,capture_rg:u64,capture_retain:u64,capture_lo:u64,capture_ro:u64,capture_node:u64,capture_gradient:u64,capture_side:u64,capture_next_gradient:u64,capture_next_owned:u64)
+  v66:u64 = call(capture_s,capture_node,capture_gradient,capture_retain) {"function":"f64mmad2806_clone_step"}
+  v67:u64 = const() {"value":0}
+  v68:bool = compare.ne(v66,v67)
+  branch v68 next(capture_s,capture_left,capture_right,capture_lg,capture_rg,capture_retain,capture_lo,capture_ro,capture_side,v66,capture_next_gradient,capture_next_owned) zero()
+block next(next_s:mutbuf,next_left:u64,next_right:u64,next_lg:u64,next_rg:u64,next_retain:u64,next_lo:u64,next_ro:u64,next_side:u64,next_parent:u64,next_gradient:u64,next_owned:u64)
+  v69:u64 = const() {"value":0}
+  v70:bool = compare.eq(next_side,v69)
+  v71:u64 = select(v70,next_parent,next_left)
+  v72:u64 = select(v70,next_right,next_parent)
+  v73:u64 = select(v70,next_gradient,next_lg)
+  v74:u64 = select(v70,next_rg,next_gradient)
+  v75:u64 = select(v70,next_owned,next_lo)
+  v76:u64 = select(v70,next_ro,next_owned)
+  jump loop(next_s,v71,v72,v73,v74,next_retain,v75,v76,next_side)
+block yes()
+  v77:u64 = const() {"value":1}
+  ret(v77)
+block zero()
+  v78:u64 = const() {"value":0}
+  ret(v78)
+end
+fn trainingf64_right_gradient_layout(start_s:mutbuf,start_node:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(start_s:mutbuf,start_node:u64)
+  pointer:u64 = call(start_s,start_node) {"function":"dptr"}
+  rank:u64 = call(start_s,pointer) {"function":"getw"}
+  minimum:u64 = const() {"value":2}
+  maximum:u64 = const() {"value":4}
+  ge_min:bool = compare.ge(rank,minimum)
+  le_max:bool = compare.le(rank,maximum)
+  allowed:bool = bool.and(ge_min,le_max)
+  initial:u64 = const() {"value":0}
+  branch allowed loop(start_s,pointer,rank,initial,initial) zero()
+block loop(loop_s:mutbuf,loop_pointer:u64,loop_rank:u64,loop_i:u64,loop_order:u64)
+  more:bool = compare.lt(loop_i,loop_rank)
+  branch more axis(loop_s,loop_pointer,loop_rank,loop_i,loop_order) write(loop_s,loop_pointer,loop_order)
+block axis(axis_s:mutbuf,axis_pointer:u64,axis_rank:u64,axis_i:u64,axis_order:u64)
+  zero_value:u64 = const() {"value":0}
+  one_value:u64 = const() {"value":1}
+  two_value:u64 = const() {"value":2}
+  eight:u64 = const() {"value":8}
+  first:bool = compare.eq(axis_i,zero_value)
+  second:bool = compare.eq(axis_i,one_value)
+  last:u64 = int.sub.wrap(axis_rank,one_value)
+  penultimate:u64 = int.sub.wrap(axis_rank,two_value)
+  reverse:u64 = int.sub.wrap(last,axis_i)
+  other:u64 = select(second,last,reverse)
+  selected:u64 = select(first,penultimate,other)
+  shift:u64 = int.mul.wrap(axis_i,eight)
+  encoded:u64 = int.shl.checked(selected,shift)
+  order_next:u64 = bit.or(axis_order,encoded)
+  index_next:u64 = int.add.wrap(axis_i,one_value)
+  jump loop(axis_s,axis_pointer,axis_rank,index_next,order_next)
+block write(write_s:mutbuf,write_pointer:u64,write_order:u64)
+  preserve_empty_contiguous_strides:u64 = const() {"value":0}
+  result:u64 = call(write_s,write_pointer,write_order,preserve_empty_contiguous_strides) {"function":"pointwise_write_order"}
+  ret(result)
+block zero()
+  rejected:u64 = const() {"value":0}
+  ret(rejected)
+end
+fn trainingf64_input_layout_matches(start_s:mutbuf,start_node:u64,start_gradient:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(start_s:mutbuf,start_node:u64,start_gradient:u64)
+  dense:u64 = call(start_s,start_node) {"function":"is_dense"}
+  one:u64 = const() {"value":1}
+  is_dense_leaf:bool = compare.eq(dense,one)
+  branch is_dense_leaf begin(start_s,start_node,start_gradient) contiguous(start_s,start_gradient)
+block contiguous(contiguous_s:mutbuf,contiguous_gradient:u64)
+  contiguous_result:u64 = call(contiguous_s,contiguous_gradient) {"function":"is_contiguous"}
+  ret(contiguous_result)
+block begin(begin_s:mutbuf,begin_node:u64,begin_gradient:u64)
+  variable_pointer:u64 = call(begin_s,begin_node) {"function":"dptr"}
+  gradient_pointer:u64 = call(begin_s,begin_gradient) {"function":"dptr"}
+  rank:u64 = call(begin_s,variable_pointer) {"function":"getw"}
+  initial:u64 = const() {"value":0}
+  jump loop(begin_s,variable_pointer,gradient_pointer,rank,initial)
+block loop(loop_s:mutbuf,loop_variable:u64,loop_gradient:u64,loop_rank:u64,loop_i:u64)
+  more:bool = compare.lt(loop_i,loop_rank)
+  branch more axis(loop_s,loop_variable,loop_gradient,loop_rank,loop_i) yes()
+block axis(axis_s:mutbuf,axis_variable:u64,axis_gradient:u64,axis_rank:u64,axis_i:u64)
+  eight:u64 = const() {"value":8}
+  shape_offset:u64 = const() {"value":96}
+  stride_offset:u64 = const() {"value":128}
+  offset:u64 = int.mul.wrap(axis_i,eight)
+  shape_base:u64 = int.add.wrap(axis_variable,shape_offset)
+  shape_address:u64 = int.add.wrap(shape_base,offset)
+  size:u64 = call(axis_s,shape_address) {"function":"getw"}
+  variable_strides:u64 = int.add.wrap(axis_variable,stride_offset)
+  variable_stride_address:u64 = int.add.wrap(variable_strides,offset)
+  variable_stride:u64 = call(axis_s,variable_stride_address) {"function":"getw"}
+  gradient_strides:u64 = int.add.wrap(axis_gradient,stride_offset)
+  gradient_stride_address:u64 = int.add.wrap(gradient_strides,offset)
+  gradient_stride:u64 = call(axis_s,gradient_stride_address) {"function":"getw"}
+  one_value:u64 = const() {"value":1}
+  zero_value:u64 = const() {"value":0}
+  singleton:bool = compare.eq(size,one_value)
+  equal:bool = compare.eq(gradient_stride,variable_stride)
+  nonzero:bool = compare.ne(gradient_stride,zero_value)
+  nonsingleton:bool = compare.ne(size,one_value)
+  singleton_ok:bool = bool.and(singleton,nonzero)
+  nonsingleton_ok:bool = bool.and(nonsingleton,equal)
+  allowed:bool = bool.or(singleton_ok,nonsingleton_ok)
+  next_index:u64 = int.add.wrap(axis_i,one_value)
+  branch allowed loop(axis_s,axis_variable,axis_gradient,axis_rank,next_index) zero()
+block yes()
+  accepted:u64 = const() {"value":1}
+  ret(accepted)
+block zero()
+  rejected:u64 = const() {"value":0}
+  ret(rejected)
+end
+fn trainingf64_input_layout_step(start_s:mutbuf,start_node:u64,start_gradient:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(start_s:mutbuf,start_node:u64,start_gradient:u64)
+  v1:u64 = call(start_s,start_node) {"function":"dptr"}
+  v2:u64 = const() {"value":48}
+  v3:u64 = int.add.wrap(v1,v2)
+  v4:u64 = call(start_s,v3) {"function":"getw"}
+  v5:u64 = const() {"value":40}
+  v6:u64 = int.add.wrap(v1,v5)
+  v7:u64 = call(start_s,v6) {"function":"getw"}
+  v8:u64 = const() {"value":13}
+  v9:bool = compare.eq(v7,v8)
+  v10:u64 = select(v9,v4,start_node)
+  v11:u64 = call(start_s,v4) {"function":"f64ad_empty_like"}
+  v12:u64 = const() {"value":0}
+  v13:bool = compare.ne(v11,v12)
+  branch v13 layout(start_s,start_gradient,v10,v11,v7,v1) zero()
+block layout(layout_s:mutbuf,layout_gradient:u64,layout_source:u64,layout_y:u64,layout_operation:u64,layout_p:u64)
+  layout_result:u64 = call(layout_s,layout_y,layout_gradient,layout_source) {"function":"integer_pointwise_layout"}
+  layout_one:u64 = const() {"value":1}
+  layout_valid:bool = compare.eq(layout_result,layout_one)
+  branch layout_valid begin(layout_s,layout_gradient,layout_source,layout_y,layout_operation,layout_p) zero()
+block begin(begin_s:mutbuf,begin_gradient:u64,begin_source:u64,begin_y:u64,begin_operation:u64,begin_p:u64)
+  v14:u64 = const() {"value":8}
+  v15:u64 = int.add.wrap(begin_p,v14)
+  v16:u64 = call(begin_s,v15) {"function":"getw"}
+  v17:u64 = const() {"value":0}
+  jump loop(begin_s,begin_gradient,begin_source,begin_y,begin_operation,v16,v17)
+block loop(loop_s:mutbuf,loop_gradient:u64,loop_source:u64,loop_y:u64,loop_operation:u64,loop_count:u64,loop_i:u64)
+  v18:bool = compare.lt(loop_i,loop_count)
+  branch v18 element(loop_s,loop_gradient,loop_source,loop_y,loop_operation,loop_count,loop_i) done(loop_y)
+block element(element_s:mutbuf,element_gradient:u64,element_source:u64,element_y:u64,element_operation:u64,element_count:u64,element_i:u64)
+  v19:u64 = call(element_s,element_gradient,element_i) {"function":"tget"}
+  v20:u64 = call(element_s,element_source,element_i) {"function":"tget"}
+  v21:u64 = call(element_operation,v19,v20) {"function":"f64ad_vjp_word"}
+  v22:u64 = call(element_s,element_y,element_i) {"function":"taddr"}
+  v23:u64 = const() {"value":8}
+  v24:u64 = call(element_s,v22,v23,v21) {"function":"typed_store"}
+  v25:u64 = const() {"value":1}
+  v26:u64 = int.add.wrap(element_i,v25)
+  jump loop(element_s,element_gradient,element_source,element_y,element_operation,element_count,v26)
+block done(done_y:u64)
+  ret(done_y)
+block zero()
+  v27:u64 = const() {"value":0}
+  ret(v27)
+end
