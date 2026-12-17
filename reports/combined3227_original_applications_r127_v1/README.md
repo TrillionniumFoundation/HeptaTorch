@@ -1,0 +1,9 @@
+# Combined3227: original F64 SGD32 and F32 application
+
+The exact combined3227 AVX2-HA image passed the unchanged original 32 F64 optimizer cases through all three backward/update/held-gradient rounds: 96 rounds, 4,138 actual frames and 8,276 complete Owner endpoints. The original F32 application also passed all three steps, 18 forward stages and six held gradients: 234 frames and 468 Owner endpoints. Both runs produced zero differences and completed the original eight-table final lifetime checks.
+
+The actual job was `1a286105318-774e-329e`, with native controller PIDs 3026918 and 3032514 and underlying original native drivers PIDs 3026968 and 3033081. It exited 0 with complete durable stdout and stderr. Full controller reports and original process receipts are embedded in the suite report. Original raw request/response streams, frame lists, full compressed Owner snapshots and native reports remain in `/data/heptatorch-combined3227-original-applications-r127-v1`.
+
+The complete 48-file source package is committed under `tests/combined3227_original_applications_r127_v1`. It includes the exact original 613,362-byte Fixed32 reference (SHA256 `97b3b89c3149ae302967596be17cd80462c303f9d0d56c06d4a943e982865033`) and all old observer/controller inverse chains. Native drivers, cases, references and support are unchanged. Only source/image identity, the complete admission adapter for the already-completed cold pair, and corresponding result labels changed in the new controllers; `combined3227-inverse.json` records and reverses every change. All original numerical, cleanup, process, frame-count and lifetime predicates remain intact.
+
+No Torch process or cold compilation was repeated. Existing 3128 qualification was not transferred. Full raw Library archiving of this new combined scope remains pending.
