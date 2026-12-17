@@ -1,0 +1,97 @@
+{
+  "schema": "heptatorch.unified3131.sgd-saved.coverage-review.v1",
+  "source_review_only": true,
+  "old_sources": [
+    {
+      "path": "tests/f64_sgd32_fixed_reference_r58_v1/basis-application32.py",
+      "sha256": "1103b0c9c4bf4cd2cbb7765c98553f2dd62f54f5ae08b98988def5c5a286267e",
+      "population": 32,
+      "covered": [
+        "SGD parameter and detach-alias Version",
+        "three optimizer steps",
+        "zero_grad(set_to_none=True)",
+        "signed-zero/FMA/nonfinite inputs"
+      ],
+      "gap": "The native driver releases all graph_handles before each SGD step. No live Saved graph is reused after parameter update."
+    },
+    {
+      "path": "tests/f64_inplace_ad_saved_v1/engine.py",
+      "sha256": "8b6cd9292b82ffc9f819fb9e60c66ecad381ff5369838d7a8c4f6d4984ad4390",
+      "population": 105,
+      "covered": [
+        "Saved-version/free refusals with complete rollback",
+        "held old gradients through binding clear",
+        "repeated gradient accumulation",
+        "retained gradients and parent-first release"
+      ],
+      "gap": "No opcode9 SGD and no opcode8 inplace-zero. Opcode92 is a binding clear, not optimizer.zero_grad(False)."
+    },
+    {
+      "path": "tests/typed_training_inplace_ad48_v1/engine.py",
+      "source_read_scope": "Full previous independent review plus owner-agent exact action audit",
+      "population": 48,
+      "covered": [
+        "eight ordered backward observations",
+        "clear before the first seven backwards",
+        "the eighth backward intentionally accumulates the seventh"
+      ],
+      "gap": "No optimizer/SGD event; cannot transfer qualification to live Saved graphs across SGD."
+    }
+  ],
+  "new_required_population": {
+    "cases": 56,
+    "events": 224,
+    "backward_calls": 144,
+    "saved_errors": 32,
+    "sgd_calls": 64,
+    "zero_none_calls": 8,
+    "zero_inplace_calls": 8,
+    "retained_cases": 24,
+    "nan_input_cases": 16
+  },
+  "new_interactions": [
+    "square backward(retain_graph=True) -> SGD -> genuine Saved-Version exception without any extra Owner mutation",
+    "zero-to-None -> no-gradient SGD no-op -> fresh backward -> SGD -> Saved-Version exception",
+    "in-place gradient zero keeps object/Storage and increments only gradient Version; subsequent SGD increments parameter Version",
+    "neg and left-leaf-times-noAD-constant remain reusable after parameter update because the unchanged backward graph does not save the mutated parameter",
+    "repeated gradients remain explicitly held, including all old objects after clearing",
+    "scalar/empty/offset/rank3 and rank4 singleton zero strides",
+    "literal signed NaN payloads, signaling NaN, signed zero and infinities without host output synthesis"
+  ],
+  "native_protocol": {
+    "factory": 147,
+    "enable_requires_grad": 202,
+    "unary": 3,
+    "neg_subopcode": 6,
+    "square_subopcode": 16,
+    "mul": [
+      2,
+      3
+    ],
+    "backward": 57,
+    "SGD": 9,
+    "zero_inplace": 8,
+    "gradient_getter": 91,
+    "gradient_clear": [
+      92,
+      0
+    ],
+    "retain_grad": 93,
+    "drop": 41
+  },
+  "source_diagnosis": {
+    "zero_grad_body": "The fixed2908 complete zero_grad body writes put4. The new F64 opcode8 case must run against the actual3131 route; this source observation is not a numerical failure or permission to weaken the check.",
+    "candidate_source_sha256": "bb9456e4961112ca321fed5d5219b247c34116b58f87bdfcf44dac93eab82b9d"
+  },
+  "limits": {
+    "F64_only": true,
+    "maximum_rank": 4,
+    "maximum_numel": 256,
+    "rank5_to64_not_covered": "The original F64 Saved/SGD ABI and independent Model bound this suite to rank0..4. No higher-rank qualification is claimed.",
+    "detached_alias_interaction_not_yet_added": "OldSGD32 covers detached parameter alias Version; this new first population checks the full Version table and all live graph/gradient references but introduces no new alias tensor."
+  },
+  "actual_Python_source_check": false,
+  "actual_Torch": false,
+  "actual_native": false,
+  "actual_full_raw_replay": false
+}

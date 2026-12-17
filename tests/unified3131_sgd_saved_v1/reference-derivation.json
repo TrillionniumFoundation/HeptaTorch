@@ -1,0 +1,68 @@
+{
+  "schema": "heptatorch.unified3131.sgd-saved.reference-derivation.v1",
+  "original_path": "tests/f64_inplace_ad_saved_v1/reference.py",
+  "original_bytes": 11029,
+  "original_sha256": "7abb052af8d20678919fa65466bd9bcc7e198c83ace97aa9c44991391f4bf1bd",
+  "effective_bytes": 14984,
+  "effective_sha256": "85e263e76528e050fb97348d99c759410e368740397c0b3e5a4ea47b7c5ee176",
+  "whole_original_inverse_verified_by_JavaScript": true,
+  "actual_Python_compile": false,
+  "actual_Torch": false,
+  "edits": [
+    {
+      "before": "    import gc\n",
+      "after": "    import gc, struct\n",
+      "occurrences": 1
+    },
+    {
+      "before": "    if sample[\"retained\"]:\n        target.retain_grad()\n",
+      "after": "    if sample[\"retained\"]:\n        target.retain_grad()\n    learning_rate = struct.unpack(\"<f\", struct.pack(\"<I\", sample[\"lr_word\"]))[0]\n    optimizer = torch.optim.SGD([leaf], lr=learning_rate, momentum=0, weight_decay=0,\n                                dampening=0, nesterov=False, foreach=False, fused=False)\n    pin.need(struct.pack(\"<f\", optimizer.param_groups[0][\"lr\"]) == struct.pack(\"<I\", sample[\"lr_word\"]),\n             \"actual optimizer uses the exact declared binary32 learning rate\")\n",
+      "occurrences": 1
+    },
+    {
+      "before": "        result = dict(action=action, status=\"success\", before=before)\n",
+      "after": "        result = dict(action=action, status=\"success\", before=before,\n                      held_gradients_before=[value(gradient) for gradient in held_gradients])\n",
+      "occurrences": 1
+    },
+    {
+      "before": "        elif action == \"clear\":\n",
+      "after": "        elif action == \"sgd\":\n            optimizer.step()\n            current = state()\n            if before[\"leaf_gradient\"] is None:\n                pin.need(current == before, \"SGD without a gradient changes no observed object or Version\")\n            else:\n                pin.need(current[\"leaf\"][\"snapshot\"][\"version\"] == before[\"leaf\"][\"snapshot\"][\"version\"] + 1,\n                         \"actual optimizer step changes parameter Version exactly once, including empty or zero gradients\")\n                pin.need(current[\"leaf_gradient\"] == before[\"leaf_gradient\"]\n                         and current[\"target_gradient\"] == before[\"target_gradient\"],\n                         \"SGD preserves both complete gradient objects\")\n                for key in (\"tensor_impl\", \"storage_impl\", \"tensor_data_ptr\", \"storage_data_ptr\"):\n                    pin.need(current[\"leaf\"][\"identity\"][key] == before[\"leaf\"][\"identity\"][key],\n                             \"SGD preserves each complete parameter physical identity\")\n                for key in (\"shape\", \"strides\", \"offset\", \"numel\", \"storage_bytes\"):\n                    pin.need(current[\"leaf\"][\"snapshot\"][key] == before[\"leaf\"][\"snapshot\"][key],\n                             \"SGD preserves all parameter geometry and storage extent\")\n            result[\"optimizer_step_had_gradient\"] = before[\"leaf_gradient\"] is not None\n        elif action in (\"zero-none\", \"zero-inplace\"):\n            to_none = action == \"zero-none\"\n            optimizer.zero_grad(set_to_none=to_none)\n            current = state()\n            pin.need(current[\"leaf\"] == before[\"leaf\"] and current[\"target\"] == before[\"target\"]\n                     and current[\"target_gradient\"] == before[\"target_gradient\"],\n                     \"optimizer zero_grad modifies only the parameter gradient\")\n            if to_none:\n                pin.need(current[\"leaf_gradient\"] is None, \"actual zero_grad(None) clears only the binding\")\n            elif before[\"leaf_gradient\"] is None:\n                pin.need(current == before, \"actual zero_grad(False) with no gradient is an exact no-op\")\n            else:\n                a, b = before[\"leaf_gradient\"], current[\"leaf_gradient\"]\n                pin.need(b is not None and b[\"snapshot\"][\"version\"] == a[\"snapshot\"][\"version\"] + 1,\n                         \"actual zero_grad(False) mutates the existing gradient Version\")\n                for key in (\"tensor_impl\", \"storage_impl\", \"tensor_data_ptr\", \"storage_data_ptr\"):\n                    pin.need(a[\"identity\"][key] == b[\"identity\"][key], \"zero_grad(False) keeps the actual gradient object\")\n            result[\"zero_grad_set_to_none\"] = to_none\n        elif action == \"clear\":\n",
+      "occurrences": 1
+    },
+    {
+      "before": "        result[\"after\"] = state()\n",
+      "after": "        result[\"after\"] = state()\n        result[\"held_gradients_after\"] = [value(gradient) for gradient in held_gradients]\n        if action in (\"sgd\", \"zero-none\") or result[\"status\"] == \"error\":\n            pin.need(result[\"held_gradients_before\"] == result[\"held_gradients_after\"],\n                     \"all independently held gradient objects survive no-gradient, SGD and refusal events unchanged\")\n",
+      "occurrences": 1
+    },
+    {
+      "before": "    final = state()\n    leaf = constant = None\n",
+      "after": "    final = state()\n    optimizer = None\n    leaf = constant = None\n",
+      "occurrences": 1
+    },
+    {
+      "before": "        actual_Torch_executed=True, native_executed=False,\n",
+      "after": "        actual_Torch_executed=True, native_executed=False,\n        actual_sgd_calls=sum(action == \"sgd\" for action in sample[\"actions\"]),\n        actual_zero_none_calls=sum(action == \"zero-none\" for action in sample[\"actions\"]),\n        actual_zero_inplace_calls=sum(action == \"zero-inplace\" for action in sample[\"actions\"]),\n        optimizer_lr_word=sample[\"lr_word\"], graph_held_across_every_optimizer_step=True,\n",
+      "occurrences": 1
+    },
+    {
+      "before": "heptatorch.f64-inplace-ad-saved.",
+      "after": "heptatorch.unified3131-sgd-saved.",
+      "occurrences": 1
+    },
+    {
+      "before": "fixed[\"cases\"] == 105",
+      "after": "fixed[\"cases\"] == 56",
+      "occurrences": 1
+    },
+    {
+      "before": "fixed[\"calls\"] == 438",
+      "after": "fixed[\"calls\"] == 224",
+      "occurrences": 1
+    },
+    {
+      "before": "cases=105, events=438, forward_calls=105, backward_calls=321, error_events=24,",
+      "after": "cases=56, events=224, forward_calls=56, backward_calls=144, error_events=32,",
+      "occurrences": 1
+    }
+  ]
+}

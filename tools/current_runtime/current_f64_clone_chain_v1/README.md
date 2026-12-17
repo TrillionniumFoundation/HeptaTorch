@@ -1,0 +1,11 @@
+# Current F64 pure clone-chain convergence
+
+This draft adds the complete old direct-leaf/clone-chain constructor and identity VJP to exact current3131. Current3131 already combines the current elementary/matmul paths, Saved/retained fixes, private singleton seed correction, and quiet-NaN SGD. No native or Torch execution is claimed here.
+
+Only `clone`, `command_argument`, and `f64ad_backward` are wrapped. Each preserves a complete declaration-only alias of its current body. The clone selector admits only the original complete F64 direct-leaf/pure-clone-chain predicate. The command wrapper performs its added lookup only for opcode18, first argument, and only calls the clone predicate for F64. Every other path uses the complete current fallback, including current SGD argument admission.
+
+Nine old private bodies are imported by complete declaration/callee inverses. Seven reused current functions are checked by complete inverse against the fixed3061 donor; a matching shape or similar name is insufficient. Current public seed, Saved private loop, matmul, both release layers, generic clone-memory-format construction, and all other3128 current bodies remain byte-identical. Existing generic clone-memory-format code already equals the old full constructor; it is not replaced. The current internal release supports clone nodes and noAD constants, so it is not regressed to an old alias.
+
+The composer first runs the full original3131 producer with all five complete source inputs, then generates and reverses the graft. It runs the original whole-source strict parser, SSA, call ABI/DAG, exact route checks, five new readonly closures, all twenty existing readonly closures, and five changed-source controls. Until that producer actually completes, this is an unexecuted source draft. Function counts describe this source artifact only.
+
+The new image must execute the original full clone2+12 numerical/Owner/lifetime/rollback gates, including both clone formats, parent-first release, repeat backward, retained gradients, and all old negative cases. Current Saved105, SGD×Saved, canonical matmul/clone, and retained-layout regressions remain independent obligations. The ongoing2814 Saved105 native/pure qualification is not transferred to this image.
