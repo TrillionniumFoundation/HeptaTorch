@@ -3,32 +3,41 @@
 ## Reproducible current training build (2026-12-17)
 
 Build the combined native runtime with
-`make rankn-runtime RANKN_PROFILE=typed_training2908` and the pinned stack
-compiler and Image16 linker. The [source profile](tools/current_runtime/typed_training2908_v1/README.md)
-reconstructs the complete typed-view and Half/BFloat16 clone training lineages
-from the checkout, compiles 55 units and links native machine code. Two actual
-cold builds reproduced all 171 compared source/native products.
+`make rankn-runtime RANKN_PROFILE=typed_training2962` and the pinned stack
+compiler and Image16 linker. The [complete source profile](tools/current_runtime/typed_training2962_v1/README.md)
+reconstructs its full HIA source from the checkout and compiles 56 units. Two
+actual cold builds reproduce all 174 compared source/native products. No
+external parent directory or second copy of the existing source snapshots is
+required.
 
-On the same executable, the original normal108 and typed leaf-layout24 fixtures
-passed 132 cases, 22,068 protocol frames and 45,936 complete Owner observations.
-The [qualification record](reports/typed_training2908_v1/qualification.json)
-identifies the exact source, native image, actual reports and source refusal
-controls. This explicit profile is registered alongside 26 unchanged profiles.
+This image combines typed views, corrected Half/BFloat16 ordinary clone
+backward, and F64 matmul gradients through exp/log/sigmoid/tanh and clone input
+chains. The Half fixes preserve arbitrary singleton/empty leaf strides, first
+leaf gradient Versions, first retained-gradient layout and the incoming layout
+used by repeated retained sums.
 
-The subsequent [leaf-stride](tools/current_runtime/lowrank_half_leaf_strides2909_v1/README.md)
-and [retained-gradient](tools/current_runtime/lowrank_half_retained_layout2914_v1/README.md)
-fixes preserve arbitrary singleton/empty leaf strides and the incoming layout
-used in repeated retained sums. Their same-image normal108, layout96 and
-leaf-layout24 tests all pass. The [F64 matmul input-chain implementation](tools/current_runtime/f64_unary_input_matmul_ad_v1/README.md)
-adds native backward through exp/log/sigmoid/tanh and clones. Its 36 successful
-cases strictly match the observed PyTorch state; eight atomic-error cases
-retain a documented partial-gradient difference, which the existing partial
-backward interface is being extended to handle.
+| Same-image group | Cases | Frames | Complete Owner observations |
+| --- | ---: | ---: | ---: |
+| Original normal Half/BFloat16 clone | 108 | 21,060 | 42,120 |
+| Expanded Half/BFloat16 layout population | 96 | 23,424 | 46,848 |
+| Original typed leaf layout | 24 | 1,008 | 3,816 |
+| F64 unary-input matmul | 44 | 4,288 | 8,576 |
+| Original F64 clone-input matmul | 54 | 7,994 | 15,988 |
 
-These successors are being combined into the next reproducible profile.
-True typed-view to ordinary-clone interoperability and the full PyTorch contract
-remain active implementation work. The default profile remains `integrated1409`;
-completion and default promotion require their complete acceptance gates.
+All five groups completed on the same native executable. In the F64 unary
+population, 36 successful cases strictly match the observed PyTorch state; the
+eight error cases pass the existing atomic rollback contract and retain a
+partial-gradient side-effect difference. The original54 integer oracle does
+not independently qualify Versions or signed zero. The [qualification record](reports/typed_training2962_v1/qualification.json)
+preserves complete reports, exact source/native identities, unchanged original
+test logic, source refusal controls and the 27 unchanged previous profiles.
+
+The next native successors implement the true typed-view to ordinary
+clone/backward bridge and extend the existing partial backward interface to
+preserve PyTorch's observed gradients on error. These are active implementation
+work. Full upstream contracts and subsystem acceptance remain incomplete;
+the default profile remains `integrated1409` pending its complete promotion
+gates.
 
 ## Combined native triangular writes and true views (2026-12-15)
 
