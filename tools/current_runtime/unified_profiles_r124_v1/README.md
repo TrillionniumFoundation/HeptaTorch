@@ -26,3 +26,9 @@ The source gate validates all 614 locked input files, complete component inverse
 Both profiles passed fresh cold builds after the execution-host reset. The complete original records were captured, independently restored, and saved in Library: 1,286 files / 491,336,459 bytes for baseline and 1,301 files / 503,860,170 bytes for avx2_ha. The earlier successful runs whose temporary files were lost remain historical observations.
 
 These profiles are the integration basis for the subsequent high-rank graph-fill and partial-backward increments. Their component tests remain tied to the exact component source, native image, and reference profile; this package's cold-build result does not transfer their numerical qualification to the combined image. Full PyTorch replacement remains an open repository goal.
+
+## Materializing a fresh Git checkout
+
+Create the source checkout with `umask 022` so ordinary checked-in source files have mode `0644`. The existing source indexes also require regular single-link files and their declared physical modes. A checkout created under `umask 077` can contain byte-identical `0600` files and correctly fail those original checks.
+
+The complete desktop reconstruction recorded in `reports/unified_profiles_r126_source_recovery_v1` first verifies every checked-in file against its Git blob and all 614 locked content hashes, then restores only the declared Git file modes in its isolated source checkout. It keeps the original failure and leaves all source bytes, source indexes and validation predicates unchanged. Both complete source profiles then reproduce the exact hashes in the table above under the original source gates. This is source reconstruction evidence; each new native image still requires its own actual numerical execution.
