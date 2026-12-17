@@ -1,0 +1,13 @@
+# Bounded push triggers for the unchanged full3104 source gate
+
+The proposed workflow changes only `on.push.paths`. All seven complete original steps, their commands, the 30-minute source job, upload/retry/finalizer, concurrency group, `cancel-in-progress: false`, and the explicit native HOLD remain byte-for-byte unchanged.
+
+The baseline is commit c11387ad14a1369bc8cd45030c2493f0a0a8d091; the entire 20,255-byte workflow was reread unchanged at b933045b02e93bc09a26dbc08f3cf6e552777d4a. The exact contract closure is 657 fixed files + 19 local files + the contract itself + two main-workflow files = 679. The standalone source workflow also triggers on its own changes.
+
+All 415 fixed Python files (5,511,005 bytes) and all 17 local Python files were fully retrieved and checked against their complete pins. Directory enumeration was inspected separately: a list of only the 679 existing files would miss newly added files rejected by `HERE.iterdir()` or original source-manifest checks. The proposal therefore retains 52 bounded repository namespaces. These include every repository census found in the full pinned Python source set, conservatively including inherited CLI checks that are not claimed to execute in this source-only entry. Runtime evidence, CAS, private installation, temporary generated producers, and /proc enumeration are recorded separately. This is a bounded safe proposal, not a claim of a globally minimal dynamic Python call graph.
+
+The resulting 437 patterns are 385 exact paths and 52 bounded namespace patterns. Every one of the 679 inputs is covered, and new files and matching subdirectories in every census namespace still trigger. No broad `tools/**`, `tests/**`, `compatibility/**`, `validation/**`, or all-workflows pattern remains.
+
+A concrete official observation establishes the queue effect: isolated short32 activation commit b933045b02e93bc09a26dbc08f3cf6e552777d4a changed 12 paths outside this entire dependency closure, yet groups-source run 50172778127 was pending at the recorded observation. The old broad patterns match that commit; the proposed patterns match none of its 12 paths. This report does not claim a repository-wide queue census, cancel a run, or promote native qualification.
+
+The complete renderer package retains the original and proposed whole workflow, all 679 declared identities, all 432 Python read identities, 99 complete relevant source files, all enumeration hits and full inverse evidence. Replaying its `complete_JS_renderer` with `complete_seed` and the included identity helper must reproduce the complete proposed workflow and proof. Existing source success run 50151794609 remains scoped to its original c11387 workflow; this trigger-only proposal has not been executed in Actions.
