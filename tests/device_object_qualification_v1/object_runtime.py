@@ -51,14 +51,37 @@ def verify_collection(application,collection,cold,actual,reference_proof,inputs,
         captures.append(loaded["object_readback"].read(directory,record,library,inspection,
             adapter["binary"],actual,reference_proof,inputs,builder,loaded["shared"],upstream,loaded))
     first,second = captures
-    for name in ("device-object-rows.jsonl","device-object-bindings.json","device-object-extents.jsonl",
+    for name in ("device-object-bindings.json","device-object-extents.jsonl",
                  "native/device-calls.raw","native/state-events.jsonl"):
         need(inputs.read(application / "public-capture-first/observed" / name) ==
              inputs.read(application / "public-capture-second/observed" / name),
              "every complete public row, identity, callback and state event agrees across cold images: "+name)
-    need(same(first["complete_public_outcomes"],second["complete_public_outcomes"])
+    cross_cold = loaded["object_rows"].cold_rows(
+        inputs.read(application / "public-capture-first/observed/device-object-rows.jsonl"),
+        inputs.read(application / "public-capture-second/observed/device-object-rows.jsonl"))
+    left,right = first["complete_public_outcomes"],second["complete_public_outcomes"]
+    variable = {"complete_rows","complete_process_local_argument_origins"}
+    need(set(left) == set(right) and variable <= set(left)
+         and same({key:value for key,value in left.items() if key not in variable},
+                  {key:value for key,value in right.items() if key not in variable})
+         and left["complete_rows"] == cross_cold["complete_first"]
+         and right["complete_rows"] == cross_cold["complete_second"]
          and same(first["complete_native_callbacks"],second["complete_native_callbacks"]),
-         "all complete independent public and raw callback proofs agree across two real cold processes")
+         "every complete stable public proof, whole row identity and raw native callback agrees")
+    left_origins,right_origins = [row["complete_process_local_argument_origins"] for row in (left,right)]
+    paired = cross_cold["complete_process_local_argument_origins"]
+    need(len(left_origins) == len(right_origins) == len(paired) == 28,
+         "all28 pointer-origin records occur in both complete captures and their independent comparison")
+    for a,b,pair in zip(left_origins,right_origins,paired):
+        need(a["index"] == b["index"] == pair["index"] and a["where"] == b["where"] == pair["where"]
+             and a["request"] == b["request"] == pair["request"]
+             and a["actual_reference"] == b["actual_reference"]
+             and a["reference_process_address"] == b["reference_process_address"]
+             and a["actual_receiving"] == pair["actual_reference"]
+             and b["actual_receiving"] == pair["actual_receiving"]
+             and a["receiving_process_address"] == pair["reference_process_address"]
+             and b["receiving_process_address"] == pair["receiving_process_address"],
+             "every original/first/second process address and complete memoryview field is joined exactly")
     lifecycle = loaded["lifecycle_readback"].read(application / "public-lifecycle",
         collection["lifecycle"],*libraries,inspections,adapter["binary"],actual,inputs,builder,
         loaded["shared"],upstream,loaded)
@@ -78,7 +101,10 @@ def verify_collection(application,collection,cold,actual,reference_proof,inputs,
         actual_public_state_queries=sum(row["complete_native_callbacks"]["actual_state_events"]
                                         for row in captures),
         actual_operational_controls=39,actual_partial_context_failures=6,actual_constructor_controls=4,
-        original_reference_complete_and_unchanged=True,all_two_cold_public_raw_bytes_identical=True,
+        original_reference_complete_and_unchanged=True,all_two_cold_public_raw_bytes_identical=False,
+        complete_cross_cold_public_rows=cross_cold,
+        all_non_address_two_cold_public_fields_identical=True,
+        all_two_cold_process_local_memoryview_addresses_retained=True,
         real_host_C_API_transport_qualified_for_this_population=True,
         pure_HIA_CPython_frontend_qualified=False,
         actual_pickle_operational_controls=True,independent_Torch_pickle_reference_added=False,

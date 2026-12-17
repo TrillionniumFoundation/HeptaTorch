@@ -404,6 +404,11 @@ def check(upstream=None):
     protocol = module(HERE / "protocol.py",read(HERE / "protocol.py"),"device_objects_pure_request_shapes")
     controls = module(HERE / "controls.py",read(HERE / "controls.py"),"device_objects_original41_controls")
     parent = module(HERE / "parent.py",read(HERE / "parent.py"),"device_objects_receipt_only_parent")
+    object_rows = module(HERE / "object_rows.py",read(HERE / "object_rows.py"),
+                         "device_objects_complete_process_local_argument_controls")
+    argument_controls = object_rows.process_local_argument_controls()
+    need(argument_controls["actual_host_memoryviews"] == 3 and argument_controls["refused_mutations"] == 28,
+         "actual host pointer representations and every malformed argument field are checked")
     recipes_path = ROOT / "tests/device_value_reference_v1/cases.py"
     recipes = module(recipes_path,read(recipes_path),"device_objects_unchanged_all43688_recipes")
     rows,shapes = recipes.requests(),{}
@@ -507,6 +512,7 @@ def check(upstream=None):
         compared_CodeType_fields=list(CODE_FIELDS),complete_current_Python_census=parsed,
         current_Python_files=len(parsed),complete_frontend_contract=identity(read(HERE / "frontend-contract.json")),
         complete_request_shape_census=shapes,complete_parent_receipt_inverses=parent_proofs,
+        complete_process_local_argument_controls=argument_controls,
         complete_object_control_inverse=control,actual_export_arities=list(cases.ARITIES),
         complete_public_header_source=header_admission,
         actual_C11_CPP17_header_checks_per_compilation=16,planned_header_checked_compilations=4,
