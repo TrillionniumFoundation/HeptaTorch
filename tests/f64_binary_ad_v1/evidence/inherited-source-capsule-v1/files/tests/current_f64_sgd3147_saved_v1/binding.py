@@ -1,0 +1,17 @@
+"""Complete original3146 admission plus the explicit3147 eight-parent successor."""
+import json
+from pathlib import Path
+import derive
+ROOT_BEFORE=Path(__file__).resolve().parents[2]
+PRIOR=ROOT_BEFORE/"tests/current_f64_zero3146_sgd_saved_v1/binding.py"
+raw=PRIOR.read_bytes()
+derive.need(derive.pin(raw)=={"bytes":4213,"sha256":"296bc3908c353be3a4157751aa362fdc2884bb938f9048ae933de4c15c111172"},"entire frozen3146 binding wrapper")
+prior=dict(__name__="current3147_complete_previous_binding",__file__=str(Path(__file__).resolve()))
+exec(compile(raw,str(PRIOR),"exec",dont_inherit=True,optimize=0),prior)
+previous=prior["_effective"].encode()
+derive.need(derive.pin(previous)=={"bytes":7734,"sha256":"a0d0679e91a645b9cbffc38fb8f113fb7a3fc0b9c4862fc1241526312dff0025"},"entire original3146 effective admission")
+edits=json.loads("[[\"Explicit whole3146 seven-source composition\",\"Explicit whole3147 eight-source composition\",1],[\"SOURCE=\\\"f0b408a350fcf899dcc474a2efed52e7d9ea14a8da0a68d79b59b05d2ecb7824\\\"\",\"SOURCE=\\\"3fa8d7224fb9223b925b8fc4c35cac1fdf33bb5e93d69dfb169f5f6557b93ef0\\\"\",1],[\"PARENT=\\\"7c14a4703005a6500274744403f32a5b0a1ce976d3c7f9c92f2324477d842e6c\\\"\",\"PARENT=\\\"f0b408a350fcf899dcc474a2efed52e7d9ea14a8da0a68d79b59b05d2ecb7824\\\"\",1],[\"tools/current_runtime/current_f64_zero_grad_v1/compose.py\",\"tools/current_runtime/current_f64_sgd_nan_v1/compose.py\",1],[\"\\\"parent-source\\\",\\\"parent3131\\\"\",\"\\\"parent-source\\\",\\\"parent3143\\\",\\\"parent3131\\\"\",1],[\"heptatorch.current3146.complete-sgd-saved.source-lock.v1\",\"heptatorch.current3147.complete-sgd-saved.source-lock.v1\",1],[\"bytes=10296955\",\"bytes=10297811\",2],[\"report[\\\"functions\\\"]==3146\",\"report[\\\"functions\\\"]==3147\",1],[\"functions=3146\",\"functions=3147\",1],[\"zero_current_whole3146_composition\",\"nan_current_whole3147_composition\",1],[\"composer.compose(parent_source,PARENT3131,PARENT3125,CHAIN_PARENT,SAVED_DONOR,SEED_PARENT,BASE3112)\",\"composer.compose(parent_source,PARENT3143,PARENT3131,PARENT3125,CHAIN_PARENT,SAVED_DONOR,SEED_PARENT,BASE3112)\",1],[\"ACTUAL_AGGREGATE=args.aggregate,PARENT3131=args.parent3131\",\"ACTUAL_AGGREGATE=args.aggregate,PARENT3143=args.parent3143,PARENT3131=args.parent3131\",1],[\"explicit-seven-complete-sources\",\"explicit-eight-complete-sources\",1],[\"heptatorch.current3146.complete-sgd-saved.observed-paired-cold.v1\",\"heptatorch.current3147.complete-sgd-saved.observed-paired-cold.v1\",1],[\"first[\\\"functions\\\"]==3146\",\"first[\\\"functions\\\"]==3147\",1],[\"complete_current3146_paired_cold_admission\",\"complete_current3147_paired_cold_admission\",1],[\"Actual3146 full seven-input composition\",\"Actual3147 full eight-input composition\",1]]")
+_effective,proof=derive.apply(previous,edits,"whole3146-to3147 admission")
+derive.need(derive.pin(_effective.encode())=={"bytes":7782,"sha256":"307eeba7213789c302dfd9d165921336b53821eab8d8ba47f83ca71fe513f451"} and PRIOR.read_bytes()==raw,"complete inverse and unchanged previous source")
+BINDING_DERIVATION=dict(complete_previous_wrapper=derive.pin(raw),complete_previous_binding_inverse=prior["BINDING_DERIVATION"],complete_current_inverse=proof,reference_producer_physical_path_unchanged=True,all_original_numeric_Owner_and_resource_predicates_unchanged=True)
+exec(compile(_effective,str(PRIOR)+":complete3147-admission","exec",dont_inherit=True,optimize=0),globals())

@@ -1,0 +1,7 @@
+# Actual union source admission
+
+The sole source job `1a286452222-774e-35f0` completed with authoritative exit0, complete762-byte stdout and empty stderr. The new aggregate contains3167 functions and10,354,807 bytes, SHA256 `78da6325064c97f3626aafeb6baf564feae41c0ddfccdd348bf5bf4fd07d1e88`. All248 frozen producer files, thirteen physical parent/donor sources, original three complete composers, whole3152 inverse, call ABI, SSA, dependency DAG, inherited read-only selectors and eight genuine corrupted-source rejections passed. The complete original source proof remains at the recorded H path,16,507,924 bytes, SHA256 `08c2cc690569c5ee5cd7bc7328bb987ca77d00607375f64516b4260e03992170`; complete compressed-byte preservation is a subsequent step.
+
+The paired builder is a new exact16-edit whole3152 driver derivative with one explicit launcher execution handoff. Every original launcher inverse and all original compile, object, stream, process and paired inventory predicates remain in execution. Its complete source inverses compiled and ran under isolated Primary Python; no new cold or runtime result is claimed here.
+
+The inherited3150 retained96 result is88PASS/8FAIL. A signaling-parameter-NaN fix is being developed separately. The initial3152 empty-gradient48 observer also reported failures and is under raw Owner investigation. Neither result is converted into qualification for this union. New whole-image numerical validation remains required.
