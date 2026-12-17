@@ -1,0 +1,17 @@
+{
+  "host": "desktop",
+  "executable": "/usr/bin/python3",
+  "args": [
+    "-I",
+    "-S",
+    "-B",
+    "-"
+  ],
+  "cwd": "/tmp",
+  "stdin": "import hashlib,json,os,pathlib,stat\npaths=[\n\"/tmp/HeptaTorch-current3147-sgd-saved-native-v1\",\n\"/tmp/HeptaTorch-current3146-sgd-saved-whole-raw-replay-v1\",\n\"/tmp/HeptaTorch-current3146-whole-raw-replay-v1.py\"]\nmarkers=[x.encode() for x in paths]\ndef census():\n matches=[];denied=[];examined=0\n for p in sorted(pathlib.Path(\"/proc\").iterdir(),key=lambda x:x.name):\n  if not p.name.isdecimal() or int(p.name)==os.getpid():continue\n  try:\n   a=(p/\"stat\").read_bytes();cmd=(p/\"cmdline\").read_bytes();b=(p/\"stat\").read_bytes()\n  except (FileNotFoundError,ProcessLookupError):continue\n  except PermissionError:denied.append(int(p.name));continue\n  sa=a.rsplit(b\")\",1)[1].split()[19];sb=b.rsplit(b\")\",1)[1].split()[19]\n  if sa!=sb:continue\n  examined+=1\n  if any(x in cmd for x in markers):matches.append(dict(pid=int(p.name),start_ticks=int(sa),command=cmd.replace(b\"\\0\",b\" \").decode(errors=\"replace\"),command_sha256=hashlib.sha256(cmd).hexdigest()))\n return dict(examined=examined,matches=matches,permission_denied=denied)\ndef outputs():\n out=[]\n for s in paths:\n  p=pathlib.Path(s)\n  try:v=p.lstat()\n  except FileNotFoundError:out.append(dict(path=s,exists=False));continue\n  out.append(dict(path=s,exists=True,mode=stat.S_IMODE(v.st_mode),device=v.st_dev,inode=v.st_ino,bytes=v.st_size))\n return out\nbefore=outputs();first=census();second=census();after=outputs()\nresult=dict(schema=\"heptatorch.sgd56.future-fence-readonly-census.v1\",before=before,first=first,second=second,after=after,historical_execution_outcome=\"unknown\",no_workload_started=True,no_signals_sent=True)\nprint(json.dumps(result,sort_keys=True),flush=True)\nassert before==after and all(not x[\"exists\"] for x in before),\"existing output retained; do not start replacement\"\nassert not first[\"matches\"] and not second[\"matches\"] and not first[\"permission_denied\"] and not second[\"permission_denied\"],\"complete current quiescence not established\"\n",
+  "idempotency_key": "heptatorch-sgd56-fenced2fcd2fbc-readonly-census-v1",
+  "cpu_quota_percent": 50,
+  "memory_max_bytes": 134217728,
+  "nice": 15,
+  "timeout_seconds": 60
+}
