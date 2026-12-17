@@ -1,0 +1,7 @@
+# Original fixed344 complete57 reference
+
+The 16 complete Git base64 parts encode the original 6,148,336-byte archive, SHA-256 `74a86ebdd3502c3b19f688d6e8da15a49f52dd76fc34f9480732488f6661d5ec`. The archive retains all 57 original files, 36,994,010 bytes, and their modes. The original actual344 execution, PID 2018072, has 320 supported Torch observations and 24 shape/dtype exceptions. The original eleven provenance checks and complete 17,467-file / 12,567-member before/after custody are preserved. No new Torch reference was run during transport.
+
+All 137 source transport pieces were independently validated and the complete original compressed archive hash was rechecked. The original restore implementation then restored all57 files on the cloud host, reread every byte and mode, and observed zero attempts to read original /data paths. Its raw authority and the later strict352 comparison are saved in the separate complete41 Library packet. `restore.py` is a new Git-part transport entry; its execution is not claimed by this source publication. It retains the original restore body and rejects any part, archive, manifest, mode, census, or original-source discrepancy.
+
+Run `python3 -I -S -B restore.py --output /a/fresh/directory` after a complete Git checkout. The reader starts no child process and imports no Torch. It records a new independent restore proof, without changing any original execution identity or result.
