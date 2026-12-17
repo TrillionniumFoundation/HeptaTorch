@@ -24,7 +24,7 @@ CONSUMER = 'e111aaffbe5df4060ab6330ee0f65aad9531015bdeb956f1e15526e68e5516c0'
 WATCH_PROFILE = 'bde1b00c10c9158ea298a77442df413f636672e56d300935a1632298be029528'
 PROCESS_IDENTITY = 'e7bcf597971aed6fb788a210c21acbc016ea07815ecd649a9fe0bb39a747a81b'
 PROCESS_JOIN = '4c05ab4e1dac06893772c3df2f8fec3b60e5c22b09096c8cc79969fdc1426a0e'
-PREPARER = '1360a0fb041a6f3269bac001f6e0c4481635db2fef599260d01ffebe05b047c0'
+PREPARER = '1df469cca7079dae84511cca9e9729bcd22afa7502996aab21ff975a58c79d43'
 CASES = {
     'r4': ['entry_guards_and_relative_tokens', 'saved_scalar_and_temporary_lifetime',
            'result_allocation_oom_recovery'],

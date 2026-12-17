@@ -167,6 +167,30 @@ def prepare(admission_path, admission_sha, seed_manifest_path, seed_manifest_sha
     need(len(derived) == 206 and len(records["files"]) == 51
          and sum(derived[name] == originals[name] for name in originals) == 155,
          "all206 complete inverses and every unchanged155 file")
+    # The frozen original control composer deliberately replaces one historical
+    # import entry and separately retains its complete original module. Consume
+    # that full explicit proof before applying the same original composition.
+    control_proof = json.loads(inputs.bind(stage / "control-source-derivations.json"))
+    compatibility = control_proof["compatibility_entry"]
+    compatibility_relative = "tools/current_runtime/canonical933_admission/runtime.py"
+    retained_relative = "tools/current_runtime/successor_admission/compatibility_original_runtime.py"
+    compatibility_original = seed[compatibility_relative]
+    compatibility_entry = seed["tools/current_runtime/successor_admission/compatibility_entry.py"]
+    need(inputs.bind(stage / "candidate" / retained_relative) == compatibility_original
+         and inputs.bind(stage / "candidate" / compatibility_relative) == compatibility_entry,
+         "whole original module and explicit compatibility entry are both retained byte for byte")
+    expected_compatibility = dict(schema="heptatorch.successor.explicit-runtime-entry-replacement.v1",
+        actual_entry_relative=compatibility_relative, actual_entry_sha256=sha(compatibility_entry),
+        actual_entry_bytes=len(compatibility_entry), retained_original_relative=retained_relative,
+        original_source_sha256=sha(compatibility_original), original_source_bytes=len(compatibility_original),
+        complete_forward_input_sha256=sha(compatibility_original),
+        complete_forward_output_sha256=sha(compatibility_entry),
+        complete_inverse_input_sha256=sha(compatibility_entry),
+        complete_inverse_output_sha256=sha(compatibility_original),
+        entire_module_replacement_explicit=True, original_runtime_functions_claimed_unchanged=False,
+        historical_profile_or_native_identity_reused=False, numerical_qualification_transferred=False)
+    need(compatibility == expected_compatibility, "every original explicit entry inverse field")
+    fresh_helper_inputs = {}
     candidate = output / "candidate"
     candidate.mkdir()
     for relative, raw in seed.items():
@@ -181,9 +205,16 @@ def prepare(admission_path, admission_sha, seed_manifest_path, seed_manifest_sha
         raw = inputs.bind(path)
         destination = candidate / relative
         if destination.exists():
-            need(destination.read_bytes() == raw, "existing seed and fresh complete helper agree")
+            if relative == compatibility_relative:
+                need(destination.read_bytes() == compatibility_original and raw == compatibility_entry,
+                     "only the complete explicitly proven historical import entry is replaced")
+                destination.unlink()
+                write(destination, raw, stat.S_IMODE(path.stat().st_mode))
+            else:
+                need(destination.read_bytes() == raw, "existing seed and fresh complete helper agree: " + relative)
         else:
             write(destination, raw, stat.S_IMODE(path.stat().st_mode))
+        fresh_helper_inputs[relative] = sha(raw)
     for relative, raw in derived.items():
         write(candidate / relative, raw, seed_manifest["files"][relative]["mode"])
     legacy = ROOT / "tools/current_runtime/successor_admission"
@@ -236,6 +267,7 @@ def prepare(admission_path, admission_sha, seed_manifest_path, seed_manifest_sha
     # independently checked by the unchanged original resource qualifier.
     observer_pins = json.loads(inputs.bind(legacy / "frozen-observer-inputs.json"))
     helpers = dict(observer_pins)
+    helpers.update(fresh_helper_inputs)
     for path in sorted((candidate / "tools/current_runtime/successor_image16_v1").rglob("*")):
         if path.is_file():
             helpers[path.relative_to(candidate).as_posix()] = sha(path.read_bytes())
@@ -285,7 +317,8 @@ def prepare(admission_path, admission_sha, seed_manifest_path, seed_manifest_sha
         original_reference_members=reference_members, complete206_source_stages=stages,
         runtime_derivation=runtime_inverse, command_derivation=command_inverse,
         parameter_derivation=policy_inverse, FE_derivation=fe_inverse,
-        entire_actual_source_inverse=inverse, all_inputs_unchanged=True, inputs=inputs.records,
+        entire_actual_source_inverse=inverse, original_explicit_compatibility_entry=compatibility,
+        complete_fresh_helper_inputs=fresh_helper_inputs, all_inputs_unchanged=True, inputs=inputs.records,
         actual_numerical_execution_performed=False, original7_qualified=False,
         complete_independent_native_process_capture_prepared=True,
         complete_case_and_original_process_population_join_prepared=True,
