@@ -1,0 +1,16 @@
+{
+  "host": "desktop",
+  "executable": "/usr/bin/python3",
+  "args": [
+    "-I",
+    "-S",
+    "-B",
+    "-c",
+    "import hashlib,json,os,time\nfrom pathlib import Path\nROOT=Path('/tmp/heptatorch-original131-git-readonly-progress-c10d-v1')\nROOT.mkdir(exist_ok=False)\ntodo=[3646908];rows=[];seen=set()\nwhile todo:\n    pid=todo.pop(0)\n    if pid in seen:continue\n    if len(seen)>=128:raise RuntimeError('bounded original job process tree')\n    seen.add(pid);base=Path('/proc')/str(pid)\n    try:\n        before=(base/'stat').read_text()\n        status=(base/'status').read_text()\n        children=(base/'task'/str(pid)/'children').read_text()\n        wchan=(base/'wchan').read_text()\n        after=(base/'stat').read_text()\n        a=before.rsplit(')',1)[1].split();b=after.rsplit(')',1)[1].split()\n        if a[19]!=b[19]:raise RuntimeError('process identity changed')\n        row=dict(pid=pid,start_ticks=int(a[19]),state=a[0],parent_pid=int(a[1]),\n          user_ticks=int(a[11]),system_ticks=int(a[12]),wchan=wchan,\n          children=[int(x)for x in children.split()],raw_stat_before=before,raw_stat_after=after,\n          memory=[x for x in status.splitlines()if x.startswith(('VmPeak:','VmSize:','VmRSS:','Threads:'))])\n        todo.extend(row['children']);rows.append(row)\n    except FileNotFoundError:rows.append(dict(pid=pid,disappeared_during_read=True))\nvalue=dict(scope='read only original Git preservation job process tree; no argv/environment/credentials read',\n  root_pid=3646908,clock_ticks=os.sysconf('SC_CLK_TCK'),uptime=Path('/proc/uptime').read_text(),processes=rows,\n  numerical_executed=False,git_push_restarted=False,signals_sent=False)\nraw=(json.dumps(value,sort_keys=True,indent=2)+'\\n').encode()\nwith (ROOT/'report.json').open('xb')as f:f.write(raw);f.flush();os.fsync(f.fileno())\nprint(json.dumps(value,sort_keys=True))\n"
+  ],
+  "cwd": "/tmp",
+  "idempotency_key": "heptatorch-original131-git-readonly-progress-c10d-v1",
+  "cpu_quota_percent": 100,
+  "memory_max_bytes": 134217728,
+  "timeout_seconds": 45
+}
