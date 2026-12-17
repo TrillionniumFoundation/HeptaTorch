@@ -1,0 +1,7 @@
+# Exact common2764 hosted custody after the platform reset
+
+The eight original artifact ZIPs and eight complete independent Library readback proofs were actually saved. The whole original reader also actually checked all 55,312 PAX entries, 48,705 files and 2,692,932,527 bytes in 32.650324603 seconds, with exit zero, empty stderr and both EOF streams. Its complete 15-member audit ZIP was saved before the reset; exact returned Library objects are in observed-after-reset.json.
+
+The platform then removed the primary workspace, /tmp and /dev/shm data. This checkpoint does not claim those local files still exist. The last concentrated small-index save returned an execution error and no success receipt; its old hash is an observation, not a claim of durable storage. The interrupted part02 payload and final local duplicate-retirement receipt were not separately saved before the reset. The original eight immutable ZIP objects remain recoverable from Library.
+
+These scripts are the exact transport-stage source records. The second selective extraction draft was only syntax checked and never executed. No new native or Torch work occurs here. The complete 37-stage semantic report join and extraction of the fixed wheel are still pending. Rolling recovery must declare its own actual per-object lifecycle checks and cannot claim to have reexecuted the historical all-files-at-once input predicate.
