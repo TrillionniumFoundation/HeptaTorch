@@ -1,0 +1,13 @@
+# Original current35 and live32 process identities
+
+This helper observes each actual native Popen return through a temporary copy of the original subprocess module. It records the independently read /proc PID and birth tick while the original child is alive, returns the same Popen object, and leaves the original class methods, requests, response handling, Owner assertions, close methods, and cleanup ownership intact.
+
+The two entry points are bind_current35(scope, observer_module=..., trace_directory=..., capture_directory=..., binary=..., expected_image_sha256=..., source_paths=...) and bind_live32(scope, audit=..., capture_basis=..., capture_directory=..., binary=..., expected_image_sha256=...). Call them after the original observer installation and before original cases begin. Call finish(original_report_path, population_report_path) after all original cleanup and reports, or abort(error) on failure. readback_population independently reconstructs the complete identity and wire population.
+
+Current35 binds its actual HTOWNR01 / HTORCH03 overlay and original final opcode 54. Live32 binds its original CapturedNative / ProcessTap / StdinTap / OSTap chain and original final opcode 53, including the existing refusal and partial-response populations. Repeated identical requests remain repeated observations. The pure reader requires the complete original successful reports, full source identities, every original wire byte, normal close outcomes, and an exact constructor-to-case-to-capture population.
+
+The helper rejects incomplete captures, retries, extra child directories, symlinks, changed executable/source files, altered loaded code/defaults/properties, and Boolean substitutions for integer counters. The loaded-code comparison excludes only source debug locations; executable instructions, constants, names, and exception tables remain bound. The individual AST compilation context used by the original current35 observer is reproduced exactly.
+
+The controls in this directory execute two ordinary /usr/bin/cat children through the original constructor and close implementations. Their complete-wire case fixtures are explicitly synthetic. They establish source, process identity, and refusal behavior only: they execute no HIA binary and no Torch process and do not qualify original35, original32, or full PyTorch compatibility.
+
+Earlier local control observations survived in tool output, but their temporary raw files were lost in a RAM filesystem reset. The accompanying new control report has a distinct execution root and full raw evidence; it does not stand in for those lost raw files. The later launcher adapter and original numerical runs remain separate gates.
