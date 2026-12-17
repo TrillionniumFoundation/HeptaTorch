@@ -1,8 +1,9 @@
 """Admit actual successor constructor bodies without a historical build object.
 
-All27 original constructor/helper/ViewInfo bodies remain byte-identical to the
-physically recovered canonical800 source. The original three reverse edits are
-executed by an explicitly derived, physically bound source-only entry.
+Twenty-four complete constructor/helper bodies remain byte-identical to the
+recovered canonical800 source. Three changed bodies have an explicit original35
+source-domain proof. The original three reverse edits still execute unchanged
+on recovered canonical800 bytes before actual constructor pins are returned.
 """
 import ast
 import hashlib
@@ -108,8 +109,17 @@ def checked_transition(build, bodies, published_pins, constructor_names,
     published_raw = inputs.bind(published_path, helper.PROFILE_SHA)
     need(len(published_raw) == data["profile"]["bytes"], "all original published profile bytes")
     published = json.loads(published_raw)
-    selected = helper.semantic_domain(actual, historical, published_pins,
-                                      constructor_names, published, data)
+    domain_path = HERE / "constructor_domain.py"
+    domain = load(domain_path, inputs.bind(domain_path), "successor_actual_constructor_domain")
+    pins_path = HERE / "constructor-domain-pins.json"
+    inputs.bind(pins_path, domain.PINS_SHA)
+    partition_path = repository / "tools/current_runtime/successor_image16_v1/fe_partition.py"
+    guard_path = repository / "tools/current_runtime/successor_image16_v1/bounded_guard.py"
+    inputs.bind(partition_path, domain.PARTITION_SHA)
+    inputs.bind(guard_path, "573f3c072748c244a7217ec8046f94af053c85dd3b582f2c03199ca6510006e6")
+    selected, actual_domain = domain.semantic_domain(
+        actual, historical, published_pins, constructor_names, published, data,
+        pins_path=pins_path, partition_path=partition_path, guard_path=guard_path)
     original_transition_path = repository / data["transition"]["relative"]
     transition_raw = inputs.bind(original_transition_path, TRANSITION)
     need(len(transition_raw) == data["transition"]["bytes"], "complete original transition source")
@@ -134,8 +144,12 @@ def checked_transition(build, bodies, published_pins, constructor_names,
          and old_proof["constructor_reverse_edits"] == data["required_reverse_edits"]
          and old_proof["observed_helper_pins"] == data["expected_helpers"]
          and old_proof["previously_qualified_runtime_result_transferred"] is False
-         and pins == {name:sha(actual[name]) for name in constructor_names},
-         "all three complete source inverses yield the actual successor constructor pins")
+         and pins == {name:sha(historical[name]) for name in constructor_names},
+         "all three unchanged source inverses yield the recovered canonical constructor pins")
+    historical_constructor_pins = dict(pins)
+    pins = {name:selected[name] for name in constructor_names}
+    need(pins == {name:sha(actual[name]) for name in constructor_names},
+         "actual constructor pins follow the explicit complete source-domain proof")
     proof = dict(old_proof)
     proof.update(schema="heptatorch.successor.original35-constructor-source-proof.v1",
         actual_build_sha256=profile["build_sha256"], actual_source_sha256=profile["source_sha256"],
@@ -143,7 +157,13 @@ def checked_transition(build, bodies, published_pins, constructor_names,
         actual_units=profile["units"], actual_build_directory=str(directory),
         historical_subject="recovered canonical800 source only; no historical build object supplied",
         historical_source_sha256=CANONICAL, historical_build_object_supplied=False,
-        complete_actual_source_inverse=inverse, unchanged_actual_and_recovered_body_sha256=selected,
+        complete_actual_source_inverse=inverse,
+        unchanged_actual_and_recovered_body_sha256={name:selected[name] for name in selected
+                                                   if name not in domain.CHANGED},
+        actual_selected_function_pins=selected,
+        historical_selected_function_pins={name:sha(historical[name]) for name in selected},
+        historical_constructor_pins=historical_constructor_pins,
+        actual_constructor_domain=actual_domain,
         selected_whole_bodies=27, original_transition_helper_sha256=TRANSITION,
         original_profile_sha256=helper.PROFILE_SHA, source_only_reader_derivation=derivation,
         source_only_reader_path=str(path), source_only_reader_sha256=sha(source_raw),
