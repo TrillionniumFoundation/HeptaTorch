@@ -1,0 +1,9 @@
+# Independent hosted HIA linker execution
+
+[Run 50105385902](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/50105385902) completed successfully at `0cb1a9424f9b1efc536dcd2d622d5deaed011ebf` (attempt 1). The committed runner `38ab74bf...` actually executed four new HIA compiler/linker processes and six complete exact-request comparisons. The bootstrap compiler and bridge were explicit retained inputs.
+
+Every comparison used the same 13,600,076-byte request (`ecf7e123...`) and returned the same 10,674,176-byte output (`b9c2471f...`) within the original 30-second deadline. The hosted parent median was 8.486316358 seconds and candidate median was 5.027529635 seconds (ratio 1.687969435). These are measurements of this hosted execution only.
+
+The official complete artifact contains 153 regular files and 191,941,543 original bytes, including exact inputs, HIA sources, native images, process birth records, actual executable bytes, requests, outputs, terminal records and original custody ledgers. Its complete 36,417,610-byte ZIP is retained in Library under the identity in `completion.json`. All members and their original custody entries were read and the ten native process records joined before the upload. The execution worker disconnected after successful Library creation; post-upload file metadata/readback and preservation of the independent reader's local report are pending. This interruption does not change the successful official run or replace missing reader output with reconstructed execution evidence.
+
+`job.log` is the complete unmodified official job log. The original Actions jobs and artifact metadata are retained alongside the Library creation receipt. This run does not claim an original96 or original816 rerun, bootstrap compiler rebuild, application execution or full PyTorch qualification.
