@@ -24,16 +24,16 @@ PINS = {
     "sha256": "42f2e8f773ee6d204fad640d6b8d88e95ffb54ab0159969aa3b957c04274631f"
   },
   "tools/public_layout_memory_format_v1/serialization.py": {
-    "bytes": 8583,
-    "sha256": "dbcb510896e335efd8a64db15ccce9030481122011b4194732d3ff1f7dedf06b"
+    "bytes": 14037,
+    "sha256": "d86e7d9221d659a53d484b28b03210bc46239e6a425fc5a8c8623a3f9c35b609"
   },
   "tools/public_layout_memory_format_v1/contract.json": {
     "bytes": 9334,
     "sha256": "024eff7f037e9da94cd29994658241637ed4b990d0563a192aeebea384314b9c"
   },
   "tools/public_layout_memory_format_v1/source-edits.json": {
-    "bytes": 357118,
-    "sha256": "a0ac7dc7d1674e49cf68319e81e6b6f3c25a93c9be36dd878f39149299a5fab0"
+    "bytes": 488853,
+    "sha256": "73e3a3a121365cebc3b98fb97c2622c069a8de7bbe785681e3a115d654a65a38"
   },
   "tests/public_layout_memory_format_v1/host_adapter.py": {
     "bytes": 8153,
@@ -48,12 +48,12 @@ PINS = {
     "sha256": "8f9164d0e5aace1966f7e8489f7a76cb95bc6843447e01aab7b69dea725459cb"
   },
   "tests/public_layout_memory_format_v1/ownership.py": {
-    "bytes": 21701,
-    "sha256": "5b73ad5c1863fca925af593d845b1c6aced6bd70a83a8ce208457adc0c783a24"
+    "bytes": 22073,
+    "sha256": "99fe4f2b966bfe1e0415c97d4dfa5921a0596ae1739ec3b05d5f1d7c32b15400"
   },
   "tests/public_layout_memory_format_v1/capture.py": {
-    "bytes": 20885,
-    "sha256": "020ed67a7f9047dfec947d4b0d46f5ed22a8e8bf5b9b6e2f88cc4d10a1df6e5f"
+    "bytes": 21307,
+    "sha256": "02840442c21aa53fdc3c13b121020473006c2a0f5e1fa3c160dd87247cdcd415"
   },
   "tests/public_layout_memory_format_v1/rows.py": {
     "bytes": 29005,
@@ -68,12 +68,12 @@ PINS = {
     "sha256": "1e2876bda6faa0569c01ffa8021a38eec303a31d19e72320c9c083c6d5e53639"
   },
   "tests/public_layout_memory_format_v1/readback.py": {
-    "bytes": 16517,
-    "sha256": "4013b66b4cb5d7b7e0a44d29aa50229db00bb2da8e4dd562fbdf1f866a45e956"
+    "bytes": 23371,
+    "sha256": "c869febc8eca7fe4fc7e795c4feaeaf4d0aba36deb9b48d5f5c7ab4256e52631"
   },
   "tests/public_layout_memory_format_v1/run.py": {
-    "bytes": 26097,
-    "sha256": "f956a40e609e63082cc3e7b0e9cd95b6f03926d2d3f176094d323a728613ef02"
+    "bytes": 26913,
+    "sha256": "a9b0fe6dc7a7e19e39cafdaf0a8d2bbff6d04fdd98ec20f8894d542c04508221"
   },
   "tests/layout_memory_format_qualification_v1/check.py": {
     "bytes": 20086,
@@ -96,8 +96,8 @@ PINS = {
     "sha256": "318e8ede80acd4f0b21f59363df354d283b464d917c4032c70bb5eb036bf74e4"
   },
   "tools/public_layout_memory_format_v1/README.md": {
-    "bytes": 12134,
-    "sha256": "a6e34b101dc5c86492822be5ddce7fc9037f43a19f3c88c28cfd237d8e6876fe"
+    "bytes": 16491,
+    "sha256": "b12d7a25604b693576e7b39e42893f1937323cd257091b5d2448a33f7e2e8482"
   },
   "tests/public_layout_memory_format_v1/parent_readback.py": {
     "bytes": 20734,
@@ -108,8 +108,12 @@ PINS = {
     "sha256": "9992e8e3bc6a29eabed2e25f84005254a9ec87fad73c86cf527a5b781faa3642"
   },
   "tests/public_layout_memory_format_v1/fresh-parent-driver-edits.json": {
-    "bytes": 31285,
-    "sha256": "c1dd05a255523b23d9758f9aa0246ea8d9bf57bb2dd260f7a2ef2b756764f0d9"
+    "bytes": 32630,
+    "sha256": "a7dd32b51168cfb92e9314e9e73b357a94b438f4f89cca243f2281b377512047"
+  },
+  "tools/public_layout_memory_format_v1/pickle-global-source.json": {
+    "bytes": 419523,
+    "sha256": "2902fa8fc0e8c10af50f4b9614ec34629977e9be94ec91d5b751a7b346778e25"
   }
 }
 
@@ -311,6 +315,62 @@ def case_labels(capture_raw, bridge_raw, request_indices):
         capture_executed=False, extension_or_native_or_Torch_executed=False)
 
 
+def json_object_key_controls(driver_raw, partition):
+    """Check complete saved/live equality using the actual driver's pure helper."""
+    need(type(partition) is dict and list(partition) == list(range(7043))
+         and set(partition.values()) == {"object", "factory-open"},
+         "the whole unchanged7043 input-only partition is used for persistence controls")
+    tree = ast.parse(driver_raw)
+    selected = [node for node in tree.body if isinstance(node, ast.FunctionDef)
+                and node.name in ("need", "same")]
+    need(len(selected) == 2 and {node.name for node in selected} == {"need", "same"},
+         "exactly the actual current complete equality helper and its original failure helper")
+    namespace = {"json": json}
+    exec(compile(ast.Module(body=selected, type_ignores=[]),
+                 str(HERE / "run.py"), "exec", dont_inherit=True, optimize=0), namespace)
+    same = namespace["same"]
+    saved = json.loads(json.dumps(partition, sort_keys=True, separators=(",", ":"), allow_nan=False))
+    need(json.dumps(partition, sort_keys=True) != json.dumps(saved, sort_keys=True),
+         "the complete real numeric-key population exposes the original saved/live sort mismatch")
+    before = json.dumps(partition, sort_keys=True, separators=(",", ":"), allow_nan=False)
+    whole = {"partition": partition, "nested": [{"value": 18446744073709551615,
+              "order": [False, 1, "1", None]}, {"01": "ordinary-text", 1: "integer-key"}]}
+    # The nested mixed-key dictionary is serialized only after independent
+    # ordinary JSON conversion; sort_keys cannot order str and int together.
+    need(same(partition, saved), "all7043 saved keys compare without changing a single value")
+    need(same(whole, json.loads(json.dumps(whole, separators=(",", ":"), allow_nan=False))),
+         "complete nested values retain exact u64, Boolean, text, null and array order")
+    changed = dict(saved)
+    changed["7042"] = "factory-open" if saved["7042"] == "object" else "object"
+    negative_pairs = (
+        (partition, changed),
+        ({"items": [1, 2]}, {"items": [2, 1]}),
+        ({"01": "ordinary-text"}, {1: "ordinary-text"}),
+        ({"value": True}, {"value": 1}),
+        ({"value": 1}, {"value": "1"}),
+        ({"value": 1}, {"value": 1.0}),
+        ({"value": None}, {}),
+    )
+    need(all(not same(left, right) for left, right in negative_pairs),
+         "every complete value/type/key-presence/order difference remains a refusal")
+    refused = 0
+    for value in ({1: "x", "1": "x"}, {True: "x"}, {1.5: "x"}):
+        try:
+            same(value, value)
+        except ValueError:
+            refused += 1
+        else:
+            need(False, "ambiguous or noninteger JSON keys must be refused")
+    need(refused == 3 and before == json.dumps(partition, sort_keys=True,
+         separators=(",", ":"), allow_nan=False),
+         "all collision/noninteger controls refuse and the complete original partition is unchanged")
+    return dict(complete_driver_source=identity(driver_raw),
+        complete_partition_entries=7043, complete_roundtrip_controls=2,
+        full_value_difference_controls=len(negative_pairs), refused_key_controls=refused,
+        original_complete_partition_unchanged=True, array_order_preserved=True,
+        original_comparator_changed=False, actual_object_or_reference_executed=False)
+
+
 def self_binding_source(raw, contract):
     """Admit the actual producer's whole initializer identity before expensive native work."""
     tree = ast.parse(raw)
@@ -338,6 +398,168 @@ def self_binding_source(raw, contract):
                 complete_reference_contract_sha256=hashlib.sha256(
                     canonical(contract).encode("utf-8")).hexdigest(),
                 runtime_reader_changed=False, native_or_Torch_executed=False)
+
+
+def pickle_global_source(raw, document, serialization, readback, get):
+    """Admit complete upstream global-resolution sources and the real scope implementation."""
+    need(document["schema"] == "heptatorch.public-layout-memory-format.pickle-global-source.v1"
+         and document["source_only"] is True
+         and document["explanation_CPython_tag_is_not_claimed_to_be_the_live_host_source_identity"] is True
+         and document["comparator_unchanged"] is True
+         and document["observed_bytes_or_error_literals_used_as_candidate_results"] is False,
+         "complete source rationale cannot substitute expected pickle data or live host qualification")
+    sources = document["fixed_upstream"]
+    required = [
+        ("pytorch/pytorch", "31a77fc9c0a7c6fff15a1ff58c743f53b1a9d457", "torch/_utils.py"),
+        ("pytorch/pytorch", "d0f2af8b66b20da4baa50644c0cd3f887a2eae2e", "torch/_utils.py"),
+        ("python/cpython", "v3.12.3", "Modules/_pickle.c"),
+        ("python/cpython", "v3.12.3", "Lib/importlib/_bootstrap.py")]
+    need([(row["repository"], row["ref"], row["path"]) for row in sources] == required
+         and all(identity(row["complete_source"].encode("utf-8")) == row["source"] for row in sources)
+         and sources[0]["complete_source"] == sources[1]["complete_source"],
+         "all four complete independently retrieved primary files and both frozen Torch commits")
+    wheel_row, bundle_row = document["official_wheel_manifest"], document["complete_initializer_source"]
+    wheel = json.loads(get(ROOT / wheel_row["path"],
+                           {key: wheel_row[key] for key in ("bytes", "sha256")}))
+    bundle = json.loads(get(ROOT / bundle_row["path"],
+                            {key: bundle_row[key] for key in ("bytes", "sha256")}))
+    init = bundle["whole_source_texts"]["torch/__init__.py"]
+    utils = sources[1]["complete_source"]
+    expected = document["actual_private_torch_sources"]
+    need(set(expected) == {"torch/__init__.py", "torch/_utils.py"}
+         and expected["torch/__init__.py"] == identity(init.encode("utf-8"))
+         and expected["torch/_utils.py"] == identity(utils.encode("utf-8"))
+         and all(wheel["members"][path]["kind"] == "file"
+                 and {key: wheel["members"][path][key] for key in ("bytes", "sha256")} == fact
+                 for path, fact in expected.items()),
+         "complete fixed source bodies equal each complete installed official wheel member")
+    tree = ast.parse(raw)
+    declarations = {node.targets[0].id: ast.literal_eval(node.value)
+        for node in tree.body if isinstance(node, ast.Assign) and len(node.targets) == 1
+        and isinstance(node.targets[0], ast.Name)
+        and node.targets[0].id in ("_GLOBAL_SOURCE_PINS", "_MODULE_SCOPE_ORDER")}
+    order = ["torch._utils", "torch.serialization", "torch"]
+    need(declarations == {
+             "_GLOBAL_SOURCE_PINS": {Path(path).name: fact for path, fact in expected.items()},
+             "_MODULE_SCOPE_ORDER": tuple(order)}
+         and serialization._GLOBAL_SOURCE_PINS == declarations["_GLOBAL_SOURCE_PINS"]
+         and serialization._MODULE_SCOPE_ORDER == tuple(order)
+         and document["bounded_import_completion_order"] == order,
+         "the actual loaded producer reads exactly the declared full private sources and lookup order")
+    initial = ast.parse(init).body
+    locations = {}
+    for name in ("torch._utils", "torch.serialization"):
+        found = [node for node in initial if isinstance(node, ast.ImportFrom) and node.module == name]
+        need(len(found) == 1, "one complete actual top-level import of "+name)
+        locations[name] = found[0].lineno
+    def root_import(body):
+        found = [node for node in body if isinstance(node, ast.Import)
+                 and any(alias.name == "torch" and alias.asname is None for alias in node.names)]
+        need(len(found) == 1, "one complete real top-level import torch binding")
+        return found[0].lineno
+    locations["torch"] = root_import(initial)
+    utils_line = root_import(ast.parse(utils).body)
+    need(locations["torch._utils"] < locations["torch.serialization"] < locations["torch"],
+         "the original initializer imports both support modules before its own final completion")
+    bootstrap = sources[3]["complete_source"].encode("utf-8")
+    load_body = python_definitions(bootstrap)["_load_unlocked"]
+    need(load_body.count(b"module = sys.modules.pop(spec.name)\n        sys.modules[spec.name] = module") == 1
+         and sources[2]["complete_source"].count(
+             "while (PyDict_Next(modules, &i, &module_name, &module))") == 1,
+         "complete official explanatory loader moves the root to the end and pickle searches insertion order")
+    before = tuple(sys.modules.items())
+    need(not any(name == "torch" or name.startswith("torch.") for name, _ in before),
+         "ordinary source-scope controls start without a loaded Torch module")
+    # These are ordinary ModuleType association controls. No C adapter, native
+    # value object, pickle operation, upstream module or reference is executed.
+    class SourceScopeLayout:
+        pass
+    def context():
+        namespace = types.ModuleType("torch")
+        namespace.layout = SourceScopeLayout
+        namespace.torch = namespace
+        namespace._utils = types.ModuleType("torch._utils")
+        namespace._utils.torch = namespace
+        namespace.serialization = types.ModuleType("torch.serialization")
+        namespace.serialization.__dict__["torch"] = namespace
+        code = compile("def _get_layout(name):\n    return torch\n",
+                       "<source-scope-association>", "exec", dont_inherit=True, optimize=0)
+        selected = [value for value in code.co_consts if isinstance(value, types.CodeType)]
+        need(len(selected) == 1, "one dummy association control callable, never an original getter substitute")
+        namespace.serialization._get_layout = types.FunctionType(selected[0],
+            namespace.serialization.__dict__, "_get_layout")
+        namespace._layout_reduce = lambda value: value
+        namespace._value_adapter = types.SimpleNamespace(values=lambda owner: ())
+        namespace._serialization_scope_custody = []
+        return namespace
+    first, second = context(), context()
+    with serialization.installed(first):
+        need(sys.modules["torch"] is first and sys.modules["torch._utils"].torch is first,
+             "the actual whole scope installs the first ordinary module graph")
+        with serialization.installed(second):
+            need(sys.modules["torch"] is second and sys.modules["torch._utils"].torch is second,
+                 "the actual whole nested scope installs the second ordinary graph")
+        need(sys.modules["torch"] is first and sys.modules["torch._utils"].torch is first,
+             "the actual whole nested finally restores the first complete graph")
+    marker = RuntimeError("original module-scope source-control exception")
+    try:
+        with serialization.installed(first):
+            raise marker
+    except RuntimeError as error:
+        need(error is marker, "the actual finally preserves the exact original exception")
+    else:
+        need(False, "the original exception must propagate through the actual contextmanager")
+    after = tuple(sys.modules.items())
+    need(len(after) == len(before) and all(a == b and x is y
+             for (a, x), (b, y) in zip(before, after)),
+         "source controls restore every original sys.modules key, value and position")
+    first_proof = readback.module_scope_custody(first._serialization_scope_custody, [False, True])
+    second_proof = readback.module_scope_custody(second._serialization_scope_custody, [False])
+    # Independent corruptions of complete saved ordinary association data must
+    # fail the actual full pure helper; no callback address is dereferenced.
+    original = first._serialization_scope_custody[0]
+    mutations = []
+    def damaged():
+        return json.loads(json.dumps(original, sort_keys=True, separators=(",", ":"), allow_nan=False))
+    row = damaged()
+    row["complete_installed"][-1], row["complete_installed"][-2] = (
+        row["complete_installed"][-2], row["complete_installed"][-1])
+    mutations.append(row)
+    row = damaged()
+    row["scope_module_identities"]["torch._utils"] = row["scope_module_identities"]["torch"]
+    mutations.append(row)
+    row = damaged()
+    row["complete_after"][0]["object_identity"] += 1
+    mutations.append(row)
+    row = damaged()
+    row["complete_after"].append(row["complete_installed"][-1])
+    row["ordinary_modules_added_during_body"].append("torch")
+    mutations.append(row)
+    row = damaged()
+    row["restored_reducer_identity"] = row["scope_reducer_identity"]
+    mutations.append(row)
+    row = damaged()
+    row["complete_before"].append(row["complete_before"][0])
+    mutations.append(row)
+    refused = 0
+    for row in mutations:
+        try:
+            readback.module_scope_custody([row], [False])
+        except ValueError:
+            refused += 1
+        else:
+            need(False, "every complete order/identity/escape/reducer/duplicate corruption must be refused")
+    need(refused == 6, "all six independent module-custody negative controls refused")
+    return dict(complete_current_serialization_source=identity(raw),
+        whole_upstream_sources=[{key: row[key] for key in ("repository", "ref", "path", "blob", "source")}
+                                for row in sources],
+        complete_official_wheel_sources=expected, actual_top_level_import_lines=locations,
+        actual_utils_torch_import_line=utils_line, source_scope_contexts=2,
+        nested_and_exceptional_scopes=first_proof["actual_scope_count"]+second_proof["actual_scope_count"],
+        complete_module_custody_controls=6, all_before_after_module_entries_restored=True,
+        complete_original_pickle_implementation_replaced=False,
+        candidate_extension_or_native_or_Torch_executed=False,
+        source_association_controls_do_not_claim_actual_object_qualification=True)
 
 
 def workflow(get):
@@ -442,10 +664,37 @@ def check(upstream):
         old_path = row.get("original_path", row.get("path"))
         need(type(old_path) is str and row["current_path"] == path, "explicit whole parent/current source paths")
         inverses[path] = inverse(get(ROOT / old_path), raws[path], row)
-    need(sum(row["edits"] for row in inverses.values()) == ledger["counts"]["literal_edits"] == 27,
-         "all27 declared full-source inverse edits, including the bounded foreign metadata label and actual wheel source pin")
+    need(sum(row["edits"] for row in inverses.values()) == ledger["counts"]["literal_edits"] == 31,
+         "all31 declared full-source inverse edits, including complete actual module-scope capture")
     for path, expected in ledger["additive_sources"].items():
         get(ROOT / path, expected)
+    repair = ledger["complete_global_lookup_repair"]
+    need(repair["schema"] == "heptatorch.public-layout-memory-format.pickle-global-source-inverse.v1"
+         and repair["failed_run"] == "49963279322"
+         and repair["failed_head"] == "74cfa606959432d57a17d043f591bc7103b6ea4f"
+         and repair["actual_complete_recovery_run"] == "49971943363"
+         and repair["source_only"] is True and repair["original_comparator_modified"] is False
+         and repair["original_reference_modified"] is False
+         and repair["original_C_API_or_HIA_modified"] is False
+         and repair["actual_native_or_Torch_executed_here"] is False
+         and repair["counts"] == dict(whole_files=3, literal_edits=22, preserved_complete_definitions=18),
+         "complete historical failure and exact three-source inverse without qualification transfer")
+    originals = {
+        "tools/public_layout_memory_format_v1/serialization.py": dict(bytes=8583,
+            sha256="dbcb510896e335efd8a64db15ccce9030481122011b4194732d3ff1f7dedf06b"),
+        "tests/public_layout_memory_format_v1/ownership.py": dict(bytes=21701,
+            sha256="5b73ad5c1863fca925af593d845b1c6aced6bd70a83a8ce208457adc0c783a24"),
+        "tests/public_layout_memory_format_v1/readback.py": dict(bytes=16517,
+            sha256="4013b66b4cb5d7b7e0a44d29aa50229db00bb2da8e4dd562fbdf1f866a45e956")}
+    need(set(repair["files"]) == set(originals), "all and only the three original module-lookup sources")
+    global_inverses = {}
+    for path, row in repair["files"].items():
+        need(row["original_path"] == row["current_path"] == path and row["original"] == originals[path],
+             "one exact complete historical failed source for each current receiver")
+        global_inverses[path] = inverse(row["original_text"].encode("utf-8"), raws[path], row)
+    need(sum(row["edits"] for row in global_inverses.values()) == 22
+         and sum(len(row["complete_preserved_definitions"]) for row in global_inverses.values()) == 18,
+         "all three whole forward/position/global inverses and eighteen complete definitions")
     need(identity(raws["tools/public_layout_memory_format_v1/serialization.py"]) ==
          ledger["standalone_serialization_source"], "entire independent serialization adapter pin")
     serialization = load(ROOT / "tools/public_layout_memory_format_v1/serialization.py", "public_layout_serialization_source")
@@ -469,13 +718,13 @@ def check(upstream):
     need(fresh_ledger["schema"] == "heptatorch.public-layout-memory-format.fresh-parent-driver-inverse.v1"
          and fresh_ledger["original_commit"] == "170e6c87c4a6e6a32c0b054d68966985c3faf255"
          and set(fresh_ledger["files"]) == {"tests/public_layout_memory_format_v1/run.py"}
-         and fresh_ledger["counts"] == dict(whole_files=1, literal_edits=9)
+         and fresh_ledger["counts"] == dict(whole_files=1, literal_edits=10)
          and fresh_ledger["original_native_or_reference_sources_modified"] is False
          and fresh_ledger["original_fresh_output_guards_unchanged"] is True
          and fresh_ledger["original_object_population"] == 6773
          and fresh_ledger["original_reference_population"] == 7043
          and fresh_ledger["original_factory_rows_retained_without_credit"] == 270,
-         "the failed physical driver has one complete nine-edit receiving inverse with all populations retained")
+         "the failed physical driver has one complete ten-edit receiving inverse with all populations retained")
     fresh_row = fresh_ledger["files"]["tests/public_layout_memory_format_v1/run.py"]
     need(fresh_row["original"] == dict(bytes=23154,
              sha256="b401c7575e13927fbe8f70bfe53801cf6bfc15ff55917a158cea8e8c66368cd2")
@@ -484,9 +733,9 @@ def check(upstream):
          "the complete exact failed driver body remains the immutable inverse parent")
     fresh_driver_inverse = inverse(fresh_row["original_text"].encode("utf-8"),
         raws[fresh_row["current_path"]], fresh_row)
-    need(fresh_driver_inverse["edits"] == 9
-         and len(fresh_driver_inverse["complete_preserved_definitions"]) == 10,
-         "all ten unaffected driver definitions remain whole and byte-identical")
+    need(fresh_driver_inverse["edits"] == 10
+         and len(fresh_driver_inverse["complete_preserved_definitions"]) == 9,
+         "all nine unaffected driver definitions remain whole and byte-identical")
     actual_observer, observer_proof = loaded["observer"].load(serialization)
     need(observer_proof["all19_original_function_fields_and_nested_constant_bits_unchanged"] is True
          and observer_proof["original_reference_main_executed"] is False,
@@ -498,6 +747,8 @@ def check(upstream):
          and population["retained_factory_requests"] == 270
          and population["factory_candidate_credit"] == 0,
          "all7043 inputs retained with the complete static6773/270 partition")
+    json_key_proof = json_object_key_controls(raws["tests/public_layout_memory_format_v1/run.py"],
+        population["complete_input_partition"])
     capture = loaded["capture"]
     for path, expected in capture.SOURCE_PINS.items():
         get(ROOT / path, expected)
@@ -522,6 +773,9 @@ def check(upstream):
             need(False, "every mismatched initializer identity field must be refused")
     need(len(refused_binding_fields) == 5, "all actual wheel identity fields have independent refusal controls")
     binding_proof["refused_fields"] = refused_binding_fields
+    global_lookup_proof = pickle_global_source(binding_raw,
+        json.loads(raws["tools/public_layout_memory_format_v1/pickle-global-source.json"]),
+        serialization, loaded["readback"], get)
     case_label_proof = case_labels(raws["tests/public_layout_memory_format_v1/capture.py"],
         get(ROOT / "tools/public_dtype_bridge_v1/bridge.py",
             capture.SOURCE_PINS["tools/public_dtype_bridge_v1/bridge.py"]),
@@ -548,8 +802,10 @@ def check(upstream):
         complete_fresh_parent_source=fresh_parent, complete_fresh_parent_driver_inverse=fresh_driver_inverse,
         original_reference_fresh_output_guard_unchanged=True,
         complete_case_label_controls=case_label_proof, complete_initializer_binding=binding_proof,
-        complete_input_only_population=population, current_pinned_files=len(PINS),
-        current_live_Python_modules=len(censuses), literal_inverse_edits=27,
+        complete_pickle_global_lookup=global_lookup_proof, complete_global_lookup_inverses=global_inverses,
+        complete_input_only_population=population, complete_driver_JSON_key_controls=json_key_proof,
+        current_pinned_files=len(PINS),
+        current_live_Python_modules=len(censuses), literal_inverse_edits=31,
         original_dtype_gates_replaced=False, HIA_or_Torch_executed=False,
         actual_C_extension_compiled_or_loaded=False, metadata_qualification_transferred=False,
         factory_candidate_credit=0, public_acceptance_promoted=False, inputs=inputs)

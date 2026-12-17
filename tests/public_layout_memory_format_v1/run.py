@@ -33,8 +33,23 @@ def identity(raw):
 
 
 def same(left, right):
-    return json.dumps(left, sort_keys=True, separators=(",", ":"), allow_nan=False) == \
-           json.dumps(right, sort_keys=True, separators=(",", ":"), allow_nan=False)
+    # JSON object keys are text on disk. Preserve the full original values and
+    # array order while admitting the one lossless integer-key representation.
+    # Reject aliases such as {1: x, "1": y}; ordinary text "01" stays distinct.
+    def normalize(value):
+        if type(value) is dict:
+            result = {}
+            for key, child in value.items():
+                need(type(key) in (str, int), "exact string or integer JSON object key")
+                name = str(key) if type(key) is int else key
+                need(name not in result, "one-to-one JSON object key representation")
+                result[name] = normalize(child)
+            return result
+        if type(value) in (list, tuple):
+            return [normalize(child) for child in value]
+        return value
+    return json.dumps(normalize(left), sort_keys=True, separators=(",", ":"), allow_nan=False) == \
+           json.dumps(normalize(right), sort_keys=True, separators=(",", ":"), allow_nan=False)
 
 
 def bootstrap():

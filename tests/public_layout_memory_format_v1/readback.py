@@ -48,6 +48,75 @@ def source_paths(report, reference_proof, serialization_source, inputs):
     return pairs
 
 
+def module_scope_custody(records, expected_exceptional_exits):
+    """Validate every saved ordinary module identity and order without loading it."""
+    need(type(records) is list and type(expected_exceptional_exits) is list
+         and len(records) == len(expected_exceptional_exits),
+         "all actual module scopes and their success/exception exits are retained")
+    order = ["torch._utils", "torch.serialization", "torch"]
+    results = []
+    def mapping(rows):
+        need(type(rows) is list, "complete ordered sys.modules census")
+        result = {}
+        for row in rows:
+            need(type(row) is dict and set(row) == {"name", "object_identity", "python_type"}
+                 and type(row["name"]) is str and row["name"] not in result
+                 and type(row["object_identity"]) is int and 0 < row["object_identity"] < 1 << 64
+                 and type(row["python_type"]) is dict
+                 and set(row["python_type"]) == {"module", "name"}
+                 and all(type(text) is str for text in row["python_type"].values()),
+                 "one exact original module name, identity and type per ordered entry")
+            result[row["name"]] = row
+        return result
+    for record, exceptional in zip(records, expected_exceptional_exits):
+        need(type(record) is dict and set(record) == {
+             "schema", "complete_before", "scope_module_order", "scope_module_identities",
+             "completed", "prior_reducer_identity", "scope_reducer_identity",
+             "complete_installed", "exceptional_exit", "complete_after",
+             "ordinary_modules_added_during_body", "restored_reducer_identity",
+             "all_original_modules_restored"}
+             and record["schema"] == "heptatorch.public-layout-memory-format.module-scope.v1"
+             and record["scope_module_order"] == order
+             and record["completed"] is True and record["all_original_modules_restored"] is True
+             and type(exceptional) is bool and record["exceptional_exit"] is exceptional,
+             "every complete actual scope schema, original module order and exit kind")
+        before, during, after = [mapping(record[name]) for name in
+            ("complete_before", "complete_installed", "complete_after")]
+        selected = record["scope_module_identities"]
+        need(type(selected) is dict and set(selected) == set(order)
+             and all(type(value) is int and 0 < value < 1 << 64 for value in selected.values())
+             and len(set(selected.values())) == 3,
+             "three distinct actual module objects retain one exact context graph")
+        planned = dict(before)
+        for name in order:
+            planned[name] = dict(name=name, object_identity=selected[name],
+                                python_type=dict(module="builtins", name="module"))
+        need(record["complete_installed"] == list(planned.values())
+             and [name for name in during if name in order] == order,
+             "the entire installed module census equals original entries plus only the three actual replacements")
+        need([row for row in record["complete_after"] if row["name"] in before] ==
+             record["complete_before"] and all(after[name] == row for name, row in before.items())
+             and all((name in after) == (name in before) for name in order),
+             "every original module identity/type/order and absent original scope slot is restored")
+        added = [name for name in after if name not in before]
+        need(record["ordinary_modules_added_during_body"] == added
+             and not any(name == "torch" or name.startswith("torch.") for name in added),
+             "all ordinary body imports are explicitly retained and no private Torch slot escapes")
+        old, new = record["prior_reducer_identity"], record["scope_reducer_identity"]
+        need((old is None or (type(old) is int and 0 < old < 1 << 64))
+             and type(new) is int and 0 < new < 1 << 64
+             and type(record["restored_reducer_identity"]) is type(old)
+             and record["restored_reducer_identity"] == old,
+             "the actual copyreg registration restores its complete previous identity or absence")
+        results.append(dict(complete_before_entries=len(before), complete_installed_entries=len(during),
+            complete_after_entries=len(after), added_ordinary_modules=added,
+            all_original_ordered_entries_restored=True, exceptional_exit=exceptional,
+            complete_actual_record=record))
+    return dict(schema="heptatorch.public-layout-memory-format.module-scope-readback.v1",
+        actual_scope_count=len(records), complete_scopes=results,
+        current_process_modules_changed=False, module_objects_or_pickle_executed=False)
+
+
 def read(directory, library, inspection, reference_proof, actual, metadata_packed, old_words,
          modules, inputs, call_adapter, dtype_adapter, object_adapter, serialization_source):
     need(not any(name == "torch" or name.startswith("torch.") for name in sys.modules),
@@ -138,6 +207,15 @@ def read(directory, library, inspection, reference_proof, actual, metadata_packe
         repository="pytorch/pytorch", commit=contract["wheel_git_commit"], path="torch/__init__.py",
         **{key: contract["required_official_members"]["torch/__init__.py"][key] for key in ("bytes", "sha256")}),
          "the private self binding is backed by the complete actual official initializer")
+    global_sources = serialization.global_source_records(serialization_source, inputs.read)
+    need(serialized["complete_global_lookup_source"] == global_sources,
+         "the whole private official initializer and _utils source bind the actual lookup graph")
+    main_scope = module_scope_custody(report["complete_serialization_scope_custody"], [False])
+    main_record = report["complete_serialization_scope_custody"][0]
+    need(main_record["prior_reducer_identity"] is None
+         and not any(row["name"] == "torch" or row["name"].startswith("torch.")
+                     for row in main_record["complete_before"]),
+         "the entire primary observation starts from the admitted Torch-free module environment")
     rows_raw, row_proof = rows_reader.read(directory, contract, inputs, common, cases)
     records = [json.loads(line) for line in rows_raw.splitlines()]
     bindings = inputs.json(directory / "object-bindings.json")
@@ -184,6 +262,20 @@ def read(directory, library, inspection, reference_proof, actual, metadata_packe
                 need(kept == mapped["loaded"], "all same native mapped bytes survive while the last owner is alive")
             mappings.append(mapped)
     isolation = lifetime["complete_isolation_record"]
+    scopes = isolation["complete_serialization_scope_custody"]
+    need(type(scopes) is dict and set(scopes) == {"first", "second"},
+         "both independent native contexts retain their full nested/exceptional module records")
+    first_scopes = module_scope_custody(scopes["first"], [False, True])
+    second_scopes = module_scope_custody(scopes["second"], [False])
+    outer, nested, exceptional = scopes["first"][0], scopes["second"][0], scopes["first"][1]
+    need(outer["prior_reducer_identity"] is None and exceptional["prior_reducer_identity"] is None
+         and nested["prior_reducer_identity"] == outer["scope_reducer_identity"]
+         and exceptional["scope_module_identities"] == outer["scope_module_identities"]
+         and all(nested["scope_module_identities"][name] != outer["scope_module_identities"][name]
+                 for name in outer["scope_module_identities"])
+         and {row["name"]: row["object_identity"] for row in nested["complete_before"]
+              if row["name"] in outer["scope_module_identities"]} == outer["scope_module_identities"],
+         "the complete nested scope restores the exact other context and the exceptional scope restores absence")
     folder = directory / "lifetimes/two-contexts"
     bases = [address_base(isolation["loaded_symbol_addresses"][name], exports[9:]) for name in ("first", "second")]
     need(bases[0] == bases[1], "both simultaneous independent handles own the same complete HIA image")
@@ -209,6 +301,8 @@ def read(directory, library, inspection, reference_proof, actual, metadata_packe
         status=("PASS_COMPLETE6773_LAYOUT_MEMORY_FORMAT_OBJECTS_AND_LIFETIMES"
                 if compared["mismatch_count"] == 0 else "FAIL_COMPLETE_LAYOUT_MEMORY_FORMAT_OBJECT_DIFFERENCES"),
         complete_actual_report=report, actual_argv=wanted, complete_actual_source=observer_proof,
+        complete_global_lookup_source=global_sources,
+        complete_module_scope_custody=dict(main=main_scope, first=first_scopes, second=second_scopes),
         complete_reference_custody=reference_proof, complete_original_reference_rows=7043,
         complete_object_requests=6773, complete_binding_names=13, complete_canonical_objects=12,
         complete_raw_candidate_rows=row_proof, complete_object_comparison=compared,

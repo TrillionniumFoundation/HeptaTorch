@@ -52,8 +52,8 @@ SOURCE_PINS = {
     "sha256": "42f2e8f773ee6d204fad640d6b8d88e95ffb54ab0159969aa3b957c04274631f"
   },
   "tools/public_layout_memory_format_v1/serialization.py": {
-    "bytes": 8583,
-    "sha256": "dbcb510896e335efd8a64db15ccce9030481122011b4194732d3ff1f7dedf06b"
+    "bytes": 14037,
+    "sha256": "d86e7d9221d659a53d484b28b03210bc46239e6a425fc5a8c8623a3f9c35b609"
   },
   "tests/public_layout_memory_format_v1/cases.py": {
     "bytes": 2825,
@@ -64,8 +64,8 @@ SOURCE_PINS = {
     "sha256": "8f9164d0e5aace1966f7e8489f7a76cb95bc6843447e01aab7b69dea725459cb"
   },
   "tests/public_layout_memory_format_v1/ownership.py": {
-    "bytes": 21701,
-    "sha256": "5b73ad5c1863fca925af593d845b1c6aced6bd70a83a8ce208457adc0c783a24"
+    "bytes": 22073,
+    "sha256": "99fe4f2b966bfe1e0415c97d4dfa5921a0596ae1739ec3b05d5f1d7c32b15400"
   },
   "tests/layout_memory_format_reference_v1/reference.py": {
     "bytes": 32395,
@@ -283,6 +283,9 @@ def run(args):
         (output / "maps-loaded.txt").write_bytes(Path("/proc/self/maps").read_bytes())
         with serialization.installed(namespace):
             observed, dtypes = object_rows(namespace, foreign, observer, receiving, cases, contract, output)
+        report["complete_serialization_scope_custody"] = list(namespace._serialization_scope_custody)
+        need(len(report["complete_serialization_scope_custody"]) == 1,
+             "the entire primary object loop retained one complete actual module scope")
         need(not any(name == "torch" or name.startswith("torch.") for name in sys.modules),
              "the private ordinary serialization scope restored every original module slot")
         partial = ownership.partial(namespace._value_adapter, namespace, observer, dtypes)
@@ -312,7 +315,9 @@ def run(args):
             standard[name] = dict(path=str(path), **identity(path.read_bytes()))
         need(all((ROOT / path).read_bytes() == raw for path, raw in sources.items())
              and all(Path(path).read_bytes() == raw for path, raw in binaries.items())
-             and serialization_source.read_bytes() == upstream_serialization_raw,
+             and serialization_source.read_bytes() == upstream_serialization_raw
+             and serialization.global_source_records(serialization_source) ==
+                 report["serialization_source"]["complete_global_lookup_source"],
              "all complete source and binary inputs unchanged after observation and teardown")
         names = ("object-rows.jsonl", "object-bindings.json", "object-identities.json",
                  "object-trace-extents.json", "partial-construction.json", "lifetime-controls.json",

@@ -210,3 +210,72 @@ These source controls require the original error text and unchanged state on
 refusal. The full source ledger keeps its prior twenty-five edits and appends
 one reversible capture-label edit. Actual Python source controls and the full
 object workflow must run in Actions; source review is not runtime evidence.
+
+## Exact saved/live JSON object-key equality
+
+The complete source report and object verdict retain the input-only partition
+with integer request indices. JSON stores those object keys as text. Sorting
+before converting keys orders the live and saved forms differently, so direct
+sorted serialization can reject otherwise identical complete reports.
+
+The driver now compares the exact JSON representation after recursively
+converting integer keys to their canonical decimal text. It refuses collisions
+between an integer key and its corresponding text key. Ordinary text such as
+`"01"` is not converted, and all values, value types, array order and key
+presence remain significant. The comparison does not remove or normalize any
+object outcome, exception, warning, serialization byte, callback or mismatch.
+The unchanged complete object comparator still determines semantic success.
+
+The full original driver is retained by ten reversible edits, with nine
+unaffected complete definitions byte-identical. Source admission exercises the
+actual driver helper on all7,043 partition entries, nested exact uint64 values,
+seven full-value differences and three invalid/colliding key controls. The
+original120/180-second deadlines and all6773/7043/270 populations are unchanged.
+This source-only repair carries no new object or native qualification.
+
+## Actual pickle global-resolution repair after run 49963279322
+
+The complete retained first-cold object capture ran all 6,773 selected requests.
+The saved-data recovery completed in run 49971943363: all 36 saved mismatch
+records equal the independently replayed comparator results. Thirty-five are
+memory-format pickle requests, and the remaining relationship mismatch follows
+exactly from the twenty unexpected successful returns. All other 6,738 primary
+request comparisons are equal. These are preserved failure facts, not new
+object qualification.
+
+The whole fixed initializer imports `torch._utils` before serialization and
+before the root finishes. The whole `_utils.py` imports the same root Torch
+object. CPython completes support-module imports before moving the root module
+to the end of `sys.modules`; ordinary pickle searches that order. The earlier
+transport preserved the root self reference but omitted this first support
+module, so it selected a different global for the unchanged memory-format
+reducer.
+
+The repaired private context keeps the real self reference, adds an ordinary
+`torch._utils` module with that exact context as its `torch` global, then
+registers `torch._utils`, `torch.serialization` and `torch` in the admitted
+completion order. Both complete private official source files are read and
+hash checked. No unrelated upstream implementation is executed. The entire
+original layout getter and the C memory-format reducer are unchanged; real
+copy/pickle operations determine every outcome, exception and byte. There is
+no protocol-specific result table, exception generator or pickle-byte writer.
+
+Every scope retains complete ordered module identities before, while installed
+and after restoration. All original entries and their order must survive;
+ordinary modules genuinely imported by a body are separately recorded. The
+three private registrations and copyreg entry restore their original values
+or absence on normal, nested and exceptional exits. The independent pure reader
+checks every record and links the inner context to the outer context. The
+original lifetime and partial-construction controls remain, with these full
+scope receipts added. Source admission separately exercises the actual whole
+scope with ordinary ModuleType associations and six corrupt saved-data controls;
+those source controls make no native, Torch, reference or pickle calls.
+
+Five original full receiving derivations now contain thirty-one edits. A separate
+three-file whole inverse retains the failed serialization, ownership and pure
+reader files through twenty-two exact edits and eighteen byte-identical
+definitions. The complete original comparator, frozen observer, all 7,043
+reference rows, both fresh 6,773-request object captures, 270 unimplemented
+factory rows, original dtype gates and 120/180-second child budgets are retained.
+The complete driver also includes its separately recorded strict saved/live
+JSON-key correction. This package still requires a successful fresh workflow.

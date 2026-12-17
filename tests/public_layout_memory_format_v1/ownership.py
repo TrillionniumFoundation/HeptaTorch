@@ -332,6 +332,10 @@ def isolated_contexts(directory, bridge, serialization, options):
             second_trace_extent=dict(first=b0, after=second._native._index),
             actual_second_repr=text_right)
     actual = exercise()
+    scope_custody = dict(first=list(first._serialization_scope_custody),
+                         second=list(second._serialization_scope_custody))
+    need(len(scope_custody["first"]) == 2 and len(scope_custody["second"]) == 1,
+         "complete nested and exceptional three-module scope custody is retained")
     del exercise
     # Keeping this type must not keep the first instance graph. The second
     # context remains a real, independent owner of a second dlopen reference.
@@ -360,6 +364,7 @@ def isolated_contexts(directory, bridge, serialization, options):
     (directory / "maps-after.txt").write_bytes(after)
     result = dict(schema="heptatorch.public-layout-memory-format.context-isolation.v1",
         actual=actual, loaded_symbol_addresses=symbols,
+        complete_serialization_scope_custody=scope_custody,
         first_collections=first_collections, last_collections=last_collections,
         complete_first_context_released_with_second_alive=True,
         complete_second_context_and_backend_released=True,
