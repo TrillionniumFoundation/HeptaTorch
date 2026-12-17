@@ -1,0 +1,7 @@
+# Actual complete unified cold build
+
+The exact 3,056-function HIA source was cold-built successfully on desktop. The complete original supervisor reports `PASS_COMPLETE_COLD_BUILD_ONLY` after 55.60826889704913 seconds, with **58 fresh native units** and no object reuse. The source is 9,998,305 bytes / SHA256 `7103ec39d86ad66a9ec271491e272d0b25b9dfdbdd4cfee385a4a546aaeb5397`; the actual ELF is 11,440,128 bytes / SHA256 `76256b7f44d858eccae99e5a6b2d37739cc2faf02cf412d36837bd60595469d2`.
+
+All original startup/running reserve, output cap, exact-PID cleanup, whole-input before/after, compiler/linker, fresh-object, ABI and stack checks remain in force. The authoritative durable job `1a284c5905e-774e-2860` independently ended succeeded/0 with complete, durable 575-byte stdout and empty stderr. `report.json` is the entire 20,733-byte original read through EOF and verified against its full SHA256. The capture manifest binds sixteen original records; full capture transfer is independently tracked and is not inferred from the manifest.
+
+The preceding Primary memory-reserve refusal remains under `actual-Primary-cold-failure-v1`; the desktop attempt did not lower its guards. The original twelve-case native probe request is now frozen against this exact source, ELF and complete cold report. Its numerical outcome remains separate from successful compilation. No full PyTorch or full runtime qualification is asserted by the cold build.
