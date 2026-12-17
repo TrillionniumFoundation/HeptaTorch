@@ -1,0 +1,7 @@
+# Special values through general-rank leaf gradients
+
+This independent four-case population retains the original general-rank6 geometry, both dtypes, identity/direct-view routes, three backwards, clear/retain, physical Storage, Versions and complete Owner/release observers. It changes only the seed words, identifying labels and report labels. Each dtype includes both signs of quiet and signaling NaNs, distinct payloads, infinities, signed zero, minimum/maximum subnormals and finite values. Every step rotates the same sixteen exact words; comparisons remain exact hexadecimal equality.
+
+The fixed PyTorch as_strided_backward source can divide by a typed count even when an input is actually injective but fails its conservative nonoverlap test. This is a concrete unqualified arithmetic route for the new general-rank leaves. See upstream-provenance.json and https://github.com/pytorch/pytorch/blob/d0f2af8b66b20da4baa50644c0cd3f887a2eae2e/torch/csrc/autograd/FunctionsManual.cpp . Source inspection establishes the route, not a native mismatch.
+
+Reference/native producers have complete original byte inverses and retain the fixed Python/wheel/loaded files, four helper pins, the actual2929 complete cold reader and original 900-second deadlines. No production HIA is changed. Until separate actual reports exist these inputs are source-only; neither the finite general4 nor the in-progress original876 qualification is transferred.
