@@ -1,0 +1,159 @@
+{
+  "name": "Exact2743 complete normal144 native and zero-child raw replay",
+  "on": {
+    "workflow_dispatch": {},
+    "push": {
+      "branches": [
+        "main"
+      ],
+      "paths": [
+        "tests/typed_clone_view2743_native_v2/**",
+        "tests/typed_retain48_ci_v1/**",
+        "tests/typed_direct_view_clone2743_v1/**",
+        "tests/fixed_torch_ci_v2/**",
+        "tools/current_runtime/typed_clone_view_v3/**",
+        ".github/workflows/hia-typed-clone-view2743-native144-v2.yml"
+      ]
+    }
+  },
+  "permissions": {
+    "contents": "read",
+    "actions": "read"
+  },
+  "concurrency": {
+    "group": "hia-typed-clone-view2743-native144-v2-${{ github.ref }}",
+    "cancel-in-progress": false
+  },
+  "jobs": {
+    "normal-native144": {
+      "runs-on": "ubuntu-24.04",
+      "timeout-minutes": 180,
+      "env": {
+        "GH_TOKEN": "${{ github.token }}"
+      },
+      "steps": [
+        {
+          "id": "paths",
+          "name": "Set explicit fresh physical task paths",
+          "shell": "bash",
+          "run": "set -euo pipefail\ntest -n \"$RUNNER_TEMP\"\ntask_base=\"$RUNNER_TEMP/heptatorch-typed-clone-view2743-native144-v2\"\nmkdir \"$task_base\"\nmkdir \"$task_base/evidence\"\nprintf 'TASK_BASE=%s\\nTASK_EVIDENCE=%s/evidence\\nTASK_ENV=%s/environment\\nTASK_PACKET=%s/complete-packet\\n' \"$task_base\" \"$task_base\" \"$task_base\" \"$task_base\" >> \"$GITHUB_ENV\"\n"
+        },
+        {
+          "name": "Check out all fixed HIA, complete original evidence and both reference producers",
+          "uses": "actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803",
+          "with": {
+            "persist-credentials": false,
+            "fetch-depth": 1,
+            "sparse-checkout-cone-mode": false,
+            "sparse-checkout": "tests/fixed_torch_ci_v2/\ntests/typed_clone_view2743_native_v2/\ntests/typed_retain48_ci_v1/\ntests/typed_direct_view_clone2743_v1/\ntools/current_runtime/typed_clone_view_v3/\nartifacts/current_runtime/typed_clone2732_v1/\nreports/native_typed_clone2732_normal4_cloud_complete_v1/\ntests/pytorch_oracle.py\ncompatibility/pytorch-oracle-lock.json\ncompatibility/upstream-lock.json\n.github/workflows/hia-typed-clone-view2743-native144-v2.yml"
+          }
+        },
+        {
+          "id": "preflight",
+          "name": "Check all complete sources, old inverses and workflow syntax",
+          "shell": "bash",
+          "run": "set -euo pipefail\npython3 -I -S -B - <<'PY'\nimport ast,hashlib,importlib.util,json,os,subprocess\nfrom pathlib import Path\nfixed=Path('tests/fixed_torch_ci_v2').resolve()\nspec=importlib.util.spec_from_file_location('normal144_fixed_common',fixed/'common.py')\ncommon=importlib.util.module_from_spec(spec);spec.loader.exec_module(common)\npins={\n 'fixed_torch_ci_v2':'39455c849a15f0243d0eb57e243aca076d751ef2ca80544c73a4fc3328827c46',\n 'typed_retain48_ci_v1':'67026784ab878745e4ec543c3529ee37d29b17513db4af8a8398c57d5f7ac351',\n 'typed_direct_view_clone2743_v1':'0aaf0aeaddbf6ad65d1f9f88bc92fbdf7449594298843481eb08bddc85874308',\n 'typed_clone_view2743_native_v2':'ec29a071e116b809bc34d00a78928bb29a8257a41d8ffb0d17ed49babde5a8ca'}\ninputs={}\nfor name,sha in pins.items():\n root=Path('tests')/name;inputs.update(common.source_manifest(root,sha))\n for p in root.glob('*.py'):\n  raw=p.read_bytes();ast.parse(raw);compile(raw,str(p),'exec',dont_inherit=True,optimize=0)\nown=Path('tests/typed_clone_view2743_native_v2').resolve()\ncheck=common.module(own/'verify-source.py','normal144_source_check')\nsource_check=check.check(own)\noriginal_manifest=common.read(own/'basis-original-source-manifest.json')\nassert hashlib.sha256(original_manifest).hexdigest()=='5b6375fc63047bb5e15dcd877d84970ef43ccefcd0da09121d16364dbc94cbc2'\ncurrent_manifest=json.loads((own/'source-manifest.json').read_bytes())\nfor manifest_name,mapping_key in (('basis-original-source-manifest.json','original_v1_source_names'),('basis-preflight25-source-manifest.json','original_preflight25_source_names')):\n mapping=current_manifest[mapping_key]\n for name,wanted in json.loads((own/manifest_name).read_bytes())['files'].items():\n  raw=common.read(own/mapping.get(name,name),common.simple(wanted))\n  assert hashlib.sha1(b'blob '+str(len(raw)).encode()+bytes([0])+raw).hexdigest()==wanted['blob']\npairs=[\n ('basis-bootstrap-normal4-v3.py','basis-bootstrap-normal4-v4-data.py','bootstrap-desktop-path-inverse.json'),\n ('basis-normal4-restore-original.py','basis-normal4-restore-data-v2.py','normal4-restore-data-inverse-v2.json'),\n ('basis-run-native-v1.py','basis-run-native-v2.py','native-driver-execution-scope-inverse.json'),\n ('basis-run-native-v2.py','run-native.py','native-driver-source-checker-pin-inverse.json'),\n ('basis-verify-source-v1.py','verify-source.py','verify-source-inverse-v3.json'),\n ('basis-bootstrap-normal4-v4-data.py','bootstrap-pure-template.py','bootstrap-pure-inverse.json')]\nfor a,b,p in pairs:\n original=(own/a).read_bytes();derived=(own/b).read_bytes();proof=json.loads((own/p).read_bytes())\n assert common.bytes_pin(original)==common.simple(proof['original'])\n assert common.bytes_pin(derived)==common.simple(proof['derived'])\n text=original.decode()\n for edit in proof['edits']:\n  assert text.count(edit['before'])==edit['count'] and edit['after'] not in text\n  text=text.replace(edit['before'],edit['after'])\n assert text.encode()==derived\n for edit in reversed(proof['edits']):\n  assert text.count(edit['after'])==edit['count'];text=text.replace(edit['after'],edit['before'])\n assert text.encode()==original\nofficial=common.load_pins(fixed)\nfor name,wanted in official['reference_sources'].items():common.read(Path(name),common.simple(wanted))\nworkflow=Path('.github/workflows/hia-typed-clone-view2743-native144-v2.yml')\ndocument=json.loads(workflow.read_bytes())\nfor job in document['jobs'].values():\n for step in job['steps']:\n  if 'run' in step:subprocess.run(['bash','-n'],input=step['run'].encode(),check=True)\ncommon.unchanged(inputs)\ncommon.save(Path(os.environ['TASK_EVIDENCE'])/'complete-source-preflight.json',\n dict(status='PASS_ALL_NORMAL144_SOURCE_INVERSES_AND_WORKFLOW_SYNTAX_ONLY',\n source_inputs=inputs,original14_sources_recovered=True,source_check=source_check,\n additional_complete_inverses=pairs,workflow=common.identity(workflow),\n native_executed=False,Torch_executed=False))\nprint('PASS_ALL_NORMAL144_SOURCE_INVERSES_AND_WORKFLOW_SYNTAX_ONLY')\nPY\n"
+        },
+        {
+          "id": "basis",
+          "name": "Restore complete2293 originals and independently replay their unchanged pure proof",
+          "shell": "bash",
+          "run": "set -euo pipefail\npython3 -I -S -B tests/typed_clone_view2743_native_v2/basis-normal4-restore-data-v2.py \\\n --package reports/native_typed_clone2732_normal4_cloud_complete_v1 \\\n --output \"$TASK_EVIDENCE/original-normal4-basis\"\n"
+        },
+        {
+          "id": "environment",
+          "name": "Restore one full fixed17467-file physical Torch environment",
+          "shell": "bash",
+          "run": "set -euo pipefail\npython3 -I -S -B tests/fixed_torch_ci_v2/restore.py \\\n --repository \"$GITHUB_WORKSPACE\" --output \"$TASK_ENV\" \\\n --source-manifest-sha256 39455c849a15f0243d0eb57e243aca076d751ef2ca80544c73a4fc3328827c46\n"
+        },
+        {
+          "id": "capsule",
+          "name": "Restore every244 original parent capsule file",
+          "shell": "bash",
+          "run": "set -euo pipefail\npython3 -I -S -B artifacts/current_runtime/typed_clone2732_v1/restore.py \\\n --output \"$TASK_EVIDENCE/parent2732\"\n"
+        },
+        {
+          "id": "cold",
+          "name": "Compose exact2743 and execute both whole53-unit cold builds",
+          "shell": "bash",
+          "run": "set -euo pipefail\npython3 -I -S -B tools/current_runtime/typed_clone_view_v3/ci-runner.py \\\n --capsule \"$TASK_EVIDENCE/parent2732\" --output \"$TASK_EVIDENCE/new2743\"\n"
+        },
+        {
+          "id": "reference48",
+          "name": "Run unchanged original11 plus full actual48 reference and complete pure readback",
+          "shell": "bash",
+          "run": "set -euo pipefail\nenvironment_sha=$(python3 -I -S -B - <<'PY'\nimport hashlib,os\nfrom pathlib import Path\nprint(hashlib.sha256((Path(os.environ['TASK_ENV'])/'environment.json').read_bytes()).hexdigest())\nPY\n)\npython3 -I -S -B tests/typed_retain48_ci_v1/run.py \\\n --repository \"$GITHUB_WORKSPACE\" --basis-restored \"$TASK_EVIDENCE/original-normal4-basis\" \\\n --environment \"$TASK_ENV/environment.json\" --environment-sha256 \"$environment_sha\" \\\n --source-manifest-sha256 67026784ab878745e4ec543c3529ee37d29b17513db4af8a8398c57d5f7ac351 --output \"$TASK_EVIDENCE/reference48\"\n",
+          "if": "${{ always() && steps.preflight.outcome == 'success' && steps.basis.outcome == 'success' && steps.environment.outcome == 'success' }}"
+        },
+        {
+          "id": "native48",
+          "name": "Run all normal 48 native cases and independent complete zero-child raw replay",
+          "shell": "bash",
+          "run": "set -euo pipefail\npython3 -I -S -B tests/typed_clone_view2743_native_v2/run.py \\\n --repository \"$GITHUB_WORKSPACE\" --paired \"$TASK_EVIDENCE/new2743/paired\" \\\n --basis-restored \"$TASK_EVIDENCE/original-normal4-basis\" \\\n --actual \"$TASK_EVIDENCE/reference48\" --family retained48 \\\n --output \"$TASK_EVIDENCE/native48\" --source-manifest-sha256 ec29a071e116b809bc34d00a78928bb29a8257a41d8ffb0d17ed49babde5a8ca\n",
+          "if": "${{ always() && steps.reference48.outcome == 'success' && steps.cold.outcome == 'success' }}"
+        },
+        {
+          "id": "reference96",
+          "name": "Run unchanged original11 plus full actual96 reference and complete pure readback",
+          "shell": "bash",
+          "run": "set -euo pipefail\nenvironment_sha=$(python3 -I -S -B - <<'PY'\nimport hashlib,os\nfrom pathlib import Path\nprint(hashlib.sha256((Path(os.environ['TASK_ENV'])/'environment.json').read_bytes()).hexdigest())\nPY\n)\npython3 -I -S -B tests/typed_direct_view_clone2743_v1/run.py \\\n --repository \"$GITHUB_WORKSPACE\" --basis-restored \"$TASK_EVIDENCE/original-normal4-basis\" \\\n --environment \"$TASK_ENV/environment.json\" --environment-sha256 \"$environment_sha\" \\\n --source-manifest-sha256 0aaf0aeaddbf6ad65d1f9f88bc92fbdf7449594298843481eb08bddc85874308 --output \"$TASK_EVIDENCE/reference96\"\n",
+          "if": "${{ always() && steps.preflight.outcome == 'success' && steps.basis.outcome == 'success' && steps.environment.outcome == 'success' }}"
+        },
+        {
+          "id": "native96",
+          "name": "Run all normal 96 native cases and independent complete zero-child raw replay",
+          "shell": "bash",
+          "run": "set -euo pipefail\npython3 -I -S -B tests/typed_clone_view2743_native_v2/run.py \\\n --repository \"$GITHUB_WORKSPACE\" --paired \"$TASK_EVIDENCE/new2743/paired\" \\\n --basis-restored \"$TASK_EVIDENCE/original-normal4-basis\" \\\n --actual \"$TASK_EVIDENCE/reference96\" --family directview96 \\\n --output \"$TASK_EVIDENCE/native96\" --source-manifest-sha256 ec29a071e116b809bc34d00a78928bb29a8257a41d8ffb0d17ed49babde5a8ca\n",
+          "if": "${{ always() && steps.reference96.outcome == 'success' && steps.cold.outcome == 'success' }}"
+        },
+        {
+          "id": "scope",
+          "name": "Require both entire normal families and both complete raw replays",
+          "shell": "bash",
+          "run": "set -euo pipefail\npython3 -I -S -B - <<'PY'\nimport json,os\nfrom pathlib import Path\nroot=Path(os.environ['TASK_EVIDENCE']);outcomes={}\nexpected={'native48':'PASS_EXACT2743_RETAINED48_NATIVE_AND_COMPLETE_RAW_REPLAY','native96':'PASS_EXACT2743_DIRECTVIEW96_NATIVE_AND_COMPLETE_RAW_REPLAY'}\nfor name,status in expected.items():\n path=root/name/'report.json'\n outcomes[name]=dict(present=path.is_file(),expected_status=status)\n if path.is_file():\n  report=json.loads(path.read_bytes());outcomes[name].update(status=report['status'],\n   native_executed=report['native_executed'],cases=report.get('native_cases'),\n   frames=report.get('native_frames'),owners=report.get('native_owners'),\n   native_plus_pure_qualification=report['native_plus_pure_qualification'],\n   pure_children_started=report.get('pure_children_started'),\n   complete_raw_replay_executed=report['complete_raw_replay_executed'])\npassed=all(row.get('status')==row['expected_status'] and row.get('native_executed') is True\n and row.get('native_plus_pure_qualification') is True and row.get('complete_raw_replay_executed') is True\n and row.get('pure_children_started')==0 for row in outcomes.values())\nvalue=dict(status='PASS_EXACT2743_NORMAL_NATIVE144_AND_COMPLETE_RAW_REPLAYS' if passed else 'FAIL_OR_INCOMPLETE_NORMAL_NATIVE144',\n families=outcomes,complete_native_raw_replay_qualified=passed,full_PyTorch_rewrite_complete=False,\n old_image_or_reference_numerical_PASS_transferred=False)\nwith (root/'whole-family-outcome.json').open('x') as stream:stream.write(json.dumps(value,sort_keys=True,indent=2)+'\\n')\nprint(json.dumps(value,sort_keys=True))\nraise SystemExit(0 if passed else 1)\nPY\n",
+          "if": "${{ always() }}"
+        },
+        {
+          "name": "Preserve all present actual native, reference, build and failure evidence",
+          "if": "${{ always() }}",
+          "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "with": {
+            "name": "typed2743-normal-native144-raw-${{ github.run_id }}-${{ github.run_attempt }}",
+            "path": "${{ env.TASK_EVIDENCE }}\n${{ env.TASK_ENV }}/*.json\n${{ github.workspace }}/tests/typed_clone_view2743_native_v2\n${{ github.workspace }}/.github/workflows/hia-typed-clone-view2743-native144-v2.yml",
+            "if-no-files-found": "error",
+            "compression-level": 6,
+            "retention-days": 14,
+            "include-hidden-files": true
+          }
+        },
+        {
+          "id": "capture",
+          "name": "Capture complete bound external sources without changing either actual reference tree",
+          "shell": "bash",
+          "run": "set -euo pipefail\npython3 -I -S -B tests/typed_clone_view2743_native_v2/capture-inputs.py \\\n --repository \"$GITHUB_WORKSPACE\" --environment \"$TASK_ENV\" \\\n --evidence \"$TASK_EVIDENCE\" --output \"$TASK_EVIDENCE/complete-external-inputs\"\n",
+          "if": "${{ always() }}"
+        },
+        {
+          "id": "freeze",
+          "name": "Freeze all physical environment, raw evidence, source bytes and original modes",
+          "shell": "bash",
+          "run": "set -euo pipefail\npython3 -I -S -B tests/fixed_torch_ci_v2/freeze.py \\\n --environment \"$TASK_ENV\" --observation \"$TASK_EVIDENCE\" --output \"$TASK_PACKET\"\n",
+          "if": "${{ always() }}"
+        },
+        {
+          "name": "Preserve every complete bounded archive part and original mode",
+          "if": "${{ always() }}",
+          "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "with": {
+            "name": "typed2743-normal-native144-complete-${{ github.run_id }}-${{ github.run_attempt }}",
+            "path": "${{ env.TASK_PACKET }}\n${{ env.TASK_EVIDENCE }}/whole-family-outcome.json\n${{ github.workspace }}/.github/workflows/hia-typed-clone-view2743-native144-v2.yml",
+            "if-no-files-found": "error",
+            "compression-level": 0,
+            "retention-days": 14,
+            "include-hidden-files": true
+          }
+        }
+      ]
+    }
+  }
+}
