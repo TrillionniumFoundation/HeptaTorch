@@ -2,42 +2,38 @@
 
 ## Reproducible current training build (2026-12-17)
 
-Build the combined native runtime with
-`make rankn-runtime RANKN_PROFILE=typed_training2962` and the pinned stack
-compiler and Image16 linker. The [complete source profile](tools/current_runtime/typed_training2962_v1/README.md)
-reconstructs its full HIA source from the checkout and compiles 56 units. Two
-actual cold builds reproduce all 174 compared source/native products. No
-external parent directory or second copy of the existing source snapshots is
-required.
+Build the integrated native runtime with
+`make rankn-runtime RANKN_PROFILE=typed_training2971` and the pinned stack
+compiler and Image16 linker. The [complete source profile](tools/current_runtime/typed_training2971_v1/README.md)
+reconstructs all HIA source from the checkout, compiles 56 units and links native
+machine code. Two actual cold builds reproduce all 174 compared source/native
+products. The 28 earlier explicit profiles retain their exact identities.
 
-This image combines typed views, corrected Half/BFloat16 ordinary clone
-backward, and F64 matmul gradients through exp/log/sigmoid/tanh and clone input
-chains. The Half fixes preserve arbitrary singleton/empty leaf strides, first
-leaf gradient Versions, first retained-gradient layout and the incoming layout
-used by repeated retained sums.
+This successor adds F64 partial backward to the corrected Half/BFloat16,
+typed-view and F64 matmul-input runtime. The existing command58 commits gradients
+from completed nodes before returning an error result; it now matches the
+observed Torch error-time effects for its supported F64 graphs. Command57
+retains its existing atomic rollback contract.
 
-| Same-image group | Cases | Frames | Complete Owner observations |
-| --- | ---: | ---: | ---: |
-| Original normal Half/BFloat16 clone | 108 | 21,060 | 42,120 |
-| Expanded Half/BFloat16 layout population | 96 | 23,424 | 46,848 |
-| Original typed leaf layout | 24 | 1,008 | 3,816 |
-| F64 unary-input matmul | 44 | 4,288 | 8,576 |
-| Original F64 clone-input matmul | 54 | 7,994 | 15,988 |
+| Same-image execution | Population | Frames | Complete Owner endpoints |
+| --- | --- | ---: | ---: |
+| Partial backward, strict actual Torch state comparison | 44 original + 20 error/retry/shared-input cases | 5,896 | 11,792 |
+| Atomic backward regression | 44 cases | 4,288 | 8,576 |
+| Admission, suffix, rollback and F32 controls | 6 cases | 55 | 110 |
+| F32 two-layer network and SGD | 3 backwards, 6 updates, 18 forward stages | 234 | 468 |
 
-All five groups completed on the same native executable. In the F64 unary
-population, 36 successful cases strictly match the observed PyTorch state; the
-eight error cases pass the existing atomic rollback contract and retain a
-partial-gradient side-effect difference. The original54 integer oracle does
-not independently qualify Versions or signed zero. The [qualification record](reports/typed_training2962_v1/qualification.json)
-preserves complete reports, exact source/native identities, unchanged original
-test logic, source refusal controls and the 27 unchanged previous profiles.
+All observed fields and byte comparisons in those scopes pass. The three F32
+losses are 8, 3.082275390625 and 1.2521471977233887 in both the native process
+and the fresh fixed-Torch process. The [qualification record](reports/typed_training2971_v1/qualification.json)
+contains exact identities, complete compressed reports, unchanged-test inverses
+and source refusal controls. The previous [2962 qualification](reports/typed_training2962_v1/qualification.json)
+retains its separately executed 326-case combined-image matrix.
 
-The next native successors implement the true typed-view to ordinary
-clone/backward bridge and extend the existing partial backward interface to
-preserve PyTorch's observed gradients on error. These are active implementation
-work. Full upstream contracts and subsystem acceptance remain incomplete;
-the default profile remains `integrated1409` pending its complete promotion
-gates.
+Work continues on the true typed-view to ordinary clone/backward bridge,
+retained gradients on views, expanded-view gradients and a one-ULP F64 tanh
+numerical difference found in a new 92-case nontrivial-value population.
+Full upstream and subsystem acceptance remains incomplete; the default profile
+remains `integrated1409` until its complete promotion gates pass.
 
 ## Combined native triangular writes and true views (2026-12-15)
 
