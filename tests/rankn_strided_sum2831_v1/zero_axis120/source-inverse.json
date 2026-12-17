@@ -1,0 +1,64 @@
+{
+  "Torch_executed": false,
+  "complete_original_source_inverse": true,
+  "derived": {
+    "bytes": 20581,
+    "sha256": "9f652ea1b4f083850789594d3800296a50772af478a4b55679f39b4a216c9861"
+  },
+  "edits": [
+    {
+      "after": "def geometry(dtype,rank,axis,extent,suite):\n    view_shape=[2+(i%2) for i in range(rank)]\n    view_shape[axis]=extent\n    axes=[i for i in range(rank) if i!=axis]\n    if (rank+axis)%2==0:\n        axes.reverse()\n    strides=[0]*rank\n    step=2\n    for i in reversed(axes):\n        strides[i]=step\n        step*=view_shape[i]\n    span=sum((n-1)*s for n,s in zip(view_shape,strides))\n    base_count=span+2\n    return dict(id=f\"d{dtype}-r{rank}-a{axis}-e{extent}-{suite}\",\n        dtype=dtype,rank=rank,shape=[1]*(rank-1)+[base_count],\n        base_strides=[base_count]*(rank-1)+[1],\n        view_shape=view_shape,view_strides=strides,offset=1,\n        depth=1,hidden=bool(axis%2),clear=True,geometry=\"single-zero-axis\",\n        axis=axis,extent=extent,suite=suite)\n\ndef cases():\n    rows=[]\n    for dtype in (5,6):\n        for rank in range(1,5):\n            for axis in range(rank):\n                for extent in (3,4,5,7,17):\n                    rows.append(geometry(dtype,rank,axis,extent,\"finite\"))\n    for dtype in (5,6):\n        for suite in (\"inf\",\"inf_cancel\",\"nan_payload\",\"nan_order\",\"finite_overflow\"):\n            for rank,axis,extent in ((1,0,3),(4,1,17)):\n                rows.append(geometry(dtype,rank,axis,extent,suite))\n    need(len(rows)==120 and len({row[\"id\"] for row in rows})==120,\n         \"complete new bounded stress population\")\n    return rows\n\ndef seed_words(case,step):\n    dtype=case[\"dtype\"]\n    extent=case[\"extent\"]\n    half=dtype==5\n    large=0x7bff if half else 0x4b80\n    maximum=0x7bff if half else 0x7f7f\n    infinity=0x7c00 if half else 0x7f80\n    quiet=0x7e00 if half else 0x7fc0\n    signaling=0x7c01 if half else 0x7f81\n    result=[]\n    for coordinates in itertools.product(*(range(n) for n in case[\"view_shape\"])):\n        axis_index=coordinates[case[\"axis\"]]\n        group=sum((i+1)*coordinate for i,coordinate in enumerate(coordinates) if i!=case[\"axis\"])\n        suite=case[\"suite\"]\n        if suite==\"finite\":\n            if step==0:\n                small=(0x0400+group%3) if half else (0x3f80+group%3)\n                words=[large,small,large|0x8000]+[small]*(extent-3)\n            elif step==1:\n                words=[0x8000]*extent\n                if group%2:\n                    words[-1]=0\n            else:\n                unit=1+group%3\n                words=[unit]*(extent-1)+[unit|0x8000]\n        elif suite==\"inf\":\n            words=[infinity | (0x8000 if step==1 else 0)]+[0]*(extent-1)\n        elif suite==\"inf_cancel\":\n            first=infinity | (0x8000 if step==1 else 0)\n            second=infinity | (0 if step==1 else 0x8000)\n            words=[first,second]+[0]*(extent-2)\n        elif suite==\"nan_payload\":\n            words=([quiet|1,quiet|0x8002] if step==0 else\n                   [quiet|0x8001,quiet|2] if step==1 else\n                   [signaling,quiet|0x8003])+[0]*(extent-2)\n        elif suite==\"nan_order\":\n            words=[0]*extent\n            words[0]=large\n            words[1]=quiet|(0x8001 if step%2==0 else 2)\n            words[-1]=quiet|(2 if step%2==0 else 0x8001)\n        elif suite==\"finite_overflow\":\n            words=[maximum | (0x8000 if step==2 else 0)]*extent\n            if step==1:\n                words[1]=maximum|0x8000\n        else:\n            raise AssertionError(\"unknown fixed stress suite\")\n        result.append(words[axis_index])\n    need(len(result)==math.prod(case[\"view_shape\"]), \"complete seed word population\")\n    return result\n\n",
+      "before": "def cases():\n    rows=[]\n    for dtype in (5,6):\n        for rank in range(5):\n            shape=[] if rank==0 else [4] if rank==1 else [1]*(rank-2)+[2,2]\n            base_strides=[] if rank==0 else [1] if rank==1 else [4]*(rank-2)+[2,1]\n            geometries=[(\"scalar\",[],[],0)] if rank==0 else (\n                [(\"offset\",[2],[1],1),(\"overlap\",[3],[0],1)] if rank==1 else\n                [(\"transpose\",shape,[4]*(rank-2)+[1,2],0),\n                 (\"overlap\",shape,[0]*(rank-2)+[1,0],1)])\n            for geometry,view_shape,view_strides,offset in geometries:\n                for depth in (1,2,3):\n                    for hidden in (False,True):\n                        for clear in (False,True):\n                            rows.append(dict(id=\"d%d-r%d-%s-depth%d-hidden%d-clear%d\"%(\n                                dtype,rank,geometry,depth,hidden,clear),dtype=dtype,rank=rank,\n                                shape=shape,base_strides=base_strides,view_shape=view_shape,\n                                view_strides=view_strides,offset=offset,depth=depth,\n                                hidden=hidden,clear=clear,geometry=geometry))\n    need(len(rows)==216,\"fixed complete new population\")\n    return rows\n",
+      "count": 1
+    },
+    {
+      "after": "leaf=torch.tensor([[1,-2,3.5,0.25][i%4] for i in range(count)],dtype=dtype).reshape(case[\"shape\"]).clone().requires_grad_()",
+      "before": "leaf=torch.tensor([1,-2,3.5,0.25][:count],dtype=dtype).reshape(case[\"shape\"]).clone().requires_grad_()",
+      "count": 1
+    },
+    {
+      "after": "        seeds=[torch.tensor(seed_words(case,step),dtype=torch.uint16).view(dtype).reshape(case[\"view_shape\"])\n               for step in range(3)]\n",
+      "before": "        values=[[0.333251953125,-2.03125,16.125,2.0**-14],\n                [0.66650390625,2.125,-16.0,-(2.0**-15)],\n                [-1.0,0.001953125,0.03125,2.0**-16]]\n        seeds=[torch.tensor(v[:n],dtype=dtype).reshape(case[\"view_shape\"]) for v in values]\n",
+      "count": 1
+    },
+    {
+      "after": "\"PASS_FRESH_PINNED_LOADED_TORCH_ZERO_AXIS120_REFERENCE\"",
+      "before": "\"PASS_FRESH_PINNED_LOADED_TORCH_INLINE_VIEW216_REFERENCE\"",
+      "count": 2
+    },
+    {
+      "after": "source=pin(Path(__file__).read_bytes()),rows=rows,cases=120,backward_calls=360,",
+      "before": "source=pin(Path(__file__).read_bytes()),rows=rows,cases=216,backward_calls=648,",
+      "count": 1
+    },
+    {
+      "after": "status=\"PASS_FINITE_ZERO_AXIS120_NATIVE_STRESS\" if len(results)==120 and not failures",
+      "before": "status=\"PASS_FINITE_INLINE_VIEW216_NATIVE_DIAGNOSTIC\" if len(results)==216 and not failures",
+      "count": 1
+    },
+    {
+      "after": "else \"FAIL_FINITE_ZERO_AXIS120_NATIVE_STRESS\",",
+      "before": "else \"FAIL_FINITE_INLINE_VIEW216_NATIVE_DIAGNOSTIC\",",
+      "count": 1
+    },
+    {
+      "after": "cases=len(results),planned_cases=120,failures=failures,frames=total_frames,",
+      "before": "cases=len(results),planned_cases=216,failures=failures,frames=total_frames,",
+      "count": 1
+    },
+    {
+      "after": "need(not failures and len(results)==120,\"all new bounded stress cases\")",
+      "before": "need(not failures and len(results)==216,\"all new finite cases\")",
+      "count": 1
+    }
+  ],
+  "entire_original_native_lifecycle_numeric_Version_Owner_and_reclamation_assertions_unchanged": true,
+  "native_executed": false,
+  "original": {
+    "bytes": 18455,
+    "sha256": "ad440920f57ddcc5e67c60313598d3fe329659195d45edaabc330586fc1c51a5"
+  },
+  "population_and_reference_data_changed": true,
+  "schema": "heptatorch.zero-axis2803.stress120-source-inverse.v1",
+  "status": "PASS_COMPLETE_ORIGINAL_DIAGNOSTIC_SOURCE_INVERSE_ONLY"
+}

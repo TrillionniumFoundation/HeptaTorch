@@ -1,0 +1,31 @@
+{
+  "actual_Torch_executed": false,
+  "actual_native_executed": false,
+  "changed_population_only": true,
+  "complete_original_source_inverse": true,
+  "derived": {
+    "bytes": 24383,
+    "sha256": "bc13c8f90f2a0501c76dc794cf110e9c10562e8bd40b60979e36cbaf0ab17d9c"
+  },
+  "original": {
+    "bytes": 24330,
+    "sha256": "75cef2c8c745b3045f8334f90da2d50226b23fa7cafc18e5b4f4ef161adf5e50"
+  },
+  "planned_backwards": 288,
+  "planned_cases": 96,
+  "replacements": [
+    {
+      "after": "def geometry(dtype,rank,extent,tail,layout,suite):\n    prefix=1;leading=(rank-3)//2;trailing=rank-3-leading\n    shape=[1]*leading+[prefix,extent,tail]+[1]*trailing\n    base_count=2*prefix*tail\n    base_shape=[1]*leading+[1,1,base_count]+[1]*trailing\n    base_strides=[base_count]*(leading+2)+[1]*(trailing+1)\n    return dict(id=f\"d{dtype}-r{rank}-e{extent}-t{tail}-{layout}-{suite}\",\n        dtype=dtype,rank=rank,shape=base_shape,base_strides=base_strides,\n        view_shape=shape,view_strides=[base_count]*leading+[2*tail,0,2]+[1]*trailing,offset=1,\n        depth=3 if extent==65 else 1,hidden=extent==65,clear=True,\n        geometry=\"rankn-single-zero-axis-strided-seed\",axis=leading+1,extent=extent,suite=suite,\n        prefix=prefix,tail=tail,seed_layout=layout,leading=leading,trailing=trailing)\ndef cases():\n    rows=[geometry(dtype,rank,extent,tail,layout,suite)\n          for dtype in (5,6) for rank in (5,64) for extent in (17,65)\n          for tail in (17,33,41) for layout in (\"holes\",\"offset_contiguous\")\n          for suite in (\"nan_payload\",\"nan_order\")]\n    need(len(rows)==96 and len({row[\"id\"]for row in rows})==96,\n         \"complete rank-N outer-NaN vector32, vector8 and scalar-tail population\")\n    need(all(len(row[\"shape\"])==len(row[\"view_shape\"])==row[\"rank\"]and\n             math.prod(row[\"view_shape\"])<=4096 for row in rows),\n         \"complete extended ranks and distinct bounded logical domain\")\n    return rows\n",
+      "before": "def geometry(dtype,rank,prefix,tail,layout):\n    extent=17;leading=(rank-3)//2;trailing=rank-3-leading\n    shape=[1]*leading+[prefix,extent,tail]+[1]*trailing\n    base_count=2*prefix*tail\n    base_shape=[1]*leading+[1,1,base_count]+[1]*trailing\n    base_strides=[base_count]*(leading+2)+[1]*(trailing+1)\n    return dict(id=f\"d{dtype}-r{rank}-p{prefix}-e{extent}-t{tail}-{layout}\",\n        dtype=dtype,rank=rank,shape=base_shape,base_strides=base_strides,\n        view_shape=shape,view_strides=[base_count]*leading+[2*tail,0,2]+[1]*trailing,offset=1,\n        depth=3 if prefix==3 else 1,hidden=layout==\"axis_contiguous\",clear=True,\n        geometry=\"rankn-single-zero-axis-strided-seed\",axis=leading+1,extent=extent,suite=\"finite\",\n        prefix=prefix,tail=tail,seed_layout=layout,leading=leading,trailing=trailing)\ndef cases():\n    rows=[geometry(dtype,rank,prefix,tail,layout)\n          for dtype in (5,6) for rank in (5,8,32,64) for prefix in (1,3)\n          for tail in (1,17) for layout in (\"axis_contiguous\",\"holes\",\"offset_contiguous\")]\n    need(len(rows)==96 and len({row[\"id\"]for row in rows})==96,\n         \"complete new bounded rank-N strided seed population\")\n    need(all(len(row[\"shape\"])==len(row[\"view_shape\"])==row[\"rank\"]and\n             math.prod(row[\"view_shape\"])<=4096 for row in rows),\n         \"complete extended ranks and distinct bounded logical domain\")\n    return rows\n"
+    },
+    {
+      "after": "RANKN_OUTER_NAN96",
+      "before": "RANKN_STRIDED96",
+      "count": 4
+    }
+  ],
+  "status": "PASS_COMPLETE_RANKN_OUTER_NAN96_POPULATION_INVERSE",
+  "unchanged_all_reference_and_native_bitwise_held_grad_version_owner_predicates": true,
+  "unchanged_all_seed_word_generators": true,
+  "unchanged_complete_physical_storage_and_canary_checks": true
+}

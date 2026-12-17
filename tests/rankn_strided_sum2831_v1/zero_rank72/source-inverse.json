@@ -1,0 +1,55 @@
+{
+  "Torch_executed": false,
+  "edits": [
+    {
+      "after": "def geometry(dtype,rank,axis,extent,suite):\n    view_shape=[1]*rank\n    view_shape[axis]=extent\n    active=rank-1 if axis!=rank-1 else 0\n    view_shape[active]=3\n    strides=[0]*rank\n    strides[active]=2\n    span=sum((n-1)*s for n,s in zip(view_shape,strides))\n    base_count=span+2\n    return dict(id=f\"d{dtype}-r{rank}-a{axis}-e{extent}-{suite}\",\n        dtype=dtype,rank=rank,shape=[1]*(rank-1)+[base_count],\n        base_strides=[base_count]*(rank-1)+[1],\n        view_shape=view_shape,view_strides=strides,offset=1,\n        depth=1,hidden=False,clear=False,geometry=\"rankn-single-zero-axis\",\n        axis=axis,extent=extent,suite=suite)",
+      "before": "def geometry(dtype,rank,axis,extent,suite):\n    view_shape=[2+(i%2) for i in range(rank)]\n    view_shape[axis]=extent\n    axes=[i for i in range(rank) if i!=axis]\n    if (rank+axis)%2==0:\n        axes.reverse()\n    strides=[0]*rank\n    step=2\n    for i in reversed(axes):\n        strides[i]=step\n        step*=view_shape[i]\n    span=sum((n-1)*s for n,s in zip(view_shape,strides))\n    base_count=span+2\n    return dict(id=f\"d{dtype}-r{rank}-a{axis}-e{extent}-{suite}\",\n        dtype=dtype,rank=rank,shape=[1]*(rank-1)+[base_count],\n        base_strides=[base_count]*(rank-1)+[1],\n        view_shape=view_shape,view_strides=strides,offset=1,\n        depth=1,hidden=bool(axis%2),clear=True,geometry=\"single-zero-axis\",\n        axis=axis,extent=extent,suite=suite)",
+      "count": 1
+    },
+    {
+      "after": "def cases():\n    rows=[]\n    for dtype in (5,6):\n        for rank in (5,64):\n            for axis in (0,rank//2,rank-1):\n                for extent in (3,5,17):\n                    for depth in (1,3):\n                        row=geometry(dtype,rank,axis,extent,\"finite\")\n                        row.update(depth=depth,hidden=extent==5 or axis==rank//2,clear=depth==3)\n                        row[\"id\"]+=f\"-depth{depth}\"\n                        rows.append(row)\n    need(len(rows)==72 and len({row[\"id\"] for row in rows})==72,\n         \"complete new rank-N zero-axis population\")\n    return rows",
+      "before": "def cases():\n    rows=[]\n    for dtype in (5,6):\n        for rank in range(1,5):\n            for axis in range(rank):\n                for extent in (3,4,5,7,17):\n                    rows.append(geometry(dtype,rank,axis,extent,\"finite\"))\n    for dtype in (5,6):\n        for suite in (\"inf\",\"inf_cancel\",\"nan_payload\",\"nan_order\",\"finite_overflow\"):\n            for rank,axis,extent in ((1,0,3),(4,1,17)):\n                rows.append(geometry(dtype,rank,axis,extent,suite))\n    need(len(rows)==120 and len({row[\"id\"] for row in rows})==120,\n         \"complete new bounded stress population\")\n    return rows",
+      "count": 1
+    },
+    {
+      "after": "        need(rank<=64 and dtype in (5,6),\"finite rank-N typed descriptor\")\n        if rank<=4:\n            shape=list(node[12:12+rank]);strides=list(node[16:16+rank])\n        else:\n            index=row[6]\n            need(node[12]==decoder.UNION_TAG and node[15:20]==(index,node[40],rank,0,0),\n                 \"complete rank-N geometry union identity\")\n            geometry_hold,geometry_bytes=node[13:15]\n            need(geometry_bytes==64+16*rank,\"exact rank-N geometry allocation length\")\n            hold=memory.row(6,geometry_hold)\n            need(hold[3:]==(1,4,index,node[40],geometry_bytes),\"complete private geometry hold\")\n            geometry_storage,geometry_raw=memory.storage(hold[2])\n            need(geometry_storage[3]==geometry_bytes and geometry_storage[5]==geometry_storage[6]==1\n                 and geometry_storage[7]==0,\"one strong geometry owner and its implicit weak reference\")\n            words=struct.unpack(\"<\"+\"Q\"*(geometry_bytes//8),geometry_raw)\n            need(words[:8]==(decoder.GEOMETRY_MAGIC,1,rank,index,node[40],count,geometry_bytes,0),\n                 \"complete geometry header binds exact descriptor and incarnation\")\n            shape=list(words[8:8+rank]);strides=list(words[8+rank:])",
+      "before": "        need(rank<=4 and dtype in (5,6),\"finite inline typed descriptor\")\n        shape=list(node[12:12+rank]);strides=list(node[16:16+rank])",
+      "count": 1
+    },
+    {
+      "after": "RANKN_ZERO72",
+      "before": "ZERO_AXIS120",
+      "count": 4
+    },
+    {
+      "after": "cases=72,backward_calls=216",
+      "before": "cases=120,backward_calls=360",
+      "count": 1
+    },
+    {
+      "after": "len(results)==72",
+      "before": "len(results)==120",
+      "count": 2
+    },
+    {
+      "after": "planned_cases=72",
+      "before": "planned_cases=120",
+      "count": 1
+    }
+  ],
+  "every_original_lifecycle_backward_value_version_and_release_statement_byte_identical": true,
+  "full_pytorch_rewrite_complete": false,
+  "native_executed": false,
+  "parent": {
+    "bytes": 20581,
+    "path": "/tmp/heptatorch-zero2803-stress-c10d-v1/zero_axis120.py",
+    "sha256": "9f652ea1b4f083850789594d3800296a50772af478a4b55679f39b4a216c9861"
+  },
+  "rankn_decoder_retains_complete_union_header_storage_and_hold_checks": true,
+  "reference_population": 72,
+  "source": {
+    "bytes": 21540,
+    "sha256": "daf63359640348824fa81d140f7441c013950a91a248732f3794f1a1ac2aa5ea"
+  },
+  "whole_original_source_inverse": true
+}

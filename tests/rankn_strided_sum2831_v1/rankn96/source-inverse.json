@@ -1,0 +1,94 @@
+{
+  "Torch_executed": false,
+  "all_original_native_assertions_retained": true,
+  "basis": {
+    "bytes": 20581,
+    "sha256": "9f652ea1b4f083850789594d3800296a50772af478a4b55679f39b4a216c9861"
+  },
+  "changes": [
+    {
+      "after": "def geometry(dtype,prefix,extent,tail,layout):\n    shape=[prefix,extent,tail]\n    base_count=2*prefix*tail\n    return dict(id=f\"d{dtype}-p{prefix}-e{extent}-t{tail}-{layout}\",\n        dtype=dtype,rank=3,shape=[1,1,base_count],base_strides=[base_count,base_count,1],\n        view_shape=shape,view_strides=[2*tail,0,2],offset=1,\n        depth=3 if prefix==3 else 1,hidden=layout==\"axis_contiguous\",clear=True,\n        geometry=\"single-zero-axis-strided-seed\",axis=1,extent=extent,suite=\"finite\",\n        prefix=prefix,tail=tail,seed_layout=layout)",
+      "before": "def geometry(dtype,rank,axis,extent,suite):\n    view_shape=[2+(i%2) for i in range(rank)]\n    view_shape[axis]=extent\n    axes=[i for i in range(rank) if i!=axis]\n    if (rank+axis)%2==0:\n        axes.reverse()\n    strides=[0]*rank\n    step=2\n    for i in reversed(axes):\n        strides[i]=step\n        step*=view_shape[i]\n    span=sum((n-1)*s for n,s in zip(view_shape,strides))\n    base_count=span+2\n    return dict(id=f\"d{dtype}-r{rank}-a{axis}-e{extent}-{suite}\",\n        dtype=dtype,rank=rank,shape=[1]*(rank-1)+[base_count],\n        base_strides=[base_count]*(rank-1)+[1],\n        view_shape=view_shape,view_strides=strides,offset=1,\n        depth=1,hidden=bool(axis%2),clear=True,geometry=\"single-zero-axis\",\n        axis=axis,extent=extent,suite=suite)\n",
+      "count": 1
+    },
+    {
+      "after": "def cases():\n    rows=[geometry(dtype,prefix,extent,tail,layout)\n          for dtype in (5,6) for prefix in (1,3) for extent in (17,33)\n          for tail in (1,4,17) for layout in (\"axis_contiguous\",\"holes\",\"offset_contiguous\")]\n    need(len(rows)==72 and len({row[\"id\"] for row in rows})==72,\n         \"complete new bounded strided-seed population\")\n    need(all(math.prod(row[\"view_shape\"])<=4096 for row in rows),\n         \"separate strided-seed behavior from the existing large-clone domain\")\n    return rows",
+      "before": "def cases():\n    rows=[]\n    for dtype in (5,6):\n        for rank in range(1,5):\n            for axis in range(rank):\n                for extent in (3,4,5,7,17):\n                    rows.append(geometry(dtype,rank,axis,extent,\"finite\"))\n    for dtype in (5,6):\n        for suite in (\"inf\",\"inf_cancel\",\"nan_payload\",\"nan_order\",\"finite_overflow\"):\n            for rank,axis,extent in ((1,0,3),(4,1,17)):\n                rows.append(geometry(dtype,rank,axis,extent,suite))\n    need(len(rows)==120 and len({row[\"id\"] for row in rows})==120,\n         \"complete new bounded stress population\")\n    return rows\n",
+      "count": 1
+    },
+    {
+      "after": "def seed_geometry(case,step):\n    prefix,extent,tail=case[\"view_shape\"]\n    layout=case[\"seed_layout\"]\n    if layout==\"axis_contiguous\":strides=[extent*tail,1,extent];offset=3\n    elif layout==\"holes\":strides=[2*extent*tail,2*tail,2];offset=1\n    elif layout==\"offset_contiguous\":strides=[extent*tail,tail,1];offset=3\n    else:raise AssertionError(\"fixed seed layout\")\n    span=offset+sum((n-1)*s for n,s in zip(case[\"view_shape\"],strides))\n    physical=[0x3555]*(span+4)\n    seen=set()\n    for coordinates,word in zip(itertools.product(*(range(n)for n in case[\"view_shape\"])),seed_words(case,step)):\n        at=offset+sum(i*s for i,s in zip(coordinates,strides))\n        need(at not in seen and 0<=at<len(physical),\"complete injective physical seed addresses\")\n        seen.add(at);physical[at]=word\n    need(len(seen)==math.prod(case[\"view_shape\"]),\"all logical seed words placed exactly once\")\n    return dict(shape=case[\"view_shape\"],strides=strides,offset=offset,physical_words=physical,\n                physical_hex=struct.pack(\"<\"+\"H\"*len(physical),*physical).hex())\n\ndef raw_geometry(dtype,shape,strides,offset,storage):",
+      "before": "def raw_geometry(dtype,shape,strides,offset,storage):",
+      "count": 1
+    },
+    {
+      "after": "        seed_specs=[seed_geometry(case,step) for step in range(3)]\n        seeds=[torch.as_strided(torch.tensor(spec[\"physical_words\"],dtype=torch.uint16).view(dtype),\n                               spec[\"shape\"],spec[\"strides\"],spec[\"offset\"])\n               for spec in seed_specs]\n        need(all(list(seed.stride())==spec[\"strides\"] and seed.storage_offset()==spec[\"offset\"]\n                 for seed,spec in zip(seeds,seed_specs)),\"actual physical Torch seed geometry\")",
+      "before": "        seeds=[torch.tensor(seed_words(case,step),dtype=torch.uint16).view(dtype).reshape(case[\"view_shape\"])\n               for step in range(3)]",
+      "count": 1
+    },
+    {
+      "after": "                 view=raw(view),clones=[raw(x) for x in clones],steps=[],seed_specs=seed_specs)",
+      "before": "                 view=raw(view),clones=[raw(x) for x in clones],steps=[])",
+      "count": 1
+    },
+    {
+      "after": "STRIDED_SEED72",
+      "before": "ZERO_AXIS120",
+      "count": 4
+    },
+    {
+      "after": "source=pin(Path(__file__).read_bytes()),rows=rows,cases=72,backward_calls=216,",
+      "before": "source=pin(Path(__file__).read_bytes()),rows=rows,cases=120,backward_calls=360,",
+      "count": 1
+    },
+    {
+      "after": "            token=token,node=row[6],full_storage_hex=physical.hex(),physical_offset=node[29]//2)",
+      "before": "            token=token,node=row[6])",
+      "count": 1
+    },
+    {
+      "after": "        def create(shape,strides,data,label,offset=0):\n            g=raw_geometry(case[\"dtype\"],shape,strides,offset,len(bytes.fromhex(data))//2)",
+      "before": "        def create(shape,strides,data,label):\n            g=raw_geometry(case[\"dtype\"],shape,strides,0,len(bytes.fromhex(data))//2)",
+      "count": 1
+    },
+    {
+      "after": "            seed_specs=expected[\"seed_specs\"]\n            need(seed_specs==[seed_geometry(case,i)for i in range(3)],\"entire fixed seed storage and geometry\")\n            seeds=[create(spec[\"shape\"],spec[\"strides\"],spec[\"physical_hex\"],\"seed-%d\"%i,spec[\"offset\"])\n                   for i,spec in enumerate(seed_specs)]\n            for token,data,spec in zip(seeds,expected[\"seeds\"],seed_specs):\n                actual=read_value(token)\n                need(actual[\"hex\"]==data and actual[\"shape\"]==spec[\"shape\"]\n                     and actual[\"strides\"]==spec[\"strides\"] and actual[\"physical_offset\"]==spec[\"offset\"]\n                     and actual[\"full_storage_hex\"]==spec[\"physical_hex\"],\"all actual physical seed bytes and geometry\")",
+      "before": "            seeds=[create(case[\"view_shape\"],contiguous,data,\"seed-%d\"%i)\n                   for i,data in enumerate(expected[\"seeds\"])]",
+      "count": 1
+    },
+    {
+      "after": "            for token,data,spec in zip(seeds,expected[\"seeds\"],seed_specs):\n                actual=read_value(token)\n                need(actual[\"hex\"]==data and actual[\"full_storage_hex\"]==spec[\"physical_hex\"]\n                     and actual[\"strides\"]==spec[\"strides\"] and actual[\"physical_offset\"]==spec[\"offset\"],\n                     \"all input seed bytes including unaddressed canaries survive all backwards\")\n            for i,token in enumerate(reversed(held)):",
+      "before": "            for i,token in enumerate(reversed(held)):",
+      "count": 1
+    },
+    {
+      "after": "len(results)==72",
+      "before": "len(results)==120",
+      "count": 2
+    },
+    {
+      "after": "planned_cases=72",
+      "before": "planned_cases=120",
+      "count": 1
+    }
+  ],
+  "complete_original_source_inverse": true,
+  "derived": {
+    "bytes": 22793,
+    "sha256": "4cac743b8466b21c073576a4db20a9ec94d23c7e038e78488f3d8c5e1a7a86cf"
+  },
+  "full_pytorch_rewrite_complete": false,
+  "max_view_count": 1683,
+  "native_executed": false,
+  "new_function": "seed_geometry",
+  "status": "PASS_COMPLETE_STRIDED_SEED72_SOURCE_INVERSE",
+  "unchanged_original_functions": [
+    "load",
+    "main",
+    "need",
+    "pin",
+    "raw_geometry",
+    "save",
+    "seed_words"
+  ]
+}
