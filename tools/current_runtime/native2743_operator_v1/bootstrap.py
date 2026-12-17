@@ -43,7 +43,7 @@ def main():
  def one(item):
   group,row=item;relative=Path(row['path'])
   need(not relative.is_absolute() and '..' not in relative.parts,'contained source pathname')
-  directory=ROOT/'git-transport'/row['blob'];directory.mkdir(exist_ok=False)
+  directory=ROOT/'git-transport'/group/relative;directory.mkdir(parents=True,exist_ok=False)
   body,receipt=fetch(row,directory)
   target=ROOT/'repository'/relative;target.parent.mkdir(parents=True,exist_ok=True)
   with target.open('xb') as out:out.write(body)
