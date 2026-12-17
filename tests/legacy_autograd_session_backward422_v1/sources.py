@@ -190,11 +190,127 @@ ORIGINAL = load(ROOT / ORIGINAL_GUARD, original_raw)
 need((ROOT / ORIGINAL_GUARD).read_bytes() == original_raw, "original checker unchanged through import")
 SUPPORT_PINS = dict(ORIGINAL.SUPPORT_PINS, **ADDITIONAL_PINS)
 transform = ORIGINAL.transform
-definition = ORIGINAL.definition
-whole = ORIGINAL.whole
 code_record = ORIGINAL.code_record
 live_code = ORIGINAL.live_code
 steps = ORIGINAL.steps
+
+
+def definition(raw, qualified):
+    names = qualified.split(".")
+    need(all(name.isidentifier() for name in names), "complete qualified lexical definition")
+    nodes = ast.parse(raw).body
+    selected = None
+    for index, name in enumerate(names):
+        matches = []
+        def visit(node):
+            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+                if node.name == name:
+                    matches.append(node)
+                return
+            for child in ast.iter_child_nodes(node):
+                visit(child)
+        for node in nodes:
+            visit(node)
+        need(len(matches) == 1, "one entire declared source definition: " + qualified)
+        selected = matches[0]
+        if index + 1 < len(names):
+            nodes = selected.body
+    return b"".join(raw.splitlines(keepends=True)[selected.lineno - 1:selected.end_lineno])
+
+
+def whole(original, current, item):
+    need(identity(original) == item["original"] and identity(current) == item["derived"],
+         "both complete source identities")
+    emitted, positions = transform(original, item["edits"])
+    need(emitted == current and positions == item["positions"],
+         "all and only the declared whole-source edits at their original sequential positions")
+    protected = {}
+    for name, pin in item["protected_definitions"].items():
+        before, after = definition(original, name), definition(current, name)
+        need(before == after and identity(before) == pin,
+             "complete original function or class retained: " + name)
+        protected[name] = pin
+    return dict(original=item["original"], current=item["derived"],
+                edits=len(item["edits"]), positions=len(positions),
+                whole_forward=True, whole_position_inverse=True, whole_global_inverse=True,
+                protected_complete_definitions=protected)
+
+
+def source_admission_repair(read, ledger):
+    path = "tests/legacy_autograd_session_backward422_v1/sources.py"
+    item = ledger["source_admission_repair"]
+    prior = item["original_source"].encode()
+    current = read(ROOT / path)
+    expected = dict(bytes=30527, sha256="a2aa46764fcfcba92f2a627dca4b499b6b2d59e2423fec71299bf2cb4701cb68")
+    need(item["path"] == item["current_path"] == path and item["original"] == expected
+         and identity(prior) == expected
+         and item["original_git_blob"] == "4a2ed746a9844f494ae84c6b519f6faa683090a6",
+         "complete exact source-admission parent from the failed run")
+    inverse = whole(prior, current, item)
+    need(definition(current, "whole") == ORIGINAL.definition(original_raw, "whole")
+         and ORIGINAL.definition is ORIGINAL.whole.__globals__["definition"]
+         and definition is whole.__globals__["definition"] and definition is not ORIGINAL.definition,
+         "whole original inverse validator has a local lexical resolver without changing the parent module")
+    rows = [
+        ("direct", "main.execute", b"def main():\n    def execute():\n        return 7\n",
+         b"    def execute():\n        return 7\n"),
+        ("try_body", "main.execute",
+         b"def main():\n    try:\n        def execute():\n            return 7\n    except Exception:\n        pass\n",
+         b"        def execute():\n            return 7\n"),
+        ("except_body", "main.execute",
+         b"def main():\n    try:\n        pass\n    except Exception:\n        def execute():\n            return 7\n",
+         b"        def execute():\n            return 7\n"),
+        ("finally_body", "main.execute",
+         b"def main():\n    try:\n        pass\n    finally:\n        def execute():\n            return 7\n",
+         b"        def execute():\n            return 7\n"),
+        ("nested_controls", "main.execute",
+         b"def main():\n    if True:\n        for value in values:\n            with resource:\n                def execute():\n                    return 7\n",
+         b"                def execute():\n                    return 7\n"),
+        ("match_case", "main.execute",
+         b"def main():\n    match value:\n        case 1:\n            def execute():\n                return 7\n",
+         b"            def execute():\n                return 7\n"),
+        ("async_function", "main.execute",
+         b"def main():\n    async def execute():\n        return 7\n",
+         b"    async def execute():\n        return 7\n"),
+        ("qualified_class_method", "main.Holder.execute",
+         b"def main():\n    class Holder:\n        def execute(self):\n            return 7\n",
+         b"        def execute(self):\n            return 7\n"),
+        ("other_scope_excluded", "main.execute",
+         b"def main():\n    def other():\n        def execute():\n            return 8\n    def execute():\n        return 7\n",
+         b"    def execute():\n        return 7\n"),
+        ("missing", "main.execute", b"def main():\n    pass\n", None),
+        ("ambiguous_control_branches", "main.execute",
+         b"def main():\n    if condition:\n        def execute():\n            return 7\n    else:\n        def execute():\n            return 8\n", None),
+        ("function_scope_boundary", "main.execute",
+         b"def main():\n    def other():\n        def execute():\n            return 7\n", None),
+        ("class_scope_boundary", "main.execute",
+         b"def main():\n    class Holder:\n        def execute(self):\n            return 7\n", None),
+    ]
+    controls = {}
+    for name, qualified, raw, expected_body in rows:
+        if expected_body is None:
+            try:
+                definition(raw, qualified)
+            except AssertionError:
+                rejected = True
+            else:
+                rejected = False
+            need(rejected, "missing or ambiguous lexical source definition rejected: " + name)
+        else:
+            need(definition(raw, qualified) == expected_body,
+                 "complete exact source body across control containers: " + name)
+        controls[name] = dict(source=identity(raw), qualified=qualified,
+            rejected=expected_body is None,
+            complete_body=None if expected_body is None else identity(expected_body))
+    need(len(controls) == 13 and sum(row["rejected"] for row in controls.values()) == 4,
+         "complete lexical source-control population")
+    return dict(schema="heptatorch.legacy-session2487.backward422.source-admission-repair.v1",
+        original_failed_run=49951763808, original_failed_job=153965142542,
+        original_run_conclusion="failure", original_failure_reclassified=False,
+        whole_source_inverse=inverse, whole_original_inverse_function_retained=True,
+        original_checker_module_unchanged=True, complete_ordinary_source_controls=controls,
+        source_controls=13, source_controls_rejected=4,
+        compiler_executed=False, native_executed=False, actual_Torch_executed=False)
 
 
 def workflow(read, expected_pins):
@@ -352,6 +468,7 @@ def check(inputs=None):
         inverses[path] = whole(old, current, item)
     for path, pin in ledger["support"].items():
         read(ROOT / path, pin)
+    admission_repair = source_admission_repair(read, ledger)
     modules, callables = {}, {}
     for path in sorted(REQUIRED_PYTHON):
         raw = read(ROOT / path)
@@ -467,6 +584,7 @@ def check(inputs=None):
         functions=2487, cold_units=44, original_cold_images=2, repaired_cold_images=2,
         complete_python_sources=10, complete_receiving_inverse_count=14,
         complete_original_source_proof=original_proof, complete_source_inverses=inverses,
+        complete_source_admission_repair=admission_repair,
         complete_HIA_source_proof=core_proof, complete_source_partition=partition_proof,
         actual_complete_callable_CodeTypes=callables, all19_CodeType_fields_checked=True,
         complete_original_input_locks=lock_proofs, original_source_files=79, historical_reference_files=23,
