@@ -1,0 +1,11 @@
+# Complete original seven on exact image16 2831
+
+The unique push run [50113736822](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/50113736822), at `14fa6bf57fdb8c91c5cd7968eb1d135ff7fa9677`, completed successfully. It cold-built two copies of the exact 2831 application, compared all 168 paired artifacts, and ran all original seven resource cases with their original numerical, Owner, error, rollback and allocation predicates. The original result contains 1,060 checks and 378 protocol frames.
+
+All seven original native process identities and complete wire multiplicities were joined to the independently replayed V5 hardware journal: 393 complete entry calls and 5,528 writes to the family word, including internal retry entries. These observations establish the required family condition for this actual execution. They do not establish universal source noninterference.
+
+The two official ZIP artifacts are retained in Library under the exact names and IDs in `library-create-receipts.json`. The complete-originals artifact contains all 3,996 files, 407,414,090 file bytes and the complete original reports. Every ZIP member, the entire XZ and tar stream, every original member's bytes, mode and SHA, and the complete population were read before and after upload; the returned Library xattrs were applied and read. No remote Library rematerialization was performed.
+
+The three Python files are the exact programs actually executed for archive readback, post-upload readback, and independent original-process/wire/family replay. Their historical local paths are intentionally retained. `observation.json` records actual tool observations and the precise scope; it is not substituted for an original producer report. The newly generated replay JSON had not been separately exported when the executor went offline; the exact replay program and every original input remain durable.
+
+This result qualifies the original seven resource cases on this exact application. The separate original 33 source stages and complete original 35 groups / 16,365 cases remain pending. The retained compiler and bootstrap bridge were not newly compiled in this run. No prior result is transferred to another image.
