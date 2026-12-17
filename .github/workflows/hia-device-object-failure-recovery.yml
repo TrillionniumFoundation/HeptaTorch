@@ -1,0 +1,62 @@
+{
+  "name": "Recover complete DEVICE object failure and all argument differences",
+  "on": {
+    "push": {
+      "branches": [
+        "main",
+        "hia/continuation-20261215"
+      ],
+      "paths": [
+        ".github/workflows/hia-device-object-failure-recovery.yml",
+        "tools/device_object_failure_recovery_v1/**"
+      ]
+    },
+    "workflow_dispatch": {}
+  },
+  "permissions": {
+    "contents": "read",
+    "actions": "read"
+  },
+  "concurrency": {
+    "group": "device-object-failure-recovery-${{ github.ref }}",
+    "cancel-in-progress": false
+  },
+  "jobs": {
+    "recover": {
+      "runs-on": "ubuntu-24.04",
+      "timeout-minutes": 60,
+      "steps": [
+        {
+          "name": "Checkout exact diagnostic source and complete reader inverse",
+          "uses": "actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803",
+          "with": {
+            "persist-credentials": false,
+            "sparse-checkout": "tools/device_object_failure_recovery_v1\n.github/workflows/hia-device-object-failure-recovery.yml",
+            "sparse-checkout-cone-mode": false
+          }
+        },
+        {
+          "name": "Read every failed artifact byte and compare all complete actual captures",
+          "env": {
+            "GITHUB_TOKEN": "${{ github.token }}"
+          },
+          "run": "set -euo pipefail\nprintf '%s  %s\\n' '35ef4679c49371f7682ae7a17522db22d3c3be88d784341fc5140cdee3dd16a3' 'tools/device_object_failure_recovery_v1/recover.py' | sha256sum -c -\nprintf '%s  %s\\n' 'cb63f0efea88c6f82b5a543c4986da5dba230a747585f71d031115a87a6ac7a0' 'tools/device_object_failure_recovery_v1/source-contract.json' | sha256sum -c -\nprintf '%s  %s\\n' 'a6fe7801efc8232fee82fa06278b4738baf2711df0a2aae2645e00e97506d5c6' 'tools/device_object_failure_recovery_v1/source-edits.json' | sha256sum -c -\npython3 -I -S -B tools/device_object_failure_recovery_v1/recover.py --output \"$RUNNER_TEMP/device-object-failure/evidence\" --zip \"$RUNNER_TEMP/device-object-failure/download.zip\"\n"
+        },
+        {
+          "name": "Retain complete failed capture streams and all independent diagnosis",
+          "id": "evidence",
+          "if": "always()",
+          "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "with": {
+            "name": "device-object-failure-${{ github.run_id }}-${{ github.run_attempt }}",
+            "path": "${{ runner.temp }}/device-object-failure/evidence\ntools/device_object_failure_recovery_v1/\n.github/workflows/hia-device-object-failure-recovery.yml",
+            "include-hidden-files": true,
+            "if-no-files-found": "error",
+            "retention-days": 30,
+            "compression-level": 6
+          }
+        }
+      ]
+    }
+  }
+}
