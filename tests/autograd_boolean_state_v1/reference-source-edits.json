@@ -1,0 +1,1138 @@
+{
+  "schema": "heptatorch.autograd-boolean-state.reference-source-inverses.v1",
+  "status": "SOURCE_ONLY_COMPLETE_REFERENCE_INVERSES",
+  "records": [
+    {
+      "original_path": "tools/layout_memory_format_reference_v1/collect.py",
+      "current_path": "tests/autograd_boolean_state_v1/reference.py",
+      "original": {
+        "bytes": 20521,
+        "sha256": "4003fb34213733ba4b5a35dac2dd81bd84e9bbd70407a5fe4c1a93e71393f4c0"
+      },
+      "original_text": "#!/usr/bin/env python3\n\"\"\"Collect every release C10 device descriptor and raw parser request.\n\nThe host imports no Torch or HIA; the independent C++ child calls actual C10.\n\"\"\"\nimport argparse\nimport fcntl\nimport hashlib\nimport importlib.util\nimport json\nimport os\nfrom pathlib import Path\nimport platform\nimport re\nimport shlex\nimport shutil\nimport stat\nimport struct\nimport sys\nimport traceback\n\nHERE = Path(__file__).resolve().parent\nROOT = HERE.parents[1]\nCONTRACT_SHA = \"649bee4ff2bf04a0e63f459e238892ca408f0bcf89c7a24cb448417d59769ac9\"\nCONTRACT = ROOT / \"tests/layout_memory_format_reference_v1/reference-contract.json\"\n\n\ndef need(ok, reason):\n    if not ok:\n        raise ValueError(reason)\n\n\ndef identity(raw):\n    return dict(bytes=len(raw), sha256=hashlib.sha256(raw).hexdigest())\n\n\ndef canonical(value):\n    return json.dumps(value, sort_keys=True, separators=(\",\", \":\"), allow_nan=False)\n\n\ndef dump(path, value):\n    with Path(path).open(\"x\") as stream:\n        stream.write(canonical(value) + \"\\n\")\n\n\nclass Inputs:\n    def __init__(self):\n        self.files = {}\n\n    def read(self, path, expected=None):\n        path = Path(path).resolve(strict=True)\n        before = path.stat()\n        need(stat.S_ISREG(before.st_mode), \"complete ordinary reference input\")\n        raw = path.read_bytes()\n        after = path.stat()\n        fields = (\"st_dev\", \"st_ino\", \"st_mode\", \"st_size\", \"st_mtime_ns\",\n                  \"st_ctime_ns\", \"st_nlink\")\n        fact = identity(raw)\n        need(len(raw) == before.st_size\n             and all(getattr(before, key) == getattr(after, key) for key in fields),\n             \"complete reference input remains stable through read: \" + str(path))\n        need(expected is None or all(fact[key] == value for key, value in expected.items()),\n             \"complete pinned reference input: \" + str(path))\n        need(str(path) not in self.files or self.files[str(path)] == fact,\n             \"repeated whole reference input remains unchanged: \" + str(path))\n        self.files[str(path)] = fact\n        return raw\n\n    def json(self, path, expected=None):\n        return json.loads(self.read(path, expected))\n\n    def recheck(self):\n        for path, fact in list(self.files.items()):\n            self.read(path, fact)\n        return dict(self.files)\n\n\ndef module(path, expected, inputs, name):\n    raw = inputs.read(path, expected)\n    specification = importlib.util.spec_from_file_location(name, path)\n    result = importlib.util.module_from_spec(specification)\n    exec(compile(raw, str(path), \"exec\", dont_inherit=True, optimize=0), result.__dict__)\n    need(inputs.read(path, expected) == raw, \"whole original support source stable during load\")\n    return result\n\n\ndef completed(receipt, directory, inputs, empty_stderr):\n    directory = Path(directory).resolve(strict=True)\n    need(receipt[\"started\"] is True and receipt[\"exit_code\"] == 0\n         and receipt[\"stdout_EOF\"] is True and receipt[\"stderr_EOF\"] is True\n         and receipt[\"forced_cleanup\"] is False and not receipt.get(\"timed_out\")\n         and not receipt.get(\"execution_error\")\n         and not receipt[\"cleanup_errors\"] and not receipt[\"running_descendants_after_cleanup\"]\n         and not receipt[\"terminated_process_groups\"],\n         \"complete owned reference process ended with both EOFs and no cleanup\")\n    for channel in (\"stdout\", \"stderr\"):\n        inputs.read(directory / (\"runner.\" + channel),\n                    dict(bytes=receipt[channel + \"_bytes\"], sha256=receipt[channel + \"_sha256\"]))\n    if empty_stderr:\n        need(inputs.read(directory / \"runner.stderr\") == b\"\", \"complete successful reference stderr\")\n    need(inputs.json(directory / \"runner.json\") == receipt, \"whole original process receipt\")\n    return identity(inputs.read(directory / \"runner.json\"))\n\n\n# Device parser errors retain raw bytes; the old UTF8-only dtype decoder is inverse-preserved.\n\n\n# The original dtype-only packed encoder is preserved in the whole-source inverse.\n\n\ndef records(directory, contract, inputs):\n    \"\"\"Pure whole actual enum/alias readback; no expected model or HIA status encoding.\"\"\"\n    cases_path = \"tests/layout_memory_format_reference_v1/cases.py\"\n    rows_path = \"tests/layout_memory_format_reference_v1/cpp_rows.py\"\n    cases = module(ROOT / cases_path, contract[\"reference_sources\"][cases_path], inputs,\n                   \"layout_memory_format_cpp_result_free_requests\")\n    rows = module(ROOT / rows_path, contract[\"reference_sources\"][rows_path], inputs,\n                  \"layout_memory_format_cpp_complete_actual_rows\")\n    wanted = b\"\".join((canonical(value)+\"\\n\").encode(\"ascii\") for value in cases.cpp_requests())\n    need(inputs.read(directory.parent / \"layout-memory-format-cpp-requests.jsonl\") == wanted,\n         \"every complete named enum/alias/count input equals the frozen result-free file\")\n    return rows.read(directory, contract, inputs, cases, canonical, identity)\n\n\ndef dependencies(build, torch_root, output, anchor, inputs):\n    commands = inputs.json(build / \"compile_commands.json\")\n    need(type(commands) is list and len(commands) == 1\n         and Path(commands[0][\"file\"]).resolve(strict=True) == HERE / \"reference.cpp\"\n         and Path(commands[0][\"directory\"]).resolve(strict=True) == build,\n         \"one complete independent official-ATen translation unit\")\n    command = shlex.split(commands[0][\"command\"])\n    need(\"-c\" in command and command[command.index(\"-c\") + 1] == str(HERE / \"reference.cpp\"),\n         \"exact recorded independent reference compiler source\")\n    files = list(build.rglob(\"reference.cpp.o.d\"))\n    need(len(files) == 1, \"one complete actual compiler dependency file\")\n    dep_path = files[0].resolve(strict=True)\n    text = inputs.read(dep_path).decode()\n    need(\": \" in text, \"complete GNU dependency target\")\n    labels = shlex.split(text.split(\": \", 1)[1].replace(\"\\\\\\n\", \" \"))\n    need(labels and len(labels) == len(set(labels)), \"all unique actual compiler dependency labels\")\n    copied = output / \"header-inputs\"\n    copied.mkdir()\n    rows, official = [], set()\n    for index, label in enumerate(labels):\n        selected = Path(label)\n        path = (selected if selected.is_absolute() else build / selected).resolve(strict=True)\n        raw = inputs.read(path)\n        fact = identity(raw)\n        member = None\n        if path.is_relative_to(torch_root):\n            member = \"torch/\" + path.relative_to(torch_root).as_posix()\n            need(member in anchor[\"members\"] and anchor[\"members\"][member][\"kind\"] == \"file\"\n                 and all(fact[key] == anchor[\"members\"][member][key] for key in (\"bytes\", \"sha256\")),\n                 \"every actual official header equals the full fixed wheel anchor\")\n            official.add(member)\n        saved = copied / (str(index).zfill(6) + \".bin\")\n        with saved.open(\"xb\") as stream:\n            stream.write(raw)\n        need(inputs.read(saved) == raw, \"complete copied compiler header bytes\")\n        rows.append(dict(label=label, path=str(path), member=member,\n                         copy=str(saved.relative_to(output)), **fact))\n    required = {\"torch/include/c10/core/Layout.h\", \"torch/include/c10/core/MemoryFormat.h\",\n        \"torch/include/torch/headeronly/core/Layout.h\", \"torch/include/torch/headeronly/core/MemoryFormat.h\",\n        \"torch/include/c10/util/Exception.h\", \"torch/include/torch/csrc/api/include/torch/version.h\"}\n    need(required <= official, \"every actual complete C10 Device/type/error/version header\")\n    need(\"-DNDEBUG\" in command and not any(value.startswith(\"-UNDEBUG\") for value in command),\n         \"the actual release compiler command preserves NDEBUG including CPU/noncanonical indexes\")\n    link_files = list(build.rglob(\"heptatorch_layout_memory_format_reference.dir/link.txt\"))\n    need(len(link_files) == 1, \"complete actual reference linker command\")\n    link_command = inputs.read(link_files[0]).decode()\n    need(\"-Wl,--no-as-needed\" in shlex.split(link_command),\n         \"actual linker retains both original official implementation libraries\")\n    inputs.read(build / \"CMakeCache.txt\")\n    return dict(compile_commands=commands, compiler_argv=command, dependency_file=str(dep_path),\n        dependencies=rows, all_compiler_reported_headers_copied=True,\n        official_header_count=len(official), linker_command=link_command)\n\n\ndef mapped_libraries(directory, torch_root, anchor, inputs):\n    reports = []\n    for label in (\"before\", \"after\"):\n        raw = inputs.read(directory / (\"maps-\" + label + \".txt\"))\n        mappings, official = [], {}\n        for line in raw.decode().splitlines():\n            parts = line.split(maxsplit=5)\n            need(len(parts) >= 5, \"complete actual process map line\")\n            if len(parts) != 6 or not parts[5].startswith(\"/\"):\n                continue\n            name = parts[5]\n            need(not name.endswith(\" (deleted)\"), \"mapped reference file remains present\")\n            path = Path(name).resolve(strict=True)\n            need(str(path) == name, \"ordinary canonical actual reference map path\")\n            fact = identity(inputs.read(path))\n            member = None\n            if path.is_relative_to(torch_root):\n                member = \"torch/\" + path.relative_to(torch_root).as_posix()\n                need(member in anchor[\"members\"] and anchor[\"members\"][member][\"kind\"] == \"file\"\n                     and all(fact[key] == anchor[\"members\"][member][key] for key in (\"bytes\", \"sha256\")),\n                     \"actual mapped official library equals the complete private wheel anchor\")\n                official[member] = fact\n            elif path.name.startswith((\"libtorch\", \"libc10\")):\n                raise ValueError(\"Torch library mapped outside the complete private installation\")\n            mappings.append(dict(line=line, path=str(path), member=member, **fact))\n        need({\"torch/lib/libtorch_cpu.so\", \"torch/lib/libc10.so\"} <= set(official),\n             \"both actual fixed ATen implementation and c10 library are mapped\")\n        reports.append(dict(phase=label, maps=identity(raw), mappings=mappings, official=official))\n    need(reports[0][\"official\"] == reports[1][\"official\"],\n         \"same complete official native libraries before and after all calls\")\n    return reports\n\n\ndef collect(args):\n    need(__debug__ and sys.flags.isolated and sys.flags.no_site and sys.dont_write_bytecode\n         and sys.implementation.name == \"cpython\" and sys.version_info[:2] == (3, 12)\n         and sys.platform == \"linux\" and platform.machine() == \"x86_64\",\n         \"isolated unoptimized Linux x86_64 CPython3.12 source/custody collector\")\n    need(\"torch\" not in sys.modules, \"reference collector does not import Torch\")\n    inputs = Inputs()\n    inputs.read(Path(__file__))\n    contract = inputs.json(CONTRACT, dict(sha256=CONTRACT_SHA))\n    need(contract[\"schema\"] == \"heptatorch.layout-memory-format.reference-contract.v1\"\n         and contract[\"population\"] == dict(cpp_requests=24, cpp_enum_rows=12,\n                                            cpp_alias_rows=10, cpp_count_rows=2, python_requests=7043),\n         \"complete independently frozen native reference contract\")\n    for group in (\"support_sources\", \"reference_sources\"):\n        for path, fact in contract[group].items():\n            inputs.read(ROOT / path, fact)\n    support = contract[\"support_sources\"]\n    environment_path = \"tests/rankn_float_copysign_v1/reference_environment.py\"\n    supervisor_path = \"tests/current_runtime_process.py\"\n    upstream_path = \"tests/layout_memory_format_reference_v1/upstream.py\"\n    environment = module(ROOT / environment_path, support[environment_path], inputs,\n                         \"native_dtype_complete_private_environment\")\n    supervisor = module(ROOT / supervisor_path, support[supervisor_path], inputs,\n                        \"native_dtype_original_process_owner\")\n    upstream = module(ROOT / upstream_path, contract[\"reference_sources\"][upstream_path], inputs,\n                      \"native_dtype_complete_upstream_sources\")\n    output = args.output.absolute()\n    need(output == output.resolve() and not output.exists(), \"fresh canonical complete reference collection\")\n    output.mkdir(parents=True)\n    report = dict(schema=\"heptatorch.layout-memory-format.reference-collection.v1\",\n        status=\"FAIL_INCOMPLETE_LAYOUT_MEMORY_FORMAT_CPP_REFERENCE_COLLECTION\", actual_Torch_native_executed=False,\n        HIA_executed=False, native_schema_qualified=False, public_acceptance_promoted=False)\n    lock = None\n    try:\n        prefix = args.prefix.resolve(strict=True)\n        wheel = args.wheel.resolve(strict=True)\n        copied_manifest = args.copied_manifest.resolve(strict=True)\n        need(wheel == prefix / \"pytorch-reference-wheel.whl\"\n             and (prefix / \"bin/python3.12\").is_file(), \"complete original copied private reference installation\")\n        lock_path = prefix / \"strict-oracle.lock\"\n        lock = lock_path.open(\"rb\")\n        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)\n        state = os.fstat(lock.fileno())\n        report[\"private_lock\"] = dict(path=str(lock_path), device=state.st_dev, inode=state.st_ino,\n            operation=\"LOCK_EX|LOCK_NB\", held_before_reference_compilation_and_execution=True)\n        inputs.read(copied_manifest)\n        before = environment.verify(prefix, wheel, copied_manifest)\n        dump(output / \"private-before.json\", before)\n        source_before = upstream.verify(args.source_evidence.resolve(strict=True), inputs)\n        dump(output / \"upstream-before.json\", source_before)\n        anchor = inputs.json(ROOT / \"compatibility/pytorch-official-wheel-members.json\")\n        torch_root = prefix / \"lib/python3.12/site-packages/torch\"\n        need(torch_root == torch_root.resolve(strict=True), \"ordinary complete private Torch root\")\n        for member, fact in contract[\"required_official_members\"].items():\n            path = prefix / \"lib/python3.12/site-packages\" / member\n            inputs.read(path, {key: fact[key] for key in (\"bytes\", \"sha256\")})\n        cmake = args.cmake.resolve(strict=True)\n        cxx = args.cxx.resolve(strict=True)\n        make_name = shutil.which(\"make\", path=os.defpath)\n        need(make_name is not None, \"ordinary explicit GNU Make dependency generator\")\n        make = Path(make_name).resolve(strict=True)\n        tools = {name: dict(path=str(path), **identity(inputs.read(path)))\n                 for name, path in ((\"cmake\", cmake), (\"cxx\", cxx), (\"make\", make))}\n        report[\"host_tool_inputs\"] = tools\n        execution = output / \"execution\"\n        execution.mkdir()\n        build = output / \"build\"\n        observed = output / \"observed\"\n        observed.mkdir()\n        cases_path = \"tests/layout_memory_format_reference_v1/cases.py\"\n        cases = module(ROOT / cases_path, contract[\"reference_sources\"][cases_path], inputs,\n                       \"layout_memory_format_cpp_result_free_input_writer\")\n        requests_path = output / \"layout-memory-format-cpp-requests.jsonl\"\n        request_bytes = b\"\".join((canonical(value)+\"\\n\").encode(\"ascii\") for value in cases.cpp_requests())\n        with requests_path.open(\"xb\") as stream:\n            stream.write(request_bytes)\n        need(inputs.read(requests_path) == request_bytes, \"all complete result-free C10 enum requests\")\n        receipts = []\n        report[\"process_receipts\"] = receipts\n        commands = [\n            (\"configure\", [str(cmake), \"-G\", \"Unix Makefiles\", \"-S\", str(HERE), \"-B\", str(build),\n                \"-DCMAKE_CXX_COMPILER=\" + str(cxx), \"-DCMAKE_MAKE_PROGRAM=\" + str(make),\n                \"-DCMAKE_BUILD_TYPE=Release\", \"-DCMAKE_EXPORT_COMPILE_COMMANDS=ON\",\n                \"-DHEPTATORCH_OFFICIAL_TORCH_ROOT=\" + str(torch_root)]),\n            (\"compile\", [str(cmake), \"--build\", str(build), \"--target\",\n                \"heptatorch_layout_memory_format_reference\", \"--parallel\", \"1\"]),\n        ]\n        for label, command in commands:\n            directory = execution / (\"layout-memory-format-cpp-\" + label)\n            directory.mkdir()\n            receipt = supervisor.execute(command, directory,\n                contract[\"process_budgets_seconds\"][label], cwd=ROOT)\n            process = dict(stage=label, receipt=receipt)\n            receipts.append(process)\n            process[\"identity\"] = completed(receipt, directory, inputs, False)\n        report[\"header_custody\"] = dependencies(build.resolve(strict=True), torch_root, output, anchor, inputs)\n        executable = build / \"heptatorch_layout_memory_format_reference\"\n        report[\"reference_executable\"] = dict(path=str(executable), **identity(inputs.read(executable)))\n        directory = execution / \"layout-memory-format-cpp-observe\"\n        directory.mkdir()\n        command = [str(executable), \"--output\", str(observed), \"--requests\", str(requests_path)]\n        report[\"reference_process_attempted\"] = True\n        report[\"actual_Torch_native_executed\"] = None\n        receipt = supervisor.execute(command, directory,\n            contract[\"process_budgets_seconds\"][\"observe\"], cwd=ROOT)\n        process = dict(stage=\"observe\", receipt=receipt)\n        receipts.append(process)\n        if (observed / \"layout-memory-format-cpp-report.json\").is_file():\n            reported = inputs.json(observed / \"layout-memory-format-cpp-report.json\")\n            report[\"reference_record\"] = reported\n            seen = reported.get(\"actual_Torch_native_executed\")\n            report[\"actual_Torch_native_executed\"] = seen if type(seen) is bool else None\n        process[\"identity\"] = completed(receipt, directory, inputs, False)  # Retain actual C10 parser warnings.\n        actual = inputs.json(observed / \"layout-memory-format-cpp-report.json\")\n        need(actual[\"pid\"] == receipt[\"pid\"] and receipt[\"argv\"] == command,\n             \"actual native reference report belongs to its complete owned child\")\n        packed, population = records(observed, contract, inputs)\n        with (output / \"layout-memory-format-cpp-actual.json\").open(\"xb\") as stream:\n            stream.write(packed)\n        need(inputs.read(output / \"layout-memory-format-cpp-actual.json\") == packed, \"whole actual native reference encoding\")\n        maps = mapped_libraries(observed, torch_root, anchor, inputs)\n        after = environment.verify(prefix, wheel, copied_manifest)\n        source_after = upstream.verify(args.source_evidence.resolve(strict=True), inputs)\n        need(after == before and source_after == source_before,\n             \"complete private installation and both original upstream sources unchanged\")\n        dump(output / \"private-after.json\", after)\n        dump(output / \"upstream-after.json\", source_after)\n        need(\"torch\" not in sys.modules\n             and not any(name.startswith(\"torch.\") for name in sys.modules),\n             \"host collector imported no Torch or HIA module\")\n        report.update(status=\"OBSERVED_COMPLETE_LAYOUT_MEMORY_FORMAT_CPP_REFERENCE_WITH_FULL_CUSTODY\",\n            actual_Torch_native_executed=True, reference_record=actual, population=population,\n            actual_records=identity(packed), process_receipts=receipts, mapped_libraries=maps,\n            complete_private_installation_before_and_after=before,\n            complete_original_upstream_sources=source_before, complete_inputs=inputs.recheck(),\n            all_requested_layout_memory_format_observations_retained=True,\n            source_and_observation_only_no_native_schema_qualification=True)\n        dump(output / \"layout-memory-format-cpp-collection.json\", report)\n        print(canonical(dict(status=report[\"status\"], cpp_requests=population[\"cpp_requests\"],\n            cpp_outcomes=population[\"cpp_outcomes\"], actual_enum_stream_calls=population[\"actual_enum_stream_calls\"])), flush=True)\n        return report\n    except BaseException as error:\n        report[\"error\"] = dict(type=type(error).__name__, message=str(error), traceback=traceback.format_exc())\n        if not (output / \"layout-memory-format-cpp-collection.json\").exists():\n            dump(output / \"layout-memory-format-cpp-collection.json\", report)\n        raise\n    finally:\n        if lock is not None:\n            fcntl.flock(lock, fcntl.LOCK_UN)\n            lock.close()\n\n\ndef main():\n    parser = argparse.ArgumentParser(description=__doc__)\n    for name in (\"prefix\", \"wheel\", \"copied-manifest\", \"source-evidence\", \"output\", \"cmake\", \"cxx\"):\n        parser.add_argument(\"--\" + name, type=Path, required=True)\n    collect(parser.parse_args())\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "current": {
+        "bytes": 22491,
+        "sha256": "5b7712a24dfbde6ab6a6a6be9e3715db18edd8fc5024f938d6bf9b4d76e6a74d"
+      },
+      "edits": [
+        {
+          "before": "\"\"\"Collect every release C10 device descriptor and raw parser request.\n\nThe host imports no Torch or HIA; the independent C++ child calls actual C10.\n\"\"\"",
+          "after": "\"\"\"Collect all actual C10 boolean snapshots and distinct wrapper-only raw refusals.\n\nThe host imports no Torch or HIA; the independent C++ child calls actual C10.\n\"\"\"",
+          "count": 1,
+          "positions": [
+            23
+          ],
+          "previous": {
+            "bytes": 20521,
+            "sha256": "4003fb34213733ba4b5a35dac2dd81bd84e9bbd70407a5fe4c1a93e71393f4c0"
+          },
+          "result": {
+            "bytes": 20534,
+            "sha256": "c808ec272d08d4622fef6788be3ad8e1fcaf16a628cdf4a3433b4c12b612919d"
+          }
+        },
+        {
+          "before": "CONTRACT_SHA = \"649bee4ff2bf04a0e63f459e238892ca408f0bcf89c7a24cb448417d59769ac9\"",
+          "after": "CONTRACT_SHA = \"2cb7d95adc4a07e3f0477bba6f487e55cfc9e232058db895a4a2e2842f79b399\"",
+          "count": 1,
+          "positions": [
+            473
+          ],
+          "previous": {
+            "bytes": 20534,
+            "sha256": "c808ec272d08d4622fef6788be3ad8e1fcaf16a628cdf4a3433b4c12b612919d"
+          },
+          "result": {
+            "bytes": 20534,
+            "sha256": "e1941ae3ef6663a215aaac4963bc2c714ac9f61a1ce9027200ef7ab396aa00dd"
+          }
+        },
+        {
+          "before": "ROOT / \"tests/layout_memory_format_reference_v1/reference-contract.json\"",
+          "after": "HERE / \"reference-contract.json\"",
+          "count": 1,
+          "positions": [
+            566
+          ],
+          "previous": {
+            "bytes": 20534,
+            "sha256": "e1941ae3ef6663a215aaac4963bc2c714ac9f61a1ce9027200ef7ab396aa00dd"
+          },
+          "result": {
+            "bytes": 20494,
+            "sha256": "8c873a3aa0616efa14f03f9b2a708af971e993ad1452d65a00356c175aecccae"
+          }
+        },
+        {
+          "before": "def records(directory, contract, inputs):\n    \"\"\"Pure whole actual enum/alias readback; no expected model or HIA status encoding.\"\"\"\n    cases_path = \"tests/layout_memory_format_reference_v1/cases.py\"\n    rows_path = \"tests/layout_memory_format_reference_v1/cpp_rows.py\"\n    cases = module(ROOT / cases_path, contract[\"reference_sources\"][cases_path], inputs,\n                   \"layout_memory_format_cpp_result_free_requests\")\n    rows = module(ROOT / rows_path, contract[\"reference_sources\"][rows_path], inputs,\n                  \"layout_memory_format_cpp_complete_actual_rows\")\n    wanted = b\"\".join((canonical(value)+\"\\n\").encode(\"ascii\") for value in cases.cpp_requests())\n    need(inputs.read(directory.parent / \"layout-memory-format-cpp-requests.jsonl\") == wanted,\n         \"every complete named enum/alias/count input equals the frozen result-free file\")\n    return rows.read(directory, contract, inputs, cases, canonical, identity)\n",
+          "after": "def records(directory, contract, inputs):\n    \"\"\"Read every raw word without modeling a valid C10 boolean-state answer.\"\"\"\n    cases_path = \"tests/autograd_boolean_state_v1/cases.py\"\n    rows_path = \"tests/autograd_boolean_state_v1/reference_rows.py\"\n    cases = module(ROOT / cases_path, contract[\"reference_sources\"][cases_path], inputs,\n                   \"autograd_boolean_complete_result_free_requests\")\n    rows = module(ROOT / rows_path, contract[\"reference_sources\"][rows_path], inputs,\n                  \"autograd_boolean_complete_actual_framing\")\n    return rows.read(directory, contract, inputs, cases)\n",
+          "count": 1,
+          "positions": [
+            3955
+          ],
+          "previous": {
+            "bytes": 20494,
+            "sha256": "8c873a3aa0616efa14f03f9b2a708af971e993ad1452d65a00356c175aecccae"
+          },
+          "result": {
+            "bytes": 20167,
+            "sha256": "aafb469eb9fa7def02753df70f1649f012136fa620dc42538adc2eff3fa85613"
+          }
+        },
+        {
+          "before": "    required = {\"torch/include/c10/core/Layout.h\", \"torch/include/c10/core/MemoryFormat.h\",\n        \"torch/include/torch/headeronly/core/Layout.h\", \"torch/include/torch/headeronly/core/MemoryFormat.h\",\n        \"torch/include/c10/util/Exception.h\", \"torch/include/torch/csrc/api/include/torch/version.h\"}\n    need(required <= official, \"every actual complete C10 Device/type/error/version header\")\n",
+          "after": "    required = {\"torch/include/c10/core/AutogradState.h\", \"torch/include/c10/core/GradMode.h\",\n        \"torch/include/c10/core/SafePyObject.h\", \"torch/include/c10/macros/Export.h\",\n        \"torch/include/torch/csrc/api/include/torch/version.h\"}\n    need(required <= official, \"every actual complete C10 state/guard/dependency/version header\")\n",
+          "count": 1,
+          "positions": [
+            6741
+          ],
+          "previous": {
+            "bytes": 20167,
+            "sha256": "aafb469eb9fa7def02753df70f1649f012136fa620dc42538adc2eff3fa85613"
+          },
+          "result": {
+            "bytes": 20113,
+            "sha256": "6aa7de40c84ac9c48979153ab65602d50370f8a05a689688896543c235927696"
+          }
+        },
+        {
+          "before": "the actual release compiler command preserves NDEBUG including CPU/noncanonical indexes",
+          "after": "the actual release compiler command preserves the full fixed NDEBUG profile",
+          "count": 1,
+          "positions": [
+            7189
+          ],
+          "previous": {
+            "bytes": 20113,
+            "sha256": "6aa7de40c84ac9c48979153ab65602d50370f8a05a689688896543c235927696"
+          },
+          "result": {
+            "bytes": 20101,
+            "sha256": "f594cafe5b113df1e6f3729a9abc802728848c474b777fea1f8ef25149160681"
+          }
+        },
+        {
+          "before": "heptatorch_layout_memory_format_reference",
+          "after": "heptatorch_autograd_boolean_state_reference",
+          "count": 3,
+          "positions": [
+            7302,
+            15401,
+            16066
+          ],
+          "previous": {
+            "bytes": 20101,
+            "sha256": "f594cafe5b113df1e6f3729a9abc802728848c474b777fea1f8ef25149160681"
+          },
+          "result": {
+            "bytes": 20107,
+            "sha256": "df70f811ce16aa8845ddef2cbc99dcfc4a8eddca58268139f6613d123561da5a"
+          }
+        },
+        {
+          "before": "    need(contract[\"schema\"] == \"heptatorch.layout-memory-format.reference-contract.v1\"\n         and contract[\"population\"] == dict(cpp_requests=24, cpp_enum_rows=12,\n                                            cpp_alias_rows=10, cpp_count_rows=2, python_requests=7043),\n         \"complete independently frozen native reference contract\")\n",
+          "after": "    need(contract[\"schema\"] == \"heptatorch.autograd-boolean-state.reference-contract.v1\"\n         and contract[\"population\"][\"requests\"] == 272389\n         and contract[\"population\"][\"response_words\"] == 364549\n         and contract[\"population\"][\"native_export_calls\"] == 346117\n         and contract[\"raw_uint64_refusals_are_C10_API_results\"] is False\n         and contract[\"process_budgets_seconds\"] == dict(configure=180, compile=180, observe=180),\n         \"complete independently frozen actual C10 and wrapper-framing reference contract\")\n",
+          "count": 1,
+          "positions": [
+            10399
+          ],
+          "previous": {
+            "bytes": 20107,
+            "sha256": "df70f811ce16aa8845ddef2cbc99dcfc4a8eddca58268139f6613d123561da5a"
+          },
+          "result": {
+            "bytes": 20314,
+            "sha256": "f1e895e35b0ff27c7e96f682dde24bdd47bcf09785d523d1687978433bb47369"
+          }
+        },
+        {
+          "before": "\"tests/layout_memory_format_reference_v1/upstream.py\"",
+          "after": "\"tests/autograd_boolean_state_v1/upstream.py\"",
+          "count": 1,
+          "positions": [
+            11296
+          ],
+          "previous": {
+            "bytes": 20314,
+            "sha256": "f1e895e35b0ff27c7e96f682dde24bdd47bcf09785d523d1687978433bb47369"
+          },
+          "result": {
+            "bytes": 20306,
+            "sha256": "5ea6d7ad87358bbc4a5da85abf8e740ad2a64843e26ef5edc3f275e9f5ede839"
+          }
+        },
+        {
+          "before": "schema=\"heptatorch.layout-memory-format.reference-collection.v1\"",
+          "after": "schema=\"heptatorch.autograd-boolean-state.reference-collection.v1\"",
+          "count": 1,
+          "positions": [
+            11999
+          ],
+          "previous": {
+            "bytes": 20306,
+            "sha256": "5ea6d7ad87358bbc4a5da85abf8e740ad2a64843e26ef5edc3f275e9f5ede839"
+          },
+          "result": {
+            "bytes": 20308,
+            "sha256": "56e58fab34d42e9c435b37dfb33f7cac95aa1fb95430ce266c4279ec5b4720aa"
+          }
+        },
+        {
+          "before": "\"FAIL_INCOMPLETE_LAYOUT_MEMORY_FORMAT_CPP_REFERENCE_COLLECTION\"",
+          "after": "\"FAIL_INCOMPLETE_AUTOGRAD_BOOLEAN_STATE_REFERENCE_COLLECTION\"",
+          "count": 1,
+          "positions": [
+            12082
+          ],
+          "previous": {
+            "bytes": 20308,
+            "sha256": "56e58fab34d42e9c435b37dfb33f7cac95aa1fb95430ce266c4279ec5b4720aa"
+          },
+          "result": {
+            "bytes": 20306,
+            "sha256": "5e688733bcb7299174170753e2cc545fff60169fdee521fb7e8cba98ae9ad817"
+          }
+        },
+        {
+          "before": "        source_before = upstream.verify(args.source_evidence.resolve(strict=True), inputs)\n",
+          "after": "        source_directory = output / \"upstream\"\n        upstream.capture(source_directory)\n        source_before = upstream.verify(source_directory, inputs)\n",
+          "count": 1,
+          "positions": [
+            13177
+          ],
+          "previous": {
+            "bytes": 20306,
+            "sha256": "5e688733bcb7299174170753e2cc545fff60169fdee521fb7e8cba98ae9ad817"
+          },
+          "result": {
+            "bytes": 20371,
+            "sha256": "4f9b591e18ceda5e635b0349349f0fe9a76635bb9f90902a391f991187088d86"
+          }
+        },
+        {
+          "before": "        cases_path = \"tests/layout_memory_format_reference_v1/cases.py\"\n        cases = module(ROOT / cases_path, contract[\"reference_sources\"][cases_path], inputs,\n                       \"layout_memory_format_cpp_result_free_input_writer\")\n        requests_path = output / \"layout-memory-format-cpp-requests.jsonl\"\n        request_bytes = b\"\".join((canonical(value)+\"\\n\").encode(\"ascii\") for value in cases.cpp_requests())\n        with requests_path.open(\"xb\") as stream:\n            stream.write(request_bytes)\n        need(inputs.read(requests_path) == request_bytes, \"all complete result-free C10 enum requests\")\n",
+          "after": "        cases_path = \"tests/autograd_boolean_state_v1/cases.py\"\n        cases = module(ROOT / cases_path, contract[\"reference_sources\"][cases_path], inputs,\n                       \"autograd_boolean_complete_result_free_input_writer\")\n        requests_directory = output / \"requests\"\n        request_manifest = cases.write(requests_directory)\n        requests_path = requests_directory / \"requests.bin\"\n        request_bytes, request_population = cases.encoded()\n        need(inputs.read(requests_path) == request_bytes\n             and inputs.json(requests_directory / \"request-manifest.json\") == request_manifest,\n             \"all complete original four-u64 input requests and result-free manifest\")\n        report[\"complete_request_manifest\"] = request_manifest\n",
+          "count": 1,
+          "positions": [
+            14528
+          ],
+          "previous": {
+            "bytes": 20371,
+            "sha256": "4f9b591e18ceda5e635b0349349f0fe9a76635bb9f90902a391f991187088d86"
+          },
+          "result": {
+            "bytes": 20519,
+            "sha256": "0527f69fb65b6d9877d49f1d6ba96fb60e29afb9381dd0dbfb10b56cde6cadd3"
+          }
+        },
+        {
+          "before": "layout-memory-format-cpp-",
+          "after": "autograd-boolean-cpp-",
+          "count": 10,
+          "positions": [
+            15970,
+            16665,
+            17170,
+            17267,
+            17664,
+            17952,
+            18081,
+            19476,
+            19949,
+            20029
+          ],
+          "previous": {
+            "bytes": 20519,
+            "sha256": "0527f69fb65b6d9877d49f1d6ba96fb60e29afb9381dd0dbfb10b56cde6cadd3"
+          },
+          "result": {
+            "bytes": 20479,
+            "sha256": "df794a50190ed67b391b28e3b2056da8a4f427afa76d63fc800044aa1a19e352"
+          }
+        },
+        {
+          "before": "\"autograd-boolean-cpp-report.json\"",
+          "after": "\"report.json\"",
+          "count": 3,
+          "positions": [
+            17161,
+            17254,
+            17647
+          ],
+          "previous": {
+            "bytes": 20479,
+            "sha256": "df794a50190ed67b391b28e3b2056da8a4f427afa76d63fc800044aa1a19e352"
+          },
+          "result": {
+            "bytes": 20416,
+            "sha256": "b7eae78bd00b4c395128084a93127554e243c1e004b4f8c4f7cef21699270bcf"
+          }
+        },
+        {
+          "before": "\"autograd-boolean-cpp-actual.json\"",
+          "after": "\"actual-answers.bin\"",
+          "count": 2,
+          "positions": [
+            17868,
+            17993
+          ],
+          "previous": {
+            "bytes": 20416,
+            "sha256": "b7eae78bd00b4c395128084a93127554e243c1e004b4f8c4f7cef21699270bcf"
+          },
+          "result": {
+            "bytes": 20388,
+            "sha256": "02a169a7ac93fa746793cc256a9f8879de938b7bc6e36ada107594144c4ee1ae"
+          }
+        },
+        {
+          "before": "        maps = mapped_libraries(observed, torch_root, anchor, inputs)\n",
+          "after": "        maps = mapped_libraries(observed, torch_root, anchor, inputs)\n        need(inputs.read(observed / \"answers.bin\") == packed, \"all observed answers remain byte-identical\")\n",
+          "count": 1,
+          "positions": [
+            18054
+          ],
+          "previous": {
+            "bytes": 20388,
+            "sha256": "02a169a7ac93fa746793cc256a9f8879de938b7bc6e36ada107594144c4ee1ae"
+          },
+          "result": {
+            "bytes": 20496,
+            "sha256": "0373a825b907be2c31b4a814438c822cb2adae54c180b6bf969a1f69e3ba3efa"
+          }
+        },
+        {
+          "before": "        source_after = upstream.verify(args.source_evidence.resolve(strict=True), inputs)\n",
+          "after": "        source_after = upstream.verify(source_directory, inputs)\n",
+          "count": 1,
+          "positions": [
+            18299
+          ],
+          "previous": {
+            "bytes": 20496,
+            "sha256": "0373a825b907be2c31b4a814438c822cb2adae54c180b6bf969a1f69e3ba3efa"
+          },
+          "result": {
+            "bytes": 20471,
+            "sha256": "aef4fb1d2720cdbf6aaaf8854ba7ff7c3310b9ad8f17d5e1edd4436ddf517b0a"
+          }
+        },
+        {
+          "before": "\"OBSERVED_COMPLETE_LAYOUT_MEMORY_FORMAT_CPP_REFERENCE_WITH_FULL_CUSTODY\"",
+          "after": "\"OBSERVED_COMPLETE_AUTOGRAD_BOOLEAN_STATE_REFERENCE_WITH_FULL_CUSTODY\"",
+          "count": 1,
+          "positions": [
+            18838
+          ],
+          "previous": {
+            "bytes": 20471,
+            "sha256": "aef4fb1d2720cdbf6aaaf8854ba7ff7c3310b9ad8f17d5e1edd4436ddf517b0a"
+          },
+          "result": {
+            "bytes": 20469,
+            "sha256": "8ec15c3b06f1b3300da2eaea3ad7e4869500b8eee8e3290aba1d46ac17ab9124"
+          }
+        },
+        {
+          "before": "            all_requested_layout_memory_format_observations_retained=True,",
+          "after": "            all_requested_autograd_boolean_observations_retained=True,\n            invalid_uint64_outputs_are_wrapper_contract_only=True,",
+          "count": 1,
+          "positions": [
+            19263
+          ],
+          "previous": {
+            "bytes": 20469,
+            "sha256": "8ec15c3b06f1b3300da2eaea3ad7e4869500b8eee8e3290aba1d46ac17ab9124"
+          },
+          "result": {
+            "bytes": 20532,
+            "sha256": "c631f68223110af1dc7c389b6014f571b01b8466cd693cd9fdada715203d3fef"
+          }
+        },
+        {
+          "before": "\"autograd-boolean-cpp-collection.json\"",
+          "after": "\"collection.json\"",
+          "count": 3,
+          "positions": [
+            19500,
+            19969,
+            20045
+          ],
+          "previous": {
+            "bytes": 20532,
+            "sha256": "c631f68223110af1dc7c389b6014f571b01b8466cd693cd9fdada715203d3fef"
+          },
+          "result": {
+            "bytes": 20469,
+            "sha256": "2d4f9fae1d701c9d047731bf1d71784729b7e1479ed157c96736bc3a49d0fb9e"
+          }
+        },
+        {
+          "before": "        print(canonical(dict(status=report[\"status\"], cpp_requests=population[\"cpp_requests\"],\n            cpp_outcomes=population[\"cpp_outcomes\"], actual_enum_stream_calls=population[\"actual_enum_stream_calls\"])), flush=True)\n",
+          "after": "        print(canonical(dict(status=report[\"status\"], requests=population[\"requests\"],\n            response_words=population[\"response_words\"], actual_C10_requests=population[\"actual_C10_requests\"],\n            raw_wrapper_refusals=population[\"raw_wrapper_refusals\"],\n            actual_reference_processes=3)), flush=True)\n",
+          "count": 1,
+          "positions": [
+            19527
+          ],
+          "previous": {
+            "bytes": 20469,
+            "sha256": "2d4f9fae1d701c9d047731bf1d71784729b7e1479ed157c96736bc3a49d0fb9e"
+          },
+          "result": {
+            "bytes": 20566,
+            "sha256": "13fc0ba8a29835bea6bcda76dadb6a930e85b405f3db0c7200b8181b874a4980"
+          }
+        },
+        {
+          "before": "def main():\n    parser = argparse.ArgumentParser(description=__doc__)\n    for name in (\"prefix\", \"wheel\", \"copied-manifest\", \"source-evidence\", \"output\", \"cmake\", \"cxx\"):\n        parser.add_argument(\"--\" + name, type=Path, required=True)\n    collect(parser.parse_args())\n",
+          "after": "def main():\n    parser = argparse.ArgumentParser(description=__doc__)\n    for name in (\"prefix\", \"wheel\", \"copied-manifest\", \"output\", \"cmake\", \"cxx\"):\n        parser.add_argument(\"--\" + name, type=Path, required=True)\n    parser.add_argument(\"--verify-only\", action=\"store_true\")\n    parser.add_argument(\"--readback-output\", type=Path)\n    args = parser.parse_args()\n    if not args.verify_only:\n        need(args.readback_output is None, \"fresh collection does not overwrite a readback verdict\")\n        return collect(args)\n    inputs = Inputs()\n    reader = module(HERE / \"reference_readback.py\", None, inputs,\n                    \"autograd_boolean_complete_independent_reader\")\n    proof, answers = reader.read(args.output, inputs)\n    need(proof[\"complete_private_before\"][\"prefix\"] == str(args.prefix.resolve(strict=True))\n         and proof[\"complete_private_before\"][\"wheel\"][\"path\"] == str(args.wheel.resolve(strict=True))\n         and proof[\"copied_manifest\"][\"path\"] == str(args.copied_manifest.resolve(strict=True))\n         and proof[\"complete_collection_report\"][\"host_tool_inputs\"][\"cmake\"][\"path\"] ==\n             str(args.cmake.resolve(strict=True))\n         and proof[\"complete_collection_report\"][\"host_tool_inputs\"][\"cxx\"][\"path\"] ==\n             str(args.cxx.resolve(strict=True)),\n         \"all explicit pure-reader inputs agree with the complete actual collection\")\n    need(identity(answers) == proof[\"complete_actual_answers\"], \"entire unchanged actual answer return\")\n    if args.readback_output is not None:\n        output = args.readback_output.absolute()\n        directory = args.output.resolve(strict=True)\n        need(output == output.resolve() and not output.exists() and directory not in output.parents,\n             \"fresh pure verdict outside the frozen reference collection\")\n        output.parent.mkdir(parents=True, exist_ok=True)\n        dump(output, proof)\n    print(canonical(dict(status=proof[\"status\"], requests=proof[\"population\"][\"requests\"],\n        response_words=proof[\"population\"][\"response_words\"], actual_reference_processes=3,\n        current_reader_native_executed=False, current_reader_Torch_executed=False)), flush=True)\n    return proof\n",
+          "count": 1,
+          "positions": [
+            20255
+          ],
+          "previous": {
+            "bytes": 20566,
+            "sha256": "13fc0ba8a29835bea6bcda76dadb6a930e85b405f3db0c7200b8181b874a4980"
+          },
+          "result": {
+            "bytes": 22491,
+            "sha256": "5b7712a24dfbde6ab6a6a6be9e3715db18edd8fc5024f938d6bf9b4d76e6a74d"
+          }
+        }
+      ],
+      "forward": true,
+      "global_inverse": true,
+      "positioned_inverse": true,
+      "preserved_complete_definitions": [
+        {
+          "name": "need",
+          "kind": "def",
+          "bytes": 69,
+          "sha256": "d544a8e33d86b68baf9094590bddb2b4f6bfd743aaeba446f8c7aa06a552d5df"
+        },
+        {
+          "name": "identity",
+          "kind": "def",
+          "bytes": 90,
+          "sha256": "8b179352f478205cdc5c80227c8e3a9ae98a7587a64930e1f3250b63d0e065b4"
+        },
+        {
+          "name": "canonical",
+          "kind": "def",
+          "bytes": 106,
+          "sha256": "10ff837b49bf3d50af9d29c19a6217162b51d76b1a5694816acf74c232370c78"
+        },
+        {
+          "name": "dump",
+          "kind": "def",
+          "bytes": 109,
+          "sha256": "3d4bffa70dc286a0f8e89a71654341aaa8e98408da5f3f54a6bd044b46a77274"
+        },
+        {
+          "name": "module",
+          "kind": "def",
+          "bytes": 415,
+          "sha256": "c34da8287e76c82731938184ee943e361caa8bb2aafe152ff2284e654a47b8b5"
+        },
+        {
+          "name": "completed",
+          "kind": "def",
+          "bytes": 1084,
+          "sha256": "3ef08867ce16408383ed3d2968f03e4b6e44c14ee8fae4d21b1815c69539bea8"
+        },
+        {
+          "name": "mapped_libraries",
+          "kind": "def",
+          "bytes": 1924,
+          "sha256": "3047790b7bd7d28d64748854d73786e6957650847cc953aff437f1026e9d7200"
+        }
+      ],
+      "preserved_complete_classes": [
+        {
+          "name": "Inputs",
+          "kind": "class",
+          "bytes": 1278,
+          "sha256": "3c5da7ee33cea53ddacec7230ed3fa2d80dc1508755069c9d9d48787b7433af9"
+        }
+      ]
+    },
+    {
+      "original_path": "tests/layout_memory_format_reference_v1/cpp_readback.py",
+      "current_path": "tests/autograd_boolean_state_v1/reference_readback.py",
+      "original": {
+        "bytes": 19004,
+        "sha256": "9b92fc1a460356205829fb81da1d7ace299cee764bf1a4e6631dbc9faac3d009"
+      },
+      "original_text": "#!/usr/bin/env python3\n\"\"\"Read the complete actual release C10 reference without executing retained programs.\"\"\"\nimport hashlib\nimport importlib.util\nimport json\nfrom pathlib import Path\nimport re\nimport shlex\nimport struct\nimport sys\n\nROOT = Path(__file__).resolve().parents[2]\nHERE = ROOT / \"tools/layout_memory_format_reference_v1\"\nCOLLECTOR = HERE / \"collect.py\"\nCONTRACT = ROOT / \"tests/layout_memory_format_reference_v1/reference-contract.json\"\nCOLLECTOR_PIN = dict(bytes=20521,sha256=\"4003fb34213733ba4b5a35dac2dd81bd84e9bbd70407a5fe4c1a93e71393f4c0\")\nCONTRACT_PIN = dict(bytes=18102,sha256=\"649bee4ff2bf04a0e63f459e238892ca408f0bcf89c7a24cb448417d59769ac9\")\n\n\ndef need(ok, reason):\n    if not ok:\n        raise ValueError(reason)\n\n\ndef identity(raw):\n    return dict(bytes=len(raw), sha256=hashlib.sha256(raw).hexdigest())\n\n\ndef canonical(value):\n    return json.dumps(value, sort_keys=True, separators=(\",\", \":\"), allow_nan=False)\n\n\ndef module(path, expected, inputs, name):\n    raw = inputs.read(path, expected)\n    specification = importlib.util.spec_from_file_location(name, path)\n    result = importlib.util.module_from_spec(specification)\n    exec(compile(raw, str(path), \"exec\", dont_inherit=True, optimize=0), result.__dict__)\n    need(inputs.read(path, expected) == raw, \"whole original support source stable during load\")\n    return result\n\n\ndef dependencies(build, torch_root, output, anchor, inputs):\n    commands = inputs.json(build / \"compile_commands.json\")\n    need(type(commands) is list and len(commands) == 1\n         and Path(commands[0][\"file\"]).resolve(strict=True) == HERE / \"reference.cpp\"\n         and Path(commands[0][\"directory\"]).resolve(strict=True) == build,\n         \"one complete independent official-ATen translation unit\")\n    command = shlex.split(commands[0][\"command\"])\n    need(\"-c\" in command and command[command.index(\"-c\") + 1] == str(HERE / \"reference.cpp\"),\n         \"exact recorded independent reference compiler source\")\n    files = list(build.rglob(\"reference.cpp.o.d\"))\n    need(len(files) == 1, \"one complete actual compiler dependency file\")\n    dep_path = files[0].resolve(strict=True)\n    text = inputs.read(dep_path).decode()\n    need(\": \" in text, \"complete GNU dependency target\")\n    labels = shlex.split(text.split(\": \", 1)[1].replace(\"\\\\\\n\", \" \"))\n    need(labels and len(labels) == len(set(labels)), \"all unique actual compiler dependency labels\")\n    copied = output / \"header-inputs\"\n    need(copied.is_dir(), \"complete retained compiler-header directory\")\n    rows, official = [], set()\n    for index, label in enumerate(labels):\n        selected = Path(label)\n        path = (selected if selected.is_absolute() else build / selected).resolve(strict=True)\n        raw = inputs.read(path)\n        fact = identity(raw)\n        member = None\n        if path.is_relative_to(torch_root):\n            member = \"torch/\" + path.relative_to(torch_root).as_posix()\n            need(member in anchor[\"members\"] and anchor[\"members\"][member][\"kind\"] == \"file\"\n                 and all(fact[key] == anchor[\"members\"][member][key] for key in (\"bytes\", \"sha256\")),\n                 \"every actual official header equals the full fixed wheel anchor\")\n            official.add(member)\n        saved = copied / (str(index).zfill(6) + \".bin\")\n        need(saved.is_file(), \"each complete original compiler-header copy is retained\")\n        need(inputs.read(saved) == raw, \"complete copied compiler header bytes\")\n        rows.append(dict(label=label, path=str(path), member=member,\n                         copy=str(saved.relative_to(output)), **fact))\n    required = {\"torch/include/c10/core/Layout.h\", \"torch/include/c10/core/MemoryFormat.h\",\n        \"torch/include/torch/headeronly/core/Layout.h\", \"torch/include/torch/headeronly/core/MemoryFormat.h\",\n        \"torch/include/c10/util/Exception.h\", \"torch/include/torch/csrc/api/include/torch/version.h\"}\n    need(required <= official, \"every actual complete C10 Device/type/error/version header\")\n    need(\"-DNDEBUG\" in command and not any(value.startswith(\"-UNDEBUG\") for value in command),\n         \"the actual release compiler command preserves NDEBUG including CPU/noncanonical indexes\")\n    link_files = list(build.rglob(\"heptatorch_layout_memory_format_reference.dir/link.txt\"))\n    need(len(link_files) == 1, \"complete actual reference linker command\")\n    link_command = inputs.read(link_files[0]).decode()\n    need(\"-Wl,--no-as-needed\" in shlex.split(link_command),\n         \"actual linker retains both original official implementation libraries\")\n    inputs.read(build / \"CMakeCache.txt\")\n    return dict(compile_commands=commands, compiler_argv=command, dependency_file=str(dep_path),\n        dependencies=rows, all_compiler_reported_headers_copied=True,\n        official_header_count=len(official), linker_command=link_command)\n\n\ndef read(directory,inputs):\n    need(\"torch\" not in sys.modules and not any(name.startswith(\"torch.\") for name in sys.modules),\n         \"the pure native reference reader never imports Torch\")\n    directory = Path(directory).resolve(strict=True)\n    inputs.read(Path(__file__))\n    collector = module(COLLECTOR,COLLECTOR_PIN,inputs,\"native_domain_frozen_reference_definitions\")\n    contract = json.loads(inputs.read(CONTRACT,CONTRACT_PIN))\n    need(contract[\"schema\"] == \"heptatorch.layout-memory-format.reference-contract.v1\"\n         and contract[\"population\"] == dict(cpp_requests=24,cpp_enum_rows=12,cpp_alias_rows=10,cpp_count_rows=2,python_requests=7043)\n         and contract[\"process_budgets_seconds\"] == dict(configure=180,compile=180,observe=180),\n         \"complete frozen official-ATen source, domain and process contract\")\n    support = contract[\"support_sources\"]\n    for group in (\"support_sources\",\"reference_sources\"):\n        for path,fact in contract[group].items():\n            inputs.read(ROOT / path,fact)\n    report = inputs.json(directory / \"layout-memory-format-cpp-collection.json\")\n    need(report[\"schema\"] == \"heptatorch.layout-memory-format.reference-collection.v1\"\n         and report[\"status\"] == \"OBSERVED_COMPLETE_LAYOUT_MEMORY_FORMAT_CPP_REFERENCE_WITH_FULL_CUSTODY\"\n         and report[\"actual_Torch_native_executed\"] is True and report[\"HIA_executed\"] is False\n         and report[\"reference_process_attempted\"] is True\n         and report[\"native_schema_qualified\"] is False and report[\"public_acceptance_promoted\"] is False\n         and report[\"all_requested_layout_memory_format_observations_retained\"] is True\n         and report[\"source_and_observation_only_no_native_schema_qualification\"] is True\n         and \"error\" not in report,\n         \"the complete successful independent C++ collection does not promote native or public acceptance\")\n    retained = report[\"complete_inputs\"]\n    need(type(retained) is dict and retained,\"complete original reference input registry\")\n    for path,fact in retained.items():\n        inputs.read(path,fact)\n    required = {str(COLLECTOR),str(CONTRACT)}\n    required.update(str(ROOT / path) for group in (\"support_sources\",\"reference_sources\")\n                    for path in contract[group])\n    need(required <= set(retained),\"every frozen collector, support and C++ source is an actual retained input\")\n    private = report[\"complete_private_installation_before_and_after\"]\n    prefix = Path(private[\"prefix\"]).resolve(strict=True)\n    wheel = Path(private[\"wheel\"][\"path\"]).resolve(strict=True)\n    need(wheel == prefix / \"pytorch-reference-wheel.whl\",\n         \"the complete official wheel belongs to the independently copied private installation\")\n    manifest_paths = [Path(path) for path,fact in retained.items()\n                      if fact[\"sha256\"] == private[\"copied_manifest_sha256\"]]\n    need(len(manifest_paths) == 1,\"one complete actual copied-private manifest input\")\n    copied_manifest = manifest_paths[0].resolve(strict=True)\n    source_proof = report[\"complete_original_upstream_sources\"]\n    source_raw = (canonical(source_proof)+\"\\n\").encode(\"utf-8\")\n    source_paths = [Path(path) for path,fact in retained.items() if fact == identity(source_raw)]\n    need(len(source_paths) == 1 and source_paths[0].name == \"report.json\"\n         and inputs.read(source_paths[0]) == source_raw,\n         \"one whole original two-commit source-capture report among the actual collector inputs\")\n    source_directory = source_paths[0].parent.resolve(strict=True)\n    environment_path = \"tests/rankn_float_copysign_v1/reference_environment.py\"\n    upstream_path = \"tests/layout_memory_format_reference_v1/upstream.py\"\n    environment = module(ROOT / environment_path,support[environment_path],inputs,\n                         \"native_domain_pure_complete_private_environment\")\n    upstream = module(ROOT / upstream_path,contract[\"reference_sources\"][upstream_path],inputs,\n                      \"native_domain_pure_complete_upstream_sources\")\n    private_now = environment.verify(prefix,wheel,copied_manifest)\n    source_now = upstream.verify(source_directory,inputs)\n    need(private_now == private == inputs.json(directory / \"private-before.json\")\n         == inputs.json(directory / \"private-after.json\")\n         and source_now == source_proof == inputs.json(directory / \"upstream-before.json\")\n         == inputs.json(directory / \"upstream-after.json\"),\n         \"both complete before/after evidence files and whole original custody predicates are re-evaluated\")\n    lock = report[\"private_lock\"]\n    need(set(lock) == {\"path\",\"device\",\"inode\",\"operation\",\"held_before_reference_compilation_and_execution\"}\n         and lock[\"path\"] == str(prefix / \"strict-oracle.lock\")\n         and type(lock[\"device\"]) is int and lock[\"device\"] >= 0\n         and type(lock[\"inode\"]) is int and lock[\"inode\"] > 0\n         and lock[\"operation\"] == \"LOCK_EX|LOCK_NB\"\n         and lock[\"held_before_reference_compilation_and_execution\"] is True,\n         \"the source-bound collector records its private lock before compilation and execution\")\n    inputs.read(prefix / \"strict-oracle.lock\")\n    tools = report[\"host_tool_inputs\"]\n    need(set(tools) == {\"cmake\",\"cxx\",\"make\"},\"all three actual independent host compiler tools\")\n    for name,fact in tools.items():\n        need(set(fact) == {\"path\",\"bytes\",\"sha256\"}\n             and str(Path(fact[\"path\"]).resolve(strict=True)) == fact[\"path\"],\n             \"complete ordinary compiler tool identity: \"+name)\n        inputs.read(fact[\"path\"],{key:fact[key] for key in (\"bytes\",\"sha256\")})\n    build = (directory / \"build\").resolve(strict=True)\n    observed = (directory / \"observed\").resolve(strict=True)\n    torch_root = (prefix / \"lib/python3.12/site-packages/torch\").resolve(strict=True)\n    anchor = json.loads(inputs.read(ROOT / \"compatibility/pytorch-official-wheel-members.json\",\n                                   support[\"compatibility/pytorch-official-wheel-members.json\"]))\n    custody = dependencies(build,torch_root,directory,anchor,inputs)\n    need(custody == report[\"header_custody\"]\n         and Path(custody[\"compiler_argv\"][0]).resolve(strict=True) == Path(tools[\"cxx\"][\"path\"])\n         and {path.name for path in (directory / \"header-inputs\").iterdir()} ==\n             {Path(row[\"copy\"]).name for row in custody[\"dependencies\"]},\n         \"every full actual compiler command, dependency and copied header is re-read without execution\")\n    cache = inputs.read(build / \"CMakeCache.txt\").decode(\"utf-8\")\n    for name,value in ((\"CMAKE_CXX_COMPILER\",tools[\"cxx\"][\"path\"]),\n                       (\"CMAKE_MAKE_PROGRAM\",tools[\"make\"][\"path\"]),\n                       (\"Torch_DIR\",str(torch_root / \"share/cmake/Torch\")),\n                       (\"HEPTATORCH_OFFICIAL_TORCH_ROOT\",str(torch_root))):\n        need(re.findall(r\"^\"+name+r\":[^=\\n]+=([^\\n]*)$\",cache,re.M) == [value],\n             \"the complete actual CMake cache binds the exact private compiler/configuration: \"+name)\n    executable = (build / \"heptatorch_layout_memory_format_reference\").resolve(strict=True)\n    need(report[\"reference_executable\"] == dict(path=str(executable),**identity(inputs.read(executable))),\n         \"the entire actually compiled independent reference executable is retained\")\n    link_argv = shlex.split(custody[\"linker_command\"])\n    need(link_argv and Path(link_argv[0]).resolve(strict=True) == Path(tools[\"cxx\"][\"path\"])\n         and link_argv.count(\"-o\") == 1,\n         \"the complete actual reference link command uses the recorded C++ tool\")\n    linked = Path(link_argv[link_argv.index(\"-o\")+1])\n    need((linked if linked.is_absolute() else build / linked).resolve(strict=True) == executable,\n         \"the actual link command names the whole observed reference executable\")\n    commands = [\n        (\"configure\",[tools[\"cmake\"][\"path\"],\"-G\",\"Unix Makefiles\",\"-S\",str(HERE),\"-B\",str(build),\n            \"-DCMAKE_CXX_COMPILER=\"+tools[\"cxx\"][\"path\"],\n            \"-DCMAKE_MAKE_PROGRAM=\"+tools[\"make\"][\"path\"],\"-DCMAKE_BUILD_TYPE=Release\",\n            \"-DCMAKE_EXPORT_COMPILE_COMMANDS=ON\",\"-DHEPTATORCH_OFFICIAL_TORCH_ROOT=\"+str(torch_root)]),\n        (\"compile\",[tools[\"cmake\"][\"path\"],\"--build\",str(build),\"--target\",\n            \"heptatorch_layout_memory_format_reference\",\"--parallel\",\"1\"]),\n        (\"observe\",[str(executable),\"--output\",str(observed),\"--requests\",\n            str(directory / \"layout-memory-format-cpp-requests.jsonl\")]),\n    ]\n    processes = report[\"process_receipts\"]\n    need(type(processes) is list and [row[\"stage\"] for row in processes] == [row[0] for row in commands],\n         \"all three actual independent reference stages in original order\")\n    for process,(stage,argv) in zip(processes,commands):\n        receipt = process[\"receipt\"]\n        process_directory = directory / \"execution\" / (\"layout-memory-format-cpp-\"+stage)\n        need(set(process) == {\"stage\",\"receipt\",\"identity\"} and receipt[\"argv\"] == argv\n             and receipt[\"timeout_seconds\"] == contract[\"process_budgets_seconds\"][stage]\n             and receipt[\"stderr_mirrored\"] is True\n             and receipt[\"termination_method\"] == \"exact-PID-starttime-and-pidfd-signals\"\n             and type(receipt[\"pid\"]) is int and receipt[\"pid\"] > 0\n             and process[\"identity\"] == collector.completed(receipt,process_directory,inputs,False)\n             and {path.name for path in process_directory.iterdir()} ==\n                 {\"runner.stdout\",\"runner.stderr\",\"runner.json\"},\n             \"each whole original owned receipt, exact argv/budget and both complete streams are re-admitted\")\n        tracked = receipt[\"tracked_processes\"]\n        need(type(tracked) is list and tracked\n             and len({row[\"pid\"] for row in tracked}) == len(tracked)\n             and all(set(row) == {\"pid\",\"state\",\"ppid\",\"process_group\",\"session\",\"start_ticks\"}\n                 and all(type(row[key]) is int for key in (\"pid\",\"ppid\",\"process_group\",\"session\",\"start_ticks\"))\n                 for row in tracked)\n             and sum(row[\"pid\"] == receipt[\"pid\"] for row in tracked) == 1,\n             \"all original process identities and the one actually owned root remain in the receipt\")\n    actual = inputs.json(observed / \"layout-memory-format-cpp-report.json\")\n    observation_receipt = processes[2][\"receipt\"]\n    root_process = next(row for row in observation_receipt[\"tracked_processes\"]\n                        if row[\"pid\"] == observation_receipt[\"pid\"])\n    need(actual == report[\"reference_record\"] and actual[\"pid\"] == observation_receipt[\"pid\"]\n         and actual[\"ppid\"] == root_process[\"ppid\"]\n         and type(actual[\"glibcxx_cxx11_abi\"]) is int and actual[\"glibcxx_cxx11_abi\"] in (0,1)\n         and inputs.read(directory / \"execution/layout-memory-format-cpp-observe/runner.stdout\") ==\n             ('{\"actual_enum_requests\":24,\"returned\":' + str(actual[\"returned\"])\n              + ',\"raised\":' + str(actual[\"raised\"])\n              + ',\"stream_calls\":' + str(actual[\"stream_calls\"])\n              + ',\"hash_calls\":' + str(actual[\"hash_calls\"])\n              + ',\"unexpected_exceptions\":0}\\n').encode(\"ascii\"),\n         \"the complete actual C++ report and stdout belong to the exact observed child\")\n    for key in (\"compiler_version_hex\",\"torch_version_macro_hex\"):\n        decoded = bytes.fromhex(actual[key])\n        need(decoded and decoded.hex() == actual[key],\n             \"every complete actual compiler/Torch version macro byte is retained: \"+key)\n    packed,population = collector.records(observed,contract,inputs)\n    mapped = collector.mapped_libraries(observed,torch_root,anchor,inputs)\n    need(population == report[\"population\"] and mapped == report[\"mapped_libraries\"]\n         and identity(packed) == report[\"actual_records\"]\n         and inputs.read(directory / \"layout-memory-format-cpp-actual.json\") == packed\n         and json.loads(packed).keys() == {\"cpp_rows\"},\n         \"all24 enum/alias/count records and complete mapped-library proofs agree\")\n    need(population[\"cpp_requests\"] == 24 and population[\"cpp_enum_rows\"] == 12\n         and population[\"cpp_alias_rows\"] == 10 and population[\"cpp_count_rows\"] == 2,\n         \"all requested native enums, aliases and count sentinels remain separate\")\n    for path,fact in retained.items():\n        inputs.read(path,fact)\n    need(\"torch\" not in sys.modules and not any(name.startswith(\"torch.\") for name in sys.modules),\n         \"complete pure reference readback imported no Torch or retained executable\")\n    proof = dict(schema=\"heptatorch.layout-memory-format.cpp-reference-readback.v1\",\n        status=\"PASS_COMPLETE_LAYOUT_MEMORY_FORMAT_CPP_REFERENCE_CUSTODY\",\n        complete_collection_report=report, complete_reference_report=actual,\n        complete_private_before=inputs.json(directory / \"private-before.json\"),\n        complete_private_after=inputs.json(directory / \"private-after.json\"),\n        complete_upstream_before=inputs.json(directory / \"upstream-before.json\"),\n        complete_upstream_after=inputs.json(directory / \"upstream-after.json\"),\n        complete_compiler_custody=custody, complete_mapped_libraries=mapped,\n        complete_cpp_rows=identity(inputs.read(observed / \"layout-memory-format-cpp-rows.jsonl\")),\n        complete_actual_records=identity(packed), population=population,\n        copied_manifest=dict(path=str(copied_manifest), **identity(inputs.read(copied_manifest))),\n        complete_source_evidence_directory=str(source_directory),\n        complete_original_collector_inputs_reverified=len(retained),\n        actual_C10_enum_requests=24, actual_C10_enum_stream_calls=population[\"actual_enum_stream_calls\"],\n        actual_reference_processes=3,\n        every_original_process_receipt_and_stream_bound=True,\n        every_original_header_predicate_retained=True, all_header_copies_read_without_rewriting=True,\n        cpp_warnings_preserved_in_complete_original_stderr=True,\n        current_reader_native_executed=False, current_reader_Torch_executed=False,\n        retained_executable_started=False, native_schema_promoted=False, public_acceptance_promoted=False)\n    return proof, json.loads(packed)\n",
+      "current": {
+        "bytes": 19379,
+        "sha256": "05065be868d473de5abd43d478711ca9a0ecacab94835604082db52ee6c89ea4"
+      },
+      "edits": [
+        {
+          "before": "HERE = ROOT / \"tools/layout_memory_format_reference_v1\"\nCOLLECTOR = HERE / \"collect.py\"\nCONTRACT = ROOT / \"tests/layout_memory_format_reference_v1/reference-contract.json\"\nCOLLECTOR_PIN = dict(bytes=20521,sha256=\"4003fb34213733ba4b5a35dac2dd81bd84e9bbd70407a5fe4c1a93e71393f4c0\")\nCONTRACT_PIN = dict(bytes=18102,sha256=\"649bee4ff2bf04a0e63f459e238892ca408f0bcf89c7a24cb448417d59769ac9\")\n",
+          "after": "HERE = Path(__file__).resolve().parent\nCOLLECTOR = HERE / \"reference.py\"\nCONTRACT = HERE / \"reference-contract.json\"\nCOLLECTOR_PIN = dict(bytes=22491,sha256=\"5b7712a24dfbde6ab6a6a6be9e3715db18edd8fc5024f938d6bf9b4d76e6a74d\")\nCONTRACT_PIN = dict(bytes=17685,sha256=\"2cb7d95adc4a07e3f0477bba6f487e55cfc9e232058db895a4a2e2842f79b399\")\n",
+          "count": 1,
+          "positions": [
+            279
+          ],
+          "previous": {
+            "bytes": 19004,
+            "sha256": "9b92fc1a460356205829fb81da1d7ace299cee764bf1a4e6631dbc9faac3d009"
+          },
+          "result": {
+            "bytes": 18949,
+            "sha256": "129c611d25c886f728633a6a6108c4cf5c914b5b8f1679e9704115429a46ef29"
+          }
+        },
+        {
+          "before": "    required = {\"torch/include/c10/core/Layout.h\", \"torch/include/c10/core/MemoryFormat.h\",\n        \"torch/include/torch/headeronly/core/Layout.h\", \"torch/include/torch/headeronly/core/MemoryFormat.h\",\n        \"torch/include/c10/util/Exception.h\", \"torch/include/torch/csrc/api/include/torch/version.h\"}\n    need(required <= official, \"every actual complete C10 Device/type/error/version header\")\n",
+          "after": "    required = {\"torch/include/c10/core/AutogradState.h\", \"torch/include/c10/core/GradMode.h\",\n        \"torch/include/c10/core/SafePyObject.h\", \"torch/include/c10/macros/Export.h\",\n        \"torch/include/torch/csrc/api/include/torch/version.h\"}\n    need(required <= official, \"every actual complete C10 state/guard/dependency/version header\")\n",
+          "count": 1,
+          "positions": [
+            3547
+          ],
+          "previous": {
+            "bytes": 18949,
+            "sha256": "129c611d25c886f728633a6a6108c4cf5c914b5b8f1679e9704115429a46ef29"
+          },
+          "result": {
+            "bytes": 18895,
+            "sha256": "5b2428938713da526358e973928a5daf5a4cc81e5a71c7c3f3ee5d4ba41de407"
+          }
+        },
+        {
+          "before": "the actual release compiler command preserves NDEBUG including CPU/noncanonical indexes",
+          "after": "the actual release compiler command preserves the full fixed NDEBUG profile",
+          "count": 1,
+          "positions": [
+            3995
+          ],
+          "previous": {
+            "bytes": 18895,
+            "sha256": "5b2428938713da526358e973928a5daf5a4cc81e5a71c7c3f3ee5d4ba41de407"
+          },
+          "result": {
+            "bytes": 18883,
+            "sha256": "25c9b36a51e4f4128cfda4921059f0311e2eb26e1a10718c512047f8ca749901"
+          }
+        },
+        {
+          "before": "heptatorch_layout_memory_format_reference",
+          "after": "heptatorch_autograd_boolean_state_reference",
+          "count": 3,
+          "positions": [
+            4108,
+            11764,
+            12982
+          ],
+          "previous": {
+            "bytes": 18883,
+            "sha256": "25c9b36a51e4f4128cfda4921059f0311e2eb26e1a10718c512047f8ca749901"
+          },
+          "result": {
+            "bytes": 18889,
+            "sha256": "c44e526d9bedb246b258012a85ec3f98c371d20b8a260a85d7a096b9adb5e136"
+          }
+        },
+        {
+          "before": "    need(contract[\"schema\"] == \"heptatorch.layout-memory-format.reference-contract.v1\"\n         and contract[\"population\"] == dict(cpp_requests=24,cpp_enum_rows=12,cpp_alias_rows=10,cpp_count_rows=2,python_requests=7043)\n         and contract[\"process_budgets_seconds\"] == dict(configure=180,compile=180,observe=180),\n         \"complete frozen official-ATen source, domain and process contract\")\n",
+          "after": "    need(contract[\"schema\"] == \"heptatorch.autograd-boolean-state.reference-contract.v1\"\n         and contract[\"population\"][\"requests\"] == 272389\n         and contract[\"population\"][\"response_words\"] == 364549\n         and contract[\"population\"][\"native_export_calls\"] == 346117\n         and contract[\"raw_uint64_refusals_are_C10_API_results\"] is False\n         and contract[\"process_budgets_seconds\"] == dict(configure=180,compile=180,observe=180),\n         \"complete actual C10/source/private/process and separate raw-wrapper contract\")\n",
+          "count": 1,
+          "positions": [
+            5165
+          ],
+          "previous": {
+            "bytes": 18889,
+            "sha256": "c44e526d9bedb246b258012a85ec3f98c371d20b8a260a85d7a096b9adb5e136"
+          },
+          "result": {
+            "bytes": 19033,
+            "sha256": "8e221f829d7ba58f411e36af4c130bc388b30ec7906ceffda417a53b1dbe0173"
+          }
+        },
+        {
+          "before": "\"layout-memory-format-cpp-collection.json\"",
+          "after": "\"collection.json\"",
+          "count": 1,
+          "positions": [
+            5934
+          ],
+          "previous": {
+            "bytes": 19033,
+            "sha256": "8e221f829d7ba58f411e36af4c130bc388b30ec7906ceffda417a53b1dbe0173"
+          },
+          "result": {
+            "bytes": 19008,
+            "sha256": "2f653f1d3e0625610f4b5202690757c2498f72bde3c013b8545fc8adf74f3460"
+          }
+        },
+        {
+          "before": "\"heptatorch.layout-memory-format.reference-collection.v1\"",
+          "after": "\"heptatorch.autograd-boolean-state.reference-collection.v1\"",
+          "count": 1,
+          "positions": [
+            5982
+          ],
+          "previous": {
+            "bytes": 19008,
+            "sha256": "2f653f1d3e0625610f4b5202690757c2498f72bde3c013b8545fc8adf74f3460"
+          },
+          "result": {
+            "bytes": 19010,
+            "sha256": "1993b1e495b915df7111b57e04de0baa91b07f0bddfd51cd2e44f3466582b02f"
+          }
+        },
+        {
+          "before": "\"OBSERVED_COMPLETE_LAYOUT_MEMORY_FORMAT_CPP_REFERENCE_WITH_FULL_CUSTODY\"",
+          "after": "\"OBSERVED_COMPLETE_AUTOGRAD_BOOLEAN_STATE_REFERENCE_WITH_FULL_CUSTODY\"",
+          "count": 1,
+          "positions": [
+            6075
+          ],
+          "previous": {
+            "bytes": 19010,
+            "sha256": "1993b1e495b915df7111b57e04de0baa91b07f0bddfd51cd2e44f3466582b02f"
+          },
+          "result": {
+            "bytes": 19008,
+            "sha256": "89495c90f8c782b645f7635250f2cd2b2807c47fd74de4329cf15d70724b4a5f"
+          }
+        },
+        {
+          "before": "report[\"all_requested_layout_memory_format_observations_retained\"] is True",
+          "after": "report[\"all_requested_autograd_boolean_observations_retained\"] is True\n         and report[\"invalid_uint64_outputs_are_wrapper_contract_only\"] is True",
+          "count": 1,
+          "positions": [
+            6420
+          ],
+          "previous": {
+            "bytes": 19008,
+            "sha256": "89495c90f8c782b645f7635250f2cd2b2807c47fd74de4329cf15d70724b4a5f"
+          },
+          "result": {
+            "bytes": 19084,
+            "sha256": "57b357c0739b217b678fe035358bfe23b3e77f5ca69d0807640a14ddddf7096b"
+          }
+        },
+        {
+          "before": "\"tests/layout_memory_format_reference_v1/upstream.py\"",
+          "after": "\"tests/autograd_boolean_state_v1/upstream.py\"",
+          "count": 1,
+          "positions": [
+            8568
+          ],
+          "previous": {
+            "bytes": 19084,
+            "sha256": "57b357c0739b217b678fe035358bfe23b3e77f5ca69d0807640a14ddddf7096b"
+          },
+          "result": {
+            "bytes": 19076,
+            "sha256": "1ccd07274135ffcac6ca8c5ec61308dfa5afe0517742c1d6281751678dd5f7ad"
+          }
+        },
+        {
+          "before": "\"layout-memory-format-cpp-requests.jsonl\"",
+          "after": "\"requests/requests.bin\"",
+          "count": 1,
+          "positions": [
+            13341
+          ],
+          "previous": {
+            "bytes": 19076,
+            "sha256": "1ccd07274135ffcac6ca8c5ec61308dfa5afe0517742c1d6281751678dd5f7ad"
+          },
+          "result": {
+            "bytes": 19058,
+            "sha256": "b544f1a93ff486f5852409b98f634985c0da68c9aa8bb8d451e790a9f69bbeab"
+          }
+        },
+        {
+          "before": "\"layout-memory-format-cpp-\"+stage",
+          "after": "\"autograd-boolean-cpp-\"+stage",
+          "count": 1,
+          "positions": [
+            13749
+          ],
+          "previous": {
+            "bytes": 19058,
+            "sha256": "b544f1a93ff486f5852409b98f634985c0da68c9aa8bb8d451e790a9f69bbeab"
+          },
+          "result": {
+            "bytes": 19054,
+            "sha256": "7f4ce7c833a4999619c3c27a2cbc0f9169a5d013798536588bc98becf59f4f47"
+          }
+        },
+        {
+          "before": "    actual = inputs.json(observed / \"layout-memory-format-cpp-report.json\")\n",
+          "after": "    actual = inputs.json(observed / \"report.json\")\n",
+          "count": 1,
+          "positions": [
+            15106
+          ],
+          "previous": {
+            "bytes": 19054,
+            "sha256": "7f4ce7c833a4999619c3c27a2cbc0f9169a5d013798536588bc98becf59f4f47"
+          },
+          "result": {
+            "bytes": 19029,
+            "sha256": "6b54fa56c195b6f4fcbdbc40a7e46a73e7202bff3001747f1ca888cb764c2d27"
+          }
+        },
+        {
+          "before": "    need(actual == report[\"reference_record\"] and actual[\"pid\"] == observation_receipt[\"pid\"]\n         and actual[\"ppid\"] == root_process[\"ppid\"]\n         and type(actual[\"glibcxx_cxx11_abi\"]) is int and actual[\"glibcxx_cxx11_abi\"] in (0,1)\n         and inputs.read(directory / \"execution/layout-memory-format-cpp-observe/runner.stdout\") ==\n             ('{\"actual_enum_requests\":24,\"returned\":' + str(actual[\"returned\"])\n              + ',\"raised\":' + str(actual[\"raised\"])\n              + ',\"stream_calls\":' + str(actual[\"stream_calls\"])\n              + ',\"hash_calls\":' + str(actual[\"hash_calls\"])\n              + ',\"unexpected_exceptions\":0}\\n').encode(\"ascii\"),\n         \"the complete actual C++ report and stdout belong to the exact observed child\")\n    for key in (\"compiler_version_hex\",\"torch_version_macro_hex\"):\n        decoded = bytes.fromhex(actual[key])\n        need(decoded and decoded.hex() == actual[key],\n             \"every complete actual compiler/Torch version macro byte is retained: \"+key)\n",
+          "after": "    need(actual == report[\"reference_record\"] and actual[\"pid\"] == observation_receipt[\"pid\"]\n         and actual[\"ppid\"] == root_process[\"ppid\"]\n         and inputs.read(directory / \"execution/autograd-boolean-cpp-observe/runner.stdout\") ==\n             inputs.read(observed / \"report.json\")\n         and {path.name for path in observed.iterdir()} ==\n             {\"report.json\", \"answers.bin\", \"maps-before.txt\", \"maps-after.txt\"},\n         \"the whole actual C10 child report/stdout and every output file belong to the exact owned process\")\n",
+          "count": 1,
+          "positions": [
+            15356
+          ],
+          "previous": {
+            "bytes": 19029,
+            "sha256": "6b54fa56c195b6f4fcbdbc40a7e46a73e7202bff3001747f1ca888cb764c2d27"
+          },
+          "result": {
+            "bytes": 18559,
+            "sha256": "9b44a5cd49c4369b962e46597552ecf6867aebb31f9c3449a33a9427649a5145"
+          }
+        },
+        {
+          "before": "    need(population == report[\"population\"] and mapped == report[\"mapped_libraries\"]\n         and identity(packed) == report[\"actual_records\"]\n         and inputs.read(directory / \"layout-memory-format-cpp-actual.json\") == packed\n         and json.loads(packed).keys() == {\"cpp_rows\"},\n         \"all24 enum/alias/count records and complete mapped-library proofs agree\")\n    need(population[\"cpp_requests\"] == 24 and population[\"cpp_enum_rows\"] == 12\n         and population[\"cpp_alias_rows\"] == 10 and population[\"cpp_count_rows\"] == 2,\n         \"all requested native enums, aliases and count sentinels remain separate\")\n",
+          "after": "    need(population == report[\"population\"] and mapped == report[\"mapped_libraries\"]\n         and identity(packed) == report[\"actual_records\"]\n         and inputs.read(directory / \"actual-answers.bin\") == packed\n         and inputs.read(observed / \"answers.bin\") == packed\n         and report[\"complete_request_manifest\"] == inputs.json(directory / \"requests/request-manifest.json\"),\n         \"every complete actual answer and request byte, source-bound manifest and mapped-library proof agrees\")\n    need(population[\"requests\"] == 272389 and population[\"response_words\"] == 364549\n         and population[\"planned_candidate_native_export_calls\"] == 346117\n         and population[\"actual_C10_requests\"] == 118811 and population[\"raw_wrapper_refusals\"] == 153578\n         and population[\"nested_normal\"] == population[\"nested_exception\"] == 9216\n         and population[\"six_snapshots_per_nested_case\"] is True\n         and population[\"valid_C10_answers_modeled_by_reader\"] is False\n         and population[\"all_answers_retained_unchanged\"] is True,\n         \"complete actual boolean/scope observations remain separate from all raw wrapper refusals\")\n",
+          "count": 1,
+          "positions": [
+            16042
+          ],
+          "previous": {
+            "bytes": 18559,
+            "sha256": "9b44a5cd49c4369b962e46597552ecf6867aebb31f9c3449a33a9427649a5145"
+          },
+          "result": {
+            "bytes": 19089,
+            "sha256": "a973d03dee2e7a45e4fa08a3ee3a756daa48d5aea80c7c0239f7f7f26d93b9fa"
+          }
+        },
+        {
+          "before": "    proof = dict(schema=\"heptatorch.layout-memory-format.cpp-reference-readback.v1\",\n        status=\"PASS_COMPLETE_LAYOUT_MEMORY_FORMAT_CPP_REFERENCE_CUSTODY\",\n        complete_collection_report=report, complete_reference_report=actual,\n        complete_private_before=inputs.json(directory / \"private-before.json\"),\n        complete_private_after=inputs.json(directory / \"private-after.json\"),\n        complete_upstream_before=inputs.json(directory / \"upstream-before.json\"),\n        complete_upstream_after=inputs.json(directory / \"upstream-after.json\"),\n        complete_compiler_custody=custody, complete_mapped_libraries=mapped,\n        complete_cpp_rows=identity(inputs.read(observed / \"layout-memory-format-cpp-rows.jsonl\")),\n        complete_actual_records=identity(packed), population=population,\n        copied_manifest=dict(path=str(copied_manifest), **identity(inputs.read(copied_manifest))),\n        complete_source_evidence_directory=str(source_directory),\n        complete_original_collector_inputs_reverified=len(retained),\n        actual_C10_enum_requests=24, actual_C10_enum_stream_calls=population[\"actual_enum_stream_calls\"],\n        actual_reference_processes=3,\n        every_original_process_receipt_and_stream_bound=True,\n        every_original_header_predicate_retained=True, all_header_copies_read_without_rewriting=True,\n        cpp_warnings_preserved_in_complete_original_stderr=True,\n        current_reader_native_executed=False, current_reader_Torch_executed=False,\n        retained_executable_started=False, native_schema_promoted=False, public_acceptance_promoted=False)\n    return proof, json.loads(packed)\n",
+          "after": "    proof = dict(schema=\"heptatorch.autograd-boolean-state.reference-readback.v1\",\n        status=\"PASS_COMPLETE_AUTOGRAD_BOOLEAN_STATE_C10_REFERENCE_CUSTODY\",\n        complete_collection_report=report, complete_reference_report=actual,\n        complete_private_before=inputs.json(directory / \"private-before.json\"),\n        complete_private_after=inputs.json(directory / \"private-after.json\"),\n        complete_upstream_before=inputs.json(directory / \"upstream-before.json\"),\n        complete_upstream_after=inputs.json(directory / \"upstream-after.json\"),\n        complete_compiler_custody=custody, complete_mapped_libraries=mapped,\n        complete_actual_requests=identity(inputs.read(directory / \"requests/requests.bin\")),\n        complete_actual_answers=identity(packed), population=population,\n        copied_manifest=dict(path=str(copied_manifest), **identity(inputs.read(copied_manifest))),\n        complete_source_evidence_directory=str(source_directory),\n        complete_original_collector_inputs_reverified=len(retained),\n        actual_C10_requests=population[\"actual_C10_requests\"],\n        raw_uint64_wrapper_refusals=population[\"raw_wrapper_refusals\"],\n        actual_reference_processes=3,\n        every_original_process_receipt_and_stream_bound=True,\n        every_actual_header_and_complete_private_wheel_predicate_retained=True,\n        all_header_copies_read_without_rewriting=True,\n        all_warnings_preserved_in_complete_original_stderr=True,\n        six_boolean_fields_only=True, graph_exec_group_and_SafePyObject_semantics_qualified=False,\n        Tensor_or_dispatch_consumers_qualified=False, Python_context_managers_qualified=False,\n        production_TLS_integration_qualified=False,\n        current_reader_native_executed=False, current_reader_Torch_executed=False,\n        retained_executable_started=False, native_schema_promoted=False, public_acceptance_promoted=False)\n    return proof, packed\n",
+          "count": 1,
+          "positions": [
+            17449
+          ],
+          "previous": {
+            "bytes": 19089,
+            "sha256": "a973d03dee2e7a45e4fa08a3ee3a756daa48d5aea80c7c0239f7f7f26d93b9fa"
+          },
+          "result": {
+            "bytes": 19379,
+            "sha256": "05065be868d473de5abd43d478711ca9a0ecacab94835604082db52ee6c89ea4"
+          }
+        }
+      ],
+      "forward": true,
+      "global_inverse": true,
+      "positioned_inverse": true,
+      "preserved_complete_definitions": [
+        {
+          "name": "need",
+          "kind": "def",
+          "bytes": 69,
+          "sha256": "d544a8e33d86b68baf9094590bddb2b4f6bfd743aaeba446f8c7aa06a552d5df"
+        },
+        {
+          "name": "identity",
+          "kind": "def",
+          "bytes": 90,
+          "sha256": "8b179352f478205cdc5c80227c8e3a9ae98a7587a64930e1f3250b63d0e065b4"
+        },
+        {
+          "name": "canonical",
+          "kind": "def",
+          "bytes": 106,
+          "sha256": "10ff837b49bf3d50af9d29c19a6217162b51d76b1a5694816acf74c232370c78"
+        },
+        {
+          "name": "module",
+          "kind": "def",
+          "bytes": 415,
+          "sha256": "c34da8287e76c82731938184ee943e361caa8bb2aafe152ff2284e654a47b8b5"
+        }
+      ],
+      "preserved_complete_classes": []
+    },
+    {
+      "original_path": "tests/layout_memory_format_reference_v1/upstream.py",
+      "current_path": "tests/autograd_boolean_state_v1/upstream.py",
+      "original": {
+        "bytes": 10576,
+        "sha256": "a32afac1a948c4e780d2da817c4188399f5699a16c46c7ac765763ab3c421c3f"
+      },
+      "original_text": "#!/usr/bin/env python3\n\"\"\"Retain all45 complete device/parent source pairs and add fourteen public value pairs.\"\"\"\nimport argparse\nimport hashlib\nimport importlib.util\nimport json\nimport re\nfrom pathlib import Path\nimport stat\nimport sys\nimport urllib.request\n\nHERE = Path(__file__).resolve().parent\nROOT = HERE.parents[1]\nAGREEMENT = HERE / \"upstream-source-agreement.json\"\nAGREEMENT_SHA = \"9f4f73617666984c01014d696364d2da9d5e368eedbe3cae2e69bee3cd7e1f8b\"\nORIGINAL = ROOT / \"tests/device_value_reference_v1/upstream.py\"\nORIGINAL_SHA = \"47be4428266d5f1f38004c4bd146c64830bf6e87a5cd247dc9cb4d7ac98ca7c8\"\n\n\ndef need(ok, reason):\n    if not ok:\n        raise ValueError(reason)\n\n\ndef sha(raw):\n    return hashlib.sha256(raw).hexdigest()\n\n\ndef canonical(value):\n    return json.dumps(value, sort_keys=True, separators=(\",\", \":\"), allow_nan=False)\n\n\ndef read(path):\n    path = Path(path)\n    before = path.lstat()\n    need(stat.S_ISREG(before.st_mode), \"entire ordinary source file\")\n    raw = path.read_bytes()\n    after = path.lstat()\n    fields = (\"st_dev\", \"st_ino\", \"st_size\", \"st_mode\", \"st_mtime_ns\", \"st_ctime_ns\", \"st_nlink\")\n    need(len(raw) == before.st_size\n         and all(getattr(before, key) == getattr(after, key) for key in fields),\n         \"complete source unchanged through read\")\n    return raw\n\n\ndef original():\n    raw = read(ORIGINAL)\n    need(sha(raw) == ORIGINAL_SHA, \"whole original two-commit source custodian\")\n    specification = importlib.util.spec_from_file_location(\"layout_memory_format_original_device_upstream\", ORIGINAL)\n    module = importlib.util.module_from_spec(specification)\n    exec(compile(raw, str(ORIGINAL), \"exec\", dont_inherit=True, optimize=0), module.__dict__)\n    need(read(ORIGINAL) == raw, \"whole original source custodian unchanged while loading\")\n    return module\n\n\ndef profile():\n    raw = read(AGREEMENT)\n    need(sha(raw) == AGREEMENT_SHA, \"complete frozen device-source agreement\")\n    value = json.loads(raw)\n    need(value[\"schema\"] == \"heptatorch.layout-memory-format.upstream-source-agreement.v1\"\n         and value[\"source_commit\"] == \"31a77fc9c0a7c6fff15a1ff58c743f53b1a9d457\"\n         and value[\"wheel_git_commit\"] == \"d0f2af8b66b20da4baa50644c0cd3f887a2eae2e\"\n         and value[\"whole_files\"] == len(value[\"files\"]) == 14\n         and len({row[\"path\"] for row in value[\"files\"]}) == 14,\n         \"all fourteen complete public value sources at both fixed Git identities\")\n    old = value[\"original_source_agreement\"]\n    original_raw = read(ROOT / old[\"path\"])\n    need(dict(bytes=len(original_raw), sha256=sha(original_raw)) ==\n         {key: old[key] for key in (\"bytes\", \"sha256\")},\n         \"complete original45-pair property/source agreement remains unchanged\")\n    return value, raw\n\n\ndef registration_sources(directory, definition, get):\n    \"\"\"Read registration order from both complete original initializer bodies, never object addresses.\"\"\"\n    definitions = (\n        (\"layout\", \"torch/csrc/utils/tensor_layouts.cpp\",\n         r'registerLayout\\s*\\(\\s*torch_module\\s*,\\s*at::Layout::\\w+\\s*,\\s*\"([^\"]+)\"\\s*,\\s*\"torch\\.[^\"]+\"\\s*\\);'),\n        (\"memory_format\", \"torch/csrc/utils/tensor_memoryformats.cpp\",\n         r'add_memory_format\\s*\\(\\s*at::MemoryFormat::\\w+\\s*,\\s*\"([^\"]+)\"\\s*\\);'),\n    )\n    observed = {}\n    for family, relative, expression in definitions:\n        raw = get(directory / \"layout-memory-format/source\" / relative)\n        expected = next(row for row in definition[\"files\"] if row[\"path\"] == relative)\n        need(dict(bytes=len(raw), sha256=sha(raw)) ==\n             {key: expected[key] for key in (\"bytes\", \"sha256\")},\n             \"whole fixed registration initializer\")\n        observed[family] = re.findall(expression, raw.decode(\"utf-8\"))\n    need(observed == definition[\"source_registration_order\"]\n         and len(observed[\"layout\"]) == 8 and len(observed[\"memory_format\"]) == 4,\n         \"complete declared source registration sequences; no assertion about actual Python namespace order\")\n    return observed\n\n\ndef verify(directory, inputs=None):\n    directory = Path(directory).resolve(strict=True)\n    get = read if inputs is None else inputs.read\n    definition, raw_profile = profile()\n    need(get(AGREEMENT) == raw_profile and sha(get(ORIGINAL)) == ORIGINAL_SHA,\n         \"same complete device and original property source inputs\")\n    old = original().verify(directory / \"original\", inputs)\n    proof = json.loads(get(directory / \"report.json\"))\n    need(proof[\"schema\"] == \"heptatorch.layout-memory-format.source-capture.v1\"\n         and proof[\"status\"] == \"PASS_COMPLETE_LAYOUT_MEMORY_FORMAT_AND_ORIGINAL_SOURCE_PAIRS\"\n         and proof[\"agreement\"] == dict(bytes=len(raw_profile), sha256=sha(raw_profile))\n         and proof[\"source_commit\"] == definition[\"source_commit\"]\n         and proof[\"wheel_git_commit\"] == definition[\"wheel_git_commit\"]\n         and proof[\"complete_original_source_capture\"] == old,\n         \"entire original45-pair gate plus complete device source-capture receipt\")\n    rows = []\n    for row in definition[\"files\"]:\n        previous, parts = None, []\n        for label, key in ((\"source\", \"source_commit\"), (\"wheel-git\", \"wheel_git_commit\")):\n            relative = \"layout-memory-format/\" + label + \"/\" + row[\"path\"]\n            raw = get(directory / relative)\n            fact = dict(bytes=len(raw), sha256=sha(raw))\n            need(fact == {name: row[name] for name in (\"bytes\", \"sha256\")}\n                 and (previous is None or previous == raw),\n                 \"all complete exact device source bytes and whole equality across Git identities\")\n            previous = raw\n            parts.append(dict(path=relative, **fact,\n                url=\"https://raw.githubusercontent.com/pytorch/pytorch/\" + definition[key] + \"/\" + row[\"path\"]))\n        rows.append(dict(path=row[\"path\"], whole_bytes_equal=True, files=parts))\n    all_paths = {row[\"path\"] for row in rows}\n    original_level = old\n    while original_level is not None:\n        all_paths.update(row[\"path\"] for row in original_level[\"files\"])\n        original_level = original_level.get(\"complete_original_source_capture\")\n    unique = len(all_paths)\n    need(proof[\"registration_order_from_complete_sources\"] == registration_sources(directory, definition, get),\n         \"both complete original initializer registration sequences independently reread\")\n    need(proof[\"files\"] == rows and proof[\"layout_memory_format_complete_files\"] == 28\n         and proof[\"layout_memory_format_complete_equal_pairs\"] == 14 and proof[\"complete_files\"] == 118\n         and proof[\"complete_equal_pairs\"] == 59 and proof[\"unique_upstream_paths\"] == unique == 55\n         and proof[\"native_executed\"] is False and proof[\"Torch_executed\"] is False\n         and proof[\"runtime_qualified\"] is False and proof[\"public_qualification\"] == \"HOLD\",\n         \"entire original and device source population without a binary implementation claim\")\n    return proof\n\n\ndef capture(directory):\n    need(__debug__ and sys.flags.isolated and sys.flags.no_site and sys.dont_write_bytecode,\n         \"unoptimized isolated stdlib source capture\")\n    definition, raw_profile = profile()\n    self_before, original_before = read(Path(__file__)), read(ORIGINAL)\n    directory = Path(directory).absolute()\n    need(directory == directory.resolve() and not directory.exists(), \"fresh canonical source evidence\")\n    directory.mkdir(parents=True)\n    original().capture(directory / \"original\")\n    old = original().verify(directory / \"original\")\n    rows = []\n    for row in definition[\"files\"]:\n        previous, parts = None, []\n        for label, key in ((\"source\", \"source_commit\"), (\"wheel-git\", \"wheel_git_commit\")):\n            url = \"https://raw.githubusercontent.com/pytorch/pytorch/\" + definition[key] + \"/\" + row[\"path\"]\n            request = urllib.request.Request(url, headers={\"User-Agent\": \"HeptaTorch-fixed-layout-memory-format-sources/1\"})\n            with urllib.request.urlopen(request, timeout=60) as response:\n                need(response.status == 200 and response.geturl() == url, \"exact fixed upstream URL\")\n                raw = response.read(row[\"bytes\"] + 1)\n                need(response.read(1) == b\"\", \"complete bounded original source response\")\n            fact = dict(bytes=len(raw), sha256=sha(raw))\n            need(fact == {name: row[name] for name in (\"bytes\", \"sha256\")}\n                 and (previous is None or previous == raw), \"entire fixed source pair: \" + row[\"path\"])\n            previous = raw\n            relative = \"layout-memory-format/\" + label + \"/\" + row[\"path\"]\n            path = directory / relative\n            path.parent.mkdir(parents=True, exist_ok=True)\n            with path.open(\"xb\") as stream:\n                stream.write(raw)\n            need(read(path) == raw, \"complete captured device-source readback\")\n            parts.append(dict(path=relative, url=url, **fact))\n        rows.append(dict(path=row[\"path\"], whole_bytes_equal=True, files=parts))\n        print(canonical(dict(captured_layout_memory_format_pair=row[\"path\"], completed=len(rows))), flush=True)\n    need(read(AGREEMENT) == raw_profile and read(Path(__file__)) == self_before\n         and read(ORIGINAL) == original_before, \"all complete source-capture inputs unchanged\")\n    proof = dict(schema=\"heptatorch.layout-memory-format.source-capture.v1\",\n        status=\"PASS_COMPLETE_LAYOUT_MEMORY_FORMAT_AND_ORIGINAL_SOURCE_PAIRS\",\n        source_commit=definition[\"source_commit\"], wheel_git_commit=definition[\"wheel_git_commit\"],\n        agreement=dict(bytes=len(raw_profile), sha256=sha(raw_profile)),\n        complete_original_source_capture=old, files=rows,\n        registration_order_from_complete_sources=registration_sources(directory, definition, read),\n        layout_memory_format_complete_files=28, layout_memory_format_complete_equal_pairs=14,\n        complete_files=118, complete_equal_pairs=59, unique_upstream_paths=55,\n        native_executed=False, Torch_executed=False, runtime_qualified=False, public_qualification=\"HOLD\")\n    with (directory / \"report.json\").open(\"x\") as stream:\n        stream.write(canonical(proof) + \"\\n\")\n    need(verify(directory) == proof, \"complete original and device source proof readback\")\n    print(canonical(dict(status=proof[\"status\"], complete_files=118, complete_equal_pairs=59)), flush=True)\n\n\ndef main():\n    parser = argparse.ArgumentParser(description=__doc__)\n    parser.add_argument(\"--output\", type=Path, required=True)\n    args = parser.parse_args()\n    capture(args.output)\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "current": {
+        "bytes": 7461,
+        "sha256": "8cc59913ff3bad354bfaa98b00fb195804250aaec9b355f04e4abf73273933cf"
+      },
+      "edits": [
+        {
+          "before": "#!/usr/bin/env python3\n\"\"\"Retain all45 complete device/parent source pairs and add fourteen public value pairs.\"\"\"\nimport argparse\nimport hashlib\nimport importlib.util\nimport json\nimport re\nfrom pathlib import Path\nimport stat\nimport sys\nimport urllib.request\n\nHERE = Path(__file__).resolve().parent\nROOT = HERE.parents[1]\nAGREEMENT = HERE / \"upstream-source-agreement.json\"\nAGREEMENT_SHA = \"9f4f73617666984c01014d696364d2da9d5e368eedbe3cae2e69bee3cd7e1f8b\"\nORIGINAL = ROOT / \"tests/device_value_reference_v1/upstream.py\"\nORIGINAL_SHA = \"47be4428266d5f1f38004c4bd146c64830bf6e87a5cd247dc9cb4d7ac98ca7c8\"\n\n\n",
+          "after": "#!/usr/bin/env python3\n\"\"\"Capture all eight whole fixed C10/grad-mode source pairs without executing Torch.\"\"\"\nimport argparse\nimport hashlib\nimport json\nfrom pathlib import Path\nimport stat\nimport sys\nimport urllib.request\n\nHERE = Path(__file__).resolve().parent\nROOT = HERE.parents[1]\nAGREEMENT = HERE / \"upstream-source-agreement.json\"\nAGREEMENT_SHA = \"e24f921a4d802b610963b8107612c390d02e397368b0de2a604ad26d27be4f18\"\n\n\n",
+          "count": 1,
+          "positions": [
+            0
+          ],
+          "previous": {
+            "bytes": 10576,
+            "sha256": "a32afac1a948c4e780d2da817c4188399f5699a16c46c7ac765763ab3c421c3f"
+          },
+          "result": {
+            "bytes": 10394,
+            "sha256": "6915ce1e77c3a536ae267e786c79584b4bfd8a2a5b90c18213870d881389c976"
+          }
+        },
+        {
+          "before": "\n\n\ndef original():\n    raw = read(ORIGINAL)\n    need(sha(raw) == ORIGINAL_SHA, \"whole original two-commit source custodian\")\n    specification = importlib.util.spec_from_file_location(\"layout_memory_format_original_device_upstream\", ORIGINAL)\n    module = importlib.util.module_from_spec(specification)\n    exec(compile(raw, str(ORIGINAL), \"exec\", dont_inherit=True, optimize=0), module.__dict__)\n    need(read(ORIGINAL) == raw, \"whole original source custodian unchanged while loading\")\n    return module\n\n\ndef profile():\n    raw = read(AGREEMENT)\n    need(sha(raw) == AGREEMENT_SHA, \"complete frozen device-source agreement\")\n    value = json.loads(raw)\n    need(value[\"schema\"] == \"heptatorch.layout-memory-format.upstream-source-agreement.v1\"\n         and value[\"source_commit\"] == \"31a77fc9c0a7c6fff15a1ff58c743f53b1a9d457\"\n         and value[\"wheel_git_commit\"] == \"d0f2af8b66b20da4baa50644c0cd3f887a2eae2e\"\n         and value[\"whole_files\"] == len(value[\"files\"]) == 14\n         and len({row[\"path\"] for row in value[\"files\"]}) == 14,\n         \"all fourteen complete public value sources at both fixed Git identities\")\n    old = value[\"original_source_agreement\"]\n    original_raw = read(ROOT / old[\"path\"])\n    need(dict(bytes=len(original_raw), sha256=sha(original_raw)) ==\n         {key: old[key] for key in (\"bytes\", \"sha256\")},\n         \"complete original45-pair property/source agreement remains unchanged\")\n    return value, raw\n\n\ndef registration_sources(directory, definition, get):\n    \"\"\"Read registration order from both complete original initializer bodies, never object addresses.\"\"\"\n    definitions = (\n        (\"layout\", \"torch/csrc/utils/tensor_layouts.cpp\",\n         r'registerLayout\\s*\\(\\s*torch_module\\s*,\\s*at::Layout::\\w+\\s*,\\s*\"([^\"]+)\"\\s*,\\s*\"torch\\.[^\"]+\"\\s*\\);'),\n        (\"memory_format\", \"torch/csrc/utils/tensor_memoryformats.cpp\",\n         r'add_memory_format\\s*\\(\\s*at::MemoryFormat::\\w+\\s*,\\s*\"([^\"]+)\"\\s*\\);'),\n    )\n    observed = {}\n    for family, relative, expression in definitions:\n        raw = get(directory / \"layout-memory-format/source\" / relative)\n        expected = next(row for row in definition[\"files\"] if row[\"path\"] == relative)\n        need(dict(bytes=len(raw), sha256=sha(raw)) ==\n             {key: expected[key] for key in (\"bytes\", \"sha256\")},\n             \"whole fixed registration initializer\")\n        observed[family] = re.findall(expression, raw.decode(\"utf-8\"))\n    need(observed == definition[\"source_registration_order\"]\n         and len(observed[\"layout\"]) == 8 and len(observed[\"memory_format\"]) == 4,\n         \"complete declared source registration sequences; no assertion about actual Python namespace order\")\n    return observed\n\n\ndef verify(directory, inputs=None):\n    directory = Path(directory).resolve(strict=True)\n    get = read if inputs is None else inputs.read\n    definition, raw_profile = profile()\n    need(get(AGREEMENT) == raw_profile and sha(get(ORIGINAL)) == ORIGINAL_SHA,\n         \"same complete device and original property source inputs\")\n    old = original().verify(directory / \"original\", inputs)\n    proof = json.loads(get(directory / \"report.json\"))\n    need(proof[\"schema\"] == \"heptatorch.layout-memory-format.source-capture.v1\"\n         and proof[\"status\"] == \"PASS_COMPLETE_LAYOUT_MEMORY_FORMAT_AND_ORIGINAL_SOURCE_PAIRS\"\n         and proof[\"agreement\"] == dict(bytes=len(raw_profile), sha256=sha(raw_profile))\n         and proof[\"source_commit\"] == definition[\"source_commit\"]\n         and proof[\"wheel_git_commit\"] == definition[\"wheel_git_commit\"]\n         and proof[\"complete_original_source_capture\"] == old,\n         \"entire original45-pair gate plus complete device source-capture receipt\")\n    rows = []\n    for row in definition[\"files\"]:\n        previous, parts = None, []\n        for label, key in ((\"source\", \"source_commit\"), (\"wheel-git\", \"wheel_git_commit\")):\n            relative = \"layout-memory-format/\" + label + \"/\" + row[\"path\"]\n            raw = get(directory / relative)\n            fact = dict(bytes=len(raw), sha256=sha(raw))\n            need(fact == {name: row[name] for name in (\"bytes\", \"sha256\")}\n                 and (previous is None or previous == raw),\n                 \"all complete exact device source bytes and whole equality across Git identities\")\n            previous = raw\n            parts.append(dict(path=relative, **fact,\n                url=\"https://raw.githubusercontent.com/pytorch/pytorch/\" + definition[key] + \"/\" + row[\"path\"]))\n        rows.append(dict(path=row[\"path\"], whole_bytes_equal=True, files=parts))\n    all_paths = {row[\"path\"] for row in rows}\n    original_level = old\n    while original_level is not None:\n        all_paths.update(row[\"path\"] for row in original_level[\"files\"])\n        original_level = original_level.get(\"complete_original_source_capture\")\n    unique = len(all_paths)\n    need(proof[\"registration_order_from_complete_sources\"] == registration_sources(directory, definition, get),\n         \"both complete original initializer registration sequences independently reread\")\n    need(proof[\"files\"] == rows and proof[\"layout_memory_format_complete_files\"] == 28\n         and proof[\"layout_memory_format_complete_equal_pairs\"] == 14 and proof[\"complete_files\"] == 118\n         and proof[\"complete_equal_pairs\"] == 59 and proof[\"unique_upstream_paths\"] == unique == 55\n         and proof[\"native_executed\"] is False and proof[\"Torch_executed\"] is False\n         and proof[\"runtime_qualified\"] is False and proof[\"public_qualification\"] == \"HOLD\",\n         \"entire original and device source population without a binary implementation claim\")\n    return proof\n\n\ndef capture(directory):\n    need(__debug__ and sys.flags.isolated and sys.flags.no_site and sys.dont_write_bytecode,\n         \"unoptimized isolated stdlib source capture\")\n    definition, raw_profile = profile()\n    self_before, original_before = read(Path(__file__)), read(ORIGINAL)\n    directory = Path(directory).absolute()\n    need(directory == directory.resolve() and not directory.exists(), \"fresh canonical source evidence\")\n    directory.mkdir(parents=True)\n    original().capture(directory / \"original\")\n    old = original().verify(directory / \"original\")\n    rows = []\n    for row in definition[\"files\"]:\n        previous, parts = None, []\n        for label, key in ((\"source\", \"source_commit\"), (\"wheel-git\", \"wheel_git_commit\")):\n            url = \"https://raw.githubusercontent.com/pytorch/pytorch/\" + definition[key] + \"/\" + row[\"path\"]\n            request = urllib.request.Request(url, headers={\"User-Agent\": \"HeptaTorch-fixed-layout-memory-format-sources/1\"})\n            with urllib.request.urlopen(request, timeout=60) as response:\n                need(response.status == 200 and response.geturl() == url, \"exact fixed upstream URL\")\n                raw = response.read(row[\"bytes\"] + 1)\n                need(response.read(1) == b\"\", \"complete bounded original source response\")\n            fact = dict(bytes=len(raw), sha256=sha(raw))\n            need(fact == {name: row[name] for name in (\"bytes\", \"sha256\")}\n                 and (previous is None or previous == raw), \"entire fixed source pair: \" + row[\"path\"])\n            previous = raw\n            relative = \"layout-memory-format/\" + label + \"/\" + row[\"path\"]\n            path = directory / relative\n            path.parent.mkdir(parents=True, exist_ok=True)\n            with path.open(\"xb\") as stream:\n                stream.write(raw)\n            need(read(path) == raw, \"complete captured device-source readback\")\n            parts.append(dict(path=relative, url=url, **fact))\n        rows.append(dict(path=row[\"path\"], whole_bytes_equal=True, files=parts))\n        print(canonical(dict(captured_layout_memory_format_pair=row[\"path\"], completed=len(rows))), flush=True)\n    need(read(AGREEMENT) == raw_profile and read(Path(__file__)) == self_before\n         and read(ORIGINAL) == original_before, \"all complete source-capture inputs unchanged\")\n    proof = dict(schema=\"heptatorch.layout-memory-format.source-capture.v1\",\n        status=\"PASS_COMPLETE_LAYOUT_MEMORY_FORMAT_AND_ORIGINAL_SOURCE_PAIRS\",\n        source_commit=definition[\"source_commit\"], wheel_git_commit=definition[\"wheel_git_commit\"],\n        agreement=dict(bytes=len(raw_profile), sha256=sha(raw_profile)),\n        complete_original_source_capture=old, files=rows,\n        registration_order_from_complete_sources=registration_sources(directory, definition, read),\n        layout_memory_format_complete_files=28, layout_memory_format_complete_equal_pairs=14,\n        complete_files=118, complete_equal_pairs=59, unique_upstream_paths=55,\n        native_executed=False, Torch_executed=False, runtime_qualified=False, public_qualification=\"HOLD\")\n    with (directory / \"report.json\").open(\"x\") as stream:\n        stream.write(canonical(proof) + \"\\n\")\n    need(verify(directory) == proof, \"complete original and device source proof readback\")\n    print(canonical(dict(status=proof[\"status\"], complete_files=118, complete_equal_pairs=59)), flush=True)\n\n\n",
+          "after": "\n\n\n\ndef profile():\n    raw = read(AGREEMENT)\n    need(sha(raw) == AGREEMENT_SHA, \"whole fixed actual C10 source agreement\")\n    value = json.loads(raw)\n    need(value[\"schema\"] == \"heptatorch.autograd-boolean-state.reference-source-agreement.v1\"\n         and value[\"source_commit\"] == \"31a77fc9c0a7c6fff15a1ff58c743f53b1a9d457\"\n         and value[\"wheel_git_commit\"] == \"d0f2af8b66b20da4baa50644c0cd3f887a2eae2e\"\n         and len(value[\"files\"]) == value[\"whole_files\"] == 8\n         and len({row[\"path\"] for row in value[\"files\"]}) == 8,\n         \"all eight complete fixed source pairs\")\n    texts = {row[\"path\"]: row[\"text\"].encode(\"utf-8\") for row in value[\"source_texts\"]}\n    need(set(texts) == {row[\"path\"] for row in value[\"files\"]},\n         \"all complete upstream source bodies remain retained\")\n    for row in value[\"files\"]:\n        text = texts[row[\"path\"]]\n        need(dict(bytes=len(text), sha256=sha(text)) ==\n             {key: row[key] for key in (\"bytes\", \"sha256\")},\n             \"the entire frozen source text agrees with its actual identity\")\n    return value, raw\n\n\ndef verify(directory, inputs=None):\n    directory = Path(directory).resolve(strict=True)\n    get = read if inputs is None else inputs.read\n    definition, profile_raw = profile()\n    need(get(AGREEMENT) == profile_raw, \"complete source agreement independently re-read\")\n    self_raw = get(Path(__file__))\n    proof = json.loads(get(directory / \"report.json\"))\n    rows = []\n    for expected in definition[\"files\"]:\n        parts, previous = [], None\n        for label, key in ((\"source\", \"source_commit\"), (\"wheel-git\", \"wheel_git_commit\")):\n            relative = label + \"/\" + expected[\"path\"]\n            raw = get(directory / relative)\n            fact = dict(bytes=len(raw), sha256=sha(raw))\n            need(fact == {name: expected[name] for name in (\"bytes\", \"sha256\")}\n                 and (previous is None or previous == raw),\n                 \"both complete actual fixed Git files match without omissions\")\n            previous = raw\n            parts.append(dict(path=relative, **fact,\n                url=\"https://raw.githubusercontent.com/pytorch/pytorch/\" +\n                    definition[key] + \"/\" + expected[\"path\"]))\n        rows.append(dict(path=expected[\"path\"], whole_bytes_equal=True, files=parts))\n    need(proof == dict(schema=\"heptatorch.autograd-boolean-state.reference-source-capture.v1\",\n        status=\"PASS_COMPLETE_EIGHT_AUTOGRAD_SOURCE_PAIRS\",\n        source_commit=definition[\"source_commit\"], wheel_git_commit=definition[\"wheel_git_commit\"],\n        agreement=dict(bytes=len(profile_raw), sha256=sha(profile_raw)),\n        collector=dict(bytes=len(self_raw), sha256=sha(self_raw)), files=rows,\n        complete_files=16, complete_equal_pairs=8, unique_upstream_paths=8,\n        installed_header_identity_separately_checked_against_complete_wheel=True,\n        native_executed=False, Torch_executed=False, runtime_qualified=False),\n        \"complete actual source-capture proof, with no runtime qualification transfer\")\n    return proof\n\n\ndef capture(directory):\n    need(__debug__ and sys.flags.isolated and sys.flags.no_site and sys.dont_write_bytecode,\n         \"unoptimized isolated standard-library source capture\")\n    definition, profile_raw = profile()\n    self_raw = read(Path(__file__))\n    directory = Path(directory).absolute()\n    need(directory == directory.resolve() and not directory.exists(),\n         \"fresh canonical complete upstream source evidence\")\n    directory.mkdir(parents=True)\n    rows = []\n    for expected in definition[\"files\"]:\n        parts, previous = [], None\n        for label, key in ((\"source\", \"source_commit\"), (\"wheel-git\", \"wheel_git_commit\")):\n            url = \"https://raw.githubusercontent.com/pytorch/pytorch/\" + definition[key] + \"/\" + expected[\"path\"]\n            request = urllib.request.Request(url, headers={\"User-Agent\":\"HeptaTorch-fixed-autograd-boolean-reference/1\"})\n            with urllib.request.urlopen(request, timeout=60) as response:\n                need(response.status == 200 and response.geturl() == url, \"exact fixed upstream URL\")\n                raw = response.read(expected[\"bytes\"] + 1)\n                need(response.read(1) == b\"\", \"complete bounded original source response\")\n            fact = dict(bytes=len(raw), sha256=sha(raw))\n            need(fact == {name: expected[name] for name in (\"bytes\", \"sha256\")}\n                 and (previous is None or previous == raw), \"entire actual fixed source pair\")\n            previous = raw\n            relative = label + \"/\" + expected[\"path\"]\n            path = directory / relative\n            path.parent.mkdir(parents=True, exist_ok=True)\n            with path.open(\"xb\") as stream:\n                stream.write(raw)\n            need(read(path) == raw, \"every complete captured source byte is read back\")\n            parts.append(dict(path=relative, url=url, **fact))\n        rows.append(dict(path=expected[\"path\"], whole_bytes_equal=True, files=parts))\n    need(read(AGREEMENT) == profile_raw and read(Path(__file__)) == self_raw,\n         \"complete source capture code and agreement unchanged\")\n    proof = dict(schema=\"heptatorch.autograd-boolean-state.reference-source-capture.v1\",\n        status=\"PASS_COMPLETE_EIGHT_AUTOGRAD_SOURCE_PAIRS\",\n        source_commit=definition[\"source_commit\"], wheel_git_commit=definition[\"wheel_git_commit\"],\n        agreement=dict(bytes=len(profile_raw), sha256=sha(profile_raw)),\n        collector=dict(bytes=len(self_raw), sha256=sha(self_raw)), files=rows,\n        complete_files=16, complete_equal_pairs=8, unique_upstream_paths=8,\n        installed_header_identity_separately_checked_against_complete_wheel=True,\n        native_executed=False, Torch_executed=False, runtime_qualified=False)\n    with (directory / \"report.json\").open(\"x\") as stream:\n        stream.write(canonical(proof)+\"\\n\")\n    need(verify(directory) == proof, \"whole new actual source evidence independently re-read\")\n    print(canonical(dict(status=proof[\"status\"], complete_files=16, complete_equal_pairs=8)), flush=True)\n    return proof\n\n\n",
+          "count": 1,
+          "positions": [
+            1131
+          ],
+          "previous": {
+            "bytes": 10394,
+            "sha256": "6915ce1e77c3a536ae267e786c79584b4bfd8a2a5b90c18213870d881389c976"
+          },
+          "result": {
+            "bytes": 7461,
+            "sha256": "8cc59913ff3bad354bfaa98b00fb195804250aaec9b355f04e4abf73273933cf"
+          }
+        }
+      ],
+      "preserved_complete_definitions": [
+        {
+          "name": "need",
+          "kind": "def",
+          "bytes": 69,
+          "sha256": "d544a8e33d86b68baf9094590bddb2b4f6bfd743aaeba446f8c7aa06a552d5df"
+        },
+        {
+          "name": "sha",
+          "kind": "def",
+          "bytes": 56,
+          "sha256": "166ad903d6d1b4f98706f40c535e6a84f4a6268f81640d32bb1d0f02c6857de1"
+        },
+        {
+          "name": "canonical",
+          "kind": "def",
+          "bytes": 106,
+          "sha256": "10ff837b49bf3d50af9d29c19a6217162b51d76b1a5694816acf74c232370c78"
+        },
+        {
+          "name": "read",
+          "kind": "def",
+          "bytes": 467,
+          "sha256": "30c605888974c3b019bcfcfa677b14b85c138e6fcf37ec7474866da1f807845e"
+        },
+        {
+          "name": "main",
+          "kind": "def",
+          "bytes": 187,
+          "sha256": "0c01e57f2c53184e666eb050a6b10c05ffe3b537f509852ffca14d0d73fd09b2"
+        }
+      ],
+      "preserved_complete_classes": [],
+      "forward": true,
+      "global_inverse": true,
+      "positioned_inverse": true
+    },
+    {
+      "original_path": "tests/layout_memory_format_reference_v1/reference-contract.json",
+      "current_path": "tests/autograd_boolean_state_v1/reference-contract.json",
+      "original": {
+        "bytes": 18102,
+        "sha256": "649bee4ff2bf04a0e63f459e238892ca408f0bcf89c7a24cb448417d59769ac9"
+      },
+      "original_text": "{\n  \"schema\": \"heptatorch.layout-memory-format.reference-contract.v1\",\n  \"upstream_repository\": \"pytorch/pytorch\",\n  \"source_commit\": \"31a77fc9c0a7c6fff15a1ff58c743f53b1a9d457\",\n  \"wheel_git_commit\": \"d0f2af8b66b20da4baa50644c0cd3f887a2eae2e\",\n  \"torch_version\": \"2.15.0+cpu\",\n  \"official_wheel\": {\n    \"bytes\": 209530490,\n    \"filename\": \"torch-2.15.0+cpu-cp312-cp312-manylinux_2_28_x86_64.whl\",\n    \"sha256\": \"0955c7e3446326293f48af18fad67872fa31dee5a36a87690eb9e5be8b465be3\",\n    \"url\": \"https://download-r2.pytorch.org/whl/cpu/torch-2.15.0%2Bcpu-cp312-cp312-manylinux_2_28_x86_64.whl\"\n  },\n  \"official_wheel_anchor\": {\n    \"bytes\": 2227036,\n    \"sha256\": \"0e5377c5bd2767e35bfbcb81346dbc522ad9864e0d2d68b6a3705e0befd042f0\"\n  },\n  \"support_sources\": {\n    \"tests/rankn_float_copysign_v1/reference_environment.py\": {\n      \"bytes\": 7644,\n      \"sha256\": \"04e5f8c06065128f8900708a37ad68c7b027632e937e6ed9b3a1b83541c9d5c1\"\n    },\n    \"tests/pinned_reference_custody.py\": {\n      \"bytes\": 52536,\n      \"sha256\": \"fa91a644b8743493ed6ed8f29da966494983cf5eed7300faa715ee4e08c7212e\"\n    },\n    \"tests/current_runtime_process.py\": {\n      \"bytes\": 9586,\n      \"sha256\": \"36e3432deac48085ba0586c85547cee8432d1533c5915238db2439b43dbca523\"\n    },\n    \"tests/public_dtype_reference_v1/upstream.py\": {\n      \"bytes\": 6651,\n      \"sha256\": \"1dcb136071d274b961c6cde66707fbd9fea72e40b1c65d425749dd1deba65ece\"\n    },\n    \"tests/public_dtype_reference_v1/upstream-source-agreement.json\": {\n      \"bytes\": 8192,\n      \"sha256\": \"38f7a2378261ddc12b406478022895b7e039e2474b4f2026ed8e2c35c4eded23\"\n    },\n    \"compatibility/pytorch-oracle-lock.json\": {\n      \"bytes\": 5018,\n      \"sha256\": \"ca2e54ce65083bbe0ab3d47b6878971271765ab35a9dd70725fa345fceed3944\"\n    },\n    \"compatibility/pytorch-official-wheel-members.json\": {\n      \"bytes\": 2227036,\n      \"sha256\": \"0e5377c5bd2767e35bfbcb81346dbc522ad9864e0d2d68b6a3705e0befd042f0\"\n    },\n    \"tools/strict_private_reference_v1/prepare.py\": {\n      \"bytes\": 8270,\n      \"sha256\": \"e70dc60dd3d210965db2f912f9a9fe653a844bc41ac28ab629acf94b354a292d\"\n    },\n    \"tools/strict_private_reference_v1/dependencies.py\": {\n      \"bytes\": 8480,\n      \"sha256\": \"e30f36a815b25bf96c54fee4b5cde19fc9151aa129c2b2c47388433471ba1e6c\"\n    },\n    \"tools/strict_private_reference_v1/private-site-packages.pth\": {\n      \"bytes\": 31,\n      \"sha256\": \"586e739fb2f30a054df7954e630ead1d21d902186fcabb58dfd02eb309dc0f5d\"\n    },\n    \"tests/dtype_native_domain_v1/reference.py\": {\n      \"bytes\": 23509,\n      \"sha256\": \"0e7a11760f04a6384979266c02ad3db623385744904657f14c3fb40b2d062448\"\n    },\n    \"tests/dtype_properties_v1/reference.py\": {\n      \"bytes\": 15817,\n      \"sha256\": \"ff6553cfd7b98df67a2ef87001f13aee74606dbc812da1bd1057cb18ff108f34\"\n    },\n    \"tests/dtype_properties_v1/reference_rows.py\": {\n      \"bytes\": 10627,\n      \"sha256\": \"a0848e069d65fea87799ddc6ef7c2c8eca4a9b08ca6f4bfb711af1708d5d722d\"\n    },\n    \"tests/dtype_properties_v1/collect.py\": {\n      \"bytes\": 18351,\n      \"sha256\": \"4431b6ab3013fa40dda167bb7e9656242297eb05f06fcb8338a76ed55e819f9e\"\n    },\n    \"tests/dtype_properties_v1/common.py\": {\n      \"bytes\": 5265,\n      \"sha256\": \"af8fa79e5b584679f42e31cbb3b420887b647f7dab4e46c1d28f4735c290168f\"\n    },\n    \"tests/dtype_properties_v1/cases.py\": {\n      \"bytes\": 2366,\n      \"sha256\": \"21db4467669d7ba6ef8b3dbf84d6c3cf663722bd3a4f067f68ab9d2381b8f498\"\n    },\n    \"tests/dtype_properties_v1/upstream.py\": {\n      \"bytes\": 8655,\n      \"sha256\": \"182279f76ab9f25d25e0c62e49cfe0dfdce6fc4d6704a36a7ebf4e617e4e554a\"\n    },\n    \"tests/dtype_properties_v1/upstream-source-agreement.json\": {\n      \"bytes\": 8080,\n      \"sha256\": \"d9184e088486c48fddf607326f683e3d1c8641c30838e1bbe14335cfa75f5c2d\"\n    },\n    \"tests/dtype_properties_v1/reference-contract.json\": {\n      \"bytes\": 14762,\n      \"sha256\": \"c1cee74a067dcba3902c1f87b5a9afa433c27b7acbbb98a63ff4ec6bc71709b1\"\n    },\n    \"tests/dtype_native_domain_v1/CMakeLists.txt\": {\n      \"bytes\": 1751,\n      \"sha256\": \"ab1798b23030aad4ac447a469a5a63d4621674a5692d8d053475a372bd22a406\"\n    },\n    \"tests/dtype_native_domain_qualification_v1/reference.py\": {\n      \"bytes\": 19895,\n      \"sha256\": \"a980e565b4aa7ec13f566dc5fd8de8ce1ee57a5b9db5e93779c5102e89e6fb70\"\n    },\n    \"tests/dtype_native_domain_v1/reference.cpp\": {\n      \"bytes\": 8002,\n      \"sha256\": \"dc6161edbde4a65443920fa865ebb109313273907be6b398f4d87a849d435c22\"\n    },\n    \"tests/dtype_native_domain_v1/reference-contract.json\": {\n      \"bytes\": 9175,\n      \"sha256\": \"7b2b3bda8866ab7456f6db5b499894ebe0221116332100ab00231cfba709d0e2\"\n    },\n    \"tests/device_value_reference_v1/upstream.py\": {\n      \"bytes\": 8699,\n      \"sha256\": \"47be4428266d5f1f38004c4bd146c64830bf6e87a5cd247dc9cb4d7ac98ca7c8\"\n    },\n    \"tests/device_value_reference_v1/upstream-source-agreement.json\": {\n      \"bytes\": 2886,\n      \"sha256\": \"c70b071c30bfceae26ed8e51bcd8388e27df6b9b28361329888ce602b212d62d\"\n    }\n  },\n  \"reference_sources\": {\n    \"tests/layout_memory_format_reference_v1/common.py\": {\n      \"bytes\": 5265,\n      \"sha256\": \"af8fa79e5b584679f42e31cbb3b420887b647f7dab4e46c1d28f4735c290168f\"\n    },\n    \"tests/layout_memory_format_reference_v1/cases.py\": {\n      \"bytes\": 7925,\n      \"sha256\": \"4559ed8454f1ddd505d7571bdd72502dea8b24b532610843116de51714d0b70c\"\n    },\n    \"tests/layout_memory_format_reference_v1/upstream.py\": {\n      \"bytes\": 10576,\n      \"sha256\": \"a32afac1a948c4e780d2da817c4188399f5699a16c46c7ac765763ab3c421c3f\"\n    },\n    \"tests/layout_memory_format_reference_v1/upstream-source-agreement.json\": {\n      \"bytes\": 5507,\n      \"sha256\": \"9f4f73617666984c01014d696364d2da9d5e368eedbe3cae2e69bee3cd7e1f8b\"\n    },\n    \"tests/layout_memory_format_reference_v1/reference_rows.py\": {\n      \"bytes\": 28219,\n      \"sha256\": \"76dcbd9fdbffe48ff55ea9570839b3076bd8d583464fd2239cd4fd6ca443b349\"\n    },\n    \"tests/layout_memory_format_reference_v1/cpp_rows.py\": {\n      \"bytes\": 5963,\n      \"sha256\": \"a0ac8dd37aefcc7af569c0790e2c91a7829bac7e62d892507c468424a7163641\"\n    },\n    \"tests/layout_memory_format_reference_v1/output-contract.json\": {\n      \"bytes\": 6756,\n      \"sha256\": \"dd3f09b6897fa6bfb1c1224f703051b43101d653dd98017e9fffd102a7658a4a\"\n    },\n    \"tools/layout_memory_format_reference_v1/reference.cpp\": {\n      \"bytes\": 14157,\n      \"sha256\": \"ad2f73afff7939975453f63207612c59e71c5a68f73a9f9ddf96f4b0e0273582\"\n    },\n    \"tools/layout_memory_format_reference_v1/CMakeLists.txt\": {\n      \"bytes\": 2058,\n      \"sha256\": \"035dc440ff9d60540aed1836143523f1365b08d1fbca3d0acd6f15361669dfe4\"\n    }\n  },\n  \"required_official_members\": {\n    \"torch/_C.cpython-312-x86_64-linux-gnu.so\": {\n      \"bytes\": 10721,\n      \"kind\": \"file\",\n      \"mode\": 493,\n      \"sha256\": \"b09d26e7781dffdf26001f7f89d85fc1e7866c9d241cde7ecc5277e11950d6e0\"\n    },\n    \"torch/__init__.py\": {\n      \"bytes\": 133486,\n      \"kind\": \"file\",\n      \"mode\": 420,\n      \"sha256\": \"7ed81103f3d256de131b886e67be458b3205784e3b4af9c495041282391e19db\"\n    },\n    \"torch/version.py\": {\n      \"bytes\": 313,\n      \"kind\": \"file\",\n      \"mode\": 420,\n      \"sha256\": \"a513ea7b2abed29b28946bdecc9053297ac41717603fa4e87827daa0a739fff3\"\n    },\n    \"torch-2.15.0+cpu.dist-info/METADATA\": {\n      \"bytes\": 35446,\n      \"kind\": \"file\",\n      \"mode\": 436,\n      \"sha256\": \"8bbf94c86c3be6cf586385861d476b78cb66d19b67fef49ece4f7d68ca428cc3\"\n    },\n    \"torch/lib/libc10.so\": {\n      \"bytes\": 1571848,\n      \"kind\": \"file\",\n      \"mode\": 493,\n      \"sha256\": \"e6a83f2e578c5664705bea144076a769109f894b00726d0c8fb9f6a11755bffc\"\n    },\n    \"torch/lib/libtorch.so\": {\n      \"bytes\": 8032,\n      \"kind\": \"file\",\n      \"mode\": 493,\n      \"sha256\": \"28b3d3926e0674eda7dcdf26c27dfd05cb455d681d11cb84fdbf7e0df72f3f7b\"\n    },\n    \"torch/lib/libtorch_cpu.so\": {\n      \"bytes\": 440280512,\n      \"kind\": \"file\",\n      \"mode\": 493,\n      \"sha256\": \"afe839bc112b41f97b82776675a0fc44425f7d755c58db700fe75efee0a36170\"\n    },\n    \"torch/lib/libtorch_python.so\": {\n      \"bytes\": 32866248,\n      \"kind\": \"file\",\n      \"mode\": 493,\n      \"sha256\": \"7f95c7ba673a5eb51153af6210672b27c8a45ed888c298a13893250428cc4143\"\n    },\n    \"torch/include/c10/core/ScalarType.h\": {\n      \"bytes\": 9729,\n      \"kind\": \"file\",\n      \"mode\": 420,\n      \"sha256\": \"ef9b56f0ef878f8fb4cd140fd5587a58f941157a298ead98eaa4d698c9c7538a\"\n    },\n    \"torch/include/torch/headeronly/core/ScalarType.h\": {\n      \"bytes\": 17843,\n      \"kind\": \"file\",\n      \"mode\": 420,\n      \"sha256\": \"0361a037ae91cf72b21085fa06c92aacc276a07784328b00f8b9b83c278a57d2\"\n    },\n    \"torch/include/c10/core/ScalarTypeToTypeMeta.h\": {\n      \"bytes\": 1611,\n      \"kind\": \"file\",\n      \"mode\": 420,\n      \"sha256\": \"d9900f2999318841abd69c2a1a99f18ea17e2127e4e5be2393acdfd7c216fdbc\"\n    },\n    \"torch/include/c10/util/typeid.h\": {\n      \"bytes\": 23584,\n      \"kind\": \"file\",\n      \"mode\": 420,\n      \"sha256\": \"7f8025500da666841455aac594382d0a41d6ddf8397e171a05141975bc318f8f\"\n    },\n    \"torch/include/torch/headeronly/util/complex.h\": {\n      \"bytes\": 19948,\n      \"kind\": \"file\",\n      \"mode\": 420,\n      \"sha256\": \"f28ba904a1087a15f33fadf4b2b7ec8165a061d84a6d2f28f863c75d410ee642\"\n    },\n    \"torch/include/torch/headeronly/util/complex_utils.h\": {\n      \"bytes\": 1164,\n      \"kind\": \"file\",\n      \"mode\": 420,\n      \"sha256\": \"14be042aeb2ab112bb366c6bcf30f5e411e2c29f52ef2295d1c8b2957642928f\"\n    },\n    \"torch/include/torch/headeronly/util/Half.h\": {\n      \"bytes\": 28237,\n      \"kind\": \"file\",\n      \"mode\": 420,\n      \"sha256\": \"6c02317b90c2d1265b7d8d29d3f1f39e28abf41b6d94afce4d91c297623a90c6\"\n    },\n    \"torch/include/torch/headeronly/util/BFloat16.h\": {\n      \"bytes\": 15277,\n      \"kind\": \"file\",\n      \"mode\": 420,\n      \"sha256\": \"302c7ba9e45d361efc5ef6ebce3b67a0cc4083bd09b60851e350273d650ff48b\"\n    },\n    \"torch/include/torch/headeronly/util/Float8_e8m0fnu.h\": {\n      \"bytes\": 6938,\n      \"kind\": \"file\",\n      \"mode\": 420,\n      \"sha256\": \"52d17d7786d2d9f9d350503f5071caed8de91b58adf7d5caa37662680ebb3ac1\"\n    },\n    \"torch/include/torch/headeronly/util/Float4_e2m1fn_x2.h\": {\n      \"bytes\": 1326,\n      \"kind\": \"file\",\n      \"mode\": 420,\n      \"sha256\": \"1bbdf8c345b8a0e7b7e4a113f536a9ef8e845b24deec6e926cc9a8347bf2b748\"\n    },\n    \"torch/include/torch/headeronly/util/bits.h\": {\n      \"bytes\": 1644,\n      \"kind\": \"file\",\n      \"mode\": 420,\n      \"sha256\": \"2b5490ba905396d931515007dbc2173bc550a8d7f578b918a8618c28a4fb8267\"\n    },\n    \"torch/include/torch/headeronly/util/Float8_e5m2.h\": {\n      \"bytes\": 14852,\n      \"kind\": \"file\",\n      \"mode\": 420,\n      \"sha256\": \"602101d6f81fe6b478daa61073a5685f3e3ac1e701b657c697945b5d246b05e3\"\n    },\n    \"torch/include/torch/headeronly/util/Float8_e4m3fn.h\": {\n      \"bytes\": 18872,\n      \"kind\": \"file\",\n      \"mode\": 420,\n      \"sha256\": \"7570fe37c23b679eaa20eec895e20fa81fc482946d18a6bcd55e7fce450908b7\"\n    },\n    \"torch/include/torch/headeronly/util/Float8_e5m2fnuz.h\": {\n      \"bytes\": 14897,\n      \"kind\": \"file\",\n      \"mode\": 420,\n      \"sha256\": \"2d7be596988148f7100354cd9e6b200e47002a69527ac21135715e343a7aa41a\"\n    },\n    \"torch/include/torch/headeronly/util/Float8_e4m3fnuz.h\": {\n      \"bytes\": 14814,\n      \"kind\": \"file\",\n      \"mode\": 420,\n      \"sha256\": \"45a5f9a98ee48802428034cd3218f1b5e4e0fcf14f6383f307ac8ae32b1f82a3\"\n    },\n    \"torch/include/torch/headeronly/util/qint8.h\": {\n      \"bytes\": 586,\n      \"kind\": \"file\",\n      \"mode\": 420,\n      \"sha256\": \"24837e55aa3bf30231d37d3c513f7c51155065d9977d85f7a13bb3aa53a2fbea\"\n    },\n    \"torch/include/torch/headeronly/util/quint8.h\": {\n      \"bytes\": 435,\n      \"kind\": \"file\",\n      \"mode\": 420,\n      \"sha256\": \"d96eedb0f03cf1efe86e913d4ea5807a9ac85e38d9932ab03aabd7e93946cfeb\"\n    },\n    \"torch/include/torch/headeronly/util/qint32.h\": {\n      \"bytes\": 434,\n      \"kind\": \"file\",\n      \"mode\": 420,\n      \"sha256\": \"3634017553154282354b134daed80438e49cbce2e98303eb4c720098894c4896\"\n    },\n    \"torch/include/torch/headeronly/util/quint4x2.h\": {\n      \"bytes\": 483,\n      \"kind\": \"file\",\n      \"mode\": 420,\n      \"sha256\": \"3eef366492aedb5c2a8b6df660cb809ad4d6b6aec329a21e939e8bafdbbe3757\"\n    },\n    \"torch/include/torch/headeronly/util/quint2x4.h\": {\n      \"bytes\": 483,\n      \"kind\": \"file\",\n      \"mode\": 420,\n      \"sha256\": \"bd2a0eb2efab6936afd10225750594858a7d6d8f3c77f1c3dca9ff5577519bd3\"\n    },\n    \"torch/include/c10/core/Device.h\": {\n      \"bytes\": 7120,\n      \"kind\": \"file\",\n      \"mode\": 420,\n      \"sha256\": \"c4ea34da4263c20c0586c05c9364ce8c7ddc83ded2b0dc1ba34348b65aa4c6bf\"\n    },\n    \"torch/include/c10/core/DeviceType.h\": {\n      \"bytes\": 1055,\n      \"kind\": \"file\",\n      \"mode\": 420,\n      \"sha256\": \"15278436ac8fff0cb6a33f534d6095227ed4016ab4a76bf8bfdb4ca8c4c22a57\"\n    },\n    \"torch/include/torch/headeronly/core/DeviceType.h\": {\n      \"bytes\": 4272,\n      \"kind\": \"file\",\n      \"mode\": 420,\n      \"sha256\": \"efe0fe2401df9cdd4d1559df22a6c0f747151a9c1506e64b36567a5a9bc64135\"\n    },\n    \"torch/include/c10/util/Exception.h\": {\n      \"bytes\": 36127,\n      \"kind\": \"file\",\n      \"mode\": 420,\n      \"sha256\": \"45caed0ad3ae9fd59cf2d91f15bfefa2bfa42516889786e8054216a9ccfcdcb4\"\n    },\n    \"torch/include/torch/csrc/api/include/torch/version.h\": {\n      \"bytes\": 292,\n      \"kind\": \"file\",\n      \"mode\": 420,\n      \"sha256\": \"7ba8f0bebd3f6720db5504fda5f9f81d7ed12db2ec3e37051439e28d372dd85b\"\n    },\n    \"torch/include/c10/core/Layout.h\": {\n      \"bytes\": 1887,\n      \"kind\": \"file\",\n      \"mode\": 420,\n      \"sha256\": \"599464e6e435f9ce918c68e4d13183c0c21666b80d4b13285d967122a4384d41\"\n    },\n    \"torch/include/c10/core/MemoryFormat.h\": {\n      \"bytes\": 8843,\n      \"kind\": \"file\",\n      \"mode\": 420,\n      \"sha256\": \"5c8d26172b77be9c323c9faeae76f4be676b5b65b510e7a8109b98c8a6dd19e6\"\n    },\n    \"torch/include/torch/headeronly/core/Layout.h\": {\n      \"bytes\": 948,\n      \"kind\": \"file\",\n      \"mode\": 420,\n      \"sha256\": \"1c5a0d8abc5859561b01c3cefd4b675afde5840c18dfb44a733cc52a07f7c0ac\"\n    },\n    \"torch/include/torch/headeronly/core/MemoryFormat.h\": {\n      \"bytes\": 1206,\n      \"kind\": \"file\",\n      \"mode\": 420,\n      \"sha256\": \"2bb43b5cb0a952729a16b2349390f58463902b95fba1b590010905edad4f547d\"\n    },\n    \"torch/include/torch/csrc/Layout.h\": {\n      \"bytes\": 840,\n      \"kind\": \"file\",\n      \"mode\": 420,\n      \"sha256\": \"341e7390605dec6ae9ed4498163175cd8aa45c91fa14d10caf03ee09151dc9cf\"\n    },\n    \"torch/include/torch/csrc/MemoryFormat.h\": {\n      \"bytes\": 936,\n      \"kind\": \"file\",\n      \"mode\": 420,\n      \"sha256\": \"95e5bb598d7665e4428e071b4c6851c35847132a393233f49b363407ef59ef9b\"\n    },\n    \"torch/include/torch/csrc/utils/tensor_layouts.h\": {\n      \"bytes\": 323,\n      \"kind\": \"file\",\n      \"mode\": 420,\n      \"sha256\": \"f62a9d07a2f41739bc2d752338a81283c243c713cd02f73aa7f606fd8082a8e7\"\n    },\n    \"torch/include/torch/csrc/utils/tensor_memoryformats.h\": {\n      \"bytes\": 599,\n      \"kind\": \"file\",\n      \"mode\": 420,\n      \"sha256\": \"7297119af70fc5ce6934e284e607cf8bb002c0ffb18313d84a84e00ad3311f63\"\n    },\n    \"torch/serialization.py\": {\n      \"bytes\": 90750,\n      \"kind\": \"file\",\n      \"mode\": 420,\n      \"sha256\": \"d38a9c88581f40f2a09cd59e944121c053e69eb743efb1324289ed90a6771f55\"\n    }\n  },\n  \"population\": {\n    \"cpp_requests\": 24,\n    \"cpp_enum_rows\": 12,\n    \"cpp_alias_rows\": 10,\n    \"cpp_count_rows\": 2,\n    \"python_requests\": 7043\n  },\n  \"request_census\": {\n    \"python_requests\": 7043,\n    \"cpp_requests\": 24,\n    \"cpp_enum_rows\": 12,\n    \"cpp_alias_rows\": 10,\n    \"cpp_count_rows\": 2,\n    \"binding_input_names\": 13,\n    \"foreign_argument_recipes\": 32,\n    \"python_groups\": {\n      \"attribute\": 104,\n      \"comparison\": 6006,\n      \"constructor\": 92,\n      \"constructor_arity\": 2,\n      \"constructor_keyword\": 94,\n      \"factory_argument\": 270,\n      \"format\": 39,\n      \"intrinsic\": 195,\n      \"layout_cache\": 18,\n      \"pickle\": 104,\n      \"reduce_ex\": 117,\n      \"subclass\": 2\n    },\n    \"python_operations\": {\n      \"bool\": 13,\n      \"construct_layout\": 94,\n      \"construct_memory_format\": 94,\n      \"copy\": 13,\n      \"copyreg_reduce\": 13,\n      \"deepcopy\": 13,\n      \"delattr_probe\": 13,\n      \"empty_layout\": 135,\n      \"empty_memory_format\": 135,\n      \"eq\": 1001,\n      \"float\": 13,\n      \"format\": 39,\n      \"ge\": 1001,\n      \"getattr\": 104,\n      \"gt\": 1001,\n      \"hash\": 13,\n      \"index\": 13,\n      \"int\": 13,\n      \"isinstance_layout\": 13,\n      \"isinstance_memory_format\": 13,\n      \"layout_lookup\": 18,\n      \"le\": 1001,\n      \"lt\": 1001,\n      \"ne\": 1001,\n      \"pickle_roundtrip\": 104,\n      \"reduce\": 13,\n      \"reduce_ex\": 117,\n      \"repr\": 13,\n      \"setattr_probe\": 13,\n      \"str\": 13,\n      \"subclass_layout\": 1,\n      \"subclass_memory_format\": 1\n    },\n    \"no_expected_results\": true,\n    \"actual_result_filtering\": false,\n    \"python_requests_sha256\": \"aa2e9d49d713b299eb4f0300037a86c71b76772a672911922c0716002bd19b11\",\n    \"cpp_requests_sha256\": \"dcb8e9fe4f4bcd8bdc09b172d2facee5809d20841613ba4f931cc780abb2d166\"\n  },\n  \"process_budgets_seconds\": {\n    \"configure\": 180,\n    \"compile\": 180,\n    \"observe\": 180\n  },\n  \"cpp_target\": \"heptatorch_layout_memory_format_reference\",\n  \"source_profile\": {\n    \"complete_preserved_source_pairs\": 45,\n    \"additional_layout_memory_format_source_pairs\": 14,\n    \"complete_source_pairs\": 59,\n    \"complete_source_files\": 118,\n    \"unique_source_paths\": 55,\n    \"release_NDEBUG\": true,\n    \"locale\": \"C.UTF-8\"\n  },\n  \"complete_original_private_environment_and_process_helpers_preserved\": true,\n  \"cpp_warning_stderr_is_retained_not_suppressed\": true,\n  \"returned_values_and_errors_not_present_in_contract\": true,\n  \"raw_bytes_and_Unicode_are_distinct_domains\": true,\n  \"scope\": {\n    \"actual_reference_executed\": false,\n    \"HIA_compiled\": false,\n    \"HIA_executed\": false,\n    \"layout_memory_format_ABI_runtime_qualified\": false,\n    \"public_acceptance_promoted\": false,\n    \"public_qualification\": \"HOLD\"\n  },\n  \"source_registration_order\": {\n    \"layout\": [\n      \"strided\",\n      \"sparse_coo\",\n      \"sparse_csr\",\n      \"sparse_csc\",\n      \"sparse_bsr\",\n      \"sparse_bsc\",\n      \"_mkldnn\",\n      \"jagged\"\n    ],\n    \"memory_format\": [\n      \"preserve_format\",\n      \"contiguous_format\",\n      \"channels_last\",\n      \"channels_last_3d\"\n    ]\n  }\n}\n",
+      "current": {
+        "bytes": 17685,
+        "sha256": "2cb7d95adc4a07e3f0477bba6f487e55cfc9e232058db895a4a2e2842f79b399"
+      },
+      "edits": [
+        {
+          "before": "{\n  \"schema\": \"heptatorch.layout-memory-format.reference-contract.v1\",\n  \"upstream_repository\": \"pytorch/pytorch\",\n  \"source_commit\": \"31a77fc9c0a7c6fff15a1ff58c743f53b1a9d457\",\n  \"wheel_git_commit\": \"d0f2af8b66b20da4baa50644c0cd3f887a2eae2e\",\n  \"torch_version\": \"2.15.0+cpu\",\n  \"official_wheel\": {\n    \"bytes\": 209530490,\n    \"filename\": \"torch-2.15.0+cpu-cp312-cp312-manylinux_2_28_x86_64.whl\",\n    \"sha256\": \"0955c7e3446326293f48af18fad67872fa31dee5a36a87690eb9e5be8b465be3\",\n    \"url\": \"https://download-r2.pytorch.org/whl/cpu/torch-2.15.0%2Bcpu-cp312-cp312-manylinux_2_28_x86_64.whl\"\n  },\n  \"official_wheel_anchor\": {\n    \"bytes\": 2227036,\n    \"sha256\": \"0e5377c5bd2767e35bfbcb81346dbc522ad9864e0d2d68b6a3705e0befd042f0\"\n  },\n  \"support_sources\": {\n    \"tests/rankn_float_copysign_v1/reference_environment.py\": {\n      \"bytes\": 7644,\n      \"sha256\": \"04e5f8c06065128f8900708a37ad68c7b027632e937e6ed9b3a1b83541c9d5c1\"\n    },\n    \"tests/pinned_reference_custody.py\": {\n      \"bytes\": 52536,\n      \"sha256\": \"fa91a644b8743493ed6ed8f29da966494983cf5eed7300faa715ee4e08c7212e\"\n    },\n    \"tests/current_runtime_process.py\": {\n      \"bytes\": 9586,\n      \"sha256\": \"36e3432deac48085ba0586c85547cee8432d1533c5915238db2439b43dbca523\"\n    },\n    \"tests/public_dtype_reference_v1/upstream.py\": {\n      \"bytes\": 6651,\n      \"sha256\": \"1dcb136071d274b961c6cde66707fbd9fea72e40b1c65d425749dd1deba65ece\"\n    },\n    \"tests/public_dtype_reference_v1/upstream-source-agreement.json\": {\n      \"bytes\": 8192,\n      \"sha256\": \"38f7a2378261ddc12b406478022895b7e039e2474b4f2026ed8e2c35c4eded23\"\n    },\n    \"compatibility/pytorch-oracle-lock.json\": {\n      \"bytes\": 5018,\n      \"sha256\": \"ca2e54ce65083bbe0ab3d47b6878971271765ab35a9dd70725fa345fceed3944\"\n    },\n    \"compatibility/pytorch-official-wheel-members.json\": {\n      \"bytes\": 2227036,\n      \"sha256\": \"0e5377c5bd2767e35bfbcb81346dbc522ad9864e0d2d68b6a3705e0befd042f0\"\n    },\n    \"tools/strict_private_reference_v1/prepare.py\": {\n      \"bytes\": 8270,\n      \"sha256\": \"e70dc60dd3d210965db2f912f9a9fe653a844bc41ac28ab629acf94b354a292d\"\n    },\n    \"tools/strict_private_reference_v1/dependencies.py\": {\n      \"bytes\": 8480,\n      \"sha256\": \"e30f36a815b25bf96c54fee4b5cde19fc9151aa129c2b2c47388433471ba1e6c\"\n    },\n    \"tools/strict_private_reference_v1/private-site-packages.pth\": {\n      \"bytes\": 31,\n      \"sha256\": \"586e739fb2f30a054df7954e630ead1d21d902186fcabb58dfd02eb309dc0f5d\"\n    },\n    \"tests/dtype_native_domain_v1/reference.py\": {\n      \"bytes\": 23509,\n      \"sha256\": \"0e7a11760f04a6384979266c02ad3db623385744904657f14c3fb40b2d062448\"\n    },\n    \"tests/dtype_properties_v1/reference.py\": {\n      \"bytes\": 15817,\n      \"sha256\": \"ff6553cfd7b98df67a2ef87001f13aee74606dbc812da1bd1057cb18ff108f34\"\n    },\n    \"tests/dtype_properties_v1/reference_rows.py\": {\n      \"bytes\": 10627,\n      \"sha256\": \"a0848e069d65fea87799ddc6ef7c2c8eca4a9b08ca6f4bfb711af1708d5d722d\"\n    },\n    \"tests/dtype_properties_v1/collect.py\": {\n      \"bytes\": 18351,\n      \"sha256\": \"4431b6ab3013fa40dda167bb7e9656242297eb05f06fcb8338a76ed55e819f9e\"\n    },\n    \"tests/dtype_properties_v1/common.py\": {\n      \"bytes\": 5265,\n      \"sha256\": \"af8fa79e5b584679f42e31cbb3b420887b647f7dab4e46c1d28f4735c290168f\"\n    },\n    \"tests/dtype_properties_v1/cases.py\": {\n      \"bytes\": 2366,\n      \"sha256\": \"21db4467669d7ba6ef8b3dbf84d6c3cf663722bd3a4f067f68ab9d2381b8f498\"\n    },\n    \"tests/dtype_properties_v1/upstream.py\": {\n      \"bytes\": 8655,\n      \"sha256\": \"182279f76ab9f25d25e0c62e49cfe0dfdce6fc4d6704a36a7ebf4e617e4e554a\"\n    },\n    \"tests/dtype_properties_v1/upstream-source-agreement.json\": {\n      \"bytes\": 8080,\n      \"sha256\": \"d9184e088486c48fddf607326f683e3d1c8641c30838e1bbe14335cfa75f5c2d\"\n    },\n    \"tests/dtype_properties_v1/reference-contract.json\": {\n      \"bytes\": 14762,\n      \"sha256\": \"c1cee74a067dcba3902c1f87b5a9afa433c27b7acbbb98a63ff4ec6bc71709b1\"\n    },\n    \"tests/dtype_native_domain_v1/CMakeLists.txt\": {\n      \"bytes\": 1751,\n      \"sha256\": \"ab1798b23030aad4ac447a469a5a63d4621674a5692d8d053475a372bd22a406\"\n    },\n    \"tests/dtype_native_domain_qualification_v1/reference.py\": {\n      \"bytes\": 19895,\n      \"sha256\": \"a980e565b4aa7ec13f566dc5fd8de8ce1ee57a5b9db5e93779c5102e89e6fb70\"\n    },\n    \"tests/dtype_native_domain_v1/reference.cpp\": {\n      \"bytes\": 8002,\n      \"sha256\": \"dc6161edbde4a65443920fa865ebb109313273907be6b398f4d87a849d435c22\"\n    },\n    \"tests/dtype_native_domain_v1/reference-contract.json\": {\n      \"bytes\": 9175,\n      \"sha256\": \"7b2b3bda8866ab7456f6db5b499894ebe0221116332100ab00231cfba709d0e2\"\n    },\n    \"tests/device_value_reference_v1/upstream.py\": {\n      \"bytes\": 8699,\n      \"sha256\": \"47be4428266d5f1f38004c4bd146c64830bf6e87a5cd247dc9cb4d7ac98ca7c8\"\n    },\n    \"tests/device_value_reference_v1/upstream-source-agreement.json\": {\n      \"bytes\": 2886,\n      \"sha256\": \"c70b071c30bfceae26ed8e51bcd8388e27df6b9b28361329888ce602b212d62d\"\n    }\n  },\n  \"reference_sources\": {\n    \"tests/layout_memory_format_reference_v1/common.py\": {\n      \"bytes\": 5265,\n      \"sha256\": \"af8fa79e5b584679f42e31cbb3b420887b647f7dab4e46c1d28f4735c290168f\"\n    },\n    \"tests/layout_memory_format_reference_v1/cases.py\": {\n      \"bytes\": 7925,\n      \"sha256\": \"4559ed8454f1ddd505d7571bdd72502dea8b24b532610843116de51714d0b70c\"\n    },\n    \"tests/layout_memory_format_reference_v1/upstream.py\": {\n      \"bytes\": 10576,\n      \"sha256\": \"a32afac1a948c4e780d2da817c4188399f5699a16c46c7ac765763ab3c421c3f\"\n    },\n    \"tests/layout_memory_format_reference_v1/upstream-source-agreement.json\": {\n      \"bytes\": 5507,\n      \"sha256\": \"9f4f73617666984c01014d696364d2da9d5e368eedbe3cae2e69bee3cd7e1f8b\"\n    },\n    \"tests/layout_memory_format_reference_v1/reference_rows.py\": {\n      \"bytes\": 28219,\n      \"sha256\": \"76dcbd9fdbffe48ff55ea9570839b3076bd8d583464fd2239cd4fd6ca443b349\"\n    },\n    \"tests/layout_memory_format_reference_v1/cpp_rows.py\": {\n      \"bytes\": 5963,\n      \"sha256\": \"a0ac8dd37aefcc7af569c0790e2c91a7829bac7e62d892507c468424a7163641\"\n    },\n    \"tests/layout_memory_format_reference_v1/output-contract.json\": {\n      \"bytes\": 6756,\n      \"sha256\": \"dd3f09b6897fa6bfb1c1224f703051b43101d653dd98017e9fffd102a7658a4a\"\n    },\n    \"tools/layout_memory_format_reference_v1/reference.cpp\": {\n      \"bytes\": 14157,\n      \"sha256\": \"ad2f73afff7939975453f63207612c59e71c5a68f73a9f9ddf96f4b0e0273582\"\n    },\n    \"tools/layout_memory_format_reference_v1/CMakeLists.txt\": {\n      \"bytes\": 2058,\n      \"sha256\": \"035dc440ff9d60540aed1836143523f1365b08d1fbca3d0acd6f15361669dfe4\"\n    }\n  },\n  \"required_official_members\": {\n    \"torch/_C.cpython-312-x86_64-linux-gnu.so\": {\n      \"bytes\": 10721,\n      \"kind\": \"file\",\n      \"mode\": 493,\n      \"sha256\": \"b09d26e7781dffdf26001f7f89d85fc1e7866c9d241cde7ecc5277e11950d6e0\"\n    },\n    \"torch/__init__.py\": {\n      \"bytes\": 133486,\n      \"kind\": \"file\",\n      \"mode\": 420,\n      \"sha256\": \"7ed81103f3d256de131b886e67be458b3205784e3b4af9c495041282391e19db\"\n    },\n    \"torch/version.py\": {\n      \"bytes\": 313,\n      \"kind\": \"file\",\n      \"mode\": 420,\n      \"sha256\": \"a513ea7b2abed29b28946bdecc9053297ac41717603fa4e87827daa0a739fff3\"\n    },\n    \"torch-2.15.0+cpu.dist-info/METADATA\": {\n      \"bytes\": 35446,\n      \"kind\": \"file\",\n      \"mode\": 436,\n      \"sha256\": \"8bbf94c86c3be6cf586385861d476b78cb66d19b67fef49ece4f7d68ca428cc3\"\n    },\n    \"torch/lib/libc10.so\": {\n      \"bytes\": 1571848,\n      \"kind\": \"file\",\n      \"mode\": 493,\n      \"sha256\": \"e6a83f2e578c5664705bea144076a769109f894b00726d0c8fb9f6a11755bffc\"\n    },\n    \"torch/lib/libtorch.so\": {\n      \"bytes\": 8032,\n      \"kind\": \"file\",\n      \"mode\": 493,\n      \"sha256\": \"28b3d3926e0674eda7dcdf26c27dfd05cb455d681d11cb84fdbf7e0df72f3f7b\"\n    },\n    \"torch/lib/libtorch_cpu.so\": {\n      \"bytes\": 440280512,\n      \"kind\": \"file\",\n      \"mode\": 493,\n      \"sha256\": \"afe839bc112b41f97b82776675a0fc44425f7d755c58db700fe75efee0a36170\"\n    },\n    \"torch/lib/libtorch_python.so\": {\n      \"bytes\": 32866248,\n      \"kind\": \"file\",\n      \"mode\": 493,\n      \"sha256\": \"7f95c7ba673a5eb51153af6210672b27c8a45ed888c298a13893250428cc4143\"\n    },\n    \"torch/include/c10/core/ScalarType.h\": {\n      \"bytes\": 9729,\n      \"kind\": \"file\",\n      \"mode\": 420,\n      \"sha256\": \"ef9b56f0ef878f8fb4cd140fd5587a58f941157a298ead98eaa4d698c9c7538a\"\n    },\n    \"torch/include/torch/headeronly/core/ScalarType.h\": {\n      \"bytes\": 17843,\n      \"kind\": \"file\",\n      \"mode\": 420,\n      \"sha256\": \"0361a037ae91cf72b21085fa06c92aacc276a07784328b00f8b9b83c278a57d2\"\n    },\n    \"torch/include/c10/core/ScalarTypeToTypeMeta.h\": {\n      \"bytes\": 1611,\n      \"kind\": \"file\",\n      \"mode\": 420,\n      \"sha256\": \"d9900f2999318841abd69c2a1a99f18ea17e2127e4e5be2393acdfd7c216fdbc\"\n    },\n    \"torch/include/c10/util/typeid.h\": {\n      \"bytes\": 23584,\n      \"kind\": \"file\",\n      \"mode\": 420,\n      \"sha256\": \"7f8025500da666841455aac594382d0a41d6ddf8397e171a05141975bc318f8f\"\n    },\n    \"torch/include/torch/headeronly/util/complex.h\": {\n      \"bytes\": 19948,\n      \"kind\": \"file\",\n      \"mode\": 420,\n      \"sha256\": \"f28ba904a1087a15f33fadf4b2b7ec8165a061d84a6d2f28f863c75d410ee642\"\n    },\n    \"torch/include/torch/headeronly/util/complex_utils.h\": {\n      \"bytes\": 1164,\n      \"kind\": \"file\",\n      \"mode\": 420,\n      \"sha256\": \"14be042aeb2ab112bb366c6bcf30f5e411e2c29f52ef2295d1c8b2957642928f\"\n    },\n    \"torch/include/torch/headeronly/util/Half.h\": {\n      \"bytes\": 28237,\n      \"kind\": \"file\",\n      \"mode\": 420,\n      \"sha256\": \"6c02317b90c2d1265b7d8d29d3f1f39e28abf41b6d94afce4d91c297623a90c6\"\n    },\n    \"torch/include/torch/headeronly/util/BFloat16.h\": {\n      \"bytes\": 15277,\n      \"kind\": \"file\",\n      \"mode\": 420,\n      \"sha256\": \"302c7ba9e45d361efc5ef6ebce3b67a0cc4083bd09b60851e350273d650ff48b\"\n    },\n    \"torch/include/torch/headeronly/util/Float8_e8m0fnu.h\": {\n      \"bytes\": 6938,\n      \"kind\": \"file\",\n      \"mode\": 420,\n      \"sha256\": \"52d17d7786d2d9f9d350503f5071caed8de91b58adf7d5caa37662680ebb3ac1\"\n    },\n    \"torch/include/torch/headeronly/util/Float4_e2m1fn_x2.h\": {\n      \"bytes\": 1326,\n      \"kind\": \"file\",\n      \"mode\": 420,\n      \"sha256\": \"1bbdf8c345b8a0e7b7e4a113f536a9ef8e845b24deec6e926cc9a8347bf2b748\"\n    },\n    \"torch/include/torch/headeronly/util/bits.h\": {\n      \"bytes\": 1644,\n      \"kind\": \"file\",\n      \"mode\": 420,\n      \"sha256\": \"2b5490ba905396d931515007dbc2173bc550a8d7f578b918a8618c28a4fb8267\"\n    },\n    \"torch/include/torch/headeronly/util/Float8_e5m2.h\": {\n      \"bytes\": 14852,\n      \"kind\": \"file\",\n      \"mode\": 420,\n      \"sha256\": \"602101d6f81fe6b478daa61073a5685f3e3ac1e701b657c697945b5d246b05e3\"\n    },\n    \"torch/include/torch/headeronly/util/Float8_e4m3fn.h\": {\n      \"bytes\": 18872,\n      \"kind\": \"file\",\n      \"mode\": 420,\n      \"sha256\": \"7570fe37c23b679eaa20eec895e20fa81fc482946d18a6bcd55e7fce450908b7\"\n    },\n    \"torch/include/torch/headeronly/util/Float8_e5m2fnuz.h\": {\n      \"bytes\": 14897,\n      \"kind\": \"file\",\n      \"mode\": 420,\n      \"sha256\": \"2d7be596988148f7100354cd9e6b200e47002a69527ac21135715e343a7aa41a\"\n    },\n    \"torch/include/torch/headeronly/util/Float8_e4m3fnuz.h\": {\n      \"bytes\": 14814,\n      \"kind\": \"file\",\n      \"mode\": 420,\n      \"sha256\": \"45a5f9a98ee48802428034cd3218f1b5e4e0fcf14f6383f307ac8ae32b1f82a3\"\n    },\n    \"torch/include/torch/headeronly/util/qint8.h\": {\n      \"bytes\": 586,\n      \"kind\": \"file\",\n      \"mode\": 420,\n      \"sha256\": \"24837e55aa3bf30231d37d3c513f7c51155065d9977d85f7a13bb3aa53a2fbea\"\n    },\n    \"torch/include/torch/headeronly/util/quint8.h\": {\n      \"bytes\": 435,\n      \"kind\": \"file\",\n      \"mode\": 420,\n      \"sha256\": \"d96eedb0f03cf1efe86e913d4ea5807a9ac85e38d9932ab03aabd7e93946cfeb\"\n    },\n    \"torch/include/torch/headeronly/util/qint32.h\": {\n      \"bytes\": 434,\n      \"kind\": \"file\",\n      \"mode\": 420,\n      \"sha256\": \"3634017553154282354b134daed80438e49cbce2e98303eb4c720098894c4896\"\n    },\n    \"torch/include/torch/headeronly/util/quint4x2.h\": {\n      \"bytes\": 483,\n      \"kind\": \"file\",\n      \"mode\": 420,\n      \"sha256\": \"3eef366492aedb5c2a8b6df660cb809ad4d6b6aec329a21e939e8bafdbbe3757\"\n    },\n    \"torch/include/torch/headeronly/util/quint2x4.h\": {\n      \"bytes\": 483,\n      \"kind\": \"file\",\n      \"mode\": 420,\n      \"sha256\": \"bd2a0eb2efab6936afd10225750594858a7d6d8f3c77f1c3dca9ff5577519bd3\"\n    },\n    \"torch/include/c10/core/Device.h\": {\n      \"bytes\": 7120,\n      \"kind\": \"file\",\n      \"mode\": 420,\n      \"sha256\": \"c4ea34da4263c20c0586c05c9364ce8c7ddc83ded2b0dc1ba34348b65aa4c6bf\"\n    },\n    \"torch/include/c10/core/DeviceType.h\": {\n      \"bytes\": 1055,\n      \"kind\": \"file\",\n      \"mode\": 420,\n      \"sha256\": \"15278436ac8fff0cb6a33f534d6095227ed4016ab4a76bf8bfdb4ca8c4c22a57\"\n    },\n    \"torch/include/torch/headeronly/core/DeviceType.h\": {\n      \"bytes\": 4272,\n      \"kind\": \"file\",\n      \"mode\": 420,\n      \"sha256\": \"efe0fe2401df9cdd4d1559df22a6c0f747151a9c1506e64b36567a5a9bc64135\"\n    },\n    \"torch/include/c10/util/Exception.h\": {\n      \"bytes\": 36127,\n      \"kind\": \"file\",\n      \"mode\": 420,\n      \"sha256\": \"45caed0ad3ae9fd59cf2d91f15bfefa2bfa42516889786e8054216a9ccfcdcb4\"\n    },\n    \"torch/include/torch/csrc/api/include/torch/version.h\": {\n      \"bytes\": 292,\n      \"kind\": \"file\",\n      \"mode\": 420,\n      \"sha256\": \"7ba8f0bebd3f6720db5504fda5f9f81d7ed12db2ec3e37051439e28d372dd85b\"\n    },\n    \"torch/include/c10/core/Layout.h\": {\n      \"bytes\": 1887,\n      \"kind\": \"file\",\n      \"mode\": 420,\n      \"sha256\": \"599464e6e435f9ce918c68e4d13183c0c21666b80d4b13285d967122a4384d41\"\n    },\n    \"torch/include/c10/core/MemoryFormat.h\": {\n      \"bytes\": 8843,\n      \"kind\": \"file\",\n      \"mode\": 420,\n      \"sha256\": \"5c8d26172b77be9c323c9faeae76f4be676b5b65b510e7a8109b98c8a6dd19e6\"\n    },\n    \"torch/include/torch/headeronly/core/Layout.h\": {\n      \"bytes\": 948,\n      \"kind\": \"file\",\n      \"mode\": 420,\n      \"sha256\": \"1c5a0d8abc5859561b01c3cefd4b675afde5840c18dfb44a733cc52a07f7c0ac\"\n    },\n    \"torch/include/torch/headeronly/core/MemoryFormat.h\": {\n      \"bytes\": 1206,\n      \"kind\": \"file\",\n      \"mode\": 420,\n      \"sha256\": \"2bb43b5cb0a952729a16b2349390f58463902b95fba1b590010905edad4f547d\"\n    },\n    \"torch/include/torch/csrc/Layout.h\": {\n      \"bytes\": 840,\n      \"kind\": \"file\",\n      \"mode\": 420,\n      \"sha256\": \"341e7390605dec6ae9ed4498163175cd8aa45c91fa14d10caf03ee09151dc9cf\"\n    },\n    \"torch/include/torch/csrc/MemoryFormat.h\": {\n      \"bytes\": 936,\n      \"kind\": \"file\",\n      \"mode\": 420,\n      \"sha256\": \"95e5bb598d7665e4428e071b4c6851c35847132a393233f49b363407ef59ef9b\"\n    },\n    \"torch/include/torch/csrc/utils/tensor_layouts.h\": {\n      \"bytes\": 323,\n      \"kind\": \"file\",\n      \"mode\": 420,\n      \"sha256\": \"f62a9d07a2f41739bc2d752338a81283c243c713cd02f73aa7f606fd8082a8e7\"\n    },\n    \"torch/include/torch/csrc/utils/tensor_memoryformats.h\": {\n      \"bytes\": 599,\n      \"kind\": \"file\",\n      \"mode\": 420,\n      \"sha256\": \"7297119af70fc5ce6934e284e607cf8bb002c0ffb18313d84a84e00ad3311f63\"\n    },\n    \"torch/serialization.py\": {\n      \"bytes\": 90750,\n      \"kind\": \"file\",\n      \"mode\": 420,\n      \"sha256\": \"d38a9c88581f40f2a09cd59e944121c053e69eb743efb1324289ed90a6771f55\"\n    }\n  },\n  \"population\": {\n    \"cpp_requests\": 24,\n    \"cpp_enum_rows\": 12,\n    \"cpp_alias_rows\": 10,\n    \"cpp_count_rows\": 2,\n    \"python_requests\": 7043\n  },\n  \"request_census\": {\n    \"python_requests\": 7043,\n    \"cpp_requests\": 24,\n    \"cpp_enum_rows\": 12,\n    \"cpp_alias_rows\": 10,\n    \"cpp_count_rows\": 2,\n    \"binding_input_names\": 13,\n    \"foreign_argument_recipes\": 32,\n    \"python_groups\": {\n      \"attribute\": 104,\n      \"comparison\": 6006,\n      \"constructor\": 92,\n      \"constructor_arity\": 2,\n      \"constructor_keyword\": 94,\n      \"factory_argument\": 270,\n      \"format\": 39,\n      \"intrinsic\": 195,\n      \"layout_cache\": 18,\n      \"pickle\": 104,\n      \"reduce_ex\": 117,\n      \"subclass\": 2\n    },\n    \"python_operations\": {\n      \"bool\": 13,\n      \"construct_layout\": 94,\n      \"construct_memory_format\": 94,\n      \"copy\": 13,\n      \"copyreg_reduce\": 13,\n      \"deepcopy\": 13,\n      \"delattr_probe\": 13,\n      \"empty_layout\": 135,\n      \"empty_memory_format\": 135,\n      \"eq\": 1001,\n      \"float\": 13,\n      \"format\": 39,\n      \"ge\": 1001,\n      \"getattr\": 104,\n      \"gt\": 1001,\n      \"hash\": 13,\n      \"index\": 13,\n      \"int\": 13,\n      \"isinstance_layout\": 13,\n      \"isinstance_memory_format\": 13,\n      \"layout_lookup\": 18,\n      \"le\": 1001,\n      \"lt\": 1001,\n      \"ne\": 1001,\n      \"pickle_roundtrip\": 104,\n      \"reduce\": 13,\n      \"reduce_ex\": 117,\n      \"repr\": 13,\n      \"setattr_probe\": 13,\n      \"str\": 13,\n      \"subclass_layout\": 1,\n      \"subclass_memory_format\": 1\n    },\n    \"no_expected_results\": true,\n    \"actual_result_filtering\": false,\n    \"python_requests_sha256\": \"aa2e9d49d713b299eb4f0300037a86c71b76772a672911922c0716002bd19b11\",\n    \"cpp_requests_sha256\": \"dcb8e9fe4f4bcd8bdc09b172d2facee5809d20841613ba4f931cc780abb2d166\"\n  },\n  \"process_budgets_seconds\": {\n    \"configure\": 180,\n    \"compile\": 180,\n    \"observe\": 180\n  },\n  \"cpp_target\": \"heptatorch_layout_memory_format_reference\",\n  \"source_profile\": {\n    \"complete_preserved_source_pairs\": 45,\n    \"additional_layout_memory_format_source_pairs\": 14,\n    \"complete_source_pairs\": 59,\n    \"complete_source_files\": 118,\n    \"unique_source_paths\": 55,\n    \"release_NDEBUG\": true,\n    \"locale\": \"C.UTF-8\"\n  },\n  \"complete_original_private_environment_and_process_helpers_preserved\": true,\n  \"cpp_warning_stderr_is_retained_not_suppressed\": true,\n  \"returned_values_and_errors_not_present_in_contract\": true,\n  \"raw_bytes_and_Unicode_are_distinct_domains\": true,\n  \"scope\": {\n    \"actual_reference_executed\": false,\n    \"HIA_compiled\": false,\n    \"HIA_executed\": false,\n    \"layout_memory_format_ABI_runtime_qualified\": false,\n    \"public_acceptance_promoted\": false,\n    \"public_qualification\": \"HOLD\"\n  },\n  \"source_registration_order\": {\n    \"layout\": [\n      \"strided\",\n      \"sparse_coo\",\n      \"sparse_csr\",\n      \"sparse_csc\",\n      \"sparse_bsr\",\n      \"sparse_bsc\",\n      \"_mkldnn\",\n      \"jagged\"\n    ],\n    \"memory_format\": [\n      \"preserve_format\",\n      \"contiguous_format\",\n      \"channels_last\",\n      \"channels_last_3d\"\n    ]\n  }\n}\n",
+          "after": "{\n  \"schema\": \"heptatorch.autograd-boolean-state.reference-contract.v1\",\n  \"upstream_repository\": \"pytorch/pytorch\",\n  \"source_commit\": \"31a77fc9c0a7c6fff15a1ff58c743f53b1a9d457\",\n  \"wheel_git_commit\": \"d0f2af8b66b20da4baa50644c0cd3f887a2eae2e\",\n  \"torch_version\": \"2.15.0+cpu\",\n  \"official_wheel\": {\n    \"bytes\": 209530490,\n    \"filename\": \"torch-2.15.0+cpu-cp312-cp312-manylinux_2_28_x86_64.whl\",\n    \"sha256\": \"0955c7e3446326293f48af18fad67872fa31dee5a36a87690eb9e5be8b465be3\",\n    \"url\": \"https://download-r2.pytorch.org/whl/cpu/torch-2.15.0%2Bcpu-cp312-cp312-manylinux_2_28_x86_64.whl\"\n  },\n  \"official_wheel_anchor\": {\n    \"bytes\": 2227036,\n    \"sha256\": \"0e5377c5bd2767e35bfbcb81346dbc522ad9864e0d2d68b6a3705e0befd042f0\"\n  },\n  \"support_sources\": {\n    \"tests/rankn_float_copysign_v1/reference_environment.py\": {\n      \"bytes\": 7644,\n      \"sha256\": \"04e5f8c06065128f8900708a37ad68c7b027632e937e6ed9b3a1b83541c9d5c1\"\n    },\n    \"tests/pinned_reference_custody.py\": {\n      \"bytes\": 52536,\n      \"sha256\": \"fa91a644b8743493ed6ed8f29da966494983cf5eed7300faa715ee4e08c7212e\"\n    },\n    \"tests/current_runtime_process.py\": {\n      \"bytes\": 9586,\n      \"sha256\": \"36e3432deac48085ba0586c85547cee8432d1533c5915238db2439b43dbca523\"\n    },\n    \"tests/public_dtype_reference_v1/upstream.py\": {\n      \"bytes\": 6651,\n      \"sha256\": \"1dcb136071d274b961c6cde66707fbd9fea72e40b1c65d425749dd1deba65ece\"\n    },\n    \"tests/public_dtype_reference_v1/upstream-source-agreement.json\": {\n      \"bytes\": 8192,\n      \"sha256\": \"38f7a2378261ddc12b406478022895b7e039e2474b4f2026ed8e2c35c4eded23\"\n    },\n    \"compatibility/pytorch-oracle-lock.json\": {\n      \"bytes\": 5018,\n      \"sha256\": \"ca2e54ce65083bbe0ab3d47b6878971271765ab35a9dd70725fa345fceed3944\"\n    },\n    \"compatibility/pytorch-official-wheel-members.json\": {\n      \"bytes\": 2227036,\n      \"sha256\": \"0e5377c5bd2767e35bfbcb81346dbc522ad9864e0d2d68b6a3705e0befd042f0\"\n    },\n    \"tools/strict_private_reference_v1/prepare.py\": {\n      \"bytes\": 8270,\n      \"sha256\": \"e70dc60dd3d210965db2f912f9a9fe653a844bc41ac28ab629acf94b354a292d\"\n    },\n    \"tools/strict_private_reference_v1/dependencies.py\": {\n      \"bytes\": 8480,\n      \"sha256\": \"e30f36a815b25bf96c54fee4b5cde19fc9151aa129c2b2c47388433471ba1e6c\"\n    },\n    \"tools/strict_private_reference_v1/private-site-packages.pth\": {\n      \"bytes\": 31,\n      \"sha256\": \"586e739fb2f30a054df7954e630ead1d21d902186fcabb58dfd02eb309dc0f5d\"\n    },\n    \"tests/dtype_native_domain_v1/reference.py\": {\n      \"bytes\": 23509,\n      \"sha256\": \"0e7a11760f04a6384979266c02ad3db623385744904657f14c3fb40b2d062448\"\n    },\n    \"tests/dtype_properties_v1/reference.py\": {\n      \"bytes\": 15817,\n      \"sha256\": \"ff6553cfd7b98df67a2ef87001f13aee74606dbc812da1bd1057cb18ff108f34\"\n    },\n    \"tests/dtype_properties_v1/reference_rows.py\": {\n      \"bytes\": 10627,\n      \"sha256\": \"a0848e069d65fea87799ddc6ef7c2c8eca4a9b08ca6f4bfb711af1708d5d722d\"\n    },\n    \"tests/dtype_properties_v1/collect.py\": {\n      \"bytes\": 18351,\n      \"sha256\": \"4431b6ab3013fa40dda167bb7e9656242297eb05f06fcb8338a76ed55e819f9e\"\n    },\n    \"tests/dtype_properties_v1/common.py\": {\n      \"bytes\": 5265,\n      \"sha256\": \"af8fa79e5b584679f42e31cbb3b420887b647f7dab4e46c1d28f4735c290168f\"\n    },\n    \"tests/dtype_properties_v1/cases.py\": {\n      \"bytes\": 2366,\n      \"sha256\": \"21db4467669d7ba6ef8b3dbf84d6c3cf663722bd3a4f067f68ab9d2381b8f498\"\n    },\n    \"tests/dtype_properties_v1/upstream.py\": {\n      \"bytes\": 8655,\n      \"sha256\": \"182279f76ab9f25d25e0c62e49cfe0dfdce6fc4d6704a36a7ebf4e617e4e554a\"\n    },\n    \"tests/dtype_properties_v1/upstream-source-agreement.json\": {\n      \"bytes\": 8080,\n      \"sha256\": \"d9184e088486c48fddf607326f683e3d1c8641c30838e1bbe14335cfa75f5c2d\"\n    },\n    \"tests/dtype_properties_v1/reference-contract.json\": {\n      \"bytes\": 14762,\n      \"sha256\": \"c1cee74a067dcba3902c1f87b5a9afa433c27b7acbbb98a63ff4ec6bc71709b1\"\n    },\n    \"tests/dtype_native_domain_v1/CMakeLists.txt\": {\n      \"bytes\": 1751,\n      \"sha256\": \"ab1798b23030aad4ac447a469a5a63d4621674a5692d8d053475a372bd22a406\"\n    },\n    \"tests/dtype_native_domain_qualification_v1/reference.py\": {\n      \"bytes\": 19895,\n      \"sha256\": \"a980e565b4aa7ec13f566dc5fd8de8ce1ee57a5b9db5e93779c5102e89e6fb70\"\n    },\n    \"tests/dtype_native_domain_v1/reference.cpp\": {\n      \"bytes\": 8002,\n      \"sha256\": \"dc6161edbde4a65443920fa865ebb109313273907be6b398f4d87a849d435c22\"\n    },\n    \"tests/dtype_native_domain_v1/reference-contract.json\": {\n      \"bytes\": 9175,\n      \"sha256\": \"7b2b3bda8866ab7456f6db5b499894ebe0221116332100ab00231cfba709d0e2\"\n    },\n    \"tests/device_value_reference_v1/upstream.py\": {\n      \"bytes\": 8699,\n      \"sha256\": \"47be4428266d5f1f38004c4bd146c64830bf6e87a5cd247dc9cb4d7ac98ca7c8\"\n    },\n    \"tests/device_value_reference_v1/upstream-source-agreement.json\": {\n      \"bytes\": 2886,\n      \"sha256\": \"c70b071c30bfceae26ed8e51bcd8388e27df6b9b28361329888ce602b212d62d\"\n    },\n    \"tools/layout_memory_format_reference_v1/collect.py\": {\n      \"bytes\": 20521,\n      \"sha256\": \"4003fb34213733ba4b5a35dac2dd81bd84e9bbd70407a5fe4c1a93e71393f4c0\"\n    },\n    \"tests/layout_memory_format_reference_v1/cpp_readback.py\": {\n      \"bytes\": 19004,\n      \"sha256\": \"9b92fc1a460356205829fb81da1d7ace299cee764bf1a4e6631dbc9faac3d009\"\n    },\n    \"tests/layout_memory_format_reference_v1/upstream.py\": {\n      \"bytes\": 10576,\n      \"sha256\": \"a32afac1a948c4e780d2da817c4188399f5699a16c46c7ac765763ab3c421c3f\"\n    }\n  },\n  \"reference_sources\": {\n    \"tests/autograd_boolean_state_v1/cases.py\": {\n      \"bytes\": 3805,\n      \"sha256\": \"0b0c0d6b4528e3d5056bf894825053cdaaf30db537d53dd0dbd28a3d8f6db6d9\"\n    },\n    \"tests/autograd_boolean_state_v1/reference.cpp\": {\n      \"bytes\": 8630,\n      \"sha256\": \"ea35c544128c77f1c5c97854911407ae86dd598a816d2ecbd07307deb119f804\"\n    },\n    \"tests/autograd_boolean_state_v1/CMakeLists.txt\": {\n      \"bytes\": 2076,\n      \"sha256\": \"779aa9cd2a05af36763c4f50aa60ad1863e2be18854316cc78944e9c79d969b7\"\n    },\n    \"tests/autograd_boolean_state_v1/upstream.py\": {\n      \"bytes\": 7461,\n      \"sha256\": \"8cc59913ff3bad354bfaa98b00fb195804250aaec9b355f04e4abf73273933cf\"\n    },\n    \"tests/autograd_boolean_state_v1/upstream-source-agreement.json\": {\n      \"bytes\": 102848,\n      \"sha256\": \"e24f921a4d802b610963b8107612c390d02e397368b0de2a604ad26d27be4f18\"\n    },\n    \"tests/autograd_boolean_state_v1/reference_rows.py\": {\n      \"bytes\": 8205,\n      \"sha256\": \"9f41084ca350f818c40bb4200f0600ab8379257703859730e0b938d90042020b\"\n    }\n  },\n  \"required_official_members\": {\n    \"torch/_C.cpython-312-x86_64-linux-gnu.so\": {\n      \"bytes\": 10721,\n      \"kind\": \"file\",\n      \"mode\": 493,\n      \"sha256\": \"b09d26e7781dffdf26001f7f89d85fc1e7866c9d241cde7ecc5277e11950d6e0\"\n    },\n    \"torch/__init__.py\": {\n      \"bytes\": 133486,\n      \"kind\": \"file\",\n      \"mode\": 420,\n      \"sha256\": \"7ed81103f3d256de131b886e67be458b3205784e3b4af9c495041282391e19db\"\n    },\n    \"torch/version.py\": {\n      \"bytes\": 313,\n      \"kind\": \"file\",\n      \"mode\": 420,\n      \"sha256\": \"a513ea7b2abed29b28946bdecc9053297ac41717603fa4e87827daa0a739fff3\"\n    },\n    \"torch-2.15.0+cpu.dist-info/METADATA\": {\n      \"bytes\": 35446,\n      \"kind\": \"file\",\n      \"mode\": 436,\n      \"sha256\": \"8bbf94c86c3be6cf586385861d476b78cb66d19b67fef49ece4f7d68ca428cc3\"\n    },\n    \"torch/lib/libc10.so\": {\n      \"bytes\": 1571848,\n      \"kind\": \"file\",\n      \"mode\": 493,\n      \"sha256\": \"e6a83f2e578c5664705bea144076a769109f894b00726d0c8fb9f6a11755bffc\"\n    },\n    \"torch/lib/libtorch.so\": {\n      \"bytes\": 8032,\n      \"kind\": \"file\",\n      \"mode\": 493,\n      \"sha256\": \"28b3d3926e0674eda7dcdf26c27dfd05cb455d681d11cb84fdbf7e0df72f3f7b\"\n    },\n    \"torch/lib/libtorch_cpu.so\": {\n      \"bytes\": 440280512,\n      \"kind\": \"file\",\n      \"mode\": 493,\n      \"sha256\": \"afe839bc112b41f97b82776675a0fc44425f7d755c58db700fe75efee0a36170\"\n    },\n    \"torch/lib/libtorch_python.so\": {\n      \"bytes\": 32866248,\n      \"kind\": \"file\",\n      \"mode\": 493,\n      \"sha256\": \"7f95c7ba673a5eb51153af6210672b27c8a45ed888c298a13893250428cc4143\"\n    },\n    \"torch/include/c10/core/ScalarType.h\": {\n      \"bytes\": 9729,\n      \"kind\": \"file\",\n      \"mode\": 420,\n      \"sha256\": \"ef9b56f0ef878f8fb4cd140fd5587a58f941157a298ead98eaa4d698c9c7538a\"\n    },\n    \"torch/include/torch/headeronly/core/ScalarType.h\": {\n      \"bytes\": 17843,\n      \"kind\": \"file\",\n      \"mode\": 420,\n      \"sha256\": \"0361a037ae91cf72b21085fa06c92aacc276a07784328b00f8b9b83c278a57d2\"\n    },\n    \"torch/include/c10/core/ScalarTypeToTypeMeta.h\": {\n      \"bytes\": 1611,\n      \"kind\": \"file\",\n      \"mode\": 420,\n      \"sha256\": \"d9900f2999318841abd69c2a1a99f18ea17e2127e4e5be2393acdfd7c216fdbc\"\n    },\n    \"torch/include/c10/util/typeid.h\": {\n      \"bytes\": 23584,\n      \"kind\": \"file\",\n      \"mode\": 420,\n      \"sha256\": \"7f8025500da666841455aac594382d0a41d6ddf8397e171a05141975bc318f8f\"\n    },\n    \"torch/include/torch/headeronly/util/complex.h\": {\n      \"bytes\": 19948,\n      \"kind\": \"file\",\n      \"mode\": 420,\n      \"sha256\": \"f28ba904a1087a15f33fadf4b2b7ec8165a061d84a6d2f28f863c75d410ee642\"\n    },\n    \"torch/include/torch/headeronly/util/complex_utils.h\": {\n      \"bytes\": 1164,\n      \"kind\": \"file\",\n      \"mode\": 420,\n      \"sha256\": \"14be042aeb2ab112bb366c6bcf30f5e411e2c29f52ef2295d1c8b2957642928f\"\n    },\n    \"torch/include/torch/headeronly/util/Half.h\": {\n      \"bytes\": 28237,\n      \"kind\": \"file\",\n      \"mode\": 420,\n      \"sha256\": \"6c02317b90c2d1265b7d8d29d3f1f39e28abf41b6d94afce4d91c297623a90c6\"\n    },\n    \"torch/include/torch/headeronly/util/BFloat16.h\": {\n      \"bytes\": 15277,\n      \"kind\": \"file\",\n      \"mode\": 420,\n      \"sha256\": \"302c7ba9e45d361efc5ef6ebce3b67a0cc4083bd09b60851e350273d650ff48b\"\n    },\n    \"torch/include/torch/headeronly/util/Float8_e8m0fnu.h\": {\n      \"bytes\": 6938,\n      \"kind\": \"file\",\n      \"mode\": 420,\n      \"sha256\": \"52d17d7786d2d9f9d350503f5071caed8de91b58adf7d5caa37662680ebb3ac1\"\n    },\n    \"torch/include/torch/headeronly/util/Float4_e2m1fn_x2.h\": {\n      \"bytes\": 1326,\n      \"kind\": \"file\",\n      \"mode\": 420,\n      \"sha256\": \"1bbdf8c345b8a0e7b7e4a113f536a9ef8e845b24deec6e926cc9a8347bf2b748\"\n    },\n    \"torch/include/torch/headeronly/util/bits.h\": {\n      \"bytes\": 1644,\n      \"kind\": \"file\",\n      \"mode\": 420,\n      \"sha256\": \"2b5490ba905396d931515007dbc2173bc550a8d7f578b918a8618c28a4fb8267\"\n    },\n    \"torch/include/torch/headeronly/util/Float8_e5m2.h\": {\n      \"bytes\": 14852,\n      \"kind\": \"file\",\n      \"mode\": 420,\n      \"sha256\": \"602101d6f81fe6b478daa61073a5685f3e3ac1e701b657c697945b5d246b05e3\"\n    },\n    \"torch/include/torch/headeronly/util/Float8_e4m3fn.h\": {\n      \"bytes\": 18872,\n      \"kind\": \"file\",\n      \"mode\": 420,\n      \"sha256\": \"7570fe37c23b679eaa20eec895e20fa81fc482946d18a6bcd55e7fce450908b7\"\n    },\n    \"torch/include/torch/headeronly/util/Float8_e5m2fnuz.h\": {\n      \"bytes\": 14897,\n      \"kind\": \"file\",\n      \"mode\": 420,\n      \"sha256\": \"2d7be596988148f7100354cd9e6b200e47002a69527ac21135715e343a7aa41a\"\n    },\n    \"torch/include/torch/headeronly/util/Float8_e4m3fnuz.h\": {\n      \"bytes\": 14814,\n      \"kind\": \"file\",\n      \"mode\": 420,\n      \"sha256\": \"45a5f9a98ee48802428034cd3218f1b5e4e0fcf14f6383f307ac8ae32b1f82a3\"\n    },\n    \"torch/include/torch/headeronly/util/qint8.h\": {\n      \"bytes\": 586,\n      \"kind\": \"file\",\n      \"mode\": 420,\n      \"sha256\": \"24837e55aa3bf30231d37d3c513f7c51155065d9977d85f7a13bb3aa53a2fbea\"\n    },\n    \"torch/include/torch/headeronly/util/quint8.h\": {\n      \"bytes\": 435,\n      \"kind\": \"file\",\n      \"mode\": 420,\n      \"sha256\": \"d96eedb0f03cf1efe86e913d4ea5807a9ac85e38d9932ab03aabd7e93946cfeb\"\n    },\n    \"torch/include/torch/headeronly/util/qint32.h\": {\n      \"bytes\": 434,\n      \"kind\": \"file\",\n      \"mode\": 420,\n      \"sha256\": \"3634017553154282354b134daed80438e49cbce2e98303eb4c720098894c4896\"\n    },\n    \"torch/include/torch/headeronly/util/quint4x2.h\": {\n      \"bytes\": 483,\n      \"kind\": \"file\",\n      \"mode\": 420,\n      \"sha256\": \"3eef366492aedb5c2a8b6df660cb809ad4d6b6aec329a21e939e8bafdbbe3757\"\n    },\n    \"torch/include/torch/headeronly/util/quint2x4.h\": {\n      \"bytes\": 483,\n      \"kind\": \"file\",\n      \"mode\": 420,\n      \"sha256\": \"bd2a0eb2efab6936afd10225750594858a7d6d8f3c77f1c3dca9ff5577519bd3\"\n    },\n    \"torch/include/c10/core/Device.h\": {\n      \"bytes\": 7120,\n      \"kind\": \"file\",\n      \"mode\": 420,\n      \"sha256\": \"c4ea34da4263c20c0586c05c9364ce8c7ddc83ded2b0dc1ba34348b65aa4c6bf\"\n    },\n    \"torch/include/c10/core/DeviceType.h\": {\n      \"bytes\": 1055,\n      \"kind\": \"file\",\n      \"mode\": 420,\n      \"sha256\": \"15278436ac8fff0cb6a33f534d6095227ed4016ab4a76bf8bfdb4ca8c4c22a57\"\n    },\n    \"torch/include/torch/headeronly/core/DeviceType.h\": {\n      \"bytes\": 4272,\n      \"kind\": \"file\",\n      \"mode\": 420,\n      \"sha256\": \"efe0fe2401df9cdd4d1559df22a6c0f747151a9c1506e64b36567a5a9bc64135\"\n    },\n    \"torch/include/c10/util/Exception.h\": {\n      \"bytes\": 36127,\n      \"kind\": \"file\",\n      \"mode\": 420,\n      \"sha256\": \"45caed0ad3ae9fd59cf2d91f15bfefa2bfa42516889786e8054216a9ccfcdcb4\"\n    },\n    \"torch/include/torch/csrc/api/include/torch/version.h\": {\n      \"bytes\": 292,\n      \"kind\": \"file\",\n      \"mode\": 420,\n      \"sha256\": \"7ba8f0bebd3f6720db5504fda5f9f81d7ed12db2ec3e37051439e28d372dd85b\"\n    },\n    \"torch/include/c10/core/Layout.h\": {\n      \"bytes\": 1887,\n      \"kind\": \"file\",\n      \"mode\": 420,\n      \"sha256\": \"599464e6e435f9ce918c68e4d13183c0c21666b80d4b13285d967122a4384d41\"\n    },\n    \"torch/include/c10/core/MemoryFormat.h\": {\n      \"bytes\": 8843,\n      \"kind\": \"file\",\n      \"mode\": 420,\n      \"sha256\": \"5c8d26172b77be9c323c9faeae76f4be676b5b65b510e7a8109b98c8a6dd19e6\"\n    },\n    \"torch/include/torch/headeronly/core/Layout.h\": {\n      \"bytes\": 948,\n      \"kind\": \"file\",\n      \"mode\": 420,\n      \"sha256\": \"1c5a0d8abc5859561b01c3cefd4b675afde5840c18dfb44a733cc52a07f7c0ac\"\n    },\n    \"torch/include/torch/headeronly/core/MemoryFormat.h\": {\n      \"bytes\": 1206,\n      \"kind\": \"file\",\n      \"mode\": 420,\n      \"sha256\": \"2bb43b5cb0a952729a16b2349390f58463902b95fba1b590010905edad4f547d\"\n    },\n    \"torch/include/torch/csrc/Layout.h\": {\n      \"bytes\": 840,\n      \"kind\": \"file\",\n      \"mode\": 420,\n      \"sha256\": \"341e7390605dec6ae9ed4498163175cd8aa45c91fa14d10caf03ee09151dc9cf\"\n    },\n    \"torch/include/torch/csrc/MemoryFormat.h\": {\n      \"bytes\": 936,\n      \"kind\": \"file\",\n      \"mode\": 420,\n      \"sha256\": \"95e5bb598d7665e4428e071b4c6851c35847132a393233f49b363407ef59ef9b\"\n    },\n    \"torch/include/torch/csrc/utils/tensor_layouts.h\": {\n      \"bytes\": 323,\n      \"kind\": \"file\",\n      \"mode\": 420,\n      \"sha256\": \"f62a9d07a2f41739bc2d752338a81283c243c713cd02f73aa7f606fd8082a8e7\"\n    },\n    \"torch/include/torch/csrc/utils/tensor_memoryformats.h\": {\n      \"bytes\": 599,\n      \"kind\": \"file\",\n      \"mode\": 420,\n      \"sha256\": \"7297119af70fc5ce6934e284e607cf8bb002c0ffb18313d84a84e00ad3311f63\"\n    },\n    \"torch/serialization.py\": {\n      \"bytes\": 90750,\n      \"kind\": \"file\",\n      \"mode\": 420,\n      \"sha256\": \"d38a9c88581f40f2a09cd59e944121c053e69eb743efb1324289ed90a6771f55\"\n    },\n    \"torch/include/c10/core/AutogradState.h\": {\n      \"bytes\": 2427,\n      \"kind\": \"file\",\n      \"mode\": 420,\n      \"sha256\": \"b50ca1b50b58d1e338982ea31b540a8b87e7d2a7f25cc72e90290e939cc7a4c7\"\n    },\n    \"torch/include/c10/core/GradMode.h\": {\n      \"bytes\": 1915,\n      \"kind\": \"file\",\n      \"mode\": 420,\n      \"sha256\": \"cfdfec89042dc0ae11c56004d9e1d4caddb42085201a975f18ba7f2db3332a31\"\n    },\n    \"torch/include/c10/core/SafePyObject.h\": {\n      \"bytes\": 3975,\n      \"kind\": \"file\",\n      \"mode\": 420,\n      \"sha256\": \"0b87946d5a2f3790d20a7cb70a968cb95d220fae62deeadf88cdb9bfd09ee5ce\"\n    },\n    \"torch/include/c10/macros/Export.h\": {\n      \"bytes\": 298,\n      \"kind\": \"file\",\n      \"mode\": 420,\n      \"sha256\": \"68a82d5fb2283e9f977c44d3e3b90b5338edae738c1f05e8029396bdf1079be9\"\n    }\n  },\n  \"population\": {\n    \"requests\": 272389,\n    \"response_words\": 364549,\n    \"native_export_calls\": 346117,\n    \"groups\": {\n      \"default\": 1,\n      \"all_getters\": 384,\n      \"all_setters\": 768,\n      \"all_guard_opens\": 768,\n      \"all_guard_restores\": 49152,\n      \"complete_small_record_domain\": 135300,\n      \"u64_getter_edges\": 1024,\n      \"u64_record_edges\": 1024,\n      \"u64_setter_edges\": 32768,\n      \"u64_open_edges\": 32768,\n      \"nested_normal\": 9216,\n      \"nested_exception\": 9216\n    },\n    \"actual_C10_requests\": 118811,\n    \"raw_wrapper_refusals\": 153578,\n    \"nested_normal\": 9216,\n    \"nested_exception\": 9216,\n    \"snapshots_per_nested\": 6\n  },\n  \"process_budgets_seconds\": {\n    \"configure\": 180,\n    \"compile\": 180,\n    \"observe\": 180\n  },\n  \"cpp_target\": \"heptatorch_autograd_boolean_state_reference\",\n  \"source_profile\": {\n    \"complete_source_pairs\": 8,\n    \"complete_source_files\": 16,\n    \"unique_source_paths\": 8,\n    \"release_NDEBUG\": true,\n    \"locale\": \"C.UTF-8\",\n    \"installed_header_bytes_are_bound_to_whole_wheel_independently\": true\n  },\n  \"complete_original_private_environment_and_process_helpers_preserved\": true,\n  \"all_original_required_private_members_retained\": true,\n  \"original_required_members_count\": 42,\n  \"raw_uint64_refusals_are_C10_API_results\": false,\n  \"valid_boolean_answers_included\": false,\n  \"expected_default_state_included\": false,\n  \"scope\": {\n    \"six_C10_bool_fields\": true,\n    \"actual_AutoGradMode_and_AutoFwGradMode\": true,\n    \"other_four_fields_use_explicit_save_restore\": true,\n    \"normal_and_actual_exception_unwind_observed\": true,\n    \"graph_exec_group_or_SafePyObject_semantics_qualified\": false,\n    \"Tensor_or_dispatch_consumers_qualified\": false,\n    \"Python_context_manager_qualified\": false,\n    \"production_TLS_integration_qualified\": false,\n    \"source_model_masquerading_as_reference\": false\n  }\n}\n",
+          "count": 1,
+          "positions": [
+            0
+          ],
+          "previous": {
+            "bytes": 18102,
+            "sha256": "649bee4ff2bf04a0e63f459e238892ca408f0bcf89c7a24cb448417d59769ac9"
+          },
+          "result": {
+            "bytes": 17685,
+            "sha256": "2cb7d95adc4a07e3f0477bba6f487e55cfc9e232058db895a4a2e2842f79b399"
+          }
+        }
+      ],
+      "preserved_complete_definitions": [],
+      "preserved_complete_classes": [],
+      "preserved_original_support_sources": 25,
+      "preserved_original_required_official_members": 42,
+      "original_process_budgets_exactly_preserved": true,
+      "forward": true,
+      "global_inverse": true,
+      "positioned_inverse": true
+    }
+  ],
+  "current_sources": {
+    "tests/autograd_boolean_state_v1/upstream-source-agreement.json": {
+      "bytes": 102848,
+      "sha256": "e24f921a4d802b610963b8107612c390d02e397368b0de2a604ad26d27be4f18"
+    },
+    "tests/autograd_boolean_state_v1/upstream.py": {
+      "bytes": 7461,
+      "sha256": "8cc59913ff3bad354bfaa98b00fb195804250aaec9b355f04e4abf73273933cf"
+    },
+    "tests/autograd_boolean_state_v1/reference_rows.py": {
+      "bytes": 8205,
+      "sha256": "9f41084ca350f818c40bb4200f0600ab8379257703859730e0b938d90042020b"
+    },
+    "tests/autograd_boolean_state_v1/reference-contract.json": {
+      "bytes": 17685,
+      "sha256": "2cb7d95adc4a07e3f0477bba6f487e55cfc9e232058db895a4a2e2842f79b399"
+    },
+    "tests/autograd_boolean_state_v1/reference.py": {
+      "bytes": 22491,
+      "sha256": "5b7712a24dfbde6ab6a6a6be9e3715db18edd8fc5024f938d6bf9b4d76e6a74d"
+    },
+    "tests/autograd_boolean_state_v1/reference_readback.py": {
+      "bytes": 19379,
+      "sha256": "05065be868d473de5abd43d478711ca9a0ecacab94835604082db52ee6c89ea4"
+    },
+    "tests/autograd_boolean_state_v1/cases.py": {
+      "bytes": 3805,
+      "sha256": "0b0c0d6b4528e3d5056bf894825053cdaaf30db537d53dd0dbd28a3d8f6db6d9"
+    },
+    "tests/autograd_boolean_state_v1/reference.cpp": {
+      "bytes": 8630,
+      "sha256": "ea35c544128c77f1c5c97854911407ae86dd598a816d2ecbd07307deb119f804"
+    },
+    "tests/autograd_boolean_state_v1/CMakeLists.txt": {
+      "bytes": 2076,
+      "sha256": "779aa9cd2a05af36763c4f50aa60ad1863e2be18854316cc78944e9c79d969b7"
+    },
+    "tests/autograd_boolean_state_v1/caller.c": {
+      "bytes": 7281,
+      "sha256": "d9f08595671fde7cb556d5bd3bc80bbfde5bd037bcd84eff64638c926ae0fca8"
+    }
+  },
+  "frozen_support_sources": {
+    "tests/rankn_float_copysign_v1/reference_environment.py": {
+      "bytes": 7644,
+      "sha256": "04e5f8c06065128f8900708a37ad68c7b027632e937e6ed9b3a1b83541c9d5c1"
+    },
+    "tests/pinned_reference_custody.py": {
+      "bytes": 52536,
+      "sha256": "fa91a644b8743493ed6ed8f29da966494983cf5eed7300faa715ee4e08c7212e"
+    },
+    "tests/current_runtime_process.py": {
+      "bytes": 9586,
+      "sha256": "36e3432deac48085ba0586c85547cee8432d1533c5915238db2439b43dbca523"
+    },
+    "tests/public_dtype_reference_v1/upstream.py": {
+      "bytes": 6651,
+      "sha256": "1dcb136071d274b961c6cde66707fbd9fea72e40b1c65d425749dd1deba65ece"
+    },
+    "tests/public_dtype_reference_v1/upstream-source-agreement.json": {
+      "bytes": 8192,
+      "sha256": "38f7a2378261ddc12b406478022895b7e039e2474b4f2026ed8e2c35c4eded23"
+    },
+    "compatibility/pytorch-oracle-lock.json": {
+      "bytes": 5018,
+      "sha256": "ca2e54ce65083bbe0ab3d47b6878971271765ab35a9dd70725fa345fceed3944"
+    },
+    "compatibility/pytorch-official-wheel-members.json": {
+      "bytes": 2227036,
+      "sha256": "0e5377c5bd2767e35bfbcb81346dbc522ad9864e0d2d68b6a3705e0befd042f0"
+    },
+    "tools/strict_private_reference_v1/prepare.py": {
+      "bytes": 8270,
+      "sha256": "e70dc60dd3d210965db2f912f9a9fe653a844bc41ac28ab629acf94b354a292d"
+    },
+    "tools/strict_private_reference_v1/dependencies.py": {
+      "bytes": 8480,
+      "sha256": "e30f36a815b25bf96c54fee4b5cde19fc9151aa129c2b2c47388433471ba1e6c"
+    },
+    "tools/strict_private_reference_v1/private-site-packages.pth": {
+      "bytes": 31,
+      "sha256": "586e739fb2f30a054df7954e630ead1d21d902186fcabb58dfd02eb309dc0f5d"
+    },
+    "tests/dtype_native_domain_v1/reference.py": {
+      "bytes": 23509,
+      "sha256": "0e7a11760f04a6384979266c02ad3db623385744904657f14c3fb40b2d062448"
+    },
+    "tests/dtype_properties_v1/reference.py": {
+      "bytes": 15817,
+      "sha256": "ff6553cfd7b98df67a2ef87001f13aee74606dbc812da1bd1057cb18ff108f34"
+    },
+    "tests/dtype_properties_v1/reference_rows.py": {
+      "bytes": 10627,
+      "sha256": "a0848e069d65fea87799ddc6ef7c2c8eca4a9b08ca6f4bfb711af1708d5d722d"
+    },
+    "tests/dtype_properties_v1/collect.py": {
+      "bytes": 18351,
+      "sha256": "4431b6ab3013fa40dda167bb7e9656242297eb05f06fcb8338a76ed55e819f9e"
+    },
+    "tests/dtype_properties_v1/common.py": {
+      "bytes": 5265,
+      "sha256": "af8fa79e5b584679f42e31cbb3b420887b647f7dab4e46c1d28f4735c290168f"
+    },
+    "tests/dtype_properties_v1/cases.py": {
+      "bytes": 2366,
+      "sha256": "21db4467669d7ba6ef8b3dbf84d6c3cf663722bd3a4f067f68ab9d2381b8f498"
+    },
+    "tests/dtype_properties_v1/upstream.py": {
+      "bytes": 8655,
+      "sha256": "182279f76ab9f25d25e0c62e49cfe0dfdce6fc4d6704a36a7ebf4e617e4e554a"
+    },
+    "tests/dtype_properties_v1/upstream-source-agreement.json": {
+      "bytes": 8080,
+      "sha256": "d9184e088486c48fddf607326f683e3d1c8641c30838e1bbe14335cfa75f5c2d"
+    },
+    "tests/dtype_properties_v1/reference-contract.json": {
+      "bytes": 14762,
+      "sha256": "c1cee74a067dcba3902c1f87b5a9afa433c27b7acbbb98a63ff4ec6bc71709b1"
+    },
+    "tests/dtype_native_domain_v1/CMakeLists.txt": {
+      "bytes": 1751,
+      "sha256": "ab1798b23030aad4ac447a469a5a63d4621674a5692d8d053475a372bd22a406"
+    },
+    "tests/dtype_native_domain_qualification_v1/reference.py": {
+      "bytes": 19895,
+      "sha256": "a980e565b4aa7ec13f566dc5fd8de8ce1ee57a5b9db5e93779c5102e89e6fb70"
+    },
+    "tests/dtype_native_domain_v1/reference.cpp": {
+      "bytes": 8002,
+      "sha256": "dc6161edbde4a65443920fa865ebb109313273907be6b398f4d87a849d435c22"
+    },
+    "tests/dtype_native_domain_v1/reference-contract.json": {
+      "bytes": 9175,
+      "sha256": "7b2b3bda8866ab7456f6db5b499894ebe0221116332100ab00231cfba709d0e2"
+    },
+    "tests/device_value_reference_v1/upstream.py": {
+      "bytes": 8699,
+      "sha256": "47be4428266d5f1f38004c4bd146c64830bf6e87a5cd247dc9cb4d7ac98ca7c8"
+    },
+    "tests/device_value_reference_v1/upstream-source-agreement.json": {
+      "bytes": 2886,
+      "sha256": "c70b071c30bfceae26ed8e51bcd8388e27df6b9b28361329888ce602b212d62d"
+    },
+    "tools/layout_memory_format_reference_v1/collect.py": {
+      "bytes": 20521,
+      "sha256": "4003fb34213733ba4b5a35dac2dd81bd84e9bbd70407a5fe4c1a93e71393f4c0"
+    },
+    "tests/layout_memory_format_reference_v1/cpp_readback.py": {
+      "bytes": 19004,
+      "sha256": "9b92fc1a460356205829fb81da1d7ace299cee764bf1a4e6631dbc9faac3d009"
+    },
+    "tests/layout_memory_format_reference_v1/upstream.py": {
+      "bytes": 10576,
+      "sha256": "a32afac1a948c4e780d2da817c4188399f5699a16c46c7ac765763ab3c421c3f"
+    },
+    "tests/layout_memory_format_reference_v1/reference-contract.json": {
+      "bytes": 18102,
+      "sha256": "649bee4ff2bf04a0e63f459e238892ca408f0bcf89c7a24cb448417d59769ac9"
+    }
+  },
+  "preserved_original_private_support_sources": 25,
+  "preserved_original_required_wheel_members": 42,
+  "complete_private_support_sources": 28,
+  "complete_required_wheel_members": 46,
+  "root_authored_complete_sources_unchanged": [
+    {
+      "path": "tests/autograd_boolean_state_v1/cases.py",
+      "bytes": 3805,
+      "sha256": "0b0c0d6b4528e3d5056bf894825053cdaaf30db537d53dd0dbd28a3d8f6db6d9"
+    },
+    {
+      "path": "tests/autograd_boolean_state_v1/reference.cpp",
+      "bytes": 8630,
+      "sha256": "ea35c544128c77f1c5c97854911407ae86dd598a816d2ecbd07307deb119f804"
+    },
+    {
+      "path": "tests/autograd_boolean_state_v1/CMakeLists.txt",
+      "bytes": 2076,
+      "sha256": "779aa9cd2a05af36763c4f50aa60ad1863e2be18854316cc78944e9c79d969b7"
+    },
+    {
+      "path": "tests/autograd_boolean_state_v1/caller.c",
+      "bytes": 7281,
+      "sha256": "d9f08595671fde7cb556d5bd3bc80bbfde5bd037bcd84eff64638c926ae0fca8"
+    }
+  ],
+  "independent_input_census": {
+    "requests": 272389,
+    "response_words": 364549,
+    "native_export_calls": 346117,
+    "groups": {
+      "default": 1,
+      "all_getters": 384,
+      "all_setters": 768,
+      "all_guard_opens": 768,
+      "all_guard_restores": 49152,
+      "complete_small_record_domain": 135300,
+      "u64_getter_edges": 1024,
+      "u64_record_edges": 1024,
+      "u64_setter_edges": 32768,
+      "u64_open_edges": 32768,
+      "nested_normal": 9216,
+      "nested_exception": 9216
+    },
+    "operations": [
+      1,
+      1408,
+      33536,
+      33536,
+      185476,
+      9216,
+      9216
+    ],
+    "actual_C10_requests_by_operation": [
+      1,
+      412,
+      824,
+      824,
+      98318,
+      9216,
+      9216
+    ],
+    "raw_wrapper_refusals_by_operation": [
+      0,
+      996,
+      32712,
+      32712,
+      87158,
+      0,
+      0
+    ],
+    "actual_C10_requests": 118811,
+    "raw_wrapper_refusals": 153578,
+    "direct_reference_helper_and_scope_counters": {
+      "getters": 1453567,
+      "setters": 1601660,
+      "AutoGradMode_scopes": 22677,
+      "AutoFwGradMode_scopes": 22670,
+      "explicit_field_restore_scopes": 90659,
+      "inner_exception_unwinds": 9216,
+      "outer_exception_unwinds": 9216
+    },
+    "input": {
+      "bytes": 8716448,
+      "sha256": "84d7a60ccd06ce54bda6dd6864a6346eea95075b67ee665a80ac2c691181acfa"
+    }
+  },
+  "source_commit": "31a77fc9c0a7c6fff15a1ff58c743f53b1a9d457",
+  "wheel_git_commit": "d0f2af8b66b20da4baa50644c0cd3f887a2eae2e",
+  "upstream_scope": "Eight whole autograd source pairs; the earlier metadata source-capture helper is inverse-preserved, not rerun as autograd evidence.",
+  "actual_reference_execution_performed": false,
+  "actual_native_execution_performed": false,
+  "complete_original_native_resource_deadlines_changed": false
+}
