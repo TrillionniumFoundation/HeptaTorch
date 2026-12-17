@@ -74,3 +74,21 @@ The complete original test input index, exact executed control script, source
 inverse report, process receipt and stdout/stderr are retained alongside the
 result. The earlier actual six-process tool build and its 34 reader refusal
 controls remain separately recorded in desktop-v1/.
+
+## Actual original image16 capacity binding
+
+The original712 builder has an 8 MiB link-input guard. The complete original2831
+cold native receipt instead carries the existing image16 portable configuration:
+32 MiB input, 16 MiB image, and all other original compiler, module, object and
+stack limits unchanged. source.py matches that exact dictionary and the entire
+original linker_image16_derivation object. It does not alter any cold receipt,
+raise its budgets, or accept a tool identity in place of the original cold linker.
+
+The actual 85,893-byte native receipt was read completely and retained in
+source-adapter-v2/. The old capacity comparison rejects that receipt; the new
+exact predicates accept it. Ten additional controls reject changed input/image/
+stack limits, missing or extra fields, a changed cold linker, and changed whole
+source-derivation identities. Together with all original source controls, the
+new actual invocation passed 5 positive checks and 35 refusals. The original
+receipt remained byte-identical. This still adds no native runtime or original35
+qualification. The v1 observation is retained as the earlier source-only stage.

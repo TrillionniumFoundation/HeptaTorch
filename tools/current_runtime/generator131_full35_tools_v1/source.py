@@ -125,6 +125,15 @@ def portable(files, modes, manifest):
         ("original cold receipt remains bound to its original linker",
          "receipt['compiler_sha256']==COMPILER and receipt['linker_sha256']==LINKER",
          "receipt['compiler_sha256']==COMPILER and receipt['linker_sha256']==COLD_LINKER"),
+        ("exact original image16 request and image bounds with all other limits retained",
+         "and receipt['limits']==builder.LIMITS and receipt['all_inputs_unchanged'] is True",
+         "and receipt['limits']==dict(builder.LIMITS,link_bytes=33554432,image_bytes=16777216)\n"
+         "         and receipt['all_inputs_unchanged'] is True"),
+        ("whole original image16 portable-builder derivation remains mandatory",
+         "    need(receipt['module_dependencies']==summary['module_dependencies'], 'cold source dependency graph')",
+         "    need(receipt['linker_image16_derivation']==json.loads(" + repr("{\"all_original_compiler_object_module_stack_abi_and_process_predicates_preserved\":true,\"complete_original_source_inverse\":true,\"derived_sha256\":\"bd36a76f5f15b5473b5a75ce3317d8da31fc9bbea3aafaf76b681ea5503da6f2\",\"new_image_size_check_tightens_old_outer_input_size_check\":true,\"original_sha256\":\"ce3a497d236630c1d819158bba6bf8831afe14c84460ae5b31382018cbc0d21a\",\"schema\":\"heptatorch.linker-image16.portable-derivation.v1\",\"selected_image_bytes\":16777216,\"selected_linker_sha256\":\"63ccc847f9e0ae61f2642922d8023e3e75d71ae5a37d66d7a994ee009947fc68\",\"unchanged_input_bytes\":33554432,\"unchanged_stack_bytes\":8388608}") + "),\n"
+         "         'complete original image16 portable-builder source derivation')\n"
+         "    need(receipt['module_dependencies']==summary['module_dependencies'], 'cold source dependency graph')"),
         ("original cold toolchain remains unchanged",
          "inputs.bind(build/'toolchain/stack-linker-session',LINKER)",
          "inputs.bind(build/'toolchain/stack-linker-session',COLD_LINKER)"),
