@@ -295,8 +295,8 @@ PROCESS_HELPERS = {
         "sha256": "1ee2500fff0c8071bd5ddfdf89d5f95ebbcd56b123aefcc33e07d0e8085f7185"
     },
     "process_population.py": {
-        "bytes": 29709,
-        "sha256": "b07620b7355e8fe75e99ed609282e5bae4e65ed3e7020ee59a6d53773d5c7ea2"
+        "bytes": 31857,
+        "sha256": "886f0e100acc7c9e8c149e7a27cb8c70c0a121daa7760d0a966cc0d16732ec42"
     }
 }
 

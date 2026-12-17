@@ -127,6 +127,32 @@ def owner_snapshot(root, row, observe, owner, reads):
     return raw, decoded
 
 
+def original_population(index, report, tool_images):
+    """Require exact equality with every original group, including all probes."""
+    group = index["selected_group"]
+    names = ["oracle24", "native11", "entry59", "dispatch"] if group == "all" else [group]
+    need(set(report["groups"]) == set(names), "exact original group inventory")
+    expected_audits = [dict(relative_directory=name + "/native",
+                           rows=report["groups"][name]["native_children"]) for name in names]
+    need(index["audits"] == expected_audits,
+         "each complete independent audit equals its original group report in order")
+    expected_tools = []
+    if "entry59" in names:
+        rows = list(report["groups"]["entry59"]["tool_and_probe_processes"])
+        need(len(rows) == 71, "whole original entry59 tool/probe snapshot")
+        if "dispatch" in names:
+            probes = report["groups"]["dispatch"]["probe_processes"]
+            need(len(probes) == 31, "all original dispatcher ABI probe records")
+            rows += probes
+        expected_tools = [dict(relative_directory="entry59/tool-and-probe-processes", rows=rows)]
+    need(index["tools"] == expected_tools, "exact complete original tool and dispatcher probe ledger")
+    need(index["tool_images"] == sorted(tool_images), "fixed complete compiler and linker image population")
+    calls = index["oracle_definition_calls"]
+    need(len(calls) == int("oracle24" in names), "all and only original oracle definition invocations")
+    return dict(original_groups=names, whole_group_audits=len(expected_audits),
+                whole_original_tool_records=sum(len(row["rows"]) for row in expected_tools))
+
+
 def readback_population(output, bind=None, classify=None):
     """classify(body, owner_bytes, capacity=None) returns a source-bound dict.
 
@@ -175,6 +201,12 @@ def readback_population(output, bind=None, classify=None):
     finally:
         if previous is None: sys.modules.pop("admission", None)
         else: sys.modules["admission"] = previous
+    original_groups = original_population(index, report,
+        {admission.COMPILER, admission.LINKER, admission.RUNTIME_LINKER, admission.OLD_LINKER})
+    if index["oracle_definition_calls"]:
+        need(index["oracle_definition_calls"][0]["source"] ==
+             identity(reads.read(package / "pytorch_cpu_generator_oracle.py")),
+             "complete original oracle source for the independent invocation")
     birth_root = root / "independent-processes"
     births = json.loads(reads.read(birth_root / "population.json"))
     attempts = json.loads(reads.read(birth_root / "attempts.json"))
@@ -347,7 +379,8 @@ def readback_population(output, bind=None, classify=None):
                  "complete original independent reference stream")
     need(reads.unchanged(), "all original sources and raw records unchanged")
     return dict(schema=SCHEMA, status="PASS_COMPLETE_INDEPENDENT_NATIVE_POPULATION",
-        original_group=group, original_report=identity(report_raw), population_index=identity(raw_index),
+        original_group=group, complete_original_group_join=original_groups,
+        original_report=identity(report_raw), population_index=identity(raw_index),
         independent_births=len(births), applications=len(sessions) + len(probes),
         original_sessions=sessions, original_ABI_probes=probes, original_tool_processes=tools,
         independent_reference_processes=references, reference_processes_count=len(references),

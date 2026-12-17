@@ -11,3 +11,9 @@ The caller supplies the separately fixed source-derived dispatcher `classify(bod
 The actual control job 1a2862937b2-774e-3464 completed with exit 0, full stdout/stderr EOF, 5 positive controls and 19 refusals. It checked both complete source inverses and unchanged original runner functions, executed one actual HIA empty-input process with an independent live birth, attempted one actual non-executable start, and retained one unadmitted-image refusal. These are source and collection controls. This commit does not claim a new original131 numerical run or unified full35 qualification. The original30-second call budgets are unchanged.
 
 Original source-only fixture profile scope is retained in the complete control inputs. No previous subset result becomes a same-candidate original33, F64 or full35 qualification.
+
+## Exact original group join
+
+The reader also requires the entire ordered audit inventory to equal each original group native_children object. Its complete tool inventory must equal the 71 original entry59 tool/probe rows followed by all 31 original dispatcher probe rows. The four tool identities must equal the fixed admission constants, and original oracle-definition invocation counts remain explicit. These checks supplement the independent live-birth and full raw-stream join.
+
+Actual pure-control job 1a2862f2b9f-774e-34bc completed with exit 0, complete EOF, 3 positive and 16 refusal controls. It used the complete already-executed original59 group as an explicitly labelled source-ledger projection, preserving all 71 actual tool/probe records. Missing, duplicate, reordered or changed audits, children, tool rows and images are rejected. No native or Torch numerical process was started by this incremental control run. The full131 and same-candidate full35 run remains pending.
