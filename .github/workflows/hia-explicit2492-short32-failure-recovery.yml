@@ -1,0 +1,194 @@
+{
+  "name": "Recover the complete actual failed short32 relink inputs and all original error bytes",
+  "run-name": "short32 original failure recovery / ${{ github.ref_name }} / ${{ github.sha }}",
+  "on": {
+    "push": {
+      "branches": [
+        "main",
+        "hia/continuation-20261215"
+      ],
+      "paths": [
+        ".github/workflows/hia-explicit2492-short32-failure-recovery.yml",
+        "tools/explicit2492_short32_failure_recovery_v1/**",
+        "tools/explicit2492_companion_failure_recovery_v1/recover.py",
+        ".github/workflows/hia-explicit2492-companion-failure-recovery.yml"
+      ]
+    },
+    "workflow_dispatch": {}
+  },
+  "permissions": {
+    "contents": "read",
+    "actions": "read"
+  },
+  "concurrency": {
+    "group": "explicit2492-short32-failure-recovery-${{ github.ref }}",
+    "cancel-in-progress": false
+  },
+  "jobs": {
+    "prepare": {
+      "runs-on": "ubuntu-24.04",
+      "timeout-minutes": 60,
+      "outputs": {
+        "matrix": "${{ steps.capture.outputs.matrix }}",
+        "plan_bytes": "${{ steps.capture.outputs.plan_bytes }}",
+        "plan_sha256": "${{ steps.capture.outputs.plan_sha256 }}",
+        "artifact_id": "${{ steps.finalize.outputs.artifact_id }}",
+        "zip_bytes": "${{ steps.finalize.outputs.zip_bytes }}",
+        "zip_sha256": "${{ steps.finalize.outputs.zip_sha256 }}"
+      },
+      "steps": [
+        {
+          "name": "Check out the complete original and isolated failure receiver sources",
+          "uses": "actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803",
+          "with": {
+            "persist-credentials": false,
+            "sparse-checkout": "tools/explicit2492_short32_failure_recovery_v1\n.github/workflows/hia-explicit2492-short32-failure-recovery.yml\ntools/explicit2492_companion_failure_recovery_v1/recover.py\n.github/workflows/hia-explicit2492-companion-failure-recovery.yml",
+            "sparse-checkout-cone-mode": false
+          }
+        },
+        {
+          "name": "Verify all complete source pins and whole workflow/source inverses",
+          "run": "set -euo pipefail\npython3.12 -I -S -B - <<'PY'\nimport ast,hashlib,json,os,stat\nfrom pathlib import Path\nPINS=json.loads(r'''{\"tools/explicit2492_short32_failure_recovery_v1/recover.py\":{\"bytes\":51045,\"sha256\":\"b09997b4bba469271263d1ab217cccfb92dfca400046c16da80d1196beafa507\"},\"tools/explicit2492_short32_failure_recovery_v1/part.py\":{\"bytes\":20233,\"sha256\":\"d060c053d9caabb86192fa8d0dddf31190056842e54e96172fae63f108bbe58d\"},\"tools/explicit2492_short32_failure_recovery_v1/source-edits.json\":{\"bytes\":136895,\"sha256\":\"118a302aff1b7286991955757a90afd925382c130d7a74a02ffb880d498c7b0f\"},\"tools/explicit2492_short32_failure_recovery_v1/source-contract.json\":{\"bytes\":104606,\"sha256\":\"0c34034189b510a52a0b46d17095ac528a30ee630b444b196895dcccf60783e4\"},\"tools/explicit2492_short32_failure_recovery_v1/README.md\":{\"bytes\":5648,\"sha256\":\"c37db2fea30ffda50b2d4bd9f8a94a25b783070b98704ed768fd7c82fa1ef7ba\"},\"tools/explicit2492_companion_failure_recovery_v1/recover.py\":{\"bytes\":38994,\"sha256\":\"fa14d3996a93bcc75df2e765d27bd65eb7ea41883937269284800ff7054b9b29\"},\".github/workflows/hia-explicit2492-companion-failure-recovery.yml\":{\"bytes\":3608,\"sha256\":\"5a643989299cf9c1f59513fcb89a600e6edc1dad79824073547e6f71c309cefa\"}}''')\ndef identity(raw):\n    return dict(bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest())\ndef parse(raw):\n    def pairs(items):\n        result={}\n        for key,value in items:\n            assert key not in result,key\n            result[key]=value\n        return result\n    return json.loads(raw,object_pairs_hook=pairs,parse_constant=lambda text: (_ for _ in ()).throw(ValueError(text)))\ndef positions(raw,needle):\n    answer=[];start=0\n    while True:\n        at=raw.find(needle,start)\n        if at<0:\n            return answer\n        answer.append(at);start=at+len(needle)\nfields=(\"st_dev\",\"st_ino\",\"st_mode\",\"st_size\",\"st_mtime_ns\",\"st_ctime_ns\",\"st_nlink\")\nroot=Path(os.environ[\"RUNNER_TEMP\"])/\"short32-failure\"/\"source-admission\"\nassert not root.exists()\nroot.mkdir(parents=True)\nreceipts={}\nfor name,expected in PINS.items():\n    path=Path(name);first=path.lstat();raw=path.read_bytes();last=path.lstat()\n    before={key:str(getattr(first,key)) for key in fields}\n    after={key:str(getattr(last,key)) for key in fields}\n    assert stat.S_ISREG(first.st_mode) and not path.is_symlink() and before==after\n    assert identity(raw)==expected,name\n    if path.suffix==\".py\":\n        ast.parse(raw);compile(raw,str(path),\"exec\",dont_inherit=True,optimize=0)\n    target=root/\"sources\"/name;target.parent.mkdir(parents=True,exist_ok=True)\n    target.write_bytes(raw);target.chmod(0o400)\n    assert target.read_bytes()==raw and stat.S_IMODE(target.lstat().st_mode)==0o400\n    receipts[name]=dict(identity=expected,physical=after)\nledger_path=Path(\"tools/explicit2492_short32_failure_recovery_v1/workflow-edits.json\")\nledger_raw=ledger_path.read_bytes();ledger=parse(ledger_raw)\nassert ledger[\"schema\"]==\"heptatorch.explicit2492.short32-failure.workflow-inverse.v1\"\noriginal=Path(ledger[\"original_path\"]).read_bytes()\ncurrent=Path(ledger[\"current_path\"]).read_bytes()\nassert original==ledger[\"original_text\"].encode(\"ascii\") and identity(original)==ledger[\"original\"]\nassert identity(current)==ledger[\"current\"]\nforward=original;stages=[]\nfor edit in ledger[\"edits\"]:\n    before=edit[\"before\"].encode(\"ascii\");after=edit[\"after\"].encode(\"ascii\")\n    assert before and after and before!=after and identity(forward)==edit[\"input\"]\n    assert positions(forward,before)==edit[\"positions\"] and len(edit[\"positions\"])==edit[\"count\"]\n    stages.append(forward);forward=forward.replace(before,after)\n    assert identity(forward)==edit[\"output\"]\n    assert positions(forward,after)==edit[\"inverse_positions\"] and len(edit[\"inverse_positions\"])==edit[\"count\"]\nassert forward==current\nglobal_inverse=located=current\nfor edit,previous in zip(reversed(ledger[\"edits\"]),reversed(stages)):\n    before=edit[\"before\"].encode(\"ascii\");after=edit[\"after\"].encode(\"ascii\")\n    assert identity(global_inverse)==edit[\"output\"]\n    assert positions(global_inverse,after)==edit[\"inverse_positions\"]\n    global_inverse=global_inverse.replace(after,before)\n    for at in reversed(edit[\"inverse_positions\"]):\n        assert located[at:at+len(after)]==after\n        located=located[:at]+before+located[at+len(after):]\n    assert global_inverse==located==previous and identity(previous)==edit[\"input\"]\nassert global_inverse==located==original\nfor name,raw in ((ledger[\"current_path\"],current),(str(ledger_path),ledger_raw)):\n    target=root/\"sources\"/name;target.parent.mkdir(parents=True,exist_ok=True)\n    target.write_bytes(raw);target.chmod(0o400)\n    assert target.read_bytes()==raw\nreport=dict(status=\"PASS_COMPLETE_SHORT32_FAILURE_SOURCE_AND_WORKFLOW_ONLY\",\n    complete_fixed_inputs=receipts,workflow=identity(current),workflow_ledger=identity(ledger_raw),\n    complete_workflow_forward_and_two_inverses=True,\n    Python_source_compilation_only=True,new_native_or_Torch_execution=False,\n    original_failure_remains=\"failure\",public_qualification=\"HOLD\")\n(root/\"report.json\").write_text(json.dumps(report,sort_keys=True,indent=2)+\"\\n\")\nprint(json.dumps(report,sort_keys=True,separators=(\",\",\":\")),flush=True)\nPY\npython3.12 -I -S -B tools/explicit2492_short32_failure_recovery_v1/recover.py --check-only --output \"$RUNNER_TEMP/short32-failure/source-check\"\n"
+        },
+        {
+          "name": "Receive the whole fixed original failed archive and emit original critical streams",
+          "id": "capture",
+          "env": {
+            "GITHUB_TOKEN": "${{ github.token }}"
+          },
+          "run": "set -euo pipefail\npython3.12 -I -S -B tools/explicit2492_short32_failure_recovery_v1/recover.py --output \"$RUNNER_TEMP/short32-failure/prepared\" --zip \"$RUNNER_TEMP/short32-failure/original.zip\"\n"
+        },
+        {
+          "name": "Upload every selected original byte and the complete payload plan",
+          "id": "evidence",
+          "if": "always()",
+          "continue-on-error": true,
+          "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "with": {
+            "name": "explicit2492-short32-failure-preparation-${{ github.run_id }}-${{ github.run_attempt }}",
+            "path": "${{ runner.temp }}/short32-failure/prepared",
+            "include-hidden-files": true,
+            "if-no-files-found": "error",
+            "retention-days": 30,
+            "compression-level": 6
+          }
+        },
+        {
+          "name": "Retry the complete original failure preparation once",
+          "id": "retry",
+          "if": "always() && steps.evidence.outcome == 'failure'",
+          "continue-on-error": true,
+          "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "with": {
+            "name": "explicit2492-short32-failure-preparation-${{ github.run_id }}-${{ github.run_attempt }}-retry",
+            "path": "${{ runner.temp }}/short32-failure/prepared",
+            "include-hidden-files": true,
+            "if-no-files-found": "error",
+            "retention-days": 30,
+            "compression-level": 6
+          }
+        },
+        {
+          "name": "Require the complete preparation artifact identity",
+          "id": "finalize",
+          "if": "always()",
+          "env": {
+            "GITHUB_TOKEN": "${{ github.token }}",
+            "FIRST_OUTCOME": "${{ steps.evidence.outcome }}",
+            "FIRST_ID": "${{ steps.evidence.outputs.artifact-id }}",
+            "FIRST_DIGEST": "${{ steps.evidence.outputs.artifact-digest }}",
+            "RETRY_OUTCOME": "${{ steps.retry.outcome }}",
+            "RETRY_ID": "${{ steps.retry.outputs.artifact-id }}",
+            "RETRY_DIGEST": "${{ steps.retry.outputs.artifact-digest }}",
+            "RECOVERY_OUTCOME": "${{ steps.capture.outcome }}"
+          },
+          "run": "set -euo pipefail\npython3.12 -I -S -B - <<'PY'\nimport hashlib,importlib.util,json,os,re\nfrom pathlib import Path\nnamespace=Path(\"tools/explicit2492_short32_failure_recovery_v1\")\nraw=(namespace/\"recover.py\").read_bytes()\nassert hashlib.sha256(raw).hexdigest()==\"b09997b4bba469271263d1ab217cccfb92dfca400046c16da80d1196beafa507\"\nspec=importlib.util.spec_from_file_location(\"short32_failure_artifact_finalizer\",namespace/\"recover.py\")\nr=importlib.util.module_from_spec(spec)\nexec(compile(raw,str(namespace/\"recover.py\"),\"exec\",dont_inherit=True,optimize=0),r.__dict__)\ncontract=r.parse_json((namespace/\"source-contract.json\").read_bytes())\nchosen=\"FIRST\" if os.environ[\"FIRST_OUTCOME\"]==\"success\" else \"RETRY\"\nassert os.environ[chosen+\"_OUTCOME\"]==\"success\",\"no finalized complete preparation artifact\"\ntext=os.environ[chosen+\"_ID\"];digest=os.environ[chosen+\"_DIGEST\"]\nassert re.fullmatch(r\"[1-9][0-9]*\",text) and re.fullmatch(r\"[0-9a-f]{64}\",digest)\noutput=Path(os.environ[\"RUNNER_TEMP\"])/\"short32-failure\"/\"finalization\"\noutput.mkdir(parents=True,exist_ok=False)\ntoken=os.environ.pop(\"GITHUB_TOKEN\")\ntry:\n    artifact=r.api_json(contract,\"/actions/artifacts/\"+text,token,output/\"official-artifact.json\")\nfinally:\n    del token\nname=contract[\"payload\"][\"prepare_artifact_prefix\"]+\"-\"+os.environ[\"GITHUB_RUN_ID\"]+\"-\"+os.environ[\"GITHUB_RUN_ATTEMPT\"]\nif chosen==\"RETRY\":\n    name+=\"-retry\"\nassert type(artifact[\"id\"]) is type(artifact[\"size_in_bytes\"]) is int\nassert artifact[\"id\"]==int(text) and artifact[\"digest\"]==\"sha256:\"+digest and artifact[\"name\"]==name\nassert artifact[\"expired\"] is False and artifact[\"workflow_run\"][\"id\"]==int(os.environ[\"GITHUB_RUN_ID\"])\nassert artifact[\"workflow_run\"][\"head_sha\"]==os.environ[\"GITHUB_SHA\"]\nassert 0<artifact[\"size_in_bytes\"]<=1<<30\nwith open(os.environ[\"GITHUB_OUTPUT\"],\"a\",encoding=\"utf-8\") as stream:\n    stream.write(\"artifact_id=\"+text+\"\\nzip_bytes=\"+str(artifact[\"size_in_bytes\"])+\"\\nzip_sha256=\"+digest+\"\\n\")\nprint(json.dumps(dict(status=\"COMPLETE_SHORT32_FAILURE_PREPARATION_UPLOAD_FINALIZED\",\n    artifact_id=int(text),artifact_name=name,bytes=artifact[\"size_in_bytes\"],sha256=digest,\n    recovery_step_outcome=os.environ[\"RECOVERY_OUTCOME\"],original_failure_remains=\"failure\",\n    native_qualification_claimed=False),sort_keys=True),flush=True)\nPY\n"
+        }
+      ]
+    },
+    "part": {
+      "needs": [
+        "prepare"
+      ],
+      "if": "needs.prepare.result == 'success'",
+      "runs-on": "ubuntu-24.04",
+      "timeout-minutes": 30,
+      "strategy": {
+        "fail-fast": false,
+        "max-parallel": 4,
+        "matrix": "${{ fromJSON(needs.prepare.outputs.matrix) }}"
+      },
+      "steps": [
+        {
+          "name": "Check out the complete original and isolated failure receiver sources",
+          "uses": "actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803",
+          "with": {
+            "persist-credentials": false,
+            "sparse-checkout": "tools/explicit2492_short32_failure_recovery_v1\n.github/workflows/hia-explicit2492-short32-failure-recovery.yml\ntools/explicit2492_companion_failure_recovery_v1/recover.py\n.github/workflows/hia-explicit2492-companion-failure-recovery.yml",
+            "sparse-checkout-cone-mode": false
+          }
+        },
+        {
+          "name": "Verify all complete source pins and whole workflow/source inverses",
+          "run": "set -euo pipefail\npython3.12 -I -S -B - <<'PY'\nimport ast,hashlib,json,os,stat\nfrom pathlib import Path\nPINS=json.loads(r'''{\"tools/explicit2492_short32_failure_recovery_v1/recover.py\":{\"bytes\":51045,\"sha256\":\"b09997b4bba469271263d1ab217cccfb92dfca400046c16da80d1196beafa507\"},\"tools/explicit2492_short32_failure_recovery_v1/part.py\":{\"bytes\":20233,\"sha256\":\"d060c053d9caabb86192fa8d0dddf31190056842e54e96172fae63f108bbe58d\"},\"tools/explicit2492_short32_failure_recovery_v1/source-edits.json\":{\"bytes\":136895,\"sha256\":\"118a302aff1b7286991955757a90afd925382c130d7a74a02ffb880d498c7b0f\"},\"tools/explicit2492_short32_failure_recovery_v1/source-contract.json\":{\"bytes\":104606,\"sha256\":\"0c34034189b510a52a0b46d17095ac528a30ee630b444b196895dcccf60783e4\"},\"tools/explicit2492_short32_failure_recovery_v1/README.md\":{\"bytes\":5648,\"sha256\":\"c37db2fea30ffda50b2d4bd9f8a94a25b783070b98704ed768fd7c82fa1ef7ba\"},\"tools/explicit2492_companion_failure_recovery_v1/recover.py\":{\"bytes\":38994,\"sha256\":\"fa14d3996a93bcc75df2e765d27bd65eb7ea41883937269284800ff7054b9b29\"},\".github/workflows/hia-explicit2492-companion-failure-recovery.yml\":{\"bytes\":3608,\"sha256\":\"5a643989299cf9c1f59513fcb89a600e6edc1dad79824073547e6f71c309cefa\"}}''')\ndef identity(raw):\n    return dict(bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest())\ndef parse(raw):\n    def pairs(items):\n        result={}\n        for key,value in items:\n            assert key not in result,key\n            result[key]=value\n        return result\n    return json.loads(raw,object_pairs_hook=pairs,parse_constant=lambda text: (_ for _ in ()).throw(ValueError(text)))\ndef positions(raw,needle):\n    answer=[];start=0\n    while True:\n        at=raw.find(needle,start)\n        if at<0:\n            return answer\n        answer.append(at);start=at+len(needle)\nfields=(\"st_dev\",\"st_ino\",\"st_mode\",\"st_size\",\"st_mtime_ns\",\"st_ctime_ns\",\"st_nlink\")\nroot=Path(os.environ[\"RUNNER_TEMP\"])/\"short32-failure\"/\"source-admission\"\nassert not root.exists()\nroot.mkdir(parents=True)\nreceipts={}\nfor name,expected in PINS.items():\n    path=Path(name);first=path.lstat();raw=path.read_bytes();last=path.lstat()\n    before={key:str(getattr(first,key)) for key in fields}\n    after={key:str(getattr(last,key)) for key in fields}\n    assert stat.S_ISREG(first.st_mode) and not path.is_symlink() and before==after\n    assert identity(raw)==expected,name\n    if path.suffix==\".py\":\n        ast.parse(raw);compile(raw,str(path),\"exec\",dont_inherit=True,optimize=0)\n    target=root/\"sources\"/name;target.parent.mkdir(parents=True,exist_ok=True)\n    target.write_bytes(raw);target.chmod(0o400)\n    assert target.read_bytes()==raw and stat.S_IMODE(target.lstat().st_mode)==0o400\n    receipts[name]=dict(identity=expected,physical=after)\nledger_path=Path(\"tools/explicit2492_short32_failure_recovery_v1/workflow-edits.json\")\nledger_raw=ledger_path.read_bytes();ledger=parse(ledger_raw)\nassert ledger[\"schema\"]==\"heptatorch.explicit2492.short32-failure.workflow-inverse.v1\"\noriginal=Path(ledger[\"original_path\"]).read_bytes()\ncurrent=Path(ledger[\"current_path\"]).read_bytes()\nassert original==ledger[\"original_text\"].encode(\"ascii\") and identity(original)==ledger[\"original\"]\nassert identity(current)==ledger[\"current\"]\nforward=original;stages=[]\nfor edit in ledger[\"edits\"]:\n    before=edit[\"before\"].encode(\"ascii\");after=edit[\"after\"].encode(\"ascii\")\n    assert before and after and before!=after and identity(forward)==edit[\"input\"]\n    assert positions(forward,before)==edit[\"positions\"] and len(edit[\"positions\"])==edit[\"count\"]\n    stages.append(forward);forward=forward.replace(before,after)\n    assert identity(forward)==edit[\"output\"]\n    assert positions(forward,after)==edit[\"inverse_positions\"] and len(edit[\"inverse_positions\"])==edit[\"count\"]\nassert forward==current\nglobal_inverse=located=current\nfor edit,previous in zip(reversed(ledger[\"edits\"]),reversed(stages)):\n    before=edit[\"before\"].encode(\"ascii\");after=edit[\"after\"].encode(\"ascii\")\n    assert identity(global_inverse)==edit[\"output\"]\n    assert positions(global_inverse,after)==edit[\"inverse_positions\"]\n    global_inverse=global_inverse.replace(after,before)\n    for at in reversed(edit[\"inverse_positions\"]):\n        assert located[at:at+len(after)]==after\n        located=located[:at]+before+located[at+len(after):]\n    assert global_inverse==located==previous and identity(previous)==edit[\"input\"]\nassert global_inverse==located==original\nfor name,raw in ((ledger[\"current_path\"],current),(str(ledger_path),ledger_raw)):\n    target=root/\"sources\"/name;target.parent.mkdir(parents=True,exist_ok=True)\n    target.write_bytes(raw);target.chmod(0o400)\n    assert target.read_bytes()==raw\nreport=dict(status=\"PASS_COMPLETE_SHORT32_FAILURE_SOURCE_AND_WORKFLOW_ONLY\",\n    complete_fixed_inputs=receipts,workflow=identity(current),workflow_ledger=identity(ledger_raw),\n    complete_workflow_forward_and_two_inverses=True,\n    Python_source_compilation_only=True,new_native_or_Torch_execution=False,\n    original_failure_remains=\"failure\",public_qualification=\"HOLD\")\n(root/\"report.json\").write_text(json.dumps(report,sort_keys=True,indent=2)+\"\\n\")\nprint(json.dumps(report,sort_keys=True,separators=(\",\",\":\")),flush=True)\nPY\npython3.12 -I -S -B tools/explicit2492_short32_failure_recovery_v1/recover.py --check-only --output \"$RUNNER_TEMP/short32-failure/source-check\"\n"
+        },
+        {
+          "name": "Read every preparation ZIP member and emit one authenticated whole original interval",
+          "env": {
+            "GITHUB_TOKEN": "${{ github.token }}",
+            "PART_INDEX": "${{ matrix.index }}",
+            "PREPARATION_ARTIFACT": "${{ needs.prepare.outputs.artifact_id }}",
+            "ZIP_BYTES": "${{ needs.prepare.outputs.zip_bytes }}",
+            "ZIP_SHA256": "${{ needs.prepare.outputs.zip_sha256 }}",
+            "PLAN_BYTES": "${{ needs.prepare.outputs.plan_bytes }}",
+            "PLAN_SHA256": "${{ needs.prepare.outputs.plan_sha256 }}"
+          },
+          "run": "set -euo pipefail\npython3.12 -I -S -B tools/explicit2492_short32_failure_recovery_v1/part.py --index \"$PART_INDEX\" --run \"$GITHUB_RUN_ID\" --attempt \"$GITHUB_RUN_ATTEMPT\" --head \"$GITHUB_SHA\" --artifact \"$PREPARATION_ARTIFACT\" --zip-bytes \"$ZIP_BYTES\" --zip-sha256 \"$ZIP_SHA256\" --plan-bytes \"$PLAN_BYTES\" --plan-sha256 \"$PLAN_SHA256\" --zip \"$RUNNER_TEMP/short32-failure/preparation.zip\" --output \"$RUNNER_TEMP/short32-failure/part\"\n"
+        },
+        {
+          "name": "Upload the complete original interval and every receiving receipt",
+          "id": "evidence",
+          "if": "always()",
+          "continue-on-error": true,
+          "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "with": {
+            "name": "explicit2492-short32-failure-part-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.index }}",
+            "path": "${{ runner.temp }}/short32-failure/part",
+            "include-hidden-files": true,
+            "if-no-files-found": "error",
+            "retention-days": 30,
+            "compression-level": 6
+          }
+        },
+        {
+          "name": "Retry the complete original interval evidence once",
+          "id": "retry",
+          "if": "always() && steps.evidence.outcome == 'failure'",
+          "continue-on-error": true,
+          "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "with": {
+            "name": "explicit2492-short32-failure-part-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.index }}-retry",
+            "path": "${{ runner.temp }}/short32-failure/part",
+            "include-hidden-files": true,
+            "if-no-files-found": "error",
+            "retention-days": 30,
+            "compression-level": 6
+          }
+        },
+        {
+          "name": "Require complete original interval evidence finalization",
+          "if": "always()",
+          "env": {
+            "FIRST_OUTCOME": "${{ steps.evidence.outcome }}",
+            "FIRST_ID": "${{ steps.evidence.outputs.artifact-id }}",
+            "FIRST_DIGEST": "${{ steps.evidence.outputs.artifact-digest }}",
+            "RETRY_OUTCOME": "${{ steps.retry.outcome }}",
+            "RETRY_ID": "${{ steps.retry.outputs.artifact-id }}",
+            "RETRY_DIGEST": "${{ steps.retry.outputs.artifact-digest }}"
+          },
+          "run": "set -euo pipefail\npython3.12 -I -S -B - <<'PY'\nimport json,os,re\nchosen=\"FIRST\" if os.environ[\"FIRST_OUTCOME\"]==\"success\" else \"RETRY\"\nassert os.environ[chosen+\"_OUTCOME\"]==\"success\",\"no finalized complete part evidence artifact\"\ntext,digest=os.environ[chosen+\"_ID\"],os.environ[chosen+\"_DIGEST\"]\nassert re.fullmatch(r\"[1-9][0-9]*\",text) and re.fullmatch(r\"[0-9a-f]{64}\",digest)\nprint(json.dumps(dict(status=\"COMPLETE_SHORT32_FAILURE_PART_UPLOAD_FINALIZED\",\n    artifact_id=int(text),sha256=digest,original_failure_remains=\"failure\",native_qualification_claimed=False),\n    sort_keys=True),flush=True)\nPY\n"
+        }
+      ]
+    }
+  }
+}
