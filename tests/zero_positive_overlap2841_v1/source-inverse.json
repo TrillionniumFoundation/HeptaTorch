@@ -1,0 +1,48 @@
+{
+  "Torch_executed": false,
+  "basis": {
+    "bytes": 17721,
+    "sha256": "79dcc040efa478719ff9ba01b684abf00ee994d746b8d660d200cb708707e31c"
+  },
+  "candidate": {
+    "bytes": 18252,
+    "sha256": "14490bc1b6ab86acc82f5e9a20550f32e4e4b200f51d5c906b5d246fe5ce5b74"
+  },
+  "full_pytorch_rewrite_complete": false,
+  "native_executed": false,
+  "numerical_Owner_Version_retained_and_lifecycle_assertions_relaxed": false,
+  "replacements": [
+    {
+      "count": 1,
+      "new": "def cases():\n    result=[]\n    for dtype in [5,6]:\n        one=0x3c00 if dtype==5 else 0x3f80\n        for zeros in [1,2]:\n            view_shape=[3]*zeros+[2,2]\n            view_strides=[0]*zeros+[1,1]\n            count=math.prod(view_shape)\n            rank=len(view_shape)\n            seed_strides=[];stride=1\n            for size in reversed(view_shape):\n                seed_strides.insert(0,stride);stride*=size\n            result.append(dict(id=f'd{dtype}-zeros{zeros}-positive-overlap',\n                dtype=dtype,shape=[1]*(rank-1)+[count],\n                base_strides=[count]*(rank-1)+[1],\n                view_shape=view_shape,view_strides=view_strides,offset=0,\n                seed_shape=view_shape,seed_strides=seed_strides,seed_words=[one]*count))\n    need(len(result)==4,'fixed complete legal zero-axis and positive-overlap diagnostic')\n    return result\n\ndef reverse_zero_axis_stages(seed,case):\n    current=seed;stages=[]\n    for axis in range(len(case['view_shape'])-1,-1,-1):\n        if case['view_shape'][axis]==1:\n            current=current.squeeze(axis)\n        elif case['view_strides'][axis]==0:\n            current=current.sum(axis,False);stages.append(current)\n    need(len(stages) in [1,2] and list(current.shape)==[2,2],\n         'exact reverse zero-axis sequence before positive-overlap index_add')\n    return stages[0],stages[-1]\n\n",
+      "old": "def cases():\n    result=[]\n    for dtype in [5,6]:\n        one=0x3c00 if dtype==5 else 0x3f80\n        large=0x6800 if dtype==5 else 0x4380\n        for count in [1,9]:\n            for suite in ['ones','local_cancellation','stage_rounding']:\n                words=([one]*9 if suite=='ones' else\n                       [large,one,large|0x8000,0,0,0,0,0,0] if suite=='local_cancellation' else\n                       [large,one,0,large|0x8000,0,0,0,0,0])\n                result.append(dict(id=f'd{dtype}-base{count}-double-zero-{suite}',dtype=dtype,\n                    shape=[1,1,count],base_strides=[count,count,1],\n                    view_shape=[1,3,3],view_strides=[0,0,0],offset=0,\n                    seed_shape=[1,3,3],seed_strides=[9,3,1],seed_words=words))\n    need(len(result)==12,'fixed complete two-axis diagnostic')\n    return result\n\n"
+    },
+    {
+      "count": 1,
+      "new": "first,second=reverse_zero_axis_stages(seed,case)",
+      "old": "first=seed.sum(2,False);second=first.sum(1,False).squeeze(0)"
+    },
+    {
+      "count": 3,
+      "new": "ZERO_POSITIVE_OVERLAP4",
+      "old": "DOUBLE_ZERO12"
+    },
+    {
+      "count": 1,
+      "new": "cases=4,backward_calls=4",
+      "old": "cases=12,backward_calls=12"
+    },
+    {
+      "count": 1,
+      "new": "planned_cases=4",
+      "old": "planned_cases=12"
+    },
+    {
+      "count": 1,
+      "new": "len(results)==4",
+      "old": "len(results)==12"
+    }
+  ],
+  "schema": "heptatorch.zero-positive-overlap4.source.v1",
+  "status": "PASS_COMPLETE_ORIGINAL_FIXTURE_SOURCE_INVERSE_ONLY"
+}
