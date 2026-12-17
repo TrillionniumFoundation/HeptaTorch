@@ -9,7 +9,7 @@ import types
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 ORIGINAL = ROOT / "tests/triangle_write_views_generator131_ci_v1/ci_report.py"
-ORIGINAL_SHA = "e051efc02326d13e97397a8b30d809e54444f099c6df258b54eff24ba2e0149c"
+ORIGINAL_SHA = "ac83daae5da8a9609710b6d50ee19acf4a26c7d2ffbc5ee0d4326229c9fc55e0"
 SOURCE = "3683993a43f03bd068aac6f6fd7dbc2849f0a19e1e85b394204ddd7c1941ecd3"
 IMAGE = "27e649da79c37abd600c65ba28c87b45bb1976527edb7db225eaa6cb96ba1a7a"
 

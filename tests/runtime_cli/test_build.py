@@ -55,8 +55,8 @@ class RuntimeCLITest(unittest.TestCase):
         self.assertEqual([p["name"] for p in value["profiles"]],
                          ["common2019", "current2322", "strided2398", "chain2414",
                           "extensions2035", "extensions2431", "extensions2455", "extensions2484", "extensions2506", "extensions2527", "extensions2537", "extensions2544",
-                          "common2699", "common2711", "common2712", "common2757", "typed2765"])
-        self.assertEqual([p["functions"] for p in value["profiles"]], [2019, 2322, 2398, 2414, 2035, 2431, 2455, 2484, 2506, 2527, 2537, 2544, 2699, 2711, 2712, 2757, 2765])
+                          "common2699", "common2711", "common2712", "common2757", "typed2765", "typedview2776"])
+        self.assertEqual([p["functions"] for p in value["profiles"]], [2019, 2322, 2398, 2414, 2035, 2431, 2455, 2484, 2506, 2527, 2537, 2544, 2699, 2711, 2712, 2757, 2765, 2776])
         self.assertEqual(value["profiles"][3]["native_sha256"],
                          "862c6a44dcf6797e2dbba84ad310c10bdcae0b79001d7c1609498c6b319f7a80")
         self.assertTrue(all(p["native_identity_recorded"] for p in value["profiles"]))
@@ -64,7 +64,7 @@ class RuntimeCLITest(unittest.TestCase):
 
     def test_listing_rejects_component_sources_for_both_aliases(self):
         for alias in ("--list", "--list-profiles"):
-            for flag in ("--typed", "--gcd", "--f64"):
+            for flag in ("--typed", "--gcd", "--f64", "--ancestor", "--view"):
                 with self.subTest(alias=alias, flag=flag):
                     result = self.run_cli(alias, flag, "source which must not be opened.hepta")
                     self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
@@ -524,6 +524,68 @@ class RuntimeCLITest(unittest.TestCase):
                 self.assertEqual(result.returncode, 2)
                 self.assertIn(message, result.stderr)
                 self.assertFalse((self.directory / "inline build").exists())
+
+    def test_typedview2776_routes_parent_and_both_complete_component_sources(self):
+        arguments = ("--profile", "typedview2776", "--parent", "typed2765.hepta",
+                     "--ancestor", "typed2732.hepta", "--view", "directview2743.hepta",
+                     "--compiler", "compiler", "--linker-image16", "image16",
+                     "--output", "typed view build")
+        value = self.plan(*arguments)
+        self.assertEqual(value["profile"]["functions"], 2776)
+        self.assertEqual(set(value["profile"]["required_component_sources"]), {"ancestor", "view"})
+        self.assertEqual(value["profile"]["complete_receipt_reader"],
+                         "tests/typed_clone_view_common2765_v1/binding.py")
+        self.assertEqual(value["parent_mode"], "provided_exact_2765")
+        self.assertEqual(value["argv"][-2:], ["--repo-root", str(ROOT)])
+        self.assertEqual(value["executables"], [str(self.directory / "typed view build/native/heptatorch")])
+        for name, filename in (("parent", "typed2765.hepta"), ("ancestor", "typed2732.hepta"),
+                               ("view", "directview2743.hepta")):
+            index = value["argv"].index("--" + name)
+            self.assertEqual(value["argv"][index + 1], str(self.directory / filename))
+            partial = list(arguments)
+            index = partial.index("--" + name)
+            del partial[index:index + 2]
+            result = self.run_cli(*partial, "--dry-run")
+            self.assertEqual(result.returncode, 2)
+            self.assertIn("requires its exact --" + name, result.stderr)
+        for extra, message in ((("--source-only",), "source-only is not supported"),
+                               (("--timeout", "30"), "fixed stage timeouts"),
+                               (("--linker", "input32"), "does not accept --linker"),
+                               (("--typed", "irrelevant"), "does not accept --typed"),
+                               (("--gcd", "irrelevant"), "does not accept --gcd"),
+                               (("--f64", "irrelevant"), "does not accept --f64")):
+            with self.subTest(extra=extra):
+                result = self.run_cli(*arguments, *extra, "--dry-run")
+                self.assertEqual(result.returncode, 2)
+                self.assertIn(message, result.stderr)
+                self.assertFalse((self.directory / "typed view build").exists())
+
+    def test_typedview2776_rejects_changed_source_before_builder_start(self):
+        profile = CLI.PROFILES["typedview2776"]
+        paths, pins = {}, {}
+        for name in ("compiler", "linker_image16", "parent", "ancestor", "view"):
+            path = self.directory / name
+            path.write_bytes(("complete " + name).encode())
+            if name in CLI.TOOL_SHA256:
+                path.chmod(0o700)
+            paths[name] = path
+            pins[name] = CLI.identity(path)["sha256"]
+        selected = replace(profile, parent_sha256=pins["parent"],
+                           component_sources=tuple((name, pins[name]) for name in ("ancestor", "view")))
+        arguments = ["--profile", "typedview2776", "--output", str(self.directory / "out")]
+        for name, path in paths.items():
+            arguments.extend(["--" + name.replace("_", "-"), str(path)])
+        with mock.patch.dict(CLI.PROFILES, typedview2776=selected), mock.patch.dict(CLI.TOOL_SHA256,
+                {name: pins[name] for name in ("compiler", "linker_image16")}):
+            plan = CLI.make_plan(CLI.parser().parse_args(arguments))
+            CLI.check_inputs(plan)
+            for name in ("parent", "ancestor", "view"):
+                original = paths[name].read_bytes()
+                paths[name].write_bytes(original + b"changed")
+                with self.assertRaisesRegex(ValueError, "fixed " + name + " identity differs"):
+                    CLI.check_inputs(plan)
+                self.assertFalse(plan.output.exists())
+                paths[name].write_bytes(original)
 
     def test_original_builder_help_accepts_the_registered_argument_surface(self):
         for profile in CLI.PROFILES.values():

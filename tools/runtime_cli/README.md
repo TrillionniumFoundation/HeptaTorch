@@ -31,6 +31,7 @@ acceptance remain the existing separate gates.
 | `common2712` | 2,712 | `tools/current_runtime/f64_leaf_seed_version_v1/build.py` | One cold build from exact2711, dense F64 direct-leaf gradient Version repair |
 | `common2757` | 2,757 | `tools/current_runtime/common_frontier2757_v1/build.py` | One cold build from exact2711 plus typed2748, signed gcd2719 and F64 seed2712 sources |
 | `typed2765` | 2,765 | `tools/current_runtime/typed_clone_inline_v1/build.py` | One cold build from exact2757, scalar and inline Half/BF16 clone gradients |
+| `typedview2776` | 2,776 | `tools/current_runtime/typed_clone_view_common2765_v1/build.py` | One cold build from exact2765 plus complete2732/2743 view sources |
 
 Print full source identities, known executable identities, required immediate
 parent identities, tool hashes and output paths:
@@ -157,6 +158,41 @@ and are rejected here. Fixed stage timeouts and native-only operation match
 the original successor builder. The unchanged retained48 and new inline60
 lifecycle gates are recorded separately from build completion.
 
+### Direct typed views on typedview2776
+
+The `typedview2776` profile adds direct differentiable Half/BFloat16 leaf views
+to the complete typed2765 source. Supply the current parent and both original
+component sources explicitly:
+
+```sh
+python3.12 -I -S -B tools/runtime_cli/build.py \
+  --profile typedview2776 \
+  --parent /build/typed2765/aggregate.hepta \
+  --ancestor /build/typed2732/aggregate.hepta \
+  --view /build/directview2743/aggregate.hepta \
+  --compiler /tools/stack-module-compiler \
+  --linker-image16 /tools/generator-session-linker-image16 \
+  --output /new/typedview2776
+```
+
+The complete reader recovers every byte of the 2765 parent, 2743 view component
+and 2732 component ancestor. It checks all sixteen outer inputs, all three
+outer processes, every compiler/linker process and all **53** cold
+objects. The recorded executable SHA-256 is
+`6451b1a5da266abe0d9f5ca9ad16d08b9d0fb3922e7545151a3bb720567d49eb`.
+
+The new path admits direct views of contiguous Half/BFloat16 leaves at ranks
+5 through 64, followed by cloned results with retained gradients. Its original
+leaf and view bounds remain 256 and 4,096 elements. The complete composition
+preserves the scalar/inline clone fixes, F32 paths, signed I64 gcd/lcm and F64
+gradient Version repair. Numerical and Owner checks must execute on this
+new image; source preservation and a cold build alone do not qualify them.
+
+Both component flags are required here and rejected by profiles that do not
+use them. Fixed native-only construction and stage timeouts match the original
+builder. Both `--list` aliases reject any component input rather than ignoring
+it.
+
 For common2019, supply the pinned module compiler and input32 linker:
 
 ```sh
@@ -203,6 +239,7 @@ source cannot be used directly as the parent of strided2398 or chain2414.
 | `common2712` | common2711 |
 | `common2757` | common2711, plus exact typed2748/gcd2719/F642712 components |
 | `typed2765` | common2757 |
+| `typedview2776` | typed2765, plus exact typed2732/directview2743 sources |
 
 The extension profiles select their base and repair arguments explicitly. For
 the 2,431-function image, this invokes the integrated builder with

@@ -249,6 +249,21 @@ PROFILES = {
             complete_reader=("tests/typed_clone_inline_v1/binding.py",
                              "0ac96c5e6661bbf67354cf68b179253d77679506a7e1f4b5b6d23b3a5a1da1b5"),
         ),
+        Profile(
+            "typedview2776", "tools/current_runtime/typed_clone_view_common2765_v1/build.py",
+            "Direct rank5-through64 Half/BF16 leaf views and clone gradients on the shared typed2765 runtime.",
+            2776, "89464148309c082426a4dea33832a6e63cb8c2cb9b3bb91290fc406f7b2f4ba2",
+            "6451b1a5da266abe0d9f5ca9ad16d08b9d0fb3922e7545151a3bb720567d49eb",
+            "PASS_COMPLETE_NATIVE_BUILD_ONLY", False, 1800,
+            2765, "500767f842d772ca4e4870e3ad63983d6c3a0ebba3259ab8abcb204df8fcee44",
+            fixed_parent_schema="heptatorch.typed-view-clone2776.build.v1",
+            component_sources=(
+                ("ancestor", "42f5a3e42cab8a614f7d4999bb9ccb9075a7354c76326ee7127014e5803cbfea"),
+                ("view", "f1f3d01ae9885cd89d89bcf522117760e3a85c2935045fcc382927489145e2f6"),
+            ),
+            complete_reader=("tests/typed_clone_view_common2765_v1/binding.py",
+                             "74b21303c57b4fa9caa1119af77893a84ee76ed0ce27c9fc6b26ea3f40acb982"),
+        ),
     )
 }
 
