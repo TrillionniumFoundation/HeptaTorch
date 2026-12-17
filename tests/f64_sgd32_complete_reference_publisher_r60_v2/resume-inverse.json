@@ -1,0 +1,24 @@
+{
+  "schema": "heptatorch.fixed32-publisher-missing-only-prepared-resume.v2",
+  "basis": {
+    "bytes": 8412,
+    "sha256": "d0b291b2ec925a9338cdb478a4ad8a45515b0a9960fadb19beac625d50fe8b1c",
+    "blob": "82e7d86f51ed8256a0cd91b69639733b3679a3e5"
+  },
+  "effective": {
+    "bytes": 7360,
+    "sha256": "d15031ab5a7f34b8eab9b1e7a09aef055f1e428ba28bd37464430041b3730264",
+    "blob": "e0615e8d51cf95a03c1c0e90c7321d7258822040"
+  },
+  "edits": [
+    {
+      "old": "  selected=[CAPTURE/\"package/complete.zip\",CAPTURE/\"package/manifest.json\",CAPTURE/\"package/capture-report.json\",CAPTURE/\"restore-report.json\",CAPTURE/\"complete-report.json\"]\n  for tag in (\"capture-process\",\"restore-process\"):\n   selected.extend(sorted((CAPTURE/tag).iterdir()))\n  selected.extend(sorted((CAPTURE/\"source\").iterdir()))\n  selected.extend(sorted((HERE.parent/\"authority\").iterdir()))\n  objects=[];selection=[]\n  target=out/\"objects\";target.mkdir()\n  def obj(name,b,physical_mode):\n   f=target/name;f.parent.mkdir(parents=True,exist_ok=True)\n   with f.open(\"xb\") as w:w.write(b)\n   os.chmod(f,0o644);need(read(f)==b,\"new complete transport object\")\n   row=dict(path=DEST+\"/\"+name,local_path=str(f),**pin(b),mode=\"100644\",physical_mode=physical_mode)\n   objects.append(row);return {k:row[k] for k in (\"path\",\"bytes\",\"sha256\",\"blob\")}\n  for i,path in enumerate(selected):\n   b=read(path);mode=stat.S_IMODE(path.stat().st_mode);pieces=[]\n   try:plain=len(b)<=393216 and b.decode(\"utf-8\") is not None\n   except UnicodeDecodeError:plain=False\n   if plain:pieces.append(dict(**obj(\"files/%03d-%s\"%(i,path.name),b,mode),encoding=\"utf-8\",raw_offset=0,raw_pin=pin(b)))\n   else:\n    for j,pos in enumerate(range(0,len(b),393216)):\n     part=b[pos:pos+393216]\n     pieces.append(dict(**obj(\"segments/%03d-%05d.b64\"%(i,j),base64.b64encode(part)+b\"\\n\",0o644),encoding=\"base64\",raw_offset=pos,raw_pin=pin(part)))\n   selection.append(dict(original_path=str(path),physical_mode=mode,**pin(b),representations=pieces))\n   need(read(path)==b,\"complete input unchanged\")\n  for path in sorted(HERE.iterdir()):obj(\"publisher-source/\"+path.name,read(path),stat.S_IMODE(path.stat().st_mode))\n  obj(\"physical-selection.json\",(json.dumps(dict(schema=\"heptatorch.fixed32-complete119-git-transport.v1\",files=selection,raw_segment_bytes=393216,original_reference_files=119,original_reference_bytes=36704994,numerical_execution_repeated=False),sort_keys=True,indent=2)+\"\\n\").encode(),0o644)\n  save(out/\"prepared-map.json\",dict(schema=\"heptatorch.immutable-prepared-map.v1\",files=objects,main_ref_changed=False,complete_GET_pending=True))\n",
+      "new": "  prepared_path=pathlib.Path(\"/data/heptatorch-f64-sgd32-fixed-reference-r60-git-transport-v1/actual/prepared-map.json\")\n  prepared_raw=read(prepared_path)\n  need(len(prepared_raw)==19458 and pin(prepared_raw)[\"sha256\"]==\"d2b3fc50662cf30467588809240611c8e8b8e8f53301979cea952b6e71dcc826\",\"entire preserved pre-403 prepared map\")\n  prepared=json.loads(prepared_raw);need(prepared[\"schema\"]==\"heptatorch.immutable-prepared-map.v1\" and prepared[\"main_ref_changed\"] is False and prepared[\"complete_GET_pending\"] is True,\"original preparation scope\")\n  objects=prepared[\"files\"];need(len(set(r[\"path\"] for r in objects))==len(objects),\"whole unique original paths\")\n  fixed_objects=prepared_path.parent/\"objects\"\n  for r in objects:\n   need(r[\"path\"].startswith(DEST+\"/\") and pathlib.Path(r[\"local_path\"]).is_relative_to(fixed_objects) and r[\"mode\"]==\"100644\",\"original bounded immutable destinations\")\n   need(pin(read(r[\"local_path\"]))=={k:r[k] for k in (\"bytes\",\"sha256\",\"blob\")},\"all prepared bytes complete before new network\")\n  save(out/\"prepared-map.json\",prepared)\n",
+      "count": 1
+    }
+  ],
+  "whole_inverse": true,
+  "all_api_and_full_GET_comparison_bodies_unchanged": true,
+  "original403_preserved": true,
+  "source_scope": "Reuse exact immutable original prepared map; no archive/native/Torch rerun"
+}
