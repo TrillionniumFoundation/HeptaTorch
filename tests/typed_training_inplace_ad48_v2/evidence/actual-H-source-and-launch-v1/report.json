@@ -1,0 +1,986 @@
+{
+  "Torch_executed": false,
+  "all_inputs_unchanged": true,
+  "complete_source_check": {
+    "Torch_executed": false,
+    "complete_derivations": {
+      "binding": {
+        "changes": [
+          {
+            "after": "_ORIGINAL_OBSERVER_SOURCE_PATHS = source_paths\ndef source_paths():\n    return sorted(set(_ORIGINAL_OBSERVER_SOURCE_PATHS()) | set(_SUCCESSOR_SOURCE_PATHS()))\n\ndef capture_map():\n",
+            "before": "def capture_map():\n",
+            "occurrences": 1
+          },
+          {
+            "after": "    value[\"complete_observer_source_contract\"] = _SUCCESSOR_RUNTIME_CONTRACT(args)\n    return value\n",
+            "before": "    return value\n",
+            "occurrences": 1
+          }
+        ],
+        "complete_source_inverse": true,
+        "effective": {
+          "bytes": 7575,
+          "sha256": "3ef2d5d44538bd1b0f2cc93cd5a4e11e9aa8c3616d5afdb3ca3060ed45bf102a"
+        },
+        "label": "complete old actual2990 admission plus explicit observer source closure",
+        "original": {
+          "bytes": 7333,
+          "sha256": "2f03282274c9054623e5b4a88eb83d824900ae29b3822c8947b2c50cc253fb11"
+        }
+      },
+      "engine": {
+        "changes": [
+          {
+            "after": "            n.check(\"same actual Owner length/live on committed trial\", {k: before[k] for k in (\"length\", \"live\")}, {k: after[k] for k in (\"length\", \"live\")})\n            binding.need(before[\"pointer\"] > 0 and after[\"pointer\"] > 0,\n                         \"both real committed Owner endpoint addresses recorded\")",
+            "before": "            n.check(\"same actual Owner pointer/length/live\", {k: before[k] for k in (\"pointer\", \"length\", \"live\")}, {k: after[k] for k in (\"pointer\", \"length\", \"live\")})",
+            "occurrences": 1
+          },
+          {
+            "after": "                               original_owner_pointer_before=before[\"pointer\"],\n                               original_owner_pointer_after=after[\"pointer\"],\n                               original_grad_enabled_during_call=event[\"grad_enabled_during_call\"]))",
+            "before": "                               original_grad_enabled_during_call=event[\"grad_enabled_during_call\"]))",
+            "occurrences": 1
+          },
+          {
+            "after": "            n.one(*command)\n            state.after_backward(name)\n        synchronize(event, index)",
+            "before": "            n.one(*command)\n        synchronize(event, index)",
+            "occurrences": 1
+          }
+        ],
+        "complete_source_inverse": true,
+        "effective": {
+          "bytes": 18015,
+          "sha256": "687705743bc8fc0cb05f498e2ca7f437ccdd26864538f3d1df4569669b290fe3"
+        },
+        "label": "complete original48 engine with actual Owner commit and visited-cache lifecycle",
+        "original": {
+          "bytes": 17674,
+          "sha256": "7eceba02d30affc7839c553ab5c7d1f952555b8cb39b5fb1d78543aac7d59e66"
+        }
+      },
+      "model": {
+        "changes": [
+          {
+            "after": "        self.workspaces = {}\n        self.backward_epoch = 0\n        self.observations = []\n",
+            "before": "        self.observations = []\n",
+            "occurrences": 1
+          },
+          {
+            "after": "        self.register_workspace(m, name, node)\n        return self.known[name]\n",
+            "before": "        return self.known[name]\n",
+            "occurrences": 1
+          },
+          {
+            "after": "\n    def register_workspace(self, memory, name, node):\n        item = self.known[name]\n        snapshot = item[\"expected\"][\"snapshot\"]\n        eager = (node[72] == 0 and snapshot[\"requires_grad\"]\n                 and item[\"operation\"] in (3, 6, 51))\n        if not eager:\n            b.need(node[20] == node[32] == 0,\n                   \"these exact factory/enable, detach and private-gradient routes have no eager F32 work\")\n            return\n        size = 4 * snapshot[\"numel\"]\n        token = node[32]\n        b.need(token > 0 and token >> 24 & 255 == 6,\n               \"actual independently owned original work Buffer\")\n        buffer = memory.row(6, token)\n        storage = buffer[2]\n        row = memory.row(2, storage)\n        b.need(buffer == (token >> 32, 1, storage, 1, 0, 0, 0, 0),\n               \"all eight original eager work Buffer words\")\n        b.need(row == (storage >> 32, 1, row[2], size, (size + 15) & ~15, 1, 1, 0),\n               \"all eight original eager work Storage words\")\n        b.need(node[20] == (1 << 63) + row[2],\n               \"work pointer derived from independent Storage row, never data projection\")\n        b.need(all(storage != self.known[n][\"storage\"] for n in self.active()),\n               \"eager workspace is independent of every current Tensor data Storage\")\n        b.need(all(token != w[\"buffer\"] and storage != w[\"storage\"]\n                   for w in self.workspaces.values()),\n               \"distinct original eager work allocations\")\n        start = memory.start + row[2]\n        b.need(0 <= start <= len(memory.raw) - row[4]\n               and memory.raw[start:start + size] == bytes(size),\n               \"entire original alloc zero fill and bounded aligned extent\")\n        self.workspaces[name] = dict(buffer=token, storage=storage, offset=row[2],\n            size=size, capacity=(size + 15) & ~15, pointer=node[20], live=True)\n\n    def after_backward(self, target):\n        # F32 legacy partial_mark/history_push marks only differentiable edges.\n        # Its success epilogue clears incoming/cache state, but retains epoch21.\n        if self.known[target][\"expected\"][\"snapshot\"][\"dtype\"] != \"torch.float32\":\n            return\n        self.backward_epoch += 1\n        visited = set()\n        pending = [target]\n        while pending:\n            name = pending.pop()\n            if name in visited:\n                continue\n            item = self.known[name]\n            b.need(item[\"expected\"][\"snapshot\"][\"requires_grad\"],\n                   \"every original visited gradient edge is differentiable\")\n            visited.add(name)\n            pending.extend(parent for parent in self.edges.get(name, ())\n                           if self.known[parent][\"expected\"][\"snapshot\"][\"requires_grad\"])\n        for name in visited:\n            self.known[name][\"backward_epoch\"] = self.backward_epoch\n            if name in self.workspaces:\n                self.workspaces[name][\"live\"] = False\n        # A released Buffer's Storage may still be the actual private gradient's\n        # independently checked data Storage. The full final table census decides\n        # its reference count; no unconditional Storage deletion is assumed.\n\n    def workspace_rows(self, n, raw, memory, active, expected, label):\n        n.check(\"complete original F32 successful-backward epoch \" + label,\n                memory.q(24), self.backward_epoch)\n        for name, work in self.workspaces.items():\n            if name not in active or not work[\"live\"]:\n                b.need(work[\"buffer\"] not in live_rows(memory, 6),\n                       \"released work Buffer capability is absent\")\n                continue\n            token, storage = work[\"buffer\"], work[\"storage\"]\n            b.need(token not in expected[6] and storage not in expected[2]\n                   and all(storage != self.known[k][\"storage\"] for k in active),\n                   \"one independent current eager work allocation\")\n            expected[6][token] = (token >> 32, 1, storage, 1, 0, 0, 0, 0)\n            expected[2][storage] = (storage >> 32, 1, work[\"offset\"],\n                work[\"size\"], work[\"capacity\"], 1, 1, 0)\n            start = memory.start + work[\"offset\"]\n            n.check(\"all unvisited original eager workspace bytes \" + label + \"/\" + name,\n                    raw[start:start + work[\"size\"]], bytes(work[\"size\"]))\n\n    def bind(self, owner, gradient):\n",
+            "before": "    def bind(self, owner, gradient):\n",
+            "occurrences": 1
+          },
+          {
+            "after": "        self.workspace_rows(n, raw, m, active, expected, label)\n        incoming = {name: 0 for name in self.known}\n",
+            "before": "        incoming = {name: 0 for name in self.known}\n",
+            "occurrences": 1
+          },
+          {
+            "after": "            words[21] = item.get(\"backward_epoch\", 0)\n            work = self.workspaces.get(name)\n            if work is not None and work[\"live\"]:\n                words[20], words[32] = work[\"pointer\"], work[\"buffer\"]\n            words[75] = binary_incoming[name]\n",
+            "before": "            words[75] = binary_incoming[name]\n",
+            "occurrences": 1
+          }
+        ],
+        "complete_source_inverse": true,
+        "effective": {
+          "bytes": 23159,
+          "sha256": "d0f754131ca450d64392f7d2a5d2755291df354e21a9b004c057f6251592a09f"
+        },
+        "label": "complete original84word/eight-table model plus source-derived F32 workspace lifecycle",
+        "original": {
+          "bytes": 18410,
+          "sha256": "aa125f8effe9eac8cc9ea40a38f7d44c5ec4917012cdedb04cff3df57d2795fe"
+        }
+      },
+      "resource_driver_path": {
+        "changes": [
+          {
+            "after": "binding.read(_COMPLETE_ORIGINAL_GATE_DIRECTORY / \"source-lock.json\")",
+            "before": "binding.read(HERE / \"source-lock.json\")",
+            "occurrences": 1
+          }
+        ],
+        "complete_source_inverse": true,
+        "effective": {
+          "bytes": 1748,
+          "sha256": "b611c9f94c1822576584ddb6b8c5f876ba6259b35d6297d39382366294efd3f8"
+        },
+        "label": "complete original resource driver reads its original frozen lock",
+        "original": {
+          "bytes": 1719,
+          "sha256": "ce9b8774c19908d233ec82e8413f20555bba6586d9dbeb33ac092e2bd258a8f3"
+        }
+      },
+      "whole_original_gate_stage.py": {
+        "changes": [
+          {
+            "after": "\"heptatorch.typed2990.original48-full-resource.v1\"",
+            "before": "\"heptatorch.f64-saved-full-native-resource.v1\"",
+            "occurrences": 1
+          },
+          {
+            "after": "\"heptatorch.typed2990.original48-full-gate-attempt.v1\"",
+            "before": "\"heptatorch.f64-saved-full-gate-attempt.v1\"",
+            "occurrences": 1
+          },
+          {
+            "after": "\"PASS_ALL48_NATIVE_AD_CASES\"",
+            "before": "\"PASS_105_NATIVE_F64_SAVED_CASES\"",
+            "occurrences": 1
+          },
+          {
+            "after": "report[\"cases\"]==report[\"sessions\"]==48",
+            "before": "report[\"cases\"]==report[\"sessions\"]==105",
+            "occurrences": 1
+          },
+          {
+            "after": "report[\"actual_backward_calls\"]==384",
+            "before": "report[\"actual_backward_calls\"]==321",
+            "occurrences": 1
+          },
+          {
+            "after": "report[\"genuine_Saved_errors\"]==96",
+            "before": "report[\"genuine_Saved_errors\"]==24",
+            "occurrences": 1
+          },
+          {
+            "after": "\"all48 complete actual numeric or pure sessions\"",
+            "before": "\"all105 complete actual numeric or pure sessions\"",
+            "occurrences": 1
+          },
+          {
+            "after": "\"FAIL_COMPLETE_AD48_GATE_RETAINED\"",
+            "before": "\"FAIL_COMPLETE_F64_SAVED_GATE_RETAINED\"",
+            "occurrences": 1
+          }
+        ],
+        "complete_source_inverse": true,
+        "effective": {
+          "bytes": 4482,
+          "sha256": "b9af62da7b93c15acf4af904f449c8f3765e00552131d81d30a47603c42763f5"
+        },
+        "label": "whole original full-population resource profile and process",
+        "original": {
+          "bytes": 4479,
+          "sha256": "ebdb1166311b07497281e162f970d5e9c7483ed0b003c5f17adb82395751a9c4"
+        }
+      },
+      "whole_original_run.py": {
+        "changes": [
+          {
+            "after": "def capture_sources(output):\n    result = {}\n    for name, path in binding.capture_map().items():\n        raw = binding.read(path)\n        target = output / \"producer\" / name\n        target.parent.mkdir(parents=True, exist_ok=True)\n        with target.open(\"xb\") as stream:\n            stream.write(raw)\n        result[name] = dict(path=str(path), bytes=len(raw), sha256=binding.sha(raw))\n    return result",
+            "before": "def capture_sources(output):\n    result={}\n    for path in binding.source_paths():\n        raw=binding.read(path);relative=path.relative_to(binding.ROOT);target=output/\"producer\"/relative\n        target.parent.mkdir(parents=True,exist_ok=True)\n        with target.open(\"xb\") as f:f.write(raw)\n        result[str(relative)]=dict(bytes=len(raw),sha256=binding.sha(raw))\n    return result\n",
+            "occurrences": 1
+          },
+          {
+            "after": "def check_sources(output, records):\n    paths = binding.capture_map()\n    binding.need(set(records) == set(paths), \"whole unchanged absolute producer mapping\")\n    for name, row in records.items():\n        pin = {key: row[key] for key in (\"bytes\", \"sha256\")}\n        binding.need(row[\"path\"] == str(paths[name]) and binding.identity(paths[name]) == pin\n                     == binding.identity(output / \"producer\" / name), \"every complete original source before/after\")",
+            "before": "def check_sources(output,records):\n    binding.need(set(records)=={str(p.relative_to(binding.ROOT)) for p in binding.source_paths()},\"entire unchanged producer census\")\n    for name,pin in records.items():\n        binding.need(binding.identity(binding.ROOT/name)==pin==binding.identity(output/\"producer\"/name),\"all complete before/after source bytes\")\n",
+            "occurrences": 1
+          },
+          {
+            "after": "import reference as cases\n",
+            "before": "import cases\n",
+            "occurrences": 1
+          },
+          {
+            "after": "import reference as reader\n",
+            "before": "import reader\n",
+            "occurrences": 1
+          },
+          {
+            "after": "for name in (\"binary\",\"build-report\",\"parent-source\",\"build-repository\",\"reference\",\"output\"):",
+            "before": "for name in (\"binary\",\"build-report\",\"parent-source\",\"reference\",\"output\"):",
+            "occurrences": 1
+          },
+          {
+            "after": "a=p.parse_args()\n    binding.configure(a)\n",
+            "before": "a=p.parse_args()\n",
+            "occurrences": 1
+          },
+          {
+            "after": "binding.bind(a)",
+            "before": "binding.bind(a.binary,a.build_report,a.parent_source)",
+            "occurrences": 2
+          },
+          {
+            "after": "expected[\"status\"] in (\"PASS_ALL48_\" + \"NATIVE_AD_CASES\", \"FAIL_COMPLETE_\" + \"AD48_CASES_RETAINED\")",
+            "before": "expected[\"status\"]==\"PASS_TWO_NATIVE_F64_CLONE_DIAGNOSTICS\"",
+            "occurrences": 1
+          },
+          {
+            "after": "expected[\"cases\"]==expected[\"sessions\"]==48 and expected[\"failed_cases\"]==sum(r[\"result\"][\"status\"]==\"FAIL_COMPLETE_AD48_CASE_RETAINED\" for r in expected[\"results\"])",
+            "before": "expected[\"cases\"]==expected[\"sessions\"]==2 and expected[\"failed_cases\"]==0",
+            "occurrences": 1
+          },
+          {
+            "after": "status=\"FAIL_COMPLETE_AD48_CASE_RETAINED\"",
+            "before": "status=\"FAIL_NATIVE_F64_CLONE_DIAGNOSTIC\"",
+            "occurrences": 1
+          },
+          {
+            "after": "binding.need(len(results)==len(finished)==48,\"all48 actual complete sessions finished\")",
+            "before": "binding.need(len(results)==len(finished)==2,\"both actual diagnostic sessions completed\")",
+            "occurrences": 1
+          },
+          {
+            "after": "\"FAIL_COMPLETE_AD48_CASES_RETAINED\"",
+            "before": "\"FAIL_NATIVE_F64_CLONE_DIAGNOSTICS_RETAINED\"",
+            "occurrences": 1
+          },
+          {
+            "after": "\"PASS_ALL48_NATIVE_AD_CASES_FULL_RAW_REPLAY\"",
+            "before": "\"PASS_TWO_NATIVE_F64_CLONE_DIAGNOSTICS_FULL_RAW_REPLAY\"",
+            "occurrences": 1
+          },
+          {
+            "after": "\"PASS_ALL48_NATIVE_AD_CASES\"",
+            "before": "\"PASS_TWO_NATIVE_F64_CLONE_DIAGNOSTICS\"",
+            "occurrences": 1
+          },
+          {
+            "after": "schema=\"heptatorch.typed2990.complete-original-ad48.\"",
+            "before": "schema=\"heptatorch.f64-clone-smoke.\"",
+            "occurrences": 1
+          },
+          {
+            "after": "cases=48,sessions=len(finished)",
+            "before": "cases=2,sessions=len(finished)",
+            "occurrences": 1
+          },
+          {
+            "after": "all_original48_graph_alias_gradient_fields_observed=True,",
+            "before": "first_clone_forward_graph_metadata_observed=True,",
+            "occurrences": 1
+          },
+          {
+            "after": "actual_backward_calls=0 if failures else 384,genuine_Saved_errors=0 if failures else 96,\n            actual_graph_constructions=0 if failures else 288,actual_inplace_calls=0 if failures else 96,\n            prefix_rollbacks=sum(sum(c[\"status\"]==4 for c in r[\"result\"].get(\"controls\",[])) for r in results),",
+            "before": "actual_backward_calls=0 if failures else 6,prefix_rollbacks=0 if failures else 16,",
+            "occurrences": 1
+          },
+          {
+            "after": "\"FAIL_COMPLETE_AD48_ATTEMPT_PRESERVED\"",
+            "before": "\"FAIL_DIAGNOSTIC_ATTEMPT_PRESERVED\"",
+            "occurrences": 1
+          }
+        ],
+        "complete_source_inverse": true,
+        "effective": {
+          "bytes": 7013,
+          "sha256": "535d2f05e261823ed6720eb4d021137fdecb75b65125a0d0e195373e2e7a7a04"
+        },
+        "label": "whole original native and all-Owner replay coordinator",
+        "original": {
+          "bytes": 6530,
+          "sha256": "0ff7820f230d4141099690a94a90418e4aa156b451c141bff19c70335852af73"
+        }
+      }
+    },
+    "complete_runtime_contract": {
+      "aggregate": {
+        "bytes": 9757295,
+        "sha256": "48078592e676b9673b46dbb5f773282c3fd9733ff055933245b3ddfda840f462"
+      },
+      "functions": {
+        "alloc": {
+          "bytes": 2848,
+          "sha256": "5faf663af54408412185027cb6ef47814a0fdd526acb28cedc52e72afdf21621"
+        },
+        "backward_execute": {
+          "bytes": 862,
+          "sha256": "0d83532ff3a5dc56f880008a8349cd021810b856ac34e52036a565122789f1c1"
+        },
+        "descriptor": {
+          "bytes": 257,
+          "sha256": "6d099df3c6e89788479ba289c0e252dc663a2e5f0efab1a2bdd25612c906772e"
+        },
+        "dtype_original_backward_execute": {
+          "bytes": 16206,
+          "sha256": "c2949ca2e54ccab1720580e1117bdc01dc032be5ec95af1da41901a59d27dfad"
+        },
+        "dtype_original_graph_node_release": {
+          "bytes": 2303,
+          "sha256": "5ebba9a606342f1e9416027c59de86243126db332412d79f6bcd2b5b3936b356"
+        },
+        "dview_previous_incoming_construct": {
+          "bytes": 1106,
+          "sha256": "264773bb9dbc2d16efec34c4a4540083f8bfaf1a4997b7d5b18bcd48572c2812"
+        },
+        "ensure_backward_work": {
+          "bytes": 6791,
+          "sha256": "6bc14c91e736f304bb671d8c491e5901a559df45671f1897574ebb1fd0b842b9"
+        },
+        "f64ad_previous_backward_execute": {
+          "bytes": 2525,
+          "sha256": "678bbb9e51c785a50dc5a8749708540a8430f30f99da96cf2f596ca18dc43a87"
+        },
+        "f64ad_previous_typed_descriptor": {
+          "bytes": 712,
+          "sha256": "02732f75146f37f2417b16c3df1a153cee5333ac46f5a84e53135e72a41e7958"
+        },
+        "gradient_accumulate": {
+          "bytes": 6253,
+          "sha256": "c7809192a3b4382ba6fd1a268b4330cc5827afb6d9242445b78e70cc499f9e37"
+        },
+        "gradient_apply": {
+          "bytes": 2265,
+          "sha256": "ff4dd35512b6f547d55a7bb65ec3f0870210f12f5332aaf6c3be9415d88b79c4"
+        },
+        "gradient_clear_marks": {
+          "bytes": 2197,
+          "sha256": "ea6e1e204f9648a0a24a7e87ac135ed50b056bc4730233925a339655d2cd5aa8"
+        },
+        "gradient_new": {
+          "bytes": 3149,
+          "sha256": "622e5631fb34db0a2a21014e42ab004ee8b419106fdad794da9e4ef79c5adada"
+        },
+        "gradient_parent_at": {
+          "bytes": 452,
+          "sha256": "1fe4e030a517a017f1f642c4bbbcc18ca2f9cdfab32c568ba1b9c7e1ebd16db3"
+        },
+        "gradient_parent_count": {
+          "bytes": 919,
+          "sha256": "a320a98f12baa9b41dab1413c4c46a83542fd4e8690e1047eaf6ae5ea78fc961"
+        },
+        "graph_edge_enabled": {
+          "bytes": 1293,
+          "sha256": "ea5090289dc8f0cab758b5408be62faa94a62312ee08ecf721c8a5afb901b2b1"
+        },
+        "graph_node_release": {
+          "bytes": 1523,
+          "sha256": "59e9487845836bc1d1e7fafa6e7a1cd673953bc324380c47a9b476509e618bb3"
+        },
+        "graph_parent_at": {
+          "bytes": 1104,
+          "sha256": "d2ed07f97ee48e714eca3c05c51760953a5fd5dd466e75671ef018229cfd6efa"
+        },
+        "half_neg_previous_unary": {
+          "bytes": 2615,
+          "sha256": "09906366bb96de7f684aeff157e1a0a4ff124559e66357548273c714b61bb851"
+        },
+        "history_order": {
+          "bytes": 545,
+          "sha256": "bc036036054cfe1c1bf05be2d405c16eb43f15cb87d69048a24a6dd345a33220"
+        },
+        "history_original_release_backward_scratch": {
+          "bytes": 2848,
+          "sha256": "320cf42d3ecc00db121fc81a09559652089206eff97a44f72dc380df2fe1678b"
+        },
+        "history_prepare_leaf": {
+          "bytes": 2137,
+          "sha256": "a111c50c3d97db2fd47b87a1f43fa3c7e210b5820b7f709305d29b83c602a548"
+        },
+        "history_push": {
+          "bytes": 2182,
+          "sha256": "ce354c66d366ed9cd8e47e08017f0beb387f8973e33895d73fd540bbeaa267da"
+        },
+        "history_release_reservations": {
+          "bytes": 2429,
+          "sha256": "1a4358fc0342b2bd73e094ec569d5b246b61cf5bcc2a86c2c375798fad5236c4"
+        },
+        "hold_release": {
+          "bytes": 1398,
+          "sha256": "8ae4ae84a2c3fa360cc680a90ff028564c2ddb104f834baef7c961ee54a9816f"
+        },
+        "incoming_adopt_gradient": {
+          "bytes": 8443,
+          "sha256": "7e1eeb2a886459bf882dc3afe9f6e1680252248c77ceaac4eeb13d7818a18446"
+        },
+        "incoming_bind": {
+          "bytes": 3372,
+          "sha256": "e550bfc75f8d8b8d9b84dcb903b93630fb3f8a44406a572ffe0594f9947ba3c0"
+        },
+        "incoming_clear": {
+          "bytes": 417,
+          "sha256": "e02171be9b3972bb0239cb3f0ff52288fe516dbd182c760ec7ec04196d89dba8"
+        },
+        "incoming_construct": {
+          "bytes": 1863,
+          "sha256": "19b55e38af135935913fc7dbfa19207832c8b277bd0e3a2bede878a304031392"
+        },
+        "incoming_drop_cache": {
+          "bytes": 3154,
+          "sha256": "166f2578ea3e7453eaa4c692dbca0da37e54fe7cee790878babde4301d23e9d4"
+        },
+        "incoming_drop_value": {
+          "bytes": 3383,
+          "sha256": "010d2a829265be5f33876c53d24ac02edc2cadacdd8cfe150a3272e0fb171446"
+        },
+        "incoming_mark_preserve_targets": {
+          "bytes": 677,
+          "sha256": "6e2f58898d8cb398354626a6a6492f7b30beffa4b66dbb5583946ed501d9a05e"
+        },
+        "incoming_reserve_preserve_storage": {
+          "bytes": 2978,
+          "sha256": "f9018f7560ff7d047e55f800d7926fed1e87910384b03a1415fce7d00c431436"
+        },
+        "incoming_seed": {
+          "bytes": 2496,
+          "sha256": "bd87bbd8d8c1dadb9fb3b5ff46a7cb123427c2b8af5196a2084fd57455ad86bb"
+        },
+        "mark_graph": {
+          "bytes": 431,
+          "sha256": "9227dd90fdcbfe0c8162ba04e8d7abc1cc6d51ec58a4a4459ae7fd74d7761644"
+        },
+        "opt_in_square_f32": {
+          "bytes": 2738,
+          "sha256": "2f31e2e718f6e1afa99bc6cb753b8771ba2da9fb8479930d53a9e1c0b8217dda"
+        },
+        "partial_mark": {
+          "bytes": 4784,
+          "sha256": "eb38b0b3de57b685c362d8ed8a518281af0a7bac124fd6cfeab90bc488acf490"
+        },
+        "rankn_clone_ad_previous_dtype_original_graph_node_release": {
+          "bytes": 1059,
+          "sha256": "239a0ebd5bda30df5f6e784194771dd0a74e9eb8277118ebb7aae2718f0d270f"
+        },
+        "rankn_previous_retained_row_release_original": {
+          "bytes": 3676,
+          "sha256": "968192b3a330601a4938e4d56969d6e17e5d0cc8bbbd8557b130e36a7c09cdd7"
+        },
+        "release_backward_scratch": {
+          "bytes": 494,
+          "sha256": "27280aaefeed122aaa6fd9952e17fe52c0a25fef220d7227203efd609d0fb5fd"
+        },
+        "retained_row_release_original": {
+          "bytes": 2756,
+          "sha256": "4309c73d64b5d935a4371531124a93709119bd6b9263d1ccd5a41470082f8622"
+        },
+        "scalar_previous_typed_descriptor": {
+          "bytes": 14438,
+          "sha256": "41358513e833d2299683cdfe003221a15671f3562c65989a88059f74151710e8"
+        },
+        "so_storage_release": {
+          "bytes": 2461,
+          "sha256": "bc12724cb0fa1844d04d57b7b7aab1de91a7f1209322e8dedbac39f9e947a33e"
+        },
+        "so_version_release": {
+          "bytes": 974,
+          "sha256": "a30683203146f14de2127897f27adbcea0cda69d60a541af655a0530d7ce7ac3"
+        },
+        "stridedchain2414_previous_graph_node_release": {
+          "bytes": 811,
+          "sha256": "bb22b9572d42aeee351b1f0580f70a7103b264f4d46e46c45124ef9aca761606"
+        },
+        "stridedlayout60021_previous_graph_node_release": {
+          "bytes": 1044,
+          "sha256": "149684905ddf843c66394cd90d8214f78b8ad1ac2c98cb8f32e1a6b9f34b22fc"
+        },
+        "stridedretain60025_previous_graph_node_release": {
+          "bytes": 706,
+          "sha256": "d9aa37ab15a493d0f14b74913a8fd2e7ec2eb8fa8b65c74990068c11c9ed624c"
+        },
+        "tb221_graph_node_release_ordered": {
+          "bytes": 4742,
+          "sha256": "13c09b6b4ebe07e1ca1db6027f0d36b5ee68d2b49b37c2183d9ea35b1bea802d"
+        },
+        "tb221_previous_graph_node_release": {
+          "bytes": 3875,
+          "sha256": "5bbc83d38f1306b7c8067ebe4876ce32a867a5c7c213011257bb6847407649d8"
+        },
+        "tnew": {
+          "bytes": 228,
+          "sha256": "752de2d6bd07b9b64b2e952932a93519e20c56af19e81693634e140e0343b4c3"
+        },
+        "toggle_previous_incoming_construct": {
+          "bytes": 6489,
+          "sha256": "ba56c22589185f2ba433d5d1d88632171471be556abe486db250115fccd3b4b2"
+        },
+        "typed_descriptor": {
+          "bytes": 2049,
+          "sha256": "95efe6a0948606c84fb22b5a4da6a30b029715b48d79ae46ed18dadf06e65807"
+        },
+        "ua2019_dtype_original_graph_node_release": {
+          "bytes": 3882,
+          "sha256": "7949759fc5ba5a2197d9c4743ba35161bd3349aa91110e8825433d4bd0ab0c9b"
+        },
+        "ua2071_dtype_original_graph_node_release": {
+          "bytes": 591,
+          "sha256": "1dd794ab2d7e9ba6ebedbaf75e10de06140d6c38b5d4a1710ff9964360dcafd3"
+        },
+        "unifiedhalf2876_previous_backward_execute": {
+          "bytes": 1528,
+          "sha256": "b46e6c2992ced9e3b7a9664dfe01cfd4244f8447c29e8dcddb879ff0f41de435"
+        },
+        "unifiedhalf2876_previous_dtype_original_graph_node_release": {
+          "bytes": 1841,
+          "sha256": "de378e4237f28597fb033d4900592af5dab22af40dbdec2854f435827295cf15"
+        },
+        "unifiedhalf2876_previous_typed_descriptor": {
+          "bytes": 1954,
+          "sha256": "588e1fa4b258ab2623914a8edc8973073ff3d09d82fa8ab32a2e43e246904f6e"
+        },
+        "wide_neg_previous_unary": {
+          "bytes": 944,
+          "sha256": "a12a1c1b895f0a15855fe4a0d5fa35b22153989b84b1563cf327e6d595bd8436"
+        },
+        "wide_neg_tensor": {
+          "bytes": 2855,
+          "sha256": "6362453937f975bb710b4641232a59e71e28f4fb098f6000ba27ad18108d84f7"
+        }
+      },
+      "numerical_qualification_transferred": false,
+      "owner_driver": {
+        "bytes": 19708,
+        "sha256": "eaa78a22dd04e10a534c02257a8f196e3bc6f721b86e6cd41fbea1f09f0bee1e"
+      },
+      "schema": "heptatorch.typed2990.ad48.source-bound-observer-lifecycle.v2"
+    },
+    "inputs_after": {
+      "/tmp/HeptaTorch-common2764-root-20261216/HeptaTorch/tests/common2699_f64_factory_successor_v1/engine.py": {
+        "bytes": 9561,
+        "sha256": "347eeb1b6388f0e95c0083202fdd7bfdd814a1ad4f486e5dd45994ea9ca20adc"
+      },
+      "/tmp/HeptaTorch-common2764-root-20261216/HeptaTorch/tests/common2699_f64_factory_successor_v1/model.py": {
+        "bytes": 11341,
+        "sha256": "d79fd3fe4fea78da37b314f3176a24ae3616f355f503f7c39e8c42bbc6dd076f"
+      },
+      "/tmp/HeptaTorch-common2764-root-20261216/HeptaTorch/tests/common2699_f64_factory_successor_v1/source-lock.json": {
+        "bytes": 6780,
+        "sha256": "fd0766e164a310f9b7873c3152388d2a1342476edb817d11115dd11dfe56cd18"
+      },
+      "/tmp/HeptaTorch-common2764-root-20261216/HeptaTorch/tests/common2699_f64_factory_successor_v1/transport.py": {
+        "bytes": 2868,
+        "sha256": "d1eb6550440e610fac48db70843d7d59ede9c601ed6c82bd828c152a78622d44"
+      },
+      "/tmp/HeptaTorch-common2764-root-20261216/HeptaTorch/tests/current_runtime_process.py": {
+        "bytes": 9586,
+        "sha256": "36e3432deac48085ba0586c85547cee8432d1533c5915238db2439b43dbca523"
+      },
+      "/tmp/HeptaTorch-common2764-root-20261216/HeptaTorch/tests/differentiable_view_native_review/owner_client.py": {
+        "bytes": 9780,
+        "sha256": "dee3e4cb25ee1e5e06513e2f33478fbe274d9510ce2aaab9525815c72312946b"
+      },
+      "/tmp/HeptaTorch-common2764-root-20261216/HeptaTorch/tests/differentiable_view_native_review/protocol.py": {
+        "bytes": 4215,
+        "sha256": "7a30d7bca140e3a4cc9d63a3e6930b92d2ffd60ad4503895419d8a63e67c8bd9"
+      },
+      "/tmp/HeptaTorch-common2764-root-20261216/HeptaTorch/tests/f64_clone_autograd_smoke_v1/binding.py": {
+        "bytes": 7323,
+        "sha256": "b1db8fec245232e136c06ba4e580bfcd383e4685c384412eb318489f80d79d9b"
+      },
+      "/tmp/HeptaTorch-common2764-root-20261216/HeptaTorch/tests/f64_clone_autograd_smoke_v1/run.py": {
+        "bytes": 6530,
+        "sha256": "0ff7820f230d4141099690a94a90418e4aa156b451c141bff19c70335852af73"
+      },
+      "/tmp/HeptaTorch-common2764-root-20261216/HeptaTorch/tests/f64_inplace_ad_saved_v1/engine.py": {
+        "bytes": 9269,
+        "sha256": "8b6cd9292b82ffc9f819fb9e60c66ecad381ff5369838d7a8c4f6d4984ad4390"
+      },
+      "/tmp/HeptaTorch-common2764-root-20261216/HeptaTorch/tests/f64_inplace_ad_saved_v1/gate_stage.py": {
+        "bytes": 4479,
+        "sha256": "ebdb1166311b07497281e162f970d5e9c7483ed0b003c5f17adb82395751a9c4"
+      },
+      "/tmp/HeptaTorch-common2764-root-20261216/HeptaTorch/tests/f64_inplace_ad_saved_v1/model.py": {
+        "bytes": 10843,
+        "sha256": "ca746215f57d97123967f52c61a9ebbfd1cf0e5bc147cbc48e64a0b2fc67da76"
+      },
+      "/tmp/HeptaTorch-common2764-root-20261216/HeptaTorch/tests/f64_inplace_ad_saved_v2/adapter.py": {
+        "bytes": 4860,
+        "sha256": "2ec43bbc0a4c6d53aa62353b42ec6b1bfec5c77f4fd32d6e1115048acbb85f91"
+      },
+      "/tmp/HeptaTorch-common2764-root-20261216/HeptaTorch/tests/half_logical/__init__.py": {
+        "bytes": 83,
+        "sha256": "4c5fbdf0c7f8da54986ba8c0aef475abc92284941bcf215c0545a3528dc8b8fb"
+      },
+      "/tmp/HeptaTorch-common2764-root-20261216/HeptaTorch/tests/half_logical/native.py": {
+        "bytes": 29406,
+        "sha256": "9c2cd19a5bb04eaa037f5905a52bce2dcc31042101f72d07e71205745160a14f"
+      },
+      "/tmp/HeptaTorch-common2764-root-20261216/HeptaTorch/tests/half_logical/reference.py": {
+        "bytes": 10182,
+        "sha256": "5bb6a3804717968dba37f3174809a7c1eee5b225f0a3085b44fcec7656155528"
+      },
+      "/tmp/HeptaTorch-common2764-root-20261216/HeptaTorch/tests/numeric_predicates/__init__.py": {
+        "bytes": 84,
+        "sha256": "7d9b42b2f3b86a533773fdb030f2cb539632f68ffdb22874a5071d0a4cc1b64f"
+      },
+      "/tmp/HeptaTorch-common2764-root-20261216/HeptaTorch/tests/numeric_predicates/cases.py": {
+        "bytes": 5237,
+        "sha256": "e69bebed091db88ef81eda2ea2052af6b2d88c74840909ee27e2cbdf6a9ec694"
+      },
+      "/tmp/HeptaTorch-common2764-root-20261216/HeptaTorch/tests/numeric_predicates/native.py": {
+        "bytes": 12082,
+        "sha256": "c0e9d1ba6f0dac5499f091333611a5bea0fb6f4a25e74faa39f35486fd404d2d"
+      },
+      "/tmp/HeptaTorch-common2764-root-20261216/HeptaTorch/tests/rankn_inplace_logical_ad_discovery_v2/model_v1/read_model.py": {
+        "bytes": 35908,
+        "sha256": "7cfed00195d0a120f6276dd6bb759e6047956172c6e28738a91d96125caa85d7"
+      },
+      "/tmp/HeptaTorch-common2764-root-20261216/HeptaTorch/tests/typed_training_inplace_ad48_v1/README.md": {
+        "bytes": 3197,
+        "sha256": "b96d433f09ccc44e83e7a559b47c4c29968da221b1c9dbedd6598cffc84ef590"
+      },
+      "/tmp/HeptaTorch-common2764-root-20261216/HeptaTorch/tests/typed_training_inplace_ad48_v1/binding.py": {
+        "bytes": 7333,
+        "sha256": "2f03282274c9054623e5b4a88eb83d824900ae29b3822c8947b2c50cc253fb11"
+      },
+      "/tmp/HeptaTorch-common2764-root-20261216/HeptaTorch/tests/typed_training_inplace_ad48_v1/check.py": {
+        "bytes": 3445,
+        "sha256": "75f221dba8638a1080baf875934893a599318e4358b2a046dc118d3e153911d6"
+      },
+      "/tmp/HeptaTorch-common2764-root-20261216/HeptaTorch/tests/typed_training_inplace_ad48_v1/derive.py": {
+        "bytes": 1614,
+        "sha256": "91bf48f26fcae3baaff53756c54a52a74517222bcec7e027a4130acbe40f4ddf"
+      },
+      "/tmp/HeptaTorch-common2764-root-20261216/HeptaTorch/tests/typed_training_inplace_ad48_v1/engine.py": {
+        "bytes": 17674,
+        "sha256": "7eceba02d30affc7839c553ab5c7d1f952555b8cb39b5fb1d78543aac7d59e66"
+      },
+      "/tmp/HeptaTorch-common2764-root-20261216/HeptaTorch/tests/typed_training_inplace_ad48_v1/gate_stage.py": {
+        "bytes": 1719,
+        "sha256": "ce9b8774c19908d233ec82e8413f20555bba6586d9dbeb33ac092e2bd258a8f3"
+      },
+      "/tmp/HeptaTorch-common2764-root-20261216/HeptaTorch/tests/typed_training_inplace_ad48_v1/model.py": {
+        "bytes": 18410,
+        "sha256": "aa125f8effe9eac8cc9ea40a38f7d44c5ec4917012cdedb04cff3df57d2795fe"
+      },
+      "/tmp/HeptaTorch-common2764-root-20261216/HeptaTorch/tests/typed_training_inplace_ad48_v1/reference.py": {
+        "bytes": 8305,
+        "sha256": "7719cba9582ef7f8f87978c6ddc6b96a76d31164564987f447797c23cb94aa41"
+      },
+      "/tmp/HeptaTorch-common2764-root-20261216/HeptaTorch/tests/typed_training_inplace_ad48_v1/run.py": {
+        "bytes": 4648,
+        "sha256": "a23052a7798b92e3aed589540a29d09d218137fd3004e888d4f36daf26668ece"
+      },
+      "/tmp/HeptaTorch-common2764-root-20261216/HeptaTorch/tests/typed_training_inplace_ad48_v1/source-lock.json": {
+        "bytes": 3711,
+        "sha256": "641579dc38c4f6c9446b1fefb47ace4ec5380594d337003304dadd6c16f42b9f"
+      },
+      "/tmp/HeptaTorch-common2764-root-20261216/HeptaTorch/tests/typed_training_inplace_ad48_v2/adapter.py": {
+        "bytes": 6114,
+        "sha256": "a5e7c125ee827a6caf3cece6e29a80b0709af207943c605d9ec554399c2ad386"
+      },
+      "/tmp/HeptaTorch-common2764-root-20261216/HeptaTorch/tests/typed_training_inplace_ad48_v2/check.py": {
+        "bytes": 4193,
+        "sha256": "8ace6b275789424e19c62f324b4a51b4d254ed7a3c947ca005548d9dfba3ee14"
+      },
+      "/tmp/HeptaTorch-common2764-root-20261216/HeptaTorch/tests/typed_training_inplace_ad48_v2/engine_patch.py": {
+        "bytes": 1278,
+        "sha256": "28a466d86af4ff43670343530956ed5cd3bf17f5a8ba7fc2008338ef1293a173"
+      },
+      "/tmp/HeptaTorch-common2764-root-20261216/HeptaTorch/tests/typed_training_inplace_ad48_v2/gate_stage.py": {
+        "bytes": 286,
+        "sha256": "c3f209355d0d29d254668b6df2d9b1d379e5f6bb5cc2698fc888a46306313767"
+      },
+      "/tmp/HeptaTorch-common2764-root-20261216/HeptaTorch/tests/typed_training_inplace_ad48_v2/model_patch.py": {
+        "bytes": 5534,
+        "sha256": "9d22acda629fa0f94f4c2d1da5e4f536022f88150179b7765d69ab1c16f423b0"
+      },
+      "/tmp/HeptaTorch-common2764-root-20261216/HeptaTorch/tests/typed_training_inplace_ad48_v2/run.py": {
+        "bytes": 297,
+        "sha256": "6717445faae539e96804c3304b44b88d904ab88209e7095362378a58b40bcc04"
+      },
+      "/tmp/HeptaTorch-common2764-root-20261216/HeptaTorch/tests/typed_training_inplace_ad48_v2/runtime-contract.json": {
+        "bytes": 9241,
+        "sha256": "0a9497d12cf7e1ac4f91f6c55ca825cfafb2f884dea776d836728a05ff70fc01"
+      },
+      "/tmp/HeptaTorch-common2764-root-20261216/HeptaTorch/tests/typed_training_inplace_ad48_v2/source-lock.json": {
+        "bytes": 2377,
+        "sha256": "2c99950a287249a350d6e44c864f8e83de21f6ca4b6d59dc6466e5c925168a8f"
+      },
+      "/tmp/HeptaTorch-common2764-root-20261216/HeptaTorch/tools/ci/common2699_original_groups_v1/resource.py": {
+        "bytes": 7709,
+        "sha256": "20b20146ed9bd14c3ebf2f82fe5dd0ac8ecfaa80d8bd3c21994a4ab673a71aa3"
+      },
+      "/tmp/HeptaTorch-common2764-root-20261216/HeptaTorch/tools/current_runtime/integrated_is_set_to1317_v1/owners.hepta": {
+        "bytes": 19708,
+        "sha256": "eaa78a22dd04e10a534c02257a8f196e3bc6f721b86e6cd41fbea1f09f0bee1e"
+      }
+    },
+    "inputs_before": {
+      "/tmp/HeptaTorch-common2764-root-20261216/HeptaTorch/tests/common2699_f64_factory_successor_v1/engine.py": {
+        "bytes": 9561,
+        "sha256": "347eeb1b6388f0e95c0083202fdd7bfdd814a1ad4f486e5dd45994ea9ca20adc"
+      },
+      "/tmp/HeptaTorch-common2764-root-20261216/HeptaTorch/tests/common2699_f64_factory_successor_v1/model.py": {
+        "bytes": 11341,
+        "sha256": "d79fd3fe4fea78da37b314f3176a24ae3616f355f503f7c39e8c42bbc6dd076f"
+      },
+      "/tmp/HeptaTorch-common2764-root-20261216/HeptaTorch/tests/common2699_f64_factory_successor_v1/source-lock.json": {
+        "bytes": 6780,
+        "sha256": "fd0766e164a310f9b7873c3152388d2a1342476edb817d11115dd11dfe56cd18"
+      },
+      "/tmp/HeptaTorch-common2764-root-20261216/HeptaTorch/tests/common2699_f64_factory_successor_v1/transport.py": {
+        "bytes": 2868,
+        "sha256": "d1eb6550440e610fac48db70843d7d59ede9c601ed6c82bd828c152a78622d44"
+      },
+      "/tmp/HeptaTorch-common2764-root-20261216/HeptaTorch/tests/current_runtime_process.py": {
+        "bytes": 9586,
+        "sha256": "36e3432deac48085ba0586c85547cee8432d1533c5915238db2439b43dbca523"
+      },
+      "/tmp/HeptaTorch-common2764-root-20261216/HeptaTorch/tests/differentiable_view_native_review/owner_client.py": {
+        "bytes": 9780,
+        "sha256": "dee3e4cb25ee1e5e06513e2f33478fbe274d9510ce2aaab9525815c72312946b"
+      },
+      "/tmp/HeptaTorch-common2764-root-20261216/HeptaTorch/tests/differentiable_view_native_review/protocol.py": {
+        "bytes": 4215,
+        "sha256": "7a30d7bca140e3a4cc9d63a3e6930b92d2ffd60ad4503895419d8a63e67c8bd9"
+      },
+      "/tmp/HeptaTorch-common2764-root-20261216/HeptaTorch/tests/f64_clone_autograd_smoke_v1/binding.py": {
+        "bytes": 7323,
+        "sha256": "b1db8fec245232e136c06ba4e580bfcd383e4685c384412eb318489f80d79d9b"
+      },
+      "/tmp/HeptaTorch-common2764-root-20261216/HeptaTorch/tests/f64_clone_autograd_smoke_v1/run.py": {
+        "bytes": 6530,
+        "sha256": "0ff7820f230d4141099690a94a90418e4aa156b451c141bff19c70335852af73"
+      },
+      "/tmp/HeptaTorch-common2764-root-20261216/HeptaTorch/tests/f64_inplace_ad_saved_v1/engine.py": {
+        "bytes": 9269,
+        "sha256": "8b6cd9292b82ffc9f819fb9e60c66ecad381ff5369838d7a8c4f6d4984ad4390"
+      },
+      "/tmp/HeptaTorch-common2764-root-20261216/HeptaTorch/tests/f64_inplace_ad_saved_v1/gate_stage.py": {
+        "bytes": 4479,
+        "sha256": "ebdb1166311b07497281e162f970d5e9c7483ed0b003c5f17adb82395751a9c4"
+      },
+      "/tmp/HeptaTorch-common2764-root-20261216/HeptaTorch/tests/f64_inplace_ad_saved_v1/model.py": {
+        "bytes": 10843,
+        "sha256": "ca746215f57d97123967f52c61a9ebbfd1cf0e5bc147cbc48e64a0b2fc67da76"
+      },
+      "/tmp/HeptaTorch-common2764-root-20261216/HeptaTorch/tests/f64_inplace_ad_saved_v2/adapter.py": {
+        "bytes": 4860,
+        "sha256": "2ec43bbc0a4c6d53aa62353b42ec6b1bfec5c77f4fd32d6e1115048acbb85f91"
+      },
+      "/tmp/HeptaTorch-common2764-root-20261216/HeptaTorch/tests/half_logical/__init__.py": {
+        "bytes": 83,
+        "sha256": "4c5fbdf0c7f8da54986ba8c0aef475abc92284941bcf215c0545a3528dc8b8fb"
+      },
+      "/tmp/HeptaTorch-common2764-root-20261216/HeptaTorch/tests/half_logical/native.py": {
+        "bytes": 29406,
+        "sha256": "9c2cd19a5bb04eaa037f5905a52bce2dcc31042101f72d07e71205745160a14f"
+      },
+      "/tmp/HeptaTorch-common2764-root-20261216/HeptaTorch/tests/half_logical/reference.py": {
+        "bytes": 10182,
+        "sha256": "5bb6a3804717968dba37f3174809a7c1eee5b225f0a3085b44fcec7656155528"
+      },
+      "/tmp/HeptaTorch-common2764-root-20261216/HeptaTorch/tests/numeric_predicates/__init__.py": {
+        "bytes": 84,
+        "sha256": "7d9b42b2f3b86a533773fdb030f2cb539632f68ffdb22874a5071d0a4cc1b64f"
+      },
+      "/tmp/HeptaTorch-common2764-root-20261216/HeptaTorch/tests/numeric_predicates/cases.py": {
+        "bytes": 5237,
+        "sha256": "e69bebed091db88ef81eda2ea2052af6b2d88c74840909ee27e2cbdf6a9ec694"
+      },
+      "/tmp/HeptaTorch-common2764-root-20261216/HeptaTorch/tests/numeric_predicates/native.py": {
+        "bytes": 12082,
+        "sha256": "c0e9d1ba6f0dac5499f091333611a5bea0fb6f4a25e74faa39f35486fd404d2d"
+      },
+      "/tmp/HeptaTorch-common2764-root-20261216/HeptaTorch/tests/rankn_inplace_logical_ad_discovery_v2/model_v1/read_model.py": {
+        "bytes": 35908,
+        "sha256": "7cfed00195d0a120f6276dd6bb759e6047956172c6e28738a91d96125caa85d7"
+      },
+      "/tmp/HeptaTorch-common2764-root-20261216/HeptaTorch/tests/typed_training_inplace_ad48_v1/README.md": {
+        "bytes": 3197,
+        "sha256": "b96d433f09ccc44e83e7a559b47c4c29968da221b1c9dbedd6598cffc84ef590"
+      },
+      "/tmp/HeptaTorch-common2764-root-20261216/HeptaTorch/tests/typed_training_inplace_ad48_v1/binding.py": {
+        "bytes": 7333,
+        "sha256": "2f03282274c9054623e5b4a88eb83d824900ae29b3822c8947b2c50cc253fb11"
+      },
+      "/tmp/HeptaTorch-common2764-root-20261216/HeptaTorch/tests/typed_training_inplace_ad48_v1/check.py": {
+        "bytes": 3445,
+        "sha256": "75f221dba8638a1080baf875934893a599318e4358b2a046dc118d3e153911d6"
+      },
+      "/tmp/HeptaTorch-common2764-root-20261216/HeptaTorch/tests/typed_training_inplace_ad48_v1/derive.py": {
+        "bytes": 1614,
+        "sha256": "91bf48f26fcae3baaff53756c54a52a74517222bcec7e027a4130acbe40f4ddf"
+      },
+      "/tmp/HeptaTorch-common2764-root-20261216/HeptaTorch/tests/typed_training_inplace_ad48_v1/engine.py": {
+        "bytes": 17674,
+        "sha256": "7eceba02d30affc7839c553ab5c7d1f952555b8cb39b5fb1d78543aac7d59e66"
+      },
+      "/tmp/HeptaTorch-common2764-root-20261216/HeptaTorch/tests/typed_training_inplace_ad48_v1/gate_stage.py": {
+        "bytes": 1719,
+        "sha256": "ce9b8774c19908d233ec82e8413f20555bba6586d9dbeb33ac092e2bd258a8f3"
+      },
+      "/tmp/HeptaTorch-common2764-root-20261216/HeptaTorch/tests/typed_training_inplace_ad48_v1/model.py": {
+        "bytes": 18410,
+        "sha256": "aa125f8effe9eac8cc9ea40a38f7d44c5ec4917012cdedb04cff3df57d2795fe"
+      },
+      "/tmp/HeptaTorch-common2764-root-20261216/HeptaTorch/tests/typed_training_inplace_ad48_v1/reference.py": {
+        "bytes": 8305,
+        "sha256": "7719cba9582ef7f8f87978c6ddc6b96a76d31164564987f447797c23cb94aa41"
+      },
+      "/tmp/HeptaTorch-common2764-root-20261216/HeptaTorch/tests/typed_training_inplace_ad48_v1/run.py": {
+        "bytes": 4648,
+        "sha256": "a23052a7798b92e3aed589540a29d09d218137fd3004e888d4f36daf26668ece"
+      },
+      "/tmp/HeptaTorch-common2764-root-20261216/HeptaTorch/tests/typed_training_inplace_ad48_v1/source-lock.json": {
+        "bytes": 3711,
+        "sha256": "641579dc38c4f6c9446b1fefb47ace4ec5380594d337003304dadd6c16f42b9f"
+      },
+      "/tmp/HeptaTorch-common2764-root-20261216/HeptaTorch/tests/typed_training_inplace_ad48_v2/adapter.py": {
+        "bytes": 6114,
+        "sha256": "a5e7c125ee827a6caf3cece6e29a80b0709af207943c605d9ec554399c2ad386"
+      },
+      "/tmp/HeptaTorch-common2764-root-20261216/HeptaTorch/tests/typed_training_inplace_ad48_v2/check.py": {
+        "bytes": 4193,
+        "sha256": "8ace6b275789424e19c62f324b4a51b4d254ed7a3c947ca005548d9dfba3ee14"
+      },
+      "/tmp/HeptaTorch-common2764-root-20261216/HeptaTorch/tests/typed_training_inplace_ad48_v2/engine_patch.py": {
+        "bytes": 1278,
+        "sha256": "28a466d86af4ff43670343530956ed5cd3bf17f5a8ba7fc2008338ef1293a173"
+      },
+      "/tmp/HeptaTorch-common2764-root-20261216/HeptaTorch/tests/typed_training_inplace_ad48_v2/gate_stage.py": {
+        "bytes": 286,
+        "sha256": "c3f209355d0d29d254668b6df2d9b1d379e5f6bb5cc2698fc888a46306313767"
+      },
+      "/tmp/HeptaTorch-common2764-root-20261216/HeptaTorch/tests/typed_training_inplace_ad48_v2/model_patch.py": {
+        "bytes": 5534,
+        "sha256": "9d22acda629fa0f94f4c2d1da5e4f536022f88150179b7765d69ab1c16f423b0"
+      },
+      "/tmp/HeptaTorch-common2764-root-20261216/HeptaTorch/tests/typed_training_inplace_ad48_v2/run.py": {
+        "bytes": 297,
+        "sha256": "6717445faae539e96804c3304b44b88d904ab88209e7095362378a58b40bcc04"
+      },
+      "/tmp/HeptaTorch-common2764-root-20261216/HeptaTorch/tests/typed_training_inplace_ad48_v2/runtime-contract.json": {
+        "bytes": 9241,
+        "sha256": "0a9497d12cf7e1ac4f91f6c55ca825cfafb2f884dea776d836728a05ff70fc01"
+      },
+      "/tmp/HeptaTorch-common2764-root-20261216/HeptaTorch/tests/typed_training_inplace_ad48_v2/source-lock.json": {
+        "bytes": 2377,
+        "sha256": "2c99950a287249a350d6e44c864f8e83de21f6ca4b6d59dc6466e5c925168a8f"
+      },
+      "/tmp/HeptaTorch-common2764-root-20261216/HeptaTorch/tools/ci/common2699_original_groups_v1/resource.py": {
+        "bytes": 7709,
+        "sha256": "20b20146ed9bd14c3ebf2f82fe5dd0ac8ecfaa80d8bd3c21994a4ab673a71aa3"
+      },
+      "/tmp/HeptaTorch-common2764-root-20261216/HeptaTorch/tools/current_runtime/integrated_is_set_to1317_v1/owners.hepta": {
+        "bytes": 19708,
+        "sha256": "eaa78a22dd04e10a534c02257a8f196e3bc6f721b86e6cd41fbea1f09f0bee1e"
+      }
+    },
+    "native_executed": false,
+    "original48_population_and_all_numeric_Saved_Owner_resource_predicates_retained": true,
+    "original_v1_failures_unchanged": true,
+    "schema": "heptatorch.typed2990.ad48.observer-successor-source-check.v2",
+    "status": "PASS_COMPLETE_SOURCE_INVERSES_AND_VISITED_WORK_MODEL"
+  },
+  "elapsed_seconds": 18.78543147491291,
+  "native_executed": false,
+  "processes": [
+    {
+      "argv": [
+        "/usr/bin/python3",
+        "-I",
+        "-S",
+        "-B",
+        "/tmp/HeptaTorch-common2764-root-20261216/HeptaTorch/tests/typed_training_inplace_ad48_v2/check.py",
+        "--aggregate",
+        "/tmp/HeptaTorch-typed-training2990-native-v1/build/aggregate.hepta",
+        "--output",
+        "/tmp/HeptaTorch-typed2990-original48-observer-v2-source-preflight-v1/source"
+      ],
+      "cleanup_errors": [],
+      "elapsed_seconds": 0.8699697642587125,
+      "exit_code": 0,
+      "forced_cleanup": false,
+      "pid": 2070263,
+      "running_descendants_after_cleanup": [],
+      "started": true,
+      "stderr_EOF": true,
+      "stderr_bytes": 0,
+      "stderr_mirrored": false,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_EOF": true,
+      "stdout_bytes": 108,
+      "stdout_sha256": "c09ab991e4720a56f612b8a6959a93f8ec79b11c0d8d77b8a84cc4422eca9fad",
+      "terminated_process_groups": [],
+      "termination_method": "exact-PID-starttime-and-pidfd-signals",
+      "timeout_seconds": 60,
+      "tracked_processes": [
+        {
+          "pid": 2070263,
+          "ppid": 2069514,
+          "process_group": 2070263,
+          "session": 2070263,
+          "start_ticks": 287872287,
+          "state": "R"
+        }
+      ]
+    },
+    {
+      "argv": [
+        "/usr/bin/python3",
+        "-I",
+        "-S",
+        "-B",
+        "/tmp/HeptaTorch-common2764-root-20261216/HeptaTorch/tests/typed_training_inplace_ad48_v2/run.py",
+        "--help"
+      ],
+      "cleanup_errors": [],
+      "elapsed_seconds": 0.5471595288254321,
+      "exit_code": 0,
+      "forced_cleanup": false,
+      "pid": 2070271,
+      "running_descendants_after_cleanup": [],
+      "started": true,
+      "stderr_EOF": true,
+      "stderr_bytes": 0,
+      "stderr_mirrored": false,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_EOF": true,
+      "stdout_bytes": 615,
+      "stdout_sha256": "2fbc8265f5592fe8aa8281a6c3eff66e997c492e4092cd7582d4efe3283674d2",
+      "terminated_process_groups": [],
+      "termination_method": "exact-PID-starttime-and-pidfd-signals",
+      "timeout_seconds": 60,
+      "tracked_processes": [
+        {
+          "pid": 2070271,
+          "ppid": 2069514,
+          "process_group": 2070271,
+          "session": 2070271,
+          "start_ticks": 287872374,
+          "state": "R"
+        }
+      ]
+    },
+    {
+      "argv": [
+        "/usr/bin/python3",
+        "-I",
+        "-S",
+        "-B",
+        "/tmp/HeptaTorch-common2764-root-20261216/HeptaTorch/tests/typed_training_inplace_ad48_v2/gate_stage.py",
+        "--help"
+      ],
+      "cleanup_errors": [],
+      "elapsed_seconds": 0.5228896741755307,
+      "exit_code": 0,
+      "forced_cleanup": false,
+      "pid": 2070286,
+      "running_descendants_after_cleanup": [],
+      "started": true,
+      "stderr_EOF": true,
+      "stderr_bytes": 0,
+      "stderr_mirrored": false,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_EOF": true,
+      "stdout_bytes": 643,
+      "stdout_sha256": "663133d2548412fc0e379c78cdf25f757cbd16a2f3b51aac91d2f2f57244877a",
+      "terminated_process_groups": [],
+      "termination_method": "exact-PID-starttime-and-pidfd-signals",
+      "timeout_seconds": 60,
+      "tracked_processes": [
+        {
+          "pid": 2070286,
+          "ppid": 2069514,
+          "process_group": 2070286,
+          "session": 2070286,
+          "start_ticks": 287872429,
+          "state": "R"
+        }
+      ]
+    }
+  ],
+  "schema": "heptatorch.typed2990.ad48.observer-v2.H-source-preparation.v1",
+  "source_report": {
+    "bytes": 45081,
+    "sha256": "b3084e0c381dd3d027553660c41d2cb88ea6d998feb2a2fe001794c882cb1ac5"
+  },
+  "status": "PASS_COMPLETE_OBSERVER_V2_SOURCE_PREPARATION_ONLY"
+}
