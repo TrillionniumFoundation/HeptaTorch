@@ -86,3 +86,27 @@ original desktop job identities until authoritative terminal recovery.
 The source generator and fixture deriver accept `--output NEW_DIRECTORY` and
 reproduce the exact frozen HIA and fixture bytes. Their original execution
 sources and complete inverse are retained with the source evidence.
+
+## Actual new32 lifecycle result
+
+A separate population of eight interleaved geometries, two dtypes and two
+identity/direct-view routes passed all32 native sessions and96 backwards on
+the same `42c89d47...` ELF. It covers both modular-plan orientations, gcd2
+strides, singleton padding at ranks3 and5, and rank64. The complete original
+layout24 numerical, Version, physical leaf/gradient Storage, held-gradient,
+clear and eight-table cleanup observer is preserved by an exact byte inverse.
+The original reference and native supervisors retain their complete assertions.
+
+The fixed Torch wheel and all three loaded files were independently verified
+before and after a fresh32 reference. Actual native execution produced1344
+frames and5088 full Owner observations (3534265344 logical bytes); all1201
+unique Owner originals (838828800 uncompressed bytes) were read through SHA,
+gzip CRC and EOF. The full55-object cold reader passed unchanged before and
+after. Both native child and outer supervisor exited0 with complete streams
+and empty stderr. The1411 original files are preserved in the complete32
+Library checkpoint recorded under `reports/typed_leaf_interleave32_native_v1/`.
+
+This new32 result does not replace the original24 or816 inherited populations.
+The separately launched desktop2876 tasks keep their original UNKNOWN state
+until their authoritative terminals can be recovered. Layouts with more than
+two interleaved nonsingleton axes remain outside this increment.
