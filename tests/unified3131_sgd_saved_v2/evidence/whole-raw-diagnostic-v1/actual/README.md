@@ -1,0 +1,7 @@
+# Original SGD56 raw diagnostic
+
+This read-only job replayed all 56 existing raw sessions through the original engine, numerical/Owner model and assertions. It reproduced all 32 original successes and all 24 original first failures, with 7,610 frames and 21,124 Owner reads. It executed no Torch, compiler, native binary or new numerical case.
+
+Sixteen failures occur in the full byte comparison after SGD; eight are the original zero_grad prefix failures. All sixteen SGD failures have equal public metadata. Across their 96 actual words, all 72 NaN-gradient words have Torch output equal to the original gradient bits with the quiet bit set. All 24 remaining words already match native output. This includes every vector3 and vector9 position and the both-NaN case; the gradient sign and payload are preserved. The result does not assert this rule for an unobserved shape or a different original cohort.
+
+The complete original diagnostic report, authoritative status, process streams, sampled resources, original request and all sixteen raw actual/expected fields and pre-SGD parameter/gradient words are preserved here. The 1,125,711-byte complete failure-record file and all 56 per-case records remain unchanged on the authorized host and are pinned by the full report. Its payload download stalled before a single chunk was returned; partial-transport-status.json records that limit. No Library custody is claimed for this new diagnostic.
