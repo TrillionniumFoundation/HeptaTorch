@@ -1,0 +1,139 @@
+{
+  "schema": "heptatorch.f64-retained-optimizer.reference-derivation.v1",
+  "original_wrapper": "tests/unified3131_sgd_saved_v1/reference.py",
+  "original_wrapper_identity": {
+    "bytes": 7395,
+    "sha256": "d7a1c47724084bdb91761d58e1da9da0573d5947865ec6a82150fd740a22eb4b"
+  },
+  "basis_effective": {
+    "bytes": 14984,
+    "sha256": "85e263e76528e050fb97348d99c759410e368740397c0b3e5a4ea47b7c5ee176"
+  },
+  "effective": {
+    "bytes": 20794,
+    "sha256": "c6af1a783394b8a2239a0d55feb6f95359f57891f33975dc977c3745fe307dce"
+  },
+  "edits": [
+    [
+      "    learning_rate = struct.unpack(\"<f\", struct.pack(\"<I\", sample[\"lr_word\"]))[0]\n    optimizer = torch.optim.SGD([leaf], lr=learning_rate, momentum=0, weight_decay=0,\n                                dampening=0, nesterov=False, foreach=False, fused=False)\n    pin.need(struct.pack(\"<f\", optimizer.param_groups[0][\"lr\"]) == struct.pack(\"<I\", sample[\"lr_word\"]),\n             \"actual optimizer uses the exact declared binary32 learning rate\")\n",
+      "    consumer = torch.square(target) if sample[\"consumer\"] else None\n    pin.need(consumer is None or (consumer.requires_grad and not consumer.is_leaf and not consumer.retains_grad),\n             \"the separate square consumer is a complete unretained graph node\")\n    backward_target = consumer if consumer is not None else target\n    learning_rate = struct.unpack(\"<f\", struct.pack(\"<I\", sample[\"lr_word\"]))[0]\n    optimizer = None\n    if sample[\"retained\"]:\n        optimizer = torch.optim.SGD([target], lr=learning_rate, momentum=0, weight_decay=0,\n                                    dampening=0, nesterov=False, foreach=False, fused=False)\n        pin.need(len(optimizer.param_groups[0][\"params\"]) == 1 and optimizer.param_groups[0][\"params\"][0] is target\n                 and struct.pack(\"<f\", optimizer.param_groups[0][\"lr\"]) == struct.pack(\"<I\", sample[\"lr_word\"]),\n                 \"actual optimizer owns the retained target and exact declared binary32 learning rate\")\n",
+      1
+    ],
+    [
+      "        return dict(leaf=value(current), target=value(target), leaf_gradient=value(current.grad),\n                    target_gradient=value(target.grad) if sample[\"retained\"] else None)\n",
+      "        return dict(leaf=value(current), target=value(target), consumer=value(consumer), leaf_gradient=value(current.grad),\n                    target_gradient=value(target.grad) if sample[\"retained\"] else None)\n",
+      1
+    ],
+    [
+      "    initial = dict(leaf=value(leaf), constant=value(constant), target=value(target))\n",
+      "    initial = dict(leaf=value(leaf), constant=value(constant), target=value(target), consumer=value(consumer))\n    if consumer is not None:\n        pin.need(initial[\"consumer\"][\"identity\"][\"grad_fn\"] == \"PowBackward0\"\n                 and initial[\"consumer\"][\"identity\"][\"storage_impl\"] not in\n                     (initial[\"leaf\"][\"identity\"][\"storage_impl\"], initial[\"target\"][\"identity\"][\"storage_impl\"])\n                 and not initial[\"consumer\"][\"identity\"][\"retains_grad\"],\n                 \"actual separate consumer Storage/history with its original target Saved edge\")\n",
+      1
+    ],
+    [
+      "    if sample[\"seed_mode\"] == \"implicit\":\n",
+      "    seed_backings, seed_bases = [], []\n    if sample[\"seed_mode\"] == \"literal-explicit\":\n        seeds = []\n        for seed_recipe in sample[\"seed_recipes\"]:\n            seed_backing = bytearray.fromhex(seed_recipe[\"physical_hex\"])\n            seed_base = torch.frombuffer(seed_backing, dtype=torch.float64)\n            seed = torch.as_strided(seed_base, seed_recipe[\"shape\"], seed_recipe[\"strides\"],\n                                   seed_recipe[\"offset\"]).detach()\n            pin.need(helper.snapshot(seed, pin)[\"physical_hex\"] == seed_recipe[\"physical_hex\"]\n                     and list(seed.shape) == recipe[\"shape\"] and not seed.requires_grad,\n                     \"whole raw64 literal external seed without host conversion or expected arithmetic\")\n            seed_backings.append(seed_backing); seed_bases.append(seed_base); seeds.append(seed)\n        seed = seed_base = seed_backing = None\n    elif sample[\"seed_mode\"] == \"implicit\":\n",
+      1
+    ],
+    [
+      "        elif action == \"sgd\":\n            optimizer.step()\n            current = state()\n            if before[\"leaf_gradient\"] is None:\n                pin.need(current == before, \"SGD without a gradient changes no observed object or Version\")\n            else:\n                pin.need(current[\"leaf\"][\"snapshot\"][\"version\"] == before[\"leaf\"][\"snapshot\"][\"version\"] + 1,\n                         \"actual optimizer step changes parameter Version exactly once, including empty or zero gradients\")\n                pin.need(current[\"leaf_gradient\"] == before[\"leaf_gradient\"]\n                         and current[\"target_gradient\"] == before[\"target_gradient\"],\n                         \"SGD preserves both complete gradient objects\")\n                for key in (\"tensor_impl\", \"storage_impl\", \"tensor_data_ptr\", \"storage_data_ptr\"):\n                    pin.need(current[\"leaf\"][\"identity\"][key] == before[\"leaf\"][\"identity\"][key],\n                             \"SGD preserves each complete parameter physical identity\")\n                for key in (\"shape\", \"strides\", \"offset\", \"numel\", \"storage_bytes\"):\n                    pin.need(current[\"leaf\"][\"snapshot\"][key] == before[\"leaf\"][\"snapshot\"][key],\n                             \"SGD preserves all parameter geometry and storage extent\")\n            result[\"optimizer_step_had_gradient\"] = before[\"leaf_gradient\"] is not None\n        elif action in (\"zero-none\", \"zero-inplace\"):\n            to_none = action == \"zero-none\"\n            optimizer.zero_grad(set_to_none=to_none)\n            current = state()\n            pin.need(current[\"leaf\"] == before[\"leaf\"] and current[\"target\"] == before[\"target\"]\n                     and current[\"target_gradient\"] == before[\"target_gradient\"],\n                     \"optimizer zero_grad modifies only the parameter gradient\")\n            if to_none:\n                pin.need(current[\"leaf_gradient\"] is None, \"actual zero_grad(None) clears only the binding\")\n            elif before[\"leaf_gradient\"] is None:\n                pin.need(current == before, \"actual zero_grad(False) with no gradient is an exact no-op\")\n            else:\n                a, b = before[\"leaf_gradient\"], current[\"leaf_gradient\"]\n                pin.need(b is not None and b[\"snapshot\"][\"version\"] == a[\"snapshot\"][\"version\"] + 1,\n                         \"actual zero_grad(False) mutates the existing gradient Version\")\n                for key in (\"tensor_impl\", \"storage_impl\", \"tensor_data_ptr\", \"storage_data_ptr\"):\n                    pin.need(a[\"identity\"][key] == b[\"identity\"][key], \"zero_grad(False) keeps the actual gradient object\")\n            result[\"zero_grad_set_to_none\"] = to_none\n",
+      "        elif action == \"optimizer-reject\":\n            pin.need(not sample[\"retained\"] and optimizer is None and consumer is None,\n                     \"explicit unretained nonleaf optimizer-constructor boundary\")\n            try:\n                unexpected = torch.optim.SGD([target], lr=learning_rate, momentum=0, weight_decay=0,\n                                             dampening=0, nesterov=False, foreach=False, fused=False)\n            except ValueError as error:\n                message = str(error)\n                pin.need(\"can't optimize a non-leaf Tensor\" in message,\n                         \"actual optimizer rejects the unretained nonleaf parameter\")\n                result.update(status=\"error\", exception_type=type(error).__name__, message=message,\n                              native_status=5, error_kind=\"optimizer-nonleaf\")\n            else:\n                unexpected = None\n                raise ValueError(\"unretained nonleaf optimizer constructor unexpectedly succeeded\")\n        elif action == \"sgd\":\n            pin.need(optimizer is not None and sample[\"retained\"], \"only the actual retained-target optimizer\")\n            optimizer.step()\n            current = state()\n            pin.need(current[\"leaf\"] == before[\"leaf\"] and current[\"consumer\"] == before[\"consumer\"],\n                     \"SGD changes neither the complete parent nor the complete Saved consumer\")\n            if before[\"target_gradient\"] is None:\n                pin.need(current == before, \"SGD without a gradient changes no observed object or Version\")\n            else:\n                pin.need(current[\"target\"][\"snapshot\"][\"version\"] == before[\"target\"][\"snapshot\"][\"version\"] + 1,\n                         \"actual optimizer step changes retained parameter Version exactly once, including empty or zero gradients\")\n                pin.need(current[\"leaf_gradient\"] == before[\"leaf_gradient\"]\n                         and current[\"target_gradient\"] == before[\"target_gradient\"],\n                         \"SGD preserves both complete gradient objects\")\n                for key in (\"tensor_impl\", \"storage_impl\", \"tensor_data_ptr\", \"storage_data_ptr\"):\n                    pin.need(current[\"target\"][\"identity\"][key] == before[\"target\"][\"identity\"][key],\n                             \"SGD preserves each complete retained-parameter physical identity\")\n                for key in (\"shape\", \"strides\", \"offset\", \"numel\", \"storage_bytes\"):\n                    pin.need(current[\"target\"][\"snapshot\"][key] == before[\"target\"][\"snapshot\"][key],\n                             \"SGD preserves all retained-parameter geometry and storage extent\")\n            result[\"optimizer_step_had_gradient\"] = before[\"target_gradient\"] is not None\n        elif action in (\"zero-none\", \"zero-inplace\"):\n            pin.need(optimizer is not None and sample[\"retained\"], \"only the actual retained-target optimizer\")\n            to_none = action == \"zero-none\"\n            optimizer.zero_grad(set_to_none=to_none)\n            current = state()\n            pin.need(current[\"leaf\"] == before[\"leaf\"] and current[\"target\"] == before[\"target\"]\n                     and current[\"consumer\"] == before[\"consumer\"]\n                     and current[\"leaf_gradient\"] == before[\"leaf_gradient\"],\n                     \"optimizer zero_grad modifies only the retained target gradient\")\n            if to_none:\n                pin.need(current[\"target_gradient\"] is None, \"actual zero_grad(None) clears only the retained target binding\")\n            elif before[\"target_gradient\"] is None:\n                pin.need(current == before, \"actual zero_grad(False) with no gradient is an exact no-op\")\n            else:\n                a, b = before[\"target_gradient\"], current[\"target_gradient\"]\n                pin.need(b is not None and b[\"snapshot\"][\"version\"] == a[\"snapshot\"][\"version\"] + 1,\n                         \"actual zero_grad(False) mutates the existing retained gradient Version\")\n                for key in (\"tensor_impl\", \"storage_impl\", \"tensor_data_ptr\", \"storage_data_ptr\"):\n                    pin.need(a[\"identity\"][key] == b[\"identity\"][key], \"zero_grad(False) keeps the actual retained gradient object\")\n            result[\"zero_grad_set_to_none\"] = to_none\n",
+      1
+    ],
+    [
+      "                returned = target.backward(seed, retain_graph=index < 2)\n",
+      "                returned = backward_target.backward(seed, retain_graph=True)\n",
+      1
+    ],
+    [
+      "                result.update(native_status=0, retain_graph=index < 2)\n",
+      "                result.update(native_status=0, retain_graph=True)\n",
+      1
+    ],
+    [
+      "            pin.need(not sample[\"retained\"] and result[\"before\"] == result[\"after\"],\n                     \"these fixed single-path error observations have no partial gradient side effect\")\n",
+      "            pin.need(result[\"before\"] == result[\"after\"],\n                     \"complete parent/target/consumer/gradient state unchanged by the actual refusal\")\n            if action.startswith(\"backward\"):\n                pin.need(sample[\"retained\"] and sample[\"consumer\"] and result[\"error_kind\"] == \"saved-version\",\n                         \"consumer rejects Saved target Version before reaching retained-target accumulation\")\n            else:\n                pin.need(action == \"optimizer-reject\" and not sample[\"retained\"]\n                         and result[\"error_kind\"] == \"optimizer-nonleaf\",\n                         \"separate actual unretained optimizer-constructor refusal\")\n",
+      1
+    ],
+    [
+      "        actual_forward_calls=1, actual_backward_calls=sum(action.startswith(\"backward\") for action in sample[\"actions\"]),\n",
+      "        actual_forward_calls=1 + int(sample[\"consumer\"]), actual_backward_calls=sum(action.startswith(\"backward\") for action in sample[\"actions\"]),\n        actual_optimizer_constructor_rejections=sum(action == \"optimizer-reject\" for action in sample[\"actions\"]),\n        optimizer_parameter=\"target\", all_successful_backward_retain_graph=True,\n        consumer_not_retained=consumer is None or not consumer.retains_grad,\n",
+      1
+    ],
+    [
+      "    target = leaf = constant = base = backing = constant_base = constant_backing = None\n",
+      "    target = consumer = backward_target = leaf = constant = base = backing = constant_base = constant_backing = None\n    seed_bases.clear(); seed_backings.clear()\n",
+      1
+    ],
+    [
+      "\"heptatorch.unified3131-sgd-saved.\"",
+      "\"heptatorch.f64-retained-optimizer.\"",
+      1
+    ],
+    [
+      "fixed[\"cases\"] == 56",
+      "fixed[\"cases\"] == 96",
+      1
+    ],
+    [
+      "fixed[\"calls\"] == 224",
+      "fixed[\"calls\"] == 320",
+      1
+    ],
+    [
+      "cases=56, events=224, forward_calls=56, backward_calls=144, error_events=32,",
+      "cases=96, events=320, forward_calls=112, backward_calls=160, error_events=32,",
+      1
+    ],
+    [
+      "edits = [\n",
+      "edits = [\n    (\"        lock_path.parent.mkdir(parents=True, exist_ok=True)\\n        lock = lock_path.open(\\\"a+b\\\")\\n        fcntl.flock(lock, fcntl.LOCK_EX)\\n\", \"        import stat\\n        mandatory_lock = Path(\\\"/tmp/HeptaTorch-common2764-root-20261216/HeptaTorch/build/strict-oracle.lock\\\")\\n        original_lock, mandatory = lock_path.lstat(), mandatory_lock.lstat()\\n        pin.need(not lock_path.is_symlink() and not mandatory_lock.is_symlink()\\n                 and stat.S_ISREG(original_lock.st_mode) and stat.S_ISREG(mandatory.st_mode)\\n                 and (original_lock.st_dev, original_lock.st_ino) == (mandatory.st_dev, mandatory.st_ino),\\n                 \\\"same existing mandatory shared Oracle lock; no new private file\\\")\\n        lock = os.fdopen(os.open(lock_path, os.O_RDWR | os.O_NOFOLLOW), \\\"r+b\\\")\\n        actual_lock = os.fstat(lock.fileno())\\n        pin.need((actual_lock.st_dev, actual_lock.st_ino) == (mandatory.st_dev, mandatory.st_ino),\\n                 \\\"same actual lock inode after no-follow open\\\")\\n        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)\\n\", 1),\n",
+      1
+    ],
+    [
+      "entire_original_source_inverse=True, original_process_library_lock_and_EOF_predicates_unchanged=True,",
+      "entire_original_source_inverse=True, original_process_loaded_library_and_EOF_predicates_unchanged=True,\n    original_lock_full_source_inverse=True, explicit_nonblocking_existing_shared_lock=True,",
+      1
+    ],
+    [
+      "    import gc, struct\n",
+      "    import gc, struct\n    _warning_sources_before = _WARNING_SOURCES()\n",
+      1
+    ],
+    [
+      "                returned = backward_target.backward(seed, retain_graph=True)\n",
+      "                with _WARNING_CONTEXT(result, sample):\n                    returned = backward_target.backward(seed, retain_graph=True)\n",
+      1
+    ],
+    [
+      "        result[\"after\"] = state()\n",
+      "        result[\"after\"] = state()\n        _WARNING_EVENT(result, sample)\n",
+      1
+    ],
+    [
+      "    return observation\n",
+      "    _WARNING_ROW(sample, observation, _warning_sources_before)\n    return observation\n",
+      1
+    ]
+  ],
+  "whole_original_effective_inverse": true,
+  "whole_original_wrapper_unchanged": true,
+  "whole_original_numeric_snapshot_identity_and_release_checks_preserved": true,
+  "new_parameter_and_consumer_contract": true,
+  "nonblocking_existing_same_inode_shared_lock": true,
+  "counts": {
+    "cases": 96,
+    "events": 320,
+    "backward_calls": 160,
+    "saved_errors": 16,
+    "optimizer_rejections": 16,
+    "sgd_calls": 80,
+    "zero_none_calls": 32,
+    "zero_inplace_calls": 32,
+    "retained_cases": 80,
+    "consumer_cases": 16,
+    "special_cases": 16,
+    "forward_calls": 112
+  },
+  "actual_Torch_executed": false,
+  "native_executed": false
+}
