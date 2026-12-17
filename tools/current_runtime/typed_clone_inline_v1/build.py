@@ -97,19 +97,19 @@ def main():
         (out / "source-admission.json").write_bytes(admission_raw)
         composition = json.loads(admission_raw)
         need(composition["status"] == "PASS_COMPLETE_COMMON2757_INLINE_TYPED_CLONE_SOURCE_INVERSE"
-             and composition["functions"] == 2763 and composition["complete_parent_source_inverse"] is True,
+             and composition["functions"] == 2765 and composition["complete_parent_source_inverse"] is True,
              "entire combined production source inverse")
         processes.append(run([*flags, str(partitioner / "partition_portable.py"),
             "--runtime", str(out / "aggregate.hepta"), "--rng", str(partitioner / "rng03.hepta"),
-            "--owners", str(partitioner / "owners.hepta"), "--name", "typed-inline-clone2763-v1",
-            "--prefix", "hiatyped2763", "--output", str(out / "partition")],
+            "--owners", str(partitioner / "owners.hepta"), "--name", "typed-inline-clone2765-v1",
+            "--prefix", "hiatyped2765", "--output", str(out / "partition")],
             out / "processes/partition"))
         processes.append(run([*flags, str(builder), "--manifest", str(out / "partition/manifest.json"),
             "--source-root", str(out / "partition"), "--compiler", str(args.compiler.resolve()),
             "--linker", str(args.linker_image16.resolve()), "--output", str(out / "native")],
             out / "processes/cold-native", 1800))
         native = json.loads((out / "native/build.json").read_bytes())
-        need(native["status"] == "PASS_NATIVE_BUILD_ONLY" and native["functions"] == 2763
+        need(native["status"] == "PASS_NATIVE_BUILD_ONLY" and native["functions"] == 2765
              and native["source_sha256"] == composition["source"]["sha256"]
              and native["compiler_sha256"] == COMPILER and native["linker_sha256"] == LINKER
              and native["objects_reused"] is False and native["all_inputs_unchanged"] is True
@@ -128,8 +128,8 @@ def main():
         def record(path):
             return {"path": str(Path(path).resolve()), **pin(path)}
         report = {
-            "schema": "heptatorch.typed-inline-clone2763.build.v1",
-            "status": "PASS_COMPLETE_NATIVE_BUILD_ONLY", "functions": 2763,
+            "schema": "heptatorch.typed-inline-clone2765.build.v1",
+            "status": "PASS_COMPLETE_NATIVE_BUILD_ONLY", "functions": 2765,
             "parent": record(args.parent),
             "source": record(out / "aggregate.hepta"),
             "source_admission": record(out / "source-admission.json"),
@@ -147,7 +147,7 @@ def main():
         save(out / "build.json", report)
         print(json.dumps({key: report[key] for key in ("status", "functions", "source", "native")}))
     except BaseException:
-        save(out / "failure.json", {"status": "FAIL_INLINE_TYPED_CLONE2763_BUILD",
+        save(out / "failure.json", {"status": "FAIL_INLINE_TYPED_CLONE2765_BUILD",
                                    "traceback": traceback.format_exc(), "processes": processes})
         raise
 

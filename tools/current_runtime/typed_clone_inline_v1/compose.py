@@ -12,7 +12,7 @@ import re
 
 PARENT_SHA256 = "3683993a43f03bd068aac6f6fd7dbc2849f0a19e1e85b394204ddd7c1941ecd3"
 PARENT_FUNCTIONS = 2757
-FUNCTIONS = 2763
+FUNCTIONS = 2765
 FUNCTION = re.compile(r"^fn ([A-Za-z_][A-Za-z0-9_]*)\([^\n]*\n[\s\S]*?^end\n", re.M)
 CALL = re.compile(r'"function"\s*:\s*"([^"]+)"')
 SPECS = {
@@ -23,6 +23,9 @@ SPECS = {
         ('v11:u64 = const() {"value":64}', 'v11:u64 = const() {"value":4}')]),
     "typed_autograd217_gradient_valid": ("gradient_valid", [
         ('a46:bool = compare.gt(a4,a45)', 'a46:bool = compare.le(a4,a45)')]),
+    "typed_autograd217_shape_equal": ("shape_equal", [
+        ('a11:u64 = const() {"value":5}', 'a11:u64 = const() {"value":0}'),
+        ('a13:u64 = const() {"value":64}', 'a13:u64 = const() {"value":4}')]),
 }
 
 
@@ -135,7 +138,7 @@ def compose(parent):
     need(graph(successor) == graph(original), "same external dependencies and acyclic native calls")
     need(Path(parent).read_bytes() == raw, "whole parent unchanged after composition")
     report = dict(status="PASS_COMPLETE_COMMON2757_INLINE_TYPED_CLONE_SOURCE_INVERSE",
-        schema="heptatorch.typed-inline-clone2763.source.v1",
+        schema="heptatorch.typed-inline-clone2765.source.v1",
         parent=pin(raw), source=pin(combined), parent_functions=PARENT_FUNCTIONS, functions=FUNCTIONS,
         changed_functions=changes, added_functions=list(added),
         unchanged_parent_functions=PARENT_FUNCTIONS-len(SPECS),
