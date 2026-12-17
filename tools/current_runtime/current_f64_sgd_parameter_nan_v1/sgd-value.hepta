@@ -1,0 +1,27 @@
+fn f64sgd2971_value(parameter:u64,gradient:u64,alpha:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(parameter:u64,gradient:u64,alpha:u64)
+  magnitude_mask:u64 = const() {"value":9223372036854775807}
+  infinity:u64 = const() {"value":9218868437227405312}
+  parameter_magnitude:u64 = bit.and(parameter,magnitude_mask)
+  parameter_nan:bool = compare.gt(parameter_magnitude,infinity)
+  branch parameter_nan parameter_kind(parameter,gradient,alpha) previous(parameter,gradient,alpha)
+block parameter_kind(nan_parameter:u64,kind_gradient:u64,kind_alpha:u64)
+  quiet_mask:u64 = const() {"value":2251799813685248}
+  quiet_bit:u64 = bit.and(nan_parameter,quiet_mask)
+  zero:u64 = const() {"value":0}
+  signaling:bool = compare.eq(quiet_bit,zero)
+  branch signaling gradient_kind(nan_parameter,kind_gradient,kind_alpha) previous(nan_parameter,kind_gradient,kind_alpha)
+block gradient_kind(signaling_parameter:u64,checked_gradient:u64,checked_alpha:u64)
+  gradient_mask:u64 = const() {"value":9223372036854775807}
+  gradient_infinity:u64 = const() {"value":9218868437227405312}
+  gradient_magnitude:u64 = bit.and(checked_gradient,gradient_mask)
+  gradient_nan:bool = compare.gt(gradient_magnitude,gradient_infinity)
+  branch gradient_nan previous(signaling_parameter,checked_gradient,checked_alpha) quiet_parameter(signaling_parameter)
+block quiet_parameter(selected_parameter:u64)
+  parameter_quiet_mask:u64 = const() {"value":2251799813685248}
+  quiet_parameter_word:u64 = bit.or(selected_parameter,parameter_quiet_mask)
+  ret(quiet_parameter_word)
+block previous(previous_parameter:u64,previous_gradient:u64,previous_alpha:u64)
+  value:u64 = call(previous_parameter,previous_gradient,previous_alpha) {"function":"f64sgd3150_previous_value"}
+  ret(value)
+end
