@@ -1,0 +1,25 @@
+fn rankn_inplace_not_tensor(s:mutbuf,node:u64,action:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,node:u64,action:u64)
+  dtype:u64 = call(s,node) {"function":"tensor_dtype"}
+  zero:u64 = const() {"value":0}
+  one:u64 = const() {"value":1}
+  four:u64 = const() {"value":4}
+  five:u64 = const() {"value":5}
+  six:u64 = const() {"value":6}
+  f32:bool = compare.eq(dtype,zero)
+  f64:bool = compare.eq(dtype,four)
+  f16:bool = compare.eq(dtype,five)
+  bf16:bool = compare.eq(dtype,six)
+  wide:bool = bool.or(f32,f64)
+  narrow:bool = bool.or(f16,bf16)
+  floating:bool = bool.or(wide,narrow)
+  logical:bool = compare.eq(action,one)
+  selected:bool = bool.and(floating,logical)
+  branch selected floating_logical(s,node,action) original(s,node,action)
+block floating_logical(fl_s:mutbuf,fl_node:u64,fl_action:u64)
+  result:u64 = call(fl_s,fl_node,fl_action) {"function":"rankn_inplace_logical_float_tensor"}
+  ret(result)
+block original(or_s:mutbuf,or_node:u64,or_action:u64)
+  original_result:u64 = call(or_s,or_node,or_action) {"function":"rankn_inplace_logical_previous_tensor"}
+  ret(original_result)
+end
