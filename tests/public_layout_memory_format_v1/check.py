@@ -25,15 +25,15 @@ PINS = {
   },
   "tools/public_layout_memory_format_v1/serialization.py": {
     "bytes": 8583,
-    "sha256": "776e983ebcd278fe1edddff620bdf1e0d9f9d9a387b8d145e55ec7df0be474b9"
+    "sha256": "dbcb510896e335efd8a64db15ccce9030481122011b4194732d3ff1f7dedf06b"
   },
   "tools/public_layout_memory_format_v1/contract.json": {
     "bytes": 9334,
     "sha256": "024eff7f037e9da94cd29994658241637ed4b990d0563a192aeebea384314b9c"
   },
   "tools/public_layout_memory_format_v1/source-edits.json": {
-    "bytes": 346761,
-    "sha256": "bab64d57f5e4151459ba5f8f5861615952f4dab9c302822a9f37bf977d51346b"
+    "bytes": 357118,
+    "sha256": "a0ac7dc7d1674e49cf68319e81e6b6f3c25a93c9be36dd878f39149299a5fab0"
   },
   "tests/public_layout_memory_format_v1/host_adapter.py": {
     "bytes": 8153,
@@ -53,7 +53,7 @@ PINS = {
   },
   "tests/public_layout_memory_format_v1/capture.py": {
     "bytes": 20885,
-    "sha256": "bec03291114f81406302389f6811c007ae66b358c104a2c51970cbd9873a076f"
+    "sha256": "020ed67a7f9047dfec947d4b0d46f5ed22a8e8bf5b9b6e2f88cc4d10a1df6e5f"
   },
   "tests/public_layout_memory_format_v1/rows.py": {
     "bytes": 29005,
@@ -311,6 +311,35 @@ def case_labels(capture_raw, bridge_raw, request_indices):
         capture_executed=False, extension_or_native_or_Torch_executed=False)
 
 
+def self_binding_source(raw, contract):
+    """Admit the actual producer's whole initializer identity before expensive native work."""
+    tree = ast.parse(raw)
+    owners = [node for node in tree.body if isinstance(node, ast.FunctionDef) and node.name == "attach"]
+    need(len(owners) == 1, "one complete actual serialization attach implementation")
+    matches = [node for node in ast.walk(owners[0]) if isinstance(node, ast.keyword)
+               and node.arg == "upstream_self_binding_source"]
+    need(len(matches) == 1 and isinstance(matches[0].value, ast.Call)
+         and isinstance(matches[0].value.func, ast.Name) and matches[0].value.func.id == "dict"
+         and not matches[0].value.args,
+         "one complete literal producer source identity inside the actual attach function")
+    keywords = matches[0].value.keywords
+    need(len(keywords) == 5 and {node.arg for node in keywords} ==
+         {"repository", "commit", "path", "bytes", "sha256"}
+         and all(isinstance(node.value, ast.Constant) for node in keywords),
+         "all five producer identity fields are ordinary complete literals")
+    declared = {node.arg: ast.literal_eval(node.value) for node in keywords}
+    expected = dict(repository="pytorch/pytorch", commit=contract["wheel_git_commit"],
+                    path="torch/__init__.py",
+                    **{key: contract["required_official_members"]["torch/__init__.py"][key]
+                       for key in ("bytes", "sha256")})
+    need(declared == expected,
+         "the producer initializer commit and full byte identity match the actual admitted official wheel")
+    return dict(complete_producer_source=identity(raw), declared=declared,
+                complete_reference_contract_sha256=hashlib.sha256(
+                    canonical(contract).encode("utf-8")).hexdigest(),
+                runtime_reader_changed=False, native_or_Torch_executed=False)
+
+
 def workflow(get):
     original_path = ROOT / ".github/workflows/hia-layout-memory-format-value.yml"
     current_path = ROOT / ".github/workflows/hia-public-layout-memory-format.yml"
@@ -413,8 +442,8 @@ def check(upstream):
         old_path = row.get("original_path", row.get("path"))
         need(type(old_path) is str and row["current_path"] == path, "explicit whole parent/current source paths")
         inverses[path] = inverse(get(ROOT / old_path), raws[path], row)
-    need(sum(row["edits"] for row in inverses.values()) == ledger["counts"]["literal_edits"] == 26,
-         "all26 declared full-source inverse edits, including the bounded foreign metadata label")
+    need(sum(row["edits"] for row in inverses.values()) == ledger["counts"]["literal_edits"] == 27,
+         "all27 declared full-source inverse edits, including the bounded foreign metadata label and actual wheel source pin")
     for path, expected in ledger["additive_sources"].items():
         get(ROOT / path, expected)
     need(identity(raws["tools/public_layout_memory_format_v1/serialization.py"]) ==
@@ -472,6 +501,27 @@ def check(upstream):
     capture = loaded["capture"]
     for path, expected in capture.SOURCE_PINS.items():
         get(ROOT / path, expected)
+    contract = json.loads(get(ROOT / "tests/layout_memory_format_reference_v1/reference-contract.json",
+        capture.SOURCE_PINS["tests/layout_memory_format_reference_v1/reference-contract.json"]))
+    binding_raw = raws["tools/public_layout_memory_format_v1/serialization.py"]
+    binding_proof = self_binding_source(binding_raw, contract)
+    refused_binding_fields = []
+    for field, wrong in (("repository", "unrelated/repository"),
+                         ("commit", "31a77fc9c0a7c6fff15a1ff58c743f53b1a9d457"),
+                         ("path", "torch/serialization.py"), ("bytes", 133485),
+                         ("sha256", "0"*64)):
+        value = binding_proof["declared"][field]
+        before = (field+"="+repr(value)).replace("'", '"').encode("ascii")
+        after = (field+"="+repr(wrong)).replace("'", '"').encode("ascii")
+        need(binding_raw.count(before) == 1, "one exact actual identity field for each refusal control")
+        try:
+            self_binding_source(binding_raw.replace(before, after), contract)
+        except ValueError:
+            refused_binding_fields.append(field)
+        else:
+            need(False, "every mismatched initializer identity field must be refused")
+    need(len(refused_binding_fields) == 5, "all actual wheel identity fields have independent refusal controls")
+    binding_proof["refused_fields"] = refused_binding_fields
     case_label_proof = case_labels(raws["tests/public_layout_memory_format_v1/capture.py"],
         get(ROOT / "tools/public_dtype_bridge_v1/bridge.py",
             capture.SOURCE_PINS["tools/public_dtype_bridge_v1/bridge.py"]),
@@ -497,9 +547,9 @@ def check(upstream):
         complete_live_code_census=censuses, complete_original_observer_source=observer_proof,
         complete_fresh_parent_source=fresh_parent, complete_fresh_parent_driver_inverse=fresh_driver_inverse,
         original_reference_fresh_output_guard_unchanged=True,
-        complete_case_label_controls=case_label_proof,
+        complete_case_label_controls=case_label_proof, complete_initializer_binding=binding_proof,
         complete_input_only_population=population, current_pinned_files=len(PINS),
-        current_live_Python_modules=len(censuses), literal_inverse_edits=26,
+        current_live_Python_modules=len(censuses), literal_inverse_edits=27,
         original_dtype_gates_replaced=False, HIA_or_Torch_executed=False,
         actual_C_extension_compiled_or_loaded=False, metadata_qualification_transferred=False,
         factory_candidate_credit=0, public_acceptance_promoted=False, inputs=inputs)

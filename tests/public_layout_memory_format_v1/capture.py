@@ -53,7 +53,7 @@ SOURCE_PINS = {
   },
   "tools/public_layout_memory_format_v1/serialization.py": {
     "bytes": 8583,
-    "sha256": "776e983ebcd278fe1edddff620bdf1e0d9f9d9a387b8d145e55ec7df0be474b9"
+    "sha256": "dbcb510896e335efd8a64db15ccce9030481122011b4194732d3ff1f7dedf06b"
   },
   "tests/public_layout_memory_format_v1/cases.py": {
     "bytes": 2825,

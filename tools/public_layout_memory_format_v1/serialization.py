@@ -123,7 +123,7 @@ def attach(namespace, *, upstream_source, upstream_identity):
         actual_Torch_module_executed=False,
         per_context_cache=True, public_torch_self_binding_preserved=True,
         upstream_self_binding_source=dict(repository="pytorch/pytorch",
-            commit="31a77fc9c0a7c6fff15a1ff58c743f53b1a9d457",
+            commit="d0f2af8b66b20da4baa50644c0cd3f887a2eae2e",
             path="torch/__init__.py", bytes=133486,
             sha256="7ed81103f3d256de131b886e67be458b3205784e3b4af9c495041282391e19db"),
         actual_global_registration_performed_here=False)

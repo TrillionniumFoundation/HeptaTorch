@@ -1,0 +1,9 @@
+# Actual layout initializer identity failure and repair
+
+Run [49957639742](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/49957639742) remains **FAIL**. Its full unfiltered log and all 232 JSON records are retained here. The fresh producer completed the required bounded object capture; the independent reader stopped at the initializer source identity before complete row/trace qualification.
+
+The source declared PyTorch commit `31a77fc9c0a7c6fff15a1ff58c743f53b1a9d457`, while the admitted actual official wheel contract requires `d0f2af8b66b20da4baa50644c0cd3f887a2eae2e`. Root fetched both complete official `torch/__init__.py` files: both are 133,486 bytes, SHA-256 `7ed81103f3d256de131b886e67be458b3205784e3b4af9c495041282391e19db`, with the same actual top-level self import at line 2655. Equal file bytes do not make different commit labels interchangeable.
+
+The producer now records the actual wheel commit. The original runtime reader, all source-byte predicates, all original 7,043 reference rows, 6,773 object requests, every serialization and lifetime check, HIA source and resource limit remain unchanged. The source gate now validates all five literal initializer identity fields and refuses each independently changed field before native work. Root verified all 26 current source pins, all five whole receiving-file inverses and all 27 edits. The workflow preserves 34 current steps and all 30 unchanged original execution steps.
+
+This commit is source repair and failure custody. The new source-gate controls and full native route still require their new actual run. Artifact upload success never qualifies this failed run. Root read the complete log/API/source records but did not download or decode the retained 1.53 GB ZIP. Public acceptance remains HOLD (0/2,590 native declarations; 0/688 derivatives; 0/17 subsystems).
