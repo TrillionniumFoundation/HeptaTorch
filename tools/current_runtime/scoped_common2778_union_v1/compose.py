@@ -11,7 +11,7 @@ import tempfile
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 HEADER = b"hia-asm.v1 hepta.hia.program.v8 heptatorch_runtime\n"
-LEDGER = {"bytes":1339928,"sha256":"27e1ba18b75dbc3c5dd13ada8d5b3b293751acc962f1c9455b7bbc28a1a30b89"}
+LEDGER = {"bytes":1339928,"sha256":"ddbea7c58373bfec3eb6bd401cce1b71cc0dbc5f3394c7d812e7572db00a0170"}
 PATCHES = {"bytes":122617,"sha256":"c39c70a63ba7550e2dffe0ddc1296a47e4f4773c69a5acbc543c69629f7f1930"}
 MAIN = {"bytes":9123451,"sha256":"c29ae1b2d817800d2ee8c29bdff5ddc31b60af9ae04fdc9e7e81fcb51f9818fd"}
 DONOR = {"bytes":7744000,"sha256":"b6543b6043f44b97b71e84083157fb29efaece0cbc5125161828adf0442ff304"}

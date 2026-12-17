@@ -12,23 +12,23 @@
     },
     {
       "path": "tools/current_runtime/scoped_common2778_union_v1/source-edits.json",
-      "blob": "d65ae047caa490b720da4e1ddbd8102b77ac1516",
+      "blob": "170c664a15d7d01b58245d47d6b174ac4f83a68b",
       "bytes": 1339928,
-      "sha256": "27e1ba18b75dbc3c5dd13ada8d5b3b293751acc962f1c9455b7bbc28a1a30b89",
+      "sha256": "ddbea7c58373bfec3eb6bd401cce1b71cc0dbc5f3394c7d812e7572db00a0170",
       "full_readback_equal": true
     },
     {
       "path": "tools/current_runtime/scoped_common2778_union_v1/compose.py",
-      "blob": "e41ee6f34e1ce17393412180519f81388e976e8b",
+      "blob": "c4233a34dd712551a49f04b86203c7a5118f73fd",
       "bytes": 39301,
-      "sha256": "59d8699463187dabf707f623a8f3fc62b627d7eb55eaed511e84c2320f4dac9d",
+      "sha256": "0a4ee524825176f4f08229181989be093e8ac4346efe75d944410d600edd178f",
       "full_readback_equal": true
     },
     {
       "path": "tools/current_runtime/scoped_common2778_union_v1/constructor-edits.json",
-      "blob": "a993995992e42a9f85ab4874600e0b2a502ab7c0",
+      "blob": "fc5f6aa439e9da92f4bd17cc46a85bccc88733e6",
       "bytes": 70961,
-      "sha256": "8e7734791b51614bdce17bac732646f82a2d83180e6e44a6d5627f6299b8697e",
+      "sha256": "2ea3fa0ca950c97396f4ae24459c14d2d9db631ceb3a828245853a135b2ac4fe",
       "full_readback_equal": true
     }
   ],
@@ -109,9 +109,9 @@
     "sha256": "436978ded457ce7337d00345d5732a27fe95109508d5b19c89e7e5fc8593fdbd"
   },
   "partition_model": {
-    "source": "\nfunction partitionSource(source,rng,owners,prefix,identity) {\n  function need(v,why){if(!v)throw Error(why);}\n  const pattern=/^fn ([A-Za-z_][A-Za-z0-9_]*)\\([^\\n]* entry\\([^)]+\\)\\n[\\s\\S]*?^end\\n/gm;\n  const core=Object.fromEntries([...source.matchAll(pattern)].map(m=>[m[1],m[0]]));\n  need(\"hia-asm.v1 hepta.hia.program.v8 heptatorch_runtime\\n\"+Object.values(core).join(\"\")===source,\"whole aggregate partition coverage\");\n  const support=Object.fromEntries([...rng.matchAll(pattern)].map(m=>[m[1],m[0]]));\n  const external=new Set(rng.match(/^exports\\(([^)]+)\\)$/m)[1].split(\",\"));\n  const callees=b=>[...b.matchAll(/\\{\"function\"\\s*:\\s*\"([A-Za-z_][A-Za-z_0-9]*)\"\\}/g)].map(m=>m[1]);\n  const ordered=[],done=new Set,active=new Set;\n  function visit(name){if(external.has(name))return;need(core[name]&&!active.has(name),\"missing or cyclic function \"+name);if(done.has(name))return;active.add(name);for(const called of [...new Set(callees(core[name]))].sort())visit(called);active.delete(name);done.add(name);ordered.push(name);}\n  for(const n of Object.keys(core))visit(n);\n  const groups=[];let group=[],instructions=0,blocks=0;\n  const counters=body=>({instructions:(body.match(/ = /g)||[]).length,blocks:(body.match(/^block /gm)||[]).length});\n  for(const name of ordered){const row=counters(core[name]);if(group.length&&(instructions+row.instructions>3600||blocks+row.blocks>1000||group.length>=65)){groups.push(group);group=[];instructions=0;blocks=0;}group.push(name);instructions+=row.instructions;blocks+=row.blocks;}\n  if(group.length)groups.push(group);\n  const units=[{name:\"rng03\",body:rng}];\n  for(let i=0;i<groups.length;i++){const names=groups[i],calls=new Set(names.flatMap(n=>callees(core[n]))),imports=[...calls].filter(n=>!names.includes(n)).sort(),declarations=imports.map(n=>{const body=external.has(n)?support[n]:core[n];need(body,\"known complete external definition\");return body.split(\"\\n\")[0].replace(/ entry\\(\\w+\\)$/,\" external()\")+\"\\n\";});const name=prefix+\"_\"+String(i).padStart(2,\"0\"),body=\"hia-asm.v1 hepta.hia.program.v8 \"+name+\"\\nexports(\"+names.join(\",\")+\")\\n\"+declarations.join(\"\")+names.map(n=>core[n]).join(\"\");units.push({name,body,definitions:names,imports});}\n  units.push({name:\"owners\",body:owners});\n  const records=units.map(u=>({name:u.name,source:identity(u.body),definitions:u.definitions||[...u.body.matchAll(pattern)].map(x=>x[1]),imports:u.imports||[...u.body.matchAll(/^fn (\\w+)\\([^\\n]* external\\(\\)$/gm)].map(x=>x[1]),...counters(u.body)}));\n  need(records.length<=64,\"original object limit\");\n  need(records.every(r=>r.source.bytes<=1048576&&r.blocks<=2560&&r.instructions<=8192&&r.definitions.length+r.imports.length<=256),\"original complete unit limits\");\n  return {units,report:{source:identity(source),functions:Object.keys(core).length,units:records,total_units:records.length,maximum_core_functions:Math.max(...records.slice(1,-1).map(x=>x.definitions.length)),maximum_core_blocks:Math.max(...records.slice(1,-1).map(x=>x.blocks)),maximum_core_instructions:Math.max(...records.slice(1,-1).map(x=>x.instructions)),original_group_limits:{instructions:3600,blocks:1000,functions:65},native_executed:false}};\n}\nreturn {partitionSource};\n",
-    "bytes": 3190,
-    "sha256": "bd5e3559c0ad597c13792ac168f62dd755fc66f9ffcaa5ac947ffa84557d0703"
+    "source": "\nfunction partitionSource(source,rng,owners,prefix,identity) {\n  function need(v,why){if(!v)throw Error(why);}\n  const pattern=/^fn ([A-Za-z_][A-Za-z0-9_]*)\\([^\\n]* entry\\([^)]+\\)\\n[\\s\\S]*?^end\\n/gm;\n  const core=Object.fromEntries([...source.matchAll(pattern)].map(m=>[m[1],m[0]]));\n  need(\"hia-asm.v1 hepta.hia.program.v8 heptatorch_runtime\\n\"+Object.values(core).join(\"\")===source,\"whole aggregate partition coverage\");\n  const support=Object.fromEntries([...rng.matchAll(pattern)].map(m=>[m[1],m[0]]));\n  const external=new Set(rng.match(/^exports\\(([^)]+)\\)$/m)[1].split(\",\"));\n  const callees=b=>[...b.matchAll(/\\{\"function\"\\s*:\\s*\"([A-Za-z_][A-Za-z_0-9]*)\"\\}/g)].map(m=>m[1]);\n  const ordered=[],done=new Set,active=new Set;\n  function visit(name){if(external.has(name))return;need(core[name]&&!active.has(name),\"missing or cyclic function \"+name);if(done.has(name))return;active.add(name);for(const called of [...new Set(callees(core[name]))].sort())visit(called);active.delete(name);done.add(name);ordered.push(name);}\n  for(const n of Object.keys(core))visit(n);\n  const groups=[];let group=[],instructions=0,blocks=0;\n  const counters=body=>({instructions:(body.match(/ = /g)||[]).length,blocks:(body.match(/^block /gm)||[]).length});\n  for(const name of ordered){const row=counters(core[name]);if(group.length&&(instructions+row.instructions>3600||blocks+row.blocks>1000||group.length>=65)){groups.push(group);group=[];instructions=0;blocks=0;}group.push(name);instructions+=row.instructions;blocks+=row.blocks;}\n  if(group.length)groups.push(group);\n  const units=[{name:\"rng03\",body:rng}];\n  for(let i=0;i<groups.length;i++){const names=groups[i],calls=new Set(names.flatMap(n=>callees(core[n]))),imports=[...calls].filter(n=>!names.includes(n)).sort(),declarations=imports.map(n=>{const body=external.has(n)?support[n]:core[n];need(body,\"known complete external definition\");return body.split(\"\\n\")[0].replace(/ entry\\(\\w+\\)$/,\" external()\")+\"\\n\";});const name=prefix+\"_\"+String(i).padStart(2,\"0\"),body=\"hia-asm.v1 hepta.hia.program.v8 \"+name+\"\\nexports(\"+names.join(\",\")+\")\\n\"+declarations.join(\"\")+names.map(n=>core[n]).join(\"\");units.push({name,body,definitions:names,imports});}\n  units.push({name:\"owners\",body:owners});\n  const records=units.map(u=>({name:u.name,source:identity(u.body),definitions:u.definitions||[...u.body.matchAll(pattern)].map(x=>x[1]),imports:(u.imports||[...u.body.matchAll(/^fn (\\w+)\\([^\\n]* external\\(\\)$/gm)].map(x=>x[1])).sort(),...counters(u.body)}));\n  need(records.length<=64,\"original object limit\");\n  need(records.every(r=>r.source.bytes<=1048576&&r.blocks<=2560&&r.instructions<=8192&&r.definitions.length+r.imports.length<=256),\"original complete unit limits\");\n  return {units,report:{source:identity(source),functions:Object.keys(core).length,units:records,total_units:records.length,maximum_core_functions:Math.max(...records.slice(1,-1).map(x=>x.definitions.length)),maximum_core_blocks:Math.max(...records.slice(1,-1).map(x=>x.blocks)),maximum_core_instructions:Math.max(...records.slice(1,-1).map(x=>x.instructions)),original_group_limits:{instructions:3600,blocks:1000,functions:65},native_executed:false}};\n}\nreturn {partitionSource};\n",
+    "bytes": 3199,
+    "sha256": "1cb28759978a5196fc7e75636715bd292070f478e535dddb9539a35930030162"
   },
   "source_results": {
     "schema": "heptatorch.scoped-common2778-union.source-draft.v1",
@@ -18485,18 +18485,18 @@
             "cg_reply",
             "cg_size",
             "cg_validate",
-            "getr",
-            "init_state",
             "clone_state",
-            "object_size",
-            "state_header",
-            "getw",
-            "so_uget",
             "entry",
+            "frame_valid",
+            "getr",
+            "getw",
+            "init_state",
             "native_targeted_grad_commit_error",
             "native_targeted_grad_error_clear_reply",
-            "frame_valid",
-            "reply_error"
+            "object_size",
+            "reply_error",
+            "so_uget",
+            "state_header"
           ],
           "instructions": 217,
           "blocks": 67
@@ -25081,18 +25081,18 @@
             "cg_reply",
             "cg_size",
             "cg_validate",
-            "getr",
-            "init_state",
             "clone_state",
-            "object_size",
-            "state_header",
-            "getw",
-            "so_uget",
             "entry",
+            "frame_valid",
+            "getr",
+            "getw",
+            "init_state",
             "native_targeted_grad_commit_error",
             "native_targeted_grad_error_clear_reply",
-            "frame_valid",
-            "reply_error"
+            "object_size",
+            "reply_error",
+            "so_uget",
+            "state_header"
           ],
           "instructions": 217,
           "blocks": 67
@@ -25664,5 +25664,84 @@
     "unchanged_hosted_source_constructor_and_all_model_sources": true,
     "original_candidate_reconstructed_again_in_JS": false,
     "actual_source_gate_execution": "pending Actions"
+  },
+  "source_partition_support_import_order_correction": {
+    "original_failed_run": 50034460417,
+    "original_failed_head": "11750041675762456cca53902fa9b058d579d64b",
+    "reason": "The original Python source checker sorts each unit import-name record. The independent model now applies the same declared schema to the unchanged support units.",
+    "original_model": {
+      "bytes": 3190,
+      "sha256": "bd5e3559c0ad597c13792ac168f62dd755fc66f9ffcaa5ac947ffa84557d0703"
+    },
+    "current_model": {
+      "bytes": 3199,
+      "sha256": "1cb28759978a5196fc7e75636715bd292070f478e535dddb9539a35930030162"
+    },
+    "whole_module_bytes_changed": false,
+    "source_HIA_changed": false,
+    "each_complete_original_and_current_report_diff": [
+      {
+        "path": ".units[52].imports[7]",
+        "old": "getr",
+        "current": "clone_state"
+      },
+      {
+        "path": ".units[52].imports[8]",
+        "old": "init_state",
+        "current": "entry"
+      },
+      {
+        "path": ".units[52].imports[9]",
+        "old": "clone_state",
+        "current": "frame_valid"
+      },
+      {
+        "path": ".units[52].imports[10]",
+        "old": "object_size",
+        "current": "getr"
+      },
+      {
+        "path": ".units[52].imports[11]",
+        "old": "state_header",
+        "current": "getw"
+      },
+      {
+        "path": ".units[52].imports[12]",
+        "old": "getw",
+        "current": "init_state"
+      },
+      {
+        "path": ".units[52].imports[13]",
+        "old": "so_uget",
+        "current": "native_targeted_grad_commit_error"
+      },
+      {
+        "path": ".units[52].imports[14]",
+        "old": "entry",
+        "current": "native_targeted_grad_error_clear_reply"
+      },
+      {
+        "path": ".units[52].imports[15]",
+        "old": "native_targeted_grad_commit_error",
+        "current": "object_size"
+      },
+      {
+        "path": ".units[52].imports[16]",
+        "old": "native_targeted_grad_error_clear_reply",
+        "current": "reply_error"
+      },
+      {
+        "path": ".units[52].imports[17]",
+        "old": "frame_valid",
+        "current": "so_uget"
+      },
+      {
+        "path": ".units[52].imports[18]",
+        "old": "reply_error",
+        "current": "state_header"
+      }
+    ],
+    "strict_original_Python_partition_source_and_check_sources_bodies_unchanged": true,
+    "actual_corrected_Python_gate_executed": false
   }
 }
