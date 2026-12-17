@@ -1,5 +1,5 @@
-name: "Check the complete inactive short32 relink source and original qualification predicates"
-run-name: "inactive short32 relink complete source gate / ${{ github.ref_name }} / ${{ github.sha }}"
+name: "Check the complete locked short32 relink source and original qualification predicates"
+run-name: "locked short32 relink complete source gate / ${{ github.ref_name }} / ${{ github.sha }}"
 on:
   push:
     branches:
@@ -1633,8 +1633,8 @@ jobs:
               "sha256": "952c6af76df34310c79a55520a3eed822572cb0f20c250a6a8c3bb4731c40d7d"
             },
             "tools/explicit2492_short32_relink_v1/README.md": {
-              "bytes": 8452,
-              "sha256": "b9bdfe40e6e2b98604eeff2090dcac3f8f6cfc0db6b94f03e22ac90b93fdc877"
+              "bytes": 10148,
+              "sha256": "17571952762e6eae6fcf910c105ab9a01bc73fabf10d23955ef1b82319aa2518"
             },
             "tools/explicit2492_short32_relink_v1/receive.py": {
               "bytes": 26568,
@@ -1653,12 +1653,12 @@ jobs:
               "sha256": "601969e369f367119138abf369c2eef5da1bb184dcfed8535358a4cc2f367cae"
             },
             "tools/explicit2492_short32_relink_v1/source-contract.json": {
-              "bytes": 59567,
-              "sha256": "5d2003d23aa7681d1ebdefde8f47a6890cde8032b1fbd96a7e167239c595f35c"
+              "bytes": 88735,
+              "sha256": "e873e8fbcc74daf94ab79051779284f1631fbd2b408def9f5b12c2e259712094"
             },
             "tools/explicit2492_short32_relink_v1/source-edits.json": {
-              "bytes": 76961,
-              "sha256": "7fafbcc578dc0a6a99502e9263b88cad2b1bc245ea085a262836855c00f16e28"
+              "bytes": 76962,
+              "sha256": "09b35c377ca412ffc51577ce382ee637472ab920577c78ed84edd3da4cdf8d88"
             },
             "tools/scoped_boundary_failure_recovery_v1/recover.py": {
               "bytes": 27161,
@@ -1711,7 +1711,7 @@ jobs:
               expected_literal_pins=len(pins),complete_original_workflow_maps=13,
               complete_original_workflow_occurrences=484,original_distinct_pins=402,
               Python_syntax_only=True,native_executed=False,compiler_executed=False,Torch_executed=False,
-              activation=False,public_qualification="HOLD")
+              activation=True,public_qualification="HOLD")
           try:
               assert len(pins)==444
               for name,wanted in pins.items():
@@ -1719,7 +1719,7 @@ jobs:
                   assert not path.is_absolute() and str(path)==name and ".." not in path.parts,name
                   before[name]=retain(path,wanted)
               contract=json.loads(Path("tools/explicit2492_short32_relink_v1/source-contract.json").read_bytes())
-              assert contract["activation"] is False and contract["complete_actual_discovery_lock"] is None
+              assert contract["activation"] is True and type(contract["complete_actual_discovery_lock"]) is dict
               original=Path(".github/workflows/hia-scoped-main2817-source.yml").read_bytes()
               current=Path(".github/workflows/hia-explicit2492-short32-relink-source.yml").read_bytes()
               ledger_raw=Path("tools/explicit2492_short32_relink_v1/workflow-edits.json").read_bytes()
@@ -1732,7 +1732,7 @@ jobs:
               for name in (".github/workflows/hia-explicit2492-short32-relink-source.yml","tools/explicit2492_short32_relink_v1/workflow-edits.json"):
                   before[name]=retain(Path(name),identity(Path(name).read_bytes()))
               proof.update(status="PASS_COMPLETE_SHORT32_SOURCE_PINS_AND_WHOLE_WORKFLOW_INVERSE",
-                  complete_literal_pins=len(pins),complete_saved_files=len(before),activation=False)
+                  complete_literal_pins=len(pins),complete_saved_files=len(before),activation=True)
           except BaseException:
               proof["error"]=traceback.format_exc()
               raise
@@ -1742,7 +1742,7 @@ jobs:
               print(json.dumps({key:proof[key] for key in ("status","expected_literal_pins","activation","native_executed","public_qualification")},sort_keys=True),flush=True)
           PY
       -
-        name: "Run only the complete inactive source gate"
+        name: "Run only the complete source gate with the actual discovery lock"
         id: "source"
         timeout-minutes: 20
         run: |
@@ -1801,10 +1801,11 @@ jobs:
               gate=json.loads((root/"source-check.json").read_bytes())
               assert gate["schema"]=="heptatorch.explicit2492.short32-relink-source.v1"
               assert gate["status"]=="PASS_COMPLETE_SHORT32_RELINK_SOURCE_ONLY"
-              assert gate["contract"]["activation"] is False and gate["contract"]["complete_actual_discovery_lock"] is None
-              assert gate["source_controls"]["inactive_gate_checked"] is True
+              assert gate["contract"]==json.loads(Path("tools/explicit2492_short32_relink_v1/source-contract.json").read_bytes())
+              assert gate["contract"]["activation"] is True and type(gate["contract"]["complete_actual_discovery_lock"]) is dict
+              assert gate["source_controls"]["inactive_gate_checked"] is False
               assert gate["native_executed"] is gate["compiler_executed"] is gate["Torch_executed"] is False
-              assert gate["actual_new_tool_locked"] is False and gate["runtime_qualified"] is False
+              assert gate["actual_new_tool_locked"] is True and gate["runtime_qualified"] is False
               assert gate["experimental_application_qualified"] is gate["old_qualification_transferred"] is False
               assert gate["original_failed_run_remains"]=="failure" and gate["public_qualification"]=="HOLD"
               assert gate["original_complete_source_guard"]["status"]=="PASS_COMPLETE_EXPLICIT2492_RUNTIME_SOURCE_ONLY"
@@ -1844,7 +1845,7 @@ jobs:
               complete_fixed_inputs_physically_unchanged=True,complete_fixed_inputs_after=after,
               complete_source_gate_inputs_saved=gate_inputs,extra_source_snapshot_stage="after_complete_source_gate",
               complete_retained_files=files,complete_retained_bytes=sum(x["identity"]["bytes"] for x in files.values()),
-              actual_python_source_gate_passed=qualified,activation=False,actual_discovery_lock=None,
+              actual_python_source_gate_passed=qualified,activation=True,actual_discovery_lock=gate["contract"]["complete_actual_discovery_lock"] if qualified else None,
               compiler_executed=False,native_executed=False,Torch_executed=False,
               original_failed_run_remains="failure",runtime_qualified=False,public_qualification="HOLD",
               github_run_id=os.environ["GITHUB_RUN_ID"],github_run_attempt=os.environ["GITHUB_RUN_ATTEMPT"],github_sha=os.environ["GITHUB_SHA"])
@@ -1855,7 +1856,7 @@ jobs:
                   for chunk in binary_chunks(name,path.read_bytes(),"complete_original_short32_source_gate_evidence"):
                       print(json.dumps(chunk,sort_keys=True),flush=True)
           print(json.dumps({key:report[key] for key in ("status","source_step_outcome","missing","actual_python_source_gate_passed","activation","native_executed","public_qualification")},sort_keys=True),flush=True)
-          assert qualified, "complete actual inactive source gate did not pass; every available full file remains retained"
+          assert qualified, "complete actual source gate with the locked tool did not pass; every available full file remains retained"
           PY
       -
         name: "Upload every original input and full isolated source proof"
@@ -1901,5 +1902,5 @@ jobs:
           assert os.environ[chosen+"_OUTCOME"] == "success", "no finalized complete report artifact"
           artifact_id,digest = [os.environ[chosen+suffix] for suffix in ("_ID","_DIGEST")]
           assert artifact_id.isdecimal() and re.fullmatch("[0-9a-f]{64}",digest)
-          print(json.dumps({"status":"SHORT32_INACTIVE_SOURCE_UPLOAD_FINALIZED","artifact_id":int(artifact_id),"sha256":digest,"native_qualification_claimed":False},sort_keys=True))
+          print(json.dumps({"status":"SHORT32_LOCKED_SOURCE_UPLOAD_FINALIZED","artifact_id":int(artifact_id),"sha256":digest,"native_qualification_claimed":False},sort_keys=True))
           PY
