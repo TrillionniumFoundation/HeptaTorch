@@ -19,3 +19,5 @@ A Torch subprocess that returns normally supplies the expected boundary value. A
 ## Evidence
 
 The active signed arithmetic has a fixed SHA-256 in `compose.py`. The complete build binder reconstructs the source, verifies every current build object and process through the unchanged application reader, and observes the current ELF identity. It does not transfer the earlier unsigned variant's build hashes or numerical acceptance.
+
+The pinned upstream arithmetic sources are [Math.h](https://github.com/pytorch/pytorch/blob/d0f2af8b66b20da4baa50644c0cd3f887a2eae2e/aten/src/ATen/native/Math.h) and [BinaryOpsKernel.cpp](https://github.com/pytorch/pytorch/blob/d0f2af8b66b20da4baa50644c0cd3f887a2eae2e/aten/src/ATen/native/cpu/BinaryOpsKernel.cpp). The boundary evidence qualifies actual returned values from the fixed build; it does not turn C++ signed-overflow behavior into a general mathematical contract.
