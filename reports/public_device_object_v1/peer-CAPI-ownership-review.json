@@ -1,0 +1,102 @@
+{
+  "schema": "heptatorch.public-device-object.CAPI-ownership-peer-review.v1",
+  "status": "NO_CONCRETE_BLOCKER_IN_BOUNDED_SOURCE_OWNERSHIP_REVIEW",
+  "source": {
+    "blob": "0d0ed59f6908aff3326c762c1246154a513ca3a7",
+    "bytes": 21857,
+    "sha256": "441ffede4cb4a6293d34b75921d849e4399623ac6ec5357c18ed320d5d313f82"
+  },
+  "checkpoint": {
+    "blob": "e07f5a0b4098f846b63c4033834d27520aca11ec",
+    "bytes": 93184,
+    "sha256": "6e2b5110fad8adf2c583542a9b25b7a19475edb4d22713e1fdb31212d85e032f"
+  },
+  "full_source_read": true,
+  "scope": [
+    "static CPython3.12 type and main-interpreter boundary",
+    "per-instance context and backend ownership",
+    "activation result and reentrancy",
+    "no-active and closed-context failures",
+    "partial context construction and exception propagation",
+    "documented GC traversal/clear/free ordering"
+  ],
+  "conclusions": [
+    {
+      "functions": [
+        "device_new",
+        "device_traverse",
+        "device_clear",
+        "device_dealloc"
+      ],
+      "finding": "Each instance owns a strong reference to its exact context. device_new takes that reference before arbitrary constructor callbacks, so a reentrant activation change does not redirect the new object's owner. Allocation uses PyObject_GC_New, initializes context/descriptor before Track, and deallocation untracks before clearing then calls GC_Del."
+    },
+    {
+      "functions": [
+        "create_context",
+        "context_traverse",
+        "context_clear",
+        "context_free"
+      ],
+      "finding": "The context owns all four callable transports plus its adapter. Traverse visits all five references; clear marks the state not ready before clearing every owned reference. Failure after acquisition saves the raised exception, clears the partial context, releases it and restores the same exception. Repeated clear/free is null-safe."
+    },
+    {
+      "functions": [
+        "activate_context",
+        "current_context"
+      ],
+      "finding": "activate keeps a new reference to the old active context before replacing it, takes a new reference to the incoming context, and uses Py_XSETREF. Same-context activation is safe; None deactivates and still returns an owned prior value. A candidate context must belong to this adapter."
+    },
+    {
+      "functions": [
+        "adapter_traverse",
+        "adapter_clear",
+        "adapter_free",
+        "adapter_exec"
+      ],
+      "finding": "Adapter state owns and traverses the active context. Its free hook clears the non-owning installed_adapter pointer before clearing the active owner. Per-instance context->adapter references keep the module alive when an object survives. The static type itself owns no backend or context; surviving type objects require a live active adapter for new construction."
+    },
+    {
+      "functions": [
+        "context_state",
+        "value_state",
+        "device_new"
+      ],
+      "finding": "No-active construction and incomplete/closed context access produce explicit exceptions. Static type identity and exact context-module definition are checked before obtaining state. Type inheritance is not enabled; the declared multi-interpreter slot refuses subinterpreters."
+    },
+    {
+      "functions": [
+        "native_word",
+        "device_enter",
+        "device_exit",
+        "device_reduce"
+      ],
+      "finding": "The ordinary call paths release temporary arguments and callback results on their success/error branches. enter returns a new self reference after consuming the expected None result; exit returns its owned None result. reduce releases the imported module/temporary constructor, name, index and tuple references in all displayed branches."
+    }
+  ],
+  "official_documentation": [
+    {
+      "url": "https://docs.python.org/3.12/c-api/gcsupport.html",
+      "used_for": "GC allocation, tracking after initialization, untracking before field invalidation and GC_Del pairing."
+    },
+    {
+      "url": "https://docs.python.org/3.12/c-api/module.html",
+      "used_for": "Per-module state, traverse/clear/free hooks and module-state lifetime through m_free."
+    },
+    {
+      "url": "https://docs.python.org/3.12/c-api/refcounting.html",
+      "used_for": "NewRef, CLEAR and SETREF ownership/reentrant-deallocation ordering."
+    },
+    {
+      "url": "https://docs.python.org/3.12/c-api/exceptions.html",
+      "used_for": "Error propagation and CPython3.12 raised-exception preservation."
+    }
+  ],
+  "limitations": [
+    "No C compile, Python import, GC execution or native run was performed.",
+    "The Python bridge/dispatch population and 134 original error records were not reviewed.",
+    "This does not establish complete device semantics, pickle compatibility, cross-interpreter support or native-library unload correctness of the separate Python backend.",
+    "The full author checkpoint was fetched but the bounded review is of the complete C adapter, not all checkpoint implementations."
+  ],
+  "source_changes": false,
+  "refs_changed": false
+}
