@@ -1,0 +1,7 @@
+# Half leaf 2818 source and cold custody attempt
+
+The three frozen original roots contained 302 files and 125,090,400 bytes. Read-only metadata showed a real fresh 54-unit, 55-process build of source `977ff248cee5d47d703050da923a08868077744e73f585daa9523f4545e64c7a` and ELF `d6d07ee5f869bf3b31a18a7f82f33857bee0bbfc52a1dcbcc8272e82d5cde2e4`. This package preserves the exact observed metadata and source; it is not a replacement for the entire original cold tree.
+
+The first pure custody attempt stopped at its 2 GiB memory reserve, before creating an archive. Its full source, actual executor traceback and resource observation are retained. A separate bounded streaming profile uses 128 MiB address-space limit, 1 MiB read blocks, 64 MiB archive cap, 512 MiB memory reserve and 1 GiB output-filesystem reserve. Its complete source reverses to the original custody producer except for these explicit custody-only limits, distinct output, and preservation of the first failed attempt. Every original native and Torch resource/numeric predicate remains unchanged.
+
+The Primary executor went offline while creating the second producer. No actual second archive or Library save was observed. The current presence of the three original temporary roots after that interruption is unknown. Do not claim a completed archive, full member readback, Library persistence, or new numerical qualification from this package. Both large archive and independent Library readback remain pending. The separate active probe roots are excluded throughout.
