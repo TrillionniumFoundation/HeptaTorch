@@ -1,0 +1,7 @@
+# Unified combined2806 complete physical build evidence
+
+This packet preserves all 1,050 original physical files (327,608,259 bytes) under the frozen unified-profile implementation and verification root. It contains the complete ordinary repository input tree and exact source derivations, original positive/negative source controls, both real CLI cold builds, all 169 products per build, complete child receipts and streams, and both finite protocol smoke recipes with all 128 frames and 130 complete Owner endpoints.
+
+Both original cold builds emitted source 5b8fba1a1f17792e0964a1223b1e0a17868946026704b4a50baeceaa4048057e and ELF 94dd3682562b496905272314393f7e11ade119b237a7007139c08e5a173d79ac. All 169 corresponding products matched complete bytes and modes and had distinct inodes. The smoke verification is a bounded two-recipe protocol check; it does not expand the separate original100 numerical qualification. The default profile remains integrated1409.
+
+Run Python -I -S -B materialize-manifest.py --package package to recover exact files.json, then Python -I -S -B source/restore.py --package package --packet-sha256 e01d1e4ddf6173d7baf3072aa813586e76360a794ad7739fb6e69bd63030b74e --output a-new-directory. All original file bytes and modes passed independent physical restoration with zero original-path reads and zero subprocesses. Preservation does not re-run a build, native mathematics, or Torch.
