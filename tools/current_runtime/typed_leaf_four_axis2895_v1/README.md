@@ -1,11 +1,25 @@
-# Four-active-axis leaf source work
+# Exact four-active-axis typed leaf layouts
 
-This directory preserves the complete new HIA emitter and its two unchanged fixed support sources. The emitter is an implementation in progress against exact frozen actual2895, source SHA256 `c4a4c4b8b57539508907ed06f6470fdb062c9f736bca6765bc9a621947bfc556`. It is not a qualified runtime profile.
+This successor extends the frozen actual2895 HIA source. It preserves all three previous public geometry, plan and decoder bodies as complete aliases, adds six HIA helpers, and changes only their three dispatch bodies. All other 2,892 parent functions remain byte-for-byte identical. The complete 2,895-function parent is reconstructed and compared during composition and every full build binding.
 
-The existing actual counterexample is preserved separately in `tests/typed_leaf_four_active4_v1` and `reports/typed_leaf_four_active4_v1/baseline2895`: fixed Torch passes4 cases/12 backwards; restored2895 rejects the first legal clone with status7. Its complete original archive is Library-backed and fully read after creation.
+## Production behavior
 
-The new implementation emits six helpers and three wrapper bodies. Its collision predicate sorts the four active extents and enumerates the two smallest difference coordinates, while a bounded modular interval solves the remaining pair exactly. It retains the zero-residual collision case. Positive and negative residuals use explicit unsigned-safe branches. Physical-address decoding carries each original output-stride weight through the same sorting and pair orientation, uses at most512 pair probes, and preserves storage holes. The predicate and decoder allocate no Owner objects. The private backward plan uses160 bytes; the original caller retains/releases its Hold and original transaction rollback remains required on failure.
+For Half and BFloat16 leaves with exactly four nonsingleton positive-stride axes, positive element count at most 262,144 and rank at most 64, the new creation predicate decides injectivity exactly. It checks the entire allocated Storage span and guarded shape product before doing bounded integer arithmetic.
 
-The one observed source-only generation exited0 and produced65,738 kernel bytes with SHA256 `660d43722de5e2f3f699562df961b634eb638645c297af14d21cd70db8bc68d5`. The fifth workspace outage occurred before the kernel file could be exported. The complete generator is recovered from its exact tool input, with the original generator tool result preserved. This does not substitute a new summary for the missing kernel file, a full parent inverse, SSA admission, cold build, or numerical result. Those execution gates remain pending. No new HIA cold or native task had been launched when the environment went offline.
+The two smallest extents k and l satisfy k*l <= 512. The remaining pair is oriented using the exact gcd criterion and one modular inverse. The collision checker enumerates all necessary signed differences of the two smallest axes, including the zero combined offset, and solves the bounded pair equation with explicit unsigned subtraction guards. The decoder then searches at most 512 planes and reconstructs the logical destination using the original output stride weights.
 
-All prior actual2895 production files and qualification labels remain unchanged. Negative strides, zero-size leaves, broadcast/overlapping input leaves, and old marker routes must retain their original behavior; the intended new branch is exactly four positive nonsingleton strides with complete bounded Storage span and exact injectivity.
+A private 160-byte plan uses marker 67. Original markers 0 through 66 route through their complete preserved bodies. The plan holds are allocated and released through the unchanged original transaction and saved-Hold path. Predicates and decoding do not allocate or write Owner state. Arbitrary corrupted private plan validation and independence from the original host rollback contract are not claimed.
+
+Negative strides, zero-size and zero-stride layouts keep their original dispatch behavior. Overlapping input leaves and nonseparable layouts with more than four active axes remain outside this added domain. No numerical gradient kernel, dtype conversion, accumulation order, Version operation, retained-copy operation or cleanup rule was changed.
+
+## Actual evidence
+
+The complete source has 2,904 functions and 9,536,677 bytes, SHA256 07f82086b6c68b4617fb8a1bdb686331438f8306f71a4542a8bc66abe1e89da6. Its complete parent inverse, 206 new internal call arities, all function SSA/block checks and acyclic native call graph passed. The exact frozen generator independently regenerates all 65,738 kernel bytes.
+
+One independent cold build completed all 55 objects, 56 native compiler/linker processes, 17 complete outer inputs and three complete outer process captures. Its ELF is 10,952,704 bytes, SHA256 ef8d53ccdbaeb18a9b05e6c181118db970ed6d69d15e6ab17e0c7f763c6e86c9. The original full artifact reader and exact entire-parent recomposition passed.
+
+The frozen four-case counterexample population was then executed on this new ELF: both dtypes, identity and direct-view routes, 12 backward calls, 168 frames, 636 complete Owner observations and 151 unique Owner capsules passed. A fresh pinned three-loaded-member Torch reference produced the same complete 51,782-byte reference as the earlier counterexample. The full original numerical, physical Storage, Version, held-copy, canary, release and cleanup predicates and 900-second timeout were retained; complete build binding matched before and after.
+
+This evidence qualifies that four-case population. Original32, original24, original816, arbitrary four-axis shapes and the maximum-cost 512-plane domain are separate actual gates; prior-image results are not transferred. The complete PyTorch rewrite remains unfinished.
+
+The first source-admission attempt misspelled the name of an unchanged protected alias. Its failure is retained; only that proof-list name was corrected, and no HIA bytes changed. Native compilation and the four-case run had clean terminal results.
