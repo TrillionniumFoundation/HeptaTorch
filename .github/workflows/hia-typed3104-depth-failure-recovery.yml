@@ -1,0 +1,67 @@
+{
+  "name": "Recover complete typed3104 depth failure and all original saved inputs",
+  "on": {
+    "push": {
+      "branches": [
+        "main",
+        "hia/continuation-20261215"
+      ],
+      "paths": [
+        ".github/workflows/hia-typed3104-depth-failure-recovery.yml",
+        "tools/typed3104_depth_failure_recovery_v1/**",
+        "reports/typed3104_depth_failure_v1/failed49912204253/**"
+      ]
+    },
+    "workflow_dispatch": {}
+  },
+  "permissions": {
+    "contents": "read",
+    "actions": "read"
+  },
+  "concurrency": {
+    "group": "typed3104-depth-failure-recovery-${{ github.ref }}",
+    "cancel-in-progress": false
+  },
+  "jobs": {
+    "recover": {
+      "runs-on": "ubuntu-24.04",
+      "timeout-minutes": 90,
+      "steps": [
+        {
+          "name": "Check out complete diagnostic sources and fixed actual failure evidence",
+          "uses": "actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803",
+          "with": {
+            "persist-credentials": false,
+            "sparse-checkout": "tools/typed3104_depth_failure_recovery_v1\nreports/typed3104_depth_failure_v1/failed49912204253\ntools/canonical95_owner_failure_recovery_v1/recover.py\ntools/archive_evidence.py\n.github/workflows/hia-typed3104-depth-failure-recovery.yml",
+            "sparse-checkout-cone-mode": false
+          }
+        },
+        {
+          "name": "Authenticate the whole original archive and recover the complete failed session",
+          "env": {
+            "GITHUB_TOKEN": "${{ github.token }}"
+          },
+          "run": "set -euo pipefail\nsha256sum -c <<'PINS'\n4870d5c428145e5ceb4eff71128251b353d00ccc532851aca1d6c2e1f99a184d tools/typed3104_depth_failure_recovery_v1/recover.py\nbe6df9ca4049cd37affae1cec5a98b6517e7ed966031c240e33f0440fa3cbf10 tools/typed3104_depth_failure_recovery_v1/source-contract.json\n249da326abf065092648464932d88f3e8906c6c27493369462f27fea7a43b990 tools/typed3104_depth_failure_recovery_v1/source-edits.json\nc0b137d63313adb5137d41387c6cd9adb7e0115e023423cd72964706f3368f25 tools/typed3104_depth_failure_recovery_v1/README.md\nef4113c47d99b0cb761f665b61bc0841c3b7120ced5bf1338192d60e81fe43eb reports/typed3104_depth_failure_v1/failed49912204253/run.json\n99cbddca7f4a8a8d781d9870ecede580f8ad718151cd00037cdf38d37980a60f reports/typed3104_depth_failure_v1/failed49912204253/jobs.json\nd178dd6016bf96f41fd3b91daf8d3793c91fb2cfb9dcf754e2cac253b63adf62 reports/typed3104_depth_failure_v1/failed49912204253/artifacts.json\ne43cfe0b629d860cc9f2440f80e814e1ea28c46e1fadc9aa3a408d05159beabb reports/typed3104_depth_failure_v1/failed49912204253/job153828167606.log\n165363c2359a47003cc012dc8e3277d121033ab4602955a25301c25c8a1b0155 reports/typed3104_depth_failure_v1/failed49912204253/all-unfiltered-json.jsonl\nc1c804510ec2c9cd79f2da633efe608e2377e3a04493767a901dcc609c61c820 tools/canonical95_owner_failure_recovery_v1/recover.py\n5c2228a96c9e8fb57cd5b73d983ef0b5b1c36da26293d165deac0049b8e5b796 tools/archive_evidence.py\nPINS\npython3 -I -S -B tools/typed3104_depth_failure_recovery_v1/recover.py --output \"$RUNNER_TEMP/typed3104-depth-failure-recovery/evidence\" --zip \"$RUNNER_TEMP/typed3104-depth-failure-recovery/download.zip\"\n"
+        },
+        {
+          "name": "Archive every original selected byte decoded prestate and complete diagnostic record",
+          "if": "always()",
+          "run": "set -euo pipefail\nsha256sum -c <<'PINS'\n5c2228a96c9e8fb57cd5b73d983ef0b5b1c36da26293d165deac0049b8e5b796 tools/archive_evidence.py\nPINS\npython3 -I -S -B tools/archive_evidence.py --output \"$RUNNER_TEMP/typed3104-depth-failure-recovery-archive\" --root \"diagnostic=$RUNNER_TEMP/typed3104-depth-failure-recovery\" --root \"workspace=$GITHUB_WORKSPACE\" --include diagnostic/evidence --include workspace/tools/typed3104_depth_failure_recovery_v1 --include workspace/reports/typed3104_depth_failure_v1/failed49912204253 --include workspace/tools/canonical95_owner_failure_recovery_v1/recover.py --include workspace/tools/archive_evidence.py --include workspace/.github/workflows/hia-typed3104-depth-failure-recovery.yml\n"
+        },
+        {
+          "name": "Upload the complete saved failure recovery evidence",
+          "if": "always()",
+          "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "with": {
+            "name": "typed3104-depth-failure-recovery-${{ github.run_id }}-${{ github.run_attempt }}",
+            "path": "${{ runner.temp }}/typed3104-depth-failure-recovery-archive",
+            "include-hidden-files": true,
+            "if-no-files-found": "error",
+            "retention-days": 30,
+            "compression-level": 6
+          }
+        }
+      ]
+    }
+  }
+}
