@@ -1,0 +1,83 @@
+{
+  "name": "Export exact saved positive64 recovery diagnostics with complete archive custody",
+  "on": {
+    "push": {
+      "branches": [
+        "main",
+        "hia/continuation-20261215"
+      ],
+      "paths": [
+        ".github/workflows/hia-typed3104-positive64-recovery-export.yml",
+        "tools/typed3104_positive64_recovery_export_v1/**",
+        "reports/typed3104_positive64_recovery_export_v1/recovery49990844909/**"
+      ]
+    },
+    "workflow_dispatch": {}
+  },
+  "permissions": {
+    "contents": "read",
+    "actions": "read"
+  },
+  "concurrency": {
+    "group": "typed3104-positive64-recovery-export-${{ github.ref }}",
+    "cancel-in-progress": false
+  },
+  "jobs": {
+    "export": {
+      "runs-on": "ubuntu-24.04",
+      "timeout-minutes": 90,
+      "strategy": {
+        "fail-fast": false,
+        "matrix": {
+          "channel": [
+            "overview",
+            "process",
+            "previous",
+            "latest"
+          ]
+        }
+      },
+      "steps": [
+        {
+          "name": "Check out the exact standalone export and frozen whole source inputs",
+          "uses": "actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803",
+          "with": {
+            "persist-credentials": false,
+            "sparse-checkout": "tools/typed3104_positive64_recovery_export_v1/export.py\ntools/typed3104_positive64_recovery_export_v1/source-edits.json\nreports/typed3104_positive64_recovery_export_v1/recovery49990844909/run.json\nreports/typed3104_positive64_recovery_export_v1/recovery49990844909/jobs.json\nreports/typed3104_positive64_recovery_export_v1/recovery49990844909/artifacts.json\nreports/typed3104_positive64_recovery_export_v1/recovery49990844909/supported-log-fetch-attempt.json\ntools/typed3104_positive64_recovery_export_v1/README.md\ntools/typed3104_positive64_failure_recovery_v1/recover.py\ntools/typed3104_positive64_failure_recovery_v1/source-contract.json\n.github/workflows/hia-typed3104-positive64-failure-recovery.yml\ntools/archive_evidence.py\ntools/typed3104_positive64_recovery_export_v1/source-contract.json\n.github/workflows/hia-typed3104-positive64-recovery-export.yml",
+            "sparse-checkout-cone-mode": false
+          }
+        },
+        {
+          "name": "Authenticate the entire saved recovery artifact and export this complete diagnostic channel",
+          "env": {
+            "GITHUB_TOKEN": "${{ github.token }}"
+          },
+          "run": "set -euo pipefail\nsha256sum -c <<'PINS'\n90ea99423c6226217e9c6366f87486cf9444213cdce8458c25ccd1cd9b89a494  tools/typed3104_positive64_recovery_export_v1/export.py\n48c64ffab600c16fc6900b812f00aa19fdf03f485cce1fc29017020404959218  tools/typed3104_positive64_recovery_export_v1/source-edits.json\n787e9d517f96e0470cb5bdfb263d1d24a581d9abd427fb6387cd190bb182744d  reports/typed3104_positive64_recovery_export_v1/recovery49990844909/run.json\n6e0a511648d39ae6aa4a1b956fe29272ec495da24d457a9266b3db26379e8ef5  reports/typed3104_positive64_recovery_export_v1/recovery49990844909/jobs.json\n61b23e6869b66f2987ff7e468870bf4185efc7de40256506eabf88139e882ce3  reports/typed3104_positive64_recovery_export_v1/recovery49990844909/artifacts.json\n13f7566facb2945ee2f78b96e57362819aa564571b7298e3d3bc5598b85e861d  reports/typed3104_positive64_recovery_export_v1/recovery49990844909/supported-log-fetch-attempt.json\n488e96b797808d55c14d21ecd1e160cd826b2bd15ae12b9cad5d8daf251760b7  tools/typed3104_positive64_recovery_export_v1/README.md\nd6dbb1eba8bebc02ab29b2fb053366f9ca7e4be11d1affddae156cef39b0ed77  tools/typed3104_positive64_failure_recovery_v1/recover.py\n20cb376cf61e0a7f25694d166a2a49be748e97e48f679735496e1238df7b09ff  tools/typed3104_positive64_failure_recovery_v1/source-contract.json\n14e4fd0835e087eebe4745d8fdd3145511e4a3105114a8c5fd5d54fde99b15d0  .github/workflows/hia-typed3104-positive64-failure-recovery.yml\n5c2228a96c9e8fb57cd5b73d983ef0b5b1c36da26293d165deac0049b8e5b796  tools/archive_evidence.py\n86eb29ce55fabefc4dea74026c19e7fd5ec9eca87830857c53e22c53fef7c6ab  tools/typed3104_positive64_recovery_export_v1/source-contract.json\nPINS\npython3 -I -S -B tools/typed3104_positive64_recovery_export_v1/export.py --output \"$RUNNER_TEMP/typed3104-positive64-recovery-export/evidence\" --zip \"$RUNNER_TEMP/typed3104-positive64-recovery-export/recovery.zip\" --channel \"${{ matrix.channel }}\"\n"
+        },
+        {
+          "name": "Archive the unchanged recovery ZIP complete selected diagnostic files and all source inputs",
+          "if": "always() && matrix.channel == 'overview'",
+          "run": "set -euo pipefail\nsha256sum -c <<'PINS'\n5c2228a96c9e8fb57cd5b73d983ef0b5b1c36da26293d165deac0049b8e5b796  tools/archive_evidence.py\nPINS\npython3 -I -S -B tools/archive_evidence.py --output \"$RUNNER_TEMP/typed3104-positive64-recovery-export-archive\" --root \"diagnostic=$RUNNER_TEMP/typed3104-positive64-recovery-export\" --root \"workspace=$GITHUB_WORKSPACE\" --include diagnostic/evidence --include diagnostic/recovery.zip --include workspace/tools/typed3104_positive64_recovery_export_v1 --include workspace/reports/typed3104_positive64_recovery_export_v1/recovery49990844909 --include workspace/tools/typed3104_positive64_failure_recovery_v1/recover.py --include workspace/tools/typed3104_positive64_failure_recovery_v1/source-contract.json --include workspace/.github/workflows/hia-typed3104-positive64-failure-recovery.yml --include workspace/tools/archive_evidence.py --include workspace/.github/workflows/hia-typed3104-positive64-recovery-export.yml\n"
+        },
+        {
+          "name": "Read every exported archive member through complete hashes links modes and EOF",
+          "if": "always() && matrix.channel == 'overview'",
+          "run": "set -euo pipefail\nsha256sum -c <<'PINS'\n90ea99423c6226217e9c6366f87486cf9444213cdce8458c25ccd1cd9b89a494  tools/typed3104_positive64_recovery_export_v1/export.py\n86eb29ce55fabefc4dea74026c19e7fd5ec9eca87830857c53e22c53fef7c6ab  tools/typed3104_positive64_recovery_export_v1/source-contract.json\nPINS\npython3 -I -S -B tools/typed3104_positive64_recovery_export_v1/export.py --verify-archive \"$RUNNER_TEMP/typed3104-positive64-recovery-export-archive\" --readback-output \"$RUNNER_TEMP/typed3104-positive64-recovery-export-archive/export-transport-readback.json\"\n"
+        },
+        {
+          "name": "Retain the full original ZIP and complete read-only diagnostic export",
+          "if": "always() && matrix.channel == 'overview'",
+          "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "with": {
+            "name": "typed3104-positive64-recovery-export-${{ github.run_id }}-${{ github.run_attempt }}",
+            "path": "${{ runner.temp }}/typed3104-positive64-recovery-export-archive",
+            "include-hidden-files": true,
+            "if-no-files-found": "error",
+            "retention-days": 30,
+            "compression-level": 6
+          }
+        }
+      ]
+    }
+  }
+}
