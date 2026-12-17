@@ -359,4 +359,19 @@ def emit(B, old):
     s, node = f.block('previous', args('s', 'node'))
     f.ret(f.own('previous_u1524_rankn_fill_admit', s, node))
     error(f, 'bad', 7); wrap('u1524_rankn_fill_admit', f)
+
+    # Valid new prefix roots must reach the explicit unsupported-domain result
+    # before the older descriptor-only lookup can misclassify them as corrupt.
+    # This entry refuses the bounded family; it does not admit new mutators.
+    f = F('fill_lookup_scope', args('s', 'handle')); s, handle = f.start
+    node = f.call('rankn_previous_public_node', s, handle)
+    f.branch(f.op('compare.ne', node, f.const(0)), 'scope', [s, handle, node],
+        'previous', [s, handle])
+    s, handle, node = f.block('scope', args('s', 'handle', 'node'))
+    selected = f.own('contains', s, node)
+    f.branch(f.op('compare.eq', selected, f.const(1)), 'bad', [s],
+        'previous', [s, handle])
+    s, handle = f.block('previous', args('s', 'handle'))
+    f.ret(f.own('previous_u1524_rankn_fill_lookup', s, handle))
+    error(f, 'bad', 7); wrap('u1524_rankn_fill_lookup', f)
     return new, replaced, inverses

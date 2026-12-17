@@ -6,7 +6,7 @@ HERE=Path(__file__).resolve().parent
 PARENT=dict(bytes=10696235,sha256="6a3eebaa0ec9e09bc88bf2ce798188df15bb0733fccb47c39e5786b4dd56e930")
 CHANGED={"ranknmmad3128_input","ranknf64suffix_chain","ranknf64suffix_graph",
  "ranknf64suffix_preflight","ranknf64suffix_release_suffix","ranknf64suffix_backward",
- "ranknmmad3128_backward","partial_command","u1524_rankn_fill_admit"}
+ "ranknmmad3128_backward","partial_command","u1524_rankn_fill_admit","u1524_rankn_fill_lookup"}
 PROTECTED=("command","command_argument","unary","int64mm2962_publish","public_node","valid",
  "gradient_assign","gradient_object_command","rankn_previous_public_node","rankn_previous_valid",
  "ranknf64suffix_local","ranknf64suffix_basic","ranknf64suffix_geometry","ranknf64suffix_step",
@@ -39,7 +39,7 @@ def main():
     parent=C.read(a.parent);need(pin(parent)==PARENT,"whole exact3241 parent")
     old=C.functions(parent.decode());need(len(old)==3241 and E.PREFIX not in parent.decode(),"complete parent census")
     new,replaced,inverses=E.emit(B,old)
-    need(len(new)==15 and set(replaced)==CHANGED,"exact unary-prefix extension surface")
+    need(len(new)==16 and set(replaced)==CHANGED,"exact unary-prefix extension surface")
     current={**old,**new,**replaced}
     for name,body in {**new,**replaced}.items():S.check_function(name,body.encode())
     dependencies=C.check_calls(old,current);source=parent.decode()
@@ -67,7 +67,7 @@ def main():
         matmul_parent_acceptance_extended=True,full_graph_qualification_inherited=False,
         all_math_kernels_unchanged=True,all_Saved_and_Owner_primitives_unchanged=True,
         partial58_original_fallback_unchanged=True,partial58_new_prefix_domain_explicitly_refused=True,
-        fill_original_fallback_unchanged=True,fill_new_prefix_domain_explicitly_refused=True,opcode92_implementation_unchanged=True,
+        fill_original_fallback_unchanged=True,fill_lookup_original_fallback_unchanged=True,fill_new_prefix_domain_explicitly_refused=True,opcode92_implementation_unchanged=True,
         native_built=False,native_executed=False,numerical_qualified=False,full_pytorch_rewrite_complete=False)
     (a.output/"source-admission.json").write_text(json.dumps(report,sort_keys=True,indent=2)+"\n")
     print(json.dumps({k:report[k] for k in ("status","source","functions","added","changed","untouched_functions","native_executed")}),flush=True)

@@ -40,3 +40,8 @@ The guards must stay outside any later combined fill/partial wrapper. Their
 negative protocol cases require complete Owner rollback and successful subsequent
 ordinary backward on the same graph. A future implementation can replace the
 boundary only after exact topology, counts, Saved versions and rollback tests.
+
+The guarded fill lookup also recognizes the complete prefix family before the old
+descriptor gate, and emits the same unsupported status 7 without admitting a
+mutation. This corrects the actual 3256 negative test's status 9 at lookup; all
+original 36 negative assertions remain unchanged. The 3256 failure is retained.
