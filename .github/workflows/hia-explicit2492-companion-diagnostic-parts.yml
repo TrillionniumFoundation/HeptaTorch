@@ -1,0 +1,185 @@
+{
+  "name": "Receive every complete original short32 diagnostic in bounded parts",
+  "run-name": "short32 whole diagnostic parts / ${{ github.ref_name }} / ${{ github.sha }}",
+  "on": {
+    "push": {
+      "branches": [
+        "main",
+        "hia/continuation-20261215"
+      ],
+      "paths": [
+        "tools/explicit2492_companion_diagnostic_parts_v1/**",
+        ".github/workflows/hia-explicit2492-companion-diagnostic-parts.yml"
+      ]
+    },
+    "workflow_dispatch": {}
+  },
+  "permissions": {
+    "contents": "read",
+    "actions": "read"
+  },
+  "jobs": {
+    "prepare": {
+      "runs-on": "ubuntu-24.04",
+      "timeout-minutes": 30,
+      "steps": [
+        {
+          "name": "Check out every committed report receiver source",
+          "uses": "actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803",
+          "with": {
+            "persist-credentials": false,
+            "fetch-depth": 1,
+            "filter": "blob:none",
+            "sparse-checkout": "tools/explicit2492_companion_diagnostic_parts_v1/\ntools/explicit2492_companion_failure_recovery_v1/recover.py\ntools/explicit2492_companion_failure_recovery_v1/source-contract.json\ntools/explicit2492_companion_failure_recovery_v1/source-edits.json\n.github/workflows/hia-explicit2492-companion-failure-recovery.yml\ntools/scoped_boundary_failure_recovery_v1/recover.py\ntools/current_runtime/common2817_cold_v1/export.py\ntools/typed3104_payload_parts_v1/receive.py\ntools/typed3104_payload_parts_v1/source-contract.json\n.github/workflows/hia-explicit2492-companion-diagnostic-parts.yml\n.github/workflows/hia-explicit2492-companion-diagnostic-parts-edits.json\n",
+            "sparse-checkout-cone-mode": false
+          }
+        },
+        {
+          "name": "Check the complete fixed sources and actual Python syntax",
+          "run": "set -euo pipefail\npython3.12 -I -S -B - <<'PY'\nimport ast,hashlib,json,stat,sys\nfrom pathlib import Path\nassert __debug__ and sys.flags.isolated and sys.flags.no_site and sys.dont_write_bytecode\npins = {\n  \"tools/explicit2492_companion_failure_recovery_v1/recover.py\": {\n    \"bytes\": 38994,\n    \"sha256\": \"fa14d3996a93bcc75df2e765d27bd65eb7ea41883937269284800ff7054b9b29\"\n  },\n  \"tools/explicit2492_companion_failure_recovery_v1/source-contract.json\": {\n    \"bytes\": 11758,\n    \"sha256\": \"12ac997b6944606c442a3e93dff9ef583f4273a6c1c79ea54d6fac6f92f70eac\"\n  },\n  \"tools/explicit2492_companion_failure_recovery_v1/source-edits.json\": {\n    \"bytes\": 92583,\n    \"sha256\": \"fc6550397fa7569a8a2ac17775db47a33e0751d2ac4197491c4928f2619d96d9\"\n  },\n  \".github/workflows/hia-explicit2492-companion-failure-recovery.yml\": {\n    \"bytes\": 3608,\n    \"sha256\": \"5a643989299cf9c1f59513fcb89a600e6edc1dad79824073547e6f71c309cefa\"\n  },\n  \"tools/scoped_boundary_failure_recovery_v1/recover.py\": {\n    \"bytes\": 27161,\n    \"sha256\": \"199b317f83fa7bb0f33888c450e676b46933047f9fdc6b09716591084ce1c177\"\n  },\n  \"tools/current_runtime/common2817_cold_v1/export.py\": {\n    \"bytes\": 3600,\n    \"sha256\": \"91d0fc8a72157984d9e65ff270181629e5d4df9ddb9f81f2608cf2f5cfe5a474\"\n  },\n  \"tools/typed3104_payload_parts_v1/receive.py\": {\n    \"bytes\": 60161,\n    \"sha256\": \"a50c77606e79f38f02e0651f57e3215509d49c157508fab819e24c7ea6e36d32\"\n  },\n  \"tools/typed3104_payload_parts_v1/source-contract.json\": {\n    \"bytes\": 35782,\n    \"sha256\": \"a780aafa57bbef121c2c0f74a9b06d8f6266d76f439249164fc4d566030e38f6\"\n  },\n  \"tools/explicit2492_companion_diagnostic_parts_v1/receive.py\": {\n    \"bytes\": 57446,\n    \"sha256\": \"a1f28571043cf64a5b82c5c7b16ca5577c17f5460cdba0ea4b4b3a7c543450b1\"\n  },\n  \"tools/explicit2492_companion_diagnostic_parts_v1/source-contract.json\": {\n    \"bytes\": 18032,\n    \"sha256\": \"6c85b0d685053abfb0297bf0bb6cfe61caeca80a54397f089c6880acce92b224\"\n  },\n  \"tools/explicit2492_companion_diagnostic_parts_v1/source-edits.json\": {\n    \"bytes\": 542375,\n    \"sha256\": \"415b4057ccd62895bdf03c3142afd0e9e8098a61dd04c9c21eecf1600f2648df\"\n  },\n  \"tools/explicit2492_companion_diagnostic_parts_v1/README.md\": {\n    \"bytes\": 5588,\n    \"sha256\": \"d211a06da6e6fdd69da339b2520abef12cb7cefdf602bcff7385c584a396e2cf\"\n  }\n}\nfor name,expected in pins.items():\n    path=Path(name)\n    before=path.lstat()\n    assert stat.S_ISREG(before.st_mode), name\n    raw=path.read_bytes()\n    after=path.lstat()\n    assert all(getattr(before,k)==getattr(after,k) for k in (\"st_dev\",\"st_ino\",\"st_mode\",\"st_size\",\"st_mtime_ns\",\"st_ctime_ns\")), name\n    assert {\"bytes\":len(raw),\"sha256\":hashlib.sha256(raw).hexdigest()} == expected, name\n    if name.endswith(\".py\"):\n        ast.parse(raw,filename=name)\n        compile(raw,name,\"exec\",dont_inherit=True,optimize=0)\ndef fact(raw):\n    return {\"bytes\":len(raw),\"sha256\":hashlib.sha256(raw).hexdigest()}\ndef whole(record,raw):\n    original=record[\"original_source\"].encode(\"utf-8\")\n    assert fact(original)==record[\"original\"] and fact(raw)==record[\"derived\"]\n    current=original\n    positions=[]\n    for edit,stage in zip(record[\"edits\"],record[\"stages\"]):\n        before,after=[edit[key].encode(\"utf-8\") for key in (\"before\",\"after\")]\n        assert before and before!=after and type(edit[\"count\"]) is int and edit[\"count\"]>0\n        assert fact(current)==edit[\"input\"]==stage[\"input\"] and current.count(before)==edit[\"count\"]\n        cursor=0\n        at_stage=[]\n        for _ in range(edit[\"count\"]):\n            at=current.index(before,cursor)\n            current=current[:at]+after+current[at+len(before):]\n            positions.append((at,before,after))\n            at_stage.append(at)\n            cursor=at+len(after)\n        assert at_stage==stage[\"positions\"] and fact(current)==edit[\"output\"]==stage[\"output\"]\n    assert len(record[\"edits\"])==len(record[\"stages\"]) and current==raw\n    assert [[at,before.decode(\"utf-8\"),after.decode(\"utf-8\")] for at,before,after in positions]==record[\"positions\"]\n    current=raw\n    for at,before,after in reversed(positions):\n        assert current[at:at+len(after)]==after\n        current=current[:at]+before+current[at+len(after):]\n    assert current==original\n    current=raw\n    for edit in reversed(record[\"edits\"]):\n        before,after=[edit[key].encode(\"utf-8\") for key in (\"before\",\"after\")]\n        assert after and current.count(after)==edit[\"count\"]\n        current=current.replace(after,before)\n    assert current==original\ndef top_definitions(raw):\n    lines=raw.decode(\"utf-8\").splitlines(keepends=True)\n    result={}\n    for node in ast.parse(raw).body:\n        if isinstance(node,(ast.FunctionDef,ast.AsyncFunctionDef,ast.ClassDef)):\n            assert node.name not in result\n            start=min([node.lineno]+[item.lineno for item in node.decorator_list])\n            result[node.name]=\"\".join(lines[start-1:node.end_lineno]).encode(\"utf-8\")\n    return result\nledger=json.loads(Path(\"tools/explicit2492_companion_diagnostic_parts_v1/source-edits.json\").read_bytes())\nassert ledger[\"schema\"]==\"heptatorch.explicit2492.complete-diagnostic-parts.whole-source-inverses.v1\"\nfor record in ledger[\"records\"]:\n    original=Path(record[\"parent_path\"]).read_bytes()\n    current=Path(record[\"path\"]).read_bytes()\n    assert original==record[\"original_source\"].encode(\"utf-8\")\n    whole(record,current)\n    if record[\"path\"].endswith(\".py\"):\n        old_defs,new_defs=top_definitions(original),top_definitions(current)\n        assert {name:fact(raw) for name,raw in old_defs.items()}==record[\"complete_original_definitions\"]\n        assert {name:fact(raw) for name,raw in new_defs.items()}==record[\"complete_current_definitions\"]\n        for name,expected in record[\"preserved_complete_definitions\"].items():\n            assert old_defs[name]==new_defs[name] and fact(old_defs[name])==expected\nreceiver=Path(\"tools/explicit2492_companion_diagnostic_parts_v1/receive.py\").read_bytes()\ndefs=top_definitions(receiver)\nparent_defs=top_definitions(Path(\"tools/typed3104_payload_parts_v1/receive.py\").read_bytes())\nhelper_record=ledger[\"prepared_archive_complete_derivation\"]\nassert helper_record[\"original_source\"].encode(\"utf-8\")==parent_defs[\"prepared_archive\"]\nwhole(helper_record,defs[\"prepared_archive\"])\nhelper=Path(ledger[\"complete_reference_source\"][\"path\"]).read_bytes()\nassert helper==ledger[\"complete_reference_source\"][\"text\"].encode(\"utf-8\")\nassert fact(helper)==ledger[\"complete_reference_source\"][\"identity\"]\nhelper_defs=top_definitions(helper)\ndiagnostic=ledger[\"complete_diagnostic_function_derivation\"]\nassert diagnostic[\"original_source\"].encode(\"utf-8\")==helper_defs[\"diagnostics\"]\nwhole(diagnostic,defs[\"diagnostics_readback\"])\nfor item in ledger[\"exact_copied_definitions\"]:\n    assert item[\"body\"].encode(\"utf-8\")==helper_defs[item[\"name\"]]==defs[item[\"name\"]]\n    assert fact(defs[item[\"name\"]])==item[\"identity\"]\nreceipt=ledger[\"complete_original_native_receipt_projection\"]\nassert receipt[\"original_complete_archive_function\"].encode(\"utf-8\")==helper_defs[\"complete_archive\"]\nassert receipt[\"derived_function\"].encode(\"utf-8\")==defs[\"validate_original_native_receipt\"]\nprint(json.dumps({\"status\":\"PASS_COMPLETE_SHORT32_DIAGNOSTIC_RECEIVER_SOURCES_AND_WHOLE_INVERSES\",\"complete_files\":len(pins),\"whole_source_records\":len(ledger[\"records\"]),\"whole_archive_copy_edits\":len(helper_record[\"edits\"]),\"whole_diagnostic_edits\":len(diagnostic[\"edits\"]),\"native_executed\":False},sort_keys=True))\nPY\n"
+        },
+        {
+          "name": "Authenticate the whole successful recovery and preserve every original child diagnostic",
+          "id": "reader",
+          "env": {
+            "GITHUB_TOKEN": "${{ github.token }}"
+          },
+          "run": "set -euo pipefail\npython3.12 -I -S -B tools/explicit2492_companion_diagnostic_parts_v1/receive.py --phase prepare --output \"$RUNNER_TEMP/explicit2492-diagnostic-parts-prepare/evidence\" --zip \"$RUNNER_TEMP/explicit2492-diagnostic-parts-prepare/download.zip\"\n"
+        },
+        {
+          "name": "Retain complete report-part sources and readback evidence",
+          "id": "evidence",
+          "if": "always()",
+          "continue-on-error": true,
+          "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "with": {
+            "path": "${{ runner.temp }}/explicit2492-diagnostic-parts-prepare/evidence",
+            "include-hidden-files": true,
+            "if-no-files-found": "error",
+            "compression-level": 6,
+            "retention-days": 30,
+            "name": "explicit2492-diagnostic-manifest-${{ github.run_id }}-${{ github.run_attempt }}"
+          }
+        },
+        {
+          "name": "Retry complete report-part evidence once",
+          "id": "retry",
+          "if": "always() && steps.evidence.outcome == 'failure'",
+          "continue-on-error": true,
+          "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "with": {
+            "path": "${{ runner.temp }}/explicit2492-diagnostic-parts-prepare/evidence",
+            "include-hidden-files": true,
+            "if-no-files-found": "error",
+            "compression-level": 6,
+            "retention-days": 30,
+            "name": "explicit2492-diagnostic-manifest-${{ github.run_id }}-${{ github.run_attempt }}-retry"
+          }
+        },
+        {
+          "name": "Require a finalized complete report-part artifact",
+          "id": "finalize",
+          "if": "always()",
+          "env": {
+            "FIRST_OUTCOME": "${{ steps.evidence.outcome }}",
+            "FIRST_ID": "${{ steps.evidence.outputs.artifact-id }}",
+            "FIRST_DIGEST": "${{ steps.evidence.outputs.artifact-digest }}",
+            "RETRY_OUTCOME": "${{ steps.retry.outcome }}",
+            "RETRY_ID": "${{ steps.retry.outputs.artifact-id }}",
+            "RETRY_DIGEST": "${{ steps.retry.outputs.artifact-digest }}"
+          },
+          "run": "set -euo pipefail\npython3.12 -I -S -B - <<'PY'\nimport json,os,re\nchosen=\"FIRST\" if os.environ[\"FIRST_OUTCOME\"]==\"success\" else \"RETRY\"\nassert os.environ[chosen+\"_OUTCOME\"]==\"success\", \"complete report-part evidence was not finalized\"\nartifact_id,digest=[os.environ[chosen+suffix] for suffix in (\"_ID\",\"_DIGEST\")]\nassert artifact_id.isdecimal() and re.fullmatch(\"[0-9a-f]{64}\",digest)\nwith open(os.environ[\"GITHUB_OUTPUT\"],\"a\",encoding=\"utf-8\") as stream:\n    stream.write(\"artifact_id=\"+artifact_id+\"\\n\")\n    stream.write(\"artifact_sha256=\"+digest+\"\\n\")\nprint(json.dumps({\"status\":\"COMPLETE_REPORT_PART_EVIDENCE_UPLOAD_FINALIZED\",\"artifact_id\":int(artifact_id),\"sha256\":digest,\"original_failure_reclassified\":False},sort_keys=True))\nPY\n"
+        }
+      ],
+      "outputs": {
+        "matrix": "${{ steps.reader.outputs.matrix }}",
+        "manifest_sha256": "${{ steps.reader.outputs.manifest_sha256 }}",
+        "artifact_id": "${{ steps.finalize.outputs.artifact_id }}",
+        "artifact_sha256": "${{ steps.finalize.outputs.artifact_sha256 }}"
+      },
+      "name": "complete-short32-diagnostic-preparation"
+    },
+    "parts": {
+      "runs-on": "ubuntu-24.04",
+      "timeout-minutes": 30,
+      "steps": [
+        {
+          "name": "Check out every committed report receiver source",
+          "uses": "actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803",
+          "with": {
+            "persist-credentials": false,
+            "fetch-depth": 1,
+            "filter": "blob:none",
+            "sparse-checkout": "tools/explicit2492_companion_diagnostic_parts_v1/\ntools/explicit2492_companion_failure_recovery_v1/recover.py\ntools/explicit2492_companion_failure_recovery_v1/source-contract.json\ntools/explicit2492_companion_failure_recovery_v1/source-edits.json\n.github/workflows/hia-explicit2492-companion-failure-recovery.yml\ntools/scoped_boundary_failure_recovery_v1/recover.py\ntools/current_runtime/common2817_cold_v1/export.py\ntools/typed3104_payload_parts_v1/receive.py\ntools/typed3104_payload_parts_v1/source-contract.json\n.github/workflows/hia-explicit2492-companion-diagnostic-parts.yml\n.github/workflows/hia-explicit2492-companion-diagnostic-parts-edits.json\n",
+            "sparse-checkout-cone-mode": false
+          }
+        },
+        {
+          "name": "Check the complete fixed sources and actual Python syntax",
+          "run": "set -euo pipefail\npython3.12 -I -S -B - <<'PY'\nimport ast,hashlib,json,stat,sys\nfrom pathlib import Path\nassert __debug__ and sys.flags.isolated and sys.flags.no_site and sys.dont_write_bytecode\npins = {\n  \"tools/explicit2492_companion_failure_recovery_v1/recover.py\": {\n    \"bytes\": 38994,\n    \"sha256\": \"fa14d3996a93bcc75df2e765d27bd65eb7ea41883937269284800ff7054b9b29\"\n  },\n  \"tools/explicit2492_companion_failure_recovery_v1/source-contract.json\": {\n    \"bytes\": 11758,\n    \"sha256\": \"12ac997b6944606c442a3e93dff9ef583f4273a6c1c79ea54d6fac6f92f70eac\"\n  },\n  \"tools/explicit2492_companion_failure_recovery_v1/source-edits.json\": {\n    \"bytes\": 92583,\n    \"sha256\": \"fc6550397fa7569a8a2ac17775db47a33e0751d2ac4197491c4928f2619d96d9\"\n  },\n  \".github/workflows/hia-explicit2492-companion-failure-recovery.yml\": {\n    \"bytes\": 3608,\n    \"sha256\": \"5a643989299cf9c1f59513fcb89a600e6edc1dad79824073547e6f71c309cefa\"\n  },\n  \"tools/scoped_boundary_failure_recovery_v1/recover.py\": {\n    \"bytes\": 27161,\n    \"sha256\": \"199b317f83fa7bb0f33888c450e676b46933047f9fdc6b09716591084ce1c177\"\n  },\n  \"tools/current_runtime/common2817_cold_v1/export.py\": {\n    \"bytes\": 3600,\n    \"sha256\": \"91d0fc8a72157984d9e65ff270181629e5d4df9ddb9f81f2608cf2f5cfe5a474\"\n  },\n  \"tools/typed3104_payload_parts_v1/receive.py\": {\n    \"bytes\": 60161,\n    \"sha256\": \"a50c77606e79f38f02e0651f57e3215509d49c157508fab819e24c7ea6e36d32\"\n  },\n  \"tools/typed3104_payload_parts_v1/source-contract.json\": {\n    \"bytes\": 35782,\n    \"sha256\": \"a780aafa57bbef121c2c0f74a9b06d8f6266d76f439249164fc4d566030e38f6\"\n  },\n  \"tools/explicit2492_companion_diagnostic_parts_v1/receive.py\": {\n    \"bytes\": 57446,\n    \"sha256\": \"a1f28571043cf64a5b82c5c7b16ca5577c17f5460cdba0ea4b4b3a7c543450b1\"\n  },\n  \"tools/explicit2492_companion_diagnostic_parts_v1/source-contract.json\": {\n    \"bytes\": 18032,\n    \"sha256\": \"6c85b0d685053abfb0297bf0bb6cfe61caeca80a54397f089c6880acce92b224\"\n  },\n  \"tools/explicit2492_companion_diagnostic_parts_v1/source-edits.json\": {\n    \"bytes\": 542375,\n    \"sha256\": \"415b4057ccd62895bdf03c3142afd0e9e8098a61dd04c9c21eecf1600f2648df\"\n  },\n  \"tools/explicit2492_companion_diagnostic_parts_v1/README.md\": {\n    \"bytes\": 5588,\n    \"sha256\": \"d211a06da6e6fdd69da339b2520abef12cb7cefdf602bcff7385c584a396e2cf\"\n  }\n}\nfor name,expected in pins.items():\n    path=Path(name)\n    before=path.lstat()\n    assert stat.S_ISREG(before.st_mode), name\n    raw=path.read_bytes()\n    after=path.lstat()\n    assert all(getattr(before,k)==getattr(after,k) for k in (\"st_dev\",\"st_ino\",\"st_mode\",\"st_size\",\"st_mtime_ns\",\"st_ctime_ns\")), name\n    assert {\"bytes\":len(raw),\"sha256\":hashlib.sha256(raw).hexdigest()} == expected, name\n    if name.endswith(\".py\"):\n        ast.parse(raw,filename=name)\n        compile(raw,name,\"exec\",dont_inherit=True,optimize=0)\ndef fact(raw):\n    return {\"bytes\":len(raw),\"sha256\":hashlib.sha256(raw).hexdigest()}\ndef whole(record,raw):\n    original=record[\"original_source\"].encode(\"utf-8\")\n    assert fact(original)==record[\"original\"] and fact(raw)==record[\"derived\"]\n    current=original\n    positions=[]\n    for edit,stage in zip(record[\"edits\"],record[\"stages\"]):\n        before,after=[edit[key].encode(\"utf-8\") for key in (\"before\",\"after\")]\n        assert before and before!=after and type(edit[\"count\"]) is int and edit[\"count\"]>0\n        assert fact(current)==edit[\"input\"]==stage[\"input\"] and current.count(before)==edit[\"count\"]\n        cursor=0\n        at_stage=[]\n        for _ in range(edit[\"count\"]):\n            at=current.index(before,cursor)\n            current=current[:at]+after+current[at+len(before):]\n            positions.append((at,before,after))\n            at_stage.append(at)\n            cursor=at+len(after)\n        assert at_stage==stage[\"positions\"] and fact(current)==edit[\"output\"]==stage[\"output\"]\n    assert len(record[\"edits\"])==len(record[\"stages\"]) and current==raw\n    assert [[at,before.decode(\"utf-8\"),after.decode(\"utf-8\")] for at,before,after in positions]==record[\"positions\"]\n    current=raw\n    for at,before,after in reversed(positions):\n        assert current[at:at+len(after)]==after\n        current=current[:at]+before+current[at+len(after):]\n    assert current==original\n    current=raw\n    for edit in reversed(record[\"edits\"]):\n        before,after=[edit[key].encode(\"utf-8\") for key in (\"before\",\"after\")]\n        assert after and current.count(after)==edit[\"count\"]\n        current=current.replace(after,before)\n    assert current==original\ndef top_definitions(raw):\n    lines=raw.decode(\"utf-8\").splitlines(keepends=True)\n    result={}\n    for node in ast.parse(raw).body:\n        if isinstance(node,(ast.FunctionDef,ast.AsyncFunctionDef,ast.ClassDef)):\n            assert node.name not in result\n            start=min([node.lineno]+[item.lineno for item in node.decorator_list])\n            result[node.name]=\"\".join(lines[start-1:node.end_lineno]).encode(\"utf-8\")\n    return result\nledger=json.loads(Path(\"tools/explicit2492_companion_diagnostic_parts_v1/source-edits.json\").read_bytes())\nassert ledger[\"schema\"]==\"heptatorch.explicit2492.complete-diagnostic-parts.whole-source-inverses.v1\"\nfor record in ledger[\"records\"]:\n    original=Path(record[\"parent_path\"]).read_bytes()\n    current=Path(record[\"path\"]).read_bytes()\n    assert original==record[\"original_source\"].encode(\"utf-8\")\n    whole(record,current)\n    if record[\"path\"].endswith(\".py\"):\n        old_defs,new_defs=top_definitions(original),top_definitions(current)\n        assert {name:fact(raw) for name,raw in old_defs.items()}==record[\"complete_original_definitions\"]\n        assert {name:fact(raw) for name,raw in new_defs.items()}==record[\"complete_current_definitions\"]\n        for name,expected in record[\"preserved_complete_definitions\"].items():\n            assert old_defs[name]==new_defs[name] and fact(old_defs[name])==expected\nreceiver=Path(\"tools/explicit2492_companion_diagnostic_parts_v1/receive.py\").read_bytes()\ndefs=top_definitions(receiver)\nparent_defs=top_definitions(Path(\"tools/typed3104_payload_parts_v1/receive.py\").read_bytes())\nhelper_record=ledger[\"prepared_archive_complete_derivation\"]\nassert helper_record[\"original_source\"].encode(\"utf-8\")==parent_defs[\"prepared_archive\"]\nwhole(helper_record,defs[\"prepared_archive\"])\nhelper=Path(ledger[\"complete_reference_source\"][\"path\"]).read_bytes()\nassert helper==ledger[\"complete_reference_source\"][\"text\"].encode(\"utf-8\")\nassert fact(helper)==ledger[\"complete_reference_source\"][\"identity\"]\nhelper_defs=top_definitions(helper)\ndiagnostic=ledger[\"complete_diagnostic_function_derivation\"]\nassert diagnostic[\"original_source\"].encode(\"utf-8\")==helper_defs[\"diagnostics\"]\nwhole(diagnostic,defs[\"diagnostics_readback\"])\nfor item in ledger[\"exact_copied_definitions\"]:\n    assert item[\"body\"].encode(\"utf-8\")==helper_defs[item[\"name\"]]==defs[item[\"name\"]]\n    assert fact(defs[item[\"name\"]])==item[\"identity\"]\nreceipt=ledger[\"complete_original_native_receipt_projection\"]\nassert receipt[\"original_complete_archive_function\"].encode(\"utf-8\")==helper_defs[\"complete_archive\"]\nassert receipt[\"derived_function\"].encode(\"utf-8\")==defs[\"validate_original_native_receipt\"]\nprint(json.dumps({\"status\":\"PASS_COMPLETE_SHORT32_DIAGNOSTIC_RECEIVER_SOURCES_AND_WHOLE_INVERSES\",\"complete_files\":len(pins),\"whole_source_records\":len(ledger[\"records\"]),\"whole_archive_copy_edits\":len(helper_record[\"edits\"]),\"whole_diagnostic_edits\":len(diagnostic[\"edits\"]),\"native_executed\":False},sort_keys=True))\nPY\n"
+        },
+        {
+          "name": "Authenticate the complete preparation and emit one original byte interval",
+          "id": "reader",
+          "env": {
+            "GITHUB_TOKEN": "${{ github.token }}"
+          },
+          "run": "set -euo pipefail\npython3.12 -I -S -B tools/explicit2492_companion_diagnostic_parts_v1/receive.py --phase part --index ${{ matrix.part }} --prepared-artifact ${{ needs.prepare.outputs.artifact_id }} --prepared-sha256 \"${{ needs.prepare.outputs.artifact_sha256 }}\" --manifest-sha256 \"${{ needs.prepare.outputs.manifest_sha256 }}\" --output \"$RUNNER_TEMP/explicit2492-diagnostic-parts-${{ matrix.part }}/evidence\" --zip \"$RUNNER_TEMP/explicit2492-diagnostic-parts-${{ matrix.part }}/download.zip\"\n"
+        },
+        {
+          "name": "Retain complete report-part sources and readback evidence",
+          "id": "evidence",
+          "if": "always()",
+          "continue-on-error": true,
+          "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "with": {
+            "path": "${{ runner.temp }}/explicit2492-diagnostic-parts-${{ matrix.part }}/evidence",
+            "include-hidden-files": true,
+            "if-no-files-found": "error",
+            "compression-level": 6,
+            "retention-days": 30,
+            "name": "explicit2492-diagnostic-part-${{ matrix.part }}-${{ github.run_id }}-${{ github.run_attempt }}"
+          }
+        },
+        {
+          "name": "Retry complete report-part evidence once",
+          "id": "retry",
+          "if": "always() && steps.evidence.outcome == 'failure'",
+          "continue-on-error": true,
+          "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "with": {
+            "path": "${{ runner.temp }}/explicit2492-diagnostic-parts-${{ matrix.part }}/evidence",
+            "include-hidden-files": true,
+            "if-no-files-found": "error",
+            "compression-level": 6,
+            "retention-days": 30,
+            "name": "explicit2492-diagnostic-part-${{ matrix.part }}-${{ github.run_id }}-${{ github.run_attempt }}-retry"
+          }
+        },
+        {
+          "name": "Require a finalized complete report-part artifact",
+          "id": "finalize",
+          "if": "always()",
+          "env": {
+            "FIRST_OUTCOME": "${{ steps.evidence.outcome }}",
+            "FIRST_ID": "${{ steps.evidence.outputs.artifact-id }}",
+            "FIRST_DIGEST": "${{ steps.evidence.outputs.artifact-digest }}",
+            "RETRY_OUTCOME": "${{ steps.retry.outcome }}",
+            "RETRY_ID": "${{ steps.retry.outputs.artifact-id }}",
+            "RETRY_DIGEST": "${{ steps.retry.outputs.artifact-digest }}"
+          },
+          "run": "set -euo pipefail\npython3.12 -I -S -B - <<'PY'\nimport json,os,re\nchosen=\"FIRST\" if os.environ[\"FIRST_OUTCOME\"]==\"success\" else \"RETRY\"\nassert os.environ[chosen+\"_OUTCOME\"]==\"success\", \"complete report-part evidence was not finalized\"\nartifact_id,digest=[os.environ[chosen+suffix] for suffix in (\"_ID\",\"_DIGEST\")]\nassert artifact_id.isdecimal() and re.fullmatch(\"[0-9a-f]{64}\",digest)\nwith open(os.environ[\"GITHUB_OUTPUT\"],\"a\",encoding=\"utf-8\") as stream:\n    stream.write(\"artifact_id=\"+artifact_id+\"\\n\")\n    stream.write(\"artifact_sha256=\"+digest+\"\\n\")\nprint(json.dumps({\"status\":\"COMPLETE_REPORT_PART_EVIDENCE_UPLOAD_FINALIZED\",\"artifact_id\":int(artifact_id),\"sha256\":digest,\"original_failure_reclassified\":False},sort_keys=True))\nPY\n"
+        }
+      ],
+      "needs": [
+        "prepare"
+      ],
+      "strategy": {
+        "fail-fast": false,
+        "max-parallel": 8,
+        "matrix": "${{ fromJSON(needs.prepare.outputs.matrix) }}"
+      },
+      "name": "complete-short32-diagnostic-part-${{ matrix.part }}"
+    }
+  }
+}
