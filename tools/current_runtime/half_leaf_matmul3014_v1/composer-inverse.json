@@ -1,0 +1,87 @@
+{
+  "schema": "heptatorch.current2962-half-matmul-composer-whole-successor.v1",
+  "basis": {
+    "bytes": 41770,
+    "sha256": "a4047aa91d374ac0e99a1bc9456fdd7d018614eafe3402bb5606f4f3df9d07f5",
+    "blob": "c00bee7e8a4e05d2980335aa8920004f1f018ea3"
+  },
+  "derived": {
+    "bytes": 45829,
+    "sha256": "a9596e0f441c9679fd7f1c3594df03ea81c275f04ff0ff49f4f9c918759bb3d7",
+    "blob": "a869fd82487b51b86079a8fed980762653876bda"
+  },
+  "edits": [
+    {
+      "before": "PFX=\"halfmmad2833_\"",
+      "after": "PFX=\"halfmmad2962_\"",
+      "count": 1
+    },
+    {
+      "before": "PARENT=\"ca86627659a2c36802e6a163635e74c3cf6ddcbaeeb4057262376588c161a820\"",
+      "after": "PARENT=\"4836bfe73403e3cbd3e46d7f0310d54a0ccf8853095d59b5b79a25421d329441\"",
+      "count": 1
+    },
+    {
+      "before": "dict(bytes=9396091,sha256=PARENT),\"whole parent2833\"",
+      "after": "dict(bytes=9680608,sha256=PARENT),\"whole parent2962\"",
+      "count": 1
+    },
+    {
+      "before": "len(old)==len(matches)==2833",
+      "after": "len(old)==len(matches)==2962",
+      "count": 1
+    },
+    {
+      "before": "    new={};replacements={};inverses=[]\n",
+      "after": "    forward_raw=(HERE/\"basis-forward-kernels.hepta\").read_bytes()\n    need(pin(forward_raw)==dict(bytes=32291,sha256=\"29dd0947df5b06aa13e77b35d96066228464ba076326d9a231ad805d541aba6e\"),\"whole historical native Half/BFloat16 forward kernels\")\n    forward={m[1]:m[0] for m in re.finditer(r\"^fn (\\w+)\\([^\\n]*\\n[\\s\\S]*?^end\\n\",forward_raw.decode(),re.M)}\n    imports={name:body for name,body in forward.items() if name.startswith(\"typedmm_lowrank_\")}\n    expected_imports={\"typedmm_lowrank_\"+kind+\"_\"+suffix for kind in (\"half\",\"bf16\") for suffix in (\"valid\",\"new\",\"tensor\")}|{\"typedmm_lowrank_point\"}\n    need(set(imports)==expected_imports and set(forward)==expected_imports|{\"matmul\"} and not set(imports)&set(old),\"all seven absent forward dependencies\")\n    owned_raw=(HERE/\"basis-owned-accumulate.hepta\").read_bytes()\n    need(pin(owned_raw)==dict(bytes=2446,sha256=\"a2443cd4bab0b15558e5a04d41dac53585a6a997839570a885b521198f1089e8\"),\"whole actual owned leaf/retained accumulation predecessor\")\n    owned_body=owned_raw.decode()\n    need(owned_body.startswith(\"fn halfclone2832_previous_accumulate(\") and owned_body.count(\"fn \")==1,\"one complete owned accumulator\")\n    sources=dict(old,**imports,halfclone2832_previous_accumulate=owned_body)\n    new={name:body for name,body in imports.items() if not name.endswith(\"_tensor\")}\n    replacements={};inverses=[]\n",
+      "count": 1
+    },
+    {
+      "before": "target=PFX+suffix;before=old[name];after=before;log=[]",
+      "after": "target=PFX+suffix;before=sources[name];after=before;log=[]",
+      "count": 1
+    },
+    {
+      "before": "        need(name not in replacements,\"one whole replacement\");replacements[name]=body;clone(name,\"previous_\"+name)",
+      "after": "        need(name not in replacements and name not in new,\"one whole public replacement\")\n        if name in old:replacements[name]=body\n        else:need(name in imports,\"only exact missing native forward public function\");new[name]=body\n        clone(name,\"previous_\"+name)",
+      "count": 1
+    },
+    {
+      "before": "    chain=[\"record_body\",\"history_original_record\",\"mixed_original_record\",\"view_previous_record\",\"record\"]",
+      "after": "    clone(\"halfclone2832_previous_accumulate\",\"owned_accumulate\")\n    chain=[\"record_body\",\"history_original_record\",\"mixed_original_record\",\"view_previous_record\",\"record\"]",
+      "count": 1
+    },
+    {
+      "before": "f.call(\"halfclone2832_previous_accumulate\",s,n,g)",
+      "after": "f.own(\"owned_accumulate\",s,n,g)",
+      "count": 2
+    },
+    {
+      "before": "\"clonemix2670_previous_stridedchain2414_incoming_valid\"",
+      "after": "\"stridedchain2414_incoming_valid\"",
+      "count": 1
+    },
+    {
+      "before": "    emitted=text\n",
+      "after": "    # New typed matmul admission is bounded to the original low-rank public\n    # contract. Every preexisting F32/F64/high-rank route remains byte-exact.\n    f=F(\"public_matmul\",args(\"s\",\"a\",\"b\"));s,l,r=f.start\n    f.branch(eq(f,f.call(\"valid\",s,l),1),\"dtype\",[s,l,r],\"zero\",[])\n    s,l,r=f.block(\"dtype\",args(\"s\",\"a\",\"b\"));p=f.call(\"dptr\",s,l);dtype=f.call(\"tensor_dtype\",s,l)\n    f.branch(f.op(\"compare.le\",f.load(s,p),f.const(4)),\"half\",[s,l,r,dtype],\"previous\",[s,l,r])\n    s,l,r,dtype=f.block(\"half\",args(\"s\",\"a\",\"b\",\"dtype\"))\n    f.branch(eq(f,dtype,5),\"half_call\",[s,l,r],\"bf16\",[s,l,r,dtype])\n    s,l,r=f.block(\"half_call\",args(\"s\",\"a\",\"b\"));f.ret(f.call(\"typedmm_lowrank_half_tensor\",s,l,r))\n    s,l,r,dtype=f.block(\"bf16\",args(\"s\",\"a\",\"b\",\"dtype\"))\n    f.branch(eq(f,dtype,6),\"bf16_call\",[s,l,r],\"previous\",[s,l,r])\n    s,l,r=f.block(\"bf16_call\",args(\"s\",\"a\",\"b\"));f.ret(f.call(\"typedmm_lowrank_bf16_tensor\",s,l,r))\n    s,l,r=f.block(\"previous\",args(\"s\",\"a\",\"b\"));f.ret(f.call(PFX+\"previous_matmul\",s,l,r));result(f,\"zero\",0)\n    replace(\"matmul\",f.done().replace(\"fn \"+PFX+\"public_matmul(\",\"fn matmul(\"))\n    f=F(\"public_argument\",args(\"s\",\"opcode\",\"position\",\"handle\"));s,op,pos,h=f.start\n    selected=ands(f,eq(f,op,32),f.op(\"bool.or\",eq(f,pos,1),eq(f,pos,2)))\n    f.branch(selected,\"lookup\",[s,op,pos,h],\"previous\",[s,op,pos,h])\n    s,op,pos,h=f.block(\"lookup\",args(\"s\",\"opcode\",\"position\",\"handle\"));n=f.call(\"rankn_previous_public_node\",s,h)\n    f.branch(nz(f,n),\"dtype\",[s,op,pos,h,n],\"zero\",[])\n    s,op,pos,h,n=f.block(\"dtype\",args(\"s\",\"opcode\",\"position\",\"handle\",\"node\"));dtype=f.call(\"tensor_dtype\",s,n)\n    p=f.call(\"dptr\",s,n);typed=f.op(\"bool.or\",eq(f,dtype,5),eq(f,dtype,6))\n    f.branch(ands(f,typed,f.op(\"compare.le\",f.load(s,p),f.const(4))),\"accepted\",[n],\"previous\",[s,op,pos,h])\n    n,=f.block(\"accepted\",args(\"node\"));f.ret(n)\n    s,op,pos,h=f.block(\"previous\",args(\"s\",\"opcode\",\"position\",\"handle\"));f.ret(f.call(PFX+\"previous_command_argument\",s,op,pos,h));result(f,\"zero\",0)\n    replace(\"command_argument\",f.done().replace(\"fn \"+PFX+\"public_argument(\",\"fn command_argument(\"))\n    emitted=text\n",
+      "count": 1
+    },
+    {
+      "before": "schema=\"heptatorch.half-bf16-leaf-matmul-autograd.native-source.v1\"",
+      "after": "schema=\"heptatorch.current2962-half-bf16-leaf-matmul-autograd.native-source.v1\"",
+      "count": 1
+    },
+    {
+      "before": "clone_inverses=inverses,whole_changed_original_bodies=",
+      "after": "clone_inverses=inverses,imported_forward_functions={n:pin(b) for n,b in imports.items()},imported_owned_accumulator=pin(owned_raw),current2962_leaf_and_retained_layout_and_version_functions_unchanged=True,whole_changed_original_bodies=",
+      "count": 1
+    },
+    {
+      "before": "Existing Half clone and every F64 path retain whole predecessor bodies. Same-image actual192 and full pure qualification are pending.",
+      "after": "Current2962 Half leaf/retained layout, Version and clone bodies, plus every F64 implementation, remain unchanged. Only two strict public matmul entry wrappers and five current AD/admission/lifecycle entries are replaced with complete aliases. New owned matmul gradients use a separate exact predecessor accumulator. Same-image actual192, clone108 and complete pure qualifications are pending.",
+      "count": 1
+    }
+  ],
+  "whole_original_composer_recovered": true,
+  "original192_numerical_qualification_not_transferred": true
+}
