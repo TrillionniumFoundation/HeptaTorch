@@ -1,0 +1,7 @@
+# Fixed reference bootstrap checkout
+
+The actual push-triggered F64 run 50173093025 at f68c86cd4bffe5c307bb4a1bcf6688a95b09a2ad failed in input preflight before any native or Torch execution. The exact original report identifies the missing tools/ci/fixed_python312_reference_v1/environment.py file. The updated sparse checkout includes that complete fixed input; all 19 locked input paths are covered. All existing workflow execution steps, controller arguments, source checks, numerical predicates and budgets are preserved.
+
+The standalone F64 workflow retains workflow_dispatch. Automatic execution is being integrated into the complete joint source33/F64/full35 workflow, so changes to the standalone controller do not start a second numerical run on a different candidate. This workflow repair is not a successful F64 execution.
+
+The entire official 2,129,156-byte input artifact 17172373110 was read with SHA-256 0510bcb6f1e87ad03199361cee19b133e94a48dd64a91ac9761a6f6136eb23d9. Every ZIP member was read through CRC and EOF. The complete original report is 5,650 bytes with SHA-256 328520b0bfb96f54fc6778c45716a98035bbd54c4a2d7c0bf14b16cdc76e5335. The first artifact-reader launch was unknown and was officially fenced against future execution; its history remains unknown. The separate reader 1a286395f09-774e-353c completed with exit 0 and full stdout/stderr EOF. No numerical qualification is created by artifact retrieval.
