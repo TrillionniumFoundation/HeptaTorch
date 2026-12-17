@@ -1,0 +1,16 @@
+fn rankn_clone_common_layout(s:mutbuf,left:u64,right:u64,rank:u64,shape:u64,strides:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,left:u64,right:u64,rank:u64,shape:u64,strides:u64)
+  dense:u64 = call(s,left) {"function":"rankn_i64_default_dense"}
+  zero:u64 = const() {"value":0}
+  preserve:bool = compare.ne(dense,zero)
+  branch preserve copy(s,left,rank,strides) infer(s,left,right,rank,shape,strides)
+block copy(co_s:mutbuf,co_left:u64,co_rank:u64,co_strides:u64)
+  original:u64 = call(co_s,co_left) {"function":"rankn_stride_base"}
+  width:u64 = const() {"value":8}
+  bytes:u64 = int.mul.wrap(co_rank,width)
+  copied:u64 = call(co_s,original,co_strides,bytes) {"function":"rankn_copy_same_buffer_bytes"}
+  ret(copied)
+block infer(in_s:mutbuf,in_left:u64,in_right:u64,in_rank:u64,in_shape:u64,in_strides:u64)
+  inferred:u64 = call(in_s,in_left,in_right,in_rank,in_shape,in_strides) {"function":"rankn_clone_common_reorder"}
+  ret(inferred)
+end
