@@ -1,0 +1,689 @@
+{
+  "schema": "heptatorch.common2817.double-cold.workflow-inverse.v1",
+  "path": ".github/workflows/hia-common2778-double-cold.yml",
+  "original_ref": "7e15d1bcffea005e439783d07b2cf77b78c4c89a",
+  "original_text": "name: \"HIA exact common2778 independent double-cold\"\non:\n  workflow_dispatch: {}\n  push:\n    branches:\n      - \"main\"\n      - \"hia/continuation-20261215\"\n    paths:\n      - \"tools/current_runtime/common2778_cold_v1/**\"\n      - \".github/workflows/hia-common2778-double-cold.yml\"\npermissions:\n  contents: \"read\"\njobs:\n  cold:\n    runs-on: \"ubuntu-24.04\"\n    timeout-minutes: 360\n    steps:\n      -\n        name: \"Check out exact main source evidence and all original toolchain sources\"\n        uses: \"actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803\"\n        with:\n          persist-credentials: false\n          fetch-depth: 1\n          filter: \"blob:none\"\n          sparse-checkout: |\n            tools\n            tests\n            validation\n            compatibility\n            .github/workflows\n            reports/scoped_common2778_source_recovery_v1/actual50006093153\n      -\n        name: \"Check out the pinned HIA compiler source\"\n        uses: \"actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803\"\n        with:\n          repository: \"TrillionniumFoundation/Hepta\"\n          ref: \"f33d8da316de8fdf27b504371f1a5310997ff548\"\n          path: \".toolchain/hepta\"\n          persist-credentials: false\n          fetch-depth: 1\n          filter: \"blob:none\"\n          sparse-checkout: |\n            hepta\n            tools\n            examples/hia_bootstrap\n            docs\n      -\n        name: \"Admit the entire fixed source, all three original channels and every main function\"\n        id: \"source\"\n        run: |\n          set -euo pipefail\n          python3.12 -I -S -B - <<'PY'\n          import ast, hashlib, json\n          from pathlib import Path\n          pins = {\n            \"tools/current_runtime/common2778_cold_v1/cold.py\": {\n              \"bytes\": 22828,\n              \"sha256\": \"fb7837afd3081a963638629812c6872e05ce7edd523e5eb17ad39d1d72d65709\"\n            },\n            \"tools/current_runtime/common2778_cold_v1/source-contract.json\": {\n              \"bytes\": 23437,\n              \"sha256\": \"10ff02b30387fed7ac36c145712c81f26112d17ea9c554bbaa35b783e188e7e3\"\n            },\n            \"tools/current_runtime/common2778_cold_v1/export.py\": {\n              \"bytes\": 2614,\n              \"sha256\": \"b41e29496f6db126c3f9fca47910b62f200f3f745f09ae15a79439547fef88ed\"\n            },\n            \"tools/current_runtime/common2778_cold_v1/README.md\": {\n              \"bytes\": 2458,\n              \"sha256\": \"7a02b91972138e4db01513e19eff3a7d8d3259113d1dc9f0e221b0333420fb9c\"\n            }\n          }\n          for name, expected in pins.items():\n              path = Path(name)\n              assert path.is_file() and not path.is_symlink(), name\n              raw = path.read_bytes()\n              assert {\"bytes\": len(raw), \"sha256\": hashlib.sha256(raw).hexdigest()} == expected, name\n              if name.endswith(\".py\"):\n                  ast.parse(raw, filename=name)\n                  compile(raw, name, \"exec\", dont_inherit=True, optimize=0)\n          print(json.dumps({\"status\": \"PASS_COMPLETE_NEW_COLD_PACKAGE_PINS\", \"files\": len(pins), \"execution_claimed\": False}, sort_keys=True))\n          PY\n          python3.12 -I -S -B tools/current_runtime/common2778_cold_v1/cold.py --phase source --output \"$RUNNER_TEMP/hia-common2778-cold/admission\"\n      -\n        name: \"Rebuild the fixed compiler, input32 linker and independent image16 linker\"\n        id: \"toolchain\"\n        run: |\n          set -euo pipefail\n          root=\"$RUNNER_TEMP/hia-common2778-cold\"\n          python3.12 -I -S -B tools/current_runtime/rankn_toolchain/bootstrap.py --upstream \"$GITHUB_WORKSPACE/.toolchain/hepta\" --output \"$root/toolchain\"\n          python3.12 -I -S -B tools/current_runtime/linker_input32_v1/build.py --upstream \"$GITHUB_WORKSPACE/.toolchain/hepta\" --stack-build \"$root/toolchain/hepta-stack-budget\" --output \"$root/linker32\"\n          python3.12 -I -S -B tools/current_runtime/linker_image16_v1/build.py --upstream \"$GITHUB_WORKSPACE/.toolchain/hepta\" --stack-build \"$root/toolchain/hepta-stack-budget\" --output \"$root/linker16\"\n      -\n        name: \"Cold-build all53 units twice with complete original native and stack gates\"\n        id: \"native\"\n        run: |\n          set -euo pipefail\n          root=\"$RUNNER_TEMP/hia-common2778-cold\"\n          python3.12 -I -S -B tools/current_runtime/common2778_cold_v1/cold.py --phase native --output \"$root/native-pair\" \\\n            --compiler \"$root/toolchain/hepta-stack-budget/native/stack-module-compiler\" \\\n            --linker \"$root/linker16/generator-session-linker-image16\"\n      -\n        name: \"Preserve every attempted toolchain input without changing original reports\"\n        if: \"always()\"\n        run: |\n          set -euo pipefail\n          root=\"$RUNNER_TEMP/hia-common2778-cold\"\n          mkdir -p \"$root\"\n          python3.12 -I -S -B tools/current_runtime/common2778_cold_v1/cold.py --phase custody --output \"$root/custody\" --toolchain-root \"$root\"\n      -\n        name: \"Export all complete original source and native build reports losslessly\"\n        if: \"always()\"\n        run: |\n          set -euo pipefail\n          python3.12 -I -S -B tools/current_runtime/common2778_cold_v1/export.py --root \"$RUNNER_TEMP/hia-common2778-cold\"\n      -\n        name: \"Archive every fixed input and actual output and read every member back\"\n        if: \"always()\"\n        run: |\n          set -euo pipefail\n          root=\"$RUNNER_TEMP/hia-common2778-cold\"\n          mkdir -p \"$root\"\n          python3.12 -I -S -B - <<'PY'\n          import json,os\n          from pathlib import Path\n          root = Path(os.environ[\"RUNNER_TEMP\"])/\"hia-common2778-cold\"\n          intended = [\"admission\",\"native-pair\",\"custody\",\"toolchain\",\"linker32\",\"linker16\"]\n          actual = sorted(path.name for path in root.iterdir())\n          assert set(actual) <= set(intended), \"unlisted complete cold-root output: \" + repr(actual)\n          print(json.dumps(dict(status=\"COMMON2778_COMPLETE_COLD_ROOT_CENSUS\",actual=actual,intended=intended),sort_keys=True))\n          PY\n          python3.12 -I -S -B tools/archive_evidence.py \\\n            --output \"$root-archive\" --root \"cold=$root\" --root \"workspace=$GITHUB_WORKSPACE\" \\\n            --include 'cold/admission' \\\n            --include 'cold/native-pair' \\\n            --include 'cold/custody' \\\n            --include 'cold/toolchain' \\\n            --include 'cold/linker32' \\\n            --include 'cold/linker16' \\\n            --include 'workspace/reports/scoped_common2778_source_recovery_v1/actual50006093153/artifacts.json' \\\n            --include 'workspace/reports/scoped_common2778_source_recovery_v1/actual50006093153/common2778.hepta' \\\n            --include 'workspace/reports/scoped_common2778_source_recovery_v1/actual50006093153/complete-common2778-callgraph.json' \\\n            --include 'workspace/reports/scoped_common2778_source_recovery_v1/actual50006093153/complete-eight-function-comparison.json' \\\n            --include 'workspace/reports/scoped_common2778_source_recovery_v1/actual50006093153/jobs.json' \\\n            --include 'workspace/reports/scoped_common2778_source_recovery_v1/actual50006093153/official-job.log' \\\n            --include 'workspace/reports/scoped_common2778_source_recovery_v1/actual50006093153/peer-full-source-decode-readback.json' \\\n            --include 'workspace/reports/scoped_common2778_source_recovery_v1/actual50006093153/published-whole-source-git-identity.json' \\\n            --include 'workspace/reports/scoped_common2778_source_recovery_v1/actual50006093153/root-complete-source-readback.json' \\\n            --include 'workspace/reports/scoped_common2778_source_recovery_v1/actual50006093153/run.json' \\\n            --include 'workspace/tests/current_runtime_process.py' \\\n            --include 'workspace/tools/archive_evidence.py' \\\n            --include 'workspace/tools/compiler-profile/adapt.py' \\\n            --include 'workspace/tools/compiler-profile/check_capacity.py' \\\n            --include 'workspace/tools/compiler-profile/generate_packer.py' \\\n            --include 'workspace/tools/compiler-profile/rebuild.sh' \\\n            --include 'workspace/tools/compiler-profile/source-pins.sha256' \\\n            --include 'workspace/tools/current_runtime/entropy_linker/build_tool.py' \\\n            --include 'workspace/tools/current_runtime/entropy_linker/frozen_generator_build.py' \\\n            --include 'workspace/tools/current_runtime/entropy_linker/README.md' \\\n            --include 'workspace/tools/current_runtime/entropy_linker/source-pins.sha256' \\\n            --include 'workspace/tools/current_runtime/entropy_linker/source/linker-authoring.txt' \\\n            --include 'workspace/tools/current_runtime/entropy_linker/source/linker.hepta' \\\n            --include 'workspace/tools/current_runtime/entropy_linker/source/startup-authoring.txt' \\\n            --include 'workspace/tools/current_runtime/integrated_is_set_to1317_v1/build_portable.py' \\\n            --include 'workspace/tools/current_runtime/integrated_is_set_to1317_v1/owners.hepta' \\\n            --include 'workspace/tools/current_runtime/integrated_is_set_to1317_v1/partition_portable.py' \\\n            --include 'workspace/tools/current_runtime/integrated_is_set_to1317_v1/rng03.hepta' \\\n            --include 'workspace/tools/current_runtime/linker_image16_v1/build.py' \\\n            --include 'workspace/tools/current_runtime/linker_image16_v1/native-lock.json' \\\n            --include 'workspace/tools/current_runtime/linker_image16_v1/portable.py' \\\n            --include 'workspace/tools/current_runtime/linker_image16_v1/source.py' \\\n            --include 'workspace/tools/current_runtime/linker_input32_v1/build.py' \\\n            --include 'workspace/tools/current_runtime/linker_input32_v1/portable.py' \\\n            --include 'workspace/tools/current_runtime/nested_options_logical_v1/archive_check.py' \\\n            --include 'workspace/tools/current_runtime/rankn_toolchain/bootstrap.py' \\\n            --include 'workspace/tools/modules/build_module_compiler.py' \\\n            --include 'workspace/tools/modules/build_module_linker.py' \\\n            --include 'workspace/tools/modules/compile_link.sh' \\\n            --include 'workspace/tools/modules/CONTRACT.md' \\\n            --include 'workspace/tools/modules/module_compiler_additions.txt' \\\n            --include 'workspace/tools/modules/module_linker_additions.txt' \\\n            --include 'workspace/tools/modules/profile.json' \\\n            --include 'workspace/tools/modules/README.md' \\\n            --include 'workspace/tools/modules/rebuild.sh' \\\n            --include 'workspace/tools/modules/source-pins.sha256' \\\n            --include 'workspace/tools/modules/split_runtime.py' \\\n            --include 'workspace/tools/modules/tests/abi.py' \\\n            --include 'workspace/tools/modules/tests/boundaries.py' \\\n            --include 'workspace/tools/modules/tests/capabilities.py' \\\n            --include 'workspace/tools/modules/tests/contracts.py' \\\n            --include 'workspace/tools/modules/tests/equivalence.py' \\\n            --include 'workspace/tools/modules/tests/fixtures.py' \\\n            --include 'workspace/tools/modules/tests/observe_flat.py' \\\n            --include 'workspace/tools/owned_modules/bootstrap_native.py' \\\n            --include 'workspace/tools/owned_modules/borrowed_linker_additions.txt' \\\n            --include 'workspace/tools/owned_modules/build_module_compiler.py' \\\n            --include 'workspace/tools/owned_modules/build_module_linker.py' \\\n            --include 'workspace/tools/owned_modules/compile_link.py' \\\n            --include 'workspace/tools/owned_modules/CONTRACT.md' \\\n            --include 'workspace/tools/owned_modules/module_compiler_additions.txt' \\\n            --include 'workspace/tools/owned_modules/module_linker_additions.txt' \\\n            --include 'workspace/tools/owned_modules/profile.json' \\\n            --include 'workspace/tools/owned_modules/qualify.py' \\\n            --include 'workspace/tools/owned_modules/README.md' \\\n            --include 'workspace/tools/owned_modules/rebuild.py' \\\n            --include 'workspace/tools/owned_modules/source-pins.sha256' \\\n            --include 'workspace/tools/owned_modules/tests/independent_flow.py' \\\n            --include 'workspace/tools/owned_modules/tests/lifecycle_probe.py' \\\n            --include 'workspace/tools/owned_modules/tests/observe_allocator.py' \\\n            --include 'workspace/tools/owned_modules/tests/owner_fixtures.py' \\\n            --include 'workspace/tools/owned_modules/tests/review_allocator.py' \\\n            --include 'workspace/tools/owned_modules/tests/review_contracts.py' \\\n            --include 'workspace/tools/owned_modules/tests/review_lifecycle.py' \\\n            --include 'workspace/tools/owned_modules/tests/review_release_and_startup.py' \\\n            --include 'workspace/tools/owned_modules/tests/review_runtime.py' \\\n            --include 'workspace/tools/owned_sessions/build_linker.py' \\\n            --include 'workspace/tools/owned_sessions/client.py' \\\n            --include 'workspace/tools/owned_sessions/close_probe_wrapper.py' \\\n            --include 'workspace/tools/owned_sessions/compile_link.py' \\\n            --include 'workspace/tools/owned_sessions/entry_additions.txt' \\\n            --include 'workspace/tools/owned_sessions/fixtures/owners.hepta' \\\n            --include 'workspace/tools/owned_sessions/fixtures/step.hepta' \\\n            --include 'workspace/tools/owned_sessions/link_service.py' \\\n            --include 'workspace/tools/owned_sessions/native_build.py' \\\n            --include 'workspace/tools/owned_sessions/profile.json' \\\n            --include 'workspace/tools/owned_sessions/QUALIFICATION.md' \\\n            --include 'workspace/tools/owned_sessions/qualify.py' \\\n            --include 'workspace/tools/owned_sessions/README.md' \\\n            --include 'workspace/tools/owned_sessions/rebuild.py' \\\n            --include 'workspace/tools/owned_sessions/signal_wrapper.py' \\\n            --include 'workspace/tools/owned_sessions/source-pins.sha256' \\\n            --include 'workspace/tools/owned_sessions/test_real_signals.py' \\\n            --include 'workspace/tools/owned_sessions/test_result_bounds.py' \\\n            --include 'workspace/tools/owned_sessions/test_transport.py' \\\n            --include 'workspace/tools/owned_sessions/tests/entries.py' \\\n            --include 'workspace/tools/owned_sessions/wrapper-source-manifest.json' \\\n            --include 'workspace/tools/owned_sessions/wrapper.py' \\\n            --include 'workspace/tools/stack_budget/adapt.py' \\\n            --include 'workspace/tools/stack_budget/bootstrap.py' \\\n            --include 'workspace/tools/stack_budget/compile_application.py' \\\n            --include 'workspace/tools/stack_budget/compiler_additions.txt' \\\n            --include 'workspace/tools/stack_budget/CONTRACT.md' \\\n            --include 'workspace/tools/stack_budget/inspect_stack.py' \\\n            --include 'workspace/tools/stack_budget/linker_additions.txt' \\\n            --include 'workspace/tools/stack_budget/machine_additions.txt' \\\n            --include 'workspace/tools/stack_budget/profile.json' \\\n            --include 'workspace/tools/stack_budget/qualify_application.py' \\\n            --include 'workspace/tools/stack_budget/qualify.py' \\\n            --include 'workspace/tools/stack_budget/README.md' \\\n            --include 'workspace/tools/stack_budget/rebuild.py' \\\n            --include 'workspace/tools/stack_budget/source-pins.sha256' \\\n            --include 'workspace/tools/stack_budget/startup.py' \\\n            --include 'workspace/tools/stack_budget/test_binding.py' \\\n            --include 'workspace/tools/stack_budget/test_dirty.py' \\\n            --include 'workspace/tools/stack_budget/test_large.py' \\\n            --include 'workspace/tools/stack_budget/test_stack.py' \\\n            --include 'workspace/validation/native-modules.json' \\\n            --include 'workspace/validation/native-owned-modules.json' \\\n            --include 'workspace/validation/native-owned-sessions.json' \\\n            --include 'workspace/validation/native-stack-budget.json' \\\n            --include 'workspace/validation/owned-module-package.sha256' \\\n            --include 'workspace/validation/owned-session-package.sha256' \\\n            --include 'workspace/validation/stack-budget-package.sha256' \\\n            --include 'workspace/tools/current_runtime/common2778_cold_v1/cold.py' \\\n            --include 'workspace/tools/current_runtime/common2778_cold_v1/source-contract.json' \\\n            --include 'workspace/tools/current_runtime/common2778_cold_v1/export.py' \\\n            --include 'workspace/tools/current_runtime/common2778_cold_v1/README.md' \\\n            --include 'workspace/.github/workflows/hia-common2778-double-cold.yml' \\\n            --include 'workspace/.toolchain/hepta/hepta' \\\n            --include 'workspace/.toolchain/hepta/tools' \\\n            --include 'workspace/.toolchain/hepta/examples/hia_bootstrap' \\\n            --include 'workspace/.toolchain/hepta/docs' \\\n            --include 'workspace/.toolchain/hepta/pyproject.toml'\n          python3.12 -I -S -B tools/current_runtime/nested_options_logical_v1/archive_check.py \\\n            --bundle \"$root-archive\" --root \"cold=$root\" --root \"workspace=$GITHUB_WORKSPACE\" \\\n            --member cold/native-pair/a/native/heptatorch \\\n            --member cold/native-pair/b/native/heptatorch \\\n            --member cold/toolchain/hepta-stack-budget/native/stack-module-compiler \\\n            --member cold/linker32/generator-session-linker32 \\\n            --member cold/linker16/generator-session-linker-image16 \\\n            --output \"$root-archive/native-member-readback.json\"\n      -\n        name: \"Upload the whole independent double-cold evidence\"\n        id: \"upload\"\n        if: \"always()\"\n        continue-on-error: true\n        uses: \"actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02\"\n        with:\n          name: \"hia-common2778-double-cold-${{ github.run_id }}-${{ github.run_attempt }}\"\n          path: \"${{ runner.temp }}/hia-common2778-cold-archive/\"\n          include-hidden-files: true\n          if-no-files-found: \"error\"\n          retention-days: 14\n          compression-level: 6\n      -\n        name: \"Retry a failed complete artifact upload once\"\n        id: \"retry\"\n        if: \"always() && steps.upload.outcome == 'failure'\"\n        continue-on-error: true\n        uses: \"actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02\"\n        with:\n          name: \"hia-common2778-double-cold-${{ github.run_id }}-${{ github.run_attempt }}\"\n          path: \"${{ runner.temp }}/hia-common2778-cold-archive/\"\n          include-hidden-files: true\n          if-no-files-found: \"error\"\n          retention-days: 14\n          compression-level: 6\n          overwrite: true\n      -\n        name: \"Require finalized artifact identity while retaining earlier gate outcomes\"\n        if: \"always()\"\n        env:\n          FIRST_OUTCOME: \"${{ steps.upload.outcome }}\"\n          FIRST_ID: \"${{ steps.upload.outputs.artifact-id }}\"\n          FIRST_DIGEST: \"${{ steps.upload.outputs.artifact-digest }}\"\n          FIRST_URL: \"${{ steps.upload.outputs.artifact-url }}\"\n          RETRY_OUTCOME: \"${{ steps.retry.outcome }}\"\n          RETRY_ID: \"${{ steps.retry.outputs.artifact-id }}\"\n          RETRY_DIGEST: \"${{ steps.retry.outputs.artifact-digest }}\"\n          RETRY_URL: \"${{ steps.retry.outputs.artifact-url }}\"\n        run: |\n          set -euo pipefail\n          python3.12 -I -S -B - <<'PY'\n          import json, os, re\n          selected = \"FIRST\" if os.environ[\"FIRST_OUTCOME\"] == \"success\" else \"RETRY\"\n          assert os.environ[selected + \"_OUTCOME\"] == \"success\", \"complete artifact upload did not finalize\"\n          artifact_id, digest, url = [os.environ[selected + suffix] for suffix in (\"_ID\", \"_DIGEST\", \"_URL\")]\n          assert artifact_id.isdecimal() and re.fullmatch(r\"[0-9a-f]{64}\", digest) and url.startswith(\"https://github.com/\"), \"actual complete artifact identity\"\n          print(json.dumps({\"status\": \"COMPLETE_NATIVE_EVIDENCE_UPLOAD_FINALIZED\", \"artifact_id\": int(artifact_id), \"digest\": digest, \"url\": url, \"earlier_failure_conclusions_changed\": False}, sort_keys=True))\n          PY\n",
+  "original": {
+    "bytes": 20327,
+    "sha256": "eb9ebc1504671d2a478d663e1220ae3f71829c7158e9132e7db99687774e9b9b"
+  },
+  "current": {
+    "bytes": 27627,
+    "sha256": "8813f63eb7bff4b79b2b45226023dd93f6be628cd712f8e14026e2c551eeefd4"
+  },
+  "edits": [
+    {
+      "name": "explicit current main2817 independent build name",
+      "before": "name: \"HIA exact common2778 independent double-cold\"",
+      "after": "name: \"HIA complete main2817 independent double-cold\"",
+      "count": 1,
+      "positions": [
+        0
+      ],
+      "inverse_positions": [
+        0
+      ],
+      "input": {
+        "bytes": 20327,
+        "sha256": "eb9ebc1504671d2a478d663e1220ae3f71829c7158e9132e7db99687774e9b9b"
+      },
+      "output": {
+        "bytes": 20328,
+        "sha256": "8b703dc4ec70c69a3a4c829e16cf4851c631bedd79c68698e5e5bb995c97167f"
+      }
+    },
+    {
+      "name": "isolated current cold wrapper namespace",
+      "before": "common2778_cold_v1",
+      "after": "common2817_cold_v1",
+      "count": 13,
+      "positions": [
+        197,
+        1727,
+        1929,
+        2144,
+        2347,
+        3183,
+        4323,
+        4852,
+        5159,
+        16460,
+        16545,
+        16643,
+        16730
+      ],
+      "inverse_positions": [
+        197,
+        1727,
+        1929,
+        2144,
+        2347,
+        3183,
+        4323,
+        4852,
+        5159,
+        16460,
+        16545,
+        16643,
+        16730
+      ],
+      "input": {
+        "bytes": 20328,
+        "sha256": "8b703dc4ec70c69a3a4c829e16cf4851c631bedd79c68698e5e5bb995c97167f"
+      },
+      "output": {
+        "bytes": 20328,
+        "sha256": "49263c83eebeba72afd0332e9c4d517e6777daa8996e296cbbc42281b6a6430e"
+      }
+    },
+    {
+      "name": "isolated complete current cold output root",
+      "before": "hia-common2778-cold",
+      "after": "hia-common2817-cold",
+      "count": 9,
+      "positions": [
+        3248,
+        3473,
+        4250,
+        4752,
+        5209,
+        5420,
+        5617,
+        18136,
+        18704
+      ],
+      "inverse_positions": [
+        3248,
+        3473,
+        4250,
+        4752,
+        5209,
+        5420,
+        5617,
+        18136,
+        18704
+      ],
+      "input": {
+        "bytes": 20328,
+        "sha256": "49263c83eebeba72afd0332e9c4d517e6777daa8996e296cbbc42281b6a6430e"
+      },
+      "output": {
+        "bytes": 20328,
+        "sha256": "833321fa90d048acc61196bf66a8ea7a62454378379ef74535ecb9f5664513f9"
+      }
+    },
+    {
+      "name": "isolated workflow trigger and artifact name",
+      "before": "hia-common2778-double-cold",
+      "after": "hia-common2817-double-cold",
+      "count": 4,
+      "positions": [
+        247,
+        16813,
+        18025,
+        18593
+      ],
+      "inverse_positions": [
+        247,
+        16813,
+        18025,
+        18593
+      ],
+      "input": {
+        "bytes": 20328,
+        "sha256": "833321fa90d048acc61196bf66a8ea7a62454378379ef74535ecb9f5664513f9"
+      },
+      "output": {
+        "bytes": 20328,
+        "sha256": "dc3aa5e316e69cfff59daa80184a3a14f81add1d3bafde7f2961f3c68a6d8d90"
+      }
+    },
+    {
+      "name": "explicit current core trigger",
+      "before": "      - \"tools/current_runtime/common2817_cold_v1/**\"\n",
+      "after": "      - \"tools/current_runtime/common2817_cold_v1/**\"\n      - \"tools/current_runtime/scoped_common2778_coexist225_v1/**\"\n",
+      "count": 1,
+      "positions": [
+        166
+      ],
+      "inverse_positions": [
+        166
+      ],
+      "input": {
+        "bytes": 20328,
+        "sha256": "dc3aa5e316e69cfff59daa80184a3a14f81add1d3bafde7f2961f3c68a6d8d90"
+      },
+      "output": {
+        "bytes": 20395,
+        "sha256": "04788fe651522aca96a01dab78c99fb55f8d18d1589c084f1d2c041ea6785f0e"
+      }
+    },
+    {
+      "name": "honest54 independently compiled units per side",
+      "before": "Cold-build all53 units twice with complete original native and stack gates",
+      "after": "Cold-build all54 units twice with complete original native and stack gates",
+      "count": 1,
+      "positions": [
+        4148
+      ],
+      "inverse_positions": [
+        4148
+      ],
+      "input": {
+        "bytes": 20395,
+        "sha256": "04788fe651522aca96a01dab78c99fb55f8d18d1589c084f1d2c041ea6785f0e"
+      },
+      "output": {
+        "bytes": 20395,
+        "sha256": "3935636a110e6d9ed2e8113ca8f43e0dfc069c6e7d43b39ff4711bdd25b0c9c0"
+      }
+    },
+    {
+      "name": "retain original channels and add complete main2817 source gate label",
+      "before": "Admit the entire fixed source, all three original channels and every main function",
+      "after": "Admit all original source channels and the complete main2817 constructor and source gate",
+      "count": 1,
+      "positions": [
+        1482
+      ],
+      "inverse_positions": [
+        1482
+      ],
+      "input": {
+        "bytes": 20395,
+        "sha256": "3935636a110e6d9ed2e8113ca8f43e0dfc069c6e7d43b39ff4711bdd25b0c9c0"
+      },
+      "output": {
+        "bytes": 20401,
+        "sha256": "2ad12994a72915d7a2257244f4d859058a3fd0c5653f85009d5dc03b4088c6e2"
+      }
+    },
+    {
+      "name": "checkout every additional complete source ancestry directory",
+      "before": "            reports/scoped_common2778_source_recovery_v1/actual50006093153\n",
+      "after": "            reports/scoped_common2778_source_recovery_v1/actual50006093153\n            reports/cross_family_add_v2\n            reports/f32_factory_explicit_modes_v1\n            reports/legacy_autograd_session_v1\n            reports/public_leaf_canonical_handle_v1\n            reports/scoped_common2778_union_v1\n            reports/scoped_complete2487_v1\n",
+      "count": 1,
+      "positions": [
+        876
+      ],
+      "inverse_positions": [
+        876
+      ],
+      "input": {
+        "bytes": 20401,
+        "sha256": "2ad12994a72915d7a2257244f4d859058a3fd0c5653f85009d5dc03b4088c6e2"
+      },
+      "output": {
+        "bytes": 20680,
+        "sha256": "8ef4d3cd0fc88e799f093a314d31e4eba7589764f238669b8378c5bc57b63d78"
+      }
+    },
+    {
+      "name": "pin all five complete new receiving sources including whole source ledger",
+      "before": "          pins = {\n            \"tools/current_runtime/common2817_cold_v1/cold.py\": {\n              \"bytes\": 22828,\n              \"sha256\": \"fb7837afd3081a963638629812c6872e05ce7edd523e5eb17ad39d1d72d65709\"\n            },\n            \"tools/current_runtime/common2817_cold_v1/source-contract.json\": {\n              \"bytes\": 23437,\n              \"sha256\": \"10ff02b30387fed7ac36c145712c81f26112d17ea9c554bbaa35b783e188e7e3\"\n            },\n            \"tools/current_runtime/common2817_cold_v1/export.py\": {\n              \"bytes\": 2614,\n              \"sha256\": \"b41e29496f6db126c3f9fca47910b62f200f3f745f09ae15a79439547fef88ed\"\n            },\n            \"tools/current_runtime/common2817_cold_v1/README.md\": {\n              \"bytes\": 2458,\n              \"sha256\": \"7a02b91972138e4db01513e19eff3a7d8d3259113d1dc9f0e221b0333420fb9c\"\n            }\n          }",
+      "after": "          pins = {\n            \"tools/current_runtime/common2817_cold_v1/cold.py\": {\n              \"bytes\": 42185,\n              \"sha256\": \"6137e1378317906dcc2755685d9566891ee3237aaa71a80318cbee500f4bdea5\"\n            },\n            \"tools/current_runtime/common2817_cold_v1/export.py\": {\n              \"bytes\": 3600,\n              \"sha256\": \"91d0fc8a72157984d9e65ff270181629e5d4df9ddb9f81f2608cf2f5cfe5a474\"\n            },\n            \"tools/current_runtime/common2817_cold_v1/source-contract.json\": {\n              \"bytes\": 50605,\n              \"sha256\": \"eedccd2e1d9c004f20cd5a6b07e9a391b4b77d68ba47bf25f47baa01c03b62f2\"\n            },\n            \"tools/current_runtime/common2817_cold_v1/README.md\": {\n              \"bytes\": 6845,\n              \"sha256\": \"8e8c6d337e19714c854bd3bb59f53b5058f6a074c4d5f7df5d6761af985f1308\"\n            },\n            \"tools/current_runtime/common2817_cold_v1/source-edits.json\": {\n              \"bytes\": 193700,\n              \"sha256\": \"7ca8cfbeae34661a4867cd00c169306be3efe6a6e782ff2dadc21831709a50fd\"\n            }\n          }",
+      "count": 1,
+      "positions": [
+        2025
+      ],
+      "inverse_positions": [
+        2025
+      ],
+      "input": {
+        "bytes": 20680,
+        "sha256": "8ef4d3cd0fc88e799f093a314d31e4eba7589764f238669b8378c5bc57b63d78"
+      },
+      "output": {
+        "bytes": 20893,
+        "sha256": "a89b54db79cfa887fb2084947bfc8675191246e0c98eebfc95b91d06a81c801c"
+      }
+    },
+    {
+      "name": "honest current six-directory census label",
+      "before": "COMMON2778_COMPLETE_COLD_ROOT_CENSUS",
+      "after": "MAIN2817_COMPLETE_COLD_ROOT_CENSUS",
+      "count": 1,
+      "positions": [
+        6501
+      ],
+      "inverse_positions": [
+        6501
+      ],
+      "input": {
+        "bytes": 20893,
+        "sha256": "a89b54db79cfa887fb2084947bfc8675191246e0c98eebfc95b91d06a81c801c"
+      },
+      "output": {
+        "bytes": 20891,
+        "sha256": "dce6887797d33ebf54b887621feb651be778cb4968f491e082ddf26979a8009e"
+      }
+    },
+    {
+      "name": "retain all original archive inputs and add exact complete current closure",
+      "before": "            --include 'cold/admission' \\\n            --include 'cold/native-pair' \\\n            --include 'cold/custody' \\\n            --include 'cold/toolchain' \\\n            --include 'cold/linker32' \\\n            --include 'cold/linker16' \\\n            --include 'workspace/reports/scoped_common2778_source_recovery_v1/actual50006093153/artifacts.json' \\\n            --include 'workspace/reports/scoped_common2778_source_recovery_v1/actual50006093153/common2778.hepta' \\\n            --include 'workspace/reports/scoped_common2778_source_recovery_v1/actual50006093153/complete-common2778-callgraph.json' \\\n            --include 'workspace/reports/scoped_common2778_source_recovery_v1/actual50006093153/complete-eight-function-comparison.json' \\\n            --include 'workspace/reports/scoped_common2778_source_recovery_v1/actual50006093153/jobs.json' \\\n            --include 'workspace/reports/scoped_common2778_source_recovery_v1/actual50006093153/official-job.log' \\\n            --include 'workspace/reports/scoped_common2778_source_recovery_v1/actual50006093153/peer-full-source-decode-readback.json' \\\n            --include 'workspace/reports/scoped_common2778_source_recovery_v1/actual50006093153/published-whole-source-git-identity.json' \\\n            --include 'workspace/reports/scoped_common2778_source_recovery_v1/actual50006093153/root-complete-source-readback.json' \\\n            --include 'workspace/reports/scoped_common2778_source_recovery_v1/actual50006093153/run.json' \\\n            --include 'workspace/tests/current_runtime_process.py' \\\n            --include 'workspace/tools/archive_evidence.py' \\\n            --include 'workspace/tools/compiler-profile/adapt.py' \\\n            --include 'workspace/tools/compiler-profile/check_capacity.py' \\\n            --include 'workspace/tools/compiler-profile/generate_packer.py' \\\n            --include 'workspace/tools/compiler-profile/rebuild.sh' \\\n            --include 'workspace/tools/compiler-profile/source-pins.sha256' \\\n            --include 'workspace/tools/current_runtime/entropy_linker/build_tool.py' \\\n            --include 'workspace/tools/current_runtime/entropy_linker/frozen_generator_build.py' \\\n            --include 'workspace/tools/current_runtime/entropy_linker/README.md' \\\n            --include 'workspace/tools/current_runtime/entropy_linker/source-pins.sha256' \\\n            --include 'workspace/tools/current_runtime/entropy_linker/source/linker-authoring.txt' \\\n            --include 'workspace/tools/current_runtime/entropy_linker/source/linker.hepta' \\\n            --include 'workspace/tools/current_runtime/entropy_linker/source/startup-authoring.txt' \\\n            --include 'workspace/tools/current_runtime/integrated_is_set_to1317_v1/build_portable.py' \\\n            --include 'workspace/tools/current_runtime/integrated_is_set_to1317_v1/owners.hepta' \\\n            --include 'workspace/tools/current_runtime/integrated_is_set_to1317_v1/partition_portable.py' \\\n            --include 'workspace/tools/current_runtime/integrated_is_set_to1317_v1/rng03.hepta' \\\n            --include 'workspace/tools/current_runtime/linker_image16_v1/build.py' \\\n            --include 'workspace/tools/current_runtime/linker_image16_v1/native-lock.json' \\\n            --include 'workspace/tools/current_runtime/linker_image16_v1/portable.py' \\\n            --include 'workspace/tools/current_runtime/linker_image16_v1/source.py' \\\n            --include 'workspace/tools/current_runtime/linker_input32_v1/build.py' \\\n            --include 'workspace/tools/current_runtime/linker_input32_v1/portable.py' \\\n            --include 'workspace/tools/current_runtime/nested_options_logical_v1/archive_check.py' \\\n            --include 'workspace/tools/current_runtime/rankn_toolchain/bootstrap.py' \\\n            --include 'workspace/tools/modules/build_module_compiler.py' \\\n            --include 'workspace/tools/modules/build_module_linker.py' \\\n            --include 'workspace/tools/modules/compile_link.sh' \\\n            --include 'workspace/tools/modules/CONTRACT.md' \\\n            --include 'workspace/tools/modules/module_compiler_additions.txt' \\\n            --include 'workspace/tools/modules/module_linker_additions.txt' \\\n            --include 'workspace/tools/modules/profile.json' \\\n            --include 'workspace/tools/modules/README.md' \\\n            --include 'workspace/tools/modules/rebuild.sh' \\\n            --include 'workspace/tools/modules/source-pins.sha256' \\\n            --include 'workspace/tools/modules/split_runtime.py' \\\n            --include 'workspace/tools/modules/tests/abi.py' \\\n            --include 'workspace/tools/modules/tests/boundaries.py' \\\n            --include 'workspace/tools/modules/tests/capabilities.py' \\\n            --include 'workspace/tools/modules/tests/contracts.py' \\\n            --include 'workspace/tools/modules/tests/equivalence.py' \\\n            --include 'workspace/tools/modules/tests/fixtures.py' \\\n            --include 'workspace/tools/modules/tests/observe_flat.py' \\\n            --include 'workspace/tools/owned_modules/bootstrap_native.py' \\\n            --include 'workspace/tools/owned_modules/borrowed_linker_additions.txt' \\\n            --include 'workspace/tools/owned_modules/build_module_compiler.py' \\\n            --include 'workspace/tools/owned_modules/build_module_linker.py' \\\n            --include 'workspace/tools/owned_modules/compile_link.py' \\\n            --include 'workspace/tools/owned_modules/CONTRACT.md' \\\n            --include 'workspace/tools/owned_modules/module_compiler_additions.txt' \\\n            --include 'workspace/tools/owned_modules/module_linker_additions.txt' \\\n            --include 'workspace/tools/owned_modules/profile.json' \\\n            --include 'workspace/tools/owned_modules/qualify.py' \\\n            --include 'workspace/tools/owned_modules/README.md' \\\n            --include 'workspace/tools/owned_modules/rebuild.py' \\\n            --include 'workspace/tools/owned_modules/source-pins.sha256' \\\n            --include 'workspace/tools/owned_modules/tests/independent_flow.py' \\\n            --include 'workspace/tools/owned_modules/tests/lifecycle_probe.py' \\\n            --include 'workspace/tools/owned_modules/tests/observe_allocator.py' \\\n            --include 'workspace/tools/owned_modules/tests/owner_fixtures.py' \\\n            --include 'workspace/tools/owned_modules/tests/review_allocator.py' \\\n            --include 'workspace/tools/owned_modules/tests/review_contracts.py' \\\n            --include 'workspace/tools/owned_modules/tests/review_lifecycle.py' \\\n            --include 'workspace/tools/owned_modules/tests/review_release_and_startup.py' \\\n            --include 'workspace/tools/owned_modules/tests/review_runtime.py' \\\n            --include 'workspace/tools/owned_sessions/build_linker.py' \\\n            --include 'workspace/tools/owned_sessions/client.py' \\\n            --include 'workspace/tools/owned_sessions/close_probe_wrapper.py' \\\n            --include 'workspace/tools/owned_sessions/compile_link.py' \\\n            --include 'workspace/tools/owned_sessions/entry_additions.txt' \\\n            --include 'workspace/tools/owned_sessions/fixtures/owners.hepta' \\\n            --include 'workspace/tools/owned_sessions/fixtures/step.hepta' \\\n            --include 'workspace/tools/owned_sessions/link_service.py' \\\n            --include 'workspace/tools/owned_sessions/native_build.py' \\\n            --include 'workspace/tools/owned_sessions/profile.json' \\\n            --include 'workspace/tools/owned_sessions/QUALIFICATION.md' \\\n            --include 'workspace/tools/owned_sessions/qualify.py' \\\n            --include 'workspace/tools/owned_sessions/README.md' \\\n            --include 'workspace/tools/owned_sessions/rebuild.py' \\\n            --include 'workspace/tools/owned_sessions/signal_wrapper.py' \\\n            --include 'workspace/tools/owned_sessions/source-pins.sha256' \\\n            --include 'workspace/tools/owned_sessions/test_real_signals.py' \\\n            --include 'workspace/tools/owned_sessions/test_result_bounds.py' \\\n            --include 'workspace/tools/owned_sessions/test_transport.py' \\\n            --include 'workspace/tools/owned_sessions/tests/entries.py' \\\n            --include 'workspace/tools/owned_sessions/wrapper-source-manifest.json' \\\n            --include 'workspace/tools/owned_sessions/wrapper.py' \\\n            --include 'workspace/tools/stack_budget/adapt.py' \\\n            --include 'workspace/tools/stack_budget/bootstrap.py' \\\n            --include 'workspace/tools/stack_budget/compile_application.py' \\\n            --include 'workspace/tools/stack_budget/compiler_additions.txt' \\\n            --include 'workspace/tools/stack_budget/CONTRACT.md' \\\n            --include 'workspace/tools/stack_budget/inspect_stack.py' \\\n            --include 'workspace/tools/stack_budget/linker_additions.txt' \\\n            --include 'workspace/tools/stack_budget/machine_additions.txt' \\\n            --include 'workspace/tools/stack_budget/profile.json' \\\n            --include 'workspace/tools/stack_budget/qualify_application.py' \\\n            --include 'workspace/tools/stack_budget/qualify.py' \\\n            --include 'workspace/tools/stack_budget/README.md' \\\n            --include 'workspace/tools/stack_budget/rebuild.py' \\\n            --include 'workspace/tools/stack_budget/source-pins.sha256' \\\n            --include 'workspace/tools/stack_budget/startup.py' \\\n            --include 'workspace/tools/stack_budget/test_binding.py' \\\n            --include 'workspace/tools/stack_budget/test_dirty.py' \\\n            --include 'workspace/tools/stack_budget/test_large.py' \\\n            --include 'workspace/tools/stack_budget/test_stack.py' \\\n            --include 'workspace/validation/native-modules.json' \\\n            --include 'workspace/validation/native-owned-modules.json' \\\n            --include 'workspace/validation/native-owned-sessions.json' \\\n            --include 'workspace/validation/native-stack-budget.json' \\\n            --include 'workspace/validation/owned-module-package.sha256' \\\n            --include 'workspace/validation/owned-session-package.sha256' \\\n            --include 'workspace/validation/stack-budget-package.sha256' \\\n            --include 'workspace/tools/current_runtime/common2817_cold_v1/cold.py' \\\n            --include 'workspace/tools/current_runtime/common2817_cold_v1/source-contract.json' \\\n            --include 'workspace/tools/current_runtime/common2817_cold_v1/export.py' \\\n            --include 'workspace/tools/current_runtime/common2817_cold_v1/README.md' \\\n            --include 'workspace/.github/workflows/hia-common2817-double-cold.yml' \\\n            --include 'workspace/.toolchain/hepta/hepta' \\\n            --include 'workspace/.toolchain/hepta/tools' \\\n            --include 'workspace/.toolchain/hepta/examples/hia_bootstrap' \\\n            --include 'workspace/.toolchain/hepta/docs' \\\n            --include 'workspace/.toolchain/hepta/pyproject.toml'",
+      "after": "            --include 'cold/admission' \\\n            --include 'cold/native-pair' \\\n            --include 'cold/custody' \\\n            --include 'cold/toolchain' \\\n            --include 'cold/linker32' \\\n            --include 'cold/linker16' \\\n            --include 'workspace/.github/workflows/hia-common2778-double-cold.yml' \\\n            --include 'workspace/.github/workflows/hia-common2817-double-cold.yml' \\\n            --include 'workspace/.toolchain/hepta/docs' \\\n            --include 'workspace/.toolchain/hepta/examples/hia_bootstrap' \\\n            --include 'workspace/.toolchain/hepta/hepta' \\\n            --include 'workspace/.toolchain/hepta/pyproject.toml' \\\n            --include 'workspace/.toolchain/hepta/tools' \\\n            --include 'workspace/compatibility/rankn-extension-protocols.json' \\\n            --include 'workspace/reports/cross_family_add_v2/README.md' \\\n            --include 'workspace/reports/f32_factory_explicit_modes_v1/original2440.hepta' \\\n            --include 'workspace/reports/legacy_autograd_session_v1/original2483.hepta' \\\n            --include 'workspace/reports/public_leaf_canonical_handle_v1/candidate2440.hepta' \\\n            --include 'workspace/reports/scoped_common2778_source_recovery_v1/actual50006093153/artifacts.json' \\\n            --include 'workspace/reports/scoped_common2778_source_recovery_v1/actual50006093153/common2778.hepta' \\\n            --include 'workspace/reports/scoped_common2778_source_recovery_v1/actual50006093153/complete-common2778-callgraph.json' \\\n            --include 'workspace/reports/scoped_common2778_source_recovery_v1/actual50006093153/complete-eight-function-comparison.json' \\\n            --include 'workspace/reports/scoped_common2778_source_recovery_v1/actual50006093153/jobs.json' \\\n            --include 'workspace/reports/scoped_common2778_source_recovery_v1/actual50006093153/official-job.log' \\\n            --include 'workspace/reports/scoped_common2778_source_recovery_v1/actual50006093153/peer-full-source-decode-readback.json' \\\n            --include 'workspace/reports/scoped_common2778_source_recovery_v1/actual50006093153/published-whole-source-git-identity.json' \\\n            --include 'workspace/reports/scoped_common2778_source_recovery_v1/actual50006093153/root-complete-source-readback.json' \\\n            --include 'workspace/reports/scoped_common2778_source_recovery_v1/actual50006093153/run.json' \\\n            --include 'workspace/reports/scoped_common2778_union_v1/root-conditional-gradient-source-review.json' \\\n            --include 'workspace/reports/scoped_complete2487_v1/candidate2487.hepta' \\\n            --include 'workspace/reports/scoped_complete2487_v1/original2487.hepta' \\\n            --include 'workspace/tests/current_runtime_process.py' \\\n            --include 'workspace/tests/unified_autograd_isolation_v1/run.py' \\\n            --include 'workspace/tools/archive_evidence.py' \\\n            --include 'workspace/tools/compiler-profile/adapt.py' \\\n            --include 'workspace/tools/compiler-profile/check_capacity.py' \\\n            --include 'workspace/tools/compiler-profile/generate_packer.py' \\\n            --include 'workspace/tools/compiler-profile/rebuild.sh' \\\n            --include 'workspace/tools/compiler-profile/source-pins.sha256' \\\n            --include 'workspace/tools/current_runtime/common2778_cold_v1/README.md' \\\n            --include 'workspace/tools/current_runtime/common2778_cold_v1/cold.py' \\\n            --include 'workspace/tools/current_runtime/common2778_cold_v1/export.py' \\\n            --include 'workspace/tools/current_runtime/common2778_cold_v1/source-contract.json' \\\n            --include 'workspace/tools/current_runtime/common2817_cold_v1/README.md' \\\n            --include 'workspace/tools/current_runtime/common2817_cold_v1/cold.py' \\\n            --include 'workspace/tools/current_runtime/common2817_cold_v1/export.py' \\\n            --include 'workspace/tools/current_runtime/common2817_cold_v1/source-contract.json' \\\n            --include 'workspace/tools/current_runtime/common2817_cold_v1/source-edits.json' \\\n            --include 'workspace/tools/current_runtime/common2817_cold_v1/workflow-edits.json' \\\n            --include 'workspace/tools/current_runtime/cross_family_add_v1/compose.py' \\\n            --include 'workspace/tools/current_runtime/cross_family_add_v1/contracts.py' \\\n            --include 'workspace/tools/current_runtime/cross_family_add_v1/emit.py' \\\n            --include 'workspace/tools/current_runtime/cross_family_add_v2/build.py' \\\n            --include 'workspace/tools/current_runtime/cross_family_add_v2/compose.py' \\\n            --include 'workspace/tools/current_runtime/cross_family_contract_v1/compose.py' \\\n            --include 'workspace/tools/current_runtime/cross_family_views_v1/compose.py' \\\n            --include 'workspace/tools/current_runtime/cross_family_views_v1/emit.py' \\\n            --include 'workspace/tools/current_runtime/cross_family_views_v2/compose.py' \\\n            --include 'workspace/tools/current_runtime/cross_family_views_v3/compose.py' \\\n            --include 'workspace/tools/current_runtime/entropy_linker/README.md' \\\n            --include 'workspace/tools/current_runtime/entropy_linker/build_tool.py' \\\n            --include 'workspace/tools/current_runtime/entropy_linker/frozen_generator_build.py' \\\n            --include 'workspace/tools/current_runtime/entropy_linker/source-pins.sha256' \\\n            --include 'workspace/tools/current_runtime/entropy_linker/source/linker-authoring.txt' \\\n            --include 'workspace/tools/current_runtime/entropy_linker/source/linker.hepta' \\\n            --include 'workspace/tools/current_runtime/entropy_linker/source/startup-authoring.txt' \\\n            --include 'workspace/tools/current_runtime/integrated_is_set_to1317_v1/build_portable.py' \\\n            --include 'workspace/tools/current_runtime/integrated_is_set_to1317_v1/owners.hepta' \\\n            --include 'workspace/tools/current_runtime/integrated_is_set_to1317_v1/partition_portable.py' \\\n            --include 'workspace/tools/current_runtime/integrated_is_set_to1317_v1/rng03.hepta' \\\n            --include 'workspace/tools/current_runtime/legacy_autograd_session_v1/compose.py' \\\n            --include 'workspace/tools/current_runtime/legacy_autograd_session_v1/gateways.hepta' \\\n            --include 'workspace/tools/current_runtime/legacy_autograd_session_v1/source-edits.json' \\\n            --include 'workspace/tools/current_runtime/linker_image16_v1/build.py' \\\n            --include 'workspace/tools/current_runtime/linker_image16_v1/native-lock.json' \\\n            --include 'workspace/tools/current_runtime/linker_image16_v1/portable.py' \\\n            --include 'workspace/tools/current_runtime/linker_image16_v1/source.py' \\\n            --include 'workspace/tools/current_runtime/linker_input32_v1/build.py' \\\n            --include 'workspace/tools/current_runtime/linker_input32_v1/portable.py' \\\n            --include 'workspace/tools/current_runtime/nested_options_logical_v1/archive_check.py' \\\n            --include 'workspace/tools/current_runtime/public_leaf_canonical_handle_v1/compose.py' \\\n            --include 'workspace/tools/current_runtime/public_leaf_canonical_handle_v1/leaf_enable.hepta' \\\n            --include 'workspace/tools/current_runtime/public_leaf_canonical_handle_v1/source-edits.json' \\\n            --include 'workspace/tools/current_runtime/rankn_toolchain/bootstrap.py' \\\n            --include 'workspace/tools/current_runtime/scoped_common2778_coexist225_v1/README.md' \\\n            --include 'workspace/tools/current_runtime/scoped_common2778_coexist225_v1/check.py' \\\n            --include 'workspace/tools/current_runtime/scoped_common2778_coexist225_v1/checker-edits.json' \\\n            --include 'workspace/tools/current_runtime/scoped_common2778_coexist225_v1/compose.py' \\\n            --include 'workspace/tools/current_runtime/scoped_common2778_coexist225_v1/constructor-edits.json' \\\n            --include 'workspace/tools/current_runtime/scoped_common2778_coexist225_v1/contract.json' \\\n            --include 'workspace/tools/current_runtime/scoped_common2778_coexist225_v1/descriptor-closure.json' \\\n            --include 'workspace/tools/current_runtime/scoped_common2778_coexist225_v1/descriptor-model.json' \\\n            --include 'workspace/tools/current_runtime/scoped_common2778_coexist225_v1/legacy-release-model.json' \\\n            --include 'workspace/tools/current_runtime/scoped_common2778_coexist225_v1/patches.hepta' \\\n            --include 'workspace/tools/current_runtime/scoped_common2778_coexist225_v1/release-model.json' \\\n            --include 'workspace/tools/current_runtime/scoped_common2778_coexist225_v1/routing-model.json' \\\n            --include 'workspace/tools/current_runtime/scoped_common2778_coexist225_v1/source-edits.json' \\\n            --include 'workspace/tools/current_runtime/scoped_common2778_coexist225_v1/source-model-state.json' \\\n            --include 'workspace/tools/current_runtime/scoped_common2778_union_v1/README.md' \\\n            --include 'workspace/tools/current_runtime/scoped_common2778_union_v1/check.py' \\\n            --include 'workspace/tools/current_runtime/scoped_common2778_union_v1/compose.py' \\\n            --include 'workspace/tools/current_runtime/scoped_common2778_union_v1/constructor-edits.json' \\\n            --include 'workspace/tools/current_runtime/scoped_common2778_union_v1/contract.json' \\\n            --include 'workspace/tools/current_runtime/scoped_common2778_union_v1/model.py' \\\n            --include 'workspace/tools/current_runtime/scoped_common2778_union_v1/patches.hepta' \\\n            --include 'workspace/tools/current_runtime/scoped_common2778_union_v1/source-edits.json' \\\n            --include 'workspace/tools/current_runtime/scoped_complete2487_v1/compose.py' \\\n            --include 'workspace/tools/current_runtime/scoped_complete2487_v1/gateways.hepta' \\\n            --include 'workspace/tools/current_runtime/scoped_complete2487_v1/source-edits.json' \\\n            --include 'workspace/tools/current_runtime/scoped_legacy_session_v1/compose.py' \\\n            --include 'workspace/tools/current_runtime/scoped_legacy_session_v1/gateways.hepta' \\\n            --include 'workspace/tools/current_runtime/scoped_legacy_session_v1/source-edits.json' \\\n            --include 'workspace/tools/current_runtime/scoped_view_positive_depth64_v1/compose.py' \\\n            --include 'workspace/tools/current_runtime/scoped_view_positive_depth64_v1/patches.hepta' \\\n            --include 'workspace/tools/current_runtime/scoped_view_positive_depth64_v1/source-edits.json' \\\n            --include 'workspace/tools/current_runtime/typed_view_coexistence_v1/compose.py' \\\n            --include 'workspace/tools/current_runtime/typed_view_coexistence_v1/constructor-edits.json' \\\n            --include 'workspace/tools/current_runtime/typed_view_coexistence_v1/gateways.hepta' \\\n            --include 'workspace/tools/current_runtime/typed_view_coexistence_v1/protocol.json' \\\n            --include 'workspace/tools/current_runtime/typed_view_coexistence_v1/source-edits.json' \\\n            --include 'workspace/tools/current_runtime/unified_autograd_v1/gateways.hepta' \\\n            --include 'workspace/tools/modules/CONTRACT.md' \\\n            --include 'workspace/tools/modules/README.md' \\\n            --include 'workspace/tools/modules/build_module_compiler.py' \\\n            --include 'workspace/tools/modules/build_module_linker.py' \\\n            --include 'workspace/tools/modules/compile_link.sh' \\\n            --include 'workspace/tools/modules/module_compiler_additions.txt' \\\n            --include 'workspace/tools/modules/module_linker_additions.txt' \\\n            --include 'workspace/tools/modules/profile.json' \\\n            --include 'workspace/tools/modules/rebuild.sh' \\\n            --include 'workspace/tools/modules/source-pins.sha256' \\\n            --include 'workspace/tools/modules/split_runtime.py' \\\n            --include 'workspace/tools/modules/tests/abi.py' \\\n            --include 'workspace/tools/modules/tests/boundaries.py' \\\n            --include 'workspace/tools/modules/tests/capabilities.py' \\\n            --include 'workspace/tools/modules/tests/contracts.py' \\\n            --include 'workspace/tools/modules/tests/equivalence.py' \\\n            --include 'workspace/tools/modules/tests/fixtures.py' \\\n            --include 'workspace/tools/modules/tests/observe_flat.py' \\\n            --include 'workspace/tools/owned_modules/CONTRACT.md' \\\n            --include 'workspace/tools/owned_modules/README.md' \\\n            --include 'workspace/tools/owned_modules/bootstrap_native.py' \\\n            --include 'workspace/tools/owned_modules/borrowed_linker_additions.txt' \\\n            --include 'workspace/tools/owned_modules/build_module_compiler.py' \\\n            --include 'workspace/tools/owned_modules/build_module_linker.py' \\\n            --include 'workspace/tools/owned_modules/compile_link.py' \\\n            --include 'workspace/tools/owned_modules/module_compiler_additions.txt' \\\n            --include 'workspace/tools/owned_modules/module_linker_additions.txt' \\\n            --include 'workspace/tools/owned_modules/profile.json' \\\n            --include 'workspace/tools/owned_modules/qualify.py' \\\n            --include 'workspace/tools/owned_modules/rebuild.py' \\\n            --include 'workspace/tools/owned_modules/source-pins.sha256' \\\n            --include 'workspace/tools/owned_modules/tests/independent_flow.py' \\\n            --include 'workspace/tools/owned_modules/tests/lifecycle_probe.py' \\\n            --include 'workspace/tools/owned_modules/tests/observe_allocator.py' \\\n            --include 'workspace/tools/owned_modules/tests/owner_fixtures.py' \\\n            --include 'workspace/tools/owned_modules/tests/review_allocator.py' \\\n            --include 'workspace/tools/owned_modules/tests/review_contracts.py' \\\n            --include 'workspace/tools/owned_modules/tests/review_lifecycle.py' \\\n            --include 'workspace/tools/owned_modules/tests/review_release_and_startup.py' \\\n            --include 'workspace/tools/owned_modules/tests/review_runtime.py' \\\n            --include 'workspace/tools/owned_sessions/QUALIFICATION.md' \\\n            --include 'workspace/tools/owned_sessions/README.md' \\\n            --include 'workspace/tools/owned_sessions/build_linker.py' \\\n            --include 'workspace/tools/owned_sessions/client.py' \\\n            --include 'workspace/tools/owned_sessions/close_probe_wrapper.py' \\\n            --include 'workspace/tools/owned_sessions/compile_link.py' \\\n            --include 'workspace/tools/owned_sessions/entry_additions.txt' \\\n            --include 'workspace/tools/owned_sessions/fixtures/owners.hepta' \\\n            --include 'workspace/tools/owned_sessions/fixtures/step.hepta' \\\n            --include 'workspace/tools/owned_sessions/link_service.py' \\\n            --include 'workspace/tools/owned_sessions/native_build.py' \\\n            --include 'workspace/tools/owned_sessions/profile.json' \\\n            --include 'workspace/tools/owned_sessions/qualify.py' \\\n            --include 'workspace/tools/owned_sessions/rebuild.py' \\\n            --include 'workspace/tools/owned_sessions/signal_wrapper.py' \\\n            --include 'workspace/tools/owned_sessions/source-pins.sha256' \\\n            --include 'workspace/tools/owned_sessions/test_real_signals.py' \\\n            --include 'workspace/tools/owned_sessions/test_result_bounds.py' \\\n            --include 'workspace/tools/owned_sessions/test_transport.py' \\\n            --include 'workspace/tools/owned_sessions/tests/entries.py' \\\n            --include 'workspace/tools/owned_sessions/wrapper-source-manifest.json' \\\n            --include 'workspace/tools/owned_sessions/wrapper.py' \\\n            --include 'workspace/tools/stack_budget/CONTRACT.md' \\\n            --include 'workspace/tools/stack_budget/README.md' \\\n            --include 'workspace/tools/stack_budget/adapt.py' \\\n            --include 'workspace/tools/stack_budget/bootstrap.py' \\\n            --include 'workspace/tools/stack_budget/compile_application.py' \\\n            --include 'workspace/tools/stack_budget/compiler_additions.txt' \\\n            --include 'workspace/tools/stack_budget/inspect_stack.py' \\\n            --include 'workspace/tools/stack_budget/linker_additions.txt' \\\n            --include 'workspace/tools/stack_budget/machine_additions.txt' \\\n            --include 'workspace/tools/stack_budget/profile.json' \\\n            --include 'workspace/tools/stack_budget/qualify.py' \\\n            --include 'workspace/tools/stack_budget/qualify_application.py' \\\n            --include 'workspace/tools/stack_budget/rebuild.py' \\\n            --include 'workspace/tools/stack_budget/source-pins.sha256' \\\n            --include 'workspace/tools/stack_budget/startup.py' \\\n            --include 'workspace/tools/stack_budget/test_binding.py' \\\n            --include 'workspace/tools/stack_budget/test_dirty.py' \\\n            --include 'workspace/tools/stack_budget/test_large.py' \\\n            --include 'workspace/tools/stack_budget/test_stack.py' \\\n            --include 'workspace/validation/native-modules.json' \\\n            --include 'workspace/validation/native-owned-modules.json' \\\n            --include 'workspace/validation/native-owned-sessions.json' \\\n            --include 'workspace/validation/native-stack-budget.json' \\\n            --include 'workspace/validation/owned-module-package.sha256' \\\n            --include 'workspace/validation/owned-session-package.sha256' \\\n            --include 'workspace/validation/stack-budget-package.sha256'",
+      "count": 1,
+      "positions": [
+        6754
+      ],
+      "inverse_positions": [
+        6754
+      ],
+      "input": {
+        "bytes": 20891,
+        "sha256": "dce6887797d33ebf54b887621feb651be778cb4968f491e082ddf26979a8009e"
+      },
+      "output": {
+        "bytes": 27627,
+        "sha256": "8813f63eb7bff4b79b2b45226023dd93f6be628cd712f8e14026e2c551eeefd4"
+      }
+    }
+  ],
+  "whole_forward_position_and_global_inverse": true,
+  "original_path": ".github/workflows/hia-common2778-double-cold.yml",
+  "current_path": ".github/workflows/hia-common2817-double-cold.yml",
+  "complete_original_definitions": {},
+  "preserved_complete_definitions": {},
+  "complete_original_steps": [
+    {
+      "index": 0,
+      "original_name": "Check out exact main source evidence and all original toolchain sources",
+      "current_name": "Check out exact main source evidence and all original toolchain sources",
+      "original": {
+        "bytes": 495,
+        "sha256": "398362e5775db2e87522a889a039c2983d49432a5f46128999f5f1345d87c43a"
+      },
+      "current": {
+        "bytes": 774,
+        "sha256": "5971b0d7989e221048d4885570be221cbcebf8ca26e1221de5de45319400bc1d"
+      },
+      "original_text": "      -\n        name: \"Check out exact main source evidence and all original toolchain sources\"\n        uses: \"actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803\"\n        with:\n          persist-credentials: false\n          fetch-depth: 1\n          filter: \"blob:none\"\n          sparse-checkout: |\n            tools\n            tests\n            validation\n            compatibility\n            .github/workflows\n            reports/scoped_common2778_source_recovery_v1/actual50006093153\n",
+      "current_text": "      -\n        name: \"Check out exact main source evidence and all original toolchain sources\"\n        uses: \"actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803\"\n        with:\n          persist-credentials: false\n          fetch-depth: 1\n          filter: \"blob:none\"\n          sparse-checkout: |\n            tools\n            tests\n            validation\n            compatibility\n            .github/workflows\n            reports/scoped_common2778_source_recovery_v1/actual50006093153\n            reports/cross_family_add_v2\n            reports/f32_factory_explicit_modes_v1\n            reports/legacy_autograd_session_v1\n            reports/public_leaf_canonical_handle_v1\n            reports/scoped_common2778_union_v1\n            reports/scoped_complete2487_v1\n"
+    },
+    {
+      "index": 1,
+      "original_name": "Check out the pinned HIA compiler source",
+      "current_name": "Check out the pinned HIA compiler source",
+      "original": {
+        "bytes": 508,
+        "sha256": "2a72c6226def337d87167f99992117bc228e88d6aec3a62738d02ea49ce02fc2"
+      },
+      "current": {
+        "bytes": 508,
+        "sha256": "2a72c6226def337d87167f99992117bc228e88d6aec3a62738d02ea49ce02fc2"
+      },
+      "original_text": "      -\n        name: \"Check out the pinned HIA compiler source\"\n        uses: \"actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803\"\n        with:\n          repository: \"TrillionniumFoundation/Hepta\"\n          ref: \"f33d8da316de8fdf27b504371f1a5310997ff548\"\n          path: \".toolchain/hepta\"\n          persist-credentials: false\n          fetch-depth: 1\n          filter: \"blob:none\"\n          sparse-checkout: |\n            hepta\n            tools\n            examples/hia_bootstrap\n            docs\n",
+      "current_text": "      -\n        name: \"Check out the pinned HIA compiler source\"\n        uses: \"actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803\"\n        with:\n          repository: \"TrillionniumFoundation/Hepta\"\n          ref: \"f33d8da316de8fdf27b504371f1a5310997ff548\"\n          path: \".toolchain/hepta\"\n          persist-credentials: false\n          fetch-depth: 1\n          filter: \"blob:none\"\n          sparse-checkout: |\n            hepta\n            tools\n            examples/hia_bootstrap\n            docs\n"
+    },
+    {
+      "index": 2,
+      "original_name": "Admit the entire fixed source, all three original channels and every main function",
+      "current_name": "Admit all original source channels and the complete main2817 constructor and source gate",
+      "original": {
+        "bytes": 1887,
+        "sha256": "bb4e54bc05a1252ecd17f868ae7a4298200f75e0e9f63c141a7961300227244d"
+      },
+      "current": {
+        "bytes": 2106,
+        "sha256": "273b2df5da12ee35c6756b1b6bef3a6e774b343a8e41aa5f52277552811285df"
+      },
+      "original_text": "      -\n        name: \"Admit the entire fixed source, all three original channels and every main function\"\n        id: \"source\"\n        run: |\n          set -euo pipefail\n          python3.12 -I -S -B - <<'PY'\n          import ast, hashlib, json\n          from pathlib import Path\n          pins = {\n            \"tools/current_runtime/common2778_cold_v1/cold.py\": {\n              \"bytes\": 22828,\n              \"sha256\": \"fb7837afd3081a963638629812c6872e05ce7edd523e5eb17ad39d1d72d65709\"\n            },\n            \"tools/current_runtime/common2778_cold_v1/source-contract.json\": {\n              \"bytes\": 23437,\n              \"sha256\": \"10ff02b30387fed7ac36c145712c81f26112d17ea9c554bbaa35b783e188e7e3\"\n            },\n            \"tools/current_runtime/common2778_cold_v1/export.py\": {\n              \"bytes\": 2614,\n              \"sha256\": \"b41e29496f6db126c3f9fca47910b62f200f3f745f09ae15a79439547fef88ed\"\n            },\n            \"tools/current_runtime/common2778_cold_v1/README.md\": {\n              \"bytes\": 2458,\n              \"sha256\": \"7a02b91972138e4db01513e19eff3a7d8d3259113d1dc9f0e221b0333420fb9c\"\n            }\n          }\n          for name, expected in pins.items():\n              path = Path(name)\n              assert path.is_file() and not path.is_symlink(), name\n              raw = path.read_bytes()\n              assert {\"bytes\": len(raw), \"sha256\": hashlib.sha256(raw).hexdigest()} == expected, name\n              if name.endswith(\".py\"):\n                  ast.parse(raw, filename=name)\n                  compile(raw, name, \"exec\", dont_inherit=True, optimize=0)\n          print(json.dumps({\"status\": \"PASS_COMPLETE_NEW_COLD_PACKAGE_PINS\", \"files\": len(pins), \"execution_claimed\": False}, sort_keys=True))\n          PY\n          python3.12 -I -S -B tools/current_runtime/common2778_cold_v1/cold.py --phase source --output \"$RUNNER_TEMP/hia-common2778-cold/admission\"\n",
+      "current_text": "      -\n        name: \"Admit all original source channels and the complete main2817 constructor and source gate\"\n        id: \"source\"\n        run: |\n          set -euo pipefail\n          python3.12 -I -S -B - <<'PY'\n          import ast, hashlib, json\n          from pathlib import Path\n          pins = {\n            \"tools/current_runtime/common2817_cold_v1/cold.py\": {\n              \"bytes\": 42185,\n              \"sha256\": \"6137e1378317906dcc2755685d9566891ee3237aaa71a80318cbee500f4bdea5\"\n            },\n            \"tools/current_runtime/common2817_cold_v1/export.py\": {\n              \"bytes\": 3600,\n              \"sha256\": \"91d0fc8a72157984d9e65ff270181629e5d4df9ddb9f81f2608cf2f5cfe5a474\"\n            },\n            \"tools/current_runtime/common2817_cold_v1/source-contract.json\": {\n              \"bytes\": 50605,\n              \"sha256\": \"eedccd2e1d9c004f20cd5a6b07e9a391b4b77d68ba47bf25f47baa01c03b62f2\"\n            },\n            \"tools/current_runtime/common2817_cold_v1/README.md\": {\n              \"bytes\": 6845,\n              \"sha256\": \"8e8c6d337e19714c854bd3bb59f53b5058f6a074c4d5f7df5d6761af985f1308\"\n            },\n            \"tools/current_runtime/common2817_cold_v1/source-edits.json\": {\n              \"bytes\": 193700,\n              \"sha256\": \"7ca8cfbeae34661a4867cd00c169306be3efe6a6e782ff2dadc21831709a50fd\"\n            }\n          }\n          for name, expected in pins.items():\n              path = Path(name)\n              assert path.is_file() and not path.is_symlink(), name\n              raw = path.read_bytes()\n              assert {\"bytes\": len(raw), \"sha256\": hashlib.sha256(raw).hexdigest()} == expected, name\n              if name.endswith(\".py\"):\n                  ast.parse(raw, filename=name)\n                  compile(raw, name, \"exec\", dont_inherit=True, optimize=0)\n          print(json.dumps({\"status\": \"PASS_COMPLETE_NEW_COLD_PACKAGE_PINS\", \"files\": len(pins), \"execution_claimed\": False}, sort_keys=True))\n          PY\n          python3.12 -I -S -B tools/current_runtime/common2817_cold_v1/cold.py --phase source --output \"$RUNNER_TEMP/hia-common2817-cold/admission\"\n"
+    },
+    {
+      "index": 3,
+      "original_name": "Rebuild the fixed compiler, input32 linker and independent image16 linker",
+      "current_name": "Rebuild the fixed compiler, input32 linker and independent image16 linker",
+      "original": {
+        "bytes": 779,
+        "sha256": "f17a81b368e70b960efac2481ceb53d7045009907d3c3ad9b4062307a9e99dbe"
+      },
+      "current": {
+        "bytes": 779,
+        "sha256": "6eae71fa7b3260441069c62daddcbc46bbe39a464d242d8ecb22dbaf16630cad"
+      },
+      "original_text": "      -\n        name: \"Rebuild the fixed compiler, input32 linker and independent image16 linker\"\n        id: \"toolchain\"\n        run: |\n          set -euo pipefail\n          root=\"$RUNNER_TEMP/hia-common2778-cold\"\n          python3.12 -I -S -B tools/current_runtime/rankn_toolchain/bootstrap.py --upstream \"$GITHUB_WORKSPACE/.toolchain/hepta\" --output \"$root/toolchain\"\n          python3.12 -I -S -B tools/current_runtime/linker_input32_v1/build.py --upstream \"$GITHUB_WORKSPACE/.toolchain/hepta\" --stack-build \"$root/toolchain/hepta-stack-budget\" --output \"$root/linker32\"\n          python3.12 -I -S -B tools/current_runtime/linker_image16_v1/build.py --upstream \"$GITHUB_WORKSPACE/.toolchain/hepta\" --stack-build \"$root/toolchain/hepta-stack-budget\" --output \"$root/linker16\"\n",
+      "current_text": "      -\n        name: \"Rebuild the fixed compiler, input32 linker and independent image16 linker\"\n        id: \"toolchain\"\n        run: |\n          set -euo pipefail\n          root=\"$RUNNER_TEMP/hia-common2817-cold\"\n          python3.12 -I -S -B tools/current_runtime/rankn_toolchain/bootstrap.py --upstream \"$GITHUB_WORKSPACE/.toolchain/hepta\" --output \"$root/toolchain\"\n          python3.12 -I -S -B tools/current_runtime/linker_input32_v1/build.py --upstream \"$GITHUB_WORKSPACE/.toolchain/hepta\" --stack-build \"$root/toolchain/hepta-stack-budget\" --output \"$root/linker32\"\n          python3.12 -I -S -B tools/current_runtime/linker_image16_v1/build.py --upstream \"$GITHUB_WORKSPACE/.toolchain/hepta\" --stack-build \"$root/toolchain/hepta-stack-budget\" --output \"$root/linker16\"\n"
+    },
+    {
+      "index": 4,
+      "original_name": "Cold-build all53 units twice with complete original native and stack gates",
+      "current_name": "Cold-build all54 units twice with complete original native and stack gates",
+      "original": {
+        "bytes": 500,
+        "sha256": "a2979dbe90cda1e88b87ee6715a469277d243b8ea123998095a74da3485c8c3b"
+      },
+      "current": {
+        "bytes": 500,
+        "sha256": "244e3fe11b4997b08e4456d45e71a214ff451164c56cf4975c70fd2cda0e6242"
+      },
+      "original_text": "      -\n        name: \"Cold-build all53 units twice with complete original native and stack gates\"\n        id: \"native\"\n        run: |\n          set -euo pipefail\n          root=\"$RUNNER_TEMP/hia-common2778-cold\"\n          python3.12 -I -S -B tools/current_runtime/common2778_cold_v1/cold.py --phase native --output \"$root/native-pair\" \\\n            --compiler \"$root/toolchain/hepta-stack-budget/native/stack-module-compiler\" \\\n            --linker \"$root/linker16/generator-session-linker-image16\"\n",
+      "current_text": "      -\n        name: \"Cold-build all54 units twice with complete original native and stack gates\"\n        id: \"native\"\n        run: |\n          set -euo pipefail\n          root=\"$RUNNER_TEMP/hia-common2817-cold\"\n          python3.12 -I -S -B tools/current_runtime/common2817_cold_v1/cold.py --phase native --output \"$root/native-pair\" \\\n            --compiler \"$root/toolchain/hepta-stack-budget/native/stack-module-compiler\" \\\n            --linker \"$root/linker16/generator-session-linker-image16\"\n"
+    },
+    {
+      "index": 5,
+      "original_name": "Preserve every attempted toolchain input without changing original reports",
+      "current_name": "Preserve every attempted toolchain input without changing original reports",
+      "original": {
+        "bytes": 387,
+        "sha256": "877ccdf90febd50d798708fe3f58c3e81498b58372b5a7383eb73578925d43ab"
+      },
+      "current": {
+        "bytes": 387,
+        "sha256": "b652e3097a208ddc52136d930ba996d6fdc373f944aa7228d63c2cd5dbe183d5"
+      },
+      "original_text": "      -\n        name: \"Preserve every attempted toolchain input without changing original reports\"\n        if: \"always()\"\n        run: |\n          set -euo pipefail\n          root=\"$RUNNER_TEMP/hia-common2778-cold\"\n          mkdir -p \"$root\"\n          python3.12 -I -S -B tools/current_runtime/common2778_cold_v1/cold.py --phase custody --output \"$root/custody\" --toolchain-root \"$root\"\n",
+      "current_text": "      -\n        name: \"Preserve every attempted toolchain input without changing original reports\"\n        if: \"always()\"\n        run: |\n          set -euo pipefail\n          root=\"$RUNNER_TEMP/hia-common2817-cold\"\n          mkdir -p \"$root\"\n          python3.12 -I -S -B tools/current_runtime/common2817_cold_v1/cold.py --phase custody --output \"$root/custody\" --toolchain-root \"$root\"\n"
+    },
+    {
+      "index": 6,
+      "original_name": "Export all complete original source and native build reports losslessly",
+      "current_name": "Export all complete original source and native build reports losslessly",
+      "original": {
+        "bytes": 285,
+        "sha256": "57b2257a3c9ccfca8942aff3e752ea3845fb35832074d80039121c999bc50048"
+      },
+      "current": {
+        "bytes": 285,
+        "sha256": "04127f984daa28fa5a394372ba05ffd0f9a8db3a72be7bff7af9c6b4f4e0ab9a"
+      },
+      "original_text": "      -\n        name: \"Export all complete original source and native build reports losslessly\"\n        if: \"always()\"\n        run: |\n          set -euo pipefail\n          python3.12 -I -S -B tools/current_runtime/common2778_cold_v1/export.py --root \"$RUNNER_TEMP/hia-common2778-cold\"\n",
+      "current_text": "      -\n        name: \"Export all complete original source and native build reports losslessly\"\n        if: \"always()\"\n        run: |\n          set -euo pipefail\n          python3.12 -I -S -B tools/current_runtime/common2817_cold_v1/export.py --root \"$RUNNER_TEMP/hia-common2817-cold\"\n"
+    },
+    {
+      "index": 7,
+      "original_name": "Archive every fixed input and actual output and read every member back",
+      "current_name": "Archive every fixed input and actual output and read every member back",
+      "original": {
+        "bytes": 12533,
+        "sha256": "0cce4b2082bf0132de0edb10652c206340cbe7f0068449a64e5db25cd9377d78"
+      },
+      "current": {
+        "bytes": 19267,
+        "sha256": "086a0fa9475d4760e7318af644caf3552e1e85cf7bd131084dba76270d17825c"
+      },
+      "original_text": "      -\n        name: \"Archive every fixed input and actual output and read every member back\"\n        if: \"always()\"\n        run: |\n          set -euo pipefail\n          root=\"$RUNNER_TEMP/hia-common2778-cold\"\n          mkdir -p \"$root\"\n          python3.12 -I -S -B - <<'PY'\n          import json,os\n          from pathlib import Path\n          root = Path(os.environ[\"RUNNER_TEMP\"])/\"hia-common2778-cold\"\n          intended = [\"admission\",\"native-pair\",\"custody\",\"toolchain\",\"linker32\",\"linker16\"]\n          actual = sorted(path.name for path in root.iterdir())\n          assert set(actual) <= set(intended), \"unlisted complete cold-root output: \" + repr(actual)\n          print(json.dumps(dict(status=\"COMMON2778_COMPLETE_COLD_ROOT_CENSUS\",actual=actual,intended=intended),sort_keys=True))\n          PY\n          python3.12 -I -S -B tools/archive_evidence.py \\\n            --output \"$root-archive\" --root \"cold=$root\" --root \"workspace=$GITHUB_WORKSPACE\" \\\n            --include 'cold/admission' \\\n            --include 'cold/native-pair' \\\n            --include 'cold/custody' \\\n            --include 'cold/toolchain' \\\n            --include 'cold/linker32' \\\n            --include 'cold/linker16' \\\n            --include 'workspace/reports/scoped_common2778_source_recovery_v1/actual50006093153/artifacts.json' \\\n            --include 'workspace/reports/scoped_common2778_source_recovery_v1/actual50006093153/common2778.hepta' \\\n            --include 'workspace/reports/scoped_common2778_source_recovery_v1/actual50006093153/complete-common2778-callgraph.json' \\\n            --include 'workspace/reports/scoped_common2778_source_recovery_v1/actual50006093153/complete-eight-function-comparison.json' \\\n            --include 'workspace/reports/scoped_common2778_source_recovery_v1/actual50006093153/jobs.json' \\\n            --include 'workspace/reports/scoped_common2778_source_recovery_v1/actual50006093153/official-job.log' \\\n            --include 'workspace/reports/scoped_common2778_source_recovery_v1/actual50006093153/peer-full-source-decode-readback.json' \\\n            --include 'workspace/reports/scoped_common2778_source_recovery_v1/actual50006093153/published-whole-source-git-identity.json' \\\n            --include 'workspace/reports/scoped_common2778_source_recovery_v1/actual50006093153/root-complete-source-readback.json' \\\n            --include 'workspace/reports/scoped_common2778_source_recovery_v1/actual50006093153/run.json' \\\n            --include 'workspace/tests/current_runtime_process.py' \\\n            --include 'workspace/tools/archive_evidence.py' \\\n            --include 'workspace/tools/compiler-profile/adapt.py' \\\n            --include 'workspace/tools/compiler-profile/check_capacity.py' \\\n            --include 'workspace/tools/compiler-profile/generate_packer.py' \\\n            --include 'workspace/tools/compiler-profile/rebuild.sh' \\\n            --include 'workspace/tools/compiler-profile/source-pins.sha256' \\\n            --include 'workspace/tools/current_runtime/entropy_linker/build_tool.py' \\\n            --include 'workspace/tools/current_runtime/entropy_linker/frozen_generator_build.py' \\\n            --include 'workspace/tools/current_runtime/entropy_linker/README.md' \\\n            --include 'workspace/tools/current_runtime/entropy_linker/source-pins.sha256' \\\n            --include 'workspace/tools/current_runtime/entropy_linker/source/linker-authoring.txt' \\\n            --include 'workspace/tools/current_runtime/entropy_linker/source/linker.hepta' \\\n            --include 'workspace/tools/current_runtime/entropy_linker/source/startup-authoring.txt' \\\n            --include 'workspace/tools/current_runtime/integrated_is_set_to1317_v1/build_portable.py' \\\n            --include 'workspace/tools/current_runtime/integrated_is_set_to1317_v1/owners.hepta' \\\n            --include 'workspace/tools/current_runtime/integrated_is_set_to1317_v1/partition_portable.py' \\\n            --include 'workspace/tools/current_runtime/integrated_is_set_to1317_v1/rng03.hepta' \\\n            --include 'workspace/tools/current_runtime/linker_image16_v1/build.py' \\\n            --include 'workspace/tools/current_runtime/linker_image16_v1/native-lock.json' \\\n            --include 'workspace/tools/current_runtime/linker_image16_v1/portable.py' \\\n            --include 'workspace/tools/current_runtime/linker_image16_v1/source.py' \\\n            --include 'workspace/tools/current_runtime/linker_input32_v1/build.py' \\\n            --include 'workspace/tools/current_runtime/linker_input32_v1/portable.py' \\\n            --include 'workspace/tools/current_runtime/nested_options_logical_v1/archive_check.py' \\\n            --include 'workspace/tools/current_runtime/rankn_toolchain/bootstrap.py' \\\n            --include 'workspace/tools/modules/build_module_compiler.py' \\\n            --include 'workspace/tools/modules/build_module_linker.py' \\\n            --include 'workspace/tools/modules/compile_link.sh' \\\n            --include 'workspace/tools/modules/CONTRACT.md' \\\n            --include 'workspace/tools/modules/module_compiler_additions.txt' \\\n            --include 'workspace/tools/modules/module_linker_additions.txt' \\\n            --include 'workspace/tools/modules/profile.json' \\\n            --include 'workspace/tools/modules/README.md' \\\n            --include 'workspace/tools/modules/rebuild.sh' \\\n            --include 'workspace/tools/modules/source-pins.sha256' \\\n            --include 'workspace/tools/modules/split_runtime.py' \\\n            --include 'workspace/tools/modules/tests/abi.py' \\\n            --include 'workspace/tools/modules/tests/boundaries.py' \\\n            --include 'workspace/tools/modules/tests/capabilities.py' \\\n            --include 'workspace/tools/modules/tests/contracts.py' \\\n            --include 'workspace/tools/modules/tests/equivalence.py' \\\n            --include 'workspace/tools/modules/tests/fixtures.py' \\\n            --include 'workspace/tools/modules/tests/observe_flat.py' \\\n            --include 'workspace/tools/owned_modules/bootstrap_native.py' \\\n            --include 'workspace/tools/owned_modules/borrowed_linker_additions.txt' \\\n            --include 'workspace/tools/owned_modules/build_module_compiler.py' \\\n            --include 'workspace/tools/owned_modules/build_module_linker.py' \\\n            --include 'workspace/tools/owned_modules/compile_link.py' \\\n            --include 'workspace/tools/owned_modules/CONTRACT.md' \\\n            --include 'workspace/tools/owned_modules/module_compiler_additions.txt' \\\n            --include 'workspace/tools/owned_modules/module_linker_additions.txt' \\\n            --include 'workspace/tools/owned_modules/profile.json' \\\n            --include 'workspace/tools/owned_modules/qualify.py' \\\n            --include 'workspace/tools/owned_modules/README.md' \\\n            --include 'workspace/tools/owned_modules/rebuild.py' \\\n            --include 'workspace/tools/owned_modules/source-pins.sha256' \\\n            --include 'workspace/tools/owned_modules/tests/independent_flow.py' \\\n            --include 'workspace/tools/owned_modules/tests/lifecycle_probe.py' \\\n            --include 'workspace/tools/owned_modules/tests/observe_allocator.py' \\\n            --include 'workspace/tools/owned_modules/tests/owner_fixtures.py' \\\n            --include 'workspace/tools/owned_modules/tests/review_allocator.py' \\\n            --include 'workspace/tools/owned_modules/tests/review_contracts.py' \\\n            --include 'workspace/tools/owned_modules/tests/review_lifecycle.py' \\\n            --include 'workspace/tools/owned_modules/tests/review_release_and_startup.py' \\\n            --include 'workspace/tools/owned_modules/tests/review_runtime.py' \\\n            --include 'workspace/tools/owned_sessions/build_linker.py' \\\n            --include 'workspace/tools/owned_sessions/client.py' \\\n            --include 'workspace/tools/owned_sessions/close_probe_wrapper.py' \\\n            --include 'workspace/tools/owned_sessions/compile_link.py' \\\n            --include 'workspace/tools/owned_sessions/entry_additions.txt' \\\n            --include 'workspace/tools/owned_sessions/fixtures/owners.hepta' \\\n            --include 'workspace/tools/owned_sessions/fixtures/step.hepta' \\\n            --include 'workspace/tools/owned_sessions/link_service.py' \\\n            --include 'workspace/tools/owned_sessions/native_build.py' \\\n            --include 'workspace/tools/owned_sessions/profile.json' \\\n            --include 'workspace/tools/owned_sessions/QUALIFICATION.md' \\\n            --include 'workspace/tools/owned_sessions/qualify.py' \\\n            --include 'workspace/tools/owned_sessions/README.md' \\\n            --include 'workspace/tools/owned_sessions/rebuild.py' \\\n            --include 'workspace/tools/owned_sessions/signal_wrapper.py' \\\n            --include 'workspace/tools/owned_sessions/source-pins.sha256' \\\n            --include 'workspace/tools/owned_sessions/test_real_signals.py' \\\n            --include 'workspace/tools/owned_sessions/test_result_bounds.py' \\\n            --include 'workspace/tools/owned_sessions/test_transport.py' \\\n            --include 'workspace/tools/owned_sessions/tests/entries.py' \\\n            --include 'workspace/tools/owned_sessions/wrapper-source-manifest.json' \\\n            --include 'workspace/tools/owned_sessions/wrapper.py' \\\n            --include 'workspace/tools/stack_budget/adapt.py' \\\n            --include 'workspace/tools/stack_budget/bootstrap.py' \\\n            --include 'workspace/tools/stack_budget/compile_application.py' \\\n            --include 'workspace/tools/stack_budget/compiler_additions.txt' \\\n            --include 'workspace/tools/stack_budget/CONTRACT.md' \\\n            --include 'workspace/tools/stack_budget/inspect_stack.py' \\\n            --include 'workspace/tools/stack_budget/linker_additions.txt' \\\n            --include 'workspace/tools/stack_budget/machine_additions.txt' \\\n            --include 'workspace/tools/stack_budget/profile.json' \\\n            --include 'workspace/tools/stack_budget/qualify_application.py' \\\n            --include 'workspace/tools/stack_budget/qualify.py' \\\n            --include 'workspace/tools/stack_budget/README.md' \\\n            --include 'workspace/tools/stack_budget/rebuild.py' \\\n            --include 'workspace/tools/stack_budget/source-pins.sha256' \\\n            --include 'workspace/tools/stack_budget/startup.py' \\\n            --include 'workspace/tools/stack_budget/test_binding.py' \\\n            --include 'workspace/tools/stack_budget/test_dirty.py' \\\n            --include 'workspace/tools/stack_budget/test_large.py' \\\n            --include 'workspace/tools/stack_budget/test_stack.py' \\\n            --include 'workspace/validation/native-modules.json' \\\n            --include 'workspace/validation/native-owned-modules.json' \\\n            --include 'workspace/validation/native-owned-sessions.json' \\\n            --include 'workspace/validation/native-stack-budget.json' \\\n            --include 'workspace/validation/owned-module-package.sha256' \\\n            --include 'workspace/validation/owned-session-package.sha256' \\\n            --include 'workspace/validation/stack-budget-package.sha256' \\\n            --include 'workspace/tools/current_runtime/common2778_cold_v1/cold.py' \\\n            --include 'workspace/tools/current_runtime/common2778_cold_v1/source-contract.json' \\\n            --include 'workspace/tools/current_runtime/common2778_cold_v1/export.py' \\\n            --include 'workspace/tools/current_runtime/common2778_cold_v1/README.md' \\\n            --include 'workspace/.github/workflows/hia-common2778-double-cold.yml' \\\n            --include 'workspace/.toolchain/hepta/hepta' \\\n            --include 'workspace/.toolchain/hepta/tools' \\\n            --include 'workspace/.toolchain/hepta/examples/hia_bootstrap' \\\n            --include 'workspace/.toolchain/hepta/docs' \\\n            --include 'workspace/.toolchain/hepta/pyproject.toml'\n          python3.12 -I -S -B tools/current_runtime/nested_options_logical_v1/archive_check.py \\\n            --bundle \"$root-archive\" --root \"cold=$root\" --root \"workspace=$GITHUB_WORKSPACE\" \\\n            --member cold/native-pair/a/native/heptatorch \\\n            --member cold/native-pair/b/native/heptatorch \\\n            --member cold/toolchain/hepta-stack-budget/native/stack-module-compiler \\\n            --member cold/linker32/generator-session-linker32 \\\n            --member cold/linker16/generator-session-linker-image16 \\\n            --output \"$root-archive/native-member-readback.json\"\n",
+      "current_text": "      -\n        name: \"Archive every fixed input and actual output and read every member back\"\n        if: \"always()\"\n        run: |\n          set -euo pipefail\n          root=\"$RUNNER_TEMP/hia-common2817-cold\"\n          mkdir -p \"$root\"\n          python3.12 -I -S -B - <<'PY'\n          import json,os\n          from pathlib import Path\n          root = Path(os.environ[\"RUNNER_TEMP\"])/\"hia-common2817-cold\"\n          intended = [\"admission\",\"native-pair\",\"custody\",\"toolchain\",\"linker32\",\"linker16\"]\n          actual = sorted(path.name for path in root.iterdir())\n          assert set(actual) <= set(intended), \"unlisted complete cold-root output: \" + repr(actual)\n          print(json.dumps(dict(status=\"MAIN2817_COMPLETE_COLD_ROOT_CENSUS\",actual=actual,intended=intended),sort_keys=True))\n          PY\n          python3.12 -I -S -B tools/archive_evidence.py \\\n            --output \"$root-archive\" --root \"cold=$root\" --root \"workspace=$GITHUB_WORKSPACE\" \\\n            --include 'cold/admission' \\\n            --include 'cold/native-pair' \\\n            --include 'cold/custody' \\\n            --include 'cold/toolchain' \\\n            --include 'cold/linker32' \\\n            --include 'cold/linker16' \\\n            --include 'workspace/.github/workflows/hia-common2778-double-cold.yml' \\\n            --include 'workspace/.github/workflows/hia-common2817-double-cold.yml' \\\n            --include 'workspace/.toolchain/hepta/docs' \\\n            --include 'workspace/.toolchain/hepta/examples/hia_bootstrap' \\\n            --include 'workspace/.toolchain/hepta/hepta' \\\n            --include 'workspace/.toolchain/hepta/pyproject.toml' \\\n            --include 'workspace/.toolchain/hepta/tools' \\\n            --include 'workspace/compatibility/rankn-extension-protocols.json' \\\n            --include 'workspace/reports/cross_family_add_v2/README.md' \\\n            --include 'workspace/reports/f32_factory_explicit_modes_v1/original2440.hepta' \\\n            --include 'workspace/reports/legacy_autograd_session_v1/original2483.hepta' \\\n            --include 'workspace/reports/public_leaf_canonical_handle_v1/candidate2440.hepta' \\\n            --include 'workspace/reports/scoped_common2778_source_recovery_v1/actual50006093153/artifacts.json' \\\n            --include 'workspace/reports/scoped_common2778_source_recovery_v1/actual50006093153/common2778.hepta' \\\n            --include 'workspace/reports/scoped_common2778_source_recovery_v1/actual50006093153/complete-common2778-callgraph.json' \\\n            --include 'workspace/reports/scoped_common2778_source_recovery_v1/actual50006093153/complete-eight-function-comparison.json' \\\n            --include 'workspace/reports/scoped_common2778_source_recovery_v1/actual50006093153/jobs.json' \\\n            --include 'workspace/reports/scoped_common2778_source_recovery_v1/actual50006093153/official-job.log' \\\n            --include 'workspace/reports/scoped_common2778_source_recovery_v1/actual50006093153/peer-full-source-decode-readback.json' \\\n            --include 'workspace/reports/scoped_common2778_source_recovery_v1/actual50006093153/published-whole-source-git-identity.json' \\\n            --include 'workspace/reports/scoped_common2778_source_recovery_v1/actual50006093153/root-complete-source-readback.json' \\\n            --include 'workspace/reports/scoped_common2778_source_recovery_v1/actual50006093153/run.json' \\\n            --include 'workspace/reports/scoped_common2778_union_v1/root-conditional-gradient-source-review.json' \\\n            --include 'workspace/reports/scoped_complete2487_v1/candidate2487.hepta' \\\n            --include 'workspace/reports/scoped_complete2487_v1/original2487.hepta' \\\n            --include 'workspace/tests/current_runtime_process.py' \\\n            --include 'workspace/tests/unified_autograd_isolation_v1/run.py' \\\n            --include 'workspace/tools/archive_evidence.py' \\\n            --include 'workspace/tools/compiler-profile/adapt.py' \\\n            --include 'workspace/tools/compiler-profile/check_capacity.py' \\\n            --include 'workspace/tools/compiler-profile/generate_packer.py' \\\n            --include 'workspace/tools/compiler-profile/rebuild.sh' \\\n            --include 'workspace/tools/compiler-profile/source-pins.sha256' \\\n            --include 'workspace/tools/current_runtime/common2778_cold_v1/README.md' \\\n            --include 'workspace/tools/current_runtime/common2778_cold_v1/cold.py' \\\n            --include 'workspace/tools/current_runtime/common2778_cold_v1/export.py' \\\n            --include 'workspace/tools/current_runtime/common2778_cold_v1/source-contract.json' \\\n            --include 'workspace/tools/current_runtime/common2817_cold_v1/README.md' \\\n            --include 'workspace/tools/current_runtime/common2817_cold_v1/cold.py' \\\n            --include 'workspace/tools/current_runtime/common2817_cold_v1/export.py' \\\n            --include 'workspace/tools/current_runtime/common2817_cold_v1/source-contract.json' \\\n            --include 'workspace/tools/current_runtime/common2817_cold_v1/source-edits.json' \\\n            --include 'workspace/tools/current_runtime/common2817_cold_v1/workflow-edits.json' \\\n            --include 'workspace/tools/current_runtime/cross_family_add_v1/compose.py' \\\n            --include 'workspace/tools/current_runtime/cross_family_add_v1/contracts.py' \\\n            --include 'workspace/tools/current_runtime/cross_family_add_v1/emit.py' \\\n            --include 'workspace/tools/current_runtime/cross_family_add_v2/build.py' \\\n            --include 'workspace/tools/current_runtime/cross_family_add_v2/compose.py' \\\n            --include 'workspace/tools/current_runtime/cross_family_contract_v1/compose.py' \\\n            --include 'workspace/tools/current_runtime/cross_family_views_v1/compose.py' \\\n            --include 'workspace/tools/current_runtime/cross_family_views_v1/emit.py' \\\n            --include 'workspace/tools/current_runtime/cross_family_views_v2/compose.py' \\\n            --include 'workspace/tools/current_runtime/cross_family_views_v3/compose.py' \\\n            --include 'workspace/tools/current_runtime/entropy_linker/README.md' \\\n            --include 'workspace/tools/current_runtime/entropy_linker/build_tool.py' \\\n            --include 'workspace/tools/current_runtime/entropy_linker/frozen_generator_build.py' \\\n            --include 'workspace/tools/current_runtime/entropy_linker/source-pins.sha256' \\\n            --include 'workspace/tools/current_runtime/entropy_linker/source/linker-authoring.txt' \\\n            --include 'workspace/tools/current_runtime/entropy_linker/source/linker.hepta' \\\n            --include 'workspace/tools/current_runtime/entropy_linker/source/startup-authoring.txt' \\\n            --include 'workspace/tools/current_runtime/integrated_is_set_to1317_v1/build_portable.py' \\\n            --include 'workspace/tools/current_runtime/integrated_is_set_to1317_v1/owners.hepta' \\\n            --include 'workspace/tools/current_runtime/integrated_is_set_to1317_v1/partition_portable.py' \\\n            --include 'workspace/tools/current_runtime/integrated_is_set_to1317_v1/rng03.hepta' \\\n            --include 'workspace/tools/current_runtime/legacy_autograd_session_v1/compose.py' \\\n            --include 'workspace/tools/current_runtime/legacy_autograd_session_v1/gateways.hepta' \\\n            --include 'workspace/tools/current_runtime/legacy_autograd_session_v1/source-edits.json' \\\n            --include 'workspace/tools/current_runtime/linker_image16_v1/build.py' \\\n            --include 'workspace/tools/current_runtime/linker_image16_v1/native-lock.json' \\\n            --include 'workspace/tools/current_runtime/linker_image16_v1/portable.py' \\\n            --include 'workspace/tools/current_runtime/linker_image16_v1/source.py' \\\n            --include 'workspace/tools/current_runtime/linker_input32_v1/build.py' \\\n            --include 'workspace/tools/current_runtime/linker_input32_v1/portable.py' \\\n            --include 'workspace/tools/current_runtime/nested_options_logical_v1/archive_check.py' \\\n            --include 'workspace/tools/current_runtime/public_leaf_canonical_handle_v1/compose.py' \\\n            --include 'workspace/tools/current_runtime/public_leaf_canonical_handle_v1/leaf_enable.hepta' \\\n            --include 'workspace/tools/current_runtime/public_leaf_canonical_handle_v1/source-edits.json' \\\n            --include 'workspace/tools/current_runtime/rankn_toolchain/bootstrap.py' \\\n            --include 'workspace/tools/current_runtime/scoped_common2778_coexist225_v1/README.md' \\\n            --include 'workspace/tools/current_runtime/scoped_common2778_coexist225_v1/check.py' \\\n            --include 'workspace/tools/current_runtime/scoped_common2778_coexist225_v1/checker-edits.json' \\\n            --include 'workspace/tools/current_runtime/scoped_common2778_coexist225_v1/compose.py' \\\n            --include 'workspace/tools/current_runtime/scoped_common2778_coexist225_v1/constructor-edits.json' \\\n            --include 'workspace/tools/current_runtime/scoped_common2778_coexist225_v1/contract.json' \\\n            --include 'workspace/tools/current_runtime/scoped_common2778_coexist225_v1/descriptor-closure.json' \\\n            --include 'workspace/tools/current_runtime/scoped_common2778_coexist225_v1/descriptor-model.json' \\\n            --include 'workspace/tools/current_runtime/scoped_common2778_coexist225_v1/legacy-release-model.json' \\\n            --include 'workspace/tools/current_runtime/scoped_common2778_coexist225_v1/patches.hepta' \\\n            --include 'workspace/tools/current_runtime/scoped_common2778_coexist225_v1/release-model.json' \\\n            --include 'workspace/tools/current_runtime/scoped_common2778_coexist225_v1/routing-model.json' \\\n            --include 'workspace/tools/current_runtime/scoped_common2778_coexist225_v1/source-edits.json' \\\n            --include 'workspace/tools/current_runtime/scoped_common2778_coexist225_v1/source-model-state.json' \\\n            --include 'workspace/tools/current_runtime/scoped_common2778_union_v1/README.md' \\\n            --include 'workspace/tools/current_runtime/scoped_common2778_union_v1/check.py' \\\n            --include 'workspace/tools/current_runtime/scoped_common2778_union_v1/compose.py' \\\n            --include 'workspace/tools/current_runtime/scoped_common2778_union_v1/constructor-edits.json' \\\n            --include 'workspace/tools/current_runtime/scoped_common2778_union_v1/contract.json' \\\n            --include 'workspace/tools/current_runtime/scoped_common2778_union_v1/model.py' \\\n            --include 'workspace/tools/current_runtime/scoped_common2778_union_v1/patches.hepta' \\\n            --include 'workspace/tools/current_runtime/scoped_common2778_union_v1/source-edits.json' \\\n            --include 'workspace/tools/current_runtime/scoped_complete2487_v1/compose.py' \\\n            --include 'workspace/tools/current_runtime/scoped_complete2487_v1/gateways.hepta' \\\n            --include 'workspace/tools/current_runtime/scoped_complete2487_v1/source-edits.json' \\\n            --include 'workspace/tools/current_runtime/scoped_legacy_session_v1/compose.py' \\\n            --include 'workspace/tools/current_runtime/scoped_legacy_session_v1/gateways.hepta' \\\n            --include 'workspace/tools/current_runtime/scoped_legacy_session_v1/source-edits.json' \\\n            --include 'workspace/tools/current_runtime/scoped_view_positive_depth64_v1/compose.py' \\\n            --include 'workspace/tools/current_runtime/scoped_view_positive_depth64_v1/patches.hepta' \\\n            --include 'workspace/tools/current_runtime/scoped_view_positive_depth64_v1/source-edits.json' \\\n            --include 'workspace/tools/current_runtime/typed_view_coexistence_v1/compose.py' \\\n            --include 'workspace/tools/current_runtime/typed_view_coexistence_v1/constructor-edits.json' \\\n            --include 'workspace/tools/current_runtime/typed_view_coexistence_v1/gateways.hepta' \\\n            --include 'workspace/tools/current_runtime/typed_view_coexistence_v1/protocol.json' \\\n            --include 'workspace/tools/current_runtime/typed_view_coexistence_v1/source-edits.json' \\\n            --include 'workspace/tools/current_runtime/unified_autograd_v1/gateways.hepta' \\\n            --include 'workspace/tools/modules/CONTRACT.md' \\\n            --include 'workspace/tools/modules/README.md' \\\n            --include 'workspace/tools/modules/build_module_compiler.py' \\\n            --include 'workspace/tools/modules/build_module_linker.py' \\\n            --include 'workspace/tools/modules/compile_link.sh' \\\n            --include 'workspace/tools/modules/module_compiler_additions.txt' \\\n            --include 'workspace/tools/modules/module_linker_additions.txt' \\\n            --include 'workspace/tools/modules/profile.json' \\\n            --include 'workspace/tools/modules/rebuild.sh' \\\n            --include 'workspace/tools/modules/source-pins.sha256' \\\n            --include 'workspace/tools/modules/split_runtime.py' \\\n            --include 'workspace/tools/modules/tests/abi.py' \\\n            --include 'workspace/tools/modules/tests/boundaries.py' \\\n            --include 'workspace/tools/modules/tests/capabilities.py' \\\n            --include 'workspace/tools/modules/tests/contracts.py' \\\n            --include 'workspace/tools/modules/tests/equivalence.py' \\\n            --include 'workspace/tools/modules/tests/fixtures.py' \\\n            --include 'workspace/tools/modules/tests/observe_flat.py' \\\n            --include 'workspace/tools/owned_modules/CONTRACT.md' \\\n            --include 'workspace/tools/owned_modules/README.md' \\\n            --include 'workspace/tools/owned_modules/bootstrap_native.py' \\\n            --include 'workspace/tools/owned_modules/borrowed_linker_additions.txt' \\\n            --include 'workspace/tools/owned_modules/build_module_compiler.py' \\\n            --include 'workspace/tools/owned_modules/build_module_linker.py' \\\n            --include 'workspace/tools/owned_modules/compile_link.py' \\\n            --include 'workspace/tools/owned_modules/module_compiler_additions.txt' \\\n            --include 'workspace/tools/owned_modules/module_linker_additions.txt' \\\n            --include 'workspace/tools/owned_modules/profile.json' \\\n            --include 'workspace/tools/owned_modules/qualify.py' \\\n            --include 'workspace/tools/owned_modules/rebuild.py' \\\n            --include 'workspace/tools/owned_modules/source-pins.sha256' \\\n            --include 'workspace/tools/owned_modules/tests/independent_flow.py' \\\n            --include 'workspace/tools/owned_modules/tests/lifecycle_probe.py' \\\n            --include 'workspace/tools/owned_modules/tests/observe_allocator.py' \\\n            --include 'workspace/tools/owned_modules/tests/owner_fixtures.py' \\\n            --include 'workspace/tools/owned_modules/tests/review_allocator.py' \\\n            --include 'workspace/tools/owned_modules/tests/review_contracts.py' \\\n            --include 'workspace/tools/owned_modules/tests/review_lifecycle.py' \\\n            --include 'workspace/tools/owned_modules/tests/review_release_and_startup.py' \\\n            --include 'workspace/tools/owned_modules/tests/review_runtime.py' \\\n            --include 'workspace/tools/owned_sessions/QUALIFICATION.md' \\\n            --include 'workspace/tools/owned_sessions/README.md' \\\n            --include 'workspace/tools/owned_sessions/build_linker.py' \\\n            --include 'workspace/tools/owned_sessions/client.py' \\\n            --include 'workspace/tools/owned_sessions/close_probe_wrapper.py' \\\n            --include 'workspace/tools/owned_sessions/compile_link.py' \\\n            --include 'workspace/tools/owned_sessions/entry_additions.txt' \\\n            --include 'workspace/tools/owned_sessions/fixtures/owners.hepta' \\\n            --include 'workspace/tools/owned_sessions/fixtures/step.hepta' \\\n            --include 'workspace/tools/owned_sessions/link_service.py' \\\n            --include 'workspace/tools/owned_sessions/native_build.py' \\\n            --include 'workspace/tools/owned_sessions/profile.json' \\\n            --include 'workspace/tools/owned_sessions/qualify.py' \\\n            --include 'workspace/tools/owned_sessions/rebuild.py' \\\n            --include 'workspace/tools/owned_sessions/signal_wrapper.py' \\\n            --include 'workspace/tools/owned_sessions/source-pins.sha256' \\\n            --include 'workspace/tools/owned_sessions/test_real_signals.py' \\\n            --include 'workspace/tools/owned_sessions/test_result_bounds.py' \\\n            --include 'workspace/tools/owned_sessions/test_transport.py' \\\n            --include 'workspace/tools/owned_sessions/tests/entries.py' \\\n            --include 'workspace/tools/owned_sessions/wrapper-source-manifest.json' \\\n            --include 'workspace/tools/owned_sessions/wrapper.py' \\\n            --include 'workspace/tools/stack_budget/CONTRACT.md' \\\n            --include 'workspace/tools/stack_budget/README.md' \\\n            --include 'workspace/tools/stack_budget/adapt.py' \\\n            --include 'workspace/tools/stack_budget/bootstrap.py' \\\n            --include 'workspace/tools/stack_budget/compile_application.py' \\\n            --include 'workspace/tools/stack_budget/compiler_additions.txt' \\\n            --include 'workspace/tools/stack_budget/inspect_stack.py' \\\n            --include 'workspace/tools/stack_budget/linker_additions.txt' \\\n            --include 'workspace/tools/stack_budget/machine_additions.txt' \\\n            --include 'workspace/tools/stack_budget/profile.json' \\\n            --include 'workspace/tools/stack_budget/qualify.py' \\\n            --include 'workspace/tools/stack_budget/qualify_application.py' \\\n            --include 'workspace/tools/stack_budget/rebuild.py' \\\n            --include 'workspace/tools/stack_budget/source-pins.sha256' \\\n            --include 'workspace/tools/stack_budget/startup.py' \\\n            --include 'workspace/tools/stack_budget/test_binding.py' \\\n            --include 'workspace/tools/stack_budget/test_dirty.py' \\\n            --include 'workspace/tools/stack_budget/test_large.py' \\\n            --include 'workspace/tools/stack_budget/test_stack.py' \\\n            --include 'workspace/validation/native-modules.json' \\\n            --include 'workspace/validation/native-owned-modules.json' \\\n            --include 'workspace/validation/native-owned-sessions.json' \\\n            --include 'workspace/validation/native-stack-budget.json' \\\n            --include 'workspace/validation/owned-module-package.sha256' \\\n            --include 'workspace/validation/owned-session-package.sha256' \\\n            --include 'workspace/validation/stack-budget-package.sha256'\n          python3.12 -I -S -B tools/current_runtime/nested_options_logical_v1/archive_check.py \\\n            --bundle \"$root-archive\" --root \"cold=$root\" --root \"workspace=$GITHUB_WORKSPACE\" \\\n            --member cold/native-pair/a/native/heptatorch \\\n            --member cold/native-pair/b/native/heptatorch \\\n            --member cold/toolchain/hepta-stack-budget/native/stack-module-compiler \\\n            --member cold/linker32/generator-session-linker32 \\\n            --member cold/linker16/generator-session-linker-image16 \\\n            --output \"$root-archive/native-member-readback.json\"\n"
+    },
+    {
+      "index": 8,
+      "original_name": "Upload the whole independent double-cold evidence",
+      "current_name": "Upload the whole independent double-cold evidence",
+      "original": {
+        "bytes": 537,
+        "sha256": "0142f30e43b1bdddf05a90fd290a5185fcebcf5dddb3b9ffa16db3db6f89b79b"
+      },
+      "current": {
+        "bytes": 537,
+        "sha256": "2f597812e5f45f1142ed3634b59d36027f71396bbe4ee62cd71896677993467b"
+      },
+      "original_text": "      -\n        name: \"Upload the whole independent double-cold evidence\"\n        id: \"upload\"\n        if: \"always()\"\n        continue-on-error: true\n        uses: \"actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02\"\n        with:\n          name: \"hia-common2778-double-cold-${{ github.run_id }}-${{ github.run_attempt }}\"\n          path: \"${{ runner.temp }}/hia-common2778-cold-archive/\"\n          include-hidden-files: true\n          if-no-files-found: \"error\"\n          retention-days: 14\n          compression-level: 6\n",
+      "current_text": "      -\n        name: \"Upload the whole independent double-cold evidence\"\n        id: \"upload\"\n        if: \"always()\"\n        continue-on-error: true\n        uses: \"actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02\"\n        with:\n          name: \"hia-common2817-double-cold-${{ github.run_id }}-${{ github.run_attempt }}\"\n          path: \"${{ runner.temp }}/hia-common2817-cold-archive/\"\n          include-hidden-files: true\n          if-no-files-found: \"error\"\n          retention-days: 14\n          compression-level: 6\n"
+    },
+    {
+      "index": 9,
+      "original_name": "Retry a failed complete artifact upload once",
+      "current_name": "Retry a failed complete artifact upload once",
+      "original": {
+        "bytes": 594,
+        "sha256": "e575723a488d8772a4c4f9e86009f18f28a4ad96eec31be48dc44270e688d756"
+      },
+      "current": {
+        "bytes": 594,
+        "sha256": "e49cdd5c1c9f48038a7cfcf0c6200bae04d3c17c1cc78f522f039538b3fc2f06"
+      },
+      "original_text": "      -\n        name: \"Retry a failed complete artifact upload once\"\n        id: \"retry\"\n        if: \"always() && steps.upload.outcome == 'failure'\"\n        continue-on-error: true\n        uses: \"actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02\"\n        with:\n          name: \"hia-common2778-double-cold-${{ github.run_id }}-${{ github.run_attempt }}\"\n          path: \"${{ runner.temp }}/hia-common2778-cold-archive/\"\n          include-hidden-files: true\n          if-no-files-found: \"error\"\n          retention-days: 14\n          compression-level: 6\n          overwrite: true\n",
+      "current_text": "      -\n        name: \"Retry a failed complete artifact upload once\"\n        id: \"retry\"\n        if: \"always() && steps.upload.outcome == 'failure'\"\n        continue-on-error: true\n        uses: \"actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02\"\n        with:\n          name: \"hia-common2817-double-cold-${{ github.run_id }}-${{ github.run_attempt }}\"\n          path: \"${{ runner.temp }}/hia-common2817-cold-archive/\"\n          include-hidden-files: true\n          if-no-files-found: \"error\"\n          retention-days: 14\n          compression-level: 6\n          overwrite: true\n"
+    },
+    {
+      "index": 10,
+      "original_name": "Require finalized artifact identity while retaining earlier gate outcomes",
+      "current_name": "Require finalized artifact identity while retaining earlier gate outcomes",
+      "original": {
+        "bytes": 1434,
+        "sha256": "944cfa16b59e4ba9e646541e165ba3aa3e5102adec2937610ae3be133b03639b"
+      },
+      "current": {
+        "bytes": 1434,
+        "sha256": "944cfa16b59e4ba9e646541e165ba3aa3e5102adec2937610ae3be133b03639b"
+      },
+      "original_text": "      -\n        name: \"Require finalized artifact identity while retaining earlier gate outcomes\"\n        if: \"always()\"\n        env:\n          FIRST_OUTCOME: \"${{ steps.upload.outcome }}\"\n          FIRST_ID: \"${{ steps.upload.outputs.artifact-id }}\"\n          FIRST_DIGEST: \"${{ steps.upload.outputs.artifact-digest }}\"\n          FIRST_URL: \"${{ steps.upload.outputs.artifact-url }}\"\n          RETRY_OUTCOME: \"${{ steps.retry.outcome }}\"\n          RETRY_ID: \"${{ steps.retry.outputs.artifact-id }}\"\n          RETRY_DIGEST: \"${{ steps.retry.outputs.artifact-digest }}\"\n          RETRY_URL: \"${{ steps.retry.outputs.artifact-url }}\"\n        run: |\n          set -euo pipefail\n          python3.12 -I -S -B - <<'PY'\n          import json, os, re\n          selected = \"FIRST\" if os.environ[\"FIRST_OUTCOME\"] == \"success\" else \"RETRY\"\n          assert os.environ[selected + \"_OUTCOME\"] == \"success\", \"complete artifact upload did not finalize\"\n          artifact_id, digest, url = [os.environ[selected + suffix] for suffix in (\"_ID\", \"_DIGEST\", \"_URL\")]\n          assert artifact_id.isdecimal() and re.fullmatch(r\"[0-9a-f]{64}\", digest) and url.startswith(\"https://github.com/\"), \"actual complete artifact identity\"\n          print(json.dumps({\"status\": \"COMPLETE_NATIVE_EVIDENCE_UPLOAD_FINALIZED\", \"artifact_id\": int(artifact_id), \"digest\": digest, \"url\": url, \"earlier_failure_conclusions_changed\": False}, sort_keys=True))\n          PY\n",
+      "current_text": "      -\n        name: \"Require finalized artifact identity while retaining earlier gate outcomes\"\n        if: \"always()\"\n        env:\n          FIRST_OUTCOME: \"${{ steps.upload.outcome }}\"\n          FIRST_ID: \"${{ steps.upload.outputs.artifact-id }}\"\n          FIRST_DIGEST: \"${{ steps.upload.outputs.artifact-digest }}\"\n          FIRST_URL: \"${{ steps.upload.outputs.artifact-url }}\"\n          RETRY_OUTCOME: \"${{ steps.retry.outcome }}\"\n          RETRY_ID: \"${{ steps.retry.outputs.artifact-id }}\"\n          RETRY_DIGEST: \"${{ steps.retry.outputs.artifact-digest }}\"\n          RETRY_URL: \"${{ steps.retry.outputs.artifact-url }}\"\n        run: |\n          set -euo pipefail\n          python3.12 -I -S -B - <<'PY'\n          import json, os, re\n          selected = \"FIRST\" if os.environ[\"FIRST_OUTCOME\"] == \"success\" else \"RETRY\"\n          assert os.environ[selected + \"_OUTCOME\"] == \"success\", \"complete artifact upload did not finalize\"\n          artifact_id, digest, url = [os.environ[selected + suffix] for suffix in (\"_ID\", \"_DIGEST\", \"_URL\")]\n          assert artifact_id.isdecimal() and re.fullmatch(r\"[0-9a-f]{64}\", digest) and url.startswith(\"https://github.com/\"), \"actual complete artifact identity\"\n          print(json.dumps({\"status\": \"COMPLETE_NATIVE_EVIDENCE_UPLOAD_FINALIZED\", \"artifact_id\": int(artifact_id), \"digest\": digest, \"url\": url, \"earlier_failure_conclusions_changed\": False}, sort_keys=True))\n          PY\n"
+    }
+  ],
+  "original_step_count": 11,
+  "current_step_count": 11,
+  "original_hepta_checkout_step_unchanged": true,
+  "original_finalized_upload_step_unchanged": true,
+  "current_source_pin_count": 5,
+  "all_fixed_contract_inputs": 194,
+  "complete_archive_includes": [
+    "cold/admission",
+    "cold/native-pair",
+    "cold/custody",
+    "cold/toolchain",
+    "cold/linker32",
+    "cold/linker16",
+    "workspace/.github/workflows/hia-common2778-double-cold.yml",
+    "workspace/.github/workflows/hia-common2817-double-cold.yml",
+    "workspace/.toolchain/hepta/docs",
+    "workspace/.toolchain/hepta/examples/hia_bootstrap",
+    "workspace/.toolchain/hepta/hepta",
+    "workspace/.toolchain/hepta/pyproject.toml",
+    "workspace/.toolchain/hepta/tools",
+    "workspace/compatibility/rankn-extension-protocols.json",
+    "workspace/reports/cross_family_add_v2/README.md",
+    "workspace/reports/f32_factory_explicit_modes_v1/original2440.hepta",
+    "workspace/reports/legacy_autograd_session_v1/original2483.hepta",
+    "workspace/reports/public_leaf_canonical_handle_v1/candidate2440.hepta",
+    "workspace/reports/scoped_common2778_source_recovery_v1/actual50006093153/artifacts.json",
+    "workspace/reports/scoped_common2778_source_recovery_v1/actual50006093153/common2778.hepta",
+    "workspace/reports/scoped_common2778_source_recovery_v1/actual50006093153/complete-common2778-callgraph.json",
+    "workspace/reports/scoped_common2778_source_recovery_v1/actual50006093153/complete-eight-function-comparison.json",
+    "workspace/reports/scoped_common2778_source_recovery_v1/actual50006093153/jobs.json",
+    "workspace/reports/scoped_common2778_source_recovery_v1/actual50006093153/official-job.log",
+    "workspace/reports/scoped_common2778_source_recovery_v1/actual50006093153/peer-full-source-decode-readback.json",
+    "workspace/reports/scoped_common2778_source_recovery_v1/actual50006093153/published-whole-source-git-identity.json",
+    "workspace/reports/scoped_common2778_source_recovery_v1/actual50006093153/root-complete-source-readback.json",
+    "workspace/reports/scoped_common2778_source_recovery_v1/actual50006093153/run.json",
+    "workspace/reports/scoped_common2778_union_v1/root-conditional-gradient-source-review.json",
+    "workspace/reports/scoped_complete2487_v1/candidate2487.hepta",
+    "workspace/reports/scoped_complete2487_v1/original2487.hepta",
+    "workspace/tests/current_runtime_process.py",
+    "workspace/tests/unified_autograd_isolation_v1/run.py",
+    "workspace/tools/archive_evidence.py",
+    "workspace/tools/compiler-profile/adapt.py",
+    "workspace/tools/compiler-profile/check_capacity.py",
+    "workspace/tools/compiler-profile/generate_packer.py",
+    "workspace/tools/compiler-profile/rebuild.sh",
+    "workspace/tools/compiler-profile/source-pins.sha256",
+    "workspace/tools/current_runtime/common2778_cold_v1/README.md",
+    "workspace/tools/current_runtime/common2778_cold_v1/cold.py",
+    "workspace/tools/current_runtime/common2778_cold_v1/export.py",
+    "workspace/tools/current_runtime/common2778_cold_v1/source-contract.json",
+    "workspace/tools/current_runtime/common2817_cold_v1/README.md",
+    "workspace/tools/current_runtime/common2817_cold_v1/cold.py",
+    "workspace/tools/current_runtime/common2817_cold_v1/export.py",
+    "workspace/tools/current_runtime/common2817_cold_v1/source-contract.json",
+    "workspace/tools/current_runtime/common2817_cold_v1/source-edits.json",
+    "workspace/tools/current_runtime/common2817_cold_v1/workflow-edits.json",
+    "workspace/tools/current_runtime/cross_family_add_v1/compose.py",
+    "workspace/tools/current_runtime/cross_family_add_v1/contracts.py",
+    "workspace/tools/current_runtime/cross_family_add_v1/emit.py",
+    "workspace/tools/current_runtime/cross_family_add_v2/build.py",
+    "workspace/tools/current_runtime/cross_family_add_v2/compose.py",
+    "workspace/tools/current_runtime/cross_family_contract_v1/compose.py",
+    "workspace/tools/current_runtime/cross_family_views_v1/compose.py",
+    "workspace/tools/current_runtime/cross_family_views_v1/emit.py",
+    "workspace/tools/current_runtime/cross_family_views_v2/compose.py",
+    "workspace/tools/current_runtime/cross_family_views_v3/compose.py",
+    "workspace/tools/current_runtime/entropy_linker/README.md",
+    "workspace/tools/current_runtime/entropy_linker/build_tool.py",
+    "workspace/tools/current_runtime/entropy_linker/frozen_generator_build.py",
+    "workspace/tools/current_runtime/entropy_linker/source-pins.sha256",
+    "workspace/tools/current_runtime/entropy_linker/source/linker-authoring.txt",
+    "workspace/tools/current_runtime/entropy_linker/source/linker.hepta",
+    "workspace/tools/current_runtime/entropy_linker/source/startup-authoring.txt",
+    "workspace/tools/current_runtime/integrated_is_set_to1317_v1/build_portable.py",
+    "workspace/tools/current_runtime/integrated_is_set_to1317_v1/owners.hepta",
+    "workspace/tools/current_runtime/integrated_is_set_to1317_v1/partition_portable.py",
+    "workspace/tools/current_runtime/integrated_is_set_to1317_v1/rng03.hepta",
+    "workspace/tools/current_runtime/legacy_autograd_session_v1/compose.py",
+    "workspace/tools/current_runtime/legacy_autograd_session_v1/gateways.hepta",
+    "workspace/tools/current_runtime/legacy_autograd_session_v1/source-edits.json",
+    "workspace/tools/current_runtime/linker_image16_v1/build.py",
+    "workspace/tools/current_runtime/linker_image16_v1/native-lock.json",
+    "workspace/tools/current_runtime/linker_image16_v1/portable.py",
+    "workspace/tools/current_runtime/linker_image16_v1/source.py",
+    "workspace/tools/current_runtime/linker_input32_v1/build.py",
+    "workspace/tools/current_runtime/linker_input32_v1/portable.py",
+    "workspace/tools/current_runtime/nested_options_logical_v1/archive_check.py",
+    "workspace/tools/current_runtime/public_leaf_canonical_handle_v1/compose.py",
+    "workspace/tools/current_runtime/public_leaf_canonical_handle_v1/leaf_enable.hepta",
+    "workspace/tools/current_runtime/public_leaf_canonical_handle_v1/source-edits.json",
+    "workspace/tools/current_runtime/rankn_toolchain/bootstrap.py",
+    "workspace/tools/current_runtime/scoped_common2778_coexist225_v1/README.md",
+    "workspace/tools/current_runtime/scoped_common2778_coexist225_v1/check.py",
+    "workspace/tools/current_runtime/scoped_common2778_coexist225_v1/checker-edits.json",
+    "workspace/tools/current_runtime/scoped_common2778_coexist225_v1/compose.py",
+    "workspace/tools/current_runtime/scoped_common2778_coexist225_v1/constructor-edits.json",
+    "workspace/tools/current_runtime/scoped_common2778_coexist225_v1/contract.json",
+    "workspace/tools/current_runtime/scoped_common2778_coexist225_v1/descriptor-closure.json",
+    "workspace/tools/current_runtime/scoped_common2778_coexist225_v1/descriptor-model.json",
+    "workspace/tools/current_runtime/scoped_common2778_coexist225_v1/legacy-release-model.json",
+    "workspace/tools/current_runtime/scoped_common2778_coexist225_v1/patches.hepta",
+    "workspace/tools/current_runtime/scoped_common2778_coexist225_v1/release-model.json",
+    "workspace/tools/current_runtime/scoped_common2778_coexist225_v1/routing-model.json",
+    "workspace/tools/current_runtime/scoped_common2778_coexist225_v1/source-edits.json",
+    "workspace/tools/current_runtime/scoped_common2778_coexist225_v1/source-model-state.json",
+    "workspace/tools/current_runtime/scoped_common2778_union_v1/README.md",
+    "workspace/tools/current_runtime/scoped_common2778_union_v1/check.py",
+    "workspace/tools/current_runtime/scoped_common2778_union_v1/compose.py",
+    "workspace/tools/current_runtime/scoped_common2778_union_v1/constructor-edits.json",
+    "workspace/tools/current_runtime/scoped_common2778_union_v1/contract.json",
+    "workspace/tools/current_runtime/scoped_common2778_union_v1/model.py",
+    "workspace/tools/current_runtime/scoped_common2778_union_v1/patches.hepta",
+    "workspace/tools/current_runtime/scoped_common2778_union_v1/source-edits.json",
+    "workspace/tools/current_runtime/scoped_complete2487_v1/compose.py",
+    "workspace/tools/current_runtime/scoped_complete2487_v1/gateways.hepta",
+    "workspace/tools/current_runtime/scoped_complete2487_v1/source-edits.json",
+    "workspace/tools/current_runtime/scoped_legacy_session_v1/compose.py",
+    "workspace/tools/current_runtime/scoped_legacy_session_v1/gateways.hepta",
+    "workspace/tools/current_runtime/scoped_legacy_session_v1/source-edits.json",
+    "workspace/tools/current_runtime/scoped_view_positive_depth64_v1/compose.py",
+    "workspace/tools/current_runtime/scoped_view_positive_depth64_v1/patches.hepta",
+    "workspace/tools/current_runtime/scoped_view_positive_depth64_v1/source-edits.json",
+    "workspace/tools/current_runtime/typed_view_coexistence_v1/compose.py",
+    "workspace/tools/current_runtime/typed_view_coexistence_v1/constructor-edits.json",
+    "workspace/tools/current_runtime/typed_view_coexistence_v1/gateways.hepta",
+    "workspace/tools/current_runtime/typed_view_coexistence_v1/protocol.json",
+    "workspace/tools/current_runtime/typed_view_coexistence_v1/source-edits.json",
+    "workspace/tools/current_runtime/unified_autograd_v1/gateways.hepta",
+    "workspace/tools/modules/CONTRACT.md",
+    "workspace/tools/modules/README.md",
+    "workspace/tools/modules/build_module_compiler.py",
+    "workspace/tools/modules/build_module_linker.py",
+    "workspace/tools/modules/compile_link.sh",
+    "workspace/tools/modules/module_compiler_additions.txt",
+    "workspace/tools/modules/module_linker_additions.txt",
+    "workspace/tools/modules/profile.json",
+    "workspace/tools/modules/rebuild.sh",
+    "workspace/tools/modules/source-pins.sha256",
+    "workspace/tools/modules/split_runtime.py",
+    "workspace/tools/modules/tests/abi.py",
+    "workspace/tools/modules/tests/boundaries.py",
+    "workspace/tools/modules/tests/capabilities.py",
+    "workspace/tools/modules/tests/contracts.py",
+    "workspace/tools/modules/tests/equivalence.py",
+    "workspace/tools/modules/tests/fixtures.py",
+    "workspace/tools/modules/tests/observe_flat.py",
+    "workspace/tools/owned_modules/CONTRACT.md",
+    "workspace/tools/owned_modules/README.md",
+    "workspace/tools/owned_modules/bootstrap_native.py",
+    "workspace/tools/owned_modules/borrowed_linker_additions.txt",
+    "workspace/tools/owned_modules/build_module_compiler.py",
+    "workspace/tools/owned_modules/build_module_linker.py",
+    "workspace/tools/owned_modules/compile_link.py",
+    "workspace/tools/owned_modules/module_compiler_additions.txt",
+    "workspace/tools/owned_modules/module_linker_additions.txt",
+    "workspace/tools/owned_modules/profile.json",
+    "workspace/tools/owned_modules/qualify.py",
+    "workspace/tools/owned_modules/rebuild.py",
+    "workspace/tools/owned_modules/source-pins.sha256",
+    "workspace/tools/owned_modules/tests/independent_flow.py",
+    "workspace/tools/owned_modules/tests/lifecycle_probe.py",
+    "workspace/tools/owned_modules/tests/observe_allocator.py",
+    "workspace/tools/owned_modules/tests/owner_fixtures.py",
+    "workspace/tools/owned_modules/tests/review_allocator.py",
+    "workspace/tools/owned_modules/tests/review_contracts.py",
+    "workspace/tools/owned_modules/tests/review_lifecycle.py",
+    "workspace/tools/owned_modules/tests/review_release_and_startup.py",
+    "workspace/tools/owned_modules/tests/review_runtime.py",
+    "workspace/tools/owned_sessions/QUALIFICATION.md",
+    "workspace/tools/owned_sessions/README.md",
+    "workspace/tools/owned_sessions/build_linker.py",
+    "workspace/tools/owned_sessions/client.py",
+    "workspace/tools/owned_sessions/close_probe_wrapper.py",
+    "workspace/tools/owned_sessions/compile_link.py",
+    "workspace/tools/owned_sessions/entry_additions.txt",
+    "workspace/tools/owned_sessions/fixtures/owners.hepta",
+    "workspace/tools/owned_sessions/fixtures/step.hepta",
+    "workspace/tools/owned_sessions/link_service.py",
+    "workspace/tools/owned_sessions/native_build.py",
+    "workspace/tools/owned_sessions/profile.json",
+    "workspace/tools/owned_sessions/qualify.py",
+    "workspace/tools/owned_sessions/rebuild.py",
+    "workspace/tools/owned_sessions/signal_wrapper.py",
+    "workspace/tools/owned_sessions/source-pins.sha256",
+    "workspace/tools/owned_sessions/test_real_signals.py",
+    "workspace/tools/owned_sessions/test_result_bounds.py",
+    "workspace/tools/owned_sessions/test_transport.py",
+    "workspace/tools/owned_sessions/tests/entries.py",
+    "workspace/tools/owned_sessions/wrapper-source-manifest.json",
+    "workspace/tools/owned_sessions/wrapper.py",
+    "workspace/tools/stack_budget/CONTRACT.md",
+    "workspace/tools/stack_budget/README.md",
+    "workspace/tools/stack_budget/adapt.py",
+    "workspace/tools/stack_budget/bootstrap.py",
+    "workspace/tools/stack_budget/compile_application.py",
+    "workspace/tools/stack_budget/compiler_additions.txt",
+    "workspace/tools/stack_budget/inspect_stack.py",
+    "workspace/tools/stack_budget/linker_additions.txt",
+    "workspace/tools/stack_budget/machine_additions.txt",
+    "workspace/tools/stack_budget/profile.json",
+    "workspace/tools/stack_budget/qualify.py",
+    "workspace/tools/stack_budget/qualify_application.py",
+    "workspace/tools/stack_budget/rebuild.py",
+    "workspace/tools/stack_budget/source-pins.sha256",
+    "workspace/tools/stack_budget/startup.py",
+    "workspace/tools/stack_budget/test_binding.py",
+    "workspace/tools/stack_budget/test_dirty.py",
+    "workspace/tools/stack_budget/test_large.py",
+    "workspace/tools/stack_budget/test_stack.py",
+    "workspace/validation/native-modules.json",
+    "workspace/validation/native-owned-modules.json",
+    "workspace/validation/native-owned-sessions.json",
+    "workspace/validation/native-stack-budget.json",
+    "workspace/validation/owned-module-package.sha256",
+    "workspace/validation/owned-session-package.sha256",
+    "workspace/validation/stack-budget-package.sha256"
+  ],
+  "six_original_cold_directories": [
+    "admission",
+    "native-pair",
+    "custody",
+    "toolchain",
+    "linker32",
+    "linker16"
+  ],
+  "all_original_reports_retained": true,
+  "actual_source_constructor_and_checker_added": true,
+  "original_source_and_native_phase_timeout_seconds": 1800,
+  "original_native_tool_timeout_seconds": 120,
+  "original_toolchain_phase_timeout_seconds": 600,
+  "job_timeout_minutes": 360,
+  "compiler_executed": false,
+  "native_executed": false,
+  "runtime_qualified": false,
+  "public_qualification": "HOLD"
+}
