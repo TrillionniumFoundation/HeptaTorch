@@ -1,0 +1,9 @@
+# Fixed five missing official ranges
+
+The actual W3 worker ended after 1,237.8848719061352 seconds with exit 1, complete stdout/stderr EOF, no total timeout, no resource violation, no forced cleanup, and no remaining descendants. It retained 195 complete canonical ranges and 34 failed attempts across 191 new requests. Five ranges exhausted their original two attempts: indices 68, 180 and 187 ended with a read timeout; 155 and 168 ended with strict short-body EOF. The old W3 failure is not a whole-wheel success.
+
+This new W4 transport re-reads all 195 complete parts and the full W3/W2 failed evidence before use. It permits only the fixed five missing indices to receive new requests, at most two each, using the same official URL, strong ETag, exact Range, Content-Length, encoding and original 45-second socket timeout. Five workers and a separate finite 900-second network phase bound at most 10 MiB of new requested bodies. No partial body is accepted as a successful range or silently resumed.
+
+The complete W3 recovery module is derived with an explicit whole-source inverse. The original HTTP helpers, finite attempt loop, copied-byte checks, ordered assembly, full 209,530,490-byte wheel SHA and all 13,337 ZIP CRCs remain. The actual W3 supervisor is completely recovered by reversing only the explicit phase deadline. Original installation and numerical deadlines and all eleven provenance predicates remain unchanged.
+
+A successful W4 result will have its own directory and explicit retained-failure lineage. It does not modify W1, W2, W3 or the existing cache_v3 source/receipts. Cache/install adaptation to W4 must use the actual W4 identity and complete nested provenance; a W4 result must never be renamed as a W3 success. The source fixture is offline and is not a real network/installation/numerical qualification.
