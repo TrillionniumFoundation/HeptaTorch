@@ -1,0 +1,11 @@
+# Complete typed3104 failure-report parts
+
+This read-only workflow authenticates the successful report-export artifact from run 50034460420, job 154240348414 and artifact 17107463860. It reads every byte of the fixed 10,343,560-byte ZIP and every member through EOF and CRC, then validates the entire original diagnostic result and both complete embedded reports against their separately retained copies.
+
+The original native run 49995519702 remains failed. The earlier full recovery archive and the successful whole-report exporter are preserved unchanged. This receiver addresses whole-job-log transport failures by transmitting the entire original recovery-result.json in consecutive byte intervals of at most 1,048,576 bytes. It does not select or remove report fields. A preparation job publishes the exact interval manifest and a dynamic matrix. Each part job independently authenticates the entire source artifact and reconstructs the identical manifest before emitting its own complete interval with the unchanged original zlib/base64 helper.
+
+The root consumer must require every preparation/part job to succeed, verify the manifest identity and every compressed/raw part identity, require exact offsets with no gaps or overlaps, join all parts and verify the complete report length and SHA-256 before interpreting any original failure fields. A printed part from a subsequently failed job is not accepted.
+
+Every job retains the complete source copies, official source-run/job/artifact responses, complete ZIP-member readback, exact manifest and its own raw interval. The fixed ZIP is downloaded outside the uploaded evidence directory. The receiver executes only the committed original recovery helper after checking its complete identity; archived Python is compared as bytes and never executed. Source physical identities and every byte are checked again before a success receipt. GitHub credentials are passed only to the official API; the unchanged downloader does not forward them to signed artifact storage.
+
+No compiler, HIA application or PyTorch process is executed by this receiver. Successful transport does not qualify the 3,104 numerical cases, infer a missing failed poststate, or promote public acceptance. Actual implementation and scope are in receive.py, source-contract.json and the complete committed workflow.

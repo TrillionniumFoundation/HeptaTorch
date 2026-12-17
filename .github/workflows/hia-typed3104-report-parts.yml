@@ -1,0 +1,180 @@
+{
+  "name": "Read every original typed3104 failure-report byte in complete parts",
+  "run-name": "typed3104 complete report parts / ${{ github.ref_name }} / ${{ github.sha }}",
+  "on": {
+    "push": {
+      "branches": [
+        "main",
+        "hia/continuation-20261215"
+      ],
+      "paths": [
+        "tools/typed3104_report_parts_v1/**",
+        ".github/workflows/hia-typed3104-report-parts.yml"
+      ]
+    },
+    "workflow_dispatch": {}
+  },
+  "permissions": {
+    "contents": "read",
+    "actions": "read"
+  },
+  "jobs": {
+    "prepare": {
+      "runs-on": "ubuntu-24.04",
+      "timeout-minutes": 30,
+      "steps": [
+        {
+          "name": "Check out every committed report receiver source",
+          "uses": "actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803",
+          "with": {
+            "persist-credentials": false,
+            "fetch-depth": 1,
+            "filter": "blob:none",
+            "sparse-checkout": "tools/typed3104_report_parts_v1/\ntools/typed3104_complete2487_failure_recovery_v1/recover.py\ntools/typed3104_failure_report_export_v1/export.py\n.github/workflows/hia-typed3104-report-parts.yml\n",
+            "sparse-checkout-cone-mode": false
+          }
+        },
+        {
+          "name": "Check the complete fixed sources and actual Python syntax",
+          "run": "set -euo pipefail\npython3.12 -I -S -B - <<'PY'\nimport ast,hashlib,json,stat,sys\nfrom pathlib import Path\nassert __debug__ and sys.flags.isolated and sys.flags.no_site and sys.dont_write_bytecode\npins = {\n  \"tools/typed3104_report_parts_v1/receive.py\": {\n    \"bytes\": 17016,\n    \"sha256\": \"b88cf334a686537516a07eff579f362136798d11fe28bedd90fe45b490554af2\"\n  },\n  \"tools/typed3104_report_parts_v1/source-contract.json\": {\n    \"bytes\": 1698,\n    \"sha256\": \"7e4a2b18ea0b878dbe740015d150e81ceb92b2e2c4b1eafc5bb1bfb42b382a69\"\n  },\n  \"tools/typed3104_report_parts_v1/README.md\": {\n    \"bytes\": 2342,\n    \"sha256\": \"d2f83c356c411bb8b3e431e3a8ce30f51eaa136c62b4a43e570d23e3d20805bb\"\n  },\n  \"tools/typed3104_complete2487_failure_recovery_v1/recover.py\": {\n    \"bytes\": 66407,\n    \"sha256\": \"452872a27cf647447bda3a0b29a4ed98256bdc48dc370600ce27f7c00909be51\"\n  },\n  \"tools/typed3104_failure_report_export_v1/export.py\": {\n    \"bytes\": 12567,\n    \"sha256\": \"200cdd71a807ef43c9058456e5ce72ec19fdb40080a5e0ed4ca3f319924d200b\"\n  }\n}\nfor name,expected in pins.items():\n    path=Path(name)\n    before=path.lstat()\n    assert stat.S_ISREG(before.st_mode), name\n    raw=path.read_bytes()\n    after=path.lstat()\n    assert all(getattr(before,k)==getattr(after,k) for k in (\"st_dev\",\"st_ino\",\"st_mode\",\"st_size\",\"st_mtime_ns\",\"st_ctime_ns\")), name\n    assert {\"bytes\":len(raw),\"sha256\":hashlib.sha256(raw).hexdigest()} == expected, name\n    if name.endswith(\".py\"):\n        ast.parse(raw,filename=name)\n        compile(raw,name,\"exec\",dont_inherit=True,optimize=0)\nprint(json.dumps({\"status\":\"PASS_COMPLETE_REPORT_PART_RECEIVER_SOURCE_PINS\",\"complete_files\":len(pins),\"native_executed\":False},sort_keys=True))\nPY\n"
+        },
+        {
+          "name": "Authenticate the complete report and publish its exact complete interval manifest",
+          "id": "reader",
+          "env": {
+            "GITHUB_TOKEN": "${{ github.token }}"
+          },
+          "run": "set -euo pipefail\npython3.12 -I -S -B tools/typed3104_report_parts_v1/receive.py --phase prepare --output \"$RUNNER_TEMP/typed3104-report-parts-prepare/evidence\" --zip \"$RUNNER_TEMP/typed3104-report-parts-prepare/download.zip\"\n"
+        },
+        {
+          "name": "Retain complete report-part sources and readback evidence",
+          "id": "evidence",
+          "if": "always()",
+          "continue-on-error": true,
+          "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "with": {
+            "path": "${{ runner.temp }}/typed3104-report-parts-prepare/evidence",
+            "include-hidden-files": true,
+            "if-no-files-found": "error",
+            "compression-level": 6,
+            "retention-days": 30,
+            "name": "typed3104-report-manifest-${{ github.run_id }}-${{ github.run_attempt }}"
+          }
+        },
+        {
+          "name": "Retry complete report-part evidence once",
+          "id": "retry",
+          "if": "always() && steps.evidence.outcome == 'failure'",
+          "continue-on-error": true,
+          "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "with": {
+            "path": "${{ runner.temp }}/typed3104-report-parts-prepare/evidence",
+            "include-hidden-files": true,
+            "if-no-files-found": "error",
+            "compression-level": 6,
+            "retention-days": 30,
+            "name": "typed3104-report-manifest-${{ github.run_id }}-${{ github.run_attempt }}-retry"
+          }
+        },
+        {
+          "name": "Require a finalized complete report-part artifact",
+          "if": "always()",
+          "env": {
+            "FIRST_OUTCOME": "${{ steps.evidence.outcome }}",
+            "FIRST_ID": "${{ steps.evidence.outputs.artifact-id }}",
+            "FIRST_DIGEST": "${{ steps.evidence.outputs.artifact-digest }}",
+            "RETRY_OUTCOME": "${{ steps.retry.outcome }}",
+            "RETRY_ID": "${{ steps.retry.outputs.artifact-id }}",
+            "RETRY_DIGEST": "${{ steps.retry.outputs.artifact-digest }}"
+          },
+          "run": "set -euo pipefail\npython3.12 -I -S -B - <<'PY'\nimport json,os,re\nchosen=\"FIRST\" if os.environ[\"FIRST_OUTCOME\"]==\"success\" else \"RETRY\"\nassert os.environ[chosen+\"_OUTCOME\"]==\"success\", \"complete report-part evidence was not finalized\"\nartifact_id,digest=[os.environ[chosen+suffix] for suffix in (\"_ID\",\"_DIGEST\")]\nassert artifact_id.isdecimal() and re.fullmatch(\"[0-9a-f]{64}\",digest)\nprint(json.dumps({\"status\":\"COMPLETE_REPORT_PART_EVIDENCE_UPLOAD_FINALIZED\",\"artifact_id\":int(artifact_id),\"sha256\":digest,\"original_failure_reclassified\":False},sort_keys=True))\nPY\n"
+        }
+      ],
+      "outputs": {
+        "matrix": "${{ steps.reader.outputs.matrix }}"
+      },
+      "name": "complete-report-manifest"
+    },
+    "parts": {
+      "runs-on": "ubuntu-24.04",
+      "timeout-minutes": 30,
+      "steps": [
+        {
+          "name": "Check out every committed report receiver source",
+          "uses": "actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803",
+          "with": {
+            "persist-credentials": false,
+            "fetch-depth": 1,
+            "filter": "blob:none",
+            "sparse-checkout": "tools/typed3104_report_parts_v1/\ntools/typed3104_complete2487_failure_recovery_v1/recover.py\ntools/typed3104_failure_report_export_v1/export.py\n.github/workflows/hia-typed3104-report-parts.yml\n",
+            "sparse-checkout-cone-mode": false
+          }
+        },
+        {
+          "name": "Check the complete fixed sources and actual Python syntax",
+          "run": "set -euo pipefail\npython3.12 -I -S -B - <<'PY'\nimport ast,hashlib,json,stat,sys\nfrom pathlib import Path\nassert __debug__ and sys.flags.isolated and sys.flags.no_site and sys.dont_write_bytecode\npins = {\n  \"tools/typed3104_report_parts_v1/receive.py\": {\n    \"bytes\": 17016,\n    \"sha256\": \"b88cf334a686537516a07eff579f362136798d11fe28bedd90fe45b490554af2\"\n  },\n  \"tools/typed3104_report_parts_v1/source-contract.json\": {\n    \"bytes\": 1698,\n    \"sha256\": \"7e4a2b18ea0b878dbe740015d150e81ceb92b2e2c4b1eafc5bb1bfb42b382a69\"\n  },\n  \"tools/typed3104_report_parts_v1/README.md\": {\n    \"bytes\": 2342,\n    \"sha256\": \"d2f83c356c411bb8b3e431e3a8ce30f51eaa136c62b4a43e570d23e3d20805bb\"\n  },\n  \"tools/typed3104_complete2487_failure_recovery_v1/recover.py\": {\n    \"bytes\": 66407,\n    \"sha256\": \"452872a27cf647447bda3a0b29a4ed98256bdc48dc370600ce27f7c00909be51\"\n  },\n  \"tools/typed3104_failure_report_export_v1/export.py\": {\n    \"bytes\": 12567,\n    \"sha256\": \"200cdd71a807ef43c9058456e5ce72ec19fdb40080a5e0ed4ca3f319924d200b\"\n  }\n}\nfor name,expected in pins.items():\n    path=Path(name)\n    before=path.lstat()\n    assert stat.S_ISREG(before.st_mode), name\n    raw=path.read_bytes()\n    after=path.lstat()\n    assert all(getattr(before,k)==getattr(after,k) for k in (\"st_dev\",\"st_ino\",\"st_mode\",\"st_size\",\"st_mtime_ns\",\"st_ctime_ns\")), name\n    assert {\"bytes\":len(raw),\"sha256\":hashlib.sha256(raw).hexdigest()} == expected, name\n    if name.endswith(\".py\"):\n        ast.parse(raw,filename=name)\n        compile(raw,name,\"exec\",dont_inherit=True,optimize=0)\nprint(json.dumps({\"status\":\"PASS_COMPLETE_REPORT_PART_RECEIVER_SOURCE_PINS\",\"complete_files\":len(pins),\"native_executed\":False},sort_keys=True))\nPY\n"
+        },
+        {
+          "name": "Authenticate the complete report and emit one whole original interval",
+          "id": "reader",
+          "env": {
+            "GITHUB_TOKEN": "${{ github.token }}"
+          },
+          "run": "set -euo pipefail\npython3.12 -I -S -B tools/typed3104_report_parts_v1/receive.py --phase part --index ${{ matrix.part }} --output \"$RUNNER_TEMP/typed3104-report-parts-${{ matrix.part }}/evidence\" --zip \"$RUNNER_TEMP/typed3104-report-parts-${{ matrix.part }}/download.zip\"\n"
+        },
+        {
+          "name": "Retain complete report-part sources and readback evidence",
+          "id": "evidence",
+          "if": "always()",
+          "continue-on-error": true,
+          "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "with": {
+            "path": "${{ runner.temp }}/typed3104-report-parts-${{ matrix.part }}/evidence",
+            "include-hidden-files": true,
+            "if-no-files-found": "error",
+            "compression-level": 6,
+            "retention-days": 30,
+            "name": "typed3104-report-part-${{ matrix.part }}-${{ github.run_id }}-${{ github.run_attempt }}"
+          }
+        },
+        {
+          "name": "Retry complete report-part evidence once",
+          "id": "retry",
+          "if": "always() && steps.evidence.outcome == 'failure'",
+          "continue-on-error": true,
+          "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "with": {
+            "path": "${{ runner.temp }}/typed3104-report-parts-${{ matrix.part }}/evidence",
+            "include-hidden-files": true,
+            "if-no-files-found": "error",
+            "compression-level": 6,
+            "retention-days": 30,
+            "name": "typed3104-report-part-${{ matrix.part }}-${{ github.run_id }}-${{ github.run_attempt }}-retry"
+          }
+        },
+        {
+          "name": "Require a finalized complete report-part artifact",
+          "if": "always()",
+          "env": {
+            "FIRST_OUTCOME": "${{ steps.evidence.outcome }}",
+            "FIRST_ID": "${{ steps.evidence.outputs.artifact-id }}",
+            "FIRST_DIGEST": "${{ steps.evidence.outputs.artifact-digest }}",
+            "RETRY_OUTCOME": "${{ steps.retry.outcome }}",
+            "RETRY_ID": "${{ steps.retry.outputs.artifact-id }}",
+            "RETRY_DIGEST": "${{ steps.retry.outputs.artifact-digest }}"
+          },
+          "run": "set -euo pipefail\npython3.12 -I -S -B - <<'PY'\nimport json,os,re\nchosen=\"FIRST\" if os.environ[\"FIRST_OUTCOME\"]==\"success\" else \"RETRY\"\nassert os.environ[chosen+\"_OUTCOME\"]==\"success\", \"complete report-part evidence was not finalized\"\nartifact_id,digest=[os.environ[chosen+suffix] for suffix in (\"_ID\",\"_DIGEST\")]\nassert artifact_id.isdecimal() and re.fullmatch(\"[0-9a-f]{64}\",digest)\nprint(json.dumps({\"status\":\"COMPLETE_REPORT_PART_EVIDENCE_UPLOAD_FINALIZED\",\"artifact_id\":int(artifact_id),\"sha256\":digest,\"original_failure_reclassified\":False},sort_keys=True))\nPY\n"
+        }
+      ],
+      "needs": [
+        "prepare"
+      ],
+      "strategy": {
+        "fail-fast": false,
+        "max-parallel": 8,
+        "matrix": "${{ fromJSON(needs.prepare.outputs.matrix) }}"
+      },
+      "name": "complete-report-part-${{ matrix.part }}"
+    }
+  }
+}
