@@ -11,7 +11,7 @@ import sys
 ROOT = Path(__file__).resolve().parents[2]
 HERE = Path(__file__).resolve().parent
 LEDGER = HERE / "reference-source-edits.json"
-LEDGER_PIN = {"bytes":184117,"sha256":"73f434c6fcd6a6c2852af05d60a8d55e9c01bd26ae865c2f3c26d77b5b0cca78"}
+LEDGER_PIN = {"bytes":194944,"sha256":"46b1150de07c9671e72363b9a902aaa836c0348a0390fe32275639fdbab28f1e"}
 PINS = {
     "tests/autograd_boolean_state_v1/upstream-source-agreement.json": {
         "bytes": 102848,
@@ -50,8 +50,8 @@ PINS = {
         "sha256": "779aa9cd2a05af36763c4f50aa60ad1863e2be18854316cc78944e9c79d969b7"
     },
     "tests/autograd_boolean_state_v1/caller.c": {
-        "bytes": 7281,
-        "sha256": "d9f08595671fde7cb556d5bd3bc80bbfde5bd037bcd84eff64638c926ae0fca8"
+        "bytes": 7614,
+        "sha256": "a482ab3a12b911fab09352199cc33115ad42c02222ee899b3140506bb5d968dd"
     },
     "tests/rankn_float_copysign_v1/reference_environment.py": {
         "bytes": 7644,
@@ -292,6 +292,20 @@ def check(inputs=None):
     need(sum(row["edits"] for row in inverse) == 42
          and sum(len(row["complete_protected_bodies"]) for row in inverse) == 17,
          "all complete inverse edits and protected helper/class bodies")
+    caller_row = ledger["root_authored_caller_path_repair"]
+    need(caller_row["original_path"] == caller_row["current_path"] ==
+             "tests/autograd_boolean_state_v1/caller.c"
+         and caller_row["original"] == dict(bytes=7281,
+             sha256="d9f08595671fde7cb556d5bd3bc80bbfde5bd037bcd84eff64638c926ae0fca8")
+         and caller_row["current"] == PINS[caller_row["current_path"]]
+         and len(ledger["root_authored_complete_sources_unchanged"]) == 3
+         and all(PINS[item["path"]] == {key: item[key] for key in ("bytes", "sha256")}
+                 for item in ledger["root_authored_complete_sources_unchanged"]),
+         "the original input generator and C10 reference are unchanged; the caller has its complete path-only inverse")
+    caller_inverse = whole_inverse(caller_row, caller_row["original_text"].encode("utf-8"),
+                                  raws[caller_row["current_path"]])
+    need(caller_inverse["edits"] == caller_inverse["occurrences"] == 2,
+         "both whole bounded-path changes retain complete forward and both reverse source checks")
     old_contract = json.loads(raws["tests/layout_memory_format_reference_v1/reference-contract.json"])
     contract = json.loads(raws["tests/autograd_boolean_state_v1/reference-contract.json"])
     need(contract["schema"] == "heptatorch.autograd-boolean-state.reference-contract.v1"
@@ -388,6 +402,7 @@ def check(inputs=None):
     return dict(schema="heptatorch.autograd-boolean-state.reference-source-check.v1",
         status="PASS_COMPLETE_AUTOGRAD_BOOLEAN_REFERENCE_SOURCE_AND_INVERSES_ONLY",
         complete_source_inverses=inverse, source_inverse_files=4, source_edits=42,
+        complete_native_caller_path_inverse=caller_inverse,
         protected_complete_bodies=17, complete_original_support_sources=25,
         complete_support_sources=28, complete_original_required_wheel_members=42,
         complete_required_wheel_members=46, complete_upstream_source_pairs=8,

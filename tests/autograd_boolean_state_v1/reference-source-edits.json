@@ -920,8 +920,8 @@
       "sha256": "779aa9cd2a05af36763c4f50aa60ad1863e2be18854316cc78944e9c79d969b7"
     },
     "tests/autograd_boolean_state_v1/caller.c": {
-      "bytes": 7281,
-      "sha256": "d9f08595671fde7cb556d5bd3bc80bbfde5bd037bcd84eff64638c926ae0fca8"
+      "bytes": 7614,
+      "sha256": "a482ab3a12b911fab09352199cc33115ad42c02222ee899b3140506bb5d968dd"
     }
   },
   "frozen_support_sources": {
@@ -1061,11 +1061,6 @@
       "path": "tests/autograd_boolean_state_v1/CMakeLists.txt",
       "bytes": 2076,
       "sha256": "779aa9cd2a05af36763c4f50aa60ad1863e2be18854316cc78944e9c79d969b7"
-    },
-    {
-      "path": "tests/autograd_boolean_state_v1/caller.c",
-      "bytes": 7281,
-      "sha256": "d9f08595671fde7cb556d5bd3bc80bbfde5bd037bcd84eff64638c926ae0fca8"
     }
   ],
   "independent_input_census": {
@@ -1134,5 +1129,85 @@
   "upstream_scope": "Eight whole autograd source pairs; the earlier metadata source-capture helper is inverse-preserved, not rerun as autograd evidence.",
   "actual_reference_execution_performed": false,
   "actual_native_execution_performed": false,
-  "complete_original_native_resource_deadlines_changed": false
+  "complete_original_native_resource_deadlines_changed": false,
+  "root_authored_caller_path_repair": {
+    "original_path": "tests/autograd_boolean_state_v1/caller.c",
+    "current_path": "tests/autograd_boolean_state_v1/caller.c",
+    "original": {
+      "bytes": 7281,
+      "sha256": "d9f08595671fde7cb556d5bd3bc80bbfde5bd037bcd84eff64638c926ae0fca8"
+    },
+    "original_text": "#ifndef _GNU_SOURCE\n#define _GNU_SOURCE\n#endif\n#include <dlfcn.h>\n#include <inttypes.h>\n#include <limits.h>\n#include <stdint.h>\n#include <stdio.h>\n#include <stdlib.h>\n#include <string.h>\n#include <unistd.h>\n#include \"heptatorch_autograd_boolean_state.h\"\n\ntypedef uint64_t (*F0)(void);\ntypedef uint64_t (*F2)(uint64_t,uint64_t);\ntypedef uint64_t (*F3)(uint64_t,uint64_t,uint64_t);\nstruct Library {void* handle;F0 initial;F2 get;F3 set;F3 enter;F2 leave;};\nstatic const char* symbols[5]={\"heptatorch_autograd_state_default\",\"heptatorch_autograd_state_get\",\n \"heptatorch_autograd_state_set\",\"heptatorch_autograd_guard_open\",\"heptatorch_autograd_guard_close\"};\nstatic void fail(const char* message){fprintf(stderr,\"%s\\n\",message);exit(1);}\nstatic FILE* fresh(const char* directory,const char* name) {\n    char path[PATH_MAX];\n    if(snprintf(path,sizeof path,\"%s/%s\",directory,name)<0||strlen(directory)+strlen(name)+2>sizeof path)fail(\"output path\");\n    FILE* file=fopen(path,\"wbx\");if(!file)fail(\"fresh output file\");return file;\n}\nstatic void copy_maps(const char* directory,const char* name) {\n    FILE* in=fopen(\"/proc/self/maps\",\"rb\");if(!in)fail(\"actual maps open\");\n    FILE* out=fresh(directory,name);unsigned char block[16384];size_t n;\n    while((n=fread(block,1,sizeof block,in))!=0)if(fwrite(block,1,n,out)!=n)fail(\"complete maps write\");\n    if(ferror(in)||fclose(in)!=0||fclose(out)!=0)fail(\"complete maps close\");\n}\nstatic uint64_t read_word(const unsigned char* raw) {\n    uint64_t value=0;unsigned k;\n    for(k=0;k<8;k++)value|=((uint64_t)raw[k])<<(8*k);return value;\n}\nstatic void write_word(FILE* out,uint64_t value) {\n    unsigned char bytes[8];unsigned k;\n    for(k=0;k<8;k++)bytes[k]=(unsigned char)(value>>(8*k));\n    if(fwrite(bytes,1,8,out)!=8)fail(\"complete native response write\");\n}\nstatic void load_library(struct Library* api,const char* library,FILE* report) {\n    void* values[5];unsigned i;\n    api->handle=dlopen(library,RTLD_NOW|RTLD_LOCAL);if(!api->handle)fail(dlerror());\n    fprintf(report,\"{\\\"symbols\\\":[\");\n    for(i=0;i<5;i++) {\n        Dl_info info;char resolved[PATH_MAX];const char* error;\n        dlerror();values[i]=dlsym(api->handle,symbols[i]);error=dlerror();\n        if(error||!values[i])fail(\"whole native symbol lookup\");\n        if(!dladdr(values[i],&info)||!info.dli_fname||!info.dli_fbase||!realpath(info.dli_fname,resolved)\n           ||strcmp(resolved,library)!=0)fail(\"actual symbol resolves to exact HIA library\");\n        if(i)fputc(',',report);\n        fprintf(report,\"{\\\"name\\\":\\\"%s\\\",\\\"relative_address\\\":%\" PRIu64 \"}\",symbols[i],\n                (uint64_t)((uintptr_t)values[i]-(uintptr_t)info.dli_fbase));\n    }\n    if(sizeof api->initial!=sizeof values[0]||sizeof api->get!=sizeof values[1]\n       ||sizeof api->set!=sizeof values[2]||sizeof api->enter!=sizeof values[3]\n       ||sizeof api->leave!=sizeof values[4])fail(\"POSIX function-pointer representation\");\n    memcpy(&api->initial,&values[0],sizeof api->initial);\n    memcpy(&api->get,&values[1],sizeof api->get);\n    memcpy(&api->set,&values[2],sizeof api->set);\n    memcpy(&api->enter,&values[3],sizeof api->enter);\n    memcpy(&api->leave,&values[4],sizeof api->leave);\n    fprintf(report,\"]\");\n}\nstatic unsigned evaluate(struct Library* api,const uint64_t row[4],uint64_t result[6],uint64_t* calls) {\n    const uint64_t op=row[0],a=row[1],b=row[2],c=row[3];\n    if(op<5) {\n        ++*calls;\n        if(op==0)result[0]=api->initial();\n        else if(op==1)result[0]=api->get(a,b);\n        else if(op==2)result[0]=api->set(a,b,c);\n        else if(op==3)result[0]=api->enter(a,b,c);\n        else result[0]=api->leave(a,b);\n        return 1;\n    }\n    if((op==5||op==6)&&a<64&&b<6&&c<24) {\n        const uint64_t inner=c/4,outer_enabled=c%2,inner_enabled=(c/2)%2;\n        uint64_t changed=0,outer,inside,state=a;\n        while(changed==b||changed==inner)++changed;\n        result[0]=state;\n        outer=api->enter(state,b,outer_enabled);state=outer&63;result[1]=state;\n        inside=api->enter(state,inner,inner_enabled);state=inside&63;result[2]=state;\n        state=api->set(state,changed,1);result[3]=state;\n        state=api->leave(state,inside);result[4]=state;\n        state=api->leave(state,outer);result[5]=state;\n        *calls+=5;return 6;\n    }\n    fail(\"complete native input operation\");return 0;\n}\nint main(int argc,char** argv) {\n    char library[PATH_MAX],requested[PATH_MAX],output[PATH_MAX],name[128],report_path[PATH_MAX];\n    size_t size=272389ULL*32,at;unsigned phase,k;unsigned char* raw;FILE* input;FILE* report;\n    if(argc!=4||!realpath(argv[1],library)||!realpath(argv[2],requested)||!realpath(argv[3],output))\n        fail(\"exact canonical library requests and output directory\");\n    input=fopen(requested,\"rb\");if(!input)fail(\"complete request open\");\n    raw=(unsigned char*)malloc(size);if(!raw)fail(\"request storage\");\n    if(fread(raw,1,size,input)!=size||fgetc(input)!=EOF||ferror(input)||fclose(input)!=0)\n        fail(\"complete original request population\");\n    report=fresh(output,\"report.json\");\n    fprintf(report,\"{\\\"schema\\\":\\\"heptatorch.autograd-boolean-state.actual-native-caller.v1\\\",\"\n                   \"\\\"pid\\\":%ld,\\\"ppid\\\":%ld,\\\"loads\\\":[\",(long)getpid(),(long)getppid());\n    for(phase=0;phase<2;phase++) {\n        struct Library api;uint64_t calls=0,words=0,requests=0;FILE* answers;\n        memset(&api,0,sizeof api);if(phase)fputc(',',report);\n        load_library(&api,library,report);\n        snprintf(name,sizeof name,\"maps-%u-before.txt\",phase);copy_maps(output,name);\n        snprintf(name,sizeof name,\"answers-%u.bin\",phase);answers=fresh(output,name);\n        for(at=0;at<size;at+=32) {\n            uint64_t row[4],result[6];unsigned count;\n            for(k=0;k<4;k++)row[k]=read_word(raw+at+8*k);\n            if(row[0]>6||(row[0]==0&&at!=0)||(at==0&&row[0]!=0))fail(\"complete native operation order\");\n            count=evaluate(&api,row,result,&calls);\n            for(k=0;k<count;k++)write_word(answers,result[k]);\n            words+=count;++requests;\n        }\n        if(fclose(answers)!=0||requests!=272389||words!=364549||calls!=346117)\n            fail(\"complete actual native response and call population\");\n        snprintf(name,sizeof name,\"maps-%u-after.txt\",phase);copy_maps(output,name);\n        fprintf(report,\",\\\"phase\\\":%u,\\\"requests\\\":%\" PRIu64 \",\\\"response_words\\\":%\" PRIu64\n                       \",\\\"native_export_calls\\\":%\" PRIu64 \"}\",phase,requests,words,calls);\n        if(dlclose(api.handle)!=0)fail(\"actual native library unload\");\n        snprintf(name,sizeof name,\"maps-%u-unloaded.txt\",phase);copy_maps(output,name);\n    }\n    fprintf(report,\"],\\\"actual_HIA_exports_executed\\\":true,\\\"Torch_linked\\\":false,\"\n                   \"\\\"host_scope_unwind_is_explicit\\\":true,\\\"production_thread_storage_qualified\\\":false}\\n\");\n    if(fclose(report)!=0)fail(\"complete native caller report close\");\n    snprintf(report_path,sizeof report_path,\"%s/report.json\",output);\n    input=fopen(report_path,\"rb\");if(!input)fail(\"native report reopen\");\n    while((k=(unsigned)fread(raw,1,size,input))!=0)if(fwrite(raw,1,k,stdout)!=k)fail(\"native report stdout\");\n    if(ferror(input)||fclose(input)!=0||fflush(stdout)!=0)fail(\"native report whole stdout close\");\n    free(raw);return 0;\n}\n",
+    "current": {
+      "bytes": 7614,
+      "sha256": "a482ab3a12b911fab09352199cc33115ad42c02222ee899b3140506bb5d968dd"
+    },
+    "edits": [
+      {
+        "before": "static FILE* fresh(const char* directory,const char* name) {\n    char path[PATH_MAX];\n    if(snprintf(path,sizeof path,\"%s/%s\",directory,name)<0||strlen(directory)+strlen(name)+2>sizeof path)fail(\"output path\");\n",
+        "after": "static void joined_path(char* path,size_t capacity,const char* directory,const char* name) {\n    size_t directory_length=strlen(directory),name_length=strlen(name);\n    if(capacity<2||directory_length>=capacity-1||name_length>capacity-directory_length-2)\n        fail(\"output path\");\n    memcpy(path,directory,directory_length);path[directory_length]='/';\n    memcpy(path+directory_length+1,name,name_length+1);\n}\nstatic FILE* fresh(const char* directory,const char* name) {\n    char path[PATH_MAX];joined_path(path,sizeof path,directory,name);\n",
+        "count": 1,
+        "positions_before": [
+          736
+        ],
+        "positions_after": [
+          736
+        ],
+        "input": {
+          "bytes": 7281,
+          "sha256": "d9f08595671fde7cb556d5bd3bc80bbfde5bd037bcd84eff64638c926ae0fca8"
+        },
+        "output": {
+          "bytes": 7614,
+          "sha256": "ea8904633c1b4bec5a8d94251f9c973ca8acd34fdc3aa1a1fac8f6ec03ae61b2"
+        },
+        "label": "bounded whole path construction for every fresh output",
+        "positions": [
+          736
+        ],
+        "previous": {
+          "bytes": 7281,
+          "sha256": "d9f08595671fde7cb556d5bd3bc80bbfde5bd037bcd84eff64638c926ae0fca8"
+        },
+        "result": {
+          "bytes": 7614,
+          "sha256": "ea8904633c1b4bec5a8d94251f9c973ca8acd34fdc3aa1a1fac8f6ec03ae61b2"
+        }
+      },
+      {
+        "before": "    snprintf(report_path,sizeof report_path,\"%s/report.json\",output);",
+        "after": "    joined_path(report_path,sizeof report_path,output,\"report.json\");",
+        "count": 1,
+        "positions_before": [
+          7234
+        ],
+        "positions_after": [
+          7234
+        ],
+        "input": {
+          "bytes": 7614,
+          "sha256": "ea8904633c1b4bec5a8d94251f9c973ca8acd34fdc3aa1a1fac8f6ec03ae61b2"
+        },
+        "output": {
+          "bytes": 7614,
+          "sha256": "a482ab3a12b911fab09352199cc33115ad42c02222ee899b3140506bb5d968dd"
+        },
+        "label": "reuse exact bounded path construction when reopening the complete native report",
+        "positions": [
+          7234
+        ],
+        "previous": {
+          "bytes": 7614,
+          "sha256": "ea8904633c1b4bec5a8d94251f9c973ca8acd34fdc3aa1a1fac8f6ec03ae61b2"
+        },
+        "result": {
+          "bytes": 7614,
+          "sha256": "a482ab3a12b911fab09352199cc33115ad42c02222ee899b3140506bb5d968dd"
+        }
+      }
+    ],
+    "preserved_complete_definitions": [],
+    "preserved_complete_classes": [],
+    "purpose": "Bounded path construction only; all native operations, original requests, response layout and resource limits remain unchanged."
+  }
 }
