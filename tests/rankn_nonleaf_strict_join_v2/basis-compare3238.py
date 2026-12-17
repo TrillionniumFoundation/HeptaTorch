@@ -1,0 +1,185 @@
+#!/usr/bin/env python3
+"""Compare complete actual rank-N observations with their independently executed fixed reference."""
+import argparse
+import hashlib
+import json
+from pathlib import Path
+import stat
+import sys
+
+FIELDS = ("dtype", "element_size", "shape", "strides", "numel", "storage_bytes",
+          "storage_offset", "version", "requires_grad", "is_leaf", "is_view",
+          "retains_grad", "logical_hex", "storage_hex")
+def need(value, message):
+    if not value:
+        raise ValueError(message)
+def read(path):
+    before = path.lstat()
+    need(stat.S_ISREG(before.st_mode) and before.st_nlink == 1 and not path.is_symlink(),
+         "ordinary complete evidence " + str(path))
+    raw = path.read_bytes()
+    after = path.lstat()
+    need(all(getattr(before, key) == getattr(after, key) for key in
+             ("st_dev", "st_ino", "st_mode", "st_size", "st_mtime_ns", "st_ctime_ns")),
+         "stable complete evidence " + str(path))
+    return raw
+def pin(raw):
+    return dict(bytes=len(raw), sha256=hashlib.sha256(raw).hexdigest())
+def main():
+    need(__debug__ and sys.flags.isolated and sys.flags.no_site and sys.flags.dont_write_bytecode,
+         "actual isolated offline comparison")
+    p = argparse.ArgumentParser(allow_abbrev=False)
+    for name in ("native", "reference", "reference-source", "output"):
+        p.add_argument("--" + name, type=Path, required=True)
+    for name in ("source-sha256", "native-sha256", "reference-sha256"):
+        p.add_argument("--" + name, required=True)
+    p.add_argument("--functions", type=int, required=True)
+    a = p.parse_args()
+    N, R, S = a.native, a.reference, a.reference_source
+    bound = {}
+    def get(path):
+        raw = read(path)
+        bound[str(path)] = pin(raw)
+        return raw
+    def obj(path):
+        return json.loads(get(path))
+    ns = obj(N / "summary.json")
+    cs = obj(N / "cold3238/report.json")
+    obs = obj(N / "probe16/actual/report.json")
+    need(ns["observation_status"] == obs["status"] == "PASS_COMPLETE_OBSERVATION_ONLY"
+         and not ns["observation_failed"] and not obs["observation_failed"]
+         and ns["observation_report"] == pin(get(N / "probe16/actual/report.json"))
+         and ns["cold_report"] == pin(get(N / "cold3238/report.json")),
+         "complete original native observation and cold reports")
+    for label in ("cold_process", "actual_process"):
+        t = ns[label]
+        need(t["exit_code"] == 0 and t["stdout_EOF"] and t["stderr_EOF"]
+             and t["stderr_bytes"] == 0 and not t["running_descendants_after_cleanup"]
+             and not t.get("timed_out"), "complete original native terminal " + label)
+    it = obj(N / "probe16/terminal.json")
+    need(it["exit_code"] == 0 and it["stdout_EOF"] and it["stderr_EOF"] and it["stderr_bytes"] == 0
+         and not it["running_descendants_after_cleanup"] and not it.get("timed_out"),
+         "original whole16 inner native process")
+    for channel in ("stdout", "stderr"):
+        need(pin(get(N / "probe16/process" / ("runner." + channel))) ==
+             dict(bytes=it[channel + "_bytes"], sha256=it[channel + "_sha256"]),
+             "whole original16 native stream " + channel)
+    need(cs["complete_products_identical"] and cs["all_inputs_unchanged"]
+         and cs["functions"] == a.functions and cs["native_sha256"] == a.native_sha256
+         and cs["source"]["sha256"] == a.source_sha256,
+         "explicit selected complete cold build subject")
+    for label in ("native-first", "native-second"):
+        directory = N / "cold3238" / label
+        build = obj(directory / "build.json")
+        need(build["status"] == "PASS_NATIVE_BUILD_ONLY" and not build["objects_reused"]
+             and build["all_inputs_unchanged"] and build["functions"] == a.functions,
+             "complete separate cold native build")
+        need(pin(get(directory / "heptatorch"))["sha256"] ==
+             build["native_sha256"] == a.native_sha256 and
+             pin(get(directory / "runtime.hepta"))["sha256"] ==
+             build["source_sha256"] == a.source_sha256, "exact independently built image and source")
+    need(obs["source"]["sha256"] == a.source_sha256 and obs["native"]["sha256"] == a.native_sha256,
+         "actual observation belongs to the exact chosen image")
+    rs = obj(R / "summary.json")
+    suite = obj(R / "actual/report.json")
+    worker = obj(R / "actual/actual-provenance/rankn-nonleaf-fixed16-report.json")
+    eleven = obj(R / "actual/actual-provenance/report.json")
+    reference_raw = get(R / "actual/actual-provenance/native-reference.json")
+    reference = json.loads(reference_raw)
+    need(pin(reference_raw)["sha256"] == a.reference_sha256 and
+         pin(reference_raw) == rs["reference"] == suite["actual_native_reference"] == worker["native_reference"],
+         "entire separately fixed actual reference bytes")
+    need(rs["status"] == suite["status"] == "PASS_COMPLETE_FIXED_TORCH16_RANKN_CHAINS_AND_FULL_CUSTODY"
+         and worker["status"] == "OBSERVED_ALL16_ACTUAL_FIXED_TORCH_RANKN_CHAINS"
+         and eleven["status"] == "PASS_ALL_ELEVEN_UNCHANGED_ORIGINAL_FIXED_TORCH_PREDICATES"
+         and reference["status"] == "PASS" and reference["failed"] == [],
+         "complete actual fixed reference and original11")
+    need(rs["entire_before_after_custody_equal"] and suite["entire_before_after_custody_equal"]
+         and suite["lock_released_before_join"] and suite["private_files"] == 17467
+         and suite["official_members"] == 12567, "full fixed private and official custody")
+    before = get(R / "actual/complete-private-before.json")
+    after = get(R / "actual/complete-private-after.json")
+    need(before == after and pin(before) == {k:suite["before"][k] for k in ("bytes", "sha256")}
+         and pin(after) == {k:suite["after"][k] for k in ("bytes", "sha256")},
+         "every byte of both complete custody records")
+    need(reference["actual_process"] == worker["actual_process"]
+         and worker["actual_process"]["pid"] == eleven["actual_process"]["pid"] ==
+             suite["process"]["pid"] and
+         worker["audit"] == worker["original_audit"] == dict(process_attempts=0),
+         "all actual observations in the original provenance process")
+    source_index = obj(S / "source-index.json")
+    need(pin(get(S / "source-index.json")) == reference["source_manifest"] == suite["source_manifest"],
+         "explicit frozen complete reference source index")
+    for name, wanted in source_index["files"].items():
+        need(pin(get(S / name)) == wanted, "whole fixed reference source " + name)
+    plan_raw = get(N / "source/tests/rankn_nonleaf_f64_probe_v1/cases.json")
+    need(plan_raw == get(S / "cases.json") and pin(plan_raw) == reference["case_source"] == obs["plan"],
+         "every original literal case byte unchanged")
+    plan = json.loads(plan_raw)
+    need(len(plan["cases"]) == obs["cases"] == reference["cases"] == len(obs["rows"]) ==
+         len(reference["rows"]) == 16, "whole original16 population")
+    comparisons, differences, rows = [], [], []
+    def compare(name, phase, native, target):
+        if native is None or target is None:
+            need(native is None and target is None, "same absent gradient " + name + " " + phase)
+            comparisons.append(dict(name=name, phase=phase, tensor=False, fields=0, equal=True))
+            return
+        need(all(k in native and k in target for k in FIELDS), "all14 original tensor fields exist")
+        wrong = [k for k in FIELDS if native[k] != target[k]]
+        comparisons.append(dict(name=name, phase=phase, tensor=True, fields=len(FIELDS), equal=not wrong))
+        for key in wrong:
+            differences.append(dict(name=name, phase=phase, field=key, native=native[key], reference=target[key]))
+    for index, (spec, native, target) in enumerate(zip(plan["cases"], obs["rows"], reference["rows"], strict=True)):
+        need(native == obj(N / "probe16/actual" / ("%03d" % index) / "report.json"),
+             "whole aggregate native row equals its original individual report")
+        need(native["name"] == target["name"] == spec["name"] and native["spec"] == target["spec"] == spec
+             and native["status"] == "PASS_COMPLETE_OBSERVATION_ONLY" and native["native_exit_code"] == 0,
+             "complete original same-name and same-case native observation")
+        name = spec["name"]
+        for key in spec["inputs"]:
+            compare(name, "input/" + key, native["inputs"][key], target["inputs"][key])
+        compare(name, "seed", native["seed"], target["seed"])
+        need(len(native["operations"]) == len(target["operations"]) == len(spec["operations"]),
+             "whole operation sequence preserved")
+        for n, t, operation in zip(native["operations"], target["operations"], spec["operations"], strict=True):
+            need(n["operation"] == t["operation"] == operation, "same original operation")
+            if n["executed"] and n["status"] == 0:
+                compare(name, "forward/" + operation["name"], n["tensor"], t["tensor"])
+            elif n["executed"]:
+                need(n["complete_Owner_rollback_verified"], "all refused native operations atomically rolled back")
+        completed = bool(native["forward_chain_completed"] and native["backward"] and
+                         native["backward"]["status"] == 0)
+        if completed:
+            need(target["cycles"][0]["exception"] is None, "actual first reference backward succeeded")
+            need(set(native["gradients"]) == set(target["cycles"][0]["gradients"]),
+                 "complete leaf gradient population including unused leaves")
+            for key in native["gradients"]:
+                compare(name, "first-gradient/" + key, native["gradients"][key],
+                        target["cycles"][0]["gradients"][key])
+        rows.append(dict(name=name,forward_and_backward_completed=completed,
+                         differing_fields=sum(d["name"] == name for d in differences)))
+    complete = [r["name"] for r in rows if r["forward_and_backward_completed"]]
+    incomplete = [r["name"] for r in rows if not r["forward_and_backward_completed"]]
+    need(incomplete == obs["functionality_incomplete"], "all observed incomplete functions remain explicit")
+    for filename, wanted in bound.items():
+        need(pin(read(Path(filename))) == wanted, "every complete joined original input unchanged")
+    report = dict(schema="heptatorch.rankn-nonleaf-f64.strict-fixed-reference-join.v2",
+        status="PASS_EXACT_COMPLETED_SCOPES_WITH_EXPLICIT_GAPS" if not differences else "FAIL_STRICT_NUMERICS",
+        functions=a.functions,source_sha256=a.source_sha256,native_sha256=a.native_sha256,
+        reference_sha256=a.reference_sha256,cases_observed=16,completed_cases=len(complete),
+        numerically_qualified_cases=complete if not differences else [],
+        functionality_incomplete=incomplete,comparison_fields=list(FIELDS),
+        tensor_snapshots=sum(r["tensor"] for r in comparisons),
+        field_comparisons=sum(r["fields"] for r in comparisons),
+        absent_gradients=sum(not r["tensor"] for r in comparisons),differences=differences,
+        rows=rows,comparisons=comparisons,inputs=bound,all_inputs_unchanged=True,
+        original_16_cases_unchanged=True,all_original_native_ownership_assertions_retained=True,
+        original_11_and_full_custody_verified=True,native_retained_second_backward_tested=False,
+        full_pytorch_rewrite_complete=False)
+    a.output.mkdir(parents=True, exist_ok=False)
+    (a.output / "report.json").write_text(json.dumps(report,sort_keys=True,indent=2)+"\n")
+    print(json.dumps({k:report[k] for k in ("status","completed_cases","tensor_snapshots","field_comparisons",
+          "absent_gradients","numerically_qualified_cases","functionality_incomplete","differences")}),flush=True)
+    return int(bool(differences))
+if __name__ == "__main__":
+    raise SystemExit(main())
