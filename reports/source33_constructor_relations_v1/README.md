@@ -1,0 +1,11 @@
+# Original published and canonical constructor identities
+
+The original published profile and the recovered canonical800 source have different, explicitly related domains. The complete fixed contract selects 27 canonical bodies: 22 unchanged published bodies, 3 constructors with the original whole-body inverse, and 2 later helpers absent from the published profile. The selected published population is therefore 25, not 27.
+
+The prior observer adapter required every canonical pin to be present and identical in the published profile. That predicate rejects all three legitimate constructor transitions; either helper would also be missing. This is a source-admission defect. The original 4,656-byte transition implementation remains unchanged.
+
+The independent checker here reads the complete fixed contract, complete published profile and complete original transition source by their full SHA-256 pins. It separately binds all 27 canonical names, all 25 selected published names, all 3 original reverse-edit records, both independently pinned helpers and all 6 ViewInfo roots. It accepted the complete original relationship and rejected 73 targeted mutations covering every canonical pin, every selected published pin, missing or invented helpers, missing or altered inverse records and inappropriate numerical qualification transfer.
+
+The exact CommonJS-compatible verifier ran in the functions.exec ECMAScript V8 runtime. Its complete report is retained. This check validates the relationship between the fixed source identities; it does not parse HIA body bytes, execute the original body inverse, execute the original 33-gate suite, run native code or transfer previous numerical results. The actual constructor admission still requires the complete recovered source inverse and the actual 27-body domain proof before the observer can use these relationships.
+
+Use `require("./verify_relations.cjs")` with the three complete UTF-8 sources in `inputs.json` and a SHA-256 function. The returned `controls()` runs the complete accepted case and all rejection controls; `verify(input)` exposes the same relationship check. Input snapshots are available at the immutable Git ref named by the index.
