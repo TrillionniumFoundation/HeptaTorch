@@ -1,0 +1,7 @@
+# SGD with an absent gradient on a non-trainable F64 leaf
+
+The HIA addition admits a no-op only when the complete original F64 node validator accepts the parameter, the leaf operation and requires-grad fields are zero, and all three gradient presence/binding/incarnation fields are zero. The original finite nonnegative F32 learning-rate domain, including negative zero, remains the selection boundary. The accepted path reads state and returns success without writes, allocations, numerical work or a Version increment. All other calls execute the complete original public SGD dispatch, preserved with a declaration-only inverse.
+
+The source extends exact current3150 to3152 functions. Only the public `sgd` body changes; all3149 other bodies remain byte-identical, including the optimizer arithmetic, retained parameters, Saved validation, command argument admission, zeroing and release paths. The full composer regenerates all3150 bytes from the ten original source inputs, runs the strict parser/SSA/call ABI/DAG validation, and proves that the new predicate has exactly the unchanged node-validation dependency closure and no writes or external calls. The complete composer is inversible to its original3151 source; the input lock retains every required original producer.
+
+This source increment awaits actual source, paired native build and independent fixed-PyTorch/complete-Owner qualification. It does not qualify full optimizer semantics or the complete PyTorch target.
