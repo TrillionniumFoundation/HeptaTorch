@@ -1,0 +1,42 @@
+{
+  "schema": "heptatorch.f64-matmul-ad-signed-zero-contract.inverse.v1",
+  "before": {
+    "bytes": 27967,
+    "sha256": "d813e5bf26fa2e0b5308129839b6b59dd9b7ed37ad0ac49a471057f1af96fa45",
+    "blob": "b3f713903d43e99ea5f6f84aa0791d537b9a42c5"
+  },
+  "after": {
+    "bytes": 32509,
+    "sha256": "cd38c22882b5c05f11998be92f73fd36a81130169184a48e997e3faa0124028d",
+    "blob": "b28686730bf3e9edbb42468755fdaba3630589f2"
+  },
+  "changes": [
+    {
+      "before": "    f=F(\"gadd\",args(\"s\",\"gradient\",\"index\",\"word\"));s,g,i,w=f.start\n    value=f.call(\"half_addsub_f64\",f.call(\"tget\",s,g,i),w,f.const(1),f.const(0));f.ret(f.call(\"typed_store\",s,f.call(\"taddr\",s,g,i),f.const(8),value));add(f)\n",
+      "after": "    # Fixed PyTorch d0f2af8: LinearAlgebra::_matmul_impl/should_fold.\n    # The existing complete fold_view predicate handles singleton dimensions/strides.\n    f=F(\"fold_route\",args(\"s\",\"node\"));s,n=f.start;p=f.call(\"dptr\",s,n);l=f.load(s,p,48);r=f.load(s,p,56)\n    ap=f.call(\"dptr\",s,l);bp=f.call(\"dptr\",s,r);ar=f.load(s,ap);br=f.load(s,bp)\n    f.branch(ands(f,f.op(\"compare.ge\",ar,f.const(3)),f.op(\"compare.le\",br,f.const(2))),\"left\",[s,l,bp],\"right_test\",[s,l,r,ap,ar,br])\n    s,l,bp=f.block(\"left\",args(\"s\",\"a\",\"bp\"));fold=f.op(\"bool.or\",eq(f,f.load(s,bp,32),1),eq(f,f.call(\"fold_view\",s,l,f.const(0),f.const(0)),1))\n    f.ret(f.choose(fold,f.const(1),f.const(0)))\n    s,l,r,ap,ar,br=f.block(\"right_test\",args(\"s\",\"a\",\"b\",\"ap\",\"ar\",\"br\"))\n    f.branch(ands(f,f.op(\"compare.ge\",br,f.const(3)),f.op(\"compare.le\",ar,f.const(2))),\"right\",[s,r,ap,ar],\"none\",[])\n    s,r,ap,ar=f.block(\"right\",args(\"s\",\"b\",\"ap\",\"ar\"))\n    fold=f.op(\"bool.or\",eq(f,f.load(s,ap,32),1),ands(f,f.op(\"compare.ne\",ar,f.const(2)),eq(f,f.call(\"fold_view\",s,r,f.const(0),f.const(1)),1)))\n    f.ret(f.choose(fold,f.const(2),f.const(0)));result(f,\"none\",0);add(f)\n    f=F(\"direct_side\",args(\"s\",\"node\",\"side\"));s,n,side=f.start;p=f.call(\"dptr\",s,n)\n    ap=f.call(\"dptr\",s,f.load(s,p,48));bp=f.call(\"dptr\",s,f.load(s,p,56));ar=f.load(s,ap);br=f.load(s,bp)\n    fold=f.own(\"fold_route\",s,n)\n    left=ands(f,eq(f,br,1),f.op(\"bool.or\",f.op(\"compare.le\",ar,f.const(2)),eq(f,fold,1)))\n    right=ands(f,eq(f,ar,1),f.op(\"bool.or\",f.op(\"compare.le\",br,f.const(2)),eq(f,fold,2)))\n    f.ret(f.choose(f.choose(eq(f,side,0),left,right),f.const(1),f.const(0)));add(f)\n    # clone_obey_contract uses empty_strided.copy_: create the actual copy and bump once.\n    f=F(\"right_contract\",args(\"s\",\"node\",\"gradient\"));s,n,g=f.start\n    f.branch(eq(f,g,0),\"zero\",[],\"inspect\",[s,n,g])\n    s,n,g=f.block(\"inspect\",args(\"s\",\"node\",\"gradient\"));p=f.call(\"dptr\",s,n);l=f.load(s,p,48);r=f.load(s,p,56)\n    copied=ands(f,eq(f,f.own(\"fold_route\",s,n),2),eq(f,f.call(\"matmul_copy_side\",s,l,r,f.const(1)),1))\n    f.branch(copied,\"allocate\",[s,r,g],\"unchanged\",[g])\n    s,n,g=f.block(\"allocate\",args(\"s\",\"node\",\"gradient\"));y=f.call(\"f64ad_empty_like\",s,n)\n    f.branch(nz(f,y),\"begin\",[s,g,y],\"zero\",[])\n    s,g,y=f.block(\"begin\",args(\"s\",\"gradient\",\"copy\"));count=f.load(s,f.call(\"dptr\",s,y),8);f.jump(\"loop\",[s,g,y,count,f.const(0)])\n    s,g,y,count,i=f.block(\"loop\",args(\"s\",\"gradient\",\"copy\",\"count\",\"i\"));f.branch(f.op(\"compare.lt\",i,count),\"copy\",[s,g,y,count,i],\"bump\",[s,y])\n    s,g,y,count,i=f.block(\"copy\",args(\"s\",\"gradient\",\"copy\",\"count\",\"i\"))\n    f.call(\"typed_store\",s,f.call(\"taddr\",s,y,i),f.const(8),f.call(\"tget\",s,g,i));f.jump(\"loop\",[s,g,y,count,f.op(\"int.add.wrap\",i,f.const(1))])\n    s,y=f.block(\"bump\",args(\"s\",\"copy\"));f.branch(eq(f,f.call(\"bump_version\",s,y),1),\"unchanged\",[y],\"zero\",[])\n    g,=f.block(\"unchanged\",args(\"gradient\"));f.ret(g);result(f,\"zero\",0);add(f)\n    # Direct dot/mm VJPs own their contributions, so InputBuffer merges in place.\n    # BMM reshape contributions retain view ownership and require an out-of-place sum.\n    f=F(\"shared_sum\",args(\"s\",\"node\",\"left\",\"right\"));s,n,l,r=f.start\n    f.branch(f.op(\"compare.le\",f.load(s,f.call(\"dptr\",s,n)),f.const(2)),\"begin\",[s,l,r],\"out_of_place\",[s,n,l,r])\n    s,n,l,r=f.block(\"out_of_place\",args(\"s\",\"node\",\"left\",\"right\"));f.ret(f.call(\"f64ad_retained_sum\",s,n,l,r))\n    s,l,r=f.block(\"begin\",args(\"s\",\"left\",\"right\"));count=f.load(s,f.call(\"dptr\",s,l),8);f.jump(\"loop\",[s,l,r,count,f.const(0)])\n    s,l,r,count,i=f.block(\"loop\",args(\"s\",\"left\",\"right\",\"count\",\"i\"));f.branch(f.op(\"compare.lt\",i,count),\"sum\",[s,l,r,count,i],\"bump\",[s,l])\n    s,l,r,count,i=f.block(\"sum\",args(\"s\",\"left\",\"right\",\"count\",\"i\"))\n    word=f.call(\"half_addsub_f64\",f.call(\"tget\",s,l,i),f.call(\"tget\",s,r,i),f.const(1),f.const(0))\n    f.call(\"typed_store\",s,f.call(\"taddr\",s,l,i),f.const(8),word);f.jump(\"loop\",[s,l,r,count,f.op(\"int.add.wrap\",i,f.const(1))])\n    s,l=f.block(\"bump\",args(\"s\",\"left\"));f.branch(eq(f,f.call(\"bump_version\",s,l),1),\"done\",[l],\"zero\",[])\n    l,=f.block(\"done\",args(\"left\"));f.ret(l);result(f,\"zero\",0);add(f)\n    f=F(\"gadd\",args(\"s\",\"gradient\",\"index\",\"word\",\"direct\"));s,g,i,w,d=f.start\n    f.branch(eq(f,d,1),\"store\",[s,g,i,w],\"sum\",[s,g,i,w])\n    s,g,i,w=f.block(\"sum\",args(\"s\",\"gradient\",\"index\",\"word\"))\n    value=f.call(\"half_addsub_f64\",f.call(\"tget\",s,g,i),w,f.const(1),f.const(0));f.jump(\"store\",[s,g,i,value])\n    s,g,i,w=f.block(\"store\",args(\"s\",\"gradient\",\"index\",\"word\"));f.ret(f.call(\"typed_store\",s,f.call(\"taddr\",s,g,i),f.const(8),w));add(f)\n",
+      "count": 1
+    },
+    {
+      "before": "f.own(\"gadd\",s,l,ai,f.call(\"half_mul_f64\",dy,value,f.const(0)))",
+      "after": "f.own(\"gadd\",s,l,ai,f.call(\"half_mul_f64\",dy,value,f.const(0)),f.own(\"direct_side\",s,n,f.const(0)))",
+      "count": 1
+    },
+    {
+      "before": "f.own(\"gadd\",s,r,bi,f.call(\"half_mul_f64\",dy,value,f.const(0)))",
+      "after": "f.own(\"gadd\",s,r,bi,f.call(\"half_mul_f64\",dy,value,f.const(0)),f.own(\"direct_side\",s,n,f.const(1)))",
+      "count": 1
+    },
+    {
+      "before": "    f.branch(eq(f,computed,1),\"retained\",[s,n,g,retain,l,r,lg,rg],\"zero\",[])",
+      "after": "    contract=f.own(\"right_contract\",s,n,rg);good=ands(f,eq(f,computed,1),f.op(\"bool.or\",eq(f,rg,0),nz(f,contract)))\n    f.branch(good,\"retained\",[s,n,g,retain,l,r,lg,contract],\"zero\",[])",
+      "count": 1
+    },
+    {
+      "before": "merged=f.call(\"f64ad_retained_sum\",s,l,lg,rg)",
+      "after": "merged=f.own(\"shared_sum\",s,l,lg,rg)",
+      "count": 1
+    }
+  ],
+  "whole_original_inverse": true,
+  "upstream_commit": "d0f2af8b66b20da4baa50644c0cd3f887a2eae2e"
+}
