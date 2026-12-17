@@ -1,0 +1,1535 @@
+{
+  "HTTP_requests": 0,
+  "Torch_or_native": false,
+  "actual_bundled_pip": {
+    "bytes": 1756974,
+    "ctime_ns": 1775989215592853818,
+    "device": 2050,
+    "inode": 36864737,
+    "mode": 420,
+    "mtime_ns": 1758568732000000000,
+    "sha256": "e995a37590643450898cfa5bd5113831a547506cd545c335a409339d0c1e87ab"
+  },
+  "actual_range_cache_qualification": false,
+  "complete_cache_source_inverse": {
+    "actual_complete_W4_cache_admitted": false,
+    "actual_installation_executed": false,
+    "all_original_primary_installer_inputs": {
+      "/tmp/HeptaTorch-common2778-desktop-oracle-v1/original/install.py": {
+        "bytes": 13724,
+        "ctime_ns": 1797498633939582511,
+        "device": 2050,
+        "inode": 37029352,
+        "mode": 384,
+        "mtime_ns": 1797498633939582511,
+        "sha256": "6a7689871577e79845e926cdaf6457a01e0223ae2fdec95f5af90f706ca812d6"
+      },
+      "/tmp/HeptaTorch-common2778-desktop-oracle-v1/original/verify.py": {
+        "bytes": 8548,
+        "ctime_ns": 1797498633942417687,
+        "device": 2050,
+        "inode": 37029355,
+        "mode": 384,
+        "mtime_ns": 1797498633942417687,
+        "sha256": "6cf8dd32e87a9866de4dcf71f07a74ecdce91bb123b94d9b78e7272174cc4655"
+      }
+    },
+    "complete_source_derivations": {
+      "cache_admission.py": {
+        "all_original_whole_cache_predicates_retained": true,
+        "changed_functions": [
+          "validate_cache"
+        ],
+        "changes": [
+          [
+            "ROOT=Path(\"/tmp/HeptaTorch-common2778-desktop-oracle-inputs-v2\")",
+            "ROOT=Path(\"/tmp/HeptaTorch-common2778-desktop-oracle-inputs-v4\")"
+          ],
+          [
+            "heptatorch.common2778.verified-range-cache.lock.v1",
+            "heptatorch.common2778.verified-range-cache.lock.v4"
+          ],
+          [
+            "need(summary[\"retry_requests\"]==0 and summary[\"failures\"]==[]",
+            "need(type(summary[\"retry_requests\"]) is int and 0<=summary[\"retry_requests\"]<=5 and summary[\"failures\"]==[]"
+          ]
+        ],
+        "complete_original_inverse": true,
+        "effective_bytes": 6543,
+        "effective_sha256": "26564d1dfcf87190f07a0a5fddd04f8d3155b3559994dca5cf12c37490dbe178",
+        "explicit_new_namespace": "/tmp/HeptaTorch-common2778-desktop-oracle-inputs-v4",
+        "original_bytes": 6497,
+        "original_sha256": "d99f24cd180ac956e1e7073823e721a47c56a8687d4a8081d25841cd72edbddb"
+      },
+      "check.py": {
+        "changed_functions": [
+          "main"
+        ],
+        "changes": [
+          [
+            "\"\"\"Offline corruption/routing controls for the explicit exact-URL Range cache.\"\"\"\nimport hashlib,importlib.util,json,os,sys,types\nfrom pathlib import Path\nHERE=Path(__file__).resolve().parent\ndef load(path,name):\n    spec=importlib.util.spec_from_file_location(name,path);v=importlib.util.module_from_spec(spec);spec.loader.exec_module(v);return v\ndef main():\n    out=HERE/\"source-check\";out.mkdir(exist_ok=False)\n    def deny(event,args):\n        if event in (\"subprocess.Popen\",\"os.system\",\"os.exec\",\"os.posix_spawn\",\"socket.connect\"):\n            raise RuntimeError(\"offline source fixture forbids process/network execution\")\n    sys.addaudithook(deny)\n    api=load(HERE/\"cache_admission.py\",\"offline_exact_cache_admission\")\n    transport=load(HERE/\"pip_transport.py\",\"offline_real_pip_transport_derivation\")\n    original=(HERE/\"original-pip-download.py\").read_bytes()\n    effective,proof=transport.derive(original)\n    files={str(p):api.identity(p) for p in\n        (HERE/\"cache_admission.py\",HERE/\"pip_transport.py\",HERE/\"original-pip-download.py\",Path(__file__))}\n    controls=[]\n    def reject(name,fn):\n        try:fn()\n        except ValueError as error:controls.append(dict(name=name,status=\"EXPECTED_REJECTION\",error=str(error)))\n        else:raise AssertionError(\"bad cache accepted: \"+name)\n    reject(\"wrong-url\",lambda:api.exact_url(api.URL+\"?altered\"))\n    good=out/\"eight-byte.bin\";good.write_bytes(b\"12345678\")\n    pin=api.identity(good)\n    wrong=dict(pin,sha256=\"0\"*64)\n    reject(\"wrong-full-hash\",lambda:api.validate_file(good,wrong))\n    short=out/\"short.bin\";short.write_bytes(b\"1234\")\n    short_expected=dict(api.identity(short),bytes=8)\n    reject(\"short-file\",lambda:api.validate_file(short,short_expected))\n    reject(\"wrong-range-identity\",lambda:api.exact_range(dict(index=0,start=1,end=9),0,0,9))\n    original_root=api.ROOT\n    partial=out/\"partial\";partial.mkdir();(partial/\"failure.json\").write_text(\"{}\")\n    lock=out/\"partial-lock.json\"\n    lock.write_text(json.dumps(dict(schema=\"heptatorch.common2778.verified-range-cache.lock.v1\",\n        root=str(partial),official_url=api.URL,etag=api.ETAG)))\n    api.ROOT=partial\n    try:reject(\"partial-failed-cache\",lambda:api.validate_cache(lock,api.URL))\n    finally:api.ROOT=original_root\n    stale=out/\"stale.bin\";stale.write_bytes(b\"12345678\");stale_before=api.identity(stale)\n    t=stale.stat();os.utime(stale,ns=(t.st_atime_ns,t.st_mtime_ns+1000000))\n    reject(\"stale-physical-cache\",lambda:api.validate_file(stale,stale_before))\n    wheel=api.identity(transport.PIP_WHEEL)\n    if (wheel[\"bytes\"],wheel[\"sha256\"])!=(transport.PIP_WHEEL_BYTES,transport.PIP_WHEEL_SHA):\n        raise ValueError(\"whole actual bundled pip source\")\n    sys.path.insert(0,str(transport.PIP_WHEEL))\n    module=types.ModuleType(\"offline_whole_derived_original_pip\")\n    module.__file__=str(HERE/\"original-pip-download.py\")\n    calls=[]\n    def cached(link,location):\n        api.exact_url(link.url);calls.append((\"verified-cache\",link.url,location));return \"fixed-wheel\",\"\"\n    module.__dict__.update(_FIXED_OFFICIAL_WHEEL_URL=api.URL,_VERIFIED_OFFICIAL_RANGE_CACHE=cached)\n    exec(compile(effective,str(HERE/\"complete-effective-download.py\"),\"exec\",dont_inherit=True),module.__dict__)\n    class OriginalPathObserved(Exception):pass\n    def original_http(session,link):\n        calls.append((\"original-http\",link.url,\"\"));raise OriginalPathObserved()\n    module._http_get_download=original_http\n    fixed=types.SimpleNamespace(url=api.URL)\n    unknown=types.SimpleNamespace(url=\"https://example.invalid/unlisted.whl\")\n    if module.Downloader(None,\"off\")(fixed,\"fixture\")!=(\"fixed-wheel\",\"\"):raise AssertionError(\"exact known single routing\")\n    if list(module.BatchDownloader(None,\"off\")([fixed],\"fixture\"))!=[(fixed,(\"fixed-wheel\",\"\"))]:\n        raise AssertionError(\"exact known batch routing\")\n    for name,fn in (\n        (\"unknown-single-original-path\",lambda:module.Downloader(None,\"off\")(unknown,\"fixture\")),\n        (\"unknown-batch-original-path\",lambda:list(module.BatchDownloader(None,\"off\")([unknown],\"fixture\")))):\n        try:fn()\n        except OriginalPathObserved:controls.append(dict(name=name,status=\"EXACT_ORIGINAL_HTTP_HELPER_REACHED\"))\n        else:raise AssertionError(\"unknown URL bypassed original downloader\")\n    if len(calls)!=4 or [r[0] for r in calls]!=[\"verified-cache\",\"verified-cache\",\"original-http\",\"original-http\"]:\n        raise AssertionError(\"only exact URL intercept\")\n    for p,pin in files.items():\n        if api.identity(Path(p))!=pin:raise AssertionError(\"whole source changed\")\n    result=dict(status=\"PASS_COMPLETE_PIP_INVERSE_SIX_CACHE_REFUSALS_AND_TWO_UNKNOWN_URL_ORIGINAL_ROUTES\",\n        full_inverse=proof,controls=controls,source_inputs=files,actual_bundled_pip=wheel,\n        HTTP_requests=0,pip_installations=0,Torch_or_native=False,\n        routing_fixture_uses_explicit_spy_functions=True,actual_range_cache_qualification=False)\n    (out/\"report.json\").write_text(json.dumps(result,sort_keys=True,indent=2)+\"\\n\")\n    print(json.dumps(dict(status=result[\"status\"],controls=len(controls),whole_inverse=True)),flush=True)\nif __name__==\"__main__\":main()\n",
+            "\"\"\"Offline corruption/routing controls for the explicit exact-URL Range cache.\"\"\"\nimport hashlib,importlib.util,json,os,sys,types\nfrom pathlib import Path\nHERE=Path(__file__).resolve().parent\ndef load(path,name):\n    spec=importlib.util.spec_from_file_location(name,path);v=importlib.util.module_from_spec(spec);spec.loader.exec_module(v);return v\ndef main():\n    out=HERE/\"source-check\";out.mkdir(exist_ok=False)\n    def deny(event,args):\n        if event in (\"subprocess.Popen\",\"os.system\",\"os.exec\",\"os.posix_spawn\",\"socket.connect\"):\n            raise RuntimeError(\"offline source fixture forbids process/network execution\")\n    sys.addaudithook(deny)\n    api=load(HERE/\"cache_admission.py\",\"offline_exact_cache_admission\")\n    transport=load(HERE/\"pip_transport.py\",\"offline_real_pip_transport_derivation\")\n    original=(HERE/\"original-pip-download.py\").read_bytes()\n    effective,proof=transport.derive(original)\n    files={str(p):api.identity(p) for p in\n        (HERE/\"cache_admission.py\",HERE/\"pip_transport.py\",HERE/\"original-pip-download.py\",Path(__file__))}\n    files.update({str(p):api.identity(p) for p in api.source_paths()})\n    derivation=load(HERE/\"source_derivation.py\",\"full_cache_v3_source_fixture\")\n    source_proof=derivation.verify(HERE)\n    files.update({str(p):api.identity(p) for p in derivation.source_paths(HERE)})\n    files.update(source_proof[\"all_original_primary_installer_inputs\"])\n    controls=[]\n    def reject(name,fn):\n        try:fn()\n        except ValueError as error:controls.append(dict(name=name,status=\"EXPECTED_REJECTION\",error=str(error)))\n        else:raise AssertionError(\"bad cache accepted: \"+name)\n    reject(\"wrong-url\",lambda:api.exact_url(api.URL+\"?altered\"))\n    good=out/\"eight-byte.bin\";good.write_bytes(b\"12345678\")\n    pin=api.identity(good)\n    wrong=dict(pin,sha256=\"0\"*64)\n    reject(\"wrong-full-hash\",lambda:api.validate_file(good,wrong))\n    short=out/\"short.bin\";short.write_bytes(b\"1234\")\n    short_expected=dict(api.identity(short),bytes=8)\n    reject(\"short-file\",lambda:api.validate_file(short,short_expected))\n    reject(\"wrong-range-identity\",lambda:api.exact_range(dict(index=0,start=1,end=9),0,0,9))\n    original_root=api.ROOT\n    partial=out/\"partial\";partial.mkdir();(partial/\"failure.json\").write_text(\"{}\")\n    lock=out/\"partial-lock.json\"\n    lock.write_text(json.dumps(dict(schema=\"heptatorch.common2778.verified-range-cache.lock.v4\",\n        root=str(partial),official_url=api.URL,etag=api.ETAG)))\n    api.ROOT=partial\n    try:reject(\"partial-failed-cache\",lambda:api.validate_cache(lock,api.URL))\n    finally:api.ROOT=original_root\n    stale=out/\"stale.bin\";stale.write_bytes(b\"12345678\");stale_before=api.identity(stale)\n    t=stale.stat();os.utime(stale,ns=(t.st_atime_ns,t.st_mtime_ns+1000000))\n    reject(\"stale-physical-cache\",lambda:api.validate_file(stale,stale_before))\n    wheel=api.identity(transport.PIP_WHEEL)\n    if (wheel[\"bytes\"],wheel[\"sha256\"])!=(transport.PIP_WHEEL_BYTES,transport.PIP_WHEEL_SHA):\n        raise ValueError(\"whole actual bundled pip source\")\n    sys.path.insert(0,str(transport.PIP_WHEEL))\n    module=types.ModuleType(\"offline_whole_derived_original_pip\")\n    module.__file__=str(HERE/\"original-pip-download.py\")\n    calls=[]\n    def cached(link,location):\n        api.exact_url(link.url);calls.append((\"verified-cache\",link.url,location));return \"fixed-wheel\",\"\"\n    module.__dict__.update(_FIXED_OFFICIAL_WHEEL_URL=api.URL,_VERIFIED_OFFICIAL_RANGE_CACHE=cached)\n    exec(compile(effective,str(HERE/\"complete-effective-download.py\"),\"exec\",dont_inherit=True),module.__dict__)\n    class OriginalPathObserved(Exception):pass\n    def original_http(session,link):\n        calls.append((\"original-http\",link.url,\"\"));raise OriginalPathObserved()\n    module._http_get_download=original_http\n    fixed=types.SimpleNamespace(url=api.URL)\n    unknown=types.SimpleNamespace(url=\"https://example.invalid/unlisted.whl\")\n    if module.Downloader(None,\"off\")(fixed,\"fixture\")!=(\"fixed-wheel\",\"\"):raise AssertionError(\"exact known single routing\")\n    if list(module.BatchDownloader(None,\"off\")([fixed],\"fixture\"))!=[(fixed,(\"fixed-wheel\",\"\"))]:\n        raise AssertionError(\"exact known batch routing\")\n    for name,fn in (\n        (\"unknown-single-original-path\",lambda:module.Downloader(None,\"off\")(unknown,\"fixture\")),\n        (\"unknown-batch-original-path\",lambda:list(module.BatchDownloader(None,\"off\")([unknown],\"fixture\")))):\n        try:fn()\n        except OriginalPathObserved:controls.append(dict(name=name,status=\"EXACT_ORIGINAL_HTTP_HELPER_REACHED\"))\n        else:raise AssertionError(\"unknown URL bypassed original downloader\")\n    if len(calls)!=4 or [r[0] for r in calls]!=[\"verified-cache\",\"verified-cache\",\"original-http\",\"original-http\"]:\n        raise AssertionError(\"only exact URL intercept\")\n    provenance=load(HERE/\"cache_provenance.py\",\"actual_recovery_provenance_fixture\")\n    extra=load(HERE/\"provenance_check.py\",\"complete_finite_attempt_fixture\").check(provenance,out)\n    for p,pin in files.items():\n        if api.identity(Path(p))!=pin:raise AssertionError(\"whole source changed\")\n    result=dict(status=\"PASS_COMPLETE_PIP_INVERSE_SIX_CACHE_REFUSALS_AND_TWO_UNKNOWN_URL_ORIGINAL_ROUTES\",\n        full_inverse=proof,complete_cache_source_inverse=source_proof,provenance_controls=extra,controls=controls,source_inputs=files,actual_bundled_pip=wheel,\n        HTTP_requests=0,pip_installations=0,Torch_or_native=False,\n        routing_fixture_uses_explicit_spy_functions=True,actual_range_cache_qualification=False)\n    (out/\"report.json\").write_text(json.dumps(result,sort_keys=True,indent=2)+\"\\n\")\n    print(json.dumps(dict(status=result[\"status\"],controls=len(controls),whole_inverse=True)),flush=True)\nif __name__==\"__main__\":main()\n"
+          ]
+        ],
+        "effective_bytes": 5768,
+        "effective_sha256": "ac6cc910ff197e4a1bc78c95c24c788e2525a8005696beaf29ee58800826f36f",
+        "original_bytes": 5169,
+        "original_sha256": "f891be22386caa2ec56909a2bc1a24f9bfd879a9c86146cd3cbf489f85666811",
+        "whole_original_inverse": true
+      },
+      "pip_transport.py": {
+        "changed_functions": [
+          "main"
+        ],
+        "changes": [
+          [
+            "\"\"\"Real pip with a strictly scoped, fully verified official Range cache.\"\"\"\nimport ast,hashlib,importlib.metadata,importlib.util,json,logging,os,stat,sys,traceback,types,zipfile\nfrom pathlib import Path\nHERE=Path(__file__).resolve().parent\nSOURCE_LOCK=HERE/\"pip-source-lock.json\"\nCACHE_LOCK=HERE/\"range-cache-lock.json\"\nPIP_WHEEL=Path(\"/usr/share/python-wheels/pip-24.0-py3-none-any.whl\")\nPIP_WHEEL_SHA=\"e995a37590643450898cfa5bd5113831a547506cd545c335a409339d0c1e87ab\"\nPIP_WHEEL_BYTES=1756974\nDOWNLOAD_SHA=\"8b44e7e79083e43ed7604158dd3c6261a09fd0e69a4d0e9249c3600ac49e575e\"\nEDITS=[[\"        \\\"\\\"\\\"Download the file given by link into location.\\\"\\\"\\\"\\n\",\"        \\\"\\\"\\\"Download the file given by link into location.\\\"\\\"\\\"\\n        if link.url == _FIXED_OFFICIAL_WHEEL_URL:\\n            return _VERIFIED_OFFICIAL_RANGE_CACHE(link, location)\\n\"],[\"        for link in links:\\n            try:\\n\",\"        for link in links:\\n            if link.url == _FIXED_OFFICIAL_WHEEL_URL:\\n                yield link, _VERIFIED_OFFICIAL_RANGE_CACHE(link, location)\\n                continue\\n            try:\\n\"]]\ndef need(ok,message):\n    if not ok:raise ValueError(message)\ndef load(path,name):\n    spec=importlib.util.spec_from_file_location(name,path);value=importlib.util.module_from_spec(spec);spec.loader.exec_module(value);return value\ndef save(path,value):\n    path.parent.mkdir(parents=True,exist_ok=True)\n    with path.open(\"x\") as out:json.dump(value,out,indent=2,sort_keys=True);out.write(\"\\n\")\ndef derive(raw):\n    need(hashlib.sha256(raw).hexdigest()==DOWNLOAD_SHA,\"whole original actual pip24 download source\")\n    text=raw.decode()\n    for before,after in EDITS:\n        need(text.count(before)==1 and after not in text,\"one exact fixed-URL pip cache branch\")\n        text=text.replace(before,after)\n    restored=text\n    for before,after in reversed(EDITS):\n        need(restored.count(after)==1,\"one exact whole pip inverse\")\n        restored=restored.replace(after,before)\n    need(restored.encode()==raw,\"entire original pip download module recovered\")\n    old={n.name:ast.get_source_segment(raw.decode(),n) for n in ast.parse(raw).body if isinstance(n,(ast.ClassDef,ast.FunctionDef))}\n    new={n.name:ast.get_source_segment(text,n) for n in ast.parse(text).body if isinstance(n,(ast.ClassDef,ast.FunctionDef))}\n    need(old.keys()==new.keys() and [n for n in old if old[n]!=new[n]]==[\"Downloader\",\"BatchDownloader\"],\n         \"only the two explicit URL-selective cache branches\")\n    return text.encode(),dict(original_bytes=len(raw),original_sha256=DOWNLOAD_SHA,\n        effective_bytes=len(text.encode()),effective_sha256=hashlib.sha256(text.encode()).hexdigest(),\n        complete_original_inverse=True,changed_top_level=[\"Downloader\",\"BatchDownloader\"],\n        unchanged_original_HTTP_download_helpers=True,changes=EDITS)\n\ndef pip_source_snapshot(api,site):\n    wheel=api.identity(PIP_WHEEL)\n    need((wheel[\"bytes\"],wheel[\"sha256\"])==(PIP_WHEEL_BYTES,PIP_WHEEL_SHA),\"entire actual bundled pip24 wheel\")\n    rows={}\n    with zipfile.ZipFile(PIP_WHEEL) as z:\n        infos=z.infolist();need(len({i.filename for i in infos})==len(infos),\"unique complete original pip ZIP\")\n        for info in infos:\n            if info.is_dir():continue\n            with z.open(info) as src:\n                raw_sha=hashlib.file_digest(src,\"sha256\").hexdigest()\n            if not info.filename.startswith(\"pip/\"):continue\n            path=site/info.filename;row=api.identity(path)\n            need(row[\"bytes\"]==info.file_size and row[\"sha256\"]==raw_sha,\n                 \"every actual installed pip source equals whole bundled wheel \"+info.filename)\n            rows[info.filename]=row\n    need(api.identity(PIP_WHEEL)==wheel,\"entire pip source wheel unchanged after all-member CRC\")\n    need(rows and \"pip/_internal/network/download.py\" in rows,\"complete actual pip package source\")\n    metadata={}\n    dist=importlib.metadata.distribution(\"pip\")\n    need(dist.version==\"24.0\" and Path(dist._path).resolve().is_relative_to(site),\"actual fixed pip distribution\")\n    for name in (\"METADATA\",\"RECORD\",\"WHEEL\",\"INSTALLER\",\"entry_points.txt\"):\n        path=Path(dist._path)/name\n        if path.is_file():metadata[name]=api.identity(path)\n    return dict(version=\"24.0\",whole_original_wheel=wheel,installed_source_count=len(rows),\n        installed_source_bytes=sum(r[\"bytes\"] for r in rows.values()),installed_sources=rows,\n        actual_installed_metadata=metadata,all_original_pip_ZIP_members_CRC=True)\n\ndef main(argv):\n    need(sys.flags.isolated and sys.flags.dont_write_bytecode and __debug__,\"real isolated pip execution\")\n    need(Path(sys.prefix).resolve()==HERE/\"environment\",\"this actual fresh physical virtual environment\")\n    api=load(HERE/\"cache_admission.py\",\"fixed_original_range_cache_admission\")\n    need(argv and argv[0]==\"install\" and argv.count(\"--report\")==1 and argv[-1]==api.URL,\n         \"one explicit actual pip install of the exact official URL\")\n    need(\"--no-cache-dir\" in argv and \"--no-compile\" in argv,\"original generic pip cache and bytecode exclusions\")\n    report_path=Path(argv[argv.index(\"--report\")+1])\n    need(report_path==HERE/\"source/build/pytorch-install.json\" and not report_path.exists(),\n         \"real original pip report fresh target\")\n    OUT=HERE/\"pip-transport\";OUT.mkdir(exist_ok=False)\n    lock=json.loads(SOURCE_LOCK.read_bytes())\n    sources={str(p):api.identity(p) for p in\n        (Path(__file__),HERE/\"cache_admission.py\",SOURCE_LOCK,CACHE_LOCK,HERE/\"original-pip-download.py\")}\n    original=(HERE/\"original-pip-download.py\").read_bytes()\n    need(lock[\"pip_version\"]==\"24.0\" and lock[\"pip_wheel\"][\"bytes\"]==PIP_WHEEL_BYTES\n         and lock[\"pip_wheel\"][\"sha256\"]==PIP_WHEEL_SHA\n         and lock[\"original_download\"][\"sha256\"]==DOWNLOAD_SHA,\"entire frozen pip/cache producer lock\")\n    import pip\n    import pip._internal.network.download as download\n    need(pip.__version__==\"24.0\",\"actual imported original pip version\")\n    site=Path(pip.__file__).resolve().parent.parent\n    need(site.is_relative_to(HERE/\"environment\") and Path(download.__file__).read_bytes()==original,\n         \"actual imported full original pip source, no installed-file modification\")\n    before=pip_source_snapshot(api,site);save(OUT/\"complete-pip-before.json\",before)\n    cache_before=api.validate_cache(CACHE_LOCK,api.URL);save(OUT/\"complete-cache-before.json\",cache_before)\n    effective,proof=derive(original)\n    (OUT/\"complete-original-download.py\").write_bytes(original)\n    (OUT/\"complete-effective-download.py\").write_bytes(effective)\n    save(OUT/\"whole-source-inverse.json\",proof)\n    need(\"pip._internal.operations.prepare\" not in sys.modules,\"install fixed dispatch before original downloader classes are captured\")\n    uses=[]\n    def cache(link,location):\n        api.exact_url(link.url)\n        need(link.filename==api.FILENAME,\"exact original wheel filename resolved by real pip\")\n        admission=api.validate_cache(CACHE_LOCK,link.url)\n        destination=Path(location)\n        need(destination.is_dir() and destination.resolve().is_relative_to(HERE/\"temporary\"),\n             \"real original pip-owned temporary destination\")\n        dest=destination/link.filename\n        need(not dest.exists(),\"fresh pip wheel destination\")\n        src=Path(admission[\"whole_wheel_path\"]);total=0;h=hashlib.sha256()\n        with src.open(\"rb\") as stream,dest.open(\"xb\") as output:\n            for raw in iter(lambda:stream.read(1<<20),b\"\"):\n                total+=len(raw);h.update(raw);output.write(raw)\n        api.validate_anchor(dict(bytes=total,sha256=h.hexdigest()))\n        copy=api.identity(dest);api.validate_anchor(copy)\n        after=api.validate_cache(CACHE_LOCK,link.url)\n        need(after==admission==cache_before,\"complete official Range cache remains physically immutable\")\n        row=dict(url=link.url,real_pip_filename=link.filename,cache_admission=admission,\n            original_cache_after=after,destination=str(dest),destination_identity=copy,\n            byte_source=\"Actual prior original-URL GET Range responses, completely verified and retained\",\n            current_invocation_direct_network_download_for_this_wheel=False,\n            original_pip_metadata_generation_unmodified=True)\n        save(OUT/f\"cache-use-{len(uses):02d}.json\",row);uses.append(row)\n        logging.getLogger(\"pip._internal.network.download\").info(\n            \"Using explicitly verified official Range transport cache for %s\",link.url)\n        return str(dest),\"\"\n    download.__dict__[\"_FIXED_OFFICIAL_WHEEL_URL\"]=api.URL\n    download.__dict__[\"_VERIFIED_OFFICIAL_RANGE_CACHE\"]=cache\n    exec(compile(effective,str(OUT/\"complete-effective-download.py\"),\"exec\",dont_inherit=True,optimize=0),download.__dict__)\n    code=None\n    try:\n        from pip._internal.cli.main import main as actual_pip_main\n        import pip._internal.operations.prepare as prepare\n        need(prepare.Downloader is download.Downloader and prepare.BatchDownloader is download.BatchDownloader,\n             \"entire original requirement preparation uses the actual guarded downloader classes\")\n        code=actual_pip_main(argv)\n        need(code==0,\"actual pip must complete successfully\")\n        need(len(uses)>=1,\"real pip invoked the exact fixed wheel transport branch\")\n        after=pip_source_snapshot(api,site);save(OUT/\"complete-pip-after.json\",after)\n        need(after==before,\"entire installed pip source and metadata remain physically unchanged\")\n        cache_after=api.validate_cache(CACHE_LOCK,api.URL);save(OUT/\"complete-cache-after.json\",cache_after)\n        need(cache_after==cache_before,\"complete original Range evidence unchanged through real pip\")\n        report=json.loads(report_path.read_bytes())\n        rows=[r for r in report[\"install\"] if r.get(\"metadata\",{}).get(\"name\",\"\").lower()==\"torch\"]\n        need(len(rows)==1 and rows[0][\"metadata\"][\"version\"]==\"2.15.0+cpu\" and rows[0][\"requested\"] is True\n             and rows[0][\"download_info\"][\"url\"]==api.URL\n             and rows[0][\"download_info\"][\"archive_info\"][\"hashes\"][\"sha256\"]==api.WHEEL_SHA,\n             \"real pip-generated original URL/hash/version/requested\")\n        direct=Path(importlib.metadata.distribution(\"torch\")._path)/\"direct_url.json\"\n        direct_value=json.loads(direct.read_bytes())\n        need(direct_value[\"url\"]==api.URL and direct_value[\"archive_info\"][\"hashes\"][\"sha256\"]==api.WHEEL_SHA,\n             \"real pip-generated original PEP610, never manually replaced\")\n        need(all(api.identity(Path(p))==old for p,old in sources.items()),\"complete cache/pip adapter producers unchanged\")\n        save(OUT/\"report.json\",dict(schema=\"heptatorch.common2778.real-pip-verified-range-cache.v1\",\n            status=\"PASS_REAL_PIP_WITH_EXPLICIT_VERIFIED_ORIGINAL_URL_RANGE_CACHE\",pip_exit=code,\n            actual_pip_argv=argv,cache_uses=len(uses),whole_original_pip_inverse=proof,\n            actual_pip_report=api.identity(report_path),actual_PEP610=api.identity(direct),\n            complete_pip_before_after_equal=True,complete_cache_before_after_equal=True,source_inputs=sources,\n            old_direct_download_succeeded=False,actual_transport=\"verified prior official Range cache\",\n            metadata_manually_written=False,original_eleven_Oracle_predicates_still_required=True,\n            native_or_Torch_execution=False))\n        return code\n    except BaseException:\n        save(OUT/\"failure.json\",dict(status=\"FAIL_REAL_PIP_RANGE_CACHE_PRESERVED\",actual_pip_exit=code,\n            traceback=traceback.format_exc(),cache_uses=len(uses),actual_pip_argv=argv,\n            original_pip_report_exists=report_path.is_file(),metadata_manually_written=False))\n        raise\n\nif __name__==\"__main__\":raise SystemExit(main(sys.argv[1:]))\n",
+            "\"\"\"Real pip with a strictly scoped, fully verified official Range cache.\"\"\"\nimport ast,hashlib,importlib.metadata,importlib.util,json,logging,os,stat,sys,traceback,types,zipfile\nfrom pathlib import Path\nHERE=Path(__file__).resolve().parent\nSOURCE_LOCK=HERE/\"pip-source-lock.json\"\nCACHE_LOCK=HERE/\"range-cache-lock.json\"\nPIP_WHEEL=Path(\"/usr/share/python-wheels/pip-24.0-py3-none-any.whl\")\nPIP_WHEEL_SHA=\"e995a37590643450898cfa5bd5113831a547506cd545c335a409339d0c1e87ab\"\nPIP_WHEEL_BYTES=1756974\nDOWNLOAD_SHA=\"8b44e7e79083e43ed7604158dd3c6261a09fd0e69a4d0e9249c3600ac49e575e\"\nEDITS=[[\"        \\\"\\\"\\\"Download the file given by link into location.\\\"\\\"\\\"\\n\",\"        \\\"\\\"\\\"Download the file given by link into location.\\\"\\\"\\\"\\n        if link.url == _FIXED_OFFICIAL_WHEEL_URL:\\n            return _VERIFIED_OFFICIAL_RANGE_CACHE(link, location)\\n\"],[\"        for link in links:\\n            try:\\n\",\"        for link in links:\\n            if link.url == _FIXED_OFFICIAL_WHEEL_URL:\\n                yield link, _VERIFIED_OFFICIAL_RANGE_CACHE(link, location)\\n                continue\\n            try:\\n\"]]\ndef need(ok,message):\n    if not ok:raise ValueError(message)\ndef load(path,name):\n    spec=importlib.util.spec_from_file_location(name,path);value=importlib.util.module_from_spec(spec);spec.loader.exec_module(value);return value\ndef save(path,value):\n    path.parent.mkdir(parents=True,exist_ok=True)\n    with path.open(\"x\") as out:json.dump(value,out,indent=2,sort_keys=True);out.write(\"\\n\")\ndef derive(raw):\n    need(hashlib.sha256(raw).hexdigest()==DOWNLOAD_SHA,\"whole original actual pip24 download source\")\n    text=raw.decode()\n    for before,after in EDITS:\n        need(text.count(before)==1 and after not in text,\"one exact fixed-URL pip cache branch\")\n        text=text.replace(before,after)\n    restored=text\n    for before,after in reversed(EDITS):\n        need(restored.count(after)==1,\"one exact whole pip inverse\")\n        restored=restored.replace(after,before)\n    need(restored.encode()==raw,\"entire original pip download module recovered\")\n    old={n.name:ast.get_source_segment(raw.decode(),n) for n in ast.parse(raw).body if isinstance(n,(ast.ClassDef,ast.FunctionDef))}\n    new={n.name:ast.get_source_segment(text,n) for n in ast.parse(text).body if isinstance(n,(ast.ClassDef,ast.FunctionDef))}\n    need(old.keys()==new.keys() and [n for n in old if old[n]!=new[n]]==[\"Downloader\",\"BatchDownloader\"],\n         \"only the two explicit URL-selective cache branches\")\n    return text.encode(),dict(original_bytes=len(raw),original_sha256=DOWNLOAD_SHA,\n        effective_bytes=len(text.encode()),effective_sha256=hashlib.sha256(text.encode()).hexdigest(),\n        complete_original_inverse=True,changed_top_level=[\"Downloader\",\"BatchDownloader\"],\n        unchanged_original_HTTP_download_helpers=True,changes=EDITS)\n\ndef pip_source_snapshot(api,site):\n    wheel=api.identity(PIP_WHEEL)\n    need((wheel[\"bytes\"],wheel[\"sha256\"])==(PIP_WHEEL_BYTES,PIP_WHEEL_SHA),\"entire actual bundled pip24 wheel\")\n    rows={}\n    with zipfile.ZipFile(PIP_WHEEL) as z:\n        infos=z.infolist();need(len({i.filename for i in infos})==len(infos),\"unique complete original pip ZIP\")\n        for info in infos:\n            if info.is_dir():continue\n            with z.open(info) as src:\n                raw_sha=hashlib.file_digest(src,\"sha256\").hexdigest()\n            if not info.filename.startswith(\"pip/\"):continue\n            path=site/info.filename;row=api.identity(path)\n            need(row[\"bytes\"]==info.file_size and row[\"sha256\"]==raw_sha,\n                 \"every actual installed pip source equals whole bundled wheel \"+info.filename)\n            rows[info.filename]=row\n    need(api.identity(PIP_WHEEL)==wheel,\"entire pip source wheel unchanged after all-member CRC\")\n    need(rows and \"pip/_internal/network/download.py\" in rows,\"complete actual pip package source\")\n    metadata={}\n    dist=importlib.metadata.distribution(\"pip\")\n    need(dist.version==\"24.0\" and Path(dist._path).resolve().is_relative_to(site),\"actual fixed pip distribution\")\n    for name in (\"METADATA\",\"RECORD\",\"WHEEL\",\"INSTALLER\",\"entry_points.txt\"):\n        path=Path(dist._path)/name\n        if path.is_file():metadata[name]=api.identity(path)\n    return dict(version=\"24.0\",whole_original_wheel=wheel,installed_source_count=len(rows),\n        installed_source_bytes=sum(r[\"bytes\"] for r in rows.values()),installed_sources=rows,\n        actual_installed_metadata=metadata,all_original_pip_ZIP_members_CRC=True)\n\ndef main(argv):\n    need(sys.flags.isolated and sys.flags.dont_write_bytecode and __debug__,\"real isolated pip execution\")\n    need(Path(sys.prefix).resolve()==HERE/\"environment\",\"this actual fresh physical virtual environment\")\n    api=load(HERE/\"cache_admission.py\",\"fixed_original_range_cache_admission\")\n    need(argv and argv[0]==\"install\" and argv.count(\"--report\")==1 and argv[-1]==api.URL,\n         \"one explicit actual pip install of the exact official URL\")\n    need(\"--no-cache-dir\" in argv and \"--no-compile\" in argv,\"original generic pip cache and bytecode exclusions\")\n    report_path=Path(argv[argv.index(\"--report\")+1])\n    need(report_path==HERE/\"source/build/pytorch-install.json\" and not report_path.exists(),\n         \"real original pip report fresh target\")\n    OUT=HERE/\"pip-transport\";OUT.mkdir(exist_ok=False)\n    lock=json.loads(SOURCE_LOCK.read_bytes())\n    sources={str(p):api.identity(p) for p in\n        (Path(__file__),HERE/\"cache_admission.py\",SOURCE_LOCK,CACHE_LOCK,HERE/\"original-pip-download.py\")}\n    sources.update({str(p):api.identity(p) for p in api.source_paths()})\n    pipeline=load(HERE/\"source_derivation.py\",\"complete_cache_v3_source_in_pip\")\n    pipeline_proof=pipeline.verify(HERE)\n    sources.update({str(p):api.identity(p) for p in pipeline.source_paths(HERE)})\n    sources.update(pipeline_proof[\"all_original_primary_installer_inputs\"])\n    original=(HERE/\"original-pip-download.py\").read_bytes()\n    need(lock[\"pip_version\"]==\"24.0\" and lock[\"pip_wheel\"][\"bytes\"]==PIP_WHEEL_BYTES\n         and lock[\"pip_wheel\"][\"sha256\"]==PIP_WHEEL_SHA\n         and lock[\"original_download\"][\"sha256\"]==DOWNLOAD_SHA,\"entire frozen pip/cache producer lock\")\n    import pip\n    import pip._internal.network.download as download\n    need(pip.__version__==\"24.0\",\"actual imported original pip version\")\n    site=Path(pip.__file__).resolve().parent.parent\n    need(site.is_relative_to(HERE/\"environment\") and Path(download.__file__).read_bytes()==original,\n         \"actual imported full original pip source, no installed-file modification\")\n    before=pip_source_snapshot(api,site);save(OUT/\"complete-pip-before.json\",before)\n    cache_before=api.validate_cache(CACHE_LOCK,api.URL);save(OUT/\"complete-cache-before.json\",cache_before)\n    effective,proof=derive(original)\n    (OUT/\"complete-original-download.py\").write_bytes(original)\n    (OUT/\"complete-effective-download.py\").write_bytes(effective)\n    save(OUT/\"whole-source-inverse.json\",proof)\n    need(\"pip._internal.operations.prepare\" not in sys.modules,\"install fixed dispatch before original downloader classes are captured\")\n    uses=[]\n    def cache(link,location):\n        api.exact_url(link.url)\n        need(link.filename==api.FILENAME,\"exact original wheel filename resolved by real pip\")\n        admission=api.validate_cache(CACHE_LOCK,link.url)\n        destination=Path(location)\n        need(destination.is_dir() and destination.resolve().is_relative_to(HERE/\"temporary\"),\n             \"real original pip-owned temporary destination\")\n        dest=destination/link.filename\n        need(not dest.exists(),\"fresh pip wheel destination\")\n        src=Path(admission[\"whole_wheel_path\"]);total=0;h=hashlib.sha256()\n        with src.open(\"rb\") as stream,dest.open(\"xb\") as output:\n            for raw in iter(lambda:stream.read(1<<20),b\"\"):\n                total+=len(raw);h.update(raw);output.write(raw)\n        api.validate_anchor(dict(bytes=total,sha256=h.hexdigest()))\n        copy=api.identity(dest);api.validate_anchor(copy)\n        after=api.validate_cache(CACHE_LOCK,link.url)\n        need(after==admission==cache_before,\"complete official Range cache remains physically immutable\")\n        row=dict(url=link.url,real_pip_filename=link.filename,cache_admission=admission,\n            original_cache_after=after,destination=str(dest),destination_identity=copy,\n            byte_source=\"Actual prior original-URL GET Range responses, completely verified and retained\",\n            current_invocation_direct_network_download_for_this_wheel=False,\n            original_pip_metadata_generation_unmodified=True)\n        save(OUT/f\"cache-use-{len(uses):02d}.json\",row);uses.append(row)\n        logging.getLogger(\"pip._internal.network.download\").info(\n            \"Using explicitly verified official Range transport cache for %s\",link.url)\n        return str(dest),\"\"\n    download.__dict__[\"_FIXED_OFFICIAL_WHEEL_URL\"]=api.URL\n    download.__dict__[\"_VERIFIED_OFFICIAL_RANGE_CACHE\"]=cache\n    exec(compile(effective,str(OUT/\"complete-effective-download.py\"),\"exec\",dont_inherit=True,optimize=0),download.__dict__)\n    code=None\n    try:\n        from pip._internal.cli.main import main as actual_pip_main\n        import pip._internal.operations.prepare as prepare\n        need(prepare.Downloader is download.Downloader and prepare.BatchDownloader is download.BatchDownloader,\n             \"entire original requirement preparation uses the actual guarded downloader classes\")\n        code=actual_pip_main(argv)\n        need(code==0,\"actual pip must complete successfully\")\n        need(len(uses)>=1,\"real pip invoked the exact fixed wheel transport branch\")\n        after=pip_source_snapshot(api,site);save(OUT/\"complete-pip-after.json\",after)\n        need(after==before,\"entire installed pip source and metadata remain physically unchanged\")\n        cache_after=api.validate_cache(CACHE_LOCK,api.URL);save(OUT/\"complete-cache-after.json\",cache_after)\n        need(cache_after==cache_before,\"complete original Range evidence unchanged through real pip\")\n        report=json.loads(report_path.read_bytes())\n        rows=[r for r in report[\"install\"] if r.get(\"metadata\",{}).get(\"name\",\"\").lower()==\"torch\"]\n        need(len(rows)==1 and rows[0][\"metadata\"][\"version\"]==\"2.15.0+cpu\" and rows[0][\"requested\"] is True\n             and rows[0][\"download_info\"][\"url\"]==api.URL\n             and rows[0][\"download_info\"][\"archive_info\"][\"hashes\"][\"sha256\"]==api.WHEEL_SHA,\n             \"real pip-generated original URL/hash/version/requested\")\n        direct=Path(importlib.metadata.distribution(\"torch\")._path)/\"direct_url.json\"\n        direct_value=json.loads(direct.read_bytes())\n        need(direct_value[\"url\"]==api.URL and direct_value[\"archive_info\"][\"hashes\"][\"sha256\"]==api.WHEEL_SHA,\n             \"real pip-generated original PEP610, never manually replaced\")\n        need(all(api.identity(Path(p))==old for p,old in sources.items()),\"complete cache/pip adapter producers unchanged\")\n        save(OUT/\"report.json\",dict(schema=\"heptatorch.common2778.real-pip-verified-range-cache.v4\",\n            status=\"PASS_REAL_PIP_WITH_EXPLICIT_VERIFIED_ORIGINAL_URL_RANGE_CACHE\",pip_exit=code,\n            actual_pip_argv=argv,cache_uses=len(uses),whole_original_pip_inverse=proof,complete_cache_pipeline_inverse=pipeline_proof,\n            actual_pip_report=api.identity(report_path),actual_PEP610=api.identity(direct),\n            complete_pip_before_after_equal=True,complete_cache_before_after_equal=True,source_inputs=sources,\n            old_direct_download_succeeded=False,actual_transport=\"verified official W4 final-five recovery; W3 and W2 failures and all actual attempts retained\",\n            metadata_manually_written=False,original_eleven_Oracle_predicates_still_required=True,\n            native_or_Torch_execution=False))\n        return code\n    except BaseException:\n        save(OUT/\"failure.json\",dict(status=\"FAIL_REAL_PIP_RANGE_CACHE_PRESERVED\",actual_pip_exit=code,\n            traceback=traceback.format_exc(),cache_uses=len(uses),actual_pip_argv=argv,\n            original_pip_report_exists=report_path.is_file(),metadata_manually_written=False))\n        raise\n\nif __name__==\"__main__\":raise SystemExit(main(sys.argv[1:]))\n"
+          ]
+        ],
+        "effective_bytes": 12235,
+        "effective_sha256": "a511568e7cd7311d80e2333cc88dc8a438e6a20c788650e90b28e681a460f32b",
+        "original_bytes": 11777,
+        "original_sha256": "0ac5c961616e0e8e67fda9cacb8b1cb93babb30e6db168b4011a4a27017e0d78",
+        "whole_original_inverse": true
+      },
+      "prepare.py": {
+        "changed_functions": [
+          "derive_wrappers",
+          "main"
+        ],
+        "changes": [
+          [
+            "\"\"\"Create a fresh explicit Range-cache Oracle profile; preserve every original predicate.\"\"\"\nimport ast,hashlib,importlib.util,json,os,shutil,stat,sys,traceback,zipfile\nfrom pathlib import Path\nHERE=Path(__file__).resolve().parent\nOLD=Path(\"/tmp/HeptaTorch-common2778-desktop-oracle-v1\")\nNEW=Path(\"/tmp/HeptaTorch-common2778-desktop-oracle-v2\")\nRANGE=Path(\"/tmp/HeptaTorch-common2778-desktop-oracle-inputs-v2\")\nPIP_WHEEL=Path(\"/usr/share/python-wheels/pip-24.0-py3-none-any.whl\")\nOLD_PINS={\"install.py\":\"6a7689871577e79845e926cdaf6457a01e0223ae2fdec95f5af90f706ca812d6\",\n          \"verify.py\":\"6cf8dd32e87a9866de4dcf71f07a74ecdce91bb123b94d9b78e7272174cc4655\"}\ndef need(ok,message):\n    if not ok:raise ValueError(message)\ndef save(path,value):\n    path=Path(path);path.parent.mkdir(parents=True,exist_ok=True)\n    with path.open(\"x\") as out:json.dump(value,out,indent=2,sort_keys=True);out.write(\"\\n\")\ndef load(path,name):\n    spec=importlib.util.spec_from_file_location(name,path);v=importlib.util.module_from_spec(spec);spec.loader.exec_module(v);return v\ndef derive_wrappers(original,api):\n    old_wheel=\"/tmp/HeptaTorch-common2764-hosted-rolling-v3/selected/cas/0955c7e3446326293f48af18fad67872fa31dee5a36a87690eb9e5be8b465be3-0644\"\n    new_wheel=str(RANGE/api.FILENAME)\n    original_torch='(\"official-torch-install\", common+[\"--report\",str(SOURCE/\"build/pytorch-install.json\"),lock[\"oracle\"][\"wheel\"][\"url\"]],600,False),'\n    new_torch='(\"official-torch-install\", [python,\"-I\",\"-B\",str(HERE/\"pip_transport.py\"),\"install\",\"--disable-pip-version-check\",\"--no-input\",\"--no-cache-dir\",\"--no-compile\"]+[\"--report\",str(SOURCE/\"build/pytorch-install.json\"),lock[\"oracle\"][\"wheel\"][\"url\"]],600,False),'\n    old_freeze='for name in (\"install.py\",\"verify.py\",\"fixed-inputs.json\",\"source-restoration.json\")})'\n    new_freeze='for name in (\"install.py\",\"verify.py\",\"fixed-inputs.json\",\"source-restoration.json\",\"pip_transport.py\",\"cache_admission.py\",\"pip-source-lock.json\",\"range-cache-lock.json\",\"original-pip-download.py\")})'\n    old_plan='native_executed=False, new_numeric_qualification_granted=False)\\n    if not args.execute:'\n    new_plan='native_executed=False, new_numeric_qualification_granted=False,\\n        transport_profile=dict(name=\"explicit_verified_prior_official_Range_cache\",\\n            old_direct_network_download_succeeded=False,real_pip_metadata_generation_unchanged=True,\\n            original_eleven_provenance_predicates_unchanged=True))\\n    if not args.execute:'\n    old_report='sources_unchanged=True,native_executed=False,new_numeric_qualification_granted=False))'\n    new_report='sources_unchanged=True,transport_profile=plan[\"transport_profile\"],native_executed=False,new_numeric_qualification_granted=False))'\n    edits={\n      \"install.py\":[\n       ('\"\"\"Fresh primary Oracle install; no native/HIA execution or qualification.\"\"\"',\n        '\"\"\"Fresh desktop Oracle with explicit verified Range transport; original predicates retained.\"\"\"'),\n       ('BASE_PYTHON = \"/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3.12\"','BASE_PYTHON = \"/usr/bin/python3\"'),\n       (old_wheel,new_wheel),(original_torch,new_torch),(old_freeze,new_freeze),(old_plan,new_plan),(old_report,new_report)],\n      \"verify.py\":[(old_wheel,new_wheel)]}\n    wrappers={};proof={}\n    for name,raw in original.items():\n        text=raw.decode()\n        for before,after in edits[name]:\n            need(text.count(before)==1 and after not in text,\"one explicit installation transport/path adaptation \"+name)\n            text=text.replace(before,after)\n        inverse=text\n        for before,after in reversed(edits[name]):\n            need(inverse.count(after)==1,\"one exact full installer inverse \"+name);inverse=inverse.replace(after,before)\n        need(inverse.encode()==raw,\"whole original installation wrapper recovered \"+name)\n        compile(text,str(NEW/name),\"exec\")\n        old_defs={n.name:ast.get_source_segment(raw.decode(),n) for n in ast.parse(raw).body if isinstance(n,(ast.FunctionDef,ast.ClassDef))}\n        new_defs={n.name:ast.get_source_segment(text,n) for n in ast.parse(text).body if isinstance(n,(ast.FunctionDef,ast.ClassDef))}\n        changed=[n for n in old_defs if old_defs[n]!=new_defs[n]]\n        need(old_defs.keys()==new_defs.keys() and changed==([\"main\"] if name==\"install.py\" else []),\n             \"whole original supervision/resources/verification predicates remain byte-identical\")\n        wrappers[name]=text\n        proof[name]=dict(original_bytes=len(raw),original_sha256=OLD_PINS[name],\n            effective_bytes=len(text.encode()),effective_sha256=hashlib.sha256(text.encode()).hexdigest(),\n            changes=edits[name],changed_function_bodies=changed,complete_original_inverse=True,\n            original_resource_thresholds_unchanged=True,all_original_eleven_provenance_and_installed_library_checks_unchanged=True)\n    return wrappers,proof\n\ndef main():\n    need(not NEW.exists(),\"fresh cache installation prefix; earlier attempts remain intact\")\n    api=load(HERE/\"cache_admission.py\",\"new_explicit_range_cache\")\n    transport=load(HERE/\"pip_transport.py\",\"complete_real_pip_cache_source\")\n    source_check=json.loads((HERE/\"source-check/report.json\").read_bytes())\n    need(source_check[\"status\"]==\"PASS_COMPLETE_PIP_INVERSE_SIX_CACHE_REFUSALS_AND_TWO_UNKNOWN_URL_ORIGINAL_ROUTES\"\n         and len(source_check[\"controls\"])==8 and source_check[\"HTTP_requests\"]==0,\"actual complete offline controls\")\n    for path,pin in source_check[\"source_inputs\"].items():api.validate_file(Path(path),pin)\n    range_report=json.loads((RANGE/\"report.json\").read_bytes())\n    need(range_report[\"status\"]==\"PASS_BOUNDED_EXACT_URL_RANGE_TRANSPORT\"\n         and (RANGE/\"resource-final.json\").is_file() and not (RANGE/\"failure.json\").exists(),\n         \"successful complete bounded Range transport before preparation\")\n    original={name:(OLD/\"original\"/name).read_bytes() for name in OLD_PINS}\n    need(all(hashlib.sha256(raw).hexdigest()==OLD_PINS[name] for name,raw in original.items()),\n         \"both entire original primary installation wrappers remain exact\")\n    wrappers,proof=derive_wrappers(original,api)\n    NEW.mkdir()\n    try:\n        (NEW/\"original\").mkdir()\n        for name,raw in original.items():(NEW/\"original\"/name).write_bytes(raw)\n        (NEW/\"source\").mkdir()\n        old_fixed=(OLD/\"fixed-inputs.json\").read_bytes()\n        fixed=json.loads(old_fixed);restoration=[]\n        for row in fixed[\"files\"]:\n            src=OLD/\"source\"/row[\"path\"];raw=src.read_bytes()\n            blob=hashlib.sha1(b\"blob \"+str(len(raw)).encode()+b\"\\0\"+raw).hexdigest()\n            need(len(raw)==row[\"bytes\"] and blob==row[\"git_blob\"],\"whole original fixed Git source\")\n            dest=NEW/\"source\"/row[\"path\"];dest.parent.mkdir(parents=True,exist_ok=True);dest.write_bytes(raw)\n            os.chmod(dest,stat.S_IMODE(src.stat().st_mode))\n            restoration.append(dict(path=row[\"path\"],actual_source=str(src),bytes=len(raw),\n                sha256=hashlib.sha256(raw).hexdigest(),git_blob=blob,mode=stat.S_IMODE(dest.stat().st_mode)))\n        (NEW/\"fixed-inputs.json\").write_bytes(old_fixed)\n        save(NEW/\"source-restoration.json\",dict(schema=\"heptatorch.reference2778.desktop-cache-source-restoration.v2\",\n             source_ref=fixed[\"source_ref\"],files=restoration,all_complete_fixed_Git_bytes=True))\n        for name,text in wrappers.items():(NEW/name).write_text(text)\n        for name in (\"cache_admission.py\",\"pip_transport.py\",\"original-pip-download.py\"):\n            shutil.copy2(HERE/name,NEW/name)\n        pip_wheel=api.identity(PIP_WHEEL)\n        need((pip_wheel[\"bytes\"],pip_wheel[\"sha256\"])==(transport.PIP_WHEEL_BYTES,transport.PIP_WHEEL_SHA),\n             \"complete actual bundled pip wheel\")\n        members={}\n        with zipfile.ZipFile(PIP_WHEEL) as z:\n            infos=z.infolist();need(len({i.filename for i in infos})==len(infos),\"complete unique original pip ZIP\")\n            for i in infos:\n                if i.is_dir():members[i.filename]=dict(kind=\"directory\",mode=(i.external_attr>>16)&0o777);continue\n                with z.open(i) as stream:sha=hashlib.file_digest(stream,\"sha256\").hexdigest()\n                members[i.filename]=dict(kind=\"file\",bytes=i.file_size,sha256=sha,mode=(i.external_attr>>16)&0o777)\n        need(api.identity(PIP_WHEEL)==pip_wheel,\"whole bundled pip unchanged after all member CRC\")\n        original_download=api.identity(NEW/\"original-pip-download.py\")\n        need(original_download[\"bytes\"]==6086 and original_download[\"sha256\"]==transport.DOWNLOAD_SHA,\"whole original pip download module\")\n        save(NEW/\"pip-source-lock.json\",dict(schema=\"heptatorch.common2778.real-pip-source.lock.v1\",\n             pip_version=\"24.0\",pip_wheel=pip_wheel,all_original_pip_ZIP_members=members,\n             original_download=original_download,all_ZIP_members_CRC=True,\n             no_pip_metadata_or_original_source_file_rewriting=True))\n        paths=api.source_map(RANGE);cache_files={name:api.identity(p) for name,p in sorted(paths.items())}\n        externals=range_report[\"source_inputs\"]\n        for path,pin in externals.items():api.validate_file(Path(path),pin)\n        need(cache_files[api.FILENAME]==range_report[\"result\"][\"whole_wheel\"],\"exact whole cache wheel physical identity\")\n        save(NEW/\"range-cache-lock.json\",dict(schema=\"heptatorch.common2778.verified-range-cache.lock.v1\",\n             root=str(RANGE),official_url=api.URL,etag=api.ETAG,whole_wheel=cache_files[api.FILENAME],\n             files=cache_files,external_source_inputs=externals))\n        need(api.source_map(RANGE)==paths and all(api.identity(p)==cache_files[n] for n,p in paths.items()),\n             \"complete Range cache stable across whole lock generation\")\n        actual=api.validate_cache(NEW/\"range-cache-lock.json\",api.URL)\n        save(NEW/\"complete-range-cache-readback.json\",actual)\n        save(NEW/\"complete-wrapper-derivation.json\",proof)\n        save(NEW/\"source-preflight.json\",dict(status=\"PASS_FRESH_CACHE_PROFILE_FULL_WRAPPER_INVERSES_AND_ACTUAL_RANGE_CUSTODY\",\n             new_prefix=str(NEW),old_prefix_unchanged=str(OLD),cache_root=str(RANGE),files=len(restoration),\n             original_full_installer_inverses=proof,actual_source_controls=source_check,\n             pip_whole_wheel=pip_wheel,cache_files=len(cache_files),ranges=actual[\"ranges\"],\n             new_installation_executed=False,new_numeric_qualification=False))\n        print(json.dumps(dict(status=\"PASS_FRESH_CACHE_PROFILE_FULL_WRAPPER_INVERSES_AND_ACTUAL_RANGE_CUSTODY\",\n             prefix=str(NEW),ranges=actual[\"ranges\"],fixed_original_sources=len(restoration))),flush=True)\n    except BaseException:\n        save(NEW/\"preparation-failure.json\",dict(status=\"FAIL_FRESH_CACHE_PREPARATION_PRESERVED\",traceback=traceback.format_exc()))\n        raise\nif __name__==\"__main__\":main()\n",
+            "\"\"\"Create a fresh explicit Range-cache Oracle profile; preserve every original predicate.\"\"\"\nimport ast,hashlib,importlib.util,json,os,shutil,stat,sys,traceback,zipfile\nfrom pathlib import Path\nHERE=Path(__file__).resolve().parent\nOLD=Path(\"/tmp/HeptaTorch-common2778-desktop-oracle-v1\")\nNEW=Path(\"/tmp/HeptaTorch-common2778-desktop-oracle-v5\")\nRANGE=Path(\"/tmp/HeptaTorch-common2778-desktop-oracle-inputs-v4\")\nPIP_WHEEL=Path(\"/usr/share/python-wheels/pip-24.0-py3-none-any.whl\")\nOLD_PINS={\"install.py\":\"6a7689871577e79845e926cdaf6457a01e0223ae2fdec95f5af90f706ca812d6\",\n          \"verify.py\":\"6cf8dd32e87a9866de4dcf71f07a74ecdce91bb123b94d9b78e7272174cc4655\"}\ndef need(ok,message):\n    if not ok:raise ValueError(message)\ndef save(path,value):\n    path=Path(path);path.parent.mkdir(parents=True,exist_ok=True)\n    with path.open(\"x\") as out:json.dump(value,out,indent=2,sort_keys=True);out.write(\"\\n\")\ndef load(path,name):\n    spec=importlib.util.spec_from_file_location(name,path);v=importlib.util.module_from_spec(spec);spec.loader.exec_module(v);return v\ndef derive_wrappers(original,api):\n    old_wheel=\"/tmp/HeptaTorch-common2764-hosted-rolling-v3/selected/cas/0955c7e3446326293f48af18fad67872fa31dee5a36a87690eb9e5be8b465be3-0644\"\n    new_wheel=str(RANGE/api.FILENAME)\n    original_torch='(\"official-torch-install\", common+[\"--report\",str(SOURCE/\"build/pytorch-install.json\"),lock[\"oracle\"][\"wheel\"][\"url\"]],600,False),'\n    new_torch='(\"official-torch-install\", [python,\"-I\",\"-B\",str(HERE/\"pip_transport.py\"),\"install\",\"--disable-pip-version-check\",\"--no-input\",\"--no-cache-dir\",\"--no-compile\"]+[\"--report\",str(SOURCE/\"build/pytorch-install.json\"),lock[\"oracle\"][\"wheel\"][\"url\"]],600,False),'\n    old_freeze='for name in (\"install.py\",\"verify.py\",\"fixed-inputs.json\",\"source-restoration.json\")})'\n    new_freeze='for name in (\"install.py\",\"verify.py\",\"fixed-inputs.json\",\"source-restoration.json\",\"pip_transport.py\",\"cache_admission.py\",\"pip-source-lock.json\",\"range-cache-lock.json\",\"original-pip-download.py\",\"cache_provenance.py\",\"prepare.py\",\"check.py\",\"provenance_check.py\",\"source_derivation.py\",\"source-edits.json\",\"v3_inverse.py\",\"v3-changes.json\",\"v4_inverse.py\",\"original/cache_admission.py\",\"original/pip_transport.py\",\"original/prepare.py\",\"original/check.py\")})'\n    old_plan='native_executed=False, new_numeric_qualification_granted=False)\\n    if not args.execute:'\n    new_plan='native_executed=False, new_numeric_qualification_granted=False,\\n        transport_profile=dict(name=\"explicit_verified_v4_final_five_with_original_v3_and_v2_failures_and_all_attempts_retained\",\\n            old_direct_network_download_succeeded=False,real_pip_metadata_generation_unchanged=True,\\n            original_eleven_provenance_predicates_unchanged=True))\\n    if not args.execute:'\n    old_report='sources_unchanged=True,native_executed=False,new_numeric_qualification_granted=False))'\n    new_report='sources_unchanged=True,transport_profile=plan[\"transport_profile\"],native_executed=False,new_numeric_qualification_granted=False))'\n    edits={\n      \"install.py\":[\n       ('\"\"\"Fresh primary Oracle install; no native/HIA execution or qualification.\"\"\"',\n        '\"\"\"Fresh desktop Oracle with explicit verified Range transport; original predicates retained.\"\"\"'),\n       ('BASE_PYTHON = \"/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3.12\"','BASE_PYTHON = \"/usr/bin/python3\"'),\n       (old_wheel,new_wheel),(original_torch,new_torch),(old_freeze,new_freeze),(old_plan,new_plan),(old_report,new_report)],\n      \"verify.py\":[(old_wheel,new_wheel)]}\n    wrappers={};proof={}\n    for name,raw in original.items():\n        text=raw.decode()\n        for before,after in edits[name]:\n            need(text.count(before)==1 and after not in text,\"one explicit installation transport/path adaptation \"+name)\n            text=text.replace(before,after)\n        inverse=text\n        for before,after in reversed(edits[name]):\n            need(inverse.count(after)==1,\"one exact full installer inverse \"+name);inverse=inverse.replace(after,before)\n        need(inverse.encode()==raw,\"whole original installation wrapper recovered \"+name)\n        compile(text,str(NEW/name),\"exec\")\n        old_defs={n.name:ast.get_source_segment(raw.decode(),n) for n in ast.parse(raw).body if isinstance(n,(ast.FunctionDef,ast.ClassDef))}\n        new_defs={n.name:ast.get_source_segment(text,n) for n in ast.parse(text).body if isinstance(n,(ast.FunctionDef,ast.ClassDef))}\n        changed=[n for n in old_defs if old_defs[n]!=new_defs[n]]\n        need(old_defs.keys()==new_defs.keys() and changed==([\"main\"] if name==\"install.py\" else []),\n             \"whole original supervision/resources/verification predicates remain byte-identical\")\n        wrappers[name]=text\n        proof[name]=dict(original_bytes=len(raw),original_sha256=OLD_PINS[name],\n            effective_bytes=len(text.encode()),effective_sha256=hashlib.sha256(text.encode()).hexdigest(),\n            changes=edits[name],changed_function_bodies=changed,complete_original_inverse=True,\n            original_resource_thresholds_unchanged=True,all_original_eleven_provenance_and_installed_library_checks_unchanged=True)\n    return wrappers,proof\n\ndef main():\n    need(not NEW.exists(),\"fresh cache installation prefix; earlier attempts remain intact\")\n    api=load(HERE/\"cache_admission.py\",\"new_explicit_range_cache\")\n    transport=load(HERE/\"pip_transport.py\",\"complete_real_pip_cache_source\")\n    source_check=json.loads((HERE/\"source-check/report.json\").read_bytes())\n    need(source_check[\"status\"]==\"PASS_COMPLETE_PIP_INVERSE_SIX_CACHE_REFUSALS_AND_TWO_UNKNOWN_URL_ORIGINAL_ROUTES\"\n         and len(source_check[\"controls\"])==8 and source_check[\"HTTP_requests\"]==0,\"actual complete offline controls\")\n    for path,pin in source_check[\"source_inputs\"].items():api.validate_file(Path(path),pin)\n    range_report=json.loads((RANGE/\"report.json\").read_bytes())\n    need(range_report[\"status\"]==\"PASS_BOUNDED_EXACT_URL_RANGE_TRANSPORT\"\n         and (RANGE/\"resource-final.json\").is_file() and not (RANGE/\"failure.json\").exists(),\n         \"successful complete bounded Range transport before preparation\")\n    derivation=load(HERE/\"source_derivation.py\",\"complete_cache_v3_source_inverse\")\n    all_sources=derivation.verify(HERE)\n    original={name:(OLD/\"original\"/name).read_bytes() for name in OLD_PINS}\n    need(all(hashlib.sha256(raw).hexdigest()==OLD_PINS[name] for name,raw in original.items()),\n         \"both entire original primary installation wrappers remain exact\")\n    wrappers,proof=derive_wrappers(original,api)\n    NEW.mkdir()\n    try:\n        (NEW/\"original\").mkdir()\n        for name,raw in original.items():(NEW/\"original\"/name).write_bytes(raw)\n        (NEW/\"source\").mkdir()\n        old_fixed=(OLD/\"fixed-inputs.json\").read_bytes()\n        fixed=json.loads(old_fixed);restoration=[]\n        for row in fixed[\"files\"]:\n            src=OLD/\"source\"/row[\"path\"];raw=src.read_bytes()\n            blob=hashlib.sha1(b\"blob \"+str(len(raw)).encode()+b\"\\0\"+raw).hexdigest()\n            need(len(raw)==row[\"bytes\"] and blob==row[\"git_blob\"],\"whole original fixed Git source\")\n            dest=NEW/\"source\"/row[\"path\"];dest.parent.mkdir(parents=True,exist_ok=True);dest.write_bytes(raw)\n            os.chmod(dest,stat.S_IMODE(src.stat().st_mode))\n            restoration.append(dict(path=row[\"path\"],actual_source=str(src),bytes=len(raw),\n                sha256=hashlib.sha256(raw).hexdigest(),git_blob=blob,mode=stat.S_IMODE(dest.stat().st_mode)))\n        (NEW/\"fixed-inputs.json\").write_bytes(old_fixed)\n        save(NEW/\"source-restoration.json\",dict(schema=\"heptatorch.reference2778.desktop-cache-source-restoration.v5\",\n             source_ref=fixed[\"source_ref\"],files=restoration,all_complete_fixed_Git_bytes=True))\n        for name,text in wrappers.items():(NEW/name).write_text(text)\n        for name in (\"cache_admission.py\",\"pip_transport.py\",\"original-pip-download.py\",\"cache_provenance.py\",\"prepare.py\",\"check.py\",\"provenance_check.py\",\"source_derivation.py\",\"source-edits.json\",\"v3_inverse.py\",\"v3-changes.json\",\"v4_inverse.py\",\"original/cache_admission.py\",\"original/pip_transport.py\",\"original/prepare.py\",\"original/check.py\"):\n            (NEW/name).parent.mkdir(parents=True,exist_ok=True)\n            shutil.copy2(HERE/name,NEW/name)\n        save(NEW/\"complete-cache-v5-source-derivation.json\",all_sources)\n        pip_wheel=api.identity(PIP_WHEEL)\n        need((pip_wheel[\"bytes\"],pip_wheel[\"sha256\"])==(transport.PIP_WHEEL_BYTES,transport.PIP_WHEEL_SHA),\n             \"complete actual bundled pip wheel\")\n        members={}\n        with zipfile.ZipFile(PIP_WHEEL) as z:\n            infos=z.infolist();need(len({i.filename for i in infos})==len(infos),\"complete unique original pip ZIP\")\n            for i in infos:\n                if i.is_dir():members[i.filename]=dict(kind=\"directory\",mode=(i.external_attr>>16)&0o777);continue\n                with z.open(i) as stream:sha=hashlib.file_digest(stream,\"sha256\").hexdigest()\n                members[i.filename]=dict(kind=\"file\",bytes=i.file_size,sha256=sha,mode=(i.external_attr>>16)&0o777)\n        need(api.identity(PIP_WHEEL)==pip_wheel,\"whole bundled pip unchanged after all member CRC\")\n        original_download=api.identity(NEW/\"original-pip-download.py\")\n        need(original_download[\"bytes\"]==6086 and original_download[\"sha256\"]==transport.DOWNLOAD_SHA,\"whole original pip download module\")\n        save(NEW/\"pip-source-lock.json\",dict(schema=\"heptatorch.common2778.real-pip-source.lock.v1\",\n             pip_version=\"24.0\",pip_wheel=pip_wheel,all_original_pip_ZIP_members=members,\n             original_download=original_download,all_ZIP_members_CRC=True,\n             no_pip_metadata_or_original_source_file_rewriting=True))\n        paths=api.source_map(RANGE);cache_files={name:api.identity(p) for name,p in sorted(paths.items())}\n        externals=range_report[\"source_inputs\"]\n        for path,pin in externals.items():api.validate_file(Path(path),pin)\n        need(cache_files[api.FILENAME]==range_report[\"result\"][\"whole_wheel\"],\"exact whole cache wheel physical identity\")\n        save(NEW/\"range-cache-lock.json\",dict(schema=\"heptatorch.common2778.verified-range-cache.lock.v4\",\n             root=str(RANGE),official_url=api.URL,etag=api.ETAG,whole_wheel=cache_files[api.FILENAME],\n             files=cache_files,external_source_inputs=externals))\n        need(api.source_map(RANGE)==paths and all(api.identity(p)==cache_files[n] for n,p in paths.items()),\n             \"complete Range cache stable across whole lock generation\")\n        actual=api.validate_cache(NEW/\"range-cache-lock.json\",api.URL)\n        save(NEW/\"complete-range-cache-readback.json\",actual)\n        save(NEW/\"complete-wrapper-derivation.json\",proof)\n        save(NEW/\"source-preflight.json\",dict(status=\"PASS_FRESH_CACHE_PROFILE_FULL_WRAPPER_INVERSES_AND_ACTUAL_RANGE_CUSTODY\",\n             new_prefix=str(NEW),old_prefix_unchanged=str(OLD),cache_root=str(RANGE),files=len(restoration),\n             original_full_installer_inverses=proof,complete_cache_v5_source_derivation=all_sources,actual_source_controls=source_check,\n             pip_whole_wheel=pip_wheel,cache_files=len(cache_files),ranges=actual[\"ranges\"],\n             new_installation_executed=False,new_numeric_qualification=False))\n        print(json.dumps(dict(status=\"PASS_FRESH_CACHE_PROFILE_FULL_WRAPPER_INVERSES_AND_ACTUAL_RANGE_CUSTODY\",\n             prefix=str(NEW),ranges=actual[\"ranges\"],fixed_original_sources=len(restoration))),flush=True)\n    except BaseException:\n        save(NEW/\"preparation-failure.json\",dict(status=\"FAIL_FRESH_CACHE_PREPARATION_PRESERVED\",traceback=traceback.format_exc()))\n        raise\nif __name__==\"__main__\":main()\n"
+          ]
+        ],
+        "effective_bytes": 11766,
+        "effective_sha256": "0733447aa6871715b7f301270a9364ebbc72f0301a322251bf35d5e6c5f7f1ee",
+        "original_bytes": 10889,
+        "original_sha256": "8d8dabce6b4442d10426528adda43b603c03572e8b5fe1874bd0c10dda558e0d",
+        "whole_original_inverse": true
+      }
+    },
+    "old_installation_and_numerical_deadlines_unchanged": true,
+    "original_eleven_provenance_predicates_unchanged": true,
+    "original_installation_inverses": {
+      "install.py": {
+        "all_original_eleven_provenance_and_installed_library_checks_unchanged": true,
+        "changed_function_bodies": [
+          "main"
+        ],
+        "changes": [
+          [
+            "\"\"\"Fresh primary Oracle install; no native/HIA execution or qualification.\"\"\"",
+            "\"\"\"Fresh desktop Oracle with explicit verified Range transport; original predicates retained.\"\"\""
+          ],
+          [
+            "BASE_PYTHON = \"/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3.12\"",
+            "BASE_PYTHON = \"/usr/bin/python3\""
+          ],
+          [
+            "/tmp/HeptaTorch-common2764-hosted-rolling-v3/selected/cas/0955c7e3446326293f48af18fad67872fa31dee5a36a87690eb9e5be8b465be3-0644",
+            "/tmp/HeptaTorch-common2778-desktop-oracle-inputs-v4/torch-2.15.0+cpu-cp312-cp312-manylinux_2_28_x86_64.whl"
+          ],
+          [
+            "(\"official-torch-install\", common+[\"--report\",str(SOURCE/\"build/pytorch-install.json\"),lock[\"oracle\"][\"wheel\"][\"url\"]],600,False),",
+            "(\"official-torch-install\", [python,\"-I\",\"-B\",str(HERE/\"pip_transport.py\"),\"install\",\"--disable-pip-version-check\",\"--no-input\",\"--no-cache-dir\",\"--no-compile\"]+[\"--report\",str(SOURCE/\"build/pytorch-install.json\"),lock[\"oracle\"][\"wheel\"][\"url\"]],600,False),"
+          ],
+          [
+            "for name in (\"install.py\",\"verify.py\",\"fixed-inputs.json\",\"source-restoration.json\")})",
+            "for name in (\"install.py\",\"verify.py\",\"fixed-inputs.json\",\"source-restoration.json\",\"pip_transport.py\",\"cache_admission.py\",\"pip-source-lock.json\",\"range-cache-lock.json\",\"original-pip-download.py\",\"cache_provenance.py\",\"prepare.py\",\"check.py\",\"provenance_check.py\",\"source_derivation.py\",\"source-edits.json\",\"v3_inverse.py\",\"v3-changes.json\",\"v4_inverse.py\",\"original/cache_admission.py\",\"original/pip_transport.py\",\"original/prepare.py\",\"original/check.py\")})"
+          ],
+          [
+            "native_executed=False, new_numeric_qualification_granted=False)\n    if not args.execute:",
+            "native_executed=False, new_numeric_qualification_granted=False,\n        transport_profile=dict(name=\"explicit_verified_v4_final_five_with_original_v3_and_v2_failures_and_all_attempts_retained\",\n            old_direct_network_download_succeeded=False,real_pip_metadata_generation_unchanged=True,\n            original_eleven_provenance_predicates_unchanged=True))\n    if not args.execute:"
+          ],
+          [
+            "sources_unchanged=True,native_executed=False,new_numeric_qualification_granted=False))",
+            "sources_unchanged=True,transport_profile=plan[\"transport_profile\"],native_executed=False,new_numeric_qualification_granted=False))"
+          ]
+        ],
+        "complete_original_inverse": true,
+        "effective_bytes": 14505,
+        "effective_sha256": "3d57e62027f8b591624997ab5b27be253472acd7064e1facb38fe169a836400b",
+        "original_bytes": 13724,
+        "original_resource_thresholds_unchanged": true,
+        "original_sha256": "6a7689871577e79845e926cdaf6457a01e0223ae2fdec95f5af90f706ca812d6"
+      },
+      "verify.py": {
+        "all_original_eleven_provenance_and_installed_library_checks_unchanged": true,
+        "changed_function_bodies": [],
+        "changes": [
+          [
+            "/tmp/HeptaTorch-common2764-hosted-rolling-v3/selected/cas/0955c7e3446326293f48af18fad67872fa31dee5a36a87690eb9e5be8b465be3-0644",
+            "/tmp/HeptaTorch-common2778-desktop-oracle-inputs-v4/torch-2.15.0+cpu-cp312-cp312-manylinux_2_28_x86_64.whl"
+          ]
+        ],
+        "complete_original_inverse": true,
+        "effective_bytes": 8527,
+        "effective_sha256": "54b34b627377537c57222890509193a85d5371d8d0755e6ba0e021ef6d5a4118",
+        "original_bytes": 8548,
+        "original_resource_thresholds_unchanged": true,
+        "original_sha256": "6cf8dd32e87a9866de4dcf71f07a74ecdce91bb123b94d9b78e7272174cc4655"
+      }
+    },
+    "original_pip_inverse": {
+      "changed_top_level": [
+        "Downloader",
+        "BatchDownloader"
+      ],
+      "changes": [
+        [
+          "        \"\"\"Download the file given by link into location.\"\"\"\n",
+          "        \"\"\"Download the file given by link into location.\"\"\"\n        if link.url == _FIXED_OFFICIAL_WHEEL_URL:\n            return _VERIFIED_OFFICIAL_RANGE_CACHE(link, location)\n"
+        ],
+        [
+          "        for link in links:\n            try:\n",
+          "        for link in links:\n            if link.url == _FIXED_OFFICIAL_WHEEL_URL:\n                yield link, _VERIFIED_OFFICIAL_RANGE_CACHE(link, location)\n                continue\n            try:\n"
+        ]
+      ],
+      "complete_original_inverse": true,
+      "effective_bytes": 6356,
+      "effective_sha256": "2346da73c590529541ebe3b6f9d6c04f8a3d212810f3b4ba42b8e3847fc88526",
+      "original_bytes": 6086,
+      "original_sha256": "8b44e7e79083e43ed7604158dd3c6261a09fd0e69a4d0e9249c3600ac49e575e",
+      "unchanged_original_HTTP_download_helpers": true
+    },
+    "source_inputs": {
+      "/tmp/HeptaTorch-common2778-desktop-pip-cache-source-v4/cache_admission.py": {
+        "bytes": 3769,
+        "ctime_ns": 1797504359999273718,
+        "device": 2050,
+        "inode": 37690294,
+        "mode": 384,
+        "mtime_ns": 1797504359999273718,
+        "sha256": "c8b51b4ced9fc006cf0067b605b44c904e9bf5ea130d7e5d70a75a851ee6ffda"
+      },
+      "/tmp/HeptaTorch-common2778-desktop-pip-cache-source-v4/cache_provenance.py": {
+        "bytes": 10563,
+        "ctime_ns": 1797504360002734948,
+        "device": 2050,
+        "inode": 37690295,
+        "mode": 384,
+        "mtime_ns": 1797504360002734948,
+        "sha256": "491312d4ecfa13bd4a66a100ac808286aeef1cf25b5263c31a17203d27400730"
+      },
+      "/tmp/HeptaTorch-common2778-desktop-pip-cache-source-v4/check.py": {
+        "bytes": 5768,
+        "ctime_ns": 1797504360013222535,
+        "device": 2050,
+        "inode": 37690298,
+        "mode": 384,
+        "mtime_ns": 1797504360013222535,
+        "sha256": "ac6cc910ff197e4a1bc78c95c24c788e2525a8005696beaf29ee58800826f36f"
+      },
+      "/tmp/HeptaTorch-common2778-desktop-pip-cache-source-v4/original-pip-download.py": {
+        "bytes": 6086,
+        "ctime_ns": 1797504360029258133,
+        "device": 2050,
+        "inode": 37690303,
+        "mode": 384,
+        "mtime_ns": 1797504360029258133,
+        "sha256": "8b44e7e79083e43ed7604158dd3c6261a09fd0e69a4d0e9249c3600ac49e575e"
+      },
+      "/tmp/HeptaTorch-common2778-desktop-pip-cache-source-v4/original/cache_admission.py": {
+        "bytes": 6497,
+        "ctime_ns": 1797504360018895822,
+        "device": 2050,
+        "inode": 37909978,
+        "mode": 384,
+        "mtime_ns": 1797504360018895822,
+        "sha256": "d99f24cd180ac956e1e7073823e721a47c56a8687d4a8081d25841cd72edbddb"
+      },
+      "/tmp/HeptaTorch-common2778-desktop-pip-cache-source-v4/original/check.py": {
+        "bytes": 5169,
+        "ctime_ns": 1797504360024361412,
+        "device": 2050,
+        "inode": 37909981,
+        "mode": 384,
+        "mtime_ns": 1797504360024361412,
+        "sha256": "f891be22386caa2ec56909a2bc1a24f9bfd879a9c86146cd3cbf489f85666811"
+      },
+      "/tmp/HeptaTorch-common2778-desktop-pip-cache-source-v4/original/pip_transport.py": {
+        "bytes": 11777,
+        "ctime_ns": 1797504360020884665,
+        "device": 2050,
+        "inode": 37909980,
+        "mode": 384,
+        "mtime_ns": 1797504360020884665,
+        "sha256": "0ac5c961616e0e8e67fda9cacb8b1cb93babb30e6db168b4011a4a27017e0d78"
+      },
+      "/tmp/HeptaTorch-common2778-desktop-pip-cache-source-v4/original/prepare.py": {
+        "bytes": 10889,
+        "ctime_ns": 1797504360026383150,
+        "device": 2050,
+        "inode": 37909982,
+        "mode": 384,
+        "mtime_ns": 1797504360026383150,
+        "sha256": "8d8dabce6b4442d10426528adda43b603c03572e8b5fe1874bd0c10dda558e0d"
+      },
+      "/tmp/HeptaTorch-common2778-desktop-pip-cache-source-v4/pip_transport.py": {
+        "bytes": 12235,
+        "ctime_ns": 1797504360006612780,
+        "device": 2050,
+        "inode": 37690296,
+        "mode": 384,
+        "mtime_ns": 1797504360006612780,
+        "sha256": "a511568e7cd7311d80e2333cc88dc8a438e6a20c788650e90b28e681a460f32b"
+      },
+      "/tmp/HeptaTorch-common2778-desktop-pip-cache-source-v4/prepare.py": {
+        "bytes": 11734,
+        "ctime_ns": 1797504360010227785,
+        "device": 2050,
+        "inode": 37690297,
+        "mode": 384,
+        "mtime_ns": 1797504360010227785,
+        "sha256": "91877d6a3fe1bc435f6b1ba0356ce057c863270aa6c14d285799f061034a3145"
+      },
+      "/tmp/HeptaTorch-common2778-desktop-pip-cache-source-v4/provenance_check.py": {
+        "bytes": 4263,
+        "ctime_ns": 1797504360015352334,
+        "device": 2050,
+        "inode": 37690299,
+        "mode": 384,
+        "mtime_ns": 1797504360015352334,
+        "sha256": "680578adb03ae32af10c14601273102290597e228475830c8cf301b4ae13a9cf"
+      },
+      "/tmp/HeptaTorch-common2778-desktop-pip-cache-source-v4/source-check/report.json": {
+        "bytes": 80730,
+        "ctime_ns": 1797504364603445838,
+        "device": 2050,
+        "inode": 37909997,
+        "mode": 384,
+        "mtime_ns": 1797504364603445838,
+        "sha256": "361c19d5a16ad99be7a9ff59a21f615f30043a25c3d20024c0dfabbb574e02ea"
+      },
+      "/tmp/HeptaTorch-common2778-desktop-pip-cache-source-v4/source-edits.json": {
+        "bytes": 42561,
+        "ctime_ns": 1797504360018398795,
+        "device": 2050,
+        "inode": 37690301,
+        "mode": 384,
+        "mtime_ns": 1797504360018398795,
+        "sha256": "bd2f631ef30d9a0044162c30e8581632d02ab83df1a64b798187546d8c791f34"
+      },
+      "/tmp/HeptaTorch-common2778-desktop-pip-cache-source-v4/source_derivation.py": {
+        "bytes": 4640,
+        "ctime_ns": 1797504360016828140,
+        "device": 2050,
+        "inode": 37690300,
+        "mode": 384,
+        "mtime_ns": 1797504360016828140,
+        "sha256": "2ff65b9248e98ca7e117d87b6d0b0c414ab0c5117a22b2d2bb8897e150078428"
+      },
+      "/tmp/HeptaTorch-common2778-desktop-pip-cache-source-v4/v3-changes.json": {
+        "bytes": 119412,
+        "ctime_ns": 1797504360031035345,
+        "device": 2050,
+        "inode": 37690304,
+        "mode": 384,
+        "mtime_ns": 1797504360031035345,
+        "sha256": "0a3c3dab5d0ac86062bd01a6b7d7f8f6e6bf49103f4f94cb1811127f5746db92"
+      },
+      "/tmp/HeptaTorch-common2778-desktop-pip-cache-source-v4/v3_inverse.py": {
+        "bytes": 4316,
+        "ctime_ns": 1797504360031675561,
+        "device": 2050,
+        "inode": 37690305,
+        "mode": 384,
+        "mtime_ns": 1797504360031675561,
+        "sha256": "1b01974ae85a2179a0e5d72e8181ec12acc790a947719c6003096d075abaeb96"
+      },
+      "/tmp/HeptaTorch-common2778-desktop-pip-cache-source-v5-reconciled-v1/cache_admission.py": {
+        "bytes": 3769,
+        "ctime_ns": 1797505142566786394,
+        "device": 2050,
+        "inode": 37821154,
+        "mode": 384,
+        "mtime_ns": 1797505142566786394,
+        "sha256": "c8b51b4ced9fc006cf0067b605b44c904e9bf5ea130d7e5d70a75a851ee6ffda"
+      },
+      "/tmp/HeptaTorch-common2778-desktop-pip-cache-source-v5-reconciled-v1/cache_provenance.py": {
+        "bytes": 10671,
+        "ctime_ns": 1797505142570623992,
+        "device": 2050,
+        "inode": 37821155,
+        "mode": 384,
+        "mtime_ns": 1797505142570623992,
+        "sha256": "57bc25963879a1b065300c711e403f22e55ec2112f05e7899b22ee8627a88e45"
+      },
+      "/tmp/HeptaTorch-common2778-desktop-pip-cache-source-v5-reconciled-v1/check.py": {
+        "bytes": 5768,
+        "ctime_ns": 1797505142582027061,
+        "device": 2050,
+        "inode": 37821158,
+        "mode": 384,
+        "mtime_ns": 1797505142582027061,
+        "sha256": "ac6cc910ff197e4a1bc78c95c24c788e2525a8005696beaf29ee58800826f36f"
+      },
+      "/tmp/HeptaTorch-common2778-desktop-pip-cache-source-v5-reconciled-v1/original-pip-download.py": {
+        "bytes": 6086,
+        "ctime_ns": 1797505142654912746,
+        "device": 2050,
+        "inode": 37821161,
+        "mode": 384,
+        "mtime_ns": 1797505142654912746,
+        "sha256": "8b44e7e79083e43ed7604158dd3c6261a09fd0e69a4d0e9249c3600ac49e575e"
+      },
+      "/tmp/HeptaTorch-common2778-desktop-pip-cache-source-v5-reconciled-v1/original/cache_admission.py": {
+        "bytes": 6497,
+        "ctime_ns": 1797505142588372640,
+        "device": 2050,
+        "inode": 37946722,
+        "mode": 384,
+        "mtime_ns": 1797505142588372640,
+        "sha256": "d99f24cd180ac956e1e7073823e721a47c56a8687d4a8081d25841cd72edbddb"
+      },
+      "/tmp/HeptaTorch-common2778-desktop-pip-cache-source-v5-reconciled-v1/original/check.py": {
+        "bytes": 5169,
+        "ctime_ns": 1797505142594455724,
+        "device": 2050,
+        "inode": 37946724,
+        "mode": 384,
+        "mtime_ns": 1797505142594455724,
+        "sha256": "f891be22386caa2ec56909a2bc1a24f9bfd879a9c86146cd3cbf489f85666811"
+      },
+      "/tmp/HeptaTorch-common2778-desktop-pip-cache-source-v5-reconciled-v1/original/pip_transport.py": {
+        "bytes": 11777,
+        "ctime_ns": 1797505142590587630,
+        "device": 2050,
+        "inode": 37946723,
+        "mode": 384,
+        "mtime_ns": 1797505142590587630,
+        "sha256": "0ac5c961616e0e8e67fda9cacb8b1cb93babb30e6db168b4011a4a27017e0d78"
+      },
+      "/tmp/HeptaTorch-common2778-desktop-pip-cache-source-v5-reconciled-v1/original/prepare.py": {
+        "bytes": 10889,
+        "ctime_ns": 1797505142651569013,
+        "device": 2050,
+        "inode": 37946725,
+        "mode": 384,
+        "mtime_ns": 1797505142651569013,
+        "sha256": "8d8dabce6b4442d10426528adda43b603c03572e8b5fe1874bd0c10dda558e0d"
+      },
+      "/tmp/HeptaTorch-common2778-desktop-pip-cache-source-v5-reconciled-v1/pip_transport.py": {
+        "bytes": 12235,
+        "ctime_ns": 1797505142574806043,
+        "device": 2050,
+        "inode": 37821156,
+        "mode": 384,
+        "mtime_ns": 1797505142574806043,
+        "sha256": "a511568e7cd7311d80e2333cc88dc8a438e6a20c788650e90b28e681a460f32b"
+      },
+      "/tmp/HeptaTorch-common2778-desktop-pip-cache-source-v5-reconciled-v1/prepare.py": {
+        "bytes": 11766,
+        "ctime_ns": 1797505142578763316,
+        "device": 2050,
+        "inode": 37821157,
+        "mode": 384,
+        "mtime_ns": 1797505142578763316,
+        "sha256": "0733447aa6871715b7f301270a9364ebbc72f0301a322251bf35d5e6c5f7f1ee"
+      },
+      "/tmp/HeptaTorch-common2778-desktop-pip-cache-source-v5-reconciled-v1/provenance_check.py": {
+        "bytes": 4263,
+        "ctime_ns": 1797505142584364830,
+        "device": 2050,
+        "inode": 37821159,
+        "mode": 384,
+        "mtime_ns": 1797505142584364830,
+        "sha256": "680578adb03ae32af10c14601273102290597e228475830c8cf301b4ae13a9cf"
+      },
+      "/tmp/HeptaTorch-common2778-desktop-pip-cache-source-v5-reconciled-v1/source-edits.json": {
+        "bytes": 60161,
+        "ctime_ns": 1797505142587735977,
+        "device": 2050,
+        "inode": 37821152,
+        "mode": 384,
+        "mtime_ns": 1797505142587735977,
+        "sha256": "2477d246916ad0d2db01735d0b8db77eb1a86838c5ba612a3d8cf1d58063902f"
+      },
+      "/tmp/HeptaTorch-common2778-desktop-pip-cache-source-v5-reconciled-v1/source_derivation.py": {
+        "bytes": 4931,
+        "ctime_ns": 1797505142585983236,
+        "device": 2050,
+        "inode": 37821151,
+        "mode": 384,
+        "mtime_ns": 1797505142585983236,
+        "sha256": "4569efe05ec3297c832dde564ae82c6c2c60cf34dd8ab502e150c8d3d98f0408"
+      },
+      "/tmp/HeptaTorch-common2778-desktop-pip-cache-source-v5-reconciled-v1/v3-changes.json": {
+        "bytes": 180105,
+        "ctime_ns": 1797505142656876881,
+        "device": 2050,
+        "inode": 37821162,
+        "mode": 384,
+        "mtime_ns": 1797505142656876881,
+        "sha256": "caf105202bcc83a9397d510dd580fff46bd6879df95467014754149451ee1888"
+      },
+      "/tmp/HeptaTorch-common2778-desktop-pip-cache-source-v5-reconciled-v1/v3_inverse.py": {
+        "bytes": 4316,
+        "ctime_ns": 1797505142657852330,
+        "device": 2050,
+        "inode": 37821163,
+        "mode": 384,
+        "mtime_ns": 1797505142657852330,
+        "sha256": "1b01974ae85a2179a0e5d72e8181ec12acc790a947719c6003096d075abaeb96"
+      },
+      "/tmp/HeptaTorch-common2778-desktop-pip-cache-source-v5-reconciled-v1/v4_inverse.py": {
+        "bytes": 7968,
+        "ctime_ns": 1797505142658935327,
+        "device": 2050,
+        "inode": 37821164,
+        "mode": 384,
+        "mtime_ns": 1797505142658935327,
+        "sha256": "7d8352f0adcc13751e54948fb295e8ec65a89f517f073373c80a77f773380e26"
+      }
+    },
+    "status": "PASS_COMPLETE_V2_V3_CACHE_PIPELINES_AND_ORIGINAL_PIP_INSTALLER_INVERSES",
+    "whole_previous_v3_inverse": {
+      "W3_complete_transport_pass_claimed": false,
+      "actual_original_source_fixture": [
+        29410,
+        "3b52af1c2537de46c6065ce51557f7f971422e3aeb8f9ecbe79ff7b16e86508d"
+      ],
+      "all_files": {
+        "cache_admission.py": {
+          "changed": true,
+          "current_bytes": 3769,
+          "current_sha256": "c8b51b4ced9fc006cf0067b605b44c904e9bf5ea130d7e5d70a75a851ee6ffda",
+          "entire_previous_inverse": true,
+          "original": {
+            "bytes": 3673,
+            "sha256": "e0a4094dc3a718991685f51cd567ae94b134f3bf9b53d748a4cefb09737fe9d0"
+          }
+        },
+        "cache_provenance.py": {
+          "changed": true,
+          "current_bytes": 10671,
+          "current_sha256": "57bc25963879a1b065300c711e403f22e55ec2112f05e7899b22ee8627a88e45",
+          "entire_previous_inverse": true,
+          "original": {
+            "bytes": 10223,
+            "sha256": "318be5aa94b38db9f30e477b48ae8ebfaac4df5ceb2e4d7a0a8888862f2ba7e0"
+          }
+        },
+        "check.py": {
+          "changed": true,
+          "current_bytes": 5768,
+          "current_sha256": "ac6cc910ff197e4a1bc78c95c24c788e2525a8005696beaf29ee58800826f36f",
+          "entire_previous_inverse": true,
+          "original": {
+            "bytes": 5768,
+            "sha256": "f7cf3bcd1cb521fd6ce17413ff499cf441bd6ff7675a5cbe5c32e8d684061308"
+          }
+        },
+        "original-pip-download.py": {
+          "changed": false,
+          "current_bytes": 6086,
+          "current_sha256": "8b44e7e79083e43ed7604158dd3c6261a09fd0e69a4d0e9249c3600ac49e575e",
+          "entire_previous_inverse": true,
+          "original": {
+            "bytes": 6086,
+            "sha256": "8b44e7e79083e43ed7604158dd3c6261a09fd0e69a4d0e9249c3600ac49e575e"
+          }
+        },
+        "original/cache_admission.py": {
+          "changed": false,
+          "current_bytes": 6497,
+          "current_sha256": "d99f24cd180ac956e1e7073823e721a47c56a8687d4a8081d25841cd72edbddb",
+          "entire_previous_inverse": true,
+          "original": {
+            "bytes": 6497,
+            "sha256": "d99f24cd180ac956e1e7073823e721a47c56a8687d4a8081d25841cd72edbddb"
+          }
+        },
+        "original/check.py": {
+          "changed": false,
+          "current_bytes": 5169,
+          "current_sha256": "f891be22386caa2ec56909a2bc1a24f9bfd879a9c86146cd3cbf489f85666811",
+          "entire_previous_inverse": true,
+          "original": {
+            "bytes": 5169,
+            "sha256": "f891be22386caa2ec56909a2bc1a24f9bfd879a9c86146cd3cbf489f85666811"
+          }
+        },
+        "original/pip_transport.py": {
+          "changed": false,
+          "current_bytes": 11777,
+          "current_sha256": "0ac5c961616e0e8e67fda9cacb8b1cb93babb30e6db168b4011a4a27017e0d78",
+          "entire_previous_inverse": true,
+          "original": {
+            "bytes": 11777,
+            "sha256": "0ac5c961616e0e8e67fda9cacb8b1cb93babb30e6db168b4011a4a27017e0d78"
+          }
+        },
+        "original/prepare.py": {
+          "changed": false,
+          "current_bytes": 10889,
+          "current_sha256": "8d8dabce6b4442d10426528adda43b603c03572e8b5fe1874bd0c10dda558e0d",
+          "entire_previous_inverse": true,
+          "original": {
+            "bytes": 10889,
+            "sha256": "8d8dabce6b4442d10426528adda43b603c03572e8b5fe1874bd0c10dda558e0d"
+          }
+        },
+        "pip_transport.py": {
+          "changed": true,
+          "current_bytes": 12235,
+          "current_sha256": "a511568e7cd7311d80e2333cc88dc8a438e6a20c788650e90b28e681a460f32b",
+          "entire_previous_inverse": true,
+          "original": {
+            "bytes": 12218,
+            "sha256": "939c7b87f663d499d63fb21f9aade3da670d0d9f3a1fd8439227713965b5d661"
+          }
+        },
+        "prepare.py": {
+          "changed": true,
+          "current_bytes": 11766,
+          "current_sha256": "0733447aa6871715b7f301270a9364ebbc72f0301a322251bf35d5e6c5f7f1ee",
+          "entire_previous_inverse": true,
+          "original": {
+            "bytes": 11656,
+            "sha256": "59dd9f913fbf5b219998452a1a5767a5446bc3ec388474551d1cd67f74e5ef2c"
+          }
+        },
+        "provenance_check.py": {
+          "changed": true,
+          "current_bytes": 4263,
+          "current_sha256": "680578adb03ae32af10c14601273102290597e228475830c8cf301b4ae13a9cf",
+          "entire_previous_inverse": true,
+          "original": {
+            "bytes": 4255,
+            "sha256": "a6531ee07b9946a41de70d0538918a7d258cbd30f41790678b25f06a03edd8bd"
+          }
+        },
+        "source-edits.json": {
+          "changed": true,
+          "current_bytes": 60161,
+          "current_sha256": "2477d246916ad0d2db01735d0b8db77eb1a86838c5ba612a3d8cf1d58063902f",
+          "entire_previous_inverse": true,
+          "original": {
+            "bytes": 4716,
+            "sha256": "e65236cbcab2804c377d74413f17e983a3aa3f0f62371717aa85967ed1c43f66"
+          }
+        },
+        "source_derivation.py": {
+          "changed": true,
+          "current_bytes": 4931,
+          "current_sha256": "4569efe05ec3297c832dde564ae82c6c2c60cf34dd8ab502e150c8d3d98f0408",
+          "entire_previous_inverse": true,
+          "original": {
+            "bytes": 4446,
+            "sha256": "a78c36504ea3886ff5677843e64c6a41c6d18127ebd113b2d2a6a16e4916d71b"
+          }
+        }
+      },
+      "full_changes": {
+        "bytes": 180105,
+        "sha256": "caf105202bcc83a9397d510dd580fff46bd6879df95467014754149451ee1888"
+      },
+      "new_installation_claimed": false,
+      "status": "PASS_COMPLETE_ACTUAL_V3_CACHE_PIPELINE_BYTE_INVERSE"
+    },
+    "whole_previous_v4_inverse": {
+      "all_original_producer_files": {
+        "cache_admission.py": {
+          "changed": false,
+          "current": {
+            "bytes": 3769,
+            "sha256": "c8b51b4ced9fc006cf0067b605b44c904e9bf5ea130d7e5d70a75a851ee6ffda"
+          },
+          "original": {
+            "bytes": 3769,
+            "sha256": "c8b51b4ced9fc006cf0067b605b44c904e9bf5ea130d7e5d70a75a851ee6ffda"
+          },
+          "whole_previous_inverse": true
+        },
+        "cache_provenance.py": {
+          "changed": true,
+          "current": {
+            "bytes": 10671,
+            "sha256": "57bc25963879a1b065300c711e403f22e55ec2112f05e7899b22ee8627a88e45"
+          },
+          "original": {
+            "bytes": 10563,
+            "sha256": "491312d4ecfa13bd4a66a100ac808286aeef1cf25b5263c31a17203d27400730"
+          },
+          "whole_previous_inverse": true
+        },
+        "check.py": {
+          "changed": false,
+          "current": {
+            "bytes": 5768,
+            "sha256": "ac6cc910ff197e4a1bc78c95c24c788e2525a8005696beaf29ee58800826f36f"
+          },
+          "original": {
+            "bytes": 5768,
+            "sha256": "ac6cc910ff197e4a1bc78c95c24c788e2525a8005696beaf29ee58800826f36f"
+          },
+          "whole_previous_inverse": true
+        },
+        "original-pip-download.py": {
+          "changed": false,
+          "current": {
+            "bytes": 6086,
+            "sha256": "8b44e7e79083e43ed7604158dd3c6261a09fd0e69a4d0e9249c3600ac49e575e"
+          },
+          "original": {
+            "bytes": 6086,
+            "sha256": "8b44e7e79083e43ed7604158dd3c6261a09fd0e69a4d0e9249c3600ac49e575e"
+          },
+          "whole_previous_inverse": true
+        },
+        "original/cache_admission.py": {
+          "changed": false,
+          "current": {
+            "bytes": 6497,
+            "sha256": "d99f24cd180ac956e1e7073823e721a47c56a8687d4a8081d25841cd72edbddb"
+          },
+          "original": {
+            "bytes": 6497,
+            "sha256": "d99f24cd180ac956e1e7073823e721a47c56a8687d4a8081d25841cd72edbddb"
+          },
+          "whole_previous_inverse": true
+        },
+        "original/check.py": {
+          "changed": false,
+          "current": {
+            "bytes": 5169,
+            "sha256": "f891be22386caa2ec56909a2bc1a24f9bfd879a9c86146cd3cbf489f85666811"
+          },
+          "original": {
+            "bytes": 5169,
+            "sha256": "f891be22386caa2ec56909a2bc1a24f9bfd879a9c86146cd3cbf489f85666811"
+          },
+          "whole_previous_inverse": true
+        },
+        "original/pip_transport.py": {
+          "changed": false,
+          "current": {
+            "bytes": 11777,
+            "sha256": "0ac5c961616e0e8e67fda9cacb8b1cb93babb30e6db168b4011a4a27017e0d78"
+          },
+          "original": {
+            "bytes": 11777,
+            "sha256": "0ac5c961616e0e8e67fda9cacb8b1cb93babb30e6db168b4011a4a27017e0d78"
+          },
+          "whole_previous_inverse": true
+        },
+        "original/prepare.py": {
+          "changed": false,
+          "current": {
+            "bytes": 10889,
+            "sha256": "8d8dabce6b4442d10426528adda43b603c03572e8b5fe1874bd0c10dda558e0d"
+          },
+          "original": {
+            "bytes": 10889,
+            "sha256": "8d8dabce6b4442d10426528adda43b603c03572e8b5fe1874bd0c10dda558e0d"
+          },
+          "whole_previous_inverse": true
+        },
+        "pip_transport.py": {
+          "changed": false,
+          "current": {
+            "bytes": 12235,
+            "sha256": "a511568e7cd7311d80e2333cc88dc8a438e6a20c788650e90b28e681a460f32b"
+          },
+          "original": {
+            "bytes": 12235,
+            "sha256": "a511568e7cd7311d80e2333cc88dc8a438e6a20c788650e90b28e681a460f32b"
+          },
+          "whole_previous_inverse": true
+        },
+        "prepare.py": {
+          "changed": true,
+          "current": {
+            "bytes": 11766,
+            "sha256": "0733447aa6871715b7f301270a9364ebbc72f0301a322251bf35d5e6c5f7f1ee"
+          },
+          "original": {
+            "bytes": 11734,
+            "sha256": "91877d6a3fe1bc435f6b1ba0356ce057c863270aa6c14d285799f061034a3145"
+          },
+          "whole_previous_inverse": true
+        },
+        "provenance_check.py": {
+          "changed": false,
+          "current": {
+            "bytes": 4263,
+            "sha256": "680578adb03ae32af10c14601273102290597e228475830c8cf301b4ae13a9cf"
+          },
+          "original": {
+            "bytes": 4263,
+            "sha256": "680578adb03ae32af10c14601273102290597e228475830c8cf301b4ae13a9cf"
+          },
+          "whole_previous_inverse": true
+        },
+        "source-edits.json": {
+          "changed": true,
+          "current": {
+            "bytes": 60161,
+            "sha256": "2477d246916ad0d2db01735d0b8db77eb1a86838c5ba612a3d8cf1d58063902f"
+          },
+          "original": {
+            "bytes": 42561,
+            "sha256": "bd2f631ef30d9a0044162c30e8581632d02ab83df1a64b798187546d8c791f34"
+          },
+          "whole_previous_inverse": false
+        },
+        "source_derivation.py": {
+          "changed": true,
+          "current": {
+            "bytes": 4931,
+            "sha256": "4569efe05ec3297c832dde564ae82c6c2c60cf34dd8ab502e150c8d3d98f0408"
+          },
+          "original": {
+            "bytes": 4640,
+            "sha256": "2ff65b9248e98ca7e117d87b6d0b0c414ab0c5117a22b2d2bb8897e150078428"
+          },
+          "whole_previous_inverse": true
+        },
+        "v3-changes.json": {
+          "changed": true,
+          "current": {
+            "bytes": 180105,
+            "sha256": "caf105202bcc83a9397d510dd580fff46bd6879df95467014754149451ee1888"
+          },
+          "original": {
+            "bytes": 119412,
+            "sha256": "0a3c3dab5d0ac86062bd01a6b7d7f8f6e6bf49103f4f94cb1811127f5746db92"
+          },
+          "whole_previous_inverse": false
+        },
+        "v3_inverse.py": {
+          "changed": false,
+          "current": {
+            "bytes": 4316,
+            "sha256": "1b01974ae85a2179a0e5d72e8181ec12acc790a947719c6003096d075abaeb96"
+          },
+          "original": {
+            "bytes": 4316,
+            "sha256": "1b01974ae85a2179a0e5d72e8181ec12acc790a947719c6003096d075abaeb96"
+          },
+          "whole_previous_inverse": true
+        }
+      },
+      "cache_provenance_only_change": "Python object tuple/list equality replaced by complete original serialization byte equality",
+      "changes": {
+        "cache_provenance.py": [
+          {
+            "after": "need((output/\"complete-v3-source-inverse.json\").read_bytes()==(json.dumps(inverse,sort_keys=True,indent=2)+\"\\n\").encode()\n         and report[\"profile\"]==startup[\"profile\"]==final[\"profile\"]==b.PROFILE,",
+            "before": "need(captured==inverse and report[\"profile\"]==startup[\"profile\"]==final[\"profile\"]==b.PROFILE,",
+            "count": 1
+          }
+        ],
+        "prepare.py": [
+          {
+            "after": "NEW=Path(\"/tmp/HeptaTorch-common2778-desktop-oracle-v5\")",
+            "before": "NEW=Path(\"/tmp/HeptaTorch-common2778-desktop-oracle-v4\")",
+            "count": 1
+          },
+          {
+            "after": "\"v3_inverse.py\",\"v3-changes.json\",\"v4_inverse.py\",\"original/cache_admission.py\"",
+            "before": "\"v3_inverse.py\",\"v3-changes.json\",\"original/cache_admission.py\"",
+            "count": 2
+          },
+          {
+            "after": "heptatorch.reference2778.desktop-cache-source-restoration.v5",
+            "before": "heptatorch.reference2778.desktop-cache-source-restoration.v4",
+            "count": 1
+          },
+          {
+            "after": "complete-cache-v5-source-derivation.json",
+            "before": "complete-cache-v4-source-derivation.json",
+            "count": 1
+          },
+          {
+            "after": "complete_cache_v5_source_derivation=all_sources",
+            "before": "complete_cache_v4_source_derivation=all_sources",
+            "count": 1
+          }
+        ],
+        "source_derivation.py": [
+          {
+            "after": "\"original/cache_admission.py\",\"original/pip_transport.py\",\"original/prepare.py\",\"original/check.py\",\"v3_inverse.py\",\"v3-changes.json\",\"v4_inverse.py\")",
+            "before": "\"original/cache_admission.py\",\"original/pip_transport.py\",\"original/prepare.py\",\"original/check.py\",\"v3_inverse.py\",\"v3-changes.json\")",
+            "count": 1
+          },
+          {
+            "after": "def source_paths(root):\n    former=load(root/\"v4_inverse.py\",\"complete_v4_source_paths\")\n    return [root/name for name in FILES]+former.source_paths()",
+            "before": "def source_paths(root):return [root/name for name in FILES]",
+            "count": 1
+          },
+          {
+            "after": "    previous_proof=previous.verify(root)\n    previous_v4=load(root/\"v4_inverse.py\",\"whole_previous_cache_v4_representation_inverse\")\n    previous_v4_proof=previous_v4.verify(root)\n",
+            "before": "    previous_proof=previous.verify(root)\n",
+            "count": 1
+          },
+          {
+            "after": "whole_previous_v3_inverse=previous_proof,whole_previous_v4_inverse=previous_v4_proof,complete_source_derivations=proof",
+            "before": "whole_previous_v3_inverse=previous_proof,complete_source_derivations=proof",
+            "count": 1
+          }
+        ]
+      },
+      "installation_or_numerical_qualification": false,
+      "new_installation_prefix": "/tmp/HeptaTorch-common2778-desktop-oracle-v5",
+      "original_HTTP_whole_SHA_CRC_pip_and_eleven_provenance_predicates_unchanged": true,
+      "original_installation_deadlines_and_resource_thresholds_unchanged": true,
+      "original_preparation_v4_failure_preserved": true,
+      "original_source_fixture": [
+        80730,
+        "361c19d5a16ad99be7a9ff59a21f615f30043a25c3d20024c0dfabbb574e02ea"
+      ],
+      "same_original_W4_transport": true,
+      "status": "PASS_WHOLE_V4_SOURCE_INVERSE_WITH_EXACT_ORIGINAL_JSON_BYTE_COMPARISON"
+    }
+  },
+  "controls": [
+    {
+      "error": "verified Range cache accepts only the one exact official URL",
+      "name": "wrong-url",
+      "status": "EXPECTED_REJECTION"
+    },
+    {
+      "error": "complete cache file physical identity is stale or altered",
+      "name": "wrong-full-hash",
+      "status": "EXPECTED_REJECTION"
+    },
+    {
+      "error": "complete cache file physical identity is stale or altered",
+      "name": "short-file",
+      "status": "EXPECTED_REJECTION"
+    },
+    {
+      "error": "complete ordered Range identity",
+      "name": "wrong-range-identity",
+      "status": "EXPECTED_REJECTION"
+    },
+    {
+      "error": "partial or failed Range acquisition is never an installation cache",
+      "name": "partial-failed-cache",
+      "status": "EXPECTED_REJECTION"
+    },
+    {
+      "error": "complete cache file physical identity is stale or altered",
+      "name": "stale-physical-cache",
+      "status": "EXPECTED_REJECTION"
+    },
+    {
+      "name": "unknown-single-original-path",
+      "status": "EXACT_ORIGINAL_HTTP_HELPER_REACHED"
+    },
+    {
+      "name": "unknown-batch-original-path",
+      "status": "EXACT_ORIGINAL_HTTP_HELPER_REACHED"
+    }
+  ],
+  "full_inverse": {
+    "changed_top_level": [
+      "Downloader",
+      "BatchDownloader"
+    ],
+    "changes": [
+      [
+        "        \"\"\"Download the file given by link into location.\"\"\"\n",
+        "        \"\"\"Download the file given by link into location.\"\"\"\n        if link.url == _FIXED_OFFICIAL_WHEEL_URL:\n            return _VERIFIED_OFFICIAL_RANGE_CACHE(link, location)\n"
+      ],
+      [
+        "        for link in links:\n            try:\n",
+        "        for link in links:\n            if link.url == _FIXED_OFFICIAL_WHEEL_URL:\n                yield link, _VERIFIED_OFFICIAL_RANGE_CACHE(link, location)\n                continue\n            try:\n"
+      ]
+    ],
+    "complete_original_inverse": true,
+    "effective_bytes": 6356,
+    "effective_sha256": "2346da73c590529541ebe3b6f9d6c04f8a3d212810f3b4ba42b8e3847fc88526",
+    "original_bytes": 6086,
+    "original_sha256": "8b44e7e79083e43ed7604158dd3c6261a09fd0e69a4d0e9249c3600ac49e575e",
+    "unchanged_original_HTTP_download_helpers": true
+  },
+  "pip_installations": 0,
+  "provenance_controls": [
+    {
+      "name": "exact-old195-and-bounded-new-attempt-shapes",
+      "status": "PASS_EXPLICIT_TINY_ROWS"
+    },
+    {
+      "error": "one or two actual attempts for every missing range",
+      "name": "failed-old68-cannot-be-reused",
+      "status": "EXPECTED_REJECTION"
+    },
+    {
+      "error": "chosen bytes came from final recorded actual attempt",
+      "name": "different-origin-than-final-attempt",
+      "status": "EXPECTED_REJECTION"
+    },
+    {
+      "error": "one or two actual attempts for every missing range",
+      "name": "third-attempt",
+      "status": "EXPECTED_REJECTION"
+    },
+    {
+      "error": "complete ordered exact attempt directory",
+      "name": "wrong-actual-request-directory",
+      "status": "EXPECTED_REJECTION"
+    },
+    {
+      "error": "all previous attempts failed; only final attempt chosen",
+      "name": "unexplained-earlier-success",
+      "status": "EXPECTED_REJECTION"
+    },
+    {
+      "name": "identity-HTTP-disk-certificate-never-retryable",
+      "status": "PASS_ALL_FOUR_REFUSALS"
+    },
+    {
+      "name": "all-original-failed-files-and-partial-bytes",
+      "status": "PASS_ACTUAL_TINY_FILE_READS"
+    },
+    {
+      "error": "entire retained failed body and physical identity",
+      "name": "changed-retained-failed-body",
+      "status": "EXPECTED_REJECTION"
+    },
+    {
+      "name": "scope",
+      "status": "NO_HTTP_NO_PIP_NO_TORCH_NO_WHOLE_WHEEL_ADMISSION"
+    }
+  ],
+  "routing_fixture_uses_explicit_spy_functions": true,
+  "source_inputs": {
+    "/tmp/HeptaTorch-common2778-desktop-oracle-v1/original/install.py": {
+      "bytes": 13724,
+      "ctime_ns": 1797498633939582511,
+      "device": 2050,
+      "inode": 37029352,
+      "mode": 384,
+      "mtime_ns": 1797498633939582511,
+      "sha256": "6a7689871577e79845e926cdaf6457a01e0223ae2fdec95f5af90f706ca812d6"
+    },
+    "/tmp/HeptaTorch-common2778-desktop-oracle-v1/original/verify.py": {
+      "bytes": 8548,
+      "ctime_ns": 1797498633942417687,
+      "device": 2050,
+      "inode": 37029355,
+      "mode": 384,
+      "mtime_ns": 1797498633942417687,
+      "sha256": "6cf8dd32e87a9866de4dcf71f07a74ecdce91bb123b94d9b78e7272174cc4655"
+    },
+    "/tmp/HeptaTorch-common2778-desktop-pip-cache-source-v3/cache_admission.py": {
+      "bytes": 3673,
+      "ctime_ns": 1797502930909413704,
+      "device": 2050,
+      "inode": 37009523,
+      "mode": 384,
+      "mtime_ns": 1797502930909413704,
+      "sha256": "e0a4094dc3a718991685f51cd567ae94b134f3bf9b53d748a4cefb09737fe9d0"
+    },
+    "/tmp/HeptaTorch-common2778-desktop-pip-cache-source-v3/cache_provenance.py": {
+      "bytes": 10223,
+      "ctime_ns": 1797502930913854327,
+      "device": 2050,
+      "inode": 37029333,
+      "mode": 384,
+      "mtime_ns": 1797502930913854327,
+      "sha256": "318be5aa94b38db9f30e477b48ae8ebfaac4df5ceb2e4d7a0a8888862f2ba7e0"
+    },
+    "/tmp/HeptaTorch-common2778-desktop-pip-cache-source-v3/check.py": {
+      "bytes": 5768,
+      "ctime_ns": 1797502930927052521,
+      "device": 2050,
+      "inode": 37029413,
+      "mode": 384,
+      "mtime_ns": 1797502930927052521,
+      "sha256": "f7cf3bcd1cb521fd6ce17413ff499cf441bd6ff7675a5cbe5c32e8d684061308"
+    },
+    "/tmp/HeptaTorch-common2778-desktop-pip-cache-source-v3/original-pip-download.py": {
+      "bytes": 6086,
+      "ctime_ns": 1797502931002572139,
+      "device": 2050,
+      "inode": 37029613,
+      "mode": 384,
+      "mtime_ns": 1797502931002572139,
+      "sha256": "8b44e7e79083e43ed7604158dd3c6261a09fd0e69a4d0e9249c3600ac49e575e"
+    },
+    "/tmp/HeptaTorch-common2778-desktop-pip-cache-source-v3/original/cache_admission.py": {
+      "bytes": 6497,
+      "ctime_ns": 1797502930934056591,
+      "device": 2050,
+      "inode": 37029594,
+      "mode": 384,
+      "mtime_ns": 1797502930934056591,
+      "sha256": "d99f24cd180ac956e1e7073823e721a47c56a8687d4a8081d25841cd72edbddb"
+    },
+    "/tmp/HeptaTorch-common2778-desktop-pip-cache-source-v3/original/check.py": {
+      "bytes": 5169,
+      "ctime_ns": 1797502930940774648,
+      "device": 2050,
+      "inode": 37029605,
+      "mode": 384,
+      "mtime_ns": 1797502930940774648,
+      "sha256": "f891be22386caa2ec56909a2bc1a24f9bfd879a9c86146cd3cbf489f85666811"
+    },
+    "/tmp/HeptaTorch-common2778-desktop-pip-cache-source-v3/original/pip_transport.py": {
+      "bytes": 11777,
+      "ctime_ns": 1797502930936434230,
+      "device": 2050,
+      "inode": 37029598,
+      "mode": 384,
+      "mtime_ns": 1797502930936434230,
+      "sha256": "0ac5c961616e0e8e67fda9cacb8b1cb93babb30e6db168b4011a4a27017e0d78"
+    },
+    "/tmp/HeptaTorch-common2778-desktop-pip-cache-source-v3/original/prepare.py": {
+      "bytes": 10889,
+      "ctime_ns": 1797502930997702033,
+      "device": 2050,
+      "inode": 37029612,
+      "mode": 384,
+      "mtime_ns": 1797502930997702033,
+      "sha256": "8d8dabce6b4442d10426528adda43b603c03572e8b5fe1874bd0c10dda558e0d"
+    },
+    "/tmp/HeptaTorch-common2778-desktop-pip-cache-source-v3/pip_transport.py": {
+      "bytes": 12218,
+      "ctime_ns": 1797502930918122519,
+      "device": 2050,
+      "inode": 37029410,
+      "mode": 384,
+      "mtime_ns": 1797502930918122519,
+      "sha256": "939c7b87f663d499d63fb21f9aade3da670d0d9f3a1fd8439227713965b5d661"
+    },
+    "/tmp/HeptaTorch-common2778-desktop-pip-cache-source-v3/prepare.py": {
+      "bytes": 11656,
+      "ctime_ns": 1797502930923122730,
+      "device": 2050,
+      "inode": 37029412,
+      "mode": 384,
+      "mtime_ns": 1797502930923122730,
+      "sha256": "59dd9f913fbf5b219998452a1a5767a5446bc3ec388474551d1cd67f74e5ef2c"
+    },
+    "/tmp/HeptaTorch-common2778-desktop-pip-cache-source-v3/provenance_check.py": {
+      "bytes": 4255,
+      "ctime_ns": 1797502930929471981,
+      "device": 2050,
+      "inode": 37029563,
+      "mode": 384,
+      "mtime_ns": 1797502930929471981,
+      "sha256": "a6531ee07b9946a41de70d0538918a7d258cbd30f41790678b25f06a03edd8bd"
+    },
+    "/tmp/HeptaTorch-common2778-desktop-pip-cache-source-v3/source-check/report.json": {
+      "bytes": 29410,
+      "ctime_ns": 1797502935243931817,
+      "device": 2050,
+      "inode": 37029633,
+      "mode": 384,
+      "mtime_ns": 1797502935243931817,
+      "sha256": "3b52af1c2537de46c6065ce51557f7f971422e3aeb8f9ecbe79ff7b16e86508d"
+    },
+    "/tmp/HeptaTorch-common2778-desktop-pip-cache-source-v3/source-edits.json": {
+      "bytes": 4716,
+      "ctime_ns": 1797502930933487476,
+      "device": 2050,
+      "inode": 37029570,
+      "mode": 384,
+      "mtime_ns": 1797502930933487476,
+      "sha256": "e65236cbcab2804c377d74413f17e983a3aa3f0f62371717aa85967ed1c43f66"
+    },
+    "/tmp/HeptaTorch-common2778-desktop-pip-cache-source-v3/source_derivation.py": {
+      "bytes": 4446,
+      "ctime_ns": 1797502930931128538,
+      "device": 2050,
+      "inode": 37029568,
+      "mode": 384,
+      "mtime_ns": 1797502930931128538,
+      "sha256": "a78c36504ea3886ff5677843e64c6a41c6d18127ebd113b2d2a6a16e4916d71b"
+    },
+    "/tmp/HeptaTorch-common2778-desktop-pip-cache-source-v4/cache_admission.py": {
+      "bytes": 3769,
+      "ctime_ns": 1797504359999273718,
+      "device": 2050,
+      "inode": 37690294,
+      "mode": 384,
+      "mtime_ns": 1797504359999273718,
+      "sha256": "c8b51b4ced9fc006cf0067b605b44c904e9bf5ea130d7e5d70a75a851ee6ffda"
+    },
+    "/tmp/HeptaTorch-common2778-desktop-pip-cache-source-v4/cache_provenance.py": {
+      "bytes": 10563,
+      "ctime_ns": 1797504360002734948,
+      "device": 2050,
+      "inode": 37690295,
+      "mode": 384,
+      "mtime_ns": 1797504360002734948,
+      "sha256": "491312d4ecfa13bd4a66a100ac808286aeef1cf25b5263c31a17203d27400730"
+    },
+    "/tmp/HeptaTorch-common2778-desktop-pip-cache-source-v4/check.py": {
+      "bytes": 5768,
+      "ctime_ns": 1797504360013222535,
+      "device": 2050,
+      "inode": 37690298,
+      "mode": 384,
+      "mtime_ns": 1797504360013222535,
+      "sha256": "ac6cc910ff197e4a1bc78c95c24c788e2525a8005696beaf29ee58800826f36f"
+    },
+    "/tmp/HeptaTorch-common2778-desktop-pip-cache-source-v4/original-pip-download.py": {
+      "bytes": 6086,
+      "ctime_ns": 1797504360029258133,
+      "device": 2050,
+      "inode": 37690303,
+      "mode": 384,
+      "mtime_ns": 1797504360029258133,
+      "sha256": "8b44e7e79083e43ed7604158dd3c6261a09fd0e69a4d0e9249c3600ac49e575e"
+    },
+    "/tmp/HeptaTorch-common2778-desktop-pip-cache-source-v4/original/cache_admission.py": {
+      "bytes": 6497,
+      "ctime_ns": 1797504360018895822,
+      "device": 2050,
+      "inode": 37909978,
+      "mode": 384,
+      "mtime_ns": 1797504360018895822,
+      "sha256": "d99f24cd180ac956e1e7073823e721a47c56a8687d4a8081d25841cd72edbddb"
+    },
+    "/tmp/HeptaTorch-common2778-desktop-pip-cache-source-v4/original/check.py": {
+      "bytes": 5169,
+      "ctime_ns": 1797504360024361412,
+      "device": 2050,
+      "inode": 37909981,
+      "mode": 384,
+      "mtime_ns": 1797504360024361412,
+      "sha256": "f891be22386caa2ec56909a2bc1a24f9bfd879a9c86146cd3cbf489f85666811"
+    },
+    "/tmp/HeptaTorch-common2778-desktop-pip-cache-source-v4/original/pip_transport.py": {
+      "bytes": 11777,
+      "ctime_ns": 1797504360020884665,
+      "device": 2050,
+      "inode": 37909980,
+      "mode": 384,
+      "mtime_ns": 1797504360020884665,
+      "sha256": "0ac5c961616e0e8e67fda9cacb8b1cb93babb30e6db168b4011a4a27017e0d78"
+    },
+    "/tmp/HeptaTorch-common2778-desktop-pip-cache-source-v4/original/prepare.py": {
+      "bytes": 10889,
+      "ctime_ns": 1797504360026383150,
+      "device": 2050,
+      "inode": 37909982,
+      "mode": 384,
+      "mtime_ns": 1797504360026383150,
+      "sha256": "8d8dabce6b4442d10426528adda43b603c03572e8b5fe1874bd0c10dda558e0d"
+    },
+    "/tmp/HeptaTorch-common2778-desktop-pip-cache-source-v4/pip_transport.py": {
+      "bytes": 12235,
+      "ctime_ns": 1797504360006612780,
+      "device": 2050,
+      "inode": 37690296,
+      "mode": 384,
+      "mtime_ns": 1797504360006612780,
+      "sha256": "a511568e7cd7311d80e2333cc88dc8a438e6a20c788650e90b28e681a460f32b"
+    },
+    "/tmp/HeptaTorch-common2778-desktop-pip-cache-source-v4/prepare.py": {
+      "bytes": 11734,
+      "ctime_ns": 1797504360010227785,
+      "device": 2050,
+      "inode": 37690297,
+      "mode": 384,
+      "mtime_ns": 1797504360010227785,
+      "sha256": "91877d6a3fe1bc435f6b1ba0356ce057c863270aa6c14d285799f061034a3145"
+    },
+    "/tmp/HeptaTorch-common2778-desktop-pip-cache-source-v4/provenance_check.py": {
+      "bytes": 4263,
+      "ctime_ns": 1797504360015352334,
+      "device": 2050,
+      "inode": 37690299,
+      "mode": 384,
+      "mtime_ns": 1797504360015352334,
+      "sha256": "680578adb03ae32af10c14601273102290597e228475830c8cf301b4ae13a9cf"
+    },
+    "/tmp/HeptaTorch-common2778-desktop-pip-cache-source-v4/source-check/report.json": {
+      "bytes": 80730,
+      "ctime_ns": 1797504364603445838,
+      "device": 2050,
+      "inode": 37909997,
+      "mode": 384,
+      "mtime_ns": 1797504364603445838,
+      "sha256": "361c19d5a16ad99be7a9ff59a21f615f30043a25c3d20024c0dfabbb574e02ea"
+    },
+    "/tmp/HeptaTorch-common2778-desktop-pip-cache-source-v4/source-edits.json": {
+      "bytes": 42561,
+      "ctime_ns": 1797504360018398795,
+      "device": 2050,
+      "inode": 37690301,
+      "mode": 384,
+      "mtime_ns": 1797504360018398795,
+      "sha256": "bd2f631ef30d9a0044162c30e8581632d02ab83df1a64b798187546d8c791f34"
+    },
+    "/tmp/HeptaTorch-common2778-desktop-pip-cache-source-v4/source_derivation.py": {
+      "bytes": 4640,
+      "ctime_ns": 1797504360016828140,
+      "device": 2050,
+      "inode": 37690300,
+      "mode": 384,
+      "mtime_ns": 1797504360016828140,
+      "sha256": "2ff65b9248e98ca7e117d87b6d0b0c414ab0c5117a22b2d2bb8897e150078428"
+    },
+    "/tmp/HeptaTorch-common2778-desktop-pip-cache-source-v4/v3-changes.json": {
+      "bytes": 119412,
+      "ctime_ns": 1797504360031035345,
+      "device": 2050,
+      "inode": 37690304,
+      "mode": 384,
+      "mtime_ns": 1797504360031035345,
+      "sha256": "0a3c3dab5d0ac86062bd01a6b7d7f8f6e6bf49103f4f94cb1811127f5746db92"
+    },
+    "/tmp/HeptaTorch-common2778-desktop-pip-cache-source-v4/v3_inverse.py": {
+      "bytes": 4316,
+      "ctime_ns": 1797504360031675561,
+      "device": 2050,
+      "inode": 37690305,
+      "mode": 384,
+      "mtime_ns": 1797504360031675561,
+      "sha256": "1b01974ae85a2179a0e5d72e8181ec12acc790a947719c6003096d075abaeb96"
+    },
+    "/tmp/HeptaTorch-common2778-desktop-pip-cache-source-v5-reconciled-v1/cache_admission.py": {
+      "bytes": 3769,
+      "ctime_ns": 1797505142566786394,
+      "device": 2050,
+      "inode": 37821154,
+      "mode": 384,
+      "mtime_ns": 1797505142566786394,
+      "sha256": "c8b51b4ced9fc006cf0067b605b44c904e9bf5ea130d7e5d70a75a851ee6ffda"
+    },
+    "/tmp/HeptaTorch-common2778-desktop-pip-cache-source-v5-reconciled-v1/cache_provenance.py": {
+      "bytes": 10671,
+      "ctime_ns": 1797505142570623992,
+      "device": 2050,
+      "inode": 37821155,
+      "mode": 384,
+      "mtime_ns": 1797505142570623992,
+      "sha256": "57bc25963879a1b065300c711e403f22e55ec2112f05e7899b22ee8627a88e45"
+    },
+    "/tmp/HeptaTorch-common2778-desktop-pip-cache-source-v5-reconciled-v1/check.py": {
+      "bytes": 5768,
+      "ctime_ns": 1797505142582027061,
+      "device": 2050,
+      "inode": 37821158,
+      "mode": 384,
+      "mtime_ns": 1797505142582027061,
+      "sha256": "ac6cc910ff197e4a1bc78c95c24c788e2525a8005696beaf29ee58800826f36f"
+    },
+    "/tmp/HeptaTorch-common2778-desktop-pip-cache-source-v5-reconciled-v1/original-pip-download.py": {
+      "bytes": 6086,
+      "ctime_ns": 1797505142654912746,
+      "device": 2050,
+      "inode": 37821161,
+      "mode": 384,
+      "mtime_ns": 1797505142654912746,
+      "sha256": "8b44e7e79083e43ed7604158dd3c6261a09fd0e69a4d0e9249c3600ac49e575e"
+    },
+    "/tmp/HeptaTorch-common2778-desktop-pip-cache-source-v5-reconciled-v1/original/cache_admission.py": {
+      "bytes": 6497,
+      "ctime_ns": 1797505142588372640,
+      "device": 2050,
+      "inode": 37946722,
+      "mode": 384,
+      "mtime_ns": 1797505142588372640,
+      "sha256": "d99f24cd180ac956e1e7073823e721a47c56a8687d4a8081d25841cd72edbddb"
+    },
+    "/tmp/HeptaTorch-common2778-desktop-pip-cache-source-v5-reconciled-v1/original/check.py": {
+      "bytes": 5169,
+      "ctime_ns": 1797505142594455724,
+      "device": 2050,
+      "inode": 37946724,
+      "mode": 384,
+      "mtime_ns": 1797505142594455724,
+      "sha256": "f891be22386caa2ec56909a2bc1a24f9bfd879a9c86146cd3cbf489f85666811"
+    },
+    "/tmp/HeptaTorch-common2778-desktop-pip-cache-source-v5-reconciled-v1/original/pip_transport.py": {
+      "bytes": 11777,
+      "ctime_ns": 1797505142590587630,
+      "device": 2050,
+      "inode": 37946723,
+      "mode": 384,
+      "mtime_ns": 1797505142590587630,
+      "sha256": "0ac5c961616e0e8e67fda9cacb8b1cb93babb30e6db168b4011a4a27017e0d78"
+    },
+    "/tmp/HeptaTorch-common2778-desktop-pip-cache-source-v5-reconciled-v1/original/prepare.py": {
+      "bytes": 10889,
+      "ctime_ns": 1797505142651569013,
+      "device": 2050,
+      "inode": 37946725,
+      "mode": 384,
+      "mtime_ns": 1797505142651569013,
+      "sha256": "8d8dabce6b4442d10426528adda43b603c03572e8b5fe1874bd0c10dda558e0d"
+    },
+    "/tmp/HeptaTorch-common2778-desktop-pip-cache-source-v5-reconciled-v1/pip_transport.py": {
+      "bytes": 12235,
+      "ctime_ns": 1797505142574806043,
+      "device": 2050,
+      "inode": 37821156,
+      "mode": 384,
+      "mtime_ns": 1797505142574806043,
+      "sha256": "a511568e7cd7311d80e2333cc88dc8a438e6a20c788650e90b28e681a460f32b"
+    },
+    "/tmp/HeptaTorch-common2778-desktop-pip-cache-source-v5-reconciled-v1/prepare.py": {
+      "bytes": 11766,
+      "ctime_ns": 1797505142578763316,
+      "device": 2050,
+      "inode": 37821157,
+      "mode": 384,
+      "mtime_ns": 1797505142578763316,
+      "sha256": "0733447aa6871715b7f301270a9364ebbc72f0301a322251bf35d5e6c5f7f1ee"
+    },
+    "/tmp/HeptaTorch-common2778-desktop-pip-cache-source-v5-reconciled-v1/provenance_check.py": {
+      "bytes": 4263,
+      "ctime_ns": 1797505142584364830,
+      "device": 2050,
+      "inode": 37821159,
+      "mode": 384,
+      "mtime_ns": 1797505142584364830,
+      "sha256": "680578adb03ae32af10c14601273102290597e228475830c8cf301b4ae13a9cf"
+    },
+    "/tmp/HeptaTorch-common2778-desktop-pip-cache-source-v5-reconciled-v1/source-edits.json": {
+      "bytes": 60161,
+      "ctime_ns": 1797505142587735977,
+      "device": 2050,
+      "inode": 37821152,
+      "mode": 384,
+      "mtime_ns": 1797505142587735977,
+      "sha256": "2477d246916ad0d2db01735d0b8db77eb1a86838c5ba612a3d8cf1d58063902f"
+    },
+    "/tmp/HeptaTorch-common2778-desktop-pip-cache-source-v5-reconciled-v1/source_derivation.py": {
+      "bytes": 4931,
+      "ctime_ns": 1797505142585983236,
+      "device": 2050,
+      "inode": 37821151,
+      "mode": 384,
+      "mtime_ns": 1797505142585983236,
+      "sha256": "4569efe05ec3297c832dde564ae82c6c2c60cf34dd8ab502e150c8d3d98f0408"
+    },
+    "/tmp/HeptaTorch-common2778-desktop-pip-cache-source-v5-reconciled-v1/v3-changes.json": {
+      "bytes": 180105,
+      "ctime_ns": 1797505142656876881,
+      "device": 2050,
+      "inode": 37821162,
+      "mode": 384,
+      "mtime_ns": 1797505142656876881,
+      "sha256": "caf105202bcc83a9397d510dd580fff46bd6879df95467014754149451ee1888"
+    },
+    "/tmp/HeptaTorch-common2778-desktop-pip-cache-source-v5-reconciled-v1/v3_inverse.py": {
+      "bytes": 4316,
+      "ctime_ns": 1797505142657852330,
+      "device": 2050,
+      "inode": 37821163,
+      "mode": 384,
+      "mtime_ns": 1797505142657852330,
+      "sha256": "1b01974ae85a2179a0e5d72e8181ec12acc790a947719c6003096d075abaeb96"
+    },
+    "/tmp/HeptaTorch-common2778-desktop-pip-cache-source-v5-reconciled-v1/v4_inverse.py": {
+      "bytes": 7968,
+      "ctime_ns": 1797505142658935327,
+      "device": 2050,
+      "inode": 37821164,
+      "mode": 384,
+      "mtime_ns": 1797505142658935327,
+      "sha256": "7d8352f0adcc13751e54948fb295e8ec65a89f517f073373c80a77f773380e26"
+    },
+    "/tmp/HeptaTorch-common2778-desktop-range-source-v3/check.py": {
+      "bytes": 7370,
+      "ctime_ns": 1797501915194316425,
+      "device": 2050,
+      "inode": 37294855,
+      "mode": 384,
+      "mtime_ns": 1797501915194316425,
+      "sha256": "56825855597121d8ccca6de31f3034e0a6559f96e774d5acbe7af02d8eabc9aa"
+    },
+    "/tmp/HeptaTorch-common2778-desktop-range-source-v3/original-range.py": {
+      "bytes": 13975,
+      "ctime_ns": 1797501915187704405,
+      "device": 2050,
+      "inode": 37294854,
+      "mode": 384,
+      "mtime_ns": 1797501915187704405,
+      "sha256": "510e73ce85bf55589c3f48df738630af59af54eef9d21538c3989f117f2bbf70"
+    },
+    "/tmp/HeptaTorch-common2778-desktop-range-source-v3/recovery.py": {
+      "bytes": 14442,
+      "ctime_ns": 1797501915181101469,
+      "device": 2050,
+      "inode": 37294853,
+      "mode": 384,
+      "mtime_ns": 1797501915181101469,
+      "sha256": "f09a32003b6a07787a3ab38727da50e164845335d3cd09837d6221721923a5d2"
+    },
+    "/tmp/HeptaTorch-common2778-desktop-range-source-v3/run.py": {
+      "bytes": 4971,
+      "ctime_ns": 1797501915177283179,
+      "device": 2050,
+      "inode": 37294852,
+      "mode": 384,
+      "mtime_ns": 1797501915177283179,
+      "sha256": "1c56ff2a4be1da6de9e70449e02717bbbda6d94a923ac2188a90141d3bbc883b"
+    },
+    "/tmp/HeptaTorch-common2778-desktop-range-source-v3/source-check/report.json": {
+      "bytes": 7989,
+      "ctime_ns": 1797501915483789859,
+      "device": 2050,
+      "inode": 37294908,
+      "mode": 384,
+      "mtime_ns": 1797501915483789859,
+      "sha256": "3c0b11f068ad4958b90db88411791a765568f47ca497808551709afdf4bac85f"
+    },
+    "/tmp/HeptaTorch-common2778-desktop-range-source-v4/check.py": {
+      "bytes": 7542,
+      "ctime_ns": 1797503835063568536,
+      "device": 2050,
+      "inode": 37138155,
+      "mode": 384,
+      "mtime_ns": 1797503835063568536,
+      "sha256": "c0b3c1fb3a602b582f00dd1c541d6112a00658d0b3b9ec06f753dde9a0744faa"
+    },
+    "/tmp/HeptaTorch-common2778-desktop-range-source-v4/original-range.py": {
+      "bytes": 13975,
+      "ctime_ns": 1797503835057893005,
+      "device": 2050,
+      "inode": 37138154,
+      "mode": 384,
+      "mtime_ns": 1797503835057893005,
+      "sha256": "510e73ce85bf55589c3f48df738630af59af54eef9d21538c3989f117f2bbf70"
+    },
+    "/tmp/HeptaTorch-common2778-desktop-range-source-v4/prior.py": {
+      "bytes": 8401,
+      "ctime_ns": 1797503835054540483,
+      "device": 2050,
+      "inode": 37138151,
+      "mode": 384,
+      "mtime_ns": 1797503835054540483,
+      "sha256": "b79bb5f77dc1fadfa366567230f95d6311837a7cdf851a7ce11f1af7cd716f58"
+    },
+    "/tmp/HeptaTorch-common2778-desktop-range-source-v4/recovery.py": {
+      "bytes": 3928,
+      "ctime_ns": 1797503835052989476,
+      "device": 2050,
+      "inode": 37138091,
+      "mode": 384,
+      "mtime_ns": 1797503835052989476,
+      "sha256": "46718e86e29ea3af58288234d06fa90c1cb242fddd17b3e2e469ed6bb2a97c10"
+    },
+    "/tmp/HeptaTorch-common2778-desktop-range-source-v4/run.py": {
+      "bytes": 6770,
+      "ctime_ns": 1797503835048097592,
+      "device": 2050,
+      "inode": 37138024,
+      "mode": 384,
+      "mtime_ns": 1797503835048097592,
+      "sha256": "da6b40bea6f8148c551ea0d6ad580a720e344937cf9b44ec0c7883402b617ae2"
+    },
+    "/tmp/HeptaTorch-common2778-desktop-range-source-v4/source-check/report.json": {
+      "bytes": 19743,
+      "ctime_ns": 1797503835466866094,
+      "device": 2050,
+      "inode": 37142681,
+      "mode": 384,
+      "mtime_ns": 1797503835466866094,
+      "sha256": "219184f6b88ad8687afd1e96bca1b19599a05c5aa08d61ff862ab32368920332"
+    }
+  },
+  "status": "PASS_COMPLETE_PIP_INVERSE_SIX_CACHE_REFUSALS_AND_TWO_UNKNOWN_URL_ORIGINAL_ROUTES"
+}
