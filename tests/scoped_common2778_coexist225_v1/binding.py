@@ -17,19 +17,19 @@ COLD = "tools/current_runtime/common2817_cold_v1/"
 COLD_INPUTS = {
     "tools/current_runtime/common2817_cold_v1/source-contract.json": {
         "bytes": 50605,
-        "sha256": "60376d58d0fe38c5ab384644581a8fa094a375605695b1ad7f0d84b33d52992b"
+        "sha256": "7fa7584e592b272a6ff714a55eba89f1314284e9412a42d1a418df24df2482e1"
     },
     "tools/current_runtime/common2817_cold_v1/source-edits.json": {
         "bytes": 193700,
-        "sha256": "16fca84021924d30102b709d4e044188b6f941e41654e049f751a6773af687ae"
+        "sha256": "a5592a211577ba4a1972711f767a9e2888f18c804f8d193c56ba6b37ce482902"
     },
     ".github/workflows/hia-common2817-double-cold.yml": {
         "bytes": 27627,
-        "sha256": "ab40827f754741af431cdff09f653544bd13f0405e66f2b6ff9eda709dbbf8c4"
+        "sha256": "315980900ae9cf81292229d97323dfe0d8e2f95e2606af98c3afebbf83989319"
     },
     "tools/current_runtime/common2817_cold_v1/workflow-edits.json": {
         "bytes": 129873,
-        "sha256": "ccba09009488d3e841b7faccf62a86198214d83e27bf802497b1a44376cbcb8d"
+        "sha256": "7356f8a2d4197c4246140b478a380301964158a805100956dbd98ab2c17c696d"
     },
     "tools/current_runtime/common2817_cold_v1/cold.py": {
         "bytes": 42185,

@@ -236,11 +236,11 @@ PINS = {
     },
     "tools/current_runtime/scoped_common2778_coexist225_v1/compose.py": {
         "bytes": 49216,
-        "sha256": "9c8a5da8a7028416942da093bb057ab0b81c7364f4859f0bf61b1072e965491a"
+        "sha256": "c9af34e3ed4ddba93704f1d35cc44196c084485699646b736e3f01b3a829b2cb"
     },
     "tools/current_runtime/scoped_common2778_coexist225_v1/constructor-edits.json": {
         "bytes": 138493,
-        "sha256": "132dd10a01920e71b962f8d4dbb36312051e53d096527311e96babc70e136298"
+        "sha256": "fbe042cbc0ecfed7c0f5f5ded7f76f4ea0ee32b59051889ecd70ce83d4dd523b"
     },
     "tools/current_runtime/scoped_common2778_coexist225_v1/contract.json": {
         "bytes": 6965,
@@ -271,8 +271,8 @@ PINS = {
         "sha256": "21f3afae693aafae0523bc4f05dd2483adf2c0c16c82517462c8d3d397d95b03"
     },
     "tools/current_runtime/scoped_common2778_coexist225_v1/source-edits.json": {
-        "bytes": 1210758,
-        "sha256": "c605bf6226e9c19fa042981b86d948721e6c6eacff529ef7ef58ce91b4187ad9"
+        "bytes": 1210759,
+        "sha256": "117f885c61695e082c8a8b8e39fb7ab0fa6f2b551c481b14008e671ee69c9e17"
     },
     "tools/current_runtime/scoped_common2778_coexist225_v1/source-model-state.json": {
         "bytes": 4903230,

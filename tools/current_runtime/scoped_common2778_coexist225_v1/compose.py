@@ -20,8 +20,8 @@ DONOR2492 = {"bytes":7757912,"sha256":"af6ddda6f3773eb80327f56ac06f56ff83d754f3b
 CANDIDATE = {"bytes":9213149,"sha256":"fa36c63961c39fb0937fbf7036363b45348ba9da2e05624468201eb9dce74cc9"}
 LOCAL_INPUTS = {
     "source-edits.json": {
-        "bytes": 1210758,
-        "sha256": "c605bf6226e9c19fa042981b86d948721e6c6eacff529ef7ef58ce91b4187ad9"
+        "bytes": 1210759,
+        "sha256": "117f885c61695e082c8a8b8e39fb7ab0fa6f2b551c481b14008e671ee69c9e17"
     },
     "patches.hepta": {
         "bytes": 83416,
