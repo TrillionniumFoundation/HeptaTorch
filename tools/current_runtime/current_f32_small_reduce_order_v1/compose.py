@@ -10,6 +10,7 @@ import re
 import stat
 import sys
 import types
+import warnings
 
 HERE = Path(__file__).resolve().parent
 PARENT = {"bytes": 10443083, "sha256": "95ccc5bd6c428d155d4e8034ecb0a670a896078c14a435dc9d75ce1fde586188"}
@@ -64,9 +65,24 @@ def json_read(raw):
     return json.loads(raw, object_pairs_hook=unique_object, parse_constant=nonfinite)
 
 
+def code_field(value, name):
+    if name != "co_lnotab":
+        return getattr(value, name)
+    with warnings.catch_warnings(record=True) as observed:
+        warnings.simplefilter("always", DeprecationWarning)
+        result = getattr(value, name)
+    need(len(observed) == 1
+         and observed[0].category is DeprecationWarning
+         and type(observed[0].message) is DeprecationWarning
+         and str(observed[0].message) == "co_lnotab is deprecated, use co_lines instead."
+         and type(result) is bytes,
+         "one exact CPython3.12 co_lnotab warning and complete original bytes")
+    return result
+
+
 def code_value(value):
     if isinstance(value, types.CodeType):
-        return {"code": {name: code_value(getattr(value, name)) for name in CODE_FIELDS}}
+        return {"code": {name: code_value(code_field(value, name)) for name in CODE_FIELDS}}
     if type(value) is bytes:
         return {"bytes": value.hex()}
     if type(value) is tuple:
