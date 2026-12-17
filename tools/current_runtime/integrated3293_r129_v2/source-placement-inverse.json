@@ -1,0 +1,24 @@
+{
+  "schema": "heptatorch.integrated3293.source-placement-correction.r129.v2",
+  "original_composer_blob": "426d6f08eab6983599a3e8b0627103be96ea4fd8",
+  "edits": [
+    {
+      "offset": 1740,
+      "before": "def inverse_component(raw_parent,parent,raw_candidate,candidate):\n added,changed,removed=differences(parent,candidate);need(not removed,\"component removes no original function\")\n suffix=b\"\".join(candidate[n] for n in added);need(raw_candidate.endswith(suffix),\"complete original append order\")\n recovered=raw_candidate[:-len(suffix)] if suffix else raw_candidate\n for n in reversed(changed):recovered=replace(recovered,candidate[n],parent[n])\n need(recovered==raw_parent,\"all original component source bytes recovered\")\n return added,changed\n",
+      "after": "def whole_header(raw,bodies):\n at=raw.find(b\"fn \");need(at>=0,\"complete source header\")\n header=raw[:at];need(header+b\"\".join(bodies.values())==raw,\"entire source parsed without hidden bytes\")\n return header\ndef inverse_component(raw_parent,parent,raw_candidate,candidate):\n added,changed,removed=differences(parent,candidate);need(not removed,\"component removes no original function\")\n need(whole_header(raw_parent,parent)==whole_header(raw_candidate,candidate),\"all original component header bytes\")\n recovered=raw_candidate;placements=[]\n for n in reversed(added):\n  body=candidate[n];need(recovered.count(body)==1,\"one whole new function at its recorded position\")\n  at=recovered.index(body);reduced=recovered[:at]+recovered[at+len(body):]\n  need(reduced[:at]+body+reduced[at:]==recovered,\"entire function insertion inverse\")\n  placements.append((at,body));recovered=reduced\n for n in reversed(changed):recovered=replace(recovered,candidate[n],parent[n])\n need(recovered==raw_parent,\"all original component bytes and relative function order recovered\")\n forward=raw_parent\n for n in changed:forward=replace(forward,parent[n],candidate[n])\n for at,body in reversed(placements):forward=forward[:at]+body+forward[at:]\n need(forward==raw_candidate,\"entire candidate reconstructed with exact inserted-function positions\")\n return added,changed\n"
+    },
+    {
+      "offset": 11137,
+      "before": "source.r129.v1",
+      "after": "source.r129.v2"
+    },
+    {
+      "offset": 11607,
+      "before": "whole_component_inverses=True,",
+      "after": "whole_component_inverses=True,all_original_relative_function_order_preserved=True,complete_inserted_function_positions_verified=True,"
+    }
+  ],
+  "whole_original_inverse": true,
+  "original_failure_job": "1a2865210b3-774e-36cf",
+  "reason": "Common3227 inserts fill8 and partial3 before the existing five AVX2 tanh functions. Removing complete inserted functions preserves the exact original relative function order; adding them at the recorded positions reconstructs the entire candidate. No original function reordering is admitted."
+}
