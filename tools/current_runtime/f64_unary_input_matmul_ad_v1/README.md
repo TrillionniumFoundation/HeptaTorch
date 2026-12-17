@@ -95,3 +95,16 @@ python3 -I -S -B tools/current_runtime/linker_image16_v1/portable.py \
 
 The test commands and the distinction between successful equality and refusal
 rollback are documented in `tests/f64_unary_input_matmul_v1/README.md`.
+
+## Parallel source histories
+
+The top-level `compose.py` and `complete-delta.hepta` implement the 2,850-function
+successor described above. Its complete original source admission is preserved
+in [source-admission2850.json](../../../reports/f64_unary_input_matmul_v1/source-admission2850.json).
+The registered `typed_training2962` profile selects this top-level composer.
+
+A concurrently published `source/compose.py` describes a distinct 2,846-function
+source, SHA256 `7654b3317000efa70cb543ddb22d7bccce29790913794edd132b26bbd2eff252`.
+Its original `source-admission.json`, `paired-report.json` and `actual/` records
+remain at their existing paths. They describe that separate source history and
+are not the source identity selected by the 2,962-function profile.
