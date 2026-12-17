@@ -76,3 +76,4 @@ def load(original, source, output):
     module.__file__ = str(target)
     exec(compile(text, str(target), "exec", dont_inherit=True, optimize=0), module.__dict__)
     return module, proof
+
