@@ -1,0 +1,36 @@
+python -I -S -B - <<'PY'
+from pathlib import Path
+import hashlib,json,re,stat
+p=Path("/workspace/scratch/d5c0a953b5f8/typed-inplace-integration-v1/half-gradient-version-source-v1/aggregate.hepta")
+a=p.lstat();raw=p.read_bytes();b=p.lstat()
+assert stat.S_ISREG(a.st_mode) and not p.is_symlink()
+assert all(getattr(a,k)==getattr(b,k) for k in ("st_dev","st_ino","st_mode","st_size","st_mtime_ns","st_ctime_ns"))
+assert len(raw)==9757295 and hashlib.sha256(raw).hexdigest()=="48078592e676b9673b46dbb5f773282c3fd9733ff055933245b3ddfda840f462"
+rx=re.compile(rb"^fn ([A-Za-z_][A-Za-z_0-9]*)\([^\n]*\n[\s\S]*?^end\n",re.M)
+rows=list(rx.finditer(raw));fs={m[1].decode():m[0] for m in rows}
+assert len(rows)==len(fs)==len(re.findall(rb"^fn ",raw,re.M))==2990
+call=re.compile(rb'\{"function":"([A-Za-z_][A-Za-z_0-9]*)"\}')
+names={"unary","binary","f64inplacead_node_valid","f64inplacead_leaf_valid","f64ad_binding_valid","f64ad_geometry","f64ad_saved_valid","f64inplacead_saved_check"}
+missing=sorted(names-set(fs));names &= set(fs)
+direct={n for n,v in fs.items() if any(('{"function":"'+leaf+'"}').encode() in v for leaf in ("f64inplacead_leaf_valid","f64clone_leaf_valid"))}
+names.add("f64clone_leaf_valid")
+names|=direct
+paths={}
+for start in ("unary","binary"):
+ stack=[(start,[start])];seen=set();found=[]
+ while stack:
+  n,path=stack.pop()
+  if n in seen:continue
+  seen.add(n)
+  if n in direct:found.append(path)
+  for m in call.finditer(fs[n]):
+   target=m[1].decode()
+   if target in fs and (target.endswith("_"+start) or target==start):
+    stack.append((target,path+[target]))
+ paths[start]=found
+ for path in found:names.update(path)
+def pin(x):return {"bytes":len(x),"sha256":hashlib.sha256(x).hexdigest()}
+assert p.read_bytes()==raw
+out={"schema":"heptatorch.ad48.actual2990.f64-nonleaf-source-audit.v1","status":"PASS_COMPLETE_ACTUAL_SOURCE_EXTRACTION_ONLY","source_path":str(p),"source":pin(raw),"functions":len(fs),"actual_file_identity":{"device":a.st_dev,"inode":a.st_ino,"mode":stat.S_IMODE(a.st_mode),"mtime_ns":a.st_mtime_ns},"requested_names_absent_from_exact2990":missing,"direct_leaf_validator_callers":sorted(direct),"entry_wrapper_paths":paths,"complete_functions":{n:dict(body=fs[n].decode(),**pin(fs[n])) for n in sorted(names)},"whole_source_unchanged":True,"native_or_Torch_executed":False,"numerical_qualification_granted":False}
+print(json.dumps(out,sort_keys=True,indent=2))
+PY
