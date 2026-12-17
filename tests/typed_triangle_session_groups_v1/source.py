@@ -13,7 +13,7 @@ HERE=Path(__file__).resolve().parent
 ROOT=HERE.parents[1]
 _COMMON=ROOT/"tests/typed_view_coexistence_v1/common.py"
 _raw=_COMMON.read_bytes()
-if hashlib.sha256(_raw).hexdigest() != "119f446b9a10b30f269647567b4da1114f8aad3e8bbe36c73738e77d82ef99c0":
+if hashlib.sha256(_raw).hexdigest() != "9ac19b846549cf1aeee0e94d4fb37a2f37bc1c3bf2ed147b85c98e0dd90cec72":
     raise AssertionError("whole published complete runtime common source")
 _spec=importlib.util.spec_from_file_location("groups_complete_original_runtime_common",_COMMON)
 common=importlib.util.module_from_spec(_spec)
@@ -23,7 +23,7 @@ if _COMMON.read_bytes() != _raw:
 need=common.need
 identity=common.byte_identity
 admission=common.load(HERE/"native_admission.py","groups_complete_production2492_admission",
-    "09fb1d4530a0971da24337b821a6d63af961896a7bf62b6a0e6ecd0fd3deab1f")
+    "876dc84625c623989ceac37b1a4690fcbb815ca6b9224a1528149159cb4dc5fa")
 OLD_SOURCE=ROOT/"tests/typed_triangle_scoped_complete2487_v1/source.py"
 OLD_SOURCE_SHA="66f152b7c8e401f4ce64641576e02cb6ccf87e685286fc8813445ba419c77933"
 

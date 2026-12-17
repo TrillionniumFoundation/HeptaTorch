@@ -11,7 +11,7 @@ import traceback
 HERE=Path(__file__).resolve().parent
 ROOT=HERE.parents[1]
 _raw=(HERE/"common.py").read_bytes()
-if hashlib.sha256(_raw).hexdigest() != "119f446b9a10b30f269647567b4da1114f8aad3e8bbe36c73738e77d82ef99c0":
+if hashlib.sha256(_raw).hexdigest() != "9ac19b846549cf1aeee0e94d4fb37a2f37bc1c3bf2ed147b85c98e0dd90cec72":
     raise AssertionError("complete boundary orchestration common source")
 _spec=importlib.util.spec_from_file_location("coexist_full_boundary_common",HERE/"common.py")
 common=importlib.util.module_from_spec(_spec)

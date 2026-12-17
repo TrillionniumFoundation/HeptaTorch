@@ -208,12 +208,12 @@ PINS = {
         "sha256": "e3daaf191cdbee65ac0783f27b67be5159f6c49d235f8185b34628c3c8c792e4"
     },
     "tools/current_runtime/typed_view_coexistence_v1/compose.py": {
-        "bytes": 35561,
-        "sha256": "6e846b2ba9feb5be71ac904fb16d9cd8d0f89190a61f14717357d9ff6a342563"
+        "bytes": 35502,
+        "sha256": "1eab15ba33f4a30cc92b654d9aa233c7ec293c6a013c6a6a3c05e869fd05c949"
     },
     "tools/current_runtime/typed_view_coexistence_v1/source-edits.json": {
         "bytes": 2642090,
-        "sha256": "17a431240354a283faf4200f3798c11aa16ab7402e8e7c18bc75150fefec13b2"
+        "sha256": "2319b8f4b99217ec744ef72d0b89c34cf7b860f90e33d7601fdd650c140b7498"
     },
     "tools/current_runtime/typed_view_coexistence_v1/gateways.hepta": {
         "bytes": 20534,
@@ -224,8 +224,8 @@ PINS = {
         "sha256": "c490729a2c30ed52506b43395aea9a0166d770647453f798063a5e689bf2c6fc"
     },
     "tools/current_runtime/typed_view_coexistence_v1/constructor-edits.json": {
-        "bytes": 102727,
-        "sha256": "7f209dfb949cbb553ee01d9b747cd3df8f553454f4584f200ed8a6fffa34fcb8"
+        "bytes": 102665,
+        "sha256": "5b96013a6a866e06058d6f694c0ae22daa1e48b694e289bdf3675559beca228a"
     },
     "tools/current_runtime/typed_view_coexistence_v1/README.md": {
         "bytes": 6414,

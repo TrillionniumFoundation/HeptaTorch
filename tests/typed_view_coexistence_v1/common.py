@@ -19,13 +19,13 @@ def load(path,name,expected):
     need(Path(path).read_bytes() == raw, "whole physical module unchanged during import")
     return module
 
-ADMISSION=load(HERE / "admission.py","coexist_full_four_cold_admission","d00832ff49a28ab5ccb0cd2f1fea6aadcaa6f613a00d14c404f13d555c255973")
+ADMISSION=load(HERE / "admission.py","coexist_full_four_cold_admission","c24bf466031539deeaff4d6be40c85184a8de044061c2c871b21f9bf503419ca")
 PROGRAM_PATH=ROOT / "tests/typed_triangle_scoped_complete2487_v1/program.py"
 program=load(PROGRAM_PATH,"coexist_original_complete_typed3104_program",
     "e3e193791540fba96bd92612e5dff66f48a1b3fedb21b5f512e363e616d92ae5")
 cases=load(HERE / "cases.py","coexist_actual_activation_cases","56b8627446d6dc07badac602a3220dd14eacca1bbf0d256570aa769acccc33fb")
 companion=load(ROOT / "tools/current_runtime/typed_view_coexistence_v1/companion.py",
-    "coexist_whole_short_callers","133a253290803162ead42af2c8e62ab9f4e862c3499ff458fdf6cbbb3cd562c5")
+    "coexist_whole_short_callers","6071582626abbc88ad383ed6647c2ee3ee0d271f1830d1b90341c4ee7e6ccadb")
 canonical=program.canonical
 identity=program.admission.reference.identity
 byte_identity=ADMISSION.identity

@@ -17,8 +17,8 @@ common = importlib.util.module_from_spec(_spec)
 exec(compile(_raw, str(_path), "exec", dont_inherit=True, optimize=0), common.__dict__)
 need, identity = common.need, common.identity
 TOOL = ROOT / "tools/current_runtime/typed_view_coexistence_v1"
-BUILD_SHA = "a4525fea478009613267b91fce98e331ca26acc0285d7a0d409f6ea881a5f5e7"
-COMPOSE_SHA = "6e846b2ba9feb5be71ac904fb16d9cd8d0f89190a61f14717357d9ff6a342563"
+BUILD_SHA = "0ba672c90f302af81f2a45602ad7bdfe90512c125d159b73ba8985d3198db4f9"
+COMPOSE_SHA = "1eab15ba33f4a30cc92b654d9aa233c7ec293c6a013c6a6a3c05e869fd05c949"
 BUILDER = common.load(TOOL / "build.py", "leaf_actual_cold_builder", BUILD_SHA)
 COMPOSER = common.load(TOOL / "compose.py", "leaf_complete_source_constructor", COMPOSE_SHA)
 

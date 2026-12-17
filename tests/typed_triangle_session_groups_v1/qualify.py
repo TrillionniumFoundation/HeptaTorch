@@ -17,7 +17,7 @@ HERE = FIX_HERE.parent / "typed_triangle_scoped_complete2487_v1"
 ROOT = HERE.parents[1]
 _path = FIX_HERE / "native.py"
 _raw = _path.read_bytes()
-if hashlib.sha256(_raw).hexdigest() != "bffc65411dfc68c23907df06120291ac0726b52d222f49da2ebab2910a35dafc":
+if hashlib.sha256(_raw).hexdigest() != "2ab0b13ad12f783fbee9d5280a181251a69bc62b6976559b20d4bb3e5d0d3136":
     raise ValueError("whole current typed3104 native producer")
 _spec = importlib.util.spec_from_file_location("typed3104_complete_auxiliary_native", _path)
 core_native = importlib.util.module_from_spec(_spec)
@@ -29,7 +29,7 @@ admission, need = core_native.admission, program.need
 identity, canonical = core_native.identity, core_native.canonical
 s, native, storage = program.s, program.original, program.original_replay.cas
 groups = admission.load(FIX_HERE / "groups.py", "typed3104_whole_actual_session_group_join",
-    "c9a9912a2300a88432a50a534c042a97d75965f1143fa54731fcaa4a45670255")
+    "b88c721077d103e9ffe75ce440659a40226def52380782e7c506ce6279e44bc2")
 binding, restored_custody = groups.binding, groups.custody
 
 STATUSES = {
@@ -171,7 +171,7 @@ def main():
         binding.require_same_content(value["build"],build)
         need(value["status"] == STATUSES[name] and value["build"] == launch["build"],
              "each complete successful gate names the identical actual source, cold products and ELF")
-    launcher = admission.load(FIX_HERE / "launch.py", "typed3104_entire_corrected_actual_launch_plan", "d5f692c31ba964541a241a41dba32d6f56876984c604bbad3c3809939511ed25")
+    launcher = admission.load(FIX_HERE / "launch.py", "typed3104_entire_corrected_actual_launch_plan", "69be26cd618d1042240e2b8fcc68928b39cf32a36ef547e0c8b61b612763af66")
     source_fix = launcher.fix_source.bind(inputs)
     actual_launcher = program.predicates.assert_actual_module(launcher)
     actual_source_guard = program.predicates.assert_actual_module(launcher.fix_source)
@@ -278,7 +278,7 @@ def main():
                  readback["actual_predicates_before"] == readback["actual_predicates_after"],
              "every complete auxiliary numerical/physical result, exact real child and actual predicate")
         filename = family + ".py"
-        expected_sha = "75f06502ec481416a91e309d9a11937c399c18d50facc7323f742b68b67cd8e2" if family == "negative" else "13b602806d991229258002ea10878f692e85ce1f8ed7c6ad54f4e28dd9310e07"
+        expected_sha = "a265f3c5a99b18799592972cd66ce0beeecafd8c4199021e9057a24b70025f1c" if family == "negative" else "c547b5392d0fbd26b1a238e3abbb55cc789c83bb7ff277a99de2566d01ac828f"
         module = admission.load(FIX_HERE / filename, "typed3104_complete_final_" + family, expected_sha)
         current_census = (module.entry_census(module) if family == "negative" else
             dict(program=module.program.predicate_census(module.program),

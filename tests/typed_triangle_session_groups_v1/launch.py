@@ -15,7 +15,7 @@ ROOT = HERE.parents[1]
 BASE = HERE.parent / "typed_triangle_scoped_complete2487_v1"
 _PATH = HERE / "native_admission.py"
 _RAW = _PATH.read_bytes()
-if hashlib.sha256(_RAW).hexdigest() != "09fb1d4530a0971da24337b821a6d63af961896a7bf62b6a0e6ecd0fd3deab1f":
+if hashlib.sha256(_RAW).hexdigest() != "876dc84625c623989ceac37b1a4690fcbb815ca6b9224a1528149159cb4dc5fa":
     raise ValueError("whole typed2440 source and process admission")
 _SPEC = importlib.util.spec_from_file_location("typed3104_complete_supervision_admission", _PATH)
 admission = importlib.util.module_from_spec(_SPEC)

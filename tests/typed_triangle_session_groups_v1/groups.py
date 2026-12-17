@@ -22,13 +22,13 @@ if _path.read_bytes() != _raw:
     raise ValueError("whole original final predicates changed during import")
 program = original.program
 admission = original.admission.load(HERE / "native_admission.py",
-    "typed3104_join_complete_production2492_admission","09fb1d4530a0971da24337b821a6d63af961896a7bf62b6a0e6ecd0fd3deab1f")
+    "typed3104_join_complete_production2492_admission","876dc84625c623989ceac37b1a4690fcbb815ca6b9224a1528149159cb4dc5fa")
 need,identity,canonical = original.need,original.identity,original.canonical
 plan = admission.load(HERE / "plan.py","typed3104_join_complete_session_plan","4f48137f258cc08c47137109880f3771ef1515f7f7acaa47e51edc314b39ab83")
 binding = admission.load(HERE / "binding.py","typed3104_join_explicit_content_binding","7a6e53b1d1cbda64d55361b387200cf9cfe94b64cd7857ef8318bbf4f67aeafa")
 custody = admission.load(HERE / "custody.py","typed3104_join_whole_restored_private_custody","eec93ab5ec393f4f6e86158876189d2c5954da3b61837eb408a32d5ad590e19c")
-launcher = admission.load(HERE / "launch.py","typed3104_join_actual_group_launch","d5f692c31ba964541a241a41dba32d6f56876984c604bbad3c3809939511ed25")
-native_entry = admission.load(HERE / "native.py","typed3104_join_actual_group_native","bffc65411dfc68c23907df06120291ac0726b52d222f49da2ebab2910a35dafc")
+launcher = admission.load(HERE / "launch.py","typed3104_join_actual_group_launch","69be26cd618d1042240e2b8fcc68928b39cf32a36ef547e0c8b61b612763af66")
+native_entry = admission.load(HERE / "native.py","typed3104_join_actual_group_native","2ab0b13ad12f783fbee9d5280a181251a69bc62b6976559b20d4bb3e5d0d3136")
 GROUP_STATUSES = {
     "native":"PASS_COMPLETE_TYPED3104_NATIVE_SESSION_GROUP",
     "replay":"PASS_COMPLETE_TYPED3104_SESSION_GROUP_PHYSICAL_READBACK",

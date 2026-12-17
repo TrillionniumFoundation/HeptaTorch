@@ -11,7 +11,7 @@ import sys
 HERE=Path(__file__).resolve().parent
 ROOT=HERE.parents[1]
 _raw=(HERE/"common.py").read_bytes()
-if hashlib.sha256(_raw).hexdigest() != "119f446b9a10b30f269647567b4da1114f8aad3e8bbe36c73738e77d82ef99c0":
+if hashlib.sha256(_raw).hexdigest() != "9ac19b846549cf1aeee0e94d4fb37a2f37bc1c3bf2ed147b85c98e0dd90cec72":
     raise AssertionError("complete pure boundary common source")
 _spec=importlib.util.spec_from_file_location("coexist_pure_common",HERE/"common.py")
 common=importlib.util.module_from_spec(_spec)
@@ -82,7 +82,7 @@ def main():
     build=common.builds(parent,candidate,short)
     binaries=common.binaries(parent,candidate,short)
     native=common.load(HERE/"native.py","coexist_actual_native_entry",
-        "c47e9ec17718e2a39eae4dcb50a57b17ca0ab244ccceb4fa1e30a284cfa5f1a9")
+        "0bebd778c75d1702d5617d31939f4a6ff5cd64bfeb6b78ca03a88e2cd986b0ad")
     census=common.census(native)
     need(build == report["complete_build_before"] == report["complete_build_after"]
          and census == report["complete_predicates_before"] == report["complete_predicates_after"],

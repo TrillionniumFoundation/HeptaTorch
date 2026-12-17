@@ -11,7 +11,7 @@ import tempfile
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 HEADER = b"hia-asm.v1 hepta.hia.program.v8 heptatorch_runtime\n"
-LEDGER = {"bytes":2642090,"sha256":"17a431240354a283faf4200f3798c11aa16ab7402e8e7c18bc75150fefec13b2"}
+LEDGER = {"bytes":2642090,"sha256":"2319b8f4b99217ec744ef72d0b89c34cf7b860f90e33d7601fdd650c140b7498"}
 GATEWAYS = {"bytes":20534,"sha256":"75c027b3d22cfbf96ef8c48ae9f1dd010d6cbd25a2604b79d9b80030fefead1e"}
 PROTOCOL = {"bytes":142292,"sha256":"c490729a2c30ed52506b43395aea9a0166d770647453f798063a5e689bf2c6fc"}
 SUPPORT = {
@@ -419,7 +419,6 @@ def scope_graph(original,current,ledger,legacy,partitioner,inputs):
          "all2484 original non-target complete call sequences unchanged")
     rng = inputs[ROOT/"tools/current_runtime/integrated_is_set_to1317_v1/rng03.hepta"]
     external = set(partitioner.build.parse_source(rng,unit=True)["exports"])
-    external = {name.decode("ascii") for name in external}
     need(external == set(ledger["complete_external_exports"]) and len(external) == 9,
          "exactly the original RNG nine exported symbols, not private support definitions")
     pending,dependencies,used = list(GATEWAY_NAMES),set(),set()

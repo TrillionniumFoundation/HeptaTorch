@@ -17,7 +17,7 @@ import traceback
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 ADMISSION_PATH = ROOT / "tests/typed_view_coexistence_v1/admission.py"
-ADMISSION_SHA = "d00832ff49a28ab5ccb0cd2f1fea6aadcaa6f613a00d14c404f13d555c255973"
+ADMISSION_SHA = "c24bf466031539deeaff4d6be40c85184a8de044061c2c871b21f9bf503419ca"
 _raw = ADMISSION_PATH.read_bytes()
 if hashlib.sha256(_raw).hexdigest() != ADMISSION_SHA:
     raise AssertionError("whole explicit2492 four-cold admission")

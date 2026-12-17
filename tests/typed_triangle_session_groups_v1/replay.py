@@ -22,7 +22,7 @@ if _path.read_bytes() != _raw:
     raise ValueError("typed3104 complete program changed during import")
 need = program.need
 admission = program.admission.load(HERE / "native_admission.py",
-    "typed3104_complete_explicit2492_pure_admission","09fb1d4530a0971da24337b821a6d63af961896a7bf62b6a0e6ecd0fd3deab1f")
+    "typed3104_complete_explicit2492_pure_admission","876dc84625c623989ceac37b1a4690fcbb815ca6b9224a1528149159cb4dc5fa")
 activation = admission.load(ROOT / "tests/typed_view_coexistence_v1/cases.py",
     "typed3104_pure_actual_explicit225_activation","56b8627446d6dc07badac602a3220dd14eacca1bbf0d256570aa769acccc33fb")
 canonical, identity = program.canonical, admission.reference.identity
