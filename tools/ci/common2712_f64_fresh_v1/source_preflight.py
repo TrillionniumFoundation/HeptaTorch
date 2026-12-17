@@ -34,6 +34,9 @@ def main():
     adapter=load(ci.GATE/"adapter.py","f64_fresh_preflight_original_runner")
     admission=load(ci.GATE/"admission.py","f64_fresh_preflight_original_admission")
     runner_proof=adapter.derive()[1]
+    reference_reader=ci.reference_reader()
+    need(reference_reader.DERIVATION["whole_original_function_inverse"] is True,
+         "actual original reference-reader imports and whole function inverse")
     admission_proof=admission.derive()[1]
     need(runner_proof["whole_original_file_inverse"] is True,"complete original native and pure runner inverse")
     help_paths=[HERE/"run.py",ci.GATE/"run.py",ci.GATE/"check.py",

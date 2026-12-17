@@ -43,6 +43,31 @@ def gate_binding():
     return load(GATE / "binding.py", "f64_fresh_original_complete_gate_binding")
 
 
+def reference_reader():
+    """Load the entire original reader with its original package dependencies."""
+    prior_path = list(sys.path)
+    names = ("binding", "cases", "model", "reference_read")
+    absent = object()
+    prior = {name: sys.modules.get(name, absent) for name in names}
+    try:
+        for name in names:
+            sys.modules.pop(name, None)
+        sys.path.insert(0, str(REFERENCE))
+        value = load(REFERENCE / "reference_read.py", "f64_fresh_original_reference_complete_reader")
+        for name in ("binding", "cases", "model"):
+            module = sys.modules[name]
+            need(Path(module.__file__).resolve() == REFERENCE / (name + ".py"),
+                 "original reference package dependency: " + name)
+        return value
+    finally:
+        sys.path[:] = prior_path
+        for name in names:
+            if prior[name] is absent:
+                sys.modules.pop(name, None)
+            else:
+                sys.modules[name] = prior[name]
+
+
 def fixed_inputs():
     lock = json.loads((HERE / "input-lock.json").read_bytes())
     need(lock["schema"] == "heptatorch.common2712.f64-fresh-inputs.v1"
@@ -186,7 +211,7 @@ def check_results(output):
     source = json.loads((output / "complete2712-source-check/report.json").read_bytes())
     need(source["status"] == "PASS_WHOLE_SOURCE_INVERSES_AND_UNCHANGED_ORIGINAL_F64_MODEL_ONLY",
          "complete actual2712 source gate")
-    refread = load(REFERENCE / "reference_read.py", "f64_fresh_original_reference_complete_reader")
+    refread = reference_reader()
     rows, values, reference = refread.read_reference(output / "fresh-f64-reference")
     need(len(rows) == len(values) == 4, "all four actual fresh reference observations")
     summaries, reports, admission = {}, {}, None
@@ -221,6 +246,7 @@ def execute(output, lock, before, plan):
          "original fresh hosted8GiB disk/3GiB memory startup")
     need(not GENERATED.exists(), "fresh checkout has no old observed2711 native lock")
     (output / "temporary").mkdir()
+    (output / "requests").mkdir()
     (ROOT / "build").mkdir(exist_ok=True)
     captures = output / "coordinator-producers"
     for relative, pin in before.items():
