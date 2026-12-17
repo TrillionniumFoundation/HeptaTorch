@@ -1,0 +1,7 @@
+# General-rank maximum-element boundary population
+
+This independent planned population uses two dtypes and ranks 18/64, with 18 active axes and 262144 leaf elements in every case. Physical strides 2,3,4,8,...,131072 are injective: the exact address set is {0} union [2,262143] union {262145}. Both physical holes and the final key greater than the logical count are required. A 64-element direct view keeps the seed population bounded while preserving complete large-leaf gradients, their canonical output strides, physical input canaries, all three backwards, Versions, held copies, clear and complete Owner/release checks.
+
+The original general-rank4 fixture is recovered by a complete byte inverse. Only cases, the population description, status labels and the four-layout/dtype counter change. Reference and native supervisors keep complete fixed Python/wheel/loaded-member/source/cold binding, all original observation predicates and the 900-second inner limits. No production HIA is changed. The pure generic predicate may enumerate 21,523,360 half-space candidates on this geometry; actual time and Owner behavior must be measured under the original deadlines.
+
+These files are source-only until separate actual reference/native results are published. The in-progress original876 task is untouched. Its success cannot establish this new maximum-active-axis population, and this population cannot replace any of the original876 cases.

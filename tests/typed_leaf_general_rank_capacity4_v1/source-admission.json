@@ -1,0 +1,57 @@
+{
+  "status": "PASS_CAPACITY4_COMPLETE_OBSERVER_SOURCE_INVERSE_ONLY",
+  "source": {
+    "bytes": 26486,
+    "sha256": "664f6924fa782c7aaf1cd375cc33aab3a9485555adb5f9224584b23077d98707"
+  },
+  "basis": {
+    "bytes": 25562,
+    "sha256": "9ab92daea9084ec81ed4c8cf22eb58a2cc9c634ffc7f7fedf6c3af03187a7b7a"
+  },
+  "cases": 4,
+  "layout_dtype_pairs": 4,
+  "backward_calls": 12,
+  "complete_original_source_byte_inverse": true,
+  "original_numeric_version_physical_storage_owner_retained_release_assertions_changed": false,
+  "substitutions": [
+    {
+      "before": "def cases():\n    shape=[2,2,2,2,2,2];strides=[2,3,4,8,16,32];offset=1\n    addresses=[sum(i*s for i,s in zip(indices,strides))\n               for indices in itertools.product(*(range(n)for n in shape))]\n    need(len(addresses)==len(set(addresses))==64\n         and sorted(addresses)==[0]+list(range(2,64))+[65],\n         \"all six-axis addresses, both physical holes and key65 greater than count64\")\n    span=0;old_sufficient=True\n    for stride,size in sorted(zip(strides,shape)):\n        old_sufficient=old_sufficient and stride>span;span+=(size-1)*stride\n    need(not old_sufficient and sum(n>1 for n in shape)==6 and span==65,\n         \"six active axes require the new bounded general-rank mapping\")\n    rows=[]\n    for dtype in (5,6):\n        for route in (\"identity\",\"direct_view\"):\n            rows.append(dict(id=f\"d{dtype}-rank6-general-map-{route}\",dtype=dtype,\n                rank=6,shape=shape,base_strides=strides,leaf_offset=offset,\n                leaf_storage_elements=offset+span+4,view_shape=shape,view_strides=strides,offset=offset,\n                expected_gradient_strides=[32,16,8,4,2,1],route=route,layout_name=\"rank6-general-map\",\n                depth=2,hidden=False,clear=True,seed_layout=\"holes\"))\n    need(len(rows)==4 and len({r[\"id\"]for r in rows})==4,\n         \"two dtypes times two complete actual graph routes\")\n    return rows",
+      "after": "def cases():\n    active=18;count=1<<active;offset=1\n    active_shape=[2]*active\n    active_strides=[2,3]+[1<<i for i in range(2,active)]\n    addresses=[sum(i*s for i,s in zip(indices,active_strides))\n               for indices in itertools.product(*(range(n)for n in active_shape))]\n    need(len(addresses)==len(set(addresses))==count\n         and sorted(addresses)==[0]+list(range(2,count))+[count+1],\n         \"all262144 complete logical addresses; holes1/count and final physical key count+1\")\n    span=sum(active_strides)\n    need(span==count+1 and count==262144,\n         \"exact existing element limit, no enlarged runtime domain\")\n    old_span=0;old_sufficient=True\n    for stride,size in sorted(zip(active_strides,active_shape)):\n        old_sufficient=old_sufficient and stride>old_span;old_span+=(size-1)*stride\n    need(not old_sufficient,\"general injectivity route exercised by18 active axes\")\n    rows=[]\n    for dtype in (5,6):\n        for rank in (18,64):\n            leading=0 if rank==18 else 23\n            trailing=rank-leading-active\n            shape=[1]*leading+active_shape+[1]*trailing\n            strides=[1]*leading+active_strides+[1]*trailing\n            view_shape=[1]*leading+[2]*6+[1]*(active-6)+[1]*trailing\n            gradient=[];stride=1\n            for size in reversed(shape):gradient.insert(0,stride);stride*=size\n            need(len(shape)==len(strides)==len(gradient)==len(view_shape)==rank\n                 and math.prod(shape)==count and math.prod(view_shape)==64,\n                 \"same full large leaf; bounded complete64-element direct view\")\n            rows.append(dict(id=f\"d{dtype}-rank{rank}-active18-cap262144-direct_view\",\n                dtype=dtype,rank=rank,shape=shape,base_strides=strides,leaf_offset=offset,\n                leaf_storage_elements=offset+span+4,view_shape=view_shape,view_strides=strides,offset=offset,\n                expected_gradient_strides=gradient,route=\"direct_view\",\n                layout_name=f\"rank{rank}-active18-cap262144\",\n                depth=2,hidden=False,clear=True,seed_layout=\"holes\"))\n    need(len(rows)==4 and len({r[\"id\"]for r in rows})==4,\n         \"two dtypes times two ranks with all18 active axes at the original count cap\")\n    return rows",
+      "count": 1
+    },
+    {
+      "before": "Fresh pinned-Torch and complete native observations for six active axes in an injective typed leaf.",
+      "after": "Fresh pinned-Torch and complete native observations for18 active axes at the existing262144-element limit.",
+      "count": 1
+    },
+    {
+      "before": "GENERAL_RANK_LEAF4",
+      "after": "GENERAL_RANK_CAPACITY_LEAF4",
+      "count": 4
+    },
+    {
+      "before": "layout_dtype_pairs=2",
+      "after": "layout_dtype_pairs=4",
+      "count": 2
+    }
+  ],
+  "Torch_executed": false,
+  "native_executed": false,
+  "planned_domain": {
+    "dtypes": [
+      5,
+      6
+    ],
+    "ranks": [
+      18,
+      64
+    ],
+    "active_axes": 18,
+    "leaf_count": 262144,
+    "view_count": 64,
+    "leaf_storage_elements": 262150,
+    "existing_capacity_or_rank_limits_enlarged": false
+  },
+  "candidate_source_sha256": "b22d6d47de1fbf8118c0a528d2cca87d45c5653567a37aa227332754b99193e5",
+  "candidate_native_sha256": "0d39b98bde04c78ac156ab3a6e8d3a759eb45639618261b8ce1775911187029d"
+}
