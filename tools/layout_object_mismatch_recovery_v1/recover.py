@@ -314,7 +314,23 @@ def complete_archive(zip_path, contract, output):
 
 
 def canonical(value):
-    return json.dumps(value, sort_keys=True, separators=(",", ":"), allow_nan=False)
+    def json_value(current):
+        if type(current) is dict:
+            result = {}
+            for key, item in current.items():
+                need(type(key) in (str, int),
+                     "only original JSON string keys or exact integer recipe indices")
+                name = str(key) if type(key) is int else key
+                need(name not in result,
+                     "integer recipe keys map one-to-one to canonical decimal JSON names")
+                result[name] = json_value(item)
+            return result
+        if type(current) in (list, tuple):
+            return [json_value(item) for item in current]
+        need(type(current) in (type(None), bool, int, float, str),
+             "only complete original JSON values are compared")
+        return current
+    return json.dumps(json_value(value), sort_keys=True, separators=(",", ":"), allow_nan=False)
 
 
 def fixed_module(path, expected, name):
@@ -479,10 +495,35 @@ def object_rows(contract, output, archive_proof):
             need(all(fact[key] == row["source"][key] for key in ("bytes", "sha256")),
                  "both full original source identities were recorded before the failed comparison")
     replayed = comparison.compare(actual, candidate_rows, bindings, identities, paths, cases)
-    need(canonical(replayed) == canonical(saved) and replayed["mismatch_count"] > 0
+    write_json(output / "complete-saved-comparison.json", saved)
+    write_json(output / "complete-replayed-comparison.json", replayed)
+    saved_value, replayed_value = json.loads(canonical(saved)), json.loads(canonical(replayed))
+    replay_differences = differences(saved_value, replayed_value)
+    write_json(output / "complete-replay-differences.json", replay_differences)
+    print(json.dumps(dict(status="COMPLETE_SAVED_OBJECT_COMPARISON_REPLAY_CENSUS",
+        saved_mismatches=saved["mismatch_count"], replayed_mismatches=replayed["mismatch_count"],
+        complete_field_differences=len(replay_differences),
+        saved=identity((output / "complete-saved-comparison.json").read_bytes()),
+        replayed=identity((output / "complete-replayed-comparison.json").read_bytes())),
+        sort_keys=True, separators=(",", ":")), flush=True)
+    if replay_differences:
+        replay_raw = (json.dumps(dict(complete_saved=saved, complete_replayed=replayed,
+            complete_field_differences=replay_differences), sort_keys=True,
+            separators=(",", ":"), allow_nan=False)+"\n").encode("ascii")
+        (output / "complete-replay-difference-data.json").write_bytes(replay_raw)
+        packed = zlib.compress(replay_raw, level=9)
+        (output / "complete-replay-difference-data.zlib").write_bytes(packed)
+        encoded = base64.b64encode(packed).decode("ascii")
+        chunks = [encoded[at:at+12000] for at in range(0,len(encoded),12000)]
+        for index, value in enumerate(chunks):
+            print(json.dumps(dict(status="COMPLETE_LAYOUT_REPLAY_DIFFERENCE_DATA_CHUNK",
+                part=index, parts=len(chunks), encoding="base64-zlib",
+                complete_raw=identity(replay_raw), complete_compressed=identity(packed), data=value),
+                sort_keys=True, separators=(",", ":")), flush=True)
+    need(not replay_differences and canonical(replayed) == canonical(saved)
+         and replayed["mismatch_count"] > 0
          and replayed["mismatch_count"] == len(replayed["mismatches"]),
          "the entire unchanged comparison reproduces every original mismatch without filtering")
-    write_json(output / "complete-replayed-comparison.json", replayed)
     reference_by_index = {row["index"]:(i+1, reference_lines[i], row) for i,row in enumerate(reference_rows)}
     candidate_by_index = {row["index"]:(i+1, candidate_lines[i], row) for i,row in enumerate(candidate_rows)}
     full_rows, summaries = [], []
