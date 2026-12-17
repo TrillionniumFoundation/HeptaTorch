@@ -1,0 +1,58 @@
+fn rankn_i64_gcd_lcm_magnitude(value:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(value:u64)
+  sign:u64 = const() {"value":9223372036854775808}
+  zero:u64 = const() {"value":0}
+  negative:bool = compare.ge(value,sign)
+  negated:u64 = int.sub.wrap(zero,value)
+  magnitude:u64 = select(negative,negated,value)
+  ret(magnitude)
+end
+fn rankn_i64_gcd_lcm_gcd(left:u64,right:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(left:u64,right:u64)
+  left_absolute:u64 = call(left) {"function":"rankn_i64_gcd_lcm_magnitude"}
+  right_absolute:u64 = call(right) {"function":"rankn_i64_gcd_lcm_magnitude"}
+  jump loop(left_absolute,right_absolute)
+block loop(current_a:u64,current_b:u64)
+  zero:u64 = const() {"value":0}
+  finished:bool = compare.eq(current_a,zero)
+  branch finished done(current_b) remainder(current_a,current_b)
+block remainder(re_a:u64,re_b:u64)
+  magnitude_a:u64 = call(re_a) {"function":"rankn_i64_gcd_lcm_magnitude"}
+  magnitude_b:u64 = call(re_b) {"function":"rankn_i64_gcd_lcm_magnitude"}
+  remainder_magnitude:u64 = int.rem.checked(magnitude_b,magnitude_a)
+  sign:u64 = const() {"value":9223372036854775808}
+  re_zero:u64 = const() {"value":0}
+  dividend_negative:bool = compare.ge(re_b,sign)
+  negative_remainder:u64 = int.sub.wrap(re_zero,remainder_magnitude)
+  next_a:u64 = select(dividend_negative,negative_remainder,remainder_magnitude)
+  jump loop(next_a,re_a)
+block done(result:u64)
+  ret(result)
+end
+fn rankn_i64_gcd_lcm_combine(action:u64,left:u64,right:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(action:u64,left:u64,right:u64)
+  divisor:u64 = call(left,right) {"function":"rankn_i64_gcd_lcm_gcd"}
+  gcd_action:u64 = const() {"value":1}
+  select_gcd:bool = compare.eq(action,gcd_action)
+  branch select_gcd done(divisor) lcm(left,right,divisor)
+block lcm(lc_left:u64,lc_right:u64,lc_divisor:u64)
+  zero:u64 = const() {"value":0}
+  both_zero:bool = compare.eq(lc_divisor,zero)
+  branch both_zero done(zero) nonzero(lc_left,lc_right,lc_divisor)
+block nonzero(nz_left:u64,nz_right:u64,nz_divisor:u64)
+  left_magnitude:u64 = call(nz_left) {"function":"rankn_i64_gcd_lcm_magnitude"}
+  divisor_magnitude:u64 = call(nz_divisor) {"function":"rankn_i64_gcd_lcm_magnitude"}
+  quotient_magnitude:u64 = int.div.checked(left_magnitude,divisor_magnitude)
+  sign:u64 = const() {"value":9223372036854775808}
+  nz_zero:u64 = const() {"value":0}
+  left_sign:u64 = bit.and(nz_left,sign)
+  divisor_sign:u64 = bit.and(nz_divisor,sign)
+  quotient_negative:bool = compare.ne(left_sign,divisor_sign)
+  negative_quotient:u64 = int.sub.wrap(nz_zero,quotient_magnitude)
+  quotient:u64 = select(quotient_negative,negative_quotient,quotient_magnitude)
+  product:u64 = int.mul.wrap(quotient,nz_right)
+  absolute_product:u64 = call(product) {"function":"rankn_i64_gcd_lcm_magnitude"}
+  jump done(absolute_product)
+block done(result:u64)
+  ret(result)
+end

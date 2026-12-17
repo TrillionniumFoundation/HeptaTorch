@@ -1,0 +1,9 @@
+# Independent signed I64 gcd/lcm execution
+
+Run `python3.12 -I -S -B tools/ci/i64_gcd_lcm_v1/run.py --plan --output /absolute/fresh-evidence` to inspect the exact 16-stage plan, or replace `--plan` with `--execute` for real execution. The output must be a new sibling of the repository under its parent directory.
+
+The first nine stages are a verified whole-source derivation of the existing common2699 coordinator, provided by `common2711_clone_overlap_fresh_v1/prefix.py`: restore three complete capsules, download and completely read the fixed official wheel, compose the donor, and cold-build common2671/common2678/common2699. The next stages cold-build common2711 and signed common2719, create/install a fresh fixed oracle, capture actual focused Torch outputs, execute the native value/layout/Owner/lifetime/refusal/resource gate, and observe 40 isolated MIN boundary calls.
+
+The existing complete process supervisor retains every real stdout/stderr stream, status, timeout and owned descendant cleanup. All source producers and modes are captured before execution and checked afterward. Current source and ELF identities are observed from the cold2719 build and validated by the full original application reader. No historical unsigned build identity is reused as signed-candidate evidence.
+
+The workflow retains a compact summary artifact before packaging all evidence, including complete native products, Owner images, actual reference rows and the installed oracle. Retaining the installation does not claim that every installed file has passed the older full-installation reader; the focused oracle authenticates its three loaded core members. All failures remain failures, and SIGFPE has no numerical parity value. No prior historical numerical group or complete PyTorch rewrite is accepted by this focused workflow.
