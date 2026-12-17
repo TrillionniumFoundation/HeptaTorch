@@ -1,0 +1,126 @@
+{
+  "Torch_executed": false,
+  "added_leaf_physical_layout_and_storage_assertions": true,
+  "basis": {
+    "bytes": 26160,
+    "sha256": "c7df168c0b22b84ead1bca69c2a49ebfdfd2994a838ca32d190c8d73ca496c57"
+  },
+  "complete_original_source_inverse": true,
+  "derived": {
+    "bytes": 25674,
+    "sha256": "8428b695d0102fa3d44da06d8ce3ede1471b30a2a58223c531f402ff5f461f3a"
+  },
+  "native_executed": false,
+  "original_full_wire_Owner_Version_held_cleanup_assertions_preserved": true,
+  "original_support_files": {
+    "owner_client.py": {
+      "bytes": 9780,
+      "sha256": "dee3e4cb25ee1e5e06513e2f33478fbe274d9510ce2aaab9525815c72312946b"
+    },
+    "owner_memory.py": {
+      "bytes": 6156,
+      "sha256": "59ef9fee5d6cede4f5a42c3bba69fd017d80c208f7037fdd6b4e4933dc244547"
+    },
+    "protocol.py": {
+      "bytes": 4215,
+      "sha256": "7a30d7bca140e3a4cc9d63a3e6930b92d2ffd60ad4503895419d8a63e67c8bd9"
+    },
+    "reference_identity.py": {
+      "bytes": 5172,
+      "sha256": "cfcbc286fa7b06c5e0131d7c59422924bb7faa8412a47e845b9b6021108e71c4"
+    }
+  },
+  "status": "PASS_COMPLETE_ORIGINAL_OBSERVER_SOURCE_INVERSE_ONLY",
+  "substitutions": [
+    {
+      "after": "def cases():\n    raw=(HERE/\"source/derived-cases.json\").read_bytes()\n    need(pin(raw)[\"sha256\"]==\"3d7cb0fbc788f626347606886bbfa42c68e95611768099023aaa49a3c3805022\",\n         \"entire published six layout expectations\")\n    basis=json.loads(raw)[\"cases\"];rows=[]\n    need(len(basis)==6,\"four nonempty and two empty original geometries\")\n    for dtype in (5,6):\n        for original in basis:\n            for route in (\"identity\",\"direct_view\"):\n                view_shape=original[\"shape\"] if route==\"identity\" else original[\"view_shape\"]\n                view_strides=original[\"strides\"] if route==\"identity\" else original[\"view_strides\"]\n                offset=original[\"offset\"] if route==\"identity\" else original[\"view_offset\"]\n                rows.append(dict(id=f\"d{dtype}-{original['name']}-{route}\",dtype=dtype,\n                    rank=len(original[\"shape\"]),shape=original[\"shape\"],base_strides=original[\"strides\"],\n                    leaf_offset=original[\"offset\"],leaf_storage_elements=original[\"source_storage_minimum_elements\"],\n                    view_shape=view_shape,view_strides=view_strides,offset=offset,\n                    expected_gradient_strides=original[\"expected_grad_strides\"],\n                    route=route,layout_name=original[\"name\"],depth=2,hidden=False,clear=True,\n                    seed_layout=\"holes\"))\n    need(len(rows)==24 and len({r[\"id\"]for r in rows})==24,\"six geometries times two dtypes times two actual graph routes\")\n    return rows\n\ndef encode(case,value):\n    if case[\"dtype\"]==5:return struct.unpack(\"<H\",struct.pack(\"<e\",value))[0]\n    return struct.unpack(\"<I\",struct.pack(\"<f\",value))[0]>>16\n\ndef leaf_geometry(case):\n    physical=[0x3555]*case[\"leaf_storage_elements\"];seen=set()\n    for i,coordinates in enumerate(itertools.product(*(range(n)for n in case[\"shape\"]))):\n        at=case[\"leaf_offset\"]+sum(x*s for x,s in zip(coordinates,case[\"base_strides\"]))\n        need(0<=at<len(physical) and at not in seen,\"complete injective input leaf addresses\")\n        physical[at]=encode(case,[1,-2,3.5,0.25][i%4]);seen.add(at)\n    need(len(seen)==math.prod(case[\"shape\"]),\"all logical leaf elements placed exactly once\")\n    return dict(shape=case[\"shape\"],strides=case[\"base_strides\"],offset=case[\"leaf_offset\"],\n        physical_words=physical,physical_hex=struct.pack(\"<\"+\"H\"*len(physical),*physical).hex())\n\ndef seed_words(case,step):\n    count=math.prod(case[\"view_shape\"])\n    values=[i+1 if step==0 else ((i+1)/4)*(-1 if i%2 else 1) if step==1\n            else (i+1)/8 for i in range(count)]\n    return [encode(case,x)for x in values]\n\ndef seed_geometry(case,step):\n    strides=[];stride=1\n    for size in reversed(case[\"view_shape\"]):strides.insert(0,2*stride);stride*=max(size,1)\n    count=math.prod(case[\"view_shape\"]);offset=1 if count else 0\n    if count:\n        span=offset+sum((n-1)*s for n,s in zip(case[\"view_shape\"],strides))\n        physical=[0x3555]*(span+4)\n    else:physical=[]\n    seen=set()\n    for coordinates,word in zip(itertools.product(*(range(n)for n in case[\"view_shape\"])),seed_words(case,step)):\n        at=offset+sum(i*s for i,s in zip(coordinates,strides))\n        need(at not in seen and 0<=at<len(physical),\"complete injective physical seed addresses\")\n        seen.add(at);physical[at]=word\n    need(len(seen)==count,\"all logical seed words placed exactly once\")\n    return dict(shape=case[\"view_shape\"],strides=strides,offset=offset,physical_words=physical,\n        physical_hex=struct.pack(\"<\"+\"H\"*len(physical),*physical).hex())\n\n",
+      "before": "def geometry(dtype,rank,pattern,layout,suite):\n    patterns={\n        \"one_triple\":([3],[3,3],[1,1]),\n        \"two_holes\":([3,3],[2,3],[2,2]),\n        \"three_triple\":([2,3,5],[3,3],[1,1]),\n        \"separated_two\":([3,17],[3,4],[2,1]),\n    }\n    extents,positive_sizes,positive_strides=patterns[pattern]\n    if pattern==\"separated_two\":\n        axes=[0,rank-2];positive_axes=[1,rank-1]\n    else:\n        axes=[i*(rank-3)//max(1,len(extents)-1)for i in range(len(extents))]\n        positive_axes=[rank-2,rank-1]\n    need(len(axes)==len(set(axes)) and axes==sorted(axes)\n         and not set(axes).intersection(positive_axes),\n         \"distinct broadcast axes and disjoint two positive overlap axes\")\n    shape=[1]*rank\n    for axis,extent in zip(axes,extents):shape[axis]=extent\n    for axis,size in zip(positive_axes,positive_sizes):shape[axis]=size\n    count=math.prod(shape)\n    offset=1\n    base_count=max(count+3,offset+sum((n-1)*s for n,s in zip(positive_sizes,positive_strides))+4)\n    strides=[base_count+i for i in range(rank)]\n    for axis in axes:strides[axis]=0\n    for axis,stride in zip(positive_axes,positive_strides):strides[axis]=stride\n    addresses=[sum(i*s for i,s in zip(x,positive_strides))\n               for x in itertools.product(*(range(n)for n in positive_sizes))]\n    need(len(set(addresses))<len(addresses) and all(s>0 for s in positive_strides),\n         \"actual residual positive-stride overlap remains after every zero reduction\")\n    return dict(id=f\"d{dtype}-r{rank}-{pattern}-{layout}-{suite}\",\n        dtype=dtype,rank=rank,shape=[1]*(rank-1)+[base_count],\n        base_strides=[base_count]*(rank-1)+[1],view_shape=shape,view_strides=strides,\n        offset=offset,depth=3 if len(axes)>=2 else 1,hidden=len(axes)>=2,clear=True,\n        geometry=\"zero-axis-with-residual-positive-overlap\",zero_axes=axes,zero_extents=extents,\n        positive_axes=positive_axes,positive_sizes=positive_sizes,positive_strides=positive_strides,\n        axis=axes[0],extent=extents[0],suite=suite,prefix=1,tail=math.prod(positive_sizes),\n        seed_layout=layout,pattern=pattern)\n\ndef cases():\n    ranks={\"one_triple\":(3,4,64),\"two_holes\":(4,5,64),\n           \"three_triple\":(5,8,64),\"separated_two\":(4,5,64)}\n    rows=[geometry(dtype,rank,pattern,layout,suite)\n          for dtype in (5,6)for pattern,choices in ranks.items()for rank in choices\n          for layout in (\"holes\",\"offset_contiguous\")for suite in (\"finite\",\"special\")]\n    need(len(rows)==96 and len({row[\"id\"]for row in rows})==96,\n         \"complete 96 positive-overlap populations with one/two/three zero axes\")\n    need(all(len(row[\"shape\"])==len(row[\"view_shape\"])==row[\"rank\"]\n             and math.prod(row[\"view_shape\"])<=4096 for row in rows),\n         \"complete rank3/4/5/8/64 geometries and bounded logical domain\")\n    return rows\n\ndef seed_words(case,step):\n    half=case[\"dtype\"]==5\n    one=0x3c00 if half else 0x3f80\n    large=0x6800 if half else 0x4380\n    infinity=0x7c00 if half else 0x7f80\n    quiet=0x7e00 if half else 0x7fc0\n    payload_mask=0x1ff if half else 0x3f\n    axes=case[\"zero_axes\"];result=[]\n    for coordinates in itertools.product(*(range(n)for n in case[\"view_shape\"])):\n        x=[coordinates[i]for i in axes]\n        positive=[coordinates[i]for i in case[\"positive_axes\"]]\n        q=positive[0]*case[\"positive_sizes\"][1]+positive[1]\n        if case[\"suite\"]==\"finite\":\n            if step==0:\n                if len(x)==1:\n                    # At positive address two, ordered typed adds visit\n                    # large, one, -large. Rounding each add differs from\n                    # a flattened float32 scatter followed by one cast.\n                    target=large if q==2 else large|0x8000 if q==6 else one\n                    word=target if x[0]==0 else 0\n                elif q%3==0:\n                    # Complete each zero-axis reduction and cast before\n                    # the next reduction or residual overlap scatter.\n                    if any(x[1:-1]):word=0\n                    elif x[0]==0 and x[-1]==0:word=large\n                    elif x[0]==0 and x[-1]==1:word=one\n                    elif x[0]==1 and x[-1]==0:word=large|0x8000\n                    else:word=0\n                else:\n                    word=(one|(0x8000 if q%2 else 0))if not any(x)else 0\n            elif step==1:\n                word=0 if all(v==n-1 for v,n in zip(x,case[\"zero_extents\"]))and q%2 else 0x8000\n            else:\n                word=(1+q%3)|(0x8000 if (sum(x)+q)%3==1 else 0)\n        elif case[\"suite\"]==\"special\":\n            payload=1+((7*q+3*sum(x[:-1]))%(payload_mask-1))\n            if step==0:\n                if x[-1]==0:word=quiet|payload|(0x8000 if q%2 else 0)\n                elif x[-1]==1:word=quiet|((payload+1)&payload_mask)|(0x8000 if q%2==0 else 0)\n                else:word=0\n            elif step==1:\n                if x[-1]==0:word=infinity|(0x8000 if (x[0]+q)%2 else 0)\n                elif x[-1]==1:word=infinity|(0 if (x[0]+q)%2 else 0x8000)\n                else:word=0\n            else:\n                if x[-1]==0:word=infinity|payload\n                elif x[-1]==case[\"zero_extents\"][-1]-1:word=quiet|payload|0x8000\n                else:word=0\n        else:raise AssertionError(\"fixed independent zero-positive-overlap suite\")\n        result.append(word)\n    need(len(result)==math.prod(case[\"view_shape\"]),\"complete seed word population\")\n    return result\n\ndef seed_geometry(case,step):\n    strides=[];stride=1\n    for size in reversed(case[\"view_shape\"]):strides.insert(0,stride);stride*=size\n    layout=case[\"seed_layout\"]\n    if layout==\"holes\":strides=[2*s for s in strides];offset=1\n    elif layout==\"offset_contiguous\":offset=3\n    else:raise AssertionError(\"fixed seed layout\")\n    span=offset+sum((n-1)*s for n,s in zip(case[\"view_shape\"],strides))\n    physical=[0x3555]*(span+4);seen=set()\n    for coordinates,word in zip(itertools.product(*(range(n)for n in case[\"view_shape\"])),seed_words(case,step)):\n        at=offset+sum(i*s for i,s in zip(coordinates,strides))\n        need(at not in seen and 0<=at<len(physical),\"complete injective physical seed addresses\")\n        seen.add(at);physical[at]=word\n    need(len(seen)==math.prod(case[\"view_shape\"]),\"all logical seed words placed exactly once\")\n    return dict(shape=case[\"view_shape\"],strides=strides,offset=offset,physical_words=physical,\n                physical_hex=struct.pack(\"<\"+\"H\"*len(physical),*physical).hex())\n\n",
+      "count": 1
+    },
+    {
+      "after": "Fresh pinned-Torch and complete native observations for six typed leaf layouts.",
+      "before": "Finite fresh-Torch and native observations for scalar and inline direct views.",
+      "count": 1
+    },
+    {
+      "after": "    def value(tensor):\n        return None if tensor is None else dict(hex=raw(tensor),version=int(tensor._version))\n    def layout(tensor):\n        return dict(shape=list(tensor.shape),strides=list(tensor.stride()),\n            physical_offset=tensor.storage_offset(),full_storage_hex=bytes(tensor.untyped_storage()).hex())\n",
+      "before": "    def value(tensor):\n        return None if tensor is None else dict(hex=raw(tensor),version=int(tensor._version))\n",
+      "count": 1
+    },
+    {
+      "after": "        leaf_spec=leaf_geometry(case)\n        backing=torch.tensor(leaf_spec[\"physical_words\"],dtype=torch.uint16).view(dtype)\n        leaf=torch.as_strided(backing,case[\"shape\"],case[\"base_strides\"],case[\"leaf_offset\"]).detach().requires_grad_()\n        need(leaf.is_leaf and list(leaf.stride())==case[\"base_strides\"] and leaf.storage_offset()==case[\"leaf_offset\"],\n             \"actual detached strided leaf and complete offset\")\n        view=leaf if case[\"route\"]==\"identity\" else torch.as_strided(leaf,case[\"view_shape\"],case[\"view_strides\"],case[\"offset\"])\n",
+      "before": "        leaf=torch.tensor([[1,-2,3.5,0.25][i%4] for i in range(count)],dtype=dtype).reshape(case[\"shape\"]).clone().requires_grad_()\n        view=torch.as_strided(leaf,case[\"view_shape\"],case[\"view_strides\"],case[\"offset\"])\n",
+      "count": 1
+    },
+    {
+      "after": "                 view=raw(view),clones=[raw(x) for x in clones],steps=[],seed_specs=seed_specs,leaf_spec=leaf_spec)",
+      "before": "                 view=raw(view),clones=[raw(x) for x in clones],steps=[],seed_specs=seed_specs)",
+      "count": 1
+    },
+    {
+      "after": "                      held=[value(x) for x in held],leaf_layout=layout(leaf.grad))\n            need(step[\"leaf_layout\"][\"shape\"]==case[\"shape\"] and step[\"leaf_layout\"][\"strides\"]==case[\"expected_gradient_strides\"]\n                 and step[\"leaf_layout\"][\"physical_offset\"]==0\n                 and len(bytes.fromhex(step[\"leaf_layout\"][\"full_storage_hex\"]))==2*count,\n                 \"actual Torch leaf gradient layout and exact fresh storage extent\")",
+      "before": "                      held=[value(x) for x in held])",
+      "count": 1
+    },
+    {
+      "after": "        row[\"held_final\"]=[value(x) for x in held]\n        need(bytes(backing.untyped_storage()).hex()==leaf_spec[\"physical_hex\"],\"all original physical leaf bytes including holes unchanged\")\n        rows.append(row)",
+      "before": "        row[\"held_final\"]=[value(x) for x in held]\n        rows.append(row)",
+      "count": 1
+    },
+    {
+      "after": "PASS_FRESH_PINNED_LOADED_TORCH_TYPED_LEAF_LAYOUT24_REFERENCE",
+      "before": "PASS_FRESH_PINNED_LOADED_TORCH_ZERO_POSITIVE_OVERLAP96_REFERENCE",
+      "count": 2
+    },
+    {
+      "after": "source=pin(Path(__file__).read_bytes()),rows=rows,cases=24,layout_dtype_pairs=12,backward_calls=72,",
+      "before": "source=pin(Path(__file__).read_bytes()),rows=rows,cases=96,backward_calls=288,",
+      "count": 1
+    },
+    {
+      "after": "            leaf_spec=expected[\"leaf_spec\"]\n            need(leaf_spec==leaf_geometry(case),\"entire fixed physical leaf geometry\")\n            leaf=create(case[\"shape\"],case[\"base_strides\"],leaf_spec[\"physical_hex\"],\"leaf\",case[\"leaf_offset\"])\n            original_leaf=read_value(leaf)\n            need(original_leaf[\"hex\"]==expected[\"leaf\"] and original_leaf[\"shape\"]==case[\"shape\"]\n                 and original_leaf[\"strides\"]==case[\"base_strides\"] and original_leaf[\"physical_offset\"]==case[\"leaf_offset\"]\n                 and original_leaf[\"full_storage_hex\"]==leaf_spec[\"physical_hex\"],\"all initial physical leaf bytes and layout\")",
+      "before": "            leaf=create(case[\"shape\"],case[\"base_strides\"],expected[\"leaf\"],\"leaf\")",
+      "count": 1
+    },
+    {
+      "after": "            if case[\"route\"]==\"identity\":\n                view=None;current=leaf\n                need(read_value(current)[\"hex\"]==expected[\"view\"],\"actual identity clone input values\")\n            else:\n                geo=raw_geometry(case[\"dtype\"],case[\"view_shape\"],case[\"view_strides\"],\n                                 case[\"offset\"],case[\"leaf_storage_elements\"])\n                view=call((211,1,1,leaf,wire.Payload(geo),len(geo),0,0),\"direct-view\")[\"value\"]\n                need(read_value(view)[\"hex\"]==expected[\"view\"],\"actual direct-view values\")\n                current=view\n",
+      "before": "            geo=raw_geometry(case[\"dtype\"],case[\"view_shape\"],case[\"view_strides\"],\n                             case[\"offset\"],math.prod(case[\"shape\"]))\n            view=call((211,1,1,leaf,wire.Payload(geo),len(geo),0,0),\"direct-view\")[\"value\"]\n            need(read_value(view)[\"hex\"]==expected[\"view\"],\"actual direct-view values\")\n            current=view\n",
+      "count": 1
+    },
+    {
+      "after": "                    observed.append(actual)\n                need({k:observed[0][k] for k in (\"shape\",\"strides\",\"physical_offset\",\"full_storage_hex\")}==step[\"leaf_layout\"],\n                     (\"complete actual leaf gradient physical layout\",case[\"id\"],i,step[\"leaf_layout\"],observed[0]))\n                held_values=",
+      "before": "                    observed.append(actual)\n                held_values=",
+      "count": 1
+    },
+    {
+      "after": "            final_leaf=read_value(leaf)\n            need(all(final_leaf[k]==original_leaf[k]for k in (\"hex\",\"shape\",\"strides\",\"physical_offset\",\"full_storage_hex\")),\n                 \"all leaf bytes including holes and original layout survive all backwards\")\n            for i,token in enumerate(reversed(held)):\n",
+      "before": "            for i,token in enumerate(reversed(held)):\n",
+      "count": 1
+    },
+    {
+      "after": "            if view is not None and not case[\"hidden\"]:call((211,1,4,view,0,0,0,0),\"release-view\")",
+      "before": "            if not case[\"hidden\"]:call((211,1,4,view,0,0,0,0),\"release-view\")",
+      "count": 1
+    },
+    {
+      "after": "PASS_TYPED_LEAF_LAYOUT24_NATIVE_LIFECYCLE",
+      "before": "PASS_FINITE_ZERO_POSITIVE_OVERLAP96_NATIVE_STRESS",
+      "count": 1
+    },
+    {
+      "after": "FAIL_TYPED_LEAF_LAYOUT24_NATIVE_LIFECYCLE",
+      "before": "FAIL_FINITE_ZERO_POSITIVE_OVERLAP96_NATIVE_STRESS",
+      "count": 1
+    },
+    {
+      "after": "len(results)==24",
+      "before": "len(results)==96",
+      "count": 2
+    },
+    {
+      "after": "cases=len(results),planned_cases=24,layout_dtype_pairs=12,",
+      "before": "cases=len(results),planned_cases=96,",
+      "count": 1
+    }
+  ]
+}
