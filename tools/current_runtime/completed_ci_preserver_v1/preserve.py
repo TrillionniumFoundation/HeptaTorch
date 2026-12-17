@@ -130,8 +130,80 @@ def safe_name(name):
          and '..' not in relative.parts and '\\' not in name, 'safe original artifact member')
     return relative
 
+
+def validate_paired2743(plan, archive, lookup):
+    report_raw = archive.read('new2743/report.json')
+    report = json.loads(report_raw)
+    need(report['status'] == 'PASS_TYPED_CLONE_OF_VIEW2743_SOURCE_AND_PAIRED_COLD_ONLY'
+         and report['functions'] == 2743 and report['parent_functions'] == 2732
+         and report['native_units'] == 53 and report['native_processes'] == 108
+         and report['products_each'] == 166 and report['whole_parent_inverse']
+         and report['unchanged_parent_functions'] == 2724,
+         'entire actual paired2743 CI result')
+    need(report['source'] == plan['source'] and report['native'] == plan['native'],
+         'exact new whole HIA and native image')
+    need(not report['native_application_executed'] and not report['Torch_executed']
+         and not report['tensor_runtime_qualified'] and not report['default_image_promoted'],
+         'retain original build-only execution scope')
+    manifest_raw = archive.read('parent2732/capsule-manifest.json')
+    need(pin(manifest_raw) == plan['capsule_manifest'], 'whole fixed parent capsule manifest')
+    manifest = json.loads(manifest_raw)
+    need(len(manifest['members']) == 244, 'entire parent input population')
+    for name, wanted in manifest['members'].items():
+        actual = lookup['parent2732/' + name]
+        need({k: actual[k] for k in ('bytes', 'sha256')} ==
+             {k: wanted[k] for k in ('bytes', 'sha256')}, 'every whole original2732 input')
+    paired_raw = archive.read('new2743/paired/report.json')
+    source_raw = archive.read('new2743/paired/composed/source-admission.json')
+    need(pin(paired_raw) == report['complete_paired_report']
+         and pin(source_raw) == report['complete_source_admission'],
+         'entire original paired and source report joins')
+    paired, source = json.loads(paired_raw), json.loads(source_raw)
+    need(paired['status'] == 'PASS_TYPED_CLONE_OF_VIEW2743_PAIRED_COLD_BUILD_ONLY'
+         and paired['complete_products_identical'] and paired['all_inputs_unchanged'],
+         'entire actual paired result')
+    need(source['status'] == 'PASS_COMPLETE_SOURCE_INVERSE'
+         and source['complete_parent_inverse'] and source['whole_native_callgraph_acyclic']
+         and source['all_new_blocks_reachable'] and source['functions'] == 2743,
+         'all original source inverse, call graph and block gates passed')
+    need(pin(archive.read('new2743/paired/composed/aggregate.hepta')) == plan['source'],
+         'entire newly compiled HIA source retained')
+    products = report['complete_product_inventories']
+    need(set(products) == {'native-first', 'native-second'}
+         and len(products['native-first']) == 166
+         and products['native-first'] == products['native-second'],
+         'both complete cold product inventories')
+    processes = 0
+    for label in ('native-first', 'native-second'):
+        need(products[label] == paired['builds'][label]['artifacts'],
+             'complete paired build inventory join')
+        for name, wanted in products[label].items():
+            actual = lookup['new2743/paired/' + label + '/' + name]
+            need({k: actual[k] for k in ('bytes', 'sha256')} == wanted,
+                 'each complete freshly built native product')
+        build = json.loads(archive.read('new2743/paired/' + label + '/build.json'))
+        need(build['status'] == 'PASS_NATIVE_BUILD_ONLY' and len(build['processes']) == 54
+             and not build['objects_reused'] and build['all_inputs_unchanged'],
+             'each actual cold build and all54 native process records')
+        for row in build['processes']:
+            need(row['started'] and row['exit_code'] == 0 and row['stdout_EOF']
+                 and row['stderr_EOF'] and row['stderr_bytes'] == 0 and not row.get('timed_out'),
+                 'all original native process terminal states')
+        processes += len(build['processes'])
+    need(processes == 108, 'complete two-build native process population')
+    return dict(status='PASS_ALL244_PARENT_INPUTS_AND_TWO166_PRODUCT_COLDS',
+        original_parent_files=244, actual_original_native_processes=108,
+        complete_original_cold_builds=2, complete_products_each=166,
+        actual_original_units_each=53, complete_CI_report=pin(report_raw),
+        complete_original_source_report=pin(source_raw),
+        complete_original_pair_report=pin(paired_raw),
+        source=plan['source'], native=plan['native'], new_native_execution=False,
+        tensor_numerical_qualification_transferred=False)
+
 def validate_originals(plan, archive, members):
     lookup = {row['path']: row for row in members}
+    if plan['kind'] == 'paired2743':
+        return validate_paired2743(plan, archive, lookup)
     if plan['kind'] == 'normal4':
         report = json.loads(archive.read('ci-report.json'))
         need(report == plan['expected_ci_report'], 'whole actual CI report joins independent root log')
@@ -342,8 +414,9 @@ def main():
              'isolated actual preserver')
         plan_raw = (HERE / 'plan.json').read_bytes()
         plan = json.loads(plan_raw)
-        need(plan['repository'] == REPOSITORY and len(plan['archives']) == 2,
-             'two explicitly fixed completed artifacts')
+        need(plan['repository'] == REPOSITORY and 1 <= len(plan['archives']) <= 16
+             and len({row['artifact_id'] for row in plan['archives']}) == len(plan['archives']),
+             'explicit unique fixed completed artifacts')
         save(output / 'source-inputs.json', {name: pin((HERE / name).read_bytes())
             for name in ('plan.json', 'preserve.py', 'restore.py')})
         git = Git()
