@@ -756,6 +756,19 @@ def check(upstream):
         capture.SOURCE_PINS["tests/layout_memory_format_reference_v1/reference-contract.json"]))
     binding_raw = raws["tools/public_layout_memory_format_v1/serialization.py"]
     binding_proof = self_binding_source(binding_raw, contract)
+    binding_tree = ast.parse(binding_raw)
+    binding_owners = [node for node in binding_tree.body
+                      if isinstance(node, ast.FunctionDef) and node.name == "attach"]
+    need(len(binding_owners) == 1, "one complete actual attach owner for refusal controls")
+    binding_nodes = [node for node in ast.walk(binding_owners[0])
+                     if isinstance(node, ast.keyword) and node.arg == "upstream_self_binding_source"]
+    need(len(binding_nodes) == 1, "one complete declared identity dict for refusal controls")
+    binding_identity_text = ast.get_source_segment(binding_raw.decode("utf-8"), binding_nodes[0].value)
+    need(type(binding_identity_text) is str and binding_identity_text,
+         "the complete actual identity dict has an exact source extent")
+    binding_identity = binding_identity_text.encode("utf-8")
+    need(binding_raw.count(binding_identity) == 1,
+         "one exact complete producer identity dict, independent of unrelated metadata literals")
     refused_binding_fields = []
     for field, wrong in (("repository", "unrelated/repository"),
                          ("commit", "31a77fc9c0a7c6fff15a1ff58c743f53b1a9d457"),
@@ -764,9 +777,10 @@ def check(upstream):
         value = binding_proof["declared"][field]
         before = (field+"="+repr(value)).replace("'", '"').encode("ascii")
         after = (field+"="+repr(wrong)).replace("'", '"').encode("ascii")
-        need(binding_raw.count(before) == 1, "one exact actual identity field for each refusal control")
+        need(binding_identity.count(before) == 1, "one exact actual identity field for each refusal control")
         try:
-            self_binding_source(binding_raw.replace(before, after), contract)
+            self_binding_source(binding_raw.replace(
+                binding_identity, binding_identity.replace(before, after)), contract)
         except ValueError:
             refused_binding_fields.append(field)
         else:
