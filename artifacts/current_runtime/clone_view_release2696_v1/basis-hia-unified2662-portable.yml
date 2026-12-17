@@ -1,0 +1,95 @@
+name: HIA shared2662 portable cold build
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/hia-unified2662-portable.yml
+      - artifacts/current_runtime/unified_sqrt_l9_2662_v1/payload.tar.xz
+      - artifacts/current_runtime/unified_sqrt_l9_2662_v1/capsule-manifest.json
+      - artifacts/current_runtime/unified_sqrt_l9_2662_v1/restore.py
+      - artifacts/current_runtime/unified_sqrt_l9_2662_v1/rebuild.py
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hia-shared2662-portable-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  portable-cold-build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      HEPTATORCH_CAPSULE_PACKAGE: artifacts/current_runtime/unified_sqrt_l9_2662_v1
+    steps:
+      - name: Fetch the pinned capsule from this commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /artifacts/current_runtime/unified_sqrt_l9_2662_v1/
+            /.github/workflows/hia-unified2662-portable.yml
+      - name: Record the independent runner and exact inputs
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -I -S -B - <<'PY'
+          import hashlib, json, os, platform, sys
+          from pathlib import Path
+          root = Path(os.environ['RUNNER_TEMP']) / 'heptatorch-unified2662-portable'
+          root.mkdir(parents=True, exist_ok=False)
+          with open(os.environ['GITHUB_ENV'], 'a') as environment:
+              environment.write('HEPTATORCH_CI_ROOT=' + str(root) + '\n')
+          package = Path(os.environ['HEPTATORCH_CAPSULE_PACKAGE'])
+          manifest = (package / 'capsule-manifest.json').read_bytes()
+          report = {
+              'schema': 'heptatorch.shared2662.independent-ci-inputs.v1',
+              'commit': os.environ['GITHUB_SHA'],
+              'run_id': os.environ['GITHUB_RUN_ID'],
+              'run_attempt': os.environ['GITHUB_RUN_ATTEMPT'],
+              'runner_os': os.environ['RUNNER_OS'],
+              'runner_arch': os.environ['RUNNER_ARCH'],
+              'python': sys.version,
+              'platform': platform.platform(),
+              'machine': platform.machine(),
+              'manifest_bytes': len(manifest),
+              'manifest_sha256': hashlib.sha256(manifest).hexdigest(),
+              'scope': 'fresh portable cold build and complete 160-product byte comparison',
+              'tensor_numerical_qualification': False,
+              'default_image_promoted': False,
+              'full_pytorch_rewrite_complete': False,
+          }
+          (root / 'runner-inputs.json').write_text(json.dumps(report, sort_keys=True, indent=2) + '\n')
+          assert sys.version_info[:2] == (3, 12)
+          assert platform.system() == 'Linux' and platform.machine() == 'x86_64'
+          assert report['manifest_bytes'] == 86221
+          assert report['manifest_sha256'] == '9cd0daea5d731495962fa0ae9784e81fc42aac465e321efde977a7248e52dfc2'
+          print(json.dumps(report, sort_keys=True), flush=True)
+          PY
+      - name: Restore all 207 original capsule files
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -I -S -B "$HEPTATORCH_CAPSULE_PACKAGE/restore.py" \
+            --output "$HEPTATORCH_CI_ROOT/restored"
+      - name: Build all 51 units and compare all 160 products
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -I -S -B "$HEPTATORCH_CAPSULE_PACKAGE/rebuild.py" \
+            --capsule "$HEPTATORCH_CI_ROOT/restored" \
+            --output "$HEPTATORCH_CI_ROOT/rebuilt"
+      - name: Preserve complete inputs, fresh products, and process records
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: hia-shared2662-portable-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/heptatorch-unified2662-portable/
+          if-no-files-found: error
+          retention-days: 14
+          compression-level: 6
