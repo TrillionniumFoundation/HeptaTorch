@@ -63,7 +63,7 @@ function createBoundedBundleReceiver(identity, codec, parseJSON, streamingSHA256
   function records(log) {
     need(typeof log === "string", "complete original job log string");
     const result = [];
-    const lines = log.replace(/^\uFEFF/, "").split("\n");
+    const lines = log.replace(/^\uFEFF(?=[0-9]{4}-[0-9]{2}-[0-9]{2}T\S+Z )/gm, "").split("\n");
     for (let index = 0; index < lines.length; index++) {
       const raw = lines[index].replace(/^[0-9]{4}-[0-9]{2}-[0-9]{2}T\S+Z /, "");
       if (!raw.startsWith("{")) continue;

@@ -167,6 +167,92 @@ async function runCompleteOriginalLogPartControls(transport, identity, codec, pa
     await rejected("strict-UTF8-"+name,()=>utf8.decode(new Uint8Array(bytes)));
   await rejected("duplicate-JSON-fields",()=>parseJSON('{"a":1,"a":2}'));
   need(parseJSON("1.0").value.exact_decimal==="1.0"&&parseJSON("1").value===1,"integer and finite-decimal tokens remain distinct");
+  const carrierStamp="2026-12-17T21:39:36.1079236Z ";
+  function carrierViewInput(rawText,critical=1,kind="valid",crlf=false) {
+    const lines=rawText.split("\n");need(lines.pop()==="","complete fixture terminal LF");
+    return lines.map((line,index)=>{
+      if(index!==critical)return (index===0?"\uFEFF":"")+carrierStamp+line;
+      if(kind==="valid")return "\uFEFF"+carrierStamp+line;
+      if(kind==="double")return "\uFEFF\uFEFF"+carrierStamp+line;
+      if(kind==="no-timestamp")return "\uFEFF"+line;
+      if(kind==="after-timestamp")return carrierStamp+"\uFEFF"+line;
+      if(kind==="space-before-BOM")return " \uFEFF"+carrierStamp+line;
+      if(kind==="malformed-date")return "\uFEFF2026/12/17T21:39:36.1079236Z "+line;
+      if(kind==="missing-timestamp-space")return "\uFEFF"+carrierStamp.slice(0,-1)+line;
+      if(kind==="BOM-inside-timestamp")return "2026-\uFEFF12-17T21:39:36.1079236Z "+line;
+      throw Error("one declared carrier control");
+    }).join(crlf?"\r\n":"\n")+(crlf?"\r\n":"\n");
+  }
+  const carriedPreparation={...preparation,log:carrierViewInput(preparation.log)};
+  const carriedPrep=transport.receivePreparation(carriedPreparation);
+  need(carriedPrep.manifest.raw===prep.manifest.raw
+    &&JSON.stringify({...carriedPrep.proof,log:prep.proof.log})===JSON.stringify(prep.proof)
+    &&JSON.stringify(carriedPrep.proof.log)===JSON.stringify(identity(carriedPreparation.log)),
+    "both timestamp-boundary BOMs are parsing-only and preparation raw identity is unchanged");
+  positive.push({name:"synthetic-prepare-first-and-internal-timestamp-BOM",actual_data:false,
+    raw_log:identity(carriedPreparation.log),manifest:carriedPrep.manifest.identity,
+    raw_log_identity_not_normalized:true,complete_original_record_values_and_lines_preserved:true});
+  const crlfPreparation={...preparation,log:carrierViewInput(preparation.log,1,"valid",true)};
+  const crlfPrep=transport.receivePreparation(crlfPreparation);
+  need(crlfPrep.manifest.raw===prep.manifest.raw
+    &&JSON.stringify(crlfPrep.proof.log)===JSON.stringify(identity(crlfPreparation.log)),
+    "complete CRLF carrier input is retained rather than reencoded");
+  positive.push({name:"synthetic-prepare-timestamp-BOM-CRLF",actual_data:false,
+    raw_log:identity(crlfPreparation.log),manifest:crlfPrep.manifest.identity,raw_CRLF_retained:true});
+  const partDeclaration=copy(declaration);
+  partDeclaration.complete_payload.parts[0].sha256=expected.sha256;
+  partDeclaration.complete_payload.bundles[0].parts[0].sha256=expected.sha256;
+  const partManifestRaw=JSON.stringify(partDeclaration),partManifest=identity(partManifestRaw);
+  const partPreparationRecords=[records[0],
+    ...chunkRows(utf8.encode(partManifestRaw),"payload-plan.json",profile.manifestRole).map(row=>row.value),
+    {...records[records.length-3],manifest_identity:partManifest},
+    records[records.length-2],records[records.length-1]];
+  const partPreparation={...preparation,log:partPreparationRecords.map(row=>JSON.stringify(row)).join("\n")+"\n"};
+  const carriedPartPreparation={...partPreparation,log:carrierViewInput(partPreparation.log)};
+  const selectedPart=partDeclaration.complete_payload.parts[0],partName="payload-bytes.bin.part-000";
+  const partJob={...job,id:70000004,name:profile.partPrefix+"0"};
+  const partArtifact={...artifact,id:70000005,name:profile.artifactPartPrefix+"0-"+binding.run+"-1"};
+  const partRecords=[records[0],...chunkRows(raw,partName,profile.partRole,{
+    whole_payload_identity:whole,manifest_identity:partManifest,part_index:0,part_count:parts.length,
+    part_offset:0,part_identity:expected,bundle_index:0,bundle_count:1,bundle_member:bundle.member,
+    bundle_identity:whole,bundle_part_index:0,bundle_offset:0}).map(row=>row.value),
+    {status:profile.partStatus,index:0,part:selectedPart,bundle_count:1,complete_files:17,
+      whole_payload:whole,manifest_identity:partManifest,original_failure_reclassified:false,native_or_Torch_executed:false},
+    {status:"COMPLETE_REPORT_PART_EVIDENCE_UPLOAD_FINALIZED",artifact_id:partArtifact.id,
+      sha256:"f".repeat(64),original_failure_reclassified:false}];
+  const partPlainLog=partRecords.map(row=>JSON.stringify(row)).join("\n")+"\n";
+  const partInput={profile:"originalLogsV1",contractRaw,binding,run,job:partJob,artifact:partArtifact,
+    index:0,manifestRaw:partManifestRaw,preparation:carriedPartPreparation,
+    log:carrierViewInput(partPlainLog,43)};
+  const receivedPart=transport.receivePart(partInput);
+  need(receivedPart.hex===transport.toHex(raw)
+    &&JSON.stringify(receivedPart.proof.log)===JSON.stringify(identity(partInput.log))
+    &&receivedPart.proof.raw_part_received_but_complete_payload_not_yet_claimed===true,
+    "whole synthetic1MiB part survives internal carrier BOM without changing any raw identity or payload byte");
+  positive.push({name:"synthetic-full-part-internal-timestamp-BOM",actual_data:false,
+    raw_log:identity(partInput.log),part:receivedPart.proof.part,decoded:receivedPart.proof.decoded,
+    synthetic_partial_transport_only:true,whole_original_payload_not_supplied:true,
+    raw_log_identity_not_normalized:true,raw_part_received_but_complete_payload_not_yet_claimed:true});
+  for(const kind of ["double","no-timestamp","after-timestamp","space-before-BOM",
+                     "malformed-date","missing-timestamp-space","BOM-inside-timestamp"]) {
+    await rejected("prepare-carrier-"+kind,()=>transport.receivePreparation({
+      ...preparation,log:carrierViewInput(preparation.log,1,kind)}));
+    await rejected("part-carrier-"+kind,()=>transport.receivePart({
+      ...partInput,log:carrierViewInput(partPlainLog,43,kind)}));
+  }
+  const literalBOM={status:"CARRIER_VALUE_ONLY",value:"\uFEFFinside-value",
+    escaped:"\\uFEFF",text:"2026-12-17T21:39:36.1079236Z \uFEFFdata"};
+  const literalRaw="\uFEFF"+carrierStamp+JSON.stringify(literalBOM)+"\n";
+  const literalRows=transport.records(literalRaw);
+  need(literalRows.length===1&&literalRows[0].line===1
+    &&JSON.stringify(literalRows[0].value)===JSON.stringify(literalBOM),
+    "BOM and timestamp text inside JSON payload values remain unchanged");
+  positive.push({name:"BOM-in-JSON-values-is-data",raw_log:identity(literalRaw),
+    exact_record_value:identity(JSON.stringify(literalRows[0].value)),line:1});
+  await rejected("carrier-does-not-relax-duplicate-JSON",()=>transport.records(
+    "\uFEFF"+carrierStamp+'{"status":"x","status":"y"}'+"\n"));
+  await rejected("carrier-does-not-relax-malformed-JSON",()=>transport.records(
+    "\uFEFF"+carrierStamp+'{"status":'+"\n"));
   return{schema:"heptatorch.complete-original-job-logs.parts-host-controls.v1",
     status:"PASS_COMPLETE_HOSTED_SOURCE_TRANSPORT_CONTROLS_ONLY",positive_controls:positive,negative_controls:checks,
     strict_unicode_and_numeric_controls:true,actual_capture_parts_received:false,
