@@ -1,0 +1,9 @@
+# Complete original in-place observation model
+
+The exact executed reviewer in `review.py` checks all289 recipes,578 original rows and1156 already captured actual Torch calls. It compares every physical and logical byte, complete shape/stride/offset and version snapshots, same Tensor/Storage identities, returned-self witnesses, all16 actual error events, and578 alias snapshots after releasing the original parents. The original gzip is read to EOF with exact order and a unique full population. All six original reference/HIA inputs are byte-identical before and after.
+
+The actual pure run passed:1140 successful events,16 expected rejections,1628 modeled per-address stores and768640 compared physical bytes. `report.json` and `process.json` are the unchanged original outputs. This independently checks the explicitly modeled source behavior against all retained reference observations. It executes neither the HIA image nor Torch, and does not confer native, Owner, transaction or current physical-installation qualification.
+
+The original input files are also retained under `../evidence/discovery-v2/`; their full original capture and process/provenance data remain in the separately saved reference archive. The actual model ran from `/tmp/HeptaTorch-inplace-not-independent-model-v1`, reading the exact original paths pinned in its source. Reproduction must use a fresh execution directory with those complete inputs; the published results are historical originals.
+
+The full review checkpoint preserves15 original members including source-review inputs and actual streams. `library-independent-readback-v2.json` records complete independent byte/mode/gzip-EOF checks of its saved archive, manifest and original pack receipt. The earlier auxiliary xattr-name failure remains in the checkpoint; v2 verifies every actual Library ID/version xattr and all original bytes. Full native and complete Owner replay remain separate gates.
