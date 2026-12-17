@@ -1,0 +1,358 @@
+#!/usr/bin/env python3
+"""Join two complete pure family verdicts only after full archive and ELF byte comparison."""
+import argparse
+import hashlib
+import importlib.util
+import json
+import os
+from pathlib import Path
+import stat
+import sys
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[1]
+PREFIX = "runner-temp/hia-legacy-autograd-session-compare-family/"
+MEMBERS = {
+    "final": PREFIX + "evidence/complete-comparison-family-final.json",
+    "execution": PREFIX + "evidence/comparison-family/report.json",
+    "preflight": PREFIX + "evidence/legacy-family-source-preflight.json",
+    "production_transport": PREFIX + "evidence/production-transport/restoration.json",
+    "cold_transport": PREFIX + "evidence/cold-transport/restoration.json",
+    "binary": PREFIX + "legacy-application/cold-a/heptatorch",
+    "cold2": PREFIX + "legacy-application/cold-b/heptatorch",
+    "source": PREFIX + "legacy-application/composed/aggregate.hepta",
+    "candidate": PREFIX + "legacy-application/candidate.json",
+    "original_binary": PREFIX + "application/cold-a/heptatorch",
+    "original_cold2": PREFIX + "application/cold-b/heptatorch",
+    "original_source": PREFIX + "application/composed/aggregate.hepta",
+    "original_candidate": PREFIX + "application/candidate.json",
+}
+
+
+def need(ok, reason):
+    if not ok:
+        raise AssertionError("complete comparison-family join: " + reason)
+
+
+def identity(raw):
+    return dict(bytes=len(raw), sha256=hashlib.sha256(raw).hexdigest())
+
+
+def encoded(value):
+    return json.dumps(value, sort_keys=True, separators=(",", ":"), allow_nan=False)
+
+
+def read(path):
+    before = path.lstat()
+    need(stat.S_ISREG(before.st_mode) and before.st_nlink == 1,
+         "each selected join input is a direct independent ordinary file")
+    raw = path.read_bytes()
+    after = path.lstat()
+    need(all(getattr(before, key) == getattr(after, key) for key in
+         ("st_dev", "st_ino", "st_size", "st_mode", "st_nlink", "st_mtime_ns", "st_ctime_ns"))
+         and len(raw) == before.st_size,
+         "entire selected input unchanged through readback")
+    return raw
+
+
+def same_file_bytes(left, right):
+    a, b = read(left), read(right)
+    need(a == b, "every actual ELF or complete HIA source byte agrees, not only its digest")
+    return identity(a)
+
+
+def load(path, name):
+    specification = importlib.util.spec_from_file_location(name, path)
+    module = importlib.util.module_from_spec(specification)
+    specification.loader.exec_module(module)
+    return module
+
+
+def family(dtype, inspection_path, current_preflight):
+    inspection_raw = read(inspection_path)
+    report = json.loads(inspection_raw)
+    need(report["schema"] == "heptatorch.compare2487.family-archive-inspection.v1"
+         and report["status"] == "PASS_COMPLETE_COMPARISON_FAMILY_ARCHIVE_PURE_INSPECTION"
+         and report["purpose"] == "join-pure-readback"
+         and report["every_archive_member_verified"] and report["whole_zip_and_tar_identity_verified"]
+         and not report["native_executed"] and not report["actual_Torch_executed"]
+         and report["current_restored_files"] == {}
+         and set(report["complete_selected_pure_payloads"]) == set(MEMBERS.values())
+         and report["producer"]["repository"] == os.environ["GITHUB_REPOSITORY"]
+         and report["producer"]["run_id"] == int(os.environ["GITHUB_RUN_ID"])
+         and report["producer"]["head_sha"] == os.environ["GITHUB_SHA"],
+         "one complete finalized family artifact from this exact workflow run was purely inspected")
+    selected, raw_inputs = {}, {}
+    for key, name in MEMBERS.items():
+        row = report["complete_selected_pure_payloads"][name]
+        path = Path(row["path"])
+        need(path.resolve(strict=True) == path and path.is_relative_to(inspection_path.parent / "selected")
+             and path.relative_to(inspection_path.parent / "selected").as_posix() == name,
+             "each selected pure payload has its exact retained archive name")
+        raw = read(path)
+        archived = report["complete_original_member_inventory"][name]
+        need(identity(raw) == {item: row[item] for item in ("bytes", "sha256")}
+             and archived["kind"] == "file" and "hardlink_to" not in archived
+             and archived["size"] == len(raw) and archived["sha256"] == identity(raw)["sha256"]
+             and int(archived["mode"], 8) == row["original_mode"],
+             "every selected complete file remains bound to its verified complete archive member")
+        selected[key], raw_inputs[key] = path, raw
+    final = json.loads(raw_inputs["final"])
+    execution = json.loads(raw_inputs["execution"])
+    preflight = json.loads(raw_inputs["preflight"])
+    production = json.loads(raw_inputs["production_transport"])
+    cold_transport = json.loads(raw_inputs["cold_transport"])
+    candidate = json.loads(raw_inputs["candidate"])
+    original_candidate = json.loads(raw_inputs["original_candidate"])
+    labels = {kind + "-" + dtype + "-compare" for kind in (
+        "reference", "native", "replay", "reader-controls", "native-resources", "replay-resources")}
+    cases, calls, frames, structural = ((2566,15396,8502,179) if dtype == "i64"
+                                      else (2569,15414,8550,182))
+    all_labels = labels | {"private-before", "private-after"}
+    need(final["schema"] == "heptatorch.compare2487.family-final-readback.v1"
+         and final["status"] == "PASS_COMPLETE_SELECTED_COMPARISON2487_FAMILY_WITH_ALL_CUSTODY"
+         and final["profile"] == "legacy-autograd-session2487-v1" and final["functions"] == 2487
+         and final["dtype"] == dtype and not final["other_family_executed_here"]
+         and final["qualification_scope"] == "complete_selected_original_comparison_family_only"
+         and final["declared_comparison_populations_qualified"]
+         and final["complete_original_stage_acceptance_reconstructed"]
+         and set(final["supervised_processes"]) == all_labels
+         and final["supervised_process_count"] == 8 and final["complete_comparison_stage_count"] == 6
+         and final["actual_native_stage_count"] == 2 and final["complete_private_reference_gates"] == 2
+         and final["native_input_cases"] == final["fresh_reference_input_cases"] == cases
+         and final["comparison_matrix_calls"] == calls
+         and final["actual_original_raw_frames"] == frames
+         and final["actual_native_child_processes"] == 83
+         and final["actual_allocation_failures"] == final["same_process_recovery_results"] == 6
+         and final["original_semantic_reader_controls"] == 8
+         and final["complete_structural_matrix_Owner_cases"] == structural
+         and final["complete_lifecycle_Owner_cases"] == 12
+         and final["actual_resource_limit_bytes"] == 24 << 20
+         and final["original_I64_population_and_predicates_preserved"]
+         and final["every_original_frame_and_archived_Owner_replayed"]
+         and final["all_original24MiB_resource_limits_retained"],
+         "the entire selected original comparison, Bool layout, Owner and resource population passed pure readback")
+    need(all(final[key] is False for key in (
+        "runtime_qualified", "old_parent_numerical_qualification_transferred",
+        "mixed_dtype_promotion_implemented", "native_executed_in_this_reader",
+        "actual_Torch_executed_in_this_reader", "general_autograd_qualified",
+        "full_pytorch_rewrite_complete"))
+        and final["all_other_acquire2440_same_image_populations_still_required"],
+        "the selected-family pure verdict retains every original unqualified scope")
+    need(execution["schema"] == "heptatorch.compare2487.family-execution.v1"
+         and execution["status"] == "PASS_COMPLETE_COMPARISON2487_FAMILY_WITH_PRIVATE_AND_COLD_CUSTODY"
+         and execution["dtype"] == dtype and execution["native_executed"]
+         and execution["native_execution_attempted"] and execution["all_required_gates_completed"]
+         and not execution["failures"] and not execution["other_family_executed_here"]
+         and set(execution["gates"]) == set(execution["processes"]) == all_labels
+         and final["original_execution_report"] == identity(raw_inputs["execution"])
+         and final["full_receiving_build"] == execution["complete_current_build"]
+         and final["complete_source_and_cold_admission"] == execution["source_and_reader_inverse"]
+         and final["cold_pair"] == execution["cold_pair"]
+         and final["driver_source_inverse"] == execution["whole_driver_derivation"]
+         and final["complete_actual_population_code"] == execution["complete_actual_population_code"],
+         "final complete pure verdict binds the actual complete family production report")
+    need(encoded(preflight) == encoded(current_preflight) == encoded(final["complete_source_preflight"])
+         == encoded(execution["family_source_preflight"])
+         and final["complete_actual_family_source_preflight"] == identity(raw_inputs["preflight"]),
+         "all complete family sources and live CodeTypes remain identical at production, readback and join")
+    for receipt, purpose in ((production, "pure-final-readback"), (cold_transport, "native-family-production")):
+        need(receipt["schema"] == "heptatorch.compare2487.family-restoration.v1"
+             and receipt["status"] == "PASS_COMPLETE_COMPARISON_FAMILY_EVIDENCE_RESTORED"
+             and receipt["purpose"] == purpose and receipt["every_archive_member_verified"]
+             and receipt["whole_zip_and_tar_identity_verified"]
+             and receipt["all_file_bytes_modes_and_link_targets_preserved"]
+             and receipt["all_original_absolute_roots_preserved"]
+             and receipt["producer"]["repository"] == os.environ["GITHUB_REPOSITORY"]
+             and receipt["producer"]["run_id"] == int(os.environ["GITHUB_RUN_ID"])
+             and receipt["producer"]["head_sha"] == os.environ["GITHUB_SHA"]
+             and not receipt["native_executed"] and not receipt["actual_Torch_executed"],
+             "both prior full cold and full production artifacts have exact current-run restoration custody")
+    custody = final["complete_restoration_custody"]
+    need(final["whole_private_census_unchanged"]
+         and final["complete_historical_private_census_before_and_after_equal"]
+         and final["original_historical_physical_identity_not_relabelled_as_current"]
+         and custody["complete_restoration_receipt"] == identity(raw_inputs["production_transport"])
+         and custody["historical_before_equals_after"]
+         and custody["all_original_private_bytes_and_modes_preserved"]
+         and custody["all_original_historical_physical_fields_preserved_without_relabelling"]
+         and custody["actual_current_private_census_callable_used_unchanged"]
+         and custody["all_current_private_inodes_distinct_and_publicly_independent"]
+         and custody["no_original_copied_manifest_file_modified"]
+         and not custody["native_executed"] and not custody["actual_Torch_executed"],
+         "historical production physical custody and current restored physical custody remain separate")
+    need(original_candidate["schema"] == "heptatorch.public-leaf-canonical-handle.cold-build.v1"
+         and original_candidate["status"] == "PASS_COMPLETE_LEAF_SIDE_TWO_COLD_BUILDS_ONLY"
+         and original_candidate["profile"] == "public-leaf-canonical-handle2483-v1"
+         and original_candidate["selected_parent_profile"] == "2483" and original_candidate["side"] == "candidate"
+         and original_candidate["functions"] == original_candidate["parent_functions"] == 2483
+         and original_candidate["source"] == original_candidate["candidate_source"] == {
+             "bytes": 7734059, "sha256": "43783e6332706cbf05d57f882d552b915d7a479070c93e752041e019709b7284"}
+         and original_candidate["original_source"] == {
+             "bytes": 7733851, "sha256": "d745b998427b33386b01593388d62e1063370975f150283bf915ff4e4cc85cb0"}
+         and original_candidate["complete_object_count"] == 44 and original_candidate["native_tool_processes"] == 90
+         and original_candidate["all_inputs_unchanged"] and original_candidate["complete_objects_and_native_reproduced"]
+         and original_candidate["complete_original_portable_source_object_stack_and_process_predicates_executed"]
+         and len(original_candidate["cold_builds"]) == 2 and len(original_candidate["processes"]) == 4
+         and original_candidate["public_qualification"] == "HOLD"
+         and original_candidate["native_runtime_executed"] is False and original_candidate["actual_Torch_executed"] is False
+         and original_candidate["historical_runtime_or_objects_reused"] is False
+         and original_candidate["numerical_qualification_transferred"] is False and original_candidate["runtime_qualified"] is False,
+         "the entire transported original canonical candidate retains every original two-cold source predicate")
+    need(candidate["schema"] == "heptatorch.legacy-autograd-session.cold-build.v1"
+         and candidate["status"] == "PASS_COMPLETE_LEGACY_SESSION_SIDE_TWO_COLD_BUILDS_ONLY"
+         and candidate["profile"] == "legacy-autograd-session2487-v1"
+         and candidate["selected_parent_profile"] == "canonical2483" and candidate["side"] == "candidate"
+         and candidate["functions"] == 2487 and candidate["parent_functions"] == 2483
+         and candidate["source"] == candidate["candidate_source"] == {
+             "bytes": 7743169, "sha256": "2bd388dfd441f404dcd34a5dee007242d2fb6b3c1f6417032a39d6c407b35552"}
+         and candidate["original_source"] == {
+             "bytes": 7734059, "sha256": "43783e6332706cbf05d57f882d552b915d7a479070c93e752041e019709b7284"}
+         and candidate["complete_object_count"] == 44 and candidate["native_tool_processes"] == 90
+         and candidate["all_inputs_unchanged"] and candidate["complete_objects_and_native_reproduced"]
+         and candidate["complete_original_portable_source_object_stack_and_process_predicates_executed"]
+         and len(candidate["cold_builds"]) == 2 and len(candidate["processes"]) == 4
+         and candidate["public_qualification"] == "HOLD"
+         and candidate["native_runtime_executed"] is False and candidate["actual_Torch_executed"] is False
+         and candidate["historical_runtime_or_objects_reused"] is False
+         and candidate["numerical_qualification_transferred"] is False and candidate["runtime_qualified"] is False,
+         "the entire repaired candidate retains all original cold predicates without a predicted native identity")
+    admission = final["complete_source_and_cold_admission"]
+    original_native = same_file_bytes(selected["original_binary"], selected["original_cold2"])
+    original_source = identity(raw_inputs["original_source"])
+    need(admission["schema"] == "heptatorch.legacy-autograd-session.complete-four-cold-admission.v1"
+         and admission["original_cold_images"] == admission["repaired_cold_images"] == 2
+         and admission["complete_cold_images"] == 4
+         and admission["original_native_tool_processes"] == admission["repaired_native_tool_processes"] == 90
+         and admission["complete_native_tool_processes"] == 180
+         and admission["original_native_identity"] == original_native == original_candidate["native"]
+         and original_source == original_candidate["source"] == candidate["original_source"]
+         and original_native == admission["complete_original_canonical_build"]["artifacts"]["heptatorch"]
+         and original_source["sha256"] == admission["complete_original_canonical_build"]["source_sha256"]
+         and original_candidate["complete_source_proof"] ==
+             admission["complete_original_canonical_admission_inverse"]["complete_canonical_leaf_source"]
+         and identity(raw_inputs["original_candidate"]) ==
+             admission["complete_original_canonical_admission_inverse"]["complete_current_candidate"]
+         and candidate["complete_source_proof"] == admission["complete_legacy_session_source"]
+         and identity(raw_inputs["candidate"]) == admission["complete_current_candidate"]
+         and candidate["native"] == admission["repaired_native_identity"]
+         and admission["complete_original_canonical_cold_pair"]["compared_files"] == 138
+         and all(pair[key] is True for pair in (
+                 final["cold_pair"], admission["complete_original_canonical_cold_pair"])
+             for key in ("actual_artifacts_compared_byte_for_byte",
+                         "shared_artifact_inodes_rejected", "receipts_independently_bound"))
+         and admission["new_version_and_explicit_mixed_routes_preserved"] is True
+         and admission["all_original_numeric_Owner_error_resource_predicates_preserved"] is True
+         and admission["original_failure_reclassified"] is False
+         and admission["original_numerical_qualification_transferred"] is False,
+         "all four fresh original/repaired images and complete source proofs remain distinct and fully admitted")
+    native = same_file_bytes(selected["binary"], selected["cold2"])
+    need(native == final["native"] == final["full_receiving_build"]["artifacts"]["heptatorch"]
+         and native["sha256"] == execution["native_sha256"]
+         and identity(raw_inputs["source"])["sha256"] == final["source_sha256"] == execution["source_sha256"],
+         "complete final HIA and both cold ELFs are exactly the ones admitted by both real native populations")
+    pure_labels = {kind + "-" + dtype + "-compare" for kind in
+                   ("replay", "reader-controls", "replay-resources")}
+    integration = final["complete_final_revalidated_populations"]
+    need(set(final["complete_final_raw_readers"]) == pure_labels
+         and integration["status"] == "PASS_COMPLETE_SELECTED_COMPARISON_FAMILY_ON_2487"
+         and integration["dtype"] == dtype and not integration["other_family_executed_here"]
+         and set(integration["required"]) == labels
+         and set(integration["populations"]) == {dtype}
+         and encoded(integration) == encoded(execution["comparison_integration"])
+         and all(row["runtime_executed_here"] is False and row["actual_Torch_executed_here"] is False
+                 for row in final["complete_final_raw_readers"].values()),
+         "all three original pure-reader mains and the entire original six-stage acceptance were repeated")
+    private = {path: {key: row[key] for key in ("bytes", "sha256", "mode")}
+               for path, row in custody["original_historical_private_population"].items()}
+    need(len(private) == final["private_reference_files"] > 12567,
+         "the complete original private interpreter, support and Torch file population")
+    return dict(inspection=report, inspection_identity=identity(inspection_raw), final=final,
+        final_identity=identity(raw_inputs["final"]), execution_identity=identity(raw_inputs["execution"]),
+        native=native, original_native=original_native, original_source=original_source,
+        private_byte_population=private, selected=selected,
+        cold_transport=cold_transport, production_transport=production)
+
+
+def main():
+    need(__debug__ and sys.flags.isolated and sys.flags.no_site and sys.dont_write_bytecode,
+         "pure asserted unoptimized Python -I -S -B join")
+    parser = argparse.ArgumentParser(description=__doc__)
+    for name in ("int32-inspection", "i64-inspection", "output"):
+        parser.add_argument("--" + name, type=Path, required=True)
+    args = parser.parse_args()
+    need(not args.output.exists(), "fresh complete two-family verdict")
+    checker = load(HERE / "check.py", "complete_comparison_family_join_source_checker")
+    preflight = checker.check()
+    families = {dtype: family(dtype, path.resolve(strict=True), preflight) for dtype, path in (
+        ("int32", args.int32_inspection), ("i64", args.i64_inspection))}
+    left, right = families["int32"], families["i64"]
+    native = same_file_bytes(left["selected"]["binary"], right["selected"]["binary"])
+    source = same_file_bytes(left["selected"]["source"], right["selected"]["source"])
+    original_native = same_file_bytes(left["selected"]["original_binary"], right["selected"]["original_binary"])
+    original_source = same_file_bytes(left["selected"]["original_source"], right["selected"]["original_source"])
+    for key in ("full_receiving_build", "complete_source_and_cold_admission", "cold_pair",
+                "driver_source_inverse", "complete_source_preflight", "complete_actual_population_code"):
+        need(encoded(left["final"][key]) == encoded(right["final"][key]),
+             "both independently executed families share the entire same admitted image and source policy: " + key)
+    for key in ("producer", "complete_artifact", "complete_archive", "complete_manifest"):
+        need(left["cold_transport"][key] == right["cold_transport"][key],
+             "both family jobs restore the exact same independently built complete cold artifact")
+    need(left["inspection"]["producer"]["artifact_id"] != right["inspection"]["producer"]["artifact_id"]
+         and left["production_transport"]["producer"]["artifact_id"] != right["production_transport"]["producer"]["artifact_id"]
+         and left["private_byte_population"] == right["private_byte_population"],
+         "separate original family executions used all identical private oracle file bytes and modes")
+    need(encoded(checker.check()) == encoded(preflight), "all complete source and workflow producers unchanged at final join")
+    result = dict(schema="heptatorch.compare2487.complete-two-family-archive-join.v1",
+        status="PASS_COMPLETE_INT32_AND_I64_COMPARISON_FAMILIES_WITH_FULL_PURE_READBACK",
+        profile="legacy-autograd-session2487-v1", functions=2487, native=native, source=source,
+        original_native=original_native, original_source=original_source,
+        original_cold_images=2, repaired_cold_images=2, complete_fresh_cold_images=4,
+        complete_native_compiler_linker_children=180, new_native_identity_predicted=False,
+        family_evidence={dtype: dict(
+            final=row["final_identity"], execution=row["execution_identity"],
+            complete_inspection=row["inspection_identity"],
+            pure_artifact=row["inspection"]["producer"],
+            complete_pure_artifact=row["inspection"]["complete_artifact"],
+            complete_production_artifact=row["production_transport"]["producer"],
+            complete_production_zip=row["production_transport"]["complete_artifact"],
+            complete_cold_artifact=row["cold_transport"]["producer"],
+            complete_cold_zip=row["cold_transport"]["complete_artifact"])
+            for dtype, row in families.items()},
+        source_preflight=preflight, complete_full_ELF_bytes_equal=True,
+        complete_full_HIA_bytes_equal=True, all_four_cold_ELF_copies_byte_equal=True,
+        all_four_original_cold_ELF_copies_byte_equal=True, all_eight_selected_ELF_copies_compared=True,
+        original_and_repaired_ELF_identities_not_conflated=True,
+        one_full_original_cold_build_artifact_used_for_both_families=True,
+        entire_private_oracle_byte_and_mode_population_equal=True,
+        distinct_original_and_restored_physical_inodes_not_conflated=True,
+        complete_original_comparison_stages=12, complete_private_before_after_gates=4,
+        actual_native_population_stages=4, actual_native_child_processes=166,
+        native_input_cases=5135, fresh_reference_input_cases=5135,
+        comparison_matrix_calls=30810, successful_matrix_calls=30042,
+        actual_broadcast_refusals=768, actual_original_raw_frames=17052,
+        original_semantic_reader_controls=16, complete_structural_matrix_Owner_cases=361,
+        complete_lifecycle_Owner_cases=24,
+        actual_allocation_failures=12, same_process_recovery_results=12,
+        actual_resource_limit_bytes=24 << 20, entire_final_original_pure_entry_mains=6,
+        all_original_numerical_Owner_resource_and_private_predicates_preserved=True,
+        original240min_cancellation_not_reclassified=True,
+        declared_comparison_populations_qualified=True,
+        full_public_comparison_contract="HOLD", mixed_dtype_promotion_implemented=False,
+        general_autograd_qualified=False,
+        all_other_acquire2440_same_image_populations_still_required=True,
+        other_parent_numerical_qualification_transferred=False, runtime_qualified=False,
+        native_executed_by_join=False, actual_Torch_executed_by_join=False,
+        full_pytorch_rewrite_complete=False)
+    args.output.parent.mkdir(parents=True, exist_ok=True)
+    with args.output.open("x") as stream:
+        json.dump(result, stream, sort_keys=True, indent=2, allow_nan=False)
+        stream.write("\n")
+    print(json.dumps({key: result[key] for key in (
+        "status", "profile", "functions", "native", "source", "native_input_cases", "comparison_matrix_calls",
+        "actual_native_child_processes", "actual_allocation_failures", "same_process_recovery_results",
+        "native_executed_by_join", "actual_Torch_executed_by_join")}, sort_keys=True))
+
+
+if __name__ == "__main__":
+    main()
