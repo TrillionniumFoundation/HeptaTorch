@@ -1,0 +1,36 @@
+{
+  "audit_recorded": true,
+  "job": {
+    "args": [
+      "-I",
+      "-S",
+      "-B",
+      "-c",
+      "from pathlib import Path\nimport sys,json,hashlib,shutil,subprocess,time\nold=Path('/data/heptatorch-family-word-watchpoint-c10d-v3');root=Path('/data/heptatorch-family-word-watchpoint-c10d-v4');root.mkdir(exist_ok=False)\nfor n in ['host-layout.json','host-sys-user.h','offset.c','offset.stdout','offset.stderr']:shutil.copy2(old/n,root/n)\npayload=json.load(sys.stdin)\nfor row in payload['sources']:\n b=row['content'].encode();assert len(b)==row['bytes']and hashlib.sha256(b).hexdigest()==row['sha256'];(root/row['name']).write_bytes(b)\n(root/'source-inputs-v4.json').write_text(json.dumps([{k:v for k,v in r.items()if k!='content'}for r in payload['sources']],sort_keys=True,indent=2)+'\\n')\nfor n in ['run_controls.py','run_consumer_controls.py']:\n start=time.monotonic();p=subprocess.run([sys.executable,'-I','-S','-B',str(root/n)],cwd=root,capture_output=True,timeout=180)\n (root/(n+'.stdout')).write_bytes(p.stdout);(root/(n+'.stderr')).write_bytes(p.stderr)\n (root/(n+'.terminal.json')).write_text(json.dumps(dict(exit_code=p.returncode,elapsed_seconds=time.monotonic()-start,stdout_EOF=True,stderr_EOF=True,stdout_bytes=len(p.stdout),stderr_bytes=len(p.stderr),stdout_sha256=hashlib.sha256(p.stdout).hexdigest(),stderr_sha256=hashlib.sha256(p.stderr).hexdigest()),indent=2,sort_keys=True)+'\\n')\n sys.stdout.buffer.write(p.stdout);sys.stdout.buffer.flush();sys.stderr.buffer.write(p.stderr);sys.stderr.buffer.flush()\n assert p.returncode==0,n\nfor row in payload['sources']:\n b=(root/row['name']).read_bytes();assert b==row['content'].encode()\nprint(json.dumps(dict(status='PASS_COMPLETE_V4_ORIGINAL_MACHINE_AND_CONSUMER_CONTROLS',sources_unchanged=True)),flush=True)\n"
+    ],
+    "created_unix_ms": 1797510569624,
+    "cwd": "/data",
+    "env_keys": [],
+    "executable": "/usr/bin/python3.12",
+    "execution_mode": "operator",
+    "host": "desktop",
+    "id": "1a283fa9e98-774e-1f2e",
+    "idempotency_key": "root-family-watchpoint-c10d-v4-multiimage-and-independent-consumer-controls",
+    "launch_error": null,
+    "launch_state": "launched",
+    "remote_job_dir": "/home/qian-qi/.local/state/hepta-runtime-mac-worker/jobs/1a283fa9e98-774e-1f2e",
+    "request_digest": "71908bf9c9b5aef0d0dc6d6c0d7a772e51f11ea9a513934a799fe1706327b19d",
+    "request_fingerprint": 8183194427879436016,
+    "ssh_target": "desktop-ts",
+    "system_jobctl": false,
+    "unit": "hepta-runtime-job-1a283fa9e98-774e-1f2e"
+  },
+  "launch": {
+    "backend": "systemd",
+    "launcher_pid": null,
+    "ok": true,
+    "unit": "hepta-runtime-job-1a283fa9e98-774e-1f2e"
+  },
+  "local_record_pending": false,
+  "reused": false
+}
