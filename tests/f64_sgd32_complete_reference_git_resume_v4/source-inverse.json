@@ -1,0 +1,35 @@
+{
+  "schema": "heptatorch.fixed32.immutable91-missing-only-bounded-malformed-retry.v4",
+  "predecessor": {
+    "bytes": 8420,
+    "sha256": "d36ef43557ed586599ce8c90c0ddc1ca96d9ad7191a2b4d667c4d34340f5c395",
+    "blob": "98b77c5ce159b24867a8ebe843cd00e7a80a8ded"
+  },
+  "current": {
+    "bytes": 8792,
+    "sha256": "28be424b2d7a37bb564903cda83d9e7e0896ebc00a45805a46a85afbc5aaaa75",
+    "blob": "08dd09dd063f6b0ba14836fddb9918c99450c180"
+  },
+  "edits": [
+    {
+      "old": "  selected=[CAPTURE/\"package/complete.zip\",CAPTURE/\"package/manifest.json\",CAPTURE/\"package/capture-report.json\",CAPTURE/\"restore-report.json\",CAPTURE/\"complete-report.json\"]\n  for tag in (\"capture-process\",\"restore-process\"):\n   selected.extend(sorted((CAPTURE/tag).iterdir()))\n  selected.extend(sorted((CAPTURE/\"source\").iterdir()))\n  selected.extend(sorted((HERE.parent/\"authority\").iterdir()))\n  objects=[];selection=[]\n  target=out/\"objects\";target.mkdir()\n  def obj(name,b,physical_mode):\n   f=target/name;f.parent.mkdir(parents=True,exist_ok=True)\n   with f.open(\"xb\") as w:w.write(b)\n   os.chmod(f,0o644);need(read(f)==b,\"new complete transport object\")\n   row=dict(path=DEST+\"/\"+name,local_path=str(f),**pin(b),mode=\"100644\",physical_mode=physical_mode)\n   objects.append(row);return {k:row[k] for k in (\"path\",\"bytes\",\"sha256\",\"blob\")}\n  for i,path in enumerate(selected):\n   b=read(path);mode=stat.S_IMODE(path.stat().st_mode);pieces=[]\n   try:plain=len(b)<=131072 and b.decode(\"utf-8\") is not None\n   except UnicodeDecodeError:plain=False\n   if plain:pieces.append(dict(**obj(\"files/%03d-%s\"%(i,path.name),b,mode),encoding=\"utf-8\",raw_offset=0,raw_pin=pin(b)))\n   else:\n    for j,pos in enumerate(range(0,len(b),131072)):\n     part=b[pos:pos+131072]\n     pieces.append(dict(**obj(\"segments/%03d-%05d.b64\"%(i,j),base64.b64encode(part)+b\"\\n\",0o644),encoding=\"base64\",raw_offset=pos,raw_pin=pin(part)))\n   selection.append(dict(original_path=str(path),physical_mode=mode,**pin(b),representations=pieces))\n   need(read(path)==b,\"complete input unchanged\")\n  for path in sorted(HERE.iterdir()):obj(\"publisher-source/\"+path.name,read(path),stat.S_IMODE(path.stat().st_mode))\n  obj(\"physical-selection.json\",(json.dumps(dict(schema=\"heptatorch.fixed32-complete119-git-transport.v1\",files=selection,raw_segment_bytes=131072,original_reference_files=119,original_reference_bytes=36704994,numerical_execution_repeated=False),sort_keys=True,indent=2)+\"\\n\").encode(),0o644)\n  save(out/\"prepared-map.json\",dict(schema=\"heptatorch.immutable-prepared-map.v1\",files=objects,main_ref_changed=False,complete_GET_pending=True))\n",
+      "new": "  prepared_path=pathlib.Path(\"/data/heptatorch-f64-sgd32-fixed-reference-r60-git-bounded-v3/actual/prepared-map.json\")\n  prepared_raw=read(prepared_path)\n  need(len(prepared_raw)==41585 and pin(prepared_raw)[\"sha256\"]==\"658a087e93c937543e269edfcb2e912a6f935cd2c584ea3bfb9696a95318a328\",\"entire preserved bounded91 map\")\n  prepared=json.loads(prepared_raw);need(prepared[\"schema\"]==\"heptatorch.immutable-prepared-map.v1\" and prepared[\"main_ref_changed\"] is False and prepared[\"complete_GET_pending\"] is True,\"original bounded preparation scope\")\n  objects=prepared[\"files\"];need(len(objects)==91 and len(set(r[\"path\"] for r in objects))==91,\"all91 unique bounded original paths\")\n  fixed_objects=prepared_path.parent/\"objects\"\n  for r in objects:\n   need(r[\"path\"].startswith(DEST+\"/\") and pathlib.Path(r[\"local_path\"]).is_relative_to(fixed_objects) and r[\"mode\"]==\"100644\",\"original bounded immutable destinations\")\n   need(pin(read(r[\"local_path\"]))=={k:r[k] for k in (\"bytes\",\"sha256\",\"blob\")},\"all prepared bytes before new network\")\n  save(out/\"prepared-map.json\",prepared)\n",
+      "count": 1
+    },
+    {
+      "old": "    r,made=api(\"%04d-post\"%i,[gh,\"api\",\"--method\",\"POST\",\"repos/\"+REPO+\"/git/blobs\",\"--input\",str(req)])\n    need(r[\"exit_code\"]==0 and made.get(\"sha\")==row[\"blob\"],\"actual immutable POST\")\n",
+      "new": "    request_bytes=read(req);settled=False\n    for attempt in range(4):\n     need(read(req)==request_bytes,\"entire immutable request unchanged before every bounded attempt\")\n     suffix=\"\" if attempt==0 else \"-retry\"+str(attempt)\n     r,made=api(\"%04d-post\"%i+suffix,[gh,\"api\",\"--method\",\"POST\",\"repos/\"+REPO+\"/git/blobs\",\"--input\",str(req)])\n     if r[\"exit_code\"]==0:\n      need(made.get(\"sha\")==row[\"blob\"],\"actual immutable POST identity\");settled=True;break\n     expected_malformed={\"message\":\"We received a malformed request from your client. Sorry about that. Please try resubmitting your request and contact us if the problem persists.\"}\n     need(made==expected_malformed,\"stop any other POST failure, including rate/auth responses\")\n     report.setdefault(\"preserved_malformed_responses\",[]).append(dict(index=i,attempt=attempt,blob=row[\"blob\"],response=made,actual_exit_code=r[\"exit_code\"]))\n     r,probe=api(\"%04d-get-after-malformed-%d\"%(i,attempt),[gh,\"api\",\"--method\",\"GET\",\"repos/\"+REPO+\"/git/blobs/\"+row[\"blob\"]])\n     if r[\"exit_code\"]==0:\n      need(probe[\"sha\"]==row[\"blob\"] and probe[\"encoding\"]==\"base64\" and probe[\"size\"]==len(b),\"existing object response after failed POST\")\n      observed=base64.b64decode(\"\".join(probe[\"content\"].splitlines()),validate=True)\n      need(observed==b and pin(observed)=={k:row[k] for k in (\"bytes\",\"sha256\",\"blob\")},\"complete existing object after failed POST\")\n      settled=True;break\n     need(probe.get(\"status\") in (\"404\",404),\"only actual404 permits next immutable POST\")\n    need(settled,\"bounded four malformed-response attempts exhausted\")\n",
+      "count": 1
+    }
+  ],
+  "whole_predecessor_inverse": true,
+  "maximum_attempts_per_missing_blob": 4,
+  "original_failure17_preserved": true,
+  "exact_failed_payload_required": true,
+  "every_attempt_preserves_original_supervisor_and_complete_streams": true,
+  "full_byte_GET_always_mandatory": true,
+  "quota_or_authorization_errors_never_retried": true,
+  "credential_unchanged": true,
+  "reference_or_native_rerun": false,
+  "main_refs_changed": false
+}

@@ -1,0 +1,54 @@
+{
+  "schema": "heptatorch.fixed32.whole-publisher-bounded-tls-get-successor.v5",
+  "predecessor": {
+    "bytes": 8792,
+    "sha256": "28be424b2d7a37bb564903cda83d9e7e0896ebc00a45805a46a85afbc5aaaa75",
+    "blob": "08dd09dd063f6b0ba14836fddb9918c99450c180"
+  },
+  "current": {
+    "bytes": 9775,
+    "sha256": "370d6ba42af3af7196391afc49baf33372a37e89f7c92243bd462a87d5d00bd6",
+    "blob": "e22c5749e910ca06224cbf7fa207467074fb3e90"
+  },
+  "edits": [
+    {
+      "old": "  def api(label,argv):\n",
+      "new": "  def api_once(label,argv):\n"
+    },
+    {
+      "old": "   return r,json.loads(read(d/\"runner.stdout\"))\n",
+      "new": "   return r,read(d/\"runner.stdout\")\n"
+    },
+    {
+      "old": "  for i,row in enumerate(objects):\n",
+      "new": "  def api(label,argv):\n   for attempt in range(4):\n    actual_label=label if attempt==0 else label+\"-tls-read-retry\"+str(attempt)\n    r,raw=api_once(actual_label,argv)\n    try:return r,json.loads(raw)\n    except json.JSONDecodeError:\n     stderr=read(out/\"api\"/actual_label/\"runner.stderr\")\n     expected=(\"Get \\\"https://api.github.com/\"+argv[-1]+\"\\\": net/http: TLS handshake timeout\\n\").encode()\n     need(argv[0:4]==[gh,\"api\",\"--method\",\"GET\"] and len(argv)==5\n          and argv[-1].startswith(\"repos/\"+REPO+\"/git/blobs/\")\n          and r[\"exit_code\"]==1 and raw==b\"\" and stderr==expected,\n          \"only observed complete empty-output GET TLS handshake timeout permits bounded read retry\")\n     report.setdefault(\"preserved_TLS_GET_failures\",[]).append(dict(\n       label=actual_label,attempt=attempt,argv=argv,stdout=pin(raw),stderr=pin(stderr),\n       original_process=r,request_or_credentials_changed=False))\n   raise ValueError(\"four original-identity TLS GET attempts exhausted\")\n  for i,row in enumerate(objects):\n"
+    }
+  ],
+  "whole_inverse": true,
+  "original_failure": {
+    "job_id": "1a285594307-774e-2c4b",
+    "exit_code": 1,
+    "full_failure": {
+      "bytes": 28238,
+      "sha256": "b4e60fc2fb495267117af1b0e350370ea6f30fb24b2d769e3071b26497c3aae9",
+      "blob": "2415b36287d08e72786d186dd8f9b4b413896c2d"
+    },
+    "last_stderr": {
+      "bytes": 153,
+      "sha256": "a790993eee2f8d23c9662afd481522ee3dec079f334a49596cf8dcea18b9980d",
+      "blob": "bb082f793c84c2d421af688cae187f36b6f25ccb"
+    },
+    "completed_in_v4": 14,
+    "already_completed_in_prior_v3": 17
+  },
+  "allowed_retry": {
+    "method": "GET",
+    "maximum_attempts": 4,
+    "empty_stdout": true,
+    "exact_TLS_handshake_timeout_stderr": true,
+    "credentials_unchanged": true
+  },
+  "other_errors_not_retried": true,
+  "POST_logic_unchanged": true,
+  "original_numeric_execution_repeated": false
+}
