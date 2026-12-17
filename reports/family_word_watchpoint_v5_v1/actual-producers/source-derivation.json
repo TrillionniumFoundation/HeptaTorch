@@ -1,0 +1,76 @@
+{
+  "full_pytorch_rewrite_complete": false,
+  "native_executed": false,
+  "old_failure_unknown_pid_was_not_recorded": true,
+  "original_hardware_debug_memory_entry_return_methods_unchanged": true,
+  "original_independent_semantic_checks_unchanged": true,
+  "root_cause_of_old_missing_pid_not_claimed": true,
+  "rows": [
+    {
+      "bytes": 26467,
+      "complete_original_inverse": true,
+      "name": "family_watchpoint.py",
+      "original_bytes": 22626,
+      "original_sha256": "82281a62b19b422e3b3b55a4e4634741cb7bbf1193274a1cd91590389bcecc2d",
+      "replacements": [
+        {
+          "after": "        self.events = (self.output / 'events.jsonl').open('x', buffering=1)\n        self.waits = (self.output / 'kernel-waits.jsonl').open('x', buffering=1)\n        self.wait_sequence = 0\n        self.wait_cursor = 0\n        self.observer_identity = self.process_identity(os.getpid())\n",
+          "before": "        self.events = (self.output / 'events.jsonl').open('x', buffering=1)\n"
+        },
+        {
+          "after": "    def record_wait(self, pid, status, selected_pid):\n        need(pid == selected_pid and pid in self.live,\n             'waitpid returned exactly one registered owned PID')\n        self.wait_sequence += 1\n        self.waits.write(json.dumps(dict(sequence=self.wait_sequence, pid=pid,\n            status=status, selected_pid=selected_pid,\n            identity={k:self.live[pid][k] for k in ('pid','start_ticks','parent_pid')},\n            next_event_sequence=self.sequence + 1), sort_keys=True) + '\\n')\n        return pid, status\n\n    def wait_registered(self):\n        # A newly traced child's initial stop may be available before its parent's\n        # fork event is consumed. Do not consume that child's status until the\n        # parent's authenticated GETEVENTMSG has registered the birth.\n        need(self.live, 'at least one registered process to wait for')\n        while True:\n            pids = tuple(self.live)\n            start = self.wait_cursor % len(pids)\n            for step in range(len(pids)):\n                index = (start + step) % len(pids)\n                selected = pids[index]\n                pid, status = os.waitpid(selected, WALL | os.WNOHANG)\n                need(pid in (0, selected), 'named wait never consumes an unregistered PID')\n                if pid:\n                    self.wait_cursor = index + 1\n                    return self.record_wait(pid, status, selected)\n            time.sleep(0.0001)\n\n    def verify_kernel_drained(self):\n        need(not self.live, 'every registered descendant already reached terminal state')\n        try:\n            pid, status = os.waitpid(-1, WALL | os.WNOHANG)\n        except ChildProcessError as error:\n            need(error.errno == errno.ECHILD, 'kernel confirms no remaining owned waitable child')\n            self.kernel_drain = 'ECHILD'\n            return\n        raise ValueError('family watchpoint: unaccounted kernel child at terminal drain: ' +\n                         json.dumps(dict(pid=pid, status=status), sort_keys=True))\n\n    def failure_snapshot(self, error):\n        if not self.events.closed:\n            self.events.flush()\n        if not self.waits.closed:\n            self.waits.flush()\n        value = dict(schema='heptatorch.family-watchpoint.failure-snapshot.v1',\n            status='FAIL_NO_QUALIFICATION', error_type=type(error).__name__, error=str(error),\n            observer_identity=self.observer_identity, registered_live=self.live,\n            complete_processes=self.records, complete_frames=self.frames, failures=self.failures,\n            event_count=self.sequence, kernel_wait_count=self.wait_sequence,\n            event_stream_sha256=digest((self.output/'events.jsonl').read_bytes()),\n            kernel_wait_stream_sha256=digest((self.output/'kernel-waits.jsonl').read_bytes()),\n            full_pytorch_rewrite_complete=False)\n        (self.output/'failure.json').write_text(json.dumps(value,indent=2,sort_keys=True)+'\\n')\n\n    def run(self, argv, cwd=None):\n",
+          "before": "    def run(self, argv, cwd=None):\n"
+        },
+        {
+          "after": "        self.record_wait(waited, status, pid)\n        self.event('root-created', pid, identity=self.root_identity, argv=list(argv), cwd=cwd)\n",
+          "before": "        self.event('root-created', pid, identity=self.root_identity, argv=list(argv), cwd=cwd)\n"
+        },
+        {
+          "after": "            pid, status = self.wait_registered()\n",
+          "before": "            pid, status = os.waitpid(-1, WALL)\n"
+        },
+        {
+          "after": "                need(child not in self.live and all(r['pid'] != child for r in self.records),\n                     'new fork event introduces one fresh descendant identity')\n                self.live[child] = dict(self.process_identity(child), matched=False, active=None, newborn=True)\n",
+          "before": "                self.live[child] = dict(self.process_identity(child), matched=False, active=None, newborn=True)\n"
+        },
+        {
+          "after": "        self.verify_kernel_drained()\n        self.events.close()\n        self.waits.close()\n",
+          "before": "        self.events.close()\n"
+        },
+        {
+          "after": "            complete_event_count=self.sequence,\n            observer_identity=self.observer_identity,\n            wait_collection='registered-pids-fair-wnohang-v1',\n            kernel_wait_count=self.wait_sequence, kernel_terminal_drain=self.kernel_drain,\n            kernel_wait_stream_sha256=digest((self.output/'kernel-waits.jsonl').read_bytes()),\n",
+          "before": "            complete_event_count=self.sequence,\n"
+        },
+        {
+          "after": "    try:\n        result=trace.run(command,args.cwd)\n    except BaseException as error:\n        trace.failure_snapshot(error)\n        raise\n",
+          "before": "    result=trace.run(command,args.cwd)\n"
+        }
+      ],
+      "sha256": "74f283f6854f4ec54a7c73173c9ba316519cd8aac925dfbf372190048444331c"
+    },
+    {
+      "bytes": 28340,
+      "complete_original_inverse": true,
+      "name": "family_observation.py",
+      "original_bytes": 22773,
+      "original_sha256": "e111aaffbe5df4060ab6330ee0f65aad9531015bdeb956f1e15526e68e5516c0",
+      "replacements": [
+        {
+          "after": "def verify_kernel_waits(files, root, report, event_raw):\n    need(report.get('wait_collection') == 'registered-pids-fair-wnohang-v1' and\n         report.get('kernel_terminal_drain') == 'ECHILD',\n         'registered PID collection and complete kernel child exhaustion')\n    observer = identity(report['observer_identity'])\n    need(report['root_identity']['parent_pid'] == observer['pid'],\n         'original root was created by this observer')\n    raw = files.read(root / 'kernel-waits.jsonl')\n    need(raw and raw.endswith(b'\\n') and sha(raw) == report['kernel_wait_stream_sha256'],\n         'complete original kernel wait journal through EOF')\n    waits = [strict_json(line) for line in raw.splitlines()]\n    events = [strict_json(line) for line in event_raw.splitlines()]\n    need(len(waits) == report['kernel_wait_count'] and type(report['kernel_wait_count']) is int,\n         'complete kernel wait count')\n    births = {report['root_identity']['pid']: identity(report['root_identity'])}\n    live = set(births)\n    newborn_pending = set()\n    expected_start = 1\n    for index, row in enumerate(waits):\n        need(set(row) == {'sequence','pid','status','selected_pid','identity','next_event_sequence'} and\n             type(row['sequence']) is int and row['sequence'] == index + 1,\n             'strict complete kernel wait record and sequence')\n        pid = row['pid']\n        need(type(pid) is int and pid in live and type(row['selected_pid']) is int and\n             row['selected_pid'] == pid and identity(row['identity']) == births[pid],\n             'every successful named wait was for an already authenticated live birth')\n        need(uint(row['status'], 0xffffffff) and type(row['next_event_sequence']) is int and\n             row['next_event_sequence'] == expected_start,\n             'complete raw status and contiguous semantic interval')\n        end = waits[index+1]['next_event_sequence'] if index+1 < len(waits) else len(events)+1\n        need(type(end) is int and expected_start < end <= len(events)+1,\n             'every successful wait has a nonempty bounded semantic interval')\n        segment = events[expected_start-1:end-1]\n        need(all(e['pid'] == pid for e in segment), 'raw wait and every derived event identify one process')\n        kinds = [e['kind'] for e in segment]\n        status = row['status']\n        if pid in newborn_pending:\n            need(os.WIFSTOPPED(status) and status >> 16 == 128 and kinds == ['inherited-stop'],\n                 'every authenticated newborn initial stop is present before exec or any other event')\n            newborn_pending.remove(pid)\n        if index == 0:\n            need(kinds == ['root-created'] and os.WIFSTOPPED(status) and\n                 os.WSTOPSIG(status) == signal.SIGTRAP and status >> 16 == 128,\n                 'exact newly created root interrupt kernel status')\n        elif os.WIFEXITED(status) or os.WIFSIGNALED(status):\n            code = os.WEXITSTATUS(status) if os.WIFEXITED(status) else -os.WTERMSIG(status)\n            need(kinds == ['exit'] and segment[0]['exit_code'] == code,\n                 'exact original kernel exit or terminating signal')\n            live.remove(pid)\n        else:\n            need(os.WIFSTOPPED(status), 'complete original stopped status')\n            sig, event = os.WSTOPSIG(status), status >> 16\n            if event in (1,2,3):\n                need(sig == signal.SIGTRAP and kinds == ['fork'] and segment[0]['event'] == event,\n                     'kernel fork/vfork/clone status matches authenticated birth event')\n                child = identity(segment[0]['child_identity'])\n                need(child['pid'] not in births, 'new child cannot reuse an earlier recorded identity')\n                births[child['pid']] = child\n                live.add(child['pid'])\n                newborn_pending.add(child['pid'])\n            elif event == 4:\n                need(sig == signal.SIGTRAP and kinds in (['exec'], ['exec','matched-image']),\n                     'one kernel exec and optional immediate native image admission')\n            elif event == 6:\n                need(sig == signal.SIGTRAP and kinds == ['exit-stop'], 'exact original kernel exit stop')\n            elif event == 128:\n                need(len(segment) == 1 and kinds[0] in\n                     ('inherited-stop','group-stop','inherited-or-interrupt-stop') and segment[0]['signal'] == sig,\n                     'exact original seized-child or group-stop signal')\n            elif event == 0 and kinds == ['forward-signal']:\n                need(segment[0]['signal'] == sig, 'original signal delivery is unchanged')\n            else:\n                order = {'frame-enter':0,'family-write':1,'frame-return':2}\n                need(event == 0 and sig == signal.SIGTRAP and 1 <= len(kinds) <= 3 and\n                     all(k in order for k in kinds) and\n                     [order[k] for k in kinds] == sorted(set(order[k] for k in kinds)),\n                     'one hardware trap accounts for all original entry/write/return events')\n        expected_start = end\n    need(not live and not newborn_pending and expected_start == len(events)+1,\n         'all kernel waits and all original semantic events are exhausted exactly')\n    return dict(kernel_wait_count=len(waits), kernel_wait_stream_sha256=sha(raw),\n                original_kernel_statuses_independently_replayed=True,\n                registered_pid_collection_verified=True, kernel_terminal_drain='ECHILD')\n\n\ndef verify_trace(trace_directory, *, profile_path, observer_source_path,\n",
+          "before": "def verify_trace(trace_directory, *, profile_path, observer_source_path,\n"
+        },
+        {
+          "after": "    kernel_replay = verify_kernel_waits(files, root, report, event_raw)\n    for path in list(files.reads):\n",
+          "before": "    for path in list(files.reads):\n"
+        },
+        {
+          "after": "        whole_file_reads=files.reads, **kernel_replay)\n",
+          "before": "        whole_file_reads=files.reads)\n"
+        }
+      ],
+      "sha256": "f382cf2ef3532900280de6ede89c19f035c394975fbb311a33331d97ac2e5cf6"
+    }
+  ],
+  "schema": "heptatorch.family-watchpoint.registered-wait-source-derivation.v1",
+  "status": "PASS_COMPLETE_V4_SOURCE_INVERSE"
+}
