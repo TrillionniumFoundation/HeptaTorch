@@ -1,0 +1,7 @@
+# Horizontal NaN operand-order correction: remaining outer-tail failure
+
+This candidate changes exactly one scalar horizontal-add call in each of `inlineorder2803_vector` and `typedseed2815_vector`. It gives the incoming lane the first NaN operand priority, matching the fixed CPU reference for the previously failing horizontal reduction. Both original complete function bodies are preserved as aliases and the entire 2822 parent is recovered by the source inverse.
+
+The cold build completed all 54 objects and 55 native compiler/linker processes. The source is `8471744ca445dc0f031986c80623ec244b1c4b0d7279362ba2d198d4cf9512ae`; the executable is `2db8a75827608c6479a53f308d095654700a83211df0c289a6444e0e236e6847`. The complete cold originals and actual build inputs are in the accompanying Library receipt.
+
+The new fixed Torch special48 reference executed all 48 cases and 144 backward calls. This HIA candidate completes 21 cases, then fails `d5-p1-e17-t17-offset_contiguous-nan_payload` at step0. The reference returns Half NaN `fe02` for the first16 logical outputs and `7e01` for the last; the candidate returns `7e01` throughout. Full native and reference reports are retained in `../strided_seed2822_v2/native2824-48-v1/`. This identifies the next correction in outer-vector remainder policy; special48 has not passed. The new candidate is not a claim of complete runtime qualification or a full PyTorch rewrite.
