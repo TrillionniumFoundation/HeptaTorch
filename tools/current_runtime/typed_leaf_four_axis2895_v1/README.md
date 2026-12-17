@@ -1,0 +1,11 @@
+# Four-active-axis leaf source work
+
+This directory preserves the complete new HIA emitter and its two unchanged fixed support sources. The emitter is an implementation in progress against exact frozen actual2895, source SHA256 `c4a4c4b8b57539508907ed06f6470fdb062c9f736bca6765bc9a621947bfc556`. It is not a qualified runtime profile.
+
+The existing actual counterexample is preserved separately in `tests/typed_leaf_four_active4_v1` and `reports/typed_leaf_four_active4_v1/baseline2895`: fixed Torch passes4 cases/12 backwards; restored2895 rejects the first legal clone with status7. Its complete original archive is Library-backed and fully read after creation.
+
+The new implementation emits six helpers and three wrapper bodies. Its collision predicate sorts the four active extents and enumerates the two smallest difference coordinates, while a bounded modular interval solves the remaining pair exactly. It retains the zero-residual collision case. Positive and negative residuals use explicit unsigned-safe branches. Physical-address decoding carries each original output-stride weight through the same sorting and pair orientation, uses at most512 pair probes, and preserves storage holes. The predicate and decoder allocate no Owner objects. The private backward plan uses160 bytes; the original caller retains/releases its Hold and original transaction rollback remains required on failure.
+
+The one observed source-only generation exited0 and produced65,738 kernel bytes with SHA256 `660d43722de5e2f3f699562df961b634eb638645c297af14d21cd70db8bc68d5`. The fifth workspace outage occurred before the kernel file could be exported. The complete generator is recovered from its exact tool input, with the original generator tool result preserved. This does not substitute a new summary for the missing kernel file, a full parent inverse, SSA admission, cold build, or numerical result. Those execution gates remain pending. No new HIA cold or native task had been launched when the environment went offline.
+
+All prior actual2895 production files and qualification labels remain unchanged. Negative strides, zero-size leaves, broadcast/overlapping input leaves, and old marker routes must retain their original behavior; the intended new branch is exactly four positive nonsingleton strides with complete bounded Storage span and exact injectivity.
