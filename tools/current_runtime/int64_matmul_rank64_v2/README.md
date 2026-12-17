@@ -1,0 +1,9 @@
+# Signed Int64 matmul rank 1–64: strict publication successor
+
+The original Int642854 arithmetic and two public wrappers are byte-for-byte retained. Its complete94 actual normal run failed: high-rank successful contractions reached the original F32/F64-only publication predicate and returned status9. This source retains the entire original publisher as an alias and specializes a second complete copy exclusively for dtype2. Every original fresh descriptor, Storage, Version, geometry, public-token and no-AD predicate remains. Other dtypes and other opcodes take the old publisher unchanged.
+
+The complete2846 parent is recovered byte-for-byte by the emitted inverse. There are2856 functions, ten additions and three replaced entry functions. All2843 other parent bodies remain unchanged. The first eight additions, matmul and command_argument are identical to source-v1. The two new additions are int64mm_v2_publish and int64mm_v2_previous_publish; the third replaced function is matmulrankn2791_publish.
+
+The original cloud50084 build remains UNKNOWN. The independent desktop2289 build passed both complete55-unit/172-product cold builds for source-v1. Its actual230b normal suite is preserved as FAIL. No old numerical qualification is transferred. This package's new source/native qualification is recorded only by its own actual reports. The unrelated unified2962 profile is not modified.
+
+The coordinator first executes the frozen compose.py on the complete pinned2846 parent, then passes the freshly admitted complete source bytes/SHA256 to run-cold.py. The original paired2806 builder, all tools and eight project inputs remain fully pinned; only function counts, parent identity and complete source producer differ. Cold builds must independently reproduce the same admitted source and every product.
