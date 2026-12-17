@@ -1,0 +1,78 @@
+fn f64mmad2806_input_backward(start_s:mutbuf,start_left:u64,start_right:u64,start_lg:u64,start_rg:u64,start_retain:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(start_s:mutbuf,start_left:u64,start_right:u64,start_lg:u64,start_rg:u64,start_retain:u64)
+  v1:u64 = const() {"value":0}
+  v2:bool = compare.ne(start_lg,v1)
+  v3:u64 = const() {"value":0}
+  v4:u64 = select(v2,start_left,v3)
+  v5:u64 = const() {"value":0}
+  v6:bool = compare.ne(start_rg,v5)
+  v7:u64 = const() {"value":0}
+  v8:u64 = select(v6,start_right,v7)
+  jump loop(start_s,v4,v8,start_lg,start_rg,start_retain)
+block loop(loop_s:mutbuf,loop_left:u64,loop_right:u64,loop_lg:u64,loop_rg:u64,loop_retain:u64)
+  v9:u64 = bit.or(loop_left,loop_right)
+  v10:u64 = const() {"value":0}
+  v11:bool = compare.eq(v9,v10)
+  branch v11 yes() same(loop_s,loop_left,loop_right,loop_lg,loop_rg,loop_retain)
+block same(same_s:mutbuf,same_left:u64,same_right:u64,same_lg:u64,same_rg:u64,same_retain:u64)
+  v12:bool = compare.eq(same_left,same_right)
+  branch v12 merge(same_s,same_left,same_lg,same_rg,same_retain) order(same_s,same_left,same_right,same_lg,same_rg,same_retain)
+block merge(merge_s:mutbuf,merge_node:u64,merge_lg:u64,merge_rg:u64,merge_retain:u64)
+  v13:u64 = call(merge_s,merge_node,merge_lg,merge_rg) {"function":"f64mmad2806_shared_sum"}
+  v14:u64 = const() {"value":0}
+  v15:bool = compare.ne(v13,v14)
+  v16:u64 = const() {"value":0}
+  v17:u64 = const() {"value":0}
+  branch v15 loop(merge_s,merge_node,v16,v13,v17,merge_retain) zero()
+block order(order_s:mutbuf,order_left:u64,order_right:u64,order_lg:u64,order_rg:u64,order_retain:u64)
+  v18:bool = compare.gt(order_left,order_right)
+  v19:u64 = select(v18,order_left,order_right)
+  v20:u64 = select(v18,order_lg,order_rg)
+  v21:u64 = const() {"value":0}
+  v22:u64 = const() {"value":1}
+  v23:u64 = select(v18,v21,v22)
+  v24:u64 = call(order_s,v19) {"function":"dptr"}
+  v25:u64 = const() {"value":40}
+  v26:u64 = int.add.wrap(v24,v25)
+  v27:u64 = call(order_s,v26) {"function":"getw"}
+  v28:u64 = const() {"value":0}
+  v29:bool = compare.eq(v27,v28)
+  branch v29 leaf(order_s,order_left,order_right,order_lg,order_rg,order_retain,v19,v20,v23) edge(order_s,order_left,order_right,order_lg,order_rg,order_retain,v19,v20,v23,v24,v27)
+block leaf(leaf_s:mutbuf,leaf_left:u64,leaf_right:u64,leaf_lg:u64,leaf_rg:u64,leaf_retain:u64,leaf_node:u64,leaf_gradient:u64,leaf_side:u64)
+  v30:u64 = call(leaf_s,leaf_node,leaf_gradient) {"function":"f64mmad2806_leaf_accumulate"}
+  v31:u64 = const() {"value":1}
+  v32:bool = compare.eq(v30,v31)
+  v33:u64 = const() {"value":0}
+  branch v32 next(leaf_s,leaf_left,leaf_right,leaf_lg,leaf_rg,leaf_retain,leaf_side,v33,leaf_gradient) zero()
+block edge(edge_s:mutbuf,edge_left:u64,edge_right:u64,edge_lg:u64,edge_rg:u64,edge_retain:u64,edge_node:u64,edge_gradient:u64,edge_side:u64,edge_p:u64,edge_operation:u64)
+  v34:u64 = const() {"value":17}
+  v35:bool = compare.eq(edge_operation,v34)
+  v36:u64 = const() {"value":48}
+  v37:u64 = int.add.wrap(edge_p,v36)
+  v38:u64 = call(edge_s,v37) {"function":"getw"}
+  branch v35 clone(edge_s,edge_left,edge_right,edge_lg,edge_rg,edge_retain,edge_node,edge_gradient,edge_side) unary(edge_s,edge_left,edge_right,edge_lg,edge_rg,edge_retain,edge_node,edge_gradient,edge_side,v38)
+block clone(clone_s:mutbuf,clone_left:u64,clone_right:u64,clone_lg:u64,clone_rg:u64,clone_retain:u64,clone_node:u64,clone_gradient:u64,clone_side:u64)
+  v39:u64 = call(clone_s,clone_node,clone_gradient,clone_retain) {"function":"f64mmad2806_clone_step"}
+  v40:u64 = const() {"value":0}
+  v41:bool = compare.ne(v39,v40)
+  branch v41 next(clone_s,clone_left,clone_right,clone_lg,clone_rg,clone_retain,clone_side,v39,clone_gradient) zero()
+block unary(unary_s:mutbuf,unary_left:u64,unary_right:u64,unary_lg:u64,unary_rg:u64,unary_retain:u64,unary_node:u64,unary_gradient:u64,unary_side:u64,unary_parent:u64)
+  v42:u64 = call(unary_s,unary_node,unary_gradient,unary_retain) {"function":"f64mmunary2845_unary_step"}
+  v43:u64 = const() {"value":0}
+  v44:bool = compare.ne(v42,v43)
+  branch v44 next(unary_s,unary_left,unary_right,unary_lg,unary_rg,unary_retain,unary_side,unary_parent,v42) zero()
+block next(next_s:mutbuf,next_left:u64,next_right:u64,next_lg:u64,next_rg:u64,next_retain:u64,next_side:u64,next_parent:u64,next_following:u64)
+  v45:u64 = const() {"value":0}
+  v46:bool = compare.eq(next_side,v45)
+  v47:u64 = select(v46,next_parent,next_left)
+  v48:u64 = select(v46,next_right,next_parent)
+  v49:u64 = select(v46,next_following,next_lg)
+  v50:u64 = select(v46,next_rg,next_following)
+  jump loop(next_s,v47,v48,v49,v50,next_retain)
+block yes()
+  v51:u64 = const() {"value":1}
+  ret(v51)
+block zero()
+  v52:u64 = const() {"value":0}
+  ret(v52)
+end
