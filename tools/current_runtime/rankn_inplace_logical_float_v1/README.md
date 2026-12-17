@@ -77,11 +77,24 @@ partitioning, fixed compiler/linker identities, fresh-object requirement,
 stack/ABI limits, process streams and full before/after composition checks.
 Every native unit must be freshly compiled.
 
-The source admission and source-only driver preflight are completed.
-The cold build was launched separately after source admission. This source
-publication grants no native execution, numerical qualification, AD
-qualification or full PyTorch rewrite claim. Its complete terminal build
-receipt must be recorded before build qualification is asserted.
+The source admission, exact driver preflight and complete cold build are
+completed. All **53** native units were freshly compiled; all **54** compiler
+and linker processes finished with exit zero, both EOFs and empty stderr.
+All **61** portable native-build inputs stayed unchanged.
+
+The actual ELF is **10,559,488 bytes**, SHA256
+`8c48e8525e25760f576408852fa7702a629e45faca9a3e8386bf4d98fed3c0ca`.
+Maximum stack path is 309,168 bytes; the required stack including the original
+4,096-byte reserve is 313,264 bytes. The outer build report records
+119.78944050427526 seconds after its initial composition; this is not the
+complete end-to-end duration.
+
+The full 80,285-byte native build report and 11,166-byte outer build report
+are published under `evidence/`, together with the exact original process
+response texts. No compiler objects were reused. The compiled ELF has not
+yet completed its numerical native/pure gate, and this build result grants
+no AD, backward or full PyTorch qualification. The separate grad-forward
+successor continues to address the explicit requires-grad gap above.
 
 Run the full build using the actual ancestor aggregates and exact native
 tools:
