@@ -1,0 +1,255 @@
+{
+  "schema": "heptatorch.explicit2492-companion-recovery-receipt-repair.root-review.v1",
+  "status": "PASS_COMPLETE_SOURCE_REPAIR_REVIEW_ONLY",
+  "base_commit": "759d22fad307b5249ab7dd8e29f5b1735da4616a",
+  "actual_failed_recovery": {
+    "run": 50077393906,
+    "job": 154388611156,
+    "head": "759d22fad307b5249ab7dd8e29f5b1735da4616a",
+    "conclusion": "failure",
+    "complete_official_log": {
+      "bytes": 22375,
+      "sha256": "f34caccdd104bcd903b2ca33e550b48c95a0849236861ce3f317913125c9a888"
+    },
+    "complete_log_readback_matches_author": true
+  },
+  "cause": "The archived original archive_check report contains all 21 fields; its original stdout record contains five fields. The fixed contract preserved that stdout record, and the prior recovery reader compared it to the full archive report.",
+  "original_producer": {
+    "path": "tools/current_runtime/nested_options_logical_v1/archive_check.py",
+    "ref": "d5a099441d9959a6b4b348a638b149b8d8f4a3aa",
+    "identity": {
+      "bytes": 11302,
+      "sha256": "7d40f61924b2963d7e0fe9a0f0ecbf2f94c72ec1b1be44ff1b4a4f25f2c6a8e8"
+    },
+    "entire_source_read": true,
+    "archived_report_fields": 21,
+    "stdout_projection_fields": 5
+  },
+  "repair": {
+    "complete_archive_before": "def complete_archive(zip_path, contract, output):\n    with zipfile.ZipFile(zip_path, \"r\") as archive:\n        infos = archive.infolist()\n        wanted = {\"native-evidence.tar\", \"manifest.json\", \"SHA256SUMS\", \"native-member-readback.json\"}\n        need(len(infos) == 4 and {info.filename for info in infos} == wanted\n             and all(info.orig_filename == info.filename and not info.is_dir()\n                     and not (info.flag_bits & 1) for info in infos),\n             \"the four complete original ZIP members, without duplicates or encrypted names\")\n        need(archive.getinfo(\"manifest.json\").file_size <= 256 << 20\n             and archive.getinfo(\"SHA256SUMS\").file_size <= 1024,\n             \"whole bounded original metadata members\")\n        manifest_raw, sums = archive.read(\"manifest.json\"), archive.read(\"SHA256SUMS\")\n        need(archive.getinfo(\"native-member-readback.json\").file_size <= 1 << 20,\n             \"bounded complete original native image receipt\")\n        native_readback_raw = archive.read(\"native-member-readback.json\")\n        native_readback = parse_json(native_readback_raw)\n        need(native_readback[\"status\"] == \"PASS_COMPLETE_SEQUENTIAL_ARCHIVE_READBACK\"\n             and native_readback[\"archive\"] == contract[\"tar\"]\n             and native_readback[\"complete_members\"] == contract[\"members\"]\n             and native_readback == contract[\"actual_original_native_readback\"],\n             \"complete original four-cold readback and both explicitly recorded absent companion images\")\n        (output / \"original-native-member-readback.json\").write_bytes(native_readback_raw)\n        manifest = parse_json(manifest_raw)\n        members = member_table(manifest, contract)\n        need(manifest[\"archive\"][\"size\"] == contract[\"tar\"][\"bytes\"],\n             \"the exact complete original TAR size\")\n        for path in contract[\"required_members\"]:\n            need(path in members and members[path][\"kind\"] == \"file\",\n                 \"explicit complete original required member: \" + path)\n        for prefix in contract[\"selected_prefixes\"]:\n            need(any(path.startswith(prefix) and row[\"kind\"] == \"file\"\n                     for path, row in members.items()),\n                 \"the complete actual selected subtree exists: \" + prefix)\n        for path, observation in native_readback[\"selected_native_binaries\"].items():\n            need(path in members and members[path][\"kind\"] == \"file\"\n                 and observation[\"archived\"] == observation[\"original\"]\n                 == dict(bytes=members[path][\"size\"], sha256=members[path][\"sha256\"])\n                 and observation[\"mode\"] == int(members[path][\"mode\"], 8)\n                 and observation[\"every_byte_equal\"] is observation[\"original_EOF\"] is True\n                 and observation[\"original_physical_state_unchanged\"] is True,\n                 \"all six complete actual native images bind the whole original manifest\")\n        for path in native_readback[\"missing_selected_native_paths\"]:\n            need(path not in members,\n                 \"the exact original absence is retained without inventing a companion image\")\n        need(sums == (contract[\"tar_sha256\"] + \"  native-evidence.tar\\n\"\n                      + hashlib.sha256(manifest_raw).hexdigest() + \"  manifest.json\\n\").encode(\"ascii\"),\n             \"both original exact checksum lines\")\n        need(archive.getinfo(\"native-evidence.tar\").file_size == manifest[\"archive\"][\"size\"],\n             \"ZIP records the entire original TAR extent\")\n        (output / \"original-manifest.json\").write_bytes(manifest_raw)\n        (output / \"original-SHA256SUMS\").write_bytes(sums)\n        selected = sorted(path for path, row in members.items() if row[\"kind\"] == \"file\"\n            and (any(path.endswith(\"/\"+suffix) for suffix in contract[\"required_suffixes\"])\n                 or any(path.startswith(prefix) for prefix in contract[\"selected_prefixes\"])\n                 or path in contract[\"required_members\"]))\n        destinations = {path: output / \"complete-members\" / path for path in selected}\n        for path in contract[\"source_pins\"]:\n            destinations[path] = output / \"complete-members\" / path\n        by_terminal = {}\n        for path, destination in destinations.items():\n            terminal = path\n            while \"hardlink_to\" in members[terminal]:\n                terminal = members[terminal][\"hardlink_to\"]\n            by_terminal.setdefault(terminal, []).append(destination)\n        visited = []\n        def visitor(event, row, sink):\n            if event == \"begin\" and row[\"path\"] in by_terminal:\n                visited.append(row[\"path\"])\n                return MultipleFiles(by_terminal[row[\"path\"]])\n            return None\n        whole = parse_tar(archive, manifest, members, visitor)\n        need(set(visited) == set(by_terminal), \"every requested entire member was read\")\n    for path, destination in destinations.items():\n        raw = destination.read_bytes()\n        need(identity(raw) == dict(bytes=members[path][\"size\"], sha256=members[path][\"sha256\"]),\n             \"every independently materialized selected file rehashed in full\")\n    return dict(archive=whole, members=len(members), source_files=len(contract[\"source_pins\"]),\n                selected_files=len(destinations),\n                complete_selected_members={path: dict(bytes=members[path][\"size\"],\n                    sha256=members[path][\"sha256\"]) for path in destinations},\n                all_regular_members_read_through_eof=True, all_links_checked_without_following=True,\n                zip_crc_and_whole_tar_through_eof=True,\n                manifest=identity(manifest_raw), checksums=identity(sums))\n",
+    "complete_archive_after": "def complete_archive(zip_path, contract, output):\n    with zipfile.ZipFile(zip_path, \"r\") as archive:\n        infos = archive.infolist()\n        wanted = {\"native-evidence.tar\", \"manifest.json\", \"SHA256SUMS\", \"native-member-readback.json\"}\n        need(len(infos) == 4 and {info.filename for info in infos} == wanted\n             and all(info.orig_filename == info.filename and not info.is_dir()\n                     and not (info.flag_bits & 1) for info in infos),\n             \"the four complete original ZIP members, without duplicates or encrypted names\")\n        need(archive.getinfo(\"manifest.json\").file_size <= 256 << 20\n             and archive.getinfo(\"SHA256SUMS\").file_size <= 1024,\n             \"whole bounded original metadata members\")\n        manifest_raw, sums = archive.read(\"manifest.json\"), archive.read(\"SHA256SUMS\")\n        need(archive.getinfo(\"native-member-readback.json\").file_size <= 1 << 20,\n             \"bounded complete original native image receipt\")\n        native_readback_raw = archive.read(\"native-member-readback.json\")\n        (output / \"original-native-member-readback.json\").write_bytes(native_readback_raw)\n        for record in binary_chunks(\"original-native-member-readback.json\", native_readback_raw,\n                                    \"complete-original-archive-receipt-before-validation\"):\n            print(json.dumps(record, sort_keys=True, separators=(\",\",\":\")), flush=True)\n        native_readback = parse_json(native_readback_raw)\n        manifest = parse_json(manifest_raw)\n        members = member_table(manifest, contract)\n        # The original producer writes its full 21-field report to this ZIP member,\n        # then prints only these five fields.  The fixed contract retains that\n        # actual stdout record; it is not the full archived report.\n        stdout_fields = (\"status\", \"archive\", \"complete_members\",\n                         \"selected_native_binaries\", \"missing_selected_native_paths\")\n        need(type(native_readback) is dict\n             and set(contract[\"actual_original_native_readback\"]) == set(stdout_fields)\n             and all(key in native_readback for key in stdout_fields)\n             and {key: native_readback[key] for key in stdout_fields}\n                 == contract[\"actual_original_native_readback\"],\n             \"all five original actual stdout fields agree with the full archived receipt\")\n        expected_native_readback = dict(contract[\"actual_original_native_readback\"])\n        expected_native_readback.update(\n            schema=\"heptatorch.nested-options-logical.archive-readback.v1\",\n            qualification=\"transport-only\", manifest=identity(manifest_raw), checksums=identity(sums),\n            complete_file_payload_identities=sum(row[\"kind\"] == \"file\" for row in members.values()),\n            all_declared_member_payloads_and_modes_verified=True,\n            selected_native_original_bytes_hashes_modes_and_extents_equal=True,\n            single_sequential_archive_readback_pass=True, files_extracted=False,\n            archived_producer_code_executed=False, compiler_executed=False,\n            native_executed=False, actual_Torch_executed=False,\n            earlier_failure_conclusions_changed=False, runtime_qualified=False,\n            full_pytorch_rewrite_complete=False)\n        need(set(native_readback) == set(expected_native_readback)\n             and native_readback == expected_native_readback\n             and all(type(native_readback[key]) is bool\n                     for key, value in expected_native_readback.items() if type(value) is bool)\n             and type(native_readback[\"complete_members\"]) is int\n             and type(native_readback[\"complete_file_payload_identities\"]) is int\n             and native_readback[\"status\"] == \"PASS_COMPLETE_SEQUENTIAL_ARCHIVE_READBACK\"\n             and native_readback[\"archive\"] == contract[\"tar\"]\n             and native_readback[\"complete_members\"] == contract[\"members\"],\n             \"all 21 original archived receipt fields, exact manifest/checksums/payload census, \"\n             \"four cold images and both explicitly recorded absent companion images\")\n        need(manifest[\"archive\"][\"size\"] == contract[\"tar\"][\"bytes\"],\n             \"the exact complete original TAR size\")\n        for path in contract[\"required_members\"]:\n            need(path in members and members[path][\"kind\"] == \"file\",\n                 \"explicit complete original required member: \" + path)\n        for prefix in contract[\"selected_prefixes\"]:\n            need(any(path.startswith(prefix) and row[\"kind\"] == \"file\"\n                     for path, row in members.items()),\n                 \"the complete actual selected subtree exists: \" + prefix)\n        for path, observation in native_readback[\"selected_native_binaries\"].items():\n            need(path in members and members[path][\"kind\"] == \"file\"\n                 and observation[\"archived\"] == observation[\"original\"]\n                 == dict(bytes=members[path][\"size\"], sha256=members[path][\"sha256\"])\n                 and observation[\"mode\"] == int(members[path][\"mode\"], 8)\n                 and observation[\"every_byte_equal\"] is observation[\"original_EOF\"] is True\n                 and observation[\"original_physical_state_unchanged\"] is True,\n                 \"all six complete actual native images bind the whole original manifest\")\n        for path in native_readback[\"missing_selected_native_paths\"]:\n            need(path not in members,\n                 \"the exact original absence is retained without inventing a companion image\")\n        need(sums == (contract[\"tar_sha256\"] + \"  native-evidence.tar\\n\"\n                      + hashlib.sha256(manifest_raw).hexdigest() + \"  manifest.json\\n\").encode(\"ascii\"),\n             \"both original exact checksum lines\")\n        need(archive.getinfo(\"native-evidence.tar\").file_size == manifest[\"archive\"][\"size\"],\n             \"ZIP records the entire original TAR extent\")\n        (output / \"original-manifest.json\").write_bytes(manifest_raw)\n        (output / \"original-SHA256SUMS\").write_bytes(sums)\n        selected = sorted(path for path, row in members.items() if row[\"kind\"] == \"file\"\n            and (any(path.endswith(\"/\"+suffix) for suffix in contract[\"required_suffixes\"])\n                 or any(path.startswith(prefix) for prefix in contract[\"selected_prefixes\"])\n                 or path in contract[\"required_members\"]))\n        destinations = {path: output / \"complete-members\" / path for path in selected}\n        for path in contract[\"source_pins\"]:\n            destinations[path] = output / \"complete-members\" / path\n        by_terminal = {}\n        for path, destination in destinations.items():\n            terminal = path\n            while \"hardlink_to\" in members[terminal]:\n                terminal = members[terminal][\"hardlink_to\"]\n            by_terminal.setdefault(terminal, []).append(destination)\n        visited = []\n        def visitor(event, row, sink):\n            if event == \"begin\" and row[\"path\"] in by_terminal:\n                visited.append(row[\"path\"])\n                return MultipleFiles(by_terminal[row[\"path\"]])\n            return None\n        whole = parse_tar(archive, manifest, members, visitor)\n        need(set(visited) == set(by_terminal), \"every requested entire member was read\")\n    for path, destination in destinations.items():\n        raw = destination.read_bytes()\n        need(identity(raw) == dict(bytes=members[path][\"size\"], sha256=members[path][\"sha256\"]),\n             \"every independently materialized selected file rehashed in full\")\n    return dict(archive=whole, members=len(members), source_files=len(contract[\"source_pins\"]),\n                selected_files=len(destinations),\n                complete_selected_members={path: dict(bytes=members[path][\"size\"],\n                    sha256=members[path][\"sha256\"]) for path in destinations},\n                all_regular_members_read_through_eof=True, all_links_checked_without_following=True,\n                zip_crc_and_whole_tar_through_eof=True,\n                manifest=identity(manifest_raw), checksums=identity(sums))\n",
+    "only_archive_complete_definition_changed": true,
+    "complete_archived_receipt_emitted_before_validation": true,
+    "all21_archived_fields_exactly_reconstructed": true,
+    "original5_stdout_fields_independently_exactly_compared": true,
+    "extra_missing_keys_rejected": true,
+    "all_original_strict_archive_and_child_stream_checks_retained": true,
+    "source_contract_unchanged": true,
+    "whole_workflow_changed_only_three_identity_pins": true,
+    "old_workflow": {
+      "bytes": 3608,
+      "sha256": "88343cd8bced0e48761c77d35c29bfc745eea5088d6c832feb62a73a2f18523c"
+    },
+    "new_workflow": {
+      "bytes": 3608,
+      "sha256": "5a643989299cf9c1f59513fcb89a600e6edc1dad79824073547e6f71c309cefa"
+    },
+    "step_count": 3,
+    "job_timeout_minutes": 60,
+    "unchanged_other_complete_top_level_definitions": {
+      "need": {
+        "bytes": 115,
+        "sha256": "95c836be2d7c1f5f7479ba0b6958f39fe7dbd16b1a6f58d18d55209c188979c0"
+      },
+      "identity": {
+        "bytes": 91,
+        "sha256": "cef32d23dd2dc9f52e1f0fb4fe9c703aae05b20218b9c76565f368b5763f1b28"
+      },
+      "normalized": {
+        "bytes": 347,
+        "sha256": "3cbcf0655a613f587e1a41e2f36628ebfd48b87732cab2a565833fd8dc55b335"
+      },
+      "WholeStream": {
+        "bytes": 442,
+        "sha256": "da98b5cfdd4fa32ff6c7329974ca2f63ab9c7c12947dc962ac9bd71a13d05a40"
+      },
+      "header_matches": {
+        "bytes": 1257,
+        "sha256": "7a36a8fb2d046cfc6c146c174c7e38849b9e7c7784f267146dd4859bbe61c23e"
+      },
+      "parse_tar": {
+        "bytes": 1941,
+        "sha256": "7f4e6c77936333f191affea7ef6a828028e0cb8a8900730b160edafaf9978f58"
+      },
+      "no_duplicate_keys": {
+        "bytes": 179,
+        "sha256": "b82fb630096deb7f39592d17e3b77ca2be033efed8f0bef1116a9fa155801878"
+      },
+      "parse_json": {
+        "bytes": 194,
+        "sha256": "01f54250df4c26c885c4940a41a4426210d0d494e91076f93261f5c0c11f09eb"
+      },
+      "write_json": {
+        "bytes": 119,
+        "sha256": "4bd45680d783dde92e927bc5606536679ab39a46cd47cc5d40f16b4e0d73d3f2"
+      },
+      "NoRedirect": {
+        "bytes": 151,
+        "sha256": "93941f8b0b53e9a6eeab30a35358537bdbf50818a8dd4acb26d4c6434bab3b46"
+      },
+      "api_request": {
+        "bytes": 459,
+        "sha256": "6fd9ae9bbc255b832fcd9dd98b0345602c1f45e97dde17daa1ba4802f7484989"
+      },
+      "api_json": {
+        "bytes": 389,
+        "sha256": "892379dea42d7f7416e645c5703801eca735aad6a35ff810d345f2a9071e40eb"
+      },
+      "download": {
+        "bytes": 1471,
+        "sha256": "df43cfce50ed1925286e57657f23fde528b1aff6878ca042ade343574bb05de8"
+      },
+      "member_table": {
+        "bytes": 2920,
+        "sha256": "7bf4970a0a8165a8d99b184235e5ae33998040298ae49912878c4a83c966d74f"
+      },
+      "MultipleFiles": {
+        "bytes": 430,
+        "sha256": "3038fa8829c83e70221ef8e4acaa56f901b9227dfe559b71ce58776e8c826aea"
+      },
+      "binary_chunks": {
+        "bytes": 1162,
+        "sha256": "953756d0ea9c477e23bcffe5df72a05f075102aec091304b91c5d38ec2dbed91"
+      },
+      "complete_definitions": {
+        "bytes": 652,
+        "sha256": "ab7651c7df91e2827bd82e97e5584d4c938c7b82433992ac88847ab48cbcb999"
+      },
+      "source_proof": {
+        "bytes": 3967,
+        "sha256": "f3287459e5fcdb99794131e2ff5fefb02c28a475efee29804da7d6e1a7675493"
+      },
+      "export_file": {
+        "bytes": 427,
+        "sha256": "4be8863fffdbde64af029e95a559959591a4fdd57ca9022589fa15433d1e2447"
+      },
+      "diagnostics": {
+        "bytes": 9491,
+        "sha256": "61e3977050dd06fbaf357eee20114c00c026f3536d107713e45cb922c8751911"
+      },
+      "main": {
+        "bytes": 4139,
+        "sha256": "ba5a2c990c76d19fa4dc08e9c8572b82c7400f6c82d60711f1011fd076404750"
+      }
+    }
+  },
+  "complete_forward_and_both_inverse_reviews": {
+    "source": {
+      "edits": 6,
+      "positions": 6,
+      "wholeForward": true,
+      "wholeGlobalInverse": true,
+      "wholePositionalInverse": true,
+      "original": {
+        "bytes": 27161,
+        "sha256": "199b317f83fa7bb0f33888c450e676b46933047f9fdc6b09716591084ce1c177"
+      },
+      "current": {
+        "bytes": 38994,
+        "sha256": "fa14d3996a93bcc75df2e765d27bd65eb7ea41883937269284800ff7054b9b29"
+      }
+    },
+    "workflow": {
+      "edits": 7,
+      "positions": 7,
+      "wholeForward": true,
+      "wholeGlobalInverse": true,
+      "wholePositionalInverse": true,
+      "original": {
+        "bytes": 2806,
+        "sha256": "6169c4c175e17a729a604704492eeca3c8b7e96dda61dc6da15622f2ad63d88d"
+      },
+      "current": {
+        "bytes": 3608,
+        "sha256": "5a643989299cf9c1f59513fcb89a600e6edc1dad79824073547e6f71c309cefa"
+      }
+    }
+  },
+  "complete_delivery": [
+    {
+      "path": "tools/explicit2492_companion_failure_recovery_v1/recover.py",
+      "blob": "bc6bfe9097d1a644007209c3ad555d879bea83f6",
+      "bytes": 38994,
+      "sha256": "fa14d3996a93bcc75df2e765d27bd65eb7ea41883937269284800ff7054b9b29"
+    },
+    {
+      "path": "tools/explicit2492_companion_failure_recovery_v1/source-edits.json",
+      "blob": "f7e1482817c86296c0952a682f989beaf81291dc",
+      "bytes": 92583,
+      "sha256": "fc6550397fa7569a8a2ac17775db47a33e0751d2ac4197491c4928f2619d96d9"
+    },
+    {
+      "path": "tools/explicit2492_companion_failure_recovery_v1/README.md",
+      "blob": "e3c46f0237be4ed6a41ad59f6dd017da024de026",
+      "bytes": 6317,
+      "sha256": "1de78f8662329606b5476cfabff3f5a74b62c9675cc7ad5947d4b52346e51c3d"
+    },
+    {
+      "path": ".github/workflows/hia-explicit2492-companion-failure-recovery.yml",
+      "blob": "638364f99fc6cc0532659b6892c4016dc974204f",
+      "bytes": 3608,
+      "sha256": "5a643989299cf9c1f59513fcb89a600e6edc1dad79824073547e6f71c309cefa"
+    },
+    {
+      "path": "tools/explicit2492_companion_failure_recovery_v1/workflow-edits.json",
+      "blob": "371ba3241d95dd316d568f680e4036476d56ab13",
+      "bytes": 18870,
+      "sha256": "4b10e61557619a10d5a0e6fcc9b9f617fe16d306ded26ffefc8a5ed459859816"
+    },
+    {
+      "path": "reports/explicit2492_companion_failure_v1/recovery50077393906/job154388611156.log",
+      "blob": "fe95cdec3eac5c2fef09454e4443638fde1a4474",
+      "bytes": 22375,
+      "sha256": "f34caccdd104bcd903b2ca33e550b48c95a0849236861ce3f317913125c9a888"
+    },
+    {
+      "path": "reports/explicit2492_companion_failure_v1/recovery50077393906/official-run.json",
+      "blob": "409a9187ff99db2ba0041364a77448a3e0e6db16",
+      "bytes": 14183,
+      "sha256": "601ed8dfb72239f148d777b9b8d21d7e8c9e56477d46e38ec5e5de6e07552a0c"
+    },
+    {
+      "path": "reports/explicit2492_companion_failure_v1/recovery50077393906/official-jobs.json",
+      "blob": "8715a58e7db2df9a0546ee4a59e70f3ace14cfa5",
+      "bytes": 2233,
+      "sha256": "e414d2ad74085dd91dd5b90b01150ecb5e22f9c64d5ce33d8b804c89045c53eb"
+    },
+    {
+      "path": "reports/explicit2492_companion_failure_v1/recovery50077393906/official-artifacts.json",
+      "blob": "c6e2a56c0dbeef5545d866569a8f3ea4e0b86c35",
+      "bytes": 790,
+      "sha256": "d5732828141d7b099c518f711790da2140f0806a6acc453ae02cb707da27fceb"
+    },
+    {
+      "path": "reports/explicit2492_companion_failure_v1/recovery50077393906/all-actual-stdout-records.jsonl",
+      "blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "reports/explicit2492_companion_failure_v1/recovery50077393906/json-record-locations.json",
+      "blob": "afd96812800fa48e844ae7d412367eb9b5079740",
+      "bytes": 871,
+      "sha256": "6bc773c6b6f35c28d867022d9994cfdf286c5bb5bdea17847baed7b7b237c9b5"
+    },
+    {
+      "path": "reports/explicit2492_companion_failure_v1/recovery50077393906/failed-recovery-audit.json",
+      "blob": "9c693fddf979fcf4c189b84afc7d6a325bb25115",
+      "bytes": 19808,
+      "sha256": "1935bcb326b72246ccaae760eed8f4531eae294d8d92572a2f77b715967b06ef"
+    },
+    {
+      "path": "reports/explicit2492_companion_failure_v1/recovery50077393906/receipt-repair-source-review.json",
+      "blob": "59a495c29e774e8abded582ebe93a18d8c2cef45",
+      "bytes": 226865,
+      "sha256": "71616f29f7171abc6c5097f02f2fbc5ef06fea131734c83af4be50d5abae40a6"
+    }
+  ],
+  "all_delivery_blobs_whole_readback": true,
+  "Python_executed": false,
+  "native_executed": false,
+  "original_short32_failure_cause": "OPEN_PENDING_ACTUAL_COMPLETE_CHILD_DIAGNOSTICS",
+  "earlier_failure_conclusions_changed": false,
+  "runtime_qualified": false,
+  "public_qualification": "HOLD"
+}

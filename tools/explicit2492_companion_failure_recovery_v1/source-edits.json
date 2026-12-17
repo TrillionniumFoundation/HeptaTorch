@@ -8,8 +8,8 @@
       "sha256": "199b317f83fa7bb0f33888c450e676b46933047f9fdc6b09716591084ce1c177"
     },
     "current": {
-      "bytes": 36574,
-      "sha256": "32a24adb385c7f777f6153a5f7603edd6d30c3c045f669c587457a93ee24ce3c"
+      "bytes": 38994,
+      "sha256": "fa14d3996a93bcc75df2e765d27bd65eb7ea41883937269284800ff7054b9b29"
     },
     "edits": [
       {
@@ -110,6 +110,26 @@
         "output": {
           "bytes": 36574,
           "sha256": "32a24adb385c7f777f6153a5f7603edd6d30c3c045f669c587457a93ee24ce3c"
+        }
+      },
+      {
+        "name": "retain full archived receipt and verify all 21 fields against the five-field actual stdout and complete original archive producer contract",
+        "before": "        native_readback = parse_json(native_readback_raw)\n        need(native_readback[\"status\"] == \"PASS_COMPLETE_SEQUENTIAL_ARCHIVE_READBACK\"\n             and native_readback[\"archive\"] == contract[\"tar\"]\n             and native_readback[\"complete_members\"] == contract[\"members\"]\n             and native_readback == contract[\"actual_original_native_readback\"],\n             \"complete original four-cold readback and both explicitly recorded absent companion images\")\n        (output / \"original-native-member-readback.json\").write_bytes(native_readback_raw)\n        manifest = parse_json(manifest_raw)\n        members = member_table(manifest, contract)\n",
+        "after": "        (output / \"original-native-member-readback.json\").write_bytes(native_readback_raw)\n        for record in binary_chunks(\"original-native-member-readback.json\", native_readback_raw,\n                                    \"complete-original-archive-receipt-before-validation\"):\n            print(json.dumps(record, sort_keys=True, separators=(\",\",\":\")), flush=True)\n        native_readback = parse_json(native_readback_raw)\n        manifest = parse_json(manifest_raw)\n        members = member_table(manifest, contract)\n        # The original producer writes its full 21-field report to this ZIP member,\n        # then prints only these five fields.  The fixed contract retains that\n        # actual stdout record; it is not the full archived report.\n        stdout_fields = (\"status\", \"archive\", \"complete_members\",\n                         \"selected_native_binaries\", \"missing_selected_native_paths\")\n        need(type(native_readback) is dict\n             and set(contract[\"actual_original_native_readback\"]) == set(stdout_fields)\n             and all(key in native_readback for key in stdout_fields)\n             and {key: native_readback[key] for key in stdout_fields}\n                 == contract[\"actual_original_native_readback\"],\n             \"all five original actual stdout fields agree with the full archived receipt\")\n        expected_native_readback = dict(contract[\"actual_original_native_readback\"])\n        expected_native_readback.update(\n            schema=\"heptatorch.nested-options-logical.archive-readback.v1\",\n            qualification=\"transport-only\", manifest=identity(manifest_raw), checksums=identity(sums),\n            complete_file_payload_identities=sum(row[\"kind\"] == \"file\" for row in members.values()),\n            all_declared_member_payloads_and_modes_verified=True,\n            selected_native_original_bytes_hashes_modes_and_extents_equal=True,\n            single_sequential_archive_readback_pass=True, files_extracted=False,\n            archived_producer_code_executed=False, compiler_executed=False,\n            native_executed=False, actual_Torch_executed=False,\n            earlier_failure_conclusions_changed=False, runtime_qualified=False,\n            full_pytorch_rewrite_complete=False)\n        need(set(native_readback) == set(expected_native_readback)\n             and native_readback == expected_native_readback\n             and all(type(native_readback[key]) is bool\n                     for key, value in expected_native_readback.items() if type(value) is bool)\n             and type(native_readback[\"complete_members\"]) is int\n             and type(native_readback[\"complete_file_payload_identities\"]) is int\n             and native_readback[\"status\"] == \"PASS_COMPLETE_SEQUENTIAL_ARCHIVE_READBACK\"\n             and native_readback[\"archive\"] == contract[\"tar\"]\n             and native_readback[\"complete_members\"] == contract[\"members\"],\n             \"all 21 original archived receipt fields, exact manifest/checksums/payload census, \"\n             \"four cold images and both explicitly recorded absent companion images\")\n",
+        "count": 1,
+        "positions": [
+          12058
+        ],
+        "inverse_positions": [
+          12058
+        ],
+        "input": {
+          "bytes": 36574,
+          "sha256": "32a24adb385c7f777f6153a5f7603edd6d30c3c045f669c587457a93ee24ce3c"
+        },
+        "output": {
+          "bytes": 38994,
+          "sha256": "fa14d3996a93bcc75df2e765d27bd65eb7ea41883937269284800ff7054b9b29"
         }
       }
     ],

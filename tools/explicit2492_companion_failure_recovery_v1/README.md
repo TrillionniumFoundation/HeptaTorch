@@ -8,7 +8,7 @@ The complete official job log is 1,997,459 bytes (SHA256 82c8e67ea20f321b6a25fb5
 
 The fixed artifact is 17121589738, named hia-typed-view-coexistence2492-50058940012-1. The entire ZIP is 2,134,824,348 bytes, SHA256 58f5315f1970a2dd556e41f9f8d46ba43686153a00707e0e6f205c4a3b117006. Its complete native-evidence.tar is 3,566,766,080 bytes, SHA256 3955bb414394704c2c1121cfd556f41a1552084e9a5e1b89620f2b62aae5381c, with all 36,663 manifest members under runner-temp and workspace.
 
-The reader keeps the whole original download, manifest, path, link, TAR header, padding, full-byte hash, CRC and EOF gates. It checks all four ZIP members. The entire original native-member-readback.json must equal the actual document preserved in the official failed-run log, including the four successful production images, both native tools, and the explicit absence of both short-caller images. No missing companion image is fabricated.
+The reader keeps the whole original download, manifest, path, link, TAR header, padding, full-byte hash, CRC and EOF gates. It checks all four ZIP members. The entire original native-member-readback.json has 21 fields; the original producer prints a five-field summary to the official job log. The reader requires that complete actual summary to match and separately requires the full archived report to equal all 21 fields from the original producer contract, including the exact manifest/checksum identities, every file-payload count, and all transport-only flags. The four successful production images, both native tools, and the explicit absence of both short-caller images remain exact. No missing companion image is fabricated.
 
 Every regular file in the original short-callers subtree is retained. Fifteen mandatory original report/source/process files and nineteen complete independently fetched original source snapshots are explicitly pinned. The two production candidate.json files and all four complete cold build.json reports are preserved as build-only evidence. All selected bytes are read and rehashed in full after restoration.
 
@@ -22,7 +22,7 @@ All exports use the byte-identical original binary_chunks helper from tools/curr
 
 ## Source admission and invocation
 
-The source inverse retains the full 27,161-byte original tools/scoped_boundary_failure_recovery_v1/recover.py. Five explicit full-source edits replay forward, at each recorded inverse position, and by the global literal inverse. All 29 original complete lexical definitions, including decorators, are enumerated; the 23 unchanged archive/helper definitions are compared byte for byte. The running physical file and original helper/exporter sources must match their complete identities. Archived source is parsed as data only and is never imported or executed.
+The source inverse retains the full 27,161-byte original tools/scoped_boundary_failure_recovery_v1/recover.py. Six explicit full-source edits replay forward, at each recorded inverse position, and by the global literal inverse. All 29 original complete lexical definitions, including decorators, are enumerated; the 23 unchanged archive/helper definitions are compared byte for byte. The running physical file and original helper/exporter sources must match their complete identities. Archived source is parsed as data only and is never imported or executed.
 
 The dedicated workflow checks all six fixed source identities, then invokes:
 
@@ -35,5 +35,7 @@ The output directory and ZIP path must be fresh. Official run, jobs and artifact
 The workflow retains the original 60-minute recovery-job limit and three-step checkout/recovery/always-upload structure. It does not run a compiler, native application, Torch, or any archived code. It changes no original implementation, limit, expected response, Owner predicate, source gate, or qualification result.
 
 ## Current scope
+
+Recovery run 50077393906, job 154388611156, failed before TAR or child-diagnostic extraction because the earlier reader compared the complete archived report with its five-field stdout summary. That actual failure remains unchanged. This repair distinguishes the two complete contracts and retains the raw archived receipt before checking it; the repaired workflow still requires a fresh actual run.
 
 This package is source-only until its recovery workflow actually succeeds. The source author has fetched the complete official job log and APIs, but has not downloaded or inspected the original 2.1 GB ZIP in this hosted session. The failure cause remains open until the actual child diagnostics are recovered. A successful recovery establishes custody of failed-run evidence; it does not qualify either companion executable or the standalone2492 application.
