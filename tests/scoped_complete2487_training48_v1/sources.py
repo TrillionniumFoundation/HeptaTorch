@@ -327,10 +327,17 @@ def check(inputs=None):
              "whole unchanged published native infrastructure and explicit complete parent")
         infrastructure.append(dict(path=path, **whole(old, new, record)))
         old_defs, new_defs = definitions(old), definitions(new)
-        need(set(new_defs) == set(old_defs) | set(record["allowed_added_definitions"])
-             and not record["removed_definitions"]
-             and set(record["allowed_added_definitions"]).isdisjoint(old_defs),
-             "every original infrastructure definition plus only exact declared added complete helpers")
+        removed = set(record["removed_definitions"])
+        added = set(record["allowed_added_definitions"])
+        need(len(removed) == len(record["removed_definitions"])
+             and removed == ({"wrap"} if path == CORE + "compose.py" else set())
+             and removed == set(old_defs) - set(new_defs)
+             and removed <= set(record["allowed_changed_functions"])
+             and len(added) == len(record["allowed_added_definitions"])
+             and added == set(new_defs) - set(old_defs)
+             and set(new_defs) == (set(old_defs) - removed) | added
+             and added.isdisjoint(old_defs),
+             "only the exact fixed constructor wrap removal and declared actual added complete helpers")
         required_names = set(old_defs) - set(record["allowed_changed_functions"])
         need(required_names == set(record["protected_definitions"]),
              "complete current infrastructure preserved-definition census")
