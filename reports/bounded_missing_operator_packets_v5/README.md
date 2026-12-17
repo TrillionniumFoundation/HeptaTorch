@@ -1,0 +1,11 @@
+# Missing-only successor for the complete 326-file packet
+
+This source does not resume the old e39 request. Its original complete 817-byte launch.json records retired_unobserved and historical_execution_outcome=unknown; that history remains unknown. Current read-only unit/directory observations are retained separately and do not prove historical nonexecution.
+
+The new wrapper fixes WORK=/data/heptatorch-root26f138-r42-missing-packets-v5. It binds the full original fence and observations, refuses an existing old work directory, and only then may invoke the explicitly new publisher. No publisher was started by this source package or its admission job.
+
+The 326-file prepared plan, its 100,414,219 original bytes, the original 9,872-byte process supervisor, and prior actual records are unchanged. The new source has whole counted inverses for every byte of the original 15,800-byte publisher and 239,214-byte wrapper. On execution the publisher fetches current main before new blob writes, rejects every conflicting target, reads existing equal blobs in full, and commits only missing files. Each batch re-fetches current main and repeats these checks. Original conditional push, full command streams, ancestry readback, and complete outside-tree equality checks remain. All original local files are read before and after publication. No numerical program is rerun.
+
+The recorded source snapshot b90449f60cb62e611d5551533dd61f1b2db478c6 contained 321 missing and five identical prepared files with no conflicts. Complete original tree objects and all five file bodies are embedded; the source admission recomputed every tree Git identity and every complete file body. The real future execution is not bound to that stale head: it reads current main again and preserves concurrent work.
+
+Actual source admission job 1a283064887-774e-fe3 ran assertion-enabled Python -I -S -B and ended succeeded/exit 0 with 376-byte stdout, empty stderr, and both EOF. It read all 326 original files (100,414,219 bytes) and the exact on-disk fence. Process/Torch/network audit attempt counts are all zero. The entire 153,492-byte report and all official start/terminal/stream records are included. This proves source preparation and original input custody; it does not claim a new Git ref write, new numerical result, or a complete PyTorch rewrite.

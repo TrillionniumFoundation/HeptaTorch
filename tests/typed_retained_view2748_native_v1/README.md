@@ -1,0 +1,10 @@
+# Exact 2748 normal clone and retained-view qualification
+This is a new-image qualification entry. The whole predecessor source package typed_clone_view2743_native_v3 is required unchanged beside this directory and is independently verified. No predecessor numerical result qualifies the new ELF.
+
+The exact HIA is 9,091,888 bytes, SHA256 012feec6f14295ed7e05c9e41daf28423413f58096433230cb989a16f14d0d27; the exact ELF is 10,493,952 bytes, SHA256 1b371bf337195af2ac57256ead6e575e9bacb737518c7e8fc9b28be5a582369b. Both real 53-unit,166-product cold outputs and the exact compiled transaction implementation remain mandatory. The successful getter observer preserves every original Tensor/Storage/Version/generation/reference predicate and requires disjoint complete Owner host mappings; no munmap observation is claimed.
+
+retained48 runs the complete existing48 typed clone lifecycle cases. directview96 runs its complete existing96 direct view-to-clone cases. retainedview160 adds the independently specified160 retained-view cases: dtype5/6,rank5/64,transpose and overlapping offset views,640 backwards,288 clones,576 clone retains,320 view retains,96 early public view releases,and16 standalone view backwards. Each requires its own complete actual fixed-Torch reference with the original11 checks and full installed/wheel custody.
+
+Family217 standalone view backward is [217,1,1,view,seed,0,0,0]. It exposes no retain_graph or create_graph flag. The entire reference scope uses retain_graph=True and create_graph=False; final explicit release is checked. This entry does not qualify retain_graph=False or higher-order differentiation. View-on-clone is a separate implementation task.
+
+run.py performs the entire selected native family then an independent full zero-child raw replay. It requires all frames, all Owner CAS blocks, all Tensor/Owner/lifetime statements and final reclamation. Whole old and new source derivations are checked before execution. Each invocation must use a fresh output directory and exact manifest SHA. No old unknown request is restarted and no memory tampering cases are introduced.

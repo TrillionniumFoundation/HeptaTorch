@@ -1,0 +1,162 @@
+{
+  "schema": "heptatorch.root-r42-missing-only-wrapper.whole-v4-inverse.v5",
+  "original": {
+    "bytes": 239214,
+    "sha256": "348e654bb4623020b2545cd47c6cdf998066e7c394e659c8119c4f8cb02f8eaf",
+    "git_blob_sha": "3af8eb984bf40c77b5c1452df4683338d60bd1fa"
+  },
+  "derived": {
+    "bytes": 503928,
+    "sha256": "fc71afeb1653c3e2f95dfab3d402740a6ded7ea72e4f5c78ee7c86bfdab19ee9",
+    "git_blob_sha": "47149c3e0dbf0ddb1f44747fb209401d78becf2e"
+  },
+  "old_work": "/data/heptatorch-root26f138-r41-batched-packets-v4",
+  "new_work": "/data/heptatorch-root26f138-r42-missing-packets-v5",
+  "old_payload": {
+    "bytes": 177802,
+    "sha256": "5f34bacf8547eeaeda3f21d654da0a2a891144ba226056dc1feb3eacbe865e55"
+  },
+  "new_payload": {
+    "bytes": 375096,
+    "sha256": "87914960b094c376fa77dd1221ef9efc20574a9481657ff193cc7beda30753f6",
+    "git_blob_sha": "54f971792d9020b5f6498ef6140820ce685056bd"
+  },
+  "payload_keys": [
+    "git-publisher.py",
+    "git-process.py",
+    "prepared-plan.json",
+    "prior-actual-records.json",
+    "original-e39-future-fence.json",
+    "original-e39-current-observations.json",
+    "actual-current-main-observation.json"
+  ],
+  "original_payload_keys": [
+    "git-publisher.py",
+    "git-process.py",
+    "prepared-plan.json",
+    "prior-actual-records.json"
+  ],
+  "added_payload_keys": [
+    "original-e39-future-fence.json",
+    "original-e39-current-observations.json",
+    "actual-current-main-observation.json"
+  ],
+  "whole_publisher_inverse": {
+    "schema": "heptatorch.complete-git-publisher.whole-v4-inverse.v5",
+    "original": {
+      "bytes": 15800,
+      "sha256": "2e89ea039787ecd2cf8bc1d8471f997378a8aa5c312a49be453f0e4af3988eef",
+      "git_blob_sha": "034e7abc4f7aaa856f4fad5a11d5c48538803ec8"
+    },
+    "derived": {
+      "bytes": 17832,
+      "sha256": "fc670230b829fa20bf7bad97f4f5312d5871c143ffb4cce2096d3bb69e7c776c",
+      "git_blob_sha": "14baeac9d243f8a5498a7f5b3f6dc061f21170bd"
+    },
+    "counted_replacements": [
+      {
+        "before": "\"\"\"Publish one complete fixed CI packet using ordinary Git and a fresh main parent.\"\"\"",
+        "after": "\"\"\"Publish only missing complete fixed packet files after fresh main and full existing-byte checks.\"\"\"",
+        "count": 1
+      },
+      {
+        "before": "def publish(plan_path, output):",
+        "after": "def partition_missing(rows, existing):\n    missing, present = [], []\n    for row in rows:\n        expected = (row['mode'], 'blob', row['blob'])\n        current = existing.get(row['path'])\n        need(current is None or current == expected,\n             'no overwrite of any conflicting fixed publication file')\n        (missing if current is None else present).append(row)\n    return missing, present\n\ndef publish(plan_path, output):",
+        "count": 1
+      },
+      {
+        "before": "schema='heptatorch.complete-standard-Git-batched-publication.v3'",
+        "after": "schema='heptatorch.complete-standard-Git-missing-only-publication.v5'",
+        "count": 1
+      },
+      {
+        "before": "    try:\n        git(['init','--bare','--quiet',str(bare)])\n        git(['remote','add','origin',REMOTE])\n        for offset in range(0,len(rows),64):\n            group=rows[offset:offset+64]",
+        "after": "    def verify_present(parent, group):\n        for row in group:\n            _,raw,_=git(['cat-file','blob',parent+':'+row['path']])\n            need(pin(raw)=={key:row[key] for key in ('bytes','sha256')}\n                 and hashlib.sha1(('blob %d\\0' % len(raw)).encode()+raw).hexdigest()==row['blob'],\n                 'all existing remote file bytes equal the complete prepared object before skipping')\n            journal.setdefault('already_present_complete_byte_reads',[]).append(\n                dict(parent=parent,path=row['path'],blob=row['blob'],**pin(raw)))\n    try:\n        git(['init','--bare','--quiet',str(bare)])\n        git(['remote','add','origin',REMOTE])\n        initial_parent=current_head()\n        initial_tree,initial_listing=tree(initial_parent)\n        missing,initial_present=partition_missing(rows,initial_tree)\n        verify_present(initial_parent,initial_present)\n        journal.update(initial_current_main=initial_parent,initial_current_tree=initial_listing,\n            initially_missing_files=len(missing),initially_present_files=len(initial_present),\n            current_main_read_before_new_blob_writes=True,only_missing_files_may_be_committed=True)\n        for offset in range(0,len(missing),64):\n            group=missing[offset:offset+64]",
+        "count": 1
+      },
+      {
+        "before": "        for row in rows:\n            if group and (total+row['bytes']>batch_bytes or len(group)>=64):",
+        "after": "        for row in missing:\n            if group and (total+row['bytes']>batch_bytes or len(group)>=64):",
+        "count": 1
+      },
+      {
+        "before": "        verified={}\n        for batch_number,group in enumerate(batches):\n            selected={row['path']:desired[row['path']] for row in group}",
+        "after": "        verified={row['path']:desired[row['path']] for row in initial_present}\n        for batch_number,group in enumerate(batches):\n            group_desired={row['path']:desired[row['path']] for row in group}",
+        "count": 1
+      },
+      {
+        "before": "                if all(before.get(name)==value for name,value in selected.items()):\n                    journal['verified_batches'].append(dict(batch=batch_number,\n                        files=len(group),status='ALREADY_PRESENT',readback=parent))\n                    verified.update(selected)\n                    break",
+        "after": "                pending,present=partition_missing(group,before)\n                verify_present(parent,present)\n                selected={row['path']:desired[row['path']] for row in pending}\n                if not pending:\n                    journal['verified_batches'].append(dict(batch=batch_number,\n                        files=len(group),status='ALREADY_PRESENT',readback=parent))\n                    verified.update(group_desired)\n                    break",
+        "count": 1
+      },
+      {
+        "before": "                for row in group:\n                    args.extend(['--cacheinfo','100644,'+row['blob']+','+row['path']])",
+        "after": "                for row in pending:\n                    args.extend(['--cacheinfo','100644,'+row['blob']+','+row['path']])",
+        "count": 1
+      },
+      {
+        "before": "                    full_input_bytes=sum(row['bytes'] for row in group))",
+        "after": "                    full_input_bytes=sum(row['bytes'] for row in pending),\n                    newly_missing_files=len(pending),already_present_files=len(present))",
+        "count": 1
+      },
+      {
+        "before": "                    observed=dict(verified);observed.update(selected)",
+        "after": "                    observed=dict(verified);observed.update(group_desired)",
+        "count": 1
+      },
+      {
+        "before": "        need(Path(plan_path).read_bytes()==raw_plan,'whole fixed prepared plan unchanged')",
+        "after": "        need(Path(plan_path).read_bytes()==raw_plan,'whole fixed prepared plan unchanged')\n        for row in rows:\n            need(file_pin(Path(row['local_path']))=={key:row[key] for key in ('bytes','sha256','blob')},\n                 'all326 complete prepared originals unchanged after publication')",
+        "count": 1
+      }
+    ],
+    "all_original_bytes_recovered": true,
+    "Git_ref_write_gate_unchanged": true,
+    "full326_local_byte_checks_retained": true,
+    "conflicting_files_refused": true,
+    "new_publisher_launched": false,
+    "numerical_jobs_rerun": false
+  },
+  "wrapper_nonpayload_counted_replacements": [
+    {
+      "before": "\"\"\"Publish three complete verified packets with explicit operator authority.\"\"\"",
+      "after": "\"\"\"Publish only missing exact packet files under a new explicit identity; preserve prior history as unknown.\"\"\"",
+      "count": 1
+    },
+    {
+      "before": "WORK=Path('/data/heptatorch-root26f138-r41-batched-packets-v4')",
+      "after": "WORK=Path('/data/heptatorch-root26f138-r42-missing-packets-v5')",
+      "count": 1
+    },
+    {
+      "before": "    files=json.loads(raw);assert set(files)=={'git-publisher.py','git-process.py','prepared-plan.json','prior-actual-records.json'}\n    WORK.mkdir(exist_ok=False)",
+      "after": "    files=json.loads(raw);assert set(files)=={'git-publisher.py','git-process.py','prepared-plan.json','prior-actual-records.json',\n        'original-e39-future-fence.json','original-e39-current-observations.json','actual-current-main-observation.json'}\n    assert hashlib.sha256(files['git-publisher.py'].encode()).hexdigest()=='fc670230b829fa20bf7bad97f4f5312d5871c143ffb4cce2096d3bb69e7c776c'\n    assert hashlib.sha256(files['git-process.py'].encode()).hexdigest()=='526436c84839698210ea0742a3614a533f89cd4e38b9d3fa7d39eb1faf6d9789'\n    original_fence=files['original-e39-future-fence.json'].encode()\n    assert len(original_fence)==817 and hashlib.sha256(original_fence).hexdigest()=='5088e25ef26b9d1e508f9ed44b57c26242cf2674cd446fa5c7c8b396c758c6b1'\n    fence=json.loads(original_fence)\n    assert fence['job_id']=='1a282f25b79-774e-e39' and fence['backend']=='retired_unobserved'\n    assert fence['historical_execution_outcome']=='unknown' and fence['original_request_must_not_be_replayed'] is True\n    assert fence['request_digest']=='bfe22c013f72420a489d11c3f30b4bd64f408f4c6d8f5b9983a618bd78bcd1d8'\n    assert (Path(fence['job_dir'])/'launch.json').read_bytes()==original_fence\n    assert not Path('/data/heptatorch-root26f138-r41-batched-packets-v4').exists()\n    observation=json.loads(files['original-e39-current-observations.json'])\n    assert observation['historical_execution_outcome']=='unknown' and observation['historical_nonexecution_proven'] is False\n    assert observation['no_process_started'] is True and observation['original_launch_replayed'] is False\n    WORK.mkdir(exist_ok=False)",
+      "count": 1
+    },
+    {
+      "before": "                    readback=journal['readback'],all_files_verified=journal['all_files_verified'])",
+      "after": "                    readback=journal['readback'],all_files_verified=journal['all_files_verified'],\n                    prior_e39_history='unknown',prior_e39_replayed=False,original_jobs_rerun=False,\n                    only_missing_files_committed=True,actual_new_work=str(WORK))",
+      "count": 1
+    }
+  ],
+  "all_original_plan_and_process_and_prior_record_bytes_unchanged": true,
+  "original326_prepared_plan": {
+    "bytes": 138268,
+    "sha256": "cd124425d2e6477d628c7306a4a8055dc2eb35ccbe90050e66c056907e1ae399",
+    "git_blob_sha": "add42e29a88360b245b002ac035cb500dd818c85"
+  },
+  "original9872_process": {
+    "bytes": 9872,
+    "sha256": "526436c84839698210ea0742a3614a533f89cd4e38b9d3fa7d39eb1faf6d9789",
+    "git_blob_sha": "5fa10bc59194115ca061e28276ec1e6fa6fd393a"
+  },
+  "actual_current_main": "b90449f60cb62e611d5551533dd61f1b2db478c6",
+  "actual_current_equal_files": 5,
+  "actual_current_missing_files": 321,
+  "actual_current_conflicts": 0,
+  "source_only": true,
+  "new_publisher_launched": false,
+  "numerical_jobs_rerun": false,
+  "historical_e39_outcome": "unknown",
+  "all_original_wrapper_bytes_recovered": true
+}

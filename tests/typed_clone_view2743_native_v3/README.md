@@ -1,0 +1,8 @@
+# Exact 2743 normal APIs with the real transactional Owner mapping
+This explicit successor preserves the entire previous 47-file source package and its real failed48 capture. It changes no HIA, ELF, Tensor arithmetic, Tensor/Storage/Version identity, generation, graph edge, reference census, clear or final-release predicate.
+
+The previous public getter observer incorrectly required the outer host Owner pointer to remain equal across a successful transaction. The actual 19,708-byte owners.hepta compiler input allocates a trial Owner while the old buffer is live, clones state, and commits by dropping the original and returning the trial. The actual owner_client.py reads the currently published pointer. The new predicate requires positive, full, representable, disjoint before/after Owner intervals of exactly equal length. The complete original 84-word Tensor reader and every original byte-mask check remain. No munmap observation is claimed.
+
+Both actual cold build inputs must contain the exact transaction source. Complete originals and both forward and reverse derivations bind this observer correction. The old 48 failures remain failures; source publication or a raw failed-capture diagnostic is not a numerical qualification. Each new normal family must execute completely and then pass its independent zero-child raw replay.
+
+Use run.py with the same original fixed reference, paired build and original2293 restore interface as the previous package, under a fresh output root and the new source-manifest SHA. retained48 and directview96 are separate actual families. No old unknown job is restarted and no new memory tampering case is introduced. Full PyTorch compatibility remains incomplete.
