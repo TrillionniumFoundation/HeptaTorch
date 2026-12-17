@@ -1,0 +1,184 @@
+#!/usr/bin/env python3
+"""Read the whole original3104 actual reference and every private-custody predicate for session0."""
+import argparse
+import importlib.util
+import json
+from pathlib import Path
+import sys
+
+HERE = Path(__file__).resolve().parent.parent / "typed_triangle60011_v2"
+ROOT = HERE.parents[1]
+
+
+def module(path, name):
+    spec = importlib.util.spec_from_file_location(name, path)
+    result = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(result)
+    return result
+
+
+def read(evidence, reference=None):
+    assert __debug__ and sys.flags.isolated and sys.flags.no_site and sys.flags.dont_write_bytecode
+    reader = module(HERE / "reference_rows.py", "typed_triangle3104_custody_reader")
+    fixtures = module(HERE / "cases.py", "typed_triangle3104_custody_cases")
+    need, identity = reader.need, reader.identity
+    evidence = Path(evidence).resolve(strict=True)
+    reference = (Path(reference) if reference is not None else evidence / "typed-reference/observed").resolve(strict=True)
+    inputs = {}
+
+    def read(path):
+        path = Path(path).resolve(strict=True)
+        inputs[str(path)] = identity(path)
+        return json.loads(path.read_text())
+
+    def bind(path, expected):
+        path = Path(path).resolve(strict=True)
+        actual = identity(path)
+        need(all(actual[key] == expected[key] for key in ("bytes", "sha256")),
+             "complete original file: " + str(path))
+        inputs[str(path)] = actual
+
+    recipes = fixtures.cases()
+    rows, provenance = reader.read(reference, recipes)
+    report = read(reference / "report.json")
+    need(len(rows) == len(recipes) == report["cases"] == 3104
+         and report["status"] == "PASS_ACTUAL_PINNED_TORCH_TYPED_TRIANGLE_LIFECYCLE3104_REFERENCE"
+         and report["actual_torch_executed"] is True and report["native_executed"] is False,
+         "complete actual reference population without native execution")
+    need(provenance["status"] == "PASS_COMPLETE_ACTUAL_TORCH_TYPED_TRIANGLE_LIFECYCLE3104_REFERENCE_READBACK"
+         and provenance["actual_torch_executed_by_reader"] is False
+         and provenance["native_executed_by_reader"] is False,
+         "complete pure reference reader")
+    expected_counts = dict(success=3104, error=0, backward_success=24832, backward_error=0)
+    need(report["counts"] == provenance["counts"] == expected_counts,
+         "all original actual triangular outcomes")
+    need(read(reference.parent / "readback.json") == provenance,
+         "retained complete reader result is exactly reproducible")
+    totals = fixtures.coverage(recipes)
+    need(totals["cases"] == 3104 and totals["native_sessions"] == 194
+         and totals["ranks"] == list(range(5, 65)) and totals["dtypes"] == [5, 6]
+         and totals["parent_kinds"] == ["leaf", "legacy221", "legacy218", "mixed"]
+         and totals["backward_calls"] == 24832
+         and totals["new_typed_backward_calls"] == 18624
+         and totals["original221_backward_calls"] == 6208
+         and totals["actual_lifetime_phases"] == provenance["lifetime_phases"] == 49664
+         and totals["same_leaf_first_binding_cases"] == 64
+         and totals["same_leaf_positive_noncanonical_singleton_cases"] == 32
+         and len(provenance["complete_first_binding_comparisons"]) == 64
+         and provenance["observed_corruption_controls"]["rejected"] == 12
+         and totals == provenance["coverage"] == report["coverage"]
+         and fixtures.digest(recipes) == report["population_sha256"],
+         "entire actual3104 input population, sixteen phases and both first-binding orders")
+    need(identity(HERE / "reference_admission.py")["sha256"] == "b5fa0c40d973926c880dc520c8f8f5c67d875a81031e96393f4957114eaef8de",
+         "complete current reference process admission")
+    admission = module(HERE / "reference_admission.py", "typed_triangle3104_complete_reference_custody")
+    collection = read(reference.parent / "report.json")
+    execution = reference.parent / "execution"
+    receipt = read(execution / "runner.json")
+    process_inputs = admission.Inputs()
+    admission.completed(receipt, execution, process_inputs)
+    need(collection["status"] == "PASS_FRESH_PRIVATE_ACTUAL_TYPED_TRIANGLE_LIFECYCLE3104_REFERENCE"
+         and collection["cases"] == len(rows)
+         and collection["counts"] == expected_counts
+         and collection["reference_report"] == identity(reference / "report.json")
+         and collection["reference_readback"] == identity(reference.parent / "readback.json")
+         and collection["process"] == identity(execution / "runner.json")
+         and collection["actual_process_pid"] == report["process"]["pid"] == receipt["pid"]
+         and collection["argv"] == report["process"]["argv"] == receipt["argv"],
+         "entire original reference belongs to the actual fresh supervised process")
+    for path, expected in collection["complete_inputs"].items():
+        bind(path, expected)
+    for path, expected in process_inputs.recheck().items():
+        bind(path, expected)
+    need(collection["actual_torch_executed_by_full_derived_producer"] is True
+         and collection["native_executed"] is False
+         and collection["all_inputs_unchanged"] is True,
+         "actual original producer and bounded collection scope")
+    bind(reference / "report.json", provenance["reference_report"])
+    bind(reference / "cases.jsonl.gz", report["observations"])
+    for name, expected in report["artifacts"].items():
+        path = (reference / name).resolve(strict=True)
+        need(path.is_relative_to(reference), "bounded complete original reference artifact")
+        bind(path, expected)
+    for name, expected in report["sources_before"].items():
+        path = (ROOT / name).resolve(strict=True)
+        need(path.is_relative_to(ROOT) and report["sources_after"][name] == expected,
+             "complete original producer remained unchanged")
+        bind(path, expected)
+
+    before = read(evidence / "private-environment-before.json")
+    after = read(evidence / "private-environment-after.json")
+    need(before == after, "entire original private installation report unchanged")
+    expected_private = dict(status="PASS_COMPLETE_PRIVATE_REFERENCE_INSTALLATION",
+        all_private_inodes_unique=True, all_regular_files=True, all_single_link=True,
+        complete_wheel_member_bytes_and_modes_verified=True,
+        original_immutable_member_and_installed_mode_predicates_used=True,
+        public_installation_not_reused=True, wheel_members=12567,
+        original_wheel_anchor_sha256="0e5377c5bd2767e35bfbcb81346dbc522ad9864e0d2d68b6a3705e0befd042f0")
+    need(all(after.get(key) == value for key, value in expected_private.items()),
+         "complete independent private interpreter and official immutable wheel members")
+    manifest_path = evidence / "private-copy-manifest.json"
+    manifest = read(manifest_path)
+    need(identity(manifest_path)["sha256"] == after["copied_manifest_sha256"],
+         "entire original copied private installation manifest")
+    dependencies_before = read(evidence / "private-dependencies-before.json")
+    dependencies_after = read(evidence / "private-dependencies-after.json")
+    need(dependencies_before == dependencies_after,
+         "entire dependency and actual import reports unchanged")
+    expected_dependencies = dict(status="PASS_COMPLETE_REFERENCE_DEPENDENCIES_AND_ACTUAL_IMPORT",
+        reference_import_executed=True, torch_git_commit="d0f2af8b66b20da4baa50644c0cd3f887a2eae2e",
+        torch_version="2.15.0+cpu", torch_numpy_interoperability=True, wheels=11)
+    need(all(dependencies_after.get(key) == value for key, value in expected_dependencies.items()),
+         "all dependencies and actual import in the private interpreter")
+    plan_path = evidence / "complete-reference-dependencies.json"
+    read(plan_path)
+    need(identity(plan_path)["sha256"] == dependencies_after["plan_sha256"],
+         "entire original complete dependency plan")
+    process = report["process"]
+    need(process["executable"] == after["python"] == dependencies_after["python"]
+         and process["prefix"] == after["prefix"] == dependencies_after["prefix"],
+         "actual collector and both supervisors used this same private interpreter")
+    executable_relative = Path(process["executable"]).relative_to(process["prefix"]).as_posix()
+    need(executable_relative == "bin/python3.12"
+         and all(process["python"][key] == manifest[executable_relative][key]
+                 for key in ("bytes", "sha256")),
+         "actual collector executable bytes equal the complete copied private executable")
+    need(all(after["wheel"][key] == report["wheel_before"][key] == report["wheel_after"][key]
+             for key in ("bytes", "sha256")), "same complete original official wheel")
+    bind(HERE / "reference_custody.py", identity(HERE / "reference_custody.py"))
+    again, rebound = reader.read(reference, recipes)
+    need(len(again) == len(rows) and rebound == provenance
+         and all(left == right for left, right in zip(rows, again, strict=True)),
+         "all complete streamed observations remain unchanged after custody binding")
+    for path, expected in inputs.items():
+        need(identity(path) == expected, "complete bound input unchanged after all reads: " + path)
+    result = dict(schema="heptatorch.typed-triangle60011-v2.complete-lifecycle-reference-custody.v1",
+        status="PASS_COMPLETE_PRIVATE_ACTUAL_TYPED_TRIANGLE_LIFECYCLE3104_REFERENCE", cases=3104,
+        population_sha256=report["population_sha256"], counts=expected_counts, lifecycle=totals,
+        actual_torch_collected_by_bound_producer=True,
+        reference=provenance, process=process,
+        private_reference=dict(installation_files=after["installation_files"],
+            wheel_members=after["wheel_members"], dependency_wheels=dependencies_after["wheels"],
+            copied_manifest=identity(manifest_path), dependency_plan=identity(plan_path)),
+        all_complete_inputs_unchanged=True, original_reports_modified=False,
+        complete_files_bound=len(inputs), inputs=inputs,
+        actual_torch_executed_by_reader=False, native_executed_by_reader=False,
+        native_lifecycle_qualified=False, whole_pytorch_contract_qualified=False,
+        full_pytorch_rewrite_complete=False)
+    return result
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--evidence", type=Path, required=True)
+    parser.add_argument("--reference", type=Path)
+    parser.add_argument("--output", type=Path, required=True)
+    args = parser.parse_args()
+    result = read(args.evidence, args.reference)
+    with args.output.open("x") as stream:
+        stream.write(json.dumps(result, sort_keys=True, indent=2) + "\n")
+    print(json.dumps({key: result[key] for key in ("status", "cases", "counts", "lifecycle")}))
+
+
+if __name__ == "__main__":
+    main()
