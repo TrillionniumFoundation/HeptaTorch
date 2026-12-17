@@ -52,6 +52,7 @@ EXPLICIT_ORIGINAL_FILES = (
     'tools/current_runtime/integrated_activation1177_gradfn_mode/observer_adapter.py',
     'tools/current_runtime/source/runtime.hepta',
     'continuation/20261117/evidence/root-sum-integral-original76-reviewed-intent-v1.json',
+    'continuation/20261117/evidence/root-sum-integral-native24-reviewed-intent-v2.json',
     'tests/differentiable_view_native_review/replay_direct_view14.py',
     'tests/differentiable_view_shape_review/identity_epochs.py',
     'tests/differentiable_view_shape_review/native_observer_shape02.py',
@@ -123,7 +124,37 @@ def constants(raw, names):
     return values
 
 
-def family_census(family):
+def late_integral_reader(output):
+    """Execute the unchanged late source recovery; never execute its tensors."""
+    output = output.absolute()
+    need(not output.is_relative_to(ROOT) and not output.exists(),
+         'fresh retained late-reader source evidence outside repository inputs')
+    output.mkdir(parents=True, exist_ok=False)
+    path = ROOT / 'tests/current_runtime_legacy/sum32.py'
+    unused, source_pin, unused_mode = whole(
+        path, '7cec93c961401e5013ea4e2b1b2cf227ba18a91bf5ae06d4fd75e15520ecabca')
+    original = load(path, 'original_groups_complete_late_integral_source_recovery')
+    need(original.INTEGRAL_INTENT == ROOT / (
+        'continuation/20261117/evidence/root-sum-integral-native24-reviewed-intent-v2.json')
+         and original.INTEGRAL_INTENT_SHA ==
+         '4050bf41236f33080d590d0b65bbf1359f9834d4001eb64883a62cbef2153efc',
+         'exact late source payload required by Integral, F32, original76 and Sum32')
+    inputs = original.Inputs()
+    recovered = original.recover_integral(output, inputs)
+    need(not inputs.recheck(), 'every complete recovered source and original intent unchanged')
+    manifest = json.loads(inputs.bind(recovered / 'source-manifest.json', original.INTEGRAL_SHA))
+    need(manifest['file_count'] == len(manifest['files']) == 19,
+         'entire nineteen-member original Integral source package recovered')
+    return dict(complete_original_source=source_pin,
+                original_recovery_function_executed_without_modification=True,
+                complete_original_inputs=inputs.rows,
+                recovered_source_manifest=dict(path=str(recovered / 'source-manifest.json'),
+                                               **identity(recovered / 'source-manifest.json')),
+                recovered_source_files=19, original_package_predicates_unchanged=True,
+                native_executed=False, Torch_executed=False)
+
+
+def family_census(family, census_output):
     """Import one canonical family only; no image admission or program executes."""
     need(family in FAMILIES, 'one explicit isolated source census')
     opened = set()
@@ -150,6 +181,7 @@ def family_census(family):
             opened.add(path)
 
     sys.addaudithook(source_only)
+    late_reader = late_integral_reader(census_output)
     folder = ROOT / PACKAGES[family]
     sys.path.insert(0, str(folder))
     if family == 'historical':
@@ -193,6 +225,7 @@ def family_census(family):
                   actual_repository_open_paths=sorted(str(path.relative_to(ROOT)) for path in opened),
                   full_source_files_before=before, full_source_files_after=after,
                   complete_derived_files=derivations, shared_inputs_collected_separately_by_parent=True,
+                  complete_late_original_source_recovery=late_reader,
                   all_source_inputs_unchanged=True, child_execution_prohibited=True,
                   native_executed=False, Torch_executed=False, numerical_qualification_granted=False,
                   interpreter=dict(executable=sys.executable, version=sys.version,
@@ -321,7 +354,8 @@ def parent(output):
         census_pins = {}
         shared_count = len(shared_before)
         for family in FAMILIES:
-            argv = [sys.executable, '-I', '-S', '-B', str(Path(__file__).resolve()), '--census', family]
+            argv = [sys.executable, '-I', '-S', '-B', str(Path(__file__).resolve()), '--census', family,
+                    '--census-output', str(output / (family + '-late-source'))]
             stdout, stderr = output / (family + '.stdout'), output / (family + '.stderr')
             save(output / (family + '-request.json'), dict(argv=argv, cwd=str(ROOT), timeout_seconds=240))
             started = time.monotonic()
@@ -399,12 +433,15 @@ def main():
     modes = parser.add_mutually_exclusive_group(required=True)
     modes.add_argument('--output', type=Path)
     modes.add_argument('--census', choices=FAMILIES)
+    parser.add_argument('--census-output', type=Path)
     args = parser.parse_args()
     need(__debug__ and sys.flags.isolated and sys.flags.no_site and sys.flags.dont_write_bytecode,
          'isolated unoptimized source preparation without site or bytecode writes')
     if args.census is not None:
-        family_census(args.census)
+        need(args.census_output is not None, 'explicit retained late-reader evidence for each source census')
+        family_census(args.census, args.census_output)
     else:
+        need(args.census_output is None, 'late-reader output is set by each isolated child request')
         parent(args.output)
 
 
