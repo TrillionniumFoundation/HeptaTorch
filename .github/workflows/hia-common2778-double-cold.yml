@@ -120,9 +120,23 @@ jobs:
           set -euo pipefail
           root="$RUNNER_TEMP/hia-common2778-cold"
           mkdir -p "$root"
+          python3.12 -I -S -B - <<'PY'
+          import json,os
+          from pathlib import Path
+          root = Path(os.environ["RUNNER_TEMP"])/"hia-common2778-cold"
+          intended = ["admission","native-pair","custody","toolchain","linker32","linker16"]
+          actual = sorted(path.name for path in root.iterdir())
+          assert set(actual) <= set(intended), "unlisted complete cold-root output: " + repr(actual)
+          print(json.dumps(dict(status="COMMON2778_COMPLETE_COLD_ROOT_CENSUS",actual=actual,intended=intended),sort_keys=True))
+          PY
           python3.12 -I -S -B tools/archive_evidence.py \
             --output "$root-archive" --root "cold=$root" --root "workspace=$GITHUB_WORKSPACE" \
-            --include 'cold' \
+            --include 'cold/admission' \
+            --include 'cold/native-pair' \
+            --include 'cold/custody' \
+            --include 'cold/toolchain' \
+            --include 'cold/linker32' \
+            --include 'cold/linker16' \
             --include 'workspace/reports/scoped_common2778_source_recovery_v1/actual50006093153/artifacts.json' \
             --include 'workspace/reports/scoped_common2778_source_recovery_v1/actual50006093153/common2778.hepta' \
             --include 'workspace/reports/scoped_common2778_source_recovery_v1/actual50006093153/complete-common2778-callgraph.json' \
