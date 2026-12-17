@@ -1,0 +1,64 @@
+{
+  "schema": "heptatorch.canonical3056.reference-env-and-shared-lock.v2",
+  "original": {
+    "bytes": 9817,
+    "sha256": "875effdc217f146c0f84dc7cd4d4a1f62ea43484c100f1a498a9a4c6ce441440"
+  },
+  "effective": {
+    "bytes": 12421,
+    "sha256": "87c5c0c8dd4eb2036b13e943e914e9b2ea9bc0362205278804669282f919241c"
+  },
+  "environment_launcher": {
+    "bytes": 543,
+    "sha256": "ba780b1f0ca4488022ebcc423f32e387ca53d3b6cac9564fed0077d4a0681e5b"
+  },
+  "edits": [
+    {
+      "before": "\"\"\"Run the two complete original Torch populations with physical Oracle readback.\"\"\"",
+      "after": "\"\"\"Run both complete original Torch populations with explicit AVX2 and shared locks.\"\"\"",
+      "occurrences": 1
+    },
+    {
+      "before": "started=time.monotonic();lockfd=None",
+      "after": "started=time.monotonic();lockfds=[]",
+      "occurrences": 1
+    },
+    {
+      "before": "schema=\"heptatorch.unified3056.canonical-original-reference.v1\"",
+      "after": "schema=\"heptatorch.unified3056.canonical-original-reference.v2\"",
+      "occurrences": 1
+    },
+    {
+      "before": "        resource_path=resources/\"tools/ci/common2699_original_groups_v1/resource.py\"\n",
+      "after": "        derivation_raw=read(HERE/\"reference-v2-derivation.json\")\n        derivation=json.loads(derivation_raw)\n        original=read(HERE/\"run_reference.py\");effective=original\n        need(pin(original)==derivation[\"original\"],\"whole frozen v1 reference coordinator\")\n        for edit in derivation[\"edits\"]:\n            a,b=edit[\"before\"].encode(),edit[\"after\"].encode()\n            need(effective.count(a)==edit[\"occurrences\"] and b not in effective,\"complete v2 coordinator forward\")\n            effective=effective.replace(a,b)\n        need(effective==read(Path(__file__).resolve()) and pin(effective)==derivation[\"effective\"],\n             \"whole effective v2 reference coordinator\")\n        inverse=effective\n        for edit in reversed(derivation[\"edits\"]):\n            a,b=edit[\"before\"].encode(),edit[\"after\"].encode()\n            need(inverse.count(b)==edit[\"occurrences\"],\"complete v2 coordinator inverse occurrences\")\n            inverse=inverse.replace(b,a)\n        need(inverse==original,\"all original v1 coordinator bytes recovered\")\n        need(pin(read(HERE/\"oracle_env.py\"))==derivation[\"environment_launcher\"],\"whole explicit AVX2 exec launcher\")\n        files[HERE/\"run_reference.py\"]=pin(original)\n        files[HERE/\"reference-v2-derivation.json\"]=pin(derivation_raw)\n        files[HERE/\"oracle_env.py\"]=derivation[\"environment_launcher\"]\n        resource_path=resources/\"tools/ci/common2699_original_groups_v1/resource.py\"\n",
+      "occurrences": 1
+    },
+    {
+      "before": "        lockpath=Path(\"/tmp/HeptaTorch-common2778-desktop-discovery-source-v1/HeptaTorch/build/strict-oracle.lock\")\n        st=lockpath.lstat();need(stat.S_ISREG(st.st_mode) and not lockpath.is_symlink(),\"existing original Oracle lock\")\n        lockfd=os.open(lockpath,os.O_RDONLY|os.O_NOFOLLOW)\n        need((os.fstat(lockfd).st_dev,os.fstat(lockfd).st_ino)==(st.st_dev,st.st_ino),\"same existing Oracle lock\")\n        fcntl.flock(lockfd,fcntl.LOCK_EX|fcntl.LOCK_NB)\n        save(out/\"oracle-lock.json\",dict(path=str(lockpath),device=st.st_dev,inode=st.st_ino,exclusive=True,created=False))\n",
+      "after": "        lockpaths=(\n            Path(\"/tmp/HeptaTorch-common2764-root-20261216/HeptaTorch/build/strict-oracle.lock\"),\n            Path(\"/tmp/HeptaTorch-common2778-desktop-discovery-source-v1/HeptaTorch/build/strict-oracle.lock\"))\n        candidates=[];absent=[];held=set();rows=[]\n        for index,lockpath in enumerate(lockpaths):\n            try:st=lockpath.lstat()\n            except FileNotFoundError:\n                need(index==1,\"mandatory existing shared original Oracle lock D\")\n                absent.append(str(lockpath));continue\n            need(stat.S_ISREG(st.st_mode) and not lockpath.is_symlink(),\"existing original Oracle lock\")\n            candidates.append((st.st_dev,st.st_ino,str(lockpath),st))\n        for device,inode,path,st in sorted(candidates,key=lambda row:row[:3]):\n            lockpath=Path(path)\n            lockfd=os.open(lockpath,os.O_RDONLY|os.O_NOFOLLOW);lockfds.append(lockfd)\n            current=os.fstat(lockfd)\n            need((current.st_dev,current.st_ino)==(device,inode),\"same existing Oracle lock\")\n            duplicate=(device,inode) in held\n            if not duplicate:\n                fcntl.flock(lockfd,fcntl.LOCK_EX|fcntl.LOCK_NB);held.add((device,inode))\n            rows.append(dict(path=path,device=device,inode=inode,exclusive=True,\n                             created=False,shared_inode_already_locked=duplicate))\n        need(any(row[\"path\"]==str(lockpaths[0]) for row in rows),\"mandatory shared D lock actually held\")\n        save(out/\"oracle-lock.json\",dict(exclusive=True,created=False,locks=rows,\n            unique_locked_inodes=len(held),absent_legacy_paths=absent,\n            mandatory_original_D_path=str(lockpaths[0])))\n",
+      "occurrences": 1
+    },
+    {
+      "before": "execute(name,[str(python),\"-I\",\"-B\",str(root/source),\"--oracle-repo\",str(oracle),\"--output\",str(out/name)],240,False)",
+      "after": "execute(name,[sys.executable,\"-I\",\"-S\",\"-B\",str(HERE/\"oracle_env.py\"),str(python),str(root/source),\"--oracle-repo\",str(oracle),\"--output\",str(out/name)],240,False)",
+      "occurrences": 1
+    },
+    {
+      "before": "            actual_Torch_executed=True,final_resource=final)",
+      "after": "            actual_Torch_executed=True,explicit_AVX2_exec_launcher=True,\n            mandatory_shared_oracle_lock_D=True,final_resource=final)",
+      "occurrences": 1
+    },
+    {
+      "before": "        if lockfd is not None:os.close(lockfd)",
+      "after": "        for lockfd in reversed(lockfds):os.close(lockfd)",
+      "occurrences": 1
+    }
+  ],
+  "complete_original_inverse": true,
+  "original_Torch_producers_unchanged": true,
+  "original_all12567_physical_reader_unchanged": true,
+  "original_eleven_provenance_checks_unchanged": true,
+  "original_resource_and_process_implementations_unchanged": true,
+  "real_reference_executed": false,
+  "previous_v1_launch_outcome": "historically_unknown"
+}
