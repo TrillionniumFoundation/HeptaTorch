@@ -1,0 +1,9 @@
+# Original146 regression on typed rank-N2821
+
+The exact source3567ef445e4ff3428c7c5789afeb92381c15b56ef21d8cde6803c2432894ac77 / ELF8dc5a0db8f9de483b76a9ee47257e68a5ff984c3684ffd330693dae829c85fd6 was actually executed against all original F32/F64 rank-N52 and original low-rank94 cases. Each complete original native gate and each independent raw replay exited zero, with zero stderr. Four complete physical stdout streams (7493,13708,5994,10625 bytes) and exact request/process records are preserved. This increment records native and pure regression; it does not claim new execution of their old PyTorch references.
+
+Only three exact build identities change in the original52 observer and one function-count admission in original94. All original numerical/Owner/release case predicates are preserved. The original complete pure28 reader is specialized to94 with a whole source inverse; its raw Replay class and all per-frame complete Owner predicates remain unchanged. Completed-case cache bytes are released only after full comparison. All readable sources, whole bases and derivations are preserved inside the full archive.
+
+All3267 original files/114793243 bytes and original modes are captured. Independent restoration denies both original execution roots and observes zero original reads. It checks all817 unique physical Owner archives,12664 endpoints and8648324928 logical Owner bytes. The2600196-byte tar.xz has SHA2567d46e42dffd8b29ff2cf4eb7ddee41297d50ad680594a22c0d226f7c3fa482fe. Every fragment is fully POST/GET verified. Run python3 -I -S -B restore.py --packet <this directory> --output <fresh directory> to restore every byte/mode and verify every Owner endpoint. All shared build sources/image/report are included; no original /tmp path is needed for this restore.
+
+This packet preserves a new explicit execution and does not repair or relabel the first typed2821 execution's historical raw-file loss. Full PyTorch rewrite remains open.
