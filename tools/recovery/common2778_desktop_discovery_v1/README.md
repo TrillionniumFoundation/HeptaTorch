@@ -1,0 +1,7 @@
+# Fresh physical H discovery references
+
+This explicitly prepares the complete original 289 Bool/I64 recipes, 226 floating recipes (238 observation rows), and 48 AD graphs in the actually verified P8 H Oracle. It preserves every original numeric function and all original 300-second, 640 MiB disk / 1 GiB memory startup, 512 MiB reserve, 64 MiB output / 56 MiB early-stop predicates. Only prior absolute source paths and their corresponding complete-source SHA bindings relocate; whole files invert exactly. The original nine-entry AD input set is preserved, with original full sources and the new preparation provenance additionally captured.
+
+The original P8 installation and independent current-file readback must already PASS. The coordinator rechecks all 12,567 physical installed members before and after the three fresh captures. Each original collector acquires the same nonblocking H Oracle lock. All actual reports retain the new physical interpreter, source paths and loaded files. No original Primary reference is modified, no native HIA process is executed, and no numerical runtime qualification transfers.
+
+Run prepare.py from a fresh directory containing input-lock.json, run.py, and originals/<the 14 locked repository paths>. It creates only /tmp/HeptaTorch-common2778-desktop-discovery-source-v1. Then run run.py --output <fresh output root> with isolated host Python (-I -S -B). The collector children retain their original -I -B flags so the actual fixed Torch installation is available.
