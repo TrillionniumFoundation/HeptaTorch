@@ -1,0 +1,13 @@
+# Exact2836 F64 matmul AD: complete replay and strict actual-reference join
+
+The exact source is 9,445,743 bytes, SHA256 348b899231295106284697e4c811a622ba96891332acaedd93ecd65dbad86f70. The native image is 10,883,072 bytes, SHA256 855c136b29fa5eea186c27da2d44c4a042612a9803a3d82fbcd40493e8385a3f.
+
+The independent reader actually completed all48 original cases, all3,224 native frames, all6,448 complete Owner endpoints, and all1,313 physical native files. It decompressed and validated 4,473,753,600 logical Owner bytes. It reused the unchanged original raw transport Replay class and unchanged original native case executor; every complete case report was reproduced exactly. Its earliest audit recorded zero process creation and zero Torch imports.
+
+The separately supervised strict reader then completed48 cases,144 backward cycles and525 tensor snapshots. All7,350 original fourteen-field comparisons were exactly equal, including logical and physical bytes, signed zeros, gradient versions, shape, strides, storage offset and public AD flags. The finite forward outputs contain253 values. The original private environment was not reexecuted or represented as currently rehashed: its two complete12,636,109-byte custody records were relocated explicitly and remained identical, preserving all17,467 private and12,567 official member records.
+
+The original reference child actually ran as PID644934 with its complete recorded argv, cwd, real Python flags, successful process receipt, full stdout and empty stderr. The same child executed the original eleven provenance predicates and all48 reference cases. This strict reader additionally reread the whole frozen original oracle/lock/inventory sources and independently evaluated its unchanged three-assignment CHECKS block against the original observed snapshot. All eleven predicates matched. No new Torch or native process was launched by either reader.
+
+The original native report's version/sign-zero qualification flags are preserved. This new strict report records the observed finite qualification separately. Graph-freed refusal, original cleanup and retained cleared-gradient lifetime predicates remain covered by the unchanged full native executor and complete raw replay. No claim of a full PyTorch rewrite, unrestricted F64 matrix AD, or universal BLAS rounding equality is made.
+
+The two report payloads are lossless gzip/base64 encodings of the complete original JSON bytes, with both compressed and uncompressed pins in complete-report-pins.json. The full physical native/source/build/pure/strict and failed-v7 archive is being captured independently; this increment does not claim its transfer already completed.
