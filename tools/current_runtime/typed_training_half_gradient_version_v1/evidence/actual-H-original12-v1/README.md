@@ -1,0 +1,9 @@
+# Complete original twelve-case typed leaf observation
+
+The complete original twelve leaf cases executed on the actual 2,990-function HIA ELF with **zero observed gaps**: float32, float64, float16 and bfloat16, each with scalar, vector and holes layouts. All twelve sessions completed 54 frames each, for 648 total frames. The original constant coefficients 3/5/7, square Saved graphs, two in-place mutations, backward and gradient snapshots, whole-Owner mutation projection, refusal rollback and release predicates remain intact.
+
+The actual probe process completed in 10.79110816679895 seconds with exit code 0, both streams at EOF, empty stderr and no remaining descendants. The durable outer job `1a284a660d3-774e-26bb` separately reports succeeded/0 with complete, durable 1,011-byte stdout and empty stderr. The original start timeout and exact-request reconciliation are retained; a transport timeout was not treated as native failure.
+
+`native-report.json` is the complete 437,623-byte original, independently read through its final byte and verified against its full SHA256. The report binds source `48078592e676b9673b46dbb5f773282c3fd9733ff055933245b3ddfda840f462` and native `b46dbb662dd15713b10dae593a158b4325db28ab90a7dc7f8fe77b23b49eeb5d`. This execution reused the exact full fresh desktop Torch reference already captured by the original 48-case producer. Torch did not execute inside this native probe.
+
+The scope is this complete original twelve-case leaf observation. The full 48-case semantic model, original 105 Saved cases, canonical matmul image and full PyTorch rewrite retain their separate requirements. The report does not grant runtime qualification, and large Owner CAS artifact custody remains separate. The preceding 2,975-function result with 22 gaps remains retained under its original immutable evidence path.
