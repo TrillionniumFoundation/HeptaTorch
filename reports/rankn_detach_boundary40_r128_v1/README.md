@@ -1,0 +1,7 @@
+# Frozen detach boundary40: preserved failures and independent fixed reference
+
+The unchanged native40 case functions add offset-contiguous, offset-transposed NOD, gapped, zero-stride and two zero-numel layouts, plus saved-plain-input, saved-required-alias, output-alias-mutation and freed-output paths. Both F32 and F64 and ranks 5 and 64 are present. Every snapshot retains all native fields, while the strict comparison projection uses all 14 public fields.
+
+The exact detach3232 native capture had 36 passing cases and four failing freed-output cases (indices 9, 19, 29 and 39). All 64 detach operations, 28 enables, 64 fills and 24 backward outcomes occurred as planned. Failure came later, when the original ordered cleanup released the plain rank-2 right input after releasing the old output and old left input while a new graph still held the right input. It returned status 1 with complete Owner rollback. The public Tensor handle and descriptor were still live. The failed cleanup order and all raw captures are retained.
+
+The independent actual fixed Torch capture completed all 40 cases, all original eleven predicates and complete private/official before-after custody. It is a reference capture, not evidence of native boundary40 success. It is retained for strict comparison on a repaired combined image. The held-plain scanner source fix is separately recorded in tools/current_runtime/rankn_held_plain3233_r129_v1. No qualification is transferred to that source-only successor.
