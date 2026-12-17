@@ -1,0 +1,17 @@
+{
+  "host": "desktop",
+  "executable": "/usr/bin/python3",
+  "args": [
+    "-I",
+    "-S",
+    "-B",
+    "-"
+  ],
+  "stdin": "import json,os,stat,subprocess,sys,time\nfrom pathlib import Path\nold=Path(\"/tmp/HeptaTorch-current-sgd-parameter-nan-retained96-native-v1\")\njob=\"1a28667d220-774e-3827\"\nunit=\"hepta-runtime-job-\"+job\nstarted=time.monotonic()\nr=subprocess.run([\"systemctl\",\"--user\",\"show\",unit,\"--property=LoadState,ActiveState,SubState,MainPID,ExecMainPID\",\"--no-pager\"],stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=10,check=False)\ntext=r.stdout.decode(\"utf-8\",\"strict\"); props=dict(x.split(\"=\",1) for x in text.splitlines() if \"=\" in x)\nmatches=[];vanished=[];same_user_read_errors=[];own=os.geteuid()\nfor p in Path(\"/proc\").iterdir():\n if not p.name.isdigit() or int(p.name)==os.getpid():continue\n try:\n  info=p.stat()\n  if info.st_uid!=own:continue\n  command=(p/\"cmdline\").read_bytes().split(b\"\\0\")\n  cgroup=(p/\"cgroup\").read_bytes()\n  if str(old).encode() in command or job.encode() in cgroup:\n   matches.append(dict(pid=int(p.name),state=(p/\"stat\").read_text().split(\") \",1)[1].split()[0],start_ticks=(p/\"stat\").read_text().split(\") \",1)[1].split()[19],matched_task_only=True))\n except FileNotFoundError:vanished.append(int(p.name))\n except (PermissionError,ProcessLookupError) as e:same_user_read_errors.append(dict(pid=int(p.name),error=type(e).__name__))\nexists=old.exists() or old.is_symlink()\nout=dict(schema=\"heptatorch.retained96.unknown-launch-current-quiescence.v1\",old_job=job,original_output=str(old),original_output_exists=exists,unit_returncode=r.returncode,unit_properties=props,unit_stdout=text,unit_stderr=r.stderr.decode(),matching_processes=matches,same_user_read_errors=same_user_read_errors,raced_vanished_pids=vanished,elapsed_seconds=time.monotonic()-started,historical_execution_outcome=\"unknown\",future_fence_already_confirmed=True,native_or_Torch_executed=False)\nokay=not exists and not matches and not same_user_read_errors and props.get(\"LoadState\")==\"not-found\" and props.get(\"ActiveState\")==\"inactive\" and props.get(\"MainPID\",\"0\")==\"0\" and props.get(\"ExecMainPID\",\"0\")==\"0\"\nout[\"status\"]=\"PASS_CURRENT_ABSENCE_ONLY\" if okay else \"FAIL_CURRENT_ABSENCE_NOT_ESTABLISHED\"\nprint(json.dumps(out,sort_keys=True),flush=True)\nraise SystemExit(0 if okay else 1)\n",
+  "cwd": "/tmp",
+  "cpu_quota_percent": 50,
+  "memory_max_bytes": 134217728,
+  "nice": 15,
+  "timeout_seconds": 30,
+  "idempotency_key": "heptatorch-parameter-nan-retained96-3827-fenced-current-absence-v1"
+}
