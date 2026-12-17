@@ -28,7 +28,7 @@ case's whole reference row and the declared mixed singleton rows are retained
 as explicit diagnostic records. This is saved-byte reading, not a new Torch
 execution or independent semantic requalification.
 
-Seventeen complete source/image pins bind the original numerical program,
+Nineteen complete source/image pins bind the original numerical program,
 case/reference/transport/Owner storage sources and actual cold HIA/ELF/owners
 unit. Four original mixed-view HIA function bodies are projected byte for byte
 from the entire authenticated native source for review. The original8-depth
@@ -42,3 +42,11 @@ remain authenticated metadata and are never created or followed. The final
 artifact retains all selected original bytes, source and official metadata,
 complete decoded Owners, and diagnostic results. Original failure and public
 rewrite acceptance remain unchanged.
+
+The original workflow also uploaded native-member-readback.json beside the TAR,
+manifest and checksum list. All four exact ZIP members are required. The complete
+fourth report is retained and joined to the actual original stdout observation,
+full manifest/checksum identities, all file payload counts and all six selected
+native binaries. The original archive checker and workflow are pinned and saved
+as full source bytes; neither is executed by recovery. A three-member-only
+recovery attempt failed before reading the TAR and remains a failed attempt.

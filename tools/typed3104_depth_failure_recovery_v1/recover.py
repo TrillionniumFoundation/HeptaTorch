@@ -259,17 +259,64 @@ def selected_paths(members, contract):
     return [path for path in members if path in wanted]
 
 
+def complete_native_member_readback(contract, output, members, manifest_raw, sums, raw):
+    """Read the actual fourth ZIP member; never execute its retained producer."""
+    (output / "original-native-member-readback.json").write_bytes(raw)
+    report = parse_json(raw)
+    fixed = dict(schema="heptatorch.nested-options-logical.archive-readback.v1",
+        status="PASS_COMPLETE_SEQUENTIAL_ARCHIVE_READBACK", qualification="transport-only",
+        all_declared_member_payloads_and_modes_verified=True,
+        selected_native_original_bytes_hashes_modes_and_extents_equal=True,
+        single_sequential_archive_readback_pass=True, files_extracted=False,
+        archived_producer_code_executed=False, compiler_executed=False,
+        native_executed=False, actual_Torch_executed=False,
+        earlier_failure_conclusions_changed=False, runtime_qualified=False,
+        full_pytorch_rewrite_complete=False)
+    observation = contract["native_member_readback_observation"]
+    extra = {"archive", "manifest", "checksums", "complete_members",
+             "complete_file_payload_identities", "selected_native_binaries", "missing_selected_native_paths"}
+    need(set(report) == set(fixed) | extra
+         and all(report[key] == value for key, value in fixed.items())
+         and set(observation) == {"status", "archive", "complete_members",
+                                  "selected_native_binaries", "missing_selected_native_paths"}
+         and all(report[key] == value for key, value in observation.items()),
+         "every complete original fourth-member field and its actual official stdout observation")
+    need(report["manifest"] == identity(manifest_raw) and report["checksums"] == identity(sums)
+         and report["archive"] == dict(bytes=contract["maximum_tar_bytes"], sha256=contract["tar_sha256"])
+         and report["complete_members"] == len(members)
+         and report["complete_file_payload_identities"] == sum(row["kind"] == "file" for row in members.values())
+         and not report["missing_selected_native_paths"] and len(report["selected_native_binaries"]) == 6,
+         "the whole actual manifest checksum list TAR extent and all six selected native files")
+    for path, fact in report["selected_native_binaries"].items():
+        row = members[path]
+        need(row["kind"] == "file" and "hardlink_to" not in row
+             and fact["archived"] == fact["original"] ==
+                 dict(bytes=row["size"], sha256=row["sha256"])
+             and fact["mode"] == int(row["mode"], 8)
+             and fact["every_byte_equal"] is True and fact["original_EOF"] is True
+             and fact["original_physical_state_unchanged"] is True,
+             "each complete selected native identity and mode joins the actual full TAR manifest")
+    return dict(member="native-member-readback.json", identity=identity(raw),
+                actual_original_observation_rejoined=True, complete_selected_native_files=6,
+                retained_report_executed=False, runtime_qualification=False)
+
+
 def complete_archive(zip_path, contract, output):
     with zipfile.ZipFile(zip_path, "r") as archive:
         infos = archive.infolist()
-        wanted = {"native-evidence.tar", "manifest.json", "SHA256SUMS"}
-        need(len(infos) == 3 and {info.filename for info in infos} == wanted
+        wanted = {"native-evidence.tar", "manifest.json", "SHA256SUMS", "native-member-readback.json"}
+        inventory = [dict(name=info.filename, bytes=info.file_size, compressed_bytes=info.compress_size,
+                          CRC=info.CRC, flags=info.flag_bits, compression=info.compress_type)
+                     for info in infos]
+        write_json(output / "original-ZIP-central-directory.json", inventory)
+        need(len(infos) == 4 and {info.filename for info in infos} == wanted
              and all(info.orig_filename == info.filename and not info.is_dir()
                      and not (info.flag_bits & 1) for info in infos),
-             "the three complete original ZIP members, without duplicates or encrypted names")
+             "the four exact complete original ZIP members, without duplicates or encrypted names")
         need(archive.getinfo("manifest.json").file_size <= 256 << 20
-             and archive.getinfo("SHA256SUMS").file_size <= 1024,
-             "whole bounded original metadata members")
+             and archive.getinfo("SHA256SUMS").file_size <= 1024
+             and archive.getinfo("native-member-readback.json").file_size <= 1 << 20,
+             "whole bounded original metadata and actual native readback members")
         manifest_raw, sums = archive.read("manifest.json"), archive.read("SHA256SUMS")
         manifest = parse_json(manifest_raw)
         members = member_table(manifest, contract)
@@ -277,6 +324,8 @@ def complete_archive(zip_path, contract, output):
         need(sums == (contract["tar_sha256"] + "  native-evidence.tar\n"
                       + hashlib.sha256(manifest_raw).hexdigest() + "  manifest.json\n").encode("ascii"),
              "both original exact checksum lines")
+        native_readback = complete_native_member_readback(contract, output, members, manifest_raw, sums,
+                                                         archive.read("native-member-readback.json"))
         need(archive.getinfo("native-evidence.tar").file_size == manifest["archive"]["size"],
              "ZIP records the entire original TAR extent")
         (output / "original-manifest.json").write_bytes(manifest_raw)
@@ -311,7 +360,7 @@ def complete_archive(zip_path, contract, output):
     write_json(output / "selected-original-member-manifest.json", selected_rows)
     proof = dict(archive=whole, members=len(members), selected_members=len(selected),
         selected_regular_files=len(destinations), complete_prefixes=contract["complete_prefixes"],
-        fixed_source_pins=len(contract["source_pins"]),
+        fixed_source_pins=len(contract["source_pins"]), native_member_readback=native_readback,
         all_regular_members_read_through_eof=True, all_links_checked_without_following=True,
         zip_crc_and_whole_tar_through_eof=True, manifest=identity(manifest_raw), checksums=identity(sums))
     return proof, members, selected
@@ -653,6 +702,9 @@ def main():
     archive_proof, members, selected = complete_archive(zip_path, contract, output)
     write_json(output / "complete-archive-readback.json", archive_proof)
     records = [dict(status="COMPLETE_ORIGINAL_SELECTED_MEMBER", original=members[path]) for path in selected]
+    for name in ("original-native-member-readback.json", "original-ZIP-central-directory.json"):
+        records.extend(text_chunks("ZIP/" + name, (output / name).read_bytes(),
+                                   "complete-original-ZIP-metadata-never-executed"))
     for member in contract["complete_logged_sources"] + contract["complete_logged_reports"]:
         raw = original_file(output, member).read_bytes()
         records.extend(text_chunks(member, raw, "original-source-or-report-never-executed"))

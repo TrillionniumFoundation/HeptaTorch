@@ -7,8 +7,8 @@
     "sha256": "c1c804510ec2c9cd79f2da633efe608e2377e3a04493767a901dcc609c61c820"
   },
   "derived": {
-    "bytes": 38179,
-    "sha256": "4870d5c428145e5ceb4eff71128251b353d00ccc532851aca1d6c2e1f99a184d"
+    "bytes": 42178,
+    "sha256": "609806aae40e4afe33b74ad15b505c1e27ab9341accae19f05136e0979deaed0"
   },
   "edits": [
     {
@@ -49,12 +49,112 @@
         "bytes": 38179,
         "sha256": "4870d5c428145e5ceb4eff71128251b353d00ccc532851aca1d6c2e1f99a184d"
       }
+    },
+    {
+      "before": "def complete_archive(zip_path, contract, output):\n",
+      "after": "def complete_native_member_readback(contract, output, members, manifest_raw, sums, raw):\n    \"\"\"Read the actual fourth ZIP member; never execute its retained producer.\"\"\"\n    (output / \"original-native-member-readback.json\").write_bytes(raw)\n    report = parse_json(raw)\n    fixed = dict(schema=\"heptatorch.nested-options-logical.archive-readback.v1\",\n        status=\"PASS_COMPLETE_SEQUENTIAL_ARCHIVE_READBACK\", qualification=\"transport-only\",\n        all_declared_member_payloads_and_modes_verified=True,\n        selected_native_original_bytes_hashes_modes_and_extents_equal=True,\n        single_sequential_archive_readback_pass=True, files_extracted=False,\n        archived_producer_code_executed=False, compiler_executed=False,\n        native_executed=False, actual_Torch_executed=False,\n        earlier_failure_conclusions_changed=False, runtime_qualified=False,\n        full_pytorch_rewrite_complete=False)\n    observation = contract[\"native_member_readback_observation\"]\n    extra = {\"archive\", \"manifest\", \"checksums\", \"complete_members\",\n             \"complete_file_payload_identities\", \"selected_native_binaries\", \"missing_selected_native_paths\"}\n    need(set(report) == set(fixed) | extra\n         and all(report[key] == value for key, value in fixed.items())\n         and set(observation) == {\"status\", \"archive\", \"complete_members\",\n                                  \"selected_native_binaries\", \"missing_selected_native_paths\"}\n         and all(report[key] == value for key, value in observation.items()),\n         \"every complete original fourth-member field and its actual official stdout observation\")\n    need(report[\"manifest\"] == identity(manifest_raw) and report[\"checksums\"] == identity(sums)\n         and report[\"archive\"] == dict(bytes=contract[\"maximum_tar_bytes\"], sha256=contract[\"tar_sha256\"])\n         and report[\"complete_members\"] == len(members)\n         and report[\"complete_file_payload_identities\"] == sum(row[\"kind\"] == \"file\" for row in members.values())\n         and not report[\"missing_selected_native_paths\"] and len(report[\"selected_native_binaries\"]) == 6,\n         \"the whole actual manifest checksum list TAR extent and all six selected native files\")\n    for path, fact in report[\"selected_native_binaries\"].items():\n        row = members[path]\n        need(row[\"kind\"] == \"file\" and \"hardlink_to\" not in row\n             and fact[\"archived\"] == fact[\"original\"] ==\n                 dict(bytes=row[\"size\"], sha256=row[\"sha256\"])\n             and fact[\"mode\"] == int(row[\"mode\"], 8)\n             and fact[\"every_byte_equal\"] is True and fact[\"original_EOF\"] is True\n             and fact[\"original_physical_state_unchanged\"] is True,\n             \"each complete selected native identity and mode joins the actual full TAR manifest\")\n    return dict(member=\"native-member-readback.json\", identity=identity(raw),\n                actual_original_observation_rejoined=True, complete_selected_native_files=6,\n                retained_report_executed=False, runtime_qualification=False)\n\n\ndef complete_archive(zip_path, contract, output):\n",
+      "count": 1,
+      "positions_before": [
+        11676
+      ],
+      "positions_after": [
+        11676
+      ],
+      "input": {
+        "bytes": 38179,
+        "sha256": "4870d5c428145e5ceb4eff71128251b353d00ccc532851aca1d6c2e1f99a184d"
+      },
+      "output": {
+        "bytes": 41204,
+        "sha256": "d3edff569947bd0bc4b63960167a3b011b9ac98f6258f09b3c929aba23adfa95"
+      }
+    },
+    {
+      "before": "        wanted = {\"native-evidence.tar\", \"manifest.json\", \"SHA256SUMS\"}\n        need(len(infos) == 3 and {info.filename for info in infos} == wanted\n             and all(info.orig_filename == info.filename and not info.is_dir()\n                     and not (info.flag_bits & 1) for info in infos),\n             \"the three complete original ZIP members, without duplicates or encrypted names\")\n        need(archive.getinfo(\"manifest.json\").file_size <= 256 << 20\n             and archive.getinfo(\"SHA256SUMS\").file_size <= 1024,\n             \"whole bounded original metadata members\")\n",
+      "after": "        wanted = {\"native-evidence.tar\", \"manifest.json\", \"SHA256SUMS\", \"native-member-readback.json\"}\n        inventory = [dict(name=info.filename, bytes=info.file_size, compressed_bytes=info.compress_size,\n                          CRC=info.CRC, flags=info.flag_bits, compression=info.compress_type)\n                     for info in infos]\n        write_json(output / \"original-ZIP-central-directory.json\", inventory)\n        need(len(infos) == 4 and {info.filename for info in infos} == wanted\n             and all(info.orig_filename == info.filename and not info.is_dir()\n                     and not (info.flag_bits & 1) for info in infos),\n             \"the four exact complete original ZIP members, without duplicates or encrypted names\")\n        need(archive.getinfo(\"manifest.json\").file_size <= 256 << 20\n             and archive.getinfo(\"SHA256SUMS\").file_size <= 1024\n             and archive.getinfo(\"native-member-readback.json\").file_size <= 1 << 20,\n             \"whole bounded original metadata and actual native readback members\")\n",
+      "count": 1,
+      "positions_before": [
+        14838
+      ],
+      "positions_after": [
+        14838
+      ],
+      "input": {
+        "bytes": 41204,
+        "sha256": "d3edff569947bd0bc4b63960167a3b011b9ac98f6258f09b3c929aba23adfa95"
+      },
+      "output": {
+        "bytes": 41669,
+        "sha256": "e6c4cdd41efef60072333bb7e4df6f9ee56e46ca3ea7b584d56494eb4ddbade3"
+      }
+    },
+    {
+      "before": "             \"both original exact checksum lines\")\n",
+      "after": "             \"both original exact checksum lines\")\n        native_readback = complete_native_member_readback(contract, output, members, manifest_raw, sums,\n                                                         archive.read(\"native-member-readback.json\"))\n",
+      "count": 1,
+      "positions_before": [
+        16300
+      ],
+      "positions_after": [
+        16300
+      ],
+      "input": {
+        "bytes": 41669,
+        "sha256": "e6c4cdd41efef60072333bb7e4df6f9ee56e46ca3ea7b584d56494eb4ddbade3"
+      },
+      "output": {
+        "bytes": 41876,
+        "sha256": "7875dcb97760bf96c25b450177020d6908f2ecf00448bbdd9342f162d9b405a4"
+      }
+    },
+    {
+      "before": "        fixed_source_pins=len(contract[\"source_pins\"]),\n",
+      "after": "        fixed_source_pins=len(contract[\"source_pins\"]), native_member_readback=native_readback,\n",
+      "count": 1,
+      "positions_before": [
+        18567
+      ],
+      "positions_after": [
+        18567
+      ],
+      "input": {
+        "bytes": 41876,
+        "sha256": "7875dcb97760bf96c25b450177020d6908f2ecf00448bbdd9342f162d9b405a4"
+      },
+      "output": {
+        "bytes": 41916,
+        "sha256": "325b64b9593bbaf4c0264ef8f714eafec6b0cb089826bc58678ac4d33656a24f"
+      }
+    },
+    {
+      "before": "    records = [dict(status=\"COMPLETE_ORIGINAL_SELECTED_MEMBER\", original=members[path]) for path in selected]\n",
+      "after": "    records = [dict(status=\"COMPLETE_ORIGINAL_SELECTED_MEMBER\", original=members[path]) for path in selected]\n    for name in (\"original-native-member-readback.json\", \"original-ZIP-central-directory.json\"):\n        records.extend(text_chunks(\"ZIP/\" + name, (output / name).read_bytes(),\n                                   \"complete-original-ZIP-metadata-never-executed\"))\n",
+      "count": 1,
+      "positions_before": [
+        39325
+      ],
+      "positions_after": [
+        39325
+      ],
+      "input": {
+        "bytes": 41916,
+        "sha256": "325b64b9593bbaf4c0264ef8f714eafec6b0cb089826bc58678ac4d33656a24f"
+      },
+      "output": {
+        "bytes": 42178,
+        "sha256": "609806aae40e4afe33b74ad15b505c1e27ab9341accae19f05136e0979deaed0"
+      }
     }
   ],
-  "original_archive_ZIP_TAR_manifest_download_helpers_unchanged": true,
+  "original_archive_ZIP_TAR_manifest_download_helpers_unchanged": false,
   "archived_source_executed": false,
   "complete_reference_decompression_limit": {
     "bytes": 8589934592,
     "reason": "The original complete 3104 reference is strictly larger than one GiB; no record, stage, byte, hash, count or EOF check is removed."
-  }
+  },
+  "original_download_ZIP_payload_TAR_manifest_path_and_link_helpers_retained_except": [
+    "complete_archive"
+  ],
+  "fourth_original_ZIP_member": "native-member-readback.json",
+  "fourth_member_is_required_and_fully_read": true
 }
