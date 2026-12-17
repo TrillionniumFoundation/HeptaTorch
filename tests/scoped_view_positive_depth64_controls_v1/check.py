@@ -17,9 +17,9 @@ import types
 HERE=Path(__file__).resolve().parent
 ROOT=HERE.parents[1]
 COMMON_SHA="61af65226fd3bb66666c4fc8921ef86d62e8bbf7b316417d8570579b61fc86f7"
-LEDGER_SHA="8569be6881effa00afabad88909e2dbd2e924a5aeee8bac6a5120f1a35dbd4fb"
-CONSTRUCT_SHA="7149306511f44f77daf38579999a0dc6f49af8b60ca23f18f1011e566880a166"
-PARENT_SHA="83b8b6c9eb2abd81898b7f4954ebfadf1c33f69152748f620cc1e27b2630bc90"
+LEDGER_SHA="941ec08485b4dc95aeaf0bb5ba18b0dcd4d21ca628905734fbf7055736297c11"
+CONSTRUCT_SHA="c565507a31eefe7de2b494204ce9d03e3dec582156791e13273ef58834e5463f"
+PARENT_SHA="cab95260c2a76ef86b2d3a7b4efbeae8bece7787a1c4ea342b1230ffee456ae5"
 PREDICATES="tests/typed_triangle_canonical_leaf2440_v1/predicates.py"
 PREDICATES_SHA="61878df4df968fa6969812c17e4477628003ff23f18eb7e4d1bb2ee4eeaf17f2"
 WORKFLOW=".github/workflows/hia-scoped-positive64-boundaries.yml"
@@ -168,6 +168,10 @@ def virtual_profiles(audit, ledger):
         {key:ledger["complete_original_producer_ledger"][key]for key in("bytes","sha256")}))
     for profile in ("parent88","candidate16"):
         files,source=construct.derive(profile)
+        current_common_sha=common.byte_identity(audit.read(HERE/"common.py"))["sha256"]
+        exact_reference_check='support.sha(common_path.read_bytes())=="'+current_common_sha+'"'
+        need(files["reference_binding.py"].decode().count(exact_reference_check)==1,
+             "each complete reference reader pins the actual current common before fresh-reference custody")
         body_checks={}
         for name,row in raw_ledger["profiles"][profile].items():
             original=audit.read(ROOT/row["original_path"],row["original"]).decode()
