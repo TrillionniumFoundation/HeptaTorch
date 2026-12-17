@@ -194,7 +194,7 @@ def value_trace(raw,events,rows,name,observed,protocol):
                      "whole actual public explicit-index result or exception")
             elif selector == 4:
                 if label == "constructor-control-invalid-descriptor" and a == U64:
-                    need(b == c == 0 and value == 1 << 32,
+                    need(b == c == 0 and value == 10 << 32,
                          "explicit invalid-descriptor ABI control is separately declared")
                 else:
                     need(a in observed.values and b in observed.values[a]["properties"] and c == 0
