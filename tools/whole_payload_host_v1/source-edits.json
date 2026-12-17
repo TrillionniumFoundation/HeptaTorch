@@ -1,0 +1,158 @@
+{
+  "schema": "heptatorch.whole-payload-host.profile-chunk-source-inverse.v1",
+  "original_function_source": "function createWholePayloadReceiver(identity, codec, parseJSON) {\n  \"use strict\";\n  const MiB = 1048576;\n  const profiles = Object.freeze({\n    case12: Object.freeze({\n      workflow: \".github/workflows/hia-typed3104-payload-parts.yml\",\n      prepareJob: \"complete-payload-manifest\",\n      partPrefix: \"complete-payload-part-\",\n      artifactPreparePrefix: \"typed3104-payload-manifest-\",\n      artifactPartPrefix: \"typed3104-payload-part-\",\n      pinStatus: \"PASS_COMPLETE_PAYLOAD_PART_RECEIVER_SOURCES_AND_WHOLE_INVERSES\",\n      manifestRole: \"complete-original-failure-payload-parts-manifest\",\n      manifestStatus: \"COMPLETE_ORIGINAL_FAILURE_PAYLOAD_PARTS_MANIFEST\",\n      preparationStatus: \"PASS_COMPLETE_TWO_ARTIFACTS_AND_ALL_ORIGINAL_FAILURE_PAYLOAD_BYTES\",\n      manifestSchema: \"heptatorch.typed3104.complete-failure-payload-parts-manifest.v1\",\n      partRole: \"complete-original-failure-payload-byte-interval\"\n    }),\n    short32: Object.freeze({\n      workflow: \".github/workflows/hia-explicit2492-companion-diagnostic-parts.yml\",\n      prepareJob: \"complete-short32-diagnostic-preparation\",\n      partPrefix: \"complete-short32-diagnostic-part-\",\n      artifactPreparePrefix: \"explicit2492-diagnostic-manifest-\",\n      artifactPartPrefix: \"explicit2492-diagnostic-part-\",\n      pinStatus: \"PASS_COMPLETE_SHORT32_DIAGNOSTIC_RECEIVER_SOURCES_AND_WHOLE_INVERSES\",\n      manifestRole: \"complete-original-diagnostic-parts-manifest\",\n      manifestStatus: \"COMPLETE_ORIGINAL_DIAGNOSTIC_PARTS_MANIFEST\",\n      preparationStatus: \"PASS_COMPLETE_RECOVERY_ARTIFACT_AND_ALL_ORIGINAL_DIAGNOSTIC_BYTES\",\n      manifestSchema: \"heptatorch.explicit2492.complete-diagnostic-parts-manifest.v1\",\n      partRole: \"complete-original-child-diagnostic-byte-interval\"\n    })\n  });\n  function need(value, message) {\n    if (!value) throw new Error(message);\n  }\n  function integer(value, minimum, maximum, label) {\n    need(Number.isSafeInteger(value) && value >= minimum && value <= maximum, label);\n    return value;\n  }\n  function fact(value, maximum = 64 * MiB) {\n    need(value && typeof value === \"object\" && !Array.isArray(value)\n      && Object.keys(value).sort().join(\",\") === \"bytes,sha256\", \"exact byte identity fields\");\n    integer(value.bytes, 0, maximum, \"bounded exact byte count\");\n    need(typeof value.sha256 === \"string\" && /^[0-9a-f]{64}$/.test(value.sha256),\n      \"complete lowercase SHA256\");\n    return value;\n  }\n  function same(left, right, label) {\n    fact(left, 512 * MiB);\n    fact(right, 512 * MiB);\n    need(left.bytes === right.bytes && left.sha256 === right.sha256, label);\n  }\n  function profile(name) {\n    need(Object.hasOwn(profiles, name), \"one explicit original receiving profile\");\n    return profiles[name];\n  }\n  function relative(path) {\n    need(typeof path === \"string\" && path.length > 0 && !path.startsWith(\"/\")\n      && !path.includes(\"\\\\\") && !path.includes(\"\\0\")\n      && path.split(\"/\").every(part => part !== \"\" && part !== \".\" && part !== \"..\"),\n      \"exact ordinary relative complete payload path\");\n    return path;\n  }\n  function records(log) {\n    need(typeof log === \"string\", \"complete original job log string\");\n    const result = [];\n    const lines = log.replace(/^\\uFEFF/, \"\").split(\"\\n\");\n    for (let index = 0; index < lines.length; index++) {\n      const raw = lines[index].replace(/^[0-9]{4}-[0-9]{2}-[0-9]{2}T\\S+Z /, \"\");\n      if (!raw.startsWith(\"{\")) continue;\n      const parsed = parseJSON(raw);\n      need(parsed && parsed.stats.complete_parse && parsed.stats.duplicate_keys_rejected,\n        \"strict whole original JSON log record\");\n      const value = parsed.value;\n      need(value && typeof value === \"object\" && !Array.isArray(value),\n        \"whole original log object\");\n      result.push({line: index + 1, value});\n    }\n    return result;\n  }\n  function unique(rows, status) {\n    const found = rows.filter(row => row.value.status === status);\n    need(found.length === 1, \"one whole original \" + status + \" record\");\n    return found[0];\n  }\n  function success(run, job, binding, selected, phase, index) {\n    need(run && job && binding, \"official complete run and job metadata\");\n    integer(binding.run, 1, Number.MAX_SAFE_INTEGER, \"run id\");\n    integer(binding.attempt, 1, Number.MAX_SAFE_INTEGER, \"run attempt\");\n    integer(job.id, 1, Number.MAX_SAFE_INTEGER, \"actual job id\");\n    need(typeof binding.head === \"string\" && /^[0-9a-f]{40}$/.test(binding.head),\n      \"immutable receiving commit\");\n    need(run.id === binding.run && run.run_attempt === binding.attempt\n      && run.head_sha === binding.head && run.path === selected.workflow,\n      \"exact official receiving run, attempt, immutable head and workflow\");\n    need(job.run_id === binding.run && job.status === \"completed\" && job.conclusion === \"success\",\n      \"the actual receiving job completed successfully\");\n    if (job.head_sha !== undefined) need(job.head_sha === binding.head, \"actual job head\");\n    if (job.run_attempt !== undefined) need(job.run_attempt === binding.attempt, \"actual job attempt\");\n    if (binding.job !== undefined) need(job.id === binding.job, \"exact selected receiving job id\");\n    const name = phase === \"prepare\" ? selected.prepareJob : selected.partPrefix + index;\n    need(job.name === name, \"exact complete preparation or part job name\");\n    return {run: run.id, attempt: run.run_attempt, head: run.head_sha, workflow: run.path,\n      job: job.id, name: job.name, conclusion: job.conclusion,\n      overall_run_status: run.status, overall_run_conclusion: run.conclusion,\n      actual_job_head_field_present: job.head_sha !== undefined,\n      actual_job_attempt_field_present: job.run_attempt !== undefined};\n  }\n  function upload(rows, artifact, binding, selected, phase, index) {\n    const final = unique(rows, \"COMPLETE_REPORT_PART_EVIDENCE_UPLOAD_FINALIZED\").value;\n    integer(final.artifact_id, 1, Number.MAX_SAFE_INTEGER, \"actual finalized artifact id\");\n    need(typeof final.sha256 === \"string\" && /^[0-9a-f]{64}$/.test(final.sha256)\n      && final.original_failure_reclassified === false, \"actual artifact finalization scope\");\n    need(artifact && artifact.id === final.artifact_id && artifact.expired === false\n      && artifact.digest === \"sha256:\" + final.sha256,\n      \"official whole finalized artifact identity\");\n    integer(artifact.size_in_bytes, 1, 512 * MiB, \"bounded official prepared/part ZIP extent\");\n    const prefix = phase === \"prepare\" ? selected.artifactPreparePrefix\n      : selected.artifactPartPrefix + index + \"-\";\n    const name = prefix + binding.run + \"-\" + binding.attempt;\n    need(artifact.name === name || artifact.name === name + \"-retry\",\n      \"exact receiving artifact name and attempt\");\n    if (artifact.workflow_run !== undefined) {\n      need(artifact.workflow_run.id === binding.run\n        && artifact.workflow_run.head_sha === binding.head, \"actual artifact run/head\");\n    }\n    return {id: artifact.id, name: artifact.name,\n      ZIP: {bytes: artifact.size_in_bytes, sha256: final.sha256},\n      official_workflow_run_field_present: artifact.workflow_run !== undefined};\n  }\n  function decodeChunks(rows, member, role, expected) {\n    fact(expected);\n    const chunks = rows.filter(row => row.value.status === \"COMPLETE_ORIGINAL_BINARY_ZLIB_CHUNK\");\n    need(chunks.length > 0, \"all original compressed byte chunks are present\");\n    const first = chunks[0].value;\n    integer(first.chunk_count, 1, 65536, \"bounded original chunk count\");\n    need(chunks.length === first.chunk_count, \"complete chunk census\");\n    fact(first.compressed_identity, 128 * MiB);\n    need(first.compressed_identity.bytes >= 6, \"complete zlib wrapper\");\n    let encoded = \"\";\n    for (let index = 0; index < chunks.length; index++) {\n      const row = chunks[index].value;\n      need(row.chunk_index === index && row.chunk_count === chunks.length\n        && row.text_offset === encoded.length && row.original_member === member\n        && row.role === role && row.encoding === \"base64-zlib\",\n        \"exact original chunk order, contiguous offsets, role and member\");\n      same(row.complete_identity, expected, \"whole raw identity in every chunk\");\n      same(row.compressed_identity, first.compressed_identity,\n        \"one complete compressed identity across all chunks\");\n      need(typeof row.encoded === \"string\" && row.encoded.length > 0\n        && row.encoded.length <= 65536, \"bounded nonempty original encoded interval\");\n      encoded += row.encoded;\n      need(encoded.length <= 4 * Math.ceil(first.compressed_identity.bytes / 3),\n        \"no encoded bytes beyond the whole declared compressed member\");\n    }\n    need(encoded.length === 4 * Math.ceil(first.compressed_identity.bytes / 3),\n      \"complete encoded compressed extent\");\n    const compressed = codec.decodeBase64(encoded);\n    same(identity(compressed), first.compressed_identity, \"whole compressed SHA256 and extent\");\n    const bytes = codec.inflateZlib(compressed, expected.bytes);\n    same(identity(bytes), expected, \"whole uncompressed SHA256 and extent\");\n    return {bytes, chunks, proof: {member, role, complete_identity: expected,\n      compressed_identity: first.compressed_identity, chunks: chunks.length,\n      complete_base64_and_deflate_extent_verified: true, Adler32_verified: true,\n      whole_compressed_and_raw_SHA256_verified: true}};\n  }\n  function manifest(raw, selected, source) {\n    need(typeof raw === \"string\", \"complete manifest text\");\n    const parsed = parseJSON(raw);\n    need(parsed.stats.complete_parse && parsed.stats.duplicate_keys_rejected,\n      \"strict whole manifest JSON\");\n    const value = parsed.value;\n    need(value.schema === selected.manifestSchema && source\n      && value.source_run === source.run && value.source_head === source.head\n      && value.source_artifact === source.artifact,\n      \"exact original manifest schema and successful evidence source\");\n    same(value.source_zip, source.ZIP, \"whole original source ZIP binding\");\n    need(value.original_failure_reclassified === false && value.failed_poststate_inferred === false\n      && value.native_or_Torch_executed === false, \"original failed-run scope remains unchanged\");\n    const bundle = value.complete_payload;\n    need(bundle && bundle.member === \"payload-bytes.bin\" && bundle.part_bytes === MiB,\n      \"whole original binary bundle and exact unchanged one-MiB partition\");\n    fact(bundle.identity);\n    need(bundle.identity.bytes > 0, \"nonempty whole payload\");\n    integer(bundle.part_count, 1, 64, \"complete bounded part count\");\n    need(bundle.part_count === Math.ceil(bundle.identity.bytes / MiB)\n      && Array.isArray(bundle.parts) && bundle.parts.length === bundle.part_count,\n      \"exact whole-bundle part census\");\n    let offset = 0;\n    for (let index = 0; index < bundle.parts.length; index++) {\n      const part = bundle.parts[index];\n      need(Object.keys(part).sort().join(\",\") === \"bytes,index,offset,sha256\"\n        && part.index === index && part.offset === offset\n        && part.bytes === Math.min(MiB, bundle.identity.bytes - offset),\n        \"complete contiguous exact-sized original parts\");\n      fact({bytes: part.bytes, sha256: part.sha256});\n      offset += part.bytes;\n    }\n    need(offset === bundle.identity.bytes, \"part intervals reach exact whole EOF\");\n    need(Array.isArray(bundle.files) && bundle.files.length > 0 && bundle.files.length <= 65536,\n      \"complete original file census\");\n    offset = 0;\n    const seen = new Set(), roles = Object.create(null);\n    for (const file of bundle.files) {\n      need(Object.keys(file).sort().join(\",\") === \"bundle_offset,identity,path,role\",\n        \"exact original file interval fields\");\n      relative(file.path);\n      need(!seen.has(file.path) && typeof file.role === \"string\" && file.role.length > 0\n        && file.bundle_offset === offset, \"unique full file and contiguous exact interval\");\n      fact(file.identity);\n      need(value.complete_artifact_payloads && Object.hasOwn(value.complete_artifact_payloads, file.path),\n        \"every full bundled file exists in the whole prepared archive inventory\");\n      same(value.complete_artifact_payloads[file.path], file.identity,\n        \"complete original file remains bound to the whole archive inventory\");\n      seen.add(file.path);\n      roles[file.role] = (roles[file.role] || 0) + 1;\n      offset += file.identity.bytes;\n      need(offset <= bundle.identity.bytes, \"no file interval beyond the full bundle\");\n    }\n    need(offset === bundle.identity.bytes, \"every byte belongs to a complete original file\");\n    return {value, raw, identity: identity(raw), parse_stats: parsed.stats,\n      census: {files: bundle.files.length, parts: bundle.part_count,\n        whole: bundle.identity, roles}};\n  }\n  function pin(rows, selected) {\n    const row = unique(rows, selected.pinStatus).value;\n    need(row.complete_files === 12 && row.native_executed === false,\n      \"whole committed receiver sources were actually checked in this job\");\n    return row;\n  }\n  function receivePreparation(args) {\n    const selected = profile(args.profile);\n    const official = success(args.run, args.job, args.binding, selected, \"prepare\");\n    const rows = records(args.log);\n    const sourcePin = pin(rows, selected);\n    const marker = unique(rows, selected.manifestStatus).value;\n    const final = unique(rows, selected.preparationStatus).value;\n    const decoded = decodeChunks(rows, \"payload-plan.json\", selected.manifestRole,\n      marker.manifest_identity);\n    const text = codec.ascii(decoded.bytes);\n    const result = manifest(text, selected, args.source);\n    same(result.identity, marker.manifest_identity, \"whole emitted original manifest\");\n    same(marker.whole_payload, result.value.complete_payload.identity, \"manifest marker whole payload\");\n    same(final.whole_payload, result.value.complete_payload.identity, \"final complete payload identity\");\n    need(marker.part_count === result.census.parts && final.part_count === result.census.parts\n      && final.original_failure_reclassified === false && final.native_or_Torch_executed === false,\n      \"complete original preparation counts and unchanged failure status\");\n    if (args.profile === \"case12\") {\n      need(final.whole_Owners === 3 && final.original_stream_files === 6\n        && final.recipes === 16 && final.reference_rows === 16 && final.HIA_functions === 44\n        && result.census.files === 87, \"whole fixed case12 Owner/stream/recipe/reference/HIA population\");\n    } else {\n      need(final.complete_files === result.census.files, \"whole diagnostic original file count\");\n    }\n    const artifact = upload(rows, args.artifact, args.binding, selected, \"prepare\");\n    return {manifest: result, proof: {official, artifact, log: identity(args.log),\n      source_pin: sourcePin, complete_manifest: result.identity, decoded: decoded.proof,\n      complete_payload: result.census, actual_payload_bytes_received: false,\n      original_failure_reclassified: false, native_or_Torch_executed: false}};\n  }\n  function toHex(bytes) {\n    need(bytes instanceof Uint8Array, \"complete byte array required\");\n    const table = Array.from({length: 256}, (_, index) => index.toString(16).padStart(2, \"0\"));\n    let result = \"\";\n    for (let start = 0; start < bytes.length; start += 16384)\n      result += Array.from(bytes.subarray(start, start + 16384), value => table[value]).join(\"\");\n    return result;\n  }\n  function fromHex(text, expected) {\n    fact(expected);\n    need(typeof text === \"string\" && text.length === 2 * expected.bytes\n      && /^[0-9a-f]*$/.test(text), \"whole lowercase binary hex and exact extent\");\n    const bytes = new Uint8Array(expected.bytes);\n    for (let index = 0; index < bytes.length; index++)\n      bytes[index] = parseInt(text.slice(2 * index, 2 * index + 2), 16);\n    same(identity(bytes), expected, \"whole stored binary bytes\");\n    return bytes;\n  }\n  function receivePart(args) {\n    const selected = profile(args.profile);\n    integer(args.index, 0, 63, \"one bounded original part index\");\n    const official = success(args.run, args.job, args.binding, selected, \"part\", args.index);\n    const whole = manifest(args.manifestRaw, selected, args.source);\n    const bundle = whole.value.complete_payload;\n    need(args.index < bundle.parts.length, \"part is declared by the whole preparation\");\n    const part = bundle.parts[args.index];\n    const expected = {bytes: part.bytes, sha256: part.sha256};\n    const rows = records(args.log), sourcePin = pin(rows, selected);\n    const final = unique(rows, \"PASS_COMPLETE_PREPARATION_ARCHIVE_AND_ORIGINAL_PAYLOAD_PART\").value;\n    need(final.index === args.index && final.part.index === part.index\n      && final.part.offset === part.offset && final.original_failure_reclassified === false\n      && final.native_or_Torch_executed === false, \"exact complete original part receipt\");\n    same({bytes: final.part.bytes, sha256: final.part.sha256}, expected, \"whole final part\");\n    same(final.whole_payload, bundle.identity, \"whole final original payload\");\n    same(final.manifest_identity, whole.identity, \"whole final preparation manifest\");\n    const member = \"payload-bytes.bin.part-\" + String(args.index).padStart(3, \"0\");\n    const decoded = decodeChunks(rows, member, selected.partRole, expected);\n    for (const {value} of decoded.chunks) {\n      need(value.part_index === args.index && value.part_count === bundle.part_count\n        && value.part_offset === part.offset, \"every binary chunk has the same exact original interval\");\n      same(value.part_identity, expected, \"complete chunk part identity\");\n      same(value.whole_payload_identity, bundle.identity, \"every chunk binds the complete payload\");\n      same(value.manifest_identity, whole.identity, \"every chunk binds the exact whole manifest\");\n    }\n    const artifact = upload(rows, args.artifact, args.binding, selected, \"part\", args.index);\n    return {index: args.index, hex: toHex(decoded.bytes), proof: {official, artifact,\n      index: args.index, offset: part.offset, part: expected, whole: bundle.identity,\n      manifest: whole.identity, log: identity(args.log), source_pin: sourcePin,\n      decoded: decoded.proof, original_failure_reclassified: false,\n      raw_part_received_but_complete_payload_not_yet_claimed: true}};\n  }\n  function assemble(args) {\n    const selected = profile(args.profile);\n    const whole = manifest(args.manifestRaw, selected, args.source);\n    const bundle = whole.value.complete_payload;\n    need(Array.isArray(args.parts) && args.parts.length === bundle.part_count,\n      \"all complete original parts are required before any payload interpretation\");\n    const bytes = new Uint8Array(bundle.identity.bytes), ordered = [...args.parts].sort((a,b) => a.index-b.index);\n    for (let index = 0; index < ordered.length; index++) {\n      const row = ordered[index], part = bundle.parts[index], proof = row.proof;\n      need(row.index === index && proof.index === index && proof.offset === part.offset,\n        \"every original part appears exactly once at its declared interval\");\n      same(proof.part, {bytes: part.bytes, sha256: part.sha256}, \"whole original part receipt\");\n      same(proof.whole, bundle.identity, \"all parts bind this one whole payload\");\n      same(proof.manifest, whole.identity, \"all parts bind this one whole manifest\");\n      need(proof.official.run === args.binding.run && proof.official.attempt === args.binding.attempt\n        && proof.official.head === args.binding.head && proof.official.workflow === selected.workflow\n        && proof.official.name === selected.partPrefix + index && proof.official.conclusion === \"success\",\n        \"all parts came from the same immutable successful receiving jobs\");\n      bytes.set(fromHex(row.hex, proof.part), part.offset);\n    }\n    same(identity(bytes), bundle.identity, \"complete reassembled original binary payload SHA256 and EOF\");\n    const files = [];\n    for (const file of bundle.files) {\n      const begin = file.bundle_offset, end = begin + file.identity.bytes;\n      same(identity(bytes.subarray(begin,end)), file.identity,\n        \"all bytes of complete original file \" + file.path);\n      files.push({path: file.path, role: file.role, offset: begin, identity: file.identity,\n        complete_interval_and_SHA256_verified: true});\n    }\n    return {hex: toHex(bytes), proof: {manifest: whole.identity, whole: bundle.identity,\n      parts: ordered.map(row => row.proof), complete_files: files,\n      all_declared_part_and_file_intervals_verified: true, all_raw_binary_bytes_reassembled: true,\n      partial_payload_interpretation: false, original_failure_reclassified: false,\n      native_or_Torch_executed: false, runtime_qualified: false}};\n  }\n  return Object.freeze({profiles, records, decodeChunks, validateManifest: manifest,\n    receivePreparation, receivePart, assemble, toHex, fromHex});\n}",
+  "original": {
+    "bytes": 20868,
+    "sha256": "c8f6ad2fc8495cfb189fed2a89aa1fe23eac4d1b45504154a7ae4e375e127ef7"
+  },
+  "current_function": {
+    "bytes": 22691,
+    "sha256": "459dd01061c1a2e8b721f3ed3056b37a31d06c6044dad35b69cc8070c1992ef1"
+  },
+  "current_file": {
+    "path": "tools/whole_payload_host_v1/receive.js",
+    "blob": "1a2e23e93541bb517f5306c14f90ed5c65a1f24f",
+    "bytes": 22692,
+    "sha256": "3f2f4e1249af48909f1e3d60adca10132979ca4716755aa2aa2e1f0922b397cd"
+  },
+  "file_terminal_suffix": "\n",
+  "edits": [
+    {
+      "label": "preserve original case12 64KiB chunks without invented fields",
+      "before": "partRole: \"complete-original-failure-payload-byte-interval\"\n",
+      "after": "partRole: \"complete-original-failure-payload-byte-interval\",\n      chunkCharacters: 65536,\n      chunkMetadata: false\n",
+      "count": 1,
+      "position": 860,
+      "input": {
+        "bytes": 20868,
+        "sha256": "c8f6ad2fc8495cfb189fed2a89aa1fe23eac4d1b45504154a7ae4e375e127ef7"
+      },
+      "output": {
+        "bytes": 20926,
+        "sha256": "722e30f1015f804ab2aed83760c9ec1e7787042a2c511c8accc86d5b12943275"
+      }
+    },
+    {
+      "label": "retain complete short32 per-chunk metadata",
+      "before": "partRole: \"complete-original-child-diagnostic-byte-interval\"\n",
+      "after": "partRole: \"complete-original-child-diagnostic-byte-interval\",\n      chunkCharacters: 16384,\n      chunkMetadata: true\n",
+      "count": 1,
+      "position": 1753,
+      "input": {
+        "bytes": 20926,
+        "sha256": "722e30f1015f804ab2aed83760c9ec1e7787042a2c511c8accc86d5b12943275"
+      },
+      "output": {
+        "bytes": 20983,
+        "sha256": "c94326be68f855b861e2e0fab5904c0fc3eac50ad743ab59fe3cfdfe11689e36"
+      }
+    },
+    {
+      "label": "bind each profile's complete original chunk schema",
+      "before": "function decodeChunks(rows, member, role, expected) {\n    fact(expected);",
+      "after": "function decodeChunks(rows, member, role, expected, format) {\n    fact(expected);\n    need(format && [16384, 65536].includes(format.chunkCharacters)\n      && typeof format.chunkMetadata === \"boolean\", \"exact original producer chunk format\");\n    const partMember = /^payload-bytes\\.bin\\.part-\\d{3}$/.test(member);\n    need(member === \"payload-plan.json\" || partMember, \"one complete manifest or original payload part\");\n    const fields = [\"status\", \"original_member\", \"role\", \"complete_identity\", \"compressed_identity\",\n      \"encoding\", \"chunk_index\", \"chunk_count\", \"text_offset\", \"encoded\"];\n    if (format.chunkMetadata) fields.push(\"chunk_text_sha256\", \"complete_zlib_EOF_and_byte_roundtrip\");\n    if (partMember) fields.push(\"whole_payload_identity\", \"manifest_identity\", \"part_index\",\n      \"part_count\", \"part_offset\", \"part_identity\");\n    const exactFields = fields.sort().join(\",\");",
+      "count": 1,
+      "position": 7227,
+      "input": {
+        "bytes": 20983,
+        "sha256": "c94326be68f855b861e2e0fab5904c0fc3eac50ad743ab59fe3cfdfe11689e36"
+      },
+      "output": {
+        "bytes": 21804,
+        "sha256": "0cf37cd71b953a1b97e73bd8fbe5bdac9d4854cc1b91dbfe7397112349e3e82b"
+      }
+    },
+    {
+      "label": "verify exact chunk size and full population",
+      "before": "need(first.compressed_identity.bytes >= 6, \"complete zlib wrapper\");\n    let encoded = \"\";",
+      "after": "need(first.compressed_identity.bytes >= 6, \"complete zlib wrapper\");\n    const totalCharacters = 4 * Math.ceil(first.compressed_identity.bytes / 3);\n    need(first.chunk_count === Math.ceil(totalCharacters / format.chunkCharacters),\n      \"exact original producer chunk-size population\");\n    let encoded = \"\";",
+      "count": 1,
+      "position": 8534,
+      "input": {
+        "bytes": 21804,
+        "sha256": "0cf37cd71b953a1b97e73bd8fbe5bdac9d4854cc1b91dbfe7397112349e3e82b"
+      },
+      "output": {
+        "bytes": 22024,
+        "sha256": "923179e8917d7b183ecf4b4c9c8fedcf5450b8f09411b08914a1b54d7443d992"
+      }
+    },
+    {
+      "label": "reject missing or extra chunk fields",
+      "before": "const row = chunks[index].value;\n      need(row.chunk_index",
+      "after": "const row = chunks[index].value;\n      need(Object.keys(row).sort().join(\",\") === exactFields,\n        \"every original chunk field retained exactly\");\n      need(row.chunk_index",
+      "count": 1,
+      "position": 8909,
+      "input": {
+        "bytes": 22024,
+        "sha256": "923179e8917d7b183ecf4b4c9c8fedcf5450b8f09411b08914a1b54d7443d992"
+      },
+      "output": {
+        "bytes": 22142,
+        "sha256": "d3718f0dfbf4baaa22fd2be91bf3f229401b153beb8b72da0d6f265ae7b6da11"
+      }
+    },
+    {
+      "label": "verify whole short32 chunk text hash and roundtrip predicate",
+      "before": "need(typeof row.encoded === \"string\" && row.encoded.length > 0\n        && row.encoded.length <= 65536, \"bounded nonempty original encoded interval\");\n      encoded += row.encoded;",
+      "after": "need(typeof row.encoded === \"string\"\n        && row.encoded.length === Math.min(format.chunkCharacters, totalCharacters - encoded.length)\n        && row.encoded.length > 0, \"exact complete original producer chunk interval\");\n      if (format.chunkMetadata) {\n        need(row.chunk_text_sha256 === identity(row.encoded).sha256\n          && row.complete_zlib_EOF_and_byte_roundtrip === true,\n          \"whole original chunk text SHA256 and actual producer roundtrip predicate\");\n      }\n      encoded += row.encoded;",
+      "count": 1,
+      "position": 9568,
+      "input": {
+        "bytes": 22142,
+        "sha256": "d3718f0dfbf4baaa22fd2be91bf3f229401b153beb8b72da0d6f265ae7b6da11"
+      },
+      "output": {
+        "bytes": 22478,
+        "sha256": "1b0e15562ab5cc4c6c957a3ad9399559a16686280656fa1f90fb068ac2755111"
+      }
+    },
+    {
+      "label": "report exact original per-profile transport scope",
+      "before": "compressed_identity: first.compressed_identity, chunks: chunks.length,\n      complete_base64_and_deflate_extent_verified: true",
+      "after": "compressed_identity: first.compressed_identity, chunks: chunks.length,\n      original_chunk_characters: format.chunkCharacters,\n      producer_chunk_text_hash_and_roundtrip_fields_present: format.chunkMetadata,\n      complete_original_chunk_fields_verified: true,\n      complete_base64_and_deflate_extent_verified: true",
+      "count": 1,
+      "position": 10744,
+      "input": {
+        "bytes": 22478,
+        "sha256": "1b0e15562ab5cc4c6c957a3ad9399559a16686280656fa1f90fb068ac2755111"
+      },
+      "output": {
+        "bytes": 22671,
+        "sha256": "2ae8540d08f199007c01b1966317194436c71d298afec4c0be7140333b347c70"
+      }
+    },
+    {
+      "label": "preparation uses exact profile chunk schema",
+      "before": "marker.manifest_identity);\n    const text = codec.ascii",
+      "after": "marker.manifest_identity, selected);\n    const text = codec.ascii",
+      "count": 1,
+      "position": 15276,
+      "input": {
+        "bytes": 22671,
+        "sha256": "2ae8540d08f199007c01b1966317194436c71d298afec4c0be7140333b347c70"
+      },
+      "output": {
+        "bytes": 22681,
+        "sha256": "c57c813e9cca9ff7048a892e3c323ab19c468c598a7ad5009ae9e1104c66d415"
+      }
+    },
+    {
+      "label": "part uses exact profile chunk schema",
+      "before": "decodeChunks(rows, member, selected.partRole, expected);",
+      "after": "decodeChunks(rows, member, selected.partRole, expected, selected);",
+      "count": 1,
+      "position": 19044,
+      "input": {
+        "bytes": 22681,
+        "sha256": "c57c813e9cca9ff7048a892e3c323ab19c468c598a7ad5009ae9e1104c66d415"
+      },
+      "output": {
+        "bytes": 22691,
+        "sha256": "459dd01061c1a2e8b721f3ed3056b37a31d06c6044dad35b69cc8070c1992ef1"
+      }
+    }
+  ],
+  "whole_positional_inverse_verified": true,
+  "reason": "The original case12 producer emits 65536-character chunks without extra metadata. The original short32 producer emits 16384-character chunks with text SHA256 and a complete roundtrip predicate. Preserve both exact original formats."
+}

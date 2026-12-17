@@ -1,0 +1,948 @@
+{
+  "schema": "heptatorch.whole-payload-host-receiver.independent-peer.v1",
+  "status": "PASS_SOURCE_REVIEW_AND_ACTUAL_CASE12_PREPARATION_AND_ONE_PART_REPLAY_ONLY",
+  "reviewer": "/root/bitwise_interface_review",
+  "target": {
+    "blob": "1a2e23e93541bb517f5306c14f90ed5c65a1f24f",
+    "bytes": 22692,
+    "sha256": "3f2f4e1249af48909f1e3d60adca10132979ca4716755aa2aa2e1f0922b397cd"
+  },
+  "supersedes_scope": {
+    "previous_core": {
+      "blob": "4d02f8143412a1373d0622b4a93dc7bb22f881b8",
+      "bytes": 20869,
+      "sha256": "4dbde81d604eb003ed99f55c94fdc7aa0e315e20feacf1828ef2b52dd67f7c41"
+    },
+    "finding": "The earlier generic decoder omitted the original short32 per-chunk text hash and roundtrip flag, and did not enforce the two distinct original producer chunk sizes. This narrow review binds the corrected final source."
+  },
+  "dependencies": {
+    "packet": {
+      "blob": "0ed351d2523fdf6d50560de649fcbb5278deb445",
+      "bytes": 11642,
+      "sha256": "88197775b17eb7910bb0636e9810b1ba33ae2a25f0d9f5fa5d77494b5c19761f"
+    },
+    "fully_read_factories": {
+      "identity": {
+        "bytes": 2494,
+        "sha256": "df6157fb5c58533df8e1d3212c5b3d78f74c41ca80e0397bb9f048e261906565",
+        "factory_result": "{identity,digest,utf8}"
+      },
+      "codec": {
+        "bytes": 5115,
+        "sha256": "4bed8fdda28f8d8074e85250f163c7965f56c335330a6997bfa66169793827fe",
+        "factory_result": "{decodeBase64,inflateZlib,ascii}"
+      },
+      "lossless_json": {
+        "bytes": 2839,
+        "sha256": "161cde94a48302c1cddf748dff2e06b12e1b392fb3586ba12f3e304cb91cce70",
+        "factory_result": "parseLargeLosslessJson(text) -> {value,stats}"
+      }
+    },
+    "interface": "new Function(source)() produces the declared identity/codec APIs and the lossless parser function. The parser returns {value,stats}; the collector uses this exact interface."
+  },
+  "source_semantics": {
+    "complete_source_read": true,
+    "profiles": [
+      {
+        "name": "case12",
+        "chunk_characters": 65536,
+        "metadata_fields": [],
+        "source": {
+          "path": "tools/typed3104_complete2487_failure_recovery_v1/recover.py",
+          "ref": "da46de1c8a805d34a51775a7b6afae8448a6734a",
+          "bytes": 66407,
+          "sha256": "452872a27cf647447bda3a0b29a4ed98256bdc48dc370600ce27f7c00909be51"
+        },
+        "actual_two_part1_chunks": [
+          65536,
+          23532
+        ],
+        "rejects_fabricated_short32_metadata": true
+      },
+      {
+        "name": "short32",
+        "chunk_characters": 16384,
+        "metadata_fields": [
+          "chunk_text_sha256",
+          "complete_zlib_EOF_and_byte_roundtrip"
+        ],
+        "source": {
+          "path": "tools/explicit2492_companion_failure_recovery_v1/recover.py",
+          "blob": "bc6bfe9097d1a644007209c3ad555d879bea83f6",
+          "bytes": 38994,
+          "sha256": "fa14d3996a93bcc75df2e765d27bd65eb7ea41883937269284800ff7054b9b29"
+        },
+        "complete_binary_chunks_body": "def binary_chunks(member, raw, role):\n    \"\"\"Transmit every original byte as one complete zlib stream, never as parsed numerical results.\"\"\"\n    compressed = zlib.compress(raw, 9)\n    decoder = zlib.decompressobj()\n    restored = decoder.decompress(compressed, len(raw) + 1)\n    if not decoder.eof or decoder.unused_data or decoder.unconsumed_tail:\n        raise ValueError(\"whole original report zlib EOF\")\n    restored += decoder.flush()\n    if restored != raw:\n        raise ValueError(\"whole original report roundtrip\")\n    encoded = base64.b64encode(compressed).decode(\"ascii\")\n    count = (len(encoded) + 16383) // 16384\n    return [dict(status=\"COMPLETE_ORIGINAL_BINARY_ZLIB_CHUNK\", original_member=member,\n        role=role, complete_identity=identity(raw), compressed_identity=identity(compressed),\n        encoding=\"base64-zlib\", chunk_index=index, chunk_count=count, text_offset=offset,\n        chunk_text_sha256=identity(encoded[offset:offset + 16384].encode(\"ascii\"))[\"sha256\"],\n        complete_zlib_EOF_and_byte_roundtrip=True,\n        encoded=encoded[offset:offset + 16384])\n        for index, offset in enumerate(range(0, len(encoded), 16384))]\n",
+        "actual_short32_job_not_received": true
+      }
+    ],
+    "exact_chunk_fields": "Every retained chunk has the complete original profile-specific key set; part chunks add the six full manifest/bundle/part binding fields. Unknown, missing and other-profile fields fail.",
+    "chunk_extent": "The full base64 extent derives from compressed_identity.bytes. Chunk count, each nonfinal exact size, final remainder, index and contiguous character offset are all checked before decoding. Both receiving entrypoints pass the frozen selected profile.",
+    "compression": "Complete strict base64 decoding, whole compressed SHA256 and length, bounded zlib/DEFLATE full EOF, output length, Adler32 and whole uncompressed SHA256 are independently required. The short32 true flag is checked in addition to actual decoding, never used as a substitute.",
+    "official_binding": "Exact run id/attempt/head/workflow and successful completed selected job/name/id are bound. Present job head/attempt and artifact workflow_run fields are checked. Overall run status/conclusion are retained independently. This correctly permits an actually successful part from a failed overall run without reclassifying that run.",
+    "artifact_binding": "Final upload record id/SHA/failure flag match complete official artifact metadata, expected name/attempt and byte bound. This host review did not download or reopen these artifact ZIPs.",
+    "manifests": "Full strict lossless JSON, exact source ZIP identity, six-part census, 1 MiB intervals, complete inventory-bound unique file paths/identities and EOF are checked. Complete file SHA verification is deferred until all parts can be assembled.",
+    "incomplete_protection": "Only all declared parts from the same immutable receiving run/attempt/head/workflow and successful part jobs may assemble. Every part SHA and every whole-file interval SHA is checked. Only actual part1 is present in this peer evidence; partial Owner interpretation was not attempted.",
+    "complete_function_comparison": {
+      "all_original_functions_present": true,
+      "names": [
+        "need",
+        "integer",
+        "fact",
+        "same",
+        "profile",
+        "relative",
+        "records",
+        "unique",
+        "success",
+        "upload",
+        "decodeChunks",
+        "manifest",
+        "pin",
+        "receivePreparation",
+        "toHex",
+        "fromHex",
+        "receivePart",
+        "assemble"
+      ],
+      "changes": [
+        "decodeChunks",
+        "receivePreparation",
+        "receivePart"
+      ],
+      "rows": [
+        {
+          "name": "need",
+          "original": {
+            "bytes": 80,
+            "sha256": "9809141a77449b4ad056163589e05b35f141c474a577f2c2d15d8e07621f62c4"
+          },
+          "current": {
+            "bytes": 80,
+            "sha256": "9809141a77449b4ad056163589e05b35f141c474a577f2c2d15d8e07621f62c4"
+          },
+          "byte_identical": true
+        },
+        {
+          "name": "integer",
+          "original": {
+            "bytes": 161,
+            "sha256": "f18e94319fa7d217f99a70889442bfc2ee54bb16ba68ef7bffea814299bebc58"
+          },
+          "current": {
+            "bytes": 161,
+            "sha256": "f18e94319fa7d217f99a70889442bfc2ee54bb16ba68ef7bffea814299bebc58"
+          },
+          "byte_identical": true
+        },
+        {
+          "name": "fact",
+          "original": {
+            "bytes": 416,
+            "sha256": "a9d5254c3d2768d2297ca1b43da615508b25efe4420e96b40723d4eccce2d2b7"
+          },
+          "current": {
+            "bytes": 416,
+            "sha256": "a9d5254c3d2768d2297ca1b43da615508b25efe4420e96b40723d4eccce2d2b7"
+          },
+          "byte_identical": true
+        },
+        {
+          "name": "same",
+          "original": {
+            "bytes": 174,
+            "sha256": "07c00d03148234d8b059ba71d5933d2dadc080c7b0db72706a4ce56807288049"
+          },
+          "current": {
+            "bytes": 174,
+            "sha256": "07c00d03148234d8b059ba71d5933d2dadc080c7b0db72706a4ce56807288049"
+          },
+          "byte_identical": true
+        },
+        {
+          "name": "profile",
+          "original": {
+            "bytes": 142,
+            "sha256": "2b3dd5d76e5cbae55ac36bf817eeba9f55cac6389f96cac16d57a7cc5e3f5e14"
+          },
+          "current": {
+            "bytes": 142,
+            "sha256": "2b3dd5d76e5cbae55ac36bf817eeba9f55cac6389f96cac16d57a7cc5e3f5e14"
+          },
+          "byte_identical": true
+        },
+        {
+          "name": "relative",
+          "original": {
+            "bytes": 323,
+            "sha256": "7d5a972f6378c7e50eeb3f59a582690ddf9d3f7895a90bc91c19b229b25ddae9"
+          },
+          "current": {
+            "bytes": 323,
+            "sha256": "7d5a972f6378c7e50eeb3f59a582690ddf9d3f7895a90bc91c19b229b25ddae9"
+          },
+          "byte_identical": true
+        },
+        {
+          "name": "records",
+          "original": {
+            "bytes": 753,
+            "sha256": "c2ab098998b77d01a648a2e3e38ced363805a0468d40efc2a55dc49781ef6938"
+          },
+          "current": {
+            "bytes": 753,
+            "sha256": "c2ab098998b77d01a648a2e3e38ced363805a0468d40efc2a55dc49781ef6938"
+          },
+          "byte_identical": true
+        },
+        {
+          "name": "unique",
+          "original": {
+            "bytes": 200,
+            "sha256": "f7344669e2efbde65e8f480df21f4c746db252522d8292311fc6ee1404725a39"
+          },
+          "current": {
+            "bytes": 200,
+            "sha256": "f7344669e2efbde65e8f480df21f4c746db252522d8292311fc6ee1404725a39"
+          },
+          "byte_identical": true
+        },
+        {
+          "name": "success",
+          "original": {
+            "bytes": 1675,
+            "sha256": "397c3c22fe073fa298caddae4e5ba1cd1f4b2e2cafbc65ac05f482c41febcb47"
+          },
+          "current": {
+            "bytes": 1675,
+            "sha256": "397c3c22fe073fa298caddae4e5ba1cd1f4b2e2cafbc65ac05f482c41febcb47"
+          },
+          "byte_identical": true
+        },
+        {
+          "name": "upload",
+          "original": {
+            "bytes": 1417,
+            "sha256": "3774d950e3e3b14fca413ce6f7937627c0175c9e79afc3d96c88c35c1563cb54"
+          },
+          "current": {
+            "bytes": 1417,
+            "sha256": "3774d950e3e3b14fca413ce6f7937627c0175c9e79afc3d96c88c35c1563cb54"
+          },
+          "byte_identical": true
+        },
+        {
+          "name": "decodeChunks",
+          "original": {
+            "bytes": 2236,
+            "sha256": "0f83a14b82e845f8cf3d39d695c015b3c4f3748aa5cd9756b0f2bfa07141bd4c"
+          },
+          "current": {
+            "bytes": 3924,
+            "sha256": "4f342891f97cb8af241e836e4e0291ddfbe2129b2524432b316b8e186c8feb6e"
+          },
+          "byte_identical": false
+        },
+        {
+          "name": "manifest",
+          "original": {
+            "bytes": 3407,
+            "sha256": "27f5bb222d34f354e9042d5f67e0ceb149b43a9a919aa80e4692427ccdc7d135"
+          },
+          "current": {
+            "bytes": 3407,
+            "sha256": "27f5bb222d34f354e9042d5f67e0ceb149b43a9a919aa80e4692427ccdc7d135"
+          },
+          "byte_identical": true
+        },
+        {
+          "name": "pin",
+          "original": {
+            "bytes": 255,
+            "sha256": "85234b59004a67cb6187f32f7710325ce335f6ae8e6c1b50db648aa6d7a52907"
+          },
+          "current": {
+            "bytes": 255,
+            "sha256": "85234b59004a67cb6187f32f7710325ce335f6ae8e6c1b50db648aa6d7a52907"
+          },
+          "byte_identical": true
+        },
+        {
+          "name": "receivePreparation",
+          "original": {
+            "bytes": 2009,
+            "sha256": "9b481a78b334a4c97fd197984d4f8f1256585d2d20b2ac1e58db67bcffcf2b52"
+          },
+          "current": {
+            "bytes": 2019,
+            "sha256": "0c3778eca58e3f01a3c1dda53a392f16d24c6a87c258fc42f0196706e596619e"
+          },
+          "byte_identical": false
+        },
+        {
+          "name": "toHex",
+          "original": {
+            "bytes": 397,
+            "sha256": "7d173a8d386fb00fc02186f157090a8f87d42c4917904dcf72e6fc0aecf3eafa"
+          },
+          "current": {
+            "bytes": 397,
+            "sha256": "7d173a8d386fb00fc02186f157090a8f87d42c4917904dcf72e6fc0aecf3eafa"
+          },
+          "byte_identical": true
+        },
+        {
+          "name": "fromHex",
+          "original": {
+            "bytes": 478,
+            "sha256": "9599692c2628d9e9a59821c053b879bdbd576d0482a955c4a88639f4b89ce1dc"
+          },
+          "current": {
+            "bytes": 478,
+            "sha256": "9599692c2628d9e9a59821c053b879bdbd576d0482a955c4a88639f4b89ce1dc"
+          },
+          "byte_identical": true
+        },
+        {
+          "name": "receivePart",
+          "original": {
+            "bytes": 2400,
+            "sha256": "5313d74e8e0b6a3ede7dcd751f7cf6a62b5e48cb85ed8d777a65ac5d30ab1025"
+          },
+          "current": {
+            "bytes": 2410,
+            "sha256": "b8a4323262c33ef8ebea4ba01684f231142d4770212dd3661dc47ad5f6c72b3e"
+          },
+          "byte_identical": false
+        },
+        {
+          "name": "assemble",
+          "original": {
+            "bytes": 2425,
+            "sha256": "03b7177595a0b5dd215088fe1182c5645ae692c9ffa577ba3cc26998d0d46f08"
+          },
+          "current": {
+            "bytes": 2425,
+            "sha256": "03b7177595a0b5dd215088fe1182c5645ae692c9ffa577ba3cc26998d0d46f08"
+          },
+          "byte_identical": true
+        }
+      ]
+    },
+    "independently_computed_line_differences": [
+      {
+        "old_line": 16,
+        "new_line": 16,
+        "before": [
+          "      partRole: \"complete-original-failure-payload-byte-interval\""
+        ],
+        "after": [
+          "      partRole: \"complete-original-failure-payload-byte-interval\",",
+          "      chunkCharacters: 65536,",
+          "      chunkMetadata: false"
+        ]
+      },
+      {
+        "old_line": 29,
+        "new_line": 31,
+        "before": [
+          "      partRole: \"complete-original-child-diagnostic-byte-interval\""
+        ],
+        "after": [
+          "      partRole: \"complete-original-child-diagnostic-byte-interval\",",
+          "      chunkCharacters: 16384,",
+          "      chunkMetadata: true"
+        ]
+      },
+      {
+        "old_line": 130,
+        "new_line": 134,
+        "before": [
+          "  function decodeChunks(rows, member, role, expected) {"
+        ],
+        "after": [
+          "  function decodeChunks(rows, member, role, expected, format) {"
+        ]
+      },
+      {
+        "old_line": 132,
+        "new_line": 136,
+        "before": [],
+        "after": [
+          "    need(format && [16384, 65536].includes(format.chunkCharacters)",
+          "      && typeof format.chunkMetadata === \"boolean\", \"exact original producer chunk format\");",
+          "    const partMember = /^payload-bytes\\.bin\\.part-\\d{3}$/.test(member);",
+          "    need(member === \"payload-plan.json\" || partMember, \"one complete manifest or original payload part\");",
+          "    const fields = [\"status\", \"original_member\", \"role\", \"complete_identity\", \"compressed_identity\",",
+          "      \"encoding\", \"chunk_index\", \"chunk_count\", \"text_offset\", \"encoded\"];",
+          "    if (format.chunkMetadata) fields.push(\"chunk_text_sha256\", \"complete_zlib_EOF_and_byte_roundtrip\");",
+          "    if (partMember) fields.push(\"whole_payload_identity\", \"manifest_identity\", \"part_index\",",
+          "      \"part_count\", \"part_offset\", \"part_identity\");",
+          "    const exactFields = fields.sort().join(\",\");"
+        ]
+      },
+      {
+        "old_line": 139,
+        "new_line": 153,
+        "before": [],
+        "after": [
+          "    const totalCharacters = 4 * Math.ceil(first.compressed_identity.bytes / 3);",
+          "    need(first.chunk_count === Math.ceil(totalCharacters / format.chunkCharacters),",
+          "      \"exact original producer chunk-size population\");"
+        ]
+      },
+      {
+        "old_line": 142,
+        "new_line": 159,
+        "before": [],
+        "after": [
+          "      need(Object.keys(row).sort().join(\",\") === exactFields,",
+          "        \"every original chunk field retained exactly\");"
+        ]
+      },
+      {
+        "old_line": 149,
+        "new_line": 168,
+        "before": [
+          "      need(typeof row.encoded === \"string\" && row.encoded.length > 0",
+          "        && row.encoded.length <= 65536, \"bounded nonempty original encoded interval\");"
+        ],
+        "after": [
+          "      need(typeof row.encoded === \"string\"",
+          "        && row.encoded.length === Math.min(format.chunkCharacters, totalCharacters - encoded.length)",
+          "        && row.encoded.length > 0, \"exact complete original producer chunk interval\");",
+          "      if (format.chunkMetadata) {",
+          "        need(row.chunk_text_sha256 === identity(row.encoded).sha256",
+          "          && row.complete_zlib_EOF_and_byte_roundtrip === true,",
+          "          \"whole original chunk text SHA256 and actual producer roundtrip predicate\");",
+          "      }"
+        ]
+      },
+      {
+        "old_line": 163,
+        "new_line": 188,
+        "before": [],
+        "after": [
+          "      original_chunk_characters: format.chunkCharacters,",
+          "      producer_chunk_text_hash_and_roundtrip_fields_present: format.chunkMetadata,",
+          "      complete_original_chunk_fields_verified: true,"
+        ]
+      },
+      {
+        "old_line": 238,
+        "new_line": 266,
+        "before": [
+          "      marker.manifest_identity);"
+        ],
+        "after": [
+          "      marker.manifest_identity, selected);"
+        ]
+      },
+      {
+        "old_line": 296,
+        "new_line": 324,
+        "before": [
+          "    const decoded = decodeChunks(rows, member, selected.partRole, expected);"
+        ],
+        "after": [
+          "    const decoded = decodeChunks(rows, member, selected.partRole, expected, selected);"
+        ]
+      }
+    ],
+    "difference_note": "The independent line comparison has ten textual hunks. This is not a replacement for the author's nine edit operations; it confirms only profiles/decodeChunks and the two selected-profile call arguments changed, while fifteen other complete helper bodies are byte-identical."
+  },
+  "actual_evidence": {
+    "source": {
+      "run": 50034460420,
+      "head": "11750041675762456cca53902fa9b058d579d64b",
+      "artifact": 17107463860,
+      "ZIP": {
+        "bytes": 10343560,
+        "sha256": "cae2304d70aee934f12ba93f36cbd64efbb85b4668ed077471f48c8aecba9019"
+      }
+    },
+    "original_receiving_run": 50096396565,
+    "original_receiving_head": "da46de1c8a805d34a51775a7b6afae8448a6734a",
+    "actual_overall_status": "completed",
+    "actual_overall_conclusion": "failure",
+    "prepare_job": 154456135031,
+    "part1_job": 154466974683,
+    "whole_original_prepare_log": {
+      "blob": "2da5d4737ef582e59cc23f8d529e7b881aad150f",
+      "bytes": 47445,
+      "sha256": "b409898744f96e1edf14ece6daf08233cabc681b911a90c2e5a7c94c4e0911a4"
+    },
+    "whole_original_manifest": {
+      "blob": "4b61f1f2152f55097358ab5ec551e147ce7a60c1",
+      "bytes": 53372,
+      "sha256": "1a26a2ea923effa9ce8b3fd851e6d5a473823f3046742fc669d015d4c326d0b9"
+    },
+    "retained_new_complete_files": [
+      {
+        "path": "reports/whole_payload_host_receiver_v1/peer-final-protocol-checks.js",
+        "blob": "3c5a45293b9b82f448b917129445e2f22778e783",
+        "bytes": 10516,
+        "sha256": "c70033068b30e195c129d599ab903247a9ddf148989c689d18873b5238a080ca"
+      },
+      {
+        "path": "reports/whole_payload_host_receiver_v1/peer-actual50096396565/job154466974683.log",
+        "blob": "cbb860a7a6d08f8398f49eb7e5bb6c958e83a161",
+        "bytes": 124390,
+        "sha256": "11c24b1496e030211f78434eb18c26d92420e52084974ae8c60b158d590bbf42"
+      },
+      {
+        "path": "reports/whole_payload_host_receiver_v1/peer-actual50096396565/run.json",
+        "blob": "4120b17bf1131ff7e25390b751a087249a7d2f00",
+        "bytes": 13843,
+        "sha256": "63402c39c83703c8add84a9e0c03c658a3f5afa8141fb0a31d7a730f75ab24c8"
+      },
+      {
+        "path": "reports/whole_payload_host_receiver_v1/peer-actual50096396565/jobs.json",
+        "blob": "5388ea7f2bd01faabf416ed2d5f755beb09cb2a8",
+        "bytes": 19390,
+        "sha256": "0a3838f8085440de59ccb3036b6009ada6c3f82a5003cc1411031dacec0feed0"
+      },
+      {
+        "path": "reports/whole_payload_host_receiver_v1/peer-actual50096396565/artifacts.json",
+        "blob": "05816d6b6e4c846ca2a867d4b13a2e224e91ab84",
+        "bytes": 5308,
+        "sha256": "590cf733cf6c20c6ead61904b80e1bcbc570eab93f169da908c88516d01f0aef"
+      }
+    ],
+    "full_new_file_readbacks": [
+      {
+        "path": "reports/whole_payload_host_receiver_v1/peer-final-protocol-checks.js",
+        "blob": "3c5a45293b9b82f448b917129445e2f22778e783",
+        "bytes": 10516,
+        "sha256": "c70033068b30e195c129d599ab903247a9ddf148989c689d18873b5238a080ca",
+        "complete_byte_equal": true
+      },
+      {
+        "path": "reports/whole_payload_host_receiver_v1/peer-actual50096396565/job154466974683.log",
+        "blob": "cbb860a7a6d08f8398f49eb7e5bb6c958e83a161",
+        "bytes": 124390,
+        "sha256": "11c24b1496e030211f78434eb18c26d92420e52084974ae8c60b158d590bbf42",
+        "complete_byte_equal": true
+      },
+      {
+        "path": "reports/whole_payload_host_receiver_v1/peer-actual50096396565/run.json",
+        "blob": "4120b17bf1131ff7e25390b751a087249a7d2f00",
+        "bytes": 13843,
+        "sha256": "63402c39c83703c8add84a9e0c03c658a3f5afa8141fb0a31d7a730f75ab24c8",
+        "complete_byte_equal": true
+      },
+      {
+        "path": "reports/whole_payload_host_receiver_v1/peer-actual50096396565/jobs.json",
+        "blob": "5388ea7f2bd01faabf416ed2d5f755beb09cb2a8",
+        "bytes": 19390,
+        "sha256": "0a3838f8085440de59ccb3036b6009ada6c3f82a5003cc1411031dacec0feed0",
+        "complete_byte_equal": true
+      },
+      {
+        "path": "reports/whole_payload_host_receiver_v1/peer-actual50096396565/artifacts.json",
+        "blob": "05816d6b6e4c846ca2a867d4b13a2e224e91ab84",
+        "bytes": 5308,
+        "sha256": "590cf733cf6c20c6ead61904b80e1bcbc570eab93f169da908c88516d01f0aef",
+        "complete_byte_equal": true
+      }
+    ],
+    "raw_actual_API_texts_preserved": true,
+    "all_actual_log_JSON_objects_parsed": {
+      "prepareJSON": 5,
+      "partJSON": 5
+    },
+    "original_whole_manifest_equal_after_actual_log_replay": true
+  },
+  "independent_executed_peer_checks": {
+    "execution_kind": "pure JavaScript receiver/protocol verification; no Python/native/Torch/artifact execution",
+    "actual_preparation": {
+      "official": {
+        "run": 50096396565,
+        "attempt": 1,
+        "head": "da46de1c8a805d34a51775a7b6afae8448a6734a",
+        "workflow": ".github/workflows/hia-typed3104-payload-parts.yml",
+        "job": 154456135031,
+        "name": "complete-payload-manifest",
+        "conclusion": "success",
+        "overall_run_status": "completed",
+        "overall_run_conclusion": "failure",
+        "actual_job_head_field_present": true,
+        "actual_job_attempt_field_present": true
+      },
+      "artifact": {
+        "id": 17136909767,
+        "name": "typed3104-payload-manifest-50096396565-1",
+        "ZIP": {
+          "bytes": 34503264,
+          "sha256": "9b146d32029c3f20a5ad3a322c30c441ba6cf07f1d08c9103789c40c59e20ac5"
+        },
+        "official_workflow_run_field_present": true
+      },
+      "log": {
+        "bytes": 47445,
+        "sha256": "b409898744f96e1edf14ece6daf08233cabc681b911a90c2e5a7c94c4e0911a4"
+      },
+      "source_pin": {
+        "complete_files": 12,
+        "native_executed": false,
+        "status": "PASS_COMPLETE_PAYLOAD_PART_RECEIVER_SOURCES_AND_WHOLE_INVERSES",
+        "whole_archive_copy_edits": 3,
+        "whole_source_records": 3
+      },
+      "complete_manifest": {
+        "bytes": 53372,
+        "sha256": "1a26a2ea923effa9ce8b3fd851e6d5a473823f3046742fc669d015d4c326d0b9"
+      },
+      "decoded": {
+        "member": "payload-plan.json",
+        "role": "complete-original-failure-payload-parts-manifest",
+        "complete_identity": {
+          "bytes": 53372,
+          "sha256": "1a26a2ea923effa9ce8b3fd851e6d5a473823f3046742fc669d015d4c326d0b9"
+        },
+        "compressed_identity": {
+          "bytes": 9501,
+          "sha256": "daeb16e9a2cb773ba00f50230b4d7ef767c13e3747753c8f661afec365eb9321"
+        },
+        "chunks": 1,
+        "original_chunk_characters": 65536,
+        "producer_chunk_text_hash_and_roundtrip_fields_present": false,
+        "complete_original_chunk_fields_verified": true,
+        "complete_base64_and_deflate_extent_verified": true,
+        "Adler32_verified": true,
+        "whole_compressed_and_raw_SHA256_verified": true
+      },
+      "complete_payload": {
+        "files": 87,
+        "parts": 6,
+        "whole": {
+          "bytes": 5916036,
+          "sha256": "5605c3655dd74c581fd51a8b0098dc4964c16bd6f991097ad313ed09ba4660f4"
+        },
+        "roles": {
+          "complete-original-decoded-Owner": 3,
+          "complete-original-session-file": 6,
+          "complete-reference-byte-span-index": 1,
+          "verbatim-original-recipe-byte-span": 16,
+          "complete-original-selected-reference-row": 16,
+          "complete-original-HIA-function-source-never-executed": 44,
+          "complete-original-source-body-index": 1
+        }
+      },
+      "actual_payload_bytes_received": false,
+      "original_failure_reclassified": false,
+      "native_or_Torch_executed": false
+    },
+    "actual_part": {
+      "official": {
+        "run": 50096396565,
+        "attempt": 1,
+        "head": "da46de1c8a805d34a51775a7b6afae8448a6734a",
+        "workflow": ".github/workflows/hia-typed3104-payload-parts.yml",
+        "job": 154466974683,
+        "name": "complete-payload-part-1",
+        "conclusion": "success",
+        "overall_run_status": "completed",
+        "overall_run_conclusion": "failure",
+        "actual_job_head_field_present": true,
+        "actual_job_attempt_field_present": true
+      },
+      "artifact": {
+        "id": 17140410391,
+        "name": "typed3104-payload-part-1-50096396565-1",
+        "ZIP": {
+          "bytes": 156015,
+          "sha256": "d28f018e96df4dbafc1c5ea35231a46f624a3c8a3cd5b05bfe9ea55bca2d0535"
+        },
+        "official_workflow_run_field_present": true
+      },
+      "index": 1,
+      "offset": 1048576,
+      "part": {
+        "bytes": 1048576,
+        "sha256": "d00f67b24cf396fe3a321a0ad1045244fc24c57ef0a968dd93741bc0c8459de5"
+      },
+      "whole": {
+        "bytes": 5916036,
+        "sha256": "5605c3655dd74c581fd51a8b0098dc4964c16bd6f991097ad313ed09ba4660f4"
+      },
+      "manifest": {
+        "bytes": 53372,
+        "sha256": "1a26a2ea923effa9ce8b3fd851e6d5a473823f3046742fc669d015d4c326d0b9"
+      },
+      "log": {
+        "bytes": 124390,
+        "sha256": "11c24b1496e030211f78434eb18c26d92420e52084974ae8c60b158d590bbf42"
+      },
+      "source_pin": {
+        "complete_files": 12,
+        "native_executed": false,
+        "status": "PASS_COMPLETE_PAYLOAD_PART_RECEIVER_SOURCES_AND_WHOLE_INVERSES",
+        "whole_archive_copy_edits": 3,
+        "whole_source_records": 3
+      },
+      "decoded": {
+        "member": "payload-bytes.bin.part-001",
+        "role": "complete-original-failure-payload-byte-interval",
+        "complete_identity": {
+          "bytes": 1048576,
+          "sha256": "d00f67b24cf396fe3a321a0ad1045244fc24c57ef0a968dd93741bc0c8459de5"
+        },
+        "compressed_identity": {
+          "bytes": 66799,
+          "sha256": "391ee0e018690c97c529eab5511588ce38e2d82b3f0922f58ca17a25e52984ef"
+        },
+        "chunks": 2,
+        "original_chunk_characters": 65536,
+        "producer_chunk_text_hash_and_roundtrip_fields_present": false,
+        "complete_original_chunk_fields_verified": true,
+        "complete_base64_and_deflate_extent_verified": true,
+        "Adler32_verified": true,
+        "whole_compressed_and_raw_SHA256_verified": true
+      },
+      "original_failure_reclassified": false,
+      "raw_part_received_but_complete_payload_not_yet_claimed": true
+    },
+    "actual_manifest_byte_identity": {
+      "bytes": 53372,
+      "sha256": "1a26a2ea923effa9ce8b3fd851e6d5a473823f3046742fc669d015d4c326d0b9"
+    },
+    "actual_manifest_byte_equality": true,
+    "actual_case12_chunk_characters": [
+      65536,
+      23532
+    ],
+    "actual_case12_chunk_keys": [
+      "chunk_count",
+      "chunk_index",
+      "complete_identity",
+      "compressed_identity",
+      "encoded",
+      "encoding",
+      "manifest_identity",
+      "original_member",
+      "part_count",
+      "part_identity",
+      "part_index",
+      "part_offset",
+      "role",
+      "status",
+      "text_offset",
+      "whole_payload_identity"
+    ],
+    "short32_protocol_only_fixture": {
+      "source": "actual case12 complete compressed stream; resegmented in JS solely to exercise frozen short32 chunk protocol",
+      "actual_short32_execution": false,
+      "chunk_characters": [
+        16384,
+        16384,
+        16384,
+        16384,
+        16384,
+        7148
+      ],
+      "compressed_identity": {
+        "bytes": 66799,
+        "sha256": "391ee0e018690c97c529eab5511588ce38e2d82b3f0922f58ca17a25e52984ef"
+      },
+      "decoded_identity": {
+        "bytes": 1048576,
+        "sha256": "d00f67b24cf396fe3a321a0ad1045244fc24c57ef0a968dd93741bc0c8459de5"
+      },
+      "proof": {
+        "member": "payload-bytes.bin.part-001",
+        "role": "complete-original-child-diagnostic-byte-interval",
+        "complete_identity": {
+          "bytes": 1048576,
+          "sha256": "d00f67b24cf396fe3a321a0ad1045244fc24c57ef0a968dd93741bc0c8459de5"
+        },
+        "compressed_identity": {
+          "bytes": 66799,
+          "sha256": "391ee0e018690c97c529eab5511588ce38e2d82b3f0922f58ca17a25e52984ef"
+        },
+        "chunks": 6,
+        "original_chunk_characters": 16384,
+        "producer_chunk_text_hash_and_roundtrip_fields_present": true,
+        "complete_original_chunk_fields_verified": true,
+        "complete_base64_and_deflate_extent_verified": true,
+        "Adler32_verified": true,
+        "whole_compressed_and_raw_SHA256_verified": true
+      }
+    },
+    "negative_count": 30,
+    "negatives": [
+      {
+        "name": "case12_rejects_forged_short32_metadata",
+        "rejected": true,
+        "error": "Error: every original chunk field retained exactly"
+      },
+      {
+        "name": "case12_rejects_unknown_chunk_field",
+        "rejected": true,
+        "error": "Error: every original chunk field retained exactly"
+      },
+      {
+        "name": "case12_rejects_missing_chunk_field",
+        "rejected": true,
+        "error": "Error: every original chunk field retained exactly"
+      },
+      {
+        "name": "case12_rejects_missing_chunk",
+        "rejected": true,
+        "error": "Error: complete chunk census"
+      },
+      {
+        "name": "case12_rejects_duplicate_chunk",
+        "rejected": true,
+        "error": "Error: complete chunk census"
+      },
+      {
+        "name": "case12_rejects_reversed_chunk_order",
+        "rejected": true,
+        "error": "Error: exact original chunk order, contiguous offsets, role and member"
+      },
+      {
+        "name": "case12_rejects_gap_in_encoded_offset",
+        "rejected": true,
+        "error": "Error: exact original chunk order, contiguous offsets, role and member"
+      },
+      {
+        "name": "case12_rejects_repartition_with_identical_whole_encoded_bytes",
+        "rejected": true,
+        "error": "Error: exact complete original producer chunk interval"
+      },
+      {
+        "name": "case12_rejects_changed_encoded_byte",
+        "rejected": true,
+        "error": "Error: whole compressed SHA256 and extent"
+      },
+      {
+        "name": "case12_rejects_changed_compressed_identity",
+        "rejected": true,
+        "error": "Error: whole compressed SHA256 and extent"
+      },
+      {
+        "name": "case12_rejects_changed_complete_raw_identity",
+        "rejected": true,
+        "error": "Error: whole uncompressed SHA256 and extent"
+      },
+      {
+        "name": "short32_rejects_missing_chunk_text_hash",
+        "rejected": true,
+        "error": "Error: every original chunk field retained exactly"
+      },
+      {
+        "name": "short32_rejects_wrong_chunk_text_hash",
+        "rejected": true,
+        "error": "Error: whole original chunk text SHA256 and actual producer roundtrip predicate"
+      },
+      {
+        "name": "short32_rejects_roundtrip_false",
+        "rejected": true,
+        "error": "Error: whole original chunk text SHA256 and actual producer roundtrip predicate"
+      },
+      {
+        "name": "short32_rejects_roundtrip_integer_one",
+        "rejected": true,
+        "error": "Error: whole original chunk text SHA256 and actual producer roundtrip predicate"
+      },
+      {
+        "name": "short32_rejects_64KiB_chunk_population",
+        "rejected": true,
+        "error": "Error: exact original producer chunk-size population"
+      },
+      {
+        "name": "rejects_failed_part_job_even_with_success_log",
+        "rejected": true,
+        "error": "Error: the actual receiving job completed successfully"
+      },
+      {
+        "name": "rejects_wrong_part_job_head",
+        "rejected": true,
+        "error": "Error: actual job head"
+      },
+      {
+        "name": "rejects_wrong_run_attempt",
+        "rejected": true,
+        "error": "Error: exact official receiving run, attempt, immutable head and workflow"
+      },
+      {
+        "name": "rejects_wrong_workflow_path",
+        "rejected": true,
+        "error": "Error: exact official receiving run, attempt, immutable head and workflow"
+      },
+      {
+        "name": "rejects_wrong_official_artifact_digest",
+        "rejected": true,
+        "error": "Error: official whole finalized artifact identity"
+      },
+      {
+        "name": "rejects_missing_complete_manifest_inventory_file",
+        "rejected": true,
+        "error": "Error: every full bundled file exists in the whole prepared archive inventory"
+      },
+      {
+        "name": "rejects_changed_manifest_file_offset",
+        "rejected": true,
+        "error": "Error: unique full file and contiguous exact interval"
+      },
+      {
+        "name": "rejects_partial_bundle_assembly",
+        "rejected": true,
+        "error": "Error: all complete original parts are required before any payload interpretation"
+      },
+      {
+        "name": "rejects_six_duplicate_part1_receipts",
+        "rejected": true,
+        "error": "Error: every original part appears exactly once at its declared interval"
+      },
+      {
+        "name": "rejects_changed_stored_part_hex",
+        "rejected": true,
+        "error": "Error: whole stored binary bytes"
+      },
+      {
+        "name": "rejects_duplicate_JSON_keys",
+        "rejected": true,
+        "error": "Error: duplicate JSON object key at character 24"
+      },
+      {
+        "name": "codec_rejects_added_byte_between_complete_DEFLATE_and_Adler32",
+        "rejected": true,
+        "error": "Error: whole deflate extent"
+      },
+      {
+        "name": "codec_rejects_incorrect_Adler32",
+        "rejected": true,
+        "error": "Error: Adler32"
+      },
+      {
+        "name": "codec_rejects_noncanonical_base64_padding_bits",
+        "rejected": true,
+        "error": "Error: base64 padding bits2"
+      }
+    ],
+    "unsafe_integer_probe": {
+      "literal": "18446744073709551615",
+      "retained": {
+        "exact_integer": "18446744073709551615"
+      }
+    },
+    "complete_six_part_payload_received": false,
+    "partial_Owner_interpreted": false,
+    "native_qualification": false
+  },
+  "findings": {
+    "concrete_remaining_static_or_actual_interface_blockers": [],
+    "closed_short32_metadata_omission": true,
+    "case12_original_format_preserved": true
+  },
+  "limitations": [
+    "Pure JavaScript source/decoder checks only; no Python, HIA interpreter, compiler, native ELF or Torch was executed.",
+    "Actual case12 full prepare log and actual successful part1 log were read completely. The entire six-part 5,916,036-byte payload has not been received or assembled here.",
+    "The short32 positive protocol probe only resegments actual case12 compressed bytes with the final short32 field contract. It is explicitly synthetic protocol input and is not a real short32 execution, log or recovered compiler diagnostic.",
+    "Neither source artifact ZIP nor prepared/part ZIP was downloaded in this host peer. Their metadata and logged producer receipts are bound, but no host ZIP/TAR byte-read claim is made.",
+    "The original failed run remains failed; no failed-frame poststate or native/application qualification is inferred.",
+    "The independent reviewer did not mutate the target source or any Git ref."
+  ]
+}
