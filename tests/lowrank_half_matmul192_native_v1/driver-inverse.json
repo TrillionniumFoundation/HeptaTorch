@@ -1,0 +1,64 @@
+{
+  "schema": "heptatorch.typed-matmul192-native-from-clone108-whole-source.v1",
+  "basis": {
+    "bytes": 15523,
+    "sha256": "83fce2b670029b0670f0667f7d0be3b3a13e8847f3c7b34811376be461433940",
+    "blob": "f8c2075959aaeb646c54059ac16ebe7adf3d89e9"
+  },
+  "derived": {
+    "bytes": 16614,
+    "sha256": "da35ce30c913cda4311f16206568ca189bbe140857f23e04365537b59736f840",
+    "blob": "9bf667aa4202e6ca0642f41b28ac2f95638d4dba"
+  },
+  "edits": [
+    {
+      "before": "108",
+      "after": "192",
+      "count": 34
+    },
+    {
+      "before": "CLONE192",
+      "after": "MATMUL192",
+      "count": 6
+    },
+    {
+      "before": "clone192",
+      "after": "matmul192",
+      "count": 3
+    },
+    {
+      "before": "Half clone",
+      "after": "Half matmul",
+      "count": 1
+    },
+    {
+      "before": "5724",
+      "after": "9414",
+      "count": 1
+    },
+    {
+      "before": "    try:\n        x,created=ob.create(dict(dtype=recipe['dtype'],shape=recipe['shape'],requires=1,values=recipe['values']))\n        for h in created:own(h)\n        before=life.capture(memory,ob.after['bytes']);chain=[x]\n        row['forward'].append(observe(x,expected['forward'][0],'forward/0'))\n        for depth in range(recipe['depth']):\n            parent=chain[-1];y=own(ob.one((18,parent))['value']);chain.append(y)\n            if recipe['retain']:need(ob.one((93,y))['value']==1,'original normal retain_grad public call')\n            snapshot=observe(y,expected['forward'][depth+1],'forward/'+str(depth+1));row['forward'].append(snapshot)\n            m=memory.Memory(ob.after['bytes']);parent_node=m.row(1,parent)[6]\n            need(int(snapshot['node_words'][5],16)==17 and int(snapshot['node_words'][6],16)==parent_node\n                 and int(snapshot['node_words'][7],16)==0,'exact single real clone edge points to its actual complete parent descriptor')\n        seed,created=ob.create(dict(dtype=recipe['dtype'],shape=recipe['shape'],requires=0,values=recipe['seed']))\n        for h in created:own(h)\n        row['seed']=observe(seed,expected['seed'],'seed')\n        selected=[0]+(list(range(1,len(chain))) if recipe['retain'] else [])\n",
+      "after": "    try:\n        left,created=ob.create(dict(dtype=recipe['dtype'],**recipe['a']))\n        for h in created:own(h)\n        if recipe['shared']:\n            right=left\n        else:\n            right,created=ob.create(dict(dtype=recipe['dtype'],**recipe['b']))\n            for h in created:own(h)\n        row['inputs']=[observe(left,expected['inputs'][0],'input/a'),observe(right,expected['inputs'][1],'input/b')]\n        before=life.capture(memory,ob.after['bytes'])\n        value=own(ob.one((32,left,right))['value'])\n        need(value!=0,'real ordinary public low-rank typed matmul returns its own Tensor')\n        if recipe['retain']:need(ob.one((93,value))['value']==1,'original normal retain_grad public call')\n        chain=[left,value] if recipe['shared'] else [left,right,value]\n        roles=['shared','output'] if recipe['shared'] else ['a','b','output']\n        need(expected['roles']==roles and len(expected['forward'])==len(chain),'complete exact actual operand/result population')\n        row['roles']=roles\n        for index,(token,wanted) in enumerate(zip(chain,expected['forward'])):\n            row['forward'].append(observe(token,wanted,'forward/'+str(index)))\n        native=memory.Memory(ob.after['bytes']);result=row['forward'][-1]\n        need(int(result['node_words'][5],16)==25\n             and int(result['node_words'][6],16)==native.row(1,left)[6]\n             and int(result['node_words'][7],16)==native.row(1,right)[6]\n             and int(result['node_words'][9],16)==recipe['a']['requires']\n             and int(result['node_words'][10],16)==recipe['b']['requires'],\n             'whole real matmul graph has both exact input descriptors and both original derivative flags')\n        seeds=[];row['seeds']=[]\n        for index,words in enumerate(recipe['seeds']):\n            seed,created=ob.create(dict(dtype=recipe['dtype'],shape=recipe['output_shape'],requires=0,values=words))\n            for h in created:own(h)\n            seeds.append(seed);row['seeds'].append(observe(seed,expected['seeds'][index],'seed/'+str(index)))\n        need(len(seeds)==len(expected['seeds'])==3,'all three distinct exact actual backward seeds')\n        selected=([0] if recipe['shared'] else [i for i,key in enumerate(('a','b')) if recipe[key]['requires']])+([len(chain)-1] if recipe['retain'] else [])\n",
+      "count": 1
+    },
+    {
+      "before": "        for index in range(4):\n            step=expected['rounds'][index];retain=recipe['retain'] and index<3",
+      "after": "        for index in range(3):\n            step=expected['rounds'][index];retain=index<2;seed=seeds[index]",
+      "count": 1
+    },
+    {
+      "before": "'real normal repeated Half backward'",
+      "after": "'real normal repeated Half/BFloat16 matmul backward'",
+      "count": 1
+    },
+    {
+      "before": "row['status']=='PASS_NORMAL_ACTUAL_TORCH_HALF_CLONE'",
+      "after": "row['status']=='PASS_NORMAL_ACTUAL_TORCH_HALF_MATMUL'",
+      "count": 1
+    }
+  ],
+  "whole_original_driver_inverse": true,
+  "strict_all14_comparator_and_alias_maps_unchanged": true,
+  "normal_case_sequence_changed_explicitly": true,
+  "original_Torch_reference_not_reexecuted": true
+}
