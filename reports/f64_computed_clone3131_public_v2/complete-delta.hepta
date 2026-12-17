@@ -1,0 +1,266 @@
+fn f64ad_backward(start_s:mutbuf,start_node:u64,start_seed:u64,start_retain:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(start_s:mutbuf,start_node:u64,start_seed:u64,start_retain:u64)
+  v1:u64 = call(start_s,start_node) {"function":"f64ad_node_valid"}
+  v2:u64 = const() {"value":1}
+  v3:bool = compare.eq(v1,v2)
+  branch v3 requires(start_s,start_node,start_seed,start_retain) unsupported(start_s)
+block requires(requires_s:mutbuf,requires_node:u64,requires_seed:u64,requires_retain:u64)
+  v4:u64 = call(requires_s,requires_node) {"function":"dptr"}
+  v5:u64 = const() {"value":32}
+  v6:u64 = int.add.wrap(v4,v5)
+  v7:u64 = call(requires_s,v6) {"function":"getw"}
+  v8:u64 = const() {"value":1}
+  v9:bool = compare.eq(v7,v8)
+  branch v9 seed_kind(requires_s,requires_node,requires_seed,requires_retain,v4) no_grad(requires_s)
+block seed_kind(seed_kind_s:mutbuf,seed_kind_node:u64,seed_kind_seed:u64,seed_kind_retain:u64,seed_kind_p:u64)
+  v10:u64 = const() {"value":0}
+  v11:bool = compare.eq(seed_kind_seed,v10)
+  branch v11 implicit(seed_kind_s,seed_kind_node,seed_kind_seed,seed_kind_retain,seed_kind_p) explicit(seed_kind_s,seed_kind_node,seed_kind_seed,seed_kind_retain)
+block implicit(implicit_s:mutbuf,implicit_node:u64,implicit_seed:u64,implicit_retain:u64,implicit_p:u64)
+  v12:u64 = const() {"value":8}
+  v13:u64 = int.add.wrap(implicit_p,v12)
+  v14:u64 = call(implicit_s,v13) {"function":"getw"}
+  v15:u64 = const() {"value":1}
+  v16:bool = compare.eq(v14,v15)
+  branch v16 preflight(implicit_s,implicit_node,implicit_seed,implicit_retain) shape(implicit_s)
+block explicit(explicit_s:mutbuf,explicit_node:u64,explicit_seed:u64,explicit_retain:u64)
+  v17:u64 = call(explicit_s,explicit_seed) {"function":"valid"}
+  v18:u64 = call(explicit_s,explicit_node,explicit_seed) {"function":"gradient_shape_matches"}
+  v19:u64 = const() {"value":0}
+  v20:bool = compare.ne(v17,v19)
+  v21:u64 = const() {"value":1}
+  v22:bool = compare.eq(v18,v21)
+  v23:bool = bool.and(v20,v22)
+  branch v23 preflight(explicit_s,explicit_node,explicit_seed,explicit_retain) shape(explicit_s)
+block preflight(preflight_s:mutbuf,preflight_node:u64,preflight_seed:u64,preflight_retain:u64)
+  v24:u64 = call(preflight_s,preflight_node) {"function":"f64ad_chain_check"}
+  v25:u64 = const() {"value":1}
+  v26:bool = compare.eq(v24,v25)
+  branch v26 allocate(preflight_s,preflight_node,preflight_seed,preflight_retain) zero()
+block allocate(allocate_s:mutbuf,allocate_node:u64,allocate_seed:u64,allocate_retain:u64)
+  v27:u64 = call(allocate_s,allocate_node,allocate_seed) {"function":"f64ad_seed"}
+  v28:u64 = const() {"value":0}
+  v29:bool = compare.ne(v27,v28)
+  mixed3128_initial:u64 = const() {"value":0}
+  branch v29 loop(allocate_s,allocate_node,v27,allocate_retain,mixed3128_initial) zero()
+block loop(loop_s:mutbuf,loop_node:u64,loop_gradient:u64,loop_retain:u64,loop_computed:u64)
+  v30:u64 = call(loop_s,loop_node) {"function":"dptr"}
+  v31:u64 = const() {"value":40}
+  v32:u64 = int.add.wrap(v30,v31)
+  v33:u64 = call(loop_s,v32) {"function":"getw"}
+  v34:u64 = const() {"value":0}
+  v35:bool = compare.eq(v33,v34)
+  branch v35 leaf(loop_s,loop_node,loop_gradient,v30) edge(loop_s,loop_node,loop_gradient,loop_retain,v30,loop_computed)
+block leaf(leaf_s:mutbuf,leaf_node:u64,leaf_gradient:u64,leaf_p:u64)
+  v36:u64 = const() {"value":32}
+  v37:u64 = int.add.wrap(leaf_p,v36)
+  v38:u64 = call(leaf_s,v37) {"function":"getw"}
+  v39:u64 = const() {"value":1}
+  v40:bool = compare.eq(v38,v39)
+  branch v40 leaf_accumulate(leaf_s,leaf_node,leaf_gradient) yes()
+block leaf_accumulate(leaf_accumulate_s:mutbuf,leaf_accumulate_node:u64,leaf_accumulate_gradient:u64)
+  v41:u64 = call(leaf_accumulate_s,leaf_accumulate_node,leaf_accumulate_gradient) {"function":"f64ad_accumulate"}
+  ret(v41)
+block edge(mm_dispatch_s:mutbuf,mm_dispatch_node:u64,mm_dispatch_gradient:u64,mm_dispatch_retain:u64,mm_dispatch_p:u64,mm_dispatch_computed:u64)
+  mm_off:u64 = const() {"value":40}
+  mm_at:u64 = int.add.wrap(mm_dispatch_p,mm_off)
+  mm_op:u64 = call(mm_dispatch_s,mm_at) {"function":"getw"}
+  mm_tag:u64 = const() {"value":25}
+  is_mm:bool = compare.eq(mm_op,mm_tag)
+  branch is_mm matmul_edge(mm_dispatch_s,mm_dispatch_node,mm_dispatch_gradient,mm_dispatch_retain) unary_edge(mm_dispatch_s,mm_dispatch_node,mm_dispatch_gradient,mm_dispatch_retain,mm_dispatch_p,mm_dispatch_computed)
+block matmul_edge(mm_s:mutbuf,mm_node:u64,mm_gradient:u64,mm_retain:u64)
+  mm_ok:u64 = call(mm_s,mm_node,mm_gradient,mm_retain) {"function":"f64mmad2806_backward"}
+  ret(mm_ok)
+block unary_edge(edge_s:mutbuf,edge_node:u64,edge_gradient:u64,edge_retain:u64,edge_p:u64,edge_computed:u64)
+  v42:u64 = const() {"value":48}
+  v43:u64 = int.add.wrap(edge_p,v42)
+  v44:u64 = call(edge_s,v43) {"function":"getw"}
+  mixed3128_op_offset:u64 = const() {"value":40}
+  mixed3128_op_address:u64 = int.add.wrap(edge_p,mixed3128_op_offset)
+  mixed3128_operation:u64 = call(edge_s,mixed3128_op_address) {"function":"getw"}
+  mixed3128_clone:u64 = const() {"value":17}
+  mixed3128_nonclone:bool = compare.ne(mixed3128_operation,mixed3128_clone)
+  mixed3128_yes:u64 = const() {"value":1}
+  mixed3128_next_computed:u64 = select(mixed3128_nonclone,mixed3128_yes,edge_computed)
+  v45:u64 = call(edge_s,edge_node,edge_gradient,edge_computed) {"function":"f64mixed3128_linear_step"}
+  v46:u64 = const() {"value":0}
+  v47:bool = compare.ne(v45,v46)
+  branch v47 retained(edge_s,edge_node,edge_gradient,edge_retain,v44,v45,mixed3128_next_computed) zero()
+block retained(retained_s:mutbuf,retained_node:u64,retained_gradient:u64,retained_retain:u64,retained_parent:u64,retained_nextgrad:u64,retained_computed:u64)
+  v48:u64 = call(retained_s,retained_node) {"function":"retained_row"}
+  v49:u64 = const() {"value":0}
+  v50:bool = compare.ne(v48,v49)
+  branch v50 retained_flag(retained_s,retained_node,retained_gradient,retained_retain,retained_parent,retained_nextgrad,v48,retained_computed) bad(retained_s)
+block retained_flag(retained_flag_s:mutbuf,retained_flag_node:u64,retained_flag_gradient:u64,retained_flag_retain:u64,retained_flag_parent:u64,retained_flag_nextgrad:u64,retained_flag_row:u64,retained_flag_computed:u64)
+  v51:u64 = const() {"value":56}
+  v52:u64 = int.add.wrap(retained_flag_row,v51)
+  v53:u64 = call(retained_flag_s,v52) {"function":"so_uget"}
+  v54:u64 = const() {"value":1}
+  v55:bool = compare.eq(v53,v54)
+  branch v55 retained_accumulate(retained_flag_s,retained_flag_node,retained_flag_gradient,retained_flag_retain,retained_flag_parent,retained_flag_nextgrad,retained_flag_computed) release(retained_flag_s,retained_flag_node,retained_flag_retain,retained_flag_parent,retained_flag_nextgrad,retained_flag_computed)
+block retained_accumulate(retained_accumulate_s:mutbuf,retained_accumulate_node:u64,retained_accumulate_gradient:u64,retained_accumulate_retain:u64,retained_accumulate_parent:u64,retained_accumulate_nextgrad:u64,retained_accumulate_computed:u64)
+  v56:u64 = call(retained_accumulate_s,retained_accumulate_node,retained_accumulate_gradient) {"function":"f64ad_accumulate"}
+  v57:u64 = const() {"value":1}
+  v58:bool = compare.eq(v56,v57)
+  branch v58 release(retained_accumulate_s,retained_accumulate_node,retained_accumulate_retain,retained_accumulate_parent,retained_accumulate_nextgrad,retained_accumulate_computed) zero()
+block release(release_s:mutbuf,release_node:u64,release_retain:u64,release_parent:u64,release_nextgrad:u64,release_computed:u64)
+  v59:u64 = const() {"value":0}
+  v60:bool = compare.eq(release_retain,v59)
+  branch v60 drop_saved(release_s,release_node,release_retain,release_parent,release_nextgrad,release_computed) loop(release_s,release_parent,release_nextgrad,release_retain,release_computed)
+block drop_saved(drop_saved_s:mutbuf,drop_saved_node:u64,drop_saved_retain:u64,drop_saved_parent:u64,drop_saved_nextgrad:u64,drop_saved_computed:u64)
+  v61:u64 = call(drop_saved_s,drop_saved_node) {"function":"release_backward_saved"}
+  v62:u64 = const() {"value":1}
+  v63:bool = compare.eq(v61,v62)
+  branch v63 loop(drop_saved_s,drop_saved_parent,drop_saved_nextgrad,drop_saved_retain,drop_saved_computed) zero()
+block yes()
+  v64:u64 = const() {"value":1}
+  ret(v64)
+block zero()
+  v65:u64 = const() {"value":0}
+  ret(v65)
+block unsupported(unsupported_s:mutbuf)
+  v66:u64 = const() {"value":7}
+  v67:u64 = call(unsupported_s,v66) {"function":"terror"}
+  ret(v67)
+block no_grad(no_grad_s:mutbuf)
+  v68:u64 = const() {"value":5}
+  v69:u64 = call(no_grad_s,v68) {"function":"terror"}
+  ret(v69)
+block shape(shape_s:mutbuf)
+  v70:u64 = const() {"value":2}
+  v71:u64 = call(shape_s,v70) {"function":"terror"}
+  ret(v71)
+block bad(bad_s:mutbuf)
+  v72:u64 = const() {"value":9}
+  v73:u64 = call(bad_s,v72) {"function":"terror"}
+  ret(v73)
+end
+fn f64computed3131_previous_public_backward(start_s:mutbuf,start_node:u64,start_seed:u64,start_retain:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(start_s:mutbuf,start_node:u64,start_seed:u64,start_retain:u64)
+  v1:u64 = call(start_s,start_node) {"function":"f64ad_node_valid"}
+  v2:u64 = const() {"value":1}
+  v3:bool = compare.eq(v1,v2)
+  branch v3 requires(start_s,start_node,start_seed,start_retain) unsupported(start_s)
+block requires(requires_s:mutbuf,requires_node:u64,requires_seed:u64,requires_retain:u64)
+  v4:u64 = call(requires_s,requires_node) {"function":"dptr"}
+  v5:u64 = const() {"value":32}
+  v6:u64 = int.add.wrap(v4,v5)
+  v7:u64 = call(requires_s,v6) {"function":"getw"}
+  v8:u64 = const() {"value":1}
+  v9:bool = compare.eq(v7,v8)
+  branch v9 seed_kind(requires_s,requires_node,requires_seed,requires_retain,v4) no_grad(requires_s)
+block seed_kind(seed_kind_s:mutbuf,seed_kind_node:u64,seed_kind_seed:u64,seed_kind_retain:u64,seed_kind_p:u64)
+  v10:u64 = const() {"value":0}
+  v11:bool = compare.eq(seed_kind_seed,v10)
+  branch v11 implicit(seed_kind_s,seed_kind_node,seed_kind_seed,seed_kind_retain,seed_kind_p) explicit(seed_kind_s,seed_kind_node,seed_kind_seed,seed_kind_retain)
+block implicit(implicit_s:mutbuf,implicit_node:u64,implicit_seed:u64,implicit_retain:u64,implicit_p:u64)
+  v12:u64 = const() {"value":8}
+  v13:u64 = int.add.wrap(implicit_p,v12)
+  v14:u64 = call(implicit_s,v13) {"function":"getw"}
+  v15:u64 = const() {"value":1}
+  v16:bool = compare.eq(v14,v15)
+  branch v16 preflight(implicit_s,implicit_node,implicit_seed,implicit_retain) shape(implicit_s)
+block explicit(explicit_s:mutbuf,explicit_node:u64,explicit_seed:u64,explicit_retain:u64)
+  v17:u64 = call(explicit_s,explicit_seed) {"function":"valid"}
+  v18:u64 = call(explicit_s,explicit_node,explicit_seed) {"function":"gradient_shape_matches"}
+  v19:u64 = const() {"value":0}
+  v20:bool = compare.ne(v17,v19)
+  v21:u64 = const() {"value":1}
+  v22:bool = compare.eq(v18,v21)
+  v23:bool = bool.and(v20,v22)
+  branch v23 preflight(explicit_s,explicit_node,explicit_seed,explicit_retain) shape(explicit_s)
+block preflight(preflight_s:mutbuf,preflight_node:u64,preflight_seed:u64,preflight_retain:u64)
+  v24:u64 = call(preflight_s,preflight_node) {"function":"f64ad_chain_check"}
+  v25:u64 = const() {"value":1}
+  v26:bool = compare.eq(v24,v25)
+  branch v26 allocate(preflight_s,preflight_node,preflight_seed,preflight_retain) zero()
+block allocate(allocate_s:mutbuf,allocate_node:u64,allocate_seed:u64,allocate_retain:u64)
+  v27:u64 = call(allocate_s,allocate_node,allocate_seed) {"function":"f64ad_seed"}
+  v28:u64 = const() {"value":0}
+  v29:bool = compare.ne(v27,v28)
+  branch v29 loop(allocate_s,allocate_node,v27,allocate_retain) zero()
+block loop(loop_s:mutbuf,loop_node:u64,loop_gradient:u64,loop_retain:u64)
+  v30:u64 = call(loop_s,loop_node) {"function":"dptr"}
+  v31:u64 = const() {"value":40}
+  v32:u64 = int.add.wrap(v30,v31)
+  v33:u64 = call(loop_s,v32) {"function":"getw"}
+  v34:u64 = const() {"value":0}
+  v35:bool = compare.eq(v33,v34)
+  branch v35 leaf(loop_s,loop_node,loop_gradient,v30) edge(loop_s,loop_node,loop_gradient,loop_retain,v30)
+block leaf(leaf_s:mutbuf,leaf_node:u64,leaf_gradient:u64,leaf_p:u64)
+  v36:u64 = const() {"value":32}
+  v37:u64 = int.add.wrap(leaf_p,v36)
+  v38:u64 = call(leaf_s,v37) {"function":"getw"}
+  v39:u64 = const() {"value":1}
+  v40:bool = compare.eq(v38,v39)
+  branch v40 leaf_accumulate(leaf_s,leaf_node,leaf_gradient) yes()
+block leaf_accumulate(leaf_accumulate_s:mutbuf,leaf_accumulate_node:u64,leaf_accumulate_gradient:u64)
+  v41:u64 = call(leaf_accumulate_s,leaf_accumulate_node,leaf_accumulate_gradient) {"function":"f64ad_accumulate"}
+  ret(v41)
+block edge(mm_dispatch_s:mutbuf,mm_dispatch_node:u64,mm_dispatch_gradient:u64,mm_dispatch_retain:u64,mm_dispatch_p:u64)
+  mm_off:u64 = const() {"value":40}
+  mm_at:u64 = int.add.wrap(mm_dispatch_p,mm_off)
+  mm_op:u64 = call(mm_dispatch_s,mm_at) {"function":"getw"}
+  mm_tag:u64 = const() {"value":25}
+  is_mm:bool = compare.eq(mm_op,mm_tag)
+  branch is_mm matmul_edge(mm_dispatch_s,mm_dispatch_node,mm_dispatch_gradient,mm_dispatch_retain) unary_edge(mm_dispatch_s,mm_dispatch_node,mm_dispatch_gradient,mm_dispatch_retain,mm_dispatch_p)
+block matmul_edge(mm_s:mutbuf,mm_node:u64,mm_gradient:u64,mm_retain:u64)
+  mm_ok:u64 = call(mm_s,mm_node,mm_gradient,mm_retain) {"function":"f64mmad2806_backward"}
+  ret(mm_ok)
+block unary_edge(edge_s:mutbuf,edge_node:u64,edge_gradient:u64,edge_retain:u64,edge_p:u64)
+  v42:u64 = const() {"value":48}
+  v43:u64 = int.add.wrap(edge_p,v42)
+  v44:u64 = call(edge_s,v43) {"function":"getw"}
+  v45:u64 = call(edge_s,edge_node,edge_gradient) {"function":"f64ad_step"}
+  v46:u64 = const() {"value":0}
+  v47:bool = compare.ne(v45,v46)
+  branch v47 retained(edge_s,edge_node,edge_gradient,edge_retain,v44,v45) zero()
+block retained(retained_s:mutbuf,retained_node:u64,retained_gradient:u64,retained_retain:u64,retained_parent:u64,retained_nextgrad:u64)
+  v48:u64 = call(retained_s,retained_node) {"function":"retained_row"}
+  v49:u64 = const() {"value":0}
+  v50:bool = compare.ne(v48,v49)
+  branch v50 retained_flag(retained_s,retained_node,retained_gradient,retained_retain,retained_parent,retained_nextgrad,v48) bad(retained_s)
+block retained_flag(retained_flag_s:mutbuf,retained_flag_node:u64,retained_flag_gradient:u64,retained_flag_retain:u64,retained_flag_parent:u64,retained_flag_nextgrad:u64,retained_flag_row:u64)
+  v51:u64 = const() {"value":56}
+  v52:u64 = int.add.wrap(retained_flag_row,v51)
+  v53:u64 = call(retained_flag_s,v52) {"function":"so_uget"}
+  v54:u64 = const() {"value":1}
+  v55:bool = compare.eq(v53,v54)
+  branch v55 retained_accumulate(retained_flag_s,retained_flag_node,retained_flag_gradient,retained_flag_retain,retained_flag_parent,retained_flag_nextgrad) release(retained_flag_s,retained_flag_node,retained_flag_retain,retained_flag_parent,retained_flag_nextgrad)
+block retained_accumulate(retained_accumulate_s:mutbuf,retained_accumulate_node:u64,retained_accumulate_gradient:u64,retained_accumulate_retain:u64,retained_accumulate_parent:u64,retained_accumulate_nextgrad:u64)
+  v56:u64 = call(retained_accumulate_s,retained_accumulate_node,retained_accumulate_gradient) {"function":"f64ad_accumulate"}
+  v57:u64 = const() {"value":1}
+  v58:bool = compare.eq(v56,v57)
+  branch v58 release(retained_accumulate_s,retained_accumulate_node,retained_accumulate_retain,retained_accumulate_parent,retained_accumulate_nextgrad) zero()
+block release(release_s:mutbuf,release_node:u64,release_retain:u64,release_parent:u64,release_nextgrad:u64)
+  v59:u64 = const() {"value":0}
+  v60:bool = compare.eq(release_retain,v59)
+  branch v60 drop_saved(release_s,release_node,release_retain,release_parent,release_nextgrad) loop(release_s,release_parent,release_nextgrad,release_retain)
+block drop_saved(drop_saved_s:mutbuf,drop_saved_node:u64,drop_saved_retain:u64,drop_saved_parent:u64,drop_saved_nextgrad:u64)
+  v61:u64 = call(drop_saved_s,drop_saved_node) {"function":"release_backward_saved"}
+  v62:u64 = const() {"value":1}
+  v63:bool = compare.eq(v61,v62)
+  branch v63 loop(drop_saved_s,drop_saved_parent,drop_saved_nextgrad,drop_saved_retain) zero()
+block yes()
+  v64:u64 = const() {"value":1}
+  ret(v64)
+block zero()
+  v65:u64 = const() {"value":0}
+  ret(v65)
+block unsupported(unsupported_s:mutbuf)
+  v66:u64 = const() {"value":7}
+  v67:u64 = call(unsupported_s,v66) {"function":"terror"}
+  ret(v67)
+block no_grad(no_grad_s:mutbuf)
+  v68:u64 = const() {"value":5}
+  v69:u64 = call(no_grad_s,v68) {"function":"terror"}
+  ret(v69)
+block shape(shape_s:mutbuf)
+  v70:u64 = const() {"value":2}
+  v71:u64 = call(shape_s,v70) {"function":"terror"}
+  ret(v71)
+block bad(bad_s:mutbuf)
+  v72:u64 = const() {"value":9}
+  v73:u64 = call(bad_s,v72) {"function":"terror"}
+  ret(v73)
+end

@@ -1,0 +1,5 @@
+# Computed gradients through the live F64 backward entry
+
+The actual3130 mixed48 execution preserved33/48 matches and15 failures,456 mismatches. Its computed-clone change reached a historical backward alias, while public f64ad_backward remained unchanged. This increment carries the same explicit computed-gradient provenance through that live public body, including its existing matmul dispatch. Only f64ad_backward changes; its complete prior body is retained under a new private alias. SGD arithmetic, seed construction, f64ad_step, accumulation, matmul arithmetic and all admission/Owner/Saved/Version checks remain byte-identical.
+
+The entire3130 parent is pinned and reversed byte-for-byte. All original SSA/parser/call-closure/readonly checks and paired cold-build gates are retained. Neither source acceptance nor cold build qualifies numerical behavior. The prior native48 failures and successful pure-v2 replay remain separately authoritative. New actual48 and original32 executions are required for this exact resulting image. Full PyTorch replacement remains open.
