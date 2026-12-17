@@ -1,0 +1,5 @@
+# Int64 matmul implementation checkpoint
+
+The complete HIA composer adds six signed-Int64 rank-1-to-64 helpers and preserves the entire original two public entries under new names. The original 2846 parent and all 20 selected arithmetic dependencies were read and matched. The source producer actually completed with exit 0: 9,508,508 bytes, SHA-256 efe4d6c08b0350c14e54a04a35a39b676861fa855a87d985f3dd35fb3d7dabd1, 2,854 functions, full parent inverse and call DAG/arity checks.
+
+The unique cloud cold-build request returned session 50084, then the environment disconnected. No authoritative cold-build terminal has been recovered and no numerical qualification is claimed. This checkpoint preserves source and actual transport evidence; it is not the complete runnable 14-file source package or a physical execution archive. The full source package remains at the recorded persistent workspace path pending reconnection. The composer text here is reconstructed losslessly from the exact successful apply_patch content plus the same counted scope edits, not represented as a fresh post-disconnect filesystem read.
