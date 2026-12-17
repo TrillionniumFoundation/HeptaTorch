@@ -14,7 +14,7 @@ import zipfile
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
-CONTRACT_ID = {"bytes":106697,"sha256":"2938374311b844d4505989cb3fc9e04711f708c61eb5caf1e7cb153c3dbbd45b"}
+CONTRACT_ID = {"bytes":107654,"sha256":"b93d20496ebace0dcd77f540d27133b2f71948d582e811f6115c205814fe1c17"}
 
 def need(ok, message):
     if not ok:
@@ -45,7 +45,7 @@ def sources(output):
     contract_path = HERE/"source-contract.json"
     contract_raw,contract_stat = read_source(contract_path,CONTRACT_ID)
     contract = json.loads(contract_raw)
-    need(contract["schema"] == "heptatorch.typed-main2877.double-cold-report-parts.v1"
+    need(contract["schema"] == "heptatorch.typed-main2877.double-cold-report-parts.v2"
          and contract["repository"] == os.environ["GITHUB_REPOSITORY"]
          and contract["part_bytes"] == 1048576, "fixed complete typed2877 cold report scope")
     raw,own_stat = read_source(Path(__file__))
@@ -740,56 +740,96 @@ def complete_payload_census(files,contract):
         complete_native_binary_files=5,compiler_linker_processes=112,
         original_archive_metadata_files=3,empty_files=sum(row["identity"]["bytes"]==0 for row in files))
 
+def selection_census(output,requested,contract,helper):
+    files=[]
+    roles={}
+    for name,role in sorted(requested.items()):
+        raw,_=read_source(output/helper_normalized(name))
+        row=dict(path=name,role=role,identity=identity(raw))
+        files.append(row)
+        own=roles.setdefault(role,dict(files=0,bytes=0))
+        own["files"]+=1
+        own["bytes"]+=len(raw)
+    total=sum(row["identity"]["bytes"] for row in files)
+    result=dict(schema="heptatorch.typed-main2877.cold-reports.prepack-census.v2",
+        complete_files=files,total_files=len(files),total_bytes=total,role_totals=roles,
+        maximum_payload_bytes=contract["maximum_payload_bytes"],
+        maximum_bundles=contract["maximum_bundles"],per_bundle_bytes=contract["max_report_bytes"],
+        maximum_parts=contract["maximum_parts"],part_bytes=contract["part_bytes"],
+        fits_declared_payload_budget=0<total<=contract["maximum_payload_bytes"],
+        maximum_selected_files=contract["maximum_selected_files"],
+        fits_declared_file_population=len(files)<=contract["maximum_selected_files"]+3,
+        packing_started=False,successful_preparation_claimed=False,original_build_only_scope_unchanged=True,
+        native_or_Torch_executed=False)
+    save(output/"complete-selection-before-packing.json",result)
+    raw=read_source(output/"complete-selection-before-packing.json")[0]
+    for row in helper.binary_chunks("complete-selection-before-packing.json",raw,
+                                   "complete-original-file-census-before-bundle-budget"):
+        print(json.dumps(row,sort_keys=True,separators=(",",":")),flush=True)
+    need(result["fits_declared_payload_budget"] and result["fits_declared_file_population"],
+         "all original file identities and total saved before enforcing192MiB receiving budget; no truncation")
+    return result
+
 def pack_payloads(output,requested,contract):
-    files,parts,groups,total=[],[],[],0
-    whole=hashlib.sha256()
-    for group in contract["bundle_names"]:
-        chosen=[]
+    files,parts,work = [],[],[]
+    total,digest = 0,hashlib.sha256()
+    limit = contract["max_report_bytes"]
+    try:
         for name,role in sorted(requested.items()):
-            assigned="reports"
-            for side in ("a","b"):
-                if name.startswith("original-files/cold/native-pair/"+side+"/"):
-                    assigned="cold-"+side
-            if assigned==group:
-                chosen.append((name,role))
-        need(chosen,"all three explicitly named whole payload bundles exist")
-        member="payload-"+group+".bin"
-        digest=hashlib.sha256()
-        size=0
-        group_files=[]
-        with (output/member).open("xb") as bundle:
-            for name,role in chosen:
-                raw,before=read_source(output/helper_normalized(name))
-                row=dict(path=name,role=role,bundle=group,bundle_offset=size,identity=identity(raw))
-                bundle.write(raw)
-                digest.update(raw)
-                whole.update(raw)
-                size+=len(raw)
-                current,after=read_source(output/helper_normalized(name))
-                need(current==raw and after==before,"whole selected original payload stable during packing")
-                files.append(row)
-                group_files.append(row)
-        need(0<size<=contract["max_report_bytes"],
-             "each named complete bundle remains inside the original64MiB bound; no truncation")
-        own_parts=[]
-        with (output/member).open("rb") as stream:
-            offset=0
-            while raw:=stream.read(contract["part_bytes"]):
-                row=dict(index=len(parts),bundle=group,bundle_index=len(own_parts),offset=offset,**identity(raw))
-                parts.append(row)
-                own_parts.append(row)
-                offset+=len(raw)
-            need(offset==size,"whole named bundle read through EOF")
-        need(1<=len(own_parts)<=64 and sum(row["identity"]["bytes"] for row in group_files)==size,
-             "complete coverage by original1MiB parts, at most64per named bundle")
-        groups.append(dict(name=group,member=member,identity=dict(bytes=size,sha256=digest.hexdigest()),
-                           files=group_files,parts=own_parts))
-        total+=size
-    need(len(parts)<=contract["maximum_parts"]==192
-         and sum(row["bytes"] for row in parts)==sum(row["identity"]["bytes"] for row in files)==total,
-         "all requested full files covered once across three independent bounded bundles")
-    return dict(groups=groups,files=files,parts=parts,part_count=len(parts),
-                part_bytes=contract["part_bytes"],identity=dict(bytes=total,sha256=whole.hexdigest()))
+            path = output/helper_normalized(name)
+            raw,before = read_source(path)
+            start,cursor = total,0
+            need(total+len(raw)<=contract["maximum_payload_bytes"],
+                 "all selected complete original file bytes fit the explicit192MiB total receiving ceiling")
+            while cursor<len(raw):
+                index=total//limit
+                need(index<contract["maximum_bundles"],"complete payload fits at most three explicit64MiB bundles")
+                if index==len(work):
+                    member=contract["bundle_members"][index]
+                    work.append(dict(member=member,offset=total,bytes=0,digest=hashlib.sha256(),
+                                     stream=(output/member).open("xb")))
+                row=work[index]
+                count=min(len(raw)-cursor,limit-row["bytes"])
+                block=raw[cursor:cursor+count]
+                need(count>0,"every original byte advances the complete bounded bundle")
+                row["stream"].write(block)
+                row["digest"].update(block)
+                digest.update(block)
+                row["bytes"]+=count
+                total+=count
+                cursor+=count
+            current,after = read_source(path)
+            need(current==raw and after==before,"whole selected original payload stable during packing")
+            files.append(dict(path=name,role=role,bundle_offset=start,identity=identity(raw)))
+    finally:
+        for row in work:
+            row["stream"].close()
+    need(total>0 and len(work)<=contract["maximum_bundles"]
+         and sum(row["identity"]["bytes"] for row in files)==total,
+         "every original file remains complete in the ordered whole payload stream")
+    bundles=[]
+    for index,row in enumerate(work):
+        expected=dict(bytes=row["bytes"],sha256=row["digest"].hexdigest())
+        raw,_=read_source(output/row["member"],expected)
+        need(0<len(raw)<=limit and (index==len(work)-1 or len(raw)==limit),
+             "each complete bundle has the original64MiB ceiling and exact preceding boundary")
+        local=[]
+        for offset in range(0,len(raw),contract["part_bytes"]):
+            part=dict(index=len(parts),offset=row["offset"]+offset,bundle_index=index,
+                      bundle_part_index=len(local),bundle_offset=offset,
+                      **identity(raw[offset:offset+contract["part_bytes"]]))
+            local.append(part)
+            parts.append(part)
+        need(1<=len(local)<=contract["maximum_parts_per_bundle"]
+             and sum(part["bytes"] for part in local)==len(raw),"all whole bytes of each64MiB bundle")
+        bundles.append(dict(member=row["member"],offset=row["offset"],identity=expected,
+                            parts=local,part_count=len(local)))
+    need(1<=len(parts)<=contract["maximum_parts"]
+         and len(parts)==(total+contract["part_bytes"]-1)//contract["part_bytes"]
+         and sum(row["bytes"] for row in parts)==total,"complete flat bounded part matrix and exact full EOF")
+    return dict(layout="ordered-complete-file-stream-in-bounded-bundles.v2",
+                identity=dict(bytes=total,sha256=digest.hexdigest()),files=files,bundles=bundles,
+                parts=parts,part_count=len(parts),part_bytes=contract["part_bytes"])
 
 
 def artifact_inventory(output):
@@ -801,6 +841,19 @@ def artifact_inventory(output):
             path = Path(directory)/name
             need(path.name not in ("payload-plan.json","readback.json"),
                  "complete artifact inventory precedes its two own index reports")
+            raw,_ = read_source(path)
+            result[path.relative_to(output).as_posix()] = identity(raw)
+    return result
+
+def final_artifact_inventory(output):
+    result = {}
+    for directory,dirs,names in os.walk(output,followlinks=False):
+        for name in dirs:
+            need(not (Path(directory)/name).is_symlink(), "only own ordinary artifact directories")
+        for name in names:
+            path = Path(directory)/name
+            if path.name in ("payload-plan.json","readback.json"):
+                need(path.parent==output,"the two index reports are admitted only at the artifact root")
             raw,_ = read_source(path)
             result[path.relative_to(output).as_posix()] = identity(raw)
     return result
@@ -828,13 +881,6 @@ def prepare_payloads(args,contract,helper,retained,output,zip_path):
          "complete fixed physical original cold contract equals this declared source scope")
     payloads={"original-files/"+name:value["role"] for name,value in copied.items()}
     payloads.update({"original-archive/"+name:"whole-original-ZIP-metadata-file" for name in selected})
-    packed=pack_payloads(output,payloads,contract)
-    census=complete_payload_census(packed["files"],contract)
-    for name,expected in actual["complete_inner_stream_identities"].items():
-        found=[row for row in packed["files"] if row["path"]=="original-files/"+name]
-        need(len(found)==1 and found[0]["identity"]==expected,
-             "all336 actual inner process input/output stream files exported without filtering")
-    bindings=source_recheck(retained,output)
     save(output/"complete-original-archive-readback.json",dict(
         original_ZIP=zip_fact,complete_ZIP_readback=zip_proof,complete_TAR=whole,
         original_manifest=identity(selected["manifest.json"]),complete_members=len(members),
@@ -842,17 +888,26 @@ def prepare_payloads(args,contract,helper,retained,output,zip_path):
         complete_original_native_receipt=original_receipt,
         archived_source_executed=False,native_or_Torch_executed=False))
     save(output/"complete-original-cold-report-readback.json",actual)
+    census_before_packing=selection_census(output,payloads,contract,helper)
+    packed=pack_payloads(output,payloads,contract)
+    census=complete_payload_census(packed["files"],contract)
+    for name,expected in actual["complete_inner_stream_identities"].items():
+        found=[row for row in packed["files"] if row["path"]=="original-files/"+name]
+        need(len(found)==1 and found[0]["identity"]==expected,
+             "all336 actual inner process input/output stream files exported without filtering")
+    bindings=source_recheck(retained,output)
     complete_inputs=artifact_inventory(output)
-    plan=dict(schema="heptatorch.typed-main2877.complete-cold-parts-manifest.v1",
+    plan=dict(schema="heptatorch.typed-main2877.complete-cold-parts-manifest.v2",
         source_artifact=contract["artifact_id"],source_zip=contract["zip"],
         source_run=contract["source_run"],source_job=contract["source_job"],source_head=contract["source_head"],
         complete_original_TAR=whole,complete_original_manifest=identity(selected["manifest.json"]),
         complete_original_reports_and_streams=actual,complete_payload=packed,
-        expected_complete_population=census,complete_artifact_payloads=complete_inputs,
+        expected_complete_population=census,complete_selection_before_packing=census_before_packing,
+        complete_artifact_payloads=complete_inputs,
         original_build_only_scope_unchanged=True,native_or_Torch_executed=False,application_qualified=False)
     save(output/"payload-plan.json",plan)
     plan_raw=read_source(output/"payload-plan.json")[0]
-    receipt=dict(schema="heptatorch.typed-main2877.complete-cold-preparation.v1",
+    receipt=dict(schema="heptatorch.typed-main2877.complete-cold-preparation.v2",
         status="PASS_COMPLETE_TYPED2877_COLD_ARCHIVE_AND_ALL_REPORT_STREAM_ELF_BYTES",
         official_source=official_metadata,whole_original_ZIP=zip_fact,
         complete_original_archive=zip_proof,whole_original_native_archive_receipt=original_receipt,
@@ -862,6 +917,34 @@ def prepare_payloads(args,contract,helper,retained,output,zip_path):
         native_or_Torch_executed=False,application_qualified=False,full_pytorch_rewrite_complete=False)
     save(output/"readback.json",receipt)
     need(source_recheck(retained,output)==bindings,"all complete source custody through preparation EOF")
+    final_inventory=final_artifact_inventory(output)
+    readback_raw=read_source(output/"readback.json")[0]
+    expected_inventory=dict(complete_inputs)
+    expected_inventory.update({"payload-plan.json":identity(plan_raw),"readback.json":identity(readback_raw)})
+    total_bytes=sum(fact["bytes"] for fact in final_inventory.values())
+    expected_total=sum(fact["bytes"] for fact in complete_inputs.values())+len(plan_raw)+len(readback_raw)
+    checks=dict(exact_complete_files=final_inventory==expected_inventory,
+        exact_member_count=len(final_inventory)==len(complete_inputs)+2,
+        complete_member_count_within_limit=len(final_inventory)<=contract["prepared_max_members"],
+        total_bytes_equal=total_bytes==expected_total,
+        total_uncompressed_bytes_within_limit=total_bytes<=contract["max_total_uncompressed_bytes"],
+        every_complete_member_within_limit=all(fact["bytes"]<=contract["max_member_bytes"]
+                                              for fact in final_inventory.values()))
+    final_inventory_diagnostic=dict(schema="heptatorch.complete-prepared-inventory-before-matrix.v1",
+        complete_actual_inventory=final_inventory,complete_expected_inventory=expected_inventory,
+        actual_member_count=len(final_inventory),expected_member_count=len(complete_inputs)+2,
+        actual_total_uncompressed_bytes=total_bytes,expected_total_uncompressed_bytes=expected_total,
+        limits={key:contract[key] for key in
+                ("prepared_max_members","max_member_bytes","max_total_uncompressed_bytes")},
+        checks=checks,matrix_emitted=False,native_or_Torch_executed=False)
+    if not all(checks.values()):
+        save(output/"complete-prepared-inventory-failure.json",final_inventory_diagnostic)
+    diagnostic_raw=(json.dumps(final_inventory_diagnostic,sort_keys=True,indent=2,allow_nan=False)+"\n").encode("utf-8")
+    for record in helper.binary_chunks("complete-prepared-inventory-before-matrix.json",diagnostic_raw,
+                                      "complete-actual-preparation-inventory-before-matrix"):
+        print(json.dumps(record,sort_keys=True,separators=(",",":")),flush=True)
+    need(all(checks.values()),
+         "whole preparation inventory including both complete index JSON files is inside every unchanged ZIP limit")
     with open(os.environ["GITHUB_OUTPUT"],"a",encoding="utf-8") as stream:
         stream.write("matrix="+json.dumps({"part":list(range(packed["part_count"]))},separators=(",",":"))+"\n")
         stream.write("manifest_sha256="+identity(plan_raw)["sha256"]+"\n")
@@ -922,11 +1005,11 @@ def emit_payload_part(args,contract,helper,retained,output,zip_path):
     need(identity(manifest_raw)["sha256"]==args.manifest_sha256,"whole successful preparation manifest identity")
     plan=parse_json(manifest_raw)
     preparation=parse_json(selected["readback.json"])
-    need(plan["schema"]=="heptatorch.typed-main2877.complete-cold-parts-manifest.v1"
+    need(plan["schema"]=="heptatorch.typed-main2877.complete-cold-parts-manifest.v2"
          and plan["source_artifact"]==contract["artifact_id"] and plan["source_zip"]==contract["zip"]
          and plan["source_run"]==contract["source_run"] and plan["source_job"]==contract["source_job"]
          and plan["source_head"]==contract["source_head"]
-         and preparation["schema"]=="heptatorch.typed-main2877.complete-cold-preparation.v1"
+         and preparation["schema"]=="heptatorch.typed-main2877.complete-cold-preparation.v2"
          and preparation["status"]=="PASS_COMPLETE_TYPED2877_COLD_ARCHIVE_AND_ALL_REPORT_STREAM_ELF_BYTES"
          and preparation["complete_manifest"]==identity(manifest_raw)
          and preparation["complete_report_readback"]==plan["complete_original_reports_and_streams"],
@@ -946,75 +1029,105 @@ def emit_payload_part(args,contract,helper,retained,output,zip_path):
         name="sources/"+path.relative_to(ROOT).as_posix()
         need(name in rows and rows[name]["identity"]==identity(raw),
              "all entire actual preparing source files equal current fixed receiver sources")
-    packed=plan["complete_payload"]
-    need([row["name"] for row in packed["groups"]]==contract["bundle_names"]
-         and packed["part_bytes"]==contract["part_bytes"] and 1<=packed["part_count"]<=192,
-         "three explicitly named full bounded bundles")
-    all_files,all_parts,total=[],[],0
-    whole=hashlib.sha256()
+    bundle = plan["complete_payload"]
+    need(set(bundle)=={"layout","identity","files","bundles","parts","part_count","part_bytes"}
+         and bundle["layout"]=="ordered-complete-file-stream-in-bounded-bundles.v2"
+         and bundle["part_bytes"]==contract["part_bytes"]
+         and type(bundle["bundles"]) is list and 1<=len(bundle["bundles"])<=contract["maximum_bundles"],
+         "whole exact complete diagnostic bundle layout, never a partial original file")
+    rebuilt,parts,offset=[],[],0
+    for index,value in enumerate(bundle["bundles"]):
+        need(set(value)=={"member","offset","identity","parts","part_count"}
+             and value["member"]==contract["bundle_members"][index] and value["offset"]==offset,
+             "exact ordered canonical whole bundle members and contiguous global offsets")
+        member_raw=selected[value["member"]]
+        need(identity(member_raw)==value["identity"] and 0<len(member_raw)<=contract["max_report_bytes"]
+             and (index==len(bundle["bundles"])-1 or len(member_raw)==contract["max_report_bytes"]),
+             "every whole actual bounded64MiB bundle is independently SHA256 checked")
+        local=[]
+        for local_offset in range(0,len(member_raw),contract["part_bytes"]):
+            row=dict(index=len(parts),offset=offset+local_offset,bundle_index=index,
+                     bundle_part_index=len(local),bundle_offset=local_offset,
+                     **identity(member_raw[local_offset:local_offset+contract["part_bytes"]]))
+            local.append(row)
+            parts.append(row)
+        need(local==value["parts"] and len(local)==value["part_count"]
+             and 1<=len(local)<=contract["maximum_parts_per_bundle"],
+             "all complete original per-bundle1MiB intervals are reconstructed independently")
+        rebuilt.append(member_raw)
+        offset+=len(member_raw)
+    need(set(selected)=={"payload-plan.json","readback.json"}
+                         |{row["member"] for row in bundle["bundles"]},
+         "exact complete present bundle population; no missing or additional bundle")
+    raw=b"".join(rebuilt)
+    need(identity(raw)==bundle["identity"] and len(raw)==offset
+         and 0<len(raw)<=contract["maximum_payload_bytes"],
+         "every original diagnostic byte retains its whole identity under the declared192MiB total")
+    need(complete_payload_census(bundle["files"],contract)==plan["expected_complete_population"],
+         "complete explicit payload population is unchanged across artifact restoration")
+    files_end=0
     seen=set()
-    for group in packed["groups"]:
-        need(group["member"]=="payload-"+group["name"]+".bin","exact named complete payload file")
-        raw=selected[group["member"]]
-        need(identity(raw)==group["identity"] and 0<len(raw)<=contract["max_report_bytes"],
-             "entire original bundle is complete before any interval is emitted")
-        whole.update(raw)
-        total+=len(raw)
-        end=0
-        for row in group["files"]:
-            name=str(helper_normalized(row["path"]))
-            fact=row["identity"]
-            need(name not in seen and row["bundle"]==group["name"] and row["bundle_offset"]==end
-                 and name in rows and rows[name]["identity"]==fact
-                 and identity(raw[end:end+fact["bytes"]])==fact,
-                 "every entire original file has one nonoverlapping exact bundle interval")
-            seen.add(name)
-            end+=fact["bytes"]
-            all_files.append(row)
-        need(end==len(raw),"no missing or trailing bytes in the complete named bundle")
-        parts=[dict(index=len(all_parts)+index,bundle=group["name"],bundle_index=index,offset=offset,
-                    **identity(raw[offset:offset+contract["part_bytes"]]))
-               for index,offset in enumerate(range(0,len(raw),contract["part_bytes"]))]
-        need(parts==group["parts"] and 1<=len(parts)<=64,"all original1MiB intervals reconstructed independently")
-        all_parts.extend(parts)
-    need(all_files==packed["files"] and all_parts==packed["parts"]
-         and len(all_parts)==packed["part_count"]
-         and packed["identity"]==dict(bytes=total,sha256=whole.hexdigest())
-         and complete_payload_census(all_files,contract)==plan["expected_complete_population"],
-         "all whole original files and byte intervals covered exactly once")
+    for row in bundle["files"]:
+        name=str(helper_normalized(row["path"]))
+        fact=row["identity"]
+        need(name not in seen and row["bundle_offset"]==files_end
+             and name in rows and rows[name]["identity"]==fact
+             and identity(raw[files_end:files_end+fact["bytes"]])==fact,
+             "every whole original file, including a cross-bundle file, retains its complete exact SHA256")
+        seen.add(name)
+        files_end+=fact["bytes"]
+    need(files_end==len(raw),"no omitted or trailing complete original payload bytes")
+    need(parts==bundle["parts"] and len(parts)==bundle["part_count"]
+         and 1<=len(parts)<=contract["maximum_parts"]
+         and len(parts)==(len(raw)+contract["part_bytes"]-1)//contract["part_bytes"]
+         and 0<=args.index<len(parts),"entire explicit flat part matrix reconstructed from all complete bundles")
     for name,fact in plan["complete_original_reports_and_streams"]["complete_inner_stream_identities"].items():
-        found=[row for row in all_files if row["path"]=="original-files/"+name]
+        found=[row for row in bundle["files"] if row["path"]=="original-files/"+name]
         need(len(found)==1 and found[0]["identity"]==fact,"all336 complete inner streams remain retained")
-    need(0<=args.index<len(all_parts),"valid whole original interval index")
-    row=all_parts[args.index]
-    raw=selected["payload-"+row["bundle"]+".bin"]
+    prepack=plan["complete_selection_before_packing"]
+    need(prepack["complete_files"]==[{key:row[key] for key in ("path","role","identity")}
+                                    for row in bundle["files"]]
+         and prepack["total_files"]==len(bundle["files"])
+         and prepack["total_bytes"]==len(raw) and prepack["fits_declared_payload_budget"] is True
+         and prepack["maximum_payload_bytes"]==contract["maximum_payload_bytes"]
+         and prepack["maximum_selected_files"]==contract["maximum_selected_files"]
+         and prepack["fits_declared_file_population"] is True
+         and prepack["packing_started"] is False and prepack["successful_preparation_claimed"] is False,
+         "complete original prepack census equals every restored original full file")
+    row=parts[args.index]
+    selected_bundle=bundle["bundles"][row["bundle_index"]]
     part=raw[row["offset"]:row["offset"]+row["bytes"]]
-    member="payload-"+row["bundle"]+".bin.part-"+str(row["bundle_index"]).zfill(3)
-    with (output/member).open("xb") as stream:
-        stream.write(part)
-    with (output/"payload-plan.json").open("xb") as stream:
-        stream.write(manifest_raw)
-    bindings=source_recheck(retained,output)
-    receipt=dict(schema="heptatorch.typed-main2877.complete-cold-part-readback.v1",
+    need(identity(part)==dict(bytes=row["bytes"],sha256=row["sha256"]),
+         "the selected whole interval has exactly its reconstructed original bytes")
+    member="payload-bytes.bin.part-"+str(args.index).zfill(3)
+    (output/member).write_bytes(part)
+    (output/"payload-plan.json").write_bytes(manifest_raw)
+    source_bindings=source_recheck(retained,output)
+    receipt=dict(schema="heptatorch.typed-main2877.complete-cold-part-readback.v2",
         status="PASS_COMPLETE_COLD_PREPARATION_ARCHIVE_AND_ORIGINAL_PAYLOAD_PART",
         official_preparation=metadata,whole_preparation_ZIP=zip_fact,
         complete_preparation_archive_readback=archive_proof,complete_manifest_identity=identity(manifest_raw),
-        whole_payload=packed["identity"],index=args.index,part=row,complete_receiver_sources=bindings,
-        original_build_only_scope_unchanged=True,archived_source_executed=False,
+        whole_payload=bundle["identity"],index=args.index,part=row,
+        complete_bundles=[{key:value for key,value in item.items() if key!="parts"} for item in bundle["bundles"]],
+        complete_receiver_sources=source_bindings,original_build_only_scope_unchanged=True,
+        archived_source_executed=False,
         native_or_Torch_executed=False,application_qualified=False,full_pytorch_rewrite_complete=False)
     save(output/"readback.json",receipt)
-    need(source_recheck(retained,output)==bindings,"complete part source custody through EOF")
+    need(source_recheck(retained,output)==source_bindings,"complete part source custody through EOF")
     for record in helper.binary_chunks(member,part,"complete-original-cold-report-stream-or-ELF-byte-interval"):
-        record.update(whole_payload_identity=packed["identity"],manifest_identity=identity(manifest_raw),
-            part_index=args.index,part_count=len(all_parts),bundle=row["bundle"],
-            bundle_identity=identity(raw),part_offset=row["offset"],part_identity=identity(part))
+        record.update(whole_payload_identity=bundle["identity"],manifest_identity=identity(manifest_raw),
+            part_index=args.index,part_count=len(parts),part_offset=row["offset"],part_identity=identity(part),
+            bundle_index=row["bundle_index"],bundle_count=len(bundle["bundles"]),
+            bundle_member=selected_bundle["member"],bundle_identity=selected_bundle["identity"],
+            bundle_part_index=row["bundle_part_index"],bundle_offset=row["bundle_offset"])
         print(json.dumps(record,sort_keys=True,separators=(",",":")),flush=True)
     print(json.dumps(dict(status=receipt["status"],index=args.index,part=row,
-        whole_payload=packed["identity"],manifest_identity=identity(manifest_raw),
+        whole_payload=bundle["identity"],manifest_identity=identity(manifest_raw),
+        bundle_count=len(bundle["bundles"]),complete_files=len(bundle["files"]),
         original_build_only_scope_unchanged=True,native_or_Torch_executed=False),sort_keys=True),flush=True)
 
 def prepared_archive(zip_path,contract):
-    selected_names = {"payload-plan.json","readback.json","payload-reports.bin","payload-cold-a.bin","payload-cold-b.bin"}
+    selected_names = {"payload-plan.json","readback.json"} | set(contract["bundle_members"])
     selected,records,names = {},[],set()
     with zipfile.ZipFile(zip_path,"r") as source:
         infos = source.infolist()
@@ -1054,7 +1167,9 @@ def prepared_archive(zip_path,contract):
                 extra=identity(info.extra),comment=identity(info.comment),directory=info.is_dir()))
             if name in selected_names:
                 selected[name] = b"".join(chunks)
-        need(set(selected) == selected_names, "all five complete prepared manifest/receipt/three-bundle members exist exactly once")
+        need({"payload-plan.json","readback.json",contract["bundle_members"][0]}<=set(selected)
+             and set(selected)<=selected_names,
+             "both complete prepared metadata files and every present bounded payload bundle are retained exactly")
         comment = identity(source.comment)
     return selected,dict(members=records,member_count=len(records),comment=comment,
         complete_uncompressed_bytes=sum(row["identity"]["bytes"] for row in records),
