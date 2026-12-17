@@ -1,0 +1,248 @@
+fn ranknshared3230_binding_count(s:mutbuf,g:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,g:u64)
+  zero:u64 = const() {"value":0}
+  count_offset:u64 = const() {"value":8}
+  limit:u64 = call(s,count_offset) {"function":"getw"}
+  positive:bool = compare.gt(g,zero)
+  within:bool = compare.lt(g,limit)
+  bounded:bool = bool.and(positive,within)
+  branch bounded begin(s,g,limit) invalid()
+block begin(bs:mutbuf,bg:u64,blimit:u64)
+  gp:u64 = call(bs,bg) {"function":"dptr"}
+  uid_offset:u64 = const() {"value":320}
+  uid_at:u64 = int.add.wrap(gp,uid_offset)
+  uid:u64 = call(bs,uid_at) {"function":"getw"}
+  z:u64 = const() {"value":0}
+  valid_uid:bool = compare.gt(uid,z)
+  one:u64 = const() {"value":1}
+  branch valid_uid loop(bs,bg,uid,blimit,one,z) invalid()
+block loop(ls:mutbuf,lg:u64,luid:u64,llimit:u64,index:u64,total:u64)
+  more:bool = compare.lt(index,llimit)
+  branch more item(ls,lg,luid,llimit,index,total) done(total)
+block item(is:mutbuf,ig:u64,iuid:u64,ilimit:u64,ii:u64,itotal:u64)
+  ip:u64 = call(is,ii) {"function":"dptr"}
+  live_offset:u64 = const() {"value":304}
+  live_at:u64 = int.add.wrap(ip,live_offset)
+  live:u64 = call(is,live_at) {"function":"getw"}
+  live_zero:u64 = const() {"value":0}
+  active:bool = compare.ne(live,live_zero)
+  branch active binding(is,ig,iuid,ilimit,ii,itotal,ip) advance(is,ig,iuid,ilimit,ii,itotal)
+block binding(es:mutbuf,eg:u64,euid:u64,elimit:u64,ei:u64,etotal:u64,ep:u64)
+  binding_offset:u64 = const() {"value":384}
+  binding_at:u64 = int.add.wrap(ep,binding_offset)
+  target:u64 = call(es,binding_at) {"function":"getw"}
+  matches:bool = compare.eq(target,eg)
+  branch matches validate(es,eg,euid,elimit,ei,etotal,ep) advance(es,eg,euid,elimit,ei,etotal)
+block validate(vs:mutbuf,vg:u64,vuid:u64,vlimit:u64,vi:u64,vtotal:u64,vp:u64)
+  bound_uid_offset:u64 = const() {"value":392}
+  bound_uid_at:u64 = int.add.wrap(vp,bound_uid_offset)
+  bound_uid:u64 = call(vs,bound_uid_at) {"function":"getw"}
+  flag_offset:u64 = const() {"value":360}
+  flag_at:u64 = int.add.wrap(vp,flag_offset)
+  flag:u64 = call(vs,flag_at) {"function":"getw"}
+  flag_one:u64 = const() {"value":1}
+  flag_ok:bool = compare.eq(flag,flag_one)
+  uid_ok:bool = compare.eq(bound_uid,vuid)
+  different:bool = compare.ne(vi,vg)
+  leaf_ok:u64 = call(vs,vi) {"function":"ranknmmad3128_leaf"}
+  valid_leaf:bool = compare.eq(leaf_ok,flag_one)
+  first:bool = bool.and(flag_ok,uid_ok)
+  second:bool = bool.and(first,different)
+  accepted:bool = bool.and(second,valid_leaf)
+  branch accepted increment(vs,vg,vuid,vlimit,vi,vtotal) invalid()
+block increment(ns:mutbuf,ng:u64,nuid:u64,nlimit:u64,ni:u64,ntotal:u64)
+  maximum:u64 = const() {"value":4294967295}
+  available:bool = compare.lt(ntotal,maximum)
+  increment_one:u64 = const() {"value":1}
+  updated:u64 = int.add.wrap(ntotal,increment_one)
+  branch available advance(ns,ng,nuid,nlimit,ni,updated) invalid()
+block advance(as:mutbuf,ag:u64,auid:u64,alimit:u64,ai:u64,atotal:u64)
+  step:u64 = const() {"value":1}
+  next:u64 = int.add.wrap(ai,step)
+  jump loop(as,ag,auid,alimit,next,atotal)
+block done(result:u64)
+  ret(result)
+block invalid()
+  failure:u64 = const() {"value":18446744073709551615}
+  ret(failure)
+end
+fn ranknshared3230_census(s:mutbuf,g:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,g:u64)
+  zero:u64 = const() {"value":0}
+  absent:bool = compare.eq(g,zero)
+  branch absent yes() count(s,g)
+block count(cs:mutbuf,cg:u64)
+  actual:u64 = call(cs,cg) {"function":"ranknshared3230_binding_count"}
+  invalid:u64 = const() {"value":18446744073709551615}
+  valid_count:bool = compare.ne(actual,invalid)
+  branch valid_count local(cs,cg,actual) no()
+block local(ls:mutbuf,lg:u64,ltotal:u64)
+  pointer:u64 = call(ls,lg) {"function":"dptr"}
+  count_offset:u64 = const() {"value":400}
+  count_at:u64 = int.add.wrap(pointer,count_offset)
+  expected:u64 = call(ls,count_at) {"function":"getw"}
+  equal:bool = compare.eq(expected,ltotal)
+  branch equal state(ls,lg,pointer,expected) no()
+block state(ss:mutbuf,sg:u64,sp:u64,sexpected:u64)
+  live_offset:u64 = const() {"value":304}
+  live_at:u64 = int.add.wrap(sp,live_offset)
+  live:u64 = call(ss,live_at) {"function":"getw"}
+  one:u64 = const() {"value":0}
+  alive:bool = compare.ne(live,one)
+  branch alive plain(ss,sg) inactive(ss,sp,sexpected,live)
+block plain(ps:mutbuf,pg:u64)
+  scratch:u64 = const() {"value":0}
+  valid:u64 = call(ps,pg,scratch) {"function":"ranknmmad3128_gradient"}
+  ret(valid)
+block inactive(ds:mutbuf,dp:u64,dexpected:u64,dlive:u64)
+  public_offset:u64 = const() {"value":200}
+  public_at:u64 = int.add.wrap(dp,public_offset)
+  public_word:u64 = call(ds,public_at) {"function":"getw"}
+  incoming_offset:u64 = const() {"value":208}
+  incoming_at:u64 = int.add.wrap(dp,incoming_offset)
+  incoming:u64 = call(ds,incoming_at) {"function":"getw"}
+  owned_offset:u64 = const() {"value":240}
+  owned_at:u64 = int.add.wrap(dp,owned_offset)
+  owned:u64 = call(ds,owned_at) {"function":"getw"}
+  root_offset:u64 = const() {"value":312}
+  root_at:u64 = int.add.wrap(dp,root_offset)
+  roots:u64 = call(ds,root_at) {"function":"getw"}
+  union0:u64 = bit.or(dexpected,dlive)
+  union1:u64 = bit.or(union0,public_word)
+  union2:u64 = bit.or(union1,incoming)
+  union3:u64 = bit.or(union2,owned)
+  union4:u64 = bit.or(union3,roots)
+  dead_zero:u64 = const() {"value":0}
+  fully_released:bool = compare.eq(union4,dead_zero)
+  branch fully_released yes() no()
+block yes()
+  success:u64 = const() {"value":1}
+  ret(success)
+block no()
+  failure:u64 = const() {"value":0}
+  ret(failure)
+end
+fn ranknshared3230_audit_load(s:mutbuf,at:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,at:u64)
+  scratch_offset:u64 = const() {"value":416}
+  pointer:u64 = int.sub.wrap(at,scratch_offset)
+  rank:u64 = call(s,pointer) {"function":"getw"}
+  four:u64 = const() {"value":4}
+  high:bool = compare.gt(rank,four)
+  count_offset:u64 = const() {"value":400}
+  count_at:u64 = int.add.wrap(pointer,count_offset)
+  count:u64 = call(s,count_at) {"function":"getw"}
+  one:u64 = const() {"value":1}
+  multiple:bool = compare.gt(count,one)
+  selected:bool = bool.and(high,multiple)
+  branch selected census(s,pointer) previous(s,at)
+block census(cs:mutbuf,cp:u64)
+  self_offset:u64 = const() {"value":64}
+  self_at:u64 = int.add.wrap(cp,self_offset)
+  node:u64 = call(cs,self_at) {"function":"getw"}
+  actual:u64 = call(cs,node) {"function":"ranknshared3230_binding_count"}
+  ret(actual)
+block previous(ps:mutbuf,pa:u64)
+  original:u64 = call(ps,pa) {"function":"getw"}
+  ret(original)
+end
+fn ranknshared3230_audit_store(s:mutbuf,at:u64,value:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,at:u64,value:u64)
+  scratch_offset:u64 = const() {"value":416}
+  pointer:u64 = int.sub.wrap(at,scratch_offset)
+  rank:u64 = call(s,pointer) {"function":"getw"}
+  four:u64 = const() {"value":4}
+  high:bool = compare.gt(rank,four)
+  count_offset:u64 = const() {"value":400}
+  count_at:u64 = int.add.wrap(pointer,count_offset)
+  count:u64 = call(s,count_at) {"function":"getw"}
+  one:u64 = const() {"value":1}
+  multiple:bool = compare.gt(count,one)
+  selected:bool = bool.and(high,multiple)
+  branch selected no_scratch(value) previous(s,at,value)
+block no_scratch(original_value:u64)
+  ret(original_value)
+block previous(ps:mutbuf,pa:u64,pv:u64)
+  original:u64 = call(ps,pa,pv) {"function":"putw"}
+  ret(original)
+end
+fn ranknshared3230_assign_finish(s:mutbuf,node:u64,gradient:u64,boundary:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,node:u64,gradient:u64,boundary:u64)
+  pointer:u64 = call(s,node) {"function":"dptr"}
+  binding_offset:u64 = const() {"value":384}
+  binding_at:u64 = int.add.wrap(pointer,binding_offset)
+  prior:u64 = call(s,binding_at) {"function":"getw"}
+  result:u64 = call(s,node,gradient) {"function":"gradient_assign"}
+  zero:u64 = const() {"value":0}
+  error:u64 = call(s,zero) {"function":"getw"}
+  success:bool = compare.eq(error,zero)
+  branch success finish(s,gradient,prior,boundary,result) done(result)
+block finish(fs:mutbuf,fg:u64,fold:u64,fb:u64,fr:u64)
+  completed:u64 = call(fs,fb) {"function":"finish_command"}
+  no_error:u64 = const() {"value":0}
+  finish_error:u64 = call(fs,no_error) {"function":"getw"}
+  finished:bool = compare.eq(finish_error,no_error)
+  branch finished old(fs,fg,fold,fr) done(fr)
+block old(os:mutbuf,og:u64,oprior:u64,or_:u64)
+  old_valid:u64 = call(os,oprior) {"function":"ranknshared3230_census"}
+  one:u64 = const() {"value":1}
+  old_ok:bool = compare.eq(old_valid,one)
+  branch old_ok fresh(os,og,or_) corrupt(os)
+block fresh(ns:mutbuf,ng:u64,nr:u64)
+  new_valid:u64 = call(ns,ng) {"function":"ranknshared3230_census"}
+  new_one:u64 = const() {"value":1}
+  new_ok:bool = compare.eq(new_valid,new_one)
+  branch new_ok done(nr) corrupt(ns)
+block done(value:u64)
+  ret(value)
+block corrupt(es:mutbuf)
+  error_code:u64 = const() {"value":9}
+  failure:u64 = call(es,error_code) {"function":"terror"}
+  ret(failure)
+end
+fn gradient_assign(s:mutbuf,node:u64,gradient:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,node:u64,gradient:u64)
+  pointer:u64 = call(s,node) {"function":"dptr"}
+  rank:u64 = call(s,pointer) {"function":"getw"}
+  four:u64 = const() {"value":4}
+  high:bool = compare.gt(rank,four)
+  branch high leaf_check(s,node,gradient,pointer) previous(s,node,gradient)
+block leaf_check(ls:mutbuf,ln:u64,lg:u64,lp:u64)
+  leaf:u64 = call(ls,ln) {"function":"ranknmmad3128_leaf"}
+  one:u64 = const() {"value":1}
+  valid_leaf:bool = compare.eq(leaf,one)
+  branch valid_leaf old(ls,ln,lg,lp) previous(ls,ln,lg)
+block old(os:mutbuf,on:u64,og:u64,op:u64)
+  binding_offset:u64 = const() {"value":384}
+  binding_at:u64 = int.add.wrap(op,binding_offset)
+  prior:u64 = call(os,binding_at) {"function":"getw"}
+  old_census:u64 = call(os,prior) {"function":"ranknshared3230_census"}
+  old_one:u64 = const() {"value":1}
+  old_valid:bool = compare.eq(old_census,old_one)
+  branch old_valid candidate(os,on,og,prior) corrupt(os)
+block candidate(cs:mutbuf,cn:u64,cg:u64,cprior:u64)
+  zero:u64 = const() {"value":0}
+  absent:bool = compare.eq(cg,zero)
+  branch absent execute(cs,cn,cg,cprior) gradient(cs,cn,cg,cprior)
+block gradient(gs:mutbuf,gn:u64,gg:u64,gprior:u64)
+  scratch:u64 = const() {"value":0}
+  local:u64 = call(gs,gg,scratch) {"function":"ranknmmad3128_gradient"}
+  local_one:u64 = const() {"value":1}
+  local_valid:bool = compare.eq(local,local_one)
+  branch local_valid fresh(gs,gn,gg,gprior) execute(gs,gn,gg,gprior)
+block fresh(fs:mutbuf,fnode:u64,fg:u64,fprior:u64)
+  fresh_census:u64 = call(fs,fg) {"function":"ranknshared3230_census"}
+  fresh_one:u64 = const() {"value":1}
+  fresh_valid:bool = compare.eq(fresh_census,fresh_one)
+  branch fresh_valid execute(fs,fnode,fg,fprior) corrupt(fs)
+block execute(xs:mutbuf,xn:u64,xg:u64,xprior:u64)
+  result:u64 = call(xs,xn,xg) {"function":"ranknshared3230_previous_gradient_assign"}
+  ret(result)
+block previous(ps:mutbuf,pn:u64,pg:u64)
+  inherited:u64 = call(ps,pn,pg) {"function":"ranknshared3230_previous_gradient_assign"}
+  ret(inherited)
+block corrupt(es:mutbuf)
+  corrupt_code:u64 = const() {"value":9}
+  refused:u64 = call(es,corrupt_code) {"function":"terror"}
+  ret(refused)
+end
