@@ -1,0 +1,145 @@
+{
+  "schema": "heptatorch.layout2970.execution-successor.v2",
+  "predecessor_request": {
+    "content": [
+      {
+        "type": "text",
+        "text": "{\n  \"audit_recorded\": true,\n  \"job\": {\n    \"args\": [\n      \"-I\",\n      \"-S\",\n      \"-B\",\n      \"-c\",\n      \"#!/usr/bin/env python3\\nimport hashlib,importlib.util,json,os,stat,sys\\nfrom pathlib import Path\\nROOT=Path(\\\"/data/heptatorch-root-layout2970-unary216-v1\\\")\\nBUILD=Path(\\\"/data/heptatorch-root-layout2970-cold-v1/paired/native-first\\\")\\ndef pin(b):return dict(bytes=len(b),sha256=hashlib.sha256(b).hexdigest())\\ndef dump(p,v):\\n with p.open(\\\"x\\\") as f:f.write(json.dumps(v,sort_keys=True,indent=2)+\\\"\\\\n\\\")\\ndef complete(r):\\n return r[\\\"started\\\"] is True and r[\\\"exit_code\\\"]==0 and r[\\\"stdout_EOF\\\"] is True and r[\\\"stderr_EOF\\\"] is True and r[\\\"stderr_bytes\\\"]==0 and r[\\\"forced_cleanup\\\"] is False and not any(r.get(k) for k in (\\\"timed_out\\\",\\\"execution_error\\\",\\\"cleanup_errors\\\",\\\"terminated_process_groups\\\",\\\"running_descendants_after_cleanup\\\"))\\ndef read(p):\\n a=p.lstat();assert stat.S_ISREG(a.st_mode) and a.st_nlink==1 and not p.is_symlink()\\n b=p.read_bytes();z=p.lstat();assert all(getattr(a,k)==getattr(z,k) for k in (\\\"st_dev\\\",\\\"st_ino\\\",\\\"st_mode\\\",\\\"st_nlink\\\",\\\"st_size\\\",\\\"st_mtime_ns\\\",\\\"st_ctime_ns\\\"));return b\\ndef inverse(value,changes):\\n for x in reversed(changes):\\n  assert value.count(x[\\\"after\\\"])==1;value=value.replace(x[\\\"after\\\"],x[\\\"before\\\"])\\n return value\\nassert __debug__ and sys.flags.isolated and sys.flags.no_site and sys.flags.dont_write_bytecode\\nraw=sys.stdin.buffer.read();assert pin(raw)==dict(bytes=232503,sha256=\\\"2096c019aaf033a96befe70bc9501aa1320f68899c572ad2872992ba5c78a154\\\")\\npayload=json.loads(raw);assert len(payload[\\\"observer\\\"])==21 and len(payload[\\\"auxiliary\\\"])==7\\nROOT.mkdir();(ROOT/\\\"packet.json\\\").write_bytes(raw);paths={}\\nfor key,dirname in ((\\\"observer\\\",\\\"native-source\\\"),(\\\"auxiliary\\\",\\\"source\\\")):\\n target=ROOT/dirname;target.mkdir()\\n for row in payload[key]:\\n  name=row[\\\"name\\\"];assert \\\"/\\\" not in name and name not in (\\\".\\\",\\\"..\\\") and name not in paths.get(dirname,{})\\n  b=row[\\\"text\\\"].encode();assert pin(b)==dict(bytes=row[\\\"bytes\\\"],sha256=row[\\\"sha256\\\"])\\n  assert hashlib.sha1(b\\\"blob \\\"+str(len(b)).encode()+b\\\"\\\\0\\\"+b).hexdigest()==row[\\\"blob\\\"]\\n  p=target/name\\n  with p.open(\\\"xb\\\") as f:f.write(b)\\n  os.chmod(p,0o600);assert read(p)==b\\n  if p.suffix==\\\".py\\\":compile(b,str(p),\\\"exec\\\")\\n  paths[str(p)]=dict(pin=pin(b),mode=stat.S_IMODE(p.stat().st_mode))\\nS=ROOT/\\\"source\\\";O=ROOT/\\\"native-source\\\";image_inverse=json.loads(read(S/\\\"image-inverse.json\\\"));old=read(S/\\\"basis-native216-image2846.py\\\")\\nassert inverse(read(O/\\\"native48.py\\\").decode(),image_inverse[\\\"changes\\\"]).encode()==old and pin(old)==dict(bytes=13478,sha256=\\\"ff2f7f503ff627811e7a75d1caa323e8bbd95af470c4ecbfc280c5f067e0c785\\\")\\ncomparison_inverse=json.loads(read(S/\\\"compare-inverse.json\\\"))\\nassert inverse(read(S/\\\"compare.py\\\").decode(),comparison_inverse[\\\"changes\\\"]).encode()==read(S/\\\"basis-current2962-compare.py\\\")\\noriginals={\\\"runtime.hepta\\\":dict(bytes=9708168,sha256=\\\"f2f3aff34f2c672ead4c1addad55e99973ea55a7c62d7b8f2c8c562cc9136aa7\\\"),\\\"heptatorch\\\":dict(bytes=11161600,sha256=\\\"ff89975c9904cbedcd7201688bc019019efedcd57380593cdb745083e29dafab\\\"),\\\"build.json\\\":dict(bytes=88963,sha256=\\\"edff615bc4ad7969cf2d56014df65b7aade50f5554d11fe23349262cc85fdd1a\\\")}\\nfor name,want in originals.items():assert pin(read(BUILD/name))==want\\nassert pin(read(S/\\\"process.py\\\"))==dict(bytes=9586,sha256=\\\"36e3432deac48085ba0586c85547cee8432d1533c5915238db2439b43dbca523\\\")\\nsp=importlib.util.spec_from_file_location(\\\"layout2970_process\\\",S/\\\"process.py\\\");process=importlib.util.module_from_spec(sp);sp.loader.exec_module(process)\\nd=ROOT/\\\"native-process\\\";d.mkdir()\\nargv=[sys.executable,\\\"-I\\\",\\\"-S\\\",\\\"-B\\\",str(O/\\\"native48.py\\\"),\\\"--build\\\",str(BUILD),\\\"--out\\\",str(ROOT/\\\"native216\\\")]\\ndump(ROOT/\\\"native-request.json\\\",dict(argv=argv,build_inputs=originals,source_inputs=paths,packet=pin(raw),all_original_test_logic_unchanged=True))\\nr=process.execute(argv,d,3600,cwd=ROOT,mirror_stderr=True);dump(ROOT/\\\"native-receipt.json\\\",r);assert complete(r)\\nnormal=json.loads(read(ROOT/\\\"native216/report.json\\\"))\\nassert normal[\\\"cases\\\"]==216 and normal[\\\"failed\\\"]==[] and normal[\\\"frames\\\"]==31976 and normal[\\\"complete_Owner_endpoints\\\"]==63952 and normal[\\\"source\\\"]==originals[\\\"runtime.hepta\\\"] and normal[\\\"native\\\"]==originals[\\\"heptatorch\\\"] and normal[\\\"build\\\"]==originals[\\\"build.json\\\"]\\nd=ROOT/\\\"metadata-process\\\";d.mkdir();argv=[sys.executable,\\\"-I\\\",\\\"-S\\\",\\\"-B\\\",str(S/\\\"compare.py\\\")]\\ndump(ROOT/\\\"metadata-request.json\\\",dict(argv=argv,diagnostic_only=True));r2=process.execute(argv,d,600,cwd=ROOT,mirror_stderr=True);dump(ROOT/\\\"metadata-receipt.json\\\",r2);assert complete(r2)\\nfor p,want in paths.items():assert pin(read(Path(p)))==want[\\\"pin\\\"] and stat.S_IMODE(Path(p).stat().st_mode)==want[\\\"mode\\\"]\\nfor name,want in originals.items():assert pin(read(BUILD/name))==want\\nsummary=dict(status=\\\"PASS_CURRENT2970_NATIVE216_AND_METADATA_DIAGNOSTIC_EXECUTED\\\",normal=pin(read(ROOT/\\\"native216/report.json\\\")),metadata=pin(read(ROOT/\\\"metadata/report.json\\\")),native_receipt=r,metadata_receipt=r2,all_inputs_unchanged=True,source_census=21,metadata_zero_diff_not_implied=True,pure_replay_done=False,full_pytorch_rewrite_complete=False)\\ndump(ROOT/\\\"summary.json\\\",summary);print(json.dumps({k:v for k,v in summary.items() if not k.endswith(\\\"_receipt\\\")}),flush=True)\\n\"\n    ],\n    \"created_unix_ms\": 1797519899391,\n    \"cwd\": null,\n    \"env_keys\": [],\n    \"executable\": \"/usr/bin/python3.12\",\n    \"execution_mode\": \"operator\",\n    \"host\": \"desktop\",\n    \"id\": \"1a28488faff-774e-2509\",\n    \"idempotency_key\": \"heptatorch-root-layout2970-original-unary216-v1\",\n    \"launch_error\": \"Remote launch outcome unavailable\",\n    \"launch_state\": \"launch_unknown\",\n    \"remote_job_dir\": \"/home/qian-qi/.local/state/hepta-runtime-mac-worker/jobs/1a28488faff-774e-2509\",\n    \"request_digest\": \"6106ab060d675d627982f86af5e1d55ce40c5417ccac3043f3d1b1ebe5cbaef7\",\n    \"request_fingerprint\": 6991463514022305122,\n    \"ssh_target\": \"desktop-ts\",\n    \"system_jobctl\": false,\n    \"unit\": \"hepta-runtime-job-1a28488faff-774e-2509\"\n  },\n  \"launch\": {\n    \"automatic_retry\": false,\n    \"job_id\": \"1a28488faff-774e-2509\",\n    \"outcome\": \"unknown\",\n    \"reconcile_via\": \"process_status\",\n    \"state\": \"launch_unknown\",\n    \"status_authoritative\": false\n  },\n  \"local_record_pending\": false,\n  \"reused\": false\n}"
+      }
+    ],
+    "structuredContent": null,
+    "isError": false
+  },
+  "formal_fence": {
+    "content": [
+      {
+        "type": "text",
+        "text": "{\n  \"audit_recorded\": true,\n  \"business_effects_reverted\": false,\n  \"created_unix_ms\": 1797520314911,\n  \"current_process_quiescence_verified\": false,\n  \"directory_identity\": {\n    \"device\": 2050,\n    \"inode\": 17082970,\n    \"uid\": 1000\n  },\n  \"fence_bytes\": 820,\n  \"fence_sha256\": \"1602d7e05c7d5d1e8269fb4966b3287f830d23ead22f60779d63180055aaa564\",\n  \"future_original_launch_fenced\": true,\n  \"historical_execution_outcome\": \"unknown\",\n  \"job_dir\": \"/home/qian-qi/.local/state/hepta-runtime-mac-worker/jobs/1a28488faff-774e-2509\",\n  \"job_id\": \"1a28488faff-774e-2509\",\n  \"launch_lock_identity\": {\n    \"device\": 2050,\n    \"inode\": 17082971,\n    \"uid\": 1000\n  },\n  \"old_start_helper_sha256\": \"b4a01e3fb1f7f24b174948d804dab7857e339900d36f29436e1023750166c2ec\",\n  \"original_request_must_not_be_replayed\": true,\n  \"request_digest\": \"6106ab060d675d627982f86af5e1d55ce40c5417ccac3043f3d1b1ebe5cbaef7\",\n  \"retirement_observed_unix_ms\": 1797520314995,\n  \"retirement_publication_confirmed\": true,\n  \"reused_retirement\": false,\n  \"schema\": \"hepta.process-retire-unobserved-result.v1\",\n  \"state\": \"retired_unobserved\",\n  \"unit\": \"hepta-runtime-job-1a28488faff-774e-2509\"\n}"
+      }
+    ],
+    "structuredContent": null,
+    "isError": false
+  },
+  "quiescence": {
+    "formal_fence": {
+      "audit_recorded": true,
+      "business_effects_reverted": false,
+      "created_unix_ms": 1797520314911,
+      "current_process_quiescence_verified": false,
+      "directory_identity": {
+        "device": 2050,
+        "inode": 17082970,
+        "uid": 1000
+      },
+      "fence_bytes": 820,
+      "fence_sha256": "1602d7e05c7d5d1e8269fb4966b3287f830d23ead22f60779d63180055aaa564",
+      "future_original_launch_fenced": true,
+      "historical_execution_outcome": "unknown",
+      "job_dir": "/home/qian-qi/.local/state/hepta-runtime-mac-worker/jobs/1a28488faff-774e-2509",
+      "job_id": "1a28488faff-774e-2509",
+      "launch_lock_identity": {
+        "device": 2050,
+        "inode": 17082971,
+        "uid": 1000
+      },
+      "old_start_helper_sha256": "b4a01e3fb1f7f24b174948d804dab7857e339900d36f29436e1023750166c2ec",
+      "original_request_must_not_be_replayed": true,
+      "request_digest": "6106ab060d675d627982f86af5e1d55ce40c5417ccac3043f3d1b1ebe5cbaef7",
+      "retirement_observed_unix_ms": 1797520314995,
+      "retirement_publication_confirmed": true,
+      "reused_retirement": false,
+      "schema": "hepta.process-retire-unobserved-result.v1",
+      "state": "retired_unobserved",
+      "unit": "hepta-runtime-job-1a28488faff-774e-2509"
+    },
+    "historical_execution_outcome": "unknown",
+    "job_id": "1a28488faff-774e-2509",
+    "matches": [],
+    "observed_processes": 1093,
+    "old_request_replayed": false,
+    "original_output_exists": false,
+    "other_user_processes": 742,
+    "permission_denied": [],
+    "request_digest": "6106ab060d675d627982f86af5e1d55ce40c5417ccac3043f3d1b1ebe5cbaef7",
+    "same_user_processes": 351,
+    "scan_races": [],
+    "schema": "heptatorch.original2509.quiescence.v1",
+    "status": "PASS_FUTURE_FENCED_AND_CURRENTLY_QUIESCENT",
+    "uid": 1000,
+    "unit_after": {
+      "argv": [
+        "/usr/bin/systemctl",
+        "--user",
+        "show",
+        "hepta-runtime-job-1a28488faff-774e-2509",
+        "--property=LoadState,ActiveState,SubState,MainPID"
+      ],
+      "properties": {
+        "ActiveState": "inactive",
+        "LoadState": "not-found",
+        "MainPID": "0",
+        "SubState": "dead"
+      },
+      "returncode": 0,
+      "stderr": "",
+      "stdout": "MainPID=0\nLoadState=not-found\nActiveState=inactive\nSubState=dead\n"
+    },
+    "unit_before": {
+      "argv": [
+        "/usr/bin/systemctl",
+        "--user",
+        "show",
+        "hepta-runtime-job-1a28488faff-774e-2509",
+        "--property=LoadState,ActiveState,SubState,MainPID"
+      ],
+      "properties": {
+        "ActiveState": "inactive",
+        "LoadState": "not-found",
+        "MainPID": "0",
+        "SubState": "dead"
+      },
+      "returncode": 0,
+      "stderr": "",
+      "stdout": "MainPID=0\nLoadState=not-found\nActiveState=inactive\nSubState=dead\n"
+    }
+  },
+  "old_controller": {
+    "bytes": 5018,
+    "sha256": "90531fc7d32ab835d2b60c62cd724d9025e4a2c0f346bf9473ec5491d5b5da30",
+    "blob": "bc716080e42f471a051d045490242469cdd366a8"
+  },
+  "new_controller": {
+    "bytes": 5597,
+    "sha256": "dc30bbf328800dfe76097f2eaec140b27e41a8d146627bf4b34669d42352005e",
+    "blob": "f42276f60d6a8ccadd4d4a11219fc6de5593cdfb"
+  },
+  "old_packet": {
+    "bytes": 232503,
+    "sha256": "2096c019aaf033a96befe70bc9501aa1320f68899c572ad2872992ba5c78a154",
+    "blob": "667fa302985f912b9a9507dc0731d7a96d75450f"
+  },
+  "new_packet": {
+    "bytes": 232503,
+    "sha256": "3aa51ce4d8724becda03f73a0f7953f4daa42127bea2625f7c3bdd6ac9e3f828",
+    "blob": "e997f4a42d1f201762b777493253698855515709"
+  },
+  "changes": [
+    {
+      "before": "ROOT=Path(\"/data/heptatorch-root-layout2970-unary216-v1\")",
+      "after": "ROOT=Path(\"/data/heptatorch-root-layout2970-unary216-v2\")"
+    },
+    {
+      "before": "dict(bytes=232503,sha256=\"2096c019aaf033a96befe70bc9501aa1320f68899c572ad2872992ba5c78a154\")",
+      "after": "dict(bytes=232503,sha256=\"3aa51ce4d8724becda03f73a0f7953f4daa42127bea2625f7c3bdd6ac9e3f828\")"
+    },
+    {
+      "before": "payload=json.loads(raw);assert len(payload[\"observer\"])==21 and len(payload[\"auxiliary\"])==7",
+      "after": "quiescence=read(Path(\"/data/heptatorch-root-layout2970-2509-quiescence-v1/report.json\"));assert pin(quiescence)==dict(bytes=2706,sha256=\"356c69a14e2779df39125d224fa07a56c47112e70e02393fc97b78b0519fe110\")\nquiescence=json.loads(quiescence);assert quiescence[\"status\"]==\"PASS_FUTURE_FENCED_AND_CURRENTLY_QUIESCENT\" and quiescence[\"formal_fence\"][\"future_original_launch_fenced\"] is True and quiescence[\"formal_fence\"][\"retirement_publication_confirmed\"] is True and quiescence[\"matches\"]==[] and quiescence[\"permission_denied\"]==[] and quiescence[\"original_output_exists\"] is False\npayload=json.loads(raw);assert len(payload[\"observer\"])==21 and len(payload[\"auxiliary\"])==7"
+    }
+  ],
+  "whole_controller_inverse": true,
+  "all_21_native_observer_files_byte_identical": true,
+  "old_request_replayed": false,
+  "historical_execution_outcome": "unknown",
+  "numerical_qualification_transferred": false
+}
