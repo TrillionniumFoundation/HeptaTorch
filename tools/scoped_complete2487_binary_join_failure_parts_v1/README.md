@@ -35,3 +35,11 @@ The implementation is a complete reversible derivation of the published auxiliar
 The two workflow jobs retain the original twelve steps, action commit pins, 30-minute supervision, maximum parallelism8, complete always-on upload and one retry. Only upload/retry are allowed to continue on error. A failed preparation cannot emit a matrix.
 
 All author validation here is whole-source identity, inverse and interface review in hosted JavaScript. No Python, native compiler, runtime, actual archive download, or Torch execution occurred during authoring. Only the receiving CI can produce the actual transport receipt. The old join remains failed and general PyTorch compatibility remains HOLD.
+
+## Complete derived diagnostic before the payload budget
+
+Actual receiving run `50135259408`, job `154592957450`, read the entire original ZIP/TAR and all selected files, then correctly refused the unchanged 192 MiB payload ceiling. Its complete census contains 32 original files totaling 735,486,145 bytes. The two original final reports are each about 310 MB. Every original file and the failed preparation remain intact; no member or budget is reduced to obtain a successful status.
+
+The receiver now rereads its entire saved `complete-original-binary-join-diagnostics.json`, checks that its parsed object equals every computed observation, and rechecks all complete live sources before emitting that whole derived report through the unchanged pinned `binary_chunks` function. Emission occurs before the full selected-file census and its existing budget gate. The distinct chunk scope is `complete-original-binary-join-diagnostics-before-packing`.
+
+The prior actual stdout bound that derived report to 49,790 bytes and SHA-256 `e7ae4ed2a61435d7647ffafe8392aa7548558e58264921e76dca43330bd5c230`. This output enables review of the full recorded parent build digest and every admission observation. Receiving this derived report does not claim that the 735,486,145 original selected bytes have been exported, that preparation succeeded, or that the original join passed. The preparation can still fail the same fixed 192 MiB bound after retaining and emitting the complete diagnostic. Full original report transport remains a separate open receiving task.

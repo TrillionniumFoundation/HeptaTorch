@@ -688,6 +688,12 @@ def prepare_payloads(args,contract,helper,retained,output,zip_path):
         archived_source_executed=False,native_or_Torch_executed=False,
         original_failure_reclassified=False))
     save(output/"complete-original-binary-join-diagnostics.json",actual)
+    diagnostic_raw=read_source(output/"complete-original-binary-join-diagnostics.json")[0]
+    need(parse_json(diagnostic_raw)==actual,"complete saved diagnostic equals all actual original field observations")
+    source_recheck(retained,output)
+    for record in helper.binary_chunks("complete-original-binary-join-diagnostics.json",diagnostic_raw,
+                                      "complete-original-binary-join-diagnostics-before-packing"):
+        print(json.dumps(record,sort_keys=True,separators=(",",":")),flush=True)
     print(json.dumps(dict(schema="heptatorch.guarded2487.original-join-diagnostic-observation-summary.v1",
         original_run=contract["source_run"],original_job=contract["source_job"],
         complete_diagnostic_report=identity(read_source(output/"complete-original-binary-join-diagnostics.json")[0]),
