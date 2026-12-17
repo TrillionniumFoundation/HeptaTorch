@@ -1,0 +1,36 @@
+{
+  "audit_recorded": true,
+  "job": {
+    "args": [
+      "-I",
+      "-S",
+      "-B",
+      "-c",
+      "import hashlib,importlib.util,json,os,stat,sys\nfrom pathlib import Path\nos.umask(0o022)\nS=Path('/data/heptatorch-native-gap-r5-held58-source-r129-v1/reference')\nR=Path('/data/heptatorch-native-gap-r5-held58-fixed8-actual-r129-v2-after-fenced381d')\nENV=Path('/data/heptatorch-fixed215-r33-gh-transport-v4/environment-v1/environment.json')\ndef pin(b):return dict(bytes=len(b),sha256=hashlib.sha256(b).hexdigest())\ndef read(p):\n a=p.lstat();assert stat.S_ISREG(a.st_mode) and a.st_nlink==1 and not p.is_symlink()\n b=p.read_bytes();z=p.lstat();assert all(getattr(a,k)==getattr(z,k) for k in ('st_dev','st_ino','st_size','st_mode','st_mtime_ns','st_ctime_ns'));return b\ndef save(p,v):p.write_text(json.dumps(v,sort_keys=True,indent=2)+'\\n')\nindex_raw=read(S/'source-index.json')\nassert pin(index_raw)==dict(bytes=2138,sha256='7ae5b10dfa541b76f2cdba825086e1246901669e364672e62bcf89bf0a5eedc2')\nindex=json.loads(index_raw)\nassert {p.name for p in S.iterdir()}==set(index['files'])|{'source-index.json'}\nfor n,w in index['files'].items():assert pin(read(S/n))==w\nenvironment_raw=read(ENV)\nassert pin(environment_raw)==dict(bytes=1744,sha256='0bcabca9503c2122877412a2fc07b60d0c0c575e700dd0a715a8b702e4318cc0')\nenvironment=json.loads(environment_raw)\nsupervisor=Path(environment['root']).parent/'fixed_torch_ci_v2/basis-process.py'\nassert pin(read(supervisor))==dict(bytes=9586,sha256='36e3432deac48085ba0586c85547cee8432d1533c5915238db2439b43dbca523')\nspec=importlib.util.spec_from_file_location('ng5_held58_fixed8_unchanged_supervisor',supervisor);M=importlib.util.module_from_spec(spec);spec.loader.exec_module(M)\nassert not R.exists();R.mkdir()\nD=R/'process';D.mkdir()\nargv=[sys.executable,'-I','-S','-B',str(S/'run.py'),'--environment',str(ENV),'--environment-sha256',pin(environment_raw)['sha256'],'--source-manifest-sha256',pin(index_raw)['sha256'],'--output',str(R/'actual')]\nsave(R/'request.json',dict(argv=argv,cwd=str(S),timeout_seconds=2400,new_source_commit='00172f2ae66273a465181d5d9ab91fbb16cfe933',source_index=pin(index_raw),scope='held-direct-matmul58-eight-independent-cases'))\nreceipt=M.execute(argv,D,2400,cwd=S,mirror_stderr=False)\nsave(R/'terminal.json',receipt)\nassert receipt['stdout_EOF'] and receipt['stderr_EOF'] and not receipt.get('timed_out') and not receipt.get('running_descendants_after_cleanup')\nassert receipt['exit_code']==0 and receipt['stderr_bytes']==0\nactual=json.loads(read(R/'actual/report.json'))\nassert actual['status']=='PASS_COMPLETE_FIXED_TORCH8_HELD58_CASES_AND_FULL_CUSTODY' and actual['cases']==8 and actual['entire_before_after_custody_equal'] and actual['lock_released_before_join']\nref=read(R/'actual/actual-provenance/native-reference.json')\nsuite=read(R/'actual/actual-provenance/rankn-held-partial58-fixed8-report.json')\neleven=read(R/'actual/actual-provenance/report.json')\nassert json.loads(ref)['status']=='PASS' and len(json.loads(ref)['rows'])==8\nsummary=dict(schema='heptatorch.rankn-held-partial58-fixed8.actual-complete-reference.v1',status=actual['status'],cases=actual['cases'],reference=pin(ref),suite=pin(suite),eleven=pin(eleven),source_index=pin(index_raw),coordinator_report=pin(read(R/'actual/report.json')),terminal=receipt,private_files=actual['private_files'],official_members=actual['official_members'],entire_before_after_custody_equal=True,native_compared=False,full_pytorch_rewrite_complete=False)\nsave(R/'summary.json',summary)\nprint(json.dumps(summary,sort_keys=True),flush=True)\n"
+    ],
+    "created_unix_ms": 1797551319982,
+    "cwd": "/data",
+    "env_keys": [],
+    "executable": "/usr/bin/python3",
+    "execution_mode": "operator",
+    "host": "desktop",
+    "id": "1a286686bae-774e-3835",
+    "idempotency_key": "heptatorch-native-gap-r5-held58-fixed8-actual-r129-v2-after-fenced381d",
+    "launch_error": null,
+    "launch_state": "launched",
+    "remote_job_dir": "/home/qian-qi/.local/state/hepta-runtime-mac-worker/jobs/1a286686bae-774e-3835",
+    "request_digest": "4fe4aaa52aae5d9993df17892c23c2b2c426b0fdb6642b98f0f1fabce336469c",
+    "request_fingerprint": 5756913850048732000,
+    "ssh_target": "desktop-ts",
+    "system_jobctl": false,
+    "unit": "hepta-runtime-job-1a286686bae-774e-3835"
+  },
+  "launch": {
+    "backend": "systemd",
+    "launcher_pid": null,
+    "ok": true,
+    "unit": "hepta-runtime-job-1a286686bae-774e-3835"
+  },
+  "local_record_pending": false,
+  "reused": false
+}

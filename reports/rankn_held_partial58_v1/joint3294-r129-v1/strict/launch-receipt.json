@@ -1,0 +1,36 @@
+{
+  "audit_recorded": true,
+  "job": {
+    "args": [
+      "-I",
+      "-S",
+      "-B",
+      "-c",
+      "import ast,hashlib,importlib.util,json,os,stat,sys\nfrom pathlib import Path\nos.umask(0o022)\ndata=json.loads(sys.stdin.read())\nR=Path('/data/heptatorch-native-gap-r5-joint3294-held58-strict-r129-v1');R.mkdir(exist_ok=False)\ndef need(v,m):\n if not v:raise ValueError(m)\ndef pin(b):return dict(bytes=len(b),sha256=hashlib.sha256(b).hexdigest())\ndef read(p):\n a=p.lstat();need(stat.S_ISREG(a.st_mode) and a.st_nlink==1 and not p.is_symlink(),'ordinary complete input')\n b=p.read_bytes();z=p.lstat();need(all(getattr(a,k)==getattr(z,k) for k in ('st_dev','st_ino','st_mode','st_size','st_mtime_ns','st_ctime_ns')),'whole stable input');return b\ndef save(p,v):p.write_text(json.dumps(v,sort_keys=True,indent=2)+'\\n')\ntext=data['basis']\nfor before,after,count in data['edits']:\n need(text.count(before)==count,'exact whole source edit count');text=text.replace(before,after)\nneed(text==data['compare'],'whole comparator derivation')\nfor before,after,count in reversed(data['edits']):\n need(text.count(after)==count,'exact whole inverse count');text=text.replace(after,before)\nneed(text==data['basis'],'all original comparator bytes recovered')\nast.parse(data['compare'])\nsource={}\nfor name,raw in [('basis-compare.py',data['basis']),('compare.py',data['compare']),('source-inverse.json',json.dumps(data['edits'],sort_keys=True,indent=2)+'\\n')]:\n (R/name).write_text(raw);source[name]=pin(read(R/name))\nsave(R/'source-index.json',source)\nprocess=Path('/data/heptatorch-native-gap-r5-suffix3238-r126-v2/source/tests/rankn_nonleaf_f64_probe_v1/observer-basis/process.py')\nneed(pin(read(process))==dict(bytes=9586,sha256='36e3432deac48085ba0586c85547cee8432d1533c5915238db2439b43dbca523'),'complete unchanged supervisor')\nsp=importlib.util.spec_from_file_location('joint3294_held58_strict_original_process',process);M=importlib.util.module_from_spec(sp);sp.loader.exec_module(M)\nD=R/'process';D.mkdir()\nargv=[sys.executable,'-I','-S','-B',str(R/'compare.py'),\n '--native','/data/heptatorch-native-gap-r5-joint3294-held58-r129-v1',\n '--reference','/data/heptatorch-native-gap-r5-held58-fixed8-actual-r129-v2-after-fenced381d',\n '--reference-source','/data/heptatorch-native-gap-r5-held58-source-r129-v1/reference',\n '--output',str(R/'joined'),'--source-sha256','3b2556395ae1c4d8c032ad79805ade8920a5815e5d909fe5eac31af8444805a3',\n '--native-sha256','a7ed4f19fc6de47c29b01635f1d54ee5e27248c4a2f681be0798f94520dbe584',\n '--reference-sha256','dbfad0df4f2ef8c54815ff482d46bc2ceea721274cc475f1d579bea6e489dee7',\n '--functions','3294','--build-label','/data/heptatorch-root-integrated3294-r129-v1']\nsave(D/'request.json',dict(argv=argv,cwd=str(R),timeout_seconds=900))\nt=M.execute(argv,D,900,cwd=R,mirror_stderr=False);save(D/'terminal.json',t)\nneed(t['exit_code'] in (0,1) and t['stderr_bytes']==0 and t['stdout_EOF'] and t['stderr_EOF'] and not t['running_descendants_after_cleanup'] and not t.get('timed_out'),'actual complete strict comparison process')\nraw=read(R/'joined/report.json');report=json.loads(raw)\nneed(t['exit_code']==int(bool(report['differences'])) and report['cases_observed']==8 and report['completed_cases']==8 and not report['functionality_incomplete'],'all eight complete native observations and all actual differences retained')\nfor i,at in enumerate(range(0,len(raw),60000)):(R/'joined'/('report-'+str(i)+'.txt')).write_bytes(raw[at:at+60000])\nsummary={k:report[k] for k in ('status','cases_observed','completed_cases','tensor_snapshots','field_comparisons','absent_gradients','differences','numerically_qualified_cases','functionality_incomplete','functions','source_sha256','native_sha256','reference_sha256','rows')}\nsummary.update(schema='heptatorch.joint3294.held58.actual-complete-strict-findings.v1',report=pin(raw),complete_inputs=len(report['inputs']),source=source,source_index=pin(read(R/'source-index.json')),terminal=t,full_pytorch_rewrite_complete=False)\nsave(R/'summary.json',summary)\nfor name,wanted in source.items():need(pin(read(R/name))==wanted,'whole comparator source unchanged')\nprint(json.dumps(summary,sort_keys=True),flush=True)\nraise SystemExit(int(bool(report['differences'])))\n"
+    ],
+    "created_unix_ms": 1797551501559,
+    "cwd": "/data",
+    "env_keys": [],
+    "executable": "/usr/bin/python3",
+    "execution_mode": "operator",
+    "host": "desktop",
+    "id": "1a2866b30f7-774e-386c",
+    "idempotency_key": "heptatorch-native-gap-r5-joint3294-held58-fixed8-strict-r129-v1",
+    "launch_error": null,
+    "launch_state": "launched",
+    "remote_job_dir": "/home/qian-qi/.local/state/hepta-runtime-mac-worker/jobs/1a2866b30f7-774e-386c",
+    "request_digest": "1ce571551653083e6c23c170d28434803c03f641379d1bf22a06a9f0d7576dee",
+    "request_fingerprint": 2082195012989421600,
+    "ssh_target": "desktop-ts",
+    "system_jobctl": false,
+    "unit": "hepta-runtime-job-1a2866b30f7-774e-386c"
+  },
+  "launch": {
+    "backend": "systemd",
+    "launcher_pid": null,
+    "ok": true,
+    "unit": "hepta-runtime-job-1a2866b30f7-774e-386c"
+  },
+  "local_record_pending": false,
+  "reused": false
+}

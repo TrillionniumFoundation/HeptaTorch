@@ -1,0 +1,26 @@
+[
+  [
+    "    need(Path(a.build_label).name == a.build_label and a.build_label not in (\".\", \"..\"), \"one explicit native build directory name\")\n    B = N / a.build_label",
+    "    B = Path(a.build_label)\n    need(B == Path(\"/data/heptatorch-root-integrated3294-r129-v1\") and B.is_absolute(),\n         \"exact independent original joint3294 cold-build directory\")"
+  ],
+  [
+    "ns = obj(N / \"retained16-summary.json\")",
+    "ns = obj(N / \"actual-observation-summary.json\")"
+  ],
+  [
+    "ns[\"cold_report\"] == pin(get(B / \"report.json\"))",
+    "dict(bytes=86365, sha256=\"8f5f7bee0b81d3ae792b70016db596e35e1d109c7d5efc886cf32831382ad043\") == pin(get(B / \"report.json\"))"
+  ],
+  [
+    "    for label in (\"cold_process\", \"actual_process\"):\n        t = ns[label]\n        need(t[\"exit_code\"] == 0 and t[\"stdout_EOF\"] and t[\"stderr_EOF\"]\n             and t[\"stderr_bytes\"] == 0 and not t[\"running_descendants_after_cleanup\"]\n             and not t.get(\"timed_out\"), \"complete original native terminal \" + label)\n",
+    "    t = ns[\"actual_process\"]\n    need(t == obj(N / \"native-process/terminal.json\") and\n         t[\"exit_code\"] == 0 and t[\"stdout_EOF\"] and t[\"stderr_EOF\"] and\n         t[\"stderr_bytes\"] == 0 and not t[\"running_descendants_after_cleanup\"] and\n         not t.get(\"timed_out\"), \"complete original native observation terminal\")\n    for channel in (\"stdout\", \"stderr\"):\n        need(pin(get(N / \"native-process\" / (\"runner.\" + channel))) ==\n             dict(bytes=t[channel + \"_bytes\"], sha256=t[channel + \"_sha256\"]),\n             \"whole original outer native observation stream\")\n    phases = (\"compose\", \"partition\", \"native-first\", \"native-second\")\n    need([r[\"phase\"] for r in cs[\"processes\"]] == list(phases),\n         \"every original separate cold-build phase in order\")\n    for phase, evidence in zip(phases, cs[\"processes\"], strict=True):\n        directory = B / \"processes\" / phase\n        terminal = obj(directory / \"terminal.json\")\n        need(terminal == evidence[\"terminal\"] and terminal[\"exit_code\"] == 0 and\n             terminal[\"stdout_EOF\"] and terminal[\"stderr_EOF\"] and terminal[\"stderr_bytes\"] == 0 and\n             not terminal[\"running_descendants_after_cleanup\"] and not terminal.get(\"timed_out\"),\n             \"whole original cold-build terminal \" + phase)\n        for channel in (\"stdout\", \"stderr\"):\n            need(pin(get(directory / (\"runner.\" + channel))) ==\n                 dict(bytes=terminal[channel + \"_bytes\"], sha256=terminal[channel + \"_sha256\"]),\n                 \"whole original cold-build stream \" + phase + \"/\" + channel)\n    need(cs[\"status\"] == \"PASS_COMPLETE_PAIRED_COLD_BUILD_ONLY\" and\n         cs[\"source_admission\"] == pin(get(B / \"composed/report.json\")) ==\n         dict(bytes=6300, sha256=\"ad629110112eae6c4e19c150a9dff483e8c760c29b4c8d51d5addefc68add5d8\"),\n         \"exact complete source admission and actual paired build report\")\n    source_index = obj(N / \"source-index.json\")\n    need(source_index == obs[\"inputs\"] and pin(get(N / \"source-index.json\")) == ns[\"source_index\"],\n         \"whole frozen native observer inventory\")\n    for name, wanted in source_index.items():\n        need(pin(get(N / \"source/tests/rankn_nonleaf_f64_probe_v1\" / name)) == wanted,\n             \"whole frozen native observer source \" + name)\n    need(cs[\"builds\"][\"native-first\"][\"products\"] == cs[\"builds\"][\"native-second\"][\"products\"] and\n         all(cs[\"builds\"][label][\"units\"] == 63 and len(cs[\"builds\"][label][\"products\"]) == 196\n             for label in (\"native-first\", \"native-second\")),\n         \"every independently built product inventory and complete 63 units\")\n    for label in (\"native-first\", \"native-second\"):\n        need(pin(get(B / label / \"build.json\")) == cs[\"builds\"][label][\"build\"],\n             \"entire separate build metadata identity\")\n        for name, wanted in cs[\"builds\"][label][\"products\"].items():\n            relative = Path(name)\n            need(not relative.is_absolute() and \"..\" not in relative.parts, \"ordinary product path\")\n            product = B / label / relative\n            need(pin(get(product)) == {k:wanted[k] for k in (\"bytes\", \"sha256\")} and\n                 stat.S_IMODE(product.lstat().st_mode) == wanted[\"mode\"],\n                 \"each complete original build product \" + label + \"/\" + name)\n"
+  ],
+  [
+    "cs[\"native_sha256\"] == a.native_sha256",
+    "cs[\"native\"][\"sha256\"] == a.native_sha256"
+  ],
+  [
+    "full_pytorch_rewrite_complete=False)",
+    "joint3294_independent_original_execution=True, frozen3268_qualification_transferred=False,\n        full_pytorch_rewrite_complete=False)"
+  ]
+]
