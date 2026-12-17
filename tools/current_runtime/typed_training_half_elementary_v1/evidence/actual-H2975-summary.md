@@ -1,0 +1,7 @@
+# Actual combined2975 execution
+
+The complete cold build produced 56 fresh native units in 71.799511619 seconds. Its source is 9,697,002 bytes with SHA256 7b3ba582690c50f446621e1a20852ad20011735a10994d7e26934e06733ad674. The actual ELF is 11,124,736 bytes with SHA256 d01d2a34a0d0b670574719a221aed7e47502904b9676d00c4e5a191a4fb53278. The original source, compiler, linker, stack/ABI, fresh-object and resource checks remain intact. The inner complete build process returned exit 0, both EOFs and empty stderr; retained controls report no running descendants or cleanup errors. Transport reads of the outer durable job status timed out, so this publication uses the actual complete inner process/build records and does not fabricate an outer authoritative terminal.
+
+All twelve original leaf diagnostics completed against the exact fresh H reference. F32 and F64 each have zero observed gaps in these scalar/vector/holes cases. F16 and BF16 together have 22: 18 scalar-multiplication graph refusals and four initial computed-gradient Version mismatches (actual 1, expected 0) in the scalar/vector saved-square backward paths. The full 392,002-byte result preserves all original cases, comparisons and Owner observations. Whole runtime qualification remains open.
+
+The separate 2986 scalar-graph implementation and 2990 computed-gradient Version transition address these observations and must earn their own native results.
