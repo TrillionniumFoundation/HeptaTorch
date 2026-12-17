@@ -1,0 +1,11 @@
+# Original Half47 and all239 controls with eight exact alias/view successors
+
+This source version keeps the original 26 numerical groups, 16 boundary cases, one ordered239-request entry group, and four allocation/recovery controls. It keeps the complete original7497-byte entry code object and all90 earlier arithmetic/sqrt dispatch predicates. Exactly four detach/data and four as_strided111 slots gain new success checks. Both original opcode69 slots remain refusals.
+
+Every new slot compares all actual public Tensor fields and every logical/complete four-byte Storage against the real fixedTorch eight-reference report. It checks the native Tensor/Storage/base/Version relationships, full84-word Owner predicates, source preservation, temporary-result release,and original5056-byte RNG. The shared239 inputs are never modified by the added independent lifetime recipes. Those real mutation/source-first-release observations remain in the separately admitted eight-reference gate.
+
+The new native stage first executes the unchanged original eight-reference reader as an isolated process, then reads all its bound inputs and current17467/12567 custody. The final original47 pure reader independently reruns that same unchanged reference reader inside its earliest no-process/Torch audit. The current source derives three v4 files with full forward/reverse checks,retains all13 v4 source files,and executes the complete original v4 verifier at its actual physical root. The already proven strict lowrank Owner source26 is separately bound; the complete old generic core and ordinary roles remain unchanged.
+
+The historical reference2885/source800/full20 contracts remain distinct from the new physical fixedTorch environment. No old native PASS is transferred. Source verification alone does not qualify original47 or239. Every prior v1/v2/v4/v5/transport failure remains preserved. This gate does not claim a full process heap census,default parent/registry promotion,or full PyTorch coverage.
+
+The actual -I -S -B CLI requires the original run.py path arguments plus --source-manifest-sha256,--alias-reference-execution,--alias-reference-supervisor-sha256,--environment,and --environment-sha256. The native and pure9586 calls use their exact fixed signatures; signature.bind runs before each real process.
