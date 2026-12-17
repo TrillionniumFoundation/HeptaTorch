@@ -17,6 +17,8 @@ BASE = ROOT / "tools/current_runtime/public_dtype_sysv_v1/build.py"
 BASE_SHA = "c439f8354c0c2f94f2b3d32d0f7d8590ca5047c5ee5806db47861840c8adf19f"
 PARENT_READER = ROOT / "tests/layout_memory_format_qualification_v1/readback.py"
 PARENT_SHA = "4f8025c35f3e57f182af0cc636816d384ca03cc3123166fde7d4116a133774ce"
+FRESH_PARENT = HERE / "parent_readback.py"
+FRESH_PARENT_SHA = "338b790034c41823c1e5fae4f8318f6ff2ce595cafda8e60ece6a069f289cb4a"
 PARENT_ARGUMENTS = ("upstream", "first", "second", "shared", "reference",
                     "native_reference", "property_reference", "object_reference", "layout_reference")
 
@@ -54,14 +56,14 @@ def load(path, inputs, name, pin=None):
     return value
 
 
-def parent(args, output, inputs):
-    reader = load(PARENT_READER, inputs, "layout_object_complete_original_native_reader",
-                  dict(sha256=PARENT_SHA))
+def parent(args, output, inputs, phase):
+    reader = load(FRESH_PARENT, inputs, "layout_object_fresh_complete_original_native_reader",
+                  dict(sha256=FRESH_PARENT_SHA))
     values = {name: Path(getattr(args, name)).resolve(strict=True) for name in PARENT_ARGUMENTS}
     values.update(application=Path(args.native_production).resolve(strict=True), output=Path(output).absolute())
     stdout = io.StringIO()
     with contextlib.redirect_stdout(stdout):
-        result = reader.qualify(SimpleNamespace(**values))
+        result, fresh_receipts = reader.qualify(SimpleNamespace(**values), phase, inputs)
     need(result["schema"] == "heptatorch.layout-memory-format.qualification.v1"
          and result["status"] == "PASS_COMPLETE_LAYOUT_MEMORY_FORMAT_TWO_COLD_NATIVE_WITH_ORIGINAL_DTYPE_OBJECT_LIFETIMES_READBACK"
          and result["actual_foreign_scalar_calls"] == 857056
@@ -78,7 +80,34 @@ def parent(args, output, inputs):
     need(same(inputs.json(output), result), "whole original native final readback retained at its fresh output")
     return result, dict(source=dict(path=str(PARENT_READER), **identity(inputs.read(PARENT_READER))),
         complete_stdout=stdout.getvalue(), output=dict(path=str(output), **identity(inputs.read(output))),
-        retained_native_executed=False)
+        retained_native_executed=False,
+        adapter=dict(path=str(FRESH_PARENT), **identity(inputs.read(FRESH_PARENT))),
+        complete_fresh_parent_receipts=fresh_receipts)
+
+
+def parent_equal(left, left_receipt, right, right_receipt, inputs):
+    adapter = load(FRESH_PARENT, inputs, "layout_object_compare_complete_parent_receipts",
+                   dict(sha256=FRESH_PARENT_SHA))
+    for result, receipt in ((left, left_receipt), (right, right_receipt)):
+        need(set(receipt) == {"source", "complete_stdout", "output", "retained_native_executed",
+                             "adapter", "complete_fresh_parent_receipts"}
+             and receipt["source"] == dict(path=str(PARENT_READER),
+                 **identity(inputs.read(PARENT_READER, dict(sha256=PARENT_SHA))))
+             and receipt["adapter"] == dict(path=str(FRESH_PARENT),
+                 **identity(inputs.read(FRESH_PARENT, dict(sha256=FRESH_PARENT_SHA))))
+             and receipt["retained_native_executed"] is False,
+             "the entire saved parent receipt binds both complete current physical sources")
+        output = Path(receipt["output"]["path"]).resolve(strict=True)
+        raw = inputs.read(output)
+        need(receipt["output"] == dict(path=str(output), **identity(raw))
+             and same(json.loads(raw), result)
+             and receipt["complete_fresh_parent_receipts"]["output"] == str(output),
+             "every independent original parent verdict is still present with its full exact bytes")
+        lines = [json.loads(line) for line in receipt["complete_stdout"].splitlines() if line]
+        need(lines and lines[-1]["status"] == result["status"],
+             "each complete source-bound original gate retained its real final stdout record")
+    return adapter.equal(left, left_receipt["complete_fresh_parent_receipts"],
+                         right, right_receipt["complete_fresh_parent_receipts"], inputs)
 
 
 def modules(inputs):
@@ -164,7 +193,7 @@ def produce(args):
         report["inputs"] = dict(inputs.rows)
         builder.dump(output / "report.json", report)
     try:
-        original_before, original_receipt = parent(args, output / "native-parent-before.json", inputs)
+        original_before, original_receipt = parent(args, output / "native-parent-before.json", inputs, "before")
         report["complete_parent_before"] = original_before
         report["complete_parent_before_receipt"] = original_receipt
         production = inspect_colds(args, inputs, original_before)
@@ -218,8 +247,9 @@ def produce(args):
              inputs.read(right["object_adapter"]["binary"]["path"])
              and left["object_adapter"]["profile"] == right["object_adapter"]["profile"],
              "both independently compiled host object transports agree in full")
-        original_after, after_receipt = parent(args, output / "native-parent-after.json", inputs)
-        need(same(original_after, original_before), "all original native/source/reference/lifetime gates remain identical after new object execution")
+        original_after, after_receipt = parent(args, output / "native-parent-after.json", inputs, "after")
+        need(parent_equal(original_before, original_receipt, original_after, after_receipt, inputs),
+             "all original native/source/reference/lifetime gates remain identical after new object execution")
         after, after_actual, after_packed, after_population, after_old_words, after_serialization = references(args, inputs, active)
         need(same(before, after) and same(actual, after_actual) and packed == after_packed
              and same(population, after_population) and old_words == after_old_words
@@ -276,8 +306,18 @@ def verify(args):
              {name: str(Path(getattr(args, name)).resolve(strict=True)) for name in PARENT_ARGUMENTS}
          and same(report["source_preflight"], checked) and same(report["complete_source_after"], checked),
          "the complete saved producer and all actual original inputs/source gates")
-    original, original_receipt = parent(args, output.parent / (output.stem+"-native-parent.json"), inputs)
-    need(same(original, report["complete_parent_before"]) and same(original, report["complete_parent_after"]),
+    original, original_receipt = parent(args, output.parent / (output.stem+"-native-parent.json"), inputs, "final")
+    need(report["complete_parent_before_receipt"]["output"]["path"] ==
+             str(application / "native-parent-before.json")
+         and report["complete_parent_after_receipt"]["output"]["path"] ==
+             str(application / "native-parent-after.json")
+         and report["complete_parent_before_receipt"]["complete_fresh_parent_receipts"]["phase"] == "before"
+         and report["complete_parent_after_receipt"]["complete_fresh_parent_receipts"]["phase"] == "after",
+         "both archived complete gates retain their distinct exact producer phases and paths")
+    need(parent_equal(report["complete_parent_before"], report["complete_parent_before_receipt"],
+                      original, original_receipt, inputs)
+         and parent_equal(report["complete_parent_after"], report["complete_parent_after_receipt"],
+                          original, original_receipt, inputs),
          "every original shared/dtype/native/reference gate is requalified in full during pure final readback")
     production = inspect_colds(args, inputs, original)
     active = modules(inputs)

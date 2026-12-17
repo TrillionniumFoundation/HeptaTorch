@@ -31,8 +31,8 @@ PINS = {
     "sha256": "024eff7f037e9da94cd29994658241637ed4b990d0563a192aeebea384314b9c"
   },
   "tools/public_layout_memory_format_v1/source-edits.json": {
-    "bytes": 346055,
-    "sha256": "d2a68ff645c5e8ff2c90b1d280f48e7a017b6a6e02ce5c2bd8dea81caf43bea9"
+    "bytes": 346606,
+    "sha256": "d1fd5bfc492783ffea8318c3e0888235ab1dc50d8374d2d33a7bab1720cdb2e9"
   },
   "tests/public_layout_memory_format_v1/host_adapter.py": {
     "bytes": 8153,
@@ -71,8 +71,8 @@ PINS = {
     "sha256": "4013b66b4cb5d7b7e0a44d29aa50229db00bb2da8e4dd562fbdf1f866a45e956"
   },
   "tests/public_layout_memory_format_v1/run.py": {
-    "bytes": 23154,
-    "sha256": "b401c7575e13927fbe8f70bfe53801cf6bfc15ff55917a158cea8e8c66368cd2"
+    "bytes": 26097,
+    "sha256": "f956a40e609e63082cc3e7b0e9cd95b6f03926d2d3f176094d323a728613ef02"
   },
   "tests/layout_memory_format_qualification_v1/check.py": {
     "bytes": 20086,
@@ -95,8 +95,20 @@ PINS = {
     "sha256": "318e8ede80acd4f0b21f59363df354d283b464d917c4032c70bb5eb036bf74e4"
   },
   "tools/public_layout_memory_format_v1/README.md": {
-    "bytes": 8107,
-    "sha256": "c9a12527e84049d01b344be5902f28e70ff0ce3f4adaab75c030f0e8394143f7"
+    "bytes": 10241,
+    "sha256": "b0fef2d92f96cf22a84dc3a98e62bd86427b08e5f1ff4a8c2218bd7227f3da3e"
+  },
+  "tests/public_layout_memory_format_v1/parent_readback.py": {
+    "bytes": 20734,
+    "sha256": "338b790034c41823c1e5fae4f8318f6ff2ce595cafda8e60ece6a069f289cb4a"
+  },
+  "tests/public_layout_memory_format_v1/parent-source-edits.json": {
+    "bytes": 105459,
+    "sha256": "9992e8e3bc6a29eabed2e25f84005254a9ec87fad73c86cf527a5b781faa3642"
+  },
+  "tests/public_layout_memory_format_v1/fresh-parent-driver-edits.json": {
+    "bytes": 31285,
+    "sha256": "c1dd05a255523b23d9758f9aa0246ea8d9bf57bb2dd260f7a2ef2b756764f0d9"
   }
 }
 
@@ -355,6 +367,37 @@ def check(upstream):
             current = serialization if path.endswith("/serialization.py") else load(ROOT / path, "public_layout_source_"+Path(path).stem)
             loaded[Path(path).stem] = current
             censuses[path] = live_census(ROOT / path, raw, current, serialization)
+    fresh_parent = loaded["parent_readback"].source_check()
+    need(fresh_parent["full_original_files"] == 3 and fresh_parent["full_receiving_sources"] == 9
+         and fresh_parent["literal_edits"] == 18
+         and fresh_parent["unchanged_helpers_per_source"] == dict(scalar=8, shared=8, layout=7)
+         and fresh_parent["original_reference_guard_unchanged"] is True
+         and fresh_parent["parent_gate_executed"] is False and fresh_parent["Torch_or_native_executed"] is False,
+         "all nine whole parent derivations preserve every original fresh output and numeric predicate")
+    for path, expected in fresh_parent["complete_fixed_sources"].items():
+        get(ROOT / path, expected)
+    fresh_ledger = json.loads(raws["tests/public_layout_memory_format_v1/fresh-parent-driver-edits.json"])
+    need(fresh_ledger["schema"] == "heptatorch.public-layout-memory-format.fresh-parent-driver-inverse.v1"
+         and fresh_ledger["original_commit"] == "170e6c87c4a6e6a32c0b054d68966985c3faf255"
+         and set(fresh_ledger["files"]) == {"tests/public_layout_memory_format_v1/run.py"}
+         and fresh_ledger["counts"] == dict(whole_files=1, literal_edits=9)
+         and fresh_ledger["original_native_or_reference_sources_modified"] is False
+         and fresh_ledger["original_fresh_output_guards_unchanged"] is True
+         and fresh_ledger["original_object_population"] == 6773
+         and fresh_ledger["original_reference_population"] == 7043
+         and fresh_ledger["original_factory_rows_retained_without_credit"] == 270,
+         "the failed physical driver has one complete nine-edit receiving inverse with all populations retained")
+    fresh_row = fresh_ledger["files"]["tests/public_layout_memory_format_v1/run.py"]
+    need(fresh_row["original"] == dict(bytes=23154,
+             sha256="b401c7575e13927fbe8f70bfe53801cf6bfc15ff55917a158cea8e8c66368cd2")
+         and fresh_row["original_path"] == fresh_row["current_path"] ==
+             "tests/public_layout_memory_format_v1/run.py",
+         "the complete exact failed driver body remains the immutable inverse parent")
+    fresh_driver_inverse = inverse(fresh_row["original_text"].encode("utf-8"),
+        raws[fresh_row["current_path"]], fresh_row)
+    need(fresh_driver_inverse["edits"] == 9
+         and len(fresh_driver_inverse["complete_preserved_definitions"]) == 10,
+         "all ten unaffected driver definitions remain whole and byte-identical")
     actual_observer, observer_proof = loaded["observer"].load(serialization)
     need(observer_proof["all19_original_function_fields_and_nested_constant_bits_unchanged"] is True
          and observer_proof["original_reference_main_executed"] is False,
@@ -388,6 +431,8 @@ def check(upstream):
         complete_original_native_source_gate=original_proof, complete_source_inverses=inverses,
         complete_current_workflow=workflow_proof,
         complete_live_code_census=censuses, complete_original_observer_source=observer_proof,
+        complete_fresh_parent_source=fresh_parent, complete_fresh_parent_driver_inverse=fresh_driver_inverse,
+        original_reference_fresh_output_guard_unchanged=True,
         complete_input_only_population=population, current_pinned_files=len(PINS),
         current_live_Python_modules=len(censuses), literal_inverse_edits=25,
         original_dtype_gates_replaced=False, HIA_or_Torch_executed=False,

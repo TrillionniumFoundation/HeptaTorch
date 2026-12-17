@@ -146,3 +146,38 @@ immortal refcounts, identical GC tracking, an entirely HIA CPython
 implementation, the production runtime registry or full PyTorch acceptance.
 No Owner header, slot, Tensor or resource policy is changed. Failed runs remain
 failed even if their archive upload succeeds.
+
+## Independent parent receipts after the preserved failed run
+
+Run 49936880066, head 170e6c87c4a6e6a32c0b054d68966985c3faf255,
+failed before any of the 6,773 new object requests. Its complete parent pure
+reader tried to create an already existing receipt. The original successful
+native producer and metadata pure reader do not qualify the object route.
+
+The new `parent_readback.py` executes the entire frozen scalar, shared and
+eleven-export layout qualifier at each explicit `before`, `after` and
+`final` gate. Nine complete virtual sources have eighteen exact receipt/callback
+edits. Every other parent helper and every numerical, raw-frame, private,
+resource and Owner predicate remains unchanged. Both the full old source and
+the full received source are checked, with positioned and global inverses.
+
+Each gate retains six new files: its two full 30,186-row pure-reference verdicts,
+the complete 4,418 primary records, and the complete scalar, shared and layout
+verdicts. All six paths must be absent before that gate starts. The original
+`reference.pure` freshness check stays byte-identical, and no old file is
+removed, overwritten or reused.
+
+Before/after/final reports retain their actual paths, complete file bytes,
+modes and source inverses. Their comparison uses a separately validated,
+bijective role projection for only those fresh paths, the two known nested
+receipt-source proofs and the identities of the generated scalar/shared
+reports. It verifies every physical file first, compares the entire projected
+report, then restores every original report field. All raw reports remain
+available; this comparison does not rewrite any observed value or raw artifact.
+
+The current object driver has a separate nine-edit full-source inverse to the
+failed driver. The five existing derivations and twenty-five historical edits,
+all 30 unchanged original workflow steps, the 120/180-second child budgets,
+all 7,043 reference rows, all 6,773 object requests per cold and all 270 factory
+rows with zero credit remain required. This source repair has no new runtime
+qualification until the complete workflow actually succeeds.
