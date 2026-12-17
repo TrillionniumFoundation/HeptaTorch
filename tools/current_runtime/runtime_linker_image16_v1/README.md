@@ -53,6 +53,26 @@ Run Python with assertions and isolation enabled:
 Use a distinct empty output directory for each execution. The first discovery
 build requires explicit --discovery and does not grant a locked identity.
 
+## Retained recovery
+
+A fresh locked cloud build has now independently reproduced the same new
+421,888-byte linker and the complete original runtime tool. Its six actual
+native processes, all 429 bound inputs, and all generated HIA/startup artifacts
+have been preserved in
+HeptaTorch_RuntimeLinkerImage16_CompleteNewCold_Originals_v1.zip
+(5,232,761 bytes; SHA-256
+bcc7a62074098dbfebd71bc8f19aa79eec0bccc60dfb9187c4fae3073bfe5efc).
+The Library ID and full post-save readback are in
+reports/runtime_linker_image16_v1/new-cold-library-postsave.json.
+All 496 ZIP members were reread for exact bytes, modes, CRC and EOF.
+This archive contains 495 original files totaling 21,735,295 bytes.
+The earlier interrupted observations remain explicitly historical.
+
+The complete generated HIA source is retained at source/linker.hepta.
+restore_inputs.py recovers the pinned authoring support and both legacy linker
+input profiles from the exact historical Git archive; it checks all 433
+selected files and their original modes.
+
 ## Observation and recovery status
 
 The cloud discovery and locked builds each completed with the declared new
