@@ -36,6 +36,13 @@ def clean(r):
         and r.get("stdout_EOF") is True and r.get("stderr_EOF") is True and r.get("stderr_bytes")==0
         and not r.get("timed_out") and not r.get("forced_cleanup") and not r.get("cleanup_errors")
         and not r.get("running_descendants_after_cleanup") and not r.get("execution_error"))
+def preparation_observations(stages):
+    receipts=[row.get("receipt")for row in stages]
+    unresolved=sum(not isinstance(r,dict) or type(r.get("started"))is not bool for r in receipts)
+    known=[r for r in receipts if isinstance(r,dict) and type(r.get("started"))is bool]
+    return dict(preparation_attempts=len(stages),unresolved_preparation_attempts=unresolved,
+                actual_preparation_processes=None if unresolved else sum(r["started"] for r in known),
+                successful_preparation_processes=sum(clean(r) for r in known))
 def main():
     parser=argparse.ArgumentParser(description=__doc__,allow_abbrev=False)
     parser.add_argument("--source-repository",type=Path,required=True)
@@ -96,16 +103,27 @@ def main():
     report=dict(schema="heptatorch.successor.independent-reference-preparation.v1",status="RUNNING",
         source_repository=str(source),candidate=str(candidate),original_custodian_sha256=CUSTODY,
         original_preparer_sha256=PREPARER,original_supervisor_sha256=SUPERVISOR,
-        actual_preparation_processes=0,Torch_executed=False,native_executed=False,
+        **preparation_observations(stages),Torch_executed=False,native_executed=False,
         numerical_qualification_transferred=False,full_pytorch_rewrite_complete=False,stages=stages)
     def stage(name,command):
         directory=output/name;directory.mkdir()
         save(directory/"request.json",dict(argv=command,cwd=str(source),timeout_seconds=900))
         print(json.dumps(dict(stage=name,state="starting")),flush=True)
-        receipt=supervisor.execute(command,directory,900,cwd=source,mirror_stderr=False)
-        stages.append(dict(name=name,receipt=receipt,process_directory=str(directory)))
-        save(output/"report.json",report)
-        need(clean(receipt),"complete original preparation process: "+name)
+        receipt=None;observation_error=None
+        try:
+            receipt=supervisor.execute(command,directory,900,cwd=source,mirror_stderr=False)
+        finally:
+            if receipt is None:
+                try:
+                    receipt=json.loads((directory/"runner.json").read_bytes())
+                    need(isinstance(receipt,dict),"original exception receipt is an object")
+                except BaseException as error:
+                    receipt=None;observation_error=repr(error)
+            stages.append(dict(name=name,receipt=receipt,process_directory=str(directory),
+                               observation_error=observation_error))
+            report.update(preparation_observations(stages))
+            save(output/"report.json",report)
+        need(isinstance(receipt,dict) and clean(receipt),"complete original preparation process: "+name)
         for channel in ("stdout","stderr"):
             data=(directory/("runner."+channel)).read_bytes()
             need(len(data)==receipt[channel+"_bytes"] and sha(data)==receipt[channel+"_sha256"],
@@ -163,7 +181,7 @@ def main():
         save(output/"snapshot-independence.json",dict(installed_members=12567,bytes_per_copy=751277549,
             every_link_count_one=True,every_source_candidate_inode_distinct=True,files=independent))
         report.update(status="PASS_PREPARED_INDEPENDENT_ORIGINAL_REFERENCE_SNAPSHOTS",
-            actual_preparation_processes=2,installed_members_per_copy=12567,installed_bytes_per_copy=751277549,
+            installed_members_per_copy=12567,installed_bytes_per_copy=751277549,
             all_snapshot_link_counts_one=True,all_snapshot_inodes_distinct=True,all_inputs_unchanged=True,
             snapshot_independence_sha256=sha((output/"snapshot-independence.json").read_bytes()))
     except BaseException:
@@ -171,7 +189,7 @@ def main():
     finally:
         report.update(stages=stages,inputs=inputs,elapsed_seconds=time.monotonic()-started)
         save(output/"report.json",report)
-        print(json.dumps(dict(status=report["status"],completed_stages=len(stages),
+        print(json.dumps(dict(status=report["status"],**preparation_observations(stages),
                              numerical_qualification_transferred=False)),flush=True)
     return 1 if failed else 0
 if __name__=="__main__":raise SystemExit(main())
