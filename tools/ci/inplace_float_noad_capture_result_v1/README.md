@@ -1,0 +1,11 @@
+# Complete floating noAD literal native capture on the actual 2788 image
+
+The frozen gate completed all 836 cases and 1,672 matching calls on the actual noAD image fdf7008c... / 8c48e852..., with 839 complete child sessions, 8,482 frames and 12,880 Owner observations. The outer process completed in 1,275.8126864195801 seconds with exit 0, both EOF streams, empty stderr, no forced cleanup, no remaining descendants and no resource violation. The full native report is 19,480,223 bytes, SHA-256 21df35be5e5e39d8e5edf3f2591fdf0236a985dea873563f39fc7590b90a574c.
+
+This is an unqualified literal capture: runtime_qualified is false and physical Oracle admission remains BLOCKED. It uses the complete original Primary reference copies; it is not a fresh H Torch collection or admitted H physical Oracle qualification. The original 630-case / 1,260-call subset is checked independently and unchanged. All 206 floating noAD rows / 412 calls are included: 372 successes and 40 refusals. The 32 recorded AD rows remain excluded from this noAD population. All original numerical, 84-word descriptor, 8-table, Storage/Version, alias, CAS, rollback, protocol, OOM and EOF predicates remain in force.
+
+The complete original nine-cold admission plus the actual noAD cold build passed as ten actual builds. Its full 15,278,476-byte proof remains on H, SHA-256 4d4d54ca22219af1c4e6594531e1c2052edbd74919302e9d5c946f663501b5be. Original process and resource records and exact file identity are included here. The small record is not a substitute for that complete proof.
+
+read_native_result.py only reads the completed report, case rows, controls, complete phase proofs and process records. Its actual result joins both whole build reports, both whole reference reports, all declared phase bytes/SHA, all 836 case rows and the complete old/new population split. It does not execute native or Torch, and does not claim to reexecute every raw Owner predicate.
+
+The complete pure reader is a separate actual job, 1a283d25f03-774e-1cbd, launched on the same frozen sources and original resource profile. At this revision its terminal has not been observed. Its final result must be appended separately. Complete raw capture and proof remain on H; Library custody is not yet claimed. Neither grad-forward candidate c532fc92... nor the future lookup successor inherits this noAD result.
