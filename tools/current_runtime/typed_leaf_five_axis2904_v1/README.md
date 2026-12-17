@@ -1,6 +1,6 @@
-# Five active axes: actual source, cold build and four-case qualification 2912
+# Five active axes: actual source, cold build and 880-case qualification 2912
 
-The frozen HIA candidate has passed its independent source-generation CI, an actual cold build and the complete 55-object artifact reader. Fresh fixed-Torch reference execution and all four new native lifecycle cases also pass. The inherited 876 cases have not yet been executed on this new image; their actual2904 result remains a separate qualification.
+The frozen HIA candidate has passed its independent source-generation CI, an actual cold build and the complete 55-object artifact reader. Fresh fixed-Torch reference execution and all four new native lifecycle cases also pass. All inherited 876 cases have now executed successfully on this exact new image, with the complete original predicates and full build/source bindings before and after. Together with the separate four new cases, this is a bounded 880-case qualification; the earlier actual2904 result remains independent.
 
 | Identity | Exact value |
 | --- | --- |
@@ -13,6 +13,8 @@ The frozen HIA candidate has passed its independent source-generation CI, an act
 | Actual ELF SHA256 | 9b4a37157ad9bbd072298dc2147d224e3a8dcc25701cfbaae9b257ccc713bdcd |
 | Complete build | 55 units, 56 native processes, 17 outside inputs, 3 outer processes |
 | New actual population | 4 cases, 12 backwards, 168 frames, 636 complete Owner observations |
+| Inherited actual population | 876 cases, 35,892 frames, 130,764 complete Owner observations |
+| Same-image bounded total | 880 cases, 36,060 frames, 131,400 complete Owner observations |
 
 The independent source-only workflow ran once as 50136328344, at work-branch commit 071c2eb64326f7df8acb0c86c28823f34e9715f1. It retains the original draft, freezes exactly three identity literals, and proves their entire byte inverse. This directory contains that frozen composer and actual emitted kernel, with no pending identity. The historical workflow's 142-input lock pins its draft and is not represented as a runnable lock for these changed frozen bytes. Its complete original archive is separately saved.
 
@@ -72,4 +74,6 @@ Complete success or failure originals are preserved. The source-generation archi
 
 The fresh reference admission verifies the complete fixed wheel and the three actually loaded members before and after, Python identity, all original observer helper hashes, AVX2 and single-thread settings. It does not claim the separate full 17,467-file private-environment qualification.
 
-The original876 job50126712442, the completed durable cold52668, and UNKNOWN19713/83086 remain independent. The next numerical gate is all original 876 cases on this exact new ELF, with every original numerical, Version, physical Storage, retained-copy, release and Owner predicate. Full PyTorch coverage remains open.
+The original876 job50126712442, the completed durable cold52668, and UNKNOWN19713/83086 remain independent. The new sole original876 execution ended with exit0 at tool session89426/chunk08e01f. Its original816 subgroup alone covered all eight populations, 33,372 frames and 121,224 Owner observations, representing 84,168,081,792 logical bytes. All 27,678 unique original816 Owner capsules were fully read, totaling 19,341,994,080 decompressed bytes. The original four and 32+24 references were collected afresh; the eight original816 immutable reference populations were reused by their exact byte identities.
+
+Every original numerical, Version, physical Storage, retained-copy, release, timeout, process cleanup and Owner predicate remains in place. The source/native identities and the complete 55-object, 56-process, 17-input, three-outer-process binding agree before and after. Complete raw is retained in eleven independently saved input/group archives plus the final join archive. All twelve have successful Library creates and complete member postcreate readback. See `reports/typed_leaf_five_axis2912_v1/original876-completed-v1/` for the original qualifications, all eight actual group reports, the full join and the exact Library receipts. Historical pending records are retained unchanged. Full PyTorch coverage remains open; general-rank leaf layouts beyond this finite admitted route remain a separate implementation task.
