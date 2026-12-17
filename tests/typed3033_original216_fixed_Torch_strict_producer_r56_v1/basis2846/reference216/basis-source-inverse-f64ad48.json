@@ -1,0 +1,76 @@
+{
+  "schema": "heptatorch.f64-matmul-ad48.actual-reference-whole-inverse.v1",
+  "whole_worker_parent_inverse": true,
+  "whole_runner_parent_inverse": true,
+  "edits": [
+    {
+      "file": "worker.py",
+      "before": "heptatorch.rankn-matmul48.reference-source.v1",
+      "after": "heptatorch.f64-matmul-ad48.reference-source.v1",
+      "count": 1
+    },
+    {
+      "file": "worker.py",
+      "before": "heptatorch.rankn-matmul48.actual-fixed-Torch.v1",
+      "after": "heptatorch.f64-matmul-ad48.actual-fixed-Torch.v1",
+      "count": 1
+    },
+    {
+      "file": "worker.py",
+      "before": "ff46011b3dc2d0f6c263d5fca744176b2322454c64e4e8a4c62cbf33abc4b6db",
+      "after": "7db80c71ecedfaae6cef9f0c891d0cd3060553d453d49c13869232c0b14e5712",
+      "count": 1
+    },
+    {
+      "file": "worker.py",
+      "before": "        def tensor(spec):\n            dtype={5:torch.float16,6:torch.bfloat16}[spec[\"dtype\"]]\n            backing=torch.tensor(spec[\"values\"],dtype=dtype,device=\"cpu\")\n            if \"strides\" in spec:\n                backing.requires_grad_(bool(spec[\"requires\"]))\n                value=torch.as_strided(backing,tuple(spec[\"shape\"]),tuple(spec[\"strides\"]),spec[\"offset\"])\n            else:\n                value=backing.reshape(tuple(spec[\"shape\"])).clone(memory_format=torch.contiguous_format)\n                value.requires_grad_(bool(spec[\"requires\"]))\n            return value\n        def observed(t):\n            logical=t.detach().contiguous().reshape(-1).view(torch.uint8).numpy().tobytes()\n            return dict(dtype=5 if t.dtype==torch.float16 else 6,element_size=t.element_size(),\n                shape=list(t.shape),strides=list(t.stride()),numel=t.numel(),\n                storage_bytes=t.untyped_storage().nbytes(),storage_offset=t.storage_offset(),\n                version=t._version,requires_grad=t.requires_grad,is_leaf=t.is_leaf,is_view=t._is_view(),\n                retains_grad=t.retains_grad,logical_hex=logical.hex(),storage_hex=bytes(t.untyped_storage()).hex())\n        rng_before=bytes(torch.get_rng_state().tolist())\n        for index,spec in enumerate(plan[\"cases\"]):\n            left,right=tensor(spec[\"a\"]),tensor(spec[\"b\"])\n            before_left,before_right=observed(left),observed(right)\n            row=dict(index=index,name=spec[\"name\"],spec=spec,input_a=before_left,input_b=before_right,\n                actual_pid=os.getpid(),result=None,exception=None)\n            try:row[\"result\"]=observed(torch.matmul(left,right))\n            except (RuntimeError,ValueError,TypeError) as error:\n                row[\"exception\"]=dict(type=type(error).__name__,message=str(error))\n            need(observed(left)==before_left and observed(right)==before_right,\"whole actual Torch inputs unchanged\")\n            result[\"rows\"].append(row)\n",
+      "after": "        def tensor(shape,values,requires):\n            backing=torch.tensor(values,dtype=torch.float64,device=\"cpu\")\n            value=backing.reshape(tuple(shape)).clone(memory_format=torch.contiguous_format)\n            value.requires_grad_(bool(requires))\n            return value\n        def observed(t):\n            logical=t.detach().contiguous().reshape(-1).view(torch.uint8).numpy().tobytes()\n            return dict(dtype=4,element_size=t.element_size(),\n                shape=list(t.shape),strides=list(t.stride()),numel=t.numel(),\n                storage_bytes=t.untyped_storage().nbytes(),storage_offset=t.storage_offset(),\n                version=t._version,requires_grad=t.requires_grad,is_leaf=t.is_leaf,is_view=t._is_view(),\n                retains_grad=t.retains_grad,logical_hex=logical.hex(),storage_hex=bytes(t.untyped_storage()).hex())\n        rng_before=bytes(torch.get_rng_state().tolist())\n        for index,spec in enumerate(plan[\"cases\"]):\n            left=tensor(spec[\"a\"],spec[\"av\"],spec[\"ra\"])\n            right=left if spec[\"shared\"] else tensor(spec[\"b\"],spec[\"bv\"],spec[\"rb\"])\n            before_left,before_right=observed(left),observed(right)\n            row=dict(index=index,name=spec[\"name\"],spec=spec,before=[before_left,before_right],\n                actual_pid=os.getpid(),result=None,exception=None,cycles=[])\n            try:\n                y=torch.matmul(left,right);row[\"result\"]=observed(y)\n                row[\"output_before_retain\"]=observed(y);y.retain_grad();row[\"output_after_retain\"]=observed(y)\n                seed=None if spec[\"implicit\"] else tensor(list(y.shape),spec[\"seed\"],0)\n                targets=[(\"a\",left,spec[\"ra\"]),(\"b\",right,spec[\"rb\"]),(\"y\",y,1)]\n                if spec[\"shared\"]:targets=[targets[0],targets[2]]\n                live={};held=[]\n                for cycle in range(3):\n                    y.backward(seed,retain_graph=cycle<2)\n                    group=[]\n                    for name,target,requires in targets:\n                        if cycle and spec[\"early_release\"] and name in (\"a\",\"b\") and requires:\n                            gradient=live[name]\n                        elif cycle and spec[\"early_release\"] and name in (\"a\",\"b\") and not requires:continue\n                        else:gradient=target.grad\n                        need((gradient is not None)==bool(requires),\"actual gradient binding\")\n                        if gradient is None:group.append(dict(name=name,absent=True));continue\n                        group.append(dict(name=name,gradient=observed(gradient)));live[name]=gradient\n                    row[\"cycles\"].append(group)\n                    if cycle==0 and spec[\"clear\"] and not spec[\"early_release\"]:\n                        for name,target,requires in targets:\n                            if requires:held.append((name,live[name]));target.grad=None\n                row[\"held_cleared_gradients\"]=[dict(name=name,gradient=observed(value)) for name,value in held]\n                try:y.backward(seed,retain_graph=False);row[\"freed_backward_exception\"]=None\n                except (RuntimeError,ValueError,TypeError) as error:\n                    row[\"freed_backward_exception\"]=dict(type=type(error).__name__,message=str(error))\n            except (RuntimeError,ValueError,TypeError) as error:\n                row[\"exception\"]=dict(type=type(error).__name__,message=str(error))\n            need(observed(left)==before_left and observed(right)==before_right,\"whole actual Torch input semantics unchanged\")\n            result[\"rows\"].append(row)\n",
+      "count": 1
+    },
+    {
+      "file": "run.py",
+      "before": "heptatorch.rankn-matmul48.actual-fixed-custody-suite.v1",
+      "after": "heptatorch.f64-matmul-ad48.actual-fixed-custody-suite.v1",
+      "count": 1
+    },
+    {
+      "file": "run.py",
+      "before": "need(data[\"observed_successes\"]==38 and data[\"observed_exceptions\"]==10,\"explicit native-supported36 / unsupported-grad2 / shape-dtype10 reference domains\")",
+      "after": "need(data[\"observed_successes\"]==48 and data[\"observed_exceptions\"]==0,\"explicit48 F64 leaf matmul AD observations\")",
+      "count": 1
+    },
+    {
+      "file": "run.py",
+      "before": "native_supported_forward_domain_cases=36,native_declared_unsupported_gradient_cases=2,\n            actual_Torch_shape_or_dtype_exceptions=10",
+      "after": "native_supported_forward_domain_cases=48,native_declared_unsupported_gradient_cases=0,\n            actual_Torch_shape_or_dtype_exceptions=0",
+      "count": 1
+    }
+  ],
+  "original_source": {
+    "worker": {
+      "bytes": 8029,
+      "sha256": "40b01268f5ab84ebda4746a8c8efbee322d0e9ca4e9277f8c21f426c75d8c1d7",
+      "blob": "9962ff3bc4ecde7e8edfd6bcff005e22f8e805c6"
+    },
+    "runner": {
+      "bytes": 8250,
+      "sha256": "7355fae1abc81e148f75055ce6313d5c69ebf354cc8a863607c23633523c8f60",
+      "blob": "c599707828aae02d58435d77a44a8f53661d8844"
+    }
+  },
+  "current_source": {
+    "worker": {
+      "bytes": 9628,
+      "sha256": "b80dcdd845b8a842a146aaa629b5234311e683ba2a0c5fcc74000ca856ee1430",
+      "blob": "ac7e2e01157200c157d5568a5c3e751beeb3b3fd"
+    },
+    "runner": {
+      "bytes": 8210,
+      "sha256": "4d7d2441e6793ac21a3eb6daacffe9769797fbb2f7b6d5f3455c45876f99f4f4",
+      "blob": "5992ea4eab5a4a17e2c23a9af605d632cce0df2c"
+    }
+  },
+  "actual_execution_not_yet_performed": true,
+  "all_original_eleven_custody_process_predicates_unchanged": true,
+  "explicit_finite_domain_change": "48 fixed F64 leaf matmul autograd cases;48 expected ordinary successful observations;freed graph exceptions recorded separately"
+}

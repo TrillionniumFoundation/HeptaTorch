@@ -1,0 +1,9 @@
+# Exact2846 unary-input216 complete strict producer
+
+This additive producer preserves the entire prior strict54 source package and the original tail48 reader. It includes all 21 original native observer sources and all 22 actual fixed-Torch reference sources. The exact native source is 7654b3317000efa70cb543ddb22d7bccce29790913794edd132b26bbd2eff252, and the ELF is c06f9f950bef9913295bb9e564fbfbc21fafe1a6743cadabacc7e5c774e58cf1.
+
+The full literal plan is independently reconstructed from the unchanged 54-case plan, expanded in its original order across exp(0), log(1), sigmoid(0), and tanh(0). Every shared/fork geometry and requested gradient, clone depth, clear/rebind, early-release and backward cycle remains represented. The actual input_nodes schema is checked explicitly. The whole native and actual-reference source transformations are reversed byte for byte.
+
+The generated comparator retains every original non-main reader function and the complete original eleven-predicate, full 17,467-file/12,567-member custody, actual-PID/argv/flags and fourteen-field comparison blocks. All observed bits, signed zero, Version, shape/layout/storage, gradient flags and original native complete-Owner replay are checked. The selected strict scope is 5,580 tensor snapshots, 78,120 fields, 648 backward cycles and 1,116 output values, subject to the actual source-derived preflight. Held-gradient cleanup and graph-freed atomic behavior retain the unchanged native/pure observer checks; no additional direct held-snapshot fourteen-field claim is introduced.
+
+Derivation requires externally supplied complete native, pure and reference-suite hashes. Source preflight creates an explicitly unbound template and does not execute native, Torch, pure qualification, or a strict join. Actual qualification is reported separately only after all original records and complete physical replay are consumed.

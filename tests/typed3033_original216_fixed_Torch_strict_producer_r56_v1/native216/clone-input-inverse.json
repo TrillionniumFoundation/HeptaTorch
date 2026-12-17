@@ -1,0 +1,68 @@
+{
+  "schema": "heptatorch.f64.clone-input54.native-source-whole-inverse.v1",
+  "basis": {
+    "bytes": 11174,
+    "sha256": "6747993eb94c5552af3ea3e671d56789ab46a7ca7d14a5e59b0f4b7deb2b55da",
+    "blob": "924d73cbc927cf20df116a91ebbdc0cee3dd3e23"
+  },
+  "derived": {
+    "bytes": 12762,
+    "sha256": "e1582b03cebd3815ae33dda480d5b08b005015203640d56d6a789da90298ef59",
+    "blob": "d945c59b9dcbb93affe957b0a9a9a1d7b5111841"
+  },
+  "edits": [
+    {
+      "before": "\"\"\"Actual low-rank F64 matmul AD with complete original Owner observations.\"\"\"",
+      "after": "\"\"\"Actual F64 matmul AD over clone input DAGs with complete original Owner observations.\"\"\"",
+      "count": 1
+    },
+    {
+      "before": " for row in rows:row[\"tail_clones\"]=2\n return rows\n",
+      "after": " for row in rows:row.update(tail_clones=2,input_clone_depth=2,clone_fork=\"none\")\n for shared in list(rows[-3:]):\n  for fork in (\"leaf\",\"clone\"):\n   row=dict(shared);row[\"name\"]=\"fork_\"+fork+\"_\"+row[\"name\"];row[\"clone_fork\"]=fork;rows.append(row)\n return rows\n",
+      "count": 1
+    },
+    {
+      "before": "  y=add(n.one((32,a,b))[\"value\"]);row[\"matmul_before_tail\"]=n.tensor(y);row[\"tail_outputs\"]=[]\n",
+      "after": "  clone_nodes=[];row[\"input_clones\"]=[]\n  def clone_input(parent,role,depth,shape,requires):\n   node=parent\n   for layer in range(depth):\n    node=add(n.one((18,node))[\"value\"])\n    name=\"input_\"+role+\"_\"+str(layer)\n    if requires:need(n.one((93,node))[\"value\"]==1 and n.one((94,node))[\"value\"]==1,\"retain actual input clone\")\n    row[\"input_clones\"].append(dict(name=name,snapshot=n.tensor(node)))\n    clone_nodes.append(dict(name=name,node=node,role=role,shape=shape,requires=requires))\n   return node\n  if spec[\"shared\"] and spec[\"clone_fork\"]==\"none\":\n   operand_a=clone_input(a,\"shared\",spec[\"input_clone_depth\"],spec[\"a\"],1);operand_b=operand_a\n  elif spec[\"shared\"] and spec[\"clone_fork\"]==\"clone\":\n   common=clone_input(a,\"shared\",1,spec[\"a\"],1)\n   operand_a=clone_input(common,\"a\",1,spec[\"a\"],1);operand_b=clone_input(common,\"b\",1,spec[\"b\"],1)\n  else:\n   operand_a=clone_input(a,\"a\",spec[\"input_clone_depth\"],spec[\"a\"],spec[\"ra\"])\n   operand_b=clone_input(b,\"b\",spec[\"input_clone_depth\"],spec[\"b\"],spec[\"rb\"])\n  y=add(n.one((32,operand_a,operand_b))[\"value\"]);row[\"matmul_before_tail\"]=n.tensor(y);row[\"tail_outputs\"]=[]\n",
+      "count": 1
+    },
+    {
+      "before": "  row[\"cycles\"]=[];count=0\n",
+      "after": "  for item in clone_nodes:\n   expected=[x+z for x,z in zip(ga,gb)] if item[\"role\"]==\"shared\" else (ga if item[\"role\"]==\"a\" else gb)\n   targets.append((item[\"name\"],item[\"node\"],item[\"shape\"],expected,item[\"requires\"]))\n  row[\"cycles\"]=[];count=0\n",
+      "count": 1
+    },
+    {
+      "before": "    current=n.tensor(token);expect(current,ts,[count*x for x in expected],name+\" gradient\")\n",
+      "after": "    current=n.tensor(token);factor=cycle+1 if name.startswith(\"input_\") else count;expect(current,ts,[factor*x for x in expected],name+\" gradient\")\n",
+      "count": 1
+    },
+    {
+      "before": "     if req:\n      held.append((live[name],ts,expected,name))\n",
+      "after": "     if req and not name.startswith(\"input_\"):\n      held.append((live[name],ts,expected,name))\n",
+      "count": 1
+    },
+    {
+      "before": "p.add_argument(\"--limit\",type=int,default=48)",
+      "after": "p.add_argument(\"--limit\",type=int,default=54)",
+      "count": 1
+    },
+    {
+      "before": "cases=literals();need(len(cases)==48 and 1<=a.limit<=48,\"fixed literal finite scope\")",
+      "after": "cases=literals();need(len(cases)==54 and 1<=a.limit<=54,\"fixed literal finite scope\")",
+      "count": 1
+    },
+    {
+      "before": "dict(cases=cases,full_scope=48,selected_prefix=a.limit)",
+      "after": "dict(cases=cases,full_scope=54,selected_prefix=a.limit)",
+      "count": 1
+    },
+    {
+      "before": "cases=len(rows),full_scope_cases=48,tail_clone_depth=2,diagnostic_prefix=a.limit<48",
+      "after": "cases=len(rows),full_scope_cases=54,tail_clone_depth=2,input_clone_DAGs=True,diagnostic_prefix=a.limit<54",
+      "count": 1
+    }
+  ],
+  "whole_inverse": true,
+  "old48_literals_preserved": true,
+  "native_executed": false
+}
