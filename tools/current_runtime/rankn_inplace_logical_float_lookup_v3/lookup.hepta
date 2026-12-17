@@ -1,0 +1,48 @@
+fn rankn_inplace_logical_float_lookup(s:mutbuf,handle:u64,action:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,handle:u64,action:u64)
+  node:u64 = call(s,handle) {"function":"rankn_previous_public_node"}
+  zero:u64 = const() {"value":0}
+  found:bool = compare.ne(node,zero)
+  branch found select(s,handle,node,action) absent()
+block select(sl_s:mutbuf,sl_handle:u64,sl_node:u64,sl_action:u64)
+  one_action:u64 = const() {"value":1}
+  logical:bool = compare.eq(sl_action,one_action)
+  dtype:u64 = call(sl_s,sl_node) {"function":"tensor_dtype"}
+  f32:u64 = const() {"value":0}
+  f64:u64 = const() {"value":4}
+  f16:u64 = const() {"value":5}
+  bf16:u64 = const() {"value":6}
+  is_f32:bool = compare.eq(dtype,f32)
+  is_f64:bool = compare.eq(dtype,f64)
+  is_f16:bool = compare.eq(dtype,f16)
+  is_bf16:bool = compare.eq(dtype,bf16)
+  wide:bool = bool.or(is_f32,is_f64)
+  half:bool = bool.or(is_f16,is_bf16)
+  floating:bool = bool.or(wide,half)
+  pointer:u64 = call(sl_s,sl_node) {"function":"dptr"}
+  field32:u64 = const() {"value":32}
+  grad_at:u64 = int.add.wrap(pointer,field32)
+  requires:u64 = call(sl_s,grad_at) {"function":"getw"}
+  one_grad:u64 = const() {"value":1}
+  gradient:bool = compare.eq(requires,one_grad)
+  logical_float:bool = bool.and(logical,floating)
+  selected:bool = bool.and(logical_float,gradient)
+  branch selected validate(sl_s,sl_node) previous(sl_s,sl_handle)
+block validate(va_s:mutbuf,va_node:u64)
+  valid:u64 = call(va_s,va_node) {"function":"rankn_descriptor_valid"}
+  one_valid:u64 = const() {"value":1}
+  complete:bool = compare.eq(valid,one_valid)
+  branch complete done(va_node) corrupt(va_s)
+block previous(pr_s:mutbuf,pr_handle:u64)
+  original:u64 = call(pr_s,pr_handle) {"function":"rankn_repeat226_lookup"}
+  ret(original)
+block done(done_node:u64)
+  ret(done_node)
+block absent()
+  absent_zero:u64 = const() {"value":0}
+  ret(absent_zero)
+block corrupt(co_s:mutbuf)
+  code:u64 = const() {"value":9}
+  error:u64 = call(co_s,code) {"function":"terror"}
+  ret(error)
+end
