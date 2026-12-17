@@ -70,7 +70,7 @@ def session(source, parent, candidate, output, wire, cas):
     metadata = json.loads((source / "transport/transport.json").read_bytes())
     need(metadata["frames"] == len(requests) and metadata["exit_code"] == 0
          and metadata["responses_before_stdin_eof"] is True, "complete original child transport")
-    a, b = wire.OwnerSession(parent), wire.OwnerSession(candidate)
+    a, b = wire.Session(parent), wire.Session(candidate)
     records, matched, logical, previous_a, previous_b = [], 0, 0, None, None
     current = {}
     try:
@@ -84,7 +84,7 @@ def session(source, parent, candidate, output, wire, cas):
                 need(observed_a == expected_response == observed_b,
                      ("every complete original/parent/combined response byte", source.name, index,
                       pin(expected_response), pin(observed_a), pin(observed_b)))
-                status, unused = wire.response(observed_a)
+                status, unused = wire.parse(observed_a)
                 need(state_a["live"] == state_b["live"] == 1
                      and state_a["length"] == state_b["length"]
                      and state_a["bytes"] == state_b["bytes"],
@@ -146,7 +146,7 @@ def main():
     parser.add_argument("--expected-frames", type=int)
     parser.add_argument("--expected-witnesses", type=int)
     args = parser.parse_args()
-    wire = load(ROOT / "tests/differentiable_view_native_review/owner_client.py",
+    wire = load(ROOT / "tests/differentiable_view_native_review/protocol.py",
                 "combined2748_original_own_child_transport")
     cas = load(ROOT / "tests/rankn_views/owner_cas.py", "combined2748_original_lossless_owner_reader")
     source = args.source.resolve(strict=True)
