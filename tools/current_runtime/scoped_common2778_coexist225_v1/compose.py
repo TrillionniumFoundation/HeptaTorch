@@ -721,11 +721,11 @@ def compose(main_source, donor_source):
          and parent_check["source"] == PARENT,
          "the full original corrected2809 source gate executes before the new integration")
     parent_producer = load(PARENT_NAMESPACE+"compose.py","coexist225_complete_parent_producer",inputs)
-    parent_ledger = json.loads(inputs[ROOT/(PARENT_NAMESPACE+"source-edits.json")])
-    parent_source = parent_producer.rewrite(main_source,parent_ledger)
+    parent_source,parent_source_proof = parent_producer.compose(main_source,donor_source)
     same(parent_source,PARENT)
-    need(parent_check["complete_source_admission"]["source"] == identity(parent_source),
-         "independent whole parent reconstruction equals the executed original source admission")
+    need(parent_source_proof == parent_check["complete_source_admission"]
+         and parent_source_proof["source"] == identity(parent_source),
+         "complete repeated original parent source admission equals every original checker field")
     donor_producer = load(DONOR_NAMESPACE+"compose.py","coexist225_complete_donor_producer",inputs)
     need(donor_producer.SUPPORT == {path:SUPPORT[path] for path in donor_producer.SUPPORT},
          "all full original2492 donor constructor dependencies remain exact")
@@ -811,9 +811,18 @@ def main():
     main_path,donor_path = args.main.resolve(strict=True),args.donor.resolve(strict=True)
     main_raw,donor_raw = main_path.read_bytes(),donor_path.read_bytes()
     candidate,proof = compose(main_raw,donor_raw)
-    parent_ledger = json.loads((ROOT/(PARENT_NAMESPACE+"source-edits.json")).read_bytes())
-    parent_source = rewrite(main_raw,parent_ledger)
-    donor_ledger = json.loads((ROOT/(DONOR_NAMESPACE+"source-edits.json")).read_bytes())
+    parent_inputs = {}
+    parent_producer = load(PARENT_NAMESPACE+"compose.py",
+                           "coexist225_complete_cli_parent_producer",parent_inputs)
+    need(all(identity(raw) == proof["inputs"][str(path)] for path,raw in parent_inputs.items()),
+         "the complete CLI parent producer equals its admitted source snapshot")
+    parent_source,parent_source_proof = parent_producer.compose(main_raw,donor_raw)
+    need(parent_source_proof == proof["complete_parent_source_gate"]["complete_source_admission"],
+         "every field of the whole CLI parent reconstruction equals the admitted original proof")
+    donor_ledger_path = ROOT/(DONOR_NAMESPACE+"source-edits.json")
+    donor_ledger_raw = donor_ledger_path.read_bytes()
+    same(donor_ledger_raw,SUPPORT[DONOR_NAMESPACE+"source-edits.json"])
+    donor_ledger = json.loads(donor_ledger_raw)
     donor_candidate = rewrite(donor_raw,donor_ledger["source"])
     same(parent_source,PARENT)
     same(donor_candidate,DONOR2492)
@@ -832,9 +841,12 @@ def main():
     for path,raw in sources.items():
         (output/"producer"/path.name).write_bytes(raw)
     need(main_path.read_bytes() == main_raw and donor_path.read_bytes() == donor_raw
+         and donor_ledger_path.read_bytes() == donor_ledger_raw
+         and all(path.read_bytes() == raw for path,raw in parent_inputs.items())
+         and all(identity(Path(path).read_bytes()) == pin for path,pin in proof["inputs"].items())
          and all(path.read_bytes() == raw == (output/"producer"/path.name).read_bytes()
                  for path,raw in sources.items()),
-         "all original source inputs and fresh producer copies remain exact")
+         "all admitted original source inputs and fresh producer copies remain exact")
     proof.update(input_paths=dict(main=str(main_path),donor=str(donor_path)),
         complete_source_copies={name:identity(raw) for name,raw in retained.items()},
         complete_candidate_path="aggregate.hepta",

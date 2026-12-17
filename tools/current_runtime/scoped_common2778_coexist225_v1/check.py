@@ -235,12 +235,12 @@ PINS = {
         "sha256": "d77ba3a03fbbb7a9237374e6fd2d87f5559a50581e5bd086b6049506b916a0d0"
     },
     "tools/current_runtime/scoped_common2778_coexist225_v1/compose.py": {
-        "bytes": 48338,
-        "sha256": "d8ab233b3172971f2a6461aa315a37df0f3f5545439644657f6badf3ad2e4a3f"
+        "bytes": 49216,
+        "sha256": "9c8a5da8a7028416942da093bb057ab0b81c7364f4859f0bf61b1072e965491a"
     },
     "tools/current_runtime/scoped_common2778_coexist225_v1/constructor-edits.json": {
-        "bytes": 137589,
-        "sha256": "4cbc9f79273e8a4bc6c97432c02485dc7d1982d6a332bc413a2d241367aca9e6"
+        "bytes": 138493,
+        "sha256": "132dd10a01920e71b962f8d4dbb36312051e53d096527311e96babc70e136298"
     },
     "tools/current_runtime/scoped_common2778_coexist225_v1/contract.json": {
         "bytes": 6965,
