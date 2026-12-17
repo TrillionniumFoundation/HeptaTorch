@@ -1,0 +1,54 @@
+name: Preserve completed HIA CI originals in immutable Git
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/hia-preserve-completed-ci-originals.yml
+      - 'tools/current_runtime/completed_ci_preserver_v1/**'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: read
+
+concurrency:
+  group: hia-preserve-completed-ci-originals
+  cancel-in-progress: false
+
+jobs:
+  preserve-fixed-completed-artifacts:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Fetch the explicit completed-run plan and complete preservation source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /tools/current_runtime/completed_ci_preserver_v1/
+            /.github/workflows/hia-preserve-completed-ci-originals.yml
+      - name: Read every original byte and verify every immutable Git object
+        shell: bash
+        env:
+          HEPTATORCH_GIT_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python3 -I -S -B tools/current_runtime/completed_ci_preserver_v1/preserve.py \
+            --output "$RUNNER_TEMP/heptatorch-completed-ci-preserver"
+      - name: Preserve all full execution and publication records
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: hia-completed-ci-preserver-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/heptatorch-completed-ci-preserver/final-report.json
+            ${{ runner.temp }}/heptatorch-completed-ci-preserver/source-inputs.json
+            ${{ runner.temp }}/heptatorch-completed-ci-preserver/*/publication-*.json
+            ${{ runner.temp }}/heptatorch-completed-ci-preserver/*/preservation-report.json
+            ${{ runner.temp }}/heptatorch-completed-ci-preserver/*/official-*.json
+          if-no-files-found: error
+          retention-days: 14
+          compression-level: 6
