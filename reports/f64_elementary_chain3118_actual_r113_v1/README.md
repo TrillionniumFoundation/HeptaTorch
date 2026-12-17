@@ -1,0 +1,13 @@
+# F64 elementary-chain3118: new complete normal48 and pure cohort
+
+The complete unified3112 source is extended by three guarded replacements and six additions. Only the unary and binary input-validator calls and f64inplacead_node_valid change. Every original local Saved, shape, Storage, Version, binding and descending-ID predicate remains; the full unchanged leaf predicate terminates the bounded chain. All other 3,109 parent function bodies and all arithmetic, backward, accumulation, release and SGD code remain byte-identical.
+
+This new physical r113 cohort passes the full source inverse, all-function SSA/block/call-DAG checks and 20 read-only admission closures. Two independent cold builds produce all 184 products identically across 59 compilation units. HIA: 10,198,862 bytes, SHA256 2f459dee64084f28ef26bacbb47f25bab8c6a634d96bb5e9a712372ae287a05d. ELF: 11,681,792 bytes, SHA256 3720d4a4107d363938f8febbf106273c1ac2a90f7370ae6359865af777729ffe.
+
+The unchanged original15 observer executes all 48 original four-dtype/four-mode/three-geometry recipes: all 48 match, zero differences, 4,740 actual frames and 12,024 whole Owner observations. The prior three F64 nonleaf-neg failures are closed for these exact inputs. A separate zero-process, zero-Torch pure reader consumes all captured requests/responses and the entire Owner CAS, reproduces all original decisions and reports no differences. The exact old fixed reference is rechecked through its whole unchanged model; this run does not replay the original reference environment custody or start Torch.
+
+All complete physical originals are retained: cold 485 files /169,498,567 bytes; native 5,214 files /116,368,229 bytes; pure 58 files /1,394,519 bytes. Each has a complete independently scanned ZIP, manifest, CRC/SHA/mode readback and successful Library receipt. The ZIPs were written directly to the persistent workspace before upload. The nine Library identities/xattrs were applied and verified. Tool receipts are genuine output chunks; full original stdout/stderr remain inside the archives.
+
+The first cloud3118 cold cohort had succeeded but its Library upload failed before a later executor reset. Those 488 original physical files are lost, and that historical storage gap remains explicit. This new cohort does not relabel the lost originals. The older unified3112 45/48 failure record and its independent pure replay also remain intact.
+
+This finite normal-API gate does not claim a complete AD Owner semantic model, exhaustive native error classification or full PyTorch/runtime qualification. The separately named SGD3118 image has different source/ELF pins; its qualification is not transferred here.
