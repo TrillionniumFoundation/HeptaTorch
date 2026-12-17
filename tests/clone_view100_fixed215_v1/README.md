@@ -1,0 +1,15 @@
+# Original 100 clone/view requests: independent fixed PyTorch reference
+
+This package collects a new actual fixed PyTorch 2.15.0+cpu reference for the original 100 requests: Half/BFloat16, ranks 5/64, CV/CCV/CVC/CVCV/VCVC and slice/nominal-transpose/overlap/zero-stride/empty geometry. It preserves all 140 native view payloads, including the second nominal-transpose request with trailing strides [1,2]. These are literal as_strided requests. The collector does not reinterpret their names as a different geometric operation.
+
+The request-only population is independently generated and compared with the entire previously published 195,903-byte wire census. The complete 18,440-byte native numeric producer is a fixed provenance input and is never imported or executed by this collector. No native derivative function supplies the Torch results. Actual clone uses its default preserve-format behavior; actual as_strided receives every original requested size, stride and offset.
+
+The original unmodified eleven provenance predicates execute in the same real child PID, interpreter and argv as the 100 observations. The original fixed 17,467-file installation and all 12,567 official wheel members are verified before and after that child under the existing prefix lock. The original 9,586-byte process supervisor, real process receipts, complete streams and source identities remain enforced. The prefix is reused; this package creates no second installation.
+
+Every construction records all existing Tensor values and the new Tensor. Two actual backward calls record every leaf/nonleaf gradient. Every public gradient clear records the still-held old gradients; the second backward records distinct new bindings while the old values remain held. All 7,240 Tensor snapshots preserve whole logical and physical Storage bytes, shape, strides, offset, flags, versions and actual tensor/storage identities.
+
+The separate isolated reader launches no process and imports no Torch. It reads every original compressed case and every complete raw blob, validates logical/physical address consistency, and independently checks exact integer pullbacks using the actual observed parent layouts. Mathematical equality does not normalize or erase raw signed-zero bits: all original bytes remain available for a separate exact native comparison. Full current 17,467/12,567 custody is rechecked in the reader.
+
+Tracked Python Tensor wrapper lifetimes are reported as wrapper lifetimes. They do not establish native Owner or full heap reclamation. The reference alone qualifies no native image, no default dispatch registration and no full PyTorch rewrite.
+
+The run and reader are explicit complete-source successors of the existing reference8 scaffold. Their whole forward/reverse derivations preserve the original process, provenance and custody checks while replacing the finite mathematical population. The previous reference8 source and all previous failures remain untouched. Source admission and real CLI help invocations must pass before the first actual reference run.
