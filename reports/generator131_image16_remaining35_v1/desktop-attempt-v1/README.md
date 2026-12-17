@@ -1,0 +1,9 @@
+# One new desktop original24 + native11 attempt
+
+The exact request was saved before the single launch. Job `1a285014eff-774e-29b2` was authoritatively launched under the stable key `heptatorch-generator131-lookup-remaining35-c10d-v1`; its request digest is `4eddf03aca8c8c2ff6b8aa81dcb49c6f16c75cb488f581359bc6796caa9fe04a`. The raw launch response is preserved without parsing and reserializing its large integer identities. No result from this attempt had been retrieved when this publication was prepared.
+
+`start-request.json` contains the exact bootstrap and complete transport stdin. The transport is 36,376 XZ bytes and contains 16 complete TAR members: the manifest and 15 frozen repository files, including the seven entire original reader files. The bootstrap checks every byte, member, mode, and source pin, prepares the original62 package in a fresh root, and then replaces itself with the actual remaining35 coordinator. Its source-only transport controls include one complete positive read and ten refusals, including five direct semantic checks that bypass only the outer archive hashes.
+
+The execution reuses the read-only new production link of all 54 original objects. It does not call that record a fresh cold build. The complete object/relocation reader, actual new-link receipt, full 17,467-file private environment and 12,567 official installed members must be checked again. The original 20 GiB free-space floor, native 30-second deadline, original 24 and 11 populations, C++/seccomp checks, full Owner checks, and independent pure readers remain required.
+
+Root: `/tmp/heptatorch-generator131-lookup-remaining35-c10d-v1`. The final coordinator report is `results-v1/report.json`. This publication establishes the source validation and the single launch only. It does not establish a remaining35 numerical PASS, full Generator131 qualification, or a complete PyTorch rewrite. An unavailable status read never authorizes a duplicate launch.
