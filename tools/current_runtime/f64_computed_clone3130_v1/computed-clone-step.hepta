@@ -1,0 +1,22 @@
+fn f64mixed3128_linear_step(s:mutbuf,node:u64,gradient:u64,computed:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,node:u64,gradient:u64,computed:u64)
+  pointer:u64 = call(s,node) {"function":"dptr"}
+  op_offset:u64 = const() {"value":40}
+  op_address:u64 = int.add.wrap(pointer,op_offset)
+  operation:u64 = call(s,op_address) {"function":"getw"}
+  clone_op:u64 = const() {"value":17}
+  is_clone:bool = compare.eq(operation,clone_op)
+  yes:u64 = const() {"value":1}
+  is_computed:bool = compare.eq(computed,yes)
+  selected:bool = bool.and(is_clone,is_computed)
+  branch selected copy(s,pointer,gradient) previous(s,node,gradient)
+block copy(copy_s:mutbuf,copy_pointer:u64,copy_gradient:u64)
+  parent_offset:u64 = const() {"value":48}
+  parent_address:u64 = int.add.wrap(copy_pointer,parent_offset)
+  parent:u64 = call(copy_s,parent_address) {"function":"getw"}
+  result:u64 = call(copy_s,parent,copy_gradient) {"function":"f64seedversion_original_seed"}
+  ret(result)
+block previous(previous_s:mutbuf,previous_node:u64,previous_gradient:u64)
+  result_previous:u64 = call(previous_s,previous_node,previous_gradient) {"function":"f64ad_step"}
+  ret(result_previous)
+end
