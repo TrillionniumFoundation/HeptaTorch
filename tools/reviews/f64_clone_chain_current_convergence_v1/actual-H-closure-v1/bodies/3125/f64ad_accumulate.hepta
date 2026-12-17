@@ -1,0 +1,24 @@
+fn f64ad_accumulate(start_s:mutbuf,start_node:u64,start_contribution:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(start_s:mutbuf,start_node:u64,start_contribution:u64)
+  v1:u64 = call(start_s,start_node) {"function":"gradient_binding"}
+  v2:u64 = const() {"value":0}
+  v3:bool = compare.eq(v1,v2)
+  branch v3 classify(start_s,start_node,start_contribution) previous(start_s,start_node,start_contribution)
+block classify(classify_s:mutbuf,classify_node:u64,classify_contribution:u64)
+  v4:u64 = call(classify_s,classify_node) {"function":"f64inplacead_node_valid"}
+  v5:u64 = const() {"value":1}
+  v6:bool = compare.eq(v4,v5)
+  branch v6 copy(classify_s,classify_node,classify_contribution) previous(classify_s,classify_node,classify_contribution)
+block copy(copy_s:mutbuf,copy_node:u64,copy_contribution:u64)
+  v7:u64 = const() {"value":2}
+  v8:u64 = call(copy_s,copy_node,copy_contribution,v7) {"function":"f64inplacead_gradient_copy"}
+  v9:u64 = const() {"value":0}
+  v10:bool = compare.ne(v8,v9)
+  branch v10 previous(copy_s,copy_node,v8) zero()
+block previous(previous_s:mutbuf,previous_node:u64,previous_contribution:u64)
+  v11:u64 = call(previous_s,previous_node,previous_contribution) {"function":"f64inplacead_previous_f64ad_accumulate"}
+  ret(v11)
+block zero()
+  v12:u64 = const() {"value":0}
+  ret(v12)
+end

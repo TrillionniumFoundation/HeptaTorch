@@ -1,0 +1,47 @@
+fn command_argument(start_s:mutbuf,start_opcode:u64,start_position:u64,start_handle:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(start_s:mutbuf,start_opcode:u64,start_position:u64,start_handle:u64)
+  clone_opcode:u64 = const() {"value":18}
+  clone_selected:bool = compare.eq(start_opcode,clone_opcode)
+  first_position:u64 = const() {"value":1}
+  first_selected:bool = compare.eq(start_position,first_position)
+  clone_match:bool = bool.and(clone_selected,first_selected)
+  matmul_opcode:u64 = const() {"value":32}
+  matmul_selected:bool = compare.eq(start_opcode,matmul_opcode)
+  second_position:u64 = const() {"value":2}
+  second_selected:bool = compare.eq(start_position,second_position)
+  matmul_position:bool = bool.or(first_selected,second_selected)
+  matmul_match:bool = bool.and(matmul_selected,matmul_position)
+  match:bool = bool.or(clone_match,matmul_match)
+  branch match lookup(start_s,start_opcode,start_position,start_handle) previous(start_s,start_opcode,start_position,start_handle)
+block lookup(lookup_s:mutbuf,lookup_opcode:u64,lookup_position:u64,lookup_handle:u64)
+  lookup_node:u64 = call(lookup_s,lookup_handle) {"function":"rankn_previous_public_node"}
+  lookup_zero:u64 = const() {"value":0}
+  lookup_present:bool = compare.ne(lookup_node,lookup_zero)
+  branch lookup_present route(lookup_s,lookup_opcode,lookup_position,lookup_handle,lookup_node) zero()
+block route(route_s:mutbuf,route_opcode:u64,route_position:u64,route_handle:u64,route_node:u64)
+  route_matmul:u64 = const() {"value":32}
+  route_selected:bool = compare.eq(route_opcode,route_matmul)
+  branch route_selected matmul(route_s,route_opcode,route_position,route_handle,route_node) clone(route_s,route_opcode,route_position,route_handle,route_node)
+block matmul(matmul_s:mutbuf,matmul_opcode2:u64,matmul_position2:u64,matmul_handle:u64,matmul_node:u64)
+  matmul_dtype:u64 = call(matmul_s,matmul_node) {"function":"tensor_dtype"}
+  matmul_four:u64 = const() {"value":4}
+  matmul_f64:bool = compare.eq(matmul_dtype,matmul_four)
+  matmul_pointer:u64 = call(matmul_s,matmul_node) {"function":"dptr"}
+  matmul_rank:u64 = call(matmul_s,matmul_pointer) {"function":"getw"}
+  matmul_lowrank:bool = compare.le(matmul_rank,matmul_four)
+  matmul_admit:bool = bool.and(matmul_f64,matmul_lowrank)
+  branch matmul_admit accepted(matmul_node) previous(matmul_s,matmul_opcode2,matmul_position2,matmul_handle)
+block clone(clone_s:mutbuf,clone_opcode2:u64,clone_position:u64,clone_handle:u64,clone_node:u64)
+  clone_valid:u64 = call(clone_s,clone_node) {"function":"f64ad_node_valid"}
+  clone_one:u64 = const() {"value":1}
+  clone_admit:bool = compare.eq(clone_valid,clone_one)
+  branch clone_admit accepted(clone_node) previous(clone_s,clone_opcode2,clone_position,clone_handle)
+block accepted(accepted_node:u64)
+  ret(accepted_node)
+block previous(previous_s:mutbuf,previous_opcode:u64,previous_position:u64,previous_handle:u64)
+  previous_result:u64 = call(previous_s,previous_opcode,previous_position,previous_handle) {"function":"unifiedinplace_previous_command_argument"}
+  ret(previous_result)
+block zero()
+  result_zero:u64 = const() {"value":0}
+  ret(result_zero)
+end

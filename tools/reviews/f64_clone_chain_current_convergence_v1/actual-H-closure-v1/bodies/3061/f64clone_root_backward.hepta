@@ -1,0 +1,95 @@
+fn f64clone_root_backward(start_s:mutbuf,start_node:u64,start_seed:u64,start_retain:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(start_s:mutbuf,start_node:u64,start_seed:u64,start_retain:u64)
+  v1:u64 = call(start_s,start_node) {"function":"f64clonechain_previous_f64clone_copy_valid"}
+  v2:u64 = const() {"value":1}
+  v3:bool = compare.eq(v1,v2)
+  branch v3 previous(start_s,start_node,start_seed,start_retain) chain(start_s,start_node,start_seed,start_retain)
+block previous(previous_s:mutbuf,previous_node:u64,previous_seed:u64,previous_retain:u64)
+  v4:u64 = call(previous_s,previous_node,previous_seed,previous_retain) {"function":"f64clonechain_previous_f64clone_root_backward"}
+  ret(v4)
+block chain(chain_s:mutbuf,chain_node:u64,chain_seed:u64,chain_retain:u64)
+  v5:u64 = call(chain_s,chain_node) {"function":"f64clonechain_chain_leaf"}
+  v6:u64 = const() {"value":0}
+  v7:bool = compare.ne(v5,v6)
+  branch v7 seed_kind(chain_s,chain_node,chain_seed,v5) unsupported(chain_s)
+block seed_kind(seed_kind_s:mutbuf,seed_kind_node:u64,seed_kind_seed:u64,seed_kind_leaf:u64)
+  v8:u64 = const() {"value":0}
+  v9:bool = compare.eq(seed_kind_seed,v8)
+  branch v9 implicit(seed_kind_s,seed_kind_node,seed_kind_seed,seed_kind_leaf) explicit(seed_kind_s,seed_kind_node,seed_kind_seed,seed_kind_leaf)
+block implicit(implicit_s:mutbuf,implicit_node:u64,implicit_seed:u64,implicit_leaf:u64)
+  v10:u64 = call(implicit_s,implicit_node) {"function":"dptr"}
+  v11:u64 = const() {"value":8}
+  v12:u64 = int.add.wrap(v10,v11)
+  v13:u64 = call(implicit_s,v12) {"function":"getw"}
+  v14:u64 = const() {"value":1}
+  v15:bool = compare.eq(v13,v14)
+  branch v15 allocate(implicit_s,implicit_node,implicit_seed,implicit_leaf) shape(implicit_s)
+block explicit(explicit_s:mutbuf,explicit_node:u64,explicit_seed:u64,explicit_leaf:u64)
+  v16:u64 = call(explicit_s,explicit_seed) {"function":"valid"}
+  v17:u64 = const() {"value":0}
+  v18:bool = compare.ne(v16,v17)
+  branch v18 seed_shape(explicit_s,explicit_node,explicit_seed,explicit_leaf) zero()
+block seed_shape(seed_shape_s:mutbuf,seed_shape_node:u64,seed_shape_seed:u64,seed_shape_leaf:u64)
+  v19:u64 = call(seed_shape_s,seed_shape_seed) {"function":"tensor_dtype"}
+  v20:u64 = const() {"value":4}
+  v21:bool = compare.eq(v19,v20)
+  v22:u64 = call(seed_shape_s,seed_shape_node,seed_shape_seed) {"function":"gradient_shape_matches"}
+  v23:u64 = const() {"value":1}
+  v24:bool = compare.eq(v22,v23)
+  v25:bool = bool.and(v21,v24)
+  branch v25 allocate(seed_shape_s,seed_shape_node,seed_shape_seed,seed_shape_leaf) shape(seed_shape_s)
+block allocate(allocate_s:mutbuf,allocate_node:u64,allocate_seed:u64,allocate_leaf:u64)
+  v26:u64 = const() {"value":1}
+  v27:u64 = call(allocate_s,allocate_leaf,allocate_seed,v26) {"function":"f64clone_gradient_copy"}
+  v28:u64 = const() {"value":0}
+  v29:bool = compare.ne(v27,v28)
+  branch v29 loop(allocate_s,allocate_node,allocate_seed,allocate_leaf,v27) zero()
+block loop(loop_s:mutbuf,loop_node:u64,loop_seed:u64,loop_leaf:u64,loop_gradient:u64)
+  v30:u64 = call(loop_s,loop_node) {"function":"retained_row"}
+  v31:u64 = const() {"value":0}
+  v32:bool = compare.ne(v30,v31)
+  branch v32 flag(loop_s,loop_node,loop_seed,loop_leaf,loop_gradient,v30) broken(loop_s)
+block flag(flag_s:mutbuf,flag_node:u64,flag_seed:u64,flag_leaf:u64,flag_gradient:u64,flag_row:u64)
+  v33:u64 = const() {"value":56}
+  v34:u64 = int.add.wrap(flag_row,v33)
+  v35:u64 = call(flag_s,v34) {"function":"so_uget"}
+  v36:u64 = const() {"value":1}
+  v37:bool = compare.eq(v35,v36)
+  branch v37 retained_copy(flag_s,flag_node,flag_seed,flag_leaf,flag_gradient) next(flag_s,flag_node,flag_seed,flag_leaf,flag_gradient)
+block retained_copy(retained_copy_s:mutbuf,retained_copy_node:u64,retained_copy_seed:u64,retained_copy_leaf:u64,retained_copy_gradient:u64)
+  v38:u64 = const() {"value":2}
+  v39:u64 = call(retained_copy_s,retained_copy_node,retained_copy_seed,v38) {"function":"f64clone_gradient_copy"}
+  v40:u64 = const() {"value":0}
+  v41:bool = compare.ne(v39,v40)
+  branch v41 retained_assign(retained_copy_s,retained_copy_node,retained_copy_seed,retained_copy_leaf,retained_copy_gradient,v39) zero()
+block retained_assign(retained_assign_s:mutbuf,retained_assign_node:u64,retained_assign_seed:u64,retained_assign_leaf:u64,retained_assign_gradient:u64,retained_assign_rg:u64)
+  v42:u64 = call(retained_assign_s,retained_assign_node,retained_assign_rg) {"function":"f64ad_accumulate"}
+  v43:u64 = const() {"value":1}
+  v44:bool = compare.eq(v42,v43)
+  branch v44 next(retained_assign_s,retained_assign_node,retained_assign_seed,retained_assign_leaf,retained_assign_gradient) zero()
+block next(next_s:mutbuf,next_node:u64,next_seed:u64,next_leaf:u64,next_gradient:u64)
+  v45:u64 = call(next_s,next_node) {"function":"dptr"}
+  v46:u64 = const() {"value":48}
+  v47:u64 = int.add.wrap(v45,v46)
+  v48:u64 = call(next_s,v47) {"function":"getw"}
+  v49:bool = compare.eq(v48,next_leaf)
+  branch v49 accumulate_leaf(next_s,next_leaf,next_gradient) loop(next_s,v48,next_seed,next_leaf,next_gradient)
+block accumulate_leaf(accumulate_leaf_s:mutbuf,accumulate_leaf_leaf:u64,accumulate_leaf_gradient:u64)
+  v50:u64 = call(accumulate_leaf_s,accumulate_leaf_leaf,accumulate_leaf_gradient) {"function":"f64ad_accumulate"}
+  ret(v50)
+block zero()
+  v51:u64 = const() {"value":0}
+  ret(v51)
+block unsupported(unsupported_s:mutbuf)
+  v52:u64 = const() {"value":7}
+  v53:u64 = call(unsupported_s,v52) {"function":"terror"}
+  ret(v53)
+block shape(shape_s:mutbuf)
+  v54:u64 = const() {"value":2}
+  v55:u64 = call(shape_s,v54) {"function":"terror"}
+  ret(v55)
+block broken(broken_s:mutbuf)
+  v56:u64 = const() {"value":9}
+  v57:u64 = call(broken_s,v56) {"function":"terror"}
+  ret(v57)
+end

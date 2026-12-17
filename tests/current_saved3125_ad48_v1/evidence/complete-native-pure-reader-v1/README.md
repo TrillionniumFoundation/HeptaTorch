@@ -1,0 +1,7 @@
+# Whole original48 native and pure result reader
+
+The source derives the prior complete readback helper through 21 explicit whole-file substitutions and additions; the complete inverse is retained. The old2990 45/3 result remains unchanged. The new assertions require actual3125 source/ELF, all48 successful replay records, 41,988 frames and 109,872 Owner reads from the original native terminal, with the original full population and event counts.
+
+The reader parses both complete native and pure JSON files and compares the entire dictionaries after changing only the four actual-mode fields (schema, status, mode, native_executed_here). Every individual native and pure result must also match in full parsed structure and raw bytes. All four complete cold reports must have identical full identities. Both original process reports, both stream pairs, whole before/after source censuses, and both exact resource profiles are joined. The complete pure report is retained as a gzip whose original bytes, CRC and EOF are read back.
+
+The actual source-only inverse and Python compile passed. No completed3125 pure result had yet been observed when this source was frozen. The original 6GiB parse-startup memory, 2GiB continuous memory/disk reserves, 512MiB full-report cap, 64MiB compressed-report cap and 1MiB streaming copies remain. A successful later readback would qualify the existing original48 evidence only; it neither runs a new native/Torch case nor independently transfers the whole Owner CAS corpus.

@@ -1,0 +1,41 @@
+fn f64clone_previous_f64ad_step(start_s:mutbuf,start_node:u64,start_gradient:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(start_s:mutbuf,start_node:u64,start_gradient:u64)
+  v1:u64 = call(start_s,start_node) {"function":"dptr"}
+  v2:u64 = const() {"value":48}
+  v3:u64 = int.add.wrap(v1,v2)
+  v4:u64 = call(start_s,v3) {"function":"getw"}
+  v5:u64 = const() {"value":40}
+  v6:u64 = int.add.wrap(v1,v5)
+  v7:u64 = call(start_s,v6) {"function":"getw"}
+  v8:u64 = const() {"value":13}
+  v9:bool = compare.eq(v7,v8)
+  v10:u64 = select(v9,v4,start_node)
+  v11:u64 = call(start_s,v4) {"function":"f64ad_empty_like"}
+  v12:u64 = const() {"value":0}
+  v13:bool = compare.ne(v11,v12)
+  branch v13 begin(start_s,start_gradient,v10,v11,v7,v1) zero()
+block begin(begin_s:mutbuf,begin_gradient:u64,begin_source:u64,begin_y:u64,begin_operation:u64,begin_p:u64)
+  v14:u64 = const() {"value":8}
+  v15:u64 = int.add.wrap(begin_p,v14)
+  v16:u64 = call(begin_s,v15) {"function":"getw"}
+  v17:u64 = const() {"value":0}
+  jump loop(begin_s,begin_gradient,begin_source,begin_y,begin_operation,v16,v17)
+block loop(loop_s:mutbuf,loop_gradient:u64,loop_source:u64,loop_y:u64,loop_operation:u64,loop_count:u64,loop_i:u64)
+  v18:bool = compare.lt(loop_i,loop_count)
+  branch v18 element(loop_s,loop_gradient,loop_source,loop_y,loop_operation,loop_count,loop_i) done(loop_y)
+block element(element_s:mutbuf,element_gradient:u64,element_source:u64,element_y:u64,element_operation:u64,element_count:u64,element_i:u64)
+  v19:u64 = call(element_s,element_gradient,element_i) {"function":"tget"}
+  v20:u64 = call(element_s,element_source,element_i) {"function":"tget"}
+  v21:u64 = call(element_operation,v19,v20) {"function":"f64ad_vjp_word"}
+  v22:u64 = call(element_s,element_y,element_i) {"function":"taddr"}
+  v23:u64 = const() {"value":8}
+  v24:u64 = call(element_s,v22,v23,v21) {"function":"typed_store"}
+  v25:u64 = const() {"value":1}
+  v26:u64 = int.add.wrap(element_i,v25)
+  jump loop(element_s,element_gradient,element_source,element_y,element_operation,element_count,v26)
+block done(done_y:u64)
+  ret(done_y)
+block zero()
+  v27:u64 = const() {"value":0}
+  ret(v27)
+end

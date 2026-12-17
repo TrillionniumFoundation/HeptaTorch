@@ -1,0 +1,36 @@
+{
+  "audit_recorded": true,
+  "job": {
+    "args": [
+      "-I",
+      "-S",
+      "-B",
+      "-c",
+      "import hashlib,json,re,stat,time\nfrom pathlib import Path\nP=Path(\"/tmp/HeptaTorch-current-f64-clone3131-source-v1/source/aggregate.hepta\")\nD=Path(\"/tmp/HeptaTorch-current3143-zero-grad-body-inspection-v1\")\ndef pin(b):return dict(bytes=len(b),sha256=hashlib.sha256(b).hexdigest())\ndef read(p):\n a=p.lstat();assert stat.S_ISREG(a.st_mode) and a.st_nlink==1\n b=p.read_bytes();z=p.lstat();assert len(b)==a.st_size and all(getattr(a,k)==getattr(z,k) for k in (\"st_dev\",\"st_ino\",\"st_mode\",\"st_size\",\"st_mtime_ns\",\"st_ctime_ns\"));return b\nstart=time.monotonic();raw=read(P)\nassert pin(raw)==dict(bytes=10291637,sha256=\"7c14a4703005a6500274744403f32a5b0a1ce976d3c7f9c92f2324477d842e6c\")\nrx=re.compile(rb\"^fn (\\w+)\\([^\\n]*\\n[\\s\\S]*?^end\\n\",re.M);bodies={};cursor=len(b\"hia-asm.v1 hepta.hia.program.v8 heptatorch_runtime\\n\")\nassert raw[:cursor]==b\"hia-asm.v1 hepta.hia.program.v8 heptatorch_runtime\\n\"\nfor m in rx.finditer(raw):\n assert m.start()==cursor and m[1].decode() not in bodies;bodies[m[1].decode()]=m[0];cursor=m.end()\nassert cursor==len(raw) and len(bodies)==3143\ncalls={n:sorted(set(x.decode() for x in re.findall(rb'\"function\":\"([^\"]+)\"',b))) for n,b in bodies.items()}\nzero_names=sorted(n for n in bodies if \"zero\" in n and \"grad\" in n)\ndirect=sorted(n for n in bodies if \"zero_grad\" in calls[n])\nselected=set(zero_names)|set(direct)\nclosure=set();todo=[\"zero_grad\"]\nwhile todo:\n n=todo.pop()\n if n in closure:continue\n assert n in bodies;closure.add(n);todo.extend(k for k in calls[n] if k in bodies)\nD.mkdir(exist_ok=False);records={}\nfor name in sorted(selected):\n b=bodies[name];p=D/(name+\".hepta\");p.write_bytes(b);records[name]=dict(path=str(p),**pin(b),calls=calls[name])\nclosure_raw=(json.dumps({n:bodies[n].decode() for n in sorted(closure)},sort_keys=True,indent=2)+\"\\n\").encode()\n(D/\"whole-zero-grad-closure.json\").write_bytes(closure_raw)\nassert read(P)==raw\nreport=dict(schema=\"heptatorch.current3143.actual-zero-grad-body-inspection.v1\",status=\"PASS_WHOLE_CURRENT_SOURCE_READ_ONLY\",source=dict(path=str(P),**pin(raw)),functions=len(bodies),selected=records,direct_zero_grad_callers=direct,zero_gradient_functions=zero_names,complete_zero_grad_closure=dict(functions=len(closure),path=str(D/\"whole-zero-grad-closure.json\"),**pin(closure_raw)),all_source_bytes_unchanged=True,native_executed=False,elapsed_seconds=time.monotonic()-start)\n(D/\"report.json\").write_text(json.dumps(report,sort_keys=True,indent=2)+\"\\n\")\nprint(json.dumps(report),flush=True)\n"
+    ],
+    "created_unix_ms": 1797535924896,
+    "cwd": "/tmp",
+    "env_keys": [],
+    "executable": "/usr/bin/python3",
+    "execution_mode": "operator",
+    "host": "desktop",
+    "id": "1a2857d82a0-774e-2d6f",
+    "idempotency_key": "heptatorch-current3143-zero-grad-whole-source-inspection-v1-20261216",
+    "launch_error": null,
+    "launch_state": "launched",
+    "remote_job_dir": "/home/qian-qi/.local/state/hepta-runtime-mac-worker/jobs/1a2857d82a0-774e-2d6f",
+    "request_digest": "d1b8f8bda883ae1424476809c5b159c5a42c0c598fefb929c9bb4db915d3f9f8",
+    "request_fingerprint": 15112102043101410000,
+    "ssh_target": "desktop-ts",
+    "system_jobctl": false,
+    "unit": "hepta-runtime-job-1a2857d82a0-774e-2d6f"
+  },
+  "launch": {
+    "backend": "systemd",
+    "launcher_pid": null,
+    "ok": true,
+    "unit": "hepta-runtime-job-1a2857d82a0-774e-2d6f"
+  },
+  "local_record_pending": false,
+  "reused": false
+}

@@ -1,0 +1,5 @@
+# Original AD48 independent pure successor v2
+
+The first pure launch `1a2856bba29-774e-2ce2` remains historically unknown. Its original job directory was absent at the retained status read. The official exact-digest retirement then published a future-launch fence; it did not prove historical non-execution or present quiescence. A separate read-only process subsequently observed all three exact expected output/request paths absent. The now-existing original job directory contained only the official 820-byte launch fence and zero-byte launch lock.
+
+This successor changes only the two independent output-directory strings in the complete frozen request. The whole inverse reproduces every byte of the old request. All 51 source pins, the actual native captures, every original case and Owner predicate, the complete physical reference reader, and the resource thresholds are unchanged. A new execution must use an independent request-file path and key, and must recheck the official fence SHA and old-path absence immediately before running. These preparation records do not report a new pure result. The original unknown launch must never be replayed.

@@ -1,0 +1,39 @@
+fn f64ad_node_valid(start_s:mutbuf,start_node:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(start_s:mutbuf,start_node:u64)
+  geometry:u64 = call(start_s,start_node) {"function":"f64ad_geometry"}
+  one:u64 = const() {"value":1}
+  good:bool = compare.eq(geometry,one)
+  branch good classify(start_s,start_node) no()
+block classify(classify_s:mutbuf,classify_node:u64)
+  pointer:u64 = call(classify_s,classify_node) {"function":"dptr"}
+  offset:u64 = const() {"value":40}
+  address:u64 = int.add.wrap(pointer,offset)
+  operation:u64 = call(classify_s,address) {"function":"getw"}
+  matmul_tag:u64 = const() {"value":25}
+  is_matmul:bool = compare.eq(operation,matmul_tag)
+  branch is_matmul matmul(classify_s,classify_node) clone_kind(classify_s,classify_node,operation)
+block matmul(matmul_s:mutbuf,matmul_node:u64)
+  matmul_valid:u64 = call(matmul_s,matmul_node) {"function":"f64mmad2806_node_valid"}
+  ret(matmul_valid)
+block clone_kind(kind_s:mutbuf,kind_node:u64,kind_operation:u64)
+  clone_tag:u64 = const() {"value":17}
+  is_clone:bool = compare.eq(kind_operation,clone_tag)
+  branch is_clone clone(kind_s,kind_node) previous(kind_s,kind_node)
+block clone(clone_s:mutbuf,clone_node:u64)
+  clone_old:u64 = call(clone_s,clone_node) {"function":"f64clone_copy_valid"}
+  clone_one:u64 = const() {"value":1}
+  clone_good:bool = compare.eq(clone_old,clone_one)
+  branch clone_good yes() canonical_clone(clone_s,clone_node)
+block canonical_clone(canonical_s:mutbuf,canonical_node:u64)
+  canonical_valid:u64 = call(canonical_s,canonical_node) {"function":"f64mmad2806_clone_valid"}
+  ret(canonical_valid)
+block previous(previous_s:mutbuf,previous_node:u64)
+  previous_valid:u64 = call(previous_s,previous_node) {"function":"unifiedinplace_previous_f64ad_node_valid"}
+  ret(previous_valid)
+block yes()
+  yes_result:u64 = const() {"value":1}
+  ret(yes_result)
+block no()
+  no_result:u64 = const() {"value":0}
+  ret(no_result)
+end
