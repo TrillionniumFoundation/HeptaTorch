@@ -40,4 +40,4 @@ The new source job is supervised for 30 minutes. The gated pure replay keeps the
 
 Authoring performs complete-source reconstruction, identity, inverse, and interface review in hosted JavaScript. No Python, compiler, native runtime, Torch, or original ZIP/TAR artifact download is executed during authoring. The actual workflow remains necessary for source-control and pure-join results.
 
-Current fixed activation: disabled; full actual diagnostic confirmation is still required.
+Current fixed activation: enabled only for the committed complete observed diagnostic and original artifact identities.

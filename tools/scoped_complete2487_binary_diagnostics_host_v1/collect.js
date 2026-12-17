@@ -2,8 +2,8 @@ function createGuardedBinaryDiagnosticsCollector(identity,kit) {
   "use strict";
   const HOST_PINS = {
   "contractRaw": {
-    "bytes": 20484,
-    "sha256": "1d717d3a31f2234bfe0c89c429d8999664338f7f6e69cabed728d17375ea4cb3"
+    "bytes": 20488,
+    "sha256": "c27ffe54e5d2ffde937dd915e03dcd209039c0b05090b0a1e1c9f67cae7f5fbc"
   },
   "dependenciesRaw": {
     "bytes": 11642,
@@ -11,7 +11,7 @@ function createGuardedBinaryDiagnosticsCollector(identity,kit) {
   },
   "receiverRaw": {
     "bytes": 21724,
-    "sha256": "6620dfde4f93003528e3da57c9effe1c214cc2ab6c023c877062d560948fdd3f"
+    "sha256": "3cce3d3269a07bcd421fb6dfbaa9d2fe5880def1d407f3f463ffb676bc4b8f45"
   },
   "strictJsonRaw": {
     "bytes": 2852,

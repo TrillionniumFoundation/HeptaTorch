@@ -3,7 +3,7 @@ function createGuardedBinaryDiagnosticsHost(identity, codec, strictJsonRaw) {
   const MiB = 1048576;
   same(identity(strictJsonRaw),{"bytes":2852,"sha256":"92b2851d6a877f5e55fd29c3b85531446cebe5f1f46e0d0dc649788be73f7212"},"whole dedicated strict JSON factory");
   const parseJSON = new Function(strictJsonRaw)();
-  const CONTRACT_ID = {"bytes":20484,"sha256":"1d717d3a31f2234bfe0c89c429d8999664338f7f6e69cabed728d17375ea4cb3"};
+  const CONTRACT_ID = {"bytes":20488,"sha256":"c27ffe54e5d2ffde937dd915e03dcd209039c0b05090b0a1e1c9f67cae7f5fbc"};
   function need(value, message) {
     if (!value) throw new Error(message);
   }

@@ -18,8 +18,8 @@ import types
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
-CONTRACT_ID = {"bytes":32180,"sha256":"72bb7349936b87b8e9396f6ae2f85d8fcca221d56354afcbc3094055aed3d595"}
-SOURCE_LEDGER_ID = {"bytes":155923,"sha256":"85bde6b618ddb2904e1a13ad45fd7aea86160d4d042ef25debddd3f4fee04139"}
+CONTRACT_ID = {"bytes":34513,"sha256":"5ac48c7a94414bbc412d2b5f73283247cffeee18ecbe1f28eb41f0be3846e90e"}
+SOURCE_LEDGER_ID = {"bytes":155923,"sha256":"79af60377820d0a61a36c4e38473b55a4d736dcc201edba17e921d0ef68b5011"}
 CURRENT_WORKFLOW = ".github/workflows/hia-scoped-complete2487-binary-pure-join.yml"
 CURRENT_WORKFLOW_LEDGER = ".github/workflows/hia-scoped-complete2487-binary-pure-join-edits.json"
 
