@@ -1,0 +1,36 @@
+{
+  "audit_recorded": true,
+  "job": {
+    "args": [
+      "-I",
+      "-S",
+      "-B",
+      "-c",
+      "import base64,hashlib,io,json,lzma,os,shutil,stat,sys,tarfile\nfrom pathlib import Path,PurePosixPath\npayload=json.load(sys.stdin)\nraw=base64.b64decode(payload[\"base64\"],validate=True)\nassert len(raw)==payload[\"bytes\"]==140028\nassert hashlib.sha256(raw).hexdigest()==payload[\"sha256\"]==\"8e0a31f9fe8977779bb67ece874035654f02f176db42af21830844a47d3447af\"\ndecoder=lzma.LZMADecompressor(format=lzma.FORMAT_XZ);plain=decoder.decompress(raw)\nassert decoder.eof and not decoder.unused_data\nmembers={}\nwith tarfile.open(fileobj=io.BytesIO(plain),mode=\"r:\") as archive:\n for info in archive:\n  name=PurePosixPath(info.name)\n  assert info.isfile() and str(name)==info.name and not name.is_absolute() and \"..\" not in name.parts and \"\\\\\" not in info.name\n  assert info.name not in members\n  data=archive.extractfile(info).read();assert len(data)==info.size\n  members[info.name]=(data,info.mode)\nmanifest_raw=members.pop(\"transport-manifest.json\")[0]\nassert hashlib.sha256(manifest_raw).hexdigest()==payload[\"manifest_sha256\"]==\"e235d0b770d5b170df11aa07656773ab8f91ea3e6e577ca0c596f847b9b829aa\"\nmanifest=json.loads(manifest_raw)\nassert set(members)==set(manifest[\"files\"]) and len(members)==19\nfor name,(data,mode) in members.items():\n assert {\"bytes\":len(data),\"sha256\":hashlib.sha256(data).hexdigest(),\"mode\":mode}==manifest[\"files\"][name]\nroot=Path(\"/tmp/heptatorch-generator131-lookup-hoist-c10d-v1\")\nassert root.parent.resolve(strict=True)==root.parent and not root.exists()\nassert shutil.disk_usage(root.parent).free>=22*(1<<30)\nroot.mkdir(mode=0o700)\nfor name,(data,mode) in sorted(members.items()):\n path=root/name;path.parent.mkdir(parents=True,exist_ok=True)\n with path.open(\"xb\") as stream:stream.write(data)\n path.chmod(mode)\n assert path.read_bytes()==data and stat.S_IMODE(path.stat().st_mode)==mode\n(root/\"transport-manifest.json\").write_bytes(manifest_raw)\n(root/\"transport-manifest.json\").chmod(0o400)\n(root/\"original-transport.tar.xz\").write_bytes(raw)\n(root/\"setup.json\").write_text(json.dumps({\"status\":\"PASS_EXACT_TRANSFERRED_INPUTS\",\"native_processes_during_setup\":0,\"files\":19,\"archive_sha256\":payload[\"sha256\"],\"manifest_sha256\":payload[\"manifest_sha256\"],\"next_entrypoint\":\"code/pipeline.py\"},sort_keys=True)+\"\\n\")\nos.execv(sys.executable,[sys.executable,\"-I\",\"-S\",\"-B\",str(root/\"code/pipeline.py\"),payload[\"manifest_sha256\"]])\n"
+    ],
+    "created_unix_ms": 1797524094435,
+    "cwd": "/tmp",
+    "env_keys": [],
+    "executable": "/usr/bin/python3",
+    "execution_mode": "operator",
+    "host": "desktop",
+    "id": "1a284c8fde3-774e-287e",
+    "idempotency_key": "heptatorch-generator131-lookup-hoist-c10d-original96-hardware-v1",
+    "launch_error": null,
+    "launch_state": "launched",
+    "remote_job_dir": "/home/qian-qi/.local/state/hepta-runtime-mac-worker/jobs/1a284c8fde3-774e-287e",
+    "request_digest": "a6fd1078a72db3d1899f5071cc0e9f20cb8be3061014389ccf966c28056f17f2",
+    "request_fingerprint": 12032791889790743505,
+    "ssh_target": "desktop-ts",
+    "system_jobctl": false,
+    "unit": "hepta-runtime-job-1a284c8fde3-774e-287e"
+  },
+  "launch": {
+    "backend": "systemd",
+    "launcher_pid": null,
+    "ok": true,
+    "unit": "hepta-runtime-job-1a284c8fde3-774e-287e"
+  },
+  "local_record_pending": false,
+  "reused": false
+}
