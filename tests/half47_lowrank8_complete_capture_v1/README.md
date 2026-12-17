@@ -1,0 +1,5 @@
+# Complete physical low-rank8 v5 failure and v6 native/pure capture
+
+This controller invokes the exact original fixedTorch freeze/unfreeze utilities only as general physical-file archivers. The group named environment is the complete low-rank v5 source/capsule/bootstrap/failure tree. The group named observation is the complete new v6 source/bootstrap/native/pure tree. Neither group is a Torch installation. All original names, bytes and modes are retained, including the whole207 copied capsule and every complete Owner archive and wire stream.
+
+A separate real -I -S -B process restores the immutable packet while an earliest audit forbids all three original source trees and all process launches. The controller then compares every restored file and mode with the complete before-capture inventory. No numerical case is rerun. The original v5 failure, historical unknown launch, and separate current v6 scope are not reclassified. The outer h job terminal is joined separately from its authority; internal complete native/pure receipts are checked here.
