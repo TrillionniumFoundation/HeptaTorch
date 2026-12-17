@@ -27,7 +27,7 @@ NAMES = {"gradient_workspace_size", "history_prepare_leaf", "gradient_new", "des
          "dview_previous_mark_preserve_targets", "incoming_mark_preserve_targets"}
 PINS = {
     "resource_allocation_domain.py": "914a16a9ba75165705b722d691992b0791c20ad93ab34ef32f87f905a5b07af0",
-    "resource_mark_owner_binding.py": "5018ca7dfe66ff910f49123a28e4797fcf507b6c763a9ff940e9fa823025b3b1",
+    "resource_mark_owner_binding.py": "b6a0c2bd469cb4de10fd2a83435ad6241b35df02be601cfe103a810dc4284a1f",
 }
 
 

@@ -148,7 +148,7 @@ def literal_partition(basis, lines, variable, expected_literals, expected_uses):
     for value in comparisons:
         representatives.update(x for x in (value - 1, value, value + 1) if 0 <= x <= U64_MAX)
     return dict(variable=variable, literals=sorted(set(comparisons)),
-                representatives=sorted(representatives), uses=uses,
+                representatives=sorted(representatives), uses=[list(use) for use in uses],
                 complete_u64_equality_partition=True)
 
 

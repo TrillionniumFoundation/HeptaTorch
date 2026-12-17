@@ -16,7 +16,7 @@ SOURCE = "b7d5f3f7996b6784d2a0ceaea3daa3e005734ee672e0be033c61ffa39d05a963"
 CANONICAL = "aab2e736ff0ef4a282ff73fb1a69a95d2ceeea5260bbdada0af5b30cc16dcd3c"
 FUSION = "4df494ba1d70cfb9c15899ab5818abc0f1bed9b2f1b3d471a77da7c10b60ca41"
 PINS = {
-    "command_dispatch.py": "e5445dfd09559e2a451020e4032e52b3d0a8cbbdfa79fe79544d8edfa2604cd1",
+    "command_dispatch.py": "753fb63c8a8e0315864338a6b395a03cc0da4cec0cc2859a87936dd0db5102b5",
     "command_routes_basis.py": "75cffaf9d44a16b22e582a5141d74d86f995f5c4dd3d48cc77d3298bb5d834f9",
     "bounded_guard.py": "573f3c072748c244a7217ec8046f94af053c85dd3b582f2c03199ca6510006e6",
     "resource_audit_domain.py": "75c8cf23b45148dfe134f88392b636893acd1f667487c168bc8ddf08a347f643",

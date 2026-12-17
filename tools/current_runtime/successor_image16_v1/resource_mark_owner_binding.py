@@ -280,8 +280,9 @@ def capture(repository, target, actual_source_bytes, canonical_source_bytes, bud
         ("owner/original-owner.py", original),
     ):
         need((len(raw), sha(raw)) == INPUTS[name], "complete captured fixed input: " + name)
-        save(target / name, gzip.compress(raw, compresslevel=1, mtime=0) if name.endswith(".gz") else raw)
-    save(target / "owner/derived-owner.py", derived)
+        save(target / name, gzip.compress(raw, compresslevel=1, mtime=0) if name.endswith(".gz") else raw,
+             original_pin["mode"] if name == "owner/original-owner.py" else 0o644)
+    save(target / "owner/derived-owner.py", derived, derived_pin["mode"])
     save(target / "owner/derivation.json", encoded(proof))
     save(target / "owner/raw.owner.gz", gzip.compress(raw_owner, compresslevel=1, mtime=0))
     after = source_census(bind)
