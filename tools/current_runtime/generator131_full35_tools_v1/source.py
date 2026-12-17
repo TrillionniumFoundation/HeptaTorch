@@ -93,7 +93,7 @@ def edits(raw, replacements, changed_definitions):
         edits=rows, changed_definitions=changed_definitions, whole_file_inverse_exact=True)
 
 
-def portable(files, modes, manifest):
+def _tools_portable(files, modes, manifest):
     """Return a new complete portable package, retaining every predecessor byte."""
     need(__debug__, "all original assertions enabled")
     need(isinstance(files, dict) and isinstance(modes, dict) and set(files) == set(modes),
@@ -213,7 +213,7 @@ def portable(files, modes, manifest):
     return result, result_modes, result_manifest
 
 
-def restore_portable(files, modes, manifest):
+def _restore_tools_portable(files, modes, manifest):
     """Read the complete source overlay and independently regenerate every byte."""
     need(manifest["files"] == {name: dict(**identity(raw), mode=modes[name])
                               for name, raw in sorted(files.items())},
@@ -238,7 +238,7 @@ def restore_portable(files, modes, manifest):
                  "complete stored source inverse")
             inverse = inverse.replace(row["after"], row["before"], 1)
         need(inverse.encode() == original[name], "all predecessor source bytes restored")
-    expected_files, expected_modes, expected_manifest = portable(original, original_modes, original_manifest)
+    expected_files, expected_modes, expected_manifest = _tools_portable(original, original_modes, original_manifest)
     need((files, modes, manifest) == (expected_files, expected_modes, expected_manifest),
          "independent deterministic complete overlay reproduction")
     return original, original_modes, original_manifest
@@ -265,7 +265,7 @@ def repository_sources(sources, source_sha256):
         "    tool_source = types.ModuleType('generator131_explicit_separate_tool_source')\n"
         "    tool_source.__file__ = str(tool_source_path)\n"
         "    exec(compile(tool_source_raw, str(tool_source_path), 'exec', dont_inherit=True, optimize=0), tool_source.__dict__)\n"
-        "    output, file_modes, manifest = tool_source.portable(output, file_modes, manifest)\n"
+        "    output, file_modes, manifest = tool_source.portable(output, file_modes, manifest, bind=lambda path, expected: read(path, expected, inputs))\n"
         + original_return)
     output[fixture], proof[fixture] = edits(sources[fixture], [
         ("derive the complete separate-tool package after the original complete profile",
@@ -287,3 +287,90 @@ def repository_sources(sources, source_sha256):
         every_original_case_control_and_comparison_preserved=True,
         original_cold_source_and_image_unchanged=True,
         native_or_torch_executed=False, numerical_qualification_transferred=False)
+
+
+PROCESS_HELPERS = {
+    "process_births.py": {
+        "bytes": 3920,
+        "sha256": "1ee2500fff0c8071bd5ddfdf89d5f95ebbcd56b123aefcc33e07d0e8085f7185"
+    },
+    "process_population.py": {
+        "bytes": 29709,
+        "sha256": "b07620b7355e8fe75e99ed609282e5bae4e65ed3e7020ee59a6d53773d5c7ea2"
+    }
+}
+
+PROCESS_BASIS = "independent-process-basis/"
+PROCESS_PROOF = "independent-process-source-inverse.json"
+
+def _process_portable(files, modes, manifest, helpers):
+    need(set(helpers) == set(PROCESS_HELPERS)
+         and all(identity(raw) == PROCESS_HELPERS[name] for name, raw in helpers.items()),
+         "every complete fixed independent population helper")
+    need(not any(name in files for name in PROCESS_HELPERS) and PROCESS_PROOF not in files
+         and not any(name.startswith(PROCESS_BASIS) for name in files), "fresh independent-process overlay")
+    result, result_modes = dict(files), dict(modes)
+    before = "if __name__=='__main__':\n    raise SystemExit(main())"
+    after = ("if __name__=='__main__':\n"
+             "    import process_population as _independent_process_population\n"
+             "    raise SystemExit(_independent_process_population.main(sys.modules[__name__]))")
+    result["run.py"], edit = edits(files["run.py"],
+        [("observe every original Popen around unchanged original main", before, after)], [])
+    result[PROCESS_BASIS + "run.py"] = files["run.py"]
+    result_modes[PROCESS_BASIS + "run.py"] = modes["run.py"]
+    baseline = encoded(manifest)
+    result[PROCESS_BASIS + "package-manifest.json"] = baseline
+    result_modes[PROCESS_BASIS + "package-manifest.json"] = 0o644
+    for name, raw in helpers.items():
+        result[name], result_modes[name] = raw, 0o644
+    proof = dict(schema="heptatorch.generator131.independent-population-source-inverse.v1",
+        predecessor_manifest=identity(baseline), run_entry=edit, helper_files=PROCESS_HELPERS,
+        all_original_function_definitions_unchanged=True, original_case_comparisons_unchanged=True,
+        original_deadline_seconds=30, original_reference_subprocess_run_unchanged=True,
+        independent_birth_identity_source="live original Popen /proc stat and complete executable",
+        observer_trace_used_for_expected_population=False, native_or_Torch_executed=False)
+    result[PROCESS_PROOF], result_modes[PROCESS_PROOF] = encoded(proof), 0o644
+    result_manifest = dict(manifest, independent_process_source_inverse_sha256=sha(result[PROCESS_PROOF]),
+        files={name: dict(**identity(raw), mode=result_modes[name]) for name, raw in sorted(result.items())})
+    need(set(result) - set(files) == set(PROCESS_HELPERS)
+         | {PROCESS_PROOF, PROCESS_BASIS + "run.py", PROCESS_BASIS + "package-manifest.json"},
+         "only explicit complete predecessor, helper and proof additions")
+    return result, result_modes, result_manifest
+
+def portable(files, modes, manifest, bind=None):
+    """Keep all original functions, independently observe every native launch."""
+    files, modes, manifest = _tools_portable(files, modes, manifest)
+    helpers = {}
+    for name, pin in PROCESS_HELPERS.items():
+        path = Path(__file__).resolve().with_name(name)
+        raw = path.read_bytes() if bind is None else bind(path, pin["sha256"])
+        need(identity(raw) == pin, "whole independently pinned capture helper")
+        helpers[name] = raw
+    return _process_portable(files, modes, manifest, helpers)
+
+def restore_portable(files, modes, manifest):
+    """Invert both layers and regenerate the full source population exactly."""
+    need(manifest["files"] == {name: dict(**identity(raw), mode=modes[name])
+                              for name, raw in sorted(files.items())}, "whole final package source population")
+    proof = json.loads(files[PROCESS_PROOF])
+    need(sha(files[PROCESS_PROOF]) == manifest["independent_process_source_inverse_sha256"]
+         and proof["helper_files"] == PROCESS_HELPERS, "complete process proof and fixed helper population")
+    baseline = files[PROCESS_BASIS + "package-manifest.json"]
+    need(identity(baseline) == proof["predecessor_manifest"], "whole predecessor tool package manifest")
+    predecessor = json.loads(baseline)
+    original = {name: files[PROCESS_BASIS + "run.py"] if name == "run.py" else files[name]
+                for name in predecessor["files"]}
+    original_modes = {name: pin["mode"] for name, pin in predecessor["files"].items()}
+    edit = proof["run_entry"]
+    need(identity(original["run.py"]) == edit["original"]
+         and identity(files["run.py"]) == edit["derived"] and edit["changed_definitions"] == [],
+         "all original run function definitions preserved")
+    restored = files["run.py"].decode()
+    for row in reversed(edit["edits"]):
+        need(row["count"] == 1 and restored.count(row["after"]) == 1, "one full original entry inverse")
+        restored = restored.replace(row["after"], row["before"], 1)
+    need(restored.encode() == original["run.py"], "entire predecessor original runner recovered")
+    regenerated = _process_portable(original, original_modes, predecessor,
+                                   {name: files[name] for name in PROCESS_HELPERS})
+    need((files, modes, manifest) == regenerated, "complete deterministic process overlay reproduction")
+    return _restore_tools_portable(original, original_modes, predecessor)
