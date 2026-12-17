@@ -1,0 +1,64 @@
+{
+  "name": "HIA runtime build launcher",
+  "on": {
+    "push": {
+      "branches": [
+        "main"
+      ],
+      "paths": [
+        "tools/runtime_cli/**",
+        "tests/runtime_cli/**",
+        ".github/workflows/hia-runtime-cli.yml"
+      ]
+    },
+    "pull_request": {
+      "paths": [
+        "tools/runtime_cli/**",
+        "tests/runtime_cli/**",
+        ".github/workflows/hia-runtime-cli.yml"
+      ]
+    },
+    "workflow_dispatch": {}
+  },
+  "permissions": {
+    "contents": "read"
+  },
+  "concurrency": {
+    "group": "hia-runtime-cli-${{ github.ref }}",
+    "cancel-in-progress": false
+  },
+  "jobs": {
+    "launcher": {
+      "runs-on": "ubuntu-24.04",
+      "timeout-minutes": 15,
+      "steps": [
+        {
+          "name": "Check out the launcher and original builder sources",
+          "uses": "actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803",
+          "with": {
+            "persist-credentials": "false",
+            "fetch-depth": "1",
+            "filter": "blob:none",
+            "sparse-checkout-cone-mode": "false",
+            "sparse-checkout": "/tools/\n!/tools/**/evidence/\n!/tools/**/observations/\n!/tools/**/*.tar.xz\n!/tools/**/*.tar.gz\n!/tools/**/*.zip\n/tests/runtime_cli/\n"
+          }
+        },
+        {
+          "name": "Verify launcher arguments, refusal controls, products and original builder interfaces",
+          "run": "mkdir -p \"$RUNNER_TEMP/hia-runtime-cli\"\npython3.12 -I -S -B tests/runtime_cli/test_build.py > \"$RUNNER_TEMP/hia-runtime-cli/stdout.txt\" 2> \"$RUNNER_TEMP/hia-runtime-cli/stderr.txt\"\n"
+        },
+        {
+          "name": "Retain the actual launcher test output",
+          "if": "always()",
+          "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "with": {
+            "name": "hia-runtime-cli-${{ github.run_id }}-${{ github.run_attempt }}",
+            "path": "${{ runner.temp }}/hia-runtime-cli/",
+            "if-no-files-found": "error",
+            "retention-days": "14"
+          }
+        }
+      ]
+    }
+  }
+}

@@ -10,6 +10,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -53,8 +54,9 @@ class RuntimeCLITest(unittest.TestCase):
         self.assertIsNone(value["default_profile"])
         self.assertEqual([p["name"] for p in value["profiles"]],
                          ["common2019", "current2322", "strided2398", "chain2414",
-                          "extensions2035", "extensions2431", "extensions2455", "extensions2484", "extensions2506", "extensions2527", "extensions2537", "extensions2544"])
-        self.assertEqual([p["functions"] for p in value["profiles"]], [2019, 2322, 2398, 2414, 2035, 2431, 2455, 2484, 2506, 2527, 2537, 2544])
+                          "extensions2035", "extensions2431", "extensions2455", "extensions2484", "extensions2506", "extensions2527", "extensions2537", "extensions2544",
+                          "common2699", "common2711", "common2712"])
+        self.assertEqual([p["functions"] for p in value["profiles"]], [2019, 2322, 2398, 2414, 2035, 2431, 2455, 2484, 2506, 2527, 2537, 2544, 2699, 2711, 2712])
         self.assertEqual(value["profiles"][3]["native_sha256"],
                          "862c6a44dcf6797e2dbba84ad310c10bdcae0b79001d7c1609498c6b319f7a80")
         self.assertTrue(all(p["native_identity_recorded"] for p in value["profiles"]))
@@ -165,6 +167,35 @@ class RuntimeCLITest(unittest.TestCase):
         self.assertEqual(value["argv"][0], str(interpreter))
         self.assertTrue(interpreter.is_symlink())
 
+    def test_fixed_parent_profiles_route_source_and_native_modes(self):
+        for profile, parent in (("common2699", 2678), ("common2711", 2699), ("common2712", 2711)):
+            with self.subTest(profile=profile):
+                value = self.plan("--profile", profile, "--source-only", "--parent", "parent.hepta",
+                                  "--output", "source")
+                self.assertIn("--source-only", value["argv"])
+                self.assertNotIn("--base", value["argv"])
+                self.assertEqual(value["parent_mode"], "provided_exact_" + str(parent))
+                self.assertTrue(value["report"].endswith("/source/build.json"))
+                self.assertEqual(value["stage_timeout_seconds"], 1800)
+                native = self.plan("--profile", profile, "--parent", "parent.hepta",
+                                   "--compiler", "compiler", "--linker-image16", "image16",
+                                   "--output", "native", "--timeout", "29")
+                self.assertNotIn("--source-only", native["argv"])
+                self.assertNotIn("--linker", native["argv"])
+                self.assertEqual(native["argv"][-2:], ["--timeout", "29"])
+                self.assertEqual(len(native["executables"]), 1)
+
+    def test_fixed_parent_profiles_reject_another_source_before_building(self):
+        parent = self.directory / "parent.hepta"
+        parent.write_text("a different complete HIA application\n")
+        for profile in ("common2699", "common2711", "common2712"):
+            with self.subTest(profile=profile):
+                result = self.run_cli("--profile", profile, "--source-only", "--parent", parent,
+                                      "--output", profile)
+                self.assertEqual(result.returncode, 2)
+                self.assertIn("fixed parent identity differs", result.stderr)
+                self.assertFalse((self.directory / profile).exists())
+
     def test_invalid_combinations_fail_before_any_output(self):
         cases = [
             ("--dry-run", "--output", "output"),
@@ -183,6 +214,10 @@ class RuntimeCLITest(unittest.TestCase):
             ("--profile", "extensions2431", "--source-only", "--output", "output", "--dry-run"),
             ("--profile", "extensions2431", "--compiler", "compiler", "--linker-image16", "image16", "--output", "output", "--dry-run"),
             ("--profile", "extensions2035", "--compiler", "compiler", "--linker-image16", "image16", "--output", "output", "--dry-run"),
+            ("--profile", "common2699", "--source-only", "--output", "output", "--dry-run"),
+            ("--profile", "common2711", "--compiler", "compiler", "--linker-image16", "image16", "--output", "output", "--dry-run"),
+            ("--profile", "common2712", "--source-only", "--parent", "parent", "--linker", "linker", "--output", "output", "--dry-run"),
+            ("--profile", "common2712", "--compiler", "compiler", "--parent", "parent", "--linker", "linker", "--linker-image16", "image16", "--output", "output", "--dry-run"),
         ]
         for arguments in cases:
             with self.subTest(arguments=arguments):
@@ -304,6 +339,93 @@ class RuntimeCLITest(unittest.TestCase):
         admission.write_text('{"fixture":"changed"}\n')
         with self.assertRaisesRegex(ValueError, "legacy F64 stage differs"):
             CLI.completed_result(plan)
+
+
+    def fixture_fixed_parent_result(self):
+        output = self.directory / "fixed-parent"
+        output.mkdir()
+
+        def write(relative, raw, executable=False):
+            path = output / relative
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(raw)
+            if executable:
+                path.chmod(0o755)
+            return {"path": str(path.resolve()), **CLI.identity(path)}
+
+        source = write("aggregate.hepta", b"fixture source\n")
+        parent = write("parent.hepta", b"fixture parent\n")
+        image = write("native/heptatorch", b"fixture image\n", True)
+        tools = {name: write(name, (name + "\n").encode(), True)
+                 for name in ("compiler", "linker_image16")}
+        pins = {name: row["sha256"] for name, row in tools.items()}
+        profile = replace(CLI.PROFILES["common2712"], source_sha256=source["sha256"],
+                          parent_sha256=parent["sha256"], native_sha256=image["sha256"])
+        admission = dict(functions=profile.functions, parent_functions=profile.parent_functions,
+                         source_sha256=profile.source_sha256, parent_source_sha256=profile.parent_sha256)
+        outer_processes = []
+        for name in ("partition", "native"):
+            outer_processes.append(dict(name=name, exit_code=0, timed_out=False,
+                stdout_EOF=True, stderr_EOF=True, stdout=write(name + ".stdout", b""),
+                stderr=write(name + ".stderr", b"")))
+        native = dict(schema="heptatorch.complete-runtime-build.v1", status="PASS_NATIVE_BUILD_ONLY",
+                      functions=profile.functions, complete_core_bodies_matched=profile.functions,
+                      source_sha256=profile.source_sha256, native_sha256=profile.native_sha256,
+                      all_inputs_unchanged=True, objects_reused=False, link_exit=0,
+                      units_planned=2, units=[{}, {}], processes=[{}, {}, {}],
+                      compiler_sha256=pins["compiler"], linker_sha256=pins["linker_image16"],
+                      historical_runtime_executed=False, result_executable_executed=False,
+                      torch_executed=False, runtime_qualified=False, full_pytorch_rewrite_complete=False)
+        file_record = lambda path: {"path": str(path.resolve()), **CLI.identity(path)}
+        report = dict(schema=profile.fixed_parent_schema, status=profile.build_status,
+                      functions=profile.functions, native_executed=False, runtime_qualified=False,
+                      full_pytorch_rewrite_complete=False, source=source, parent=parent,
+                      builder=file_record(ROOT / profile.builder),
+                      original_build_driver=file_record(ROOT / "tools/current_runtime/rankn_logical_not_v2/build.py"),
+                      source_admission=write("source-admission.json", json.dumps(admission).encode()),
+                      tools=tools, processes=outer_processes, native=image, units=2)
+        inputs = tuple((name, Path(row["path"])) for name, row in tools.items()) + (("parent", Path(parent["path"])),)
+        plan = CLI.Plan(profile, ROOT, (), output, False, inputs, profile.default_stage_timeout)
+
+        def save():
+            report["native_build"] = write("native/build.json", json.dumps(native).encode())
+            write("build.json", json.dumps(report).encode())
+
+        save()
+        return plan, report, native, pins, save
+
+    def test_fixed_parent_nested_scope_cannot_conflict_with_launcher_result(self):
+        plan, report, native, pins, save = self.fixture_fixed_parent_result()
+        with mock.patch.dict(CLI.TOOL_SHA256, pins):
+            self.assertEqual(CLI.completed_result(plan)["profile"], "common2712")
+            for field in ("historical_runtime_executed", "result_executable_executed",
+                          "torch_executed", "runtime_qualified", "full_pytorch_rewrite_complete"):
+                with self.subTest(field=field):
+                    native[field] = True
+                    save()
+                    with self.assertRaisesRegex(ValueError, "native build-only scope"):
+                        CLI.completed_result(plan)
+                    native[field] = False
+            native["schema"] = "unrelated.success"
+            save()
+            with self.assertRaisesRegex(ValueError, "complete native build receipt"):
+                CLI.completed_result(plan)
+
+    def test_fixed_parent_requires_nonempty_complete_unit_population(self):
+        plan, report, native, pins, save = self.fixture_fixed_parent_result()
+        with mock.patch.dict(CLI.TOOL_SHA256, pins):
+            native.pop("units_planned")
+            report.pop("units")
+            save()
+            with self.assertRaisesRegex(ValueError, "unit or process population"):
+                CLI.completed_result(plan)
+            for count, units, processes in ((0, [], [{}]), (True, [{}], [{}, {}]),
+                                             (2, [{}], [{}, {}, {}]), (2, [{}, {}], [{}, {}])):
+                native.update(units_planned=count, units=units, processes=processes)
+                report["units"] = count
+                save()
+                with self.assertRaisesRegex(ValueError, "unit or process population"):
+                    CLI.completed_result(plan)
 
     def test_original_builder_help_accepts_the_registered_argument_surface(self):
         for profile in CLI.PROFILES.values():

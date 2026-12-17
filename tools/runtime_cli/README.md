@@ -26,6 +26,9 @@ acceptance remain the existing separate gates.
 | `extensions2527` | 2,527 | `tools/current_runtime/rankn_extensions_v5/build.py` | One cold build, six-dtype minimum/maximum after all nine preceding stages |
 | `extensions2537` | 2,537 | `tools/current_runtime/rankn_extensions_v6/build.py` | One cold build, six mixed-dtype comparisons with noAD Bool outputs after all ten preceding stages |
 | `extensions2544` | 2,544 | `tools/current_runtime/rankn_extensions_v7/build.py` | One cold build, six-dtype logical AND/OR/XOR with Bool outputs after all eleven preceding stages |
+| `common2699` | 2,699 | `tools/current_runtime/rankn_retained_leaf_layout_v1/build.py` | One cold build from exact2678, typed classification, logical operations and retained leaf layouts |
+| `common2711` | 2,711 | `tools/current_runtime/rankn_clone_leaf_overlap_v1/build.py` | One cold build from exact2699, F32 clone leaf overlap and retained gradients |
+| `common2712` | 2,712 | `tools/current_runtime/f64_leaf_seed_version_v1/build.py` | One cold build from exact2711, dense F64 direct-leaf gradient Version repair |
 
 Print full source identities, known executable identities, required immediate
 parent identities, tool hashes and output paths:
@@ -71,6 +74,27 @@ so choosing a virtual environment does not silently select its base executable.
 
 ## Native builds
 
+For the current common2699, common2711 and common2712 compositions, supply the
+exact immediate parent shown by `--list`, the fixed compiler and image16 linker:
+
+```sh
+python3.12 -I -S -B tools/runtime_cli/build.py \
+  --profile common2712 \
+  --parent /build/common2711/aggregate.hepta \
+  --compiler /tools/stack-module-compiler \
+  --linker-image16 /tools/generator-session-linker-image16 \
+  --output /new/common2712
+```
+
+These three profiles require `--parent` in both native and source-only modes.
+Their original builders accept no input32 `--linker`. Each uses the unchanged
+1800-second per-stage default; `--timeout` makes an explicit override. To compose
+the complete source without compiling, replace the two tool arguments with
+`--source-only`. The launcher checks the parent before starting and verifies the
+actual source, native image, original process streams and original build receipts
+after completion. It reports a build result; use each runtime's numerical and
+lifetime gates for runtime qualification.
+
 For common2019, supply the pinned module compiler and input32 linker:
 
 ```sh
@@ -112,6 +136,9 @@ source cannot be used directly as the parent of strided2398 or chain2414.
 | `extensions2527` | chain2414 |
 | `extensions2537` | chain2414 |
 | `extensions2544` | chain2414 |
+| `common2699` | common2678 |
+| `common2711` | common2699 |
+| `common2712` | common2711 |
 
 The extension profiles select their base and repair arguments explicitly. For
 the 2,431-function image, this invokes the integrated builder with

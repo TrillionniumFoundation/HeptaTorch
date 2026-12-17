@@ -35,14 +35,15 @@ class Profile:
     extension_base: str | None = None
     legacy_f64_rounding: bool = False
     extension_generation: int = 1
+    fixed_parent_schema: str | None = None
 
     @property
     def report_path(self):
-        return "build.json" if self.extension_base else "report.json"
+        return "build.json" if self.extension_base or self.fixed_parent_schema else "report.json"
 
     @property
     def uses_image16(self):
-        return self.paired or self.extension_base == "chain2414"
+        return self.paired or self.extension_base == "chain2414" or self.fixed_parent_schema is not None
 
     @property
     def source_path(self):
@@ -65,7 +66,9 @@ class Profile:
             "native_identity_recorded": self.native_sha256 is not None,
             "application_cold_builds": 2 if self.paired else 1,
             "source_only_supported": not self.paired,
-            "source_only_requires_parent": self.extension_base == "chain2414",
+            "source_only_requires_parent": self.extension_base == "chain2414" or self.fixed_parent_schema is not None,
+            "native_build_requires_parent": self.fixed_parent_schema is not None,
+            "fixed_parent_schema": self.fixed_parent_schema,
             "extension_base": self.extension_base,
             "legacy_f64_rounding": self.legacy_f64_rounding,
             "extension_generation": self.extension_generation,
@@ -186,6 +189,33 @@ PROFILES = {
             2414, "140cd0bc26e87a1a740aa3d4707cfd4c018ecd0a90ed821a2114cbedf7307dc7",
             "chain2414", True, 7,
         ),
+        Profile(
+            "common2699", "tools/current_runtime/rankn_retained_leaf_layout_v1/build.py",
+            "Unified typed classification, logical operations and retained leaf layouts.",
+            2699, "0521a8013d721af4965831331d06ad29433d5fd67c9c75b06fadd6a827745503",
+            "021c12e443ff88a63fcd1e683ededc72d94353053539ffc48dc280d4d33a92a5",
+            "PASS_COMPLETE_NATIVE_BUILD_ONLY", False, 1800,
+            2678, "828bf589d544ed5a8480402de209ae98d34ff333e16f17682457a84787fb15b7",
+            fixed_parent_schema="heptatorch.common2699.build.v1",
+        ),
+        Profile(
+            "common2711", "tools/current_runtime/rankn_clone_leaf_overlap_v1/build.py",
+            "F32 clone leaf overlap and retained-gradient layouts on common2699.",
+            2711, "d4f5fc7d5729fd8928d3ebf955eae970a51a0ebc7a8037ac1ddc8792ff47ed53",
+            "56f847253bbac1256714b503accb8465f25021ba073bf3b0d74aa45a2861c39d",
+            "PASS_COMPLETE_NATIVE_BUILD_ONLY", False, 1800,
+            2699, "0521a8013d721af4965831331d06ad29433d5fd67c9c75b06fadd6a827745503",
+            fixed_parent_schema="heptatorch.common2711.build.v1",
+        ),
+        Profile(
+            "common2712", "tools/current_runtime/f64_leaf_seed_version_v1/build.py",
+            "Dense F64 direct-leaf gradient Version repair on common2711.",
+            2712, "5dacf7e4e8d4b70ff6e24c5993843a4373c2f89d631fab194f2b2261c0559026",
+            "dbd468dc988b3e323114cf6a0ba2a3846c09cb2c3c3c37102cb76f865ab06701",
+            "PASS_COMPLETE_NATIVE_BUILD_ONLY", False, 1800,
+            2711, "d4f5fc7d5729fd8928d3ebf955eae970a51a0ebc7a8037ac1ddc8792ff47ed53",
+            fixed_parent_schema="heptatorch.common2712.build.v1",
+        ),
     )
 }
 
@@ -239,7 +269,7 @@ def parser():
     result.add_argument("--linker-image16", type=Path, help="Pinned image16 linker for larger profiles.")
     result.add_argument("--parent", type=Path, help="Exact parent HIA source named by the selected profile.")
     result.add_argument("--source-only", action="store_true",
-                        help="Compose common2019 or extension source without native tools; chain-based extensions need their exact parent.")
+                        help="Compose source without native tools; fixed-parent profiles require their exact parent.")
     result.add_argument("--dry-run", action="store_true",
                         help="Print argv and paths without creating output, checking inputs or executing code.")
     result.add_argument("--timeout", type=int,
@@ -264,6 +294,11 @@ def make_plan(args, caller=None):
     profile = PROFILES[args.profile]
     if args.timeout is not None and args.timeout <= 0:
         raise ValueError("--timeout must be positive")
+    if profile.fixed_parent_schema:
+        if args.parent is None:
+            raise ValueError(profile.name + " requires its exact --parent")
+        if args.linker is not None:
+            raise ValueError(profile.name + " uses --linker-image16 and does not accept --linker")
     if args.source_only:
         if profile.paired:
             raise ValueError("--source-only is not supported by " + profile.name)
@@ -298,6 +333,8 @@ def make_plan(args, caller=None):
             command.append("--legacy-f64-rounding")
         if args.source_only:
             command.append("--source-only")
+    elif profile.fixed_parent_schema and args.source_only:
+        command.append("--source-only")
     inputs = []
     for name in ("compiler", "linker", "linker_image16", "parent"):
         value = getattr(args, name)
@@ -343,11 +380,115 @@ def check_inputs(plan):
             raise ValueError("native tool is not executable: " + str(path))
 
 
+def completed_fixed_parent_result(plan, report):
+    """Verify the original image16 receipt format against this exact profile."""
+    profile = plan.profile
+    expected_status = "PASS_COMPLETE_SOURCE_ONLY" if plan.source_only else profile.build_status
+    if report.get("schema") != profile.fixed_parent_schema or report.get("status") != expected_status:
+        raise ValueError("fixed-parent build schema or status differs")
+    if report.get("functions") != profile.functions:
+        raise ValueError("fixed-parent function census differs")
+    for name in ("native_executed", "runtime_qualified", "full_pytorch_rewrite_complete"):
+        if report.get(name) is not False:
+            raise ValueError("original build-only scope changed: " + name)
+
+    def verified(record, path):
+        path = Path(path).resolve()
+        actual = {"path": str(path), **identity(path)}
+        if record != actual:
+            raise ValueError("recorded complete file changed: " + str(path))
+        return actual
+
+    source = verified(report.get("source"), plan.output / profile.source_path)
+    if source["sha256"] != profile.source_sha256:
+        raise ValueError("complete source does not match the selected profile")
+    inputs = dict(plan.inputs)
+    parent = verified(report.get("parent"), inputs["parent"])
+    if parent["sha256"] != profile.parent_sha256:
+        raise ValueError("fixed parent identity differs after the build")
+    verified(report.get("builder"), plan.repository / profile.builder)
+    driver = plan.repository / "tools/current_runtime/rankn_logical_not_v2/build.py"
+    verified(report.get("original_build_driver"), driver)
+    verified(report.get("source_admission"), plan.output / "source-admission.json")
+    admission = json.loads((plan.output / "source-admission.json").read_bytes())
+    if (admission.get("functions") != profile.functions
+            or admission.get("parent_functions") != profile.parent_functions
+            or admission.get("source_sha256") != profile.source_sha256
+            or admission.get("parent_source_sha256") != profile.parent_sha256):
+        raise ValueError("complete source admission differs from the selected composition")
+
+    expected_tools = () if plan.source_only else ("compiler", "linker_image16")
+    if set(report.get("tools", {})) != set(expected_tools):
+        raise ValueError("fixed-parent tool population differs")
+    for name in expected_tools:
+        actual = verified(report["tools"][name], inputs[name])
+        if actual["sha256"] != TOOL_SHA256[name]:
+            raise ValueError("native tool identity differs after the build: " + name)
+    processes = report.get("processes", [])
+    expected_processes = [] if plan.source_only else ["partition", "native"]
+    if [p.get("name") for p in processes] != expected_processes:
+        raise ValueError("fixed-parent build process population differs")
+    for process in processes:
+        if (process.get("exit_code") != 0 or process.get("timed_out") is not False
+                or process.get("stdout_EOF") is not True or process.get("stderr_EOF") is not True):
+            raise ValueError("incomplete original build process: " + process["name"])
+        for stream in ("stdout", "stderr"):
+            actual = verified(process.get(stream), plan.output / (process["name"] + "." + stream))
+            if stream == "stderr" and actual["bytes"]:
+                raise ValueError("original build process wrote stderr: " + process["name"])
+
+    products = []
+    if not plan.source_only:
+        native_path = plan.output / "native/heptatorch"
+        product = verified(report.get("native"), native_path)
+        if product["sha256"] != profile.native_sha256 or not os.access(native_path, os.X_OK):
+            raise ValueError("native image differs from the selected fixed profile")
+        verified(report.get("native_build"), plan.output / "native/build.json")
+        native = json.loads((plan.output / "native/build.json").read_bytes())
+        if (native.get("schema") != "heptatorch.complete-runtime-build.v1"
+                or native.get("status") != "PASS_NATIVE_BUILD_ONLY"
+                or native.get("functions") != profile.functions
+                or native.get("complete_core_bodies_matched") != profile.functions
+                or native.get("source_sha256") != profile.source_sha256
+                or native.get("native_sha256") != profile.native_sha256
+                or native.get("all_inputs_unchanged") is not True
+                or native.get("objects_reused") is not False
+                or native.get("link_exit") != 0
+                or native.get("units_planned") != report.get("units")
+                or native.get("compiler_sha256") != TOOL_SHA256["compiler"]
+                or native.get("linker_sha256") != TOOL_SHA256["linker_image16"]):
+            raise ValueError("complete native build receipt differs from the fixed profile")
+        for name in ("historical_runtime_executed", "result_executable_executed",
+                     "torch_executed", "runtime_qualified", "full_pytorch_rewrite_complete"):
+            if native.get(name) is not False:
+                raise ValueError("native build-only scope changed: " + name)
+        units = native.get("units_planned")
+        if (type(units) is not int or units <= 0
+                or len(native.get("units", [])) != units
+                or len(native.get("processes", [])) != units + 1):
+            raise ValueError("native unit or process population differs")
+        products.append(product)
+    elif any(key in report for key in ("native", "native_build", "units")):
+        raise ValueError("source-only receipt unexpectedly claims native products")
+    return {
+        "status": report["status"], "profile": profile.name, "functions": profile.functions,
+        "original_report": {"path": str(plan.output / profile.report_path),
+                            **identity(plan.output / profile.report_path)},
+        "source": source, "native_products": products,
+        "registered_native_sha256": profile.native_sha256,
+        "builder_executed": True, "native_application_built": not plan.source_only,
+        "runtime_qualified": False, "full_pytorch_rewrite_complete": False,
+        "canonical_default_changed": False,
+    }
+
+
 def completed_result(plan):
     """Read the original receipt and actual products; add no qualification claim."""
     report_path = plan.output / plan.profile.report_path
     with report_path.open(encoding="utf-8") as stream:
         report = json.load(stream)
+    if plan.profile.fixed_parent_schema:
+        return completed_fixed_parent_result(plan, report)
     source_status = "PASS_SOURCE_BUILD_ONLY" if plan.profile.extension_base else "PASS_COMPLETE_SOURCE_BUILD_ONLY"
     expected_status = source_status if plan.source_only else plan.profile.build_status
     if report.get("status") != expected_status:
