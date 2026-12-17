@@ -1,0 +1,52 @@
+name: HIA Half47 complete portable source replay
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/hia-half47-portable-source.yml
+      - 'tests/half47_portable_basis_v1/**'
+      - 'tests/half47_portable_basis_ci_v1/**'
+      - 'evidence/common2662-half47-portable-source-v1/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hia-half47-portable-source-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  complete-original-source-replay:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Fetch all fixed sources and complete originals
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /tests/half47_portable_basis_v1/
+            /tests/half47_portable_basis_ci_v1/
+            /evidence/common2662-half47-portable-source-v1/
+            /reports/common2662_half47_portable_source_v1/
+            /.github/workflows/hia-half47-portable-source.yml
+      - name: Restore all 53 originals and execute every source inverse
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -I -S -B tests/half47_portable_basis_ci_v1/run.py \
+            --repository "$GITHUB_WORKSPACE" \
+            --output "$RUNNER_TEMP/heptatorch-half47-portable-source"
+      - name: Preserve all originals and actual independent process records
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: hia-half47-portable-source-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/heptatorch-half47-portable-source/
+          if-no-files-found: error
+          retention-days: 14
+          compression-level: 6
