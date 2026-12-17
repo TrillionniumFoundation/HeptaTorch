@@ -1,0 +1,27 @@
+fn rankn_i64_bitwise_tensor(s:mutbuf,left:u64,right:u64,action:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,left:u64,right:u64,action:u64)
+  left_dtype:u64 = call(s,left) {"function":"tensor_dtype"}
+  right_dtype:u64 = call(s,right) {"function":"tensor_dtype"}
+  two:u64 = const() {"value":2}
+  left_i64:bool = compare.eq(left_dtype,two)
+  right_i64:bool = compare.eq(right_dtype,two)
+  both_i64:bool = bool.and(left_i64,right_i64)
+  branch both_i64 previous(s,left,right,action) supported(s,left,right,action,left_dtype,right_dtype)
+block supported(su_s:mutbuf,su_left:u64,su_right:u64,su_action:u64,su_left_dtype:u64,su_right_dtype:u64)
+  su_one:u64 = const() {"value":1}
+  su_two:u64 = const() {"value":2}
+  left_bool:bool = compare.eq(su_left_dtype,su_one)
+  right_bool:bool = compare.eq(su_right_dtype,su_one)
+  su_left_i64:bool = compare.eq(su_left_dtype,su_two)
+  su_right_i64:bool = compare.eq(su_right_dtype,su_two)
+  left_supported:bool = bool.or(left_bool,su_left_i64)
+  right_supported:bool = bool.or(right_bool,su_right_i64)
+  admitted_pair:bool = bool.and(left_supported,right_supported)
+  branch admitted_pair promoted(su_s,su_left,su_right,su_action) previous(su_s,su_left,su_right,su_action)
+block promoted(pr_s:mutbuf,pr_left:u64,pr_right:u64,pr_action:u64)
+  promoted_result:u64 = call(pr_s,pr_left,pr_right,pr_action) {"function":"rankn_bool_bitwise_promoted_tensor"}
+  ret(promoted_result)
+block previous(old_s:mutbuf,old_left:u64,old_right:u64,old_action:u64)
+  old_result:u64 = call(old_s,old_left,old_right,old_action) {"function":"rankn_bool_bitwise_previous_tensor"}
+  ret(old_result)
+end
