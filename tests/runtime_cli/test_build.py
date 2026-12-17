@@ -55,8 +55,8 @@ class RuntimeCLITest(unittest.TestCase):
         self.assertEqual([p["name"] for p in value["profiles"]],
                          ["common2019", "current2322", "strided2398", "chain2414",
                           "extensions2035", "extensions2431", "extensions2455", "extensions2484", "extensions2506", "extensions2527", "extensions2537", "extensions2544",
-                          "common2699", "common2711", "common2712"])
-        self.assertEqual([p["functions"] for p in value["profiles"]], [2019, 2322, 2398, 2414, 2035, 2431, 2455, 2484, 2506, 2527, 2537, 2544, 2699, 2711, 2712])
+                          "common2699", "common2711", "common2712", "common2757"])
+        self.assertEqual([p["functions"] for p in value["profiles"]], [2019, 2322, 2398, 2414, 2035, 2431, 2455, 2484, 2506, 2527, 2537, 2544, 2699, 2711, 2712, 2757])
         self.assertEqual(value["profiles"][3]["native_sha256"],
                          "862c6a44dcf6797e2dbba84ad310c10bdcae0b79001d7c1609498c6b319f7a80")
         self.assertTrue(all(p["native_identity_recorded"] for p in value["profiles"]))
@@ -427,14 +427,87 @@ class RuntimeCLITest(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "unit or process population"):
                     CLI.completed_result(plan)
 
+    def test_common2757_routes_all_component_sources_and_fixed_stage_policy(self):
+        arguments = ("--profile", "common2757", "--parent", "parent2711.hepta",
+                     "--typed", "typed2748.hepta", "--gcd", "gcd2719.hepta",
+                     "--f64", "f642712.hepta", "--compiler", "compiler",
+                     "--linker-image16", "image16", "--output", "merged output")
+        value = self.plan(*arguments)
+        self.assertEqual(value["profile"]["functions"], 2757)
+        self.assertFalse(value["profile"]["source_only_supported"])
+        self.assertFalse(value["profile"]["timeout_override_supported"])
+        self.assertEqual(set(value["profile"]["required_component_sources"]), {"typed", "gcd", "f64"})
+        self.assertEqual(value["parent_mode"], "provided_exact_2711")
+        for name, filename in (("typed", "typed2748.hepta"), ("gcd", "gcd2719.hepta"),
+                               ("f64", "f642712.hepta")):
+            index = value["argv"].index("--" + name)
+            self.assertEqual(value["argv"][index + 1], str(self.directory / filename))
+        self.assertEqual(value["argv"][-2:], ["--repo-root", str(ROOT)])
+        for extra, message in ((("--source-only",), "source-only is not supported"),
+                               (("--timeout", "30"), "fixed stage timeouts"),
+                               (("--linker", "input32"), "does not accept --linker")):
+            with self.subTest(extra=extra):
+                result = self.run_cli(*arguments, *extra, "--dry-run")
+                self.assertEqual(result.returncode, 2)
+                self.assertIn(message, result.stderr)
+                self.assertFalse((self.directory / "merged output").exists())
+        for name in ("typed", "gcd", "f64"):
+            partial = list(arguments)
+            index = partial.index("--" + name)
+            del partial[index:index + 2]
+            result = self.run_cli(*partial, "--dry-run")
+            self.assertEqual(result.returncode, 2)
+            self.assertIn("requires its exact --" + name, result.stderr)
+        result = self.run_cli("--profile", "common2711", "--parent", "parent.hepta",
+                              "--source-only", "--typed", "wrong.hepta", "--output", "old",
+                              "--dry-run")
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("common2711 does not accept --typed", result.stderr)
+
+    def test_common2757_rejects_changed_component_before_creating_output(self):
+        profile = CLI.PROFILES["common2757"]
+        paths, pins = {}, {}
+        for name in ("compiler", "linker_image16", "parent", "typed", "gcd", "f64"):
+            path = self.directory / name
+            path.write_bytes(("complete " + name).encode())
+            if name in CLI.TOOL_SHA256:
+                path.chmod(0o700)
+            paths[name] = path
+            pins[name] = CLI.identity(path)["sha256"]
+        selected = replace(profile, parent_sha256=pins["parent"],
+                           component_sources=tuple((name, pins[name]) for name in ("typed", "gcd", "f64")))
+        arguments = ["--profile", "common2757", "--output", str(self.directory / "out")]
+        for name, path in paths.items():
+            arguments.extend(["--" + name.replace("_", "-"), str(path)])
+        with mock.patch.dict(CLI.PROFILES, common2757=selected), mock.patch.dict(CLI.TOOL_SHA256,
+                {name: pins[name] for name in ("compiler", "linker_image16")}):
+            plan = CLI.make_plan(CLI.parser().parse_args(arguments))
+            CLI.check_inputs(plan)
+            for name in ("typed", "gcd", "f64"):
+                original = paths[name].read_bytes()
+                paths[name].write_bytes(original + b"changed")
+                with self.assertRaisesRegex(ValueError, "fixed " + name + " identity differs"):
+                    CLI.check_inputs(plan)
+                self.assertFalse(plan.output.exists())
+                paths[name].write_bytes(original)
+
     def test_original_builder_help_accepts_the_registered_argument_surface(self):
         for profile in CLI.PROFILES.values():
             with self.subTest(profile=profile.name):
                 result = subprocess.run([sys.executable, "-I", "-S", "-B", str(ROOT / profile.builder), "--help"],
                                         cwd=self.directory, capture_output=True, text=True, timeout=30)
                 self.assertEqual(result.returncode, 0, result.stderr)
-                for flag in ("--output", "--compiler", "--linker", "--timeout"):
+                for flag in ("--output", "--compiler"):
                     self.assertIn(flag, result.stdout)
+                if profile.component_sources:
+                    for name, unused in profile.component_sources:
+                        self.assertIn("--" + name, result.stdout)
+                    self.assertIn("--repo-root", result.stdout)
+                    self.assertNotIn("--source-only", result.stdout)
+                    self.assertNotIn("--timeout", result.stdout)
+                else:
+                    for flag in ("--linker", "--timeout"):
+                        self.assertIn(flag, result.stdout)
                 if profile.uses_image16:
                     self.assertIn("--linker-image16", result.stdout)
                     self.assertIn("--parent", result.stdout)

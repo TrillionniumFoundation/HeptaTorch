@@ -4,6 +4,7 @@
 import argparse
 from dataclasses import dataclass
 import hashlib
+import importlib.util
 import json
 import os
 from pathlib import Path
@@ -36,6 +37,8 @@ class Profile:
     legacy_f64_rounding: bool = False
     extension_generation: int = 1
     fixed_parent_schema: str | None = None
+    component_sources: tuple[tuple[str, str], ...] = ()
+    complete_reader: tuple[str, str] | None = None
 
     @property
     def report_path(self):
@@ -65,10 +68,13 @@ class Profile:
             "native_sha256": self.native_sha256,
             "native_identity_recorded": self.native_sha256 is not None,
             "application_cold_builds": 2 if self.paired else 1,
-            "source_only_supported": not self.paired,
+            "source_only_supported": not self.paired and not self.component_sources,
             "source_only_requires_parent": self.extension_base == "chain2414" or self.fixed_parent_schema is not None,
             "native_build_requires_parent": self.fixed_parent_schema is not None,
             "fixed_parent_schema": self.fixed_parent_schema,
+            "required_component_sources": dict(self.component_sources),
+            "timeout_override_supported": not self.component_sources,
+            "complete_receipt_reader": self.complete_reader[0] if self.complete_reader else None,
             "extension_base": self.extension_base,
             "legacy_f64_rounding": self.legacy_f64_rounding,
             "extension_generation": self.extension_generation,
@@ -216,6 +222,22 @@ PROFILES = {
             2711, "d4f5fc7d5729fd8928d3ebf955eae970a51a0ebc7a8037ac1ddc8792ff47ed53",
             fixed_parent_schema="heptatorch.common2712.build.v1",
         ),
+        Profile(
+            "common2757", "tools/current_runtime/common_frontier2757_v1/build.py",
+            "Shared F32 and Half/BF16 clone, signed I64 gcd/lcm and F64 gradient Version runtime.",
+            2757, "3683993a43f03bd068aac6f6fd7dbc2849f0a19e1e85b394204ddd7c1941ecd3",
+            "27e649da79c37abd600c65ba28c87b45bb1976527edb7db225eaa6cb96ba1a7a",
+            "PASS_COMPLETE_NATIVE_BUILD_ONLY", False, 1800,
+            2711, "d4f5fc7d5729fd8928d3ebf955eae970a51a0ebc7a8037ac1ddc8792ff47ed53",
+            fixed_parent_schema="heptatorch.common2757.build.v1",
+            component_sources=(
+                ("typed", "8b3ec3da3d283bb2c345883bef008b672e46deaec6b27680088067080399105e"),
+                ("gcd", "c11d8cbfda0cac223ff2a8ef3d9619a05c48e75dedf4d5361a55c4e75aa5aea6"),
+                ("f64", "5dacf7e4e8d4b70ff6e24c5993843a4373c2f89d631fab194f2b2261c0559026"),
+            ),
+            complete_reader=("tests/common_frontier2757_v1/binding.py",
+                             "8321d1f69cd198c15be1023fc48716ddf7f664b66285913c172eea8dad68f12f"),
+        ),
     )
 }
 
@@ -268,6 +290,9 @@ def parser():
     result.add_argument("--linker", type=Path, help="Pinned input32 linker for common2019 or ancestry.")
     result.add_argument("--linker-image16", type=Path, help="Pinned image16 linker for larger profiles.")
     result.add_argument("--parent", type=Path, help="Exact parent HIA source named by the selected profile.")
+    for name in ("typed", "gcd", "f64"):
+        result.add_argument("--" + name, type=Path,
+                            help="Exact " + name + " HIA component; required only by common2757.")
     result.add_argument("--source-only", action="store_true",
                         help="Compose source without native tools; fixed-parent profiles require their exact parent.")
     result.add_argument("--dry-run", action="store_true",
@@ -294,6 +319,18 @@ def make_plan(args, caller=None):
     profile = PROFILES[args.profile]
     if args.timeout is not None and args.timeout <= 0:
         raise ValueError("--timeout must be positive")
+    component_names = {name for name, unused in profile.component_sources}
+    for name in ("typed", "gcd", "f64"):
+        value = getattr(args, name)
+        if name in component_names and value is None:
+            raise ValueError(profile.name + " requires its exact --" + name)
+        if name not in component_names and value is not None:
+            raise ValueError(profile.name + " does not accept --" + name)
+    if profile.component_sources:
+        if args.source_only:
+            raise ValueError("--source-only is not supported by " + profile.name)
+        if args.timeout is not None:
+            raise ValueError(profile.name + " preserves its fixed stage timeouts; --timeout is not supported")
     if profile.fixed_parent_schema:
         if args.parent is None:
             raise ValueError(profile.name + " requires its exact --parent")
@@ -336,13 +373,16 @@ def make_plan(args, caller=None):
     elif profile.fixed_parent_schema and args.source_only:
         command.append("--source-only")
     inputs = []
-    for name in ("compiler", "linker", "linker_image16", "parent"):
+    for name in ("compiler", "linker", "linker_image16", "parent",
+                 *(name for name, unused in profile.component_sources)):
         value = getattr(args, name)
         if value is not None:
             path = absolute(value, caller)
             inputs.append((name, path))
             command.extend(["--" + name.replace("_", "-"), str(path)])
     command.extend(["--output", str(output)])
+    if profile.component_sources:
+        command.extend(["--repo-root", str(repository)])
     if args.timeout is not None or profile.extension_base == "chain2414":
         command.extend(["--timeout", str(args.timeout if args.timeout is not None else profile.default_stage_timeout)])
     return Plan(profile, repository, tuple(command), output, args.source_only,
@@ -373,10 +413,11 @@ def check_inputs(plan):
     if not interpreter.is_file() or not os.access(interpreter, os.X_OK):
         raise ValueError("Python interpreter is not executable: " + str(interpreter))
     for name, path in plan.inputs:
-        expected = plan.profile.parent_sha256 if name == "parent" else TOOL_SHA256[name]
+        expected = (plan.profile.parent_sha256 if name == "parent" else
+                    dict(plan.profile.component_sources).get(name, TOOL_SHA256.get(name)))
         if identity(path)["sha256"] != expected:
             raise ValueError("fixed " + name.replace("_", "-") + " identity differs: " + str(path))
-        if name != "parent" and not os.access(path, os.X_OK):
+        if name in TOOL_SHA256 and not os.access(path, os.X_OK):
             raise ValueError("native tool is not executable: " + str(path))
 
 
@@ -482,11 +523,73 @@ def completed_fixed_parent_result(plan, report):
     }
 
 
+def completed_component_result(plan, report):
+    """Use the original complete artifact reader for the exact multi-source runtime."""
+    profile = plan.profile
+    if (plan.source_only or report.get("schema") != profile.fixed_parent_schema
+            or report.get("status") != profile.build_status
+            or report.get("functions") != profile.functions
+            or not profile.complete_reader):
+        raise ValueError("complete component build schema, mode or population differs")
+    inputs = dict(plan.inputs)
+    expected = dict(profile.component_sources, parent=profile.parent_sha256)
+    expected.update({name: TOOL_SHA256[name] for name in ("compiler", "linker_image16")})
+    if set(inputs) != set(expected):
+        raise ValueError("complete component input population differs")
+    records = dict(report.get("components", {}), parent=report.get("parent"))
+    records.update(report.get("tools", {}))
+    if set(records) != set(expected):
+        raise ValueError("recorded component or tool population differs")
+    for name, digest in expected.items():
+        path = inputs[name].resolve()
+        actual = {"path": str(path), **identity(path)}
+        if records[name] != actual or actual["sha256"] != digest:
+            raise ValueError("actual component input differs: " + name)
+    reader_path = plan.repository / profile.complete_reader[0]
+    reader_identity = identity(reader_path)
+    if reader_identity["sha256"] != profile.complete_reader[1]:
+        raise ValueError("complete component receipt reader differs")
+    spec = importlib.util.spec_from_file_location("runtime_cli_exact_component_reader", reader_path)
+    reader = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(reader)
+    native_path = plan.output / "native/heptatorch"
+    proof = reader.bind(plan.output / "native/build.json", native_path,
+                        parent_source=inputs["parent"],
+                        **{name + "_source": inputs[name] for name, unused in profile.component_sources})
+    if (identity(reader_path) != reader_identity
+            or proof.get("functions") != profile.functions
+            or proof.get("source_sha256") != profile.source_sha256
+            or proof.get("native_sha256") != profile.native_sha256
+            or proof.get("exact_full_artifact_reader") is not True
+            or proof.get("all_four_complete_source_inverses") is not True
+            or proof.get("component_numerical_qualification_transferred") is not False
+            or not os.access(native_path, os.X_OK)):
+        raise ValueError("complete component source and cold artifact admission differs")
+    source = {"path": str(plan.output / profile.source_path),
+              **identity(plan.output / profile.source_path)}
+    product = {"path": str(native_path), **identity(native_path)}
+    return {
+        "status": report["status"], "profile": profile.name, "functions": profile.functions,
+        "original_report": {"path": str(plan.output / profile.report_path),
+                            **identity(plan.output / profile.report_path)},
+        "source": source, "native_products": [product],
+        "registered_native_sha256": profile.native_sha256,
+        "builder_executed": True, "native_application_built": True,
+        "runtime_qualified": False, "full_pytorch_rewrite_complete": False,
+        "canonical_default_changed": False, "complete_component_sources": records,
+        "complete_artifact_reader": {"path": str(reader_path), **reader_identity},
+        "native_units_verified": len(proof["objects"]),
+        "complete_outer_build_verified": proof["complete_outer_build"]["all_three_outer_processes_read_completely"],
+    }
+
+
 def completed_result(plan):
     """Read the original receipt and actual products; add no qualification claim."""
     report_path = plan.output / plan.profile.report_path
     with report_path.open(encoding="utf-8") as stream:
         report = json.load(stream)
+    if plan.profile.component_sources:
+        return completed_component_result(plan, report)
     if plan.profile.fixed_parent_schema:
         return completed_fixed_parent_result(plan, report)
     source_status = "PASS_SOURCE_BUILD_ONLY" if plan.profile.extension_base else "PASS_COMPLETE_SOURCE_BUILD_ONLY"

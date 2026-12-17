@@ -29,6 +29,7 @@ acceptance remain the existing separate gates.
 | `common2699` | 2,699 | `tools/current_runtime/rankn_retained_leaf_layout_v1/build.py` | One cold build from exact2678, typed classification, logical operations and retained leaf layouts |
 | `common2711` | 2,711 | `tools/current_runtime/rankn_clone_leaf_overlap_v1/build.py` | One cold build from exact2699, F32 clone leaf overlap and retained gradients |
 | `common2712` | 2,712 | `tools/current_runtime/f64_leaf_seed_version_v1/build.py` | One cold build from exact2711, dense F64 direct-leaf gradient Version repair |
+| `common2757` | 2,757 | `tools/current_runtime/common_frontier2757_v1/build.py` | One cold build from exact2711 plus typed2748, signed gcd2719 and F64 seed2712 sources |
 
 Print full source identities, known executable identities, required immediate
 parent identities, tool hashes and output paths:
@@ -95,6 +96,39 @@ actual source, native image, original process streams and original build receipt
 after completion. It reports a build result; use each runtime's numerical and
 lifetime gates for runtime qualification.
 
+### Shared common2757 runtime
+
+The common2757 profile composes the exact common2711 parent with three complete
+source components and compiles all 52 units into the recorded executable.
+Supply every source explicitly:
+
+```sh
+python3.12 -I -S -B tools/runtime_cli/build.py \
+  --profile common2757 \
+  --parent /build/common2711/aggregate.hepta \
+  --typed /build/typed2748/aggregate.hepta \
+  --gcd /build/gcd2719/aggregate.hepta \
+  --f64 /build/common2712/aggregate.hepta \
+  --compiler /tools/stack-module-compiler \
+  --linker-image16 /tools/generator-session-linker-image16 \
+  --output /new/common2757
+```
+
+The launcher verifies every source and tool before starting. After compilation,
+it uses the exact common2757 binding reader to recompose the full source,
+recover all component and parent inverses, read every compiler/linker object
+and process stream, and check all three outer processes and sixteen inputs.
+The ELF must be the recorded
+`27e649da79c37abd600c65ba28c87b45bb1976527edb7db225eaa6cb96ba1a7a`.
+
+This builder keeps fixed 1200-second composition/partition and 1800-second
+native-stage timeouts. Its public CLI rejects `--timeout`, `--source-only`
+and input32 `--linker`; direct source composition remains available through
+`tools/current_runtime/common_frontier2757_v1/compose.py`. The three component
+flags are rejected for profiles that do not use them. The build result remains
+separate from the original F64, gcd/lcm, F32 clone and typed clone lifecycle
+execution gates.
+
 For common2019, supply the pinned module compiler and input32 linker:
 
 ```sh
@@ -139,6 +173,7 @@ source cannot be used directly as the parent of strided2398 or chain2414.
 | `common2699` | common2678 |
 | `common2711` | common2699 |
 | `common2712` | common2711 |
+| `common2757` | common2711, plus exact typed2748/gcd2719/F642712 components |
 
 The extension profiles select their base and repair arguments explicitly. For
 the 2,431-function image, this invokes the integrated builder with
