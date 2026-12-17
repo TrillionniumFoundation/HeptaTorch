@@ -10,10 +10,21 @@ The new coordinator has passed an actual source-only preflight: all 37 declared
 source files, the original four whole-file inverses, all four original real
 --help invocations, the new real --help, the complete unfiltered execution plan,
 the whole original process inverse, and explicit admission refusal fixtures.
-The successful preflight in evidence/native114-source-v1/preflight-v2 is for the
-current source. The earlier preflight-v1 and its full source are retained before
-the output-census clarification. Neither preflight executes HIA or Torch,
-admits an actual fresh reference, or grants numerical qualification.
+The current source also separates the reference coordinator's recorded HERE
+from its --repository. The original27 remain under the actual repository;
+all six coordinator-local files remain under the actual check.py parent from
+source-check.argv, and both supervisors remain unique. The entire captured
+35-file set must match, including when those two roots differ.
+
+The successful current preflight is in
+evidence/native114-source-v2/preflight-v3. It includes a complete inverse to
+the first published draft b7afb0d5, same-root and separate-root source contract
+checks, six additional refusal controls, and evaluation of four unchanged
+admission expressions against the existing published actual H3056/P8 reports.
+It does not create or assume a reference-v2 result. The earlier two source
+preflights and their original sources remain under evidence/native114-source-v1.
+None of these preflights executes HIA or Torch, admits an actual current H
+cold tree or fresh reference-v2, or grants numerical qualification.
 
 Actual114 remains pending until the unchanged four populations run against the
 exact H image and a successful fresh reference v2. The fixed H cold report is
@@ -114,3 +125,35 @@ are read before and after execution. The complete output census includes
 every original report, raw packet stream and Owner archive; its own index and
 the final coordinator report are explicitly listed as later coordinator files.
 The original failed or pending attempts remain unchanged.
+
+## Supplemental complete cold-only readback
+
+The separate read_cold.py entry binds the entire 52,354-byte coordinator and
+calls its original source_inputs, complete cold_admission and Inputs.verify
+without modifying those functions. It accepts no reference report. It reads
+the actual fixed H tree, all declared source and tool inputs, all 58 units and
+59 original compiler/linker streams, original complete manifests and reports,
+and the complete tree census before and after. It does not run a native
+program, import Torch, or replace any future114 admission predicate.
+
+Use it on the original H host, with R and D containing the fixed complete
+sources and FRESH a new private result directory:
+
+    python3 -I -S -B R/tests/unified_training3056_canonical_v1/read_cold.py \
+      --repository R --resource-repository D \
+      --build /tmp/HeptaTorch-unified3056-native-v1/build/native \
+      --cold-report /tmp/HeptaTorch-unified3056-native-v1/report.json \
+      --output FRESH
+
+The reader enforces a process/network/Oracle-import audit barrier and permits
+new evidence writes only inside FRESH. Failure retains the partial census,
+traceback and available after-read verification. Its successful result is
+PASS_COMPLETE_ORIGINAL_H3056_COLD_READBACK_ONLY; it explicitly grants no
+reference, numerical or complete114 qualification.
+
+The helper has passed actual compile/import, help, wrong-cold-path refusal,
+and four audit-boundary refusal fixtures on Primary. The existing H tree was
+not present or read in that preflight. The complete real H read remains
+pending. The first source preflight's delegation field label is preserved in
+its original report; the second uses an explicit static-delegation label.
+No H execution is claimed by either report.

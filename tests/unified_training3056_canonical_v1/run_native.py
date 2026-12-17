@@ -353,6 +353,36 @@ def check_reference_population(value, cases, case_raw, expected_schema, count):
     need(value["actual_PyTorch_reference_executed"] is True and value["native_executed"] is False
          and value["cpu_capability"] == "AVX2" and value["threads"] == 1, "actual fixed physical Oracle scope")
 
+def reference_source_paths(check_argv, captured, source, lock):
+    """Bind the recorded producer HERE separately from its original-input repository."""
+    need(len(check_argv) == 9 and check_argv[1:4] == ["-I", "-S", "-B"]
+         and check_argv[5] == "--repository" and check_argv[7] == "--output",
+         "complete original source-check invocation")
+    ref_repository = Path(check_argv[6])
+    checker = Path(check_argv[4])
+    need(ref_repository.is_absolute() and checker.is_absolute() and checker.name == "check.py",
+         "actual absolute original-input repository and checker")
+    ref_here = checker.parent
+    expected = {str(ref_repository / path): wanted
+                for path, wanted in {**source["original_inputs"], **source["derived_files"]}.items()}
+    prefix = "tests/unified_training3056_canonical_v1/"
+    need(all(path.startswith(prefix) and "/" not in path[len(prefix):]
+             for path in lock["additional_source_inputs"]), "all fixed coordinator-local source names")
+    for path, wanted in lock["additional_source_inputs"].items():
+        absolute = str(ref_here / path[len(prefix):])
+        need(absolute not in expected, "distinct actual source namespaces")
+        expected[absolute] = wanted
+    for suffix, wanted in (("/tools/ci/common2699_original_groups_v1/resource.py", RESOURCE),
+                           ("/tests/current_runtime_process.py", PROCESS)):
+        matches = [(path, row) for path, row in captured.items() if path.endswith(suffix)]
+        need(len(matches) == 1 and matches[0][1] == wanted, "one entire actual reference supervisor input")
+        path, row = matches[0]
+        need(path not in expected, "distinct actual supervisor input")
+        expected[path] = row
+    need(captured == expected and len(expected) == 35,
+         "all original27, six actual HERE files and two actual supervisors, with no missing or extra source")
+    return ref_repository, ref_here
+
 def reference_admission(reference_root, expected_report, book, resource, source, lock):
     root = Path(reference_root)
     report = book.value(root / "report.json", expected_report)
@@ -369,16 +399,7 @@ def reference_admission(reference_root, expected_report, book, resource, source,
     for path, wanted in before.items():
         book.add(path, wanted)
     check_argv = processes["source-check"]["argv"]
-    ref_repository = Path(output_argument(check_argv, "--repository"))
-    ref_here = ref_repository / "tests/unified_training3056_canonical_v1"
-    exact_sources = {**source["original_inputs"], **source["derived_files"], **lock["additional_source_inputs"]}
-    for relative, wanted in exact_sources.items():
-        path = str(ref_repository / relative)
-        need(before.get(path) == wanted, "all complete original and v2 reference producers captured")
-    for suffix, expected in (("/tools/ci/common2699_original_groups_v1/resource.py", RESOURCE),
-                             ("/tests/current_runtime_process.py", PROCESS)):
-        matches = [row for path, row in before.items() if path.endswith(suffix)]
-        need(matches == [expected], "one actual whole reference supervisor input")
+    ref_repository, ref_here = reference_source_paths(check_argv, before, source, lock)
     ref_profile = dict(schema="heptatorch.unified3056.fresh-canonical-reference-budget.v1",
                        startup_disk_bytes=3 << 30, disk_reserve_bytes=2 << 30,
                        startup_memory_bytes=3 << 30, memory_reserve_bytes=2 << 30,
