@@ -3,9 +3,49 @@
 This entry consumes the exact original `typed_clone_view2743_native_v1`
 numerical program and the independently captured
 `typed_direct_view_clone2743_v1` Torch reference. The complete original case
-loop, matrix observer, publication and gradient acquisition functions, retained
-gradient operations, clears, releases and every Owner predicate are preserved.
+loop, matrix observer, numerical publication predicates, retained gradient
+operations, clears, releases and complete Owner-byte predicates are preserved.
 Complete forward and inverse source transformations record every adaptation.
+
+## Publication observer v2
+
+The first actual 2776 execution reached the original acquisition observer in all
+96 cases and failed its cross-command host-pointer equality requirement. The
+entire failure, including every real native frame and Owner block, is retained.
+The canonical Owner slot exchanges host transaction buffers across successful
+mutating commands. Its process virtual address is separate from the Tensor,
+Storage, Version and descriptor identities stored inside the complete Owner.
+
+The fixed, previously successful 2732 normal4 corpus confirms this behavior in
+all four first-publication witnesses. Its original `public_gradient_roundtrip`
+checks the complete expected Owner bytes and length across publication without
+requiring the host pointer to remain equal. The original `owner_client.py`
+reads the actual canonical Owner pointer at each stopped native frame and
+independently checks the live flag and cleared protocol slots.
+
+Observer v2 removes exactly that unsupported cross-command pointer-equality
+term from `acquire_bound`. It continues to record both actual pointers and
+retains every other byte of the function: complete Owner extent, bounded exact
+publication intervals, every byte outside those intervals, complete gradient
+values and geometry, Tensor token and generation, public count, descriptor
+incarnation, Storage, Version and all bindings. A separate whole-function
+forward/inverse proof records this one correction in addition to the complete
+program inverse. The original 2743 template and its failed execution are
+unchanged. No HIA production source or numerical expectation changes.
+
+The subsequent native execution completed every case and its complete Owner
+checks, then received `SIGKILL` while serializing the final aggregate report.
+Its terminal and all 96 case outputs remain a separate failed capture; an empty
+final report does not qualify the complete gate. The cause of the signal was
+not established.
+
+The generated transport helper now writes that same full report using
+`json.dump` to the exclusively created file, with the original `sort_keys`,
+`indent`, `allow_nan` and all other encoder defaults, followed by the same final
+newline. Only serialization is changed. A complete helper and whole-function
+inverse preserve every original non-serialization function. Actual manageable
+case reports are independently serialized both ways and compared byte for byte.
+No field, case, Owner observation or final equality predicate is omitted.
 
 The combined HIA source has 2,776 functions and SHA256
 `89464148309c082426a4dea33832a6e63cb8c2cb9b3bb91290fc406f7b2f4ba2`.

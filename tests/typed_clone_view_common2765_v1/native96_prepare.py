@@ -80,15 +80,21 @@ def prepare(repository, binary, build_report, restored, actual, output, build_bi
         need(common.simple(row) == wanted and row["mode"] == expected["mode"],
              "entire original helper and original mode")
         raw = common.read(path, wanted)
+        helper_inverse = None
+        if name == "cloud_binding.py":
+            raw, helper_inverse = adapter.streaming_binding(raw)
+        delivered = pin(raw)
         target = source / name
         with target.open("xb") as stream:
             stream.write(raw)
         os.chmod(target, expected["mode"])
-        need(common.simple(common.identity(target)) == wanted
+        need(common.simple(common.identity(target)) == delivered
              and common.identity(target)["mode"] == expected["mode"],
-             "complete helper copy preserves all original bytes and mode")
+             "complete delivered helper and original mode; report writer has a full original inverse")
         inputs[str(path)] = row
-        copied[name] = dict(original=str(path), pin=wanted, mode=expected["mode"])
+        copied[name] = dict(original=str(path), pin=wanted, mode=expected["mode"],
+            delivered=delivered, original_byte_identical=raw == common.read(path, wanted),
+            complete_original_inverse=helper_inverse)
     reference_path = actual / "report.json"
     reference = json.loads(common.read(reference_path))
     need(reference["status"] == old_prepare.FAMILIES["directview96"]["reference_status"]
@@ -128,7 +134,9 @@ def prepare(repository, binary, build_report, restored, actual, output, build_bi
         profile=pin(profile), copied_original_helpers=copied,
         complete_original_case_loop_byte_identical=True,
         complete_original_matrix_and_reference_admission_byte_identical=True,
-        complete_original_numerical_and_owner_predicates_retained=True,
+        complete_original_numerical_and_complete_owner_byte_predicates_retained=True,
+        acquisition_observer_contract="heptatorch.complete-owner-publication-observer.v2",
+        original_cross_mutating_command_host_pointer_premise_corrected=True,
         full_build_reader_is_the_actual_complete_2776_reader=True,
         prior_numerical_PASS_transferred=False))
     common.save(source / "source-inputs.json", inputs)

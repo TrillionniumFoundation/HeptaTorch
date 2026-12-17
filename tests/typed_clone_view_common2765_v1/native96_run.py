@@ -52,7 +52,9 @@ def replay_source(args, adapter, common):
     common.save(target / "complete-source-inverses.json", dict(
         schema="heptatorch.typed-view2776.native96-pure-source.v1",
         pure=proof, bootstrap=bootstrap_proof, original_native_source=common.identity(source / "run.py"),
-        every_original_numeric_and_Owner_predicate_preserved=True,
+        every_original_numeric_and_complete_owner_byte_predicate_preserved=True,
+        acquisition_observer_contract="heptatorch.complete-owner-publication-observer.v2",
+        original_cross_mutating_command_host_pointer_premise_corrected=True,
         original_complete_raw_Replay_class_reused=True, children_permitted=0,
         native_executed=False, Torch_executed=False))
     return target, original
@@ -91,6 +93,7 @@ def main():
         common.need(args.native_root is not None and args.actual is None,
                     "pure replay consumes one complete actual native96 capture")
         source, original = replay_source(args, adapter, common)
+        del original  # The original pure child reopens and compares every report field.
     process_path = FIXED / "basis-process.py"
     supervisor = load(process_path, "view2776_native96_original_process_supervisor")
     directory = args.output / "process"
@@ -122,7 +125,7 @@ def main():
                 and len(bootstrap["permitted_native_processes"]) == 96
                 and bootstrap["audit_violations"] == [] and bootstrap["frozen_input_census_unchanged"]
                 and native["failures"] == [] and len(native["rows"]) == len(native["sessions"]) == 96,
-                "all 96 real HIA sessions and all full original numerical and Owner assertions")
+                "all 96 real HIA sessions and all full original numerical and complete Owner-byte assertions")
             counters = dict(cases=len(native["rows"]),
                 view_calls=sum(row["view_calls"] for row in native["rows"]),
                 clone_calls=sum(row["clone_calls"] for row in native["rows"]),

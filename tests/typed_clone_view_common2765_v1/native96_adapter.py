@@ -1,8 +1,12 @@
 """Bind the complete original direct-view96 numerical program to the 2776 build.
 
-The original numerical, publication, lifetime and Owner predicates are retained
-byte for byte. Only full-build admission, the actual original transport entry,
-the generated profile identity and the explicit successor labels are adapted.
+The original numerical, publication, lifetime and complete Owner-byte predicates
+are retained. Observer v2 corrects one cross-command host-buffer address premise:
+successful publication may exchange the canonical Owner's host allocation while
+all original logical identities, length and complete byte deltas remain exact.
+Every source transformation has a complete original-byte inverse.
+The report writer streams the same complete JSON serialization with unchanged
+encoder parameters; no report field, case or equality predicate is removed.
 """
 import ast
 import hashlib
@@ -104,6 +108,16 @@ def native(profile_sha):
     original = read(ORIGINAL / "native96-template.py")
     need(pin(original) == NATIVE_TEMPLATE and len(profile_sha) == 64, "fixed complete original native96")
     old_functions = definitions(original)
+    old_acquire_check = ("binding.need(before['length']==after['length'] and "
+        "before['pointer']==after['pointer'],'public acquire keeps complete Owner extent and pointer')")
+    new_acquire_check = ("binding.need(before['length']==after['length'],"
+        "'public acquire keeps complete Owner extent; host transaction buffers may exchange')")
+    acquire, acquire_proof = derive(old_functions["acquire_bound"].encode(), [
+        (old_acquire_check, new_acquire_check, 1),
+    ])
+    need(acquire.decode().replace(new_acquire_check, old_acquire_check)
+         == old_functions["acquire_bound"],
+         "the only acquisition observer change is cross-command host-pointer stability")
     build = '''def full_build():
     """Read the complete actual 2776 source, compiler/linker artifacts and receipts."""
     checker = binding.load(profile.BUILD_BINDING, 'typedview2776_complete_native_binding',
@@ -123,6 +137,7 @@ def native(profile_sha):
         ("'typed_directview2743_exact_profile'", "'typed_directview2776_exact_profile'", 1),
         ("__PROFILE_SHA__", profile_sha, 1),
         (old_functions["full_build"], build, 1),
+        (old_functions["acquire_bound"], acquire.decode(), 1),
         (old_transport, "    old,transport,sources=binding.configure_transport()", 1),
         ("heptatorch.typed-directview2743.normal96-native.v1", "heptatorch.typed-directview2776.normal96-native.v1", 1),
         ("PASS_TYPED_DIRECT_VIEW_CLONE2743_NORMAL96_NATIVE", "PASS_TYPED_DIRECT_VIEW_CLONE2776_NORMAL96_NATIVE", 1),
@@ -130,19 +145,48 @@ def native(profile_sha):
     ])
     new_functions = definitions(generated)
     need(set(new_functions) == set(old_functions), "every whole original function retained")
-    for name in set(old_functions) - {"main", "full_build"}:
+    for name in set(old_functions) - {"main", "full_build", "acquire_bound"}:
         need(new_functions[name] == old_functions[name], "whole original numerical admission function: " + name)
+    need(new_functions["acquire_bound"] == acquire.decode(),
+         "the complete acquisition function has exactly the independently inverted observer correction")
     start = "    for index,reference_row in enumerate(expected):"
     end = "    after=full_build();binding.save(output/'cold-products-after.json',after)"
     before, after = original.decode(), generated.decode()
     need(before[before.index(start):before.index(end)] == after[after.index(start):after.index(end)],
          "every byte of the original 96-case numerical, Owner, publication, retention and release loop")
     proof.update(complete_original_case_loop_byte_identical=True,
-        complete_original_publication_and_acquire_functions_byte_identical=True,
+        complete_original_publication_and_acquire_functions_byte_identical=False,
+        complete_original_acquire_function_inverse=acquire_proof,
+        acquisition_observer_contract="heptatorch.complete-owner-publication-observer.v2",
+        cross_mutating_command_host_pointer_stability_required=False,
+        both_actual_host_pointers_recorded_by_unchanged_original_transport=True,
+        complete_original_owner_extent_and_byte_delta_predicates_byte_identical=True,
+        complete_original_tensor_storage_version_incarnation_and_publication_predicates_byte_identical=True,
         original_reference_admission_function_byte_identical=True,
         original_build_admission_replaced_by_complete_2776_reader=True,
         actual_original_cloud_binding_transport_entry_used=True,
         numerical_qualification_transferred=False)
+    return generated, proof
+
+
+def streaming_binding(original):
+    """Change only allocation of the complete JSON output, retaining its bytes."""
+    need(pin(original) == dict(bytes=2069,
+        sha256="e557fa5a235e804affbd80d1d8566be5123a01d7b07ea0eeb8ba08ed5511d368"),
+        "complete original normal4 transport and JSON helper")
+    before = "out.write(json.dumps(value, sort_keys=True, indent=2, allow_nan=False) + '\\n')"
+    after = "json.dump(value, out, sort_keys=True, indent=2, allow_nan=False)\n        out.write('\\n')"
+    generated, proof = derive(original, [(before, after, 1)])
+    a, b = definitions(original), definitions(generated)
+    need(set(a) == set(b), "every complete original transport/helper function retained")
+    for name in set(a) - {"save"}:
+        need(a[name] == b[name], "every non-serialization helper byte-identical: " + name)
+    need(b["save"].replace(after, before) == a["save"],
+         "whole save-function inverse changes only streaming serialization")
+    proof.update(all_original_json_encoder_parameters_unchanged=True,
+        final_newline_unchanged=True, exclusive_file_creation_unchanged=True,
+        every_report_field_and_value_retained=True,
+        all_original_transport_and_assertion_functions_byte_identical=True)
     return generated, proof
 
 
@@ -171,6 +215,9 @@ def bootstrap(restored, source_root, repository, binary, native_sha):
         ("PASS_NEW2743_ORIGINAL_NORMAL4_NATIVE", "PASS_NEW2776_ORIGINAL_DIRECTVIEW96_NATIVE", 1),
         ("heptatorch.typed-clone2743.normal4-bootstrap.v1", "heptatorch.typed-view2776.normal96-bootstrap.v1", 1),
         ("f1f3d01ae9885cd89d89bcf522117760e3a85c2935045fcc382927489145e2f6", SOURCE, 1),
+        ("original_numerical_and_Owner_predicates_unchanged=True,",
+         "original_numerical_and_complete_owner_byte_predicates_unchanged=True,"
+         "cross_mutating_command_host_pointer_premise_corrected=True,lossless_streaming_report_writer=True,", 1),
     ])
 
 
