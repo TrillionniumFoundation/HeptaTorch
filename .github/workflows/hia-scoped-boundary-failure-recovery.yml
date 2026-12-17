@@ -1,0 +1,62 @@
+{
+  "name": "Recover complete scoped boundary failure with every raw frame and pre-Owner byte",
+  "on": {
+    "push": {
+      "branches": [
+        "main",
+        "hia/continuation-20261215"
+      ],
+      "paths": [
+        ".github/workflows/hia-scoped-boundary-failure-recovery.yml",
+        "tools/scoped_boundary_failure_recovery_v1/**"
+      ]
+    },
+    "workflow_dispatch": {}
+  },
+  "permissions": {
+    "contents": "read",
+    "actions": "read"
+  },
+  "concurrency": {
+    "group": "scoped-boundary-failure-recovery-${{ github.ref }}",
+    "cancel-in-progress": false
+  },
+  "jobs": {
+    "recover": {
+      "runs-on": "ubuntu-24.04",
+      "timeout-minutes": 60,
+      "steps": [
+        {
+          "name": "Checkout exact complete archive reader and whole original inverse",
+          "uses": "actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803",
+          "with": {
+            "persist-credentials": false,
+            "sparse-checkout": "tools/scoped_boundary_failure_recovery_v1\n.github/workflows/hia-scoped-boundary-failure-recovery.yml",
+            "sparse-checkout-cone-mode": false
+          }
+        },
+        {
+          "name": "Read entire original failed ZIP and TAR then join every recorded frame and complete Owner",
+          "env": {
+            "GITHUB_TOKEN": "${{ github.token }}"
+          },
+          "run": "set -euo pipefail\nprintf '%s  %s\\n' '199b317f83fa7bb0f33888c450e676b46933047f9fdc6b09716591084ce1c177' 'tools/scoped_boundary_failure_recovery_v1/recover.py' | sha256sum -c -\nprintf '%s  %s\\n' 'fe7a08558f2d2f5f1c195a4e4153f004b9230c897bfc7dddd4b0ea14ffbb1bfe' 'tools/scoped_boundary_failure_recovery_v1/source-contract.json' | sha256sum -c -\nprintf '%s  %s\\n' '24a515137c6571cfb8915078304dabb3f0cb00c729ddbf192e568620acbeb4b2' 'tools/scoped_boundary_failure_recovery_v1/source-edits.json' | sha256sum -c -\npython3 -I -S -B tools/scoped_boundary_failure_recovery_v1/recover.py --output \"$RUNNER_TEMP/scoped-boundary-failure/evidence\" --zip \"$RUNNER_TEMP/scoped-boundary-failure/download.zip\"\n"
+        },
+        {
+          "name": "Retain all original actual boundary observations and complete diagnosis",
+          "id": "evidence",
+          "if": "always()",
+          "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "with": {
+            "name": "scoped-boundary-failure-${{ github.run_id }}-${{ github.run_attempt }}",
+            "path": "${{ runner.temp }}/scoped-boundary-failure/evidence\ntools/scoped_boundary_failure_recovery_v1/\n.github/workflows/hia-scoped-boundary-failure-recovery.yml",
+            "include-hidden-files": true,
+            "if-no-files-found": "error",
+            "retention-days": 30,
+            "compression-level": 6
+          }
+        }
+      ]
+    }
+  }
+}
