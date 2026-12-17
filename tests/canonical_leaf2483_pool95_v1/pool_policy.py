@@ -1,7 +1,7 @@
 """Exact allocator-profile adapter for complete original95 Owner observations.
 
 The historical power-of-two observer remains a separately retained baseline.
-Only its pool-domain assertion changes here. Numerical and resource recipes,
+Only its two pool-domain assertion sites change here. Numerical and resource recipes,
 all other Owner predicates and the two reused entry children remain unchanged.
 """
 import ast
@@ -76,11 +76,18 @@ def adapt(kind, legacy, current, inputs, output):
     original = inputs.bind(Path(legacy.__file__))
     before = '    need(0 < pool <= 1 << 30 and pool & (pool - 1) == 0, "pool-capacity")\n'
     after = '    need(_current_allocator_pool_capacity(pool), "pool-capacity-current-allocator")\n'
+    snapshot_before = "    need(0 < slots <= 65536 and slots & (slots - 1) == 0 and 0 < pool <= 1 << 30\n         and pool & (pool - 1) == 0, \"snapshot-capacity\")\n"
+    snapshot_after = "    need(0 < slots <= 65536 and slots & (slots - 1) == 0\n         and _current_allocator_pool_capacity(pool), \"snapshot-capacity\")\n"
     anchor = "def _parent_decode_owner(raw, pointer=0):\n"
     edits = [
-        ("replace only the obsolete pool-domain assertion", before, after),
+        ("replace only the obsolete decoded pool-domain assertion", before, after),
+        ("replace only the obsolete snapshot pool-domain assertion", snapshot_before, snapshot_after),
         ("insert the exact fixed allocator sequence predicate", anchor, HELPER + "\n\n" + anchor),
     ]
+    changed_definitions = {
+        "_parent_decode_owner": (before.rstrip("\n"), after.rstrip("\n")),
+        "_parent_verify_snapshot": (snapshot_before.rstrip("\n"), snapshot_after.rstrip("\n")),
+    }
     derived, inverse = current.inverse(original, edits, kind + "_owner_current_pool2483.py")
     old_bodies = named_python_bodies(original)
     new_bodies = named_python_bodies(derived)
@@ -91,11 +98,14 @@ def adapt(kind, legacy, current, inputs, output):
     for old, new in zip(old_bodies, without_helper):
         need(old[0] == new[0], "same full original declaration order")
         if old != new:
-            need(old[0] == "_parent_decode_owner"
-                 and old[1].replace(before.rstrip("\n"), after.rstrip("\n"), 1) == new[1],
-                 "the only changed original definition is its single pool predicate")
+            need(old[0] in changed_definitions, "only the two declared pool-domain assertion sites")
+            old_predicate, new_predicate = changed_definitions[old[0]]
+            need(old[1].count(old_predicate) == 1
+                 and old[1].replace(old_predicate, new_predicate, 1) == new[1],
+                 "each changed definition differs only at its full pool-domain predicate")
             changed.append(old[0])
-    need(changed == ["_parent_decode_owner"], "one explicit changed Owner definition")
+    need(changed == ["_parent_decode_owner", "_parent_verify_snapshot"],
+         "both decoded and snapshot pool-domain assertions changed explicitly")
     path = current.emit(Path(output) / (kind + "_owner_current_pool2483.py"), derived, inputs)
     value = current.module(path, inputs, name="pool95_" + kind + "_owner_" + sha(derived)[:16])
     need(value.SOURCE is None and value.IMAGE is None, "new Owner is initially unbound")
@@ -109,7 +119,8 @@ def adapt(kind, legacy, current, inputs, output):
         current_bound_profile=value.PROFILE, path=str(path), original_path=str(Path(legacy.__file__)),
         source_inverse=inverse, complete_original_definitions=len(old_bodies),
         modified_original_definitions=changed, added_helper=identity(HELPER.encode()),
-        sole_changed_predicate=dict(before=before, after=after),
+        changed_pool_predicate_sites=[dict(definition=name, before=pair[0], after=pair[1])
+                                      for name, pair in changed_definitions.items()],
         all_other_original_Owner_predicates_unchanged=True,
         original_power_of_two_predicate_retained_in_legacy_file=True,
         original_numerical_and_resource_predicates_unchanged=True,
@@ -160,8 +171,41 @@ def source_controls(owner):
             prefix_controls.append(dict(pool=item, rejection=error.args[0]))
         else:
             raise ValueError("invalid pool escaped the actual complete Owner decoder")
+    snapshot_controls = []
+    for item in accepted + invalid:
+        snapshot = dict(schema=owner.SCHEMA, profile=owner.PROFILE,
+            source_sha256=owner.SOURCE, native_sha256=owner.IMAGE,
+            header=dict(slots=64, pool=item), tables={}, nodes={}, length=1)
+        expected_rule = "snapshot-size-formula" if predicate(item) else "snapshot-capacity"
+        try:
+            owner._parent_verify_snapshot(snapshot)
+        except AssertionError as error:
+            need(len(error.args) == 1 and isinstance(error.args[0], dict)
+                 and error.args[0].get("observer_rule") == expected_rule,
+                 "actual full snapshot reader applies current capacity then unchanged size rule")
+            snapshot_controls.append(dict(pool_type=type(item).__name__, pool=item,
+                capacity_admitted=predicate(item), expected_rule=expected_rule,
+                rejection=error.args[0], complete_snapshot_success=False))
+        else:
+            raise ValueError("incomplete control snapshot escaped the actual original size rule")
+    slot_controls = []
+    for slots in (0, 3, 65537, 131072):
+        snapshot = dict(schema=owner.SCHEMA, profile=owner.PROFILE,
+            source_sha256=owner.SOURCE, native_sha256=owner.IMAGE,
+            header=dict(slots=slots, pool=589824), tables={}, nodes={}, length=1)
+        try:
+            owner._parent_verify_snapshot(snapshot)
+        except AssertionError as error:
+            need(len(error.args) == 1 and isinstance(error.args[0], dict)
+                 and error.args[0].get("observer_rule") == "snapshot-capacity",
+                 "the original bounded power-of-two slot predicate remains enforced")
+            slot_controls.append(dict(slots=slots, rejection=error.args[0]))
+        else:
+            raise ValueError("invalid slot count escaped the actual original snapshot predicate")
     return dict(profile=PROFILE, reachable_capacities=accepted, exact_native_growth_transitions=transitions,
         negative_values=rejected, actual_complete_decoder_negative_controls=prefix_controls,
+        actual_snapshot_capacity_prefix_controls=snapshot_controls,
+        original_slot_capacity_controls=slot_controls,
         source_only=True, synthetic_refusal_controls=True, native_executed=False,
         successful_actual_Owner_observation_inferred=False,
         full_runtime_qualification_granted=False)

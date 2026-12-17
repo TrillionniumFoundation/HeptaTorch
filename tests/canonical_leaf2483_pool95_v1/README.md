@@ -16,13 +16,22 @@ alignment and header functions are bound before any current-profile native
 case. Every actual cold source/object/tool/image remains covered by the
 unchanged full cold admission.
 
-The new Owner is derived from the complete existing observer through two
-declared edits: replace only the pool-domain assertion, and insert one pure
-sequence-membership helper. The entire prior file is recovered by the inverse.
-Every other original function/class body remains byte-identical; only the
-single assertion inside _parent_decode_owner differs. Slot power-of-two
+The new Owner is derived from the complete existing observer through three
+declared edits: replace the pool-domain assertion in both _parent_decode_owner
+and _parent_verify_snapshot, and insert one pure sequence-membership helper.
+The entire prior file is recovered by the inverse. Every other original
+function/class body remains byte-identical. Each of the two changed bodies
+differs only at its complete pool-domain assertion. Slot power-of-two
 constraints, whole-size equality, all metadata, pages, extents, ownership,
 alias/version transitions, rollback and resource limits remain enforced.
+
+Actual run49946261860 completed numeric-00 and then failed numeric-01 at
+snapshot-capacity: the byte decoder had the current rule, while the normalized
+snapshot reader still required a power-of-two pool. That failure is preserved.
+Source controls now exercise both actual complete entry points. Every reachable
+pool advances to the unchanged snapshot-size check; every invalid pool and
+invalid slot is refused at the capacity check. These deliberately incomplete
+snapshot prefixes are not successful Owner observations or native evidence.
 
 The2 entry children keep the exact legacy Owner because their complete
 successor construction, source bindings and actual evidence are reused from
