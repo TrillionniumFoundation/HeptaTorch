@@ -18,9 +18,15 @@ struct Library {void* handle;F0 initial;F2 get;F3 set;F3 enter;F2 leave;};
 static const char* symbols[5]={"heptatorch_autograd_state_default","heptatorch_autograd_state_get",
  "heptatorch_autograd_state_set","heptatorch_autograd_guard_open","heptatorch_autograd_guard_close"};
 static void fail(const char* message){fprintf(stderr,"%s\n",message);exit(1);}
+static void joined_path(char* path,size_t capacity,const char* directory,const char* name) {
+    size_t directory_length=strlen(directory),name_length=strlen(name);
+    if(capacity<2||directory_length>=capacity-1||name_length>capacity-directory_length-2)
+        fail("output path");
+    memcpy(path,directory,directory_length);path[directory_length]='/';
+    memcpy(path+directory_length+1,name,name_length+1);
+}
 static FILE* fresh(const char* directory,const char* name) {
-    char path[PATH_MAX];
-    if(snprintf(path,sizeof path,"%s/%s",directory,name)<0||strlen(directory)+strlen(name)+2>sizeof path)fail("output path");
+    char path[PATH_MAX];joined_path(path,sizeof path,directory,name);
     FILE* file=fopen(path,"wbx");if(!file)fail("fresh output file");return file;
 }
 static void copy_maps(const char* directory,const char* name) {
@@ -124,7 +130,7 @@ int main(int argc,char** argv) {
     fprintf(report,"],\"actual_HIA_exports_executed\":true,\"Torch_linked\":false,"
                    "\"host_scope_unwind_is_explicit\":true,\"production_thread_storage_qualified\":false}\n");
     if(fclose(report)!=0)fail("complete native caller report close");
-    snprintf(report_path,sizeof report_path,"%s/report.json",output);
+    joined_path(report_path,sizeof report_path,output,"report.json");
     input=fopen(report_path,"rb");if(!input)fail("native report reopen");
     while((k=(unsigned)fread(raw,1,size,input))!=0)if(fwrite(raw,1,k,stdout)!=k)fail("native report stdout");
     if(ferror(input)||fclose(input)!=0||fflush(stdout)!=0)fail("native report whole stdout close");
