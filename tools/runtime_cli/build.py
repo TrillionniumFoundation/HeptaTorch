@@ -253,6 +253,11 @@ PROFILES = {
 }
 
 
+COMPONENT_FLAGS = tuple(dict.fromkeys(
+    name for profile in PROFILES.values() for name, unused in profile.component_sources
+))
+
+
 @dataclass(frozen=True)
 class Plan:
     profile: Profile
@@ -301,9 +306,9 @@ def parser():
     result.add_argument("--linker", type=Path, help="Pinned input32 linker for common2019 or ancestry.")
     result.add_argument("--linker-image16", type=Path, help="Pinned image16 linker for larger profiles.")
     result.add_argument("--parent", type=Path, help="Exact parent HIA source named by the selected profile.")
-    for name in ("typed", "gcd", "f64"):
+    for name in COMPONENT_FLAGS:
         result.add_argument("--" + name, type=Path,
-                            help="Exact " + name + " HIA component; required only by common2757.")
+                            help="Exact " + name + " HIA source for profiles that require this component.")
     result.add_argument("--source-only", action="store_true",
                         help="Compose source without native tools; fixed-parent profiles require their exact parent.")
     result.add_argument("--dry-run", action="store_true",
@@ -331,7 +336,7 @@ def make_plan(args, caller=None):
     if args.timeout is not None and args.timeout <= 0:
         raise ValueError("--timeout must be positive")
     component_names = {name for name, unused in profile.component_sources}
-    for name in ("typed", "gcd", "f64"):
+    for name in COMPONENT_FLAGS:
         value = getattr(args, name)
         if name in component_names and value is None:
             raise ValueError(profile.name + " requires its exact --" + name)
@@ -701,7 +706,8 @@ def main(argv=None):
     args = argparser.parse_args(argv)
     if args.list_profiles:
         build_flags = (args.profile, args.output, args.compiler, args.linker, args.linker_image16,
-                       args.parent, args.timeout, args.python, args.source_only, args.dry_run)
+                       args.parent, args.timeout, args.python, args.source_only, args.dry_run,
+                       *(getattr(args, name) for name in COMPONENT_FLAGS))
         if any(value is not None and value is not False for value in build_flags):
             argparser.error("--list cannot be combined with build arguments")
         print(json.dumps({"schema": "heptatorch.runtime-cli.profiles.v1", "default_profile": None,

@@ -62,6 +62,16 @@ class RuntimeCLITest(unittest.TestCase):
         self.assertTrue(all(p["native_identity_recorded"] for p in value["profiles"]))
         self.assertEqual(sorted(self.directory.iterdir()), before)
 
+    def test_listing_rejects_component_sources_for_both_aliases(self):
+        for alias in ("--list", "--list-profiles"):
+            for flag in ("--typed", "--gcd", "--f64"):
+                with self.subTest(alias=alias, flag=flag):
+                    result = self.run_cli(alias, flag, "source which must not be opened.hepta")
+                    self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
+                    self.assertIn("--list cannot be combined with build arguments", result.stderr)
+                    self.assertEqual(result.stdout, "")
+                    self.assertEqual(list(self.directory.iterdir()), [])
+
     def test_source_only_from_unrelated_directory(self):
         value = self.plan("--profile", "common2019", "--source-only", "--output", "planned source")
         self.assertEqual(value["cwd"], str(ROOT))
