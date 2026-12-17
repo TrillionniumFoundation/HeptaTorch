@@ -1,0 +1,42 @@
+{
+  "schema": "heptatorch.clone-input.source-authoring-whole-inverse.v1",
+  "parent": {
+    "bytes": 35893,
+    "sha256": "eb523a79a609554b15362ccd291dca5e7697453ef8e1121da195cb4657e9d19e",
+    "blob": "5b31ea92c0dc9ce2070a22070d627211458bfde9"
+  },
+  "successor": {
+    "bytes": 39030,
+    "sha256": "3c1abf3e96465b7d89b99f2d6e93fcee9dbe62eb873f544421d1f261ca17fcc3",
+    "blob": "0dece4c4c4db210c638541263177e8a2bde52731"
+  },
+  "edits": [
+    {
+      "before": "\"\"\"Emit native F64 low-rank matmul leaf VJPs; Python edits source only.\"\"\"",
+      "after": "\"\"\"Emit native F64 matmul VJPs over clone-only input DAGs; Python edits source only.\"\"\"",
+      "count": 1
+    },
+    {
+      "before": "    f=F(\"leaf_valid\",args(\"s\",\"node\"));s,n=f.start\n    f.branch(eq(f,f.call(PFX+\"previous_f64ad_node_valid\",s,n),1),\"kind\",[s,n],\"no\",[])\n    s,n=f.block(\"kind\",args(\"s\",\"node\"));p=f.call(\"dptr\",s,n);f.ret(f.choose(eq(f,f.load(s,p,40),0),f.const(1),f.const(0)));result(f,\"no\",0);add(f)\n",
+      "after": "    # Descending clone edges establish a finite input DAG without a recursive call.\n    f=F(\"leaf_base\",args(\"s\",\"node\"));s,n=f.start;f.jump(\"loop\",[s,n])\n    s,n=f.block(\"loop\",args(\"s\",\"node\"))\n    f.branch(eq(f,f.call(PFX+\"previous_f64ad_node_valid\",s,n),1),\"kind\",[s,n],\"clone\",[s,n])\n    s,n=f.block(\"kind\",args(\"s\",\"node\"));p=f.call(\"dptr\",s,n)\n    f.branch(eq(f,f.load(s,p,40),0),\"done\",[n],\"clone\",[s,n])\n    s,n=f.block(\"clone\",args(\"s\",\"node\"))\n    f.branch(eq(f,f.own(\"clone_valid\",s,n),1),\"parent\",[s,n],\"no\",[])\n    s,n=f.block(\"parent\",args(\"s\",\"node\"));p=f.call(\"dptr\",s,n)\n    f.branch(eq(f,f.load(s,p,40),17),\"loop\",[s,f.load(s,p,48)],\"no\",[])\n    n,=f.block(\"done\",args(\"node\"));f.ret(n);result(f,\"no\",0);add(f)\n    f=F(\"leaf_valid\",args(\"s\",\"node\"));s,n=f.start\n    f.ret(f.choose(nz(f,f.own(\"leaf_base\",s,n)),f.const(1),f.const(0)));add(f)\n",
+      "count": 1
+    },
+    {
+      "before": "    f=F(\"backward\",args(\"s\",\"node\",\"seed\",\"retain\"));s,n,g,retain=f.start\n",
+      "after": "    # A retained clone receives its own native copy. Its identity VJP forwards\n    # the original contribution, preserving leaf version/storage semantics.\n    f=F(\"clone_step\",args(\"s\",\"node\",\"gradient\",\"retain\"));s,n,g,retain=f.start\n    row=f.call(\"retained_row\",s,n)\n    f.branch(nz(f,row),\"flag\",[s,n,g,retain,row],\"bad\",[s])\n    s,n,g,retain,row=f.block(\"flag\",args(\"s\",\"node\",\"gradient\",\"retain\",\"row\"))\n    flag=f.op(\"bit.and\",f.call(\"so_uget\",s,f.at(row,56)),f.const(1))\n    f.branch(eq(f,flag,1),\"copy\",[s,n,g,retain],\"release\",[s,n,retain])\n    s,n,g,retain=f.block(\"copy\",args(\"s\",\"node\",\"gradient\",\"retain\"));copy=f.call(\"f64ad_seed\",s,n,g)\n    f.branch(nz(f,copy),\"accumulate\",[s,n,copy,retain],\"zero\",[])\n    s,n,g,retain=f.block(\"accumulate\",args(\"s\",\"node\",\"gradient\",\"retain\"))\n    f.branch(eq(f,f.call(\"f64ad_accumulate\",s,n,g),1),\"release\",[s,n,retain],\"zero\",[])\n    s,n,retain=f.block(\"release\",args(\"s\",\"node\",\"retain\"))\n    f.branch(eq(f,retain,0),\"drop\",[s,n],\"parent\",[s,n])\n    s,n=f.block(\"drop\",args(\"s\",\"node\"))\n    f.branch(eq(f,f.call(\"release_backward_saved\",s,n),1),\"parent\",[s,n],\"zero\",[])\n    s,n=f.block(\"parent\",args(\"s\",\"node\"));f.ret(f.load(s,f.call(\"dptr\",s,n),48))\n    result(f,\"zero\",0);error(f,\"bad\",9);add(f)\n    # Two descending cursors merge at their first shared node. Every retained\n    # clone and every original leaf accumulates once per backward traversal.\n    f=F(\"input_backward\",args(\"s\",\"left\",\"right\",\"lg\",\"rg\",\"retain\"));s,l,r,lg,rg,retain=f.start\n    l=f.choose(nz(f,lg),l,f.const(0));r=f.choose(nz(f,rg),r,f.const(0))\n    f.jump(\"loop\",[s,l,r,lg,rg,retain])\n    s,l,r,lg,rg,retain=f.block(\"loop\",args(\"s\",\"left\",\"right\",\"lg\",\"rg\",\"retain\"))\n    f.branch(eq(f,f.op(\"bit.or\",l,r),0),\"yes\",[],\"same\",[s,l,r,lg,rg,retain])\n    s,l,r,lg,rg,retain=f.block(\"same\",args(\"s\",\"left\",\"right\",\"lg\",\"rg\",\"retain\"))\n    f.branch(f.op(\"compare.eq\",l,r),\"merge\",[s,l,lg,rg,retain],\"order\",[s,l,r,lg,rg,retain])\n    s,l,lg,rg,retain=f.block(\"merge\",args(\"s\",\"node\",\"lg\",\"rg\",\"retain\"));g=f.own(\"shared_sum\",s,l,lg,rg)\n    f.branch(nz(f,g),\"loop\",[s,l,f.const(0),g,f.const(0),retain],\"zero\",[])\n    s,l,r,lg,rg,retain=f.block(\"order\",args(\"s\",\"left\",\"right\",\"lg\",\"rg\",\"retain\"))\n    left=f.op(\"compare.gt\",l,r);n=f.choose(left,l,r);g=f.choose(left,lg,rg);side=f.choose(left,f.const(0),f.const(1))\n    p=f.call(\"dptr\",s,n)\n    f.branch(eq(f,f.load(s,p,40),0),\"leaf\",[s,l,r,lg,rg,retain,n,g,side],\"clone\",[s,l,r,lg,rg,retain,n,g,side])\n    s,l,r,lg,rg,retain,n,g,side=f.block(\"leaf\",args(\"s\",\"left\",\"right\",\"lg\",\"rg\",\"retain\",\"node\",\"gradient\",\"side\"))\n    f.branch(eq(f,f.own(\"leaf_accumulate\",s,n,g),1),\"next\",[s,l,r,lg,rg,retain,side,f.const(0)],\"zero\",[])\n    s,l,r,lg,rg,retain,n,g,side=f.block(\"clone\",args(\"s\",\"left\",\"right\",\"lg\",\"rg\",\"retain\",\"node\",\"gradient\",\"side\"))\n    parent=f.own(\"clone_step\",s,n,g,retain)\n    f.branch(nz(f,parent),\"next\",[s,l,r,lg,rg,retain,side,parent],\"zero\",[])\n    s,l,r,lg,rg,retain,side,parent=f.block(\"next\",args(\"s\",\"left\",\"right\",\"lg\",\"rg\",\"retain\",\"side\",\"parent\"))\n    left=eq(f,side,0);l=f.choose(left,parent,l);r=f.choose(left,r,parent)\n    f.jump(\"loop\",[s,l,r,lg,rg,retain])\n    result(f,\"yes\",1);result(f,\"zero\",0);add(f)\n    f=F(\"backward\",args(\"s\",\"node\",\"seed\",\"retain\"));s,n,g,retain=f.start\n",
+      "count": 1
+    },
+    {
+      "before": "    s,n,retain,l,r,lg,rg=f.block(\"same\",args(\"s\",\"node\",\"retain\",\"a\",\"b\",\"lg\",\"rg\"))\n    f.branch(f.op(\"compare.eq\",l,r),\"merge\",[s,n,retain,l,lg,rg],\"left_accumulate\",[s,n,retain,l,r,lg,rg])\n    s,n,retain,l,lg,rg=f.block(\"merge\",args(\"s\",\"node\",\"retain\",\"a\",\"lg\",\"rg\"));merged=f.own(\"shared_sum\",s,l,lg,rg)\n    f.branch(nz(f,merged),\"one_accumulate\",[s,n,retain,l,merged],\"zero\",[])\n    s,n,retain,l,g=f.block(\"one_accumulate\",args(\"s\",\"node\",\"retain\",\"a\",\"gradient\"))\n    f.branch(eq(f,f.own(\"leaf_accumulate\",s,l,g),1),\"release\",[s,n,retain],\"zero\",[])\n    s,n,retain,l,r,lg,rg=f.block(\"left_accumulate\",args(\"s\",\"node\",\"retain\",\"a\",\"b\",\"lg\",\"rg\"))\n    f.branch(eq(f,f.own(\"leaf_accumulate\",s,l,lg),1),\"right_accumulate\",[s,n,retain,r,rg],\"zero\",[])\n    s,n,retain,r,rg=f.block(\"right_accumulate\",args(\"s\",\"node\",\"retain\",\"b\",\"rg\"))\n    f.branch(eq(f,f.own(\"leaf_accumulate\",s,r,rg),1),\"release\",[s,n,retain],\"zero\",[])\n",
+      "after": "    s,n,retain,l,r,lg,rg=f.block(\"same\",args(\"s\",\"node\",\"retain\",\"a\",\"b\",\"lg\",\"rg\"))\n    f.branch(eq(f,f.own(\"input_backward\",s,l,r,lg,rg,retain),1),\"release\",[s,n,retain],\"zero\",[])\n",
+      "count": 1
+    },
+    {
+      "before": "scope=\"F64 low-rank matmul with two original leaf inputs including batch broadcasting, independent leaf accumulation and unary tails. Other operand autograd graphs are explicitly refused. Actual same-image qualification is required.\"",
+      "after": "scope=\"F64 low-rank matmul with clone-only input DAGs ending in original leaves, including common clone ancestors, shared leaves, batch broadcasting, retained intermediate gradients and unary/clone output tails. Other input operation kinds remain explicitly refused. Actual same-image qualification is required.\"",
+      "count": 1
+    }
+  ],
+  "whole_inverse": true,
+  "native_executed": false
+}
