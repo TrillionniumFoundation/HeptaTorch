@@ -1,0 +1,7 @@
+# Exact2970 original54 strict producer
+
+This image successor preserves the complete previous28-source2846 producer under basis2846 and independently verifies its original three full source inverses. New full inverses explain only image identity, cold units56, original native19 driver identity, and source-admission changes. The original54 literal plan, all1395 snapshots/19530 fields/162 backward cycles/279 forward values, every original11 provenance predicate, complete17467/12567 custody, full source/argv/PID bindings, and complete pure-input rereads remain unchanged.
+
+The producer requires external whole native/pure/reference-suite SHA256 values. The fixed actual54 PyTorch observation is reused as its unchanged original record, not executed again. Every Version, stride, storage, signed-zero, value, and lifecycle comparison remains strict. Native integer-oracle success alone never overrides a difference. Every non-main declaration in the generated comparator is byte-identical to the complete original comparator.
+
+Run verify-package.py with the external source-index SHA, preflight.py to a new output file, and derive.py with the three full actual report pins. The generated comparator uses variant cloneinput2970 with the exact new native/pure/build/source paths and the unchanged actual54 reference plus a complete explicit relocation map. This source package does not claim an actual strict result until that complete comparator exits successfully.

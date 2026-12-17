@@ -1,0 +1,5 @@
+# Exact2970 original54 complete independent pure replay
+
+This fixed reader changes only the original2846 template's full native-report identity, whole HIA/ELF/build identity, and image labels. Every non-main function, Replay class method, regenerated numeric request, entire raw response, full before/after Owner byte comparison, per-case equality, original final rereads, and completed-case memory-release rule remain byte-identical. The separate native driver proof permits only its original three image identities; all18 helper bytes remain unchanged.
+
+The source gate reads the complete externally fixed2970 native report, paired report, build report, HIA and ELF, and all19 actual observer sources with their explicit0644 modes. No completed native case or PyTorch observation is rerun. The pure child preserves its earliest process/Torch audit and must independently reproduce all54/7994 frames/15988 Owner observations before success. The separate fixed-reference strict comparison remains pending; this finite raw replay does not itself qualify zero signs or Version against PyTorch and does not assert a complete PyTorch rewrite.
