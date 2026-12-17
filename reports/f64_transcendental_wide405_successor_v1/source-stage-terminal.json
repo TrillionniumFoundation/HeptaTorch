@@ -1,0 +1,79 @@
+{
+  "schema": "heptatorch.exact2448.wide405-unary5.source-stage-terminal.v1",
+  "status": "PASS_COMPLETE_SOURCE_STAGE",
+  "request": {
+    "host": "desktop",
+    "executable": "/usr/bin/python3",
+    "args": [
+      "-I",
+      "-S",
+      "-B",
+      "-c",
+      "import sys,json,hashlib,ast,stat,shutil,traceback,subprocess\nfrom pathlib import Path\ndata=json.loads(sys.stdin.read())\nroot=Path(\"/data/heptatorch-26f138-wide2448-successor-v1\")\nbasis=Path(\"/data/heptatorch-26f138-f64trans2448-relu776-v1/repository\")\nrepo=root/\"repository\";package=repo/\"tests/f64_transcendental_wide405_successor_v1\"\ndef need(x,m):\n if not x:raise ValueError(m)\ndef ident(raw):return dict(bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest())\ndef save(path,value):\n with path.open(\"xb\") as stream:stream.write((json.dumps(value,sort_keys=True,indent=2,allow_nan=False)+\"\\n\").encode())\ndef census(directory):\n result={}\n for p in sorted(directory.rglob(\"*\")):\n  st=p.lstat()\n  need(not stat.S_ISLNK(st.st_mode),\"no source symlink\")\n  if stat.S_ISDIR(st.st_mode):continue\n  need(stat.S_ISREG(st.st_mode) and st.st_nlink==1,\"whole ordinary unique source\")\n  result[str(p.relative_to(directory))]=dict(**ident(p.read_bytes()),mode=stat.S_IMODE(st.st_mode))\n return result\nroot.mkdir(exist_ok=False)\nreport=dict(schema=\"heptatorch.exact2448.wide405-unary5.source-stage.v1\",status=\"FAIL\",native_executed=False,Torch_executed=False,original_files_modified=False)\ntry:\n save(root/\"requested-files.json\",data[\"files\"])\n (root/\"stage-producer.py\").write_text(data[\"stage_source\"])\n before=census(basis)\n need(len(before)==606,\"entire frozen2448 original repository population\")\n shutil.copytree(basis,repo,copy_function=shutil.copy2)\n need(census(repo)==before,\"complete unchanged copied repository\")\n package.mkdir(exist_ok=False)\n for name,body in data[\"files\"].items():\n  need(Path(name).name==name,\"flat new package\")\n  raw=body.encode()\n  need(ident(raw)==data[\"identities\"][name],\"requested source full bytes\")\n  with (package/name).open(\"xb\") as stream:stream.write(raw)\n ast_rows={}\n for p in sorted(package.glob(\"*.py\")):\n  raw=p.read_bytes();ast.parse(raw,filename=str(p));compile(raw,str(p),\"exec\")\n  ast_rows[p.name]=ident(raw)\n sys.path.insert(0,str(package))\n import entry\n need(entry.HERE==package,\"installed only independent new package\")\n for relative,pin in entry.PINS.items():entry.base.read(repo/relative,pin)\n body,proof=entry.derive(repo)\n ast.parse(body);compile(body,str(repo/\"tests/wide_neg/run.py\"),\"exec\")\n support=entry.support_proofs()\n wrapper=json.loads((package/\"wrapper-edits.json\").read_bytes())\n for name,row in wrapper[\"files\"].items():\n  original=(package/row[\"basis\"]).read_bytes()\n  need(ident(original)[\"sha256\"]==row[\"original_sha256\"],\"complete wrapper basis\")\n  value=original.decode()\n  for edit in row[\"edits\"]:\n   need(value.count(edit[\"before\"])==edit[\"count\"],\"complete wrapper forward count\")\n   value=value.replace(edit[\"before\"],edit[\"after\"])\n  need(value.encode()==(package/name).read_bytes() and ident(value.encode())[\"sha256\"]==row[\"derived_sha256\"],\"whole derived wrapper\")\n  for edit in reversed(row[\"edits\"]):\n   need(value.count(edit[\"after\"])==edit[\"count\"],\"complete wrapper inverse count\")\n   value=value.replace(edit[\"after\"],edit[\"before\"])\n  need(value.encode()==original,\"entire original wrapper restored\")\n  row[\"whole_source_inverse_recomputed\"]=True\n source_proof=dict(schema=\"heptatorch.exact2448.wide405-unary5.complete-source-inverses.v1\",\n  driver=proof,support=support,wrappers=wrapper,original_negation_values_and_cases_unchanged=True,\n  protocol_control_contract_explicitly_versioned=True,old2350_failure_not_reclassified=True)\n save(package/\"source-inverse.json\",source_proof)\n preflight=root/\"preflight\";preflight.mkdir();derivations=preflight/\"derivations\";derivations.mkdir()\n planned=entry.planned(repo)\n executed={};producers={}\n for name,raw in planned.items():\n  path=derivations/name\n  with path.open(\"xb\") as stream:stream.write(raw)\n  executed[name]=dict(path=str(path),**ident(raw));producers[str(path)]=ident(raw)\n source_census=census(repo)\n for relative,row in source_census.items():producers[str(repo/relative)]={k:row[k] for k in (\"bytes\",\"sha256\")}\n paired=Path(\"/data/heptatorch-26f138-f64trans2448-candidate01/paired-v1/report.json\")\n source_package=Path(\"/data/heptatorch-26f138-f64trans2448-candidate01/source/tools/current_runtime/transcendental_f64_v1\")\n before_build=entry.image.recheck(paired,source_package)\n need(before_build[\"source_sha256\"]==entry.image.SOURCE and before_build[\"native_sha256\"]==entry.image.IMAGE\n  and before_build[\"counts\"]==dict(native_products=284,native_processes=92,coordinator_processes=4),\"whole exact2448 paired source admission\")\n before_path=preflight/\"complete-build-before.json\";save(before_path,before_build)\n top=json.loads(paired.read_bytes());build=Path(top[\"builds\"][\"native-first\"][\"path\"])\n config=dict(schema=entry.image.CONFIG_SCHEMA,repository=str(repo),source_package=str(source_package),\n  build_directory=str(build),paired_build_report=str(paired),complete_build_before=dict(path=str(before_path),**ident(before_path.read_bytes())),\n  derivations_directory=str(derivations),executed_derivations=executed,producers=producers)\n config_path=preflight/\"config.json\";save(config_path,config)\n admission,profile,driver,reference,native=entry.install(config_path)\n inputs=driver.Inputs();built=profile.admit_build(build,inputs.bind)\n need(len(driver.CASES)==405 and len(driver.unary_controls.CASES)==5,\"entire original405 and exact new5 slots\")\n need(driver.unary_controls.ORIGINAL_CONTROL_INDICES==(404,) and list(driver.unary_controls.OP_NAMES)==[11,12,13,14,15],\"exact five requested F64 control operations\")\n need(driver.unary_controls.ROOT==repo and driver.ROOT==repo,\"complete actual independent source ROOT\")\n inputs.recheck()\n helpers=[]\n for name,extra in ((\"run.py\",[]),(\"read.py\",[]),(\"admission.py\",[]),(\"entry.py\",[\"--admission-config\",str(config_path)])):\n  argv=[sys.executable,\"-I\",\"-S\",\"-B\",str(package/name),*extra,\"--help\"]\n  result=subprocess.run(argv,cwd=repo,capture_output=True,timeout=120)\n  need(result.returncode==0 and not result.stderr,\"actual complete help \"+name)\n  helpers.append(dict(argv=argv,exit_code=result.returncode,stdout=ident(result.stdout),stderr=ident(result.stderr)))\n need(census(basis)==before,\"all frozen original606 files remain unchanged\")\n need(census(repo)==source_census,\"every full staged source remains unchanged\")\n need(entry.image.recheck(paired,source_package)==before_build,\"complete paired image unchanged during source admission\")\n report.update(status=\"PASS_COMPLETE_SOURCE_INVERSES_AST_AND_EXACT2448_ADMISSION_ONLY\",\n  original_repository=str(basis),original_repository_inventory=before,repository=str(repo),source_inventory=source_census,\n  complete_staged_files=len(source_census),complete_original_copied_files=len(before),\n  python_AST_and_compile=ast_rows,complete_driver_inverse=proof,support_inverses=support,wrapper_inverses=wrapper,\n  original_cases=len(driver.CASES),fresh_unary_reference_population=len(driver.unary_controls.CASES),\n  complete_2448_build=dict(path=str(before_path),**ident(before_path.read_bytes())),\n  build_counts=before_build[\"counts\"],build_inputs=before_build[\"complete_files_rechecked\"],build_reports=before_build[\"complete_reports_rechecked\"],\n  complete_help=helpers,original_failure_not_reclassified=True,previous_PASS_transferred=False)\nexcept BaseException as error:\n report.update(error=dict(type=type(error).__name__,message=str(error),traceback=traceback.format_exc()))\n if repo.exists():report[\"retained_partial_source_inventory\"]=census(repo)\nfinally:\n save(root/\"source-stage.json\",report)\n print(json.dumps({k:report.get(k) for k in (\"status\",\"complete_staged_files\",\"complete_original_copied_files\",\"original_cases\",\"fresh_unary_reference_population\",\"build_counts\",\"error\")}),flush=True)\nraise SystemExit(0 if report[\"status\"].startswith(\"PASS_\") else 1)\n"
+    ],
+    "cwd": "/data",
+    "idempotency_key": "heptatorch-26f138-wide2448-unary5-successor-complete-source-stage-v1",
+    "timeout_seconds": 1200,
+    "stdin_identity": {
+      "bytes": 215324,
+      "sha256": "b15a1400c257a2ecdc426bfca63ed503a641561b5a3fcdec03c565c39fc80829"
+    }
+  },
+  "terminal": {
+    "at_unix_ms": 1797426889058,
+    "audit_recorded": true,
+    "automatic_retry": false,
+    "cancelled": false,
+    "exit_code": 0,
+    "job_id": "1a27efd7682-10ced-2139d",
+    "launch_nonce": "5c473a7abdceaf39a33af799154e260d",
+    "log_bytes": {
+      "stderr": {
+        "seen": 0,
+        "stored": 0
+      },
+      "stdout": {
+        "seen": 317,
+        "stored": 317
+      }
+    },
+    "log_errors": {
+      "stderr": null,
+      "stdout": null
+    },
+    "log_synced": {
+      "stderr": true,
+      "stdout": true
+    },
+    "log_truncated": {
+      "stderr": false,
+      "stdout": false
+    },
+    "output_complete": true,
+    "output_durable": true,
+    "state": "succeeded",
+    "terminal_publication_confirmed": true,
+    "terminal_publication_protocol": 1,
+    "timed_out": false
+  },
+  "stdout": "{\"status\": \"PASS_COMPLETE_SOURCE_INVERSES_AST_AND_EXACT2448_ADMISSION_ONLY\", \"complete_staged_files\": 624, \"complete_original_copied_files\": 606, \"original_cases\": 405, \"fresh_unary_reference_population\": 5, \"build_counts\": {\"native_products\": 284, \"native_processes\": 92, \"coordinator_processes\": 4}, \"error\": null}\n",
+  "stderr": "",
+  "source_stage_report": {
+    "metadata": {
+      "acl_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "gid": 1000,
+      "link_count": 1,
+      "metadata_platform": "linux",
+      "mode": 384,
+      "uid": 1000,
+      "xattr_names": [],
+      "xattr_sha256": {}
+    },
+    "mode": 384,
+    "path": "/data/heptatorch-26f138-wide2448-successor-v1/source-stage.json",
+    "sha256": "707724cd59b77c51fcf58b1d876fda59cb6eabd6e7feec851a5561eb1b7d1443",
+    "size": 270621,
+    "version": "2067:37226463:270621:1797426888979498547:1797426888979498547"
+  },
+  "numerical_qualification_in_this_receipt": false
+}

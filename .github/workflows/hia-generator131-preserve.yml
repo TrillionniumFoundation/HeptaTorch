@@ -1,0 +1,923 @@
+{
+  "name": "Preserve complete original Generator131 run 49986060022",
+  "on": {
+    "workflow_dispatch": {},
+    "push": {
+      "branches": [
+        "main"
+      ],
+      "paths": [
+        ".github/workflows/hia-generator131-preserve.yml",
+        "tools/ci/generator131_preserve_v1/**"
+      ]
+    }
+  },
+  "permissions": {
+    "contents": "read",
+    "actions": "read"
+  },
+  "concurrency": {
+    "group": "hia-generator131-preserve-artifact-17087536146",
+    "cancel-in-progress": false
+  },
+  "jobs": {
+    "preserve": {
+      "name": "Read original full ZIP, verify every archived byte, preserve exact transport",
+      "runs-on": "ubuntu-24.04",
+      "timeout-minutes": 180,
+      "env": {
+        "PRESERVE_ROOT": "${{ github.workspace }}/hia-generator131-preservation",
+        "PRESERVE_CONTROL": "${{ github.workspace }}/hia-generator131-preservation-control"
+      },
+      "defaults": {
+        "run": {
+          "shell": "bash",
+          "working-directory": "${{ github.workspace }}/preserver"
+        }
+      },
+      "steps": [
+        {
+          "name": "Check out only fixed preservation producers and the complete published original log",
+          "uses": "actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803",
+          "with": {
+            "path": "preserver",
+            "persist-credentials": false,
+            "fetch-depth": 1,
+            "filter": "blob:none",
+            "sparse-checkout-cone-mode": false,
+            "sparse-checkout": "/.github/workflows/hia-generator131-preserve.yml\n/tools/ci/generator131_preserve_v1/\n/tools/ci/package_evidence_v1.py\n/tools/ci/split_evidence_v1.py\n/reports/generator131_common2757_complete_hosted_v1/hosted.log\n"
+          }
+        },
+        {
+          "name": "Bind exact source run, ZIP, whole original packager and inverse splitter",
+          "run": "set -euo pipefail\nmkdir -p \"$PRESERVE_CONTROL\"\npython3.12 -I -S -B tools/ci/generator131_preserve_v1/run.py --plan --output \"$PRESERVE_ROOT\" > \"$PRESERVE_CONTROL/plan.json\"\n"
+        },
+        {
+          "name": "Download fixed original ZIP and read every original file, mode, link and final receipt",
+          "id": "readback",
+          "env": {
+            "GH_TOKEN": "${{ github.token }}"
+          },
+          "run": "set -euo pipefail\ncode=0\npython3.12 -I -S -B tools/ci/generator131_preserve_v1/run.py --output \"$PRESERVE_ROOT\" > \"$PRESERVE_CONTROL/readback.stdout\" 2> \"$PRESERVE_CONTROL/readback.stderr\" || code=$?\ncat \"$PRESERVE_CONTROL/readback.stdout\"\ncat \"$PRESERVE_CONTROL/readback.stderr\" >&2\nexit \"$code\"\n"
+        },
+        {
+          "name": "Use the unchanged full PAX packager to retain original ZIP bytes and transfer provenance",
+          "id": "pack",
+          "if": "${{ success() && steps.readback.outcome == 'success' }}",
+          "run": "set -euo pipefail\ncode=0\npython3.12 -I -S -B tools/ci/package_evidence_v1.py --root \"$PRESERVE_ROOT/transport-input\" --output \"$PRESERVE_ROOT/transport/evidence.tar.gz\" > \"$PRESERVE_CONTROL/package.stdout\" 2> \"$PRESERVE_CONTROL/package.stderr\" || code=$?\ncat \"$PRESERVE_CONTROL/package.stdout\"\ncat \"$PRESERVE_CONTROL/package.stderr\" >&2\nexit \"$code\"\n"
+        },
+        {
+          "name": "Split all preserved bytes into at most 64 parts and rehash the entire ordered stream",
+          "id": "split",
+          "if": "${{ success() && steps.pack.outcome == 'success' }}",
+          "run": "set -euo pipefail\ncode=0\npython3.12 -I -S -B tools/ci/generator131_preserve_v1/split.py --archive \"$PRESERVE_ROOT/transport/evidence.tar.gz\" --output \"$PRESERVE_ROOT/parts\" > \"$PRESERVE_CONTROL/split.stdout\" 2> \"$PRESERVE_CONTROL/split.stderr\" || code=$?\ncat \"$PRESERVE_CONTROL/split.stdout\"\ncat \"$PRESERVE_CONTROL/split.stderr\" >&2\nexit \"$code\"\n"
+        },
+        {
+          "name": "Preserve complete original ZIP transport part 01",
+          "if": "${{ always() && steps.split.outcome == 'success' && fromJSON(steps.split.outputs.part_count || '0') >= 1 }}",
+          "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "with": {
+            "name": "hia-generator131-preserve-${{ github.run_id }}-${{ github.run_attempt }}-part-01",
+            "path": "${{ env.PRESERVE_ROOT }}/parts/part-01/",
+            "if-no-files-found": "error",
+            "include-hidden-files": true,
+            "compression-level": 0,
+            "retention-days": 30
+          }
+        },
+        {
+          "name": "Preserve complete original ZIP transport part 02",
+          "if": "${{ always() && steps.split.outcome == 'success' && fromJSON(steps.split.outputs.part_count || '0') >= 2 }}",
+          "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "with": {
+            "name": "hia-generator131-preserve-${{ github.run_id }}-${{ github.run_attempt }}-part-02",
+            "path": "${{ env.PRESERVE_ROOT }}/parts/part-02/",
+            "if-no-files-found": "error",
+            "include-hidden-files": true,
+            "compression-level": 0,
+            "retention-days": 30
+          }
+        },
+        {
+          "name": "Preserve complete original ZIP transport part 03",
+          "if": "${{ always() && steps.split.outcome == 'success' && fromJSON(steps.split.outputs.part_count || '0') >= 3 }}",
+          "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "with": {
+            "name": "hia-generator131-preserve-${{ github.run_id }}-${{ github.run_attempt }}-part-03",
+            "path": "${{ env.PRESERVE_ROOT }}/parts/part-03/",
+            "if-no-files-found": "error",
+            "include-hidden-files": true,
+            "compression-level": 0,
+            "retention-days": 30
+          }
+        },
+        {
+          "name": "Preserve complete original ZIP transport part 04",
+          "if": "${{ always() && steps.split.outcome == 'success' && fromJSON(steps.split.outputs.part_count || '0') >= 4 }}",
+          "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "with": {
+            "name": "hia-generator131-preserve-${{ github.run_id }}-${{ github.run_attempt }}-part-04",
+            "path": "${{ env.PRESERVE_ROOT }}/parts/part-04/",
+            "if-no-files-found": "error",
+            "include-hidden-files": true,
+            "compression-level": 0,
+            "retention-days": 30
+          }
+        },
+        {
+          "name": "Preserve complete original ZIP transport part 05",
+          "if": "${{ always() && steps.split.outcome == 'success' && fromJSON(steps.split.outputs.part_count || '0') >= 5 }}",
+          "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "with": {
+            "name": "hia-generator131-preserve-${{ github.run_id }}-${{ github.run_attempt }}-part-05",
+            "path": "${{ env.PRESERVE_ROOT }}/parts/part-05/",
+            "if-no-files-found": "error",
+            "include-hidden-files": true,
+            "compression-level": 0,
+            "retention-days": 30
+          }
+        },
+        {
+          "name": "Preserve complete original ZIP transport part 06",
+          "if": "${{ always() && steps.split.outcome == 'success' && fromJSON(steps.split.outputs.part_count || '0') >= 6 }}",
+          "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "with": {
+            "name": "hia-generator131-preserve-${{ github.run_id }}-${{ github.run_attempt }}-part-06",
+            "path": "${{ env.PRESERVE_ROOT }}/parts/part-06/",
+            "if-no-files-found": "error",
+            "include-hidden-files": true,
+            "compression-level": 0,
+            "retention-days": 30
+          }
+        },
+        {
+          "name": "Preserve complete original ZIP transport part 07",
+          "if": "${{ always() && steps.split.outcome == 'success' && fromJSON(steps.split.outputs.part_count || '0') >= 7 }}",
+          "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "with": {
+            "name": "hia-generator131-preserve-${{ github.run_id }}-${{ github.run_attempt }}-part-07",
+            "path": "${{ env.PRESERVE_ROOT }}/parts/part-07/",
+            "if-no-files-found": "error",
+            "include-hidden-files": true,
+            "compression-level": 0,
+            "retention-days": 30
+          }
+        },
+        {
+          "name": "Preserve complete original ZIP transport part 08",
+          "if": "${{ always() && steps.split.outcome == 'success' && fromJSON(steps.split.outputs.part_count || '0') >= 8 }}",
+          "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "with": {
+            "name": "hia-generator131-preserve-${{ github.run_id }}-${{ github.run_attempt }}-part-08",
+            "path": "${{ env.PRESERVE_ROOT }}/parts/part-08/",
+            "if-no-files-found": "error",
+            "include-hidden-files": true,
+            "compression-level": 0,
+            "retention-days": 30
+          }
+        },
+        {
+          "name": "Preserve complete original ZIP transport part 09",
+          "if": "${{ always() && steps.split.outcome == 'success' && fromJSON(steps.split.outputs.part_count || '0') >= 9 }}",
+          "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "with": {
+            "name": "hia-generator131-preserve-${{ github.run_id }}-${{ github.run_attempt }}-part-09",
+            "path": "${{ env.PRESERVE_ROOT }}/parts/part-09/",
+            "if-no-files-found": "error",
+            "include-hidden-files": true,
+            "compression-level": 0,
+            "retention-days": 30
+          }
+        },
+        {
+          "name": "Preserve complete original ZIP transport part 10",
+          "if": "${{ always() && steps.split.outcome == 'success' && fromJSON(steps.split.outputs.part_count || '0') >= 10 }}",
+          "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "with": {
+            "name": "hia-generator131-preserve-${{ github.run_id }}-${{ github.run_attempt }}-part-10",
+            "path": "${{ env.PRESERVE_ROOT }}/parts/part-10/",
+            "if-no-files-found": "error",
+            "include-hidden-files": true,
+            "compression-level": 0,
+            "retention-days": 30
+          }
+        },
+        {
+          "name": "Preserve complete original ZIP transport part 11",
+          "if": "${{ always() && steps.split.outcome == 'success' && fromJSON(steps.split.outputs.part_count || '0') >= 11 }}",
+          "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "with": {
+            "name": "hia-generator131-preserve-${{ github.run_id }}-${{ github.run_attempt }}-part-11",
+            "path": "${{ env.PRESERVE_ROOT }}/parts/part-11/",
+            "if-no-files-found": "error",
+            "include-hidden-files": true,
+            "compression-level": 0,
+            "retention-days": 30
+          }
+        },
+        {
+          "name": "Preserve complete original ZIP transport part 12",
+          "if": "${{ always() && steps.split.outcome == 'success' && fromJSON(steps.split.outputs.part_count || '0') >= 12 }}",
+          "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "with": {
+            "name": "hia-generator131-preserve-${{ github.run_id }}-${{ github.run_attempt }}-part-12",
+            "path": "${{ env.PRESERVE_ROOT }}/parts/part-12/",
+            "if-no-files-found": "error",
+            "include-hidden-files": true,
+            "compression-level": 0,
+            "retention-days": 30
+          }
+        },
+        {
+          "name": "Preserve complete original ZIP transport part 13",
+          "if": "${{ always() && steps.split.outcome == 'success' && fromJSON(steps.split.outputs.part_count || '0') >= 13 }}",
+          "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "with": {
+            "name": "hia-generator131-preserve-${{ github.run_id }}-${{ github.run_attempt }}-part-13",
+            "path": "${{ env.PRESERVE_ROOT }}/parts/part-13/",
+            "if-no-files-found": "error",
+            "include-hidden-files": true,
+            "compression-level": 0,
+            "retention-days": 30
+          }
+        },
+        {
+          "name": "Preserve complete original ZIP transport part 14",
+          "if": "${{ always() && steps.split.outcome == 'success' && fromJSON(steps.split.outputs.part_count || '0') >= 14 }}",
+          "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "with": {
+            "name": "hia-generator131-preserve-${{ github.run_id }}-${{ github.run_attempt }}-part-14",
+            "path": "${{ env.PRESERVE_ROOT }}/parts/part-14/",
+            "if-no-files-found": "error",
+            "include-hidden-files": true,
+            "compression-level": 0,
+            "retention-days": 30
+          }
+        },
+        {
+          "name": "Preserve complete original ZIP transport part 15",
+          "if": "${{ always() && steps.split.outcome == 'success' && fromJSON(steps.split.outputs.part_count || '0') >= 15 }}",
+          "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "with": {
+            "name": "hia-generator131-preserve-${{ github.run_id }}-${{ github.run_attempt }}-part-15",
+            "path": "${{ env.PRESERVE_ROOT }}/parts/part-15/",
+            "if-no-files-found": "error",
+            "include-hidden-files": true,
+            "compression-level": 0,
+            "retention-days": 30
+          }
+        },
+        {
+          "name": "Preserve complete original ZIP transport part 16",
+          "if": "${{ always() && steps.split.outcome == 'success' && fromJSON(steps.split.outputs.part_count || '0') >= 16 }}",
+          "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "with": {
+            "name": "hia-generator131-preserve-${{ github.run_id }}-${{ github.run_attempt }}-part-16",
+            "path": "${{ env.PRESERVE_ROOT }}/parts/part-16/",
+            "if-no-files-found": "error",
+            "include-hidden-files": true,
+            "compression-level": 0,
+            "retention-days": 30
+          }
+        },
+        {
+          "name": "Preserve complete original ZIP transport part 17",
+          "if": "${{ always() && steps.split.outcome == 'success' && fromJSON(steps.split.outputs.part_count || '0') >= 17 }}",
+          "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "with": {
+            "name": "hia-generator131-preserve-${{ github.run_id }}-${{ github.run_attempt }}-part-17",
+            "path": "${{ env.PRESERVE_ROOT }}/parts/part-17/",
+            "if-no-files-found": "error",
+            "include-hidden-files": true,
+            "compression-level": 0,
+            "retention-days": 30
+          }
+        },
+        {
+          "name": "Preserve complete original ZIP transport part 18",
+          "if": "${{ always() && steps.split.outcome == 'success' && fromJSON(steps.split.outputs.part_count || '0') >= 18 }}",
+          "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "with": {
+            "name": "hia-generator131-preserve-${{ github.run_id }}-${{ github.run_attempt }}-part-18",
+            "path": "${{ env.PRESERVE_ROOT }}/parts/part-18/",
+            "if-no-files-found": "error",
+            "include-hidden-files": true,
+            "compression-level": 0,
+            "retention-days": 30
+          }
+        },
+        {
+          "name": "Preserve complete original ZIP transport part 19",
+          "if": "${{ always() && steps.split.outcome == 'success' && fromJSON(steps.split.outputs.part_count || '0') >= 19 }}",
+          "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "with": {
+            "name": "hia-generator131-preserve-${{ github.run_id }}-${{ github.run_attempt }}-part-19",
+            "path": "${{ env.PRESERVE_ROOT }}/parts/part-19/",
+            "if-no-files-found": "error",
+            "include-hidden-files": true,
+            "compression-level": 0,
+            "retention-days": 30
+          }
+        },
+        {
+          "name": "Preserve complete original ZIP transport part 20",
+          "if": "${{ always() && steps.split.outcome == 'success' && fromJSON(steps.split.outputs.part_count || '0') >= 20 }}",
+          "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "with": {
+            "name": "hia-generator131-preserve-${{ github.run_id }}-${{ github.run_attempt }}-part-20",
+            "path": "${{ env.PRESERVE_ROOT }}/parts/part-20/",
+            "if-no-files-found": "error",
+            "include-hidden-files": true,
+            "compression-level": 0,
+            "retention-days": 30
+          }
+        },
+        {
+          "name": "Preserve complete original ZIP transport part 21",
+          "if": "${{ always() && steps.split.outcome == 'success' && fromJSON(steps.split.outputs.part_count || '0') >= 21 }}",
+          "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "with": {
+            "name": "hia-generator131-preserve-${{ github.run_id }}-${{ github.run_attempt }}-part-21",
+            "path": "${{ env.PRESERVE_ROOT }}/parts/part-21/",
+            "if-no-files-found": "error",
+            "include-hidden-files": true,
+            "compression-level": 0,
+            "retention-days": 30
+          }
+        },
+        {
+          "name": "Preserve complete original ZIP transport part 22",
+          "if": "${{ always() && steps.split.outcome == 'success' && fromJSON(steps.split.outputs.part_count || '0') >= 22 }}",
+          "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "with": {
+            "name": "hia-generator131-preserve-${{ github.run_id }}-${{ github.run_attempt }}-part-22",
+            "path": "${{ env.PRESERVE_ROOT }}/parts/part-22/",
+            "if-no-files-found": "error",
+            "include-hidden-files": true,
+            "compression-level": 0,
+            "retention-days": 30
+          }
+        },
+        {
+          "name": "Preserve complete original ZIP transport part 23",
+          "if": "${{ always() && steps.split.outcome == 'success' && fromJSON(steps.split.outputs.part_count || '0') >= 23 }}",
+          "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "with": {
+            "name": "hia-generator131-preserve-${{ github.run_id }}-${{ github.run_attempt }}-part-23",
+            "path": "${{ env.PRESERVE_ROOT }}/parts/part-23/",
+            "if-no-files-found": "error",
+            "include-hidden-files": true,
+            "compression-level": 0,
+            "retention-days": 30
+          }
+        },
+        {
+          "name": "Preserve complete original ZIP transport part 24",
+          "if": "${{ always() && steps.split.outcome == 'success' && fromJSON(steps.split.outputs.part_count || '0') >= 24 }}",
+          "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "with": {
+            "name": "hia-generator131-preserve-${{ github.run_id }}-${{ github.run_attempt }}-part-24",
+            "path": "${{ env.PRESERVE_ROOT }}/parts/part-24/",
+            "if-no-files-found": "error",
+            "include-hidden-files": true,
+            "compression-level": 0,
+            "retention-days": 30
+          }
+        },
+        {
+          "name": "Preserve complete original ZIP transport part 25",
+          "if": "${{ always() && steps.split.outcome == 'success' && fromJSON(steps.split.outputs.part_count || '0') >= 25 }}",
+          "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "with": {
+            "name": "hia-generator131-preserve-${{ github.run_id }}-${{ github.run_attempt }}-part-25",
+            "path": "${{ env.PRESERVE_ROOT }}/parts/part-25/",
+            "if-no-files-found": "error",
+            "include-hidden-files": true,
+            "compression-level": 0,
+            "retention-days": 30
+          }
+        },
+        {
+          "name": "Preserve complete original ZIP transport part 26",
+          "if": "${{ always() && steps.split.outcome == 'success' && fromJSON(steps.split.outputs.part_count || '0') >= 26 }}",
+          "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "with": {
+            "name": "hia-generator131-preserve-${{ github.run_id }}-${{ github.run_attempt }}-part-26",
+            "path": "${{ env.PRESERVE_ROOT }}/parts/part-26/",
+            "if-no-files-found": "error",
+            "include-hidden-files": true,
+            "compression-level": 0,
+            "retention-days": 30
+          }
+        },
+        {
+          "name": "Preserve complete original ZIP transport part 27",
+          "if": "${{ always() && steps.split.outcome == 'success' && fromJSON(steps.split.outputs.part_count || '0') >= 27 }}",
+          "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "with": {
+            "name": "hia-generator131-preserve-${{ github.run_id }}-${{ github.run_attempt }}-part-27",
+            "path": "${{ env.PRESERVE_ROOT }}/parts/part-27/",
+            "if-no-files-found": "error",
+            "include-hidden-files": true,
+            "compression-level": 0,
+            "retention-days": 30
+          }
+        },
+        {
+          "name": "Preserve complete original ZIP transport part 28",
+          "if": "${{ always() && steps.split.outcome == 'success' && fromJSON(steps.split.outputs.part_count || '0') >= 28 }}",
+          "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "with": {
+            "name": "hia-generator131-preserve-${{ github.run_id }}-${{ github.run_attempt }}-part-28",
+            "path": "${{ env.PRESERVE_ROOT }}/parts/part-28/",
+            "if-no-files-found": "error",
+            "include-hidden-files": true,
+            "compression-level": 0,
+            "retention-days": 30
+          }
+        },
+        {
+          "name": "Preserve complete original ZIP transport part 29",
+          "if": "${{ always() && steps.split.outcome == 'success' && fromJSON(steps.split.outputs.part_count || '0') >= 29 }}",
+          "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "with": {
+            "name": "hia-generator131-preserve-${{ github.run_id }}-${{ github.run_attempt }}-part-29",
+            "path": "${{ env.PRESERVE_ROOT }}/parts/part-29/",
+            "if-no-files-found": "error",
+            "include-hidden-files": true,
+            "compression-level": 0,
+            "retention-days": 30
+          }
+        },
+        {
+          "name": "Preserve complete original ZIP transport part 30",
+          "if": "${{ always() && steps.split.outcome == 'success' && fromJSON(steps.split.outputs.part_count || '0') >= 30 }}",
+          "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "with": {
+            "name": "hia-generator131-preserve-${{ github.run_id }}-${{ github.run_attempt }}-part-30",
+            "path": "${{ env.PRESERVE_ROOT }}/parts/part-30/",
+            "if-no-files-found": "error",
+            "include-hidden-files": true,
+            "compression-level": 0,
+            "retention-days": 30
+          }
+        },
+        {
+          "name": "Preserve complete original ZIP transport part 31",
+          "if": "${{ always() && steps.split.outcome == 'success' && fromJSON(steps.split.outputs.part_count || '0') >= 31 }}",
+          "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "with": {
+            "name": "hia-generator131-preserve-${{ github.run_id }}-${{ github.run_attempt }}-part-31",
+            "path": "${{ env.PRESERVE_ROOT }}/parts/part-31/",
+            "if-no-files-found": "error",
+            "include-hidden-files": true,
+            "compression-level": 0,
+            "retention-days": 30
+          }
+        },
+        {
+          "name": "Preserve complete original ZIP transport part 32",
+          "if": "${{ always() && steps.split.outcome == 'success' && fromJSON(steps.split.outputs.part_count || '0') >= 32 }}",
+          "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "with": {
+            "name": "hia-generator131-preserve-${{ github.run_id }}-${{ github.run_attempt }}-part-32",
+            "path": "${{ env.PRESERVE_ROOT }}/parts/part-32/",
+            "if-no-files-found": "error",
+            "include-hidden-files": true,
+            "compression-level": 0,
+            "retention-days": 30
+          }
+        },
+        {
+          "name": "Preserve complete original ZIP transport part 33",
+          "if": "${{ always() && steps.split.outcome == 'success' && fromJSON(steps.split.outputs.part_count || '0') >= 33 }}",
+          "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "with": {
+            "name": "hia-generator131-preserve-${{ github.run_id }}-${{ github.run_attempt }}-part-33",
+            "path": "${{ env.PRESERVE_ROOT }}/parts/part-33/",
+            "if-no-files-found": "error",
+            "include-hidden-files": true,
+            "compression-level": 0,
+            "retention-days": 30
+          }
+        },
+        {
+          "name": "Preserve complete original ZIP transport part 34",
+          "if": "${{ always() && steps.split.outcome == 'success' && fromJSON(steps.split.outputs.part_count || '0') >= 34 }}",
+          "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "with": {
+            "name": "hia-generator131-preserve-${{ github.run_id }}-${{ github.run_attempt }}-part-34",
+            "path": "${{ env.PRESERVE_ROOT }}/parts/part-34/",
+            "if-no-files-found": "error",
+            "include-hidden-files": true,
+            "compression-level": 0,
+            "retention-days": 30
+          }
+        },
+        {
+          "name": "Preserve complete original ZIP transport part 35",
+          "if": "${{ always() && steps.split.outcome == 'success' && fromJSON(steps.split.outputs.part_count || '0') >= 35 }}",
+          "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "with": {
+            "name": "hia-generator131-preserve-${{ github.run_id }}-${{ github.run_attempt }}-part-35",
+            "path": "${{ env.PRESERVE_ROOT }}/parts/part-35/",
+            "if-no-files-found": "error",
+            "include-hidden-files": true,
+            "compression-level": 0,
+            "retention-days": 30
+          }
+        },
+        {
+          "name": "Preserve complete original ZIP transport part 36",
+          "if": "${{ always() && steps.split.outcome == 'success' && fromJSON(steps.split.outputs.part_count || '0') >= 36 }}",
+          "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "with": {
+            "name": "hia-generator131-preserve-${{ github.run_id }}-${{ github.run_attempt }}-part-36",
+            "path": "${{ env.PRESERVE_ROOT }}/parts/part-36/",
+            "if-no-files-found": "error",
+            "include-hidden-files": true,
+            "compression-level": 0,
+            "retention-days": 30
+          }
+        },
+        {
+          "name": "Preserve complete original ZIP transport part 37",
+          "if": "${{ always() && steps.split.outcome == 'success' && fromJSON(steps.split.outputs.part_count || '0') >= 37 }}",
+          "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "with": {
+            "name": "hia-generator131-preserve-${{ github.run_id }}-${{ github.run_attempt }}-part-37",
+            "path": "${{ env.PRESERVE_ROOT }}/parts/part-37/",
+            "if-no-files-found": "error",
+            "include-hidden-files": true,
+            "compression-level": 0,
+            "retention-days": 30
+          }
+        },
+        {
+          "name": "Preserve complete original ZIP transport part 38",
+          "if": "${{ always() && steps.split.outcome == 'success' && fromJSON(steps.split.outputs.part_count || '0') >= 38 }}",
+          "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "with": {
+            "name": "hia-generator131-preserve-${{ github.run_id }}-${{ github.run_attempt }}-part-38",
+            "path": "${{ env.PRESERVE_ROOT }}/parts/part-38/",
+            "if-no-files-found": "error",
+            "include-hidden-files": true,
+            "compression-level": 0,
+            "retention-days": 30
+          }
+        },
+        {
+          "name": "Preserve complete original ZIP transport part 39",
+          "if": "${{ always() && steps.split.outcome == 'success' && fromJSON(steps.split.outputs.part_count || '0') >= 39 }}",
+          "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "with": {
+            "name": "hia-generator131-preserve-${{ github.run_id }}-${{ github.run_attempt }}-part-39",
+            "path": "${{ env.PRESERVE_ROOT }}/parts/part-39/",
+            "if-no-files-found": "error",
+            "include-hidden-files": true,
+            "compression-level": 0,
+            "retention-days": 30
+          }
+        },
+        {
+          "name": "Preserve complete original ZIP transport part 40",
+          "if": "${{ always() && steps.split.outcome == 'success' && fromJSON(steps.split.outputs.part_count || '0') >= 40 }}",
+          "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "with": {
+            "name": "hia-generator131-preserve-${{ github.run_id }}-${{ github.run_attempt }}-part-40",
+            "path": "${{ env.PRESERVE_ROOT }}/parts/part-40/",
+            "if-no-files-found": "error",
+            "include-hidden-files": true,
+            "compression-level": 0,
+            "retention-days": 30
+          }
+        },
+        {
+          "name": "Preserve complete original ZIP transport part 41",
+          "if": "${{ always() && steps.split.outcome == 'success' && fromJSON(steps.split.outputs.part_count || '0') >= 41 }}",
+          "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "with": {
+            "name": "hia-generator131-preserve-${{ github.run_id }}-${{ github.run_attempt }}-part-41",
+            "path": "${{ env.PRESERVE_ROOT }}/parts/part-41/",
+            "if-no-files-found": "error",
+            "include-hidden-files": true,
+            "compression-level": 0,
+            "retention-days": 30
+          }
+        },
+        {
+          "name": "Preserve complete original ZIP transport part 42",
+          "if": "${{ always() && steps.split.outcome == 'success' && fromJSON(steps.split.outputs.part_count || '0') >= 42 }}",
+          "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "with": {
+            "name": "hia-generator131-preserve-${{ github.run_id }}-${{ github.run_attempt }}-part-42",
+            "path": "${{ env.PRESERVE_ROOT }}/parts/part-42/",
+            "if-no-files-found": "error",
+            "include-hidden-files": true,
+            "compression-level": 0,
+            "retention-days": 30
+          }
+        },
+        {
+          "name": "Preserve complete original ZIP transport part 43",
+          "if": "${{ always() && steps.split.outcome == 'success' && fromJSON(steps.split.outputs.part_count || '0') >= 43 }}",
+          "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "with": {
+            "name": "hia-generator131-preserve-${{ github.run_id }}-${{ github.run_attempt }}-part-43",
+            "path": "${{ env.PRESERVE_ROOT }}/parts/part-43/",
+            "if-no-files-found": "error",
+            "include-hidden-files": true,
+            "compression-level": 0,
+            "retention-days": 30
+          }
+        },
+        {
+          "name": "Preserve complete original ZIP transport part 44",
+          "if": "${{ always() && steps.split.outcome == 'success' && fromJSON(steps.split.outputs.part_count || '0') >= 44 }}",
+          "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "with": {
+            "name": "hia-generator131-preserve-${{ github.run_id }}-${{ github.run_attempt }}-part-44",
+            "path": "${{ env.PRESERVE_ROOT }}/parts/part-44/",
+            "if-no-files-found": "error",
+            "include-hidden-files": true,
+            "compression-level": 0,
+            "retention-days": 30
+          }
+        },
+        {
+          "name": "Preserve complete original ZIP transport part 45",
+          "if": "${{ always() && steps.split.outcome == 'success' && fromJSON(steps.split.outputs.part_count || '0') >= 45 }}",
+          "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "with": {
+            "name": "hia-generator131-preserve-${{ github.run_id }}-${{ github.run_attempt }}-part-45",
+            "path": "${{ env.PRESERVE_ROOT }}/parts/part-45/",
+            "if-no-files-found": "error",
+            "include-hidden-files": true,
+            "compression-level": 0,
+            "retention-days": 30
+          }
+        },
+        {
+          "name": "Preserve complete original ZIP transport part 46",
+          "if": "${{ always() && steps.split.outcome == 'success' && fromJSON(steps.split.outputs.part_count || '0') >= 46 }}",
+          "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "with": {
+            "name": "hia-generator131-preserve-${{ github.run_id }}-${{ github.run_attempt }}-part-46",
+            "path": "${{ env.PRESERVE_ROOT }}/parts/part-46/",
+            "if-no-files-found": "error",
+            "include-hidden-files": true,
+            "compression-level": 0,
+            "retention-days": 30
+          }
+        },
+        {
+          "name": "Preserve complete original ZIP transport part 47",
+          "if": "${{ always() && steps.split.outcome == 'success' && fromJSON(steps.split.outputs.part_count || '0') >= 47 }}",
+          "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "with": {
+            "name": "hia-generator131-preserve-${{ github.run_id }}-${{ github.run_attempt }}-part-47",
+            "path": "${{ env.PRESERVE_ROOT }}/parts/part-47/",
+            "if-no-files-found": "error",
+            "include-hidden-files": true,
+            "compression-level": 0,
+            "retention-days": 30
+          }
+        },
+        {
+          "name": "Preserve complete original ZIP transport part 48",
+          "if": "${{ always() && steps.split.outcome == 'success' && fromJSON(steps.split.outputs.part_count || '0') >= 48 }}",
+          "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "with": {
+            "name": "hia-generator131-preserve-${{ github.run_id }}-${{ github.run_attempt }}-part-48",
+            "path": "${{ env.PRESERVE_ROOT }}/parts/part-48/",
+            "if-no-files-found": "error",
+            "include-hidden-files": true,
+            "compression-level": 0,
+            "retention-days": 30
+          }
+        },
+        {
+          "name": "Preserve complete original ZIP transport part 49",
+          "if": "${{ always() && steps.split.outcome == 'success' && fromJSON(steps.split.outputs.part_count || '0') >= 49 }}",
+          "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "with": {
+            "name": "hia-generator131-preserve-${{ github.run_id }}-${{ github.run_attempt }}-part-49",
+            "path": "${{ env.PRESERVE_ROOT }}/parts/part-49/",
+            "if-no-files-found": "error",
+            "include-hidden-files": true,
+            "compression-level": 0,
+            "retention-days": 30
+          }
+        },
+        {
+          "name": "Preserve complete original ZIP transport part 50",
+          "if": "${{ always() && steps.split.outcome == 'success' && fromJSON(steps.split.outputs.part_count || '0') >= 50 }}",
+          "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "with": {
+            "name": "hia-generator131-preserve-${{ github.run_id }}-${{ github.run_attempt }}-part-50",
+            "path": "${{ env.PRESERVE_ROOT }}/parts/part-50/",
+            "if-no-files-found": "error",
+            "include-hidden-files": true,
+            "compression-level": 0,
+            "retention-days": 30
+          }
+        },
+        {
+          "name": "Preserve complete original ZIP transport part 51",
+          "if": "${{ always() && steps.split.outcome == 'success' && fromJSON(steps.split.outputs.part_count || '0') >= 51 }}",
+          "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "with": {
+            "name": "hia-generator131-preserve-${{ github.run_id }}-${{ github.run_attempt }}-part-51",
+            "path": "${{ env.PRESERVE_ROOT }}/parts/part-51/",
+            "if-no-files-found": "error",
+            "include-hidden-files": true,
+            "compression-level": 0,
+            "retention-days": 30
+          }
+        },
+        {
+          "name": "Preserve complete original ZIP transport part 52",
+          "if": "${{ always() && steps.split.outcome == 'success' && fromJSON(steps.split.outputs.part_count || '0') >= 52 }}",
+          "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "with": {
+            "name": "hia-generator131-preserve-${{ github.run_id }}-${{ github.run_attempt }}-part-52",
+            "path": "${{ env.PRESERVE_ROOT }}/parts/part-52/",
+            "if-no-files-found": "error",
+            "include-hidden-files": true,
+            "compression-level": 0,
+            "retention-days": 30
+          }
+        },
+        {
+          "name": "Preserve complete original ZIP transport part 53",
+          "if": "${{ always() && steps.split.outcome == 'success' && fromJSON(steps.split.outputs.part_count || '0') >= 53 }}",
+          "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "with": {
+            "name": "hia-generator131-preserve-${{ github.run_id }}-${{ github.run_attempt }}-part-53",
+            "path": "${{ env.PRESERVE_ROOT }}/parts/part-53/",
+            "if-no-files-found": "error",
+            "include-hidden-files": true,
+            "compression-level": 0,
+            "retention-days": 30
+          }
+        },
+        {
+          "name": "Preserve complete original ZIP transport part 54",
+          "if": "${{ always() && steps.split.outcome == 'success' && fromJSON(steps.split.outputs.part_count || '0') >= 54 }}",
+          "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "with": {
+            "name": "hia-generator131-preserve-${{ github.run_id }}-${{ github.run_attempt }}-part-54",
+            "path": "${{ env.PRESERVE_ROOT }}/parts/part-54/",
+            "if-no-files-found": "error",
+            "include-hidden-files": true,
+            "compression-level": 0,
+            "retention-days": 30
+          }
+        },
+        {
+          "name": "Preserve complete original ZIP transport part 55",
+          "if": "${{ always() && steps.split.outcome == 'success' && fromJSON(steps.split.outputs.part_count || '0') >= 55 }}",
+          "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "with": {
+            "name": "hia-generator131-preserve-${{ github.run_id }}-${{ github.run_attempt }}-part-55",
+            "path": "${{ env.PRESERVE_ROOT }}/parts/part-55/",
+            "if-no-files-found": "error",
+            "include-hidden-files": true,
+            "compression-level": 0,
+            "retention-days": 30
+          }
+        },
+        {
+          "name": "Preserve complete original ZIP transport part 56",
+          "if": "${{ always() && steps.split.outcome == 'success' && fromJSON(steps.split.outputs.part_count || '0') >= 56 }}",
+          "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "with": {
+            "name": "hia-generator131-preserve-${{ github.run_id }}-${{ github.run_attempt }}-part-56",
+            "path": "${{ env.PRESERVE_ROOT }}/parts/part-56/",
+            "if-no-files-found": "error",
+            "include-hidden-files": true,
+            "compression-level": 0,
+            "retention-days": 30
+          }
+        },
+        {
+          "name": "Preserve complete original ZIP transport part 57",
+          "if": "${{ always() && steps.split.outcome == 'success' && fromJSON(steps.split.outputs.part_count || '0') >= 57 }}",
+          "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "with": {
+            "name": "hia-generator131-preserve-${{ github.run_id }}-${{ github.run_attempt }}-part-57",
+            "path": "${{ env.PRESERVE_ROOT }}/parts/part-57/",
+            "if-no-files-found": "error",
+            "include-hidden-files": true,
+            "compression-level": 0,
+            "retention-days": 30
+          }
+        },
+        {
+          "name": "Preserve complete original ZIP transport part 58",
+          "if": "${{ always() && steps.split.outcome == 'success' && fromJSON(steps.split.outputs.part_count || '0') >= 58 }}",
+          "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "with": {
+            "name": "hia-generator131-preserve-${{ github.run_id }}-${{ github.run_attempt }}-part-58",
+            "path": "${{ env.PRESERVE_ROOT }}/parts/part-58/",
+            "if-no-files-found": "error",
+            "include-hidden-files": true,
+            "compression-level": 0,
+            "retention-days": 30
+          }
+        },
+        {
+          "name": "Preserve complete original ZIP transport part 59",
+          "if": "${{ always() && steps.split.outcome == 'success' && fromJSON(steps.split.outputs.part_count || '0') >= 59 }}",
+          "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "with": {
+            "name": "hia-generator131-preserve-${{ github.run_id }}-${{ github.run_attempt }}-part-59",
+            "path": "${{ env.PRESERVE_ROOT }}/parts/part-59/",
+            "if-no-files-found": "error",
+            "include-hidden-files": true,
+            "compression-level": 0,
+            "retention-days": 30
+          }
+        },
+        {
+          "name": "Preserve complete original ZIP transport part 60",
+          "if": "${{ always() && steps.split.outcome == 'success' && fromJSON(steps.split.outputs.part_count || '0') >= 60 }}",
+          "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "with": {
+            "name": "hia-generator131-preserve-${{ github.run_id }}-${{ github.run_attempt }}-part-60",
+            "path": "${{ env.PRESERVE_ROOT }}/parts/part-60/",
+            "if-no-files-found": "error",
+            "include-hidden-files": true,
+            "compression-level": 0,
+            "retention-days": 30
+          }
+        },
+        {
+          "name": "Preserve complete original ZIP transport part 61",
+          "if": "${{ always() && steps.split.outcome == 'success' && fromJSON(steps.split.outputs.part_count || '0') >= 61 }}",
+          "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "with": {
+            "name": "hia-generator131-preserve-${{ github.run_id }}-${{ github.run_attempt }}-part-61",
+            "path": "${{ env.PRESERVE_ROOT }}/parts/part-61/",
+            "if-no-files-found": "error",
+            "include-hidden-files": true,
+            "compression-level": 0,
+            "retention-days": 30
+          }
+        },
+        {
+          "name": "Preserve complete original ZIP transport part 62",
+          "if": "${{ always() && steps.split.outcome == 'success' && fromJSON(steps.split.outputs.part_count || '0') >= 62 }}",
+          "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "with": {
+            "name": "hia-generator131-preserve-${{ github.run_id }}-${{ github.run_attempt }}-part-62",
+            "path": "${{ env.PRESERVE_ROOT }}/parts/part-62/",
+            "if-no-files-found": "error",
+            "include-hidden-files": true,
+            "compression-level": 0,
+            "retention-days": 30
+          }
+        },
+        {
+          "name": "Preserve complete original ZIP transport part 63",
+          "if": "${{ always() && steps.split.outcome == 'success' && fromJSON(steps.split.outputs.part_count || '0') >= 63 }}",
+          "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "with": {
+            "name": "hia-generator131-preserve-${{ github.run_id }}-${{ github.run_attempt }}-part-63",
+            "path": "${{ env.PRESERVE_ROOT }}/parts/part-63/",
+            "if-no-files-found": "error",
+            "include-hidden-files": true,
+            "compression-level": 0,
+            "retention-days": 30
+          }
+        },
+        {
+          "name": "Preserve complete original ZIP transport part 64",
+          "if": "${{ always() && steps.split.outcome == 'success' && fromJSON(steps.split.outputs.part_count || '0') >= 64 }}",
+          "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "with": {
+            "name": "hia-generator131-preserve-${{ github.run_id }}-${{ github.run_attempt }}-part-64",
+            "path": "${{ env.PRESERVE_ROOT }}/parts/part-64/",
+            "if-no-files-found": "error",
+            "include-hidden-files": true,
+            "compression-level": 0,
+            "retention-days": 30
+          }
+        },
+        {
+          "name": "Preserve all control streams, fixed metadata and complete transfer proofs",
+          "if": "${{ always() }}",
+          "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "with": {
+            "name": "hia-generator131-preserve-${{ github.run_id }}-${{ github.run_attempt }}-transport",
+            "path": "${{ env.PRESERVE_CONTROL }}/\n${{ env.PRESERVE_ROOT }}/report.json\n${{ env.PRESERVE_ROOT }}/transport-input/provenance/\n${{ env.PRESERVE_ROOT }}/transport-input/preserver-source/\n${{ env.PRESERVE_ROOT }}/transport/*.manifest.jsonl.gz\n${{ env.PRESERVE_ROOT }}/transport/*.verification.json\n${{ env.PRESERVE_ROOT }}/transport/*.failure.json\n${{ env.PRESERVE_ROOT }}/parts/report.json\n${{ env.PRESERVE_ROOT }}/parts/split-manifest.json\n",
+            "if-no-files-found": "warn",
+            "include-hidden-files": true,
+            "compression-level": 6,
+            "retention-days": 30
+          }
+        }
+      ]
+    }
+  }
+}

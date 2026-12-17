@@ -1,0 +1,187 @@
+{
+  "schema": "heptatorch.retained1908.source-derivation.v1",
+  "status": "SOURCE_ONLY_FIXED_POPULATION_BEFORE_ACTUAL_CAPTURE",
+  "population_sha256": "26d340c3e9f638449eb959a088cafb7f0fa5a856d2d915c5ad5e88f5218e6542",
+  "cases": {
+    "bytes": 3519,
+    "sha256": "5d0ba74ba312338a984aaacf6de3e80312bb91f6444e333b90e7739ee2bd203f"
+  },
+  "original_geometry_population_sha256": "967ed0f5c71cee4e9610d30fac977fcf0cda8357316652a867db28baec6f73e9",
+  "derivations": {
+    "observe.py": {
+      "original": {
+        "bytes": 6027,
+        "sha256": "40220b9775b03e4020ae7cb42fee4609faed800e3847a64714c0c67a22d325e2",
+        "git_blob": "70ac0d192422a84be19dc2d70002df4e7d06e7eb"
+      },
+      "derived": {
+        "bytes": 7939,
+        "sha256": "3a935522f80122ed7f8a34f479b91c399a886d51c9aa2ce75b833160cd96aa1c"
+      },
+      "edits": [
+        {
+          "before": "    constructions = []\n",
+          "after": "    leaf_retention = []\n    for repetition in range(row['repeat_retain_calls']):\n        event = dict(repetition=repetition, before=state())\n        with warnings.catch_warnings(record=True) as captured:\n            warnings.simplefilter('always')\n            try:\n                returned = leaf.retain_grad()\n            except (RuntimeError, IndexError, ValueError, TypeError, OverflowError) as error:\n                event.update(status='error', exception_type=type(error).__name__,\n                    exception_module=type(error).__module__, message=str(error))\n            else:\n                event.update(status='success', return_is_none=returned is None)\n        event.update(warnings=warning_rows(captured), after=state())\n        leaf_retention.append(event)\n    constructions = []\n",
+          "count": 1
+        },
+        {
+          "before": "        constructions=constructions, after_construct=state())",
+          "after": "        constructions=constructions, after_construct=state(), leaf_retention=leaf_retention)",
+          "count": 1
+        },
+        {
+          "before": "    else:\n        outcome['mutation'] = None\n",
+          "after": "    else:\n        retention = []\n        for target in row['retained_view_indices']:\n            for repetition in range(row['repeat_retain_calls']):\n                event = dict(target=target, repetition=repetition, before=state())\n                with warnings.catch_warnings(record=True) as captured:\n                    warnings.simplefilter('always')\n                    try:\n                        returned = views[target].retain_grad()\n                    except (RuntimeError, IndexError, ValueError, TypeError, OverflowError) as error:\n                        event.update(status='error', exception_type=type(error).__name__,\n                            exception_module=type(error).__module__, message=str(error))\n                    else:\n                        event.update(status='success', return_is_none=returned is None)\n                event.update(warnings=warning_rows(captured), after=state())\n                retention.append(event)\n        outcome['retention'] = retention\n        outcome['mutation'] = None\n",
+          "count": 1
+        },
+        {
+          "before": "                        leaf.grad = None\n",
+          "after": "                        leaf.grad = None\n                        for target in row['retained_view_indices']:\n                            views[target].grad = None\n",
+          "count": 1
+        }
+      ],
+      "complete_original_inverse": true
+    },
+    "observed_rows.py": {
+      "original": {
+        "bytes": 11277,
+        "sha256": "b6fad4f89b46cae4fbbc791da79ec39d5194cc2ff19666ecb4f92db2b13d20c2",
+        "git_blob": "44692c18e700ce1ab9446f7d846219a4d8f3fc8a"
+      },
+      "derived": {
+        "bytes": 13950,
+        "sha256": "ce39fe3efbf4e4e7f5ea46179fa8e6479f2db39d0ec256f5ae35b57e5990b229"
+      },
+      "edits": [
+        {
+          "before": "    import hashlib\n",
+          "after": "    import copy\n    import hashlib\n",
+          "count": 1
+        },
+        {
+          "before": "                 and not view['identity']['retains_grad'] and view['identity']['grad_fn'] is not None,",
+          "after": "                 and view['identity']['grad_fn'] is not None,",
+          "count": 1
+        },
+        {
+          "before": "            need(value['view_gradients'][index] is None, 'no recipe retains an intermediate gradient')",
+          "after": "            gradient=value['view_gradients'][index]\n            if gradient is not None:\n                tensor(gradient,leaf)\n                need(gradient['shape']==view['shape'] and not gradient['identity']['requires_grad']\n                     and gradient['identity']['grad_fn'] is None,\n                     'complete actual first-order retained nonleaf gradient')\n            if index not in recipe['retained_view_indices']:\n                need(not view['identity']['retains_grad'] and gradient is None,\n                     'an unselected view was never assigned or retained a gradient')",
+          "count": 1
+        },
+        {
+          "before": "    need(len(rows) == len(recipes), 'all fixed actual rows without truncation')",
+          "after": "    def without_observation_warnings(value):\n        return {k:v for k,v in value.items() if k!='observation_warnings'}\n    need(len(rows) == len(recipes), 'all fixed actual rows without truncation')",
+          "count": 1
+        },
+        {
+          "before": "        previous=row['initial']; count=0",
+          "after": "        previous=row['initial']; count=0\n        need(len(result['leaf_retention'])==recipe['repeat_retain_calls']==2,\n             'all actual idempotent leaf retain_grad attempts')\n        for repetition,event in enumerate(result['leaf_retention']):\n            need(event['repetition']==repetition and event['before']==previous,\n                 'every exact leaf-retention pre-state')\n            outcome(event);state(event['after'],recipe,0)\n            if event['status']=='success':\n                need(event['return_is_none'] is True and without_observation_warnings(event['after'])==without_observation_warnings(previous),\n                     'successful leaf retention returns None without changing Tensor state')\n            previous=event['after']",
+          "count": 1
+        },
+        {
+          "before": "            need((result['mutation'] is not None) == (recipe['mutation'] is not None), 'exact fixed shared-Version mutation')",
+          "after": "            plan=[(target,repetition) for target in recipe['retained_view_indices'] for repetition in range(2)]\n            need(len(result['retention'])==len(plan), 'every prescribed retain_grad attempt retained')\n            for event,(target,repetition) in zip(result['retention'],plan):\n                need(event['target']==target and event['repetition']==repetition and event['before']==previous,\n                     'exact selected nonleaf retention target and idempotent call order')\n                outcome(event);state(event['after'],recipe,count)\n                if event['status']=='success':\n                    expected=copy.deepcopy(without_observation_warnings(previous))\n                    expected['views'][target]['identity']['retains_grad']=True\n                    need(event['return_is_none'] is True and without_observation_warnings(event['after'])==expected,\n                         'successful nonleaf retention changes only its retained flag before any backward')\n                previous=event['after']\n            need((result['mutation'] is not None) == (recipe['mutation'] is not None), 'exact fixed shared-Version mutation')",
+          "count": 1
+        },
+        {
+          "before": "('leaf','alias','views','seed','external_leaf_hex','external_seed_hex','relationships','view_gradients')",
+          "after": "('leaf','alias','views','seed','external_leaf_hex','external_seed_hex','relationships')",
+          "count": 1
+        },
+        {
+          "before": "                    need(all(clear['after'][k] == previous[k] for k in previous if k != 'leaf_gradient'), 'clear preserves every other observation')",
+          "after": "                    need(all(clear['after'][k] == previous[k] for k in previous if k not in\n                         ('leaf_gradient','view_gradients','observation_warnings')),\n                         'clear preserves all graph inputs and original seeds')",
+          "count": 1
+        },
+        {
+          "before": "                    if clear['status'] == 'success': need(clear['after']['leaf_gradient'] is None, 'successful clear removes the gradient')",
+          "after": "                    if clear['status'] == 'success':\n                        need(clear['after']['leaf_gradient'] is None and\n                             all(g is None for g in clear['after']['view_gradients']),\n                             'successful clear removes leaf and all selected retained gradients')",
+          "count": 1
+        },
+        {
+          "before": "            need('backward' not in result and count < len(recipe['views']), 'no fabricated backward after a failed construction')",
+          "after": "            need('backward' not in result and 'retention' not in result and count < len(recipe['views']),\n                 'no fabricated backward or nonleaf retention after a failed construction')",
+          "count": 1
+        }
+      ],
+      "complete_original_inverse": true
+    },
+    "reference.py": {
+      "filename": "reference.py",
+      "original": {
+        "bytes": 4230,
+        "sha256": "cfa8ef85617d45559f27f341ce5c89b40dedb6471fe9458c165a51c601e9c7bc",
+        "git_blob": "ffe069f9348b8316f566b85f90e8db729e6ab9b9"
+      },
+      "edits": [
+        {
+          "before": "SOURCE_NAMES = ('tests/rankn_strided_chained_layout_v1/cases.py', 'tests/rankn_strided_chained_layout_v1/reference.py', 'tests/rankn_strided_chained_layout_v1/reference_rows.py', 'tests/rankn_strided_chained_layout_v1/observe.py', 'tests/rankn_strided_chained_layout_v1/observed_rows.py', 'tests/rankn_triangle_autograd_v1/reference.py', 'tests/rankn_triangle_autograd_v1/reference_rows.py', 'tests/rankn_expand_v1/reference.py', 'compatibility/pytorch-oracle-lock.json', 'compatibility/pytorch-official-wheel-members.json', 'tests/rankn_strided_autograd_v1/observed_rows.py', 'tests/rankn_strided_chained_layout_v1/reference-derivation.json')",
+          "after": "SOURCE_NAMES = tuple([\"tests/rankn_strided_retain_grad_v1/cases.py\",\"tests/rankn_strided_retain_grad_v1/reference.py\",\"tests/rankn_strided_retain_grad_v1/reference_rows.py\",\"tests/rankn_strided_retain_grad_v1/observe.py\",\"tests/rankn_strided_retain_grad_v1/observed_rows.py\",\"tests/rankn_strided_retain_grad_v1/reference-derivation.json\",\"tests/rankn_strided_chained_layout_v1/cases.py\",\"tests/rankn_triangle_autograd_v1/reference.py\",\"tests/rankn_triangle_autograd_v1/reference_rows.py\",\"tests/rankn_expand_v1/reference.py\",\"compatibility/pytorch-oracle-lock.json\",\"compatibility/pytorch-official-wheel-members.json\",\"tests/rankn_strided_autograd_v1/observed_rows.py\"])",
+          "count": 1
+        },
+        {
+          "before": "heptatorch.rankn-strided-chained-layout.reference.v1",
+          "after": "heptatorch.rankn-strided-retain-grad.reference.v1",
+          "count": 1
+        },
+        {
+          "before": "STRIDED_CHAINED_LAYOUT_REFERENCE",
+          "after": "STRIDED_RETAIN_GRAD_REFERENCE",
+          "count": 1
+        },
+        {
+          "before": "def coverage(rows):\n    raw = json.dumps(rows, sort_keys=True, separators=(\",\", \":\"), allow_nan=False).encode()\n    if len(rows) != 1692 or hashlib.sha256(raw).hexdigest() != \"967ed0f5c71cee4e9610d30fac977fcf0cda8357316652a867db28baec6f73e9\":\n        raise ValueError(\"entire independently fixed chained-layout1692 population\")\n    return dict(cases=len(rows), backward_calls=sum(len(r[\"seeds\"]) for r in rows),\n        view_constructions=sum(len(r[\"views\"]) for r in rows),\n        chain_depths=sorted({r[\"chain_depth\"] for r in rows}),\n        leaf_ranks=sorted({len(r[\"leaf\"][\"shape\"]) for r in rows}),\n        view_ranks=sorted({len(g[\"shape\"]) for r in rows for g in r[\"views\"]}),\n        families={f:sum(r[\"family\"] == f for r in rows) for f in sorted({r[\"family\"] for r in rows})},\n        contiguous_intermediate_inputs=False, intermediate_grad_retention=False,\n        numerical_expected_values_computed=False, actual_torch_executed=False)\n",
+          "after": "def coverage(rows):\n    raw = json.dumps(rows, sort_keys=True, separators=(\",\", \":\"), allow_nan=False).encode()\n    if len(rows) != 1908 or hashlib.sha256(raw).hexdigest() != \"26d340c3e9f638449eb959a088cafb7f0fa5a856d2d915c5ad5e88f5218e6542\":\n        raise ValueError(\"entire independently fixed retained-nonleaf1908 population\")\n    import importlib.util\n    path=HERE/\"cases.py\"\n    spec=importlib.util.spec_from_file_location(\"retained1908_literal_coverage\",path)\n    module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module)\n    return module.coverage(rows)",
+          "count": 1
+        }
+      ],
+      "complete_original_inverse": true,
+      "derived": {
+        "bytes": 3882,
+        "sha256": "b965bbb0686f7b52b6a052673ffc3319e452346474152e0d6f6a9486ae124278"
+      }
+    },
+    "reference_rows.py": {
+      "filename": "reference_rows.py",
+      "original": {
+        "bytes": 3619,
+        "sha256": "97af2c3b5ef733a496c003d07f908c60b12a22730f32aa5de2ea6ec5c8c23b4e",
+        "git_blob": "2d8d47251515036132fe2b92371ef850d6a1ef60"
+      },
+      "edits": [
+        {
+          "before": "SOURCE_NAMES = ('tests/rankn_strided_chained_layout_v1/cases.py', 'tests/rankn_strided_chained_layout_v1/reference.py', 'tests/rankn_strided_chained_layout_v1/reference_rows.py', 'tests/rankn_strided_chained_layout_v1/observe.py', 'tests/rankn_strided_chained_layout_v1/observed_rows.py', 'tests/rankn_triangle_autograd_v1/reference.py', 'tests/rankn_triangle_autograd_v1/reference_rows.py', 'tests/rankn_expand_v1/reference.py', 'compatibility/pytorch-oracle-lock.json', 'compatibility/pytorch-official-wheel-members.json', 'tests/rankn_strided_autograd_v1/observed_rows.py', 'tests/rankn_strided_chained_layout_v1/reference-derivation.json')",
+          "after": "SOURCE_NAMES = tuple([\"tests/rankn_strided_retain_grad_v1/cases.py\",\"tests/rankn_strided_retain_grad_v1/reference.py\",\"tests/rankn_strided_retain_grad_v1/reference_rows.py\",\"tests/rankn_strided_retain_grad_v1/observe.py\",\"tests/rankn_strided_retain_grad_v1/observed_rows.py\",\"tests/rankn_strided_retain_grad_v1/reference-derivation.json\",\"tests/rankn_strided_chained_layout_v1/cases.py\",\"tests/rankn_triangle_autograd_v1/reference.py\",\"tests/rankn_triangle_autograd_v1/reference_rows.py\",\"tests/rankn_expand_v1/reference.py\",\"compatibility/pytorch-oracle-lock.json\",\"compatibility/pytorch-official-wheel-members.json\",\"tests/rankn_strided_autograd_v1/observed_rows.py\"])",
+          "count": 1
+        },
+        {
+          "before": "heptatorch.rankn-strided-chained-layout.reference.v1",
+          "after": "heptatorch.rankn-strided-retain-grad.reference.v1",
+          "count": 1
+        },
+        {
+          "before": "STRIDED_CHAINED_LAYOUT_REFERENCE",
+          "after": "STRIDED_RETAIN_GRAD_REFERENCE",
+          "count": 1
+        }
+      ],
+      "complete_original_inverse": true,
+      "derived": {
+        "bytes": 3640,
+        "sha256": "3fb0e0d0c717e48014c5cd3a761e5df5751bc6cfd637d4f79ff549f07f2b7217"
+      }
+    }
+  },
+  "original_environment_and_wheel_predicates_changed": false,
+  "expected_gradient_values_computed": false,
+  "actual_torch_executed": false,
+  "native_executed": false,
+  "upstream": {
+    "repository": "pytorch/pytorch",
+    "commit": "d0f2af8b66b20da4baa50644c0cd3f887a2eae2e",
+    "path": "torch/csrc/autograd/variable.cpp",
+    "git_blob": "63e2ef57c05b19fd17479fe67abd36e49fc598e6",
+    "implementation": "retain_grad and update_tensor_hooks_on_new_gradfn",
+    "reference_only_not_native_qualification": true
+  }
+}

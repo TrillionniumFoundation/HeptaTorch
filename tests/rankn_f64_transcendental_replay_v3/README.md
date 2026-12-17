@@ -1,0 +1,7 @@
+# Complete full285 replay with initialization-Owner admission
+
+The frozen native v2 run passed all285 recipes and1995 operations. Its first independent reader failed because the retained historical Session required positive Owner extent even at the new observation before initialization. The original failed report and every native record remain unchanged.
+
+This reader admits exactly one zero-pointer, zero-length Owner per session, only before frame1, only for the complete empty initialization packet and its successful empty response, with the original PID, live flag and empty-content digest. It consumes the complete original empty Owner manifest. Every later Owner read delegates to the entire original positive-pointer/extent reader. All traffic encoding, rollback, metadata, numeric comparison, release and final census checks are unchanged. Qualification requires all351 initialization observations and complete consumption of every original physical record.
+
+Run with isolated Python, this read.py, --original-reader pointing to the frozen v2 read.py, --records pointing to its native directory and --output pointing to a new separate directory. The existing v2 pure/report.json must remain present as the original failure. The wrapper starts neither native execution nor Torch and cannot change the frozen native files. The complete v2 reader is retained verbatim and the adapter has a complete source inverse.

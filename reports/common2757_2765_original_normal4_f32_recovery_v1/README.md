@@ -1,0 +1,11 @@
+# Exact subset recovered after the execution host reset
+
+The actual local normal4 and F32 comparisons passed on both common2757 and inline2765. Each new image ran every original request against its real parent ELF, compared every response byte and complete live Owner byte, and consumed all original Owner witnesses. The original F32 Torch reference, native gate, and pure replay also passed. The separate tool-observed summary records those outcomes and report hashes.
+
+The complete raw evidence archive was created and fully reread: 1,233 files, 18,090,683 original bytes, archive SHA256 `35bbb452a1b8b228ff2780b206740d45d956df122b792b733ca71d71cafe6bcb`. The host went offline before persistent copying finished. That transient archive was absent after reconnection; Library publication of the whole archive was not confirmed.
+
+This directory contains an exact recovered subset. A complete 1,516-entry inventory had already reached the persistent workspace before the outage. Every recovered original file matches its recorded original byte count and SHA256. The two normal4 supervisor terminals, their complete stdout/stderr, the earlier fresh F32 reference supervisor terminal and streams, and the complete normal4 restoration failure records were recovered from complete actual tool output using the unchanged original serializer. The entire 213,796-byte normal archive readback report was deterministically recovered from the exact published producer and fixed archive inputs, and its full hash matches the pre-outage inventory.
+
+The partial 8 KiB workspace archive did not contain any complete file member and is not accepted as complete evidence. Unknown per-frame records, PIDs, timestamps, and unobserved streams were not filled in. The original full normal4 restore received SIGKILL (-9); its complete failure records remain failures. The streamed original-member verification and the two normal4 native comparisons do not imply that the original full normal4 pure gate reran successfully.
+
+Fresh hosted execution retains the complete original gates and will capture independent new raw evidence. Recovery does not add numerical qualification, and the complete PyTorch rewrite remains open.

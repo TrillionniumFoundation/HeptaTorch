@@ -1,0 +1,3 @@
+# Original Resource7 on common2662: tenth explicit source route
+
+The old v2 all59/nine-change preflight failed and remains unchanged. This version preserves every original numerical, complete Owner, allocation-budget, process and case predicate. The same59 obligations now contain49 byte-identical bodies and10 explicitly proved source routes. The additional typed_descriptor wrapper has a complete declaration-only inverse through f64ad_previous_typed_descriptor; all original dtype0..3/require0..1 selections take the original six-argument fallback. The F64 AD branch is outside that original observed domain. All nine prior route proofs run unchanged. Actual seven-case native execution and independent pure qualification are still required.

@@ -1,0 +1,44 @@
+{
+  "schema": "heptatorch.typed-retained-view2748.readonly-admission-successor.v2",
+  "basis": {
+    "bytes": 13565,
+    "sha256": "1de321aec912a94bb89045903a09c4bd72c104bd128743d8532ca278ee9873c4",
+    "blob": "102ab84d87df5747d9d0c2ff4e82577a7e581532"
+  },
+  "source": {
+    "bytes": 16082,
+    "sha256": "aa61f16a090e3b68f44dc38bcde051ffe4e9d43d430e77592c0482e817217e61",
+    "blob": "c7923398d8fcc0e35796246c6c212afde9eab9e0"
+  },
+  "edits": [
+    {
+      "before": "    readonly_roots = [\"typedview2732_view_valid\", \"typedview2732_view_structure\",\n                      \"typedclone2696_source_valid\", \"stridedretain60025_target_valid\",\n                      \"cloneretain2611_nonleaf_target_valid\"]",
+      "after": "    readonly_roots = [\"typedview2732_view_valid\", \"typedview2732_view_structure\",\n                      \"typedclone2696_source_valid\", \"typedview2732_view_selected\"]",
+      "count": 1
+    },
+    {
+      "before": "    unchanged = (\n",
+      "after": "    # The existing F32 retain fallback reports error9 via retained_row.\n    # It is preserved byte for byte, and was not read-only in exact parent2743.\n    # Prove the new selected typed-view path read-only separately, while proving\n    # the complete fallback's mutating call paths unchanged, not exempted.\n    def mutating_paths(bodies, first):\n        pending = [(first, [first])]\n        seen, paths = set(), []\n        while pending:\n            name, path = pending.pop()\n            if name in seen:\n                continue\n            seen.add(name)\n            if name in forbidden:\n                paths.append(dict(function=name, path=path))\n                continue\n            if name not in bodies:\n                continue\n            body = bodies[name]\n            if re.search(rb\"= (?:memory|store)\\.[A-Za-z0-9_.]*store\", body):\n                paths.append(dict(function=name, path=path, raw_store=True))\n            pending.extend((m[1].decode(), path + [m[1].decode()])\n                           for m in checker.CALL.finditer(body))\n        return paths\n\n    legacy_fallback_paths = {}\n    for name in (\"stridedretain60025_target_valid\", \"cloneretain2611_nonleaf_target_valid\"):\n        inherited = emitter.PREFIX + \"previous_\" + name\n        need([m[1].decode() for m in checker.CALL.finditer(after[name])] ==\n             [\"typedview2732_view_selected\", \"typedview2732_view_valid\", inherited],\n             \"new retain dispatcher calls only fixed selector, readonly typed view, and whole old fallback\")\n        need(not re.search(rb\"= (?:memory|store)\\.[A-Za-z0-9_.]*store\", after[name]),\n             \"new retain dispatcher contains no raw store\")\n        old_paths = mutating_paths(before, name)\n        new_paths = mutating_paths(after, inherited)\n        normalized = []\n        for row in new_paths:\n            copied = dict(row)\n            copied[\"path\"] = [name if value == inherited else value for value in row[\"path\"]]\n            normalized.append(copied)\n        need(normalized == old_paths, \"whole old fallback mutating call paths unchanged\")\n        legacy_fallback_paths[name] = dict(before=old_paths, after=new_paths,\n                                          complete_old_function_inverse=True,\n                                          normalized_paths_identical=True,\n                                          new_selected_branch_readonly=True)\n    unchanged = (\n",
+      "count": 1
+    },
+    {
+      "before": "        all_new_direct_call_arities_verified=True, new_direct_call_count=direct_call_count,\n",
+      "after": "        all_new_direct_call_arities_verified=True, new_direct_call_count=direct_call_count,\n        selected_typed_admission_readonly=True, legacy_fallback_paths=legacy_fallback_paths,\n        legacy_dispatchers_all_paths_readonly=False, inherited_fallback_mutations_unchanged=True,\n",
+      "count": 1
+    }
+  ],
+  "complete_v1_composer_inverse": true,
+  "hia_emitter_unchanged": {
+    "bytes": 14416,
+    "sha256": "e8d6b1ce79f67fd0a500b6e661aa332245f19a43aaf83a0b77700bb8b84e36ba",
+    "blob": "a66f11fb87b7489a2a26b92f0d2e5cc2a9652019"
+  },
+  "initial_actual_source_fail_preserved": true,
+  "diagnostic_full_stdout": {
+    "bytes": 2423,
+    "sha256": "535696050eda192fb223673aefbcd55dda90179ca27197e33776f2caf6a2c293",
+    "blob": "377c78516796d7a5d0a4266b5e7469a53ede266f"
+  },
+  "meaning": "New typed admission remains fully readonly. Existing F32 retain fallback error9 paths are checked against whole exact predecessor; they were not readonly in parent2743.",
+  "native_executed": false
+}

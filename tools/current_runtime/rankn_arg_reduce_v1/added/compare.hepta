@@ -1,0 +1,73 @@
+fn rankn_arg_reduce_better(b0_dtype:u64,b0_action:u64,b0_value:u64,b0_best:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(b0_dtype:u64,b0_action:u64,b0_value:u64,b0_best:u64)
+  b0_i64:u64 = const() {"value":2}
+  b0_integer:bool = compare.eq(b0_dtype,b0_i64)
+  branch b0_integer signed_integer(b0_action,b0_value,b0_best) floating(b0_dtype,b0_action,b0_value,b0_best)
+block signed_integer(b1_ia:u64,b1_iv:u64,b1_ib:u64)
+  b1_sign:u64 = const() {"value":9223372036854775808}
+  b1_value_key:u64 = bit.xor(b1_iv,b1_sign)
+  b1_best_key:u64 = bit.xor(b1_ib,b1_sign)
+  jump ordered(b1_ia,b1_value_key,b1_best_key)
+block floating(b2_fd:u64,b2_fa:u64,b2_fv:u64,b2_fb:u64)
+  b2_zero:u64 = const() {"value":0}
+  b2_four:u64 = const() {"value":4}
+  b2_five:u64 = const() {"value":5}
+  b2_is_f32:bool = compare.eq(b2_fd,b2_zero)
+  b2_is_f64:bool = compare.eq(b2_fd,b2_four)
+  b2_is_f16:bool = compare.eq(b2_fd,b2_five)
+  b2_sign16:u64 = const() {"value":32768}
+  b2_sign32:u64 = const() {"value":2147483648}
+  b2_sign64:u64 = const() {"value":9223372036854775808}
+  b2_low_sign:u64 = select(b2_is_f32,b2_sign32,b2_sign16)
+  b2_sign:u64 = select(b2_is_f64,b2_sign64,b2_low_sign)
+  b2_one:u64 = const() {"value":1}
+  b2_magnitude_mask:u64 = int.sub.wrap(b2_sign,b2_one)
+  b2_value_magnitude:u64 = bit.and(b2_fv,b2_magnitude_mask)
+  b2_best_magnitude:u64 = bit.and(b2_fb,b2_magnitude_mask)
+  b2_inf16:u64 = const() {"value":31744}
+  b2_infbf:u64 = const() {"value":32640}
+  b2_inf32:u64 = const() {"value":2139095040}
+  b2_inf64:u64 = const() {"value":9218868437227405312}
+  b2_half_infinity:u64 = select(b2_is_f16,b2_inf16,b2_infbf)
+  b2_low_infinity:u64 = select(b2_is_f32,b2_inf32,b2_half_infinity)
+  b2_infinity:u64 = select(b2_is_f64,b2_inf64,b2_low_infinity)
+  b2_best_nan:bool = compare.gt(b2_best_magnitude,b2_infinity)
+  branch b2_best_nan unchanged() value_nan_gate(b2_fa,b2_fv,b2_fb,b2_sign,b2_magnitude_mask,b2_value_magnitude,b2_best_magnitude,b2_infinity)
+block value_nan_gate(b3_na:u64,b3_nv:u64,b3_nb:u64,b3_ns:u64,b3_nm:u64,b3_nvm:u64,b3_nbm:u64,b3_ni:u64)
+  b3_value_nan:bool = compare.gt(b3_nvm,b3_ni)
+  branch b3_value_nan changed() finite(b3_na,b3_nv,b3_nb,b3_ns,b3_nm,b3_nvm,b3_nbm)
+block finite(b4_oa:u64,b4_ov:u64,b4_ob:u64,b4_os:u64,b4_om:u64,b4_ovm:u64,b4_obm:u64)
+  b4_zero:u64 = const() {"value":0}
+  b4_value_zero:bool = compare.eq(b4_ovm,b4_zero)
+  b4_best_zero:bool = compare.eq(b4_obm,b4_zero)
+  b4_normalized_value:u64 = select(b4_value_zero,b4_zero,b4_ov)
+  b4_normalized_best:u64 = select(b4_best_zero,b4_zero,b4_ob)
+  b4_value_sign:u64 = bit.and(b4_normalized_value,b4_os)
+  b4_best_sign:u64 = bit.and(b4_normalized_best,b4_os)
+  b4_value_negative:bool = compare.ne(b4_value_sign,b4_zero)
+  b4_best_negative:bool = compare.ne(b4_best_sign,b4_zero)
+  b4_all_bits:u64 = bit.or(b4_os,b4_om)
+  b4_value_negative_key:u64 = bit.xor(b4_normalized_value,b4_all_bits)
+  b4_best_negative_key:u64 = bit.xor(b4_normalized_best,b4_all_bits)
+  b4_value_positive_key:u64 = bit.xor(b4_normalized_value,b4_os)
+  b4_best_positive_key:u64 = bit.xor(b4_normalized_best,b4_os)
+  b4_value_key:u64 = select(b4_value_negative,b4_value_negative_key,b4_value_positive_key)
+  b4_best_key:u64 = select(b4_best_negative,b4_best_negative_key,b4_best_positive_key)
+  jump ordered(b4_oa,b4_value_key,b4_best_key)
+block ordered(b5_ca:u64,b5_cv:u64,b5_cb:u64)
+  b5_smaller:bool = compare.lt(b5_cv,b5_cb)
+  b5_larger:bool = compare.gt(b5_cv,b5_cb)
+  b5_one:u64 = const() {"value":1}
+  b5_minimum:bool = compare.eq(b5_ca,b5_one)
+  b5_zero:u64 = const() {"value":0}
+  b5_less_word:u64 = select(b5_smaller,b5_one,b5_zero)
+  b5_greater_word:u64 = select(b5_larger,b5_one,b5_zero)
+  b5_result:u64 = select(b5_minimum,b5_less_word,b5_greater_word)
+  ret(b5_result)
+block changed()
+  b6_changed_value:u64 = const() {"value":1}
+  ret(b6_changed_value)
+block unchanged()
+  b7_unchanged_value:u64 = const() {"value":0}
+  ret(b7_unchanged_value)
+end

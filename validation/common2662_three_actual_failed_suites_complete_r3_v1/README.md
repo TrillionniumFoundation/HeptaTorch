@@ -1,0 +1,13 @@
+# Complete original records of three actual failed common2662 suites
+
+All 2,610 physical files, all 108,146,301 original bytes, and every original mode from the three explicitly enumerated run roots are preserved. This includes all executed source files and inverses, source-only preflight outputs, actual reference copies, every completed partial case output, full process receipts and stdout/stderr, actual native reports and actual pure failures. No physical file from those roots is omitted. All external pinned build and private reference installation dependencies remain separate and are not claimed bundled or portable.
+
+Public192 v1 contains 2,255 files / 54,400,418 bytes. Its original 1,200-second native outer child timed out with exit -9 and forced cleanup. Partial case records are kept exactly. The original native report remains RUNNING; the final suite is FAIL, its absent outer qualification report is not synthesized, and the independent pure failure stays FAIL. No count of partial cases is substituted for a completed 192-case gate.
+
+Public192 v2 contains 202 files / 21,304,355 bytes. Its native and pure qualification fail in the shared-view preflight because the new join requested an absent physical-qualification.json. Its original outer native report states native_executed=false. The entire strict reader stderr and failed receipt remain in the archive.
+
+F64_48 v3 contains 153 files / 32,441,528 bytes. Its complete native admission report is FAIL before native execution; the outer suite is FAIL and no pure success is invented. All original33 numerical,12 boundary,87 entry and2 OOM expectations remain in the retained source; no expectation is counted as actual execution.
+
+The integrity proof creates immutable Git blobs, retrieves every whole blob, reconstructs the exact full XZ stream from contiguous parts, and restores every original file and mode. An independently executed restored reader then rereads all complete bytes. Finally, every original file and each complete root census is checked again. This is evidence preservation, not numerical replay or repair of the failures. All35, full PyTorch and default promotion remain HOLD. Git refs are not changed by this producer.
+
+The generic physical restore predecessor and its complete counted source inverse are included. Only its manifest/result schema labels and the output field naming preserved failures change; every original member, extent, digest, duplicate, path, mode and whole-census predicate remains. Run python3 -I -S -B restore.py --package . --output /absolute/fresh/path to restore the complete original records.

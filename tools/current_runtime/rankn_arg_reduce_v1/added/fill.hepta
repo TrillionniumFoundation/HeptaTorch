@@ -1,0 +1,51 @@
+fn rankn_arg_reduce_fill(b0_s:mutbuf,b0_source:u64,b0_output:u64,b0_mode:u64,b0_axis:u64,b0_extent:u64,b0_action:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(b0_s:mutbuf,b0_source:u64,b0_output:u64,b0_mode:u64,b0_axis:u64,b0_extent:u64,b0_action:u64)
+  b0_p:u64 = call(b0_s,b0_output) {"function":"dptr"}
+  b0_count_field:u64 = const() {"value":8}
+  b0_count_at:u64 = int.add.wrap(b0_p,b0_count_field)
+  b0_count:u64 = call(b0_s,b0_count_at) {"function":"getw"}
+  b0_zero:u64 = const() {"value":0}
+  b0_empty:bool = compare.eq(b0_count,b0_zero)
+  branch b0_empty done() inner_gate(b0_s,b0_source,b0_output,b0_mode,b0_axis,b0_extent,b0_action,b0_count)
+block inner_gate(b1_gs:mutbuf,b1_gn:u64,b1_go:u64,b1_gm:u64,b1_gaxis:u64,b1_ge:u64,b1_ga:u64,b1_gc:u64)
+  b1_zero:u64 = const() {"value":0}
+  b1_one:u64 = const() {"value":1}
+  b1_flattened:bool = compare.eq(b1_gm,b1_zero)
+  branch b1_flattened loop(b1_gs,b1_gn,b1_go,b1_ge,b1_ga,b1_one,b1_gc,b1_zero) inner(b1_gs,b1_gn,b1_go,b1_gaxis,b1_ge,b1_ga,b1_gc)
+block inner(b2_ins:mutbuf,b2_inn:u64,b2_ino:u64,b2_iaxis:u64,b2_ie:u64,b2_ia:u64,b2_ic:u64)
+  b2_count:u64 = call(b2_ins,b2_inn,b2_iaxis) {"function":"rankn_i64_dim_inner"}
+  b2_zero:u64 = const() {"value":0}
+  b2_valid:bool = compare.ne(b2_count,b2_zero)
+  branch b2_valid loop(b2_ins,b2_inn,b2_ino,b2_ie,b2_ia,b2_count,b2_ic,b2_zero) failed(b2_ins)
+block loop(b3_ls:mutbuf,b3_ln:u64,b3_lo:u64,b3_le:u64,b3_la:u64,b3_li:u64,b3_lc:u64,b3_lp:u64)
+  b3_more:bool = compare.lt(b3_lp,b3_lc)
+  branch b3_more cell(b3_ls,b3_ln,b3_lo,b3_le,b3_la,b3_li,b3_lc,b3_lp) done()
+block cell(b4_cs:mutbuf,b4_cn:u64,b4_co:u64,b4_ce:u64,b4_ca:u64,b4_ci:u64,b4_cc:u64,b4_cp:u64)
+  b4_index:u64 = call(b4_cs,b4_cn,b4_ca,b4_ci,b4_ce,b4_cp) {"function":"rankn_arg_reduce_cell"}
+  b4_zero:u64 = const() {"value":0}
+  b4_error:u64 = call(b4_cs,b4_zero) {"function":"getw"}
+  b4_computed:bool = compare.eq(b4_error,b4_zero)
+  branch b4_computed store(b4_cs,b4_cn,b4_co,b4_ce,b4_ca,b4_ci,b4_cc,b4_cp,b4_index) failed(b4_cs)
+block store(b5_ss:mutbuf,b5_sn:u64,b5_so:u64,b5_se:u64,b5_sa:u64,b5_si:u64,b5_sc:u64,b5_sp:u64,b5_sv:u64)
+  b5_stored:u64 = call(b5_ss,b5_so,b5_sp,b5_sv) {"function":"rankn_i64_default_store"}
+  b5_zero:u64 = const() {"value":0}
+  b5_written:bool = compare.ne(b5_stored,b5_zero)
+  b5_one:u64 = const() {"value":1}
+  b5_next:u64 = int.add.wrap(b5_sp,b5_one)
+  branch b5_written loop(b5_ss,b5_sn,b5_so,b5_se,b5_sa,b5_si,b5_sc,b5_next) failed(b5_ss)
+block done()
+  b6_one:u64 = const() {"value":1}
+  ret(b6_one)
+block failed(b7_fs:mutbuf)
+  b7_zero:u64 = const() {"value":0}
+  b7_error:u64 = call(b7_fs,b7_zero) {"function":"getw"}
+  b7_missing:bool = compare.eq(b7_error,b7_zero)
+  branch b7_missing corrupt(b7_fs) zero_result()
+block corrupt(b8_es:mutbuf)
+  b8_status:u64 = const() {"value":9}
+  b8_refused:u64 = call(b8_es,b8_status) {"function":"terror"}
+  ret(b8_refused)
+block zero_result()
+  b9_zero:u64 = const() {"value":0}
+  ret(b9_zero)
+end

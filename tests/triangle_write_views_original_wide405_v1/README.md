@@ -1,0 +1,13 @@
+# Original wide negation 405 on exact2350
+
+This independent package runs the complete fixed original I64/F64 negation population on source `2b48bb6dfd8b71a9f0bb8eea3e2b19c95aed34873c42d9a8db4618193688cf2a` and ELF `f9e3001839932a2938efe893b2e62e23e7bfc0fcaa99dc8d042f2a80fc26896e`. Admission checks both whole cold builds, every recorded input/product/process, and the complete source inverse to original800. It uses the provided exact2330 parent mode; it does not qualify default promotion.
+
+The original `wide_neg/run.py` changes only the dynamic build-admission `module` function. Every other byte, including all405 recipes, all exact numeric/NaN bits, original compare/Observer, original46 protocol-control contract, old125 suffix, old typed unary refusals, true OOM recovery, Owner rollback, no-AD and lifetime checks, is retained. The unchanged all-pass qualifier remains the authority for numerical PASS.
+
+The coordinator takes the existing exclusive private reference lock and completely checks every installed file and all12567 fixed wheel members before and after the actual run. It creates a fresh whole776 ReLU support reference in the same frozen source tree, then runs the original405 collector, which creates its own fresh whole405 Torch reference. Original process argv/PID, interpreter and exact reference source inventories remain unchanged and fully bound. No values are calculated by the wrapper.
+
+A clean original exit1 is preserved as a failed baseline. All405 children must still produce their original complete observations. The independent reader reruns each entire original comparison over every saved request/response and complete captured Owner. Each original success must reproduce its full result; each failure must recur with its exact type/message, assertion count and complete child finish. The original all-pass qualifier must still reject a failed report. The independent evidence reader may pass integrity while the numerical qualification remains OPEN; the coordinator returns2 in that case. No original failed report is rewritten, no unobserved suffix or intermediate Owner state is inferred, and no failure is converted to PASS.
+
+The final build check and all bound source/evidence files must match the initial state. The pure reader blocks native/process launches and Torch imports. Source inverses from the prior BF16 coordinator/reader are recorded completely in `source-inverse.json`; the frozen prior packages and results are unchanged.
+
+These are qualification tools. Creating or preflighting this package does not establish a runtime result, all35 completion, or a full PyTorch rewrite.

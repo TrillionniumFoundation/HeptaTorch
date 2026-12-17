@@ -1,0 +1,73 @@
+name: Preserve complete successful HIA CI originals v2
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/hia-preserve-completed-ci-stream-v2.yml
+      - 'tools/current_runtime/completed_ci_preserver_v2/**'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: read
+
+concurrency:
+  group: hia-preserve-completed-ci-stream-v2
+  cancel-in-progress: false
+
+jobs:
+  preserve-fixed-completed-artifacts:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - name: Fetch complete fixed source and actual743 packet
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /tools/current_runtime/completed_ci_preserver_v2/
+            /evidence/github-ci-complete/typed-view2743-49971002242-v1/
+            /.github/workflows/hia-preserve-completed-ci-stream-v2.yml
+      - name: Reconstruct every original743 member through the unchanged production packet block
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -I -S -B tools/current_runtime/completed_ci_preserver_v2/actual-stream-test743.py \
+            --basis evidence/github-ci-complete/typed-view2743-49971002242-v1 \
+            --output "$RUNNER_TEMP/heptatorch-ci-stream-test743-v2"
+      - name: Preserve both fixed successful artifacts and publish complete bounded Git batches
+        shell: bash
+        env:
+          HEPTATORCH_GIT_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python3 -I -S -B tools/current_runtime/completed_ci_preserver_v2/preserve.py \
+            --output "$RUNNER_TEMP/heptatorch-completed-ci-stream-v2"
+      - name: Preserve full preparation, original packet and actual publication records
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: hia-completed-ci-stream-v2-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/heptatorch-ci-stream-test743-v2/report.json
+            ${{ runner.temp }}/heptatorch-ci-stream-test743-v2/*restore-report.json
+            ${{ runner.temp }}/heptatorch-completed-ci-stream-v2/final-report.json
+            ${{ runner.temp }}/heptatorch-completed-ci-stream-v2/source-inputs.json
+            ${{ runner.temp }}/heptatorch-completed-ci-stream-v2/prepared-Git-plan.json
+            ${{ runner.temp }}/heptatorch-completed-ci-stream-v2/*/package/**
+            ${{ runner.temp }}/heptatorch-completed-ci-stream-v2/*/publication-*.json
+            ${{ runner.temp }}/heptatorch-completed-ci-stream-v2/*/preservation-report.json
+            ${{ runner.temp }}/heptatorch-completed-ci-stream-v2/*/official-*.json
+            ${{ runner.temp }}/heptatorch-completed-ci-stream-v2/*/complete-job.log
+            ${{ runner.temp }}/heptatorch-completed-ci-stream-v2/*/*restore-report.json
+            ${{ runner.temp }}/heptatorch-completed-ci-stream-v2/*/derived-copy-retirement.json
+            ${{ runner.temp }}/heptatorch-completed-ci-stream-v2/actual-git-publication/publication-journal.json
+            ${{ runner.temp }}/heptatorch-completed-ci-stream-v2/actual-git-publication/checkpoint-*.json
+            ${{ runner.temp }}/heptatorch-completed-ci-stream-v2/actual-git-publication/commands/**/runner.*
+          if-no-files-found: error
+          retention-days: 14
+          compression-level: 6

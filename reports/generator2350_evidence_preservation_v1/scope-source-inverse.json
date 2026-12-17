@@ -1,0 +1,81 @@
+{
+  "schema": "heptatorch.generator2350.complete-current-input-cas-source.v3",
+  "status": "SOURCE_ONLY",
+  "v1": {
+    "bytes": 17988,
+    "sha256": "0c2a27255f82afd9b977d4bf646df1267c92f8612bb83e8d6a65ddfdbb306776",
+    "blob": "91e64c1115e53e388abdddf365dfb41e8bcf5131"
+  },
+  "v2": {
+    "bytes": 20199,
+    "sha256": "c2431f39db9ffc6231708b3f2f0fe6803a702036ac4308c37f074c273bb1e121",
+    "blob": "308d3770211821bc5b3edd925a03d9e947fab892"
+  },
+  "current": {
+    "bytes": 20477,
+    "sha256": "3d822befe142ecfc5c28a2039309df90cf697d7eb529bad5ce14f2fedcc0c518",
+    "blob": "73e1f4010c5a8fc51afaeb9f6f13973f4ec0afae"
+  },
+  "v1_to_v2": [
+    {
+      "before": "\"\"\"Capture complete Generator2350 originals and actual bound inputs into a CAS archive.\"\"\"",
+      "after": "\"\"\"Capture complete Generator2350 originals and every input bound by current full readers.\"\"\""
+    },
+    {
+      "before": "def references(value):\n    result = {}\n    def walk(node):\n        if isinstance(node, dict):\n            for label in (\"inputs\", \"reports\"):\n                rows = node.get(label)\n                if not isinstance(rows, dict):\n                    continue\n                for name, row in rows.items():\n                    if not isinstance(name, str) or not name.startswith(\"/\") or not isinstance(row, dict):\n                        continue\n                    if \"bytes\" not in row or \"sha256\" not in row:\n                        continue\n                    expected = {key: row[key] for key in (\"bytes\", \"sha256\", \"mode\") if key in row}\n                    need(type(expected[\"bytes\"]) is int and expected[\"bytes\"] >= 0\n                         and isinstance(expected[\"sha256\"], str) and len(expected[\"sha256\"]) == 64,\n                         \"complete declared original bound file identity\")\n                    prior = result.setdefault(name, expected)\n                    need(all(prior[k] == expected[k] for k in prior.keys() & expected.keys()),\n                         \"same exact declaration for every repeated input\")\n                    prior.update(expected)\n            for child in node.values():\n                walk(child)\n        elif isinstance(node, list):\n            for child in node:\n                walk(child)\n    walk(value)\n    return result\n",
+      "after": "def references(value):\n    \"\"\"Only the explicit current complete reader maps bind current executable inputs.\n\n    Historical reports are retained as original bytes. Their embedded old-machine\n    paths do not become current input assertions by recursively parsing their JSON.\n    \"\"\"\n    result = {}\n    need(isinstance(value, dict), \"whole explicit current reader report\")\n    for label in (\"inputs\", \"reports\"):\n        rows = value.get(label)\n        if rows is None:\n            continue\n        need(isinstance(rows, dict), \"entire direct reader input map\")\n        for name, row in rows.items():\n            need(isinstance(name, str) and name.startswith(\"/\") and isinstance(row, dict)\n                 and \"bytes\" in row and \"sha256\" in row, \"complete original reader input declaration\")\n            expected = {key: row[key] for key in (\"bytes\", \"sha256\", \"mode\") if key in row}\n            need(type(expected[\"bytes\"]) is int and expected[\"bytes\"] >= 0\n                 and isinstance(expected[\"sha256\"], str) and len(expected[\"sha256\"]) == 64,\n                 \"complete declared current bound file identity\")\n            prior = result.setdefault(name, expected)\n            need(all(prior[k] == expected[k] for k in prior.keys() & expected.keys()),\n                 \"same exact declaration for every repeated current input\")\n            prior.update(expected)\n    need(result, \"nonempty whole current reader binding map\")\n    return result\n"
+    },
+    {
+      "before": "\"private_prefix\", \"copied_manifest\", \"output\"}, \"explicit complete archive config\")",
+      "after": "\"private_prefix\", \"copied_manifest\", \"output\", \"previous_failure\", \"previous_source\",\n                        \"previous_config\", \"previous_custody\", \"previous_receipts\"}, \"explicit complete archive config\")"
+    },
+    {
+      "before": "(\"source_root\", \"records\", \"independent\", \"saved\", \"private_prefix\")}",
+      "after": "(\"source_root\", \"records\", \"independent\", \"saved\", \"private_prefix\",\n                                             \"previous_custody\", \"previous_receipts\")}"
+    },
+    {
+      "before": "        repository = paths[\"source_root\"] / \"repository\"\n",
+      "after": "        original_pure_path = paths[\"records\"] / \"pure-readback.json\"\n        pure = json.loads(read(original_pure_path)[0])\n        build = json.loads(read(paths[\"build_recheck\"])[0])\n        need(pure[\"status\"] == \"PASS_COMPLETE_ORIGINAL131_PURE_READBACK\"\n             and pure[\"inputs\"] == pure[\"after\"] and len(pure[\"inputs\"]) == 42703\n             and pure[\"counts\"] == top[\"counts\"], \"whole unchanged original full131 reader map\")\n        need(saved[\"inputs\"] == saved[\"all_inputs_unchanged\"] and len(saved[\"inputs\"]) == 42711,\n             \"whole full131 replay and correct Saved reader map\")\n        need(build[\"status\"] == \"PASS_COMPLETE_TRIANGLE_WRITE_WITH_VIEWS_BUILD_RECORD_RECHECK\"\n             and build[\"source_sha256\"] == SOURCE and build[\"native_sha256\"] == IMAGE\n             and len(build[\"inputs\"]) == 355 and len(build[\"reports\"]) == 9,\n             \"whole actual shared2350 complete construction reader\")\n        qualification_maps = {\n            str(original_pure_path): references(pure),\n            str(paths[\"saved\"] / \"actual-v1/report.json\"): references(saved),\n            str(paths[\"build_recheck\"]): references(build),\n        }\n        failure = json.loads(read(paths[\"previous_failure\"])[0])\n        need(failure[\"status\"] == \"FAIL_COMPLETE_ARCHIVE_CAPTURE\"\n             and \"FileNotFoundError\" in failure[\"error\"], \"previous archive attempt remains failed\")\n        repository = paths[\"source_root\"] / \"repository\"\n"
+    },
+    {
+      "before": "                if path.suffix == \".json\":\n                    try:\n                        value = json.loads(raw)\n                    except (UnicodeDecodeError, json.JSONDecodeError):\n                        continue\n                    for dependency, expected in references(value).items():\n                        enqueue(Path(dependency), \"whole actual bound input map: \" + key, expected)\n",
+      "after": "                if key in qualification_maps:\n                    for dependency, expected in qualification_maps[key].items():\n                        enqueue(Path(dependency), \"whole current reader input map: \" + key, expected)\n"
+    },
+    {
+      "before": "            for path in (paths[\"build_recheck\"], paths[\"copied_manifest\"], args.config.resolve(strict=True),\n                         Path(__file__).resolve(strict=True)):\n",
+      "after": "            for path in (paths[\"build_recheck\"], paths[\"copied_manifest\"], args.config.resolve(strict=True),\n                         Path(__file__).resolve(strict=True), paths[\"previous_failure\"],\n                         paths[\"previous_source\"], paths[\"previous_config\"]):\n"
+    },
+    {
+      "before": "schema=\"heptatorch.generator2350.original131.complete-cas.v1\"",
+      "after": "schema=\"heptatorch.generator2350.original131.complete-cas.v2\""
+    },
+    {
+      "before": "            all_original_roots_and_recursive_input_maps_closed=True,",
+      "after": "            all_original_roots_and_current_reader_input_maps_closed=True,\n            complete_current_reader_binding_reports={key: pin(read(Path(key))[0])\n                for key in qualification_maps},\n            historical_report_bytes_preserved_without_rewriting=True,\n            historical_embedded_path_census_reexecuted=False,\n            earlier_overbroad_recursive_archive_failure_preserved=True,"
+    },
+    {
+      "before": "            complete_recursive_bound_input_maps_closed=True)",
+      "after": "            complete_current_reader_bound_input_maps_closed=True)"
+    },
+    {
+      "before": "            private_installation_and_complete_all_inputs_captured=True,",
+      "after": "            private_installation_and_all_current_reader_inputs_captured=True,\n            historical_embedded_path_census_reexecuted=False,\n            complete_current_reader_reports=len(qualification_maps),\n            current_bound_input_files=len(bound),\n            earlier_archive_attempt_retained_as_failed=True,"
+    }
+  ],
+  "v2_to_v3": [
+    {
+      "before": "and pure[\"inputs\"] == pure[\"after\"] and len(pure[\"inputs\"]) == 42703",
+      "after": "and set(pure[\"inputs\"]) == set(pure[\"after\"]) and all(v is True for v in pure[\"after\"].values())\n             and len(pure[\"inputs\"]) == 42703"
+    },
+    {
+      "before": "need(saved[\"inputs\"] == saved[\"all_inputs_unchanged\"] and len(saved[\"inputs\"]) == 42711,",
+      "after": "need(set(saved[\"inputs\"]) == set(saved[\"all_inputs_unchanged\"])\n             and all(v is True for v in saved[\"all_inputs_unchanged\"].values())\n             and len(saved[\"inputs\"]) == 42711,"
+    },
+    {
+      "before": "Path(__file__).resolve(strict=True), paths[\"previous_failure\"],",
+      "after": "Path(__file__).resolve(strict=True), Path(__file__).with_name(\"scope-source-inverse.json\").resolve(strict=True),\n                         paths[\"previous_failure\"],"
+    }
+  ],
+  "whole_original_source_inverse": true,
+  "reason": "Bind every actual original131, Saved full131 and2350 full build reader input. The original post-read maps contain boolean True for each unchanged input; require exact same key sets and every True. Historical report files remain unchanged originals, without pretending their old-machine paths were reread. V1 archive failure and V2 source preflight retained; no current native, numerical, Owner, process or file check removed."
+}

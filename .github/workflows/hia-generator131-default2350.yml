@@ -1,0 +1,148 @@
+{
+  "name": "HIA Generator131: fresh default2350, two ABI cold builds and complete original pure readers",
+  "on": {
+    "push": {
+      "branches": [
+        "main"
+      ],
+      "paths": [
+        ".github/workflows/hia-generator131-default2350.yml",
+        "tests/triangle_write_views_generator131_ci_v1/**"
+      ]
+    },
+    "workflow_dispatch": {}
+  },
+  "permissions": {
+    "contents": "read"
+  },
+  "concurrency": {
+    "group": "hia-generator131-default2350-${{ github.ref }}",
+    "cancel-in-progress": false
+  },
+  "jobs": {
+    "complete-original131": {
+      "runs-on": "ubuntu-24.04",
+      "timeout-minutes": 120,
+      "defaults": {
+        "run": {
+          "shell": "python3.12 -I -S -B tools/strict_private_reference_v1/capture.py {0}"
+        }
+      },
+      "env": {
+        "ATEN_CPU_CAPABILITY": "avx2",
+        "OMP_NUM_THREADS": "1",
+        "MKL_NUM_THREADS": "1",
+        "OPENBLAS_NUM_THREADS": "1",
+        "PYTHONDONTWRITEBYTECODE": "1"
+      },
+      "steps": [
+        {
+          "name": "Check out every original Generator producer and complete fixed fixture archive",
+          "uses": "actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803",
+          "with": {
+            "persist-credentials": false,
+            "fetch-depth": 1,
+            "filter": "blob:none",
+            "sparse-checkout-cone-mode": false,
+            "sparse-checkout": "/*\n!/*/\n/tools/\n/tests/\n/compatibility/\n/validation/native-modules.json\n/validation/native-owned-modules.json\n/validation/native-owned-sessions.json\n/validation/native-stack-budget.json\n/validation/owned-module-package.sha256\n/validation/owned-session-package.sha256\n/validation/stack-budget-package.sha256\n!*.tar\n!*.tar.gz\n!*.tar.xz\n!*.tgz\n!*.zip\n!*.whl\n!*.bin\n!*.o\n!*.so\n/.github/workflows/hia-triangle-write-overlap.yml\n/validation/current-generator-original26/\n/validation/current-generator-candidate/\n/validation/current-generator131-source/\n/validation/current-runtime-source/\n/validation/current-generator-original26/complete.tar.xz\n/validation/current-generator-candidate/complete.tar.xz\n/validation/current-generator131-source/complete.tar.xz\n/.github/workflows/hia-generator131-default2350.yml\n"
+          }
+        },
+        {
+          "name": "Check every full source inverse, new module, CLI and workflow body",
+          "run": "root=\"$RUNNER_TEMP/hia-generator131-default2350\"\npython3.12 -I -S -B tests/triangle_write_views_generator131_ci_v1/preflight.py --repository \"$GITHUB_WORKSPACE\" --workflow .github/workflows/hia-generator131-default2350.yml --output \"$root/evidence/preflight.json\"\n"
+        },
+        {
+          "name": "Generate all fifteen actual HIA overlap functions and preserve every emitted source byte",
+          "run": "root=\"$RUNNER_TEMP/hia-generator131-default2350\"\npython3.12 -I -S -B tools/current_runtime/rankn_triangle_write_overlap_v1/emit.py \\\n  --repository \"$GITHUB_WORKSPACE\" --output \"$root/overlap-emission\"\npython3.12 -I -S -B - <<'PY'\nfrom pathlib import Path\nimport hashlib,json,os\nroot=Path(os.environ['RUNNER_TEMP'])/'hia-generator131-default2350'\npackage=Path(os.environ['GITHUB_WORKSPACE'])/'tools/current_runtime/rankn_triangle_write_overlap_v1'\nfor name in ('kernels.hepta','emission.json'):\n    source=root/'overlap-emission'/name\n    data=source.read_bytes()\n    target=package/name\n    if target.exists():\n        assert target.read_bytes()==data, 'whole committed emission must reproduce'\n    else:\n        with target.open('xb') as stream: stream.write(data)\n    assert source.read_bytes()==target.read_bytes()==data\n    text=data.decode('utf-8')\n    parts=[text[i:i+8192] for i in range(0,len(text),8192)]\n    header=dict(name=name,bytes=len(data),sha256=hashlib.sha256(data).hexdigest(),parts=len(parts))\n    print('HEPTATORCH_COMPLETE_EMISSION_BEGIN '+json.dumps(header,sort_keys=True),flush=True)\n    for index,part in enumerate(parts):\n        print('HEPTATORCH_COMPLETE_EMISSION_PART '+json.dumps(dict(name=name,index=index,text=part),sort_keys=True),flush=True)\n    print('HEPTATORCH_COMPLETE_EMISSION_END '+json.dumps(header,sort_keys=True),flush=True)\nPY\n"
+        },
+        {
+          "name": "Check out the pinned HIA compiler source",
+          "uses": "actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803",
+          "with": {
+            "repository": "TrillionniumFoundation/Hepta",
+            "ref": "f33d8da316de8fdf27b504371f1a5310997ff548",
+            "path": ".toolchain/hepta",
+            "persist-credentials": false,
+            "fetch-depth": 1,
+            "filter": "blob:none",
+            "sparse-checkout": "hepta\ntools\nexamples/hia_bootstrap\ndocs\n"
+          }
+        },
+        {
+          "name": "Rebuild native HIA compiler and both pinned linkers",
+          "run": "python3.12 -I -S -B tools/current_runtime/rankn_toolchain/bootstrap.py \\\n  --upstream \"$GITHUB_WORKSPACE/.toolchain/hepta\" \\\n  --output \"$RUNNER_TEMP/hia-generator131-default2350/toolchain\"\npython3.12 -I -S -B tools/current_runtime/linker_input32_v1/build.py \\\n  --upstream \"$GITHUB_WORKSPACE/.toolchain/hepta\" \\\n  --stack-build \"$RUNNER_TEMP/hia-generator131-default2350/toolchain/hepta-stack-budget\" \\\n  --output \"$RUNNER_TEMP/hia-generator131-default2350/linker32\"\npython3.12 -I -S -B tools/current_runtime/linker_image16_v1/build.py \\\n  --upstream \"$GITHUB_WORKSPACE/.toolchain/hepta\" \\\n  --stack-build \"$RUNNER_TEMP/hia-generator131-default2350/toolchain/hepta-stack-budget\" \\\n  --output \"$RUNNER_TEMP/hia-generator131-default2350/linker-image16\"\n"
+        },
+        {
+          "name": "Rebuild the complete2330 historical parent chain and cold-build combined2350 twice",
+          "run": "root=\"$RUNNER_TEMP/hia-generator131-default2350\"\npython3.12 -I -S -B tools/current_runtime/triangle_write_with_views_v1/build.py \\\n  --compiler \"$root/toolchain/hepta-stack-budget/native/stack-module-compiler\" \\\n  --linker \"$root/linker32/generator-session-linker32\" \\\n  --linker-image16 \"$root/linker-image16/generator-session-linker-image16\" \\\n  --output \"$root/application\"\n"
+        },
+        {
+          "name": "Read every complete default2330 ancestor and both actual2350 cold builds before execution",
+          "run": "root=\"$RUNNER_TEMP/hia-generator131-default2350\"\npython3.12 -I -S -B tools/current_runtime/triangle_write_with_views_v1/recheck.py \\\n  --build-report \"$root/application/report.json\" \\\n  --source-sha256 2b48bb6dfd8b71a9f0bb8eea3e2b19c95aed34873c42d9a8db4618193688cf2a \\\n  --native-sha256 f9e3001839932a2938efe893b2e62e23e7bfc0fcaa99dc8d042f2a80fc26896e \\\n  --output \"$root/evidence/build-before.json\"\n"
+        },
+        {
+          "name": "Cold-build all original ABI input32/image16 tools: first",
+          "run": "root=\"$RUNNER_TEMP/hia-generator131-default2350\"\npython3.12 -I -S -B tools/current_runtime/generator_abi_image16_v1/build.py \\\n  --upstream \"$GITHUB_WORKSPACE/.toolchain/hepta\" \\\n  --stack-build \"$root/toolchain/hepta-stack-budget\" \\\n  --support-root \"$GITHUB_WORKSPACE\" --output \"$root/abi-first\"\n"
+        },
+        {
+          "name": "Cold-build all original ABI input32/image16 tools: second",
+          "run": "root=\"$RUNNER_TEMP/hia-generator131-default2350\"\npython3.12 -I -S -B tools/current_runtime/generator_abi_image16_v1/build.py \\\n  --upstream \"$GITHUB_WORKSPACE/.toolchain/hepta\" \\\n  --stack-build \"$root/toolchain/hepta-stack-budget\" \\\n  --support-root \"$GITHUB_WORKSPACE\" --output \"$root/abi-second\"\n"
+        },
+        {
+          "name": "Read all423 ABI inputs,108 artifacts,20 native processes and53 full product pairs",
+          "run": "root=\"$RUNNER_TEMP/hia-generator131-default2350\"\npython3.12 -I -S -B tools/current_runtime/generator_abi_image16_v1/pair.py \\\n  --first \"$root/abi-first\" --second \"$root/abi-second\" \\\n  --producer \"$GITHUB_WORKSPACE/tools/current_runtime/generator_abi_image16_v1/build.py\" \\\n  --upstream \"$GITHUB_WORKSPACE/.toolchain/hepta\" --stack \"$root/toolchain/hepta-stack-budget\" \\\n  --support \"$GITHUB_WORKSPACE\" --output \"$root/evidence/abi-pair-before.json\"\n"
+        },
+        {
+          "name": "Install all locked dependencies and prepare a complete independent reference interpreter",
+          "run": "evidence_root=\"$RUNNER_TEMP/hia-generator131-default2350/evidence\"\nmkdir -p \"$evidence_root\"\npython3.12 -m venv --copies \"$RUNNER_TEMP/hia-generator131-default2350/reference\"\noracle_python=\"$RUNNER_TEMP/hia-generator131-default2350/reference/bin/python\"\noracle_url=\"$(python3.12 -I -S -B -c 'import json; w=json.load(open(\"compatibility/pytorch-oracle-lock.json\"))[\"oracle\"][\"wheel\"]; print(w[\"url\"]+\"#sha256=\"+w[\"sha256\"])')\"\noracle_filename=\"$(python3.12 -I -S -B -c 'import json; print(json.load(open(\"compatibility/pytorch-oracle-lock.json\"))[\"oracle\"][\"wheel\"][\"filename\"])')\"\n\"$oracle_python\" -I -B -m pip download --disable-pip-version-check --no-cache-dir \\\n  --no-deps --require-hashes --dest \"$RUNNER_TEMP/hia-generator131-default2350/wheels\" \"$oracle_url\"\n\"$oracle_python\" -I -B -m pip install --disable-pip-version-check --no-cache-dir --no-compile \\\n  --dry-run --ignore-installed --only-binary=:all: \\\n  --report \"$evidence_root/complete-reference-resolution.json\" \\\n  \"$oracle_url\" -r compatibility/pytorch-reference-requirements.txt\npython3.12 -I -S -B tools/strict_private_reference_v1/dependencies.py plan \\\n  --resolution \"$evidence_root/complete-reference-resolution.json\" \\\n  --requirements \"$evidence_root/complete-reference-dependencies.lock\" \\\n  --output \"$evidence_root/complete-reference-dependencies.json\"\n\"$oracle_python\" -I -B -m pip install --disable-pip-version-check --no-cache-dir --no-compile \\\n  --no-deps --require-hashes --force-reinstall \\\n  --report \"$evidence_root/pytorch-install.json\" \\\n  -r \"$evidence_root/complete-reference-dependencies.lock\" \"$oracle_url\"\n\"$oracle_python\" -I -B -m pip check\n\"$oracle_python\" -I -B tools/strict_private_reference_v1/dependencies.py verify \\\n  --plan \"$evidence_root/complete-reference-dependencies.json\" \\\n  --prefix \"$RUNNER_TEMP/hia-generator131-default2350/reference\" \\\n  --output \"$evidence_root/reference-import-before.json\"\n\"$oracle_python\" -I -B tests/layout_extensions_v1/oracle.py \\\n  --wheel \"$RUNNER_TEMP/hia-generator131-default2350/wheels/$oracle_filename\" \\\n  --install-report \"$evidence_root/pytorch-install.json\" \\\n  --output \"$evidence_root/oracle-before.json\"\n\nroot=\"$RUNNER_TEMP/hia-generator131-default2350\"\npython3.12 -I -S -B tools/strict_private_reference_v1/prepare.py \\\n  --installed-prefix \"$root/reference\" --wheel \"$root/wheels/$oracle_filename\" \\\n  --output \"$root/private-reference\" --manifest \"$evidence_root/private-copy-manifest.json\" \\\n  --report \"$evidence_root/private-preparation.json\"\n\"$root/private-reference/bin/python3.12\" -I -B tools/strict_private_reference_v1/dependencies.py verify \\\n  --plan \"$evidence_root/complete-reference-dependencies.json\" --prefix \"$root/private-reference\" \\\n  --output \"$evidence_root/private-dependencies-before.json\"\n\"$root/private-reference/bin/python3.12\" -I -B tests/rankn_float_copysign_v1/reference_environment.py \\\n  --prefix \"$root/private-reference\" --wheel \"$root/private-reference/pytorch-reference-wheel.whl\" \\\n  --copied-manifest \"$evidence_root/private-copy-manifest.json\" \\\n  --output \"$evidence_root/private-environment-before.json\"\n"
+        },
+        {
+          "name": "Restore all original fixtures and freeze the complete default-parent Generator source stage",
+          "run": "root=\"$RUNNER_TEMP/hia-generator131-default2350\"\npython3.12 -I -S -B tests/triangle_write_views_generator131_ci_v1/stage.py \\\n  --repository \"$GITHUB_WORKSPACE\" --output \"$root/source-stage\" --report \"$root/evidence/source-stage.json\" \\\n  --application \"$root/application\" --build-recheck \"$root/evidence/build-before.json\" \\\n  --abi-first \"$root/abi-first\" --abi-second \"$root/abi-second\" --abi-pair-report \"$root/evidence/abi-pair-before.json\" \\\n  --upstream \"$GITHUB_WORKSPACE/.toolchain/hepta\" --stack \"$root/toolchain/hepta-stack-budget\" --support \"$GITHUB_WORKSPACE\" \\\n  --private-prefix \"$root/private-reference\" --copied-manifest \"$root/evidence/private-copy-manifest.json\" \\\n  --private-before \"$root/evidence/private-environment-before.json\" \\\n  --install-report \"$root/evidence/pytorch-install.json\"\n"
+        },
+        {
+          "name": "Execute every original131 case with fresh actual private Torch and the same2350 ELF",
+          "run": "root=\"$RUNNER_TEMP/hia-generator131-default2350\"\npython3.12 -I -S -B \"$root/source-stage/repository/tests/triangle_write_views_generator131_default_ci_v1\"/run.py \\\n  --source-root \"$root/source-stage\" --build \"$root/application/native-first\" \\\n  --prefix \"$root/private-reference\" --copied-manifest \"$root/evidence/private-copy-manifest.json\" \\\n  --stack-build \"$root/abi-first\" --output \"$root/evidence/original131\"\n"
+        },
+        {
+          "name": "Independently reexecute the entire original131 pure reader and all complete Owner observations",
+          "run": "root=\"$RUNNER_TEMP/hia-generator131-default2350\"\npython3.12 -I -S -B \"$root/source-stage/repository/tests/triangle_write_views_generator131_default_ci_v1\"/read.py \\\n  --source-root \"$root/source-stage\" --build \"$root/application/native-first\" \\\n  --stack-build \"$root/abi-first\" --records \"$root/evidence/original131\" \\\n  --output \"$root/evidence/independent-pure\"\n"
+        },
+        {
+          "name": "Reexecute full original131 and the correct Tensor-kind1 and Saved-kind5 field reader",
+          "run": "root=\"$RUNNER_TEMP/hia-generator131-default2350\"\npython3.12 -I -S -B \"$root/source-stage/repository/tests/triangle_write_views_generator131_default_ci_v1\"/saved_domain.py \\\n  --source-root \"$root/source-stage\" --build \"$root/application/native-first\" \\\n  --records \"$root/evidence/original131\" --independent-records \"$root/evidence/independent-pure\" \\\n  --output \"$root/evidence/correct-saved\"\n"
+        },
+        {
+          "name": "Recheck complete private Python and dependencies after all actual references",
+          "run": "root=\"$RUNNER_TEMP/hia-generator131-default2350\"\nevidence=\"$root/evidence\"\n\"$root/private-reference/bin/python3.12\" -I -B tools/strict_private_reference_v1/dependencies.py verify \\\n  --plan \"$evidence/complete-reference-dependencies.json\" --prefix \"$root/private-reference\" \\\n  --output \"$evidence/private-dependencies-after.json\"\n\"$root/private-reference/bin/python3.12\" -I -B tests/rankn_float_copysign_v1/reference_environment.py \\\n  --prefix \"$root/private-reference\" --wheel \"$root/private-reference/pytorch-reference-wheel.whl\" \\\n  --copied-manifest \"$evidence/private-copy-manifest.json\" \\\n  --output \"$evidence/private-environment-after.json\"\n"
+        },
+        {
+          "name": "Read the whole unchanged default ancestry and both2350 cold products after every original gate",
+          "run": "root=\"$RUNNER_TEMP/hia-generator131-default2350\"\npython3.12 -I -S -B tools/current_runtime/triangle_write_with_views_v1/recheck.py \\\n  --build-report \"$root/application/report.json\" \\\n  --source-sha256 2b48bb6dfd8b71a9f0bb8eea3e2b19c95aed34873c42d9a8db4618193688cf2a \\\n  --native-sha256 f9e3001839932a2938efe893b2e62e23e7bfc0fcaa99dc8d042f2a80fc26896e \\\n  --output \"$root/evidence/build-after.json\"\n"
+        },
+        {
+          "name": "Recheck both complete ABI cold products and all unchanged original tool inputs",
+          "run": "root=\"$RUNNER_TEMP/hia-generator131-default2350\"\npython3.12 -I -S -B tools/current_runtime/generator_abi_image16_v1/pair.py \\\n  --first \"$root/abi-first\" --second \"$root/abi-second\" \\\n  --producer \"$GITHUB_WORKSPACE/tools/current_runtime/generator_abi_image16_v1/build.py\" \\\n  --upstream \"$GITHUB_WORKSPACE/.toolchain/hepta\" --stack \"$root/toolchain/hepta-stack-budget\" \\\n  --support \"$GITHUB_WORKSPACE\" --output \"$root/evidence/abi-pair-after.json\"\n"
+        },
+        {
+          "name": "Bind the complete actual original131, both pure readers, all build products and private custody",
+          "run": "root=\"$RUNNER_TEMP/hia-generator131-default2350\"\npython3.12 -I -S -B tests/triangle_write_views_generator131_ci_v1/ci_report.py \\\n  --application \"$root/application\" --source-root \"$root/source-stage\" --evidence \"$root/evidence\" \\\n  --run-id \"${{ github.run_id }}\" --run-attempt \"${{ github.run_attempt }}\" \\\n  --head-sha \"${{ github.sha }}\" --pipeline-status \"${{ job.status }}\" \\\n  --output \"$root/evidence/independent-ci-qualification.json\"\n",
+          "if": "always()"
+        },
+        {
+          "name": "Preserve every complete current input, default build, private environment and all original raw evidence",
+          "if": "always()",
+          "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "with": {
+            "name": "hia-generator131-default2350-complete-${{ github.run_id }}-${{ github.run_attempt }}",
+            "path": "${{ runner.temp }}/hia-generator131-default2350\n${{ runner.temp }}/combined-ci/stage-processes\n${{ github.workspace }}/tools\n${{ github.workspace }}/tests\n${{ github.workspace }}/compatibility\n${{ github.workspace }}/validation\n${{ github.workspace }}/.toolchain/hepta\n!${{ github.workspace }}/.toolchain/hepta/.git/**\n${{ github.workspace }}/.github/workflows/hia-generator131-default2350.yml\n",
+            "if-no-files-found": "error",
+            "compression-level": 6,
+            "retention-days": 14,
+            "include-hidden-files": true
+          }
+        }
+      ]
+    }
+  }
+}

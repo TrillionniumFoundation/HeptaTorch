@@ -1,0 +1,3 @@
+# Original Generator131 on common2662
+
+The original24 oracle,11 native,59 ABI and37 dispatch cases,37 sessions and every original numeric, Owner, transport and error predicate remain required. Complete original2019/800/740 qualifier source is regenerated, the exact old complete423-input image16 ABI tool pair is fully rebound, and the actual main application is exclusively common2662/51 units. Real private Torch parent admission uses a real I/S/B child and preserves its exact argv, streams, exit, complete full20 proof and every input; pure uses the unchanged zero-process full20 reader directly. Source-only preflight and numerical execution are separate. Original2350 results are not transferred. Full PyTorch remains HOLD.

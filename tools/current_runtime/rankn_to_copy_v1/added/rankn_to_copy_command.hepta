@@ -1,0 +1,70 @@
+fn rankn_to_copy_command(r:readbuf,o:mutbuf,s:mutbuf,rec:u64,at:u64,floor:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(r:readbuf,o:mutbuf,s:mutbuf,rec:u64,at:u64,floor:u64)
+  eight:u64 = const() {"value":8}
+  version_at:u64 = int.add.wrap(rec,eight)
+  version:u64 = call(r,version_at) {"function":"getr"}
+  one:u64 = const() {"value":1}
+  known:bool = compare.eq(version,one)
+  branch known action(r,o,s,rec,at) format(s,o,at)
+block action(ac_r:readbuf,ac_o:mutbuf,ac_s:mutbuf,ac_rec:u64,ac_at:u64)
+  sixteen:u64 = const() {"value":16}
+  action_at:u64 = int.add.wrap(ac_rec,sixteen)
+  operation:u64 = call(ac_r,action_at) {"function":"getr"}
+  ac_one:u64 = const() {"value":1}
+  copy:bool = compare.eq(operation,ac_one)
+  branch copy options(ac_r,ac_o,ac_s,ac_rec,ac_at) format(ac_s,ac_o,ac_at)
+block options(op_r:readbuf,op_o:mutbuf,op_s:mutbuf,op_rec:u64,op_at:u64)
+  field32:u64 = const() {"value":32}
+  dtype_at:u64 = int.add.wrap(op_rec,field32)
+  dtype:u64 = call(op_r,dtype_at) {"function":"getr"}
+  two:u64 = const() {"value":2}
+  four:u64 = const() {"value":4}
+  six:u64 = const() {"value":6}
+  first_dtypes:bool = compare.le(dtype,two)
+  high_lower:bool = compare.ge(dtype,four)
+  high_upper:bool = compare.le(dtype,six)
+  high_dtypes:bool = bool.and(high_lower,high_upper)
+  supported:bool = bool.or(first_dtypes,high_dtypes)
+  field40:u64 = const() {"value":40}
+  mode_at:u64 = int.add.wrap(op_rec,field40)
+  mode:u64 = call(op_r,mode_at) {"function":"getr"}
+  op_one:u64 = const() {"value":1}
+  mode_valid:bool = compare.le(mode,op_one)
+  options_valid:bool = bool.and(supported,mode_valid)
+  branch options_valid reserved(op_r,op_o,op_s,op_rec,op_at,dtype,mode) format(op_s,op_o,op_at)
+block reserved(re_r:readbuf,re_o:mutbuf,re_s:mutbuf,re_rec:u64,re_at:u64,re_dtype:u64,re_mode:u64)
+  field48:u64 = const() {"value":48}
+  first_at:u64 = int.add.wrap(re_rec,field48)
+  first_reserved:u64 = call(re_r,first_at) {"function":"getr"}
+  field56:u64 = const() {"value":56}
+  last_at:u64 = int.add.wrap(re_rec,field56)
+  last_reserved:u64 = call(re_r,last_at) {"function":"getr"}
+  reserved_bits:u64 = bit.or(first_reserved,last_reserved)
+  re_zero:u64 = const() {"value":0}
+  clear:bool = compare.eq(reserved_bits,re_zero)
+  branch clear lookup(re_r,re_o,re_s,re_rec,re_at,re_dtype,re_mode) format(re_s,re_o,re_at)
+block lookup(lu_r:readbuf,lu_o:mutbuf,lu_s:mutbuf,lu_rec:u64,lu_at:u64,lu_dtype:u64,lu_mode:u64)
+  count_field:u64 = const() {"value":8}
+  startnode:u64 = call(lu_s,count_field) {"function":"getw"}
+  handle_field:u64 = const() {"value":24}
+  handle_at:u64 = int.add.wrap(lu_rec,handle_field)
+  handle:u64 = call(lu_r,handle_at) {"function":"getr"}
+  source:u64 = call(lu_s,handle) {"function":"rankn_lookup"}
+  lu_zero:u64 = const() {"value":0}
+  live:bool = compare.ne(source,lu_zero)
+  branch live execute(lu_o,lu_s,lu_at,lu_dtype,lu_mode,startnode,source) failed(lu_s,lu_o,lu_at)
+block execute(ex_o:mutbuf,ex_s:mutbuf,ex_at:u64,ex_dtype:u64,ex_mode:u64,ex_startnode:u64,ex_source:u64)
+  node:u64 = call(ex_s,ex_source,ex_source,ex_mode,ex_dtype) {"function":"rankn_to_copy_tensor"}
+  result:u64 = call(ex_s,node,ex_startnode) {"function":"rankn_created_result"}
+  ex_zero:u64 = const() {"value":0}
+  end_at:u64 = call(ex_s,ex_o,ex_at,result,ex_zero) {"function":"rankn_to_copy_emit_response"}
+  ret(end_at)
+block format(fo_s:mutbuf,fo_o:mutbuf,fo_at:u64)
+  error:u64 = const() {"value":7}
+  refused:u64 = call(fo_s,error) {"function":"terror"}
+  jump failed(fo_s,fo_o,fo_at)
+block failed(fa_s:mutbuf,fa_o:mutbuf,fa_at:u64)
+  fa_zero:u64 = const() {"value":0}
+  failure_end:u64 = call(fa_s,fa_o,fa_at,fa_zero,fa_zero) {"function":"rankn_to_copy_emit_response"}
+  ret(failure_end)
+end

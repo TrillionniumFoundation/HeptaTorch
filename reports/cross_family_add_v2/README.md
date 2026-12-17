@@ -25,8 +25,10 @@ All original numerical, 17-field gradient snapshot, Owner, release, rollback and
 
 [Checkpoint5](../cross_family_add_v1/checkpoint5/README.md) contains both complete terminal process authorities, every original stdout/stderr byte, the complete small numerical reports and pure replay results. [The machine-readable qualification](qualification.json) binds the exact counts and identities.
 
-## Remaining qualification
+## Independent CI and complete artifact review
 
-[Independent CI run 49600747196](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/49600747196) is queued at this checkpoint. It requires eight complete cold builds across 2191, 2230, 2280 and 2281, two rebuilt image16 linkers, fresh92/fresh88 reference capture, both complete native gates and original raw replay. Source-only adapter validation is recorded separately and does not count as CI execution.
+[Independent CI run 49600747196](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/49600747196) completed successfully at workflow commit 5cfc7cc75e2564895c53dfc6c95276a36c7a9aab. It executed eight complete cold builds across 2191, 2230, 2280 and 2281, two rebuilt image16 linkers, fresh92/fresh88 reference capture, both complete native gates and original raw replay. A separate reader then verified all 33,199 original artifact members, including every regular-file byte and the complete ZIP/TAR digests. [The full readback proof](ci-full-artifact-readback-v1/README.md) preserves the original successful CI records, all earlier transfer failures, the complete member manifests and the executed reader sources.
+
+## Remaining qualification
 
 This gate covers its explicit retained-graph domain. Native allocator-failure qualification, broader autograd domains, integration of a new canonical default image and full PyTorch parity remain open. This batch adds no cases to the separate common2019 original35 ledger. The full contract denominators remain 2,590 declarations, 688 derivatives and 17 subsystems, with no complete contract closed by this finite gate.

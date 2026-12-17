@@ -1,0 +1,49 @@
+{
+  "actual_second_failure_root_cause_confirmed": false,
+  "binder_added_block": "    install = stage[\"actual_pip_install_report\"]\n    install_original = evidence / \"pytorch-install.json\"\n    install_staged = repository / \"build/pytorch-install.json\"\n    original_pin = reader.bind(install_original, {key: install[\"source\"][key]\n                               for key in (\"bytes\", \"sha256\", \"mode\", \"physical\")})\n    staged_pin = reader.bind(install_staged, {key: install[\"staged\"][key]\n                             for key in (\"bytes\", \"sha256\", \"mode\", \"physical\")})\n    need(install[\"source\"] == dict(path=str(install_original), **original_pin,\n                                  physical=reader.physical[str(install_original)])\n         and install[\"staged\"] == dict(path=str(install_staged), **staged_pin,\n                                      physical=reader.physical[str(install_staged)])\n         and install[\"whole_original_bytes_and_mode_preserved\"] is True\n         and original_pin == staged_pin\n         and install_original.read_bytes() == install_staged.read_bytes(),\n         \"same actual pip installation report and physical identities retained before source freezing\")\n    need(stage[\"copied_source_files\"][\"build/pytorch-install.json\"] == staged_pin\n         and source_census[\"files\"][\"repository/build/pytorch-install.json\"] == staged_pin\n         and str(install_staged) in raw_native[\"inputs\"]\n         and all(raw_native[\"inputs\"][str(install_staged)][key] == value\n                 for key, value in staged_pin.items()),\n         \"the unchanged original oracle actually bound the same frozen installation report\")\n    result[\"pytorch_install_report_binding\"] = install\n",
+  "files": {
+    ".github/workflows/hia-generator131-default2350.yml": {
+      "bytes": 18055,
+      "sha256": "cc5ecdbe75c3d3593bded7648edb72ba9d21899bc3519c7da47e79cd652e858a"
+    },
+    "tests/triangle_write_views_generator131_ci_v1/ci_report.py": {
+      "bytes": 22194,
+      "sha256": "e051efc02326d13e97397a8b30d809e54444f099c6df258b54eff24ba2e0149c"
+    },
+    "tests/triangle_write_views_generator131_ci_v1/stage.py": {
+      "bytes": 15190,
+      "sha256": "a152d52576c40ea9330a4c44c4e15239d0ca24ab56fbf14dffa35286ad43d790"
+    }
+  },
+  "native_or_Torch_executed": false,
+  "original_numerical_or_owner_predicates_modified": false,
+  "original_oracle_modified": false,
+  "original_source_full_inverse": true,
+  "stage_edits": [
+    [
+      "def freeze(root):\n",
+      "def physical_identity(path):\n    value = Path(path).lstat()\n    return {key: getattr(value, key) for key in\n            (\"st_dev\", \"st_ino\", \"st_mode\", \"st_nlink\", \"st_size\", \"st_mtime_ns\", \"st_ctime_ns\")}\n\n\ndef verify_install_report(record):\n    values = []\n    for key in (\"source\", \"staged\"):\n        expected = record[key]\n        path = Path(expected[\"path\"])\n        need(physical_identity(path) == expected[\"physical\"]\n             and identity(path) == {field: expected[field] for field in (\"bytes\", \"sha256\", \"mode\")}\n             and physical_identity(path) == expected[\"physical\"],\n             \"the whole installation report and all seven physical fields remain unchanged\")\n        values.append(raw(path))\n    need(values[0] == values[1], \"the same complete installation report remains independently copied\")\n\n\ndef copy_install_report(path, repository, inputs):\n    source = Path(path).resolve(strict=True)\n    source_physical = physical_identity(source)\n    value = inputs.bind(source)\n    document = json.loads(value)\n    need(isinstance(document, dict) and isinstance(document.get(\"install\"), list)\n         and document[\"install\"], \"complete actual pip installation report\")\n    source_pin = identity(source)\n    need(physical_identity(source) == source_physical, \"stable original installation report\")\n    target = repository / \"build/pytorch-install.json\"\n    target.parent.mkdir(parents=True, exist_ok=True)\n    with target.open(\"xb\") as stream:\n        stream.write(value)\n    target.chmod(source_pin[\"mode\"])\n    target_pin = identity(target)\n    need(raw(source) == raw(target) == value and source_pin == target_pin\n         and (source.stat().st_dev, source.stat().st_ino) !=\n             (target.stat().st_dev, target.stat().st_ino),\n         \"complete independently copied original installation report\")\n    result = dict(source=dict(path=str(source), physical=source_physical, **source_pin),\n                  staged=dict(path=str(target), physical=physical_identity(target), **target_pin),\n                  whole_original_bytes_and_mode_preserved=True)\n    verify_install_report(result)\n    return result\n\n\ndef freeze(root):\n"
+    ],
+    [
+      "    report[\"copied_source_files\"] = copy_sources(repository, copied, inputs)\n",
+      "    report[\"copied_source_files\"] = copy_sources(repository, copied, inputs)\n    need(args.sources_only or args.install_report is not None, \"actual same-run pip installation report required\")\n    if args.install_report is not None:\n        report[\"actual_pip_install_report\"] = copy_install_report(args.install_report, copied, inputs)\n        report[\"copied_source_files\"][\"build/pytorch-install.json\"] = identity(copied / \"build/pytorch-install.json\")\n"
+    ],
+    [
+      "    report[\"all_inputs_unchanged\"] = inputs.unchanged()\n",
+      "    report[\"all_inputs_unchanged\"] = inputs.unchanged()\n    if \"actual_pip_install_report\" in report:\n        verify_install_report(report[\"actual_pip_install_report\"])\n"
+    ],
+    [
+      "\"private_prefix\", \"copied_manifest\", \"private_before\")",
+      "\"private_prefix\", \"copied_manifest\", \"private_before\", \"install_report\")"
+    ],
+    [
+      "\"private-prefix\", \"copied-manifest\", \"private-before\"):",
+      "\"private-prefix\", \"copied-manifest\", \"private-before\", \"install-report\"):"
+    ]
+  ],
+  "status": "SOURCE_ONLY_COMPLETE_WHOLE_INSTALL_REPORT_TRANSPORT_AND_ORIGINAL_ORACLE_JOIN",
+  "workflow_edit": {
+    "after": "  --private-before \"$root/evidence/private-environment-before.json\" \\\n  --install-report \"$root/evidence/pytorch-install.json\"\n",
+    "before": "  --private-before \"$root/evidence/private-environment-before.json\"\n"
+  }
+}

@@ -1,0 +1,38 @@
+fn rankn_to_copy_fill(s:mutbuf,source:u64,unused:u64,output:u64,format:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,source:u64,unused:u64,output:u64,format:u64)
+  p:u64 = call(s,source) {"function":"dptr"}
+  field:u64 = const() {"value":8}
+  at:u64 = int.add.wrap(p,field)
+  count:u64 = call(s,at) {"function":"getw"}
+  run:u64 = call(s,source,output) {"function":"rankn_to_copy_run"}
+  zero:u64 = const() {"value":0}
+  source_dtype:u64 = call(s,source) {"function":"tensor_dtype"}
+  target_dtype:u64 = call(s,output) {"function":"tensor_dtype"}
+  half_dtype:u64 = const() {"value":5}
+  from_half:bool = compare.eq(source_dtype,half_dtype)
+  to_single:bool = compare.eq(target_dtype,zero)
+  half_single:bool = bool.and(from_half,to_single)
+  full_run:bool = compare.eq(run,count)
+  unit_count:u64 = const() {"value":1}
+  singleton:bool = compare.eq(count,unit_count)
+  half_contiguous:bool = bool.or(full_run,singleton)
+  half_run:u64 = select(half_contiguous,count,zero)
+  selected_run:u64 = select(half_single,half_run,run)
+  jump loop(s,source,output,count,selected_run,zero)
+block loop(lo_s:mutbuf,lo_source:u64,lo_output:u64,lo_count:u64,lo_run:u64,lo_index:u64)
+  more:bool = compare.lt(lo_index,lo_count)
+  branch more element(lo_s,lo_source,lo_output,lo_count,lo_run,lo_index) done()
+block element(el_s:mutbuf,el_source:u64,el_output:u64,el_count:u64,el_run:u64,el_index:u64)
+  copied:u64 = call(el_s,el_source,el_output,el_index,el_run) {"function":"rankn_to_copy_element"}
+  el_zero:u64 = const() {"value":0}
+  valid:bool = compare.ne(copied,el_zero)
+  one:u64 = const() {"value":1}
+  next:u64 = int.add.wrap(el_index,one)
+  branch valid loop(el_s,el_source,el_output,el_count,el_run,next) failed()
+block done()
+  complete:u64 = const() {"value":1}
+  ret(complete)
+block failed()
+  failure:u64 = const() {"value":0}
+  ret(failure)
+end

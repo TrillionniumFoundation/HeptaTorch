@@ -1,0 +1,106 @@
+{
+  "Python_AST_compile": true,
+  "actual_help_import_exit": 0,
+  "bash_bodies": 4,
+  "edits": [
+    [
+      "second failed Generator1312350",
+      "third failed Generator1312350"
+    ],
+    [
+      "import argparse\n",
+      "import argparse\nimport base64\n"
+    ],
+    [
+      "ORIGINAL_COMMIT = \"9f5a1cf27d05f90f580416ab9e48494408e790e7\"",
+      "ORIGINAL_COMMIT = \"839a9ca9907d1408f54cd138f4d04a0e07be5790\""
+    ],
+    [
+      "DATASETS = {\"generator2350failure2\":{\"run_id\":49769946422,\"job_id\":153325908370,\"artifact_id\":16985923400,\"artifact_name\":\"hia-generator131-default2350-complete-49769946422-1\",\"bytes\":3613863543,\"sha256\":\"63da8a1f2e1b9967b808f466b6d5f7fa955d1d24bccd62073a1227ae5135c9bc\",\"parts\":29}}\n",
+      "DATASETS = {\"generator2350failure3\":{\"run_id\":49777691222,\"job_id\":153352499339,\"artifact_id\":16993319821,\"artifact_name\":\"hia-generator131-default2350-complete-49777691222-1\",\"bytes\":4025877243,\"sha256\":\"bf1c3400b1cf019e5481440eed8cb3a42af4b2d2d7fe867b5521cdee91c54d07\",\"parts\":32}}\n"
+    ],
+    [
+      "def preserve_complete_failure_records(master, output):\n    priority = output / \"priority\"\n    priority.mkdir()\n    rows = []\n    with zipfile.ZipFile(master) as archive:\n        selected = [item for item in archive.infolist()\n                    if \"/evidence/original131/\" in item.filename and not item.is_dir()]\n        need(selected and len(selected) <= 10000 and sum(item.file_size for item in selected) <= 256 << 20,\n             \"bounded complete original131 failure directory\")\n        for item in selected:\n            name = PurePosixPath(item.filename)\n            need(not name.is_absolute() and \"..\" not in name.parts, \"contained original failure member\")\n            raw = archive.read(item)\n            need(len(raw) == item.file_size and zlib.crc32(raw) & 0xffffffff == item.CRC,\n                 \"whole selected original member CRC, size and EOF\")\n            path = priority / name\n            path.parent.mkdir(parents=True, exist_ok=True)\n            path.write_bytes(raw)\n            rows.append(dict(name=item.filename, bytes=len(raw), sha256=hashlib.sha256(raw).hexdigest(),\n                             crc32=\"%08x\" % item.CRC))\n            if item.filename.endswith(\".json\"):\n                try:\n                    document = json.loads(raw)\n                except (ValueError, UnicodeError):\n                    continue\n                if isinstance(document, dict):\n                    failure = {key: document[key] for key in\n                               (\"status\", \"error\", \"traceback\", \"exception\", \"reason\", \"failures\")\n                               if key in document}\n                    if failure:\n                        print(\"ORIGINAL_FAILURE_RECORD=\" + json.dumps(\n                            dict(member=item.filename, fields=failure), sort_keys=True), flush=True)\n    manifest = dict(schema=\"heptatorch.original-ci-priority-failure-records.v1\",\n                    status=\"PASS_COMPLETE_SELECTED_FAILURE_DIRECTORY_FROM_HASH_VERIFIED_ORIGINAL\",\n                    original_artifact=DATASETS[\"generator2350failure2\"], members=rows,\n                    members_count=len(rows), member_bytes=sum(row[\"bytes\"] for row in rows),\n                    all_selected_original_members_read=True, whole_source_zip_sha256_verified=True,\n                    original_failure_unchanged=True, new_native_or_Torch_executed=False)\n    (priority / \"manifest.json\").write_bytes(encoded(manifest))\n    return dict(manifest=identity(priority / \"manifest.json\"), members=len(rows),\n                bytes=sum(row[\"bytes\"] for row in rows))\n",
+      "def preserve_complete_failure_records(master, output):\n    priority = output / \"priority\"\n    priority.mkdir()\n    prefix = \"_temp/hia-generator131-default2350/\"\n    generated = \"source-stage/repository/tests/triangle_write_views_generator131_default_ci_v1/\"\n    critical = {prefix + \"evidence/independent-ci-qualification.json\",\n                prefix + generated + \"complete-source-inverses.json\"}\n    report_parents = {\"evidence\", \"evidence/original131\", \"evidence/independent-pure\",\n                      \"evidence/correct-saved\"}\n    rows = []\n    with zipfile.ZipFile(master) as archive:\n        infos = archive.infolist()\n        need(len({item.filename for item in infos}) == len(infos), \"unique complete original ZIP member names\")\n        selected = []\n        for item in infos:\n            if item.is_dir() or not item.filename.startswith(prefix):\n                continue\n            relative = item.filename[len(prefix):]\n            path = PurePosixPath(relative)\n            if (item.filename in critical or relative.startswith(generated)\n                    or (str(path.parent) in report_parents and path.suffix in (\".json\", \".log\"))):\n                selected.append(item)\n        need(critical <= {item.filename for item in selected}, \"both exact final qualification and whole generated proof retained\")\n        need(selected and len(selected) <= 1000 and sum(item.file_size for item in selected) <= 256 << 20,\n             \"bounded complete original reports and generated producer package\")\n        for item in selected:\n            name = PurePosixPath(item.filename)\n            need(not name.is_absolute() and \"..\" not in name.parts and not item.flag_bits & 1,\n                 \"contained unencrypted complete original member\")\n            raw = archive.read(item)\n            need(len(raw) == item.file_size and zlib.crc32(raw) & 0xffffffff == item.CRC,\n                 \"every selected original member complete CRC, size and EOF\")\n            path = priority / name\n            path.parent.mkdir(parents=True, exist_ok=True)\n            with path.open(\"xb\") as stream:\n                stream.write(raw)\n            row = dict(name=item.filename, bytes=len(raw), sha256=hashlib.sha256(raw).hexdigest(),\n                       crc32=\"%08x\" % item.CRC, compressed_bytes=item.compress_size,\n                       header_offset=item.header_offset, external_attr=item.external_attr)\n            rows.append(row)\n            if item.filename in critical:\n                text = base64.b64encode(raw).decode(\"ascii\")\n                chunks = [text[index:index + 8192] for index in range(0, len(text), 8192)]\n                header = dict(row, chunks=len(chunks), encoding=\"base64\")\n                print(\"COMPLETE_ORIGINAL_PRIORITY_BEGIN=\" + json.dumps(header, sort_keys=True), flush=True)\n                for index, chunk in enumerate(chunks):\n                    print(\"COMPLETE_ORIGINAL_PRIORITY_PART=\" + json.dumps(\n                        dict(name=item.filename, index=index, base64=chunk), sort_keys=True), flush=True)\n                print(\"COMPLETE_ORIGINAL_PRIORITY_END=\" + json.dumps(header, sort_keys=True), flush=True)\n    manifest = dict(schema=\"heptatorch.original-ci-priority-failure-records.v2\",\n                    status=\"PASS_COMPLETE_SELECTED_ORIGINAL_REPORTS_FROM_HASH_VERIFIED_ORIGINAL\",\n                    original_artifact=DATASETS[\"generator2350failure3\"], members=rows,\n                    members_count=len(rows), member_bytes=sum(row[\"bytes\"] for row in rows),\n                    all_selected_original_members_read=True, whole_source_zip_sha256_verified=True,\n                    all_original_raw_files_in_priority=False, full_raw_preservation_stage=\"complete\",\n                    original_failure_unchanged=True, new_native_or_Torch_executed=False)\n    (priority / \"manifest.json\").write_bytes(encoded(manifest))\n    return dict(manifest=identity(priority / \"manifest.json\"), members=len(rows),\n                bytes=sum(row[\"bytes\"] for row in rows))"
+    ],
+    [
+      "    parser.add_argument(\"--dataset\", choices=sorted(DATASETS), required=True)\n",
+      "    parser.add_argument(\"--dataset\", choices=sorted(DATASETS), required=True)\n    parser.add_argument(\"--stage\", choices=(\"priority\", \"complete\"), required=True)\n"
+    ],
+    [
+      "    output.mkdir(parents=True, exist_ok=False)\n",
+      "    output.mkdir(parents=True, exist_ok=args.stage == \"complete\")\n"
+    ],
+    [
+      "    records.mkdir()\n    parts.mkdir()\n",
+      "    records.mkdir(exist_ok=args.stage == \"complete\")\n    parts.mkdir(exist_ok=args.stage == \"complete\")\n"
+    ],
+    [
+      "    for path in source_files:\n        shutil.copyfile(path, records / path.name)\n",
+      "    for path in source_files:\n        saved = records / path.name\n        if saved.exists():\n            need(saved.read_bytes() == path.read_bytes(), \"complete preservation sources unchanged across stages\")\n        else:\n            shutil.copyfile(path, saved)\n"
+    ],
+    [
+      "schema=\"heptatorch.generator2350.second-ci-failure-preservation.v1\"",
+      "schema=\"heptatorch.generator2350.third-ci-failure-preservation.v1\""
+    ],
+    [
+      "        dataset=args.dataset, expected_original=target, source_commit=ORIGINAL_COMMIT,\n",
+      "        dataset=args.dataset, stage=args.stage, expected_original=target, source_commit=ORIGINAL_COMMIT,\n"
+    ],
+    [
+      "(records / \"original-run.json\").write_bytes(raw)",
+      "(records / (\"original-run-\" + args.stage + \".json\")).write_bytes(raw)"
+    ],
+    [
+      "(records / \"original-artifact.json\").write_bytes(raw)",
+      "(records / (\"original-artifact-\" + args.stage + \".json\")).write_bytes(raw)"
+    ],
+    [
+      "(records / \"original-jobs.json\").write_bytes(raw)",
+      "(records / (\"original-jobs-\" + args.stage + \".json\")).write_bytes(raw)"
+    ],
+    [
+      "        report[\"original_download\"] = download_artifact(target[\"artifact_id\"], master, target, token)\n        report[\"complete_priority_failure_records\"] = preserve_complete_failure_records(master, output)\n",
+      "        if args.stage == \"priority\":\n            report[\"original_download\"] = download_artifact(target[\"artifact_id\"], master, target, token)\n            report[\"complete_priority_failure_records\"] = preserve_complete_failure_records(master, output)\n            need(all(identity(Path(path)) == pin for path, pin in source_pins.items()),\n                 \"unchanged complete priority preservation producers\")\n            report.update(status=\"PASS_COMPLETE_PRIORITY_REPORTS_AND_ORIGINAL_ARCHIVE_SHA\",\n                          complete_original_archive_sha256_verified=True, every_original_member_read=False)\n            print(json.dumps({key: report.get(key) for key in (\"status\", \"dataset\", \"stage\")}, sort_keys=True), flush=True)\n            code = 0\n            return code\n        prior = json.loads((records / \"priority-report.json\").read_bytes())\n        need(prior[\"status\"] == \"PASS_COMPLETE_PRIORITY_REPORTS_AND_ORIGINAL_ARCHIVE_SHA\"\n             and prior[\"source_inputs\"] == source_pins and prior[\"expected_original\"] == target,\n             \"complete prior original download and identical stage producers\")\n        report[\"original_download\"] = identity(master)\n        need(report[\"original_download\"] == {key: target[key] for key in (\"bytes\", \"sha256\")},\n             \"full original ZIP read again before complete-member preservation\")\n        priority_manifest = output / \"priority\" / \"manifest.json\"\n        need(identity(priority_manifest) == prior[\"complete_priority_failure_records\"][\"manifest\"],\n             \"unchanged complete priority manifest\")\n        selected = json.loads(priority_manifest.read_bytes())\n        for item in selected[\"members\"]:\n            need(identity(output / \"priority\" / item[\"name\"]) == {key: item[key] for key in (\"bytes\", \"sha256\")},\n                 \"every complete selected original report unchanged across stages\")\n        report[\"complete_priority_failure_records\"] = prior[\"complete_priority_failure_records\"]\n"
+    ],
+    [
+      "        (records / \"report.json\").write_bytes(encoded(report))\n",
+      "        (records / (args.stage + \"-report.json\")).write_bytes(encoded(report))\n"
+    ]
+  ],
+  "entire_original_download_and_API_and_SHA_functions_unchanged": true,
+  "every_original_member_read_function_unchanged": true,
+  "expected_original": {
+    "artifact_id": 16993319821,
+    "artifact_name": "hia-generator131-default2350-complete-49777691222-1",
+    "bytes": 4025877243,
+    "job_id": 153352499339,
+    "parts": 32,
+    "run_id": 49777691222,
+    "sha256": "bf1c3400b1cf019e5481440eed8cb3a42af4b2d2d7fe867b5521cdee91c54d07"
+  },
+  "inline_python": 1,
+  "native_or_Torch_executed": false,
+  "official_source_artifact_executed": false,
+  "parent_git_blob": "05bc92b5d498aa502cf0baa87df215dd12d83f65",
+  "parts": 32,
+  "schema": "heptatorch.generator2350.third-failure-preserver.source-inverse.v1",
+  "source": {
+    "bytes": 18103,
+    "sha256": "9ad6cc1b02c0e0b6bf42d1bb7f7c0409f5e03a325b34de73905108323fcbee21"
+  },
+  "status": "PASS_COMPLETE_SOURCE_INVERSE_AND_THIRD_PRESERVER_PREFLIGHT",
+  "steps": 39,
+  "synthetic_selection_and_complete_ledger": {
+    "all_original_members_read": 6,
+    "all_selected_bytes_exact": true,
+    "excluded_nested_raw_still_in_complete_ledger": true,
+    "official_artifact_downloaded": false,
+    "selected_members": 4
+  },
+  "whole_parent_source_inverse": true,
+  "workflow": {
+    "bytes": 20822,
+    "sha256": "8cfed370c3380c6b3f0d07c719dfb0ce269aac4763fb1a2c8b282ecb9897fb04"
+  }
+}

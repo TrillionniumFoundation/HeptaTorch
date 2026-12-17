@@ -1,0 +1,105 @@
+{
+  "name": "Restore complete fixed Torch215 reference and run original eleven predicates",
+  "on": {
+    "workflow_dispatch": {},
+    "push": {
+      "branches": [
+        "main"
+      ],
+      "paths": [
+        "tests/fixed_torch_ci_v2/**",
+        ".github/workflows/hia-fixed-torch-reference-ci-v2.yml"
+      ]
+    }
+  },
+  "permissions": {
+    "contents": "read",
+    "actions": "read"
+  },
+  "jobs": {
+    "complete-fixed-reference": {
+      "runs-on": "ubuntu-24.04",
+      "timeout-minutes": 90,
+      "env": {
+        "GH_TOKEN": "${{ github.token }}"
+      },
+      "steps": [
+        {
+          "name": "Set new physical reference paths",
+          "shell": "bash",
+          "run": "set -euo pipefail\ntest -n \"$RUNNER_TEMP\"\nbase=\"$RUNNER_TEMP/heptatorch-fixed-torch-ci-v2\"\nmkdir -p \"$base\"\nprintf 'REF_BASE=%s\\nREF_ENV=%s/environment\\nREF_OBS=%s/observation\\nREF_PACKET=%s/complete-packet\\n' \"$base\" \"$base\" \"$base\" \"$base\" >> \"$GITHUB_ENV\"\n"
+        },
+        {
+          "name": "Check out complete fixed producers and unchanged original oracle",
+          "uses": "actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803",
+          "with": {
+            "persist-credentials": false,
+            "fetch-depth": 1,
+            "sparse-checkout-cone-mode": false,
+            "sparse-checkout": "tests/fixed_torch_ci_v2/\ntests/pytorch_oracle.py\ncompatibility/pytorch-oracle-lock.json\ncompatibility/upstream-lock.json\n.github/workflows/hia-fixed-torch-reference-ci-v2.yml"
+          }
+        },
+        {
+          "name": "Check every full producer and workflow script",
+          "shell": "bash",
+          "run": "set -euo pipefail\npython3 -I -S -B - <<'PY'\nimport ast,hashlib,importlib.util,json,os,subprocess\nfrom pathlib import Path\nroot=Path('tests/fixed_torch_ci_v2').resolve()\nspec=importlib.util.spec_from_file_location('actual_ci_source_preflight_common',root/'common.py');common=importlib.util.module_from_spec(spec);spec.loader.exec_module(common)\nrows=common.source_manifest(root,'39455c849a15f0243d0eb57e243aca076d751ef2ca80544c73a4fc3328827c46')\nfor path in sorted(root.glob('*.py')):\n raw=path.read_bytes();ast.parse(raw);compile(raw,str(path),'exec',dont_inherit=True,optimize=0)\npins=common.load_pins(root)\nfor name,pin in pins['reference_sources'].items():common.read(Path(name),common.simple(pin))\nworkflow=Path('.github/workflows/hia-fixed-torch-reference-ci-v2.yml');value=json.loads(workflow.read_bytes())\nfor job in value['jobs'].values():\n for step in job['steps']:\n  if 'run' in step:subprocess.run(['bash','-n'],input=step['run'].encode(),check=True)\ncommon.unchanged(rows)\ncommon.save(Path(os.environ['REF_BASE'])/'complete-source-preflight.json',dict(status='PASS_ALL_COMPLETE_PYTHON_AND_WORKFLOW_BASH',inputs=rows,workflow=common.identity(workflow),native_executed=False,Torch_executed=False))\nprint('PASS_ALL_COMPLETE_SOURCE_AND_WORKFLOW_PREFLIGHT')\nPY\n"
+        },
+        {
+          "name": "Restore every original private file from fixed official archives",
+          "shell": "bash",
+          "run": "set -euo pipefail\npython3 -I -S -B tests/fixed_torch_ci_v2/restore.py --repository \"$GITHUB_WORKSPACE\" --output \"$REF_ENV\" --source-manifest-sha256 39455c849a15f0243d0eb57e243aca076d751ef2ca80544c73a4fc3328827c46\n"
+        },
+        {
+          "name": "Preserve complete restoration records immediately",
+          "if": "${{ always() }}",
+          "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "with": {
+            "name": "fixed-torch215-restoration-records-${{ github.run_id }}-${{ github.run_attempt }}",
+            "path": "${{ env.REF_BASE }}/complete-source-preflight.json\n${{ env.REF_ENV }}/*.json\n${{ env.REF_ENV }}/official-metadata\n${{ env.REF_ENV }}/official-extracted/original-49777691222-complete-preservation-records",
+            "if-no-files-found": "error",
+            "compression-level": 6,
+            "retention-days": 14,
+            "include-hidden-files": true
+          }
+        },
+        {
+          "name": "Run real original eleven predicates with full custody before and after",
+          "shell": "bash",
+          "run": "set -euo pipefail\nenv_sha=$(python3 -I -S -B - <<'PY'\nimport hashlib,os\nfrom pathlib import Path\nprint(hashlib.sha256((Path(os.environ['REF_ENV'])/'environment.json').read_bytes()).hexdigest())\nPY\n)\npython3 -I -S -B tests/fixed_torch_ci_v2/run.py --environment \"$REF_ENV/environment.json\" --environment-sha256 \"$env_sha\" --output \"$REF_OBS\"\n"
+        },
+        {
+          "name": "Preserve full actual process streams and both complete custody proofs",
+          "if": "${{ always() }}",
+          "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "with": {
+            "name": "fixed-torch215-actual-oracle-${{ github.run_id }}-${{ github.run_attempt }}",
+            "path": "${{ env.REF_BASE }}/complete-source-preflight.json\n${{ env.REF_OBS }}",
+            "if-no-files-found": "error",
+            "compression-level": 6,
+            "retention-days": 14,
+            "include-hidden-files": true
+          }
+        },
+        {
+          "name": "Freeze every physical original into complete 32MiB parts",
+          "if": "${{ always() }}",
+          "shell": "bash",
+          "run": "set -euo pipefail\npython3 -I -S -B tests/fixed_torch_ci_v2/freeze.py --environment \"$REF_ENV\" --observation \"$REF_OBS\" --output \"$REF_PACKET\"\n"
+        },
+        {
+          "name": "Preserve all original bytes modes sources and any failures",
+          "if": "${{ always() }}",
+          "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "with": {
+            "name": "fixed-torch215-complete-reference-${{ github.run_id }}-${{ github.run_attempt }}",
+            "path": "${{ env.REF_PACKET }}",
+            "if-no-files-found": "error",
+            "compression-level": 0,
+            "retention-days": 14,
+            "include-hidden-files": true
+          }
+        }
+      ]
+    }
+  }
+}

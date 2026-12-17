@@ -1,0 +1,45 @@
+{
+  "original": {
+    "bytes": 20880,
+    "sha256": "ed6b9f4eb4262beb0155b99116de59f79730c678f83ed363a1f719dffa55ef5d"
+  },
+  "derived": {
+    "bytes": 20866,
+    "sha256": "91eaa3d1719ae650d926d6266b8acf4d3dbf339146403396cff129a2bf39127b"
+  },
+  "changes": [
+    {
+      "before": "import argparse,base64,gzip,hashlib,json,stat,sys,zlib",
+      "after": "import argparse,base64,gzip,hashlib,json,lzma,stat,sys,zlib",
+      "count": 1
+    },
+    {
+      "before": "compressed=gzip.compress(decoded,compresslevel=9,mtime=0);transport=base64.b64encode(compressed)+b'\\n'",
+      "after": "compressed=lzma.compress(decoded,format=lzma.FORMAT_XZ,preset=9);transport=base64.b64encode(compressed)+b'\\n'",
+      "count": 1
+    },
+    {
+      "before": "need(gzip.decompress(base64.b64decode(transport[:-1],validate=True))==decoded,'complete lossless primary-original transport')",
+      "after": "need(lzma.decompress(base64.b64decode(transport[:-1],validate=True))==decoded,'complete lossless primary-original transport')",
+      "count": 1
+    },
+    {
+      "before": "(output/'complete-originals.json.gz.base64').write_bytes(transport)",
+      "after": "(output/'complete-originals.json.xz.base64').write_bytes(transport)",
+      "count": 1
+    },
+    {
+      "before": "decoder=zlib.decompressobj(31);decoded=decoder.decompress(compressed,index['decoded']['bytes']+1)",
+      "after": "decoder=lzma.LZMADecompressor(format=lzma.FORMAT_XZ);decoded=decoder.decompress(compressed,max_length=index['decoded']['bytes']+1)",
+      "count": 1
+    },
+    {
+      "before": "need(identity(decoded)==index['decoded'] and decoder.eof and not decoder.unused_data and not decoder.unconsumed_tail and decoder.flush()==b'',\n         'whole gzip CRC/EOF and exact decoded identity')",
+      "after": "need(identity(decoded)==index['decoded'] and decoder.eof and not decoder.unused_data,\n         'whole XZ CRC/EOF and exact decoded identity')",
+      "count": 1
+    }
+  ],
+  "complete_inverse": true,
+  "all_original_report_predicates_unchanged": true,
+  "only_lossless_transport_encoding_changed": true
+}

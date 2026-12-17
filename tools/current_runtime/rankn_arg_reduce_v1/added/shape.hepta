@@ -1,0 +1,32 @@
+fn rankn_arg_reduce_shape(b0_s:mutbuf,b0_source:u64,b0_mode:u64,b0_axis:u64,b0_keep:u64,b0_output:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(b0_s:mutbuf,b0_source:u64,b0_mode:u64,b0_axis:u64,b0_keep:u64,b0_output:u64)
+  b0_one:u64 = const() {"value":1}
+  b0_dimension:bool = compare.eq(b0_mode,b0_one)
+  branch b0_dimension selected(b0_s,b0_source,b0_axis,b0_keep,b0_output) flattened(b0_s,b0_source,b0_keep,b0_output)
+block selected(b1_ds:mutbuf,b1_dn:u64,b1_da:u64,b1_dk:u64,b1_do:u64)
+  b1_rank:u64 = call(b1_ds,b1_dn,b1_da,b1_dk,b1_do) {"function":"rankn_i64_dim_shape"}
+  ret(b1_rank)
+block flattened(b2_fs:mutbuf,b2_fsrc:u64,b2_fk:u64,b2_fo:u64)
+  b2_p:u64 = call(b2_fs,b2_fsrc) {"function":"dptr"}
+  b2_rank:u64 = call(b2_fs,b2_p) {"function":"getw"}
+  b2_zero:u64 = const() {"value":0}
+  b2_one:u64 = const() {"value":1}
+  b2_retain:bool = compare.eq(b2_fk,b2_one)
+  b2_count:u64 = select(b2_retain,b2_rank,b2_zero)
+  jump loop(b2_fs,b2_fo,b2_count,b2_zero)
+block loop(b3_ls:mutbuf,b3_lo:u64,b3_lc:u64,b3_li:u64)
+  b3_more:bool = compare.lt(b3_li,b3_lc)
+  branch b3_more write(b3_ls,b3_lo,b3_lc,b3_li) done(b3_lc)
+block write(b4_ws:mutbuf,b4_wo:u64,b4_wc:u64,b4_wi:u64)
+  b4_width:u64 = const() {"value":8}
+  b4_delta:u64 = int.mul.wrap(b4_wi,b4_width)
+  b4_address:u64 = int.add.wrap(b4_wo,b4_delta)
+  b4_one:u64 = const() {"value":1}
+  b4_stored:u64 = call(b4_ws,b4_address,b4_one) {"function":"putw"}
+  b4_next:u64 = int.add.wrap(b4_wi,b4_one)
+  jump loop(b4_ws,b4_wo,b4_wc,b4_next)
+block done(b5_rank:u64)
+  b5_one:u64 = const() {"value":1}
+  b5_encoded:u64 = int.add.wrap(b5_rank,b5_one)
+  ret(b5_encoded)
+end

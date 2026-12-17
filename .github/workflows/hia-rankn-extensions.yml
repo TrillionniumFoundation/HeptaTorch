@@ -1,0 +1,195 @@
+name: HIA rank-N extensions with explicit compatible profile
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/hia-rankn-extensions.yml
+      - tools/ci/rankn_extensions_compatible_v1.py
+      - tools/current_runtime/rankn_extensions_v1/**
+      - tools/current_runtime/rankn_rounding_v1/**
+      - tools/current_runtime/rankn_join_promotion_v1/**
+      - tools/current_runtime/f64_rounding_nan_v1/**
+      - tools/current_runtime/f64_trunc_profile_v1/**
+      - tests/rankn_rounding_v1/**
+      - tests/rankn_join_promotion_v1/**
+      - tests/f64_rounding_nan_v1/**
+      - tests/f64_trunc_profile_v1/**
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hia-rankn-extensions-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  native-differentials:
+    name: ${{ matrix.base }} compatible profile and actual Torch
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        base: [common2019, chain2414]
+    env:
+      ATEN_CPU_CAPABILITY: avx2
+      MKL_CBWR: COMPATIBLE
+      OMP_NUM_THREADS: "1"
+      MKL_NUM_THREADS: "1"
+      OPENBLAS_NUM_THREADS: "1"
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Check out HIA sources and fixed manifests
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/*/
+            /tools/
+            /tests/
+            /compatibility/
+            /validation/native-modules.json
+            /validation/native-owned-modules.json
+            /validation/native-owned-sessions.json
+            /validation/native-stack-budget.json
+            /validation/owned-module-package.sha256
+            /validation/owned-session-package.sha256
+            /validation/stack-budget-package.sha256
+            !*.tar
+            !*.tar.gz
+            !*.tar.xz
+            !*.tgz
+            !*.zip
+            !*.whl
+            !*.bin
+            !*.o
+            !*.so
+      - name: Check out the pinned HIA compiler source
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: f33d8da316de8fdf27b504371f1a5310997ff548
+          path: .toolchain/hepta
+          persist-credentials: false
+          fetch-depth: 1
+          sparse-checkout: |
+            hepta
+            tools
+            examples/hia_bootstrap
+            docs
+      - name: Rebuild the pinned native compiler and linkers
+        run: |
+          python3.12 -I -S -B tools/current_runtime/rankn_toolchain/bootstrap.py \
+            --upstream "$GITHUB_WORKSPACE/.toolchain/hepta" \
+            --output "$RUNNER_TEMP/hia-extensions/toolchain"
+          python3.12 -I -S -B tools/current_runtime/linker_input32_v1/build.py \
+            --upstream "$GITHUB_WORKSPACE/.toolchain/hepta" \
+            --stack-build "$RUNNER_TEMP/hia-extensions/toolchain/hepta-stack-budget" \
+            --output "$RUNNER_TEMP/hia-extensions/linker32"
+      - name: Rebuild the image16 linker for the larger runtime
+        if: matrix.base == 'chain2414'
+        run: |
+          python3.12 -I -S -B tools/current_runtime/linker_image16_v1/build.py \
+            --upstream "$GITHUB_WORKSPACE/.toolchain/hepta" \
+            --stack-build "$RUNNER_TEMP/hia-extensions/toolchain/hepta-stack-budget" \
+            --output "$RUNNER_TEMP/hia-extensions/linker16"
+      - name: Preserve the original complete base and quiet extension cold build
+        env:
+          HIA_BASE: ${{ matrix.base }}
+        run: |
+          args=(--base "$HIA_BASE" --timeout 3600
+            --compiler "$RUNNER_TEMP/hia-extensions/toolchain/hepta-stack-budget/native/stack-module-compiler"
+            --linker "$RUNNER_TEMP/hia-extensions/linker32/generator-session-linker32"
+            --output "$RUNNER_TEMP/hia-extensions/application")
+          if [[ "$HIA_BASE" == chain2414 ]]; then
+            args+=(--linker-image16 "$RUNNER_TEMP/hia-extensions/linker16/generator-session-linker-image16"
+              --legacy-f64-rounding)
+          fi
+          python3.12 -I -S -B tools/current_runtime/rankn_extensions_v1/build.py "${args[@]}"
+      - name: Compose the explicit profile last and freshly compile every unit
+        env:
+          HIA_BASE: ${{ matrix.base }}
+        run: |
+          selected_linker="$RUNNER_TEMP/hia-extensions/linker32/generator-session-linker32"
+          if [[ "$HIA_BASE" == chain2414 ]]; then
+            selected_linker="$RUNNER_TEMP/hia-extensions/linker16/generator-session-linker-image16"
+          fi
+          python3.12 -I -S -B tools/ci/rankn_extensions_compatible_v1.py build \
+            --base "$HIA_BASE" \
+            --parent-build "$RUNNER_TEMP/hia-extensions/application/build.json" \
+            --compiler "$RUNNER_TEMP/hia-extensions/toolchain/hepta-stack-budget/native/stack-module-compiler" \
+            --linker "$selected_linker" \
+            --timeout 3600 \
+            --output "$RUNNER_TEMP/hia-extensions/compatible"
+      - name: Install the exact Torch reference wheel
+        run: |
+          python3.12 -m venv "$RUNNER_TEMP/hia-extensions/oracle"
+          python3.12 - <<'PY' > "$RUNNER_TEMP/hia-extensions/torch-requirement.txt"
+          import json
+          with open("compatibility/pytorch-oracle-lock.json") as stream:
+              wheel = json.load(stream)["oracle"]["wheel"]
+          print(wheel["url"] + "#sha256=" + wheel["sha256"])
+          PY
+          "$RUNNER_TEMP/hia-extensions/oracle/bin/python" -m pip install \
+            --report "$RUNNER_TEMP/hia-extensions/oracle-install.json" \
+            -r "$RUNNER_TEMP/hia-extensions/torch-requirement.txt" \
+            -r compatibility/pytorch-reference-requirements.txt
+      - name: Collect all three fresh actual Torch references under the explicit profile
+        run: |
+          for suite in rounding legacy join; do
+            python3.12 -I -S -B tests/f64_trunc_profile_v1/collect_reference.py \
+              --python "$RUNNER_TEMP/hia-extensions/oracle/bin/python" \
+              --suite "$suite" \
+              --profile compatible-preserve \
+              --output "$RUNNER_TEMP/hia-extensions/compatible-references/$suite"
+          done
+      - name: Execute all three full unchanged suites on the same compatible image
+        run: |
+          parent_sha=$(sha256sum "$RUNNER_TEMP/hia-extensions/application/aggregate.hepta" | cut -d ' ' -f 1)
+          source_sha=$(sha256sum "$RUNNER_TEMP/hia-extensions/compatible/composed/aggregate.hepta" | cut -d ' ' -f 1)
+          for suite in rounding legacy join; do
+            python3.12 -I -S -B tests/f64_trunc_profile_v1/run.py \
+              --suite "$suite" \
+              --profile compatible-preserve \
+              --binary "$RUNNER_TEMP/hia-extensions/compatible/native/heptatorch" \
+              --build-report "$RUNNER_TEMP/hia-extensions/compatible/native/build.json" \
+              --expected-source-sha256 "$source_sha" \
+              --expected-parent-sha256 "$parent_sha" \
+              --reference "$RUNNER_TEMP/hia-extensions/compatible-references/$suite" \
+              --output "$RUNNER_TEMP/hia-extensions/compatible-results/$suite"
+          done
+      - name: Prove the three full suites share one exact profile source and executable
+        env:
+          HIA_BASE: ${{ matrix.base }}
+        run: |
+          python3.12 -I -S -B tools/ci/rankn_extensions_compatible_v1.py check \
+            --base "$HIA_BASE" \
+            --parent-build "$RUNNER_TEMP/hia-extensions/application/build.json" \
+            --profile-admission "$RUNNER_TEMP/hia-extensions/compatible/composed/source-admission.json" \
+            --native-build "$RUNNER_TEMP/hia-extensions/compatible/native/build.json" \
+            --rounding "$RUNNER_TEMP/hia-extensions/compatible-results/rounding/report.json" \
+            --legacy "$RUNNER_TEMP/hia-extensions/compatible-results/legacy/report.json" \
+            --join "$RUNNER_TEMP/hia-extensions/compatible-results/join/report.json" \
+            --rounding-reference "$RUNNER_TEMP/hia-extensions/compatible-references/rounding" \
+            --legacy-reference "$RUNNER_TEMP/hia-extensions/compatible-references/legacy" \
+            --join-reference "$RUNNER_TEMP/hia-extensions/compatible-references/join" \
+            --output "$RUNNER_TEMP/hia-extensions/same-image-compatible.json"
+      - name: Preserve complete build streams and differential observations
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: hia-extensions-compatible-${{ matrix.base }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/hia-extensions
+            !${{ runner.temp }}/hia-extensions/oracle
+          if-no-files-found: error
+          include-hidden-files: true
+          compression-level: 6
+          retention-days: 14

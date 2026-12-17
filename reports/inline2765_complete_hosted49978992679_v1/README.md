@@ -1,0 +1,9 @@
+# Complete hosted 2765 verification
+
+GitHub run [49978992679](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/49978992679), commit `45a326d8312a9ac2f11af3cd92d3f1b6caa7a362`, completed successfully. The actual pipeline executed all nineteen original common2757 stages and all eleven inline2765 stages. The complete original GCD, MIN40, F64, normal4, F32, retained48 and fresh inline60 gates remain present. The three upstream MIN40 SIGFPE outcomes are boundary-policy observations, not numerical parity.
+
+The 2765 image is `723fed5a9e2832d1fc6497b0d51dd205a212c0b5964d1f483e8e243663f104f0`, from source `500767f842d772ca4e4870e3ad63983d6c3a0ebba3259ab8abcb204df8fcee44`. Its 53 objects and 54 compiler/linker processes were built in this run. These outcomes do not qualify another native image or the full PyTorch rewrite.
+
+Root independently downloaded all eight official complete-evidence ZIPs and the original summary and transport ZIPs. It read the ordered 762,422,742-byte PAX/gzip archive through final CRC and EOF, verifying all 31,714 entries, 28,483 files and 2,558,410,957 original bytes, modes and links against the complete original inventory. The original archive SHA256 is `bcdb03849355e27fe539681fdb116a83aab64dfa0aeb5ca474a77c0aab0be233`. Original GitHub checkout bytes were excluded by the original packager and remain pinned by the exact Git commit; that exclusion is recorded without alteration.
+
+`library-checkpoint.json` records the nine successful Library creates and whole-file readbacks for the eight exact part ZIPs and complete readback/metadata bundle. Each part retains its original complete inventory, verification and split manifest. `verify-complete-originals.py` reads every original member without expanding the 2.56 GB tree onto disk. The exact original job log, coordinator reports and official job/artifact metadata are preserved alongside the independent readback.

@@ -1,0 +1,11 @@
+# Complete exact native8 and fixedTorch8 join
+
+This new pure reader joins the already-executed common2662 v6 native8 and independent complete raw/Owner replay with the real reference8 collector on the uniquely restored fixedTorch2.15.0+cpu environment. It executes no native process and imports no Torch. Its earliest audit rejects process creation and Torch before importing supporting modules.
+
+The reader rebinds the whole26-source native producer, all literal v5 inverses, the entire207-file fixed source/ELF capsule, both actual original controller commands/terminals/complete streams, and every physical original native input named by the actual independent pure replay. It does not claim to reexecute that earlier Owner replay inside this join; the whole actual earlier replay and all unchanged inputs are expressly bound.
+
+The complete unchanged reference8 reader then checks all original11 provenance predicates, true reference PID/argv/flags, complete before/after17467 installation and12567 wheel custody, every actual numerical blob, all input source bytes and real source/result lifetimes. The mathematical expected outputs come exclusively from those actual fixedTorch records.
+
+All60 canonical lifecycle Tensor observations are compared: complete logical and four-byte Storage data; dtype/device/rank/shape/strides/offset/numel/history/leaf/grad metadata; every Version value; and one-to-one Tensor/Storage/base identity relationships. Cross-process numeric addresses are not equated. Native Version tokens are direct observed values, while Torch Version sharing stays explicitly an inference from real mutation observations. Native source-first and final-release Owner results are joined to actual Torch weak-reference lifetimes. The separate native initial-source rows are checked too, and the FE path still declares no intermediate Owner observation.
+
+The result retains the original47 and239 denominators. Native global RNG was not separately captured in this finite gate, so this join makes no native RNG-equivalence claim. It also makes no full heap, fresh20-layer build, fullPyTorch, default or registry claim. Final original47 and ordered239 integration remains a later explicit gate.

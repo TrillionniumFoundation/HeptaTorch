@@ -1,0 +1,11 @@
+# Exact2350 Half47 successor contract
+
+This package records a new, explicit contract for the 2350-function HIA image. The original Half47 refusal result remains OPEN: ten requests that the earlier interface rejected now have implemented behavior. The old result and its predicates are retained.
+
+The executed population is 26 numeric groups, 16 boundary cases, one complete entry group, and four allocation controls. The entry group contains 141 retained refusals, 88 retained arithmetic requests, and ten explicit successors: two sqrt, four no-autograd views, two detach, and two data-alias requests. Four additional alias/version probes and ten fresh actual PyTorch observations bind the new behavior. The original 2,885 arithmetic reference cases, complete Owner predicates, error rollback checks, and allocation predicates remain in scope.
+
+`qualification-local.json` in `reports/triangle_write_views_half47_successors_v1` is the complete original supervised report. Native execution and the separate pure reader both exited 0 with empty stderr, both EOFs, and no forced cleanup. The pure reader read 1,099 complete files containing 72,532,177 bytes. The extra family-zero prerequisite reads every one of 2,025 entry request/response frames and all 245 complete Owner blobs, including three original malformed envelopes; it does not infer missing intermediate Owner snapshots.
+
+The selected aggregate source SHA256 is `2b48bb6dfd8b71a9f0bb8eea3e2b19c95aed34873c42d9a8db4618193688cf2a`; the selected ELF SHA256 is `f9e3001839932a2938efe893b2e62e23e7bfc0fcaa99dc8d042f2a80fc26896e`. This run uses `provided_exact_2330`. It does not qualify the default parent rebuild, replace the original 151-refusal gate with PASS, or complete the PyTorch rewrite.
+
+Run `run.py --help` for the explicit repository, immutable original readers, paired build, actual reference directories, and fresh output arguments. `entry.py` reconstructs the complete original predicates with counted, invertible source edits. `read.py` rereads all recorded numerical, Owner, transport, and resource evidence. `family_scope.py` supplies the additional source-routing and captured-frame prerequisite. The unchanged ten-case source dependency is retained under `tests/common2019_half47_successors_v2`.

@@ -1,0 +1,9 @@
+# Numeric485 current dispatch successor
+
+The complete original execution is retained as OPEN because its packet-control contract assumes opcode125 is unimplemented. The actual2350 HIA image implements125 as `conv_bias_forward`; the preserved original response for a source-only request is status1 with no records. This separate contract keeps all485 original numerical comparisons, all full Owner predicates, all FE/allocation controls, every literal recipe and the actual PyTorch oracle unchanged.
+
+The successor has57 packet controls. It requires status4 for the unknown u64 opcode18446744073709551615, and additionally requires status1 for the implemented125 route with a missing weight handle. All remaining reserved-word, invalid-handle, prefix-rollback, stale-source and reclamation checks remain intact. Both controls require the existing complete Owner rollback predicate. The original125-unknown status4 expectation is not relabelled PASS.
+
+`contract-edits.json` declares every source edit and both complete identities. `derive.py` proves the whole byte-for-byte inverse and restricts changed complete functions. Native and pure entrypoints execute the same declared successor. The coordinator requires the frozen original OPEN report, rechecks both complete2350 builds, acquires the original private PyTorch lock, executes every case with a fresh actual oracle, and separately rereads every raw frame, captured Owner, mapping and resource record. No Python implementation supplies numerical expected values.
+
+Invoke `run.py` with `--repository`, `--build-repository`, `--build-report`, `--private-prefix`, `--copied-manifest`, `--original-open-report` and a fresh `--output`. Exact2350 uses the provided2330-parent profile. This source package alone is not an execution PASS, default-build promotion, a complete dispatch specification or full PyTorch qualification.

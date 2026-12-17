@@ -1,0 +1,86 @@
+import base64,hashlib,importlib.util,json,shutil,subprocess,sys,time
+from pathlib import Path
+ROOT=Path('/data/heptatorch-26f138-unified-sqrt-l9-2662-candidate01')
+REPO=Path('/data/heptatorch-26f138-original35-remaining-source-v1/repository')
+TARGET=ROOT/'source/tests/unified_sqrt_l9_half47_v1';OUT=ROOT/'half47-source-preflight-v1'
+HISTORY=Path('/data/heptatorch-26f138-half47-original-inputs-v1')
+PREFIX='tests/unified_sqrt_l9_half47_v1';REPORT='reports/unified_sqrt_l9_2662_v1/half47-source-v1'
+def pin(raw):return dict(bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest())
+def js(value):return (json.dumps(value,sort_keys=True,indent=2)+'\n').encode()
+def save(path,raw):
+ with path.open('xb') as f:f.write(raw)
+def load(path,name):
+ spec=importlib.util.spec_from_file_location(name,path);value=importlib.util.module_from_spec(spec)
+ sys.modules[name]=value;spec.loader.exec_module(value);return value
+payload=json.load(sys.stdin);assert len(payload['files'])==10
+TARGET.mkdir(parents=True,exist_ok=False);OUT.mkdir();(OUT/'derivations').mkdir();HISTORY.mkdir()
+for name,row in payload['files'].items():
+ assert Path(name).name==name;raw=base64.b64decode(row['base64'])
+ assert pin(raw)=={k:row[k] for k in ('bytes','sha256')}
+ if name.endswith('.py'):compile(raw,str(TARGET/name),'exec')
+ save(TARGET/name,raw)
+sys.path.insert(0,str(TARGET));entry=load(TARGET/'entry.py','half47_actual_current_entry');image=entry.image
+source_proof=entry.verify_successor.verify()
+assert {p.name for p in (REPO/'tests/triangle_write_views_original_half47_v1').iterdir() if p.is_file()}==set(source_proof['original_files'])
+binding=load(image.CURRENT_ADMISSION/'binding.py','half47_source_preflight_inputs');inputs=binding.Inputs()
+cohort=entry.shared_reference.bind_actual(entry.shared_reference.COHORT,REPO,entry.shared_reference.PREFIX,inputs)
+derivations={};producers={str(p):pin(p.read_bytes()) for p in sorted(TARGET.iterdir())}
+for name,raw in entry.planned(REPO).items():
+ path=OUT/'derivations'/name;save(path,raw);derivations[name]=dict(path=str(path),**pin(raw));producers[str(path)]=pin(raw)
+paired=ROOT/'paired-v1/report.json';check=ROOT/'complete-build-recheck-v1.json';build=ROOT/'paired-v1/native-first'
+config=dict(schema=image.CONFIG_SCHEMA,image_admission=image.KIND,original_repository=str(REPO),
+ build_directory=str(build),derivations_directory=str(OUT/'derivations'),producers=producers,
+ complete_build_recheck=dict(path=str(check),**pin(check.read_bytes())),
+ paired_build_report=dict(path=str(paired),**pin(paired.read_bytes())),executed_derivations=derivations,
+ half47_contract='original800-47-151-refusals-88-arithmetic-successors')
+config_path=OUT/'admission-config.json';save(config_path,js(config));context=entry.install(config_path)
+source=context.wrapper.restore_source(REPO,HISTORY/'source',inputs)
+reference=context.wrapper.restore_reference(REPO,HISTORY/'reference',source,inputs)
+refs={family:dict(root=Path(item['reference']),execution=Path(item['execution'])) for family,item in cohort['cohorts'].items()}
+bridge=context.wrapper.current_bridge(REPO,source,refs['half_mul'],refs['half_neg'],refs['half_addsub'],refs['half_div'])
+with bridge.original_modules() as (originals,old_run,startup):
+ original_inputs=originals['common'].Inputs();adapter=bridge.Adapter(originals,old_run,startup)
+ assert adapter.bind_package(original_inputs)==context.wrapper.READER
+ assert original_inputs.unchanged() is True
+ for path,row in original_inputs.rows.items():
+  raw=inputs.bind(path,row['sha256']);assert len(raw)==row['bytes'] and Path(path).stat().st_mode&0o7777==row['mode']
+ assert adapter.half_neg_successor.reference['report_sha256']==cohort['cohorts']['half_neg']['report']['sha256']
+ proofs=dict(multiplication=adapter.half_mul_successor.proof,negation=adapter.half_neg_successor.proof,
+  addsub=adapter.half_addsub_successor.proof,division=adapter.half_div_successor.proof)
+save(OUT/'source-inverse-report.json',js(source_proof));save(OUT/'all-four-actual-reference-admission.json',js(proofs))
+print(json.dumps(dict(event='WHOLE_ORIGINAL4_CURRENT10_GATE_AND_ALL_FOUR_ACTUAL_REFERENCE_ROUTES',status=source_proof['status'],historical_source_files=146,historical_reference_files=134)),flush=True)
+built=context.profile.admit_build(build,inputs.bind,image.EXPECTED_BUILD_SHA)
+restored,inverse=context.profile.restore_800(inputs.bind(build/'runtime.hepta',image.SOURCE),inputs.bind)
+assert inverse['whole_inverse_exact'] and inverse['complete_successor_roundtrip'] and built['functions']==2662 and len(built['units'])==51
+assert 'torch' not in sys.modules and not inputs.recheck() and entry.verify_successor.verify()==source_proof
+result=dict(schema='heptatorch.common2662.half47.source-preflight.v1',
+ status='PASS_WHOLE_ORIGINAL4_CURRENT10_GATE_FULL20_FULL800_AND_FOUR_TRUE_REFERENCE_ROUTES',
+ source_inverse=source_proof,source_sha256=image.SOURCE,native_sha256=image.IMAGE,inputs=inputs.records,
+ actual_reference_bindings=proofs,complete_original800_inverse=inverse,
+ historical_original_source=str(HISTORY/'source'),historical_original_reference=str(HISTORY/'reference'),
+ historical_reference_terminal_or_argv_receipt_inferred=False,native_executed=False,Torch_executed=False,
+ current47_runtime_qualified=False,previous_native_PASS_transferred=False)
+save(OUT/'report.json',js(result));print(json.dumps(dict(event='FRESH_COMPLETE20_FULL800_AND_HALF47_SOURCE_ADMISSION',status=result['status'],inputs=len(inputs.records))),flush=True)
+gh=shutil.which('gh');assert gh;attempts=[]
+def api(argv,stdin=None):
+ for attempt in range(4):
+  r=subprocess.run([gh,'api',*argv],input=stdin,capture_output=True,timeout=240)
+  if r.returncode==0:return r.stdout
+  attempts.append(dict(argv=argv,attempt=attempt,exit_code=r.returncode,stdout_base64=base64.b64encode(r.stdout).decode(),stderr_base64=base64.b64encode(r.stderr).decode()))
+  if attempt==3 or not any(str(code).encode() in r.stderr for code in (429,500,502,503,504)):raise RuntimeError(r.stderr.decode(errors='replace'))
+  time.sleep((1,3,9)[attempt])
+def publish(path,dest):
+ raw=path.read_bytes();digest=json.loads(api(['--method','POST','repos/TrillionniumFoundation/HeptaTorch/git/blobs','--input','-'],js(dict(encoding='base64',content=base64.b64encode(raw).decode()))))['sha']
+ got=json.loads(api(['repos/TrillionniumFoundation/HeptaTorch/git/blobs/'+digest]))
+ assert got['size']==len(raw) and got['encoding']=='base64' and base64.b64decode(got['content'])==raw
+ assert hashlib.sha1(b'blob '+str(len(raw)).encode()+b'\0'+raw).hexdigest()==digest
+ return dict(path=dest,desktop_path=str(path),git_sha=digest,blob_sha=digest,
+  encoding='base64' if path.suffix=='.gz' else 'utf-8',complete_git_readback_equal=True,**pin(raw))
+rows=[publish(p,PREFIX+'/'+p.name) for p in sorted(TARGET.iterdir())]
+rows += [publish(p,REPORT+'/'+p.relative_to(OUT).as_posix()) for p in sorted(OUT.rglob('*')) if p.is_file()]
+assert not inputs.recheck() and entry.verify_successor.verify()==source_proof
+mapping=dict(status='PASS_COMPLETE_HALF47_SOURCE_GIT_FULL20_FULL800_AND_FOUR_ACTUAL_REFERENCE_ROUTES',
+ files=rows,source_sha256=image.SOURCE,native_sha256=image.IMAGE,failed_api_attempts=attempts,
+ native_executed=False,Torch_executed=False,numerical_qualification_inferred=False,git_ref_modified=False)
+path=ROOT/'half47-source-publication-map-v1.json';save(path,js(mapping));row=publish(path,REPORT+'/publication-map.json')
+print(json.dumps(dict(event='COMPLETE_SOURCE_PUBLICATION_MAP',files=len(rows),map=row)),flush=True)

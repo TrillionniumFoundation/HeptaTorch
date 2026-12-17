@@ -1,0 +1,202 @@
+fn inlineorder2803_add(a:u64,b:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(a:u64,b:u64)
+  v1:u64 = const() {"value":1}
+  v2:u64 = const() {"value":0}
+  v3:u64 = call(a,b,v1,v2) {"function":"half_addsub_f32"}
+  ret(v3)
+end
+fn inlineorder2803_load(s:mutbuf,seed:u64,dtype:u64,index:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,seed:u64,dtype:u64,index:u64)
+  v1:u64 = call(s,seed,index) {"function":"u1524_rankn_fill_address"}
+  v2:u64 = const() {"value":0}
+  v3:u64 = call(s,v2) {"function":"getw"}
+  v4:bool = compare.eq(v3,v2)
+  branch v4 load(s,dtype,v1) failed()
+block load(load_s:mutbuf,load_dtype:u64,load_address:u64)
+  v5:u64 = const() {"value":2}
+  v6:u64 = call(load_s,load_address,v5) {"function":"typed_load"}
+  v7:u64 = const() {"value":0}
+  v8:u64 = call(load_s,v7) {"function":"getw"}
+  v9:bool = compare.eq(v8,v7)
+  branch v9 promote(v6,load_dtype) failed()
+block promote(promote_word:u64,promote_dtype:u64)
+  v10:u64 = call(promote_word,promote_dtype) {"function":"half_mul_to_f32"}
+  ret(v10)
+block failed()
+  v11:u64 = const() {"value":0}
+  ret(v11)
+end
+fn inlineorder2803_load_policy(s:mutbuf,seed:u64,dtype:u64,index:u64,pair:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,seed:u64,dtype:u64,index:u64,pair:u64)
+  v1:u64 = call(s,seed,dtype,index) {"function":"inlineorder2803_load"}
+  v2:u64 = const() {"value":0}
+  v3:bool = compare.ne(pair,v2)
+  branch v3 second(s,seed,dtype,index,pair,v1) single(v1)
+block second(second_s:mutbuf,second_seed:u64,second_dtype:u64,second_index:u64,second_pair:u64,second_first:u64)
+  v4:u64 = int.add.wrap(second_index,second_pair)
+  v5:u64 = call(second_s,second_seed,second_dtype,v4) {"function":"inlineorder2803_load"}
+  v6:u64 = call(second_first,v5) {"function":"inlineorder2803_add"}
+  ret(v6)
+block single(single_first:u64)
+  ret(single_first)
+end
+fn inlineorder2803_cascade(s:mutbuf,seed:u64,dtype:u64,first:u64,step:u64,count:u64,pair:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,seed:u64,dtype:u64,first:u64,step:u64,count:u64,pair:u64)
+  v1:u64 = const() {"value":0}
+  jump loop(s,seed,dtype,first,step,count,pair,v1,v1,v1,v1,v1)
+block loop(loop_s:mutbuf,loop_seed:u64,loop_dtype:u64,loop_first:u64,loop_step:u64,loop_count:u64,loop_pair:u64,loop_index:u64,loop_a0:u64,loop_a1:u64,loop_a2:u64,loop_a3:u64)
+  v2:bool = compare.lt(loop_index,loop_count)
+  branch v2 read(loop_s,loop_seed,loop_dtype,loop_first,loop_step,loop_count,loop_pair,loop_index,loop_a0,loop_a1,loop_a2,loop_a3) finish(loop_a0,loop_a1,loop_a2,loop_a3)
+block read(read_s:mutbuf,read_seed:u64,read_dtype:u64,read_first:u64,read_step:u64,read_count:u64,read_pair:u64,read_index:u64,read_a0:u64,read_a1:u64,read_a2:u64,read_a3:u64)
+  v3:u64 = int.mul.wrap(read_index,read_step)
+  v4:u64 = int.add.wrap(read_first,v3)
+  v5:u64 = call(read_s,read_seed,read_dtype,v4,read_pair) {"function":"inlineorder2803_load_policy"}
+  v6:u64 = call(read_a0,v5) {"function":"inlineorder2803_add"}
+  v7:u64 = const() {"value":1}
+  v8:u64 = int.add.wrap(read_index,v7)
+  v9:u64 = const() {"value":15}
+  v10:u64 = bit.and(v8,v9)
+  v11:u64 = const() {"value":0}
+  v12:bool = compare.eq(v10,v11)
+  branch v12 carry1(read_s,read_seed,read_dtype,read_first,read_step,read_count,read_pair,v8,v6,read_a1,read_a2,read_a3) loop(read_s,read_seed,read_dtype,read_first,read_step,read_count,read_pair,v8,v6,read_a1,read_a2,read_a3)
+block carry1(carry1_s:mutbuf,carry1_seed:u64,carry1_dtype:u64,carry1_first:u64,carry1_step:u64,carry1_count:u64,carry1_pair:u64,carry1_index:u64,carry1_a0:u64,carry1_a1:u64,carry1_a2:u64,carry1_a3:u64)
+  v13:u64 = call(carry1_a1,carry1_a0) {"function":"inlineorder2803_add"}
+  v14:u64 = const() {"value":0}
+  v15:u64 = const() {"value":240}
+  v16:u64 = bit.and(carry1_index,v15)
+  v17:bool = compare.eq(v16,v14)
+  branch v17 carry2(carry1_s,carry1_seed,carry1_dtype,carry1_first,carry1_step,carry1_count,carry1_pair,carry1_index,v14,v13,carry1_a2,carry1_a3) loop(carry1_s,carry1_seed,carry1_dtype,carry1_first,carry1_step,carry1_count,carry1_pair,carry1_index,v14,v13,carry1_a2,carry1_a3)
+block carry2(carry2_s:mutbuf,carry2_seed:u64,carry2_dtype:u64,carry2_first:u64,carry2_step:u64,carry2_count:u64,carry2_pair:u64,carry2_index:u64,carry2_a0:u64,carry2_a1:u64,carry2_a2:u64,carry2_a3:u64)
+  v18:u64 = call(carry2_a2,carry2_a1) {"function":"inlineorder2803_add"}
+  v19:u64 = const() {"value":0}
+  v20:u64 = const() {"value":3840}
+  v21:u64 = bit.and(carry2_index,v20)
+  v22:bool = compare.eq(v21,v19)
+  branch v22 carry3(carry2_s,carry2_seed,carry2_dtype,carry2_first,carry2_step,carry2_count,carry2_pair,carry2_index,v19,v19,v18,carry2_a3) loop(carry2_s,carry2_seed,carry2_dtype,carry2_first,carry2_step,carry2_count,carry2_pair,carry2_index,v19,v19,v18,carry2_a3)
+block carry3(carry3_s:mutbuf,carry3_seed:u64,carry3_dtype:u64,carry3_first:u64,carry3_step:u64,carry3_count:u64,carry3_pair:u64,carry3_index:u64,carry3_a0:u64,carry3_a1:u64,carry3_a2:u64,carry3_a3:u64)
+  v23:u64 = call(carry3_a3,carry3_a2) {"function":"inlineorder2803_add"}
+  v24:u64 = const() {"value":0}
+  jump loop(carry3_s,carry3_seed,carry3_dtype,carry3_first,carry3_step,carry3_count,carry3_pair,carry3_index,v24,v24,v24,v23)
+block finish(finish_a0:u64,finish_a1:u64,finish_a2:u64,finish_a3:u64)
+  v25:u64 = call(finish_a0,finish_a1) {"function":"inlineorder2803_add"}
+  v26:u64 = call(v25,finish_a2) {"function":"inlineorder2803_add"}
+  v27:u64 = call(v26,finish_a3) {"function":"inlineorder2803_add"}
+  ret(v27)
+end
+fn inlineorder2803_row(s:mutbuf,seed:u64,dtype:u64,first:u64,step:u64,count:u64,pair:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,seed:u64,dtype:u64,first:u64,step:u64,count:u64,pair:u64)
+  v1:u64 = const() {"value":4}
+  v2:u64 = int.div.checked(count,v1)
+  v3:u64 = int.mul.wrap(step,v1)
+  v4:u64 = call(s,seed,dtype,first,v3,v2,pair) {"function":"inlineorder2803_cascade"}
+  v5:u64 = const() {"value":1}
+  v6:u64 = int.mul.wrap(step,v5)
+  v7:u64 = int.add.wrap(first,v6)
+  v8:u64 = call(s,seed,dtype,v7,v3,v2,pair) {"function":"inlineorder2803_cascade"}
+  v9:u64 = const() {"value":2}
+  v10:u64 = int.mul.wrap(step,v9)
+  v11:u64 = int.add.wrap(first,v10)
+  v12:u64 = call(s,seed,dtype,v11,v3,v2,pair) {"function":"inlineorder2803_cascade"}
+  v13:u64 = const() {"value":3}
+  v14:u64 = int.mul.wrap(step,v13)
+  v15:u64 = int.add.wrap(first,v14)
+  v16:u64 = call(s,seed,dtype,v15,v3,v2,pair) {"function":"inlineorder2803_cascade"}
+  v17:u64 = int.mul.wrap(v2,v1)
+  jump loop(s,seed,dtype,first,step,count,pair,v17,v4,v8,v12,v16)
+block loop(loop_s:mutbuf,loop_seed:u64,loop_dtype:u64,loop_first:u64,loop_step:u64,loop_count:u64,loop_pair:u64,loop_index:u64,loop_a0:u64,loop_a1:u64,loop_a2:u64,loop_a3:u64)
+  v18:bool = compare.lt(loop_index,loop_count)
+  branch v18 read(loop_s,loop_seed,loop_dtype,loop_first,loop_step,loop_count,loop_pair,loop_index,loop_a0,loop_a1,loop_a2,loop_a3) finish(loop_a0,loop_a1,loop_a2,loop_a3)
+block read(read_s:mutbuf,read_seed:u64,read_dtype:u64,read_first:u64,read_step:u64,read_count:u64,read_pair:u64,read_index:u64,read_a0:u64,read_a1:u64,read_a2:u64,read_a3:u64)
+  v19:u64 = int.mul.wrap(read_index,read_step)
+  v20:u64 = int.add.wrap(read_first,v19)
+  v21:u64 = call(read_s,read_seed,read_dtype,v20,read_pair) {"function":"inlineorder2803_load_policy"}
+  v22:u64 = call(read_a0,v21) {"function":"inlineorder2803_add"}
+  v23:u64 = const() {"value":1}
+  v24:u64 = int.add.wrap(read_index,v23)
+  jump loop(read_s,read_seed,read_dtype,read_first,read_step,read_count,read_pair,v24,v22,read_a1,read_a2,read_a3)
+block finish(finish_a0:u64,finish_a1:u64,finish_a2:u64,finish_a3:u64)
+  v25:u64 = call(finish_a0,finish_a1) {"function":"inlineorder2803_add"}
+  v26:u64 = call(v25,finish_a2) {"function":"inlineorder2803_add"}
+  v27:u64 = call(v26,finish_a3) {"function":"inlineorder2803_add"}
+  ret(v27)
+end
+fn inlineorder2803_vector(s:mutbuf,seed:u64,dtype:u64,first:u64,extent:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,seed:u64,dtype:u64,first:u64,extent:u64)
+  v1:u64 = const() {"value":16}
+  v2:u64 = int.div.checked(extent,v1)
+  v3:u64 = int.mul.wrap(v2,v1)
+  v4:u64 = const() {"value":0}
+  jump scalar(s,seed,dtype,first,extent,v2,v3,v4)
+block scalar(scalar_s:mutbuf,scalar_seed:u64,scalar_dtype:u64,scalar_first:u64,scalar_extent:u64,scalar_vectors:u64,scalar_index:u64,scalar_acc:u64)
+  v5:bool = compare.lt(scalar_index,scalar_extent)
+  branch v5 read_scalar(scalar_s,scalar_seed,scalar_dtype,scalar_first,scalar_extent,scalar_vectors,scalar_index,scalar_acc) begin_lanes(scalar_s,scalar_seed,scalar_dtype,scalar_first,scalar_extent,scalar_vectors,scalar_acc)
+block read_scalar(read_scalar_s:mutbuf,read_scalar_seed:u64,read_scalar_dtype:u64,read_scalar_first:u64,read_scalar_extent:u64,read_scalar_vectors:u64,read_scalar_index:u64,read_scalar_acc:u64)
+  v6:u64 = int.add.wrap(read_scalar_first,read_scalar_index)
+  v7:u64 = call(read_scalar_s,read_scalar_seed,read_scalar_dtype,v6) {"function":"inlineorder2803_load"}
+  v8:u64 = call(read_scalar_acc,v7) {"function":"inlineorder2803_add"}
+  v9:u64 = const() {"value":1}
+  v10:u64 = int.add.wrap(read_scalar_index,v9)
+  jump scalar(read_scalar_s,read_scalar_seed,read_scalar_dtype,read_scalar_first,read_scalar_extent,read_scalar_vectors,v10,v8)
+block begin_lanes(begin_lanes_s:mutbuf,begin_lanes_seed:u64,begin_lanes_dtype:u64,begin_lanes_first:u64,begin_lanes_extent:u64,begin_lanes_vectors:u64,begin_lanes_acc:u64)
+  v11:u64 = const() {"value":0}
+  jump lanes(begin_lanes_s,begin_lanes_seed,begin_lanes_dtype,begin_lanes_first,begin_lanes_extent,begin_lanes_vectors,v11,begin_lanes_acc)
+block lanes(lanes_s:mutbuf,lanes_seed:u64,lanes_dtype:u64,lanes_first:u64,lanes_extent:u64,lanes_vectors:u64,lanes_index:u64,lanes_acc:u64)
+  v12:u64 = const() {"value":8}
+  v13:bool = compare.lt(lanes_index,v12)
+  branch v13 read_lane(lanes_s,lanes_seed,lanes_dtype,lanes_first,lanes_extent,lanes_vectors,lanes_index,lanes_acc) done(lanes_acc)
+block read_lane(read_lane_s:mutbuf,read_lane_seed:u64,read_lane_dtype:u64,read_lane_first:u64,read_lane_extent:u64,read_lane_vectors:u64,read_lane_index:u64,read_lane_acc:u64)
+  v14:u64 = int.add.wrap(read_lane_first,read_lane_index)
+  v15:u64 = const() {"value":16}
+  v16:u64 = const() {"value":8}
+  v17:u64 = call(read_lane_s,read_lane_seed,read_lane_dtype,v14,v15,read_lane_vectors,v16) {"function":"inlineorder2803_row"}
+  v18:u64 = call(read_lane_acc,v17) {"function":"inlineorder2803_add"}
+  v19:u64 = const() {"value":1}
+  v20:u64 = int.add.wrap(read_lane_index,v19)
+  jump lanes(read_lane_s,read_lane_seed,read_lane_dtype,read_lane_first,read_lane_extent,read_lane_vectors,v20,v18)
+block done(done_acc:u64)
+  ret(done_acc)
+end
+fn inlinezero2794_sum_axis(s:mutbuf,seed:u64,dtype:u64,first:u64,tail:u64,extent:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,seed:u64,dtype:u64,first:u64,tail:u64,extent:u64)
+  v1:u64 = const() {"value":1}
+  v2:bool = compare.eq(tail,v1)
+  branch v2 inner(s,seed,dtype,first,tail,extent) outer(s,seed,dtype,first,tail,extent)
+block inner(inner_s:mutbuf,inner_seed:u64,inner_dtype:u64,inner_first:u64,inner_tail:u64,inner_extent:u64)
+  v3:u64 = const() {"value":16}
+  v4:bool = compare.ge(inner_extent,v3)
+  branch v4 vector(inner_s,inner_seed,inner_dtype,inner_first,inner_tail,inner_extent) row(inner_s,inner_seed,inner_dtype,inner_first,inner_tail,inner_extent)
+block outer(outer_s:mutbuf,outer_seed:u64,outer_dtype:u64,outer_first:u64,outer_tail:u64,outer_extent:u64)
+  v5:u64 = const() {"value":16}
+  v6:bool = compare.ge(outer_tail,v5)
+  v7:u64 = const() {"value":4}
+  v8:u64 = const() {"value":32}
+  v9:u64 = select(v6,v8,v7)
+  v10:u64 = int.div.checked(outer_tail,v9)
+  v11:u64 = int.mul.wrap(v10,v9)
+  v12:u64 = int.rem.checked(outer_first,outer_tail)
+  v13:bool = compare.lt(v12,v11)
+  branch v13 cascade(outer_s,outer_seed,outer_dtype,outer_first,outer_tail,outer_extent) row(outer_s,outer_seed,outer_dtype,outer_first,outer_tail,outer_extent)
+block vector(vector_s:mutbuf,vector_seed:u64,vector_dtype:u64,vector_first:u64,vector_tail:u64,vector_extent:u64)
+  v14:u64 = call(vector_s,vector_seed,vector_dtype,vector_first,vector_extent) {"function":"inlineorder2803_vector"}
+  jump cast(vector_dtype,v14)
+block row(row_s:mutbuf,row_seed:u64,row_dtype:u64,row_first:u64,row_tail:u64,row_extent:u64)
+  v15:u64 = const() {"value":0}
+  v16:u64 = call(row_s,row_seed,row_dtype,row_first,row_tail,row_extent,v15) {"function":"inlineorder2803_row"}
+  jump cast(row_dtype,v16)
+block cascade(cascade_s:mutbuf,cascade_seed:u64,cascade_dtype:u64,cascade_first:u64,cascade_tail:u64,cascade_extent:u64)
+  v17:u64 = const() {"value":0}
+  v18:u64 = call(cascade_s,cascade_seed,cascade_dtype,cascade_first,cascade_tail,cascade_extent,v17) {"function":"inlineorder2803_cascade"}
+  jump cast(cascade_dtype,v18)
+block cast(cast_dtype:u64,cast_word:u64)
+  v19:u64 = const() {"value":0}
+  v20:u64 = call(v19,cast_word) {"function":"inlineorder2803_add"}
+  v21:u64 = const() {"value":5}
+  v22:bool = compare.eq(cast_dtype,v21)
+  branch v22 half(v20) bf16(v20,cast_dtype)
+block half(half_word:u64)
+  v23:u64 = call(half_word) {"function":"round_f16"}
+  ret(v23)
+block bf16(bf16_word:u64,bf16_dtype:u64)
+  v24:u64 = call(bf16_word,bf16_dtype) {"function":"rankn_as_strided_vjp_overlap_cast"}
+  ret(v24)
+end

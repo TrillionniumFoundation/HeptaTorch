@@ -1,0 +1,41 @@
+{
+  "schema": "heptatorch.normal4.streaming-archive-restoration.inverse.v1",
+  "original": {
+    "bytes": 12445,
+    "sha256": "833e3c069e20c363f32ede9163a650df2a0a014d3c88498beaec3977eb854948",
+    "blob": "1e978fd350b3ef63a3aac59363fc3f857868545d"
+  },
+  "current": {
+    "bytes": 14503,
+    "sha256": "c200d50eeb1db303d22b13bb64341c962e0196b9075b4ce00c11b3ba5bd711c8",
+    "blob": "25c7b7f8a8448d9b1c4cea602489b7801a2a65d6"
+  },
+  "edits": [
+    {
+      "before": "    decoder=lzma.LZMADecompressor();raw_tar=decoder.decompress(compressed)\n    need(decoder.eof and not decoder.unused_data and pin(raw_tar)==index['tar'],'entire XZ CRC/EOF and tar')\n    catalogue={r['member']:r for r in index['content_members'].values()};content={}\n    with tarfile.open(fileobj=io.BytesIO(raw_tar),mode='r:') as archive:\n        members=archive.getmembers()\n        need(len(members)==len(catalogue) and {m.name for m in members}==set(catalogue),'whole unique content population')\n        for member in members:\n            need(member.isfile() and member.mode==0o600,'ordinary immutable content member')\n            b=archive.extractfile(member).read();r=catalogue[member.name]\n            need(pin(b)=={k:r[k] for k in ('bytes','sha256')},'every complete raw immutable content member')\n            content[member.name]=b\n    tree=o.output/'tree';tree.mkdir();restored={}\n    for original,r in sorted(index['files'].items()):\n        p=Path(original);need(p.is_absolute() and '..' not in p.parts and r['original_path']==original,'exact bounded original pathname')\n        target=tree/original.lstrip('/');target.parent.mkdir(parents=True,exist_ok=True)\n        b=content[r['member']];need(pin(b)=={k:r[k] for k in ('bytes','sha256')},'complete deduplicated original identity')\n        target.write_bytes(b);target.chmod(r['mode'])\n        need(target.read_bytes()==b and stat.S_IMODE(target.stat().st_mode)==r['mode'],'every original byte and permission restored')\n        restored[original]=dict(path=str(target),bytes=r['bytes'],sha256=r['sha256'],mode=r['mode'])\n    del content,raw_tar,encoded,compressed\n",
+      "after": "    # Consume the complete fixed XZ/TAR incrementally, retaining one member.\n    del encoded\n    catalogue={r['member']:r for r in index['content_members'].values()}\n    need(len(catalogue)==index['unique_content_members'],'all unique fixed CAS members')\n    class CompleteXZStream:\n        def __init__(self):\n            self.source=io.BytesIO(compressed)\n            self.decoder=lzma.LZMADecompressor()\n            self.count=0;self.digest=hashlib.sha256();self.finished=False\n        def read(self,size=-1):\n            need(size>0,'explicit bounded streaming read')\n            result=bytearray()\n            while len(result)<size and not self.finished:\n                block=self.source.read(1<<20) if self.decoder.needs_input else b''\n                need(block or not self.decoder.needs_input,'complete XZ input before EOF')\n                value=self.decoder.decompress(block,max_length=min(size-len(result),1<<20))\n                self.count+=len(value);self.digest.update(value);result.extend(value)\n                need(self.count<=index['tar']['bytes'],'bounded complete original TAR size')\n                if self.decoder.eof:\n                    need(not self.decoder.unused_data and not self.source.read(1),\n                         'one complete XZ stream with no trailing bytes')\n                    self.finished=True\n            return bytes(result)\n        def finish(self):\n            while self.read(1<<20):pass\n            need(self.finished and dict(bytes=self.count,sha256=self.digest.hexdigest())==index['tar'],\n                 'entire XZ CRC/EOF and complete TAR digest')\n    tree=o.output/'tree';tree.mkdir();restored={};targets={}\n    for original,r in sorted(index['files'].items()):\n        p=Path(original);need(p.is_absolute() and '..' not in p.parts and r['original_path']==original,\n                              'exact bounded original pathname')\n        need(r['member'] in catalogue,'every original has a complete fixed content member')\n        targets.setdefault(r['member'],[]).append((original,r))\n    seen=set();stream=CompleteXZStream()\n    with tarfile.open(fileobj=stream,mode='r|') as archive:\n        for member in archive:\n            need(member.name in catalogue and member.name not in seen,\n                 'whole unique content population')\n            seen.add(member.name);expected=catalogue[member.name]\n            need(member.isfile() and member.mode==0o600 and member.size==expected['bytes'],\n                 'ordinary immutable complete content member')\n            content_file=archive.extractfile(member);need(content_file is not None,'complete member stream')\n            b=content_file.read()\n            need(pin(b)=={k:expected[k] for k in ('bytes','sha256')},\n                 'every complete raw immutable content member')\n            for original,r in targets.get(member.name,()):\n                target=tree/original.lstrip('/');target.parent.mkdir(parents=True,exist_ok=True)\n                need(pin(b)=={k:r[k] for k in ('bytes','sha256')},\n                     'complete deduplicated original identity')\n                with target.open('xb') as destination:destination.write(b)\n                target.chmod(r['mode'])\n                need(target.read_bytes()==b and stat.S_IMODE(target.stat().st_mode)==r['mode'],\n                     'every original byte and permission restored')\n                restored[original]=dict(path=str(target),bytes=r['bytes'],sha256=r['sha256'],mode=r['mode'])\n            del b\n    need(seen==set(catalogue) and set(restored)==set(index['files']),\n         'all fixed content members and all complete originals restored')\n    stream.finish()\n    del stream,compressed,targets\n",
+      "count": 1
+    }
+  ],
+  "whole_original_inverse_equal": true,
+  "entire_remaining_pure_Owner_lifetime_source_byte_identical": true,
+  "complete_original_files": 2293,
+  "complete_original_bytes": 505889723,
+  "complete_CAS_members": 644,
+  "complete_TAR_bytes": 133611520,
+  "complete_XZ_bytes": 10719520,
+  "semantic_predicates_removed": false,
+  "original_failure": {
+    "pid": 122,
+    "exit_code": -9,
+    "elapsed_seconds": 2.6494401050003944,
+    "stdout_bytes": 0,
+    "stderr_bytes": 0,
+    "stdout_EOF": true,
+    "stderr_EOF": true,
+    "cause_established": false,
+    "native_cases_executed": 0
+  },
+  "new_streamed_restore_executed": false,
+  "Python_syntax_execution_pending": true
+}

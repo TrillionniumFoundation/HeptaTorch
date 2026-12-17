@@ -1,0 +1,114 @@
+def validate_rows(rows, recipes, validate_snapshot, digest, need):
+    import hashlib
+    from pathlib import Path
+    original = Path(__file__).resolve().parent.parent / 'rankn_strided_autograd_v1/observed_rows.py'
+    raw = original.read_bytes()
+    need(hashlib.sha256(raw).hexdigest() == '6b2c675abd4c4ffc915a51d01c16cb1ea5ed5cdb4ecae034a58fbe50dde556b3',
+         'whole frozen original complete Tensor and identity reader')
+    prefix = raw[:raw.index(b'    def state(value, recipe):')]
+    scope = {}
+    exec(compile(prefix + b'    return tensor, warnings\n', str(original), 'exec'), scope)
+    tensor, warnings = scope['validate_rows'](rows, recipes, validate_snapshot, digest, need)
+    counts = dict(success=0, error=0, backward_success=0, backward_error=0)
+    def outcome(value):
+        need(value['status'] in ('success','error'), 'literal actual success or error')
+        warnings(value['warnings'])
+        if value['status'] == 'error':
+            need(all(isinstance(value[k],str) for k in ('exception_type','exception_module','message')),
+                 'complete original error provenance')
+    def state(value, recipe, count):
+        need(set(value) == {'leaf','views','leaf_gradient','view_gradients','seed','external_leaf_hex',
+            'external_seed_hex','relationships','observation_warnings'}, 'complete chained graph state')
+        need(len(value['views']) == len(value['view_gradients']) == len(value['relationships']) == count,
+             'every actual constructed intermediate is recorded')
+        leaf = value['leaf']; tensor(leaf,leaf)
+        need(all(leaf[k] == recipe['leaf'][k] for k in ('dtype','shape','strides','offset','physical_hex')),
+             'complete original leaf geometry and physical Storage')
+        need(leaf['identity']['requires_grad'] and leaf['identity']['is_leaf'] and
+             leaf['identity']['base_tensor_impl'] is None and leaf['identity']['grad_fn'] is None,
+             'original directly constructed differentiable leaf')
+        need(value['external_leaf_hex'] == recipe['leaf']['physical_hex'] == leaf['physical_hex'],
+             'all original external input bytes unchanged')
+        for index,view in enumerate(value['views']):
+            tensor(view,leaf); geometry=recipe['views'][index]
+            need(all(view[k] == geometry[k] for k in ('dtype','shape','strides','offset')),
+                 'entire actual geometry of each chain link')
+            relationship = dict(view_base_is_leaf=view['identity']['base_tensor_impl'] == leaf['identity']['tensor_impl'],
+                view_shares_storage=view['identity']['storage_impl'] == leaf['identity']['storage_impl'],
+                view_and_leaf_version_equal=view['version'] == leaf['version'])
+            need(value['relationships'][index] == relationship and all(relationship.values()),
+                 'each true view shares the original root, Storage and Version')
+            need(view['physical_hex'] == leaf['physical_hex'] and view['storage_bytes'] == leaf['storage_bytes']
+                 and view['identity']['requires_grad'] and not view['identity']['is_leaf']
+                 and not view['identity']['retains_grad'] and view['identity']['grad_fn'] is not None,
+                 'complete actual differentiable intermediate or output view')
+            need(value['view_gradients'][index] is None, 'no recipe retains an intermediate gradient')
+        for name in ('leaf_gradient','seed'):
+            if value[name] is not None: tensor(value[name],leaf)
+        gradient=value['leaf_gradient']
+        if gradient is not None:
+            need(gradient['shape'] == leaf['shape'] and not gradient['identity']['requires_grad']
+                 and gradient['identity']['grad_fn'] is None, 'actual first-order leaf gradient')
+        if value['seed'] is None:
+            need(value['external_seed_hex'] is None, 'absent seed has no invented Storage')
+        else:
+            need(value['external_seed_hex'] == value['seed']['physical_hex']
+                 and not value['seed']['identity']['requires_grad'], 'full actual constant seed Storage')
+        warnings(value['observation_warnings'])
+    def without_seed(value):
+        return {k:v for k,v in value.items() if k not in ('seed','external_seed_hex')}
+    need(len(rows) == len(recipes), 'all fixed actual rows without truncation')
+    for recipe,row in zip(recipes,rows):
+        need(set(row) == {'id','recipe','recipe_sha256','actual_torch_executed','native_executed','initial',
+            'seeds_before','outcome','final','seeds_after','external_seeds_after_hex'}, 'complete literal actual row')
+        need(row['id'] == recipe['id'] and row['recipe'] == recipe and row['recipe_sha256'] == digest(recipe)
+             and row['actual_torch_executed'] is True and row['native_executed'] is False,
+             'entire fixed input recipe and real Torch-only observation')
+        state(row['initial'],recipe,0)
+        need(row['initial']['leaf_gradient'] is None and row['initial']['seed'] is None, 'original empty gradient state')
+        need(len(row['seeds_before']) == len(row['seeds_after']) == len(row['external_seeds_after_hex']) == 4
+             and row['seeds_before'] == row['seeds_after'], 'all original seeds and identities unchanged')
+        for seed,expected,external in zip(row['seeds_before'],recipe['seeds'],row['external_seeds_after_hex']):
+            tensor(seed,row['initial']['leaf'])
+            need(all(seed[k] == expected[k] for k in ('dtype','shape','strides','offset','physical_hex'))
+                 and external == expected['physical_hex'], 'all complete seed fixtures and external bytes')
+        result=row['outcome']; outcome(result); counts[result['status']]+=1
+        previous=row['initial']; count=0
+        need(1 <= len(result['constructions']) <= len(recipe['views']), 'every attempted construction retained')
+        for index,event in enumerate(result['constructions']):
+            need(event['index'] == index and event['before'] == previous, 'exact graph construction order and pre-state')
+            state(event['before'],recipe,count); outcome(event)
+            if event['status'] == 'success': count+=1
+            else: need(index == len(result['constructions'])-1, 'construction stops only at its actual first failure')
+            state(event['after'],recipe,count)
+            need(event['after']['leaf'] == previous['leaf'] and event['after']['leaf_gradient'] is None
+                 and event['after']['views'][:index] == previous['views'], 'every existing chain prefix remains intact')
+            previous=event['after']
+        need(result['after_construct'] == previous and result['status'] == result['constructions'][-1]['status'],
+             'literal complete post-construction outcome')
+        if result['status'] == 'success':
+            need(count == len(recipe['views']) and len(result['backward']) == 4, 'all fixed graph links and four backward attempts')
+            for index,event in enumerate(result['backward']):
+                need(event['index'] == index and event['retain_graph'] is recipe['retain_graph'][index]
+                     and event['create_graph'] is False, 'original backward flags and order')
+                state(event['before'],recipe,count)
+                need(without_seed(event['before']) == without_seed(previous)
+                     and event['before']['seed'] == row['seeds_before'][index], 'exact next input and original seed')
+                outcome(event); counts['backward_'+event['status']]+=1; state(event['after'],recipe,count)
+                need(all(event['after'][k] == event['before'][k] for k in
+                    ('leaf','views','seed','external_leaf_hex','external_seed_hex','relationships','view_gradients')),
+                    'backward preserves every complete graph input and seed')
+                previous=event['after']
+                need(('clear_gradient' in event) == (index == recipe['clear_gradient_after_backward']), 'exact clear event')
+                if 'clear_gradient' in event:
+                    clear=event['clear_gradient']; outcome(clear); state(clear['after'],recipe,count)
+                    need(all(clear['after'][k] == previous[k] for k in previous if k != 'leaf_gradient'), 'clear preserves every other observation')
+                    if clear['status'] == 'success': need(clear['after']['leaf_gradient'] is None, 'successful clear removes the gradient')
+                    previous=clear['after']
+        else:
+            need('backward' not in result and count < len(recipe['views']), 'no fabricated backward after a failed construction')
+        state(row['final'],recipe,count)
+        need(without_seed(row['final']) == without_seed(previous) and row['final']['seed'] is None,
+             'entire final actual state equals the last executed event')
+    need(original.read_bytes() == raw, 'whole original metadata reader remained unchanged')
+    return counts

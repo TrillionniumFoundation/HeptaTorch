@@ -1,0 +1,7 @@
+# Independent common2662 GitHub Actions cold build
+
+Run 49901819433, job 153790662672 on commit 859540ca6ba26cdc58da23424b0301a8b091be5d completed successfully on a separate GitHub-hosted Linux x86_64/Python 3.12 runner. It restored all 207 pinned input files, compiled 51 units using the included native HIA compiler/linker, and compared every byte of all 160 native products. The executable SHA256 is 631187656ed6e9cc1e592199cb1d3bfbb1020912a57a74de3919b4b92809d5de.
+
+The complete original Actions ZIP contains 434 files and 157,823,483 uncompressed bytes. Root downloaded its full 26,352,625-byte ZIP, checked the Actions digest, read every entry and CRC, independently checked all 207 capsule members, all 64 project inputs, all 52 native process input/output streams, both coordinator receipts/streams, and all 160 original-versus-fresh product byte equalities. The complete original ZIP and entire job log are preserved here to outlive the runner artifact expiration. ZIP permission metadata is not substituted for original file-mode evidence; the original runner restore assertion remains unchanged.
+
+This qualification covers the independent portable cold build. It does not claim numerical execution on that runner, bootstrap of the included toolchain, automatic CPU dispatch, default-runtime promotion, the joined 35-group runtime suite, or complete PyTorch compatibility. The initial invalid-context workflow failure remains separately archived.

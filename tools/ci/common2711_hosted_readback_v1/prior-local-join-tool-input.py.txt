@@ -1,0 +1,195 @@
+#!/usr/bin/env python3
+"""Join the complete official nineteen-stage run to its already fully read PAX and Library originals.
+This is an independent evidence reader. It starts no native process and imports no Torch.
+"""
+from pathlib import Path
+import gzip,hashlib,importlib.util,json,os,resource,sys,time,traceback
+D=Path('/tmp/HeptaTorch-common2711-hosted49958363739-v1')
+S=D/'range-readback-v1/selected'
+HOST='/home/runner/work/HeptaTorch/HeptaTorch/hia2711-fresh'
+COMMIT='ea56d25b6323844332f19624de11d149e328d29c'
+SOURCE='d4f5fc7d5729fd8928d3ebf955eae970a51a0ebc7a8037ac1ddc8792ff47ed53'
+NATIVE='56f847253bbac1256714b503accb8465f25021ba073bf3b0d74aa45a2861c39d'
+EMPTY=hashlib.sha256(b'').hexdigest()
+def need(x,m):
+ if not x:raise ValueError(m)
+def sha(b):return hashlib.sha256(b).hexdigest()
+def identity(p):
+ with p.open('rb') as f:return dict(bytes=p.stat().st_size,sha256=hashlib.file_digest(f,'sha256').hexdigest())
+def load(p,name):
+ raw=p.read_bytes();spec=importlib.util.spec_from_file_location(name,p);v=importlib.util.module_from_spec(spec);spec.loader.exec_module(v);need(p.read_bytes()==raw,'unchanged complete imported source');return v
+def audit(event,args):
+ if event in ('subprocess.Popen','os.fork','os.posix_spawn','os.exec','os.execve'):raise RuntimeError('pure official evidence readback starts no child')
+ if event=='import' and str(args[0]).split('.')[0] in ('torch','numpy'):raise RuntimeError('pure official evidence readback imports no Torch or NumPy')
+sys.addaudithook(audit)
+started=time.monotonic()
+O=D/'nineteen-stage-join-v1';O.mkdir(exist_ok=False)
+result=dict(status='FAIL_OFFICIAL_19_STAGE_JOIN_PRESERVED',native_executed=False,Torch_executed=False,original_numeric_predicates_reexecuted_locally=False)
+try:
+ original=Path('/workspace/scratch/d5c0a953b5f8/original76-hosted49900942145-full-transport-v1/preserve.py')
+ need(identity(original)==dict(bytes=29829,sha256='dd6e4b3982b18f320779932bfd2219c1e0918786d4fa2ddffb1a78a6733c0454'),'whole original PAX manifest reader')
+ old=load(original,'official2711_original_PAX_reader')
+ rows=old.manifest_rows((D/'receipt/hia2711-fresh-artifact/evidence.tar.gz.manifest.jsonl.gz').read_bytes())
+ verified={}
+ with (D/'range-readback-v1/complete-pax-readback.jsonl').open('rb') as f:
+  for line in f:
+   row=json.loads(line);name=row.pop('path');need(name not in verified and rows.get(name)==row,'every original PAX byte/mode/link and unique path');verified[name]=row
+ need(verified==rows and len(rows)==46517,'entire original PAX census')
+ def pin(name):
+  need(name in rows and rows[name]['type']=='file','complete indexed original file: '+name)
+  return {k:rows[name][k] for k in ('bytes','sha256')}
+ def raw(name):
+  data=(S/name).read_bytes();need(dict(bytes=len(data),sha256=sha(data))==pin(name),'all captured original bytes: '+name);return data
+ def read(name):return json.loads(raw(name))
+ def host_name(path):
+  if path.startswith(HOST+'/HeptaTorch/'):return 'execution/coordinator-producers/'+path[len(HOST+'/HeptaTorch/'):]
+  need(path.startswith(HOST+'/'),'literal declared hosted source/output root')
+  return path[len(HOST+'/'):]
+ def bind_host(path,wanted):need(pin(host_name(path))=={k:wanted[k] for k in ('bytes','sha256')},'original physical bytes bound to exact hosted path: '+path)
+ transport=json.loads((D/'range-readback-v1/report.json').read_bytes())
+ need(transport['status']=='PASS_WHOLE_ORIGINAL_PROVIDER_ZIPS_PARTS_GZIP_PAX_DIAGNOSTIC_READBACK' and transport['entries']==46517 and transport['files']==41504 and transport['original_bytes']==1653235900 and len(transport['providers'])==6,'complete independently executed transport reader')
+ for name,record in transport['selected_original_files'].items():
+  need(identity(Path(record['path']))==pin(name),'all633 retained complete originals unchanged')
+ need(len(transport['selected_original_files'])==633,'complete selected report/source/reference population')
+ run=json.loads(json.loads((D/'run.json').read_bytes())['structuredContent']['content'])
+ jobs=json.loads((D/'jobs.json').read_bytes())['structuredContent']['jobs']
+ artifacts=json.loads((D/'artifacts.json').read_bytes())['structuredContent']['artifacts']
+ need(run['id']==49958363739 and run['head_sha']==COMMIT and run['status']=='completed' and run['conclusion']=='success' and run['run_attempt']==1,'actual official completed run and immutable head')
+ need(len(jobs)==1 and jobs[0]['id']==153987152873 and jobs[0]['conclusion']=='success','one complete official successful job')
+ steps={x['name']:x for x in jobs[0]['steps']};need(len(steps)==len(jobs[0]['steps']) and all(x['conclusion'] in ('success','skipped') for x in steps.values()),'complete official job step states')
+ for i in range(1,17):need(steps['Preserve complete original evidence part %02d'%i]['conclusion']==('success' if i<=6 else 'skipped'),'exact actual six uploads and unused ten parts')
+ need(steps['Preserve full original inventory and transport receipts']['conclusion']=='success' and steps['Preserve an unsplit archive if split transport failed']['conclusion']=='skipped','complete receipt upload and no fallback')
+ need(len(artifacts)==7 and all(x['workflow_run']['id']==run['id'] and x['workflow_run']['head_sha']==COMMIT and x['expired'] is False for x in artifacts),'all seven official original artifacts')
+ runner=read('initial-producers/runner.json')
+ need(runner['commit']==COMMIT and runner['run_id']=='49958363739' and runner['run_attempt']=='1' and runner['repository']=='TrillionniumFoundation/HeptaTorch' and runner['source_count']==338,'initial actual runner identity')
+ plan=read('execution/plan.json');final=read('execution/report.json')
+ need(final['status']=='PASS_FOUR_COLD_BUILDS_FRESH8_300_TORCH_AND_ALL_ORIGINAL_NATIVE_PURE_GATES' and final['functions']==2711 and final['source_sha256']==SOURCE and final['native_sha256']==NATIVE and final['native_units']==52 and final['portable_native_inputs']==60,'exact observed final native identity')
+ need(final['fresh_actual_Torch_executed'] is True and final['historical_reference_numerical_qualification_reused'] is False and final['all_original35_groups_qualified'] is False and final['full_pytorch_rewrite_complete'] is False,'fresh execution and exact bounded qualification')
+ sources=plan['source_inputs'];need(len(sources)==338,'all338 complete initial execution sources')
+ for relative,wanted in sources.items():
+  for prefix in ('initial-producers/','source-preflight/producer/','execution/coordinator-producers/'):
+   need(pin(prefix+relative)==wanted,'complete same initial/preflight/coordinator source: '+relative)
+  need(identity(S/'execution/coordinator-producers'/relative)==wanted,'whole retained coordinator source')
+ for prefix in ('initial-producers/','source-preflight/producer/','execution/coordinator-producers/'):
+  actual={p[len(prefix):] for p,r in rows.items() if p.startswith(prefix) and r['type']=='file'}
+  if prefix=='initial-producers/':actual-={'manifest.json','runner.json'}
+  need(actual==set(sources),'no source copy omission/addition')
+ lock=read('execution/coordinator-producers/tools/ci/common2711_clone_overlap_fresh_v1/input-lock.json')
+ need(len(lock['frozen_2711_files'])==27 and all(sources[k]==v for k,v in lock['frozen_2711_files'].items()),'all27 immutable original implementation and gate files')
+ need(sources[lock['resource_supervisor_path']]==lock['resource_supervisor']==dict(bytes=7709,sha256='20b20146ed9bd14c3ebf2f82fe5dd0ac8ecfaa80d8bd3c21994a4ab673a71aa3'),'complete actual shared resource supervisor')
+ expected=['restore-parent2662','restore-inputs2671','restore-inputs2699','read-official-wheel-download','read-official-wheel-completely','source-donor2553','cold-common2671','cold-common2678','cold-common2699','cold-common2711','observe-entire-cold2711','create-fresh-oracle','install-official-fixed-oracle','capture-fresh-reference8','capture-fresh-reference300','probe8-native','probe8-pure','full300-native','full300-pure']
+ processes=read('execution/completed-processes.json')
+ need([x['name'] for x in plan['stages']]==expected==[x['name'] for x in processes] and processes==final['processes'],'entire original nineteen ordered stages')
+ resource_source=S/'execution/coordinator-producers'/lock['resource_supervisor_path']
+ resource_module=load(resource_source,'official2711_complete_resource_reader')
+ body,inverse=resource_module.derived_process()
+ limits=final['hosted_resource_profile']
+ need(plan['hosted_resource_profile']==limits and limits['startup_disk_bytes']==8*2**30 and limits['disk_reserve_bytes']==2*2**30 and limits['startup_memory_bytes']==3*2**30 and limits['memory_reserve_bytes']==2*2**30 and limits['stop_before_group_bytes']==7*2**29 and limits['sample_interval_seconds']==2,'entire hosted resource profile')
+ stage_records=[]
+ for planned,done in zip(plan['stages'],processes):
+  name=planned['name'];base='execution/processes/'+name+'/'
+  wanted=json.loads(json.dumps(planned))
+  if 'bind_actual_native_report_sha256_at_execution' in wanted:
+   nativepin=pin('execution/'+wanted['bind_actual_native_report_sha256_at_execution']);wanted['actual_native_report']=nativepin;wanted['argv']+=['--native-report-sha256',nativepin['sha256']]
+  request=read(base+'request.json');process=read(base+'process.json');res=read(base+'resource-report.json')
+  need(request==wanted and process==done['receipt'] and process['argv']==request['argv'],'complete planned/actual command and receipt')
+  need(process['started'] is True and process['exit_code']==0 and process['stdout_EOF'] is process['stderr_EOF'] is True and process['stderr_bytes']==0 and process.get('resource_violation') is None and not process['forced_cleanup'] and not process['cleanup_errors'] and not process['running_descendants_after_cleanup'] and not process['terminated_process_groups'],'every original process exits cleanly, empty stderr, exact cleanup and EOF')
+  need(process['timeout_seconds']==planned['timeout_seconds'] and process['elapsed_seconds']<=planned['timeout_seconds']+10,'actual original stage timeouts')
+  for channel in ('stdout','stderr'):need(pin(base+'runner.'+channel)==dict(bytes=process[channel+'_bytes'],sha256=process[channel+'_sha256']),'every original complete process stream')
+  need(raw(base+'complete-process-derived.py')==body and read(base+'complete-process-inverse.json')==inverse==res['complete_original_process_inverse'],'whole original process body inverse on every actual stage')
+  need(res['profile']==limits and res['actual_process_resource_violation'] is None and res['final_resource_violation'] is None and resource_module.violation(res['initial'],limits) is None and resource_module.violation(res['final'],limits) is None,'all original actual resource decisions')
+  need(res['minima']['disk_free_bytes']>=limits['disk_reserve_bytes'] and res['minima']['memory_available_bytes']>=limits['memory_reserve_bytes'] and max(res['peaks']['group_logical_bytes'],res['peaks']['group_allocated_bytes'])<limits['stop_before_group_bytes'],'all sampled minima and cumulative output bounds')
+  need(final['complete_stage_resource_reports'][name]==pin(base+'resource-report.json'),'actual final resource receipt identity')
+  stage_records.append(dict(name=name,seconds=process['elapsed_seconds'],request=pin(base+'request.json'),process=pin(base+'process.json'),resource=pin(base+'resource-report.json'),peak_owned_RSS_bytes=res['peaks']['sampled_owned_RSS_bytes']))
+ observations=final['hosted_resource_observations']
+ need(len(observations)==39 and observations[0]['stage']=='startup' and resource_module.violation(observations[0]['observation'],limits,startup=True) is None,'true startup and all before/after resource observations')
+ for i,name in enumerate(expected):
+  for offset,suffix in [(1,':before'),(2,':after')]:
+   row=observations[2*i+offset];need(row['stage']==name+suffix and resource_module.violation(row['observation'],limits) is None,'all recorded stage boundary reserves')
+ builds=[]
+ for count,units in [(2671,51),(2678,51),(2699,52),(2711,52)]:
+  base='execution/common%d-build/'%count;b=read(base+'native/build.json')
+  need(b['status']=='PASS_NATIVE_BUILD_ONLY' and b['functions']==count and len(b['units'])==b['units_planned']==units and len(b['processes'])==units+1 and b['objects_reused'] is False and b['all_inputs_unchanged'] is True and b['link_exit']==0,'all four real complete cold native builds')
+  need(pin(base+'aggregate.hepta')['sha256']==b['source_sha256'] and pin(base+'native/heptatorch')==dict(bytes=b['native_bytes'],sha256=b['native_sha256']),'whole actual source and executable bytes')
+  for path,wanted in b['inputs'].items():bind_host(path,wanted)
+  need(len({u['name'] for u in b['units']})==units,'every cold object exactly once')
+  for u,p in zip(b['units'],b['processes'][:-1]):
+   need(u['name']==p['name'] and u['compiler_exit']==0 and u['compiler_stderr_bytes']==0 and u['source_sha256']==p['input_sha256'] and u['object_sha256']==p['stdout_sha256'] and u['object_bytes']==p['stdout_bytes'],'complete native unit and process join')
+  for p in b['processes']:
+   name=p['name'];input_name=base+'native/'+('link.request.bin' if name=='link' else name+'.hepta')
+   output_name=base+'native/'+('heptatorch' if name=='link' else name+'.o')
+   need(p['started'] is True and p['exit_code']==0 and p['stdout_EOF'] is p['stderr_EOF'] is True and p['stderr_bytes']==0,'all compiler/linker starts, exit codes, stream EOF')
+   need(pin(input_name)==dict(bytes=p['input_bytes'],sha256=p['input_sha256']) and pin(output_name)==dict(bytes=p['stdout_bytes'],sha256=p['stdout_sha256']) and pin(base+'native/'+name+'.stderr')==dict(bytes=0,sha256=EMPTY),'every raw compiler/linker request/object/executable/stderr byte')
+  builds.append(dict(functions=count,units=units,native_processes=units+1,portable_inputs=len(b['inputs']),source=pin(base+'aggregate.hepta'),native=pin(base+'native/heptatorch'),build_report=pin(base+'native/build.json')))
+ bound=read('execution/complete-build-before.json')
+ need(raw('execution/complete-build-before.json')==raw('execution/complete-build-after.json') and final['complete_build_before']==pin('execution/complete-build-before.json') and final['complete_build_after']==pin('execution/complete-build-after.json') and final['identical_complete_build_before_and_after'] is True,'complete four-level native admission identical before and after')
+ cold=read('execution/cold-observation/report.json')
+ need(cold['status']=='PASS_OBSERVED_COMPLETE_COLD2711_AND_ALL_THREE_BASE_BUILDS' and cold['complete_binding']==bound and cold['entire_original_2699_2678_2671_admission_reexecuted'] is True,'actual entire ancestor admission before all numeric execution')
+ populations={}
+ for label,count,frames,owners,native_status,pure_status,collector in [('probe8',8,240,320,'PASS_NEW_IMAGE_COMPLETE_EIGHT_OVERLAP_CLONE_DIFFERENTIALS','PASS_COMPLETE_EIGHT_OVERLAP_RAW_REPLAY','probe_reference.py'),('full300',300,9000,12000,'PASS_COMPLETE300_OVERLAP_CLONE_DIFFERENTIALS','PASS_COMPLETE300_OVERLAP_RAW_REPLAY','reference.py')]:
+  ref='execution/fresh-reference'+('8' if count==8 else '300')+'/'
+  r=read(ref+'report.json');p=read(ref+'process.json');recipes=read(ref+'recipes.json')
+  need(r['actual_Torch_executed'] is True and r['cases']==count and r['clone_calls']==count and r['calls']==count*5 and r['backward_calls']==count*4 and r['torch_version']=='2.15.0+cpu' and r['torch_git']=='d0f2af8b66b20da4baa50644c0cd3f887a2eae2e' and r['cpu_capability']=='AVX2' and r['threads']==r['interop_threads']==1,'all exact fresh Torch population/version/thread facts')
+  need(p['exit_code']==0 and p['timed_out'] is False and p['stdout_EOF'] is p['stderr_EOF'] is True and p['stderr_bytes']==0,'complete actual fresh reference process')
+  source='tests/rankn_clone_leaf_overlap_v1/'+collector
+  argv=[HOST+'/execution/fresh-oracle/bin/python','-I','-B',HOST+'/HeptaTorch/'+source,'--child','--output',HOST+'/'+ref.rstrip('/')]
+  if count==300:argv+=['--wheel',HOST+'/execution/torch-2.15.0+cpu-cp312-cp312-manylinux_2_28_x86_64.whl','--pip-install',HOST+'/execution/fresh-oracle-pip-report.json']
+  need(p['argv']==argv and r['interpreter']==argv[0] and p['collector_sha256']==sources[source]['sha256'],'complete actual fresh collector invocation and source')
+  need(p['environment']['ATEN_CPU_CAPABILITY']=='avx2' and p['environment']['OMP_NUM_THREADS']==p['environment']['MKL_NUM_THREADS']==p['environment']['OPENBLAS_NUM_THREADS']=='1' and p['environment']['MKL_CBWR']=='COMPATIBLE','all original actual oracle thread/backend settings')
+  for ch in ('stdout','stderr'):need(pin(ref+'process.'+ch)==dict(bytes=p[ch+'_bytes'],sha256=p[ch+'_sha256']),'complete actual oracle streams')
+  terminal=json.loads(raw(ref+'process.stdout').splitlines()[-1]);need(all(r[k]==v for k,v in terminal.items()),'actual reference terminal agrees completely')
+  need(r['loaded_members_before']==r['loaded_members_after'],'complete fixed loaded binary/member population unchanged')
+  fixed=load(S/'execution/coordinator-producers/tests/rankn_float_unary_v1/reference_identity.py','official2711_literal_Torch_member_pins_'+str(count))
+  need(set(r['loaded_members_before'])==set(fixed.MEMBERS),'all original loaded members')
+  for name,x in r['loaded_members_before'].items():need((x['bytes'],x['sha256'])==fixed.MEMBERS[name],'exact official loaded member');bind_host(x['path'],x)
+  for name,digest in r['source_files'].items():need(pin(ref+'producer/'+name)==sources[name] and sources[name]['sha256']==digest,'every complete reference source copied and fixed')
+  need(pin(ref+'observations.jsonl.gz')['sha256']==r['observations_sha256'],'complete compressed literal observations')
+  with gzip.open(S/(ref+'observations.jsonl.gz'),'rt') as f:values=[json.loads(line) for line in f]
+  need(len(recipes)==len(values)==count and len({x['id'] for x in values})==count,'complete observation gzip CRC EOF and unique fixed population')
+  case_source='probe_inputs.py' if count==8 else 'cases.py'
+  cases=load(S/'execution/coordinator-producers/tests/rankn_clone_leaf_overlap_v1'/case_source,'official2711_exact_cases_'+str(count))
+  need(recipes==cases.cases() and cases.digest(recipes)==r['cases_sha256'],'whole unchanged fixed recipe order and bytes')
+  for recipe,actual in zip(recipes,values):
+   need(actual['id']==recipe['id'] and actual['recipe_sha256']==cases.digest(recipe) and actual['actual_torch_executed'] is True and len(actual['backward'])==4 and all(x['status']=='success' for x in actual['backward']) and actual['seeds_before']==actual['seeds_after'],'all exact raw reference observations and four successful backwards')
+  native_path='execution/'+label+'-native/report.json';pure_path='execution/'+label+'-pure/report.json';n=read(native_path);q=read(pure_path)
+  need(n['status']==native_status and n['binding']==bound and n['cases']==n['clone_calls']==count and n['backward_calls']==4*count and n['gradient_clears']==count and n['sessions']==2*count and n['retained_overlap_refusals']==count and len(n['results'])==len(n['retained_controls'])==count and n['reference_report']==pin(ref+'report.json'),'all original native results bound to same cold image and exact fresh reference')
+  for flag in ('retained_domain_complete_rollback_and_release','all_original_numeric_Owner_Version_layout_graph_and_rollback_predicates_unchanged','all_original_failures_still_preserved'):need(n[flag] is True,'all original native boundary predicates: '+flag)
+  need([x['id'] for x in n['results']]==[x['id'] for x in recipes] and all(x['all_owners_reclaimed'] is True for x in n['results']+n['retained_controls']),'every actual case and every release result')
+  need(sum(x['prefix_rollbacks'] for x in n['results'])==6*count and sum(x['stale_refusals'] for x in n['results'])==count and sum(x['complete_owner_rollbacks'] for x in n['retained_controls'])==2*count,'all original retained/clone rollback populations')
+  need(q['status']==pure_status and q['cases']==q['clone_calls']==count and q['backward_calls']==4*count and q['sessions']==2*count and q['retained_overlap_refusals']==count and q['native_report_sha256']==pin(native_path)['sha256'] and q['frames']==n['frames']==frames and q['owners']==n['owner_observations']==owners,'entire hosted pure result joins every original actual native frame and Owner')
+  for flag in ('complete_original_execute_and_all_Owner_predicates_reused','independent_complete_wire_reader_reused','all_CAS_bytes_and_gzip_EOF_checked','all_original_native_compatibility_failures_preserved'):need(q[flag] is True,'all original raw replay predicates: '+flag)
+  need(q['native_executed'] is q['Torch_executed'] is False,'pure original replay starts neither native nor oracle')
+  ref_census={p[len(ref):]:pin(p) for p,x in rows.items() if p.startswith(ref) and x['type']=='file'}
+  record=final['populations'][label];need(record['reference_files']==ref_census and record['reference_report']==pin(ref+'report.json') and record['native_report']==pin(native_path) and record['pure_report']==pin(pure_path),'complete original population terminal report joins all files')
+  populations[label]=dict(cases=count,actual_Torch_calls=count*5,backward_calls=4*count,sessions=2*count,frames=frames,owners=owners,logical_Owner_bytes=q['logical_bytes'],reference_report=pin(ref+'report.json'),native_report=pin(native_path),pure_report=pin(pure_path),reference_files=len(ref_census),native_files=q['native_files'],native_producers=q['native_producers'],prefix_rollbacks=6*count,retained_complete_owner_rollbacks=2*count,all_owners_reclaimed=True)
+ installation=load(S/'execution/coordinator-producers/tests/rankn_typed_classify_v1/installation_readback.py','official2711_unchanged_full_installation_reader')
+ physical=installation.read(S/'execution/fresh-reference300',read('execution/fresh-reference300/report.json'))
+ need(physical==final['populations']['full300']['full_original_installation_reader'],'unchanged complete12567 original inventory/RECORD/maps reader actual replay')
+ with gzip.open(S/'execution/fresh-reference300/installation-before.json.gz','rt') as f:inventory=json.load(f)
+ for name,record in inventory['members'].items():
+  bind_host(record['path'],record);need(rows[host_name(record['path'])]['mode']==record['mode'],'each physically archived installed Torch member original mode')
+ need(len(inventory['members'])==12567 and sum(x['bytes'] for x in inventory['members'].values())==751277549,'all physical installed member bytes in complete PAX readback')
+ wheel=read('execution/complete-wheel-readback.json');bind_host(wheel['wheel']['path'],wheel['wheel'])
+ need(wheel['status']=='PASS_FULL_OFFICIAL_WHEEL_EVERY_MEMBER_CRC_SHA_MODE_AND_EOF' and wheel['members']==13337 and wheel['member_bytes']==752615864 and wheel['all_member_CRC_and_EOF_verified'] is True and wheel['all_zip_members_fully_read'] is True and wheel['wheel']['sha256']=='0955c7e3446326293f48af18fad67872fa31dee5a36a87690eb9e5be8b465be3','whole official wheel and physical archive inclusion')
+ log=(D/'official-job-153987152873.log').read_text();terminals=[]
+ for line in log.splitlines():
+  text=line.partition(' ')[2]
+  if text.startswith('{'):
+   try:row=json.loads(text)
+   except json.JSONDecodeError:continue
+   if row.get('status')==final['status']:terminals.append(row)
+ need(terminals==[dict(status=final['status'],functions=2711,populations=[8,300],fresh_actual_Torch_calls=[40,1500],processes=19)],'exact actual full terminal in complete official decoded job log')
+ library=[]
+ for i in range(1,8):
+  C=D/('library-readback-%02d'%i);r=json.loads((C/'report.json').read_bytes());a=json.loads((C/'report-library-ack.json').read_bytes())['structuredContent'];need(r['status']=='PASS_INDEPENDENT_SAVED_LIBRARY_PROVIDER_AND_ALL_ZIP_MEMBERS' and r['full_byte_comparison'] and r['all_CRC_and_member_EOF'] and a['status']=='succeeded','actual saved original and independent complete ZIP proof')
+  saved=r['official_library'];need(saved['status']=='succeeded' and saved['current_version_number']==0 and saved['library_file_id']==r['independent']['xattrs']['user.library-file-id'],'real exact Library version')
+  if i<=6:
+   retirement=json.loads((C/'retirement.json').read_bytes());need(retirement['status']=='PASS_EXACT_TWO_CACHE_FILES_RETIRED_AFTER_LIBRARY_AND_INDEPENDENT_FULL_READBACK' and len(retirement['retired'])==2 and all(not Path(x['path']).exists() for x in retirement['retired']),'only fully saved/read cache pair retired')
+  library.append(dict(file_name=saved['file_name'],bytes=r['original']['bytes'],sha256=r['original']['sha256'],library_file_id=saved['library_file_id'],file_id=saved['file_id'],version=0,independent_readback=identity(C/'report.json')))
+ result.update(status='PASS_OFFICIAL_COMMON2711_ALL_19_STAGES_FULL_TRANSPORT_LIBRARY_AND_REPORT_JOIN',run_id=run['id'],job_id=jobs[0]['id'],commit=COMMIT,official_url=run['html_url'],source_sha256=SOURCE,native_sha256=NATIVE,functions=2711,all338_sources_matched=True,all27_original_files_preserved=True,stages=stage_records,cold_builds=builds,populations=populations,full_original_installation_reader=physical,all12567_physical_installed_files_independently_read_through_PAX=True,transport=dict(entries=len(rows),files=41504,original_bytes=1653235900,archive=transport['original_archive'],full_readback=identity(D/'range-readback-v1/report.json')),official_log=identity(D/'official-job-153987152873.log'),complete_original_collector_observations_reread=True,original_hosted_numeric_and_Owner_predicates_executed=True,original_numeric_predicates_reexecuted_locally=False,Library_versions=library,source_reader=identity(Path(__file__)),full_pytorch_rewrite_complete=False)
+except BaseException:
+ result['traceback']=traceback.format_exc();raise
+finally:
+ result['seconds']=time.monotonic()-started;result['peak_RSS_bytes']=resource.getrusage(resource.RUSAGE_SELF).ru_maxrss*1024
+ (O/'report.json').write_text(json.dumps(result,sort_keys=True,indent=2)+'\n')
+print(json.dumps({k:result[k] for k in ('status','run_id','functions','seconds','peak_RSS_bytes')},sort_keys=True))

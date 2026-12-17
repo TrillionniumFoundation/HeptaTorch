@@ -1,0 +1,102 @@
+fn rankn_to_copy_value(s:mutbuf,word:u64,source:u64,target:u64,run:u64,index:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,word:u64,source:u64,target:u64,run:u64,index:u64)
+  bool_dtype:u64 = const() {"value":1}
+  to_bool:bool = compare.eq(target,bool_dtype)
+  branch to_bool boolean(word,source) identity(s,word,source,target,run,index)
+block boolean(bo_word:u64,bo_source:u64)
+  single:u64 = const() {"value":0}
+  double:u64 = const() {"value":4}
+  half:u64 = const() {"value":5}
+  brain:u64 = const() {"value":6}
+  from_single:bool = compare.eq(bo_source,single)
+  from_double:bool = compare.eq(bo_source,double)
+  from_half:bool = compare.eq(bo_source,half)
+  from_brain:bool = compare.eq(bo_source,brain)
+  sixteen:bool = bool.or(from_half,from_brain)
+  mask16:u64 = const() {"value":32767}
+  mask32:u64 = const() {"value":2147483647}
+  mask64:u64 = const() {"value":9223372036854775807}
+  all_bits:u64 = const() {"value":18446744073709551615}
+  first_mask:u64 = select(sixteen,mask16,all_bits)
+  second_mask:u64 = select(from_single,mask32,first_mask)
+  final_mask:u64 = select(from_double,mask64,second_mask)
+  magnitude:u64 = bit.and(bo_word,final_mask)
+  bo_zero:u64 = const() {"value":0}
+  bo_one:u64 = const() {"value":1}
+  truth:bool = compare.ne(magnitude,bo_zero)
+  boolean_word:u64 = select(truth,bo_one,bo_zero)
+  ret(boolean_word)
+block identity(id_s:mutbuf,id_word:u64,id_source:u64,id_target:u64,id_run:u64,id_index:u64)
+  same:bool = compare.eq(id_source,id_target)
+  branch same unchanged(id_word) destination(id_s,id_word,id_source,id_target,id_run,id_index)
+block destination(de_s:mutbuf,de_word:u64,de_source:u64,de_target:u64,de_run:u64,de_index:u64)
+  integer_dtype:u64 = const() {"value":2}
+  to_integer:bool = compare.eq(de_target,integer_dtype)
+  branch to_integer integer(de_s,de_word,de_source) floating(de_word,de_source,de_target,de_run,de_index)
+block integer(in_s:mutbuf,in_word:u64,in_source:u64)
+  in_double:u64 = const() {"value":4}
+  double_source:bool = compare.eq(in_source,in_double)
+  branch double_source double_integer(in_s,in_word) narrow_integer(in_word,in_source)
+block double_integer(di_s:mutbuf,di_word:u64)
+  double_result:u64 = call(di_s,di_word) {"function":"rankn_to_copy_f64_to_i64"}
+  ret(double_result)
+block narrow_integer(ni_word:u64,ni_source:u64)
+  ni_boolean:u64 = const() {"value":1}
+  boolean_source:bool = compare.eq(ni_source,ni_boolean)
+  branch boolean_source integer_boolean(ni_word) integer_float(ni_word,ni_source)
+block integer_boolean(ib_word:u64)
+  ib_zero:u64 = const() {"value":0}
+  ib_one:u64 = const() {"value":1}
+  nonzero:bool = compare.ne(ib_word,ib_zero)
+  bool_integer:u64 = select(nonzero,ib_one,ib_zero)
+  ret(bool_integer)
+block integer_float(if_word:u64,if_source:u64)
+  widened:u64 = call(if_word,if_source) {"function":"half_mul_to_f32"}
+  integer_result:u64 = call(widened) {"function":"to_f32_to_i64"}
+  ret(integer_result)
+block floating(fl_word:u64,fl_source:u64,fl_target:u64,fl_run:u64,fl_index:u64)
+  scalar_nan:u64 = const() {"value":32704}
+  vector_nan:u64 = const() {"value":65535}
+  fl_zero:u64 = const() {"value":0}
+  fl_brain:u64 = const() {"value":6}
+  source_single:bool = compare.eq(fl_source,fl_zero)
+  target_brain:bool = compare.eq(fl_target,fl_brain)
+  run_present:bool = compare.ne(fl_run,fl_zero)
+  single_brain:bool = bool.and(source_single,target_brain)
+  vector_brain:bool = bool.and(single_brain,run_present)
+  fl_double:u64 = const() {"value":4}
+  source_double:bool = compare.eq(fl_source,fl_double)
+  double_brain:bool = bool.and(source_double,target_brain)
+  fl_sixteen:u64 = const() {"value":16}
+  double_groups:u64 = int.div.checked(fl_run,fl_sixteen)
+  double_prefix:u64 = int.mul.wrap(double_groups,fl_sixteen)
+  fl_one:u64 = const() {"value":1}
+  safe_run:u64 = select(run_present,fl_run,fl_one)
+  double_position:u64 = int.rem.checked(fl_index,safe_run)
+  in_double_prefix:bool = compare.lt(double_position,double_prefix)
+  double_vector_brain:bool = bool.and(double_brain,in_double_prefix)
+  brain_vector:bool = bool.or(vector_brain,double_vector_brain)
+  nan_word:u64 = select(brain_vector,vector_nan,scalar_nan)
+  cast:u64 = call(fl_word,fl_source,fl_target,nan_word) {"function":"half_mul_cast"}
+  fl_half:u64 = const() {"value":5}
+  source_half:bool = compare.eq(fl_source,fl_half)
+  target_single:bool = compare.eq(fl_target,fl_zero)
+  half_single:bool = bool.and(source_half,target_single)
+  has_tail:bool = bool.and(half_single,run_present)
+  branch has_tail tail(cast,fl_run,fl_index) unchanged(cast)
+block tail(ta_word:u64,ta_run:u64,ta_index:u64)
+  eight:u64 = const() {"value":8}
+  groups:u64 = int.div.checked(ta_run,eight)
+  prefix:u64 = int.mul.wrap(groups,eight)
+  position:u64 = int.rem.checked(ta_index,ta_run)
+  scalar_tail:bool = compare.ge(position,prefix)
+  absolute_mask:u64 = const() {"value":2147483647}
+  absolute:u64 = bit.and(ta_word,absolute_mask)
+  infinity:u64 = const() {"value":2139095040}
+  nan:bool = compare.gt(absolute,infinity)
+  canonicalize:bool = bool.and(scalar_tail,nan)
+  tail_result:u64 = select(canonicalize,absolute_mask,ta_word)
+  ret(tail_result)
+block unchanged(un_word:u64)
+  ret(un_word)
+end

@@ -1,0 +1,11 @@
+# Original typed retained48 on a new fixed Torch CI environment
+
+This source runs all 48 original normal Half/BFloat16 retained-clone cases. The exact original 11,775-byte observer is imported whole and its `observe` function is called unchanged. The original observer main is not executed. The new real child uses the completely restored CPython and `-B` flags, executes all eleven original provenance checks, then observes the same 48 recipes with actual Torch in the same process. The unmodified eleven-check report is retained separately.
+
+The original 2,812-byte cases source and 8,011-byte complete numerical reader receive only explicit physical-path substitutions. Each substitution has a whole-source inverse, and every original function/class body is checked byte for byte. The complete original 19,646-byte raw-storage helper and 14,821-byte snapshot reader remain unchanged. No expected gradient arithmetic is implemented on the host.
+
+The outside supervisor holds the original physical reference lock only for complete17467/12567 custody before, the original11+48 actual child, and complete custody after. Whole custody proofs must be identical. The entire original numerical readback then runs with `-I -S -B`, no Torch and no child creation. Every full process stream and original terminal is preserved. The two current source-only entry files are not numerical PASS claims.
+
+Coverage is exactly dtype5/6 × rank5/64 × shape[2,3]/[3,2] × clone depth1/2/3 × clear-middle false/true: 48 cases, 96 clones, 192 backwards, 192 retain calls. All original repeated-clear, saved detached gradient, public binding, and wrapper release observations remain. Native Owner and HIA qualification must be joined separately on the exact new ELF; no old native PASS is transferred. This source does not claim direct view→clone, retained view, the default runtime, or a complete PyTorch rewrite.
+
+Use the accompanying workflow to restore the original full normal4 archive and the fixed new physical reference prefix, then run `run.py` with the pinned complete source manifest. Generated entries expose their real file paths and true process argv; no historical physical prefix, flags, PID, or original main execution is impersonated.

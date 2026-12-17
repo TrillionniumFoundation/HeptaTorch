@@ -1,0 +1,62 @@
+fn rankn_to_copy_run(s:mutbuf,source:u64,output:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,source:u64,output:u64)
+  p:u64 = call(s,source) {"function":"dptr"}
+  rank:u64 = call(s,p) {"function":"getw"}
+  zero:u64 = const() {"value":0}
+  scalar:bool = compare.eq(rank,zero)
+  branch scalar disabled() count(s,source,output,p,rank)
+block count(co_s:mutbuf,co_source:u64,co_output:u64,co_p:u64,co_rank:u64)
+  eight:u64 = const() {"value":8}
+  count_at:u64 = int.add.wrap(co_p,eight)
+  elements:u64 = call(co_s,count_at) {"function":"getw"}
+  one:u64 = const() {"value":1}
+  singleton:bool = compare.le(elements,one)
+  branch singleton done(one) prepare(co_s,co_source,co_output,co_rank,elements)
+block prepare(pr_s:mutbuf,pr_source:u64,pr_output:u64,pr_rank:u64,pr_count:u64)
+  shape:u64 = call(pr_s,pr_source) {"function":"rankn_shape_base"}
+  source_strides:u64 = call(pr_s,pr_source) {"function":"rankn_stride_base"}
+  output_strides:u64 = call(pr_s,pr_output) {"function":"rankn_stride_base"}
+  first_run:u64 = const() {"value":1}
+  first_axis:u64 = const() {"value":0}
+  jump search(pr_s,pr_rank,shape,source_strides,output_strides,pr_count,first_run,first_axis)
+block search(se_s:mutbuf,se_rank:u64,se_shape:u64,se_source_strides:u64,se_output_strides:u64,se_count:u64,se_run:u64,se_axis:u64)
+  more:bool = compare.lt(se_axis,se_rank)
+  branch more inspect(se_s,se_rank,se_shape,se_source_strides,se_output_strides,se_count,se_run,se_axis) stopped(se_run)
+block inspect(in_s:mutbuf,in_rank:u64,in_shape:u64,in_source_strides:u64,in_output_strides:u64,in_count:u64,in_run:u64,in_axis:u64)
+  in_eight:u64 = const() {"value":8}
+  delta:u64 = int.mul.wrap(in_axis,in_eight)
+  size_at:u64 = int.add.wrap(in_shape,delta)
+  size:u64 = call(in_s,size_at) {"function":"getw"}
+  output_stride_at:u64 = int.add.wrap(in_output_strides,delta)
+  output_stride:u64 = call(in_s,output_stride_at) {"function":"getw"}
+  in_one:u64 = const() {"value":1}
+  varies:bool = compare.gt(size,in_one)
+  follows:bool = compare.eq(output_stride,in_run)
+  selected:bool = bool.and(varies,follows)
+  branch selected source_stride(in_s,in_rank,in_shape,in_source_strides,in_output_strides,in_count,in_run,size,delta) next(in_s,in_rank,in_shape,in_source_strides,in_output_strides,in_count,in_run,in_axis)
+block next(ne_s:mutbuf,ne_rank:u64,ne_shape:u64,ne_source_strides:u64,ne_output_strides:u64,ne_count:u64,ne_run:u64,ne_axis:u64)
+  ne_one:u64 = const() {"value":1}
+  next_axis:u64 = int.add.wrap(ne_axis,ne_one)
+  jump search(ne_s,ne_rank,ne_shape,ne_source_strides,ne_output_strides,ne_count,ne_run,next_axis)
+block source_stride(ss_s:mutbuf,ss_rank:u64,ss_shape:u64,ss_source_strides:u64,ss_output_strides:u64,ss_count:u64,ss_run:u64,ss_size:u64,ss_delta:u64)
+  source_stride_at:u64 = int.add.wrap(ss_source_strides,ss_delta)
+  source_stride:u64 = call(ss_s,source_stride_at) {"function":"getw"}
+  compatible:bool = compare.eq(source_stride,ss_run)
+  branch compatible extend(ss_s,ss_rank,ss_shape,ss_source_strides,ss_output_strides,ss_count,ss_run,ss_size) stopped(ss_run)
+block extend(ex_s:mutbuf,ex_rank:u64,ex_shape:u64,ex_source_strides:u64,ex_output_strides:u64,ex_count:u64,ex_run:u64,ex_size:u64)
+  extended:u64 = int.mul.wrap(ex_run,ex_size)
+  complete:bool = compare.eq(extended,ex_count)
+  ex_zero:u64 = const() {"value":0}
+  branch complete done(extended) search(ex_s,ex_rank,ex_shape,ex_source_strides,ex_output_strides,ex_count,extended,ex_zero)
+block stopped(st_run:u64)
+  st_one:u64 = const() {"value":1}
+  initial:bool = compare.eq(st_run,st_one)
+  st_zero:u64 = const() {"value":0}
+  result:u64 = select(initial,st_zero,st_run)
+  ret(result)
+block disabled()
+  disabled_value:u64 = const() {"value":0}
+  ret(disabled_value)
+block done(do_run:u64)
+  ret(do_run)
+end

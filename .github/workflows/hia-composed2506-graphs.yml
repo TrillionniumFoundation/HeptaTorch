@@ -1,0 +1,148 @@
+name: Fixed HIA2506 complete original graph populations
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/hia-composed2506-graphs.yml
+      - tools/ci/composed2506_graph_v1.py
+      - tools/ci/package_evidence_v1.py
+      - tools/current_runtime/rankn_extensions_v4/build.py
+      - tests/rankn_extensions_autograd_v3/*.py
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hia-composed2506-graphs-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  fixed-native-gates:
+    name: Exact2506 ${{ matrix.population }} complete actual Torch and raw replay
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        population: [chain1032, direct2088, layout112, version60]
+    env:
+      HIA_POPULATION: ${{ matrix.population }}
+      ATEN_CPU_CAPABILITY: avx2
+      MKL_CBWR: COMPATIBLE
+      OMP_NUM_THREADS: "1"
+      MKL_NUM_THREADS: "1"
+      OPENBLAS_NUM_THREADS: "1"
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Check out original HIA sources and fixed gate inputs
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/*/
+            /tools/
+            /tests/
+            /compatibility/
+            /validation/native-modules.json
+            /validation/native-owned-modules.json
+            /validation/native-owned-sessions.json
+            /validation/native-stack-budget.json
+            /validation/owned-module-package.sha256
+            /validation/owned-session-package.sha256
+            /validation/stack-budget-package.sha256
+            !*.tar
+            !*.tar.gz
+            !*.tar.xz
+            !*.tgz
+            !*.zip
+            !*.whl
+            !*.bin
+            !*.o
+            !*.so
+      - name: Check out the pinned HIA compiler source
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: f33d8da316de8fdf27b504371f1a5310997ff548
+          path: .toolchain/hepta
+          persist-credentials: false
+          fetch-depth: 1
+          sparse-checkout: |
+            hepta
+            tools
+            examples/hia_bootstrap
+            docs
+      - name: Rebuild the fixed HIA compiler and both linkers
+        run: |
+          python3.12 -I -S -B tools/current_runtime/rankn_toolchain/bootstrap.py \
+            --upstream "$GITHUB_WORKSPACE/.toolchain/hepta" \
+            --output "$RUNNER_TEMP/hia2506/toolchain"
+          python3.12 -I -S -B tools/current_runtime/linker_input32_v1/build.py \
+            --upstream "$GITHUB_WORKSPACE/.toolchain/hepta" \
+            --stack-build "$RUNNER_TEMP/hia2506/toolchain/hepta-stack-budget" \
+            --output "$RUNNER_TEMP/hia2506/linker32"
+          python3.12 -I -S -B tools/current_runtime/linker_image16_v1/build.py \
+            --upstream "$GITHUB_WORKSPACE/.toolchain/hepta" \
+            --stack-build "$RUNNER_TEMP/hia2506/toolchain/hepta-stack-budget" \
+            --output "$RUNNER_TEMP/hia2506/linker16"
+      - name: Reconstruct the complete ancestry and cold-build all nine stages
+        run: |
+          python3.12 -I -S -B tools/runtime_cli/build.py \
+            --profile extensions2506 \
+            --compiler "$RUNNER_TEMP/hia2506/toolchain/hepta-stack-budget/native/stack-module-compiler" \
+            --linker "$RUNNER_TEMP/hia2506/linker32/generator-session-linker32" \
+            --linker-image16 "$RUNNER_TEMP/hia2506/linker16/generator-session-linker-image16" \
+            --output "$RUNNER_TEMP/hia2506/application"
+      - name: Retain the complete official wheel and install its pinned reference
+        run: |
+          python3.12 -m venv "$RUNNER_TEMP/hia2506/oracle"
+          mkdir -p "$RUNNER_TEMP/hia2506/wheels" build
+          touch build/strict-oracle.lock
+          python3.12 - <<'PY' > "$RUNNER_TEMP/hia2506/torch-requirement.txt"
+          import json
+          with open("compatibility/pytorch-oracle-lock.json") as stream:
+              wheel = json.load(stream)["oracle"]["wheel"]
+          print(wheel["url"] + "#sha256=" + wheel["sha256"])
+          PY
+          "$RUNNER_TEMP/hia2506/oracle/bin/python" -m pip download --no-deps \
+            --dest "$RUNNER_TEMP/hia2506/wheels" -r "$RUNNER_TEMP/hia2506/torch-requirement.txt"
+          "$RUNNER_TEMP/hia2506/oracle/bin/python" -m pip install \
+            --report "$RUNNER_TEMP/hia2506/oracle-install.json" \
+            -r "$RUNNER_TEMP/hia2506/torch-requirement.txt" \
+            -r compatibility/pytorch-reference-requirements.txt
+      - name: Execute the entire original graph population and complete pure raw replay
+        run: |
+          wheels=("$RUNNER_TEMP/hia2506/wheels/"*.whl)
+          [[ ${#wheels[@]} -eq 1 ]]
+          [[ -f "${wheels[0]}" ]]
+          python3.12 -I -S -B tools/ci/composed2506_graph_v1.py \
+            --population "$HIA_POPULATION" \
+            --application "$RUNNER_TEMP/hia2506/application" \
+            --reference-python "$RUNNER_TEMP/hia2506/oracle/bin/python" \
+            --wheel "${wheels[0]}" \
+            --reference-lock "$GITHUB_WORKSPACE/build/strict-oracle.lock" \
+            --output "$RUNNER_TEMP/hia2506/gates"
+      - name: Pack and verify every original Linux evidence path and mode
+        if: always()
+        run: |
+          python3.12 -I -S -B tools/ci/package_evidence_v1.py \
+            --root "$RUNNER_TEMP/hia2506" \
+            --exclude oracle \
+            --output "$RUNNER_TEMP/hia2506-artifact/evidence.tar.gz"
+      - name: Preserve the complete verified archive and its manifest
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: hia-composed2506-graphs-${{ matrix.population }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/hia2506-artifact
+          if-no-files-found: error
+          include-hidden-files: true
+          compression-level: 0
+          retention-days: 14

@@ -1,0 +1,5 @@
+# Native F64 2448: retained ReLU776 and floating unary15 gate
+
+This new gate admits only the complete paired2448 image and its full original2436 source inverse. It regenerates exactly the predecessor's numerical driver bytes. All 776 ReLU cases, all original bitwise numerical and Owner comparisons, fifteen fresh independent floating unary references, four actual memory refusals, and eight unknown-opcode rollback suffixes remain required. The separate pure reader is the entire predecessor with only its image/schema labels changed. Complete private Torch installation and wheel custody is required before and after execution. Both old2350 failures remain FAIL and are bound as complete input files.
+
+This gate does not qualify all PyTorch, autograd for the new F64 functions, or arbitrary IEEE inputs outside the actual case population. The new math implementation needs broader independent numerical coverage in addition to this retained regression gate. Compilation and source-only review do not imply numerical success.

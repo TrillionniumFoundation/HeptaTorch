@@ -1,0 +1,116 @@
+name: HIA typed-clone-view2743 normal4 native and full pure
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/hia-typed-clone-view2743-normal4-v1.yml
+      - 'tools/current_runtime/typed_clone_view_v3/**'
+      - 'tests/typed_clone_view2743_normal4_v1/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hia-typed-clone-view2743-normal4-v1-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  paired-cold-build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      HEPTATORCH_CAPSULE_PACKAGE: artifacts/current_runtime/typed_clone2732_v1
+      HEPTATORCH_NEW_PACKAGE: tools/current_runtime/typed_clone_view_v3
+    steps:
+      - name: Fetch complete parent capsule and new source from this commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /artifacts/current_runtime/typed_clone2732_v1/
+            /tools/current_runtime/typed_clone_view_v3/
+            /reports/native_typed_clone_view2743_recovery_v3/
+            /reports/native_typed_clone2732_normal4_cloud_complete_v1/
+            /tests/typed_clone_view2743_normal4_v1/
+            /.github/workflows/hia-typed-clone-view2743-normal4-v1.yml
+      - name: Record new independent runner and preserve checked-out source
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -I -S -B - <<'PY'
+          import hashlib, json, os, platform, shutil, sys
+          from pathlib import Path
+          root = Path(os.environ['RUNNER_TEMP']) / 'heptatorch-typed-clone-view2743-normal4-v1'
+          root.mkdir(parents=True, exist_ok=False)
+          with open(os.environ['GITHUB_ENV'], 'a') as environment:
+              environment.write('HEPTATORCH_CI_ROOT=' + str(root) + '\n')
+          shutil.copytree(Path(os.environ['HEPTATORCH_NEW_PACKAGE']), root / 'checked-out-source')
+          shutil.copytree(Path('reports/native_typed_clone_view2743_recovery_v3'), root / 'checked-out-records')
+          shutil.copytree(Path('tests/typed_clone_view2743_normal4_v1'), root / 'checked-out-functional-source')
+          pins = (root / 'checked-out-source/source-pins.json').read_bytes()
+          row = {
+              'schema': 'heptatorch.typed-clone-of-view2743.runner-inputs.recovery-v3',
+              'commit': os.environ['GITHUB_SHA'],
+              'run_id': os.environ['GITHUB_RUN_ID'],
+              'run_attempt': os.environ['GITHUB_RUN_ATTEMPT'],
+              'python': sys.version,
+              'platform': platform.platform(),
+              'machine': platform.machine(),
+              'source_pins_bytes': len(pins),
+              'source_pins_sha256': hashlib.sha256(pins).hexdigest(),
+              'scope': 'exact2743 two native cold builds, original normal4 numerical/Owner calls, complete zero-child pure replay',
+              'tensor_numerical_qualification': False,
+              'default_image_promoted': False,
+              'old_v1_v2_terminal_bytes_claimed': False,
+              'full_pytorch_rewrite_complete': False,
+          }
+          (root / 'runner-inputs.json').write_text(json.dumps(row, sort_keys=True, indent=2) + '\n')
+          assert sys.version_info[:2] == (3, 12)
+          assert platform.system() == 'Linux' and platform.machine() == 'x86_64'
+          assert row['source_pins_bytes'] == 2911
+          assert row['source_pins_sha256'] == '5b20e2c496d8d39296f79a15d1aa7be965cc34deec1a9cf0166ad6ab6627f835'
+          print(json.dumps(row, sort_keys=True), flush=True)
+          PY
+      - name: Restore all 244 whole parent capsule files
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -I -S -B "$HEPTATORCH_CAPSULE_PACKAGE/restore.py" \
+            --output "$HEPTATORCH_CI_ROOT/parent2732"
+      - name: Compose2743 and compare every product of two actual cold builds
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -I -S -B "$HEPTATORCH_NEW_PACKAGE/ci-runner.py" \
+            --capsule "$HEPTATORCH_CI_ROOT/parent2732" \
+            --output "$HEPTATORCH_CI_ROOT/new2743"
+      - name: Restore complete fixed original normal4 evidence and strict readers
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -I -S -B reports/native_typed_clone2732_normal4_cloud_complete_v1/restore.py \
+            --package reports/native_typed_clone2732_normal4_cloud_complete_v1 \
+            --output "$HEPTATORCH_CI_ROOT/normal4-basis-restored"
+      - name: Run all four original normal lifecycles on new2743 then all raw pure predicates
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -I -S -B tests/typed_clone_view2743_normal4_v1/ci-runner.py \
+            --repository "$GITHUB_WORKSPACE" \
+            --paired "$HEPTATORCH_CI_ROOT/new2743/paired" \
+            --parent-capsule "$HEPTATORCH_CI_ROOT/parent2732" \
+            --basis-restored "$HEPTATORCH_CI_ROOT/normal4-basis-restored" \
+            --output "$HEPTATORCH_CI_ROOT/functional"
+      - name: Preserve all actual source, failure, process, and build records
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: hia-typed-clone-view2743-normal4-v1-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/heptatorch-typed-clone-view2743-normal4-v1/
+          if-no-files-found: error
+          retention-days: 14
+          compression-level: 6

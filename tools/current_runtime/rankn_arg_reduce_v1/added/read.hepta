@@ -1,0 +1,32 @@
+fn rankn_arg_reduce_read(b0_s:mutbuf,b0_source:u64,b0_linear:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(b0_s:mutbuf,b0_source:u64,b0_linear:u64)
+  b0_available:u64 = call(b0_s,b0_source) {"function":"rankn_clone_common_available"}
+  b0_zero:u64 = const() {"value":0}
+  b0_live:bool = compare.ne(b0_available,b0_zero)
+  branch b0_live address(b0_s,b0_source,b0_linear,b0_available) corrupt(b0_s)
+block address(b1_as:mutbuf,b1_an:u64,b1_ai:u64,b1_ac:u64)
+  b1_p:u64 = call(b1_as,b1_an) {"function":"dptr"}
+  b1_rank:u64 = call(b1_as,b1_p) {"function":"getw"}
+  b1_shape:u64 = call(b1_as,b1_an) {"function":"rankn_shape_base"}
+  b1_strides:u64 = call(b1_as,b1_an) {"function":"rankn_stride_base"}
+  b1_encoded:u64 = call(b1_as,b1_rank,b1_shape,b1_strides,b1_ai,b1_ac) {"function":"rankn_checked_linear_offset"}
+  b1_zero:u64 = const() {"value":0}
+  b1_bounded:bool = compare.ne(b1_encoded,b1_zero)
+  branch b1_bounded load(b1_as,b1_an,b1_p,b1_encoded) corrupt(b1_as)
+block load(b2_ls:mutbuf,b2_ln:u64,b2_lp:u64,b2_le:u64)
+  b2_dtype:u64 = call(b2_ls,b2_ln) {"function":"tensor_dtype"}
+  b2_width:u64 = call(b2_dtype) {"function":"dtype_width"}
+  b2_one:u64 = const() {"value":1}
+  b2_relative:u64 = int.sub.wrap(b2_le,b2_one)
+  b2_byte_relative:u64 = int.mul.wrap(b2_relative,b2_width)
+  b2_data_field:u64 = const() {"value":16}
+  b2_data_at:u64 = int.add.wrap(b2_lp,b2_data_field)
+  b2_data:u64 = call(b2_ls,b2_data_at) {"function":"getw"}
+  b2_address:u64 = int.add.wrap(b2_data,b2_byte_relative)
+  b2_value:u64 = call(b2_ls,b2_address,b2_width) {"function":"typed_load"}
+  ret(b2_value)
+block corrupt(b3_cs:mutbuf)
+  b3_error:u64 = const() {"value":9}
+  b3_failed:u64 = call(b3_cs,b3_error) {"function":"terror"}
+  ret(b3_failed)
+end

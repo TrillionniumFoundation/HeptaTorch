@@ -1,0 +1,1318 @@
+{
+  "Torch_executed": false,
+  "all35_groups_qualified": false,
+  "candidate_build_and_runtime_qualification_transferred": false,
+  "fixture_execution_performed": false,
+  "fixture_methods": {
+    "baseline": {
+      "bytes": 246,
+      "sha256": "d1f3f65d3d52b6f6e5b9016fdedec26227bf20ed5423670cbf341e1977690275",
+      "source": "    def baseline(self):\n        if \"baseline\" not in self.cache:\n            self.cache[\"baseline\"] = fixed_fixtures.restore_baseline(\n                ROOT, self.output / \"references/frozen700\", self.inputs)\n        return self.cache[\"baseline\"]\n"
+    },
+    "bool27": {
+      "bytes": 1904,
+      "sha256": "c20fd133a95c9cf80ac05d1bfd20d062cbcf0ac2a8327ac4a75fc40124d18f0d",
+      "source": "    def bool27(self):\n        if \"bool27\" in self.cache:\n            return self.cache[\"bool27\"]\n        original = ROOT / \"validation/sum-bool27-reference\"\n        archive = self.inputs.bind(original / \"report.json.xz\", BOOL_ARCHIVE)\n        raw = lzma.decompress(archive)\n        require(len(archive) == 16332 and len(raw) == 3549617 and sha(raw) == BOOL_REFERENCE,\n                \"original Bool reference bytes changed\")\n        metadata = {}\n        for name, pin in (\n            (\"manifest.json\", \"243b78143a0e008355ee3e31c77ac3713765e0b51af6463cef665c5b79ba90ba\"),\n            (\"execution.json\", \"40ec5a8f5762e7aa5d2164e5eba5c41d09f6197e55fecceead78e20476ee36df\"),\n        ):\n            metadata[name] = self.inputs.bind(original / name, pin)\n        manifest = json.loads(metadata[\"manifest.json\"])\n        require(manifest[\"status\"] == \"OBSERVED\" and manifest[\"original_torch_cases\"] == 27\n                and manifest[\"native_qualification\"] is False, \"Bool reference must remain an observation\")\n        require(manifest[\"source_report\"][\"sha256\"] == BOOL_REFERENCE\n                and manifest[\"source_report\"][\"bytes\"] == len(raw)\n                and manifest[\"source_report\"][\"mode\"] == 0o600, \"Bool source report identity changed\")\n        require(manifest[\"producer\"][\"exit_code\"] == 0\n                and manifest[\"producer\"][\"complete_stdout_and_stderr_EOF\"] is True,\n                \"Bool reference execution was incomplete\")\n        output = self.output / \"references/bool27\"\n        output.mkdir(parents=True, exist_ok=False)\n        report = output / \"report.json\"\n        report.write_bytes(raw); report.chmod(0o600)\n        (output / \"report.json.xz\").write_bytes(archive)\n        for name, payload in metadata.items():\n            (output / name).write_bytes(payload)\n        self.inputs.bind(report, BOOL_REFERENCE)\n        self.cache[\"bool27\"] = report\n        return report\n"
+    },
+    "f32_reader": {
+      "bytes": 263,
+      "sha256": "7c33752d531d9cc57d9e0c82b020309d5094d30ad72eefc1cb866d99db26a3fc",
+      "source": "    def f32_reader(self):\n        if \"f32_reader\" not in self.cache:\n            self.cache[\"f32_reader\"] = fixed_fixtures.prepare_f32_reader(\n                ROOT, self.output / \"f32-reader\", self.baseline(), self.inputs)\n        return self.cache[\"f32_reader\"]\n"
+    },
+    "f32_reference": {
+      "bytes": 298,
+      "sha256": "fdc336ca22ca4c8135f204cf2af1afd317951c6144e42be78abda6334b6bf4b4",
+      "source": "    def f32_reference(self):\n        if \"f32_reference\" not in self.cache:\n            root = fixed_fixtures.restore_f32_reference(ROOT, self.output / \"references/f32_17\", self.inputs)\n            self.cache[\"f32_reference\"] = root / \"actual/report.json\"\n        return self.cache[\"f32_reference\"]\n"
+    },
+    "f64_48": {
+      "bytes": 341,
+      "sha256": "391b72b55f9ea74a8cdc8ce812b295c3272b58ab23ab62e23a41d724e2e187cf",
+      "source": "    def f64_48(self):\n        if \"f64_48\" not in self.cache:\n            source = f64_fixtures.restore_source(ROOT, self.output / \"f64-48-source\", self.inputs)\n            self.cache[\"f64_48\"] = f64_fixtures.restore_reference(\n                ROOT, self.output / \"references/f64-48\", source, self.inputs)\n        return self.cache[\"f64_48\"]\n"
+    },
+    "generator": {
+      "bytes": 615,
+      "sha256": "17179b7d491e168a6ae97fa5601fcc0a539812f4aeaba3190138e24c739eeb28",
+      "source": "    def generator(self):\n        if \"generator\" not in self.cache:\n            self.cache[\"generator\"] = {\n                \"original26\": generator_fixtures.restore_original26(\n                    ROOT, self.output / \"references/generator-original26\", self.inputs),\n                \"candidate\": generator_fixtures.restore_candidate(\n                    ROOT, self.output / \"references/generator-candidate\", self.inputs),\n                \"package\": generator_fixtures.restore_qualifier(\n                    ROOT, self.output / \"generator131-source\", self.inputs),\n            }\n        return self.cache[\"generator\"]\n"
+    },
+    "half47": {
+      "bytes": 255,
+      "sha256": "af3836e7c3fb665efa310418113214f30e046a38539c962705e8489f3951f5bd",
+      "source": "    def half47(self):\n        if \"half47\" not in self.cache:\n            self.cache[\"half47\"] = half_fixtures.restore_reference(\n                ROOT, self.output / \"references/half47\", self.half_source(), self.inputs)\n        return self.cache[\"half47\"]\n"
+    },
+    "half_addsub": {
+      "bytes": 1212,
+      "sha256": "23d85549fca4fd903ba9a96fea0fa9ce6e575212590c3040cdc318f225b42c27",
+      "source": "    def half_addsub(self):\n        \"\"\"Share one real1006-case Torch process across the original42, old312 and new1006 gates.\"\"\"\n        if \"half_addsub\" not in self.cache:\n            reference = self.output / \"references/half-addsub1006\"\n            execution = self.output / \"references/half-addsub1006-execution\"\n            execution.mkdir(parents=True, exist_ok=False)\n            self.inputs.bind(self.torch_python.resolve(strict=True))\n            script = ROOT / \"tests/half_addsub/reference.py\"\n            self.inputs.bind(script)\n            process = execute_process([str(self.torch_python), \"-B\", str(script),\n                \"--output\", str(reference)], execution, 300, cwd=ROOT)\n            dump(execution / \"process.json\", process)\n            observed = read_half_addsub_reference(reference, execution, self.inputs)\n            require(Path(observed[\"report\"][\"actual_process\"][\"python\"][\"path\"])\n                    == self.torch_python.resolve(strict=True),\n                    \"the shared addition/subtraction reference used the selected physical Torch interpreter\")\n            self.cache[\"half_addsub\"] = {\"root\": reference, \"execution\": execution}\n        return self.cache[\"half_addsub\"]\n"
+    },
+    "half_div": {
+      "bytes": 1186,
+      "sha256": "c8a8dce2ade6f3ecdfbc073c94e408881bf6276c824434ace4081f09703f7acc",
+      "source": "    def half_div(self):\n        \"\"\"Share one actual1196-case Torch reference across original22, old312/1006 and new1196 gates.\"\"\"\n        if \"half_div\" not in self.cache:\n            reference = self.output / \"references/half-div1196\"\n            execution = self.output / \"references/half-div1196-execution\"\n            execution.mkdir(parents=True, exist_ok=False)\n            self.inputs.bind(self.torch_python.resolve(strict=True))\n            script = ROOT / \"tests/half_div/reference.py\"\n            self.inputs.bind(script)\n            process = execute_process([str(self.torch_python), \"-B\", str(script),\n                \"--output\", str(reference)], execution, 300, cwd=ROOT)\n            dump(execution / \"process.json\", process)\n            observed = read_half_div_reference(reference, execution, self.inputs)\n            require(Path(observed[\"report\"][\"actual_process\"][\"python\"][\"path\"])\n                    == self.torch_python.resolve(strict=True),\n                    \"the shared true-division reference used the selected physical Torch interpreter\")\n            self.cache[\"half_div\"] = {\"root\": reference, \"execution\": execution}\n        return self.cache[\"half_div\"]\n"
+    },
+    "half_logical": {
+      "bytes": 272,
+      "sha256": "e72411a819ab6a5197a5c1d158f7c879e2b43763043e4ee9e6ed612bec7e3dce",
+      "source": "    def half_logical(self):\n        if \"half_logical\" not in self.cache:\n            self.cache[\"half_logical\"] = half_logical_reference.restore(\n                ROOT, self.output / \"references/half-logical264\", self.inputs.bind)\n        return self.cache[\"half_logical\"]\n"
+    },
+    "half_mul": {
+      "bytes": 1176,
+      "sha256": "aeeb3d3874fa67347e17496596d58f59752262ac3113038df0b2d114a49f71b0",
+      "source": "    def half_mul(self):\n        \"\"\"Produce one fresh Torch observation shared by the exact22 transition and312 suite.\"\"\"\n        if \"half_mul\" not in self.cache:\n            reference = self.output / \"references/half-mul312\"\n            execution = self.output / \"references/half-mul312-execution\"\n            execution.mkdir(parents=True, exist_ok=False)\n            self.inputs.bind(self.torch_python.resolve(strict=True))\n            script = ROOT / \"tests/half_mul/reference.py\"\n            self.inputs.bind(script)\n            process = execute_process([str(self.torch_python), \"-B\", str(script),\n                \"--output\", str(reference)], execution, 300, cwd=ROOT)\n            dump(execution / \"process.json\", process)\n            observed = read_half_mul_reference(reference, execution, self.inputs)\n            require(Path(observed[\"report\"][\"actual_process\"][\"python\"][\"path\"])\n                    == self.torch_python.resolve(strict=True),\n                    \"the shared multiplication reference used the selected physical Torch interpreter\")\n            self.cache[\"half_mul\"] = {\"root\": reference, \"execution\": execution}\n        return self.cache[\"half_mul\"]\n"
+    },
+    "half_neg": {
+      "bytes": 1169,
+      "sha256": "09d9fb7d592f99c19502fc1c56d0c1e054a93a338c1a6d05c0cc93dfabeb7f56",
+      "source": "    def half_neg(self):\n        \"\"\"Produce one fresh Torch observation shared by the exact2 transition and371 suite.\"\"\"\n        if \"half_neg\" not in self.cache:\n            reference = self.output / \"references/half-neg371\"\n            execution = self.output / \"references/half-neg371-execution\"\n            execution.mkdir(parents=True, exist_ok=False)\n            self.inputs.bind(self.torch_python.resolve(strict=True))\n            script = ROOT / \"tests/half_neg/reference.py\"\n            self.inputs.bind(script)\n            process = execute_process([str(self.torch_python), \"-B\", str(script),\n                \"--output\", str(reference)], execution, 300, cwd=ROOT)\n            dump(execution / \"process.json\", process)\n            observed = read_half_neg_reference(reference, execution, self.inputs)\n            require(Path(observed[\"report\"][\"actual_process\"][\"python\"][\"path\"])\n                    == self.torch_python.resolve(strict=True),\n                    \"the shared negation reference used the selected physical Torch interpreter\")\n            self.cache[\"half_neg\"] = {\"root\": reference, \"execution\": execution}\n        return self.cache[\"half_neg\"]\n"
+    },
+    "half_source": {
+      "bytes": 248,
+      "sha256": "fa4fd482584d39143f63ff04fac38c78ec5b576daa2483b1d9833e746f52ea77",
+      "source": "    def half_source(self):\n        if \"half_source\" not in self.cache:\n            self.cache[\"half_source\"] = half_fixtures.restore_source(\n                ROOT, self.output / \"half47-source\", self.inputs)\n        return self.cache[\"half_source\"]\n"
+    },
+    "legacy": {
+      "bytes": 223,
+      "sha256": "449845fc54f8487152ab3adea43d9019e226a5c2341314da5a2355d3943c6bd2",
+      "source": "    def legacy(self):\n        if \"legacy_proof\" not in self.cache:\n            self.cache[\"legacy_proof\"] = fixed_fixtures.verify_legacy_sources(ROOT, self.baseline(), self.inputs)\n        return self.cache[\"legacy_proof\"]\n"
+    },
+    "public_f64_arithmetic": {
+      "bytes": 1290,
+      "sha256": "04441068807744b5d781b40428b50abb260fe21811607ed0496c931179b50641",
+      "source": "    def public_f64_arithmetic(self):\n        \"\"\"Share one actual2541-case Torch reference across original23 successors and the new gate.\"\"\"\n        if \"public_f64_arithmetic\" not in self.cache:\n            reference = self.output / \"references/public-f64-arithmetic2541\"\n            execution = self.output / \"references/public-f64-arithmetic2541-execution\"\n            execution.mkdir(parents=True, exist_ok=False)\n            self.inputs.bind(self.torch_python.resolve(strict=True))\n            script = ROOT / \"tests/public_f64_arithmetic/reference.py\"\n            self.inputs.bind(script)\n            process = execute_process([str(self.torch_python), \"-B\", str(script),\n                \"--output\", str(reference)], execution, 600, cwd=ROOT)\n            dump(execution / \"process.json\", process)\n            observed = read_public_f64_arithmetic_reference(reference, execution, self.inputs)\n            require(Path(observed[\"report\"][\"actual_process\"][\"python\"][\"path\"])\n                    == self.torch_python.resolve(strict=True),\n                    \"the shared mixed public F64 reference used the selected physical Torch interpreter\")\n            self.cache[\"public_f64_arithmetic\"] = {\"root\": reference, \"execution\": execution}\n        return self.cache[\"public_f64_arithmetic\"]\n"
+    },
+    "public_f64_logical192": {
+      "bytes": 318,
+      "sha256": "326fd7207dc73c9b88c5db1dc8124a682acb11701f9b0190bc339e245905e6c9",
+      "source": "    def public_f64_logical192(self):\n        if \"public_f64_logical192\" not in self.cache:\n            self.cache[\"public_f64_logical192\"] = public_f64_logical192.restore_reference(\n                ROOT, self.output / \"references/public-f64-logical192\", self.inputs)\n        return self.cache[\"public_f64_logical192\"]\n"
+    },
+    "public_f64_view": {
+      "bytes": 183,
+      "sha256": "024cdbc86a738d19e299d1d6026e5ce0f2d96e19c4b7c665ebdda83eeb19b5a7",
+      "source": "    def public_f64_view(self):\n        require('public_f64_view' in self.cache,'same-run public view gate must be fully read before use')\n        return self.cache['public_f64_view']\n"
+    },
+    "reference76": {
+      "bytes": 261,
+      "sha256": "fa2151d7edcd102058aa7d5588d65ae684fd130a07be41f8501a5e1cf1b9da2b",
+      "source": "    def reference76(self):\n        if \"reference76\" not in self.cache:\n            self.cache[\"reference76\"] = fixed_fixtures.restore_original76(\n                ROOT, self.output / \"references/original76\", self.inputs)\n        return self.cache[\"reference76\"]\n"
+    },
+    "same_f64_arithmetic": {
+      "bytes": 1255,
+      "sha256": "30d2d11e8478cc4bfd8520bccdb76ece74dc5a4cf2c498a53b64050f927f9c21",
+      "source": "    def same_f64_arithmetic(self):\n        \"\"\"Observe every original3288 and appended1800 case with the fixed live Torch wheel.\"\"\"\n        if \"same_f64_arithmetic\" not in self.cache:\n            reference = self.output / \"references/same-f64-arithmetic5088\"\n            execution = self.output / \"references/same-f64-arithmetic5088-execution\"\n            execution.mkdir(parents=True, exist_ok=False)\n            self.inputs.bind(self.torch_python.resolve(strict=True))\n            script = ROOT / \"tests/same_f64_arithmetic/reference.py\"\n            self.inputs.bind(script)\n            process = execute_process([str(self.torch_python), \"-B\", str(script),\n                \"--output\", str(reference)], execution, 600, cwd=ROOT)\n            dump(execution / \"process.json\", process)\n            observed = read_same_f64_arithmetic_reference(reference, execution, self.inputs)\n            require(Path(observed[\"report\"][\"actual_process\"][\"python\"][\"path\"])\n                    == self.torch_python.resolve(strict=True),\n                    \"same public F64 reference used the selected physical Torch interpreter\")\n            self.cache[\"same_f64_arithmetic\"] = {\"root\": reference, \"execution\": execution}\n        return self.cache[\"same_f64_arithmetic\"]\n"
+    },
+    "shared": {
+      "bytes": 3229,
+      "sha256": "9b7d1d50b6ebb966d1d2455d7bef86f653b6446df525294a8188408544142ef9",
+      "source": "    def shared(self):\n        if \"shared\" in self.cache:\n            return self.cache[\"shared\"]\n        archive = ROOT / SHARED_ARCHIVE\n        raw = self.inputs.bind(archive, SHARED_ARCHIVE_SHA)\n        manifest_raw = self.inputs.bind(archive.with_name(\"manifest.json\"), SHARED_MANIFEST_SHA)\n        manifest = json.loads(manifest_raw)\n        require(manifest[\"schema\"] == \"heptatorch.current-runtime.fixed-references.v1\"\n                and manifest[\"archive\"] == {\"path\": archive.name, \"bytes\": len(raw), \"sha256\": sha(raw)}\n                and len(raw) == 536900, \"fixed reference archive identity changed\")\n        require(manifest[\"file_count\"] == len(manifest[\"files\"]) == 113\n                and manifest[\"payload_bytes\"] == 47548385, \"fixed reference archive denominator changed\")\n        output = self.output / \"references/original-sum-inputs\"\n        output.mkdir(parents=True, exist_ok=False)\n        seen, rows, directories = set(), [], []\n        with tarfile.open(fileobj=io.BytesIO(raw), mode=\"r:xz\") as packet:\n            for member in packet:\n                name = PurePosixPath(member.name)\n                require(not name.is_absolute() and \"..\" not in name.parts and \"\\\\\" not in member.name\n                        and str(name) == member.name and name.parts, \"unsafe fixture archive path\")\n                require(member.name not in seen, \"duplicate fixture archive member\")\n                require(member.isdir() or member.isfile(), \"fixture archive contains a link or special file\")\n                seen.add(member.name)\n                path = output.joinpath(*name.parts)\n                if member.isdir():\n                    path.mkdir(parents=True, exist_ok=True)\n                    directories.append((path, member.mode))\n                    continue\n                payload = packet.extractfile(member).read()\n                require(len(payload) == member.size, \"incomplete fixture archive member\")\n                require(member.name in manifest[\"files\"], \"unexpected fixture archive member\")\n                pin = manifest[\"files\"][member.name]\n                require(len(payload) == pin[\"bytes\"] and sha(payload) == pin[\"sha256\"]\n                        and member.mode == pin[\"mode\"], \"original fixture bytes or mode changed\")\n                path.parent.mkdir(parents=True, exist_ok=True)\n                with path.open(\"xb\") as stream:\n                    stream.write(payload)\n                path.chmod(member.mode)\n                self.inputs.bind(path, sha(payload))\n                rows.append({\"path\": member.name, \"bytes\": len(payload), \"mode\": member.mode,\n                             \"sha256\": sha(payload)})\n        for path, mode in reversed(directories):\n            path.chmod(mode)\n        require({row[\"path\"] for row in rows} == set(manifest[\"files\"])\n                and sum(row[\"bytes\"] for row in rows) == manifest[\"payload_bytes\"],\n                \"not every original fixture member was restored\")\n        dump(self.output / \"references/original-sum-inputs.json\",\n             {\"archive\": SHARED_ARCHIVE, \"sha256\": SHARED_ARCHIVE_SHA,\n              \"manifest_sha256\": SHARED_MANIFEST_SHA, \"files\": rows})\n        self.cache[\"shared\"] = output\n        return output\n"
+    },
+    "typed_relu": {
+      "bytes": 1169,
+      "sha256": "eedc769fae4d14de2da569f4856d747278d33c58a8c01f23444cef77de4078b7",
+      "source": "    def typed_relu(self):\n        \"\"\"Share one actual776 reference across four old requests and the new group.\"\"\"\n        if \"typed_relu\" not in self.cache:\n            reference = self.output / \"references/typed-relu776\"\n            execution = self.output / \"references/typed-relu776-execution\"\n            execution.mkdir(parents=True, exist_ok=False)\n            self.inputs.bind(self.torch_python.resolve(strict=True))\n            script = ROOT / \"tests/typed_relu/reference.py\"\n            self.inputs.bind(script)\n            process = execute_process([str(self.torch_python), \"-B\", str(script),\n                \"--output\", str(reference)], execution, 300, cwd=ROOT)\n            dump(execution / \"process.json\", process)\n            observed = read_typed_relu_reference(reference, execution, self.inputs)\n            require(Path(observed[\"report\"][\"actual_process\"][\"python\"][\"path\"])\n                    == self.torch_python.resolve(strict=True),\n                    \"shared ReLU reference used the selected physical Torch interpreter\")\n            self.cache[\"typed_relu\"] = {\"root\": reference, \"execution\": execution}\n        return self.cache[\"typed_relu\"]\n"
+    },
+    "wide_neg": {
+      "bytes": 1180,
+      "sha256": "08135dfca995c321a689969210f9c93f59f25c9faaff9cf26e9a90ae20c9c4d8",
+      "source": "    def wide_neg(self):\n        \"\"\"Produce one fresh Torch observation shared by the exact F64 transition and405 suite.\"\"\"\n        if \"wide_neg\" not in self.cache:\n            reference = self.output / \"references/wide-neg405\"\n            execution = self.output / \"references/wide-neg405-execution\"\n            execution.mkdir(parents=True, exist_ok=False)\n            self.inputs.bind(self.torch_python.resolve(strict=True))\n            script = ROOT / \"tests/wide_neg/reference.py\"\n            self.inputs.bind(script)\n            process = execute_process([str(self.torch_python), \"-B\", str(script),\n                \"--output\", str(reference)], execution, 300, cwd=ROOT)\n            dump(execution / \"process.json\", process)\n            observed = read_wide_neg_reference(reference, execution, self.inputs)\n            require(Path(observed[\"report\"][\"actual_process\"][\"python\"][\"path\"])\n                    == self.torch_python.resolve(strict=True),\n                    \"the shared I64/F64 negation reference used the selected physical Torch interpreter\")\n            self.cache[\"wide_neg\"] = {\"root\": reference, \"execution\": execution}\n        return self.cache[\"wide_neg\"]\n"
+    }
+  },
+  "full_pytorch_rewrite_complete": false,
+  "groups": [
+    {
+      "direct_fixture_methods": [
+        "bool27",
+        "f32_reader",
+        "shared"
+      ],
+      "exact2537_runtime_qualification_transferred": false,
+      "group": "bool27",
+      "original_cases": 27,
+      "original_entrypoint": "tests/current_runtime_historical/run.py",
+      "original_entrypoint_expression": "ROOT / 'tests/current_runtime_historical/run.py'",
+      "original_final_qualification_branch": {
+        "bytes": 105,
+        "sha256": "9de2d0b87887baa8a7cb400a534c92239d7a031d5678cbca2e5a0f1931ba40fb",
+        "source": "                    counts = qualify_historical(report, name, ROOT, build, build_sha, directory, inputs)\n"
+      },
+      "original_final_qualifiers": [
+        "qualify_historical"
+      ],
+      "original_runner_branch": {
+        "bytes": 400,
+        "sha256": "a292bd2a2820ccc14f4a47b355a2c7d32ffbdd7d7debb55a8b3a47262ed8b70b",
+        "source": "        script = ROOT / \"tests/current_runtime_historical/run.py\"\n        for path in sorted(script.parent.glob(\"*.py\")):\n            inputs.bind(path)\n        args = common + [\"--suite\", name, \"--repository\", str(ROOT),\n            \"--bool-reference\", str(fixtures.bool27()),\n            \"--references-directory\", str(fixtures.shared()),\n            \"--owner-directory\", str(fixtures.f32_reader())]\n"
+      },
+      "selected_for_this_successor": false,
+      "status": "NO_EXACT2537_RUNTIME_QUALIFICATION_ESTABLISHED_BY_THIS_AUDIT",
+      "timeout_seconds": 600,
+      "top_level_route_requires_actual_Torch": false,
+      "transitive_fixture_methods": [
+        "baseline",
+        "bool27",
+        "f32_reader",
+        "shared"
+      ]
+    },
+    {
+      "direct_fixture_methods": [
+        "legacy",
+        "reference76"
+      ],
+      "exact2537_runtime_qualification_transferred": false,
+      "group": "original76",
+      "original_cases": 76,
+      "original_entrypoint": "tests/current_runtime_legacy/run.py",
+      "original_entrypoint_expression": "ROOT / 'tests/current_runtime_legacy/run.py'",
+      "original_final_qualification_branch": {
+        "bytes": 63,
+        "sha256": "998a9f8fc1684928fa3da2747a03d9e7cd5493a060ad63da40a930853b778a5c",
+        "source": "                    counts = qualify_legacy(report, build_sha)\n"
+      },
+      "original_final_qualifiers": [
+        "qualify_legacy"
+      ],
+      "original_runner_branch": {
+        "bytes": 158,
+        "sha256": "16785552a91697f8d0fbbea444ed47c769cfc8db3850ebf244f44ff563f17c5c",
+        "source": "        fixtures.legacy()\n        script = ROOT / \"tests/current_runtime_legacy/run.py\"\n        args = common + [\"--references\", str(fixtures.reference76())]\n"
+      },
+      "selected_for_this_successor": false,
+      "status": "NO_EXACT2537_RUNTIME_QUALIFICATION_ESTABLISHED_BY_THIS_AUDIT",
+      "timeout_seconds": 900,
+      "top_level_route_requires_actual_Torch": false,
+      "transitive_fixture_methods": [
+        "baseline",
+        "legacy",
+        "reference76"
+      ]
+    },
+    {
+      "direct_fixture_methods": [
+        "bool27",
+        "f32_reader",
+        "shared"
+      ],
+      "exact2537_runtime_qualification_transferred": false,
+      "group": "integral24",
+      "original_cases": 24,
+      "original_entrypoint": "tests/current_runtime_historical/run.py",
+      "original_entrypoint_expression": "ROOT / 'tests/current_runtime_historical/run.py'",
+      "original_final_qualification_branch": {
+        "bytes": 105,
+        "sha256": "9de2d0b87887baa8a7cb400a534c92239d7a031d5678cbca2e5a0f1931ba40fb",
+        "source": "                    counts = qualify_historical(report, name, ROOT, build, build_sha, directory, inputs)\n"
+      },
+      "original_final_qualifiers": [
+        "qualify_historical"
+      ],
+      "original_runner_branch": {
+        "bytes": 400,
+        "sha256": "a292bd2a2820ccc14f4a47b355a2c7d32ffbdd7d7debb55a8b3a47262ed8b70b",
+        "source": "        script = ROOT / \"tests/current_runtime_historical/run.py\"\n        for path in sorted(script.parent.glob(\"*.py\")):\n            inputs.bind(path)\n        args = common + [\"--suite\", name, \"--repository\", str(ROOT),\n            \"--bool-reference\", str(fixtures.bool27()),\n            \"--references-directory\", str(fixtures.shared()),\n            \"--owner-directory\", str(fixtures.f32_reader())]\n"
+      },
+      "selected_for_this_successor": false,
+      "status": "NO_EXACT2537_RUNTIME_QUALIFICATION_ESTABLISHED_BY_THIS_AUDIT",
+      "timeout_seconds": 900,
+      "top_level_route_requires_actual_Torch": false,
+      "transitive_fixture_methods": [
+        "baseline",
+        "bool27",
+        "f32_reader",
+        "shared"
+      ]
+    },
+    {
+      "direct_fixture_methods": [
+        "f32_reader",
+        "f32_reference"
+      ],
+      "exact2537_runtime_qualification_transferred": false,
+      "group": "sum_f32_17",
+      "original_cases": 17,
+      "original_entrypoint": "tests/sum_f32_review/fusion.py",
+      "original_entrypoint_expression": "ROOT / 'tests/sum_f32_review/fusion.py'",
+      "original_final_qualification_branch": {
+        "bytes": 92,
+        "sha256": "cc771437e60cb0b990a415ce22d350a629567f5feb1cd146a8ee01e51e378c21",
+        "source": "                    counts = qualify_f32(report, ROOT, build, build_sha, directory, inputs)\n"
+      },
+      "original_final_qualifiers": [
+        "qualify_f32"
+      ],
+      "original_runner_branch": {
+        "bytes": 735,
+        "sha256": "5fd2288de99a3227384dcd5a89f0e16e76578be42fe46d0841dfcf24ff101e7c",
+        "source": "        script = ROOT / \"tests/sum_f32_review/fusion.py\"\n        reader = fixtures.f32_reader()\n        for path in sorted(script.parent.glob(\"*.py\")):\n            inputs.bind(path)\n        flags = [\"-E\", \"-S\", \"-B\"]\n        args = [\"--repository\", str(ROOT), \"--binary\", str(build / \"heptatorch\"),\n            \"--source\", str(build / \"runtime.hepta\"), \"--build-report\", str(build / \"build.json\"),\n            \"--reference\", str(fixtures.f32_reference()), \"--expected-source-sha256\", SOURCE,\n            \"--expected-native-sha256\", IMAGE, \"--expected-build-sha256\", build_sha,\n            \"--expected-reference-sha256\", \"c86b0a9384c788eaf7765480b022416075a0e3aa38455f48dcbd7f40476cecb0\",\n            \"--reader-directory\", str(reader)]\n"
+      },
+      "selected_for_this_successor": true,
+      "status": "EXECUTABLE_FULL_GROUP_ADAPTER; NATIVE_EXECUTION_NOT_ESTABLISHED_BY_THIS_AUDIT",
+      "timeout_seconds": 900,
+      "top_level_route_requires_actual_Torch": false,
+      "transitive_fixture_methods": [
+        "baseline",
+        "f32_reader",
+        "f32_reference"
+      ]
+    },
+    {
+      "direct_fixture_methods": [],
+      "exact2537_runtime_qualification_transferred": false,
+      "group": "current35",
+      "original_cases": 35,
+      "original_entrypoint": "tests/current_runtime35.py",
+      "original_entrypoint_expression": "ROOT / 'tests/current_runtime35.py'",
+      "original_final_qualification_branch": {
+        "bytes": 85,
+        "sha256": "d57e52ccfd1c40e7d41b215f06d177b09e07a415bc505ae5a71447337f7ffe23",
+        "source": "                    counts = qualify_current35(report, build_sha, directory, inputs)\n"
+      },
+      "original_final_qualifiers": [
+        "qualify_current35"
+      ],
+      "original_runner_branch": {
+        "bytes": 115,
+        "sha256": "c9224a77bb132d177204d77b0db6b176f094d268a1edf48d11af5571d4414bc2",
+        "source": "        script = ROOT / \"tests/current_runtime35.py\"\n        args = common + [\"--torch-python\", str(torch_python)]\n"
+      },
+      "selected_for_this_successor": false,
+      "status": "NO_EXACT2537_RUNTIME_QUALIFICATION_ESTABLISHED_BY_THIS_AUDIT",
+      "timeout_seconds": 1800,
+      "top_level_route_requires_actual_Torch": true,
+      "transitive_fixture_methods": []
+    },
+    {
+      "direct_fixture_methods": [],
+      "exact2537_runtime_qualification_transferred": false,
+      "group": "base270",
+      "original_cases": 270,
+      "original_entrypoint": "tests/current_runtime270.py",
+      "original_entrypoint_expression": "ROOT / 'tests/current_runtime270.py'",
+      "original_final_qualification_branch": {
+        "bytes": 86,
+        "sha256": "60d0db72024e67b4bac085c61b856da89686ccfa863616d98036073259327ba8",
+        "source": "                    counts = qualify_current270(report, build_sha, directory, inputs)\n"
+      },
+      "original_final_qualifiers": [
+        "qualify_current270"
+      ],
+      "original_runner_branch": {
+        "bytes": 170,
+        "sha256": "d2ca9e054ebccf6ca4b3a709765a7da3b638bc25f5f9a82db82f43689e1fc7a3",
+        "source": "        script = ROOT / \"tests/current_runtime270.py\"\n        inputs.bind(torch_python.resolve())\n        python, flags = str(torch_python), [\"-B\"]\n        args = common\n"
+      },
+      "selected_for_this_successor": false,
+      "status": "NO_EXACT2537_RUNTIME_QUALIFICATION_ESTABLISHED_BY_THIS_AUDIT",
+      "timeout_seconds": 1800,
+      "top_level_route_requires_actual_Torch": true,
+      "transitive_fixture_methods": []
+    },
+    {
+      "direct_fixture_methods": [
+        "legacy",
+        "shared"
+      ],
+      "exact2537_runtime_qualification_transferred": false,
+      "group": "sum32",
+      "original_cases": 32,
+      "original_entrypoint": "tests/current_runtime_legacy/sum32.py",
+      "original_entrypoint_expression": "ROOT / 'tests/current_runtime_legacy/sum32.py'",
+      "original_final_qualification_branch": {
+        "bytes": 62,
+        "sha256": "19adfd63710fe678a61637fe570b2b49d46463dda5d1ff80173b64555d29f465",
+        "source": "                    counts = qualify_sum32(report, build_sha)\n"
+      },
+      "original_final_qualifiers": [
+        "qualify_sum32"
+      ],
+      "original_runner_branch": {
+        "bytes": 415,
+        "sha256": "c35ae50a9fbae76f6bf6423879bf83f3876655ec6d6e099efd1545ce684756e4",
+        "source": "        fixtures.legacy()\n        script = ROOT / \"tests/current_runtime_legacy/sum32.py\"\n        source = fixtures.shared()\n        args = common + [\"--original-source\", str(source / \"original32-source\"),\n            \"--parent-source\", str(source / \"parent-native32-source\"),\n            \"--reference-source\", str(source / \"reference32-source\"),\n            \"--reference\", str(source / \"reference32/actual.json\")]\n"
+      },
+      "selected_for_this_successor": false,
+      "status": "NO_EXACT2537_RUNTIME_QUALIFICATION_ESTABLISHED_BY_THIS_AUDIT",
+      "timeout_seconds": 3600,
+      "top_level_route_requires_actual_Torch": false,
+      "transitive_fixture_methods": [
+        "baseline",
+        "legacy",
+        "shared"
+      ]
+    },
+    {
+      "direct_fixture_methods": [],
+      "exact2537_runtime_qualification_transferred": false,
+      "group": "live32",
+      "original_cases": 32,
+      "original_entrypoint": "tests/current_runtime_live32.py",
+      "original_entrypoint_expression": "ROOT / 'tests/current_runtime_live32.py'",
+      "original_final_qualification_branch": {
+        "bytes": 82,
+        "sha256": "8f3d4121b952207c0badd5623418b572cd590569b946ff87c5d49a938d66ad17",
+        "source": "                    counts = qualify_live32(report, build_sha, directory, inputs)\n"
+      },
+      "original_final_qualifiers": [
+        "qualify_live32"
+      ],
+      "original_runner_branch": {
+        "bytes": 120,
+        "sha256": "cdb20e0ba1f9adfa5a135a8556c526a53a2b80718758bb8a5ed65afacefb2b04",
+        "source": "        script = ROOT / \"tests/current_runtime_live32.py\"\n        args = common + [\"--torch-python\", str(torch_python)]\n"
+      },
+      "selected_for_this_successor": false,
+      "status": "NO_EXACT2537_RUNTIME_QUALIFICATION_ESTABLISHED_BY_THIS_AUDIT",
+      "timeout_seconds": 1800,
+      "top_level_route_requires_actual_Torch": true,
+      "transitive_fixture_methods": []
+    },
+    {
+      "direct_fixture_methods": [],
+      "exact2537_runtime_qualification_transferred": false,
+      "group": "logical147",
+      "original_cases": 147,
+      "original_entrypoint": "tests/logical_reductions/qualify.py",
+      "original_entrypoint_expression": "ROOT / 'tests/logical_reductions/qualify.py'",
+      "original_final_qualification_branch": {
+        "bytes": 83,
+        "sha256": "a7dda50c0b3331f2c8b2554c47190469da857c950fcb2c9f9d514ac366db5d0c",
+        "source": "                    counts = qualify_logical(report, build_sha, directory, inputs)\n"
+      },
+      "original_final_qualifiers": [
+        "qualify_logical"
+      ],
+      "original_runner_branch": {
+        "bytes": 197,
+        "sha256": "499bee93c6e0b2d8392664b244387490bee31c70150ddcae2f3984fa606244ec",
+        "source": "        script = ROOT / \"tests/logical_reductions/qualify.py\"\n        for path in sorted(script.parent.glob(\"*.py\")):\n            inputs.bind(path)\n        args = [\"--build-directory\", str(build)]\n"
+      },
+      "selected_for_this_successor": false,
+      "status": "NO_EXACT2537_RUNTIME_QUALIFICATION_ESTABLISHED_BY_THIS_AUDIT",
+      "timeout_seconds": 1200,
+      "top_level_route_requires_actual_Torch": false,
+      "transitive_fixture_methods": []
+    },
+    {
+      "direct_fixture_methods": [],
+      "exact2537_runtime_qualification_transferred": false,
+      "group": "resource7",
+      "original_cases": 7,
+      "original_entrypoint": "tests/current_runtime_resources/qualify.py",
+      "original_entrypoint_expression": "ROOT / 'tests/current_runtime_resources/qualify.py'",
+      "original_final_qualification_branch": {
+        "bytes": 85,
+        "sha256": "90ce6f8deb8882d80d8f17e00f01c645e05d25ff5052412369d8220acbbeef55",
+        "source": "                    counts = qualify_resource7(report, build_sha, directory, inputs)\n"
+      },
+      "original_final_qualifiers": [
+        "qualify_resource7"
+      ],
+      "original_runner_branch": {
+        "bytes": 239,
+        "sha256": "2f42f369606c284d552965576fc647c97b6e333a55b2f9c0b7205b209f5f0346",
+        "source": "        script = ROOT / \"tests/current_runtime_resources/qualify.py\"\n        for path in sorted(script.parent.iterdir()):\n            if path.is_file():\n                inputs.bind(path)\n        args = common + [\"--repository\", str(ROOT)]\n"
+      },
+      "selected_for_this_successor": false,
+      "status": "NO_EXACT2537_RUNTIME_QUALIFICATION_ESTABLISHED_BY_THIS_AUDIT",
+      "timeout_seconds": 1200,
+      "top_level_route_requires_actual_Torch": false,
+      "transitive_fixture_methods": []
+    },
+    {
+      "direct_fixture_methods": [],
+      "exact2537_runtime_qualification_transferred": false,
+      "group": "asstrided16",
+      "original_cases": 16,
+      "original_entrypoint": "tests/current_runtime_asstrided/qualify.py",
+      "original_entrypoint_expression": "ROOT / 'tests/current_runtime_asstrided/qualify.py'",
+      "original_final_qualification_branch": {
+        "bytes": 87,
+        "sha256": "c7193f0ab46c12704491fdaf6b92a33498673282fba0870eef0d94c43eb81ff1",
+        "source": "                    counts = qualify_asstrided16(report, build_sha, directory, inputs)\n"
+      },
+      "original_final_qualifiers": [
+        "qualify_asstrided16"
+      ],
+      "original_runner_branch": {
+        "bytes": 239,
+        "sha256": "715c994017c7c59b42b8e4841605a6533659cded5f9adab2a9a86885a84fc148",
+        "source": "        script = ROOT / \"tests/current_runtime_asstrided/qualify.py\"\n        for path in sorted(script.parent.iterdir()):\n            if path.is_file():\n                inputs.bind(path)\n        args = common + [\"--repository\", str(ROOT)]\n"
+      },
+      "selected_for_this_successor": false,
+      "status": "NO_EXACT2537_RUNTIME_QUALIFICATION_ESTABLISHED_BY_THIS_AUDIT",
+      "timeout_seconds": 1200,
+      "top_level_route_requires_actual_Torch": false,
+      "transitive_fixture_methods": []
+    },
+    {
+      "direct_fixture_methods": [],
+      "exact2537_runtime_qualification_transferred": false,
+      "group": "cat4",
+      "original_cases": 4,
+      "original_entrypoint": "tests/current_runtime_cat4/run.py",
+      "original_entrypoint_expression": "ROOT / 'tests/current_runtime_cat4/run.py'",
+      "original_final_qualification_branch": {
+        "bytes": 93,
+        "sha256": "7afda3464c16a2d940dc79572665e414537a9459744ad97aeec974c5c5bf0147",
+        "source": "                    counts = qualify_cat4(report, ROOT, build, build_sha, directory, inputs)\n"
+      },
+      "original_final_qualifiers": [
+        "qualify_cat4"
+      ],
+      "original_runner_branch": {
+        "bytes": 230,
+        "sha256": "45b4dfb5e069314a3e7ac590c0b43cf32eac9889dd857ca58a9c18f5075b689e",
+        "source": "        script = ROOT / \"tests/current_runtime_cat4/run.py\"\n        for path in sorted(script.parent.iterdir()):\n            if path.is_file():\n                inputs.bind(path)\n        args = common + [\"--repository\", str(ROOT)]\n"
+      },
+      "selected_for_this_successor": false,
+      "status": "NO_EXACT2537_RUNTIME_QUALIFICATION_ESTABLISHED_BY_THIS_AUDIT",
+      "timeout_seconds": 600,
+      "top_level_route_requires_actual_Torch": false,
+      "transitive_fixture_methods": []
+    },
+    {
+      "direct_fixture_methods": [],
+      "exact2537_runtime_qualification_transferred": false,
+      "group": "metadata10",
+      "original_cases": 10,
+      "original_entrypoint": "tests/current_runtime_metadata10/worker.py",
+      "original_entrypoint_expression": "ROOT / 'tests/current_runtime_metadata10/worker.py'",
+      "original_final_qualification_branch": {
+        "bytes": 110,
+        "sha256": "1fc9733d0abf9c56829bcc3f8d1508e0f8736aad447ef4af912b7050bb6003b1",
+        "source": "                    counts = qualify_metadata10(report, ROOT, build, build_sha, directory, inputs, execution)\n"
+      },
+      "original_final_qualifiers": [
+        "qualify_metadata10"
+      ],
+      "original_runner_branch": {
+        "bytes": 240,
+        "sha256": "e3e22c28119015540ed68fca0aaa8ae7f44338128fa4c447cdd9eefbd864374b",
+        "source": "        script = ROOT / \"tests/current_runtime_metadata10/worker.py\"\n        for path in sorted(script.parent.rglob(\"*\")):\n            if path.is_file():\n                inputs.bind(path)\n        args = common + [\"--repository\", str(ROOT)]\n"
+      },
+      "selected_for_this_successor": false,
+      "status": "NO_EXACT2537_RUNTIME_QUALIFICATION_ESTABLISHED_BY_THIS_AUDIT",
+      "timeout_seconds": 1200,
+      "top_level_route_requires_actual_Torch": false,
+      "transitive_fixture_methods": []
+    },
+    {
+      "direct_fixture_methods": [
+        "generator"
+      ],
+      "exact2537_runtime_qualification_transferred": false,
+      "group": "generator131",
+      "original_cases": 131,
+      "original_entrypoint": "<Fixtures.generator()['package']>/run.py",
+      "original_entrypoint_expression": "sources['package'] / 'run.py'",
+      "original_final_qualification_branch": {
+        "bytes": 266,
+        "sha256": "eda085a33bff94043ede6da56cec8c63cdf93cd1e24494a01bce7b5da17310e6",
+        "source": "                    sources = fixtures.generator()\n                    counts = qualify_generator131(report, ROOT, build, build_sha, directory, sources[\"package\"],\n                        sources[\"candidate\"], sources[\"original26\"], tool_build, stack_build, inputs)\n"
+      },
+      "original_final_qualifiers": [
+        "qualify_generator131"
+      ],
+      "original_runner_branch": {
+        "bytes": 676,
+        "sha256": "dd071ef1615e48407cd4697128972cca921adc47e529074cbdf4949da45f755b",
+        "source": "        sources = fixtures.generator()\n        script = sources[\"package\"] / \"run.py\"\n        tool_build, stack_build = fixtures.cache[\"generator_tool_paths\"]\n        inputs.bind(torch_python.resolve())\n        python, flags = str(torch_python), [\"-B\"]\n        tool_sha = sha(inputs.bind(tool_build / \"build.json\"))\n        args = common + [\"--repository\", str(ROOT), \"--candidate\", str(sources[\"candidate\"]),\n            \"--original-package-root\", str(sources[\"original26\"]),\n            \"--tool-build\", str(tool_build), \"--stack-build\", str(stack_build),\n            \"--expected-native-sha256\", IMAGE, \"--expected-tool-build-sha256\", tool_sha,\n            \"--group\", \"all\"]\n"
+      },
+      "selected_for_this_successor": false,
+      "status": "NO_EXACT2537_RUNTIME_QUALIFICATION_ESTABLISHED_BY_THIS_AUDIT",
+      "timeout_seconds": 600,
+      "top_level_route_requires_actual_Torch": true,
+      "transitive_fixture_methods": [
+        "generator"
+      ]
+    },
+    {
+      "direct_fixture_methods": [
+        "public_f64_logical192",
+        "public_f64_view"
+      ],
+      "exact2537_runtime_qualification_transferred": false,
+      "group": "public_f64_logical192",
+      "original_cases": 192,
+      "original_entrypoint": "tests/public_f64_logical/qualify736.py",
+      "original_entrypoint_expression": "ROOT / 'tests/public_f64_logical/qualify736.py'",
+      "original_final_qualification_branch": {
+        "bytes": 233,
+        "sha256": "8221bdb3d0e6610e1d404c9b6b2cf815665b8e86296da6af47f10c4e612d66f4",
+        "source": "                    source = fixtures.public_f64_logical192()\n                    counts = public_f64_logical192.qualify_public192(report, ROOT, build, build_sha,\n                        directory, source[\"root\"], inputs, execution)\n"
+      },
+      "original_final_qualifiers": [
+        "qualify_public192"
+      ],
+      "original_runner_branch": {
+        "bytes": 404,
+        "sha256": "5d86d7297d48615c84cecfd8af21ce42e04f6912a621541068033f9c842b7bb0",
+        "source": "        source = fixtures.public_f64_logical192()\n        script = ROOT / \"tests/public_f64_logical/qualify736.py\"\n        for filename, expected in {**public_f64_logical192.READER_FILES, **public_f64_logical192.WRAPPER_FILES}.items():\n            inputs.bind(script.parent / filename, expected)\n        args = public_f64_logical192.reader_cli(ROOT, build, build_sha, source, fixtures.public_f64_view())\n"
+      },
+      "selected_for_this_successor": false,
+      "status": "NO_EXACT2537_RUNTIME_QUALIFICATION_ESTABLISHED_BY_THIS_AUDIT",
+      "timeout_seconds": 1200,
+      "top_level_route_requires_actual_Torch": false,
+      "transitive_fixture_methods": [
+        "public_f64_logical192",
+        "public_f64_view"
+      ]
+    },
+    {
+      "direct_fixture_methods": [
+        "f64_48",
+        "public_f64_arithmetic",
+        "public_f64_view",
+        "wide_neg"
+      ],
+      "exact2537_runtime_qualification_transferred": false,
+      "group": "f64_48",
+      "original_cases": 48,
+      "original_entrypoint": "tests/current_runtime_f64_fixtures.py",
+      "original_entrypoint_expression": "ROOT / 'tests/current_runtime_f64_fixtures.py'",
+      "original_final_qualification_branch": {
+        "bytes": 310,
+        "sha256": "faa8427b9a5a136cae6caa82786275d62c8a7e80ddced8bbd6537a0dce8bb6ce",
+        "source": "                    source = fixtures.f64_48()\n                    proof = qualify_f64_48(report, ROOT, build, build_sha, directory,\n                        source[\"source\"], source[\"root\"], inputs, execution)\n                    counts = save_physical_qualification(name, proof, build_sha, directory, inputs)\n"
+      },
+      "original_final_qualifiers": [
+        "qualify_f64_48"
+      ],
+      "original_runner_branch": {
+        "bytes": 292,
+        "sha256": "8cb664a011f1f2a1850c897c154740feba58691647adcbf322c31564527d8178",
+        "source": "        source = fixtures.f64_48()\n        script = ROOT / \"tests/current_runtime_f64_fixtures.py\"\n        args = f64_fixtures.reader_cli(ROOT, build, build_sha, source, fixtures.wide_neg(),\n                                       fixtures.public_f64_arithmetic(), fixtures.public_f64_view())\n"
+      },
+      "selected_for_this_successor": false,
+      "status": "NO_EXACT2537_RUNTIME_QUALIFICATION_ESTABLISHED_BY_THIS_AUDIT",
+      "timeout_seconds": 1200,
+      "top_level_route_requires_actual_Torch": true,
+      "transitive_fixture_methods": [
+        "f64_48",
+        "public_f64_arithmetic",
+        "public_f64_view",
+        "wide_neg"
+      ]
+    },
+    {
+      "direct_fixture_methods": [
+        "half47",
+        "half_addsub",
+        "half_div",
+        "half_mul",
+        "half_neg"
+      ],
+      "exact2537_runtime_qualification_transferred": false,
+      "group": "half47",
+      "original_cases": 47,
+      "original_entrypoint": "tests/current_runtime_half_fixtures.py",
+      "original_entrypoint_expression": "ROOT / 'tests/current_runtime_half_fixtures.py'",
+      "original_final_qualification_branch": {
+        "bytes": 310,
+        "sha256": "5d66bffd4fb714f573008d30a667fcd1bd0a592c2763e5b517cae5145c64db65",
+        "source": "                    source = fixtures.half47()\n                    proof = qualify_half47(report, ROOT, build, build_sha, directory,\n                        source[\"source\"], source[\"root\"], inputs, execution)\n                    counts = save_physical_qualification(name, proof, build_sha, directory, inputs)\n"
+      },
+      "original_final_qualifiers": [
+        "qualify_half47"
+      ],
+      "original_runner_branch": {
+        "bytes": 298,
+        "sha256": "83cfce68ce07a48f675fc5192075042f83be8fe492d5448f8606da51f43fa6d2",
+        "source": "        source = fixtures.half47()\n        script = ROOT / \"tests/current_runtime_half_fixtures.py\"\n        args = half_fixtures.reader_cli(ROOT, build, build_sha, source, fixtures.half_mul(),\n                                       fixtures.half_neg(), fixtures.half_addsub(), fixtures.half_div())\n"
+      },
+      "selected_for_this_successor": false,
+      "status": "NO_EXACT2537_RUNTIME_QUALIFICATION_ESTABLISHED_BY_THIS_AUDIT",
+      "timeout_seconds": 1200,
+      "top_level_route_requires_actual_Torch": true,
+      "transitive_fixture_methods": [
+        "half47",
+        "half_addsub",
+        "half_div",
+        "half_mul",
+        "half_neg",
+        "half_source"
+      ]
+    },
+    {
+      "direct_fixture_methods": [
+        "half_logical"
+      ],
+      "exact2537_runtime_qualification_transferred": false,
+      "group": "half_logical264",
+      "original_cases": 264,
+      "original_entrypoint": "tests/half_logical/run.py",
+      "original_entrypoint_expression": "ROOT / 'tests/half_logical/run.py'",
+      "original_final_qualification_branch": {
+        "bytes": 509,
+        "sha256": "8531ce5ca4c2e09134e830fac51616eae36f2e7427dc54e19c17b74e1e7418ae",
+        "source": "                    counts = qualify_half_logical(report, ROOT, build, build_sha, directory, inputs)\n                    physical = inputs.bind(directory / \"physical-qualification.json\")\n                    require(json.loads(physical) == counts, \"complete independent physical Half readback agrees\")\n                    counts[\"physical_qualification\"] = dict(path=name + \"/physical-qualification.json\",\n                        bytes=len(physical), sha256=sha(physical), status=\"PASS_PHYSICAL_HALF_LOGICAL\")\n"
+      },
+      "original_final_qualifiers": [
+        "qualify_half_logical"
+      ],
+      "original_runner_branch": {
+        "bytes": 267,
+        "sha256": "c8028ea98ed1d753704a42b24c11457eb7d1a5785060376661cb66e2cbd2e4ec",
+        "source": "        script = ROOT / \"tests/half_logical/run.py\"\n        for path in sorted(script.parent.glob(\"*.py\")):\n            inputs.bind(path)\n        source = fixtures.half_logical()\n        args = common + [\"--group\", name, \"--reference-directory\", str(source[\"root\"])]\n"
+      },
+      "selected_for_this_successor": false,
+      "status": "NO_EXACT2537_RUNTIME_QUALIFICATION_ESTABLISHED_BY_THIS_AUDIT",
+      "timeout_seconds": 1200,
+      "top_level_route_requires_actual_Torch": false,
+      "transitive_fixture_methods": [
+        "half_logical"
+      ]
+    },
+    {
+      "direct_fixture_methods": [
+        "half_logical"
+      ],
+      "exact2537_runtime_qualification_transferred": false,
+      "group": "half_transactions12",
+      "original_cases": 12,
+      "original_entrypoint": "tests/half_logical/run.py",
+      "original_entrypoint_expression": "ROOT / 'tests/half_logical/run.py'",
+      "original_final_qualification_branch": {
+        "bytes": 509,
+        "sha256": "8531ce5ca4c2e09134e830fac51616eae36f2e7427dc54e19c17b74e1e7418ae",
+        "source": "                    counts = qualify_half_logical(report, ROOT, build, build_sha, directory, inputs)\n                    physical = inputs.bind(directory / \"physical-qualification.json\")\n                    require(json.loads(physical) == counts, \"complete independent physical Half readback agrees\")\n                    counts[\"physical_qualification\"] = dict(path=name + \"/physical-qualification.json\",\n                        bytes=len(physical), sha256=sha(physical), status=\"PASS_PHYSICAL_HALF_LOGICAL\")\n"
+      },
+      "original_final_qualifiers": [
+        "qualify_half_logical"
+      ],
+      "original_runner_branch": {
+        "bytes": 267,
+        "sha256": "c8028ea98ed1d753704a42b24c11457eb7d1a5785060376661cb66e2cbd2e4ec",
+        "source": "        script = ROOT / \"tests/half_logical/run.py\"\n        for path in sorted(script.parent.glob(\"*.py\")):\n            inputs.bind(path)\n        source = fixtures.half_logical()\n        args = common + [\"--group\", name, \"--reference-directory\", str(source[\"root\"])]\n"
+      },
+      "selected_for_this_successor": false,
+      "status": "NO_EXACT2537_RUNTIME_QUALIFICATION_ESTABLISHED_BY_THIS_AUDIT",
+      "timeout_seconds": 600,
+      "top_level_route_requires_actual_Torch": false,
+      "transitive_fixture_methods": [
+        "half_logical"
+      ]
+    },
+    {
+      "direct_fixture_methods": [],
+      "exact2537_runtime_qualification_transferred": false,
+      "group": "numeric_predicates",
+      "original_cases": 485,
+      "original_entrypoint": "tests/numeric_predicates/run.py",
+      "original_entrypoint_expression": "ROOT / 'tests' / name / 'run.py'",
+      "original_final_qualification_branch": {
+        "bytes": 646,
+        "sha256": "bd8b1558e49896713c0258db68e0e22678cd997ff06edd7afc38c28df814b604",
+        "source": "                    counts = qualify_numeric_predicates(report, ROOT, build, build_sha, directory, inputs)\n                    require(counts[\"cases\"] == 485, \"all fixed independent predicate comparisons are mandatory\")\n                    physical = inputs.bind(directory / \"physical-qualification.json\")\n                    require(json.loads(physical) == counts, \"complete independent predicate frame and owner readback agrees\")\n                    counts[\"physical_qualification\"] = dict(path=name + \"/physical-qualification.json\",\n                        bytes=len(physical), sha256=sha(physical), status=\"PASS_PHYSICAL_NUMERIC_PREDICATES\")\n"
+      },
+      "original_final_qualifiers": [
+        "qualify_numeric_predicates"
+      ],
+      "original_runner_branch": {
+        "bytes": 1351,
+        "sha256": "ab57c85ea701c4b98a7c5f8bf81ed3cbfe4e9d30965f7e09c49208c42c710a1f",
+        "source": "        script = ROOT / \"tests\" / name / \"run.py\"\n        for path in sorted(script.parent.glob(\"*.py\")):\n            inputs.bind(path)\n        inputs.bind(torch_python.resolve())\n        args = common + [\"--torch-python\", str(torch_python.absolute())]\n        if name in (\"half_mul\", \"half_neg\", \"half_addsub\", \"wide_neg\", \"half_div\", \"public_f64_arithmetic\", \"same_f64_arithmetic\", \"typed_relu\"):\n            reference = getattr(fixtures, name)()\n            args += [\"--reference-directory\", str(reference[\"root\"]),\n                     \"--reference-execution\", str(reference[\"execution\"])]\n        if name == \"half_mul\":\n            addition = fixtures.half_addsub()\n            args += [\"--addsub-reference-directory\", str(addition[\"root\"]),\n                     \"--addsub-reference-execution\", str(addition[\"execution\"])]\n        if name in (\"half_mul\", \"half_addsub\"):\n            division = fixtures.half_div()\n            args += [\"--half-div-reference-directory\", str(division[\"root\"]),\n                     \"--half-div-reference-execution\", str(division[\"execution\"]) ]\n        if name in (\"half_neg\", \"wide_neg\"):\n            rectification = fixtures.typed_relu()\n            args += [\"--typed-relu-reference-directory\", str(rectification[\"root\"]),\n                     \"--typed-relu-reference-execution\", str(rectification[\"execution\"])]\n"
+      },
+      "selected_for_this_successor": false,
+      "status": "NO_EXACT2537_RUNTIME_QUALIFICATION_ESTABLISHED_BY_THIS_AUDIT",
+      "timeout_seconds": 1200,
+      "top_level_route_requires_actual_Torch": true,
+      "transitive_fixture_methods": []
+    },
+    {
+      "direct_fixture_methods": [],
+      "exact2537_runtime_qualification_transferred": false,
+      "group": "bf16_copy",
+      "original_cases": 280,
+      "original_entrypoint": "tests/bf16_copy/run.py",
+      "original_entrypoint_expression": "ROOT / 'tests' / name / 'run.py'",
+      "original_final_qualification_branch": {
+        "bytes": 700,
+        "sha256": "36dd434306159f62b9f9ef80f161312d9eb70183128fd486c59f972117c14a10",
+        "source": "                    counts = qualify_bf16_copy(report, ROOT, build, build_sha, directory, inputs)\n                    require(counts[\"cases\"] == 280 and counts[\"physical_replay\"] is True,\n                            \"all independent BF16 conversion comparisons and physical replay are mandatory\")\n                    physical = inputs.bind(directory / \"physical-qualification.json\")\n                    require(json.loads(physical) == counts, \"complete BF16 byte and ownership readback agrees\")\n                    counts[\"physical_qualification\"] = dict(path=name + \"/physical-qualification.json\",\n                        bytes=len(physical), sha256=sha(physical), status=\"PASS_PHYSICAL_BF16_COPY\")\n"
+      },
+      "original_final_qualifiers": [
+        "qualify_bf16_copy"
+      ],
+      "original_runner_branch": {
+        "bytes": 1351,
+        "sha256": "ab57c85ea701c4b98a7c5f8bf81ed3cbfe4e9d30965f7e09c49208c42c710a1f",
+        "source": "        script = ROOT / \"tests\" / name / \"run.py\"\n        for path in sorted(script.parent.glob(\"*.py\")):\n            inputs.bind(path)\n        inputs.bind(torch_python.resolve())\n        args = common + [\"--torch-python\", str(torch_python.absolute())]\n        if name in (\"half_mul\", \"half_neg\", \"half_addsub\", \"wide_neg\", \"half_div\", \"public_f64_arithmetic\", \"same_f64_arithmetic\", \"typed_relu\"):\n            reference = getattr(fixtures, name)()\n            args += [\"--reference-directory\", str(reference[\"root\"]),\n                     \"--reference-execution\", str(reference[\"execution\"])]\n        if name == \"half_mul\":\n            addition = fixtures.half_addsub()\n            args += [\"--addsub-reference-directory\", str(addition[\"root\"]),\n                     \"--addsub-reference-execution\", str(addition[\"execution\"])]\n        if name in (\"half_mul\", \"half_addsub\"):\n            division = fixtures.half_div()\n            args += [\"--half-div-reference-directory\", str(division[\"root\"]),\n                     \"--half-div-reference-execution\", str(division[\"execution\"]) ]\n        if name in (\"half_neg\", \"wide_neg\"):\n            rectification = fixtures.typed_relu()\n            args += [\"--typed-relu-reference-directory\", str(rectification[\"root\"]),\n                     \"--typed-relu-reference-execution\", str(rectification[\"execution\"])]\n"
+      },
+      "selected_for_this_successor": false,
+      "status": "NO_EXACT2537_RUNTIME_QUALIFICATION_ESTABLISHED_BY_THIS_AUDIT",
+      "timeout_seconds": 1200,
+      "top_level_route_requires_actual_Torch": true,
+      "transitive_fixture_methods": []
+    },
+    {
+      "direct_fixture_methods": [
+        "half_addsub",
+        "half_div",
+        "half_mul"
+      ],
+      "exact2537_runtime_qualification_transferred": false,
+      "group": "half_mul",
+      "original_cases": 312,
+      "original_entrypoint": "tests/half_mul/run.py",
+      "original_entrypoint_expression": "ROOT / 'tests' / name / 'run.py'",
+      "original_final_qualification_branch": {
+        "bytes": 717,
+        "sha256": "637fddc50e9cfbb43f88fb28edec2e0eb948ef2df078d15869d1ece59aae3edc",
+        "source": "                    counts = qualify_half_mul(report, ROOT, build, build_sha, directory, inputs)\n                    require(counts[\"cases\"] == 312 and counts[\"physical_replay\"] is True,\n                            \"all independent Half multiplication comparisons and physical replay are mandatory\")\n                    physical = inputs.bind(directory / \"physical-qualification.json\")\n                    require(json.loads(physical) == counts, \"complete Half multiplication byte and ownership readback agrees\")\n                    counts[\"physical_qualification\"] = dict(path=name + \"/physical-qualification.json\",\n                        bytes=len(physical), sha256=sha(physical), status=\"PASS_PHYSICAL_HALF_MUL\")\n"
+      },
+      "original_final_qualifiers": [
+        "qualify_half_mul"
+      ],
+      "original_runner_branch": {
+        "bytes": 1351,
+        "sha256": "ab57c85ea701c4b98a7c5f8bf81ed3cbfe4e9d30965f7e09c49208c42c710a1f",
+        "source": "        script = ROOT / \"tests\" / name / \"run.py\"\n        for path in sorted(script.parent.glob(\"*.py\")):\n            inputs.bind(path)\n        inputs.bind(torch_python.resolve())\n        args = common + [\"--torch-python\", str(torch_python.absolute())]\n        if name in (\"half_mul\", \"half_neg\", \"half_addsub\", \"wide_neg\", \"half_div\", \"public_f64_arithmetic\", \"same_f64_arithmetic\", \"typed_relu\"):\n            reference = getattr(fixtures, name)()\n            args += [\"--reference-directory\", str(reference[\"root\"]),\n                     \"--reference-execution\", str(reference[\"execution\"])]\n        if name == \"half_mul\":\n            addition = fixtures.half_addsub()\n            args += [\"--addsub-reference-directory\", str(addition[\"root\"]),\n                     \"--addsub-reference-execution\", str(addition[\"execution\"])]\n        if name in (\"half_mul\", \"half_addsub\"):\n            division = fixtures.half_div()\n            args += [\"--half-div-reference-directory\", str(division[\"root\"]),\n                     \"--half-div-reference-execution\", str(division[\"execution\"]) ]\n        if name in (\"half_neg\", \"wide_neg\"):\n            rectification = fixtures.typed_relu()\n            args += [\"--typed-relu-reference-directory\", str(rectification[\"root\"]),\n                     \"--typed-relu-reference-execution\", str(rectification[\"execution\"])]\n"
+      },
+      "selected_for_this_successor": false,
+      "status": "NO_EXACT2537_RUNTIME_QUALIFICATION_ESTABLISHED_BY_THIS_AUDIT",
+      "timeout_seconds": 1200,
+      "top_level_route_requires_actual_Torch": true,
+      "transitive_fixture_methods": [
+        "half_addsub",
+        "half_div",
+        "half_mul"
+      ]
+    },
+    {
+      "direct_fixture_methods": [
+        "half_neg",
+        "typed_relu"
+      ],
+      "exact2537_runtime_qualification_transferred": false,
+      "group": "half_neg",
+      "original_cases": 371,
+      "original_entrypoint": "tests/half_neg/run.py",
+      "original_entrypoint_expression": "ROOT / 'tests' / name / 'run.py'",
+      "original_final_qualification_branch": {
+        "bytes": 705,
+        "sha256": "b60d28ae9a1d12a5ccb559cf3341fc97c060f5c922694c519a389017a3d52bae",
+        "source": "                    counts = qualify_half_neg(report, ROOT, build, build_sha, directory, inputs)\n                    require(counts[\"cases\"] == 371 and counts[\"physical_replay\"] is True,\n                            \"all independent Half negation comparisons and physical replay are mandatory\")\n                    physical = inputs.bind(directory / \"physical-qualification.json\")\n                    require(json.loads(physical) == counts, \"complete Half negation byte and ownership readback agrees\")\n                    counts[\"physical_qualification\"] = dict(path=name + \"/physical-qualification.json\",\n                        bytes=len(physical), sha256=sha(physical), status=\"PASS_PHYSICAL_HALF_NEG\")\n"
+      },
+      "original_final_qualifiers": [
+        "qualify_half_neg"
+      ],
+      "original_runner_branch": {
+        "bytes": 1351,
+        "sha256": "ab57c85ea701c4b98a7c5f8bf81ed3cbfe4e9d30965f7e09c49208c42c710a1f",
+        "source": "        script = ROOT / \"tests\" / name / \"run.py\"\n        for path in sorted(script.parent.glob(\"*.py\")):\n            inputs.bind(path)\n        inputs.bind(torch_python.resolve())\n        args = common + [\"--torch-python\", str(torch_python.absolute())]\n        if name in (\"half_mul\", \"half_neg\", \"half_addsub\", \"wide_neg\", \"half_div\", \"public_f64_arithmetic\", \"same_f64_arithmetic\", \"typed_relu\"):\n            reference = getattr(fixtures, name)()\n            args += [\"--reference-directory\", str(reference[\"root\"]),\n                     \"--reference-execution\", str(reference[\"execution\"])]\n        if name == \"half_mul\":\n            addition = fixtures.half_addsub()\n            args += [\"--addsub-reference-directory\", str(addition[\"root\"]),\n                     \"--addsub-reference-execution\", str(addition[\"execution\"])]\n        if name in (\"half_mul\", \"half_addsub\"):\n            division = fixtures.half_div()\n            args += [\"--half-div-reference-directory\", str(division[\"root\"]),\n                     \"--half-div-reference-execution\", str(division[\"execution\"]) ]\n        if name in (\"half_neg\", \"wide_neg\"):\n            rectification = fixtures.typed_relu()\n            args += [\"--typed-relu-reference-directory\", str(rectification[\"root\"]),\n                     \"--typed-relu-reference-execution\", str(rectification[\"execution\"])]\n"
+      },
+      "selected_for_this_successor": false,
+      "status": "NO_EXACT2537_RUNTIME_QUALIFICATION_ESTABLISHED_BY_THIS_AUDIT",
+      "timeout_seconds": 1200,
+      "top_level_route_requires_actual_Torch": true,
+      "transitive_fixture_methods": [
+        "half_neg",
+        "typed_relu"
+      ]
+    },
+    {
+      "direct_fixture_methods": [
+        "half_addsub",
+        "half_div"
+      ],
+      "exact2537_runtime_qualification_transferred": false,
+      "group": "half_addsub",
+      "original_cases": 1006,
+      "original_entrypoint": "tests/half_addsub/run.py",
+      "original_entrypoint_expression": "ROOT / 'tests' / name / 'run.py'",
+      "original_final_qualification_branch": {
+        "bytes": 736,
+        "sha256": "242f00a30c458d8144345edecd174d7b52a9a52b136a7c5d43ef2eb37625bc02",
+        "source": "                    counts = qualify_half_addsub(report, ROOT, build, build_sha, directory, inputs)\n                    require(counts[\"cases\"] == 1006 and counts[\"physical_replay\"] is True,\n                            \"all independent Half addition/subtraction comparisons and physical replay are mandatory\")\n                    physical = inputs.bind(directory / \"physical-qualification.json\")\n                    require(json.loads(physical) == counts, \"complete Half addition/subtraction byte and ownership readback agrees\")\n                    counts[\"physical_qualification\"] = dict(path=name + \"/physical-qualification.json\",\n                        bytes=len(physical), sha256=sha(physical), status=\"PASS_PHYSICAL_HALF_ADDSUB\")\n"
+      },
+      "original_final_qualifiers": [
+        "qualify_half_addsub"
+      ],
+      "original_runner_branch": {
+        "bytes": 1351,
+        "sha256": "ab57c85ea701c4b98a7c5f8bf81ed3cbfe4e9d30965f7e09c49208c42c710a1f",
+        "source": "        script = ROOT / \"tests\" / name / \"run.py\"\n        for path in sorted(script.parent.glob(\"*.py\")):\n            inputs.bind(path)\n        inputs.bind(torch_python.resolve())\n        args = common + [\"--torch-python\", str(torch_python.absolute())]\n        if name in (\"half_mul\", \"half_neg\", \"half_addsub\", \"wide_neg\", \"half_div\", \"public_f64_arithmetic\", \"same_f64_arithmetic\", \"typed_relu\"):\n            reference = getattr(fixtures, name)()\n            args += [\"--reference-directory\", str(reference[\"root\"]),\n                     \"--reference-execution\", str(reference[\"execution\"])]\n        if name == \"half_mul\":\n            addition = fixtures.half_addsub()\n            args += [\"--addsub-reference-directory\", str(addition[\"root\"]),\n                     \"--addsub-reference-execution\", str(addition[\"execution\"])]\n        if name in (\"half_mul\", \"half_addsub\"):\n            division = fixtures.half_div()\n            args += [\"--half-div-reference-directory\", str(division[\"root\"]),\n                     \"--half-div-reference-execution\", str(division[\"execution\"]) ]\n        if name in (\"half_neg\", \"wide_neg\"):\n            rectification = fixtures.typed_relu()\n            args += [\"--typed-relu-reference-directory\", str(rectification[\"root\"]),\n                     \"--typed-relu-reference-execution\", str(rectification[\"execution\"])]\n"
+      },
+      "selected_for_this_successor": false,
+      "status": "NO_EXACT2537_RUNTIME_QUALIFICATION_ESTABLISHED_BY_THIS_AUDIT",
+      "timeout_seconds": 1800,
+      "top_level_route_requires_actual_Torch": true,
+      "transitive_fixture_methods": [
+        "half_addsub",
+        "half_div"
+      ]
+    },
+    {
+      "direct_fixture_methods": [
+        "typed_relu",
+        "wide_neg"
+      ],
+      "exact2537_runtime_qualification_transferred": false,
+      "group": "wide_neg",
+      "original_cases": 405,
+      "original_entrypoint": "tests/wide_neg/run.py",
+      "original_entrypoint_expression": "ROOT / 'tests' / name / 'run.py'",
+      "original_final_qualification_branch": {
+        "bytes": 711,
+        "sha256": "6307605558b0adf0720200cc78fcf697fa018f95bd164573ae2800bab2e96e59",
+        "source": "                    counts = qualify_wide_neg(report, ROOT, build, build_sha, directory, inputs)\n                    require(counts[\"cases\"] == 405 and counts[\"physical_replay\"] is True,\n                            \"all independent I64/F64 negation comparisons and physical replay are mandatory\")\n                    physical = inputs.bind(directory / \"physical-qualification.json\")\n                    require(json.loads(physical) == counts, \"complete I64/F64 negation byte and ownership readback agrees\")\n                    counts[\"physical_qualification\"] = dict(path=name + \"/physical-qualification.json\",\n                        bytes=len(physical), sha256=sha(physical), status=\"PASS_PHYSICAL_WIDE_NEG\")\n"
+      },
+      "original_final_qualifiers": [
+        "qualify_wide_neg"
+      ],
+      "original_runner_branch": {
+        "bytes": 1351,
+        "sha256": "ab57c85ea701c4b98a7c5f8bf81ed3cbfe4e9d30965f7e09c49208c42c710a1f",
+        "source": "        script = ROOT / \"tests\" / name / \"run.py\"\n        for path in sorted(script.parent.glob(\"*.py\")):\n            inputs.bind(path)\n        inputs.bind(torch_python.resolve())\n        args = common + [\"--torch-python\", str(torch_python.absolute())]\n        if name in (\"half_mul\", \"half_neg\", \"half_addsub\", \"wide_neg\", \"half_div\", \"public_f64_arithmetic\", \"same_f64_arithmetic\", \"typed_relu\"):\n            reference = getattr(fixtures, name)()\n            args += [\"--reference-directory\", str(reference[\"root\"]),\n                     \"--reference-execution\", str(reference[\"execution\"])]\n        if name == \"half_mul\":\n            addition = fixtures.half_addsub()\n            args += [\"--addsub-reference-directory\", str(addition[\"root\"]),\n                     \"--addsub-reference-execution\", str(addition[\"execution\"])]\n        if name in (\"half_mul\", \"half_addsub\"):\n            division = fixtures.half_div()\n            args += [\"--half-div-reference-directory\", str(division[\"root\"]),\n                     \"--half-div-reference-execution\", str(division[\"execution\"]) ]\n        if name in (\"half_neg\", \"wide_neg\"):\n            rectification = fixtures.typed_relu()\n            args += [\"--typed-relu-reference-directory\", str(rectification[\"root\"]),\n                     \"--typed-relu-reference-execution\", str(rectification[\"execution\"])]\n"
+      },
+      "selected_for_this_successor": false,
+      "status": "NO_EXACT2537_RUNTIME_QUALIFICATION_ESTABLISHED_BY_THIS_AUDIT",
+      "timeout_seconds": 1200,
+      "top_level_route_requires_actual_Torch": true,
+      "transitive_fixture_methods": [
+        "typed_relu",
+        "wide_neg"
+      ]
+    },
+    {
+      "direct_fixture_methods": [
+        "half_div"
+      ],
+      "exact2537_runtime_qualification_transferred": false,
+      "group": "half_div",
+      "original_cases": 1196,
+      "original_entrypoint": "tests/half_div/run.py",
+      "original_entrypoint_expression": "ROOT / 'tests' / name / 'run.py'",
+      "original_final_qualification_branch": {
+        "bytes": 716,
+        "sha256": "a01fe06a24c62f8f5c64fa4f24d6fe425fa16c8011f729473ff2ee305146168f",
+        "source": "                    counts = qualify_half_div(report, ROOT, build, build_sha, directory, inputs)\n                    require(counts[\"cases\"] == 1196 and counts[\"physical_replay\"] is True,\n                            \"all independent Half true division comparisons and physical replay are mandatory\")\n                    physical = inputs.bind(directory / \"physical-qualification.json\")\n                    require(json.loads(physical) == counts, \"complete Half true division byte and ownership readback agrees\")\n                    counts[\"physical_qualification\"] = dict(path=name + \"/physical-qualification.json\",\n                        bytes=len(physical), sha256=sha(physical), status=\"PASS_PHYSICAL_HALF_DIV\")\n"
+      },
+      "original_final_qualifiers": [
+        "qualify_half_div"
+      ],
+      "original_runner_branch": {
+        "bytes": 1351,
+        "sha256": "ab57c85ea701c4b98a7c5f8bf81ed3cbfe4e9d30965f7e09c49208c42c710a1f",
+        "source": "        script = ROOT / \"tests\" / name / \"run.py\"\n        for path in sorted(script.parent.glob(\"*.py\")):\n            inputs.bind(path)\n        inputs.bind(torch_python.resolve())\n        args = common + [\"--torch-python\", str(torch_python.absolute())]\n        if name in (\"half_mul\", \"half_neg\", \"half_addsub\", \"wide_neg\", \"half_div\", \"public_f64_arithmetic\", \"same_f64_arithmetic\", \"typed_relu\"):\n            reference = getattr(fixtures, name)()\n            args += [\"--reference-directory\", str(reference[\"root\"]),\n                     \"--reference-execution\", str(reference[\"execution\"])]\n        if name == \"half_mul\":\n            addition = fixtures.half_addsub()\n            args += [\"--addsub-reference-directory\", str(addition[\"root\"]),\n                     \"--addsub-reference-execution\", str(addition[\"execution\"])]\n        if name in (\"half_mul\", \"half_addsub\"):\n            division = fixtures.half_div()\n            args += [\"--half-div-reference-directory\", str(division[\"root\"]),\n                     \"--half-div-reference-execution\", str(division[\"execution\"]) ]\n        if name in (\"half_neg\", \"wide_neg\"):\n            rectification = fixtures.typed_relu()\n            args += [\"--typed-relu-reference-directory\", str(rectification[\"root\"]),\n                     \"--typed-relu-reference-execution\", str(rectification[\"execution\"])]\n"
+      },
+      "selected_for_this_successor": false,
+      "status": "NO_EXACT2537_RUNTIME_QUALIFICATION_ESTABLISHED_BY_THIS_AUDIT",
+      "timeout_seconds": 1800,
+      "top_level_route_requires_actual_Torch": true,
+      "transitive_fixture_methods": [
+        "half_div"
+      ]
+    },
+    {
+      "direct_fixture_methods": [
+        "public_f64_arithmetic"
+      ],
+      "exact2537_runtime_qualification_transferred": false,
+      "group": "public_f64_arithmetic",
+      "original_cases": 2541,
+      "original_entrypoint": "tests/public_f64_arithmetic/run.py",
+      "original_entrypoint_expression": "ROOT / 'tests' / name / 'run.py'",
+      "original_final_qualification_branch": {
+        "bytes": 738,
+        "sha256": "e2539d96f8a4662d885acdc421f58fc5028f8d76f7d03a91a65d5b3119169a58",
+        "source": "                    counts = qualify_public_f64_arithmetic(report, ROOT, build, build_sha, directory, inputs)\n                    require(counts[\"cases\"] == 2541 and counts[\"physical_replay\"] is True,\n                            \"all independent mixed public F64 comparisons and physical replay are mandatory\")\n                    physical = inputs.bind(directory / \"physical-qualification.json\")\n                    require(json.loads(physical) == counts, \"complete mixed public F64 byte and ownership readback agrees\")\n                    counts[\"physical_qualification\"] = dict(path=name + \"/physical-qualification.json\",\n                        bytes=len(physical), sha256=sha(physical), status=\"PASS_PHYSICAL_PUBLIC_F64_ARITHMETIC\")\n"
+      },
+      "original_final_qualifiers": [
+        "qualify_public_f64_arithmetic"
+      ],
+      "original_runner_branch": {
+        "bytes": 1351,
+        "sha256": "ab57c85ea701c4b98a7c5f8bf81ed3cbfe4e9d30965f7e09c49208c42c710a1f",
+        "source": "        script = ROOT / \"tests\" / name / \"run.py\"\n        for path in sorted(script.parent.glob(\"*.py\")):\n            inputs.bind(path)\n        inputs.bind(torch_python.resolve())\n        args = common + [\"--torch-python\", str(torch_python.absolute())]\n        if name in (\"half_mul\", \"half_neg\", \"half_addsub\", \"wide_neg\", \"half_div\", \"public_f64_arithmetic\", \"same_f64_arithmetic\", \"typed_relu\"):\n            reference = getattr(fixtures, name)()\n            args += [\"--reference-directory\", str(reference[\"root\"]),\n                     \"--reference-execution\", str(reference[\"execution\"])]\n        if name == \"half_mul\":\n            addition = fixtures.half_addsub()\n            args += [\"--addsub-reference-directory\", str(addition[\"root\"]),\n                     \"--addsub-reference-execution\", str(addition[\"execution\"])]\n        if name in (\"half_mul\", \"half_addsub\"):\n            division = fixtures.half_div()\n            args += [\"--half-div-reference-directory\", str(division[\"root\"]),\n                     \"--half-div-reference-execution\", str(division[\"execution\"]) ]\n        if name in (\"half_neg\", \"wide_neg\"):\n            rectification = fixtures.typed_relu()\n            args += [\"--typed-relu-reference-directory\", str(rectification[\"root\"]),\n                     \"--typed-relu-reference-execution\", str(rectification[\"execution\"])]\n"
+      },
+      "selected_for_this_successor": false,
+      "status": "NO_EXACT2537_RUNTIME_QUALIFICATION_ESTABLISHED_BY_THIS_AUDIT",
+      "timeout_seconds": 3600,
+      "top_level_route_requires_actual_Torch": true,
+      "transitive_fixture_methods": [
+        "public_f64_arithmetic"
+      ]
+    },
+    {
+      "direct_fixture_methods": [
+        "same_f64_arithmetic"
+      ],
+      "exact2537_runtime_qualification_transferred": false,
+      "group": "same_f64_arithmetic",
+      "original_cases": 5088,
+      "original_entrypoint": "tests/same_f64_arithmetic/run.py",
+      "original_entrypoint_expression": "ROOT / 'tests' / name / 'run.py'",
+      "original_final_qualification_branch": {
+        "bytes": 926,
+        "sha256": "e4358a1798f7fd444be867c0a1cb95f9082e23b91b62fd94b2e6e470a3fe616d",
+        "source": "                    counts = qualify_same_f64_arithmetic(report, ROOT, build, build_sha, directory, inputs)\n                    require(counts[\"cases\"] == 5088 and counts[\"physical_replay\"] is True\n                            and counts[\"original_case_count\"] == 3288 and counts[\"appended_cases\"] == 1800\n                            and counts[\"original_case_prefix_unchanged\"] is True,\n                            \"all5088 independent same-F64 comparisons and complete physical replay are mandatory\")\n                    physical = inputs.bind(directory / \"physical-qualification.json\")\n                    require(json.loads(physical) == counts, \"complete same public F64 byte and ownership readback agrees\")\n                    counts[\"physical_qualification\"] = dict(path=name + \"/physical-qualification.json\",\n                        bytes=len(physical), sha256=sha(physical), status=\"PASS_PHYSICAL_SAME_F64_ARITHMETIC\")\n"
+      },
+      "original_final_qualifiers": [
+        "qualify_same_f64_arithmetic"
+      ],
+      "original_runner_branch": {
+        "bytes": 1351,
+        "sha256": "ab57c85ea701c4b98a7c5f8bf81ed3cbfe4e9d30965f7e09c49208c42c710a1f",
+        "source": "        script = ROOT / \"tests\" / name / \"run.py\"\n        for path in sorted(script.parent.glob(\"*.py\")):\n            inputs.bind(path)\n        inputs.bind(torch_python.resolve())\n        args = common + [\"--torch-python\", str(torch_python.absolute())]\n        if name in (\"half_mul\", \"half_neg\", \"half_addsub\", \"wide_neg\", \"half_div\", \"public_f64_arithmetic\", \"same_f64_arithmetic\", \"typed_relu\"):\n            reference = getattr(fixtures, name)()\n            args += [\"--reference-directory\", str(reference[\"root\"]),\n                     \"--reference-execution\", str(reference[\"execution\"])]\n        if name == \"half_mul\":\n            addition = fixtures.half_addsub()\n            args += [\"--addsub-reference-directory\", str(addition[\"root\"]),\n                     \"--addsub-reference-execution\", str(addition[\"execution\"])]\n        if name in (\"half_mul\", \"half_addsub\"):\n            division = fixtures.half_div()\n            args += [\"--half-div-reference-directory\", str(division[\"root\"]),\n                     \"--half-div-reference-execution\", str(division[\"execution\"]) ]\n        if name in (\"half_neg\", \"wide_neg\"):\n            rectification = fixtures.typed_relu()\n            args += [\"--typed-relu-reference-directory\", str(rectification[\"root\"]),\n                     \"--typed-relu-reference-execution\", str(rectification[\"execution\"])]\n"
+      },
+      "selected_for_this_successor": false,
+      "status": "NO_EXACT2537_RUNTIME_QUALIFICATION_ESTABLISHED_BY_THIS_AUDIT",
+      "timeout_seconds": 3600,
+      "top_level_route_requires_actual_Torch": true,
+      "transitive_fixture_methods": [
+        "same_f64_arithmetic"
+      ]
+    },
+    {
+      "direct_fixture_methods": [
+        "typed_relu"
+      ],
+      "exact2537_runtime_qualification_transferred": false,
+      "group": "typed_relu",
+      "original_cases": 776,
+      "original_entrypoint": "tests/typed_relu/run.py",
+      "original_entrypoint_expression": "ROOT / 'tests' / name / 'run.py'",
+      "original_final_qualification_branch": {
+        "bytes": 892,
+        "sha256": "acdfef8c0bb2636ffc8b8945c811d679d8df14890ab7f9f4259fd51d7d93b28b",
+        "source": "                    counts = qualify_typed_relu(report, ROOT, build, build_sha, directory, inputs)\n                    require(counts[\"cases\"] == 776 and counts[\"physical_replay\"] is True\n                            and counts[\"protocol_controls\"] == 90\n                            and counts[\"actual_allocation_refusals\"] == counts[\"identical_request_recoveries\"] == 4,\n                            \"all776 independent ReLU comparisons and four real allocation recoveries are mandatory\")\n                    physical = inputs.bind(directory / \"physical-qualification.json\")\n                    require(json.loads(physical) == counts, \"complete ReLU byte and ownership readback agrees\")\n                    counts[\"physical_qualification\"] = dict(path=name + \"/physical-qualification.json\",\n                        bytes=len(physical), sha256=sha(physical), status=\"PASS_PHYSICAL_TYPED_RELU\")\n"
+      },
+      "original_final_qualifiers": [
+        "qualify_typed_relu"
+      ],
+      "original_runner_branch": {
+        "bytes": 1351,
+        "sha256": "ab57c85ea701c4b98a7c5f8bf81ed3cbfe4e9d30965f7e09c49208c42c710a1f",
+        "source": "        script = ROOT / \"tests\" / name / \"run.py\"\n        for path in sorted(script.parent.glob(\"*.py\")):\n            inputs.bind(path)\n        inputs.bind(torch_python.resolve())\n        args = common + [\"--torch-python\", str(torch_python.absolute())]\n        if name in (\"half_mul\", \"half_neg\", \"half_addsub\", \"wide_neg\", \"half_div\", \"public_f64_arithmetic\", \"same_f64_arithmetic\", \"typed_relu\"):\n            reference = getattr(fixtures, name)()\n            args += [\"--reference-directory\", str(reference[\"root\"]),\n                     \"--reference-execution\", str(reference[\"execution\"])]\n        if name == \"half_mul\":\n            addition = fixtures.half_addsub()\n            args += [\"--addsub-reference-directory\", str(addition[\"root\"]),\n                     \"--addsub-reference-execution\", str(addition[\"execution\"])]\n        if name in (\"half_mul\", \"half_addsub\"):\n            division = fixtures.half_div()\n            args += [\"--half-div-reference-directory\", str(division[\"root\"]),\n                     \"--half-div-reference-execution\", str(division[\"execution\"]) ]\n        if name in (\"half_neg\", \"wide_neg\"):\n            rectification = fixtures.typed_relu()\n            args += [\"--typed-relu-reference-directory\", str(rectification[\"root\"]),\n                     \"--typed-relu-reference-execution\", str(rectification[\"execution\"])]\n"
+      },
+      "selected_for_this_successor": false,
+      "status": "NO_EXACT2537_RUNTIME_QUALIFICATION_ESTABLISHED_BY_THIS_AUDIT",
+      "timeout_seconds": 1200,
+      "top_level_route_requires_actual_Torch": true,
+      "transitive_fixture_methods": [
+        "typed_relu"
+      ]
+    },
+    {
+      "direct_fixture_methods": [],
+      "exact2537_runtime_qualification_transferred": false,
+      "group": "signbit",
+      "original_cases": 97,
+      "original_entrypoint": "tests/signbit/run.py",
+      "original_entrypoint_expression": "ROOT / 'tests' / name / 'run.py'",
+      "original_final_qualification_branch": {
+        "bytes": 1323,
+        "sha256": "9bad9dfef4e2cd569b80a4c188f99216335caf6d2a410594796cd2c869a92eaa",
+        "source": "                    counts = qualify_signbit(report, ROOT, build, build_sha, directory, inputs)\n                    require(counts[\"cases\"] == 97 and counts[\"native_sessions\"] == 106\n                            and counts[\"physical_replay\"] is True\n                            and counts[\"full_installation_provenance_verified\"] is True\n                            and counts[\"complete_ci_admission\"] is True\n                            and counts[\"additional_packet_controls\"] == 13\n                            and counts[\"additional_successful_FE_transactions\"] == 6\n                            and counts[\"additional_failed_FE_transactions\"] == 6\n                            and counts[\"additional_allocation_recoveries\"] == 2\n                            and counts[\"mapping_snapshots\"] == 12,\n                            \"all97 signbit comparisons, original full wheel provenance and physical controls are mandatory\")\n                    physical = inputs.bind(directory / \"physical-qualification.json\")\n                    require(json.loads(physical) == counts, \"complete signbit frame and owner readback agrees\")\n                    counts[\"physical_qualification\"] = dict(path=name + \"/physical-qualification.json\",\n                        bytes=len(physical), sha256=sha(physical), status=\"PASS_PHYSICAL_SIGNBIT\")\n"
+      },
+      "original_final_qualifiers": [
+        "qualify_signbit"
+      ],
+      "original_runner_branch": {
+        "bytes": 1351,
+        "sha256": "ab57c85ea701c4b98a7c5f8bf81ed3cbfe4e9d30965f7e09c49208c42c710a1f",
+        "source": "        script = ROOT / \"tests\" / name / \"run.py\"\n        for path in sorted(script.parent.glob(\"*.py\")):\n            inputs.bind(path)\n        inputs.bind(torch_python.resolve())\n        args = common + [\"--torch-python\", str(torch_python.absolute())]\n        if name in (\"half_mul\", \"half_neg\", \"half_addsub\", \"wide_neg\", \"half_div\", \"public_f64_arithmetic\", \"same_f64_arithmetic\", \"typed_relu\"):\n            reference = getattr(fixtures, name)()\n            args += [\"--reference-directory\", str(reference[\"root\"]),\n                     \"--reference-execution\", str(reference[\"execution\"])]\n        if name == \"half_mul\":\n            addition = fixtures.half_addsub()\n            args += [\"--addsub-reference-directory\", str(addition[\"root\"]),\n                     \"--addsub-reference-execution\", str(addition[\"execution\"])]\n        if name in (\"half_mul\", \"half_addsub\"):\n            division = fixtures.half_div()\n            args += [\"--half-div-reference-directory\", str(division[\"root\"]),\n                     \"--half-div-reference-execution\", str(division[\"execution\"]) ]\n        if name in (\"half_neg\", \"wide_neg\"):\n            rectification = fixtures.typed_relu()\n            args += [\"--typed-relu-reference-directory\", str(rectification[\"root\"]),\n                     \"--typed-relu-reference-execution\", str(rectification[\"execution\"])]\n"
+      },
+      "selected_for_this_successor": false,
+      "status": "NO_EXACT2537_RUNTIME_QUALIFICATION_ESTABLISHED_BY_THIS_AUDIT",
+      "timeout_seconds": 1200,
+      "top_level_route_requires_actual_Torch": true,
+      "transitive_fixture_methods": []
+    },
+    {
+      "direct_fixture_methods": [],
+      "exact2537_runtime_qualification_transferred": false,
+      "group": "typed_index_select",
+      "original_cases": 866,
+      "original_entrypoint": "tests/typed_index_select/run.py",
+      "original_entrypoint_expression": "ROOT / 'tests' / name / 'run.py'",
+      "original_final_qualification_branch": {
+        "bytes": 2170,
+        "sha256": "029093d017709c8149516e31045dcc0aed56e003887cd97ab511a694eb1c822d",
+        "source": "                    counts = qualify_typed_index_select(report, ROOT, build, build_sha, directory, inputs)\n                    original_bool = report[\"results\"][-1][\"result\"]\n                    require(original_bool[\"original_request_bytes\"] == 240\n                            and original_bool[\"original_request_sha256\"] ==\n                                \"db7d6cb9b3ccd954b154bc41191960ac18c8e1732ed5e686e089ab5af1a37198\",\n                            \"the original523 Bool three-command request is retained byte for byte\")\n                    require(counts[\"cases\"] == 866 and counts[\"native_sessions\"] == 869\n                            and counts[\"physical_replay\"] is True\n                            and counts[\"full_installation_provenance_verified\"] is True\n                            and counts[\"production_oracle_qualified\"] is True\n                            and counts[\"complete_ci_admission\"] is True\n                            and counts[\"native_executed_by_qualifier\"] is False\n                            and counts[\"Torch_executed_by_qualifier\"] is False\n                            and counts[\"host_expected_values_computed\"] is False\n                            and counts[\"original_f32_ad_function_preserved\"] is True\n                            and counts[\"additional_protocol_controls\"] == 78\n                            and counts[\"additional_allocation_recoveries\"] == 2\n                            and counts[\"original_bool_packet_numerical_successors\"] == 1\n                            and counts[\"actual_autograd_cases\"] == 5\n                            and counts[\"mapping_snapshots\"] == 26,\n                            \"all866 index_select comparisons, strict Torch provenance, AD and resource controls are mandatory\")\n                    physical = inputs.bind(directory / \"physical-qualification.json\")\n                    require(json.loads(physical) == counts, \"complete index_select frame and owner readback agrees\")\n                    counts[\"physical_qualification\"] = dict(path=name + \"/physical-qualification.json\",\n                        bytes=len(physical), sha256=sha(physical), status=\"PASS_PHYSICAL_TYPED_INDEX_SELECT\")\n"
+      },
+      "original_final_qualifiers": [
+        "qualify_typed_index_select"
+      ],
+      "original_runner_branch": {
+        "bytes": 1351,
+        "sha256": "ab57c85ea701c4b98a7c5f8bf81ed3cbfe4e9d30965f7e09c49208c42c710a1f",
+        "source": "        script = ROOT / \"tests\" / name / \"run.py\"\n        for path in sorted(script.parent.glob(\"*.py\")):\n            inputs.bind(path)\n        inputs.bind(torch_python.resolve())\n        args = common + [\"--torch-python\", str(torch_python.absolute())]\n        if name in (\"half_mul\", \"half_neg\", \"half_addsub\", \"wide_neg\", \"half_div\", \"public_f64_arithmetic\", \"same_f64_arithmetic\", \"typed_relu\"):\n            reference = getattr(fixtures, name)()\n            args += [\"--reference-directory\", str(reference[\"root\"]),\n                     \"--reference-execution\", str(reference[\"execution\"])]\n        if name == \"half_mul\":\n            addition = fixtures.half_addsub()\n            args += [\"--addsub-reference-directory\", str(addition[\"root\"]),\n                     \"--addsub-reference-execution\", str(addition[\"execution\"])]\n        if name in (\"half_mul\", \"half_addsub\"):\n            division = fixtures.half_div()\n            args += [\"--half-div-reference-directory\", str(division[\"root\"]),\n                     \"--half-div-reference-execution\", str(division[\"execution\"]) ]\n        if name in (\"half_neg\", \"wide_neg\"):\n            rectification = fixtures.typed_relu()\n            args += [\"--typed-relu-reference-directory\", str(rectification[\"root\"]),\n                     \"--typed-relu-reference-execution\", str(rectification[\"execution\"])]\n"
+      },
+      "selected_for_this_successor": false,
+      "status": "NO_EXACT2537_RUNTIME_QUALIFICATION_ESTABLISHED_BY_THIS_AUDIT",
+      "timeout_seconds": 1800,
+      "top_level_route_requires_actual_Torch": true,
+      "transitive_fixture_methods": []
+    },
+    {
+      "direct_fixture_methods": [],
+      "exact2537_runtime_qualification_transferred": false,
+      "group": "indexed_f32",
+      "original_cases": 331,
+      "original_entrypoint": "tests/indexed_f32/run.py",
+      "original_entrypoint_expression": "ROOT / 'tests' / name / 'run.py'",
+      "original_final_qualification_branch": {
+        "bytes": 2051,
+        "sha256": "87679e6b33de4833ce54cff6f1c4b5414dcad1ffe62d382639ac5815f1633761",
+        "source": "                    counts = qualify_indexed_f32(report, ROOT, build, build_sha, directory, inputs)\n                    require(counts[\"cases\"] == 331 and counts[\"native_sessions\"] == 334\n                            and counts[\"frames\"] == 9938 and counts[\"assertions\"] == 37094\n                            and counts[\"owner_snapshots\"] == 2918 and counts[\"mapping_snapshots\"] == 30\n                            and counts[\"physical_replay\"] is True\n                            and counts[\"full_installation_provenance_verified\"] is True\n                            and counts[\"production_oracle_qualified\"] is True\n                            and counts[\"complete_ci_admission\"] is True\n                            and counts[\"native_executed_by_qualifier\"] is False\n                            and counts[\"Torch_executed_by_qualifier\"] is False\n                            and counts[\"host_expected_values_computed\"] is False\n                            and counts[\"original_backward_functions_unchanged\"] is True\n                            and counts[\"original_requires_grad_dispatch_preserved\"] is True\n                            and counts[\"additional_protocol_controls\"] == 56\n                            and counts[\"additional_successful_FE_transactions\"] == 3\n                            and counts[\"additional_failed_FE_transactions\"] == 12\n                            and counts[\"additional_allocation_recoveries\"] == 3\n                            and counts[\"actual_autograd_cases\"] == 193,\n                            \"all331 indexed F32 comparisons, strict provenance, original AD and physical resource controls are mandatory\")\n                    physical = inputs.bind(directory / \"physical-qualification.json\")\n                    require(json.loads(physical) == counts, \"complete indexed F32 frame and owner readback agrees\")\n                    counts[\"physical_qualification\"] = dict(path=name + \"/physical-qualification.json\",\n                        bytes=len(physical), sha256=sha(physical), status=\"PASS_PHYSICAL_INDEXED_F32\")\n"
+      },
+      "original_final_qualifiers": [
+        "qualify_indexed_f32"
+      ],
+      "original_runner_branch": {
+        "bytes": 1351,
+        "sha256": "ab57c85ea701c4b98a7c5f8bf81ed3cbfe4e9d30965f7e09c49208c42c710a1f",
+        "source": "        script = ROOT / \"tests\" / name / \"run.py\"\n        for path in sorted(script.parent.glob(\"*.py\")):\n            inputs.bind(path)\n        inputs.bind(torch_python.resolve())\n        args = common + [\"--torch-python\", str(torch_python.absolute())]\n        if name in (\"half_mul\", \"half_neg\", \"half_addsub\", \"wide_neg\", \"half_div\", \"public_f64_arithmetic\", \"same_f64_arithmetic\", \"typed_relu\"):\n            reference = getattr(fixtures, name)()\n            args += [\"--reference-directory\", str(reference[\"root\"]),\n                     \"--reference-execution\", str(reference[\"execution\"])]\n        if name == \"half_mul\":\n            addition = fixtures.half_addsub()\n            args += [\"--addsub-reference-directory\", str(addition[\"root\"]),\n                     \"--addsub-reference-execution\", str(addition[\"execution\"])]\n        if name in (\"half_mul\", \"half_addsub\"):\n            division = fixtures.half_div()\n            args += [\"--half-div-reference-directory\", str(division[\"root\"]),\n                     \"--half-div-reference-execution\", str(division[\"execution\"]) ]\n        if name in (\"half_neg\", \"wide_neg\"):\n            rectification = fixtures.typed_relu()\n            args += [\"--typed-relu-reference-directory\", str(rectification[\"root\"]),\n                     \"--typed-relu-reference-execution\", str(rectification[\"execution\"])]\n"
+      },
+      "selected_for_this_successor": false,
+      "status": "NO_EXACT2537_RUNTIME_QUALIFICATION_ESTABLISHED_BY_THIS_AUDIT",
+      "timeout_seconds": 1800,
+      "top_level_route_requires_actual_Torch": true,
+      "transitive_fixture_methods": []
+    },
+    {
+      "direct_fixture_methods": [],
+      "exact2537_runtime_qualification_transferred": false,
+      "group": "forward_nograd",
+      "original_cases": 462,
+      "original_entrypoint": "tests/forward_nograd/run.py",
+      "original_entrypoint_expression": "ROOT / 'tests' / name / 'run.py'",
+      "original_final_qualification_branch": {
+        "bytes": 1203,
+        "sha256": "baf0b4014c1f071bacd304a6b1ee8355ebda52dded2e4f3e0a37f071dc0e2ef0",
+        "source": "                    reader = {\"forward_nograd\": qualify_forward_nograd, \"join_forward\": qualify_join_forward, \"spatial_forward\": qualify_spatial_forward}[name]\n                    counts = reader(report, ROOT, build, build_sha, directory, inputs)\n                    reference_raw = inputs.bind(directory / \"reference/report.json\")\n                    expected = dict(FORWARD_PROOFS[name], reference_sha256=sha(reference_raw))\n                    require(set(counts) == set(expected) and all(\n                                type(counts[key]) is type(value) and counts[key] == value\n                                for key, value in expected.items()),\n                            \"every fixed forward comparison, original backward, strict reference and physical control is mandatory\")\n                    physical = inputs.bind(directory / \"physical-qualification.json\")\n                    require(json.loads(physical) == counts, \"complete original forward frame and owner readback agrees\")\n                    counts[\"physical_qualification\"] = dict(path=name + \"/physical-qualification.json\",\n                        bytes=len(physical), sha256=sha(physical), status=\"PASS_PHYSICAL_\" + name.upper())\n"
+      },
+      "original_final_qualifiers": [
+        "qualify_forward_nograd"
+      ],
+      "original_runner_branch": {
+        "bytes": 1351,
+        "sha256": "ab57c85ea701c4b98a7c5f8bf81ed3cbfe4e9d30965f7e09c49208c42c710a1f",
+        "source": "        script = ROOT / \"tests\" / name / \"run.py\"\n        for path in sorted(script.parent.glob(\"*.py\")):\n            inputs.bind(path)\n        inputs.bind(torch_python.resolve())\n        args = common + [\"--torch-python\", str(torch_python.absolute())]\n        if name in (\"half_mul\", \"half_neg\", \"half_addsub\", \"wide_neg\", \"half_div\", \"public_f64_arithmetic\", \"same_f64_arithmetic\", \"typed_relu\"):\n            reference = getattr(fixtures, name)()\n            args += [\"--reference-directory\", str(reference[\"root\"]),\n                     \"--reference-execution\", str(reference[\"execution\"])]\n        if name == \"half_mul\":\n            addition = fixtures.half_addsub()\n            args += [\"--addsub-reference-directory\", str(addition[\"root\"]),\n                     \"--addsub-reference-execution\", str(addition[\"execution\"])]\n        if name in (\"half_mul\", \"half_addsub\"):\n            division = fixtures.half_div()\n            args += [\"--half-div-reference-directory\", str(division[\"root\"]),\n                     \"--half-div-reference-execution\", str(division[\"execution\"]) ]\n        if name in (\"half_neg\", \"wide_neg\"):\n            rectification = fixtures.typed_relu()\n            args += [\"--typed-relu-reference-directory\", str(rectification[\"root\"]),\n                     \"--typed-relu-reference-execution\", str(rectification[\"execution\"])]\n"
+      },
+      "selected_for_this_successor": false,
+      "status": "NO_EXACT2537_RUNTIME_QUALIFICATION_ESTABLISHED_BY_THIS_AUDIT",
+      "timeout_seconds": 1800,
+      "top_level_route_requires_actual_Torch": true,
+      "transitive_fixture_methods": []
+    },
+    {
+      "direct_fixture_methods": [],
+      "exact2537_runtime_qualification_transferred": false,
+      "group": "join_forward",
+      "original_cases": 414,
+      "original_entrypoint": "tests/join_forward/run.py",
+      "original_entrypoint_expression": "ROOT / 'tests' / name / 'run.py'",
+      "original_final_qualification_branch": {
+        "bytes": 1203,
+        "sha256": "baf0b4014c1f071bacd304a6b1ee8355ebda52dded2e4f3e0a37f071dc0e2ef0",
+        "source": "                    reader = {\"forward_nograd\": qualify_forward_nograd, \"join_forward\": qualify_join_forward, \"spatial_forward\": qualify_spatial_forward}[name]\n                    counts = reader(report, ROOT, build, build_sha, directory, inputs)\n                    reference_raw = inputs.bind(directory / \"reference/report.json\")\n                    expected = dict(FORWARD_PROOFS[name], reference_sha256=sha(reference_raw))\n                    require(set(counts) == set(expected) and all(\n                                type(counts[key]) is type(value) and counts[key] == value\n                                for key, value in expected.items()),\n                            \"every fixed forward comparison, original backward, strict reference and physical control is mandatory\")\n                    physical = inputs.bind(directory / \"physical-qualification.json\")\n                    require(json.loads(physical) == counts, \"complete original forward frame and owner readback agrees\")\n                    counts[\"physical_qualification\"] = dict(path=name + \"/physical-qualification.json\",\n                        bytes=len(physical), sha256=sha(physical), status=\"PASS_PHYSICAL_\" + name.upper())\n"
+      },
+      "original_final_qualifiers": [
+        "qualify_join_forward"
+      ],
+      "original_runner_branch": {
+        "bytes": 1351,
+        "sha256": "ab57c85ea701c4b98a7c5f8bf81ed3cbfe4e9d30965f7e09c49208c42c710a1f",
+        "source": "        script = ROOT / \"tests\" / name / \"run.py\"\n        for path in sorted(script.parent.glob(\"*.py\")):\n            inputs.bind(path)\n        inputs.bind(torch_python.resolve())\n        args = common + [\"--torch-python\", str(torch_python.absolute())]\n        if name in (\"half_mul\", \"half_neg\", \"half_addsub\", \"wide_neg\", \"half_div\", \"public_f64_arithmetic\", \"same_f64_arithmetic\", \"typed_relu\"):\n            reference = getattr(fixtures, name)()\n            args += [\"--reference-directory\", str(reference[\"root\"]),\n                     \"--reference-execution\", str(reference[\"execution\"])]\n        if name == \"half_mul\":\n            addition = fixtures.half_addsub()\n            args += [\"--addsub-reference-directory\", str(addition[\"root\"]),\n                     \"--addsub-reference-execution\", str(addition[\"execution\"])]\n        if name in (\"half_mul\", \"half_addsub\"):\n            division = fixtures.half_div()\n            args += [\"--half-div-reference-directory\", str(division[\"root\"]),\n                     \"--half-div-reference-execution\", str(division[\"execution\"]) ]\n        if name in (\"half_neg\", \"wide_neg\"):\n            rectification = fixtures.typed_relu()\n            args += [\"--typed-relu-reference-directory\", str(rectification[\"root\"]),\n                     \"--typed-relu-reference-execution\", str(rectification[\"execution\"])]\n"
+      },
+      "selected_for_this_successor": false,
+      "status": "NO_EXACT2537_RUNTIME_QUALIFICATION_ESTABLISHED_BY_THIS_AUDIT",
+      "timeout_seconds": 1800,
+      "top_level_route_requires_actual_Torch": true,
+      "transitive_fixture_methods": []
+    },
+    {
+      "direct_fixture_methods": [],
+      "exact2537_runtime_qualification_transferred": false,
+      "group": "spatial_forward",
+      "original_cases": 344,
+      "original_entrypoint": "tests/spatial_forward/run.py",
+      "original_entrypoint_expression": "ROOT / 'tests' / name / 'run.py'",
+      "original_final_qualification_branch": {
+        "bytes": 1203,
+        "sha256": "baf0b4014c1f071bacd304a6b1ee8355ebda52dded2e4f3e0a37f071dc0e2ef0",
+        "source": "                    reader = {\"forward_nograd\": qualify_forward_nograd, \"join_forward\": qualify_join_forward, \"spatial_forward\": qualify_spatial_forward}[name]\n                    counts = reader(report, ROOT, build, build_sha, directory, inputs)\n                    reference_raw = inputs.bind(directory / \"reference/report.json\")\n                    expected = dict(FORWARD_PROOFS[name], reference_sha256=sha(reference_raw))\n                    require(set(counts) == set(expected) and all(\n                                type(counts[key]) is type(value) and counts[key] == value\n                                for key, value in expected.items()),\n                            \"every fixed forward comparison, original backward, strict reference and physical control is mandatory\")\n                    physical = inputs.bind(directory / \"physical-qualification.json\")\n                    require(json.loads(physical) == counts, \"complete original forward frame and owner readback agrees\")\n                    counts[\"physical_qualification\"] = dict(path=name + \"/physical-qualification.json\",\n                        bytes=len(physical), sha256=sha(physical), status=\"PASS_PHYSICAL_\" + name.upper())\n"
+      },
+      "original_final_qualifiers": [
+        "qualify_spatial_forward"
+      ],
+      "original_runner_branch": {
+        "bytes": 1351,
+        "sha256": "ab57c85ea701c4b98a7c5f8bf81ed3cbfe4e9d30965f7e09c49208c42c710a1f",
+        "source": "        script = ROOT / \"tests\" / name / \"run.py\"\n        for path in sorted(script.parent.glob(\"*.py\")):\n            inputs.bind(path)\n        inputs.bind(torch_python.resolve())\n        args = common + [\"--torch-python\", str(torch_python.absolute())]\n        if name in (\"half_mul\", \"half_neg\", \"half_addsub\", \"wide_neg\", \"half_div\", \"public_f64_arithmetic\", \"same_f64_arithmetic\", \"typed_relu\"):\n            reference = getattr(fixtures, name)()\n            args += [\"--reference-directory\", str(reference[\"root\"]),\n                     \"--reference-execution\", str(reference[\"execution\"])]\n        if name == \"half_mul\":\n            addition = fixtures.half_addsub()\n            args += [\"--addsub-reference-directory\", str(addition[\"root\"]),\n                     \"--addsub-reference-execution\", str(addition[\"execution\"])]\n        if name in (\"half_mul\", \"half_addsub\"):\n            division = fixtures.half_div()\n            args += [\"--half-div-reference-directory\", str(division[\"root\"]),\n                     \"--half-div-reference-execution\", str(division[\"execution\"]) ]\n        if name in (\"half_neg\", \"wide_neg\"):\n            rectification = fixtures.typed_relu()\n            args += [\"--typed-relu-reference-directory\", str(rectification[\"root\"]),\n                     \"--typed-relu-reference-execution\", str(rectification[\"execution\"])]\n"
+      },
+      "selected_for_this_successor": false,
+      "status": "NO_EXACT2537_RUNTIME_QUALIFICATION_ESTABLISHED_BY_THIS_AUDIT",
+      "timeout_seconds": 1800,
+      "top_level_route_requires_actual_Torch": true,
+      "transitive_fixture_methods": []
+    }
+  ],
+  "native_executed": false,
+  "original_cases": 16365,
+  "original_groups": 35,
+  "previous2506_group_receipts": {
+    "bool27": "tests/rankn_extensions_legacy_v1/qualification-v1.json",
+    "current35": "tests/rankn_extensions_current35_v3/result-v1.json",
+    "integral24": "tests/rankn_extensions_legacy_v1/qualification-v1.json"
+  },
+  "prior_results_transferred": false,
+  "remaining_after_separate2506_receipts": {
+    "cases": 16279,
+    "groups": 32
+  },
+  "schema": "heptatorch.extensions2537.legacy-baseline-audit.v2",
+  "selected_group": {
+    "cases": 17,
+    "complete_original_owner_replay_required": true,
+    "entrypoint": "tests/rankn_extensions_legacy_v2/run.py",
+    "frames": 8194,
+    "group": "sum_f32_17",
+    "sessions": 33
+  },
+  "source_files": {
+    "tests/bf16_copy/run.py": {
+      "bytes": 14655,
+      "sha256": "677f3fc718f9745ca3c6c1e6c17e695233801e84a7ed9f6395709169144d4cb9"
+    },
+    "tests/current_runtime270.py": {
+      "bytes": 10447,
+      "sha256": "2e54cfb121ca56d641c0feca30ede4992d1fad505f7a4ea5bd399e966a4392d7"
+    },
+    "tests/current_runtime35.py": {
+      "bytes": 8201,
+      "sha256": "87f4572e795e688ac18804a9622bfee271a2af3e50e05efd77a5e051a9415b03"
+    },
+    "tests/current_runtime_asstrided/qualify.py": {
+      "bytes": 24406,
+      "sha256": "0e090798a82bee05d809f7c15b4b24c96a0196bb21aeedc9ba2ce56d137ad13e"
+    },
+    "tests/current_runtime_cat4/run.py": {
+      "bytes": 11060,
+      "sha256": "97fc3c409bb64228c8202b6f4a4d840d2467c5b70b268a898a741d1aed5a54fc"
+    },
+    "tests/current_runtime_f64_fixtures.py": {
+      "bytes": 45079,
+      "sha256": "16fc0df715400049a09cd38a00122d1f0eeb40c2a0fa5b74467dc281100d61b9"
+    },
+    "tests/current_runtime_half_fixtures.py": {
+      "bytes": 15960,
+      "sha256": "4e8565e6aff2ce72ec3317b94317b078ced74a9f4952a1406c04e2032c852ac4"
+    },
+    "tests/current_runtime_historical/run.py": {
+      "bytes": 20830,
+      "sha256": "36c1309130b4cd0b4529880d68ffc21cbdab6ff27a739edc040169337c41406d"
+    },
+    "tests/current_runtime_legacy/run.py": {
+      "bytes": 14963,
+      "sha256": "e4f3c6118ce66bcec7489533a876652075674bca86ecb05cb4183b0a1780cb42"
+    },
+    "tests/current_runtime_legacy/sum32.py": {
+      "bytes": 22296,
+      "sha256": "7cec93c961401e5013ea4e2b1b2cf227ba18a91bf5ae06d4fd75e15520ecabca"
+    },
+    "tests/current_runtime_live32.py": {
+      "bytes": 18275,
+      "sha256": "4439a7b32254d01609b2d0b1639c1416349df8d0acbac5bbe2d21bb36fba3cfe"
+    },
+    "tests/current_runtime_metadata10/worker.py": {
+      "bytes": 16471,
+      "sha256": "3ae9a9e0dc9a603d1cabf20af40bc9b662867a8024b6a9b010f5cc4baecbf858"
+    },
+    "tests/current_runtime_resources/qualify.py": {
+      "bytes": 18722,
+      "sha256": "37ed1e12fefd7b6503d871be848f4166e5b5b9e6cf89c33063045f7e115e27e1"
+    },
+    "tests/forward_nograd/run.py": {
+      "bytes": 23386,
+      "sha256": "9b3966e323ac14ef9941d7005745c2b6ef9d4ff2fe70674060c6bc79689bf8e0"
+    },
+    "tests/half_addsub/run.py": {
+      "bytes": 33246,
+      "sha256": "eeb053e4f9e3d9526693ecb80149b370000fc5ecd43ee808e5fbf2b916e9ce75"
+    },
+    "tests/half_div/run.py": {
+      "bytes": 24153,
+      "sha256": "0af272b169d22aeab9e3faf7d8b69a130b339d3b3b4dd5ea36140e30c7397454"
+    },
+    "tests/half_logical/run.py": {
+      "bytes": 9964,
+      "sha256": "f358bc08f4d35ad48c16ebd024f2341fb4bde8a8f58cab2746635912a0fc7199"
+    },
+    "tests/half_mul/run.py": {
+      "bytes": 26457,
+      "sha256": "57ddd2bb858ff062e6a35633ec265a44f72a03de64f091beccdf078c35d146df"
+    },
+    "tests/half_neg/run.py": {
+      "bytes": 23496,
+      "sha256": "f36fe06d82b539d5f4d3324a91ce2d0d9ab6a9d2033892e274d8c1377c53bec2"
+    },
+    "tests/indexed_f32/run.py": {
+      "bytes": 22945,
+      "sha256": "cbb61de9f5fc53fb2e6afc868ca56afc0c64f6477f00419de04afa9cde9c44ea"
+    },
+    "tests/join_forward/run.py": {
+      "bytes": 23681,
+      "sha256": "c48838b991479a4df7049829a86c753169e22a2a9590c2a90eaf3066306a04da"
+    },
+    "tests/logical_reductions/qualify.py": {
+      "bytes": 11161,
+      "sha256": "e1d713f00f5a71920ee94b0fd617a8cb91209fa342849c1ac4ea8a96d4e4a25c"
+    },
+    "tests/numeric_predicates/run.py": {
+      "bytes": 17681,
+      "sha256": "e9fe4a7361cef25aca14c24ecd17c5413f058e5ccb3c35190d66b0be3b479991"
+    },
+    "tests/public_f64_arithmetic/run.py": {
+      "bytes": 32404,
+      "sha256": "3a3b94a106af23972dc18177bfb4ab996e0d87351a3f49412ca85ed4a53b0e3b"
+    },
+    "tests/public_f64_logical/qualify736.py": {
+      "bytes": 17647,
+      "sha256": "347550d93205e72ee6e33435b6ec8b2b5b83172ca82febf4c6b1520b51846ed9"
+    },
+    "tests/qualify_current_runtime.py": {
+      "bytes": 120839,
+      "sha256": "ad0beeee9884c313db46a089011043e634cc255d06718f6349b3377ecfc98618"
+    },
+    "tests/rankn_extensions_current35_v3/result-v1.json": {
+      "bytes": 16453,
+      "sha256": "49edc07416b0eb7c913c943ce157b025a4a63cf3b0af7c1a7a2444c1cef13d5b"
+    },
+    "tests/rankn_extensions_legacy_v1/qualification-v1.json": {
+      "bytes": 34932,
+      "sha256": "ce6c2bd3e778257db718b0eb692d2b082e957316f6ec08da1ad1d7e47f0ec929"
+    },
+    "tests/same_f64_arithmetic/run.py": {
+      "bytes": 31629,
+      "sha256": "b85c19db360a112650cde116b1de3790702a0a940b82465e5511045091063d5f"
+    },
+    "tests/signbit/run.py": {
+      "bytes": 14024,
+      "sha256": "fb500a7d6f34e4748c389e0b582dfc7b3bc4063333dab029468fc0317abc7714"
+    },
+    "tests/spatial_forward/run.py": {
+      "bytes": 18824,
+      "sha256": "ab1fe3a834e7e241f0c859fa1dcc126b4f8444e37b14619cd5076008edf98591"
+    },
+    "tests/sum_f32_review/fusion.py": {
+      "bytes": 15883,
+      "sha256": "d40259dd324b3f97e5b2a96e241249acd15e9e13fdbfcfc5e75d8b5f88e7112c"
+    },
+    "tests/typed_index_select/run.py": {
+      "bytes": 34133,
+      "sha256": "8c0d127b6150bcb401b3a9cf7401e6e025512d3f7a6507e14e6fc007a9344510"
+    },
+    "tests/typed_relu/run.py": {
+      "bytes": 21343,
+      "sha256": "4bcaad8ebe594c7e09985159f0f13c5ab3f18fbc43cdb0b03c9a5dde08789edf"
+    },
+    "tests/wide_neg/run.py": {
+      "bytes": 23821,
+      "sha256": "2ea0b003bdc371446da8efee479fb1b501808410fe9e48de8232babcbd4ad35f"
+    }
+  },
+  "top_level_dependency_inventory_not_a_runtime_result": true
+}

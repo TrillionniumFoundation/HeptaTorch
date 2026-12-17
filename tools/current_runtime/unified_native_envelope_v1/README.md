@@ -1,0 +1,9 @@
+# Complete native envelope admission
+
+This fifteenth source layer reconstructs all fourteen previous unified-source stages, preserves every complete function and its order, and removes only the empty top-level LF gaps that the unchanged native partition parser refuses. The complete original source, including each gap's exact position and bytes, is recovered by the reverse transformation. The previous source-only PASS and candidate01 partition failure remain separate immutable records; candidate01 did not start a native compiler.
+
+The original partition parser is pinned by complete bytes and SHA256. `strict_envelope_preflight` parses every emitted byte and requires an exact complete-function roundtrip and direct callees resolved either in the complete aggregate or in the byte-pinned original RNG/Owner support exports. The first envelope attempt overconstrained the original RNG call as aggregate-local; its source-only failure remains preserved. Support source parsing and hashes use the unchanged original native parser and its fixed support identities. It is reusable as the required final preflight for later composition layers. Regex function extraction alone is insufficient admission.
+
+`compose.py --configuration CONFIG --output NEW_DIRECTORY` takes four explicit keys: `parent-source`, `predecessor-package`, `native-parser`, and the entire `predecessor-configuration` object. Relative paths resolve from the current checkout directory; absolute artifact paths are accepted. No production source requires a particular host path. The exact predecessor and parser source identities are in `source-lock.json`.
+
+This source-only result is not numerical, Owner, resource, AD parity or default-runtime qualification. The full cold build and every required gate must execute on the new resulting ELF. Original strict MKL AD597 failures are not reclassified by this source change.

@@ -1,0 +1,44 @@
+fn rankn_i64_gcd_lcm_magnitude(value:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(value:u64)
+  sign:u64 = const() {"value":9223372036854775808}
+  zero:u64 = const() {"value":0}
+  negative:bool = compare.ge(value,sign)
+  negated:u64 = int.sub.wrap(zero,value)
+  magnitude:u64 = select(negative,negated,value)
+  ret(magnitude)
+end
+fn rankn_i64_gcd_lcm_gcd(left:u64,right:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(left:u64,right:u64)
+  left_magnitude:u64 = call(left) {"function":"rankn_i64_gcd_lcm_magnitude"}
+  right_magnitude:u64 = call(right) {"function":"rankn_i64_gcd_lcm_magnitude"}
+  jump loop(left_magnitude,right_magnitude)
+block loop(current_left:u64,current_right:u64)
+  zero:u64 = const() {"value":0}
+  finished:bool = compare.eq(current_right,zero)
+  branch finished done(current_left) remainder(current_left,current_right)
+block remainder(re_left:u64,re_right:u64)
+  next_right:u64 = int.rem.checked(re_left,re_right)
+  jump loop(re_right,next_right)
+block done(result:u64)
+  ret(result)
+end
+fn rankn_i64_gcd_lcm_combine(action:u64,left:u64,right:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(action:u64,left:u64,right:u64)
+  divisor:u64 = call(left,right) {"function":"rankn_i64_gcd_lcm_gcd"}
+  gcd_action:u64 = const() {"value":1}
+  select_gcd:bool = compare.eq(action,gcd_action)
+  branch select_gcd done(divisor) lcm(left,right,divisor)
+block lcm(lc_left:u64,lc_right:u64,lc_divisor:u64)
+  zero:u64 = const() {"value":0}
+  both_zero:bool = compare.eq(lc_divisor,zero)
+  branch both_zero done(zero) nonzero(lc_left,lc_right,lc_divisor)
+block nonzero(nz_left:u64,nz_right:u64,nz_divisor:u64)
+  left_magnitude:u64 = call(nz_left) {"function":"rankn_i64_gcd_lcm_magnitude"}
+  right_magnitude:u64 = call(nz_right) {"function":"rankn_i64_gcd_lcm_magnitude"}
+  quotient:u64 = int.div.checked(left_magnitude,nz_divisor)
+  product:u64 = int.mul.wrap(quotient,right_magnitude)
+  absolute_product:u64 = call(product) {"function":"rankn_i64_gcd_lcm_magnitude"}
+  jump done(absolute_product)
+block done(result:u64)
+  ret(result)
+end

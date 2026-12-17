@@ -1,0 +1,37 @@
+{
+  "schema": "heptatorch.root.normal4-complete-stream-and-path.complete-source-inverse.v1",
+  "original": {
+    "bytes": 12445,
+    "sha256": "833e3c069e20c363f32ede9163a650df2a0a014d3c88498beaec3977eb854948",
+    "blob": "1e978fd350b3ef63a3aac59363fc3f857868545d"
+  },
+  "derived": {
+    "bytes": 15214,
+    "sha256": "c94e1a92a5b8b06459b8371ed2bf2575386b806d7b5129f9b9a8aaf115d0a91b",
+    "blob": "07121995d97a607590dc6eccc675e6d0cebe4ca0"
+  },
+  "edits": [
+    {
+      "before": "    decoder=lzma.LZMADecompressor();raw_tar=decoder.decompress(compressed)\n    need(decoder.eof and not decoder.unused_data and pin(raw_tar)==index['tar'],'entire XZ CRC/EOF and tar')\n    catalogue={r['member']:r for r in index['content_members'].values()};content={}\n    with tarfile.open(fileobj=io.BytesIO(raw_tar),mode='r:') as archive:\n        members=archive.getmembers()\n        need(len(members)==len(catalogue) and {m.name for m in members}==set(catalogue),'whole unique content population')\n        for member in members:\n            need(member.isfile() and member.mode==0o600,'ordinary immutable content member')\n            b=archive.extractfile(member).read();r=catalogue[member.name]\n            need(pin(b)=={k:r[k] for k in ('bytes','sha256')},'every complete raw immutable content member')\n            content[member.name]=b\n    tree=o.output/'tree';tree.mkdir();restored={}\n    for original,r in sorted(index['files'].items()):\n        p=Path(original);need(p.is_absolute() and '..' not in p.parts and r['original_path']==original,'exact bounded original pathname')\n        target=tree/original.lstrip('/');target.parent.mkdir(parents=True,exist_ok=True)\n        b=content[r['member']];need(pin(b)=={k:r[k] for k in ('bytes','sha256')},'complete deduplicated original identity')\n        target.write_bytes(b);target.chmod(r['mode'])\n        need(target.read_bytes()==b and stat.S_IMODE(target.stat().st_mode)==r['mode'],'every original byte and permission restored')\n        restored[original]=dict(path=str(target),bytes=r['bytes'],sha256=r['sha256'],mode=r['mode'])\n    del content,raw_tar,encoded,compressed\n",
+      "after": "    # Consume the complete fixed XZ/TAR incrementally, retaining one member.\n    del encoded\n    catalogue={r['member']:r for r in index['content_members'].values()}\n    need(len(catalogue)==index['unique_content_members'],'all unique fixed CAS members')\n    class CompleteXZStream:\n        def __init__(self):\n            self.source=io.BytesIO(compressed)\n            self.decoder=lzma.LZMADecompressor()\n            self.count=0;self.digest=hashlib.sha256();self.finished=False\n        def read(self,size=-1):\n            need(size>0,'explicit bounded streaming read')\n            result=bytearray()\n            while len(result)<size and not self.finished:\n                block=self.source.read(1<<20) if self.decoder.needs_input else b''\n                need(block or not self.decoder.needs_input,'complete XZ input before EOF')\n                value=self.decoder.decompress(block,max_length=min(size-len(result),1<<20))\n                self.count+=len(value);self.digest.update(value);result.extend(value)\n                need(self.count<=index['tar']['bytes'],'bounded complete original TAR size')\n                if self.decoder.eof:\n                    need(not self.decoder.unused_data and not self.source.read(1),\n                         'one complete XZ stream with no trailing bytes')\n                    self.finished=True\n            return bytes(result)\n        def finish(self):\n            while self.read(1<<20):pass\n            need(self.finished and dict(bytes=self.count,sha256=self.digest.hexdigest())==index['tar'],\n                 'entire XZ CRC/EOF and complete TAR digest')\n    tree=o.output/'tree';tree.mkdir();restored={};targets={}\n    for original,r in sorted(index['files'].items()):\n        p=Path(original);need(p.is_absolute() and '..' not in p.parts and r['original_path']==original,\n                              'exact bounded original pathname')\n        need(r['member'] in catalogue,'every original has a complete fixed content member')\n        targets.setdefault(r['member'],[]).append((original,r))\n    seen=set();stream=CompleteXZStream()\n    with tarfile.open(fileobj=stream,mode='r|') as archive:\n        for member in archive:\n            need(member.name in catalogue and member.name not in seen,\n                 'whole unique content population')\n            seen.add(member.name);expected=catalogue[member.name]\n            need(member.isfile() and member.mode==0o600 and member.size==expected['bytes'],\n                 'ordinary immutable complete content member')\n            content_file=archive.extractfile(member);need(content_file is not None,'complete member stream')\n            b=content_file.read()\n            need(pin(b)=={k:expected[k] for k in ('bytes','sha256')},\n                 'every complete raw immutable content member')\n            for original,r in targets.get(member.name,()):\n                target=tree/original.lstrip('/');target.parent.mkdir(parents=True,exist_ok=True)\n                need(pin(b)=={k:r[k] for k in ('bytes','sha256')},\n                     'complete deduplicated original identity')\n                with target.open('xb') as destination:destination.write(b)\n                target.chmod(r['mode'])\n                need(target.read_bytes()==b and stat.S_IMODE(target.stat().st_mode)==r['mode'],\n                     'every original byte and permission restored')\n                restored[original]=dict(path=str(target),bytes=r['bytes'],sha256=r['sha256'],mode=r['mode'])\n            del b\n    need(seen==set(catalogue) and set(restored)==set(index['files']),\n         'all fixed content members and all complete originals restored')\n    stream.finish()\n    del stream,compressed,targets\n",
+      "count": 1
+    },
+    {
+      "before": "    concrete=type(Path())",
+      "after": "    original_prefixes={'/home/qian-qi'}\n    for original in set(restored)|set(frozen):\n        parts=Path(original).parts\n        if len(parts)>=3 and parts[:2]==('/','data'):original_prefixes.add(str(Path(*parts[:3])))\n        if len(parts)>=4 and parts[:3]==('/','home','agent'):original_prefixes.add(str(Path(*parts[:4])))\n    def old_host_path(path):\n        p=str(path)\n        return p in restored or any(p==root or p.startswith(root+os.sep) for root in original_prefixes)\n    for new_path in (o.package,o.output,tree):\n        need(not old_host_path(new_path),'new physical restore paths never reuse an old logical host root')\n    concrete=type(Path())",
+      "count": 1
+    },
+    {
+      "before": "if path in restored or path.startswith('/data/') or path.startswith('/home/qian-qi/'):",
+      "after": "if old_host_path(path):",
+      "count": 1
+    },
+    {
+      "before": "        desktop48_qualification_transferred=False)",
+      "after": "        desktop48_qualification_transferred=False,\n        complete_original_logical_roots_denied=sorted(original_prefixes),\n        new_physical_data_roots_not_impersonating_old_roots=True)",
+      "count": 1
+    }
+  ],
+  "complete_original_equal": true,
+  "native_executed": false
+}

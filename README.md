@@ -1,6 +1,60 @@
 # HeptaTorch
 
-## Current integration status
+## Runtime and public acceptance map
+
+This tree preserves the production sources and evidence from main commit
+`4e072dd328ead933e5427e3b08ac8d2c9392e4fb` together with the continuation work
+at `1d52bca941f134b1d7b25777b1fd133d7a363487`. The common ancestor is
+`a30f8b985eac86152c4d5d91a5f2311b23f6f6b8`. This repository integration keeps
+each image's complete source, build and numerical records. It does not create or
+qualify a new HIA aggregate combining those images.
+
+### Actual public entry points
+
+| Entry | Source selected by the committed code | Qualification boundary |
+| --- | --- | --- |
+| `make` / `make current-runtime` | [Makefile](Makefile) calls [the current builder](tools/current_runtime/build.py) with [the complete current manifest](tools/current_runtime/source/manifest.json): `current800_public_f64_view`, 800 functions and 15 compilation units | The manifest binds source `aab2e736ff0ef4a282ff73fb1a69a95d2ceeea5260bbdada0af5b30cc16dcd3c` and ELF `083a92ad78977396f6d2cacff7b7f559cec4871dfcfb67624db48b6f8d64c3d5`. Later candidate results do not replace this default. |
+| `python3 tools/runtime_cli/build.py --profile …` | [The explicit profile launcher](tools/runtime_cli/README.md) offers the separately pinned common and extension lineages, through its `typedview2776` profile | There is no implicit default profile. An available profile or a successful cold build is not whole-project acceptance. |
+| `make full-acceptance` | [The acceptance checker](tools/check_acceptance.py) reads [the full public ledger](compatibility/full-acceptance.json) and [the reviewed contract registry](tools/acceptance_contracts.py) | **HOLD: 0/2590 native declarations, 0/688 derivative declarations and 0/17 complete subsystems.** The reviewed `VERIFIERS` mapping is empty. Finite native populations and object-value interfaces cannot be substituted for complete public contracts. |
+
+### Independently frozen implementation lineages
+
+| Lineage | Implemented source and scope | Relationship to the continuation images |
+| --- | --- | --- |
+| LogicalNot2553 and common2671/2699 | [Logical-not60026](tools/current_runtime/rankn_logical_not_v2/README.md) and [its common2671 composition](tools/current_runtime/unified_isfinite_logical_not_v1/README.md) retain independent Bool results, original gradient-input behavior and the separate retained-gradient60025 route. [The protocol table](compatibility/rankn-extension-protocols.json) binds each finite result to its exact image. | The complete guarded2487 source has no `rankn_logical_not_*` functions or opcode60026. The historical Library artifact named `LogicalNot60026_CompleteRuntime` is a complete archive of that frozen2553 route; it is not an all-feature default runtime. |
+| Main common2757 and typed clone/view descendants | [The common frontier](tools/current_runtime/common_frontier2757_v1/README.md), [typed clone/view composition](tools/current_runtime/typed_view_inline2776_v1/compose.py), and [typed accumulation-order repair](tools/current_runtime/typed_view_order2803_v1/README.md) retain their own parent identities, source inverses, boundaries and evidence. The latter is a 2810-function candidate despite its historical directory name. | Function counts do not establish inheritance from guarded2487, and these lineages are not superseded by its regression receivers. |
+| Main common2777 and Bool bitwise-not2778 | [The complete F64 clone-chain union](tools/current_runtime/common2769_f64_clone_chain_v1/README.md) derives source `4e4ec3e55e981e5ebe972e44119785cee752f44d0981bcbb5a411a149f721f40` from common2769. [Bool bitwise-not](tools/current_runtime/rankn_bool_bitwise_not_v1/README.md) then derives source `c29ae1b2d817800d2ee8c29bdff5ddc31b60af9ae04fdc9e7e81fcb51f9818fd`, retaining all 2,776 other parent bodies and the original I64 unary body under a complete alias. | These final2777/2778 records are **source-only**. Neither their final cold build nor their same-image numerical populations are established by the earlier standalone discovery or qualification records. They are explicit candidates for the next scoped-gateway/depth integration, subject to complete parent reconstruction and dependency reconciliation. |
+| Main retained-view2748 | [The retained-view candidate](tools/current_runtime/typed_view_retained2743_v2/README.md) extends its exact2743 parent for bounded Half/BFloat16 direct-leaf, strided-view and retained-clone behavior. [Its source and double-cold records](reports/native_typed_retained_view2748_source_v2/actual-source-and-cold-terminals.json) identify source `012feec6f14295ed7e05c9e41daf28423413f58096433230cb989a16f14d0d27`. | This is distinct from the common2748 typed-clone merge and from the complete guarded2487 pair. The retained-view source/cold record does not establish its pending numerical and lifetime qualification. |
+| Continuation canonical2483, legacy2487 and complete guarded2487 | [The complete scoped pair](tools/current_runtime/scoped_complete2487_v1/README.md) preserves the whole legacy2487 image, applies three gateway changes, then five positive-depth64 changes. Its guarded source is `a1ecae31e33faca0edbc76ae2b54387c36ba1f007e372f7ab8aabd20e299cffc`; its candidate is `b6543b6043f44b97b71e84083157fb29efaece0cbc5125161828adf0442ff304`. | These are exact regression and integration images, not a claim to include main's later logical, F64, retained-view or typed clone branches. Every numerical receiver remains bound to its own actual source and ELF. |
+| Continuation scalar and Python value objects | [DEVICE](tools/current_runtime/device_value_v1/README.md), [layout/memory-format values](tools/current_runtime/layout_memory_format_value_v1/README.md), [public dtype objects](tests/public_dtype_object_v1/README.md), and the separate AutogradState/InferenceMode libraries preserve their own native exports, private reference and object-lifetime contracts. | Their scalar or private Python-object qualification does not establish public Tensor factories, a production dispatcher, production TLS, or complete backend/device behavior. |
+
+The source-tree merge keeps all main-only and continuation-only files. Native
+feature integration still requires a new explicit composer that reconciles the
+complete function and dispatch dependencies, restores each complete parent,
+cold-builds the resulting image and executes the relevant full populations on
+that same image. No existing success or failure changes status through this merge.
+
+### Repository merge and workflow evidence
+
+The reviewed union preserves every existing workflow and uses a normal merge
+push, with no CI skip directive. Thirty existing continuation workflows are
+eligible under their branch and full-diff path filters because the new protocol
+table matches `compatibility/**`; no newly added main workflow targets this
+continuation branch. These are source-derived eligibility counts. Actual
+scheduled runs and their outcomes must be recorded separately. The review of
+those thirty workflow files found no direct pin or executable reference to the
+new table; it does not claim to have re-audited their transitive Python loaders.
+
+The historical 24-refusal controls remain scoped to their positive-depth-guarded
+2440 image. Their success is not evidence for the unmodified2440 parent or for
+any complete2487 or later main image.
+
+## Continuation evidence snapshot at `1d52bca941f1`
+
+This section preserves the complete continuation status text at the pinned commit.
+Its queued, running and failed entries are historical states of those exact runs;
+new evidence remains under the linked report directories and is not inferred from
+this repository merge. The following main-line history is preserved independently.
 
 The `hia/continuation-20261215` branch keeps full PyTorch acceptance at
 **HOLD: 0/2590 public native declarations, 0/688 derivative declarations,
@@ -141,21 +195,105 @@ The composition adds native overlap-aware triangular writes and the unchanged
 three-function true-view constructor, preserving every inherited non-router
 function. Full source inversion recovers the complete original2330 source.
 
+A separate [complete default-parent reconstruction](reports/triangle_write_with_views2350_v1/default-ancestor-build.json)
+has now passed. The original historical coordinators rebuilt the full2330
+ancestry and both2350 cold images; the unchanged final reader checks all
+1,351 bound files and31 original reports at the outer level, together with the
+complete recursive parent records. Across the declared ancestor and current
+builds, 11 native builds retain467 compile/link processes and1,445 products.
+The final source and executable match the identities above exactly. This
+build result preserves the first environment-warning failure separately and
+does not claim a new numerical execution.
+
 The same executable has passed all **48 original public-write protocol cases**:
 241 frames, 240 complete Owner observations, 48 stale-handle rollbacks, exact
 returned destination identity, shared Version changes, and no additional public
 retain. The [initial local record](reports/triangle_write_with_views_v1/initial-local2350.json)
 binds those observations and the complete355-file paired-build readback. This
 public protocol gate contains no numerical oracle. The unchanged full **6660-case
-actual-reference differential** is running separately; its result is not yet
-qualified by this initial record.
+actual-reference differential** has now passed: 6,588 successful writes and72
+reference-matched refusals, with zero bounded or diagnostic differences. All1,008
+previously open successful diagnostic cases now match. The
+[complete native review](reports/triangle_write_with_views_v1/native6660-complete-review.json)
+reinvokes the original comparator for every row, independently recounts every
+outcome, and binds 52,942 frames, 46,753 Owner observations and13,375 rollback
+frames to this same image. The complete pure reader now passes all 69,069
+original files and reconstructs 32,681,469,072 logical Owner bytes. Both complete
+private-copy integrity controls reject their single changed physical-data or
+counter file, with the other 69,068 files unchanged. Final source/product
+readback is identical to the pre-execution proof. The
+[complete local qualification](reports/triangle_write_with_views_v1/local-qualification.json)
+binds every actual phase and all five byte-verified saved evidence files.
+
+The same executable also passes the
+[complete original strided216 gates](tests/triangle_write_with_views_strided_v1/README.md):
+216 actual constructions, 42 geometry/lifetime controls, 12 explicit AD refusals,
+2,912 frames and 3,269 whole-Owner observations. Its separate pure reader consumes
+all 5,476 original files and 2,285,109,456 logical Owner bytes. The
+[original results](reports/triangle_write_with_views_v1/strided216-local-qualification.json)
+and [complete archive verification](reports/triangle_write_with_views_v1/strided216-library-verification.json)
+retain the original comparison and lifetime predicates on this exact image.
+
+The same 2350 executable has also completed these original regression groups.
+Every row below records a new execution and complete reading of its retained
+evidence; prior image results are not transferred.
+
+| Original group | New same-image execution | Complete qualification |
+| --- | --- | --- |
+| Original76 | 76 cases, 82,503 frames and 481,580 original assertions; all 2,589 captured complete Owner files read | [Original76](reports/triangle_write_views_original35_v1/original76-index.json) |
+| F32 | 17 original numerical cases and all original/extension controls; 33 sessions, 8,194 frames and 2,624 complete Owner files | [F32](reports/triangle_write_views_original_f32_v1/index.json) |
+| Sum32 | 32 cases, 626 events, 64,415 frames and 460,075 original assertions; every two-endpoint Owner predicate replayed | [Sum32](reports/triangle_write_views_original35_v1/sum32-index.json) |
+| Live32 | All 32 original historical trajectories, 2,132 frames and 4,264 complete Owner comparisons | [Live32](tests/triangle_write_views_live32_v1/observed-local2350.json) |
+| Bool27 | 27 original numerical cases, 36 native sessions, 6,099 frames and 12,198 full Owner endpoints | [Bool27](reports/triangle_write_views_original_historical_v2/bool27-index.json) |
+| Integral24 | 24 original numerical cases, 260 reference events, 29 native sessions and 29,008 full Owner endpoints | [Integral24](reports/triangle_write_views_original_historical_v2/integral24-index.json) |
+| Resource7 | Seven original resource cases, three actual OOM recoveries, 378 frames and every original captured Owner/resource predicate | [Resource7](reports/triangle_write_views_original_resource7_v1/local-index.json) |
+| Base270 | 270 fresh actual PyTorch cases and 270 native sessions; 13,076 compared values, 284 frames and 568 complete Owner snapshots | [Base270](reports/triangle_write_views_base270_v1/observed-original270.json) |
+| Logical147 | 147 original cases, 150 native sessions, 3,141 frames, 6,396 assertions and 273 complete captured Owners; includes two actual OOM recoveries | [Logical147](reports/triangle_write_views_original_logical147_v1/local-index.json) |
+| AsStrided16 | All 16 original cases, 1,920 frames, 10,272 assertions and 176 complete captured Owners | [AsStrided16](reports/triangle_write_views_original_asstrided16_v1/local-index.json) |
+| Cat4 | Four original packets, three complete successes and one retained expanded-capacity control; all eight complete Owner endpoints read | [Cat4](reports/triangle_write_views_original_cat4_v1/local-index.json) |
+| Current35 | 35 fresh actual PyTorch cases, 6,344 native frames and 2,590,274 numerical comparisons; all 6,322 recorded structures and complete wire replayed | [Current35 replay](reports/triangle_write_views_current35_replay_v1/observed-complete-journal-replay.json) |
+| Metadata10 | All ten original metadata recipes, 791 frames, 814 assertions and 176 complete captured Owner archives | [Metadata10](reports/triangle_write_views_original_metadata10_v1/local-index.json) |
+| HalfLogical264 | All 264 original cases, 5,484 frames, 23,260 assertions, 52 packet controls and six actual allocation recoveries | [HalfLogical264](reports/triangle_write_views_original_half_logical_v1/local-index.json) |
+| HalfTransactions12 | All 12 original cases, 180 frames, 666 assertions and 12 complete mapping snapshots across six refused transactions | [HalfTransactions12](reports/triangle_write_views_original_half_logical_v1/local-index.json) |
+| Generator131 | All 24 actual reference, 11 native, 59 ABI and 37 dispatch cases; 4,035 persistent frames; independent replay of all 49,487 original files | [Generator131](reports/triangle_write_views_original_generator131_v1/actual-qualification.json) |
+
+Sum32's independent reader consumes 19,247 complete Owner files and
+13,419,163,248 logical Owner bytes, including all 128,830 frame endpoints and
+2,621 ordinary error rollbacks. Live32's complete source, historical inputs,
+actual native captures and initial pre-native CLI failure are preserved in
+[the byte-verified Library archive](reports/triangle_write_views_live32_v1/library-preservation.json).
+These numerical executions retain the explicit provided2330 parent route.
+The separate complete default-parent reconstruction above has now verified the
+same source and executable. Bool27 and Integral24 preserve their exact historical
+dtype-refusal failures under the unchanged original outer contract. The complete
+original35 corpus and default-runtime promotion remain unfinished. The separate
+[current35 execution](reports/triangle_write_views_current35_v1/observed-current35.json)
+has also passed all35 fresh actual PyTorch cases,6,344 frames,2,590,274 numerical
+comparisons and its unchanged original report and Owner checks. Its additional
+[independent journal reader](tests/triangle_write_views_current35_replay_v1/README.md)
+now passes all6,322 recorded structures,12,688 endpoints and every original
+request/response byte; both complete private-copy integrity controls are rejected.
+This replay reconstructs the saved84-word structures and identity projections;
+it does not reconstruct heap payload bytes absent from the original journal.
+The original283 absolute optimizer-state Version differences and graph-retention
+OPEN observation remain preserved. The
+[Resource7/Logical147 raw archive](reports/triangle_write_views_original_resource7_v1/resource-logical-library-readback.json)
+and [current35 raw archive](reports/triangle_write_views_current35_v1/complete-library-receipt.json)
+have completed full Library byte readback.
 
 The [independent combined-image workflow](.github/workflows/hia-triangle-write-overlap.yml)
 rebuilds the pinned toolchain and entire2330 historical parent, cold-builds2350
 twice, creates a fresh private PyTorch reference, and requires all6660 original
 native comparisons, raw replay, both private-copy integrity controls, all48
-public probes, and complete final source/product readback. Its whole-run result
-remains pending. The first failed native compile and every bound input were
+public probes, the complete original216 strided-construction and lifetime gates,
+and complete final source/product readback. The added stages retain their actual
+command EOFs and bind all original6660 and216 inputs to one image through
+[the combined CI reader](tests/triangle_write_with_views_strided_ci_v1/README.md).
+Its complete [official run49639938635](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/49639938635)
+has now succeeded at source commit`149e5750bbce0688dfd258a80c75b8a23d48116a`.
+Every build, actual-reference, native, pure-readback, integrity-control, combined
+binder and artifact-upload step succeeded. Complete artifact preservation is a
+separate ongoing task. The first failed native compile and every bound input were
 retained; the corrected layout removes only proven-unreachable blocks while
 preserving all reachable rank, dtype and shape predicates.
 
@@ -165,7 +303,116 @@ All216 actual constructions, original lifetime controls, 2,912 frames and 3,269
 Owner observations pass; its pure reader checks 5,451 files and 2,285,109,456
 logical Owner bytes. [The official record](reports/rankn_strided_view2326_v1/independent-complete-ci.json)
 keeps this construction qualification separate from triangular-write execution.
+The [complete official archive closure](reports/rankn_strided_view2326_v1/independent-ci-library-closure.json)
+checks all 26,666 original archive members and all 7,393 explicitly bound inputs,
+including the recorded system-Node copy mapping, after saving all 13 parts.
 Whole-PyTorch acceptance and full original35 promotion remain **HOLD**.
+
+## HIA strided gradient layout and Version fixes (2026-12-15)
+
+The **2398-function HIA successor** fixes two observed direct-strided-autograd
+gaps: first-gradient layout for zero-stride singleton axes, and backward through
+a geometry-only view after a shared Version mutation. Four new native HIA
+functions implement the layout check and compact gradient copy. Every other
+parent function and the original numerical and Owner predicates remain bound
+through complete source inverses.
+
+[The full qualification](reports/rankn_strided_autograd_fix_v1/local-qualification.json)
+passes all 2,260 fixed actual-reference cases and 9,040 backward calls:
+the original 2,088 cases across ranks 5–64, 112 singleton-layout cases, and
+60 detached-alias mutation cases. Complete raw replay and six independent
+changed-evidence controls pass. The runs retain 63,863 frames, 93,436 complete
+Owner observations and 24,945 rollback frames; the pure readers consume
+122,465 original files and 65,314,006,464 logical Owner bytes. The eight original
+2394 layout mismatches and its 240 mutation-related backward refusals stay in
+their original diagnostic records.
+
+Both cold builds reproduce all 136 products across 43 units. The complete
+reader binds 357 files, nine reports, 272 products and 88 native processes to
+source `99e4dcf62a115bd1fc757d97c4250f712562e8f523f0a11d7cdb93724412bb5d`
+and ELF `28239c489fee5664dc6d66b98a3b5a4641585228ca3787ede28e8fa8bb8aab95`.
+This local qualification uses the explicit `provided_exact_2394` build route.
+
+The [independent default2398 CI](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/49742668118)
+has now succeeded at source commit `e4ea73b4a6227f464f04b61dcf9303f30f861630`.
+All 36 official steps completed successfully, including the full historical
+parent and tool reconstruction, both cold images, all 2,260 fresh actual cases
+and 9,040 backward calls, every original complete Owner reader, six integrity
+controls and both resource gates. The final default-build reader checks 2,043
+files and 51 reports; the joint qualification binds 4,038 complete files.
+[The official observation](reports/rankn_strided_autograd_fix_ci_v1/independent-complete-ci.json)
+and [complete reference preservation](reports/rankn_strided_autograd_fix_ci_v1/complete-reference-library-receipt.json)
+record the actual results. Full native/build/control archive preservation is
+tracked separately by the 33-part workflow.
+
+
+The same image passes [four original allocation recoveries](reports/rankn_strided_autograd_resources_v4/local-qualification.json).
+A separate [matched clone resource contrast](reports/rankn_strided_autograd_resources_v5/local-qualification.json)
+also passes: with three free Storage rows, the canonical control succeeds;
+the otherwise matching zero-singleton-stride case reports real allocation
+status 3, preserves the entire committed Owner and pointer, and recovers from
+the identical request after its original kernel limit is restored and pressure
+released. Complete replay checks all 79 frames, 71 Owner observations and
+24 retained kernel process files. This tests the changed clone allocation
+context; the exact intermediate failure instruction is not instrumented.
+
+[Implementation and scope](tools/current_runtime/rankn_strided_autograd_fix_v1/README.md)
+remain F32 direct contiguous leaves at ranks 5–64 with the explicit finite
+shape limits. Chained differentiable views, other dtypes, higher-order graphs,
+full inherited runtime integration and whole-PyTorch acceptance remain open.
+
+## HIA direct-leaf strided autograd (2026-12-15)
+
+The new **2394-function HIA candidate** implements F32 direct-contiguous-leaf
+strided autograd through native opcode60015. Both cold builds contain all136
+products with identical bytes across43 compilation units. The
+[complete image admission](tests/rankn_strided_autograd_build_v1/README.md)
+checks356 bound files, nine reports,272 paired products and88 native compile/link
+processes for source `896cacbabece358c5d29f19b4e779f5ec45877cacedd846ca1c3dcbd419f00b3`
+and executable `7e9295ced3f48f46d6d7dcb6c18749dbc0b2904c9063403fac5d919aa3329b4c`.
+The unextended2350 image is rejected by this admission. The new native implementation
+has now completed all2,088 fixed cases and8,352 actual backward calls with zero
+differential mismatches. Its original132 processes produce58,635 frames,
+85,664 complete Owner observations and22,993 full rollback checks. The independent
+reader consumes all113,381 original files and59,881,191,936 logical Owner bytes;
+both deliberately changed evidence copies are rejected by the unchanged reader.
+The [complete native qualification](reports/rankn_strided_autograd_v1/local-qualification.json)
+retains the exact population, raw process EOFs and all original predicates.
+This qualifies canonical contiguous F32 leaves at ranks5–64. Chained differentiable
+views, noncanonical singleton-axis gradient layouts, shared-Version mutation
+compatibility, additional dtypes and the inherited full-runtime regression remain
+open for this2394 image. Separate fixed
+[leaf-layout112](tests/rankn_strided_leaf_layout_v1/cases.py) and
+[shared-Version60](tests/rankn_strided_version_v1/cases.py) populations retain the
+new reference investigations for a separately qualified successor.
+
+The [complete local raw archive](reports/rankn_strided_autograd_v1/library-verification.json)
+has now completed whole-file Library readback, retaining341,185 original paths,
+all native and pure observations, both changed private copies, complete cold
+builds and the actual2088 reference. Its explicit private interpreter dependency
+remains separately saved.
+
+The same2394 image also passes four actual allocation refusals under a recorded
+child address-space limit, complete Owner and pointer rollback, restoration of
+the original kernel limit, and byte-identical request recovery on the same child.
+The recovered gradient state equals the retained actual PyTorch result. The
+[resource qualification](reports/rankn_strided_autograd_resources_v3/local-qualification.json)
+and [complete preserved raw attempts](reports/rankn_strided_autograd_resources_v3/library-preservation.json)
+retain both earlier harness failures and every final process, kernel record and
+Owner. A fifth case documents this image's explicit changed-Version refusal and
+successful view reconstruction; it does not establish PyTorch mutation equivalence.
+
+The new [fixed F32 rank5–64 reference](tests/rankn_strided_autograd_v1/REFERENCE.md)
+has completed2,088 actual PyTorch view constructions,8,352 backward calls and
+2,088 gradient clears. All actual calls succeed, including the fourth backward
+after a third call with `retain_graph=False`. Complete raw replay and private
+environment checks pass before and after execution. The population retains
+overlap, zero strides, empty tensors and views outside the leaf's logical span.
+These actual reference observations are compared against the separately executed
+native HIA gate above; neither side uses host-computed substitute gradients.
+The [complete saved reference and Library readback](reports/rankn_strided_autograd_v1/reference-library-preservation.json)
+retain all actual observations and processes, with an explicit pinned dependency
+on the separately saved full private PyTorch environment.
 
 ## Common native forward, autograd and training (2026-12-15)
 
@@ -1613,3 +1860,54 @@ The additional source-applicability scan for Sum17, Bool27, Integral24 and Gener
 The complete original 5,088-case same-F64 arithmetic group passed fresh Torch collection, actual native execution and both complete original physical replays on source `0fe1797f...` / ELF `babf7da5...`: 5,088 sessions, 155,576 frames, 601,692 assertions, 769,644 exact element comparisons, 46,048 Owner snapshots, 88 protocol controls and four actual allocation refusals with identical-request recovery. All 117 build artifacts, source ancestry, 508 staged files and the full 17,482-file private reference installation matched before and after.
 
 [The qualification and explicit scope](reports/common2019_same_f64_5088_v1/README.md) bind the complete 65,091-file / 933,956,437-byte evidence archive and all 42 recorded publication Git steps with their 84 raw streams. Original failures remain preserved; the correct Tensor kind 1 / Saved kind 5 offset scan was in place before this execution. This adds one original group / 5,088 finite cases only on the fixed common2019 image. Independent CI, other images and full PyTorch API coverage remain separate obligations.
+
+
+## Original Signbit97 on common2019
+
+The complete original **97-case / 106-session** Signbit group passed fresh fixed-Torch comparison, native execution and complete original physical replay on the fixed 2,019-function image: **2,347 frames, 8,843 assertions, 774 Owner captures, 12 mapping reads, 13 packet controls, six successful and six failed FE transactions, and two actual allocation refusals with recovery**. All 117 build artifacts and complete ancestry, 504 source inputs, 17,482 private files and 12,567 official wheel members matched before and after.
+
+[The qualification and exact scope](reports/common2019_signbit97_v1/README.md) also bind an independent full replay of all eight role tables: 1,411 Tensor rows and 90 Saved rows, with maximum observed offsets 16/0. Only two retired negative-opcode inputs and their labels were explicitly rebound; original error 4, check/require AST, numerical and Owner predicates remain unchanged. The original reference budget remains 300 seconds; the outer native phase was configured for 18,000 seconds and actually completed in 796.574334 seconds.
+
+[The complete raw archive](evidence/common2019-signbit97-complete) retains 3,619 files / 453,523,584 bytes, with all 3,620 tar members read back. Its 234,548,044-byte XZ and all selected transport pieces are verified; the official remote tree matches all 66 published files. The final publication proof retains 271 actual Git commands and 542 complete command streams, the original HTTP408 failure, its exact prepared-commit recovery, and the separately fenced unknown request. This adds one original35 group / 97 finite cases on common2019 only; canonical defaults, independent CI, later images and the full PyTorch contract counters remain unchanged.
+
+
+## Original Half arithmetic 2,514 on common2019
+
+The complete original multiplication312, add/subtraction1006 and division1196 groups passed actual native execution and both complete original physical replays on source `0fe1797f...` / ELF `babf7da5...`: **2,514 sessions, 79,576 frames, 302,102 assertions, 6,463,516 exact element comparisons and 22,880 Owner observations**. Six real allocation refusals and six recoveries passed under the unchanged original budgets. All 117 build artifacts, complete ancestry, 554 current sources, 542 reference-producer sources and 17,482 private reference files matched before and after.
+
+[The qualification and exact scope](reports/common2019_half_arithmetic2514_v1/README.md) retain all three original denominators and the complete shared 4,066-expression actual reference. Only retired unknown-opcode fault sites were explicitly rebound to 65535; all original numerical, Owner, lifetime, FE and status-4 rollback assertions remain. [The complete arithmetic raw evidence](evidence/common2019-half-arithmetic2514-complete) contains 37,293 original files / 421,845,446 bytes; the separate full shared-reference archive and all 30 recorded publication commands / 60 streams are also retained. This adds three original35 groups / 2,514 finite cases on common2019 only. Half47 and the unary sibling groups remain separate pending gates; independent CI and complete PyTorch API coverage are not claimed.
+
+
+### Original Forward462 qualification on the fixed current2019 image
+
+The original `forward_nograd` group is now fully published and qualified for HIA source `0fe1797f90f92ea68f64faf1b635b0972cf518cc8cb9cf1981cb370df2fb4eb6` and native image `babf7da52f792343832492dd0e0134bf879a04d29e268cc67dcc3d630268584c`: 462 cases, 465 native sessions, 12,108 frames, 48,630 assertions, 3,609 complete Owner snapshots, 243 autograd cases, 37 protocol controls and 3 real allocation recoveries. Original native, independent physical replay and Tensor/Saved offset gates passed within their original budgets. All 83 remote evidence files (226,419,384 bytes) were read completely through 477 actual HTTP responses. The 36 XZ parts rejoin exactly; all 6,561 decoded TAR members and the 6,560 original file payloads (442,868,473 bytes), modes and physical identities were verified. [Qualification and complete remote-byte proof](reports/common2019_forward462_v1/publication-proof-v2/qualification.json) records this one original-35 group on this exact image. Qualifications of other HIA images remain separate; the full PyTorch contract denominator is unchanged.
+
+### Add2281: actual entry allocation refusal and complete remote recovery
+
+The fixed 2,281-function image `57329d5a9792f9823943f136e8727f89ba7fa26723f5ccf741c324f1e3c0e10a`
+passes all 92 original Add cases with the unchanged original gate and an independent
+pure replay. Its 64 supported cases add 128 actual operating-system allocation
+refusals and 128 identical-command recoveries. All 6,796 frames, 22,568 complete
+Owner observations and 164,152 observed fields are retained, including the original
+452 backward checks and 452 late rollback checks. Both original phase budgets
+remain 3,600 seconds.
+
+The 23 remote raw files (21,886,220 bytes) were read completely through 61 actual
+HTTP responses. The recovered archive reconstructs 7,029 original paths
+(972,601,066 bytes), verifies all 4,052 content-addressed payloads and all 17,498
+declared external inputs, and decodes to the original 633,569,280-byte TAR.
+The 1,570,424-byte readback proof was also read back completely after publication.
+The [entry-allocation qualification](reports/cross_family_add_v2/allocation-entry-v1/publication-proof-v1/qualification.json)
+records this closed transaction-entry-or-Owner-clone scope.
+
+A separate [growth mechanism probe](reports/cross_family_add_v2/allocation-growth-probe-v1/qualification.json)
+passes one complete original case with a successful old-size clone followed by an
+actual `ENOMEM` at the larger `make_trial` allocation. It verifies complete Owner
+rollback and identical-command recovery. A metadata-only export build has exactly
+the same code bytes and original relocations, identifying caller offset 190 and
+the actual syscall return address. The complete 92-case internal-growth matrix
+and its independent pure replay remain pending.
+
+These additions credit zero groups or cases toward the original 35-group
+regression matrix. Full PyTorch contract denominators remain 2,590 declarations,
+688 derivatives and 17 subsystems; no complete contract is closed by this supplement.

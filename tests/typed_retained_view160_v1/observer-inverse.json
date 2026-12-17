@@ -1,0 +1,129 @@
+{
+  "schema": "heptatorch.typed-retained-view160.actual-observer-inverse.v2",
+  "basis": {
+    "bytes": 7650,
+    "sha256": "5159c1ce97e1f4f24201d6874a1cd86c519903edb0072c6303b722682eef3ed2",
+    "blob": "799ea7a1de4405b5759bd0e2c23e3ece3a7306a9"
+  },
+  "source": {
+    "bytes": 9399,
+    "sha256": "6a46df59bc0bfaca87d55cf5f4bf09836b191ab85b91afd356c4b7169cfd7be1",
+    "blob": "c2d8f8db666c9499e052c8c5a0368fa63931e814"
+  },
+  "edits": [
+    {
+      "before": "\"\"\"Observe normal direct typed views and retained clones through actual Torch operations only.\"\"\"",
+      "after": "\"\"\"Observe actual typed view-own gradients and normal clone chains through fixed Torch only.\"\"\"",
+      "count": 1
+    },
+    {
+      "before": "    constructions=[];retentions=[];backwards=[]\n",
+      "after": "    constructions=[];retentions=[];view_retentions=[];backwards=[]\n",
+      "count": 1
+    },
+    {
+      "before": "    view_weak=weakref.ref(view)\n",
+      "after": "    view_weak=weakref.ref(view)\n    view_impl_weak=torch._C._WeakTensorRef(view)\n    need(view_impl_weak.expired() is False,'actual public view owns a live TensorImpl')\n    for repeat in range(recipe['view_retain_repeats']):\n        event=dict(repeat=repeat,before=state())\n        view.retain_grad()\n        need(view.retains_grad,'actual repeated view retain_grad flag')\n        event.update(status='success',after=state());view_retentions.append(event)\n",
+      "count": 1
+    },
+    {
+      "before": "    view_release=None\n    if recipe['release_view_before_backward']:\n        view_release=dict(before=state())\n        view=None;gc.collect()\n        view_release.update(status='success',after=state(),python_wrapper_alive=view_weak() is not None)\n",
+      "after": "    view_release=None\n    def release_view(phase):\n        nonlocal view\n        need(view is not None and bool(clones),'normal public release has a surviving clone root')\n        event=dict(phase=phase,before=state(),tensor_impl_expired_before=view_impl_weak.expired())\n        view=None;gc.collect()\n        event.update(status='success',after=state(),python_wrapper_alive=view_weak() is not None,\n            tensor_impl_expired_after=view_impl_weak.expired())\n        return event\n    if recipe['release_view_phase']=='before-first':\n        view_release=release_view('before-first')\n",
+      "count": 1
+    },
+    {
+      "before": "        event=dict(index=index,seed_index=seed_index,retain_graph=True,create_graph=False,before=state())\n        clones[-1].backward(seeds[seed_index],retain_graph=True,create_graph=False)\n        event.update(status='success',after=state())\n        need(leaf.grad is not None and all(x.grad is not None for x in clones),'all actual typed leaf and retained gradients')\n        held.extend([leaf.grad]+[x.grad for x in clones])\n        event['after_hold']=state()\n",
+      "after": "        event=dict(index=index,seed_index=seed_index,retain_graph=True,create_graph=False,before=state(),\n            backward_root=recipe['backward_root'])\n        (clones[-1] if clones else view).backward(seeds[seed_index],retain_graph=True,create_graph=False)\n        event.update(status='success',after=state(),view_tensor_impl_expired=view_impl_weak.expired())\n        need(leaf.grad is not None and all(x.grad is not None for x in clones)\n            and (view is None or view.grad is not None),'all actual typed leaf, retained view and retained clone gradients')\n        held.extend([leaf.grad]+([] if view is None else [view.grad])+[x.grad for x in clones])\n        event['after_hold']=state()\n        if index==0 and recipe['release_view_phase']=='after-first':\n            view_release=release_view('after-first')\n            event['public_view_release']=view_release\n",
+      "count": 1
+    },
+    {
+      "before": "            for target in [leaf]+clones:\n",
+      "after": "            for target in [leaf]+([] if view is None else [view])+clones:\n",
+      "count": 1
+    },
+    {
+      "before": "        'all actual bound gradients cleared at final normal boundary and the view is not retained')\n",
+      "after": "        'all actual bound leaf, view and clone gradients cleared at final normal boundary')\n",
+      "count": 1
+    },
+    {
+      "before": "    after_clones=dict(leaf=leaf_weak() is not None,view=view_weak() is not None,\n        clones=[x() is not None for x in clone_weak],seeds=[x() is not None for x in seed_weak])\n    view=None;gc.collect()\n",
+      "after": "    after_clones=dict(leaf=leaf_weak() is not None,view=view_weak() is not None,\n        clones=[x() is not None for x in clone_weak],seeds=[x() is not None for x in seed_weak])\n    impl_after_clones=view_impl_weak.expired()\n    view=None;gc.collect()\n",
+      "count": 1
+    },
+    {
+      "before": "    after_view=dict(leaf=leaf_weak() is not None,view=view_weak() is not None,\n        clones=[x() is not None for x in clone_weak],seeds=[x() is not None for x in seed_weak])\n    leaf=None;seeds.clear();gc.collect()\n",
+      "after": "    after_view=dict(leaf=leaf_weak() is not None,view=view_weak() is not None,\n        clones=[x() is not None for x in clone_weak],seeds=[x() is not None for x in seed_weak])\n    impl_after_view=view_impl_weak.expired()\n    leaf=None;seeds.clear();gc.collect()\n",
+      "count": 1
+    },
+    {
+      "before": "    after_all=dict(leaf=leaf_weak() is not None,view=view_weak() is not None,\n        clones=[x() is not None for x in clone_weak],seeds=[x() is not None for x in seed_weak])\n    need({key:after_clones[key] for key in ('leaf','clones','seeds')}==\n",
+      "after": "    after_all=dict(leaf=leaf_weak() is not None,view=view_weak() is not None,\n        clones=[x() is not None for x in clone_weak],seeds=[x() is not None for x in seed_weak])\n    impl_after_all=view_impl_weak.expired()\n    need({key:after_clones[key] for key in ('leaf','clones','seeds')}==\n",
+      "count": 1
+    },
+    {
+      "before": "    return dict(id=recipe['id'],recipe=recipe,actual_torch_executed=True,native_executed=False,\n        view_constructions=[view_event],view_public_release=view_release,\n",
+      "after": "    need(impl_after_all is True,'actual view TensorImpl has no surviving final strong reference')\n    return dict(id=recipe['id'],recipe=recipe,actual_torch_executed=True,native_executed=False,\n        view_constructions=[view_event],view_retentions=view_retentions,view_public_release=view_release,\n",
+      "count": 1
+    },
+    {
+      "before": "        releases=dict(after_clones=after_clones,after_view=after_view,after_all=after_all),\n        native_owner_release_census_is_separate_from_python_wrapper_lifetimes=True)\n",
+      "after": "        releases=dict(after_clones=after_clones,after_view=after_view,after_all=after_all),\n        view_tensor_impl_lifetime=dict(observer='torch._C._WeakTensorRef',\n            after_clones_expired=impl_after_clones,after_view_expired=impl_after_view,\n            after_all_expired=impl_after_all),\n        expected_gradient_arithmetic_computed=False,\n        native_owner_release_census_is_separate_from_python_wrapper_lifetimes=True)\n",
+      "count": 1
+    }
+  ],
+  "complete_original_direct96_observer_inverse": true,
+  "unchanged_whole_segments": [
+    {
+      "name": "complete_tensor_and_state_observers",
+      "source": "    def tensor(value):\n        if value is None:return None\n        result=custody.snapshot(value,recipe['dtype'],leaf)\n        result['identity']=custody.identity(value,leaf)\n        result['identity'].update(is_leaf=value.is_leaf,retains_grad=value.retains_grad,\n            base_tensor_impl=None if value._base is None else int(value._base._cdata))\n        return result\n    def state():\n        with warnings.catch_warnings(record=True) as caught:\n            warnings.simplefilter('always')\n            result=dict(leaf=tensor(leaf),view=tensor(view),clones=[tensor(x) for x in clones],seeds=[tensor(x) for x in seeds],\n                leaf_gradient=tensor(leaf.grad),view_gradient=None if view is None else tensor(view.grad),\n                clone_gradients=[tensor(x.grad) for x in clones],\n                held_gradients=[tensor(x) for x in held],external_leaf_hex=bytes(external).hex(),\n                external_seed_hex=[bytes(x).hex() for x in external_seeds])\n        result['observation_warnings']=[dict(category=w.category.__name__,message=str(w.message),\n            filename=w.filename,lineno=w.lineno) for w in caught]\n        return result\n",
+      "bytes": 1158,
+      "sha256": "4cfefa50b6948bd378970860c6ec02b68e4e840ea92e9489c5e46f256e344de0",
+      "blob": "d008b544a0daf9da2e40d8ab611de8742e8bf7ed"
+    },
+    {
+      "name": "complete_clone_construction_loop",
+      "source": "    for index in range(recipe['clone_depth']):\n        event=dict(index=index,kind='clone',memory_format='preserve',before=state())\n        parent=view if index==0 else clones[-1]\n        clones.append(parent.clone(memory_format=torch.preserve_format))\n        need(clones[-1].requires_grad and not clones[-1].is_leaf and clones[-1]._base is None\n             and type(clones[-1].grad_fn).__name__=='CloneBackward0','actual typed chain clone')\n        parent=None\n        event.update(status='success',after=state());constructions.append(event)\n",
+      "bytes": 545,
+      "sha256": "bb89932fb99266e760f2000f297ce2c7f5b6c80e2ea2ee8e907c12cf9a3873ae",
+      "blob": "27a72d040efdf96fc578ba3d0d5dba90bf3667e2"
+    },
+    {
+      "name": "complete_clone_retention_loop",
+      "source": "    for index in recipe['retain_indices']:\n        for repeat in range(2):\n            event=dict(index=index,repeat=repeat,before=state())\n            clones[index].retain_grad()\n            need(clones[index].retains_grad,'actual retained clone flag')\n            event.update(status='success',after=state());retentions.append(event)\n",
+      "bytes": 336,
+      "sha256": "ccd1ba1dc61b3fc62c3fbe4d5598c9887550facdb1664d634917ddbda2a8201c",
+      "blob": "ce19c714259cd41317f9def0cecd51efa4d99214"
+    },
+    {
+      "name": "complete_held_gradient_release_checks",
+      "source": "    held_weak=[weakref.ref(x) for x in held]\n    held.clear();gc.collect()\n    released_held=state()\n    need(all(x() is None for x in held_weak),'every distinct saved detached gradient wrapper released')\n    leaf_weak=weakref.ref(leaf);clone_weak=[weakref.ref(x) for x in clones];seed_weak=[weakref.ref(x) for x in seeds]\n",
+      "bytes": 323,
+      "sha256": "287e492d7aeae0314c08e1fe3a6d4b27c8afe4c8b440d23c292def9e26ae2577",
+      "blob": "0540ee07b34816d46cab677582ae29a4e4556a92"
+    },
+    {
+      "name": "all_original_leaf_clone_seed_release_assertions",
+      "source": "    need({key:after_clones[key] for key in ('leaf','clones','seeds')}==\n             dict(leaf=True,clones=[False]*recipe['clone_depth'],seeds=[True,True])\n        and after_view==dict(leaf=True,view=False,clones=[False]*recipe['clone_depth'],seeds=[True,True])\n        and after_all==dict(leaf=False,view=False,clones=[False]*recipe['clone_depth'],seeds=[False,False]),\n        'all original typed leaf/clone/seed wrappers and the additional direct view released')\n",
+      "bytes": 466,
+      "sha256": "217a90eb237c38087bb7f1586584873f755a82fc42e9a5b415cdb5c63c00baec",
+      "blob": "6eb47c90342f6d4bcf76ce3e6963961805e32c78"
+    }
+  ],
+  "ordinary_view_retention_and_public_release_added": true,
+  "original_tensor_math_flags_preserved": true,
+  "original_snapshot_and_identity_implementation_unchanged": true,
+  "new_expected_arithmetic_computed": false,
+  "actual_execution_pending": true,
+  "original": {
+    "bytes": 7650,
+    "sha256": "5159c1ce97e1f4f24201d6874a1cd86c519903edb0072c6303b722682eef3ed2",
+    "blob": "799ea7a1de4405b5759bd0e2c23e3ece3a7306a9"
+  },
+  "derived": {
+    "bytes": 9399,
+    "sha256": "6a46df59bc0bfaca87d55cf5f4bf09836b191ab85b91afd356c4b7169cfd7be1",
+    "blob": "c2d8f8db666c9499e052c8c5a0368fa63931e814"
+  },
+  "complete_source_identity_field_aliases_only": true
+}

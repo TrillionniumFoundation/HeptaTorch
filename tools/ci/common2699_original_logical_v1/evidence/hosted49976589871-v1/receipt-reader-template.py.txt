@@ -1,0 +1,22 @@
+import io,zipfile,urllib.request,hashlib,json,gzip,sys
+url=__EPHEMERAL_SIGNED_DOWNLOAD_URL__
+with urllib.request.urlopen(url,timeout=30) as response:
+ raw=response.read(1048577)
+assert len(raw)==271982 and hashlib.sha256(raw).hexdigest()=="ec6d32a83e097d034766ff6ba5125a6e9bdd611e081dbc73b03eae042068a415"
+members=[]
+with zipfile.ZipFile(io.BytesIO(raw)) as archive:
+ assert len(archive.infolist())<=16
+ for item in archive.infolist():
+  assert item.file_size<=16777216 and not item.is_dir()
+  body=archive.read(item)
+  row=dict(path=item.filename,bytes=len(body),sha256=hashlib.sha256(body).hexdigest(),mode=item.external_attr>>16,crc32=item.CRC)
+  if item.filename.endswith(".json"):
+   value=json.loads(body);row["json"]=value
+  elif item.filename.endswith(".gz"):
+   unpacked=gzip.decompress(body)
+   row["gzip"]=dict(bytes=len(unpacked),sha256=hashlib.sha256(unpacked).hexdigest(),lines=len(unpacked.splitlines()))
+   rows=[json.loads(line) for line in unpacked.splitlines()]
+   row["gzip"]["first"]=rows[0];row["gzip"]["last"]=rows[-1]
+  members.append(row)
+result=dict(status="PASS_COMPLETE_OFFICIAL_RECEIPT_ZIP_CRC_AND_ALL_MEMBER_BYTES",artifact_id=17082453072,zip=dict(bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest()),members=members,large_parts_read=False,native_executed=False,Torch_executed=False,python=sys.version)
+print(json.dumps(result,sort_keys=True,indent=2))

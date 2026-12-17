@@ -1,0 +1,13 @@
+# Actual common2764 cold build and source admission
+
+The isolated desktop run completed all 16 selected original setup, cold-build, observation and source-check stages. The full original 23-stage plan is retained in `evidence/original-plan-v1.json`. The seven fresh builds are 2671, 2678, 2699, 2711, 2712, 2713 and 2764; no native object was reused.
+
+The final 9,080,152-byte HIA source is `d5cbd93455e4e0ce03c84efe988a8e72d769b4964f71617f70ffa282ef11065d`. Its actual 10,498,048-byte ELF is `ffc6576d0f2b535fb2baf16b5a7f64afff409e5b169b4e276e84c0b02e78d01b`, with 53 units and 61 portable inputs. The original full seven-build admission ran before and after observation. A subsequent independent read-only verification executed that entire admission again and reproduced the complete 4,533,892-byte admission exactly.
+
+The independent verification read all 2,672 output files, 761,911,757 bytes, including every captured source, build artifact and process stream. Its before/after inventory contains 2,940 entries and matches exactly. All 579 frozen source inputs and captured modes, all 16 exit/EOF/resource predicates, and all original source/model corruption predicates remain intact. The full inventory and full admission remain in the isolated root; their exact hashes are recorded in `evidence/independent-readback-v1.json`.
+
+This execution did not download or install Torch, collect a reference, execute the runtime's numerical tests, or replay numerical observations. Its explicit status is `PASS_PARTIAL_NATIVE_ONLY_SEVEN_COLD_BUILDS_AND_COMPLETE_SOURCE_ADMISSION`. It grants no full-core23, same-image phase14, direct10 numerical, original35 or complete PyTorch qualification. The independent hosted run 49987544063 has its own execution and evidence and is not transferred into this partial result.
+
+The earlier complete desktop attempt stopped at the original official wheel download before any cold build. Its failure and partial download are retained. The additional 35-second request to the alternate official wheel host also timed out after 799,568 bytes; it did not replace the fixed wheel URL or any numerical input. The unexecuted controller draft is retained beside the actual controller; the only preexecution correction was the name of the original2711 observer's full baseline admission file.
+
+Execution root: `/tmp/HeptaTorch-common2764-native-only-20261216-v1` on the configured desktop. The exact authoritative process status and complete stdout/stderr are retained in `evidence/`. Raw build products remain at that root; this publication is not a claim that all those raw products have been copied to Library.
