@@ -1,0 +1,11 @@
+# Explicit partial native-only common2764 execution
+
+These are the exact operational source files for the independently authorized desktop execution at `/tmp/HeptaTorch-common2764-native-only-20261216-v1`. They do not edit the published runtime, gate, resource supervisor, or workflow. The source population is copied from the full 193,838-byte preflight report (`3bb4004e71eb394104cfc0b5ad750b3656067e350b15bcd26351e3fb95b3fe7a`): 579 complete files and 42,306,624 bytes, with every copied byte and mode checked.
+
+`controller-v2.py` selects original stages 1–3 and 6–18 from the unchanged 23-stage plan: restore the three capsules; derive donor2553; cold-build common2671,2678,2699,2711,2712,2713,2764; run the original three complete cold observers and both complete source gates. The entire original `execute` body is restored byte for byte by the saved explicit inverse. Original process/PID cleanup, both EOFs, stderr, resource guards, source capture, generated-lock checks, and complete build admission remain required.
+
+This partial execution does not download or validate the whole Torch wheel, create or install the fresh oracle, collect the24 actual reference cases, execute the10 direct-layout cases, or replay their native evidence. It cannot grant numerical qualification or full core23 success. The unchanged hosted workflow at published head `97ce2763621577645d5f558503f71bf3b2b37fea`, run49987544063, separately runs the complete core23 and same-ELF phase14.
+
+Original resource limits remain8GiB disk and3GiB memory at startup,2GiB disk/memory reserves,4GiB total output cap and3.5GiB early stop. The outer desktop job uses4CPU and8GiB MemoryMax. The actual durable execution identity is `1a282a3ab5c-774e-962`; this source snapshot makes no completion claim.
+
+The unexecuted first controller draft is preserved. Source review corrected its final report reader to use the original2711 observer's real `complete-original2699-before.json`, rather than a nonexistent `complete-build-before.json`. No runtime/native predicate was changed. `diagnose-official-range.py` separately performs one bounded1MiB/35s request to the alternate official host; it does not change the frozen wheel URL or qualify a partial wheel.
