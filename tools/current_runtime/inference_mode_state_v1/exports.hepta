@@ -1,0 +1,222 @@
+hia-asm.v1 hepta.hia.program.v8 heptatorch_inference_mode_state
+exports(heptatorch_autograd_state_default,heptatorch_autograd_state_get,heptatorch_autograd_state_set,heptatorch_autograd_guard_open,heptatorch_autograd_guard_close,heptatorch_inference_mode_validate,heptatorch_inference_mode_word,heptatorch_inference_mode_restore,heptatorch_inference_mode_constant)
+fn heptatorch_autograd_state_default() -> (u64) effects(trap) entry(start)
+block start()
+  state:u64 = const() {"value":45}
+  ret(state)
+end
+fn heptatorch_autograd_state_get(state:u64,field:u64) -> (u64) effects(trap) entry(start)
+block start(state:u64,field:u64)
+  state_limit:u64 = const() {"value":64}
+  field_limit:u64 = const() {"value":6}
+  valid_state:bool = compare.lt(state,state_limit)
+  valid_field:bool = compare.lt(field,field_limit)
+  valid:bool = bool.and(valid_state,valid_field)
+  branch valid admitted(state,field) invalid()
+block invalid()
+  error:u64 = const() {"value":18446744073709551615}
+  ret(error)
+block admitted(word:u64,index:u64)
+  one:u64 = const() {"value":1}
+  shifted:u64 = int.shr.checked(word,index)
+  result:u64 = bit.and(shifted,one)
+  ret(result)
+end
+fn heptatorch_autograd_state_set(state:u64,field:u64,enabled:u64) -> (u64) effects(trap) entry(start)
+block start(state:u64,field:u64,enabled:u64)
+  state_limit:u64 = const() {"value":64}
+  field_limit:u64 = const() {"value":6}
+  bool_limit:u64 = const() {"value":2}
+  valid_state:bool = compare.lt(state,state_limit)
+  valid_field:bool = compare.lt(field,field_limit)
+  valid_enabled:bool = compare.lt(enabled,bool_limit)
+  state_field:bool = bool.and(valid_state,valid_field)
+  valid:bool = bool.and(state_field,valid_enabled)
+  branch valid admitted(state,field,enabled) invalid()
+block invalid()
+  error:u64 = const() {"value":18446744073709551615}
+  ret(error)
+block admitted(word:u64,index:u64,value:u64)
+  one:u64 = const() {"value":1}
+  mask:u64 = int.shl.checked(one,index)
+  removed:u64 = bit.and(word,mask)
+  remaining:u64 = int.sub.wrap(word,removed)
+  inserted:u64 = int.shl.checked(value,index)
+  result:u64 = bit.or(remaining,inserted)
+  ret(result)
+end
+fn heptatorch_autograd_guard_open(state:u64,field:u64,enabled:u64) -> (u64) effects(trap) entry(start)
+block start(state:u64,field:u64,enabled:u64)
+  entered:u64 = call(state,field,enabled) {"function":"heptatorch_autograd_state_set"}
+  invalid_result:u64 = const() {"value":18446744073709551615}
+  valid:bool = compare.ne(entered,invalid_result)
+  branch valid admitted(state,field,entered) invalid()
+block invalid()
+  error:u64 = const() {"value":18446744073709551615}
+  ret(error)
+block admitted(original:u64,index:u64,changed:u64)
+  previous:u64 = call(original,index) {"function":"heptatorch_autograd_state_get"}
+  previous_shift:u64 = const() {"value":6}
+  field_shift:u64 = const() {"value":7}
+  marker:u64 = const() {"value":1024}
+  saved:u64 = int.shl.checked(previous,previous_shift)
+  tagged:u64 = int.shl.checked(index,field_shift)
+  record0:u64 = bit.or(changed,saved)
+  record1:u64 = bit.or(record0,tagged)
+  record:u64 = bit.or(record1,marker)
+  ret(record)
+end
+fn heptatorch_autograd_guard_close(current:u64,record:u64) -> (u64) effects(trap) entry(start)
+block start(current:u64,record:u64)
+  state_limit:u64 = const() {"value":64}
+  token_min:u64 = const() {"value":1024}
+  token_limit:u64 = const() {"value":2048}
+  valid_state:bool = compare.lt(current,state_limit)
+  has_marker:bool = compare.ge(record,token_min)
+  no_high_bits:bool = compare.lt(record,token_limit)
+  token_range:bool = bool.and(has_marker,no_high_bits)
+  valid:bool = bool.and(valid_state,token_range)
+  branch valid decode(current,record) invalid()
+block invalid()
+  error:u64 = const() {"value":18446744073709551615}
+  ret(error)
+block decode(word:u64,token:u64)
+  field_shift:u64 = const() {"value":7}
+  previous_shift:u64 = const() {"value":6}
+  field_mask:u64 = const() {"value":7}
+  one:u64 = const() {"value":1}
+  field_shifted:u64 = int.shr.checked(token,field_shift)
+  field:u64 = bit.and(field_shifted,field_mask)
+  saved_shifted:u64 = int.shr.checked(token,previous_shift)
+  saved:u64 = bit.and(saved_shifted,one)
+  result:u64 = call(word,field,saved) {"function":"heptatorch_autograd_state_set"}
+  ret(result)
+end
+fn heptatorch_inference_mode_validate(flags:u64,enabled:u64,selector:u64) -> (u64) effects(trap) entry(start)
+block start(flags:u64,enabled:u64,selector:u64)
+  state_limit:u64 = const() {"value":64}
+  mode_limit:u64 = const() {"value":2}
+  selector_limit:u64 = const() {"value":3}
+  state_ok:bool = compare.lt(flags,state_limit)
+  mode_ok:bool = compare.lt(enabled,mode_limit)
+  selector_ok:bool = compare.lt(selector,selector_limit)
+  first_ok:bool = bool.and(state_ok,mode_ok)
+  all_ok:bool = bool.and(first_ok,selector_ok)
+  branch all_ok admitted() invalid()
+block admitted()
+  status:u64 = const() {"value":0}
+  ret(status)
+block invalid()
+  error:u64 = const() {"value":18446744073709551615}
+  ret(error)
+end
+fn heptatorch_inference_mode_word(current:u64,enabled:u64,selector:u64) -> (u64) effects(trap) entry(start)
+block start(current:u64,enabled:u64,selector:u64)
+  mode_limit:u64 = const() {"value":2}
+  selector_limit:u64 = const() {"value":3}
+  mode_ok:bool = compare.lt(enabled,mode_limit)
+  selector_ok:bool = compare.lt(selector,selector_limit)
+  request_ok:bool = bool.and(mode_ok,selector_ok)
+  branch request_ok select(current,enabled,selector) invalid()
+block select(selected_current:u64,selected_mode:u64,selected_selector:u64)
+  selector_zero:u64 = const() {"value":0}
+  is_flags:bool = compare.eq(selected_selector,selector_zero)
+  branch is_flags flags(selected_current,selected_mode) dispatch(selected_current,selected_mode,selected_selector)
+block flags(flags_current:u64,flags_mode:u64)
+  flags_limit:u64 = const() {"value":64}
+  flags_ok:bool = compare.lt(flags_current,flags_limit)
+  branch flags_ok flags_value(flags_mode) invalid()
+block flags_value(value_mode:u64)
+  value_zero:u64 = const() {"value":0}
+  is_disabled:bool = compare.eq(value_mode,value_zero)
+  branch is_disabled disabled_flags() enabled_flags()
+block disabled_flags()
+  normal_flags:u64 = const() {"value":45}
+  ret(normal_flags)
+block enabled_flags()
+  inference_flags:u64 = const() {"value":34}
+  ret(inference_flags)
+block dispatch(dispatch_current:u64,dispatch_mode:u64,dispatch_selector:u64)
+  included_selector:u64 = const() {"value":1}
+  is_included:bool = compare.eq(dispatch_selector,included_selector)
+  branch is_included included(dispatch_current,dispatch_mode) excluded(dispatch_current,dispatch_mode)
+block included(included_current:u64,included_mode:u64)
+  included_zero:u64 = const() {"value":0}
+  include_view:bool = compare.eq(included_mode,included_zero)
+  branch include_view add_view(included_current) remove_view(included_current)
+block add_view(add_current:u64)
+  view_mask:u64 = const() {"value":17179869184}
+  with_view:u64 = bit.or(add_current,view_mask)
+  ret(with_view)
+block remove_view(remove_current:u64)
+  keep_view_complement:u64 = const() {"value":18446744056529682431}
+  without_view:u64 = bit.and(remove_current,keep_view_complement)
+  ret(without_view)
+block excluded(excluded_current:u64,excluded_mode:u64)
+  excluded_zero:u64 = const() {"value":0}
+  exclude_autograd:bool = compare.eq(excluded_mode,excluded_zero)
+  branch exclude_autograd remove_autograd(excluded_current) add_autograd(excluded_current)
+block remove_autograd(no_autograd_current:u64)
+  keep_autograd_complement:u64 = const() {"value":18446743833191383039}
+  without_autograd:u64 = bit.and(no_autograd_current,keep_autograd_complement)
+  ret(without_autograd)
+block add_autograd(autograd_current:u64)
+  autograd_mask:u64 = const() {"value":240518168576}
+  with_autograd:u64 = bit.or(autograd_current,autograd_mask)
+  ret(with_autograd)
+block invalid()
+  error:u64 = const() {"value":18446744073709551615}
+  ret(error)
+end
+fn heptatorch_inference_mode_restore(previous:u64,selector:u64) -> (u64) effects(trap) entry(start)
+block start(previous:u64,selector:u64)
+  selector_limit:u64 = const() {"value":3}
+  selector_ok:bool = compare.lt(selector,selector_limit)
+  branch selector_ok select(previous,selector) invalid()
+block select(selected_previous:u64,selected_selector:u64)
+  selector_zero:u64 = const() {"value":0}
+  is_flags:bool = compare.eq(selected_selector,selector_zero)
+  branch is_flags flags(selected_previous) restored(selected_previous)
+block flags(flags_previous:u64)
+  state_limit:u64 = const() {"value":64}
+  flags_ok:bool = compare.lt(flags_previous,state_limit)
+  branch flags_ok restored(flags_previous) invalid()
+block restored(restored_previous:u64)
+  ret(restored_previous)
+block invalid()
+  error:u64 = const() {"value":18446744073709551615}
+  ret(error)
+end
+fn heptatorch_inference_mode_constant(selector:u64) -> (u64) effects(trap) entry(start)
+block start(selector:u64)
+  first:u64 = const() {"value":0}
+  is_first:bool = compare.eq(selector,first)
+  branch is_first view() second(selector)
+block view()
+  view_mask:u64 = const() {"value":17179869184}
+  ret(view_mask)
+block second(second_selector:u64)
+  second_value:u64 = const() {"value":1}
+  is_second:bool = compare.eq(second_selector,second_value)
+  branch is_second autograd() third(second_selector)
+block autograd()
+  autograd_mask:u64 = const() {"value":240518168576}
+  ret(autograd_mask)
+block third(third_selector:u64)
+  third_value:u64 = const() {"value":2}
+  is_third:bool = compare.eq(third_selector,third_value)
+  branch is_third enabled_flags() fourth(third_selector)
+block enabled_flags()
+  enabled_value:u64 = const() {"value":34}
+  ret(enabled_value)
+block fourth(fourth_selector:u64)
+  fourth_value:u64 = const() {"value":3}
+  is_fourth:bool = compare.eq(fourth_selector,fourth_value)
+  branch is_fourth disabled_flags() invalid()
+block disabled_flags()
+  disabled_value:u64 = const() {"value":45}
+  ret(disabled_value)
+block invalid()
+  error:u64 = const() {"value":18446744073709551615}
+  ret(error)
+end
