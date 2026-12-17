@@ -1,0 +1,117 @@
+{
+  "schema": "heptatorch.retained96.reader-whole-inverse.v1",
+  "original_path": "tests/unified3131_sgd_saved_v2/reader.py",
+  "original": {
+    "bytes": 8909,
+    "sha256": "652fb24fb63723e50bc593db448095a7f900fa82f695c71713ce4b3b103cfe89"
+  },
+  "basis_effective": {
+    "bytes": 16511,
+    "sha256": "fd24f5fe93cd7c2df4aad15fb9691f564236299f91d98726627337e7243ef4b6"
+  },
+  "effective": {
+    "bytes": 18534,
+    "sha256": "32d1a234e8195a33a03941df3ed77cef3557137e5fee05b5089bf36aac43bf38"
+  },
+  "edits": [
+    [
+      "len(rows)==len(observed)==56",
+      "len(rows)==len(observed)==96",
+      1
+    ],
+    [
+      "row[\"actual_forward_calls\"]==1",
+      "row[\"actual_forward_calls\"]==1+int(sample[\"consumer\"])",
+      1
+    ],
+    [
+      "  for name,value in row[\"initial\"].items():\n",
+      "  binding.need(set(row[\"initial\"])=={\"leaf\",\"constant\",\"target\",\"consumer\"},\"all initial source and consumer fields\")\n  for name,value in row[\"initial\"].items():\n",
+      1
+    ],
+    [
+      "   else:binding.need(name==\"constant\" and sample[\"operation\"]!=\"mul\",\"only absent declared constant\")",
+      "   else:binding.need((name==\"constant\" and sample[\"operation\"]!=\"mul\") or (name==\"consumer\" and not sample[\"consumer\"]),\"only explicit absent constant or consumer\")",
+      1
+    ],
+    [
+      "  binding.need(row[\"held_seeds_before\"]==row[\"held_seeds_after\"]",
+      "  consumer=row[\"initial\"][\"consumer\"]\n  binding.need((consumer is not None)==sample[\"consumer\"],\"declared separate Saved consumer\")\n  if consumer is not None:\n   binding.need(consumer[\"identity\"][\"grad_fn\"]==\"PowBackward0\" and consumer[\"identity\"][\"requires_grad\"] and not consumer[\"identity\"][\"is_leaf\"] and not consumer[\"identity\"][\"retains_grad\"] and consumer[\"identity\"][\"storage_impl\"] not in (target[\"identity\"][\"storage_impl\"],row[\"initial\"][\"leaf\"][\"identity\"][\"storage_impl\"]),\"complete unretained consumer graph and independent Storage\")\n  if sample[\"seed_mode\"]==\"literal-explicit\":\n   binding.need(len(row[\"held_seeds_before\"])==len(sample[\"seed_recipes\"])==3,\"all literal raw64 seeds\")\n   for value,recipe in zip(row[\"held_seeds_before\"],sample[\"seed_recipes\"]):\n    clean(value)\n    binding.need(all(value[\"snapshot\"][k]==recipe[k] for k in (\"shape\",\"strides\",\"offset\",\"numel\",\"physical_hex\")) and value[\"snapshot\"][\"storage_bytes\"]==8*recipe[\"storage_words\"] and not value[\"identity\"][\"requires_grad\"],\"whole raw literal seed geometry and bytes\")\n  binding.need(row[\"held_seeds_before\"]==row[\"held_seeds_after\"]",
+      1
+    ],
+    [
+      "set(event[side])=={\"leaf\",\"target\",\"leaf_gradient\",\"target_gradient\"}",
+      "set(event[side])=={\"leaf\",\"target\",\"consumer\",\"leaf_gradient\",\"target_gradient\"}",
+      1
+    ],
+    [
+      "   binding.need(event[\"before\"][\"target\"]==event[\"after\"][\"target\"]==target,\"original output graph and Storage remain unchanged\")",
+      "   binding.need(event[\"before\"][\"consumer\"]==event[\"after\"][\"consumer\"]==consumer,\"complete separate consumer never mutated\")\n   if event[\"action\"]!=\"sgd\":binding.need(event[\"before\"][\"target\"]==event[\"after\"][\"target\"],\"all complete target fields unchanged outside actual SGD\")\n   if previous is None:\n    binding.need(all(event[\"before\"][name]==row[\"initial\"][name] for name in (\"leaf\",\"target\",\"consumer\")) and event[\"before\"][\"leaf_gradient\"] is None and event[\"before\"][\"target_gradient\"] is None,\"complete initial graph with absent gradients\")",
+      1
+    ],
+    [
+      "   elif event[\"action\"]!=\"sgd\":binding.need(event[\"before\"][\"leaf\"]==event[\"after\"][\"leaf\"],\"whole input unchanged by every non-SGD action\")",
+      "   else:binding.need(event[\"before\"][\"leaf\"]==event[\"after\"][\"leaf\"]==row[\"initial\"][\"leaf\"],\"whole original leaf unchanged by every retained-target optimizer action\")",
+      1
+    ],
+    [
+      "   if event[\"action\"]==\"sgd\":\n    before,after=event[\"before\"],event[\"after\"]\n    binding.need(event[\"status\"]==\"success\" and event[\"optimizer_step_had_gradient\"]==(before[\"leaf_gradient\"] is not None),\"whole actual SGD status\")\n    if before[\"leaf_gradient\"] is None:binding.need(before==after,\"SGD without a gradient is a complete no-op\")\n    else:\n     binding.need(after[\"leaf\"][\"snapshot\"][\"version\"]==before[\"leaf\"][\"snapshot\"][\"version\"]+1,\"one actual SGD parameter Version increment\")\n     for key in (\"tensor_impl\",\"storage_impl\",\"tensor_data_ptr\",\"storage_data_ptr\"):\n      binding.need(after[\"leaf\"][\"identity\"][key]==before[\"leaf\"][\"identity\"][key],\"same complete parameter identity through SGD\")\n     for key in (\"shape\",\"strides\",\"offset\",\"numel\",\"storage_bytes\"):\n      binding.need(after[\"leaf\"][\"snapshot\"][key]==before[\"leaf\"][\"snapshot\"][key],\"all parameter geometry through SGD\")\n     binding.need(after[\"leaf_gradient\"]==before[\"leaf_gradient\"] and after[\"target_gradient\"]==before[\"target_gradient\"],\"SGD preserves both complete gradient values\")\n   elif event[\"action\"]==\"zero-none\":\n    binding.need(event[\"status\"]==\"success\" and event[\"zero_grad_set_to_none\"] is True and event[\"after\"][\"leaf_gradient\"] is None and event[\"after\"][\"target_gradient\"]==event[\"before\"][\"target_gradient\"],\"actual optimizer None clear\")\n   elif event[\"action\"]==\"zero-inplace\":\n    binding.need(event[\"status\"]==\"success\" and event[\"zero_grad_set_to_none\"] is False and event[\"after\"][\"target_gradient\"]==event[\"before\"][\"target_gradient\"],\"actual optimizer in-place zero\")\n    a,b=event[\"before\"][\"leaf_gradient\"],event[\"after\"][\"leaf_gradient\"]\n    if a is None:binding.need(b is None and event[\"before\"]==event[\"after\"],\"in-place zero does not allocate an absent gradient\")\n    else:\n     binding.need(b is not None and b[\"snapshot\"][\"version\"]==a[\"snapshot\"][\"version\"]+1,\"actual gradient zero Version\")\n     for key in (\"tensor_impl\",\"storage_impl\",\"tensor_data_ptr\",\"storage_data_ptr\"):\n      binding.need(a[\"identity\"][key]==b[\"identity\"][key],\"in-place zero keeps every complete gradient physical identity\")\n",
+      "   if event[\"action\"]==\"sgd\":\n    before,after=event[\"before\"],event[\"after\"]\n    binding.need(sample[\"retained\"] and event[\"status\"]==\"success\" and event[\"optimizer_step_had_gradient\"]==(before[\"target_gradient\"] is not None),\"whole actual retained-target SGD status\")\n    if before[\"target_gradient\"] is None:binding.need(before==after,\"SGD without a gradient is a complete no-op\")\n    else:\n     binding.need(after[\"target\"][\"snapshot\"][\"version\"]==before[\"target\"][\"snapshot\"][\"version\"]+1,\"one actual retained-target SGD Version increment\")\n     _stable_object_except_payload_and_version(before[\"target\"],after[\"target\"],\"whole SGD target metadata\")\n     binding.need(after[\"leaf_gradient\"]==before[\"leaf_gradient\"] and after[\"target_gradient\"]==before[\"target_gradient\"],\"SGD preserves both complete gradient values\")\n   elif event[\"action\"]==\"zero-none\":\n    binding.need(sample[\"retained\"] and event[\"status\"]==\"success\" and event[\"zero_grad_set_to_none\"] is True and event[\"after\"][\"target_gradient\"] is None and event[\"after\"][\"leaf_gradient\"]==event[\"before\"][\"leaf_gradient\"],\"actual optimizer target-only None clear\")\n   elif event[\"action\"]==\"zero-inplace\":\n    binding.need(sample[\"retained\"] and event[\"status\"]==\"success\" and event[\"zero_grad_set_to_none\"] is False and event[\"after\"][\"leaf_gradient\"]==event[\"before\"][\"leaf_gradient\"],\"actual optimizer target-only in-place zero\")\n    a,b=event[\"before\"][\"target_gradient\"],event[\"after\"][\"target_gradient\"]\n    if a is None:binding.need(b is None and event[\"before\"]==event[\"after\"],\"in-place zero does not allocate an absent gradient\")\n    else:\n     binding.need(b is not None and b[\"snapshot\"][\"version\"]==a[\"snapshot\"][\"version\"]+1,\"actual retained-gradient zero Version\")\n     _stable_object_except_payload_and_version(a,b,\"all metadata and physical identities of the same zeroed gradient\")\n",
+      1
+    ],
+    [
+      "   if event[\"status\"]==\"error\":\n    case_errors+=1\n    binding.need(event[\"action\"].startswith(\"backward\") and event[\"exception_type\"]==\"RuntimeError\" and event[\"before\"]==event[\"after\"] and not sample[\"retained\"],\"genuine single-path error with whole-state rollback\")\n    if event[\"error_kind\"]==\"saved-version\":binding.need(event[\"native_status\"]==6 and \"modified by an inplace operation\" in event[\"message\"],\"actual saved Version exception\")\n    else:binding.need(event[\"error_kind\"]==\"freed-saved\" and event[\"native_status\"]==5 and \"backward through the graph a second time\" in event[\"message\"],\"actual freed Saved exception\")\n",
+      "   if event[\"status\"]==\"error\":\n    case_errors+=1\n    binding.need(event[\"before\"]==event[\"after\"],\"genuine actual refusal with all graph and gradient state unchanged\")\n    if event[\"action\"]==\"optimizer-reject\":\n     binding.need(not sample[\"retained\"] and not sample[\"consumer\"] and event[\"exception_type\"]==\"ValueError\" and event[\"error_kind\"]==\"optimizer-nonleaf\" and event[\"native_status\"]==5 and \"can't optimize a non-leaf Tensor\" in event[\"message\"],\"actual unretained nonleaf optimizer constructor rejection\")\n    else:\n     binding.need(event[\"action\"].startswith(\"backward\") and sample[\"retained\"] and sample[\"consumer\"] and event[\"exception_type\"]==\"RuntimeError\" and event[\"error_kind\"]==\"saved-version\" and event[\"native_status\"]==6 and \"modified by an inplace operation\" in event[\"message\"],\"consumer Saved unpack rejects before retained target accumulation\")\n",
+      1
+    ],
+    [
+      "event[\"retain_graph\"]==(int(event[\"action\"][8:])<2)",
+      "event[\"retain_graph\"] is True",
+      1
+    ],
+    [
+      "  _REFERENCE_LIFETIME(sample,row)\n",
+      "  binding.need(row[\"actual_optimizer_constructor_rejections\"]==sum(a==\"optimizer-reject\" for a in sample[\"actions\"]) and row[\"optimizer_parameter\"]==\"target\" and row[\"all_successful_backward_retain_graph\"] is True and row[\"consumer_not_retained\"] is True,\"complete optimizer target and actual retained/consumer semantics\")\n  _REFERENCE_LIFETIME(sample,row)\n",
+      1
+    ],
+    [
+      "(events,errors,backwards)==(224,32,144)",
+      "(events,errors,backwards)==(320,32,160)",
+      1
+    ],
+    [
+      "heptatorch.unified3131-sgd-saved.reference.v1",
+      "heptatorch.f64-retained-optimizer.reference.v1",
+      1
+    ],
+    [
+      "==[56,224,192,32]",
+      "==[96,320,288,32]",
+      1
+    ],
+    [
+      "len(lines)==56",
+      "len(lines)==96",
+      1
+    ],
+    [
+      "actual_cases=56,actual_events=224,actual_backward_calls=144",
+      "actual_cases=96,actual_events=320,actual_backward_calls=160",
+      1
+    ],
+    [
+      "PASS_FRESH56_SGD_SAVED_REFERENCE_AND_COMPLETE_ORACLE_CUSTODY",
+      "PASS_FRESH96_RETAINED_OPTIMIZER_REFERENCE_AND_COMPLETE_ORACLE_CUSTODY",
+      1
+    ],
+    [
+      "result[\"actual_cases\"]==56 and result[\"actual_events\"]==224 and result[\"actual_backwards\"]==144",
+      "result[\"actual_cases\"]==96 and result[\"actual_events\"]==320 and result[\"actual_backwards\"]==160",
+      1
+    ]
+  ],
+  "additional_full_field_check": "def _stable_object_except_payload_and_version(a,b,label):\n clean(a);clean(b)\n binding.need(set(a[\"snapshot\"])==set(b[\"snapshot\"]) and set(a[\"identity\"])==set(b[\"identity\"]),label+\" complete field census\")\n binding.need({k:v for k,v in a[\"snapshot\"].items() if k not in (\"logical_hex\",\"physical_hex\",\"version\")}=={k:v for k,v in b[\"snapshot\"].items() if k not in (\"logical_hex\",\"physical_hex\",\"version\")},label+\" every other snapshot field\")\n binding.need({k:v for k,v in a[\"identity\"].items() if k!=\"version\"}=={k:v for k,v in b[\"identity\"].items() if k!=\"version\"},label+\" every other identity field\")\n",
+  "whole_original_source_inverse": true,
+  "full_P8_current12567_wheel13337_original11_and_process_predicates_unchanged": true,
+  "original_Model84words8tables_unchanged": true
+}
