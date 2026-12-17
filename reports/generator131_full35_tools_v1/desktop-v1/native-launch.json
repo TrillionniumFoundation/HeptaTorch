@@ -1,0 +1,36 @@
+{
+  "audit_recorded": true,
+  "job": {
+    "args": [
+      "-I",
+      "-S",
+      "-B",
+      "-c",
+      "import base64\nimport hashlib\nimport importlib.util\nimport json\nfrom pathlib import Path\nimport stat\nimport sys\nimport traceback\n\nINDEX = Path(\"/tmp/heptatorch-full35-generator-tool-c10d-v1-sources-v2.json\")\nROOT = Path(\"/tmp/heptatorch-full35-generator-tool-c10d-v1\")\nEXPECTED_INDEX = \"d6174a9bfdf7227939190c825a067551579dfa52f6e667d1c241febbc646478c\"\n\ndef ident(raw):\n    return dict(bytes=len(raw), sha256=hashlib.sha256(raw).hexdigest())\n\ndef save(path, value):\n    raw = (json.dumps(value, indent=2, sort_keys=True, allow_nan=False) + \"\\n\").encode()\n    path.write_bytes(raw)\n    assert path.read_bytes() == raw\n\ndef loaded(path, role):\n    spec = importlib.util.spec_from_file_location(role, path)\n    value = importlib.util.module_from_spec(spec)\n    spec.loader.exec_module(value)\n    return value\n\nraw = INDEX.read_bytes()\nassert hashlib.sha256(raw).hexdigest() == EXPECTED_INDEX\nvalue = json.loads(raw)\nassert value[\"schema\"] == \"heptatorch.full35-generator-tools.remote-source-stage.v1\"\nassert not ROOT.exists()\nROOT.mkdir(mode=0o700)\nresult = dict(schema=\"heptatorch.full35-generator-tools.remote-actual-execution.v1\",\n              status=\"FAIL\", interpreter=sys.version, executable=sys.executable,\n              source_index=ident(raw), application_executed=False, torch_executed=False)\ntry:\n    (ROOT / \"source-index.json\").write_bytes(raw)\n    repo = ROOT / \"repository\"\n    rows = {}\n    for name, entry in value[\"files\"].items():\n        relative = Path(name)\n        assert not relative.is_absolute() and \"..\" not in relative.parts and str(relative) == name\n        if \"remote_source\" in entry:\n            path = Path(entry[\"remote_source\"])\n            before = path.stat()\n            assert path.resolve(strict=True) == path and before.st_nlink == 1 and stat.S_ISREG(before.st_mode)\n            data = path.read_bytes()\n            after = path.stat()\n            assert before == after\n        elif entry[\"encoding\"] == \"base64\":\n            data = base64.b64decode(entry[\"content\"], validate=True)\n        else:\n            data = entry[\"content\"].encode(\"utf-8\")\n        if \"bytes\" in entry:\n            assert len(data) == entry[\"bytes\"]\n        if \"git_blob_sha\" in entry:\n            assert hashlib.sha1(b\"blob \" + str(len(data)).encode() + b\"\\0\" + data).hexdigest() == entry[\"git_blob_sha\"]\n        target = repo / relative\n        target.parent.mkdir(parents=True, exist_ok=True)\n        with target.open(\"xb\") as stream:\n            stream.write(data)\n        target.chmod(0o400)\n        assert target.read_bytes() == data\n        if name.endswith(\".py\"):\n            compile(data, str(target), \"exec\", dont_inherit=True, optimize=0)\n        rows[name] = dict(**ident(data), mode=0o400, original_git_blob=entry.get(\"git_blob_sha\"))\n    save(ROOT / \"complete-source-preparation.json\",\n         dict(status=\"PASS_ALL_FIXED_SOURCE_BYTES_AND_PYTHON_SYNTAX\",\n              files=rows, source_ref=value[\"source_ref\"], native_execution_during_preparation=False))\n    path = repo / \"tools/current_runtime/generator131_full35_tools_v1/build.py\"\n    runner = loaded(path, \"root_full35_tool_build\")\n    built = runner.build(repo, ROOT / \"build-v1\")\n    result[\"native_build\"] = {k: built.get(k) for k in (\"status\", \"actual_native_processes\", \"error\")}\n    assert built[\"status\"] == \"PASS_SIX_NATIVE_TOOL_BUILD_PROCESSES_ONLY\", built.get(\"error\")\n    reader = loaded(path.with_name(\"common.py\"), \"root_full35_tool_readback\")\n    build_raw = (ROOT / \"build-v1/build.json\").read_bytes()\n    readback = reader.readback(ROOT / \"build-v1\", hashlib.sha256(build_raw).hexdigest())\n    save(ROOT / \"complete-readback-v1.json\", readback)\n    result.update(status=\"PASS_SEPARATE_TOOL_BUILD_AND_COMPLETE_READBACK\",\n                  readback={k: readback[k] for k in (\"status\", \"actual_native_processes\",\n                      \"original_result_files\", \"original_result_bytes\", \"complete_reads\")},\n                  build=ident(build_raw), complete_readback=ident((ROOT / \"complete-readback-v1.json\").read_bytes()))\nexcept BaseException:\n    result[\"error\"] = traceback.format_exc()\nfinally:\n    save(ROOT / \"actual-execution.json\", result)\n    print(json.dumps(result, sort_keys=True))\nraise SystemExit(0 if result[\"status\"] == \"PASS_SEPARATE_TOOL_BUILD_AND_COMPLETE_READBACK\" else 1)\n"
+    ],
+    "created_unix_ms": 1797543335386,
+    "cwd": "/tmp",
+    "env_keys": [],
+    "executable": "/usr/bin/python3",
+    "execution_mode": "operator",
+    "host": "desktop",
+    "id": "1a285ee95da-774e-3064",
+    "idempotency_key": "heptatorch-full35-generator-three-tool-build-c10d-v1-20261217",
+    "launch_error": null,
+    "launch_state": "launched",
+    "remote_job_dir": "/home/qian-qi/.local/state/hepta-runtime-mac-worker/jobs/1a285ee95da-774e-3064",
+    "request_digest": "8538bea1281d588f599c4994e244629f7d7b25fa8ca4103b63366c225290b55b",
+    "request_fingerprint": 9599632205112236000,
+    "ssh_target": "desktop-ts",
+    "system_jobctl": false,
+    "unit": "hepta-runtime-job-1a285ee95da-774e-3064"
+  },
+  "launch": {
+    "backend": "systemd",
+    "launcher_pid": null,
+    "ok": true,
+    "unit": "hepta-runtime-job-1a285ee95da-774e-3064"
+  },
+  "local_record_pending": false,
+  "reused": false
+}
