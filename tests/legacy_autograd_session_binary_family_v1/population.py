@@ -6,7 +6,7 @@ import types
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
-SOURCE_SHA = "7aade963b5aae031b6501995f1ece1366c0f79ad2ffca8f331e803ef1a869678"
+SOURCE_SHA = "abed4b1072d2a9aa0f08b3d50881035ecbd4c413cc8d0c7bf556a2f6e7675d49"
 ORIGINAL_LOCATION = ROOT / "tests/legacy_autograd_session_binary_v1/execute.py"
 COMPILE_FILENAME = str(ORIGINAL_LOCATION) + ":complete-selected-family"
 

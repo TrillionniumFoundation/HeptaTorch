@@ -9,7 +9,7 @@ import types
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
-LEDGER_SHA = "50bf410766b0ebe29242486da1ca877c0fd99df1c2091668333403ca368e185d"
+LEDGER_SHA = "3ce7d87575c7f64116c39c5654bb88cfcd45a238677d8999259f13d89c725e52"
 PARENT_FAMILY = "tests/canonical_leaf2483_binary_family_v1/sources.py"
 PARENT_FAMILY_SHA = "2324d2e3612e165f78a3c9781c2c46b28c07db368375a13eae201cf8b0eba81b"
 PARENT_DERIVE = "tests/typed_triangle_int32_binary_qualification_v1/derive.py"

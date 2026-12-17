@@ -23,7 +23,7 @@ PINS = {
     },
     "derive.py": {
         "bytes": 4139,
-        "sha256": "e6cc54d8d2bd683f914c625f51a3df03bb081f0efab43f26f79d7f9849b39f60"
+        "sha256": "5d71a41ffbf9ffa304092bd9e689877ed0451100fc51eca2329788d48bf1926f"
     },
     "join.py": {
         "bytes": 25270,
@@ -31,19 +31,19 @@ PINS = {
     },
     "population.py": {
         "bytes": 2190,
-        "sha256": "c5c817528830d4772112601918c33b1551e99a1b4dfa4d399c25f63934a63ecc"
+        "sha256": "e51787bea612a41248d98d29662def92912f300bf432010de86bee0ef2d74248"
     },
     "run.py": {
         "bytes": 628,
-        "sha256": "6d8ed7f9597e4246263d34f8ef94c5d14f2374bd0931e4b4f304bc79375cb40c"
+        "sha256": "b35da31eb0f0f12f85c100c31dcc8db2a3e6f3b1751cb32a7637cb2636e03b25"
     },
     "source-edits.json": {
         "bytes": 20759,
-        "sha256": "50bf410766b0ebe29242486da1ca877c0fd99df1c2091668333403ca368e185d"
+        "sha256": "3ce7d87575c7f64116c39c5654bb88cfcd45a238677d8999259f13d89c725e52"
     },
     "sources.py": {
         "bytes": 16394,
-        "sha256": "7aade963b5aae031b6501995f1ece1366c0f79ad2ffca8f331e803ef1a869678"
+        "sha256": "abed4b1072d2a9aa0f08b3d50881035ecbd4c413cc8d0c7bf556a2f6e7675d49"
     },
     "transport.py": {
         "bytes": 24508,
@@ -148,8 +148,8 @@ CORE_PINS = {
         "sha256": "1574f14326b9347a170ec13b93fba0501e491a7d7dcde54e0ea71170d3c95160"
     },
     "tests/legacy_autograd_session_binary_v1/receiver-edits.json": {
-        "bytes": 1105758,
-        "sha256": "5cef92489a05e700fb0c898463050c7f03650d6354e5777d57411f15f53ee811"
+        "bytes": 1105752,
+        "sha256": "0a3424feb0e8216e634d4580539fa0f17e5b1ebdb5902c02f9e4600536c7dc21"
     }
 }
 CORE = ROOT / "tests/legacy_autograd_session_binary_v1"
