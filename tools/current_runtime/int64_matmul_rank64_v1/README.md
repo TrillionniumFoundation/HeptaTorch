@@ -1,0 +1,11 @@
+# Native Int64 matrix multiplication, ranks 1–64
+
+This additive HIA overlay adds signed Int64 (`dtype=2`) matrix multiplication to the complete frozen 2846 parent. It implements vector dot, vector/matrix promotion, matrix/vector promotion, and batched broadcasting. The original descriptor, public handle, Storage capacity, offset, shape, output count, and 16,777,216-contraction-work checks remain in force. Inputs must not require gradients. UInt64, Bool, and every other dtype continue through the complete previous public entry functions.
+
+Six new integer helpers use the complete original checked rank-N geometry. Values load and store eight bytes. Each multiply and addition uses native unsigned 64-bit wrap instructions, giving the signed Int64 two's-complement result modulo 2^64. No Python kernel calculates native outputs. The entire original `matmul` and `command_argument` survive under two fresh aliases; all 2,844 other original functions remain byte-identical.
+
+The frozen parent is 9,476,461 bytes, SHA-256 `7654b3317000efa70cb543ddb22d7bccce29790913794edd132b26bbd2eff252`. The emitted source is 9,508,508 bytes, SHA-256 `efe4d6c08b0350c14e54a04a35a39b676861fa855a87d985f3dd35fb3d7dabd1`, with 2,854 functions. The source producer verifies the full parent, all 20 selected original function bodies, every inverse, the full call arity graph, and absence of native recursion. The unexecuted earlier 2845-parent producer draft is retained with its complete inverse; it is not a numerical predecessor result.
+
+Run `compose.py --parent <complete-parent> --output <new-source-directory>` with `python3 -I -S -B`. Run `run-cold.py --project <original-project> --parent <complete-parent> --toolchain <original-two-tools> --output <new-cold-root>` for two independent cold builds using the full original builder. The builder's entire original source and exact scope-only derivation are included.
+
+Source admission and cold compilation do not qualify numerical behavior. Native refusal baselines, successful and refused normal requests, complete Owner lifetime observations, independent raw replay, and an actual fixed-PyTorch comparison have separate identities and evidence. No qualification from the parent is inherited. Full PyTorch rewriting remains incomplete.
