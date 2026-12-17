@@ -20,7 +20,9 @@ The lifecycle decoder emits every actual little-endian `<7Q>` callback as its 56
 
 The existing reader compares the invalid-descriptor callback with `1 << 32`. The fixed public header names descriptor status 10, and the unchanged complete HIA `heptatorch_device_property` bad-descriptor block returns the corresponding word. The diagnostic projects both complete source facts and reports the actual archived callback beside them. It does not alter the callback, the original outcome, any expected native value, or the original qualification.
 
-The archive has not been read by the authoring session. All actual callback conclusions remain pending the independent recovery workflow. Its completion status reports evidence recovery only.
+Recovery run **49973588563**, job **154037507162**, reached all 39 complete operation rows and then failed at its process-receipt join. The complete original `run_owned` source saves `owner.json` before adding exactly `supervisor_returncode` and `receipt_sha256` to the returned dictionary. The corrected diagnostic requires the complete original receipt hash, every saved field unchanged, exactly those two additional keys, successful supervisor/child exits and complete cleanup. Both original receipt forms remain retained. The original recovery run remains failed.
+
+The authoring session has read the complete official failure log and all 98 unfiltered JSON records; it has not executed archive code or obtained the native callback words. Actual callback conclusions remain pending the corrected complete recovery. Its completion status reports evidence recovery only.
 
 ## Run and outputs
 

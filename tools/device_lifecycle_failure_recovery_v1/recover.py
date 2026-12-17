@@ -444,9 +444,22 @@ def lifecycle(output, archive_proof, contract):
     need(stdout == stdout_expected and stderr == b""
          and collection["lifecycle"]["stdout"] == identity(stdout),
          "whole actual original child stdout and zero stderr, without executing it again")
-    owner = document(prefix+"/owner.json")
-    need(owner == collection["lifecycle"]["receipt"],
-         "entire retained original process receipt equals the actual collection receipt")
+    owner_raw = raw(prefix+"/owner.json")
+    owner = parse_json(owner_raw)
+    receipt = collection["lifecycle"]["receipt"]
+    added = {"supervisor_returncode","receipt_sha256"}
+    need(type(owner) is dict and type(receipt) is dict
+         and not (set(owner) & added) and set(receipt) == set(owner) | added
+         and type(receipt["supervisor_returncode"]) is int
+         and receipt["supervisor_returncode"] == 0
+         and receipt["receipt_sha256"] == identity(owner_raw)["sha256"]
+         and all(receipt[key] == value for key,value in owner.items()),
+         "every complete saved owner field and exactly the two original run_owned return fields")
+    need(owner["status"] == "OWNED_PROCESS_COMPLETED"
+         and type(owner["returncode"]) is int and owner["returncode"] == 0
+         and owner["cleanup"]["complete"] is True
+         and owner["exit_observed_before_deadline"] is True,
+         "whole original completed_owner success and cleanup predicates remain required")
     source = contract["source_members"]
     header = raw(source["header"]).decode("ascii")
     source_hia = raw(source["device_hia"]).decode("ascii")

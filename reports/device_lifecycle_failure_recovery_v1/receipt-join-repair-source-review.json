@@ -1,0 +1,516 @@
+{
+  "schema": "heptatorch.device-lifecycle-recovery.receipt-join-repair.v1",
+  "status": "ACTUAL_RECOVERY_FAILURE_DIAGNOSED_SOURCE_REPAIR_UNEXECUTED",
+  "original_device_failure": {
+    "run_id": 49965674785,
+    "job_id": 154011397760,
+    "head": "5045a0b4145ccc5b05021612a88066e247465570",
+    "conclusion": "failure",
+    "reclassified": false
+  },
+  "recovery_failure": {
+    "run_id": 49973588563,
+    "job_id": 154037507162,
+    "head": "faa5611ebc1899daaa773391ad48895201ef49c9",
+    "conclusion": "failure",
+    "reclassified": false,
+    "log": {
+      "bytes": 340755,
+      "sha256": "b2d7d4fd4e260340312e4cc271fe25d4268370d7b5fa767510e0af7ff746d334"
+    },
+    "run_API": {
+      "bytes": 13783,
+      "sha256": "1645c86026052bb76ed17e8e28b0794d1637df17b6b14467d7441908f42670cd"
+    },
+    "jobs_API": {
+      "bytes": 2201,
+      "sha256": "f785ff813277cca04e608a2264f1318b4a2d5694c410af6ae0d8aa8255509263"
+    },
+    "artifacts_API": {
+      "bytes": 786,
+      "sha256": "d6b608f97ccf7bf4c96e4b990cb2c729bb30cd31bfb19ac7d0e0b9d2c7e55199"
+    },
+    "raw_json_lines": 98,
+    "unfiltered_status_counts": {
+      "ACTUAL_DEVICE_ARGUMENT_DIFFERENCE": 56,
+      "ACTUAL_COMPLETE_DEVICE_CAPTURE_METADATA": 3,
+      "ACTUAL_COMPLETE_LIFECYCLE_OPERATION": 39
+    },
+    "failure": "recover.py lifecycle(): exact owner.json == collection.lifecycle.receipt assumption",
+    "complete_official_traceback": [
+      "2026-12-17T05:01:49.5281624Z Traceback (most recent call last):",
+      "2026-12-17T05:01:49.5282204Z   File \"/home/runner/work/HeptaTorch/HeptaTorch/tools/device_lifecycle_failure_recovery_v1/recover.py\", line 654, in <module>",
+      "2026-12-17T05:01:49.5283251Z   File \"/home/runner/work/HeptaTorch/HeptaTorch/tools/device_lifecycle_failure_recovery_v1/recover.py\", line 639, in main",
+      "2026-12-17T05:01:49.5285504Z   File \"/home/runner/work/HeptaTorch/HeptaTorch/tools/device_lifecycle_failure_recovery_v1/recover.py\", line 448, in lifecycle",
+      "2026-12-17T05:01:49.5286508Z     need(owner == collection[\"lifecycle\"][\"receipt\"],",
+      "2026-12-17T05:01:49.5287524Z   File \"/home/runner/work/HeptaTorch/HeptaTorch/tools/device_lifecycle_failure_recovery_v1/recover.py\", line 21, in need",
+      "2026-12-17T05:01:49.5288750Z     raise AssertionError(\"original device observation recovery: \" + reason)",
+      "2026-12-17T05:01:49.5290228Z AssertionError: original device observation recovery: entire retained original process receipt equals the actual collection receipt"
+    ],
+    "original_operations_printed": 39,
+    "original_native_callback_records_printed": 0,
+    "complete_archive_function_returned_before_failure": true,
+    "archive_success_is_recovery_control_flow_evidence_not_a_completed_recovery_result": true
+  },
+  "cause": {
+    "complete_upstream_source": {
+      "repository": "TrillionniumFoundation/Hepta",
+      "commit": "f33d8da316de8fdf27b504371f1a5310997ff548",
+      "path": "tools/hia_selfhost_process_owner.py",
+      "blob": "6f600ab75894859b9840c0311cc8891a67b6c53a",
+      "bytes": 17601,
+      "sha256": "36946082b3345f45ee2b28f1f810a22936d182a586cd0404154dfb01b3bd53a2"
+    },
+    "complete_original_consumer": {
+      "repository": "TrillionniumFoundation/HeptaTorch",
+      "commit": "5045a0b4145ccc5b05021612a88066e247465570",
+      "path": "tools/current_runtime/public_dtype_sysv_v1/build.py",
+      "bytes": 19879,
+      "sha256": "c439f8354c0c2f94f2b3d32d0f7d8590ca5047c5ee5806db47861840c8adf19f"
+    },
+    "complete_run_owned": "def run_owned(command, *, cwd, env, stdout_path, stderr_path, receipt_path,\n              qualification_seconds=QUALIFICATION_SECONDS, cleanup_seconds=CLEANUP_SECONDS):\n    \"\"\"Launch the dedicated owner; never set subreaper attributes in this caller.\"\"\"\n    require_linux()\n    for value, maximum in ((qualification_seconds, QUALIFICATION_SECONDS), (cleanup_seconds, CLEANUP_SECONDS)):\n        require(type(value) in (int, float) and math.isfinite(value) and 0 < value <= maximum\n                and int(value * 1e9) > 0,\n                \"fixed process/cleanup budget exceeded\")\n    require(type(command) is list and command and all(type(v) is str and v and \"\\0\" not in v for v in command),\n            \"nonempty shell-free command required\")\n    require(type(env) is dict and all(type(k) is str and type(v) is str and k and \"=\" not in k\n                                    and \"\\0\" not in k + v for k, v in env.items()), \"explicit environment required\")\n    paths = {key: str(Path(value).absolute()) for key, value in (\n        (\"stdout_path\", stdout_path), (\"stderr_path\", stderr_path), (\"receipt_path\", receipt_path))}\n    require(len(set(paths.values())) == 3, \"distinct private output paths required\")\n    for key in (\"stdout_path\", \"stderr_path\"):\n        create(paths[key], b\"\")\n    require(not Path(paths[\"receipt_path\"]).exists(), \"new owner receipt required\")\n    started = time.monotonic_ns()\n    implementation = Path(__file__).resolve()\n    implementation_hash = sha256(implementation.read_bytes()).hexdigest()\n    request = {\"schema\": SCHEMA, \"command\": list(command), \"cwd\": str(Path(cwd).absolute()),\n        \"env\": dict(env), **paths, \"parent_pid\": os.getpid(), \"started_ns\": started,\n        \"deadline_ns\": started + int(qualification_seconds * 1e9),\n        \"qualification_seconds\": qualification_seconds, \"cleanup_seconds\": cleanup_seconds,\n        \"implementation_sha256\": implementation_hash}\n    raw = wire(request)\n    require(len(raw) <= MAX_REQUEST_BYTES, \"owner request exceeds its bound\")\n    request_path = Path(paths[\"receipt_path\"] + \".request.json\")\n    create(request_path, raw)\n    owner_out = Path(paths[\"receipt_path\"] + \".stdout.log\")\n    owner_err = Path(paths[\"receipt_path\"] + \".stderr.log\")\n    create(owner_out, b\"\"); create(owner_err, b\"\")\n    with owner_out.open(\"ab\", buffering=0) as stdout, owner_err.open(\"ab\", buffering=0) as stderr:\n        owner = subprocess.Popen([sys.executable, \"-I\", \"-S\", \"-B\", str(implementation),\n            \"--request\", str(request_path), \"--request-sha256\", sha256(raw).hexdigest()],\n            stdin=subprocess.DEVNULL, stdout=stdout, stderr=stderr, close_fds=True, start_new_session=True)\n    bound = qualification_seconds + cleanup_seconds + 2\n    try:\n        owner.wait(timeout=max(0.001, bound - (time.monotonic_ns() - started) / 1e9))\n    except subprocess.TimeoutExpired:\n        # Do not kill a subreaper first and then claim its descendants are gone.\n        owner.send_signal(signal.SIGTERM)\n        try:\n            owner.wait(timeout=cleanup_seconds)\n        except subprocess.TimeoutExpired:\n            return {\"schema\": SCHEMA, \"status\": \"OWNER_UNCONFIRMED_HOLD\", \"supervisor_pid\": owner.pid,\n                    \"returncode\": None, \"cleanup\": {\"complete\": False},\n                    \"qualification_seconds\": qualification_seconds, \"cleanup_seconds\": cleanup_seconds}\n    if not Path(paths[\"receipt_path\"]).is_file():\n        return {\"schema\": SCHEMA, \"status\": \"OWNER_RECEIPT_MISSING_HOLD\", \"supervisor_returncode\": owner.returncode,\n                \"returncode\": None, \"cleanup\": {\"complete\": False}}\n    receipt_raw = Path(paths[\"receipt_path\"]).read_bytes()\n    require(len(receipt_raw) <= 4 * 1024 * 1024, \"owner receipt exceeds its bound\")\n    try:\n        result = json.loads(receipt_raw)\n    except (ValueError, UnicodeError):\n        result = None\n    if type(result) is not dict:\n        # Quota/full-filesystem failures can create an empty/truncated receipt\n        # before the supervisor exits. Retain the observed owner exit without\n        # claiming a qualification result or confirmed descendant cleanup.\n        return {\"schema\": SCHEMA, \"status\": \"OWNER_RECEIPT_INVALID_HOLD\",\n                \"supervisor_pid\": owner.pid, \"supervisor_returncode\": owner.returncode,\n                \"returncode\": None, \"cleanup\": {\"complete\": False},\n                \"receipt_bytes\": len(receipt_raw), \"receipt_sha256\": sha256(receipt_raw).hexdigest(),\n                \"receipt_failure\": \"invalid JSON object\"}\n    require(result[\"schema\"] == SCHEMA and result[\"request_sha256\"] == sha256(raw).hexdigest()\n            and result[\"implementation_sha256\"] == implementation_hash\n            and result[\"supervisor_pid\"] == owner.pid\n            and sha256(implementation.read_bytes()).hexdigest() == implementation_hash,\n            \"owner receipt or implementation identity changed\")\n    result[\"supervisor_returncode\"] = owner.returncode\n    result[\"receipt_sha256\"] = sha256(receipt_raw).hexdigest()\n    if owner.returncode != 0 and result[\"status\"] == \"OWNED_PROCESS_COMPLETED\":\n        result[\"status\"] = \"OWNER_EXIT_MISMATCH_HOLD\"\n    return result\n",
+    "complete_original_completed_owner": "def completed_owner(receipt,directory,inputs,expected=0):\n    need(receipt[\"status\"] == (\"OWNED_PROCESS_COMPLETED\" if expected == 0 else \"QUALIFICATION_FAILED\")\n         and type(receipt[\"returncode\"]) is int and receipt[\"returncode\"] == expected\n         and receipt[\"cleanup\"][\"complete\"] is True\n         and receipt[\"exit_observed_before_deadline\"] is True\n         and receipt[\"supervisor_returncode\"] == (0 if expected == 0 else 1),\n         \"actual original process owner reached complete expected exit and cleanup\")\n    actual = inputs.json(directory / \"owner.json\")\n    need(receipt[\"receipt_sha256\"] == sha(inputs.read(directory / \"owner.json\")),\n         \"entire literal process-owner receipt retained\")\n    for key,value in actual.items():\n        need(key in receipt and receipt[key] == value,\"complete original owner fields preserved: \" + key)\n    need(inputs.read(directory / \"stderr.raw\") == b\"\",\"empty actual successful/refusal stderr\")\n    return inputs.read(directory / \"stdout.raw\")\n",
+    "exact_source_fact": "main() writes the entire unaugmented supervisor result to owner.json. run_owned() reads those exact bytes, verifies their identity and adds supervisor_returncode and receipt_sha256 to the returned dictionary.",
+    "original_producer_completed_owner_preserves_every_saved_field": true,
+    "diagnostic_compared_different_declared_receipt_forms": true
+  },
+  "repair": {
+    "exact_added_return_fields": [
+      "supervisor_returncode",
+      "receipt_sha256"
+    ],
+    "complete_saved_receipt_byte_sha256_required": true,
+    "exact_key_set_union_and_no_overlap_required": true,
+    "every_original_saved_field_exactly_compared": true,
+    "successful_integer_supervisor_exit_required": true,
+    "original_success_child_exit_cleanup_and_deadline_predicates_retained": true,
+    "owner_json_and_complete_collection_retained_in_full": true,
+    "source_contract_unchanged": {
+      "bytes": 8374,
+      "sha256": "7a29c0fb23d9edd871569cd18323ca2130cb3972d6507669f8ca29d2733c7aef"
+    },
+    "original_archive_identity_and_44436_member_gates_unchanged": true,
+    "all24_complete_original_source_pins_unchanged": true,
+    "all39_operation_and_all_raw_callback_event_EOF_checks_unchanged": true,
+    "all43688_original_rows_and_both_complete_captures_unchanged": true,
+    "no_original_native_status_or_qualification_changed": true,
+    "direct_complete_repair_inverse": {
+      "path": "tools/device_lifecycle_failure_recovery_v1/recover.py",
+      "original_path": "tools/device_lifecycle_failure_recovery_v1/recover.py",
+      "current_path": "tools/device_lifecycle_failure_recovery_v1/recover.py",
+      "original": {
+        "bytes": 37860,
+        "sha256": "8d693e1836af029608723b5d4540c57c90a0b98f01a791b5456a5c90bb0e5c4b"
+      },
+      "derived": {
+        "bytes": 38667,
+        "sha256": "b78a78182a3989a37039d1eed23d4dd582d2834109fb99c4bf6d4bd4138437ab"
+      },
+      "edits": [
+        {
+          "label": "Bind exact run_owned return augmentation to the complete saved receipt",
+          "before": "    owner = document(prefix+\"/owner.json\")\n    need(owner == collection[\"lifecycle\"][\"receipt\"],\n         \"entire retained original process receipt equals the actual collection receipt\")\n",
+          "after": "    owner_raw = raw(prefix+\"/owner.json\")\n    owner = parse_json(owner_raw)\n    receipt = collection[\"lifecycle\"][\"receipt\"]\n    added = {\"supervisor_returncode\",\"receipt_sha256\"}\n    need(type(owner) is dict and type(receipt) is dict\n         and not (set(owner) & added) and set(receipt) == set(owner) | added\n         and type(receipt[\"supervisor_returncode\"]) is int\n         and receipt[\"supervisor_returncode\"] == 0\n         and receipt[\"receipt_sha256\"] == identity(owner_raw)[\"sha256\"]\n         and all(receipt[key] == value for key,value in owner.items()),\n         \"every complete saved owner field and exactly the two original run_owned return fields\")\n    need(owner[\"status\"] == \"OWNED_PROCESS_COMPLETED\"\n         and type(owner[\"returncode\"]) is int and owner[\"returncode\"] == 0\n         and owner[\"cleanup\"][\"complete\"] is True\n         and owner[\"exit_observed_before_deadline\"] is True,\n         \"whole original completed_owner success and cleanup predicates remain required\")\n",
+          "count": 1
+        }
+      ],
+      "positions": [
+        [
+          24112,
+          "    owner = document(prefix+\"/owner.json\")\n    need(owner == collection[\"lifecycle\"][\"receipt\"],\n         \"entire retained original process receipt equals the actual collection receipt\")\n",
+          "    owner_raw = raw(prefix+\"/owner.json\")\n    owner = parse_json(owner_raw)\n    receipt = collection[\"lifecycle\"][\"receipt\"]\n    added = {\"supervisor_returncode\",\"receipt_sha256\"}\n    need(type(owner) is dict and type(receipt) is dict\n         and not (set(owner) & added) and set(receipt) == set(owner) | added\n         and type(receipt[\"supervisor_returncode\"]) is int\n         and receipt[\"supervisor_returncode\"] == 0\n         and receipt[\"receipt_sha256\"] == identity(owner_raw)[\"sha256\"]\n         and all(receipt[key] == value for key,value in owner.items()),\n         \"every complete saved owner field and exactly the two original run_owned return fields\")\n    need(owner[\"status\"] == \"OWNED_PROCESS_COMPLETED\"\n         and type(owner[\"returncode\"]) is int and owner[\"returncode\"] == 0\n         and owner[\"cleanup\"][\"complete\"] is True\n         and owner[\"exit_observed_before_deadline\"] is True,\n         \"whole original completed_owner success and cleanup predicates remain required\")\n"
+        ]
+      ],
+      "preserved_complete_functions": [
+        "need",
+        "identity",
+        "normalized",
+        "WholeStream.__init__",
+        "WholeStream.read",
+        "WholeStream.finish",
+        "header_matches",
+        "parse_tar",
+        "no_duplicate_keys",
+        "parse_json",
+        "write_json",
+        "NoRedirect.redirect_request",
+        "api_request",
+        "api_json",
+        "download",
+        "member_table",
+        "MultipleFiles.__init__",
+        "MultipleFiles.write",
+        "MultipleFiles.close",
+        "complete_archive",
+        "complete_archive.visitor",
+        "observation_rows",
+        "differences",
+        "differences.semantic_outcome",
+        "lifecycle.raw",
+        "lifecycle.document",
+        "lifecycle.journal",
+        "lifecycle.whole_function",
+        "lifecycle.consume",
+        "main"
+      ],
+      "preserved_complete_classes": [
+        "WholeStream",
+        "NoRedirect",
+        "MultipleFiles"
+      ],
+      "whole_original_source_inverse": true,
+      "complete_forward": true,
+      "complete_recorded_position_inverse": true,
+      "complete_global_inverse": true
+    },
+    "complete_source_inverse": {
+      "path": "tools/device_object_failure_recovery_v1/recover.py",
+      "original_path": "tools/device_object_failure_recovery_v1/recover.py",
+      "current_path": "tools/device_lifecycle_failure_recovery_v1/recover.py",
+      "original": {
+        "bytes": 22259,
+        "sha256": "35ef4679c49371f7682ae7a17522db22d3c3be88d784341fc5140cdee3dd16a3"
+      },
+      "derived": {
+        "bytes": 38667,
+        "sha256": "b78a78182a3989a37039d1eed23d4dd582d2834109fb99c4bf6d4bd4138437ab"
+      },
+      "edits": [
+        {
+          "label": "read-only actual lifecycle diagnostic description",
+          "before": "\"\"\"Read the complete original DEVICE artifact and expose input-selected actual rows.\"\"\"",
+          "after": "\"\"\"Read every failed DEVICE archive byte and every actual lifecycle callback word.\"\"\"",
+          "count": 1
+        },
+        {
+          "label": "standard documented binary data decoder only",
+          "before": "import re\n",
+          "after": "import re\nimport struct\n",
+          "count": 1
+        },
+        {
+          "label": "select complete lifecycle subtree and collection alongside all original rows",
+          "before": "        selected = sorted(path for path, row in members.items() if row[\"kind\"] == \"file\"\n            and any(path.endswith(\"/\"+suffix) for suffix in contract[\"required_suffixes\"]))",
+          "after": "        for prefix in contract[\"required_prefixes\"]:\n            normalized(prefix)\n            need(any(path.startswith(prefix+\"/\") and row[\"kind\"] == \"file\"\n                     for path,row in members.items()), \"entire actual lifecycle subtree is present\")\n        for path in contract[\"required_members\"]:\n            need(path in members and members[path][\"kind\"] == \"file\",\n                 \"every additional complete actual collection file is present: \"+path)\n        selected = sorted(path for path, row in members.items() if row[\"kind\"] == \"file\"\n            and (any(path.endswith(\"/\"+suffix) for suffix in contract[\"required_suffixes\"])\n                 or any(path.startswith(prefix+\"/\") for prefix in contract[\"required_prefixes\"])\n                 or path in contract[\"required_members\"]))",
+          "count": 1
+        },
+        {
+          "label": "complete actual lifecycle recovery without executing archived code",
+          "before": "\ndef main():\n",
+          "after": "\n\ndef lifecycle(output, archive_proof, contract):\n    \"\"\"Decode original bytes only; do not load the archived Python, HIA or ELF.\"\"\"\n    members = archive_proof[\"complete_selected_members\"]\n    root = output / \"complete-members\"\n    prefix = contract[\"lifecycle_prefix\"]\n    observed = prefix+\"/observed\"\n    def raw(path):\n        need(path in members, \"complete requested historical file is retained: \"+path)\n        value = (root / path).read_bytes()\n        need(identity(value) == members[path], \"full original file identity at diagnostic use\")\n        return value\n    def document(path):\n        return parse_json(raw(path))\n    def journal(path):\n        value = raw(path)\n        need(not value or value.endswith(b\"\\n\"), \"whole original JSON journal through newline EOF\")\n        lines = value.splitlines(keepends=True)\n        need(all(line.endswith(b\"\\n\") for line in lines), \"all complete original JSON lines\")\n        return value, lines, [parse_json(line) for line in lines]\n    report = document(observed+\"/operational-report.json\")\n    need(report[\"schema\"] == \"heptatorch.public-device-object.operational-controls.v1\"\n         and report[\"status\"] == \"PASS_REAL_TWO_CONTEXT_LIFETIMES_AND_ALL_OPERATIONAL_CONTROLS\"\n         and report[\"actual_contexts\"] == 2 and report[\"actual_control_operations\"] == 39\n         and report[\"complete_partial_context_failures\"] == 6\n         and report[\"complete_constructor_controls\"] == 4,\n         \"the complete original producer finished all39 controls before the reader failed\")\n    retained = {path[len(observed)+1:]:fact for path,fact in members.items()\n                if path.startswith(observed+\"/\") and path != observed+\"/operational-report.json\"}\n    need(retained == report[\"retained_outputs\"],\n         \"every actual operational file and its entire byte identity, without an omitted or extra file\")\n    operation_raw, operation_lines, operations = journal(observed+\"/operations.jsonl\")\n    need(len(operations) == len(contract[\"operation_labels\"]) == 39\n         and [row[\"index\"] for row in operations] == list(range(39))\n         and [row[\"label\"] for row in operations] == contract[\"operation_labels\"],\n         \"all39 complete actual operation records in their original fixed order\")\n    for index,row in enumerate(operations):\n        need(set(row) == {\"index\",\"label\",\"before\",\"after\",\"outcome\"}\n             and set(row[\"before\"]) == set(row[\"after\"]) == {\"first\",\"second\"},\n             \"every original operation envelope and both complete native cursors\")\n        print(json.dumps(dict(status=\"ACTUAL_COMPLETE_LIFECYCLE_OPERATION\",\n            index=index, label=row[\"label\"], member=observed+\"/operations.jsonl\",\n            line_identity=identity(operation_lines[index]),\n            actual_raw_json=operation_lines[index].decode(\"ascii\")),\n            sort_keys=True,separators=(\",\",\":\")),flush=True)\n    collection_name = contract[\"collection_member\"]\n    collection = document(collection_name)\n    need(collection[\"schema\"] == \"heptatorch.public-device-object.actual-collection.v1\"\n         and collection[\"status\"] == \"COMPLETE_ALL43688_TWICE_AND_TWO_CONTEXT_CONTROLS\"\n         and collection[\"primary_requests\"] == 2*43688\n         and collection[\"actual_object_child_processes\"] == 3\n         and collection[\"actual_host_compile_processes\"] == 1\n         and len(collection[\"captures\"]) == 2,\n         \"all original two full public populations and the actual lifecycle child\")\n    stdout,stderr = raw(prefix+\"/stdout.raw\"),raw(prefix+\"/stderr.raw\")\n    stdout_expected = (json.dumps(dict(status=report[\"status\"],actual_contexts=2,\n        actual_control_operations=39,complete_partial_context_failures=6),\n        sort_keys=True,separators=(\",\",\":\"))+\"\\n\").encode(\"ascii\")\n    need(stdout == stdout_expected and stderr == b\"\"\n         and collection[\"lifecycle\"][\"stdout\"] == identity(stdout),\n         \"whole actual original child stdout and zero stderr, without executing it again\")\n    owner = document(prefix+\"/owner.json\")\n    need(owner == collection[\"lifecycle\"][\"receipt\"],\n         \"entire retained original process receipt equals the actual collection receipt\")\n    source = contract[\"source_members\"]\n    header = raw(source[\"header\"]).decode(\"ascii\")\n    source_hia = raw(source[\"device_hia\"]).decode(\"ascii\")\n    exported_hia = raw(source[\"object_hia\"]).decode(\"ascii\")\n    def whole_function(text,name):\n        pattern = r\"^fn \"+re.escape(name)+r\"\\([^\\n]*\\n[\\s\\S]*?^end\\n\"\n        matches = list(re.finditer(pattern,text,re.MULTILINE))\n        need(len(matches) == 1, \"one complete fixed source function: \"+name)\n        return matches[0].group(0)\n    property_source = whole_function(source_hia,\"heptatorch_device_property\")\n    valid_source = whole_function(source_hia,\"htdevice_valid_descriptor\")\n    need(property_source == whole_function(exported_hia,\"heptatorch_device_property\")\n         and valid_source == whole_function(exported_hia,\"htdevice_valid_descriptor\"),\n         \"complete original device descriptor functions are unchanged in the actual object image source\")\n    matches = re.findall(r\"\\bHTDEVICE_DESCRIPTOR\\s*=\\s*([0-9]+)\\b\",header)\n    need(len(matches) == 1, \"one exact documented public ABI descriptor status\")\n    descriptor_status = int(matches[0])\n    refused = re.search(r\"^block bad_descriptor\\(\\)\\n\"\n        r\"  (?P<word>v[0-9]+):u64 = const\\(\\) \\{\\\"value\\\":(?P<value>[0-9]+)\\}\\n\"\n        r\"  ret\\((?P=word)\\)\\n\",property_source,re.MULTILINE)\n    need(refused is not None, \"entire fixed HIA invalid-descriptor return block\")\n    source_word = int(refused[\"value\"])\n    need(source_word == descriptor_status << 32,\n         \"whole fixed header and HIA invalid-descriptor packing agree\")\n    reader_source = raw(source[\"reader\"]).decode(\"ascii\")\n    reader_matches = re.findall(r'if label == \"constructor-control-invalid-descriptor\" and a == U64:\\n'\n        r'        +need\\(b == c == 0 and value == ([0-9]+) << 32,',reader_source)\n    need(len(reader_matches) == 1, \"one complete original failing reader comparison\")\n    original_reader_word = int(reader_matches[0]) << 32\n    source_proof = dict(header=members[source[\"header\"]],\n        complete_device_source=members[source[\"device_hia\"]],\n        complete_object_source=members[source[\"object_hia\"]],\n        complete_original_reader=members[source[\"reader\"]],\n        documented_descriptor_status=descriptor_status,\n        fixed_HIA_invalid_descriptor_word_decimal=str(source_word),\n        original_reader_required_word_decimal=str(original_reader_word),\n        complete_descriptor_validation=valid_source,complete_property_function=property_source,\n        source_only_projection=True)\n    write_json(output / \"complete-fixed-descriptor-source.json\",source_proof)\n    print(json.dumps(dict(status=\"COMPLETE_FIXED_DESCRIPTOR_SOURCE_CONTRACT\",**source_proof),\n        sort_keys=True,separators=(\",\",\":\")),flush=True)\n    traces,invalid = {},[]\n    u64 = (1 << 64)-1\n    for name in (\"first\",\"second\"):\n        folder = observed+\"/\"+name+\"-native\"\n        trace_name = folder+\"/device-calls.raw\"\n        trace = raw(trace_name)\n        need(len(trace) % 56 == 0, \"every complete little-endian seven-word native callback\")\n        words = list(struct.iter_unpack(\"<7Q\",trace))\n        event_raw,event_lines,events = journal(folder+\"/state-events.jsonl\")\n        close = document(folder+\"/native-close.json\")\n        need(close[\"schema\"] == \"heptatorch.public-device-object.native-lifetime.v1\"\n             and close[\"status\"] == \"CLOSED_COMPLETE_REAL_NATIVE_DEVICE_HANDLE\"\n             and close[\"actual_native_calls\"] == len(words)\n             and close[\"actual_state_events\"] == len(events)\n             and close[\"actual_dlopen_calls\"] == close[\"actual_dlclose_calls\"] == 1\n             and close[\"actual_dlsym_export_calls\"] == 16\n             and report[\"complete_final_cursors\"][name] == [len(words),len(events)],\n             \"every complete real native lifetime count and final cursor\")\n        by_export = dict.fromkeys(contract[\"native_exports\"],0)\n        need(len(by_export) == 16, \"all sixteen exact original native symbols\")\n        cursor,event_cursor = 0,0\n        records = []\n        def consume(end,event_end,case,label):\n            nonlocal cursor,event_cursor\n            need(type(end) is int and cursor <= end <= len(words)\n                 and type(event_end) is int and event_cursor <= event_end <= len(events),\n                 \"complete monotone original operation extents\")\n            while cursor < end:\n                row = words[cursor]\n                actual_case,position,selector,a,b,c,value = row\n                need(actual_case == case and position == cursor and selector < 8,\n                     \"all original native record positions, actual case tags and selector domain\")\n                encoded = trace[56*cursor:56*(cursor+1)]\n                item = dict(status=\"ACTUAL_COMPLETE_LIFECYCLE_CALLBACK\",native=name,label=label,\n                    member=trace_name,record_index=cursor,byte_offset=56*cursor,\n                    raw_hex=encoded.hex(),u64_decimal=[str(word) for word in row],\n                    case_decimal=str(actual_case),position=position,selector=selector,\n                    argument_decimal=[str(a),str(b),str(c)],actual_word_decimal=str(value))\n                by_export[contract[\"native_exports\"][8+selector]] += 1\n                records.append(item)\n                print(json.dumps(item,sort_keys=True,separators=(\",\",\":\")),flush=True)\n                if label == \"constructor-control-invalid-descriptor\" and selector == 4 and a == u64:\n                    invalid.append(dict(native=name,record_index=cursor,member=trace_name,\n                        raw_hex=encoded.hex(),u64_decimal=[str(word) for word in row],\n                        selector=selector,argument_decimal=[str(a),str(b),str(c)],\n                        actual_word_decimal=str(value),actual_status=value >> 32,\n                        actual_payload=value & 0xffffffff,\n                        zero_unused_words=(b == c == 0),\n                        matches_complete_fixed_HIA_source=(value == source_word),\n                        matches_original_reader=(value == original_reader_word)))\n                cursor += 1\n            while event_cursor < event_end:\n                row = events[event_cursor]\n                need(set(row) == {\"index\",\"case\",\"kind\",\"fields\"}\n                     and row[\"index\"] == event_cursor and row[\"case\"] == case,\n                     \"every complete original state event and operation tag\")\n                print(json.dumps(dict(status=\"ACTUAL_COMPLETE_LIFECYCLE_STATE_EVENT\",\n                    native=name,label=label,member=folder+\"/state-events.jsonl\",\n                    line_index=event_cursor,line_identity=identity(event_lines[event_cursor]),\n                    actual_raw_json=event_lines[event_cursor].decode(\"ascii\")),\n                    sort_keys=True,separators=(\",\",\":\")),flush=True)\n                event_cursor += 1\n        initial = operations[0][\"before\"][name]\n        need(initial == [1,0], \"one whole original context admission callback before operation0\")\n        consume(*initial,u64,\"initial-context\")\n        for operation in operations:\n            need(operation[\"before\"][name] == [cursor,event_cursor],\n                 \"every exact actual operation starts at both previous cursors\")\n            consume(*operation[\"after\"][name],operation[\"index\"],operation[\"label\"])\n        need(cursor == len(words) and event_cursor == len(events)\n             and by_export == close[\"by_export\"],\n             \"complete raw and event EOF and every original per-export count\")\n        maps = {label:identity(raw(folder+\"/maps-\"+label+\".txt\"))\n                for label in (\"before\",\"loaded\",\"after\")}\n        need(close[\"complete_maps\"] == maps,\n             \"all complete original map snapshots, retained as historical evidence only\")\n        path = output / (\"complete-\"+name+\"-lifecycle-callbacks.jsonl\")\n        path.write_text(\"\".join(json.dumps(row,sort_keys=True,separators=(\",\",\":\"))+\"\\n\"\n                                for row in records),encoding=\"ascii\")\n        traces[name] = dict(complete_raw=identity(trace),actual_native_calls=len(words),\n            complete_state_events=identity(event_raw),actual_state_events=len(events),\n            complete_close=close,by_export=by_export,complete_maps=maps,\n            complete_decoded_callbacks=identity(path.read_bytes()),\n            every_raw_callback_printed=True,every_state_event_printed=True)\n    need(len(invalid) == 1, \"exactly one actual invalid-descriptor ABI callback in all39 controls\")\n    print(json.dumps(dict(status=\"ACTUAL_INVALID_DESCRIPTOR_CALLBACK_DIAGNOSIS\",\n        original_run_remains=\"failure\",complete_callback=invalid[0],\n        complete_fixed_source=source_proof),sort_keys=True,separators=(\",\",\":\")),flush=True)\n    result = dict(schema=\"heptatorch.device-lifecycle-failure-recovery.v1\",\n        status=\"OBSERVED_COMPLETE_ORIGINAL39_AND_ALL_NATIVE_CALLBACK_WORDS\",\n        complete_actual_operational_report=report,complete_operations=operations,\n        complete_operation_file=identity(operation_raw),complete_native_traces=traces,\n        actual_invalid_descriptor_callbacks=invalid,complete_original_process_receipt=owner,\n        complete_stdout=identity(stdout),complete_stderr=identity(stderr),\n        complete_fixed_source=source_proof,complete_original_collection=collection,\n        original_run_remains=\"failure\",historical_process_maps_are_not_current_runner_identity=True,\n        source_or_ELF_executed=False,original_live_reader_reclassified=False,\n        native_qualification_promoted=False,public_qualification=\"HOLD\")\n    write_json(output / \"complete-lifecycle-diagnosis.json\",result)\n    return dict(complete_actual_operations=39,complete_actual_native_traces=traces,\n        actual_invalid_descriptor_callbacks=invalid,\n        complete_diagnosis=identity((output / \"complete-lifecycle-diagnosis.json\").read_bytes()),\n        fixed_source=identity((output / \"complete-fixed-descriptor-source.json\").read_bytes()),\n        original_run_remains=\"failure\",native_qualification_promoted=False)\n\n\ndef main():\n",
+          "count": 1
+        },
+        {
+          "label": "retain and bind complete official original jobs",
+          "before": "    artifact = api_json(contract, \"/actions/artifacts/\" + str(contract[\"artifact_id\"]), token,\n                        output / \"official-original-artifact.json\")",
+          "after": "    artifact = api_json(contract, \"/actions/artifacts/\" + str(contract[\"artifact_id\"]), token,\n                        output / \"official-original-artifact.json\")\n    jobs = api_json(contract, \"/actions/runs/\" + str(contract[\"run_id\"])+\"/jobs?per_page=100\", token,\n                    output / \"official-original-jobs.json\")\n    need(jobs[\"total_count\"] == len(jobs[\"jobs\"]) == 1\n         and jobs[\"jobs\"][0][\"id\"] == contract[\"job_id\"]\n         and jobs[\"jobs\"][0][\"conclusion\"] == \"failure\"\n         and [(step[\"number\"],step[\"name\"]) for step in jobs[\"jobs\"][0][\"steps\"]\n              if step[\"conclusion\"] == \"failure\"] == [tuple(contract[\"failed_step\"])],\n         \"the exact complete failed job and original failing step remain unchanged\")",
+          "count": 1
+        },
+        {
+          "label": "run whole old observations and new whole lifecycle diagnosis",
+          "before": "    observed = differences(output, archive_proof)\n    result = dict(status=\"PASS_COMPLETE_FAILED_DEVICE_OBJECT_EVIDENCE_RECOVERY\",",
+          "after": "    observed = differences(output, archive_proof)\n    lifecycle_proof = lifecycle(output, archive_proof, contract)\n    result = dict(status=\"PASS_COMPLETE_FAILED_DEVICE_LIFECYCLE_EVIDENCE_RECOVERY\",",
+          "count": 1
+        },
+        {
+          "label": "report both complete observation and lifecycle scopes",
+          "before": "        all_actual_differences=observed, candidate_completion_credit=0,",
+          "after": "        all_actual_differences=observed, complete_actual_lifecycle=lifecycle_proof,\n        archived_code_executed=False, original_live_reader_reclassified=False,\n        candidate_completion_credit=0,",
+          "count": 1
+        },
+        {
+          "label": "Bind exact run_owned return augmentation to the complete saved receipt",
+          "before": "    owner = document(prefix+\"/owner.json\")\n    need(owner == collection[\"lifecycle\"][\"receipt\"],\n         \"entire retained original process receipt equals the actual collection receipt\")\n",
+          "after": "    owner_raw = raw(prefix+\"/owner.json\")\n    owner = parse_json(owner_raw)\n    receipt = collection[\"lifecycle\"][\"receipt\"]\n    added = {\"supervisor_returncode\",\"receipt_sha256\"}\n    need(type(owner) is dict and type(receipt) is dict\n         and not (set(owner) & added) and set(receipt) == set(owner) | added\n         and type(receipt[\"supervisor_returncode\"]) is int\n         and receipt[\"supervisor_returncode\"] == 0\n         and receipt[\"receipt_sha256\"] == identity(owner_raw)[\"sha256\"]\n         and all(receipt[key] == value for key,value in owner.items()),\n         \"every complete saved owner field and exactly the two original run_owned return fields\")\n    need(owner[\"status\"] == \"OWNED_PROCESS_COMPLETED\"\n         and type(owner[\"returncode\"]) is int and owner[\"returncode\"] == 0\n         and owner[\"cleanup\"][\"complete\"] is True\n         and owner[\"exit_observed_before_deadline\"] is True,\n         \"whole original completed_owner success and cleanup predicates remain required\")\n",
+          "count": 1
+        }
+      ],
+      "positions": [
+        [
+          23,
+          "\"\"\"Read the complete original DEVICE artifact and expose input-selected actual rows.\"\"\"",
+          "\"\"\"Read every failed DEVICE archive byte and every actual lifecycle callback word.\"\"\""
+        ],
+        [
+          262,
+          "import re\n",
+          "import re\nimport struct\n"
+        ],
+        [
+          12333,
+          "        selected = sorted(path for path, row in members.items() if row[\"kind\"] == \"file\"\n            and any(path.endswith(\"/\"+suffix) for suffix in contract[\"required_suffixes\"]))",
+          "        for prefix in contract[\"required_prefixes\"]:\n            normalized(prefix)\n            need(any(path.startswith(prefix+\"/\") and row[\"kind\"] == \"file\"\n                     for path,row in members.items()), \"entire actual lifecycle subtree is present\")\n        for path in contract[\"required_members\"]:\n            need(path in members and members[path][\"kind\"] == \"file\",\n                 \"every additional complete actual collection file is present: \"+path)\n        selected = sorted(path for path, row in members.items() if row[\"kind\"] == \"file\"\n            and (any(path.endswith(\"/\"+suffix) for suffix in contract[\"required_suffixes\"])\n                 or any(path.startswith(prefix+\"/\") for prefix in contract[\"required_prefixes\"])\n                 or path in contract[\"required_members\"]))"
+        ],
+        [
+          20146,
+          "\ndef main():\n",
+          "\n\ndef lifecycle(output, archive_proof, contract):\n    \"\"\"Decode original bytes only; do not load the archived Python, HIA or ELF.\"\"\"\n    members = archive_proof[\"complete_selected_members\"]\n    root = output / \"complete-members\"\n    prefix = contract[\"lifecycle_prefix\"]\n    observed = prefix+\"/observed\"\n    def raw(path):\n        need(path in members, \"complete requested historical file is retained: \"+path)\n        value = (root / path).read_bytes()\n        need(identity(value) == members[path], \"full original file identity at diagnostic use\")\n        return value\n    def document(path):\n        return parse_json(raw(path))\n    def journal(path):\n        value = raw(path)\n        need(not value or value.endswith(b\"\\n\"), \"whole original JSON journal through newline EOF\")\n        lines = value.splitlines(keepends=True)\n        need(all(line.endswith(b\"\\n\") for line in lines), \"all complete original JSON lines\")\n        return value, lines, [parse_json(line) for line in lines]\n    report = document(observed+\"/operational-report.json\")\n    need(report[\"schema\"] == \"heptatorch.public-device-object.operational-controls.v1\"\n         and report[\"status\"] == \"PASS_REAL_TWO_CONTEXT_LIFETIMES_AND_ALL_OPERATIONAL_CONTROLS\"\n         and report[\"actual_contexts\"] == 2 and report[\"actual_control_operations\"] == 39\n         and report[\"complete_partial_context_failures\"] == 6\n         and report[\"complete_constructor_controls\"] == 4,\n         \"the complete original producer finished all39 controls before the reader failed\")\n    retained = {path[len(observed)+1:]:fact for path,fact in members.items()\n                if path.startswith(observed+\"/\") and path != observed+\"/operational-report.json\"}\n    need(retained == report[\"retained_outputs\"],\n         \"every actual operational file and its entire byte identity, without an omitted or extra file\")\n    operation_raw, operation_lines, operations = journal(observed+\"/operations.jsonl\")\n    need(len(operations) == len(contract[\"operation_labels\"]) == 39\n         and [row[\"index\"] for row in operations] == list(range(39))\n         and [row[\"label\"] for row in operations] == contract[\"operation_labels\"],\n         \"all39 complete actual operation records in their original fixed order\")\n    for index,row in enumerate(operations):\n        need(set(row) == {\"index\",\"label\",\"before\",\"after\",\"outcome\"}\n             and set(row[\"before\"]) == set(row[\"after\"]) == {\"first\",\"second\"},\n             \"every original operation envelope and both complete native cursors\")\n        print(json.dumps(dict(status=\"ACTUAL_COMPLETE_LIFECYCLE_OPERATION\",\n            index=index, label=row[\"label\"], member=observed+\"/operations.jsonl\",\n            line_identity=identity(operation_lines[index]),\n            actual_raw_json=operation_lines[index].decode(\"ascii\")),\n            sort_keys=True,separators=(\",\",\":\")),flush=True)\n    collection_name = contract[\"collection_member\"]\n    collection = document(collection_name)\n    need(collection[\"schema\"] == \"heptatorch.public-device-object.actual-collection.v1\"\n         and collection[\"status\"] == \"COMPLETE_ALL43688_TWICE_AND_TWO_CONTEXT_CONTROLS\"\n         and collection[\"primary_requests\"] == 2*43688\n         and collection[\"actual_object_child_processes\"] == 3\n         and collection[\"actual_host_compile_processes\"] == 1\n         and len(collection[\"captures\"]) == 2,\n         \"all original two full public populations and the actual lifecycle child\")\n    stdout,stderr = raw(prefix+\"/stdout.raw\"),raw(prefix+\"/stderr.raw\")\n    stdout_expected = (json.dumps(dict(status=report[\"status\"],actual_contexts=2,\n        actual_control_operations=39,complete_partial_context_failures=6),\n        sort_keys=True,separators=(\",\",\":\"))+\"\\n\").encode(\"ascii\")\n    need(stdout == stdout_expected and stderr == b\"\"\n         and collection[\"lifecycle\"][\"stdout\"] == identity(stdout),\n         \"whole actual original child stdout and zero stderr, without executing it again\")\n    owner = document(prefix+\"/owner.json\")\n    need(owner == collection[\"lifecycle\"][\"receipt\"],\n         \"entire retained original process receipt equals the actual collection receipt\")\n    source = contract[\"source_members\"]\n    header = raw(source[\"header\"]).decode(\"ascii\")\n    source_hia = raw(source[\"device_hia\"]).decode(\"ascii\")\n    exported_hia = raw(source[\"object_hia\"]).decode(\"ascii\")\n    def whole_function(text,name):\n        pattern = r\"^fn \"+re.escape(name)+r\"\\([^\\n]*\\n[\\s\\S]*?^end\\n\"\n        matches = list(re.finditer(pattern,text,re.MULTILINE))\n        need(len(matches) == 1, \"one complete fixed source function: \"+name)\n        return matches[0].group(0)\n    property_source = whole_function(source_hia,\"heptatorch_device_property\")\n    valid_source = whole_function(source_hia,\"htdevice_valid_descriptor\")\n    need(property_source == whole_function(exported_hia,\"heptatorch_device_property\")\n         and valid_source == whole_function(exported_hia,\"htdevice_valid_descriptor\"),\n         \"complete original device descriptor functions are unchanged in the actual object image source\")\n    matches = re.findall(r\"\\bHTDEVICE_DESCRIPTOR\\s*=\\s*([0-9]+)\\b\",header)\n    need(len(matches) == 1, \"one exact documented public ABI descriptor status\")\n    descriptor_status = int(matches[0])\n    refused = re.search(r\"^block bad_descriptor\\(\\)\\n\"\n        r\"  (?P<word>v[0-9]+):u64 = const\\(\\) \\{\\\"value\\\":(?P<value>[0-9]+)\\}\\n\"\n        r\"  ret\\((?P=word)\\)\\n\",property_source,re.MULTILINE)\n    need(refused is not None, \"entire fixed HIA invalid-descriptor return block\")\n    source_word = int(refused[\"value\"])\n    need(source_word == descriptor_status << 32,\n         \"whole fixed header and HIA invalid-descriptor packing agree\")\n    reader_source = raw(source[\"reader\"]).decode(\"ascii\")\n    reader_matches = re.findall(r'if label == \"constructor-control-invalid-descriptor\" and a == U64:\\n'\n        r'        +need\\(b == c == 0 and value == ([0-9]+) << 32,',reader_source)\n    need(len(reader_matches) == 1, \"one complete original failing reader comparison\")\n    original_reader_word = int(reader_matches[0]) << 32\n    source_proof = dict(header=members[source[\"header\"]],\n        complete_device_source=members[source[\"device_hia\"]],\n        complete_object_source=members[source[\"object_hia\"]],\n        complete_original_reader=members[source[\"reader\"]],\n        documented_descriptor_status=descriptor_status,\n        fixed_HIA_invalid_descriptor_word_decimal=str(source_word),\n        original_reader_required_word_decimal=str(original_reader_word),\n        complete_descriptor_validation=valid_source,complete_property_function=property_source,\n        source_only_projection=True)\n    write_json(output / \"complete-fixed-descriptor-source.json\",source_proof)\n    print(json.dumps(dict(status=\"COMPLETE_FIXED_DESCRIPTOR_SOURCE_CONTRACT\",**source_proof),\n        sort_keys=True,separators=(\",\",\":\")),flush=True)\n    traces,invalid = {},[]\n    u64 = (1 << 64)-1\n    for name in (\"first\",\"second\"):\n        folder = observed+\"/\"+name+\"-native\"\n        trace_name = folder+\"/device-calls.raw\"\n        trace = raw(trace_name)\n        need(len(trace) % 56 == 0, \"every complete little-endian seven-word native callback\")\n        words = list(struct.iter_unpack(\"<7Q\",trace))\n        event_raw,event_lines,events = journal(folder+\"/state-events.jsonl\")\n        close = document(folder+\"/native-close.json\")\n        need(close[\"schema\"] == \"heptatorch.public-device-object.native-lifetime.v1\"\n             and close[\"status\"] == \"CLOSED_COMPLETE_REAL_NATIVE_DEVICE_HANDLE\"\n             and close[\"actual_native_calls\"] == len(words)\n             and close[\"actual_state_events\"] == len(events)\n             and close[\"actual_dlopen_calls\"] == close[\"actual_dlclose_calls\"] == 1\n             and close[\"actual_dlsym_export_calls\"] == 16\n             and report[\"complete_final_cursors\"][name] == [len(words),len(events)],\n             \"every complete real native lifetime count and final cursor\")\n        by_export = dict.fromkeys(contract[\"native_exports\"],0)\n        need(len(by_export) == 16, \"all sixteen exact original native symbols\")\n        cursor,event_cursor = 0,0\n        records = []\n        def consume(end,event_end,case,label):\n            nonlocal cursor,event_cursor\n            need(type(end) is int and cursor <= end <= len(words)\n                 and type(event_end) is int and event_cursor <= event_end <= len(events),\n                 \"complete monotone original operation extents\")\n            while cursor < end:\n                row = words[cursor]\n                actual_case,position,selector,a,b,c,value = row\n                need(actual_case == case and position == cursor and selector < 8,\n                     \"all original native record positions, actual case tags and selector domain\")\n                encoded = trace[56*cursor:56*(cursor+1)]\n                item = dict(status=\"ACTUAL_COMPLETE_LIFECYCLE_CALLBACK\",native=name,label=label,\n                    member=trace_name,record_index=cursor,byte_offset=56*cursor,\n                    raw_hex=encoded.hex(),u64_decimal=[str(word) for word in row],\n                    case_decimal=str(actual_case),position=position,selector=selector,\n                    argument_decimal=[str(a),str(b),str(c)],actual_word_decimal=str(value))\n                by_export[contract[\"native_exports\"][8+selector]] += 1\n                records.append(item)\n                print(json.dumps(item,sort_keys=True,separators=(\",\",\":\")),flush=True)\n                if label == \"constructor-control-invalid-descriptor\" and selector == 4 and a == u64:\n                    invalid.append(dict(native=name,record_index=cursor,member=trace_name,\n                        raw_hex=encoded.hex(),u64_decimal=[str(word) for word in row],\n                        selector=selector,argument_decimal=[str(a),str(b),str(c)],\n                        actual_word_decimal=str(value),actual_status=value >> 32,\n                        actual_payload=value & 0xffffffff,\n                        zero_unused_words=(b == c == 0),\n                        matches_complete_fixed_HIA_source=(value == source_word),\n                        matches_original_reader=(value == original_reader_word)))\n                cursor += 1\n            while event_cursor < event_end:\n                row = events[event_cursor]\n                need(set(row) == {\"index\",\"case\",\"kind\",\"fields\"}\n                     and row[\"index\"] == event_cursor and row[\"case\"] == case,\n                     \"every complete original state event and operation tag\")\n                print(json.dumps(dict(status=\"ACTUAL_COMPLETE_LIFECYCLE_STATE_EVENT\",\n                    native=name,label=label,member=folder+\"/state-events.jsonl\",\n                    line_index=event_cursor,line_identity=identity(event_lines[event_cursor]),\n                    actual_raw_json=event_lines[event_cursor].decode(\"ascii\")),\n                    sort_keys=True,separators=(\",\",\":\")),flush=True)\n                event_cursor += 1\n        initial = operations[0][\"before\"][name]\n        need(initial == [1,0], \"one whole original context admission callback before operation0\")\n        consume(*initial,u64,\"initial-context\")\n        for operation in operations:\n            need(operation[\"before\"][name] == [cursor,event_cursor],\n                 \"every exact actual operation starts at both previous cursors\")\n            consume(*operation[\"after\"][name],operation[\"index\"],operation[\"label\"])\n        need(cursor == len(words) and event_cursor == len(events)\n             and by_export == close[\"by_export\"],\n             \"complete raw and event EOF and every original per-export count\")\n        maps = {label:identity(raw(folder+\"/maps-\"+label+\".txt\"))\n                for label in (\"before\",\"loaded\",\"after\")}\n        need(close[\"complete_maps\"] == maps,\n             \"all complete original map snapshots, retained as historical evidence only\")\n        path = output / (\"complete-\"+name+\"-lifecycle-callbacks.jsonl\")\n        path.write_text(\"\".join(json.dumps(row,sort_keys=True,separators=(\",\",\":\"))+\"\\n\"\n                                for row in records),encoding=\"ascii\")\n        traces[name] = dict(complete_raw=identity(trace),actual_native_calls=len(words),\n            complete_state_events=identity(event_raw),actual_state_events=len(events),\n            complete_close=close,by_export=by_export,complete_maps=maps,\n            complete_decoded_callbacks=identity(path.read_bytes()),\n            every_raw_callback_printed=True,every_state_event_printed=True)\n    need(len(invalid) == 1, \"exactly one actual invalid-descriptor ABI callback in all39 controls\")\n    print(json.dumps(dict(status=\"ACTUAL_INVALID_DESCRIPTOR_CALLBACK_DIAGNOSIS\",\n        original_run_remains=\"failure\",complete_callback=invalid[0],\n        complete_fixed_source=source_proof),sort_keys=True,separators=(\",\",\":\")),flush=True)\n    result = dict(schema=\"heptatorch.device-lifecycle-failure-recovery.v1\",\n        status=\"OBSERVED_COMPLETE_ORIGINAL39_AND_ALL_NATIVE_CALLBACK_WORDS\",\n        complete_actual_operational_report=report,complete_operations=operations,\n        complete_operation_file=identity(operation_raw),complete_native_traces=traces,\n        actual_invalid_descriptor_callbacks=invalid,complete_original_process_receipt=owner,\n        complete_stdout=identity(stdout),complete_stderr=identity(stderr),\n        complete_fixed_source=source_proof,complete_original_collection=collection,\n        original_run_remains=\"failure\",historical_process_maps_are_not_current_runner_identity=True,\n        source_or_ELF_executed=False,original_live_reader_reclassified=False,\n        native_qualification_promoted=False,public_qualification=\"HOLD\")\n    write_json(output / \"complete-lifecycle-diagnosis.json\",result)\n    return dict(complete_actual_operations=39,complete_actual_native_traces=traces,\n        actual_invalid_descriptor_callbacks=invalid,\n        complete_diagnosis=identity((output / \"complete-lifecycle-diagnosis.json\").read_bytes()),\n        fixed_source=identity((output / \"complete-fixed-descriptor-source.json\").read_bytes()),\n        original_run_remains=\"failure\",native_qualification_promoted=False)\n\n\ndef main():\n"
+        ],
+        [
+          35252,
+          "    artifact = api_json(contract, \"/actions/artifacts/\" + str(contract[\"artifact_id\"]), token,\n                        output / \"official-original-artifact.json\")",
+          "    artifact = api_json(contract, \"/actions/artifacts/\" + str(contract[\"artifact_id\"]), token,\n                        output / \"official-original-artifact.json\")\n    jobs = api_json(contract, \"/actions/runs/\" + str(contract[\"run_id\"])+\"/jobs?per_page=100\", token,\n                    output / \"official-original-jobs.json\")\n    need(jobs[\"total_count\"] == len(jobs[\"jobs\"]) == 1\n         and jobs[\"jobs\"][0][\"id\"] == contract[\"job_id\"]\n         and jobs[\"jobs\"][0][\"conclusion\"] == \"failure\"\n         and [(step[\"number\"],step[\"name\"]) for step in jobs[\"jobs\"][0][\"steps\"]\n              if step[\"conclusion\"] == \"failure\"] == [tuple(contract[\"failed_step\"])],\n         \"the exact complete failed job and original failing step remain unchanged\")"
+        ],
+        [
+          36909,
+          "    observed = differences(output, archive_proof)\n    result = dict(status=\"PASS_COMPLETE_FAILED_DEVICE_OBJECT_EVIDENCE_RECOVERY\",",
+          "    observed = differences(output, archive_proof)\n    lifecycle_proof = lifecycle(output, archive_proof, contract)\n    result = dict(status=\"PASS_COMPLETE_FAILED_DEVICE_LIFECYCLE_EVIDENCE_RECOVERY\","
+        ],
+        [
+          37363,
+          "        all_actual_differences=observed, candidate_completion_credit=0,",
+          "        all_actual_differences=observed, complete_actual_lifecycle=lifecycle_proof,\n        archived_code_executed=False, original_live_reader_reclassified=False,\n        candidate_completion_credit=0,"
+        ],
+        [
+          24112,
+          "    owner = document(prefix+\"/owner.json\")\n    need(owner == collection[\"lifecycle\"][\"receipt\"],\n         \"entire retained original process receipt equals the actual collection receipt\")\n",
+          "    owner_raw = raw(prefix+\"/owner.json\")\n    owner = parse_json(owner_raw)\n    receipt = collection[\"lifecycle\"][\"receipt\"]\n    added = {\"supervisor_returncode\",\"receipt_sha256\"}\n    need(type(owner) is dict and type(receipt) is dict\n         and not (set(owner) & added) and set(receipt) == set(owner) | added\n         and type(receipt[\"supervisor_returncode\"]) is int\n         and receipt[\"supervisor_returncode\"] == 0\n         and receipt[\"receipt_sha256\"] == identity(owner_raw)[\"sha256\"]\n         and all(receipt[key] == value for key,value in owner.items()),\n         \"every complete saved owner field and exactly the two original run_owned return fields\")\n    need(owner[\"status\"] == \"OWNED_PROCESS_COMPLETED\"\n         and type(owner[\"returncode\"]) is int and owner[\"returncode\"] == 0\n         and owner[\"cleanup\"][\"complete\"] is True\n         and owner[\"exit_observed_before_deadline\"] is True,\n         \"whole original completed_owner success and cleanup predicates remain required\")\n"
+        ]
+      ],
+      "preserved_complete_functions": [
+        "need",
+        "identity",
+        "normalized",
+        "WholeStream.__init__",
+        "WholeStream.read",
+        "WholeStream.finish",
+        "header_matches",
+        "parse_tar",
+        "no_duplicate_keys",
+        "parse_json",
+        "write_json",
+        "NoRedirect.redirect_request",
+        "api_request",
+        "api_json",
+        "download",
+        "member_table",
+        "MultipleFiles.__init__",
+        "MultipleFiles.write",
+        "MultipleFiles.close",
+        "complete_archive.visitor",
+        "observation_rows",
+        "differences",
+        "differences.semantic_outcome"
+      ],
+      "preserved_complete_classes": [
+        "WholeStream",
+        "NoRedirect",
+        "MultipleFiles"
+      ],
+      "whole_original_source_inverse": true,
+      "complete_forward": true,
+      "complete_recorded_position_inverse": true,
+      "complete_global_inverse": true
+    },
+    "complete_workflow_inverse": {
+      "path": ".github/workflows/hia-device-object-failure-recovery.yml",
+      "original_path": ".github/workflows/hia-device-object-failure-recovery.yml",
+      "current_path": ".github/workflows/hia-device-lifecycle-failure-recovery.yml",
+      "original": {
+        "bytes": 2738,
+        "sha256": "2cfb897904c988af598808d82dcf9e7e95f2774ddb57bbf1cd2c74eae92f74a8"
+      },
+      "derived": {
+        "bytes": 2797,
+        "sha256": "59c019c1e426f1227399c97ed0dfa31cbf8805f182ec5db369d000d6a892ce43"
+      },
+      "edits": [
+        {
+          "label": "new independent lifecycle diagnostic workflow with fixed complete inputs",
+          "before": "{\n  \"name\": \"Recover complete DEVICE object failure and all argument differences\",\n  \"on\": {\n    \"push\": {\n      \"branches\": [\n        \"main\",\n        \"hia/continuation-20261215\"\n      ],\n      \"paths\": [\n        \".github/workflows/hia-device-object-failure-recovery.yml\",\n        \"tools/device_object_failure_recovery_v1/**\"\n      ]\n    },\n    \"workflow_dispatch\": {}\n  },\n  \"permissions\": {\n    \"contents\": \"read\",\n    \"actions\": \"read\"\n  },\n  \"concurrency\": {\n    \"group\": \"device-object-failure-recovery-${{ github.ref }}\",\n    \"cancel-in-progress\": false\n  },\n  \"jobs\": {\n    \"recover\": {\n      \"runs-on\": \"ubuntu-24.04\",\n      \"timeout-minutes\": 60,\n      \"steps\": [\n        {\n          \"name\": \"Checkout exact diagnostic source and complete reader inverse\",\n          \"uses\": \"actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803\",\n          \"with\": {\n            \"persist-credentials\": false,\n            \"sparse-checkout\": \"tools/device_object_failure_recovery_v1\\n.github/workflows/hia-device-object-failure-recovery.yml\",\n            \"sparse-checkout-cone-mode\": false\n          }\n        },\n        {\n          \"name\": \"Read every failed artifact byte and compare all complete actual captures\",\n          \"env\": {\n            \"GITHUB_TOKEN\": \"${{ github.token }}\"\n          },\n          \"run\": \"set -euo pipefail\\nprintf '%s  %s\\\\n' '35ef4679c49371f7682ae7a17522db22d3c3be88d784341fc5140cdee3dd16a3' 'tools/device_object_failure_recovery_v1/recover.py' | sha256sum -c -\\nprintf '%s  %s\\\\n' 'cb63f0efea88c6f82b5a543c4986da5dba230a747585f71d031115a87a6ac7a0' 'tools/device_object_failure_recovery_v1/source-contract.json' | sha256sum -c -\\nprintf '%s  %s\\\\n' 'a6fe7801efc8232fee82fa06278b4738baf2711df0a2aae2645e00e97506d5c6' 'tools/device_object_failure_recovery_v1/source-edits.json' | sha256sum -c -\\npython3 -I -S -B tools/device_object_failure_recovery_v1/recover.py --output \\\"$RUNNER_TEMP/device-object-failure/evidence\\\" --zip \\\"$RUNNER_TEMP/device-object-failure/download.zip\\\"\\n\"\n        },\n        {\n          \"name\": \"Retain complete failed capture streams and all independent diagnosis\",\n          \"id\": \"evidence\",\n          \"if\": \"always()\",\n          \"uses\": \"actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02\",\n          \"with\": {\n            \"name\": \"device-object-failure-${{ github.run_id }}-${{ github.run_attempt }}\",\n            \"path\": \"${{ runner.temp }}/device-object-failure/evidence\\ntools/device_object_failure_recovery_v1/\\n.github/workflows/hia-device-object-failure-recovery.yml\",\n            \"include-hidden-files\": true,\n            \"if-no-files-found\": \"error\",\n            \"retention-days\": 30,\n            \"compression-level\": 6\n          }\n        }\n      ]\n    }\n  }\n}\n",
+          "after": "{\n  \"name\": \"Recover complete DEVICE lifecycle failure and every actual callback\",\n  \"on\": {\n    \"push\": {\n      \"branches\": [\n        \"main\",\n        \"hia/continuation-20261215\"\n      ],\n      \"paths\": [\n        \".github/workflows/hia-device-lifecycle-failure-recovery.yml\",\n        \"tools/device_lifecycle_failure_recovery_v1/**\"\n      ]\n    },\n    \"workflow_dispatch\": {}\n  },\n  \"permissions\": {\n    \"contents\": \"read\",\n    \"actions\": \"read\"\n  },\n  \"concurrency\": {\n    \"group\": \"device-lifecycle-failure-recovery-${{ github.ref }}\",\n    \"cancel-in-progress\": false\n  },\n  \"jobs\": {\n    \"recover\": {\n      \"runs-on\": \"ubuntu-24.04\",\n      \"timeout-minutes\": 60,\n      \"steps\": [\n        {\n          \"name\": \"Checkout exact lifecycle diagnostic and complete original reader inverse\",\n          \"uses\": \"actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803\",\n          \"with\": {\n            \"persist-credentials\": false,\n            \"sparse-checkout\": \"tools/device_lifecycle_failure_recovery_v1\\n.github/workflows/hia-device-lifecycle-failure-recovery.yml\",\n            \"sparse-checkout-cone-mode\": false\n          }\n        },\n        {\n          \"name\": \"Read every original archive byte and all39 complete lifecycle controls\",\n          \"env\": {\n            \"GITHUB_TOKEN\": \"${{ github.token }}\"\n          },\n          \"run\": \"set -euo pipefail\\nprintf '%s  %s\\\\n' '8d693e1836af029608723b5d4540c57c90a0b98f01a791b5456a5c90bb0e5c4b' 'tools/device_lifecycle_failure_recovery_v1/recover.py' | sha256sum -c -\\nprintf '%s  %s\\\\n' '7a29c0fb23d9edd871569cd18323ca2130cb3972d6507669f8ca29d2733c7aef' 'tools/device_lifecycle_failure_recovery_v1/source-contract.json' | sha256sum -c -\\nprintf '%s  %s\\\\n' 'd93a68635ba8362b5c94f777aa1ef27ae9cb882b102d81df4cf789cfdc6b5117' 'tools/device_lifecycle_failure_recovery_v1/source-edits.json' | sha256sum -c -\\npython3 -I -S -B tools/device_lifecycle_failure_recovery_v1/recover.py --output \\\"$RUNNER_TEMP/device-lifecycle-failure/evidence\\\" --zip \\\"$RUNNER_TEMP/device-lifecycle-failure/download.zip\\\"\\n\"\n        },\n        {\n          \"name\": \"Retain all complete original lifecycle bytes and every actual diagnostic\",\n          \"id\": \"evidence\",\n          \"if\": \"always()\",\n          \"uses\": \"actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02\",\n          \"with\": {\n            \"name\": \"device-lifecycle-failure-${{ github.run_id }}-${{ github.run_attempt }}\",\n            \"path\": \"${{ runner.temp }}/device-lifecycle-failure/evidence\\ntools/device_lifecycle_failure_recovery_v1/\\n.github/workflows/hia-device-lifecycle-failure-recovery.yml\",\n            \"include-hidden-files\": true,\n            \"if-no-files-found\": \"error\",\n            \"retention-days\": 30,\n            \"compression-level\": 6\n          }\n        }\n      ]\n    }\n  }\n}\n",
+          "count": 1
+        },
+        {
+          "label": "Pin the exact receipt-join repair and its complete original source inverse",
+          "before": "          \"run\": \"set -euo pipefail\\nprintf '%s  %s\\\\n' '8d693e1836af029608723b5d4540c57c90a0b98f01a791b5456a5c90bb0e5c4b' 'tools/device_lifecycle_failure_recovery_v1/recover.py' | sha256sum -c -\\nprintf '%s  %s\\\\n' '7a29c0fb23d9edd871569cd18323ca2130cb3972d6507669f8ca29d2733c7aef' 'tools/device_lifecycle_failure_recovery_v1/source-contract.json' | sha256sum -c -\\nprintf '%s  %s\\\\n' 'd93a68635ba8362b5c94f777aa1ef27ae9cb882b102d81df4cf789cfdc6b5117' 'tools/device_lifecycle_failure_recovery_v1/source-edits.json' | sha256sum -c -\\npython3 -I -S -B tools/device_lifecycle_failure_recovery_v1/recover.py --output \\\"$RUNNER_TEMP/device-lifecycle-failure/evidence\\\" --zip \\\"$RUNNER_TEMP/device-lifecycle-failure/download.zip\\\"\\n\"",
+          "after": "          \"run\": \"set -euo pipefail\\nprintf '%s  %s\\\\n' 'b78a78182a3989a37039d1eed23d4dd582d2834109fb99c4bf6d4bd4138437ab' 'tools/device_lifecycle_failure_recovery_v1/recover.py' | sha256sum -c -\\nprintf '%s  %s\\\\n' '7a29c0fb23d9edd871569cd18323ca2130cb3972d6507669f8ca29d2733c7aef' 'tools/device_lifecycle_failure_recovery_v1/source-contract.json' | sha256sum -c -\\nprintf '%s  %s\\\\n' '67997e660e5221973410d745f2a15e114d2e05c0ea59c1bec1869f754289fa2c' 'tools/device_lifecycle_failure_recovery_v1/source-edits.json' | sha256sum -c -\\npython3 -I -S -B tools/device_lifecycle_failure_recovery_v1/recover.py --output \\\"$RUNNER_TEMP/device-lifecycle-failure/evidence\\\" --zip \\\"$RUNNER_TEMP/device-lifecycle-failure/download.zip\\\"\\n\"",
+          "count": 1
+        }
+      ],
+      "positions": [
+        [
+          0,
+          "{\n  \"name\": \"Recover complete DEVICE object failure and all argument differences\",\n  \"on\": {\n    \"push\": {\n      \"branches\": [\n        \"main\",\n        \"hia/continuation-20261215\"\n      ],\n      \"paths\": [\n        \".github/workflows/hia-device-object-failure-recovery.yml\",\n        \"tools/device_object_failure_recovery_v1/**\"\n      ]\n    },\n    \"workflow_dispatch\": {}\n  },\n  \"permissions\": {\n    \"contents\": \"read\",\n    \"actions\": \"read\"\n  },\n  \"concurrency\": {\n    \"group\": \"device-object-failure-recovery-${{ github.ref }}\",\n    \"cancel-in-progress\": false\n  },\n  \"jobs\": {\n    \"recover\": {\n      \"runs-on\": \"ubuntu-24.04\",\n      \"timeout-minutes\": 60,\n      \"steps\": [\n        {\n          \"name\": \"Checkout exact diagnostic source and complete reader inverse\",\n          \"uses\": \"actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803\",\n          \"with\": {\n            \"persist-credentials\": false,\n            \"sparse-checkout\": \"tools/device_object_failure_recovery_v1\\n.github/workflows/hia-device-object-failure-recovery.yml\",\n            \"sparse-checkout-cone-mode\": false\n          }\n        },\n        {\n          \"name\": \"Read every failed artifact byte and compare all complete actual captures\",\n          \"env\": {\n            \"GITHUB_TOKEN\": \"${{ github.token }}\"\n          },\n          \"run\": \"set -euo pipefail\\nprintf '%s  %s\\\\n' '35ef4679c49371f7682ae7a17522db22d3c3be88d784341fc5140cdee3dd16a3' 'tools/device_object_failure_recovery_v1/recover.py' | sha256sum -c -\\nprintf '%s  %s\\\\n' 'cb63f0efea88c6f82b5a543c4986da5dba230a747585f71d031115a87a6ac7a0' 'tools/device_object_failure_recovery_v1/source-contract.json' | sha256sum -c -\\nprintf '%s  %s\\\\n' 'a6fe7801efc8232fee82fa06278b4738baf2711df0a2aae2645e00e97506d5c6' 'tools/device_object_failure_recovery_v1/source-edits.json' | sha256sum -c -\\npython3 -I -S -B tools/device_object_failure_recovery_v1/recover.py --output \\\"$RUNNER_TEMP/device-object-failure/evidence\\\" --zip \\\"$RUNNER_TEMP/device-object-failure/download.zip\\\"\\n\"\n        },\n        {\n          \"name\": \"Retain complete failed capture streams and all independent diagnosis\",\n          \"id\": \"evidence\",\n          \"if\": \"always()\",\n          \"uses\": \"actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02\",\n          \"with\": {\n            \"name\": \"device-object-failure-${{ github.run_id }}-${{ github.run_attempt }}\",\n            \"path\": \"${{ runner.temp }}/device-object-failure/evidence\\ntools/device_object_failure_recovery_v1/\\n.github/workflows/hia-device-object-failure-recovery.yml\",\n            \"include-hidden-files\": true,\n            \"if-no-files-found\": \"error\",\n            \"retention-days\": 30,\n            \"compression-level\": 6\n          }\n        }\n      ]\n    }\n  }\n}\n",
+          "{\n  \"name\": \"Recover complete DEVICE lifecycle failure and every actual callback\",\n  \"on\": {\n    \"push\": {\n      \"branches\": [\n        \"main\",\n        \"hia/continuation-20261215\"\n      ],\n      \"paths\": [\n        \".github/workflows/hia-device-lifecycle-failure-recovery.yml\",\n        \"tools/device_lifecycle_failure_recovery_v1/**\"\n      ]\n    },\n    \"workflow_dispatch\": {}\n  },\n  \"permissions\": {\n    \"contents\": \"read\",\n    \"actions\": \"read\"\n  },\n  \"concurrency\": {\n    \"group\": \"device-lifecycle-failure-recovery-${{ github.ref }}\",\n    \"cancel-in-progress\": false\n  },\n  \"jobs\": {\n    \"recover\": {\n      \"runs-on\": \"ubuntu-24.04\",\n      \"timeout-minutes\": 60,\n      \"steps\": [\n        {\n          \"name\": \"Checkout exact lifecycle diagnostic and complete original reader inverse\",\n          \"uses\": \"actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803\",\n          \"with\": {\n            \"persist-credentials\": false,\n            \"sparse-checkout\": \"tools/device_lifecycle_failure_recovery_v1\\n.github/workflows/hia-device-lifecycle-failure-recovery.yml\",\n            \"sparse-checkout-cone-mode\": false\n          }\n        },\n        {\n          \"name\": \"Read every original archive byte and all39 complete lifecycle controls\",\n          \"env\": {\n            \"GITHUB_TOKEN\": \"${{ github.token }}\"\n          },\n          \"run\": \"set -euo pipefail\\nprintf '%s  %s\\\\n' '8d693e1836af029608723b5d4540c57c90a0b98f01a791b5456a5c90bb0e5c4b' 'tools/device_lifecycle_failure_recovery_v1/recover.py' | sha256sum -c -\\nprintf '%s  %s\\\\n' '7a29c0fb23d9edd871569cd18323ca2130cb3972d6507669f8ca29d2733c7aef' 'tools/device_lifecycle_failure_recovery_v1/source-contract.json' | sha256sum -c -\\nprintf '%s  %s\\\\n' 'd93a68635ba8362b5c94f777aa1ef27ae9cb882b102d81df4cf789cfdc6b5117' 'tools/device_lifecycle_failure_recovery_v1/source-edits.json' | sha256sum -c -\\npython3 -I -S -B tools/device_lifecycle_failure_recovery_v1/recover.py --output \\\"$RUNNER_TEMP/device-lifecycle-failure/evidence\\\" --zip \\\"$RUNNER_TEMP/device-lifecycle-failure/download.zip\\\"\\n\"\n        },\n        {\n          \"name\": \"Retain all complete original lifecycle bytes and every actual diagnostic\",\n          \"id\": \"evidence\",\n          \"if\": \"always()\",\n          \"uses\": \"actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02\",\n          \"with\": {\n            \"name\": \"device-lifecycle-failure-${{ github.run_id }}-${{ github.run_attempt }}\",\n            \"path\": \"${{ runner.temp }}/device-lifecycle-failure/evidence\\ntools/device_lifecycle_failure_recovery_v1/\\n.github/workflows/hia-device-lifecycle-failure-recovery.yml\",\n            \"include-hidden-files\": true,\n            \"if-no-files-found\": \"error\",\n            \"retention-days\": 30,\n            \"compression-level\": 6\n          }\n        }\n      ]\n    }\n  }\n}\n"
+        ],
+        [
+          1319,
+          "          \"run\": \"set -euo pipefail\\nprintf '%s  %s\\\\n' '8d693e1836af029608723b5d4540c57c90a0b98f01a791b5456a5c90bb0e5c4b' 'tools/device_lifecycle_failure_recovery_v1/recover.py' | sha256sum -c -\\nprintf '%s  %s\\\\n' '7a29c0fb23d9edd871569cd18323ca2130cb3972d6507669f8ca29d2733c7aef' 'tools/device_lifecycle_failure_recovery_v1/source-contract.json' | sha256sum -c -\\nprintf '%s  %s\\\\n' 'd93a68635ba8362b5c94f777aa1ef27ae9cb882b102d81df4cf789cfdc6b5117' 'tools/device_lifecycle_failure_recovery_v1/source-edits.json' | sha256sum -c -\\npython3 -I -S -B tools/device_lifecycle_failure_recovery_v1/recover.py --output \\\"$RUNNER_TEMP/device-lifecycle-failure/evidence\\\" --zip \\\"$RUNNER_TEMP/device-lifecycle-failure/download.zip\\\"\\n\"",
+          "          \"run\": \"set -euo pipefail\\nprintf '%s  %s\\\\n' 'b78a78182a3989a37039d1eed23d4dd582d2834109fb99c4bf6d4bd4138437ab' 'tools/device_lifecycle_failure_recovery_v1/recover.py' | sha256sum -c -\\nprintf '%s  %s\\\\n' '7a29c0fb23d9edd871569cd18323ca2130cb3972d6507669f8ca29d2733c7aef' 'tools/device_lifecycle_failure_recovery_v1/source-contract.json' | sha256sum -c -\\nprintf '%s  %s\\\\n' '67997e660e5221973410d745f2a15e114d2e05c0ea59c1bec1869f754289fa2c' 'tools/device_lifecycle_failure_recovery_v1/source-edits.json' | sha256sum -c -\\npython3 -I -S -B tools/device_lifecycle_failure_recovery_v1/recover.py --output \\\"$RUNNER_TEMP/device-lifecycle-failure/evidence\\\" --zip \\\"$RUNNER_TEMP/device-lifecycle-failure/download.zip\\\"\\n\""
+        ]
+      ],
+      "preserved_complete_functions": [],
+      "preserved_complete_classes": [],
+      "whole_original_source_inverse": true,
+      "complete_forward": true,
+      "complete_recorded_position_inverse": true,
+      "complete_global_inverse": true
+    },
+    "complete_README_inverse": {
+      "path": "tools/device_lifecycle_failure_recovery_v1/README.md",
+      "original_path": "tools/device_lifecycle_failure_recovery_v1/README.md",
+      "current_path": "tools/device_lifecycle_failure_recovery_v1/README.md",
+      "original": {
+        "bytes": 3828,
+        "sha256": "02d5b59eaedb8c0db5ebe5ebb9b65f82444731019437599a9ec5843374788f4e"
+      },
+      "derived": {
+        "bytes": 4508,
+        "sha256": "c8421c2d6bf7fc3a8027d4a068fd321a05a5c6d9d7f92853661f2a39d3c1aa18"
+      },
+      "edits": [
+        {
+          "label": "Record the actual receipt-join failure and pending callback recovery",
+          "before": "The archive has not been read by the authoring session. All actual callback conclusions remain pending the independent recovery workflow. Its completion status reports evidence recovery only.",
+          "after": "Recovery run **49973588563**, job **154037507162**, reached all 39 complete operation rows and then failed at its process-receipt join. The complete original `run_owned` source saves `owner.json` before adding exactly `supervisor_returncode` and `receipt_sha256` to the returned dictionary. The corrected diagnostic requires the complete original receipt hash, every saved field unchanged, exactly those two additional keys, successful supervisor/child exits and complete cleanup. Both original receipt forms remain retained. The original recovery run remains failed.\n\nThe authoring session has read the complete official failure log and all 98 unfiltered JSON records; it has not executed archive code or obtained the native callback words. Actual callback conclusions remain pending the corrected complete recovery. Its completion status reports evidence recovery only.",
+          "count": 1
+        }
+      ],
+      "positions": [
+        [
+          3066,
+          "The archive has not been read by the authoring session. All actual callback conclusions remain pending the independent recovery workflow. Its completion status reports evidence recovery only.",
+          "Recovery run **49973588563**, job **154037507162**, reached all 39 complete operation rows and then failed at its process-receipt join. The complete original `run_owned` source saves `owner.json` before adding exactly `supervisor_returncode` and `receipt_sha256` to the returned dictionary. The corrected diagnostic requires the complete original receipt hash, every saved field unchanged, exactly those two additional keys, successful supervisor/child exits and complete cleanup. Both original receipt forms remain retained. The original recovery run remains failed.\n\nThe authoring session has read the complete official failure log and all 98 unfiltered JSON records; it has not executed archive code or obtained the native callback words. Actual callback conclusions remain pending the corrected complete recovery. Its completion status reports evidence recovery only."
+        ]
+      ],
+      "preserved_complete_functions": [],
+      "preserved_complete_classes": [],
+      "whole_original_source_inverse": true,
+      "complete_forward": true,
+      "complete_recorded_position_inverse": true,
+      "complete_global_inverse": true
+    }
+  },
+  "validation": {
+    "all_other_complete_recovery_functions_and_classes_byte_identical": {
+      "need": {
+        "bytes": 117,
+        "sha256": "7185627dafb23051b78bfd7c2c6ab4335b34c7d339537c902ad47f8c1d507be2"
+      },
+      "identity": {
+        "bytes": 91,
+        "sha256": "cef32d23dd2dc9f52e1f0fb4fe9c703aae05b20218b9c76565f368b5763f1b28"
+      },
+      "normalized": {
+        "bytes": 347,
+        "sha256": "3cbcf0655a613f587e1a41e2f36628ebfd48b87732cab2a565833fd8dc55b335"
+      },
+      "WholeStream": {
+        "bytes": 442,
+        "sha256": "da98b5cfdd4fa32ff6c7329974ca2f63ab9c7c12947dc962ac9bd71a13d05a40"
+      },
+      "WholeStream.__init__": {
+        "bytes": 122,
+        "sha256": "02501a4a415cdbab55c6b837745741108c4afa27be7fd7bbf00dae7b63f5190f"
+      },
+      "WholeStream.read": {
+        "bytes": 157,
+        "sha256": "cfd4641c6bccbef10ee63cbaed6c9ea5c47bbc4e4db531dbd2de30ca8522d506"
+      },
+      "WholeStream.finish": {
+        "bytes": 142,
+        "sha256": "a998acda1f92d6365fe1438b508c8c3826adcfe504ee8cc9d4d18c192bcc55c1"
+      },
+      "header_matches": {
+        "bytes": 1257,
+        "sha256": "7a36a8fb2d046cfc6c146c174c7e38849b9e7c7784f267146dd4859bbe61c23e"
+      },
+      "parse_tar": {
+        "bytes": 1941,
+        "sha256": "7f4e6c77936333f191affea7ef6a828028e0cb8a8900730b160edafaf9978f58"
+      },
+      "no_duplicate_keys": {
+        "bytes": 179,
+        "sha256": "b82fb630096deb7f39592d17e3b77ca2be033efed8f0bef1116a9fa155801878"
+      },
+      "parse_json": {
+        "bytes": 194,
+        "sha256": "01f54250df4c26c885c4940a41a4426210d0d494e91076f93261f5c0c11f09eb"
+      },
+      "write_json": {
+        "bytes": 119,
+        "sha256": "4bd45680d783dde92e927bc5606536679ab39a46cd47cc5d40f16b4e0d73d3f2"
+      },
+      "NoRedirect": {
+        "bytes": 151,
+        "sha256": "93941f8b0b53e9a6eeab30a35358537bdbf50818a8dd4acb26d4c6434bab3b46"
+      },
+      "NoRedirect.redirect_request": {
+        "bytes": 97,
+        "sha256": "f58cbe8de5e038009ec0cd2028d61788bda37492ebbc26ddfad1dc824b794109"
+      },
+      "api_request": {
+        "bytes": 461,
+        "sha256": "285537359fc4e27a438ddee0191a0048c2d42a8358857d808aed17b4b9486720"
+      },
+      "api_json": {
+        "bytes": 389,
+        "sha256": "892379dea42d7f7416e645c5703801eca735aad6a35ff810d345f2a9071e40eb"
+      },
+      "download": {
+        "bytes": 1471,
+        "sha256": "df43cfce50ed1925286e57657f23fde528b1aff6878ca042ade343574bb05de8"
+      },
+      "member_table": {
+        "bytes": 2920,
+        "sha256": "7bf4970a0a8165a8d99b184235e5ae33998040298ae49912878c4a83c966d74f"
+      },
+      "MultipleFiles": {
+        "bytes": 430,
+        "sha256": "3038fa8829c83e70221ef8e4acaa56f901b9227dfe559b71ce58776e8c826aea"
+      },
+      "MultipleFiles.__init__": {
+        "bytes": 227,
+        "sha256": "411e1125df7996e2b4bba9e00380e3eea316170424d3d252fe04cedd711888ac"
+      },
+      "MultipleFiles.write": {
+        "bytes": 96,
+        "sha256": "06631a5a772f5d3212addc480a50d384e10aab53142225129e8b9fb4b752beb0"
+      },
+      "MultipleFiles.close": {
+        "bytes": 84,
+        "sha256": "72f5ee873ded088fe98697b23cc2343a6bdd34356c6810f565399eb4081b7713"
+      },
+      "complete_archive": {
+        "bytes": 3923,
+        "sha256": "f34b12bcc2eddc0bd93fafe1c179cca4632e2f31d99bdc81ead250f4954eef7c"
+      },
+      "complete_archive.visitor": {
+        "bytes": 234,
+        "sha256": "c656b75ee5b4affbdc126564a92ee44976d2d34817268978014cacfdcf4589de"
+      },
+      "observation_rows": {
+        "bytes": 615,
+        "sha256": "8aff8dbfa003f0d650f61427dffe293a69c8a7a3de7e3a3a64a87b4171dba23b"
+      },
+      "differences": {
+        "bytes": 4684,
+        "sha256": "6124cc11904fdd906ef418b8f3dd4bda69dad32ed24e4e10f309b5020ff5da9f"
+      },
+      "differences.semantic_outcome": {
+        "bytes": 379,
+        "sha256": "cfdb48d4ef63a9ef55462067b552861cdbcbdb4bc996492212aeb2d6a42359b3"
+      },
+      "main": {
+        "bytes": 3488,
+        "sha256": "f61e44aa96ecbf5cce3a3f0f5a584bf76d4092ffacbf04cd0d5c8f9be753dbad"
+      }
+    },
+    "workflow_permissions_unchanged": {
+      "contents": "read",
+      "actions": "read"
+    },
+    "workflow_job_timeout_minutes": 60,
+    "workflow_all3_steps_retained": true,
+    "new_workflow_pin_count": 3,
+    "only_two_runtime_pin_values_changed": true,
+    "archived_code_executed": false,
+    "Python_executed": false,
+    "native_executed": false,
+    "actual_native_invalid_descriptor_word": "NOT_YET_OBSERVED",
+    "corrected_complete_recovery": "PENDING_NEW_ACTUAL_RUN",
+    "original_and_recovery_failure_reclassified": false,
+    "refs_changed": false
+  }
+}
