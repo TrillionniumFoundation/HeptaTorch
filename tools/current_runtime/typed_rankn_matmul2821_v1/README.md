@@ -1,0 +1,5 @@
+# Native rank-N Half/BFloat16 matmul2821
+
+This exact successor to combined2806 admits dtype5 and dtype6 for rank-N forward matmul. Either operand can have rank5–64. Original checked broadcast shape, per-axis offset arithmetic, count/work limits, typed descriptor geometry, ownership and fresh-publication predicates are retained by complete function inverses. All input values widen using the original half_mul_to_f32, every product and running sum executes native F32 mulf/addf, and the complete contraction is narrowed once by half_mul_cast before a two-byte store. No host numerical implementation is used by the native kernel.
+
+The previous complete public matmul and publication functions remain under private aliases. All2804 other parent functions, including every F32/F64 kernel, all seven F64 helpers, low-rank typed kernels, and the full command_argument function remain unchanged. AD remains explicitly unsupported in the new high-rank path. No universal BLAS rounding equivalence or full PyTorch rewrite completion is claimed. Actual cold builds and runtime/reference outcomes are separate records.
