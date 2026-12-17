@@ -1,0 +1,9 @@
+# Original876 source admission for actual2929
+
+The independent desktop preparation job `1a2863a5961-774e-3549` completed with exit 0, complete stdout/stderr EOF, 227 stdout bytes and no stderr. It read every byte of 140 fixed source inputs, parsed all 103 Python sources, restored the entire original 158-file input tree, preserved 154 numerical/observer/reference files, proved all four profile-wrapper changes reversible, and independently read the complete actual 55-object/56-process/17-input/3-outer-process cold build before and after. Ten complete supervisor source inverses and forward reconstructions passed. No Torch or native application ran during preparation.
+
+The separately launched native task `1a2863c08b6-774e-3565` is recorded here only as launched. This preparation commit does not claim its numerical result. It runs original four-axis4, original32+24 and all eight original816 populations, totaling 876 cases, on the fixed `0d39b98bde04c78ac156ab3a6e8d3a759eb45639618261b8ce1775911187029d` ELF. The existing fixed e50d Python/0955 wheel prefix is reused; all 60 new reference cases are independently collected and the original816 references remain immutable. The original inner 900/14400-second deadlines and complete numerical, Version, physical Storage, held-gradient, Owner and release assertions are unchanged.
+
+The first source-only preparation launch `1a2863699c4-774e-351f` remains historically UNKNOWN. Its exact original identity was officially retired with a confirmed future-launch fence. The original job is never replayed. The new preparation uses a separate root; its complete source inverse records the one root replacement. The raw management receipts remain separate from numerical qualification.
+
+Original UNKNOWN native tasks 19713 and 83086 remain untouched. This work does not transfer qualification from 2912 or claim a complete PyTorch rewrite. Complete desktop archive intake into Library is tracked separately.
