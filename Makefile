@@ -19,6 +19,10 @@ RANKN_OUTPUT ?= build/rankn-current
 RANKN_COMPILER ?= $(HEPTA_CURRENT_COMPILER)
 RANKN_LINKER ?= $(HEPTA_STACK_BUILD)/native/stack-linker-session
 RANKN_SOURCE_TEST_OUTPUT ?= build/rankn-source-tests
+UNIFIED_MATH_PROFILE ?= baseline
+UNIFIED_OUTPUT ?= build/unified-$(UNIFIED_MATH_PROFILE)-r126
+UNIFIED_COMPILER ?= $(RANKN_COMPILER)
+UNIFIED_LINKER ?= $(RANKN_LINKER)
 COMPILER_SHA256 := c5a9c2b95a3061e080a21298f5b26000936ed9dac519690d845b0699a15744c6
 MODULE_COMPILER_SHA256 := e250d93bc0b2a5ff878d2188c95780abf7e7ebaf186e4531b136fa2735b2af59
 MODULE_LINKER_SHA256 := 1ba40ffe025abfcc2edd8d69f1ad689817598571138c11806af7aa60047fc7b8
@@ -52,6 +56,16 @@ rankn-source:
 test-rankn-source:
 	python3 -I -S -B tests/rankn_current/check_profiles.py \
 	  --output "$(RANKN_SOURCE_TEST_OUTPUT)"
+
+.PHONY: unified-runtime unified-source
+unified-runtime:
+	python3 -I -S -B tools/current_runtime/unified_profiles_r126_v1/build.py \
+	  --math-profile "$(UNIFIED_MATH_PROFILE)" --output "$(UNIFIED_OUTPUT)" \
+	  --compiler "$(UNIFIED_COMPILER)" --linker "$(UNIFIED_LINKER)"
+
+unified-source:
+	python3 -I -S -B tools/current_runtime/unified_profiles_r126_v1/compose.py \
+	  --math-profile "$(UNIFIED_MATH_PROFILE)" --output "$(UNIFIED_OUTPUT)"
 
 current-runtime: current-entropy-linker build/current-runtime/build.json build/current-runtime/heptatorch
 
