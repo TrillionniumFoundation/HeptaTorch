@@ -1,0 +1,21 @@
+"""Entire3131 and3143 admissions retained; final3146 seven-parent binding only."""
+import ast,json
+from pathlib import Path
+import derive
+_ROOT=Path(__file__).resolve().parents[2]
+_BASE=_ROOT/"tests/unified3131_sgd_saved_v2"
+_PRIOR=_ROOT/"tests/current_f64_clone3143_v1/binding.py"
+_prior_raw=_PRIOR.read_bytes()
+derive.need(derive.pin(_prior_raw)=={'bytes': 3083, 'sha256': 'e34458cb85e2a300b702f6779f341e31d096f5c4b63f333af0e8ba18e3896b39'},"whole frozen3143 binding")
+_nodes=[n for n in ast.parse(_prior_raw).body if isinstance(n,ast.Assign) and any(isinstance(t,ast.Name) and t.id=="_edits" for t in n.targets)]
+derive.need(len(_nodes)==1,"one entire previous derivation")
+_old_edits=json.loads(ast.literal_eval(_nodes[0].value.args[0]))
+_original_raw=(_BASE/"binding.py").read_bytes()
+derive.need(derive.pin(_original_raw)=={'bytes': 7455, 'sha256': 'd0008066df4fcec5a77017340b0b58456f2b565aa78becc2120c919838dc35a0'},"entire unchanged3131 native reader")
+_prior_effective,_old_proof=derive.apply(_original_raw,_old_edits,"complete original3131-to3143 binding")
+derive.need(derive.pin(_prior_effective.encode())=={'bytes': 7589, 'sha256': 'b793df7ab430a3d8d4b1ba872cd9bf1eb2661fd267f064ad47178f4907225c13'},"entire prior3143 effective binding")
+_edits=[('HERE=Path(__file__).resolve().parent\nROOT=HERE.parents[1]', 'SUCCESSOR_HERE=Path(__file__).resolve().parent\nROOT=SUCCESSOR_HERE.parents[1]\nHERE=ROOT/"tests/unified3131_sgd_saved_v2"', 1), ('Explicit whole3143 six-source composition', 'Explicit whole3146 seven-source composition', 1), ('SOURCE="7c14a4703005a6500274744403f32a5b0a1ce976d3c7f9c92f2324477d842e6c"', 'SOURCE="f0b408a350fcf899dcc474a2efed52e7d9ea14a8da0a68d79b59b05d2ecb7824"', 1), ('PARENT="bb9456e4961112ca321fed5d5219b247c34116b58f87bdfcf44dac93eab82b9d"', 'PARENT="7c14a4703005a6500274744403f32a5b0a1ce976d3c7f9c92f2324477d842e6c"', 1), ('tools/current_runtime/current_f64_clone_chain_v1/compose.py', 'tools/current_runtime/current_f64_zero_grad_v1/compose.py', 1), ('"parent-source","parent3125"', '"parent-source","parent3131","parent3125"', 1), ('value=json.loads(read(HERE/"source-lock.json"))', 'value=json.loads(read(SUCCESSOR_HERE/"source-lock.json"))', 1), ('heptatorch.current3143.complete-clone.source-lock.v1', 'heptatorch.current3146.complete-sgd-saved.source-lock.v1', 1), ('bytes=10291637', 'bytes=10296955', 2), ('{HERE/p for p in spec["own_sources"]}', '{SUCCESSOR_HERE/p for p in spec["own_sources"]}', 1), ('report["functions"]==3143', 'report["functions"]==3146', 1), ('functions=3143', 'functions=3146', 1), ('clone_current_whole3143_composition', 'zero_current_whole3146_composition', 1), ('composer.compose(parent_source,PARENT3125,CHAIN_PARENT,SAVED_DONOR,SEED_PARENT,BASE3112)', 'composer.compose(parent_source,PARENT3131,PARENT3125,CHAIN_PARENT,SAVED_DONOR,SEED_PARENT,BASE3112)', 1), ('ACTUAL_AGGREGATE=args.aggregate,PARENT3125=args.parent3125', 'ACTUAL_AGGREGATE=args.aggregate,PARENT3131=args.parent3131,PARENT3125=args.parent3125', 1), ('explicit-six-complete-sources', 'explicit-seven-complete-sources', 1), ('heptatorch.current3143.complete-clone.observed-paired-cold.v1', 'heptatorch.current3146.complete-sgd-saved.observed-paired-cold.v1', 1), ('first["functions"]==3143', 'first["functions"]==3146', 1), ('complete_current3143_paired_cold_admission', 'complete_current3146_paired_cold_admission', 1), ('Actual3143 full six-input composition', 'Actual3146 full seven-input composition', 1)]
+_effective,_current_proof=derive.apply(_prior_effective.encode(),_edits,"complete3143-to3146 admission only")
+derive.need(derive.pin(_effective.encode())=={'bytes': 7734, 'sha256': 'a0d0679e91a645b9cbffc38fb8f113fb7a3fc0b9c4862fc1241526312dff0025'} and _PRIOR.read_bytes()==_prior_raw and (_BASE/"binding.py").read_bytes()==_original_raw,"complete before/after byte identities")
+BINDING_DERIVATION=dict(complete_original_3131_inverse=_old_proof,complete_previous_binding=derive.pin(_prior_raw),complete_current_inverse=_current_proof,reference_producer_physical_path_unchanged=True,all_original_numeric_Owner_and_resource_predicates_unchanged=True)
+exec(compile(_effective,str(_PRIOR)+":complete3146-admission","exec",dont_inherit=True,optimize=0),globals())
