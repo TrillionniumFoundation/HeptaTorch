@@ -1,0 +1,33 @@
+hia-asm.v1 hepta.hia.program.v8 coexist60028_short63
+exports(coexist60028_short63_step)
+fn coexist60028_record(r:readbuf) -> (u64) effects(read,write,trap) external()
+fn step(s0:readbuf,o0:mutbuf,st0:buffer,e0:readbuf) -> (buffer,u32) effects(alloc,read,write,trap) external()
+fn coexist60028_short63_step(s0:readbuf,o0:mutbuf,st0:buffer,e0:readbuf) -> (buffer,u32) effects(alloc,read,write,trap) entry(start)
+block start(s0:readbuf,o0:mutbuf,st0:buffer,e0:readbuf)
+  valid0:u64 = call(s0) {"function":"coexist60028_record"}
+  yes0:u64 = const() {"value":1}
+  short0:bool = compare.eq(valid0,yes0)
+  branch short0 allocate(s0,o0,st0,e0) ordinary(s0,o0,st0,e0)
+block ordinary(s1:readbuf,o1:mutbuf,st1:buffer,e1:readbuf)
+  actual1:buffer,count1:u32 = call(s1,o1,st1,e1) {"function":"step"}
+  ret(actual1,count1)
+block allocate(s2:readbuf,o2:mutbuf,st2:buffer,e2:readbuf)
+  capacity2:usize = const() {"value":63}
+  short2:buffer,allocated2:bool = buffer.try_new(capacity2)
+  branch allocated2 invoke(s2,o2,st2,e2,short2) allocation_failed(st2,short2)
+block allocation_failed(st3:buffer,short3:buffer)
+  _ = owner.drop(short3)
+  count3:u32 = const() {"value":0}
+  ret(st3,count3)
+block invoke(s4:readbuf,o4:mutbuf,st4:buffer,e4:readbuf,short4:buffer)
+  reply4:mutbuf = borrow.mut(short4)
+  actual4:buffer,count4:u32 = call(s4,reply4,st4,e4) {"function":"step"}
+  _ = loan.end(reply4)
+  copied4:usize = int.cast(count4) {"mode":"wrap"}
+  zero4:usize = const() {"value":0}
+  source4:readbuf = borrow.read(short4)
+  _ = buffer.copy_range(o4,source4,zero4,zero4,copied4)
+  _ = loan.end(source4)
+  _ = owner.drop(short4)
+  ret(actual4,count4)
+end
