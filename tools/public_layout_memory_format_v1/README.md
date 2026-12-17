@@ -181,3 +181,32 @@ all 30 unchanged original workflow steps, the 120/180-second child budgets,
 all 7,043 reference rows, all 6,773 object requests per cold and all 270 factory
 rows with zero credit remain required. This source repair has no new runtime
 qualification until the complete workflow actually succeeds.
+
+## Bounded foreign metadata label after run 49949654916
+
+Run 49949654916, head 6a813f1079e6dcf1a8fc896de99ef95c53566da0,
+completed with an actual first capture-child exit code of 1 and no timeout.
+It failed before the 6,773-request object loop because the new capture passed
+100000 to the unchanged dtype bridge's finite public-call case-label method.
+That complete original method admits exact integers from 0 through 30185.
+The successful inherited native and reference stages remain separate evidence;
+this failed run does not qualify the layout or memory-format object route.
+
+The only capture behavior change sets the auxiliary foreign metadata label to
+7043, immediately above the complete original request indices 0 through 7042.
+The layout value channel retains its own 100000 metadata label. Every selected
+request still passes its original index to both channels. The entire original
+foreign bridge, all request recipes, the 6,773/270 partition, the reference,
+exceptions, warnings, lifetime controls, resource limits and readers are
+byte-identical. The existing pure reader still requires no foreign callbacks
+in the metadata extent; this repair does not create or forgive trace records.
+
+The source gate compiles only the complete admitted original pure case method,
+without loading its bridge module or native library. It checks all 7,043
+original request labels, the reserved 7043 label and upper valid boundary,
+plus eight invalid range/type controls including the original failing 100000.
+It also verifies the four actual capture call expressions through their ASTs.
+These source controls require the original error text and unchanged state on
+refusal. The full source ledger keeps its prior twenty-five edits and appends
+one reversible capture-label edit. Actual Python source controls and the full
+object workflow must run in Actions; source review is not runtime evidence.

@@ -128,7 +128,7 @@ def object_rows(namespace, foreign, observer, receiving_observer, cases, contrac
     dtypes = receiving_observer.environment(namespace, foreign, original)
     results = {}
     namespace._native.case(100000)
-    foreign._native.case(100000)
+    foreign._native.case(7043)
     first = trace_position(namespace, foreign)
     bindings = observer.bindings_metadata(namespace, dtypes, original,
                                           contract["source_registration_order"])

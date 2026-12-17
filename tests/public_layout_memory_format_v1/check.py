@@ -2,6 +2,7 @@
 """Full source-only admission for the independent layout/memory-format object route."""
 import argparse
 import ast
+import builtins
 import contextlib
 import hashlib
 import importlib.util
@@ -31,8 +32,8 @@ PINS = {
     "sha256": "024eff7f037e9da94cd29994658241637ed4b990d0563a192aeebea384314b9c"
   },
   "tools/public_layout_memory_format_v1/source-edits.json": {
-    "bytes": 346606,
-    "sha256": "d1fd5bfc492783ffea8318c3e0888235ab1dc50d8374d2d33a7bab1720cdb2e9"
+    "bytes": 346761,
+    "sha256": "bab64d57f5e4151459ba5f8f5861615952f4dab9c302822a9f37bf977d51346b"
   },
   "tests/public_layout_memory_format_v1/host_adapter.py": {
     "bytes": 8153,
@@ -51,8 +52,8 @@ PINS = {
     "sha256": "5b73ad5c1863fca925af593d845b1c6aced6bd70a83a8ce208457adc0c783a24"
   },
   "tests/public_layout_memory_format_v1/capture.py": {
-    "bytes": 20887,
-    "sha256": "909e63c08d4e315ddcbdd8d3c3d93b48aea3153a851dd31d6f203f21bf7fbc84"
+    "bytes": 20885,
+    "sha256": "bec03291114f81406302389f6811c007ae66b358c104a2c51970cbd9873a076f"
   },
   "tests/public_layout_memory_format_v1/rows.py": {
     "bytes": 29005,
@@ -95,8 +96,8 @@ PINS = {
     "sha256": "318e8ede80acd4f0b21f59363df354d283b464d917c4032c70bb5eb036bf74e4"
   },
   "tools/public_layout_memory_format_v1/README.md": {
-    "bytes": 10241,
-    "sha256": "b0fef2d92f96cf22a84dc3a98e62bd86427b08e5f1ff4a8c2218bd7227f3da3e"
+    "bytes": 12134,
+    "sha256": "a6e34b101dc5c86492822be5ddce7fc9037f43a19f3c88c28cfd237d8e6876fe"
   },
   "tests/public_layout_memory_format_v1/parent_readback.py": {
     "bytes": 20734,
@@ -251,6 +252,65 @@ def live_census(path, raw, module, serialization):
                 duplicate_same_line_code_keys_retained=True, all19_fields_compared=True)
 
 
+def case_labels(capture_raw, bridge_raw, request_indices):
+    need(request_indices == list(range(7043)),
+         "all7043 original reference request labels remain their complete contiguous indices")
+    capture_tree = ast.parse(capture_raw)
+    producers = [node for node in capture_tree.body
+                 if isinstance(node, ast.FunctionDef) and node.name == "object_rows"]
+    need(len(producers) == 1, "one complete actual object-row producer")
+    calls = sorted((node for node in ast.walk(producers[0])
+                    if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
+                    and node.func.attr == "case"), key=lambda node: (node.lineno, node.col_offset))
+    expected_calls = (
+        'namespace._native.case(100000)',
+        'foreign._native.case(7043)',
+        'namespace._native.case(request["index"])',
+        'foreign._native.case(request["index"])')
+    need([ast.dump(node, include_attributes=False) for node in calls] ==
+         [ast.dump(ast.parse(text, mode="eval").body, include_attributes=False)
+          for text in expected_calls],
+         "the two metadata channels and both whole original request-label paths are exact")
+    original_tree = ast.parse(bridge_raw)
+    classes = [node for node in original_tree.body
+               if isinstance(node, ast.ClassDef) and node.name == "_Native"]
+    need(len(classes) == 1, "one complete unchanged original foreign bridge class")
+    methods = [node for node in classes[0].body
+               if isinstance(node, ast.FunctionDef) and node.name == "case"]
+    need(len(methods) == 1 and not methods[0].decorator_list,
+         "the actual original case method has no wrapper or substituted implementation")
+    method = methods[0]
+    lines = bridge_raw.decode("utf-8").splitlines(keepends=True)
+    method_raw = "".join(lines[method.lineno-1:method.end_lineno]).encode("utf-8")
+    scope = {"_b": builtins, "__builtins__": builtins.__dict__}
+    executable = ast.Module(body=[method], type_ignores=[])
+    exec(compile(executable, str(ROOT / "tools/public_dtype_bridge_v1/bridge.py"),
+                 "exec", dont_inherit=True, optimize=0), scope)
+    actual_case = scope["case"]
+    target = types.SimpleNamespace(_case="unchanged-before-case")
+    accepted = request_indices + [7043, 30185]
+    for value in accepted:
+        need(actual_case(target, value) is None and target._case == value,
+             "the whole original case method accepts every original label and the reserved metadata label")
+    refused = (-1, 30186, 100000, 1 << 64, True, 0.0, "7043", None)
+    for value in refused:
+        target._case = "unchanged-before-refusal"
+        try:
+            actual_case(target, value)
+        except ValueError as error:
+            need(type(error) is ValueError and str(error) == "exact frozen public-call case index"
+                 and target._case == "unchanged-before-refusal",
+                 "the complete original invalid-type/range predicate preserves state and exact error")
+        else:
+            need(False, "the unchanged original case method must refuse every invalid label")
+    return dict(complete_original_method=identity(method_raw),
+        complete_original_bridge=identity(bridge_raw),
+        original_request_labels=len(request_indices), accepted_controls=len(accepted),
+        refused_controls=len(refused), foreign_metadata_label=7043,
+        value_metadata_label=100000, original_bridge_modified=False,
+        capture_executed=False, extension_or_native_or_Torch_executed=False)
+
+
 def workflow(get):
     original_path = ROOT / ".github/workflows/hia-layout-memory-format-value.yml"
     current_path = ROOT / ".github/workflows/hia-public-layout-memory-format.yml"
@@ -353,8 +413,8 @@ def check(upstream):
         old_path = row.get("original_path", row.get("path"))
         need(type(old_path) is str and row["current_path"] == path, "explicit whole parent/current source paths")
         inverses[path] = inverse(get(ROOT / old_path), raws[path], row)
-    need(sum(row["edits"] for row in inverses.values()) == ledger["counts"]["literal_edits"] == 25,
-         "all25 declared full-source inverse edits")
+    need(sum(row["edits"] for row in inverses.values()) == ledger["counts"]["literal_edits"] == 26,
+         "all26 declared full-source inverse edits, including the bounded foreign metadata label")
     for path, expected in ledger["additive_sources"].items():
         get(ROOT / path, expected)
     need(identity(raws["tools/public_layout_memory_format_v1/serialization.py"]) ==
@@ -412,6 +472,10 @@ def check(upstream):
     capture = loaded["capture"]
     for path, expected in capture.SOURCE_PINS.items():
         get(ROOT / path, expected)
+    case_label_proof = case_labels(raws["tests/public_layout_memory_format_v1/capture.py"],
+        get(ROOT / "tools/public_dtype_bridge_v1/bridge.py",
+            capture.SOURCE_PINS["tools/public_dtype_bridge_v1/bridge.py"]),
+        [row["index"] for row in loaded["cases"].original().requests()])
     for key in ("actual_Torch_executed", "expected_values_loaded_by_candidate",
                 "Tensor_or_factory_qualified", "public_acceptance_promoted"):
         need(key in raws["tests/public_layout_memory_format_v1/capture.py"].decode(),
@@ -433,8 +497,9 @@ def check(upstream):
         complete_live_code_census=censuses, complete_original_observer_source=observer_proof,
         complete_fresh_parent_source=fresh_parent, complete_fresh_parent_driver_inverse=fresh_driver_inverse,
         original_reference_fresh_output_guard_unchanged=True,
+        complete_case_label_controls=case_label_proof,
         complete_input_only_population=population, current_pinned_files=len(PINS),
-        current_live_Python_modules=len(censuses), literal_inverse_edits=25,
+        current_live_Python_modules=len(censuses), literal_inverse_edits=26,
         original_dtype_gates_replaced=False, HIA_or_Torch_executed=False,
         actual_C_extension_compiled_or_loaded=False, metadata_qualification_transferred=False,
         factory_candidate_credit=0, public_acceptance_promoted=False, inputs=inputs)
