@@ -1,0 +1,19 @@
+fn f64ad_step(s:mutbuf,node:u64,gradient:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,node:u64,gradient:u64)
+  pointer:u64 = call(s,node) {"function":"dptr"}
+  offset:u64 = const() {"value":40}
+  address:u64 = int.add.wrap(pointer,offset)
+  operation:u64 = call(s,address) {"function":"getw"}
+  clone_operation:u64 = const() {"value":17}
+  selected:bool = compare.eq(operation,clone_operation)
+  branch selected clone(s,pointer,gradient) previous(s,node,gradient)
+block clone(cs:mutbuf,cp:u64,cg:u64)
+  parent_offset:u64 = const() {"value":48}
+  parent_address:u64 = int.add.wrap(cp,parent_offset)
+  parent:u64 = call(cs,parent_address) {"function":"getw"}
+  result:u64 = call(cs,parent,cg) {"function":"f64ad_seed"}
+  ret(result)
+block previous(ps:mutbuf,pn:u64,pg:u64)
+  prior:u64 = call(ps,pn,pg) {"function":"f64clone_seed_previous_f64ad_step"}
+  ret(prior)
+end
