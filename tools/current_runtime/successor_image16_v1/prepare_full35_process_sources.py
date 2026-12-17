@@ -37,6 +37,20 @@ GENERATOR_TARGETS = ("tests/current_runtime_generator_fixtures.py",
                      "tests/current_runtime_generator131.py", "tests/qualify_current_runtime.py")
 TARGETS = (*LEGACY_TARGETS, *PACKET_TARGETS, *GENERATOR_TARGETS, CONSTRUCTOR)
 FIXED = {
+    "tools/current_runtime/successor_image16_v1/full35_process_family_binding.py": "7341d78f620ce31e9232b5675e265af05e1f51d54b261a6670e659b9f30877ac",
+    "tools/current_runtime/successor_image16_v1/full35_execution_custody.py": "e8fb38791bf7ffb4e8578be6ea67c953c714ed1718de95558c7865f300be6f39",
+    "tools/current_runtime/successor_image16_v1/full35_process_expectations.py": "9cbf9d51bb6bd285c47cdf46d4ffd2729972ddb301018dadddd56cfbc57604ad",
+    "tools/current_runtime/successor_image16_v1/full35_entry_classifier.py": "7fd5bcd4730cc8a920a3e80c906cf211f9592c561ad16ed986229aa0647900e7",
+    "tools/current_runtime/successor_image16_v1/full35_entry_classifier_basis.json": "cb1f451e4fbfabb5803abb638420119b4140b5d35d5afb8e0d2e53f1186b4c63",
+    "tools/current_runtime/successor_image16_v1/f64_process_family_binding.py": "1f64dae91dae43cdb8d897fa62c7973f630671af662c1593e41140a04b63f8c7",
+    "tools/current_runtime/successor_image16_v1/joint_f64_process_family_binding.py": "73aa054d7d335ab2d5cb33807f1e1ead010a6c823e4ec13c2bd68cace080d260",
+    "tools/current_runtime/successor_image16_v1/resource_process_sources.py": "4c05ab4e1dac06893772c3df2f8fec3b60e5c22b09096c8cc79969fdc1426a0e",
+    "tools/current_runtime/successor_image16_v1/full35_archived_process_identity.py": "5848d45858b16e20c61722e6c83126c77b8318dd0885862406f9821dbb87ada4",
+    "tools/current_runtime/successor_image16_v1/full35_archived_process_basis.json": "02cf458d97b8220502abc30781a0a2d8d9783b0b304067c214b28e86e3f6d167",
+    "tools/current_runtime/successor_image16_v1/full35_archived_process_sources.py": "f204aa75e17b10059438f422f34275ce376330c648098a7bc7ca461ff90415e9",
+    "tools/current_runtime/successor_image16_v1/prepare_archived_process_sources.py": "10b3aa509017374c9a09d52efdf349fb9660ce0ab48c437cb32483b5ad8235a1",
+    "tools/current_runtime/family_word_watchpoint_v5_v1/watchpoint.py": "74f283f6854f4ec54a7c73173c9ba316519cd8aac925dfbf372190048444331c",
+    "tools/current_runtime/family_word_watchpoint_v5_v1/family_observation.py": "f382cf2ef3532900280de6ede89c19f035c394975fbb311a33331d97ac2e5cf6",
     EXTRA + "prepare_f64_process_identity.py": BASE_SHA,
     EXTRA + "joint_capture_domains.py":
         "75570f31070611d4f646e9277ee04e48f9b3371976257e3b6f7369aa0b6add5a",
@@ -499,6 +513,17 @@ def verify_sources(candidate, bind):
     standard = load(candidate / EXTRA / "joint_standard_process_sources.py",
         FIXED[EXTRA + "joint_standard_process_sources.py"], "joint_existing_three_source_complete_reader", bind)
     original_standard = standard.verify_sources(candidate, bind)
+    archive = load(candidate / EXTRA / "prepare_archived_process_sources.py",
+        FIXED[EXTRA + "prepare_archived_process_sources.py"], "joint_all_five_archived_source_reader", bind)
+    archive_source = archive.verify_sources(candidate, bind)
+    need(archive_source["status"] == "PASS_FIVE_ARCHIVED_SOURCE_INVERSES_ONLY"
+         and same([archive_source["original_sources"], archive_source["source_subjects"],
+                   archive_source["archive_groups"], archive_source["expected_archive_native_processes"]],
+                  [206, 5, 8, 317]), "all five complete archived source stages and original process populations")
+    separated([candidate, Path(archive_source["policy"]["capture_root"]),
+        Path(policy["packet_capture_root"]), Path(policy["legacy_capture_root"]),
+        *[Path(row["capture_root"]) for row in policy["standard_policy"]["domains"].values()],
+        *[Path(row["transport_root"]) for row in policy["standard_policy"]["domains"].values()]])
     additional_original, additional_proof = verify_additional_launcher(
         candidate, candidate / CURRENT, CURRENT_SHA, bind)
     need(sha(additional_original) == CURRENT_SHA, "whole original additional launcher")
@@ -512,9 +537,11 @@ def verify_sources(candidate, bind):
         candidate=str(candidate), ledger_sha256=sha(ledger_raw), policy_sha256=sha(policy_raw),
         complete_source_ledger=reproduced, all_original206=historical,
         all_original_three_standard_sources=original_standard,
+        all_original_five_archived_sources=archive_source,
         additional_launcher_source_proof=additional_proof,
         registered_original_sources=206, explicit_additional_source_subjects=1,
-        all35_execution_ready=False, remaining_archive_launcher_consumers_required=True,
+        all35_execution_ready=False, remaining_archive_launcher_consumers_required=False,
+        all_launcher_source_consumers_bound_before_same_source33=True,
         numerical_qualification_transferred=False, native_executed=False, Torch_executed=False)
 
 
@@ -538,11 +565,17 @@ def prepare(candidate, output, *, expected_config_sha256, packet_capture, legacy
     standard = load(candidate / EXTRA / "joint_standard_process_sources.py",
         FIXED[EXTRA + "joint_standard_process_sources.py"], "joint_predecessor_complete_standard_reader", bind)
     standard_proof = standard.verify_sources(candidate, bind)
+    archive = load(candidate / EXTRA / "prepare_archived_process_sources.py",
+        FIXED[EXTRA + "prepare_archived_process_sources.py"], "joint_predecessor_all_five_archived_reader", bind)
+    archive_before = archive.verify_sources(candidate, bind)
+    need(archive_before["status"] == "PASS_FIVE_ARCHIVED_SOURCE_INVERSES_ONLY",
+         "the prior five complete archived source stages actually execute their full reader")
+    archive_capture = canonical_future(archive_before["policy"]["capture_root"])
     policy = make_policy(candidate, standard_proof["policy"], packet_capture, legacy_capture)
-    separated([output, candidate, policy["packet_capture_root"], policy["legacy_capture_root"],
+    separated([output, candidate, archive_capture, policy["packet_capture_root"], policy["legacy_capture_root"],
         *[row["capture_root"] for row in policy["standard_policy"]["domains"].values()],
         *[row["transport_root"] for row in policy["standard_policy"]["domains"].values()]])
-    for path in [policy["packet_capture_root"], policy["legacy_capture_root"],
+    for path in [archive_capture, policy["packet_capture_root"], policy["legacy_capture_root"],
                  *[row["capture_root"] for row in policy["standard_policy"]["domains"].values()],
                  *[row["transport_root"] for row in policy["standard_policy"]["domains"].values()]]:
         need(not Path(path).exists(), "no new native, F64 or capture population already exists")
@@ -552,6 +585,7 @@ def prepare(candidate, output, *, expected_config_sha256, packet_capture, legacy
         need(not (candidate / relative).exists(), "no previous eight-subject preparation output")
     output.mkdir(parents=True)
     base.save(output / "candidate-before.json", encoded(before))
+    base.save(output / "complete-archived-source-before.json", encoded(archive_before))
     producer_root = HERE.parents[2]
     producer_rows, helper_pins, added = {}, {}, []
     status = dict(status="FAIL_EIGHT_SUBJECT_SOURCE_PREPARATION", native_executed=False,
@@ -598,6 +632,8 @@ def prepare(candidate, output, *, expected_config_sha256, packet_capture, legacy
         need(same(after, expected), "every candidate byte, mode and full population accounted for")
         actual = load(candidate / SELF, helper_pins[SELF], "actual_joint_source_reconstruction", bind)
         readback = actual.verify_sources(candidate, bind)
+        need(same(archive_before["policy"], readback["all_original_five_archived_sources"]["policy"]),
+             "the prior complete archive policy and all capture roots remain unchanged")
         base.save(output / "candidate-after.json", encoded(after))
         base.save(output / "complete-source-readback.json", encoded(readback))
         for relative, row in producer_rows.items():
@@ -610,7 +646,8 @@ def prepare(candidate, output, *, expected_config_sha256, packet_capture, legacy
             ledger_sha256=sha(encoded(ledger)), policy=policy, producers=producer_rows,
             complete_readback=readback, all_candidate_bytes_modes_reread=True,
             old_source_gate_transferred=False, original_registered_sources=206,
-            explicit_additional_source_subjects=1, remaining_archive_launcher_consumers_required=True,
+            explicit_additional_source_subjects=1, remaining_archive_launcher_consumers_required=False,
+            all_final_consumer_sources_fixed_before_shared_source33=True,
             new_same_source33_F64_original35_gate_required=True)
         return status
     except BaseException:
