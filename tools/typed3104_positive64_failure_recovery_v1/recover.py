@@ -268,7 +268,15 @@ def selected_paths(members, contract):
         need(any(members[path]["kind"] == "file" for path in selected),
              "requested original directory contains its complete files: " + prefix)
         wanted.update(selected)
-    need(wanted <= set(members), "every explicitly required original path exists")
+    allowed_absent = contract["potentially_absent_after_native_process_termination"]
+    need(allowed_absent == [contract["native_report"]]
+         and contract["native_report"] in contract["required_files"]
+         and contract["native_report"] not in contract["source_pins"],
+         "only the native process's own terminal report can be absent from this failed-run diagnostic")
+    missing = sorted(wanted - set(members))
+    need(set(missing) <= set(allowed_absent),
+         "every fixed source and other explicitly required original path exists; missing=" +
+         json.dumps(missing, separators=(",", ":")))
     return [path for path in members if path in wanted]
 
 
@@ -333,16 +341,26 @@ def complete_archive(zip_path, contract, output):
         manifest_raw, sums = archive.read("manifest.json"), archive.read("SHA256SUMS")
         manifest = parse_json(manifest_raw)
         members = member_table(manifest, contract)
-        selected = selected_paths(members, contract)
         need(sums == (contract["tar_sha256"] + "  native-evidence.tar\n"
                       + hashlib.sha256(manifest_raw).hexdigest() + "  manifest.json\n").encode("ascii"),
              "both original exact checksum lines")
+        presence = [dict(path=path, present_in_complete_original_manifest=path in members,
+            original_member=members.get(path),
+            potentially_absent_after_native_process_termination=
+                path in contract["potentially_absent_after_native_process_termination"])
+            for path in contract["required_files"]]
+        (output / "original-manifest.json").write_bytes(manifest_raw)
+        (output / "original-SHA256SUMS").write_bytes(sums)
+        write_json(output / "expected-original-file-presence.json", presence)
+        print(json.dumps(dict(status="ACTUAL_EXPECTED_ORIGINAL_FILE_MANIFEST_PRESENCE",
+            qualification="manifest-observation-before-whole-TAR-readback",
+            original_manifest=identity(manifest_raw), expected_files=presence),
+            sort_keys=True, separators=(",", ":")), flush=True)
+        selected = selected_paths(members, contract)
         native_readback = complete_native_member_readback(contract, output, members, manifest_raw, sums,
                                                          archive.read("native-member-readback.json"))
         need(archive.getinfo("native-evidence.tar").file_size == manifest["archive"]["size"],
              "ZIP records the entire original TAR extent")
-        (output / "original-manifest.json").write_bytes(manifest_raw)
-        (output / "original-SHA256SUMS").write_bytes(sums)
         destinations = {}
         for path in selected:
             row = members[path]
@@ -374,6 +392,9 @@ def complete_archive(zip_path, contract, output):
     proof = dict(archive=whole, members=len(members), selected_members=len(selected),
         selected_regular_files=len(destinations), complete_prefixes=contract["complete_prefixes"],
         fixed_source_pins=len(contract["source_pins"]), native_member_readback=native_readback,
+        expected_original_file_presence=presence,
+        missing_expected_original_files=[row["path"] for row in presence
+                                         if not row["present_in_complete_original_manifest"]],
         all_regular_members_read_through_eof=True, all_links_checked_without_following=True,
         zip_crc_and_whole_tar_through_eof=True, manifest=identity(manifest_raw), checksums=identity(sums))
     return proof, members, selected
@@ -688,13 +709,24 @@ def observed_failure(contract, output, members, selected):
             original_member=contract["runtime_member"], source_identity=identity(source),
             byte_offset=found[0].start(), complete_function=identity(raw), source=raw.decode(),
             source_executed=False))
-    native_raw = original_file(output, contract["native_report"]).read_bytes()
-    try:
-        native = parse_json(native_raw)
-    except (ValueError, UnicodeError) as error:
-        native = dict(original_complete_report_parse_error=type(error).__name__, message=str(error))
+    native_member = contract["native_report"]
+    if native_member in members:
+        need(members[native_member]["kind"] == "file" and native_member in selected,
+             "the complete actual native report is selected whenever the original manifest contains it")
+        native_raw = original_file(output, native_member).read_bytes()
+        native_identity = identity(native_raw)
+        try:
+            native = parse_json(native_raw)
+        except (ValueError, UnicodeError) as error:
+            native = dict(original_complete_report_parse_error=type(error).__name__, message=str(error))
+    else:
+        need(contract["potentially_absent_after_native_process_termination"] == [native_member]
+             and native_member not in selected,
+             "absence is an actual whole-manifest fact, never a synthesized failed-process report")
+        native_identity, native = None, None
     proof = dict(actual_selected_session_roots=sessions, complete_captured_payloads=captured,
-        complete_native_report=identity(native_raw), actual_native_report=native,
+        complete_native_report=native_identity, actual_native_report=native,
+        native_report_present_in_complete_original_manifest=native_member in members,
         last_actual_saved_owner_proofs=owner_proofs, complete_source_function_count=len(contract["projected_HIA_functions"]),
         specific_native_failure_predicted=False, saved_statuses_or_values_rewritten=False,
         native_or_Torch_executed=False, original_failure_reclassified=False,
@@ -784,7 +816,20 @@ def main():
     for name in ("original-native-member-readback.json", "original-ZIP-central-directory.json"):
         records.extend(text_chunks("ZIP/" + name, (output / name).read_bytes(),
                                    "complete-original-ZIP-metadata-never-executed"))
+    records.extend(text_chunks("derived/expected-original-file-presence.json",
+        (output / "expected-original-file-presence.json").read_bytes(),
+        "complete-original-manifest-presence-after-whole-TAR-verification"))
     for member in contract["complete_logged_sources"] + contract["complete_logged_reports"]:
+        if member not in members:
+            need(member == contract["native_report"]
+                 and contract["potentially_absent_after_native_process_termination"] == [member],
+                 "only the exact missing terminal native report has no original payload to emit")
+            records.append(dict(status="ACTUAL_ORIGINAL_NATIVE_REPORT_ABSENT",
+                original_member=member, complete_original_manifest=archive_proof["manifest"],
+                complete_original_TAR=archive_proof["archive"],
+                synthesized_report=False, failed_poststate_inferred=False,
+                original_failure_reclassified=False))
+            continue
         raw = original_file(output, member).read_bytes()
         records.extend(text_chunks(member, raw, "original-source-or-report-never-executed"))
     observed, observed_records = observed_failure(contract, output, members, selected)
