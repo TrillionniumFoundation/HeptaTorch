@@ -39,12 +39,36 @@ replayed; the new attempt records unchanged earlier scope and any byte-identical
 source reuse. Original MCP response text is retained without a large-integer
 parse/serialization roundtrip.
 
+## Actual complete cold build
+
+Fresh desktop job `1a28396e952-774e-18f3` completed with exit 0, 257 stdout
+bytes, empty stderr, both EOFs and durable complete logs. All 53 application units
+were freshly compiled; all 54 compiler/linker processes started and exited 0 with
+both EOFs and empty stderr. No object was reused, and all 61 complete build inputs
+remained unchanged.
+
+The actual ELF is 10,559,488 bytes with SHA256
+`4734f39acb2d07bdc1b1bfc268a26b3f3686a95fcd1b3d41d40c21bd9a7911a2`.
+The original 81,339-byte inner build report has SHA256
+`fe0ac6a7a49cc7e4237b9c77055821b9c026cc6f1284baa26898afbbfb5773b7`;
+the original 11,761-byte outer report has SHA256
+`763db6b7d92898f9af16246789d5c05975a807d2303b12a81f8e0cdd2458b821`.
+Both complete original reports are committed here. The maximum measured stack
+path is 309,168 bytes; the required budget is 313,264 including the unchanged
+4,096-byte reserve.
+
+Output is `/tmp/HeptaTorch-inplace-logical-float-grad2788-native-v2`.
+The first cold request `1a283935fca-774e-18bc` was launch-unknown and officially
+future-fenced before this separate attempt. Historical execution remains unknown;
+its original request and output scope were not reused. The raw operator responses
+are retained without numeric roundtrips. The outer report's 132.94-second interval
+excludes the earlier composition stage and is not an end-to-end duration.
+
 ## Remaining execution requirements
 
-The source result establishes this forward implementation and preservation of
-the original routing predicates. It grants no native or backward qualification.
-A new complete cold build, full original build admission, actual floating native
-observations, graph construction, saved-Version refusal, constant-derivative
-backward, and all Owner/rollback/reclamation checks are still required. The
-separate 48-recipe actual Torch capture supplies reference behavior; a pure model
-cannot replace execution of this candidate. Full PyTorch completion remains open.
+The completed source and cold-build results grant no backward qualification.
+Full original build admission, actual floating native observations, graph
+construction, saved-Version refusal, constant-derivative backward, and all
+Owner/rollback/reclamation checks remain required. The separate 48-recipe actual
+Torch capture supplies reference behavior; a pure model cannot replace execution
+of this candidate. Full PyTorch completion remains open.
