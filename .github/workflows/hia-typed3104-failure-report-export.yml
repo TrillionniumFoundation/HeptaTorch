@@ -1,0 +1,120 @@
+name: "Read every recovery archive byte and export the whole typed3104 diagnostic report"
+on:
+  push:
+    branches:
+      - "main"
+      - "hia/continuation-20261215"
+    paths:
+      - "tools/typed3104_failure_report_export_v1/**"
+      - ".github/workflows/hia-typed3104-failure-report-export.yml"
+  workflow_dispatch: {}
+permissions:
+  contents: "read"
+  actions: "read"
+jobs:
+  readback:
+    runs-on: "ubuntu-24.04"
+    timeout-minutes: 90
+    steps:
+      -
+        name: "Check out the exact original archive helpers and the new whole-report reader"
+        uses: "actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803"
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+          filter: "blob:none"
+          sparse-checkout: |
+            tools/typed3104_failure_report_export_v1/
+            tools/typed3104_complete2487_failure_recovery_v1/recover.py
+            .github/workflows/hia-typed3104-failure-report-export.yml
+          sparse-checkout-cone-mode: false
+      -
+        name: "Check every complete reader source and compile its Python syntax"
+        run: |
+          set -euo pipefail
+          python3.12 -I -S -B - <<'PY'
+          import ast,hashlib,json
+          from pathlib import Path
+          pins = {
+            "tools/typed3104_failure_report_export_v1/export.py": {
+              "bytes": 12567,
+              "sha256": "200cdd71a807ef43c9058456e5ce72ec19fdb40080a5e0ed4ca3f319924d200b"
+            },
+            "tools/typed3104_failure_report_export_v1/source-contract.json": {
+              "bytes": 2154,
+              "sha256": "7ae42f9bf26eca01a76f859c7e8810ca4b3566719b11401ffdf945091d570973"
+            },
+            "tools/typed3104_failure_report_export_v1/helper-edits.json": {
+              "bytes": 6885,
+              "sha256": "b80c1f24cec4836e659850f63b3a30f88503ff7d6186542facc11a91a3b7bb20"
+            },
+            "tools/typed3104_failure_report_export_v1/README.md": {
+              "bytes": 1552,
+              "sha256": "75b730a4e583ac56b726a9ff0dc724342de7fa3fd07912dee2a58390d990f0c3"
+            },
+            "tools/typed3104_complete2487_failure_recovery_v1/recover.py": {
+              "bytes": 66407,
+              "sha256": "452872a27cf647447bda3a0b29a4ed98256bdc48dc370600ce27f7c00909be51"
+            }
+          }
+          for name, expected in pins.items():
+              raw = Path(name).read_bytes()
+              assert {"bytes":len(raw),"sha256":hashlib.sha256(raw).hexdigest()} == expected, name
+              if name.endswith(".py"):
+                  ast.parse(raw, filename=name)
+                  compile(raw, name, "exec", dont_inherit=True, optimize=0)
+          print(json.dumps({"status":"PASS_COMPLETE_REPORT_EXPORT_SOURCE_PINS","files":len(pins)},sort_keys=True))
+          PY
+      -
+        name: "Authenticate every recovery ZIP and TAR byte and export the whole original diagnostic report"
+        env:
+          GITHUB_TOKEN: "${{ github.token }}"
+        run: |
+          set -euo pipefail
+          python3.12 -I -S -B tools/typed3104_failure_report_export_v1/export.py --output "$RUNNER_TEMP/typed3104-whole-recovery-report/evidence" --zip "$RUNNER_TEMP/typed3104-whole-recovery-report/download.zip"
+      -
+        name: "Upload all whole selected reports and complete archive readback receipts"
+        id: "evidence"
+        if: "always()"
+        continue-on-error: true
+        uses: "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02"
+        with:
+          name: "typed3104-whole-recovery-report-${{ github.run_id }}-${{ github.run_attempt }}"
+          path: "${{ runner.temp }}/typed3104-whole-recovery-report/evidence"
+          include-hidden-files: true
+          if-no-files-found: "error"
+          compression-level: 6
+          retention-days: 30
+      -
+        name: "Retry the complete report artifact once"
+        id: "retry"
+        if: "always() && steps.evidence.outcome == 'failure'"
+        continue-on-error: true
+        uses: "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02"
+        with:
+          name: "typed3104-whole-recovery-report-${{ github.run_id }}-${{ github.run_attempt }}-retry"
+          path: "${{ runner.temp }}/typed3104-whole-recovery-report/evidence"
+          include-hidden-files: true
+          if-no-files-found: "error"
+          compression-level: 6
+          retention-days: 30
+      -
+        name: "Require complete finalized report artifact identity"
+        if: "always()"
+        env:
+          FIRST_OUTCOME: "${{ steps.evidence.outcome }}"
+          FIRST_ID: "${{ steps.evidence.outputs.artifact-id }}"
+          FIRST_DIGEST: "${{ steps.evidence.outputs.artifact-digest }}"
+          RETRY_OUTCOME: "${{ steps.retry.outcome }}"
+          RETRY_ID: "${{ steps.retry.outputs.artifact-id }}"
+          RETRY_DIGEST: "${{ steps.retry.outputs.artifact-digest }}"
+        run: |
+          set -euo pipefail
+          python3.12 -I -S -B - <<'PY'
+          import json,os,re
+          chosen = "FIRST" if os.environ["FIRST_OUTCOME"] == "success" else "RETRY"
+          assert os.environ[chosen+"_OUTCOME"] == "success", "no finalized complete report artifact"
+          artifact_id,digest = [os.environ[chosen+suffix] for suffix in ("_ID","_DIGEST")]
+          assert artifact_id.isdecimal() and re.fullmatch("[0-9a-f]{64}",digest)
+          print(json.dumps({"status":"WHOLE_RECOVERY_REPORT_UPLOAD_FINALIZED","artifact_id":int(artifact_id),"sha256":digest,"original_failure_reclassified":False},sort_keys=True))
+          PY
