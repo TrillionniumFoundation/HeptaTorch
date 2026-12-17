@@ -725,7 +725,7 @@ def prepared_official(args,contract,helper,token,output):
     artifact = helper.api_json(contract,"/actions/artifacts/"+str(args.prepared_artifact),token,output/"prepared-artifact.json")
     need(run["id"] == run_id and run["run_attempt"] == attempt
          and run["head_sha"] == os.environ["GITHUB_SHA"]
-         and run["path"] == contract["prepared_workflow"] and run["status"] == "in_progress",
+         and run["path"] == contract["prepared_workflow"] and run["status"] in ("queued","in_progress"),
          "the current immutable complete payload receiver run")
     need(jobs["total_count"] == len(jobs["jobs"]) and len(jobs["jobs"]) <= 65,
          "entire prepare plus unchanged at-most-64 part-job population")
