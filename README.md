@@ -1,5 +1,24 @@
 # HeptaTorch
 
+## Reproducible current training build (2026-12-17)
+
+The complete 2,774-function HIA training source is now available through
+`make rankn-runtime RANKN_PROFILE=clone_view2774`, with the pinned compiler and
+Image16 linker. Its 60 readable source parts reconstruct the exact original
+source, recover the complete parent and rerun the original composition checks.
+A new build through this unified entry point compiled all 53 units; all 166
+products, including the executable, match the previously tested image byte for
+byte and mode for mode. Changed source, changed profile, wrong-tool and
+existing-output controls passed.
+
+The [complete source profile](tools/current_runtime/clone_view2774_v1/README.md)
+gives the build command and exact identities. The
+[original runtime records](reports/typed_clone_view_r47/README.md) retain the
+100 passing clone/view-chain cases and 28 passing mixed-layout cases on this
+image. The unified build result is a separate build qualification. The existing
+23 profiles and their default retain their original identities; complete PyTorch
+contract acceptance remains HOLD.
+
 ## Combined native triangular writes and true views (2026-12-15)
 
 The **2350-function HIA candidate** now cold-builds twice from the exact retained

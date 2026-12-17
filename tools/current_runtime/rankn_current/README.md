@@ -16,6 +16,14 @@ python3.12 -I -S -B tools/current_runtime/rankn_current/build.py --list-profiles
 
 ## Build
 
+The current training candidate is available as `--profile clone_view2774`.
+Its complete readable HIA snapshot is included in the checkout, and its original
+composition and parent inverse are rerun before compilation. It uses the pinned
+Image16 linker, SHA-256
+`63ccc847f9e0ae61f2642922d8023e3e75d71ae5a37d66d7a994ee009947fc68`.
+See [the complete source profile](../clone_view2774_v1/README.md) for the build
+command, source and executable identities, and actual finite runtime scope.
+
 Run from the repository root with CPython 3.12, assertions enabled, the two fixed
 native tools, and an output directory that does not yet exist:
 
@@ -95,6 +103,7 @@ The latest composed candidates are available through the same entry point:
 
 | Profile | Complete HIA functions | Fresh objects | Included additions |
 | --- | ---: | ---: | --- |
+| `clone_view2774` | 2,774 | 53 | Complete current training source, retained typed clone/view chains, mixed dense layouts, and ordered graph collection; requires the Image16 linker |
 | `shape_views1498` | 1,498 | 28 | rank-N permutation/index views and singleton-axis views through opcode 161 |
 | `indexing1511` | 1,511 | 29 | shape views, gather (162) and typed fill (163) in one image |
 | `f32_binary1525` | 1,525 | 29 | the indexing1511 image plus F32 broadcast add/sub/mul (164) |
@@ -212,3 +221,4 @@ Build success is `PASS_NATIVE_BUILD_ONLY`. The command does not execute the
 resulting runtime, produce a PyTorch reference or transfer predecessor runtime
 qualification. The existing numerical, protocol, ownership, resource and full
 upstream acceptance gates remain separate.
+

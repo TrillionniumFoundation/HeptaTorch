@@ -197,9 +197,54 @@ def refuse_route_mutations(source, opcodes):
     return list(mutations)
 
 
+def snapshot_source_gate(output, name, profile, destination, source):
+    """Check the new whole-source path without changing older dispatch gates."""
+    admission = json.loads((destination / 'composed/source-admission.json').read_bytes())
+    need(profile['source_gate'] == 'complete_hia_snapshot_and_original_composer'
+         and admission['snapshot_source_rejoined_exactly'] is True
+         and admission['original_composer_reexecuted'] is True
+         and admission['complete_parent_inverse'] is True
+         and admission['whole_native_callgraph_acyclic'] is True
+         and admission['all_new_direct_call_arities_verified'] is True,
+         'complete frozen source and original composition admission')
+    matches = list(FUNCTION.finditer(source))
+    need(len(matches) == profile['functions'] and len({m[1] for m in matches}) == len(matches),
+         'entire unique native function population')
+    altered_root = output / (name + '-altered-source-root')
+    relatives = set(profile['source_pins']) | {profile['composer'], profile['profile_file']}
+    for filename in admission['inputs']:
+        relatives.add(Path(filename).relative_to(ROOT).as_posix())
+    for relative in sorted(relatives):
+        target = altered_root / relative
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(ROOT / relative, target)
+    snapshot = altered_root / profile['snapshot_directory']
+    index = json.loads((snapshot / 'source-index.json').read_bytes())
+    candidates = [snapshot / row['path'] for row in index['parts']
+                  if b'fn command(' in (snapshot / row['path']).read_bytes()]
+    need(len(candidates) == 1, 'one complete dispatch source part')
+    target = candidates[0]
+    before = target.read_bytes()
+    command = next(m[0] for m in FUNCTION.finditer(before) if m[1] == b'command')
+    changed = command.replace(b'compare.eq(', b'compare.ne(', 1)
+    need(changed != command and before.count(command) == 1, 'effective native dispatch mutation')
+    target.write_bytes(before.replace(command, changed, 1))
+    rejected_output = output / (name + '-altered-source-output')
+    refusal = call(output, name + '-altered-source-refused', [
+        '--profile', name, '--check-only', '--repo-root', altered_root,
+        '--output', rejected_output], 1)
+    need(b'complete source mismatch:' in refusal.stderr
+         and not (rejected_output / 'composed').exists()
+         and not (rejected_output / 'native').exists(),
+         'changed native dispatch must fail before composition or compilation')
+    return {'source_gate': profile['source_gate'], 'complete_parent_inverse': True,
+            'original_composer_reexecuted': True, 'native_dispatch_mutation_refused': True}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--profile", help="Check one explicit profile; omit to check every registered profile.")
     args = parser.parse_args()
     need(not sys.flags.optimize, "assertions must be enabled")
     output = args.output.resolve()
@@ -210,8 +255,11 @@ def main():
          "profile discovery must not run a native image")
     profiles = registry["profiles"]
     need(registry["default_profile"] in profiles, "default profile is not registered")
+    need(args.profile is None or args.profile in profiles, "selected profile is not registered")
+    selected = profiles if args.profile is None else {args.profile: profiles[args.profile]}
+    control_profile = registry["default_profile"] if args.profile is None else args.profile
     results = {}
-    for name, profile in sorted(profiles.items()):
+    for name, profile in sorted(selected.items()):
         print("source-profile: " + name, flush=True)
         destination = output / name
         process = call(output, name, ["--profile", name, "--check-only", "--output", destination], 0)
@@ -229,10 +277,14 @@ def main():
              "complete registered function and partition population")
         need(report["objects_reused"] is False and report["all_inputs_unchanged"] is True,
              "source check must cover fresh unchanged inputs")
-        opcodes = profile.get("rankn_opcodes", list(range(147, profile["last_rankn_opcode"] + 1)))
         results[name] = {"source_sha256": digest(source), "functions": report["functions"],
-                         "units": report["units_planned"],
-                         "routes": dispatch_chain(source, opcodes)}
+                         "units": report["units_planned"]}
+        snapshot = profile.get("source_gate") == "complete_hia_snapshot_and_original_composer"
+        if snapshot:
+            results[name].update(snapshot_source_gate(output, name, profile, destination, source))
+        else:
+            opcodes = profile.get("rankn_opcodes", list(range(147, profile["last_rankn_opcode"] + 1)))
+            results[name]["routes"] = dispatch_chain(source, opcodes)
         if "profile_file" in profile:
             frozen_raw = (ROOT / profile["profile_file"]).read_bytes()
             frozen = json.loads(frozen_raw)
@@ -246,7 +298,8 @@ def main():
                 need(type(admission.get(field)) is type(expected) and admission[field] == expected,
                      "full parent admission retained: " + name + ":" + field)
             results[name]["manifest_sha256"] = digest(manifest_raw)
-            results[name]["route_controls"] = refuse_route_mutations(source, opcodes)
+            if not snapshot:
+                results[name]["route_controls"] = refuse_route_mutations(source, opcodes)
 
             altered_root = output / (name + "-altered-profile-root")
             portable = "tools/current_runtime/integrated_is_set_to1317_v1/"
@@ -273,7 +326,7 @@ def main():
     sentinel = existing / "sentinel"
     sentinel.write_bytes(b"existing build output must remain unchanged\n")
     sentinel_before = sentinel.read_bytes()
-    call(output, "existing-output-refused", ["--check-only", "--output", existing], 1)
+    call(output, "existing-output-refused", ["--profile", control_profile, "--check-only", "--output", existing], 1)
     need(sentinel.read_bytes() == sentinel_before and sorted(p.name for p in existing.iterdir()) == ["sentinel"],
          "refused existing output was modified")
 
@@ -287,11 +340,13 @@ def main():
     bad_compiler.write_text("#!/bin/sh\nprintf unexpected > " + shlex.quote(str(marker)) + "\n")
     bad_compiler.chmod(0o755)
     rejected = output / "wrong-tool-output"
-    call(output, "wrong-tool-refused", ["--compiler", bad_compiler, "--linker", bad_compiler,
+    call(output, "wrong-tool-refused", ["--profile", control_profile, "--compiler", bad_compiler, "--linker", bad_compiler,
                                        "--output", rejected], 1)
     need(not marker.exists() and not rejected.exists(), "unrecognized native tool was invoked or created output")
     result = {"schema": "heptatorch.rankn-profile-source-tests.v1", "status": "PASS_SOURCE_PROFILES_ONLY",
               "default_profile": registry["default_profile"], "profiles": results,
+              "selection": "all" if args.profile is None else args.profile,
+              "registered_profiles": len(profiles), "profiles_checked": len(results),
               "negative_controls": ["existing-output", "unknown-profile", "wrong-native-tool"],
               "native_executed": False, "runtime_qualified": False, "full_pytorch_rewrite_complete": False}
     save(output / "report.json", result)
@@ -300,3 +355,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+
