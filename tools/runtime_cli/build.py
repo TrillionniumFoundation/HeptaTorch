@@ -68,12 +68,12 @@ class Profile:
             "native_sha256": self.native_sha256,
             "native_identity_recorded": self.native_sha256 is not None,
             "application_cold_builds": 2 if self.paired else 1,
-            "source_only_supported": not self.paired and not self.component_sources,
-            "source_only_requires_parent": self.extension_base == "chain2414" or self.fixed_parent_schema is not None,
+            "source_only_supported": not self.paired and self.complete_reader is None,
+            "source_only_requires_parent": self.complete_reader is None and (self.extension_base == "chain2414" or self.fixed_parent_schema is not None),
             "native_build_requires_parent": self.fixed_parent_schema is not None,
             "fixed_parent_schema": self.fixed_parent_schema,
             "required_component_sources": dict(self.component_sources),
-            "timeout_override_supported": not self.component_sources,
+            "timeout_override_supported": self.complete_reader is None,
             "complete_receipt_reader": self.complete_reader[0] if self.complete_reader else None,
             "extension_base": self.extension_base,
             "legacy_f64_rounding": self.legacy_f64_rounding,
@@ -238,6 +238,17 @@ PROFILES = {
             complete_reader=("tests/common_frontier2757_v1/binding.py",
                              "8321d1f69cd198c15be1023fc48716ddf7f664b66285913c172eea8dad68f12f"),
         ),
+        Profile(
+            "typed2765", "tools/current_runtime/typed_clone_inline_v1/build.py",
+            "Scalar and rank1-through4 Half/BF16 clone gradients on the shared common2757 runtime.",
+            2765, "500767f842d772ca4e4870e3ad63983d6c3a0ebba3259ab8abcb204df8fcee44",
+            "723fed5a9e2832d1fc6497b0d51dd205a212c0b5964d1f483e8e243663f104f0",
+            "PASS_COMPLETE_NATIVE_BUILD_ONLY", False, 1800,
+            2757, "3683993a43f03bd068aac6f6fd7dbc2849f0a19e1e85b394204ddd7c1941ecd3",
+            fixed_parent_schema="heptatorch.typed-inline-clone2765.build.v1",
+            complete_reader=("tests/typed_clone_inline_v1/binding.py",
+                             "0ac96c5e6661bbf67354cf68b179253d77679506a7e1f4b5b6d23b3a5a1da1b5"),
+        ),
     )
 }
 
@@ -326,7 +337,7 @@ def make_plan(args, caller=None):
             raise ValueError(profile.name + " requires its exact --" + name)
         if name not in component_names and value is not None:
             raise ValueError(profile.name + " does not accept --" + name)
-    if profile.component_sources:
+    if profile.complete_reader:
         if args.source_only:
             raise ValueError("--source-only is not supported by " + profile.name)
         if args.timeout is not None:
@@ -381,7 +392,7 @@ def make_plan(args, caller=None):
             inputs.append((name, path))
             command.extend(["--" + name.replace("_", "-"), str(path)])
     command.extend(["--output", str(output)])
-    if profile.component_sources:
+    if profile.complete_reader:
         command.extend(["--repo-root", str(repository)])
     if args.timeout is not None or profile.extension_base == "chain2414":
         command.extend(["--timeout", str(args.timeout if args.timeout is not None else profile.default_stage_timeout)])
@@ -524,7 +535,7 @@ def completed_fixed_parent_result(plan, report):
 
 
 def completed_component_result(plan, report):
-    """Use the original complete artifact reader for the exact multi-source runtime."""
+    """Use the original complete artifact reader for the exact selected native runtime."""
     profile = plan.profile
     if (plan.source_only or report.get("schema") != profile.fixed_parent_schema
             or report.get("status") != profile.build_status
@@ -561,7 +572,8 @@ def completed_component_result(plan, report):
             or proof.get("source_sha256") != profile.source_sha256
             or proof.get("native_sha256") != profile.native_sha256
             or proof.get("exact_full_artifact_reader") is not True
-            or proof.get("all_four_complete_source_inverses") is not True
+            or proof.get("exact_source_reconstructed") is not True
+            or proof.get("independent_complete_parent_byte_inverse") is not True
             or proof.get("component_numerical_qualification_transferred") is not False
             or not os.access(native_path, os.X_OK)):
         raise ValueError("complete component source and cold artifact admission differs")
@@ -588,7 +600,7 @@ def completed_result(plan):
     report_path = plan.output / plan.profile.report_path
     with report_path.open(encoding="utf-8") as stream:
         report = json.load(stream)
-    if plan.profile.component_sources:
+    if plan.profile.complete_reader:
         return completed_component_result(plan, report)
     if plan.profile.fixed_parent_schema:
         return completed_fixed_parent_result(plan, report)

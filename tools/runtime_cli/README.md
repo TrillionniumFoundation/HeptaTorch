@@ -30,6 +30,7 @@ acceptance remain the existing separate gates.
 | `common2711` | 2,711 | `tools/current_runtime/rankn_clone_leaf_overlap_v1/build.py` | One cold build from exact2699, F32 clone leaf overlap and retained gradients |
 | `common2712` | 2,712 | `tools/current_runtime/f64_leaf_seed_version_v1/build.py` | One cold build from exact2711, dense F64 direct-leaf gradient Version repair |
 | `common2757` | 2,757 | `tools/current_runtime/common_frontier2757_v1/build.py` | One cold build from exact2711 plus typed2748, signed gcd2719 and F64 seed2712 sources |
+| `typed2765` | 2,765 | `tools/current_runtime/typed_clone_inline_v1/build.py` | One cold build from exact2757, scalar and inline Half/BF16 clone gradients |
 
 Print full source identities, known executable identities, required immediate
 parent identities, tool hashes and output paths:
@@ -129,6 +130,33 @@ flags are rejected for profiles that do not use them. The build result remains
 separate from the original F64, gcd/lcm, F32 clone and typed clone lifecycle
 execution gates.
 
+### Scalar and inline typed2765 successor
+
+The `typed2765` profile extends the shared2757 source with scalar and
+rank1-through4 Half/BFloat16 clone gradients. It requires the exact complete
+common2757 parent, compiler and image16 linker:
+
+```sh
+python3.12 -I -S -B tools/runtime_cli/build.py \
+  --profile typed2765 \
+  --parent /build/common2757/aggregate.hepta \
+  --compiler /tools/stack-module-compiler \
+  --linker-image16 /tools/generator-session-linker-image16 \
+  --output /new/typed2765
+```
+
+Its actual build crosses a partition boundary: all **53** cold units and **54**
+compiler/linker processes are required. The complete reader independently
+recovers the whole2757 parent, checks all four validator inverses and verifies
+the thirteen outer inputs and all three outer process records. The known ELF is
+`723fed5a9e2832d1fc6497b0d51dd205a212c0b5964d1f483e8e243663f104f0`.
+
+Only `--parent` is a source input for this profile. The separate
+`--typed`, `--gcd` and `--f64` source flags belong to common2757 composition
+and are rejected here. Fixed stage timeouts and native-only operation match
+the original successor builder. The unchanged retained48 and new inline60
+lifecycle gates are recorded separately from build completion.
+
 For common2019, supply the pinned module compiler and input32 linker:
 
 ```sh
@@ -174,6 +202,7 @@ source cannot be used directly as the parent of strided2398 or chain2414.
 | `common2711` | common2699 |
 | `common2712` | common2711 |
 | `common2757` | common2711, plus exact typed2748/gcd2719/F642712 components |
+| `typed2765` | common2757 |
 
 The extension profiles select their base and repair arguments explicitly. For
 the 2,431-function image, this invokes the integrated builder with

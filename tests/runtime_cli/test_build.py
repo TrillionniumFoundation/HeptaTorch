@@ -55,8 +55,8 @@ class RuntimeCLITest(unittest.TestCase):
         self.assertEqual([p["name"] for p in value["profiles"]],
                          ["common2019", "current2322", "strided2398", "chain2414",
                           "extensions2035", "extensions2431", "extensions2455", "extensions2484", "extensions2506", "extensions2527", "extensions2537", "extensions2544",
-                          "common2699", "common2711", "common2712", "common2757"])
-        self.assertEqual([p["functions"] for p in value["profiles"]], [2019, 2322, 2398, 2414, 2035, 2431, 2455, 2484, 2506, 2527, 2537, 2544, 2699, 2711, 2712, 2757])
+                          "common2699", "common2711", "common2712", "common2757", "typed2765"])
+        self.assertEqual([p["functions"] for p in value["profiles"]], [2019, 2322, 2398, 2414, 2035, 2431, 2455, 2484, 2506, 2527, 2537, 2544, 2699, 2711, 2712, 2757, 2765])
         self.assertEqual(value["profiles"][3]["native_sha256"],
                          "862c6a44dcf6797e2dbba84ad310c10bdcae0b79001d7c1609498c6b319f7a80")
         self.assertTrue(all(p["native_identity_recorded"] for p in value["profiles"]))
@@ -491,6 +491,30 @@ class RuntimeCLITest(unittest.TestCase):
                 self.assertFalse(plan.output.exists())
                 paths[name].write_bytes(original)
 
+    def test_typed2765_routes_one_exact_parent_and_complete_reader(self):
+        arguments = ("--profile", "typed2765", "--parent", "common2757.hepta",
+                     "--compiler", "compiler", "--linker-image16", "image16",
+                     "--output", "inline build")
+        value = self.plan(*arguments)
+        self.assertEqual(value["profile"]["functions"], 2765)
+        self.assertEqual(value["profile"]["required_component_sources"], {})
+        self.assertEqual(value["profile"]["complete_receipt_reader"],
+                         "tests/typed_clone_inline_v1/binding.py")
+        self.assertFalse(value["profile"]["source_only_supported"])
+        self.assertFalse(value["profile"]["source_only_requires_parent"])
+        self.assertFalse(value["profile"]["timeout_override_supported"])
+        self.assertEqual(value["parent_mode"], "provided_exact_2757")
+        self.assertEqual(value["argv"][-2:], ["--repo-root", str(ROOT)])
+        self.assertEqual(value["executables"], [str(self.directory / "inline build/native/heptatorch")])
+        for extra, message in ((("--source-only",), "source-only is not supported"),
+                               (("--timeout", "30"), "fixed stage timeouts"),
+                               (("--typed", "irrelevant"), "does not accept --typed")):
+            with self.subTest(extra=extra):
+                result = self.run_cli(*arguments, *extra, "--dry-run")
+                self.assertEqual(result.returncode, 2)
+                self.assertIn(message, result.stderr)
+                self.assertFalse((self.directory / "inline build").exists())
+
     def test_original_builder_help_accepts_the_registered_argument_surface(self):
         for profile in CLI.PROFILES.values():
             with self.subTest(profile=profile.name):
@@ -499,7 +523,7 @@ class RuntimeCLITest(unittest.TestCase):
                 self.assertEqual(result.returncode, 0, result.stderr)
                 for flag in ("--output", "--compiler"):
                     self.assertIn(flag, result.stdout)
-                if profile.component_sources:
+                if profile.complete_reader:
                     for name, unused in profile.component_sources:
                         self.assertIn("--" + name, result.stdout)
                     self.assertIn("--repo-root", result.stdout)
