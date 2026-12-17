@@ -1,0 +1,45 @@
+import sys,json,subprocess,pathlib,hashlib,traceback,os
+p=json.load(sys.stdin)
+base=pathlib.Path("/tmp/HeptaTorch-signbit97-root-preflight-20261216")
+base.mkdir(exist_ok=False)
+repo=base/"HeptaTorch"
+report={"status":"FAIL","source_only":True,"native_executed":False,"Torch_executed":False,"stages":[]}
+def run(name,argv,cwd=None,stdin=None,timeout=240):
+    row={"name":name,"argv":argv}
+    proc=subprocess.run(argv,cwd=cwd,input=stdin,stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=timeout)
+    for label,raw in (("stdout",proc.stdout),("stderr",proc.stderr)):
+        dest=base/(name+"."+label)
+        dest.write_bytes(raw)
+        row[label]={"path":str(dest),"bytes":len(raw),"sha256":hashlib.sha256(raw).hexdigest(),"EOF":True}
+    row["exit_code"]=proc.returncode
+    report["stages"].append(row)
+    (base/"supervisor.json").write_text(json.dumps(report,indent=2)+"\n")
+    print(json.dumps({"stage":name,"exit_code":proc.returncode,"stdout_bytes":len(proc.stdout),"stderr_bytes":len(proc.stderr)}),flush=True)
+    if proc.returncode:raise ValueError(name+" actual exit "+str(proc.returncode))
+    return proc.stdout
+try:
+    run("clone",["git","clone","--filter=blob:none","--no-checkout","--depth=1","https://github.com/TrillionniumFoundation/HeptaTorch.git",str(repo)])
+    run("fetch-fixed",["git","fetch","--depth=1","origin",p["head"]],repo)
+    run("sparse",["git","sparse-checkout","set","--no-cone","--stdin"],repo,("\n".join("/"+x for x in p["paths"])+"\n").encode())
+    run("checkout",["git","checkout","--detach",p["head"]],repo)
+    tracked=run("tree",["git","ls-tree","-r","--name-only",p["head"]],repo).decode().splitlines()
+    instructions=[x for x in tracked if pathlib.PurePosixPath(x).name=="AGENTS.md"]
+    if instructions: raise ValueError("new instructions require read: "+repr(instructions))
+    report["source_copies"]={}
+    for rel,body in p["files"].items():
+        path=repo/rel
+        if path.exists():raise ValueError("refuse existing target "+rel)
+        path.parent.mkdir(parents=True,exist_ok=True)
+        raw=body.encode()
+        path.write_bytes(raw)
+        assert path.read_bytes()==raw
+        report["source_copies"][rel]={"bytes":len(raw),"sha256":hashlib.sha256(raw).hexdigest()}
+    run("source-preflight",[sys.executable,"-I","-S","-B",str(repo/"tools/ci/common2699_signbit_successor_v1/source_preflight.py"),"--output",str(base/"source-preflight")],repo)
+    run("full-plan",[sys.executable,"-I","-S","-B",str(repo/"tools/ci/common2699_signbit_successor_v1/run.py"),"--plan","--group","signbit97","--output",str(base/"unexecuted-native")],repo)
+    report["status"]="PASS_COMPLETE_HOSTED_SOURCE_PREFLIGHT_AND_PLAN_ONLY"
+except BaseException as e:
+    report["error"]={"type":type(e).__name__,"message":str(e),"traceback":traceback.format_exc()}
+finally:
+    (base/"supervisor.json").write_text(json.dumps(report,indent=2)+"\n")
+    print(json.dumps({"status":report["status"],"error":report.get("error"),"base":str(base)}),flush=True)
+sys.exit(0 if report["status"].startswith("PASS") else 1)
