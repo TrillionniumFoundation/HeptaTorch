@@ -39,6 +39,32 @@ def main():
                  and [name for name,_ in functions]==list(cases.SYMBOLS)
                  and [0 if not fields else len(fields.split(",")) for _,fields in functions]==[0,2,3,3,2],
                  "all five complete HIA exports and actual declared arities")
+    ssa_census=[]
+    for part in re.split(r"(?=^fn )",source,flags=re.M)[1:]:
+        signature=re.match(r"fn (\w+)\(([^)]*)\) -> \(u64\) effects\(trap\) entry\((\w+)\)",part)
+        support.need(signature is not None,"complete source signature for global SSA census")
+        name,parameters,entry=signature.groups()
+        declared=set()
+        def add(identifier):
+            support.need(identifier not in declared,"function-global SSA definition uniqueness: "+name+"."+identifier)
+            declared.add(identifier)
+        for parameter in parameters.split(","):
+            if parameter:
+                add(parameter.split(":")[0])
+        for line in part.splitlines():
+            block=re.match(r"block (\w+)\(([^)]*)\)$",line)
+            if block is not None:
+                if block.group(1)==entry:
+                    support.need(block.group(2)==parameters,"exact function and entry parameter names")
+                else:
+                    for parameter in block.group(2).split(","):
+                        if parameter:
+                            add(parameter.split(":")[0])
+            assignment=re.match(r"  (\w+):(u64|bool) = ",line)
+            if assignment is not None:
+                add(assignment.group(1))
+        ssa_census.append(dict(function=name,definitions=sorted(declared)))
+    support.need(len(ssa_census)==5,"complete five-function global SSA census")
     header=inputs.read(CORE/"heptatorch_autograd_boolean_state.h").decode("ascii")
     prototypes=re.findall(r"^uint64_t ([A-Za-z_][A-Za-z_0-9]*)\(([^)]*)\);$",header,re.M)
     support.need([name for name,_ in prototypes]==list(cases.SYMBOLS)
@@ -48,7 +74,7 @@ def main():
         status="PASS_COMPLETE_AUTOGRAD_BOOLEAN_STATE_SOURCE_AND_INPUTS_ONLY",
         source=cases.identity(source.encode("ascii")),header=cases.identity(header.encode("ascii")),
         requests=cases.identity(request),population=population,complete_sources=len(contract["sources"]),
-        all_complete_inputs=inputs.recheck(),native_or_Torch_executed=False,public_acceptance="HOLD")
+        all_complete_inputs=inputs.recheck(),global_ssa_census=ssa_census,native_or_Torch_executed=False,public_acceptance="HOLD")
     args.output.parent.mkdir(parents=True,exist_ok=True)
     base.dump(args.output,result)
     print(json.dumps({key:result[key] for key in ("status","source","requests","population",

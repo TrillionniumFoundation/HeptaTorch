@@ -34,6 +34,20 @@ function audit(source) {
     }
   }
   if (fn || functions.size !== 5 || names(exported[1]).join(",") !== [...functions.keys()].join(",")) throw Error("whole five-export module");
+  for (const f of functions.values()) {
+    const defined = new Set();
+    const add = name => {if (defined.has(name)) throw Error("function-global SSA definition uniqueness: "+f.name+"."+name);defined.add(name);};
+    for (const p of f.params) add(p.name);
+    const entry = f.blocks.get(f.entry);
+    if (!entry || JSON.stringify(entry.params)!==JSON.stringify(f.params)) throw Error("exact function and entry signature");
+    for (const b of f.blocks.values()) {
+      if (b.name!==f.entry) for (const p of b.params) add(p.name);
+      for (const ins of b.instructions) {
+        const assignment=/^(\w+):(u64|bool) = /.exec(ins.text);
+        if (assignment) add(assignment[1]);
+      }
+    }
+  }
   const hit = name => coverage.set(name,(coverage.get(name)||0)+1);
   function execute(name,args,depth=0) {
     if (depth > 8) throw Error("unexpected recursive source");
@@ -116,6 +130,6 @@ function audit(source) {
     }
   }
   for(const f of functions.values())for(const b of f.blocks.values())for(const ins of b.instructions)if(!coverage.has("line:"+ins.line))throw Error("unreached instruction "+ins.line);
-  return {schema:"heptatorch.autograd-boolean-state.source-model.v1",status:"PASS_STATIC_SOURCE_MODEL_ONLY",native_execution:false,functions:functions.size,blocks:[...functions.values()].reduce((n,f)=>n+f.blocks.size,0),reachable_guard_records:tokens.size,checks,groups,coverage:Object.fromEntries(coverage)};
+  return {schema:"heptatorch.autograd-boolean-state.source-model.v1",status:"PASS_STATIC_SOURCE_MODEL_ONLY",native_execution:false,global_ssa_definition_uniqueness:true,functions:functions.size,blocks:[...functions.values()].reduce((n,f)=>n+f.blocks.size,0),reachable_guard_records:tokens.size,checks,groups,coverage:Object.fromEntries(coverage)};
 }
 if(typeof module!=="undefined") module.exports={audit};
