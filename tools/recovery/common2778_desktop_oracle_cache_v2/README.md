@@ -1,0 +1,17 @@
+# Explicit verified Range transport for real pip
+
+This new source adapter addresses an observed official-wheel transport failure. The original H request timed out after 600.5054887151346 seconds, exited -9 through the original exact-PID/pidfd cleanup, and left 17,563,648 bytes (SHA-256 `bd0ca821d60fed4cc66faef487d31893b36506b88dc63342298a4bc4a3c65b72`). Its complete failure receipt is retained in the sibling Range transport package. It is not an installation or numerical success.
+
+The actual H bundled pip is version 24.0, from the complete 1,756,974-byte wheel with SHA-256 `e995a37590643450898cfa5bd5113831a547506cd545c335a409339d0c1e87ab`. The complete original download module is preserved. The new in-memory derivation adds one exact-URL cache branch to each of `Downloader` and `BatchDownloader`; reversing both insertions restores every original byte. Every unknown URL follows the original HTTP-download code. The original requirement preparation, resolver, real pip report generation, and PEP610 generation remain unchanged.
+
+The guarded cache accepts only the one fixed original official Torch URL. It requires the complete successful Range process, every exact GET/If-Range and ETag/Content-Range/length response, all original part files, the complete file census and physical identities, the full 209,530,490-byte SHA-256 anchor, all 13,337 ZIP CRC checks, and before/after custody. A partial acquisition or stale/modified cache is refused. It copies those explicitly identified prior official response bytes into the real pip-owned temporary destination and clearly records that this invocation uses an external verified Range transport cache. It does not claim that the original pip direct network transfer succeeded.
+
+No pip report or `direct_url.json` is manually created or rewritten. Pip resolves the original URL and generates both files itself through its unchanged original code. The adapter independently reads those actual files afterward. The unchanged eleven original Oracle provenance predicates, all immutable installed members, and loaded-library checks remain required before any reference environment is admitted.
+
+## Current execution status
+
+These four source files are an immutable draft. The six Range header/refusal checks in the sibling package have actually passed, and the new bounded sixteen-request transport was launched as job `1a28351381b-774e-1480`. Later status/read calls returned SSH deadline errors, so its current completion state is unknown.
+
+The source materialization request for this cache adapter used idempotency key `heptatorch-common2778-pip-cache-v2-source-materialize`. Its tool wait did not return; the orchestration wait was stopped to preserve the source in Git. This did not request cancellation of a remote process. No materialization, fixture, pip installation, eleven-check, Torch collection, or native success is claimed for these four new files. The next step is to reconcile that same durable request and execute the offline source controls, followed by the complete actual verified-cache installation.
+
+`check.py` preserves six explicit cache-corruption cases (wrong URL, wrong hash, short bytes, wrong range identity, partial acquisition and stale physical identity), both exact-URL dispatch routes, and two unknown-URL paths reaching the original helper. Its routing fixtures use explicitly declared spies and make no HTTP request or installation. Actual cache validation and the unchanged Oracle checks remain independent real execution requirements.
