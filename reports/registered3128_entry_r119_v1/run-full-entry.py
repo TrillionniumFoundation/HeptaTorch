@@ -39,4 +39,3 @@ capture=dict(schema="heptatorch.registered3128.full-canonical-originals.r118.v1"
 manifest=A/"HeptaTorch_Registered3128_CompleteFullCold_r118_v1.members.json";dump(manifest,capture)
 print(json.dumps(dict(summary=summary,capture={k:v for k,v in capture.items() if k!="members"},manifest=pin(manifest.read_bytes())),sort_keys=True),flush=True)
 need(summary["status"]=="PASS_CANONICAL_FULL_COLD","actual complete canonical entry")
-
