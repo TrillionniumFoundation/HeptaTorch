@@ -1,0 +1,69 @@
+{
+  "schema": "heptatorch.complete2846.original-archive-eight-alias-successor.v5",
+  "inverses": [
+    {
+      "basis": "lineage/producer-v4-derive.py",
+      "derived": "derive.py",
+      "basis_pin": {
+        "bytes": 8287,
+        "sha256": "f028bc1d4117b7e8f46de59b568cb676e02a03896553bc7a82733ff7ae4b1987"
+      },
+      "derived_pin": {
+        "bytes": 12227,
+        "sha256": "9efe792faacb2871ade9b7ebfcfd750186097fc4c6dd4541c7e2d98bf2120af7"
+      },
+      "edits": [
+        {
+          "before": "    g.need(len({x['member'] for x in manifest['files']})==len({x['path'] for x in manifest['files']})==len(manifest['files']),'all original archive identities are unique')",
+          "after": "    g.need(len({x['member'] for x in manifest['files']})==len(manifest['files'])==16075,'all original archive members remain unique')\n    alias_evidence=json.loads(raws['lineage/original-manifest-alias-diagnostic-report.json'])\n    g.need(alias_evidence['status']=='PASS_EXACT_ORIGINAL_NESTED_SOURCE_ALIASES' and alias_evidence['manifest']==g.pin(manifest_raw) and alias_evidence['members']==alias_evidence['unique_members']==16075 and alias_evidence['unique_physical_paths']==16067 and alias_evidence['physical_alias_group_count']==alias_evidence['additional_alias_members']==8,'whole separately observed original nested-root alias evidence')\n    allowed_names={'basis-hia-dsl.py','basis-paired2806.py','build-dependencies.json','build.py','compose.py','paired-build-derived.py','paired-build-inverse.json','process.py'}\n    original_root=Path(contract['root']);source_root=original_root/'source';by_path={};by_inode={}\n    for item in manifest['files']:\n        member=Path(item['member']);g.need(not member.is_absolute() and '..' not in member.parts and member.parts[0] in ('runtime','source'),'contained original archive member')\n        expected_path=(original_root if member.parts[0]=='runtime' else source_root).joinpath(*member.parts[1:])\n        g.need(item['path']==str(expected_path),'every logical archive member maps to its original physical root')\n        identity=item['identity'];g.need(len(identity)==7 and stat.S_ISREG(identity[2]) and identity[3]==1 and item['mode']==stat.S_IMODE(identity[2]) and item['bytes']==identity[4],'complete regular single-link archived file identity')\n        by_path.setdefault(item['path'],[]).append(item);by_inode.setdefault(tuple(identity[:2]),set()).add(item['path'])\n    g.need(len(by_path)==16067 and all(len(paths)==1 for paths in by_inode.values()),'exact physical population and no distinct-path inode alias')\n    aliases={path:items for path,items in by_path.items() if len(items)>1}\n    g.need(set(aliases)=={str(source_root/name) for name in allowed_names},'only the exact eight observed producer physical paths may repeat')\n    expected_aliases={x['path']:x for x in alias_evidence['physical_alias_groups']}\n    for path,items in aliases.items():\n        name=Path(path).relative_to(source_root).as_posix();g.need(len(items)==2 and {x['member'] for x in items}=={'runtime/source/'+name,'source/'+name},'exact original nested-source two-member pair')\n        g.need(all({k:v for k,v in row.items() if k!='member'}=={k:v for k,v in items[0].items() if k!='member'} for row in items),'all original bytes mode and complete physical identity equal within each pair')\n        g.need({x['member']:x for x in items}=={x['member']:x for x in expected_aliases[path]['records']},'every complete original alias record independently joins the full diagnostic')\n    by_directory={}\n    for member,item in manifest['directories'].items():\n        part=Path(member);g.need(not part.is_absolute() and '..' not in part.parts and part.parts[0] in ('runtime','source'),'contained original directory member')\n        expected_path=(original_root if part.parts[0]=='runtime' else source_root).joinpath(*part.parts[1:])\n        g.need(item['path']==str(expected_path),'every archived directory maps to its original root')\n        by_directory.setdefault(item['path'],[]).append(dict(member=member,**item))\n    directory_aliases={path:items for path,items in by_directory.items() if len(items)>1}\n    g.need(len(by_directory)==836 and set(directory_aliases)=={str(source_root)},'only the original nested source directory is represented twice')\n    pair=directory_aliases[str(source_root)]\n    g.need(len(pair)==2 and {x['member'] for x in pair}=={'runtime/source','source'} and len({x['mode'] for x in pair})==1,'exact original directory pair and mode')\n    g.need({x['member']:x for x in pair}=={x['member']:x for x in alias_evidence['directory_alias_groups'][0]['records']} and len(alias_evidence['directory_alias_groups'])==1,'complete original directory-alias diagnostic join')",
+          "count": 1
+        },
+        {
+          "before": "whole_original_archive_manifest=g.pin(manifest_raw),inputs=inputs",
+          "after": "whole_original_archive_manifest=g.pin(manifest_raw),exact_original_alias_groups=aliases,exact_original_directory_alias_groups=directory_aliases,inputs=inputs",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "basis": "lineage/producer-v4-source_gate.py",
+      "derived": "source_gate.py",
+      "basis_pin": {
+        "bytes": 5982,
+        "sha256": "ececa92310bbd0071c669614179f685e84b87903acbcc73f324d7b809d2b424b"
+      },
+      "derived_pin": {
+        "bytes": 6863,
+        "sha256": "7b505302bd28a7d381dc1ef40149182d96ede32c27411e4ef992bfa0d70a4297"
+      },
+      "edits": [
+        {
+          "before": "        old=raws[record['basis']];new=raws[record['derived']]",
+          "after": "        old=raws[record['basis']];prior={'derive.py':'lineage/producer-v4-derive.py','source_gate.py':'lineage/producer-v4-source_gate.py'}[record['derived']];new=raws[prior]",
+          "count": 1
+        },
+        {
+          "before": "    contract=json.loads(raws['durable-observer-contract.json'])",
+          "after": "    alias_lineage=json.loads(raws['complete-original-alias-producer-inverse.json'])\n    for record in alias_lineage['inverses']:\n        old=raws[record['basis']];new=raws[record['derived']]\n        need(same_pin(old.encode(),record['basis_pin']) and same_pin(new.encode(),record['derived_pin']),'whole original alias-successor lineage pins')\n        inverse(old,new,record['edits'])\n    need(same_pin(raws['lineage/original-manifest-alias-diagnostic-report.json'].encode(),dict(bytes=33993,sha256='b51e823be1b00de96cdbee1e2f64585a7095ab57ffbd11318ab9eafc464c6f1d')),'complete independent actual original-manifest diagnostic')\n    need(raws['templates/clone54.py']==raws['lineage/pure54-memory-v2.py'],'every original54 replay predicate unchanged in alias successor')\n    contract=json.loads(raws['durable-observer-contract.json'])",
+          "count": 1
+        }
+      ]
+    }
+  ],
+  "preserved_actual_failure": {
+    "job": "1a2846efbde-774e-2418",
+    "exit_code": 1,
+    "phase": "derive before pure",
+    "inner_stderr": {
+      "bytes": 708,
+      "sha256": "86df595cb0da57a3c34afdf0adf5cf3488eca10cdd0b84bad635a62f0e6fb81a"
+    }
+  },
+  "manifest_member_uniqueness_preserved": true,
+  "physical_population": 16067,
+  "exact_double_member_groups": 8,
+  "whole_7field_identity_required": true,
+  "observer19_and21_sources_have_no_aliases": true,
+  "all_native_and_Replay_predicates_unchanged": true,
+  "native_and_Torch_not_reexecuted": true
+}

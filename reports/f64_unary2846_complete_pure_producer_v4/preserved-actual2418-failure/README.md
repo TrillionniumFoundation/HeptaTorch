@@ -1,0 +1,3 @@
+# Preserved original2418 source-admission refusal
+
+The original job exited1 after the complete59-source gate passed. Its derive child rejected the global assumption that archive physical paths were unique. The original capture emits two logical members for its nested source root. The whole8943796-byte manifest pin and16075/837 census had passed before the refusal. This record preserves the full2245-byte stdout,860-byte stderr,708-byte inner stderr, authoritative status, and complete original tool responses. No pure replay child started, and no native or PyTorch qualification was repeated or claimed. The original v4 source remains unchanged; a later explicitly versioned alias-aware producer must retain member uniqueness and prove every exact logical-to-physical mapping.
