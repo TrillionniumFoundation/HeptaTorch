@@ -1,0 +1,7 @@
+# Original canonical graphs on the unified 3056 candidate
+
+These four complete runners derive from the frozen `tests/typed_training2971_v1` originals. Only their source identity, actual native ELF identity and exact function count change. All four complete-file inverses, all 27 original/derived input pins and all four actual isolated `--help` executions pass in the retained source report.
+
+The fixed populations remain 44 command58 unary/matmul cases, 20 command58 error/retry/order cases, 44 original command57 atomic cases and six protocol/F32 fallback controls. No prefix or only-errors selection is used for the complete run. Logical and physical bits, layouts, Version state, retained and held gradient identities, packet error effects and complete Owner lifetimes retain their original assertions. The command57 error cases preserve their explicit atomic semantics and documented differences from PyTorch partial error effects.
+
+The candidate is the actual 3,056-function cold HIA source SHA256 `7103ec39d86ad66a9ec271491e272d0b25b9dfdbdd4cfee385a4a546aaeb5397` and ELF SHA256 `76256b7f44d858eccae99e5a6b2d37739cc2faf02cf412d36837bd60595469d2`, with 58 fresh units. The expected numerical observations must come from the complete original 44-case and 20-case reference producers under their unchanged eleven provenance predicates. Successful source checks do not establish a numerical result. Full native execution remains pending in this source publication; original 2971 results are not transferred to the new candidate.
