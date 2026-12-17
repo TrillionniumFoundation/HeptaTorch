@@ -52,4 +52,18 @@ def emit(B,old):
     s,operation,node=f.block("previous",args("s","operation","node"))
     f.ret(f.own("previous_unary",s,operation,node))
     wrap("unary",f)
+    # The shared legacy response writer publishes through int64mm2962_publish.
+    # Its old high-rank branch selects opcode32 only; accept only an already
+    # validated unary suffix result for opcode3, with the full old fallback.
+    f=F("publish_dispatch",args("s","node","opcode"))
+    s,node,opcode=f.start
+    f.branch(f.op("compare.eq",opcode,f.const(3)),"graph",[s,node,opcode],"previous",[s,node,opcode])
+    s,node,opcode=f.block("graph",args("s","node","opcode"))
+    accepted=f.call("ranknf64suffix_chain",s,node)
+    f.branch(f.op("compare.eq",accepted,f.const(1)),"publish",[s,node],"previous",[s,node,opcode])
+    s,node=f.block("publish",args("s","node"))
+    f.ret(f.call("ranknmmad3128_publish",s,node))
+    s,node,opcode=f.block("previous",args("s","node","opcode"))
+    f.ret(f.own("previous_int64mm2962_publish",s,node,opcode))
+    wrap("int64mm2962_publish",f)
     return new,replaced,inverses

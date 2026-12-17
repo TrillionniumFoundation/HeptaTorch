@@ -9,6 +9,7 @@ PROTECTED=("command","public_node","valid","rankn_previous_public_node","rankn_p
  "rankn_f64_unary_command","partial_command","u1524_rankn_fill_admit","ranknmmad3128_node",
  "ranknmmad3128_input","ranknmmad3128_backward","ranknmmad3128_accumulate_pair",
  "f64ad_precise_tanh_word","f64ad_vjp_word","finish_command","tensor_row_release",
+ "softmin_protocol_previous_command","native_parameterized_elu_unary","ranknmmad3128_publish",
  "so_audit","f64_dtype_audit","rankn_created_result")
 def need(v,m):
     if not v:raise ValueError(m)
@@ -29,7 +30,7 @@ def main():
     parent=C.read(a.parent);need(pin(parent)==PARENT,"whole actual3238 parent")
     old=C.functions(parent.decode());need(len(old)==3238 and E.PREFIX not in parent.decode(),"complete parent census")
     new,replaced,inverses=E.emit(B,old)
-    need(len(new)==2 and set(replaced)=={"command_argument","unary"},"exact bounded public route surface")
+    need(len(new)==3 and set(replaced)=={"command_argument","unary","int64mm2962_publish"},"exact bounded public route surface")
     current={**old,**new,**replaced}
     for name,body in {**new,**replaced}.items():S.check_function(name,body.encode())
     dependencies=C.check_calls(old,current);source=parent.decode()

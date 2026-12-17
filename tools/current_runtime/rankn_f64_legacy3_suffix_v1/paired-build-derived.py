@@ -79,7 +79,7 @@ def main():
     (output / "processes").mkdir()
     started = time.monotonic()
     report = {
-        "schema": "heptatorch.rankn-f64-legacy3-suffix3240.paired-build.v1",
+        "schema": "heptatorch.rankn-f64-legacy3-suffix3241.paired-build.v1",
         "status": "BUILDING",
         "build_derivation": CLONE_BUILD_DERIVATION,
         "parent_runtime_qualification_transferred": False,
@@ -185,7 +185,7 @@ def main():
         source = identity(aggregate)
         count = len(re.findall(rb"^fn ", read(aggregate), re.M))
         need(admission["complete_parent_inverse"] and admission["parent"]["sha256"] == PARENT_SHA
-             and admission["source"] == source and admission["functions"] == count and count == 3240,
+             and admission["source"] == source and admission["functions"] == count and count == 3241,
              "complete triangular source and whole fixed parent inverse")
         report.update(source=source, functions=count)
 
@@ -199,8 +199,8 @@ def main():
             bind(path)
         run("partition", partition / "partition_portable.py", [
             "--runtime", aggregate, "--rng", partition / "rng03.hepta",
-            "--owners", partition / "owners.hepta", "--name", "rankn-f64-legacy3-suffix3240-v1",
-            "--prefix", "hiaranknf64legacy3240", "--output", output / "source"])
+            "--owners", partition / "owners.hepta", "--name", "rankn-f64-legacy3-suffix3241-v1",
+            "--prefix", "hiaranknf64legacy3241", "--output", output / "source"])
         child("partition", output / "source/partition.json", "SOURCE_CHECKED_NATIVE_NOT_RUN")
         builds = {}
         for label in ("native-first", "native-second"):
@@ -242,13 +242,13 @@ def main():
         for label, result in builds.items():
             need(inventory(Path(result["path"])) == result["artifacts"],
                  "complete cold products changed after paired comparison: " + label)
-        report.update(status="PASS_RANKN_F64_LEGACY3_SUFFIX3240_PAIRED_COLD_BUILD_ONLY", native_application_built=True,
+        report.update(status="PASS_RANKN_F64_LEGACY3_SUFFIX3241_PAIRED_COLD_BUILD_ONLY", native_application_built=True,
                       native_sha256=builds["native-first"]["native_sha256"], builds=builds,
                       complete_products_identical=True,
                       paired_artifacts=len(builds["native-first"]["artifacts"]),
                       all_inputs_unchanged=True, complete_parent_inverse=True)
     except BaseException as error:
-        report.update(status="FAIL_RANKN_F64_LEGACY3_SUFFIX3240_BUILD", error_type=type(error).__name__, error=str(error))
+        report.update(status="FAIL_RANKN_F64_LEGACY3_SUFFIX3241_BUILD", error_type=type(error).__name__, error=str(error))
         raise
     finally:
         report["elapsed_seconds"] = time.monotonic() - started
