@@ -1,0 +1,7 @@
+# Actual 2990 cold build
+
+The single H job `1a2849832a3-774e-25fa` completed successfully. This is a cold-build result, with no numerical or full 48-case qualification. The original preparation record and its `candidate2990_cold_started: false` field remain unchanged as a record of the earlier preparation stage.
+
+The complete source has 2,990 functions and SHA256 `48078592e676b9673b46dbb5f773282c3fd9733ff055933245b3ddfda840f462`. The actual ELF is 11,182,080 bytes with SHA256 `b46dbb662dd15713b10dae593a158b4325db28ab90a7dc7f8fe77b23b49eeb5d`. All 57 object units were freshly compiled. The complete original report records 58 successful compiler/linker processes and no object reuse. All 104 physical input identities were equal before and after execution. The original disk, memory, output, timeout and cleanup predicates were retained.
+
+This directory contains the complete 56,353-byte cold report, 93,568-byte native build report, 8,501-byte outer build report, original startup resource observation, complete durable and inner process streams, and the original source-transfer failures followed by the verified atomic chunk-upload result. These original failures concern transport and were not reclassified as native failures or passes. A separate multi-file read request included an unavailable path; that read-side failure is preserved here. The successful reads independently hash every complete report and stream listed in the byte-readback record. Individual compiler objects have not been downloaded by this readback.
