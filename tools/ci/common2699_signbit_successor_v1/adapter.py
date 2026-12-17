@@ -46,7 +46,8 @@ PLAN = r'''def make_plan(output, group, locks, before):
     oracle = json.loads((ROOT / 'compatibility/pytorch-oracle-lock.json').read_bytes())['oracle']
     stages = list(selected)
     stages.append(dict(name='signbit97-source-inverses-and-protocol-controls', timeout_seconds=600,
-        argv=[*flags, str(package / 'check.py'), '--output', str(output / 'signbit97-source-preflight')]))
+        argv=[*flags, str(package / 'check.py'),
+              '--output', str(output / 'signbit97-source-preflight')]))
     stages.append(dict(name='prepare-signbit-reference-locations', timeout_seconds=600,
         argv=[*flags, str(HERE / 'reference_setup.py'), '--phase', 'initialize',
               '--official-wheel', str(wheel), '--output', str(output / 'reference-locations.json')]))
@@ -59,6 +60,13 @@ PLAN = r'''def make_plan(output, group, locks, before):
     stages.append(dict(name='capture-complete-official-installed-reference', timeout_seconds=1200,
         argv=[str(reference / 'bin/python'), '-B', str(HERE / 'reference_setup.py'), '--phase', 'installed',
               '--official-wheel', str(wheel), '--output', str(output / 'complete-installed-reference.json')]))
+    stages.append(dict(name='complete-original-profile-and-three-build-admission', timeout_seconds=900,
+        argv=[*flags, str(package / 'profile_check.py'),
+              '--build-report', str(output / 'common2699-build/build.json'),
+              '--base-build-report', str(output / 'common2678-build/build.json'),
+              '--common-build-report', str(output / 'common2671-build/build.json'),
+              '--donor-parent-source', str(output / 'donor2553/aggregate.hepta'),
+              '--output', str(output / 'complete-original-profile-closure')]))
     limits = resource.profile(group)
     stages.append(dict(name='complete-original-signbit97', timeout_seconds=limits['timeout_seconds'],
         argv=[*flags, str(package / 'run.py'),
@@ -68,7 +76,7 @@ PLAN = r'''def make_plan(output, group, locks, before):
               '--donor-parent-source', str(output / 'donor2553/aggregate.hepta'),
               '--torch-python', str(reference / 'bin/python'), '--output', str(output / 'original-group')],
         resource_profile=limits, all_original_numeric_owner_and_oom_predicates_unchanged=True))
-    need(len(stages) == 15, 'all original cold stages plus complete fresh reference preparation and whole successor')
+    need(len(stages) == 16, 'all15 original stages plus the complete original runtime profile closure')
     return dict(schema='heptatorch.common2699.signbit97.hosted-plan.v1', group=group,
         stages=stages, group_contract=GROUPS[group], resource_profile=limits,
         complete_original_shared_plan=original, selected_complete_original_setup_stage_names=list(SETUP_STAGES),
@@ -79,6 +87,20 @@ PLAN = r'''def make_plan(output, group, locks, before):
 
 CHECK = r'''def check_group(output, group):
     need(group == 'signbit97', 'only the complete signbit97 explicit protocol successor')
+    profile_path = output / 'complete-original-profile-closure/report.json'
+    profile = json.loads(profile_path.read_bytes())
+    need(profile['status'] == 'PASS_COMPLETE_ORIGINAL_PROFILE_AND_ACTUAL_THREE_BUILD_ADMISSION'
+         and profile['complete_profile_calls'] == 3
+         and profile['source_sha256'] == '0521a8013d721af4965831331d06ad29433d5fd67c9c75b06fadd6a827745503'
+         and profile['native_sha256'] == '021c12e443ff88a63fcd1e683ededc72d94353053539ffc48dc280d4d33a92a5'
+         and profile['all_declared_sources_unchanged'] is True
+         and profile['all_declared_runtime_inputs_unchanged'] is True
+         and profile['whole_original_build_receipt_path_predicates_preserved'] is True
+         and profile['historical800_manifest_is_dependency_only'] is True
+         and profile['historical800_new_runtime_qualification'] is False
+         and profile['native_executed'] is profile['Torch_executed'] is profile['compiler_executed'] is False
+         and profile['forbidden_child_requests'] == [],
+         'all complete original runtime profiles and three-build readers executed before native')
     directory = output / 'original-group'
     report = json.loads((directory / 'report.json').read_bytes())
     need(report['schema'] == 'heptatorch.common2699.signbit97.explicit-successor.v1'
@@ -184,6 +206,7 @@ CHECK = r'''def check_group(output, group):
     need(decoded['original127/report.json']['finish'] == decoded['original127-pure/report.json']['finish'],
          'same complete original127 recorded transport')
     return dict(report=identity(directory / 'report.json'), status=report['status'],
+        complete_original_profile_closure=identity(profile_path),
         original_cases=97, successor_cases=97, total_native_children=213,
         complete_original_phases=expected, original_expected4_classification='FAIL_RETAINED',
         actual_assigned_statuses=report['actual_assigned_statuses'],
@@ -239,12 +262,16 @@ def derive(name):
     else:
         edit("ci.resource.profile('integral24')", "ci.resource.profile('signbit97')",
              "resource controls use this explicit profile")
+        edit("limits.update(schema='heptatorch.common2699.original-groups.source-resource-control.v1',",
+             "limits.update(schema='heptatorch.common2699.signbit97.source-resource-control.v2',\n"
+             "                  disk_reserve_bytes=32*1024*1024, memory_reserve_bytes=256*1024*1024,",
+             "only the two tiny source-control children use explicit32MiB disk/256MiB memory reserves; native profiles unchanged")
         edit("'all four independent complete jobs'", "'one independent complete signbit97 job'",
              "precise selected-job diagnostic")
         edit("'PASS_ALL_FOUR_ACTUAL_PLANS_AND_PUBLIC_CLI_INTERFACES_SOURCE_ONLY'",
              "'PASS_SIGNBIT97_ACTUAL_PLAN_AND_PUBLIC_CLI_SOURCE_ONLY'", "finite actual source preflight status")
-        edit("len(plan['stages']) == 11", "len(plan['stages']) == 15",
-             "nine original setup stages, source check, four reference preparations and complete signbit gate")
+        edit("len(plan['stages']) == 11", "len(plan['stages']) == 16",
+             "all15 original signbit stages plus actual complete profile closure after reference preparation")
         allowed = {"check_resource_supervisor", "main"}
     body, proof = u.edited(raw, edits, allowed_functions=allowed)
     proof.update(schema="heptatorch.common2699.signbit97.hosted-whole-source-inverse.v1",

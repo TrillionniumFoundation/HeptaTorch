@@ -57,6 +57,17 @@ def main():
     b.need(__debug__ and sys.flags.isolated and sys.flags.no_site and sys.flags.dont_write_bytecode,
            "isolated source assertions")
     before = b.source_census()
+    # Execute the original module import, including its historical manifest
+    # read. This grants no build or numerical qualification.
+    profile_path = b.ROOT / 'tools/current_runtime/qualification.py'
+    profile_raw = b.original('tools/current_runtime/qualification.py')
+    qualification = b.s.module(profile_raw, profile_path, 'signbit97_actual_profile_import')
+    manifest_raw = b.original('tools/current_runtime/source/manifest.json')
+    manifest = json.loads(manifest_raw)
+    b.need(qualification.PROFILE_BYTES == manifest_raw and qualification.PROFILE == manifest
+           and qualification.SOURCE == b.image.base.ANCESTOR
+           and qualification.FUNCTIONS == manifest['runtime']['functions'] == 800,
+           'complete actual historical profile import without substituting any manifest')
     derived = []
     original_native = b.original("tests/signbit/native.py")
     original_run = b.original("tests/signbit/run.py")
@@ -105,6 +116,9 @@ def main():
         source_sha256=b.SOURCE, native_sha256=b.IMAGE, actual_native_executed=False, Torch_executed=False,
         numerical_qualification_granted=False, whole_derivations=derived, context=b.CONTEXT_DERIVATION,
         complete_source_inputs=before, controls=controls,
+        original_profile_import_executed=True,
+        historical800_manifest_dependency=b.identity(manifest_raw),
+        historical800_runtime_qualification_granted=False,
         future_actual_scope=dict(original_cases=97, successor_cases=97, native_children=213,
             original_expected4_failures_retained=[125,127], actual_current_statuses_still_unobserved=True))
     b.dump(out / "report.json", report)
