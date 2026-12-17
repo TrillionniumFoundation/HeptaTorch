@@ -1,0 +1,79 @@
+{
+  "model": {
+    "original": {
+      "bytes": 18410,
+      "sha256": "aa125f8effe9eac8cc9ea40a38f7d44c5ec4917012cdedb04cff3df57d2795fe"
+    },
+    "effective": {
+      "bytes": 23159,
+      "sha256": "d0f754131ca450d64392f7d2a5d2755291df354e21a9b004c057f6251592a09f"
+    },
+    "edits": [
+      {
+        "before": "        self.observations = []\n",
+        "after": "        self.workspaces = {}\n        self.backward_epoch = 0\n        self.observations = []\n",
+        "occurrences": 1
+      },
+      {
+        "before": "        return self.known[name]\n",
+        "after": "        self.register_workspace(m, name, node)\n        return self.known[name]\n",
+        "occurrences": 1
+      },
+      {
+        "before": "    def bind(self, owner, gradient):\n",
+        "after": "\n    def register_workspace(self, memory, name, node):\n        item = self.known[name]\n        snapshot = item[\"expected\"][\"snapshot\"]\n        eager = (node[72] == 0 and snapshot[\"requires_grad\"]\n                 and item[\"operation\"] in (3, 6, 51))\n        if not eager:\n            b.need(node[20] == node[32] == 0,\n                   \"these exact factory/enable, detach and private-gradient routes have no eager F32 work\")\n            return\n        size = 4 * snapshot[\"numel\"]\n        token = node[32]\n        b.need(token > 0 and token >> 24 & 255 == 6,\n               \"actual independently owned original work Buffer\")\n        buffer = memory.row(6, token)\n        storage = buffer[2]\n        row = memory.row(2, storage)\n        b.need(buffer == (token >> 32, 1, storage, 1, 0, 0, 0, 0),\n               \"all eight original eager work Buffer words\")\n        b.need(row == (storage >> 32, 1, row[2], size, (size + 15) & ~15, 1, 1, 0),\n               \"all eight original eager work Storage words\")\n        b.need(node[20] == (1 << 63) + row[2],\n               \"work pointer derived from independent Storage row, never data projection\")\n        b.need(all(storage != self.known[n][\"storage\"] for n in self.active()),\n               \"eager workspace is independent of every current Tensor data Storage\")\n        b.need(all(token != w[\"buffer\"] and storage != w[\"storage\"]\n                   for w in self.workspaces.values()),\n               \"distinct original eager work allocations\")\n        start = memory.start + row[2]\n        b.need(0 <= start <= len(memory.raw) - row[4]\n               and memory.raw[start:start + size] == bytes(size),\n               \"entire original alloc zero fill and bounded aligned extent\")\n        self.workspaces[name] = dict(buffer=token, storage=storage, offset=row[2],\n            size=size, capacity=(size + 15) & ~15, pointer=node[20], live=True)\n\n    def after_backward(self, target):\n        # F32 legacy partial_mark/history_push marks only differentiable edges.\n        # Its success epilogue clears incoming/cache state, but retains epoch21.\n        if self.known[target][\"expected\"][\"snapshot\"][\"dtype\"] != \"torch.float32\":\n            return\n        self.backward_epoch += 1\n        visited = set()\n        pending = [target]\n        while pending:\n            name = pending.pop()\n            if name in visited:\n                continue\n            item = self.known[name]\n            b.need(item[\"expected\"][\"snapshot\"][\"requires_grad\"],\n                   \"every original visited gradient edge is differentiable\")\n            visited.add(name)\n            pending.extend(parent for parent in self.edges.get(name, ())\n                           if self.known[parent][\"expected\"][\"snapshot\"][\"requires_grad\"])\n        for name in visited:\n            self.known[name][\"backward_epoch\"] = self.backward_epoch\n            if name in self.workspaces:\n                self.workspaces[name][\"live\"] = False\n        # A released Buffer's Storage may still be the actual private gradient's\n        # independently checked data Storage. The full final table census decides\n        # its reference count; no unconditional Storage deletion is assumed.\n\n    def workspace_rows(self, n, raw, memory, active, expected, label):\n        n.check(\"complete original F32 successful-backward epoch \" + label,\n                memory.q(24), self.backward_epoch)\n        for name, work in self.workspaces.items():\n            if name not in active or not work[\"live\"]:\n                b.need(work[\"buffer\"] not in live_rows(memory, 6),\n                       \"released work Buffer capability is absent\")\n                continue\n            token, storage = work[\"buffer\"], work[\"storage\"]\n            b.need(token not in expected[6] and storage not in expected[2]\n                   and all(storage != self.known[k][\"storage\"] for k in active),\n                   \"one independent current eager work allocation\")\n            expected[6][token] = (token >> 32, 1, storage, 1, 0, 0, 0, 0)\n            expected[2][storage] = (storage >> 32, 1, work[\"offset\"],\n                work[\"size\"], work[\"capacity\"], 1, 1, 0)\n            start = memory.start + work[\"offset\"]\n            n.check(\"all unvisited original eager workspace bytes \" + label + \"/\" + name,\n                    raw[start:start + work[\"size\"]], bytes(work[\"size\"]))\n\n    def bind(self, owner, gradient):\n",
+        "occurrences": 1
+      },
+      {
+        "before": "        incoming = {name: 0 for name in self.known}\n",
+        "after": "        self.workspace_rows(n, raw, m, active, expected, label)\n        incoming = {name: 0 for name in self.known}\n",
+        "occurrences": 1
+      },
+      {
+        "before": "            words[75] = binary_incoming[name]\n",
+        "after": "            words[21] = item.get(\"backward_epoch\", 0)\n            work = self.workspaces.get(name)\n            if work is not None and work[\"live\"]:\n                words[20], words[32] = work[\"pointer\"], work[\"buffer\"]\n            words[75] = binary_incoming[name]\n",
+        "occurrences": 1
+      }
+    ],
+    "complete_entire_file_inverse": true
+  },
+  "engine": {
+    "original": {
+      "bytes": 17674,
+      "sha256": "7eceba02d30affc7839c553ab5c7d1f952555b8cb39b5fb1d78543aac7d59e66"
+    },
+    "effective": {
+      "bytes": 18015,
+      "sha256": "687705743bc8fc0cb05f498e2ca7f437ccdd26864538f3d1df4569669b290fe3"
+    },
+    "edits": [
+      {
+        "before": "            n.check(\"same actual Owner pointer/length/live\", {k: before[k] for k in (\"pointer\", \"length\", \"live\")}, {k: after[k] for k in (\"pointer\", \"length\", \"live\")})",
+        "after": "            n.check(\"same actual Owner length/live on committed trial\", {k: before[k] for k in (\"length\", \"live\")}, {k: after[k] for k in (\"length\", \"live\")})\n            binding.need(before[\"pointer\"] > 0 and after[\"pointer\"] > 0,\n                         \"both real committed Owner endpoint addresses recorded\")",
+        "occurrences": 1
+      },
+      {
+        "before": "                               original_grad_enabled_during_call=event[\"grad_enabled_during_call\"]))",
+        "after": "                               original_owner_pointer_before=before[\"pointer\"],\n                               original_owner_pointer_after=after[\"pointer\"],\n                               original_grad_enabled_during_call=event[\"grad_enabled_during_call\"]))",
+        "occurrences": 1
+      },
+      {
+        "before": "            n.one(*command)\n        synchronize(event, index)",
+        "after": "            n.one(*command)\n            state.after_backward(name)\n        synchronize(event, index)",
+        "occurrences": 1
+      }
+    ],
+    "complete_entire_file_inverse": true
+  },
+  "complete_59_runtime_function_pins_checked": true,
+  "complete_functions_count": 59,
+  "prior_actual_full_body_overlap_count": 44,
+  "prior_actual_full_bodies_exact_equal": true,
+  "full_Owner_driver": {
+    "bytes": 19708,
+    "sha256": "eaa78a22dd04e10a534c02257a8f196e3bc6f721b86e6cd41fbea1f09f0bee1e"
+  },
+  "Python_executed": false,
+  "HIA_executed": false,
+  "Torch_executed": false
+}
