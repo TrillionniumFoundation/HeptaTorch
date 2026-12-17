@@ -1,5 +1,7 @@
 # Build and qualify the current HIA runtime
 
+This page gives the canonical800 build and full qualification procedure. Its recorded complete run is retained in the [current audit](current-audit.md). Later component qualifications keep their own exact source/ELF scope: [actual2831 original Generator131](../reports/common2831_generator131_hosted_actual_v1/README.md), [actual2849 original Saved4/17/10](../tests/saved_owner2849_v1/README.md), and [actual2849 expanded96](../reports/typed_leaf_capacity2849_actual96_v1/qualification.json). The [original816 regression adapter](../tests/original816_native2849_v1/README.md) preserves its complete populations. These records do not replace the full35 or F64-view successor gates below.
+
 ## Source and tools
 
 The canonical application is [`tools/current_runtime/source/runtime.hepta`](../tools/current_runtime/source/runtime.hepta). Its [manifest](../tools/current_runtime/source/manifest.json) fixes complete functions, ordered units and native object/image identities. The current candidate has **800 core functions in 15 units (13 core, RNG and owner support)**. HIA machine code performs all tensor numerical work, allocation, ownership, AD, RNG and command execution in a static Linux x86-64 ELF.
@@ -131,7 +133,7 @@ view_build_sha=$(sha256sum "$view_build/build.json" | cut -d ' ' -f 1)
 
 The [public F64 view gate](native-public-f64-views.md) separately requires **1,124 tensor cases / 1,175 sessions**, with 852 accepted geometries, 272 observed errors, 55,530 frames, 391,786 assertions and 30,180 complete Owner reads. The original188 cases remain intact, including an explicit accepted successor for case187. All added observations are produced in the same original reference process; every reader requires all eleven original provenance expressions and complete wheel/install/process/mapping custody. There is no local-provenance override for this gate. The physical qualifier starts neither native nor Torch processes.
 
-These are required counts and the observed local exploratory census. **Strict800 view qualification, the full35 run and final800 CI remain pending.** The separate view gate does not change the following35-group /16,365-case denominator.
+The exact canonical800 source and ELF passed the original 35 groups / 16,365 cases and this separate 1,124-case / 1,175-session F64 view gate in [the original run and independent whole-artifact review](../validation/current-runtime800/native-execution-20261208/README.md). That completed qualification belongs to the recorded800 identities. Every successor must execute the complete gates on its own actual image. The separate view gate does not change the following35-group /16,365-case denominator.
 
 | Group | Cases | Preserved contract |
 | --- | ---: | --- |
