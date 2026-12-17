@@ -1,0 +1,7 @@
+# Actual common2778 double cold build and complete archive
+
+[Run 50038689560](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/50038689560) succeeded at source commit `7e15d1bcffea005e439783d07b2cf77b78c4c89a`. Both independent 53-unit builds contain the same 2,778 functions and produce the same 10,539,008-byte ELF, SHA-256 `b6870d0f8ffbee311169fc28baae4c2be75c8d988245083464dadec5d8d34ec4`. Every one of 108 application compiler/linker children exited zero with both streams at EOF; 106 objects were independently produced and all 110 compared files had distinct physical inodes.
+
+The archive-root correction also passed. The six complete cold directories were included, no selected input was missing, and CI compared every byte of both application ELFs and the three native tools against their archived counterparts. Final artifact17108714856 has 75,638,991 bytes and SHA-256 `f365837fd6515645469b5d5aadec37df0f58759130e1a591d192319644e065bd`.
+
+All eight original source/build/custody/tool reports were recovered in full from the actual job log, with complete compressed and raw hashes plus zlib EOF and Adler32 checks. Their original bytes, the whole job log, all24 original JSON lines and official metadata are retained here. The root read the reports and logs; the CI archive reader performed the binary comparisons. The application and PyTorch were not executed by this cold-build gate, so runtime and full PyTorch acceptance remain separate. The previous archive-failure run50029522023 retains its failure outcome.
