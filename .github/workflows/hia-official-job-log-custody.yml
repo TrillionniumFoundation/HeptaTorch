@@ -1,0 +1,49 @@
+name: Preserve complete official typed3104 recovery job log as bounded Git objects
+on:
+  push:
+    branches: [hia/continuation-20261215]
+    paths:
+      - 'tools/official_job_log_custody_v1/**'
+      - '.github/workflows/hia-official-job-log-custody.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: hia-official-job-log-custody-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  preserve-complete-original-log:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - name: Check out the complete fixed log reader and its one-target contract
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+          filter: blob:none
+          sparse-checkout: |
+            tools/official_job_log_custody_v1
+            .github/workflows/hia-official-job-log-custody.yml
+      - name: Read the entire official log and independently read back every created blob
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          sha256sum -c <<'PINS'
+          3ed118d118f82e53b5d1d20a186430c151bed6b0a0e84cb6f9f5ca086fc3dcf1 tools/official_job_log_custody_v1/preserve.py
+          d091d784a82657b0d03f35253dd06b0ca0c3e596dcbcfb8548762d4efd13804d tools/official_job_log_custody_v1/source-contract.json
+          PINS
+          python3.12 -I -S -B tools/official_job_log_custody_v1/preserve.py --contract tools/official_job_log_custody_v1/source-contract.json --output "$RUNNER_TEMP/complete-official-job-log"
+      - name: Retain the entire original log all API metadata every manifest and partial failures
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: complete-official-job-log-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/complete-official-job-log
+          if-no-files-found: error
+          compression-level: 1
+          retention-days: 30
