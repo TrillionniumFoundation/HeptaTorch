@@ -1,0 +1,761 @@
+{
+  "schema": "heptatorch.typed2877.cold-report-parts.qualified-definition-repair.v1",
+  "status": "PASS_COMPLETE_SOURCE_REPAIR_REVIEW_PENDING_ACTUAL_PYTHON_CI",
+  "original_commit": "88a77926b24999c9119588f37fca0f6194cc5ece",
+  "actual_cold_failure": {
+    "run_id": 50125376436,
+    "job_id": 154558192700,
+    "log": {
+      "path": "reports/scoped_main_typed_triangle_cold_report_parts_v1/actual50125376436/official-job.log",
+      "blob": "e303cfceea9d11c97aef07daad3c21c3f3c88393",
+      "bytes": 37693,
+      "sha256": "1e7e5585ddd609d94a0f82f8a124049b3d9492cbbfef723a602df9c535d4ff0b",
+      "whole_readback": true
+    },
+    "error": "KeyError: 'select_payloads.add'",
+    "location": "workflow inline source check <stdin>:158",
+    "later_archive_finalize_failure": "retained in complete original log; not treated as primary source-check cause"
+  },
+  "actual_auxiliary_failure": {
+    "run_id": 50125318033,
+    "job_id": 154557988244,
+    "log": {
+      "path": "reports/scoped_main_typed_triangle_aux_failure_parts_v1/actual50125318033/official-job.log",
+      "blob": "cf225854b660541fdd8623403a03c498d2989bd2",
+      "bytes": 101001,
+      "sha256": "896609b7deb1a7c6ba9f39cf755a6aca6a722e947d2846311627bd749d49e465",
+      "whole_readback": true
+    },
+    "error": "AssertionError: all original file identities and total saved before enforcing192MiB receiving budget; no truncation",
+    "location": "receive.py:548 selection_census",
+    "handled_by": "root separate full-inventory transport design",
+    "not_fixed_or_reclassified_by_this_change": true
+  },
+  "cause": "The fixed source ledger protects 30 complete qualified definitions, including nine nested definitions. The workflow enumerator previously returned only direct module-level AST definitions, so looking up select_payloads.add raised KeyError before receiver preparation.",
+  "correction": "Recursively visit every AST child, accumulate function/class qualified names and include decorators through end_lineno. Keep the original direct tree.body projection as the default; use qualified=True solely for the existing 30-definition preservation comparison. All names and expected complete bodies are retained.",
+  "original_complete_helper": "def top_definitions(raw):\n    lines=raw.decode(\"utf-8\").splitlines(keepends=True)\n    result={}\n    for node in ast.parse(raw).body:\n        if isinstance(node,(ast.FunctionDef,ast.AsyncFunctionDef,ast.ClassDef)):\n            assert node.name not in result\n            start=min([node.lineno]+[item.lineno for item in node.decorator_list])\n            result[node.name]=\"\".join(lines[start-1:node.end_lineno]).encode(\"utf-8\")\n    return result\n",
+  "current_complete_helper": "def top_definitions(raw,qualified=False):\n    lines=raw.decode(\"utf-8\").splitlines(keepends=True)\n    tree=ast.parse(raw)\n    kinds=(ast.FunctionDef,ast.AsyncFunctionDef,ast.ClassDef)\n    result={}\n    def visit(node,prefix):\n        for child in ast.iter_child_nodes(node):\n            if isinstance(child,kinds):\n                parts=prefix+(child.name,)\n                name=\".\".join(parts)\n                assert name not in result, \"unique complete qualified definition: \"+name\n                start=min([child.lineno]+[item.lineno for item in child.decorator_list])\n                result[name]=\"\".join(lines[start-1:child.end_lineno]).encode(\"utf-8\")\n                visit(child,parts)\n            else:\n                visit(child,prefix)\n    visit(tree,())\n    if qualified:\n        return result\n    return {node.name:result[node.name] for node in tree.body if isinstance(node,kinds)}\n",
+  "original_complete_comparison": "previous_defs=top_definitions(direct[\"original_source\"].encode(\"utf-8\"))\nfor name,expected in repair[\"preserved_complete_current_definitions\"].items():\n    assert previous_defs[name]==defs[name] and fact(defs[name])==expected",
+  "current_complete_comparison": "previous_defs=top_definitions(direct[\"original_source\"].encode(\"utf-8\"),qualified=True)\nqualified_defs=top_definitions(receiver,qualified=True)\nfor name,expected in repair[\"preserved_complete_current_definitions\"].items():\n    assert previous_defs[name]==qualified_defs[name] and fact(qualified_defs[name])==expected",
+  "lexical_cross_check": {
+    "engine": "independent hosted qualifiedPythonDefinitions; no Python AST execution during authoring",
+    "complete_engine_source": "function pythonDefinitions(t) {\n const lines=t.match(/.*(?:\\n|$)/g).filter(Boolean), starts=[], codeLines=[], groupEnd=[];\n let quote=\"\", triple=false, escape=false, brackets=0, continued=false, active=-1;\n for(let i=0;i<lines.length;i++){\n  const line=lines[i];let masked=\"\",atStartString=!!quote,depthBefore=brackets;\n  for(let j=0;j<line.length;j++){\n   const c=line[j];\n   if(quote){\n    if(escape){escape=false;masked+=c===\"\\n\"?\"\\n\":\" \";continue;}\n    if(c===\"\\\\\"){escape=true;masked+=\" \";continue;}\n    if(triple&&line.slice(j,j+3)===quote.repeat(3)){masked+=\"   \";j+=2;quote=\"\";triple=false;continue;}\n    if(!triple&&c===quote){masked+=\" \";quote=\"\";continue;}\n    masked+=c===\"\\n\"?\"\\n\":\" \";continue;\n   }\n   if(c===\"#\"){masked+=\" \".repeat(line.slice(j).replace(/\\n$/,\"\").length)+(line.endsWith(\"\\n\")?\"\\n\":\"\");break;}\n   if(c==='\"'||c===\"'\"){quote=c;triple=line.slice(j,j+3)===c.repeat(3);masked+=\"X\";if(triple){masked+=\"  \";j+=2;}continue;}\n   if(\"([{\".includes(c))brackets++;\n   else if(\")]}\".includes(c))brackets--;\n   masked+=c;\n  }\n  codeLines.push(masked);\n  if(active<0&&!atStartString&&depthBefore===0&&!continued&&masked.trim()) {active=i;starts.push(i);}\n  const continuation=/\\\\\\s*$/.test(masked.trimEnd());\n  if(active>=0&&!quote&&brackets===0&&!continuation){groupEnd[active]=i+1;active=-1;}\n  continued=continuation;\n }\n if(quote||brackets||active>=0)throw Error(\"unfinished lexical Python source\");\n const items=[];\n for(const i of starts){\n  const m=/^([ \\t]*)(?:async\\s+)?(def|class)\\s+([A-Za-z_]\\w*)\\b/.exec(codeLines[i]);if(!m)continue;\n  const indent=m[1].length;let boundary=lines.length;\n  for(const j of starts){if(j<=i)continue;let lead=/^[ \\t]*/.exec(codeLines[j])[0].length;if(lead<=indent){boundary=j;break;}}\n  let end=groupEnd[i];for(const j of starts)if(j>i&&j<boundary)end=groupEnd[j];\n  const parents=items.filter(x=>x.line<i&&x.end>i&&x.indent<indent).sort((a,b)=>a.indent-b.indent);\n  const name=parents.map(x=>x.bare).concat(m[3]).join(\".\");\n  if(items.some(x=>x.name===name))throw Error(\"duplicate lexical definition \"+name);\n  items.push({name,bare:m[3],kind:m[2],line:i,end,indent,body:lines.slice(i,end).join(\"\")});\n }\n return Object.fromEntries(items.map(x=>[x.name,x]));\n}",
+    "previous_complete_qualified_definitions": 35,
+    "current_complete_qualified_definitions": 37,
+    "preserved_complete_qualified_definitions": [
+      {
+        "name": "need",
+        "identity": {
+          "bytes": 76,
+          "sha256": "e2532d15666cef38b088e8ff090b4c644463be843374bb0984b47eb0c0b679cd"
+        },
+        "whole_original_body_equals_current": true
+      },
+      {
+        "name": "identity",
+        "identity": {
+          "bytes": 90,
+          "sha256": "28ba1873d03133cf5e3cbdc3a29d49b688c38ce861983adaa264ca20d64c2053"
+        },
+        "whole_original_body_equals_current": true
+      },
+      {
+        "name": "save",
+        "identity": {
+          "bytes": 210,
+          "sha256": "5c273568db4dc3d5301bd0c46a7362986d31fd298613033e0e0eb6881641b2f9"
+        },
+        "whole_original_body_equals_current": true
+      },
+      {
+        "name": "read_source",
+        "identity": {
+          "bytes": 593,
+          "sha256": "81e9ce04f60052d48c119d2b4d7850d4500a59385fe4982598d6f6922e977b0a"
+        },
+        "whole_original_body_equals_current": true
+      },
+      {
+        "name": "source_recheck",
+        "identity": {
+          "bytes": 476,
+          "sha256": "8e90ab942f3a37b11c9644a5b2a30dcb16668e79e7c1d774bf9273b60122f9fa"
+        },
+        "whole_original_body_equals_current": true
+      },
+      {
+        "name": "official",
+        "identity": {
+          "bytes": 1914,
+          "sha256": "b5520976c3b0e96a912bc6eaa0740f43e4c4b1820780ff4d8471e7a6089c7d84"
+        },
+        "whole_original_body_equals_current": true
+      },
+      {
+        "name": "no_duplicate_keys",
+        "identity": {
+          "bytes": 179,
+          "sha256": "b82fb630096deb7f39592d17e3b77ca2be033efed8f0bef1116a9fa155801878"
+        },
+        "whole_original_body_equals_current": true
+      },
+      {
+        "name": "parse_json",
+        "identity": {
+          "bytes": 194,
+          "sha256": "01f54250df4c26c885c4940a41a4426210d0d494e91076f93261f5c0c11f09eb"
+        },
+        "whole_original_body_equals_current": true
+      },
+      {
+        "name": "helper_normalized",
+        "identity": {
+          "bytes": 366,
+          "sha256": "920dd0a54243038fb8cc4755b7a8969ee46b597739dcaa1ed1f544d215e2009c"
+        },
+        "whole_original_body_equals_current": true
+      },
+      {
+        "name": "archive",
+        "identity": {
+          "bytes": 4730,
+          "sha256": "3f04b2e213533ce73333858adfbaa94f37bd40ad5d736b36af775ee39602633b"
+        },
+        "whole_original_body_equals_current": true
+      },
+      {
+        "name": "original_path",
+        "identity": {
+          "bytes": 257,
+          "sha256": "c4107cf0459de38d36ee9334d92771dde07d6ec32e5584166fa542b5e3eae85c"
+        },
+        "whole_original_body_equals_current": true
+      },
+      {
+        "name": "original_member",
+        "identity": {
+          "bytes": 637,
+          "sha256": "7c77172f2190319cc61377bc6b631df3d5cd38d07da354fe146331a36652f22f"
+        },
+        "whole_original_body_equals_current": true
+      },
+      {
+        "name": "member_identity",
+        "identity": {
+          "bytes": 221,
+          "sha256": "c14740e9a3c8b058082a30b0f7d3481c57b767d89ea7dcb0a87e3cffadbfe2d9"
+        },
+        "whole_original_body_equals_current": true
+      },
+      {
+        "name": "select_payloads",
+        "identity": {
+          "bytes": 1516,
+          "sha256": "63f38a2e6ba880b14276cc6c74e230afdb0124d240d8b94c5053cc017cfb7073"
+        },
+        "whole_original_body_equals_current": true
+      },
+      {
+        "name": "select_payloads.add",
+        "identity": {
+          "bytes": 254,
+          "sha256": "4382ca7343c9c51b463ab440d1eade37528d5408f77ab9c81a27885679e813ce"
+        },
+        "whole_original_body_equals_current": true
+      },
+      {
+        "name": "retain_tar",
+        "identity": {
+          "bytes": 1396,
+          "sha256": "0a460f76f7d2ee209c0c3bc9b324b133facd57a691431cd0332d76656aa56f04"
+        },
+        "whole_original_body_equals_current": true
+      },
+      {
+        "name": "retain_tar.visitor",
+        "identity": {
+          "bytes": 418,
+          "sha256": "554717b0b6eaab633c7868c271150b41e4d5aa855b42ab15a64ffe79defdb5af"
+        },
+        "whole_original_body_equals_current": true
+      },
+      {
+        "name": "validate_native_archive",
+        "identity": {
+          "bytes": 2046,
+          "sha256": "da18a3a896d50384505e551699dd707b7a7a1f1cc387d11c184551250408f4ad"
+        },
+        "whole_original_body_equals_current": true
+      },
+      {
+        "name": "validate_reports",
+        "identity": {
+          "bytes": 29907,
+          "sha256": "44b43451b2c47fcaab1de59302e68cfbba34ae2051304b69e70bdc8abf20619c"
+        },
+        "whole_original_body_equals_current": true
+      },
+      {
+        "name": "validate_reports.raw",
+        "identity": {
+          "bytes": 128,
+          "sha256": "1f63acac999067a817a0149a3dfb96a63c9e8aab76ea519076ee1ecb2a73b764"
+        },
+        "whole_original_body_equals_current": true
+      },
+      {
+        "name": "validate_reports.document",
+        "identity": {
+          "bytes": 61,
+          "sha256": "d2edfb4da12e628b0eddb9dedba845a94c730f88f08c2a36b314c8b6182f537f"
+        },
+        "whole_original_body_equals_current": true
+      },
+      {
+        "name": "validate_reports.fact",
+        "identity": {
+          "bytes": 65,
+          "sha256": "7c4750c92063ca01171817528c15332ce51a7ea241f8754472b27911d40fd19f"
+        },
+        "whole_original_body_equals_current": true
+      },
+      {
+        "name": "validate_reports.input_fact",
+        "identity": {
+          "bytes": 546,
+          "sha256": "2ce65ca362ff6a4f799795b2475dadd5f71eea0912cd7eb8f9f02be103ced1c7"
+        },
+        "whole_original_body_equals_current": true
+      },
+      {
+        "name": "validate_reports.physical",
+        "identity": {
+          "bytes": 742,
+          "sha256": "8e4e973c26b115450e6e3716754d727ddbfcd9e59c3652f3b6074bc62b62919e"
+        },
+        "whole_original_body_equals_current": true
+      },
+      {
+        "name": "validate_reports.outer",
+        "identity": {
+          "bytes": 950,
+          "sha256": "449b1a1f1e32898f2048680981c810d45825161c5638d21b1bad68f7c153dc14"
+        },
+        "whole_original_body_equals_current": true
+      },
+      {
+        "name": "validate_reports.command",
+        "identity": {
+          "bytes": 365,
+          "sha256": "b851ceb10737fab5a374a6b765cb1f9535cedd68ca1368714e15e62c6c6780b7"
+        },
+        "whole_original_body_equals_current": true
+      },
+      {
+        "name": "complete_payload_census",
+        "identity": {
+          "bytes": 1958,
+          "sha256": "9eaca2e64f1ecb6ce729b63dfd45b6a8fd74f51a0ef9e1162d8d90ec849eabf6"
+        },
+        "whole_original_body_equals_current": true
+      },
+      {
+        "name": "artifact_inventory",
+        "identity": {
+          "bytes": 592,
+          "sha256": "2c1503170e289cad12b13aa3f66d2bbc0ebd5c62c9df94f2fa3597ef136cfdc2"
+        },
+        "whole_original_body_equals_current": true
+      },
+      {
+        "name": "prepared_official",
+        "identity": {
+          "bytes": 2614,
+          "sha256": "f942a96f350a9c9cb3907d2265f51f1c8c2272aaa761238f4b527760ff223c1b"
+        },
+        "whole_original_body_equals_current": true
+      },
+      {
+        "name": "main",
+        "identity": {
+          "bytes": 1687,
+          "sha256": "e9c84163a0b76ef0f938ee12420c0da8e8ec908832f49f25e17b1ab6d7b18299"
+        },
+        "whole_original_body_equals_current": true
+      }
+    ]
+  },
+  "closures": {
+    "complete_workflow_metadata_unchanged": true,
+    "jobs": [
+      {
+        "job": "prepare",
+        "literal_pins_unchanged": 18,
+        "other_five_complete_steps_unchanged": true,
+        "source_check_step_nonrun_fields_unchanged": true
+      },
+      {
+        "job": "parts",
+        "literal_pins_unchanged": 18,
+        "other_five_complete_steps_unchanged": true,
+        "source_check_step_nonrun_fields_unchanged": true
+      }
+    ],
+    "runtime_four_sources_unchanged": {
+      "tools/scoped_main_typed_triangle_cold_report_parts_v1/receive.py": {
+        "bytes": 80351,
+        "sha256": "d28beea5f1a6b3137667677567d9eeef509b41aeb8fd49c6e60ab8c0689801e4"
+      },
+      "tools/scoped_main_typed_triangle_cold_report_parts_v1/source-contract.json": {
+        "bytes": 107654,
+        "sha256": "b93d20496ebace0dcd77f540d27133b2f71948d582e811f6115c205814fe1c17"
+      },
+      "tools/scoped_main_typed_triangle_cold_report_parts_v1/source-edits.json": {
+        "bytes": 2492581,
+        "sha256": "371bd78e803fb4e1f4d16cd500809627b99ac1898b26dab70bc1bf416889db3b"
+      },
+      "tools/scoped_main_typed_triangle_cold_report_parts_v1/README.md": {
+        "bytes": 11474,
+        "sha256": "1722d2267c2be792d8147ebd4fbf1b69c57d10f35ccf6ecfae94397fb772f738"
+      }
+    },
+    "protected_complete_qualified_definitions": 30,
+    "nested_protected_names": [
+      "select_payloads.add",
+      "retain_tar.visitor",
+      "validate_reports.raw",
+      "validate_reports.document",
+      "validate_reports.fact",
+      "validate_reports.input_fact",
+      "validate_reports.physical",
+      "validate_reports.outer",
+      "validate_reports.command"
+    ],
+    "original_python_execution_during_authoring": false
+  },
+  "direct_whole_workflow_review": {
+    "original": {
+      "bytes": 29771,
+      "sha256": "1a0506397eb86deabd8d4fdc17be98a5f129f15d1e6bf354c651c0593d9632fb"
+    },
+    "derived": {
+      "bytes": 30889,
+      "sha256": "13a6cf375606953b4f464bd1e241823b0b70c035f35d11b782b83a48c2daff16"
+    },
+    "edits": 1,
+    "positions": 2,
+    "stages": [
+      {
+        "input": {
+          "bytes": 29771,
+          "sha256": "1a0506397eb86deabd8d4fdc17be98a5f129f15d1e6bf354c651c0593d9632fb"
+        },
+        "output": {
+          "bytes": 30889,
+          "sha256": "13a6cf375606953b4f464bd1e241823b0b70c035f35d11b782b83a48c2daff16"
+        },
+        "positions": [
+          2148,
+          17184
+        ]
+      }
+    ],
+    "complete_forward": true,
+    "complete_position_inverse": true,
+    "complete_global_inverse": true
+  },
+  "cumulative_whole_workflow_review": {
+    "original": {
+      "bytes": 23359,
+      "sha256": "69341af70381b2cccbc942f829141263941c6d61476e309c031ad724577681c9"
+    },
+    "derived": {
+      "bytes": 30889,
+      "sha256": "13a6cf375606953b4f464bd1e241823b0b70c035f35d11b782b83a48c2daff16"
+    },
+    "edits": 22,
+    "positions": 31,
+    "stages": [
+      {
+        "input": {
+          "bytes": 23359,
+          "sha256": "69341af70381b2cccbc942f829141263941c6d61476e309c031ad724577681c9"
+        },
+        "output": {
+          "bytes": 23368,
+          "sha256": "ba77f517685042502c133917bdc4265d141240b95980b59ad6d6e0ef81a658f9"
+        },
+        "positions": [
+          12
+        ]
+      },
+      {
+        "input": {
+          "bytes": 23368,
+          "sha256": "ba77f517685042502c133917bdc4265d141240b95980b59ad6d6e0ef81a658f9"
+        },
+        "output": {
+          "bytes": 23365,
+          "sha256": "9e18d21b3b714ef19e73433ea5fedff25ef62c95fac84e0bf475661778402c31"
+        },
+        "positions": [
+          116
+        ]
+      },
+      {
+        "input": {
+          "bytes": 23365,
+          "sha256": "9e18d21b3b714ef19e73433ea5fedff25ef62c95fac84e0bf475661778402c31"
+        },
+        "output": {
+          "bytes": 23407,
+          "sha256": "c22aaf30834b89a95a2d564f1fab3c8721cb306d5408254fb532f8d2d17b308c"
+        },
+        "positions": [
+          323
+        ]
+      },
+      {
+        "input": {
+          "bytes": 23407,
+          "sha256": "c22aaf30834b89a95a2d564f1fab3c8721cb306d5408254fb532f8d2d17b308c"
+        },
+        "output": {
+          "bytes": 24337,
+          "sha256": "fccbdf2a4903dab782fecc9eae320a08fc7818116a68cc4e0c8368b270380eaf"
+        },
+        "positions": [
+          1017,
+          12776
+        ]
+      },
+      {
+        "input": {
+          "bytes": 24337,
+          "sha256": "fccbdf2a4903dab782fecc9eae320a08fc7818116a68cc4e0c8368b270380eaf"
+        },
+        "output": {
+          "bytes": 27123,
+          "sha256": "328142ed1077591b6f4fc3488464a938e4d7cab6aa41cbb26687a1c0a729b48e"
+        },
+        "positions": [
+          2254,
+          15406
+        ]
+      },
+      {
+        "input": {
+          "bytes": 27123,
+          "sha256": "328142ed1077591b6f4fc3488464a938e4d7cab6aa41cbb26687a1c0a729b48e"
+        },
+        "output": {
+          "bytes": 27130,
+          "sha256": "0a1b0cc937388a728b2c4500353db507c21b3ef28a19021f5f7a3946c35e4e46"
+        },
+        "positions": [
+          10223
+        ]
+      },
+      {
+        "input": {
+          "bytes": 27130,
+          "sha256": "0a1b0cc937388a728b2c4500353db507c21b3ef28a19021f5f7a3946c35e4e46"
+        },
+        "output": {
+          "bytes": 27145,
+          "sha256": "4ad492887946564ba44bfd1ef7200bf540a10b2a411ad638cfcef002cc350e82"
+        },
+        "positions": [
+          10445
+        ]
+      },
+      {
+        "input": {
+          "bytes": 27145,
+          "sha256": "4ad492887946564ba44bfd1ef7200bf540a10b2a411ad638cfcef002cc350e82"
+        },
+        "output": {
+          "bytes": 27150,
+          "sha256": "f34433b553f627febef380a73cc486e857c84ee2376af2f9a5888070161191ad"
+        },
+        "positions": [
+          23397
+        ]
+      },
+      {
+        "input": {
+          "bytes": 27150,
+          "sha256": "f34433b553f627febef380a73cc486e857c84ee2376af2f9a5888070161191ad"
+        },
+        "output": {
+          "bytes": 27165,
+          "sha256": "39f3edbf7bd9e9896b2c5c87ada81fb2c311413ba563a9876867f2cab724dafa"
+        },
+        "positions": [
+          23624
+        ]
+      },
+      {
+        "input": {
+          "bytes": 27165,
+          "sha256": "39f3edbf7bd9e9896b2c5c87ada81fb2c311413ba563a9876867f2cab724dafa"
+        },
+        "output": {
+          "bytes": 27159,
+          "sha256": "897ef82bf75ed21b57fc378adb04be0b1c136601eee0c4a1d5fefb9b062b2e88"
+        },
+        "positions": [
+          11017,
+          11677
+        ]
+      },
+      {
+        "input": {
+          "bytes": 27159,
+          "sha256": "897ef82bf75ed21b57fc378adb04be0b1c136601eee0c4a1d5fefb9b062b2e88"
+        },
+        "output": {
+          "bytes": 27161,
+          "sha256": "e2b2208653438c77c2301eeb0d172d240947c23e8fe261a3c08d4160a78d2879"
+        },
+        "positions": [
+          11251
+        ]
+      },
+      {
+        "input": {
+          "bytes": 27161,
+          "sha256": "e2b2208653438c77c2301eeb0d172d240947c23e8fe261a3c08d4160a78d2879"
+        },
+        "output": {
+          "bytes": 27163,
+          "sha256": "51958f1f5eeedd701753f9b5aa6512543e23f9c42815c845233c58c1937aae20"
+        },
+        "positions": [
+          11913
+        ]
+      },
+      {
+        "input": {
+          "bytes": 27163,
+          "sha256": "51958f1f5eeedd701753f9b5aa6512543e23f9c42815c845233c58c1937aae20"
+        },
+        "output": {
+          "bytes": 27160,
+          "sha256": "3b8a1b74869ef8a0db1715ecb793f91c1592b0005a16526ed92d70f88b411d4a"
+        },
+        "positions": [
+          13743
+        ]
+      },
+      {
+        "input": {
+          "bytes": 27160,
+          "sha256": "3b8a1b74869ef8a0db1715ecb793f91c1592b0005a16526ed92d70f88b411d4a"
+        },
+        "output": {
+          "bytes": 27154,
+          "sha256": "de8a52d7c01b14e945cf494dc0bf77cbbc1094d4cf87add567f9c93f40a7ff4c"
+        },
+        "positions": [
+          24432,
+          25118
+        ]
+      },
+      {
+        "input": {
+          "bytes": 27154,
+          "sha256": "de8a52d7c01b14e945cf494dc0bf77cbbc1094d4cf87add567f9c93f40a7ff4c"
+        },
+        "output": {
+          "bytes": 27156,
+          "sha256": "7942f28dc7674ff0f6b2e849e7fe48c6f5033d2507c89aaaedd63614d16674f6"
+        },
+        "positions": [
+          24677
+        ]
+      },
+      {
+        "input": {
+          "bytes": 27156,
+          "sha256": "7942f28dc7674ff0f6b2e849e7fe48c6f5033d2507c89aaaedd63614d16674f6"
+        },
+        "output": {
+          "bytes": 27158,
+          "sha256": "4c9107a9cda084f44a645ef1384d257f096ac17d24aedb0039d5096fd05fd0a7"
+        },
+        "positions": [
+          25365
+        ]
+      },
+      {
+        "input": {
+          "bytes": 27158,
+          "sha256": "4c9107a9cda084f44a645ef1384d257f096ac17d24aedb0039d5096fd05fd0a7"
+        },
+        "output": {
+          "bytes": 27155,
+          "sha256": "5d3f32afec079fd34cd41497421cd3451855dbdf6dace29257029c7fd941e0c9"
+        },
+        "positions": [
+          27103
+        ]
+      },
+      {
+        "input": {
+          "bytes": 27155,
+          "sha256": "5d3f32afec079fd34cd41497421cd3451855dbdf6dace29257029c7fd941e0c9"
+        },
+        "output": {
+          "bytes": 27155,
+          "sha256": "b4b445f89991dbf0bd3fce5125a529abdb27163c6798734ea3a16ea70d9ac36d"
+        },
+        "positions": [
+          2462,
+          15631
+        ]
+      },
+      {
+        "input": {
+          "bytes": 27155,
+          "sha256": "b4b445f89991dbf0bd3fce5125a529abdb27163c6798734ea3a16ea70d9ac36d"
+        },
+        "output": {
+          "bytes": 29185,
+          "sha256": "cb2e8bc4abdd5a32b18c232f4006838f29a4d4d785f2fcfbc561d4a83e8bdcad"
+        },
+        "positions": [
+          2148,
+          16332
+        ]
+      },
+      {
+        "input": {
+          "bytes": 29185,
+          "sha256": "cb2e8bc4abdd5a32b18c232f4006838f29a4d4d785f2fcfbc561d4a83e8bdcad"
+        },
+        "output": {
+          "bytes": 29185,
+          "sha256": "5b1a689939da6cdf96cacb0b894e1095db4344df06fc8b3adff8c97c66f55073"
+        },
+        "positions": [
+          2148,
+          16332
+        ]
+      },
+      {
+        "input": {
+          "bytes": 29185,
+          "sha256": "5b1a689939da6cdf96cacb0b894e1095db4344df06fc8b3adff8c97c66f55073"
+        },
+        "output": {
+          "bytes": 29771,
+          "sha256": "1a0506397eb86deabd8d4fdc17be98a5f129f15d1e6bf354c651c0593d9632fb"
+        },
+        "positions": [
+          2148,
+          16625
+        ]
+      },
+      {
+        "input": {
+          "bytes": 29771,
+          "sha256": "1a0506397eb86deabd8d4fdc17be98a5f129f15d1e6bf354c651c0593d9632fb"
+        },
+        "output": {
+          "bytes": 30889,
+          "sha256": "13a6cf375606953b4f464bd1e241823b0b70c035f35d11b782b83a48c2daff16"
+        },
+        "positions": [
+          2148,
+          17184
+        ]
+      }
+    ],
+    "complete_forward": true,
+    "complete_position_inverse": true,
+    "complete_global_inverse": true
+  },
+  "production_files": [
+    {
+      "path": ".github/workflows/hia-scoped-main-typed-triangle-cold-report-parts.yml",
+      "blob": "430f306770129768cd9a052b5cd86d5e33bd8a7a",
+      "bytes": 30889,
+      "sha256": "13a6cf375606953b4f464bd1e241823b0b70c035f35d11b782b83a48c2daff16",
+      "whole_readback": true
+    },
+    {
+      "path": ".github/workflows/hia-scoped-main-typed-triangle-cold-report-parts-edits.json",
+      "blob": "c371ccad211c68b58799223b0cf63f8100ed7532",
+      "bytes": 773046,
+      "sha256": "f81923050ae762b5bb85520307323603cc4ca8748e63e55e3985cfeceb33c93b",
+      "whole_readback": true
+    }
+  ],
+  "binary_receiver_same_bug_check": {
+    "workflow": ".github/workflows/hia-scoped-complete2487-binary-join-failure-parts.yml",
+    "final_roster": {
+      "blob": "7bff495c123081113e13e283d5a90d6b6f4e4b0d",
+      "bytes": 4215,
+      "sha256": "3332fad33a991049b2df405663149a6579135419cb7aa8d48d5114ac4bbfcd16"
+    },
+    "original_complete_inventory_top_level_only": true,
+    "preserved_complete_definitions": [
+      "need",
+      "identity",
+      "save",
+      "read_source",
+      "source_recheck",
+      "no_duplicate_keys",
+      "parse_json",
+      "helper_normalized",
+      "normalized",
+      "original_path",
+      "member_identity",
+      "retain_tar",
+      "complete_payload_census",
+      "pack_payloads",
+      "artifact_inventory",
+      "final_artifact_inventory",
+      "prepared_official",
+      "prepared_archive"
+    ],
+    "all_preserved_names_are_actual_direct_top_level_definitions": true,
+    "source_or_workflow_mutated": false
+  },
+  "scope": {
+    "hosted_JavaScript_inverse_and_full_byte_identity_checks": true,
+    "Python_executed": false,
+    "compiler_executed": false,
+    "native_executed": false,
+    "Torch_executed": false,
+    "actual_original_failures_preserved": true,
+    "new_CI_required": true,
+    "Git_refs_changed": false
+  },
+  "prepublication_rejected_draft": {
+    "roster": {
+      "blob": "1e7809d65be8fe44bd7052028eba64bab64ef104",
+      "bytes": 1951,
+      "sha256": "4ef549a1f061bcd5b00bd26568292c59987b6da690425b2709813605458c40e7",
+      "whole_readback": true
+    },
+    "production": [
+      {
+        "path": ".github/workflows/hia-scoped-main-typed-triangle-cold-report-parts.yml",
+        "blob": "85cb477947949252e56a1cd5fa243b15fdde4471",
+        "bytes": 30885,
+        "sha256": "47e1e0672e297e8c43b9dee4772b32c8d9dac5f9f2252b169bb38374457d3d77"
+      },
+      {
+        "path": ".github/workflows/hia-scoped-main-typed-triangle-cold-report-parts-edits.json",
+        "blob": "5a9162faa2f75b80e835277a26d7510897eba689",
+        "bytes": 771904,
+        "sha256": "8d5ab8aff3a2f2be18dd9a4f75ebffba7ca82b1872568b942f039a63ed0fb3f0"
+      }
+    ],
+    "finding": "Missing terminal LF after top_definitions attached the following ledger assignment to the return statement; caught by independent peer before publication.",
+    "reporter": "bitwise_interface_review"
+  },
+  "terminal_helper_newline_preserved_and_full_decoded_step_boundaries_checked": true
+}
