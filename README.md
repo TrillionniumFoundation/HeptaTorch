@@ -1,66 +1,78 @@
 # HeptaTorch
 
-## Current integration status (2026-12-16)
+## Current integration status
 
 The `hia/continuation-20261215` branch keeps full PyTorch acceptance at
 **HOLD: 0/2590 public native declarations, 0/688 derivative declarations,
-and 0/17 complete subsystems**. Internal HIA function counts and finite
-execution populations have separate identities and qualification scopes.
+and 0/17 complete subsystems**. Internal HIA function counts, finite native
+execution populations, Python object behavior and whole-subsystem acceptance
+have distinct qualification scopes.
 
 ### Completed actual execution
 
-| Component and exact image | Completed scope | Complete evidence |
+| Component and exact image | Completed scope | Actual evidence |
 | --- | --- | --- |
-| Canonical leaf2483 Int32/I64 binary families | All six jobs, both cold builds, both full native producers, both independent pure readers and final join; 5,118 input pairs, 15,354 binary calls and 166 native children including geometry controls | [Actual run49871945728](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/49871945728), [retained complete records](https://github.com/TrillionniumFoundation/HeptaTorch/commit/f108ebd6999f4ac78207eb288a6ae1e2b133c453) |
-| Original2440 I64/Int32 reduction families | All ten jobs and twelve full artifact transfers; 6,172 inputs, 486,389 matrix calls, 676 native children, 74 allocation failures and 321 same-process recovery results | [Complete original2440 record](reports/typed_triangle_int32_reduction_family_v1/final_success49799163729/README.md) |
-| Native DEVICE47 / 15 exports | Two cold images, all inherited calls and complete DEVICE semantics; 7,460,800 actual native foreign calls | [Complete DEVICE record](reports/device_value_qualification_v1/success49904342805/README.md) |
-| Native layout/memory_format37 / 11 exports | Two cold images, C11/C++17, eight loads; 857,056 actual foreign calls, including 83,704 new layout/memory-format calls | [Complete native layout record](reports/layout_memory_format_qualification_v1/success49918408111/README.md) |
-| Explicit F32 wire2454, all four original modes | 2,880 graphs, 17,280 committed backwards, 8,640 rolled-back backward requests and 51,840 lifetime phases | [Complete four-mode record](reports/f32_explicit_wire_modes_v1/success49853788745/complete-four-mode-facts.json) |
+| Canonical leaf2483 Int32/I64 binary families | All six jobs, two cold images, both producers, both independent readers and final join; 5,118 input pairs, 15,354 calls and 166 native children including geometry controls | [run49871945728](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/49871945728) |
+| Canonical leaf2483 Int32/I64 comparison families | All six jobs; 5,135 inputs, 30,810 comparisons, 166 native children, 12 allocation refusals and 12 same-process recoveries | [run49912748231](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/49912748231) |
+| Canonical leaf2483 Int32/I64 reduction families | All ten jobs; 6,172 inputs, 486,389 matrix calls, 676 native children, 74 allocation refusals and 321 same-process recoveries | [run49904903563](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/49904903563) |
+| Canonical leaf2483 genuine training48 and public step48 | Both unchanged routes use the same 48 actual reference cases; 12 native sessions, 14,988 physical frames, 9,120 complete Owner observations and 960 rollback frames; all 432 public `None` returns, 48 stale-optimizer controls and three original integrity controls | [run49926395983](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/49926395983) |
+| Six-flag AutogradState / scalar guard exports | Five native exports; all 272,389 reference requests and 364,549 reference words; eight loads issue 2,178,112 native requests, compare 2,916,392 words and make 2,768,936 foreign calls; 82 malformed-object and 12 linker-capacity controls | [run49950596829](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/49950596829) |
+| Native DEVICE47 / fifteen value exports | Two cold images, every inherited call and complete DEVICE value semantics; 7,460,800 actual foreign calls | [complete original DEVICE record](reports/device_value_qualification_v1/success49904342805/README.md) |
+| Native layout/memory_format37 / eleven value exports | Two cold images, C11/C++17 and eight loads; 857,056 foreign calls, including 83,704 new layout/memory-format calls | [complete original layout record](reports/layout_memory_format_qualification_v1/success49918408111/README.md) |
+| Explicit F32 wire2454, all four original modes | 2,880 graphs, 17,280 committed backwards, 8,640 rolled-back backward requests and 51,840 lifetime phases | [complete original four-mode record](reports/f32_explicit_wire_modes_v1/success49853788745/complete-four-mode-facts.json) |
 
-The original2440 reduction result remains attached to its original source and
-ELF. It does not qualify canonical leaf2483 reduction. Pure readers do not add
-native executions to the counts above. Native DEVICE and layout value exports
-do not qualify their new Python object frontends or Tensor backend support.
+The canonical2483 source and native identities are
+`43783e6332706cbf05d57f882d552b915d7a479070c93e752041e019709b7284`
+and `acd5a359169744d85c2456abcf98860aca0c9edf2d7c3073089ce345b85243dd`.
+These results remain bound to that image. The earlier
+[original2440 reduction success](reports/typed_triangle_int32_reduction_family_v1/final_success49799163729/README.md)
+retains its own image and complete evidence. Pure readbacks add no native
+executions. Scalar AutogradState behavior does not qualify production TLS,
+Tensor autograd, dispatcher integration or an entire PyTorch subsystem.
 
-### Current integration gates and concrete failures
+### Published fixes and their full receiving runs
 
-The canonical leaf2483 comparison and reduction workflows are progressing
-through their full producers and independent readers. The complete typed3104
-regression runs separately on canonical leaf2440. Their final joins are required
-before those full receiving routes can be called successful.
+| Route | Concrete change and retained obligations | Fresh actual run |
+| --- | --- | --- |
+| Scoped positive64 typed3104 | Exactly five HIA boundary literals extend the explicit scoped mixed-view depth from 8 to 64 and admit positive singleton geometry. Every other complete function body and every original typed3104 numerical/Owner/lifetime predicate remains bound. Four cold images, all 3,104 cases, 194 native sessions, 24,832 backwards, 49,664 lifetime phases and all refusal/resource recovery stages remain required. | [run49957146730](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/49957146730), [complete source review](reports/scoped_view_positive_depth64_v1/root-complete-source-review.json) |
+| Legacy-session2487 backward422 | The new gateway makes legacy217/220 family ownership transactional and rejects mixed-family legacy transactions before mutation. Existing explicit v2/v3, scoped2300 and typed60011/60012 routes remain unchanged. All original finite284, family94 and native44 populations, two additional empty refusal sessions, complete physical replay and four cold images are required. The nested source-definition resolver now follows control-flow containers. | [run49956006029](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/49956006029) |
+| Legacy-session2487 training48 and public48 | All eight complete receiving-source inverses, two shared-infrastructure inverses and 71 protected function bodies are checked. All 23 original workflow steps and the complete 3,823-byte numerical/public-return/integrity join remain intact. The added four stages bind two original and two repaired cold images; no repaired ELF identity or old runtime result is assumed. | [run49958950948](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/49958950948), [complete root review](reports/legacy_autograd_session_training48_v1/root-complete-source-review.json) |
+| Canonical2483 full bitwise families | The complete source-definition census and final join checkout closure are repaired. Both full producers, both independent whole-evidence readers and the identical-image join remain mandatory. | [run49953071328](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/49953071328) |
+| Canonical2483 original95 | Complete original backing bytes establish the actual allocator growth sequence. Both the Owner decoder and snapshot-capacity predicate now use that same exact sequence, retaining the slot, length, state and replay assertions. All 95 original populations and their 2,706,390 inputs remain required. | [run49954721645](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/49954721645) |
+| DEVICE Python objects | Complete object construction, parsing, properties, repr/string behavior, copy, serialization, errors, identities and lifetimes run with all original native value gates and complete private reference custody. Standalone C/C++ headers and signatures are included. | [run49954184190](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/49954184190) |
+| Layout/memory-format Python objects | Fresh reference receipts are bound by role. The foreign-object probe uses the valid reserved label 7043; all original reference indices 0..7042 remain unchanged. The exact original case method must accept all original labels and reject invalid labels without changing state. Every original native and property-object gate remains required. | [run49957639742](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/49957639742) |
 
-The genuine training48 and public-step48 receiving route is
-[run49926395983](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/49926395983).
-The complete original backward422 route, including two extra empty refusal
-sessions, is
-[run49930625347](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/49930625347);
-its [source review](reports/canonical_leaf2483_backward422_v1/root-source-review.json)
-retains all79 original source files, all23 historical actual-reference files,
-the original1800-second child bounds, two family workers, and every original
-isolation/status7 assertion. Source review does not replace these actual runs.
+These are complete receiving routes with fresh execution requirements. Their
+source-only reviews do not assign a successful runtime outcome. The
+legacy-session2487 candidate source is
+`2bd388dfd441f404dcd34a5dee007242d2fb6b3c1f6417032a39d6c407b35552`;
+its ELF identity is obtained only from the actual four-cold admission.
 
-Two current failures remain explicit. The bitwise receiving gate in
-[run49925155856](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/49925155856)
-missed a nested function inside a loop during its source-definition census;
-the complete census is being corrected without dropping its preserved-body
-checks. The canonical original95 run
-[49920845865](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/49920845865)
-passed complete entry326/view/alias checks and the first F64 numeric group, then
-failed the next group's original Owner `pool-capacity` assertion. Its failing
-raw state is being recovered for diagnosis; the assertion and full original
-population remain mandatory.
+### Original failures and complete recovery
 
-### Python object work
+The original typed3104 run
+[49912204253](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/49912204253)
+remains failed. Its complete native report records 2,924 completed cases before
+`typed-triangle-2924-depth-5-r37-mixed-1:create-view8` returned 7 instead of 0.
+[Complete recovery and source-derived diagnosis](reports/typed3104_depth_failure_v1/recovery49952578555/README.md)
+retain all 13,961,749 official log bytes, all 5,259 unfiltered JSON records,
+28 complete original text files and the entire 1,749,136-byte pre-failure Owner.
+The actual eight metadata edges establish parent depth 8; the complete original
+`cross217220_attach217` body rejects the requested ninth layer. No missing
+post-failure Owner is inferred. The dedicated original-parent88 and new
+depth64/depth65/singleton route remains a separate boundary obligation.
 
-The layout/memory-format and DEVICE Python object implementations are separate
-work in progress. Their behavior is checked against complete original reference
-observations, including exceptions, warnings, identity, lifetimes, copy and
-serialization. Successful read-only recovery runs authenticated the entire
-original archives and all7,043 layout rows / all43,688 DEVICE rows. The exact
-[273 layout serialization records](reports/layout_serialization_recovery_v1/success49927913024/complete-original-selected-rows.jsonl)
-and [134 input-selected DEVICE records](reports/device_observation_recovery_v1/success49928942198/complete-original-selected-rows.jsonl)
-retain original line bytes and identities. These observations support real
-implementations; they confer no new runtime qualification.
+The original backward422 mixed-family transaction failure and original95
+allocator/snapshot failures also remain failures of their original images or
+receivers. Complete recovery records, new source edits and subsequent actual
+receiving runs have separate identities. Completed comparison, reduction and
+training results on canonical2483 are not transferred to legacy-session2487.
+
+InferenceMode development extends the HIA scalar state model to the complete
+six-flag state and logical included/excluded dispatch keysets, including nested
+restoration and actual C10 exception unwinding. Its new source and future native
+qualification preserve the complete original AutogradState request prefix.
+This work does not yet qualify production TLS or Tensor/dispatcher integration.
 
 ## Combined native triangular writes and true views (2026-12-15)
 
