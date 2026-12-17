@@ -1,0 +1,11 @@
+# Direct typed view to retained-clone96 reference source
+
+The new matrix contains 96 normal cases: Half/BFloat16 × rank5/rank64 × transpose/offset-overlap view × clone depth1/2/3 × middle clear/no-middle clear × public view kept/early public view release. It uses one direct differentiable as_strided view of a contiguous requires-grad leaf. It retains clone gradients only. View retention, nested views, and nonleaf view bases are outside this candidate.
+
+The complete original48 literal recipe source remains unchanged. The new input generator selects its 24 dtype/rank/depth/clear combinations having the fixed base shape [2,3], and adds the two explicit view geometries and two release choices. Seed geometry follows each new view; literal storage bytes come from the original inputs. Every numerical output is observed from actual fixed Torch. No gradient expectation is computed in a host substitute.
+
+The complete original 11,775-byte observer and 8,011-byte reader are retained. Full counted forward and reverse edits recover every original byte. The actual repeated-retain/backward/held-gradient/clear loop and its original complete reader assertions remain byte-identical. The additional source records direct view creation, shape/stride/offset, whole storage, direct base identity, optional early public view removal, and the later real Python wrapper release. Private native graph nodes remain a separate HIA Owner census; a Python wrapper lifetime is not represented as a native Tensor reference count.
+
+The same real fixed Torch child first runs all eleven unchanged original provenance predicates. Its true argv, PID, executable, prefix and -B flags remain intact. The outside original process supervisor performs complete17467/12567 custody before and after under the actual reference lock, then invokes complete zero-child pure readback without Torch. The generated profile and all external input sources are captured with complete bytes and modes. The generic capture and archive writer sources remain whole original helpers.
+
+At initial publication this is source-only. It requires actual new reference execution, then exact2743 native numerical/Owner/lifetime comparison and complete raw replay. No original48, normal4, common2662 or other image numerical PASS is transferred. The source does not assert the complete PyTorch rewrite is finished.
