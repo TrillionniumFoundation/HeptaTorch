@@ -6,6 +6,7 @@ checked by their complete symbolic proofs. The family-word premise is explicitly
 open here; only a separately replayed complete execution trace may discharge it.
 """
 import hashlib
+import json
 from pathlib import Path
 import sys
 import types
@@ -23,6 +24,8 @@ PINS = {
     "fe_partition.py": "d0ae20c11f2e3971c8bb02878b6926337b9d452eed28b0764858c80fdf02f54b",
     "resource_owner_domain.py": "11343eb90b2482a499f53a2c32d00a04932fd18270df32a24d4dc4ca9dd31cb4",
     "resource_lookup_domain.py": "a716dbe1fbd4d3cdf1233c1b8b547e168601bf4182e149bb6c0fad41c45c0365",
+    "resource_r4_lookup_domain.py": "80e521a1e3656f7d1e7407d0ea294b8f9bf504dda277371d33aeb3c4a731fede",
+    "resource_record_domain.py": "8a9906819d0396c29efd54615ca859cf683fe9e197c00588b710bac7d0de56da",
 }
 
 
@@ -111,6 +114,63 @@ def resource_half_audit_path(actual, canonical, rt, bind):
     return result
 
 
+def complete_r4_obligations(source, canonical, obligations, bind):
+    """Join every original body or its explicit complete conditional proof."""
+    root = HERE.parents[2]
+    original = root / "tests/wrapped_scalar_resource_review/portable07b"
+    document = bind(original / "source-obligations.json",
+                    "4fa8028bec733a72ac2857dce326e25d6d378aafd1045c2504bb5828553cf2bb")
+    pins = json.loads(document)["functions"]
+    need(len(pins) == 37 and len(obligations) == 5,
+         "all original37 obligations and all original five explicit source relations")
+    lookup = frozen("resource_r4_lookup_domain.py", bind)
+    record = frozen("resource_record_domain.py", bind)
+    fixture = bind(original / "test_wrapped_scalar_resources.py", lookup.FIXTURE)
+    lookup_proof = lookup.prove(source, canonical, document, fixture)
+    readers = {"r4": bind(original / "owner_view05.py", record.OWNER_PINS["r4"]),
+               "r3": bind(root / "tests/differentiable_view_preserve_resource_review/owner_view05.py",
+                          record.OWNER_PINS["r3"])}
+    record_proof = record.prove(source, canonical, document, readers)
+    expected_new = ({"binary_saved_get", "public_node", "scalar_peek_public"},
+                    {"so_audit_records", "typed_descriptor"})
+    combined = dict(obligations)
+    for proof, names in zip((lookup_proof, record_proof), expected_new):
+        need(set(proof["obligations"]) == names and not set(combined) & names,
+             "each of the five actual additional relations occurs once")
+        combined.update(proof["obligations"])
+    actual = frozen("command_dispatch.py", bind).functions(source)
+    rows, changed = {}, []
+    for name, expected in pins.items():
+        path = original / "source-functions" / (name + ".hepta")
+        old = bind(path, expected)
+        body = actual[name]
+        same = body == old
+        if name in combined:
+            proof = combined[name]
+            need(proof["name"] == name and proof["original_sha256"] == expected
+                 and proof["actual_sha256"] == sha(body)
+                 and proof["conditional_dtype_domain"] == [0, 1, 2, 3]
+                 and not same, "every explicitly changed obligation names the entire original and actual body")
+            changed.append(name)
+        else:
+            need(same, "every other complete original obligation remains byte-identical: " + name)
+        rows[name] = dict(original_bytes=len(old), original_sha256=sha(old),
+                          actual_bytes=len(body), actual_sha256=sha(body),
+                          whole_original_body_identical=same,
+                          explicit_conditional_relation_required=not same)
+    need(len(combined) == len(changed) == 10 and set(changed) == set(combined)
+         and sum(row["whole_original_body_identical"] for row in rows.values()) == 27,
+         "the complete37 census is exactly ten explicit relations plus27 entire original bodies")
+    return combined, dict(original_obligation_document_sha256=sha(document),
+        original_obligations=37, explicitly_admitted_changed_bodies=10, unchanged_complete_original_bodies=27,
+        every_original_obligation=rows, actual_r4_lookup_domains=lookup_proof,
+        actual_record_and_constructor_domains=record_proof,
+        complete_observed_lookup_and_Hold_certificates_required=True,
+        intermediate_unobserved_Hold_tag4_absence_claimed=False,
+        original7_numeric_allocation_and_all_owner_assertions_still_required=True,
+        actual7_qualified=False, actual35_qualified=False)
+
+
 def prove_resource_sources(source, canonical, rt, bind, inverse):
     """Source-only join; the runtime caller supplies its independently read inverse."""
     need(type(inverse) is dict and inverse["source_sha256"] == SOURCE
@@ -152,6 +212,7 @@ def prove_resource_sources(source, canonical, rt, bind, inverse):
             conditional_dtype_domain=[0, 1, 2, 3], canonical800_historical_obligation=old,
             canonical800_body_sha256=sha(historical[name]), relation=relation,
             historical_body_substituted_for_actual_body=False)
+    obligations, complete37 = complete_r4_obligations(source, canonical, obligations, bind)
     after = dependencies(bind)
     need(before == after, "all whole source-domain inputs unchanged through the full join")
     proof = route["complete_actual_dispatch_source_proof"]
@@ -160,7 +221,9 @@ def prove_resource_sources(source, canonical, rt, bind, inverse):
         canonical800_source_paths=historical_proof, actual_original_command_route=route,
         actual_owner_offset_route=proof["original_actual_owner_offset"],
         actual_binary_original_domain_route=proof["original_actual_resource_binary"],
-        actual_dtype_audit_original_domain=audit, changed_R4_obligations=list(changed),
+        actual_dtype_audit_original_domain=audit, changed_R4_obligations=sorted(obligations),
+        historical_canonical800_changed_R4_obligations=list(changed),
+        complete_actual_original37_obligations=complete37,
         obligations=obligations, original_dtype_domain=[0, 1, 2, 3],
         original_resource_requests_must_exclude_unary_opcode=3,
         every_complete_actual_owner_requires_independent_domain_readback=True,

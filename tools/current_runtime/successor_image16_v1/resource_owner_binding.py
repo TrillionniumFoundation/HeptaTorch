@@ -66,7 +66,14 @@ def source_domain(bind):
     bind(path, DOMAIN)
     audit, row = load(path, bind, "actual_original7_owner_source_domain")
     need(row["sha256"] == DOMAIN, "entire independently checked original Owner domain helper")
-    return audit, row
+    extra_path = HERE / "resource_extended_owner_domain.py"
+    bind(extra_path, "49646babb79d53853106d8cae10cca0ea5454d7fcce09d4b2bbf3911db3ec7d8")
+    extra, extra_row = load(extra_path, bind, "actual_original7_complete_extra_owner_domains")
+    need(extra_row["sha256"] == "49646babb79d53853106d8cae10cca0ea5454d7fcce09d4b2bbf3911db3ec7d8",
+         "whole explicit additional Owner domain composer")
+    extended, dependencies = extra.configure(audit, bind)
+    return extended, dict(original_audit_source=row, complete_extra_domain_source=extra_row,
+                          complete_extra_domain_dependencies=dependencies)
 
 
 def owner_reader(directory, proof, bind):

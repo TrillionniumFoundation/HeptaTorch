@@ -8,6 +8,7 @@ The original194 resource sources and all four original reference members are
 mandatory. Neither preparation nor a conditional source proof grants PASS.
 """
 import argparse
+import gzip
 import hashlib
 import io
 import json
@@ -306,6 +307,31 @@ def prepare(admission_path, admission_sha, seed_manifest_path, seed_manifest_sha
         restored, proof = final_runtime.restore_observer(relative, inputs.bind(candidate / relative), inputs.bind)
         need(restored == originals[relative] and proof["whole_file_inverse_exact"], "written whole observer inverse")
     final_runtime.restore_canonical(actual, inputs.bind)
+    # Execute the entire original37 obligation join before any recipe worker
+    # starts. This retains all original recipe-side source checks as well.
+    source_domain = load(candidate / "tools/current_runtime/successor_image16_v1/command_route_domain.py",
+                         inputs, "resource7_written_complete_original37_source_preflight")
+    complete37 = source_domain.resource_original_domain(final_runtime, inputs.bind)
+    census = complete37["complete_actual_original37_obligations"]
+    need(census["original_obligations"] == 37
+         and census["explicitly_admitted_changed_bodies"] == 10
+         and census["unchanged_complete_original_bodies"] == 27
+         and len(census["every_original_obligation"]) == 37
+         and len(complete37["obligations"]) == 10
+         and complete37["family_trace_required"] is True
+         and complete37["full_resource7_qualification_complete"] is False,
+         "complete37 conditional source admission still grants no numerical or family qualification")
+    complete37_raw = encoded(complete37)
+    complete37_path = output / "complete-original37-conditional-source.json.gz"
+    compressed37 = gzip.compress(complete37_raw, compresslevel=6, mtime=0)
+    write(complete37_path, compressed37)
+    need(gzip.decompress(inputs.bind(complete37_path, sha(compressed37))) == complete37_raw,
+         "the complete original37 source proof survives full gzip EOF readback")
+    preflight = dict(path=str(complete37_path), gzip_bytes=len(compressed37),
+        gzip_sha256=sha(compressed37), json_bytes=len(complete37_raw), json_sha256=sha(complete37_raw),
+        original_obligations=37, explicit_complete_relations=10, entire_original_bodies=27,
+        full_source_proof_executed=True, all_original_recipe_source_checks_retained=True,
+        family_trace_pending=True, native_execution_performed=False, numerical_qualification_transferred=False)
     inputs.recheck()
     report = dict(schema="heptatorch.original7.actual-image16-execution-preparation.v1",
         status="PREPARED_COMPLETE_ORIGINAL7_WITH_ALL206_INVERSES_ONLY",
@@ -319,6 +345,7 @@ def prepare(admission_path, admission_sha, seed_manifest_path, seed_manifest_sha
         parameter_derivation=policy_inverse, FE_derivation=fe_inverse,
         entire_actual_source_inverse=inverse, original_explicit_compatibility_entry=compatibility,
         complete_fresh_helper_inputs=fresh_helper_inputs, all_inputs_unchanged=True, inputs=inputs.records,
+        complete_original37_source_preflight=preflight,
         actual_numerical_execution_performed=False, original7_qualified=False,
         complete_independent_native_process_capture_prepared=True,
         complete_case_and_original_process_population_join_prepared=True,
