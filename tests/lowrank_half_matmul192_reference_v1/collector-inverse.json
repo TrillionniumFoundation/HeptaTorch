@@ -1,0 +1,56 @@
+{
+  "basis": {
+    "bytes": 11111,
+    "sha256": "74108401b62031c5b186c1ac05d58ac5d9e5d777fafcb6b277fa482afce580ad",
+    "blob": "dca34279ae7f28770600dd8f70cd8561cb88b1aa"
+  },
+  "derived": {
+    "bytes": 11647,
+    "sha256": "9b185e81351b4d48c6408ef2866ae4dbf28891dca1b9dcd128e1c65fabbcb2fe",
+    "blob": "aefa1b0553bc0061df7d93a384f4b43fd741d547"
+  },
+  "edits": [
+    {
+      "before": "def observe_case(torch,recipe):\n    dtype={5:torch.float16,6:torch.bfloat16}[recipe['dtype']]\n    shape=recipe['shape']\n    leaf=torch.tensor(recipe['values'],dtype=dtype).reshape(shape).clone().requires_grad_(True)\n    chain=[leaf]\n    row=dict(recipe=recipe,status='RUNNING',forward=[],rounds=[],after_clear=[],final={})\n    row['forward'].append(snapshot(torch,leaf))\n    for _ in range(recipe['depth']):\n        chain.append(chain[-1].clone())\n        if recipe['retain']:chain[-1].retain_grad()\n        row['forward'].append(snapshot(torch,chain[-1]))\n    del leaf\n    seed=torch.tensor(recipe['seed'],dtype=dtype).reshape(shape).clone()\n    row['seed']=snapshot(torch,seed)\n    selected=[0]+(list(range(1,len(chain))) if recipe['retain'] else [])\n    held={}\n    def hold(value):\n        if value is not None:held.setdefault(str(value._cdata),value)\n    for index in range(4):\n        retain_graph=recipe['retain'] and index<3\n        chain[-1].backward(seed,retain_graph=retain_graph)\n        grads=[]\n        for position in selected:\n            gradient=chain[position].grad\n            hold(gradient)\n            grads.append(dict(position=position,tensor=snapshot(torch,gradient)))\n        del gradient\n        row['rounds'].append(dict(index=index,retain_graph=retain_graph,\n            gradients=grads,held=[dict(identity=key,tensor=snapshot(torch,value)) for key,value in held.items()],\n            nodes=[snapshot(torch,value) for value in chain]))\n        if index==1:\n            for position in selected:chain[position].grad=None\n            row['after_clear'].append(dict(after_round=index,\n                gradients=[dict(position=position,tensor=snapshot(torch,chain[position].grad)) for position in selected],\n                held=[dict(identity=key,tensor=snapshot(torch,value)) for key,value in held.items()]))\n    for position in selected:chain[position].grad=None\n    row['final']['held_before_public_release']=[dict(identity=key,tensor=snapshot(torch,value)) for key,value in held.items()]\n    weak_nodes=[weakref.ref(value) for value in chain]\n    release_order=list(range(len(chain))) if recipe['dtype']==5 else list(reversed(range(len(chain))))\n    released=[]\n    for position in release_order:\n        chain[position]=None\n        gc.collect()\n        released.append(dict(position=position,python_wrappers_alive=[ref() is not None for ref in weak_nodes],\n            held=[dict(identity=key,tensor=snapshot(torch,value)) for key,value in held.items()]))\n    row['final']['release_order']=release_order\n    row['final']['public_releases']=released\n    need(all(ref() is None for ref in weak_nodes),'all explicitly released public Python wrappers end their real lifetime')\n    weak_held=[weakref.ref(value) for value in held.values()]\n    held.clear()\n    seed=None\n    gc.collect()\n    row['final']['held_wrappers_alive']=[ref() is not None for ref in weak_held]\n    need(not any(row['final']['held_wrappers_alive']),'held old gradient Python wrappers end after their last explicit release')\n    row['status']='PASS_NORMAL_ACTUAL_TORCH_HALF_CLONE'\n    return row\n\n",
+      "after": "def observe_case(torch,recipe):\n    dtype={5:torch.float16,6:torch.bfloat16}[recipe['dtype']]\n    def owned(spec):\n        return torch.tensor(spec['values'],dtype=dtype).reshape(spec['shape']).clone().requires_grad_(bool(spec['requires']))\n    left=owned(recipe['a']);right=left if recipe['shared'] else owned(recipe['b'])\n    value=torch.matmul(left,right)\n    need(list(value.shape)==recipe['output_shape'],'actual matmul output shape matches explicit requested seed geometry')\n    if recipe['retain']:value.retain_grad()\n    nodes=[left,value] if recipe['shared'] else [left,right,value]\n    roles=['shared','output'] if recipe['shared'] else ['a','b','output']\n    row=dict(recipe=recipe,status='RUNNING',roles=roles,inputs=[snapshot(torch,left),snapshot(torch,right)],\n        forward=[snapshot(torch,v) for v in nodes],rounds=[],after_clear=[],final={})\n    del left,right,value\n    seeds=[torch.tensor(words,dtype=dtype).reshape(recipe['output_shape']).clone() for words in recipe['seeds']]\n    row['seeds']=[snapshot(torch,value) for value in seeds]\n    selected=[i for i in range(len(nodes)-1) if nodes[i].requires_grad]+([len(nodes)-1] if recipe['retain'] else [])\n    held={}\n    def hold(value):\n        if value is not None:held.setdefault(str(value._cdata),value)\n    for index in range(3):\n        retain_graph=index<2\n        nodes[-1].backward(seeds[index],retain_graph=retain_graph)\n        gradients=[]\n        for position in selected:\n            gradient=nodes[position].grad\n            need(gradient is not None,'every selected real leaf or retained output receives its actual gradient')\n            hold(gradient);gradients.append(dict(position=position,role=roles[position],tensor=snapshot(torch,gradient)))\n        del gradient\n        row['rounds'].append(dict(index=index,retain_graph=retain_graph,\n            gradients=gradients,held=[dict(identity=key,tensor=snapshot(torch,value)) for key,value in held.items()],\n            nodes=[snapshot(torch,value) for value in nodes]))\n        if index==1:\n            for position in selected:nodes[position].grad=None\n            row['after_clear'].append(dict(after_round=index,\n                gradients=[dict(position=position,tensor=snapshot(torch,nodes[position].grad)) for position in selected],\n                held=[dict(identity=key,tensor=snapshot(torch,value)) for key,value in held.items()]))\n    for position in selected:nodes[position].grad=None\n    row['final']['held_before_public_release']=[dict(identity=key,tensor=snapshot(torch,value)) for key,value in held.items()]\n    weak_nodes=[weakref.ref(value) for value in nodes]\n    order=list(range(len(nodes))) if recipe['dtype']==5 else list(reversed(range(len(nodes))))\n    released=[]\n    for position in order:\n        nodes[position]=None\n        gc.collect()\n        released.append(dict(position=position,python_wrappers_alive=[ref() is not None for ref in weak_nodes],\n            held=[dict(identity=key,tensor=snapshot(torch,value)) for key,value in held.items()]))\n    row['final']['release_order']=order;row['final']['public_releases']=released\n    need(not any(ref() is not None for ref in weak_nodes),'all explicitly released public wrappers end their real lifetime')\n    weak_held=[weakref.ref(value) for value in held.values()]\n    held.clear();seeds.clear();gc.collect()\n    row['final']['held_wrappers_alive']=[ref() is not None for ref in weak_held]\n    need(not any(row['final']['held_wrappers_alive']),'all held old gradient wrappers released after their final explicit owner')\n    row['status']='PASS_NORMAL_ACTUAL_TORCH_HALF_MATMUL'\n    return row\n\n",
+      "count": 1
+    },
+    {
+      "before": "clone108",
+      "after": "matmul192",
+      "count": 7
+    },
+    {
+      "before": "HALF_CLONE108",
+      "after": "HALF_MATMUL192",
+      "count": 4
+    },
+    {
+      "before": "FAIL_NORMAL_ACTUAL_TORCH_HALF_CLONE",
+      "after": "FAIL_NORMAL_ACTUAL_TORCH_HALF_MATMUL",
+      "count": 1
+    },
+    {
+      "before": "len(plan['cases'])==108",
+      "after": "len(plan['cases'])==192",
+      "count": 1
+    },
+    {
+      "before": "mathematical_cases=108,clone_calls=sum(x['depth'] for x in plan['cases']),backward_calls=432",
+      "after": "mathematical_cases=192,matmul_calls=192,backward_calls=576",
+      "count": 1
+    },
+    {
+      "before": "profile=common.bytes_pin(profile_raw),cases=108,",
+      "after": "profile=common.bytes_pin(profile_raw),cases=192,",
+      "count": 1
+    },
+    {
+      "before": "selected_gradient_snapshots=sum((1+(x['depth'] if x['retain'] else 0))*4 for x in plan['cases'])",
+      "after": "selected_gradient_snapshots=sum(((1 if x['shared'] else x['a']['requires']+x['b']['requires'])+int(x['retain']))*3 for x in plan['cases'])",
+      "count": 1
+    }
+  ],
+  "whole_original_inverse": true,
+  "original11_observe_body_not_modified": true
+}

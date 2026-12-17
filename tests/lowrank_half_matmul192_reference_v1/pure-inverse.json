@@ -1,0 +1,52 @@
+{
+  "basis": {
+    "bytes": 9688,
+    "sha256": "7a56480b327fa41a6ac02483e0ceab94b379da802eb994153c845bf725560cdd",
+    "blob": "c47ce072250a0c5ed5ac9399249524cb665aee36"
+  },
+  "derived": {
+    "bytes": 12391,
+    "sha256": "16006f3c8acd6b1fcf7afcb1d2815e559498f02f680e5d6683d2aacc0717561a",
+    "blob": "7459c8a38f162a774837d987fc428f77f8941326"
+  },
+  "edits": [
+    {
+      "before": "    snapshots=0\n    for index,(binding,recipe) in enumerate(zip(report['rows'],plan)):\n        need(binding['index']==index and binding['name']==recipe['name'],'whole ordered population')\n        raw=common.read(binding['path'],binding['compressed']);decoded=gzip.decompress(raw)\n        need(common.bytes_pin(decoded)==binding['decoded'],'whole gzip through complete EOF')\n        row=json.loads(decoded)\n        need(row['recipe']==recipe and row['status']=='PASS_NORMAL_ACTUAL_TORCH_HALF_CLONE'\n             and binding['status']==row['status'],'exact actual normal recipe and outcome')\n        need(len(row['forward'])==recipe['depth']+1 and len(row['rounds'])==4\n             and len(row['after_clear'])==1,'whole forward/backward/clear count')\n        for position,value in enumerate(row['forward']):\n            tensor(value,recipe);snapshots+=1\n            need(value['requires_grad'] and value['is_leaf']==(position==0) and not value['is_view']\n                 and value['retains_grad']==bool(position and recipe['retain']),'actual forward clone AD metadata')\n            need(value['logical_hex']==row['forward'][0]['logical_hex'],'clone forwards actual identity values')\n        tensor(row['seed'],recipe);snapshots+=1\n        positions=[0]+(list(range(1,recipe['depth']+1)) if recipe['retain'] else [])\n        for round_index,step in enumerate(row['rounds']):\n            need(step['index']==round_index and step['retain_graph']==(recipe['retain'] and round_index<3)\n                 and [g['position'] for g in step['gradients']]==positions,'all exact repeated normal backward options')\n            for value in step['nodes']:\n                tensor(value,recipe);snapshots+=1\n            for item in step['gradients']+step['held']:\n                need(item['tensor'] is not None,'leaf/retained grad actual exists')\n                tensor(item['tensor'],recipe,True);snapshots+=1\n        clear=row['after_clear'][0]\n        need(clear['after_round']==1 and [g['position'] for g in clear['gradients']]==positions\n             and all(g['tensor'] is None for g in clear['gradients']),'actual clear removes all selected bindings')\n        for item in clear['held']+row['final']['held_before_public_release']:\n            tensor(item['tensor'],recipe,True);snapshots+=1\n        order=list(range(recipe['depth']+1)) if recipe['dtype']==5 else list(reversed(range(recipe['depth']+1)))\n        need(row['final']['release_order']==order\n             and [e['position'] for e in row['final']['public_releases']]==order,'all explicit public release order')\n        for release in row['final']['public_releases']:\n            for item in release['held']:\n                tensor(item['tensor'],recipe,True);snapshots+=1\n        need(not any(row['final']['public_releases'][-1]['python_wrappers_alive'])\n             and not any(row['final']['held_wrappers_alive']),'actual public and held wrapper lifetime completion')\n",
+      "after": "    snapshots=0\n    for index,(binding,recipe) in enumerate(zip(report['rows'],plan)):\n        need(binding['index']==index and binding['name']==recipe['name'],'whole ordered population')\n        raw=common.read(binding['path'],binding['compressed']);decoded=gzip.decompress(raw)\n        need(common.bytes_pin(decoded)==binding['decoded'],'whole gzip through complete EOF')\n        row=json.loads(decoded)\n        need(row['recipe']==recipe and row['status']=='PASS_NORMAL_ACTUAL_TORCH_HALF_MATMUL'\n             and binding['status']==row['status'],'same actual normal matmul recipe and outcome')\n        roles=['shared','output'] if recipe['shared'] else ['a','b','output']\n        shapes=[recipe['a']['shape'],recipe['output_shape']] if recipe['shared'] else [recipe['a']['shape'],recipe['b']['shape'],recipe['output_shape']]\n        flags=[True,True] if recipe['shared'] else [bool(recipe['a']['requires']),bool(recipe['b']['requires']),True]\n        need(row['roles']==roles and len(row['forward'])==len(roles)\n             and len(row['inputs'])==2 and len(row['seeds'])==len(row['rounds'])==3 and len(row['after_clear'])==1,'whole requested forward/backward/clear population')\n        for position,value in enumerate(row['inputs']):\n            tensor(value,dict(dtype=recipe['dtype'],shape=recipe['a' if position==0 else 'b']['shape']));snapshots+=1\n            need(value['is_leaf'] and not value['is_view'] and not value['retains_grad']\n                 and value['requires_grad']==bool(recipe['a' if position==0 else 'b']['requires']),'actual owned leaf input metadata')\n        if recipe['shared']:need(row['inputs'][0]==row['inputs'][1],'both actual operands are the same complete TensorImpl')\n        else:need(row['inputs'][0]['tensor_impl']!=row['inputs'][1]['tensor_impl']\n                  and row['inputs'][0]['storage_impl']!=row['inputs'][1]['storage_impl'],'independent ordinary input TensorImpl and Storage')\n        for position,value in enumerate(row['forward']):\n            tensor(value,dict(dtype=recipe['dtype'],shape=shapes[position]));snapshots+=1\n            need(value['requires_grad']==flags[position] and value['is_leaf']==(position<len(roles)-1)\n                 and value['retains_grad']==bool(position==len(roles)-1 and recipe['retain']),'actual leaf/matmul-output gradient metadata')\n        need(row['forward'][0]==row['inputs'][0] and (recipe['shared'] or row['forward'][1]==row['inputs'][1]),'same complete actual operand snapshots')\n        for value in row['seeds']:\n            tensor(value,dict(dtype=recipe['dtype'],shape=recipe['output_shape']));snapshots+=1\n            need(not value['requires_grad'] and value['is_leaf'] and not value['is_view'],'ordinary actual explicit seed')\n        positions=[i for i in range(len(roles)-1) if flags[i]]+([len(roles)-1] if recipe['retain'] else [])\n        grad_shapes={}\n        for round_index,step in enumerate(row['rounds']):\n            need(step['index']==round_index and step['retain_graph']==(round_index<2)\n                 and [g['position'] for g in step['gradients']]==positions\n                 and len(step['nodes'])==len(roles),'all exact repeated normal backward options')\n            for position,value in enumerate(step['nodes']):\n                tensor(value,dict(dtype=recipe['dtype'],shape=shapes[position]));snapshots+=1\n                need(value==row['forward'][position],'all actual forward Tensor metadata/storage remain unchanged through backward')\n            for item in step['gradients']:\n                need(item['role']==roles[item['position']] and item['tensor'] is not None,'same selected actual leaf or retained output gradient')\n                shape=shapes[item['position']];tensor(item['tensor'],dict(dtype=recipe['dtype'],shape=shape),True);snapshots+=1\n                grad_shapes[item['tensor']['tensor_impl']]=shape\n            for item in step['held']:\n                need(item['identity']==item['tensor']['tensor_impl'] and item['identity'] in grad_shapes,'held gradients derive from real previously observed selected bindings')\n                tensor(item['tensor'],dict(dtype=recipe['dtype'],shape=grad_shapes[item['identity']]),True);snapshots+=1\n        clear=row['after_clear'][0]\n        need(clear['after_round']==1 and [g['position'] for g in clear['gradients']]==positions\n             and all(g['tensor'] is None for g in clear['gradients']),'actual clear removes every selected binding')\n        for item in clear['held']+row['final']['held_before_public_release']:\n            need(item['identity']==item['tensor']['tensor_impl'] and item['identity'] in grad_shapes,'all old actual held gradient identities')\n            tensor(item['tensor'],dict(dtype=recipe['dtype'],shape=grad_shapes[item['identity']]),True);snapshots+=1\n        order=list(range(len(roles))) if recipe['dtype']==5 else list(reversed(range(len(roles))))\n        need(row['final']['release_order']==order and [e['position'] for e in row['final']['public_releases']]==order,'all explicit public release order')\n        for release in row['final']['public_releases']:\n            for item in release['held']:\n                need(item['identity']==item['tensor']['tensor_impl'] and item['identity'] in grad_shapes,'entire actual held population survives until explicit final release')\n                tensor(item['tensor'],dict(dtype=recipe['dtype'],shape=grad_shapes[item['identity']]),True);snapshots+=1\n        need(not any(row['final']['public_releases'][-1]['python_wrappers_alive'])\n             and not any(row['final']['held_wrappers_alive']),'all real public and held wrapper lifetimes complete')\n",
+      "count": 1
+    },
+    {
+      "before": "clone108",
+      "after": "matmul192",
+      "count": 3
+    },
+    {
+      "before": "HALF_CLONE108",
+      "after": "HALF_MATMUL192",
+      "count": 3
+    },
+    {
+      "before": "all108",
+      "after": "all192",
+      "count": 1
+    },
+    {
+      "before": "108 complete actual",
+      "after": "192 complete actual",
+      "count": 1
+    },
+    {
+      "before": "len(report['rows'])==len(plan)==108",
+      "after": "len(report['rows'])==len(plan)==192",
+      "count": 1
+    },
+    {
+      "before": "cases=108,tensor_snapshots=snapshots",
+      "after": "cases=192,tensor_snapshots=snapshots",
+      "count": 1
+    }
+  ],
+  "whole_original_inverse": true,
+  "whole_original_tensor_geometry_predicate_unchanged": true,
+  "all_original11_custody_pid_argv_audit_checks_preserved": true
+}
