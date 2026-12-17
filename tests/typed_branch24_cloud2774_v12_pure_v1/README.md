@@ -1,0 +1,5 @@
+# Complete branch24 pure replay
+
+This separate reader installs its process/Torch audit before importing any input module. It consumes every original request, response and complete Owner snapshot, uses the full unchanged native producer and every original math, all84-word, Storage/Version/geometry/strong-edge and lifetime predicate, and compares every regenerated case file byte-for-byte and mode-for-mode to the actual original. The adapter provides only recorded wire/Owner bytes; it never starts, attaches to or probes a process. Historical PID fields remain explicitly historical in reconstructed native records.
+
+Only the reader's own completely verified duplicate case files are retired after comparison to keep peak disk usage bounded. Every original native file remains untouched; per-file full byte/mode comparison ledgers and all pure supervision/source records remain. A failed case keeps its newly generated outputs for diagnosis. This does not delete any original or skip any original byte, frame or Owner predicate. Actual fixed-Torch branch24 comparison is outside this native-integer-matrix replay scope.
