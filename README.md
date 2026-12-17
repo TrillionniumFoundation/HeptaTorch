@@ -2,22 +2,33 @@
 
 ## Reproducible current training build (2026-12-17)
 
-The complete 2,774-function HIA training source is now available through
-`make rankn-runtime RANKN_PROFILE=clone_view2774`, with the pinned compiler and
-Image16 linker. Its 60 readable source parts reconstruct the exact original
-source, recover the complete parent and rerun the original composition checks.
-A new build through this unified entry point compiled all 53 units; all 166
-products, including the executable, match the previously tested image byte for
-byte and mode for mode. Changed source, changed profile, wrong-tool and
-existing-output controls passed.
+Build the combined native runtime with
+`make rankn-runtime RANKN_PROFILE=typed_training2908` and the pinned stack
+compiler and Image16 linker. The [source profile](tools/current_runtime/typed_training2908_v1/README.md)
+reconstructs the complete typed-view and Half/BFloat16 clone training lineages
+from the checkout, compiles 55 units and links native machine code. Two actual
+cold builds reproduced all 171 compared source/native products.
 
-The [complete source profile](tools/current_runtime/clone_view2774_v1/README.md)
-gives the build command and exact identities. The
-[original runtime records](reports/typed_clone_view_r47/README.md) retain the
-100 passing clone/view-chain cases and 28 passing mixed-layout cases on this
-image. The unified build result is a separate build qualification. The existing
-23 profiles and their default retain their original identities; complete PyTorch
-contract acceptance remains HOLD.
+On the same executable, the original normal108 and typed leaf-layout24 fixtures
+passed 132 cases, 22,068 protocol frames and 45,936 complete Owner observations.
+The [qualification record](reports/typed_training2908_v1/qualification.json)
+identifies the exact source, native image, actual reports and source refusal
+controls. This explicit profile is registered alongside 26 unchanged profiles.
+
+The subsequent [leaf-stride](tools/current_runtime/lowrank_half_leaf_strides2909_v1/README.md)
+and [retained-gradient](tools/current_runtime/lowrank_half_retained_layout2914_v1/README.md)
+fixes preserve arbitrary singleton/empty leaf strides and the incoming layout
+used in repeated retained sums. Their same-image normal108, layout96 and
+leaf-layout24 tests all pass. The [F64 matmul input-chain implementation](tools/current_runtime/f64_unary_input_matmul_ad_v1/README.md)
+adds native backward through exp/log/sigmoid/tanh and clones. Its 36 successful
+cases strictly match the observed PyTorch state; eight atomic-error cases
+retain a documented partial-gradient difference, which the existing partial
+backward interface is being extended to handle.
+
+These successors are being combined into the next reproducible profile.
+True typed-view to ordinary-clone interoperability and the full PyTorch contract
+remain active implementation work. The default profile remains `integrated1409`;
+completion and default promotion require their complete acceptance gates.
 
 ## Combined native triangular writes and true views (2026-12-15)
 
