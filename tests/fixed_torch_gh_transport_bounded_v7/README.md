@@ -1,0 +1,9 @@
+# Bounded exact final006 ranges after two preserved TCP resets
+
+The unchanged v6 final-stage body is retained whole and transformed by seven literal edits with complete inverse recovery. The original v4 restoration, original11 provenance predicates and fixed17467/12567 custody are unchanged. Only the remaining006 transport is expanded.
+
+The full failed006 download contributed99,893,248 bytes. Its first failed206 continuation contributed1,523,712 bytes after an actual1120-byte response header. Both exact receipts, complete raw streams, true exit1 and observed TCP-reset diagnostics remain failures. The v7 collector starts at101,416,960 and requests the remaining24,419,106 bytes in chunks no larger than524,288 bytes, with at most two actual gh processes concurrently and at most160 requests.
+
+Each actual response must be206 with the exact requested Content-Range and declared Content-Length. A process0 must have the complete declared body and both EOF. A nonzero process can contribute only a positive shorter206 body when its complete actual exit1 terminal, both streams, and observed TCP-reset diagnostic are preserved; it is explicitly recorded as a failed request and the next new request begins exactly after those received bytes. No ignored Range, quota response, zero progress, timeout, live descendant, or guessed body is accepted. There is no change of credentials, and no original job is restarted.
+
+Every received segment is bound to its original full stream and receipt. Final assembly must cover all125,836,066 bytes without a gap/overlap and match the original exact ZIP SHA edc4c400cdaa5a6994ae4c44a4b424c9a92a34bc20ecc06460d1ac03363ac38a. The already-complete records/003/005 are fully reread and reused without network. All raw headers remain private. This stage creates no prefix and runs neither Torch nor native code.

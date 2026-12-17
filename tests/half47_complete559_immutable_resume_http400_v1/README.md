@@ -1,0 +1,3 @@
+# Complete 559-file immutable publication after actual HTTP 400
+
+This controller rechecks every byte of the original 30 complete POST/GET caches and then reconciles each remaining object by its exact Git SHA before creating anything. It retains the original 403 and HTTP 400 process records. Only a complete HTTP 404 can permit POST; one further same-input attempt is allowed only for the exact observed HTTP 400 response, after another full GET. All other failures remain terminal. No ref, native process, or Torch process is changed or rerun. The original 54 object bytes, packet, 559-file denominator, modes, and original 47/239 scope remain fixed.
