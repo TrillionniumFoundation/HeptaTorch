@@ -39,7 +39,7 @@ def native(profile):
     ], "signbit97_explicit_assigned_protocol_native")
 
 
-def runner(profile, retained=False):
+def runner(profile, retained=False, reference_only=False):
     raw = b.original("tests/signbit/run.py")
     edits = [
         ("built=qualification.admit_build(build,inputs.bind,build_sha)",
@@ -72,21 +72,35 @@ def runner(profile, retained=False):
             ("host_expected_values_computed=False,old_dispatcher_preserved=True,",
              "host_expected_values_computed=False,old_dispatcher_preserved=False,", 1),
         ])
-    return edited(raw, edits, "signbit97_runner_" + profile + ("_retained_pure" if retained else ""))
+    if reference_only:
+        b.need(not retained and profile == "original", "reference closure uses the whole unchanged original population")
+        edits.append((
+            "        wire=native.load_wire(ROOT,inputs.bind);recipes=native.recipes(fixed)",
+            "        SIGNBIT_REFERENCE_ONLY(report, fixed, inputs, output)\n        return 0\n"
+            "        wire=native.load_wire(ROOT,inputs.bind);recipes=native.recipes(fixed)", 1))
+    return edited(raw, edits, "signbit97_runner_" + profile + ("_retained_pure" if retained else "") +
+                  ("_reference_only" if reference_only else ""))
 
 
-def load(context, profile, retained=False):
+def load(context, profile, retained=False, reference_only=None):
     sys.path.insert(0, str(b.ROOT / "tests"))
     package = importlib.import_module("signbit")
     native_body, native_proof = native(profile)
     selected = b.module(native_body, b.OLD / "native.py", "signbit.native")
     package.native = selected
-    body, proof = runner("original" if profile == "original127" else profile, retained)
+    body, proof = runner("original" if profile == "original127" else profile, retained, reference_only is not None)
     extra = dict(SIGNBIT_CONTEXT=context)
+    if reference_only is not None:
+        extra["SIGNBIT_REFERENCE_ONLY"] = reference_only
     if retained:
         import retained as retained_module
         extra["RETAINED"] = retained_module
     value = b.module(body, b.OLD / "run.py", "signbit97_actual_" + profile, extra)
     b.need(value.native is selected and selected.__file__ == str(b.OLD / "native.py"),
            "the whole selected original native module is the actual original runner dependency")
-    return value, dict(native=native_proof, runner=proof, context=b.CONTEXT_DERIVATION)
+    import custody as actual_custody
+    complete_custody, custody_proof = actual_custody.load()
+    value.evidence.custody = complete_custody
+    b.need(value.evidence.custody is complete_custody, "pure reference reader uses the explicit real-entry custody")
+    return value, dict(native=native_proof, runner=proof, context=b.CONTEXT_DERIVATION,
+                      actual_entry_custody=custody_proof)

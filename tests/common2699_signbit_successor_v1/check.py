@@ -87,6 +87,20 @@ def main():
         name = profile + ("-retained-pure" if retained else "") + "-run"
         (out / (name + ".py")).write_bytes(raw);b.dump(out / (name + "-inverse.json"), proof)
         derived.append(dict(name=name, proof=proof, changed_functions=changes))
+    import custody as actual_custody
+    custody_body, custody_proof = actual_custody.derive()
+    (out / "complete-original-custody-actual-entry.py").write_bytes(custody_body)
+    b.dump(out / "complete-original-custody-actual-entry-inverse.json", custody_proof)
+    derived.append(dict(name="complete-original-custody-actual-entry", proof=custody_proof))
+    reference_body, reference_proof = derive.runner("original", reference_only=True)
+    reference_changes = sorted(name for name, body in functions(reference_body).items()
+                               if body != functions(original_run)[name])
+    b.need(reference_changes == ["main", "profile"],
+           "only the explicit pre-native reference-only stop and actual profile change")
+    (out / "complete-original97-reference-only.py").write_bytes(reference_body)
+    b.dump(out / "complete-original97-reference-only-inverse.json", reference_proof)
+    derived.append(dict(name="complete-original97-reference-only", proof=reference_proof,
+                        changed_functions=reference_changes, numerical_qualification_granted=False))
     controls = []
     for name, profile, fixture, expected_error in (
         ("original-125-keeps-expected4", "original", {}, "unassigned opcode remains rejected"),

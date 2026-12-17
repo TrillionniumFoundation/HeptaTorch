@@ -20,7 +20,7 @@ SOURCE, IMAGE, image = s.SOURCE, s.IMAGE, s.image
 PINS = json.loads(read(HERE / "original-inputs.json"))["files"]
 OLD = ROOT / "tests/signbit"
 OWN = ("binding.py", "derive.py", "entry.py", "read.py", "retained.py", "protocol.py",
-       "run.py", "check.py", "profile_check.py", "original-inputs.json", "README.md")
+       "run.py", "check.py", "profile_check.py", "custody.py", "custody_check.py", "original-inputs.json", "README.md")
 
 
 def original(relative):

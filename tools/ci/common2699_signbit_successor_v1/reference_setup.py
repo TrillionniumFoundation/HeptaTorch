@@ -46,11 +46,15 @@ def main():
     target = ROOT / "build/pytorch-reference-wheel.whl"
     install = ROOT / "build/pytorch-install.json"
     installed = ROOT / "build/pytorch-reference-installed"
+    support = ROOT / "build/pytorch-reference-support-install.json"
+    requirements = ROOT / "compatibility/pytorch-reference-requirements.txt"
+    need(identity(requirements)["sha256"] == "cd49cdce73d64b096d08b346f171d13c29fd1c40b40e3845383b05c9ac4a0b89",
+         "entire original fixed NumPy URL and hash requirement")
     report = dict(schema="heptatorch.common2699.signbit97.original-reference-preparation.v1",
                   phase=a.phase, native_executed=False, Torch_executed=False,
                   original_oracle_predicates_modified=False, wheel=wheel_before)
     if a.phase == "initialize":
-        need(not any(p.exists() or p.is_symlink() for p in (target, install, installed)),
+        need(not any(p.exists() or p.is_symlink() for p in (target, install, support, installed)),
              "fresh original reference destinations, never overwrite an existing reference")
         target.parent.mkdir(parents=True, exist_ok=True)
         try:
@@ -60,7 +64,7 @@ def main():
         need(identity(target) == wheel_before and identity(wheel) == wheel_before, "same complete official bytes and mode")
         report["status"] = "PASS_FRESH_ORIGINAL_REFERENCE_LOCATIONS"
     else:
-        need(identity(target) == wheel_before and install.is_file() and not installed.exists(),
+        need(identity(target) == wheel_before and install.is_file() and support.is_file() and not installed.exists(),
              "fresh URL installation precedes the whole immutable snapshot")
         original = ROOT / "tests/pinned_reference_custody.py"
         native_lock = json.loads((ROOT / "tests/common2699_signbit_successor_v1/original-inputs.json").read_bytes())
@@ -71,6 +75,8 @@ def main():
         spec.loader.exec_module(module)
         report["complete_original_preparation"] = module.prepare_installed(ROOT, wheel=wheel)
         report["complete_original_pip_report"] = identity(install)
+        report["complete_original_numpy_pip_report"] = identity(support)
+        report["complete_original_numpy_requirements"] = identity(requirements)
         report["actual_reference_python"] = dict(path=str(Path(sys.executable).resolve()), **identity(Path(sys.executable).resolve()))
         report["status"] = "PASS_COMPLETE_ORIGINAL_INSTALLED_SNAPSHOT"
     need(identity(wheel) == wheel_before and identity(target) == wheel_before, "original official archive unchanged")
