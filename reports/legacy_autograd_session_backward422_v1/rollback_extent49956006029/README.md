@@ -1,0 +1,13 @@
+# Native44 rollback extent on the repaired legacy-session image
+
+Actual [run49956006029](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/49956006029), commit `66cecdf568b7e8066a808776b6f0a8ff460fed47`, remains **FAIL**. All four cold builds, finite284, family94, native44 and both complete native44 semantic replays succeeded before the final aggregate assertion failed.
+
+Both unmodified complete native44 replays produced exactly 44 children, 736 frames, 2,554 Owner observations, 688 snapshots, 734 unique Owners and **20,096,480 rollback bytes**. The new actual ELF is 9,404,416 bytes with SHA256 `d6c7f9ef0fea608bf821432896cafde3caebeff5289f12fd818b411cb176a2b5`. The failed qualifier retained **32,155,104** as an aggregate byte total from an earlier image.
+
+The complete original capture source defines this counter as the sum of complete pre-refusal Owner lengths; it is not a fixed semantic quantity across different native images. The unchanged full replay loads every compressed and decoded Owner, reproduces all original numerical and state checks, and compares the complete captured event/Owner/frame sequence and the per-case totals. The preserved full log records both equal actual totals, not only selected PASS markers.
+
+The repair retains every original numerical, refusal, pointer/state, geometry, lifetime and full replay check. It adds a separate complete physical-byte reader: all 44 cases and all 736 frames are traversed, every failed frame is bound to adjacent pre/post Owner events, both compressed identities and whole decoded bytes are authenticated, every pointer/lifetime/extent field is equal, and every per-case sum matches the original observation. Final acceptance requires this independent sum and both original complete replays to equal the strict same-image total **20,096,480**. The historical byte total remains explicit in the source ledger and this failure record.
+
+Only the final qualifier, its complete source inverse and two workflow source pins change. All 19 other complete workflow stages, both original and repaired cold pairs, all 422 original primary cases, both additional empty refusal sessions, the 1,800-second child bounds and two family workers remain required. The HIA runtime and all original numerical producers/readers are unchanged.
+
+[complete-failure-and-repair-facts.json](complete-failure-and-repair-facts.json) binds the entire failed official log, all 31 unfiltered JSON records, complete actual APIs, actual original capture/replay bodies and root's complete inverse and dependency checks. The new reader must execute successfully in a fresh full workflow; this source repair assigns no completed pipeline or public PyTorch credit.

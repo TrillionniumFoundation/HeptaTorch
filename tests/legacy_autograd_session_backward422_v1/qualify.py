@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Independently reread every original backward422 record on the same legacy_session2487 cold pair."""
 import argparse
+import gzip
 import hashlib
 import importlib.util
 import json
@@ -69,6 +70,105 @@ def process(directory, label, value):
          and value["stderr"]["bytes"] == 0
          and read(directory / (label + ".process.json")) == value,
          "every original supervisor result, stream and EOF remains exact")
+
+
+def native44_rollback_extent(records):
+    """Independently derive the rollback extent from each retained failed frame and both whole Owners."""
+    root = Path(records).resolve(strict=True) / "native"
+    complete = read(root / "report.json")
+    need(complete["status"] == "PASS_NEW_NATIVE44_AGAINST_FRESH_TORCH30"
+         and complete["children"] == len(complete["cases"]) == 44,
+         "complete original native44 case population for physical rollback accounting")
+    totals = dict(cases=0, frames=0, rollback_frames=0, rollback_bytes=0)
+    cases = []
+    seen = set()
+    for declared in complete["cases"]:
+        name = declared["case_id"]
+        need(type(name) is str and Path(name).name == name and name not in ("", ".", "..")
+             and name not in seen, "one ordinary exact native44 case directory")
+        seen.add(name)
+        folder = root / name
+        observation = read(folder / "observations.json")
+        events = read(folder / "events.json")
+        objects = read(folder / "owner-objects.json")
+        exchanges = [(index, event) for index, event in enumerate(events) if event["kind"] == "exchange"]
+        frames = observation["frames"]
+        need(len(exchanges) == len(frames) == declared["result"]["frames"],
+             "every complete physical frame participates in rollback accounting")
+        decoded = {}
+        def owner_bytes(event):
+            digest = event["sha256"]
+            need(type(digest) is str and len(digest) == 64
+                 and all(letter in "0123456789abcdef" for letter in digest),
+                 "one complete lowercase content-addressed Owner hash")
+            fact = objects[digest]
+            relative = "owners/" + digest + ".bin.gz"
+            need(event["file"] == fact["file"] == relative and fact["sha256"] == digest,
+                 "before and after witnesses bind the original complete Owner object")
+            if digest not in decoded:
+                physical = folder / relative
+                compressed_pin = identity(physical)
+                compressed = physical.read_bytes()
+                need(compressed_pin == dict(bytes=len(compressed), sha256=hashlib.sha256(compressed).hexdigest())
+                     == dict(bytes=fact["compressed_bytes"], sha256=fact["compressed_sha256"])
+                     == identity(physical), "all compressed Owner bytes and their stable exact identity")
+                raw = gzip.decompress(compressed)
+                need(len(raw) == fact["bytes"] and hashlib.sha256(raw).hexdigest() == digest,
+                     "complete gzip EOF, decoded Owner extent and every original decoded byte")
+                decoded[digest] = raw
+            raw = decoded[digest]
+            need(type(event["length"]) is int and len(raw) == event["length"]
+                 and event["live"] == 1, "entire live Owner extent matches its original witness")
+            return raw
+        rows = []
+        for ordinal, (frame, exchange_row) in enumerate(zip(frames, exchanges), 1):
+            at, exchange = exchange_row
+            need(frame["frame"] == exchange["frame"] == ordinal
+                 and frame["request_sha256"] == exchange["request_sha256"]
+                 and frame["response_sha256"] == exchange["response_sha256"]
+                 and type(frame["expected_status"]) is int
+                 and frame["observed_status"] == frame["expected_status"],
+                 "the exact original frame, status and exchange are accounted in order")
+            if frame["expected_status"] == 0:
+                continue
+            need(0 < at < len(events) - 1, "failed exchange has both recorded Owner witnesses")
+            before, after = events[at - 1], events[at + 1]
+            need(before["kind"] == after["kind"] == "owner"
+                 and before["frame"] == ordinal - 1 and after["frame"] == ordinal
+                 and before["label"] == frame["label"] + "-before"
+                 and after["label"] == frame["label"] + "-after",
+                 "exact adjacent pre- and post-refusal Owner events")
+            need({key: value for key, value in before.items() if key not in ("frame", "label")}
+                 == {key: value for key, value in after.items() if key not in ("frame", "label")},
+                 "complete original Owner pointer, lifetime, extent, object identity and bytes remain equal")
+            left, right = owner_bytes(before), owner_bytes(after)
+            need(left == right, "every decoded pre- and post-refusal Owner byte is equal")
+            if "owner_length" in frame:
+                need(frame["owner_length"] == len(left)
+                     and frame["owner_before_sha256"] == frame["owner_after_sha256"] == before["sha256"]
+                     and frame["rollback"] is True,
+                     "the retained non-raw refusal fields bind the same whole Owner")
+            rows.append(dict(frame=ordinal, label=frame["label"], status=frame["expected_status"],
+                owner_bytes=len(left), owner_sha256=before["sha256"],
+                before=before, after=after, complete_decoded_Owner_equal=True))
+        amount = sum(row["owner_bytes"] for row in rows)
+        need(type(observation["rollback_bytes"]) is int and amount == observation["rollback_bytes"],
+             "per-case rollback total derives from every actual complete failed-frame Owner")
+        totals["cases"] += 1
+        totals["frames"] += len(frames)
+        totals["rollback_frames"] += len(rows)
+        totals["rollback_bytes"] += amount
+        cases.append(dict(case_id=name, frames=len(frames), rollback_frames=len(rows),
+            rollback_bytes=amount, complete_original_failed_frames=rows,
+            observation=identity(folder / "observations.json"), events=identity(folder / "events.json"),
+            owner_objects=identity(folder / "owner-objects.json")))
+    need(totals["cases"] == 44 and totals["frames"] == 736 and totals["rollback_frames"] > 0,
+         "all original44 complete cases and all736 frames with their nonempty refusal population")
+    return dict(schema="heptatorch.legacy-session2487.native44.rollback-extent.v1",
+        status="PASS_COMPLETE_PHYSICAL_ROLLBACK_EXTENT_READBACK", counts=totals, cases=cases,
+        original_capture="Run.call and CapturedRun.raw_refusal add each complete pre-refusal Owner length",
+        whole_pre_post_pointer_and_decoded_bytes_equal=True, original_failed_frames_filtered=False,
+        historical_image_total_not_transferred=True, native_executed=False, Torch_executed=False)
 
 
 def main():
@@ -240,12 +340,14 @@ def main():
              and read(output / "native44-complete-semantic-replay/bound-inputs.json") == native_lock_proof
              and read(folder / "pure-replay/bound-inputs.json") == native_lock_proof,
              "the complete original semantic reader uses the same independently admitted native identity")
+        rollback_extent = native44_rollback_extent(folder)
+        dump(output / "native44-complete-rollback-extents.json", rollback_extent)
         need(repeated["status"] == old_replay["status"] == "PASS_FULL_RECORD_REPLAY"
              and repeated["counts"] == old_replay["counts"] == row["replay_counts"]
              and repeated["counts"]["children"] == repeated["counts"]["complete_gate_replays"] == 44
              and repeated["counts"]["frames"] == 736 and repeated["counts"]["owners"] == 2554
              and repeated["counts"]["snapshots"] == 688 and repeated["counts"]["owner_unique"] == 734
-             and repeated["counts"]["rollback_bytes"] == 32155104
+             and repeated["counts"]["rollback_bytes"] == rollback_extent["counts"]["rollback_bytes"] == 20096480
              and repeated["complete_original_inverse"] == old_replay["complete_original_inverse"]
              and repeated["elf"] == before["native"] and repeated["source"] == binding.SOURCE["sha256"]
              and not repeated["native_executed"] and not repeated["Torch_executed"],
@@ -272,6 +374,7 @@ def main():
             complete_finite_Owner_readback=owner, complete_finite_transport_readback=finite_transport,
             complete_family_readback=totals,
             complete_original_native44_semantic_replay=repeated["counts"],
+            complete_native44_rollback_extent=rollback_extent,
             complete_prepared_input_readback=prepared, complete_evidence_file_inventory=snapshots,
             original_gate_reports={name: identity(folder / "report.json") for name, folder in folders.items()},
             complete_source_proof=before["complete_receiving_source_proof"],
