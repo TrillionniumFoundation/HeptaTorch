@@ -11,7 +11,7 @@ import traceback
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
-COMMON_SHA = "76d72a42088563de487deeb534a96ffefd115433eaf53b967960b34640dbc0d8"
+COMMON_SHA = "61af65226fd3bb66666c4fc8921ef86d62e8bbf7b316417d8570579b61fc86f7"
 _raw = (HERE / "common.py").read_bytes()
 if hashlib.sha256(_raw).hexdigest() != COMMON_SHA:
     raise AssertionError("complete reference common source")

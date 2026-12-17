@@ -9,9 +9,9 @@ import traceback
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
-COMMON_SHA = "76d72a42088563de487deeb534a96ffefd115433eaf53b967960b34640dbc0d8"
-CONSTRUCT_SHA = "1d849dd992301b5a580aca6e8b07d14886e0938713c0d3e1f8e8c60a405e398f"
-PARENT_BOUNDARIES_SHA = "a321f1c5ed631cc6b5897cbec15f8c53586c5eb23e57e613280416dd49a9096d"
+COMMON_SHA = "61af65226fd3bb66666c4fc8921ef86d62e8bbf7b316417d8570579b61fc86f7"
+CONSTRUCT_SHA = "7149306511f44f77daf38579999a0dc6f49af8b60ca23f18f1011e566880a166"
+PARENT_BOUNDARIES_SHA = "83b8b6c9eb2abd81898b7f4954ebfadf1c33f69152748f620cc1e27b2630bc90"
 _raw = (HERE / "common.py").read_bytes()
 if hashlib.sha256(_raw).hexdigest() != COMMON_SHA:
     raise AssertionError("whole boundary coordinator common source")
@@ -80,7 +80,7 @@ def main():
          and preflight["parent_cases"]==88 and preflight["successor_cases"]==16
          and preflight["paired_parent_boundary_cases"]==16 and preflight["native_executed"] is False,
          "complete source gate before every actual boundary population")
-    proof_path=ROOT/"tests/scoped_view_positive_depth64_v1/admission.py"
+    proof_path=ROOT/"tests/scoped_legacy_session_v1/admission.py"
     paired=common.load(proof_path,"scope_control_outer_four_cold",
         common.ORIGINAL_PINS[proof_path.relative_to(ROOT).as_posix()])
     before_build=paired.admit(args.parent_build,args.candidate_build)
@@ -119,7 +119,7 @@ def main():
             supervised=json.loads((directory/"report.json").read_bytes())
             native=json.loads((directory/"native/report.json").read_bytes())
             replay=json.loads((directory/"replay.json").read_bytes())
-            need(supervised["schema"]=="heptatorch.scope-positive64-"+profile+"-2440.supervised"+str(cases)+".v1"
+            need(supervised["schema"]=="heptatorch.scope-positive64-"+profile+"-2444.supervised"+str(cases)+".v1"
                  and supervised["status"]=="PASS_SUPERVISED_TYPED_BACKWARD"+str(cases)+"_WITH_COMPLETE_RAW_REPLAY"
                  and native["status"]=="PASS_COMPLETE_TYPED_BACKWARD"+str(cases)+"_NATIVE"
                  and replay["status"]=="PASS_COMPLETE_TYPED_BACKWARD"+str(cases)+"_RAW_REPLAY"

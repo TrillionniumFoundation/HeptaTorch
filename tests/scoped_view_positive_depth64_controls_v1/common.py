@@ -17,6 +17,7 @@ ORIGINAL_PINS = {
     "tools/strict_private_reference_v1/dependencies.py": "e30f36a815b25bf96c54fee4b5cde19fc9151aa129c2b2c47388433471ba1e6c",
     "tests/rankn_float_copysign_v1/reference_environment.py": "04e5f8c06065128f8900708a37ad68c7b027632e937e6ed9b3a1b83541c9d5c1",
     "tests/scoped_view_positive_depth64_v1/admission.py": "f12336ea6f2883832e45b6647f3d96455e1730aad306d7ceb3290d3d6e36d6e0",
+    "tests/scoped_legacy_session_v1/admission.py": "839675bf2470b98a1adea7e72c46d9d66d934174801e8560aaad8ec3e8f1a88a",
     "tests/public_leaf_canonical_handle_v1/common.py": "88a50503bdc7c8e224d932347b695557f57d982c33a0c9d02e83205903ba7777",
     "tests/typed_view_vjp_common_v1/support.py": "5278cf84c614073a551f52a9dd4210a1f774bf3bf061e3801965f526c199723f",
     "tests/typed_view_vjp_common_v1/original-manifest.json": "9754576fa6579c27a0d92bd5d7ea72bb42c97529df67d6e18a464f066278038d",

@@ -8,10 +8,10 @@ import sys
 
 HERE=Path(__file__).resolve().parent
 ROOT=HERE.parents[1]
-COMMON_SHA="76d72a42088563de487deeb534a96ffefd115433eaf53b967960b34640dbc0d8"
-CONSTRUCT_SHA="1d849dd992301b5a580aca6e8b07d14886e0938713c0d3e1f8e8c60a405e398f"
+COMMON_SHA="61af65226fd3bb66666c4fc8921ef86d62e8bbf7b316417d8570579b61fc86f7"
+CONSTRUCT_SHA="7149306511f44f77daf38579999a0dc6f49af8b60ca23f18f1011e566880a166"
 RUN_SHA="4d203b6e9bcb576e75551bd6f0a042577be0836d73064db4287a7d13f66447db"
-PARENT_SHA="a321f1c5ed631cc6b5897cbec15f8c53586c5eb23e57e613280416dd49a9096d"
+PARENT_SHA="83b8b6c9eb2abd81898b7f4954ebfadf1c33f69152748f620cc1e27b2630bc90"
 REFERENCE_SHA="ed383decd37ca612dce642dacd91c37299c429af275d9d4817874d886edf3e03"
 _raw=(HERE/"common.py").read_bytes()
 if hashlib.sha256(_raw).hexdigest()!=COMMON_SHA:raise AssertionError("whole final controls common")
@@ -56,7 +56,7 @@ def original_family(inputs,root,profile,build,reference,generated,output):
         "supervised":"PASS_SUPERVISED_TYPED_BACKWARD"+str(total)+"_WITH_COMPLETE_RAW_REPLAY",
         "native":"PASS_COMPLETE_TYPED_BACKWARD"+str(total)+"_NATIVE",
         "replay":"PASS_COMPLETE_TYPED_BACKWARD"+str(total)+"_RAW_REPLAY"}
-    need(supervised["schema"]=="heptatorch.scope-positive64-"+profile+"-2440.supervised"+str(total)+".v1"
+    need(supervised["schema"]=="heptatorch.scope-positive64-"+profile+"-2444.supervised"+str(total)+".v1"
          and supervised["status"]==expected["supervised"] and native["status"]==expected["native"]
          and replay["status"]==expected["replay"] and supervised["original_reference_cases"]==total
          and len(native["children"])==replay["children"]==total
@@ -147,7 +147,7 @@ def main():
         inputs.read(path,fact)
     custody=reference_reader.custody_module()
     evidence_before=custody.census(root)
-    build_path=ROOT/"tests/scoped_view_positive_depth64_v1/admission.py"
+    build_path=ROOT/"tests/scoped_legacy_session_v1/admission.py"
     binding=common.load(build_path,"scope_boundary_final_four_cold",
         common.ORIGINAL_PINS[build_path.relative_to(ROOT).as_posix()])
     parent_build=Path(execution["parent_build"]).resolve(strict=True)

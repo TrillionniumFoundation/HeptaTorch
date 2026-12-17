@@ -8,7 +8,7 @@ import sys
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
-COMMON_SHA = "76d72a42088563de487deeb534a96ffefd115433eaf53b967960b34640dbc0d8"
+COMMON_SHA = "61af65226fd3bb66666c4fc8921ef86d62e8bbf7b316417d8570579b61fc86f7"
 _raw = (HERE / "common.py").read_bytes()
 if hashlib.sha256(_raw).hexdigest() != COMMON_SHA:
     raise AssertionError("whole fresh-reference common source")
@@ -16,7 +16,7 @@ _spec = importlib.util.spec_from_file_location("scope_fresh_reference_common", H
 common = importlib.util.module_from_spec(_spec)
 exec(compile(_raw, str(HERE / "common.py"), "exec", dont_inherit=True, optimize=0), common.__dict__)
 need = common.need
-GUARD_SHA = "7bdc245435413476908d140e83543217f3ec57317451eac17663d399932fad2d"
+GUARD_SHA = "9f53b79bd8a2b869fc9abf7af505314ef81cabd311c2688acee64f82aa20bbf2"
 SOURCE_NAMES = ("cases.py", "reference.py", "snapshot.py", "recipes.jsonl")
 PROFILES = {"parent88": (88, 80, 8), "candidate16": (16, 16, 0)}
 

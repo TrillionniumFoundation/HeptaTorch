@@ -1,6 +1,6 @@
 # Explicit positive-count / depth-64 boundary qualification
 
-This separate route constructs both complete 2,440-function sources, builds each twice, observes fresh private PyTorch inputs, and executes complete recorded native and pure controls. The canonical parent source remains the depth-eight / count-greater-than-one profile. The successor admits positive singleton shapes and scoped mixed creator chains through depth 64. Empty shapes and the separate legacy-218 contract are unchanged.
+This separate route constructs both complete 2,444-function guarded sources, builds each twice, observes fresh private PyTorch inputs, and executes complete recorded native and pure controls. The guarded parent remains the depth-eight / count-greater-than-one profile. Both sides preserve every original entry body under an exact alias and restore complete transaction-family isolation for legacy 217, 220 and scoped 223; version-two and version-three routes remain unchanged. The successor admits positive singleton shapes and scoped mixed creator chains through depth 64. Empty shapes and the separate legacy-218 contract are unchanged.
 
 No runtime result is supplied by these source files. Public qualification remains **HOLD**. A successful cold build qualifies compilation and whole-file custody only. The separate typed3104 route must complete all 3,104 cases and 194 sessions; this boundary suite cannot transfer its result to that route.
 
@@ -52,3 +52,7 @@ Expected paths beneath the workflow temporary root are:
 - evidence/boundary-final/report.json, the independent final result and complete fresh pure replays.
 
 The fixed original canonical-depth-eight failure remains a failure. The new source profile is a declared capability extension; source review alone does not establish that the full declared inputs execute successfully.
+
+## Restored transaction-family isolation
+
+The original run 49964744294 failed at raw frame 15: legacy opcode 218 returned 9 where the preserved boundary contract requires 7. Complete recovery 49969211783 read the entire original archive and Owner; the committed family word at offset 4088 was zero after successful scoped creates. The new HIA wrappers restore complete frame classification and successful transaction-family commitment, preserving rollback and every original status expectation. Both sources have 2,444 functions and 44 units. The guarded pair changes units 03 and 13; the other 42 source/object units must remain equal. Four fresh native builds and all 120 native children remain required. No prior runtime success is transferred.

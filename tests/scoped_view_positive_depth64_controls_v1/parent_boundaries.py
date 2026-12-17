@@ -18,8 +18,8 @@ import types
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
-COMMON_SHA = "76d72a42088563de487deeb534a96ffefd115433eaf53b967960b34640dbc0d8"
-CONSTRUCT_SHA = "1d849dd992301b5a580aca6e8b07d14886e0938713c0d3e1f8e8c60a405e398f"
+COMMON_SHA = "61af65226fd3bb66666c4fc8921ef86d62e8bbf7b316417d8570579b61fc86f7"
+CONSTRUCT_SHA = "7149306511f44f77daf38579999a0dc6f49af8b60ca23f18f1011e566880a166"
 _raw = (HERE / "common.py").read_bytes()
 if hashlib.sha256(_raw).hexdigest() != COMMON_SHA:
     raise AssertionError("complete boundary common source")

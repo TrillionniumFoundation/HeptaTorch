@@ -16,10 +16,10 @@ import types
 
 HERE=Path(__file__).resolve().parent
 ROOT=HERE.parents[1]
-COMMON_SHA="76d72a42088563de487deeb534a96ffefd115433eaf53b967960b34640dbc0d8"
-LEDGER_SHA="a314822070e1bf0576a505bcd51db50fc32d83d741df3e104d99ee203b550595"
-CONSTRUCT_SHA="1d849dd992301b5a580aca6e8b07d14886e0938713c0d3e1f8e8c60a405e398f"
-PARENT_SHA="a321f1c5ed631cc6b5897cbec15f8c53586c5eb23e57e613280416dd49a9096d"
+COMMON_SHA="61af65226fd3bb66666c4fc8921ef86d62e8bbf7b316417d8570579b61fc86f7"
+LEDGER_SHA="8569be6881effa00afabad88909e2dbd2e924a5aeee8bac6a5120f1a35dbd4fb"
+CONSTRUCT_SHA="7149306511f44f77daf38579999a0dc6f49af8b60ca23f18f1011e566880a166"
+PARENT_SHA="83b8b6c9eb2abd81898b7f4954ebfadf1c33f69152748f620cc1e27b2630bc90"
 PREDICATES="tests/typed_triangle_canonical_leaf2440_v1/predicates.py"
 PREDICATES_SHA="61878df4df968fa6969812c17e4477628003ff23f18eb7e4d1bb2ee4eeaf17f2"
 WORKFLOW=".github/workflows/hia-scoped-positive64-boundaries.yml"
@@ -264,26 +264,57 @@ def source_controls(ledger):
 
 
 def source_build(audit, ledger):
-    path=ROOT/"tests/scoped_view_positive_depth64_v1/admission.py"
+    path=ROOT/"tests/scoped_legacy_session_v1/admission.py"
     paired=common.load(path,"scope_boundary_guard_paired",common.ORIGINAL_PINS[path.relative_to(ROOT).as_posix()])
-    parent=paired.canonical_parent_source(paired.common.Inputs())
-    before=audit.read(ROOT/"reports/public_leaf_canonical_handle_v1/candidate2440.hepta",paired.BUILDER.PARENT)
-    candidate=audit.read(ROOT/"reports/scoped_view_positive_depth64_v1/candidate2440.hepta",paired.BUILDER.CURRENT)
-    actual,proof=paired.COMPOSER.compose(before,"2440")
-    need(actual==candidate and proof["functions"]==2440 and proof["unchanged_function_count"]==2435
-         and len(proof["local_edits"])==5 and len(proof["whole_source_edits"])==5
-         and len(proof["complete_scope_dependencies"])==225 and len(proof["complete_reverse_callers"])==500
-         and proof["legacy218_depth8_unchanged"] is True
-         and proof["original_empty_scoped_view_refusal_preserved"] is True
-         and proof["complete_original3104_inputs_unchanged"] is True
-         and proof["old88_parent_depth9_refusals_preserved"] is True
-         and proof["old88_depth9_refusals_apply_to_successor"] is False
-         and proof["runtime_qualified"] is False,
-         "whole explicit current source contract and all original source/callee/reverse boundaries")
+    canonical=paired.canonical_parent_source(paired.common.Inputs())
+    before=audit.read(ROOT/"reports/public_leaf_canonical_handle_v1/candidate2440.hepta",paired.BUILDER.BASE_PARENT)
+    parent=audit.read(ROOT/"reports/scoped_legacy_session_v1/parent2444.hepta",paired.BUILDER.PARENT)
+    candidate=audit.read(ROOT/"reports/scoped_legacy_session_v1/candidate2444.hepta",paired.BUILDER.CURRENT)
+    actual_parent,actual_candidate,proof=paired.COMPOSER.compose(before,"2444")
+    need(actual_parent==parent and actual_candidate==candidate
+         and proof["schema"]=="heptatorch.scoped-legacy-session.paired-source.v1"
+         and proof["status"]=="SOURCE_ONLY_SCOPED_SESSION_FAMILIES_DERIVED"
+         and proof["functions"]==2444 and proof["original_parent_functions"]==2440
+         and proof["unchanged_function_count"]==2439 and len(proof["changed_scope_functions"])==5
+         and proof["transaction_family_word_offset"]==4088
+         and proof["allowed_committed_families"]==[0,217,220,223] and proof["scoped2300_family"]==223
+         and all(proof[key] is True for key in ("complete_gateway_source_inverse",
+             "complete_historical_gateway_derivation","legacy_version1_only",
+             "explicit_v2_v3_routes_unchanged","all_original_numerical_and_owner_inputs_unchanged",
+             "transaction_preflight_restored","successful_effect_commit_and_failure_rollback_preserved",
+             "whole_forward","whole_position_inverse","whole_global_inverse"))
+         and all(proof[key] is False for key in ("Owner_layout_changed","Owner_header_fields_added",
+             "function_arity_changed","command_format_or_version_changed","expected_status_or_raw_response_rewritten",
+             "compiler_executed","native_executed","Torch_executed","old_qualification_transferred",
+             "runtime_qualified","full_pytorch_rewrite_complete")),
+         "complete guarded source pair and exact original transaction/ABI and numerical boundaries")
+    for name,source in (("parent",parent),("candidate",candidate)):
+        row=proof["complete_wrap_profiles"][name]
+        need(row["functions"]==2444 and row["complete_original_functions"]==2440
+             and row["complete_unchanged_functions"]==2437
+             and len(row["complete_original_aliases"])==3 and len(row["complete_gateways"])==4
+             and row["current"]==common.byte_identity(source)
+             and row["undeclared_native_dependencies_added"] is False
+             and row["whole_forward"] is row["whole_position_inverse"] is row["whole_global_inverse"] is True,
+             "all2437 original full bodies, three complete original aliases and four typed gateways")
+    prior=proof["complete_prior_scope_proof"]
+    need(prior["functions"]==2440 and prior["unchanged_function_count"]==2435
+         and len(prior["local_edits"])==5 and len(prior["whole_source_edits"])==5
+         and len(prior["complete_scope_dependencies"])==225 and len(prior["complete_reverse_callers"])==500
+         and prior["legacy218_depth8_unchanged"] is True
+         and prior["original_empty_scoped_view_refusal_preserved"] is True
+         and prior["complete_original3104_inputs_unchanged"] is True
+         and prior["old88_parent_depth9_refusals_preserved"] is True
+         and prior["old88_depth9_refusals_apply_to_successor"] is False
+         and prior["runtime_qualified"] is False,
+         "whole original five-edit scope derivation and every original source/callee/reverse boundary")
     journals={}
     for name in ("tools/current_runtime/scoped_view_positive_depth64_v1/build-edits.json",
                  "tools/current_runtime/scoped_view_positive_depth64_v1/constructor-edits.json",
-                 "tests/scoped_view_positive_depth64_v1/admission-edits.json"):
+                 "tests/scoped_view_positive_depth64_v1/admission-edits.json",
+                 "tools/current_runtime/scoped_legacy_session_v1/build-edits.json",
+                 "tests/scoped_legacy_session_v1/admission-edits.json",
+                 "tests/scoped_legacy_session_v1/native-admission-edits.json"):
         record=json.loads(audit.read(ROOT/name,{key:ledger["fixed_sources"][name][key]for key in("bytes","sha256")}))
         raw=audit.read(ROOT/record["original_path"],record["original"]).decode()
         current=audit.read(ROOT/record["path"],record["current"]).decode()
@@ -312,7 +343,8 @@ def source_build(audit, ledger):
         journals[name]=dict(original=record["original"],current=record["current"],
             edits=len(record["edits"]),complete_protected_bodies=protected_bodies(raw,current,bodies),
             whole_forward_and_position_and_global_inverses=True)
-    return dict(complete_canonical_parent=parent,complete_positive64_source=proof,
+    return dict(complete_canonical_parent=canonical,complete_positive64_source=prior,
+                complete_guarded2444_source=proof,
                 complete_source_cold_inverses=journals,native_compiler_or_application_executed=False)
 
 
