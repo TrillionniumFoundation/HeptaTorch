@@ -1,0 +1,50 @@
+fn rankn_inplace_logical_float_tensor(s:mutbuf,node:u64,action:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,node:u64,action:u64)
+  dtype:u64 = call(s,node) {"function":"tensor_dtype"}
+  zero_dtype:u64 = const() {"value":0}
+  four:u64 = const() {"value":4}
+  five:u64 = const() {"value":5}
+  six:u64 = const() {"value":6}
+  one_action:u64 = const() {"value":1}
+  f32_dtype:bool = compare.eq(dtype,zero_dtype)
+  f64_dtype:bool = compare.eq(dtype,four)
+  f16_dtype:bool = compare.eq(dtype,five)
+  bf16_dtype:bool = compare.eq(dtype,six)
+  wide_dtype:bool = bool.or(f32_dtype,f64_dtype)
+  half_dtype:bool = bool.or(f16_dtype,bf16_dtype)
+  float_dtype:bool = bool.or(wide_dtype,half_dtype)
+  logical_action:bool = compare.eq(action,one_action)
+  admitted:bool = bool.and(float_dtype,logical_action)
+  branch admitted overlap(s,node,action) unsupported(s)
+block overlap(ov_s:mutbuf,ov_node:u64,ov_action:u64)
+  writable:u64 = call(ov_s,ov_node) {"function":"rankn_inplace_not_writable"}
+  writable_one:u64 = const() {"value":1}
+  writable_ok:bool = compare.eq(writable,writable_one)
+  branch writable_ok version(ov_s,ov_node,ov_action) failed()
+block version(ve_s:mutbuf,ve_node:u64,ve_action:u64)
+  delta:u64 = const() {"value":1}
+  can_bump:u64 = call(ve_s,ve_node,delta) {"function":"version_can_bump"}
+  version_ok:bool = compare.eq(can_bump,delta)
+  branch version_ok preflight(ve_s,ve_node,ve_action) failed()
+block preflight(pr_s:mutbuf,pr_node:u64,pr_action:u64)
+  no_write:u64 = const() {"value":0}
+  checked:u64 = call(pr_s,pr_node,pr_action,no_write) {"function":"rankn_inplace_logical_float_visit"}
+  checked_one:u64 = const() {"value":1}
+  checked_ok:bool = compare.eq(checked,checked_one)
+  branch checked_ok apply(pr_s,pr_node,pr_action) failed()
+block apply(ap_s:mutbuf,ap_node:u64,ap_action:u64)
+  do_write:u64 = const() {"value":1}
+  written:u64 = call(ap_s,ap_node,ap_action,do_write) {"function":"rankn_inplace_logical_float_visit"}
+  written_ok:bool = compare.eq(written,do_write)
+  branch written_ok commit(ap_s,ap_node) failed()
+block commit(co_s:mutbuf,co_node:u64)
+  bumped:u64 = call(co_s,co_node) {"function":"bump_version"}
+  ret(bumped)
+block unsupported(un_s:mutbuf)
+  unsupported_code:u64 = const() {"value":7}
+  unsupported_result:u64 = call(un_s,unsupported_code) {"function":"terror"}
+  ret(unsupported_result)
+block failed()
+  failure:u64 = const() {"value":0}
+  ret(failure)
+end
