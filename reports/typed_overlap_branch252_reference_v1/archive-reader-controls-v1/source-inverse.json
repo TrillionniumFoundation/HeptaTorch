@@ -1,0 +1,40 @@
+{
+  "schema": "heptatorch.branch252.archive-reader-EOF-inverse.v1",
+  "before": {
+    "bytes": 16613,
+    "sha256": "b8823f6acf8bf0714d87eb27717d3d00e87224b599d196ff9291651096b84017",
+    "git_sha": "3e7e7a922489db31308892c6ae3ee4d4b8c23d6d"
+  },
+  "after": {
+    "bytes": 18728,
+    "sha256": "a98d927cf56a33efb35e99ff346e515cc5f49c42b93eb56a2c5bb68fdda34c3b",
+    "git_sha": "41d40b09d89e6e5747b1c00be8d5bb0830222041"
+  },
+  "edits": [
+    {
+      "before": "            names = [info.filename for info in infos]\n",
+      "after": "            names = [info.filename for info in infos]\n            with args.artifact.open(\"rb\") as physical_zip:\n                need(before[\"bytes\"] >= 22 + len(archive.comment), \"complete ZIP end record\")\n                physical_zip.seek(-(22 + len(archive.comment)), os.SEEK_END)\n                end_record = physical_zip.read(22)\n                need(end_record[:4] == b\"PK\\x05\\x06\"\n                     and int.from_bytes(end_record[20:22], \"little\") == len(archive.comment)\n                     and physical_zip.read() == archive.comment,\n                     \"ZIP end record reaches physical EOF\")\n"
+    },
+    {
+      "before": "            observed = {}\n            with archive.open(BASE) as raw:\n",
+      "after": "            observed = {}\n            last_tar_payload_end = 0\n            with archive.open(BASE) as raw:\n"
+    },
+    {
+      "before": "                            observed[name] = row\n",
+      "after": "                            observed[name] = row\n                            last_tar_payload_end = max(last_tar_payload_end,\n                                ((member.offset_data + member.size + 511) // 512) * 512)\n"
+    },
+    {
+      "before": "            need(observed == manifest, \"complete original archive population\")\n",
+      "after": "            need(observed == manifest, \"complete original archive population\")\n            # TarFile may buffer past its end blocks. Independently read the entire\n            # remaining decompressed suffix so no buffered nonzero tail is ignored.\n            with archive.open(BASE) as raw:\n                with gzip.GzipFile(fileobj=raw) as decompressed:\n                    left = last_tar_payload_end\n                    while left:\n                        block = decompressed.read(min(BLOCK, left))\n                        need(block, \"complete tar payload before end blocks\")\n                        left -= len(block)\n                    tar_padding_bytes = 0\n                    while True:\n                        block = decompressed.read(BLOCK)\n                        if not block:\n                            break\n                        need(not any(block),\n                             \"only standard zero tar padding follows the last member\")\n                        tar_padding_bytes += len(block)\n            need(tar_padding_bytes >= 1024\n                 and (last_tar_payload_end + tar_padding_bytes) % 512 == 0,\n                 \"complete two tar end blocks and record alignment\")\n"
+    },
+    {
+      "before": "                      full_ZIP_and_gzip_CRC_EOF=True, source_artifact_physical_unchanged=True,\n",
+      "after": "                      full_ZIP_and_gzip_CRC_EOF=True, source_artifact_physical_unchanged=True,\n                      physical_ZIP_EOF_verified=True, full_tar_zero_ending_verified=True,\n                      tar_uncompressed_bytes=last_tar_payload_end+tar_padding_bytes,\n                      tar_payload_end=last_tar_payload_end,\n"
+    }
+  ],
+  "whole_inverse_equal": true,
+  "numerical_reader_modified": false,
+  "all23_controls_unchanged": true,
+  "Torch_executed": false,
+  "HIA_native_executed": false
+}

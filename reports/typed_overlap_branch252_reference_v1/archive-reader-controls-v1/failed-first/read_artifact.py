@@ -1,0 +1,292 @@
+#!/usr/bin/env python3
+"""Stream-read the complete original branch252 Actions archive; never execute Torch."""
+import argparse
+import gzip
+import hashlib
+import importlib.util
+import json
+import os
+from pathlib import Path, PurePosixPath
+import re
+import stat
+import tarfile
+import traceback
+import zipfile
+
+BASE = "HeptaTorch_Branch252_FixedTorch_CompleteOriginals_v1.tar.gz"
+COMMIT = "38964dd5b1c2bb69e2bb860b7fa15644c9799719"
+WORKFLOW_SHA = "d81aecb766a02eb75346364b9345eab8b9a9f5b5925741f2a9357ee626a00b19"
+LOCK_SHA = "8ab2aaa40f20c2debdaa645453207984d47fcaed5a61734dd60c9a674182c1fb"
+API_SHA = "985c0a94299587b298eebff93201e29beaf754370639c84947da4055f1ceb65c"
+ENVROOT = "/tmp/heptatorch-fixed-python312-install-c10d-v1"
+TEST = "tests/typed_overlap_branch252_reference_v1"
+BLOCK = 1 << 20
+
+def need(value, message):
+    if not value:
+        raise ValueError(message)
+
+def digest_bytes(data):
+    return hashlib.sha256(data).hexdigest()
+
+def stream_digest(stream, destination=None):
+    total = 0
+    digest = hashlib.sha256()
+    while True:
+        block = stream.read(BLOCK)
+        if not block:
+            break
+        total += len(block)
+        digest.update(block)
+        if destination is not None:
+            destination.write(block)
+    return {"bytes": total, "sha256": digest.hexdigest()}
+
+def stable(path):
+    before = path.lstat()
+    need(stat.S_ISREG(before.st_mode), "regular artifact file")
+    with path.open("rb") as stream:
+        identity = stream_digest(stream)
+    after = path.lstat()
+    fields = ("st_dev", "st_ino", "st_mode", "st_size", "st_mtime_ns", "st_ctime_ns")
+    need(all(getattr(before, name) == getattr(after, name) for name in fields),
+         "entire artifact remained physically unchanged during read")
+    return identity, {name: getattr(after, name) for name in fields}
+
+def safe_name(name):
+    need(name == "." or (
+        isinstance(name, str) and name and not PurePosixPath(name).is_absolute()
+        and ".." not in PurePosixPath(name).parts and PurePosixPath(name).as_posix() == name),
+        "exact canonical relative archived name")
+    return name
+
+def json_bytes(data):
+    return (json.dumps(data, sort_keys=True, indent=2, allow_nan=False) + "\n").encode()
+
+def save(path, value):
+    raw = json_bytes(value)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("xb") as output:
+        output.write(raw)
+    need(path.read_bytes() == raw, "complete local reader record")
+
+def selected(name):
+    return (name in {
+        "ci-bootstrap/workflow.yml", "ci-bootstrap/checkout-sha.txt",
+        "execution/qualification.json", "execution/source-plan.json", "execution/input-lock.json",
+        "execution/complete-original-snapshots.json", "execution/complete-reader/report.json",
+        "execution/original-source-root/source-check-v1/report.json",
+        "execution/original-reference252-output/report.json",
+        "execution/original-fixed-reference-environment/environment/report.json",
+        "execution/original-fixed-reference-environment/environment-bootstrap-admission/report.json",
+    } or name.startswith("execution/repository/")
+      or name.startswith("execution/processes/"))
+
+def load(root, name):
+    return json.loads((root / name).read_bytes())
+
+def verify_reference(selected_root, manifest, expected_run):
+    qualification = load(selected_root, "execution/qualification.json")
+    need(qualification["github_run_id"] == str(expected_run)
+         and qualification["github_run_attempt"] == "1", "original unique hosted run and first attempt")
+    output = {
+        "producer_status": qualification["status"],
+        "candidate2962_qualified": qualification["candidate2962_qualified"],
+        "HIA_executed": qualification["HIA_executed"],
+        "native_executed": qualification["native_executed"],
+        "full_private17467_environment_qualified": qualification["full_private17467_environment_qualified"],
+        "reference_full_reader_passed": False,
+    }
+    need(output["candidate2962_qualified"] is False and output["HIA_executed"] is False
+         and output["native_executed"] is False
+         and output["full_private17467_environment_qualified"] is False,
+         "reference-only scope unchanged")
+    if qualification["status"] != "PASS_FIXED_TORCH_BRANCH252_HOSTED_REFERENCE_AND_COMPLETE_READBACK":
+        return output
+    need((qualification["cases"], qualification["backward_calls"]) == (252, 756),
+         "all original cases and backwards")
+    lock_raw = (selected_root / "execution/input-lock.json").read_bytes()
+    need(digest_bytes(lock_raw) == LOCK_SHA, "whole original fixed19 source lock")
+    lock = json.loads(lock_raw)
+    need(len(lock["files"]) == 19, "all original19 fixed inputs")
+    for name, expected in lock["files"].items():
+        record = manifest["execution/repository/" + name]
+        need({key: record[key] for key in ("bytes", "sha256")} == expected,
+             "every original locked project source in full archive " + name)
+    stages = {"source-check": (120, 536870912), "fixed-environment": (7500, 2147483648),
+              "reference252": (600, 2147483648), "readback252": (600, 2147483648)}
+    need(len(qualification["processes"]) == 4, "all four original resource-bounded stages")
+    for number, (stage, (seconds, memory)) in enumerate(stages.items()):
+        prefix = "execution/processes/" + stage + "/"
+        request = load(selected_root, prefix + "request.json")
+        terminal = load(selected_root, prefix + "terminal.json")
+        admission = load(selected_root, prefix + "resource-admission.json")
+        need(terminal == qualification["processes"][number], "whole terminal binding")
+        need(terminal["exit_code"] == 0 and terminal["timed_out"] is False
+             and terminal["stdout_EOF"] is True and terminal["stderr_EOF"] is True
+             and terminal["capture_error"] is None
+             and terminal["enforced_runtime_seconds"] == seconds, "clean original stage terminal")
+        limits = dict(timeout_seconds=seconds, memory_max_bytes=memory, cpu_quota_percent=100, nice=10)
+        need(request["limits"] == terminal["limits"] == admission["limits"] == limits,
+             "unchanged exact source and numerical resource limits")
+        need(admission["argv"] == request["argv"] and admission["unit"] == request["unit"]
+             and admission["same_pid_exec_follows"] is True
+             and admission["request_sha256"] == manifest[prefix + "request.json"]["sha256"],
+             "whole launch request and same-PID resource admission")
+        need(admission["nice"] == 10 and admission["affinity"] == [request["cpu"]]
+             and int(admission["memory_max"]) == memory
+             and len(admission["cpu_max"]) == 2
+             and int(admission["cpu_max"][0]) == int(admission["cpu_max"][1]) > 0,
+             "recorded actual resource settings")
+        need(admission["complete_input_pins"] == request["input_pins"],
+             "whole immediate actual interpreter and script")
+        for stream_name in ("stdout", "stderr"):
+            actual = manifest[prefix + stream_name]
+            need({key: actual[key] for key in ("bytes", "sha256")} == terminal[stream_name],
+                 "entire terminal stream bytes")
+        need(terminal["stderr"]["bytes"] == 0, "original clean stderr")
+    reference_path = selected_root / "execution/original-reference252-output/report.json"
+    reference_identity = stable(reference_path)[0]
+    need(reference_identity == qualification["reference_report"], "whole actual reference report")
+    report = json.loads(reference_path.read_bytes())
+    population = load(selected_root, "execution/repository/" + TEST + "/complete-population.json")
+    api_path = selected_root / "execution/repository/" / TEST / "reference_reader.py"
+    need(stable(api_path)[0]["sha256"] == API_SHA, "original pure complete reader source")
+    spec = importlib.util.spec_from_file_location("original_branch252_pure_reader", api_path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    rows = module.verify(report, population)
+    need(rows is report["cases"] and len(rows) == 252, "unchanged original complete252 API")
+    for path, record in report["selected_complete_core_files"].items():
+        need(path.startswith(ENVROOT + "/"), "core under original fixed environment")
+        archived = "execution/original-fixed-reference-environment/" + path[len(ENVROOT) + 1:]
+        actual = manifest[archived]
+        need(actual["type"] == "file" and actual["bytes"] == record["bytes"]
+             and actual["sha256"] == record["sha256"], "entire loaded core in complete environment archive")
+    need(manifest["execution/original-fixed-reference-environment/prefix/bin/python3.12"]["sha256"]
+         == "e50d468e8b0adfb05733f5b87b3cff34829c4a8c1aea50c865aa8bdfe4bb150f",
+         "entire fixed Python in archive")
+    reader = load(selected_root, "execution/complete-reader/report.json")
+    need(reader["status"] == "PASS_ALL252_COMPLETE_REFERENCE_OBSERVATIONS_AND_IDENTITIES_READBACK_ONLY"
+         and reader["cases"] == 252 and reader["backward_observations"] == 756
+         and reader["all_None_states_and_identity_matrices_preserved"] is True,
+         "original hosted full nullable identity reader")
+    output.update(reference_full_reader_passed=True, cases=252, backwards=756,
+                  reference_report=reference_identity, seven_whole_loaded_core_members_bound=True)
+    return output
+
+def main():
+    parser = argparse.ArgumentParser(allow_abbrev=False)
+    parser.add_argument("--artifact", required=True, type=Path)
+    parser.add_argument("--expected-bytes", required=True, type=int)
+    parser.add_argument("--expected-sha256", required=True)
+    parser.add_argument("--run-id", required=True, type=int)
+    parser.add_argument("--output", required=True, type=Path)
+    args = parser.parse_args()
+    need(not args.output.exists(), "fresh reader output")
+    args.output.mkdir(parents=True)
+    result = {"status": "FAIL_COMPLETE_HOSTED252_ARCHIVE_READBACK",
+              "Torch_executed_by_reader": False, "native_HIA_executed_by_reader": False}
+    error = None
+    try:
+        expected_artifact = {"bytes": args.expected_bytes, "sha256": args.expected_sha256}
+        need(re.fullmatch("[0-9a-f]{64}", args.expected_sha256), "fixed complete artifact SHA256")
+        before, physical_before = stable(args.artifact)
+        need(before == expected_artifact, "whole official artifact identity")
+        selected_root = args.output / "selected"
+        selected_root.mkdir()
+        with zipfile.ZipFile(args.artifact) as archive:
+            infos = archive.infolist()
+            names = [info.filename for info in infos]
+            required = {BASE, BASE + ".manifest.jsonl.gz", BASE + ".verification.json"}
+            need(len(names) == len(set(names)) and set(names) in (required, required | {BASE + ".failure.json"}),
+                 "exact complete packaging artifact members")
+            outer = {}
+            for info in infos:
+                need(not info.is_dir() and not (info.flag_bits & 1), "ordinary complete outer member")
+                with archive.open(info) as stream:
+                    outer[info.filename] = stream_digest(stream)
+                need(outer[info.filename]["bytes"] == info.file_size, "complete ZIP member and CRC")
+            verification = json.loads(archive.read(BASE + ".verification.json"))
+            need(verification["status"] == "PASS_COMPLETE_EVIDENCE_TAR_READBACK"
+                 and verification["exclusions"] == []
+                 and verification["all_original_paths_bytes_modes_and_links_retained"] is True
+                 and verification["full_gzip_crc_read"] is True
+                 and verification["original_inputs_unchanged"] is True, "entire original packaging acceptance")
+            need({key: verification["archive"][key] for key in ("bytes", "sha256")} == outer[BASE],
+                 "whole inner original archive")
+            need({key: verification["manifest"][key] for key in ("bytes", "sha256")}
+                 == outer[BASE + ".manifest.jsonl.gz"], "whole compressed original manifest")
+            manifest = {}
+            with archive.open(BASE + ".manifest.jsonl.gz") as raw:
+                with gzip.GzipFile(fileobj=raw) as stream:
+                    for line in stream:
+                        record = json.loads(line)
+                        name = safe_name(record.pop("path"))
+                        need(name not in manifest, "one manifest entry per path")
+                        manifest[name] = record
+            observed = {}
+            with archive.open(BASE) as raw:
+                with gzip.GzipFile(fileobj=raw) as decompressed:
+                    with tarfile.open(fileobj=decompressed, mode="r|") as inner:
+                        for member in inner:
+                            name = safe_name(member.name)
+                            need(name in manifest and name not in observed, "one original tar member")
+                            row = {"mode": member.mode}
+                            if member.isfile():
+                                destination = None
+                                if selected(name):
+                                    path = selected_root / name
+                                    path.parent.mkdir(parents=True, exist_ok=True)
+                                    destination = path.open("xb")
+                                try:
+                                    with inner.extractfile(member) as stream:
+                                        record = stream_digest(stream, destination)
+                                finally:
+                                    if destination is not None:
+                                        destination.close()
+                                row.update(type="file", **record)
+                                need(record["bytes"] == member.size, "entire original member")
+                                if selected(name):
+                                    (selected_root / name).chmod(member.mode)
+                            elif member.isdir():
+                                row.update(type="directory")
+                            elif member.issym():
+                                row.update(type="symlink", target=member.linkname)
+                            else:
+                                raise ValueError("unrecognized original tar member type " + name)
+                            need(row == manifest[name], "whole original bytes/mode/link " + name)
+                            observed[name] = row
+                    while decompressed.read(BLOCK):
+                        pass
+            need(observed == manifest, "complete original archive population")
+            files = sum(row["type"] == "file" for row in observed.values())
+            total = sum(row.get("bytes", 0) for row in observed.values())
+            need((len(observed), files, total) == (
+                verification["entries"], verification["files"], verification["original_bytes"]),
+                "entire original packaging census")
+        need((selected_root / "ci-bootstrap/checkout-sha.txt").read_text() == COMMIT + "\n",
+             "the one approved first-reference checkout")
+        need(stable(selected_root / "ci-bootstrap/workflow.yml")[0]["sha256"] == WORKFLOW_SHA,
+             "exact approved workflow")
+        numerical = verify_reference(selected_root, manifest, args.run_id)
+        after, physical_after = stable(args.artifact)
+        need(after == before and physical_after == physical_before,
+             "entire official artifact unchanged after all reads")
+        result.update(status="PASS_COMPLETE_HOSTED252_ARCHIVE_READBACK",
+                      artifact=before, outer_members=outer, original_entries=len(observed),
+                      original_files=files, original_bytes=total,
+                      all_original_manifest_fields_equal=True,
+                      full_ZIP_and_gzip_CRC_EOF=True, source_artifact_physical_unchanged=True,
+                      reference=numerical)
+        save(args.output / "original-verification.json", verification)
+    except BaseException:
+        error = traceback.format_exc()
+        result["error"] = error
+    save(args.output / "report.json", result)
+    print(json.dumps({key: result.get(key) for key in ("status", "original_files", "reference", "error")},
+                     sort_keys=True), flush=True)
+    return 0 if error is None else 1
+
+if __name__ == "__main__":
+    raise SystemExit(main())
