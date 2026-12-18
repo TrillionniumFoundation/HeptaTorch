@@ -1,0 +1,9 @@
+# Independently recovered public RMSprop acceptance
+
+Root fetched and verified all 81 files from aee427c07fa55ef45dc69fa9307cf20f6a76b754, restored the whole 458,276-byte ZIP from all eleven base64 parts, and recovered all 317 original public observation files. The unchanged 27,799-byte comparator independently decoded all 6,393 saved public frames. Actual root replay passed all 29 cases, 144 cycles, 1,521 snapshots, 16,731 metadata fields and 5,076 F32 words with zero differences. The original 26-case math fixture remains unchanged; the current public matrix covers its 25 F32-scalar-step-compatible cases plus four public-interface extensions. Public F64 scalar step remains open.
+
+Root separately checked both complete production build reports: 31 units each, 32 compiler/link processes each, 100 identical product metadata entries including modes, the exact complete source and native identities, all 39 original resource observations, and the full original durable build/native/reference/comparison terminal and stdout/stderr records. The raw complete build products remain retained on the execution host; this root review does not claim to have downloaded those products.
+
+The recovered-data replay starts neither HIA nor Torch. It preserves the actually executed native and fixed-reference results and their strict exact comparison. The earlier comparison-wrapper failure remains in durable/compare-before-log-directory-fix; its comparator was never entered and the eventual comparison did not rerun the native or reference matrix.
+
+This integration also publishes the existing 42-file joint3471 CE native-result/pure-preparation package, 37 I64 preparation/request files and eight six-tool fenced-recovery records. Their declarations preserve the actual stage: a prepared or running comparison grants no numerical acceptance. Full PyTorch parity remains open.
