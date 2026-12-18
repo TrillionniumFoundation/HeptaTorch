@@ -1,0 +1,9 @@
+# Original35 declared input materialization for canonical3335
+
+This package restores the complete inputs declared by the existing original35/F64 consumers. It preserves all 206 original observer sources, 221 original execution dependencies, 90 frozen observer helpers and the complete 2,829-file / 708,963,896-byte validation source tree. Every restored ordinary file is verified against an immutable Git blob and its declared SHA256/mode where present. The original `execution_inputs.collect` runs unchanged. Native, Torch and original33 admission do not run in this preparer.
+
+The 55,374-file whole-repository recovery is not a new qualification requirement. Its original job was cancelled through the owning process API after the complete Git metadata had been verified; partial files and original logs remain preserved. The declared closure materializer uses that complete tree as an immutable input and creates a separate metadata-only Git index. It does not copy unrelated historical reports merely because they exist in Git.
+
+The first actual materialization retained a real failure: it tried to materialize historical Generator `source/*` canonical mappings that the original `execution_inputs.collect` intentionally excludes. Revision 2 makes exactly that same exclusion; the entire original221 collector and all its predicates are unchanged. The complete source inverse and failed first terminal are retained.
+
+Run `prepare_inputs.py --root FRESH_ROOT --git-tree COMPLETE_ORIGINAL_TREE`. The tree pin is explicit in source. A successful result means only complete declared input materialization. The unchanged original33 source admission, independent fixed-reference custody, mandatory F641124/1175 and full35/16365 on the exact selected current image remain required. The producer records unresolved static source literals; original consumers remain authoritative and can reject omissions. No global acceptance row or default runtime is changed.
