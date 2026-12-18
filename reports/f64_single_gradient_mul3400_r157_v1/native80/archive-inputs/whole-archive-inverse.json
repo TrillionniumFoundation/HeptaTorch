@@ -1,0 +1,121 @@
+{
+  "schema": "heptatorch.singlemul80.existing-archive-whole-inverse.r157.v1",
+  "original": "#!/usr/bin/env python3\n\"\"\"Archive the already completed add/sub160 files without executing any observer, native or Torch.\"\"\"\nimport decimal,gzip,hashlib,io,json,lzma,os,stat,sys,tarfile\nfrom pathlib import Path\nR=Path(\"/data/heptatorch-ng6-singlelinear160-native-r156-v4\")\nO=Path(\"/data/heptatorch-ng6-singlelinear160-v4-complete-transport-r156-v1\")\nEXPECTED_OUTER=dict(bytes=140503,sha256=\"288e7d67df791949ec0d68a6acabdcdd68cdad04cff825e42a865cdfecc7ff4e\")\nSOURCE=dict(bytes=11157158,sha256=\"b753218da1294f561fe1f30659121ac32884c63bbe20d7a73185bbf3d0e3f05e\")\nNATIVE=dict(bytes=12558336,sha256=\"65137821c392096a084912089177388a11b5103acdee2e15554d6dbb6820fa43\")\nNR=dict(bytes=93579210,sha256=\"b0eef123855e2af9096d6d2a5f455453c509c19535557dbf736b8116ce32f325\")\nPR=dict(bytes=93579227,sha256=\"9a7036a9d1c201c7107630757efe1cdb79e7c95dbfebfd147240724cde9c4afa\")\nAUDIT=dict(process_attempts=0,torch_import_attempts=0,network_attempts=0)\ndef need(v,m):\n if not v:raise ValueError(m)\ndef pin(b):return dict(bytes=len(b),sha256=hashlib.sha256(b).hexdigest())\ndef signature(s):return tuple(getattr(s,k) for k in (\"st_dev\",\"st_ino\",\"st_mode\",\"st_nlink\",\"st_size\",\"st_mtime_ns\",\"st_ctime_ns\"))\ndef ordinary(p):\n p=Path(p);a=p.lstat();need(p.is_absolute() and p.resolve()==p and stat.S_ISREG(a.st_mode) and not p.is_symlink() and a.st_nlink==1,\"ordinary whole file \"+str(p));return a\ndef read(p,limit=128<<20):\n p=Path(p);a=ordinary(p);need(a.st_size<=limit,\"bounded whole input\");b=p.read_bytes();z=p.lstat();need(signature(a)==signature(z) and len(b)==a.st_size,\"stable complete input \"+str(p));return b\ndef measure(p):\n p=Path(p);a=ordinary(p);h=hashlib.sha256();n=0\n with p.open(\"rb\") as f:\n  for b in iter(lambda:f.read(1<<20),b\"\"):n+=len(b);h.update(b)\n need(signature(a)==signature(p.lstat()) and n==a.st_size,\"stable measured input \"+str(p))\n return dict(bytes=n,sha256=h.hexdigest())\ndef unique(pairs):\n r={}\n for k,v in pairs:need(k not in r,\"duplicate JSON key\");r[k]=v\n return r\ndef invalid(v):raise ValueError(\"nonfinite JSON\")\ndef parse(b):return json.loads(b,parse_int=int,parse_float=decimal.Decimal,parse_constant=invalid,object_pairs_hook=unique)\ndef save(p,b):\n p.parent.mkdir(parents=True,exist_ok=True)\n with p.open(\"xb\") as f:f.write(b)\n need(read(p)==b,\"whole saved output\")\ndef save_json(p,v):\n b=(json.dumps(v,sort_keys=True,indent=2,allow_nan=False)+\"\\n\").encode();save(p,b);return pin(b)\ndef audit(event,args):\n if event in (\"subprocess.Popen\",\"os.system\",\"os.posix_spawn\",\"os.posix_spawnp\",\"os.fork\",\"os.forkpty\",\"pty.spawn\") or event.startswith(\"os.exec\"):\n  AUDIT[\"process_attempts\"]+=1;raise RuntimeError(\"data archive forbids processes\")\n if event==\"import\" and args and (str(args[0])==\"torch\" or str(args[0]).startswith(\"torch.\")):\n  AUDIT[\"torch_import_attempts\"]+=1;raise RuntimeError(\"data archive forbids Torch\")\n if event.startswith(\"socket.\"):\n  AUDIT[\"network_attempts\"]+=1;raise RuntimeError(\"data archive forbids network\")\ndef tree():\n paths=[]\n for p in R.rglob(\"*\"):\n  a=p.lstat()\n  if stat.S_ISDIR(a.st_mode):need(not p.is_symlink(),\"ordinary directory\");continue\n  ordinary(p);paths.append(p.relative_to(R).as_posix())\n return sorted(paths)\nclass DigestWriter:\n def __init__(self,stream):self.stream=stream;self.h=hashlib.sha256();self.n=0\n def write(self,b):self.h.update(b);self.n+=len(b);return self.stream.write(b)\n def flush(self):return self.stream.flush()\n def identity(self):return dict(bytes=self.n,sha256=self.h.hexdigest())\ndef gzip_file(source,target):\n a=measure(source)\n with target.open(\"xb\") as f:\n  with gzip.GzipFile(filename=\"\",mode=\"wb\",fileobj=f,mtime=0,compresslevel=9) as g:\n   with source.open(\"rb\") as p:\n    for b in iter(lambda:p.read(1<<20),b\"\"):g.write(b)\n need(measure(source)==a,\"compressed original unchanged\")\n with gzip.open(target,\"rb\") as f:\n  h=hashlib.sha256();n=0\n  for b in iter(lambda:f.read(1<<20),b\"\"):h.update(b);n+=len(b)\n need(dict(bytes=n,sha256=h.hexdigest())==a,\"full gzip read CRC and exact original\")\n return dict(path=str(target),gzip=measure(target),raw=a)\ndef main():\n need(__debug__ and sys.flags.isolated and sys.flags.no_site and sys.flags.dont_write_bytecode,\"isolated pure-data archive\")\n own=read(Path(__file__).resolve());need(hashlib.sha256(own).hexdigest()==sys.argv[1],\"full pre-frozen archiver source\")\n sys.addaudithook(audit)\n outer_raw=read(R/\"report.json\");need(pin(outer_raw)==EXPECTED_OUTER,\"whole completed original outer\")\n outer=parse(outer_raw)\n need(outer[\"status\"]==\"PASS_ALL160_ACTUAL_ADD_SUB_AND_FULL_ORIGINAL_RAW_REPLAY\" and outer[\"error\"] is None and outer[\"source\"]==SOURCE and outer[\"native\"]==NATIVE,\"actual completed population\")\n need((outer[\"cases\"],outer[\"events\"],outer[\"backwards\"],outer[\"genuine_saved_errors\"],outer[\"successful_backward_calls\"],outer[\"mutations\"],outer[\"frames\"],outer[\"owner_reads\"],outer[\"mapping_reads\"])==(160,480,408,0,408,48,27556,77092,5392),\"all complete actual counts\")\n need(outer[\"all320_individual_case_reports_reread\"] and outer[\"all_inputs_unchanged\"],\"original complete readback gates\")\n for path,want in outer[\"inputs\"].items():need(measure(Path(path))==want,\"original bound source input before archive\")\n O.mkdir(parents=True,exist_ok=False)\n names=tree();need(len(names)<30000,\"bounded complete file population\")\n files={};owners={};individual={};total=0\n for name in names:\n  path=R/name;raw=read(path);a=ordinary(path);files[name]=dict(**pin(raw),mode=stat.S_IMODE(a.st_mode));total+=len(raw)\n  if name.endswith(\".owner.xz\"):\n   d=lzma.LZMADecompressor();b=d.decompress(raw,max_length=(16<<20)+1)\n   need(d.eof and not d.unused_data and len(b)<=16<<20 and Path(name).name[:-9]==hashlib.sha256(b).hexdigest(),\"entire original Owner bytes CRC EOF and name\")\n   owners[name]=pin(b)\n  if name.startswith((\"native160/execution/result-\",\"pure160/execution/result-\")) and name.endswith(\".json\"):individual[name]=pin(raw)\n need(len(individual)==320 and names==tree(),\"all320 individual reports and full file census\")\n for phase,want,status in ((\"native160\",NR,\"PASS_160_F64_ADD_SUB_BOUNDED_GATE\"),(\"pure160\",PR,\"PASS_160_F64_ADD_SUB_BOUNDED_GATE_FULL_RAW_REPLAY\")):\n  raw=read(R/phase/\"execution/report.json\");need(pin(raw)==want,\"whole original aggregate identity\");doc=parse(raw)\n  need(doc[\"status\"]==status and doc[\"cases\"]==doc[\"sessions\"]==len(doc[\"results\"])==160 and doc[\"failed_cases\"]==0,\"complete aggregate population\")\n  for i,row in enumerate(doc[\"results\"]):\n   p=R/phase/\"execution\"/(\"result-%03d.json\"%i);need(parse(read(p))==row,\"whole individual original case equals exact-integer aggregate\")\n  del raw,doc\n manifest=dict(schema=\"heptatorch.singlelinear160.complete-existing-artifact-manifest.r156.v1\",source=SOURCE,native=NATIVE,outer_report=EXPECTED_OUTER,native_report=NR,pure_report=PR,\n  original_runtime_job=\"1a28a90fd62-774e-624e\",artifact_files=len(files),artifact_bytes=total,unique_owner_files=len(owners),logical_owner_bytes=sum(x[\"bytes\"] for x in owners.values()),\n  files=files,owners=owners,individual_reports=individual,all_inputs_reread_unchanged=True,native_executed_here=False,Torch_executed_here=False)\n manifest_pin=save_json(O/\"manifest.json\",manifest)\n with (O/\"complete-runtime.tar.gz\").open(\"xb\") as f:\n  with gzip.GzipFile(filename=\"\",mode=\"wb\",fileobj=f,mtime=0,compresslevel=9) as gz:\n   tracked=DigestWriter(gz)\n   with tarfile.open(fileobj=tracked,mode=\"w|\",format=tarfile.GNU_FORMAT) as tar:\n    for name in names:\n     raw=read(R/name);want=files[name];need(pin(raw)=={k:want[k] for k in (\"bytes\",\"sha256\")} and stat.S_IMODE(ordinary(R/name).st_mode)==want[\"mode\"],\"every complete original byte and mode during tar\")\n     info=tarfile.TarInfo(name);info.size=len(raw);info.mode=want[\"mode\"];info.uid=info.gid=info.mtime=0;info.uname=info.gname=\"\";tar.addfile(info,io.BytesIO(raw))\n   tar_pin=tracked.identity()\n compressed=measure(O/\"complete-runtime.tar.gz\")\n with gzip.open(O/\"complete-runtime.tar.gz\",\"rb\") as f:\n  h=hashlib.sha256();n=0\n  for b in iter(lambda:f.read(1<<20),b\"\"):n+=len(b);h.update(b)\n need(dict(bytes=n,sha256=h.hexdigest())==tar_pin,\"entire tar gzip decompression CRC EOF and byte identity\")\n blobs={}\n for label,path in ((\"manifest\",O/\"manifest.json\"),(\"native\",R/\"native160/execution/report.json\"),(\"pure\",R/\"pure160/execution/report.json\")):blobs[label]=gzip_file(path,O/(label+\".json.gz\"))\n need(names==tree(),\"no original artifact added or missing\")\n for name,want in files.items():need(dict(**measure(R/name),mode=stat.S_IMODE(ordinary(R/name).st_mode))==want,\"every complete original artifact reread after archive\")\n for path,want in outer[\"inputs\"].items():need(measure(Path(path))==want,\"original bound source input after archive\")\n need(read(R/\"report.json\")==outer_raw and AUDIT==dict(process_attempts=0,torch_import_attempts=0,network_attempts=0),\"unchanged outer and no execution\")\n result=dict(schema=\"heptatorch.singlelinear160.complete-existing-artifact-transport.r156.v1\",status=\"PASS_COMPLETE_EXISTING160_ARTIFACTS_AND_LOSSLESS_GZIP_ONLY\",source=SOURCE,native=NATIVE,original_root=str(R),output_root=str(O),original_runtime_job=\"1a28a90fd62-774e-624e\",\n  outer=EXPECTED_OUTER,manifest=manifest_pin,archive=compressed,uncompressed_tar=tar_pin,compressed_reports=blobs,artifact_files=len(files),artifact_bytes=total,unique_owner_files=len(owners),logical_owner_bytes=sum(x[\"bytes\"] for x in owners.values()),\n  individual_reports=len(individual),all_full_files_and_modes_reread=True,all_original_source_inputs_reread=True,archiver=pin(own),audit=AUDIT,native_executed_here=False,Torch_executed_here=False)\n save_json(O/\"report.json\",result);print(json.dumps(result,sort_keys=True),flush=True)\nif __name__==\"__main__\":main()\n",
+  "original_pin": {
+    "bytes": 9667,
+    "sha256": "b748ec10a7572f1835b38a5986fe6c83874daf5c30dd42bbaa5d110a043a831d"
+  },
+  "generated_pin": {
+    "bytes": 9664,
+    "sha256": "4cd1dc2a369f15dd5f90452251405c111abf3f6dfc7a365782a0524370bd85b4"
+  },
+  "changes": [
+    {
+      "before": "add/sub160 files",
+      "after": "multiplication80 files",
+      "count": 1
+    },
+    {
+      "before": "/data/heptatorch-ng6-singlelinear160-native-r156-v4",
+      "after": "/data/heptatorch-ng6-singlemul80-native-r157-v1",
+      "count": 1
+    },
+    {
+      "before": "/data/heptatorch-ng6-singlelinear160-v4-complete-transport-r156-v1",
+      "after": "/data/heptatorch-ng6-singlemul80-complete-transport-r157-v1",
+      "count": 1
+    },
+    {
+      "before": "EXPECTED_OUTER=dict(bytes=140503,sha256=\"288e7d67df791949ec0d68a6acabdcdd68cdad04cff825e42a865cdfecc7ff4e\")",
+      "after": "EXPECTED_OUTER=dict(bytes=127783,sha256=\"21c6b7c4b520f4621a39906d00e374d12a83cb7887cd5bdaaf80cec2ced32e76\")",
+      "count": 1
+    },
+    {
+      "before": "SOURCE=dict(bytes=11157158,sha256=\"b753218da1294f561fe1f30659121ac32884c63bbe20d7a73185bbf3d0e3f05e\")",
+      "after": "SOURCE=dict(bytes=11161855,sha256=\"3f534214e1577ff18213972d8291356b902b37ba293bc2e1bdf12fa4d0546c75\")",
+      "count": 1
+    },
+    {
+      "before": "NATIVE=dict(bytes=12558336,sha256=\"65137821c392096a084912089177388a11b5103acdee2e15554d6dbb6820fa43\")",
+      "after": "NATIVE=dict(bytes=12562432,sha256=\"58d343ff754922e686f373787328235d9e330bfcbc4e6fb6e3c4630cbda5d2b8\")",
+      "count": 1
+    },
+    {
+      "before": "NR=dict(bytes=93579210,sha256=\"b0eef123855e2af9096d6d2a5f455453c509c19535557dbf736b8116ce32f325\")",
+      "after": "NR=dict(bytes=46266431,sha256=\"4ee93893c5bce4a3acf31fd98593071688831e5f1850c7693f4b4df39bef0962\")",
+      "count": 1
+    },
+    {
+      "before": "PR=dict(bytes=93579227,sha256=\"9a7036a9d1c201c7107630757efe1cdb79e7c95dbfebfd147240724cde9c4afa\")",
+      "after": "PR=dict(bytes=46266448,sha256=\"11b8b1395267f51976f726df53aa14dda30e71493730e8d0c4333094b734b0b2\")",
+      "count": 1
+    },
+    {
+      "before": "PASS_ALL160_ACTUAL_ADD_SUB_AND_FULL_ORIGINAL_RAW_REPLAY",
+      "after": "PASS_ALL80_ACTUAL_MULTIPLICATION_AND_FULL_ORIGINAL_RAW_REPLAY",
+      "count": 1
+    },
+    {
+      "before": "(160,480,408,0,408,48,27556,77092,5392)",
+      "after": "(80,240,204,16,188,24,13578,38018,2680)",
+      "count": 1
+    },
+    {
+      "before": "all320_individual_case_reports_reread",
+      "after": "all160_individual_case_reports_reread",
+      "count": 1
+    },
+    {
+      "before": "native160",
+      "after": "native80",
+      "count": 3
+    },
+    {
+      "before": "pure160",
+      "after": "pure80",
+      "count": 3
+    },
+    {
+      "before": "len(individual)==320",
+      "after": "len(individual)==160",
+      "count": 1
+    },
+    {
+      "before": "all320 individual reports",
+      "after": "all160 individual reports",
+      "count": 1
+    },
+    {
+      "before": "PASS_160_F64_ADD_SUB_BOUNDED_GATE",
+      "after": "PASS_80_F64_MULTIPLICATION_BOUNDED_GATE",
+      "count": 2
+    },
+    {
+      "before": "len(doc[\"results\"])==160",
+      "after": "len(doc[\"results\"])==80",
+      "count": 1
+    },
+    {
+      "before": "heptatorch.singlelinear160.complete-existing-artifact-manifest.r156.v1",
+      "after": "heptatorch.singlemul80.complete-existing-artifact-manifest.r157.v1",
+      "count": 1
+    },
+    {
+      "before": "heptatorch.singlelinear160.complete-existing-artifact-transport.r156.v1",
+      "after": "heptatorch.singlemul80.complete-existing-artifact-transport.r157.v1",
+      "count": 1
+    },
+    {
+      "before": "1a28a90fd62-774e-624e",
+      "after": "1a28ac11bc9-774e-6434",
+      "count": 2
+    },
+    {
+      "before": "PASS_COMPLETE_EXISTING160_ARTIFACTS_AND_LOSSLESS_GZIP_ONLY",
+      "after": "PASS_COMPLETE_EXISTING80_ARTIFACTS_AND_LOSSLESS_GZIP_ONLY",
+      "count": 1
+    }
+  ],
+  "full_forward_and_inverse_equal": true,
+  "all_original_file_stability_full_member_mode_census_integer_JSON_CRC_EOF_and_no_execution_predicates_unchanged": true
+}
