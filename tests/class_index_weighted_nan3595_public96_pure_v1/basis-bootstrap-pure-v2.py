@@ -1,0 +1,77 @@
+"""Run the frozen independent public comparison with complete original supervision."""
+import ast,base64,gzip,hashlib,importlib.util,json,stat,sys,traceback
+from pathlib import Path
+def need(v,m):
+    if not v:raise ValueError(m)
+def pin(b):return dict(bytes=len(b),sha256=hashlib.sha256(b).hexdigest())
+def read(p):
+    p=Path(p);a=p.lstat();need(stat.S_ISREG(a.st_mode) and a.st_nlink==1 and not p.is_symlink(),'whole ordinary pure controller input')
+    b=p.read_bytes();z=p.lstat();need(len(b)==a.st_size and all(getattr(a,k)==getattr(z,k) for k in ('st_dev','st_ino','st_mode','st_nlink','st_size','st_mtime_ns','st_ctime_ns')),'stable whole pure controller input');return b
+def write(p,b):
+    p.parent.mkdir(parents=True,exist_ok=True)
+    with p.open('xb') as f:f.write(b)
+    p.chmod(0o644);need(read(p)==b,'whole create-only pure controller output')
+def save(p,v):
+    b=(json.dumps(v,sort_keys=True,indent=2,allow_nan=False)+'\n').encode();write(p,b);return pin(b)
+def main():
+    need(__debug__ and sys.flags.isolated and sys.flags.no_site and sys.flags.dont_write_bytecode,'isolated pure controller')
+    raw=sys.stdin.buffer.read();cfg=json.loads(raw);root=Path(cfg['root']);need(root.is_absolute() and '..' not in root.parts and not root.exists(),'fresh distinct pure output')
+    root.mkdir(parents=True,exist_ok=False);write(root/'exact-config.json',raw)
+    report=dict(schema='heptatorch.weighted-saved3595.public96-pure-controller.v1',status='FAIL_RETAINED',
+        HIA_native_executed=False,Torch_executed=False,process_memory_accessed=False,
+        public_numerical_qualification_granted=False,original_fourteen_field_qualification=False)
+    try:
+        packed=base64.b64decode(cfg['capsule_base64'],validate=True);need(pin(packed)==cfg['capsule'],'entire frozen pure capsule')
+        plain=gzip.decompress(packed);need(pin(plain)==cfg['capsule_plain'] and len(plain)<4194304,'whole pure source capsule')
+        files=json.loads(plain);need(len(files)==114,'complete pure108 and unchanged wrapper6 population')
+        for name,text in files.items():
+            p=Path(name);need(not p.is_absolute() and '..' not in p.parts and p.as_posix()==name and isinstance(text,str),'ordinary frozen pure capsule member')
+            write(root/name,text.encode())
+        write(root/'complete-pure-source-capsule.json.gz',packed)
+        source=root/'source';wrapper=root/'wrapper'
+        for directory,manifest_name,wanted in ((source,'source-manifest.json',cfg['source_manifest']),(wrapper,'wrapper-manifest.json',cfg['wrapper_manifest'])):
+            manifest_raw=read(directory/manifest_name);need(pin(manifest_raw)==wanted,'whole frozen execution manifest')
+            manifest=json.loads(manifest_raw)
+            need({p.relative_to(directory).as_posix() for p in directory.rglob('*') if p.is_file()}==set(manifest['files'])|{manifest_name},'exact frozen execution population')
+            for name,want in manifest['files'].items():need(pin(read(directory/name))==want,'every frozen execution file')
+        inverse=json.loads(read(wrapper/'run-pure-inverse.json'));basis=read(wrapper/'basis-run-native.py');derived=read(wrapper/'run_pure.py')
+        need(pin(basis)==inverse['original'] and pin(derived)==inverse['derived'] and inverse['whole_original_inverse'] is True,'whole original resource wrapper identity')
+        text=basis.decode()
+        for edit in inverse['edits']:
+            need(text.count(edit['before'])==edit['count'],'whole resource wrapper forward edit count');text=text.replace(edit['before'],edit['after'])
+        need(text.encode()==derived,'whole derived pure resource wrapper')
+        for edit in reversed(inverse['edits']):
+            need(text.count(edit['after'])==edit['count'],'whole resource wrapper inverse edit count');text=text.replace(edit['after'],edit['before'])
+        need(text.encode()==basis,'every original resource wrapper byte recovered')
+        supervisor=wrapper/'current_runtime_process.py';need(pin(read(supervisor))==dict(bytes=9586,sha256='36e3432deac48085ba0586c85547cee8432d1533c5915238db2439b43dbca523'),'entire original pure supervisor')
+        comparison=cfg['comparison'];need(comparison['cases']==96 and comparison['cycles']==192 and comparison['snapshots']==1602 and comparison['compared_fields']==19224 and comparison['original_fourteen_field_qualification'] is False,'independent exact public96 scope')
+        comparison_pin=save(root/'comparison-config.json',comparison)
+        spec=importlib.util.spec_from_file_location('public96_pure_original_controller_supervisor',supervisor);P=importlib.util.module_from_spec(spec);spec.loader.exec_module(P)
+        BAD=('timed_out','error','execution_error','resource_violation','forced_cleanup','cleanup_errors','terminated_process_groups','running_descendants_after_cleanup')
+        def execute(label,argv,budget):
+            directory=root/label;directory.mkdir(parents=True,exist_ok=False)
+            save(root/(label+'-request.json'),dict(argv=argv,cwd=str(source),timeout_seconds=budget))
+            value=P.execute(argv,directory,budget,cwd=source);save(directory/'terminal.json',value)
+            for channel in ('stdout','stderr'):need(pin(read(directory/('runner.'+channel)))==dict(bytes=value[channel+'_bytes'],sha256=value[channel+'_sha256']),'whole pure controller stream')
+            report[label]=dict(terminal=pin(read(directory/'terminal.json')),exit_code=value['exit_code'])
+            need(value['started'] is True and value['exit_code']==0 and value['stdout_EOF'] is True and value['stderr_EOF'] is True and value['stderr_bytes']==0 and value['timeout_seconds']==budget and not any(value.get(k) for k in BAD),'complete original pure controller gates')
+        execute('source-process',[sys.executable,'-I','-S','-B',str(source/'source_check.py'),'--report',str(root/'source-admission.json')],300)
+        need(json.loads(read(root/'source-admission.json'))['status']=='PASS_COMPLETE_PUBLIC96_PURE_SOURCE_ONLY','entire actual pure source gate')
+        argv=[sys.executable,'-I','-S','-B',str(wrapper/'run_pure.py'),'--build-output',comparison['build_output'],'--supervisor',str(supervisor),
+            '--repository',cfg['repository'],'--output',str(root/'observed'),'--source',str(source),'--config',str(root/'comparison-config.json'),
+            '--config-sha256',comparison_pin['sha256'],'--manifest-sha256',cfg['source_manifest']['sha256']]
+        execute('pure-process',argv,3600)
+        result_raw=read(root/'observed/report.json');result=json.loads(result_raw)
+        need(result['status']=='PASS_RESOURCE_OBSERVED_PUBLIC96_EXACT_PURE_ONLY' and result['public_numerical_qualification_granted'] is True and
+             result['original_fourteen_field_qualification'] is False and result['HIA_native_executed'] is False and result['Torch_executed'] is False and
+             result['process_memory_accessed'] is False and all(result[k]==comparison[k] for k in ('source','native','pair')),'complete exact public qualification with original sampled resources')
+        for name,text in files.items():need(read(root/name)==text.encode(),'all whole pure execution sources unchanged')
+        report.update(status='PASS_COMPLETE_PUBLIC96_EXACT_PURE_CONTROLLER',source=comparison['source'],native=comparison['native'],pair=comparison['pair'],
+            cases=result['cases'],cycles=result['cycles'],snapshots=result['snapshots'],frames=result['frames'],compared_fields=result['compared_fields'],
+            pure_observed=pin(result_raw),source_admission=pin(read(root/'source-admission.json')),comparison_config=comparison_pin,
+            entire_original_resource_wrapper_inverse=True,original_process_and_resource_gates_preserved=True,
+            public_numerical_qualification_granted=True,original_fourteen_field_qualification=False)
+    except BaseException:report['error']=traceback.format_exc()
+    save(root/'report.json',report);print(json.dumps(report,sort_keys=True),flush=True)
+    return int(report['status']!='PASS_COMPLETE_PUBLIC96_EXACT_PURE_CONTROLLER')
+if __name__=='__main__':raise SystemExit(main())

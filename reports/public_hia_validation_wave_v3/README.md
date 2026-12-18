@@ -1,0 +1,11 @@
+# Public HIA validation: weighted NaN closure and public Adagrad source
+
+The weighted class-index CE/NLL correction now passes the frozen 96-case public qualification on the actual source `8f5728cdb9b1028a0e728cc9820d56316a74d99fe8a1e29e9fff99db900fe247` and native image `927d5ff3f966c55cb9b184993d346fdf76f84d359d36b203b86a025d725f1b42`. The completed run covers 192 backward cycles, 1,602 snapshots, all 19,224 public fields and all 5,298 recorded protocol frames. The original NaN payload and signed-zero rules are unchanged; no tolerance is used for this qualification. The complete final comparison, request identities, terminal authority and stdout/stderr are retained under `tests/class_index_weighted_nan3595_public96_pure_v1/evidence/actual-complete-public96-v3/`.
+
+This publication also includes the complete 34-file frozen Adagrad public source package and its manifest. Its independent numerical evidence is published separately. The original 48 fixtures and fixed reference were not resampled. The current source retains explicit limits on sparse, fused, foreach, complex and AMP modes.
+
+The cumsum additions include the full native source admission, immutable request and independent code review. Two publication manifests had a metadata-only string-expansion error: their original bytes are retained and the corrected manifests preserve every listed file and hash. Cumsum numerical qualification is still open. The initial observer confused the view flag in query 147 with leaf metadata; a complete public metadata implementation and observation correction are being developed.
+
+L1 has passed its corrected public lifetime and operation sequence for all 192 cases, 288 backward cycles, 1,680 snapshots and 6,624 frames. The complete strict comparison still fails 32 forward F32 words: eight empty-mean NaN signs and 24 NaN-payload results. These remain implementation blockers. No comparison policy has been relaxed and no numerical qualification is transferred to the combined core.
+
+The combined 3,646-function HIA core has separately passed complete source admission and two byte-identical native builds. Each component still needs execution on that exact combined image before joint numerical qualification can be claimed. Full PyTorch compatibility and the separate historical fourteen-field qualification remain open.
