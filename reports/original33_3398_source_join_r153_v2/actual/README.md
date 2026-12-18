@@ -1,0 +1,11 @@
+# Original33 on the complete 8773 / feed source and image
+
+The unique fixed-input job `1a2897304c5-774e-585e` completed all 33 original source stages in their original order. Its authoritative durable exit code is **1**, with **31 source-admission PASS results and 2 FAIL results**. The supervisor captured 315 bytes of stdout and zero stderr bytes, both complete; no timeout, cancellation, automatic retry, or truncated output occurred. The original source process ran for 836.5233187610283 seconds.
+
+The two failures are `actual-resource-domain` and `coordinator-resource7-actual-and-historical-source-paths`. Both reach the required family source contract and reject the absence of `tools/current_runtime/resource_frame_domain_r151_v1/family_source.py`. The universal family premise remains unproved. Providing a placeholder or importing a conditional historical result would not close this requirement.
+
+The complete 206-input/52-observer inverse check, original constructor, command routes, FE source proof, all remaining coordinator/profile/source stages, and repaired Generator current-source check passed on this actual source. The last original input check re-read all **1,136 bound inputs** and found every one unchanged. All 188 overlay files are also unchanged. All original predicates and denominators remain: 35 groups, 16,365 cases, and 1,124/1,175 mandatory F64 cases/sessions.
+
+`execution-report.json` and `H-complete-terminal-readback.json` contain complete raw report bytes and the actual terminal/stream observations. Twenty-nine successful stage return values were serializable and produced 137,376,695 bytes of original JSON outputs. The other two successful source stages returned non-serializable Python objects; their complete original stage records are preserved without inventing JSON return values. The frozen archive producer/request preserves every existing output byte without re-executing any proof.
+
+This is a source-admission result. No native tensor executable, Torch reference, or process observer was run by this request. Original35, the default runtime promotion, and completion of a full PyTorch rewrite remain unqualified. The canonical800 default and accepted counters are unchanged.
