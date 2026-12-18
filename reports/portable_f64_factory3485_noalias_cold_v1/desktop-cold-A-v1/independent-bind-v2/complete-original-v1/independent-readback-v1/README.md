@@ -1,0 +1,5 @@
+# Independent complete readback
+
+The new ordinary-Python reader completed with exit 0 (exec observation 92a0c8). It joined all 23 original Git parts, reread the entire 11,967,718-byte gzip, and independently decompressed all 288,169,229 original report bytes. Both whole SHA256 values, gzip CRC, unique EOF, strict UTF-8, every part's Git identity, and all restored input bytes/modes/physical records passed. It wrote no 288 MB plain copy. The exact original remote physical record was compared as Python integers with the original archive report, so large nanosecond values were not rounded through JavaScript.
+
+The old publication-stage `independent_decompression_completed=false` records remain historical and are superseded only by this new additive result. The verification did not execute the binding reader, archive producer, compiler, HIA, Torch, native tests, or pair. Restored local inodes are explicitly new copies; they are not substituted for the original desktop identities. The original 5fb3 binding evidence remains unchanged.
