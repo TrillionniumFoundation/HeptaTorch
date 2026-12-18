@@ -1,0 +1,17 @@
+# Public opcode 32 consumer for fixed typed2877
+
+The complete source is 2,908 functions / 9,474,069 bytes / SHA-256 2b7bf0b3a55a8d3354d5b4203f6a363452405ad2c2daaec7aeb563c1f107ab48. Concatenate source/part-000..002.hepta without separators as specified by source-index.json.
+
+The component adds 31 functions: the portable parent's 9 exact validators and 12 forward helpers, plus 10 public integration helpers and complete old-body aliases. It changes only command_argument, matmul and softmin_protocol_previous_command. The legacy command changes two argument callsites and one publisher callsite. The other 2,874 original functions and 2,895 unaffected portable-parent functions remain byte-identical.
+
+The readonly selector admits two plain F32/F64 inputs of the same dtype, both ranks 1..64, with at least one rank above 4. Unselected pairs use the complete original argument/matmul bodies. Selected shape, work, count and dense-stride failures report status2 and use original transaction discard. Old high-rank unsupported status7 is not preserved inside this new domain. The calculation calls the tensor function, then follows original publication, finish_command, clone/migrate/retry/discard and entry cache80 clearing. Standalone run/run_body are not called.
+
+Plain has a precise meaning: an operand retaining its own .grad has nonzero 360/384/392 and is rejected. A public operand that is another owner's bound .grad can have 400=1 when reference counter208>=binding counter400 and other predicates pass. This source package does not claim all gradient-related operands fall back. That narrower public reachability/lifetime evidence is separate from this source publication.
+
+The earlier 5a576ded literal and its original strict-parser failure are retained. Nine extra LFs separated ten already newline-terminated added bodies. The corrected emitter joins them directly, requires the exact original 51-byte program header and continuously consumes every source byte. Complete emitter inverse and nine-position source deletion/insertion proofs are included. Every full function body and its order is identical across the formatting fix; historical witnesses retain their original literal identity.
+
+The strict checker and report cover 54 selected complete functions/SSA and the complete hosted arity/DAG. run-source-case.js is the complete public-frame runner with its full parent derivation. Its existing initial_pool parameter supports original native Owner 64 slots / 131072 pool without changing Owner code. The separate empty public frame proof fixes the 305808-byte initial state. Earlier 524288-pool probes remain a separate population; they are not native injected states.
+
+Parent files are fixed at 1206be3e7426460ef752786a4f38661229bbcffd under ../portable-forward-source-v1/. All exact original source/argument locators are in source-provenance.json. Native preparation uses the complete source parts and independent original rng03/owners modules. The hosted model's twelve missing support definitions are not added to production HIA.
+
+This source-only publication records completed work while fresh public13 / fallback13 evidence is still being persisted after a runtime reset. It does not claim those populations complete, any native compiler/executable or Torch validation run, current 3204 integration or production acceptance. Peer references state exact scopes. Production remains HOLD; subsequent fixture and native evidence belong in separate commits.

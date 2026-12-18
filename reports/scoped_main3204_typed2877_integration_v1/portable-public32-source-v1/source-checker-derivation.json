@@ -1,0 +1,92 @@
+{
+  "complete_original": "function checkPortableHia(definitions, selected) {\n const need=(x,m)=>{if(!x)throw Error(\"strict HIA source check: \"+m);};\n const pars=s=>s?s.split(\",\").map(x=>{const m=/^([A-Za-z_]\\w*):([A-Za-z_]\\w*)$/.exec(x);need(m,\"typed parameter \"+x);return{name:m[1],type:m[2]};}):[];\n const headers={};for(const[n,b]of Object.entries(definitions)){const m=/^fn ([A-Za-z_]\\w*)\\(([^)]*)\\) -> \\(([^)]*)\\) effects\\(([^)]*)\\) entry\\((\\w+)\\)\\n/.exec(b);need(m&&m[1]===n&&b.endsWith(\"\\nend\\n\"),\"whole named function \"+n);headers[n]={params:pars(m[2]),returns:m[3]?m[3].split(\",\"):[],entry:m[5],bytes:b.length};}\n const compatible=(got,want)=>got===want||(got===\"mutbuf\"&&want===\"readbuf\");\n const reports=[];\n for(const name of selected){\n  const body=definitions[name],blocks={},order=[],names=new Set(),calls=[],edges=[];let block=null,instructions=0,assigned=0;\n  for(const line of body.split(\"\\n\").slice(1,-2)){\n   const m=/^block (\\w+)\\(([^)]*)\\)$/.exec(line);\n   if(m){need(!blocks[m[1]],\"unique block \"+name);block={name:m[1],params:pars(m[2]),lines:[]};need(block.params.length<=16,\"native16 limit\");blocks[m[1]]=block;order.push(m[1]);for(const p of block.params){need(!names.has(p.name),\"unique SSA param \"+name+\".\"+p.name);names.add(p.name);}continue;}\n   need(block&&line.startsWith(\"  \"),\"complete block syntax \"+name);block.lines.push(line);\n  }\n  const h=headers[name];need(blocks[h.entry]&&JSON.stringify(blocks[h.entry].params)===JSON.stringify(h.params),\"exact function/entry arguments \"+name);\n  for(const b of Object.values(blocks)){\n   const env=new Map(b.params.map(x=>[x.name,x.type]));let terminal=false;\n   const values=s=>s?s.split(\",\"):[];\n   const type=x=>{need(env.has(x),\"local definition before use \"+name+\".\"+b.name+\".\"+x);return env.get(x);};\n   function edge(target,args){const dst=blocks[target];need(dst&&args.length===dst.params.length,\"declared typed block edge \"+name);for(let i=0;i<args.length;i++)need(compatible(type(args[i]),dst.params[i].type),\"edge operand type \"+name);edges.push({from:b.name,to:target});}\n   for(const line of b.lines){\n    need(!terminal,\"no instructions after terminator \"+name);instructions++;\n    let m=/^  (\\w+):(\\w+) = ([\\w.]+)\\(([^)]*)\\)(?: (\\{.*\\}))?$/.exec(line);\n    if(m){\n     const[,variable,out,op,as,attrs]=m,a=values(as),types=a.map(type);need(!names.has(variable),\"globally unique SSA assignment \"+name+\".\"+variable);names.add(variable);assigned++;\n     if(op===\"const\"){need(a.length===0&&/^\\{\"value\":-?\\d+\\}$/.test(attrs||\"\"),\"complete constant\");need(/^u(8|16|32|64)$/.test(out),\"unsigned selected constant\");const n=BigInt(attrs.slice(9,-1));need(n>=0n&&n<(1n<<BigInt(Number(out.slice(1)))),\"constant full exact width\");}\n     else if(op===\"call\"){const attr=JSON.parse(attrs);need(Object.keys(attr).length===1&&typeof attr.function===\"string\",\"exact call attribute\");const callee=headers[attr.function];need(callee&&callee.params.length===a.length&&callee.returns.length===1,\"whole resolved call arity \"+attr.function);types.forEach((t,i)=>need(compatible(t,callee.params[i].type),\"call type \"+name+\"→\"+attr.function));need(compatible(callee.returns[0],out),\"call result type\");calls.push(attr.function);}\n     else if(/^compare\\.(eq|ne|lt|le|gt|ge)$/.test(op)){need(a.length===2&&types[0]===types[1]&&out===\"bool\"&&!attrs,\"comparison signature\");}\n     else if(/^bool\\.(and|or)$/.test(op)){need(a.length===2&&types.every(t=>t===\"bool\")&&out===\"bool\"&&!attrs,\"boolean signature\");}\n     else if(op===\"bool.not\"){need(a.length===1&&types[0]===\"bool\"&&out===\"bool\"&&!attrs,\"boolean not\");}\n     else if(op===\"select\"){need(a.length===3&&types[0]===\"bool\"&&types[1]===types[2]&&out===types[1]&&!attrs,\"select signature\");}\n     else if(/^(int\\.(add|sub|mul)\\.wrap|int\\.(div|rem|shl|shr|mul)\\.checked|bit\\.(or|and|xor))$/.test(op)){need(a.length===2&&types[0]===types[1]&&out===types[0]&&/^u(8|16|32|64)$/.test(out)&&!attrs,\"integer signature \"+op);}\n     else throw Error(\"unsupported selected operator \"+name+\" \"+op);\n     env.set(variable,out);continue;\n    }\n    m=/^  jump (\\w+)\\(([^)]*)\\)$/.exec(line);if(m){edge(m[1],values(m[2]));terminal=true;continue;}\n    m=/^  branch (\\w+) (\\w+)\\(([^)]*)\\) (\\w+)\\(([^)]*)\\)$/.exec(line);if(m){need(type(m[1])===\"bool\",\"branch condition type\");edge(m[2],values(m[3]));edge(m[4],values(m[5]));terminal=true;continue;}\n    m=/^  ret\\(([^)]*)\\)$/.exec(line);if(m){const a=values(m[1]);need(a.length===h.returns.length,\"return arity\");a.forEach((x,i)=>need(compatible(type(x),h.returns[i]),\"return type\"));terminal=true;continue;}\n    throw Error(\"unparsed entire selected instruction \"+name+\" \"+line);\n   }\n   need(terminal,\"every selected block terminates \"+name+\".\"+b.name);\n  }\n  const reached=new Set([h.entry]);let changed=true;while(changed){changed=false;for(const e of edges)if(reached.has(e.from)&&!reached.has(e.to)){reached.add(e.to);changed=true;}}\n  need(reached.size===order.length,\"no unreachable selected blocks \"+name);\n  reports.push({name,blocks:order.length,edges:edges.length,instructions,ssa_definitions:names.size,assignments:assigned,calls:[...new Set(calls)].sort(),all_local_use_def_and_types:true});\n }\n const allCalls={},missing=new Set();let allCallsites=0;\n for(const[n,b]of Object.entries(definitions)){\n  const found=[];for(const m of b.matchAll(/^  \\w+:\\w+ = call\\(([^)]*)\\) \\{\"function\":\"([^\"]+)\"\\}$/gm)){\n   const callee=headers[m[2]],arity=m[1]?m[1].split(\",\").length:0;\n   if(!callee){missing.add(m[2]);continue;}need(callee.params.length===arity&&callee.returns.length===1,\"all whole function call arities \"+n+\"→\"+m[2]);found.push(m[2]);allCallsites++;\n  }allCalls[n]=[...new Set(found)];\n }\n const colors={},stack=[];function visit(n){need(colors[n]!==1,\"whole recursive call cycle \"+[...stack,n].join(\"→\"));if(colors[n]===2)return;colors[n]=1;stack.push(n);for(const c of allCalls[n])visit(c);stack.pop();colors[n]=2;}\n for(const n of Object.keys(definitions))visit(n);\n const closure=new Set();function reach(n){if(closure.has(n))return;closure.add(n);for(const c of allCalls[n])reach(c);}for(const n of selected)reach(n);\n return{status:\"PASS_SELECTED_STRICT_SSA_AND_WHOLE_RESOLVED_ARITY_DAG\",selected:reports,totals:{functions:reports.length,blocks:reports.reduce((a,b)=>a+b.blocks,0),edges:reports.reduce((a,b)=>a+b.edges,0),instructions:reports.reduce((a,b)=>a+b.instructions,0),ssa_definitions:reports.reduce((a,b)=>a+b.ssa_definitions,0)},complete_function_headers:Object.keys(headers).length,complete_resolved_call_sites:allCallsites,missing:[...missing].sort(),closure:[...closure].sort(),entire_DAG_checked:true};\n}",
+  "complete_derived": "function checkPublic32Hia(definitions, selected) {\n const need=(x,m)=>{if(!x)throw Error(\"strict HIA source check: \"+m);};\n const pars=s=>s?s.split(\",\").map(x=>{const m=/^([A-Za-z_]\\w*):([A-Za-z_]\\w*)$/.exec(x);need(m,\"typed parameter \"+x);return{name:m[1],type:m[2]};}):[];\n const headers={};for(const[n,b]of Object.entries(definitions)){const m=/^fn ([A-Za-z_]\\w*)\\(([^)]*)\\) -> \\(([^)]*)\\) effects\\(([^)]*)\\) entry\\((\\w+)\\)\\n/.exec(b);need(m&&m[1]===n&&b.endsWith(\"\\nend\\n\"),\"whole named function \"+n);headers[n]={params:pars(m[2]),returns:m[3]?m[3].split(\",\"):[],entry:m[5],bytes:b.length};}\n const compatible=(got,want)=>got===want||(got===\"mutbuf\"&&want===\"readbuf\");\n const reports=[];\n for(const name of selected){\n  const body=definitions[name],blocks={},order=[],names=new Set(),calls=[],edges=[];let block=null,instructions=0,assigned=0;\n  for(const line of body.split(\"\\n\").slice(1,-2)){\n   const m=/^block (\\w+)\\(([^)]*)\\)$/.exec(line);\n   if(m){need(!blocks[m[1]],\"unique block \"+name);block={name:m[1],params:pars(m[2]),lines:[]};need(block.params.length<=16,\"native16 limit\");blocks[m[1]]=block;order.push(m[1]);for(const p of block.params){need(!names.has(p.name),\"unique SSA param \"+name+\".\"+p.name);names.add(p.name);}continue;}\n   need(block&&line.startsWith(\"  \"),\"complete block syntax \"+name);block.lines.push(line);\n  }\n  const h=headers[name];need(blocks[h.entry]&&JSON.stringify(blocks[h.entry].params)===JSON.stringify(h.params),\"exact function/entry arguments \"+name);\n  for(const b of Object.values(blocks)){\n   const env=new Map(b.params.map(x=>[x.name,x.type]));let terminal=false;\n   const values=s=>s?s.split(\",\"):[];\n   const type=x=>{need(env.has(x),\"local definition before use \"+name+\".\"+b.name+\".\"+x);return env.get(x);};\n   function edge(target,args){const dst=blocks[target];need(dst&&args.length===dst.params.length,\"declared typed block edge \"+name);for(let i=0;i<args.length;i++)need(compatible(type(args[i]),dst.params[i].type),\"edge operand type \"+name);edges.push({from:b.name,to:target});}\n   for(const line of b.lines){\n    need(!terminal,\"no instructions after terminator \"+name);instructions++;\n    let m=/^  (\\w+):(\\w+) = ([\\w.]+)\\(([^)]*)\\)(?: (\\{.*\\}))?$/.exec(line);\n    if(m){\n     const[,variable,out,op,as,attrs]=m,a=values(as),types=a.map(type);need(!names.has(variable),\"globally unique SSA assignment \"+name+\".\"+variable);names.add(variable);assigned++;\n     if(op===\"const\"){need(a.length===0&&/^\\{\"value\":-?\\d+\\}$/.test(attrs||\"\"),\"complete constant\");need(/^(u(8|16|32|64)|usize)$/.test(out),\"unsigned selected constant\");const n=BigInt(attrs.slice(9,-1));need(n>=0n&&n<(1n<<BigInt(out===\"usize\"?64:Number(out.slice(1)))),\"constant full exact target64 width\");}\n     else if(op===\"call\"){const attr=JSON.parse(attrs);need(Object.keys(attr).length===1&&typeof attr.function===\"string\",\"exact call attribute\");const callee=headers[attr.function];need(callee&&callee.params.length===a.length&&callee.returns.length===1,\"whole resolved call arity \"+attr.function);types.forEach((t,i)=>need(compatible(t,callee.params[i].type),\"call type \"+name+\"→\"+attr.function));need(compatible(callee.returns[0],out),\"call result type\");calls.push(attr.function);}\n     else if(op===\"buffer.len\"){need(a.length===1&&[\"mutbuf\",\"readbuf\"].includes(types[0])&&out===\"usize\"&&!attrs,\"buffer length signature\");}\n     else if(op===\"buffer.load\"){need(a.length===2&&[\"mutbuf\",\"readbuf\"].includes(types[0])&&types[1]===\"usize\"&&out===\"u8\"&&!attrs,\"byte buffer load signature\");}\n     else if(op===\"int.cast\"){need(a.length===1&&/^(u(8|16|32|64)|usize)$/.test(types[0])&&/^(u(8|16|32|64)|usize)$/.test(out)&&attrs==='{\"mode\":\"wrap\"}',\"exact unsigned wrapping cast\");}\n     else if(/^compare\\.(eq|ne|lt|le|gt|ge)$/.test(op)){need(a.length===2&&types[0]===types[1]&&out===\"bool\"&&!attrs,\"comparison signature\");}\n     else if(/^bool\\.(and|or)$/.test(op)){need(a.length===2&&types.every(t=>t===\"bool\")&&out===\"bool\"&&!attrs,\"boolean signature\");}\n     else if(op===\"bool.not\"){need(a.length===1&&types[0]===\"bool\"&&out===\"bool\"&&!attrs,\"boolean not\");}\n     else if(op===\"select\"){need(a.length===3&&types[0]===\"bool\"&&types[1]===types[2]&&out===types[1]&&!attrs,\"select signature\");}\n     else if(/^(int\\.(add|sub|mul)\\.wrap|int\\.(div|rem|shl|shr|mul)\\.checked|bit\\.(or|and|xor))$/.test(op)){need(a.length===2&&types[0]===types[1]&&out===types[0]&&/^(u(8|16|32|64)|usize)$/.test(out)&&!attrs,\"integer signature \"+op);}\n     else throw Error(\"unsupported selected operator \"+name+\" \"+op);\n     env.set(variable,out);continue;\n    }\n    m=/^  jump (\\w+)\\(([^)]*)\\)$/.exec(line);if(m){edge(m[1],values(m[2]));terminal=true;continue;}\n    m=/^  branch (\\w+) (\\w+)\\(([^)]*)\\) (\\w+)\\(([^)]*)\\)$/.exec(line);if(m){need(type(m[1])===\"bool\",\"branch condition type\");edge(m[2],values(m[3]));edge(m[4],values(m[5]));terminal=true;continue;}\n    m=/^  ret\\(([^)]*)\\)$/.exec(line);if(m){const a=values(m[1]);need(a.length===h.returns.length,\"return arity\");a.forEach((x,i)=>need(compatible(type(x),h.returns[i]),\"return type\"));terminal=true;continue;}\n    throw Error(\"unparsed entire selected instruction \"+name+\" \"+line);\n   }\n   need(terminal,\"every selected block terminates \"+name+\".\"+b.name);\n  }\n  const reached=new Set([h.entry]);let changed=true;while(changed){changed=false;for(const e of edges)if(reached.has(e.from)&&!reached.has(e.to)){reached.add(e.to);changed=true;}}\n  need(reached.size===order.length,\"no unreachable selected blocks \"+name);\n  reports.push({name,blocks:order.length,edges:edges.length,instructions,ssa_definitions:names.size,assignments:assigned,calls:[...new Set(calls)].sort(),all_local_use_def_and_types:true});\n }\n const allCalls={},missing=new Set();let allCallsites=0;\n for(const[n,b]of Object.entries(definitions)){\n  const found=[];for(const m of b.matchAll(/^  \\w+:\\w+ = call\\(([^)]*)\\) \\{\"function\":\"([^\"]+)\"\\}$/gm)){\n   const callee=headers[m[2]],arity=m[1]?m[1].split(\",\").length:0;\n   if(!callee){missing.add(m[2]);continue;}need(callee.params.length===arity&&callee.returns.length===1,\"all whole function call arities \"+n+\"→\"+m[2]);found.push(m[2]);allCallsites++;\n  }allCalls[n]=[...new Set(found)];\n }\n const colors={},stack=[];function visit(n){need(colors[n]!==1,\"whole recursive call cycle \"+[...stack,n].join(\"→\"));if(colors[n]===2)return;colors[n]=1;stack.push(n);for(const c of allCalls[n])visit(c);stack.pop();colors[n]=2;}\n for(const n of Object.keys(definitions))visit(n);\n const closure=new Set();function reach(n){if(closure.has(n))return;closure.add(n);for(const c of allCalls[n])reach(c);}for(const n of selected)reach(n);\n return{status:\"PASS_SELECTED_STRICT_SSA_AND_WHOLE_RESOLVED_ARITY_DAG\",selected:reports,totals:{functions:reports.length,blocks:reports.reduce((a,b)=>a+b.blocks,0),edges:reports.reduce((a,b)=>a+b.edges,0),instructions:reports.reduce((a,b)=>a+b.instructions,0),ssa_definitions:reports.reduce((a,b)=>a+b.ssa_definitions,0)},complete_function_headers:Object.keys(headers).length,complete_resolved_call_sites:allCallsites,missing:[...missing].sort(),closure:[...closure].sort(),entire_DAG_checked:true};\n}",
+  "original": {
+    "bytes": 6579,
+    "sha256": "f98f0bfb7fefeabd23b9319c9811a60d3b14e5b0014f559b91c01f9e005a960e"
+  },
+  "derived": {
+    "bytes": 7116,
+    "sha256": "fa28efb25b37cce417f7a9f687d46b745b4fd434267cbe6979497bf3cae1d363"
+  },
+  "edits": [
+    {
+      "before": "function checkPortableHia(",
+      "after": "function checkPublic32Hia(",
+      "count": 1,
+      "positions_before": [
+        0
+      ],
+      "positions_after": [
+        0
+      ],
+      "input": {
+        "bytes": 6579,
+        "sha256": "f98f0bfb7fefeabd23b9319c9811a60d3b14e5b0014f559b91c01f9e005a960e"
+      },
+      "output": {
+        "bytes": 6579,
+        "sha256": "f0918b8d0651aae04da3558b551cb29fd9df17335084010495214a37e79820e5"
+      }
+    },
+    {
+      "before": "need(/^u(8|16|32|64)$/.test(out),\"unsigned selected constant\");const n=BigInt(attrs.slice(9,-1));need(n>=0n&&n<(1n<<BigInt(Number(out.slice(1)))),\"constant full exact width\");",
+      "after": "need(/^(u(8|16|32|64)|usize)$/.test(out),\"unsigned selected constant\");const n=BigInt(attrs.slice(9,-1));need(n>=0n&&n<(1n<<BigInt(out===\"usize\"?64:Number(out.slice(1)))),\"constant full exact target64 width\");",
+      "count": 1,
+      "positions_before": [
+        2514
+      ],
+      "positions_after": [
+        2514
+      ],
+      "input": {
+        "bytes": 6579,
+        "sha256": "f0918b8d0651aae04da3558b551cb29fd9df17335084010495214a37e79820e5"
+      },
+      "output": {
+        "bytes": 6613,
+        "sha256": "0bdebe9531732c1e21434c47b7747fe204b60be0bdcfb71baac6666612023c69"
+      }
+    },
+    {
+      "before": "else if(/^compare\\.(eq|ne|lt|le|gt|ge)$/.test(op))",
+      "after": "else if(op===\"buffer.len\"){need(a.length===1&&[\"mutbuf\",\"readbuf\"].includes(types[0])&&out===\"usize\"&&!attrs,\"buffer length signature\");}\n     else if(op===\"buffer.load\"){need(a.length===2&&[\"mutbuf\",\"readbuf\"].includes(types[0])&&types[1]===\"usize\"&&out===\"u8\"&&!attrs,\"byte buffer load signature\");}\n     else if(op===\"int.cast\"){need(a.length===1&&/^(u(8|16|32|64)|usize)$/.test(types[0])&&/^(u(8|16|32|64)|usize)$/.test(out)&&attrs==='{\"mode\":\"wrap\"}',\"exact unsigned wrapping cast\");}\n     else if(/^compare\\.(eq|ne|lt|le|gt|ge)$/.test(op))",
+      "count": 1,
+      "positions_before": [
+        3215
+      ],
+      "positions_after": [
+        3215
+      ],
+      "input": {
+        "bytes": 6613,
+        "sha256": "0bdebe9531732c1e21434c47b7747fe204b60be0bdcfb71baac6666612023c69"
+      },
+      "output": {
+        "bytes": 7108,
+        "sha256": "69b3b2f906a41279d04cd30f97db4fd233117411b12e6300b18062c0ef152640"
+      }
+    },
+    {
+      "before": "&&/^u(8|16|32|64)$/.test(out)&&!attrs,\"integer signature \"+op);",
+      "after": "&&/^(u(8|16|32|64)|usize)$/.test(out)&&!attrs,\"integer signature \"+op);",
+      "count": 1,
+      "positions_before": [
+        4381
+      ],
+      "positions_after": [
+        4381
+      ],
+      "input": {
+        "bytes": 7108,
+        "sha256": "69b3b2f906a41279d04cd30f97db4fd233117411b12e6300b18062c0ef152640"
+      },
+      "output": {
+        "bytes": 7116,
+        "sha256": "fa28efb25b37cce417f7a9f687d46b745b4fd434267cbe6979497bf3cae1d363"
+      }
+    }
+  ],
+  "whole_global_inverse": true,
+  "whole_coordinate_inverse": true
+}
