@@ -1,0 +1,40 @@
+{
+  "audit_recorded": true,
+  "job": {
+    "args": [
+      "-I",
+      "-S",
+      "-B",
+      "-c",
+      "import base64,hashlib,json,os,pathlib,sys\np=json.load(sys.stdin)\nf=json.loads(p[\"prior_fence_text\"])\nassert f[\"job_id\"]==\"1a289f8a3c6-774e-5d53\" and f[\"request_digest\"]==\"9dc474a3e8a8d272f20ee5a67d80c2b9082cf7dff5bdf0b2f9ce199197847697\"\nassert f[\"future_original_launch_fenced\"] is True and f[\"original_request_must_not_be_replayed\"] is True and f[\"historical_execution_outcome\"]==\"unknown\"\nold_roots=[pathlib.Path(\"/tmp/HeptaTorch-I64-full35-actual-entry-model-source-v1\"),pathlib.Path(\"/tmp/HeptaTorch-I64-full35-actual-entry-model-v1\")]\nassert all(not q.exists() and not q.is_symlink() for q in old_roots),\"old output exists\"\nexamined=[]\nfor proc in pathlib.Path(\"/proc\").iterdir():\n if not proc.name.isdigit() or int(proc.name)==os.getpid():continue\n try:\n  if proc.stat().st_uid!=os.geteuid():continue\n  command=(proc/\"cmdline\").read_bytes()\n except (FileNotFoundError,ProcessLookupError):continue\n assert all(str(q).encode() not in command for q in old_roots),\"old current process exists\"\n examined.append(int(proc.name))\nroot=pathlib.Path(p[\"source_root\"]);assert root.is_absolute() and root.resolve()==root and not root.exists()\nos.umask(0o022);root.mkdir()\n(root/\"prior-unknown-reconciliation.json\").write_text(json.dumps(dict(prior_fence=f,old_outputs_absent=True,current_processes_examined=examined,current_process_quiescence_verified=True,historical_execution_outcome=\"unknown\"),sort_keys=True,indent=2)+\"\\n\")\nfor name,row in p[\"files\"].items():\n assert name in (\"inspect_actual.py\",\"input.json\")\n raw=base64.b64decode(row[\"base64\"],validate=True);assert len(raw)==row[\"bytes\"] and hashlib.sha256(raw).hexdigest()==row[\"sha256\"]\n assert hashlib.sha1(b\"blob \"+str(len(raw)).encode()+b\"\\0\"+raw).hexdigest()==row[\"git_blob\"]\n path=root/name\n with path.open(\"xb\") as s:s.write(raw);s.flush();os.fsync(s.fileno())\n path.chmod(0o644);assert path.read_bytes()==raw\nfd=os.open(root/\"input.json\",os.O_RDONLY);os.dup2(fd,0);os.close(fd)\nos.execv(\"/usr/bin/python3\",[\"/usr/bin/python3\",\"-I\",\"-S\",\"-B\",str(root/\"inspect_actual.py\")])\n"
+    ],
+    "created_unix_ms": 1797611308377,
+    "cwd": "/tmp",
+    "env_keys": [
+      "PYTHONDONTWRITEBYTECODE"
+    ],
+    "executable": "/usr/bin/python3",
+    "execution_mode": "operator",
+    "host": "desktop",
+    "id": "1a289fbc559-774e-5d6c",
+    "idempotency_key": "heptatorch-I64-full35-actual-entry-source-inspection-v2-20261216",
+    "launch_error": "Remote launch outcome unavailable",
+    "launch_state": "launch_unknown",
+    "remote_job_dir": "/home/qian-qi/.local/state/hepta-runtime-mac-worker/jobs/1a289fbc559-774e-5d6c",
+    "request_digest": "43df37a4c121e04a317869cbe7574a962ebd892d04ba64f5d291b6f186e9482f",
+    "request_fingerprint": 4890688901102035018,
+    "ssh_target": "desktop-ts",
+    "system_jobctl": false,
+    "unit": "hepta-runtime-job-1a289fbc559-774e-5d6c"
+  },
+  "launch": {
+    "automatic_retry": false,
+    "job_id": "1a289fbc559-774e-5d6c",
+    "outcome": "unknown",
+    "reconcile_via": "process_status",
+    "state": "launch_unknown",
+    "status_authoritative": false
+  },
+  "local_record_pending": false,
+  "reused": false
+}
