@@ -1,0 +1,5 @@
+# Original double16 strict comparison request
+
+The actual original native16 consumer returned all 16 complete cases, 1,220 frames and 2,440 Owner endpoints with a successful original observer process. The original complete paired reader also completed before and after that native run. Remote H status and complete outer-report retrieval encountered SSH255 transport errors; those reads do not reclassify or replay the native job.
+
+This distinct strict consumer checks the complete native outer report, its entire successful actual process and complete streams, the whole frozen launcher source index, all original observations and both current paired admissions before executing the original unchanged fourteen-field comparator. If any required successful native evidence is absent or inconsistent, it fails before comparison. The original 900-second comparator budget, fixed reference, all 260 snapshots and 3,640 fields remain unchanged. H final status retrieval stays separately recorded; this request grants no numerical qualification.
