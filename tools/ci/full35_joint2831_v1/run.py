@@ -363,8 +363,8 @@ def run(args):
             gate_raw = inputs.bind(gate_path)
             validate_gate(json.loads(gate_raw))
             stage(supervisor, output, report, "03-complete-public192-context", [*flags,
-                str(repository / "tools/ci/f64_original2831_v1/consume_public192.py"), "--candidate", str(candidate), "--context",
-                str(EXTERNAL / SUCCESSOR / "public192_context.py"), "--physical-inputs",
+                str(repository / "tools/ci/full35_joint2831_v1/consume_public192.py"), "--candidate", str(candidate), "--context",
+                str(repository / SUCCESSOR / "public192_joint_context.py"), "--physical-inputs",
                 str(repository / ADMISSION / "profile.py"), "--output", str(output / "complete-public192-context.json.gz")],
                 1800, candidate)
             source = reference_source(repository, candidate, output, lock, inputs)

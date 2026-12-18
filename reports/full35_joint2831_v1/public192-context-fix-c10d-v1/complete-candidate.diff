@@ -1,0 +1,182 @@
+--- old/tools/current_runtime/successor_image16_v1/public192_context.py
++++ new/tools/current_runtime/successor_image16_v1/public192_joint_context.py
+@@ -94,6 +94,46 @@
+         return raw
+     def __getattr__(self,name): return getattr(self.original,name)
+ 
++
++class HistoricalReaderInputs:
++    """A historical byte view for the original six-source derivation only.
++
++    Every call first binds the complete actual physical file with its actual
++    SHA. A fixed original-source expectation then consumes the complete source
++    inverse and returns its historical bytes. Module loading and the audit
++    hook continue to read and compile actual physical bytes through TrackingInputs.
++    """
++    def __init__(self, track, repository, actual_sources, original_sources, restore):
++        self.track = track
++        self.repository = repository
++        self.actual_sources = actual_sources
++        self.original_sources = original_sources
++        self.restore = restore
++        self.calls = []
++        names = ('cases.py', 'common.py', 'native.py', 'qualify.py', 'reference.py', 'run.py')
++        self.paths = {str(repository / 'tests/public_f64_logical' / name): name for name in names}
++
++    def bind(self, path, expected=None):
++        path = Path(path).absolute()
++        name = self.paths.get(str(path))
++        if name is None or expected is None or expected != FILES[name]:
++            return self.track.bind(path, expected)
++        actual = self.track.bind(path, sha(self.actual_sources[name]))
++        need(actual == self.actual_sources[name], 'the entire actual reader remains physically unchanged')
++        relative = 'tests/public_f64_logical/' + name
++        historical = self.restore(relative, actual, expected)
++        need(historical == self.original_sources[name] and sha(historical) == expected,
++             'every byte of the fixed historical reader is recovered')
++        self.calls.append(dict(path=str(path), relative=relative,
++            actual_physical_input=pin(actual), requested_original_sha256=expected,
++            returned_historical_source=pin(historical),
++            whole_source_inverse_required=actual != historical,
++            only_original_source_derivation_uses_this_view=True))
++        return historical
++
++    def __getattr__(self, name):
++        return getattr(self.track, name)
++
+ @contextmanager
+ def source_only(repository,inputs):
+     """Observe real repository module execution; refuse native and Torch work."""
+@@ -140,6 +180,11 @@
+         need(callable(restore_observer),'changed reader requires the complete original source inverse')
+         original,proof = restore_observer(relative,raw,track.bind)
+         need(type(original) is bytes and sha(original) == expected,'complete restored original SHA')
++        need(type(proof) is dict and proof.get('whole_file_inverse_exact') is True
++             and proof.get('derived_sha256') == sha(raw) and proof.get('original_sha256') == expected
++             and proof.get('native_execution_performed') is False
++             and proof.get('historical_PASS_transferred') is False,
++             'complete actual-to-historical source inverse and explicit nonqualification')
+         restoration[relative] = dict(actual=pin(raw),original=pin(original),proof=proof)
+         return original
+     original = restore(READER,current,ORIGINAL_READER)
+@@ -165,7 +210,8 @@
+                  and len(observer.READER_FILES) == 6 and len(observer.WRAPPER_FILES) == 3,
+                  'all original six readers and three wrappers remain explicit')
+             before_enter = len(track.calls)
+-            with observer.frozen_reader(repository,track) as qualifier:
++            reader_inputs = HistoricalReaderInputs(track,repository,actual_sources,original_sources,restore)
++            with observer.frozen_reader(repository,reader_inputs) as qualifier:
+                 context_entered = True
+                 entered_calls = track.calls[before_enter:]
+                 need({str(here/n) for n in FILES} <= {r['path'] for r in entered_calls},
+@@ -179,7 +225,7 @@
+                          'each actual original module executed from its fully read source')
+                 need(qualifier.ROOT == repository and qualifier.run.ROOT == repository,'actual physical source roots')
+                 generated,derivation = sys.modules['derive736'].derive(
+-                    {n:actual_sources[n] for n in observer.READER_FILES},actual_sources['derive736.py'])
++                    {n:original_sources[n] for n in observer.READER_FILES},actual_sources['derive736.py'])
+                 need(set(generated) == {'run736.py','qualify736.py'}
+                      and all(generated[n] == actual_sources[n] for n in generated),
+                      'independent complete derive736 outputs equal both actual wrappers')
+@@ -204,6 +250,9 @@
+             original_context_entered=context_entered,original_context_exited=context_exited,
+             nine_complete_sources={n:dict(actual=pin(actual_sources[n]),original=pin(original_sources[n])) for n in FILES},
+             source_inverse_proofs=restoration,
++            entered_historical_reader_input_calls=reader_inputs.calls,
++            actual_modules_still_loaded_from_complete_physical_sources=True,
++            historical_views_used_only_for_original_six_source_derivations=True,
+             context_body_relation='whole_original' if actual_body == old_body else 'two_existing_dependency_recipe_edits',
+             context_body_original_sha256=sha(old_body),context_body_actual_sha256=sha(actual_body),
+             original_context_assertions_executed=True,derivation=derived_proof,
+--- old/tools/ci/f64_original2831_v1/consume_public192.py
++++ new/tools/ci/full35_joint2831_v1/consume_public192.py
+@@ -8,7 +8,7 @@
+ import sys
+ import types
+ 
+-CONTEXT = "8a462495c0b1a4345c621cfb2a04ffae39b61c9b2f64d660c64dd5ef1aa2b088"
++CONTEXT = "7ac94af53c08b9b4a17dc5e5cc6c9ce6493c8a59abcb6696b3cdb431ceaa105d"
+ PROFILE = "6f29b2e1b1764748808d56d115bdda10782aff5040343f006468ae23f8d1cc55"
+ 
+ 
+--- old/tools/ci/full35_joint2831_v1/run.py
++++ new/tools/ci/full35_joint2831_v1/run.py
+@@ -363,8 +363,8 @@
+             gate_raw = inputs.bind(gate_path)
+             validate_gate(json.loads(gate_raw))
+             stage(supervisor, output, report, "03-complete-public192-context", [*flags,
+-                str(repository / "tools/ci/f64_original2831_v1/consume_public192.py"), "--candidate", str(candidate), "--context",
+-                str(EXTERNAL / SUCCESSOR / "public192_context.py"), "--physical-inputs",
++                str(repository / "tools/ci/full35_joint2831_v1/consume_public192.py"), "--candidate", str(candidate), "--context",
++                str(repository / SUCCESSOR / "public192_joint_context.py"), "--physical-inputs",
+                 str(repository / ADMISSION / "profile.py"), "--output", str(output / "complete-public192-context.json.gz")],
+                 1800, candidate)
+             source = reference_source(repository, candidate, output, lock, inputs)
+--- old/tools/ci/full35_joint2831_v1/inputs.json
++++ new/tools/ci/full35_joint2831_v1/inputs.json
+@@ -7,10 +7,10 @@
+   ],
+   "files": {
+     ".github/workflows/hia-full35-joint2831.yml": {
+-      "bytes": 10947,
+-      "git_sha1": "fccd31880cbf2f225e05a582d7015718fbbf59d1",
+-      "mode": 420,
+-      "sha256": "f8a4731e50c7d1e2147811ee8c14e938161a852f32e858fcdaa0c1fc1623ed8b"
++      "bytes": 11091,
++      "git_sha1": "c4549bd21b4299f3b45030f2e65fa82504756123",
++      "mode": 420,
++      "sha256": "5ad5e45d426fecbc717c899489a0cfc3be80289882e346f776ed6cedb319803c"
+     },
+     "artifacts/current_runtime/typed_leaf_hole2894_v1/python3.12.xz": {
+       "bytes": 2117544,
+@@ -103,11 +103,16 @@
+       "sha256": "3fb71cb59ba28dcd184249f9d2fe9b2dc6df6040b8b09bce9d74849144bf3bbc",
+       "source_commit": "462283151d149c585c51ae3d0818037014ccc5a1"
+     },
++    "tools/ci/full35_joint2831_v1/consume_public192.py": {
++      "bytes": 3209,
++      "mode": 420,
++      "sha256": "a05231a2b72e1603263995416c1ec3d92e06652b9197fef6817e921cdb4e9d93"
++    },
+     "tools/ci/full35_joint2831_v1/run.py": {
+-      "bytes": 35320,
+-      "git_sha1": "d5bd439e9a7d5607acc4545fdce88637d9287be9",
+-      "mode": 420,
+-      "sha256": "24c467afd77445a816c7fd3f25569103f86d233737540dfe4146c904c96f85b4"
++      "bytes": 35328,
++      "git_sha1": "6f9e6da49f4e33ffccf04c19af20e97a85ec3998",
++      "mode": 420,
++      "sha256": "93fc41d9a3845496c681e6a945174f45612c990674fbdc6f3c3ba6dab7a140a8"
+     },
+     "tools/ci/linker_lookup_hoist_v1/audit.py": {
+       "bytes": 6906,
+@@ -461,6 +466,11 @@
+       "mode": 420,
+       "sha256": "e2ef4ac1dfeb9c224f3fb4e6f64a6a2e0a36b688d47a1ddbc1b443c3af9b2992",
+       "source_commit": "462283151d149c585c51ae3d0818037014ccc5a1"
++    },
++    "tools/current_runtime/successor_image16_v1/public192_joint_context.py": {
++      "bytes": 17599,
++      "mode": 420,
++      "sha256": "7ac94af53c08b9b4a17dc5e5cc6c9ce6493c8a59abcb6696b3cdb431ceaa105d"
+     },
+     "tools/current_runtime/successor_image16_v1/resource_process_identity.py": {
+       "bytes": 20616,
+--- old/.github/workflows/hia-full35-joint2831.yml
++++ new/.github/workflows/hia-full35-joint2831.yml
+@@ -44,6 +44,7 @@
+             tools/ci/full35_image16_v1/inputs/fixed-original-inputs.tar.xz
+             tools/ci/full35_image16_v1/materialize.py
+             tools/ci/full35_joint2831_v1/README.md
++            tools/ci/full35_joint2831_v1/consume_public192.py
+             tools/ci/full35_joint2831_v1/inputs.json
+             tools/ci/full35_joint2831_v1/run.py
+             tools/ci/linker_lookup_hoist_v1/audit.py
+@@ -97,6 +98,7 @@
+             tools/current_runtime/successor_image16_v1/prepare_f64_process_identity.py
+             tools/current_runtime/successor_image16_v1/prepare_full35_process_sources.py
+             tools/current_runtime/successor_image16_v1/prepare_joint_standard_capture.py
++            tools/current_runtime/successor_image16_v1/public192_joint_context.py
+             tools/current_runtime/successor_image16_v1/resource_process_identity.py
+             tools/current_runtime/successor_image16_v1/resource_process_sources.py
+             tools/strict_private_reference_v1/dependencies.py
