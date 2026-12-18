@@ -210,6 +210,30 @@ def whole_pair_reader(inputs, first, second, top):
              "both actual receipts name the exact final cold producer")
     reader = package / "binding.py"
     inputs.record(reader, lock["files"]["binding.py"])
+    isolated_package = ROOT / 'tools/current_runtime/portable_f64_factory3485_noalias_pair_v2'
+    isolated_source_pins = {'basis-binding.py': {'bytes': 25830,
+                          'mode': 420,
+                          'sha256': '0c9e4175bd008f1f5d41e951856cae0cb62e13931773378b2e2bfb03ce8bf39a'},
+     'basis-custody.py': {'bytes': 10024,
+                          'mode': 420,
+                          'sha256': 'de22210b15363e479b65242bcc471a7c73915b6e341a4d40b2b076db373f7e45'},
+     'inputs.json': {'bytes': 1094,
+                     'mode': 420,
+                     'sha256': '11e889e1538a3f3e34d6cdf9f0cee0e6103cc37bde3a7c9a0d14083f8f8e16bc'},
+     'isolation.py': {'bytes': 48511,
+                      'mode': 420,
+                      'sha256': '1aa84edc7113695ecada55f56e7d2a8c49f1eb87af0bf452b5e79d6b002886f6'},
+     'read_pair.py': {'bytes': 27601,
+                      'mode': 420,
+                      'sha256': '81b610cf6b94841c6504873cf28ea5955b8ac2d1a1d72bee3eb98bd2777db9b9'},
+     'reader-inverse.json': {'bytes': 3176,
+                             'mode': 420,
+                             'sha256': '2dc300d8e1a5cccc72d20da276dfc5427bb4611c30ae78481a28ed76badf3ba9'}}
+    for relative, record in isolated_source_pins.items():
+        inputs.record(isolated_package / relative, record)
+    isolated_reader = isolated_package / "read_pair.py"
+    isolated = load(isolated_reader, "explicit_four_original_reader_processes",
+                    inputs, '81b610cf6b94841c6504873cf28ea5955b8ac2d1a1d72bee3eb98bd2777db9b9')
     selector = load(HERE / "source_interpreter.py", "entry3485_original_source_interpreter",
                     inputs, SOURCE_INTERPRETER_SHA)
     source_python, source_interpreter = selector.select(inputs, first, second,
@@ -217,17 +241,32 @@ def whole_pair_reader(inputs, first, second, top):
     runner = load(HERE / "basis/source_runner.py", "final3485_unchanged_source_process_runner",
                   inputs, RUNNER_SHA)
     output = Path(tempfile.mkdtemp(prefix="heptatorch-final3485-full-pair-")).resolve(strict=True)
-    argv = [source_python, "-I", "-S", "-B", str(reader),
+    argv = [source_python, "-I", "-S", "-B", str(isolated_reader),
             "--build", str(first), "--second", str(second),
             "--source-package", top[0]["source_package"],
             "--expected-source-report-sha256", top[0]["source_report_sha256"],
             "--expected-successor-report-sha256", top[0]["successor_source_report_sha256"],
             "--expected-second-source-report-sha256", top[1]["source_report_sha256"],
             "--expected-second-successor-report-sha256", top[1]["successor_source_report_sha256"],
-            "--expected-lock-sha256", COLD_LOCK_SHA, "--output", str(output / "pair.json")]
+            "--expected-lock-sha256", COLD_LOCK_SHA,
+            "--expected-reader-lock-sha256", '11e889e1538a3f3e34d6cdf9f0cee0e6103cc37bde3a7c9a0d14083f8f8e16bc',
+            "--output", str(output / "pair.json")]
     terminal = runner.process(argv, package, output / "process")
     raw = inputs.bind(output / "pair.json")
     result = parse(raw)
+    isolated_execution = isolated.verify_execution(output / "pair.json",
+        '11e889e1538a3f3e34d6cdf9f0cee0e6103cc37bde3a7c9a0d14083f8f8e16bc', bind=inputs.bind)
+    need(type(isolated_execution) is dict
+         and isolated_execution.get("schema") == "heptatorch.noalias3485.isolated-pair-execution-readback.v2"
+         and isolated_execution.get("status") == "PASS_COMPLETE_FOUR_ISOLATED_ORIGINAL_BINDINGS_READBACK_ONLY"
+         and isolated_execution.get("original_pair_function_executed") is False
+         and isolated_execution.get("binding_reader_reexecuted") is False
+         and isolated_execution.get("subprocess_launched") is False
+         and isolated_execution.get("permanent_audit_hook_installed") is False
+         and isolated_execution["main_pair_result"]["path"] == str(output / "pair.json")
+         and isolated_execution["main_pair_result"]["bytes"] == len(raw)
+         and isolated_execution["main_pair_result"]["sha256"] == sha(raw),
+         "complete source-owned isolated execution readback")
     need(result["profile"] == COLD_PROFILE and result["source"]["sha256"] == SOURCE
          and result["historical_qualification_transferred"] is False
          and result["runtime_qualified"] is False, "actual complete final cold-reader scope")
@@ -237,7 +276,11 @@ def whole_pair_reader(inputs, first, second, top):
         backend(inputs, row["consumer_package"])
     return result, dict(directory=str(output), report_sha256=sha(raw), report_bytes=len(raw),
                         complete_terminal=terminal, complete_report_retained=True,
-                        original_source_interpreter=source_interpreter), output
+                        original_source_interpreter=source_interpreter,
+                        isolated_original_reader_execution=isolated_execution,
+                        isolated_reader_source_pins=isolated_source_pins,
+                        isolated_reader_lock_sha256='11e889e1538a3f3e34d6cdf9f0cee0e6103cc37bde3a7c9a0d14083f8f8e16bc',
+                        original_pair_function_executed=False), output
 
 def partition_replay(inputs, partition, directories, builds, source):
     planned, complete = partition.reconstruct(source, PREFIX, inputs.bind)
