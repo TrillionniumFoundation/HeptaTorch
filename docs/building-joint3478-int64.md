@@ -59,3 +59,11 @@ A failure retains the files already produced and writes `failure.json` once the 
 This target prepares and verifies source. It does not invoke the compiler, linker, native application or Torch, and does not claim runtime qualification. The independently executed e891 double-cold build and its numerical regressions have separate evidence. The newer F64 factory60029 source is also a distinct successor; this target does not select it or change the default runtime.
 
 The [full acceptance ledger](../compatibility/full-acceptance.json) tracks the complete upstream operator and subsystem requirements. A function count describes source size rather than PyTorch API coverage.
+
+## Continuous integration
+
+[HIA 3478 Int64 checkout source only](../.github/workflows/hia-unified3478-int64-source.yml) runs this same Make target on relevant pushes to `main` and through `workflow_dispatch`. Its sparse checkout includes the complete fixed input packages. It uses the runner's Python 3 and standard library without installing a compiler or Torch.
+
+Each run uses a fresh output directory. The workflow retains the full Make stdout, stderr and actual return code alongside all complete or partial source products, reports and child-process records. The existing evidence packager archives every entry and reads the whole archive back before upload; a packaging failure also uploads the raw attempt. Artifacts are retained for 14 days.
+
+A green source workflow means the complete checkout reconstruction and independent source replay passed. It does not establish a native build, numerical correctness or PyTorch API coverage.

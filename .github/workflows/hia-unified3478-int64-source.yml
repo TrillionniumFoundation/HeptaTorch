@@ -1,0 +1,113 @@
+name: HIA 3478 Int64 checkout source only
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/hia-unified3478-int64-source.yml'
+      - 'Makefile'
+      - 'docs/building-joint3478-int64.md'
+      - 'tools/ci/package_evidence_v1.py'
+      - 'tools/current_runtime/portable_training3478_int64_checkout_v1/**'
+      - 'tools/current_runtime/portable_training3478_source_v1/**'
+      - 'tools/current_runtime/portable_training3478_cold_v1/binding.py'
+      - 'tools/current_runtime/portable_training3478_cold_v1/build.py'
+      - 'tools/current_runtime/portable_training3478_cold_v1/builder_adapter.py'
+      - 'tools/current_runtime/portable_training3478_cold_v1/custody.py'
+      - 'tools/current_runtime/portable_training3478_cold_v1/inputs.json'
+      - 'tools/current_runtime/portable_training3478_cold_v1/source_binding.py'
+      - 'tools/current_runtime/portable_training3478_int64_source_v1/**'
+      - 'tools/current_runtime/typed_overlap_training3478_int64_argument_v1/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hia-unified3478-int64-source-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  complete-checkout-source:
+    runs-on: ubuntu-24.04
+    # Allow all six unchanged 1,200-second child budgets plus checks and preservation.
+    timeout-minutes: 150
+    env:
+      SOURCE_ATTEMPT: heptatorch-unified3478-int64-source-${{ github.run_id }}-${{ github.run_attempt }}
+    steps:
+      - name: Check out the complete fixed source packages
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /.gitattributes
+            /Makefile
+            /.github/workflows/hia-unified3478-int64-source.yml
+            /tools/ci/package_evidence_v1.py
+            /tools/current_runtime/portable_training3478_int64_checkout_v1/
+            /tools/current_runtime/portable_training3478_source_v1/
+            /tools/current_runtime/portable_training3478_cold_v1/
+            /tools/current_runtime/portable_training3478_int64_source_v1/
+            /tools/current_runtime/typed_overlap_training3478_int64_argument_v1/
+      - name: Reconstruct and independently verify the complete e891 source
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 022
+          attempt="$RUNNER_TEMP/$SOURCE_ATTEMPT"
+          mkdir "$attempt"
+          {
+            printf 'scope=SOURCE_ONLY\n'
+            printf 'head_sha=%s\n' "$GITHUB_SHA"
+            printf 'run_id=%s\n' "$GITHUB_RUN_ID"
+            printf 'run_attempt=%s\n' "$GITHUB_RUN_ATTEMPT"
+            printf 'event_name=%s\n' "$GITHUB_EVENT_NAME"
+            python3 --version
+            make --version
+          } > "$attempt/hosted-selection.txt"
+          set +e
+          make unified3478-int64-source \
+            UNIFIED3478_INT64_SOURCE_OUTPUT="$attempt/source" \
+            > "$attempt/make.stdout" 2> "$attempt/make.stderr"
+          result=$?
+          set -e
+          printf '%s\n' "$result" > "$attempt/make.returncode"
+          cat "$attempt/make.stdout"
+          cat "$attempt/make.stderr" >&2
+          exit "$result"
+      - name: Preserve all complete or partial source products and process records
+        id: preserve
+        if: always()
+        timeout-minutes: 15
+        shell: bash
+        run: |
+          set -euo pipefail
+          attempt="$RUNNER_TEMP/$SOURCE_ATTEMPT"
+          if [ ! -d "$attempt" ]; then
+            mkdir "$attempt"
+            printf '%s\n' 'No source attempt directory was available when preservation began.' \
+              > "$attempt/pre-execution-failure.txt"
+          fi
+          python3 -I -S -B tools/ci/package_evidence_v1.py \
+            --root "$attempt" \
+            --output "$RUNNER_TEMP/$SOURCE_ATTEMPT-archive/complete-originals.tar.gz"
+      - name: Upload the complete source attempt and whole archive readback
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: hia-unified3478-int64-source-${{ github.run_id }}-${{ github.run_attempt }}-complete-originals
+          path: ${{ runner.temp }}/${{ env.SOURCE_ATTEMPT }}-archive/
+          if-no-files-found: error
+          retention-days: 14
+          compression-level: 0
+      - name: Preserve raw partial originals when the complete archive is unavailable
+        if: always() && steps.preserve.outcome != 'success'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: hia-unified3478-int64-source-${{ github.run_id }}-${{ github.run_attempt }}-partial-originals
+          path: ${{ runner.temp }}/${{ env.SOURCE_ATTEMPT }}/
+          if-no-files-found: error
+          retention-days: 14
+          compression-level: 1
