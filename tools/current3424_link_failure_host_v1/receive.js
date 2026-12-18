@@ -366,7 +366,8 @@ function verifyObject(s,raw,source,unit,reported,ordinal,startGlobal){
  const meta=[0,...Array.from({length:7},(_,i)=>smallU64(interfaces,(i+1)*8))];
  need(ascii(interfaces.subarray(0,8))==="HIAOBJ01"&&meta[1]===3&&meta[2]>=1&&meta[2]<=256&&meta[3]>=meta[2]&&meta[3]<=256&&meta[4]>=1&&meta[4]<=meta[2]&&meta[5]===meta[2]-meta[4]&&eq(meta.slice(6),[256,0])&&interfaces.length===64+meta[2]*256&&symtab.length/24===meta[2]+2,"entire original interface header");
  const calls=sourceCalls(source);
- need(calls.order.length===unit.signatures&&unit.signatures===meta[3]&&eq(Object.keys(calls.counts),unit.complete_defined_function_order)&&eq([...calls.imported].sort(),[...unit.imports].sort()),"whole original unit source census and exact order");
+ need(unit.imports!==null&&typeof unit.imports==="object"&&!Array.isArray(unit.imports),"complete original imports mapping");
+ need(calls.order.length===unit.signatures&&unit.signatures===meta[3]&&eq(Object.keys(calls.counts),unit.complete_defined_function_order)&&eq([...calls.imported].sort(),Object.keys(unit.imports).sort()),"whole original unit source census and exact order");
  const symbols=[],contracts=[];let stringCursor=1;
  for(let i=0;i<symtab.length/24;i++){
   const at=i*24,nameAt=uint(symtab,at,4),info=symtab[at+4],other=symtab[at+5],section=uint(symtab,at+6,2),value=u64(symtab,at+8),size=u64(symtab,at+16),name=cstring(stringtab,nameAt);

@@ -1,0 +1,35 @@
+function inspectOriginalCurrent3424ELFReportSchema(report,unit,ordinal,compiler,identity){
+ const checks=[];function need(ok,why){checks.push({name:why,pass:!!ok});if(!ok)throw Error("original ELF report schema "+ordinal+": "+why);}
+ const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),keys=x=>Object.keys(x).sort(),mapping=x=>x!==null&&typeof x==="object"&&!Array.isArray(x),wholeHex=(x,n)=>typeof x==="string"&&x.length===n*2&&/^[0-9a-f]*$/.test(x),uint=x=>Number.isSafeInteger(x)&&x>=0,decimal=x=>typeof x==="string"&&/^(0|[1-9][0-9]*)$/.test(x),names=x=>Array.isArray(x)&&x.every(n=>typeof n==="string"&&/^[A-Za-z_][A-Za-z_0-9]*$/.test(n))&&new Set(x).size===x.length;
+ need(mapping(unit.imports),"fixed imports is non-null non-array mapping");need(names(unit.exports)&&names(unit.complete_defined_function_order),"fixed exports and defined order are distinct name arrays");
+ const imported=keys(unit.imports);need(unit.functions===unit.complete_defined_function_order.length&&unit.signatures===unit.functions+imported.length,"complete fixed function/signature/import census");
+ for(const[name,abi]of Object.entries(unit.imports))need(/^[A-Za-z_][A-Za-z_0-9]*$/.test(name)&&Array.isArray(abi)&&abi.length===3&&abi.every(v=>Array.isArray(v)&&v.every(x=>typeof x==="string")),"whole original ABI shape "+name);
+ need(report.schema==="heptatorch.current3424.link-failure.complete-original-ELF.v1"&&report.unit===unit.name&&report.ordinal===ordinal,"same complete unit report identity");
+ need(eq(report.source_identity,unit.source)&&eq(report.object_identity,{bytes:compiler.object_bytes,sha256:compiler.object_sha256}),"full source/object identities match fixed plan and original compiler");
+ need(report.compiler_executed===false&&report.native_executed===false&&report.qualification==="HOLD","original receiving scope");
+ if(report.status==="OBSERVED_ORIGINAL_OBJECT_READER_REFUSAL"){
+  need(typeof report.error_type==="string"&&typeof report.error==="string"&&report.relocation_count===null&&eq(report.complete_relocations,[]),"original object reader refusal retained");
+  return{ordinal,unit:unit.name,status:report.status,checks,actual_ELF_binaries_decoded:false,reported_failure_not_reclassified:true};
+ }
+ need(report.status==="PASS_COMPLETE_ORIGINAL_OBJECT_READBACK","existing complete original report status");
+ need(eq(keys(report),["all_actual_relocations_equal_source_multiplicities","compiler_executed","complete_ELF_header_hex","complete_interfaces","complete_per_caller_external_source_counts","complete_relocations","complete_sections","complete_symbols","native_executed","object_identity","ordinal","original_inspect_stack","original_linker_machine_instruction_decoder_replayed","qualification","relocation_count","schema","source_identity","status","unit"].sort()),"all complete original report top-level fields");
+ need(wholeHex(report.complete_ELF_header_hex,64)&&Array.isArray(report.complete_sections)&&report.complete_sections.length===9,"complete ELF header/section shapes");
+ const sectionNames=["name_offset","kind","flags","address","offset","bytes","link","info","alignment","entry_bytes"].sort();
+ for(let j=0;j<9;j++){const v=report.complete_sections[j];need(v.ordinal===j&&wholeHex(v.complete_header_hex,64)&&mapping(v.complete_values)&&eq(keys(v.complete_values),sectionNames)&&Object.values(v.complete_values).every(decimal)&&uint(v.content_identity.bytes),"complete section field types "+j);if(j!==1)need(wholeHex(v.complete_content_hex,v.content_identity.bytes),"whole nontext section hex "+j);}
+ need(Array.isArray(report.complete_symbols)&&Array.isArray(report.complete_interfaces)&&report.complete_symbols.length===unit.exports.length+imported.length+2&&report.complete_interfaces.length===unit.exports.length+imported.length,"full symbol/interface array census");
+ for(const [j,v]of report.complete_symbols.entries())need(v.ordinal===j&&wholeHex(v.complete_record_hex,24)&&decimal(v.value)&&decimal(v.size)&&["binding","kind","name_offset","section","visibility"].every(k=>uint(v[k]))&&typeof v.name==="string","complete symbol fields "+j);
+ need(eq(report.complete_symbols.slice(2,2+unit.exports.length).map(x=>x.name),unit.exports)&&eq(report.complete_symbols.slice(2+unit.exports.length).map(x=>x.name).sort(),imported),"actual report export order and complete import names");
+ const allABIs=[];
+ for(const[j,v]of report.complete_interfaces.entries()){
+  need(v.symbol_ordinal===j+2&&typeof v.imported==="boolean"&&wholeHex(v.complete_record_hex,256)&&Array.isArray(v.complete_u64_words)&&v.complete_u64_words.length===32&&v.complete_u64_words.every(decimal),"complete interface field shapes "+j);
+  if(v.imported){const abi=unit.imports[v.name];need(Array.isArray(abi)&&Number(v.complete_u64_words[2])===abi[0].length&&Number(v.complete_u64_words[3])===abi[1].length,"complete original import ABI arities "+v.name);allABIs.push({name:v.name,complete_fixed_ABI:abi,complete_original_report_interface_words:v.complete_u64_words});}
+ }
+ const view=report.original_inspect_stack;
+ need(mapping(view)&&mapping(view.exports)&&mapping(view.imports)&&view.function_count===unit.signatures&&Array.isArray(view.records)&&view.records.length===unit.signatures&&eq(keys(view.exports),[...unit.exports].sort())&&eq(keys(view.imports),imported),"whole original stack/source report mapping and census");
+ for(const[j,v]of view.records.entries())need(v.ordinal===j&&typeof v.name==="string"&&typeof v.imported==="boolean"&&["offset","size","decoded_frame","symbol","stack_record_offset"].every(k=>uint(v[k]))&&Array.isArray(v.calls_from_source)&&v.calls_from_source.every(uint),"complete stack record types "+j);
+ need(mapping(report.complete_per_caller_external_source_counts)&&eq(keys(report.complete_per_caller_external_source_counts),[...unit.complete_defined_function_order].sort()),"all original per-caller dictionaries");
+ for(const[name,targets]of Object.entries(report.complete_per_caller_external_source_counts))need(mapping(targets)&&Object.entries(targets).every(([callee,n])=>imported.includes(callee)&&uint(n)&&n>0),"original caller/count types "+name);
+ need(Array.isArray(report.complete_relocations)&&uint(report.relocation_count)&&report.complete_relocations.length===report.relocation_count,"producer-reported relocation list length only");
+ for(const[j,v]of report.complete_relocations.entries())need(v.unit_ordinal===ordinal&&v.local_relocation_ordinal===j&&wholeHex(v.complete_record_hex,24)&&uint(v.global_relocation_ordinal)&&uint(v.text_operand_offset)&&uint(v.kind)&&uint(v.symbol_ordinal)&&v.addend==="-4"&&typeof v.caller==="string"&&typeof v.target==="string"&&wholeHex(v.complete_call_bytes_hex,5),"complete original relocation field types "+j);
+ return{ordinal,unit:unit.name,status:report.status,checks,complete_import_ABIs_and_original_report_words:allABIs,reencoded_parsed_object_identity:identity(JSON.stringify(report)),scope:"Schema and original-report cross-links only; raw ELF sections/relocations are not decoded by this reader.",actual_ELF_binaries_decoded:false,independent_actual_relocation_count:null};
+}
