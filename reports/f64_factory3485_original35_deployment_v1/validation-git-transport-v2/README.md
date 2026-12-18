@@ -1,0 +1,11 @@
+# Complete fixed validation transport through ordinary Git
+
+This new producer requests the exact immutable commit `a626a7d368b6ffc3440fbeb1bffc5db7ffc6df5a` through the existing standard `gh auth git-credential` helper. A shallow partial fetch and a sparse `/validation/` checkout request the required Git objects together. The program neither reads nor prints credential values, requests no remote ref writes, and never substitutes a moving branch for the fixed commit.
+
+Qualification requires the original complete tree SHA `1ecf4a6266a0f580cdd93d4cf43eba8dec5ef544`, all 3,432 original entries, all 2,829 complete blob payloads and 708,963,896 file bytes. A separate `git cat-file --batch` reads the raw Git objects; the sparse working tree alone is not accepted. Every object is reconstructed into a new physical tree, read by the unchanged original `validation_inputs.py`, independently reread in full, and checked for exact modes, single links and unchanged physical identities. All 603 directories must be present and no extra validation entry is allowed. Original initial 21 GiB and final 20 GiB deployment disk floors remain active.
+
+The exact original two basis files are copied from the already admitted first attempt, checked against their full fixed byte/SHA256/Git identities, and retained. The earlier 3,600-second timeout is preserved separately in `validation-transport-v1`; no existing partial tree or historical report confers qualification.
+
+The common standard-Git credential-helper pattern was read in full from commit `8c88c4002825c2d88538444a1c48057ecfed5bf5`, file `reports/typed_overlap_branch252_native2962_v1/actual-native-desktop-v1/complete-originals-v1/publication-source/executed.py` (Git blob `55effdc9eb73a65c91bc22670f40dc71f0fad971`). This producer uses that established helper and complete subprocess capture pattern without invoking the old publisher.
+
+Run with actual exact Python 3.12.16 and active `-I -S -B` flags, supplying fresh `--output` and the two original files in `--basis`. Every Git process retains its exact argv, original deadline, complete stdout/stderr, terminal code and EOF evidence. This publication adds the source only; a later real terminal and complete report are required before claiming deployment success. It executes no compiler, native candidate, Torch numerical work or original35 case.
