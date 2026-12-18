@@ -1,0 +1,104 @@
+{
+  "schema": "heptatorch.data-only-custody-recovery-actual-execution.r146.v1",
+  "request_blob": "b74453fbfc3ad240c99215879c598f54f65dfa80",
+  "launch": {
+    "audit_recorded": true,
+    "job": {
+      "args": [
+        "-I",
+        "-S",
+        "-B",
+        "-c",
+        "#!/usr/bin/env python3\nimport sys\nAUDIT={\"process_attempts\":0,\"network_attempts\":0}\ndef audit(event,args):\n    if event in (\"subprocess.Popen\",\"os.system\",\"os.fork\",\"os.forkpty\",\"os.posix_spawn\",\"os.posix_spawnp\") or event.startswith((\"os.exec\",\"os.spawn\")):\n        AUDIT[\"process_attempts\"]+=1\n        raise RuntimeError(\"data-only custody reconstruction prohibits child processes\")\n    if event.startswith(\"socket.\"):\n        AUDIT[\"network_attempts\"]+=1\n        raise RuntimeError(\"data-only custody reconstruction prohibits networking\")\nsys.addaudithook(audit)\nimport base64,gzip,hashlib,io,json,lzma,os,stat,tarfile,time\nfrom pathlib import Path,PurePosixPath\ndef need(value,message):\n    if not value:raise AssertionError(message)\ndef pin(raw):\n    return {\"bytes\":len(raw),\"sha256\":hashlib.sha256(raw).hexdigest(),\"blob\":hashlib.sha1((\"blob \"+str(len(raw))+\"\\0\").encode()+raw).hexdigest()}\ndef expected_pin(row):\n    return {key:row[key] for key in (\"bytes\",\"sha256\",\"blob\")}\ndef identity(st):\n    return [st.st_dev,st.st_ino,st.st_size,st.st_mode,st.st_mtime_ns,st.st_ctime_ns,st.st_nlink]\nSOURCES={}\ndef read_regular(path):\n    path=str(path)\n    need(path.startswith(\"/\") and os.path.realpath(path)==path,\"absolute canonical input path\")\n    fd=os.open(path,os.O_RDONLY|os.O_NOFOLLOW)\n    try:\n        before=os.fstat(fd)\n        need(stat.S_ISREG(before.st_mode) and before.st_nlink==1,\"ordinary single-link input\")\n        with os.fdopen(fd,\"rb\",closefd=False) as stream:raw=stream.read()\n        after=os.fstat(fd)\n        need(identity(before)==identity(after) and len(raw)==before.st_size,\"stable complete input\")\n    finally:os.close(fd)\n    record={\"path\":path,\"identity\":identity(after),\"mode\":stat.S_IMODE(after.st_mode),**pin(raw)}\n    if path in SOURCES:need(SOURCES[path]==record,\"source unchanged since first complete read\")\n    else:SOURCES[path]=record\n    return raw\ndef write_new(path,raw,mode=0o600):\n    path=Path(path);path.parent.mkdir(parents=True,exist_ok=True)\n    with path.open(\"xb\") as stream:stream.write(raw)\n    path.chmod(mode)\n    need(path.read_bytes()==raw and stat.S_IMODE(path.stat().st_mode)==mode,\"all output bytes and mode read back\")\n    return {\"path\":str(path),\"mode\":mode,**pin(raw)}\ndef compare_all(a,b):\n    counts={\"objects\":0,\"arrays\":0,\"mapping_entries\":0,\"array_entries\":0,\"scalar_values\":0}\n    pending=[(a,b)]\n    while pending:\n        left,right=pending.pop()\n        need(type(left) is type(right),\"exact parsed JSON type\")\n        if isinstance(left,dict):\n            need(left.keys()==right.keys(),\"every complete JSON mapping key\")\n            counts[\"objects\"]+=1;counts[\"mapping_entries\"]+=len(left)\n            pending.extend((left[key],right[key]) for key in left)\n        elif isinstance(left,list):\n            need(len(left)==len(right),\"every complete JSON array extent\")\n            counts[\"arrays\"]+=1;counts[\"array_entries\"]+=len(left)\n            pending.extend(zip(left,right))\n        else:\n            need(left==right,\"every complete JSON scalar\")\n            counts[\"scalar_values\"]+=1\n    return counts\nneed(__debug__ and sys.flags.isolated and sys.flags.no_site and sys.flags.dont_write_bytecode,\"original isolated interpreter flags\")\nrequest_raw=sys.stdin.buffer.read(1048577)\nneed(len(request_raw)<=1048576,\"bounded full frozen request\")\nconfig=json.loads(request_raw)\nargv=sys.orig_argv\nneed(\"-c\" in argv and argv[argv.index(\"-c\")+1]==config[\"controller_code\"],\"exact frozen controller body is executing\")\nroot=Path(config[\"output_root\"])\nroot.mkdir(parents=True,exist_ok=False)\nwrite_new(root/\"controller.py\",config[\"controller_code\"].encode())\nwrite_new(root/\"request.json\",request_raw)\nstarted=time.time()\npacket_raw=config[\"packet_text\"].encode()\nfiles_raw=config[\"files_text\"].encode()\nneed(pin(packet_raw)==config[\"packet_pin\"],\"complete frozen packet bytes\")\nneed(pin(files_raw)==config[\"files_pin\"],\"complete frozen file manifest bytes\")\npacket=json.loads(packet_raw);manifest=json.loads(files_raw)\npackage=Path(config[\"package_root\"])\nneed(read_regular(package/\"packet.json\")==packet_raw,\"remote packet equals frozen complete Git packet\")\nneed(read_regular(package/\"files.json\")==files_raw,\"remote file manifest equals frozen complete Git manifest\")\nneed(pin(files_raw)==packet[\"files\"],\"packet names exact full manifest\")\nneed(packet[\"file_count\"]==manifest[\"file_count\"]==214,\"frozen all214 file census\")\nneed(packet[\"logical_bytes\"]==manifest[\"logical_bytes\"]==29049046,\"frozen complete logical extent\")\nblocks=[]\nparts_checked=[]\nfor row in packet[\"parts\"]:\n    encoded=read_regular(package/row[\"path\"])\n    need(pin(encoded)==expected_pin(row),\"every complete encoded segment\")\n    decoded=base64.b64decode(b\"\".join(encoded.split()),validate=True)\n    need(pin(decoded)==row[\"raw\"],\"every complete raw segment\")\n    blocks.append(decoded);parts_checked.append(row[\"path\"])\narchive=b\"\".join(blocks)\nneed(pin(archive)==packet[\"archive\"],\"complete reassembled archive\")\nneed(read_regular(package/\"complete.tar.xz\")==archive,\"complete existing archive equals all Git-pinned pieces\")\ndecoder=lzma.LZMADecompressor(format=lzma.FORMAT_XZ,memlimit=134217728)\nrawtar=decoder.decompress(archive,max_length=41943041)\nneed(len(rawtar)<=41943040 and decoder.eof and decoder.unused_data==b\"\",\"bounded exact XZ stream EOF\")\nrows={row[\"path\"]:row for row in manifest[\"files\"]}\nneed(len(rows)==214,\"unique frozen members\")\nselected_names=config[\"selected_members\"]\nneed(len(selected_names)==2 and set(selected_names)<=set(rows),\"two exact original custody members\")\nselected={}\nseen=set()\nmember_proof=hashlib.sha256()\nwith tarfile.open(fileobj=io.BytesIO(rawtar),mode=\"r:\") as tar:\n    for member in tar:\n        name=member.name\n        rel=PurePosixPath(name)\n        need(member.isfile() and not rel.is_absolute() and \"..\" not in rel.parts and str(rel)==name and name in rows and name not in seen,\"exact all214 ordinary archive member census\")\n        row=rows[name]\n        need(member.size==row[\"bytes\"] and member.mode==row[\"mode\"],\"each frozen original member extent and mode\")\n        extracted=tar.extractfile(member)\n        need(extracted is not None,\"ordinary member data present\")\n        data=extracted.read(member.size+1)\n        need(pin(data)==expected_pin(row),\"every complete original archive member\")\n        member_proof.update((name+\"\\0\"+row[\"sha256\"]+\"\\0\"+str(row[\"bytes\"])+\"\\0\"+str(row[\"mode\"])+\"\\n\").encode())\n        if name in selected_names:selected[name]=data\n        seen.add(name)\n    need(not any(rawtar[tar.offset:]),\"all trailing tar padding is zero\")\nneed(seen==set(rows) and len(seen)==214,\"exact whole archived file set\")\nneed(sum(rows[name][\"bytes\"] for name in seen)==29049046,\"all archived logical bytes covered\")\nneed(set(selected)==set(selected_names),\"both original custody files recovered\")\nbefore=selected[selected_names[0]]\nafter=selected[selected_names[1]]\nneed(before==after and pin(before)==config[\"custody_pin\"],\"original whole before and after are exactly equal\")\noriginal=json.loads(before)\nneed(original[\"files\"]==17467 and original[\"official_members\"]==12567,\"original full private and official census\")\nneed(original[\"all_complete_inputs_unchanged\"] is True and original[\"status\"]==\"PASS_COMPLETE17467_AND_OFFICIAL12567_NEW_CI_PREFIX\",\"original whole custody success\")\nneed(original[\"Torch_executed\"] is False and original[\"native_executed\"] is False and original[\"processes_started\"]==0,\"original custody performed no numerical execution\")\noriginal_counts=compare_all(original,json.loads(after))\nrestored=[]\nfor name in selected_names:\n    restored.append(write_new(root/\"reference100\"/PurePosixPath(name).name,selected[name],rows[name][\"mode\"]))\ncomparisons=[]\nfor path in config[\"actual_custody_paths\"]:\n    actual=read_regular(path)\n    need(pin(actual)==config[\"custody_pin\"] and actual==before,\"every full actual reference custody byte equals full original\")\n    actual_doc=json.loads(actual)\n    counts=compare_all(original,actual_doc)\n    need(counts==original_counts,\"every actual comparison covers the same complete JSON shape\")\n    comparisons.append({\"path\":path,\"pin\":pin(actual),\"all_bytes_identical\":True,\"all_entries_identical\":True,\"compared_json\":counts})\ncompressed=gzip.compress(before,compresslevel=9,mtime=0)\nneed(gzip.decompress(compressed)==before,\"complete deterministic gzip decompression matches original\")\ngzip_row=write_new(root/\"complete-private-custody.json.gz\",compressed)\ncompressed_parts=[]\nfor index,start in enumerate(range(0,len(compressed),45000)):\n    part=compressed[start:start+45000]\n    encoded=base64.b64encode(part)+b\"\\n\"\n    out=write_new(root/(\"custody-part-%04d.b64\"%index),encoded)\n    out[\"raw\"]=pin(part);compressed_parts.append(out)\nneed(b\"\".join(base64.b64decode(Path(row[\"path\"]).read_bytes(),validate=False) for row in compressed_parts)==compressed,\"every written custody transport part reassembled\")\nfor path in tuple(SOURCES):read_regular(path)\nneed(AUDIT=={\"process_attempts\":0,\"network_attempts\":0},\"zero child-process or network attempts\")\nreport={\n \"schema\":\"heptatorch.complete-private-custody-reconstruction.r146.v1\",\n \"status\":\"PASS_ALL214_AND_COMPLETE_ACTUAL_CUSTODY_COMPARISONS\",\n \"controller\":pin(config[\"controller_code\"].encode()),\"request\":pin(request_raw),\n \"packet\":pin(packet_raw),\"manifest\":pin(files_raw),\"archive\":pin(archive),\n \"all_archive_parts_verified\":parts_checked,\"all_archive_files_verified\":len(seen),\n \"all_archive_logical_bytes_verified\":29049046,\"member_sequence_proof_sha256\":member_proof.hexdigest(),\n \"original_complete_custody\":pin(before),\"original_private_files\":17467,\"original_official_members\":12567,\n \"original_before_after_all_bytes_identical\":True,\"original_before_after_all_entries_identical\":True,\n \"complete_parsed_comparison_counts\":original_counts,\"restored\":restored,\n \"actual_custody_comparisons\":comparisons,\"actual_custody_file_count\":len(comparisons),\n \"gzip\":gzip_row,\"gzip_parts\":compressed_parts,\n \"source_files_all_complete_and_unchanged\":list(SOURCES.values()),\n \"new_numerical_execution\":False,\"new_private_installation_scan\":False,\"Torch_executed\":False,\"native_executed\":False,\n \"processes_started\":0,\"audit\":AUDIT,\"elapsed_seconds\":time.time()-started,\n \"scope\":\"Full original published custody records reconstructed and compared with complete actual reference custody files; no execution of Torch or native and no new installation qualification.\"\n}\nreport_raw=(json.dumps(report,sort_keys=True,indent=2)+\"\\n\").encode()\nreport_row=write_new(root/\"report.json\",report_raw)\nprint(json.dumps({\"status\":report[\"status\"],\"report\":report_row,\"actual_custody_file_count\":len(comparisons),\"gzip\":gzip_row,\"gzip_parts\":len(compressed_parts),\"audit\":AUDIT},sort_keys=True))\n"
+      ],
+      "created_unix_ms": 1797568202685,
+      "cwd": "/data",
+      "env_keys": [],
+      "executable": "/usr/bin/python3",
+      "execution_mode": "operator",
+      "host": "desktop",
+      "id": "1a2876a07bd-774e-433f",
+      "idempotency_key": "heptatorch-custody-original214-reconstruction-r146-v1",
+      "launch_error": null,
+      "launch_state": "launched",
+      "remote_job_dir": "/home/qian-qi/.local/state/hepta-runtime-mac-worker/jobs/1a2876a07bd-774e-433f",
+      "request_digest": "2bbfcb8351455d126d119ef40f9ca6f4dd8f9244f730595cd4c8ccfb979a7bc0",
+      "request_fingerprint": 3152462029047291400,
+      "ssh_target": "desktop-ts",
+      "system_jobctl": false,
+      "unit": "hepta-runtime-job-1a2876a07bd-774e-433f"
+    },
+    "launch": {
+      "backend": "systemd",
+      "launcher_pid": null,
+      "ok": true,
+      "unit": "hepta-runtime-job-1a2876a07bd-774e-433f"
+    },
+    "local_record_pending": false,
+    "reused": false
+  },
+  "status": {
+    "at_unix_ms": 1797568210325,
+    "audit_recorded": true,
+    "automatic_retry": false,
+    "cancelled": false,
+    "exit_code": 0,
+    "job_id": "1a2876a07bd-774e-433f",
+    "launch_nonce": "82e1db83140376ada08f22da0fe8a498",
+    "log_bytes": {
+      "stderr": {
+        "seen": 0,
+        "stored": 0
+      },
+      "stdout": {
+        "seen": 702,
+        "stored": 702
+      }
+    },
+    "log_errors": {
+      "stderr": null,
+      "stdout": null
+    },
+    "log_synced": {
+      "stderr": true,
+      "stdout": true
+    },
+    "log_truncated": {
+      "stderr": false,
+      "stdout": false
+    },
+    "output_complete": true,
+    "output_durable": true,
+    "state": "succeeded",
+    "terminal_publication_confirmed": true,
+    "terminal_publication_protocol": 1,
+    "timed_out": false
+  },
+  "stdout": {
+    "bytes_hex": "7b2261637475616c5f637573746f64795f66696c655f636f756e74223a20362c20226175646974223a207b226e6574776f726b5f617474656d707473223a20302c202270726f636573735f617474656d707473223a20307d2c2022677a6970223a207b22626c6f62223a202233396630636331303432623939356330313461636230346466313061376565613264643035663466222c20226279746573223a20313930393933322c20226d6f6465223a203338342c202270617468223a20222f646174612f6865707461746f7263682d637573746f64792d6f726967696e616c3231342d7265636f6e737472756374696f6e2d723134362d76312f636f6d706c6574652d707269766174652d637573746f64792e6a736f6e2e677a222c2022736861323536223a202231663431356537643531646337363666316136306265643432373261353765666233336464343861313166313463646231636538633630663233626562383563227d2c2022677a69705f7061727473223a2034332c20227265706f7274223a207b22626c6f62223a202264323634373366633264666539333038353039346261373132646534626563653061653265663939222c20226279746573223a2033373330382c20226d6f6465223a203338342c202270617468223a20222f646174612f6865707461746f7263682d637573746f64792d6f726967696e616c3231342d7265636f6e737472756374696f6e2d723134362d76312f7265706f72742e6a736f6e222c2022736861323536223a202231373063656433326266323732366439653161326630626165643531663036633139663933326261633437323038626535653230376330303538323632376265227d2c2022737461747573223a2022504153535f414c4c3231345f414e445f434f4d504c4554455f41435455414c5f435553544f44595f434f4d50415249534f4e53227d0a",
+    "eof": true,
+    "next_offset": 702,
+    "offset": 0,
+    "size": 702,
+    "text": "{\"actual_custody_file_count\": 6, \"audit\": {\"network_attempts\": 0, \"process_attempts\": 0}, \"gzip\": {\"blob\": \"39f0cc1042b995c014acb04df10a7eea2dd05f4f\", \"bytes\": 1909932, \"mode\": 384, \"path\": \"/data/heptatorch-custody-original214-reconstruction-r146-v1/complete-private-custody.json.gz\", \"sha256\": \"1f415e7d51dc766f1a60bed4272a57efb33dd48a11f14cdb1ce8c60f23beb85c\"}, \"gzip_parts\": 43, \"report\": {\"blob\": \"d26473fc2dfe93085094ba712de4bece0ae2ef99\", \"bytes\": 37308, \"mode\": 384, \"path\": \"/data/heptatorch-custody-original214-reconstruction-r146-v1/report.json\", \"sha256\": \"170ced32bf2726d9e1a2f0baed51f06c19f932bac47208be5e207c00582627be\"}, \"status\": \"PASS_ALL214_AND_COMPLETE_ACTUAL_CUSTODY_COMPARISONS\"}\n"
+  },
+  "stderr": {
+    "bytes_hex": "",
+    "eof": true,
+    "next_offset": 0,
+    "offset": 0,
+    "size": 0,
+    "text": ""
+  },
+  "full_output_captured": true,
+  "original_unknown_transport_suffix_42c5": {
+    "rerun": false,
+    "cancelled": false,
+    "outcome": "not inferred"
+  },
+  "original_owner_control_session_93768": {
+    "rerun": false,
+    "cancelled": false,
+    "outcome": "unconfirmed because primary executor is offline"
+  }
+}
