@@ -1,0 +1,46 @@
+{
+  "schema": "heptatorch.original37-complete-census-reader-inverse.r153.v2",
+  "original": {
+    "bytes": 8758,
+    "sha256": "a355825ab862896c653b54c62a73a27e63221060cc8edab4b65de513273d69d7"
+  },
+  "derived": {
+    "bytes": 13744,
+    "sha256": "837e1ac5a270c0d661149f817bc9f15f067cf35782c59784c8ab3c84eee46784"
+  },
+  "edits": [
+    {
+      "before": "import ast\nimport hashlib\nimport json",
+      "after": "import ast\nimport gzip\nimport hashlib\nimport json\nimport re",
+      "count": 1
+    },
+    {
+      "before": "\ndef prove(here, live, historical, bind):",
+      "after": "\ndef archive_census(here, live, historical, bind):\n    original_archive = bind(historical / \"resource-audit-pins.json.gz\")\n    current_archive = bind(live / \"resource-audit-pins.json.gz\")\n    journal = json.loads(bind(here / \"resource-audit-census-r153-inverse.json\"))\n    need(pin(original_archive) == journal[\"original_archive\"]\n         and pin(current_archive) == journal[\"derived_archive\"],\n         \"both entire immutable source-census archives\")\n    original_raw, current_raw = gzip.decompress(original_archive), gzip.decompress(current_archive)\n    need(pin(original_raw) == journal[\"original_raw\"] and pin(current_raw) == journal[\"derived_raw\"],\n         \"both complete uncompressed source-census manifests\")\n    original, current = json.loads(original_raw), json.loads(current_raw)\n    need(set(original) == set(current) == {\"actual_functions\", \"canonical_functions\"},\n         \"the original complete manifest fields\")\n    def census(raw, count):\n        matches = list(re.finditer(rb'^fn ([A-Za-z_][A-Za-z0-9_]*)\\([^\\n]*\\n.*?^end\\n', raw, re.M | re.S))\n        bodies = {m[1].decode(): m[0] for m in matches}\n        need(matches and len(matches) == len(bodies) == count\n             and raw[:matches[0].start()] + b\"\".join(bodies.values()) == raw,\n             \"complete ordered source decomposition without skipped bytes\")\n        return {name: pin(body) for name, body in sorted(bodies.items())}\n    old_source = bind(here / \"actual3397.hepta\")\n    new_source = bind(here / \"actual3398.hepta\")\n    canonical = bind(here / \"canonical800.hepta\")\n    need(pin(old_source)[\"sha256\"] == \"a38b5f15071959f8b092a04730012ce0266d1ab084c535908c036c7749305569\"\n         and pin(new_source)[\"sha256\"] == \"8773b0a310d93b889d211ac871583e132dc277cfba90f57913161d573ce5204d\"\n         and pin(canonical)[\"sha256\"] == \"aab2e736ff0ef4a282ff73fb1a69a95d2ceeea5260bbdada0af5b30cc16dcd3c\",\n         \"all three complete independently admitted source subjects\")\n    need(original[\"actual_functions\"] == census(old_source, 3397)\n         and current[\"actual_functions\"] == census(new_source, 3398),\n         \"every old and current complete actual function body identity\")\n    need(original[\"canonical_functions\"] == current[\"canonical_functions\"] == census(canonical, 800),\n         \"all800 original canonical body identities unchanged\")\n    before, after = original[\"actual_functions\"], current[\"actual_functions\"]\n    changed = sorted(n for n in before if before[n] != after.get(n))\n    added = sorted(set(after) - set(before))\n    need(changed == [\"binary\", \"f64binaryad_backward\", \"f64binaryad_node_valid\", \"f64binaryad_saved_check\"]\n         and added == [\"f64subad_negate_seed\"] and set(before) <= set(after)\n         and sum(before[n] == after[n] for n in before) == 3393,\n         \"all and only four changed bodies plus one added helper\")\n    need(set(journal[\"changes\"]) == set(changed + added), \"every complete census edit recorded once\")\n    recovered = json.loads(current_raw)\n    for name, edit in journal[\"changes\"].items():\n        need(recovered[\"actual_functions\"][name] == edit[\"after\"]\n             and before.get(name) == edit[\"before\"], \"entire exact current census row\")\n        if edit[\"before\"] is None:\n            del recovered[\"actual_functions\"][name]\n        else:\n            recovered[\"actual_functions\"][name] = edit[\"before\"]\n    need(encoded(recovered) == original_raw, \"all original manifest bytes recovered\")\n    forward = json.loads(original_raw)\n    for name, edit in journal[\"changes\"].items():\n        need(forward[\"actual_functions\"].get(name) == edit[\"before\"], \"entire exact predecessor census row\")\n        forward[\"actual_functions\"][name] = edit[\"after\"]\n    need(encoded(forward) == current_raw, \"all current manifest bytes reconstructed\")\n    return original_archive, dict(original_archive=pin(original_archive), current_archive=pin(current_archive),\n        original_raw=pin(original_raw), current_raw=pin(current_raw), complete_row_edits=journal[\"changes\"],\n        original_actual_functions=3397, current_actual_functions=3398, unchanged_actual_functions=3393,\n        changed_actual_functions=changed, added_actual_functions=added, unchanged_canonical_functions=800,\n        both_full_archives_frozen_as_explicit_inverse_inputs=True, complete_raw_inverse_exact=True,\n        complete_raw_forward_roundtrip_exact=True, source_function_bytes_changed_by_this_step=False)\n\n\ndef prove(here, live, historical, bind):",
+      "count": 1
+    },
+    {
+      "before": "    metadata = {\"resource_audit_domain.py\": 1, \"resource_r4_lookup_domain.py\": 2,\n                \"resource_record_domain.py\": 2, \"command_route_domain.py\": 9}",
+      "after": "    metadata = {\"resource_audit_domain.py\": 4, \"resource_r4_lookup_domain.py\": 2,\n                \"resource_record_domain.py\": 2, \"command_route_domain.py\": 10}",
+      "count": 1
+    },
+    {
+      "before": "    expected = set(metadata) | set(chains)\n    need(len(expected) == 7 and set(restored) == expected, \"all and only seven changed complete helpers\")",
+      "after": "    old_archive, archive_proof = archive_census(here, live, historical, bind)\n    restored[\"resource-audit-pins.json.gz\"] = old_archive\n    rows[\"resource-audit-pins.json.gz\"] = [archive_proof]\n    expected = set(metadata) | set(chains) | {\"resource-audit-pins.json.gz\"}\n    need(len(expected) == 8 and set(restored) == expected, \"all and only eight changed complete inputs\")",
+      "count": 1
+    },
+    {
+      "before": "    original = bind(here / \"basis-a38-run.py\")",
+      "after": "    self_inverse = inverse_pair(bind(here / \"source_join_derivations.py\"),\n                                bind(here / \"basis-v1-source-join-derivations.py\"),\n                                json.loads(bind(here / \"source-join-derivations-v2-inverse.json\")))\n    original = bind(here / \"basis-a38-run.py\")",
+      "count": 1
+    },
+    {
+      "before": "                complete_controller_inverse=controller_inverse,",
+      "after": "                complete_controller_inverse=controller_inverse,\n                whole_census_admission_helper_inverse=self_inverse,",
+      "count": 1
+    }
+  ],
+  "whole_inverse_exact": true,
+  "whole_forward_roundtrip_exact": true,
+  "all_original37_semantic_predicates_retained": true
+}
