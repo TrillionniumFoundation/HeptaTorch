@@ -1,0 +1,77 @@
+{
+  "name": "Preserve the complete finished current3424 ELF relay log in verified immutable blobs",
+  "on": {
+    "push": {
+      "branches": [
+        "main",
+        "hia/continuation-20261215"
+      ],
+      "paths": [
+        "tools/current3424_relay_log_custody_v1/**",
+        ".github/workflows/hia-current3424-relay-log-custody.yml"
+      ]
+    },
+    "workflow_dispatch": {}
+  },
+  "permissions": {
+    "actions": "read",
+    "contents": "write"
+  },
+  "jobs": {
+    "relay": {
+      "runs-on": "ubuntu-24.04",
+      "timeout-minutes": 30,
+      "steps": [
+        {
+          "name": "Checkout only the fixed completed-job log custody sources",
+          "uses": "actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803",
+          "with": {
+            "persist-credentials": false,
+            "sparse-checkout": "tools/current3424_relay_log_custody_v1\n.github/workflows/hia-current3424-relay-log-custody.yml",
+            "sparse-checkout-cone-mode": false
+          }
+        },
+        {
+          "name": "Verify all complete pinned capture sources without replay",
+          "run": "set -euo pipefail\npython3.12 -I -S -B - <<'PY'\nimport hashlib,json,os,stat,sys\nfrom pathlib import Path\nassert __debug__ and sys.flags.isolated and sys.flags.no_site and sys.flags.dont_write_bytecode and not sys.flags.optimize and sys.version_info[:2]==(3,12)\npins = {\"tools/current3424_relay_log_custody_v1/capture.py\":{\"bytes\":16756,\"sha256\":\"84e7fca6d150f40b81ee410ee99f3241a097d26efc8de252e20b5df3372e81c9\"},\"tools/current3424_relay_log_custody_v1/contract.json\":{\"bytes\":2885,\"sha256\":\"3cd74dacd4f21d9d34ccaff56c1fef853c939540f404e14b52cbc048a39df271\"},\"tools/current3424_relay_log_custody_v1/original-run.json\":{\"bytes\":13778,\"sha256\":\"0b12c8977495df549e3568ee9eb030f3640daf685f88930af4e13bfe9e398302\"},\"tools/current3424_relay_log_custody_v1/original-jobs.json\":{\"bytes\":2841,\"sha256\":\"cee72c2903e7619341ec0dfaa6286644383904fefb2f52baf47d0fa44bbcc4ad\"},\"tools/current3424_relay_log_custody_v1/original-artifacts.json\":{\"bytes\":806,\"sha256\":\"5ff4cf812f0195226c0e9558a528d37b5b41b0bcd5289d13adbc071f8c4494c4\"},\"tools/current3424_relay_log_custody_v1/source-lock.json\":{\"bytes\":778,\"sha256\":\"fe52982595f1ecaa33dab2e3a0cb68121f05e3cc7335d06c84150814bc6bb6da\"}}\nroot=Path.cwd().resolve()\nfields=('st_dev','st_ino','st_mode','st_size','st_mtime_ns','st_ctime_ns','st_nlink')\nfor name,pin in pins.items():\n    path=root/name\n    before=path.lstat()\n    assert stat.S_ISREG(before.st_mode) and path.resolve(strict=True)==path\n    with path.open('rb') as stream:\n        assert all(getattr(os.fstat(stream.fileno()),k)==getattr(before,k) for k in fields)\n        raw=stream.read()\n        after=os.fstat(stream.fileno())\n    assert all(getattr(before,k)==getattr(after,k)==getattr(path.lstat(),k) for k in fields)\n    assert len(raw)==before.st_size==pin['bytes'] and hashlib.sha256(raw).hexdigest()==pin['sha256']\n    if name.endswith('.py'): compile(raw,str(path),'exec',dont_inherit=True,optimize=0)\nassert {x.name for x in (root/'tools/current3424_relay_log_custody_v1').iterdir()}=={Path(x).name for x in pins}\nprint(json.dumps({'status':'PASS_COMPLETE_FIXED_RECEIVING_LOG_TRANSFER_SOURCES','complete_files':len(pins),'archived_code_executed':False}),flush=True)\nPY\n"
+        },
+        {
+          "name": "Download only the original completed job log and freeze all complete UTF8 parts",
+          "env": {
+            "GH_TOKEN": "${{ github.token }}",
+            "CAPTURE_ROOT": "${{ runner.temp }}/current3424-receiving-log-custody"
+          },
+          "run": "set -euo pipefail\npython3.12 -I -S -B tools/current3424_relay_log_custody_v1/capture.py --source-lock-sha256 fe52982595f1ecaa33dab2e3a0cb68121f05e3cc7335d06c84150814bc6bb6da --output \"$CAPTURE_ROOT\"\n"
+        },
+        {
+          "name": "Preserve complete log bytes source custody and any transfer failure",
+          "id": "evidence",
+          "if": "always()",
+          "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "with": {
+            "name": "current3424-receiving-log-custody-${{ github.run_id }}-${{ github.run_attempt }}",
+            "path": "${{ runner.temp }}/current3424-receiving-log-custody/",
+            "include-hidden-files": true,
+            "if-no-files-found": "error",
+            "retention-days": 30,
+            "compression-level": 6
+          }
+        },
+        {
+          "name": "Record finalized log-custody artifact identity",
+          "if": "always()",
+          "env": {
+            "CAPTURE_ARTIFACT_ID": "${{ steps.evidence.outputs.artifact-id }}",
+            "CAPTURE_ARTIFACT_DIGEST": "${{ steps.evidence.outputs.artifact-digest }}",
+            "CAPTURE_ARTIFACT_URL": "${{ steps.evidence.outputs.artifact-url }}"
+          },
+          "run": "python3.12 -I -S -B - <<'PY'\nimport json,os,re\nv={k:os.environ[k] for k in ('CAPTURE_ARTIFACT_ID','CAPTURE_ARTIFACT_DIGEST','CAPTURE_ARTIFACT_URL')}\nassert re.fullmatch(r'[1-9][0-9]*',v['CAPTURE_ARTIFACT_ID']) and re.fullmatch(r'[0-9a-f]{64}',v['CAPTURE_ARTIFACT_DIGEST'])\nprint(json.dumps(dict(status='COMPLETE_ORIGINAL_RECEIVING_LOG_CUSTODY_ARTIFACT',**v),sort_keys=True),flush=True)\nPY\n"
+        }
+      ]
+    }
+  },
+  "concurrency": {
+    "group": "hia-current3424-relay-log-custody-${{ github.ref }}",
+    "cancel-in-progress": false
+  }
+}
