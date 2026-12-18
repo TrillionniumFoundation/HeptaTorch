@@ -1,0 +1,93 @@
+{
+  "name": "Read the fixed failed pure diagnostic values without replay",
+  "on": {
+    "push": {
+      "branches": [
+        "main",
+        "hia/continuation-20261215"
+      ],
+      "paths": [
+        ".github/workflows/hia-scoped-complete2487-binary-pure-values.yml",
+        "tools/scoped_complete2487_binary_pure_values_v1/**",
+        "tools/explicit2492_short32_failure_recovery_v1/recover.py"
+      ]
+    },
+    "workflow_dispatch": {}
+  },
+  "permissions": {
+    "contents": "read",
+    "actions": "read"
+  },
+  "jobs": {
+    "recover": {
+      "runs-on": "ubuntu-24.04",
+      "timeout-minutes": 30,
+      "steps": [
+        {
+          "name": "Check out all complete fixed value receiver sources",
+          "uses": "actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803",
+          "with": {
+            "persist-credentials": false,
+            "sparse-checkout": "tools/scoped_complete2487_binary_pure_values_v1\n.github/workflows/hia-scoped-complete2487-binary-pure-values.yml\ntools/explicit2492_short32_failure_recovery_v1/recover.py",
+            "sparse-checkout-cone-mode": false
+          }
+        },
+        {
+          "name": "Pin all complete sources and execute structural receiver controls",
+          "run": "set -euo pipefail\npython3.12 -I -S -B - <<'PY'\nimport hashlib,json,os,stat\nfrom pathlib import Path\npins = {\n  \"tools/explicit2492_short32_failure_recovery_v1/recover.py\": {\n    \"bytes\": 51045,\n    \"sha256\": \"b09997b4bba469271263d1ab217cccfb92dfca400046c16da80d1196beafa507\"\n  },\n  \"tools/scoped_complete2487_binary_pure_values_v1/receive.py\": {\n    \"bytes\": 37225,\n    \"sha256\": \"8aa9b145e77f22bb600886982cdedb6c8023765df0b181a3bc4b49c60404e8c2\"\n  },\n  \"tools/scoped_complete2487_binary_pure_values_v1/source-contract.json\": {\n    \"bytes\": 40409,\n    \"sha256\": \"39cced10d87f7c8b7e9cd4691501e621830a86579773e75d741545c661b2abce\"\n  },\n  \"tools/scoped_complete2487_binary_pure_values_v1/actual-diagnostic-failure.json\": {\n    \"bytes\": 200477,\n    \"sha256\": \"0200a152d1cfb7b153a05575339d94e371a3d4bf5c7e8d8ced18eade3b3a77e4\"\n  },\n  \"tools/scoped_complete2487_binary_pure_values_v1/README.md\": {\n    \"bytes\": 6324,\n    \"sha256\": \"01b67ac7a19ef781b354a709ba1f82d981c67ca7fbb287c6d9cb35c78790c01b\"\n  },\n  \"tools/scoped_complete2487_binary_pure_values_v1/source-edits.json\": {\n    \"bytes\": 57535,\n    \"sha256\": \"522da100c17ceb4baf5cdfcd5726135511af371103748901c32036a4b408156f\"\n  }\n}\nroot=Path.cwd().resolve(strict=True)\nactual={}\nfields=(\"st_dev\",\"st_ino\",\"st_mode\",\"st_size\",\"st_mtime_ns\",\"st_ctime_ns\",\"st_nlink\")\nfor relative,expected in sorted(pins.items()):\n    path=root/relative\n    assert path.resolve(strict=True)==path\n    before=path.lstat()\n    physical={key:getattr(before,key) for key in fields}\n    assert stat.S_ISREG(before.st_mode) and before.st_nlink==1\n    with path.open(\"rb\") as stream:\n        assert all(getattr(os.fstat(stream.fileno()),key)==value for key,value in physical.items())\n        raw=stream.read()\n        assert all(getattr(os.fstat(stream.fileno()),key)==value for key,value in physical.items())\n    assert physical=={key:getattr(path.lstat(),key) for key in fields}\n    got=dict(bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest())\n    assert got==expected,relative\n    if relative.endswith(\".py\"):\n        compile(raw,str(path),\"exec\",dont_inherit=True,optimize=0)\n    actual[relative]=dict(identity=got,physical={key:str(value) for key,value in physical.items()})\nprint(json.dumps(dict(status=\"PASS_COMPLETE_FIXED_PURE_VALUES_RECEIVER_SOURCE_PINS\",\n    complete_fixed_inputs=actual,Python_source_compilation_only=True,\n    original_source_gate_reexecuted=False,original_join_reexecuted=False,\n    original_production_guard_changed=False,original_failure_reclassified=False,\n    public_qualification=\"HOLD\"),sort_keys=True),flush=True)\nPY\npython3.12 -I -S -B tools/scoped_complete2487_binary_pure_values_v1/receive.py --check-only --output \"$RUNNER_TEMP/guarded2487-pure-values/source\"\n"
+        },
+        {
+          "name": "Read every fixed diagnostic ZIP member and export all original saved values",
+          "id": "receipt",
+          "env": {
+            "GITHUB_TOKEN": "${{ github.token }}"
+          },
+          "run": "set -euo pipefail\npython3.12 -I -S -B tools/scoped_complete2487_binary_pure_values_v1/receive.py --output \"$RUNNER_TEMP/guarded2487-pure-values/received\"\n"
+        },
+        {
+          "name": "Upload all complete retained original values and source evidence",
+          "id": "evidence",
+          "if": "always()",
+          "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "with": {
+            "name": "guarded2487-pure-values-${{ github.run_id }}-${{ github.run_attempt }}",
+            "path": "${{ runner.temp }}/guarded2487-pure-values",
+            "include-hidden-files": true,
+            "if-no-files-found": "error",
+            "retention-days": 30,
+            "compression-level": 6
+          }
+        },
+        {
+          "name": "Retry the entire retained value evidence upload once",
+          "id": "retry",
+          "if": "always() && steps.evidence.outcome == 'failure'",
+          "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "with": {
+            "name": "guarded2487-pure-values-${{ github.run_id }}-${{ github.run_attempt }}-retry",
+            "path": "${{ runner.temp }}/guarded2487-pure-values",
+            "include-hidden-files": true,
+            "if-no-files-found": "error",
+            "retention-days": 30,
+            "compression-level": 6
+          }
+        },
+        {
+          "name": "Require the complete finalized value evidence artifact identity",
+          "if": "always()",
+          "env": {
+            "GITHUB_TOKEN": "${{ github.token }}",
+            "FIRST_OUTCOME": "${{ steps.evidence.outcome }}",
+            "FIRST_ID": "${{ steps.evidence.outputs.artifact-id }}",
+            "FIRST_DIGEST": "${{ steps.evidence.outputs.artifact-digest }}",
+            "RETRY_OUTCOME": "${{ steps.retry.outcome }}",
+            "RETRY_ID": "${{ steps.retry.outputs.artifact-id }}",
+            "RETRY_DIGEST": "${{ steps.retry.outputs.artifact-digest }}",
+            "RECEIPT_OUTCOME": "${{ steps.receipt.outcome }}"
+          },
+          "run": "set -euo pipefail\npython3.12 -I -S -B - <<'PY'\nimport hashlib,importlib.util,json,os,re\nfrom pathlib import Path\nhelper_path=Path(\"tools/explicit2492_short32_failure_recovery_v1/recover.py\")\nraw=helper_path.read_bytes()\nassert dict(bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest())=={\"bytes\":51045,\"sha256\":\"b09997b4bba469271263d1ab217cccfb92dfca400046c16da80d1196beafa507\"}\ncontract_path=Path(\"tools/scoped_complete2487_binary_pure_values_v1/source-contract.json\")\ncontract_raw=contract_path.read_bytes()\nassert dict(bytes=len(contract_raw),sha256=hashlib.sha256(contract_raw).hexdigest())=={\"bytes\":40409,\"sha256\":\"39cced10d87f7c8b7e9cd4691501e621830a86579773e75d741545c661b2abce\"}\nspec=importlib.util.spec_from_file_location(\"fixed_pure_values_artifact_finalizer\",helper_path)\nhelper=importlib.util.module_from_spec(spec)\nexec(compile(raw,str(helper_path),\"exec\",dont_inherit=True,optimize=0),helper.__dict__)\ncontract=helper.parse_json(contract_raw)\nchosen=\"FIRST\" if os.environ[\"FIRST_OUTCOME\"]==\"success\" else \"RETRY\"\nassert os.environ[chosen+\"_OUTCOME\"]==\"success\",\"no finalized complete diagnostic artifact\"\ntext=os.environ[chosen+\"_ID\"];digest=os.environ[chosen+\"_DIGEST\"]\nassert re.fullmatch(r\"[1-9][0-9]*\",text) and re.fullmatch(r\"[0-9a-f]{64}\",digest)\noutput=Path(os.environ[\"RUNNER_TEMP\"])/\"guarded2487-pure-values-finalization\"\noutput.mkdir(parents=True,exist_ok=False)\ntoken=os.environ.pop(\"GITHUB_TOKEN\")\ntry:\n    artifact=helper.api_json(contract,\"/actions/artifacts/\"+text,token,output/\"official-artifact.json\")\nfinally:\n    del token\nname=\"guarded2487-pure-values-\"+os.environ[\"GITHUB_RUN_ID\"]+\"-\"+os.environ[\"GITHUB_RUN_ATTEMPT\"]\nif chosen==\"RETRY\":\n    name+=\"-retry\"\nassert type(artifact[\"id\"]) is type(artifact[\"size_in_bytes\"]) is int\nassert artifact[\"id\"]==int(text) and artifact[\"digest\"]==\"sha256:\"+digest and artifact[\"name\"]==name\nassert artifact[\"expired\"] is False and artifact[\"workflow_run\"][\"id\"]==int(os.environ[\"GITHUB_RUN_ID\"])\nassert artifact[\"workflow_run\"][\"head_sha\"]==os.environ[\"GITHUB_SHA\"]\nassert 0<artifact[\"size_in_bytes\"]<=2<<30\nprint(json.dumps(dict(status=\"COMPLETE_FIXED_PURE_VALUES_UPLOAD_FINALIZED\",\n    artifact_id=int(text),artifact_name=name,bytes=artifact[\"size_in_bytes\"],sha256=digest,\n    read_only_receive_step_outcome=os.environ[\"RECEIPT_OUTCOME\"],original_failure_remains=\"failure\",\n    original_diagnostic_failure_remains=\"failure\", original_production_guard_changed=False,\n    native_qualification_claimed=False),sort_keys=True),flush=True)\nPY\n"
+        }
+      ]
+    }
+  }
+}
