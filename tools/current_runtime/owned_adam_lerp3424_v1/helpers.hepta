@@ -1,0 +1,128 @@
+hia-asm.v1 hepta.hia.program.v8 owned_adam_lerp_layout_overlay
+fn owned_adam_lerp_coordinate(w:mutbuf,d:u64,index:u64,axis:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(w:mutbuf,d:u64,index:u64,axis:u64)
+  rank:u64 = call(w,d) {"function":"getw"}
+  one:u64 = const() {"value":1}
+  stop:u64 = int.add.wrap(axis,one)
+  jump scan(w,d,index,rank,stop,axis)
+block scan(sw:mutbuf,sd:u64,si:u64,sr:u64,ss:u64,sa:u64)
+  more:bool = compare.gt(sr,ss)
+  branch more divide(sw,sd,si,sr,ss,sa) coordinate(sw,sd,si,sa)
+block divide(dw:mutbuf,dd:u64,di:u64,dr:u64,ds:u64,da:u64)
+  d_one:u64 = const() {"value":1}
+  next:u64 = int.sub.wrap(dr,d_one)
+  d_eight:u64 = const() {"value":8}
+  offset:u64 = int.mul.wrap(next,d_eight)
+  d_96:u64 = const() {"value":96}
+  shapes:u64 = int.add.wrap(dd,d_96)
+  dimaddr:u64 = int.add.wrap(shapes,offset)
+  dim:u64 = call(dw,dimaddr) {"function":"getw"}
+  quotient:u64 = int.div.checked(di,dim)
+  jump scan(dw,dd,quotient,next,ds,da)
+block coordinate(cw:mutbuf,cd:u64,ci:u64,ca:u64)
+  c_eight:u64 = const() {"value":8}
+  c_offset:u64 = int.mul.wrap(ca,c_eight)
+  c_96:u64 = const() {"value":96}
+  c_shapes:u64 = int.add.wrap(cd,c_96)
+  c_dimaddr:u64 = int.add.wrap(c_shapes,c_offset)
+  c_dim:u64 = call(cw,c_dimaddr) {"function":"getw"}
+  result:u64 = int.rem.checked(ci,c_dim)
+  ret(result)
+end
+fn owned_adam_lerp_vector_lane(w:mutbuf,parameter:u64,average:u64,index:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(w:mutbuf,parameter:u64,average:u64,index:u64)
+  gradient:u64 = call(w,parameter) {"function":"gradient_binding"}
+  zero:u64 = const() {"value":0}
+  absent:bool = compare.eq(gradient,zero)
+  branch absent scalar() setup(w,average,gradient,index)
+block scalar()
+  no:u64 = const() {"value":0}
+  ret(no)
+block setup(uw:mutbuf,ua:u64,ug:u64,ui:u64)
+  average_desc:u64 = call(uw,ua) {"function":"dptr"}
+  gradient_desc:u64 = call(uw,ug) {"function":"dptr"}
+  rank:u64 = call(uw,average_desc) {"function":"getw"}
+  span:u64 = const() {"value":1}
+  position:u64 = const() {"value":0}
+  mode:u64 = const() {"value":2}
+  axis:u64 = const() {"value":0}
+  jump search(uw,average_desc,gradient_desc,rank,ui,span,position,mode,axis)
+block search(sw:mutbuf,sd:u64,sg:u64,sr:u64,si:u64,ss:u64,sp:u64,sm:u64,sa:u64)
+  more:bool = compare.lt(sa,sr)
+  branch more inspect(sw,sd,sg,sr,si,ss,sp,sm,sa) decide(ss,sp)
+block inspect(iw:mutbuf,id:u64,ig:u64,ir:u64,ii:u64,is:u64,ip:u64,im:u64,ia:u64)
+  eight:u64 = const() {"value":8}
+  offset:u64 = int.mul.wrap(ia,eight)
+  shape_base:u64 = const() {"value":96}
+  shapes:u64 = int.add.wrap(id,shape_base)
+  dimaddr:u64 = int.add.wrap(shapes,offset)
+  dim:u64 = call(iw,dimaddr) {"function":"getw"}
+  one:u64 = const() {"value":1}
+  meaningful:bool = compare.gt(dim,one)
+  branch meaningful strides(iw,id,ig,ir,ii,is,ip,im,ia,offset,dim) advance(iw,id,ig,ir,ii,is,ip,im,ia)
+block strides(tw:mutbuf,td:u64,tg:u64,tr:u64,ti:u64,ts:u64,tp:u64,tm:u64,ta:u64,to:u64,tn:u64)
+  stride_base:u64 = const() {"value":128}
+  asbase:u64 = int.add.wrap(td,stride_base)
+  asaddr:u64 = int.add.wrap(asbase,to)
+  astride:u64 = call(tw,asaddr) {"function":"getw"}
+  gsbase:u64 = int.add.wrap(tg,stride_base)
+  gsaddr:u64 = int.add.wrap(gsbase,to)
+  gstride:u64 = call(tw,gsaddr) {"function":"getw"}
+  zero2:u64 = const() {"value":0}
+  two:u64 = const() {"value":2}
+  unknown:bool = compare.eq(tm,two)
+  known:bool = compare.ne(tm,two)
+  packed:bool = compare.eq(gstride,ts)
+  broadcast:bool = compare.eq(gstride,zero2)
+  first_ok:bool = bool.or(packed,broadcast)
+  expected_grad_stride:u64 = int.mul.wrap(ts,tm)
+  later_ok:bool = compare.eq(gstride,expected_grad_stride)
+  first_match:bool = bool.and(unknown,first_ok)
+  later_match:bool = bool.and(known,later_ok)
+  gradient_match:bool = bool.or(first_match,later_match)
+  average_match:bool = compare.eq(astride,ts)
+  match:bool = bool.and(average_match,gradient_match)
+  next_mode:u64 = select(unknown,gstride,tm)
+  branch match coalesce(tw,td,tg,tr,ti,ts,tp,next_mode,ta,tn) advance(tw,td,tg,tr,ti,ts,tp,tm,ta)
+block coalesce(cw:mutbuf,cd:u64,cg:u64,cr:u64,ci:u64,cs:u64,cp:u64,cm:u64,ca:u64,cn:u64)
+  coordinate:u64 = call(cw,cd,ci,ca) {"function":"owned_adam_lerp_coordinate"}
+  displacement:u64 = int.mul.wrap(coordinate,cs)
+  next_position:u64 = int.add.wrap(cp,displacement)
+  next_span:u64 = int.mul.wrap(cs,cn)
+  first_axis:u64 = const() {"value":0}
+  jump search(cw,cd,cg,cr,ci,next_span,next_position,cm,first_axis)
+block advance(aw:mutbuf,ad:u64,ag:u64,ar:u64,ai:u64,aspan:u64,ap:u64,am:u64,aa:u64)
+  increment:u64 = const() {"value":1}
+  next_axis:u64 = int.add.wrap(aa,increment)
+  jump search(aw,ad,ag,ar,ai,aspan,ap,am,next_axis)
+block decide(ds:u64,dp:u64)
+  width:u64 = const() {"value":16}
+  blocks:u64 = int.div.checked(ds,width)
+  prefix:u64 = int.mul.wrap(blocks,width)
+  vector:bool = compare.lt(dp,prefix)
+  yes:u64 = const() {"value":1}
+  no2:u64 = const() {"value":0}
+  answer:u64 = select(vector,yes,no2)
+  ret(answer)
+end
+fn owned_adam_lerpf_layout(w:mutbuf,parameter:u64,average:u64,index:u64,start_value:u64,end_value:u64,weight:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(w:mutbuf,parameter:u64,average:u64,index:u64,start_value:u64,end_value:u64,weight:u64)
+  original:u64 = call(start_value,end_value,weight) {"function":"lerpf"}
+  one:u64 = const() {"value":1065353216}
+  unit_weight:bool = compare.eq(weight,one)
+  branch unit_weight layout(w,parameter,average,index,start_value,end_value,weight,original) unchanged(original)
+block unchanged(value:u64)
+  ret(value)
+block layout(lw:mutbuf,lp:u64,la:u64,li:u64,ls:u64,le:u64,lf:u64,old:u64)
+  lane:u64 = call(lw,lp,la,li) {"function":"owned_adam_lerp_vector_lane"}
+  zero:u64 = const() {"value":0}
+  vector:bool = compare.ne(lane,zero)
+  branch vector unchanged(old) scalar(ls,le,lf)
+block scalar(ss:u64,se:u64,sf:u64)
+  scalar_one:u64 = const() {"value":1065353216}
+  complement:u64 = call(scalar_one,sf) {"function":"subf"}
+  coefficient:u64 = call(complement) {"function":"negf"}
+  difference:u64 = call(se,ss) {"function":"subf"}
+  scalar_result:u64 = call(coefficient,difference,se) {"function":"fmaf"}
+  ret(scalar_result)
+end
