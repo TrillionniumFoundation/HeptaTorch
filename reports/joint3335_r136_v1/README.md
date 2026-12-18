@@ -1,0 +1,11 @@
+# Private gradient Version and ScalarType join, 3335
+
+The complete 3334 private-gradient component is joined to the current 3324 source with its unchanged diagnostic helper and Owner implementation. Four private functions change and eleven private helpers are added. All 3320 other current function bodies, the public dispatcher, ordinary backward 57, Saved checks, mathematical kernels and the ScalarType diagnostic helper remain byte-identical. Both complete predecessor inverses, all 3335 SSA bodies and the complete call graph pass.
+
+Actual source: 10,930,800 bytes, SHA256 07a3ea8703cc5a7ae5b4f79a60678495544ff35cd607396d33a8f2fc12f4ebad. Actual native: 12,349,440 bytes, SHA256 f54485d093ba3cf23b19719e3d4999ba1df3fd02244729ba8af0e8e5afbe016d. Both fresh builds compiled all 29 units and linked once. Every one of the 94 products and modes matches. The original compiler, Image16 linker, dense partition, repaired diagnostic Owner and all source/stack/process limits remain fixed.
+
+Durable job 1a286c1ccda-774e-3d40 succeeded with authoritative exit 0, complete durable untruncated stdout 2042 bytes and empty stderr. The complete launch request was POSTed and fully GET-compared as Git blob 145538825672c455633279e173acc8c8f03a9225 before launch. Both actual child native build records and full parent process terminal are included.
+
+The prior 3333 joined candidate also compiled but inherited the 3332 component's unary status-7 regression. Its complete source package, source/pair report, exact request and authoritative terminal are preserved under failed-candidate3333. The component's unchanged full test failure captures remain in reports/rankn_f64_partial_version_v1. The repaired private allocator checks complete private gradient layout and liveness while preserving the original public allocation gate.
+
+This commit records source and native build completion only. The original shared20, held8, retained16, ScalarType4608 plus controls and complete canonical successor observers must execute on this final native image before their respective numerical qualifications can be recorded. No assertions or reference values are changed, no cohort qualification transfers automatically, and no complete PyTorch or canonical-runtime promotion is claimed.
