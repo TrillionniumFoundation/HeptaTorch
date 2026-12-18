@@ -1,0 +1,66 @@
+{
+  "concurrency": {
+    "cancel-in-progress": false,
+    "group": "joint50187419430-original-artifact-diagnostic-v1"
+  },
+  "jobs": {
+    "read_original": {
+      "runs-on": "ubuntu-24.04",
+      "steps": [
+        {
+          "name": "Checkout only the diagnostic reader",
+          "uses": "actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+          "with": {
+            "fetch-depth": 1,
+            "path": "diagnostic-driver",
+            "persist-credentials": false,
+            "sparse-checkout": "tools/ci/joint50187419430_diagnostic_v1/run.py",
+            "sparse-checkout-cone-mode": false
+          }
+        },
+        {
+          "env": {
+            "DIAGNOSTIC_OUTPUT": "${{ runner.temp }}/joint50187419430-original-artifact-diagnostic-v1",
+            "GH_TOKEN": "${{ github.token }}"
+          },
+          "name": "Download and fully read the fixed existing artifact",
+          "run": "python3 -I -S -B diagnostic-driver/tools/ci/joint50187419430_diagnostic_v1/run.py"
+        },
+        {
+          "env": {
+            "DIAGNOSTIC_OUTPUT": "${{ runner.temp }}/joint50187419430-original-artifact-diagnostic-v1"
+          },
+          "if": "always()",
+          "name": "Preserve complete selected originals and diagnostic receipts",
+          "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "with": {
+            "compression-level": 9,
+            "if-no-files-found": "error",
+            "include-hidden-files": true,
+            "name": "joint50187419430-original-failure-diagnostic-${{ github.run_id }}-${{ github.run_attempt }}",
+            "overwrite": false,
+            "path": "${{ env.DIAGNOSTIC_OUTPUT }}/Selected_Joint50187419430_Failure_Originals.zip\n${{ env.DIAGNOSTIC_OUTPUT }}/report.json\n${{ env.DIAGNOSTIC_OUTPUT }}/download.request.json\n${{ env.DIAGNOSTIC_OUTPUT }}/download.receipt.json\n${{ env.DIAGNOSTIC_OUTPUT }}/download.stderr\n${{ env.DIAGNOSTIC_OUTPUT }}/zip-members-full-readback.json\n${{ env.DIAGNOSTIC_OUTPUT }}/original-controller-manifest.jsonl\n${{ env.DIAGNOSTIC_OUTPUT }}/selected-files-manifest.json\ndiagnostic-driver/tools/ci/joint50187419430_diagnostic_v1/run.py",
+            "retention-days": 30
+          }
+        }
+      ],
+      "timeout-minutes": 30
+    }
+  },
+  "name": "Read complete original joint50187419430 failure artifact",
+  "on": {
+    "push": {
+      "branches": [
+        "evidence/joint50187419430-artifact-diagnostic-v1"
+      ],
+      "paths": [
+        "tools/ci/joint50187419430_diagnostic_v1/run.py",
+        ".github/workflows/hia-joint50187419430-artifact-diagnostic.yml"
+      ]
+    }
+  },
+  "permissions": {
+    "actions": "read",
+    "contents": "read"
+  }
+}
