@@ -1287,3 +1287,11 @@ rmsprop-math-source: unified3471-training-source
 	python3 -I -S -B tools/current_runtime/rmsprop_math_f32_v1/compose.py \
 	  --parent "$(UNIFIED3471_TRAINING_SOURCE_OUTPUT)/aggregate.hepta" \
 	  --output "$(RMSPROP_MATH_SOURCE_OUTPUT)"
+
+# Public owned RMSprop source on the complete RMSprop arithmetic parent.
+OWNED_RMSPROP3532_SOURCE_OUTPUT ?= build/owned-rmsprop3532-source
+.PHONY: owned-rmsprop3532-source
+owned-rmsprop3532-source: rmsprop-math-source
+	python3 -I -S -B tools/current_runtime/owned_rmsprop3532_v1/compose.py \
+	  --parent "$(RMSPROP_MATH_SOURCE_OUTPUT)/aggregate.hepta" \
+	  --output "$(OWNED_RMSPROP3532_SOURCE_OUTPUT)"

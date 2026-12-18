@@ -1,0 +1,9 @@
+# Complete I64 FE source and physical cold continuation
+
+The original 206-file preparation completed in attempt v4. Its complete FE reader then rejected the current I64 source against the original FMA-only full-source identity. This successor preserves that failure and all original helper files.
+
+The bridge reads and pins both complete physical images, reverses the one entire I64 argument body, and checks the complete ordered 3395-function census. All other 3394 functions and all 1006 bodies used by the original domain prover must match byte for byte. It traverses every actual call from all 99 original FE roots, including all aliases, abstract primitives, and original terminal boundaries. Missing callees and any path to the changed argument are rejected. The unmodified original FE proof then runs in full on the separately bound parent, with its exact contracts, 256-family domains, and 18 refusals. The result explicitly carries the parent proof and the new whole-image and transitive-equivalence evidence.
+
+The new preparer is a complete two-edit inverse of the memory-preserving preparer. It adds the four bridge inputs and two explicit FE dispatch changes. The original 206 inverses, 29-unit physical cold reader, wheel custody, validation tree, source gate budgets, and all numerical obligations remain. The standalone FE reader retains every original comparison and additionally requires the complete no-stop closure. Its previously stale FMA build identity is replaced with the actual complete I64 first-build identity already fixed in the original policy.
+
+The source checker performs full-file forward/inverse comparisons and four explicit call-graph rejection controls. These source checks do not execute or qualify the original 33 or 35 numerical gates. Actual FE/cold acceptance and the later original numerical suites must be recorded independently.

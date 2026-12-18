@@ -134,3 +134,11 @@ The corrected3471 candidate has now completed the actual H source stage and reso
 The fixed CPU F32 source-model comparison covers 26 cases, 124 snapshots and 1931 F32/F64 words with exact agreement, including the signed-zero checks and 41 absent-gradient skips. Alpha and its complement use independent F64-to-F32 conversions, and centered, momentum, weight decay and maximize follow the fixed PyTorch operation order. The complete source, interface and retained reference evidence are in `tools/current_runtime/rmsprop_math_f32_v1` and `reports/rmsprop_math_f32_v1`.
 
 This target produces checked HIA source. The native mathematical fixture, full composed runtime build and public optimizer integration have separate acceptance gates. The existing runtime default and full-PyTorch coverage ledger are unchanged.
+
+## Owned CPU F32 RMSprop source
+
+`make owned-rmsprop3532-source` composes public optimizer kind 4 on `rmsprop-math-source`. The resulting full runtime contains 3532 functions and has SHA256 `1b6aac54a8684a847a8f016b2459632114e269b09335e8edb0738f6243d07420` (11,464,199 bytes). Set `OWNED_RMSPROP3532_SOURCE_OUTPUT` to a fresh output directory; quoted paths containing spaces are supported.
+
+The existing public commands 71–79 provide create, step, zero gradients, parameter groups, lazy state queries, adding groups, and normal release. The option record keeps binary64 scalar options; the state inventory exposes independent step, square average, centered average, and momentum slots. All 16 mathematical functions and 3485 other parent functions remain unchanged; the two old dispatch bodies are preserved as exact aliases. See `tools/current_runtime/owned_rmsprop3532_v1/README.md` for the wire format and current CPU F32 profile.
+
+This source target verifies composition and the whole-parent inverse. Public numerical acceptance binds a separate complete 3532-function build; the earlier 89-function RMSprop math fixture does not confer that acceptance.
