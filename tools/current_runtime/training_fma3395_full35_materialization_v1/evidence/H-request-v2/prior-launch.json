@@ -1,0 +1,40 @@
+{
+  "audit_recorded": true,
+  "job": {
+    "args": [
+      "-I",
+      "-S",
+      "-B",
+      "-c",
+      "import hashlib,json,os,pathlib,subprocess,sys,urllib.request\np=json.load(sys.stdin);root=pathlib.Path(p[\"source_root\"]);out=pathlib.Path(p[\"output\"])\nassert root.is_absolute() and root.resolve()==root and not root.exists()\nassert out.is_absolute() and out.resolve()==out and not out.exists()\nos.umask(0o022);root.mkdir()\npackage=root/\"repository\"/p[\"package\"];package.mkdir(parents=True)\nfor name,pin in sorted(p[\"files\"].items()):\n q=pathlib.PurePosixPath(name);assert str(q)==name and not q.is_absolute() and \"..\" not in q.parts\n url=\"https://raw.githubusercontent.com/\"+p[\"repository\"]+\"/\"+p[\"commit\"]+\"/\"+p[\"package\"]+\"/\"+name\n with urllib.request.urlopen(url,timeout=120) as response:\n  assert response.status==200\n  raw=response.read(pin[\"bytes\"]+1)\n assert len(raw)==pin[\"bytes\"] and hashlib.sha256(raw).hexdigest()==pin[\"sha256\"]\n assert hashlib.sha1(b\"blob \"+str(len(raw)).encode()+b\"\\0\"+raw).hexdigest()==pin[\"git_blob\"]\n dest=package/name;dest.parent.mkdir(parents=True,exist_ok=True)\n with dest.open(\"xb\") as stream:stream.write(raw);stream.flush();os.fsync(stream.fileno())\n dest.chmod(0o644);assert dest.read_bytes()==raw\n(root/\"fixed-bootstrap.json\").write_text(json.dumps(p,sort_keys=True,indent=2)+\"\\n\")\ncommand=[p[\"python\"],\"-I\",\"-S\",\"-B\",str(package/\"adapter.py\"),\"--source-check\",\"--output\",str(root/\"source-preflight\")]\nresult=subprocess.run(command,stdin=subprocess.DEVNULL,stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=300)\n(root/\"source-preflight.stdout\").write_bytes(result.stdout);(root/\"source-preflight.stderr\").write_bytes(result.stderr)\n(root/\"source-preflight.process.json\").write_text(json.dumps(dict(argv=command,returncode=result.returncode,stdout_bytes=len(result.stdout),stdout_sha256=hashlib.sha256(result.stdout).hexdigest(),stderr_bytes=len(result.stderr),stderr_sha256=hashlib.sha256(result.stderr).hexdigest()),sort_keys=True,indent=2)+\"\\n\")\nassert result.returncode==0 and result.stderr==b\"\", \"complete original source preflight\"\nsys.stdout.buffer.write(result.stdout);sys.stdout.flush()\nos.execv(p[\"python\"],[p[\"python\"],\"-I\",\"-S\",\"-B\",str(package/\"run.py\"),\"--output\",str(out)])\n"
+    ],
+    "created_unix_ms": 1797610185210,
+    "cwd": "/tmp",
+    "env_keys": [
+      "PYTHONDONTWRITEBYTECODE"
+    ],
+    "executable": "/usr/bin/python3",
+    "execution_mode": "operator",
+    "host": "desktop",
+    "id": "1a289eaa1fa-774e-5cd9",
+    "idempotency_key": "heptatorch-I64-full35-complete-materialization-v1-20261216",
+    "launch_error": "Remote launch outcome unavailable",
+    "launch_state": "launch_unknown",
+    "remote_job_dir": "/home/qian-qi/.local/state/hepta-runtime-mac-worker/jobs/1a289eaa1fa-774e-5cd9",
+    "request_digest": "9de60c8202d8261329ed0b7888f2c0f4cff85710005ed1f4d9d7862681687ebd",
+    "request_fingerprint": 11377795261131138579,
+    "ssh_target": "desktop-ts",
+    "system_jobctl": false,
+    "unit": "hepta-runtime-job-1a289eaa1fa-774e-5cd9"
+  },
+  "launch": {
+    "automatic_retry": false,
+    "job_id": "1a289eaa1fa-774e-5cd9",
+    "outcome": "unknown",
+    "reconcile_via": "process_status",
+    "state": "launch_unknown",
+    "status_authoritative": false
+  },
+  "local_record_pending": false,
+  "reused": false
+}

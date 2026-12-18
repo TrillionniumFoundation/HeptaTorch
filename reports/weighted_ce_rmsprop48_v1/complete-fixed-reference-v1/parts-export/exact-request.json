@@ -1,0 +1,16 @@
+{
+  "host": "desktop",
+  "executable": "/usr/bin/python3",
+  "args": [
+    "-I",
+    "-S",
+    "-B",
+    "-c",
+    "import base64,hashlib,json,os,stat,sys\nfrom pathlib import Path\nC=json.load(sys.stdin);src=Path(C[\"source\"]);out=Path(C[\"output\"])\ndef pin(b):return dict(bytes=len(b),sha256=hashlib.sha256(b).hexdigest())\nbefore=src.lstat();assert stat.S_ISREG(before.st_mode) and before.st_nlink==1\nraw=src.read_bytes();assert pin(raw)==C[\"xz\"];out.mkdir(parents=True,exist_ok=False);os.umask(0o077)\nrows=[]\nfor i,start in enumerate(range(0,len(raw),45000)):\n part=raw[start:start+45000];text=base64.b64encode(part);assert len(text)<=60000\n name=\"part-%03d.base64\"%i;p=out/name\n with p.open(\"xb\") as f:f.write(text)\n assert p.read_bytes()==text and base64.b64decode(text,validate=True)==part\n rows.append(dict(path=name,offset=start,raw=pin(part),text=pin(text)))\njoined=b\"\".join(base64.b64decode((out/r[\"path\"]).read_bytes(),validate=True) for r in rows);assert joined==raw\nafter=src.lstat();assert src.read_bytes()==raw and all(getattr(before,k)==getattr(after,k) for k in (\"st_dev\",\"st_ino\",\"st_size\",\"st_mode\",\"st_mtime_ns\",\"st_ctime_ns\",\"st_nlink\"))\nreport=dict(schema=\"heptatorch.weighted-rmsprop48.complete-xz-parts.v1\",status=\"PASS_ALL_EXACT_XZ_TRANSPORT_PARTS\",xz=C[\"xz\"],parts=rows,complete_tar_members=66,all_original_bytes_unchanged=True,native_executed=False,Torch_executed=False)\n(out/\"parts.json\").write_text(json.dumps(report,sort_keys=True,indent=2)+\"\\n\");print(json.dumps(dict(status=report[\"status\"],parts=len(rows),xz=C[\"xz\"])),flush=True)\n"
+  ],
+  "cwd": "/tmp",
+  "stdin": "{\"source\":\"/tmp/HeptaTorch-weighted-ce-rmsprop48-reference-xz-H-v1/complete-reference-evidence.tar.xz\",\"output\":\"/tmp/HeptaTorch-weighted-ce-rmsprop48-reference-textparts-H-v1\",\"xz\":{\"bytes\":1288500,\"sha256\":\"141b2ca2ce803d92122db28158067577c03c5c11d07e4fc9db83b953a7ca34bd\"}}",
+  "idempotency_key": "heptatorch-root-rmsprop48-exact-base64-parts-v1",
+  "timeout_seconds": 120,
+  "memory_max_bytes": 1073741824
+}

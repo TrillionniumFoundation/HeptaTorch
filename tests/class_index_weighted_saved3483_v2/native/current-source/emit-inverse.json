@@ -1,0 +1,29 @@
+{
+  "derived": {
+    "bytes": 15195,
+    "sha256": "8b2ed74c0b4ea0d2ee790995007ce2a5f64a862876635d362c3c5dbb679adf73"
+  },
+  "edits": [
+    {
+      "after": "Path(__file__).parent / \"basis-v1\" / \"basis-hia-dsl.py\"",
+      "before": "Path(__file__).with_name(\"basis-hia-dsl.py\")",
+      "count": 1
+    },
+    {
+      "after": "    # Preserve the original Saved geometry contract: its auxiliary word owns\n    # a real Hold, while the original helper stores all shape/stride metadata.\n    saved = f.call(\"save_public\", s, w); f.put(s, f.call(\"dptr\", s, out), 296, saved)\n",
+      "before": "    # The existing Saved auxiliary word holds the admitted rank-one stride.\n    # Saved retains the original Storage and Version, including a view offset.\n    stride = f.load(s, f.call(\"dptr\", s, w), 128)\n    saved = f.call(\"saved_create\", s, w, stride); f.put(s, f.call(\"dptr\", s, out), 296, saved)\n",
+      "count": 1
+    },
+    {
+      "after": "    f = F(\"saved_weight\", args(\"s\", \"node\", \"label\")); s, node, label = f.start\n    saved = f.load(s, f.call(\"dptr\", s, node), 296)\n    f.ret(f.call(\"saved_logical\", s, saved, label)); add(f)\n\n",
+      "before": "    f = F(\"saved_weight\", args(\"s\", \"node\", \"label\")); s, node, label = f.start\n    saved = f.load(s, f.call(\"dptr\", s, node), 296)\n    p = f.call(\"so_saved_live\", s, saved)\n    f.branch(f.op(\"compare.ne\", p, f.const(0)), \"span\", [s, p, label], \"bad\", [s])\n    s, p, label = f.block(\"span\", args(\"s\", \"saved\", \"label\"))\n    span = f.call(\"so_uget\", s, f.at(p, 48))\n    f.branch(f.op(\"compare.ge\", span, f.const(4)), \"stride\", [s, p, label, span], \"bad\", [s])\n    s, p, label, span = f.block(\"stride\", args(\"s\", \"saved\", \"label\", \"span\"))\n    stride = f.call(\"so_uget\", s, f.at(p, 56))\n    f.branch(f.op(\"compare.eq\", label, f.const(0)), \"read\", [s, p, f.const(0)],\n             \"bound\", [s, p, label, span, stride])\n    s, p, label, span, stride = f.block(\"bound\", args(\"s\", \"saved\", \"label\", \"span\", \"stride\"))\n    limit = f.op(\"int.div.checked\", f.op(\"int.div.checked\", f.op(\"int.sub.wrap\", span, f.const(4)), f.const(4)), label)\n    f.branch(f.op(\"compare.le\", stride, limit), \"offset\", [s, p, label, stride], \"bad\", [s])\n    s, p, label, stride = f.block(\"offset\", args(\"s\", \"saved\", \"label\", \"stride\"))\n    relative = f.op(\"int.mul.wrap\", f.op(\"int.mul.wrap\", label, stride), f.const(4))\n    f.jump(\"read\", [s, p, relative])\n    s, p, relative = f.block(\"read\", args(\"s\", \"saved\", \"relative\"))\n    storage = f.call(\"so_storage_live\", s, f.call(\"so_uget\", s, f.at(p, 16)))\n    data = f.call(\"so_uget\", s, f.at(storage, 16))\n    offset = f.call(\"so_uget\", s, f.at(p, 40))\n    address = f.op(\"int.add.wrap\", f.op(\"int.add.wrap\", data, offset), relative)\n    address = f.op(\"int.add.wrap\", f.const(1 << 63), address)\n    f.ret(f.call(\"get4\", s, address)); error(f, \"bad\", 9); add(f)\n\n",
+      "count": 1
+    }
+  ],
+  "original": {
+    "bytes": 16734,
+    "sha256": "ec0947a742199ff4211b73d9fb217074f3f928e6bd6209be8d7f01a1727adf95"
+  },
+  "schema": "heptatorch.class-index-weighted.saved-geometry.emit-inverse.v2",
+  "whole_original_inverse": true
+}
