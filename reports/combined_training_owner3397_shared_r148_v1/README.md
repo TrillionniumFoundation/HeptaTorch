@@ -1,0 +1,9 @@
+# Complete shared3397 cold admission and preserved training binding
+
+The actual observer job1a287aa1e69-774e-45f6 and binding-source-control job1a287ae9a0a-774e-4644 completed authoritatively with exit0, complete stdout, empty stderr, and no timeout, truncation, retry or cleanup failure. Both full raw output bundles were recovered and independently checked through whole gzip/CRC/EOF/size/SHA and every complete member hash.
+
+The observer reread both actual29-unit94-product cold trees, all136 cold inputs, all106 producer/source inputs, four immediate and seven ancestor source inverses, and all three exact Owner builder substitutions. It actually invoked the whole unchanged3395 source reader and retained the full current3397 source gate block. Its149896-byte complete cold readback freezes source11126583/dd5b20e3d5f43402fd264d8d754c30267640ea8448a54a83a2012e2ad5ddeb4a and native12533760/e60c66ed129c5d8b5ed6956af5c8ea4343a1461491ca8591158f1bf06e043d98. The actual execution profile is1209 bytes/2d260f508f31a7f3324449019e746fcc3fbc9b5753ef83c2a1fa48cf0468d80b.
+
+The shared binding passed all eight original corrupted-profile controls, all complete original binding/reader/observer/wrapper/source-check inverses, and the unchanged eleven primitive/API body checks. Its full physical source census contains246 files:174 original helpers,51 complete observer sources and21 binding sources. No original numerical, reference, Owner or resource helper was changed.
+
+The source namespace tests/combined_training_owner3397_shared_r148_v1 and complete binding interfaces are available for independent original binary96 and retained96 consumers. Each population still requires its own unchanged complete source/reference, actual native, full replay, lifetime and resource checks. This package supplies cold/source admission only; it executes no numerical application or Torch and changes no registry counts or default runtime.

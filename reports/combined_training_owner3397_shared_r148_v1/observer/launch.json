@@ -1,0 +1,36 @@
+{
+  "audit_recorded": true,
+  "job": {
+    "args": [
+      "-I",
+      "-S",
+      "-B",
+      "-c",
+      "from pathlib import Path\nimport ast,gzip,hashlib,importlib.util,json,os,shutil,stat,sys,traceback\nraw=sys.stdin.buffer.read();C=json.loads(raw);os.umask(0o022)\ndef pin(b):return dict(bytes=len(b),sha256=hashlib.sha256(b).hexdigest())\ndef read(path):\n p=Path(path);a=p.lstat();assert stat.S_ISREG(a.st_mode) and a.st_nlink==1 and not p.is_symlink()\n b=p.read_bytes();z=p.lstat();assert len(b)==a.st_size and all(getattr(a,k)==getattr(z,k) for k in ('st_dev','st_ino','st_mode','st_nlink','st_size','st_mtime_ns','st_ctime_ns'));return b\ndef save(path,v):\n with Path(path).open('x') as f:f.write(json.dumps(v,sort_keys=True,indent=2,allow_nan=False)+'\\n')\ndef contained(base,name):\n r=Path(name);assert not r.is_absolute() and '..' not in r.parts;return base/r\nassert sys.argv==['-c'] and sys.orig_argv[-1]==C['driver_code']\nR=Path(C['root']);R.mkdir(exist_ok=False);repo=Path(C['repository']);repo.mkdir()\n(R/'request.json').write_bytes(raw);(R/'driver.py').write_text(C['driver_code'])\ninputs={str(R/'request.json'):pin(raw),str(R/'driver.py'):pin(read(R/'driver.py'))}\nresult=dict(schema='heptatorch.combined3397.shared-observer-supervisor.r148.v1',status='FAIL_RETAINED',\n native_application_executed=False,Torch_executed=False,numerical_qualification_transferred=False)\ntry:\n assert shutil.disk_usage(R).free>=1073741824 and len(C['helpers'])==174\n source=Path(C['original_helper_repository']);inventory={}\n for name,want in C['helpers'].items():\n  origin=contained(source,name);data=read(origin);assert pin(data)==want;inputs[str(origin)]=want\n  path=contained(repo,name);path.parent.mkdir(parents=True,exist_ok=True)\n  with path.open('xb') as f:f.write(data)\n  path.chmod(0o644);inputs[str(path)]=want;inventory[name]=want\n for name,row in C['files'].items():\n  data=row['text'].encode();assert pin(data)==row['pin']\n  relative=C['namespace']+'/'+name;assert relative not in inventory\n  path=contained(repo,relative);path.parent.mkdir(parents=True,exist_ok=True)\n  with path.open('xb') as f:f.write(data)\n  path.chmod(0o644);inputs[str(path)]=row['pin'];inventory[relative]=row['pin']\n actual={p.relative_to(repo).as_posix():pin(read(p)) for p in sorted(repo.rglob('*')) if p.is_file()}\n assert actual==inventory and len(actual)==174+len(C['files'])\n for p in repo.rglob('*.py'):ast.parse(read(p))\n save(R/'source-index.json',inventory)\n sup=Path(C['supervisor']);assert pin(read(sup))==dict(bytes=9586,sha256='36e3432deac48085ba0586c85547cee8432d1533c5915238db2439b43dbca523');inputs[str(sup)]=pin(read(sup))\n spec=importlib.util.spec_from_file_location('shared3397_original_resource_supervisor',sup);P=importlib.util.module_from_spec(spec);spec.loader.exec_module(P)\n entry=repo/C['namespace']/'observe.py';logs=R/'process';logs.mkdir()\n argv=[sys.executable,'-I','-S','-B',str(entry),'--paired',C['paired'],'--output',C['observed_output'],'--source-lock-sha256',C['source_lock']['sha256']]\n save(logs/'request.json',dict(argv=argv,cwd=str(repo),timeout_seconds=1800))\n terminal=P.execute(argv,logs,1800,cwd=repo,mirror_stderr=True);save(logs/'terminal.json',terminal);result['process']=terminal\n for channel in ('stdout','stderr'):assert pin(read(logs/('runner.'+channel)))==dict(bytes=terminal[channel+'_bytes'],sha256=terminal[channel+'_sha256'])\n assert terminal['started'] and terminal['exit_code']==0 and terminal['stdout_EOF'] and terminal['stderr_EOF'] and terminal['stderr_bytes']==0\n assert not any(terminal.get(k) for k in ('timed_out','error','execution_error','forced_cleanup','cleanup_errors','terminated_process_groups','running_descendants_after_cleanup'))\n observed=Path(C['observed_output']);profile=json.loads(read(observed/'execution-lock.json'));proof=json.loads(read(observed/'complete-cold-readback.json'));report=json.loads(read(observed/'report.json'))\n assert report['status']==profile['status']=='PASS_OBSERVED_COMPLETE_PAIR'\n assert proof['status']=='PASS_COMPLETE_ACTUAL_PAIR_READBACK' and proof['all_original_source_products_modes_and_processes_read']\n assert profile['functions']==3397 and profile['units']==29 and profile['products']==94\n assert profile['source']==dict(bytes=11126583,sha256='dd5b20e3d5f43402fd264d8d754c30267640ea8448a54a83a2012e2ad5ddeb4a')\n assert profile['native']==dict(bytes=12533760,sha256='e60c66ed129c5d8b5ed6956af5c8ea4343a1461491ca8591158f1bf06e043d98')\n assert all(pin(read(p))==w for p,w in inputs.items())\n bundle=[]\n for name,path in [('observed/complete-cold-readback.json',observed/'complete-cold-readback.json'),('observed/execution-lock.json',observed/'execution-lock.json'),('observed/report.json',observed/'report.json'),('source-index.json',R/'source-index.json'),('process/request.json',logs/'request.json'),('process/terminal.json',logs/'terminal.json'),('process/runner.stdout',logs/'runner.stdout'),('process/runner.stderr',logs/'runner.stderr')]:\n  data=read(path);bundle.append(dict(name=name,path=str(path),pin=pin(data),text=data.decode()))\n payload=(json.dumps(bundle,sort_keys=True,indent=2,allow_nan=False)+'\\n').encode();packed=gzip.compress(payload,mtime=0);assert gzip.decompress(packed)==payload\n (R/'complete-readback.json.gz').write_bytes(packed)\n result.update(status='PASS_COMPLETE_SHARED3397_OBSERVER_ONLY',source=profile['source'],native=profile['native'],profile=pin(read(observed/'execution-lock.json')),complete_readback=pin(read(observed/'complete-cold-readback.json')),source_index=pin(read(R/'source-index.json')),inputs=inputs,all_complete_inputs_unchanged=True,original_helpers_copied=174,complete_observer_sources=len(C['files']),readback_transport=dict(path=str(R/'complete-readback.json.gz'),gzip=pin(packed),payload=pin(payload)))\nexcept BaseException:result['error']=traceback.format_exc()\nsave(R/'report.json',result);print(json.dumps({k:result.get(k) for k in ('status','source','native','profile','original_helpers_copied','complete_observer_sources','error')}),flush=True)\nraise SystemExit(int(result['status']!='PASS_COMPLETE_SHARED3397_OBSERVER_ONLY'))\n"
+    ],
+    "created_unix_ms": 1797572402793,
+    "cwd": "/data",
+    "env_keys": [],
+    "executable": "/usr/bin/python3",
+    "execution_mode": "operator",
+    "host": "desktop",
+    "id": "1a287aa1e69-774e-45f6",
+    "idempotency_key": "heptatorch-native-gap-r6-shared3397-admission-r148-v1",
+    "launch_error": null,
+    "launch_state": "launched",
+    "remote_job_dir": "/home/qian-qi/.local/state/hepta-runtime-mac-worker/jobs/1a287aa1e69-774e-45f6",
+    "request_digest": "2c619eae0da3eb330672ad778929c94eec527826c72de2420fc1c54ef8007be1",
+    "request_fingerprint": 3198011680800107500,
+    "ssh_target": "desktop-ts",
+    "system_jobctl": false,
+    "unit": "hepta-runtime-job-1a287aa1e69-774e-45f6"
+  },
+  "launch": {
+    "backend": "systemd",
+    "launcher_pid": null,
+    "ok": true,
+    "unit": "hepta-runtime-job-1a287aa1e69-774e-45f6"
+  },
+  "local_record_pending": false,
+  "reused": false
+}
