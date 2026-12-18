@@ -1,0 +1,95 @@
+--- original-workflow.yml
++++ corrected-workflow.yml
+@@ -4,7 +4,7 @@
+   push:
+     branches: [main]
+     paths:
+-      - 'tools/ci/portable_training3478_cold_v1/execute-v1.json'
++      - 'tools/ci/portable_training3478_cold_v1/execute-v2.json'
+ 
+ permissions:
+   contents: read
+@@ -21,10 +21,7 @@
+     env:
+       PYTHONDONTWRITEBYTECODE: '1'
+       INPUT_LOCK: 9ab6a2c357bd93f1a66e4588bde789b0ed0edddaa3eed8ddd401cd6a1c7eab76
+-      HOSTED_RUNNER_ENVIRONMENT: ${{ runner.environment }}
+-      MARKER: tools/ci/portable_training3478_cold_v1/execute-v1.json
+-      ATTEMPT_ROOT: ${{ runner.temp }}/portable3478-double-cold-${{ github.run_id }}-${{ github.run_attempt }}
+-      ARCHIVE_ROOT: ${{ runner.temp }}/portable3478-double-cold-archive-${{ github.run_id }}-${{ github.run_attempt }}
++      MARKER: tools/ci/portable_training3478_cold_v1/execute-v2.json
+     steps:
+       - name: Check out the sole marker commit and complete fixed source closure
+         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+@@ -44,6 +41,26 @@
+         with:
+           python-version: '3.12.16'
+           check-latest: false
++      - name: Initialize fresh runtime paths for this attempt
++        if: always()
++        shell: bash
++        run: |
++          set -euo pipefail
++          python -I -S -B - <<'PY'
++          import os
++          from pathlib import Path
++          def need(v,m):
++              if not v:raise AssertionError(m)
++          temp=Path(os.environ["RUNNER_TEMP"])
++          need(temp.is_absolute() and temp.resolve()==temp and temp.is_dir(),"canonical runner temporary directory")
++          run_id=os.environ["GITHUB_RUN_ID"]
++          attempt=os.environ["GITHUB_RUN_ATTEMPT"]
++          need(all(v.isascii() and v.isdecimal() and int(v)>0 for v in (run_id,attempt)),"positive actual run identifiers")
++          values={"ATTEMPT_ROOT":str(temp/("portable3478-double-cold-"+run_id+"-"+attempt)),"ARCHIVE_ROOT":str(temp/("portable3478-double-cold-archive-"+run_id+"-"+attempt))}
++          need(all(not any(c in value for c in "\r\n\0") for value in values.values()),"single-line runtime paths")
++          with open(os.environ["GITHUB_ENV"],"a",encoding="utf-8",newline="\n") as stream:
++              for key,value in values.items():stream.write(key+"="+value+"\n")
++          PY
+       - name: Validate the unique marker and retain its actual source commit
+         shell: bash
+         run: |
+@@ -67,7 +84,7 @@
+           value=json.loads(raw,object_pairs_hook=pairs)
+           expected={
+               "schema":"heptatorch.portable3478.execution-marker.v1",
+-              "launch_id":"portable3478-source-derived-double-cold-v1",
++              "launch_id":"portable3478-source-derived-double-cold-v2",
+               "profile":"SOURCE_DERIVED_FRESH_COLD_3478",
+               "controller_inputs_sha256":os.environ["INPUT_LOCK"],
+               "execute":"ONE_NEW_DOUBLE_COLD",
+@@ -89,6 +106,8 @@
+             --repository "$GITHUB_WORKSPACE" --expected-inputs-sha256 "$INPUT_LOCK" \
+             --output "$ATTEMPT_ROOT/input-preflight" --check-inputs
+       - name: Admit original disk floor and reserve on the disposable hosted runner
++        env:
++          HOSTED_RUNNER_ENVIRONMENT: ${{ runner.environment }}
+         shell: bash
+         run: |
+           set -euo pipefail
+@@ -121,7 +140,7 @@
+             --output "$ATTEMPT_ROOT/attempt"
+       - name: Preserve every complete or partial original with the unchanged packager
+         id: preserve
+-        if: always()
++        if: always() && env.ATTEMPT_ROOT != '' && env.ARCHIVE_ROOT != ''
+         timeout-minutes: 15
+         shell: bash
+         run: |
+@@ -139,7 +158,7 @@
+           python -I -S -B tools/ci/package_evidence_v1.py \
+             --root "$ATTEMPT_ROOT" --output "$ARCHIVE_ROOT/complete-originals.tar.gz"
+       - name: Upload the complete attempt and whole archive readback
+-        if: always()
++        if: always() && env.ATTEMPT_ROOT != '' && env.ARCHIVE_ROOT != ''
+         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+         with:
+           name: HeptaTorch_Portable3478_DoubleCold_${{ github.run_id }}_CompleteOriginals
+@@ -148,7 +167,7 @@
+           compression-level: 0
+           retention-days: 90
+       - name: Preserve raw partial originals when the complete archive is unavailable
+-        if: always() && steps.preserve.outcome != 'success'
++        if: always() && steps.preserve.outcome != 'success' && env.ATTEMPT_ROOT != '' && env.ARCHIVE_ROOT != ''
+         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+         with:
+           name: HeptaTorch_Portable3478_DoubleCold_${{ github.run_id }}_PartialOriginals

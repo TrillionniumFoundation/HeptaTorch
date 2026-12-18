@@ -1,0 +1,177 @@
+name: Portable 3478 source-derived double cold
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'tools/ci/portable_training3478_cold_v1/execute-v2.json'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: heptatorch-portable3478-source-derived-double-cold-v1
+  cancel-in-progress: false
+
+jobs:
+  double-cold:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+      INPUT_LOCK: 9ab6a2c357bd93f1a66e4588bde789b0ed0edddaa3eed8ddd401cd6a1c7eab76
+      MARKER: tools/ci/portable_training3478_cold_v1/execute-v2.json
+    steps:
+      - name: Check out the sole marker commit and complete fixed source closure
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 2
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /.github/workflows/hia-portable3478-double-cold.yml
+            /tools/ci/package_evidence_v1.py
+            /tools/ci/portable_training3478_cold_v1/
+            /tools/current_runtime/portable_training3478_cold_v1/
+            /tools/current_runtime/portable_training3478_source_v1/
+      - name: Select fixed outer Python
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12.16'
+          check-latest: false
+      - name: Initialize fresh runtime paths for this attempt
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -I -S -B - <<'PY'
+          import os
+          from pathlib import Path
+          def need(v,m):
+              if not v:raise AssertionError(m)
+          temp=Path(os.environ["RUNNER_TEMP"])
+          need(temp.is_absolute() and temp.resolve()==temp and temp.is_dir(),"canonical runner temporary directory")
+          run_id=os.environ["GITHUB_RUN_ID"]
+          attempt=os.environ["GITHUB_RUN_ATTEMPT"]
+          need(all(v.isascii() and v.isdecimal() and int(v)>0 for v in (run_id,attempt)),"positive actual run identifiers")
+          values={"ATTEMPT_ROOT":str(temp/("portable3478-double-cold-"+run_id+"-"+attempt)),"ARCHIVE_ROOT":str(temp/("portable3478-double-cold-archive-"+run_id+"-"+attempt))}
+          need(all(not any(c in value for c in "\r\n\0") for value in values.values()),"single-line runtime paths")
+          with open(os.environ["GITHUB_ENV"],"a",encoding="utf-8",newline="\n") as stream:
+              for key,value in values.items():stream.write(key+"="+value+"\n")
+          PY
+      - name: Validate the unique marker and retain its actual source commit
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -I -S -B - <<'PY'
+          import hashlib,json,os,subprocess,sys
+          from pathlib import Path
+          def need(v,m):
+              if not v:raise AssertionError(m)
+          marker=Path(os.environ["MARKER"])
+          need(os.environ["GITHUB_RUN_ATTEMPT"]=="1","a rerun is not a second authorized cold attempt")
+          changes=subprocess.check_output(["git","diff","--name-only","HEAD^","HEAD"],text=True).splitlines()
+          need(changes==[str(marker)],"the launch commit changes only its unique execution marker")
+          raw=marker.read_bytes()
+          def pairs(items):
+              result={}
+              for key,item in items:
+                  need(key not in result,"duplicate marker key")
+                  result[key]=item
+              return result
+          value=json.loads(raw,object_pairs_hook=pairs)
+          expected={
+              "schema":"heptatorch.portable3478.execution-marker.v1",
+              "launch_id":"portable3478-source-derived-double-cold-v2",
+              "profile":"SOURCE_DERIVED_FRESH_COLD_3478",
+              "controller_inputs_sha256":os.environ["INPUT_LOCK"],
+              "execute":"ONE_NEW_DOUBLE_COLD",
+              "historical_physical_binding_transferred":False,
+              "runtime_numerical_qualification_transferred":False}
+          need(json.dumps(value,sort_keys=True,separators=(",",":"))==json.dumps(expected,sort_keys=True,separators=(",",":")),"exact reviewed marker")
+          root=Path(os.environ["ATTEMPT_ROOT"])
+          need(not root.exists() and root.parent.resolve()==root.parent,"fresh hosted attempt root")
+          root.mkdir()
+          (root/"execution-marker.json").write_bytes(raw)
+          record={"schema":"heptatorch.portable3478.hosted-selection.v1","head_sha":os.environ["GITHUB_SHA"],"run_id":os.environ["GITHUB_RUN_ID"],"run_attempt":os.environ["GITHUB_RUN_ATTEMPT"],"marker_sha256":hashlib.sha256(raw).hexdigest(),"python_version":sys.version,"python_executable":sys.executable,"scope":"NEW_SOURCE_DERIVED_DOUBLE_COLD_ONLY"}
+          (root/"hosted-selection.json").write_text(json.dumps(record,sort_keys=True,indent=2)+"\n")
+          PY
+      - name: Check every fixed controller and source-capsule byte
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -I -S -B tools/ci/portable_training3478_cold_v1/run.py \
+            --repository "$GITHUB_WORKSPACE" --expected-inputs-sha256 "$INPUT_LOCK" \
+            --output "$ATTEMPT_ROOT/input-preflight" --check-inputs
+      - name: Admit original disk floor and reserve on the disposable hosted runner
+        env:
+          HOSTED_RUNNER_ENVIRONMENT: ${{ runner.environment }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -I -S -B - <<'PY'
+          import json,os,shutil,subprocess
+          from pathlib import Path
+          root=Path(os.environ["ATTEMPT_ROOT"])
+          required=21*(1<<30)
+          before=shutil.disk_usage(root).free
+          removed=[]
+          if before<required:
+              if os.environ.get("GITHUB_ACTIONS")!="true" or os.environ.get("HOSTED_RUNNER_ENVIRONMENT")!="github-hosted":
+                  raise AssertionError("cleanup is restricted to a disposable GitHub-hosted runner")
+              for name in ("/usr/local/lib/android","/usr/share/dotnet","/opt/ghc","/usr/local/.ghcup"):
+                  if Path(name).exists():
+                      subprocess.run(["sudo","rm","-rf","--",name],check=True)
+                      removed.append(name)
+          after=shutil.disk_usage(root).free
+          report={"before_free_bytes":before,"after_free_bytes":after,"original_floor_bytes":20*(1<<30),"initial_reserve_bytes":1<<30,"required_free_bytes":required,"removed_disposable_SDK_directories":removed,"passed":after>=required}
+          (root/"hosted-disk-admission.json").write_text(json.dumps(report,sort_keys=True,indent=2)+"\n")
+          if after<required:raise AssertionError("unchanged original20GiB floor plus1GiB initial reserve")
+          PY
+      - name: Execute exactly two independent new cold builds and the entire original pair reader
+        timeout-minutes: 330
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -I -S -B tools/ci/portable_training3478_cold_v1/run.py \
+            --repository "$GITHUB_WORKSPACE" --expected-inputs-sha256 "$INPUT_LOCK" \
+            --output "$ATTEMPT_ROOT/attempt"
+      - name: Preserve every complete or partial original with the unchanged packager
+        id: preserve
+        if: always() && env.ATTEMPT_ROOT != '' && env.ARCHIVE_ROOT != ''
+        timeout-minutes: 15
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ ! -d "$ATTEMPT_ROOT" ]; then
+            mkdir "$ATTEMPT_ROOT"
+            python -I -S -B - <<'PY'
+          import json,os
+          from pathlib import Path
+          p=Path(os.environ["ATTEMPT_ROOT"])/"pre-execution-failure.json"
+          p.write_text(json.dumps({"status":"FAILED_BEFORE_ATTEMPT_CREATION","native_execution":None,"run_id":os.environ["GITHUB_RUN_ID"],"run_attempt":os.environ["GITHUB_RUN_ATTEMPT"]},sort_keys=True,indent=2)+"\n")
+          PY
+          fi
+          mkdir "$ARCHIVE_ROOT"
+          python -I -S -B tools/ci/package_evidence_v1.py \
+            --root "$ATTEMPT_ROOT" --output "$ARCHIVE_ROOT/complete-originals.tar.gz"
+      - name: Upload the complete attempt and whole archive readback
+        if: always() && env.ATTEMPT_ROOT != '' && env.ARCHIVE_ROOT != ''
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: HeptaTorch_Portable3478_DoubleCold_${{ github.run_id }}_CompleteOriginals
+          path: ${{ env.ARCHIVE_ROOT }}/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 90
+      - name: Preserve raw partial originals when the complete archive is unavailable
+        if: always() && steps.preserve.outcome != 'success' && env.ATTEMPT_ROOT != '' && env.ARCHIVE_ROOT != ''
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: HeptaTorch_Portable3478_DoubleCold_${{ github.run_id }}_PartialOriginals
+          path: ${{ env.ATTEMPT_ROOT }}/
+          if-no-files-found: error
+          compression-level: 1
+          retention-days: 90
