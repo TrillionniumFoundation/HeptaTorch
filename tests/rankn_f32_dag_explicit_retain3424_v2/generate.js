@@ -1,0 +1,29 @@
+function buildPublicCountRetainRevision(old,identity){
+ const codec='function decodeOriginalPublicCount(raw){\n if(typeof raw!=="string"||!/^(0|[1-9][0-9]*)$/.test(raw))throw Error("original public-count codec requires a canonical u64 word");\n const word=BigInt(raw);if(word>18446744073709551615n)throw Error("original public-count codec requires a u64 word");\n if(word===1n)return 1n;\n const low=word&4294967295n;\n return (word>>32n)===1n&&low>=2n?low:0n;\n}';
+ const derive=eval("("+old.complete_derivation_helper+")"),clean=ledger=>ledger.edits.map(({label,before,after,count})=>({label,before,after,count})),insert=" const publicCount="+codec+";\n";
+ const runnerEdits=[
+ {label:"bind exact original public-count codec",before:' need(mode==="explicit-retain","only exact current3424 explicit-retain execution is supported");',after:insert+' need(mode==="explicit-retain","only exact current3424 explicit-retain execution is supported");',count:1},
+ {label:"decode duplicate getter original public count",before:"const beforeCount=BigInt(t.complete_descriptor_words[25]),duplicate=",after:"const beforeCount=publicCount(t.complete_descriptor_words[25]),duplicate=",count:1},
+ {label:"decode duplicate getter increment without weakening live count",before:"need(BigInt(after.complete_descriptor_words[25])===beforeCount+1n&&eq(valueProjection(t),valueProjection(after))",after:"need(beforeCount>0n&&publicCount(after.complete_descriptor_words[25])===beforeCount+1n&&eq(valueProjection(t),valueProjection(after))",count:1},
+ {label:"bind every release to complete original decoded public count",before:'  const beforeReferences=live.filter(x=>x===h).length;need(beforeReferences>0,"one actually acquired public reference");',after:'  const beforeReferences=live.filter(x=>x===h).length;need(beforeReferences>0,"one actually acquired public reference");\n  need(publicCount(captureTensor(session.state,h,retentionFlags[String(h)]??0).complete_descriptor_words[25])===BigInt(beforeReferences),"complete decoded public count before each actual release");',count:1},
+ {label:"decode actual remaining public reference count",before:'BigInt(t.complete_descriptor_words[25])===BigInt(remaining)',after:'publicCount(t.complete_descriptor_words[25])===BigInt(remaining)',count:1}];
+ const semanticEdits=[
+ {label:"bind independent semantic original public-count codec",before:' const assertSame=(a,b,m)=>need(same(a,b),m),hex=b=>Array.from(b,x=>x.toString(16).padStart(2,"0")).join("");',after:' const assertSame=(a,b,m)=>need(same(a,b),m),hex=b=>Array.from(b,x=>x.toString(16).padStart(2,"0")).join("");\n'+insert.trimEnd(),count:1},
+ {label:"independently decode live duplicate count increment",before:'need(BigInt(after.tensor.complete_descriptor_words[25])===BigInt(t.complete_descriptor_words[25])+1n,"actual duplicate public acquisition");',after:'need(publicCount(t.complete_descriptor_words[25])>0n&&publicCount(after.tensor.complete_descriptor_words[25])===publicCount(t.complete_descriptor_words[25])+1n,"actual duplicate public acquisition");',count:1},
+ {label:"independently bind pre-release decoded count to acquired references",before:'  const n=live.filter(x=>x===h).length;need(n>0,"real acquired public reference");const result=take("release-public:"+h+":reference:"+n,[202,1,4,h]);live.splice(live.lastIndexOf(h),1);',after:'  const n=live.filter(x=>x===h).length;need(n>0,"real acquired public reference");\n  need(publicCount(capture(state(current),h,flags[String(h)]??0).complete_descriptor_words[25])===BigInt(n),"complete decoded public count before each actual release");\n  const result=take("release-public:"+h+":reference:"+n,[202,1,4,h]);live.splice(live.lastIndexOf(h),1);',count:1},
+ {label:"independently decode remaining live references",before:'BigInt(t.complete_descriptor_words[25])===BigInt(remaining)',after:'publicCount(t.complete_descriptor_words[25])===BigInt(remaining)',count:1}];
+ const r=derive(old.complete_runner,runnerEdits,identity),s=derive(old.complete_semantic_reader,semanticEdits,identity);
+ const p=JSON.parse(JSON.stringify(old));p.status="SOURCE_DRAFT_EXACT_ORIGINAL_PUBLIC_COUNT_CODEC_REVISION_RANK2_OPEN";
+ p.public_count_parent_revision={blob_sha:"9615442611a5e58f21787b8c09def20e192f755a",bytes:2217362,sha256:"b87205c784d2f8a9640b0611d2407baa7a8188a6516001b26bc8e8a13ed84cc9"};
+ p.original_actual_count_failure={blob_sha:"d3a3a32d8857b6257ca40af591256eb5fac11ef5",bytes:1761947,sha256:"bb9de6a9ec79de0e3637c5a50e2d71121d3bd34f6e16092517d05e1a744ec1fa",status:"FAIL_COMPLETE_FINITE_CURRENT3424_EXPLICIT_RETAIN_PUBLIC_SOURCE_MODEL",preserved_without_edits:true};
+ p.original_count_protocol_diagnostic={blob_sha:"68911323fc94943d0cf168d10fad242116ab3470",bytes:852399,sha256:"bd1552490cc153d087525516f4dd314f2246d0983987f9328cb4135ecbc06fbd"};
+ p.complete_runner=r.source;p.complete_semantic_reader=s.source;p.complete_public_count_runner_revision=r.ledger;p.complete_public_count_semantic_revision=s.ledger;
+ p.complete_runner_derivation=derive(old.complete_original_runner,[...clean(old.complete_runner_derivation),...runnerEdits],identity).ledger;
+ let previous=old.complete_runner;for(const e of [...old.complete_runner_revision.edits].reverse())previous=previous.split(e.after).join(e.before);
+ if(JSON.stringify(identity(previous))!==JSON.stringify(old.complete_runner_revision.original))throw Error("whole5d980 runner inverse");
+ p.complete_runner_revision=derive(previous,[...clean(old.complete_runner_revision),...runnerEdits],identity).ledger;
+ p.complete_semantic_reader_derivation=derive(old.complete_parent_semantic_reader,[...clean(old.complete_semantic_reader_derivation),...semanticEdits],identity).ledger;
+ p.complete_public_count_codec=codec;
+ for(const field of ["complete_runner","complete_semantic_reader","complete_public_count_codec"])p.fixed_code_identities[field]=identity(p[field]);
+ return p;
+}
