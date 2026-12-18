@@ -1,0 +1,7 @@
+# Native SSA slot limit and complete source checker
+
+Actual compiler output metadata for all 3363 functions (3335 core plus 28 support functions) agrees with the source counter. The maximum is 1504. Actual boundary compilations at highest slots 2046 and 2047 succeed; 2048 exits 2 with empty output. The compiler profile and all existing limits are unchanged.
+
+The standalone check.py accepts legal untyped discarded results (`_ = ...`) without allocating a name, counts declared typed SSA names rather than arbitrary literals, and reports the violating function before compilation. The first checker candidate failed on legal discarded results; its complete source, launch and authoritative failure remain in failed-v1. The corrected checker was compared against all 3363 actual decoded functions and run on the complete current core and both boundary inputs. This is source and build-capacity validation, not numerical application qualification.
+
+The complete row set and the two complete compiler object outputs are base64-encoded for byte-preserving Git transport. Decode each .b64 file with base64, then verify its byte length and SHA256 against native-report.json; gunzip the complete row set and verify the decompressed pin there as well. Native launch and child terminals preserve the actual executed commands and complete output identities. Both h process outputs are archived through authoritative full EOF. Full PyTorch replacement remains incomplete.
