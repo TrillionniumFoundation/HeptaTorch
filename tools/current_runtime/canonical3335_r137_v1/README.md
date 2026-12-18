@@ -1,0 +1,11 @@
+# Canonical build interface for the complete 3335 candidate
+
+This producer freezes the expected identity of every one of the 29 native objects and the final executable before compiling. It executes two fresh native builds through a real tools/current_runtime/build.py and then runs the original admit_build function against each result. All runtime and unit source records from the previously compiled partition remain unchanged; the complete source is 10930800 bytes, SHA256 07a3ea8703cc5a7ae5b4f79a60678495544ff35cd607396d33a8f2fc12f4ebad.
+
+Run cold.py under python3 -I -S -B with --partition pointing to the exact partition produced by joint3335_r136_v1, --compiler and --linker pointing to the separately pinned native tools, and --output pointing to a fresh directory. prepare.py can materialize the standalone canonical source checkout without compiling. build.py and qualification.py in this package are templates for their exact canonical paths inside that checkout; use the producer to place them correctly.
+
+The complete original builder is included. Four exact changes select the independently established Image16 linker, repaired Owner, 32-MiB linker input and separate 16-MiB image limit. The original 64 objects, source/module/object, stack, subprocess, hash, no-reuse and EOF gates remain. Every original builder byte is recovered by the checked inverse. The complete original qualification is included with only its linker identity changed; the entire admit_build function remains byte-identical.
+
+The actual builder records its own real build.py path and complete source hash as an input. Each emitted manifest must equal the frozen current manifest byte for byte. Every object must match its expected identity. The original qualification re-reads all unit sources, objects, fixed native tools, native stack metadata, complete link request and output image, and checks all compiler/linker process EOFs. Both fresh builds must reproduce every complete product and file mode.
+
+This is an additional reproducibility and original-admission gate. It does not itself execute Torch or application workloads, promote the repository default, transfer numerical qualification, or claim complete PyTorch coverage. Full application regression remains a separate actual run against this exact source and native identity.
