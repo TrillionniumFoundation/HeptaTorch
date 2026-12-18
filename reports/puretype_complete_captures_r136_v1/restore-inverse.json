@@ -1,0 +1,30 @@
+{
+  "schema": "heptatorch.puretype.complete-capture-restore-whole-inverse.r136.v1",
+  "basis": {
+    "bytes": 3096,
+    "sha256": "2c68395c805a02ad22ecfe1b1207a168c8001b5860e347d369addd6663296750"
+  },
+  "updated": {
+    "bytes": 3096,
+    "sha256": "a60c65d7b647dc501f39703f2235f0ed39fcff6eb1233733f8656fb7a1ddf846"
+  },
+  "literal_edits": [
+    [
+      "==39",
+      "==42"
+    ],
+    [
+      "==307",
+      "==323"
+    ],
+    [
+      "files=307",
+      "files=323"
+    ],
+    [
+      "25442516",
+      "26137801"
+    ]
+  ],
+  "original_complete_source": "#!/usr/bin/env python3\n\"\"\"Restore every original capture byte from the immutable in-repository parts.\"\"\"\nimport argparse,base64,hashlib,json,stat,zipfile\nfrom pathlib import Path\nHERE=Path(__file__).resolve().parent\ndef pin(raw):return dict(bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest())\ndef read(path):\n p=Path(path);a=p.lstat()\n if not stat.S_ISREG(a.st_mode) or p.is_symlink() or a.st_nlink!=1:raise ValueError('ordinary complete input required')\n b=p.read_bytes();z=p.lstat()\n if len(b)!=a.st_size or any(getattr(a,k)!=getattr(z,k) for k in ('st_dev','st_ino','st_mode','st_nlink','st_size','st_mtime_ns','st_ctime_ns')):raise ValueError('input changed')\n return b\ndef main():\n p=argparse.ArgumentParser(allow_abbrev=False);p.add_argument('--output',type=Path,required=True);p.add_argument('--extract',action='store_true');a=p.parse_args()\n plan_raw=read(HERE/'transport-plan.json');plan=json.loads(plan_raw)\n manifest_raw=read(HERE/'manifest.json')\n assert pin(manifest_raw)=={k:plan['manifest'][k] for k in ('bytes','sha256')}\n manifest=json.loads(manifest_raw);whole=bytearray();inputs={}\n for part in plan['parts']:\n  rel=Path(part['path']);assert not rel.is_absolute() and '..' not in rel.parts\n  data=read(HERE/rel);assert pin(data)==part['encoded']\n  raw=base64.b64decode(data,validate=True);assert pin(raw)==part['raw'] and len(whole)==part['offset']\n  assert hashlib.sha1(b'blob '+str(len(data)).encode()+b'\\0'+data).hexdigest()==part['git_blob']\n  whole.extend(raw);inputs[str(rel)]=pin(data)\n assert len(plan['parts'])==39 and pin(whole)=={k:plan['archive'][k] for k in ('bytes','sha256')} and manifest['archive']==plan['archive']\n assert manifest['files']==len(manifest['entries'])==307 and manifest['uncompressed_bytes']==sum(e['bytes'] for e in manifest['entries'])==25442516\n a.output.mkdir(parents=True,exist_ok=False);target=a.output/Path(plan['archive']['path']).name\n with target.open('xb') as f:f.write(whole)\n with zipfile.ZipFile(target) as z:\n  assert z.testzip() is None and z.namelist()==[e['path'] for e in manifest['entries']]\n  for e in manifest['entries']:\n   name=Path(e['path']);assert not name.is_absolute() and '..' not in name.parts\n   raw=z.read(e['path']);assert pin(raw)=={k:e[k] for k in ('bytes','sha256')} and stat.S_IMODE(z.getinfo(e['path']).external_attr>>16)==e['mode']\n   if a.extract:\n    out=a.output/'contents'/name;out.parent.mkdir(parents=True,exist_ok=True)\n    with out.open('xb') as f:f.write(raw)\n    out.chmod(e['mode']);assert pin(read(out))=={k:e[k] for k in ('bytes','sha256')}\n for rel,w in inputs.items():assert pin(read(HERE/rel))==w\n assert read(HERE/'manifest.json')==manifest_raw and read(HERE/'transport-plan.json')==plan_raw\n report=dict(status='PASS_COMPLETE_ORIGINAL_CAPTURE_RESTORE',archive=dict(path=str(target),**pin(read(target))),files=307,uncompressed_bytes=25442516,all_original_bytes_and_modes_verified=True,extracted=a.extract,native_executed=False,Torch_executed=False)\n (a.output/'restore-report.json').write_text(json.dumps(report,indent=2)+'\\n');print(json.dumps(report))\nif __name__=='__main__':main()\n"
+}
