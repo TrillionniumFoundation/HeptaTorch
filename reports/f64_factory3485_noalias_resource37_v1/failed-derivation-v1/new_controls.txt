@@ -1,0 +1,51 @@
+def noalias_controls(adapter,old,proof,actual,output):
+ rows=[]
+ def reject(label,fn):
+  try:fn()
+  except (ValueError,AssertionError,KeyError) as error:
+   rows.append(dict(label=label,rejected=True,error=type(error).__name__,message=str(error)))
+  else:raise ValueError("noalias control unexpectedly accepted: "+label)
+ mutations=[
+  ("actual-is-not-BF",["actual_source"],adapter.PARENT),
+  ("BF-is-not-actual",["explicit_BF_subject"],adapter.SOURCE),
+  ("8c-is-not-BF",["older_8c_subject"],adapter.PARENT),
+  ("projection-concealed",["source_projection_explicit"],False),
+  ("old164-inputs-omitted",["old_BF_implementation_and_164_inputs_byte_exact"],False),
+  ("old149-contents-omitted",["all_original149_input_contents_preserved"],False),
+  ("owner-family-premise-removed",["normal_result_owner_family_conditions_preserved"],False),
+  ("unchanged3484-not-proved",["source_relation","all_other3484_complete_functions_unchanged"],False),
+  ("rejected-parent-called-native-equivalent",["source_relation","historical_rejected_parent_not_declared_native_equivalent"],False),
+  ("old-predicates-not-preserved",["source_relation","old149_input_contents_and_all_old_predicates_preserved"],False),
+  ("source-static-gates-not-run",["source_relation","actual_noalias_relation_and_static_gates","original_static_gates_executed"],False),
+  ("incomplete-source-inverse",["source_relation","actual_noalias_relation_and_static_gates","complete_inverse","whole_byte_inverse_exact"],False),
+  ("partial-caller-canonical",["source_relation","caller_actual_canonical_inverse","whole_canonical800_inverse_exact"],False),
+  ("partial-independent-canonical",["source_relation","independent_actual_canonical_inverse","whole_forward_roundtrip_exact"],False),
+  ("old-BF-proof-not-run",["BF_subject_calls","actual_source"],0),
+  ("old-BF-restore-not-run",["BF_subject_calls","restore_canonical"],0),
+  ("postread-removed",["complete_inputs_after"],{}),
+  ("cold-promoted",["actual_cold_profile_admitted"],True),
+  ("compiler-promoted",["compiler_executed"],True),
+  ("native-promoted",["native_executed"],True),
+  ("Torch-promoted",["Torch_executed"],True),
+  ("numerical-promoted",["numerical_qualification_transferred"],True),
+  ("original7-promoted",["original7_qualified"],True),
+  ("original33-promoted",["original33_qualified"],True),
+  ("original35-promoted",["full_original35_qualified"],True)]
+ for label,path,value in mutations:
+  changed=field_replace(proof,path,value)
+  reject(label,lambda changed=changed:adapter.validate_result(changed,old))
+ reject("truncated-actual-E48",lambda:adapter.verify(actual[:-1]))
+ reject("complete-BF-is-not-E48",lambda:adapter.verify((ROOT/"source-inputs/actual-bf3485.hepta").read_bytes()))
+ physical=output/"noalias-physical-controls";physical.mkdir()
+ regular=physical/"source.py";write(regular,b"complete_noalias_source=True\n")
+ link=physical/"source-link.py";link.symlink_to(regular)
+ reject("noalias-symlink",lambda:adapter.read(link))
+ hard=physical/"source-hard.py";os.link(regular,hard)
+ reject("noalias-shared-inode",lambda:adapter.read(regular));hard.unlink()
+ reject("noalias-directory",lambda:adapter.read(physical))
+ reject("noalias-whole-SHA",lambda:adapter.read(regular,"0"*64))
+ def changing_reader(path,expected=None):
+  raw=path.read_bytes();path.write_bytes(raw+b"#changed\n");return raw
+ reject("noalias-changing-input",lambda:adapter.read(regular,bind=changing_reader))
+ need(len(rows)==32 and all(r["rejected"] for r in rows),"all32 new refusal controls")
+ return rows
