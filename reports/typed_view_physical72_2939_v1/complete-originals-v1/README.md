@@ -1,0 +1,7 @@
+# Complete actual2939 nonempty typed72 originals
+
+All 1,800 original files / 20,863,448 bytes are retained in the exact original 3,281,172-byte ZIP (SHA256 3600de4efafa3a9e78f776d26226ae40bf13c72c3ebe74c53da8f6c2fc4b9951). Thirteen lossless XZ parts retain every ZIP byte. Run python3 -I -S -B restore.py --output /absolute/new/path to verify every part, original ZIP, member CRC/EOF/SHA/mode, all 4,032 Owner observations and every one of the 1,381 complete Owner payloads (964,653,120 decoded bytes). The portable reader actually passed locally with no native or Torch execution.
+
+The archive includes all source/deployment/full72 trees, exact reference reports, original request/launch/start/child/exit/witness/streams for all three original jobs, and both complete unchanged cold-binding reports. The separate cold-build archive identity is retained in the original manifest. Whole native/reference publication ac5cdc4245799d627c450c2385c02ade0aa89bd0 was fully read back for all 44 files. Full native report 4,856,262 bytes / 2937d56ec3c40cc0d7bbb8a720938fbeb9b6bf784b2f970fa6f609d3c010fcb9 binds 72 cases, 72 backwards and 1,584 frames.
+
+The original BF16 reference FAIL remains intact. This archive restoration grants no new numerical gate, native-image transfer, original876/original35 or full PyTorch closure. Numerical qualification and independent physical replay have separate immutable records.
