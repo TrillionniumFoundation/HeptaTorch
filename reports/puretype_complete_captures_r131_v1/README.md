@@ -1,0 +1,13 @@
+# Complete pure type captures and independent byte replay
+
+This directory carries every byte of the 307-file capture checkpoint in 39 immutable base64 parts. The decoded ZIP is 1,600,857 bytes, SHA256 `d589aec4798bee70ba65a1f1dc2ea1379e7eedf9d79c4fed9931c2fc6543213e`. The complete manifest contains 25,442,516 uncompressed bytes and exact file modes. `restore.py --output <new-directory> --extract` verifies every part, the entire ZIP, all original files and their modes before returning success.
+
+The checkpoint contains the original v1 and frozen v2 observer packages, the original failed 3308 native capture, the successful 3324 native capture, the complete compiler operation diagnostic, the read-only outer Owner call-chain extraction, the unchanged original Owner observer basis, the complete 3324 Owner support source package, and the independent raw replay source and evidence. The runtime images and shared toolchain remain separately SHA-bound inputs; this archive records the complete captures and their source rather than a standalone compiler distribution.
+
+The independent replay decoded both whole transport streams for all six actual native children. It checked each request against the recorded frame, each complete response header/record/payload, every Owner archive inverse, the pointer/length/live fields, the committed family word, adjacent Owner continuity, and all refused-frame rollbacks. It linked every reported observation back to raw command words and records. It checked the entire source package, all actual process terminals and streams, and repeated full input reads.
+
+The historical 3308 run remains failed. Its 2,334 frames and 4,668 Owner endpoints are retained. Its matrix completed 2,316 observations before a 32-byte response lost the first failing promotion diagnostic; each family fixture encountered the same missing-record behavior. The repaired 3324 run contains the complete 4,608-cell matrix and all original controls, totaling 4,961 frames and 9,922 Owner endpoints. The frozen native observer was unchanged.
+
+The read-only replay completed with exit 0 and complete stdout/stderr. A second restore in the cloud independently checked every archive entry and mode. The ZIP, manifest and replay report were saved as persistent checkpoints after the immutable capture manifest was created. The later save receipt is separate, so the original capture bytes remain exact.
+
+Independent fixed Torch return/exception equivalence is a separate qualification. This raw replay computes no expected type-promotion mathematics and executes neither a new native image nor Torch. The prior source/native evidence is under `reports/puretype_native48_r131_v1`; the frozen observer is `tests/puretype_native48_r130_v2`.
