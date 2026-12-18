@@ -1,0 +1,11 @@
+(async function({path,pin,prefix}){
+const H=eval(load("retained_tool_integrity_helpers")),N=r=>{if(r?.isError)throw Error(JSON.stringify(r));return r.structuredContent??JSON.parse(r.content.filter(x=>x.type==="text").map(x=>x.text).join(""));};
+const prior=load(prefix+"_partial");if(prior&&(prior.path!==path||prior.expected.bytes!==pin.bytes||prior.expected.sha256!==pin.sha256))throw Error("Binary read prefix already bound");
+const state=prior||{path,expected:pin,offset:0,version:null,blocks:[],chunks:[],errors:[]};
+while(state.offset<pin.bytes){let v,last;for(let attempt=0;attempt<3;attempt++){const r=await tools.mcp__codex_apps__h_binary_read({host:"desktop",path,offset:state.offset,limit:65536,...(state.version?{expected_version:state.version}:{})});try{v=N(r);break;}catch(e){state.errors.push({offset:state.offset,attempt,sdk:r});store(prefix+"_partial",state);last=e;if(!JSON.stringify(r).includes("255")||attempt===2)throw e;}}
+if(!v)throw last;const bytes=H.decode(v.data_base64);if(v.path!==path||v.offset!==state.offset||v.next_offset!==state.offset+bytes.length||v.size!==pin.bytes||H.sha256(bytes)!==v.chunk_sha256||!v.version||state.version&&v.version!==state.version||v.eof!==(v.next_offset===pin.bytes)||bytes.length===0)throw Error("Complete bounded binary chunk");
+if(!state.version)state.version=v.version;state.blocks.push(v.data_base64);state.chunks.push({offset:v.offset,next_offset:v.next_offset,chunk_sha256:v.chunk_sha256,eof:v.eof});state.offset=v.next_offset;store(prefix+"_partial",state);if(state.offset%262144===0||state.offset===pin.bytes)notify({readback:prefix,bytes:state.offset,total:pin.bytes});}
+const decoded=state.blocks.map(H.decode),bytes=new Uint8Array(pin.bytes);let off=0;for(const b of decoded){bytes.set(b,off);off+=b.length;}if(off!==pin.bytes||H.sha256(bytes)!==pin.sha256)throw Error("Whole binary report identity");
+const base64=H.encode(bytes),readback={path,bytes:pin.bytes,sha256:pin.sha256,version:state.version,chunks:state.chunks,whole_verified:true,read_only_errors:state.errors};
+store(prefix+"_base64",base64);store(prefix+"_readback",readback);let blob=load(prefix+"_blob");if(!blob){blob=N(await tools.mcp__codex_apps__github_create_blob({repository_full_name:"TrillionniumFoundation/HeptaTorch",encoding:"base64",content:base64})).sha;store(prefix+"_blob",blob);}return {blob,readback};
+})
