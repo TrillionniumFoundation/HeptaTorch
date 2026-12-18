@@ -1,0 +1,7 @@
+# Complete corrected160 report byte recovery
+
+All three immutable completed files have been recovered and independently decoded: the full manifest, the original native report, and the original pure-replay report. Their complete raw sizes are 3,105,416, 93,579,210, and 93,579,227 bytes. Every gzip identity, CRC, EOF, raw identity, complete input response, and output reread was checked by the frozen decoder. No original native, Torch, observer or archive job was executed by this recovery.
+
+The replay gzip's final 15,539-byte fragment encountered five preserved SSH read failures. A separately frozen read-only PTY data copy checked the complete existing gzip SHA and every original stat identity field, then returned only that final fragment. Its real process exited 0. Both complete raw output pages and the exact data-copy source/request are preserved under tail26/. The derived JSON input is explicitly labelled as a PTY payload; it is not presented as an h_binary_read response. Only terminal CRLF was represented as JSON-file LF, with every original JSON byte and large integer spelling preserved.
+
+The manifest and native-report checkpoints remain unchanged. This index joins all 62 successful fragments, all original failed reads, all actual decode outcomes, and the transparent tail-fragment recovery. Whole native/replay typed comparison and the complete physical Owner/archive join are separate pending work. No new runtime or global rewrite qualification is granted by this byte-recovery step.
