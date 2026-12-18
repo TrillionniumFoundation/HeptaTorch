@@ -1,5 +1,20 @@
 # HeptaTorch
 
+## Checkout-only 3395-function candidate
+
+`make unified3395-runtime` reconstructs the integrated HIA source from the
+checkout and builds two fresh native images with the fixed compiler and linker.
+The complete 825-input source chain and both 29-unit builds have executed;
+all 94 native products and modes match between the two builds. See the
+[build guide](docs/building-joint3395.md) for tool identities, output paths and
+source-only use.
+
+The original 16-case F32 check has four tanh-backward rounding failures on this
+image. The [complete failed execution and exact diagnosis](tools/reviews/f32_tanh_backward_rounding_v1/README.md)
+are preserved while its corrected successor is implemented and tested.
+This candidate has a separate build entry; full upstream and subsystem
+qualification remains open.
+
 ## Reproducible current training build (2026-12-17)
 
 Build the integrated native runtime with
