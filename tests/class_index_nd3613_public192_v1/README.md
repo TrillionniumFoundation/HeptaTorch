@@ -1,0 +1,7 @@
+# Spatial class-index CE/NLL independent public matrix
+
+The frozen population is 192 ordinary cases: sixteen spatial fixtures, NLL/CE, optional/unweighted class weights, and none/mean/sum reductions. Each case performs two successful backwards, for 384 backward calls and 2,850 predeclared snapshots. Input ranks 3 and 4 use class axis 1 and I64 target shape [N, *spatial]. Cases cover ignored labels, a custom ignore class, empty batch/spatial dimensions, cascades of 17/257 positions, signed/zero/nonfinite data and weights, a public strided target and weight, and normal None/prezero/cleared gradients. Raw F32/I64 bytes remain exact, including signed zero and NaN payload/sign.
+
+The new fixed-reference package preserves the complete original fourteen-field Torch observer and three complete reference-file inverses. It executes the original eleven predicates and full 17,467-private-file/12,567-wheel-member custody before and after under the original strict Oracle lock, with the unchanged 1,200-second worker budget. Its complete source gate passed all original fifteen and new eleven rejection controls on Primary. This prepared publication contains no reference/native numerical result.
+
+The native path will observe the twelve normally exposed fields using stdin/stdout only. The former process-memory/Owner/14-field native qualification is explicitly separate and open. The original 96 and 203 reference populations are not recollected. Native image qualification is never inherited from an earlier image.
