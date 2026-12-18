@@ -182,3 +182,59 @@ first proof and partially written second gzip remain in the failure archive. Its
 failure is not reclassified; the later result has a new independent control
 identity. Separating the two calls changed the control harness's process
 placement, not the original source predicates or materializer budgets.
+
+## Complete current37 resource entry bridge
+
+The next materializer stage explicitly routes the generated
+`resource_original_domain(bind)` through the complete resource37 implementation
+published at `3e2dc10080b1a630577c97329498131269f23d48`.  Its independently callable
+`resource_half_audit_path(actual, canonical, rt, bind)` delegates to that same
+package's complete current audit.  Both complete previous generated functions
+remain in the whole-file inverse.  All other generated functions are unchanged;
+the complete original0eed reader is still recovered by reversing both stages.
+
+The fixed resource package's 139-file closure includes the earlier materializer
+README, producer and emitted source.  Those earlier files are separate proof
+inputs.  They are copied byte for byte under
+`resource-basis/repository/`, with the complete original path, byte count,
+SHA256, Git blob and mode recorded in `resource-inputs.json`.  This preserves
+the fixed proof package without replacing the current Generator/materializer.
+The actual materializer binds and copies the entire closure.  It does not load a
+past proof report as evidence for a new invocation.
+
+Fresh ordinary-Python checks for this increment completed:
+
+- The original materializer source controls executed all twelve actual command
+  domains and retained all 22 original refusal controls, with exit0, empty
+  stderr and unchanged complete physical inputs.
+- The independent generated-function stage completed its whole inverse and
+  actual emitted argument checks, plus nine malformed-source refusals.
+- The exact newly emitted resource entry executed the complete37 join:
+  ten explicit relations, 27 complete unchanged bodies, all five original
+  fusion relations, all twelve actual command domains and the complete current
+  audit.  All 149 complete physical inputs remained identical.  The bounded
+  process exited0 in 237.369416686 seconds with empty stderr and both EOFs.
+  It also rejected 32 changed qualification/premise records and actual invalid
+  physical inputs.
+
+The last check is explicitly a source replay.  Its isolated test namespace
+supplies a source-file facade at the unchanged `runtime(bind)` boundary.  The
+facade binds the two real whole HIA sources, executes the unchanged original
+runtime `read`, and recomputes the unchanged original complete source transition.
+It supplies no profile, image, cold receipt or numerical result.  Production
+still executes the original runtime configuration and cold admission first.
+
+The complete source report is 496,107,697 bytes, SHA256
+`11c30968f3ce5da5b3ccb0ffca61aa2b00d483fbdd929665ac6db1688ccc9a47`;
+its fully read gzip is 10,681,742 bytes, SHA256
+`9916151d874ad27938e55038e6a0d73f4649efcefcefc335fcb3d754a90e45e0`.
+The report retains all conditional normal-result, live Owner and family-state
+premises.  Original seven resource recipes, complete physical Owner readback and
+actual family traces remain mandatory.  Source evidence grants no 33-gate,
+35/16,365-case, F64 1,124/1,175-session or six-Generator execution credit.
+
+The actual source subject remains exactly `8c029f6c...`.  A subsequent FE header
+change cannot inherit this admission by changing a profile pin: it requires its
+own explicit whole-source inverse and source-bound proof layer.  The profile
+implementation remains the fixed82d15a3 source, and no cold build or native
+execution was performed for this materializer increment.

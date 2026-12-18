@@ -67,8 +67,10 @@ def main():
     derive = load(package / "derive.py", "_source_controls_deriver")
     bridge = load(package / "dispatch_bridge.py", "_source_controls_bridge")
     interface = load(package / "profile_interface.py", "_source_controls_profile_interface")
-    paths = [a.source, a.canonical, Path(__file__).resolve(), package / "derive.py",
-             package / "profile_interface.py", package / "generator_bridge.py", *bridge.source_paths()]
+    resource_bridge = load(package / "resource_bridge.py", "_source_controls_full_resource_bridge")
+    paths = [*dict.fromkeys([a.source, a.canonical, Path(__file__).resolve(), package / "derive.py",
+             package / "profile_interface.py", package / "generator_bridge.py",
+             *bridge.source_paths(), *resource_bridge.source_paths()])]
     need(len(paths) == len(set(paths)), "every complete source input appears once")
     before = {str(q): snapshot(q) for q in paths}
     source, canonical = a.source.read_bytes(), a.canonical.read_bytes()
@@ -151,7 +153,18 @@ def main():
         audit = dict(exception=type(exc).__name__, message=str(exc))
     else:
         raise ValueError("unchanged old audit unexpectedly accepted current source")
-    need(derive.function(commands, "resource_half_audit_path") == derive.function(old_command, "resource_half_audit_path"), "whole original rejecting audit remains")
+    resource_inverse = ci["generated_resource37_adapter_inverse"]
+    previous_commands = commands
+    for row in reversed(resource_inverse["replacements"]):
+        need(previous_commands.count(row["after"].encode()) == 1, "one whole resource-stage inverse")
+        previous_commands = previous_commands.replace(row["after"].encode(), row["before"].encode(), 1)
+    need(sha(previous_commands) == resource_bridge.PARENT_SHA
+         and derive.function(previous_commands, "resource_half_audit_path")
+             == derive.function(old_command, "resource_half_audit_path"),
+         "whole original rejecting audit is recovered exactly by the independent resource inverse")
+    need(ci["original_resource_half_audit_body_wholly_recoverable"] is True
+         and ci["generated_full_resource_entry_execution_pending"] is True,
+         "source generation does not substitute for actual full resource execution")
     empty = types.SimpleNamespace(CANONICAL=bridge.CANONICAL)
     reject("absent real profile API", lambda: interface.require_api(empty, b'not a profile', sha(b'not a profile')))
     reject("profile code identity mismatch", lambda: interface.require_api(empty, b'not a profile', '0' * 64))

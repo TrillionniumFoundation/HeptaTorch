@@ -105,6 +105,10 @@ def prepare(admission_path, expected_admission_sha256, output, validation_source
     bridge_raw = bridge_path.read_bytes()
     need(sha(bridge_raw) == 'e53fca5ed109a639c8f3fe1c8b356058db3ebe1509a0e92fc25c971ac9c6ab17', "fixed complete final3485 source bridge")
     source_bridge = module(bridge_path, bridge_raw, "final3485_actual_source_bridge")
+    resource_path = PACKAGE / "resource_bridge.py"
+    resource_raw = resource_path.read_bytes()
+    need(sha(resource_raw) == '72b88f7e87c43186de17f5c15e25aadd27df69e7eff278ab3fff51810f63e4fc', "complete fixed resource37 source bridge")
+    resource_bridge = module(resource_path, resource_raw, "final3485_complete_resource_source_bridge")
     interface_path = PACKAGE / "profile_interface.py"
     interface_raw = interface_path.read_bytes()
     need(sha(interface_raw) == 'b1a3737fa93ad01e739c6afe7bd3772f38535186efb2218ac933655ba2832185', "complete explicit physical profile API")
@@ -120,6 +124,7 @@ def prepare(admission_path, expected_admission_sha256, output, validation_source
     inputs.bind(profile_path, expected_profile_sha256)
     materializer_sources = list(dict.fromkeys([*source_bridge.source_paths(), interface_path,
                                               PACKAGE / "derive.py", PACKAGE / "generator_bridge.py",
+                                              *resource_bridge.source_paths(),
                                               *profile_module.source_paths()]))
     for dependency in materializer_sources:
         inputs.bind(dependency)

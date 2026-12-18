@@ -133,12 +133,30 @@ def derive_command_routes(original, source, canonical, bind=None):
     old_defs, new_defs = rewrite_module().definitions(original), rewrite_module().definitions(current)
     need(old_defs["resource_half_audit_path"] == new_defs["resource_half_audit_path"],
          "the unproved old audit gate is preserved and may still reject; no twelve-domain substitution")
+    original_dispatch_stage = dict(proof)
+    resource_path = HERE / "resource_bridge.py"
+    resource_raw = resource_path.read_bytes()
+    resource_bridge = module(resource_path, resource_raw, "original35_full_resource37_source_adapter")
+    resource_contract = resource_bridge.reader_contract(bind)
+    complete, resource_inverse = resource_bridge.derive(current, rewrite_module())
+    replacements = [*proof["replacements"], *resource_inverse["replacements"]]
+    old_defs = rewrite_module().definitions(original)
+    complete_defs = rewrite_module().definitions(complete)
+    changed = sorted(name for name in old_defs if old_defs[name] != complete_defs[name])
+    restored, proof = rewrite_module().derive(original, replacements, changed)
+    need(restored == complete and resource_path.read_bytes() == resource_raw,
+         "whole original command reader and both independent source stages")
     proof.update(actual_root_to_retained_hook=hook, complete_actual_source_certificate=certificate,
-        original_resource_half_audit_body_unchanged=True,
+        original_dispatch_stage_inverse=original_dispatch_stage,
+        generated_resource37_adapter_inverse=resource_inverse,
+        complete_resource_source_dependency_contract=resource_contract,
+        original_resource_half_audit_body_unchanged=False,
+        original_resource_half_audit_body_wholly_recoverable=True,
         resource_half_audit_current_source_qualified=False,
+        generated_full_resource_entry_execution_pending=True,
         constructor_and_FE_gates_substituted=False, native_executed=False,
         original33_source_gates_passed=False, full_original35_qualified=False)
-    return current, proof
+    return complete, proof
 
 
 def derive_prepare_execution(original):
@@ -148,6 +166,7 @@ def derive_prepare_execution(original):
     interface_raw = interface_path.read_bytes()
     interface_sha = sha(interface_raw)
     generator_sha = sha((HERE / "generator_bridge.py").read_bytes())
+    resource_sha = sha((HERE / "resource_bridge.py").read_bytes())
     old_profile = '''    profile_module = module(HERE / "profile.py", (HERE / "profile.py").read_bytes(), "successor_prepare_profile")
     inputs = profile_module.Inputs()
     inputs.bind(Path(__file__).resolve())
@@ -157,6 +176,10 @@ def derive_prepare_execution(original):
     bridge_raw = bridge_path.read_bytes()
     need(sha(bridge_raw) == ''' + repr(bridge_sha) + ''', "fixed complete final3485 source bridge")
     source_bridge = module(bridge_path, bridge_raw, "final3485_actual_source_bridge")
+    resource_path = PACKAGE / "resource_bridge.py"
+    resource_raw = resource_path.read_bytes()
+    need(sha(resource_raw) == ''' + repr(resource_sha) + ''', "complete fixed resource37 source bridge")
+    resource_bridge = module(resource_path, resource_raw, "final3485_complete_resource_source_bridge")
     interface_path = PACKAGE / "profile_interface.py"
     interface_raw = interface_path.read_bytes()
     need(sha(interface_raw) == ''' + repr(interface_sha) + ''', "complete explicit physical profile API")
@@ -172,6 +195,7 @@ def derive_prepare_execution(original):
     inputs.bind(profile_path, expected_profile_sha256)
     materializer_sources = list(dict.fromkeys([*source_bridge.source_paths(), interface_path,
                                               PACKAGE / "derive.py", PACKAGE / "generator_bridge.py",
+                                              *resource_bridge.source_paths(),
                                               *profile_module.source_paths()]))
     for dependency in materializer_sources:
         inputs.bind(dependency)
@@ -283,6 +307,9 @@ def derive_prepare_execution(original):
         profile_module_relative_path=PROFILE, actual_profile_available_or_admitted=False,
         generator_reader_sha256="b86a380ad2686c1b62e54abe9f22e958f7da5611129d4394dd7518d1cd4b1e24",
         generator_source_bridge_sha256=generator_sha, original_generator_builder_binding_retained=True,
+        resource_source_bridge_sha256=resource_sha,
+        complete_fixed_resource_input_closure_copied=True,
+        full_resource_join_execution_required_at_generated_entry=True,
         original206_and221_materialization_executed=False,
         original33_source_gates_executed=False, original35_groups=35, original35_cases=16365,
         f64_cases=1124, f64_sessions=1175, native_executed=False, Torch_executed=False,
