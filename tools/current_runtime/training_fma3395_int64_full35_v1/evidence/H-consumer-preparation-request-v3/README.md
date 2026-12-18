@@ -1,0 +1,3 @@
+# Original206 preparation attempt v3
+
+The v2 attempt was authoritatively cancelled with exit -15, complete 5740-byte stdout and empty stderr. The reason is unknown. It completed the unchanged cold reader and entered original206 preparation; it did not execute original33, native, or Torch. Its incomplete report is preserved as incomplete. This successor uses fresh output roots, checks that no actual same-user process references the cancelled roots before any new preparation, and retains the complete v2 controller by whole-file forward and inverse proof. No process is cancelled by this successor. All source, resource and numerical predicates are unchanged.
