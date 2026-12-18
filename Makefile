@@ -1229,3 +1229,10 @@ unified3444-adam-ce-runtime: unified3444-adam-ce-source
 	  --compiler "$(UNIFIED_COMPILER)" --linker "$(UNIFIED_LINKER)" \
 	  --supervisor "$(CURDIR)/tools/current_runtime/unified_profiles_r126_v1/process.py" \
 	  --output "$(UNIFIED3444_ADAM_CE_OUTPUT)"
+
+# Complete independently verified e891 Int64 source from the checkout.
+UNIFIED3478_INT64_SOURCE_OUTPUT ?= build/unified3478-int64-source
+.PHONY: unified3478-int64-source
+unified3478-int64-source:
+	python3 -I -S -B tools/current_runtime/portable_training3478_int64_checkout_v1/source.py \
+	  --output "$(UNIFIED3478_INT64_SOURCE_OUTPUT)"
