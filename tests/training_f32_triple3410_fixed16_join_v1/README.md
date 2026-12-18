@@ -1,0 +1,7 @@
+# Complete original16 numerical and resource-cold join
+
+The complete original 8881-byte comparison bootstrap is retained. Six explicit whole-file edits add before/after independent strict paired admissions and a scoped final join. The original 12219-byte comparator, all 17 predecessor edits, original 14 fields and full lifecycle block are unchanged. The entire original request payload is restored after only the two output relocations and removal of the explicit new-pair input. The actual reference and native observations are not executed again.
+
+Each call reads all 1250 actual cold inputs, every compiler/linker stream, both 97-product inventories and all original dynamic resource records. The previously executed image/source are compared as whole bytes to both fresh resource-observed images/source. The old complete reference custody and original source/reference process checks remain in the bootstrap. Its original 900-second comparison supervisor and 1100-second hosted process limit are preserved.
+
+This publication is source checked. Successful execution can qualify only the frozen CPU F32 rank5/rank64 triple-matmul16 cases: 324 snapshots and 4536 original fields, with both backward ABIs and original Owner/lifetime conditions. It cannot qualify a new image or other operator populations. The original 26-report archive remains intact, and the new complete paired before/after proofs are separately retained.
