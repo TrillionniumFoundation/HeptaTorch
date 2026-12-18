@@ -1,0 +1,252 @@
+hia-asm.v1 hepta.hia.program.v8 owned_amsgrad_f32_helpers
+fn owned_amsgrad_key_mode(w:mutbuf,blob:u64,key:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(w:mutbuf,blob:u64,key:u64)
+  c16:u64 = const() {"value":16}
+  ka:u64 = int.add.wrap(key,c16)
+  index:u64 = call(w,ka) {"function":"getw"}
+  groups:u64 = call(w,blob) {"function":"getw"}
+  zero:u64 = const() {"value":0}
+  jump loop(w,blob,index,groups,zero)
+block loop(lw:mutbuf,lb:u64,li:u64,lg:u64,g:u64)
+  more:bool = compare.lt(g,lg)
+  branch more inspect(lw,lb,li,lg,g) invalid(lw)
+block inspect(iw:mutbuf,ib:u64,ii:u64,ig:u64,ix:u64)
+  gp:u64 = call(iw,ib,ix) {"function":"owned_adam_group_at"}
+  c64:u64 = const() {"value":64}
+  firsta:u64 = int.add.wrap(gp,c64)
+  first:u64 = call(iw,firsta) {"function":"getw"}
+  c72:u64 = const() {"value":72}
+  counta:u64 = int.add.wrap(gp,c72)
+  count:u64 = call(iw,counta) {"function":"getw"}
+  limit:u64 = int.add.wrap(first,count)
+  lower:bool = compare.ge(ii,first)
+  upper:bool = compare.lt(ii,limit)
+  found:bool = bool.and(lower,upper)
+  branch found selected(iw,gp) next(iw,ib,ii,ig,ix)
+block next(nw:mutbuf,nb:u64,ni:u64,ng:u64,nx:u64)
+  one:u64 = const() {"value":1}
+  after:u64 = int.add.wrap(nx,one)
+  jump loop(nw,nb,ni,ng,after)
+block selected(sw:mutbuf,sg:u64)
+  c40:u64 = const() {"value":40}
+  ma:u64 = int.add.wrap(sg,c40)
+  mode:u64 = call(sw,ma) {"function":"getw"}
+  ret(mode)
+block invalid(ew:mutbuf)
+  error:u64 = const() {"value":9}
+  failed:u64 = call(ew,error) {"function":"terror"}
+  ret(failed)
+end
+fn owned_amsgrad_expected_mask(w:mutbuf,group:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(w:mutbuf,group:u64)
+  c40:u64 = const() {"value":40}
+  addr:u64 = int.add.wrap(group,c40)
+  mode:u64 = call(w,addr) {"function":"getw"}
+  zero:u64 = const() {"value":0}
+  enabled:bool = compare.ne(mode,zero)
+  normal:u64 = const() {"value":14}
+  amsgrad:u64 = const() {"value":30}
+  result:u64 = select(enabled,amsgrad,normal)
+  ret(result)
+end
+fn owned_amsgrad_state_count(w:mutbuf,key:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(w:mutbuf,key:u64)
+  c24:u64 = const() {"value":24}
+  addr:u64 = int.add.wrap(key,c24)
+  mask:u64 = call(w,addr) {"function":"getw"}
+  c30:u64 = const() {"value":30}
+  enabled:bool = compare.eq(mask,c30)
+  normal:u64 = const() {"value":3}
+  amsgrad:u64 = const() {"value":4}
+  result:u64 = select(enabled,amsgrad,normal)
+  ret(result)
+end
+fn owned_amsgrad_inventory_size(w:mutbuf,key:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(w:mutbuf,key:u64)
+  count:u64 = call(w,key) {"function":"owned_amsgrad_state_count"}
+  c16:u64 = const() {"value":16}
+  body:u64 = int.mul.wrap(count,c16)
+  size:u64 = int.add.wrap(body,c16)
+  ret(size)
+end
+fn owned_amsgrad_initialize(w:mutbuf,key:u64,blob:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(w:mutbuf,key:u64,blob:u64)
+  mode:u64 = call(w,blob,key) {"function":"owned_amsgrad_key_mode"}
+  zero:u64 = const() {"value":0}
+  err:u64 = call(w,zero) {"function":"getw"}
+  bad:bool = compare.ne(err,zero)
+  branch bad fail(w) dispatch(w,key,mode)
+block fail(fw:mutbuf)
+  failed:u64 = const() {"value":0}
+  ret(failed)
+block dispatch(dw:mutbuf,dk:u64,dm:u64)
+  z:u64 = const() {"value":0}
+  enabled:bool = compare.ne(dm,z)
+  branch enabled ams(dw,dk) normal(dw,dk)
+block ams(aw:mutbuf,ak:u64)
+  ar:u64 = call(aw,ak) {"function":"owned_amsgrad_initialize4"}
+  ret(ar)
+block normal(nw:mutbuf,nk:u64)
+  nr:u64 = call(nw,nk) {"function":"owned_adam_initialize"}
+  ret(nr)
+end
+fn owned_amsgrad_command_key(w:mutbuf,blob:u64,ep:u64,field:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(w:mutbuf,blob:u64,ep:u64,field:u64)
+  key:u64 = call(w,blob,ep) {"function":"owned_adam_key"}
+  zero:u64 = const() {"value":0}
+  missing:bool = compare.eq(key,zero)
+  branch missing fail(w) check(w,blob,key,field)
+block fail(fw:mutbuf)
+  failed:u64 = const() {"value":0}
+  ret(failed)
+block check(cw:mutbuf,cb:u64,ck:u64,cf:u64)
+  c4:u64 = const() {"value":4}
+  fourth:bool = compare.eq(cf,c4)
+  branch fourth mode(cw,cb,ck) success(cw,ck)
+block mode(mw:mutbuf,mb:u64,mk:u64)
+  enabled:u64 = call(mw,mb,mk) {"function":"owned_amsgrad_key_mode"}
+  one:u64 = const() {"value":1}
+  ok:bool = compare.eq(enabled,one)
+  branch ok success(mw,mk) invalid(mw)
+block invalid(ew:mutbuf)
+  c7:u64 = const() {"value":7}
+  error:u64 = call(ew,c7) {"function":"terror"}
+  ret(error)
+block success(sw:mutbuf,sk:u64)
+  ret(sk)
+end
+fn owned_amsgrad_maximum(a:u64,b:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(a:u64,b:u64)
+  mask:u64 = const() {"value":2147483647}
+  inf:u64 = const() {"value":2139095040}
+  aa:u64 = bit.and(a,mask)
+  ab:u64 = bit.and(b,mask)
+  an:bool = compare.gt(aa,inf)
+  bn:bool = compare.gt(ab,inf)
+  less:u64 = call(a,b) {"function":"ltf"}
+  zero:u64 = const() {"value":0}
+  lt:bool = compare.ne(less,zero)
+  finite:u64 = select(lt,b,a)
+  withb:u64 = select(bn,b,finite)
+  result:u64 = select(an,a,withb)
+  ret(result)
+end
+fn owned_amsgrad_element(w:mutbuf,parameter:u64,average:u64,square:u64,index:u64,cfg:u64,maximum:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(w:mutbuf,parameter:u64,average:u64,square:u64,index:u64,cfg:u64,maximum:u64)
+  zero:u64 = const() {"value":0}
+  enabled:bool = compare.ne(maximum,zero)
+  branch enabled ams(w,parameter,average,square,index,cfg,maximum) normal(w,parameter,average,square,index,cfg)
+block ams(aw:mutbuf,ap:u64,aa:u64,asq:u64,ai:u64,ac:u64,am:u64)
+  ar:u64 = call(aw,ap,aa,asq,ai,ac,am) {"function":"owned_amsgrad_element4"}
+  ret(ar)
+block normal(nw:mutbuf,np:u64,na:u64,ns:u64,ni:u64,nc:u64)
+  nr:u64 = call(nw,np,na,ns,ni,nc) {"function":"owned_adam_element"}
+  ret(nr)
+end
+fn owned_amsgrad_versions(w:mutbuf,parameter:u64,average:u64,square:u64,cfg:u64,maximum:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(w:mutbuf,parameter:u64,average:u64,square:u64,cfg:u64,maximum:u64)
+  previous:u64 = call(w,parameter,average,square,cfg) {"function":"adam_versions"}
+  zero:u64 = const() {"value":0}
+  error:u64 = call(w,zero) {"function":"getw"}
+  bad:bool = compare.ne(error,zero)
+  branch bad fail(w) check(w,maximum,previous)
+block fail(fw:mutbuf)
+  failed:u64 = const() {"value":0}
+  ret(failed)
+block check(cw:mutbuf,cm:u64,cr:u64)
+  z:u64 = const() {"value":0}
+  enabled:bool = compare.ne(cm,z)
+  branch enabled bump(cw,cm) normal(cw,cr)
+block bump(bw:mutbuf,bm:u64)
+  updated:u64 = call(bw,bm) {"function":"bump_version"}
+  ret(updated)
+block normal(nw:mutbuf,nr:u64)
+  ret(nr)
+end
+fn owned_adam_audit_state(w:mutbuf,key:u64,parameter:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(w:mutbuf,key:u64,parameter:u64)
+  c24:u64 = const() {"value":24}
+  ma:u64 = int.add.wrap(key,c24)
+  mask:u64 = call(w,ma) {"function":"getw"}
+  c30:u64 = const() {"value":30}
+  enabled:bool = compare.eq(mask,c30)
+  branch enabled ams(w,key,parameter) normal(w,key,parameter)
+block ams(aw:mutbuf,ak:u64,ap:u64)
+  ar:u64 = call(aw,ak,ap) {"function":"owned_amsgrad_audit_state4"}
+  ret(ar)
+block normal(nw:mutbuf,nk:u64,np:u64)
+  c80:u64 = const() {"value":80}
+  na:u64 = int.add.wrap(nk,c80)
+  node:u64 = call(nw,na) {"function":"getw"}
+  c88:u64 = const() {"value":88}
+  ia:u64 = int.add.wrap(nk,c88)
+  incarnation:u64 = call(nw,ia) {"function":"getw"}
+  both:u64 = bit.or(node,incarnation)
+  zero:u64 = const() {"value":0}
+  bad:bool = compare.ne(both,zero)
+  branch bad invalid(nw) audit3(nw,nk,np)
+block invalid(ew:mutbuf)
+  error:u64 = const() {"value":9}
+  ret(error)
+block audit3(tw:mutbuf,tk:u64,tp:u64)
+  tr:u64 = call(tw,tk,tp) {"function":"owned_amsgrad_audit_state3"}
+  ret(tr)
+end
+fn owned_amsgrad_audit_group(w:mutbuf,blob:u64,group:u64,first:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(w:mutbuf,blob:u64,group:u64,first:u64)
+  gp:u64 = call(w,blob,group) {"function":"owned_adam_group_at"}
+  c8:u64 = const() {"value":8}
+  total_addr:u64 = int.add.wrap(blob,c8)
+  total:u64 = call(w,total_addr) {"function":"getw"}
+  c64:u64 = const() {"value":64}
+  first_addr:u64 = int.add.wrap(gp,c64)
+  actual_first:u64 = call(w,first_addr) {"function":"getw"}
+  c72:u64 = const() {"value":72}
+  ca:u64 = int.add.wrap(gp,c72)
+  amount:u64 = call(w,ca) {"function":"getw"}
+  wrong_first:bool = compare.ne(first,actual_first)
+  first_over:bool = compare.gt(first,total)
+  available:u64 = int.sub.wrap(total,first)
+  count_over:bool = compare.gt(amount,available)
+  bad_first:bool = bool.or(wrong_first,first_over)
+  bad_range:bool = bool.or(bad_first,count_over)
+  branch bad_range invalid(w) config(w,blob,group,first,gp,amount)
+block config(qw:mutbuf,qb:u64,qg:u64,qf:u64,qgp:u64,qn:u64)
+  config_status:u64 = call(qw,qgp) {"function":"owned_adam_audit_config"}
+  qzero:u64 = const() {"value":0}
+  config_bad:bool = compare.ne(config_status,qzero)
+  branch config_bad invalid(qw) begin(qw,qb,qg,qf,qgp,qn)
+block begin(bw:mutbuf,bb:u64,bg:u64,bf:u64,bgp:u64,bn:u64)
+  expected:u64 = call(bw,bgp) {"function":"owned_amsgrad_expected_mask"}
+  end:u64 = int.add.wrap(bf,bn)
+  jump loop(bw,bb,bg,bf,expected,end,bf)
+block loop(lw:mutbuf,lb:u64,lg:u64,lf:u64,lm:u64,le:u64,li:u64)
+  more:bool = compare.lt(li,le)
+  branch more inspect(lw,lb,lg,lf,lm,le,li) complete(lw,lb,lg,lf)
+block inspect(iw:mutbuf,ib:u64,ig:u64,iff:u64,im:u64,ie:u64,ii:u64)
+  ep:u64 = call(iw,ib,ii) {"function":"owned_adam_entry_at"}
+  c16:u64 = const() {"value":16}
+  ka:u64 = int.add.wrap(ep,c16)
+  ki:u64 = call(iw,ka) {"function":"getw"}
+  primary:bool = compare.eq(ki,ii)
+  branch primary state(iw,ib,ig,iff,im,ie,ii,ep) next(iw,ib,ig,iff,im,ie,ii)
+block state(sw:mutbuf,sb:u64,sg:u64,sf:u64,sm:u64,se:u64,si:u64,sp:u64)
+  c24:u64 = const() {"value":24}
+  ma:u64 = int.add.wrap(sp,c24)
+  present:u64 = call(sw,ma) {"function":"getw"}
+  zero:u64 = const() {"value":0}
+  absent:bool = compare.eq(present,zero)
+  matches:bool = compare.eq(present,sm)
+  valid:bool = bool.or(absent,matches)
+  branch valid next(sw,sb,sg,sf,sm,se,si) invalid(sw)
+block next(nw:mutbuf,nb:u64,ng:u64,nf:u64,nm:u64,ne:u64,ni:u64)
+  one:u64 = const() {"value":1}
+  after:u64 = int.add.wrap(ni,one)
+  jump loop(nw,nb,ng,nf,nm,ne,after)
+block invalid(ew:mutbuf)
+  failed:u64 = const() {"value":0}
+  ret(failed)
+block complete(cw:mutbuf,cb:u64,cg:u64,cf:u64)
+  result:u64 = call(cw,cb,cg,cf) {"function":"owned_adam_audit_group"}
+  ret(result)
+end

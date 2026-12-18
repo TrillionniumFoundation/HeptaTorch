@@ -1,0 +1,40 @@
+{
+  "audit_recorded": true,
+  "job": {
+    "args": [
+      "-I",
+      "-S",
+      "-B",
+      "-c",
+      "import hashlib,json,os,pathlib,runpy,sys\np=json.load(sys.stdin);root=pathlib.Path(p[\"root\"]);root.mkdir(parents=True,exist_ok=False);os.umask(0o022)\ncopied=[]\nfor row in p[\"copies\"]:\n source=pathlib.Path(row[\"source\"]);a=source.stat();raw=source.read_bytes();z=source.stat()\n fields=(\"st_dev\",\"st_ino\",\"st_size\",\"st_mode\",\"st_nlink\",\"st_mtime_ns\",\"st_ctime_ns\")\n assert source.resolve(strict=True)==source and not source.is_symlink() and a.st_nlink==1 and (a.st_mode&0o777)==row[\"mode\"] and all(getattr(a,k)==getattr(z,k) for k in fields)\n assert len(raw)==row[\"bytes\"] and hashlib.sha256(raw).hexdigest()==row[\"sha256\"]\n p[\"files\"].append(dict(path=row[\"path\"],content=raw.decode(),bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest()))\n copied.append(dict(source=str(source),destination=str(root/row[\"path\"]),bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest(),physical={k:getattr(a,k) for k in fields}))\nfor row in p[\"files\"]:\n rel=pathlib.PurePosixPath(row[\"path\"]);assert not rel.is_absolute() and \"..\" not in rel.parts\n raw=row[\"content\"].encode();assert len(raw)==row[\"bytes\"] and hashlib.sha256(raw).hexdigest()==row[\"sha256\"]\n dst=root/str(rel);dst.parent.mkdir(parents=True,exist_ok=True)\n with dst.open(\"xb\") as f:f.write(raw);f.flush();os.fsync(f.fileno())\n dst.chmod(0o644);assert dst.read_bytes()==raw\nfor row in copied:\n source=pathlib.Path(row[\"source\"]);info=source.stat();raw=source.read_bytes()\n assert hashlib.sha256(raw).hexdigest()==row[\"sha256\"] and all(getattr(info,k)==v for k,v in row[\"physical\"].items())\n(root/\"source-copy.json\").write_text(json.dumps(copied,sort_keys=True,indent=2)+\"\\n\")\nrunpy.run_path(str(root/p[\"script\"]),run_name=\"__main__\")\n"
+    ],
+    "created_unix_ms": 1797578770038,
+    "cwd": "/tmp",
+    "env_keys": [
+      "PYTHONDONTWRITEBYTECODE"
+    ],
+    "executable": "/usr/bin/python3",
+    "execution_mode": "operator",
+    "host": "desktop",
+    "id": "1a2880b4676-774e-4909",
+    "idempotency_key": "heptatorch-fma3395-full35-complete-audit-inputs-v5-20261216",
+    "launch_error": "Remote launch outcome unavailable",
+    "launch_state": "launch_unknown",
+    "remote_job_dir": "/home/qian-qi/.local/state/hepta-runtime-mac-worker/jobs/1a2880b4676-774e-4909",
+    "request_digest": "94e1ae3955981bab21f410830002a011ea5561fca4f27258e7bb545f14f8e8c1",
+    "request_fingerprint": 10728047348645632939,
+    "ssh_target": "desktop-ts",
+    "system_jobctl": false,
+    "unit": "hepta-runtime-job-1a2880b4676-774e-4909"
+  },
+  "launch": {
+    "automatic_retry": false,
+    "job_id": "1a2880b4676-774e-4909",
+    "outcome": "unknown",
+    "reconcile_via": "process_status",
+    "state": "launch_unknown",
+    "status_authoritative": false
+  },
+  "local_record_pending": false,
+  "reused": false
+}
