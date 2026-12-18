@@ -32,6 +32,7 @@ UNIFIED3395_DOUBLE_SOURCE_OUTPUT ?= build/unified3395-double-source
 UNIFIED3395_DOUBLE_OUTPUT ?= build/unified3395-double-native
 UNIFIED3410_TRIPLE_SOURCE_OUTPUT ?= build/unified3410-triple-source
 UNIFIED3424_AMSGRAD_SOURCE_OUTPUT ?= build/unified3424-amsgrad-source
+UNIFIED3424_AMSGRAD_OUTPUT ?= build/unified3424-amsgrad-native
 UNIFIED3397_SOURCE_OUTPUT ?= build/unified3397-source
 UNIFIED3397_OUTPUT ?= build/unified3397-native
 UNIFIED_COMPILER ?= $(RANKN_COMPILER)
@@ -1177,3 +1178,13 @@ unified3424-amsgrad-source: unified3410-triple-source
 	python3 -I -S -B tools/current_runtime/owned_amsgrad3410_v1/compose.py \
 	  --parent "$(UNIFIED3410_TRIPLE_SOURCE_OUTPUT)/aggregate.hepta" \
 	  --output "$(UNIFIED3424_AMSGRAD_SOURCE_OUTPUT)"
+
+.PHONY: unified3424-amsgrad-runtime
+unified3424-amsgrad-runtime: unified3424-amsgrad-source
+	python3 -I -S -B tools/current_runtime/owned_amsgrad3410_v1/build.py \
+	  --source-work "$(UNIFIED3424_AMSGRAD_SOURCE_OUTPUT)" \
+	  --parent "$(UNIFIED3410_TRIPLE_SOURCE_OUTPUT)/aggregate.hepta" \
+	  --builder "$(CURDIR)" \
+	  --compiler "$(UNIFIED_COMPILER)" --linker "$(UNIFIED_LINKER)" \
+	  --supervisor "$(CURDIR)/tools/current_runtime/unified_profiles_r126_v1/process.py" \
+	  --output "$(UNIFIED3424_AMSGRAD_OUTPUT)"

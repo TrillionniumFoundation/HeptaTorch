@@ -1,0 +1,9 @@
+# Actual wheel mode preservation and complete preparation retry
+
+The original attempt 1a288441003-774e-4b7b remains a real failed preparation. Its complete 83,162-byte report, original child process and all 1,284 error bytes are preserved here. The preceding complete original/FMA cold reader succeeded. The failure was the new preparer's unsupported assumption that the immutable wheel source had mode 0644. No FE, original33, original35, native or Torch qualification resulted.
+
+The successor preserves the exact mode captured by the unchanged original Inputs.bind reader, as the original ordinary-file copy loop already does. It copies every wheel byte into a create-only destination, preserves that actual mode, checks both byte and mode equality, and retains the original complete before/after physical-identity recheck. It neither chmods the original wheel nor assumes a replacement mode. The failed 45,364-byte source is recovered through one whole-block forward/inverse transformation. All original 206 source inverses, validation files, original cold readers and FE predicates remain mandatory.
+
+The source check first executes the entire preceding FE/preparation source gate, then validates the complete new source inverse and unchanged function registry. It actually completed locally with exit 0 and empty stderr. This is source-only evidence; the complete successor preparer and physical FE consumer have not yet run. The new complete controller keeps the original resource floors, two 1,800-second original stages and the separate 1,800-second complete FE stage under the explicit 5,700-second outer budget. Historical unknown 4b3c and failed 4b7b identities remain distinct.
+
+The earlier standalone read-only wheel-metadata job 4c0c has an unknown launch outcome at this publication and is not replayed. Its outcome is not required to guess a mode: the actual complete Inputs reader supplies the source mode during preparation.
