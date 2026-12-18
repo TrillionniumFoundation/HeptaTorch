@@ -1,0 +1,13 @@
+# Weighted CE, real backward and RMSprop training on runtime3595
+
+This frozen application matrix adds 48 complete normal CPU training trajectories. It crosses three CE reductions, centered RMSprop, momentum on/off, maximize on/off, and F32/F64 scalar-step states. Parameters, weights, gradients and moments are F32; targets are I64. F64 coverage here concerns the lazy scalar step only. The weights are [0.25, 1.5, 0.75]; half the cases include an ignored target.
+
+Each trajectory has eight cycles: None, fresh weighted CE/backward, defined zero, None, fresh weighted CE/backward, defined zero, None, fresh weighted CE/backward. This produces 144 real graphs, 240 defined-gradient updates, 144 None skips, 96 defined-zero updates and 3936 complete public Tensor snapshots. The expected populations are derived from the frozen literal plan before execution.
+
+The native driver uses the ordinary stdin/stdout public protocol exclusively. It checks parameter groups, all four lazy state slots, exact F64 scalar configuration, actual state dtype, None/zero semantics, held gradients, retained states after optimizer release and the ordinary runtime audit. It does not access process memory.
+
+The reference invokes the original eleven fixed-PyTorch predicates in the same actual process, retains the original private installation lock, checks all 17467 private files and 12567 official wheel members before and after, and preserves the original process/resource limits. Its Tensor observer retains all fourteen original fields. The public comparison covers twelve directly exposed fields, including every logical element, plus actual state and gradient identities. It does not claim a fourteen-field or arbitrary-storage observer.
+
+The pure reader reconstructs all public snapshots from the complete saved request/response files, verifies literal weighted CE inputs, actual kind-4 optimizer payloads, all graph/backward/step counts, group inventory and both clean EOFs. It then compares the fixed Torch trajectories with the original frozen absolute 1e-6 plus relative 1e-5 F32 policy. Signed zeros, metadata, I64 values and F64 scalar steps are exact; unexpected nonfinite values fail. The entire source and policy are frozen before numerical execution.
+
+Source admission requires all five complete source inverses, every original resource constant, the full fixed-reference producer checks, all 48 literal combinations and ordinary literal factory controls. Source admission alone grants no numerical qualification. The original CE203+12 and Adam/AdamW E2E12 gates remain separate and mandatory; this matrix replaces neither. Whole PyTorch rewrite remains open.
