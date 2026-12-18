@@ -1,0 +1,38 @@
+{
+  "audit_recorded": true,
+  "job": {
+    "args": [
+      "-I",
+      "-S",
+      "-B",
+      "-c",
+      "#!/usr/bin/env python3\n\"\"\"Transport already-frozen reference archives with ordinary authenticated Git blob APIs.\nThis program never executes Torch, HIA or the native tensor image and never changes a Git ref.\nEvery failed attempt remains in its new directory; it has no retry loop.\n\"\"\"\nimport base64,hashlib,json,os,shutil,stat,subprocess,sys,time\nfrom pathlib import Path\nROOT=Path(\"/tmp/heptatorch-native108-originals-git-transport-c10d-v1\")\nREPO=\"TrillionniumFoundation/HeptaTorch\"\nARTIFACTS=[\n dict(name=\"native108\",path=\"/tmp/heptatorch-typed-overlap108-native2954-custody-c10d-v2/complete-originals.zip.xz\",bytes=4240036,sha256=\"21d2704432380f0ef5130a5109dbdce74b09e80e6af9398a0f887cd4fd84f214\")\n]\ndef need(v,m):\n if not v:raise AssertionError(m)\ndef pin(b):return dict(bytes=len(b),sha256=hashlib.sha256(b).hexdigest())\ndef meta(p):\n s=p.lstat();need(stat.S_ISREG(s.st_mode)and not p.is_symlink()and s.st_nlink==1,\"original regular single-link file\")\n return {k:getattr(s,k)for k in(\"st_dev\",\"st_ino\",\"st_mode\",\"st_size\",\"st_mtime_ns\",\"st_ctime_ns\",\"st_nlink\")}\ndef save(p,v):p.write_text(json.dumps(v,sort_keys=True,indent=2)+\"\\n\")\ndef run_command(gh,args,label):\n target=ROOT/\"processes\"/label;target.mkdir(parents=True,exist_ok=False)\n request=dict(argv=[gh,*args],timeout_seconds=120,stdin_supplied=False,no_retry=True)\n save(target/\"request.json\",request);started=time.monotonic()\n try:\n  r=subprocess.run(request[\"argv\"],stdin=subprocess.DEVNULL,stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=120,check=False)\n  (target/\"stdout\").write_bytes(r.stdout);(target/\"stderr\").write_bytes(r.stderr)\n  receipt=dict(exit_code=r.returncode,elapsed_seconds=time.monotonic()-started,stdout=pin(r.stdout),stderr=pin(r.stderr),timeout_seconds=120,timed_out=False)\n  save(target/\"terminal.json\",receipt)\n  need(r.returncode==0,\"Git API process failed: \"+label)\n  return r.stdout\n except subprocess.TimeoutExpired as e:\n  out=e.stdout or b\"\";err=e.stderr or b\"\"\n  (target/\"stdout\").write_bytes(out);(target/\"stderr\").write_bytes(err)\n  save(target/\"terminal.json\",dict(exit_code=None,elapsed_seconds=time.monotonic()-started,stdout=pin(out),stderr=pin(err),timeout_seconds=120,timed_out=True,effect_status=\"unknown; original operation is not retried\"))\n  raise\ndef main():\n need(sys.flags.isolated and sys.flags.no_site and sys.flags.dont_write_bytecode,\"isolated plain Python\")\n need(not ROOT.exists(),\"new unique custody directory\")\n ROOT.mkdir();(ROOT/\"processes\").mkdir()\n (ROOT/\"executed.py\").write_bytes(SOURCE_BYTES)\n save(ROOT/\"source-pin.json\",pin(SOURCE_BYTES))\n gh=shutil.which(\"gh\");need(gh is not None,\"existing authorized gh client required\")\n progress=dict(schema=\"heptatorch.original-archive.git-blob-transport.v1\",status=\"RUNNING\",repository=REPO,artifacts=[],completed_chunks=0,native_HIA_executed=False,Torch_executed=False,git_ref_modified=False,no_retry=True)\n save(ROOT/\"progress.json\",progress)\n try:\n  rate_raw=run_command(gh,[\"api\",\"rate_limit\"],\"00-natural-rate\")\n  rate=json.loads(rate_raw);progress[\"natural_rate_limit\"]=rate\n  save(ROOT/\"progress.json\",progress)\n  need(rate[\"resources\"][\"core\"][\"remaining\"]>=18,\"natural core quota insufficient before every POST; no credentials or routes changed\")\n  for item in ARTIFACTS:\n   path=Path(item[\"path\"]);before=meta(path);raw=path.read_bytes()\n   need(meta(path)==before and pin(raw)=={k:item[k]for k in(\"bytes\",\"sha256\")},\"complete exact original before transport\")\n   record=dict(name=item[\"name\"],source=dict(**item,physical_before=before),chunks=[],complete=False)\n   progress[\"artifacts\"].append(record)\n   for i,at in enumerate(range(0,len(raw),1048576)):\n    part=raw[at:at+1048576];expected=hashlib.sha1((\"blob \"+str(len(part))+\"\\0\").encode()+part).hexdigest()\n    request_path=ROOT/(item[\"name\"]+\"-\"+str(i).zfill(2)+\"-post.json\")\n    save(request_path,dict(encoding=\"base64\",content=base64.b64encode(part).decode()))\n    label=item[\"name\"]+\"-\"+str(i).zfill(2)\n    post_raw=run_command(gh,[\"api\",\"--method\",\"POST\",\"repos/\"+REPO+\"/git/blobs\",\"--input\",str(request_path)],label+\"-post\")\n    post=json.loads(post_raw);need(post[\"sha\"]==expected,\"Git content-addressed original blob\")\n    get_raw=run_command(gh,[\"api\",\"repos/\"+REPO+\"/git/blobs/\"+expected],label+\"-readback\")\n    got=json.loads(get_raw);need(got[\"encoding\"]==\"base64\"and got[\"sha\"]==expected,\"same exact returned Git blob\")\n    retrieved=base64.b64decode(\"\".join(got[\"content\"].split()),validate=True)\n    need(retrieved==part and got[\"size\"]==len(part),\"entire transported original chunk byte equality\")\n    entry=dict(index=i,offset=at,**pin(part),git_blob=expected,whole_byte_readback=True)\n    record[\"chunks\"].append(entry);progress[\"completed_chunks\"]+=1\n    save(ROOT/\"progress.json\",progress);print(json.dumps(dict(event=\"chunk-complete\",artifact=item[\"name\"],**entry),sort_keys=True),flush=True)\n   need(path.read_bytes()==raw and meta(path)==before,\"entire physical original unchanged after transport\")\n   record.update(complete=True,physical_after=meta(path));save(ROOT/\"progress.json\",progress)\n   print(json.dumps(dict(event=\"artifact-complete\",artifact=record),sort_keys=True),flush=True)\n  progress[\"status\"]=\"PASS_ALL_ORIGINAL_ARCHIVE_BYTES_GIT_BLOBS_AND_WHOLE_READBACK\"\n  save(ROOT/\"progress.json\",progress);save(ROOT/\"report.json\",progress)\n  print(json.dumps(dict(event=\"complete\",status=progress[\"status\"],chunks=progress[\"completed_chunks\"],artifacts=len(progress[\"artifacts\"])),sort_keys=True),flush=True)\n except BaseException as e:\n  import traceback\n  progress.update(status=\"FAIL_OR_UNKNOWN_ORIGINAL_ARCHIVE_TRANSPORT\",error_type=type(e).__name__,error=str(e),traceback=traceback.format_exc())\n  save(ROOT/\"progress.json\",progress);save(ROOT/\"failure.json\",progress)\n  print(json.dumps(dict(event=\"failure\",status=progress[\"status\"],error_type=type(e).__name__,error=str(e),completed_chunks=progress[\"completed_chunks\"]),sort_keys=True),flush=True)\n  raise\nSOURCE_BYTES=sys.stdin.buffer.read()\nneed(SOURCE_BYTES.startswith(b\"#!/usr/bin/env python3\\n\"),\"complete source stdin\")\nmain()\n"
+    ],
+    "created_unix_ms": 1797568146333,
+    "cwd": null,
+    "env_keys": [
+      "LD_LIBRARY_PATH"
+    ],
+    "executable": "/usr/bin/python3",
+    "execution_mode": "operator",
+    "host": "desktop",
+    "id": "1a287692b9d-774e-4338",
+    "idempotency_key": "native-frontier-native108-originals-natural-quota-git-transport-c10d-v1",
+    "launch_error": null,
+    "launch_state": "launched",
+    "remote_job_dir": "/home/qian-qi/.local/state/hepta-runtime-mac-worker/jobs/1a287692b9d-774e-4338",
+    "request_digest": "ec6f9e78b42e465d69b85c4445ba2ad6b08d14df072f8e982515552d563b831b",
+    "request_fingerprint": 17037010156622071389,
+    "ssh_target": "desktop-ts",
+    "system_jobctl": false,
+    "unit": "hepta-runtime-job-1a287692b9d-774e-4338"
+  },
+  "launch": {
+    "backend": "systemd",
+    "launcher_pid": null,
+    "ok": true,
+    "unit": "hepta-runtime-job-1a287692b9d-774e-4338"
+  },
+  "local_record_pending": false,
+  "reused": false
+}
