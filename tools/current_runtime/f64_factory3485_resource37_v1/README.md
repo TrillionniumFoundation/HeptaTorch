@@ -1,51 +1,46 @@
-# Final3485 original 37 resource source components
+# Complete conditional original37 source join for final3485
 
-This package preserves the original 37-obligation join and supplies explicit source adapters for the complete final3485 program. The checked program is 11,582,508 bytes, SHA256 `8c029f6c60b42868399a68e35f25742d3d593ad6635427e83d4c4cb6b65bb84f`; canonical800 is 2,664,217 bytes, SHA256 `aab2e736ff0ef4a282ff73fb1a69a95d2ceeea5260bbdada0af5b30cc16dcd3c`.
+The complete source-only join has actually passed. It executes the twelve current command domains, the original five fusion relationships, all 37 original resource obligations, and the complete current resource audit. The census remains exactly ten explicit source relations plus 27 entire unchanged bodies.
 
-## Actual result and remaining gate
+Every actual Owner certificate, the original seven numerical/resource recipes, family-state observations, the complete original35 population and a real cold profile remain required.
 
-The final component run exited 0 in 123.417571532 seconds under its original 300-second, one-CPU, 4-GiB source-only limits. It executed all twelve current command domains, the unchanged original five fusion relationships, the complete lookup and record relations, and the original 37-body census. The census contains exactly ten changed bodies with explicit relations and 27 entire unchanged bodies. Twenty targeted source, document, Owner-certificate and missing-audit refusals also passed.
+## Actual final gate
 
-This publication does **not** qualify the complete transitive audit, the original seven resource recipes, native execution, PyTorch, the complete 35-test population, or a new cold profile. The complete source join refuses while `inputs.json` has no admitted audit dependency. A later independently fixed audit is an additional input and must actually execute inside the full join. Existing family-state, physical Owner, numerical, allocation and cleanup requirements remain mandatory.
+The fixed actual program is 11,582,508 bytes, SHA256 8c029f6c60b42868399a68e35f25742d3d593ad6635427e83d4c4cb6b65bb84f. Canonical800 is 2,664,217 bytes, SHA256 aab2e736ff0ef4a282ff73fb1a69a95d2ceeea5260bbdada0af5b30cc16dcd3c.
 
-The original 7/35 recipes, their population, and their budgets are unchanged. No synthetic profile is accepted or supplied here. The source-only entry cannot claim the 206-source inverse, 221-input materialization, or all 33 source gates merely from this result.
+The full join exited 0 in 214.428914908 seconds under the original 300-second source gate, 4-GiB limit and one CPU. Maximum child RSS was 405,524 KiB; both streams reached EOF, with 648 stdout bytes and zero stderr bytes. All 146 complete physical inputs were unchanged.
 
-## Source interface
+The complete report is 495,816,391 JSON bytes, SHA256 2a7924745ec81e59f8c1e178a87d642f51e1428f1e7c79da4af50abf6bbe4d9e. Its 10,657,774-byte gzip has SHA256 f42113cca22cfabf46ba6671517c40744ee77267211c571a8a767ce2d5d2c372. The full gzip CRC, EOF and complete JSON digest were checked.
 
-- `resource37.py:prove_components(source, canonical, bind=None)` executes the complete non-audit component set. Its status explicitly ends in `NONAUDIT_SOURCE_COMPONENTS_ONLY`.
-- `resource37.py:prove_resource_sources(source, canonical, rt, bind, inverse)` preserves the whole original join and requires the independently read complete source inverse plus the actual complete audit.
-- `resource37.py:resource_original_domain(rt, bind)` retains the original runtime-facing call shape.
-- `source_paths()` includes the audit and therefore fails closed until that dependency is admitted. `component_source_paths()` exposes the exact currently runnable component closure.
-- `lookup_domain.py` preserves the original three lookup relations and whole observed Owner certificate functions.
-- `record_domain.py` preserves the original record and Hold relations. It proves the actual typed-descriptor root separately and identifies the complete retained typed body through a header-only inverse.
+The same final lock passed twenty refusal controls in 1.777512275 seconds: exit 0, 209 stdout bytes, zero stderr bytes and both EOFs. Nineteen earlier semantic and Owner-certificate controls are unchanged. The remaining control still rejects missing audit admission, using a restored local synthetic configuration and no source-file mutation. It now binds the complete current audit dependency closure.
 
-The whole original `complete_r4_obligations` function is executed after one explicit repository-path replacement. Its 37 checks are preserved. The full `prove_resource_sources` function has four explicit source/profile bridge edits; the whole inverse is checked before execution. The retained body is never represented as the actual root.
+## Whole original source proof
 
-The original basis is commit `0eed51343a919fdf15775ef25a3b4135dfda0519`. All 81 complete original dependency files are included under `basis/repository/`. The 38 current materializer and command-domain dependencies are fixed by full lengths and SHA256 in `inputs.json`; their original repository paths are required. Those packages were already published separately.
+The entire original prepare_execution.py, transition.py and runtime.py are fixed at 0eed51343a919fdf15775ef25a3b4135dfda0519. Their source_transition, restore and read functions execute unchanged.
 
-A component run can be invoked with an isolated Python interpreter:
+The source-transition function receives only three actually established source fields: 3485 functions, 30 units and the full actual partition report SHA256 f947953689770beb8fd72510581710436105265c8de7ed735c31888eb1c8582e. The partition report explicitly has no cold-build or numerical qualification.
 
-```bash
-python3 -I -S -B tools/current_runtime/f64_factory3485_resource37_v1/resource37.py \
-  --source /absolute/path/aggregate3485-argument-rank.hepta \
-  --canonical /absolute/path/canonical800.hepta \
-  --output /absolute/fresh/path/report.json.gz \
-  --components-only
-```
+The original transition produces the complete contract and delta and verifies whole forward reconstruction and canonical inverse: 700 unchanged original bodies, 100 changed original bodies, and 2685 additions. Every definition and its order are accounted for. No positive cold profile is created.
 
-## Actual failed attempts are retained
+The complete original complete_r4_obligations function retains all 37 checks after one explicit repository-path adaptation. The complete original prove_resource_sources function has four declared source/profile adaptations and a whole inverse. The actual root uses the complete published twelve-domain proof; a retained alias is never substituted for the actual root.
 
-The first large component attempt exhausted the workspace while writing its report and terminal. Its outer process exited 1; its zero-byte terminal and incomplete gzip remain original evidence. No successful child terminal is inferred.
+Audit revision 0cba3cc04d06636cc7b7b67121959d557da27352 supplies its entire 31,600-byte module (SHA256 10145d2532f3cc38ae13adad11548c7a0ffaff8263daeb1853b7cdefc5fb1f78) and all fourteen inputs. Integration changes only common.py's dependency-lock constant and the lock data. The three other bridge modules remain byte-identical to the previous component checkpoint. The original 9,859-byte audit template is separately bound at its real repository path.
 
-The first certificate-control attempt exited 1 because the complete original certificate definition was executed without all of its original module globals. The final adapter retains `module.__dict__` and then applies only the declared current-source overrides. The old function bytes and every numerical/Owner predicate remain unchanged. The unique two-line correction has a complete reverse transform, and the final twenty controls and complete component run were executed again on the corrected source.
+## Interfaces
 
-The prior successful component run, both failures, the final successful run, all complete executed sources, both complete input programs and all reports are preserved in the archive under the matching reports namespace.
+resource37.py exposes prove_resource_sources(source, canonical, rt, bind, inverse), resource_original_domain(rt, bind), resource_half_audit_path(actual, canonical, rt, bind), and source_paths(). The full join requires the independent whole inverse and actually executes the complete audit.
 
-## Complete originals
+prove_components(source, canonical, bind=None) and component_source_paths() retain their explicitly limited non-audit component scope. The CLI remains that component entry. The complete source-only producer and every original process record are published under reports/f64_factory3485_resource37_v1/audit-join-v1.
 
-`reports/f64_factory3485_resource37_v1/complete-originals-v1/` contains 69 ordered parts, a whole-part join manifest and a complete file/mode/physical-identity ledger. The original ZIP is 13,484,156 bytes, SHA256 `589111afc8a43f4625c6a6423928a3e8a25f01a1d1931f8981d3d55818e7eae0`. Its 491 files contain 52,284,497 original bytes, plus 72 directory entries.
+All 81 whole original dependency files remain under basis/repository. Current dependencies and the original template are fixed in inputs.json. Audit-specific dependencies are bound by the fixed complete audit module and its original input lock.
 
-Every ZIP member was read completely and compared by bytes, SHA256, Git blob identity and mode. ZIP CRC/EOF and the entire ordered join passed. Both successful report gzip streams were independently consumed to their physical EOF; the final JSON is 422,971,554 bytes, SHA256 `d8dc1660864d0fe8edc5caa7ab531659825334d248e9394e7bb59330d06a73cf`. Its gzip is 5,627,677 bytes, SHA256 `a14e2c31ee05ff8decc7e0a5d850f07e29745de92e1dd404a1295bcbc7cfa9b8`.
+## Conditions and history
 
-Archive restoration creates new physical files. Their new inodes do not inherit old physical-admission results; any later execution must perform its complete current input checks again.
+The audit retains its legal original Owner/family conditions and explicit normal-result scope for additional geometry predicates. It does not establish universal termination or trap freedom. Every observed Owner still requires the original full verifier, eight tables, applicable descriptor rows and exclusions. No original numerical, allocation, failure, storage or cleanup assertion is removed.
+
+The original seven recipes, original35 population and budgets are unchanged. This source result does not admit the 206-source/221-input materialization, all 33 source gates, Generator executions, a real cold pair, PyTorch or numerical execution.
+
+Commit f9b1dd95230eab6f059b8bc52c3aecd9e5e99d5f preserves the earlier component checkpoint, successful raw reports and both failures: ENOSPC with an incomplete gzip/empty terminal, and the missing-original-globals certificate-control failure. Their records remain unchanged. The final join and controls are new actual executions.
+
+Complete source inputs, reports, streams and modes are preserved in the new archive with full member checks and an ordered part manifest. Any restoration creates new physical identities; future execution must perform fresh physical admission.
 
