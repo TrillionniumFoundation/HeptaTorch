@@ -1,0 +1,7 @@
+# Actual CE3432 native observer preparation
+
+The complete actual CE3432 source and sampled two cold builds are bound to native cdf5d5547ff72d0a8d0d7723557c775d5f3bd300433bb3987d921d5c0144520c. This package preserves the already-collected 203-case reference and all 12 malformed-wire rollback cases. It has not granted numerical qualification.
+
+The original 14-field observer, 84-word Tensor reader, all eight Owner tables, exact frames, public release bookkeeping, and final lifetime gates are unchanged. The whole v2 driver is preserved. Opcode 93 now uses its original zero-reserved wire layout. The probability-target after-free expectation is derived before the first backward from the actual full Owner graph and 31 whole source bodies: 8 -> 6 -> 18 -> 3 -> 21, with the first Saved at the multiply target slot. The original partial interpreter therefore predicts [10, 3, 0, 3]; a class-index root with two Saved records predicts [10, 0, 0, 63270]. The recorded failure is not an input to this prediction.
+
+The complete v2 paired reader is preserved and reversed through twelve explicit changes. Every original process, source gate, product byte, file mode, full inventory, stack/ABI limit, and sampled resource predicate remains active. The observer bootstrap changes only the source-control population from the original eight checks to those eight plus two full protocol-source checks. New native, physical replay, fixed-reference comparison and complete archive results remain separate deliverables.
