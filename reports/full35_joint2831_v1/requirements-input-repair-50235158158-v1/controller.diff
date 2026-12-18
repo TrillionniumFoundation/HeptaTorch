@@ -1,0 +1,50 @@
+--- basis/tools/ci/full35_joint2831_v1/run.py
++++ candidate/tools/ci/full35_joint2831_v1/run.py
+@@ -218,6 +218,38 @@
+     need(sum(Path(name).is_relative_to(EXTERNAL) for name in result) == 68,
+          "exact68 fresh producer files and one existing original Python")
+     save(output / "complete-external-input-restoration.json", result)
++
++
++def materialize_candidate_reference_requirements(repository, candidate, output, lock, inputs):
++    """Add the original reference data file before the new shared source gate."""
++    relative = "compatibility/pytorch-reference-requirements.txt"
++    expected = lock["files"][relative]
++    need({key: expected[key] for key in ("bytes", "sha256", "mode", "git_sha1")} == dict(
++        bytes=447, sha256="cd49cdce73d64b096d08b346f171d13c29fd1c40b40e3845383b05c9ac4a0b89",
++        mode=0o644, git_sha1="ca2a75b08583618df47b76febea18e00bf104e80"),
++        "the complete original fixed reference requirements, never a generated replacement")
++    need(repository.resolve(strict=True) == repository and candidate.resolve(strict=True) == candidate
++         and repository.is_dir() and candidate.is_dir() and repository != candidate
++         and not repository.is_relative_to(candidate) and not candidate.is_relative_to(repository),
++         "separate canonical driver and candidate source roots")
++    source, target = repository / relative, candidate / relative
++    need(not target.exists() and not target.is_symlink(), "fresh reference input without overwriting any candidate file")
++    raw = inputs.bind(source, expected)
++    write(target, raw, expected["mode"])
++    need(inputs.bind(target, expected) == raw == inputs.bind(source, expected),
++         "the whole original requirement is identical in both independently read trees")
++    before, after = inputs.records[str(source)], inputs.records[str(target)]
++    need((before["physical"]["st_dev"], before["physical"]["st_ino"])
++         != (after["physical"]["st_dev"], after["physical"]["st_ino"]),
++         "independently created candidate reference input")
++    result = dict(status="PASS_COMPLETE_ORIGINAL_CANDIDATE_REFERENCE_REQUIREMENTS_ONLY",
++        relative=relative, source=dict(path=str(source), **before), candidate=dict(path=str(target), **after),
++        original_git_sha1=expected["git_sha1"], original_source_ref=expected.get("source_commit"),
++        before_same_source33=True, existing_candidate_files_modified=False,
++        original_reference_sources_modified=False, candidate_configuration_modified=False,
++        native_executed=False, Torch_executed=False, numerical_qualification_transferred=False)
++    save(output / "candidate-reference-requirements.json", result)
++    return result
+ 
+ 
+ def reference_source(repository, candidate, output, lock, inputs):
+@@ -354,6 +386,8 @@
+                 result = json.loads(inputs.bind(prepare_output / "report.json"))
+                 need(result["status"] == preparation["expected_status"],
+                      "whole source-only preparer result: " + role)
++            report["candidate_reference_requirements"] = materialize_candidate_reference_requirements(
++                repository, candidate, output, lock, inputs)
+             final_config_raw = inputs.bind(config)
+             report["joint_final_config_sha256"] = sha(final_config_raw)
+             source_gate = output / "source33-after-all-joint-preparation"
