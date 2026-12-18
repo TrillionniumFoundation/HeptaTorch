@@ -1,0 +1,96 @@
+{
+  "schema": "heptatorch.div48.whole-original-native-controller-inverse.r154.v1",
+  "original": {
+    "bytes": 7042,
+    "sha256": "df04cfbd0fa681a94d6f0f308676fc32df62cf92ab36e5ffdb6802e5dabbd364"
+  },
+  "effective": {
+    "bytes": 7204,
+    "sha256": "3dfda16cceb898e728855cfd0d32e46a459cc894764d11a7e6deb0a08c39a087"
+  },
+  "original_source": "#!/usr/bin/env python3\n\"\"\"Execute the frozen new36 admission, original resource gate and complete original raw replay.\"\"\"\nimport argparse,hashlib,importlib.util,json,sys,traceback\nfrom pathlib import Path\ndef need(v,m):\n if not v:raise ValueError(m)\ndef pin(b):return dict(bytes=len(b),sha256=hashlib.sha256(b).hexdigest())\ndef read(p):\n p=Path(p);a=p.lstat();need(p.is_file() and not p.is_symlink(),\"ordinary complete input\")\n raw=p.read_bytes();b=p.lstat();need(all(getattr(a,k)==getattr(b,k) for k in (\"st_dev\",\"st_ino\",\"st_mode\",\"st_size\",\"st_mtime_ns\",\"st_ctime_ns\")),\"stable complete input\");return raw\ndef load(p,name):\n raw=read(p);s=importlib.util.spec_from_file_location(name,p);m=importlib.util.module_from_spec(s);s.loader.exec_module(m);need(read(p)==raw,\"whole module unchanged\");return m\ndef save(p,value):\n p=Path(p);p.parent.mkdir(parents=True,exist_ok=True)\n with p.open(\"x\") as f:json.dump(value,f,sort_keys=True,indent=2,allow_nan=False);f.write(\"\\n\")\ndef complete(receipt,argv):\n return (receipt[\"argv\"]==argv and receipt[\"started\"] is True and receipt[\"exit_code\"]==0\n  and receipt[\"stdout_EOF\"] is True and receipt[\"stderr_EOF\"] is True\n  and receipt[\"stderr_bytes\"]==0 and not receipt.get(\"forced_cleanup\")\n  and not receipt.get(\"cleanup_errors\") and not receipt.get(\"running_descendants_after_cleanup\")\n  and not receipt.get(\"terminated_process_groups\") and not receipt.get(\"timed_out\")\n  and not receipt.get(\"execution_error\"))\ndef main():\n need(__debug__ and sys.flags.isolated and sys.flags.no_site and sys.flags.dont_write_bytecode,\"isolated source/native/pure coordinator\")\n p=argparse.ArgumentParser(allow_abbrev=False);p.add_argument(\"--root\",type=Path,required=True);a=p.parse_args()\n root=a.root.absolute();source=root/\"probe\";sys.path.insert(0,str(source))\n import binding\n C=binding.config();index=binding.source_spec();bound={str(path):binding.identity(path) for path in binding.source_paths()}\n process_path=binding.ROOT/\"tests/current_runtime_process.py\"\n need(pin(read(process_path))==dict(bytes=9586,sha256=\"36e3432deac48085ba0586c85547cee8432d1533c5915238db2439b43dbca523\"),\"entire original process implementation\")\n P=load(process_path,\"sub36_original_exact_PID_complete_stream_process\")\n report=dict(schema=\"heptatorch.sub36.native-and-whole-replay.r152.v1\",status=\"FAIL\",error=None,\n  source=C[\"source\"],native=C[\"native\"],cases=36,original277_helpers=277,\n  original_process=pin(read(process_path)),source_manifest=pin(read(source/\"source-index.json\")),\n  reference_root=C[\"reference_root\"],reference_Torch_rerun=False,old_image_qualification_transferred=False,\n  full_pytorch_rewrite_complete=False,processes={})\n def execute(name,argv,timeout):\n  directory=root/\"processes\"/name;directory.mkdir(parents=True,exist_ok=False)\n  request=dict(argv=argv,cwd=str(root),timeout_seconds=timeout);save(directory/\"request.json\",request)\n  receipt=P.execute(argv,directory,timeout,cwd=root,mirror_stderr=False)\n  report[\"processes\"][name]=receipt;save(directory/\"receipt.json\",receipt)\n  need(complete(receipt,argv),\"whole actual \"+name+\" process and all EOF/cleanup predicates\")\n  need(json.loads(read(directory/\"runner.json\"))==receipt,\"entire original terminal receipt \"+name)\n  for stream in (\"stdout\",\"stderr\"):\n   need(pin(read(directory/(\"runner.\"+stream)))==dict(bytes=receipt[stream+\"_bytes\"],sha256=receipt[stream+\"_sha256\"]),\"whole original \"+stream+\" \"+name)\n  need(read(directory/\"runner.stderr\")==b\"\",\"strict complete \"+name+\" stderr\")\n  return receipt\n try:\n  execute(\"preflight\",[sys.executable,\"-I\",\"-S\",\"-B\",str(source/\"preflight.py\"),\"--output\",str(root/\"source-admission.json\")],900)\n  admission=json.loads(read(root/\"source-admission.json\"))\n  need(admission[\"status\"]==\"PASS_ALL_ORIGINAL_OBSERVER_INVERSES_CURRENT_FIXED215_REFERENCE_AND_PAIRED3398_COLD\"\n   and admission[\"all_inputs_unchanged\"] and not admission[\"native_executed\"] and not admission[\"Torch_executed\"],\"complete original source/reference/cold admission\")\n  common=[]\n  for key,value in C[\"arguments\"].items():common+=[\"--\"+key.replace(\"_\",\"-\"),value]\n  common+=[\"--reference\",C[\"reference_root\"]]\n  for mode,name in ((\"native\",\"native36\"),(\"replay\",\"pure36\")):\n   argv=[sys.executable,\"-I\",\"-S\",\"-B\",str(source/\"gate_stage.py\"),\"--mode\",mode,*common,\"--output\",str(root/name)]\n   if mode==\"replay\":argv+=[\"--evidence\",str(root/\"native36/execution\")]\n   execute(name,argv,4500)\n  native=json.loads(read(root/\"native36/execution/report.json\"));pure=json.loads(read(root/\"pure36/execution/report.json\"))\n  need(native[\"status\"]==\"PASS_36_F64_SUBTRACTION_BOUNDED_GATE\" and pure[\"status\"]==\"PASS_36_F64_SUBTRACTION_BOUNDED_GATE_FULL_RAW_REPLAY\"\n   and native[\"results\"]==pure[\"results\"],\"all unchanged original engine predicates replayed from complete raw endpoints\")\n  for name,value in ((\"native36\",native),(\"pure36\",pure)):\n   need(value[\"source_sha256\"]==C[\"source\"][\"sha256\"] and value[\"native_sha256\"]==C[\"native\"][\"sha256\"]\n    and value[\"cases\"]==value[\"sessions\"]==36 and value[\"failed_cases\"]==0\n    and value[\"actual_backward_calls\"]==108 and value[\"genuine_Saved_errors\"]==0\n    and value[\"reference_cases\"]==36 and value[\"reference_events\"]==114 and value[\"reference_backwards\"]==108\n    and value[\"all36_PyTorch_numeric_equivalence_claimed\"] and value[\"new_same_shape_both_grad_cases\"]==36\n    and value[\"legacy_single_grad_numeric_cases\"]==value[\"unchanged_or_deferred_refusal_cases\"]==0\n    and value[\"source_reference_and_cold_inputs_unchanged\"] and value[\"all_frames_and_Owner_bytes_preserved\"],\n    \"entire actual numeric population and explicit original observations \"+name)\n   for i,row in enumerate(value[\"results\"]):need(json.loads(read(root/name/\"execution\"/(\"result-%03d.json\"%i)))==row,\"every independent whole original case report\")\n  after={path:binding.identity(path) for path in bound};need(after==bound,\"all complete original and new observer inputs unchanged\")\n  save(root/\"inputs-before.json\",bound);save(root/\"inputs-after.json\",after)\n  report.update(status=\"PASS_ALL36_ACTUAL_SUBTRACTION_AND_FULL_ORIGINAL_RAW_REPLAY\",cases=36,events=114,backwards=108,\n   native_report=pin(read(root/\"native36/execution/report.json\")),pure_report=pin(read(root/\"pure36/execution/report.json\")),\n   source_admission=pin(read(root/\"source-admission.json\")),frames=native[\"frames\"],owner_reads=native[\"owner_reads\"],\n   mapping_reads=native[\"mapping_reads\"],all_inputs_unchanged=True,inputs=bound,all72_individual_case_reports_reread=True,\n   native_executed=True,Torch_executed_here=False,original84word_eight_table_Saved_lifetime_and_all_frame_predicates_preserved=True,\n   genuine_refusal_cases_relabelled_as_numeric=False)\n except BaseException:\n  report[\"error\"]=traceback.format_exc()\n finally:\n  save(root/\"report.json\",report)\n print(json.dumps({k:report.get(k) for k in (\"status\",\"cases\",\"events\",\"backwards\",\"frames\",\"owner_reads\",\"error\")}),flush=True)\n return int(report[\"status\"]!=\"PASS_ALL36_ACTUAL_SUBTRACTION_AND_FULL_ORIGINAL_RAW_REPLAY\")\nif __name__==\"__main__\":raise SystemExit(main())\n",
+  "edits": [
+    {
+      "before": "new36 admission",
+      "after": "new48 admission",
+      "count": 1
+    },
+    {
+      "before": "sub36",
+      "after": "div48",
+      "count": 2
+    },
+    {
+      "before": "r152",
+      "after": "r154",
+      "count": 1
+    },
+    {
+      "before": "cases=36",
+      "after": "cases=48",
+      "count": 2
+    },
+    {
+      "before": "PAIRED3398_COLD",
+      "after": "PAIRED3399_COLD",
+      "count": 1
+    },
+    {
+      "before": "native36",
+      "after": "native48",
+      "count": 5
+    },
+    {
+      "before": "pure36",
+      "after": "pure48",
+      "count": 4
+    },
+    {
+      "before": "36_F64_SUBTRACTION",
+      "after": "48_F64_DIVISION",
+      "count": 2
+    },
+    {
+      "before": "value[\"cases\"]==value[\"sessions\"]==36",
+      "after": "value[\"cases\"]==value[\"sessions\"]==48",
+      "count": 1
+    },
+    {
+      "before": "value[\"actual_backward_calls\"]==108 and value[\"genuine_Saved_errors\"]==0",
+      "after": "value[\"actual_backward_calls\"]==126 and value[\"genuine_Saved_errors\"]==12\n    and value[\"successful_backward_calls\"]==114 and value[\"actual_mutations\"]==12",
+      "count": 1
+    },
+    {
+      "before": "value[\"reference_cases\"]==36 and value[\"reference_events\"]==114 and value[\"reference_backwards\"]==108",
+      "after": "value[\"reference_cases\"]==48 and value[\"reference_events\"]==144 and value[\"reference_backwards\"]==126",
+      "count": 1
+    },
+    {
+      "before": "all36_PyTorch_numeric_equivalence_claimed",
+      "after": "all48_forward_and_declared_backward_lifecycle_equivalence_claimed",
+      "count": 1
+    },
+    {
+      "before": "value[\"new_same_shape_both_grad_cases\"]==36",
+      "after": "value[\"new_same_shape_both_grad_cases\"]==48",
+      "count": 1
+    },
+    {
+      "before": "PASS_ALL36_ACTUAL_SUBTRACTION",
+      "after": "PASS_ALL48_ACTUAL_DIVISION",
+      "count": 2
+    },
+    {
+      "before": "cases=48,events=114,backwards=108",
+      "after": "cases=48,events=144,backwards=126,genuine_saved_errors=12,successful_backward_calls=114,mutations=12",
+      "count": 1
+    },
+    {
+      "before": "all72_individual_case_reports_reread",
+      "after": "all96_individual_case_reports_reread",
+      "count": 1
+    }
+  ],
+  "complete_original_inverse": true,
+  "all_original_exact_PID_stream_custody_source_resource_frame_replay_and_individual_report_predicates_preserved": true
+}
