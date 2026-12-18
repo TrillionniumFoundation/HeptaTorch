@@ -1,0 +1,83 @@
+name: Fixed Torch original branch252 reference only
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: fixed-torch-branch252-reference-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  branch252:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    steps:
+      - name: Checkout every immutable reference and source-check input
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /.github/workflows/torch-overlap-branch252-reference-v1.yml
+            /artifacts/current_runtime/typed_leaf_hole2894_v1/PYTHON-LICENSE.txt
+            /artifacts/current_runtime/typed_leaf_hole2894_v1/python3.12.xz
+            /compatibility/pytorch-oracle-lock.json
+            /compatibility/pytorch-reference-requirements.txt
+            /tests/typed_overlap_branch252_reference_v1/basis/dual168.py
+            /tests/typed_overlap_branch252_reference_v1/check-source.py
+            /tests/typed_overlap_branch252_reference_v1/complete-population.json
+            /tests/typed_overlap_branch252_reference_v1/plans/reference-request.json
+            /tests/typed_overlap_branch252_reference_v1/plans/source-check-request.json
+            /tests/typed_overlap_branch252_reference_v1/producer.py
+            /tests/typed_overlap_branch252_reference_v1/read-report.py
+            /tests/typed_overlap_branch252_reference_v1/reference_reader.py
+            /tests/typed_overlap_branch252_reference_v1/source-edits.json
+            /tools/ci/fixed_python312_reference_v1/environment.py
+            /tools/ci/package_evidence_v1.py
+            /tools/ci/typed_leaf_hole2894_v1/environment.py
+            /tools/ci/typed_overlap_branch252_reference_v1/inputs.json
+            /tools/ci/typed_overlap_branch252_reference_v1/resource_launcher.py
+            /tools/ci/typed_overlap_branch252_reference_v1/run.py
+            /tools/strict_private_reference_v1/dependencies.py
+      - name: Preserve the actual workflow and checkout identity
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/heptatorch-branch252-reference-evidence/ci-bootstrap"
+          cp --preserve=mode,timestamps .github/workflows/torch-overlap-branch252-reference-v1.yml "$RUNNER_TEMP/heptatorch-branch252-reference-evidence/ci-bootstrap/workflow.yml"
+          cmp .github/workflows/torch-overlap-branch252-reference-v1.yml "$RUNNER_TEMP/heptatorch-branch252-reference-evidence/ci-bootstrap/workflow.yml"
+          printf '%s\n' "$GITHUB_SHA" > "$RUNNER_TEMP/heptatorch-branch252-reference-evidence/ci-bootstrap/checkout-sha.txt"
+      - name: Validate the complete fixed source plan
+        shell: bash
+        run: |
+          /usr/bin/python3.12 -I -S -B tools/ci/typed_overlap_branch252_reference_v1/run.py \
+            --repository "$GITHUB_WORKSPACE" \
+            --input-lock "$GITHUB_WORKSPACE/tools/ci/typed_overlap_branch252_reference_v1/inputs.json" \
+            --input-lock-sha256 8ab2aaa40f20c2debdaa645453207984d47fcaed5a61734dd60c9a674182c1fb \
+            --output "$RUNNER_TEMP/heptatorch-branch252-reference-evidence/plan" --plan
+      - name: Run the unchanged source gate, fixed reference and complete reader once
+        shell: bash
+        run: |
+          /usr/bin/python3.12 -I -S -B tools/ci/typed_overlap_branch252_reference_v1/run.py \
+            --repository "$GITHUB_WORKSPACE" \
+            --input-lock "$GITHUB_WORKSPACE/tools/ci/typed_overlap_branch252_reference_v1/inputs.json" \
+            --input-lock-sha256 8ab2aaa40f20c2debdaa645453207984d47fcaed5a61734dd60c9a674182c1fb \
+            --output "$RUNNER_TEMP/heptatorch-branch252-reference-evidence/execution"
+      - name: Preserve complete successful or failed sources, streams, reference and environment
+        if: always()
+        shell: bash
+        run: |
+          /usr/bin/python3.12 -I -S -B tools/ci/package_evidence_v1.py \
+            --root "$RUNNER_TEMP/heptatorch-branch252-reference-evidence" \
+            --output "$RUNNER_TEMP/HeptaTorch_Branch252_FixedTorch_CompleteOriginals_v1.tar.gz"
+      - name: Upload every completely read-back original
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: heptatorch-branch252-fixed-torch-complete-originals-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/HeptaTorch_Branch252_FixedTorch_CompleteOriginals_v1.tar.gz
+            ${{ runner.temp }}/HeptaTorch_Branch252_FixedTorch_CompleteOriginals_v1.tar.gz.manifest.jsonl.gz
+            ${{ runner.temp }}/HeptaTorch_Branch252_FixedTorch_CompleteOriginals_v1.tar.gz.verification.json
+            ${{ runner.temp }}/HeptaTorch_Branch252_FixedTorch_CompleteOriginals_v1.tar.gz.failure.json
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 30
