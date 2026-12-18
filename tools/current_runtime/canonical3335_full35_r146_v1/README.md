@@ -1,0 +1,5 @@
+# Exact3335 original35 preparation repairs
+
+This source package preserves all206 original observer inverses, all33 mandatory source gates, all35 groups/16,365 cases and the separate1,124-case/1,175-session F64 suite. It supplies the complete frozen constructor-domain helpers, admits the existing84-function source proof for opcodes125/127, binds the actual builder through the existing full builder inverse, and copies the exact209,530,490-byte official Torch wheel as an explicit immutable input. It changes no native HIA, expected numerical value, Owner/resource limit, original test count or active registry.
+
+The preceding complete source33 run ended with20 passes and13 failures. These preparation fixes address concrete missing-input and stale source-binding failures. Changed runtime lookup/command and FE function bodies still need full current-domain proofs; the unchanged source gates remain able to reject them. A successful preparation is not native numerical qualification or full PyTorch replacement.
