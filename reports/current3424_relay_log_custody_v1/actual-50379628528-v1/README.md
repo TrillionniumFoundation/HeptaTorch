@@ -1,0 +1,9 @@
+# Complete original current3424 receiving log recovered
+
+The exact log-only capture run [50379628528](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/50379628528), at source commit `32b4f60baeb9137303a7e523803f18e63912593d`, completed successfully. Its original job is `155428381409`. The current official run, complete jobs, finalized artifacts and entire capture-job log are retained here without reserialization.
+
+The captured original log belongs to completed relay run `50362864832`, job `155369226116`, head `ad357cec2b4a175bd3b5c17a06862f30879b32a1`. All eleven ordered UTF-8 pieces are retained as original bytes. Joining them without a separator gives exactly **10,556,306 bytes**, SHA256 `0cc68015dcc5df89825e6178ccdfdadfc7bac432914fec7b63806b36147e6146`. The root independently fetched every complete piece and recomputed the joined identity.
+
+The log-transfer blocker is closed. The original strict152 reader's first actual attempt is **FAIL**: `canonical original TAR octal`, raised in `octal` through `tarHeader` and `wholeArchive`. The complete original error and stack are preserved. This publication does not claim complete ELF reception, an actual relocation census, or the first failed linker predicate. Any receiver correction and its later execution must have their own source and result records; this failure remains unchanged.
+
+No original application, compiler, linker, native binary or Torch trajectory was reexecuted by this log-only capture. The finalized capture artifact `17265746926` has 15,151,991 bytes and SHA256 `cb105e3acde8ab4231c8dd473707241839cb5f8bde166c06d5d5d095f9b12084`; its identity is bound by the official metadata and capture log. Root received the complete log and metadata through the verified Git blobs and did not download the artifact ZIP. Full PyTorch qualification remains HOLD.
